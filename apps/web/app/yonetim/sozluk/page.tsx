@@ -247,6 +247,10 @@ export default async function LexiconPage({
         <p className={styles.muted}>
           Kaydedilen değişiklik aramayı hemen etkiler ve denetim kaydına yazılır.
         </p>
+        <p className={styles.muted}>
+          Aksesuar ve negatif eşleşme kuralları:{" "}
+          <Link href="/yonetim/sozluk/kurallar">Negatif eşleşme kuralları</Link>
+        </p>
       </header>
 
       {quality ? <ProblemQueries listing={quality} links={qualityHref} /> : null}

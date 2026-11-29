@@ -20,3 +20,25 @@ export function titleHead(title: string): string {
   const head = at === -1 ? folded : folded.slice(0, at);
   return head.replace(GIFT_OR_ADJECTIVAL, " ");
 }
+
+/**
+ * Kural asil adi (karar 0225): `titleHead` + kural setindeki Turkce sinif govdelerinin sifat bicimleri
+ * ("filtreli", "fircasiz", "kordonlu") silinir; ozellik sozu aksesuar sayilmaz. Desen kural setinden
+ * derlenir (`ruleHeadStripPattern`); SQL karsiligi `rules/sql.ts::ruleHeadExpr`.
+ */
+export function ruleHead(title: string, stripPattern: string | null): string {
+  const head = titleHead(title);
+  return stripPattern === null ? head : head.replace(new RegExp(stripPattern, "g"), " ");
+}
+
+/**
+ * Sifat bicimi silme deseni: govdeler uzundan kisaya (POSIX en uzun / JS ilk alternatif farki olmasin).
+ * Sol sinir YOK: ardisik iki sifat ("filtreli fircasiz") tek geciste silinsin (sinir tuketilmez).
+ */
+export function ruleHeadStripPattern(stems: readonly string[]): string | null {
+  const unique = [...new Set(stems.filter((s) => /^[a-z]{3,}$/.test(s)))].sort(
+    (a, b) => b.length - a.length || a.localeCompare(b),
+  );
+  if (unique.length === 0) return null;
+  return `(${unique.join("|")})[a-z]*(li|lu|siz|suz)($|[^a-z0-9])`;
+}

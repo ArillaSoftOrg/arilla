@@ -338,3 +338,19 @@ kaydına önce/sonra ile yazılır.
 
 Ekranın üstünde son 7 günde kademe 3'e düşen sorguların listesi durur — sözlüğe
 eklenecek adaylar oradan seçilir.
+
+## `/yonetim/sozluk/kurallar`
+
+Negatif eşleşme kural seti (karar 0225). Yetki `dictionary.write`.
+
+- **Taslak:** ürün türleri, aksesuar sınıfları (tr/en/de yüzeyler, word/stem/suffix, strong/weak) ve
+  tür × sınıf kuralları (kademe, koşullu eleme + ana ürün eşiği, kesin eleme). Taslak aramayı etkilemez;
+  eşzamanlı düzenleme `row_version` ile çakışma verir.
+- **Yayın:** taslak doğrulanır (yapı, çakışma, JS ve PostgreSQL desen derlemesi), içerik özeti etkin
+  sürümle aynıysa reddedilir; yeni sürüm tek işlemde etkin olur, en geç 30 sn içinde aramada görünür.
+- **Geri alma:** geçmiş sürüm ya da yerleşik set (sürüm 0) etkinleştirilir.
+- **Önizleme:** sorgu planı (kip, baş tür, istenen/olumsuz/özellik sınıflar) ve örnek başlıkların
+  sonucu, etkin sürüm ve taslak için; model ve katalog sorgusu yok.
+- **Adaylar:** Python madencilik işinin önerileri; kabul taslağa `mined` yüzey ve yumuşak kural ekler.
+- **Sayaçlar:** son 7 gün kural başına uygulanma, plan kipi, olumsuzluk/özellik/istek; sorgu metni yok.
+- Her yazım `admin_audit_event`e yazılır.

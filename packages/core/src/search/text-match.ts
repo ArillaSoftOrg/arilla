@@ -490,6 +490,8 @@ export function fuzzyWords(slots: readonly string[][]): string[] {
 
 /** Aksesuar kademesine ayrilan dal sinirlari: ana urun dali tam sinirda, aksesuar dali kucuk (karar 0197). */
 export const ACCESSORY_BRANCH_LIMIT = 100;
+/** Kural seti (karar 0225) aksesuar ikiz dalinda kosulun denetlendigi en fazla satir. */
+export const ACCESSORY_SCAN_LIMIT = 1500;
 
 /**
  * Basligin ASIL adi (katlanmis): "+" ve " with " sonrasi (kutu icerigi) ile hediye/kilifli ifadeleri
@@ -516,6 +518,13 @@ export interface CandidateOptions {
    * havuzundan itmesin (karar 0197); aksesuar elenmez.
    */
   demotedTitlePattern?: string | null | undefined;
+  /**
+   * Kural seti (karar 0225, `SEARCH_RULES_MODE=on`): `demotedTitlePattern` yerine hazir SQL kosulu
+   * (kural asil adi uzerinde). Verilirse desen yok sayilir.
+   */
+  demotedTitlePredicate?: SQL | null | undefined;
+  /** Kural seti: kesin eleme kosulu (acik olumsuzluk, `hard_exclude`); aday sinirindan ONCE dislanir. */
+  excludedTitlePredicate?: SQL | null | undefined;
   /** Istek cihazken aksesuarin aday penceresini doldurmasini engeller. */
   excludedTitlePattern?: string | null | undefined;
   requiredTitlePatterns?: readonly string[] | undefined;
@@ -566,6 +575,7 @@ export function candidateCtes(
   for (const pattern of options.requiredTitlePatterns ?? []) {
     base.push(sql`${foldedTitleExpr(sql`p.title`)} ~ ${pattern}`);
   }
+  if (options.excludedTitlePredicate) base.push(sql`NOT ${options.excludedTitlePredicate}`);
   if (options.excludedTitlePattern) {
     // "Headphones with carrying case" asil cihazdir; kutu icerigi rolunu degistirmez.
     base.push(
@@ -644,18 +654,28 @@ export function candidateCtes(
     const branch = (kind: number, condition: SQL | null, cap: number = limit) => {
       sequence += 1;
       const filter = condition ? sql` AND ${condition}` : sql``;
-      if (!options.demotedTitlePattern) {
+      const demoted =
+        options.demotedTitlePredicate ??
+        (options.demotedTitlePattern ? accessoryHeadMatch(options.demotedTitlePattern) : null);
+      if (!demoted) {
         return sql`(SELECT p.id, ${kind}::int AS branch, ${sequence}::int AS seq, ${cap}::int AS cap
         FROM product p WHERE ${where}${filter} LIMIT ${cap})`;
       }
       // Aksesuar ikizi: kind 3 (completeKinds disinda; `capped` yalniz ana urun dalina bakar).
       sequence += 1;
       branches.push(
-        sql`(SELECT p.id, ${10 * index + 3}::int AS branch, ${sequence}::int AS seq, ${ACCESSORY_BRANCH_LIMIT}::int AS cap
-        FROM product p WHERE ${where}${filter} AND ${accessoryHeadMatch(options.demotedTitlePattern)} LIMIT ${ACCESSORY_BRANCH_LIMIT})`,
+        options.demotedTitlePredicate
+          ? // Karar 0225: kural seti kosulu agirdir; seyrek aksesuarli yaygin terimde ikiz dal butun
+            // eslesmeleri tek tek denetliyordu (0197 bilinen siniri, olculdu). Ikiz dal yalniz asagi
+            // itilecek aksesuarlari toplar: incelenen satir `ACCESSORY_SCAN_LIMIT` ile sinirlanir.
+            sql`(SELECT p.id, ${10 * index + 3}::int AS branch, ${sequence}::int AS seq, ${ACCESSORY_BRANCH_LIMIT}::int AS cap
+        FROM (SELECT p.id, p.title FROM product p WHERE ${where}${filter} LIMIT ${ACCESSORY_SCAN_LIMIT}) p
+        WHERE ${demoted} LIMIT ${ACCESSORY_BRANCH_LIMIT})`
+          : sql`(SELECT p.id, ${10 * index + 3}::int AS branch, ${sequence}::int AS seq, ${ACCESSORY_BRANCH_LIMIT}::int AS cap
+        FROM product p WHERE ${where}${filter} AND ${demoted} LIMIT ${ACCESSORY_BRANCH_LIMIT})`,
       );
       return sql`(SELECT p.id, ${kind}::int AS branch, ${sequence - 1}::int AS seq, ${cap}::int AS cap
-        FROM product p WHERE ${where}${filter} AND NOT ${accessoryHeadMatch(options.demotedTitlePattern)} LIMIT ${cap})`;
+        FROM product p WHERE ${where}${filter} AND NOT ${demoted} LIMIT ${cap})`;
     };
     if (typoWords.length > 0) {
       // Once dal basina 1000 aday isteniyordu: uzun gorsel tariflerinde her

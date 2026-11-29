@@ -7,6 +7,7 @@
  * join builder'i yok, "urun basina en iyi teklif" adimi bu sekilde en
  * dogal karsiligini buluyor.
  */
+
 import type { Database } from "@arilla/db";
 import { sql } from "drizzle-orm";
 import { visibleWithoutBestOfferSql } from "../offers/freshness.ts";
@@ -17,6 +18,9 @@ import {
   type SearchResultItem,
   UnsupportedSortForIntentError,
 } from "./result-types.ts";
+import { searchRulesMode } from "./rules/config.ts";
+import { ruleplanFor } from "./rules/guard.ts";
+import { countRulePlan, syncRuleSnapshot } from "./rules/repository.ts";
 import {
   BEST_OFFER_ORIGIN_COLUMNS,
   bestOfferCte,
@@ -116,6 +120,15 @@ async function searchByText(
   offset: number,
   tokenThreshold?: number,
 ): Promise<SearchResult> {
+  // Karar 0225: kural seti acikken etkin surum (en fazla 30 sn'de bir tek satir) ve plan sayaci.
+  const rulesMode = searchRulesMode();
+  if (rulesMode !== "off") {
+    await syncRuleSnapshot(db);
+    countRulePlan(
+      ruleplanFor(query.text, { role: query.product_role }),
+      rulesMode === "on" ? "text" : "shadow",
+    );
+  }
   const result = await withCandidatePlan(db, query, (tx, lookups) =>
     tx.execute<RawRow>(sql`
     ${scoredCtes(query, sort, false, tokenThreshold, undefined, lookups)}
