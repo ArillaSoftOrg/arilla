@@ -1,0 +1,53 @@
+# Trendyol toplama: işletim kuralları ve öğrenilen hatalar
+
+Karar 0118 (yönetici tarayıcısında okuma) ve 0221 (zamanlanmış koşu) kapsamındaki Trendyol
+toplayıcısının nasıl çalıştırılacağı. 29 Kasım 2026'da bilgisayar kategorisi toplanırken
+yaşanan her takılma ve kalıcı önlemi aşağıdadır. Yeni bir takılma yaşanınca bu dosyaya eklenir.
+
+## Ön koşul kontrolü (her oturumda, koşu başlatmadan önce)
+
+1. **Eklenti `main`'den derlenmiş olmalı.** `apps/trendyol-collector-extension` içinde
+   `pnpm build`, `chrome://extensions` → "Paketlenmemiş öğe yükle" → `dist` klasörü. Eski bir
+   daldan ya da worktree'den derlenen kopya prod sayfasıyla uyumsuz olabilir.
+2. **Yönetim sayfasında `Eklenti: bağlı (<sürüm>)` görünmeli** ve sürüm `manifest.json` ile aynı
+   olmalı. Farklıysa Chrome eski kopyayı tutuyordur: kartta ↻ yenile, olmazsa kaldır + yeniden yükle.
+3. **Site erişimi "Tüm sitelerde"** (Ayrıntılar → Site erişimi). "Tıklandığında" ise relay
+   enjekte olmaz, sayfa "bulunamadı" der.
+4. **Geliştirici kaydı/ücret gerekmez.** Chrome Web Mağazası "Geliştirici Kontrol Paneli" yayın
+   içindir; paketlenmemiş yükleme `chrome://extensions` sayfasındandır.
+
+## Koşu algoritması
+
+1. Koşu başlatmadan önce açık toplanabilir Trendyol sekmesi bırakma (0.3.0'dan itibaren eklenti
+   silahlanma anındaki açık sekmeyi okumaz; yine de temiz başla).
+2. Adres listesine yalnız **kategori/marka liste yolları** yaz: tek parça `-x-` yolu
+   (`/hp-laptop-x-b101849-c103108`). Sayfalama `?pi=2` ile.
+3. Listeyi koşudan **önce** doğrula (koşu kapalıyken gezinmek kotadan yemez): yönlendirme
+   olmamalı (`/sr/...`'a yönlenen marka+kategori yolları elenir) ve sayfada ürün olmalı.
+4. Sayfaları tek sekmede sırayla aç; her 3–5 sayfada panelde `Durdu:` satırı var mı bak.
+5. Koşuyu **"Koşuyu tamamla"** ile kapat: liste sayfası kayıtları tamponda bekler, kapanışta
+   gönderilir ("Liste kayıtları: N yeni"). İptal edilen koşunun tamponu gönderilmez.
+
+## Takılmalar ve önlemler (29 Kasım 2026)
+
+| # | Belirti | Neden | Önlem |
+| --- | --- | --- | --- |
+| 1 | `Eklenti: bulunamadı` (eklenti yüklü) | Relay `hello`'yu `document_idle`'da tek kez gönderiyordu; sayfa React dinleyicisini hydration'dan sonra kuruyordu | #407: hello 0/0,5/1,5/3/6 sn tekrarlanır (0.2.1) |
+| 2 | Bağlı ama sürüm 0.1.0 | Eklenti kullanıcının 71 commit geride kalan dalından derlenmişti; Chrome yenilemede eski kopyayı tuttu | Ön koşul 1–2: hep `main`'den derle, sürümü panelde doğrula |
+| 3 | `bulunamadı` (doğru sürüm) | Site erişimi "Tıklandığında" | Ön koşul 3 |
+| 4 | Geliştirici kaydı/ücret uyarısı | Web Mağazası Geliştirici Paneli açılmıştı | Ön koşul 4 |
+| 5 | "Sıradakini aç" sekme açmıyor (otomasyonla) | `window.open` gerçek kullanıcı tıklaması ister; programatik tıklamada açılır pencere engellenir | Otomasyonda sayfaları doğrudan sekmede aç; elle kullanımda düğme çalışır |
+| 6 | Koşu anında `Durdu: beklenen sayfa yapısı yok` | Silahlanınca zaten açık sekme okunuyordu (vitrin sayfası `/bilgisayar-x-c108656`, ya da kaydırılmış sayfa) | 0.3.0: yalnız silahlandıktan sonra yüklenen sayfa okunur; algoritma 1 |
+| 7 | Geçerli marka sayfasında `Durdu: beklenen sayfa yapısı yok` | **Kök neden.** Trendyol `window["__single-search-result__PROPS"]` betiğini yüklemeden sonra DOM'dan siliyor; `document_idle`'da okuma çoğu zaman geç kalıyor | 0.3.0: capture `document_start`'ta; eklenen satır içi betik öğeleri tutulur (silinen öğe metnini korur) |
+| 8 | Arama sayfası (`/sr?q=`) koşuyu durdurdu | #7 ile aynı zamanlama; ayrıca tüm aramalar aynı `/sr` anahtarına düşer ve kuyrukta birbirini ezer | Arama yerine marka×kategori `-x-` yolları kullan |
+| 9 | Liste sayfası "0 yeni" | Hata değil: liste kayıtları tamponda, koşu kapanınca gönderilir | Algoritma 5 |
+
+Harcanan kota: koşu #7–#10 (4 hak). Kaydedilen: koşu #8, genel laptop listesi, 36 ürün.
+
+## Doğrulanmış adresler (bilgisayar)
+
+Marka kimlikleri: Apple b101470, HP b101849, Lenovo b102323, Asus b101606, Acer b102324,
+Dell b104964, MSI b107655, Monster b105536, Casper b103502. Kategoriler: laptop c103108,
+oyuncu dizüstü c106084, masaüstü c103670, mini masaüstü c151416, all-in-one c109735.
+`apple-masaustu-bilgisayar-x-b101470-c103670` `/sr/...`'a yönlenir: kullanma (iMac için
+`apple-all-in-one-monitor-pc-x-b101470-c109735`).
