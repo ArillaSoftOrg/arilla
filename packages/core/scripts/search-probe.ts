@@ -37,6 +37,7 @@ import {
 } from "../src/search/fallback/postgres-provider.ts";
 import { peekQuery } from "../src/search/query-resolution.ts";
 import type { SearchResultItem } from "../src/search/result-types.ts";
+import { readOnlyUrl } from "./read-only-url.ts";
 
 const DEFAULT_QUERIES = [
   "kulaklık",
@@ -97,17 +98,7 @@ const RECALL_N = Math.min(100, Math.floor(num("PROBE_RECALL_N", 20)));
 const RECALL_WORDS = 5;
 const PROBE_CLICK_ID = "probe-0000-0000";
 
-/** Baglanti dizesine salt okunur oturum secenegi ekler (her baglanti, her islem). */
-export function readOnlyUrl(url: string): string {
-  const u = new URL(url);
-  // Salt okunur + oturum ust siniri (katalog ozeti); aramanin kendi SET LOCAL siniri (5/4 sn) gecerli.
-  const extra = "-c default_transaction_read_only=on -c statement_timeout=15000";
-  const current = u.searchParams.get("options");
-  u.searchParams.delete("options");
-  // pg `+`'yi bosluga cevirmez (URLSearchParams oyle kodlar): %20 ile elle eklenir.
-  const value = encodeURIComponent(current ? `${current} ${extra}` : extra);
-  return `${u.toString()}${u.search ? "&" : "?"}options=${value}`;
-}
+export { readOnlyUrl };
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
