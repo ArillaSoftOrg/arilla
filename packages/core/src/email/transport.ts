@@ -108,11 +108,23 @@ export function smtpConfigFromEnv(env: SmtpEnv): SmtpTransportOptions {
   return { host, port, secure, requireTLS: false };
 }
 
+/**
+ * Ag zaman asimlari (ms). nodemailer varsayilanlari baglanti 2 dk, soket 10 dk: sunucuya
+ * ulasilamazsa (yanlis port, engelli cikis, sunucu cevap vermiyor) giris/dogrulama istegi
+ * hata donmeden asili kalir ve platform zaman asiminda iptal olur. Kisa sinirlarla
+ * `EmailDeliveryError` hizla doner; cagiran "gonderilemedi" der.
+ */
+export const SMTP_TIMEOUTS = {
+  connectionTimeout: 10_000,
+  greetingTimeout: 10_000,
+  socketTimeout: 20_000,
+} as const;
+
 let cached: Transporter | undefined;
 
 export function getSmtpTransport(): Transporter {
   if (cached) return cached;
-  cached = nodemailer.createTransport(smtpConfigFromEnv(process.env));
+  cached = nodemailer.createTransport({ ...smtpConfigFromEnv(process.env), ...SMTP_TIMEOUTS });
   return cached;
 }
 
