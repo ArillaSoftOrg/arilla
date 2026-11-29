@@ -41,8 +41,12 @@ yaşanan her takılma ve kalıcı önlemi aşağıdadır. Yeni bir takılma yaş
 | 7 | Geçerli marka sayfasında `Durdu: beklenen sayfa yapısı yok` | **Kök neden.** Trendyol `window["__single-search-result__PROPS"]` betiğini yüklemeden sonra DOM'dan siliyor; `document_idle`'da okuma çoğu zaman geç kalıyor | 0.3.0: capture `document_start`'ta; eklenen satır içi betik öğeleri tutulur (silinen öğe metnini korur) |
 | 8 | Arama sayfası (`/sr?q=`) koşuyu durdurdu | #7 ile aynı zamanlama; ayrıca tüm aramalar aynı `/sr` anahtarına düşer ve kuyrukta birbirini ezer | Arama yerine marka×kategori `-x-` yolları kullan |
 | 9 | Liste sayfası "0 yeni" | Hata değil: liste kayıtları tamponda, koşu kapanınca gönderilir | Algoritma 5 |
+| 10 | 24 sayfa açıldı, 23 "Parti" görüldü | Son sayfanın yakalaması panele ulaşmadan koşu kapatıldı | Kapatmadan önce `Parti` sayısı açılan sayfa sayısına eşit olmalı; değilse birkaç saniye bekle |
 
 Harcanan kota: koşu #7–#10 (4 hak). Kaydedilen: koşu #8, genel laptop listesi, 36 ürün.
+
+**0.3.0 ile koşu #11:** 24 sayfa (laptop 9 marka, oyuncu 7, masaüstü 5, mini/all-in-one 3), hiçbir
+sayfa koşuyu durdurmadı; 23 sayfa okundu, **735 benzersiz ürün** (1 koşu hakkı).
 
 ## Doğrulanmış adresler (bilgisayar)
 
