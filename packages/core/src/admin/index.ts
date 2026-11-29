@@ -36,6 +36,7 @@ export * from "./quality-insights.ts";
 export * from "./redact.ts";
 export * from "./search-diagnostics.ts";
 export * from "./search-quality.ts";
+export * from "./search-rules.ts";
 export * from "./security.ts";
 export * from "./seo.ts";
 export * from "./session-policy.ts";

@@ -220,6 +220,11 @@ const PAGES: { name: string; admin: boolean; call: () => Promise<unknown> }[] = 
     call: async () => (await import("./sozluk/page.tsx")).default(sp({})),
   },
   {
+    name: "/yonetim/sozluk/kurallar",
+    admin: false,
+    call: async () => (await import("./sozluk/kurallar/page.tsx")).default(sp({})),
+  },
+  {
     name: "/yonetim/magazalar",
     admin: false,
     call: async () => (await import("./magazalar/page.tsx")).default(sp({})),
@@ -955,6 +960,70 @@ const ACTIONS: ActionCase[] = [
     name: "deleteLexiconEntryAction",
     moderator: true,
     call: async () => (await import("./sozluk/actions.ts")).deleteLexiconEntryAction(-1),
+  },
+  // Karar 0225: bos FormData core dogrulamasinda durur (yazim ve denetim kaydi yok).
+  {
+    module: "sozluk/kurallar",
+    name: "importBuiltinRulesAction",
+    moderator: true,
+    call: async () =>
+      (await import("./sozluk/kurallar/actions.ts")).importBuiltinRulesAction(new FormData()),
+  },
+  {
+    module: "sozluk/kurallar",
+    name: "saveRuleTypeAction",
+    moderator: true,
+    call: async () =>
+      (await import("./sozluk/kurallar/actions.ts")).saveRuleTypeAction(new FormData()),
+  },
+  {
+    module: "sozluk/kurallar",
+    name: "saveRuleClassAction",
+    moderator: true,
+    call: async () =>
+      (await import("./sozluk/kurallar/actions.ts")).saveRuleClassAction(new FormData()),
+  },
+  {
+    module: "sozluk/kurallar",
+    name: "addRuleSurfaceAction",
+    moderator: true,
+    call: async () =>
+      (await import("./sozluk/kurallar/actions.ts")).addRuleSurfaceAction(new FormData()),
+  },
+  {
+    module: "sozluk/kurallar",
+    name: "toggleRuleSurfaceAction",
+    moderator: true,
+    call: async () =>
+      (await import("./sozluk/kurallar/actions.ts")).toggleRuleSurfaceAction(new FormData()),
+  },
+  {
+    module: "sozluk/kurallar",
+    name: "saveNegativeRuleAction",
+    moderator: true,
+    call: async () =>
+      (await import("./sozluk/kurallar/actions.ts")).saveNegativeRuleAction(new FormData()),
+  },
+  {
+    module: "sozluk/kurallar",
+    name: "publishRuleSetAction",
+    moderator: true,
+    call: async () =>
+      (await import("./sozluk/kurallar/actions.ts")).publishRuleSetAction(new FormData()),
+  },
+  {
+    module: "sozluk/kurallar",
+    name: "activateRuleSetAction",
+    moderator: true,
+    call: async () =>
+      (await import("./sozluk/kurallar/actions.ts")).activateRuleSetAction(new FormData()),
+  },
+  {
+    module: "sozluk/kurallar",
+    name: "decideRuleCandidateAction",
+    moderator: true,
+    call: async () =>
+      (await import("./sozluk/kurallar/actions.ts")).decideRuleCandidateAction(new FormData()),
   },
   {
     module: "magazalar",

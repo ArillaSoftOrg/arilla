@@ -27,6 +27,12 @@ export type AdminAction =
   | "lexicon.create"
   | "lexicon.update"
   | "lexicon.delete"
+  /** Karar 0225: negatif eslesme kural seti (taslak, yayin, geri alma, aday). */
+  | "search_rules.import"
+  | "search_rules.save"
+  | "search_rules.publish"
+  | "search_rules.activate"
+  | "search_rules.candidate"
   | "merchant.activate"
   | "merchant.deactivate"
   /** Kişisel veriye erişim: aranan değer YAZILMAZ, yalnızca yöntem ve bulunan hesap. */
@@ -147,6 +153,10 @@ export type AdminAction =
 export type AdminTargetType =
   | "match_candidate"
   | "lexicon"
+  /** Karar 0225: taslak kural satiri (hedef "type:x", "rule:tur:sinif", "surface:12"). */
+  | "search_rule"
+  /** Karar 0225: yayinlanmis kural seti surumu. */
+  | "search_rule_set"
   | "merchant"
   | "app_user"
   | "marketing_campaign"
@@ -175,6 +185,8 @@ export type AdminTargetType =
 export const AUDIT_TARGET_TYPES: readonly AdminTargetType[] = [
   "match_candidate",
   "lexicon",
+  "search_rule",
+  "search_rule_set",
   "merchant",
   "app_user",
   "marketing_campaign",
