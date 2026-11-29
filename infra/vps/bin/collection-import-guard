@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# arilla-collection-import.service ExecCondition (karar 0228): bu tur baslasin mi?
+#   cikis 0 = basla; cikis 1 = atla (systemd hata saymaz, alarm uretmez).
+# Yalniz OKUR: systemctl durumu, disk ve TEK salt okunur sorgu (calisan postgres konteynerinde).
+# Iki dakikada bir calisir; is yoksa feeds konteyneri hic baslatilmaz.
+set -euo pipefail
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+export LC_ALL=C
+
+ROOT=${ARILLA_ROOT:-/opt/arilla}
+START_FREE_GB=${START_FREE_GB:-40}
+EMBED_MODEL=${AUTO_IMPORT_EMBED_MODEL:-bge-m3-5617a9f6}
+
+# Yedek, geri yukleme ve gece hatti disk / WAL yogunlugu yaratir: o sirada beklenir.
+for unit in arilla-backup-full arilla-backup-diff arilla-backup-verify arilla-backup-verify-all \
+  arilla-restore-test arilla-catalog-pipeline; do
+  if systemctl is-active --quiet "$unit.service"; then
+    echo "atlandi: $unit.service calisiyor" >&2
+    exit 1
+  fi
+done
+
+free_gb=$(df -BG --output=avail "$ROOT" | tail -1 | tr -dc 0-9)
+if [ "${free_gb:-0}" -lt "$START_FREE_GB" ]; then
+  echo "atlandi: bos disk ${free_gb:-?} GB < ${START_FREE_GB} GB" >&2
+  exit 1
+fi
+
+# Bekleyen is: (1) kapanmis ama birlesmemis kosu, (2) onceki turun yarim kalan yayini,
+# (3) vektoru olmayan yayindaki urun (onceki turun vektor hatasi 30 dk icindeyse sayilmaz).
+# SQL feeds/auto_import.py ile ayni kosullardir (test_collection_import_timers.py denetler).
+SQL="SELECT (
+  EXISTS (SELECT 1 FROM collection_run r
+           WHERE r.status = 'completed' AND r.source IN ('hepsiburada', 'trendyol')
+             AND EXISTS (SELECT 1 FROM catalog_intake_record c
+                          WHERE c.run_id = r.id AND c.merged_at IS NULL))
+  OR EXISTS (SELECT 1 FROM job_run j
+              WHERE j.id = (SELECT max(id) FROM job_run
+                             WHERE job = 'collection_import' AND status <> 'running')
+                AND jsonb_array_length(COALESCE(j.detail -> 'publish_pending', '[]')) > 0)
+  OR (NOT EXISTS (SELECT 1 FROM job_run j
+                   WHERE j.id = (SELECT max(id) FROM job_run
+                                  WHERE job = 'collection_import' AND status <> 'running')
+                     AND j.finished_at > now() - interval '30 minutes'
+                     AND jsonb_array_length(COALESCE(j.detail -> 'embed_failed', '[]'))
+                       + jsonb_array_length(COALESCE(j.detail -> 'embed_backoff', '[]')) > 0)
+      AND EXISTS (SELECT 1 FROM product p JOIN merchant m ON m.id = p.source_merchant_id
+                   WHERE m.slug IN ('hepsiburada', 'trendyol')
+                     AND p.publication_state = 'published' AND p.offer_count > 0
+                     AND NOT EXISTS (SELECT 1 FROM product_text_embedding_d1024 e
+                                      WHERE e.product_id = p.id AND e.model_version = '$EMBED_MODEL')))
+)::int"
+
+if ! pending=$(docker compose --env-file "$ROOT/compose.env" -f "$ROOT/compose.prod.yml" \
+  exec -T postgres psql -U arilla -d arilla -XtA \
+  -c "SET default_transaction_read_only = on" -c "SET statement_timeout = '10s'" -c "$SQL" 2>/dev/null | tail -1); then
+  echo "atlandi: bekleyen is sorgusu calismadi" >&2
+  exit 1
+fi
+if [ "$pending" != "1" ]; then
+  exit 1
+fi
+exit 0

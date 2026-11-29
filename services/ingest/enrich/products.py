@@ -909,6 +909,11 @@ def _validate(args: argparse.Namespace) -> str | None:
             return "gercek API icin --max-tokens zorunlu; sinirsiz ucretli cagri yok"
         if args.execute and not args.fake_client and not os.environ.get("JINA_API_KEY"):
             return "JINA_API_KEY tanimli degil"
+    elif spec.provider == "remote_http":
+        # Kendi cikarim servisimiz (karar 0182/0228): adres kayit defterindeki ortam degiskeninde.
+        url_env = (spec.endpoint or {}).get("url_env", "")
+        if not args.fake_client and not os.environ.get(url_env, "").strip():
+            return f"{spec.id}: {url_env or 'servis adresi'} tanimli degil"
     elif not args.fake_client and args.model_dir is None:
         return f"{spec.id}: yerel model icin --model-dir gerekli"
     return None

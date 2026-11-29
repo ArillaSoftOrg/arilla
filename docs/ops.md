@@ -2358,6 +2358,33 @@ hattın durduğunu yalnızca bu kural gösterir.
 - 14 Kasım güncellemesi (karar 0194): Bu tur artık başarılı migration deploy'unun sonunda otomatik
   yapılıyor. Elle tur yalnızca otomatik temizlik `UYARI` verdiğinde gerekir.
 
+## Toplama koşusu otomatik aktarımı (karar 0228)
+
+Yönetim panelinde kapanan Hepsiburada / Trendyol koşusu en geç ~2 dk içinde şu sırayla işlenir:
+1. `feeds collect-merge`;
+2. `catalog_build identity`;
+3. `catalog_build auto` (TRY);
+4. yeni ürünlerin BGE-M3 vektörü (`enrich.products`).
+
+Vektörü üretimdeki `embed-query` servisi üretir.
+
+```sh
+sudo /opt/arilla/vps/bin/collection-import-timers preflight           # YALNIZ OKUR: ne yapılacak
+sudo /opt/arilla/vps/bin/collection-import-timers install --confirm   # etkinleştir
+sudo /opt/arilla/vps/bin/collection-import-timers status
+sudo /opt/arilla/vps/bin/collection-import-timers disable             # durdur
+```
+
+İzleme:
+- `job_run`'da `job = 'collection_import'` satırı tutulur; ayrıntı alanları `merged`,
+  `published`, `publish_pending`, `embedded`, `embed_failed`. Her adımın kendi satırı da vardır
+  (`hb_merge`, `catalog_auto`, ürün embedding).
+- Birleştirme ya da yayın hatası `arilla-alert@` alarmı üretir. Vektör hatası alarm üretmez;
+  30 dk sonra yeniden denenir.
+- İlk vektör turunda canlı arama gecikmesi izlenir: web günlüğündeki `semantic_serving` olayında
+  `embedMs` alanı ve ana sayfa p95. Bozulursa ortama `AUTO_IMPORT_EMBED_MODEL=` (boş) verilerek
+  vektör adımı kapatılır.
+
 ## Bootstrap kataloğu (geçici, yalnızca yerel)
 
 `docs/decisions/0027`. Admitad öncesi test kataloğu; Shopify `/products.json`
