@@ -369,9 +369,34 @@ function slotTitleArms(slot: readonly string[], alias: string): SQL[] {
   );
 }
 
-/** Slotun yalnizca baslik kosulu (bolum GIN'i). */
+/**
+ * Bir slotun kok regex'leri tek alternasyonlu regex'e iner: `\m(?:gunl|raha|casu)`.
+ * Ayni satir kumesi; ancak planlayici trigram yuklemine sabit tahmin verir ve VEYA'li
+ * N kosulu N kat genis sanir. "gunluk kullanim laptop" (gunluk = rahat/casual/daily)
+ * bir eksik dalinda VEYA grubunu indeksle kesistirmeyip 126 bin "laptop" satirinin
+ * her birinde dort regex calistiriyordu (5,3 sn); tek regex BitmapAnd'e girer (60 ms,
+ * uretimde olculdu). Tek alternatifte desen aynen kalir. 1-2 harfli `<<%` kollari ayri.
+ */
+export function combinedSlotPattern(patterns: readonly string[]): string | null {
+  if (patterns.length === 0) return null;
+  if (patterns.length === 1) return patterns[0] as string;
+  return `\\m(?:${patterns.map((pattern) => pattern.replace(/^\\m/, "")).join("|")})`;
+}
+
+/** Slotun yalnizca baslik kosulu (bolum GIN'i): kok regex'leri tek kosulda. */
 function slotTitleMatch(slot: readonly string[], alias: string): SQL {
-  return sql`(${sql.join(slotTitleArms(slot, alias), sql` OR `)})`;
+  const title = foldedTitleExpr(sql.raw(`${alias}.title`));
+  const arms = retrievalArms(slot);
+  const combined = combinedSlotPattern(
+    arms.flatMap(({ pattern }) => (pattern === null ? [] : [pattern])),
+  );
+  const parts: SQL[] = [
+    ...(combined === null ? [] : [sql`${title} ~ ${combined}::text`]),
+    ...arms
+      .filter(({ pattern }) => pattern === null)
+      .map(({ alt }) => sql`${alt}::text <<% ${title}`),
+  ];
+  return sql`(${sql.join(parts, sql` OR `)})`;
 }
 
 /**

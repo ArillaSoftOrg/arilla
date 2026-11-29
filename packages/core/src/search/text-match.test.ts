@@ -7,6 +7,7 @@ import {
   candidateCtes,
   candidatePattern,
   candidateStem,
+  combinedSlotPattern,
   foldForMatch,
   headTypeFirst,
   MAX_QUERY_TOKENS,
@@ -128,6 +129,34 @@ describe("aday koku ve regex'i (karar 0129)", () => {
   it("1-2 harfli kelimede regex yok (trigram uretmez; `<<%` kullanilir)", () => {
     expect(candidatePattern("tv")).toBeNull();
     expect(candidatePattern("4k monitor")).toBeNull();
+  });
+});
+
+describe("combinedSlotPattern", () => {
+  it("slot alternatiflerini tek alternasyonlu regex'e indirir", () => {
+    expect(combinedSlotPattern([String.raw`\mgunl`, String.raw`\mraha`, String.raw`\mcasu`])).toBe(
+      String.raw`\m(?:gunl|raha|casu)`,
+    );
+    expect(combinedSlotPattern([String.raw`\mlapt`, String.raw`\mdizus\w*\s+bilgisay`])).toBe(
+      String.raw`\m(?:lapt|dizus\w*\s+bilgisay)`,
+    );
+  });
+
+  it("tek alternatifte desen aynen, bos slotta null", () => {
+    expect(combinedSlotPattern([String.raw`\mlapt`])).toBe(String.raw`\mlapt`);
+    expect(combinedSlotPattern([])).toBeNull();
+  });
+
+  it("birlesik desen her alternatifin eslestigi basligi eslestirir", () => {
+    const re = new RegExp(
+      (combinedSlotPattern([String.raw`\mgunl`, String.raw`\mcasu`]) as string).replace(
+        String.raw`\m`,
+        String.raw`\b`,
+      ),
+    );
+    expect(re.test("casual sneaker")).toBe(true);
+    expect(re.test("gunluk canta")).toBe(true);
+    expect(re.test("unicasual")).toBe(false);
   });
 });
 
