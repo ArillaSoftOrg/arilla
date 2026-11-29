@@ -46,14 +46,14 @@ const VERIFY_WINDOW = 96;
  * (ve terim sik gecen bir kelimeyse) tek tur saniyeler surebilir. Butce dolunca
  * kalan adimlar denenmez, eldeki adaylarla yanit verilir.
  */
-export const FALLBACK_TIME_BUDGET_MS = 1500;
+export const FALLBACK_TIME_BUDGET_MS = 6000; // karar 0226
 
 /**
  * Tek bir fallback adiminin sorgu butcesi (ms, karar 0206). Milyonluk katalogda bulanik adim
  * (`<<%`) eslesmesi olmayan kelimede tum aday bitmap'ini tek tek denetler (olculdu: 4M satirda
  * 1,2 sn/dal, satir sayisiyla dogrusal); butce asilinca adim atlanir, istek surer.
  */
-export const FALLBACK_STAGE_BUDGET_MS = 1000;
+export const FALLBACK_STAGE_BUDGET_MS = 4000; // karar 0226
 
 /** Kisit gevsetmenin puan bedeli ve en iyi katman tavani. */
 const CONSTRAINT_PENALTY: Partial<Record<Relaxation, number>> = {
