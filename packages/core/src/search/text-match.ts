@@ -490,6 +490,8 @@ export function fuzzyWords(slots: readonly string[][]): string[] {
 
 /** Aksesuar kademesine ayrilan dal sinirlari: ana urun dali tam sinirda, aksesuar dali kucuk (karar 0197). */
 export const ACCESSORY_BRANCH_LIMIT = 100;
+/** Kural seti (karar 0225) aksesuar ikiz dalinda kosulun denetlendigi en fazla satir. */
+export const ACCESSORY_SCAN_LIMIT = 1500;
 
 /**
  * Basligin ASIL adi (katlanmis): "+" ve " with " sonrasi (kutu icerigi) ile hediye/kilifli ifadeleri
@@ -662,7 +664,14 @@ export function candidateCtes(
       // Aksesuar ikizi: kind 3 (completeKinds disinda; `capped` yalniz ana urun dalina bakar).
       sequence += 1;
       branches.push(
-        sql`(SELECT p.id, ${10 * index + 3}::int AS branch, ${sequence}::int AS seq, ${ACCESSORY_BRANCH_LIMIT}::int AS cap
+        options.demotedTitlePredicate
+          ? // Karar 0225: kural seti kosulu agirdir; seyrek aksesuarli yaygin terimde ikiz dal butun
+            // eslesmeleri tek tek denetliyordu (0197 bilinen siniri, olculdu). Ikiz dal yalniz asagi
+            // itilecek aksesuarlari toplar: incelenen satir `ACCESSORY_SCAN_LIMIT` ile sinirlanir.
+            sql`(SELECT p.id, ${10 * index + 3}::int AS branch, ${sequence}::int AS seq, ${ACCESSORY_BRANCH_LIMIT}::int AS cap
+        FROM (SELECT p.id, p.title FROM product p WHERE ${where}${filter} LIMIT ${ACCESSORY_SCAN_LIMIT}) p
+        WHERE ${demoted} LIMIT ${ACCESSORY_BRANCH_LIMIT})`
+          : sql`(SELECT p.id, ${10 * index + 3}::int AS branch, ${sequence}::int AS seq, ${ACCESSORY_BRANCH_LIMIT}::int AS cap
         FROM product p WHERE ${where}${filter} AND ${demoted} LIMIT ${ACCESSORY_BRANCH_LIMIT})`,
       );
       return sql`(SELECT p.id, ${kind}::int AS branch, ${sequence - 1}::int AS seq, ${cap}::int AS cap
