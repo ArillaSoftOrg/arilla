@@ -26,6 +26,12 @@ def script_timers() -> list[str]:
     return match.group(1).split()
 
 
+def script_paused() -> list[str]:
+    text = (HERE / "batch-timers").read_text(encoding="utf-8")
+    match = re.search(r'^PAUSED="([^"]*)"', text, re.MULTILINE)
+    return match.group(1).split() if match else []
+
+
 def directives(path: Path) -> list[tuple[str, str]]:
     out = []
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -46,7 +52,14 @@ class BatchTimersTest(unittest.TestCase):
             and " feeds python -m " in p.read_text(encoding="utf-8")
             and p.stem not in OPT_IN_UNITS
         )
-        self.assertEqual(sorted(script_timers()), batch_units)
+        self.assertEqual(sorted(script_timers() + script_paused()), batch_units)
+
+    def test_paused_units_never_installed(self):
+        """Karar 0223: duraklatilan fiyat dogrulama birimleri `install` ile geri acilmaz."""
+        paused = set(script_paused())
+        self.assertEqual(paused, {"arilla-pricing-enqueue", "arilla-pricing-verify"})
+        self.assertFalse(paused & set(script_timers()))
+        self.assertIn("arilla-pricing-fx", script_timers())
 
     def test_units_are_well_formed(self):
         for name in script_timers():

@@ -175,7 +175,7 @@ describe("jobRunFindings", () => {
     const out = jobRunFindings(ok(summary), NOW);
     expect(severities(out)).toEqual({
       "jobs.resolve.overdue": "warning",
-      "jobs.price_verify.overdue": "warning",
+      // price_verify zamanlayıcısı duraklatıldı (karar 0223): gecikme uyarısı üretmez.
       "jobs.discovery_slots.overdue": "warning",
       "jobs.no_record": "info",
     });

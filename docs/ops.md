@@ -388,10 +388,13 @@ indirme, disk/WAL yükü) bilerek elle kalır.
 | Zaman (UTC) | Unit | İş |
 | --- | --- | --- |
 | Her gün 02:30 | `arilla-catalog-pipeline` | `resolve --limit 5000`, ardından `similarity --edges` |
-| Her gün 04:00 | `arilla-pricing-enqueue` | `pricing enqueue --older-than-hours 24` |
-| Saatlik | `arilla-pricing-verify` | `pricing verify --limit 50` |
+| ~~Her gün 04:00~~ | `arilla-pricing-enqueue` | **Duraklatıldı (karar 0223)** — `pricing enqueue --older-than-hours 24` |
+| ~~Saatlik~~ | `arilla-pricing-verify` | **Duraklatıldı (karar 0223)** — `pricing verify --limit 50` |
 | Her gün 13:30 | `arilla-pricing-fx` | `pricing fx` (TCMB, 16:30 TR) |
 | Her gün 05:00 | `arilla-affiliate-conversions` | `affiliate conversions` (Admitad, son 90 gün) |
+
+Fiyat doğrulama zamanlayıcıları karar 0223 ile kapalıdır: unit dosyaları durur, `batch-timers install`
+onları kurmaz (ve açıksa kapatır). Geri açmak yeni karar gerektirir.
 
 Kurulum (root, tek satır): `sudo /opt/arilla/vps/bin/batch-timers install`. Durum:
 `batch-timers status`; durdurma: `batch-timers disable`. Başarısız koşu `arilla-alert@` ile

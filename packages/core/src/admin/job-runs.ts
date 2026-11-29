@@ -87,11 +87,12 @@ export const KNOWN_JOBS: Readonly<Record<string, KnownJob>> = {
     kind: "cron",
     overdueAfterMs: 30 * HOUR,
   },
+  // Karar 0223: zamanlayıcı duraklatıldı (doğrulama sağlayıcısı yok); elle koşu olarak izlenir.
   price_verify: {
-    label: "Fiyat doğrulama",
-    how: "python -m pricing verify · VPS zamanlayıcı (saatlik)",
-    kind: "cron",
-    overdueAfterMs: 3 * HOUR,
+    label: "Fiyat doğrulama (duraklatıldı)",
+    how: "python -m pricing verify · zamanlayıcı kapalı (karar 0223)",
+    kind: "pipeline",
+    overdueAfterMs: null,
   },
   // Karar 0128: affiliate agi eylemleri -> `conversion` (infra/vps/systemd/arilla-affiliate-conversions).
   affiliate_conversions: {
