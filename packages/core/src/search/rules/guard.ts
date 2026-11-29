@@ -5,13 +5,13 @@
  * `looksLikeAccessory`, `accessoryTitleDemotionPattern`). `on`: kural seti plani; metin yolu `ruleSqlFor`,
  * anlamsal/hybrid yolu `accessoryGuardFor` kullanir; ikisi ayni desenlerden uretilir.
  */
-import { type SQL, sql } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
 import { looksLikeAccessory, queryWantsAccessory } from "../semantic/accessory-guard.ts";
 import { BUILTIN_RULE_SNAPSHOT } from "./builtin.ts";
 import { stripPatternOf, titleOutcome } from "./classify.ts";
 import { type SearchRulesMode, searchRulesMode } from "./config.ts";
 import { type PlanOptions, planQuery } from "./plan.ts";
-import { clausesPredicate, ruleHeadExpr } from "./sql.ts";
+import { clausesPredicate, rankExpr, ruleHeadExpr } from "./sql.ts";
 import type { QueryRulePlan, RuleSnapshot } from "./types.ts";
 
 let current: RuleSnapshot = BUILTIN_RULE_SNAPSHOT;
@@ -105,15 +105,23 @@ export function ruleSqlFor(
   return {
     plan,
     head,
-    demote: clausesPredicate(head, plan.demote),
-    conditional: clausesPredicate(head, plan.conditional),
-    exclude: clausesPredicate(head, plan.exclude),
+    demote: clausesPredicate(head, plan.demote, plan.splitGate),
+    conditional: clausesPredicate(head, plan.conditional, plan.splitGate),
+    exclude: clausesPredicate(head, plan.exclude, plan.excludeGate),
     minMainInPool: plan.minMainInPool,
   };
 }
 
 /** Aday dali bolme kosulu: kademe ya da kosullu eleme adayi (ana dalin disinda tutulur). */
 export function ruleSplitPredicate(rules: RuleSql): SQL | null {
-  const parts = [rules.demote, rules.conditional].filter((p): p is SQL => p !== null);
-  return parts.length === 0 ? null : sql`(${sql.join(parts, sql` OR `)})`;
+  return clausesPredicate(
+    rules.head,
+    [...rules.plan.demote, ...rules.plan.conditional],
+    rules.plan.splitGate,
+  );
+}
+
+/** Kademe kolonu: 2 kosullu eleme adayi, 1 kademe, 0 ana urun. */
+export function ruleRankExpr(rules: RuleSql): SQL {
+  return rankExpr(rules.head, rules.plan.demote, rules.plan.conditional, rules.plan.splitGate);
 }

@@ -23,7 +23,7 @@ import {
   relevanceScoreExpr,
 } from "./ranking.ts";
 import type { ForeignPrice } from "./result-types.ts";
-import { type RuleSql, ruleSplitPredicate, ruleSqlFor } from "./rules/guard.ts";
+import { ruleRankExpr, ruleSplitPredicate, ruleSqlFor } from "./rules/guard.ts";
 import { accessoryTitleDemotionPattern } from "./semantic/accessory-guard.ts";
 import { isSafeCategoryLiteral } from "./semantic/strategy.ts";
 import {
@@ -370,7 +370,7 @@ export function scoredCtes(
   // Karar 0197: ana urun sorgusunda aksesuar basligi siralamada ayri bir kademe olarak alta iner (fiyat/skor onu one cikarmaz).
   const rules = ruleSqlFor(query.text, query.product_role);
   const accessoryRank = rules
-    ? ruleRankColumn(rules)
+    ? ruleRankExpr(rules)
     : accessoryRankColumn(accessoryTitleDemotionPattern(query.text, query.product_role));
   // Karar 0225 kosullu eleme: havuzda yeterli ana urun varsa kademe-2 satirlari `scored`'dan duser.
   const conditional =
@@ -463,14 +463,6 @@ export function scoredCtes(
         AND ${text.gate}
     )${conditionalTail}
   `;
-}
-
-/** Karar 0225: 2 = kosullu eleme adayi, 1 = kademe, 0 = ana urun (kural asil adi uzerinde). */
-function ruleRankColumn(rules: RuleSql): SQL {
-  const arms: SQL[] = [];
-  if (rules.conditional) arms.push(sql`WHEN ${rules.conditional} THEN 2`);
-  if (rules.demote) arms.push(sql`WHEN ${rules.demote} THEN 1`);
-  return arms.length === 0 ? sql`0::int` : sql`(CASE ${sql.join(arms, sql` `)} ELSE 0 END)::int`;
 }
 
 /** 1 = aksesuar gibi gorunen baslik (yalniz ana urun sorgusunda), 0 = diger. */
