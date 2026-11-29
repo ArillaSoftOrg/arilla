@@ -42,6 +42,8 @@ yaşanan her takılma ve kalıcı önlemi aşağıdadır. Yeni bir takılma yaş
 | 8 | Arama sayfası (`/sr?q=`) koşuyu durdurdu | #7 ile aynı zamanlama; ayrıca tüm aramalar aynı `/sr` anahtarına düşer ve kuyrukta birbirini ezer | Arama yerine marka×kategori `-x-` yolları kullan |
 | 9 | Liste sayfası "0 yeni" | Hata değil: liste kayıtları tamponda, koşu kapanınca gönderilir | Algoritma 5 |
 | 10 | 24 sayfa açıldı, 23 "Parti" görüldü | Son sayfanın yakalaması panele ulaşmadan koşu kapatıldı | Kapatmadan önce `Parti` sayısı açılan sayfa sayısına eşit olmalı; değilse birkaç saniye bekle |
+| 11 | `?pi=2/3` sayfası kuyrukta öncekini ezebilir | Eklenti adresi sorgusuz kaydeder; aynı listenin sayfaları aynı anahtara düşer | Sayfalar arasında ≥3 sn bekle ve `Parti` = açılan sayfa sayısını doğrula |
+| 12 | Az ürünlü listede 2./3. sayfa boş | Liste 1 sayfadan kısa (Apple all-in-one: 33 ürün) | Sayfalı adresleri koşudan önce doğrula; boş sayfayı listeye alma (koşuyu durdurur) |
 
 Harcanan kota: koşu #7–#10 (4 hak). Kaydedilen: koşu #8, genel laptop listesi, 36 ürün.
 
@@ -55,3 +57,5 @@ Dell b104964, MSI b107655, Monster b105536, Casper b103502. Kategoriler: laptop 
 oyuncu dizüstü c106084, masaüstü c103670, mini masaüstü c151416, all-in-one c109735.
 `apple-masaustu-bilgisayar-x-b101470-c103670` `/sr/...`'a yönlenir: kullanma (iMac için
 `apple-all-in-one-monitor-pc-x-b101470-c109735`).
+
+**Koşu #12 (2. ve 3. sayfalar):** 47 sayfa (23 liste × `pi=2,3` + Apple all-in-one 1. sayfa), 47/47 okundu, durma yok, **1.528 yeni benzersiz ürün**, 0 tekrar. Panelde "24 liste sayfası" görünür: sunucu liste birimini yola göre sayar, `pi` sayfaları aynı birimdir; ürünlerin hepsi yazılır.
