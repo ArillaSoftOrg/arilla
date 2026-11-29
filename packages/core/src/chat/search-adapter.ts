@@ -115,7 +115,7 @@ export interface IntentSearchOptions {
   semanticShadow?: boolean;
 }
 
-export const INTENT_SEARCH_TIMEOUT_MS = 4_000;
+export const INTENT_SEARCH_TIMEOUT_MS = 15_000; // karar 0226
 
 export class IntentSearchTimeoutError extends Error {
   constructor() {
