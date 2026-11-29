@@ -115,3 +115,38 @@ def test_mine_finds_type_adjacent_cheap_compat_terms(fixture: dict) -> None:
     # Bilinen yuzey ("hortum...") ve ana urun ozellik sozu ("model") onerilmez.
     assert "model" not in surfaces
     assert not any(s.startswith("hortum") for s in surfaces)
+
+
+def test_mine_skips_brands_modifiers_and_other_currencies(fixture: dict) -> None:
+    """Uretim kosusu (29 Kas) gurultusu: marka ("samsung"), tek basina niteleyici ("main"),
+    karisik para birimi fiyat oranini bozmasin."""
+    import re
+
+    vacuum = next(t for t in fixture["product_role"]["types"] if t["type_id"] == "vacuum")
+    rows: list[TitleRow] = []
+    pid = 0
+    for i in range(40):
+        pid += 1
+        rows.append(TitleRow(pid, f"Vacuum Cleaner Pro {i} 25000Pa", 450_000, "TRY"))
+    for i in range(30):
+        pid += 1
+        rows.append(TitleRow(pid, f"Vacuum Main Brush for Dyson V{i}", 20_000, "TRY"))
+    for i in range(30):
+        pid += 1
+        rows.append(TitleRow(pid, f"Vacuum Samsung Compatible Part {i}", 900, "USD"))
+    out = mine_type(
+        "vacuum",
+        re.compile(vacuum["pattern"]),
+        rows,
+        frozenset(),
+        fixture["strip"],
+        min_support=10,
+        brands=frozenset({"samsung"}),
+    )
+    surfaces = {c.surface: c for c in out}
+    assert "main brush" in surfaces
+    assert "main" not in surfaces
+    assert not any("samsung" in s for s in surfaces)
+    assert "cleaner" not in surfaces
+    # Fiyat orani yalniz TRY tekliflerinden: 20.000 / ust ceyrek 450.000.
+    assert surfaces["main brush"].stats["price_ratio"] < 0.1

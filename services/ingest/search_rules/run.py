@@ -164,14 +164,32 @@ def known_surfaces(compiled: dict[str, Any]) -> frozenset[str]:
 
 
 def type_titles(conn: psycopg.Connection, pattern: str, limit: int) -> list[TitleRow]:
-    """Turun yayindaki basliklari (katlanmis baslik regex'i; trigram indeksi on suzgec)."""
+    """Turun yayindaki basliklari ve en ucuz etkin teklif fiyati (para birimiyle).
+
+    `product.min_price` uretimde cogu urunde bos (fiyat teklifte): fiyat teklifden okunur.
+    """
     rows = conn.execute(
-        f"""SELECT p.id, p.title, p.min_price FROM product p
+        f"""SELECT p.id, p.title, o.current_price, o.currency FROM product p
+            LEFT JOIN LATERAL (
+              SELECT current_price, currency FROM offer
+              WHERE product_id = p.id AND is_active AND current_price > 0
+              ORDER BY current_price LIMIT 1) o ON TRUE
             WHERE p.publication_state = 'published' AND {_FOLD_SQL} ~ %s
             LIMIT %s""",
         (pattern, limit),
     ).fetchall()
-    return [TitleRow(int(r[0]), r[1] or "", int(r[2]) if r[2] is not None else None) for r in rows]
+    return [
+        TitleRow(int(r[0]), r[1] or "", int(r[2]) if r[2] is not None else None, r[3]) for r in rows
+    ]
+
+
+def brand_words(conn: psycopg.Connection) -> frozenset[str]:
+    """Katalog marka adlari (katlanmis, tek kelime): aday olarak onerilmez ("samsung", "xiaomi")."""
+    rows = conn.execute(
+        "SELECT DISTINCT lower(translate(name, 'ıİIŞşÇçĞğÖöÜüÂâÎîÛû', 'iiissccggoouuaaiiuu'))"
+        " FROM brand"
+    ).fetchall()
+    return frozenset(w for (name,) in rows for w in (name or "").split() if len(w) >= 3)
 
 
 def run_mine(
@@ -186,6 +204,7 @@ def run_mine(
     section = compiled.get("product_role") or {}
     strip = section.get("strip")
     known = known_surfaces(compiled)
+    brands = brand_words(conn)
     wanted = set(only_types) if only_types else None
     out: list[Candidate] = []
     for item in section.get("types", []):
@@ -197,7 +216,14 @@ def run_mine(
             continue
         rows = type_titles(conn, pattern, per_type)
         out += mine_type(
-            type_id, re.compile(pattern), rows, known, strip, min_support=min_support, top=top
+            type_id,
+            re.compile(pattern),
+            rows,
+            known,
+            strip,
+            min_support=min_support,
+            top=top,
+            brands=brands,
         )
     return out
 
