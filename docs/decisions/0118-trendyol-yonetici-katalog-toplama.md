@@ -27,6 +27,10 @@ Kayıt: `permission_basis = 'written_email_reported'`. Bu değer, Hepsiburada sa
 - Bildirilen kapsam değişmediği için 7 gün / ayda 4 kısıtı bu dayanağa da uygulanır ve ilk yükleme muaf değildir (`initial_load_exempt = FALSE`).
 - Kısıtı gevşetmek için incelenmiş sözleşme ya da notlu `declared_extended` gerekir (0117).
 
+**29 Kasım 2026, kullanıcı beyanı:** Ürün sahibi Trendyol yazılı izin belgelerini kendisinin incelediğini
+bildirdi. Belgeler hâlâ depoda ya da sistemde yok; bu karar onları görmedi. Ayrıntı ve açık soru
+(barkod kapsamı): 0221 §C.
+
 ## Kapsam (daraltılmış)
 
 | Okunan | Okunmayan |

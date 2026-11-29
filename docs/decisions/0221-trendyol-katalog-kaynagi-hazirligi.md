@@ -6,6 +6,11 @@
 **İlişkili:** 0118 (Trendyol yönetici toplaması), 0130 (kaynak ilanı hattı, `listing_only`),
 0164 (kaynak kayıt defteri), 0117 (toplama altyapısı), 0036 (barkod GS1 kontrolü).
 
+> **Ek (29 Kasım 2026, §C):** Kullanıcı, Trendyol yazılı izin belgelerini **kendisinin incelediğini**
+> bildirdi. Belgeleri biz görmedik; kayıt kullanıcı beyanıdır. Üretimde 29 Kasım itibarıyla
+> `collection_source.enabled = TRUE` ve `TRENDYOL_COLLECTION_ENABLED=true` (salt okunur gözlem);
+> yukarıdaki "kapalı kalır" durumu tarihsel kayıttır.
+
 ## Bağlam
 
 Çapraz mağaza eşleştirmesinin girdisi yok: üretimde Trendyol teklifi 0. Toplama kodu (0118) hazırdı
@@ -78,6 +83,31 @@ Trendyol politikasını değiştirmez).
 Bu, 0118'in reddettiği "otomatik sekme gezintisi"ni kullanıcı beyanıyla açar; izin belgeleri hâlâ
 incelenmediği için bayrağı açmak ayrı bir kullanıcı kararıdır.
 
+## C. Yazılı izin belgeleri: kullanıcı beyanı (29 Kasım 2026)
+
+**Kayıt:** Ürün sahibi, 0118'de bildirdiği Trendyol yazılı izin belgelerini kendisinin incelediğini
+bildirdi. Belgeler depoda ve sistemde **yoktur**; bu karar ve kod onları **görmedi**. İçerik, kapsam
+ve geçerlilik bağımsız doğrulanmadı. Bu nedenle:
+
+1. `permission_basis` `declared_extended` kalır. `written_agreement` (incelenmiş yazılı sözleşme)
+   kullanıcı beyanına dayanarak yazılmaz; sahip rolün ayrı kararıdır.
+2. Üretimdeki politika notu (`collection_source.permission_note`) bu PR ile değişmez. Kullanıcı
+   isterse sahip rolle şu güncelleme yapılır (migration değildir; dağıtımla otomatik uygulanmaz):
+
+   ```sql
+   UPDATE collection_source
+      SET permission_note = permission_note
+          || ' 29 Kasim 2026 kullanici beyani: yazili izin belgeleri kullanici tarafindan incelendi '
+          || '(belgeler sistemde yok, bagimsiz dogrulanmadi).'
+    WHERE source = 'trendyol';
+   ```
+3. Kapsam tablosu (0118) değişmez: kazanan satıcı, kazanan varyant fiyatı ve barkodu, marka,
+   kategori adı; diğer satıcılar, stok ve satıcı kimlik bilgileri okunmaz.
+
+**Açık soru (kullanıcıya):** İncelenen belgeler **barkodun (GTIN)** okunmasını ve saklanmasını
+kapsıyor mu? Cevap gelene dek barkod okuma kodu (§4) çalışır durumdadır ama yanıt "hayır" ise
+`trendyolGtin` çıktısı birleştirmede atılmalıdır (ayrı PR).
+
 ## Sınırlar / ayrı işler
 
 - **Çapraz mağaza eşleştirmesi yine yok.** HB ve Trendyol `listing_only` kaynaklardır; her ilan
@@ -86,8 +116,8 @@ incelenmediği için bayrağı açmak ayrı bir kullanıcı kararıdır.
 - Yayın tazeliği (0160) 2 gündür: haftalık toplamada `collect-merge` sonrası `catalog_build auto`
   2 gün içinde çalışmalıdır; yoksa yeni ürünler `held/stale_source_offer` kalır (yayındakiler
   gizlenmez).
-- Bildirilen yazılı izin belgeleri hâlâ incelenmedi (0118); barkodun kapsamda olup olmadığı da bu
-  incelemeye dahildir.
+- Yazılı izin belgeleri 29 Kasım 2026'da kullanıcı tarafından incelendi (beyan, §C); biz görmedik.
+  Barkodun kapsamda olup olmadığı kullanıcıya açık sorudur (§C).
 
 ## Reddedilen alternatifler
 
