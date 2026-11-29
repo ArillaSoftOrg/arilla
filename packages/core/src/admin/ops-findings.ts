@@ -222,6 +222,25 @@ export function pipelineFindings(views: readonly PipelineStageView[], now: Date)
           evidenceAt: now,
         });
       case "warning": {
+        // Kenar aşaması: `blocked_upstream` yalnızca teklif embedding'i HİÇ yokken yazılır
+        // (`no_embeddings`; tek vektör bile varsa sonuç `completed`). Teklif zenginleştirmesi
+        // (Jina, ücretli) bilerek zamanlanmadı ve ürün metin vektörleri kenar üretmez
+        // (karar 0177 §8). Bu bir arıza değil, girdi beklenen durumdur: bilgi düzeyi.
+        if (
+          view.stage === "edges" &&
+          view.reasons.length === 1 &&
+          view.reasons[0] === "job_blocked_upstream"
+        ) {
+          return finding({
+            ...base,
+            severity: "info",
+            title: `${info.label}: girdi bekliyor`,
+            meaning:
+              "Teklif embedding'i yok; benzerlik kenarı üretilemiyor. Teklif zenginleştirmesi bilerek zamanlanmadı ve ürün metin vektörleri kenar üretmez (karar 0177). Ürün sayfasındaki alternatifler bölümü boşken gizlenir.",
+            action:
+              "Arıza değil; alternatifler için girdi kaynağına karar verilene kadar bir şey gerekmiyor.",
+          });
+        }
         const reasons = view.reasons.map((r) => REASON_TEXT[r]).filter(Boolean);
         return finding({
           ...base,
