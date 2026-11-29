@@ -21,6 +21,7 @@
 import { ATTRIBUTE_VALUES, oppositeOf } from "../../intent/antonyms.ts";
 import type { ValidatedIntentV2 } from "../../intent/validate.ts";
 import type { LexiconEntry } from "../lexicon.ts";
+import { accessoryGuardFor } from "../rules/guard.ts";
 import { foldForMatch } from "../text-match.ts";
 import { looksLikeAccessory, queryWantsAccessory } from "./accessory-guard.ts";
 import { requiredTypePattern } from "./product-type.ts";
@@ -235,6 +236,12 @@ export interface CandidateCheck {
   opposite: ReadonlySet<string>;
   /** Sorgu aksesuar istemiyor: aksesuar gorunumlu anlamsal aday eklenmez (mevcut koruma). */
   accessoryGuard: boolean;
+  /**
+   * Karar 0225 (`SEARCH_RULES_MODE=on`): kural setinin baslik sinifi. Yoksa 0170 `looksLikeAccessory`.
+   * `isExcludedTitle`: acik olumsuzluk ya da kesin kural; aday reddi `negated` sayilir.
+   */
+  isAccessoryTitle?: (title: string) => boolean;
+  isExcludedTitle?: (title: string) => boolean;
   /** Sorgunun bas isim turu (mevcut kapali tablo); basliga uygulanan regex govdesi ya da null. */
   typePattern: string | null;
 }
@@ -244,12 +251,16 @@ export function buildCandidateCheck(
   lexicon: readonly LexiconEntry[],
 ): CandidateCheck {
   const negated = negatedTerms(queryText, lexicon);
+  const rules = accessoryGuardFor(queryText);
   return {
     specs: specTokens(queryText),
     negated,
     opposite: oppositeTerms(queryText, negated),
-    accessoryGuard: !queryWantsAccessory(queryText),
+    accessoryGuard: rules.mode === "on" ? rules.guard : !queryWantsAccessory(queryText),
     typePattern: requiredTypePattern(queryText),
+    ...(rules.mode === "on"
+      ? { isAccessoryTitle: rules.isAccessoryTitle, isExcludedTitle: rules.isExcludedTitle }
+      : {}),
   };
 }
 
@@ -296,8 +307,11 @@ export function rejectReason(title: string, check: CandidateCheck): RejectReason
     if (!check.specs.every((s) => flat.includes(s))) return "spec_missing";
   }
   for (const t of check.negated) if (containsPhrase(folded, t)) return "negated";
+  if (check.isExcludedTitle?.(title)) return "negated";
   for (const t of check.opposite) if (containsPhrase(folded, t)) return "opposite_attribute";
-  if (check.accessoryGuard && looksLikeAccessory(title)) return "accessory";
+  if (check.accessoryGuard && (check.isAccessoryTitle ?? looksLikeAccessory)(title)) {
+    return "accessory";
+  }
   return null;
 }
 
@@ -425,7 +439,8 @@ function rawHybrid(
 
   const negatedText = (t: PolicyTextItem) =>
     [...check.negated].some((n) => containsPhrase(foldForMatch(t.title), n));
-  const accessoryText = (t: PolicyTextItem) => check.accessoryGuard && looksLikeAccessory(t.title);
+  const accessoryText = (t: PolicyTextItem) =>
+    check.accessoryGuard && (check.isAccessoryTitle ?? looksLikeAccessory)(t.title);
   const typeRe = check.typePattern ? safeRegex(check.typePattern) : null;
   const typeOk = (t: PolicyTextItem) => typeRe === null || typeRe.test(foldForMatch(t.title));
   const specOk = (t: PolicyTextItem) => {

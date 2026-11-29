@@ -1,0 +1,470 @@
+/**
+ * Yerlesik kural seti (karar 0225, surum 0). DB'de etkin surum yoksa ya da okunamazsa bu kullanilir;
+ * yonetim panelinin "yerlesik seti taslaga al" eylemi de bunu kopyalar.
+ *
+ * Global siniflarin `strong` yuzeyleri 0197'nin `STRONG_ACCESSORY_TITLE` listesiyle birebir ayni kapsamdadir
+ * (+ Almanca karsiliklar); boylece tur bilinmeyen sorguda davranis 0197 ile aynidir. Tur bagli siniflar
+ * (filtre, toz torbasi, numune...) yalniz o turun sorgusunda uygulanir: global yasakli kelime degildir.
+ * Tum yuzeyler KATLANMIS bicimdedir (`foldForMatch`: ı->i, ş->s, ü->u ...).
+ */
+import type {
+  NegativeRule,
+  RuleClass,
+  RuleLang,
+  RuleSnapshot,
+  RuleSurface,
+  RuleType,
+} from "./types.ts";
+
+type S = [text: string, lang: RuleLang, match?: RuleSurface["match"]];
+const strong = (...items: S[]): RuleSurface[] =>
+  items.map(([text, lang, match]) => ({ text, lang, match: match ?? "word", strength: "strong" }));
+const weak = (...items: S[]): RuleSurface[] =>
+  items.map(([text, lang, match]) => ({ text, lang, match: match ?? "word", strength: "weak" }));
+const t = (...items: S[]): RuleType["surfaces"] =>
+  items.map(([text, lang, match]) => ({ text, lang, match: match ?? "word" }));
+
+/** 0197: "(phone|silicone|...) (case|cover)s?" kalibinin acik yuzeyleri. */
+const CASE_PHRASES: RuleSurface[] = [
+  "phone",
+  "silicone",
+  "silikon",
+  "clear",
+  "transparent",
+  "shockproof",
+  "magnetic",
+  "protective",
+  "flip",
+].flatMap((adj) =>
+  ["case", "cases", "cover", "covers"].map(
+    (noun): RuleSurface => ({
+      text: `${adj} ${noun}`,
+      lang: "en",
+      match: "word",
+      strength: "strong",
+    }),
+  ),
+);
+
+const TYPES: RuleType[] = [
+  {
+    id: "phone",
+    surfaces: t(
+      ["telefon", "tr", "stem"],
+      ["smartphone", "en", "stem"],
+      ["phone", "en"],
+      ["phones", "en"],
+      ["iphone", "en", "stem"],
+      ["handy", "de", "stem"],
+      ["mobiltelefon", "de", "stem"],
+    ),
+  },
+  {
+    id: "tablet",
+    surfaces: t(["tablet", "tr", "stem"], ["ipad", "en", "stem"]),
+  },
+  {
+    id: "headphone",
+    surfaces: t(
+      ["kulaklik", "tr", "stem"],
+      ["headphone", "en", "stem"],
+      ["headset", "en", "stem"],
+      ["earphone", "en", "stem"],
+      ["earbud", "en", "stem"],
+      ["kopfhorer", "de", "stem"],
+    ),
+  },
+  {
+    id: "watch",
+    surfaces: t(
+      ["akilli saat", "tr", "stem"],
+      ["saat", "tr", "stem"],
+      ["smartwatch", "en", "stem"],
+      ["smart watch", "en", "stem"],
+      ["watch", "en"],
+      ["uhr", "de"],
+    ),
+  },
+  {
+    id: "laptop",
+    surfaces: t(
+      ["laptop", "en", "stem"],
+      ["dizustu", "tr", "stem"],
+      ["bilgisayar", "tr", "stem"],
+      ["computer", "en", "stem"],
+    ),
+  },
+  {
+    id: "vacuum",
+    surfaces: t(
+      ["supurge", "tr", "stem"],
+      ["vacuum", "en", "stem"],
+      ["staubsauger", "de", "stem"],
+      ["saugroboter", "de", "stem"],
+    ),
+  },
+  {
+    id: "powerbank",
+    surfaces: t(["powerbank", "en", "stem"], ["power bank", "en", "stem"]),
+  },
+  {
+    id: "perfume",
+    surfaces: t(
+      ["parfum", "tr", "stem"],
+      ["perfume", "en", "stem"],
+      ["fragrance", "en", "stem"],
+      ["cologne", "en", "stem"],
+    ),
+  },
+  {
+    id: "sofa",
+    surfaces: t(
+      ["koltuk", "tr", "stem"],
+      ["kanepe", "tr", "stem"],
+      ["sofa", "en", "stem"],
+      ["couch", "en", "stem"],
+    ),
+  },
+  {
+    id: "camera",
+    surfaces: t(
+      ["kamera", "tr", "stem"],
+      ["camera", "en", "stem"],
+      ["fotograf makine", "tr", "stem"],
+      ["fotograf makina", "tr", "stem"],
+    ),
+  },
+  {
+    id: "drone",
+    surfaces: t(["drone", "en", "stem"], ["quadcopter", "en", "stem"]),
+  },
+];
+
+const CLASSES: RuleClass[] = [
+  // --- global (0197 STRONG kapsamı + DE) -------------------------------------------------------
+  {
+    id: "case",
+    kind: "accessory",
+    surfaces: [
+      ...strong(
+        ["kilif", "tr", "stem"],
+        ["handyhulle", "de", "stem"],
+        ["schutzhulle", "de", "stem"],
+      ),
+      ...CASE_PHRASES,
+      ...weak(
+        ["case", "en"],
+        ["cases", "en"],
+        ["cover", "en"],
+        ["covers", "en"],
+        ["bumper", "en", "stem"],
+        ["hulle", "de", "suffix"],
+        ["etui", "de", "stem"],
+      ),
+    ],
+  },
+  {
+    id: "screen_protector",
+    kind: "accessory",
+    surfaces: [
+      ...strong(
+        ["ekran koruyucu", "tr", "stem"],
+        ["ekran koruma", "tr"],
+        ["screen protector", "en"],
+        ["screen protectors", "en"],
+        ["temperli cam ekran", "tr"],
+        ["temperli cam koruyucu", "tr", "stem"],
+        ["tempered glass screen", "en"],
+        ["tempered glass protector", "en", "stem"],
+        ["panzerglas", "de", "stem"],
+        ["displayschutz", "de", "stem"],
+        ["schutzfolie", "de", "stem"],
+      ),
+      ...weak(["tempered glass", "en"], ["temperli cam", "tr"], ["ekran filmi", "tr"]),
+    ],
+  },
+  {
+    id: "cable",
+    kind: "accessory",
+    surfaces: [
+      ...strong(
+        ["kablo", "tr", "stem"],
+        ["cable", "en"],
+        ["cables", "en"],
+        ["ladekabel", "de", "stem"],
+      ),
+      ...weak(["kabel", "de", "suffix"]),
+    ],
+  },
+  {
+    id: "charger",
+    kind: "accessory",
+    surfaces: strong(
+      ["charger", "en", "stem"],
+      ["sarj aleti", "tr"],
+      ["sarj cihazi", "tr"],
+      ["sarj kablo", "tr", "stem"],
+      ["sarj adaptor", "tr", "stem"],
+      ["sarj istasyon", "tr", "stem"],
+      ["ladegerät", "de", "stem"],
+      ["netzteil", "de", "stem"],
+    ),
+  },
+  {
+    id: "adapter",
+    kind: "accessory",
+    surfaces: strong(["adaptor", "tr", "stem"], ["adapter", "en"], ["adapters", "en"]),
+  },
+  {
+    id: "holder",
+    kind: "accessory",
+    surfaces: [
+      ...strong(
+        ["telefon tutucu", "tr", "stem"],
+        ["phone holder", "en"],
+        ["phone holders", "en"],
+        ["car holder", "en"],
+        ["car holders", "en"],
+        ["handyhalterung", "de", "stem"],
+      ),
+      ...weak(["tutucu", "tr", "stem"], ["holder", "en", "stem"], ["stand", "en", "stem"]),
+    ],
+  },
+  {
+    id: "spare_part",
+    kind: "part",
+    surfaces: strong(
+      ["yedek parca", "tr", "stem"],
+      ["replacement", "en"],
+      ["spare", "en"],
+      ["ersatzteil", "de", "stem"],
+    ),
+  },
+  {
+    id: "accessory",
+    kind: "accessory",
+    surfaces: strong(
+      ["aksesuar", "tr", "stem"],
+      ["accessor", "en", "stem"],
+      ["zubehor", "de", "stem"],
+    ),
+  },
+  // --- tur bagli -----------------------------------------------------------------------------
+  {
+    id: "filter",
+    kind: "part",
+    surfaces: weak(["filtre", "tr", "stem"], ["filter", "en", "stem"]),
+  },
+  {
+    id: "hose",
+    kind: "part",
+    surfaces: weak(["hortum", "tr", "stem"], ["hose", "en", "stem"], ["schlauch", "de", "stem"]),
+  },
+  {
+    id: "dust_bag",
+    kind: "consumable",
+    surfaces: weak(
+      ["toz torba", "tr", "stem"],
+      ["torba", "tr", "stem"],
+      ["dust bag", "en", "stem"],
+      ["beutel", "de", "suffix"],
+    ),
+  },
+  {
+    id: "brush",
+    kind: "part",
+    surfaces: weak(["firca", "tr", "stem"], ["brush", "en", "stem"], ["burste", "de", "stem"]),
+  },
+  {
+    id: "battery_shell",
+    kind: "part",
+    surfaces: weak(
+      ["battery box", "en", "stem"],
+      ["battery case", "en", "stem"],
+      ["pil kutu", "tr", "stem"],
+      ["kutu", "tr", "stem"],
+      ["shell", "en"],
+      ["devre kart", "tr", "stem"],
+      ["circuit board", "en", "stem"],
+      ["pcb", "en"],
+      ["modul", "tr", "stem"],
+      ["diy", "en"],
+    ),
+  },
+  {
+    id: "sample",
+    kind: "sample",
+    surfaces: weak(
+      ["numune", "tr", "stem"],
+      ["sample", "en", "stem"],
+      ["tester", "en", "stem"],
+      ["vial", "en", "stem"],
+      ["probe", "de", "suffix"],
+    ),
+  },
+  {
+    id: "empty_bottle",
+    kind: "empty_container",
+    surfaces: weak(
+      ["sise", "tr", "stem"],
+      ["bottle", "en", "stem"],
+      ["atomizer", "en", "stem"],
+      ["atomiser", "en", "stem"],
+      ["flakon", "tr", "stem"],
+      ["zerstauber", "de", "stem"],
+    ),
+  },
+  {
+    id: "slipcover",
+    kind: "cover",
+    surfaces: weak(
+      ["ortu", "tr", "stem"],
+      ["slipcover", "en", "stem"],
+      ["cover", "en"],
+      ["covers", "en"],
+      ["bezug", "de", "stem"],
+      ["husse", "de", "stem"],
+    ),
+  },
+  {
+    id: "spare_leg",
+    kind: "part",
+    surfaces: weak(
+      ["ayak", "tr"],
+      ["ayagi", "tr"],
+      ["ayaklari", "tr"],
+      ["leg", "en"],
+      ["legs", "en"],
+      ["mobelfuss", "de", "stem"],
+    ),
+  },
+  {
+    id: "strap",
+    kind: "accessory",
+    surfaces: weak(
+      ["kordon", "tr", "stem"],
+      ["kayis", "tr", "stem"],
+      ["strap", "en", "stem"],
+      ["band", "en"],
+      ["bands", "en"],
+      ["armband", "de", "stem"],
+    ),
+  },
+  {
+    id: "ear_pad",
+    kind: "part",
+    surfaces: weak(
+      ["sunger", "tr", "stem"],
+      ["ped", "tr", "stem"],
+      ["earpad", "en", "stem"],
+      ["ear pad", "en", "stem"],
+      ["cushion", "en", "stem"],
+      ["ohrpolster", "de", "stem"],
+    ),
+  },
+  {
+    id: "battery",
+    kind: "part",
+    surfaces: weak(
+      ["batarya", "tr", "stem"],
+      ["battery", "en"],
+      ["batteries", "en"],
+      ["pil", "tr"],
+      ["pili", "tr"],
+      ["akku", "de", "stem"],
+    ),
+  },
+  {
+    id: "bag",
+    kind: "accessory",
+    surfaces: weak(
+      ["canta", "tr", "stem"],
+      ["bag", "en"],
+      ["bags", "en"],
+      ["sleeve", "en", "stem"],
+      ["tasche", "de", "suffix"],
+    ),
+  },
+  {
+    id: "camera_lens",
+    kind: "accessory",
+    surfaces: weak(
+      ["lens", "en"],
+      ["lenses", "en"],
+      ["objektif", "tr", "stem"],
+      ["objektiv", "de", "stem"],
+    ),
+  },
+  {
+    id: "lens_cap",
+    kind: "accessory",
+    surfaces: weak(
+      ["kapak", "tr", "stem"],
+      ["lens cap", "en", "stem"],
+      ["lens hood", "en", "stem"],
+    ),
+  },
+  {
+    id: "propeller",
+    kind: "part",
+    surfaces: weak(
+      ["pervane", "tr", "stem"],
+      ["propeller", "en", "stem"],
+      ["prop guard", "en", "stem"],
+    ),
+  },
+];
+
+const GLOBAL_CLASSES = [
+  "case",
+  "screen_protector",
+  "cable",
+  "charger",
+  "adapter",
+  "holder",
+  "spare_part",
+  "accessory",
+];
+
+const TYPE_CLASSES: Record<string, string[]> = {
+  phone: ["case", "screen_protector", "holder", "battery"],
+  tablet: ["case", "screen_protector"],
+  headphone: ["ear_pad", "case"],
+  watch: ["strap", "screen_protector"],
+  laptop: ["bag", "battery", "case"],
+  vacuum: ["filter", "hose", "dust_bag", "brush"],
+  powerbank: ["battery_shell", "case"],
+  perfume: ["sample", "empty_bottle"],
+  sofa: ["slipcover", "spare_leg"],
+  camera: ["lens_cap", "camera_lens", "strap", "bag", "battery"],
+  drone: ["propeller", "battery"],
+};
+
+const RULES: NegativeRule[] = [
+  ...GLOBAL_CLASSES.map(
+    (classId): NegativeRule => ({
+      id: `builtin:*:${classId}`,
+      typeId: null,
+      classId,
+      behavior: "soft_penalty",
+    }),
+  ),
+  ...Object.entries(TYPE_CLASSES).flatMap(([typeId, classes]) =>
+    classes.map(
+      (classId): NegativeRule => ({
+        id: `builtin:${typeId}:${classId}`,
+        typeId,
+        classId,
+        behavior: "soft_penalty",
+      }),
+    ),
+  ),
+];
+
+export const BUILTIN_RULE_SNAPSHOT: RuleSnapshot = {
+  version: 0,
+  source: "builtin",
+  types: TYPES,
+  classes: CLASSES,
+  rules: RULES,
+};
