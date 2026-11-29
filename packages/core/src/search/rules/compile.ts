@@ -76,26 +76,38 @@ export function anyClassClauses(cls: RuleClass): RuleClause[] {
   return c === null ? [] : [{ match: `${B}${c}${E}` }];
 }
 
-/** Tur bagli kural: konumsal kosullar (dosya basi aciklamasi). */
-export function typedClauses(cls: RuleClass, type: RuleType): RuleClause[] {
+/** Kosulun kanit turu: urun rolu toplu isi (sorgusuz) yalniz konumsal kanitlari kullanir. */
+export type ClauseTag = "type_adjacent" | "post_marker" | "pre_marker" | "no_type" | "compound";
+
+export interface TaggedClause extends RuleClause {
+  tag: ClauseTag;
+}
+
+/** Tur bagli kural: konumsal kosullar (dosya basi aciklamasi), kanit turuyle. */
+export function typedClausesTagged(cls: RuleClass, type: RuleType): TaggedClause[] {
   const c = group(classAtoms(cls, true));
-  const tAtoms = typeAtoms(type);
-  const t = group(tAtoms);
+  const t = group(typeAtoms(type));
   if (c === null || t === null) return [];
-  const clauses: RuleClause[] = [
-    { match: `${B}${t}${GAP1}${c}${E}` },
-    { match: `${B}${c}${GAP3}${POST_MARKERS}${E}` },
-    { match: `${B}${PRE_MARKERS}${GAP1}${c}${E}` },
-    { match: `${B}${c}${E}`, unless: `${B}${t}${E}` },
+  const clauses: TaggedClause[] = [
+    { tag: "type_adjacent", match: `${B}${t}${GAP1}${c}${E}` },
+    { tag: "post_marker", match: `${B}${c}${GAP3}${POST_MARKERS}${E}` },
+    { tag: "pre_marker", match: `${B}${PRE_MARKERS}${GAP1}${c}${E}` },
+    { tag: "no_type", match: `${B}${c}${E}`, unless: `${B}${t}${E}` },
   ];
   const suffixes = cls.surfaces.filter((s) => s.match === "suffix" && !s.text.includes(" "));
   const stems = type.surfaces.filter((s) => s.match === "stem" && !s.text.includes(" "));
   if (suffixes.length > 0 && stems.length > 0) {
     const ts = group(stems.map((s) => escapeWord(s.text)));
     const cs = group(suffixes.map((s) => escapeWord(s.text)));
-    clauses.push({ match: `${B}${ts}[a-z]*${cs}${E}` });
+    clauses.push({ tag: "compound", match: `${B}${ts}[a-z]*${cs}${E}` });
   }
   return clauses;
+}
+
+export function typedClauses(cls: RuleClass, type: RuleType): RuleClause[] {
+  return typedClausesTagged(cls, type).map(({ match, unless }) =>
+    unless === undefined ? { match } : { match, unless },
+  );
 }
 
 /**
