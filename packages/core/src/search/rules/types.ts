@@ -92,6 +92,12 @@ export interface QueryRulePlan {
   minMainInPool: number | null;
   /** Kesin eleme (acik olumsuzluk ya da `hard_exclude` kurali). */
   exclude: readonly RuleClause[];
+  /**
+   * Ucuz ve kesin on suzgec (katlanmis TAM basliga): `demote`+`conditional` / `exclude` kosullarinin her
+   * biri bu atomlardan birini ister. Uymayan satirda asil ad hesaplanmaz (SQL maliyeti).
+   */
+  splitGate: string | null;
+  excludeGate: string | null;
   /** Uygulanan kural kimlikleri (gozlem). */
   ruleIds: readonly string[];
 }

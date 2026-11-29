@@ -2,6 +2,7 @@
  * Baslik sinifi (karar 0225): plan + baslik -> ana / kademe / kosullu / eleme. Anlamsal-yalniz, hybrid ve
  * golge yollari bunu; metin yolu ayni desenlerin SQL karsiligini (`sql.ts`) kullanir.
  */
+import { foldForMatch } from "../text-match.ts";
 import { ruleHead, ruleHeadStripPattern } from "./title-head.ts";
 import type { QueryRulePlan, RuleClause, RuleSnapshot, TitleOutcome } from "./types.ts";
 
@@ -47,9 +48,14 @@ export function titleOutcome(
   if (plan.exclude.length === 0 && plan.demote.length === 0 && plan.conditional.length === 0) {
     return "main";
   }
+  // On suzgec (SQL ile ayni): sinif atomu yoksa asil ad hesaplanmaz.
+  const folded = foldForMatch(title);
+  const excludeOpen = plan.excludeGate === null || regex(plan.excludeGate).test(folded);
+  const splitOpen = plan.splitGate === null || regex(plan.splitGate).test(folded);
+  if (!excludeOpen && !splitOpen) return "main";
   const head = ruleHead(title, stripPatternOf(snapshot));
-  if (clausesMatch(head, plan.exclude)) return "exclude";
-  if (clausesMatch(head, plan.conditional)) return "conditional";
-  if (clausesMatch(head, plan.demote)) return "demote";
+  if (excludeOpen && clausesMatch(head, plan.exclude)) return "exclude";
+  if (splitOpen && clausesMatch(head, plan.conditional)) return "conditional";
+  if (splitOpen && clausesMatch(head, plan.demote)) return "demote";
   return "main";
 }
