@@ -8,6 +8,7 @@
  */
 import type { Database } from "@arilla/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { rebuildPriceUnverifiedFromRule } from "../offers/freshness-test-support.ts";
 import { refreshProductAggregates } from "../product/refresh-aggregates.ts";
 import { getTestDb, withOwnerClient } from "../test-db.ts";
 import { listSavedItems } from "./saved-items.ts";
@@ -302,6 +303,8 @@ describe("kaydedilen ürünün fiyat değişimi (karar 0159)", () => {
         [userB, p.dusus, rel(25)],
       );
     });
+    // Karar 0227: ön hesap tabloları referans kuraldan (üretimde gece işi).
+    await withOwnerClient((client) => rebuildPriceUnverifiedFromRule(client));
     // Kartın okuduğu özet, üretimdeki gibi tek kuraldan (`refresh_product_aggregates`).
     await refreshProductAggregates(db, { productIds: ids.products });
     await withOwnerClient((client) =>

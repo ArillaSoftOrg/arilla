@@ -14,6 +14,7 @@ import { withCandidatePlan } from "../search/search-sql.ts";
 import { candidateCtes } from "../search/text-match.ts";
 import type { QueryObject } from "../search/types.ts";
 import { getTestDb, withOwnerClient } from "../test-db.ts";
+import { rebuildPriceUnverifiedFromRule } from "./freshness-test-support.ts";
 import { getProductForeignOffers } from "./product-foreign-offers.ts";
 
 const suffix = `fc-${Date.now().toString(36)}`;
@@ -261,6 +262,8 @@ describe("tazelik politikası: aday penceresi ve gösterim yüzeyleri (karar 015
           .rows[0].current_price,
       );
     });
+    // Karar 0227: ön hesap tabloları referans kuraldan (üretimde gece işi).
+    await withOwnerClient((client) => rebuildPriceUnverifiedFromRule(client));
   });
 
   afterAll(async () => {
@@ -416,6 +419,8 @@ describe("tazelik politikası: aday penceresi ve gösterim yüzeyleri (karar 015
           WHERE offer_id = $1`,
         [o.donen, snap.rows[0].id, at(0, 1)],
       );
+      // Gece işinin yaptığı: yeniden görülen teklif ön hesap tablolarından çıkar (karar 0227).
+      await rebuildPriceUnverifiedFromRule(client);
       return Number(snap.rows[0].id);
     });
     expect(sync).toBeGreaterThan(0);

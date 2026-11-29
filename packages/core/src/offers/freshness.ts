@@ -47,14 +47,37 @@ function configInt(feed: string, field: string): SQL {
 }
 
 /**
- * Teklif doğrulanmış mı (boolean SQL ifadesi; `WHERE` içinde kullanılır).
- * Politikalı bir üyeliği olmayan teklif her zaman doğrulanmıştır.
+ * En az bir beslemede tazelik politikası var mı: tek seferlik (InitPlan) skaler alt sorgu.
+ * Politika yoksa (ya da kaldırılınca) süzme ANINDA durur; gece işini beklemez (karar 0227).
+ */
+function policyActiveSql(): SQL {
+  return sql`(SELECT EXISTS (
+      SELECT 1 FROM feed_source pf
+       WHERE NULLIF(${configInt("pf", "unverified_after_days")}, 0) IS NOT NULL))`;
+}
+
+/**
+ * Teklif doğrulanmış mı (boolean SQL ifadesi; `WHERE` içinde kullanılır). Karar 0227: kural
+ * okuma anında DEĞİL, gece işi (`python -m feeds unverified-refresh`) tarafından hesaplanır ve
+ * `offer_price_unverified`'a yazılır; burada yalnız birincil anahtarla okunur. Tablo boşsa ya da
+ * hiçbir beslemede politika yoksa her teklif doğrulanmıştır (bugünkü davranış).
  *
- * Maliyet: teklif başına `feed_source_offer_offer_idx` ile birkaç satır + `feed_source`
- * birincil anahtarı + (yalnızca yaş eşiği aşılmışsa) ~on satırlık `source_snapshot`
- * taraması. Yalnızca sınırlı aday kümesine (arama adayları, tek ürün) uygulanır.
+ * Skaler alt sorgu bilerek kullanılır (`EXISTS` yarı-birleşime çevrilip elle ayarlı aday
+ * planlarını bozabilir); birincil anahtar en fazla bir satır döndürür.
  */
 export function offerVerifiedSql(offerAlias = "o"): SQL {
+  const o = alias(offerAlias);
+  return sql`(NOT ${policyActiveSql()}
+    OR COALESCE((SELECT FALSE FROM offer_price_unverified opu WHERE opu.offer_id = ${o}.id), TRUE))`;
+}
+
+/**
+ * Karar 0156 kuralının REFERANS SQL'i (okuma yolunda KULLANILMAZ; karar 0227). Gece işi
+ * (`services/ingest/feeds/unverified.py`) aynı kuralı uygular; bu ifade testlerin ön hesap
+ * tablolarını doldurması ve tutarlılık denetimi içindir. Politikalı üyeliği olmayan teklif
+ * doğrulanmıştır.
+ */
+export function offerVerifiedByRuleSql(offerAlias = "o"): SQL {
   const o = alias(offerAlias);
   return sql`COALESCE((
     SELECT bool_or(NOT z.stale)
@@ -117,19 +140,16 @@ export function visibleWithoutBestOfferSql(productAlias = "p", bestOfferAlias = 
  * doğrulanamayan ürünler sınırlı pencereyi doldurup güncel ürünleri dışarıda bırakır.
  *
  * Hiçbir beslemede politika yoksa (bugünkü üretim) ilk kol tek seferlik (InitPlan) `TRUE`
- * olur ve ürün başına teklif sorgusu hiç çalışmaz. Skaler alt sorgu bilerek kullanılır:
+ * olur ve ürün başına okuma hiç çalışmaz. Skaler alt sorgu bilerek kullanılır:
  * `EXISTS` yarı-birleşime çevrilir ve aday dallarının elle ayarlı planını bozabilir.
  */
 export function productHasVerifiableOfferSql(productAlias = "p"): SQL {
   const p = alias(productAlias);
+  // Karar 0227: aday başına tek birincil anahtar okuması (`product_price_unverified`, gece işi).
   return sql`(
-    NOT (SELECT EXISTS (
-      SELECT 1 FROM feed_source pf
-       WHERE NULLIF(${configInt("pf", "unverified_after_days")}, 0) IS NOT NULL))
+    NOT ${policyActiveSql()}
     OR COALESCE((
-      SELECT bool_or(${offerVerifiedSql("vx")})
-        FROM offer vx
-       WHERE vx.product_id = ${p}.id AND vx.is_active
+      SELECT FALSE FROM product_price_unverified ppu WHERE ppu.product_id = ${p}.id
     ), TRUE)
   )`;
 }
