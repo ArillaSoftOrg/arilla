@@ -51,4 +51,18 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && QUEUE_KEY in changes) void pushQueue();
 });
 
-post({ channel: RELAY_CHANNEL, type: "hello", version: chrome.runtime.getManifest().version });
+// `document_idle` anında yönetim sayfası (React) henüz hydrate olmamış olabilir; tek "hello"
+// kaçarsa sayfa eklentiyi "bulunamadı" sanar. Sayfa `hello`'yu idempotent işler (sürüm yazar,
+// açık koşu varsa aynı runId ile yeniden silahlar), bu yüzden ilk saniyelerde birkaç kez tekrarlanır.
+const HELLO_RETRY_MS = [0, 500, 1500, 3000, 6000];
+for (const delay of HELLO_RETRY_MS) {
+  window.setTimeout(
+    () =>
+      post({
+        channel: RELAY_CHANNEL,
+        type: "hello",
+        version: chrome.runtime.getManifest().version,
+      }),
+    delay,
+  );
+}
