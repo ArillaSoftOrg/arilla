@@ -72,6 +72,14 @@ export const KNOWN_JOBS: Readonly<Record<string, KnownJob>> = {
     kind: "cron",
     overdueAfterMs: 36 * HOUR,
   },
+  // Karar 0227: dogrulanamayan fiyat on hesaplamasi; `feeds daily` her kosunun sonunda calistirir.
+  // Politika yokken de kosar (no_input); 48 saat kosusuz kalirsa gecikmis sayilir.
+  price_unverified: {
+    label: "Doğrulanamayan fiyat ön hesabı",
+    how: "python -m feeds unverified-refresh · günlük tazelemenin son adımı",
+    kind: "cron",
+    overdueAfterMs: 48 * HOUR,
+  },
   // Karar 0115: yonetici toplamasi ara deposunun katalog modeline birlestirilmesi (elle).
   hb_merge: {
     label: "Hepsiburada toplama birleştirme",
