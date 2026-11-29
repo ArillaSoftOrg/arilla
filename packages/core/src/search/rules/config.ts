@@ -4,7 +4,9 @@
  */
 export type SearchRulesMode = "off" | "shadow" | "on";
 
-export function searchRulesMode(env: NodeJS.ProcessEnv = process.env): SearchRulesMode {
+export function searchRulesMode(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): SearchRulesMode {
   const value = env.SEARCH_RULES_MODE?.trim().toLowerCase();
   return value === "on" || value === "shadow" ? value : "off";
 }

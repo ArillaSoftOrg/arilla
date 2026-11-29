@@ -57,7 +57,7 @@ export interface AccessoryGuard {
 export function accessoryGuardFor(
   text: string,
   role?: PlanOptions["role"],
-  env: NodeJS.ProcessEnv = process.env,
+  env: Readonly<Record<string, string | undefined>> = process.env,
 ): AccessoryGuard {
   const mode = searchRulesMode(env);
   if (mode !== "on") {
@@ -96,7 +96,7 @@ export interface RuleSql {
 export function ruleSqlFor(
   text: string,
   role?: PlanOptions["role"],
-  env: NodeJS.ProcessEnv = process.env,
+  env: Readonly<Record<string, string | undefined>> = process.env,
 ): RuleSql | null {
   if (searchRulesMode(env) !== "on") return null;
   const snapshot = current;

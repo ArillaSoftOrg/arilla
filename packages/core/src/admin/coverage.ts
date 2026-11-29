@@ -223,6 +223,24 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
     privacy: "search_query_day kimliksizdir; kişisel veri içeren sorgu hiç yazılmaz (0052).",
   },
   {
+    id: "search_rules",
+    label: "Negatif eşleşme kural seti (karar 0225)",
+    tables: [
+      "search_rule_type",
+      "search_rule_class",
+      "search_rule_surface",
+      "search_negative_rule",
+      "search_rule_set",
+      "search_rule_candidate",
+      "product_search_role",
+      "search_rule_day",
+    ],
+    status: "visible",
+    adminPaths: ["/yonetim/sozluk/kurallar"],
+    gaps: [{ signal: "product_search_role istek yolunda kullanımı", status: "data_no_ui" }],
+    privacy: "search_rule_day yalnız sayaçtır; sorgu metni ve kullanıcı yazılmaz.",
+  },
+  {
     id: "search_interpretation",
     label: "Gemini sorgu yorumu (toplu + anlık)",
     tables: ["query_interpretation"],
@@ -718,6 +736,8 @@ export const CAPABILITY_COVERAGE: Readonly<Record<Capability, CapabilityCoverage
 export const AUDIT_TARGET_SUBSYSTEM: Readonly<Record<AdminTargetType, string>> = {
   match_candidate: "matching",
   lexicon: "search_text",
+  search_rule: "search_rules",
+  search_rule_set: "search_rules",
   merchant: "merchants_ingest",
   app_user: "accounts",
   marketing_campaign: "marketing",

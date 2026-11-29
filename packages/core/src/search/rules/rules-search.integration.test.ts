@@ -135,7 +135,10 @@ describe("kural seti metin aramasi (SEARCH_RULES_MODE)", () => {
     vi.stubEnv("SEARCH_RULES_MODE", "on");
     // Ayristirici olumsuzlanan sozu metin kapisindan cikarir (parse-query NEGATION_MARKERS); ham metin
     // (`text`) kural planina gider.
-    const q = { ...query(`${tag} kılıf olmayan telefon`, "lowest_price"), unparsed: `${tag} telefon` };
+    const q = {
+      ...query(`${tag} kılıf olmayan telefon`, "lowest_price"),
+      unparsed: `${tag} telefon`,
+    };
     const got = (await search(db, q, { limit: 20 })).items.map((i) => i.productId);
     expect(got).toContain(phone);
     expect(got).not.toContain(phoneCase);
