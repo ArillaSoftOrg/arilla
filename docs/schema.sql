@@ -2739,6 +2739,23 @@ CREATE INDEX feed_source_offer_offer_idx ON feed_source_offer (offer_id);
 -- 0068: HOT guncelleme icin sayfada bos yer.
 ALTER TABLE feed_source_offer SET (fillfactor = 70);
 
+-- 0123 (karar 0227): dogrulanamayan fiyatin gece on hesaplamasi. Python `feeds unverified-refresh`
+-- artimli yazar; istek yolu birincil anahtarla okur. Yokluk = dogrulanmis. offer/product'a yazilmaz.
+CREATE TABLE offer_price_unverified (
+    offer_id    BIGINT      PRIMARY KEY REFERENCES offer(id) ON DELETE CASCADE,
+    product_id  BIGINT,
+    reason      TEXT        NOT NULL CHECK (reason IN ('offer_missing', 'source_stale', 'feed_closed')),
+    since       TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX offer_price_unverified_product_idx
+    ON offer_price_unverified (product_id) WHERE product_id IS NOT NULL;
+
+-- Aktif teklifi olan ve aktif tekliflerinin HICBIRI dogrulanmamis urun (arama adayi suzgeci).
+CREATE TABLE product_price_unverified (
+    product_id  BIGINT      PRIMARY KEY REFERENCES product(id) ON DELETE CASCADE,
+    since       TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 -- ===========================================================================
 -- BAGIMSIZ FIYAT DOGRULAMA VE DOVIZ KURU (0067, karar 0113)
 -- APPEND-ONLY: fx_rate, price_verification (arilla_app UPDATE/DELETE/TRUNCATE yapamaz).
