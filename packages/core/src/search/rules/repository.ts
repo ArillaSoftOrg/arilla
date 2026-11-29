@@ -22,7 +22,16 @@ import {
 import { eq, sql } from "drizzle-orm";
 import { BUILTIN_RULE_SNAPSHOT } from "./builtin.ts";
 import { stripPatternOf } from "./classify.ts";
-import { anyClassClauses, globalClauses, SURFACE_TEXT, typedClauses } from "./compile.ts";
+import {
+  anyClassClauses,
+  B,
+  E,
+  globalClauses,
+  SURFACE_TEXT,
+  typeAtoms,
+  typedClauses,
+  typedClausesTagged,
+} from "./compile.ts";
 import { currentRuleSnapshot, setCurrentRuleSnapshot } from "./guard.ts";
 import {
   ACCESSORY_KINDS,
@@ -191,8 +200,53 @@ export function snapshotHash(snapshot: RuleSnapshot): string {
 // --- anlik goruntu: derlenmis JSON <-> RuleSnapshot -------------------------------------------
 
 /** `search_rule_set.compiled` icerigi (surum alani satirdan gelir). */
+/**
+ * `search_rule_set.compiled` icerigi (surum alani satirdan gelir). `product_role`: urun rolu toplu isinin
+ * (Python, `services/ingest/search_rules`) kullandigi HAZIR desenler; Python derleyiciyi tekrar yazmaz.
+ * Sorgusuz rol icin `no_type` kaniti KULLANILMAZ ("Deri Omuz Cantasi" laptop aksesuari degildir).
+ */
 export function toCompiled(snapshot: RuleSnapshot): Record<string, unknown> {
-  return { schema: 1, types: snapshot.types, classes: snapshot.classes, rules: snapshot.rules };
+  const types = new Map(snapshot.types.map((t) => [t.id, t]));
+  const classes = new Map(snapshot.classes.map((c) => [c.id, c]));
+  const productRole = snapshot.rules.flatMap((rule) => {
+    const cls = classes.get(rule.classId);
+    if (!cls) return [];
+    const type = rule.typeId === null ? null : types.get(rule.typeId);
+    const clauses =
+      rule.typeId === null
+        ? globalClauses(cls).map((c) => ({ tag: "global", match: c.match }))
+        : type
+          ? typedClausesTagged(cls, type)
+              .filter((c) => c.tag !== "no_type")
+              .map((c) => ({ tag: c.tag, match: c.match }))
+          : [];
+    return clauses.length === 0
+      ? []
+      : [
+          {
+            rule_id: rule.id,
+            type_id: rule.typeId,
+            class_id: cls.id,
+            class_kind: cls.kind,
+            clauses,
+          },
+        ];
+  });
+  return {
+    schema: 1,
+    types: snapshot.types,
+    classes: snapshot.classes,
+    rules: snapshot.rules,
+    product_role: {
+      strip: stripPatternOf(snapshot),
+      rules: productRole,
+      // Madencilik (Python) tur basliklarini bu desenle secer; desen TS'de uretilir.
+      types: snapshot.types.map((t) => ({
+        type_id: t.id,
+        pattern: `${B}(${typeAtoms(t).join("|")})${E}`,
+      })),
+    },
+  };
 }
 
 export function fromCompiled(version: number, compiled: unknown): RuleSnapshot | null {
