@@ -223,6 +223,25 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
     privacy: "search_query_day kimliksizdir; kişisel veri içeren sorgu hiç yazılmaz (0052).",
   },
   {
+    id: "search_rules",
+    label: "Negatif eşleşme kural seti (karar 0225)",
+    tables: [
+      "search_rule_type",
+      "search_rule_class",
+      "search_rule_surface",
+      "search_negative_rule",
+      "search_rule_set",
+      "search_rule_candidate",
+      "product_search_role",
+      "search_rule_day",
+    ],
+    // 0122 yalnız tablolar; yönetim ekranı ayrı iş (karar 0225 aşama 5).
+    status: "data_no_ui",
+    adminPaths: ["/yonetim/sozluk"],
+    gaps: [{ signal: "Kural seti yönetim ekranı", status: "data_no_ui" }],
+    privacy: "search_rule_day yalnız sayaçtır; sorgu metni ve kullanıcı yazılmaz.",
+  },
+  {
     id: "search_interpretation",
     label: "Gemini sorgu yorumu (toplu + anlık)",
     tables: ["query_interpretation"],
