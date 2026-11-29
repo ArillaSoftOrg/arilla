@@ -13,7 +13,15 @@
  */
 import { queryWantsAccessory } from "../semantic/accessory-guard.ts";
 import { foldForMatch } from "../text-match.ts";
-import { anyClassClauses, globalClauses, mergeClauses, typedClauses } from "./compile.ts";
+import {
+  anyClassClauses,
+  B,
+  classAtoms,
+  E,
+  globalClauses,
+  mergeClauses,
+  typedClauses,
+} from "./compile.ts";
 import type {
   QueryRulePlan,
   RuleClass,
@@ -191,6 +199,10 @@ export interface PlanOptions {
   role?: "main" | "accessory" | "part" | null | undefined;
 }
 
+function gate(atoms: ReadonlySet<string>): string | null {
+  return atoms.size === 0 ? null : `${B}(${[...atoms].sort().join("|")})${E}`;
+}
+
 export function planQuery(
   text: string,
   snapshot: RuleSnapshot,
@@ -243,9 +255,14 @@ export function planQuery(
     (rest.trim() !== "" && queryWantsAccessory(rest));
 
   const classById = new Map(snapshot.classes.map((c) => [c.id, c]));
+  // On suzgec atomlari: kosullarin hepsi sinif atomu ister; basliktaki hicbir atom yoksa kosul uyamaz.
+  const splitAtoms = new Set<string>();
+  const excludeAtoms = new Set<string>();
   const exclude: RuleClause[] = negated.flatMap((id) => {
     const cls = classById.get(id);
-    return cls ? anyClassClauses(cls) : [];
+    if (!cls) return [];
+    for (const a of classAtoms(cls, true)) excludeAtoms.add(a);
+    return anyClassClauses(cls);
   });
   const ruleIds: string[] = [];
   const demote: RuleClause[] = [];
@@ -261,6 +278,8 @@ export function planQuery(
         rule.typeId === null ? globalClauses(cls) : head ? typedClauses(cls, head.type) : [];
       if (clauses.length === 0) continue;
       ruleIds.push(rule.id);
+      const atoms = classAtoms(cls, rule.typeId !== null);
+      for (const a of atoms) (rule.behavior === "hard_exclude" ? excludeAtoms : splitAtoms).add(a);
       if (rule.behavior === "hard_exclude") exclude.push(...clauses);
       else if (rule.behavior === "conditional_exclude") {
         conditional.push(...clauses);
@@ -280,6 +299,8 @@ export function planQuery(
     conditional: mergeClauses(conditional),
     minMainInPool: conditional.length > 0 ? minMain : null,
     exclude: mergeClauses(exclude),
+    splitGate: gate(splitAtoms),
+    excludeGate: gate(excludeAtoms),
     ruleIds: ruleIds.sort(),
   };
 }
