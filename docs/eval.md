@@ -15,6 +15,8 @@ ağırlıkları bu çalışmayla değişmez; yalnızca mevcut değerler ölçül
 | Görsel benzerlik | `python -m resolve.image_eval --dataset image_pairs.json` | önceden üretilmiş vektörler |
 | Arama (canlı) | `node scripts/search-eval.ts --json run.json` | yerel DB + bootstrap katalog |
 | Arama karşılaştırma | `pnpm --filter @arilla/core eval:search-compare -- temel.json yeni.json` | yok (iki JSON) |
+| Arama benchmark'ı (taslak set) | `pnpm --filter @arilla/core bench:search` | DB (üretimde salt okunur, `docs/ops.md`) |
+| Benchmark karşılaştırma | `BENCH_COMPARE=temel.json,yeni.json pnpm --filter @arilla/core bench:search` | yok (iki JSON) |
 
 Regresyon varsa karşılaştırma komutları çıkış kodu 1 döner.
 
@@ -46,6 +48,29 @@ Hedeflere ulaşılmadı; sayılar sahte etiketle doldurulmadı.
 - Test fixture'larına kişisel veri, gerçek kullanıcı sorgusu ya da ham görsel
   konmaz (kural 10, `docs/kvkk.md`); görsel için yalnızca vektör + etiket.
 - Testler Gemini/Jina çağırmaz; `interpreter.test.ts` sahte sağlayıcı kullanır.
+
+## Arama benchmark'ı (arama geliştirme planı F-1, TASLAK)
+
+Gerçek katalogda (üretimde salt okunur) arama hattını sınıf sınıf ölçer. Kod:
+`packages/core/src/search/eval/benchmark/` (`judge.ts`, `report.ts`, `queries.ts`),
+koşucu `packages/core/scripts/search-benchmark.ts`.
+
+- **Set:** ~180 sorgu, 11 sınıf: kısa, uzun doğal dil, belirsiz, çok dilli, marka/model,
+  aksesuar isteyen, fiyat filtreli, öznitelik, kullanım amacı, yazım hatası, kontrol.
+  Holdout kimlikten kararlı ayrılır (~%20, `splitOf`). Ayar yalnızca `dev` bölümünde yapılır.
+- **Yargı:** sorgu başına desenler. `type` ürün türüdür. `rel` niteleyicilerdir. `leak` aksesuar
+  ve parça başlığıdır. Kademeler: 2 = ilgili, 1 = tür doğru ama niteleyici eksik, 0 = yanlış ya da sızıntı.
+  Yargı dönen başlıkta yapılır; katalogu tarayan ek sorgu yoktur.
+- **Metrikler:** P@5, P@10, nDCG@10, MRR, Recall@10/@50, ürün türü doğruluğu@10,
+  sızıntı@10, sıfır sonuç, zaman aşımı, p50/p95/p99 gecikme.
+  Gecikme tur bazında ayrılır: tur 1 soğuk, sonrakiler sıcak.
+- **Recall havuzlanır (TREC pooling):** bilinen ilgili küme, karşılaştırılan koşuların
+  birleşimidir. Recall mutlak değildir, o koşulara görecelidir.
+- **Durum:** desenler yapay zekâ taslağıdır, **insan onayı yok**. Bu yüzden "doğrulanmış set"
+  tablosuna girmez. Sayılar taban çizgisi ve göreli kıyas (önce/sonra, ablasyon) içindir;
+  mutlak kalite iddiası için kullanılmaz. Onaylanan sorgular ayrı bir sürümle işaretlenir.
+- **Ölçmediği:** IntentV2 (Gemini) yorumu ve yazım normalizasyonu. Ana sayfa yolunda anlamsal
+  sunum da ölçülmez (sohbet yolunda üretimdeki gibi çalışır). Eşzamanlı yük de ölçülmez.
 
 ## Kapsam dışı (sonraki adımlar)
 

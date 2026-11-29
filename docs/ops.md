@@ -1405,6 +1405,29 @@ Bunlar oturumlu bir tarayıcıda elle denetlenir: birkaç `/ara` sorgusu, 3 kart
 mesajı. Her sohbet mesajı bir Gemini çağrısı ve bir `api_usage` satırıdır. Çıkış bağlantısına
 tıklamak gerçek bir `click` yazar.
 
+### Arama benchmark'ı (salt okunur)
+
+`/app/tools/search-benchmark.mjs` (`packages/core/scripts/search-benchmark.ts`, web imajına
+derlenir). Ayrıntı ve metrikler: `docs/eval.md` "Arama benchmark'ı".
+
+Güvenlik kalıbı `search-probe` ile aynıdır:
+- Oturum salt okunur açılır ve doğrulanır.
+- Tek bağlantı kullanılır, sorgular ardışık çalışır, aralarında `BENCH_DELAY_MS` (500) bekleme vardır.
+- Ücretli model çağrısı yoktur.
+
+Tam koşu ~180 sorgu × 2 yol × 2 turdur ve on dakikalar sürer; yoğun saatte çalıştırılmaz.
+
+```sh
+C="sudo -n docker compose -f /opt/arilla/compose.prod.yml --project-directory /opt/arilla --env-file /opt/arilla/compose.env"
+$C run --rm -T --no-deps -v /tmp/bench:/out -e BENCH_OUT=/out/run.json -e BENCH_CODE_REF=<sha> \
+  --entrypoint node web /app/tools/search-benchmark.mjs
+```
+
+- Web konteynerinin kök dosya sistemi salt okunurdur. Çıktı bu yüzden bağlanan dizine yazılır.
+- Kısmi koşu için `BENCH_IDS` ya da `BENCH_SPLIT` kullanılır.
+- İki koşuyu karşılaştırmak için `BENCH_COMPARE=a.json,b.json` verilir (veritabanı gerekmez).
+  Gerileme varsa çıkış kodu 1 olur.
+
 ### Gece toplu işleri: parti ve işlem süresi (Faz 3)
 
 - `python -m similarity`: kenarlar (ürün vektörü SQL'de, 500 ürünlük `LATERAL` kNN

@@ -1,0 +1,184 @@
+import { describe, expect, it } from "vitest";
+import { BENCHMARK_CLASSES, type BenchmarkQuery, compileJudge, splitOf } from "./judge.ts";
+import { BENCHMARK_QUERIES } from "./queries.ts";
+import {
+  BENCHMARK_FORMAT,
+  type BenchmarkRow,
+  type BenchmarkRun,
+  compareBenchmarks,
+  percentileOf,
+  relevantPool,
+  rowMetrics,
+  summarizeRun,
+} from "./report.ts";
+
+const judgeOf = (id: string) => {
+  const query = BENCHMARK_QUERIES.find((entry) => entry.id === id) as BenchmarkQuery;
+  return compileJudge(query);
+};
+
+describe("benchmark sorgu seti", () => {
+  it("kimlikler tekil, desenler derlenir, her sinif dolu", () => {
+    const ids = BENCHMARK_QUERIES.map((query) => query.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const query of BENCHMARK_QUERIES) {
+      for (const pattern of [query.type, query.leak, ...(query.rel ?? [])]) {
+        if (pattern) expect(() => new RegExp(pattern, "i")).not.toThrow();
+      }
+      expect(query.absent || query.type || (query.rel?.length ?? 0) > 0).toBeTruthy();
+    }
+    for (const cls of BENCHMARK_CLASSES) {
+      expect(BENCHMARK_QUERIES.some((query) => query.class === cls)).toBe(true);
+    }
+    expect(BENCHMARK_QUERIES.length).toBeGreaterThanOrEqual(150);
+  });
+
+  it("holdout kararli ve yaklasik %20", () => {
+    expect(splitOf("short-laptop")).toBe(splitOf("short-laptop"));
+    const holdout = BENCHMARK_QUERIES.filter((query) => splitOf(query.id) === "holdout").length;
+    const ratio = holdout / BENCHMARK_QUERIES.length;
+    expect(ratio).toBeGreaterThan(0.1);
+    expect(ratio).toBeLessThan(0.32);
+  });
+});
+
+describe("compileJudge", () => {
+  it("gercek laptop ilgili, parca ve canta sizinti", () => {
+    const judge = judgeOf("short-laptop");
+    expect(
+      judge({ title: 'Lenovo Ideapad Slim 3 I7-13620H 24 GB 1TB SSD 16" Dizüstü Bilgisayar' })
+        .grade,
+    ).toBe(2);
+    expect(judge({ title: "HP Omen 16 RTX5070 Gaming Laptop with backlit keyboard" }).grade).toBe(
+      2,
+    );
+    expect(judge({ title: "360PCS Laptop Screw Kit For Laptop Base Cover" })).toMatchObject({
+      grade: 0,
+      leak: true,
+    });
+    expect(judge({ title: "Laptop LCD Screen Hinges Set For Lenovo IdeaPad" }).leak).toBe(true);
+    expect(judge({ title: "Hatsune Miku Backpack Laptop Canvas Bags" }).leak).toBe(true);
+    expect(judge({ title: "Coffee Pod Organizer Stand" })).toMatchObject({
+      grade: 0,
+      typeOk: false,
+    });
+  });
+
+  it("bilgisayar: ekran karti gercek urunu sizinti yapmaz, ECU karti yapar", () => {
+    const judge = judgeOf("short-bilgisayar");
+    expect(
+      judge({
+        title:
+          "Zeiron FX60 i5 3470 16GB 512GB SSD 4GB GT740 Ekran Kartı Oyuncu Masaüstü Bilgisayar",
+      }).grade,
+    ).toBe(2);
+    expect(judge({ title: "58 Pin EDC16 Engine Computer Board ECU Plug Connector" }).typeOk).toBe(
+      false,
+    );
+  });
+
+  it("niteleyici eksikse kademe 1", () => {
+    const judge = judgeOf("long-spor-kulaklik");
+    expect(judge({ title: "JBL Tune 520BT Kablosuz Kulaklık" }).grade).toBe(2);
+    expect(judge({ title: "Kablolu Kulak İçi Kulaklık 3.5mm" }).grade).toBe(1);
+    expect(judge({ title: "Kulaklık Kılıfı Silikon" }).leak).toBe(true);
+  });
+
+  it("aksesuar isteyen sorguda aksesuar ilgilidir", () => {
+    const judge = judgeOf("acc-laptop-canta");
+    expect(judge({ title: "15.6 inç Laptop Çantası Su Geçirmez" }).grade).toBe(2);
+  });
+
+  it("absent sorgu hicbir karti ilgili saymaz", () => {
+    expect(judgeOf("absent-qzx")({ title: "anything" }).grade).toBe(0);
+  });
+});
+
+const card = (productId: number, grade: 0 | 1 | 2, leak = false) => ({
+  productId,
+  grade,
+  typeOk: grade > 0,
+  leak,
+});
+
+const row = (over: Partial<BenchmarkRow>): BenchmarkRow => ({
+  id: "q1",
+  class: "short",
+  split: "dev",
+  absent: false,
+  path: "home",
+  round: 1,
+  ms: 100,
+  cards: [],
+  ...over,
+});
+
+const run = (rows: BenchmarkRow[]): BenchmarkRun => ({
+  meta: {
+    format: BENCHMARK_FORMAT,
+    createdAt: "2026-11-29T00:00:00Z",
+    codeRef: "test",
+    flags: {},
+    dataset: { name: "t", queries: 1, sha256: "x" },
+    rounds: 1,
+    pageSize: { home: 50, chat: 30 },
+    catalog: { publishedProducts: null },
+  },
+  rows,
+});
+
+describe("rowMetrics", () => {
+  it("P@K, MRR, sizinti, tur dogrulugu ve havuzlanmis recall", () => {
+    const r = row({ cards: [card(1, 0, true), card(2, 2), card(3, 1), card(4, 2)] });
+    const m = rowMetrics(r, new Set([2, 4, 9]));
+    expect(m.p5).toBeCloseTo(2 / 5);
+    expect(m.mrr).toBeCloseTo(1 / 2);
+    expect(m.leak10).toBeCloseTo(1 / 4);
+    expect(m.typeAcc10).toBeCloseTo(3 / 4);
+    expect(m.recall10).toBeCloseTo(2 / 3);
+    expect(m.ndcg10).toBeGreaterThan(0);
+    expect(m.ndcg10).toBeLessThan(1);
+  });
+
+  it("bos sonuc: sifir sonuc; absent sorguda dogru", () => {
+    expect(rowMetrics(row({}), undefined)).toMatchObject({
+      zero: true,
+      typeAcc10: null,
+      recall10: null,
+    });
+    expect(rowMetrics(row({ absent: true }), undefined)).toMatchObject({
+      zero: false,
+      absentOk: true,
+    });
+    expect(rowMetrics(row({ error: "timeout" }), undefined)).toMatchObject({
+      zero: false,
+      timeout: true,
+    });
+  });
+});
+
+describe("ozet ve karsilastirma", () => {
+  it("yuzdelik en yakin sira", () => {
+    expect(percentileOf([10, 20, 30, 40], 50)).toBe(20);
+    expect(percentileOf([10, 20, 30, 40], 95)).toBe(40);
+    expect(percentileOf([], 50)).toBeNull();
+  });
+
+  it("alaka ilk turdan, gecikme turlara gore", () => {
+    const summary = summarizeRun(
+      run([row({ cards: [card(1, 2)], ms: 900 }), row({ round: 2, cards: [card(1, 0)], ms: 100 })]),
+    );
+    expect(summary.home?.all.p5).toBeCloseTo(1 / 5);
+    expect(summary.home?.latencyByRound[1]?.p50).toBe(900);
+    expect(summary.home?.latencyByRound[2]?.p50).toBe(100);
+  });
+
+  it("ortak havuzla kiyas: kotu kosu regresyon verir", () => {
+    const good = run([row({ cards: [card(1, 2), card(2, 2)] })]);
+    const bad = run([row({ cards: [card(3, 0, true)] })]);
+    expect(relevantPool([good, bad]).get("q1")?.size).toBe(2);
+    const changes = compareBenchmarks(good, bad);
+    expect(changes.find((c) => c.metric === "p5")?.regressed).toBe(true);
+    expect(changes.find((c) => c.metric === "leak10")?.regressed).toBe(true);
+  });
+});
