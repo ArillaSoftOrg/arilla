@@ -39,10 +39,11 @@ function toQueryObject(query: SearchQuery): QueryObject {
  * `/ara` metin aramasinda adim basina sorgu tavani (ms). Asilirsa sorgu iptal
  * edilir (57014) ve hata sinirina duser; baglanti havuzu sinirsiz tutulmaz.
  */
-export const TEXT_SEARCH_TIMEOUT_MS = 5_000;
+// Karar 0226: dogruluk hizdan once; 5 sn sinirda yaygin sorgular ("kulaklik") bos donuyordu.
+export const TEXT_SEARCH_TIMEOUT_MS = 15_000;
 
 /** Fiyatli-urun geri dususunun sorgu tavani (ms); fiyatli bolum olculen ~ms'lerde biter (karar 0216). */
-export const PRICED_RETRY_TIMEOUT_MS = 2_000;
+export const PRICED_RETRY_TIMEOUT_MS = 5_000;
 
 function isTimeout(error: unknown): boolean {
   const code =
