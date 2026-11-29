@@ -32,6 +32,20 @@ TRY fiyat, görsel, bağlantı ve varsa varyant etiketi işlenir.
 
 Doğrulanmamış: kullanım koşulları metni, görsellerin yeniden kullanımı, ticari gösterim.
 
+**29 Kasım 2026, kullanıcı beyanı (belge incelenmedi):** Fiyatlı `/ara?q=` koşusu (TRY satış fiyatı,
+bu karardaki kapsam) izin kapsamındadır. Üretimdeki `collection_source.permission_note`
+(migration 0075/0078) "Yalniz urun kimligi, ad, gorsel, URL; fiyat toplanmaz" der; bu cümle 0124
+§6'daki **sitemap keşfi** kapsamını anlatır, `/ara` toplamasını sınırlamaz. Not üretimde bu karar
+güncellemesiyle değişmez; kullanıcı isterse sahip rolle:
+
+```sql
+UPDATE collection_source
+   SET permission_note = replace(permission_note, 'Yalniz urun kimligi, ad, gorsel, URL; fiyat toplanmaz.',
+       'Sitemap kesfi: yalniz urun kimligi, ad, gorsel, URL (fiyatsiz). /ara?q= kosusu fiyatli '
+       || '(29 Kasim 2026 kullanici beyani, belge incelenmedi).')
+ WHERE source = 'hepsiburada';
+```
+
 ## Karar
 
 1. **Toplama yalnızca yöneticinin kendi tarayıcısında** (`/yonetim/katalog/toplama`,
