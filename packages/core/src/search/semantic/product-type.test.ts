@@ -32,6 +32,15 @@ describe("urun turu zorunlulugu", () => {
     expect(requiredTypePattern("zorbalux")).toBeNull();
   });
 
+  it("laptop turu defteri (notebook) karsilamaz; 'notebook' sorgusu laptopa zorlanmaz", () => {
+    expect(matches("laptop", "A5 Notebook Planner Spiral Diary")).toBe(false);
+    expect(matches("laptop", "Kawaii Notebook Journal 2027 Agenda")).toBe(false);
+    expect(matches("laptop", "15.6 Inch Gaming Laptop 16GB RAM")).toBe(true);
+    expect(matches("dizüstü bilgisayar", "Lenovo Taşınabilir Bilgisayar 15.6")).toBe(true);
+    expect(requiredTypePattern("notebook")).toBeNull();
+    expect(headTypeToken("notebook")).toBeNull();
+  });
+
   it("telefon kilifi: bas isim 'kilif' (telefon degil)", () => {
     expect(matches("telefon kılıfı", "Shockproof Case For iPhone 15")).toBe(true);
     expect(matches("telefon kılıfı", "Android Smartphone 5G 256GB")).toBe(false);

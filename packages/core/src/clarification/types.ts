@@ -99,7 +99,7 @@ export interface DomainDefinition {
   /** Metin kapisinin bas ismi. Hediye gibi niyetlerde bos. */
   retrievalTerms: readonly string[];
   /**
-   * Bas ismin katalog basliklarindaki es anlamlilari ("notebook", "dizüstü").
+   * Bas ismin katalog basliklarindaki es anlamlilari ("dizüstü").
    * Verilirse bas isim tek bir ALTERNATIF slotu olur (`text_slots`); yoksa
    * derleme bugunku gibidir.
    */

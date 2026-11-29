@@ -85,7 +85,7 @@ export function compileQuery(
   });
 
   // Bas ismin es anlamlilari tanimliysa (katalog urun turleri) bas isim tek
-  // bir alternatif slotu olur: "laptop" | "notebook" | "dizustu". Digerleri
+  // bir alternatif slotu olur: "laptop" | "dizustu". Digerleri
   // icin `text_slots` uretilmez; arama bugunku gibi `unparsed`tan kurar.
   let textSlots: string[][] | undefined;
   if (domain?.retrievalAlternatives && domain.retrievalAlternatives.length > 0) {

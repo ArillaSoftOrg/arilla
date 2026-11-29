@@ -111,6 +111,8 @@ const FIXTURE = {
   gamingOverBudget: `${TAG} Gaming Laptop Pro`,
   office: `${TAG} Ofis Notebook`,
   headset: `${TAG} Gaming Kulaklik`,
+  /** Defter (AliExpress'te "notebook" cogunlukla budur): laptop basi "notebook" tasimaz. */
+  planner: `${TAG} Gaming Notebook A5 Planner`,
 };
 let fixtureMerchantId = 0;
 
@@ -130,6 +132,7 @@ beforeAll(async () => {
       [FIXTURE.gamingOverBudget, 1_500_000],
       [FIXTURE.office, 800_000],
       [FIXTURE.headset, 200_000],
+      [FIXTURE.planner, 30_000],
     ];
     for (const [index, [title, priceKurus]] of rows.entries()) {
       const product = await c.query(
@@ -191,10 +194,7 @@ describe("laptop: '10 bin liraya kadar oyun için hafif laptop'", () => {
       category_source: "explicit_text_verified",
       price_max: 1_000_000,
     });
-    expect(textSlotsOf(result.plan.queryObject)).toEqual([
-      ["gaming"],
-      ["laptop", "notebook", "dizustu"],
-    ]);
+    expect(textSlotsOf(result.plan.queryObject)).toEqual([["gaming"], ["laptop", "dizustu"]]);
 
     const found = await search(getTestDb(), result.plan.queryObject, { limit: 50 });
     const ours = found.items.map((item) => item.title).filter((t) => t.startsWith(TAG));
