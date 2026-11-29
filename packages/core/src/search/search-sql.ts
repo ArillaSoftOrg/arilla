@@ -23,6 +23,7 @@ import {
   relevanceScoreExpr,
 } from "./ranking.ts";
 import type { ForeignPrice } from "./result-types.ts";
+import { type RuleSql, ruleSplitPredicate, ruleSqlFor } from "./rules/guard.ts";
 import { accessoryTitleDemotionPattern } from "./semantic/accessory-guard.ts";
 import { isSafeCategoryLiteral } from "./semantic/strategy.ts";
 import {
@@ -284,6 +285,7 @@ export function textMatch(
 } {
   const slots = textSlotsOf(query);
   const fuzzy = tokenThreshold !== undefined && tokenThreshold < TOKEN_MATCH_THRESHOLD;
+  const rules = ruleSqlFor(query.text, query.product_role);
   const ctes = candidateCtes(slots, query.filters, {
     limit: candidateLimit,
     bestDeal,
@@ -291,7 +293,10 @@ export function textMatch(
     fuzzy,
     lookups,
     excludedTitlePattern: productTitleExclusionPattern(query.text),
-    demotedTitlePattern: accessoryTitleDemotionPattern(query.text, query.product_role),
+    // Karar 0225: `SEARCH_RULES_MODE=on` iken kural seti (tur bagli, olumsuzluk, DE); degilse 0197 deseni.
+    ...(rules
+      ? { demotedTitlePredicate: ruleSplitPredicate(rules), excludedTitlePredicate: rules.exclude }
+      : { demotedTitlePattern: accessoryTitleDemotionPattern(query.text, query.product_role) }),
     requiredTitlePatterns: productTitleRequiredPatterns(query.text),
   });
   const products = sql`cand ca JOIN product p ON p.id = ca.id`;
@@ -363,7 +368,23 @@ export function scoredCtes(
   const inStockOnly = query.filters.in_stock_only ?? false;
   const text = textMatch(query, tokenThreshold, candidateLimit, sort === "best_deal", lookups);
   // Karar 0197: ana urun sorgusunda aksesuar basligi siralamada ayri bir kademe olarak alta iner (fiyat/skor onu one cikarmaz).
-  const accessoryPattern = accessoryTitleDemotionPattern(query.text, query.product_role);
+  const rules = ruleSqlFor(query.text, query.product_role);
+  const accessoryRank = rules
+    ? ruleRankColumn(rules)
+    : accessoryRankColumn(accessoryTitleDemotionPattern(query.text, query.product_role));
+  // Karar 0225 kosullu eleme: havuzda yeterli ana urun varsa kademe-2 satirlari `scored`'dan duser.
+  const conditional =
+    rules?.conditional && rules.minMainInPool !== null ? rules.minMainInPool : null;
+  const scoredName = sql.raw(conditional === null ? "scored" : "scored_base");
+  const conditionalTail =
+    conditional === null
+      ? sql``
+      : sql`,
+    scored AS (
+      SELECT * FROM scored_base
+      WHERE NOT (accessory_rank = 2
+                 AND (SELECT count(*) FROM scored_base WHERE accessory_rank = 0) >= ${conditional})
+    )`;
   // "En iyi fiyat" sekmesi de ayni metin kapisindan gecer: alakasiz ama
   // indirimli bir urun bu sekmede de one cikmamali.
   if (sort === "best_deal") {
@@ -371,14 +392,14 @@ export function scoredCtes(
     return sql`
     WITH ${text.ctes},
     ${bestOfferCte(inStockOnly, merchantIds, null, CANDIDATE_OFFER_SCOPE)},
-    scored AS (
+    ${scoredName} AS (
       SELECT p.id, p.public_id, p.slug, p.title, p.primary_image_url,
              b.name AS brand_name, c.path AS category_path,
              bo.current_price, bo.in_stock, bo.trust_score,
              pps.current_percentile, pps.list_price_inflated, p.offer_count,
              ${BEST_OFFER_ORIGIN_COLUMNS},
              (100 - COALESCE(pps.current_percentile, 100))::double precision AS score,
-             ${accessoryRankColumn(accessoryPattern)} AS accessory_rank${extra}
+             ${accessoryRank} AS accessory_rank${extra}
       FROM ${text.products}
       JOIN best_offer bo ON bo.product_id = p.id
       JOIN product_price_stats pps ON pps.product_id = p.id
@@ -389,7 +410,7 @@ export function scoredCtes(
       WHERE pps.list_price_inflated = FALSE AND NOT bo.is_foreign
         AND ${buildFilterClause(query.filters)}
         AND ${text.gate}
-    )
+    )${conditionalTail}
   `;
   }
 
@@ -420,7 +441,7 @@ export function scoredCtes(
   return sql`
     WITH ${text.ctes},
     ${bestOfferCte(inStockOnly, merchantIds, null, CANDIDATE_OFFER_SCOPE)},
-    scored AS (
+    ${scoredName} AS (
       SELECT p.id, p.public_id, p.slug, p.title, p.primary_image_url,
              b.name AS brand_name, c.path AS category_path,
              bo.current_price, bo.in_stock, bo.trust_score,
@@ -431,7 +452,7 @@ export function scoredCtes(
              -- kuruyla çevrilmiş yaklaşık TL; kur eskiyse/yoksa NULL). Belirsiz fiyat (kur yok, sıfır ya da
              -- negatif) NULL kalır ve sona gider; hiçbir koşulda en ucuz sayılmaz.
              (CASE WHEN bo.current_price > 0 THEN bo.current_price END) AS sort_price,
-             ${accessoryRankColumn(accessoryPattern)} AS accessory_rank${extra}
+             ${accessoryRank} AS accessory_rank${extra}
       FROM ${text.products}
       JOIN best_offer bo ON bo.product_id = p.id
       LEFT JOIN product_price_stats pps ON pps.product_id = p.id
@@ -440,8 +461,16 @@ export function scoredCtes(
       ${text.lateral}
       WHERE ${buildFilterClause(query.filters)}
         AND ${text.gate}
-    )
+    )${conditionalTail}
   `;
+}
+
+/** Karar 0225: 2 = kosullu eleme adayi, 1 = kademe, 0 = ana urun (kural asil adi uzerinde). */
+function ruleRankColumn(rules: RuleSql): SQL {
+  const arms: SQL[] = [];
+  if (rules.conditional) arms.push(sql`WHEN ${rules.conditional} THEN 2`);
+  if (rules.demote) arms.push(sql`WHEN ${rules.demote} THEN 1`);
+  return arms.length === 0 ? sql`0::int` : sql`(CASE ${sql.join(arms, sql` `)} ELSE 0 END)::int`;
 }
 
 /** 1 = aksesuar gibi gorunen baslik (yalniz ana urun sorgusunda), 0 = diger. */

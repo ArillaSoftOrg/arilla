@@ -1,0 +1,118 @@
+/**
+ * Kural seti derleyicisi (karar 0225): yuzeyler -> baslik desenleri (POSIX ERE ve JS ortak alt kume).
+ *
+ * Ayni desen metin yolunda (PostgreSQL `~`) ve anlamsal/hybrid yolunda (JS `RegExp`) kullanilir; desen
+ * yalniz katlanmis basligin kural asil adina (`ruleHead`) uygulanir. Lookahead, `\b`, geri referans
+ * kullanilmaz. Sinir: `(^|[^a-z0-9])` ... `($|[^a-z0-9])`.
+ *
+ * Tur bagli kural (bas tur T, sinif C) basligi su durumlarda aksesuar sayar:
+ *  1. T'den hemen sonra (en fazla bir belirtec arayla) C: "supurge hortumu", "vacuum cleaner hose";
+ *  2. C'den sonra (en fazla uc belirtec) uyumluluk isareti: "toz torbasi philips uyumlu", "filter for";
+ *  3. on isaretten (yedek, replacement, bos, empty) sonra C: "yedek filtre", "bos parfum sisesi";
+ *  4. C var ama baslikta T hic yok: "toz torbasi 10 adet";
+ *  5. DE bilesik: T govdesi ve C sonegi tek belirtecte: "staubsaugerbeutel".
+ * T'den once gelen C ("filtresi yikanabilir supurge") ve T'den uzak C ("vacuum cleaner 25000pa washable
+ * filter") ozelliktir. Global kural (`typeId: null`) yalniz `strong` yuzeyleri her yerde arar (0197).
+ */
+import type { RuleClass, RuleClause, RuleSurface, RuleType } from "./types.ts";
+
+export const B = "(^|[^a-z0-9])";
+export const E = "($|[^a-z0-9])";
+const GAP1 = "[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?";
+const GAP3 = "[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}";
+
+/** Uyumluluk isareti (C'den sonra). */
+const POST_MARKERS =
+  "(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)";
+/** On isaret (C'den once). */
+const PRE_MARKERS = "(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)";
+
+/** Gecerli katlanmis yuzey: harf/rakam kelimeleri, tek bosluk; DE icin a-umlaut ve eszett. */
+export const SURFACE_TEXT = /^[a-z0-9äß]+( [a-z0-9äß]+){0,3}$/;
+
+function escapeWord(word: string): string {
+  if (!/^[a-z0-9äß]+$/.test(word)) throw new Error(`gecersiz yuzey kelimesi: ${word}`);
+  return word;
+}
+
+/** Tek yuzeyin govdesi (sinirsiz). */
+export function surfaceAtom(surface: Pick<RuleSurface, "text" | "match">): string {
+  if (!SURFACE_TEXT.test(surface.text)) throw new Error(`gecersiz yuzey: ${surface.text}`);
+  const words = surface.text.split(" ").map(escapeWord);
+  const last = words.pop() as string;
+  const tail =
+    surface.match === "stem"
+      ? `${last}[a-z]*`
+      : surface.match === "suffix"
+        ? `[a-z]*${last}`
+        : last;
+  return [...words, tail].join("[^a-z0-9]+");
+}
+
+function group(atoms: readonly string[]): string | null {
+  const unique = [...new Set(atoms)];
+  return unique.length === 0 ? null : `(${unique.join("|")})`;
+}
+
+export function classAtoms(cls: RuleClass, includeWeak: boolean): string[] {
+  return cls.surfaces
+    .filter((s) => includeWeak || s.strength === "strong")
+    .map((s) => surfaceAtom(s));
+}
+
+export function typeAtoms(type: RuleType): string[] {
+  return type.surfaces.map((s) => surfaceAtom(s));
+}
+
+/** Global kural: sinifin guclu yuzeyi asil adin herhangi bir yerinde. */
+export function globalClauses(cls: RuleClass): RuleClause[] {
+  const c = group(classAtoms(cls, false));
+  return c === null ? [] : [{ match: `${B}${c}${E}` }];
+}
+
+/** Sinifin her yuzeyi (olumsuzlanan sinifin kesin elemesi). */
+export function anyClassClauses(cls: RuleClass): RuleClause[] {
+  const c = group(classAtoms(cls, true));
+  return c === null ? [] : [{ match: `${B}${c}${E}` }];
+}
+
+/** Tur bagli kural: konumsal kosullar (dosya basi aciklamasi). */
+export function typedClauses(cls: RuleClass, type: RuleType): RuleClause[] {
+  const c = group(classAtoms(cls, true));
+  const tAtoms = typeAtoms(type);
+  const t = group(tAtoms);
+  if (c === null || t === null) return [];
+  const clauses: RuleClause[] = [
+    { match: `${B}${t}${GAP1}${c}${E}` },
+    { match: `${B}${c}${GAP3}${POST_MARKERS}${E}` },
+    { match: `${B}${PRE_MARKERS}${GAP1}${c}${E}` },
+    { match: `${B}${c}${E}`, unless: `${B}${t}${E}` },
+  ];
+  const suffixes = cls.surfaces.filter((s) => s.match === "suffix" && !s.text.includes(" "));
+  const stems = type.surfaces.filter((s) => s.match === "stem" && !s.text.includes(" "));
+  if (suffixes.length > 0 && stems.length > 0) {
+    const ts = group(stems.map((s) => escapeWord(s.text)));
+    const cs = group(suffixes.map((s) => escapeWord(s.text)));
+    clauses.push({ match: `${B}${ts}[a-z]*${cs}${E}` });
+  }
+  return clauses;
+}
+
+/**
+ * Ayni `unless`'i paylasan kosullar tek alternasyonda birlesir: SQL'de davranis basina en fazla iki regex
+ * denetimi (kosulsuz + `unless`li), satir basina sabit maliyet.
+ */
+export function mergeClauses(clauses: readonly RuleClause[]): RuleClause[] {
+  const byUnless = new Map<string, string[]>();
+  for (const clause of clauses) {
+    const key = clause.unless ?? "";
+    const list = byUnless.get(key) ?? [];
+    if (!list.includes(clause.match)) list.push(clause.match);
+    byUnless.set(key, list);
+  }
+  return [...byUnless.entries()].map(([unless, matches]) => {
+    const match =
+      matches.length === 1 ? (matches[0] as string) : matches.map((m) => `(${m})`).join("|");
+    return unless === "" ? { match } : { match, unless };
+  });
+}
