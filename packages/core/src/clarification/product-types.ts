@@ -47,7 +47,9 @@ export const CATALOG_PRODUCT_TYPES: readonly CatalogProductType[] = [
     id: "laptop",
     label: "Laptop / dizüstü bilgisayar",
     categoryPath: "elektronik",
-    head: ["laptop", "notebook", "dizüstü"],
+    // "notebook" bilerek yok: AliExpress basliklarinda cogunlukla defter/ajanda demek; laptop
+    // aramasina defter karistiriyordu. Laptop basliklari zaten "laptop" ya da "dizustu" tasir.
+    head: ["laptop", "dizüstü"],
     qualifiers: [{ id: "gaming", label: "Oyun (gaming)", terms: ["gaming"] }],
   },
   { id: "tablet", label: "Tablet", categoryPath: "elektronik", head: ["tablet"] },

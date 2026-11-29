@@ -114,9 +114,11 @@ const TYPES: readonly ProductType[] = [
   },
   {
     id: "laptop",
-    stems: ["dizustu", "laptop", "bilgisayar", "notebook"],
-    words: ["laptop", "laptops", "notebook", "computer"],
-    title: "laptops?|notebooks?|computers?|bilgisayar",
+    // "notebook" bilerek yok: katalogda (AliExpress) cogunlukla defter/ajanda; laptop turu
+    // zorunlulugunu defterle karsilamasin, "notebook" sorgusu da laptopa zorlanmasin (bilinmeyen tur).
+    stems: ["dizustu", "laptop", "bilgisayar"],
+    words: ["laptop", "laptops", "computer"],
+    title: "laptops?|computers?|bilgisayar",
   },
   { id: "tablet", stems: ["tablet"], words: ["tablet", "tablets"], title: "tablets?" },
   {
