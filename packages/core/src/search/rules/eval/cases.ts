@@ -237,8 +237,9 @@ const ROWS: readonly Row[] = [
     "Samsung Galaxy A15 Silikon Kılıf",
     "tr",
     "main",
-    "exclude",
-    ["negation"],
+    // -siz eki ozellik sozudur (karar 0225 §3), acik olumsuzluk degil: eleme yok, kademe var.
+    "demote",
+    ["feature_mention"],
   ],
   // --- supurge ------------------------------------------------------------------------------
   ["vac-01", "süpürge", "Philips Dikey Şarjlı Süpürge 25000 Pa", "tr", "main", "main", ["plain"]],
