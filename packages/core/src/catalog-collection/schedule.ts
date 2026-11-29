@@ -19,6 +19,7 @@
 import { collectionRun, type Database } from "@arilla/db";
 import { and, desc, eq, ne, sql } from "drizzle-orm";
 import { recordAdminEvent } from "../admin/audit.ts";
+import { readOnly } from "../admin/bounds.ts";
 import { type AdminActor, assertCapability } from "../admin/capabilities.ts";
 import type { AdminFinding } from "../admin/severity.ts";
 import {
@@ -291,41 +292,64 @@ export interface CollectionFreshness {
 /** Zamanlayicili kaynaklar (bulgu ve tazelik). */
 export const SCHEDULED_SOURCES = ["hepsiburada", "trendyol"] as const;
 
-/** Salt okunur: bulgu icin toplama/teklif tazeligi. */
+/** Tazelik okumasinin ust siniri; asilirsa yonetim ozeti "Zaman asimi" gosterir, sayfa acilir. */
+export const FRESHNESS_TIMEOUT_MS = 5_000;
+
+/**
+ * Salt okunur: bulgu icin toplama/teklif tazeligi.
+ *
+ * Kaynagin `merchant.id`'si AYRI sorguda cozulur ve teklif sorgusuna parametre olarak verilir.
+ * Eski biçim (`merchant m JOIN offer o ... WHERE m.slug = $1` ya da alt sorgu) planlayiciya
+ * magazanin kac satiri oldugunu gostermiyordu: ~14,8 milyon satirlik `offer` tablosunda
+ * 0,013 %'luk Hepsiburada icin tum aktif teklif indeksini tariyor, her yonetim ozeti yuklemesi
+ * dakikalarca suruyor ve 15 sn'de proxy zaman asimina dusuyordu (yonetim paneli 503). Kimlik
+ * degerle verilince plan magazanin kendi satirlarini okur (~80 ms). Sorgular ayrica
+ * `statement_timeout` altindadir: yanlis plan bir daha sayfayi kilitlemez.
+ */
 export async function readCollectionFreshness(
   db: Database,
   source = "hepsiburada",
 ): Promise<CollectionFreshness> {
-  const result = await db.execute<{
-    enabled: boolean | null;
-    closed_at: string | null;
-    status: string | null;
-    reason: string | null;
-    newest: string | null;
-    active: string | number | null;
-  }>(sql`
-    SELECT (SELECT enabled FROM collection_source WHERE source = ${source}) AS enabled,
-           r.closed_at, r.status, r.summary ->> 'reason' AS reason,
-           (SELECT max(o.last_seen_at) FROM offer o JOIN merchant m ON m.id = o.merchant_id
-             WHERE m.slug = ${source} AND o.is_active) AS newest,
-           (SELECT count(*) FROM offer o JOIN merchant m ON m.id = o.merchant_id
-             WHERE m.slug = ${source} AND o.is_active) AS active
-      FROM (SELECT 1) one
-      LEFT JOIN LATERAL (
-           SELECT closed_at, status, summary FROM collection_run
-            WHERE source = ${source} AND status IN ('completed', 'aborted')
-            ORDER BY reserved_at DESC LIMIT 1) r ON true
-  `);
-  const row = result.rows[0];
-  return {
-    source,
-    enabled: row?.enabled === true,
-    lastClosedAt: row?.closed_at ? new Date(row.closed_at) : null,
-    lastStatus: row?.status ?? null,
-    lastReason: row?.reason ?? null,
-    newestOfferSeenAt: row?.newest ? new Date(row.newest) : null,
-    activeOffers: Number(row?.active ?? 0),
-  };
+  return readOnly(db, FRESHNESS_TIMEOUT_MS, async (tx) => {
+    const run = await tx.execute<{
+      enabled: boolean | null;
+      closed_at: string | null;
+      status: string | null;
+      reason: string | null;
+    }>(sql`
+      SELECT (SELECT enabled FROM collection_source WHERE source = ${source}) AS enabled,
+             r.closed_at, r.status, r.summary ->> 'reason' AS reason
+        FROM (SELECT 1) one
+        LEFT JOIN LATERAL (
+             SELECT closed_at, status, summary FROM collection_run
+              WHERE source = ${source} AND status IN ('completed', 'aborted')
+              ORDER BY reserved_at DESC LIMIT 1) r ON true
+    `);
+    const merchant = await tx.execute<{ id: string | number }>(
+      sql`SELECT id FROM merchant WHERE slug = ${source}`,
+    );
+    const merchantId = merchant.rows[0]?.id;
+    let newest: string | null = null;
+    let active = 0;
+    if (merchantId !== undefined) {
+      const offers = await tx.execute<{ newest: string | null; active: string | number | null }>(
+        sql`SELECT max(last_seen_at) AS newest, count(*) AS active
+              FROM offer WHERE merchant_id = ${merchantId} AND is_active`,
+      );
+      newest = offers.rows[0]?.newest ?? null;
+      active = Number(offers.rows[0]?.active ?? 0);
+    }
+    const row = run.rows[0];
+    return {
+      source,
+      enabled: row?.enabled === true,
+      lastClosedAt: row?.closed_at ? new Date(row.closed_at) : null,
+      lastStatus: row?.status ?? null,
+      lastReason: row?.reason ?? null,
+      newestOfferSeenAt: newest ? new Date(newest) : null,
+      activeOffers: active,
+    };
+  });
 }
 
 const SOURCE_LABEL: Record<string, string> = { hepsiburada: "Hepsiburada", trendyol: "Trendyol" };

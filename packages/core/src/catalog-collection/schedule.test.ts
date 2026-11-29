@@ -1,9 +1,12 @@
+import type { Database } from "@arilla/db";
+import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import {
   autoCollectFlagEnabled,
   type CollectionFreshness,
   collectionFreshnessFindings,
   MAX_SCHEDULED_URLS,
+  readCollectionFreshness,
   type ScheduleInput,
   scheduleVerdict,
   templateFromRun,
@@ -195,5 +198,52 @@ describe("collectionFreshnessFindings", () => {
       severity: "warning",
       href: "/yonetim/katalog/toplama/trendyol",
     });
+  });
+});
+
+/**
+ * Regresyon (yonetim paneli 503): tazelik sorgusu `merchant JOIN offer ... slug = $1` biciminde
+ * ~14,8 milyon satirlik `offer` tablosunu dakikalarca tariyordu. Magaza kimligi ayri sorguda
+ * cozulup teklif sorgusuna DEGER olarak verilmeli ve her sey `statement_timeout` altinda olmali.
+ */
+describe("readCollectionFreshness - sorgu bicimi", () => {
+  const dialect = new PgDialect();
+
+  function fakeDb(merchantRows: Array<{ id: number }>) {
+    const executed: Array<{ sql: string; params: unknown[] }> = [];
+    const tx = {
+      execute: async (query: Parameters<PgDialect["sqlToQuery"]>[0]) => {
+        const rendered = dialect.sqlToQuery(query);
+        executed.push({ sql: rendered.sql.replace(/\s+/g, " "), params: rendered.params });
+        if (/FROM merchant WHERE slug/.test(rendered.sql)) return { rows: merchantRows };
+        if (/FROM offer/.test(rendered.sql)) {
+          return { rows: [{ newest: "2026-11-23T10:00:00Z", active: "2017" }] };
+        }
+        return { rows: [{ enabled: true, closed_at: null, status: null, reason: null }] };
+      },
+    };
+    const db = { transaction: async (fn: (t: typeof tx) => unknown) => fn(tx) };
+    return { db: db as unknown as Database, executed };
+  }
+
+  it("magaza kimligini ayri cozer, teklif sorgusuna parametre verir, join kullanmaz", async () => {
+    const { db, executed } = fakeDb([{ id: 28 }]);
+    const out = await readCollectionFreshness(db, "hepsiburada");
+    const offer = executed.find((q) => /FROM offer/.test(q.sql));
+    expect(offer?.params).toEqual([28]);
+    expect(executed.some((q) => /JOIN merchant|JOIN offer/i.test(q.sql))).toBe(false);
+    expect(executed.some((q) => /statement_timeout/.test(q.sql))).toBe(true);
+    expect(executed.some((q) => /READ ONLY/.test(q.sql))).toBe(true);
+    expect(out.activeOffers).toBe(2017);
+    expect(out.newestOfferSeenAt).toEqual(new Date("2026-11-23T10:00:00Z"));
+    expect(out.enabled).toBe(true);
+  });
+
+  it("magaza kaydi yoksa teklif tablosuna hic dokunmaz", async () => {
+    const { db, executed } = fakeDb([]);
+    const out = await readCollectionFreshness(db, "trendyol");
+    expect(executed.some((q) => /FROM offer/.test(q.sql))).toBe(false);
+    expect(out.activeOffers).toBe(0);
+    expect(out.newestOfferSeenAt).toBeNull();
   });
 });
