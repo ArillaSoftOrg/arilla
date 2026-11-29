@@ -73,6 +73,9 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
       "ingest_error",
       "search_outbox",
       "feed_source_offer",
+      // Karar 0227: dogrulanamayan fiyatin gece on hesaplamasi (Python `feeds unverified-refresh`).
+      "offer_price_unverified",
+      "product_price_unverified",
     ],
     status: "visible",
     // Karar 0113: kaynaklar, son aktarim, sayilar, hata kayitlari ve fiyat dogrulama durumu.
