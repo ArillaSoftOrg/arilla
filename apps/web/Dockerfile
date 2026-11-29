@@ -32,7 +32,12 @@ FROM debian:bookworm-slim AS node-runtime
 COPY --from=node-source /usr/local/bin/node /usr/local/bin/node
 # `apt-get upgrade`: taban imajdan sonra yayinlanan guvenlik yamalari (ornegin perl-base)
 # derleme aninda alinir; Trivy bunlari dogrular.
-RUN apt-get update     && apt-get -y --no-install-recommends upgrade     && rm -rf /var/lib/apt/lists/*     && groupadd --gid 1000 node     && useradd --uid 1000 --gid node --shell /usr/sbin/nologin --create-home node
+# DIKKAT: CI bu katmani GHA onbelleginden yeniden kullanir; yeni yama ancak bu katman ya da
+# taban imaj degisince gelir. Trivy yamasi cikmis HIGH bulursa APT_REFRESH degerini degistir
+# (RUN'a girdigi icin onbellegi atar; ingest imajiyla ayni kalip). 2026-11-29: libpam*,
+# libzstd1 (CVE-2026-124851) yamalari web/migrate imajlarini durdurdu.
+ARG APT_REFRESH=2026-11-29
+RUN : "apt refresh ${APT_REFRESH}"     && apt-get update     && apt-get -y --no-install-recommends upgrade     && rm -rf /var/lib/apt/lists/*     && groupadd --gid 1000 node     && useradd --uid 1000 --gid node --shell /usr/sbin/nologin --create-home node
 
 # --- base: node + pnpm ----------------------------------------------------------
 FROM node:${NODE_VERSION}-bookworm-slim AS base
