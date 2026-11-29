@@ -7,6 +7,7 @@ python -m feeds sync --feed ID [--max-records N] [--force] [--file PATH]
 python -m feeds sync-due
 python -m feeds daily --merchant SLUG
 python -m feeds freshness --merchant SLUG
+python -m feeds unverified-refresh [--dry-run]   (karar 0227: dogrulanamayan fiyat on hesaplamasi)
 python -m feeds quarantine [--feed ID]         (salt okunur: karantinadaki dusus surumleri)
 python -m feeds approve-drop --feed ID --snapshot ID --by AD --reason METIN [--ttl-days N]
                              [--level] --confirm
@@ -23,9 +24,9 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import feeds.admitad  # noqa: F401  (agi kaydeder)
-from db import job_run
+from db import job_run, wal_pressure
 from db.connection import connect, env
-from feeds import approvals, daily, discovery, freshness, runner
+from feeds import approvals, daily, discovery, freshness, runner, unverified
 from feeds.logs import configure as configure_logging
 from feeds.network import build, registered
 from feeds.profiles import MERCHANT_PROFILES
@@ -238,7 +239,33 @@ def _daily(args: argparse.Namespace) -> int:
     print(f"gunluk {args.merchant}: {result.status} {result.detail}")
     if result.error_summary:
         print(f"sorunlar: {result.error_summary}", file=sys.stderr)
+    if result.detail.get("skipped") != "already_running":
+        # Karar 0227: dogrulanamayan fiyat kumesi gunluk tazelemenin ardindan guncellenir. Kendi
+        # `job_run` kaydi vardir; hatasi gunluk isin cikis kodunu degistirmez (panelde gorunur).
+        try:
+            _run_unverified(dry_run=False)
+        except Exception:  # noqa: BLE001 - kayit job_run'da; gunluk sonuc korunur
+            logger.exception("price_unverified basarisiz")
     return result.exit_code
+
+
+def _run_unverified(*, dry_run: bool) -> int:
+    with job_run.track(unverified.JOB, outcomes=True) as run, connect() as conn:
+        governor = None if dry_run else wal_pressure.WalGovernor.for_connection(conn)
+        result = unverified.refresh(conn, dry_run=dry_run, governor=governor)
+        run.detail.update(result.detail())
+        if governor is not None:
+            run.detail.update(governor.stats.as_detail())
+        if result.wal_stopped:
+            run.error_summary = f"WAL geri basinci: {result.wal_stopped}"
+        code = run.set_outcome(result.outcome, result.reason)
+    print(f"price_unverified: {result.outcome} {result.detail()}")
+    return code
+
+
+def _unverified_refresh(args: argparse.Namespace) -> int:
+    """Karar 0227: politikali beslemelerde dogrulanamayan teklif/urun kumesini gunceller."""
+    return _run_unverified(dry_run=args.dry_run)
 
 
 def _freshness(args: argparse.Namespace) -> int:
@@ -420,6 +447,9 @@ def main(argv: list[str] | None = None) -> int:
         help="yedek penceresi kesmesini kapat (yalniz bilincli elle kosu)",
     )
     p.set_defaults(func=_daily)
+    p = sub.add_parser("unverified-refresh")
+    p.add_argument("--dry-run", action="store_true", help="hesapla, yazma (fark sayilari)")
+    p.set_defaults(func=_unverified_refresh)
     p = sub.add_parser("freshness")
     p.add_argument("--merchant", required=True)
     p.add_argument("--max-source-age-hours", type=float, default=168.0)

@@ -1951,6 +1951,18 @@ UPDATE feed_source
 UPDATE feed_source SET config = config - 'freshness' WHERE id = 7;
 ```
 
+**Ön hesap (karar 0227).** Kural okuma anında değil, gece hesaplanır: `feeds daily` her koşunun
+sonunda `price_unverified` işini çalıştırır (kendi `job_run` kaydı, WAL geri basıncıyla, yalnız fark
+yazılır). Politikayı yazdıktan hemen sonra elle bir kez çalıştırın; önce kuru çalıştırma ile sayılara bakın:
+
+```bash
+P="docker compose --env-file /opt/arilla/compose.env -f /opt/arilla/compose.prod.yml"
+$P --profile feeds run --rm -T feeds python -m feeds unverified-refresh --dry-run
+$P --profile feeds run --rm -T feeds python -m feeds unverified-refresh
+```
+
+Politika kaldırılınca okuma yolu süzmeyi anında bırakır; tablolar sonraki koşuda boşalır.
+
 **İzleme (salt okunur).** Politikalı beslemede kaç üyelik hangi grupta ve kaçı doğrulanamaz:
 
 ```sql
