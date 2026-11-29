@@ -235,10 +235,9 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
       "product_search_role",
       "search_rule_day",
     ],
-    // 0122 yalnız tablolar; yönetim ekranı ayrı iş (karar 0225 aşama 5).
-    status: "data_no_ui",
-    adminPaths: ["/yonetim/sozluk"],
-    gaps: [{ signal: "Kural seti yönetim ekranı", status: "data_no_ui" }],
+    status: "visible",
+    adminPaths: ["/yonetim/sozluk/kurallar"],
+    gaps: [{ signal: "product_search_role istek yolunda kullanımı", status: "data_no_ui" }],
     privacy: "search_rule_day yalnız sayaçtır; sorgu metni ve kullanıcı yazılmaz.",
   },
   {
@@ -737,6 +736,8 @@ export const CAPABILITY_COVERAGE: Readonly<Record<Capability, CapabilityCoverage
 export const AUDIT_TARGET_SUBSYSTEM: Readonly<Record<AdminTargetType, string>> = {
   match_candidate: "matching",
   lexicon: "search_text",
+  search_rule: "search_rules",
+  search_rule_set: "search_rules",
   merchant: "merchants_ingest",
   app_user: "accounts",
   marketing_campaign: "marketing",

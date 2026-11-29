@@ -1,0 +1,306 @@
+/**
+ * Sorgu kural plani (karar 0225 §3). Saf; model ve veritabani yok.
+ *
+ * 1. Bas tur: sorguda en sonda gecen tur yuzeyi (Turkce bas isim sonda; "with/mit" sonrasi ozelliktir).
+ * 2. Sinif sozleri ayri ayri siniflanir:
+ *    - olumsuz: "X olmayan / hariç / değil / dışında", "without / no X", "ohne / kein X" -> sinif ELENIR;
+ *    - ozellik: -li/-lu/-siz/-suz ekli ("kılıflı", "fırçasız"), -less ("brushless"), "with/mit X", ya da bas
+ *      turden ONCE ve isaretsiz ("filtresi yıkanabilir süpürge") -> koruma acik kalir;
+ *    - istek: bas turden sonra ("süpürge toz torbası"), tur yoksa ("dyson v15 yedek filtre"), isaretli
+ *      ("yedek", "için", "uyumlu", "for", "für") ya da DE bilesik ("staubsaugerbeutel") -> aksesuar kipi.
+ * 3. Aksesuar kipi (istek, dogrulanmis IntentV2 rolu accessory/part ya da 0170'in istek sozleri ozellik/olumsuz
+ *    sozler cikarildiktan sonra): kademe yok. Olumsuzlanan sinif her kipte elenir.
+ */
+import { queryWantsAccessory } from "../semantic/accessory-guard.ts";
+import { foldForMatch } from "../text-match.ts";
+import {
+  anyClassClauses,
+  B,
+  classAtoms,
+  E,
+  globalClauses,
+  mergeClauses,
+  typedClauses,
+} from "./compile.ts";
+import type {
+  QueryRulePlan,
+  RuleClass,
+  RuleClause,
+  RuleSnapshot,
+  RuleSurface,
+  RuleType,
+} from "./types.ts";
+
+const NEGATION_AFTER = new Set([
+  "olmayan",
+  "olmayanlar",
+  "olmasin",
+  "olmadan",
+  "haric",
+  "harici",
+  "disinda",
+  "degil",
+]);
+const NEGATION_BEFORE = new Set([
+  "without",
+  "no",
+  "not",
+  "ohne",
+  "kein",
+  "keine",
+  "keinen",
+  "sans",
+]);
+const FEATURE_BEFORE = new Set(["with", "mit", "w"]);
+const REQUEST_BEFORE = new Set(["yedek", "replacement", "spare", "ersatz", "bos", "empty"]);
+const REQUEST_AFTER = new Set([
+  "icin",
+  "uyumlu",
+  "uyan",
+  "uyar",
+  "for",
+  "compatible",
+  "fur",
+  "passend",
+  "kompatibel",
+]);
+const ADJECTIVAL = /^(li|lu|siz|suz|less|los)$/;
+const FEATURE_SUFFIX = /^(li|lu|siz|suz|less|los)/;
+
+interface Span {
+  start: number;
+  end: number;
+  /** Son belirtecin yuzeyden sonra kalan eki ("kilifli" -> "li"). */
+  rest: string;
+  /** Bilesik: yuzey belirtecin sonunda, oncesinde baska govde var ("staubsaugerbeutel"). */
+  compoundHead: string;
+}
+
+function tokenize(text: string): string[] {
+  return foldForMatch(text)
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+}
+
+/** Yuzeyin belirtec dizisindeki tum gecisleri. */
+function findSpans(
+  tokens: readonly string[],
+  surface: Pick<RuleSurface, "text" | "match">,
+): Span[] {
+  const words = surface.text.split(" ");
+  const spans: Span[] = [];
+  for (let i = 0; i + words.length <= tokens.length; i += 1) {
+    let ok = true;
+    for (let j = 0; j < words.length - 1; j += 1) {
+      if (tokens[i + j] !== words[j]) {
+        ok = false;
+        break;
+      }
+    }
+    if (!ok) continue;
+    const token = tokens[i + words.length - 1] as string;
+    const last = words[words.length - 1] as string;
+    if (surface.match === "word" && token === last) {
+      spans.push({ start: i, end: i + words.length - 1, rest: "", compoundHead: "" });
+    } else if (surface.match === "stem" && token.startsWith(last)) {
+      spans.push({
+        start: i,
+        end: i + words.length - 1,
+        rest: token.slice(last.length),
+        compoundHead: "",
+      });
+    } else if (surface.match === "suffix" && token.endsWith(last)) {
+      spans.push({
+        start: i,
+        end: i + words.length - 1,
+        rest: "",
+        compoundHead: token.slice(0, token.length - last.length),
+      });
+    }
+  }
+  return spans;
+}
+
+interface TypeHit {
+  type: RuleType;
+  start: number;
+  end: number;
+}
+
+interface ClassHit {
+  cls: RuleClass;
+  span: Span;
+}
+
+function typeHits(tokens: readonly string[], types: readonly RuleType[]): TypeHit[] {
+  const hits: TypeHit[] = [];
+  for (const type of types) {
+    for (const surface of type.surfaces) {
+      for (const span of findSpans(tokens, surface)) {
+        // Turkce sifat eki alan tur govdesi tur degildir ("sarjli" sarj aleti degil).
+        if (ADJECTIVAL.test(span.rest)) continue;
+        hits.push({ type, start: span.start, end: span.end });
+      }
+    }
+  }
+  return hits;
+}
+
+function classHits(tokens: readonly string[], classes: readonly RuleClass[]): ClassHit[] {
+  const hits: ClassHit[] = [];
+  for (const cls of classes) {
+    for (const surface of cls.surfaces) {
+      for (const span of findSpans(tokens, surface)) hits.push({ cls, span });
+    }
+  }
+  return hits;
+}
+
+type ClassStatus = "negated" | "feature" | "requested";
+
+function classify(
+  hit: ClassHit,
+  tokens: readonly string[],
+  types: readonly TypeHit[],
+  headIndex: number | null,
+): ClassStatus {
+  const { span } = hit;
+  const after = tokens[span.end + 1];
+  const afterNext = tokens[span.end + 2];
+  const before = tokens[span.start - 1];
+  if (
+    (after && NEGATION_AFTER.has(after)) ||
+    (afterNext && NEGATION_AFTER.has(afterNext) && after === "da")
+  ) {
+    return "negated";
+  }
+  if (before && NEGATION_BEFORE.has(before)) return "negated";
+  // "kilifli", "fircasiz", "kordonlu", "brushless", "kabellos" (ekin ardindan baska ek gelebilir).
+  if (FEATURE_SUFFIX.test(span.rest)) return "feature";
+  if (before && FEATURE_BEFORE.has(before)) return "feature";
+  // Tur + sinif ad obegi: "phone case", "telefon kilifi", "supurge toz torbasi".
+  if (types.some((t) => t.end === span.start - 1)) return "requested";
+  if (before && REQUEST_BEFORE.has(before)) return "requested";
+  if (span.compoundHead !== "") {
+    // DE bilesik: govde bir tur ise ("staubsauger"+"beutel") istektir.
+    if (types.some((t) => t.start === span.start && t.end === span.end)) return "requested";
+  }
+  if (headIndex === null) return "requested";
+  if (span.start > headIndex) return "requested";
+  // Sinif bas turden once: isaret varsa istek ("toz torbasi supurge icin"), yoksa ozellik.
+  for (let i = span.end + 1; i < tokens.length; i += 1) {
+    if (REQUEST_AFTER.has(tokens[i] as string)) return "requested";
+  }
+  return "feature";
+}
+
+export interface PlanOptions {
+  /** Dogrulanmis IntentV2 rolu (0197): accessory/part aksesuar kipidir. */
+  role?: "main" | "accessory" | "part" | null | undefined;
+}
+
+function gate(atoms: ReadonlySet<string>): string | null {
+  return atoms.size === 0 ? null : `${B}(${[...atoms].sort().join("|")})${E}`;
+}
+
+export function planQuery(
+  text: string,
+  snapshot: RuleSnapshot,
+  options: PlanOptions = {},
+): QueryRulePlan {
+  const tokens = tokenize(text);
+  const allTypeHits = typeHits(tokens, snapshot.types);
+  const hits = classHits(tokens, snapshot.classes);
+  // Sinif yuzeyinin icinde kalan tur ("bos parfum sisesi" degil ama "power bank" + "battery box"):
+  // bilesik belirtecteki tur gecisi sinifa aittir, bas tur sayilmaz.
+  const compoundTokens = new Set(
+    hits.filter((h) => h.span.compoundHead !== "").map((h) => h.span.start),
+  );
+  const featureAt = tokens.findIndex((tok) => FEATURE_BEFORE.has(tok));
+  const types = allTypeHits.filter(
+    (t) => !compoundTokens.has(t.start) && (featureAt === -1 || t.start < featureAt),
+  );
+  const head = types.reduce<TypeHit | null>(
+    (best, cur) => (best === null || cur.end > best.end ? cur : best),
+    null,
+  );
+
+  const status = new Map<string, ClassStatus>();
+  const weight: Record<ClassStatus, number> = { feature: 1, requested: 2, negated: 3 };
+  const consumed = new Set<number>();
+  for (const hit of hits) {
+    const s = classify(hit, tokens, allTypeHits, head?.end ?? null);
+    const prev = status.get(hit.cls.id);
+    if (!prev || weight[s] > weight[prev]) status.set(hit.cls.id, s);
+    if (s !== "requested") for (let i = hit.span.start; i <= hit.span.end; i += 1) consumed.add(i);
+  }
+  const ids = (s: ClassStatus) =>
+    [...status.entries()]
+      .filter(([, v]) => v === s)
+      .map(([k]) => k)
+      .sort();
+  const requested = ids("requested");
+  const negated = ids("negated");
+  const feature = ids("feature");
+
+  // 0170'in istek sozleri (arac/oto, "aksesuar", "stand"...): ozellik/olumsuz sozler cikarilarak.
+  const rest = tokens
+    .filter((_, i) => !consumed.has(i))
+    .filter((tok) => !NEGATION_AFTER.has(tok) && !NEGATION_BEFORE.has(tok))
+    .join(" ");
+  const accessoryMode =
+    requested.length > 0 ||
+    options.role === "accessory" ||
+    options.role === "part" ||
+    (rest.trim() !== "" && queryWantsAccessory(rest));
+
+  const classById = new Map(snapshot.classes.map((c) => [c.id, c]));
+  // On suzgec atomlari: kosullarin hepsi sinif atomu ister; basliktaki hicbir atom yoksa kosul uyamaz.
+  const splitAtoms = new Set<string>();
+  const excludeAtoms = new Set<string>();
+  const exclude: RuleClause[] = negated.flatMap((id) => {
+    const cls = classById.get(id);
+    if (!cls) return [];
+    for (const a of classAtoms(cls, true)) excludeAtoms.add(a);
+    return anyClassClauses(cls);
+  });
+  const ruleIds: string[] = [];
+  const demote: RuleClause[] = [];
+  const conditional: RuleClause[] = [];
+  let minMain: number | null = null;
+  if (!accessoryMode && tokens.length > 0) {
+    for (const rule of snapshot.rules) {
+      if (rule.typeId !== null && rule.typeId !== head?.type.id) continue;
+      if (negated.includes(rule.classId)) continue;
+      const cls = classById.get(rule.classId);
+      if (!cls) continue;
+      const clauses =
+        rule.typeId === null ? globalClauses(cls) : head ? typedClauses(cls, head.type) : [];
+      if (clauses.length === 0) continue;
+      ruleIds.push(rule.id);
+      const atoms = classAtoms(cls, rule.typeId !== null);
+      for (const a of atoms) (rule.behavior === "hard_exclude" ? excludeAtoms : splitAtoms).add(a);
+      if (rule.behavior === "hard_exclude") exclude.push(...clauses);
+      else if (rule.behavior === "conditional_exclude") {
+        conditional.push(...clauses);
+        const k = rule.minMainInPool ?? 10;
+        minMain = minMain === null ? k : Math.min(minMain, k);
+      } else demote.push(...clauses);
+    }
+  }
+  return {
+    snapshotVersion: snapshot.version,
+    mode: accessoryMode ? "accessory" : "main",
+    headType: head?.type.id ?? null,
+    requested,
+    negated,
+    feature,
+    demote: mergeClauses(demote),
+    conditional: mergeClauses(conditional),
+    minMainInPool: conditional.length > 0 ? minMain : null,
+    exclude: mergeClauses(exclude),
+    splitGate: gate(splitAtoms),
+    excludeGate: gate(excludeAtoms),
+    ruleIds: ruleIds.sort(),
+  };
+}

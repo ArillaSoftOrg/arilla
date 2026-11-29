@@ -1,0 +1,1261 @@
+{
+  "note": "uretilen dosya: packages/core/src/search/rules/parity-fixture.test.ts",
+  "strip": "(aksesuar|objektif|adaptor|batarya|pervane|filtre|flakon|hortum|kordon|numune|sunger|tutucu|canta|firca|kablo|kapak|kayis|kilif|modul|torba|kutu|ortu|sise|ped)[a-z]*(li|lu|siz|suz)($|[^a-z0-9])",
+  "product_role": {
+    "strip": "(aksesuar|objektif|adaptor|batarya|pervane|filtre|flakon|hortum|kordon|numune|sunger|tutucu|canta|firca|kablo|kapak|kayis|kilif|modul|torba|kutu|ortu|sise|ped)[a-z]*(li|lu|siz|suz)($|[^a-z0-9])",
+    "rules": [
+      {
+        "rule_id": "builtin:*:case",
+        "type_id": null,
+        "class_id": "case",
+        "class_kind": "accessory",
+        "clauses": [
+          {
+            "tag": "global",
+            "match": "(^|[^a-z0-9])(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:*:screen_protector",
+        "type_id": null,
+        "class_id": "screen_protector",
+        "class_kind": "accessory",
+        "clauses": [
+          {
+            "tag": "global",
+            "match": "(^|[^a-z0-9])(ekran[^a-z0-9]+koruyucu[a-z]*|ekran[^a-z0-9]+koruma|screen[^a-z0-9]+protector|screen[^a-z0-9]+protectors|temperli[^a-z0-9]+cam[^a-z0-9]+ekran|temperli[^a-z0-9]+cam[^a-z0-9]+koruyucu[a-z]*|tempered[^a-z0-9]+glass[^a-z0-9]+screen|tempered[^a-z0-9]+glass[^a-z0-9]+protector[a-z]*|panzerglas[a-z]*|displayschutz[a-z]*|schutzfolie[a-z]*)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:*:cable",
+        "type_id": null,
+        "class_id": "cable",
+        "class_kind": "accessory",
+        "clauses": [
+          {
+            "tag": "global",
+            "match": "(^|[^a-z0-9])(kablo[a-z]*|cable|cables|ladekabel[a-z]*)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:*:charger",
+        "type_id": null,
+        "class_id": "charger",
+        "class_kind": "accessory",
+        "clauses": [
+          {
+            "tag": "global",
+            "match": "(^|[^a-z0-9])(charger[a-z]*|sarj[^a-z0-9]+aleti|sarj[^a-z0-9]+cihazi|sarj[^a-z0-9]+kablo[a-z]*|sarj[^a-z0-9]+adaptor[a-z]*|sarj[^a-z0-9]+istasyon[a-z]*|ladegerät[a-z]*|netzteil[a-z]*)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:*:adapter",
+        "type_id": null,
+        "class_id": "adapter",
+        "class_kind": "accessory",
+        "clauses": [
+          {
+            "tag": "global",
+            "match": "(^|[^a-z0-9])(adaptor[a-z]*|adapter|adapters)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:*:holder",
+        "type_id": null,
+        "class_id": "holder",
+        "class_kind": "accessory",
+        "clauses": [
+          {
+            "tag": "global",
+            "match": "(^|[^a-z0-9])(telefon[^a-z0-9]+tutucu[a-z]*|phone[^a-z0-9]+holder|phone[^a-z0-9]+holders|car[^a-z0-9]+holder|car[^a-z0-9]+holders|handyhalterung[a-z]*)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:*:spare_part",
+        "type_id": null,
+        "class_id": "spare_part",
+        "class_kind": "part",
+        "clauses": [
+          {
+            "tag": "global",
+            "match": "(^|[^a-z0-9])(yedek[^a-z0-9]+parca[a-z]*|replacement|spare|ersatzteil[a-z]*)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:*:accessory",
+        "type_id": null,
+        "class_id": "accessory",
+        "class_kind": "accessory",
+        "clauses": [
+          {
+            "tag": "global",
+            "match": "(^|[^a-z0-9])(aksesuar[a-z]*|accessor[a-z]*|zubehor[a-z]*)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:phone:case",
+        "type_id": "phone",
+        "class_id": "case",
+        "class_kind": "accessory",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "compound",
+            "match": "(^|[^a-z0-9])(telefon|smartphone|iphone|handy|mobiltelefon)[a-z]*(hulle)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:phone:screen_protector",
+        "type_id": "phone",
+        "class_id": "screen_protector",
+        "class_kind": "accessory",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(ekran[^a-z0-9]+koruyucu[a-z]*|ekran[^a-z0-9]+koruma|screen[^a-z0-9]+protector|screen[^a-z0-9]+protectors|temperli[^a-z0-9]+cam[^a-z0-9]+ekran|temperli[^a-z0-9]+cam[^a-z0-9]+koruyucu[a-z]*|tempered[^a-z0-9]+glass[^a-z0-9]+screen|tempered[^a-z0-9]+glass[^a-z0-9]+protector[a-z]*|panzerglas[a-z]*|displayschutz[a-z]*|schutzfolie[a-z]*|tempered[^a-z0-9]+glass|temperli[^a-z0-9]+cam|ekran[^a-z0-9]+filmi)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(ekran[^a-z0-9]+koruyucu[a-z]*|ekran[^a-z0-9]+koruma|screen[^a-z0-9]+protector|screen[^a-z0-9]+protectors|temperli[^a-z0-9]+cam[^a-z0-9]+ekran|temperli[^a-z0-9]+cam[^a-z0-9]+koruyucu[a-z]*|tempered[^a-z0-9]+glass[^a-z0-9]+screen|tempered[^a-z0-9]+glass[^a-z0-9]+protector[a-z]*|panzerglas[a-z]*|displayschutz[a-z]*|schutzfolie[a-z]*|tempered[^a-z0-9]+glass|temperli[^a-z0-9]+cam|ekran[^a-z0-9]+filmi)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(ekran[^a-z0-9]+koruyucu[a-z]*|ekran[^a-z0-9]+koruma|screen[^a-z0-9]+protector|screen[^a-z0-9]+protectors|temperli[^a-z0-9]+cam[^a-z0-9]+ekran|temperli[^a-z0-9]+cam[^a-z0-9]+koruyucu[a-z]*|tempered[^a-z0-9]+glass[^a-z0-9]+screen|tempered[^a-z0-9]+glass[^a-z0-9]+protector[a-z]*|panzerglas[a-z]*|displayschutz[a-z]*|schutzfolie[a-z]*|tempered[^a-z0-9]+glass|temperli[^a-z0-9]+cam|ekran[^a-z0-9]+filmi)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:phone:holder",
+        "type_id": "phone",
+        "class_id": "holder",
+        "class_kind": "accessory",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(telefon[^a-z0-9]+tutucu[a-z]*|phone[^a-z0-9]+holder|phone[^a-z0-9]+holders|car[^a-z0-9]+holder|car[^a-z0-9]+holders|handyhalterung[a-z]*|tutucu[a-z]*|holder[a-z]*|stand[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(telefon[^a-z0-9]+tutucu[a-z]*|phone[^a-z0-9]+holder|phone[^a-z0-9]+holders|car[^a-z0-9]+holder|car[^a-z0-9]+holders|handyhalterung[a-z]*|tutucu[a-z]*|holder[a-z]*|stand[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(telefon[^a-z0-9]+tutucu[a-z]*|phone[^a-z0-9]+holder|phone[^a-z0-9]+holders|car[^a-z0-9]+holder|car[^a-z0-9]+holders|handyhalterung[a-z]*|tutucu[a-z]*|holder[a-z]*|stand[a-z]*)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:phone:battery",
+        "type_id": "phone",
+        "class_id": "battery",
+        "class_kind": "part",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(batarya[a-z]*|battery|batteries|pil|pili|akku[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(batarya[a-z]*|battery|batteries|pil|pili|akku[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(batarya[a-z]*|battery|batteries|pil|pili|akku[a-z]*)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:tablet:case",
+        "type_id": "tablet",
+        "class_id": "case",
+        "class_kind": "accessory",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(tablet[a-z]*|ipad[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "compound",
+            "match": "(^|[^a-z0-9])(tablet|ipad)[a-z]*(hulle)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:tablet:screen_protector",
+        "type_id": "tablet",
+        "class_id": "screen_protector",
+        "class_kind": "accessory",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(tablet[a-z]*|ipad[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(ekran[^a-z0-9]+koruyucu[a-z]*|ekran[^a-z0-9]+koruma|screen[^a-z0-9]+protector|screen[^a-z0-9]+protectors|temperli[^a-z0-9]+cam[^a-z0-9]+ekran|temperli[^a-z0-9]+cam[^a-z0-9]+koruyucu[a-z]*|tempered[^a-z0-9]+glass[^a-z0-9]+screen|tempered[^a-z0-9]+glass[^a-z0-9]+protector[a-z]*|panzerglas[a-z]*|displayschutz[a-z]*|schutzfolie[a-z]*|tempered[^a-z0-9]+glass|temperli[^a-z0-9]+cam|ekran[^a-z0-9]+filmi)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(ekran[^a-z0-9]+koruyucu[a-z]*|ekran[^a-z0-9]+koruma|screen[^a-z0-9]+protector|screen[^a-z0-9]+protectors|temperli[^a-z0-9]+cam[^a-z0-9]+ekran|temperli[^a-z0-9]+cam[^a-z0-9]+koruyucu[a-z]*|tempered[^a-z0-9]+glass[^a-z0-9]+screen|tempered[^a-z0-9]+glass[^a-z0-9]+protector[a-z]*|panzerglas[a-z]*|displayschutz[a-z]*|schutzfolie[a-z]*|tempered[^a-z0-9]+glass|temperli[^a-z0-9]+cam|ekran[^a-z0-9]+filmi)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(ekran[^a-z0-9]+koruyucu[a-z]*|ekran[^a-z0-9]+koruma|screen[^a-z0-9]+protector|screen[^a-z0-9]+protectors|temperli[^a-z0-9]+cam[^a-z0-9]+ekran|temperli[^a-z0-9]+cam[^a-z0-9]+koruyucu[a-z]*|tempered[^a-z0-9]+glass[^a-z0-9]+screen|tempered[^a-z0-9]+glass[^a-z0-9]+protector[a-z]*|panzerglas[a-z]*|displayschutz[a-z]*|schutzfolie[a-z]*|tempered[^a-z0-9]+glass|temperli[^a-z0-9]+cam|ekran[^a-z0-9]+filmi)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:headphone:ear_pad",
+        "type_id": "headphone",
+        "class_id": "ear_pad",
+        "class_kind": "part",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(kulaklik[a-z]*|headphone[a-z]*|headset[a-z]*|earphone[a-z]*|earbud[a-z]*|kopfhorer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(sunger[a-z]*|ped[a-z]*|earpad[a-z]*|ear[^a-z0-9]+pad[a-z]*|cushion[a-z]*|ohrpolster[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(sunger[a-z]*|ped[a-z]*|earpad[a-z]*|ear[^a-z0-9]+pad[a-z]*|cushion[a-z]*|ohrpolster[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(sunger[a-z]*|ped[a-z]*|earpad[a-z]*|ear[^a-z0-9]+pad[a-z]*|cushion[a-z]*|ohrpolster[a-z]*)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:headphone:case",
+        "type_id": "headphone",
+        "class_id": "case",
+        "class_kind": "accessory",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(kulaklik[a-z]*|headphone[a-z]*|headset[a-z]*|earphone[a-z]*|earbud[a-z]*|kopfhorer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "compound",
+            "match": "(^|[^a-z0-9])(kulaklik|headphone|headset|earphone|earbud|kopfhorer)[a-z]*(hulle)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:watch:strap",
+        "type_id": "watch",
+        "class_id": "strap",
+        "class_kind": "accessory",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(akilli[^a-z0-9]+saat[a-z]*|saat[a-z]*|smartwatch[a-z]*|smart[^a-z0-9]+watch[a-z]*|watch|uhr)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kordon[a-z]*|kayis[a-z]*|strap[a-z]*|band|bands|armband[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(kordon[a-z]*|kayis[a-z]*|strap[a-z]*|band|bands|armband[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kordon[a-z]*|kayis[a-z]*|strap[a-z]*|band|bands|armband[a-z]*)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:watch:screen_protector",
+        "type_id": "watch",
+        "class_id": "screen_protector",
+        "class_kind": "accessory",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(akilli[^a-z0-9]+saat[a-z]*|saat[a-z]*|smartwatch[a-z]*|smart[^a-z0-9]+watch[a-z]*|watch|uhr)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(ekran[^a-z0-9]+koruyucu[a-z]*|ekran[^a-z0-9]+koruma|screen[^a-z0-9]+protector|screen[^a-z0-9]+protectors|temperli[^a-z0-9]+cam[^a-z0-9]+ekran|temperli[^a-z0-9]+cam[^a-z0-9]+koruyucu[a-z]*|tempered[^a-z0-9]+glass[^a-z0-9]+screen|tempered[^a-z0-9]+glass[^a-z0-9]+protector[a-z]*|panzerglas[a-z]*|displayschutz[a-z]*|schutzfolie[a-z]*|tempered[^a-z0-9]+glass|temperli[^a-z0-9]+cam|ekran[^a-z0-9]+filmi)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(ekran[^a-z0-9]+koruyucu[a-z]*|ekran[^a-z0-9]+koruma|screen[^a-z0-9]+protector|screen[^a-z0-9]+protectors|temperli[^a-z0-9]+cam[^a-z0-9]+ekran|temperli[^a-z0-9]+cam[^a-z0-9]+koruyucu[a-z]*|tempered[^a-z0-9]+glass[^a-z0-9]+screen|tempered[^a-z0-9]+glass[^a-z0-9]+protector[a-z]*|panzerglas[a-z]*|displayschutz[a-z]*|schutzfolie[a-z]*|tempered[^a-z0-9]+glass|temperli[^a-z0-9]+cam|ekran[^a-z0-9]+filmi)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(ekran[^a-z0-9]+koruyucu[a-z]*|ekran[^a-z0-9]+koruma|screen[^a-z0-9]+protector|screen[^a-z0-9]+protectors|temperli[^a-z0-9]+cam[^a-z0-9]+ekran|temperli[^a-z0-9]+cam[^a-z0-9]+koruyucu[a-z]*|tempered[^a-z0-9]+glass[^a-z0-9]+screen|tempered[^a-z0-9]+glass[^a-z0-9]+protector[a-z]*|panzerglas[a-z]*|displayschutz[a-z]*|schutzfolie[a-z]*|tempered[^a-z0-9]+glass|temperli[^a-z0-9]+cam|ekran[^a-z0-9]+filmi)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:laptop:bag",
+        "type_id": "laptop",
+        "class_id": "bag",
+        "class_kind": "accessory",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(laptop[a-z]*|dizustu[a-z]*|bilgisayar[a-z]*|computer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(canta[a-z]*|bag|bags|sleeve[a-z]*|[a-z]*tasche)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(canta[a-z]*|bag|bags|sleeve[a-z]*|[a-z]*tasche)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(canta[a-z]*|bag|bags|sleeve[a-z]*|[a-z]*tasche)($|[^a-z0-9])"
+          },
+          {
+            "tag": "compound",
+            "match": "(^|[^a-z0-9])(laptop|dizustu|bilgisayar|computer)[a-z]*(tasche)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:laptop:battery",
+        "type_id": "laptop",
+        "class_id": "battery",
+        "class_kind": "part",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(laptop[a-z]*|dizustu[a-z]*|bilgisayar[a-z]*|computer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(batarya[a-z]*|battery|batteries|pil|pili|akku[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(batarya[a-z]*|battery|batteries|pil|pili|akku[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(batarya[a-z]*|battery|batteries|pil|pili|akku[a-z]*)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:laptop:case",
+        "type_id": "laptop",
+        "class_id": "case",
+        "class_kind": "accessory",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(laptop[a-z]*|dizustu[a-z]*|bilgisayar[a-z]*|computer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "compound",
+            "match": "(^|[^a-z0-9])(laptop|dizustu|bilgisayar|computer)[a-z]*(hulle)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:vacuum:filter",
+        "type_id": "vacuum",
+        "class_id": "filter",
+        "class_kind": "part",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(supurge[a-z]*|vacuum[a-z]*|staubsauger[a-z]*|saugroboter[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(filtre[a-z]*|filter[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(filtre[a-z]*|filter[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(filtre[a-z]*|filter[a-z]*)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:vacuum:hose",
+        "type_id": "vacuum",
+        "class_id": "hose",
+        "class_kind": "part",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(supurge[a-z]*|vacuum[a-z]*|staubsauger[a-z]*|saugroboter[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(hortum[a-z]*|hose[a-z]*|schlauch[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(hortum[a-z]*|hose[a-z]*|schlauch[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(hortum[a-z]*|hose[a-z]*|schlauch[a-z]*)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:vacuum:dust_bag",
+        "type_id": "vacuum",
+        "class_id": "dust_bag",
+        "class_kind": "consumable",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(supurge[a-z]*|vacuum[a-z]*|staubsauger[a-z]*|saugroboter[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(toz[^a-z0-9]+torba[a-z]*|torba[a-z]*|dust[^a-z0-9]+bag[a-z]*|[a-z]*beutel)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(toz[^a-z0-9]+torba[a-z]*|torba[a-z]*|dust[^a-z0-9]+bag[a-z]*|[a-z]*beutel)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(toz[^a-z0-9]+torba[a-z]*|torba[a-z]*|dust[^a-z0-9]+bag[a-z]*|[a-z]*beutel)($|[^a-z0-9])"
+          },
+          {
+            "tag": "compound",
+            "match": "(^|[^a-z0-9])(supurge|vacuum|staubsauger|saugroboter)[a-z]*(beutel)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:vacuum:brush",
+        "type_id": "vacuum",
+        "class_id": "brush",
+        "class_kind": "part",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(supurge[a-z]*|vacuum[a-z]*|staubsauger[a-z]*|saugroboter[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(firca[a-z]*|brush[a-z]*|burste[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(firca[a-z]*|brush[a-z]*|burste[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(firca[a-z]*|brush[a-z]*|burste[a-z]*)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:powerbank:battery_shell",
+        "type_id": "powerbank",
+        "class_id": "battery_shell",
+        "class_kind": "part",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(powerbank[a-z]*|power[^a-z0-9]+bank[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(battery[^a-z0-9]+box[a-z]*|battery[^a-z0-9]+case[a-z]*|pil[^a-z0-9]+kutu[a-z]*|kutu[a-z]*|shell|devre[^a-z0-9]+kart[a-z]*|circuit[^a-z0-9]+board[a-z]*|pcb|modul[a-z]*|diy)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(battery[^a-z0-9]+box[a-z]*|battery[^a-z0-9]+case[a-z]*|pil[^a-z0-9]+kutu[a-z]*|kutu[a-z]*|shell|devre[^a-z0-9]+kart[a-z]*|circuit[^a-z0-9]+board[a-z]*|pcb|modul[a-z]*|diy)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(battery[^a-z0-9]+box[a-z]*|battery[^a-z0-9]+case[a-z]*|pil[^a-z0-9]+kutu[a-z]*|kutu[a-z]*|shell|devre[^a-z0-9]+kart[a-z]*|circuit[^a-z0-9]+board[a-z]*|pcb|modul[a-z]*|diy)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:powerbank:case",
+        "type_id": "powerbank",
+        "class_id": "case",
+        "class_kind": "accessory",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(powerbank[a-z]*|power[^a-z0-9]+bank[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "compound",
+            "match": "(^|[^a-z0-9])(powerbank)[a-z]*(hulle)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:perfume:sample",
+        "type_id": "perfume",
+        "class_id": "sample",
+        "class_kind": "sample",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(parfum[a-z]*|perfume[a-z]*|fragrance[a-z]*|cologne[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(numune[a-z]*|sample[a-z]*|tester[a-z]*|vial[a-z]*|[a-z]*probe)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(numune[a-z]*|sample[a-z]*|tester[a-z]*|vial[a-z]*|[a-z]*probe)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(numune[a-z]*|sample[a-z]*|tester[a-z]*|vial[a-z]*|[a-z]*probe)($|[^a-z0-9])"
+          },
+          {
+            "tag": "compound",
+            "match": "(^|[^a-z0-9])(parfum|perfume|fragrance|cologne)[a-z]*(probe)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:perfume:empty_bottle",
+        "type_id": "perfume",
+        "class_id": "empty_bottle",
+        "class_kind": "empty_container",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(parfum[a-z]*|perfume[a-z]*|fragrance[a-z]*|cologne[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(sise[a-z]*|bottle[a-z]*|atomizer[a-z]*|atomiser[a-z]*|flakon[a-z]*|zerstauber[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(sise[a-z]*|bottle[a-z]*|atomizer[a-z]*|atomiser[a-z]*|flakon[a-z]*|zerstauber[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(sise[a-z]*|bottle[a-z]*|atomizer[a-z]*|atomiser[a-z]*|flakon[a-z]*|zerstauber[a-z]*)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:sofa:slipcover",
+        "type_id": "sofa",
+        "class_id": "slipcover",
+        "class_kind": "cover",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(koltuk[a-z]*|kanepe[a-z]*|sofa[a-z]*|couch[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(ortu[a-z]*|slipcover[a-z]*|cover|covers|bezug[a-z]*|husse[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(ortu[a-z]*|slipcover[a-z]*|cover|covers|bezug[a-z]*|husse[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(ortu[a-z]*|slipcover[a-z]*|cover|covers|bezug[a-z]*|husse[a-z]*)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:sofa:spare_leg",
+        "type_id": "sofa",
+        "class_id": "spare_leg",
+        "class_kind": "part",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(koltuk[a-z]*|kanepe[a-z]*|sofa[a-z]*|couch[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(ayak|ayagi|ayaklari|leg|legs|mobelfuss[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(ayak|ayagi|ayaklari|leg|legs|mobelfuss[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(ayak|ayagi|ayaklari|leg|legs|mobelfuss[a-z]*)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:camera:lens_cap",
+        "type_id": "camera",
+        "class_id": "lens_cap",
+        "class_kind": "accessory",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(kamera[a-z]*|camera[a-z]*|fotograf[^a-z0-9]+makine[a-z]*|fotograf[^a-z0-9]+makina[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kapak[a-z]*|lens[^a-z0-9]+cap[a-z]*|lens[^a-z0-9]+hood[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(kapak[a-z]*|lens[^a-z0-9]+cap[a-z]*|lens[^a-z0-9]+hood[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kapak[a-z]*|lens[^a-z0-9]+cap[a-z]*|lens[^a-z0-9]+hood[a-z]*)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:camera:camera_lens",
+        "type_id": "camera",
+        "class_id": "camera_lens",
+        "class_kind": "accessory",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(kamera[a-z]*|camera[a-z]*|fotograf[^a-z0-9]+makine[a-z]*|fotograf[^a-z0-9]+makina[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(lens|lenses|objektif[a-z]*|objektiv[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(lens|lenses|objektif[a-z]*|objektiv[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(lens|lenses|objektif[a-z]*|objektiv[a-z]*)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:camera:strap",
+        "type_id": "camera",
+        "class_id": "strap",
+        "class_kind": "accessory",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(kamera[a-z]*|camera[a-z]*|fotograf[^a-z0-9]+makine[a-z]*|fotograf[^a-z0-9]+makina[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kordon[a-z]*|kayis[a-z]*|strap[a-z]*|band|bands|armband[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(kordon[a-z]*|kayis[a-z]*|strap[a-z]*|band|bands|armband[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kordon[a-z]*|kayis[a-z]*|strap[a-z]*|band|bands|armband[a-z]*)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:camera:bag",
+        "type_id": "camera",
+        "class_id": "bag",
+        "class_kind": "accessory",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(kamera[a-z]*|camera[a-z]*|fotograf[^a-z0-9]+makine[a-z]*|fotograf[^a-z0-9]+makina[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(canta[a-z]*|bag|bags|sleeve[a-z]*|[a-z]*tasche)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(canta[a-z]*|bag|bags|sleeve[a-z]*|[a-z]*tasche)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(canta[a-z]*|bag|bags|sleeve[a-z]*|[a-z]*tasche)($|[^a-z0-9])"
+          },
+          {
+            "tag": "compound",
+            "match": "(^|[^a-z0-9])(kamera|camera)[a-z]*(tasche)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:camera:battery",
+        "type_id": "camera",
+        "class_id": "battery",
+        "class_kind": "part",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(kamera[a-z]*|camera[a-z]*|fotograf[^a-z0-9]+makine[a-z]*|fotograf[^a-z0-9]+makina[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(batarya[a-z]*|battery|batteries|pil|pili|akku[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(batarya[a-z]*|battery|batteries|pil|pili|akku[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(batarya[a-z]*|battery|batteries|pil|pili|akku[a-z]*)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:drone:propeller",
+        "type_id": "drone",
+        "class_id": "propeller",
+        "class_kind": "part",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(drone[a-z]*|quadcopter[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(pervane[a-z]*|propeller[a-z]*|prop[^a-z0-9]+guard[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(pervane[a-z]*|propeller[a-z]*|prop[^a-z0-9]+guard[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(pervane[a-z]*|propeller[a-z]*|prop[^a-z0-9]+guard[a-z]*)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:drone:battery",
+        "type_id": "drone",
+        "class_id": "battery",
+        "class_kind": "part",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(drone[a-z]*|quadcopter[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(batarya[a-z]*|battery|batteries|pil|pili|akku[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(batarya[a-z]*|battery|batteries|pil|pili|akku[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(batarya[a-z]*|battery|batteries|pil|pili|akku[a-z]*)($|[^a-z0-9])"
+          }
+        ]
+      }
+    ],
+    "types": [
+      {
+        "type_id": "phone",
+        "pattern": "(^|[^a-z0-9])(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*)($|[^a-z0-9])"
+      },
+      {
+        "type_id": "tablet",
+        "pattern": "(^|[^a-z0-9])(tablet[a-z]*|ipad[a-z]*)($|[^a-z0-9])"
+      },
+      {
+        "type_id": "headphone",
+        "pattern": "(^|[^a-z0-9])(kulaklik[a-z]*|headphone[a-z]*|headset[a-z]*|earphone[a-z]*|earbud[a-z]*|kopfhorer[a-z]*)($|[^a-z0-9])"
+      },
+      {
+        "type_id": "watch",
+        "pattern": "(^|[^a-z0-9])(akilli[^a-z0-9]+saat[a-z]*|saat[a-z]*|smartwatch[a-z]*|smart[^a-z0-9]+watch[a-z]*|watch|uhr)($|[^a-z0-9])"
+      },
+      {
+        "type_id": "laptop",
+        "pattern": "(^|[^a-z0-9])(laptop[a-z]*|dizustu[a-z]*|bilgisayar[a-z]*|computer[a-z]*)($|[^a-z0-9])"
+      },
+      {
+        "type_id": "vacuum",
+        "pattern": "(^|[^a-z0-9])(supurge[a-z]*|vacuum[a-z]*|staubsauger[a-z]*|saugroboter[a-z]*)($|[^a-z0-9])"
+      },
+      {
+        "type_id": "powerbank",
+        "pattern": "(^|[^a-z0-9])(powerbank[a-z]*|power[^a-z0-9]+bank[a-z]*)($|[^a-z0-9])"
+      },
+      {
+        "type_id": "perfume",
+        "pattern": "(^|[^a-z0-9])(parfum[a-z]*|perfume[a-z]*|fragrance[a-z]*|cologne[a-z]*)($|[^a-z0-9])"
+      },
+      {
+        "type_id": "sofa",
+        "pattern": "(^|[^a-z0-9])(koltuk[a-z]*|kanepe[a-z]*|sofa[a-z]*|couch[a-z]*)($|[^a-z0-9])"
+      },
+      {
+        "type_id": "camera",
+        "pattern": "(^|[^a-z0-9])(kamera[a-z]*|camera[a-z]*|fotograf[^a-z0-9]+makine[a-z]*|fotograf[^a-z0-9]+makina[a-z]*)($|[^a-z0-9])"
+      },
+      {
+        "type_id": "drone",
+        "pattern": "(^|[^a-z0-9])(drone[a-z]*|quadcopter[a-z]*)($|[^a-z0-9])"
+      }
+    ]
+  },
+  "heads": [
+    {
+      "title": "Samsung Galaxy A55 128GB Akıllı Telefon",
+      "head": "samsung galaxy a55 128gb akilli telefon"
+    },
+    {
+      "title": "iPhone 15 Uyumlu Silikon Kılıf",
+      "head": "iphone 15 uyumlu silikon kilif"
+    },
+    {
+      "title": "Ekran Koruyucu Temperli Cam iPhone 15",
+      "head": "ekran koruyucu temperli cam iphone 15"
+    },
+    {
+      "title": "Apple iPhone 15 128GB Siyah",
+      "head": "apple iphone 15 128gb siyah"
+    },
+    {
+      "title": "iPhone 15 Kılıf Şeffaf",
+      "head": "iphone 15 kilif seffaf"
+    },
+    {
+      "title": "Apple iPhone 15 + Kılıf Hediyeli",
+      "head": "apple iphone 15"
+    },
+    {
+      "title": "Samsung Galaxy A15 Kılıflı Paket",
+      "head": "samsung galaxy a15  paket"
+    },
+    {
+      "title": "Samsung Galaxy A15 Silikon Kılıf",
+      "head": "samsung galaxy a15 silikon kilif"
+    },
+    {
+      "title": "Samsung Galaxy A15 128GB",
+      "head": "samsung galaxy a15 128gb"
+    },
+    {
+      "title": "Handyhülle für Samsung Galaxy A15",
+      "head": "handyhulle fur samsung galaxy a15"
+    },
+    {
+      "title": "Samsung Galaxy A15 Smartphone 128GB",
+      "head": "samsung galaxy a15 smartphone 128gb"
+    },
+    {
+      "title": "Handyhülle für iPhone 15",
+      "head": "handyhulle fur iphone 15"
+    },
+    {
+      "title": "Clear Phone Case for iPhone 15",
+      "head": "clear phone case for iphone 15"
+    },
+    {
+      "title": "Clear Phone Case for iPhone 15 Pro",
+      "head": "clear phone case for iphone 15 pro"
+    },
+    {
+      "title": "Tempered Glass Screen Protector for Galaxy S24",
+      "head": "tempered glass screen protector for galaxy s24"
+    },
+    {
+      "title": "Panzerglas Displayschutzfolie für iPhone 15",
+      "head": "panzerglas displayschutzfolie fur iphone 15"
+    },
+    {
+      "title": "Shockproof Phone Case for Galaxy S24",
+      "head": "shockproof phone case for galaxy s24"
+    },
+    {
+      "title": "Samsung Galaxy S24 256GB Smartphone",
+      "head": "samsung galaxy s24 256gb smartphone"
+    },
+    {
+      "title": "Handyhülle für Samsung Galaxy S24 Schwarz",
+      "head": "handyhulle fur samsung galaxy s24 schwarz"
+    },
+    {
+      "title": "Philips Dikey Şarjlı Süpürge 25000 Pa",
+      "head": "philips dikey  supurge 25000 pa"
+    },
+    {
+      "title": "Süpürge Hortumu Philips Uyumlu 1,5 m",
+      "head": "supurge hortumu philips uyumlu 1,5 m"
+    },
+    {
+      "title": "Toz Torbası Philips Uyumlu 10 Adet",
+      "head": "toz torbasi philips uyumlu 10 adet"
+    },
+    {
+      "title": "Robot Süpürge Yedek Filtre Seti",
+      "head": "robot supurge yedek filtre seti"
+    },
+    {
+      "title": "Filtresi Yıkanabilir Dikey Süpürge",
+      "head": "filtresi yikanabilir dikey supurge"
+    },
+    {
+      "title": "Süpürge Hepa Filtre Yedek",
+      "head": "supurge hepa filtre yedek"
+    },
+    {
+      "title": "Dyson V15 Filter Replacement Washable",
+      "head": "dyson v15 filter replacement washable"
+    },
+    {
+      "title": "Dyson V15 Detect Kablosuz Süpürge",
+      "head": "dyson v15 detect  supurge"
+    },
+    {
+      "title": "Cordless Vacuum Cleaner 25000Pa Washable Filter Handheld",
+      "head": "cordless vacuum cleaner 25000pa washable filter handheld"
+    },
+    {
+      "title": "Vacuum Cleaner Hose Replacement for Dyson V6",
+      "head": "vacuum cleaner hose replacement for dyson v6"
+    },
+    {
+      "title": "Staubsaugerbeutel 10 Stück für Bosch",
+      "head": "staubsaugerbeutel 10 stuck fur bosch"
+    },
+    {
+      "title": "Bosch Akku Staubsauger Serie 6",
+      "head": "bosch akku staubsauger serie 6"
+    },
+    {
+      "title": "Vacuum Cleaner Hose Replacement for Dyson V11",
+      "head": "vacuum cleaner hose replacement for dyson v11"
+    },
+    {
+      "title": "Robot Süpürge Yan Fırça Yedek 4'lü",
+      "head": "robot supurge yan firca yedek 4'lu"
+    },
+    {
+      "title": "Anker PowerCore 20000 mAh Powerbank",
+      "head": "anker powercore 20000 mah powerbank"
+    },
+    {
+      "title": "Universal Power Bank Battery Box Case DIY 18650 Shell",
+      "head": "universal power bank battery box case diy 18650 shell"
+    },
+    {
+      "title": "Powerbank Devre Kartı 5V 2A Şarj Modülü",
+      "head": "powerbank devre karti 5v 2a sarj modulu"
+    },
+    {
+      "title": "Boş Powerbank Kutusu 8x18650 Pil Yuvalı",
+      "head": "bos powerbank kutusu 8x18650 pil yuvali"
+    },
+    {
+      "title": "Xiaomi 10000mAh Power Bank 22.5W",
+      "head": "xiaomi 10000mah power bank 22.5w"
+    },
+    {
+      "title": "Chanel Coco Mademoiselle EDP 100 ml Kadın Parfüm",
+      "head": "chanel coco mademoiselle edp 100 ml kadin parfum"
+    },
+    {
+      "title": "Parfüm Numune Şişesi 2 ml 10 Adet",
+      "head": "parfum numune sisesi 2 ml 10 adet"
+    },
+    {
+      "title": "Boş Parfüm Şişesi Sprey 30 ml",
+      "head": "bos parfum sisesi sprey 30 ml"
+    },
+    {
+      "title": "Perfume Sample Vial 2ml Refillable",
+      "head": "perfume sample vial 2ml refillable"
+    },
+    {
+      "title": "Empty Perfume Bottle 30ml Glass Atomizer",
+      "head": "empty perfume bottle 30ml glass atomizer"
+    },
+    {
+      "title": "Dior Sauvage Eau de Parfum 100ml",
+      "head": "dior sauvage eau de parfum 100ml"
+    },
+    {
+      "title": "Parfüm Atomizer Boş Sprey Şişe 5 ml",
+      "head": "parfum atomizer bos sprey sise 5 ml"
+    },
+    {
+      "title": "Üçlü Kanepe Koltuk Gri Kadife",
+      "head": "uclu kanepe koltuk gri kadife"
+    },
+    {
+      "title": "Koltuk Örtüsü Likralı Üçlü",
+      "head": "koltuk ortusu likrali uclu"
+    },
+    {
+      "title": "Mobilya Koltuk Yedek Ayak 4'lü Ahşap",
+      "head": "mobilya koltuk yedek ayak 4'lu ahsap"
+    },
+    {
+      "title": "Sofa Cover Stretch Slipcover 3 Seater",
+      "head": "sofa cover stretch slipcover 3 seater"
+    },
+    {
+      "title": "3 Seater Fabric Sofa Grey",
+      "head": "3 seater fabric sofa grey"
+    },
+    {
+      "title": "Replacement Sofa Legs 4 pcs",
+      "head": "replacement sofa legs 4 pcs"
+    },
+    {
+      "title": "Sony WH-1000XM5 Kablosuz Kulaklık",
+      "head": "sony wh-1000xm5  kulaklik"
+    },
+    {
+      "title": "Kulaklık Yedek Sünger Pedi",
+      "head": "kulaklik yedek sunger pedi"
+    },
+    {
+      "title": "JBL Tune 520BT Bluetooth Kulaklık",
+      "head": "jbl tune 520bt bluetooth kulaklik"
+    },
+    {
+      "title": "Lenovo IdeaPad 15.6 Laptop i5 16GB",
+      "head": "lenovo ideapad 15.6 laptop i5 16gb"
+    },
+    {
+      "title": "Laptop Şarj Adaptörü 65W Lenovo Uyumlu",
+      "head": "laptop sarj adaptoru 65w lenovo uyumlu"
+    },
+    {
+      "title": "Laptop Çantası 15.6 inç",
+      "head": "laptop cantasi 15.6 inc"
+    },
+    {
+      "title": "Laptop Battery for HP Pavilion 15",
+      "head": "laptop battery for hp pavilion 15"
+    },
+    {
+      "title": "Huawei Watch GT 4 Akıllı Saat",
+      "head": "huawei watch gt 4 akilli saat"
+    },
+    {
+      "title": "Akıllı Saat Kordonu 22 mm Silikon",
+      "head": "akilli saat kordonu 22 mm silikon"
+    },
+    {
+      "title": "Silicone Strap Band for Apple Watch 45mm",
+      "head": "silicone strap band for apple watch 45mm"
+    },
+    {
+      "title": "Canon EOS 250D Fotoğraf Makinesi Kamera",
+      "head": "canon eos 250d fotograf makinesi kamera"
+    },
+    {
+      "title": "Kamera Lens Kapağı 58 mm",
+      "head": "kamera lens kapagi 58 mm"
+    },
+    {
+      "title": "DJI Mini 4 Pro Drone",
+      "head": "dji mini 4 pro drone"
+    },
+    {
+      "title": "Drone Propeller Replacement Set DJI Mini",
+      "head": "drone propeller replacement set dji mini"
+    },
+    {
+      "title": "LED Işıklı Standlı Makyaj Aynası",
+      "head": "led isikli standli makyaj aynasi"
+    },
+    {
+      "title": "Bosch Fırçasız Motorlu Akülü Matkap",
+      "head": "bosch  motorlu akulu matkap"
+    },
+    {
+      "title": "Brushless Cordless Drill 20V",
+      "head": "brushless cordless drill 20v"
+    },
+    {
+      "title": "La Roche Posay Güneş Koruyucu Krem SPF50",
+      "head": "la roche posay gunes koruyucu krem spf50"
+    },
+    {
+      "title": "Pencil Case Large Capacity",
+      "head": "pencil case large capacity"
+    },
+    {
+      "title": "Paslanmaz Çelik Su Şişesi 750 ml",
+      "head": "paslanmaz celik su sisesi 750 ml"
+    },
+    {
+      "title": "Keten Masa Örtüsü 140x180",
+      "head": "keten masa ortusu 140x180"
+    },
+    {
+      "title": "Deri Omuz Çantası Kadın",
+      "head": "deri omuz cantasi kadin"
+    },
+    {
+      "title": "Deri Kemer Erkek",
+      "head": "deri kemer erkek"
+    },
+    {
+      "title": "Laptop Bölmeli Sırt Çantası",
+      "head": "laptop bolmeli sirt cantasi"
+    },
+    {
+      "title": "Araç İçi Telefon Tutucu Mıknatıslı",
+      "head": "arac ici telefon tutucu miknatisli"
+    },
+    {
+      "title": "Stanley Termos 1 Litre Paslanmaz",
+      "head": "stanley termos 1 litre paslanmaz"
+    },
+    {
+      "title": "Xiaomi Redmi Note 13 256 GB Cep Telefonu",
+      "head": "xiaomi redmi note 13 256 gb cep telefonu"
+    },
+    {
+      "title": "Xiaomi Redmi Note 13 Uyumlu Darbe Emici Kılıf",
+      "head": "xiaomi redmi note 13 uyumlu darbe emici kilif"
+    },
+    {
+      "title": "Redmi Note 13 Kamera Lens Koruyucu Cam",
+      "head": "redmi note 13 kamera lens koruyucu cam"
+    },
+    {
+      "title": "iPhone 16 Pro MagSafe Şarj Aleti 15W",
+      "head": "iphone 16 pro magsafe sarj aleti 15w"
+    },
+    {
+      "title": "Apple iPhone 16 Pro 256GB Natural Titanium",
+      "head": "apple iphone 16 pro 256gb natural titanium"
+    },
+    {
+      "title": "Karcher VC 4 Dikey Şarjlı Süpürge",
+      "head": "karcher vc 4 dikey  supurge"
+    },
+    {
+      "title": "Dikey Süpürge İçin Yedek Hepa Filtre 2 Adet",
+      "head": "dikey supurge icin yedek hepa filtre 2 adet"
+    },
+    {
+      "title": "Roborock Q7 Max Robot Süpürge",
+      "head": "roborock q7 max robot supurge"
+    },
+    {
+      "title": "Roborock Uyumlu Mop Bezi ve Yan Fırça Seti",
+      "head": "roborock uyumlu mop bezi ve yan firca seti"
+    },
+    {
+      "title": "Side Brush Replacement for Roomba i7",
+      "head": "side brush replacement for roomba i7"
+    },
+    {
+      "title": "Ersatzteile Set für Roborock S7 Saugroboter",
+      "head": "ersatzteile set fur roborock s7 saugroboter"
+    },
+    {
+      "title": "Roborock S8 Saugroboter mit Wischfunktion",
+      "head": "roborock s8 saugroboter mit wischfunktion"
+    },
+    {
+      "title": "Lancome La Vie Est Belle EDP 75 ml Kadın Parfüm",
+      "head": "lancome la vie est belle edp 75 ml kadin parfum"
+    },
+    {
+      "title": "Parfüm Tester Kutusuz 100 ml",
+      "head": "parfum tester  100 ml"
+    },
+    {
+      "title": "Parfümzerstäuber leer 5ml nachfüllbar",
+      "head": "parfumzerstäuber leer 5ml nachfullbar"
+    },
+    {
+      "title": "Köşe Koltuk Takımı L Koltuk Antrasit",
+      "head": "kose koltuk takimi l koltuk antrasit"
+    },
+    {
+      "title": "Köşe Koltuk Örtüsü Su Geçirmez",
+      "head": "kose koltuk ortusu su gecirmez"
+    },
+    {
+      "title": "Couch Cover for 3 Cushion Couch",
+      "head": "couch cover for 3 cushion couch"
+    },
+    {
+      "title": "Baseus 10000mAh Powerbank PD 20W",
+      "head": "baseus 10000mah powerbank pd 20w"
+    },
+    {
+      "title": "Powerbank Kılıfı Koruma Çantası",
+      "head": "powerbank kilifi koruma cantasi"
+    },
+    {
+      "title": "Kablosuz Kulaklık Şarj Kutusu Yedek",
+      "head": " kulaklik sarj kutusu yedek"
+    },
+    {
+      "title": "Anker Soundcore Kablosuz Kulaklık",
+      "head": "anker soundcore  kulaklik"
+    },
+    {
+      "title": "Laptop Soğutucu Stand 5 Fanlı",
+      "head": "laptop sogutucu stand 5 fanli"
+    },
+    {
+      "title": "Laptop Sleeve 14 inch Neopren",
+      "head": "laptop sleeve 14 inch neopren"
+    },
+    {
+      "title": "Samsung Galaxy Watch 6 Smartwatch 44mm",
+      "head": "samsung galaxy watch 6 smartwatch 44mm"
+    },
+    {
+      "title": "Akıllı Saat Ekran Koruyucu 2 Adet",
+      "head": "akilli saat ekran koruyucu 2 adet"
+    },
+    {
+      "title": "DJI Mini 3 Drone Kamera 4K",
+      "head": "dji mini 3 drone kamera 4k"
+    },
+    {
+      "title": "Drone Yedek Batarya 2000 mAh",
+      "head": "drone yedek batarya 2000 mah"
+    },
+    {
+      "title": "Sony Alpha a6400 Fotoğraf Makinesi",
+      "head": "sony alpha a6400 fotograf makinesi"
+    },
+    {
+      "title": "Fotoğraf Makinesi Çantası Su Geçirmez",
+      "head": "fotograf makinesi cantasi su gecirmez"
+    },
+    {
+      "title": "Samsung A54 Şeffaf Kılıf",
+      "head": "samsung a54 seffaf kilif"
+    },
+    {
+      "title": "Staubsaugerbeutel für Miele 8 Stück",
+      "head": "staubsaugerbeutel fur miele 8 stuck"
+    },
+    {
+      "title": "Beutelloser Staubsauger 800W",
+      "head": "beutelloser staubsauger 800w"
+    },
+    {
+      "title": "Ray-Ban Aviator Güneş Gözlüğü",
+      "head": "ray-ban aviator gunes gozlugu"
+    },
+    {
+      "title": "Chicco Bebek Arabası Travel Sistem",
+      "head": "chicco bebek arabasi travel sistem"
+    },
+    {
+      "title": "Philips Espresso Kahve Makinesi",
+      "head": "philips espresso kahve makinesi"
+    },
+    {
+      "title": "Bosch Akülü Matkap 18V",
+      "head": "bosch akulu matkap 18v"
+    },
+    {
+      "title": "İPHONE 15 KILIF",
+      "head": "iphone 15 kilif"
+    },
+    {
+      "title": "Filtreli Fırçasız Kordonlu Süpürge",
+      "head": "   supurge"
+    },
+    {
+      "title": "Yeni yıl hediyesi kupa bardak seti",
+      "head": "  seti"
+    },
+    {
+      "title": "Staubsaugerbeutel für Bosch – 10 Stück",
+      "head": "staubsaugerbeutel fur bosch – 10 stuck"
+    }
+  ]
+}

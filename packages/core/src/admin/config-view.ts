@@ -45,6 +45,7 @@ import {
   isRealtimeInterpretationEnabled,
   REALTIME_INTERPRETATION_DAILY_CALL_CAP,
 } from "../search/realtime-interpretation.ts";
+import { searchRulesMode } from "../search/rules/config.ts";
 import { semanticSearchMode } from "../search/semantic/config.ts";
 import { queryNormalizationMode } from "../search/spelling/config.ts";
 import { isWebSearchEnabled } from "../web-search/config.ts";
@@ -338,6 +339,22 @@ export function getConfigView(actor: AdminActor, env: Env = process.env): Config
         semanticSearchMode(env) !== "off" && !raw(env, "JINA_API_KEY")
           ? "Anlamsal mod açık ama JINA_API_KEY yok: sonuç metin aramasıyla aynı kalır"
           : "off: kapalı · shadow: sonuç değişmez, arka planda yalnız sayısal ölçü · on: hazır indeks ve sağlıklı sağlayıcıyla sıralamaya karışır, her hatada metin araması",
+    },
+    {
+      key: "SEARCH_RULES_MODE",
+      label: "Negatif eşleşme kural seti (karar 0225)",
+      group: "ai",
+      secret: false,
+      state:
+        raw(env, "SEARCH_RULES_MODE") === undefined
+          ? "default"
+          : ["off", "shadow", "on"].includes(
+                raw(env, "SEARCH_RULES_MODE")?.trim().toLowerCase() ?? "",
+              )
+            ? "set"
+            : "invalid",
+      value: searchRulesMode(env),
+      note: "off: 0197 aksesuar kademesi · shadow: sonuç değişmez, kural planı yalnız ölçülür · on: ürün türüne bağlı kurallar, olumsuzluk ve koşullu eleme",
     },
     flag(env, "CHAT_DISCOVERY_ENABLED", "Konuşmalı keşif (sohbet)", "ai", chatOn),
     flag(
