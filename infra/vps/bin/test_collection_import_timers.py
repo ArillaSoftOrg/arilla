@@ -68,7 +68,7 @@ class CollectionImportUnitsTest(unittest.TestCase):
 
     def test_timer_polls_every_two_minutes_without_catch_up(self):
         calendars = [v for k, v in self.timer if k == "OnCalendar"]
-        self.assertEqual(calendars, ["*:0/2"])
+        self.assertEqual(calendars, ["*-*-* *:00/2:00 UTC"])
         self.assertEqual(dict(self.timer).get("Persistent"), "false")
 
     def test_guard_skips_with_exit_one_and_only_reads(self):

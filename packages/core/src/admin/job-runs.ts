@@ -87,6 +87,14 @@ export const KNOWN_JOBS: Readonly<Record<string, KnownJob>> = {
     kind: "pipeline",
     overdueAfterMs: null,
   },
+  // Karar 0228: kapanan koşu → birleştir → yayın → vektör. Yalnızca bekleyen iş varken çalışır
+  // (koruma betiği atlarsa satır yazılmaz); bu yüzden gecikme eşiği yok.
+  collection_import: {
+    label: "Toplama koşusu otomatik aktarımı (birleştir → yayın → vektör)",
+    how: "python -m feeds auto-import · VPS zamanlayıcı (2 dakikada bir, bekleyen iş varsa)",
+    kind: "cron",
+    overdueAfterMs: null,
+  },
   // Karar 0113: resmi kur ve bagimsiz fiyat dogrulama. VPS systemd zamanlayicilari
   // (infra/vps/systemd/arilla-pricing-*); kurulum `batch-timers install`.
   fx_rates: {
