@@ -26,8 +26,24 @@ if [ "${free_gb:-0}" -lt "$START_FREE_GB" ]; then
   exit 1
 fi
 
+query() {
+  docker compose --env-file "$ROOT/compose.env" -f "$ROOT/compose.prod.yml" \
+    exec -T postgres psql -U arilla -d arilla -XtA \
+    -c "SET default_transaction_read_only = on" -c "SET statement_timeout = '20s'" -c "$1" \
+    2>/dev/null | tail -1
+}
+
+# Magaza kimlikleri SABIT olarak sorguya girer: `JOIN merchant ... slug` biciminde planlayici
+# 14 M satirlik `product`u sirali tariyordu (uretimde EXPLAIN, 30 Kas; ilk turda 10 sn asildi).
+if ! ids=$(query "SELECT string_agg(id::text, ',' ORDER BY id) FROM merchant WHERE slug IN ('hepsiburada', 'trendyol')") \
+  || ! [[ "$ids" =~ ^[0-9]+(,[0-9]+)*$ ]]; then
+  echo "atlandi: magaza kimlikleri okunamadi" >&2
+  exit 1
+fi
+
 # Bekleyen is: (1) kapanmis ama birlesmemis kosu, (2) onceki turun yarim kalan yayini,
 # (3) vektoru olmayan yayindaki urun (onceki turun vektor hatasi 30 dk icindeyse sayilmaz).
+# `job_run.detail` duz metindir (virgullu magaza listesi; `bounded_detail` liste tutmaz).
 # SQL feeds/auto_import.py ile ayni kosullardir (test_collection_import_timers.py denetler).
 SQL="SELECT (
   EXISTS (SELECT 1 FROM collection_run r
@@ -37,23 +53,21 @@ SQL="SELECT (
   OR EXISTS (SELECT 1 FROM job_run j
               WHERE j.id = (SELECT max(id) FROM job_run
                              WHERE job = 'collection_import' AND status <> 'running')
-                AND jsonb_array_length(COALESCE(j.detail -> 'publish_pending', '[]')) > 0)
+                AND COALESCE(j.detail ->> 'publish_pending', '') <> '')
   OR (NOT EXISTS (SELECT 1 FROM job_run j
                    WHERE j.id = (SELECT max(id) FROM job_run
                                   WHERE job = 'collection_import' AND status <> 'running')
                      AND j.finished_at > now() - interval '30 minutes'
-                     AND jsonb_array_length(COALESCE(j.detail -> 'embed_failed', '[]'))
-                       + jsonb_array_length(COALESCE(j.detail -> 'embed_backoff', '[]')) > 0)
-      AND EXISTS (SELECT 1 FROM product p JOIN merchant m ON m.id = p.source_merchant_id
-                   WHERE m.slug IN ('hepsiburada', 'trendyol')
+                     AND (COALESCE(j.detail ->> 'embed_failed', '') <> ''
+                          OR COALESCE(j.detail ->> 'embed_backoff', '') <> ''))
+      AND EXISTS (SELECT 1 FROM product p
+                   WHERE p.source_merchant_id IN ($ids)
                      AND p.publication_state = 'published' AND p.offer_count > 0
                      AND NOT EXISTS (SELECT 1 FROM product_text_embedding_d1024 e
                                       WHERE e.product_id = p.id AND e.model_version = '$EMBED_MODEL')))
 )::int"
 
-if ! pending=$(docker compose --env-file "$ROOT/compose.env" -f "$ROOT/compose.prod.yml" \
-  exec -T postgres psql -U arilla -d arilla -XtA \
-  -c "SET default_transaction_read_only = on" -c "SET statement_timeout = '10s'" -c "$SQL" 2>/dev/null | tail -1); then
+if ! pending=$(query "$SQL"); then
   echo "atlandi: bekleyen is sorgusu calismadi" >&2
   exit 1
 fi
