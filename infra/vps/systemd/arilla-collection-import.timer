@@ -1,0 +1,12 @@
+[Unit]
+Description=Toplama kosusu aktarimi: kapanan kosuyu iki dakika icinde fark et (karar 0228)
+
+[Timer]
+# Kosu yonetim panelinde kapaninca (collection_run.status = completed) en gec ~2 dk icinde.
+# Bekleyen is yoksa ExecCondition konteyner baslatmadan atlar; calisirken yeni tetik bekler.
+OnCalendar=*:0/2
+AccuracySec=15s
+Persistent=false
+
+[Install]
+WantedBy=timers.target

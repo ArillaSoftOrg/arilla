@@ -247,6 +247,7 @@ jobs:
           infra/vps/bin/pg-staging-verify infra/vps/bin/test-staging-verify.sh
           infra/vps/bin/batch-timers infra/vps/bin/feeds-timers infra/vps/bin/catalog-publish infra/vps/bin/test-wal-backpressure.sh
           infra/vps/bin/catalog-auto-timers infra/vps/bin/catalog-auto-guard infra/vps/bin/test-pipeline-units.sh infra/vps/bin/test-night-schedule-units.sh
+          infra/vps/bin/collection-import-timers infra/vps/bin/collection-import-guard
       - name: duman testi
         run: bash infra/vps/bin/smoke-local.sh
 

@@ -13,6 +13,7 @@ python -m feeds approve-drop --feed ID --snapshot ID --by AD --reason METIN [--t
                              [--level] --confirm
 python -m feeds hb-merge --run ID [--allow-open]
 python -m feeds collect-merge --run ID [--allow-open]  (kaynak kosudan: hepsiburada, trendyol)
+python -m feeds auto-import [--dry-run]   (karar 0228: kapanan kosu -> katalog -> vektor)
 """
 
 from __future__ import annotations
@@ -381,6 +382,30 @@ def _hb_merge(args: argparse.Namespace) -> int:
         return 0 if report.status in ("success", "duplicate", "nothing_to_merge", "held") else 1
 
 
+def _auto_import(args: argparse.Namespace) -> int:
+    """Kapanan kosuyu birlestirir, yayinlar, yeni urunlerin vektorunu uretir (karar 0228)."""
+    from feeds import auto_import
+
+    opts = auto_import.options_from_env(dry_run=args.dry_run)
+    if args.dry_run:
+        with connect() as conn:
+            result = auto_import.run_import(conn, opts, runner=lambda _args: 0)
+        for step in result.planned or ["yapilacak is yok"]:
+            print(step)
+        return 0
+    with job_run.track("collection_import") as run, connect() as conn:
+        result = auto_import.run_import(conn, opts, auto_import.subprocess_runner)
+        run.detail.update(result.detail())
+        run.status = result.status
+    print(
+        f"birlesen={result.merged} birlesmeyen={result.merge_failed}"
+        f" yayin={result.published} bekleyen={result.publish_pending}"
+        f" yayin_hata={result.publish_failed} vektor={result.embedded}"
+        f" vektor_hata={result.embed_failed} geri_cekilme={result.embed_backoff}"
+    )
+    return result.exit_code
+
+
 def main(argv: list[str] | None = None) -> int:
     # Besleme adlari Latin disi olabilir (Admitad: Kiril); konsol kodlamasi dusurmesin.
     for stream in (sys.stdout, sys.stderr):
@@ -476,6 +501,9 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--run", type=int, required=True)
         p.add_argument("--allow-open", action="store_true")
         p.set_defaults(func=_hb_merge)
+    p = sub.add_parser("auto-import", help="kapanan toplama kosusu -> katalog -> vektor (0228)")
+    p.add_argument("--dry-run", action="store_true", help="YALNIZ OKUR: plani yazar")
+    p.set_defaults(func=_auto_import)
     args = parser.parse_args(argv)
     return int(args.func(args))
 

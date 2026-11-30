@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Toplama kosusu otomatik aktarimi zamanlayicisi (karar 0228). Urun YAYINLAR ve vektor yazar;
+# etkinlestirme bilincli ve onaylidir. ROOT ile, ELLE:
+#
+#   sudo /opt/arilla/vps/bin/collection-import-timers preflight          # YALNIZ OKUR: plan
+#   sudo /opt/arilla/vps/bin/collection-import-timers install --confirm  # kopyala + etkinlestir
+#   sudo /opt/arilla/vps/bin/collection-import-timers status             # son kosular
+#   sudo /opt/arilla/vps/bin/collection-import-timers disable            # durdur (dosyalar kalir)
+set -euo pipefail
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+export LC_ALL=C
+
+ROOT=${ARILLA_ROOT:-/opt/arilla}
+UNIT=arilla-collection-import
+
+compose_run() {
+  docker compose --env-file "$ROOT/compose.env" -f "$ROOT/compose.prod.yml" --profile feeds \
+    run --rm -e JOB_RUN_TRIGGER=manual -e EMBED_BGE_M3_URL=http://embed-query:8080 feeds "$@"
+}
+
+case "${1:-}" in
+  preflight)
+    # Okur: birlestirme, yayin ve vektor ADIMLARINI yazar; hicbirini calistirmaz.
+    compose_run python -m feeds auto-import --dry-run
+    ;;
+  install)
+    if [ "${2:-}" != "--confirm" ]; then
+      echo "Zamanlayici kapanan HB/Trendyol kosusunu birlestirir, urun YAYINLAR ve vektor yazar." >&2
+      echo "Once: collection-import-timers preflight; docs/ops.md 'Toplama kosusu otomatik aktarimi'." >&2
+      exit 64
+    fi
+    install -m 0644 "$ROOT/vps/systemd/$UNIT.service" "$ROOT/vps/systemd/$UNIT.timer" /etc/systemd/system/
+    install -m 0644 "$ROOT/vps/systemd/arilla-alert@.service" /etc/systemd/system/
+    systemctl daemon-reload
+    systemctl enable --now "$UNIT.timer"
+    systemctl list-timers "$UNIT.timer" --no-pager
+    ;;
+  status)
+    systemctl list-timers "$UNIT.timer" --no-pager
+    systemctl status "$UNIT.service" --no-pager || true
+    ;;
+  disable)
+    systemctl disable --now "$UNIT.timer" || true
+    systemctl daemon-reload
+    echo "Durduruldu. Calisan tur varsa adimini bitirir: systemctl stop $UNIT.service"
+    ;;
+  *)
+    echo "kullanim: collection-import-timers preflight|install --confirm|status|disable" >&2
+    exit 64
+    ;;
+esac
