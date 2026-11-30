@@ -319,13 +319,18 @@ export interface NextDueInput {
  * (sunucu baglayicilari kendi zamanlayicisiyla calisir). Ayni anda TEK zamanlanmis kosu: herhangi
  * bir tarayici kaynaginda acik kosu varsa kimse secilmez (sekme ve eklenti cakismasin). Vadesi
  * gelenlerden son kosusu en eski olan (hic kosmamis once); esitlikte kayit sirasi.
+ * `eligible` verilirse yalniz o kaynaklar secilebilir (or. eklentisi bagli olmayan Trendyol, vadesi
+ * gelen HB'yi bekletmesin); acik kosu kilidi yine TUM tarayici kaynaklarina bakar.
  */
-export function pickNextDue(entries: readonly NextDueInput[]): string | null {
+export function pickNextDue(
+  entries: readonly NextDueInput[],
+  eligible?: readonly string[],
+): string | null {
   const browser = entries.filter((e) => isBrowserMethod(e.method));
   if (browser.some((e) => e.blockedBy === "open_run")) return null;
   let best: NextDueInput | null = null;
   for (const e of browser) {
-    if (!e.due) continue;
+    if (!e.due || (eligible && !eligible.includes(e.source))) continue;
     if (!best) {
       best = e;
       continue;
@@ -352,6 +357,8 @@ export async function getCollectionOverview(
     flagEnabled: boolean;
     now?: Date;
     env?: Readonly<Record<string, string | undefined>>;
+    /** Istemcinin su an yurutebildigi kaynaklar (`pickNextDue` `eligible`). */
+    eligible?: readonly string[];
   },
 ): Promise<CollectionOverview> {
   assertCapability(actor, "catalog.write");
@@ -388,6 +395,7 @@ export async function getCollectionOverview(
           ]
         : [],
     ),
+    options.eligible,
   );
   return { flagEnabled: options.flagEnabled, sources, next };
 }

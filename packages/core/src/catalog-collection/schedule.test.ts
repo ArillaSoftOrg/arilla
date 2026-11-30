@@ -275,6 +275,24 @@ describe("pickNextDue (karar 0230)", () => {
     ).toBe("hepsiburada");
   });
 
+  it("only picks eligible sources when given; open-run lock still sees all", () => {
+    const both = [
+      { ...hb, due: true, blockedBy: null, lastRunAt: t("2026-11-29T00:00:00Z") },
+      { ...ty, due: true, blockedBy: null, lastRunAt: null },
+    ];
+    expect(pickNextDue(both, ["hepsiburada"])).toBe("hepsiburada");
+    expect(pickNextDue(both, [])).toBeNull();
+    expect(
+      pickNextDue(
+        [
+          { ...hb, due: true, blockedBy: null, lastRunAt: null },
+          { ...ty, due: false, blockedBy: "open_run", lastRunAt: null },
+        ],
+        ["hepsiburada"],
+      ),
+    ).toBeNull();
+  });
+
   it("skips not-due and server sources; any open browser run blocks all", () => {
     expect(
       pickNextDue([
