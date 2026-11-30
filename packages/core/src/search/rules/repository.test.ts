@@ -77,20 +77,14 @@ describe("kural seti dogrulama ve ozet", () => {
 });
 
 describe("sayac yazimi", () => {
-  it("sayac varken trafik beklemeden zamanlayiciyla yazilir", async () => {
+  it("zamanlayiciyla havuz baglantisina yazilir, aramanin baglantisina degil", async () => {
     const { vi } = await import("vitest");
-    const { countRulePlan, syncRuleSnapshot, RULE_SYNC_INTERVAL_MS } = await import(
-      "./repository.ts"
-    );
+    const { countRulePlan, setRuleCounterDatabase } = await import("./repository.ts");
     const { ruleplanFor } = await import("./guard.ts");
     vi.useFakeTimers();
     try {
       const execute = vi.fn(async () => ({ rows: [] as unknown[] }));
-      const db = { execute, select: vi.fn() } as unknown as Parameters<typeof syncRuleSnapshot>[0];
-      // Senkron denetimi aralik icinde: yalniz veritabani tutamacini kaydeder, sorgu atmaz.
-      await syncRuleSnapshot(db, () => 0);
-      await syncRuleSnapshot(db, () => RULE_SYNC_INTERVAL_MS - 1);
-      execute.mockClear();
+      setRuleCounterDatabase(() => ({ execute }) as never);
       countRulePlan(ruleplanFor("kılıf olmayan telefon"), "text");
       expect(execute).not.toHaveBeenCalled();
       await vi.advanceTimersByTimeAsync(60_000);

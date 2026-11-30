@@ -13,6 +13,7 @@
 import { createHash } from "node:crypto";
 import {
   type Database,
+  getDatabase,
   searchNegativeRule,
   searchRuleClass,
   searchRuleSet,
@@ -332,7 +333,6 @@ let inflight: Promise<void> | null = null;
 
 /** Etkin surumu en fazla `RULE_SYNC_INTERVAL_MS`'de bir denetler; hata/tablo yok -> mevcut set kalir. */
 export async function syncRuleSnapshot(db: Database, now: () => number = Date.now): Promise<void> {
-  counterDb = db;
   if (now() - lastCheck < RULE_SYNC_INTERVAL_MS) return;
   if (inflight) return inflight;
   lastCheck = now();
@@ -354,7 +354,6 @@ export async function syncRuleSnapshot(db: Database, now: () => number = Date.no
         // Bozuk derlenmis icerik: yerlesik sete dus (yayin dogrulamasi bunu engeller; savunma).
         setCurrentRuleSnapshot(snapshot ?? BUILTIN_RULE_SNAPSHOT);
       }
-      await flushRuleCounters(db);
     } catch (error) {
       if (!isMissingTable(error)) {
         console.warn("[rules] etkin kural seti okunamadi; mevcut set kullaniliyor");
@@ -377,21 +376,32 @@ export type RulePath = "text" | "semantic" | "hybrid" | "shadow";
 
 const counters = new Map<string, number>();
 let lastFlush = Date.now();
-/** Son aramanin veritabani: zamanlayici sayaclari trafik beklemeden yazar. */
-let counterDb: Database | null = null;
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
+/**
+ * Sayac yazimi HAVUZ baglantisiyla, aramanin baglantisi/islemi ile ASLA: arama cogu yolda bir islem
+ * icinde calisir (sohbet/fallback saglayicisi `tx` verir). Islem tutamaci saklaninca zamanlayici kapanmis
+ * isleme yaziyordu ("sayaclar yazilamadi", uretim 30 Kas); islem icinde yazim hatasi ise aramanin
+ * islemini bozabilirdi. Testler `setRuleCounterDatabase` ile degistirir.
+ */
+let counterDatabase: () => Database = getDatabase;
+
+export function setRuleCounterDatabase(provider: () => Database): void {
+  counterDatabase = provider;
+}
 
 /**
- * Sayac varken en gec `COUNTER_FLUSH_MS` sonra yazim. Once yalniz bir SONRAKI aramada yaziliyordu:
- * az trafikte ya da yeniden baslatmada sayaclar kayboluyordu (uretim, 29-30 Kas). `unref`: surecin
- * kapanmasini engellemez.
+ * Sayac varken en gec `COUNTER_FLUSH_MS` sonra yazim (zamanlayici; arama istegi beklemez, az trafikte ve
+ * yeniden baslatmada sayac kaybi en fazla bir pencere). `unref`: surecin kapanmasini engellemez.
  */
 function scheduleFlush(): void {
-  if (flushTimer !== null || counterDb === null) return;
-  const db = counterDb;
+  if (flushTimer !== null) return;
   flushTimer = setTimeout(() => {
     flushTimer = null;
-    void flushRuleCounters(db, true).catch(() => undefined);
+    try {
+      void flushRuleCounters(counterDatabase(), true).catch(() => undefined);
+    } catch {
+      // Veritabani yapilandirmasi yok (or. birim testi): sayac bellekte kalir.
+    }
   }, COUNTER_FLUSH_MS);
   flushTimer.unref?.();
 }
