@@ -63,7 +63,8 @@ def seeded() -> Iterator[dict[str, int]]:
         ids: dict[str, int] = {}
         for key, title in TITLES.items():
             row = conn.execute(
-                """INSERT INTO product (slug, title, min_price, max_price, offer_count, in_stock_count)
+                """INSERT INTO product
+                     (slug, title, min_price, max_price, offer_count, in_stock_count)
                    VALUES (%s, %s, 1000, 1000, 1, 1) RETURNING id""",
                 (f"{PREFIX}-{key}", title),
             ).fetchone()
@@ -130,7 +131,9 @@ def test_roles_written_idempotent_and_removed(seeded: dict[str, int]) -> None:
         assert third.removed == 1
         assert "bag" not in _roles(conn, seeded)
         with _owner() as owner:
-            owner.execute("UPDATE search_rule_set SET state = 'retired' WHERE version = %s", (VERSION,))
+            owner.execute(
+                "UPDATE search_rule_set SET state = 'retired' WHERE version = %s", (VERSION,)
+            )
 
 
 def test_candidates_do_not_touch_decided(seeded: dict[str, int]) -> None:
@@ -140,9 +143,10 @@ def test_candidates_do_not_touch_decided(seeded: dict[str, int]) -> None:
         return Candidate("zz_test_type", surface, "tr", score, {"support": 20, "match": "stem"})
 
     with _app() as conn:
-        assert run_mod.write_candidates(conn, [cand("motoru", 0.8), cand("kapagi", 0.6)])[
-            "written"
-        ] == 2
+        assert (
+            run_mod.write_candidates(conn, [cand("motoru", 0.8), cand("kapagi", 0.6)])["written"]
+            == 2
+        )
         with _owner() as owner:
             owner.execute(
                 "UPDATE search_rule_candidate SET status = 'rejected'"
@@ -156,3 +160,54 @@ def test_candidates_do_not_touch_decided(seeded: dict[str, int]) -> None:
         )
         assert rows == {"motoru": "stale", "kapagi": "rejected", "contasi": "proposed"}
         assert result == {"written": 1, "stale": 1}
+
+
+def test_mine_reads_offer_price_and_skips_brands(seeded: dict[str, int]) -> None:
+    """Fiyat teklifden okunur (`product.min_price` bos olabilir), katalog markasi onerilmez."""
+    fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    compiled = {"schema": 1, "types": [], "classes": [], "product_role": fixture["product_role"]}
+    with _owner() as owner:
+        m = owner.execute(
+            "INSERT INTO merchant (slug, name, domain, source_type)"
+            " VALUES (%s, 'Kural Madencilik', %s, 'xml_feed') RETURNING id",
+            (f"{PREFIX}-m", f"{PREFIX}.example.test"),
+        ).fetchone()[0]
+        owner.execute(
+            "INSERT INTO brand (slug, name, name_norm) VALUES (%s, 'Zqbrandx', 'zqbrandx')",
+            (f"{PREFIX}-brand",),
+        )
+        for i in range(30):
+            for title, price in (
+                (f"Süpürge Zqcontasi Uyumlu {i}", 2_000),
+                (f"Süpürge Zqbrandx Uyumlu {i}", 2_000),
+                (f"Dikey Süpürge Zqmodel{i} Ana Cihaz", 400_000),
+            ):
+                pid = owner.execute(
+                    "INSERT INTO product (slug, title, offer_count, in_stock_count)"
+                    " VALUES (%s, %s, 1, 1) RETURNING id",
+                    (f"{PREFIX}-mine-{i}-{price}-{len(title)}", title),
+                ).fetchone()[0]
+                owner.execute(
+                    "INSERT INTO offer (merchant_id, product_id, external_id, url, title_raw,"
+                    " current_price, is_active, in_stock)"
+                    " VALUES (%s, %s, %s, %s, %s, %s, TRUE, TRUE)",
+                    (m, pid, f"x{pid}", f"https://{PREFIX}.example.test/{pid}", title, price),
+                )
+    try:
+        with _app() as conn:
+            out = run_mod.run_mine(
+                conn, compiled, per_type=5000, min_support=10, only_types=["vacuum"]
+            )
+        surfaces = {c.surface: c for c in out}
+        assert "zqcontasi" in surfaces
+        assert surfaces["zqcontasi"].stats["price_ratio"] is not None
+        assert not any("zqbrandx" in s for s in surfaces)
+    finally:
+        with _owner() as owner:
+            owner.execute(
+                "DELETE FROM offer WHERE product_id IN (SELECT id FROM product WHERE slug LIKE %s)",
+                (f"{PREFIX}-mine-%",),
+            )
+            owner.execute("DELETE FROM product WHERE slug LIKE %s", (f"{PREFIX}-mine-%",))
+            owner.execute("DELETE FROM merchant WHERE slug = %s", (f"{PREFIX}-m",))
+            owner.execute("DELETE FROM brand WHERE slug = %s", (f"{PREFIX}-brand",))

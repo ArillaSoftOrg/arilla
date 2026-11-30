@@ -140,7 +140,30 @@ STOP = frozenset(
         "tekli",
         "koltuk",
         "takimi",
+        # Urun adinin devami ya da yer/kullanim sozu: aksesuar degil (uretim kosusu 29 Kas).
+        "cleaner",
+        "cleaners",
+        "cleaning",
+        "living",
+        "room",
+        "bedroom",
+        "office",
+        "kitchen",
+        "travel",
+        "outdoor",
+        "indoor",
+        "home",
+        "car",
+        "suitable",
+        "gift",
+        "model",
+        "game",
+        "games",
     }
+)
+#: Niteleyici: tek basina onerilmez, ardindaki adla obek olur ("main brush", "side brush").
+MODIFIERS = frozenset(
+    {"main", "side", "front", "rear", "top", "bottom", "inner", "outer", "ana", "yan", "arka"}
 )
 _TOKEN = re.compile(r"[a-z0-9äß]+")
 _TURKISH = re.compile(r"[ışğçİŞĞÇüöÜÖ]")
@@ -157,6 +180,7 @@ class TitleRow:
     product_id: int
     title: str
     price: int | None
+    currency: str | None = None
 
 
 @dataclass
@@ -178,14 +202,25 @@ class Candidate:
     stats: dict[str, object]
 
 
-def _ngrams(tokens: Sequence[str], start: int) -> Iterable[str]:
-    """`start`'tan baslayan 1 ve 2 belirtecli obekler (gecerli olanlar)."""
+def _ngrams(tokens: Sequence[str], start: int, brands: frozenset[str]) -> Iterable[str]:
+    """`start`'tan baslayan 1 ve 2 belirtecli obekler (gecerli olanlar).
+
+    Niteleyici ("main") tek basina onerilmez, ardindaki adla obek olur; marka sozu hic onerilmez.
+    """
     first = tokens[start] if start < len(tokens) else None
-    if first is None or not _useful(first):
+    if first is None or first in brands:
+        return
+    second = tokens[start + 1] if start + 1 < len(tokens) else None
+    second_ok = second is not None and _useful(second) and second not in brands
+    if first in MODIFIERS:
+        if second_ok:
+            yield f"{first} {second}"
+        return
+    if not _useful(first):
         return
     yield first
-    if start + 1 < len(tokens) and _useful(tokens[start + 1]):
-        yield f"{first} {tokens[start + 1]}"
+    if second_ok:
+        yield f"{first} {second}"
 
 
 def _upper_quartile(values: Sequence[int]) -> float:
@@ -220,6 +255,7 @@ def mine_type(
     min_support: int = 15,
     top: int = 20,
     min_score: float = 0.35,
+    brands: frozenset[str] = frozenset(),
 ) -> list[Candidate]:
     """Bir turun basliklarindan aday listesi (puana gore, en cok `top`)."""
     acc: dict[str, _Acc] = defaultdict(_Acc)
@@ -237,7 +273,12 @@ def mine_type(
     if n == 0:
         return []
     base_compat = sum(1 for _, _, c in heads if c) / n
-    all_prices = [r.price for r, _, _ in heads if r.price and r.price > 0]
+    # Fiyat karsilastirmasi tek para biriminde: turun en sik para birimi (TRY/USD karisik olabilir).
+    currencies = [r.currency for r, _, _ in heads if r.price and r.price > 0]
+    currency = max(set(currencies), key=currencies.count) if currencies else None
+    all_prices = [
+        r.price for r, _, _ in heads if r.price and r.price > 0 and r.currency == currency
+    ]
     base_price = _upper_quartile(all_prices) if all_prices else None
 
     for row, tails, compat in heads:
@@ -245,7 +286,7 @@ def mine_type(
         for tail in tails:
             # En fazla bir belirtec ara: tur/isaretten sonraki ilk ya da ikinci belirtec.
             for pos in (0, 1):
-                for gram in _ngrams(tail, pos):
+                for gram in _ngrams(tail, pos, brands):
                     if (
                         gram in seen
                         or _known(gram, known_surfaces)
@@ -256,7 +297,7 @@ def mine_type(
                     a = acc[gram]
                     a.titles.add(row.product_id)
                     a.compat += 1 if compat else 0
-                    if row.price and row.price > 0:
+                    if row.price and row.price > 0 and row.currency == currency:
                         a.prices.append(row.price)
                     german = bool(_GERMAN.search(row.title))
                     a.german += 1 if german else 0
