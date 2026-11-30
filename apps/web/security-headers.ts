@@ -37,7 +37,10 @@ import {
   parseGtmId,
 } from "@arilla/core/gtm";
 import { umamiTrackerFromEnv } from "@arilla/core/umami-tracker";
-import { COLLECTION_PAGE_PATH } from "./app/yonetim/katalog/toplama/document-load.ts";
+import {
+  COLLECTION_PAGE_PATH,
+  COLLECTION_PAGE_PATHS,
+} from "./app/yonetim/katalog/toplama/document-load.ts";
 
 export interface SecurityHeader {
   key: string;
@@ -175,7 +178,7 @@ function adminHeaders(options: SecurityHeaderOptions): SecurityHeader[] {
  */
 export const COLLECTION_CONNECT_ORIGINS = ["https://www.hepsiburada.com"];
 // Yol tek kaynaktan: toplayici ayni sabitle belgenin bu yolda yuklendigini dogrular.
-export { COLLECTION_PAGE_PATH };
+export { COLLECTION_PAGE_PATH, COLLECTION_PAGE_PATHS };
 
 function collectionHeaders(options: SecurityHeaderOptions): SecurityHeader[] {
   return [
@@ -199,7 +202,8 @@ export function securityHeaderRoutes(options: SecurityHeaderOptions) {
     { source: "/:path*", headers: securityHeaders(options) },
     { source: "/yonetim", headers: adminHeaders(options) },
     { source: "/yonetim/:path*", headers: adminHeaders(options) },
-    { source: COLLECTION_PAGE_PATH, headers: collectionHeaders(options) },
+    // Karar 0230: tek toplama merkezinin iki yolu (kok + Trendyol eklentisinin eslestigi yol).
+    ...COLLECTION_PAGE_PATHS.map((source) => ({ source, headers: collectionHeaders(options) })),
     { source: "/giris/:path*", headers: PRIVATE_EXTRA_HEADERS },
     // Karar 0204: ana sayfada acilan ozel konusma (`/?s=`) ve arama turu (`/?q=`) dizinlenmez.
     { source: "/", has: [{ type: "query" as const, key: "s" }], headers: PRIVATE_EXTRA_HEADERS },

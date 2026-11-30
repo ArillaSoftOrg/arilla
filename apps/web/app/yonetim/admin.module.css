@@ -1097,6 +1097,15 @@ form.filters,
   text-decoration: none;
 }
 
+/* Karar 0230: sayfa gezinmesi olmayan sekme (düğme); bağlantı sekmesiyle aynı görünüm. */
+.tabButton {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
 .tab:hover {
   background: var(--surface-hover);
   color: var(--ink);

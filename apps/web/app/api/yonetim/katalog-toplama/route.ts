@@ -8,6 +8,7 @@ import {
   closeCollectionRun,
   discoveryProgress,
   evaluateAdminSession,
+  getCollectionOverview,
   getCollectionSchedule,
   getCollectionStatus,
   hasCapability,
@@ -131,6 +132,20 @@ export async function POST(request: Request): Promise<Response> {
         const options = (body.options ?? {}) as { queries?: number; maxPages?: number };
         return json(await startCollectionRun(db, actor, { source: String(body.source), options }));
       }
+      case "overview":
+        // Karar 0230: tek zamanlayici; tum kaynaklarin durumu ve siradaki kaynak (kosu ACMAZ).
+        return json(
+          await getCollectionOverview(db, actor, {
+            flagEnabled: autoCollectFlagEnabled(),
+            ...(Array.isArray(body.eligible)
+              ? {
+                  eligible: body.eligible
+                    .filter((s): s is string => typeof s === "string")
+                    .slice(0, 20),
+                }
+              : {}),
+          }),
+        );
       case "schedule_status":
         // Karar 0220: tarayicidaki zamanlayici yalniz sorar; karar sunucuda.
         return json(
