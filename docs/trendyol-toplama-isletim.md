@@ -44,6 +44,7 @@ yaşanan her takılma ve kalıcı önlemi aşağıdadır. Yeni bir takılma yaş
 | 10 | 24 sayfa açıldı, 23 "Parti" görüldü | Son sayfanın yakalaması panele ulaşmadan koşu kapatıldı | Kapatmadan önce `Parti` sayısı açılan sayfa sayısına eşit olmalı; değilse birkaç saniye bekle |
 | 11 | `?pi=2/3` sayfası kuyrukta öncekini ezebilir | Eklenti adresi sorgusuz kaydeder; aynı listenin sayfaları aynı anahtara düşer | Sayfalar arasında ≥3 sn bekle ve `Parti` = açılan sayfa sayısını doğrula |
 | 12 | Az ürünlü listede 2./3. sayfa boş | Liste 1 sayfadan kısa (Apple all-in-one: 33 ürün) | Sayfalı adresleri koşudan önce doğrula; boş sayfayı listeye alma (koşuyu durdurur) |
+| 13 | Panelde bir menüden/form kaydından sonra `Eklenti: bulunamadı` (tam yenileme gerekir) | Eklenti `hello`'yu yalnız tam sayfa yüklemesinde gönderir; yumuşak gezinmede sayfa yeniden kurulur ama içerik betiği çalışmaz | 0.3.1: sayfa kurulunca `ping` yollar, eklenti `hello` ile cevaplar. Eklenti güncellenmeden: sayfayı tam yenile |
 
 Harcanan kota: koşu #7–#10 (4 hak). Kaydedilen: koşu #8, genel laptop listesi, 36 ürün.
 

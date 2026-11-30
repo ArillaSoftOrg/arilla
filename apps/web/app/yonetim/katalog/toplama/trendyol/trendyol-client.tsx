@@ -146,6 +146,9 @@ export function TrendyolRelayClient({
       void flush();
     }
     window.addEventListener("message", onMessage);
+    // Sayfa her kuruldugunda eklentiden `hello` iste: yumusak gezinme/form yonlendirmesinde eklenti
+    // icerik betigi yeniden calismaz ve tek seferlik `hello` kacirilirdi (ders 13).
+    send({ channel: RELAY_CHANNEL, type: "ping" });
     return () => window.removeEventListener("message", onMessage);
   }, [run, stopped]);
 
