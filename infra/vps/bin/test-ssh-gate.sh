@@ -43,7 +43,13 @@ EOF
 cp "$work/id.pub" "$work/ctx/id.pub"
 cat >"$work/ctx/Dockerfile" <<'EOF'
 FROM ubuntu:24.04
-RUN apt-get update && apt-get install -y --no-install-recommends openssh-server sudo ca-certificates >/dev/null \
+# archive/security.ubuntu.com kesintisinde (30 Kas) kapi kirmiziya dustu: once
+# yeniden deneyerek varsayilan ayna, olmazsa Azure aynasi (GitHub runner'lari Azure'da).
+RUN printf 'Acquire::Retries "3";\nAcquire::http::Timeout "20";\n' > /etc/apt/apt.conf.d/80-retries \
+    && { apt-get update -o APT::Update::Error-Mode=any \
+         || { sed -i -E 's#http://(archive|security)\.ubuntu\.com/ubuntu/?#http://azure.archive.ubuntu.com/ubuntu/#' /etc/apt/sources.list.d/ubuntu.sources \
+              && apt-get update -o APT::Update::Error-Mode=any; }; } \
+    && apt-get install -y --no-install-recommends openssh-server sudo ca-certificates >/dev/null \
     && rm -rf /var/lib/apt/lists/* \
     && useradd -m -s /bin/bash deploy && passwd -l deploy \
     && mkdir -p /run/sshd /home/deploy/.ssh && ssh-keygen -A >/dev/null
@@ -55,7 +61,7 @@ RUN printf 'restrict,command="/opt/arilla/bin/deploy-gate" %s\n' "$(cat /tmp/id.
     && printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin no\nAllowUsers deploy\n' > /etc/ssh/sshd_config.d/10-test.conf
 CMD ["/usr/sbin/sshd", "-D", "-e"]
 EOF
-docker build -q -t "$NAME" "$work/ctx" >"$work/build.log" 2>&1 && pass "imaj: ubuntu 24.04 + sshd + sudo + install-deploy.sh (--skip-checks)" || { fail "imaj derlemesi"; tail -10 "$work/build.log"; exit 1; }
+docker build -q -t "$NAME" "$work/ctx" >"$work/build.log" 2>&1 && pass "imaj: ubuntu 24.04 + sshd + sudo + install-deploy.sh (--skip-checks)" || { fail "imaj derlemesi"; tail -40 "$work/build.log"; exit 1; }
 docker rm -f "$NAME" >/dev/null 2>&1
 docker run -d --name "$NAME" -p 127.0.0.1:$PORT:22 "$NAME" >/dev/null || { fail "konteyner"; exit 1; }
 for _ in $(seq 1 30); do
