@@ -62,10 +62,12 @@ SELECT r.id, r.source
  LIMIT %(limit)s
 """
 
+#: `job_run.detail` yalniz duz deger tutar (`db.job_run.bounded_detail` listeyi ATAR): magaza
+#: listeleri virgullu metindir. Ilk uretim turu (30 Kas) liste yazdi ve bekleyen yayin kayboldu.
 LAST_STATE_SQL = """
-SELECT detail -> 'publish_pending',
-       detail -> 'embed_failed',
-       detail -> 'embed_backoff',
+SELECT detail ->> 'publish_pending',
+       detail ->> 'embed_failed',
+       detail ->> 'embed_backoff',
        finished_at > now() - make_interval(mins => %(backoff_minutes)s)
   FROM job_run
  WHERE job = 'collection_import' AND status <> 'running'
@@ -77,11 +79,12 @@ SELECT detail -> 'publish_pending',
 #: alarm uretmemek icin); sure dolunca yeniden denenir.
 EMBED_BACKOFF_MINUTES = 30
 
+#: Magaza kimligi skaler alt sorguyla: `JOIN merchant ... slug` biciminde planlayici 14 M satirlik
+#: `product`u sirali tariyordu (uretimde EXPLAIN; eksik vektor kalmayinca tum tablo).
 MISSING_VECTORS_SQL = """
 SELECT p.id
   FROM product p
-  JOIN merchant m ON m.id = p.source_merchant_id
- WHERE m.slug = %(merchant)s
+ WHERE p.source_merchant_id = (SELECT id FROM merchant WHERE slug = %(merchant)s)
    AND p.publication_state = 'published'
    AND p.offer_count > 0
    AND NOT EXISTS (SELECT 1 FROM product_text_embedding_d1024 e
@@ -89,6 +92,18 @@ SELECT p.id
  ORDER BY p.id
  LIMIT %(limit)s
 """
+
+
+def join(values: Any) -> str:
+    return ",".join(str(v) for v in values)
+
+
+def split(value: Any) -> list[str]:
+    return (
+        [part.strip() for part in value.split(",") if part.strip()]
+        if isinstance(value, str)
+        else []
+    )
 
 
 @dataclass(frozen=True)
@@ -135,16 +150,18 @@ class ImportResult:
         return "success"
 
     def detail(self) -> dict[str, Any]:
-        """`job_run.detail` (4 KB siniri): kimlik listeleri kirpilir."""
+        """`job_run.detail`: yalniz duz degerler (liste/sozluk `bounded_detail`'de atilir).
+        Listeler virgullu metin; kimlik listeleri kirpilir (4 KB siniri)."""
         return {
-            "merged": self.merged[:50],
-            "merge_failed": self.merge_failed[:50],
-            "published": self.published,
-            "publish_pending": self.publish_pending,
-            "publish_failed": self.publish_failed,
-            "embedded": self.embedded,
-            "embed_failed": self.embed_failed,
-            "embed_backoff": self.embed_backoff,
+            "merged": join(self.merged[:50]),
+            "merge_failed": join(self.merge_failed[:50]),
+            "published": join(self.published),
+            "publish_pending": join(self.publish_pending),
+            "publish_failed": join(self.publish_failed),
+            "embedded": join(f"{m}:{n}" for m, n in self.embedded.items()),
+            "embedded_total": sum(self.embedded.values()),
+            "embed_failed": join(self.embed_failed),
+            "embed_backoff": join(self.embed_backoff),
         }
 
     @property
@@ -189,7 +206,7 @@ def carried_state(conn: psycopg.Connection, sources: Sequence[str]) -> CarriedSt
     conn.commit()
 
     def names(value: Any) -> list[str]:
-        return [str(m) for m in value if str(m) in sources] if isinstance(value, list) else []
+        return [m for m in split(value) if m in sources]
 
     if row is None:
         return CarriedState([], [])

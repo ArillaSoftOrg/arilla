@@ -149,4 +149,58 @@ def test_options_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_detail_fits_job_run_limit() -> None:
     result = ai.ImportResult(merged=list(range(500)))
-    assert len(result.detail()["merged"]) == 50
+    assert result.detail()["merged"].split(",") == [str(i) for i in range(50)]
+
+
+def test_detail_survives_job_run_bounding() -> None:
+    """Ilk uretim turu (30 Kas) liste yazdi; `bounded_detail` listeyi atti, yayin kayboldu.
+
+    Bos metin atilir (okuma tarafi eksik anahtari bos sayar); dolu degerler aynen kalir.
+    """
+    from db.job_run import bounded_detail
+
+    result = ai.ImportResult(
+        merged=[8, 11],
+        publish_pending=["trendyol"],
+        embedded={"hepsiburada": 5000},
+        embed_failed=["trendyol"],
+    )
+    detail = result.detail()
+    assert bounded_detail(detail) == {k: v for k, v in detail.items() if v != ""}
+    assert detail["publish_pending"] == "trendyol"
+    assert detail["embedded"] == "hepsiburada:5000"
+    assert detail["embedded_total"] == 5000
+
+
+class FakeConn:
+    def __init__(self, row: tuple[Any, ...] | None) -> None:
+        self.row = row
+
+    def cursor(self) -> FakeConn:
+        return self
+
+    def __enter__(self) -> FakeConn:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        return None
+
+    def execute(self, *_: object) -> None:
+        return None
+
+    def fetchone(self) -> tuple[Any, ...] | None:
+        return self.row
+
+    def commit(self) -> None:
+        return None
+
+
+def test_carried_state_reads_flat_detail() -> None:
+    sources = ("hepsiburada", "trendyol")
+    state = ai.carried_state(FakeConn(("trendyol", "hepsiburada", "", True)), sources)  # type: ignore[arg-type]
+    assert state.publish_pending == ["trendyol"]
+    assert state.embed_blocked == ["hepsiburada"]
+    # Geri cekilme suresi doldu: vektor yeniden denenir; bilinmeyen kaynak yok sayilir.
+    state = ai.carried_state(FakeConn(("trendyol,x", "hepsiburada", None, False)), sources)  # type: ignore[arg-type]
+    assert state == ai.CarriedState(["trendyol"], [])
+    assert ai.carried_state(FakeConn(None), sources) == ai.CarriedState([], [])  # type: ignore[arg-type]
