@@ -2,7 +2,11 @@ import type { Database } from "@arilla/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AdminActor } from "../admin/capabilities.ts";
 import { getTestDb, withOwnerClient } from "../test-db.ts";
-import { getCollectionSchedule, startScheduledCollectionRun } from "./schedule.ts";
+import {
+  getCollectionOverview,
+  getCollectionSchedule,
+  startScheduledCollectionRun,
+} from "./schedule.ts";
 import {
   deleteCollectionTemplate,
   listCollectionTemplates,
@@ -20,6 +24,7 @@ describe("toplama sablonlari - entegrasyon (gercek Postgres)", () => {
   let admin: AdminActor;
   let previousFlag: string | undefined;
   let previousEnabled: boolean;
+  let previousHbEnabled: boolean;
   const suffix = Date.now();
   const on = { flagEnabled: true };
 
@@ -28,7 +33,7 @@ describe("toplama sablonlari - entegrasyon (gercek Postgres)", () => {
       await c.query("DELETE FROM collection_template");
       await c.query("DELETE FROM catalog_intake_record");
       await c.query("DELETE FROM collection_unit");
-      await c.query("DELETE FROM collection_run WHERE source = 'trendyol'");
+      await c.query("DELETE FROM collection_run WHERE source IN ('trendyol', 'hepsiburada')");
       await c.query("DELETE FROM collection_usage_day");
     });
   }
@@ -46,6 +51,9 @@ describe("toplama sablonlari - entegrasyon (gercek Postgres)", () => {
       const s = await c.query("SELECT enabled FROM collection_source WHERE source = 'trendyol'");
       previousEnabled = s.rows[0]?.enabled === true;
       await c.query("UPDATE collection_source SET enabled = TRUE WHERE source = 'trendyol'");
+      const h = await c.query("SELECT enabled FROM collection_source WHERE source = 'hepsiburada'");
+      previousHbEnabled = h.rows[0]?.enabled === true;
+      await c.query("UPDATE collection_source SET enabled = TRUE WHERE source = 'hepsiburada'");
     });
     await clean();
   });
@@ -55,6 +63,9 @@ describe("toplama sablonlari - entegrasyon (gercek Postgres)", () => {
     await withOwnerClient(async (c) => {
       await c.query("UPDATE collection_source SET enabled = $1 WHERE source = 'trendyol'", [
         previousEnabled,
+      ]);
+      await c.query("UPDATE collection_source SET enabled = $1 WHERE source = 'hepsiburada'", [
+        previousHbEnabled,
       ]);
       await c.query(
         "DELETE FROM admin_audit_event WHERE target_type IN ('collection_template', 'collection_run')",
@@ -113,11 +124,60 @@ describe("toplama sablonlari - entegrasyon (gercek Postgres)", () => {
       saveCollectionTemplate(db, admin, {
         source: "hepsiburada",
         name: "x",
-        urlsText: HP,
+        itemsText: HP,
+        pagesPerList: 1,
+        enabled: true,
+      }),
+    ).rejects.toMatchObject({ code: "invalid_queries" });
+    await expect(
+      saveCollectionTemplate(db, admin, {
+        source: "bilinmeyen",
+        name: "x",
+        itemsText: "laptop",
         pagesPerList: 1,
         enabled: true,
       }),
     ).rejects.toBeInstanceOf(TemplateError);
+  });
+
+  it("karar 0230: HB sorgu sablonu kaydedilir, zamanlayici sorgulari ve sayfa tavanini kullanir", async () => {
+    await clean();
+    const saved = await saveCollectionTemplate(db, admin, {
+      source: "hepsiburada",
+      name: "Telefon",
+      itemsText: "iphone 16\n  samsung   galaxy s25 \nIPHONE 16\n# yorum",
+      pagesPerList: 3,
+      enabled: true,
+    });
+    expect(saved.kind).toBe("queries");
+    expect(saved.queries).toEqual(["iphone 16", "samsung galaxy s25"]);
+    expect(saved.urls).toEqual([]);
+    expect(saved.expandedCount).toBe(2);
+    const audit = await withOwnerClient((c) =>
+      c.query(
+        "SELECT after FROM admin_audit_event WHERE target_type = 'collection_template' AND target_id = $1",
+        [String(saved.id)],
+      ),
+    );
+    expect(audit.rows[0]?.after).toMatchObject({ urls: 0, queries: 2, pagesPerList: 3 });
+
+    const state = await getCollectionSchedule(db, admin, "hepsiburada", on);
+    expect(state.template).toMatchObject({
+      templateId: saved.id,
+      queries: ["iphone 16", "samsung galaxy s25"],
+      maxPages: 3,
+      urls: [],
+    });
+    const overview = await getCollectionOverview(db, admin, { flagEnabled: true });
+    expect(overview.sources.map((e) => e.source)).toEqual(["hepsiburada", "trendyol"]);
+    expect(overview.next).toBe("hepsiburada");
+
+    const started = await startScheduledCollectionRun(db, admin, "hepsiburada", on);
+    expect(started.queries).toEqual(["iphone 16", "samsung galaxy s25"]);
+    expect(started.maxPages).toBe(3);
+    // Acik kosu varken baska kaynak secilmez (tek zamanlanmis kosu).
+    const busy = await getCollectionOverview(db, admin, { flagEnabled: true });
+    expect(busy.next).toBeNull();
   });
 
   it("zamanlayici etkin sablonlari sirayla kullanir; kosu acilinca sira doner", async () => {

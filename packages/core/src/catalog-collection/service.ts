@@ -18,6 +18,11 @@ import { and, desc, eq, gte, lt, sql } from "drizzle-orm";
 import { recordAdminEvent } from "../admin/audit.ts";
 import { type AdminActor, assertCapability } from "../admin/capabilities.ts";
 import { applyRunPresence } from "./discovery-presence.ts";
+import {
+  collectionSourceDef,
+  isSourceFlagEnabled,
+  type CollectionUnitKind as UnitKind,
+} from "./sources.ts";
 import { type RecordRejection, type ValidationRules, validateIntakeRecord } from "./validate.ts";
 
 export const MAX_BATCH_RECORDS = 500;
@@ -60,63 +65,11 @@ export function collectionErrorFrom(error: unknown): CollectionError | null {
   return found;
 }
 
-type UnitKind = "query" | "product_page" | "listing_page";
-
-interface SourceConfig {
-  rules: Omit<ValidationRules, "now" | "runStart">;
-  unitKinds: readonly UnitKind[];
-}
-
-/** Trendyol kanonik urun adresi: `https://www.trendyol.com/<marka>/<slug>-p-<contentId>`. */
-function trendyolCanonical(url: string, externalId: string): boolean {
-  try {
-    const u = new URL(url);
-    return (
-      u.hostname === "www.trendyol.com" &&
-      /^\/[^/]+\/[^/]+-p-[0-9]{1,20}$/.test(u.pathname) &&
-      u.pathname.endsWith(`-p-${externalId}`)
-    );
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Kaynak basina kurallar. Kota/izin politikasi veritabanindadir (`collection_source`,
- * tetikleyici); burasi yalniz kayit bicimi ve kapsam birimi turleridir.
- */
-const SOURCE_CONFIG: Record<string, SourceConfig> = {
-  hepsiburada: {
-    rules: { urlHost: "hepsiburada.com", imageHost: "hepsiburada.net" },
-    unitKinds: ["query"],
-  },
-  // Karar 0118: yonetici tarayicisinda acilan sayfa (eklenti), ek ag istegi yok.
-  trendyol: {
-    rules: {
-      urlHost: "trendyol.com",
-      imageHost: "dsmcdn.com",
-      externalIdPattern: /^[0-9]{1,20}$/,
-      canonicalUrl: trendyolCanonical,
-      extended: true,
-    },
-    unitKinds: ["product_page", "listing_page"],
-  },
-};
-
-/**
- * Trendyol kaynagi (karar 0118) ayrica ortam bayragi ister (varsayilan KAPALI). Veritabanindaki
- * `collection_source.enabled` da varsayilan kapalidir; ikisi birden acik olmalidir.
- */
-export function isSourceFlagEnabled(
-  source: string,
-  env: Readonly<Record<string, string | undefined>> = process.env,
-): boolean {
-  if (source !== "trendyol") return true;
-  return env.TRENDYOL_COLLECTION_ENABLED?.trim().toLowerCase() === "true";
-}
+// Kaynak basina kayit bicimi ve birim turleri tek kayittadir (`sources.ts`, karar 0230). Kota/izin
+// politikasi veritabanindadir (`collection_source`, tetikleyici).
 
 function assertSource(source: unknown): asserts source is string {
-  if (typeof source !== "string" || !(source in SOURCE_CONFIG)) {
+  if (typeof source !== "string" || !collectionSourceDef(source)) {
     throw new CollectionError("unknown_source");
   }
   if (!isSourceFlagEnabled(source)) throw new CollectionError("unknown_source");
@@ -538,7 +491,7 @@ export async function submitCollectionBatch(
         .where(eq(collectionSource.source, run.source));
       if (!policy?.enabled) throw new CollectionError("collection_disabled");
 
-      const config = SOURCE_CONFIG[run.source];
+      const config = collectionSourceDef(run.source);
       if (!config || !isSourceFlagEnabled(run.source)) throw new CollectionError("unknown_source");
       const rules: ValidationRules = { ...config.rules, now, runStart: run.reservedAt };
       const rejectedByCode: Partial<Record<RecordRejection, number>> = {};

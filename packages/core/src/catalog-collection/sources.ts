@@ -1,0 +1,109 @@
+/**
+ * Toplama kaynak kaydi (karar 0230): her kaynak TEK girdidir. Yonetim sayfasi sekmeleri,
+ * zamanlayici, sablon turu, kayit dogrulamasi ve fiyat tazeligi buradan okunur. Yeni kaynak
+ * (or. Pazarama, N11) = yeni girdi + yurutucu/baglayici; yeni sayfa degil.
+ *
+ * Kota, aralik, butce ve izin VERITABANINDADIR (`collection_source`, tetikleyici); burada yalniz
+ * kaynagin nasil okundugu ve kayit bicimi durur.
+ */
+import type { ValidationRules } from "./validate.ts";
+
+/**
+ * - `browser_fetch`: yonetici tarayicisindaki sayfa kaynaga dogrudan istek atar (HB, 0117).
+ * - `browser_extension`: yoneticinin actigi sayfayi eklenti okur (Trendyol, 0118).
+ * - `server_api` / `server_feed`: resmi API ya da urun dosyasi; `services/ingest` baglayicisi ve
+ *   sunucu zamanlayicisi calistirir, tarayici zamanlayicisina GIRMEZ (henuz tanimli kaynak yok).
+ */
+export type CollectionMethod = "browser_fetch" | "browser_extension" | "server_api" | "server_feed";
+
+export type CollectionUnitKind = "query" | "product_page" | "listing_page";
+
+/** Sablon icerigi: HB arama sorgulari (0230) ya da Trendyol adresleri (0229). */
+export type TemplateKind = "queries" | "urls";
+
+export interface CollectionSourceDef {
+  id: string;
+  /** Arayuz adi. */
+  label: string;
+  method: CollectionMethod;
+  /** Doluysa kaynak ayrica bu ortam bayragi `true` iken acilir (varsayilan KAPALI). */
+  envFlag?: string;
+  rules: Omit<ValidationRules, "now" | "runStart">;
+  unitKinds: readonly CollectionUnitKind[];
+  templateKind: TemplateKind;
+  /** Teklif fiyatinin tazelik siniri (gun); `services/ingest` kayit defterindeki `max_price_age` ile ayni. */
+  maxPriceAgeDays: number;
+}
+
+/** Trendyol kanonik urun adresi: `https://www.trendyol.com/<marka>/<slug>-p-<contentId>`. */
+function trendyolCanonical(url: string, externalId: string): boolean {
+  try {
+    const u = new URL(url);
+    return (
+      u.hostname === "www.trendyol.com" &&
+      /^\/[^/]+\/[^/]+-p-[0-9]{1,20}$/.test(u.pathname) &&
+      u.pathname.endsWith(`-p-${externalId}`)
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** Sira = sekme sirasi. */
+export const COLLECTION_SOURCES: readonly CollectionSourceDef[] = [
+  {
+    id: "hepsiburada",
+    label: "Hepsiburada",
+    method: "browser_fetch",
+    rules: { urlHost: "hepsiburada.com", imageHost: "hepsiburada.net" },
+    unitKinds: ["query"],
+    templateKind: "queries",
+    maxPriceAgeDays: 8,
+  },
+  {
+    // Karar 0118: yonetici tarayicisinda acilan sayfa (eklenti), ek ag istegi yok.
+    id: "trendyol",
+    label: "Trendyol",
+    method: "browser_extension",
+    envFlag: "TRENDYOL_COLLECTION_ENABLED",
+    rules: {
+      urlHost: "trendyol.com",
+      imageHost: "dsmcdn.com",
+      externalIdPattern: /^[0-9]{1,20}$/,
+      canonicalUrl: trendyolCanonical,
+      extended: true,
+    },
+    unitKinds: ["product_page", "listing_page"],
+    templateKind: "urls",
+    maxPriceAgeDays: 8,
+  },
+];
+
+export function collectionSourceDef(source: string): CollectionSourceDef | null {
+  return COLLECTION_SOURCES.find((s) => s.id === source) ?? null;
+}
+
+/**
+ * Kaynagin ortam bayragi acik mi. Bilinmeyen kaynak ve bayraksiz kaynak icin `true` (eski
+ * davranis: yalniz Trendyol bayrak ister); veritabanindaki `collection_source.enabled` ayrica gerekir.
+ */
+export function isSourceFlagEnabled(
+  source: string,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): boolean {
+  const def = collectionSourceDef(source);
+  if (!def?.envFlag) return true;
+  return env[def.envFlag]?.trim().toLowerCase() === "true";
+}
+
+/** Kayitli ve bayragi acik kaynaklar (sira korunur). */
+export function enabledCollectionSources(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): CollectionSourceDef[] {
+  return COLLECTION_SOURCES.filter((s) => isSourceFlagEnabled(s.id, env));
+}
+
+/** Yonetici tarayicisi zamanlayicisinin yurutebildigi yontemler. */
+export function isBrowserMethod(method: CollectionMethod): boolean {
+  return method === "browser_fetch" || method === "browser_extension";
+}
