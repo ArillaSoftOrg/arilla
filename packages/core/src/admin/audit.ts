@@ -148,7 +148,10 @@ export type AdminAction =
   /** Karar 0140: kapanan tam taramanın kaldırılma sayımı (görülen / eksik / kaldırılan). */
   | "catalog_collection.presence"
   /** Karar 0120: buyuk indirme onayi (bayt tavani, aktarim kaynagi); icerik YAZILMAZ. */
-  | "catalog_collection.approve_download";
+  | "catalog_collection.approve_download"
+  /** Karar 0229: toplama sablonu kaydi/silme; yalniz ad, adres SAYISI, sayfa sayisi, etkinlik. */
+  | "catalog_collection.template_save"
+  | "catalog_collection.template_delete";
 
 export type AdminTargetType =
   | "match_candidate"
@@ -179,7 +182,9 @@ export type AdminTargetType =
   /** Karar 0115: `tracking_link` satırı. */
   | "tracking_link"
   /** Karar 0222: `email_setting` tek satırı (hedef kimliği "1"). */
-  | "email_settings";
+  | "email_settings"
+  /** Karar 0229: `collection_template` satırı. */
+  | "collection_template";
 
 /** Filtre ve bağlantı için bilinen hedef türleri. */
 export const AUDIT_TARGET_TYPES: readonly AdminTargetType[] = [
@@ -201,6 +206,7 @@ export const AUDIT_TARGET_TYPES: readonly AdminTargetType[] = [
   "data_export",
   "tracking_link",
   "email_settings",
+  "collection_template",
 ];
 
 export function isAuditTargetType(value: unknown): value is AdminTargetType {

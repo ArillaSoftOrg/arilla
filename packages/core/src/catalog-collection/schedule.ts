@@ -16,8 +16,8 @@
  * secemez). Hepsiburada: sorgu listesi + sayfa tavani. Trendyol: o kosuda okunan urun ve liste
  * sayfalarinin adresleri (eklenti sirayla, yoneticinin tarayicisinda acar).
  */
-import { collectionRun, type Database } from "@arilla/db";
-import { and, desc, eq, ne, sql } from "drizzle-orm";
+import { collectionRun, collectionTemplate, type Database } from "@arilla/db";
+import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
 import { recordAdminEvent } from "../admin/audit.ts";
 import { readOnly } from "../admin/bounds.ts";
 import { type AdminActor, assertCapability } from "../admin/capabilities.ts";
@@ -29,6 +29,7 @@ import {
   type RunView,
   startCollectionRun,
 } from "./service.ts";
+import { expandTemplateUrls } from "./template.ts";
 import { isCollectibleTrendyolUrl } from "./trendyol-relay.ts";
 
 /**
@@ -64,7 +65,12 @@ export type ScheduleBlock =
   | "quota";
 
 export interface ScheduleTemplate {
+  /** Son kapanmis kosu (kosu tabanli sablon) ya da 0 (kayitli sablon). */
   runId: number;
+  /** Karar 0229: kayitli sablonun kimligi; kosu tabanli sablonda yok. */
+  templateId?: number;
+  /** Karar 0229: kayitli sablonun adi (yalniz gosterim/denetim). */
+  templateName?: string;
   /** Hepsiburada: arama sorgulari. Trendyol: bos. */
   queries: string[];
   maxPages: number;
@@ -181,7 +187,39 @@ async function trendyolUnits(db: Database, runId: number): Promise<TrendyolUnitR
   return result.rows.map((r) => ({ kind: r.kind, unitKey: r.unit_key, url: r.url }));
 }
 
+/**
+ * Karar 0229: kayitli etkin sablonlardan SIRADAKI: en uzun suredir calismayan (hic calismayan
+ * once), esitlikte kucuk kimlik. Adresler `pages_per_list` ile genisletilir.
+ */
+async function readRegisteredTemplate(
+  db: Database,
+  source: string,
+): Promise<ScheduleTemplate | null> {
+  const rows = await db
+    .select()
+    .from(collectionTemplate)
+    .where(and(eq(collectionTemplate.source, source), eq(collectionTemplate.enabled, true)))
+    .orderBy(sql`${collectionTemplate.lastRunAt} ASC NULLS FIRST`, asc(collectionTemplate.id))
+    .limit(1);
+  const row = rows[0];
+  if (!row) return null;
+  const urls = expandTemplateUrls(row.urls, row.pagesPerList).filter(isCollectibleTrendyolUrl);
+  if (urls.length === 0) return null;
+  return {
+    runId: 0,
+    templateId: row.id,
+    templateName: row.name,
+    queries: [],
+    maxPages: 1,
+    urls,
+  };
+}
+
 async function readTemplate(db: Database, source: string): Promise<ScheduleTemplate | null> {
+  if (source === "trendyol") {
+    const registered = await readRegisteredTemplate(db, source);
+    if (registered) return registered;
+  }
   const candidates = await db
     .select()
     .from(collectionRun)
@@ -269,8 +307,22 @@ export async function startScheduledCollectionRun(
     targetType: "collection_run",
     targetId: run.id,
     before: null,
-    after: { source, templateRunId: runId, queries: queries.length, maxPages, urls: urls.length },
+    after: {
+      source,
+      templateRunId: runId,
+      templateId: state.template.templateId ?? null,
+      queries: queries.length,
+      maxPages,
+      urls: urls.length,
+    },
   });
+  if (state.template.templateId !== undefined) {
+    // Sira donusu: bu sablon en sona gider (kayit denetim izinin disinda, yalniz siralama icin).
+    await db
+      .update(collectionTemplate)
+      .set({ lastRunAt: new Date() })
+      .where(eq(collectionTemplate.id, state.template.templateId));
+  }
   return { run, queries, maxPages, urls: urls.slice(0, run.maxRequests) };
 }
 

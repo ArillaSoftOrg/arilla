@@ -2951,6 +2951,24 @@ CREATE TABLE collection_run (
 CREATE UNIQUE INDEX collection_run_one_open_uniq ON collection_run (source) WHERE status = 'open';
 CREATE INDEX collection_run_source_idx ON collection_run (source, reserved_at DESC);
 
+-- 0124 (karar 0229): zamanlanmis toplama sablonlari. Yalniz adres listesi; kota/butce kaynak
+-- politikasindan gelir. Zamanlayici etkin sablonlari en uzun suredir calismayandan baslayarak kullanir.
+CREATE TABLE collection_template (
+    id              BIGINT      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    source          TEXT        NOT NULL REFERENCES collection_source(source),
+    name            TEXT        NOT NULL CHECK (char_length(name) BETWEEN 1 AND 80),
+    urls            TEXT[]      NOT NULL CHECK (cardinality(urls) BETWEEN 1 AND 500),
+    pages_per_list  SMALLINT    NOT NULL DEFAULT 1 CHECK (pages_per_list BETWEEN 1 AND 10),
+    enabled         BOOLEAN     NOT NULL DEFAULT TRUE,
+    last_run_at     TIMESTAMPTZ,
+    updated_by      BIGINT      REFERENCES app_user(id) ON DELETE SET NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT collection_template_name_uniq UNIQUE (source, name)
+);
+CREATE INDEX collection_template_pick_idx
+    ON collection_template (source, last_run_at NULLS FIRST, id) WHERE enabled;
+
 -- 0075 (karar 0124): hacim kotasi. Referans ozet; gercek tanim migration'dadir.
 --   collection_source: min_interval_days >= 0 (0 = aralik yok), max_runs_per_month NULL olabilir,
 --     daily_max_requests / monthly_max_requests / monthly_max_products INTEGER (NULL = uygulanmaz);

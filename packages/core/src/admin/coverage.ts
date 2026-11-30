@@ -102,6 +102,7 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
     tables: [
       "collection_source",
       "collection_run",
+      "collection_template",
       "collection_unit",
       "collection_usage_day",
       "catalog_intake_record",
@@ -750,6 +751,7 @@ export const AUDIT_TARGET_SUBSYSTEM: Readonly<Record<AdminTargetType, string>> =
   trend: "trends",
   early_access_counter: "early_access",
   collection_run: "merchants_ingest",
+  collection_template: "merchants_ingest",
   capability: "audit",
   data_build: "data_intelligence",
   data_export: "data_intelligence",

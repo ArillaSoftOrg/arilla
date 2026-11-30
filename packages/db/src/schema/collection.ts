@@ -76,6 +76,20 @@ export type TransferOrigin = "unknown" | "vps" | "admin_wifi" | "admin_wired" | 
 export type CollectionRunStatus = "open" | "completed" | "aborted" | "released";
 
 /** Kota defteri: her satir bir toplama kosusu. `reserved_at`/`expires_at` tetikleyiciyle yazilir. */
+/** 0124 (karar 0229): zamanlanmis toplama adres sablonlari. Kota/butce kaynak politikasindan gelir. */
+export const collectionTemplate = pgTable("collection_template", {
+  id: bigint("id", { mode: "number" }).generatedAlwaysAsIdentity().primaryKey(),
+  source: text("source").notNull(),
+  name: text("name").notNull(),
+  urls: text("urls").array().notNull(),
+  pagesPerList: smallint("pages_per_list").notNull().default(1),
+  enabled: boolean("enabled").notNull().default(true),
+  lastRunAt: timestamp("last_run_at", { withTimezone: true }),
+  updatedBy: bigint("updated_by", { mode: "number" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const collectionRun = pgTable("collection_run", {
   id: bigint("id", { mode: "number" }).generatedAlwaysAsIdentity().primaryKey(),
   source: text("source").notNull(),
