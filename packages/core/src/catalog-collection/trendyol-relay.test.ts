@@ -162,6 +162,14 @@ describe("mesaj protokolu", () => {
     });
   });
 
+  it("ping: sayfa eklentiden hello ister (yumusak gezinmede kacan hello)", () => {
+    expect(parseToExtensionMessage({ channel: RELAY_CHANNEL, type: "ping" })).toEqual({
+      channel: RELAY_CHANNEL,
+      type: "ping",
+    });
+    expect(parseToExtensionMessage({ channel: "baska-kanal", type: "ping" })).toBeNull();
+  });
+
   it("zamanlanmis gezinme (karar 0221) yalniz toplanabilir Trendyol adresine", () => {
     const msg = (data: Record<string, unknown>) =>
       parseToExtensionMessage({ channel: RELAY_CHANNEL, ...data });

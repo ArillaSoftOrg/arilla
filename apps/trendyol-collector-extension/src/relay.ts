@@ -28,6 +28,13 @@ window.addEventListener("message", (event: MessageEvent) => {
     if (msg.type === "arm") {
       await chrome.storage.local.set({ [ARMED_KEY]: msg.runId });
       await pushQueue();
+    } else if (msg.type === "ping") {
+      // Sayfa dinleyicisini yeni kurdu: eklentinin varligini ve surumunu yeniden bildir.
+      post({
+        channel: RELAY_CHANNEL,
+        type: "hello",
+        version: chrome.runtime.getManifest().version,
+      });
     } else if (msg.type === "disarm") {
       // Kosu kapandi: bekleyen yakalamalar baska kosuya karismasin diye silinir.
       await chrome.storage.local.remove([ARMED_KEY, QUEUE_KEY]);

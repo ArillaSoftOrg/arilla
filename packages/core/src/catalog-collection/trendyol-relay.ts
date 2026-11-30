@@ -38,6 +38,11 @@ export type ToPageMessage =
 export type ToExtensionMessage =
   | { channel: typeof RELAY_CHANNEL; type: "arm"; runId: number }
   | { channel: typeof RELAY_CHANNEL; type: "disarm" }
+  /**
+   * Yonetim sayfasi acildiginda (tam yukleme olmadan gezinme ya da form sonrasi yonlendirme dahil)
+   * eklentiden `hello` ister; eklenti tek bir `hello` gonderdigi icin sayfa onu kacirabiliyordu.
+   */
+  | { channel: typeof RELAY_CHANNEL; type: "ping" }
   | { channel: typeof RELAY_CHANNEL; type: "ack"; captureIds: string[] }
   /**
    * Zamanlanmis koşu (karar 0221): eklenti bu TEK adresi yoneticinin tarayicisinda toplama
@@ -106,6 +111,7 @@ export function parseToExtensionMessage(data: unknown): ToExtensionMessage | nul
     return { channel: RELAY_CHANNEL, type: "arm", runId: data.runId as number };
   }
   if (data.type === "disarm") return { channel: RELAY_CHANNEL, type: "disarm" };
+  if (data.type === "ping") return { channel: RELAY_CHANNEL, type: "ping" };
   if (data.type === "finish") return { channel: RELAY_CHANNEL, type: "finish" };
   if (
     data.type === "navigate" &&
