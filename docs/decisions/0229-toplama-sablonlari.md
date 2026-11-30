@@ -35,7 +35,7 @@ Sonuçları:
   aç/kapat, sil (onay kutusu). Her değişiklik aynı işlemde `admin_audit_event`'e yazılır
   (`catalog_collection.template_save` / `template_delete`; hedef `collection_template`; yalnız ad,
   adres **sayısı**, sayfa sayısı, etkinlik; adres listesi denetim kaydına girmez).
-- Hepsiburada için şablon tanımlanamaz (sorgu tabanlı, 0220).
+- Hepsiburada için şablon tanımlanamaz (sorgu tabanlı, 0220). **0230 ile değişti:** HB şablonu sorgu listesidir (migration 0125).
 
 ## Gerekçe
 

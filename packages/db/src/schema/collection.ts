@@ -82,6 +82,8 @@ export const collectionTemplate = pgTable("collection_template", {
   source: text("source").notNull(),
   name: text("name").notNull(),
   urls: text("urls").array().notNull(),
+  /** 0125 (karar 0230): HB sorgu sablonu; urls ile birlikte dolu olamaz. */
+  queries: text("queries").array().notNull().default([]),
   pagesPerList: smallint("pages_per_list").notNull().default(1),
   enabled: boolean("enabled").notNull().default(true),
   lastRunAt: timestamp("last_run_at", { withTimezone: true }),

@@ -2957,14 +2957,20 @@ CREATE TABLE collection_template (
     id              BIGINT      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     source          TEXT        NOT NULL REFERENCES collection_source(source),
     name            TEXT        NOT NULL CHECK (char_length(name) BETWEEN 1 AND 80),
-    urls            TEXT[]      NOT NULL CHECK (cardinality(urls) BETWEEN 1 AND 500),
+    urls            TEXT[]      NOT NULL,
+    -- 0125 (karar 0230): HB sorgu sablonu. Ya urls (1-500) ya queries (1-5000), ikisi birden degil.
+    queries         TEXT[]      NOT NULL DEFAULT '{}',
     pages_per_list  SMALLINT    NOT NULL DEFAULT 1 CHECK (pages_per_list BETWEEN 1 AND 10),
     enabled         BOOLEAN     NOT NULL DEFAULT TRUE,
     last_run_at     TIMESTAMPTZ,
     updated_by      BIGINT      REFERENCES app_user(id) ON DELETE SET NULL,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
-    CONSTRAINT collection_template_name_uniq UNIQUE (source, name)
+    CONSTRAINT collection_template_name_uniq UNIQUE (source, name),
+    CONSTRAINT collection_template_items_check CHECK (
+        (cardinality(urls) BETWEEN 1 AND 500 AND cardinality(queries) = 0)
+        OR (cardinality(urls) = 0 AND cardinality(queries) BETWEEN 1 AND 5000)
+    )
 );
 CREATE INDEX collection_template_pick_idx
     ON collection_template (source, last_run_at NULLS FIRST, id) WHERE enabled;
