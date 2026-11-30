@@ -159,6 +159,10 @@ STOP = frozenset(
         "model",
         "game",
         "games",
+        # Platform/surum sozu: aksesuar degil (uretim kosusu 30 Kas: watch -> android, ios).
+        "android",
+        "ios",
+        "series",
     }
 )
 #: Niteleyici: tek basina onerilmez, ardindaki adla obek olur ("main brush", "side brush").
