@@ -2,7 +2,9 @@
 
 import { extractHepsiburadaPage } from "@arilla/core/catalog-collection-extract";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { useScheduledExecutor } from "./auto-collect.tsx";
+import { collectionApi } from "./collection-api.ts";
 import { type CollectorEnv, runCollection } from "./collector-logic.ts";
 import { collectionPageLoadedAsDocument, RELOAD_REQUIRED_TEXT } from "./document-load.ts";
 
@@ -14,11 +16,7 @@ interface OpenRun {
   checkpoint: Record<string, unknown> | null;
 }
 
-const API = "/api/yonetim/katalog-toplama";
 const FETCH_TIMEOUT_MS = 25_000;
-/** Zamanlayici sunucuya bu aralikla sorar (karar 0220); karar sunucuda verilir. */
-const SCHEDULE_POLL_MS = 10 * 60_000;
-const SCHEDULE_FIRST_POLL_MS = 60_000;
 
 /**
  * Yöneticinin tarayıcısında çalışan toplayıcı (karar 0117, sözlü izin
@@ -30,13 +28,10 @@ export function CollectorClient({
   source,
   canStart,
   openRun,
-  autoEnabled = false,
 }: {
   source: string;
   canStart: boolean;
   openRun: OpenRun | null;
-  /** Zamanlanmis yenileme bayragi (`CATALOG_AUTO_COLLECT_ENABLED`, karar 0220/0221). */
-  autoEnabled?: boolean;
 }) {
   const [queries, setQueries] = useState(
     Array.isArray(openRun?.checkpoint?.queries)
@@ -52,15 +47,6 @@ export function CollectorClient({
   const router = useRouter();
 
   const append = (line: string) => setLog((prev) => [...prev.slice(-199), line]);
-
-  async function api(body: Record<string, unknown>) {
-    const res = await fetch(API, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    return { ok: res.ok, status: res.status, data: await res.json().catch(() => ({})) };
-  }
 
   async function run(resume: boolean) {
     const list = [
@@ -104,7 +90,7 @@ export function CollectorClient({
         });
         return { status: res.status, text: res.status === 200 ? await res.text() : "" };
       },
-      api,
+      api: collectionApi,
     };
     try {
       await runCollection(env, { queries: list, maxPages: pages, resumeRun });
@@ -118,51 +104,23 @@ export function CollectorClient({
     }
   }
 
-  // Zamanlanmis yenileme (karar 0220/0221): yalniz bu sekme acik, gorunur ve belge bu yolda
-  // yuklenmisken sunucuya sorar. Acik kosu otomatik SURDURULMEZ (0117: otomatik yeniden deneme
-  // yok); sunucu kaynak politikasini (aralik, haftalik/aylik kosu, hacim) kendisi uygular.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: zamanlayici yalniz bayrakla kurulur
-  useEffect(() => {
-    if (!autoEnabled) return;
-    let cancelled = false;
-    async function tick() {
-      if (cancelled || busy.current || document.visibilityState !== "visible") return;
-      if (!collectionPageLoadedAsDocument()) return;
-      const state = await api({ op: "schedule_status", source }).catch(() => null);
-      if (cancelled || !state?.ok || !state.data?.due || busy.current) return;
-      append("Zamanlanmış yenileme zamanı geldi; koşu açılıyor.");
-      const started = await api({ op: "schedule_start", source }).catch(() => null);
-      if (!started?.ok) {
-        append(`Zamanlanmış koşu açılamadı: ${started?.data?.error ?? "bağlantı hatası"}`);
-        return;
-      }
-      const { run: r, queries: list, maxPages: pages } = started.data;
-      await execute(list, pages, {
-        id: r.id,
+  // Zamanlanmis yenileme (karar 0230): ortak zamanlayici bu yurutucuyu cagirir; sorgular ve sayfa
+  // tavani sunucunun sectigi sablondan gelir. Acik kosu otomatik SURDURULMEZ (0117).
+  useScheduledExecutor(source, {
+    ready: () => collectionPageLoadedAsDocument(),
+    busy: () => busy.current,
+    run: (start) =>
+      execute(start.queries, start.maxPages, {
+        id: start.run.id,
         requestsMade: 0,
-        maxRequests: r.maxRequests,
-        expiresAt: String(r.expiresAt),
+        maxRequests: start.run.maxRequests,
+        expiresAt: start.run.expiresAt,
         checkpoint: null,
-      });
-    }
-    const first = setTimeout(tick, SCHEDULE_FIRST_POLL_MS);
-    const every = setInterval(tick, SCHEDULE_POLL_MS);
-    return () => {
-      cancelled = true;
-      clearTimeout(first);
-      clearInterval(every);
-    };
-  }, [autoEnabled, source]);
+      }),
+  });
 
   return (
     <div>
-      {autoEnabled ? (
-        <p>
-          Zamanlanmış yenileme açık: bu sekme açık ve görünürken, izin verilen zaman geldiğinde son
-          koşunun sorgularıyla yeni koşu kendiliğinden başlar (sıklık kaynak politikasındaki
-          haftalık ve aylık koşu sınırıyla).
-        </p>
-      ) : null}
       <label>
         Sorgular (satır başına bir terim)
         <textarea

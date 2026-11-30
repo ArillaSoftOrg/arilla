@@ -232,6 +232,10 @@ describe("katalog toplama CSP'si (karar 0117)", () => {
       "connect-src 'self' https://www.hepsiburada.com",
     );
     expect(csp("/yonetim/katalog/toplama")).not.toContain("googletagmanager");
+    // Karar 0230: Trendyol yolu ayni sayfayi gosterir; HB toplayicisi orada da calisir.
+    expect(csp("/yonetim/katalog/toplama/trendyol")).toContain(
+      "connect-src 'self' https://www.hepsiburada.com",
+    );
     expect(csp("/:path*")).not.toContain("hepsiburada");
     expect(csp("/yonetim/:path*")).not.toContain("hepsiburada");
   });

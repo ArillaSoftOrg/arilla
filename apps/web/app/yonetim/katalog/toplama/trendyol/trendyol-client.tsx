@@ -11,6 +11,8 @@ import {
   type ToExtensionMessage,
 } from "@arilla/core/catalog-collection-trendyol-relay";
 import { useEffect, useRef, useState } from "react";
+import { useScheduledExecutor } from "../auto-collect.tsx";
+import { collectionApi as api } from "../collection-api.ts";
 
 interface OpenRun {
   id: number;
@@ -19,24 +21,11 @@ interface OpenRun {
   expiresAt: string;
 }
 
-const API = "/api/yonetim/katalog-toplama";
-/** Zamanlayici yoklamasi (Hepsiburada toplayicisiyla ayni, karar 0220/0221). */
-const SCHEDULE_POLL_MS = 10 * 60_000;
-const SCHEDULE_FIRST_POLL_MS = 60_000;
 /** Iki sayfa acilisi arasi en az bekleme; ustune %0-50 rastgele (nazik hiz). */
 const PACE_MS = 30_000;
 /** Son sayfanin yakalanip aktarilmasi icin bekleme (zamanlanmis kosu sonu). */
 const SETTLE_MS = 20_000;
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-async function api(body: Record<string, unknown>) {
-  const res = await fetch(API, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  return { ok: res.ok, status: res.status, data: await res.json().catch(() => ({})) };
-}
 
 function send(message: ToExtensionMessage) {
   // Yalniz ayni pencere ve kendi kokenimiz; eklentinin icerik betigi bu pencerede dinler.
@@ -47,19 +36,16 @@ function send(message: ToExtensionMessage) {
  * Eklentinin yakaladigi Trendyol sayfalarini kosuya aktarir (karar 0118). Bu sayfa Trendyol'a
  * istek atmaz. Elle kullanımda "Siradakini ac" yalnizca yoneticinin tikladigi adresi acar.
  *
- * Zamanlanmis toplama (karar 0221; `CATALOG_AUTO_COLLECT_ENABLED`, Hepsiburada ile ortak
- * zamanlayici): bu sekme acik ve gorunurken sunucuya sorar; kota KAYNAK POLITIKASINDAN sunucuda
- * uygulanir. Izin varsa son kosunun okunan adreslerini eklentiye birer birer, en az 30 sn +
- * rastgele arayla actirir; sonunda koşuyu kapatir. Engelde durur, yeniden denemez.
+ * Zamanlanmis toplama (karar 0230 ortak zamanlayici; `CATALOG_AUTO_COLLECT_ENABLED`): sira
+ * Trendyol'a gelince sunucunun sectigi sablonun adreslerini eklentiye birer birer, en az 30 sn +
+ * rastgele arayla actirir; sonunda kosuyu kapatir. Engelde durur, yeniden denemez.
  */
 export function TrendyolRelayClient({
   canStart,
   openRun,
-  autoEnabled = false,
 }: {
   canStart: boolean;
   openRun: OpenRun | null;
-  autoEnabled?: boolean;
 }) {
   const [run, setRun] = useState<OpenRun | null>(openRun);
   const [extension, setExtension] = useState<string | null>(null);
@@ -209,47 +195,27 @@ export function TrendyolRelayClient({
     send({ channel: RELAY_CHANNEL, type: "finish" });
   }
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: zamanlayici yalniz bayrakla kurulur
-  useEffect(() => {
-    if (!autoEnabled) return;
-    let cancelled = false;
-    async function tick() {
-      if (cancelled || autoBusy.current || state.current) return;
-      if (document.visibilityState !== "visible" || !extensionRef.current) return;
-      const status = await api({ op: "schedule_status", source: "trendyol" }).catch(() => null);
-      if (cancelled || !status?.ok || !status.data?.due || state.current) return;
+  // Ortak zamanlayici (karar 0230): eklenti bagli ve acik kosu yokken hazir.
+  useScheduledExecutor("trendyol", {
+    ready: () => Boolean(extensionRef.current) && !state.current,
+    busy: () => autoBusy.current || Boolean(state.current),
+    async run(start) {
       autoBusy.current = true;
       try {
-        append("Zamanlanmış toplama zamanı geldi; koşu açılıyor.");
-        const started = await api({ op: "schedule_start", source: "trendyol" }).catch(() => null);
-        if (!started?.ok) {
-          append(`Zamanlanmış koşu açılamadı: ${started?.data?.error ?? "bağlantı hatası"}`);
-          return;
-        }
-        const { run: r, urls } = started.data as { run: OpenRun; urls: string[] };
         await runScheduled(
           {
-            id: r.id,
+            id: start.run.id,
             requestsMade: 0,
-            maxRequests: r.maxRequests,
-            expiresAt: String(r.expiresAt),
+            maxRequests: start.run.maxRequests,
+            expiresAt: start.run.expiresAt,
           },
-          urls,
+          start.urls,
         );
-      } catch {
-        append("Zamanlanmış koşu beklenmeyen hatayla durdu.");
       } finally {
         autoBusy.current = false;
       }
-    }
-    const first = setTimeout(tick, SCHEDULE_FIRST_POLL_MS);
-    const every = setInterval(tick, SCHEDULE_POLL_MS);
-    return () => {
-      cancelled = true;
-      clearTimeout(first);
-      clearInterval(every);
-    };
-  }, [autoEnabled]);
+    },
+  });
 
   /** Bekleyen liste kayitlarini gonderir; hata olursa false. */
   async function sendPending(all: boolean): Promise<boolean> {
@@ -300,12 +266,6 @@ export function TrendyolRelayClient({
 
   return (
     <div>
-      {autoEnabled ? (
-        <p>
-          Zamanlanmış toplama açık: bu sekme açık ve görünürken, kaynak politikasının izin verdiği
-          zaman geldiğinde son koşunun adresleri eklentiyle tek sekmede, arayla açılır.
-        </p>
-      ) : null}
       <p>
         Eklenti:{" "}
         <strong>

@@ -74,14 +74,8 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
         href: "/yonetim/katalog/toplama",
         label: "Katalog toplama",
         capability: "catalog.write",
-        description: "Hepsiburada ürünlerini yönetici tarayıcısından topla; kota ve kapsam.",
-      },
-      {
-        href: "/yonetim/katalog/toplama/trendyol",
-        label: "Trendyol toplama",
-        capability: "catalog.write",
-        description: "Trendyol sayfalarını eklentiyle topla; kota, son koşular ve sonuçları.",
-        collectionSource: "trendyol",
+        description:
+          "Tüm kaynaklar tek sayfada (Hepsiburada, Trendyol…): şablon, kota ve zamanlanmış toplama.",
       },
       {
         href: "/yonetim/katalog/kalite",

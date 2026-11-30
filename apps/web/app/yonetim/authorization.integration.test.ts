@@ -289,7 +289,8 @@ const PAGES: { name: string; admin: boolean; call: () => Promise<unknown> }[] = 
   {
     name: "/yonetim/katalog/toplama",
     admin: true,
-    call: async () => (await import("./katalog/toplama/page.tsx")).default(),
+    call: async () =>
+      (await import("./katalog/toplama/page.tsx")).default({ searchParams: Promise.resolve({}) }),
   },
   {
     // Karar 0118: bayrak kapaliyken sayfa yoktur (404); yetki kontrolu bayraktan ONCE calisir.
