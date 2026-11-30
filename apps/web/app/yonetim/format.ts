@@ -185,6 +185,8 @@ const ACTION_LABELS: Record<AdminAction, string> = {
   "catalog_collection.close": "Katalog toplama kapatıldı",
   "catalog_collection.approve_download": "Katalog indirmesi onaylandı",
   "catalog_collection.presence": "Kaldırılma takibi işlendi",
+  "catalog_collection.template_save": "Toplama şablonu kaydedildi",
+  "catalog_collection.template_delete": "Toplama şablonu silindi",
   "users.lookup": "Kullanıcı arandı",
   "users.search": "Kullanıcı arandı (kısmi)",
   "users.view": "Kullanıcı ayrıntısı görüntülendi",
@@ -259,6 +261,7 @@ export const TARGET_TYPE_LABELS: Record<AdminTargetType, string> = {
   data_export: "Veri seti dışa aktarımı",
   tracking_link: "Takip bağlantısı",
   email_settings: "E-posta ayarları",
+  collection_template: "Toplama şablonu",
 };
 
 export function targetTypeLabel(targetType: string): string {
