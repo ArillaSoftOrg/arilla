@@ -1,25 +1,31 @@
 /**
- * Toplama sablonlari (karar 0229): zamanlanmis Trendyol toplamasi icin yoneticinin tanimladigi
- * adlandirilmis adres listeleri. Sablon YALNIZ adres listesidir; kota, aralik ve istek butcesi
+ * Toplama sablonlari (karar 0229, 0230): zamanlanmis toplama icin yoneticinin tanimladigi
+ * adlandirilmis listeler. Trendyol sablonu adres listesi (0229), Hepsiburada sablonu arama sorgusu
+ * listesidir (0230, migration 0125); tur kaynak kaydindan (`sources.ts`) gelir. Kota, aralik ve istek butcesi
  * kaynak politikasindan (`collection_source`) gelir ve sablonla gevsetilemez. Sunucu kaynaga
  * istek ATMAZ: adresleri yoneticinin tarayicisindaki zamanlayici acar (0221 §B).
  *
- * Saf kisim (`normalizeTemplateUrls`, `expandTemplateUrls`) veritabanina dokunmaz ve testlidir.
+ * Saf kisim (`normalizeTemplateUrls`, `normalizeTemplateQueries`, `expandTemplateUrls`) veritabanina
+ * dokunmaz ve testlidir.
  */
 import { collectionTemplate, type Database } from "@arilla/db";
 import { asc, eq } from "drizzle-orm";
 import { recordAdminEvent } from "../admin/audit.ts";
 import { type AdminActor, assertCapability } from "../admin/capabilities.ts";
 import { canonicalTrendyolProductUrl, isTrendyolListingPath } from "./extract-trendyol.ts";
+import { COLLECTION_SOURCES, collectionSourceDef, type TemplateKind } from "./sources.ts";
 import { isCollectibleTrendyolUrl } from "./trendyol-relay.ts";
 
 const TRENDYOL_ORIGIN = "https://www.trendyol.com";
-/** Sablon yalniz bu kaynaklar icin tanimlanabilir (Hepsiburada sorgu tabanlidir, 0220). */
-export const TEMPLATE_SOURCES = ["trendyol"] as const;
+/** Sablon tanimlanabilen kaynaklar: kayittaki tum kaynaklar (karar 0230; tur kayittan). */
+export const TEMPLATE_SOURCES: readonly string[] = COLLECTION_SOURCES.map((s) => s.id);
 export const MAX_TEMPLATE_NAME = 80;
 export const MAX_TEMPLATE_PAGES = 10;
 /** `schedule.ts` MAX_SCHEDULED_URLS ile ayni (test esitligi korur; dongusel import yok). */
 export const MAX_TEMPLATE_EXPANDED_URLS = 500;
+/** HB sorgu sablonu: sorgu sayisi ve uzunlugu (zamanlanmis kosu siniri ve elle kosuyla ayni). */
+export const MAX_TEMPLATE_QUERIES = 5000;
+export const MAX_TEMPLATE_QUERY_LENGTH = 200;
 const MAX_LINE = 300;
 const MAX_PI = 50;
 
@@ -30,6 +36,9 @@ export class TemplateError extends Error {
     | "no_urls"
     | "invalid_urls"
     | "too_many_urls"
+    | "no_queries"
+    | "invalid_queries"
+    | "too_many_queries"
     | "bad_pages"
     | "duplicate_name"
     | "not_found";
@@ -45,7 +54,14 @@ export class TemplateError extends Error {
 export interface TemplateIssue {
   line: number;
   text: string;
-  reason: "not_trendyol" | "not_collectible" | "search_unsupported" | "too_long" | "bad_page";
+  reason:
+    | "not_trendyol"
+    | "not_collectible"
+    | "search_unsupported"
+    | "too_long"
+    | "bad_page"
+    | "query_too_long"
+    | "query_is_url";
 }
 
 export const TEMPLATE_ISSUE_TEXT: Readonly<Record<TemplateIssue["reason"], string>> = {
@@ -56,6 +72,8 @@ export const TEMPLATE_ISSUE_TEXT: Readonly<Record<TemplateIssue["reason"], strin
     "Arama sayfaları (/sr) desteklenmiyor; kategori ya da marka liste adresi kullanın.",
   too_long: "Satır çok uzun.",
   bad_page: "Sayfa numarası (pi) 2 ile 50 arasında bir sayı olmalı.",
+  query_too_long: `Sorgu en fazla ${MAX_TEMPLATE_QUERY_LENGTH} karakter olabilir.`,
+  query_is_url: "Satır başına bir arama sorgusu yazın; adres değil.",
 };
 
 export interface NormalizedUrls {
@@ -109,6 +127,40 @@ export function normalizeTemplateUrls(text: string): NormalizedUrls {
   return { urls, issues };
 }
 
+export interface NormalizedQueries {
+  queries: string[];
+  issues: TemplateIssue[];
+}
+
+/**
+ * Karar 0230: HB sorgu sablonu metni -> sorgu listesi. Satir basina bir sorgu; bos satir ve `#` ile
+ * * baslayan satirlar atlanir; ic bosluklar teke iner; tekrarlar (buyuk/kucuk harf ve ı/i farki gozetmeden) tekillesir,
+ * ilk yazim korunur. Adres gibi gorunen satir ve `MAX_TEMPLATE_QUERY_LENGTH` ustu satir hatadir.
+ */
+export function normalizeTemplateQueries(text: string): NormalizedQueries {
+  const queries: string[] = [];
+  const issues: TemplateIssue[] = [];
+  const seen = new Set<string>();
+  for (const [i, raw] of text.split(/\r?\n/).entries()) {
+    const value = raw.trim().replace(/\s+/g, " ");
+    if (!value || value.startsWith("#")) continue;
+    if (value.length > MAX_TEMPLATE_QUERY_LENGTH) {
+      issues.push({ line: i + 1, text: value.slice(0, 80), reason: "query_too_long" });
+      continue;
+    }
+    if (/^(?:https?:\/\/|www\.)/i.test(value)) {
+      issues.push({ line: i + 1, text: value.slice(0, 80), reason: "query_is_url" });
+      continue;
+    }
+    // I/ı ve İ/i ayni anahtara duser ("IPHONE" = "iphone"; Turkce kucuk harf I -> ı yapar).
+    const key = value.toLocaleLowerCase("tr-TR").replace(/ı/g, "i");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    queries.push(value);
+  }
+  return { queries, issues };
+}
+
 /**
  * Zamanlayicinin acacagi adresler: sayfa numarasi belirtilmemis liste adresi 1..N sayfaya
  * genisler (`?pi=2`, `?pi=3`...); urun adresleri ve `pi`'li adresler oldugu gibi kalir. Tekrarsiz,
@@ -139,7 +191,10 @@ export function expandTemplateUrls(urls: readonly string[], pagesPerList: number
 export interface TemplateInput {
   source: string;
   name: string;
-  urlsText: string;
+  /** Satir basina bir oge: kaynagin sablon turune gore adres ya da arama sorgusu (0230). */
+  itemsText?: string;
+  /** @deprecated `itemsText` kullanin (0229 adi; geriye uyum). */
+  urlsText?: string;
   pagesPerList: number;
   enabled: boolean;
 }
@@ -148,31 +203,51 @@ export interface TemplateView {
   id: number;
   source: string;
   name: string;
+  kind: TemplateKind;
   urls: string[];
+  /** Karar 0230: HB arama sorgulari (adres sablonunda bos). */
+  queries: string[];
   pagesPerList: number;
   enabled: boolean;
   lastRunAt: Date | null;
   updatedAt: Date;
-  /** Genisletme sonrasi zamanlayicinin acacagi adres sayisi. */
+  /** Adres sablonu: genisletme sonrasi acilacak adres sayisi. Sorgu sablonu: sorgu sayisi. */
   expandedCount: number;
 }
 
 function toView(r: typeof collectionTemplate.$inferSelect): TemplateView {
+  const kind: TemplateKind = r.queries.length > 0 ? "queries" : "urls";
   return {
     id: r.id,
     source: r.source,
     name: r.name,
+    kind,
     urls: r.urls,
+    queries: r.queries,
     pagesPerList: r.pagesPerList,
     enabled: r.enabled,
     lastRunAt: r.lastRunAt,
     updatedAt: r.updatedAt,
-    expandedCount: expandTemplateUrls(r.urls, r.pagesPerList).length,
+    expandedCount:
+      kind === "queries" ? r.queries.length : expandTemplateUrls(r.urls, r.pagesPerList).length,
   };
 }
 
-function validate(input: TemplateInput): { name: string; urls: string[]; pages: number } {
-  if (!(TEMPLATE_SOURCES as readonly string[]).includes(input.source)) {
+/** Denetim kaydi: yalniz SAYILAR (adres/sorgu listesi denetime girmez, 0229). */
+function itemCounts(r: typeof collectionTemplate.$inferSelect): { urls: number; queries: number } {
+  return { urls: r.urls.length, queries: r.queries.length };
+}
+
+interface ValidTemplate {
+  name: string;
+  urls: string[];
+  queries: string[];
+  pages: number;
+}
+
+function validate(input: TemplateInput): ValidTemplate {
+  const def = collectionSourceDef(input.source);
+  if (!def) {
     throw new TemplateError("forbidden_source", "Bu kaynak için şablon tanımlanamaz.");
   }
   const name = input.name.trim().replace(/\s+/g, " ");
@@ -186,7 +261,22 @@ function validate(input: TemplateInput): { name: string; urls: string[]; pages: 
   ) {
     throw new TemplateError("bad_pages", `Sayfa sayısı 1–${MAX_TEMPLATE_PAGES} olmalı.`);
   }
-  const { urls, issues } = normalizeTemplateUrls(input.urlsText);
+  const text = input.itemsText ?? input.urlsText ?? "";
+  if (def.templateKind === "queries") {
+    const { queries, issues } = normalizeTemplateQueries(text);
+    if (issues.length > 0) {
+      throw new TemplateError("invalid_queries", `${issues.length} satır geçersiz.`, issues);
+    }
+    if (queries.length === 0) throw new TemplateError("no_queries", "En az bir sorgu gerekli.");
+    if (queries.length > MAX_TEMPLATE_QUERIES) {
+      throw new TemplateError(
+        "too_many_queries",
+        `En fazla ${MAX_TEMPLATE_QUERIES} sorgu olabilir (şu an ${queries.length}).`,
+      );
+    }
+    return { name, urls: [], queries, pages: input.pagesPerList };
+  }
+  const { urls, issues } = normalizeTemplateUrls(text);
   if (issues.length > 0) {
     throw new TemplateError("invalid_urls", `${issues.length} satır geçersiz.`, issues);
   }
@@ -202,7 +292,7 @@ function validate(input: TemplateInput): { name: string; urls: string[]; pages: 
       `Sayfalar açıldığında en fazla ${MAX_TEMPLATE_EXPANDED_URLS} adres olabilir (şu an ${wanted}).`,
     );
   }
-  return { name, urls, pages: input.pagesPerList };
+  return { name, urls, queries: [], pages: input.pagesPerList };
 }
 
 function isUniqueViolation(error: unknown): boolean {
@@ -239,6 +329,7 @@ export async function saveCollectionTemplate(
         source: input.source,
         name: v.name,
         urls: v.urls,
+        queries: v.queries,
         pagesPerList: v.pages,
         enabled: input.enabled,
         updatedBy: actor.userId,
@@ -264,7 +355,7 @@ export async function saveCollectionTemplate(
         after: {
           source: row.source,
           name: row.name,
-          urls: row.urls.length,
+          ...itemCounts(row),
           pagesPerList: row.pagesPerList,
           enabled: row.enabled,
         },
@@ -321,7 +412,7 @@ export async function deleteCollectionTemplate(
       action: "catalog_collection.template_delete",
       targetType: "collection_template",
       targetId: row.id,
-      before: { source: row.source, name: row.name, urls: row.urls.length },
+      before: { source: row.source, name: row.name, ...itemCounts(row) },
       after: null,
     });
   });

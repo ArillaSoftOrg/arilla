@@ -3,6 +3,8 @@ import { MAX_SCHEDULED_URLS } from "./schedule.ts";
 import {
   expandTemplateUrls,
   MAX_TEMPLATE_EXPANDED_URLS,
+  MAX_TEMPLATE_QUERY_LENGTH,
+  normalizeTemplateQueries,
   normalizeTemplateUrls,
 } from "./template.ts";
 
@@ -92,5 +94,28 @@ describe("expandTemplateUrls", () => {
   it("clamps the page count", () => {
     expect(expandTemplateUrls([LAPTOP], 99).length).toBe(10);
     expect(expandTemplateUrls([LAPTOP], 0).length).toBe(1);
+  });
+});
+
+describe("normalizeTemplateQueries (karar 0230)", () => {
+  it("trims, collapses spaces, skips blanks and comments, dedupes case-insensitively", () => {
+    const { queries, issues } = normalizeTemplateQueries(
+      ["# telefon", "", "  iPhone   16 ", "IPHONE 16", "IŞIKLI klavye", "ışıklı klavye"].join("\n"),
+    );
+    expect(issues).toEqual([]);
+    expect(queries).toEqual(["iPhone 16", "IŞIKLI klavye"]);
+  });
+
+  it("rejects addresses and overlong lines with line numbers", () => {
+    const long = "a".repeat(MAX_TEMPLATE_QUERY_LENGTH + 1);
+    const { queries, issues } = normalizeTemplateQueries(
+      ["laptop", "https://www.hepsiburada.com/ara?q=x", long, "www.x.com"].join("\n"),
+    );
+    expect(queries).toEqual(["laptop"]);
+    expect(issues.map((i) => [i.line, i.reason])).toEqual([
+      [2, "query_is_url"],
+      [3, "query_too_long"],
+      [4, "query_is_url"],
+    ]);
   });
 });

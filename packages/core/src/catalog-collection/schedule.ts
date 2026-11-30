@@ -29,17 +29,24 @@ import {
   type RunView,
   startCollectionRun,
 } from "./service.ts";
+import {
+  COLLECTION_SOURCES,
+  type CollectionMethod,
+  collectionSourceDef,
+  enabledCollectionSources,
+  isBrowserMethod,
+} from "./sources.ts";
 import { expandTemplateUrls } from "./template.ts";
 import { isCollectibleTrendyolUrl } from "./trendyol-relay.ts";
 
 /**
  * Kaynak teklif fiyatinin tazelik siniri (gun). `services/ingest` kayit defterindeki
  * `max_price_age` ile AYNI tutulur (karar 0220/0221): haftalik ya da daha sik yenileme + pay.
+ * Deger kaynak kaydindadir (`sources.ts`, karar 0230).
  */
-export const MAX_PRICE_AGE_DAYS: Readonly<Record<string, number>> = {
-  hepsiburada: 8,
-  trendyol: 8,
-};
+export const MAX_PRICE_AGE_DAYS: Readonly<Record<string, number>> = Object.fromEntries(
+  COLLECTION_SOURCES.map((s) => [s.id, s.maxPriceAgeDays]),
+);
 /** Geriye uyum (karar 0220 adi). */
 export const HEPSIBURADA_MAX_PRICE_AGE_DAYS = MAX_PRICE_AGE_DAYS.hepsiburada as number;
 /** Zamanlanmis kosuda sorgu listesi ust siniri (elle kosuyla ayni). */
@@ -188,8 +195,9 @@ async function trendyolUnits(db: Database, runId: number): Promise<TrendyolUnitR
 }
 
 /**
- * Karar 0229: kayitli etkin sablonlardan SIRADAKI: en uzun suredir calismayan (hic calismayan
- * once), esitlikte kucuk kimlik. Adresler `pages_per_list` ile genisletilir.
+ * Karar 0229/0230: kayitli etkin sablonlardan SIRADAKI: en uzun suredir calismayan (hic calismayan
+ * once), esitlikte kucuk kimlik. Adres sablonunda adresler `pages_per_list` ile genisletilir; sorgu
+ * sablonunda (HB) `pages_per_list` sorgu basina sayfa tavanidir.
  */
 async function readRegisteredTemplate(
   db: Database,
@@ -203,6 +211,18 @@ async function readRegisteredTemplate(
     .limit(1);
   const row = rows[0];
   if (!row) return null;
+  if (collectionSourceDef(source)?.templateKind === "queries") {
+    const queries = row.queries.slice(0, MAX_SCHEDULED_QUERIES);
+    if (queries.length === 0) return null;
+    return {
+      runId: 0,
+      templateId: row.id,
+      templateName: row.name,
+      queries,
+      maxPages: row.pagesPerList,
+      urls: [],
+    };
+  }
   const urls = expandTemplateUrls(row.urls, row.pagesPerList).filter(isCollectibleTrendyolUrl);
   if (urls.length === 0) return null;
   return {
@@ -216,10 +236,9 @@ async function readRegisteredTemplate(
 }
 
 async function readTemplate(db: Database, source: string): Promise<ScheduleTemplate | null> {
-  if (source === "trendyol") {
-    const registered = await readRegisteredTemplate(db, source);
-    if (registered) return registered;
-  }
+  const registered = await readRegisteredTemplate(db, source);
+  if (registered) return registered;
+  const urlBased = collectionSourceDef(source)?.templateKind === "urls";
   const candidates = await db
     .select()
     .from(collectionRun)
@@ -233,10 +252,9 @@ async function readTemplate(db: Database, source: string): Promise<ScheduleTempl
     .orderBy(desc(collectionRun.reservedAt))
     .limit(12);
   for (const r of candidates) {
-    const template =
-      source === "trendyol"
-        ? trendyolTemplateFromUnits(r.id, await trendyolUnits(db, r.id))
-        : templateFromRun(r);
+    const template = urlBased
+      ? trendyolTemplateFromUnits(r.id, await trendyolUnits(db, r.id))
+      : templateFromRun(r);
     if (template) return template;
   }
   return null;
@@ -249,6 +267,8 @@ export interface ScheduleState extends ScheduleVerdict {
   runsThisMonth: number;
   maxRunsPerMonth: number | null;
   minIntervalDays: number;
+  /** Karar 0230: kaynagin son kosusunun acilis ani (kaynaklar arasi sira icin). */
+  lastRunAt: Date | null;
 }
 
 export async function getCollectionSchedule(
@@ -271,7 +291,105 @@ export async function getCollectionSchedule(
     runsThisMonth: q.runsThisMonth,
     maxRunsPerMonth: q.maxRunsPerMonth,
     minIntervalDays: q.minIntervalDays,
+    lastRunAt: status.recentRuns[0]?.reservedAt ?? null,
   };
+}
+
+// --- tek toplama merkezi (karar 0230) ------------------------------------------------
+
+export interface SourceScheduleEntry {
+  source: string;
+  label: string;
+  method: CollectionMethod;
+  /** Okunamadiysa (or. kaynak politikasi yok) null; neden `error`'da. */
+  schedule: ScheduleState | null;
+  error: string | null;
+}
+
+export interface NextDueInput {
+  source: string;
+  method: CollectionMethod;
+  due: boolean;
+  blockedBy: ScheduleBlock | null;
+  lastRunAt: Date | null;
+}
+
+/**
+ * Saf: kaynaklar arasinda siradaki zamanlanmis kosu. Yalniz yonetici tarayicisi yontemleri
+ * (sunucu baglayicilari kendi zamanlayicisiyla calisir). Ayni anda TEK zamanlanmis kosu: herhangi
+ * bir tarayici kaynaginda acik kosu varsa kimse secilmez (sekme ve eklenti cakismasin). Vadesi
+ * gelenlerden son kosusu en eski olan (hic kosmamis once); esitlikte kayit sirasi.
+ */
+export function pickNextDue(entries: readonly NextDueInput[]): string | null {
+  const browser = entries.filter((e) => isBrowserMethod(e.method));
+  if (browser.some((e) => e.blockedBy === "open_run")) return null;
+  let best: NextDueInput | null = null;
+  for (const e of browser) {
+    if (!e.due) continue;
+    if (!best) {
+      best = e;
+      continue;
+    }
+    const a = e.lastRunAt?.getTime() ?? Number.NEGATIVE_INFINITY;
+    const b = best.lastRunAt?.getTime() ?? Number.NEGATIVE_INFINITY;
+    if (a < b) best = e;
+  }
+  return best?.source ?? null;
+}
+
+export interface CollectionOverview {
+  flagEnabled: boolean;
+  sources: SourceScheduleEntry[];
+  /** `pickNextDue` sonucu: simdi zamanlanmis kosu acilacak kaynak ya da null. */
+  next: string | null;
+}
+
+/** Tum etkin kaynaklarin zamanlama durumu + siradaki kaynak (salt okunur; kosu ACMAZ). */
+export async function getCollectionOverview(
+  db: Database,
+  actor: AdminActor,
+  options: {
+    flagEnabled: boolean;
+    now?: Date;
+    env?: Readonly<Record<string, string | undefined>>;
+  },
+): Promise<CollectionOverview> {
+  assertCapability(actor, "catalog.write");
+  const now = options.now ?? new Date();
+  const sources: SourceScheduleEntry[] = [];
+  for (const def of enabledCollectionSources(options.env)) {
+    const base = { source: def.id, label: def.label, method: def.method };
+    if (!isBrowserMethod(def.method)) {
+      sources.push({ ...base, schedule: null, error: "server_connector" });
+      continue;
+    }
+    try {
+      const schedule = await getCollectionSchedule(db, actor, def.id, {
+        flagEnabled: options.flagEnabled,
+        now,
+      });
+      sources.push({ ...base, schedule, error: null });
+    } catch (error) {
+      if (!(error instanceof CollectionError)) throw error;
+      sources.push({ ...base, schedule: null, error: error.code });
+    }
+  }
+  const next = pickNextDue(
+    sources.flatMap((e) =>
+      e.schedule
+        ? [
+            {
+              source: e.source,
+              method: e.method,
+              due: e.schedule.due,
+              blockedBy: e.schedule.blockedBy,
+              lastRunAt: e.schedule.lastRunAt,
+            },
+          ]
+        : [],
+    ),
+  );
+  return { flagEnabled: options.flagEnabled, sources, next };
 }
 
 export interface ScheduledStart {
@@ -341,8 +459,10 @@ export interface CollectionFreshness {
   activeOffers: number;
 }
 
-/** Zamanlayicili kaynaklar (bulgu ve tazelik). */
-export const SCHEDULED_SOURCES = ["hepsiburada", "trendyol"] as const;
+/** Zamanlayicili kaynaklar (bulgu ve tazelik): kayittaki yonetici tarayicisi kaynaklari (0230). */
+export const SCHEDULED_SOURCES: readonly string[] = COLLECTION_SOURCES.filter((s) =>
+  isBrowserMethod(s.method),
+).map((s) => s.id);
 
 /** Tazelik okumasinin ust siniri; asilirsa yonetim ozeti "Zaman asimi" gosterir, sayfa acilir. */
 export const FRESHNESS_TIMEOUT_MS = 5_000;

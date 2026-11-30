@@ -6,6 +6,7 @@ import {
   type CollectionFreshness,
   collectionFreshnessFindings,
   MAX_SCHEDULED_URLS,
+  pickNextDue,
   readCollectionFreshness,
   type ScheduleInput,
   scheduleVerdict,
@@ -245,5 +246,47 @@ describe("readCollectionFreshness - sorgu bicimi", () => {
     expect(executed.some((q) => /FROM offer/.test(q.sql))).toBe(false);
     expect(out.activeOffers).toBe(0);
     expect(out.newestOfferSeenAt).toBeNull();
+  });
+});
+
+describe("pickNextDue (karar 0230)", () => {
+  const t = (iso: string) => new Date(iso);
+  const hb = { source: "hepsiburada", method: "browser_fetch" as const };
+  const ty = { source: "trendyol", method: "browser_extension" as const };
+
+  it("picks the due browser source that ran least recently, never-run first", () => {
+    expect(
+      pickNextDue([
+        { ...hb, due: true, blockedBy: null, lastRunAt: t("2026-11-29T00:00:00Z") },
+        { ...ty, due: true, blockedBy: null, lastRunAt: t("2026-11-28T00:00:00Z") },
+      ]),
+    ).toBe("trendyol");
+    expect(
+      pickNextDue([
+        { ...hb, due: true, blockedBy: null, lastRunAt: t("2026-11-29T00:00:00Z") },
+        { ...ty, due: true, blockedBy: null, lastRunAt: null },
+      ]),
+    ).toBe("trendyol");
+    expect(
+      pickNextDue([
+        { ...hb, due: true, blockedBy: null, lastRunAt: null },
+        { ...ty, due: true, blockedBy: null, lastRunAt: null },
+      ]),
+    ).toBe("hepsiburada");
+  });
+
+  it("skips not-due and server sources; any open browser run blocks all", () => {
+    expect(
+      pickNextDue([
+        { ...hb, due: false, blockedBy: "week", lastRunAt: null },
+        { source: "n11", method: "server_api", due: true, blockedBy: null, lastRunAt: null },
+      ]),
+    ).toBeNull();
+    expect(
+      pickNextDue([
+        { ...hb, due: true, blockedBy: null, lastRunAt: null },
+        { ...ty, due: false, blockedBy: "open_run", lastRunAt: null },
+      ]),
+    ).toBeNull();
   });
 });
