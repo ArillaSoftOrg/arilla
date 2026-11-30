@@ -299,7 +299,11 @@ export function textMatch(
       : { demotedTitlePattern: accessoryTitleDemotionPattern(query.text, query.product_role) }),
     requiredTitlePatterns: productTitleRequiredPatterns(query.text),
   });
-  const products = sql`cand ca JOIN product p ON p.id = ca.id`;
+  // Aday basina birincil anahtar okumasi zorlanir (`OFFSET 0` alt sorguyu duzlestirmeyi engeller). Duz
+  // JOIN'de planlayici, `distinctImage` penceresinin gorsel sirasini bedavaya almak icin TUM `product`
+  // tablosunu (14,5M) `product_brand_idx` ile tarayip adaylarla suzuyordu (`enable_seqscan=off` altinda);
+  // "laptop" (126 bin eslesme, ~1,4 bin aday) 90 sn+ -> 1,2 sn (uretimde olculdu, 30 Kas 2026).
+  const products = sql`cand ca CROSS JOIN LATERAL (SELECT p0.* FROM product p0 WHERE p0.id = ca.id OFFSET 0) p`;
   if (slots.length === 0) {
     return { slots, ctes, products, lateral: sql``, gate: sql`TRUE`, relevance: sql`1.0` };
   }
