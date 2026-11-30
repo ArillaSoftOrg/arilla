@@ -4,7 +4,7 @@ Description=Toplama kosusu aktarimi: kapanan kosuyu iki dakika icinde fark et (k
 [Timer]
 # Kosu yonetim panelinde kapaninca (collection_run.status = completed) en gec ~2 dk icinde.
 # Bekleyen is yoksa ExecCondition konteyner baslatmadan atlar; calisirken yeni tetik bekler.
-OnCalendar=*:0/2
+OnCalendar=*-*-* *:00/2:00 UTC
 AccuracySec=15s
 Persistent=false
 
