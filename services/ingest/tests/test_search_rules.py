@@ -150,3 +150,12 @@ def test_mine_skips_brands_modifiers_and_other_currencies(fixture: dict) -> None
     assert "cleaner" not in surfaces
     # Fiyat orani yalniz TRY tekliflerinden: 20.000 / ust ceyrek 450.000.
     assert surfaces["main brush"].stats["price_ratio"] < 0.1
+
+
+def test_known_brand_words_cover_production_noise() -> None:
+    """Uretim kosusunda (30 Kas) oneriye giren markalar listede; urun turu sozleri degil."""
+    from search_rules.run import known_brand_words
+
+    words = known_brand_words()
+    assert {"samsung", "xiaomi", "redmi", "apple", "iphone"} <= words
+    assert "watch" not in words

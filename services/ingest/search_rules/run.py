@@ -19,6 +19,7 @@ from typing import Any
 
 import psycopg
 
+from curate.text import fold
 from search_rules.mine import MINER_VERSION, Candidate, TitleRow, mine_type
 from search_rules.roles import RoleSet, product_role
 
@@ -184,12 +185,30 @@ def type_titles(conn: psycopg.Connection, pattern: str, limit: int) -> list[Titl
 
 
 def brand_words(conn: psycopg.Connection) -> frozenset[str]:
-    """Katalog marka adlari (katlanmis, tek kelime): aday olarak onerilmez ("samsung", "xiaomi")."""
+    """Marka kelimeleri: aday olarak onerilmez ("samsung", "xiaomi", "redmi").
+
+    Uretimde `brand` tablosu neredeyse bos (30 Kas: Xiaomi/Samsung yok); siniflandiricinin secilmis
+    marka listesi (`classify.brands.KNOWN_BRANDS`: ad, takma ad, tek kelime model adlari) eklenir.
+    Cok kelimeli model adi ("apple watch") alinmaz: "watch" bir urun turudur.
+    """
     rows = conn.execute(
         "SELECT DISTINCT lower(translate(name, 'ıİIŞşÇçĞğÖöÜüÂâÎîÛû', 'iiissccggoouuaaiiuu'))"
         " FROM brand"
     ).fetchall()
-    return frozenset(w for (name,) in rows for w in (name or "").split() if len(w) >= 3)
+    words = {w for (name,) in rows for w in (name or "").split() if len(w) >= 3}
+    return frozenset(words | known_brand_words())
+
+
+def known_brand_words() -> frozenset[str]:
+    from classify.brands import KNOWN_BRANDS
+
+    out: set[str] = set()
+    for brand in KNOWN_BRANDS:
+        for name in (*brand.aliases, *brand.models):
+            folded = fold(name).strip()
+            if folded and " " not in folded and len(folded) >= 3:
+                out.add(folded)
+    return frozenset(out)
 
 
 def run_mine(
