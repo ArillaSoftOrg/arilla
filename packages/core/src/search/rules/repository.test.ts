@@ -75,3 +75,28 @@ describe("kural seti dogrulama ve ozet", () => {
     expect(issues).toContain("cakisma: sofa:sofa_self/koltuk");
   });
 });
+
+describe("sayac yazimi", () => {
+  it("sayac varken trafik beklemeden zamanlayiciyla yazilir", async () => {
+    const { vi } = await import("vitest");
+    const { countRulePlan, syncRuleSnapshot, RULE_SYNC_INTERVAL_MS } = await import(
+      "./repository.ts"
+    );
+    const { ruleplanFor } = await import("./guard.ts");
+    vi.useFakeTimers();
+    try {
+      const execute = vi.fn(async () => ({ rows: [] as unknown[] }));
+      const db = { execute, select: vi.fn() } as unknown as Parameters<typeof syncRuleSnapshot>[0];
+      // Senkron denetimi aralik icinde: yalniz veritabani tutamacini kaydeder, sorgu atmaz.
+      await syncRuleSnapshot(db, () => 0);
+      await syncRuleSnapshot(db, () => RULE_SYNC_INTERVAL_MS - 1);
+      execute.mockClear();
+      countRulePlan(ruleplanFor("kılıf olmayan telefon"), "text");
+      expect(execute).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(execute).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

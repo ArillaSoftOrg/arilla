@@ -332,6 +332,7 @@ let inflight: Promise<void> | null = null;
 
 /** Etkin surumu en fazla `RULE_SYNC_INTERVAL_MS`'de bir denetler; hata/tablo yok -> mevcut set kalir. */
 export async function syncRuleSnapshot(db: Database, now: () => number = Date.now): Promise<void> {
+  counterDb = db;
   if (now() - lastCheck < RULE_SYNC_INTERVAL_MS) return;
   if (inflight) return inflight;
   lastCheck = now();
@@ -376,6 +377,24 @@ export type RulePath = "text" | "semantic" | "hybrid" | "shadow";
 
 const counters = new Map<string, number>();
 let lastFlush = Date.now();
+/** Son aramanin veritabani: zamanlayici sayaclari trafik beklemeden yazar. */
+let counterDb: Database | null = null;
+let flushTimer: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * Sayac varken en gec `COUNTER_FLUSH_MS` sonra yazim. Once yalniz bir SONRAKI aramada yaziliyordu:
+ * az trafikte ya da yeniden baslatmada sayaclar kayboluyordu (uretim, 29-30 Kas). `unref`: surecin
+ * kapanmasini engellemez.
+ */
+function scheduleFlush(): void {
+  if (flushTimer !== null || counterDb === null) return;
+  const db = counterDb;
+  flushTimer = setTimeout(() => {
+    flushTimer = null;
+    void flushRuleCounters(db, true).catch(() => undefined);
+  }, COUNTER_FLUSH_MS);
+  flushTimer.unref?.();
+}
 
 function bump(key: string): void {
   counters.set(key, (counters.get(key) ?? 0) + 1);
@@ -389,6 +408,7 @@ export function countRulePlan(plan: QueryRulePlan, path: RulePath): void {
   if (plan.feature.length > 0) bump(`${v}\u0000\u0000${path}\u0000feature_mention`);
   if (plan.requested.length > 0) bump(`${v}\u0000\u0000${path}\u0000requested`);
   for (const id of plan.ruleIds) bump(`${v}\u0000${id}\u0000${path}\u0000applied`);
+  scheduleFlush();
 }
 
 export async function flushRuleCounters(db: Database, force = false): Promise<number> {
