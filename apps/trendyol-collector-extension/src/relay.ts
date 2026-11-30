@@ -1,5 +1,6 @@
 /**
- * Icerik betigi (ManiCepte yonetim sayfasi /yonetim/katalog/toplama/trendyol): eklenti
+ * Icerik betigi (ManiCepte tek toplama merkezi /yonetim/katalog/toplama*, karar 0230; 0.4.0 oncesi
+ * yalniz /trendyol yolu): eklenti
  * deposundaki yakalamalari ayni pencereye `postMessage` ile iletir. Gonderimi sayfa yapar
  * (ayni koken + yonetici oturumu); bu betik ag istegi atmaz.
  */
