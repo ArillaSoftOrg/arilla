@@ -79,6 +79,7 @@ import {
 import {
   type ClarifyQuestion,
   cleanText,
+  type ModelTurn,
   parseClarifyQuestion,
   type SearchIntent,
 } from "./contract.ts";
@@ -94,6 +95,7 @@ import {
   type ChatImageInput,
   type ChatInterpreter,
   fallbackTurnAfterNewTopic,
+  type InterpretationOutcome,
   type InterpretRequest,
   interpretTurn,
   type TranscriptMessage,
@@ -103,7 +105,16 @@ import { type ChatLinkPayload, parseChatLinkPayload } from "./link.ts";
 import { planLinkTurn } from "./link-turn.ts";
 import { searchByIntent } from "./search-adapter.ts";
 import { type ChatTimings, createChatTimer, logChatTimings } from "./timing.ts";
-import { acquireTurnLease, ensureTurn, supersedeOlderTurns, transitionTurn } from "./turn-store.ts";
+import {
+  acquireTurnLease,
+  beginModelCall,
+  checkpointIntent,
+  ensureTurn,
+  supersedeOlderTurns,
+  type TurnLease,
+  type TurnOutcome,
+  transitionTurn,
+} from "./turn-store.ts";
 import { type ChatViewTab, factSortFor, parseViewTab, resolveViewTab } from "./view-tab.ts";
 
 export type ChatInputRequest =
@@ -1318,13 +1329,8 @@ export async function processPendingTurnDetailed(
  * yazimindan ayri bir yazim; gecici DB hatasina karsi bir kez daha denenir. Yine de
  * basarisizsa turu bozmaz (kullanici cevabini alir) ama hata gorunur olur.
  */
-async function recordTurnUsage(
-  db: Database,
-  userId: number,
-  calls: readonly LlmCall[],
-): Promise<number | null> {
-  if (calls.length === 0) return null;
-  const rows = calls.map((call) => ({
+function turnUsageRows(userId: number, calls: readonly LlmCall[]) {
+  return calls.map((call) => ({
     sessionId: null,
     userId,
     operation: CHAT_TURN_OPERATION,
@@ -1334,6 +1340,56 @@ async function recordTurnUsage(
     costMicros: llmCallCostMicros(call),
     cacheHit: false,
   }));
+}
+
+/** Karar 0233: checkpoint bicimi; yalniz basarili model turu, cagri ayrintisi YOK. */
+const CHECKPOINT_VERSION = 1;
+/** `chat_turn.intent` CHECK 8 KB; pay birakilir. Buyuk cevap checkpoint'lenmez (yeniden cagri). */
+const CHECKPOINT_MAX_BYTES = 7000;
+
+export function turnCheckpointOf(outcome: InterpretationOutcome): Record<string, unknown> | null {
+  if (outcome.kind !== "turn") return null;
+  const payload = {
+    checkpoint: CHECKPOINT_VERSION,
+    turn: outcome.turn,
+    source: outcome.source,
+    fallbackReason: outcome.fallbackReason,
+    modelVersion: outcome.modelVersion,
+  };
+  return Buffer.byteLength(JSON.stringify(payload), "utf8") <= CHECKPOINT_MAX_BYTES
+    ? (payload as unknown as Record<string, unknown>)
+    : null;
+}
+
+/** Checkpoint'ten model cagrisi olmadan yeniden kurulan sonuc (cagrilar zaten `api_usage`ta). */
+export function outcomeFromCheckpoint(raw: unknown): InterpretationOutcome | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const value = raw as Record<string, unknown>;
+  if (value.checkpoint !== CHECKPOINT_VERSION) return null;
+  const turn = value.turn as { action?: unknown } | undefined;
+  if (!turn || (turn.action !== "clarify" && turn.action !== "search" && turn.action !== "answer"))
+    return null;
+  if (value.source !== "model" && value.source !== "fallback") return null;
+  return {
+    kind: "turn",
+    turn: value.turn as ModelTurn,
+    source: value.source,
+    fallbackReason: (value.fallbackReason ?? null) as Extract<
+      InterpretationOutcome,
+      { kind: "turn" }
+    >["fallbackReason"],
+    calls: [],
+    modelVersion: typeof value.modelVersion === "string" ? value.modelVersion : "unknown",
+  };
+}
+
+async function recordTurnUsage(
+  db: Database,
+  userId: number,
+  calls: readonly LlmCall[],
+): Promise<number | null> {
+  if (calls.length === 0) return null;
+  const rows = turnUsageRows(userId, calls);
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
       const inserted = await db.insert(apiUsage).values(rows).returning({ id: apiUsage.id });
@@ -1486,20 +1542,78 @@ async function runPendingTurn(
       modelAllowed = false;
       blockedReason = "turn_limit";
     }
-    attempts = null;
-    const outcome = await timer.time("gemini", () =>
-      interpretTurn(input.interpreter, request, { modelAllowed, blockedReason }),
-    );
-    attempts = outcome.calls.length;
-    await settleBudget();
-    // Kural 9: ucret olustu; satirlar yanit yazimindan BAGIMSIZ ve hemen yazilir. Eskiden
-    // yanit islemiyle birlikte geri alinir, Redis sayaci kapanmis ama DB'de iz kalmazdi.
-    const usageId = await recordTurnUsage(db, input.userId, outcome.calls);
-    const failureLog = chatTurnFailureLog(outcome);
-    if (failureLog) console.error(failureLog);
+    // Karar 0233 (`CHAT_TURN_V3`): tur kaydi + checkpoint. Kayda ulasilamazsa eski yol aynen.
+    let turnLease: TurnLease | null = null;
+    let checkpointed: InterpretationOutcome | null = null;
+    let checkpointUsageId: number | null = null;
+    if (isChatTurnV3Enabled() && lastSeq > 0) {
+      try {
+        const turnRow = await ensureTurn(db, claimed.id, lastSeq);
+        checkpointed = outcomeFromCheckpoint(turnRow.intent);
+        checkpointUsageId = turnRow.intentUsageId;
+        if (!turnRow.finished) {
+          turnLease = await acquireTurnLease(db, turnRow.id, `turn:${process.pid}`, lease);
+          if (turnLease) await supersedeOlderTurns(db, claimed.id, lastSeq);
+        }
+      } catch (error) {
+        console.error(
+          "[sohbet] turn record unavailable",
+          error instanceof Error ? error.name : "unknown",
+        );
+        turnLease = null;
+        checkpointed = null;
+      }
+    }
+
+    let outcome: InterpretationOutcome;
+    let usageId: number | null;
+    if (checkpointed) {
+      // Model yaniti onceki denemede alinmis ve kaydedilmis: Gemini TEKRAR cagrilmaz.
+      attempts = 0;
+      await settleBudget();
+      outcome = checkpointed;
+      usageId = checkpointUsageId;
+    } else {
+      if (turnLease && modelAllowed) {
+        const begin = await beginModelCall(db, turnLease).catch(() => "ok" as const);
+        if (begin === "cap") {
+          // Checkpoint oncesi cokme tekrari tavana ulasti: deterministik yedek, yeni cagri yok.
+          modelAllowed = false;
+          blockedReason = "turn_limit";
+        }
+      }
+      attempts = null;
+      const interpreted = await timer.time("gemini", () =>
+        interpretTurn(input.interpreter, request, { modelAllowed, blockedReason }),
+      );
+      outcome = interpreted;
+      attempts = interpreted.calls.length;
+      await settleBudget();
+      // Kural 9: ucret olustu; satirlar yanit yazimindan BAGIMSIZ ve hemen yazilir. Checkpoint
+      // varsa ayni islemde (kira kaybedilse de maliyet yazilir).
+      const checkpoint = turnLease ? turnCheckpointOf(interpreted) : null;
+      if (turnLease && checkpoint) {
+        const saved = await checkpointIntent(
+          db,
+          turnLease,
+          checkpoint,
+          turnUsageRows(input.userId, interpreted.calls),
+          { kind: "stage", payload: { stage: "interpreted" } },
+        ).catch(() => null);
+        usageId = saved
+          ? saved.usageId
+          : await recordTurnUsage(db, input.userId, interpreted.calls);
+      } else {
+        usageId = await recordTurnUsage(db, input.userId, interpreted.calls);
+      }
+      const failureLog = chatTurnFailureLog(interpreted);
+      if (failureLog) console.error(failureLog);
+    }
 
     try {
-      return await persistTurn();
+      const result = await persistTurn();
+      if (turnLease) await closeTurn(turnLease, result);
+      return result;
     } finally {
       // Tur sonucu basina tek hata olayi (karar 0099), `api_usage` satirina bagli. Yanit
       // yazimi basarisiz olsa da model hatasi gercektir; kayit sinirli sureli, asla
@@ -1568,6 +1682,32 @@ async function runPendingTurn(
           return { status: "answered", source: "fallback", action: "search" };
         }),
       );
+    }
+
+    /** Karar 0233: tur kaydini kapatir; hata kullanici yanitini etkilemez. */
+    async function closeTurn(turnLeaseValue: TurnLease, result: ProcessTurnResult): Promise<void> {
+      const answered = result.status === "answered";
+      const outcomeName: TurnOutcome = answered
+        ? result.action === "clarify"
+          ? "clarify"
+          : result.action === "answer"
+            ? "answered"
+            : "ok"
+        : "failed";
+      await transitionTurn(
+        db,
+        turnLeaseValue,
+        {
+          route:
+            request.resultFacts && request.resultFacts.length > 0
+              ? "product_question"
+              : "free_text",
+          state: answered ? "done" : "failed",
+          outcome: outcomeName,
+          ...(answered ? { assistantMessageSeq: lastSeq + 1 } : {}),
+        },
+        { kind: "done", payload: { outcome: outcomeName } },
+      ).catch(() => console.error("[sohbet] turn close failed"));
     }
 
     function persistTurn(): Promise<ProcessTurnResult> {

@@ -83,6 +83,7 @@ export interface TurnRow {
   modelCalls: number;
   cancelRequested: boolean;
   intent: Record<string, unknown> | null;
+  intentUsageId: number | null;
   lastEventSeq: number;
   outcome: TurnOutcome | null;
   finished: boolean;
@@ -102,6 +103,7 @@ interface RawTurn extends Record<string, unknown> {
   model_calls: number;
   cancel_requested_at: Date | string | null;
   intent: Record<string, unknown> | null;
+  intent_usage_id: string | number | null;
   last_event_seq: number;
   outcome: TurnOutcome | null;
   finished_at: Date | string | null;
@@ -120,6 +122,7 @@ function toTurn(row: RawTurn): TurnRow {
     modelCalls: Number(row.model_calls),
     cancelRequested: row.cancel_requested_at !== null,
     intent: row.intent,
+    intentUsageId: row.intent_usage_id === null ? null : Number(row.intent_usage_id),
     lastEventSeq: Number(row.last_event_seq),
     outcome: row.outcome,
     finished: row.finished_at !== null,
