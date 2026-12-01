@@ -148,6 +148,8 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
       "classifier_scope",
       // Karar 0231: magaza basina yayin kotasi (`/yonetim/katalog/yayin`).
       "catalog_publish_setting",
+      // Plan F2 (0129): kategori facet profili; gece isi yazar, netlestirme okur; panel yok (CLI).
+      "category_facet_profile",
     ],
     status: "visible",
     adminPaths: [
