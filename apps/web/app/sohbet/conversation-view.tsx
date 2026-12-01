@@ -1,8 +1,10 @@
 import {
+  ensureTurn,
   hasChatImageConsent,
   isChatAnswerEnabled,
   isChatDiscoveryEnabled,
   isChatImageEnabled,
+  isChatTurnV3Enabled,
   isChatUxV2Enabled,
   loadConversation,
 } from "@arilla/core";
@@ -39,6 +41,19 @@ export async function ConversationView({
     last?.role === "assistant" && last.kind === "clarify" ? view.pendingQuestion : null;
   const lastUser = [...view.messages].reverse().find((m) => m.role === "user" && m.kind === "text");
 
+  // Karar 0233: güncel aramanın turu (son asistan arama mesajından önceki kullanıcı mesajı).
+  const latestSearch = [...view.messages]
+    .reverse()
+    .find((m) => m.role === "assistant" && m.kind === "search");
+  const actionTarget =
+    isChatTurnV3Enabled() && latestSearch && !view.awaitingReply
+      ? {
+          conversationId: view.id,
+          turnId: (await ensureTurn(getDatabase(), view.id, latestSearch.seq - 1)).id,
+          stateVersion: latestSearch.seq - 1,
+        }
+      : null;
+
   const imageEnabled = isChatImageEnabled();
   const imageConsent = imageEnabled && (await hasChatImageConsent(getDatabase(), userId));
 
@@ -59,6 +74,7 @@ export async function ConversationView({
         uxV2={isChatUxV2Enabled()}
         answerEnabled={isChatAnswerEnabled(userId)}
         openParam={ac}
+        actionTarget={actionTarget}
       />
     </ChatInteractive>
   );
