@@ -48,6 +48,12 @@ import { parseQueryText } from "../search/parse-query.ts";
 import { providerCallsToday } from "../search/query-interpretation.ts";
 import type { SortMode } from "../search/types.ts";
 import {
+  type ActionRejection,
+  applyAction,
+  parseActionEnvelope,
+  validateAction,
+} from "./actions.ts";
+import {
   looksLikeResultQuestion,
   RESULT_FACT_LIMIT,
   type ResultFact,
@@ -65,6 +71,7 @@ import {
   isChatAnswerEnabled,
   isChatImageEnabled,
   isChatLinkEnabled,
+  isChatTurnV3Enabled,
   isChatUxV2Enabled,
   MAX_USER_MESSAGES_PER_CONVERSATION,
   USER_MESSAGE_MAX,
@@ -96,6 +103,7 @@ import { type ChatLinkPayload, parseChatLinkPayload } from "./link.ts";
 import { planLinkTurn } from "./link-turn.ts";
 import { searchByIntent } from "./search-adapter.ts";
 import { type ChatTimings, createChatTimer, logChatTimings } from "./timing.ts";
+import { acquireTurnLease, ensureTurn, supersedeOlderTurns, transitionTurn } from "./turn-store.ts";
 import { type ChatViewTab, factSortFor, parseViewTab, resolveViewTab } from "./view-tab.ts";
 
 export type ChatInputRequest =
@@ -866,6 +874,176 @@ export async function restoreSearch(
         })
         .where(eq(conversation.id, row.id));
       return { status: "restored", seq: assistantSeq };
+    });
+  } catch (error) {
+    if (consumed) await releaseChatMessageQuota(input.userId, quotaOptions);
+    throw error;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Yapilandirilmis aksiyon turu (karar 0233, CHAT_TURN_V3)
+// ---------------------------------------------------------------------------
+
+export type ChatActionResult =
+  /** Niyet degisti: yeni kullanici + asistan arama mesaji yazildi; model cagrilmadi. */
+  | { status: "applied"; seq: number; turnId: string }
+  /** Gorunum degisimi: yeni tur yok, cagiran gorunumu acar (tum sonuclar / guncel sonuclar). */
+  | { status: "view"; view: "show_all" | "refresh_results" }
+  /** Urun araci: yeni tur yok, cagiran araci acar (karsilastirma / benzerleri). */
+  | { status: "tool"; tool: "compare" | "similar_to"; productIds: number[] }
+  | { status: "rejected"; reason: ActionRejection }
+  | { status: "invalid_input" }
+  | { status: "duplicate" }
+  | { status: "busy" }
+  | { status: "rate_limited" }
+  | { status: "conversation_full" }
+  | { status: "disabled" }
+  | { status: "not_found" };
+
+/** Aksiyon turunun asistan metni; model cagrilmaz (sabit; docs/copy.md `chat.action_applied`). */
+export const ACTION_ASSISTANT_TEXT = "Tercihini uyguladım; aşağıda güncel sonuçlar var.";
+
+/**
+ * Yapilandirilmis aksiyon (karar 0233): cip ya da takip onerisi Turkce metne cevrilip modele
+ * GITMEZ. Zarf dogrulanir, niyet deterministik guncellenir; `restoreSearch` ile ayni guvenceler
+ * (sahiplik + satir kilidi, istek anahtari, mesgul, kota, konusma tavani) altinda yeni kullanici +
+ * asistan arama mesaji yazilir. Tur `chat_turn`a `structured_action` olarak dusulur; onceki acik
+ * turlar `superseded` olur. Gorunum ve urun araci aksiyonlari mesaj yazmaz, kota tuketmez.
+ */
+export async function submitChatAction(
+  db: Database,
+  input: { userId: number; conversationId: string; envelope: unknown; requestKey?: string },
+  quotaOptions: ChatQuotaOptions = {},
+): Promise<ChatActionResult> {
+  if (!isChatTurnV3Enabled()) return { status: "disabled" };
+  if (!isUuid(input.conversationId)) return { status: "not_found" };
+  const envelope = parseActionEnvelope(input.envelope);
+  if (!envelope) return { status: "invalid_input" };
+  const requestKey = requestKeyOrNull(input.requestKey);
+  let consumed = false;
+  try {
+    return await db.transaction(async (tx): Promise<ChatActionResult> => {
+      const [row] = await tx
+        .select()
+        .from(conversation)
+        .where(
+          and(eq(conversation.id, input.conversationId), eq(conversation.userId, input.userId)),
+        )
+        .for("update");
+      if (!row) return { status: "not_found" };
+      if (requestKey !== null && (await requestKeyExists(tx, row.id, requestKey))) {
+        return { status: "duplicate" };
+      }
+      const [last] = await tx
+        .select({ role: chatMessage.role })
+        .from(chatMessage)
+        .where(and(eq(chatMessage.conversationId, row.id), eq(chatMessage.seq, row.messageCount)));
+      const leaseActive = row.processingUntil !== null && row.processingUntil > new Date();
+      if (last?.role === "user" || leaseActive) return { status: "busy" };
+
+      // Gecerli niyetin turu: son asistan arama mesajindan onceki kullanici mesaji.
+      const latest = await tx.execute<{ seq: number | null }>(sql`
+        SELECT max(seq)::int AS seq FROM chat_message
+         WHERE conversation_id = ${row.id} AND role = 'assistant' AND kind = 'search'
+      `);
+      const searchSeq = latest.rows[0]?.seq ?? null;
+      const currentStateVersion = searchSeq === null ? null : searchSeq - 1;
+      const txDb = tx as unknown as Database;
+      const turn =
+        currentStateVersion === null ? null : await ensureTurn(txDb, row.id, currentStateVersion);
+      if (turn && envelope.action.kind !== "new_search" && envelope.sourceTurnId !== turn.id) {
+        return { status: "rejected", reason: "stale" };
+      }
+      const snapshotIds = turn
+        ? await tx.execute<{ product_id: string }>(sql`
+            SELECT DISTINCT (e->>'productId')::bigint::text AS product_id
+              FROM chat_turn_result r, jsonb_array_elements(r.items) e
+             WHERE r.turn_id = ${turn.id}::uuid AND r.state = 'ready'
+          `)
+        : null;
+      const intent = parseStoredIntent(row.currentSearchIntent);
+      const verdict = validateAction(envelope, {
+        intent,
+        currentStateVersion,
+        snapshotProductIds: snapshotIds
+          ? new Set(snapshotIds.rows.map((r) => Number(r.product_id)))
+          : null,
+      });
+      if (!verdict.ok) return { status: "rejected", reason: verdict.reason };
+
+      const effect = applyAction(intent, envelope.action);
+      if (effect.kind === "view") return { status: "view", view: effect.view };
+      if (effect.kind === "tool") {
+        return { status: "tool", tool: effect.tool, productIds: effect.productIds };
+      }
+      if (intent && JSON.stringify(intent) === JSON.stringify(effect.intent)) {
+        return { status: "rejected", reason: "invalid" };
+      }
+
+      const userMessages = await tx.execute(sql`
+        SELECT count(*)::int AS n FROM chat_message
+         WHERE conversation_id = ${row.id} AND role = 'user'
+      `);
+      if (
+        ((userMessages.rows[0] as { n?: number } | undefined)?.n ?? 0) >=
+        MAX_USER_MESSAGES_PER_CONVERSATION
+      ) {
+        return { status: "conversation_full" };
+      }
+      const quota = await consumeChatMessageQuota(tx, input.userId, quotaOptions);
+      if (!quota.allowed) return { status: "rate_limited" };
+      if (quota.consumed) consumed = true;
+
+      const userSeq = row.messageCount + 1;
+      const assistantSeq = userSeq + 1;
+      await tx.insert(chatMessage).values({
+        conversationId: row.id,
+        seq: userSeq,
+        role: "user",
+        kind: "text",
+        content: envelope.label.slice(0, USER_MESSAGE_MAX),
+        payload: { action: envelope.action, actionSource: envelope.source },
+        clientRequestId: requestKey,
+      });
+      await tx.insert(chatMessage).values({
+        conversationId: row.id,
+        seq: assistantSeq,
+        role: "assistant",
+        kind: "search",
+        content: ACTION_ASSISTANT_TEXT,
+        payload: { intent: effect.intent, source: null, fromAction: envelope.action.kind },
+      });
+      await tx
+        .update(conversation)
+        .set({
+          currentSearchIntent: effect.intent as unknown as Record<string, unknown>,
+          pendingQuestion: null,
+          messageCount: assistantSeq,
+          processingUntil: null,
+          lastMessageAt: sql`now()`,
+          updatedAt: sql`now()`,
+        })
+        .where(eq(conversation.id, row.id));
+
+      await supersedeOlderTurns(txDb, row.id, userSeq);
+      const created = await ensureTurn(txDb, row.id, userSeq);
+      const lease = await acquireTurnLease(txDb, created.id, "action", 30);
+      if (lease) {
+        await transitionTurn(
+          txDb,
+          lease,
+          {
+            route: "structured_action",
+            intent: effect.intent as unknown as Record<string, unknown>,
+            assistantMessageSeq: assistantSeq,
+            state: "done",
+            outcome: "ok",
+          },
+          { kind: "done", payload: { route: "structured_action", action: envelope.action.kind } },
+        );
+      }
+      return { status: "applied", seq: assistantSeq, turnId: created.id };
     });
   } catch (error) {
     if (consumed) await releaseChatMessageQuota(input.userId, quotaOptions);

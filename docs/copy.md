@@ -862,6 +862,16 @@ Kaynak ürünün fiyatı yalnızca sayfanın yapılandırılmış verisinden gel
 yazılır; fiyatsız kaynakta fiyat gösterilmez. Mağaza bağlantısı yalnızca
 `/git/<offerId>?surface=search` ile verilir.
 
+## Sohbette yapılandırılmış aksiyon (karar 0233)
+
+Kaynak: `packages/core/src/chat/service.ts` (`ACTION_ASSISTANT_TEXT`). Bayrak: `CHAT_TURN_V3`
+(varsayılan kapalı). Çip ya da takip önerisinin etiketi kullanıcı mesajı olarak yazılır; model
+çağrılmaz.
+
+| Anahtar | Metin |
+| --- | --- |
+| `chat.action_applied` | Tercihini uyguladım; aşağıda güncel sonuçlar var. |
+
 ## Sohbette fotoğraf izni (karar 0101, 0105)
 
 Kaynak: `apps/web/app/sohbet/chat-image-consent-copy.ts`. Metin değişince `CHAT_IMAGE_CONSENT_VERSION` artar.
