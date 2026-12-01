@@ -540,6 +540,7 @@ export async function submitCollectionBatch(
               groupExternalId: r.groupExternalId,
               variantExternalId: r.variantExternalId,
               basketPriceMinor: r.basketPriceMinor,
+              attributes: r.attributes,
               sourcePage: r.sourcePage,
             })),
           )

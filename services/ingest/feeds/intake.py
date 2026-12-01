@@ -75,6 +75,8 @@ TRENDYOL_FEED_CONFIG: dict[str, Any] = {
         "group_id",
         "basket_price",
     ],
+    # Nesne degerli parametreler (karar 0232): 100 karakter kirpmasi uygulanmaz, JSON olarak kalir.
+    "keep_object_params": ["specs"],
     "required_fields": ["external_id", "title", "url", "price", "currency"],
     # Trendyol'dan stok TOPLANMAZ. Bilinmeyen stok "stokta yok" (false) yazilip urun aramada
     # cezalandirilmaz/"stokta yok" denmez: katalogun kullanilabilirlik bilgisi olmayan
@@ -109,7 +111,7 @@ PENDING = """
 SELECT id, external_id, title, url, price_minor, list_price_minor, currency, in_stock,
        image_url, brand, category_raw, seller_external_id, gtin, found_via, source_observed_at,
        seller_name, variant_label,
-       image_urls, group_external_id, variant_external_id, basket_price_minor
+       image_urls, group_external_id, variant_external_id, basket_price_minor, attributes
   FROM catalog_intake_record
  WHERE run_id = %s AND merged_at IS NULL
  ORDER BY id
@@ -246,13 +248,16 @@ def to_feed_row(row: tuple[Any, ...], *, unknown_stock_available: bool = False) 
     if variant_label:
         param["variant"] = variant_label[:100]
     if extended:
-        image_urls, group_id, variant_id, basket = (list(extended) + [None] * 4)[:4]
+        image_urls, group_id, variant_id, basket, specs = (list(extended) + [None] * 5)[:5]
         if isinstance(image_urls, list) and image_urls:
             record["images"] = [u for u in image_urls if isinstance(u, str)][:6]
         if group_id:
             param["group_id"] = str(group_id)
         if variant_id:
             param["variant_id"] = str(variant_id)
+        # Urun ozellikleri (satici beyani, karar 0232): tek `specs` anahtari (nesne), guvenilir degil.
+        if isinstance(specs, dict) and specs:
+            param["specs"] = {str(k)[:80]: str(v)[:200] for k, v in list(specs.items())[:40]}
         # Kosullu sepet fiyati satis fiyatindan AYRI tasinir; price/price_point'a girmez.
         if basket is not None and int(basket) < int(price):
             param["basket_price"] = _money(int(basket))

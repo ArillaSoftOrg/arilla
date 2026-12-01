@@ -82,7 +82,7 @@ export const collectionTemplate = pgTable("collection_template", {
   source: text("source").notNull(),
   name: text("name").notNull(),
   urls: text("urls").array().notNull(),
-  /** 0125 (karar 0230): HB sorgu sablonu; urls ile birlikte dolu olamaz. */
+  /** 0127 (karar 0232): HB sorgu sablonu; urls ile birlikte dolu olamaz. */
   queries: text("queries").array().notNull().default([]),
   pagesPerList: smallint("pages_per_list").notNull().default(1),
   enabled: boolean("enabled").notNull().default(true),
@@ -169,6 +169,8 @@ export const catalogIntakeRecord = pgTable("catalog_intake_record", {
   foundVia: text("found_via"),
   // 0079 (karar 0118): Trendyol alanlari; Hepsiburada yazmaz.
   imageUrls: jsonb("image_urls").$type<string[]>(),
+  /** 0127 (karar 0232): urun ozellikleri (satici beyani). */
+  attributes: jsonb("attributes").$type<Record<string, string>>(),
   groupExternalId: text("group_external_id"),
   variantExternalId: text("variant_external_id"),
   /** Sepette uygulanan KOSULLU fiyat; satis fiyati degildir (price_minor'a girmez). */

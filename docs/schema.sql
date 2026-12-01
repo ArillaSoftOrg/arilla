@@ -2958,7 +2958,7 @@ CREATE TABLE collection_template (
     source          TEXT        NOT NULL REFERENCES collection_source(source),
     name            TEXT        NOT NULL CHECK (char_length(name) BETWEEN 1 AND 80),
     urls            TEXT[]      NOT NULL,
-    -- 0125 (karar 0230): HB sorgu sablonu. Ya urls (1-500) ya queries (1-5000), ikisi birden degil.
+    -- 0127 (karar 0232): HB sorgu sablonu. Ya urls (1-500) ya queries (1-5000), ikisi birden degil.
     queries         TEXT[]      NOT NULL DEFAULT '{}',
     pages_per_list  SMALLINT    NOT NULL DEFAULT 1 CHECK (pages_per_list BETWEEN 1 AND 10),
     enabled         BOOLEAN     NOT NULL DEFAULT TRUE,
@@ -3142,6 +3142,9 @@ CREATE TABLE catalog_intake_record (
     variant_external_id TEXT       CHECK (variant_external_id IS NULL OR variant_external_id ~ '^[0-9A-Za-z_-]{1,100}$'),
     -- Sepette uygulanan KOSULLU fiyat; satis fiyati DEGILDIR (price_minor/price_point'a girmez).
     basket_price_minor BIGINT      CHECK (basket_price_minor IS NULL OR basket_price_minor > 0),
+    -- 0127 (karar 0232): urun ozellikleri (satici beyani; anahtar -> metin, <= 40 cift, <= 8 KB).
+    attributes         JSONB       CHECK (attributes IS NULL OR (jsonb_typeof(attributes) = 'object'
+                                          AND pg_column_size(attributes) <= 8192)),
     source_page        TEXT        CHECK (source_page IS NULL OR source_page IN ('search_page', 'product_page', 'listing_page')),
     source_observed_at TIMESTAMPTZ NOT NULL,
     received_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
