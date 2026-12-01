@@ -133,6 +133,51 @@ SELECT detail->>'gate_cursor' FROM job_run
 """
 
 
+#: Kosu basina yayin kotasinin sinirlari ve varsayilani (karar 0231). Sinirlar
+#: `catalog_publish_setting` CHECK'i ve `packages/core/src/catalog-publish` ile AYNIDIR.
+PUBLISH_LIMIT_MIN = 1_000
+PUBLISH_LIMIT_MAX = 5_000_000
+DEFAULT_PUBLISH_LIMIT = 1_000_000
+
+_PUBLISH_LIMIT_SETTING_SQL = """
+SELECT s.publish_limit
+  FROM catalog_publish_setting s JOIN merchant m ON m.id = s.merchant_id
+ WHERE m.slug = %s
+"""
+
+
+def publish_limit_setting(conn: psycopg.Connection, merchant: str) -> int | None:
+    """Yonetimden ayarlanan kota (karar 0231); yoksa None.
+
+    Okunamazsa (tablo henuz yok, gecici hata) None doner ve kosu komut satiri degeriyle surer:
+    ayar okunamadi diye gece hatti durmaz. Sinir disi deger (CHECK'e ragmen) yok sayilir.
+    """
+    try:
+        with conn.cursor() as cur:
+            cur.execute(_PUBLISH_LIMIT_SETTING_SQL, (merchant,))
+            row = cur.fetchone()
+        conn.commit()
+    except psycopg.Error as error:
+        conn.rollback()
+        logger.warning(
+            "yayin kotasi ayari okunamadi (%s); komut satiri gecerli", type(error).__name__
+        )
+        return None
+    if row is None or row[0] is None:
+        return None
+    value = int(row[0])
+    return value if PUBLISH_LIMIT_MIN <= value <= PUBLISH_LIMIT_MAX else None
+
+
+def resolve_publish_limit(setting: int | None, cli: int | None) -> tuple[int, str]:
+    """Gecerli kota ve kaynagi: yonetim ayari > komut satiri > varsayilan (karar 0231)."""
+    if setting is not None:
+        return setting, "admin"
+    if cli is not None:
+        return cli, "cli"
+    return DEFAULT_PUBLISH_LIMIT, "default"
+
+
 class AutoBusy(Exception):
     """Calisma baslamadi: baska yazar var ya da pencere/disk uygun degil."""
 
@@ -146,7 +191,7 @@ class AutoOptions:
     merchant: str = "aliexpress"
     #: Tum kosunun duvar saati butcesi. Zamanlayici `TimeoutStartSec`inin altinda kalmali.
     max_seconds: float = 8_400.0
-    publish_limit: int = 300_000
+    publish_limit: int = DEFAULT_PUBLISH_LIMIT
     #: None = kaynagin kendi tazelik siniri (karar 0220); verilirse yalniz sikilastirir.
     stale_days: int | None = None
     allow_foreign: bool = False

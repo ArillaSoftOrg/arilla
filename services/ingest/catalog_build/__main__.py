@@ -40,6 +40,7 @@ import argparse
 import logging
 import signal
 import sys
+from dataclasses import replace
 from datetime import UTC, datetime
 
 import psycopg
@@ -178,6 +179,14 @@ def _auto(args: argparse.Namespace) -> int:
             database_url(), application_name="arilla-ingest:auto_guard", autocommit=True
         ) as guard_conn:
             own = [conn.info.backend_pid, guard_conn.info.backend_pid]
+            # Karar 0231: yonetimdeki magaza kotasi komut satirindakinin yerine gecer.
+            limit, limit_source = auto_mod.resolve_publish_limit(
+                auto_mod.publish_limit_setting(guard_conn, args.merchant), args.publish_limit
+            )
+            opts = replace(opts, publish_limit=limit)
+            run.detail["publish_limit"] = limit
+            run.detail["publish_limit_source"] = limit_source
+            print(f"yayin kotasi {limit} ({limit_source})")
             guard = auto_mod.Guard(
                 lambda starting: auto_mod.environment_reason(
                     guard_conn, own, opts, datetime.now(UTC), starting=starting
@@ -277,7 +286,12 @@ def main(argv: list[str] | None = None) -> int:
     p_auto.add_argument("--allow-foreign", action="store_true")
     p_auto.add_argument("--require-category", action="store_true")
     p_auto.add_argument("--stale-days", type=int, default=None)
-    p_auto.add_argument("--publish-limit", type=int, default=300_000)
+    p_auto.add_argument(
+        "--publish-limit",
+        type=int,
+        default=None,
+        help="yonetimde magaza kotasi yoksa gecerli (karar 0231); varsayilan 1000000",
+    )
     p_auto.add_argument("--max-seconds", type=float, default=8_400.0)
     p_auto.add_argument("--rescan-days", type=int, default=7)
     p_auto.add_argument("--sleep-ms", type=int, default=100)

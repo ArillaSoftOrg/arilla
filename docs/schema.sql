@@ -3335,3 +3335,16 @@ CREATE TABLE email_setting (
     updated_by            BIGINT      REFERENCES app_user(id) ON DELETE SET NULL,
     updated_at            TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- ---------------------------------------------------------------------------
+-- KATALOG YAYIN KOTASI (0126, karar 0231)
+-- ---------------------------------------------------------------------------
+
+-- Magaza basina `catalog_build auto` yayin kotasi (kosu basina en fazla yayinlanan urun). Satir
+-- varsa komut satirindaki `--publish-limit`in yerine gecer; yoksa komut satiri gecerlidir.
+CREATE TABLE catalog_publish_setting (
+    merchant_id    BIGINT      PRIMARY KEY REFERENCES merchant(id),
+    publish_limit  INTEGER     NOT NULL CHECK (publish_limit BETWEEN 1000 AND 5000000),
+    updated_by     BIGINT      REFERENCES app_user(id) ON DELETE SET NULL,
+    updated_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+);

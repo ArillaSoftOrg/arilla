@@ -140,6 +140,8 @@ export type AdminAction =
   | "links.deactivate"
   /** Karar 0222: e-posta anahtarları; önce/sonra yalnızca anahtar değerleri (kişisel veri yok). */
   | "email_settings.update"
+  /** Karar 0231: magaza basina katalog yayin kotasi; once/sonra yalniz sayi (hedef: merchant). */
+  | "catalog_publish.limit_update"
   /** Katalog toplama (karar 0117): kosu rezervasyonu ve kapanisi; urun icerigi YAZILMAZ. */
   | "catalog_collection.start"
   // Karar 0220: yonetici tarayicisindaki zamanlayicinin actigi haftalik yenileme.

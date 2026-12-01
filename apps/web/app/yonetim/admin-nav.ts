@@ -78,6 +78,13 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
           "Tüm kaynaklar tek sayfada (Hepsiburada, Trendyol…): şablon, kota ve zamanlanmış toplama.",
       },
       {
+        href: "/yonetim/katalog/yayin",
+        label: "Katalog yayını",
+        capability: "catalog.write",
+        description:
+          "Gece katalog işinin koşu başına yayına aldığı ürün sayısı (mağaza başına kota).",
+      },
+      {
         href: "/yonetim/katalog/kalite",
         label: "Katalog kalitesi",
         capability: "catalog.read",
