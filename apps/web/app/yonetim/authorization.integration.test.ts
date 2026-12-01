@@ -286,6 +286,12 @@ const PAGES: { name: string; admin: boolean; call: () => Promise<unknown> }[] = 
     admin: false,
     call: async () => (await import("./katalog/teklifler/page.tsx")).default(sp({})),
   },
+  // Karar 0231: katalog yayin kotasi (catalog.write, yalnizca yonetici).
+  {
+    name: "/yonetim/katalog/yayin",
+    admin: true,
+    call: async () => (await import("./katalog/yayin/page.tsx")).default(sp({})),
+  },
   {
     name: "/yonetim/katalog/toplama",
     admin: true,
@@ -1079,6 +1085,14 @@ const ACTIONS: ActionCase[] = [
     name: "saveEmailSettingsAction",
     moderator: false,
     call: async () => (await import("./eposta/actions.ts")).saveEmailSettingsAction(new FormData()),
+  },
+  // Karar 0231: bos form gecersiz magaza ile reddedilir; kota degismez.
+  {
+    module: "katalog/yayin",
+    name: "saveCatalogPublishLimitAction",
+    moderator: false,
+    call: async () =>
+      (await import("./katalog/yayin/actions.ts")).saveCatalogPublishLimitAction(new FormData()),
   },
   {
     module: "erken-erisim",
