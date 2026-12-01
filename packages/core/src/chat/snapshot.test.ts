@@ -7,6 +7,7 @@ import {
   intentHash,
   itemsFromSnapshot,
   SNAPSHOT_SEARCH_VERSION,
+  searchResultFromSnapshot,
   snapshotFromSearch,
 } from "./snapshot.ts";
 
@@ -116,5 +117,21 @@ describe("snapshotFromSearch / itemsFromSnapshot", () => {
   it("intent hash is stable and changes with the intent", () => {
     expect(intentHash(intent)).toBe(intentHash({ ...intent }));
     expect(intentHash(intent)).not.toBe(intentHash({ ...intent, priceMax: 25000 }));
+  });
+});
+
+describe("searchResultFromSnapshot", () => {
+  it("rebuilds the result block input from the stored snapshot (no live search)", () => {
+    const intent = emptyIntent("laptop");
+    const data = snapshotFromSearch(result([item(1), item(2)], { truncated: true }), intent, null);
+    const rebuilt = searchResultFromSnapshot(
+      { ...data, turnId: "t", viewKey: "secilen:1", completedAt: new Date() },
+      [],
+    );
+    expect(rebuilt.outcome.mode).toBe("results");
+    expect(rebuilt.outcome.items.map((i) => i.productId)).toEqual([1, 2]);
+    expect(rebuilt.outcome.items[0]?.match.tier).toBe("exact");
+    expect(rebuilt.outcome.trace.truncated).toBe(true);
+    expect(rebuilt.droppedForPrice).toBe(0);
   });
 });

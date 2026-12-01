@@ -205,3 +205,57 @@ export async function ensureViewSnapshot(
   const saved = await readSnapshot(db, input.turnId, input.viewKey);
   return saved ? { status: "ready", snapshot: saved, computed: true } : { status: "busy" };
 }
+
+const SEARCH_MODES = new Set(["results", "fallback", "empty"]);
+
+/**
+ * Snapshot -> mevcut sonuc blogu girdisi (`IntentSearchResult` bicimi). Render degismez; kartlar
+ * canli katalog yerine snapshot'tan gelir. `notes` niyet + sozlukten yeniden hesaplanir (saf).
+ */
+export function searchResultFromSnapshot(
+  snapshot: SnapshotRow,
+  notes: IntentSearchResult["notes"],
+): IntentSearchResult {
+  const versions = snapshot.versions as Record<string, unknown>;
+  const items = itemsFromSnapshot(snapshot);
+  const rawMode = typeof versions.mode === "string" ? versions.mode : null;
+  const mode = (
+    rawMode && SEARCH_MODES.has(rawMode) ? rawMode : items.length > 0 ? "results" : "empty"
+  ) as IntentSearchResult["outcome"]["mode"];
+  const stage = (
+    typeof versions.stage === "string" ? versions.stage : "exact"
+  ) as IntentSearchResult["outcome"]["trace"]["stage"];
+  const relaxed = (
+    Array.isArray(versions.relaxed) ? versions.relaxed : []
+  ) as IntentSearchResult["relaxed"];
+  const dropped = typeof versions.dropped_for_price === "number" ? versions.dropped_for_price : 0;
+  return {
+    outcome: {
+      mode,
+      items: items.map((item) => ({
+        ...item,
+        match: { tier: "exact", score: 1, stage, relaxed: [], missing: [] },
+      })),
+      total: snapshot.total,
+      ...(snapshot.totalKind === "at_least" ? { totalCapped: true } : {}),
+      sort: (typeof versions.sort === "string"
+        ? versions.sort
+        : "balanced") as IntentSearchResult["outcome"]["sort"],
+      trace: {
+        queryNorm: "",
+        provider: "snapshot",
+        stage,
+        stagesTried: [stage],
+        mode,
+        resultCount: items.length,
+        fallbackReason: null,
+        relaxed,
+        latencyMs: 0,
+        truncated: snapshot.outcome === "partial",
+      },
+    },
+    droppedForPrice: dropped,
+    notes,
+    relaxed,
+  };
+}
