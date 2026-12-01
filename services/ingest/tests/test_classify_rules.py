@@ -326,6 +326,21 @@ def test_confirmed_source_map_keeps_priority_over_cues_but_not_over_strong_confl
     assert d.category_path is None and d.detail == "source_title_conflict"
 
 
+def test_whole_desktop_stays_in_computer_despite_ssd_in_title() -> None:
+    for raw in ("Masaüstü Bilgisayar", "All-in-One Monitor PC"):
+        facts = ProductFacts(
+            title="HP Pavilion i5 16GB 512GB SSD Windows 11 Masaüstü Bilgisayar",
+            kept_brand=False,
+            kept_category_path=None,
+            brand_raw=None,
+            merchant_name="Trendyol",
+            source=SourceVerdict("elektronik/bilgisayar", 85, "suggested"),
+            source_raw=raw,
+        )
+        d = decide(facts)
+        assert (d.category_path, d.category_basis) == ("elektronik/bilgisayar", "source"), raw
+
+
 def test_trendyol_leaf_names_map_to_device_categories() -> None:
     expected = {
         "Oyuncu Dizüstü Bilgisayarı": "elektronik/bilgisayar/dizustu",
