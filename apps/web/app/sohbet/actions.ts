@@ -17,6 +17,7 @@ import {
   isChatDiscoveryEnabled,
   isChatImageEnabled,
   isChatLinkEnabled,
+  isChatTurnV3Enabled,
   isChatUxV2Enabled,
   isRedisUnavailableError,
   isUuid,
@@ -31,6 +32,7 @@ import {
   restoreSearch,
   setExplanationFeedback,
   setResultFeedback,
+  submitChatAction,
   submitUserMessage,
 } from "@arilla/core";
 import type { PublicError } from "@arilla/core/errors";
@@ -537,6 +539,67 @@ export async function restoreSearchAction(
   } catch (error) {
     if (isRedisUnavailableError(error)) return { status: "unavailable" };
     console.error("[sohbet] restore failed", error instanceof Error ? error.name : "unknown");
+    return { status: "unavailable" };
+  }
+}
+
+export type ChatActionStatus =
+  | "applied"
+  | "busy"
+  | "rate_limited"
+  | "conversation_full"
+  | "stale"
+  | "rejected"
+  | "unavailable";
+
+/**
+ * Yapılandırılmış aksiyon (karar 0233, `CHAT_TURN_V3`): çip metne çevrilip modele gitmez. İstemci
+ * yalnızca zarfı ve tekilleştirme anahtarını gönderir; doğrulama ve niyet güncellemesi çekirdekte
+ * (`submitChatAction`). Görünüm ve ürün aracı aksiyonları bu yoldan gelmez (`rejected`).
+ */
+export async function sendChatActionAction(
+  conversationId: string,
+  envelope: unknown,
+  requestKey: string,
+): Promise<{ status: ChatActionStatus }> {
+  const user = await verifySession();
+  if (!isChatDiscoveryEnabled() || !isChatTurnV3Enabled() || !user || !canAccessProduct(user)) {
+    return { status: "unavailable" };
+  }
+  if (
+    typeof conversationId !== "string" ||
+    !isUuid(conversationId) ||
+    typeof requestKey !== "string" ||
+    !isValidRequestKey(requestKey)
+  ) {
+    return { status: "rejected" };
+  }
+  try {
+    const result = await submitChatAction(getDatabase(), {
+      userId: user.id,
+      conversationId,
+      envelope,
+      requestKey,
+    });
+    switch (result.status) {
+      case "applied":
+      case "duplicate":
+        // Aynı tıklama zaten işlendi (çift tıklama): kullanıcıya başarı gibi görünür.
+        return { status: "applied" };
+      case "busy":
+      case "rate_limited":
+      case "conversation_full":
+        return { status: result.status };
+      case "rejected":
+        return { status: result.reason === "stale" ? "stale" : "rejected" };
+      case "disabled":
+        return { status: "unavailable" };
+      default:
+        return { status: "rejected" };
+    }
+  } catch (error) {
+    if (isRedisUnavailableError(error)) return { status: "unavailable" };
+    console.error("[sohbet] action failed", error instanceof Error ? error.name : "unknown");
     return { status: "unavailable" };
   }
 }

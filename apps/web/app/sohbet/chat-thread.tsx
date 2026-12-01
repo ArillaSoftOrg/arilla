@@ -3,7 +3,7 @@ import { ProductCardSkeleton, VisuallyHidden } from "@arilla/ui";
 import Link from "next/link";
 import { Suspense } from "react";
 import { CHAT_COPY } from "./chat-copy.ts";
-import { ChatIntentControls } from "./chat-intent-controls.tsx";
+import { type ChatActionTarget, ChatIntentControls } from "./chat-intent-controls.tsx";
 import { ChatLinkResults } from "./chat-link-results.tsx";
 import { openBlocksHref, parseOpenSeqs, toggleOpenSeqs } from "./chat-open.ts";
 import { RestoreSearchButton } from "./chat-restore-client.tsx";
@@ -58,6 +58,7 @@ export function ChatThread({
   uxV2 = false,
   answerEnabled = false,
   openParam,
+  actionTarget = null,
 }: {
   messages: readonly ChatMessageView[];
   conversationId: string;
@@ -69,6 +70,8 @@ export function ChatThread({
   answerEnabled?: boolean;
   /** `?ac=` ham değeri: açılan eski arama mesajı sıraları (en çok 2). */
   openParam?: string;
+  /** Karar 0233 (`CHAT_TURN_V3`): güncel arama turu; çipler yapılandırılmış aksiyon gönderir. */
+  actionTarget?: ChatActionTarget | null;
 }) {
   const searchSeqs = messages
     .filter((m) => m.role === "assistant" && m.kind === "search")
@@ -126,7 +129,15 @@ export function ChatThread({
               {intent ? (
                 <>
                   {shown.has(message.seq) ? (
-                    <ChatIntentControls intent={intent} chips={intentChips(intent)} />
+                    <ChatIntentControls
+                      intent={intent}
+                      chips={intentChips(intent)}
+                      actionTarget={
+                        actionTarget && actionTarget.stateVersion === message.seq - 1
+                          ? actionTarget
+                          : null
+                      }
+                    />
                   ) : (
                     <ul className={styles.chips} aria-label={CHAT_COPY.usedInSearch}>
                       {intentChips(intent).map((chip) => (

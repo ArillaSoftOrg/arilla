@@ -7,6 +7,8 @@ import {
   IntentSearchTimeoutError,
   intentSearchText,
   isAliExpressImageVariantsEnabled,
+  isChatTurnV3Enabled,
+  loadTurnSearch,
   logChatTimings,
   type SearchIntent,
   searchByIntent,
@@ -296,21 +298,54 @@ export async function ChatResults({
   // çıkardığı niyetin metinsel hâlidir (görsel eki de buna iner; görselin kendisi
   // gitmez). Yalnızca varsayılan sekmede; sekme değişimi yeniden aramaz. Açılan eski blokta
   // internet araması yoktur (ek model çağrısı/maliyet).
-  const webSearch =
-    sort === "secilen" && !compact
-      ? startWebSearch({ kind: "text", text: intentSearchText(intent) })
-      : null;
+  const wantsWebSearch = sort === "secilen" && !compact;
+  const startWeb = () => startWebSearch({ kind: "text", text: intentSearchText(intent) });
+  // Karar 0233 (`CHAT_TURN_V3`): sonuç turun snapshot'ından okunur; arama görünüm başına BİR kez
+  // koşar ve sayfa yenilemesi aramayı (ve ücretli internet aramasını) yeniden başlatmaz.
+  const turnV3 = isChatTurnV3Enabled();
+  let webSearch = wantsWebSearch && !turnV3 ? startWeb() : null;
   let result: Awaited<ReturnType<typeof searchByIntent>>;
   const timer = createChatTimer();
   try {
-    result = await timer.time("search", () =>
-      searchByIntent(getDatabase(), intent, {
-        pageSize: compact ? OLDER_BLOCK_RESULT_LIMIT : CHAT_RESULT_LIMIT,
-        sort: sortModeFor(sort, uxV2),
-        // Karar 0178: gölge olcum yalniz varsayilan sekmede (sekme degisimi ikinci kez olcmez).
-        semanticShadow: sort === "secilen",
-      }),
-    );
+    if (turnV3) {
+      const loaded = await timer.time("search", () =>
+        loadTurnSearch(
+          getDatabase(),
+          {
+            conversationId,
+            assistantSeq: messageSeq,
+            tab: sort,
+            intent,
+            sort: sortModeFor(sort, uxV2),
+            semanticShadow: sort === "secilen",
+          },
+          {
+            // İnternet araması yalnızca bu istek kataloğu aradığında, onunla paralel başlar.
+            onCompute: () => {
+              if (wantsWebSearch) webSearch = startWeb();
+            },
+          },
+        ),
+      );
+      result = compact
+        ? {
+            ...loaded.result,
+            outcome: {
+              ...loaded.result.outcome,
+              items: loaded.result.outcome.items.slice(0, OLDER_BLOCK_RESULT_LIMIT),
+            },
+          }
+        : loaded.result;
+    } else {
+      result = await timer.time("search", () =>
+        searchByIntent(getDatabase(), intent, {
+          pageSize: compact ? OLDER_BLOCK_RESULT_LIMIT : CHAT_RESULT_LIMIT,
+          sort: sortModeFor(sort, uxV2),
+          // Karar 0178: gölge olcum yalniz varsayilan sekmede (sekme degisimi ikinci kez olcmez).
+          semanticShadow: sort === "secilen",
+        }),
+      );
+    }
     // Yalnizca sure (metin/sorgu yok); `CHAT_TIMING_LOG=true` ile yazilir.
     logChatTimings("search", "ok", timer.finish());
   } catch (error) {
@@ -329,6 +364,7 @@ export async function ChatResults({
     );
   }
   const { outcome, droppedForPrice, notes, relaxed } = result;
+  const webPromise = webSearch;
   const relaxationLines = [
     ...new Set(relaxed.map((r) => relaxationLabel(r)).filter((l): l is string => l !== null)),
     ...notes.map((n) => CHAT_COPY.brandExcludeUnresolved(n.value)),
@@ -373,7 +409,7 @@ export async function ChatResults({
     );
     // Karar 0106: katalog boşken internet aramasının sonucu beklenir; "ürün yok" yalnızca
     // bütün uygun kaynaklar tamamlandıktan sonra söylenir. Arama başarısızsa bu ayrıca belirtilir.
-    const waitForWeb = webSearch !== null && !otherTab;
+    const waitForWeb = webPromise !== null && !otherTab;
     return (
       <section
         className={styles.results}
@@ -386,7 +422,7 @@ export async function ChatResults({
           <ResultTabs conversationId={conversationId} active={sort} countLabel={null} uxV2={uxV2} />
         ) : null}
         {waitForWeb ? (
-          <WebOnlyResults promise={webSearch} variant="chat" catalog={[]} empty={emptyBlock} />
+          <WebOnlyResults promise={webPromise} variant="chat" catalog={[]} empty={emptyBlock} />
         ) : (
           emptyBlock
         )}
@@ -445,9 +481,9 @@ export async function ChatResults({
           ) : null
         }
         extra={
-          webSearch && !isFallback ? (
+          webPromise && !isFallback ? (
             <WebGridItems
-              promise={webSearch}
+              promise={webPromise}
               variant="chat"
               // Karar 0200: katalog + internet kartları sekme başına en fazla 30.
               limit={uxV2 ? webCardLimit(outcome.items.length) : undefined}

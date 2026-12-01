@@ -864,13 +864,17 @@ yazılır; fiyatsız kaynakta fiyat gösterilmez. Mağaza bağlantısı yalnızc
 
 ## Sohbette yapılandırılmış aksiyon (karar 0233)
 
-Kaynak: `packages/core/src/chat/service.ts` (`ACTION_ASSISTANT_TEXT`). Bayrak: `CHAT_TURN_V3`
+Kaynak: `packages/core/src/chat/service.ts` (`ACTION_ASSISTANT_TEXT`) ve `apps/web/app/sohbet/chat-copy.ts`. Bayrak: `CHAT_TURN_V3`
 (varsayılan kapalı). Çip ya da takip önerisinin etiketi kullanıcı mesajı olarak yazılır; model
 çağrılmaz.
 
 | Anahtar | Metin |
 | --- | --- |
 | `chat.action_applied` | Tercihini uyguladım; aşağıda güncel sonuçlar var. |
+| `chat.remove_filter_label` | {etiket} filtresini kaldır |
+| `chat.action_busy` | Önce devam eden yanıtı bekle, sonra tekrar dene. |
+| `chat.action_stale` | Sonuçlar bu arada değişti. Sayfayı yenileyip tekrar dener misin? |
+| `chat.action_failed` | Bu tercihi şu an uygulayamadım, tekrar dener misin? |
 
 ## Sohbette fotoğraf izni (karar 0101, 0105)
 

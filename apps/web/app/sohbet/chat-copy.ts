@@ -37,6 +37,11 @@ export const CHAT_COPY = {
   restoreRateLimited: "Çok sık denedin. Biraz sonra tekrar dener misin?",
   restoreFailed: "Aramaya dönemedim, tekrar dener misin?",
   restoreFull: "Bu sohbet doldu. Yeni sohbet başlatabilirsin.",
+  /** Karar 0233: çipin etiketi aynı zamanda kullanıcı mesajı olarak yazılır. */
+  removeFilterLabel: (label: string) => `${label} filtresini kaldır`,
+  actionBusy: "Önce devam eden yanıtı bekle, sonra tekrar dene.",
+  actionStale: "Sonuçlar bu arada değişti. Sayfayı yenileyip tekrar dener misin?",
+  actionFailed: "Bu tercihi şu an uygulayamadım, tekrar dener misin?",
   seeAll: "Tümünü gör",
   closeMatchesHeading: "Birebir eşleşme yok, en yakınlar",
   incompleteTitle: "Arama süresinde tamamlanamadı.",
