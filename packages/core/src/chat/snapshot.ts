@@ -11,6 +11,7 @@
  * - `failed`: hata; yine `ready` yazilmaz.
  */
 import type { Database } from "@arilla/db";
+import { loadLexiconCached } from "../search/lexicon-cache.ts";
 import type { SearchResultItem } from "../search/result-types.ts";
 import type { SortMode } from "../search/types.ts";
 import type { SearchIntent } from "./contract.ts";
@@ -18,11 +19,13 @@ import {
   CHAT_RESULT_LIMIT,
   type IntentSearchResult,
   IntentSearchTimeoutError,
+  intentNotes,
   searchByIntent,
 } from "./search-adapter.ts";
 import {
   claimViewSnapshot,
   completeViewSnapshot,
+  ensureTurn,
   failViewSnapshot,
   newViewClaimToken,
   readSnapshot,
@@ -30,6 +33,7 @@ import {
   type SnapshotData,
   type SnapshotItem,
   type SnapshotRow,
+  viewKeyOf,
 } from "./turn-store.ts";
 
 /** Snapshot surum damgasi; arama hatti anlamli degisirse artirilir. */
@@ -163,6 +167,8 @@ export interface ViewSnapshotInput {
 export interface ViewSnapshotDeps {
   search?: typeof searchByIntent;
   token?: () => number;
+  /** Talep bizde ve arama baslamak uzereyken (yalniz bir kez); paralel isler buradan baslar. */
+  onCompute?: () => void;
 }
 
 /**
@@ -184,6 +190,7 @@ export async function ensureViewSnapshot(
     return ready ? { status: "ready", snapshot: ready, computed: false } : { status: "busy" };
   }
   const search = deps.search ?? searchByIntent;
+  deps.onCompute?.();
   let result: IntentSearchResult;
   try {
     result = await search(db, input.intent, {
@@ -258,4 +265,69 @@ export function searchResultFromSnapshot(
     notes,
     relaxed,
   };
+}
+
+export interface TurnSearchInput {
+  conversationId: string;
+  /** Sonuc blogunun asistan `search` mesajinin `seq` degeri; tur onceki kullanici mesajidir. */
+  assistantSeq: number;
+  /** Sekme anahtari (`secilen`, `firsat`, `eslesme`); gorunum anahtarinin on eki. */
+  tab: string;
+  page?: number;
+  intent: SearchIntent;
+  sort?: SortMode;
+  semanticShadow?: boolean;
+}
+
+export interface TurnSearchOptions extends ViewSnapshotDeps {
+  /** Baskasi hesaplarken en fazla bekleme (ms); arama KOSULMAZ, yalniz okunur. */
+  maxWaitMs?: number;
+  pollMs?: number;
+  sleep?: (ms: number) => Promise<void>;
+}
+
+/**
+ * Sohbet sonuc blogunun verisi (karar 0233, `CHAT_TURN_V3`): turun gorunum snapshot'i hazirsa
+ * okunur; degilse talep edilip BIR kez aranir. Baska istek hesapliyorsa arama yapilmaz, kisa
+ * araliklarla hazir olmasi beklenir. Zaman asimi `IntentSearchTimeoutError` olarak firlatilir
+ * (blok mevcut "zaman asimi" gorunumune duser); `computed` bu istegin aramayi kosup kosmadigidir.
+ */
+export async function loadTurnSearch(
+  db: Database,
+  input: TurnSearchInput,
+  options: TurnSearchOptions = {},
+): Promise<{ result: IntentSearchResult; computed: boolean; turnId: string }> {
+  if (!Number.isInteger(input.assistantSeq) || input.assistantSeq < 2) {
+    throw new Error("invalid assistant seq");
+  }
+  const turn = await ensureTurn(db, input.conversationId, input.assistantSeq - 1);
+  const viewKey = viewKeyOf(input.tab, input.page ?? 1);
+  const sleep = options.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)));
+  const deadline = Date.now() + Math.max(0, options.maxWaitMs ?? 20_000);
+  for (;;) {
+    const res = await ensureViewSnapshot(
+      db,
+      {
+        turnId: turn.id,
+        viewKey,
+        intent: input.intent,
+        ...(input.sort ? { sort: input.sort } : {}),
+        ...(input.page ? { page: input.page } : {}),
+        ...(input.semanticShadow ? { semanticShadow: true } : {}),
+      },
+      options,
+    );
+    if (res.status === "ready") {
+      const lexicon = await loadLexiconCached(db);
+      return {
+        result: searchResultFromSnapshot(res.snapshot, intentNotes(input.intent, lexicon)),
+        computed: res.computed,
+        turnId: turn.id,
+      };
+    }
+    if (res.status === "timeout") throw new IntentSearchTimeoutError();
+    if (res.status === "failed") throw new Error("snapshot search failed");
+    if (Date.now() >= deadline) throw new IntentSearchTimeoutError();
+    await sleep(Math.max(50, options.pollMs ?? 400));
+  }
 }

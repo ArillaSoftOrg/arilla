@@ -8,7 +8,7 @@ import type { SearchResultItem } from "../search/result-types.ts";
 import { getTestDb, withOwnerClient } from "../test-db.ts";
 import { emptyIntent } from "./intent.ts";
 import { IntentSearchTimeoutError, type searchByIntent } from "./search-adapter.ts";
-import { ensureViewSnapshot } from "./snapshot.ts";
+import { ensureViewSnapshot, loadTurnSearch } from "./snapshot.ts";
 import { ensureTurn, viewKeyOf } from "./turn-store.ts";
 
 const run = `sn${Date.now().toString(36)}`;
@@ -149,5 +149,25 @@ describe("ensureViewSnapshot (decision 0233)", () => {
     );
     expect(retry.status).toBe("ready");
     expect(calls.count).toBe(1);
+  });
+
+  it("loadTurnSearch: concurrent blocks wait for one search and share the result", async () => {
+    const turn = await newTurn();
+    const { search, calls } = fakeSearch(4, 150);
+    let starts = 0;
+    const load = () =>
+      loadTurnSearch(
+        db,
+        { conversationId: turn.conversationId, assistantSeq: 2, tab: "secilen", intent },
+        { search, onCompute: () => (starts += 1), pollMs: 50, maxWaitMs: 5000 },
+      );
+    const [a, b, c] = await Promise.all([load(), load(), load()]);
+    expect(calls.count).toBe(1);
+    expect(starts).toBe(1);
+    expect([a, b, c].filter((r) => r.computed)).toHaveLength(1);
+    for (const r of [a, b, c]) {
+      expect(r.turnId).toBe(turn.id);
+      expect(r.result.outcome.items.map((i) => i.productId)).toEqual([1, 2, 3, 4]);
+    }
   });
 });
