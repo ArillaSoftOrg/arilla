@@ -44,6 +44,10 @@ Bayrak `CHAT_TURN_V3` arkasında (varsayılan kapalı), üç yalnız-ekleme tabl
      Unique kısıt tek başına yeterli değildir; talep satırı aramadan önce yazılır.
    - **Bayat talep:** kirası dolmuş bir `computing` satırı devralan worker tarafından yeni epoch ile
      yeniden talep edilir.
+   - **Tur bittikten sonraki görünümler** (başka sekme, sonraki sayfa): tur kirası artık alınamaz.
+     Talep, rastgele bir belirteç (`computed_by_epoch`) ve `claimed_at` ile yapılır. Başka bir
+     isteğin `computing` talebi yalnızca süresi dolunca (`claimed_at` + süre) devralınır; o zamana
+     kadar ikinci istek arama yapmaz, iskelet gösterir.
    - Kayıtlar ürün kimliği, teklif kimliği, gösterilen fiyat (kuruş) ve sırayla tutulur. Sürüm
      damgaları da saklanır: sorgu, niyet, çözücü/sözlük, arama stratejisi.
    - Snapshot konuşma ömrünce saklanır. Render yalnızca `ready` okur, aramayı **kendisi koşmaz**.
