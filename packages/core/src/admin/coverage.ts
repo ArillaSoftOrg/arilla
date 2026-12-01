@@ -305,7 +305,7 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
     gaps: [
       { signal: "Tur sonucu (yanıt, netleştirme, sağlayıcı hatası)", status: "unmeasured" },
       {
-        signal: "Tur kaydı, olay günlüğü ve sonuç snapshot'ı (0232, bayrak kapalı; panel yok)",
+        signal: "Tur kaydı, olay günlüğü ve sonuç snapshot'ı (0233, bayrak kapalı; panel yok)",
         status: "unmeasured",
       },
       { signal: "Sohbet ve anlık yorum kota reddi (Redis, kalıcı değil)", status: "unmeasured" },

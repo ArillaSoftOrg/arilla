@@ -132,7 +132,7 @@ export type ChatTurnOutcome =
   | "superseded";
 
 /**
- * 0127 (karar 0232): kullanici mesaji basina tur. Her yazim `lease_epoch` kosulludur (fencing);
+ * 0128 (karar 0233): kullanici mesaji basina tur. Her yazim `lease_epoch` kosulludur (fencing);
  * `intent` checkpoint'tir. Mesaj metni tasimaz.
  */
 export const chatTurn = pgTable("chat_turn", {
@@ -166,7 +166,7 @@ export type ChatTurnEventKind =
   | "partial_error"
   | "done";
 
-/** 0127: append-only tur olay gunlugu (bildirim; dogruluk kaynagi degil). */
+/** 0128: append-only tur olay gunlugu (bildirim; dogruluk kaynagi degil). */
 export const chatTurnEvent = pgTable(
   "chat_turn_event",
   {
@@ -181,7 +181,7 @@ export const chatTurnEvent = pgTable(
 
 export type ChatTurnResultState = "computing" | "ready" | "failed";
 
-/** 0127: `(turn_id, view_key)` basina sonuc snapshot'i; aramadan once `computing` ile talep edilir. */
+/** 0128: `(turn_id, view_key)` basina sonuc snapshot'i; aramadan once `computing` ile talep edilir. */
 export const chatTurnResult = pgTable(
   "chat_turn_result",
   {

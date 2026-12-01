@@ -1,4 +1,4 @@
-# 0232 — Sohbet tur kaydı, olay günlüğü ve sonuç snapshot'ı
+# 0233 — Sohbet tur kaydı, olay günlüğü ve sonuç snapshot'ı
 
 **Tarih:** 1 Aralık 2026
 **Durum:** Kabul edildi (kullanıcı onayı: sohbet asistanı planı rev2, F1).
@@ -19,7 +19,7 @@ incelemesi (`f0a-olcum-raporu.md`) şunları gösterdi:
 
 ## Karar
 
-Bayrak `CHAT_TURN_V3` arkasında (varsayılan kapalı), üç yalnız-ekleme tablosu (migration 0127):
+Bayrak `CHAT_TURN_V3` arkasında (varsayılan kapalı), üç yalnız-ekleme tablosu (migration 0128):
 
 1. **`chat_turn`**: kullanıcı mesajı başına bir tur.
    - Durum makinesi: `received → routed → interpreting → searching → results_ready → composing → done`.

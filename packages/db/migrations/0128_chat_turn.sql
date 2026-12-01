@@ -1,5 +1,5 @@
 -- kind: schema
--- 0127 — sohbet tur kaydi, olay gunlugu ve sonuc snapshot'i (docs/decisions/0232)
+-- 0128 — sohbet tur kaydi, olay gunlugu ve sonuc snapshot'i (docs/decisions/0233)
 --
 -- `CHAT_TURN_V3` bayragi (varsayilan kapali) arkasinda kullanilir; bayrak kapaliyken tablolar bos
 -- kalir. Mesaj metni tasinmaz. Konusma silinince CASCADE ile gider.
@@ -8,6 +8,11 @@
 -- ONCE `state='computing'` ile talep edilir; unique kisit tek basina eszamanli aramayi engellemez.
 --
 -- Yalnizca ekleme. Geri alma: once kod geri alinir (bayrak kapatilir); tablolar zararsiz kalir.
+--
+-- Numara notu: bu dosya once `0127_chat_turn.sql` adiyla main'e girdi (#433) ve ayni dakikada baska
+-- bir `0127_*` migration'i ile cakisti. Calistirici dosya adiyla izler; daha once 0127 adiyla
+-- uygulandigi veritabaninda bu dosya yeniden kosar. Tum ifadeler `IF NOT EXISTS` / tekrar guvenli;
+-- eski adla olusmus tabloya eksik kolon asagidaki `ADD COLUMN IF NOT EXISTS` ile eklenir.
 
 CREATE TABLE IF NOT EXISTS chat_turn (
     id                  UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -136,3 +141,7 @@ CREATE TABLE IF NOT EXISTS chat_turn_result (
             AND completed_at IS NOT NULL)
     )
 );
+
+-- 0127 adiyla olusturulmus tabloda eksik kolon (tekrar guvenli).
+ALTER TABLE chat_turn_result
+    ADD COLUMN IF NOT EXISTS claimed_at TIMESTAMPTZ NOT NULL DEFAULT now();
