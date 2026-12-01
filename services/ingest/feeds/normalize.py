@@ -294,6 +294,13 @@ def normalize(
             value = params.get(key)
             if value:
                 attributes[key] = str(value)[:100]
+        # Nesne degerli izinli parametreler (karar 0232): yalniz metin->metin sozluk, sinirli.
+        for key in config.get("keep_object_params") or ():
+            value = params.get(key)
+            if isinstance(value, Mapping) and value:
+                attributes[key] = {  # type: ignore[assignment]
+                    str(k)[:80]: str(v)[:200] for k, v in list(value.items())[:40]
+                }
 
     return FeedOffer(
         external_id=external_id,

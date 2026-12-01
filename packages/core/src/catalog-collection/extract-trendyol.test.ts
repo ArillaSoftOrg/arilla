@@ -248,3 +248,104 @@ describe("sunucu dogrulamasi (Trendyol kurallari)", () => {
     expect(r.ok && r.record.basketPriceMinor).toBeNull();
   });
 });
+
+describe("kategori yolu ve ozellikler (karar 0232)", () => {
+  const rules = {
+    urlHost: "trendyol.com",
+    imageHost: "dsmcdn.com",
+    externalIdPattern: /^[0-9]{1,20}$/,
+    canonicalUrl: (url: string, id: string) => new URL(url).pathname.endsWith(`-p-${id}`),
+    extended: true,
+    now: new Date("2026-10-12T02:00:00Z"),
+    runStart: new Date("2026-10-12T00:00:00Z"),
+  };
+
+  /** Kayitli gercek iPhone sayfasina `webCategoryTree` ve `attributes` eklenir (sayfada bulunur). */
+  const withProduct = (patch: Record<string, unknown>): TrendyolPageInputs => {
+    const key = 'window["__envoy__SHARED_PROPS"]=';
+    const scriptTexts = iphone.scriptTexts.map((t) => {
+      const i = t.indexOf(key);
+      if (i < 0) return t;
+      const props = JSON.parse(
+        t
+          .slice(i + key.length)
+          .trim()
+          .replace(/;\s*$/, ""),
+      );
+      Object.assign(props.product, patch);
+      return `${t.slice(0, i)}${key}${JSON.stringify(props)}`;
+    });
+    return { ...input(iphone), scriptTexts };
+  };
+
+  it("gezinti yolu (webCategoryTree) en ustten sirali yazilir", () => {
+    const page = extractTrendyolPage(
+      withProduct({
+        webCategoryTree: [
+          { name: "Cep Telefonu", id: 103498, level: 3 },
+          { name: "Elektronik", id: 104024, level: 1 },
+          { name: "Telefon", id: 103497, level: 2 },
+        ],
+      }),
+    );
+    expect(page.items[0]?.categoryRaw).toBe("Elektronik > Telefon > Cep Telefonu");
+  });
+
+  it("gezinti yolu yoksa category.hierarchy, o da yoksa son ad kullanilir", () => {
+    const fallback = extractTrendyolPage(input(iphone)).items[0];
+    expect(fallback?.categoryRaw).toContain(" > ");
+    expect(fallback?.categoryRaw?.startsWith("Elektronik > Telefon")).toBe(true);
+    const leaf = extractTrendyolPage(
+      withProduct({ category: { id: 1, name: "Sadece Ad" }, webCategoryTree: undefined }),
+    ).items[0];
+    expect(leaf?.categoryRaw).toBe("Sadece Ad");
+  });
+
+  it("ozellik tablosu anahtar-deger olarak okunur; bos, tekrar ve fazlasi atilir", () => {
+    const rows = [
+      { key: { name: "Işlemci Modeli" }, value: { name: "12900H" } },
+      { key: { name: "Ram (Sistem Belleği)" }, value: { name: "1 GB" } },
+      { key: { name: "Işlemci Modeli" }, value: { name: "baska" } },
+      { key: { name: "Bos" }, value: { name: "  " } },
+      { key: { name: "" }, value: { name: "x" } },
+      { key: { name: "Renk" }, value: {} },
+    ];
+    const item = extractTrendyolPage(withProduct({ attributes: rows })).items[0];
+    expect(item?.attributes).toEqual({
+      "Işlemci Modeli": "12900H",
+      "Ram (Sistem Belleği)": "1 GB",
+    });
+    const many = Array.from({ length: 60 }, (_, i) => ({
+      key: { name: `k${i}` },
+      value: { name: `v${i}` },
+    }));
+    const capped = extractTrendyolPage(withProduct({ attributes: many })).items[0];
+    expect(Object.keys(capped?.attributes ?? {}).length).toBe(40);
+  });
+
+  it("ozellik yoksa null; liste kartinda ozellik yok", () => {
+    expect(extractTrendyolPage(input(iphone)).items[0]?.attributes).toBeNull();
+    const card = extractTrendyolPage(input(listing)).items[0];
+    expect(card?.attributes).toBeNull();
+  });
+
+  it("kayit dogrulayicisi ozellikleri kabul eder, bicimsizi reddeder", () => {
+    const item = extractTrendyolPage(
+      withProduct({ attributes: [{ key: { name: "Renk" }, value: { name: "Siyah" } }] }),
+    ).items[0];
+    const at = { sourceObservedAt: "2026-10-12T01:00:00Z" };
+    const ok = validateIntakeRecord({ ...item, ...at }, rules);
+    expect(ok.ok && ok.record.attributes).toEqual({ Renk: "Siyah" });
+    const bad = (attributes: unknown) =>
+      validateIntakeRecord({ ...item, ...at, attributes }, rules);
+    expect(bad(["Renk", "Siyah"])).toEqual({ ok: false, code: "attributes" });
+    expect(bad({ Renk: 5 })).toEqual({ ok: false, code: "attributes" });
+    expect(bad({ Renk: "x".repeat(201) })).toEqual({ ok: false, code: "attributes" });
+    expect(bad(Object.fromEntries(Array.from({ length: 41 }, (_, i) => [`k${i}`, "v"])))).toEqual({
+      ok: false,
+      code: "attributes",
+    });
+    const empty = bad({});
+    expect(empty.ok && empty.record.attributes).toBeNull();
+  });
+});

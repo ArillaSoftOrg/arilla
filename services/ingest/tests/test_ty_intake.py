@@ -346,6 +346,52 @@ def test_ndjson_satiri_sepet_fiyatini_satis_fiyatindan_ayri_tasir() -> None:
     assert to_feed_row(row, unknown_stock_available=True)["param"]["stock_state"] == "unknown"
 
 
+def test_urun_ozellikleri_ve_kategori_yolu_teklife_gecer() -> None:
+    """Karar 0232: kategori yolu `category`a, ozellik tablosu `attributes_raw.specs`e (nesne) gider."""
+    from datetime import UTC, datetime
+
+    from feeds.normalize import normalize
+    from feeds.parsers import FeedRecord
+
+    specs = {"Işlemci Modeli": "12900H", "Ram (Sistem Belleği)": "1 GB", "k" * 120: "v" * 300}
+    row = (
+        1,
+        "1126418178",
+        "RaXius Vector GX-I129 Mini PC",
+        "https://www.trendyol.com/raxius/vector-gx-p-1126418178",
+        8500000,
+        None,
+        "TRY",
+        None,
+        "https://cdn.dsmcdn.com/a.jpg",
+        "RaXius",
+        "Elektronik > Bilgisayar&Tablet > Bilgisayar > Mini Masaüstü Bilgisayar",
+        "106871",
+        None,
+        None,
+        datetime.now(UTC),
+        "Satıcı",
+        None,
+        None,
+        None,
+        None,
+        None,
+        specs,  # attributes (0127)
+    )
+    record = to_feed_row(row)
+    assert record["category"].startswith("Elektronik > Bilgisayar&Tablet")
+    sent = record["param"]["specs"]
+    assert sent["Işlemci Modeli"] == "12900H" and sent["Ram (Sistem Belleği)"] == "1 GB"
+    assert all(len(k) <= 80 and len(v) <= 200 for k, v in sent.items())  # kirpilir
+    cfg = SOURCES["trendyol"].config
+    offer = normalize(FeedRecord(record, 0, "t"), cfg, expected_currency="TRY")
+    assert offer.attributes["specs"]["Işlemci Modeli"] == "12900H"  # 100 karakter kirpmasi yok
+    assert offer.attributes["stock_state"] == "unknown"
+    # Ozellik yoksa anahtar hic yazilmaz (uydurma yok).
+    plain = to_feed_row((*row[:21], None))
+    assert "specs" not in plain["param"]
+
+
 def test_barkod_ve_marka_teklife_gecer_cozumleyici_trendyolu_almaz(
     env: psycopg.Connection,
 ) -> None:

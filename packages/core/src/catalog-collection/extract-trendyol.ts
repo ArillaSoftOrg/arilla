@@ -29,6 +29,9 @@ export const TRENDYOL_ORIGIN = "https://www.trendyol.com";
 const PRODUCT_KEY = "__envoy__SHARED_PROPS";
 const LISTING_KEY = "__single-search-result__PROPS";
 const MAX_IMAGES = 6;
+const MAX_ATTRIBUTES = 40;
+const MAX_ATTRIBUTE_KEY = 80;
+const MAX_ATTRIBUTE_VALUE = 200;
 
 export interface TrendyolPageInputs {
   url: string;
@@ -53,7 +56,13 @@ export interface TrendyolIntakeItem {
   brand: string | null;
   /** Kazanan varyantin GS1 barkodu (kontrol basamagi dogru); yoksa null. */
   gtin: string | null;
+  /** Kategori yolu "Ust > Alt > ..." (urun sayfasi); liste kartinda yalniz son ad. */
   categoryRaw: string | null;
+  /**
+   * Urun ozellikleri (anahtar -> deger), YALNIZ urun sayfasinda. Satici beyanidir: guvenilir
+   * degildir (baslikla celisebilir); yalniz saklanir, fiyat/kimlik karari vermez (karar 0232).
+   */
+  attributes: Record<string, string> | null;
   sellerExternalId: string | null;
   sellerName: string | null;
   groupExternalId: string | null;
@@ -197,6 +206,54 @@ export function isTrendyolListingPath(raw: string): string | null {
   }
 }
 
+/**
+ * Urun sayfasi kategori yolu "Elektronik > Bilgisayar&Tablet > Bilgisayar > Mini Masaustu ..."
+ * (karar 0232). Oncelik: kullanicinin gordugu gezinti yolu (`webCategoryTree`, en ustten sirali;
+ * liste adreslerindeki `c<id>` ile ayni kimlikler); yoksa `category.hierarchy` ("A/B/C");
+ * yoksa son ad. Okunamazsa null.
+ */
+export function trendyolCategoryPath(product: Json): string | null {
+  const tree = product.webCategoryTree;
+  if (Array.isArray(tree)) {
+    const names = tree
+      .map(obj)
+      .filter((n): n is Json => n != null)
+      .map((n) => ({ level: Number(n.level), name: text(n.name, 120) }))
+      .filter((n) => Number.isFinite(n.level) && n.name != null)
+      .sort((a, b) => a.level - b.level)
+      .map((n) => n.name as string);
+    if (names.length > 0) return names.join(" > ").slice(0, 500);
+  }
+  const category = obj(product.category);
+  const hierarchy = text(category?.hierarchy, 500);
+  if (hierarchy) {
+    const parts = hierarchy
+      .split("/")
+      .map((p) => p.trim())
+      .filter(Boolean);
+    if (parts.length > 0) return parts.join(" > ").slice(0, 500);
+  }
+  return text(category?.name, 500);
+}
+
+/**
+ * Urun ozellik tablosu -> {anahtar: deger}. Yalniz dolu metin cifti; anahtar basina ilk deger;
+ * en cok 40 cift; uzun metinler kirpilir. Bos ya da yok ise null (uydurma yok).
+ */
+export function trendyolAttributes(raw: unknown): Record<string, string> | null {
+  if (!Array.isArray(raw)) return null;
+  const out: Record<string, string> = {};
+  for (const entry of raw) {
+    const e = obj(entry);
+    const key = text(obj(e?.key)?.name, MAX_ATTRIBUTE_KEY);
+    const value = text(obj(e?.value)?.name, MAX_ATTRIBUTE_VALUE);
+    if (!key || !value || key in out) continue;
+    out[key] = value;
+    if (Object.keys(out).length >= MAX_ATTRIBUTES) break;
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
 function imagesOf(list: unknown): string[] {
   if (!Array.isArray(list)) return [];
   const out: string[] = [];
@@ -324,7 +381,8 @@ function extractProductPage(input: TrendyolPageInputs, shared: Json): TrendyolEx
         brand,
         // Barkod fiyatin ait oldugu (kazanan) varyantindir; beden degisirse 0118 §3 tutar.
         gtin: trendyolGtin(winner?.barcode),
-        categoryRaw: text(obj(product.category)?.name, 500),
+        categoryRaw: trendyolCategoryPath(product),
+        attributes: trendyolAttributes(product.attributes),
         sellerExternalId: digits(merchant?.id),
         sellerName: text(merchant?.name, 200),
         groupExternalId: digits(product.productGroupId),
@@ -405,6 +463,7 @@ function extractListingPage(input: TrendyolPageInputs, props: Json): TrendyolExt
       // Liste karti barkod tasimaz; uydurulmaz.
       gtin: null,
       categoryRaw: text(obj(c.category)?.name, 500),
+      attributes: null,
       sellerExternalId: digits(c.merchantId),
       // Liste karti satici adini tasimaz; uydurulmaz.
       sellerName: null,

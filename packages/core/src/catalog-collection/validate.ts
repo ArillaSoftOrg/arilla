@@ -28,6 +28,8 @@ export interface IntakeRecordInput {
   variantExternalId: string | null;
   /** Sepette uygulanan kosullu fiyat; satis fiyati degildir. */
   basketPriceMinor: number | null;
+  /** 0127 (karar 0232): urun ozellikleri (satici beyani), yalniz `extended` kaynakta; yoksa null. */
+  attributes: Record<string, string> | null;
   sourcePage: "search_page" | "product_page" | "listing_page" | null;
 }
 
@@ -48,6 +50,7 @@ export type RecordRejection =
   | "image_urls"
   | "basket_price"
   | "variant"
+  | "attributes"
   | "group"
   | "source_page";
 
@@ -161,7 +164,12 @@ export function validateIntakeRecord(
 
 type Extended = Pick<
   IntakeRecordInput,
-  "imageUrls" | "groupExternalId" | "variantExternalId" | "basketPriceMinor" | "sourcePage"
+  | "imageUrls"
+  | "groupExternalId"
+  | "variantExternalId"
+  | "basketPriceMinor"
+  | "attributes"
+  | "sourcePage"
 >;
 
 const NO_EXTENDED: Extended = {
@@ -169,8 +177,26 @@ const NO_EXTENDED: Extended = {
   groupExternalId: null,
   variantExternalId: null,
   basketPriceMinor: null,
+  attributes: null,
   sourcePage: null,
 };
+
+const MAX_ATTRIBUTE_PAIRS = 40;
+
+/** Ozellik tablosu: yalniz metin->metin, en cok 40 cift, anahtar 80 / deger 200 karakter. */
+function attributesField(raw: unknown): Record<string, string> | null | "invalid" {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return "invalid";
+  const entries = Object.entries(raw as Record<string, unknown>);
+  if (entries.length > MAX_ATTRIBUTE_PAIRS) return "invalid";
+  const out: Record<string, string> = {};
+  for (const [key, value] of entries) {
+    if (typeof value !== "string" || key.length < 1 || key.length > 80 || value.length > 200) {
+      return "invalid";
+    }
+    out[key] = value;
+  }
+  return entries.length > 0 ? out : null;
+}
 
 const SOURCE_PAGES = new Set(["search_page", "product_page", "listing_page"]);
 
@@ -200,6 +226,12 @@ function extendedFields(
   if (variantExternalId && !/^[0-9A-Za-z_-]{1,100}$/.test(variantExternalId)) {
     return { code: "variant" };
   }
+  let attributes: Record<string, string> | null = null;
+  if (raw.attributes != null) {
+    const parsed = attributesField(raw.attributes);
+    if (parsed === "invalid") return { code: "attributes" };
+    attributes = parsed;
+  }
   const sourcePage = raw.sourcePage == null ? null : String(raw.sourcePage);
   if (sourcePage != null && !SOURCE_PAGES.has(sourcePage)) return { code: "source_page" };
   return {
@@ -207,6 +239,7 @@ function extendedFields(
     groupExternalId,
     variantExternalId,
     basketPriceMinor,
+    attributes,
     sourcePage: sourcePage as Extended["sourcePage"],
   };
 }

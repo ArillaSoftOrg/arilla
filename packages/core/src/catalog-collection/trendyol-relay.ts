@@ -192,6 +192,7 @@ function toRecord(item: TrendyolIntakeItem): Record<string, unknown> {
     brand: item.brand,
     gtin: item.gtin,
     categoryRaw: item.categoryRaw,
+    attributes: item.attributes,
     sellerExternalId: item.sellerExternalId,
     sellerName: item.sellerName,
     groupExternalId: item.groupExternalId,
