@@ -221,6 +221,11 @@ RULES: tuple[Rule, ...] = (
        "headset", "headphone", "earphone", "earbud", "kulaklik*", "camera", "phone")),
     # --- Elektronik / Bilgisayar ------------------------------------------------------
     R("elektronik/bilgisayar", 85, ("computer office", "computer peripherals", "bilgisayar")),
+    # Trendyol yaprak adlari ("Oyuncu Masaüstü Bilgisayarı", "All-in-One Monitor PC"): ek almis
+    # biçimler kaynakta eslesmiyordu. Yalniz kaynak adi; baslikta "all in one" cok genel.
+    R("elektronik/bilgisayar", 85,
+      ("masaustu bilgisayar*", "all in one monitor pc", "monitor pc"), source_only=True),
+    R("elektronik/telefon/cep-telefonu", 90, ("garantili telefon*",), source_only=True),
     R("elektronik/bilgisayar/dizustu", 90,
       ("laptop", "laptops", "notebook computer", "notebook pc", "ultrabook",
        "dizustu bilgisayar*", "laptop computer"),

@@ -38,7 +38,20 @@ from classify.taxonomy import (
     DEVICE_PATHS,
     MACHINERY_WORDS,
 )
-from classify.text import words
+from classify.text import fold, words
+
+#: Kaynak adi tam bir bilgisayari ("Masaüstü Bilgisayar", "All-in-One Monitor PC") soyluyorsa
+#: baslikteki donanim ozellikleri ("512GB SSD") urunu parca dalina (depolama, bilesen) indirmez;
+#: agacta masaustu dali yoktur, urun `elektronik/bilgisayar`da kalir.
+_WHOLE_COMPUTER_MARKERS = ("masaustu", "all in one")
+
+
+def _whole_computer_source(facts: "ProductFacts", src: "SourceVerdict") -> bool:
+    if src.path != "elektronik/bilgisayar" or not facts.source_raw:
+        return False
+    raw = fold(facts.source_raw)
+    return any(marker in raw for marker in _WHOLE_COMPUTER_MARKERS)
+
 
 ENDUSTRIYEL = "ev-yasam/yapi-market/endustriyel"
 MOTOSIKLET = "oto-bahce/motosiklet"
@@ -245,6 +258,7 @@ def _category(facts: ProductFacts) -> Verdict:
             and refined.path != src.path
             and is_within(refined.path, src.path)
             and not _title_device(refined.path, evidence)
+            and not _whole_computer_source(facts, src)
         )
         if confidence >= APPLY_MIN_CONFIDENCE:
             if deeper and refined.confidence >= APPLY_MIN_CONFIDENCE - 5:
