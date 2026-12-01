@@ -41,6 +41,12 @@ export interface BenchmarkQuery {
   leak?: string;
   /** Katalogda karsiligi yok: dogru davranis bos sonuc. */
   absent?: boolean;
+  /**
+   * Sorgudaki ACIK fiyat kisiti (TL, kapsayici). Filtre dogrulugu: ilk 10 kartta gosterilen fiyat
+   * bu araliktami. Fiyati bilinmeyen kart (null) dogrulanamaz ve basarisiz sayilir.
+   */
+  priceMaxTl?: number;
+  priceMinTl?: number;
   note?: string;
 }
 
@@ -76,6 +82,27 @@ export interface Judgement {
 }
 
 export type Judge = (item: JudgeInput) => Judgement;
+
+/** Sorgunun acik bir kesin filtresi var mi (filtre dogrulugu olculur mu). */
+export function hasExplicitFilter(query: BenchmarkQuery): boolean {
+  return query.priceMaxTl !== undefined || query.priceMinTl !== undefined;
+}
+
+/**
+ * Kart acik fiyat kisitini sagliyor mu. `minPriceKurus` kartta gosterilen tutardir (TRY ya da
+ * kurla cevrilmis yaklasik TL, kurus). Kisit yoksa null. Fiyatsiz kart dogrulanamaz: false.
+ */
+export function filterSatisfied(
+  query: BenchmarkQuery,
+  minPriceKurus: number | null | undefined,
+): boolean | null {
+  if (!hasExplicitFilter(query)) return null;
+  if (minPriceKurus === null || minPriceKurus === undefined || !(minPriceKurus > 0)) return false;
+  const tl = minPriceKurus / 100;
+  if (query.priceMaxTl !== undefined && tl > query.priceMaxTl) return false;
+  if (query.priceMinTl !== undefined && tl < query.priceMinTl) return false;
+  return true;
+}
 
 function compile(pattern: string): RegExp {
   return new RegExp(pattern, "i");

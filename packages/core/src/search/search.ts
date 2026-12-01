@@ -34,6 +34,14 @@ import {
   type TextSort,
   withCandidatePlan,
 } from "./search-sql.ts";
+import {
+  notePlanSummary,
+  noteSearchCall,
+  noteSearchCapped,
+  searchExplainRequested,
+  summarizeSearchPlan,
+  timeSearchStage,
+} from "./stage-trace.ts";
 import type { QueryObject } from "./types.ts";
 
 export interface SearchPagination {
@@ -129,16 +137,27 @@ async function searchByText(
       rulesMode === "on" ? "text" : "shadow",
     );
   }
-  const result = await withCandidatePlan(db, query, (tx, lookups) =>
-    tx.execute<RawRow>(sql`
+  const result = await withCandidatePlan(db, query, async (tx, lookups) => {
+    const statement = sql`
     ${scoredCtes(query, sort, false, tokenThreshold, undefined, lookups)}
     SELECT s.*, count(*) OVER()::text AS total_count,
            (SELECT capped FROM cand_meta) AS total_capped
     FROM (${distinctImage(sql`scored`)}) s
     ORDER BY ${finalOrder(sort)}
     LIMIT ${limit} OFFSET ${offset}
-  `),
-  );
+  `;
+    const rows = await timeSearchStage("statement", () => tx.execute<RawRow>(statement));
+    // F0a olcumu: yalniz benchmark izi isterse ayni ifadenin plani (sonuc satirlari degismez).
+    if (searchExplainRequested()) {
+      const plan = await tx.execute<{ "QUERY PLAN": unknown }>(
+        sql`EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) ${statement}`,
+      );
+      const summary = summarizeSearchPlan(plan.rows[0]?.["QUERY PLAN"]);
+      if (summary) notePlanSummary(summary);
+    }
+    return rows;
+  });
+  noteSearchCapped(result.rows[0]?.total_capped === true);
   return toResult(result.rows, sort);
 }
 
@@ -230,6 +249,7 @@ export async function search(
 ): Promise<SearchResult> {
   const limit = pagination.limit ?? 24;
   const offset = pagination.offset ?? 0;
+  noteSearchCall();
 
   let result: SearchResult;
   if (query.sort === "closest_match") {
@@ -248,5 +268,8 @@ export async function search(
     result = await searchByText(db, query, "balanced", limit, offset, pagination.tokenThreshold);
   }
   // 0037: kart fiyati varyantlar arasi baslangic fiyatiysa isaretlenir.
-  return { ...result, items: await withStartingFrom(db, result.items) };
+  return {
+    ...result,
+    items: await timeSearchStage("starting_from", () => withStartingFrom(db, result.items)),
+  };
 }

@@ -22,6 +22,13 @@
  * ("home,chat"), BENCH_SPLIT (all | dev | holdout), BENCH_IDS ("," ile kimlikler),
  * BENCH_OUT (JSON dosyasi), BENCH_JSON=1 (sonda tek satir JSON), BENCH_CODE_REF.
  * Karsilastirma (veritabanisiz): BENCH_COMPARE=onceki.json,sonraki.json [BENCH_COMPARE_SPLIT=dev].
+ *
+ * Asama kirilimi (F0a): BENCH_STAGES=1 her calismayi arama izinde (`stage-trace.ts`) kosar:
+ * havuz bekleme + BEGIN, slot arama, ana ifade, baslangic fiyati, `search()` cagri sayisi, aday
+ * siniri ve denenen fallback adimlari. BENCH_EXPLAIN=1 (STAGES'i de acar) ana ifadeyi ayni islemde
+ * `EXPLAIN (ANALYZE, BUFFERS)` ile bir kez daha kosar: aday / teklif / kalan payi. EXPLAIN
+ * satirin `ms`'sini sisirir; gecikme tabani EXPLAIN'siz ayri kosudan okunur. EXPLAIN de salt
+ * okunur oturumda calisir (yazim yok).
  */
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -30,7 +37,7 @@ import { createDatabase, type Database } from "@arilla/db";
 import { sql } from "drizzle-orm";
 import { emptyIntent } from "../src/chat/intent.ts";
 import { CHAT_RESULT_LIMIT, searchByIntent } from "../src/chat/search-adapter.ts";
-import { compileJudge, splitOf } from "../src/search/eval/benchmark/judge.ts";
+import { compileJudge, filterSatisfied, splitOf } from "../src/search/eval/benchmark/judge.ts";
 import { BENCHMARK_DATASET_NAME, BENCHMARK_QUERIES } from "../src/search/eval/benchmark/queries.ts";
 import {
   BENCHMARK_FORMAT,
@@ -39,7 +46,9 @@ import {
   type BenchmarkRun,
   compareBenchmarks,
   type GroupSummary,
+  type StageBreakdown,
   summarizeRun,
+  summarizeStages,
 } from "../src/search/eval/benchmark/report.ts";
 import { createSeedAliasSource } from "../src/search/fallback/aliases.ts";
 import { searchWithFallback } from "../src/search/fallback/pipeline.ts";
@@ -48,6 +57,11 @@ import {
   TEXT_SEARCH_TIMEOUT_MS,
 } from "../src/search/fallback/postgres-provider.ts";
 import { peekQuery } from "../src/search/query-resolution.ts";
+import {
+  type SearchStageTrace,
+  stageTotals,
+  withSearchStageTrace,
+} from "../src/search/stage-trace.ts";
 import { readOnlyUrl } from "./read-only-url.ts";
 
 const HOME_PAGE_SIZE = 50;
@@ -101,9 +115,45 @@ interface Card {
   productId: number;
   title: string;
   brandName: string | null;
+  minPrice: number | null;
 }
 
-async function runHome(db: Database, query: string) {
+interface RunResult {
+  cards: Card[];
+  mode: string;
+  stage: string;
+  stagesTried: string[];
+}
+
+/** Iz -> satir kirilimi; plan ozetleri ayni istekteki ifadelerin toplamidir. */
+export function toStageBreakdown(trace: SearchStageTrace, stagesTried: string[]): StageBreakdown {
+  const totals = stageTotals(trace);
+  const sum = (f: (p: SearchStageTrace["plans"][number]) => number | null) =>
+    trace.plans.reduce((acc, plan) => acc + (f(plan) ?? 0), 0);
+  return {
+    acquireMs: totals.db_acquire ?? 0,
+    lookupsMs: totals.lookups ?? 0,
+    statementMs: totals.statement ?? 0,
+    startingFromMs: totals.starting_from ?? 0,
+    searchCalls: trace.searchCalls,
+    capped: trace.capped,
+    stagesTried,
+    ...(trace.plans.length > 0
+      ? {
+          plan: {
+            candidatesMs: Math.round(sum((p) => p.candidatesMs)),
+            candidates: sum((p) => p.candidates),
+            offersMs: trace.plans.every((p) => p.offersMs === null)
+              ? null
+              : Math.round(sum((p) => p.offersMs)),
+            restMs: Math.round(sum((p) => p.restMs)),
+          },
+        }
+      : {}),
+  };
+}
+
+async function runHome(db: Database, query: string): Promise<RunResult> {
   const { parsed } = await peekQuery(db, query);
   const outcome = await searchWithFallback(
     createPostgresSearchProvider(db, { statementTimeoutMs: TEXT_SEARCH_TIMEOUT_MS }),
@@ -119,15 +169,17 @@ async function runHome(db: Database, query: string) {
     cards: outcome.items as Card[],
     mode: outcome.mode,
     stage: outcome.mode === "empty" ? "empty" : outcome.trace.stage,
+    stagesTried: [...outcome.trace.stagesTried],
   };
 }
 
-async function runChat(db: Database, query: string) {
+async function runChat(db: Database, query: string): Promise<RunResult> {
   const result = await searchByIntent(db, emptyIntent(query));
   return {
     cards: result.outcome.items as Card[],
     mode: result.outcome.mode,
     stage: result.outcome.mode === "empty" ? "empty" : result.outcome.trace.stage,
+    stagesTried: [...result.outcome.trace.stagesTried],
   };
 }
 
@@ -147,6 +199,7 @@ function line(label: string, g: GroupSummary): string {
     `R@50 ${pct(g.recall50)}`,
     `tur ${pct(g.typeAcc10)}`,
     `sizinti ${pct(g.leak10)}`,
+    `filtre ${pct(g.filterAcc10)}`,
     `sifir ${pct(g.zeroRate)}`,
     `zaman_asimi ${pct(g.timeoutRate)}`,
     `p50/p95/p99 ${g.latencyMs.p50 ?? "-"}/${g.latencyMs.p95 ?? "-"}/${g.latencyMs.p99 ?? "-"} ms`,
@@ -167,6 +220,26 @@ export function printSummary(run: BenchmarkRun): void {
     }
     for (const [round, l] of Object.entries(s.latencyByRound)) {
       console.log(`  tur ${round} gecikme p50/p95/p99: ${l.p50}/${l.p95}/${l.p99} ms`);
+    }
+    const stages = summarizeStages(run.rows.filter((row) => row.path === path));
+    if (stages) {
+      const p = (x: { p50: number | null; p95: number | null; p99: number | null }) =>
+        `${x.p50 ?? "-"}/${x.p95 ?? "-"}/${x.p99 ?? "-"}`;
+      console.log(`  asamalar (n=${stages.rows}, p50/p95/p99 ms):`);
+      console.log(
+        `    baglanti ${p(stages.acquireMs)} | slot ${p(stages.lookupsMs)} | ifade ${p(stages.statementMs)} | baslangic fiyati ${p(stages.startingFromMs)}`,
+      );
+      console.log(
+        `    ifade: sinir dolu ${p(stages.statementMsCapped)} | dolmamis ${p(stages.statementMsUncapped)}`,
+      );
+      if (stages.candidatesMs.p50 !== null) {
+        console.log(
+          `    plan: aday ${p(stages.candidatesMs)} | teklif ${stages.offersMs.p50 === null ? "satir ici (kalan icinde)" : p(stages.offersMs)} | kalan ${p(stages.restMs)} | aday sayisi ${p(stages.candidates)}`,
+        );
+      }
+      console.log(
+        `    aday siniri dolu ${pct(stages.cappedRate)} | fallback ${pct(stages.fallbackRate)} | ort. search() ${stages.meanSearchCalls.toFixed(2)}`,
+      );
     }
   }
 }
@@ -216,6 +289,8 @@ async function main(): Promise<number> {
   }
 
   const rounds = Math.max(1, Math.floor(num("BENCH_ROUNDS", 2)));
+  const explain = process.env.BENCH_EXPLAIN === "1";
+  const stagesOn = explain || process.env.BENCH_STAGES === "1";
   const delay = num("BENCH_DELAY_MS", 500);
   const paths = env("BENCH_PATHS", "home,chat")
     .split(",")
@@ -243,9 +318,14 @@ async function main(): Promise<number> {
     for (const query of queries) {
       const judge = compileJudge(query);
       for (const path of paths) {
-        const r = await timed(() =>
-          path === "home" ? runHome(db, query.q) : runChat(db, query.q),
-        );
+        const runOnce = () => (path === "home" ? runHome(db, query.q) : runChat(db, query.q));
+        let trace: SearchStageTrace | undefined;
+        const r = await timed(async () => {
+          if (!stagesOn) return runOnce();
+          const traced = await withSearchStageTrace(runOnce, { explain });
+          trace = traced.trace;
+          return traced.value;
+        });
         rows.push({
           id: query.id,
           class: query.class,
@@ -256,10 +336,15 @@ async function main(): Promise<number> {
           ms: r.ms,
           ...(r.error ? { error: r.error } : {}),
           ...(r.value ? { mode: r.value.mode, stage: r.value.stage } : {}),
-          cards: (r.value?.cards ?? []).map((card) => ({
-            productId: card.productId,
-            ...judge({ title: card.title, brandName: card.brandName }),
-          })),
+          cards: (r.value?.cards ?? []).map((card) => {
+            const filterOk = filterSatisfied(query, card.minPrice);
+            return {
+              productId: card.productId,
+              ...judge({ title: card.title, brandName: card.brandName }),
+              ...(filterOk === null ? {} : { filterOk }),
+            };
+          }),
+          ...(trace ? { stages: toStageBreakdown(trace, r.value?.stagesTried ?? []) } : {}),
         });
         await sleep(delay);
       }

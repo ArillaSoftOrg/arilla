@@ -25,6 +25,25 @@ export interface JudgedCard {
   grade: 0 | 1 | 2;
   typeOk: boolean;
   leak: boolean;
+  /** Acik fiyat kisitini sagliyor mu; sorguda kisit yoksa yok (F0a). */
+  filterOk?: boolean;
+}
+
+/**
+ * Bir sorgu calismasinin asama kirilimi (F0a, `BENCH_STAGES=1`). Sureler ms; plan alanlari yalniz
+ * `BENCH_EXPLAIN=1` ile dolar (EXPLAIN ayni islemde ikinci kez kosar, `ms`'yi sisirir).
+ */
+export interface StageBreakdown {
+  acquireMs: number;
+  lookupsMs: number;
+  statementMs: number;
+  startingFromMs: number;
+  /** Ayni istekte `search()` cagri sayisi (exact + fallback adimlari; tekrar). */
+  searchCalls: number;
+  capped: boolean;
+  stagesTried: string[];
+  /** `offersMs` null: `best_offer` CTE satir ici alindi (tek tuketici); suresi `restMs` icindedir. */
+  plan?: { candidatesMs: number; candidates: number; offersMs: number | null; restMs: number };
 }
 
 export interface BenchmarkRow {
@@ -42,6 +61,7 @@ export interface BenchmarkRow {
   stage?: string;
   /** Sirali kartlar (en cok sayfa boyu). */
   cards: JudgedCard[];
+  stages?: StageBreakdown;
 }
 
 export interface BenchmarkMeta {
@@ -86,6 +106,8 @@ export interface RowMetrics {
   typeAcc10: number | null;
   /** Ilk 10 kartta sizinti (aksesuar / parca) orani; sonuc yoksa null. */
   leak10: number | null;
+  /** Ilk 10 kartta acik fiyat kisitini saglayan oran; kisit ya da sonuc yoksa null. */
+  filterAcc10: number | null;
   zero: boolean;
   timeout: boolean;
   /** `absent` sorguda bos sonuc dogru mu. */
@@ -117,6 +139,9 @@ export function rowMetrics(row: BenchmarkRow, pool: ReadonlySet<number> | undefi
     recall50: recallAt(50),
     typeAcc10: share(top10, (card) => card.typeOk),
     leak10: share(top10, (card) => card.leak),
+    filterAcc10: top10.some((card) => card.filterOk !== undefined)
+      ? share(top10, (card) => card.filterOk === true)
+      : null,
     zero: !row.absent && !row.error && row.cards.length === 0,
     timeout: row.error === "timeout",
     absentOk: row.absent ? row.cards.length === 0 : null,
@@ -144,6 +169,8 @@ export interface GroupSummary {
   recall50: number;
   typeAcc10: number;
   leak10: number;
+  /** Kisitli sorgularda ortalama; kisitli sorgu yoksa null (karsilastirmaya girmez). */
+  filterAcc10: number | null;
   zeroRate: number;
   timeoutRate: number;
   absentOk: number | null;
@@ -170,6 +197,10 @@ function summarizeGroup(
     recall50: mean(nonNull(scored.map((m) => m.recall50))),
     typeAcc10: mean(nonNull(scored.map((m) => m.typeAcc10))),
     leak10: mean(nonNull(scored.map((m) => m.leak10))),
+    filterAcc10: (() => {
+      const values = nonNull(scored.map((m) => m.filterAcc10));
+      return values.length === 0 ? null : mean(values);
+    })(),
     zeroRate: mean(scored.map((m) => (m.zero ? 1 : 0))),
     timeoutRate: mean(metrics.map((m) => (m.timeout ? 1 : 0))),
     absentOk: absent.length === 0 ? null : mean(absent.map((v) => (v ? 1 : 0))),
@@ -236,13 +267,78 @@ export const BENCHMARK_DIRECTIONS: Readonly<Record<string, Direction>> = {
   recall50: "higher",
   typeAcc10: "higher",
   leak10: "lower",
+  filterAcc10: "higher",
   zeroRate: "lower",
   timeoutRate: "lower",
 };
 
 function flatten(group: GroupSummary): Record<string, number> {
-  const { latencyMs: _latency, absentOk: _absent, queries: _queries, ...rest } = group;
-  return rest;
+  const { latencyMs: _latency, absentOk: _absent, queries: _queries, filterAcc10, ...rest } = group;
+  return filterAcc10 === null ? rest : { ...rest, filterAcc10 };
+}
+
+type Percentiles = { p50: number | null; p95: number | null; p99: number | null };
+
+export interface StageSummary {
+  rows: number;
+  acquireMs: Percentiles;
+  lookupsMs: Percentiles;
+  statementMs: Percentiles;
+  startingFromMs: Percentiles;
+  /** Plan payi (yalniz EXPLAIN'li satirlar). */
+  candidatesMs: Percentiles;
+  offersMs: Percentiles;
+  restMs: Percentiles;
+  candidates: Percentiles;
+  /** Aday siniri dolan satir orani. */
+  cappedRate: number;
+  /** Fallback adimina inen satir orani (exact disinda adim denendi). */
+  fallbackRate: number;
+  /** Ortalama `search()` cagrisi (1 = tek ifade). */
+  meanSearchCalls: number;
+  /** Yalniz aday siniri dolan / dolmayan satirlarin ifade suresi. */
+  statementMsCapped: Percentiles;
+  statementMsUncapped: Percentiles;
+}
+
+function percentiles(values: readonly number[]): Percentiles {
+  return {
+    p50: percentileOf(values, 50),
+    p95: percentileOf(values, 95),
+    p99: percentileOf(values, 99),
+  };
+}
+
+/** Asama kirilimi ozeti (F0a). Asama alani olmayan satirlar atlanir; hic yoksa null. */
+export function summarizeStages(rows: readonly BenchmarkRow[]): StageSummary | null {
+  const staged = rows.filter(
+    (row): row is BenchmarkRow & { stages: StageBreakdown } => row.stages !== undefined,
+  );
+  if (staged.length === 0) return null;
+  const pick = (f: (s: StageBreakdown) => number | undefined) =>
+    staged.map((row) => f(row.stages)).filter((v): v is number => v !== undefined);
+  return {
+    rows: staged.length,
+    acquireMs: percentiles(pick((s) => s.acquireMs)),
+    lookupsMs: percentiles(pick((s) => s.lookupsMs)),
+    statementMs: percentiles(pick((s) => s.statementMs)),
+    startingFromMs: percentiles(pick((s) => s.startingFromMs)),
+    candidatesMs: percentiles(pick((s) => s.plan?.candidatesMs)),
+    offersMs: percentiles(pick((s) => s.plan?.offersMs ?? undefined)),
+    restMs: percentiles(pick((s) => s.plan?.restMs)),
+    candidates: percentiles(pick((s) => s.plan?.candidates)),
+    cappedRate: mean(staged.map((row) => (row.stages.capped ? 1 : 0))),
+    fallbackRate: mean(
+      staged.map((row) => (row.stages.stagesTried.some((stage) => stage !== "exact") ? 1 : 0)),
+    ),
+    meanSearchCalls: mean(staged.map((row) => row.stages.searchCalls)),
+    statementMsCapped: percentiles(
+      staged.filter((row) => row.stages.capped).map((row) => row.stages.statementMs),
+    ),
+    statementMsUncapped: percentiles(
+      staged.filter((row) => !row.stages.capped).map((row) => row.stages.statementMs),
+    ),
+  };
 }
 
 /**

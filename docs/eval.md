@@ -71,6 +71,18 @@ koşucu `packages/core/scripts/search-benchmark.ts`.
   mutlak kalite iddiası için kullanılmaz. Onaylanan sorgular ayrı bir sürümle işaretlenir.
 - **Ölçmediği:** IntentV2 (Gemini) yorumu ve yazım normalizasyonu. Ana sayfa yolunda anlamsal
   sunum da ölçülmez (sohbet yolunda üretimdeki gibi çalışır). Eşzamanlı yük de ölçülmez.
+- **Filtre doğruluğu@10 (F0a):** yalnız açık fiyat kısıtlı sorgularda (`priceMaxTl` / `priceMinTl`,
+  "2000 tl altı" gibi rakamlı ifade). İlk 10 kartta gösterilen fiyatın aralıkta olma oranıdır;
+  fiyatsız kart doğrulanamaz ve başarısız sayılır. "ucuz", "uygun fiyatlı" kısıt değildir, ölçülmez.
+  Kısıtlı sorgu yoksa değer yoktur ve karşılaştırmaya girmez.
+- **Aşama kırılımı (F0a):** `BENCH_STAGES=1` her çalışmayı arama izinde (`src/search/stage-trace.ts`)
+  koşar: bağlantı bekleme + BEGIN, slot arama, ana ifade, başlangıç fiyatı, `search()` çağrı sayısı
+  (fallback adımları dahil), aday sınırı dolu mu, denenen adımlar. İz yokken (üretim istek yolu)
+  kayıt fonksiyonları hiçbir şey yazmaz; arama davranışı değişmez.
+  `BENCH_EXPLAIN=1` ana ifadeyi aynı işlemde `EXPLAIN (ANALYZE, BUFFERS)` ile bir kez daha koşar ve
+  aday toplama (`CTE cand`) ile kalan (teklif seçimi, kapı, skor, görsel tekilliği, sıralama) payını
+  verir. `best_offer` tek tüketicili olduğu için planlayıcı onu satır içine alır; süresi "kalan"
+  içindedir. EXPLAIN satırın `ms`'sini şişirir: gecikme tabanı EXPLAIN'siz ayrı koşudan okunur.
 
 ## Kapsam dışı (sonraki adımlar)
 
