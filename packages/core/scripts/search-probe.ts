@@ -1,8 +1,8 @@
 /**
  * Salt okunur arama ve bulunabilirlik olcumu (uretimde guvenli, dusuk yuk).
  *
- * /ara ile AYNI yol (`peekQuery` + `searchWithFallback`, 5 sn sorgu siniri) ve sohbetin
- * katalog yolu (`searchByIntent`, 4 sn) gercek kodla calisir. Model cagrisi YOKTUR: sohbet
+ * /ara ile AYNI yol (`peekQuery` + `searchWithFallback`, 15 sn sorgu siniri, karar 0226) ve sohbetin
+ * katalog yolu (`searchByIntent`, ifade basina 15 sn, karar 0226) gercek kodla calisir. Model cagrisi YOKTUR: sohbet
  * olcumu yorumlanmis niyetin katalog aramasidir, Gemini yorumu degil.
  *
  * Guvenlik:

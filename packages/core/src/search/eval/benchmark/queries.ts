@@ -471,13 +471,33 @@ export const BENCHMARK_QUERIES: readonly BenchmarkQuery[] = [
   }),
 
   // --- fiyat filtreli --------------------------------------------------------------
-  q("price-kulaklik-2000", "price", "2000 tl altı kulaklık", { type: AUDIO, leak: LEAK_AUDIO }),
-  q("price-tablet-10000", "price", "10000 tl altı tablet", { type: TABLET, leak: LEAK_DEVICE }),
-  q("price-laptop-30bin", "price", "30 bin tl altı laptop", { type: LAPTOP, leak: LEAK_LAPTOP }),
-  q("price-mouse-500", "price", "500 tl altı mouse", { type: MOUSE, leak: LEAK_MOUSE }),
+  // `priceMaxTl` / `priceMinTl`: acik fiyat kisiti (filtre dogrulugu, F0a). "ucuz", "uygun",
+  // "en ucuz" kisit DEGIL: siralama tercihidir, filtre dogruluguna girmez.
+  q("price-kulaklik-2000", "price", "2000 tl altı kulaklık", {
+    type: AUDIO,
+    leak: LEAK_AUDIO,
+    priceMaxTl: 2000,
+  }),
+  q("price-tablet-10000", "price", "10000 tl altı tablet", {
+    type: TABLET,
+    leak: LEAK_DEVICE,
+    priceMaxTl: 10000,
+  }),
+  q("price-laptop-30bin", "price", "30 bin tl altı laptop", {
+    type: LAPTOP,
+    leak: LEAK_LAPTOP,
+    priceMaxTl: 30000,
+  }),
+  q("price-mouse-500", "price", "500 tl altı mouse", {
+    type: MOUSE,
+    leak: LEAK_MOUSE,
+    priceMaxTl: 500,
+  }),
   q("price-saat-aralik", "price", "1000 ile 3000 tl arası akıllı saat", {
     type: WATCH_SMART,
     leak: LEAK_WATCH,
+    priceMinTl: 1000,
+    priceMaxTl: 3000,
   }),
   q("price-kilif-ucuz", "price", "ucuz telefon kılıfı", { type: CASE }),
   q("price-supurge", "price", "uygun fiyatlı süpürge", { type: VACUUM, leak: LEAK_VACUUM }),
@@ -486,8 +506,9 @@ export const BENCHMARK_QUERIES: readonly BenchmarkQuery[] = [
     type: LAPTOP,
     rel: [String.raw`(gaming|oyun|oyuncu|\brtx|\bgtx)`],
     leak: LEAK_LAPTOP,
+    priceMaxTl: 50000,
   }),
-  q("price-tisort", "price", "300 tl altı tişört", { type: TSHIRT }),
+  q("price-tisort", "price", "300 tl altı tişört", { type: TSHIRT, priceMaxTl: 300 }),
 
   // --- oznitelik / renk ------------------------------------------------------------
   q("attr-siyah-kulaklik", "attribute", "siyah kablosuz kulaklık", {

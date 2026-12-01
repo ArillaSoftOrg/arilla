@@ -1271,7 +1271,7 @@ Gecikme ölçümü, gerçek kullanıcı yolundan ve sınırlı sayıda:
    watch"; seyrek: "airpdos pro", "xqzvbn") ve `/sohbet`'te 5 mesaj, aralarında ≥ 5 sn.
 3. Süreler Caddy erişim kaydından (`/ara`, `/api/chat*` istek süreleri) ve tekrar `pnpm db:health`
    çıktısındaki `cand_raw` sorgularının ortalamasından okunur. Beklenen (yerel 1,04 M ölçümüyle
-   ölçeklenmiş tahmin): metin araması p95 ≤ 2–3 sn, sohbet 4 sn sınırının altında.
+   ölçeklenmiş tahmin): metin araması p95 ≤ 2–3 sn, sohbet ifade başına 15 sn sınırının (karar 0226) belirgin altında.
 4. Sonuç kartlarından 3'ü açılır: `/urun/<slug>` doğru ürün, "Mağazaya git" `/git/<offerId>` →
    AliExpress (Admitad) adresine gider. Kendi tıklaman da gerçek bir `click` kaydı üretir;
    tıklama raporunda bu birkaç kaydı hesaba kat (otomatik ayıklama yok).
@@ -1352,8 +1352,8 @@ Elle yapılan karşılığı: "Üretimde salt okunur arama ve sohbet doğrulamas
 `/app/tools/search-probe.mjs` (`packages/core/scripts/search-probe.ts`, web imajına derlenir).
 Çalıştığı yollar:
 
-- `/ara` ile aynı arama yolu: `peekQuery` + `searchWithFallback`, 24 kart, 5 sn sınırı.
-- Sohbetin katalog yolu: `searchByIntent`, 6 ürün, 4 sn sınırı. Model çağrısı **yok**; sohbetin
+- `/ara` ile aynı arama yolu: `peekQuery` + `searchWithFallback`, 24 kart, 15 sn sınırı (karar 0226; önce 5 sn).
+- Sohbetin katalog yolu: `searchByIntent`, 6 ürün, ifade başına 15 sn sınırı (karar 0226; önce 4 sn). Model çağrısı **yok**; sohbetin
   Gemini yorumu ölçülmez.
 
 Her sorgu için raporlananlar:
@@ -1395,7 +1395,7 @@ $P exec -T -e PROBE_QUERIES="kulaklık|çanta" -e PROBE_ROUNDS=1 -e PROBE_JSON=1
 
 Yorum:
 
-- p95 5 sn'ye yaklaşıyorsa `timeout` görülür.
+- p95 15 sn'ye (karar 0226) yaklaşıyorsa `timeout` görülür; 0226 öncesi koşularda sınır 5 sn idi.
 - `sonucsuz sorgu` listesi bulunabilirlik açığıdır (kontrol sorgusu `qzxwvkj` dışında).
 - `cikis invalid/no_offer`: kart açılır ama satın alma yönlendirmesi kırık.
 
@@ -1427,6 +1427,10 @@ $C run --rm -T --no-deps -v /tmp/bench:/out -e BENCH_OUT=/out/run.json -e BENCH_
 - Kısmi koşu için `BENCH_IDS` ya da `BENCH_SPLIT` kullanılır.
 - İki koşuyu karşılaştırmak için `BENCH_COMPARE=a.json,b.json` verilir (veritabanı gerekmez).
   Gerileme varsa çıkış kodu 1 olur.
+- Aşama kırılımı: `-e BENCH_STAGES=1` (ek sorgu yok). Plan payı: `-e BENCH_EXPLAIN=1`; her ana ifade
+  aynı salt okunur işlemde bir kez daha `EXPLAIN ANALYZE` ile koşar ve yükü yaklaşık ikiye katlar.
+  Üretimde yalnız kısmi koşuyla (`BENCH_IDS`) ve onayla çalıştırılır. Gecikme tabanı EXPLAIN'siz
+  koşudan okunur.
 
 ### Gece toplu işleri: parti ve işlem süresi (Faz 3)
 

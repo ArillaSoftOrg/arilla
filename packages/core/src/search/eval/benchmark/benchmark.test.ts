@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { BENCHMARK_CLASSES, type BenchmarkQuery, compileJudge, splitOf } from "./judge.ts";
+import {
+  BENCHMARK_CLASSES,
+  type BenchmarkQuery,
+  compileJudge,
+  filterSatisfied,
+  hasExplicitFilter,
+  splitOf,
+} from "./judge.ts";
 import { BENCHMARK_QUERIES } from "./queries.ts";
 import {
   BENCHMARK_FORMAT,
@@ -10,6 +17,7 @@ import {
   relevantPool,
   rowMetrics,
   summarizeRun,
+  summarizeStages,
 } from "./report.ts";
 
 const judgeOf = (id: string) => {
@@ -180,5 +188,99 @@ describe("ozet ve karsilastirma", () => {
     const changes = compareBenchmarks(good, bad);
     expect(changes.find((c) => c.metric === "p5")?.regressed).toBe(true);
     expect(changes.find((c) => c.metric === "leak10")?.regressed).toBe(true);
+  });
+});
+
+describe("filtre dogrulugu ve asama ozeti (F0a)", () => {
+  const priced: BenchmarkQuery = {
+    id: "price-x",
+    class: "price",
+    q: "x",
+    type: "x",
+    priceMinTl: 1000,
+    priceMaxTl: 3000,
+  };
+
+  it("acik fiyat kisiti kurus tutarla denetlenir; fiyatsiz kart basarisiz", () => {
+    expect(filterSatisfied(priced, 150_000)).toBe(true);
+    expect(filterSatisfied(priced, 300_000)).toBe(true);
+    expect(filterSatisfied(priced, 300_001)).toBe(false);
+    expect(filterSatisfied(priced, 99_999)).toBe(false);
+    expect(filterSatisfied(priced, null)).toBe(false);
+    expect(filterSatisfied({ ...priced, priceMinTl: undefined, priceMaxTl: undefined }, 1)).toBe(
+      null,
+    );
+  });
+
+  it("acik kisitli sorgular yalniz rakamli fiyat ifadesi tasir", () => {
+    const constrained = BENCHMARK_QUERIES.filter(hasExplicitFilter);
+    expect(constrained.length).toBeGreaterThanOrEqual(7);
+    for (const query of constrained) expect(query.q).toMatch(/\d/);
+  });
+
+  const row = (
+    id: string,
+    filterOk: boolean[] | undefined,
+    stages?: BenchmarkRow["stages"],
+  ): BenchmarkRow => ({
+    id,
+    class: "price",
+    split: "dev",
+    absent: false,
+    path: "home",
+    round: 1,
+    ms: 100,
+    cards: (filterOk ?? [true]).map((ok, i) => ({
+      productId: i + 1,
+      grade: 2,
+      typeOk: true,
+      leak: false,
+      ...(filterOk ? { filterOk: ok } : {}),
+    })),
+    ...(stages ? { stages } : {}),
+  });
+
+  it("filterAcc10 yalniz kisitli satirlardan; kisit yoksa null", () => {
+    expect(rowMetrics(row("a", [true, false, true, true]), undefined).filterAcc10).toBe(0.75);
+    expect(rowMetrics(row("b", undefined), undefined).filterAcc10).toBeNull();
+    const run: BenchmarkRun = {
+      meta: {
+        format: BENCHMARK_FORMAT,
+        createdAt: "t",
+        codeRef: "x",
+        flags: {},
+        dataset: { name: "d", queries: 2, sha256: "s" },
+        rounds: 1,
+        pageSize: { home: 50, chat: 30 },
+        catalog: { publishedProducts: null },
+      },
+      rows: [row("a", [true, false]), row("b", undefined)],
+    };
+    expect(summarizeRun(run).home?.all.filterAcc10).toBe(0.5);
+  });
+
+  it("asama ozeti: sinir dolu/dolmamis ifade suresi, fallback ve cagri sayisi", () => {
+    const stage = (statementMs: number, capped: boolean, tried: string[], calls: number) => ({
+      acquireMs: 1,
+      lookupsMs: 2,
+      statementMs,
+      startingFromMs: 3,
+      searchCalls: calls,
+      capped,
+      stagesTried: tried,
+    });
+    const summary = summarizeStages([
+      row("a", undefined, stage(900, true, ["exact"], 1)),
+      row("b", undefined, stage(100, false, ["exact", "fuzzy"], 2)),
+      row("c", undefined),
+    ]);
+    expect(summary?.rows).toBe(2);
+    expect(summary?.cappedRate).toBe(0.5);
+    expect(summary?.fallbackRate).toBe(0.5);
+    expect(summary?.meanSearchCalls).toBe(1.5);
+    expect(summary?.statementMsCapped.p50).toBe(900);
+    expect(summary?.statementMsUncapped.p50).toBe(100);
+    expect(summary?.candidatesMs.p50).toBeNull();
+    expect(summarizeStages([row("c", undefined)])).toBeNull();
   });
 });

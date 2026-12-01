@@ -26,6 +26,7 @@ import type { ForeignPrice } from "./result-types.ts";
 import { ruleRankExpr, ruleSplitPredicate, ruleSqlFor } from "./rules/guard.ts";
 import { accessoryTitleDemotionPattern } from "./semantic/accessory-guard.ts";
 import { isSafeCategoryLiteral } from "./semantic/strategy.ts";
+import { recordSearchStage, timeSearchStage } from "./stage-trace.ts";
 import {
   accessoryHeadMatch,
   candidateCtes,
@@ -341,11 +342,16 @@ export async function withCandidatePlan<T>(
   query: QueryObject,
   fn: (tx: Database, lookups: SlotLookup[]) => Promise<T>,
 ): Promise<T> {
+  const requested = performance.now();
   return db.transaction(async (tx) => {
-    const lookups = await resolveSlotLookups(
-      tx as unknown as Database,
-      textSlotsOf(query),
-      sql`concat(set_config('enable_seqscan', 'off', true), set_config('jit', 'off', true))`,
+    // F0a olcumu: iz yoksa etkisiz (havuz bekleme + BEGIN ya da ic islemde savepoint).
+    recordSearchStage("db_acquire", performance.now() - requested);
+    const lookups = await timeSearchStage("lookups", () =>
+      resolveSlotLookups(
+        tx as unknown as Database,
+        textSlotsOf(query),
+        sql`concat(set_config('enable_seqscan', 'off', true), set_config('jit', 'off', true))`,
+      ),
     );
     return fn(tx as unknown as Database, lookups);
   });
