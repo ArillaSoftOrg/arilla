@@ -326,6 +326,22 @@ def test_confirmed_source_map_keeps_priority_over_cues_but_not_over_strong_confl
     assert d.category_path is None and d.detail == "source_title_conflict"
 
 
+def test_trendyol_leaf_names_map_to_device_categories() -> None:
+    expected = {
+        "Oyuncu Dizüstü Bilgisayarı": "elektronik/bilgisayar/dizustu",
+        "Masaüstü Bilgisayar": "elektronik/bilgisayar",
+        "Oyuncu Masaüstü Bilgisayarı": "elektronik/bilgisayar",
+        "All-in-One Monitor PC": "elektronik/bilgisayar",
+        "Mini Masaüstü Bilgisayar": "elektronik/bilgisayar",
+        "İthalatçı Garantili Telefon": "elektronik/telefon/cep-telefonu",
+        "Android Cep Telefonu": "elektronik/telefon/cep-telefonu",
+    }
+    for raw, path in expected.items():
+        guess = guess_source(raw)
+        assert (guess.path, guess.confidence >= APPLY_MIN_CONFIDENCE) == (path, True), raw
+    assert guess_source("Other").path is None
+
+
 def test_part_source_never_maps_to_the_device_itself() -> None:
     for raw in (
         "Computer & Office > Laptop Parts & Accessories",
