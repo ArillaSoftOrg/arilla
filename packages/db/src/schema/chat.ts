@@ -7,6 +7,8 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
+  smallint,
   text,
   timestamp,
   uuid,
@@ -97,3 +99,105 @@ export const chatAttachment = pgTable("chat_attachment", {
   sha256: text("sha256").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+export type ChatTurnState =
+  | "received"
+  | "routed"
+  | "interpreting"
+  | "searching"
+  | "results_ready"
+  | "composing"
+  | "done"
+  | "failed"
+  | "cancelled"
+  | "superseded";
+
+export type ChatTurnRoute =
+  | "structured_action"
+  | "clarify_answer"
+  | "view_change"
+  | "product_question"
+  | "free_text"
+  | "link";
+
+export type ChatTurnOutcome =
+  | "ok"
+  | "partial"
+  | "no_results"
+  | "timeout"
+  | "failed"
+  | "clarify"
+  | "answered"
+  | "cancelled"
+  | "superseded";
+
+/**
+ * 0127 (karar 0232): kullanici mesaji basina tur. Her yazim `lease_epoch` kosulludur (fencing);
+ * `intent` checkpoint'tir. Mesaj metni tasimaz.
+ */
+export const chatTurn = pgTable("chat_turn", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  conversationId: uuid("conversation_id").notNull(),
+  userMessageSeq: integer("user_message_seq").notNull(),
+  state: text("state").$type<ChatTurnState>().notNull().default("received"),
+  route: text("route").$type<ChatTurnRoute>(),
+  leaseOwner: text("lease_owner"),
+  leaseEpoch: bigint("lease_epoch", { mode: "number" }).notNull().default(0),
+  leaseUntil: timestamp("lease_until", { withTimezone: true }),
+  attempt: smallint("attempt").notNull().default(0),
+  modelCalls: smallint("model_calls").notNull().default(0),
+  cancelRequestedAt: timestamp("cancel_requested_at", { withTimezone: true }),
+  intent: jsonb("intent").$type<Record<string, unknown>>(),
+  intentUsageId: bigint("intent_usage_id", { mode: "number" }),
+  lastEventSeq: integer("last_event_seq").notNull().default(0),
+  outcome: text("outcome").$type<ChatTurnOutcome>(),
+  assistantMessageSeq: integer("assistant_message_seq"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  finishedAt: timestamp("finished_at", { withTimezone: true }),
+});
+
+export type ChatTurnEventKind =
+  | "stage"
+  | "clarify"
+  | "results"
+  | "block"
+  | "actions"
+  | "partial_error"
+  | "done";
+
+/** 0127: append-only tur olay gunlugu (bildirim; dogruluk kaynagi degil). */
+export const chatTurnEvent = pgTable(
+  "chat_turn_event",
+  {
+    turnId: uuid("turn_id").notNull(),
+    eventSeq: integer("event_seq").notNull(),
+    kind: text("kind").$type<ChatTurnEventKind>().notNull(),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.turnId, t.eventSeq] })],
+);
+
+export type ChatTurnResultState = "computing" | "ready" | "failed";
+
+/** 0127: `(turn_id, view_key)` basina sonuc snapshot'i; aramadan once `computing` ile talep edilir. */
+export const chatTurnResult = pgTable(
+  "chat_turn_result",
+  {
+    turnId: uuid("turn_id").notNull(),
+    viewKey: text("view_key").notNull(),
+    state: text("state").$type<ChatTurnResultState>().notNull().default("computing"),
+    computedByEpoch: bigint("computed_by_epoch", { mode: "number" }).notNull(),
+    versions: jsonb("versions").$type<Record<string, unknown>>().notNull().default({}),
+    items: jsonb("items").$type<unknown[]>(),
+    total: integer("total"),
+    totalKind: text("total_kind").$type<"exact" | "at_least" | "truncated">(),
+    storeCount: integer("store_count"),
+    outcome: text("outcome").$type<"ok" | "partial" | "no_results" | "timeout" | "failed">(),
+    priceObservedAt: timestamp("price_observed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+  },
+  (t) => [primaryKey({ columns: [t.turnId, t.viewKey] })],
+);
