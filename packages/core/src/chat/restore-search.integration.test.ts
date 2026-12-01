@@ -17,7 +17,10 @@ import {
 
 process.env.CHAT_TURNS_PER_HOUR = "200";
 
-const run = `rs${Date.now().toString(36)}`;
+// Yalniz harf: rakamli-harfli metin gizlilik suzgecine takilir ve sahte model atlanir (gecici kirmizi).
+const run = `rs${Date.now()
+  .toString(36)
+  .replace(/[0-9]/g, (d) => "abcdefghij"[Number(d)] ?? "x")}`;
 let db: Database;
 let userA = 0;
 let userB = 0;
