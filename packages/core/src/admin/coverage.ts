@@ -292,11 +292,22 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
   {
     id: "chat",
     label: "Konuşmalı keşif (sohbet)",
-    tables: ["conversation", "chat_message", "chat_attachment"],
+    tables: [
+      "conversation",
+      "chat_message",
+      "chat_attachment",
+      "chat_turn",
+      "chat_turn_event",
+      "chat_turn_result",
+    ],
     status: "visible",
     adminPaths: ["/yonetim/ai"],
     gaps: [
       { signal: "Tur sonucu (yanıt, netleştirme, sağlayıcı hatası)", status: "unmeasured" },
+      {
+        signal: "Tur kaydı, olay günlüğü ve sonuç snapshot'ı (0233, bayrak kapalı; panel yok)",
+        status: "unmeasured",
+      },
       { signal: "Sohbet ve anlık yorum kota reddi (Redis, kalıcı değil)", status: "unmeasured" },
     ],
     privacy: "Sohbet metni ve ekleri yalnızca sahibine görünür (0074, 0078, 0079 m.10).",

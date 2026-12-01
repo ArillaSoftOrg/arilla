@@ -3353,10 +3353,10 @@ CREATE TABLE catalog_publish_setting (
 );
 
 -- ---------------------------------------------------------------------------
--- SOHBET TUR KAYDI (0127, karar 0232)
+-- SOHBET TUR KAYDI (0128, karar 0233)
 -- ---------------------------------------------------------------------------
 
--- `CHAT_TURN_V3` arkasinda. Tam metin ve kisitlar: migrations/0127_chat_turn.sql.
+-- `CHAT_TURN_V3` arkasinda. Tam metin ve kisitlar: migrations/0128_chat_turn.sql.
 -- Her yazim `lease_epoch` kosulludur (fencing). Snapshot aramadan ONCE `computing` ile talep edilir.
 CREATE TABLE chat_turn (
     id                  UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -3443,7 +3443,10 @@ CREATE TABLE chat_turn_result (
     -- Siralama + sayfa penceresi kimligi (or. `secilen:1`).
     view_key           TEXT        NOT NULL,
     state              TEXT        NOT NULL DEFAULT 'computing',
+    -- Talep belirteci: tur kirasi icinde `lease_epoch`, tur bittikten sonraki gorunumlerde rastgele.
     computed_by_epoch  BIGINT      NOT NULL,
+    -- Son talep zamani; kirasiz gorunum talebinde bayatlik buradan olculur.
+    claimed_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
     -- Surum damgalari: query_hash, intent_hash, resolver_version, search_version...
     versions           JSONB       NOT NULL DEFAULT '{}'::jsonb,
     -- Siralı kartlar: [{productId, offerId, priceKurus, currency, rank}]; metin yok.

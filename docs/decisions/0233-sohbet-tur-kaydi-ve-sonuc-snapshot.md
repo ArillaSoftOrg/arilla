@@ -1,4 +1,4 @@
-# 0232 — Sohbet tur kaydı, olay günlüğü ve sonuç snapshot'ı
+# 0233 — Sohbet tur kaydı, olay günlüğü ve sonuç snapshot'ı
 
 **Tarih:** 1 Aralık 2026
 **Durum:** Kabul edildi (kullanıcı onayı: sohbet asistanı planı rev2, F1).
@@ -19,7 +19,7 @@ incelemesi (`f0a-olcum-raporu.md`) şunları gösterdi:
 
 ## Karar
 
-Bayrak `CHAT_TURN_V3` arkasında (varsayılan kapalı), üç yalnız-ekleme tablosu (migration 0127):
+Bayrak `CHAT_TURN_V3` arkasında (varsayılan kapalı), üç yalnız-ekleme tablosu (migration 0128):
 
 1. **`chat_turn`**: kullanıcı mesajı başına bir tur.
    - Durum makinesi: `received → routed → interpreting → searching → results_ready → composing → done`.
@@ -44,6 +44,10 @@ Bayrak `CHAT_TURN_V3` arkasında (varsayılan kapalı), üç yalnız-ekleme tabl
      Unique kısıt tek başına yeterli değildir; talep satırı aramadan önce yazılır.
    - **Bayat talep:** kirası dolmuş bir `computing` satırı devralan worker tarafından yeni epoch ile
      yeniden talep edilir.
+   - **Tur bittikten sonraki görünümler** (başka sekme, sonraki sayfa): tur kirası artık alınamaz.
+     Talep, rastgele bir belirteç (`computed_by_epoch`) ve `claimed_at` ile yapılır. Başka bir
+     isteğin `computing` talebi yalnızca süresi dolunca (`claimed_at` + süre) devralınır; o zamana
+     kadar ikinci istek arama yapmaz, iskelet gösterir.
    - Kayıtlar ürün kimliği, teklif kimliği, gösterilen fiyat (kuruş) ve sırayla tutulur. Sürüm
      damgaları da saklanır: sorgu, niyet, çözücü/sözlük, arama stratejisi.
    - Snapshot konuşma ömrünce saklanır. Render yalnızca `ready` okur, aramayı **kendisi koşmaz**.
