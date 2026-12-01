@@ -1,0 +1,207 @@
+/**
+ * Sonuc snapshot'i (karar 0233). Bir gorunumun (`turn`, `sekme:sayfa`) aramasi BIR kez kosar ve
+ * dogrulanmis katalog kartlariyla saklanir; render, cevap ve takip aksiyonlari bunu okur.
+ *
+ * Sonuc turleri ayri tutulur:
+ * - `ok`: arama tamamlandi, sonuc var.
+ * - `partial`: gecerli sonuc ELDE EDILDI ama bir asama kesildi (fallback butcesi).
+ * - `no_results`: arama tamamlandi, gercek sifir.
+ * - `timeout`: gecerli sonuc yok ve arama suresi doldu (karar 0206: kesilmis bos sonuc gercek
+ *   sifir degildir). Timeout snapshot'i `ready` YAZILMAZ: talep `failed` olur, yeniden denenebilir.
+ * - `failed`: hata; yine `ready` yazilmaz.
+ */
+import type { Database } from "@arilla/db";
+import type { SearchResultItem } from "../search/result-types.ts";
+import type { SortMode } from "../search/types.ts";
+import type { SearchIntent } from "./contract.ts";
+import {
+  CHAT_RESULT_LIMIT,
+  type IntentSearchResult,
+  IntentSearchTimeoutError,
+  searchByIntent,
+} from "./search-adapter.ts";
+import {
+  claimViewSnapshot,
+  completeViewSnapshot,
+  failViewSnapshot,
+  newViewClaimToken,
+  readSnapshot,
+  type SnapshotCard,
+  type SnapshotData,
+  type SnapshotItem,
+  type SnapshotRow,
+} from "./turn-store.ts";
+
+/** Snapshot surum damgasi; arama hatti anlamli degisirse artirilir. */
+export const SNAPSHOT_SEARCH_VERSION = "chat-search-1";
+
+export function cardOf(item: SearchResultItem): SnapshotCard {
+  return {
+    publicId: item.publicId,
+    slug: item.slug,
+    title: item.title,
+    primaryImageUrl: item.primaryImageUrl,
+    brandName: item.brandName,
+    categoryPath: item.categoryPath,
+    inStock: item.inStock,
+    offerCount: item.offerCount,
+    merchantName: item.merchantName ?? null,
+    listPriceInflated: item.listPriceInflated,
+    currentPercentile: item.currentPercentile,
+    merchantTrustScore: item.merchantTrustScore,
+    ...(item.priceFromVariants ? { priceFromVariants: true } : {}),
+    ...(item.foreignPrice ? { foreignPrice: { ...item.foreignPrice } } : {}),
+  };
+}
+
+/** Stabil, sira bagimsiz niyet ozeti (surum damgasi; metin saklanmaz, yalniz ozet). */
+export function intentHash(intent: SearchIntent): string {
+  const canonical = JSON.stringify(intent, Object.keys(intent).sort());
+  let h = 0x811c9dc5;
+  for (let i = 0; i < canonical.length; i++) {
+    h ^= canonical.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(16).padStart(8, "0");
+}
+
+export type SnapshotOutcome = SnapshotData["outcome"];
+
+/** Arama sonucunu sonuc turune cevirir (saf). */
+export function classifySearchOutcome(result: IntentSearchResult): SnapshotOutcome {
+  const hasItems = result.outcome.items.length > 0;
+  const truncated = result.outcome.trace.truncated;
+  if (!hasItems) return truncated ? "timeout" : "no_results";
+  return truncated ? "partial" : "ok";
+}
+
+/** Arama sonucu -> snapshot verisi (saf). */
+export function snapshotFromSearch(
+  result: IntentSearchResult,
+  intent: SearchIntent,
+  sort: SortMode | null,
+): SnapshotData {
+  const items: SnapshotItem[] = result.outcome.items.map((item, index) => ({
+    productId: item.productId,
+    offerId: null,
+    priceKurus: item.minPrice,
+    currency: item.foreignPrice
+      ? item.foreignPrice.currency
+      : item.minPrice === null
+        ? null
+        : "TRY",
+    rank: index + 1,
+    card: cardOf(item),
+  }));
+  const stores = new Set(
+    result.outcome.items.map((item) => item.merchantName ?? null).filter((m) => m !== null),
+  );
+  const outcome = classifySearchOutcome(result);
+  return {
+    versions: {
+      search_version: SNAPSHOT_SEARCH_VERSION,
+      intent_hash: intentHash(intent),
+      sort: sort ?? null,
+      stage: result.outcome.trace.stage,
+      mode: result.outcome.mode,
+      relaxed: result.relaxed,
+      dropped_for_price: result.droppedForPrice,
+    },
+    items,
+    total: Math.max(result.outcome.total, items.length),
+    totalKind: result.outcome.totalCapped
+      ? "at_least"
+      : result.outcome.trace.truncated
+        ? "truncated"
+        : "exact",
+    storeCount: stores.size,
+    outcome,
+    priceObservedAt: new Date(),
+  };
+}
+
+/** Snapshot'tan kart listesi (render). Skor ve eslesme bilgisi gosterim icin gerekmez. */
+export function itemsFromSnapshot(snapshot: SnapshotRow): SearchResultItem[] {
+  return snapshot.items.map((item) => ({
+    productId: item.productId,
+    publicId: item.card.publicId,
+    slug: item.card.slug,
+    title: item.card.title,
+    primaryImageUrl: item.card.primaryImageUrl,
+    minPrice: item.priceKurus,
+    brandName: item.card.brandName,
+    categoryPath: item.card.categoryPath,
+    merchantTrustScore: item.card.merchantTrustScore,
+    inStock: item.card.inStock,
+    currentPercentile: item.card.currentPercentile,
+    listPriceInflated: item.card.listPriceInflated,
+    offerCount: item.card.offerCount,
+    score: 0,
+    merchantName: item.card.merchantName,
+    ...(item.card.priceFromVariants ? { priceFromVariants: true } : {}),
+    ...(item.card.foreignPrice ? { foreignPrice: { ...item.card.foreignPrice } } : {}),
+  }));
+}
+
+export type ViewSnapshotResult =
+  | { status: "ready"; snapshot: SnapshotRow; computed: boolean }
+  /** Baska bir istek hesapliyor: arama KOSULMAZ, iskelet gosterilir. */
+  | { status: "busy" }
+  | { status: "timeout" }
+  | { status: "failed" };
+
+export interface ViewSnapshotInput {
+  turnId: string;
+  viewKey: string;
+  intent: SearchIntent;
+  sort?: SortMode;
+  page?: number;
+  pageSize?: number;
+  semanticShadow?: boolean;
+}
+
+export interface ViewSnapshotDeps {
+  search?: typeof searchByIntent;
+  token?: () => number;
+}
+
+/**
+ * Gorunum snapshot'i: hazirsa okur; degilse talep eder, talep bizdeyse BIR kez arar ve yazar.
+ * Talep baskasindaysa `busy` (arama yok). Yazilamazsa (talep devralindi) okunani doner.
+ */
+export async function ensureViewSnapshot(
+  db: Database,
+  input: ViewSnapshotInput,
+  deps: ViewSnapshotDeps = {},
+): Promise<ViewSnapshotResult> {
+  const existing = await readSnapshot(db, input.turnId, input.viewKey);
+  if (existing) return { status: "ready", snapshot: existing, computed: false };
+  const token = (deps.token ?? newViewClaimToken)();
+  const claim = await claimViewSnapshot(db, input.turnId, input.viewKey, token);
+  if (claim === "busy") return { status: "busy" };
+  if (claim === "ready") {
+    const ready = await readSnapshot(db, input.turnId, input.viewKey);
+    return ready ? { status: "ready", snapshot: ready, computed: false } : { status: "busy" };
+  }
+  const search = deps.search ?? searchByIntent;
+  let result: IntentSearchResult;
+  try {
+    result = await search(db, input.intent, {
+      page: input.page ?? 1,
+      pageSize: input.pageSize ?? CHAT_RESULT_LIMIT,
+      ...(input.sort ? { sort: input.sort } : {}),
+      ...(input.semanticShadow ? { semanticShadow: true } : {}),
+    });
+  } catch (error) {
+    await failViewSnapshot(db, input.turnId, input.viewKey, token);
+    return { status: error instanceof IntentSearchTimeoutError ? "timeout" : "failed" };
+  }
+  const data = snapshotFromSearch(result, input.intent, input.sort ?? null);
+  if (data.outcome === "timeout") {
+    await failViewSnapshot(db, input.turnId, input.viewKey, token);
+    return { status: "timeout" };
+  }
+  await completeViewSnapshot(db, input.turnId, input.viewKey, token, data);
+  const saved = await readSnapshot(db, input.turnId, input.viewKey);
+  return saved ? { status: "ready", snapshot: saved, computed: true } : { status: "busy" };
+}
