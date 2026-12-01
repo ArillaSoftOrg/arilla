@@ -94,7 +94,10 @@ CREATE TABLE IF NOT EXISTS chat_turn_result (
     -- Siralama + sayfa penceresi kimligi (or. `secilen:1`).
     view_key           TEXT        NOT NULL,
     state              TEXT        NOT NULL DEFAULT 'computing',
+    -- Talep belirteci: tur kirasi icinde `lease_epoch`, tur bittikten sonraki gorunumlerde rastgele.
     computed_by_epoch  BIGINT      NOT NULL,
+    -- Son talep zamani; kirasiz gorunum talebinde bayatlik buradan olculur.
+    claimed_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
     -- Surum damgalari: query_hash, intent_hash, resolver_version, search_version...
     versions           JSONB       NOT NULL DEFAULT '{}'::jsonb,
     -- Siralı kartlar: [{productId, offerId, priceKurus, currency, rank}]; metin yok.

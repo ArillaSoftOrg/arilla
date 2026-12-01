@@ -189,6 +189,7 @@ export const chatTurnResult = pgTable(
     viewKey: text("view_key").notNull(),
     state: text("state").$type<ChatTurnResultState>().notNull().default("computing"),
     computedByEpoch: bigint("computed_by_epoch", { mode: "number" }).notNull(),
+    claimedAt: timestamp("claimed_at", { withTimezone: true }).notNull().defaultNow(),
     versions: jsonb("versions").$type<Record<string, unknown>>().notNull().default({}),
     items: jsonb("items").$type<unknown[]>(),
     total: integer("total"),
