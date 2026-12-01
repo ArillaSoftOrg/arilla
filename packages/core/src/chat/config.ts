@@ -32,6 +32,14 @@ export function isChatUxV2Enabled(env: Env = process.env): boolean {
 }
 
 /**
+ * Tur kaydi, yapilandirilmis aksiyon ve sonuc snapshot'i (karar 0233). `CHAT_TURN_V3=true`
+ * verilmedikce kapali: bugunku akis aynen kalir, tur tablolari bos kalir.
+ */
+export function isChatTurnV3Enabled(env: Env = process.env): boolean {
+  return isChatDiscoveryEnabled(env) && env.CHAT_TURN_V3?.trim() === "true";
+}
+
+/**
  * Sonuc cevabi pilotu (karar 0203). `CHAT_RESULT_ANSWER=true` VE kullanici `CHAT_RESULT_ANSWER_USERS`
  * listesinde (virgulle ayrilmis kimlikler; `*` = herkes, yalniz pilot sonrasi onayla) ise acik.
  * Liste bos/yoksa kapali: bayrak tek basina kimseye acmaz.
