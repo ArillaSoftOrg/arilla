@@ -18,6 +18,7 @@ import type { Database } from "@arilla/db";
 import type { Transporter } from "nodemailer";
 import { buildAlertEmail } from "../account/send-alert-email.ts";
 import { adminHostPolicy } from "../admin/admin-host.ts";
+import { buildLoginEmail } from "../auth/send-login-email.ts";
 import { readAppUrl } from "../config/app-url.ts";
 import { FORM_EMAIL_PATTERN } from "../feedback/validate.ts";
 import { toEmailDeliveryError } from "./delivery-error.ts";
@@ -38,26 +39,47 @@ export interface FormNotification {
   visitorEmail: string | null;
 }
 
-const TEAM_FOOTER = "Bu bildirim, yönetimdeki e-posta ayarlarında açık olduğu için gönderildi.";
+const TEAM_FOOTER =
+  "Bu bildirim, yönetimdeki e-posta ayarlarında ekip bildirimi açık olduğu için gönderildi.";
 const INBOX_PATH = "/yonetim/mesajlar";
 
 const KIND_TEXT: Record<
   FormNotificationKind,
-  { teamTitle: string; teamSubject: string; visitorTitle: string; visitorIntro: string }
+  {
+    teamTitle: string;
+    titleLabel: string;
+    visitorTitle: string;
+    visitorIntro: string;
+    visitorFollowUp: string;
+  }
 > = {
   contact: {
     teamTitle: "Yeni iletişim mesajı",
-    teamSubject: "Yeni iletişim mesajı",
+    titleLabel: "Konu",
     visitorTitle: "Mesajını aldık",
     visitorIntro: "İletişim formundan gönderdiğin mesaj bize ulaştı.",
+    visitorFollowUp:
+      "Mesajını inceleyip bu adrese yanıt vereceğiz. Eklemek istediğin bir şey olursa bu e-postayı yanıtlaman yeterli.",
   },
   feedback: {
     teamTitle: "Yeni geri bildirim",
-    teamSubject: "Yeni geri bildirim",
+    titleLabel: "Başlık",
     visitorTitle: "Geri bildirimini aldık",
     visitorIntro: "Gönderdiğin geri bildirim bize ulaştı, teşekkürler.",
+    visitorFollowUp:
+      "Her geri bildirime tek tek yanıt veremeyebiliriz; ürünü geliştirirken hepsini dikkate alırız.",
   },
 };
+
+/** Ekip bildirimindeki alınma zamanı: İstanbul saatiyle, gün ve saat ("1 Aralık 2026 14:05"). */
+const RECEIVED_AT_FORMAT = new Intl.DateTimeFormat("tr-TR", {
+  timeZone: "Europe/Istanbul",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
 
 /** Gelen kutusu bağlantısı: yönetim ayrı ana makinedeyse onun adresi, değilse site adresi. */
 export function inboxUrl(
@@ -77,19 +99,27 @@ export function inboxUrl(
 export function buildTeamNotificationEmail(
   input: Pick<FormNotification, "kind" | "categoryLabel" | "title">,
   inbox: string | null,
+  receivedAt: Date = new Date(),
 ): RenderedMail {
   const text = KIND_TEXT[input.kind];
   return renderEmail({
-    subject: `${EMAIL_BRAND}: ${text.teamSubject}`,
-    preheader: `${text.teamTitle}: ${input.categoryLabel}.`,
+    // Konuda yalnızca kontrollü kategori etiketi var; kullanıcının yazdığı başlık konuya girmez.
+    subject: `${text.teamTitle} · ${input.categoryLabel}`,
+    preheader: `${input.categoryLabel} kategorisinde yeni kayıt var. Gelen kutusundan okuyabilirsin.`,
+    eyebrow: "Ekip bildirimi",
     title: text.teamTitle,
-    paragraphs: [
-      `Konu: ${input.categoryLabel}`,
-      `Başlık: ${input.title}`,
+    paragraphs: ["Formdan yeni bir kayıt geldi. Kısa özeti:"],
+    details: [
+      { label: "Kategori", value: input.categoryLabel },
+      { label: text.titleLabel, value: input.title },
+      { label: "Alındı", value: RECEIVED_AT_FORMAT.format(receivedAt) },
+    ],
+    ...(inbox ? { action: { label: "Gelen kutusunda aç", url: inbox } } : {}),
+    security: [
       "Gönderenin bilgileri ve mesajın metni bu e-postada yer almaz; gelen kutusundan okuyabilirsin.",
     ],
-    ...(inbox ? { action: { label: "Gelen kutusunu aç", url: inbox } } : {}),
     footer: TEAM_FOOTER,
+    showSupport: false,
   });
 }
 
@@ -97,15 +127,13 @@ export function buildVisitorConfirmationEmail(
   input: Pick<FormNotification, "kind" | "categoryLabel">,
 ): RenderedMail {
   const text = KIND_TEXT[input.kind];
-  const followUp =
-    input.kind === "contact"
-      ? "Mesajını inceleyip bu adrese yanıt vereceğiz."
-      : "Her geri bildirime tek tek yanıt veremeyebiliriz; ürünü geliştirirken hepsini dikkate alırız.";
   return renderEmail({
     subject: `${EMAIL_BRAND}: ${text.visitorTitle.toLocaleLowerCase("tr-TR")}`,
     preheader: text.visitorIntro,
     title: text.visitorTitle,
-    paragraphs: [`${text.visitorIntro} Konu: ${input.categoryLabel}.`, followUp],
+    paragraphs: [text.visitorIntro],
+    details: [{ label: "Kategori", value: input.categoryLabel }],
+    closing: [text.visitorFollowUp],
     security: ["Bunu sen göndermediysen bu e-postayı yok sayabilirsin; başka bir işlem gerekmez."],
     footer: `${EMAIL_BRAND} formuna gönderilen bir mesaj nedeniyle yollandı. Bu ileti işlemseldir; reklam içermez.`,
   });
@@ -137,6 +165,8 @@ export interface EmailChannelStatus {
   fromConfigured: boolean;
   /** Ekip bildirimi alıcısı (`ADMIN_NOTIFY_EMAIL`) geçerli mi. */
   notifyConfigured: boolean;
+  /** `ADMIN_NOTIFY_EMAIL` boş olmayan bir değerle tanımlı mı (geçersiz ile tanımsızı ayırır). */
+  notifyDefined: boolean;
 }
 
 /**
@@ -156,6 +186,7 @@ export function emailChannelStatus(
     smtpConfigured,
     fromConfigured: Boolean(env.EMAIL_FROM?.trim()),
     notifyConfigured: teamRecipient(env) !== null,
+    notifyDefined: Boolean(env.ADMIN_NOTIFY_EMAIL?.trim()),
   };
 }
 
@@ -271,20 +302,43 @@ export function buildEmailPreviews(): EmailPreview[] {
       key: "price_drop_alert",
       label: "Fiyat alarmı",
       group: "alert",
-      mail: buildAlertEmail({
-        kind: "price_drop",
-        productTitle: "Örnek ürün",
-        productUrl: `${SAMPLE_LINK}/urun/ornek`,
-      }),
+      mail: buildAlertEmail(
+        {
+          kind: "price_drop",
+          productTitle: "Örnek ürün · Pamuklu oversize tişört",
+          productUrl: `${SAMPLE_LINK}/urun/ornek`,
+        },
+        "https://ornek.test/alarmlar",
+      ),
+    },
+    {
+      key: "size_restock_alert",
+      label: "Beden stok alarmı",
+      group: "alert",
+      mail: buildAlertEmail(
+        {
+          kind: "size_restock",
+          productTitle: "Örnek ürün · Pamuklu oversize tişört",
+          productUrl: `${SAMPLE_LINK}/urun/ornek`,
+          sizeNorm: "M",
+        },
+        "https://ornek.test/alarmlar",
+      ),
+    },
+    {
+      key: "login_link",
+      label: "Giriş bağlantısı",
+      group: "account",
+      mail: buildLoginEmail(SAMPLE_LINK),
     },
     ...(
       [
-        ["verify_email", "Hesap doğrulama (her zaman açık)"],
-        ["welcome", "Hoş geldin (her zaman açık)"],
-        ["reset_password", "Şifre sıfırlama (her zaman açık)"],
-        ["password_changed", "Şifre değişti (her zaman açık)"],
-        ["add_password", "Şifre ekleme (her zaman açık)"],
-        ["account_exists", "Hesap zaten var (her zaman açık)"],
+        ["verify_email", "Hesap doğrulama"],
+        ["welcome", "Hoş geldin"],
+        ["reset_password", "Şifre sıfırlama"],
+        ["password_changed", "Şifre değişti"],
+        ["add_password", "Şifre ekleme"],
+        ["account_exists", "Hesap zaten var"],
       ] as const
     ).map(([kind, label]) => ({
       key: kind,

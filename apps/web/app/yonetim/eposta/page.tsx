@@ -8,7 +8,7 @@ import { getDatabase } from "@arilla/db";
 import Link from "next/link";
 import { requireCapability } from "../../lib/dal.ts";
 import styles from "../admin.module.css";
-import { Notice, PageHeader, Panel, StatusBadge } from "../admin-ui.tsx";
+import { Notice, PageHeader, Panel, StatusBadge, Tabs } from "../admin-ui.tsx";
 import { formatDateOrDash } from "../format.ts";
 import { saveEmailSettingsAction } from "./actions.ts";
 
@@ -23,6 +23,22 @@ const GROUP_LABELS: Record<EmailPreviewGroup, string> = {
   alert: "Alarm",
   account: "Hesap (her zaman açık)",
 };
+
+const GROUP_ORDER: readonly EmailPreviewGroup[] = ["team", "visitor", "alert", "account"];
+
+/** Önizleme görünümü: masaüstü (600 px), mobil (375 px) ya da düz metin sürümü. */
+const VIEWS = [
+  { key: "masaustu", label: "Masaüstü" },
+  { key: "mobil", label: "Mobil" },
+  { key: "metin", label: "Düz metin" },
+] as const;
+type PreviewView = (typeof VIEWS)[number]["key"];
+
+function previewHref(key: string, view: PreviewView): string {
+  const params = new URLSearchParams({ onizleme: key });
+  if (view !== "masaustu") params.set("gorunum", view);
+  return `/yonetim/eposta?${params.toString()}#onizleme`;
+}
 
 interface SwitchProps {
   name: string;
@@ -46,7 +62,7 @@ function SwitchRow({ name, checked, label, hint }: SwitchProps) {
 export default async function EmailSettingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ ok?: string; hata?: string; onizleme?: string }>;
+  searchParams: Promise<{ ok?: string; hata?: string; onizleme?: string; gorunum?: string }>;
 }) {
   const { actor } = await requireCapability("email.manage");
   const params = await searchParams;
@@ -54,6 +70,9 @@ export default async function EmailSettingsPage({
   const channel = emailChannelStatus();
   const previews = buildEmailPreviews();
   const current = previews.find((preview) => preview.key === params.onizleme) ?? previews[0];
+  const view: PreviewView = VIEWS.some((item) => item.key === params.gorunum)
+    ? (params.gorunum as PreviewView)
+    : "masaustu";
 
   return (
     <div className={styles.page}>
@@ -76,9 +95,21 @@ export default async function EmailSettingsPage({
         </Notice>
       )}
       {settings.teamNotifications && !channel.notifyConfigured ? (
-        <Notice tone="warning" title="Ekip bildirim adresi yok">
-          Ekibe bildirim açık ama alıcı adresi tanımlı ya da geçerli değil; bildirim gitmez.
+        <Notice
+          tone="warning"
+          title={
+            channel.notifyDefined ? "Ekip bildirim adresi geçersiz" : "Ekip bildirim adresi yok"
+          }
+        >
+          {channel.notifyDefined
+            ? "Ekibe bildirim açık ama ADMIN_NOTIFY_EMAIL geçerli bir e-posta adresi değil; bildirim gitmez."
+            : "Ekibe bildirim açık ama ADMIN_NOTIFY_EMAIL tanımlı değil; bildirim gitmez."}{" "}
+          Adres dağıtım ortamında (web servisinin ortam dosyası) ayarlanır ve servis yeniden
+          başlatılınca geçerli olur. Gelen kayıtlar bu sırada da gelen kutusunda görünür.
         </Notice>
+      ) : null}
+      {settings.teamNotifications && channel.notifyConfigured ? (
+        <Notice tone="success">Ekip bildirimleri tanımlı ekip adresine gidiyor.</Notice>
       ) : null}
 
       <form action={saveEmailSettingsAction} className={styles.formGrid}>
@@ -144,32 +175,80 @@ export default async function EmailSettingsPage({
         title="E-posta önizleme"
         description="Gönderilebilecek e-postaların örnek verili görünümü. Buradan e-posta gönderilmez."
       >
-        <ul className={styles.list}>
-          {previews.map((preview) => (
-            <li key={preview.key}>
-              {preview.key === current?.key ? (
-                <strong>{preview.label}</strong>
+        <div className={styles.previewLayout}>
+          <nav aria-label="Önizlenecek e-posta" className={styles.previewNav}>
+            {GROUP_ORDER.map((group) => {
+              const items = previews.filter((preview) => preview.group === group);
+              if (items.length === 0) return null;
+              return (
+                <div key={group} className={styles.previewGroup}>
+                  <p className={styles.previewGroupTitle}>{GROUP_LABELS[group]}</p>
+                  <ul className={styles.previewList}>
+                    {items.map((preview) => {
+                      const active = preview.key === current?.key;
+                      return (
+                        <li key={preview.key}>
+                          <Link
+                            href={previewHref(preview.key, view)}
+                            className={active ? styles.previewLinkActive : styles.previewLink}
+                            aria-current={active ? "page" : undefined}
+                          >
+                            {preview.label}
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              );
+            })}
+          </nav>
+
+          {current ? (
+            <div className={styles.previewPane}>
+              <dl className={styles.previewEnvelope}>
+                <div>
+                  <dt>Konu</dt>
+                  <dd>{current.mail.subject}</dd>
+                </div>
+                <div>
+                  <dt>Alıcı</dt>
+                  <dd>
+                    {current.group === "team"
+                      ? "Ekip adresi (ADMIN_NOTIFY_EMAIL)"
+                      : current.group === "visitor"
+                        ? "Formda adres bırakan ziyaretçi"
+                        : "Hesap sahibi"}
+                  </dd>
+                </div>
+              </dl>
+              <Tabs
+                label="Önizleme görünümü"
+                items={VIEWS.map((item) => ({
+                  href: previewHref(current.key, item.key),
+                  label: item.label,
+                  active: item.key === view,
+                }))}
+              />
+              {view === "metin" ? (
+                <pre className={styles.previewText}>{current.mail.text}</pre>
               ) : (
-                <Link href={`/yonetim/eposta?onizleme=${preview.key}#onizleme`}>
-                  {preview.label}
-                </Link>
-              )}{" "}
-              <span className={styles.meta}>{GROUP_LABELS[preview.group]}</span>
-            </li>
-          ))}
-        </ul>
-        {current ? (
-          <>
-            <p className={styles.meta}>Konu: {current.mail.subject}</p>
-            <iframe
-              title="E-posta önizlemesi"
-              className={styles.previewFrame}
-              // Betik, form ve gezinme kapalı: içerik core'da kaçırılmış, örnek veriyle üretilmiş.
-              sandbox=""
-              srcDoc={current.mail.html}
-            />
-          </>
-        ) : null}
+                <div className={styles.previewStage}>
+                  <iframe
+                    title={`E-posta önizlemesi: ${current.label}`}
+                    className={view === "mobil" ? styles.previewFrameMobile : styles.previewFrame}
+                    // Betik, form ve gezinme kapalı: içerik core'da kaçırılmış, örnek veriyle üretilmiş.
+                    sandbox=""
+                    srcDoc={current.mail.html}
+                  />
+                </div>
+              )}
+              <p className={styles.meta}>
+                Koyu mod, cihazın ya da e-posta uygulamasının tercihine göre otomatik uygulanır.
+              </p>
+            </div>
+          ) : null}
+        </div>
       </Panel>
     </div>
   );

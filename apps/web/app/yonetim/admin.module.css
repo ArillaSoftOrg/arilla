@@ -1352,13 +1352,142 @@ form.filters,
   gap: var(--space-1);
 }
 
-.previewFrame {
+.previewLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+@media (min-width: 960px) {
+  .previewLayout {
+    grid-template-columns: 220px minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.previewNav {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.previewGroup {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.previewGroupTitle {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.previewList {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.previewLink,
+.previewLinkActive {
+  display: block;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--ink-secondary);
+  font-size: var(--font-size-sm);
+  text-decoration: none;
+}
+
+.previewLink:hover {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+.previewLink:focus-visible,
+.previewLinkActive:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.previewLinkActive {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: var(--font-weight-semibold);
+  box-shadow: inset 2px 0 0 var(--admin-indicator);
+}
+
+.previewPane {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.previewEnvelope {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  font-size: var(--font-size-sm);
+}
+
+.previewEnvelope > div {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.previewEnvelope dt {
+  color: var(--ink-muted);
+}
+
+.previewEnvelope dd {
+  margin: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.previewStage {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.previewFrame,
+.previewFrameMobile {
+  display: block;
   width: 100%;
-  max-width: var(--content-width-comparison);
-  height: 640px;
+  height: 720px;
   border: var(--border-width) solid var(--line);
   border-radius: var(--radius-md);
   background: var(--surface-raised);
+}
+
+.previewFrameMobile {
+  max-width: 375px;
+  height: 760px;
+}
+
+.previewText {
+  margin: 0;
+  padding: var(--space-4);
+  max-height: 720px;
+  overflow: auto;
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 /* Bilgi etiketi (ör. "sürümsüz kayıt", "türetilmiş"): yalnızca bilgi, durum değil. */

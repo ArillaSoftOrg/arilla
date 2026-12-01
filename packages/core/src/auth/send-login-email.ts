@@ -8,22 +8,38 @@
  * fırlatılır; çağıran "gönderdik" demeden önce bunu ele almak zorunda.
  */
 import { toEmailDeliveryError } from "../email/delivery-error.ts";
-import { escapeHtml } from "../email/escape-html.ts";
+import { EMAIL_BRAND, type RenderedMail, renderEmail } from "../email/layout.ts";
 import { emailFrom, getSmtpTransport } from "../email/transport.ts";
 
 export interface SendLoginEmailInput {
   email: string;
   loginUrl: string;
+  /** Token'ın gerçek süresi (`AUTH_TOKEN_TTL_MINUTES`); metindeki süre bununla aynı olur. */
+  ttlMinutes?: number;
 }
 
-export function buildLoginEmail(loginUrl: string): { subject: string; text: string; html: string } {
-  const url = escapeHtml(loginUrl);
-  return {
+const DEFAULT_TTL_MINUTES = 15;
+
+export function buildLoginEmail(
+  loginUrl: string,
+  ttlMinutes: number = DEFAULT_TTL_MINUTES,
+): RenderedMail {
+  const minutes =
+    Number.isFinite(ttlMinutes) && ttlMinutes > 0 ? Math.round(ttlMinutes) : DEFAULT_TTL_MINUTES;
+  return renderEmail({
     // docs/copy.md `email.login_subject`
     subject: "Giriş bağlantın",
-    text: `Giriş yapmak için bağlantıya tıkla (15 dakika geçerli): ${loginUrl}`,
-    html: `<p>Giriş yapmak için bağlantıya tıkla (15 dakika geçerli):</p><p><a href="${url}">${url}</a></p>`,
-  };
+    preheader: `${EMAIL_BRAND}'ye giriş yapmak için bağlantın hazır. ${minutes} dakika geçerli.`,
+    title: "Giriş bağlantın hazır",
+    paragraphs: [
+      `${EMAIL_BRAND}'ye giriş yapmak için aşağıdaki düğmeyi kullan.`,
+      `Bağlantı ${minutes} dakika geçerli ve yalnızca bir kez kullanılabilir.`,
+    ],
+    action: { label: "Giriş yap", url: loginUrl },
+    security: [
+      "Bu isteği sen yapmadıysan bu e-postayı yok sayabilirsin; bağlantıya tıklamadıkça kimse hesabına giremez.",
+    ],
+  });
 }
 
 export async function sendLoginEmail(input: SendLoginEmailInput): Promise<void> {
@@ -31,7 +47,7 @@ export async function sendLoginEmail(input: SendLoginEmailInput): Promise<void> 
     await getSmtpTransport().sendMail({
       from: emailFrom(),
       to: input.email,
-      ...buildLoginEmail(input.loginUrl),
+      ...buildLoginEmail(input.loginUrl, input.ttlMinutes),
     });
   } catch (error) {
     throw toEmailDeliveryError(error);

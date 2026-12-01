@@ -587,9 +587,18 @@ sade biçimde belirir ve azaltılmış hareket tercihinde doğrudan görünür.
 | `alert.restock_created` | Stoğa girince haber vereceğiz. |
 | `alert.size_created` | {beden} bedeni gelince haber vereceğiz. |
 | `email.login_subject` | Giriş bağlantın |
-| `email.price_drop_subject` | {ürün} ucuzladı |
+| `email.login_title` | Giriş bağlantın hazır |
+| `email.login_action` | Giriş yap |
+| `email.price_drop_subject` | {ürün} fiyatı düştü |
 | `email.restock_subject` | {ürün} yeniden stokta |
-| `email.weekly_subject` | Kaydettiklerinden {n} tanesi ucuzladı |
+| `email.price_drop_title` | Takip ettiğin ürünün fiyatı düştü |
+| `email.restock_title` | Takip ettiğin ürün yeniden stokta |
+| `email.size_restock_title` | Beklediğin beden yeniden stokta |
+| `email.alert_action_price` | Teklifleri karşılaştır |
+| `email.alert_action_restock` | Ürünü gör |
+| `email.alert_done` | Bu alarm bir kez haber verir ve şimdi tamamlandı. Diğer alarmlarını {adres} adresinden görebilirsin. |
+| `email.support_line` | Sorun mu var? {adres} adresine yazabilirsin. |
+| `email.weekly_subject` | Kaydettiklerinden {n} tanesinin fiyatı düştü |
 | `email.unsubscribe` | Bu bildirimleri almak istemiyorsan buradan kapatabilirsin. |
 | `email.marketing_reason` | Bu e-postayı, {marka} hesabında kampanya ve fırsat e-postalarına izin verdiğin için aldın. |
 | `email.marketing_manage` | İzinlerini hesabından da yönetebilirsin. |
@@ -597,10 +606,13 @@ sade biçimde belirir ve azaltılmış hareket tercihinde doğrudan görünür.
 | `email.team_contact_title` | Yeni iletişim mesajı |
 | `email.team_feedback_title` | Yeni geri bildirim |
 | `email.team_body` | Gönderenin bilgileri ve mesajın metni bu e-postada yer almaz; gelen kutusundan okuyabilirsin. |
-| `email.team_footer` | Bu bildirim, yönetimdeki e-posta ayarlarında açık olduğu için gönderildi. |
+| `email.team_footer` | Bu bildirim, yönetimdeki e-posta ayarlarında ekip bildirimi açık olduğu için gönderildi. |
+| `email.team_eyebrow` | Ekip bildirimi |
+| `email.team_intro` | Formdan yeni bir kayıt geldi. Kısa özeti: |
+| `email.team_action` | Gelen kutusunda aç |
 | `email.visitor_contact_title` | Mesajını aldık |
 | `email.visitor_feedback_title` | Geri bildirimini aldık |
-| `email.visitor_contact_followup` | Mesajını inceleyip bu adrese yanıt vereceğiz. |
+| `email.visitor_contact_followup` | Mesajını inceleyip bu adrese yanıt vereceğiz. Eklemek istediğin bir şey olursa bu e-postayı yanıtlaman yeterli. |
 | `email.visitor_feedback_followup` | Her geri bildirime tek tek yanıt veremeyebiliriz; ürünü geliştirirken hepsini dikkate alırız. |
 | `email.visitor_not_you` | Bunu sen göndermediysen bu e-postayı yok sayabilirsin; başka bir işlem gerekmez. |
 | `unsubscribe.title` | E-posta aboneliği |
