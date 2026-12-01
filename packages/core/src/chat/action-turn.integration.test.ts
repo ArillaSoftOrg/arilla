@@ -19,7 +19,10 @@ import { ensureTurn, loadTurn, viewKeyOf } from "./turn-store.ts";
 
 process.env.CHAT_TURNS_PER_HOUR = "200";
 
-const run = `at${Date.now().toString(36)}`;
+// Yalniz harf: rakamli-harfli metin gizlilik suzgecine takilir ve sahte model atlanir (gecici kirmizi).
+const run = `at${Date.now()
+  .toString(36)
+  .replace(/[0-9]/g, (d) => "abcdefghij"[Number(d)] ?? "x")}`;
 let db: Database;
 let userId = 0;
 const USAGE = { inputTokens: 5, outputTokens: 5, thoughtTokens: 0, totalTokens: 10 };
