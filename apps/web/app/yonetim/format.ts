@@ -235,6 +235,7 @@ const ACTION_LABELS: Record<AdminAction, string> = {
   "links.activate": "Takip bağlantısı açıldı",
   "links.deactivate": "Takip bağlantısı kapatıldı",
   "email_settings.update": "E-posta ayarları değişti",
+  "catalog_publish.limit_update": "Katalog yayın kotası değişti",
 };
 
 export function actionLabel(action: string): string {

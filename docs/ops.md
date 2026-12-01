@@ -2235,6 +2235,13 @@ python -m catalog_build auto --merchant aliexpress --confirm --allow-foreign \
   --publish-limit 300000 --max-seconds 8400
 ```
 
+**Yayın kotası (karar 0231).** Koşu başına en fazla kaç ürünün yayına gireceği mağaza başına
+`/yonetim/katalog/yayin` sayfasından (`catalog_publish_setting`) ayarlanır. Öncelik: yönetim ayarı >
+`--publish-limit` > varsayılan 1.000.000. Zamanlayıcı birimindeki `--publish-limit 300000` yalnızca
+ayar satırı yoksa geçerlidir. Koşunun kullandığı kota `job_run.detail.publish_limit` ve
+`publish_limit_source` (`admin`/`cli`/`default`) alanlarındadır. Ayar okunamazsa (tablo yok, geçici
+hata) koşu durmaz, komut satırı değeriyle sürer. Geri alma: satırı silmek komut satırına döndürür.
+
 `auto` yalnızca `--confirm` ile yazar. Yurt dışı (USD) ürünün yayını `--allow-foreign` **ve**
 `CATALOG_PUBLISH_FOREIGN_APPROVED=true` ister (zamanlayıcı birimi ikisini de verir; sahibin açık
 kararı, karar 0164). `--require-category` açılırsa kategorisiz ürün `held` (`category_missing`)

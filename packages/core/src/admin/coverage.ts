@@ -146,6 +146,8 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
       "external_category_map",
       // Karar 0154: dinamik siniflandirma kapsam anahtari; bos gelir, yonetim sayfasi yok (CLI).
       "classifier_scope",
+      // Karar 0231: magaza basina yayin kotasi (`/yonetim/katalog/yayin`).
+      "catalog_publish_setting",
     ],
     status: "visible",
     adminPaths: [
@@ -153,6 +155,7 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
       "/yonetim/katalog/teklifler",
       "/yonetim/katalog/kalite",
       "/yonetim/katalog/siniflandirma",
+      "/yonetim/katalog/yayin",
     ],
     // Karar 0085: tazelik, stok ve liste fiyatı şişirme sayısı kalite sayfasında.
     gaps: [

@@ -65,6 +65,78 @@ def test_lock_constants_match_the_writers_they_guard() -> None:
     }
 
 
+def test_publish_limit_admin_setting_wins_over_cli_and_default() -> None:
+    # Karar 0231: yonetim ayari > komut satiri > varsayilan.
+    assert auto_mod.resolve_publish_limit(2_000_000, 300_000) == (2_000_000, "admin")
+    assert auto_mod.resolve_publish_limit(None, 300_000) == (300_000, "cli")
+    assert auto_mod.resolve_publish_limit(None, None) == (
+        auto_mod.DEFAULT_PUBLISH_LIMIT,
+        "default",
+    )
+    assert (
+        auto_mod.PUBLISH_LIMIT_MIN <= auto_mod.DEFAULT_PUBLISH_LIMIT <= auto_mod.PUBLISH_LIMIT_MAX
+    )
+
+
+class _FakeCursor:
+    def __init__(self, row: object, error: Exception | None) -> None:
+        self.row = row
+        self.error = error
+
+    def __enter__(self) -> _FakeCursor:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        return None
+
+    def execute(self, sql: str, params: tuple[object, ...]) -> None:
+        if self.error is not None:
+            raise self.error
+
+    def fetchone(self) -> object:
+        return self.row
+
+
+class _FakeConn:
+    def __init__(self, row: object = None, error: Exception | None = None) -> None:
+        self.row = row
+        self.error = error
+        self.rolled_back = False
+
+    def cursor(self) -> _FakeCursor:
+        return _FakeCursor(self.row, self.error)
+
+    def commit(self) -> None:
+        return None
+
+    def rollback(self) -> None:
+        self.rolled_back = True
+
+
+def test_publish_limit_setting_reads_bounds_and_survives_missing_table() -> None:
+    read = auto_mod.publish_limit_setting
+    assert read(_FakeConn(row=(1_500_000,)), "x") == 1_500_000  # type: ignore[arg-type]
+    assert read(_FakeConn(row=None), "x") is None  # type: ignore[arg-type]
+    # Sinir disi deger yok sayilir (komut satiri gecerli kalir).
+    assert read(_FakeConn(row=(10,)), "x") is None  # type: ignore[arg-type]
+    assert read(_FakeConn(row=(9_000_000,)), "x") is None  # type: ignore[arg-type]
+    # Migration uygulanmadan calisan kosu durmaz: hata -> None + rollback.
+    broken = _FakeConn(error=psycopg.errors.UndefinedTable("yok"))
+    assert read(broken, "x") is None  # type: ignore[arg-type]
+    assert broken.rolled_back
+
+
+def test_publish_limit_bounds_match_migration() -> None:
+    sql = (
+        Path(__file__).resolve().parents[3]
+        / "packages/db/migrations/0126_catalog_publish_setting.sql"
+    ).read_text(encoding="utf-8")
+    assert (
+        f"publish_limit BETWEEN {auto_mod.PUBLISH_LIMIT_MIN} AND {auto_mod.PUBLISH_LIMIT_MAX}"
+        in sql
+    )
+
+
 def test_backup_window_is_utc_and_half_open() -> None:
     def at(h: int, m: int) -> datetime:
         return datetime(2026, 11, 1, h, m, tzinfo=UTC)
