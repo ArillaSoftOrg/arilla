@@ -326,6 +326,32 @@ def test_confirmed_source_map_keeps_priority_over_cues_but_not_over_strong_confl
     assert d.category_path is None and d.detail == "source_title_conflict"
 
 
+def test_laptop_spec_sheet_is_not_a_conflict_but_a_lone_ssd_is() -> None:
+    laptop = SourceVerdict("elektronik/bilgisayar/dizustu", 90, "suggested")
+
+    def verdict(title: str):
+        return decide(
+            ProductFacts(
+                title=title,
+                kept_brand=False,
+                kept_category_path=None,
+                brand_raw=None,
+                merchant_name="Trendyol",
+                source=laptop,
+                source_raw="Dizüstü Bilgisayar",
+            )
+        )
+
+    for title in (
+        'HP Victus Gaming 15-FA2023NT Intel Core i5 14450HX 16GB 512GB SSD RTX4050 15.6"',
+        "HP Probook 450 G9 I5-1235u 8gb 512gb Ssd 2gb Mx570 15.6 Fhd Freedos",
+    ):
+        d = verdict(title)
+        assert (d.category_path, d.category_basis) == ("elektronik/bilgisayar/dizustu", "source")
+    d = verdict("Samsung 970 EVO 1TB NVMe SSD")
+    assert d.category_path is None and d.detail == "source_title_conflict"
+
+
 def test_whole_desktop_stays_in_computer_despite_ssd_in_title() -> None:
     for raw in ("Masaüstü Bilgisayar", "All-in-One Monitor PC"):
         facts = ProductFacts(
