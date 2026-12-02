@@ -258,6 +258,13 @@ export const KNOWN_JOBS: Readonly<Record<string, KnownJob>> = {
     kind: "cron",
     overdueAfterMs: 2 * HOUR,
   },
+  // Plan F2 (0129): netlestirme sondasi icin kategori ozeti; zamanlayici kurulana dek elle.
+  facet_profile: {
+    label: "Kategori facet profili",
+    how: "python -m facet_profile build --confirm",
+    kind: "pipeline",
+    overdueAfterMs: null,
+  },
 };
 
 export function jobLabel(job: string): string {
