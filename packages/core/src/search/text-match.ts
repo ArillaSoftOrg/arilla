@@ -235,6 +235,41 @@ const FUZZY_MAX_WORDS = 3;
 const REGEX_SPECIAL = /[\\^$.|?*+()[\]{}]/g;
 
 /**
+ * Aday dali eslesme yontemi (plan P, kok neden olcumu): `regex` (varsayilan) katlanmis baslikta
+ * trigram GIN + kelime basi regex'i; `tsv` ayni kosulu kelime duzeyinde tam metin indeksiyle
+ * (`to_tsvector('simple', katlanmis baslik) @@ onek tsquery`) arar. `tsv` yalniz ilgili ifade indeksi
+ * kuruluyken anlamlidir; bayrak tanimli degilken SQL birebir eskisidir.
+ */
+export type CandidateMatchMode = "regex" | "tsv";
+
+export function candidateMatchMode(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): CandidateMatchMode {
+  return env.SEARCH_CANDIDATE_MODE?.trim() === "tsv" ? "tsv" : "regex";
+}
+
+const TSQUERY_STEM = /^[a-z0-9]+$/;
+
+/**
+ * `candidatePattern` ile ayni kosul, onek tsquery olarak: kelime koku kelime basinda (`kok:*`), cok
+ * kelimeli alternatifte kelimeler arka arkaya (`<->`). Kok harf/rakam disi karakter iceriyorsa ya da
+ * kelime 1-2 harfliyse `null` (o kol regex/trigram kalir).
+ */
+export function candidateTsQuery(alternative: string): string | null {
+  const words = alternative.split(/\s+/).filter((word) => word.length > 0);
+  if (words.length === 0 || words.some((word) => word.length < 3)) return null;
+  const stems = words.map((word) => candidateStem(word));
+  if (stems.some((stem) => !TSQUERY_STEM.test(stem))) return null;
+  return stems.map((stem) => `${stem}:*`).join(" <-> ");
+}
+
+function tsvMatch(title: SQL, queries: readonly string[]): SQL {
+  const query =
+    queries.length === 1 ? (queries[0] as string) : queries.map((q) => `(${q})`).join(" | ");
+  return sql`to_tsvector('simple', ${title}) @@ to_tsquery('simple', ${query}::text)`;
+}
+
+/**
  * Bir alternatifin aday dali regex'i: her kelimenin koku KELIME BASINDA (`\m`),
  * cok kelimeli alternatifte kelimeler arka arkaya; kokten sonra kelimenin kalani
  * (`\w*`) serbesttir ("akıllı saat" -> `\makil\w*\s+saat`: "akilli saat"). Trigram GIN regex'ten tum
@@ -364,9 +399,12 @@ function slotMatch(slot: readonly string[], lookup: SlotLookup | undefined, alia
 /** Slotun baslik kosullarinin her biri (bolum GIN'i): alternatif basina bir kosul. */
 function slotTitleArms(slot: readonly string[], alias: string): SQL[] {
   const title = foldedTitleExpr(sql.raw(`${alias}.title`));
-  return retrievalArms(slot).map(({ alt, pattern }) =>
-    pattern === null ? sql`${alt}::text <<% ${title}` : sql`${title} ~ ${pattern}::text`,
-  );
+  const tsv = candidateMatchMode() === "tsv";
+  return retrievalArms(slot).map(({ alt, pattern }) => {
+    if (pattern === null) return sql`${alt}::text <<% ${title}`;
+    const query = tsv ? candidateTsQuery(alt) : null;
+    return query === null ? sql`${title} ~ ${pattern}::text` : tsvMatch(title, [query]);
+  });
 }
 
 /**
@@ -387,10 +425,20 @@ export function combinedSlotPattern(patterns: readonly string[]): string | null 
 function slotTitleMatch(slot: readonly string[], alias: string): SQL {
   const title = foldedTitleExpr(sql.raw(`${alias}.title`));
   const arms = retrievalArms(slot);
+  const tsv = candidateMatchMode() === "tsv";
+  const queries = tsv
+    ? arms.flatMap(({ alt, pattern }) => {
+        const query = pattern === null ? null : candidateTsQuery(alt);
+        return query === null ? [] : [query];
+      })
+    : [];
   const combined = combinedSlotPattern(
-    arms.flatMap(({ pattern }) => (pattern === null ? [] : [pattern])),
+    arms.flatMap(({ alt, pattern }) =>
+      pattern === null || (tsv && candidateTsQuery(alt) !== null) ? [] : [pattern],
+    ),
   );
   const parts: SQL[] = [
+    ...(queries.length > 0 ? [tsvMatch(title, queries)] : []),
     ...(combined === null ? [] : [sql`${title} ~ ${combined}::text`]),
     ...arms
       .filter(({ pattern }) => pattern === null)
