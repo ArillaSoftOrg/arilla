@@ -130,7 +130,24 @@ describe("şablonlar", () => {
   });
 
   it("ekip bildirimi: bağlantı yoksa düğme çizilmez", () => {
-    expect(buildTeamNotificationEmail(FORM, null).html).not.toContain("Gelen kutusunu aç");
+    const mail = buildTeamNotificationEmail(FORM, null);
+    expect(mail.html).not.toContain("Gelen kutusunda aç");
+    expect(mail.text).not.toContain("Gelen kutusunda aç");
+  });
+
+  it("ekip bildirimi: konu kategoriyi taşır, alınma zamanı İstanbul saatiyle yazılır", () => {
+    const mail = buildTeamNotificationEmail(FORM, null, new Date("2026-12-01T11:05:00Z"));
+    expect(mail.subject).toBe("Yeni iletişim mesajı · Teknik sorun");
+    expect(mail.text).toContain("Alındı: 1 Aralık 2026 14:05");
+    expect(mail.text).toContain("Kategori: Teknik sorun");
+    expect(mail.text).toContain("Konu: Giriş yapamıyorum");
+  });
+
+  it("ekip bildirimi destek satırı taşımaz; ziyaretçi onayı taşır", () => {
+    expect(buildTeamNotificationEmail(FORM, null).text).not.toContain("Sorun mu var?");
+    const visitor = buildVisitorConfirmationEmail({ kind: "contact", categoryLabel: "Öneri" });
+    expect(visitor.text).toContain("Sorun mu var?");
+    expect(visitor.html).toContain("Sorun mu var?");
   });
 
   it("ekip bildirimi e-posta adresi ya da mesaj metni taşımaz", () => {
@@ -276,8 +293,14 @@ describe("emailChannelStatus", () => {
       EMAIL_FROM: "Arilla <no-reply@ornek.test>",
       ADMIN_NOTIFY_EMAIL: "ekip@ornek.test",
     });
-    expect(status).toEqual({ smtpConfigured: true, fromConfigured: true, notifyConfigured: true });
+    expect(status).toEqual({
+      smtpConfigured: true,
+      fromConfigured: true,
+      notifyConfigured: true,
+      notifyDefined: true,
+    });
     expect(JSON.stringify(status)).not.toContain("gizli");
+    expect(JSON.stringify(status)).not.toContain("ekip@");
   });
 
   it("eksik yapılandırmayı ayrı ayrı bildirir", () => {
@@ -285,6 +308,14 @@ describe("emailChannelStatus", () => {
       smtpConfigured: false,
       fromConfigured: false,
       notifyConfigured: false,
+      notifyDefined: false,
+    });
+  });
+
+  it("tanımlı ama geçersiz alıcıyı tanımsızdan ayırır", () => {
+    expect(emailChannelStatus({ ADMIN_NOTIFY_EMAIL: "gecersiz-adres" })).toMatchObject({
+      notifyConfigured: false,
+      notifyDefined: true,
     });
   });
 });
