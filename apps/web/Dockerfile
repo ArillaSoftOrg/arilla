@@ -94,6 +94,8 @@ RUN pnpm --filter @arilla/web build
 RUN pnpm --filter @arilla/core probe:bundle
 # Ayni kalipla salt okunur arama benchmark'i (plan F-1): /app/tools/search-benchmark.mjs.
 RUN pnpm --filter @arilla/core bench:bundle
+# Bas isim aday havuzu kurucusu (karar 0236): /app/tools/head-pool.mjs (yalniz havuz tablolarini yazar).
+RUN pnpm --filter @arilla/core pool:bundle
 
 # --- migrate-deps: yalnizca packages/db uretim bagimliliklari ----------------------
 FROM base AS migrate-deps
@@ -140,6 +142,7 @@ COPY --from=build --chown=node:node /app/apps/web/.next/static ./apps/web/.next/
 COPY --from=build --chown=node:node /app/apps/web/public ./apps/web/public
 COPY --from=build --chown=node:node /app/packages/core/dist/search-probe.mjs ./tools/search-probe.mjs
 COPY --from=build --chown=node:node /app/packages/core/dist/search-benchmark.mjs ./tools/search-benchmark.mjs
+COPY --from=build --chown=node:node /app/packages/core/dist/head-pool.mjs ./tools/head-pool.mjs
 # Next onbellegi (ISR/veri) calisma aninda yazilir; kok dosya sistemi salt-okunur
 # calistirilirsa bu yol bir volume/tmpfs olmali (infra/compose).
 RUN mkdir -p /app/apps/web/.next/cache && chown -R node:node /app/apps/web/.next/cache

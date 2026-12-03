@@ -26,11 +26,13 @@ import type { ForeignPrice } from "./result-types.ts";
 import { ruleRankExpr, ruleSplitPredicate, ruleSqlFor } from "./rules/guard.ts";
 import { accessoryTitleDemotionPattern } from "./semantic/accessory-guard.ts";
 import { isSafeCategoryLiteral } from "./semantic/strategy.ts";
-import { recordSearchStage, timeSearchStage } from "./stage-trace.ts";
+import { noteHeadPoolSlot, recordSearchStage, timeSearchStage } from "./stage-trace.ts";
 import {
   accessoryHeadMatch,
   candidateCtes,
   foldedDocumentExpr,
+  headPoolKey,
+  headPoolMode,
   matchTokens,
   resolveSlotLookups,
   rootCategoryJoin,
@@ -270,6 +272,28 @@ export function textSlotsOf(query: QueryObject): string[][] {
  * `ctes`: sinirli aday kumesi (`cand`, karar 0129); `products` onu urunle
  * birlestirir. Metin olsun olmasin her sorgu `cand` uzerinden gecer.
  */
+/**
+ * Karar 0236: tek slotlu, bulaniksiz bas isim kosulunun havuz anahtari. Iz varsa (gece isi) kosul
+ * kaydedilir; havuz yalniz `SEARCH_HEAD_POOL=on` iken okunur.
+ */
+function headPoolKeyFor(
+  slots: readonly string[][],
+  lookups: readonly SlotLookup[],
+  fuzzy: boolean,
+): string | null {
+  const slot = slots.length === 1 ? slots[0] : undefined;
+  if (fuzzy || !slot) return null;
+  const key = headPoolKey(slot, lookups[0]);
+  noteHeadPoolSlot({
+    key,
+    slot: [...slot],
+    lookup: lookups[0]
+      ? { brandIds: [...lookups[0].brandIds], categoryIds: [...lookups[0].categoryIds] }
+      : undefined,
+  });
+  return headPoolMode() === "on" ? key : null;
+}
+
 export function textMatch(
   query: QueryObject,
   tokenThreshold?: number,
@@ -299,6 +323,8 @@ export function textMatch(
       ? { demotedTitlePredicate: ruleSplitPredicate(rules), excludedTitlePredicate: rules.exclude }
       : { demotedTitlePattern: accessoryTitleDemotionPattern(query.text, query.product_role) }),
     requiredTitlePatterns: productTitleRequiredPatterns(query.text),
+    // Karar 0236: yalniz tek slotlu, bulaniksiz bas isim sorgusu havuzdan okunabilir.
+    headPoolKey: headPoolKeyFor(slots, lookups, fuzzy),
   });
   // Aday basina birincil anahtar okumasi zorlanir (`OFFSET 0` alt sorguyu duzlestirmeyi engeller). Duz
   // JOIN'de planlayici, `distinctImage` penceresinin gorsel sirasini bedavaya almak icin TUM `product`

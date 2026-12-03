@@ -570,6 +570,47 @@ export interface CandidateOptions {
   bestDeal?: boolean | undefined;
   /** Yalniz fiyatli (`offer_count > 0`) bolum; yavas yurt disi bolumu atlanir (karar 0216). */
   pricedOnly?: boolean | undefined;
+  /**
+   * Karar 0236 (`SEARCH_HEAD_POOL=on`): tek slotlu bas isim dalinin havuz anahtari. Taze havuz varsa
+   * dal havuzdan (kalite sirali, onceden hesaplanmis) okunur; yoksa trigram dali aynen calisir.
+   */
+  headPoolKey?: string | null | undefined;
+}
+
+/** Havuz tazeligi: bundan eski havuz kullanilmaz (gece isi kacarsa trigram dalina donulur). */
+export const HEAD_POOL_MAX_AGE_HOURS = 72;
+
+export type HeadPoolMode = "off" | "on";
+
+export function headPoolMode(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): HeadPoolMode {
+  return env.SEARCH_HEAD_POOL?.trim() === "on" ? "on" : "off";
+}
+
+/**
+ * Slotun aday kosulunun kararli tanimi (havuz anahtari kaynagi). Istek yolu ve gece isi AYNI
+ * fonksiyonu kullanir; kosul degisirse anahtar degisir ve eski havuz okunmaz.
+ */
+export function headPoolCondition(slot: readonly string[], lookup?: SlotLookup): string {
+  return JSON.stringify({
+    arms: retrievalArms(slot)
+      .map(({ alt, pattern }) => (pattern === null ? `~${alt}` : pattern))
+      .sort(),
+    brands: [...(lookup?.brandIds ?? [])].sort((a, b) => a - b),
+    categories: [...(lookup?.categoryIds ?? [])].sort((a, b) => a - b),
+  });
+}
+
+/** Anahtar: kosulun FNV-1a 64 bit ozeti (hex, 16 hane). Kriptografik degil; carpisma pratikte yok. */
+export function headPoolKey(slot: readonly string[], lookup?: SlotLookup): string {
+  const text = headPoolCondition(slot, lookup);
+  let h = 0xcbf29ce484222325n;
+  for (let i = 0; i < text.length; i++) {
+    h ^= BigInt(text.charCodeAt(i));
+    h = (h * 0x100000001b3n) & 0xffffffffffffffffn;
+  }
+  return h.toString(16).padStart(16, "0");
 }
 
 /**
@@ -676,15 +717,38 @@ export function candidateCtes(
     // branch: 10*bolum + (1 siki | 2 bas isim/metinsiz/bulanik)
     const strictBranch = 10 * index + 1;
     const headBranch = 10 * index + 2;
-    const branch = (kind: number, condition: SQL | null, cap: number = limit) => {
+    const branch = (
+      kind: number,
+      condition: SQL | null,
+      cap: number = limit,
+      pool: "use" | "guard" | null = null,
+    ) => {
       sequence += 1;
-      const filter = condition ? sql` AND ${condition}` : sql``;
+      // Karar 0236: havuz dali bas isim kosulunu zaten saglar (gece hesabi); trigram dali yalniz
+      // taze havuz YOKKEN calisir. Iki kosul da tek seferlik (InitPlan) degerlendirilir.
+      const fresh = options.headPoolKey
+        ? sql`EXISTS (SELECT 1 FROM search_head_pool_key hk WHERE hk.key_hash = ${options.headPoolKey}
+            AND hk.built_at > now() - make_interval(hours => ${HEAD_POOL_MAX_AGE_HOURS}))`
+        : null;
+      const filter =
+        pool === "use" && fresh
+          ? sql` AND hp.key_hash = ${options.headPoolKey} AND hp.part = ${index} AND ${fresh}`
+          : pool === "guard" && fresh
+            ? sql`${condition ? sql` AND ${condition}` : sql``} AND NOT ${fresh}`
+            : condition
+              ? sql` AND ${condition}`
+              : sql``;
+      const source =
+        pool === "use"
+          ? sql`search_head_pool hp CROSS JOIN LATERAL (SELECT p0.* FROM product p0 WHERE p0.id = hp.product_id OFFSET 0) p`
+          : sql`product p`;
+      const order = pool === "use" ? sql` ORDER BY hp.rank` : sql``;
       const demoted =
         options.demotedTitlePredicate ??
         (options.demotedTitlePattern ? accessoryHeadMatch(options.demotedTitlePattern) : null);
       if (!demoted) {
         return sql`(SELECT p.id, ${kind}::int AS branch, ${sequence}::int AS seq, ${cap}::int AS cap
-        FROM product p WHERE ${where}${filter} LIMIT ${cap})`;
+        FROM ${source} WHERE ${where}${filter}${order} LIMIT ${cap})`;
       }
       // Aksesuar ikizi: kind 3 (completeKinds disinda; `capped` yalniz ana urun dalina bakar).
       sequence += 1;
@@ -694,13 +758,13 @@ export function candidateCtes(
             // eslesmeleri tek tek denetliyordu (0197 bilinen siniri, olculdu). Ikiz dal yalniz asagi
             // itilecek aksesuarlari toplar: incelenen satir `ACCESSORY_SCAN_LIMIT` ile sinirlanir.
             sql`(SELECT p.id, ${10 * index + 3}::int AS branch, ${sequence}::int AS seq, ${ACCESSORY_BRANCH_LIMIT}::int AS cap
-        FROM (SELECT p.id, p.title FROM product p WHERE ${where}${filter} LIMIT ${ACCESSORY_SCAN_LIMIT}) p
+        FROM (SELECT p.id, p.title FROM ${source} WHERE ${where}${filter}${order} LIMIT ${ACCESSORY_SCAN_LIMIT}) p
         WHERE ${demoted} LIMIT ${ACCESSORY_BRANCH_LIMIT})`
           : sql`(SELECT p.id, ${10 * index + 3}::int AS branch, ${sequence}::int AS seq, ${ACCESSORY_BRANCH_LIMIT}::int AS cap
-        FROM product p WHERE ${where}${filter} AND ${demoted} LIMIT ${ACCESSORY_BRANCH_LIMIT})`,
+        FROM ${source} WHERE ${where}${filter} AND ${demoted}${order} LIMIT ${ACCESSORY_BRANCH_LIMIT})`,
       );
       return sql`(SELECT p.id, ${kind}::int AS branch, ${sequence - 1}::int AS seq, ${cap}::int AS cap
-        FROM product p WHERE ${where}${filter} AND NOT ${demoted} LIMIT ${cap})`;
+        FROM ${source} WHERE ${where}${filter} AND NOT ${demoted}${order} LIMIT ${cap})`;
     };
     if (typoWords.length > 0) {
       // Once dal basina 1000 aday isteniyordu: uzun gorsel tariflerinde her
@@ -721,8 +785,25 @@ export function candidateCtes(
       branches.push(branch(strictBranch, condition, cap));
     // "Bir eksik" dallari bolum basina toplam butceyi paylasir (5 slotta 4 dal x 1000
     // aday puanlamada 2+ sn tutuyordu, olculdu); tek slotta bas isim dali tam sinirdadir.
-    for (const { condition, cap } of headConditions)
-      branches.push(branch(headBranch, condition, cap));
+    // Havuz filtresiz kuruldu: yalniz SAF bas isim sorgusunda kullanilir. Sorgu ek kosul getiriyorsa
+    // (filtre, zorunlu/dislanan baslik) havuzun cogu elenir ve trigram dali kapali kalirsa aday
+    // kaybolur (yerelde olculdu: aksesuar ve `head_only` adimlari yavasladi).
+    const pooled =
+      options.headPoolKey &&
+      n === 1 &&
+      !filters.category_path &&
+      (filters.color?.length ?? 0) === 0 &&
+      (filters.brand_include?.length ?? 0) === 0 &&
+      (filters.brand_exclude?.length ?? 0) === 0 &&
+      (options.requiredTitlePatterns?.length ?? 0) === 0 &&
+      !options.excludedTitlePredicate &&
+      !options.excludedTitlePattern;
+    for (const { condition, cap } of headConditions) {
+      if (pooled) {
+        branches.push(branch(headBranch, condition, cap, "use"));
+        branches.push(branch(headBranch, condition, cap, "guard"));
+      } else branches.push(branch(headBranch, condition, cap));
+    }
   });
   return sql`
     cand_raw AS (${sql.join(branches, sql` UNION ALL `)}),
@@ -771,4 +852,25 @@ export function tokenMatchGate(
 ): SQL {
   const required = slots.length - allowedMisses(slots.length);
   return sql`(tm.head >= ${threshold} AND tm.matched >= ${required})`;
+}
+
+/**
+ * Karar 0236 gece isi: bir bas isim slotunun bir bolumdeki havuz sorgusu. Istek yolundaki bas isim
+ * dalinin AYNI kosulu (`slotMatch` + `candidateBase` + bolum), ama sirasiz `LIMIT` yerine kalite
+ * sirali (stokta magaza, teklif sayisi, yeni urun). Sorgu filtresiz kurulur; istek aninda sorgunun
+ * kendi filtreleri havuz satirlarina yine uygulanir.
+ */
+export function headPoolSelect(
+  slot: readonly string[],
+  lookup: SlotLookup | undefined,
+  part: 0 | 1,
+  size: number,
+): SQL {
+  const where = sql.join(
+    [...candidateBase({}, "p"), PARTITIONS[part] as SQL, slotMatch(slot, lookup, "p")],
+    sql` AND `,
+  );
+  return sql`SELECT p.id FROM product p WHERE ${where}
+    ORDER BY p.in_stock_count DESC, (p.offer_count + p.foreign_offer_count) DESC, p.id DESC
+    LIMIT ${Math.max(1, Math.floor(size))}`;
 }
