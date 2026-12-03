@@ -150,6 +150,9 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
       "catalog_publish_setting",
       // Plan F2 (0129): kategori facet profili; gece isi yazar, netlestirme okur; panel yok (CLI).
       "category_facet_profile",
+      // Karar 0236 (0130): bas isim aday havuzu; gece isi yazar, arama okur (bayrakla); panel yok.
+      "search_head_pool_key",
+      "search_head_pool",
     ],
     status: "visible",
     adminPaths: [
