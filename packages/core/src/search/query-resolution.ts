@@ -32,6 +32,7 @@ import { invalidateLexiconCache, loadLexiconCached } from "./lexicon-cache.ts";
 import { loadLexicon } from "./lexicon-repository.ts";
 import { normalizeQueryText } from "./normalize.ts";
 import { parseQueryText } from "./parse-query.ts";
+import { searchSoftTermsEnabled } from "./soft-terms.ts";
 import type { QueryObject } from "./types.ts";
 
 /**
@@ -43,6 +44,14 @@ import type { QueryObject } from "./types.ts";
 // 4: kategori kaynagi (`category_source`) yazilir (karar 0190); eski satirlar bir kez yeniden ayristirilir.
 // 5: urun turu sonda degilse ("dikey supurge hafif") bas isim slotu sona alinir (karar 0214).
 export const RESOLVER_VERSION = "5";
+
+/**
+ * Etkin kod surumu: `SEARCH_SOFT_TERMS=on` ayni sorguyu farkli ayristirir (F-3), damga "5s" olur.
+ * Bayrak acilip kapaninca onbellek satirlari bir kez yeniden ayristirilir; kapaliyken damga degismez.
+ */
+export function resolverCodeVersion(): string {
+  return searchSoftTermsEnabled() ? `${RESOLVER_VERSION}s` : RESOLVER_VERSION;
+}
 
 /** `parsed` icinde saklanan surum damgasi; okurken disari verilmez. */
 const VERSION_KEY = "_resolver";
@@ -63,7 +72,7 @@ export function lexiconFingerprint(entries: readonly LexiconEntry[]): string {
 }
 
 export function resolverVersion(entries: readonly LexiconEntry[]): string {
-  return `${RESOLVER_VERSION}:${lexiconFingerprint(entries)}`;
+  return `${resolverCodeVersion()}:${lexiconFingerprint(entries)}`;
 }
 
 export interface ResolveQueryResult {
@@ -118,7 +127,7 @@ function codeVersionOf(stamp: string): string {
 async function checkRow(db: Database, row: QueryResolutionRow): Promise<Freshness> {
   const stored = storedVersion(row);
   if (stored === null) return { current: false, lexicon: null };
-  const sameCode = codeVersionOf(stored) === RESOLVER_VERSION;
+  const sameCode = codeVersionOf(stored) === resolverCodeVersion();
   let fresh: LexiconEntry[];
   try {
     if (stored === resolverVersion(await loadLexiconCached(db))) return { current: true };

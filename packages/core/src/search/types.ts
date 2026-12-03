@@ -63,6 +63,11 @@ export interface QueryObject {
    * yoktur — o zaman `unparsed` tokenlarindan uretilir.
    */
   text_slots?: string[][];
+  /**
+   * Yumusak terimler (F-3, `SEARCH_SOFT_TERMS=on`): kullanim amaci/tercih kelimeleri ("gunluk",
+   * "okul"); metin kapisina girmez, yalniz siralama/gosterim icin tasinir.
+   */
+  soft_terms?: string[];
   /** `"priced"`: aday kumesi yalniz teklifi olan urunler (zaman asimi geri dususu, karar 0216). */
   candidate_scope?: "priced";
   /**
