@@ -59,6 +59,7 @@ import {
   type ResultFact,
   toResultFacts,
 } from "./answer.ts";
+import { clarifyGateLog, clarifyPolicyMode, gateTurn, loadFacetProfile } from "./clarify-gate.ts";
 import {
   CHAT_CLIENT_OPTIONS,
   CHAT_DAILY_CALL_CAP,
@@ -1608,6 +1609,25 @@ async function runPendingTurn(
       }
       const failureLog = chatTurnFailureLog(interpreted);
       if (failureLog) console.error(failureLog);
+    }
+
+    // Plan F2 netlestirme kapisi (`CHAT_CLARIFY_POLICY`): ek model cagrisi yok; hata olursa model turu aynen.
+    const policyMode = clarifyPolicyMode();
+    if (policyMode !== "off" && outcome.kind === "turn") {
+      try {
+        const path =
+          request.input.kind === "text" ? (request.categoryOf?.(request.input.text) ?? null) : null;
+        const profile = await loadFacetProfile(db, path);
+        const gated = gateTurn({ turn: outcome.turn, request, profile, mode: policyMode });
+        console.info(clarifyGateLog(policyMode, outcome.turn, gated));
+        if (gated.turn !== outcome.turn)
+          outcome = { ...outcome, turn: gated.turn, source: "fallback" };
+      } catch (error) {
+        console.error(
+          "[sohbet] clarify policy unavailable",
+          error instanceof Error ? error.name : "unknown",
+        );
+      }
     }
 
     try {

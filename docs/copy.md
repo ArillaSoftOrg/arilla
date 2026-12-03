@@ -888,6 +888,20 @@ Kaynak: `packages/core/src/chat/service.ts` (`ACTION_ASSISTANT_TEXT`) ve `apps/w
 | `chat.action_stale` | Sonuçlar bu arada değişti. Sayfayı yenileyip tekrar dener misin? |
 | `chat.action_failed` | Bu tercihi şu an uygulayamadım, tekrar dener misin? |
 
+## Sohbette bütçe sorusu (plan F2, netleştirme kapısı)
+
+Kaynak: `packages/core/src/chat/clarify-gate.ts`. Bayrak: `CHAT_CLARIFY_POLICY` (`off` | `shadow` | `on`,
+varsayılan kapalı). Seçenekler kategorinin gerçek fiyat yüzdeliklerinden (p25/p50/p75, 2 anlamlı
+basamağa yuvarlanmış TL) üretilir; model çağrılmaz. "Atla" ve serbest cevap her zaman açıktır.
+
+| Anahtar | Metin |
+| --- | --- |
+| `chat.budget_title` | Bütçen ne kadar? |
+| `chat.budget_message` | Sonuçları senin için daraltmak adına önce bütçeni sorayım; istersen atlayabilirsin. |
+| `chat.budget_option_below` | {a} TL altı |
+| `chat.budget_option_range` | {a} TL – {b} TL |
+| `chat.budget_option_above` | {c} TL üstü |
+
 ## Sohbette fotoğraf izni (karar 0101, 0105)
 
 Kaynak: `apps/web/app/sohbet/chat-image-consent-copy.ts`. Metin değişince `CHAT_IMAGE_CONSENT_VERSION` artar.

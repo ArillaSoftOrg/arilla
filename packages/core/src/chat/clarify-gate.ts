@@ -1,0 +1,223 @@
+/**
+ * Netlestirme kapisi (sohbet asistani plani F2): modelin turunu kalici yazimdan ONCE politikaya
+ * (`clarification/policy.ts`) gore duzeltir. Ek model cagrisi YOK; karar sorgu sinyalleri ve kategori
+ * facet profilinden (migration 0129) verilir. Checkpoint'ten sonra uygulanir: devralmada ayni sonuc.
+ *
+ * Iki mudahale (`CHAT_CLARIFY_POLICY=on`):
+ * 1. Model belirgin sorguda soru soruyorsa (kesin urun / marka + oznitelik / amac + oznitelik) soru
+ *    bastirilir, deterministik yedek arama (`fallbackTurn`) yapilir.
+ * 2. Model yeni bir konuda dogrudan ariyorsa ve politika butce sorusunu degerli buluyorsa, gercek fiyat
+ *    yuzdeliklerinden dort secenekli butce sorusu sorulur; cevap normal secenek akisiyla modele gider.
+ * `shadow`: tur degismez, yalniz sayisal iz. Metin, sorgu ya da kimlik loglanmaz.
+ */
+import type { Database } from "@arilla/db";
+import { sql } from "drizzle-orm";
+import {
+  decideClarification,
+  type FacetProfileView,
+  type PolicyDecision,
+  type QuerySignals,
+} from "../clarification/policy.ts";
+import type { ClarifyQuestion, ModelTurn, SearchIntent } from "./contract.ts";
+import { fallbackTurn, type InterpretRequest } from "./interpreter.ts";
+
+export type ClarifyPolicyMode = "off" | "shadow" | "on";
+
+export function clarifyPolicyMode(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): ClarifyPolicyMode {
+  const value = env.CHAT_CLARIFY_POLICY?.trim();
+  return value === "on" || value === "shadow" ? value : "off";
+}
+
+/** Butce sorusunun sabit metinleri (docs/copy.md `chat.budget_*`). */
+export const BUDGET_QUESTION_ID = "butce";
+export const BUDGET_QUESTION_TITLE = "Bütçen ne kadar?";
+export const BUDGET_QUESTION_MESSAGE =
+  "Sonuçları senin için daraltmak adına önce bütçeni sorayım; istersen atlayabilirsin.";
+
+const URGENCY = /\b(göster|goster|listele|hemen|direkt|direk)\b/i;
+const PURPOSE = /\b(için|icin)\b/i;
+/** Harf + rakam karisimi model kodu (or. "15iah8", "xm5") ya da 8+ haneli barkod. */
+const MODEL_CODE = /\b(?=[a-z0-9-]*[a-z])(?=[a-z0-9-]*\d)[a-z0-9-]{3,}\b|\b\d{8,14}\b/i;
+
+/** Modelin arama yamasi + kullanici metninden sorgu sinyalleri (saf). */
+export function signalsFromTurn(text: string, turn: ModelTurn): QuerySignals {
+  const intent = turn.action === "search" ? turn.intent : null;
+  const attributeCount =
+    (intent?.colors?.length ? 1 : 0) +
+    (intent?.size ? 1 : 0) +
+    Object.keys((intent?.attributes as Record<string, string> | undefined) ?? {}).length;
+  return {
+    exactProduct: MODEL_CODE.test(text),
+    brand: Boolean(intent?.brand),
+    budget: intent?.priceMax !== undefined || intent?.priceMin !== undefined,
+    attributeCount,
+    purpose: PURPOSE.test(text),
+    urgency: URGENCY.test(text),
+  };
+}
+
+/** Kurusu okunakli TL'ye yuvarlar (2 anlamli basamak). */
+export function roundTl(kurus: number): number {
+  const tl = Math.max(1, kurus / 100);
+  const magnitude = 10 ** Math.max(0, Math.floor(Math.log10(tl)) - 1);
+  return Math.round(tl / magnitude) * magnitude;
+}
+
+const tlText = (value: number) => `${value.toLocaleString("tr-TR")} TL`;
+
+/** Kategorinin gercek fiyat yuzdeliklerinden dort bantli butce sorusu; bantlar cakisiyorsa yok. */
+export function budgetQuestion(profile: FacetProfileView): ClarifyQuestion | null {
+  if (profile.priceP25 === null || profile.priceP50 === null || profile.priceP75 === null) {
+    return null;
+  }
+  const a = roundTl(profile.priceP25);
+  const b = roundTl(profile.priceP50);
+  const c = roundTl(profile.priceP75);
+  if (!(a < b && b < c)) return null;
+  return {
+    id: BUDGET_QUESTION_ID,
+    title: BUDGET_QUESTION_TITLE,
+    options: [
+      { label: `${tlText(a)} altı`, value: `0-${a}` },
+      { label: `${tlText(a)} – ${tlText(b)}`, value: `${a}-${b}` },
+      { label: `${tlText(b)} – ${tlText(c)}`, value: `${b}-${c}` },
+      { label: `${tlText(c)} üstü`, value: `${c}-` },
+    ],
+    allowCustomAnswer: true,
+    skippable: true,
+  };
+}
+
+export type GateAction = "kept" | "suppressed_clarify" | "asked_budget" | "not_applicable";
+
+export interface GateResult {
+  turn: ModelTurn;
+  action: GateAction;
+  decision: PolicyDecision | null;
+}
+
+function isNewTopic(turn: ModelTurn, current: SearchIntent | null): boolean {
+  if (turn.action !== "search") return false;
+  if (current === null) return true;
+  const relation = turn.intent.relation;
+  return turn.intent.reset === true || relation === "new_independent";
+}
+
+/** Saf karar: modelin turu, istek ve (varsa) kategori profili -> uygulanacak tur. */
+export function gateTurn(input: {
+  turn: ModelTurn;
+  request: InterpretRequest;
+  profile: FacetProfileView | null;
+  mode: ClarifyPolicyMode;
+}): GateResult {
+  const { turn, request, profile, mode } = input;
+  if (mode === "off" || request.input.kind !== "text" || turn.action === "answer") {
+    return { turn, action: "not_applicable", decision: null };
+  }
+  const signals = signalsFromTurn(request.input.text, turn);
+  const decision = decideClarification({
+    signals,
+    session: { askedCount: request.clarifyCount, skippedThisTopic: false },
+    profile,
+  });
+  let next: ModelTurn = turn;
+  let action: GateAction = "kept";
+  if (
+    turn.action === "clarify" &&
+    !decision.ask &&
+    (decision.reason === "exact_product" || decision.reason === "specific")
+  ) {
+    const fallback = fallbackTurn(request);
+    if (fallback.action === "search") {
+      next = fallback;
+      action = "suppressed_clarify";
+    }
+  } else if (
+    isNewTopic(turn, request.currentIntent) &&
+    decision.ask &&
+    decision.question.facet === "budget" &&
+    profile
+  ) {
+    const question = budgetQuestion(profile);
+    if (question) {
+      next = { action: "clarify", message: BUDGET_QUESTION_MESSAGE, question };
+      action = "asked_budget";
+    }
+  }
+  return { turn: mode === "on" ? next : turn, action, decision };
+}
+
+interface RawProfile extends Record<string, unknown> {
+  product_count: number;
+  price_p10: string | number | null;
+  price_p25: string | number | null;
+  price_p50: string | number | null;
+  price_p75: string | number | null;
+  price_p90: string | number | null;
+  top_brands: { brand: string; share: number }[];
+  brand_fill: number;
+  attributes: FacetProfileView["attributes"];
+}
+
+const num = (value: string | number | null): number | null =>
+  value === null ? null : Number(value);
+
+/** Kategori yolunun (ya da en yakin atasinin) facet profili; yoksa null. Tek kucuk sorgu. */
+export async function loadFacetProfile(
+  db: Database,
+  categoryPath: string | null,
+): Promise<FacetProfileView | null> {
+  if (!categoryPath) return null;
+  const parts = categoryPath.split("/").filter(Boolean);
+  const paths = parts.map((_, i) => parts.slice(0, i + 1).join("/")).reverse();
+  if (paths.length === 0) return null;
+  const result = await db.execute<RawProfile & { path: string }>(sql`
+    SELECT c.path, f.product_count, f.price_p10, f.price_p25, f.price_p50, f.price_p75,
+           f.price_p90, f.top_brands, f.brand_fill, f.attributes
+      FROM category_facet_profile f JOIN category c ON c.id = f.category_id
+     WHERE c.path = ANY(${sql.param(paths)}::text[])
+  `);
+  const byPath = new Map(result.rows.map((row) => [row.path, row]));
+  const row = paths.map((path) => byPath.get(path)).find((r) => r !== undefined);
+  if (!row) return null;
+  return {
+    productCount: Number(row.product_count),
+    priceP10: num(row.price_p10),
+    priceP25: num(row.price_p25),
+    priceP50: num(row.price_p50),
+    priceP75: num(row.price_p75),
+    priceP90: num(row.price_p90),
+    topBrands: row.top_brands ?? [],
+    brandFill: Number(row.brand_fill),
+    attributes: row.attributes ?? {},
+  };
+}
+
+/** Sayisal iz (metin yok). `CHAT_TIMING_LOG` gibi her zaman tek satir. */
+export function clarifyGateLog(
+  mode: ClarifyPolicyMode,
+  model: ModelTurn,
+  result: GateResult,
+): string {
+  const d = result.decision;
+  return `[sohbet] clarify_policy ${JSON.stringify({
+    mode,
+    model: model.action,
+    action: result.action,
+    ask: d?.ask ?? null,
+    reason: d && !d.ask ? d.reason : null,
+    facet: d?.ask ? d.question.facet : d && !d.ask ? (d.best?.facet ?? null) : null,
+    value: d?.ask
+      ? Number(d.value.toFixed(3))
+      : d && !d.ask && d.best
+        ? Number(d.best.value.toFixed(3))
+        : null,
+    friction: d?.ask
+      ? Number(d.friction.toFixed(3))
+      : d && !d.ask && d.best
+        ? Number(d.best.friction.toFixed(3))
+        : null,
+  })}`;
+}
