@@ -34,8 +34,8 @@ for (const p of ["hesabim", "sepet", "odeme", "siparis", "giris"]) {
     fail(`capture /${p} disarida birakmali`);
 }
 const allowedRelay = [
-  "https://manicepte.com/yonetim/katalog/toplama/trendyol*",
-  "https://www.manicepte.com/yonetim/katalog/toplama/trendyol*",
+  "https://manicepte.com/yonetim/katalog/toplama*",
+  "https://www.manicepte.com/yonetim/katalog/toplama*",
 ];
 for (const m of relay?.matches ?? []) {
   if (!allowedRelay.includes(m)) fail(`relay izinsiz eslesme: ${m}`);
