@@ -87,9 +87,8 @@ describe("kural seti yonetimi (gercek Postgres)", () => {
     );
     const counts = await importBuiltinRules(db, moderator, { confirm: "yerlesik" });
     expect(counts.rules).toBe(BUILTIN_RULE_SNAPSHOT.rules.length);
-    await expect(importBuiltinRules(db, moderator, { confirm: "yerlesik" })).rejects.toMatchObject({
-      code: "not_empty",
-    });
+    const again = await importBuiltinRules(db, moderator, { confirm: "yerlesik" });
+    expect(again).toEqual({ types: 0, classes: 0, surfaces: 0, rules: 0 });
     const view = await getRuleAdminView(db);
     expect(view.draftChanged).toBe(true);
     expect(view.draftIssues).toEqual([]);

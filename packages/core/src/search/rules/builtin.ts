@@ -91,6 +91,7 @@ const TYPES: RuleType[] = [
       ["laptop", "en", "stem"],
       ["dizustu", "tr", "stem"],
       ["bilgisayar", "tr", "stem"],
+      ["notebook", "en", "stem"],
       ["computer", "en", "stem"],
     ),
   },
@@ -137,6 +138,22 @@ const TYPES: RuleType[] = [
   {
     id: "drone",
     surfaces: t(["drone", "en", "stem"], ["quadcopter", "en", "stem"]),
+  },
+  // Genel alet/makine turu: parcalari (tekerlek, vida, conta...) ana urun aramasinda asagi iner.
+  // Listenin SONUNDA durur: "fotograf makinesi" kamera turunde kalir.
+  {
+    id: "machine",
+    surfaces: t(
+      ["makine", "tr", "stem"],
+      ["makina", "tr", "stem"],
+      ["matkap", "tr", "stem"],
+      ["testere", "tr", "stem"],
+      ["kompresor", "tr", "stem"],
+      ["jenerator", "tr", "stem"],
+      ["zimpara", "tr", "stem"],
+      ["machine", "en", "stem"],
+      ["maschine", "de", "suffix"],
+    ),
   },
 ];
 
@@ -413,6 +430,65 @@ const CLASSES: RuleClass[] = [
       ["prop guard", "en", "stem"],
     ),
   },
+  // Parca siniflari `word` yuzeyleriyle: "vidalama", "tekerlekli", "standart" parca degildir.
+  {
+    id: "cooler",
+    kind: "accessory",
+    surfaces: weak(
+      ["sogutucu", "tr"],
+      ["sogutucusu", "tr"],
+      ["cooler", "en"],
+      ["cooling pad", "en"],
+    ),
+  },
+  {
+    id: "stand",
+    kind: "accessory",
+    surfaces: weak(["stand", "en"], ["standi", "tr"], ["destegi", "tr"], ["sehpasi", "tr"]),
+  },
+  {
+    id: "screw",
+    kind: "part",
+    surfaces: weak(
+      ["vida", "tr"],
+      ["vidasi", "tr"],
+      ["vidalari", "tr"],
+      ["screw", "en"],
+      ["screws", "en"],
+    ),
+  },
+  {
+    id: "wheel",
+    kind: "part",
+    surfaces: weak(
+      ["tekerlek", "tr"],
+      ["tekerlegi", "tr"],
+      ["tekerlekleri", "tr"],
+      ["teker", "tr"],
+      ["tekeri", "tr"],
+      ["wheel", "en"],
+      ["wheels", "en"],
+    ),
+  },
+  {
+    id: "machine_part",
+    kind: "part",
+    surfaces: weak(
+      ["conta", "tr"],
+      ["contasi", "tr"],
+      ["rulman", "tr"],
+      ["rulmani", "tr"],
+      ["kayis", "tr"],
+      ["kayisi", "tr"],
+      ["komuru", "tr"],
+      ["bicak", "tr"],
+      ["bicagi", "tr"],
+      ["disli", "tr"],
+      ["dislisi", "tr"],
+      ["gasket", "en"],
+      ["bearing", "en"],
+    ),
+  },
 ];
 
 const GLOBAL_CLASSES = [
@@ -431,13 +507,14 @@ const TYPE_CLASSES: Record<string, string[]> = {
   tablet: ["case", "screen_protector"],
   headphone: ["ear_pad", "case"],
   watch: ["strap", "screen_protector"],
-  laptop: ["bag", "battery", "case"],
-  vacuum: ["filter", "hose", "dust_bag", "brush"],
+  laptop: ["bag", "battery", "case", "cooler", "stand", "screw"],
+  vacuum: ["filter", "hose", "dust_bag", "brush", "wheel"],
   powerbank: ["battery_shell", "case"],
   perfume: ["sample", "empty_bottle"],
   sofa: ["slipcover", "spare_leg"],
   camera: ["lens_cap", "camera_lens", "strap", "bag", "battery"],
   drone: ["propeller", "battery"],
+  machine: ["wheel", "screw", "machine_part"],
 };
 
 const RULES: NegativeRule[] = [

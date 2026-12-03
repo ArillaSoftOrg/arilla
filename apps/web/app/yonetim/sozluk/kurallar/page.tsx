@@ -175,8 +175,8 @@ export default async function SearchRulesPage({
         {draftPreview ? <PlanSummary label="Taslak" preview={draftPreview} /> : null}
       </Panel>
 
-      {view.schemaReady && view.types.length === 0 && view.classes.length === 0 ? (
-        <Panel id="ice-aktar" title="Taslak boş">
+      {view.schemaReady ? (
+        <Panel id="ice-aktar" title="Yerleşik seti taslağa al (yalnız eksikler eklenir)">
           <form action={importBuiltinRulesAction} className={styles.filters}>
             <label className={styles.filterField}>
               <span className={styles.filterLabel}>Onay ("yerlesik")</span>

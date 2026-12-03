@@ -72,3 +72,11 @@ senaryoları. 3. Kod içi kural modülü, sorgu planı, tek sınıflandırıcı;
 - **İstek anında model sınıflandırması:** kural 1. Mevcut IntentV2 rolü girdi olarak kalır.
 - **Çarpanla ceza:** 0197 gerekçesi (fiyat ~100 kat aralıklı).
 - **Kural kararlarını `query_resolution`'a yazmak:** her yayın tüm önbelleği silerdi.
+
+## Ek (4 Ara 2026): alet/makine parcalari
+
+Gercek katalogda "laptop" aramasi kapali/acik modda ayni cikti (sogutucu stand, vida kapsam disiydi).
+Yerlesik sete `machine` turu, `cooler`/`stand`/`screw`/`wheel`/`machine_part` siniflari ve laptop,
+supurge, makine kurallari eklendi (hepsi `soft_penalty`, `word` yuzeyleri). "Yerlesik seti taslaga al"
+artik bos olmayan taslaga yalniz eksikleri ekler; panelde degistirilen ya da kapatilan satira dokunmaz.
+Reddedilen: parcalari global yasakli kelime yapmak ("tekerlekli valiz", "vida makinesi" bozulurdu).
