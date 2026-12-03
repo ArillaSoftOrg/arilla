@@ -55,6 +55,14 @@ export interface SearchStageTrace {
   /** Ana ifadelerden en az birinde aday siniri doldu mu. */
   capped: boolean;
   plans: SearchPlanSummary[];
+  /** Karar 0236 gece isi: istek yolunun gercekten kullandigi tek slotlu bas isim kosullari. */
+  headPoolSlots: HeadPoolSlot[];
+}
+
+export interface HeadPoolSlot {
+  key: string;
+  slot: string[];
+  lookup: { brandIds: number[]; categoryIds: number[] } | undefined;
 }
 
 const storage = new AsyncLocalStorage<SearchStageTrace>();
@@ -73,6 +81,7 @@ export async function withSearchStageTrace<T>(
     searchCalls: 0,
     capped: false,
     plans: [],
+    headPoolSlots: [],
   };
   const value = await storage.run(trace, fn);
   return { value, trace };
@@ -179,4 +188,10 @@ export function stageTotals(trace: SearchStageTrace): Partial<Record<SearchStage
   const out: Partial<Record<SearchStageName, number>> = {};
   for (const span of trace.spans) out[span.name] = (out[span.name] ?? 0) + span.ms;
   return out;
+}
+
+/** Iz varsa (yalniz gece isi/benchmark) bas isim kosulunu kaydeder; yoksa hicbir sey yapmaz. */
+export function noteHeadPoolSlot(slot: HeadPoolSlot): void {
+  const trace = storage.getStore();
+  if (trace && !trace.headPoolSlots.some((s) => s.key === slot.key)) trace.headPoolSlots.push(slot);
 }
