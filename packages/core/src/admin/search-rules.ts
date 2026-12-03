@@ -280,23 +280,18 @@ export async function importBuiltinRules(
   const snapshot = BUILTIN_RULE_SNAPSHOT;
   return db.transaction(async (tx) => {
     await tx.execute(PUBLISH_LOCK);
-    const existing = await tx.execute<{ n: string }>(sql`
-      SELECT ((SELECT count(*) FROM search_rule_type) + (SELECT count(*) FROM search_rule_class))::text AS n`);
-    if (Number(existing.rows[0]?.n ?? 0) > 0) {
-      throw new RuleAdminError(
-        "not_empty",
-        "Taslak boş değil; yerleşik set yalnız boş taslağa alınır.",
-      );
-    }
     const by = actor.userId;
-    if (snapshot.types.length > 0) {
-      await tx
-        .insert(searchRuleType)
-        .values(snapshot.types.map((t) => ({ id: t.id, updatedBy: by })));
-    }
-    await tx
+    // Yalniz eksikler eklenir: panelde degistirilen ya da kapatilan satira dokunulmaz.
+    const types = await tx
+      .insert(searchRuleType)
+      .values(snapshot.types.map((t) => ({ id: t.id, updatedBy: by })))
+      .onConflictDoNothing()
+      .returning({ id: searchRuleType.id });
+    const classes = await tx
       .insert(searchRuleClass)
-      .values(snapshot.classes.map((c) => ({ id: c.id, kind: c.kind, updatedBy: by })));
+      .values(snapshot.classes.map((c) => ({ id: c.id, kind: c.kind, updatedBy: by })))
+      .onConflictDoNothing()
+      .returning({ id: searchRuleClass.id });
     const surfaces = [
       ...snapshot.types.flatMap((t) =>
         t.surfaces.map((s) => ({
@@ -319,22 +314,30 @@ export async function importBuiltinRules(
         })),
       ),
     ];
-    await tx.insert(searchRuleSurface).values(surfaces).onConflictDoNothing();
-    await tx.insert(searchNegativeRule).values(
-      snapshot.rules.map((r) => ({
-        typeId: r.typeId,
-        classId: r.classId,
-        behavior: r.behavior,
-        minMainInPool: r.minMainInPool ?? null,
-        source: "builtin" as const,
-        updatedBy: by,
-      })),
-    );
+    const addedSurfaces = await tx
+      .insert(searchRuleSurface)
+      .values(surfaces)
+      .onConflictDoNothing()
+      .returning({ id: searchRuleSurface.id });
+    const rules = await tx
+      .insert(searchNegativeRule)
+      .values(
+        snapshot.rules.map((r) => ({
+          typeId: r.typeId,
+          classId: r.classId,
+          behavior: r.behavior,
+          minMainInPool: r.minMainInPool ?? null,
+          source: "builtin" as const,
+          updatedBy: by,
+        })),
+      )
+      .onConflictDoNothing()
+      .returning({ id: searchNegativeRule.id });
     const counts = {
-      types: snapshot.types.length,
-      classes: snapshot.classes.length,
-      surfaces: surfaces.length,
-      rules: snapshot.rules.length,
+      types: types.length,
+      classes: classes.length,
+      surfaces: addedSurfaces.length,
+      rules: rules.length,
     };
     await recordAdminEvent(tx, {
       actor,
