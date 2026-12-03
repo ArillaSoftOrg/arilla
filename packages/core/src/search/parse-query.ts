@@ -13,6 +13,7 @@ import {
   tokenizeWithOffsets,
 } from "./normalize.ts";
 import { extractPricePatterns } from "./price-patterns.ts";
+import { searchSoftTermsEnabled, softTermMask } from "./soft-terms.ts";
 import { buildTextSlots } from "./text-match.ts";
 import type { QueryFilters, QueryObject } from "./types.ts";
 
@@ -26,6 +27,8 @@ export interface ParseQueryOptions {
    * eslesmesi) dogrulanir.
    */
   minConfidence?: number;
+  /** Yumusak terimler (F-3); verilmezse `SEARCH_SOFT_TERMS` okunur. */
+  softTerms?: boolean;
 }
 
 const DEFAULT_MIN_CONFIDENCE = 0.35;
@@ -262,6 +265,17 @@ export function parseQueryText(
   ignored.forEach((isIgnored, index) => {
     if (isIgnored) consumed[index] = true;
   });
+
+  // Kullanim amaci / tercih (F-3): zorunlu metinden cikar, guven oranina baglac gibi SAYILMAZ.
+  const softTerms: string[] = [];
+  if (options.softTerms ?? searchSoftTermsEnabled()) {
+    softTermMask(normalized, tokens, consumed).forEach((soft, index) => {
+      if (!soft) return;
+      consumed[index] = true;
+      ignored[index] = true;
+      softTerms.push(tokens[index]?.value ?? "");
+    });
+  }
   const counted = tokens.length - ignored.filter(Boolean).length;
   const consumedCount = consumed.filter((c, i) => c && !ignored[i]).length;
   const confidence = counted === 0 ? 0 : consumedCount / counted;
@@ -291,5 +305,6 @@ export function parseQueryText(
     unparsed,
     confidence,
     text_slots: buildTextSlots(unparsed, lexiconEntries),
+    ...(softTerms.length > 0 ? { soft_terms: softTerms } : {}),
   };
 }
