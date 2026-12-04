@@ -17,7 +17,9 @@ await build({
 });
 if (dev) {
   const manifest = JSON.parse(await readFile("manifest.json", "utf8"));
-  manifest.content_scripts[1].matches.push("http://localhost:3000/yonetim/katalog/toplama*");
+  manifest.content_scripts
+    .find((s) => s.js.includes("relay.js"))
+    .matches.push("http://localhost:3000/yonetim/katalog/toplama*");
   await writeFile("dist/manifest.json", `${JSON.stringify(manifest, null, 2)}\n`);
 } else {
   await copyFile("manifest.json", "dist/manifest.json");

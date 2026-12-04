@@ -10,7 +10,7 @@
  * Cerez/oturum okunmaz, istek yapilmaz, bot korumasi asilmaz: sayfalar yoneticinin kendi
  * tarayicisinda, normal gezinme olarak acilir. Hiz yonetim sayfasindadir.
  */
-import { isCollectibleTrendyolUrl } from "@arilla/core/catalog-collection-trendyol-relay";
+import { isCollectibleUrl } from "@arilla/core/catalog-collection-sites";
 import { armedRunId, FINISH_KEY, NAV_KEY, TAB_KEY } from "./storage.ts";
 
 async function collectorTab(): Promise<number | null> {
@@ -35,7 +35,7 @@ async function openInCollectorTab(url: string): Promise<void> {
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
   const nav = changes[NAV_KEY]?.newValue as { runId?: unknown; url?: unknown } | undefined;
-  if (nav && typeof nav.url === "string" && isCollectibleTrendyolUrl(nav.url)) {
+  if (nav && typeof nav.url === "string" && isCollectibleUrl(nav.url)) {
     const url = nav.url;
     void (async () => {
       // Yalniz silahli (acik) kosunun istegi; baska kosuya ait eski istek acilmaz.

@@ -11,14 +11,8 @@
  * Bir acilan sayfa = bir kaynak istegi (butceden duser). Engel/dogrulama sayfasi ya da beklenen
  * yapinin yoklugu kosuyu DURDURUR; yeniden deneme ve alternatif yol yoktur.
  */
-import {
-  canonicalTrendyolProductUrl,
-  collectTrendyolPageInputs,
-  extractTrendyolPage,
-  isTrendyolListingPath,
-  type TrendyolExtractedPage,
-  type TrendyolIntakeItem,
-} from "./extract-trendyol.ts";
+import type { TrendyolExtractedPage, TrendyolIntakeItem } from "./extract-trendyol.ts";
+import { adapterForUrl, isCollectibleUrl, trendyolAdapter } from "./site-adapter.ts";
 
 export const RELAY_CHANNEL = "manicepte-trendyol-collector/v1";
 export const MAX_RECORDS_PER_BATCH = 500;
@@ -53,8 +47,8 @@ export type ToExtensionMessage =
   | { channel: typeof RELAY_CHANNEL; type: "finish" };
 
 /** Icerik betigi: acik sayfayi okur. Ag istegi atmaz. */
-export function captureTrendyolPage(
-  doc: Parameters<typeof collectTrendyolPageInputs>[0],
+export function capturePage(
+  doc: Parameters<typeof trendyolAdapter.extractPage>[0],
   href: string,
   now: Date,
   captureId: string,
@@ -66,9 +60,13 @@ export function captureTrendyolPage(
     captureId,
     url,
     capturedAt,
-    page: extractTrendyolPage(collectTrendyolPageInputs(doc, url, capturedAt)),
+    // Taninmayan koken Trendyol cikaricisina duser; o da `unknown` doner.
+    page: (adapterForUrl(url) ?? trendyolAdapter).extractPage(doc, url, capturedAt),
   };
 }
+
+/** Geriye uyum adi. */
+export const captureTrendyolPage = capturePage;
 
 /** `https://www.trendyol.com/a/b-p-1?merchantId=2#x` -> `https://www.trendyol.com/a/b-p-1`. */
 export function sanitizeCapturedUrl(href: string): string {
@@ -119,7 +117,7 @@ export function parseToExtensionMessage(data: unknown): ToExtensionMessage | nul
     (data.runId as number) > 0 &&
     typeof data.url === "string" &&
     data.url.length <= 2048 &&
-    isCollectibleTrendyolUrl(data.url)
+    isCollectibleUrl(data.url)
   ) {
     return { channel: RELAY_CHANNEL, type: "navigate", runId: data.runId as number, url: data.url };
   }
@@ -135,6 +133,8 @@ export function parseToExtensionMessage(data: unknown): ToExtensionMessage | nul
 
 export interface RelayState {
   runId: number;
+  /** Kosunun kaynagi (karar 0239); verilmezse `trendyol`. */
+  source?: string;
   requestsMade: number;
   maxRequests: number;
   /** Bu kosuda islenmis yakalamalar (ayni yakalama iki kez sayilmaz). */
@@ -227,7 +227,10 @@ export function planRelayBatch(state: RelayState, captured: readonly CapturedPag
       skipped.duplicateCaptures += 1;
       continue;
     }
-    if (c.page.kind === "unknown") {
+    const site = adapterForUrl(c.url);
+    // Baska sitenin sayfasi acik kosuya karismaz (tek silahli kosu, cok siteli eklenti).
+    const otherSite = site != null && site.id !== (state.source ?? "trendyol");
+    if (otherSite || c.page.kind === "unknown") {
       // Urun/liste sayfasi olmayan (ana sayfa, trendyol.com disi): toplama birimi degildir;
       // butceden dusmez, kosuyu durdurmaz. Urun adresinde yapi yoksa tur "product_page" gelir.
       state.processedCaptures.add(c.captureId);
@@ -287,7 +290,7 @@ export function planRelayBatch(state: RelayState, captured: readonly CapturedPag
           units,
           requestsMade: state.requestsMade,
           checkpoint: {
-            source: "trendyol",
+            source: state.source ?? "trendyol",
             pages: state.processedCaptures.size,
             products: state.sentProducts.size,
           },
@@ -318,9 +321,9 @@ export function ackCaptures(
   return queue.filter((c) => !done.has(c.captureId));
 }
 
-/** Icerik betigi yalnizca bu sayfalarda okur (urun / liste); digerlerinde hicbir sey yapmaz. */
+/** Yalniz Trendyol icin; genel hali `isCollectibleUrl`. */
 export function isCollectibleTrendyolUrl(href: string): boolean {
-  return canonicalTrendyolProductUrl(href) != null || isTrendyolListingPath(href) != null;
+  return adapterForUrl(href)?.id === "trendyol" && isCollectibleUrl(href);
 }
 
 /**
@@ -349,7 +352,7 @@ export function flushPendingListings(
         units: [],
         requestsMade: state.requestsMade,
         checkpoint: {
-          source: "trendyol",
+          source: state.source ?? "trendyol",
           pages: state.processedCaptures.size,
           products: state.sentProducts.size,
         },

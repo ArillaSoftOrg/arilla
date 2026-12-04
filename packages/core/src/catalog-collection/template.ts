@@ -12,11 +12,9 @@ import { collectionTemplate, type Database } from "@arilla/db";
 import { asc, eq } from "drizzle-orm";
 import { recordAdminEvent } from "../admin/audit.ts";
 import { type AdminActor, assertCapability } from "../admin/capabilities.ts";
-import { canonicalTrendyolProductUrl, isTrendyolListingPath } from "./extract-trendyol.ts";
+import { adapterForUrl, isCollectibleUrl, type SiteAdapter, siteAdapter } from "./site-adapter.ts";
 import { COLLECTION_SOURCES, collectionSourceDef, type TemplateKind } from "./sources.ts";
-import { isCollectibleTrendyolUrl } from "./trendyol-relay.ts";
 
-const TRENDYOL_ORIGIN = "https://www.trendyol.com";
 /** Sablon tanimlanabilen kaynaklar: kayittaki tum kaynaklar (karar 0230; tur kayittan). */
 export const TEMPLATE_SOURCES: readonly string[] = COLLECTION_SOURCES.map((s) => s.id);
 export const MAX_TEMPLATE_NAME = 80;
@@ -81,23 +79,26 @@ export interface NormalizedUrls {
   issues: TemplateIssue[];
 }
 
-function normalizeLine(value: string): { url: string } | { reason: TemplateIssue["reason"] } {
+function normalizeLine(
+  value: string,
+  site: SiteAdapter,
+): { url: string } | { reason: TemplateIssue["reason"] } {
   if (value.length > MAX_LINE) return { reason: "too_long" };
   let u: URL;
   try {
-    u = new URL(value, TRENDYOL_ORIGIN);
+    u = new URL(value, site.origin);
   } catch {
     return { reason: "not_trendyol" };
   }
-  if (u.origin !== TRENDYOL_ORIGIN) return { reason: "not_trendyol" };
-  if (u.pathname === "/sr") return { reason: "search_unsupported" };
-  const base = `${TRENDYOL_ORIGIN}${u.pathname}`;
-  if (!isCollectibleTrendyolUrl(base)) return { reason: "not_collectible" };
-  const piRaw = u.searchParams.get("pi");
-  if (piRaw !== null && isTrendyolListingPath(base)) {
+  if (u.origin !== site.origin) return { reason: "not_trendyol" };
+  if (site.searchPaths.includes(u.pathname)) return { reason: "search_unsupported" };
+  const base = `${site.origin}${u.pathname}`;
+  if (!isCollectibleUrl(base)) return { reason: "not_collectible" };
+  const piRaw = u.searchParams.get(site.pageParam);
+  if (piRaw !== null && site.listingPath(base)) {
     const pi = Number(piRaw);
     if (!/^[0-9]{1,3}$/.test(piRaw) || pi < 1 || pi > MAX_PI) return { reason: "bad_page" };
-    if (pi >= 2) return { url: `${base}?pi=${pi}` };
+    if (pi >= 2) return { url: `${base}?${site.pageParam}=${pi}` };
   }
   return { url: base };
 }
@@ -107,7 +108,9 @@ function normalizeLine(value: string): { url: string } | { reason: TemplateIssue
  * ve `#` ile baslayan satirlar atlanir, `/yol` goreli yazilabilir. Yalniz `pi` sorgu parametresi
  * korunur (2..50); baska sorgu/parca (arama terimi, izleme) ATILIR. Tekrarlar tekillesir.
  */
-export function normalizeTemplateUrls(text: string): NormalizedUrls {
+export function normalizeTemplateUrls(text: string, source = "trendyol"): NormalizedUrls {
+  const site = siteAdapter(source);
+  if (!site) throw new TemplateError("forbidden_source", "Bu kaynak için adres şablonu yok.");
   const urls: string[] = [];
   const issues: TemplateIssue[] = [];
   const seen = new Set<string>();
@@ -115,7 +118,7 @@ export function normalizeTemplateUrls(text: string): NormalizedUrls {
   for (const [i, raw] of lines.entries()) {
     const value = raw.trim();
     if (!value || value.startsWith("#")) continue;
-    const result = normalizeLine(value);
+    const result = normalizeLine(value, site);
     if ("reason" in result) {
       issues.push({ line: i + 1, text: value.slice(0, 80), reason: result.reason });
       continue;
@@ -161,6 +164,11 @@ export function normalizeTemplateQueries(text: string): NormalizedQueries {
   return { queries, issues };
 }
 
+/** Genisletilmeyen adres: urun sayfasi ya da sayfa numarasi zaten belirtilmis. */
+function isSinglePage(site: SiteAdapter, url: string): boolean {
+  return site.canonicalProductUrl(url) != null || url.includes(`?${site.pageParam}=`);
+}
+
 /**
  * Zamanlayicinin acacagi adresler: sayfa numarasi belirtilmemis liste adresi 1..N sayfaya
  * genisler (`?pi=2`, `?pi=3`...); urun adresleri ve `pi`'li adresler oldugu gibi kalir. Tekrarsiz,
@@ -177,13 +185,13 @@ export function expandTemplateUrls(urls: readonly string[], pagesPerList: number
     }
   };
   for (const url of urls) {
-    const hasPi = url.includes("?pi=");
-    if (canonicalTrendyolProductUrl(url) != null || hasPi || !isTrendyolListingPath(url)) {
+    const site = adapterForUrl(url);
+    if (!site || isSinglePage(site, url) || !site.listingPath(url)) {
       push(url);
       continue;
     }
     push(url);
-    for (let p = 2; p <= pages; p++) push(`${url}?pi=${p}`);
+    for (let p = 2; p <= pages; p++) push(`${url}?${site.pageParam}=${p}`);
   }
   return out;
 }
@@ -276,16 +284,15 @@ function validate(input: TemplateInput): ValidTemplate {
     }
     return { name, urls: [], queries, pages: input.pagesPerList };
   }
-  const { urls, issues } = normalizeTemplateUrls(text);
+  const { urls, issues } = normalizeTemplateUrls(text, input.source);
   if (issues.length > 0) {
     throw new TemplateError("invalid_urls", `${issues.length} satır geçersiz.`, issues);
   }
   if (urls.length === 0) throw new TemplateError("no_urls", "En az bir adres gerekli.");
-  const wanted = urls.reduce(
-    (n, u) =>
-      n + (canonicalTrendyolProductUrl(u) != null || u.includes("?pi=") ? 1 : input.pagesPerList),
-    0,
-  );
+  const wanted = urls.reduce((n, u) => {
+    const site = adapterForUrl(u);
+    return n + (site && isSinglePage(site, u) ? 1 : input.pagesPerList);
+  }, 0);
   if (wanted > MAX_TEMPLATE_EXPANDED_URLS) {
     throw new TemplateError(
       "too_many_urls",

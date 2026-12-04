@@ -1,0 +1,70 @@
+/**
+ * Eklentiyle toplanan sitelerin adaptor kaydi (karar 0239). Tarayiciya paketlenir: sunucu ya da
+ * veritabani bagimliligi YOK. Yeni site = yeni cikarici + burada tek girdi; aktarim (relay),
+ * sablon, zamanlayici ve eklenti siteyi buradan bulur.
+ */
+import {
+  canonicalTrendyolProductUrl,
+  collectTrendyolPageInputs,
+  extractTrendyolPage,
+  isTrendyolListingPath,
+  TRENDYOL_ORIGIN,
+  type TrendyolExtractedPage,
+} from "./extract-trendyol.ts";
+
+export interface SiteAdapter {
+  /** `sources.ts` kaynak kimligi. */
+  id: string;
+  label: string;
+  /** `https://www.ornek.com` (sonda egik cizgi yok). */
+  origin: string;
+  /** Kanonik urun adresi; urun adresi degilse null. */
+  canonicalProductUrl(raw: string): string | null;
+  /** Liste sayfasi yolu; liste degilse null. */
+  listingPath(raw: string): string | null;
+  /** Liste sayfalama sorgu parametresi (2..N). */
+  pageParam: string;
+  /** Adresi yeniden kurulamayan arama yollari (sorgu saklanmaz). */
+  searchPaths: readonly string[];
+  /** Acik sayfada zaten bulunan veriyi okur; ag istegi atmaz. */
+  extractPage(
+    doc: Parameters<typeof collectTrendyolPageInputs>[0],
+    url: string,
+    observedAt: string,
+  ): TrendyolExtractedPage;
+}
+
+export const trendyolAdapter: SiteAdapter = {
+  id: "trendyol",
+  label: "Trendyol",
+  origin: TRENDYOL_ORIGIN,
+  canonicalProductUrl: canonicalTrendyolProductUrl,
+  listingPath: isTrendyolListingPath,
+  pageParam: "pi",
+  searchPaths: ["/sr"],
+  extractPage: (doc, url, observedAt) =>
+    extractTrendyolPage(collectTrendyolPageInputs(doc, url, observedAt)),
+};
+
+export const SITE_ADAPTERS: readonly SiteAdapter[] = [trendyolAdapter];
+
+export function siteAdapter(id: string): SiteAdapter | null {
+  return SITE_ADAPTERS.find((a) => a.id === id) ?? null;
+}
+
+/** Adresin kokenine gore adaptor; taninmayan site icin null. */
+export function adapterForUrl(href: string): SiteAdapter | null {
+  try {
+    const { origin } = new URL(href);
+    return SITE_ADAPTERS.find((a) => a.origin === origin) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Icerik betigi yalnizca bu sayfalarda okur (urun / liste). */
+export function isCollectibleUrl(href: string): boolean {
+  const adapter = adapterForUrl(href);
+  if (!adapter) return false;
+  return adapter.canonicalProductUrl(href) != null || adapter.listingPath(href) != null;
+}
