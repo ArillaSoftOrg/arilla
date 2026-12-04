@@ -34,7 +34,7 @@ import {
   saveTemplateAction,
   toggleTemplateAction,
 } from "./template-actions.ts";
-import { TrendyolRelayClient } from "./trendyol/trendyol-client.tsx";
+import { ExtensionRelayClient } from "./trendyol/trendyol-client.tsx";
 
 /**
  * Tek toplama merkezi (karar 0230): tüm kaynaklar tek sayfada, tek zamanlayıcıyla. Toplama yine
@@ -301,7 +301,8 @@ function SourcePanel({
           title="Elle toplama (eklenti)"
           description="Okunan: ürün kimliği, ad, marka, satış fiyatı, görseller, kanonik bağlantı, ana satıcı, fiyatın ait olduğu beden ve onun barkodu, kategori yolu (gezinti yolu) ve ürün sayfasındaki özellik tablosu (satıcı beyanıdır, doğrulanmaz). Okunmayan: diğer satıcıların teklifleri, stok, satıcı kişisel bilgileri, yorumlar. Sepet indirimi satış fiyatı sayılmaz. Her açılan ürün ya da liste sayfası bir istektir."
         >
-          <TrendyolRelayClient
+          <ExtensionRelayClient
+            source={id}
             canStart={q.canStart}
             openRun={
               open

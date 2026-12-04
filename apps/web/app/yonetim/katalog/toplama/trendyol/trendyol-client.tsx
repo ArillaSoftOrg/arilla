@@ -1,5 +1,6 @@
 "use client";
 
+import { siteAdapter } from "@arilla/core/catalog-collection-sites";
 import {
   type CapturedPage,
   flushPendingListings,
@@ -33,20 +34,24 @@ function send(message: ToExtensionMessage) {
 }
 
 /**
- * Eklentinin yakaladigi Trendyol sayfalarini kosuya aktarir (karar 0118). Bu sayfa Trendyol'a
+ * Eklentinin yakaladigi site sayfalarini kosuya aktarir (karar 0118). Bu sayfa Trendyol'a
  * istek atmaz. Elle kullanımda "Siradakini ac" yalnizca yoneticinin tikladigi adresi acar.
  *
  * Zamanlanmis toplama (karar 0230 ortak zamanlayici; `CATALOG_AUTO_COLLECT_ENABLED`): sira
  * Trendyol'a gelince sunucunun sectigi sablonun adreslerini eklentiye birer birer, en az 30 sn +
  * rastgele arayla actirir; sonunda kosuyu kapatir. Engelde durur, yeniden denemez.
  */
-export function TrendyolRelayClient({
+export function ExtensionRelayClient({
+  source,
   canStart,
   openRun,
 }: {
+  source: string;
   canStart: boolean;
   openRun: OpenRun | null;
 }) {
+  const site = siteAdapter(source);
+  const label = site?.label ?? source;
   const [run, setRun] = useState<OpenRun | null>(openRun);
   const [extension, setExtension] = useState<string | null>(null);
   const [log, setLog] = useState<string[]>([]);
@@ -57,6 +62,7 @@ export function TrendyolRelayClient({
     openRun
       ? {
           runId: openRun.id,
+          source,
           requestsMade: openRun.requestsMade,
           maxRequests: openRun.maxRequests,
           processedCaptures: new Set(),
@@ -141,6 +147,7 @@ export function TrendyolRelayClient({
   function adopt(r: OpenRun) {
     state.current = {
       runId: r.id,
+      source,
       requestsMade: r.requestsMade,
       maxRequests: r.maxRequests,
       processedCaptures: new Set(),
@@ -153,14 +160,14 @@ export function TrendyolRelayClient({
   }
 
   async function start() {
-    const res = await api({ op: "start", source: "trendyol" });
+    const res = await api({ op: "start", source });
     if (!res.ok) {
       append(`Başlatılamadı: ${res.data?.error ?? res.status} ${res.data?.detail ?? ""}`);
       return;
     }
     const r = res.data as OpenRun;
     adopt(r);
-    append(`Koşu #${r.id} açıldı (kotadan 1 hak). Trendyol sayfalarını aç; eklenti okur.`);
+    append(`Koşu #${r.id} açıldı (kotadan 1 hak). ${label} sayfalarını aç; eklenti okur.`);
   }
 
   /** Zamanlanmis kosu: sunucunun verdigi adresleri eklentiye birer birer actirir. */
@@ -196,7 +203,7 @@ export function TrendyolRelayClient({
   }
 
   // Ortak zamanlayici (karar 0230): eklenti bagli ve acik kosu yokken hazir.
-  useScheduledExecutor("trendyol", {
+  useScheduledExecutor(source, {
     ready: () => Boolean(extensionRef.current) && !state.current,
     busy: () => autoBusy.current || Boolean(state.current),
     async run(start) {
@@ -254,13 +261,13 @@ export function TrendyolRelayClient({
   const list = urls
     .split("\n")
     .map((u) => u.trim())
-    .filter((u) => /^https:\/\/www\.trendyol\.com\//.test(u));
+    .filter((u) => site != null && u.startsWith(`${site.origin}/`));
 
   function openNext() {
     const next = list[cursor];
     if (!next) return;
     // Yalniz yoneticinin tiklamasiyla tek sayfa acilir; otomatik gezinme yok.
-    window.open(next, "trendyol-toplama", "noopener");
+    window.open(next, `${source}-toplama`, "noopener");
     setCursor((c) => c + 1);
   }
 
@@ -291,7 +298,7 @@ export function TrendyolRelayClient({
       </p>
       {stopped ? <p role="alert">Koşu durduruldu: {stopped}</p> : null}
       <label>
-        İsteğe bağlı adres listesi (satır başına bir Trendyol ürün ya da liste adresi)
+        İsteğe bağlı adres listesi (satır başına bir {label} ürün ya da liste adresi)
         <textarea
           rows={5}
           value={urls}

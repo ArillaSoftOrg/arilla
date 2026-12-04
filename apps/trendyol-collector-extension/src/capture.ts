@@ -8,11 +8,9 @@
  * yapisi yok") ve kosu durur. Bu yuzden sayfaya eklenen her satir ici betigin ogesi tutulur;
  * DOM'dan cikarilan bir `<script>` ogesi metnini korur, okuma aninda bunlar kullanilir.
  */
-import {
-  captureTrendyolPage,
-  enqueueCapture,
-  isCollectibleTrendyolUrl,
-} from "@arilla/core/catalog-collection-trendyol-relay";
+
+import { isCollectibleUrl } from "@arilla/core/catalog-collection-sites";
+import { capturePage, enqueueCapture } from "@arilla/core/catalog-collection-trendyol-relay";
 import { armedRunId, QUEUE_KEY, readQueue } from "./storage.ts";
 
 /** Sayfaya eklenmis (sonra silinmis olsa da) satir ici betikler; en fazla 400. */
@@ -41,10 +39,10 @@ function scriptSnapshot(): { querySelectorAll(selector: "script"): ArrayLike<HTM
 }
 
 async function captureOnce(): Promise<void> {
-  if (!isCollectibleTrendyolUrl(location.href)) return;
+  if (!isCollectibleUrl(location.href)) return;
   if ((await armedRunId()) == null) return;
   const captureId = crypto.randomUUID();
-  const captured = captureTrendyolPage(scriptSnapshot(), location.href, new Date(), captureId);
+  const captured = capturePage(scriptSnapshot(), location.href, new Date(), captureId);
   const { queue } = enqueueCapture(await readQueue(), captured);
   await chrome.storage.local.set({ [QUEUE_KEY]: queue });
 }

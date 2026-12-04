@@ -29,6 +29,7 @@ import {
   type RunView,
   startCollectionRun,
 } from "./service.ts";
+import { adapterForUrl, isCollectibleUrl, siteAdapter } from "./site-adapter.ts";
 import {
   COLLECTION_SOURCES,
   type CollectionMethod,
@@ -37,7 +38,6 @@ import {
   isBrowserMethod,
 } from "./sources.ts";
 import { expandTemplateUrls } from "./template.ts";
-import { isCollectibleTrendyolUrl } from "./trendyol-relay.ts";
 
 /**
  * Kaynak teklif fiyatinin tazelik siniri (gun). `services/ingest` kayit defterindeki
@@ -53,7 +53,6 @@ export const HEPSIBURADA_MAX_PRICE_AGE_DAYS = MAX_PRICE_AGE_DAYS.hepsiburada as 
 const MAX_SCHEDULED_QUERIES = 5000;
 /** Trendyol zamanlanmis kosu basina adres ust siniri (kosu istek butcesiyle ayni, 0118). */
 export const MAX_SCHEDULED_URLS = 500;
-const TRENDYOL_ORIGIN = "https://www.trendyol.com";
 const DAY_MS = 86_400_000;
 
 export function autoCollectFlagEnabled(
@@ -158,23 +157,34 @@ export interface TrendyolUnitRow {
   url: string | null;
 }
 
+/** Adres bu kaynagin sitesinde ve toplanabilir mi. */
+const isSourceUrl = (source: string, url: string) =>
+  adapterForUrl(url)?.id === source && isCollectibleUrl(url);
+
 /**
- * Trendyol: bir kosuda basariyla okunan sayfalardan adres listesi. Urun sayfasi -> o kosuda
+ * Trendyol (ve diger eklenti kaynaklari): bir kosuda basariyla okunan sayfalardan adres listesi. Urun sayfasi -> o kosuda
  * kaydedilen kanonik urun adresi; liste sayfasi -> koken + yol (arama `/sr` sorgusu
  * saklanmadigi icin yeniden kurulamaz, atlanir). Yalniz toplanabilir adresler; tekrar yok.
  */
 export function trendyolTemplateFromUnits(
   runId: number,
   units: readonly TrendyolUnitRow[],
+  source = "trendyol",
 ): ScheduleTemplate | null {
+  const site = siteAdapter(source);
+  if (!site) return null;
   const urls: string[] = [];
   for (const u of units) {
     let url: string | null = null;
     if (u.kind === "product_page") url = u.url;
-    else if (u.kind === "listing_page" && u.unitKey.startsWith("/") && u.unitKey !== "/sr") {
-      url = `${TRENDYOL_ORIGIN}${u.unitKey}`;
+    else if (
+      u.kind === "listing_page" &&
+      u.unitKey.startsWith("/") &&
+      !site.searchPaths.includes(u.unitKey)
+    ) {
+      url = `${site.origin}${u.unitKey}`;
     }
-    if (!url || !isCollectibleTrendyolUrl(url) || urls.includes(url)) continue;
+    if (!url || !isSourceUrl(source, url) || urls.includes(url)) continue;
     urls.push(url);
     if (urls.length >= MAX_SCHEDULED_URLS) break;
   }
@@ -223,7 +233,7 @@ async function readRegisteredTemplate(
       urls: [],
     };
   }
-  const urls = expandTemplateUrls(row.urls, row.pagesPerList).filter(isCollectibleTrendyolUrl);
+  const urls = expandTemplateUrls(row.urls, row.pagesPerList).filter((u) => isSourceUrl(source, u));
   if (urls.length === 0) return null;
   return {
     runId: 0,
@@ -253,7 +263,7 @@ async function readTemplate(db: Database, source: string): Promise<ScheduleTempl
     .limit(12);
   for (const r of candidates) {
     const template = urlBased
-      ? trendyolTemplateFromUnits(r.id, await trendyolUnits(db, r.id))
+      ? trendyolTemplateFromUnits(r.id, await trendyolUnits(db, r.id), source)
       : templateFromRun(r);
     if (template) return template;
   }
@@ -532,15 +542,12 @@ export async function readCollectionFreshness(
   });
 }
 
-const SOURCE_LABEL: Record<string, string> = { hepsiburada: "Hepsiburada", trendyol: "Trendyol" };
 const SOURCE_PAGE: Record<string, string> = {
   hepsiburada: "/yonetim/katalog/toplama",
   trendyol: "/yonetim/katalog/toplama/trendyol",
 };
-const MERGE_HINT: Record<string, string> = {
-  hepsiburada: "feeds hb-merge",
-  trendyol: "feeds collect-merge --run <N>",
-};
+/** Hepsiburada disindaki kaynaklar genel birlestirmeyi kullanir. */
+const MERGE_HINT: Record<string, string> = { hepsiburada: "feeds hb-merge" };
 
 /**
  * Saf: kaynak tazelik bulgusu. Aktif teklif yoksa (kaynak hic kullanilmadi) bulgu yok.
@@ -549,7 +556,7 @@ const MERGE_HINT: Record<string, string> = {
  */
 export function collectionFreshnessFindings(f: CollectionFreshness, now: Date): AdminFinding[] {
   if (f.activeOffers === 0) return [];
-  const label = SOURCE_LABEL[f.source] ?? f.source;
+  const label = collectionSourceDef(f.source)?.label ?? f.source;
   const page = SOURCE_PAGE[f.source] ?? "/yonetim/katalog/toplama";
   const maxAge = MAX_PRICE_AGE_DAYS[f.source] ?? 8;
   const key = `collection.${f.source}.freshness`;
@@ -586,7 +593,7 @@ export function collectionFreshnessFindings(f: CollectionFreshness, now: Date): 
       title: `${label} fiyatları yenilenmiyor`,
       meaning: `Aktif tekliflerin hiçbiri son ${maxAge} günde görülmedi; yeni ürün kapıda bayat sayılır (karar 0220/0221).`,
       action: f.enabled
-        ? `Yönetici tarayıcısında ${page} sayfasını açın (zamanlayıcı açıksa koşu kendiliğinden başlar), ardından ${MERGE_HINT[f.source] ?? "birleştirmeyi"} çalıştırın.`
+        ? `Yönetici tarayıcısında ${page} sayfasını açın (zamanlayıcı açıksa koşu kendiliğinden başlar), ardından ${MERGE_HINT[f.source] ?? "feeds collect-merge --run <N>"} çalıştırın.`
         : "Kaynak kapalı (collection_source.enabled = false); açılış ayrı onay ister.",
     },
   ];
