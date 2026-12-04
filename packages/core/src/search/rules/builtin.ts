@@ -489,6 +489,129 @@ const CLASSES: RuleClass[] = [
       ["bearing", "en"],
     ),
   },
+  // --- yalniz phone: yedek parca ve aksesuar ifadeleri (hepsi weak; global degil) -------------
+  // Tek basina "kamera", "ekran", "hoparlor", "sim" yok: telefon basliginda ozelliktir.
+  {
+    id: "screen_part",
+    kind: "part",
+    surfaces: weak(
+      ["ekran modul", "tr", "stem"],
+      ["yedek ekran", "tr"],
+      ["yedek ekrani", "tr"],
+      ["digitizer", "en", "stem"],
+      ["screen assembly", "en", "stem"],
+      ["lcd assembly", "en", "stem"],
+      ["display assembly", "en", "stem"],
+    ),
+  },
+  {
+    id: "back_cover",
+    kind: "part",
+    surfaces: weak(
+      ["arka kapagi", "tr"],
+      ["yedek arka kapak", "tr"],
+      ["rear housing", "en", "stem"],
+      ["back housing", "en", "stem"],
+      ["battery door", "en", "stem"],
+    ),
+  },
+  {
+    id: "charge_port",
+    kind: "part",
+    surfaces: weak(
+      ["sarj soket", "tr", "stem"],
+      ["sarj bord", "tr", "stem"],
+      ["charging board", "en", "stem"],
+      ["charging port board", "en", "stem"],
+      ["charging port flex", "en", "stem"],
+      ["charging flex", "en", "stem"],
+      ["dock connector", "en", "stem"],
+    ),
+  },
+  {
+    id: "camera_module",
+    kind: "part",
+    surfaces: weak(["yedek kamera", "tr"], ["yedek kamerasi", "tr"]),
+  },
+  {
+    id: "sim_tray",
+    kind: "part",
+    surfaces: weak(
+      ["sim tepsi", "tr", "stem"],
+      ["sim kart tepsi", "tr", "stem"],
+      ["sim tray", "en", "stem"],
+      ["sim card tray", "en", "stem"],
+    ),
+  },
+  {
+    id: "speaker_part",
+    kind: "part",
+    surfaces: weak(
+      ["ahize hoparlor", "tr", "stem"],
+      ["yedek hoparlor", "tr", "stem"],
+      ["earpiece speaker", "en", "stem"],
+      ["ear speaker", "en", "stem"],
+    ),
+  },
+  {
+    id: "internal_flex",
+    kind: "part",
+    surfaces: weak(
+      ["tusu flex", "tr", "stem"],
+      ["anten flex", "tr", "stem"],
+      ["anakart flex", "tr", "stem"],
+      ["power flex", "en", "stem"],
+      ["volume flex", "en", "stem"],
+      ["button flex", "en", "stem"],
+      ["antenna flex", "en", "stem"],
+      ["motherboard flex", "en", "stem"],
+      ["mainboard flex", "en", "stem"],
+      ["main flex", "en", "stem"],
+    ),
+  },
+  {
+    id: "repair_tool",
+    kind: "accessory",
+    surfaces: weak(
+      ["tamir seti", "tr", "stem"],
+      ["tamir kiti", "tr", "stem"],
+      ["tamir aleti", "tr"],
+      ["repair tool", "en", "stem"],
+      ["repair kit", "en", "stem"],
+      ["opening tool", "en", "stem"],
+    ),
+  },
+  {
+    id: "phone_charm",
+    kind: "accessory",
+    surfaces: weak(["susu", "tr"], ["askisi", "tr"], ["lanyard", "en", "stem"]),
+  },
+  {
+    id: "game_trigger",
+    kind: "accessory",
+    surfaces: weak(
+      ["oyun tetigi", "tr", "stem"],
+      ["oyun tetik", "tr", "stem"],
+      ["pubg trigger", "en", "stem"],
+      ["pubg game trigger", "en", "stem"],
+      ["mobile game trigger", "en", "stem"],
+    ),
+  },
+  {
+    id: "phone_housing",
+    kind: "part",
+    surfaces: weak(["yedek kasa", "tr"], ["yedek kasasi", "tr"]),
+  },
+  {
+    id: "vibration_motor",
+    kind: "part",
+    surfaces: weak(
+      ["yedek titresim motoru", "tr"],
+      ["vibrator flex", "en", "stem"],
+      ["vibration motor flex", "en", "stem"],
+      ["vibration flex", "en", "stem"],
+    ),
+  },
 ];
 
 const GLOBAL_CLASSES = [
@@ -503,7 +626,24 @@ const GLOBAL_CLASSES = [
 ];
 
 const TYPE_CLASSES: Record<string, string[]> = {
-  phone: ["case", "screen_protector", "holder", "battery"],
+  phone: [
+    "case",
+    "screen_protector",
+    "holder",
+    "battery",
+    "screen_part",
+    "back_cover",
+    "charge_port",
+    "camera_module",
+    "sim_tray",
+    "speaker_part",
+    "internal_flex",
+    "repair_tool",
+    "phone_charm",
+    "game_trigger",
+    "phone_housing",
+    "vibration_motor",
+  ],
   tablet: ["case", "screen_protector"],
   headphone: ["ear_pad", "case"],
   watch: ["strap", "screen_protector"],
