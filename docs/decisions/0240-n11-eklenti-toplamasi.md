@@ -24,3 +24,10 @@
 3. Sahip rolle `UPDATE collection_source SET enabled = TRUE WHERE source = 'n11'`.
 4. Eklenti yeniden derlenip yöneticinin tarayıcısında güncellenir (0.5.0).
 5. İlk koşu elle ve tek sayfayla; fiyatlar sayfadakiyle karşılaştırılır.
+
+## Ek (5 Aralık 2026, ilk canlı deneme)
+
+Sepet indirimi gömülü veride satış fiyatı gibi duruyor. Liste: `mallDiscountAsCheckoutDiscount`
+ise `displayPrice` sepet fiyatıdır, satış fiyatı `oldPrice`. Ürün sayfası: ham veride işaret yok;
+ekrandaki "SEPETTE" etiketi okunur. Üstü çizili değer (JSON-LD `ListPrice`) varsa ve etiketle
+doğrulanamıyorsa ürün sayfası kaydı alınmaz (sıradan indirimli ürün liste sayfasından gelir).

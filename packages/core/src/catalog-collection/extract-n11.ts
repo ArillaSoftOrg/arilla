@@ -5,6 +5,8 @@
  *
  * Fiyat kurali (0118 ile ayni): "Sepette" kosullu fiyat satis fiyati degildir.
  */
+
+import type { DomRoot } from "./extract-pazarama.ts";
 import {
   type DropReason,
   type TrendyolExtractedPage as ExtractedPage,
@@ -113,7 +115,45 @@ function bump(d: Partial<Record<DropReason, number>>, r: DropReason) {
   d[r] = (d[r] ?? 0) + 1;
 }
 
-function productPage(input: PageInputs, product: Json): ExtractedPage {
+/** Urun sayfasi girdisi: gomulu veri + ekrandaki fiyat ogeleri. */
+export type N11Inputs = PageInputs & { dom?: DomRoot };
+
+type Shown = { textContent: string | null };
+
+const shownText = (dom: DomRoot | undefined, selector: string): string | null =>
+  (Array.from(dom?.querySelectorAll(selector) ?? []) as Shown[])[0]?.textContent?.trim() ?? null;
+
+/** JSON-LD'deki ustu cizili (`ListPrice`) deger; yoksa null. */
+function declaredListPrice(texts: readonly string[]): number | null {
+  for (const t of texts) {
+    const m = /ListPrice"\s*,\s*"price"\s*:\s*"?([0-9]+(?:\.[0-9]+)?)/.exec(t);
+    if (m) return decimalToKurus(Number(m[1]));
+  }
+  return null;
+}
+
+/**
+ * Karar 0240 eki: gomulu veri sepet indirimini satis fiyatindan ayirmiyor. Ustu cizili bir deger
+ * varsa fiyat ancak ekrandaki "SEPETTE" etiketi ve iki fiyatla dogrulanir; yoksa kayit alinmaz.
+ */
+function productPrices(
+  input: N11Inputs,
+  shown: number | null,
+): { priceMinor: number; basketPriceMinor: number | null } | null {
+  if (shown == null) return null;
+  const badge = /sepet/i.test(shownText(input.dom, ".price-wrapper .price-badge") ?? "");
+  const listed = declaredListPrice(input.jsonLdTexts);
+  if (!badge) {
+    return listed != null && listed > shown ? null : { priceMinor: shown, basketPriceMinor: null };
+  }
+  const old = n11Money(shownText(input.dom, ".price-wrapper .oldPrice"));
+  const basket = n11Money(shownText(input.dom, ".price-wrapper ins"));
+  return old != null && basket === shown && old > shown
+    ? { priceMinor: old, basketPriceMinor: shown }
+    : null;
+}
+
+function productPage(input: N11Inputs, product: Json): ExtractedPage {
   const dropped: Partial<Record<DropReason, number>> = {};
   const url = canonicalN11ProductUrl(input.url);
   const id = idOf(url);
@@ -139,15 +179,8 @@ function productPage(input: PageInputs, product: Json): ExtractedPage {
     bump(dropped, "no_title");
     return done([]);
   }
-  const shown = n11Money(product.priceFloat);
-  const old = n11Money(product.oldPrice);
-  const personal = obj(obj(product.personalizedData)?.product);
-  const basket = /sepet/i.test(
-    `${String(personal?.mallDiscountPriceBadge ?? "")} ${String(personal?.finalPriceBadge ?? "")}`,
-  );
-  // Sepette fiyati: satis fiyati ustu cizili degerdir; o yoksa fiyat dogrulanamaz.
-  const priceMinor = basket ? (old != null && shown != null && old > shown ? old : null) : shown;
-  if (priceMinor == null || product.availableToBuy === false || product.secondHand === true) {
+  const prices = productPrices(input, n11Money(product.priceFloat));
+  if (!prices || product.availableToBuy === false || product.secondHand === true) {
     bump(dropped, "price_unverified");
     return done([]);
   }
@@ -164,9 +197,12 @@ function productPage(input: PageInputs, product: Json): ExtractedPage {
       externalId: id,
       title,
       url,
-      priceMinor,
-      listPriceMinor: !basket && old != null && old > priceMinor ? old : null,
-      basketPriceMinor: basket ? shown : null,
+      priceMinor: prices.priceMinor,
+      listPriceMinor:
+        prices.basketPriceMinor == null && (n11Money(product.oldPrice) ?? 0) > prices.priceMinor
+          ? n11Money(product.oldPrice)
+          : null,
+      basketPriceMinor: prices.basketPriceMinor,
       currency: "TRY",
       imageUrl: images[0] ?? null,
       imageUrls: images,
@@ -202,16 +238,28 @@ function listingPage(input: PageInputs, results: readonly unknown[]): ExtractedP
       bump(dropped, "no_title");
       continue;
     }
-    // `displayPrice` kosulsuz fiyat; sepet fiyati ayrica `instantDiscountPrice` metnidir.
-    const priceMinor = n11Money(c.displayPrice);
+    // `displayPrice` genelde kosulsuz fiyattir. `mallDiscountAsCheckoutDiscount` ise o deger
+    // "Sepette" fiyatidir ve satis fiyati `oldPrice`'tir.
+    const shown = n11Money(c.displayPrice);
+    const old = n11Money(c.oldPrice);
+    const checkout = c.mallDiscountAsCheckoutDiscount === true;
+    const priceMinor = checkout
+      ? old != null && shown != null && old > shown
+        ? old
+        : null
+      : shown;
     if (priceMinor == null) {
       bump(dropped, "price_unverified");
       continue;
     }
     if (seen.has(id)) continue;
     seen.add(id);
-    const old = n11Money(c.oldPrice);
-    const basket = n11Money(c.instantDiscountPrice);
+    const instant = n11Money(c.instantDiscountPrice);
+    const basket = checkout
+      ? instant != null && shown != null && instant < shown
+        ? instant
+        : shown
+      : instant;
     const images = imagesOf(Array.isArray(c.imagePathList) ? c.imagePathList : []);
     items.push({
       externalId: id,
@@ -250,7 +298,7 @@ function listingPage(input: PageInputs, results: readonly unknown[]): ExtractedP
   };
 }
 
-export function extractN11Page(input: PageInputs): ExtractedPage {
+export function extractN11Page(input: N11Inputs): ExtractedPage {
   const productUrl = canonicalN11ProductUrl(input.url);
   const listing = isN11ListingPath(input.url);
   const model = productUrl || listing ? modelOf(input.scriptTexts) : null;
