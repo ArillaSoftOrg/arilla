@@ -36,7 +36,11 @@ import {
   type SearchState,
   type TurnOutcome,
 } from "../clarification/index.ts";
-import { decideClarification, type PolicyDecision } from "../clarification/policy.ts";
+import {
+  decideClarification,
+  type FacetProfileView,
+  type PolicyDecision,
+} from "../clarification/policy.ts";
 import { textSignals } from "../clarification/signals.ts";
 import type { QueryObject } from "../search/types.ts";
 
@@ -53,7 +57,16 @@ export function guestClarifyPolicyOn(
 
 const GUEST_BUDGET = /\d+\s*(bin\s*)?(tl|₺)/i;
 
-export function guestClarifyDecision(query: string, optionCount: number): PolicyDecision {
+/** Plan F2 (C-2): misafir kararina eklenen kategori profili (yoksa yalniz metin sinyalleri). */
+export interface GuestPolicyOptions {
+  profile?: FacetProfileView | null;
+}
+
+export function guestClarifyDecision(
+  query: string,
+  optionCount: number,
+  profile: FacetProfileView | null = null,
+): PolicyDecision {
   const t = textSignals(query);
   const n = Math.max(2, optionCount);
   return decideClarification({
@@ -67,7 +80,8 @@ export function guestClarifyDecision(query: string, optionCount: number): Policy
       wordCount: t.wordCount,
     },
     session: { askedCount: 0, skippedThisTopic: false },
-    profile: null,
+    // Profil varsa kucuk kategori ve butce/oznitelik sorulari da karara girer (sohbetle ayni).
+    profile,
     modelQuestions: [
       {
         facet: "registry",
@@ -333,6 +347,7 @@ export function planConversation(
   context: ExtractContext,
   compileOptions: CompileOptions = {},
   replayOptions: ReplayOptions = {},
+  policy: GuestPolicyOptions = {},
 ): ConversationPlan {
   const query = request.query.trim();
   if (!query) return { mode: "conventional", query, reason: "empty", reply: null };
@@ -389,7 +404,7 @@ export function planConversation(
     inputs.length === 0 &&
     !replyApplied &&
     guestClarifyPolicyOn() &&
-    !guestClarifyDecision(query, decision.question.options.length).ask;
+    !guestClarifyDecision(query, decision.question.options.length, policy.profile ?? null).ask;
   const question: QuestionView | null =
     decision.action === "clarify" && !suppressed
       ? {
