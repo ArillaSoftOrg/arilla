@@ -3,7 +3,7 @@
  */
 
 /** Değerlendirme metninden ÖNCE gösterilen ilk kart sayısı (karar 0201). */
-export const COMMENTARY_HEAD_COUNT = 4;
+export const COMMENTARY_HEAD_COUNT = 3;
 /** Yeni blokta ilk görünen kart sayısı; devamı "Tüm N sonucu gör" ile. */
 export const REVEAL_INITIAL_COUNT = 6;
 /** Alternatifler şeridi (karar 0202): en az bu kadar gerçek alternatif yoksa şerit çizilmez; en çok bu kadar gösterilir. */

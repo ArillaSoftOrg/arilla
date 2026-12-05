@@ -130,7 +130,7 @@ export const CHAT_COPY = {
 /** Arama kısıt gevşettiyse sessiz kalmayız (karar 0074); iç kodlar kullanıcı diline çevrilir. */
 export function relaxationLabel(relaxation: string): string | null {
   if (relaxation === "color") return "Renk filtresini gevşettim.";
-  if (relaxation === "size") return "Beden filtresini gevşettim.";
+  if (relaxation === "size") return "Beden/depolama filtresini gevşettim.";
   if (relaxation === "category") return "Kategoriyi genişlettim.";
   if (relaxation === "typo") return "Yazımı düzelterek aradım.";
   if (relaxation === "alias") return "Benzer adlarla da aradım.";

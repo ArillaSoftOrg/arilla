@@ -75,7 +75,6 @@ export async function ConversationView({
         sortParam={sirala}
         uxV2={isChatUxV2Enabled()}
         answerEnabled={isChatAnswerEnabled(userId)}
-        analysisUserId={userId}
         actionTarget={actionTarget}
       />
     </ChatInteractive>

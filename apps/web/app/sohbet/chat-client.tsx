@@ -42,7 +42,12 @@ import {
   NEAR_BOTTOM_PX,
   shouldAutoScroll,
 } from "./chat-scroll.ts";
-import { CHAT_MESSAGE_MAX, ChatComposer, ChatPendingRow } from "./chat-shell-parts.tsx";
+import {
+  CHAT_MESSAGE_MAX,
+  ChatComposer,
+  ChatPendingRow,
+  ChatUserRow,
+} from "./chat-shell-parts.tsx";
 import { streamTurn } from "./chat-turn-stream.ts";
 import styles from "./sohbet.module.css";
 
@@ -135,6 +140,9 @@ export function ChatInteractive({
   const [preview, setPreview] = useState<AssistantPreview | null>(null);
   // Plan F5: tur aşaması (akıştan); yoksa varsayılan "düşünüyor" etiketi.
   const [stageLabel, setStageLabel] = useState<string | null>(null);
+  // Gönderilen metin sunucu turu dönene kadar hemen görünsün (kullanıcı ne yazdığını görür).
+  // `lastSeq` ilerleyince (sunucu mesajı getirdi) kendiliğinden gizlenir.
+  const [pending, setPending] = useState<{ text: string; seq: number } | null>(null);
   const workingRef = useRef(false);
   const keyRef = useRef<{ signature: string; key: string } | null>(null);
   const autoStartedRef = useRef(false);
@@ -311,6 +319,7 @@ export function ChatInteractive({
 
   async function send(request: SendRequest, image?: StagedImage): Promise<boolean> {
     let sent = false;
+    if (request.kind === "text" && !image) setPending({ text: request.text, seq: lastSeq });
     await run(async () => {
       // Aynı yük yeniden gönderilirse (ağ hatası sonrası) aynı anahtar: sunucu bir kez kabul eder.
       // Görselli mesajda aynı seçim aynı anahtarı taşır (karar 0091).
@@ -365,6 +374,7 @@ export function ChatInteractive({
       router.refresh();
       await runTurn();
     });
+    if (!sent) setPending(null);
     return sent;
   }
 
@@ -392,10 +402,7 @@ export function ChatInteractive({
     scrolledOnceRef.current = true;
     const userJustSent = working && !prevWorkingRef.current;
     prevWorkingRef.current = working;
-    // Yeni içerik geldiği AN sayfa zaten uzamıştır; "alta yakın mıydı" sorusu içerik eklenmeden
-    // önceki son kaydırma durumuna bakar (`nearBottomRef`, yalnız kaydırma olaylarında güncellenir).
-    const distance = nearBottomRef.current ? 0 : Number.POSITIVE_INFINITY;
-    if (shouldAutoScroll({ userJustSent, initial, distanceFromBottom: distance })) {
+    if (shouldAutoScroll({ userJustSent, initial })) {
       const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
       bottomRef.current?.scrollIntoView({ block: "end", behavior: reduce ? "auto" : "smooth" });
       setNewReply(false);
@@ -499,6 +506,12 @@ export function ChatInteractive({
     >
       <div className={styles.chat}>
         {children}
+
+        {pending && pending.seq === lastSeq ? (
+          <ol className={styles.thread} aria-label={CHAT_COPY.threadLabel}>
+            <ChatUserRow text={pending.text} />
+          </ol>
+        ) : null}
 
         {preview && preview.seq > lastSeq ? (
           <>

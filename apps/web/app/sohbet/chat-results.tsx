@@ -1,6 +1,5 @@
 import {
   buildFollowUps,
-  buildResultCommentary,
   CHAT_RESULT_LIMIT,
   createChatTimer,
   type ForeignPrice,
@@ -8,26 +7,20 @@ import {
   IntentSearchTimeoutError,
   intentSearchText,
   isAliExpressImageVariantsEnabled,
-  isChatAnalysisEnabled,
   isChatFollowUpsEnabled,
   isChatTurnV3Enabled,
-  loadTurn,
   loadTurnSearch,
   logChatTimings,
-  runSnapshotAnalysis,
   type SearchIntent,
   searchByIntent,
-  shouldAnalyze,
   summarizeResults,
 } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
 import { ProductCard, VisuallyHidden } from "@arilla/ui";
-import { after } from "next/server";
 import { type ReactNode, Suspense } from "react";
 import { cardPriceProps, resultCountLabel } from "../lib/search/search-results.tsx";
 import { WebGridItems, WebOnlyResults } from "../lib/search/web-search-section.tsx";
 import { startWebSearch } from "../lib/search/web-search-start.ts";
-import { ChatAnalysisBlock } from "./chat-analysis-block.tsx";
 import { CHAT_COPY, relaxationLabel } from "./chat-copy.ts";
 import { ExplainChip } from "./chat-explain-chip.tsx";
 import { ExplanationFeedback } from "./chat-explanation-feedback.tsx";
@@ -150,41 +143,6 @@ export function ChatResultGrid({
   );
 }
 
-/** Karar 0201: modelsiz, doğrulanmış verilerden hesaplanan kısa değerlendirme; yoksa hiçbir şey. */
-function CommentarySection({
-  items,
-  seed,
-  conversationId,
-  messageSeq,
-  explanationHelpful,
-  answerEnabled,
-}: {
-  items: readonly GridItem[];
-  seed: string;
-  /** Karar 0203: kullanıcı sonuç cevabı pilotunda; "Farkları açıkla" çipi gösterilir. */
-  answerEnabled: boolean;
-  conversationId: string;
-  messageSeq: number;
-  /** Karar 0202: değerlendirmeye verilmiş ayrı oy; yoksa `null`. */
-  explanationHelpful: boolean | null;
-}) {
-  const commentary = buildResultCommentary(items, { seed });
-  if (!commentary) return null;
-  return (
-    <>
-      <section className={styles.commentary} aria-label={CHAT_COPY.commentaryLabel}>
-        <p>{commentary.sentences.join(" ")}</p>
-      </section>
-      {answerEnabled ? <ExplainChip /> : null}
-      <ExplanationFeedback
-        conversationId={conversationId}
-        messageSeq={messageSeq}
-        initial={explanationHelpful}
-      />
-    </>
-  );
-}
-
 /**
  * "Benzer seçenekler" şeridi (karar 0202): ilk sonucun `similarity_edge` komşuları, sayfadaki
  * ürünlerle çakışanlar çıkarılır; en az 3 gerçek alternatif yoksa HİÇBİR ŞEY çizilmez. Yatay
@@ -286,7 +244,6 @@ export async function ChatResults({
   uxV2 = false,
   archived = false,
   followUpTarget = null,
-  analysisTarget = null,
 }: {
   intent: SearchIntent;
   headingId: string;
@@ -306,8 +263,6 @@ export async function ChatResults({
   archived?: boolean;
   /** Plan F3 (karar 0246): güncel turun aksiyon hedefi; yoksa takip önerisi çizilmez. */
   followUpTarget?: ChatActionTarget | null;
-  /** Plan F4 (karar 0234): güncel tur ve sahibi; verilmezse analiz yapılmaz. */
-  analysisTarget?: { turnId: string; userId: number } | null;
 }) {
   // Karar 0102: internet araması katalog aramasıyla paralel başlar. Sorgu, modelin
   // çıkardığı niyetin metinsel hâlidir (görsel eki de buna iner; görselin kendisi
@@ -390,38 +345,6 @@ export async function ChatResults({
           .map(chatToolProduct)}
       />
     ) : null;
-  // Plan F4 (karar 0234): yalnız güncel serbest metin turunda, varsayılan sekmede; ürünler beklemez.
-  let analysisBlock: ReactNode = null;
-  if (
-    analysisTarget &&
-    !archived &&
-    sort === "secilen" &&
-    outcome.mode === "results" &&
-    isChatAnalysisEnabled()
-  ) {
-    const turn = await loadTurn(getDatabase(), analysisTarget.turnId).catch(() => null);
-    const route =
-      turn?.route === "free_text" || turn?.route === "structured_action" ? turn.route : "other";
-    if (shouldAnalyze({ itemCount: outcome.items.length, query: intent.query, route })) {
-      const items = outcome.items;
-      after(() =>
-        runSnapshotAnalysis(getDatabase(), {
-          userId: analysisTarget.userId,
-          turnId: analysisTarget.turnId,
-          query: intent.query,
-          items,
-        }).catch((error) =>
-          console.error(
-            "[sohbet] analysis failed",
-            error instanceof Error ? error.name : "unknown",
-          ),
-        ),
-      );
-      analysisBlock = (
-        <ChatAnalysisBlock conversationId={conversationId} turnId={analysisTarget.turnId} />
-      );
-    }
-  }
   const webPromise = webSearch;
   const relaxationLines = [
     ...new Set(relaxed.map((r) => relaxationLabel(r)).filter((l): l is string => l !== null)),
@@ -513,7 +436,6 @@ export async function ChatResults({
         </>
       )}
       {noteBlock}
-      {isFallback ? null : followUpBlock}
       <ChatResultGrid
         items={outcome.items}
         labelledBy={headingId}
@@ -521,15 +443,7 @@ export async function ChatResults({
         commentary={
           uxV2 && !isFallback ? (
             <>
-              {analysisBlock}
-              <CommentarySection
-                items={outcome.items}
-                seed={intent.query}
-                conversationId={conversationId}
-                messageSeq={messageSeq}
-                explanationHelpful={explanationHelpful}
-                answerEnabled={answerEnabled}
-              />
+              {answerEnabled ? <ExplainChip /> : null}
               {outcome.items[0] ? (
                 <Suspense fallback={null}>
                   <AlternativesStrip
@@ -556,6 +470,7 @@ export async function ChatResults({
           ) : null
         }
       />
+      {isFallback ? null : followUpBlock}
       {archived ? null : (
         <ResultFeedback
           conversationId={conversationId}
@@ -564,6 +479,13 @@ export async function ChatResults({
           question={uxV2 ? CHAT_COPY.resultsFeedbackQuestion : undefined}
         />
       )}
+      {uxV2 && !isFallback && !archived ? (
+        <ExplanationFeedback
+          conversationId={conversationId}
+          messageSeq={messageSeq}
+          initial={explanationHelpful}
+        />
+      ) : null}
     </section>
   );
 }

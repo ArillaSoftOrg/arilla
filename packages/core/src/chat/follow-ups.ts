@@ -39,7 +39,7 @@ export const FOLLOW_UP_COPY = {
   relaxPrice: "Fiyat sınırını kaldır",
   relaxColors: "Renk filtresini kaldır",
   relaxBrand: "Marka filtresini kaldır",
-  relaxSize: "Beden filtresini kaldır",
+  relaxSize: "Beden/depolama filtresini kaldır",
 } as const;
 
 /** Gercek fiyatlarin medyanindan yuvarlak esik; altinda yeterli urun yoksa null. */

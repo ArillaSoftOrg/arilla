@@ -17,17 +17,11 @@ export function distanceFromBottom(
 /**
  * Yeni içerik geldiğinde ekran alta kaydırılsın mı?
  * - Kullanıcı bu turu kendisi gönderdiyse (`userJustSent`) ya da sayfa ilk açılıyorsa evet.
- * - Aksi halde yalnızca alta yakınsa. Eski mesajları okuyan kullanıcı zorla kaydırılmaz
- *   (arayüz "Yeni yanıt" düğmesi gösterir).
+ * - Yanıt geldiğinde kaydırılmaz: kullanıcı okuduğu yerde kalır, arayüz "Yeni yanıt" düğmesi
+ *   gösterir.
  */
-export function shouldAutoScroll(input: {
-  userJustSent: boolean;
-  initial: boolean;
-  distanceFromBottom: number;
-  threshold?: number;
-}): boolean {
-  if (input.userJustSent || input.initial) return true;
-  return input.distanceFromBottom <= (input.threshold ?? NEAR_BOTTOM_PX);
+export function shouldAutoScroll(input: { userJustSent: boolean; initial: boolean }): boolean {
+  return input.userJustSent || input.initial;
 }
 
 /**

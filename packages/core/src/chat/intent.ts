@@ -314,15 +314,22 @@ function formatTry(value: number): string {
  * Anlasilan niyetin arayuz cipleri. Metinler arayuz dilinde: ALL CAPS yok,
  * yasakli kelime yok ("ucuz" yerine "fiyata göre", docs/glossary.md).
  */
+/** Depolama/kapasite degeri ("128 gb") beden degildir; etiketi degeri taniyarak secilir. */
+const STORAGE_SIZE = /^\s*\d+(?:[.,]\d+)?\s*(?:gb|tb|mb)\s*$/i;
+
+export function sizeChipLabel(size: string): string {
+  if (STORAGE_SIZE.test(size)) return `Depolama: ${size.replace(/\s+/g, " ").trim().toUpperCase()}`;
+  return `Beden: ${size}`;
+}
+
 export function intentChips(intent: SearchIntent): IntentChip[] {
   const chips: IntentChip[] = [{ key: "query", label: intent.query }];
-  if (intent.category) chips.push({ key: "category", label: intent.category });
   if (intent.brand) chips.push({ key: "brand", label: `Marka: ${intent.brand}` });
   for (const brand of intent.excludeBrands) {
     chips.push({ key: `exclude:${brand}`, label: `${brand} hariç` });
   }
   if (intent.colors.length > 0) chips.push({ key: "colors", label: intent.colors.join(", ") });
-  if (intent.size) chips.push({ key: "size", label: `Beden: ${intent.size}` });
+  if (intent.size) chips.push({ key: "size", label: sizeChipLabel(intent.size) });
   if (intent.priceMin !== null && intent.priceMax !== null) {
     chips.push({
       key: "price",
