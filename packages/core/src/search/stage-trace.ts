@@ -63,6 +63,8 @@ export interface HeadPoolSlot {
   key: string;
   slot: string[];
   lookup: { brandIds: number[]; categoryIds: number[] } | undefined;
+  /** Istek yolunun aksesuar kademesi deseni (0197); havuzda aksesuar sona alinir. */
+  demotedPattern?: string | null;
 }
 
 const storage = new AsyncLocalStorage<SearchStageTrace>();

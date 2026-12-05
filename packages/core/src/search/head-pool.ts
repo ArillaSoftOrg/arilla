@@ -106,7 +106,7 @@ export async function buildHeadPool(
       const inserted = await tx.execute(sql`
         INSERT INTO search_head_pool (key_hash, part, rank, product_id)
         SELECT ${slot.key}, ${part}, row_number() OVER ()::int, s.id
-          FROM (${headPoolSelect(slot.slot, slot.lookup, part, size)}) s
+          FROM (${headPoolSelect(slot.slot, slot.lookup, part, size, slot.demotedPattern ?? null)}) s
       `);
       sizes.push(inserted.rowCount ?? 0);
     }
