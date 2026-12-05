@@ -49,6 +49,7 @@ PROFILE_SOURCES: dict[str, str] = {
     "admitad:6115": "aliexpress",
     "hbcollect:hepsiburada": "hepsiburada",
     "tycollect:trendyol": "trendyol",
+    "n11collect:n11": "n11",
 }
 
 

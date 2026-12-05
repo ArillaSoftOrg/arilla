@@ -24,14 +24,22 @@ for (const key of [
 ]) {
   if (key in manifest) fail(`manifestte olmamali: ${key}`);
 }
-const [capture, relay, ...rest] = manifest.content_scripts ?? [];
-if (rest.length) fail("en fazla iki icerik betigi");
-if (JSON.stringify(capture?.matches) !== JSON.stringify(["https://www.trendyol.com/*"])) {
-  fail("capture yalniz https://www.trendyol.com/* eslesmeli");
-}
-for (const p of ["hesabim", "sepet", "odeme", "siparis", "giris"]) {
-  if (!capture?.exclude_matches?.some((m) => m.includes(`/${p}`)))
-    fail(`capture /${p} disarida birakmali`);
+// Izinli toplama siteleri ELLE yazilir (karar 0239): yeni alan adi incelemede gorulmeli.
+const SITES = ["https://www.trendyol.com", "https://www.n11.com"];
+const scripts = manifest.content_scripts ?? [];
+const captures = scripts.slice(0, SITES.length);
+const [relay, ...rest] = scripts.slice(SITES.length);
+if (rest.length) fail("site basina bir capture ve tek relay olmali");
+for (const [i, site] of SITES.entries()) {
+  const capture = captures[i];
+  if (JSON.stringify(capture?.matches) !== JSON.stringify([`${site}/*`])) {
+    fail(`capture yalniz ${site}/* eslesmeli`);
+  }
+  if (JSON.stringify(capture?.js) !== JSON.stringify(["capture.js"])) fail(`${site}: capture.js`);
+  for (const p of ["hesabim", "sepet", "odeme", "siparis", "giris"]) {
+    if (!capture?.exclude_matches?.some((m) => m.startsWith(`${site}/${p}`)))
+      fail(`${site}: capture /${p} disarida birakmali`);
+  }
 }
 const allowedRelay = [
   "https://manicepte.com/yonetim/katalog/toplama*",
@@ -57,12 +65,13 @@ for (const file of ["dist/capture.js", "dist/relay.js", "dist/scheduler.js"]) {
     if (!["create", "update", "remove"].includes(t)) fail(`${file}: izinsiz sekme API'si ${t}`);
   }
 }
-// Arka plan betigi yalniz Trendyol adresi acar; baska sabit adres tasimaz.
+// Arka plan betigi yalniz izinli site adreslerini tasir.
 {
   const code = await readFile("dist/scheduler.js", "utf8");
   const urls = [...code.matchAll(/https?:\/\/[^"'`\s]+/g)].map((m) => m[0]);
   for (const u of urls) {
-    if (!u.startsWith("https://www.trendyol.com")) fail(`dist/scheduler.js: izinsiz adres ${u}`);
+    if (!SITES.some((s) => u === s || u.startsWith(`${s}/`)))
+      fail(`dist/scheduler.js: izinsiz adres ${u}`);
   }
   if (/chrome\.alarms\b/.test(code)) fail("dist/scheduler.js: alarms kullanilmamali");
 }
@@ -72,5 +81,5 @@ if (failures.length) {
   process.exit(1);
 }
 console.log(
-  "Eklenti denetimi gecti: yalniz storage izni, ag istegi yok, izinli sayfalar; arka plan yalniz Trendyol sekmesi acar.",
+  "Eklenti denetimi gecti: yalniz storage izni, ag istegi yok, izinli sayfalar; arka plan yalniz izinli site sekmesi acar.",
 );

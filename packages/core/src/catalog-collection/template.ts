@@ -63,13 +63,11 @@ export interface TemplateIssue {
 }
 
 export const TEMPLATE_ISSUE_TEXT: Readonly<Record<TemplateIssue["reason"], string>> = {
-  not_trendyol: "Trendyol adresi değil (https://www.trendyol.com/… olmalı).",
-  not_collectible:
-    "Toplanabilir bir ürün ya da liste adresi değil (liste: tek parçalı …-x-… yolu).",
-  search_unsupported:
-    "Arama sayfaları (/sr) desteklenmiyor; kategori ya da marka liste adresi kullanın.",
+  not_trendyol: "Adres bu kaynağın sitesine ait değil.",
+  not_collectible: "Toplanabilir bir ürün ya da liste adresi değil.",
+  search_unsupported: "Arama sayfaları desteklenmiyor; kategori ya da marka liste adresi kullanın.",
   too_long: "Satır çok uzun.",
-  bad_page: "Sayfa numarası (pi) 2 ile 50 arasında bir sayı olmalı.",
+  bad_page: "Sayfa numarası 2 ile 50 arasında bir sayı olmalı.",
   query_too_long: `Sorgu en fazla ${MAX_TEMPLATE_QUERY_LENGTH} karakter olabilir.`,
   query_is_url: "Satır başına bir arama sorgusu yazın; adres değil.",
 };

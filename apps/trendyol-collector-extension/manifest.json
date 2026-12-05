@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "ManiCepte Trendyol toplayici (yonetici)",
-  "version": "0.4.0",
-  "description": "Yoneticinin actigi Trendyol urun/liste sayfasindaki veriyi okur ve ManiCepte yonetim sayfasina aktarir. Ag istegi atmaz (karar 0118); zamanlanmis kosuda yonetim sayfasinin istedigi sayfalari yoneticinin tarayicisinda tek sekmede acar (karar 0221).",
+  "name": "ManiCepte katalog toplayici (yonetici)",
+  "version": "0.5.0",
+  "description": "Yoneticinin actigi Trendyol ya da n11 urun/liste sayfasindaki veriyi okur ve ManiCepte yonetim sayfasina aktarir. Ag istegi atmaz (karar 0118); zamanlanmis kosuda yonetim sayfasinin istedigi sayfalari yoneticinin tarayicisinda tek sekmede acar (karar 0221).",
   "permissions": ["storage"],
   "background": { "service_worker": "scheduler.js" },
   "content_scripts": [
@@ -20,6 +20,22 @@
         "https://www.trendyol.com/uye*",
         "https://www.trendyol.com/favoriler*",
         "https://www.trendyol.com/yardim*"
+      ]
+    },
+    {
+      "matches": ["https://www.n11.com/*"],
+      "js": ["capture.js"],
+      "run_at": "document_start",
+      "exclude_matches": [
+        "https://www.n11.com/hesabim*",
+        "https://www.n11.com/sepet*",
+        "https://www.n11.com/odeme*",
+        "https://www.n11.com/siparis*",
+        "https://www.n11.com/giris*",
+        "https://www.n11.com/uye*",
+        "https://www.n11.com/favori*",
+        "https://www.n11.com/yardim*",
+        "https://www.n11.com/destek*"
       ]
     },
     {

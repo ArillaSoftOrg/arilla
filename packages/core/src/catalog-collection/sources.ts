@@ -6,6 +6,7 @@
  * Kota, aralik, butce ve izin VERITABANINDADIR (`collection_source`, tetikleyici); burada yalniz
  * kaynagin nasil okundugu ve kayit bicimi durur.
  */
+import { canonicalN11ProductUrl } from "./extract-n11.ts";
 import type { ValidationRules } from "./validate.ts";
 
 /**
@@ -49,6 +50,11 @@ function trendyolCanonical(url: string, externalId: string): boolean {
   }
 }
 
+/** n11 kanonik urun adresi: `https://www.n11.com/urun/<slug>-<id>`. */
+function n11Canonical(url: string, externalId: string): boolean {
+  return canonicalN11ProductUrl(url) === url && url.endsWith(`-${externalId}`);
+}
+
 /** Sira = sekme sirasi. */
 export const COLLECTION_SOURCES: readonly CollectionSourceDef[] = [
   {
@@ -71,6 +77,23 @@ export const COLLECTION_SOURCES: readonly CollectionSourceDef[] = [
       imageHost: "dsmcdn.com",
       externalIdPattern: /^[0-9]{1,20}$/,
       canonicalUrl: trendyolCanonical,
+      extended: true,
+    },
+    unitKinds: ["product_page", "listing_page"],
+    templateKind: "urls",
+    maxPriceAgeDays: 8,
+  },
+  {
+    // Karar 0240: eklentiyle okunan `window.model`, ek ag istegi yok.
+    id: "n11",
+    label: "n11",
+    method: "browser_extension",
+    envFlag: "N11_COLLECTION_ENABLED",
+    rules: {
+      urlHost: "n11.com",
+      imageHost: "n11scdn.akamaized.net",
+      externalIdPattern: /^[0-9]{1,20}$/,
+      canonicalUrl: n11Canonical,
       extended: true,
     },
     unitKinds: ["product_page", "listing_page"],

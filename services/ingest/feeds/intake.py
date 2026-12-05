@@ -88,6 +88,11 @@ TRENDYOL_FEED_CONFIG: dict[str, Any] = {
 }
 
 
+#: n11 (karar 0240): Trendyol ile ayni kurallar (stok toplanmaz, sepet fiyati satis fiyati degil,
+#: degisen varyantta fiyat incelemeye ayrilir).
+N11_FEED_CONFIG: dict[str, Any] = {**TRENDYOL_FEED_CONFIG, "url_hosts": ["n11.com"]}
+
+
 @dataclass(frozen=True)
 class IntakeSource:
     network: str
@@ -104,6 +109,7 @@ SOURCES: dict[str, IntakeSource] = {
     "trendyol": IntakeSource(
         "tycollect", "trendyol", "trendyol", "Trendyol yonetici toplamasi", TRENDYOL_FEED_CONFIG
     ),
+    "n11": IntakeSource("n11collect", "n11", "n11", "n11 yonetici toplamasi", N11_FEED_CONFIG),
 }
 
 # Ilk 17 sutun 0070 ile ayni sirada; 0079 (Trendyol) alanlari SONA eklenir.
