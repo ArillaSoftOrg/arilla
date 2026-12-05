@@ -20,6 +20,7 @@ import {
   E,
   globalClauses,
   mergeClauses,
+  PHONE_MODEL_ATOMS,
   typedClauses,
 } from "./compile.ts";
 import type {
@@ -156,6 +157,21 @@ function classHits(tokens: readonly string[], classes: readonly RuleClass[]): Cl
   return hits;
 }
 
+const PHONE_MODEL_QUERY = new RegExp(`(^| )(${PHONE_MODEL_ATOMS.join("|")})($| )`);
+
+/** Tur sozu olmayan sorguda telefon model adi: bas tur telefon sayilir. */
+function phoneModelHit(tokens: readonly string[], types: readonly RuleType[]): TypeHit | null {
+  const type = types.find((t) => t.id === "phone");
+  const found = type ? PHONE_MODEL_QUERY.exec(tokens.join(" ")) : null;
+  if (!type || !found) return null;
+  const before = tokens
+    .join(" ")
+    .slice(0, found.index + found[0].length)
+    .trim();
+  const end = before.split(" ").length - 1;
+  return { type, start: end, end };
+}
+
 type ClassStatus = "negated" | "feature" | "requested";
 
 function classify(
@@ -220,10 +236,11 @@ export function planQuery(
   const types = allTypeHits.filter(
     (t) => !compoundTokens.has(t.start) && (featureAt === -1 || t.start < featureAt),
   );
-  const head = types.reduce<TypeHit | null>(
+  const worded = types.reduce<TypeHit | null>(
     (best, cur) => (best === null || cur.end > best.end ? cur : best),
     null,
   );
+  const head = worded ?? phoneModelHit(tokens, snapshot.types);
 
   const status = new Map<string, ClassStatus>();
   const weight: Record<ClassStatus, number> = { feature: 1, requested: 2, negated: 3 };

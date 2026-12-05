@@ -77,10 +77,24 @@ describe("phone yedek parca ve aksesuar kapsami", () => {
 
   it("model adiyla tur tespiti", () => {
     expect(planQuery("iphone 15 pro max", S).headType).toBe("phone");
-    // Mevcut sinir: tur sozu olmayan model aramasinda yalniz global kurallar uygulanir.
-    for (const query of ["samsung galaxy s24", "redmi note 13", "google pixel 8"]) {
-      expect(planQuery(query, S).headType).toBeNull();
-      expect(outcome(query, "Samsung A54 Şarj Soketi")).toBe("main");
+    for (const query of [
+      "samsung galaxy s24",
+      "redmi note 13",
+      "google pixel 8",
+      "galaxy z flip 6",
+    ]) {
+      expect(planQuery(query, S).headType).toBe("phone");
+      expect(outcome(query, "Samsung A54 Şarj Soketi")).toBe("demote");
+      expect(outcome(query, "Samsung Galaxy S24 256 GB Siyah")).toBe("main");
+    }
+    for (const query of [
+      "galaxy tab s9",
+      "galaxy watch 7",
+      "redmi buds 5",
+      "pixel watch 2",
+      "redmi pad",
+    ]) {
+      expect(planQuery(query, S).headType).not.toBe("phone");
     }
   });
 
@@ -97,6 +111,7 @@ describe("phone yedek parca ve aksesuar kapsami", () => {
     "Platform Uniform Heating Station for iPhone 11-17 Motherboard Desoldering Repair Tools",
     "BGA reballing stencil kit for iphone X/11/12 series motherboard",
     "TBK 202 LCD Screen Separator Tool Disassembly for IPhone X 11",
+    "TBK 202 Screen Separator Tool Screen Removing Installing Opening Phone Fixture for IPhone X",
   ])("arada model ya da aciklama olsa da geriler: %s", (title) => {
     expect(outcome("iphone 11", title)).toBe("demote");
   });
