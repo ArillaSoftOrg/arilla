@@ -28,6 +28,24 @@ const POST_MARKERS =
 const PRE_MARKERS = "(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)";
 
 /** Gecerli katlanmis yuzey: harf/rakam kelimeleri, tek bosluk; DE icin a-umlaut ve eszett. */
+/**
+ * Telefonun yalniz parca/tamir ifadesi tasiyan siniflari: model nitelemesi ("iphone 11 pro max sarj soketi")
+ * ya da "for iphone ... repair tools" arada olsa da yakalanir. "case"/"battery" DAHIL DEGIL: telefon
+ * basliginda ozelliktir ("iPhone 13 Pro Max Pil Sagligi").
+ */
+const MODEL_GAP_CLASSES = new Set([
+  "screen_part",
+  "back_cover",
+  "charge_port",
+  "sim_tray",
+  "speaker_part",
+  "internal_flex",
+  "repair_tool",
+]);
+const MODEL_WORDS =
+  "([^a-z0-9]+(pro|max|plus|mini|ultra|lite|se|xs|xr|x|[a-z]?[0-9]{1,2}[a-z]?)){1,4}";
+const GAP8 = "[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}";
+
 export const SURFACE_TEXT = /^[a-z0-9äß]+( [a-z0-9äß]+){0,3}$/;
 
 function escapeWord(word: string): string {
@@ -77,7 +95,14 @@ export function anyClassClauses(cls: RuleClass): RuleClause[] {
 }
 
 /** Kosulun kanit turu: urun rolu toplu isi (sorgusuz) yalniz konumsal kanitlari kullanir. */
-export type ClauseTag = "type_adjacent" | "post_marker" | "pre_marker" | "no_type" | "compound";
+export type ClauseTag =
+  | "type_adjacent"
+  | "post_marker"
+  | "pre_marker"
+  | "no_type"
+  | "compound"
+  | "model_gap"
+  | "for_type";
 
 export interface TaggedClause extends RuleClause {
   tag: ClauseTag;
@@ -94,6 +119,12 @@ export function typedClausesTagged(cls: RuleClass, type: RuleType): TaggedClause
     { tag: "pre_marker", match: `${B}${PRE_MARKERS}${GAP1}${c}${E}` },
     { tag: "no_type", match: `${B}${c}${E}`, unless: `${B}${t}${E}` },
   ];
+  if (type.id === "phone" && MODEL_GAP_CLASSES.has(cls.id)) {
+    clauses.push(
+      { tag: "model_gap", match: `${B}${t}${MODEL_WORDS}[^a-z0-9]+${c}${E}` },
+      { tag: "for_type", match: `${B}for[^a-z0-9]+${t}${GAP8}${c}${E}` },
+    );
+  }
   const suffixes = cls.surfaces.filter((s) => s.match === "suffix" && !s.text.includes(" "));
   const stems = type.surfaces.filter((s) => s.match === "stem" && !s.text.includes(" "));
   if (suffixes.length > 0 && stems.length > 0) {
