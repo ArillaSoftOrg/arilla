@@ -102,8 +102,23 @@ describe("phone yedek parca ve aksesuar kapsami", () => {
     expect(outcome("telefon", "Beaded Phone Charm Pendant")).toBe("main");
   });
 
-  it("mevcut sinir: dahil/set istisnasi yok", () => {
-    expect(outcome("telefon", "Cep Telefonu Tamir Seti Dahil")).toBe("demote");
+  it.each([
+    "Cep Telefonu Tamir Seti Dahil",
+    "Samsung Galaxy S24 256 GB Kamera Lens Koruyucu Dahil",
+    "iPhone 13 128 GB Kılıf Dahil",
+    "Smartphone 8 GB Phone Cooler Included",
+  ])("kutu icerigi (dahil/included) ana telefonu geriletmez: %s", (title) => {
+    expect(outcome("telefon", title)).toBe("main");
+  });
+
+  it.each([
+    "iPhone 15 Pro Kamera Lens Koruyucu",
+    "Camera Lens Protector for Xiaomi Mix Flip2",
+    "SIM Ejector Pin for iPhone",
+    "Magnetic Phone Cooler",
+    "Telefon Kılıfı Ekran Koruyucu Dahil",
+  ])("lens koruyucu, sim ignesi ve sogutucu geriler: %s", (title) => {
+    expect(outcome("telefon", title)).toBe("demote");
   });
 
   it.each([

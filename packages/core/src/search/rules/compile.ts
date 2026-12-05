@@ -41,6 +41,7 @@ const MODEL_GAP_CLASSES = new Set([
   "speaker_part",
   "internal_flex",
   "repair_tool",
+  "camera_protector",
 ]);
 /**
  * Tur sozu tasimayan telefon model adlari ("galaxy s24", "redmi note 13", "pixel 8"). Hem sorguda tur

@@ -619,6 +619,22 @@ const CLASSES: RuleClass[] = [
       ["vibration flex", "en", "stem"],
     ),
   },
+  {
+    id: "camera_protector",
+    kind: "accessory",
+    surfaces: weak(
+      ["lens koruyucu", "tr", "stem"],
+      ["kamera lens koruyucu", "tr", "stem"],
+      ["kamera koruyucu", "tr", "stem"],
+      ["lens protector", "en", "stem"],
+      ["camera protector", "en", "stem"],
+    ),
+  },
+  {
+    id: "sim_tool",
+    kind: "accessory",
+    surfaces: weak(["sim ejector", "en", "stem"], ["sim ignesi", "tr", "stem"]),
+  },
 ];
 
 const GLOBAL_CLASSES = [
@@ -650,6 +666,9 @@ const TYPE_CLASSES: Record<string, string[]> = {
     "game_trigger",
     "phone_housing",
     "vibration_motor",
+    "camera_protector",
+    "sim_tool",
+    "cooler",
   ],
   tablet: ["case", "screen_protector"],
   headphone: ["ear_pad", "case"],

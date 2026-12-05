@@ -32,6 +32,12 @@ export function ruleHead(title: string, stripPattern: string | null): string {
 }
 
 /**
+ * "Kutu icerigi" sozu: "... lens koruyucu dahil" ana urunun yanindakini anlatir. En fazla iki onceki
+ * belirtec silinir ("telefon kilifi ekran koruyucu dahil" -> "kilifi" kalir). "set" istisna DEGIL.
+ */
+const INCLUDED = "([a-z0-9]+[^a-z0-9]+){0,2}(dahil|dahildir|included)($|[^a-z0-9])";
+
+/**
  * Sifat bicimi silme deseni: govdeler uzundan kisaya (POSIX en uzun / JS ilk alternatif farki olmasin).
  * Sol sinir YOK: ardisik iki sifat ("filtreli fircasiz") tek geciste silinsin (sinir tuketilmez).
  */
@@ -39,6 +45,6 @@ export function ruleHeadStripPattern(stems: readonly string[]): string | null {
   const unique = [...new Set(stems.filter((s) => /^[a-z]{3,}$/.test(s)))].sort(
     (a, b) => b.length - a.length || a.localeCompare(b),
   );
-  if (unique.length === 0) return null;
-  return `(${unique.join("|")})[a-z]*(li|lu|siz|suz)($|[^a-z0-9])`;
+  if (unique.length === 0) return INCLUDED;
+  return `${INCLUDED}|(${unique.join("|")})[a-z]*(li|lu|siz|suz)($|[^a-z0-9])`;
 }
