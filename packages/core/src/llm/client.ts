@@ -53,6 +53,8 @@ export interface LlmCall {
   httpStatus: number | null;
   /** Yanitta okunabilen kullanim; yoksa `null`. Gecersiz ciktida da doludur. */
   usage: LlmUsage | null;
+  /** Karar 0244: HTTP denemesinin suresi (ms); olculmediyse yok. */
+  latencyMs?: number;
 }
 
 export interface LlmCallOptions {

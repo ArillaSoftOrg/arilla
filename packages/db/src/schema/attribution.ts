@@ -59,6 +59,8 @@ export const apiUsage = pgTable("api_usage", {
   /** TRY milyonda bir. */
   costMicros: bigint("cost_micros", { mode: "number" }).notNull().default(0),
   cacheHit: boolean("cache_hit").notNull().default(false),
+  /** 0134 (karar 0244): HTTP denemesinin suresi (ms); eski satirlarda NULL. */
+  latencyMs: integer("latency_ms"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

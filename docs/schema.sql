@@ -1080,6 +1080,7 @@ CREATE TABLE api_usage (
     units         INTEGER     NOT NULL DEFAULT 1,
     cost_micros   BIGINT      NOT NULL DEFAULT 0,   -- TRY milyonda bir
     cache_hit     BOOLEAN     NOT NULL DEFAULT FALSE,
+    latency_ms    INTEGER     CHECK (latency_ms IS NULL OR latency_ms BETWEEN 0 AND 600000), -- 0134
     created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX api_usage_session_idx ON api_usage (session_id, created_at DESC);
@@ -3599,3 +3600,38 @@ CREATE TABLE search_head_pool (
     CONSTRAINT search_head_pool_part_check CHECK (part IN (0, 1)),
     CONSTRAINT search_head_pool_rank_check CHECK (rank BETWEEN 1 AND 10000)
 );
+
+-- ---------------------------------------------------------------------------
+-- SOHBET TUR METRIKLERI (0134, karar 0244)
+-- ---------------------------------------------------------------------------
+
+-- Tur basina asama sureleri, model cagrisi ve token (yalniz sayi). Tam metin:
+-- migrations/0134_chat_turn_metric.sql. `api_usage.latency_ms` de bu migration ile eklenir.
+CREATE TABLE chat_turn_metric (
+    id             BIGINT      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    -- turn: model turu; action: modelsiz aksiyon; view: sonuc snapshot aramasi.
+    kind           TEXT        NOT NULL,
+    turn_id        UUID        REFERENCES chat_turn(id) ON DELETE CASCADE,
+    route          TEXT,
+    outcome        TEXT,
+    -- {"gemini": 1320, "search": 840, "persist": 12, "total": 2210, ...} (ms, tam sayi)
+    stage_ms       JSONB       NOT NULL DEFAULT '{}'::jsonb,
+    model_calls    SMALLINT    NOT NULL DEFAULT 0,
+    input_tokens   INTEGER     NOT NULL DEFAULT 0,
+    output_tokens  INTEGER     NOT NULL DEFAULT 0,
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT chat_turn_metric_kind_check CHECK (kind IN ('turn', 'action', 'view')),
+    CONSTRAINT chat_turn_metric_text_check CHECK (
+        (route IS NULL OR char_length(route) <= 40) AND (outcome IS NULL OR char_length(outcome) <= 40)
+    ),
+    CONSTRAINT chat_turn_metric_stage_check CHECK (
+        jsonb_typeof(stage_ms) = 'object' AND pg_column_size(stage_ms) <= 2048
+    ),
+    CONSTRAINT chat_turn_metric_counts_check CHECK (
+        model_calls BETWEEN 0 AND 10 AND input_tokens >= 0 AND output_tokens >= 0
+    )
+);
+
+CREATE INDEX chat_turn_metric_created_idx ON chat_turn_metric (created_at);
+CREATE INDEX chat_turn_metric_kind_created_idx ON chat_turn_metric (kind, created_at DESC);
+CREATE INDEX chat_turn_metric_turn_idx ON chat_turn_metric (turn_id) WHERE turn_id IS NOT NULL;

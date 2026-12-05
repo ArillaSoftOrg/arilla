@@ -104,6 +104,7 @@ import {
 } from "./interpreter.ts";
 import { type ChatLinkPayload, parseChatLinkPayload } from "./link.ts";
 import { planLinkTurn } from "./link-turn.ts";
+import { recordTurnMetric, stageMsFromTimings, tokenTotals } from "./metrics.ts";
 import { searchByIntent } from "./search-adapter.ts";
 import { type ChatTimings, createChatTimer, logChatTimings } from "./timing.ts";
 import {
@@ -930,6 +931,25 @@ export async function submitChatAction(
 ): Promise<ChatActionResult> {
   if (!isChatTurnV3Enabled()) return { status: "disabled" };
   if (!isUuid(input.conversationId)) return { status: "not_found" };
+  const startedAt = performance.now();
+  const result = await submitChatActionInner(db, input, quotaOptions);
+  if (result.status === "applied") {
+    await recordTurnMetric(db, {
+      kind: "action",
+      turnId: result.turnId,
+      route: "structured_action",
+      outcome: "ok",
+      stageMs: { total: Math.round(performance.now() - startedAt) },
+    });
+  }
+  return result;
+}
+
+async function submitChatActionInner(
+  db: Database,
+  input: { userId: number; conversationId: string; envelope: unknown; requestKey?: string },
+  quotaOptions: ChatQuotaOptions,
+): Promise<ChatActionResult> {
   const envelope = parseActionEnvelope(input.envelope);
   if (!envelope) return { status: "invalid_input" };
   const requestKey = requestKeyOrNull(input.requestKey);
@@ -1316,12 +1336,32 @@ export async function processPendingTurnDetailed(
   input: ProcessTurnInput,
 ): Promise<DetailedTurnResult> {
   const timer = createChatTimer();
-  const captured: { preview: AssistantPreview | null } = { preview: null };
-  const result = await runPendingTurn(db, input, timer, (value) => {
-    captured.preview = value;
-  });
+  const captured: { preview: AssistantPreview | null; metric: TurnMetricCapture | null } = {
+    preview: null,
+    metric: null,
+  };
+  const result = await runPendingTurn(
+    db,
+    input,
+    timer,
+    (value) => {
+      captured.preview = value;
+    },
+    (metric) => {
+      captured.metric = metric;
+    },
+  );
   const timings = timer.finish();
   logChatTimings("turn", result.status, timings);
+  // Karar 0244: yalniz modelin ya da yedegin calistigi turlar (mesgul/bos degil).
+  if (captured.metric && (result.status === "answered" || result.status === "provider_error")) {
+    await recordTurnMetric(db, {
+      kind: "turn",
+      ...captured.metric,
+      outcome: result.status === "answered" ? result.action : result.status,
+      stageMs: stageMsFromTimings(timings),
+    });
+  }
   return { result, preview: result.status === "answered" ? captured.preview : null, timings };
 }
 
@@ -1340,6 +1380,8 @@ function turnUsageRows(userId: number, calls: readonly LlmCall[]) {
     // Karar 0082: tahmini liste fiyati; bilinmeyen 0 = "fiyatlanmamis".
     costMicros: llmCallCostMicros(call),
     cacheHit: false,
+    // Karar 0244: HTTP denemesinin suresi.
+    latencyMs: call.latencyMs ?? null,
   }));
 }
 
@@ -1407,11 +1449,20 @@ async function recordTurnUsage(
   return null;
 }
 
+interface TurnMetricCapture {
+  turnId: string | null;
+  route: string;
+  modelCalls: number;
+  inputTokens: number;
+  outputTokens: number;
+}
+
 async function runPendingTurn(
   db: Database,
   input: ProcessTurnInput,
   timer: ReturnType<typeof createChatTimer>,
   setPreview: (preview: AssistantPreview) => void,
+  setMetric: (metric: TurnMetricCapture) => void = () => {},
 ): Promise<ProcessTurnResult> {
   if (!isUuid(input.conversationId)) return { status: "not_found" };
   const lease = input.leaseSeconds ?? CHAT_LEASE_SECONDS;
@@ -1492,6 +1543,14 @@ async function runPendingTurn(
         );
         attempts = plan ? plan.calls.length : 0;
         if (plan) {
+          const linkTokens = tokenTotals(plan.calls);
+          setMetric({
+            turnId: null,
+            route: "link",
+            modelCalls: plan.calls.length,
+            inputTokens: linkTokens.input,
+            outputTokens: linkTokens.output,
+          });
           await settleBudget();
           return await persistLinkTurn(plan, lastMessage.seq);
         }
@@ -1629,6 +1688,16 @@ async function runPendingTurn(
         );
       }
     }
+
+    const turnTokens = tokenTotals(outcome.calls);
+    setMetric({
+      turnId: turnLease?.turnId ?? null,
+      route:
+        request.resultFacts && request.resultFacts.length > 0 ? "product_question" : "free_text",
+      modelCalls: outcome.calls.length,
+      inputTokens: turnTokens.input,
+      outputTokens: turnTokens.output,
+    });
 
     try {
       const result = await persistTurn();
@@ -1946,9 +2015,25 @@ export async function purgeExpiredConversations(
     `);
     const count = result.rowCount ?? 0;
     deleted += count;
-    if (count < batchSize) return { deleted, truncated: false };
+    if (count < batchSize) {
+      await purgeExpiredTurnMetrics(db, cutoff, batchSize);
+      return { deleted, truncated: false };
+    }
   }
   return { deleted, truncated: true };
+}
+
+/** Karar 0244: konusmasi duran ama suresi gecen metrik satirlari (turu silinmemis olsa da) gider. */
+async function purgeExpiredTurnMetrics(db: Database, cutoff: Date, batchSize: number) {
+  await db.execute(sql`
+    DELETE FROM chat_turn_metric
+     WHERE id IN (
+       SELECT id FROM chat_turn_metric
+        WHERE created_at < ${cutoff.toISOString()}::timestamptz
+        ORDER BY created_at
+        LIMIT ${batchSize}
+     )
+  `);
 }
 
 /** Gunluk temizlikte digerlerinden yalitilir; hata yalnizca sinif + SQL koduyla loglanir. */
