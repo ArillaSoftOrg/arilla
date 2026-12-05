@@ -13,10 +13,16 @@ COMPOSE = HERE.parent.parent / "compose.prod.yml"
 #: Otomatik katalog hatti (karar 0164) urun yayinlar: `catalog-auto-timers`, onayli etkinlestirme.
 #: Toplama kosusu aktarimi (karar 0228) urun yayinlar: `collection-import-timers`, onayli etkinlestirme.
 OPT_IN_UNITS = {"arilla-feeds-daily", "arilla-catalog-auto", "arilla-collection-import"}
-ALLOWED_MODULES = {"resolve", "similarity", "pricing", "affiliate"}
+ALLOWED_MODULES = {"resolve", "similarity", "pricing", "affiliate", "facet_profile"}
+#: Web imajindaki ucretsiz araclar (karar 0236: bas isim havuzu).
+ALLOWED_WEB_TOOLS = {"/app/tools/head-pool.mjs"}
 RUN_PREFIX = (
     "/usr/bin/docker compose --env-file /opt/arilla/compose.env -f /opt/arilla/compose.prod.yml "
     "--profile feeds run --rm -e JOB_RUN_TRIGGER=cron feeds python -m "
+)
+WEB_RUN_PREFIX = (
+    "/usr/bin/docker compose --env-file /opt/arilla/compose.env -f /opt/arilla/compose.prod.yml "
+    "run --rm -T --no-deps -e JOB_RUN_TRIGGER=cron --entrypoint node web "
 )
 
 
@@ -50,7 +56,10 @@ class BatchTimersTest(unittest.TestCase):
             p.stem
             for p in SYSTEMD.glob("arilla-*.service")
             if "run --rm" in p.read_text(encoding="utf-8")
-            and " feeds python -m " in p.read_text(encoding="utf-8")
+            and (
+                " feeds python -m " in p.read_text(encoding="utf-8")
+                or "--entrypoint node web /app/tools/" in p.read_text(encoding="utf-8")
+            )
             and p.stem not in OPT_IN_UNITS
         )
         self.assertEqual(sorted(script_timers() + script_paused()), batch_units)
@@ -73,6 +82,9 @@ class BatchTimersTest(unittest.TestCase):
             starts = [v for k, v in service if k == "ExecStart"]
             self.assertTrue(starts, name)
             for start in starts:
+                if start.startswith(WEB_RUN_PREFIX):
+                    self.assertIn(start[len(WEB_RUN_PREFIX) :].strip(), ALLOWED_WEB_TOOLS, start)
+                    continue
                 self.assertTrue(start.startswith(RUN_PREFIX), start)
                 module = start[len(RUN_PREFIX) :].split()[0]
                 self.assertIn(module, ALLOWED_MODULES, start)

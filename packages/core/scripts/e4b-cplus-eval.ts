@@ -15,12 +15,12 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createDatabase } from "@arilla/db";
-import { fromRawQuery } from "../src/intent/normalized-query-adapter.ts";
 import {
   guessTitleLanguage,
   type MultilingualFields,
   parseMultilingualFields,
 } from "../src/intent/multilingual-experiment.ts";
+import { fromRawQuery } from "../src/intent/normalized-query-adapter.ts";
 import { validateIntentV2 } from "../src/intent/validate.ts";
 import { loadLexiconCached } from "../src/search/lexicon-cache.ts";
 import { looksLikeAccessory } from "../src/search/semantic/accessory-guard.ts";
@@ -163,17 +163,34 @@ interface Prepared {
     }[];
   } | null;
   intentError: string | null;
-  usage: { attempts: number; latencyMs: number | null; inputTokens: number; outputTokens: number; usdMicros: number } | null;
+  usage: {
+    attempts: number;
+    latencyMs: number | null;
+    inputTokens: number;
+    outputTokens: number;
+    usdMicros: number;
+  } | null;
 }
 
-async function evaluate(outDir: string, cachePath: string, vectorsPath: string, scoresP: string, keyP: string) {
+async function evaluate(
+  outDir: string,
+  cachePath: string,
+  vectorsPath: string,
+  scoresP: string,
+  keyP: string,
+) {
   const db = createDatabase(process.env.DATABASE_URL ?? "");
   const lexicon = await loadLexiconCached(db);
   const prepared = JSON.parse(readFileSync(join(outDir, "prepare.json"), "utf8")) as Prepared[];
   const cache = new Map(
-    (JSON.parse(readFileSync(cachePath, "utf8")) as { queries: CachedQuery[] }).queries.map((q) => [q.id, q]),
+    (JSON.parse(readFileSync(cachePath, "utf8")) as { queries: CachedQuery[] }).queries.map((q) => [
+      q.id,
+      q,
+    ]),
   );
-  const vectors = (JSON.parse(readFileSync(vectorsPath, "utf8")) as { vectors: Record<string, number[]> }).vectors;
+  const vectors = (
+    JSON.parse(readFileSync(vectorsPath, "utf8")) as { vectors: Record<string, number[]> }
+  ).vectors;
   const labels = loadLabels(scoresP, keyP);
   const pools = new Map<string, number[]>();
   for (const [k, v] of labels) {
@@ -196,7 +213,10 @@ async function evaluate(outDir: string, cachePath: string, vectorsPath: string, 
       // Yalniz dilden bagimsiz ozel adlar (marka); cevrilebilen sozcukler degil.
       .filter((c) => c.field === "brand" && c.source === "explicit")
       .map((c) => c.value);
-    const verdicts: Record<string, { accepted: boolean; reason: string | null; cosine: number | null; text: string }> = {};
+    const verdicts: Record<
+      string,
+      { accepted: boolean; reason: string | null; cosine: number | null; text: string }
+    > = {};
     let verifiedExcluded: string[] = [];
     let negationCheck: string | null = null;
     for (const rw of p.fields?.search_queries ?? []) {
@@ -210,7 +230,12 @@ async function evaluate(outDir: string, cachePath: string, vectorsPath: string, 
         p.fields?.excluded_features ?? [],
         { lexicon, requiredEntities: required, crossLingualCosine: cos },
       );
-      verdicts[lang] = { accepted: v.accepted, reason: v.reason, cosine: cos === null ? null : Math.round(cos * 1000) / 1000, text: rw.text };
+      verdicts[lang] = {
+        accepted: v.accepted,
+        reason: v.reason,
+        cosine: cos === null ? null : Math.round(cos * 1000) / 1000,
+        text: rw.text,
+      };
       verifiedExcluded = v.verifiedExcluded;
       negationCheck = v.negationCheck;
     }
@@ -220,16 +245,30 @@ async function evaluate(outDir: string, cachePath: string, vectorsPath: string, 
       ...baseCheck,
       negated: new Set([...baseCheck.negated, ...verifiedExcluded]),
     };
-    const acceptedLangs = Object.entries(verdicts).filter(([, v]) => v.accepted).map(([l]) => l);
-    const rewriteCache = (lang: string) => (acceptedLangs.includes(lang) ? cache.get(`R:${p.id}:${lang}`) : undefined);
+    const acceptedLangs = Object.entries(verdicts)
+      .filter(([, v]) => v.accepted)
+      .map(([l]) => l);
+    const rewriteCache = (lang: string) =>
+      acceptedLangs.includes(lang) ? cache.get(`R:${p.id}:${lang}`) : undefined;
     const en = rewriteCache("en");
     const view = (res: ReturnType<typeof conditionalHybrid>) =>
-      (res.ranked.length ? res.ranked.map((e) => e.productId) : res.suggestions.map((c) => c.productId)).slice(0, 10);
+      (res.ranked.length
+        ? res.ranked.map((e) => e.productId)
+        : res.suggestions.map((c) => c.productId)
+      ).slice(0, 10);
     const A = view(conditionalHybrid(orig.lexical, orig.candidates, check));
     const B = (en ?? orig).lexical.map((l) => l.productId).slice(0, 10);
-    const C = [...(en ?? orig).candidates].sort((a, b) => b.similarity - a.similarity).map((c) => c.productId).slice(0, 10);
+    const C = [...(en ?? orig).candidates]
+      .sort((a, b) => b.similarity - a.similarity)
+      .map((c) => c.productId)
+      .slice(0, 10);
     // D: ham + kabul edilen tum yazimlar
-    const sources = [orig, ...acceptedLangs.map((l) => cache.get(`R:${p.id}:${l}`)).filter((x): x is CachedQuery => Boolean(x))];
+    const sources = [
+      orig,
+      ...acceptedLangs
+        .map((l) => cache.get(`R:${p.id}:${l}`))
+        .filter((x): x is CachedQuery => Boolean(x)),
+    ];
     const lexMerged: CachedQuery["lexical"] = [];
     const seenLex = new Set<number>();
     for (let i = 0; i < 10; i++) {
@@ -258,7 +297,9 @@ async function evaluate(outDir: string, cachePath: string, vectorsPath: string, 
       const gains = rel.map((r) => r ?? 0);
       const first = gains.findIndex((g) => g >= 2);
       const titles = ids.map((id) => titleOf.get(id) ?? "");
-      const negViol = titles.filter((t) => [...check.negated].some((n) => foldForMatch(t).includes(n))).length;
+      const negViol = titles.filter((t) =>
+        [...check.negated].some((n) => foldForMatch(t).includes(n)),
+      ).length;
       const specs = check.specs;
       const compact = (s: string) => foldForMatch(s).replace(/[\s\-_./]+/g, "");
       return {
@@ -268,8 +309,13 @@ async function evaluate(outDir: string, cachePath: string, vectorsPath: string, 
         unjudged: rel.filter((r) => r === undefined).length,
         shown: ids.length,
         negationViolations: negViol,
-        specMismatch: specs.length ? titles.filter((t) => !specs.every((s) => compact(t).includes(s))).length : null,
-        typeMismatch: check.typePattern ? titles.filter((t) => !new RegExp(check.typePattern as string).test(foldForMatch(t))).length : null,
+        specMismatch: specs.length
+          ? titles.filter((t) => !specs.every((s) => compact(t).includes(s))).length
+          : null,
+        typeMismatch: check.typePattern
+          ? titles.filter((t) => !new RegExp(check.typePattern as string).test(foldForMatch(t)))
+              .length
+          : null,
         accessory: check.accessoryGuard ? titles.filter((t) => looksLikeAccessory(t)).length : null,
         trTitleHits: ids.filter((id) => id >= HB_MIN && id <= HB_MAX).length,
         resultLanguages: titles.map((t) => guessTitleLanguage(t).tag),

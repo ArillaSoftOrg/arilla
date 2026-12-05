@@ -258,12 +258,19 @@ export const KNOWN_JOBS: Readonly<Record<string, KnownJob>> = {
     kind: "cron",
     overdueAfterMs: 2 * HOUR,
   },
-  // Plan F2 (0129): netlestirme sondasi icin kategori ozeti; zamanlayici kurulana dek elle.
+  // Plan F2 (0129): netlestirme politikasi icin kategori ozeti (infra/vps/systemd/arilla-facet-profile).
   facet_profile: {
     label: "Kategori facet profili",
-    how: "python -m facet_profile build --confirm",
-    kind: "pipeline",
-    overdueAfterMs: null,
+    how: "python -m facet_profile build --confirm · VPS zamanlayıcı (günlük 03:15 UTC)",
+    kind: "cron",
+    overdueAfterMs: 30 * HOUR,
+  },
+  // Karar 0236: bas isim aday havuzu (infra/vps/systemd/arilla-head-pool, web imaji araci).
+  head_pool: {
+    label: "Baş isim aday havuzu",
+    how: "node /app/tools/head-pool.mjs (web imajı) · VPS zamanlayıcı (günlük 04:15 UTC)",
+    kind: "cron",
+    overdueAfterMs: 30 * HOUR,
   },
 };
 

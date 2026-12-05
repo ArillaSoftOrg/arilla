@@ -9,8 +9,9 @@
  * Model ve ucretli cagri yok. Kisisel veri yok: terimler katalog sozlugunden ve zaten suzulmus
  * toplu sorgu metinlerinden (`search_query_day`) gelir; yalniz tek kelimelik, sik olanlar.
  */
-import type { Database } from "@arilla/db";
+import type { Database, JobRunTrigger } from "@arilla/db";
 import { sql } from "drizzle-orm";
+import { withJobRun } from "../ops/job-run.ts";
 import { createSeedAliasSource } from "./fallback/aliases.ts";
 import { searchWithFallback } from "./fallback/pipeline.ts";
 import { createPostgresSearchProvider } from "./fallback/postgres-provider.ts";
@@ -124,6 +125,35 @@ export interface HeadPoolRunResult {
   built: number;
   skipped: number;
   failed: number;
+}
+
+/** `job_run.job` ve yonetim is listesi anahtari (`KNOWN_JOBS`). */
+export const HEAD_POOL_JOB = "head_pool";
+
+/**
+ * Gece kosusu `job_run` kaydiyla: en az bir terim hata verirse `partial`, hic havuz kurulamazsa
+ * `failed`. Ayrinti yalniz sayilardir.
+ */
+export async function runHeadPoolJob(
+  db: Database,
+  trigger: JobRunTrigger,
+  options: HeadPoolTermOptions & { size?: number; deadlineMs?: number } = {},
+): Promise<HeadPoolRunResult> {
+  return withJobRun(
+    db,
+    HEAD_POOL_JOB,
+    trigger,
+    () => runHeadPoolBuild(db, options),
+    (result) => ({
+      status:
+        result.built === 0 && result.terms > 0
+          ? "failed"
+          : result.failed > 0
+            ? "partial"
+            : "success",
+      detail: { ...result },
+    }),
+  );
 }
 
 /** Gece kosusu: terimler -> kosullar -> havuzlar. Bir terimin hatasi digerlerini durdurmaz. */
