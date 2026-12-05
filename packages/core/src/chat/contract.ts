@@ -123,13 +123,35 @@ export interface ClarifyQuestion {
   skippable: boolean;
 }
 
+/** Plan F2 (C): modelin arama turunda onerdigi netlestirme sorusunun turu. */
+export const SUGGESTED_FACETS = ["use_case", "style", "type"] as const;
+export type SuggestedFacet = (typeof SUGGESTED_FACETS)[number];
+
+/**
+ * Modelin AYNI arama ciktisinda onerdigi soru (ek cagri yok). Soruyu sorup sormamaya politika
+ * (`decideClarification`) karar verir; secenek cevabi normal soru akisiyla modele gider.
+ */
+export interface SuggestedQuestion {
+  facet: SuggestedFacet;
+  question: ClarifyQuestion;
+}
+
 /**
  * `imageSummary`: yalnizca gorselli turlarda (karar 0091) modelin urettigi kisa,
  * nesnel urun ozeti; saklanir ve takip turlarinda gorselin yerine baglama girer.
  */
 export type ModelTurn =
   | { action: "clarify"; message: string; question: ClarifyQuestion; imageSummary?: string }
-  | { action: "search"; message: string; intent: SearchIntentPatch; imageSummary?: string }
+  | {
+      action: "search";
+      message: string;
+      intent: SearchIntentPatch;
+      imageSummary?: string;
+      /** Plan F2 (C), `CHAT_MODEL_QUESTION=on`: istege bagli soru onerisi. */
+      suggestedQuestion?: SuggestedQuestion;
+      /** Oneri vardi ama gecersizdi (yalniz sayilir; tur reddedilmez). */
+      suggestedQuestionRejected?: true;
+    }
   /** Karar 0203: ham cevap; icerigi `validateAnswer` dogrular, o gecmeden kullaniciya gitmez. */
   | { action: "answer"; message: string; answer: Record<string, unknown>; imageSummary?: string };
 
@@ -305,6 +327,28 @@ export function parseClarifyQuestion(raw: unknown): ClarifyQuestion | null {
   };
 }
 
+/**
+ * Soru onerisini dogrular: bilinen facet, gecerli soru (2-5 secenek). `undefined` = oneri yok,
+ * `null` = oneri vardi ama gecersiz.
+ */
+export function parseSuggestedQuestion(raw: unknown): SuggestedQuestion | null | undefined {
+  if (raw === undefined || raw === null) return undefined;
+  if (!isRecord(raw)) return null;
+  const facet = raw.facet;
+  if (typeof facet !== "string" || !(SUGGESTED_FACETS as readonly string[]).includes(facet)) {
+    return null;
+  }
+  if (!Array.isArray(raw.options) || raw.options.length < 2 || raw.options.length > 5) return null;
+  const question = parseClarifyQuestion({
+    id: `model_${facet}`,
+    title: raw.title,
+    options: raw.options.map((option) =>
+      isRecord(option) ? { label: option.label, value: option.value, description: null } : option,
+    ),
+  });
+  return question === null ? null : { facet: facet as SuggestedFacet, question };
+}
+
 /** Modelin ham ciktisini dogrular. Asla firlatmaz. */
 export function parseModelTurn(raw: unknown): ParsedModelTurn {
   if (!isRecord(raw)) return { ok: false, reason: "not_object" };
@@ -325,7 +369,15 @@ export function parseModelTurn(raw: unknown): ParsedModelTurn {
     if (message === null) return { ok: false, reason: "bad_message" };
     const intent = parseIntentPatch(raw.intent);
     if (intent === null) return { ok: false, reason: "bad_intent" };
-    return { ok: true, turn: { action: "search", message, intent, ...imageSummary } };
+    // Gecersiz soru onerisi turu reddetmez: yalniz atilir ve sayilir.
+    const suggested = parseSuggestedQuestion(raw.suggested_question);
+    const extra =
+      suggested === undefined
+        ? {}
+        : suggested === null
+          ? { suggestedQuestionRejected: true as const }
+          : { suggestedQuestion: suggested };
+    return { ok: true, turn: { action: "search", message, intent, ...imageSummary, ...extra } };
   }
   // Karar 0203: sonuc cevabi. Ham `answer` burada yalnizca bicim olarak gecer; icerigi
   // `validateAnswer` (answer.ts) urun gerceklerine karsi dogrular. Gerceksiz tur kabul edilmez
@@ -347,9 +399,37 @@ const ANSWER_FIELDS = ["title", "price", "brand", "store", "offer_count"] as con
  * `answer` alani eklenir. Verilmezse sema ve davranis oncekiyle AYNIDIR.
  */
 export function buildModelTurnSchema(
-  options: { imageSummary?: boolean; answer?: boolean } = {},
+  options: { imageSummary?: boolean; answer?: boolean; suggestedQuestion?: boolean } = {},
 ): Record<string, unknown> {
   const schema = buildBaseModelTurnSchema(options);
+  if (options.suggestedQuestion && !options.answer) {
+    // Plan F2 (C): istege bagli soru onerisi; yalniz bayrak acikken semaya girer.
+    const properties = schema.properties as Record<string, Record<string, unknown>>;
+    properties.suggested_question = {
+      type: ["object", "null"],
+      additionalProperties: false,
+      required: ["facet", "title", "options"],
+      properties: {
+        facet: { type: "string", enum: [...SUGGESTED_FACETS] },
+        title: { type: "string", maxLength: CHAT_LIMITS.questionTitle },
+        options: {
+          type: "array",
+          minItems: 2,
+          maxItems: 5,
+          items: {
+            type: "object",
+            additionalProperties: false,
+            required: ["label", "value"],
+            properties: {
+              label: { type: "string", maxLength: CHAT_LIMITS.optionLabel },
+              value: { type: "string", maxLength: CHAT_LIMITS.optionValue },
+            },
+          },
+        },
+      },
+    };
+    (schema.required as string[]).push("suggested_question");
+  }
   if (!options.answer) return schema;
   const properties = schema.properties as Record<string, Record<string, unknown>>;
   (properties.action as { enum: string[] }).enum = ["clarify", "search", "answer"];

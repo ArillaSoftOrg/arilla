@@ -41,6 +41,11 @@ export interface QuerySignals {
   purpose: boolean;
   /** "goster", "listele", "hemen" gibi aciliyet sinyali. */
   urgency: boolean;
+  /**
+   * Sorgudaki anlamli kelime sayisi (plan F2 C-3). Ikiden sonraki her kelime surtunmeyi artirir:
+   * "odunsu erkek parfumu" genis "parfum"den belirgindir. Verilmezse etkisiz.
+   */
+  wordCount?: number;
 }
 
 export interface SessionSignals {
@@ -69,6 +74,8 @@ export interface PolicyWeights {
   skipped: number;
   smallCategory: number;
   maxQuestions: number;
+  /** Ikiden sonraki her kelimenin surtunmesi (C-3, taslak setle ayarlandi). */
+  perExtraWord: number;
 }
 
 export const DEFAULT_POLICY_WEIGHTS: PolicyWeights = {
@@ -79,6 +86,7 @@ export const DEFAULT_POLICY_WEIGHTS: PolicyWeights = {
   skipped: 10,
   smallCategory: 50,
   maxQuestions: 2,
+  perExtraWord: 1.0,
 };
 
 export type PolicyDecision =
@@ -194,6 +202,7 @@ export function decideClarification(input: {
     partial +
     w.perAsked * session.askedCount +
     (signals.urgency ? w.urgency : 0) +
+    w.perExtraWord * Math.max(0, (signals.wordCount ?? 0) - 2) +
     (session.skippedThisTopic ? w.skipped : 0);
   const summary = { facet: best.question.facet, value: best.value, friction };
   if (best.value - friction <= w.threshold)

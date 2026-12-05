@@ -13,12 +13,13 @@
 import type { Database } from "@arilla/db";
 import { sql } from "drizzle-orm";
 import {
+  type CandidateQuestion,
   decideClarification,
   type FacetProfileView,
   type PolicyDecision,
   type QuerySignals,
 } from "../clarification/policy.ts";
-import type { ClarifyQuestion, ModelTurn, SearchIntent } from "./contract.ts";
+import type { ClarifyQuestion, ModelTurn, SearchIntent, SuggestedFacet } from "./contract.ts";
 import { fallbackTurn, type InterpretRequest } from "./interpreter.ts";
 
 export type ClarifyPolicyMode = "off" | "shadow" | "on";
@@ -36,10 +37,43 @@ export const BUDGET_QUESTION_TITLE = "Bütçen ne kadar?";
 export const BUDGET_QUESTION_MESSAGE =
   "Sonuçları senin için daraltmak adına önce bütçeni sorayım; istersen atlayabilirsin.";
 
+/** Model sorusunun mesaji (docs/copy.md `chat.model_question_message`). */
+export const MODEL_QUESTION_MESSAGE =
+  "Sonuçları daha isabetli göstermem için tek bir şey sorayım; istersen atlayabilirsin.";
+
+/**
+ * Model sorusunun ilgisi (0..1). Secenekler esit payli sayilir (model dagilim bilmez); karar
+ * entropi x ilgi ile butce/oznitelik sorularina karsi verilir.
+ */
+export const MODEL_QUESTION_RELEVANCE: Readonly<Record<SuggestedFacet, number>> = {
+  use_case: 0.85,
+  type: 0.75,
+  style: 0.55,
+};
+
+/** Modelin onerisini politika adayina cevirir (yoksa bos). */
+export function modelQuestionsOf(turn: ModelTurn): CandidateQuestion[] {
+  if (turn.action !== "search" || !turn.suggestedQuestion) return [];
+  const { facet, question } = turn.suggestedQuestion;
+  const n = question.options.length;
+  return [
+    {
+      facet,
+      source: "intent_model",
+      shares: Array.from({ length: n }, () => 1 / n),
+      relevance: MODEL_QUESTION_RELEVANCE[facet],
+    },
+  ];
+}
+
 const URGENCY = /\b(göster|goster|listele|hemen|direkt|direk)\b/i;
 const PURPOSE = /\b(için|icin)\b/i;
 /** Harf + rakam karisimi model kodu (or. "15iah8", "xm5") ya da 8+ haneli barkod. */
 const MODEL_CODE = /\b(?=[a-z0-9-]*[a-z])(?=[a-z0-9-]*\d)[a-z0-9-]{3,}\b|\b\d{8,14}\b/i;
+/** Marka bilinirken seri + numara ("iphone 15", "galaxy s24", "redmi note 13"): belirli model. */
+const SERIES_NUMBER = /\b[a-z]{2,}\s+[a-z]?\d{1,4}\b/i;
+/** Kapasite/olcu birimi ("128 gb", "65 w", "55 inc"): ayirt edici oznitelik sayilir. */
+const MEASURE = /\b\d+(?:[.,]\d+)?\s?(?:gb|tb|mah|w|watt|hz|inç|inch|ml|lt|litre)(?![a-z])/i;
 
 /** Modelin arama yamasi + kullanici metninden sorgu sinyalleri (saf). */
 export function signalsFromTurn(text: string, turn: ModelTurn): QuerySignals {
@@ -47,14 +81,20 @@ export function signalsFromTurn(text: string, turn: ModelTurn): QuerySignals {
   const attributeCount =
     (intent?.colors?.length ? 1 : 0) +
     (intent?.size ? 1 : 0) +
-    Object.keys((intent?.attributes as Record<string, string> | undefined) ?? {}).length;
+    Object.keys((intent?.attributes as Record<string, string> | undefined) ?? {}).length +
+    (MEASURE.test(text) && !intent?.size ? 1 : 0);
   return {
-    exactProduct: MODEL_CODE.test(text),
+    exactProduct: MODEL_CODE.test(text) || (Boolean(intent?.brand) && SERIES_NUMBER.test(text)),
     brand: Boolean(intent?.brand),
     budget: intent?.priceMax !== undefined || intent?.priceMin !== undefined,
     attributeCount,
     purpose: PURPOSE.test(text),
     urgency: URGENCY.test(text),
+    // Tek harfli parcalar ("s", "l" bedeni haric) sayilmaz; rakam iceren parca sayilir.
+    wordCount: text
+      .trim()
+      .split(/\s+/)
+      .filter((word) => word.length > 1 || /\d/.test(word)).length,
   };
 }
 
@@ -90,7 +130,12 @@ export function budgetQuestion(profile: FacetProfileView): ClarifyQuestion | nul
   };
 }
 
-export type GateAction = "kept" | "suppressed_clarify" | "asked_budget" | "not_applicable";
+export type GateAction =
+  | "kept"
+  | "suppressed_clarify"
+  | "asked_budget"
+  | "asked_model"
+  | "not_applicable";
 
 export interface GateResult {
   turn: ModelTurn;
@@ -121,6 +166,7 @@ export function gateTurn(input: {
     signals,
     session: { askedCount: request.clarifyCount, skippedThisTopic: false },
     profile,
+    modelQuestions: modelQuestionsOf(turn),
   });
   let next: ModelTurn = turn;
   let action: GateAction = "kept";
@@ -134,6 +180,19 @@ export function gateTurn(input: {
       next = fallback;
       action = "suppressed_clarify";
     }
+  } else if (
+    turn.action === "search" &&
+    turn.suggestedQuestion &&
+    isNewTopic(turn, request.currentIntent) &&
+    decision.ask &&
+    decision.question.source === "intent_model"
+  ) {
+    next = {
+      action: "clarify",
+      message: MODEL_QUESTION_MESSAGE,
+      question: turn.suggestedQuestion.question,
+    };
+    action = "asked_model";
   } else if (
     isNewTopic(turn, request.currentIntent) &&
     decision.ask &&
@@ -206,6 +265,9 @@ export function clarifyGateLog(
     mode,
     model: model.action,
     action: result.action,
+    // Plan F2 (C): modelin soru onerisi (yalniz turu; metin yok).
+    suggested: model.action === "search" ? (model.suggestedQuestion?.facet ?? null) : null,
+    suggested_rejected: model.action === "search" && model.suggestedQuestionRejected === true,
     ask: d?.ask ?? null,
     reason: d && !d.ask ? d.reason : null,
     facet: d?.ask ? d.question.facet : d && !d.ask ? (d.best?.facet ?? null) : null,
