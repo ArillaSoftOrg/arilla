@@ -59,6 +59,14 @@ tamamı anlamını yitirir.
      kısa bir cevap yazabilir. Ürün, fiyat, teknik özellik ya da performans/kalite iddiası
      üretmez; doğrulanamayan cevap atılıp modelsiz özete düşülür; ek çağrı yoktur, cevap
      sohbet mesajı olarak saklanır (kural 3).
+     Karar 0234 (`CHAT_ANALYSIS`, varsayılan kapalı) bu istisnayı mesaj başına EN FAZLA
+     İKİ çağrıya çıkarır: ikincisi (`api_usage.operation = chat_analysis`, ayrı günlük ve
+     kullanıcı başına saatlik tavan) yalnızca turun hazır sonuç snapshot'ının ilk ≤8
+     ürününün doğrulanmış alanları üzerinde değerlendirmedir; sonuçlar gösterildikten
+     SONRA arka planda çalışır (ürünler beklemez), her paragrafı 0203 doğrulayıcısından
+     geçer, geçmeyen gösterilmez ve snapshot satırı olarak saklanır (kural 3). Tur başına
+     iki çağrı tavanı `chat_turn.model_calls` ile atomik tutulur; filtre/sıralama
+     aksiyonlarında analiz yoktur. Model yine ürün, fiyat ya da kimlik üretmez.
    - Sohbet görsel eki (karar 0078, 0091): sohbet mesajına (ilk mesaj ya da
      sohbet içi sonraki mesaj) eklenen, önceden işlenmiş (≤512 px, EXIF'siz)
      görsel, aynı tek Gemini çağrısına çok kipli girdi olarak eklenir; yalnızca

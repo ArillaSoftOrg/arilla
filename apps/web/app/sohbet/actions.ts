@@ -28,6 +28,7 @@ import {
   prepareChatImage,
   processPendingTurn,
   processPendingTurnDetailed,
+  readSnapshotAnalysisForUser,
   recordChatImageConsent,
   restoreSearch,
   setExplanationFeedback,
@@ -673,4 +674,33 @@ export async function withdrawChatImageConsentAction(): Promise<{
     return { status: "unavailable" };
   }
   return { status: "saved" };
+}
+
+/** Plan F4 (karar 0234): analiz bloğunun yoklaması. Yalnız sahibine; metin dışında hiçbir şey dönmez. */
+export async function loadChatAnalysisAction(
+  conversationId: string,
+  turnId: string,
+): Promise<{ state: "none" | "computing" | "failed" } | { state: "ready"; paragraphs: string[] }> {
+  const user = await verifySession();
+  if (!user || !isChatDiscoveryEnabled() || !canAccessProduct(user)) return { state: "none" };
+  if (
+    typeof conversationId !== "string" ||
+    typeof turnId !== "string" ||
+    !isUuid(conversationId) ||
+    !isUuid(turnId)
+  ) {
+    return { state: "none" };
+  }
+  try {
+    const view = await readSnapshotAnalysisForUser(getDatabase(), {
+      userId: user.id,
+      conversationId,
+      turnId,
+    });
+    return view.state === "ready"
+      ? { state: "ready", paragraphs: view.paragraphs.map((p) => p.text) }
+      : view;
+  } catch {
+    return { state: "failed" };
+  }
 }

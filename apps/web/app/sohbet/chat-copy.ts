@@ -109,6 +109,10 @@ export const CHAT_COPY = {
   answerBasisSuffix: "sekmesindeki ilk 8 ürüne göre yazıldı",
   alternativesLabel: "Benzer seçenekler",
   commentaryLabel: "Değerlendirme",
+  // Plan F4 (karar 0234): sonuçlar üzerindeki doğrulanmış değerlendirme.
+  analysisLabel: "Asistanın değerlendirmesi",
+  analysisPending: "Sonuçları değerlendiriyorum…",
+  analysisBasis: "Yalnızca kartlardaki başlık, fiyat ve mağaza bilgilerine dayanır.",
   summaryLabel: "Sonuç özeti",
   revealMore: (count: number) => `Tüm ${count.toLocaleString("tr-TR")} sonucu gör`,
   revealLess: "Daha az göster",

@@ -902,6 +902,17 @@ basamağa yuvarlanmış TL) üretilir; model çağrılmaz. "Atla" ve serbest cev
 | `chat.budget_option_range` | {a} TL – {b} TL |
 | `chat.budget_option_above` | {c} TL üstü |
 
+## Sohbette sonuç değerlendirmesi (karar 0234, `CHAT_ANALYSIS=on`)
+
+Paragraflar modelden gelir ve her biri sunucuda kart verilerine karşı doğrulanır (0203); aşağıdakiler
+sabit metinlerdir.
+
+| Anahtar | Metin |
+| --- | --- |
+| `chat.analysis_label` | Asistanın değerlendirmesi |
+| `chat.analysis_pending` | Sonuçları değerlendiriyorum… |
+| `chat.analysis_basis` | Yalnızca kartlardaki başlık, fiyat ve mağaza bilgilerine dayanır. |
+
 ## Sohbette fotoğraf izni (karar 0101, 0105)
 
 Kaynak: `apps/web/app/sohbet/chat-image-consent-copy.ts`. Metin değişince `CHAT_IMAGE_CONSENT_VERSION` artar.
