@@ -111,6 +111,7 @@ describe("kontrol seti (ayarlanmadi)", () => {
     expect(rules.leakage).toBeLessThan(base.leakage);
     // 29 Kas 2026 ilk olcum (ayarlama yapilmadan): kamera lens koruyucu, DE bilesik zerstauber,
     // sarj kutusu kapsam disi (sogutucu stand 4 Ara 2026 kapsandi). Liste kisalirsa guncellenir; uzarsa regresyondur.
-    expect(rules.failures).toEqual(["h-03", "h-15", "h-21"]);
+    // h-03 (kamera lens koruyucu) 5 Ara 2026 kapsandi.
+    expect(rules.failures).toEqual(["h-15", "h-21"]);
   });
 });
