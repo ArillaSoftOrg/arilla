@@ -2,6 +2,7 @@ export * from "./catalog-funnel.ts";
 export * from "./discovery-service.ts";
 export * from "./discovery-validate.ts";
 export * from "./extract-hepsiburada.ts";
+export * from "./extract-n11.ts";
 export * from "./extract-product-page.ts";
 export * from "./extract-trendyol.ts";
 export * from "./schedule.ts";

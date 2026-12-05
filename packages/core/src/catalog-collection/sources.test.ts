@@ -20,6 +20,7 @@ describe("kaynak kaydi (karar 0230)", () => {
   it("keeps the env flag gate: only flagged sources need their flag", () => {
     expect(isSourceFlagEnabled("hepsiburada", {})).toBe(true);
     expect(isSourceFlagEnabled("trendyol", {})).toBe(false);
+    expect(isSourceFlagEnabled("n11", {})).toBe(false);
     expect(isSourceFlagEnabled("trendyol", { TRENDYOL_COLLECTION_ENABLED: " TRUE " })).toBe(true);
     expect(enabledCollectionSources({}).map((s) => s.id)).toEqual(["hepsiburada"]);
     expect(
@@ -28,8 +29,8 @@ describe("kaynak kaydi (karar 0230)", () => {
   });
 
   it("derives freshness and scheduled sources from the registry", () => {
-    expect(MAX_PRICE_AGE_DAYS).toEqual({ hepsiburada: 8, trendyol: 8 });
-    expect(SCHEDULED_SOURCES).toEqual(["hepsiburada", "trendyol"]);
+    expect(MAX_PRICE_AGE_DAYS).toEqual({ hepsiburada: 8, trendyol: 8, n11: 8 });
+    expect(SCHEDULED_SOURCES).toEqual(["hepsiburada", "trendyol", "n11"]);
     expect(isBrowserMethod("server_api")).toBe(false);
     expect(isBrowserMethod("server_feed")).toBe(false);
   });

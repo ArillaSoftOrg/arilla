@@ -3,6 +3,13 @@
  * veritabani bagimliligi YOK. Yeni site = yeni cikarici + burada tek girdi; aktarim (relay),
  * sablon, zamanlayici ve eklenti siteyi buradan bulur.
  */
+
+import {
+  canonicalN11ProductUrl,
+  extractN11Page,
+  isN11ListingPath,
+  N11_ORIGIN,
+} from "./extract-n11.ts";
 import {
   canonicalTrendyolProductUrl,
   collectTrendyolPageInputs,
@@ -46,7 +53,19 @@ export const trendyolAdapter: SiteAdapter = {
     extractTrendyolPage(collectTrendyolPageInputs(doc, url, observedAt)),
 };
 
-export const SITE_ADAPTERS: readonly SiteAdapter[] = [trendyolAdapter];
+export const n11Adapter: SiteAdapter = {
+  id: "n11",
+  label: "n11",
+  origin: N11_ORIGIN,
+  canonicalProductUrl: canonicalN11ProductUrl,
+  listingPath: isN11ListingPath,
+  pageParam: "pg",
+  searchPaths: ["/arama"],
+  extractPage: (doc, url, observedAt) =>
+    extractN11Page(collectTrendyolPageInputs(doc, url, observedAt)),
+};
+
+export const SITE_ADAPTERS: readonly SiteAdapter[] = [trendyolAdapter, n11Adapter];
 
 export function siteAdapter(id: string): SiteAdapter | null {
   return SITE_ADAPTERS.find((a) => a.id === id) ?? null;

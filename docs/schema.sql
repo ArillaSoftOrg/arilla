@@ -2918,6 +2918,18 @@ VALUES
      || 'istegi olmadan okuma. En az 7 gun arayla, takvim ayinda en fazla 4 guncelleme; ilk yukleme dahil.')
 ON CONFLICT (source) DO NOTHING;
 
+-- 0131 (karar 0240): n11; KAPALI gelir, Trendyol ile ayni kosullar (kullanici beyani).
+INSERT INTO collection_source
+    (source, merchant_slug, min_interval_days, max_runs_per_month, max_runs_per_week,
+     run_window_days, initial_max_requests, refresh_max_requests, enabled, permission_basis,
+     permission_note)
+VALUES
+    ('n11', 'n11', 0, 400, 100, 6, 500, 500, FALSE, 'declared_extended',
+     'Kullanici beyani (4 Aralik 2026), belge incelenmedi: n11 ile anlasma, Trendyol ile ayni kosullar: '
+     || 'haftada en fazla 100, takvim ayinda en fazla 400 kosu. Yonetici tarayicisinda acilan sayfadan '
+     || 'ek ag istegi olmadan okuma (karar 0240).')
+ON CONFLICT (source) DO NOTHING;
+
 -- ---------------------------------------------------------------------------
 -- TOPLAMA KOSUSU (kota defteri)
 -- ---------------------------------------------------------------------------

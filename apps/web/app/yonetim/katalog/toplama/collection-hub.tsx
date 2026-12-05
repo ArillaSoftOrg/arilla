@@ -363,9 +363,10 @@ const KIND_TEXT = {
   },
   urls: {
     description:
-      "Şablon adres listesidir. Sayfa numarası yazılmamış liste adresi 1–N sayfaya genişler (?pi=2, ?pi=3…). Arama adresleri (/sr) desteklenmez.",
+      "Şablon adres listesidir. Sayfa numarası yazılmamış liste adresi 1–N sayfaya genişler (Trendyol ?pi=2, n11 ?pg=2 …). Arama adresleri desteklenmez.",
     field: "Adresler (satır başına bir adres; # ile başlayan satır yorumdur)",
-    placeholder: "https://www.trendyol.com/hp-laptop-x-b101849-c103108",
+    placeholder:
+      "https://www.trendyol.com/hp-laptop-x-b101849-c103108\nhttps://www.n11.com/bilgisayar/dizustu-bilgisayar",
     pages: "Liste başına sayfa",
     unit: "adres",
   },
