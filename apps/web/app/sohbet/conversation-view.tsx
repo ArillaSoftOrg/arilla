@@ -24,11 +24,11 @@ export async function ConversationView({
   userId,
   conversationId,
   sirala,
-  ac,
 }: {
   userId: number;
   conversationId: string;
   sirala?: string | undefined;
+  /** Eski bağlantılarda kalan `?ac=`; kullanılmaz (karar 0249: bütün bloklar açık). */
   ac?: string | undefined;
 }) {
   if (!isChatDiscoveryEnabled()) notFound();
@@ -76,7 +76,6 @@ export async function ConversationView({
         uxV2={isChatUxV2Enabled()}
         answerEnabled={isChatAnswerEnabled(userId)}
         analysisUserId={userId}
-        openParam={ac}
         actionTarget={actionTarget}
       />
     </ChatInteractive>

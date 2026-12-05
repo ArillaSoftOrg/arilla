@@ -273,23 +273,9 @@
   cursor: pointer;
 }
 
-.revealButton:focus-visible,
-.olderToggle:focus-visible {
+.revealButton:focus-visible {
   outline: 2px solid var(--focus-ring, currentColor);
   outline-offset: 2px;
-}
-
-/* Eski arama blogu: ozet + ac/kapa baglantisi. */
-.olderToggle {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--size-touch-target);
-  color: var(--ink);
-  font-size: var(--text-small);
-  font-weight: var(--font-weight-semibold);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
 }
 
 /* "Bu aramaya don": eski arama blogunun altinda kucuk, ikincil bir dugme. */
