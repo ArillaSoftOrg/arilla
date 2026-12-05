@@ -1,6 +1,12 @@
 import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
-import { candidateCtes, headPoolCondition, headPoolKey, headPoolMode } from "./text-match.ts";
+import {
+  candidateCtes,
+  headPoolCondition,
+  headPoolKey,
+  headPoolMode,
+  headPoolSoftAccessoryPattern,
+} from "./text-match.ts";
 
 const dialect = new PgDialect();
 const render = (slots: string[][], filters = {}, options = {}) =>
@@ -51,5 +57,21 @@ describe("candidateCtes with a head pool key", () => {
     expect(render([["kablosuz"], ["kulaklik"]], {}, { headPoolKey: key })).not.toContain(
       "search_head_pool",
     );
+  });
+});
+
+describe("soft accessory demotion in the pool order (decision 0236 addendum)", () => {
+  it("never demotes the head noun itself", () => {
+    const bag = headPoolSoftAccessoryPattern(["canta", "bag"]) ?? "";
+    expect(bag).not.toMatch(/\|canta\||\|cantasi\||\|bag\|/);
+    expect(headPoolSoftAccessoryPattern(["kilif"]) ?? "").not.toContain("kilif");
+  });
+
+  it("demotes parts and cases for a main product head", () => {
+    const drill = headPoolSoftAccessoryPattern(["matkap", "drill"]) ?? "";
+    expect(drill.startsWith(String.raw`^for |\m(`)).toBe(true);
+    expect(drill.endsWith(String.raw`)\M`)).toBe(true);
+    expect(drill).toContain("chuck");
+    expect(drill).toContain("carrying");
   });
 });

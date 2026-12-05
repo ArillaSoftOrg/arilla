@@ -863,6 +863,81 @@ export function tokenMatchGate(
 /** Havuz siralamasinda incelenen en cok eslesme (yaygin terimde kurulum suresini sinirlar). */
 export const HEAD_POOL_SCAN_LIMIT = 30_000;
 
+/**
+ * Havuz sirasinda ikinci geri itme kademesi (karar 0236 eki, yalniz gece havuzu). Uretim olcumunde
+ * (5 Ara) havuzun sizintisi yurt disi bolumdeki Ingilizce parca/aksesuar basliklarindan geliyordu:
+ * "Drill Chuck ...", "Speaker Carrying Case ... with ...", "For JBL Flip 6 ...", "Drone Frame Arm".
+ * Bunlar istek yolu kalibina (`ACCESSORY_TITLE_PATTERN`: aksesuar adi + "for") uymaz; ama "erken
+ * gecen, kisa baslik" sirasini kazaniyorlardi. Istek yolunun skorlamasi DEGISMEZ; yalniz hangi
+ * 2000 urunun aday havuzuna girdigi degisir. Ana urun sorgusunda (geri itme deseni varken) uygulanir.
+ */
+export const HEAD_POOL_SOFT_ACCESSORY_WORDS: readonly string[] = [
+  "case",
+  "cases",
+  "cover",
+  "covers",
+  "carrying",
+  "strap",
+  "straps",
+  "charger",
+  "cable",
+  "battery",
+  "adapter",
+  "protector",
+  "replacement",
+  "spare",
+  "part",
+  "parts",
+  "holder",
+  "mount",
+  "stand",
+  "sleeve",
+  "pouch",
+  "bag",
+  "filter",
+  "chuck",
+  "bit",
+  "bits",
+  "kit",
+  "frame",
+  "arm",
+  "arms",
+  "motor",
+  "blade",
+  "blades",
+  "nozzle",
+  "propeller",
+  "propellers",
+  "accessory",
+  "accessories",
+  "kilif",
+  "kablo",
+  "adaptor",
+  "aparat",
+  "yedek",
+  "parca",
+  "aksesuar",
+  "ucu",
+  "uclari",
+  "canta",
+  "cantasi",
+];
+
+/**
+ * Sorgunun bas isminin kendisi geri itilmez ("canta" aramasinda `bag`/`cantasi`, "kilif"ta `kilif`):
+ * slot alternatiflerinden biriyle ortak koke sahip kelime listeden cikar. Kalan yoksa `null`.
+ */
+export function headPoolSoftAccessoryPattern(slot: readonly string[]): string | null {
+  const alts = slot.map((alt) => foldForMatch(alt).trim()).filter(Boolean);
+  const related = (word: string) =>
+    alts.some((alt) =>
+      alt.split(/\s+/).some((token) => token.startsWith(word) || word.startsWith(token)),
+    );
+  const words = HEAD_POOL_SOFT_ACCESSORY_WORDS.filter((word) => !related(word));
+  // POSIX kelime sinirlari: \m (baslangic), \M (bitis).
+  return words.length === 0 ? null : `^for |\\m(${words.join("|")})\\M`;
+}
+
 export function headPoolSelect(
   slot: readonly string[],
   lookup: SlotLookup | undefined,
@@ -887,12 +962,16 @@ export function headPoolSelect(
   const demoted = demotedPattern
     ? sql`(CASE WHEN ${accessoryHeadExpr()} ~ ${demotedPattern} THEN 1 ELSE 0 END)`
     : sql`0`;
+  const softPattern = demotedPattern ? headPoolSoftAccessoryPattern(slot) : null;
+  const soft = softPattern
+    ? sql`(CASE WHEN ${title} ~ ${softPattern}::text THEN 1 ELSE 0 END)`
+    : sql`0`;
   // Yurt disi bolumde teklif/stok sayaclari 0'dir; sira bu yuzden baslik sinyalinden gelir.
   return sql`SELECT p.id FROM (
       SELECT p.id, p.title, p.in_stock_count, p.offer_count, p.foreign_offer_count
         FROM product p WHERE ${where} LIMIT ${HEAD_POOL_SCAN_LIMIT}
     ) p
-    ORDER BY ${demoted}, ${position}, char_length(p.title), p.in_stock_count DESC,
+    ORDER BY ${demoted}, ${soft}, ${position}, char_length(p.title), p.in_stock_count DESC,
              (p.offer_count + p.foreign_offer_count) DESC, p.id DESC
     LIMIT ${Math.max(1, Math.floor(size))}`;
 }
