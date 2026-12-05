@@ -902,6 +902,12 @@ basamağa yuvarlanmış TL) üretilir; model çağrılmaz. "Atla" ve serbest cev
 | `chat.budget_option_range` | {a} TL – {b} TL |
 | `chat.budget_option_above` | {c} TL üstü |
 
+## Sohbet turu aşama satırı (karar 0247, `CHAT_SSE=on`)
+
+| Anahtar | Metin |
+| --- | --- |
+| `chat.stage_searching` | Sonuçları getiriyorum… |
+
 ## Sohbette fotoğraf izni (karar 0101, 0105)
 
 Kaynak: `apps/web/app/sohbet/chat-image-consent-copy.ts`. Metin değişince `CHAT_IMAGE_CONSENT_VERSION` artar.

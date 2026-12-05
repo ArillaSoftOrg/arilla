@@ -109,6 +109,8 @@ export const CHAT_COPY = {
   answerBasisSuffix: "sekmesindeki ilk 8 ürüne göre yazıldı",
   alternativesLabel: "Benzer seçenekler",
   commentaryLabel: "Değerlendirme",
+  // Plan F5 (karar 0247): tur akışında niyet çıkarıldıktan sonraki aşama.
+  stageSearching: "Sonuçları getiriyorum…",
   summaryLabel: "Sonuç özeti",
   revealMore: (count: number) => `Tüm ${count.toLocaleString("tr-TR")} sonucu gör`,
   revealLess: "Daha az göster",
