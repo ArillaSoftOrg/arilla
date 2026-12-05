@@ -146,7 +146,14 @@ export interface RelayState {
    * (ana satici adi, kazanan beden) liste kaydi dusulur; kosu kapanirken `flushPendingListings`.
    */
   pendingListings?: Map<string, Record<string, unknown>>;
+  /** Yapisiz sayfa sayaclari (karar 0244): art arda ve kosu toplami. */
+  missingStreak?: number;
+  missingTotal?: number;
 }
+
+/** Karar 0244: bu kadar ART ARDA ya da kosu TOPLAMI yapisiz sayfa engel sayilir; kosu durur. */
+export const MAX_MISSING_STREAK = 2;
+export const MAX_MISSING_PER_RUN = 5;
 
 export type RelayStop = "budget" | "blocked" | null;
 
@@ -252,21 +259,32 @@ export function planRelayBatch(state: RelayState, captured: readonly CapturedPag
     state.processedCaptures.add(c.captureId);
     captureIds.push(c.captureId);
     state.requestsMade += 1;
-    const blocked = !c.page.structureFound;
+    const missing = !c.page.structureFound;
+    state.missingStreak = missing ? (state.missingStreak ?? 0) + 1 : 0;
+    if (missing) state.missingTotal = (state.missingTotal ?? 0) + 1;
+    // Diger sitelerde (0239) ilk yapisiz sayfa durdurur; tolerans yalniz Trendyol icindir.
+    const tolerant = (state.source ?? "trendyol") === "trendyol";
+    const blocked =
+      missing &&
+      (!tolerant ||
+        (state.missingStreak ?? 0) >= MAX_MISSING_STREAK ||
+        (state.missingTotal ?? 0) >= MAX_MISSING_PER_RUN);
     units.push({
       kind: c.page.kind === "listing_page" ? "listing_page" : "product_page",
       query: unitKeyOf(c),
       page: 1,
-      status: blocked ? "blocked" : c.page.items.length > 0 ? "done" : "empty",
+      status: blocked ? "blocked" : missing ? "failed" : c.page.items.length > 0 ? "done" : "empty",
       itemsFound: c.page.items.length,
       itemsNew: fresh.length,
-      errorCode: blocked ? "structure_missing" : null,
+      errorCode: missing ? "structure_missing" : null,
       fetchedAt: c.capturedAt,
     });
     if (blocked) {
       stop = "blocked";
       break;
     }
+    // Atlanan sayfa: yeniden denenmez, kayit uretmez.
+    if (missing) continue;
     skipped.duplicateProducts += c.page.items.length - fresh.length;
     if (!state.pendingListings) state.pendingListings = new Map();
     const pending = state.pendingListings;
