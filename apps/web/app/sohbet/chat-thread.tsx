@@ -68,7 +68,7 @@ export function ChatThread({
   /** Karar 0233 (`CHAT_TURN_V3`): güncel arama turu; çipler yapılandırılmış aksiyon gönderir. */
   actionTarget?: ChatActionTarget | null;
 }) {
-  // Bütün arama ve link blokları ürünleriyle açık kalır (karar 0249). Sekme, internet araması
+  // Bütün arama ve link blokları ürünleriyle açık kalır (karar 0252). Sekme, internet araması
   // ve takip hedefleri yalnız en son blokta.
   // "Bu aramaya dön" yalnızca eski bloklarda ve niyeti şu anki aramadan farklıysa (karar 0199).
   const latestSearch = messages.filter((m) => m.role === "assistant" && m.kind === "search").at(-1);

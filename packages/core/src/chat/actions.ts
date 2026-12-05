@@ -48,7 +48,7 @@ export type ChatAction =
   | { kind: "refresh_results" }
   | { kind: "new_search"; query: string }
   /**
-   * Plan F3 (karar 0249): facet daraltma. Niyete yumusak oznitelik ekler (modelin "gurultu engelleme
+   * Plan F3 (karar 0252): facet daraltma. Niyete yumusak oznitelik ekler (modelin "gurultu engelleme
    * olsun" yamasiyla ayni alan); oneri yalniz facet profilinde dolulugu >= 0,6 olan degerlerden gelir.
    */
   | { kind: "add_attribute"; key: string; value: string };

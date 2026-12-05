@@ -68,7 +68,7 @@ export function budgetThreshold(items: readonly FollowUpItem[]): number | null {
  * `intent` null ise (niyetsiz gorunum) oneri yok.
  */
 /**
- * Kategorinin facet profilinden en ayirt edici ozniteligin en yaygin degeri (plan F3, karar 0249).
+ * Kategorinin facet profilinden en ayirt edici ozniteligin en yaygin degeri (plan F3, karar 0252).
  * Niyette zaten olan oznitelik onerilmez. Profil yoksa ya da dolu oznitelik yoksa null.
  */
 export function facetFollowUp(

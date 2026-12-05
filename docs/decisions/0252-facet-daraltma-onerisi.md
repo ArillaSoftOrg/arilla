@@ -1,4 +1,4 @@
-# 0249 — Sohbette facet daraltma önerisi (`add_attribute`)
+# 0252 — Sohbette facet daraltma önerisi (`add_attribute`)
 
 **Tarih:** 6 Aralık 2026
 **Durum:** Kabul edildi (sohbet asistanı planı rev3, D'nin kalanı). `CHAT_FOLLOWUPS` bayrağı altında.

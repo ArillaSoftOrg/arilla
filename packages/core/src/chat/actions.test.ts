@@ -147,7 +147,7 @@ describe("validateAction", () => {
 });
 
 describe("applyAction", () => {
-  it("add_attribute (decision 0249) sets one soft attribute without touching the rest", () => {
+  it("add_attribute (decision 0252) sets one soft attribute without touching the rest", () => {
     const before = structuredClone(intent);
     const next = applyAction(intent, {
       kind: "add_attribute",

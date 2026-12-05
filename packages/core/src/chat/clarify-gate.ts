@@ -276,7 +276,7 @@ export function clarifyGateLog(
 }
 
 /**
- * Plan F3 (karar 0249): niyetin kategori profili. Yol, sohbet kapisiyla ayni merkezi sozlukten
+ * Plan F3 (karar 0252): niyetin kategori profili. Yol, sohbet kapisiyla ayni merkezi sozlukten
  * (karar 0133) niyetin kategori ya da sorgu metninden cozulur; yoksa null. Hata null doner.
  */
 export async function loadIntentFacetProfile(

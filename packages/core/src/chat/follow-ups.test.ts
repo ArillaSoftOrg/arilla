@@ -117,7 +117,7 @@ describe("buildFollowUps (plan F3, decision 0246)", () => {
   });
 });
 
-describe("facet narrowing (plan F3, decision 0249)", () => {
+describe("facet narrowing (plan F3, decision 0252)", () => {
   const profile = {
     productCount: 5000,
     priceP10: null,
