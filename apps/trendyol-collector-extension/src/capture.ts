@@ -28,9 +28,13 @@ const observer = new MutationObserver((records) => {
 observer.observe(document, { childList: true, subtree: true });
 
 /** Canli DOM'daki betikler + silinmeden once gorulenler (tekrar yok). */
-function scriptSnapshot(): { querySelectorAll(selector: "script"): ArrayLike<HTMLScriptElement> } {
+function scriptSnapshot(): { querySelectorAll(selector: string): HTMLScriptElement[] } {
   return {
-    querySelectorAll: () => {
+    querySelectorAll: (selector) => {
+      // Diger seciciler (karar 0242: gorunen fiyat ogeleri) canli DOM'dan okunur.
+      if (selector !== "script") {
+        return [...document.querySelectorAll(selector)] as HTMLScriptElement[];
+      }
       const all = new Set<HTMLScriptElement>(seenScripts);
       for (const s of document.querySelectorAll("script")) all.add(s);
       return [...all];

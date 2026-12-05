@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "ManiCepte katalog toplayici (yonetici)",
-  "version": "0.6.0",
-  "description": "Yoneticinin actigi Trendyol, n11 ya da PttAVM urun/liste sayfasindaki veriyi okur ve ManiCepte yonetim sayfasina aktarir. Ag istegi atmaz (karar 0118); zamanlanmis kosuda yonetim sayfasinin istedigi sayfalari yoneticinin tarayicisinda tek sekmede acar (karar 0221).",
+  "version": "0.7.0",
+  "description": "Yoneticinin actigi Trendyol, n11, PttAVM ya da Pazarama urun/liste sayfasindaki veriyi okur ve ManiCepte yonetim sayfasina aktarir. Ag istegi atmaz (karar 0118); zamanlanmis kosuda yonetim sayfasinin istedigi sayfalari yoneticinin tarayicisinda tek sekmede acar (karar 0221).",
   "permissions": ["storage"],
   "background": { "service_worker": "scheduler.js" },
   "content_scripts": [
@@ -52,6 +52,22 @@
         "https://www.pttavm.com/favori*",
         "https://www.pttavm.com/yardim*",
         "https://www.pttavm.com/destek*"
+      ]
+    },
+    {
+      "matches": ["https://www.pazarama.com/*"],
+      "js": ["capture.js"],
+      "run_at": "document_start",
+      "exclude_matches": [
+        "https://www.pazarama.com/hesabim*",
+        "https://www.pazarama.com/sepet*",
+        "https://www.pazarama.com/odeme*",
+        "https://www.pazarama.com/siparis*",
+        "https://www.pazarama.com/giris*",
+        "https://www.pazarama.com/uye*",
+        "https://www.pazarama.com/favori*",
+        "https://www.pazarama.com/yardim*",
+        "https://www.pazarama.com/destek*"
       ]
     },
     {

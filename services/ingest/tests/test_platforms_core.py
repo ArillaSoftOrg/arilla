@@ -142,9 +142,9 @@ def test_price_history_cutoff_unbounded_by_default() -> None:
 
 
 def test_catalog_policies_are_derived_from_registry() -> None:
-    assert set(POLICIES) == {"aliexpress", "hepsiburada", "n11", "pttavm", "trendyol"}
+    assert set(POLICIES) == {"aliexpress", "hepsiburada", "n11", "pazarama", "pttavm", "trendyol"}
     assert (
-        frozenset({"aliexpress", "hepsiburada", "n11", "pttavm", "trendyol"})
+        frozenset({"aliexpress", "hepsiburada", "n11", "pazarama", "pttavm", "trendyol"})
         == SOURCE_LISTING_MERCHANTS
     )
     ali = POLICIES["aliexpress"]

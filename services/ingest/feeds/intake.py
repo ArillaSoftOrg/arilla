@@ -95,6 +95,9 @@ N11_FEED_CONFIG: dict[str, Any] = {**TRENDYOL_FEED_CONFIG, "url_hosts": ["n11.co
 #: PttAVM (karar 0241): ayni kurallar.
 PTTAVM_FEED_CONFIG: dict[str, Any] = {**TRENDYOL_FEED_CONFIG, "url_hosts": ["pttavm.com"]}
 
+#: Pazarama (karar 0242): ayni kurallar.
+PAZARAMA_FEED_CONFIG: dict[str, Any] = {**TRENDYOL_FEED_CONFIG, "url_hosts": ["pazarama.com"]}
+
 
 @dataclass(frozen=True)
 class IntakeSource:
@@ -115,6 +118,9 @@ SOURCES: dict[str, IntakeSource] = {
     "n11": IntakeSource("n11collect", "n11", "n11", "n11 yonetici toplamasi", N11_FEED_CONFIG),
     "pttavm": IntakeSource(
         "pttcollect", "pttavm", "pttavm", "PttAVM yonetici toplamasi", PTTAVM_FEED_CONFIG
+    ),
+    "pazarama": IntakeSource(
+        "pzrcollect", "pazarama", "pazarama", "Pazarama yonetici toplamasi", PAZARAMA_FEED_CONFIG
     ),
 }
 
