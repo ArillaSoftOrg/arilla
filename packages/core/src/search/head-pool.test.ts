@@ -1,6 +1,13 @@
 import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
-import { candidateCtes, headPoolCondition, headPoolKey, headPoolMode } from "./text-match.ts";
+import {
+  candidateCtes,
+  headPoolCondition,
+  headPoolKey,
+  headPoolMode,
+  isHeadPoolFresh,
+  resetHeadPoolFreshCache,
+} from "./text-match.ts";
 
 const dialect = new PgDialect();
 const render = (slots: string[][], filters = {}, options = {}) =>
@@ -31,11 +38,13 @@ describe("candidateCtes with a head pool key", () => {
     expect(render([["kulaklik"]])).not.toContain("search_head_pool");
   });
 
-  it("reads the pool and guards the trigram branch for a pure head query", () => {
+  it("reads only the pool for a pure head query with a known fresh key", () => {
     const text = render([["kulaklik"]], {}, { headPoolKey: key });
     expect(text).toContain("search_head_pool hp");
     expect(text).toContain("ORDER BY hp.rank");
-    expect(text).toContain("AND NOT EXISTS (SELECT 1 FROM search_head_pool_key hk");
+    // 0236 eki: koruma dali (NOT EXISTS) yok; planlayiciyi kotu plana itiyordu.
+    expect(text).not.toContain("search_head_pool_key");
+    expect(text).not.toContain("<% ");
   });
 
   it("does not use the pool when the query adds conditions or has several slots", () => {
@@ -51,5 +60,12 @@ describe("candidateCtes with a head pool key", () => {
     expect(render([["kablosuz"], ["kulaklik"]], {}, { headPoolKey: key })).not.toContain(
       "search_head_pool",
     );
+  });
+});
+
+describe("fresh pool cache (decision 0236 addendum)", () => {
+  it("treats unknown keys as not fresh until loaded", () => {
+    resetHeadPoolFreshCache();
+    expect(isHeadPoolFresh(headPoolKey(["kulaklik"]))).toBe(false);
   });
 });
