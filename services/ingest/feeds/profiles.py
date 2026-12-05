@@ -52,6 +52,8 @@ PROFILE_SOURCES: dict[str, str] = {
     "n11collect:n11": "n11",
     "pttcollect:pttavm": "pttavm",
     "pzrcollect:pazarama": "pazarama",
+    "grtcollect:gratis": "gratis",
+    "rsmcollect:rossmann": "rossmann",
 }
 
 

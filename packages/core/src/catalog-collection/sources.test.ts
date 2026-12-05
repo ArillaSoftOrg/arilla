@@ -35,8 +35,18 @@ describe("kaynak kaydi (karar 0230)", () => {
       n11: 8,
       pttavm: 8,
       pazarama: 8,
+      gratis: 8,
+      rossmann: 8,
     });
-    expect(SCHEDULED_SOURCES).toEqual(["hepsiburada", "trendyol", "n11", "pttavm", "pazarama"]);
+    expect(SCHEDULED_SOURCES).toEqual([
+      "hepsiburada",
+      "trendyol",
+      "n11",
+      "pttavm",
+      "pazarama",
+      "gratis",
+      "rossmann",
+    ]);
     expect(isBrowserMethod("server_api")).toBe(false);
     expect(isBrowserMethod("server_feed")).toBe(false);
   });

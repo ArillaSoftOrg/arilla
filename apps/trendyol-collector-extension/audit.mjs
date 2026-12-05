@@ -30,6 +30,8 @@ const SITES = [
   "https://www.n11.com",
   "https://www.pttavm.com",
   "https://www.pazarama.com",
+  "https://www.gratis.com",
+  "https://www.rossmann.com.tr",
 ];
 const scripts = manifest.content_scripts ?? [];
 const captures = scripts.slice(0, SITES.length);
