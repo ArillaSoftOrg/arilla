@@ -95,6 +95,17 @@ describe("Pazarama cikaricisi", () => {
     expect(product(1234, discounted).items).toEqual([]);
   });
 
+  it("urun: en dusuk fiyat rozetinde asil fiyat kirmizi ogeden okunur", () => {
+    const dom = el("", {
+      "p.text-lg.font-bold.text-red-600": [el("29.999,00 TL")],
+      '[data-testid="product-card-discount"]': [el("", { "div.text-4xl": [el("28.799,04 TL")] })],
+    });
+    expect(product(28799.04, dom).items[0]).toMatchObject({
+      priceMinor: 2999900,
+      basketPriceMinor: 2879904,
+    });
+  });
+
   it("verisiz sayfa kosuyu durdurur", () => {
     expect(listing([]).structureFound).toBe(false);
     expect(pazaramaMoney("12 x 4.399,76 TL")).toBeNull();

@@ -169,7 +169,13 @@ function productPage(input: PazaramaInputs, url: string, product: Json): Extract
   const discount = all(input.dom, '[data-testid="product-card-discount"]')[0];
   const basket = discount ? pazaramaMoney(leafText(discount, "div.text-4xl")[0]) : null;
   const price = pricing(
-    pazaramaMoney(all(input.dom, "p.text-4xl")[0]?.textContent?.trim()),
+    pazaramaMoney(
+      (
+        all(input.dom, "p.text-4xl")[0] ??
+        // "Son N Gunun En Dusuk Fiyati" rozetli urunde asil fiyat bu ogededir.
+        all(input.dom, "p.text-lg.font-bold.text-red-600")[0]
+      )?.textContent?.trim(),
+    ),
     basket,
     Boolean(discount),
   );

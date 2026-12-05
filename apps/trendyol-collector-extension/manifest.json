@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ManiCepte katalog toplayici (yonetici)",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Yoneticinin actigi Trendyol, n11, PttAVM, Pazarama, Gratis ya da Rossmann urun/liste sayfasindaki veriyi okur ve ManiCepte yonetim sayfasina aktarir. Ag istegi atmaz (karar 0118); zamanlanmis kosuda yonetim sayfasinin istedigi sayfalari yoneticinin tarayicisinda tek sekmede acar (karar 0221).",
   "permissions": ["storage"],
   "background": { "service_worker": "scheduler.js" },
