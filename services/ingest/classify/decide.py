@@ -40,6 +40,7 @@ from classify.taxonomy import (
     MACHINERY_WORDS,
 )
 from classify.text import fold, words
+from resolve.normalize import strip_accents
 
 #: Kaynak adi tam bir bilgisayari ("Masaüstü Bilgisayar", "All-in-One Monitor PC") soyluyorsa
 #: baslikteki donanim ozellikleri ("512GB SSD") urunu parca dalina (depolama, bilesen) indirmez;
@@ -61,6 +62,26 @@ _CAPACITY = re.compile(r"(?<![a-z0-9])\d+ ?(?:gb|tb)(?![a-z0-9])")
 def _spec_sheet(title: str) -> bool:
     """Baslik iki ayri kapasite sayar (RAM + depolama: "16GB 512GB"): tam bilgisayar ozellik listesi."""
     return len(_CAPACITY.findall(fold(title))) >= 2
+
+
+#: Dizustu ve cep telefonu kaynaklarinda urunun turunu SOYLEMEYEN baslik parcalari: paket/hediye
+#: ekleri ("+ Canta", "(Kulaklik Hediyeli)", "- ... Hediye"), "notebook" (kirtasiye defteri sanilir)
+#: ve telefon markasi "Hiking" (kamp urunu sanilir). Yalnizca baslik kanitindan cikarilir.
+_DEVICE_NOISE = {
+    "elektronik/bilgisayar/dizustu": re.compile(
+        r"\+[^+()]{0,20}?canta[a-z]*|\([^()]*hediye[^()]*\)|(?<![a-z0-9])notebook(?![a-z0-9])"
+    ),
+    "elektronik/telefon/cep-telefonu": re.compile(
+        r"\([^()]*hediye[^()]*\)| - [^()]*?hediye(?:li)?|(?<![a-z0-9])hiking(?![a-z0-9])"
+    ),
+}
+
+
+def _evidence_title(title: str, src: "SourceVerdict | None") -> str:
+    noise = _DEVICE_NOISE.get(src.path or "") if src is not None else None
+    if noise is None or src.status == "rejected":
+        return title
+    return noise.sub(" ", strip_accents(title).lower())
 
 
 ENDUSTRIYEL ="ev-yasam/yapi-market/endustriyel"
@@ -263,8 +284,8 @@ def _title_device(path: str | None, evidence: TitleEvidence) -> bool:
 def _category(facts: ProductFacts) -> Verdict:
     if facts.kept_category_path is not None:
         return facts.kept_category_path, "existing", 100, None
-    evidence = title_evidence(facts.title)
     src = facts.source
+    evidence = title_evidence(_evidence_title(facts.title, src))
     if src is not None and src.status == "rejected":
         src = None
     if src is not None and src.path is not None:
