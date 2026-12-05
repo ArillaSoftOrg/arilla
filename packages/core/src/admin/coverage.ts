@@ -304,14 +304,15 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
       "chat_turn",
       "chat_turn_event",
       "chat_turn_result",
+      "chat_turn_metric",
     ],
     status: "visible",
     adminPaths: ["/yonetim/ai"],
     gaps: [
-      { signal: "Tur sonucu (yanıt, netleştirme, sağlayıcı hatası)", status: "unmeasured" },
       {
-        signal: "Tur kaydı, olay günlüğü ve sonuç snapshot'ı (0233, bayrak kapalı; panel yok)",
-        status: "unmeasured",
+        // Karar 0244: gecikme, cagri ve token `/yonetim/ai` kartinda; icerik bilerek gosterilmez.
+        signal: "Tur olay günlüğü ve snapshot içeriği (0233; panelde yalnızca sayısal metrikler)",
+        status: "data_no_ui",
       },
       { signal: "Sohbet ve anlık yorum kota reddi (Redis, kalıcı değil)", status: "unmeasured" },
     ],

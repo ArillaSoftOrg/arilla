@@ -272,6 +272,9 @@ export class GeminiClient implements LlmClient {
     for (let attempt = 1; ; attempt++) {
       let error: LlmError;
       let waitHint: number | null = null;
+      // Karar 0244 (0b): deneme basina sure; `api_usage.latency_ms`a yazilir.
+      const startedAt = performance.now();
+      const latencyMs = () => Math.round(performance.now() - startedAt);
       try {
         const response = await this.fetchImpl(GEMINI_INTERACTIONS_URL, {
           method: "POST",
@@ -287,24 +290,29 @@ export class GeminiClient implements LlmClient {
           try {
             payload = await response.json();
           } catch {
-            this.report(onCall, { httpStatus: response.status, usage: null });
+            this.report(onCall, {
+              httpStatus: response.status,
+              usage: null,
+              latencyMs: latencyMs(),
+            });
             throw new LlmError("malformed_response", response.status);
           }
           // Kullanim, cikti sonradan reddedilse (incomplete, gecersiz JSON) bile kaydedilir.
           this.report(onCall, {
             httpStatus: response.status,
             usage: isRecord(payload) && "usage" in payload ? parseUsage(payload.usage) : null,
+            latencyMs: latencyMs(),
           });
           return payload;
         }
-        this.report(onCall, { httpStatus: response.status, usage: null });
+        this.report(onCall, { httpStatus: response.status, usage: null, latencyMs: latencyMs() });
         waitHint = retryAfterMs(response.headers.get("retry-after"));
         const detail = response.status === 400 ? await clientErrorDetail(response) : null;
         await discard(response);
         error = errorForStatus(response.status, detail);
       } catch (caught) {
         if (caught instanceof LlmError) throw caught;
-        this.report(onCall, { httpStatus: null, usage: null });
+        this.report(onCall, { httpStatus: null, usage: null, latencyMs: latencyMs() });
         const name = (caught as { name?: unknown } | null)?.name;
         // Ham hata (adres, ic mesaj) tasinmaz; yalnizca sinifi.
         error = new LlmError(

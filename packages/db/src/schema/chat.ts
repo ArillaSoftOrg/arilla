@@ -202,3 +202,19 @@ export const chatTurnResult = pgTable(
   },
   (t) => [primaryKey({ columns: [t.turnId, t.viewKey] })],
 );
+
+export type ChatTurnMetricKind = "turn" | "action" | "view";
+
+/** 0134 (karar 0244): tur basina asama sureleri ve model cagrisi; yalniz sayi. */
+export const chatTurnMetric = pgTable("chat_turn_metric", {
+  id: bigint("id", { mode: "number" }).generatedAlwaysAsIdentity().primaryKey(),
+  kind: text("kind").$type<ChatTurnMetricKind>().notNull(),
+  turnId: uuid("turn_id"),
+  route: text("route"),
+  outcome: text("outcome"),
+  stageMs: jsonb("stage_ms").$type<Record<string, number>>().notNull().default({}),
+  modelCalls: smallint("model_calls").notNull().default(0),
+  inputTokens: integer("input_tokens").notNull().default(0),
+  outputTokens: integer("output_tokens").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

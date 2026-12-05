@@ -6,7 +6,7 @@
  * search↔0040 (`search_query_day`), ops↔0041 (`job_run`),
  * search↔0044 (`query_interpretation`), email-setting↔0120, search-rules↔0122, catalog-publish-setting↔0126, category-facet-profile↔0129, search-head-pool↔0130.
  * feedback↔0032, forms↔0043, chat↔0054 (+0055 `chat_result_feedback`, +0057 `chat_attachment`,
- * +0128 `chat_turn`, `chat_turn_event`, `chat_turn_result`),
+ * +0128 `chat_turn`, `chat_turn_event`, `chat_turn_result`, +0134 `chat_turn_metric`),
  * trends↔0056 (`trend`, `trend_product`), ai-eval↔0060, data-intelligence↔0064,
  * external-category↔0096 (+0097 tohum verisi), tracking↔0080, collection↔0070, pricing↔0067, feed↔0065, 0066 (yeni tablolar; 0065'in `seller`/`canonical_variant` ve offer/offer_variant
  * kolonlari catalog.ts'de, `ingest_run` kolonlari attribution.ts'dedir).

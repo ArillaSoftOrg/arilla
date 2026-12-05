@@ -15,6 +15,7 @@ import { loadLexiconCached } from "../search/lexicon-cache.ts";
 import type { SearchResultItem } from "../search/result-types.ts";
 import type { SortMode } from "../search/types.ts";
 import type { SearchIntent } from "./contract.ts";
+import { recordTurnMetric } from "./metrics.ts";
 import {
   CHAT_RESULT_LIMIT,
   type IntentSearchResult,
@@ -302,6 +303,7 @@ export async function loadTurnSearch(
   }
   const turn = await ensureTurn(db, input.conversationId, input.assistantSeq - 1);
   const viewKey = viewKeyOf(input.tab, input.page ?? 1);
+  const startedAt = performance.now();
   const sleep = options.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)));
   const deadline = Date.now() + Math.max(0, options.maxWaitMs ?? 20_000);
   for (;;) {
@@ -318,6 +320,16 @@ export async function loadTurnSearch(
       options,
     );
     if (res.status === "ready") {
+      if (res.computed) {
+        // Karar 0244: aramayi bu istek kostu; ilk sonuca kadar gecen sure.
+        await recordTurnMetric(db, {
+          kind: "view",
+          turnId: turn.id,
+          route: input.tab,
+          outcome: res.snapshot.outcome,
+          stageMs: { search: Math.round(performance.now() - startedAt) },
+        });
+      }
       const lexicon = await loadLexiconCached(db);
       return {
         result: searchResultFromSnapshot(res.snapshot, intentNotes(input.intent, lexicon)),
