@@ -102,7 +102,9 @@ export type IntentV2Skip =
   | "actor_limited"
   | "provider_error"
   | "invalid"
-  | "error";
+  | "error"
+  /** Plan F6: yalniz saklanmis yorum istendi ve yok (model cagrilmadi). */
+  | "stored_only";
 
 export type IntentV2Resolution =
   | { source: "stored" | "realtime"; plan: IntentSearchPlan; reasons: RouteReason[] }
@@ -121,6 +123,11 @@ export interface IntentV2Options {
   altTerms?: boolean;
   /** Testler icin; varsayilan surec ici sozluk onbellegi. */
   lexicon?: readonly LexiconEntry[];
+  /**
+   * Plan F6 (karar 0248): yalniz SAKLANMIS (onceden dogrulanmis) yorum kullanilir; model CAGRILMAZ.
+   * Sohbet turunun cagri butcesi (0234) bu yolla asilmaz.
+   */
+  storedOnly?: boolean;
 }
 
 const SINGLE_FLIGHT_TTL_MS = 10_000;
@@ -294,6 +301,8 @@ export async function resolveIntentV2(
         ? { source: "stored", plan, reasons: ["cache_hit"] }
         : { source: "none", skip: "already_interpreted", reasons: ["cache_hit"] };
     }
+
+    if (options.storedOnly) return { source: "none", skip: "stored_only", reasons: [] };
 
     const route = decideRoute(analyzeLocally(fromRawQuery(query), lexicon), {
       eligible: true,

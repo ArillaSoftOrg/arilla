@@ -20,6 +20,7 @@ import {
   type Relaxation,
   searchWithFallback,
 } from "../search/fallback/index.ts";
+import { applyIntentV2 } from "../search/intent-v2-realtime.ts";
 import type { LexiconEntry } from "../search/lexicon.ts";
 import { loadLexiconCached } from "../search/lexicon-cache.ts";
 import { foldTurkish } from "../search/normalize.ts";
@@ -28,6 +29,7 @@ import { prepareSearchFilters, serveSemantic } from "../search/search-domain.ts"
 import { scheduleSemanticShadow } from "../search/semantic/shadow.ts";
 import type { QueryFilters, QueryObject, SortMode } from "../search/types.ts";
 import type { SearchIntent } from "./contract.ts";
+import { isChatContextV2Enabled } from "./interpreter.ts";
 
 /** Sohbet sonuc blogunda her sekmede gosterilen en fazla urun sayisi; hepsi ayni sayfada asagiya dizilir. */
 export const CHAT_RESULT_LIMIT = 30;
@@ -160,10 +162,18 @@ export async function searchByIntent(
 ): Promise<IntentSearchResult> {
   const lexicon = options.lexicon ?? (await loadLexiconCached(db));
   // Karar 0190: metin kaynakli kesin kategori katalogda dogrulanir (yoksa ipucu); /ara ile ayni adim.
-  const parsed = await prepareSearchFilters(db, {
+  let parsed = await prepareSearchFilters(db, {
     ...intentToQueryObject(intent, lexicon),
     ...(options.sort ? { sort: options.sort } : {}),
   });
+  // Plan F6 (karar 0248): saklanmis, dogrulanmis IntentV2 yorumu yalniz BOS filtre alanlarini
+  // doldurur (`applyIntentPlan`, H kipi). Model cagrilmaz (0234 cagri butcesi); hata aramayi etkilemez.
+  if (isChatContextV2Enabled() && intent.query.trim() !== "") {
+    const v2 = await applyIntentV2(db, intent.query, parsed, { storedOnly: true, lexicon }).catch(
+      () => null,
+    );
+    if (v2?.applied) parsed = v2.parsed;
+  }
   const timeoutMs = Math.max(1, Math.floor(options.timeoutMs ?? INTENT_SEARCH_TIMEOUT_MS));
   let outcome: FallbackSearchOutcome;
   try {

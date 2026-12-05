@@ -161,6 +161,34 @@ describe("resolveIntentV2 / applyIntentV2 (gercek Postgres)", () => {
     expect(again.parsed.filters.brand_exclude).toEqual(["xiaomi"]);
   });
 
+  it("storedOnly (sohbet, karar 0248): saklanmis yorum uygulanir, yoksa model CAGRILMAZ", async () => {
+    const text = q("saklimi");
+    const { client, calls } = fakeClient(() => ({
+      kind: "value",
+      value: excludedBrandReply(text),
+    }));
+    const missing = await applyIntentV2(getTestDb(), text, parsedOf(), {
+      ...base,
+      client,
+      storedOnly: true,
+    });
+    expect(calls).toHaveLength(0);
+    expect(missing.applied).toBe(false);
+    expect((await rows(normalizeQueryText(text))).qi).toHaveLength(0);
+
+    // Arama turu yorumu sakladiktan sonra sohbet ayni yorumu cagrisiz kullanir.
+    await applyIntentV2(getTestDb(), text, parsedOf(), { ...base, client });
+    expect(calls).toHaveLength(1);
+    const stored = await applyIntentV2(getTestDb(), text, parsedOf(), {
+      ...base,
+      client,
+      storedOnly: true,
+    });
+    expect(calls).toHaveLength(1);
+    expect(stored.source).toBe("stored");
+    expect(stored.parsed.filters.brand_exclude).toEqual(["xiaomi"]);
+  });
+
   it("deterministik filtre ezilmez", async () => {
     const text = q("ezme");
     const { client } = fakeClient(() => ({ kind: "value", value: excludedBrandReply(text) }));
