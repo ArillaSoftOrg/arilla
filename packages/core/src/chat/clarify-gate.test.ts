@@ -155,3 +155,81 @@ describe("gateTurn", () => {
     expect(refine.action).toBe("kept");
   });
 });
+
+describe("model suggested question (plan F2, C)", () => {
+  const suggest = (
+    facet: "use_case" | "style" | "type",
+    labels: string[],
+    intent: Record<string, unknown> = {},
+  ): ModelTurn => ({
+    action: "search",
+    message: "Arıyorum.",
+    intent: { reset: false, clear: false, remove: [], query: "laptop", ...intent },
+    suggestedQuestion: {
+      facet,
+      question: {
+        id: `model_${facet}`,
+        title: "Ne için kullanacaksın?",
+        options: labels.map((label) => ({ label, value: label.toLowerCase() })),
+        allowCustomAnswer: true,
+        skippable: true,
+      },
+    },
+  });
+
+  it("asks the model's use-case question on a broad new search (dizüstü bilgisayar)", () => {
+    const turn = suggest("use_case", ["Oyun", "Ofis", "Okul", "Tasarım"]);
+    const result = gateTurn({ turn, request: request("dizüstü bilgisayar"), profile, mode: "on" });
+    expect(result.action).toBe("asked_model");
+    expect(result.turn.action).toBe("clarify");
+    if (result.turn.action === "clarify") expect(result.turn.question.id).toBe("model_use_case");
+  });
+
+  it("asks a type question without a category profile (hediye)", () => {
+    const turn = suggest("type", ["Takı", "Parfüm", "Elektronik", "Kitap"], { query: "hediye" });
+    const result = gateTurn({ turn, request: request("hediye"), profile: null, mode: "on" });
+    expect(result.action).toBe("asked_model");
+  });
+
+  it("asks a use-case question for parfüm", () => {
+    const turn = suggest("use_case", ["Günlük", "Özel gün", "Hediye"], { query: "parfüm" });
+    const result = gateTurn({ turn, request: request("parfüm"), profile: null, mode: "on" });
+    expect(result.action).toBe("asked_model");
+  });
+
+  it("never asks for an exact product (iphone 15 128 gb)", () => {
+    const turn = suggest("use_case", ["Oyun", "Fotoğraf", "Günlük"], {
+      query: "iphone 15",
+      brand: "Apple",
+      attributes: { storage: "128 gb" },
+      size: "128 gb",
+    });
+    const result = gateTurn({ turn, request: request("iphone 15 128 gb"), profile, mode: "on" });
+    expect(result.action).toBe("kept");
+    expect(result.turn.action).toBe("search");
+  });
+
+  it("drops the use-case suggestion when the user already gave a purpose", () => {
+    const turn = suggest("use_case", ["Oyun", "Ofis", "Okul", "Tasarım"]);
+    const result = gateTurn({
+      turn,
+      request: request("oyun için laptop"),
+      profile: null,
+      mode: "on",
+    });
+    expect(result.action).not.toBe("asked_model");
+  });
+
+  it("does not ask on a refinement of the current search", () => {
+    const turn = suggest("use_case", ["Oyun", "Ofis", "Okul", "Tasarım"]);
+    const result = gateTurn({
+      turn,
+      request: request("daha hafif olsun", {
+        currentIntent: { query: "laptop" } as InterpretRequest["currentIntent"],
+      }),
+      profile,
+      mode: "on",
+    });
+    expect(result.action).not.toBe("asked_model");
+  });
+});
