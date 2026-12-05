@@ -582,6 +582,57 @@ export const HEAD_POOL_MAX_AGE_HOURS = 72;
 
 export type HeadPoolMode = "off" | "on";
 
+/**
+ * Taze havuz anahtarlari (karar 0236 eki). Havuz dali yalniz BILINEN taze anahtarda kurulur; havuzu
+ * olmayan tek slotlu sorgu (or. "galaxy s24") SQL'i birebir eski haliyle calistirir. Onceki surum
+ * havuz olmasa da `NOT EXISTS(taze)` korumasiyla trigram dalini sariyordu; planlayici bu InitPlan
+ * yuzunden kotu plana dusuyordu (uretim: "galaxy s24" 2,3 -> 13,3 sn, olculdu 5 Ara).
+ *
+ * Surec onbellegi: anahtar -> kurulma zamani, en cok `HEAD_POOL_FRESH_TTL_MS` eski. Yukleme hatasi
+ * bos kume demektir (trigram dali). Gece isi ayni islemde DELETE+INSERT yapar; okuyucu eski ya da
+ * yeni havuzu gorur, bos havuz gormez.
+ */
+export const HEAD_POOL_FRESH_TTL_MS = 5 * 60_000;
+let freshPools: { loadedAt: number; builtAt: Map<string, number> } | null = null;
+let freshLoading: Promise<void> | null = null;
+
+/** Yalniz testler icin. */
+export function resetHeadPoolFreshCache(): void {
+  freshPools = null;
+  freshLoading = null;
+}
+
+/** Bayrak aciksa ve onbellek eskiyse taze anahtarlari yukler (kisa, indeksli okuma). */
+export async function refreshHeadPoolFreshKeys(db: Database, now = Date.now()): Promise<void> {
+  if (headPoolMode() !== "on") return;
+  if (freshPools && now - freshPools.loadedAt < HEAD_POOL_FRESH_TTL_MS) return;
+  freshLoading ??= (async () => {
+    try {
+      const rows = await db.execute<{ key_hash: string; built: string }>(sql`
+        SELECT key_hash, (extract(epoch FROM built_at) * 1000)::bigint::text AS built
+          FROM search_head_pool_key
+         WHERE built_at > now() - make_interval(hours => ${HEAD_POOL_MAX_AGE_HOURS})
+           AND size_try + size_foreign > 0
+      `);
+      freshPools = {
+        loadedAt: Date.now(),
+        builtAt: new Map(rows.rows.map((row) => [row.key_hash, Number(row.built)])),
+      };
+    } catch {
+      freshPools = { loadedAt: Date.now(), builtAt: new Map() };
+    } finally {
+      freshLoading = null;
+    }
+  })();
+  await freshLoading;
+}
+
+/** Anahtarin taze havuzu var mi (onbellekten; yuklenmediyse hayir). */
+export function isHeadPoolFresh(key: string, now = Date.now()): boolean {
+  const built = freshPools?.builtAt.get(key);
+  return built !== undefined && now - built < HEAD_POOL_MAX_AGE_HOURS * 3_600_000;
+}
+
 export function headPoolMode(
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): HeadPoolMode {
@@ -717,32 +768,20 @@ export function candidateCtes(
     // branch: 10*bolum + (1 siki | 2 bas isim/metinsiz/bulanik)
     const strictBranch = 10 * index + 1;
     const headBranch = 10 * index + 2;
-    const branch = (
-      kind: number,
-      condition: SQL | null,
-      cap: number = limit,
-      pool: "use" | "guard" | null = null,
-    ) => {
+    const branch = (kind: number, condition: SQL | null, cap: number = limit, pool = false) => {
       sequence += 1;
-      // Karar 0236: havuz dali bas isim kosulunu zaten saglar (gece hesabi); trigram dali yalniz
-      // taze havuz YOKKEN calisir. Iki kosul da tek seferlik (InitPlan) degerlendirilir.
-      const fresh = options.headPoolKey
-        ? sql`EXISTS (SELECT 1 FROM search_head_pool_key hk WHERE hk.key_hash = ${options.headPoolKey}
-            AND hk.built_at > now() - make_interval(hours => ${HEAD_POOL_MAX_AGE_HOURS}))`
-        : null;
+      // Karar 0236: havuz dali bas isim kosulunu zaten saglar (gece hesabi). Anahtar yalniz taze
+      // havuzu bilinen sorguda verilir (`isHeadPoolFresh`); trigram dali o zaman hic kurulmaz.
       const filter =
-        pool === "use" && fresh
-          ? sql` AND hp.key_hash = ${options.headPoolKey} AND hp.part = ${index} AND ${fresh}`
-          : pool === "guard" && fresh
-            ? sql`${condition ? sql` AND ${condition}` : sql``} AND NOT ${fresh}`
-            : condition
-              ? sql` AND ${condition}`
-              : sql``;
-      const source =
-        pool === "use"
-          ? sql`search_head_pool hp CROSS JOIN LATERAL (SELECT p0.* FROM product p0 WHERE p0.id = hp.product_id OFFSET 0) p`
-          : sql`product p`;
-      const order = pool === "use" ? sql` ORDER BY hp.rank` : sql``;
+        pool && options.headPoolKey
+          ? sql` AND hp.key_hash = ${options.headPoolKey} AND hp.part = ${index}`
+          : condition
+            ? sql` AND ${condition}`
+            : sql``;
+      const source = pool
+        ? sql`search_head_pool hp CROSS JOIN LATERAL (SELECT p0.* FROM product p0 WHERE p0.id = hp.product_id OFFSET 0) p`
+        : sql`product p`;
+      const order = pool ? sql` ORDER BY hp.rank` : sql``;
       const demoted =
         options.demotedTitlePredicate ??
         (options.demotedTitlePattern ? accessoryHeadMatch(options.demotedTitlePattern) : null);
@@ -799,10 +838,7 @@ export function candidateCtes(
       !options.excludedTitlePredicate &&
       !options.excludedTitlePattern;
     for (const { condition, cap } of headConditions) {
-      if (pooled) {
-        branches.push(branch(headBranch, condition, cap, "use"));
-        branches.push(branch(headBranch, condition, cap, "guard"));
-      } else branches.push(branch(headBranch, condition, cap));
+      branches.push(branch(headBranch, condition, cap, Boolean(pooled)));
     }
   });
   return sql`
