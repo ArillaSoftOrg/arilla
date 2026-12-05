@@ -192,7 +192,7 @@ export function ExtensionRelayClient({
     });
     append(
       res.ok
-        ? `Zamanlanmış koşu kapandı (${complete ? "tamamlandı" : "yarıda kaldı"}): ${res.data.uniqueRecords} benzersiz ürün.`
+        ? `Zamanlanmış koşu kapandı (${complete ? "tamamlandı" : "yarıda kaldı"}): ${res.data.uniqueRecords} benzersiz ürün (kategori yolu ${res.data.recordsWithCategoryPath}, özellik ${res.data.recordsWithAttributes}, barkod ${res.data.recordsWithGtin}; atlanan sayfa ${res.data.failedUnits}).`
         : `Kapatılamadı: ${res.data?.error ?? res.status}`,
     );
     if (res.ok) {
