@@ -4,8 +4,11 @@ import {
   type AiUsageRow,
   ANALYTICS_WINDOWS,
   addCost,
+  type ChatLatencyRow,
+  type ChatStageRow,
   emptyCostSummary,
   getAiOperationsOverview,
+  getChatLatencyOverview,
   hasCapability,
   type ProviderCap,
 } from "@arilla/core";
@@ -30,6 +33,7 @@ import {
   formatCost,
   formatCount,
   formatDateTime,
+  formatDuration,
   formatPercent,
   hrefWith,
   interpretationStatusLabel,
@@ -41,6 +45,10 @@ const PATH = "/yonetim/ai";
 
 function operationLabel(operation: string): string {
   return AI_OPERATIONS[operation]?.label ?? operation;
+}
+
+function turnKindLabel(kind: ChatLatencyRow["kind"]): string {
+  return kind === "turn" ? "Model turu" : kind === "action" ? "Modelsiz aksiyon" : "Sonuç araması";
 }
 
 function windowLabel(days: number): string {
@@ -59,7 +67,9 @@ export default async function AiOperationsPage({
 }) {
   const { user, actor } = await requireCapability("ai.read");
   const params = await searchParams;
-  const overview = await getAiOperationsOverview(getDatabase(), actor, { days: params.gun });
+  const db = getDatabase();
+  const overview = await getAiOperationsOverview(db, actor, { days: params.gun });
+  const latency = await getChatLatencyOverview(db, overview.days);
   const totals = overview.usage.reduce(addCost, emptyCostSummary());
   const cost = formatCost(totals);
   const paid = totals.calls - totals.cacheHits;
@@ -271,11 +281,64 @@ export default async function AiOperationsPage({
                 (row) =>
                   [`Yanıt: ${chatKindLabel(row.kind)}`, formatCount(row.count)] as [string, string],
               ),
-              ["Tur sonucu (hata, netleştirme oranı)", <DataBasis key="t" kind="unmeasured" />],
             ]}
           />
         </Panel>
       </div>
+
+      <Panel
+        id="gecikme"
+        title="Sohbet gecikmesi ve model kullanımı"
+        description={`Tur başına süre, çağrı ve token (karar 0244). Model çağrısı HTTP süresi: p50 ${formatDuration(latency.modelCall.p50)} · p95 ${formatDuration(latency.modelCall.p95)} · p99 ${formatDuration(latency.modelCall.p99)} (${formatCount(latency.modelCall.count)} çağrı).`}
+        flush={latency.rows.length > 0}
+      >
+        <DataTable<ChatLatencyRow>
+          rows={latency.rows}
+          rowKey={(row) => `${row.kind}|${row.route ?? ""}`}
+          stack
+          empty={<EmptyPanel title="Bu aralıkta ölçülmüş tur yok" />}
+          columns={[
+            { key: "kind", header: "Tür", cell: (row) => turnKindLabel(row.kind) },
+            { key: "route", header: "Rota", cell: (row) => row.route ?? "—" },
+            { key: "n", header: "Tur", numeric: true, cell: (row) => formatCount(row.count) },
+            { key: "p50", header: "p50", numeric: true, cell: (row) => formatDuration(row.p50) },
+            { key: "p95", header: "p95", numeric: true, cell: (row) => formatDuration(row.p95) },
+            { key: "p99", header: "p99", numeric: true, cell: (row) => formatDuration(row.p99) },
+            {
+              key: "calls",
+              header: "Çağrı/tur",
+              numeric: true,
+              cell: (row) => row.avgModelCalls.toLocaleString("tr-TR"),
+            },
+            {
+              key: "tin",
+              header: "Girdi token/tur",
+              numeric: true,
+              cell: (row) => formatCount(row.avgInputTokens),
+            },
+            {
+              key: "tout",
+              header: "Çıktı token/tur",
+              numeric: true,
+              cell: (row) => formatCount(row.avgOutputTokens),
+            },
+          ]}
+        />
+        {latency.stages.length > 0 ? (
+          <DataTable<ChatStageRow>
+            rows={latency.stages}
+            rowKey={(row) => row.stage}
+            stack
+            columns={[
+              { key: "stage", header: "Model turu aşaması", cell: (row) => row.stage },
+              { key: "n", header: "Ölçüm", numeric: true, cell: (row) => formatCount(row.count) },
+              { key: "p50", header: "p50", numeric: true, cell: (row) => formatDuration(row.p50) },
+              { key: "p95", header: "p95", numeric: true, cell: (row) => formatDuration(row.p95) },
+              { key: "p99", header: "p99", numeric: true, cell: (row) => formatDuration(row.p99) },
+            ]}
+          />
+        ) : null}
+      </Panel>
 
       <Panel
         id="gunluk"
@@ -308,8 +371,9 @@ export default async function AiOperationsPage({
       </p>
 
       <Notice title="Ölçülmeyenler">
-        Gecikme, çağrı sonucu (başarılı/hata), girdi/çıktı token ayrımı ve Redis kota reddi
-        saklanmıyor; gerçek fatura sağlayıcının dökümündedir. Bunlar telemetri kararı ister (Faz E).
+        Sohbet dışı işlemlerde gecikme ile girdi/çıktı token ayrımı, çağrı sonucu (başarılı/hata) ve
+        Redis kota reddi saklanmıyor; gerçek fatura sağlayıcının dökümündedir. Bunlar telemetri
+        kararı ister (Faz E).
       </Notice>
     </div>
   );
