@@ -37,6 +37,25 @@ export interface QueryToken {
 
 export { VARIANT_WORDS };
 
+/**
+ * Tek basina urunu ayirt etmeyen genel bas isimler (karar 0250): "cim bicme makinesi" aramasinda
+ * yalniz "makinesi" tutan urun (kahve makinesi) ilgili degildir. Katlanmis, cekimli bicimler.
+ */
+export const GENERIC_HEAD_WORDS: ReadonlySet<string> = new Set([
+  "makine",
+  "makinesi",
+  "makina",
+  "makinasi",
+  "cihaz",
+  "cihazi",
+  "alet",
+  "aleti",
+]);
+
+export function isGenericToken(token: QueryToken): boolean {
+  return token.kind === "word" && GENERIC_HEAD_WORDS.has(token.value);
+}
+
 export const UNIT_WORDS: ReadonlySet<string> = new Set([
   "gb",
   "tb",

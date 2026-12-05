@@ -14,7 +14,7 @@
  */
 import { headTypeToken } from "../semantic/product-type.ts";
 import type { QueryFilters } from "../types.ts";
-import { isSpecToken, type QueryToken, slotsOf } from "./analyze.ts";
+import { isGenericToken, isSpecToken, type QueryToken, slotsOf } from "./analyze.ts";
 import type { Relaxation, SearchQuery, SearchStageId } from "./types.ts";
 
 export interface PlannedStage {
@@ -97,7 +97,9 @@ export function tokenLadder(
       // Bas isim guvenilir bir urun turuyse (karar 0214) nitelikler asamali birakilir: tur ve ona en
       // yakin niteleyiciler en son gider. 6 kelimeden dogrudan tek kelimeye dusulmez.
       const typed = typeToken !== null && head.value.split(" ").includes(typeToken);
-      if (typed && current.length > 2) {
+      // Genel bas isim ("makinesi") tek basina aranmaz; niteleyiciyle birlikte daraltilir (karar 0250).
+      const generic = isGenericToken(head);
+      if ((typed || generic) && current.length > 2) {
         for (const size of qualifierSizes(current.length)) {
           const kept = nearestToHead(current, size);
           const dropped = current.filter((token) => !kept.includes(token));
@@ -109,12 +111,14 @@ export function tokenLadder(
         }
       }
       const dropped = current.slice(0, -1).map((token): Relaxation => `token:${token.value}`);
-      steps.push({
-        id: "head_only",
-        tokens: [head],
-        relaxed: dropped,
-        ...(typed ? { essential: true } : {}),
-      });
+      if (!generic) {
+        steps.push({
+          id: "head_only",
+          tokens: [head],
+          relaxed: dropped,
+          ...(typed ? { essential: true } : {}),
+        });
+      }
     }
   }
   return steps;
