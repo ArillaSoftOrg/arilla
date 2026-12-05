@@ -91,15 +91,73 @@ describe("clarify gate (plan F2)", () => {
     expect(await loadFacetProfile(db, `${run}yok`)).toBeNull();
   });
 
-  async function turnFor(text: string) {
+  async function turnFor(text: string, interpreter: ChatInterpreter = asking) {
     const created = await createConversation(db, { userId, message: text });
     if (created.status !== "created") throw new Error(created.status);
     return processPendingTurn(db, {
       userId,
       conversationId: created.conversationId,
-      interpreter: asking,
+      interpreter,
     });
   }
+
+  /** Plan F2 (C): arama turunda soru onerisi veren sahte model (ek cagri yok). */
+  const suggesting = (query: string, brand: string | null = null): ChatInterpreter => ({
+    modelVersion: "test-model",
+    async interpret(_request, opts) {
+      opts?.onCall?.({ modelVersion: "test-model", httpStatus: 200, usage: USAGE });
+      return {
+        value: {
+          action: "search",
+          message: "Arıyorum.",
+          question: null,
+          intent: { reset: false, remove: [], query, brand },
+          suggested_question: {
+            facet: "use_case",
+            title: "Ne için kullanacaksın?",
+            options: [
+              { label: "Oyun", value: "oyun" },
+              { label: "Ofis", value: "ofis" },
+              { label: "Okul", value: "okul" },
+              { label: "Tasarım", value: "tasarim" },
+            ],
+          },
+        },
+        usage: USAGE,
+        modelVersion: "test-model",
+      };
+    },
+  });
+
+  it("asks the model's suggested use-case question on a broad search, with one call", async () => {
+    process.env.CHAT_CLARIFY_POLICY = "on";
+    const before = await withOwnerClient(async (c) =>
+      Number(
+        (await c.query("SELECT count(*) FROM api_usage WHERE user_id = $1", [userId])).rows[0]
+          .count,
+      ),
+    );
+    expect(await turnFor("dizüstü bilgisayar", suggesting("dizüstü bilgisayar"))).toMatchObject({
+      status: "answered",
+      action: "clarify",
+    });
+    const after = await withOwnerClient(async (c) =>
+      Number(
+        (await c.query("SELECT count(*) FROM api_usage WHERE user_id = $1", [userId])).rows[0]
+          .count,
+      ),
+    );
+    expect(after - before).toBe(1);
+  });
+
+  it("ignores the suggestion for an exact product", async () => {
+    process.env.CHAT_CLARIFY_POLICY = "on";
+    expect(
+      await turnFor(`${run} iphone 15 128 gb`, {
+        ...suggesting("iphone 15 128 gb", "Apple"),
+      }),
+    ).toMatchObject({ status: "answered", action: "search" });
+  });
 
   it("with the flag on, an exact product search is not interrupted by a model question", async () => {
     process.env.CHAT_CLARIFY_POLICY = "on";

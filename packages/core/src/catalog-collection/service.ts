@@ -635,6 +635,10 @@ export interface CoverageReport {
   itemsSeen: number;
   failedUnits: number;
   blockedUnits: number;
+  /** Alan dolulugu (karar 0244): tam kategori yolu, ozellik tablosu, barkod tasiyan kayit. */
+  recordsWithCategoryPath: number;
+  recordsWithAttributes: number;
+  recordsWithGtin: number;
   /** Sayfa tavaninda kesilen (son sayfa hala yeni urun getiriyordu) sorgu sayisi. */
   queriesCappedByPageLimit: number;
   /** Ilk sayfadan sonra sayfalama yeni urun getirmeyen sorgular: sayfalama dogrulanamadi. */
@@ -671,6 +675,9 @@ export async function coverageReport(
     .select({
       total: sql<number>`count(*)::int`,
       pending: sql<number>`count(*) FILTER (WHERE merged_at IS NULL)::int`,
+      withPath: sql<number>`count(*) FILTER (WHERE position(' > ' IN ${catalogIntakeRecord.categoryRaw}) > 0)::int`,
+      withAttributes: sql<number>`count(${catalogIntakeRecord.attributes})::int`,
+      withGtin: sql<number>`count(${catalogIntakeRecord.gtin})::int`,
     })
     .from(catalogIntakeRecord)
     .where(eq(catalogIntakeRecord.runId, runId));
@@ -683,6 +690,9 @@ export async function coverageReport(
     itemsSeen: units.reduce((s, u) => s + u.itemsFound, 0),
     failedUnits: units.filter((u) => u.status === "failed").length,
     blockedUnits: units.filter((u) => u.status === "blocked").length,
+    recordsWithCategoryPath: counts?.withPath ?? 0,
+    recordsWithAttributes: counts?.withAttributes ?? 0,
+    recordsWithGtin: counts?.withGtin ?? 0,
     queriesCappedByPageLimit: capped,
     queriesPaginationUnconfirmed: unconfirmed,
     productPages: units.filter((u) => u.kind === "product_page").length,

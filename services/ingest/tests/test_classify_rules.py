@@ -447,3 +447,37 @@ def test_ts_lexicon_fixture_matches_taxonomy() -> None:
         for r in lexicon_rows()
     ]
     assert json.loads(fixture.read_text(encoding="utf-8")) == want
+
+
+@pytest.mark.parametrize(
+    ("source_raw", "path", "title"),
+    [
+        ("Dizüstü Bilgisayar", "elektronik/bilgisayar/dizustu", "Dell 15 Ryzen 5 8GBRAM 512GBSSD + Çanta"),
+        ("Dizüstü Bilgisayar", "elektronik/bilgisayar/dizustu", "HP 250 G9 I5 8gb 512ssd Fdos Notebook"),
+        (
+            "Android Cep Telefonu",
+            "elektronik/telefon/cep-telefonu",
+            "Motorola Edge 70 512 GB Özel Seri (Moto Buds Kulaklık Hediyeli)",
+        ),
+        (
+            "Android Cep Telefonu",
+            "elektronik/telefon/cep-telefonu",
+            "OPPO A5 128 GB - Kablolu Kulaklık Hediye TÜRKİYE GARANTİLİ",
+        ),
+        ("Tuşlu Cep Telefonu", "elektronik/telefon/cep-telefonu", "HİKİNG S2 TUŞLU TELEFON"),
+    ],
+)
+def test_bundle_words_do_not_conflict_with_device_source(source_raw: str, path: str, title: str) -> None:
+    decision = decide(
+        ProductFacts(
+            title=title,
+            kept_brand=False,
+            kept_category_path=None,
+            brand_raw=None,
+            merchant_name="Trendyol",
+            source=SourceVerdict(path, 90, "suggested"),
+            source_raw=source_raw,
+        )
+    )
+    assert (decision.category_path, decision.category_basis) == (path, "source")
+

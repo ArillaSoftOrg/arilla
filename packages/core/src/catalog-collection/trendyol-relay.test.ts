@@ -79,7 +79,7 @@ describe("parti planlama", () => {
     expect(plan.captureIds).toEqual(["capture-0001"]);
   });
 
-  it("engel/yapisiz urun sayfasi kosuyu durdurur", () => {
+  it("art arda yapisiz sayfa kosuyu durdurur; tek sayfa atlanir (0244)", () => {
     const blocked: CapturedPage = {
       captureId: "capture-0009",
       url: "https://www.trendyol.com/x/y-p-1",
@@ -91,14 +91,17 @@ describe("parti planlama", () => {
         jsonLdTexts: [],
       }),
     };
-    const plan = planRelayBatch(fresh(), [blocked, cap(iphone, "capture-0010")]);
+    const single = planRelayBatch(fresh(), [blocked, cap(iphone, "capture-0010")]);
+    expect(single.stop).toBeNull();
+    expect(single.batch?.units.map((u) => u.status)).toEqual(["failed", "done"]);
+    expect(single.batch?.records).toHaveLength(1);
+
+    const again = { ...blocked, captureId: "capture-0011" };
+    const plan = planRelayBatch(fresh(), [blocked, again, cap(iphone, "capture-0012")]);
     expect(plan.stop).toBe("blocked");
-    expect(plan.batch?.units).toEqual([
-      expect.objectContaining({
-        kind: "product_page",
-        status: "blocked",
-        errorCode: "structure_missing",
-      }),
+    expect(plan.batch?.units.map((u) => [u.status, u.errorCode])).toEqual([
+      ["failed", "structure_missing"],
+      ["blocked", "structure_missing"],
     ]);
     expect(plan.batch?.records).toEqual([]);
   });

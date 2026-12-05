@@ -216,6 +216,11 @@ export function ChatThread({
                         }
                         uxV2={uxV2}
                         answerEnabled={answerEnabled}
+                        followUpTarget={
+                          actionTarget && actionTarget.stateVersion === message.seq - 1
+                            ? actionTarget
+                            : null
+                        }
                         analysisTarget={
                           analysisUserId !== null &&
                           actionTarget &&

@@ -424,3 +424,30 @@ def test_barkod_ve_marka_teklife_gecer_cozumleyici_trendyolu_almaz(
             },
         )
         assert cur.fetchall() == []
+
+
+def test_liste_yaprak_adi_tam_kategori_yolunu_ezmez(env: psycopg.Connection) -> None:
+    """Karar 0244: yaprak ad (ya da bos deger) tam yolu korur; farkli yaprak yazilir."""
+
+    def collect(category: str | None, price: int) -> str | None:
+        _rewind(env, 40)  # kota araligi
+        run = _new_run(env)
+        _add(env, run, "813659621", price)
+        with env.cursor() as cur:
+            cur.execute(
+                "UPDATE catalog_intake_record SET category_raw = %s WHERE run_id = %s",
+                (category, run),
+            )
+        _close(env, run)
+        assert _merge(run).status == "success"  # type: ignore[attr-defined]
+        with env.cursor() as cur:
+            cur.execute("SELECT category_raw FROM offer WHERE external_id = '813659621'")
+            row = cur.fetchone()
+        assert row
+        return row[0]
+
+    full = "Elektronik > Bilgisayar > Dizüstü Bilgisayar"
+    assert collect(full, 100000) == full
+    assert collect("Dizüstü Bilgisayar", 110000) == full
+    assert collect(None, 120000) == full
+    assert collect("Oyuncu Dizüstü Bilgisayarı", 130000) == "Oyuncu Dizüstü Bilgisayarı"

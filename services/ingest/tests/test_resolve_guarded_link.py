@@ -263,7 +263,10 @@ def wait_until_blocked(waiter_pid: int, blocker_pid: int) -> LockWait:
             row = observer.execute(
                 LOCK_WAIT, {"waiter": waiter_pid, "blocker": blocker_pid}
             ).fetchone()
-            if row is not None and blocker_pid in (row[4] or []):
+            # `pg_blocking_pids` engelleyiciyi, bekleyenin `wait_event` alani "Lock" olmadan once
+            # gosterebilir (iki gorunum ayni anda guncellenmez; CI'da `None` goruldu, 5 Ara).
+            # Bekleme ancak ikisi birlikte gozlendiginde kanittir.
+            if row is not None and blocker_pid in (row[4] or []) and row[2] == "Lock":
                 return LockWait(
                     query=row[0],
                     state=row[1],

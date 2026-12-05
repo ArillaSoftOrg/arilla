@@ -1007,3 +1007,40 @@ a.tabActive:hover {
   font-size: var(--text-small);
   font-weight: var(--font-weight-medium);
 }
+
+/* Takip onerileri (plan F3, karar 0246): dokunma hedefi en az 44 px. */
+.followUps {
+  display: grid;
+  gap: var(--space-2);
+  margin-block: var(--space-2);
+}
+
+.followUpList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.followUpChip {
+  min-height: var(--size-touch-target);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+
+.followUpChip:hover {
+  background: var(--surface-hover);
+}
+
+.followUpChip:disabled {
+  cursor: default;
+  opacity: 0.6;
+}

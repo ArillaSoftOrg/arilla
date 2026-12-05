@@ -109,6 +109,8 @@ export const CHAT_COPY = {
   answerBasisSuffix: "sekmesindeki ilk 8 ürüne göre yazıldı",
   alternativesLabel: "Benzer seçenekler",
   commentaryLabel: "Değerlendirme",
+  // Plan F3 (karar 0246): takip önerileri listesinin erişilebilir adı.
+  followUpsLabel: "Sonraki adımlar",
   // Plan F4 (karar 0234): sonuçlar üzerindeki doğrulanmış değerlendirme.
   analysisLabel: "Asistanın değerlendirmesi",
   analysisPending: "Sonuçları değerlendiriyorum…",

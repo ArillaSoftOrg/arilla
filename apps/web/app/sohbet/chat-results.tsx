@@ -1,4 +1,5 @@
 import {
+  buildFollowUps,
   buildResultCommentary,
   CHAT_RESULT_LIMIT,
   createChatTimer,
@@ -8,6 +9,7 @@ import {
   intentSearchText,
   isAliExpressImageVariantsEnabled,
   isChatAnalysisEnabled,
+  isChatFollowUpsEnabled,
   isChatTurnV3Enabled,
   loadTurn,
   loadTurnSearch,
@@ -30,6 +32,8 @@ import { CHAT_COPY, relaxationLabel } from "./chat-copy.ts";
 import { ExplainChip } from "./chat-explain-chip.tsx";
 import { ExplanationFeedback } from "./chat-explanation-feedback.tsx";
 import { ResultFeedback } from "./chat-feedback-client.tsx";
+import { ChatFollowUps } from "./chat-follow-ups.tsx";
+import type { ChatActionTarget } from "./chat-intent-controls.tsx";
 import {
   ALTERNATIVES_MAX,
   ALTERNATIVES_MIN,
@@ -282,6 +286,7 @@ export async function ChatResults({
   answerEnabled = false,
   uxV2 = false,
   compact = false,
+  followUpTarget = null,
   analysisTarget = null,
 }: {
   intent: SearchIntent;
@@ -300,6 +305,8 @@ export async function ChatResults({
   uxV2?: boolean;
   /** Karar 0200: kullanıcının açtığı ESKİ blok: az kart, sekme/internet/oy yok. */
   compact?: boolean;
+  /** Plan F3 (karar 0246): güncel turun aksiyon hedefi; yoksa takip önerisi çizilmez. */
+  followUpTarget?: ChatActionTarget | null;
   /** Plan F4 (karar 0234): güncel tur ve sahibi; verilmezse analiz yapılmaz. */
   analysisTarget?: { turnId: string; userId: number } | null;
 }) {
@@ -373,6 +380,25 @@ export async function ChatResults({
     );
   }
   const { outcome, droppedForPrice, notes, relaxed } = result;
+  // Plan F3 (karar 0246): yalnız güncel turda, varsayılan sekmede ve bayrak açıkken.
+  const followUps =
+    followUpTarget && !compact && sort === "secilen" && isChatFollowUpsEnabled()
+      ? buildFollowUps(outcome.items, intent)
+      : [];
+  const followUpBlock =
+    followUpTarget && followUps.length > 0 ? (
+      <ChatFollowUps
+        followUps={followUps}
+        target={followUpTarget}
+        compareProducts={outcome.items
+          .filter((item) =>
+            followUps.some(
+              (f) => f.action.kind === "compare" && f.action.productIds.includes(item.productId),
+            ),
+          )
+          .map(chatToolProduct)}
+      />
+    ) : null;
   // Plan F4 (karar 0234): yalnız güncel serbest metin turunda, varsayılan sekmede; ürünler beklemez.
   let analysisBlock: ReactNode = null;
   if (
@@ -446,6 +472,7 @@ export async function ChatResults({
               : CHAT_COPY.noResultsDescription}
         </p>
         {noteBlock}
+        {followUpBlock}
       </>
     );
     // Karar 0106: katalog boşken internet aramasının sonucu beklenir; "ürün yok" yalnızca
@@ -495,6 +522,7 @@ export async function ChatResults({
         </>
       )}
       {noteBlock}
+      {isFallback ? null : followUpBlock}
       <ChatResultGrid
         items={outcome.items}
         labelledBy={headingId}
