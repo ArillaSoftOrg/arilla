@@ -1,0 +1,13 @@
+[Unit]
+Description=Arilla bas isim aday havuzu kurucusu (karar 0236)
+Requires=docker.service
+After=docker.service
+OnFailure=arilla-alert@%n.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/arilla
+# Web imajindaki arac; yalniz search_head_pool(_key) yazar, model/ucretli cagri yok. Kosu job_run'a
+# (`head_pool`) yazilir. Havuz yalniz SEARCH_HEAD_POOL=on iken okunur; 72 saatten eski havuz kullanilmaz.
+ExecStart=/usr/bin/docker compose --env-file /opt/arilla/compose.env -f /opt/arilla/compose.prod.yml run --rm -T --no-deps -e JOB_RUN_TRIGGER=cron --entrypoint node web /app/tools/head-pool.mjs
+TimeoutStartSec=60min

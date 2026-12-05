@@ -10,6 +10,7 @@ import { searchWithFallback } from "./fallback/pipeline.ts";
 import { createPostgresSearchProvider } from "./fallback/postgres-provider.ts";
 import { buildHeadPool, headPoolSlotsFor } from "./head-pool.ts";
 import { peekQuery } from "./query-resolution.ts";
+import { resetHeadPoolFreshCache } from "./text-match.ts";
 
 const run = `hp${Date.now()
   .toString(36)
@@ -72,6 +73,7 @@ describe("head pool (decision 0236)", () => {
 
     expect((await search(HEAD)).length).toBe(12);
     process.env.SEARCH_HEAD_POOL = "on";
+    resetHeadPoolFreshCache();
     const pooled = await search(HEAD);
     expect(pooled.length).toBe(3);
     // Kalite sirasi: stokta magazasi en cok olan urunler havuzda.
@@ -91,6 +93,16 @@ describe("head pool (decision 0236)", () => {
       ),
     );
     process.env.SEARCH_HEAD_POOL = "on";
+    resetHeadPoolFreshCache();
     expect((await search(HEAD)).length).toBe(12);
+  });
+
+  it("leaves a query without a pool untouched when the flag is on", async () => {
+    process.env.SEARCH_HEAD_POOL = "on";
+    resetHeadPoolFreshCache();
+    // Havuzu olmayan tek slotlu terim: trigram dali aynen calisir, sonuc bayrak kapaliyla ayni.
+    const on = await search(`${HEAD}x`);
+    delete process.env.SEARCH_HEAD_POOL;
+    expect(await search(`${HEAD}x`)).toEqual(on);
   });
 });

@@ -33,7 +33,9 @@ import {
   foldedDocumentExpr,
   headPoolKey,
   headPoolMode,
+  isHeadPoolFresh,
   matchTokens,
+  refreshHeadPoolFreshKeys,
   resolveSlotLookups,
   rootCategoryJoin,
   type SlotLookup,
@@ -293,7 +295,7 @@ function headPoolKeyFor(
       : undefined,
     demotedPattern,
   });
-  return headPoolMode() === "on" ? key : null;
+  return headPoolMode() === "on" && isHeadPoolFresh(key) ? key : null;
 }
 
 export function textMatch(
@@ -386,6 +388,8 @@ export async function withCandidatePlan<T>(
         sql`concat(set_config('enable_seqscan', 'off', true), set_config('jit', 'off', true))`,
       ),
     );
+    // Karar 0236 eki: bayrak aciksa taze havuz anahtarlari (5 dk surec onbellegi).
+    await refreshHeadPoolFreshKeys(tx as unknown as Database);
     return fn(tx as unknown as Database, lookups);
   });
 }

@@ -1,0 +1,10 @@
+[Unit]
+Description=Bas isim aday havuzu (her gun 04:15 UTC; katalog hatti ve facet profilinden sonra)
+
+[Timer]
+OnCalendar=*-*-* 04:15:00 UTC
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target
