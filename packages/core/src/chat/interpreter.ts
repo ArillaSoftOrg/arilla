@@ -153,9 +153,59 @@ export const LINK_PREFERENCE_INSTRUCTIONS = [
   "message alanına tercihleri anlayıp anlamadığını anlatan tek kısa cümle yaz.",
 ].join("\n");
 
+/** Plan F6 (karar 0248): `CHAT_CONTEXT_V2=on` iken sikistirilmis baglam (varsayilan kapali). */
+export function isChatContextV2Enabled(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): boolean {
+  return env.CHAT_CONTEXT_V2?.trim() === "on";
+}
+
+/** Sikistirilmis baglamda asistan mesajinin en cok uzunlugu (karakter). */
+export const CONTEXT_V2_ASSISTANT_CHARS = 200;
+/** Sikistirilmis baglamda tutulan son kullanici mesaji sayisi. */
+export const CONTEXT_V2_USER_MESSAGES = 2;
+
+/**
+ * Plan F6: son 12 mesaj yerine durum + son 2 kullanici mesaji + son asistan mesajinin kisa hali.
+ * Niyet zaten `current_intent`te, acik soru `open_question`da tasinir; eski mesajlar modele gitmez.
+ * Gorselli (ya da gorsel ozetli) en son mesaj her zaman korunur (karar 0091). Sira korunur.
+ */
+export function compactTranscript(
+  messages: readonly TranscriptMessage[],
+): readonly TranscriptMessage[] {
+  const keep = new Set<number>();
+  let users = 0;
+  let assistant = false;
+  let image = false;
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const message = messages[i] as TranscriptMessage;
+    if (message.role === "user" && users < CONTEXT_V2_USER_MESSAGES) {
+      keep.add(i);
+      users += 1;
+    } else if (message.role === "assistant" && !assistant) {
+      keep.add(i);
+      assistant = true;
+    }
+    if (!image && (message.hasImage || message.imageSummary)) {
+      keep.add(i);
+      image = true;
+    }
+  }
+  return messages
+    .map((message, index) => ({ message, index }))
+    .filter(({ index }) => keep.has(index))
+    .map(({ message }) =>
+      message.role === "assistant"
+        ? { ...message, text: message.text.slice(0, CONTEXT_V2_ASSISTANT_CHARS) }
+        : message,
+    );
+}
+
 /** Modele giden tek girdi metni. Kimlik ve oturum bilgisi YOKTUR. */
 export function buildChatInput(request: InterpretRequest): string {
-  const recent = request.messages.slice(-CHAT_CONTEXT_MESSAGES);
+  const recent = isChatContextV2Enabled()
+    ? compactTranscript(request.messages)
+    : request.messages.slice(-CHAT_CONTEXT_MESSAGES);
   return JSON.stringify({
     current_intent: request.currentIntent,
     ...(request.previousIntents && request.previousIntents.length > 0
