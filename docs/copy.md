@@ -925,6 +925,7 @@ iki anlamlı basamağa yuvarlanmış TL değeridir ve altında en az üç ürün
 | `chat.followup_relax_colors` | Renk filtresini kaldır |
 | `chat.followup_relax_size` | Beden filtresini kaldır |
 | `chat.followup_relax_brand` | Marka filtresini kaldır |
+| `chat.followup_facet` | {değer} olanları göster (karar 0249; değer facet profilinden) |
 
 ## Sohbette sonuç değerlendirmesi (karar 0234, `CHAT_ANALYSIS=on`)
 

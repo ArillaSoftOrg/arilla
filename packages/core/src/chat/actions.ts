@@ -23,6 +23,7 @@ export const CHAT_ACTION_KINDS = [
   "show_all",
   "refresh_results",
   "new_search",
+  "add_attribute",
 ] as const;
 export type ChatActionKind = (typeof CHAT_ACTION_KINDS)[number];
 
@@ -45,7 +46,12 @@ export type ChatAction =
   | { kind: "similar_to"; productId: number }
   | { kind: "show_all" }
   | { kind: "refresh_results" }
-  | { kind: "new_search"; query: string };
+  | { kind: "new_search"; query: string }
+  /**
+   * Plan F3 (karar 0249): facet daraltma. Niyete yumusak oznitelik ekler (modelin "gurultu engelleme
+   * olsun" yamasiyla ayni alan); oneri yalniz facet profilinde dolulugu >= 0,6 olan degerlerden gelir.
+   */
+  | { kind: "add_attribute"; key: string; value: string };
 
 export interface ActionEnvelope {
   action: ChatAction;
@@ -62,8 +68,11 @@ export type ActionRejection =
   | "unknown_product"
   | "filter_not_set"
   | "no_intent"
-  | "stale";
+  | "stale"
+  | "attribute_set";
 
+const ATTRIBUTE_KEY = /^[a-z][a-z_]{0,23}$/;
+const ATTRIBUTE_VALUE_MAX = 40;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_KURUS = CHAT_LIMITS.maxPriceTry * 100;
 
@@ -132,6 +141,13 @@ export function parseChatAction(raw: unknown): ChatAction | null {
       if (!onlyKeys(raw, ["kind", "query"]) || typeof raw.query !== "string") return null;
       const query = cleanText(raw.query, CHAT_LIMITS.queryChars);
       return query ? { kind: "new_search", query } : null;
+    }
+    case "add_attribute": {
+      if (!onlyKeys(raw, ["kind", "key", "value"])) return null;
+      if (typeof raw.key !== "string" || !ATTRIBUTE_KEY.test(raw.key)) return null;
+      if (typeof raw.value !== "string") return null;
+      const value = cleanText(raw.value, ATTRIBUTE_VALUE_MAX);
+      return value ? { kind: "add_attribute", key: raw.key, value } : null;
     }
     default:
       return null;
@@ -214,6 +230,10 @@ export function validateAction(
       return filterIsSet(context.intent, action.field, action.value)
         ? { ok: true }
         : { ok: false, reason: "filter_not_set" };
+    case "add_attribute":
+      return Object.hasOwn(context.intent.attributes, action.key)
+        ? { ok: false, reason: "attribute_set" }
+        : { ok: true };
     case "compare":
     case "similar_to": {
       const ids = action.kind === "compare" ? action.productIds : [action.productId];
@@ -264,6 +284,9 @@ export function applyAction(intent: SearchIntent | null, action: ChatAction): Ac
       break;
     case "set_sort":
       next.sort = action.sort;
+      break;
+    case "add_attribute":
+      next.attributes[action.key] = action.value;
       break;
     case "remove_filter":
       switch (action.field) {

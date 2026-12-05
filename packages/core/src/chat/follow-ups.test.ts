@@ -116,3 +116,91 @@ describe("buildFollowUps (plan F3, decision 0246)", () => {
     expect(buildFollowUps(many, intent()).length).toBeLessThanOrEqual(4);
   });
 });
+
+describe("facet narrowing (plan F3, decision 0249)", () => {
+  const profile = {
+    productCount: 5000,
+    priceP10: null,
+    priceP25: null,
+    priceP50: null,
+    priceP75: null,
+    priceP90: null,
+    topBrands: [],
+    brandFill: 0,
+    attributes: {
+      // Baskin tek deger: ayirt etmez.
+      material: {
+        fill: 0.9,
+        values: [
+          { value: "plastik", share: 0.95 },
+          { value: "metal", share: 0.05 },
+        ],
+      },
+      // Dengeli: onerilir (en yaygin deger).
+      connectivity: {
+        fill: 0.8,
+        values: [
+          { value: "kablosuz", share: 0.55 },
+          { value: "kablolu", share: 0.45 },
+        ],
+      },
+      // Dusuk doluluk: onerilmez.
+      color: {
+        fill: 0.3,
+        values: [
+          { value: "siyah", share: 0.5 },
+          { value: "beyaz", share: 0.5 },
+        ],
+      },
+    },
+  };
+
+  it("proposes the most common value of the most discriminating, well-filled attribute", () => {
+    const list = items([12_000, 18_000, 22_000, 25_000, 31_000, 40_000]);
+    const followUps = buildFollowUps(list, intent(), profile);
+    const facet = followUps.find((f) => f.kind === "facet");
+    expect(facet).toEqual({
+      kind: "facet",
+      label: "kablosuz olanları göster",
+      action: { kind: "add_attribute", key: "connectivity", value: "kablosuz" },
+    });
+    expect(
+      valid(
+        followUps,
+        intent(),
+        list.map((i) => i.productId),
+      ),
+    ).toBe(true);
+  });
+
+  it("never re-proposes an attribute the intent already has, and rejects it server side", () => {
+    const current = intent({ attributes: { connectivity: "kablolu" } });
+    const list = items([12_000, 18_000, 22_000, 25_000, 31_000, 40_000]);
+    expect(buildFollowUps(list, current, profile).some((f) => f.kind === "facet")).toBe(false);
+    const parsed = parseChatAction({
+      kind: "add_attribute",
+      key: "connectivity",
+      value: "kablosuz",
+    });
+    if (!parsed) throw new Error("parse");
+    expect(
+      validateAction(
+        { action: parsed, label: "x", source: "deterministic", sourceTurnId: "t", stateVersion: 3 },
+        { intent: current, currentStateVersion: 3, snapshotProductIds: null },
+      ),
+    ).toEqual({ ok: false, reason: "attribute_set" });
+  });
+
+  it("parses add_attribute strictly", () => {
+    expect(parseChatAction({ kind: "add_attribute", key: "Bad Key", value: "x" })).toBeNull();
+    expect(parseChatAction({ kind: "add_attribute", key: "color", value: "" })).toBeNull();
+    expect(
+      parseChatAction({ kind: "add_attribute", key: "color", value: "x", extra: 1 }),
+    ).toBeNull();
+    expect(parseChatAction({ kind: "add_attribute", key: "color", value: " siyah " })).toEqual({
+      kind: "add_attribute",
+      key: "color",
+      value: "siyah",
+    });
+  });
+});

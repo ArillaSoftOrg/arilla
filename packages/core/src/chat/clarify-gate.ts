@@ -20,6 +20,8 @@ import {
   type QuerySignals,
 } from "../clarification/policy.ts";
 import { textSignals } from "../clarification/signals.ts";
+import { loadLexiconCached } from "../search/lexicon-cache.ts";
+import { parseQueryText } from "../search/parse-query.ts";
 import type { ClarifyQuestion, ModelTurn, SearchIntent, SuggestedFacet } from "./contract.ts";
 import { fallbackTurn, type InterpretRequest } from "./interpreter.ts";
 
@@ -271,4 +273,22 @@ export function clarifyGateLog(
         ? Number(d.best.friction.toFixed(3))
         : null,
   })}`;
+}
+
+/**
+ * Plan F3 (karar 0249): niyetin kategori profili. Yol, sohbet kapisiyla ayni merkezi sozlukten
+ * (karar 0133) niyetin kategori ya da sorgu metninden cozulur; yoksa null. Hata null doner.
+ */
+export async function loadIntentFacetProfile(
+  db: Database,
+  intent: SearchIntent,
+): Promise<FacetProfileView | null> {
+  try {
+    const lexicon = await loadLexiconCached(db);
+    const text = [intent.category, intent.query].filter(Boolean).join(" ");
+    const path = parseQueryText(text, lexicon).filters.category_path;
+    return typeof path === "string" && path !== "" ? await loadFacetProfile(db, path) : null;
+  } catch {
+    return null;
+  }
 }
