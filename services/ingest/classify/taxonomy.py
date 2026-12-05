@@ -32,7 +32,9 @@ from dataclasses import dataclass
 #: (ambalaj, hijyen, cihaz) kurallari.
 #: 5 (karar 0142): spor/seyahat cantasi dali (migration 0095), karisik koku kovasi zayif kaynak,
 #: aksesuar dalinda ana urun (bebek arabasi) dogrulamasi, ambalaj/kullanim amaci ayrimi.
-RULE_VERSION = 5
+#: 6: supurge dali aksesuar eslemesi daraltildi ("HEPA Filtreli", "Toz Torbasiz", "fircali"
+#: ana urunu artik elemez; "fan motoru" parcasi elenir).
+RULE_VERSION = 6
 
 #: Bu guvenin altindaki karar urune YAZILMAZ; urun 'review' ile bekler.
 APPLY_MIN_CONFIDENCE = 80
@@ -479,7 +481,8 @@ RULES: tuple[Rule, ...] = (
       ("vacuum cleaner", "vacuum cleaners", "robot vacuum", "cordless vacuum",
        "handheld vacuum", "stick vacuum", "supurge*", "robot supurge*"),
       ("filter", "bag", "brush", "replacement", "part", "parts", "accessories", "accessorie",
-       "accessory", "yedek*", "filtre*", "firca*", "toz torba*", "hepa", "mop pad", "roller")),
+       "accessory", "yedek*", "filtre", "filtresi", "filtreleri", "firca", "fircasi", "fircalari",
+       "toz torbasi", "toz torbalari", "fan motoru", "tamir seti", "mop pad", "roller")),
     R("ev-yasam/yapi-market", 85, ("yapi market*", "hirdavat yapi market*")),
     R("ev-yasam/yapi-market/el-aletleri", 88,
       ("hand tools", "hand tool", "screwdriver", "screwdriver set", "wrench", "pliers",
