@@ -51,24 +51,34 @@ async function main(): Promise<number> {
         limit: num("POOL_LIMIT", 400),
       }));
     let built = 0;
+    let failed = 0;
     for (const term of terms) {
-      const slot = (await headPoolSlotsFor(db, term))[0];
-      if (!slot) {
-        console.log(`atla   ${term}`);
-        continue;
+      try {
+        const slot = (await headPoolSlotsFor(db, term))[0];
+        if (!slot) {
+          console.log(`atla   ${term}`);
+          continue;
+        }
+        if (dry) {
+          console.log(`anahtar ${slot.key} ${term}`);
+          continue;
+        }
+        const t0 = Date.now();
+        const result = await buildHeadPool(db, term, slot, { size });
+        built += 1;
+        console.log(
+          `kur    ${term} ${result.key} try=${result.sizeTry} yd=${result.sizeForeign} ${Date.now() - t0}ms`,
+        );
+      } catch (error) {
+        // Bir terimin hatasi digerlerini durdurmaz; yalniz sinif adi (metin yok).
+        failed += 1;
+        console.log(`hata   ${term} ${error instanceof Error ? error.name : "error"}`);
       }
-      if (dry) {
-        console.log(`anahtar ${slot.key} ${term}`);
-        continue;
-      }
-      const result = await buildHeadPool(db, term, slot, { size });
-      built += 1;
-      console.log(`kur    ${term} ${result.key} try=${result.sizeTry} yd=${result.sizeForeign}`);
     }
     console.log(
-      `${terms.length} terim, ${built} havuz, ${Date.now() - started} ms${dry ? " (YAZILMADI)" : ""}`,
+      `${terms.length} terim, ${built} havuz, ${failed} hata, ${Date.now() - started} ms${dry ? " (YAZILMADI)" : ""}`,
     );
-    return 0;
+    return failed > 0 ? 1 : 0;
   }
 
   const result = await runHeadPoolBuild(db, {

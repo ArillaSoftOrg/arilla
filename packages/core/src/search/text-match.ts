@@ -860,17 +860,39 @@ export function tokenMatchGate(
  * sirali (stokta magaza, teklif sayisi, yeni urun). Sorgu filtresiz kurulur; istek aninda sorgunun
  * kendi filtreleri havuz satirlarina yine uygulanir.
  */
+/** Havuz siralamasinda incelenen en cok eslesme (yaygin terimde kurulum suresini sinirlar). */
+export const HEAD_POOL_SCAN_LIMIT = 30_000;
+
 export function headPoolSelect(
   slot: readonly string[],
   lookup: SlotLookup | undefined,
   part: 0 | 1,
   size: number,
+  demotedPattern: string | null = null,
 ): SQL {
   const where = sql.join(
     [...candidateBase({}, "p"), PARTITIONS[part] as SQL, slotMatch(slot, lookup, "p")],
     sql` AND `,
   );
-  return sql`SELECT p.id FROM product p WHERE ${where}
-    ORDER BY p.in_stock_count DESC, (p.offer_count + p.foreign_offer_count) DESC, p.id DESC
+  const title = foldedTitleExpr(sql`p.title`);
+  const patterns = retrievalArms(slot).flatMap(({ pattern }) =>
+    pattern === null ? [] : [pattern],
+  );
+  const combined = combinedSlotPattern(patterns);
+  // Bas isim basliga ne kadar erken girerse urun turu o kadar buyuk olasilikla odur ("Kulaklik
+  // Bluetooth ..." vs "... kulaklik icin kilif"). Eslesme marka/kategoriden geldiyse en sona.
+  const position = combined
+    ? sql`COALESCE(NULLIF(regexp_instr(${title}, ${combined}::text), 0), 100000)`
+    : sql`100000`;
+  const demoted = demotedPattern
+    ? sql`(CASE WHEN ${accessoryHeadExpr()} ~ ${demotedPattern} THEN 1 ELSE 0 END)`
+    : sql`0`;
+  // Yurt disi bolumde teklif/stok sayaclari 0'dir; sira bu yuzden baslik sinyalinden gelir.
+  return sql`SELECT p.id FROM (
+      SELECT p.id, p.title, p.in_stock_count, p.offer_count, p.foreign_offer_count
+        FROM product p WHERE ${where} LIMIT ${HEAD_POOL_SCAN_LIMIT}
+    ) p
+    ORDER BY ${demoted}, ${position}, char_length(p.title), p.in_stock_count DESC,
+             (p.offer_count + p.foreign_offer_count) DESC, p.id DESC
     LIMIT ${Math.max(1, Math.floor(size))}`;
 }

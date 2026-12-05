@@ -280,6 +280,7 @@ function headPoolKeyFor(
   slots: readonly string[][],
   lookups: readonly SlotLookup[],
   fuzzy: boolean,
+  demotedPattern: string | null,
 ): string | null {
   const slot = slots.length === 1 ? slots[0] : undefined;
   if (fuzzy || !slot) return null;
@@ -290,6 +291,7 @@ function headPoolKeyFor(
     lookup: lookups[0]
       ? { brandIds: [...lookups[0].brandIds], categoryIds: [...lookups[0].categoryIds] }
       : undefined,
+    demotedPattern,
   });
   return headPoolMode() === "on" ? key : null;
 }
@@ -324,7 +326,12 @@ export function textMatch(
       : { demotedTitlePattern: accessoryTitleDemotionPattern(query.text, query.product_role) }),
     requiredTitlePatterns: productTitleRequiredPatterns(query.text),
     // Karar 0236: yalniz tek slotlu, bulaniksiz bas isim sorgusu havuzdan okunabilir.
-    headPoolKey: headPoolKeyFor(slots, lookups, fuzzy),
+    headPoolKey: headPoolKeyFor(
+      slots,
+      lookups,
+      fuzzy,
+      accessoryTitleDemotionPattern(query.text, query.product_role),
+    ),
   });
   // Aday basina birincil anahtar okumasi zorlanir (`OFFSET 0` alt sorguyu duzlestirmeyi engeller). Duz
   // JOIN'de planlayici, `distinctImage` penceresinin gorsel sirasini bedavaya almak icin TUM `product`
