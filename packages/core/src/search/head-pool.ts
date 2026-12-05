@@ -26,11 +26,24 @@ export interface HeadPoolTermOptions {
   days?: number;
   minSearches?: number;
   limit?: number;
+  /** Plan A-2: ek tek kelimelik terimler (or. benchmark tur sorgulari); once gelir. */
+  extraTerms?: readonly string[];
+}
+
+/** Gece isi gunlugu icin hata ozeti: sinif, SQLSTATE ve kisa mesaj (kisisel veri yok; terimler katalog). */
+export function headPoolErrorSummary(error: unknown): string {
+  if (!(error instanceof Error)) return "unknown";
+  const cause = (error as { cause?: { code?: unknown; message?: unknown } }).cause;
+  const own = (error as { code?: unknown }).code;
+  const code = typeof cause?.code === "string" ? cause.code : typeof own === "string" ? own : "-";
+  const message = typeof cause?.message === "string" ? cause.message : error.message;
+  return `${error.name} ${code} ${message.replace(/\s+/g, " ").slice(0, 160)}`;
 }
 
 /**
- * Havuz terimleri: son `days` gunun tek kelimelik, en az `minSearches` kez aranan sorgulari ile
- * sozlugun tek kelimelik kategori yuzeyleri. Rakam iceren ya da 3 harften kisa terim alinmaz.
+ * Havuz terimleri: ek terimler (benchmark), son `days` gunun tek kelimelik, en az `minSearches` kez
+ * aranan sorgulari, sozlugun tek kelimelik kategori yuzeyleri ve facet profili olan kategorilerin
+ * tek kelimelik adlari (plan A-2). Rakam iceren ya da 3 harften kisa terim alinmaz.
  */
 export async function headPoolTerms(
   db: Database,
@@ -51,13 +64,23 @@ export async function headPoolTerms(
       SELECT DISTINCT lower(surface) AS term, 0 AS n FROM lexicon
        WHERE kind = 'category' AND surface !~ '\\s' AND surface !~ '[0-9]'
          AND char_length(surface) BETWEEN 3 AND 40
+    ),
+    -- Plan A-2: facet profili olan (yeterli urunlu) kategorilerin tek kelimelik adlari.
+    f AS (
+      SELECT DISTINCT lower(c.name) AS term, 0 AS n
+        FROM category c JOIN category_facet_profile p ON p.category_id = c.id
+       WHERE c.name !~ '\\s' AND c.name !~ '[0-9]' AND char_length(c.name) BETWEEN 3 AND 40
     )
-    SELECT term FROM (SELECT term, max(n) AS n FROM (SELECT * FROM q UNION ALL SELECT * FROM l) u
+    SELECT term FROM (SELECT term, max(n) AS n
+                        FROM (SELECT * FROM q UNION ALL SELECT * FROM l UNION ALL SELECT * FROM f) u
                       GROUP BY term) t
      ORDER BY n DESC, term
      LIMIT ${limit}
   `);
-  return rows.rows.map((row) => row.term);
+  const extra = (options.extraTerms ?? [])
+    .map((term) => term.trim().toLocaleLowerCase("tr-TR"))
+    .filter((term) => term.length >= 2 && term.length <= 40 && !/\s/.test(term));
+  return [...new Set([...extra, ...rows.rows.map((row) => row.term)])].slice(0, limit);
 }
 
 /** Bir terim icin istek yolunun kullandigi tek slotlu bas isim kosulu (yoksa bos). Salt okunur. */
@@ -179,7 +202,7 @@ export async function runHeadPoolBuild(
       result.built += 1;
     } catch (error) {
       result.failed += 1;
-      console.error("[head-pool] term failed", error instanceof Error ? error.name : "unknown");
+      console.error("[head-pool] term failed", headPoolErrorSummary(error));
     }
   }
   return result;

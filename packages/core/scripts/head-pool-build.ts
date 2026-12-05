@@ -13,13 +13,23 @@
  */
 import { pathToFileURL } from "node:url";
 import { createDatabase } from "@arilla/db";
+import { BENCHMARK_QUERIES } from "../src/search/eval/benchmark/queries.ts";
 import {
   buildHeadPool,
   HEAD_POOL_SIZE,
+  headPoolErrorSummary,
   headPoolSlotsFor,
   headPoolTerms,
   runHeadPoolJob,
 } from "../src/search/head-pool.ts";
+
+/**
+ * Plan A-2: benchmark'in tek kelimelik tur sorgulari (kisa, belirsiz, aksesuar, yazim hatasi). Yalniz
+ * katalog terimi; kisisel veri yok. Sik sorgularin onune eklenir, boylece olculen sorgularin havuzu olur.
+ */
+const BENCHMARK_TERMS = BENCHMARK_QUERIES.filter(
+  (item) => !item.absent && !/\s/.test(item.q.trim()),
+).map((item) => item.q.trim());
 
 const num = (name: string, fallback: number): number => {
   const value = Number(process.env[name]?.trim() || fallback);
@@ -49,6 +59,7 @@ async function main(): Promise<number> {
         days: num("POOL_DAYS", 30),
         minSearches: num("POOL_MIN_SEARCHES", 2),
         limit: num("POOL_LIMIT", 400),
+        extraTerms: BENCHMARK_TERMS,
       }));
     let built = 0;
     let failed = 0;
@@ -72,7 +83,7 @@ async function main(): Promise<number> {
       } catch (error) {
         // Bir terimin hatasi digerlerini durdurmaz; yalniz sinif adi (metin yok).
         failed += 1;
-        console.log(`hata   ${term} ${error instanceof Error ? error.name : "error"}`);
+        console.log(`hata   ${term} ${headPoolErrorSummary(error)}`);
       }
     }
     console.log(
@@ -87,6 +98,7 @@ async function main(): Promise<number> {
     days: num("POOL_DAYS", 30),
     minSearches: num("POOL_MIN_SEARCHES", 2),
     limit: num("POOL_LIMIT", 400),
+    extraTerms: BENCHMARK_TERMS,
     size,
     deadlineMs: num("POOL_DEADLINE_MIN", 45) * 60_000,
   });
