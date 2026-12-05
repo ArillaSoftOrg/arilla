@@ -115,6 +115,8 @@ export const CHAT_COPY = {
   analysisLabel: "Asistanın değerlendirmesi",
   analysisPending: "Sonuçları değerlendiriyorum…",
   analysisBasis: "Yalnızca kartlardaki başlık, fiyat ve mağaza bilgilerine dayanır.",
+  // Plan F5 (karar 0247): tur akışında niyet çıkarıldıktan sonraki aşama.
+  stageSearching: "Sonuçları getiriyorum…",
   summaryLabel: "Sonuç özeti",
   revealMore: (count: number) => `Tüm ${count.toLocaleString("tr-TR")} sonucu gör`,
   revealLess: "Daha az göster",

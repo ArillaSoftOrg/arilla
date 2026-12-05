@@ -15,6 +15,7 @@ import {
   completeViewSnapshot,
   ensureTurn,
   failSnapshot,
+  latestTurnIdForUser,
   loadTurn,
   newViewClaimToken,
   readSnapshot,
@@ -369,5 +370,34 @@ describe("chat turn store (decision 0233)", () => {
     expect(await claimViewSnapshot(db, turn.id, key2, b)).toBe("claimed");
     expect(await completeViewSnapshot(db, turn.id, key2, a, snapshot(1))).toBe(false);
     expect(await completeViewSnapshot(db, turn.id, key2, b, snapshot(1))).toBe(true);
+  });
+});
+
+describe("turn event stream source (plan F5, decision 0247)", () => {
+  it("finds the owner's turn by user message seq and resumes events without loss", async () => {
+    const conv = await newConversation();
+    const first = await ensureTurn(db, conv, 1);
+    const second = await ensureTurn(db, conv, 3);
+    expect(await latestTurnIdForUser(db, { userId, conversationId: conv })).toBe(second.id);
+    expect(await latestTurnIdForUser(db, { userId, conversationId: conv, userMessageSeq: 1 })).toBe(
+      first.id,
+    );
+    expect(
+      await latestTurnIdForUser(db, { userId, conversationId: conv, userMessageSeq: 5 }),
+    ).toBeNull();
+    // Baskasinin kimligiyle hicbir tur gorunmez.
+    expect(
+      await latestTurnIdForUser(db, { userId: userId + 99_999, conversationId: conv }),
+    ).toBeNull();
+
+    const lease = await acquireTurnLease(db, second.id, "w", 60);
+    if (!lease) throw new Error("no lease");
+    for (const stage of ["interpreted", "searching", "composing"]) {
+      await transitionTurn(db, lease, {}, { kind: "stage", payload: { stage } });
+    }
+    // Istemci ilk olayi aldiktan sonra koptu (Last-Event-ID = 1): kalan olaylar sirayla gelir.
+    const resumed = await readTurnEvents(db, second.id, 1);
+    expect(resumed.map((e) => e.eventSeq)).toEqual([2, 3]);
+    expect(resumed.map((e) => e.payload.stage)).toEqual(["searching", "composing"]);
   });
 });

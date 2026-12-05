@@ -43,6 +43,7 @@ import {
   shouldAutoScroll,
 } from "./chat-scroll.ts";
 import { CHAT_MESSAGE_MAX, ChatComposer, ChatPendingRow } from "./chat-shell-parts.tsx";
+import { streamTurn } from "./chat-turn-stream.ts";
 import styles from "./sohbet.module.css";
 
 type SendRequest =
@@ -91,6 +92,8 @@ interface Props {
   lastUserText: string | null;
   /** Son mesajın sırası; yeni mesaj gelince aşağı kaydırmak için. */
   lastSeq: number;
+  /** Plan F5 (karar 0247, `CHAT_SSE`): tur olaylarını akışla bekle; olmazsa yoklama. */
+  streamEnabled?: boolean;
   /** Sunucuda çizilen geçmiş (mesajlar ve ürün sonuçları). */
   children: ReactNode;
 }
@@ -114,6 +117,7 @@ export function ChatInteractive({
   lastUserText,
   lastSeq,
   children,
+  streamEnabled = false,
 }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -129,6 +133,8 @@ export function ChatInteractive({
   // Sunucu cevabi yazdi ama tam sayfa yenilemesi (urun sonuclari) henuz gelmedi:
   // cevap metni hemen gorunur. `lastSeq` ilerleyince (yenileme geldi) kendiliginden gizlenir.
   const [preview, setPreview] = useState<AssistantPreview | null>(null);
+  // Plan F5: tur aşaması (akıştan); yoksa varsayılan "düşünüyor" etiketi.
+  const [stageLabel, setStageLabel] = useState<string | null>(null);
   const workingRef = useRef(false);
   const keyRef = useRef<{ signature: string; key: string } | null>(null);
   const autoStartedRef = useRef(false);
@@ -230,6 +236,21 @@ export function ChatInteractive({
   async function waitForTurn(): Promise<void> {
     const startedAt = Date.now();
     try {
+      // Plan F5 (karar 0247): akış açılırsa tur bitince tek durum sorgusu; açılmazsa yoklama.
+      if (streamEnabled) {
+        const finished = await streamTurn(conversationId, lastSeq, (stage) =>
+          setStageLabel(stage === "interpreted" ? CHAT_COPY.stageSearching : null),
+        );
+        setStageLabel(null);
+        if (finished) {
+          const status = await getTurnStatusAction(conversationId);
+          if (status.state === "answered") {
+            if (status.preview) showPreview(status.preview);
+            router.refresh();
+            return;
+          }
+        }
+      }
       for (let poll = 0; poll < MAX_WAIT_POLLS; poll++) {
         const status = await getTurnStatusAction(conversationId);
         if (status.state === "answered") {
@@ -498,7 +519,11 @@ export function ChatInteractive({
             ) : null}
           </>
         ) : showThinking ? (
-          <ChatPendingRow />
+          stageLabel ? (
+            <ChatPendingRow label={stageLabel} />
+          ) : (
+            <ChatPendingRow />
+          )
         ) : null}
 
         {showQuestion && question ? (

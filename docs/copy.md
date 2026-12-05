@@ -937,6 +937,12 @@ sabit metinlerdir.
 | `chat.analysis_pending` | Sonuçları değerlendiriyorum… |
 | `chat.analysis_basis` | Yalnızca kartlardaki başlık, fiyat ve mağaza bilgilerine dayanır. |
 
+## Sohbet turu aşama satırı (karar 0247, `CHAT_SSE=on`)
+
+| Anahtar | Metin |
+| --- | --- |
+| `chat.stage_searching` | Sonuçları getiriyorum… |
+
 ## Sohbette fotoğraf izni (karar 0101, 0105)
 
 Kaynak: `apps/web/app/sohbet/chat-image-consent-copy.ts`. Metin değişince `CHAT_IMAGE_CONSENT_VERSION` artar.
