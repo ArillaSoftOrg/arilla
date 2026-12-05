@@ -86,3 +86,16 @@ describe("fresh pool cache (decision 0236 addendum)", () => {
     expect(isHeadPoolFresh(headPoolKey(["kulaklik"]))).toBe(false);
   });
 });
+
+describe("head pool error summary (plan A)", () => {
+  it("reports class, SQLSTATE and a short message", async () => {
+    const { headPoolErrorSummary } = await import("./head-pool.ts");
+    const error = Object.assign(new Error("Failed query"), {
+      cause: { code: "57014", message: "canceling statement due to statement timeout" },
+    });
+    expect(headPoolErrorSummary(error)).toBe(
+      "Error 57014 canceling statement due to statement timeout",
+    );
+    expect(headPoolErrorSummary("x")).toBe("unknown");
+  });
+});
