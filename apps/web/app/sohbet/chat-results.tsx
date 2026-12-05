@@ -1,4 +1,5 @@
 import {
+  buildFollowUps,
   buildResultCommentary,
   CHAT_RESULT_LIMIT,
   createChatTimer,
@@ -7,6 +8,7 @@ import {
   IntentSearchTimeoutError,
   intentSearchText,
   isAliExpressImageVariantsEnabled,
+  isChatFollowUpsEnabled,
   isChatTurnV3Enabled,
   loadTurnSearch,
   logChatTimings,
@@ -24,6 +26,8 @@ import { CHAT_COPY, relaxationLabel } from "./chat-copy.ts";
 import { ExplainChip } from "./chat-explain-chip.tsx";
 import { ExplanationFeedback } from "./chat-explanation-feedback.tsx";
 import { ResultFeedback } from "./chat-feedback-client.tsx";
+import { ChatFollowUps } from "./chat-follow-ups.tsx";
+import type { ChatActionTarget } from "./chat-intent-controls.tsx";
 import {
   ALTERNATIVES_MAX,
   ALTERNATIVES_MIN,
@@ -276,6 +280,7 @@ export async function ChatResults({
   answerEnabled = false,
   uxV2 = false,
   compact = false,
+  followUpTarget = null,
 }: {
   intent: SearchIntent;
   headingId: string;
@@ -293,6 +298,8 @@ export async function ChatResults({
   uxV2?: boolean;
   /** Karar 0200: kullanıcının açtığı ESKİ blok: az kart, sekme/internet/oy yok. */
   compact?: boolean;
+  /** Plan F3 (karar 0246): güncel turun aksiyon hedefi; yoksa takip önerisi çizilmez. */
+  followUpTarget?: ChatActionTarget | null;
 }) {
   // Karar 0102: internet araması katalog aramasıyla paralel başlar. Sorgu, modelin
   // çıkardığı niyetin metinsel hâlidir (görsel eki de buna iner; görselin kendisi
@@ -364,6 +371,25 @@ export async function ChatResults({
     );
   }
   const { outcome, droppedForPrice, notes, relaxed } = result;
+  // Plan F3 (karar 0246): yalnız güncel turda, varsayılan sekmede ve bayrak açıkken.
+  const followUps =
+    followUpTarget && !compact && sort === "secilen" && isChatFollowUpsEnabled()
+      ? buildFollowUps(outcome.items, intent)
+      : [];
+  const followUpBlock =
+    followUpTarget && followUps.length > 0 ? (
+      <ChatFollowUps
+        followUps={followUps}
+        target={followUpTarget}
+        compareProducts={outcome.items
+          .filter((item) =>
+            followUps.some(
+              (f) => f.action.kind === "compare" && f.action.productIds.includes(item.productId),
+            ),
+          )
+          .map(chatToolProduct)}
+      />
+    ) : null;
   const webPromise = webSearch;
   const relaxationLines = [
     ...new Set(relaxed.map((r) => relaxationLabel(r)).filter((l): l is string => l !== null)),
@@ -405,6 +431,7 @@ export async function ChatResults({
               : CHAT_COPY.noResultsDescription}
         </p>
         {noteBlock}
+        {followUpBlock}
       </>
     );
     // Karar 0106: katalog boşken internet aramasının sonucu beklenir; "ürün yok" yalnızca
@@ -454,6 +481,7 @@ export async function ChatResults({
         </>
       )}
       {noteBlock}
+      {isFallback ? null : followUpBlock}
       <ChatResultGrid
         items={outcome.items}
         labelledBy={headingId}
