@@ -97,8 +97,8 @@ class CollectionImportUnitsTest(unittest.TestCase):
             self.assertIn(fragment, self.module, fragment)
         self.assertIn("EMBED_BACKOFF_MINUTES = 30", self.module)
         self.assertIn("interval '30 minutes'", self.guard)
-        self.assertIn('DEFAULT_SOURCES = ("hepsiburada", "trendyol", "n11")', self.module)
-        self.assertIn("('hepsiburada', 'trendyol', 'n11')", self.guard)
+        self.assertIn('DEFAULT_SOURCES = ("hepsiburada", "trendyol", "n11", "pttavm")', self.module)
+        self.assertIn("('hepsiburada', 'trendyol', 'n11', 'pttavm')", self.guard)
         self.assertIn('DEFAULT_EMBED_MODEL = "bge-m3-5617a9f6"', self.module)
         self.assertIn("bge-m3-5617a9f6", self.guard)
 

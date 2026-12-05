@@ -36,7 +36,7 @@ def db(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     state: dict[str, Any] = {
         "pending": [(11, "trendyol"), (12, "trendyol"), (6, "hepsiburada")],
         "carried": ai.CarriedState([], []),
-        "missing": {"hepsiburada": [5, 6], "trendyol": [], "n11": []},
+        "missing": {"hepsiburada": [5, 6], "trendyol": [], "n11": [], "pttavm": []},
     }
     monkeypatch.setattr(ai, "pending_merges", lambda conn, sources, limit: state["pending"][:limit])
     monkeypatch.setattr(ai, "carried_state", lambda conn, sources: state["carried"])

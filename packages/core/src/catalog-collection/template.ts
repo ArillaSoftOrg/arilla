@@ -92,7 +92,7 @@ function normalizeLine(
   if (site.searchPaths.includes(u.pathname)) return { reason: "search_unsupported" };
   const base = `${site.origin}${u.pathname}`;
   if (!isCollectibleUrl(base)) return { reason: "not_collectible" };
-  const piRaw = u.searchParams.get(site.pageParam);
+  const piRaw = site.pageParam ? u.searchParams.get(site.pageParam) : null;
   if (piRaw !== null && site.listingPath(base)) {
     const pi = Number(piRaw);
     if (!/^[0-9]{1,3}$/.test(piRaw) || pi < 1 || pi > MAX_PI) return { reason: "bad_page" };
@@ -164,6 +164,7 @@ export function normalizeTemplateQueries(text: string): NormalizedQueries {
 
 /** Genisletilmeyen adres: urun sayfasi ya da sayfa numarasi zaten belirtilmis. */
 function isSinglePage(site: SiteAdapter, url: string): boolean {
+  if (!site.pageParam) return true;
   return site.canonicalProductUrl(url) != null || url.includes(`?${site.pageParam}=`);
 }
 

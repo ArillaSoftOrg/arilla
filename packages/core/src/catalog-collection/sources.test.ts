@@ -29,8 +29,8 @@ describe("kaynak kaydi (karar 0230)", () => {
   });
 
   it("derives freshness and scheduled sources from the registry", () => {
-    expect(MAX_PRICE_AGE_DAYS).toEqual({ hepsiburada: 8, trendyol: 8, n11: 8 });
-    expect(SCHEDULED_SOURCES).toEqual(["hepsiburada", "trendyol", "n11"]);
+    expect(MAX_PRICE_AGE_DAYS).toEqual({ hepsiburada: 8, trendyol: 8, n11: 8, pttavm: 8 });
+    expect(SCHEDULED_SOURCES).toEqual(["hepsiburada", "trendyol", "n11", "pttavm"]);
     expect(isBrowserMethod("server_api")).toBe(false);
     expect(isBrowserMethod("server_feed")).toBe(false);
   });

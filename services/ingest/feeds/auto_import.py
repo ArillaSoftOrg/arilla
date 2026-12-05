@@ -35,7 +35,7 @@ from typing import Any
 import psycopg
 
 #: Otomatik aktarilan kaynaklar (collection_run.source = merchant.slug).
-DEFAULT_SOURCES = ("hepsiburada", "trendyol", "n11")
+DEFAULT_SOURCES = ("hepsiburada", "trendyol", "n11", "pttavm")
 #: Urun metin vektoru modeli (kayit defteri kimligi; anlamsal aramanin etkin indeksi).
 DEFAULT_EMBED_MODEL = "bge-m3-5617a9f6"
 #: Tur basina vektoru uretilecek en fazla urun (paylasilan sorgu servisini yormamak icin).

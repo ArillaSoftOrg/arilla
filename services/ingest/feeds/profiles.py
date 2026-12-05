@@ -50,6 +50,7 @@ PROFILE_SOURCES: dict[str, str] = {
     "hbcollect:hepsiburada": "hepsiburada",
     "tycollect:trendyol": "trendyol",
     "n11collect:n11": "n11",
+    "pttcollect:pttavm": "pttavm",
 }
 
 
