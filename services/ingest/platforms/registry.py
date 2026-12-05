@@ -420,6 +420,52 @@ PTTAVM = register(
     )
 )
 
+#: Pazarama kanonik urun adresi (karar 0242); `packages/core` `pazaramaCanonical` ile ayni.
+PAZARAMA_URL = re.compile(r"^https://www\.pazarama\.com/[a-z0-9-]+-p-([A-Za-z0-9_-]{2,100})$")
+
+# Karar 0242: Trendyol ile ayni teklif modeli.
+PAZARAMA = register(
+    SourceDefinition(
+        slug="pazarama",
+        kind="json",
+        status="verified",
+        listing_only=True,
+        currency="TRY",
+        category_system="pazarama",
+        is_marketplace=False,
+        offer_key_scheme="listing",
+        merchant=MerchantInfo(
+            name="Pazarama",
+            domain="pazarama.com",
+            source_type="user_discovered",
+        ),
+        identity=IdentityRule(
+            id_pattern=re.compile(r"^[A-Za-z0-9_-]{2,100}$"),
+            url_pattern=PAZARAMA_URL,
+        ),
+        constraints=SourceConstraints(
+            rights=UsageRights(
+                data_license="operator_collected",
+                may_store_prices=True,
+                may_display_prices=True,
+                may_hotlink_images=True,
+                may_track_clicks=True,
+            ),
+            update=UpdateLimits(
+                # Kota sistem seviyesindedir (collection_source + 0070/0075/0119 tetikleyicisi).
+                # Karar 0221: HB ile ayni tazelik; haftalik ya da daha sik toplama 2 gunluk (0160)
+                # esikle kapida bayat sayilmaz.
+                min_refresh_interval=timedelta(hours=1),
+                max_price_age=timedelta(days=8),
+                requests_per_minute=3,
+                max_concurrency=1,
+                batch_size=500,
+            ),
+        ),
+        notes="Yonetici tarayicisi toplamasi; ek ag istegi yok (karar 0242).",
+    )
+)
+
 #: Canli gorunum (kayit sirasinda guncellenir): `registry.ALL[slug]`.
 ALL = _REGISTRY
 

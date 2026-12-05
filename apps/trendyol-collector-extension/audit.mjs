@@ -25,7 +25,12 @@ for (const key of [
   if (key in manifest) fail(`manifestte olmamali: ${key}`);
 }
 // Izinli toplama siteleri ELLE yazilir (karar 0239): yeni alan adi incelemede gorulmeli.
-const SITES = ["https://www.trendyol.com", "https://www.n11.com", "https://www.pttavm.com"];
+const SITES = [
+  "https://www.trendyol.com",
+  "https://www.n11.com",
+  "https://www.pttavm.com",
+  "https://www.pazarama.com",
+];
 const scripts = manifest.content_scripts ?? [];
 const captures = scripts.slice(0, SITES.length);
 const [relay, ...rest] = scripts.slice(SITES.length);

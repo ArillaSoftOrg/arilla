@@ -35,7 +35,7 @@ query() {
 
 # Magaza kimlikleri SABIT olarak sorguya girer: `JOIN merchant ... slug` biciminde planlayici
 # 14 M satirlik `product`u sirali tariyordu (uretimde EXPLAIN, 30 Kas; ilk turda 10 sn asildi).
-if ! ids=$(query "SELECT string_agg(id::text, ',' ORDER BY id) FROM merchant WHERE slug IN ('hepsiburada', 'trendyol', 'n11', 'pttavm')") \
+if ! ids=$(query "SELECT string_agg(id::text, ',' ORDER BY id) FROM merchant WHERE slug IN ('hepsiburada', 'trendyol', 'n11', 'pttavm', 'pazarama')") \
   || ! [[ "$ids" =~ ^[0-9]+(,[0-9]+)*$ ]]; then
   echo "atlandi: magaza kimlikleri okunamadi" >&2
   exit 1
@@ -47,7 +47,7 @@ fi
 # SQL feeds/auto_import.py ile ayni kosullardir (test_collection_import_timers.py denetler).
 SQL="SELECT (
   EXISTS (SELECT 1 FROM collection_run r
-           WHERE r.status = 'completed' AND r.source IN ('hepsiburada', 'trendyol', 'n11', 'pttavm')
+           WHERE r.status = 'completed' AND r.source IN ('hepsiburada', 'trendyol', 'n11', 'pttavm', 'pazarama')
              AND EXISTS (SELECT 1 FROM catalog_intake_record c
                           WHERE c.run_id = r.id AND c.merged_at IS NULL))
   OR EXISTS (SELECT 1 FROM job_run j

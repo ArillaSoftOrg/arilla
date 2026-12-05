@@ -51,6 +51,7 @@ PROFILE_SOURCES: dict[str, str] = {
     "tycollect:trendyol": "trendyol",
     "n11collect:n11": "n11",
     "pttcollect:pttavm": "pttavm",
+    "pzrcollect:pazarama": "pazarama",
 }
 
 

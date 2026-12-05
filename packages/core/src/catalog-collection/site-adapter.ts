@@ -11,6 +11,13 @@ import {
   N11_ORIGIN,
 } from "./extract-n11.ts";
 import {
+  canonicalPazaramaProductUrl,
+  type DomRoot,
+  extractPazaramaPage,
+  isPazaramaListingPath,
+  PAZARAMA_ORIGIN,
+} from "./extract-pazarama.ts";
+import {
   canonicalPttavmProductUrl,
   extractPttavmPage,
   isPttavmListingPath,
@@ -84,7 +91,27 @@ export const pttavmAdapter: SiteAdapter = {
     extractPttavmPage(collectTrendyolPageInputs(doc, url, observedAt)),
 };
 
-export const SITE_ADAPTERS: readonly SiteAdapter[] = [trendyolAdapter, n11Adapter, pttavmAdapter];
+export const pazaramaAdapter: SiteAdapter = {
+  id: "pazarama",
+  label: "Pazarama",
+  origin: PAZARAMA_ORIGIN,
+  canonicalProductUrl: canonicalPazaramaProductUrl,
+  listingPath: isPazaramaListingPath,
+  pageParam: "sayfa",
+  searchPaths: ["/arama"],
+  extractPage: (doc, url, observedAt) => {
+    const { jsonLdTexts } = collectTrendyolPageInputs(doc, url, observedAt);
+    // Karar 0242: gorunen ogeler de okunur; `doc` genel secicileri de karsilamalidir.
+    return extractPazaramaPage({ url, observedAt, jsonLdTexts, dom: doc as unknown as DomRoot });
+  },
+};
+
+export const SITE_ADAPTERS: readonly SiteAdapter[] = [
+  trendyolAdapter,
+  n11Adapter,
+  pttavmAdapter,
+  pazaramaAdapter,
+];
 
 export function siteAdapter(id: string): SiteAdapter | null {
   return SITE_ADAPTERS.find((a) => a.id === id) ?? null;
