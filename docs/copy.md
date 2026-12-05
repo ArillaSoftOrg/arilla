@@ -902,6 +902,13 @@ basamağa yuvarlanmış TL) üretilir; model çağrılmaz. "Atla" ve serbest cev
 | `chat.budget_option_range` | {a} TL – {b} TL |
 | `chat.budget_option_above` | {c} TL üstü |
 
+**Model önerili soru (karar 0245, `CHAT_MODEL_QUESTION=on`).** Soru başlığı ve seçenekler modelden
+gelir (kullanım amacı / stil / alt tür; doğrulanır). Sunucu yalnız aşağıdaki mesajı ekler.
+
+| Anahtar | Metin |
+| --- | --- |
+| `chat.model_question_message` | Sonuçları daha isabetli göstermem için tek bir şey sorayım; istersen atlayabilirsin. |
+
 ## Sohbette fotoğraf izni (karar 0101, 0105)
 
 Kaynak: `apps/web/app/sohbet/chat-image-consent-copy.ts`. Metin değişince `CHAT_IMAGE_CONSENT_VERSION` artar.

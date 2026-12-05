@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { buildModelTurnSchema, cleanText, parseModelTurn } from "./contract.ts";
+import {
+  buildModelTurnSchema,
+  cleanText,
+  parseModelTurn,
+  parseSuggestedQuestion,
+} from "./contract.ts";
 
 const CLARIFY = {
   action: "clarify",
@@ -156,5 +161,65 @@ describe("buildModelTurnSchema", () => {
     expect(schema.additionalProperties).toBe(false);
     expect(schema.required).toEqual(["action", "message", "question", "intent"]);
     expect(schema.properties.action?.enum).toEqual(["clarify", "search"]);
+  });
+});
+
+describe("parseSuggestedQuestion (plan F2, C)", () => {
+  it("accepts a known facet with 2-5 options and fixes the id", () => {
+    const parsed = parseSuggestedQuestion({
+      facet: "use_case",
+      title: "Ne için?",
+      options: [
+        { label: "Oyun", value: "oyun" },
+        { label: "Ofis", value: "ofis" },
+      ],
+    });
+    expect(parsed?.facet).toBe("use_case");
+    expect(parsed?.question.id).toBe("model_use_case");
+    expect(parsed?.question.skippable).toBe(true);
+  });
+
+  it("rejects unknown facets, too few options and duplicate values", () => {
+    expect(parseSuggestedQuestion({ facet: "budget", title: "x", options: [] })).toBeNull();
+    expect(
+      parseSuggestedQuestion({ facet: "style", title: "x", options: [{ label: "a", value: "a" }] }),
+    ).toBeNull();
+    expect(
+      parseSuggestedQuestion({
+        facet: "type",
+        title: "x",
+        options: [
+          { label: "a", value: "a" },
+          { label: "b", value: "a" },
+        ],
+      }),
+    ).toBeNull();
+    expect(parseSuggestedQuestion(null)).toBeUndefined();
+  });
+
+  it("keeps the search turn when the suggestion is invalid", () => {
+    const parsed = parseModelTurn({
+      action: "search",
+      message: "Arıyorum.",
+      question: null,
+      intent: { reset: false, remove: [], query: "laptop" },
+      suggested_question: { facet: "nope", title: "x", options: [] },
+    });
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok && parsed.turn.action === "search") {
+      expect(parsed.turn.suggestedQuestion).toBeUndefined();
+      expect(parsed.turn.suggestedQuestionRejected).toBe(true);
+    }
+  });
+
+  it("adds the field to the schema only when asked", () => {
+    const plain = buildModelTurnSchema() as { properties: Record<string, unknown> };
+    const withQ = buildModelTurnSchema({ suggestedQuestion: true }) as {
+      properties: Record<string, unknown>;
+      required: string[];
+    };
+    expect(plain.properties.suggested_question).toBeUndefined();
+    expect(withQ.properties.suggested_question).toBeDefined();
+    expect(withQ.required).toContain("suggested_question");
   });
 });
