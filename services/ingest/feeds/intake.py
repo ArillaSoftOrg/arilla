@@ -92,6 +92,9 @@ TRENDYOL_FEED_CONFIG: dict[str, Any] = {
 #: degisen varyantta fiyat incelemeye ayrilir).
 N11_FEED_CONFIG: dict[str, Any] = {**TRENDYOL_FEED_CONFIG, "url_hosts": ["n11.com"]}
 
+#: PttAVM (karar 0241): ayni kurallar.
+PTTAVM_FEED_CONFIG: dict[str, Any] = {**TRENDYOL_FEED_CONFIG, "url_hosts": ["pttavm.com"]}
+
 
 @dataclass(frozen=True)
 class IntakeSource:
@@ -110,6 +113,9 @@ SOURCES: dict[str, IntakeSource] = {
         "tycollect", "trendyol", "trendyol", "Trendyol yonetici toplamasi", TRENDYOL_FEED_CONFIG
     ),
     "n11": IntakeSource("n11collect", "n11", "n11", "n11 yonetici toplamasi", N11_FEED_CONFIG),
+    "pttavm": IntakeSource(
+        "pttcollect", "pttavm", "pttavm", "PttAVM yonetici toplamasi", PTTAVM_FEED_CONFIG
+    ),
 }
 
 # Ilk 17 sutun 0070 ile ayni sirada; 0079 (Trendyol) alanlari SONA eklenir.

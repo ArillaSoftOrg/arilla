@@ -11,6 +11,12 @@ import {
   N11_ORIGIN,
 } from "./extract-n11.ts";
 import {
+  canonicalPttavmProductUrl,
+  extractPttavmPage,
+  isPttavmListingPath,
+  PTTAVM_ORIGIN,
+} from "./extract-pttavm.ts";
+import {
   canonicalTrendyolProductUrl,
   collectTrendyolPageInputs,
   extractTrendyolPage,
@@ -29,8 +35,8 @@ export interface SiteAdapter {
   canonicalProductUrl(raw: string): string | null;
   /** Liste sayfasi yolu; liste degilse null. */
   listingPath(raw: string): string | null;
-  /** Liste sayfalama sorgu parametresi (2..N). */
-  pageParam: string;
+  /** Liste sayfalama sorgu parametresi (2..N); sayfalama okunamiyorsa null. */
+  pageParam: string | null;
   /** Adresi yeniden kurulamayan arama yollari (sorgu saklanmaz). */
   searchPaths: readonly string[];
   /** Acik sayfada zaten bulunan veriyi okur; ag istegi atmaz. */
@@ -65,7 +71,20 @@ export const n11Adapter: SiteAdapter = {
     extractN11Page(collectTrendyolPageInputs(doc, url, observedAt)),
 };
 
-export const SITE_ADAPTERS: readonly SiteAdapter[] = [trendyolAdapter, n11Adapter];
+export const pttavmAdapter: SiteAdapter = {
+  id: "pttavm",
+  label: "PttAVM",
+  origin: PTTAVM_ORIGIN,
+  canonicalProductUrl: canonicalPttavmProductUrl,
+  listingPath: isPttavmListingPath,
+  // Gomulu veri `?page=N` adresinde de 1. sayfayi tasiyor (karar 0241): sayfalama yok.
+  pageParam: null,
+  searchPaths: ["/arama"],
+  extractPage: (doc, url, observedAt) =>
+    extractPttavmPage(collectTrendyolPageInputs(doc, url, observedAt)),
+};
+
+export const SITE_ADAPTERS: readonly SiteAdapter[] = [trendyolAdapter, n11Adapter, pttavmAdapter];
 
 export function siteAdapter(id: string): SiteAdapter | null {
   return SITE_ADAPTERS.find((a) => a.id === id) ?? null;

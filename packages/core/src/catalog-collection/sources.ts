@@ -7,6 +7,7 @@
  * kaynagin nasil okundugu ve kayit bicimi durur.
  */
 import { canonicalN11ProductUrl } from "./extract-n11.ts";
+import { canonicalPttavmProductUrl } from "./extract-pttavm.ts";
 import type { ValidationRules } from "./validate.ts";
 
 /**
@@ -55,6 +56,11 @@ function n11Canonical(url: string, externalId: string): boolean {
   return canonicalN11ProductUrl(url) === url && url.endsWith(`-${externalId}`);
 }
 
+/** PttAVM kanonik urun adresi: `https://www.pttavm.com/<slug>-p-<id>`. */
+function pttavmCanonical(url: string, externalId: string): boolean {
+  return canonicalPttavmProductUrl(url) === url && url.endsWith(`-p-${externalId}`);
+}
+
 /** Sira = sekme sirasi. */
 export const COLLECTION_SOURCES: readonly CollectionSourceDef[] = [
   {
@@ -94,6 +100,23 @@ export const COLLECTION_SOURCES: readonly CollectionSourceDef[] = [
       imageHost: "n11scdn.akamaized.net",
       externalIdPattern: /^[0-9]{1,20}$/,
       canonicalUrl: n11Canonical,
+      extended: true,
+    },
+    unitKinds: ["product_page", "listing_page"],
+    templateKind: "urls",
+    maxPriceAgeDays: 8,
+  },
+  {
+    // Karar 0241: eklentiyle okunan gomulu veri, ek ag istegi yok.
+    id: "pttavm",
+    label: "PttAVM",
+    method: "browser_extension",
+    envFlag: "PTTAVM_COLLECTION_ENABLED",
+    rules: {
+      urlHost: "pttavm.com",
+      imageHost: "cdn-s3.pttavm.com",
+      externalIdPattern: /^[0-9]{1,20}$/,
+      canonicalUrl: pttavmCanonical,
       extended: true,
     },
     unitKinds: ["product_page", "listing_page"],

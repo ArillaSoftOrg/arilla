@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "ManiCepte katalog toplayici (yonetici)",
-  "version": "0.5.0",
-  "description": "Yoneticinin actigi Trendyol ya da n11 urun/liste sayfasindaki veriyi okur ve ManiCepte yonetim sayfasina aktarir. Ag istegi atmaz (karar 0118); zamanlanmis kosuda yonetim sayfasinin istedigi sayfalari yoneticinin tarayicisinda tek sekmede acar (karar 0221).",
+  "version": "0.6.0",
+  "description": "Yoneticinin actigi Trendyol, n11 ya da PttAVM urun/liste sayfasindaki veriyi okur ve ManiCepte yonetim sayfasina aktarir. Ag istegi atmaz (karar 0118); zamanlanmis kosuda yonetim sayfasinin istedigi sayfalari yoneticinin tarayicisinda tek sekmede acar (karar 0221).",
   "permissions": ["storage"],
   "background": { "service_worker": "scheduler.js" },
   "content_scripts": [
@@ -36,6 +36,22 @@
         "https://www.n11.com/favori*",
         "https://www.n11.com/yardim*",
         "https://www.n11.com/destek*"
+      ]
+    },
+    {
+      "matches": ["https://www.pttavm.com/*"],
+      "js": ["capture.js"],
+      "run_at": "document_start",
+      "exclude_matches": [
+        "https://www.pttavm.com/hesabim*",
+        "https://www.pttavm.com/sepet*",
+        "https://www.pttavm.com/odeme*",
+        "https://www.pttavm.com/siparis*",
+        "https://www.pttavm.com/giris*",
+        "https://www.pttavm.com/uye*",
+        "https://www.pttavm.com/favori*",
+        "https://www.pttavm.com/yardim*",
+        "https://www.pttavm.com/destek*"
       ]
     },
     {
