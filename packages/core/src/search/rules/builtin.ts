@@ -398,6 +398,8 @@ const CLASSES: RuleClass[] = [
       ["canta", "tr", "stem"],
       ["bag", "en"],
       ["bags", "en"],
+      ["backpack", "en", "stem"],
+      ["rucksack", "en", "stem"],
       ["sleeve", "en", "stem"],
       ["tasche", "de", "suffix"],
     ),
@@ -711,6 +713,13 @@ const TYPE_CLASSES: Record<string, string[]> = {
   machine: ["wheel", "screw", "machine_part"],
 };
 
+/**
+ * Tur x sinif ciftlerinden `soft_penalty` yerine `conditional_exclude` olanlar. Havuzda yeterli ana urun
+ * varsa elenir, yoksa yalniz asagi itilir (bos sonuc uretmez). Laptop aramasinda laptop cantasi ana urun
+ * degildir; kullanici "laptop cantasi" yazdiysa sinif `requested` olur ve kural hic uygulanmaz.
+ */
+const CONDITIONAL_PAIRS = new Set(["laptop:bag"]);
+
 const RULES: NegativeRule[] = [
   ...GLOBAL_CLASSES.map(
     (classId): NegativeRule => ({
@@ -726,7 +735,10 @@ const RULES: NegativeRule[] = [
         id: `builtin:${typeId}:${classId}`,
         typeId,
         classId,
-        behavior: "soft_penalty",
+        behavior: CONDITIONAL_PAIRS.has(`${typeId}:${classId}`)
+          ? "conditional_exclude"
+          : "soft_penalty",
+        ...(CONDITIONAL_PAIRS.has(`${typeId}:${classId}`) ? { minMainInPool: 10 } : {}),
       }),
     ),
   ),
