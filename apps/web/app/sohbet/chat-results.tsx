@@ -38,7 +38,6 @@ import {
   ALTERNATIVES_MAX,
   ALTERNATIVES_MIN,
   COMMENTARY_HEAD_COUNT,
-  OLDER_BLOCK_RESULT_LIMIT,
   REVEAL_INITIAL_COUNT,
   webCardLimit,
 } from "./chat-open.ts";
@@ -285,7 +284,7 @@ export async function ChatResults({
   explanationHelpful = null,
   answerEnabled = false,
   uxV2 = false,
-  compact = false,
+  archived = false,
   followUpTarget = null,
   analysisTarget = null,
 }: {
@@ -303,8 +302,8 @@ export async function ChatResults({
   answerEnabled?: boolean;
   /** Karar 0200 (`CHAT_UX_V2`): özet satırı + kademeli gösterim; kapalıyken bugünkü düzen. */
   uxV2?: boolean;
-  /** Karar 0200: kullanıcının açtığı ESKİ blok: az kart, sekme/internet/oy yok. */
-  compact?: boolean;
+  /** Karar 0249: önceki bir aramanın bloğu; aynı kartlar, sekme ve internet araması yok. */
+  archived?: boolean;
   /** Plan F3 (karar 0246): güncel turun aksiyon hedefi; yoksa takip önerisi çizilmez. */
   followUpTarget?: ChatActionTarget | null;
   /** Plan F4 (karar 0234): güncel tur ve sahibi; verilmezse analiz yapılmaz. */
@@ -312,9 +311,9 @@ export async function ChatResults({
 }) {
   // Karar 0102: internet araması katalog aramasıyla paralel başlar. Sorgu, modelin
   // çıkardığı niyetin metinsel hâlidir (görsel eki de buna iner; görselin kendisi
-  // gitmez). Yalnızca varsayılan sekmede; sekme değişimi yeniden aramaz. Açılan eski blokta
+  // gitmez). Yalnızca varsayılan sekmede; sekme değişimi yeniden aramaz. Eski blokta
   // internet araması yoktur (ek model çağrısı/maliyet).
-  const wantsWebSearch = sort === "secilen" && !compact;
+  const wantsWebSearch = sort === "secilen" && !archived;
   const startWeb = () => startWebSearch({ kind: "text", text: intentSearchText(intent) });
   // Karar 0233 (`CHAT_TURN_V3`): sonuç turun snapshot'ından okunur; arama görünüm başına BİR kez
   // koşar ve sayfa yenilemesi aramayı (ve ücretli internet aramasını) yeniden başlatmaz.
@@ -343,19 +342,11 @@ export async function ChatResults({
           },
         ),
       );
-      result = compact
-        ? {
-            ...loaded.result,
-            outcome: {
-              ...loaded.result.outcome,
-              items: loaded.result.outcome.items.slice(0, OLDER_BLOCK_RESULT_LIMIT),
-            },
-          }
-        : loaded.result;
+      result = loaded.result;
     } else {
       result = await timer.time("search", () =>
         searchByIntent(getDatabase(), intent, {
-          pageSize: compact ? OLDER_BLOCK_RESULT_LIMIT : CHAT_RESULT_LIMIT,
+          pageSize: CHAT_RESULT_LIMIT,
           sort: sortModeFor(sort, uxV2),
           // Karar 0178: gölge olcum yalniz varsayilan sekmede (sekme degisimi ikinci kez olcmez).
           semanticShadow: sort === "secilen",
@@ -382,7 +373,7 @@ export async function ChatResults({
   const { outcome, droppedForPrice, notes, relaxed } = result;
   // Plan F3 (karar 0246): yalnız güncel turda, varsayılan sekmede ve bayrak açıkken.
   const followUps =
-    followUpTarget && !compact && sort === "secilen" && isChatFollowUpsEnabled()
+    followUpTarget && !archived && sort === "secilen" && isChatFollowUpsEnabled()
       ? buildFollowUps(outcome.items, intent)
       : [];
   const followUpBlock =
@@ -403,7 +394,7 @@ export async function ChatResults({
   let analysisBlock: ReactNode = null;
   if (
     analysisTarget &&
-    !compact &&
+    !archived &&
     sort === "secilen" &&
     outcome.mode === "results" &&
     isChatAnalysisEnabled()
@@ -511,7 +502,7 @@ export async function ChatResults({
       ) : (
         <>
           {uxV2 ? <SummaryLine items={outcome.items} /> : null}
-          {compact ? null : (
+          {archived ? null : (
             <ResultTabs
               conversationId={conversationId}
               active={sort}
@@ -526,9 +517,9 @@ export async function ChatResults({
       <ChatResultGrid
         items={outcome.items}
         labelledBy={headingId}
-        reveal={uxV2 && !compact && !isFallback}
+        reveal={uxV2 && !isFallback}
         commentary={
-          uxV2 && !compact && !isFallback ? (
+          uxV2 && !isFallback ? (
             <>
               {analysisBlock}
               <CommentarySection
@@ -565,7 +556,7 @@ export async function ChatResults({
           ) : null
         }
       />
-      {compact ? null : (
+      {archived ? null : (
         <ResultFeedback
           conversationId={conversationId}
           messageSeq={messageSeq}

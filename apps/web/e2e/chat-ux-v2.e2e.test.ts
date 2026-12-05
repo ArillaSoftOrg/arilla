@@ -263,39 +263,18 @@ describe.skipIf(!CHROME)("sohbet blok düzeni v2 (gerçek Chrome)", () => {
     });
   }
 
-  it("eski blok varsayılan kapalı; 'Sonuçları göster' en çok 6 kart açar, tekrar kapatır, geçersiz sıra yok sayılır", async () => {
+  it("eski arama bloğu açma düğmesi olmadan ürünleriyle açık kalır (karar 0249)", async () => {
     const id = await twoSearchConversation();
     await page.setViewport({ width: 390, height: 800 });
     await open(`/sohbet/${id}`);
 
-    // En yeni blok ürünsüz: sayfada hiç ürün kartı yok, eski blokta açma bağlantısı var.
-    expect(await cardCount()).toBe(0);
-    const toggleText = await page.evaluate<string>(
-      "[...document.querySelectorAll('a')].map((a) => a.textContent.trim()).filter((t) => t.startsWith('Sonuçları')).join('|')",
-    );
-    expect(toggleText).toBe("Sonuçları göster");
-
-    // Aç: ?ac=2, en çok 6 kart (30 değil), sekmeler/oy yok.
-    const href = await page.evaluate<string>(
-      "[...document.querySelectorAll('a')].find((a) => a.textContent.trim() === 'Sonuçları göster').getAttribute('href')",
-    );
-    expect(href).toContain("ac=2");
-    await open(href);
+    // En yeni blok ürünsüz: görünen kartlar eski bloğundur (ilk 6, devamı düğmeyle).
     expect(await cardCount()).toBe(6);
     expect(
       await page.evaluate<boolean>(
-        "[...document.querySelectorAll('a')].some((a) => a.textContent.trim() === 'Sonuçları gizle')",
+        "[...document.querySelectorAll('a')].some((a) => a.textContent.trim().startsWith('Sonuçları'))",
       ),
-    ).toBe(true);
-    // Açılan eski blokta ek sekme satırı çizilmedi (compact).
-    const tabs = await page.evaluate<number>(
-      "document.querySelectorAll(\"nav[aria-label='Sonuç sıralaması']\").length",
-    );
-    expect(tabs).toBe(0);
-
-    // Geçersiz/bilinmeyen sıra: yok sayılır, kart açılmaz.
-    await open(`/sohbet/${id}?ac=3,999,abc`);
-    expect(await cardCount()).toBe(0);
+    ).toBe(false);
   });
 });
 

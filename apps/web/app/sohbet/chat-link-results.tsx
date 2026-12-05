@@ -96,11 +96,14 @@ export async function ChatLinkResults({
   conversationId,
   messageSeq,
   headingId,
+  archived = false,
 }: {
   link: ChatLinkPayload;
   conversationId: string;
   messageSeq: number;
   headingId: string;
+  /** Karar 0249: önceki bir link bloğu; internet araması yeniden yapılmaz. */
+  archived?: boolean;
 }) {
   if (link.requestId === null) return null;
   const db = getDatabase();
@@ -123,13 +126,14 @@ export async function ChatLinkResults({
     const similarId = `${headingId}-benzer`;
     const sourceId = `${headingId}-kaynak`;
     // Karar 0102: yalnızca çözümlenmiş ürünün başlığı/markası; yapıştırılan adres gitmez.
-    const webSearch = linkState.source.title
-      ? startWebSearch({
-          kind: "link",
-          title: linkState.source.title,
-          brand: linkState.source.brand,
-        })
-      : null;
+    const webSearch =
+      !archived && linkState.source.title
+        ? startWebSearch({
+            kind: "link",
+            title: linkState.source.title,
+            brand: linkState.source.brand,
+          })
+        : null;
     const emptyCopy = chatLinkFailureCopy("empty", { imageEnabled: isChatImageEnabled() });
     const emptyNote = (
       <>
