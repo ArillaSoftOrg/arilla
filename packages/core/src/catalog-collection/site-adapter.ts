@@ -75,7 +75,11 @@ export const n11Adapter: SiteAdapter = {
   pageParam: "pg",
   searchPaths: ["/arama"],
   extractPage: (doc, url, observedAt) =>
-    extractN11Page(collectTrendyolPageInputs(doc, url, observedAt)),
+    // Karar 0240 eki: sepet etiketi yalniz gorunen ogelerde; `doc` genel secicileri karsilamali.
+    extractN11Page({
+      ...collectTrendyolPageInputs(doc, url, observedAt),
+      dom: doc as unknown as DomRoot,
+    }),
 };
 
 export const pttavmAdapter: SiteAdapter = {

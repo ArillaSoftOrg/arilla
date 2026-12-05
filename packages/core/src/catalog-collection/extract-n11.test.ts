@@ -1,4 +1,4 @@
-/** Ornekler 4 Aralik 2026'da gorulen n11 sayfalarindan indirgenmistir (yalniz okunan alanlar). */
+/** Ornekler 4-5 Aralik 2026'da gorulen n11 sayfalarindan indirgenmistir (yalniz okunan alanlar). */
 import { describe, expect, it } from "vitest";
 import {
   canonicalN11ProductUrl,
@@ -14,25 +14,41 @@ const URL_P =
   "https://www.n11.com/urun/lenovo-ideapad-slim-3-15amn8-82xq00jktx-r5-7520u-8-gb-512-gb-ssd-w11h-156-dizustu-bilgisayar-87245634";
 const IMG = "https://n11scdn.akamaized.net/a1/{0}/06/39/70/05/IMG-6213933524893368979.png";
 
-const page = (url: string, model: unknown) =>
+/** Ekrandaki fiyat kutusu: secici -> metin. */
+const priceBox = (texts: Record<string, string>) => ({
+  querySelectorAll: (selector: string) => {
+    const value = texts[selector.replace(".price-wrapper ", "")];
+    return value ? [{ textContent: value }] : [];
+  },
+});
+const SEPETTE = { ".price-badge": "SEPETTE", ".oldPrice": "29.999 TL", ins: "24.799 TL" };
+const LIST_LD = '{"priceSpecification":{"priceType":"ListPrice","price":"29999.00"}}';
+
+const page = (
+  url: string,
+  model: unknown,
+  shown: Record<string, string> = {},
+  jsonLdTexts: string[] = [],
+) =>
   extractN11Page({
     url,
     observedAt: NOW,
     scriptTexts: [`window.model = ${JSON.stringify(model)}`],
-    jsonLdTexts: [],
+    jsonLdTexts,
+    dom: priceBox(shown),
   });
 
-const product = (badge: string | null) => ({
+/** Canli ham veri: sepet indiriminde `oldPrice` ve rozet YOK. */
+const product = () => ({
   groupId: 87245634,
   title: "Lenovo Ideapad Slim 3 Dizüstü Bilgisayar",
   priceFloat: 24799,
-  oldPrice: "29.999 TL",
+  oldPrice: null,
   availableToBuy: true,
   secondHand: false,
   productBrand: "Lenovo",
   defaultGtin: "0198154123529",
   defaultSkuId: "127419843501",
-  personalizedData: { product: { mallDiscountPriceBadge: badge } },
   images: [{ path: IMG }],
   seller: { id: 1238603, nickName: "Ahidenal" },
   breadcrumb: [{ name: "Elektronik" }, { name: "Bilgisayar" }],
@@ -72,7 +88,7 @@ describe("n11 cikaricisi", () => {
   });
 
   it("sepette fiyati satis fiyati sayilmaz", () => {
-    const [item] = page(URL_P, { product: product("SEPETTE") }).items;
+    const [item] = page(URL_P, { product: product() }, SEPETTE, [LIST_LD]).items;
     expect(item).toMatchObject({
       externalId: "87245634",
       priceMinor: 2999900,
@@ -85,13 +101,29 @@ describe("n11 cikaricisi", () => {
     expect(validate(item).ok).toBe(true);
   });
 
-  it("rozetsiz urunde gorunen fiyat satis fiyatidir", () => {
-    const [item] = page(URL_P, { product: product(null) }).items;
-    expect(item).toMatchObject({
-      priceMinor: 2479900,
-      listPriceMinor: 2999900,
-      basketPriceMinor: null,
-    });
+  it("ustu cizili deger ekranda dogrulanamazsa kayit alinmaz", () => {
+    const result = page(URL_P, { product: product() }, {}, [LIST_LD]);
+    expect(result.items).toEqual([]);
+    expect(result.dropped.price_unverified).toBe(1);
+  });
+
+  it("indirimsiz urunde gorunen fiyat satis fiyatidir", () => {
+    const [item] = page(URL_P, { product: product() }).items;
+    expect(item).toMatchObject({ priceMinor: 2479900, basketPriceMinor: null });
+  });
+
+  it("liste: odemede indirim isaretliyse satis fiyati oldPrice'tir", () => {
+    const [item] = page("https://www.n11.com/bilgisayar", {
+      searchResults: [
+        row({
+          displayPrice: 24799,
+          oldPrice: "29.999 TL",
+          instantDiscountPrice: null,
+          mallDiscountAsCheckoutDiscount: true,
+        }),
+      ],
+    }).items;
+    expect(item).toMatchObject({ priceMinor: 2999900, basketPriceMinor: 2479900 });
   });
 
   it("liste karti: kosulsuz fiyat, sepet ayri", () => {
@@ -108,7 +140,7 @@ describe("n11 cikaricisi", () => {
   });
 
   it("eski gomulu veri ve engel sayfasi kayit uretmez", () => {
-    expect(page(URL_P, { product: { ...product(null), groupId: 1 } }).items).toEqual([]);
+    expect(page(URL_P, { product: { ...product(), groupId: 1 } }).items).toEqual([]);
     const blocked = extractN11Page({
       url: URL_P,
       observedAt: NOW,
