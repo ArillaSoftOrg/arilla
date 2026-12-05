@@ -111,6 +111,10 @@ export const CHAT_COPY = {
   commentaryLabel: "Değerlendirme",
   // Plan F3 (karar 0246): takip önerileri listesinin erişilebilir adı.
   followUpsLabel: "Sonraki adımlar",
+  // Plan F4 (karar 0234): sonuçlar üzerindeki doğrulanmış değerlendirme.
+  analysisLabel: "Asistanın değerlendirmesi",
+  analysisPending: "Sonuçları değerlendiriyorum…",
+  analysisBasis: "Yalnızca kartlardaki başlık, fiyat ve mağaza bilgilerine dayanır.",
   summaryLabel: "Sonuç özeti",
   revealMore: (count: number) => `Tüm ${count.toLocaleString("tr-TR")} sonucu gör`,
   revealLess: "Daha az göster",

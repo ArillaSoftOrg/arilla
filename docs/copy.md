@@ -926,6 +926,17 @@ iki anlamlı basamağa yuvarlanmış TL değeridir ve altında en az üç ürün
 | `chat.followup_relax_size` | Beden filtresini kaldır |
 | `chat.followup_relax_brand` | Marka filtresini kaldır |
 
+## Sohbette sonuç değerlendirmesi (karar 0234, `CHAT_ANALYSIS=on`)
+
+Paragraflar modelden gelir ve her biri sunucuda kart verilerine karşı doğrulanır (0203); aşağıdakiler
+sabit metinlerdir.
+
+| Anahtar | Metin |
+| --- | --- |
+| `chat.analysis_label` | Asistanın değerlendirmesi |
+| `chat.analysis_pending` | Sonuçları değerlendiriyorum… |
+| `chat.analysis_basis` | Yalnızca kartlardaki başlık, fiyat ve mağaza bilgilerine dayanır. |
+
 ## Sohbette fotoğraf izni (karar 0101, 0105)
 
 Kaynak: `apps/web/app/sohbet/chat-image-consent-copy.ts`. Metin değişince `CHAT_IMAGE_CONSENT_VERSION` artar.

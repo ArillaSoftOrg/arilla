@@ -8,20 +8,26 @@ import {
   IntentSearchTimeoutError,
   intentSearchText,
   isAliExpressImageVariantsEnabled,
+  isChatAnalysisEnabled,
   isChatFollowUpsEnabled,
   isChatTurnV3Enabled,
+  loadTurn,
   loadTurnSearch,
   logChatTimings,
+  runSnapshotAnalysis,
   type SearchIntent,
   searchByIntent,
+  shouldAnalyze,
   summarizeResults,
 } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
 import { ProductCard, VisuallyHidden } from "@arilla/ui";
+import { after } from "next/server";
 import { type ReactNode, Suspense } from "react";
 import { cardPriceProps, resultCountLabel } from "../lib/search/search-results.tsx";
 import { WebGridItems, WebOnlyResults } from "../lib/search/web-search-section.tsx";
 import { startWebSearch } from "../lib/search/web-search-start.ts";
+import { ChatAnalysisBlock } from "./chat-analysis-block.tsx";
 import { CHAT_COPY, relaxationLabel } from "./chat-copy.ts";
 import { ExplainChip } from "./chat-explain-chip.tsx";
 import { ExplanationFeedback } from "./chat-explanation-feedback.tsx";
@@ -281,6 +287,7 @@ export async function ChatResults({
   uxV2 = false,
   compact = false,
   followUpTarget = null,
+  analysisTarget = null,
 }: {
   intent: SearchIntent;
   headingId: string;
@@ -300,6 +307,8 @@ export async function ChatResults({
   compact?: boolean;
   /** Plan F3 (karar 0246): güncel turun aksiyon hedefi; yoksa takip önerisi çizilmez. */
   followUpTarget?: ChatActionTarget | null;
+  /** Plan F4 (karar 0234): güncel tur ve sahibi; verilmezse analiz yapılmaz. */
+  analysisTarget?: { turnId: string; userId: number } | null;
 }) {
   // Karar 0102: internet araması katalog aramasıyla paralel başlar. Sorgu, modelin
   // çıkardığı niyetin metinsel hâlidir (görsel eki de buna iner; görselin kendisi
@@ -390,6 +399,38 @@ export async function ChatResults({
           .map(chatToolProduct)}
       />
     ) : null;
+  // Plan F4 (karar 0234): yalnız güncel serbest metin turunda, varsayılan sekmede; ürünler beklemez.
+  let analysisBlock: ReactNode = null;
+  if (
+    analysisTarget &&
+    !compact &&
+    sort === "secilen" &&
+    outcome.mode === "results" &&
+    isChatAnalysisEnabled()
+  ) {
+    const turn = await loadTurn(getDatabase(), analysisTarget.turnId).catch(() => null);
+    const route =
+      turn?.route === "free_text" || turn?.route === "structured_action" ? turn.route : "other";
+    if (shouldAnalyze({ itemCount: outcome.items.length, query: intent.query, route })) {
+      const items = outcome.items;
+      after(() =>
+        runSnapshotAnalysis(getDatabase(), {
+          userId: analysisTarget.userId,
+          turnId: analysisTarget.turnId,
+          query: intent.query,
+          items,
+        }).catch((error) =>
+          console.error(
+            "[sohbet] analysis failed",
+            error instanceof Error ? error.name : "unknown",
+          ),
+        ),
+      );
+      analysisBlock = (
+        <ChatAnalysisBlock conversationId={conversationId} turnId={analysisTarget.turnId} />
+      );
+    }
+  }
   const webPromise = webSearch;
   const relaxationLines = [
     ...new Set(relaxed.map((r) => relaxationLabel(r)).filter((l): l is string => l !== null)),
@@ -489,6 +530,7 @@ export async function ChatResults({
         commentary={
           uxV2 && !compact && !isFallback ? (
             <>
+              {analysisBlock}
               <CommentarySection
                 items={outcome.items}
                 seed={intent.query}

@@ -1,4 +1,5 @@
 export * from "./actions.ts";
+export * from "./analysis.ts";
 export * from "./config.ts";
 export * from "./contract.ts";
 export * from "./explanation-feedback.ts";
