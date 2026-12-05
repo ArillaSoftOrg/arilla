@@ -134,7 +134,7 @@ export function typedClausesTagged(cls: RuleClass, type: RuleType): TaggedClause
     { tag: "pre_marker", match: `${B}${PRE_MARKERS}${GAP1}${c}${E}` },
     { tag: "no_type", match: `${B}${c}${E}`, unless: `${B}${t}${E}` },
   ];
-  if (type.id === "phone" && MODEL_GAP_CLASSES.has(cls.id)) {
+  if ((type.id === "phone" || type.id === "tablet") && MODEL_GAP_CLASSES.has(cls.id)) {
     clauses.push(
       { tag: "model_gap", match: `${B}${t}${MODEL_WORDS}[^a-z0-9]+${c}${E}` },
       { tag: "for_type", match: `${B}for[^a-z0-9]+${t}${GAP8}${c}${E}` },

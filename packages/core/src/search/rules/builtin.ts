@@ -635,6 +635,20 @@ const CLASSES: RuleClass[] = [
     kind: "accessory",
     surfaces: weak(["sim ejector", "en", "stem"], ["sim ignesi", "tr", "stem"]),
   },
+  {
+    id: "keyboard",
+    kind: "accessory",
+    surfaces: weak(
+      ["klavye", "tr", "stem"],
+      ["wireless keyboard", "en", "stem"],
+      ["bluetooth keyboard", "en", "stem"],
+    ),
+  },
+  {
+    id: "stylus",
+    kind: "accessory",
+    surfaces: weak(["stylus", "en", "stem"], ["kalem ucu", "tr", "stem"], ["pencil", "en"]),
+  },
 ];
 
 const GLOBAL_CLASSES = [
@@ -670,7 +684,21 @@ const TYPE_CLASSES: Record<string, string[]> = {
     "sim_tool",
     "cooler",
   ],
-  tablet: ["case", "screen_protector"],
+  tablet: [
+    "case",
+    "screen_protector",
+    "holder",
+    "stand",
+    "bag",
+    "keyboard",
+    "stylus",
+    "screen_part",
+    "back_cover",
+    "charge_port",
+    "speaker_part",
+    "internal_flex",
+    "repair_tool",
+  ],
   headphone: ["ear_pad", "case"],
   watch: ["strap", "screen_protector"],
   laptop: ["bag", "battery", "case", "cooler", "stand", "screw"],
