@@ -217,6 +217,22 @@
     }
   ],
   "title": [
+    { "text": "Asus Dual RTX 5060 8GB Ekran Kartı", "path": "elektronik/bilgisayar/bilesen" },
+    {
+      "text": "Xaser Ryzen 7 16GB 1TB SSD Ekran Kartlı Hazır Sistem Ekran Kartı",
+      "path": "elektronik/bilgisayar"
+    },
+    { "text": "Samsung 990 Pro 1 TB NVMe SSD", "path": "elektronik/bilgisayar/depolama" },
+    { "text": "SanDisk Ultra 128 GB USB Bellek", "path": "elektronik/bilgisayar/depolama" },
+    { "text": "Apple MacBook Pro M5 16GB 1TB SSD", "path": "elektronik/bilgisayar/dizustu" },
+    {
+      "text": "Asus Vivobook 15 Core 7 150U 8 GB 512 GB SSD",
+      "path": "elektronik/bilgisayar/dizustu"
+    },
+    {
+      "text": "Lenovo IdeaPad Slim 3 Ryzen 7 16GB 512GB SSD Taşınabilir Bilgisayar",
+      "path": "elektronik/bilgisayar/dizustu"
+    },
     {
       "text": "Fakir Starky ÖKO 800 W Dikey Süpürge Toz Torbasız HEPA Filtreli",
       "path": "ev-yasam/ev-aletleri/supurge"
