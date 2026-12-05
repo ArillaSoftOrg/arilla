@@ -5,6 +5,9 @@
 verilene kadar kapalı. Hukuk onayı (aşağıda "Etkinleştirme koşulu") gelmeden
 açılmaz.
 
+> **Not (5 Aralık 2026, karar 0234):** "mesaj başına tek çağrı" kuralı `CHAT_ANALYSIS` açıkken en fazla
+> iki çağrıya genişler; ikincisi yalnızca doğrulanmış sonuç snapshot'ı üzerinde değerlendirmedir.
+
 Karar 0059 Gemini'yi yalnızca çevrimdışı toplu işe bağlamıştı ve istek yolunu
 yasaklamıştı (CLAUDE.md kural 1). Ürün kararı: ana sayfadaki kutu kullanıcıyı bir
 sohbete götürür; model niyeti adım adım toplar, yeterli bilgi olunca mevcut aramayı

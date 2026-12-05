@@ -57,6 +57,7 @@ export function ChatThread({
   sortParam,
   uxV2 = false,
   answerEnabled = false,
+  analysisUserId = null,
   openParam,
   actionTarget = null,
 }: {
@@ -68,6 +69,8 @@ export function ChatThread({
   uxV2?: boolean;
   /** Karar 0203: kullanıcı sonuç cevabı pilotunda ("Farkları açıkla" çipi). */
   answerEnabled?: boolean;
+  /** Plan F4 (karar 0234): oturum sahibinin kimliği; analiz yalnız güncel turda. */
+  analysisUserId?: number | null;
   /** `?ac=` ham değeri: açılan eski arama mesajı sıraları (en çok 2). */
   openParam?: string;
   /** Karar 0233 (`CHAT_TURN_V3`): güncel arama turu; çipler yapılandırılmış aksiyon gönderir. */
@@ -213,6 +216,18 @@ export function ChatThread({
                         }
                         uxV2={uxV2}
                         answerEnabled={answerEnabled}
+                        followUpTarget={
+                          actionTarget && actionTarget.stateVersion === message.seq - 1
+                            ? actionTarget
+                            : null
+                        }
+                        analysisTarget={
+                          analysisUserId !== null &&
+                          actionTarget &&
+                          actionTarget.stateVersion === message.seq - 1
+                            ? { turnId: actionTarget.turnId, userId: analysisUserId }
+                            : null
+                        }
                       />
                     </Suspense>
                   ) : null}

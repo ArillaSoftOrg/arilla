@@ -1,8 +1,8 @@
-# 0234 — Sohbet turu model çağrı bütçesi: 0 / 1 / 2 (TASLAK)
+# 0234 — Sohbet turu model çağrı bütçesi: 0 / 1 / 2
 
 **Tarih:** 1 Aralık 2026
-**Durum:** Önerildi. **0074 bu karar onaylanana kadar değişmez.** Taslağın yazılması onaylandı; ikinci
-çağrının açılması ve CLAUDE.md kural 1 metninin değişmesi ayrı kullanıcı onayı ister.
+**Durum:** Kabul edildi (5 Aralık 2026, kullanıcı onayı; sohbet asistanı planı rev3, E). CLAUDE.md kural 1
+güncellendi. Uygulama: `packages/core/src/chat/analysis.ts`, bayrak `CHAT_ANALYSIS` (varsayılan kapalı).
 **İlişkili:** 0074 (konuşmalı keşif, mesaj başına tek çağrı), 0203 (kanıtlı cevap), 0233 (tur kaydı,
 snapshot), sohbet asistanı planı rev2 K1.
 
@@ -53,3 +53,18 @@ fiyat ve sıralama değişiklikleri artık modele gitmiyor; bu turlar 0 çağrı
 - **Tek çağrıyı aramadan sonraya taşımak:** niyet çıkarılmadan arama yapılamaz; belirsiz sorguda yanlış
   arama + boşa giden değerlendirme.
 - **Model çıktısını doğrulamadan göstermek:** 0203 ve "model ürün/fiyat üretmez" kuralıyla çelişir.
+
+## Uygulama notları (5 Aralık 2026)
+
+- **Tek çalıştırma:** analiz `chat_turn_result` içinde `analysis:1` görünüm satırıdır (rastgele
+  belirteçli talep, 0233). İkinci çağrı hakkı `UPDATE chat_turn SET model_calls = model_calls + 1
+  WHERE model_calls < 2` ile atomik alınır.
+- **Tavanlar:** günlük `CHAT_ANALYSIS_DAILY_CAP` = 1500 HTTP denemesi (Redis; Redis yoksa analiz
+  yapılmaz). Kullanıcı başına saatte 20 çağrı. Tek deneme, 12 sn zaman aşımı.
+- **Tetik:** yalnızca serbest metin turunun varsayılan sekmesinde, en az 12 sonuç ya da açık
+  değerlendirme/karşılaştırma isteği varsa (en az 3 sonuçla).
+- **Akış:** sayfa sonuçları gönderdikten sonra `after()` ile başlar. İstemci kısa yoklamayla (1,5 sn,
+  en çok 25 sn) okur; hazır değilse hiçbir şey göstermez. Modelsiz değerlendirme (0201) her zaman
+  ekrandadır.
+- **Ölçüm:** `chat_turn_metric` (`kind = view`, `route = analysis`) satırı süre, çağrı ve token taşır.
+  `[sohbet] analysis` izi yalnızca tutulan/atılan paragraf sayısıdır.

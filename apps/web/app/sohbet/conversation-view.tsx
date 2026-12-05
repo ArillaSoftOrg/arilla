@@ -75,6 +75,7 @@ export async function ConversationView({
         sortParam={sirala}
         uxV2={isChatUxV2Enabled()}
         answerEnabled={isChatAnswerEnabled(userId)}
+        analysisUserId={userId}
         openParam={ac}
         actionTarget={actionTarget}
       />
