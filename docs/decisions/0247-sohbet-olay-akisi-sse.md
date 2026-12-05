@@ -29,6 +29,15 @@ Bugün tur yalnızca "interpreted" ve "done" olaylarını yazıyor; akışın ka
 aralığı beklenmeden görülmesi (ortalama ~350 ms) ve aşama etiketi. Daha fazla aşama (arama, analiz)
 yazıldıkça aynı uç onları da taşır.
 
+## Ek (6 Aralık 2026): tur içi ön arama
+
+`CHAT_SSE=on` ve internet araması **kapalıyken** arama turu, kapanmadan önce varsayılan sekmenin
+snapshot'ını hesaplar. Olay sırası: `stage:interpreted → stage:searching → results{count} → done`.
+Bekleme satırı arama boyunca "Sonuçları getiriyorum…" kalır; sayfa açıldığında sonuçlar hazırdır.
+
+İnternet araması açıkken ön arama yapılmaz, çünkü web internet aramasını yalnızca snapshot'ı kendisi
+hesapladığında başlatır; ön hesap ücretli aramayı bastırırdı.
+
 ## Reddedilen
 
 - **WebSocket:** çift yönlü kanal gereksiz; SSE yeniden bağlanmayı ve `Last-Event-ID`'yi kendisi verir.
