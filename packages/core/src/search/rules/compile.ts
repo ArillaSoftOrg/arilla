@@ -42,8 +42,20 @@ const MODEL_GAP_CLASSES = new Set([
   "internal_flex",
   "repair_tool",
 ]);
+/**
+ * Tur sozu tasimayan telefon model adlari ("galaxy s24", "redmi note 13", "pixel 8"). Hem sorguda tur
+ * tespiti hem baslikta tur kaniti icindir. Tablet/saat/kulaklik adlari ("galaxy tab s9", "pixel watch",
+ * "redmi buds") bicime uymaz.
+ */
+export const PHONE_MODEL_ATOMS = [
+  "galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?",
+  "redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?",
+  "pixel[^a-z0-9]+[0-9]{1,2}a?",
+];
+
 const MODEL_WORDS =
   "([^a-z0-9]+(pro|max|plus|mini|ultra|lite|se|xs|xr|x|[a-z]?[0-9]{1,2}[a-z]?)){1,4}";
+const GAP12 = "[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,12}";
 const GAP8 = "[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}";
 
 export const SURFACE_TEXT = /^[a-z0-9äß]+( [a-z0-9äß]+){0,3}$/;
@@ -111,7 +123,9 @@ export interface TaggedClause extends RuleClause {
 /** Tur bagli kural: konumsal kosullar (dosya basi aciklamasi), kanit turuyle. */
 export function typedClausesTagged(cls: RuleClass, type: RuleType): TaggedClause[] {
   const c = group(classAtoms(cls, true));
-  const t = group(typeAtoms(type));
+  const t = group(
+    type.id === "phone" ? [...typeAtoms(type), ...PHONE_MODEL_ATOMS] : typeAtoms(type),
+  );
   if (c === null || t === null) return [];
   const clauses: TaggedClause[] = [
     { tag: "type_adjacent", match: `${B}${t}${GAP1}${c}${E}` },
@@ -123,6 +137,7 @@ export function typedClausesTagged(cls: RuleClass, type: RuleType): TaggedClause
     clauses.push(
       { tag: "model_gap", match: `${B}${t}${MODEL_WORDS}[^a-z0-9]+${c}${E}` },
       { tag: "for_type", match: `${B}for[^a-z0-9]+${t}${GAP8}${c}${E}` },
+      { tag: "for_type", match: `${B}${c}${GAP12}for[^a-z0-9]+${t}${E}` },
     );
   }
   const suffixes = cls.surfaces.filter((s) => s.match === "suffix" && !s.text.includes(" "));
