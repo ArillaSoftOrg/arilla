@@ -147,6 +147,21 @@ describe("validateAction", () => {
 });
 
 describe("applyAction", () => {
+  it("add_attribute (decision 0252) sets one soft attribute without touching the rest", () => {
+    const before = structuredClone(intent);
+    const next = applyAction(intent, {
+      kind: "add_attribute",
+      key: "connectivity",
+      value: "kablosuz",
+    });
+    expect(next.kind === "search" && next.intent.attributes).toEqual({
+      ...intent.attributes,
+      connectivity: "kablosuz",
+    });
+    expect(next.kind === "search" && next.intent.brand).toBe(intent.brand);
+    expect(intent).toEqual(before);
+  });
+
   it("changes only the targeted field and never mutates the input", () => {
     const before = structuredClone(intent);
     const price = applyAction(intent, { kind: "set_price", minKurus: null, maxKurus: 2_550_099 });

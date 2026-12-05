@@ -11,6 +11,7 @@ import {
   isChatAnalysisEnabled,
   isChatFollowUpsEnabled,
   isChatTurnV3Enabled,
+  loadIntentFacetProfile,
   loadTurn,
   loadTurnSearch,
   logChatTimings,
@@ -372,10 +373,11 @@ export async function ChatResults({
   }
   const { outcome, droppedForPrice, notes, relaxed } = result;
   // Plan F3 (karar 0246): yalnız güncel turda, varsayılan sekmede ve bayrak açıkken.
-  const followUps =
-    followUpTarget && !archived && sort === "secilen" && isChatFollowUpsEnabled()
-      ? buildFollowUps(outcome.items, intent)
-      : [];
+  const followUpsOn =
+    followUpTarget !== null && !archived && sort === "secilen" && isChatFollowUpsEnabled();
+  // Karar 0252: facet daraltma yalniz kategorinin profilindeki dolu degerlerden.
+  const facetProfile = followUpsOn ? await loadIntentFacetProfile(getDatabase(), intent) : null;
+  const followUps = followUpsOn ? buildFollowUps(outcome.items, intent, facetProfile) : [];
   const followUpBlock =
     followUpTarget && followUps.length > 0 ? (
       <ChatFollowUps

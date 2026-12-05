@@ -179,4 +179,28 @@ describe("follow-ups (plan F3, decision 0246)", () => {
     expect(stale.status).toBe("rejected");
     expect(await usageCount()).toBe(before);
   });
+
+  it("a facet suggestion (add_attribute) applies without a model call", async () => {
+    const created = await createConversation(db, { userId, message: `${run} kablosuz kulaklik` });
+    if (created.status !== "created") throw new Error(created.status);
+    const id = created.conversationId;
+    await processPendingTurn(db, { userId, conversationId: id, interpreter });
+    const turn = await ensureTurn(db, id, 1);
+    const before = await usageCount();
+    const applied = await submitChatAction(db, {
+      userId,
+      conversationId: id,
+      envelope: {
+        action: { kind: "add_attribute", key: "connectivity", value: "kablosuz" },
+        label: "kablosuz olanları göster",
+        source: "deterministic",
+        sourceTurnId: turn.id,
+        stateVersion: 1,
+      },
+    });
+    expect(applied.status).toBe("applied");
+    expect(await usageCount()).toBe(before);
+    const view = await loadConversation(db, { userId, conversationId: id });
+    expect(view?.currentIntent?.attributes.connectivity).toBe("kablosuz");
+  });
 });
