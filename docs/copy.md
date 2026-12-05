@@ -902,6 +902,13 @@ basamağa yuvarlanmış TL) üretilir; model çağrılmaz. "Atla" ve serbest cev
 | `chat.budget_option_range` | {a} TL – {b} TL |
 | `chat.budget_option_above` | {c} TL üstü |
 
+**Model önerili soru (karar 0245, `CHAT_MODEL_QUESTION=on`).** Soru başlığı ve seçenekler modelden
+gelir (kullanım amacı / stil / alt tür; doğrulanır). Sunucu yalnız aşağıdaki mesajı ekler.
+
+| Anahtar | Metin |
+| --- | --- |
+| `chat.model_question_message` | Sonuçları daha isabetli göstermem için tek bir şey sorayım; istersen atlayabilirsin. |
+
 ## Sohbette takip önerileri (plan F3, karar 0246, `CHAT_FOLLOWUPS=on`)
 
 Kaynak: `packages/core/src/chat/follow-ups.ts` (`FOLLOW_UP_COPY`). Öneriler gösterilen kartların gerçek
