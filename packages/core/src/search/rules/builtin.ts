@@ -579,6 +579,13 @@ const CLASSES: RuleClass[] = [
       ["repair tool", "en", "stem"],
       ["repair kit", "en", "stem"],
       ["opening tool", "en", "stem"],
+      ["reballing", "en", "stem"],
+      ["desoldering", "en", "stem"],
+      ["preheating platform", "en", "stem"],
+      ["heating platform", "en", "stem"],
+      ["screen separator", "en", "stem"],
+      ["tin planting", "en", "stem"],
+      ["solder paste", "en", "stem"],
     ),
   },
   {

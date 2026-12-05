@@ -92,7 +92,21 @@ describe("phone yedek parca ve aksesuar kapsami", () => {
     expect(outcome("telefon", "Cep Telefonu Tamir Seti Dahil")).toBe("demote");
   });
 
-  it("mevcut sinir: tur ile parca arasi iki ve fazla kelimeyse yakalanmaz", () => {
-    expect(outcome("iphone 11", "iPhone 11 Pro Max Şarj Soketi")).toBe("main");
+  it.each([
+    "iPhone 11 Pro Max Şarj Soketi",
+    "Platform Uniform Heating Station for iPhone 11-17 Motherboard Desoldering Repair Tools",
+    "BGA reballing stencil kit for iphone X/11/12 series motherboard",
+    "TBK 202 LCD Screen Separator Tool Disassembly for IPhone X 11",
+  ])("arada model ya da aciklama olsa da geriler: %s", (title) => {
+    expect(outcome("iphone 11", title)).toBe("demote");
+  });
+
+  it.each([
+    "Yenilenmiş iPhone 13 Pro Max Pil Sağlığı %90",
+    "iPhone 11 Pro Max 256 GB Siyah",
+    "Apple iPhone 11 64 GB Aksesuarsız Kutu",
+    "iPhone 11 Pro Max 6.5 inç OLED Ekran",
+  ])("model nitelemeli ana telefonda yeni yanlis gerileme yok: %s", (title) => {
+    expect(outcome("iphone 11", title)).toBe("main");
   });
 });
