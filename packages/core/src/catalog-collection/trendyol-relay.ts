@@ -165,7 +165,7 @@ export interface BatchBody {
     kind: "product_page" | "listing_page";
     query: string;
     page: 1;
-    status: "done" | "empty" | "blocked";
+    status: "done" | "empty" | "failed" | "blocked";
     itemsFound: number;
     itemsNew: number;
     errorCode: string | null;

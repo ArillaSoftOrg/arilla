@@ -430,6 +430,7 @@ def test_liste_yaprak_adi_tam_kategori_yolunu_ezmez(env: psycopg.Connection) -> 
     """Karar 0244: yaprak ad (ya da bos deger) tam yolu korur; farkli yaprak yazilir."""
 
     def collect(category: str | None, price: int) -> str | None:
+        _rewind(env, 40)  # kota araligi
         run = _new_run(env)
         _add(env, run, "813659621", price)
         with env.cursor() as cur:
