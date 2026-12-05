@@ -32,7 +32,9 @@ from dataclasses import dataclass
 #: (ambalaj, hijyen, cihaz) kurallari.
 #: 5 (karar 0142): spor/seyahat cantasi dali (migration 0095), karisik koku kovasi zayif kaynak,
 #: aksesuar dalinda ana urun (bebek arabasi) dogrulamasi, ambalaj/kullanim amaci ayrimi.
-RULE_VERSION = 5
+#: 6: supurge dali aksesuar eslemesi daraltildi ("HEPA Filtreli", "Toz Torbasiz", "fircali"
+#: ana urunu artik elemez; "fan motoru" parcasi elenir).
+RULE_VERSION = 6
 
 #: Bu guvenin altindaki karar urune YAZILMAZ; urun 'review' ile bekler.
 APPLY_MIN_CONFIDENCE = 80
@@ -49,6 +51,19 @@ class Rule:
     context: bool = False
     #: Yalnizca baslikta alan isareti (karar 0138); aday degildir, celiski olcer.
     cue: bool = False
+
+
+#: Baslikta bunlar varsa "SSD / HDD" kapasite bilgisidir, urun depolama aygiti degildir.
+SYSTEM_SIGNALS = ("intel", "ryzen", "core i3", "core i5", "core i7", "core i9", "core ultra",
+    "celeron", "freedos", "free dos", "windows", "macbook", "laptop", "notebook", "bilgisayar*",
+    "mini pc", "all in one", "hazir sistem", "pc", "rtx*", "geforce", "i3", "i5", "i7", "i9", "u5", "u7",
+    "ultra 5", "ultra 7", "ultra 9", "ubuntu", "w11*", "oem seti", "cpu", "mac mini", "vivobook",
+    "ideapad", "thinkpad", "thinkbook", "zenbook")
+#: Dizustu ilanindaki "+ canta" hediyesi ya da "Notebook" kelimesi urunu canta/defter yapmaz.
+#: Tam bilgisayar ilani isaretleri: parca/klavye kelimesi gecse de urun o parca degildir.
+WHOLE_PC = ("ssd", "freedos", "free dos", "windows", "w11*", "masaustu bilgisayar*", "hazir sistem",
+    "mini pc")
+SPEC_SIGNALS = ("ssd", "freedos", "free dos", "windows", "w11*")
 
 
 def R(
@@ -225,10 +240,14 @@ RULES: tuple[Rule, ...] = (
     # biçimler kaynakta eslesmiyordu. Yalniz kaynak adi; baslikta "all in one" cok genel.
     R("elektronik/bilgisayar", 85,
       ("masaustu bilgisayar*", "all in one monitor pc", "monitor pc"), source_only=True),
+    R("elektronik/bilgisayar", 85,
+      ("freedos", "free dos", "mini pc", "oyun bilgisayari", "masaustu bilgisayari", "hazir sistem"),
+      ("canta*", "kilif*", "stand*", "sogutucu*", "adaptor*", "klavye*", "mouse")),
     R("elektronik/telefon/cep-telefonu", 90, ("garantili telefon*",), source_only=True),
     R("elektronik/bilgisayar/dizustu", 90,
       ("laptop", "laptops", "notebook computer", "notebook pc", "ultrabook",
-       "dizustu bilgisayar*", "laptop computer"),
+       "dizustu bilgisayar*", "laptop computer", "tasinabilir bilgisayar*", "oyuncu bilgisayari",
+       "macbook air", "macbook pro", "macbook neo", "vivobook", "ideapad", "thinkpad", "zenbook"),
       ("bag", "sleeve", "case", "stand", "cooling pad", "cooler", "sticker", "skin",
        "keyboard", "charger", "adapter", "battery", "screen", "lcd", "hinge", "fan", "table",
        "desk", "backpack", "lock", "cover", "canta*", "kilif*", "stand*", "sogutucu*", "sarj*",
@@ -246,16 +265,16 @@ RULES: tuple[Rule, ...] = (
       ("piano", "musical", "midi", "electronic organ", "mouse trap", "mousetrap", "rat",
        "mickey", "minnie", "toy", "tablet case", "ipad case", "case for ipad", "fare kapan*",
        "piyano*", "playmat", "play mat", "tcg", "ccg", "trading card", "card game",
-       "board game")),
+       "board game") + WHOLE_PC),
     R("elektronik/bilgisayar/depolama", 88,
       ("usb flash drive", "flash drive", "pendrive", "pen drive", "memory card", "micro sd",
        "sd card", "tf card", "ssd", "hard drive", "hdd", "external hard", "nvme",
        "usb bellek*", "hafiza kart*", "harici disk*", "flash bellek*"),
-      ("card reader", "camera", "case", "kilif*")),
+      ("card reader", "camera", "case", "kilif*") + SYSTEM_SIGNALS),
     R("elektronik/bilgisayar/bilesen", 88,
       ("graphics card", "video card", "motherboard", "ddr4 ram", "ddr5 ram", "ddr4 memory",
        "ddr5 memory", "desktop ram", "laptop ram", "cpu cooler", "computer case", "pc case",
-       "atx power supply", "thermal paste", "ekran kart*", "anakart*", "islemci")),
+       "atx power supply", "thermal paste", "ekran kart*", "anakart*", "islemci"), WHOLE_PC),
     R("elektronik/bilgisayar/ag", 88,
       ("wifi router", "wi fi router", "wireless router", "router", "network switch",
        "ethernet cable", "wifi extender", "wifi repeater", "access point", "modem",
@@ -479,7 +498,8 @@ RULES: tuple[Rule, ...] = (
       ("vacuum cleaner", "vacuum cleaners", "robot vacuum", "cordless vacuum",
        "handheld vacuum", "stick vacuum", "supurge*", "robot supurge*"),
       ("filter", "bag", "brush", "replacement", "part", "parts", "accessories", "accessorie",
-       "accessory", "yedek*", "filtre*", "firca*", "toz torba*", "hepa", "mop pad", "roller")),
+       "accessory", "yedek*", "filtre", "filtresi", "filtreleri", "firca", "fircasi", "fircalari",
+       "toz torbasi", "toz torbalari", "fan motoru", "tamir seti", "mop pad", "roller")),
     R("ev-yasam/yapi-market", 85, ("yapi market*", "hirdavat yapi market*")),
     R("ev-yasam/yapi-market/el-aletleri", 88,
       ("hand tools", "hand tool", "screwdriver", "screwdriver set", "wrench", "pliers",
@@ -595,7 +615,7 @@ RULES: tuple[Rule, ...] = (
       ("laptop", "camera", "phone", "storage bag", "vacuum bag", "garbage", "trash",
        "bilgisayar*", "laptop*", "kamera*", "telefon*", "alet canta*", "cop*", "dog", "cat",
        "pet", "kopek*", "kedi*", "sleeping bag", "tea bag", "uyku tulum*", "bebek bakim*",
-       "punching bag", "bean bag")),
+       "punching bag", "bean bag") + SPEC_SIGNALS),
     R("moda/canta/omuz-cantasi", 90,
       ("shoulder bag", "shoulder bags", "hobo bag", "omuz canta*"),
       ("strap", "laptop", "camera", "yoga", "aski*", "kamera*")),
@@ -885,7 +905,7 @@ RULES: tuple[Rule, ...] = (
        "eyebrow pencil", "eyeliner", "lip pencil", "kas kalem*", "goz kalem*",
        "dudak kalem*", "vape", "insulin", "pen drive", "pen tester", "voltage pen",
        "tattoo", "nail art", "kalem pil*", "dokunmatik kalem*", "ekran kalem*", "makyaj*",
-       "3d pen")),
+       "3d pen") + SPEC_SIGNALS),
     R("kitap-muzik-hobi/parti", 85,
       ("weddings events", "event party", "party supplies", "party decoration", "balloons",
        "balloon", "birthday decoration", "birthday party", "wedding decoration", "confetti",

@@ -217,6 +217,35 @@
     }
   ],
   "title": [
+    { "text": "Asus Dual RTX 5060 8GB Ekran Kartı", "path": "elektronik/bilgisayar/bilesen" },
+    {
+      "text": "Xaser Ryzen 7 16GB 1TB SSD Ekran Kartlı Hazır Sistem Ekran Kartı",
+      "path": "elektronik/bilgisayar"
+    },
+    { "text": "Samsung 990 Pro 1 TB NVMe SSD", "path": "elektronik/bilgisayar/depolama" },
+    { "text": "SanDisk Ultra 128 GB USB Bellek", "path": "elektronik/bilgisayar/depolama" },
+    { "text": "Apple MacBook Pro M5 16GB 1TB SSD", "path": "elektronik/bilgisayar/dizustu" },
+    {
+      "text": "Asus Vivobook 15 Core 7 150U 8 GB 512 GB SSD",
+      "path": "elektronik/bilgisayar/dizustu"
+    },
+    {
+      "text": "Lenovo IdeaPad Slim 3 Ryzen 7 16GB 512GB SSD Taşınabilir Bilgisayar",
+      "path": "elektronik/bilgisayar/dizustu"
+    },
+    {
+      "text": "Fakir Starky ÖKO 800 W Dikey Süpürge Toz Torbasız HEPA Filtreli",
+      "path": "ev-yasam/ev-aletleri/supurge"
+    },
+    {
+      "text": "Kablosuz Dikey Süpürge Fırçalı Turbo Başlıklı",
+      "path": "ev-yasam/ev-aletleri/supurge"
+    },
+    { "text": "Dyson V15 Dikey Süpürge Yedek Filtre", "path": null },
+    { "text": "Süpürge Toz Torbası 10'lu", "path": null },
+    { "text": "Elektrikli Süpürge HEPA Filtresi", "path": null },
+    { "text": "Xiaomi S10T Robot Süpürge Fan Motoru", "path": null },
+    { "text": "Dikey Süpürge Döner Fırça", "path": null },
     {
       "text": "Wireless Gaming Headset with Mic RGB Noise Cancelling",
       "path": "elektronik/ses/kulaklik/oyuncu"
