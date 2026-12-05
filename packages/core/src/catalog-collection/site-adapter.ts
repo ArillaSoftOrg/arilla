@@ -5,6 +5,17 @@
  */
 
 import {
+  canonicalGratisProductUrl,
+  canonicalRossmannProductUrl,
+  extractGratisPage,
+  extractRossmannPage,
+  GRATIS_ORIGIN,
+  isGratisListingPath,
+  isRossmannListingPath,
+  ROSSMANN_ORIGIN,
+  type ShopInputs,
+} from "./extract-loyalty-shop.ts";
+import {
   canonicalN11ProductUrl,
   extractN11Page,
   isN11ListingPath,
@@ -110,11 +121,47 @@ export const pazaramaAdapter: SiteAdapter = {
   },
 };
 
+/** Karar 0249: JSON-LD + gorunen ogeler. */
+const shopInputs = (doc: unknown, url: string, observedAt: string): ShopInputs => ({
+  url,
+  observedAt,
+  jsonLdTexts: collectTrendyolPageInputs(
+    doc as Parameters<typeof collectTrendyolPageInputs>[0],
+    url,
+    observedAt,
+  ).jsonLdTexts,
+  dom: doc as ShopInputs["dom"],
+});
+
+export const gratisAdapter: SiteAdapter = {
+  id: "gratis",
+  label: "Gratis",
+  origin: GRATIS_ORIGIN,
+  canonicalProductUrl: canonicalGratisProductUrl,
+  listingPath: isGratisListingPath,
+  pageParam: null,
+  searchPaths: [],
+  extractPage: (doc, url, observedAt) => extractGratisPage(shopInputs(doc, url, observedAt)),
+};
+
+export const rossmannAdapter: SiteAdapter = {
+  id: "rossmann",
+  label: "Rossmann",
+  origin: ROSSMANN_ORIGIN,
+  canonicalProductUrl: canonicalRossmannProductUrl,
+  listingPath: isRossmannListingPath,
+  pageParam: null,
+  searchPaths: [],
+  extractPage: (doc, url, observedAt) => extractRossmannPage(shopInputs(doc, url, observedAt)),
+};
+
 export const SITE_ADAPTERS: readonly SiteAdapter[] = [
   trendyolAdapter,
   n11Adapter,
   pttavmAdapter,
   pazaramaAdapter,
+  gratisAdapter,
+  rossmannAdapter,
 ];
 
 export function siteAdapter(id: string): SiteAdapter | null {

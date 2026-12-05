@@ -98,6 +98,12 @@ PTTAVM_FEED_CONFIG: dict[str, Any] = {**TRENDYOL_FEED_CONFIG, "url_hosts": ["ptt
 #: Pazarama (karar 0242): ayni kurallar.
 PAZARAMA_FEED_CONFIG: dict[str, Any] = {**TRENDYOL_FEED_CONFIG, "url_hosts": ["pazarama.com"]}
 
+#: Gratis (karar 0249): ayni kurallar.
+GRATIS_FEED_CONFIG: dict[str, Any] = {**TRENDYOL_FEED_CONFIG, "url_hosts": ["gratis.com"]}
+
+#: Rossmann (karar 0249): ayni kurallar.
+ROSSMANN_FEED_CONFIG: dict[str, Any] = {**TRENDYOL_FEED_CONFIG, "url_hosts": ["rossmann.com.tr"]}
+
 
 @dataclass(frozen=True)
 class IntakeSource:
@@ -121,6 +127,12 @@ SOURCES: dict[str, IntakeSource] = {
     ),
     "pazarama": IntakeSource(
         "pzrcollect", "pazarama", "pazarama", "Pazarama yonetici toplamasi", PAZARAMA_FEED_CONFIG
+    ),
+    "gratis": IntakeSource(
+        "grtcollect", "gratis", "gratis", "Gratis yonetici toplamasi", GRATIS_FEED_CONFIG
+    ),
+    "rossmann": IntakeSource(
+        "rsmcollect", "rossmann", "rossmann", "Rossmann yonetici toplamasi", ROSSMANN_FEED_CONFIG
     ),
 }
 

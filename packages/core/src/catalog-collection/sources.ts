@@ -6,6 +6,8 @@
  * Kota, aralik, butce ve izin VERITABANINDADIR (`collection_source`, tetikleyici); burada yalniz
  * kaynagin nasil okundugu ve kayit bicimi durur.
  */
+
+import { canonicalGratisProductUrl, canonicalRossmannProductUrl } from "./extract-loyalty-shop.ts";
 import { canonicalN11ProductUrl } from "./extract-n11.ts";
 import { canonicalPazaramaProductUrl } from "./extract-pazarama.ts";
 import { canonicalPttavmProductUrl } from "./extract-pttavm.ts";
@@ -140,6 +142,41 @@ export const COLLECTION_SOURCES: readonly CollectionSourceDef[] = [
       imageHost: "img.pzrmcdn.com",
       externalIdPattern: /^[A-Za-z0-9_-]{2,100}$/,
       canonicalUrl: pazaramaCanonical,
+      extended: true,
+    },
+    unitKinds: ["product_page", "listing_page"],
+    templateKind: "urls",
+    maxPriceAgeDays: 8,
+  },
+  {
+    // Karar 0249: eklentiyle okunan gorunen ogeler ve JSON-LD, ek ag istegi yok.
+    id: "gratis",
+    label: "Gratis",
+    method: "browser_extension",
+    envFlag: "GRATIS_COLLECTION_ENABLED",
+    rules: {
+      urlHost: "gratis.com",
+      imageHost: "api.gratis.retter.io",
+      externalIdPattern: /^[0-9]{1,20}$/,
+      canonicalUrl: (url, id) => canonicalGratisProductUrl(url) === url && url.endsWith(`-p-${id}`),
+      extended: true,
+    },
+    unitKinds: ["product_page", "listing_page"],
+    templateKind: "urls",
+    maxPriceAgeDays: 8,
+  },
+  {
+    // Karar 0249: eklentiyle okunan gorunen ogeler ve JSON-LD, ek ag istegi yok.
+    id: "rossmann",
+    label: "Rossmann",
+    method: "browser_extension",
+    envFlag: "ROSSMANN_COLLECTION_ENABLED",
+    rules: {
+      urlHost: "rossmann.com.tr",
+      imageHost: "cdn.rossmann.com.tr",
+      externalIdPattern: /^[a-z0-9]{4,30}$/,
+      canonicalUrl: (url, id) =>
+        canonicalRossmannProductUrl(url) === url && url.endsWith(`-p-${id}`),
       extended: true,
     },
     unitKinds: ["product_page", "listing_page"],
