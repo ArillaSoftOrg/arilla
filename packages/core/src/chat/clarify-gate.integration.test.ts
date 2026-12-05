@@ -137,9 +137,7 @@ describe("clarify gate (plan F2)", () => {
           .count,
       ),
     );
-    expect(
-      await turnFor("dizüstü bilgisayar", suggesting("dizüstü bilgisayar")),
-    ).toMatchObject({
+    expect(await turnFor("dizüstü bilgisayar", suggesting("dizüstü bilgisayar"))).toMatchObject({
       status: "answered",
       action: "clarify",
     });

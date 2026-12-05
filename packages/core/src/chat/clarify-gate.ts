@@ -19,6 +19,7 @@ import {
   type PolicyDecision,
   type QuerySignals,
 } from "../clarification/policy.ts";
+import { textSignals } from "../clarification/signals.ts";
 import type { ClarifyQuestion, ModelTurn, SearchIntent, SuggestedFacet } from "./contract.ts";
 import { fallbackTurn, type InterpretRequest } from "./interpreter.ts";
 
@@ -66,35 +67,23 @@ export function modelQuestionsOf(turn: ModelTurn): CandidateQuestion[] {
   ];
 }
 
-const URGENCY = /\b(göster|goster|listele|hemen|direkt|direk)\b/i;
-const PURPOSE = /\b(için|icin)\b/i;
-/** Harf + rakam karisimi model kodu (or. "15iah8", "xm5") ya da 8+ haneli barkod. */
-const MODEL_CODE = /\b(?=[a-z0-9-]*[a-z])(?=[a-z0-9-]*\d)[a-z0-9-]{3,}\b|\b\d{8,14}\b/i;
-/** Marka bilinirken seri + numara ("iphone 15", "galaxy s24", "redmi note 13"): belirli model. */
-const SERIES_NUMBER = /\b[a-z]{2,}\s+[a-z]?\d{1,4}\b/i;
-/** Kapasite/olcu birimi ("128 gb", "65 w", "55 inc"): ayirt edici oznitelik sayilir. */
-const MEASURE = /\b\d+(?:[.,]\d+)?\s?(?:gb|tb|mah|w|watt|hz|inç|inch|ml|lt|litre)(?![a-z])/i;
-
 /** Modelin arama yamasi + kullanici metninden sorgu sinyalleri (saf). */
 export function signalsFromTurn(text: string, turn: ModelTurn): QuerySignals {
   const intent = turn.action === "search" ? turn.intent : null;
+  const t = textSignals(text);
   const attributeCount =
     (intent?.colors?.length ? 1 : 0) +
     (intent?.size ? 1 : 0) +
     Object.keys((intent?.attributes as Record<string, string> | undefined) ?? {}).length +
-    (MEASURE.test(text) && !intent?.size ? 1 : 0);
+    (t.measure && !intent?.size ? 1 : 0);
   return {
-    exactProduct: MODEL_CODE.test(text) || (Boolean(intent?.brand) && SERIES_NUMBER.test(text)),
+    exactProduct: t.modelCode || (Boolean(intent?.brand) && t.seriesNumber),
     brand: Boolean(intent?.brand),
     budget: intent?.priceMax !== undefined || intent?.priceMin !== undefined,
     attributeCount,
-    purpose: PURPOSE.test(text),
-    urgency: URGENCY.test(text),
-    // Tek harfli parcalar ("s", "l" bedeni haric) sayilmaz; rakam iceren parca sayilir.
-    wordCount: text
-      .trim()
-      .split(/\s+/)
-      .filter((word) => word.length > 1 || /\d/.test(word)).length,
+    purpose: t.purpose,
+    urgency: t.urgency,
+    wordCount: t.wordCount,
   };
 }
 

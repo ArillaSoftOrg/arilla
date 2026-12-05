@@ -271,3 +271,37 @@ describe("budgetLabel", () => {
     expect(budgetLabel(50_000, 100_000)).toBe("500 TL – 1.000 TL");
   });
 });
+
+describe("planConversation: ortak netlestirme politikasi (plan F2, C-2)", () => {
+  const withPolicy = <T>(fn: () => T): T => {
+    process.env.CHAT_CLARIFY_POLICY = "on";
+    try {
+      return fn();
+    } finally {
+      delete process.env.CHAT_CLARIFY_POLICY;
+    }
+  };
+
+  it("keeps the first question on a broad query", () => {
+    const result = withPolicy(() => conversation(plan("ayakkabı")));
+    expect(result.action).toBe("clarify");
+    expect(result.question?.id).toBe("shoe_type");
+  });
+
+  it("skips the first question when the query is already specific", () => {
+    const off = conversation(plan("1000 liraya anneme hediye"));
+    const on = withPolicy(() => conversation(plan("1000 liraya anneme hediye")));
+    if (off.action === "clarify") {
+      expect(on.action).toBe("search");
+      expect(on.question).toBeNull();
+    }
+    // Anlasilan kisitlar ayni kalir; yalniz soru sorulmaz.
+    expect(constraints(on)).toEqual(constraints(off));
+  });
+
+  it("never changes later turns (answers keep the engine's own flow)", () => {
+    const first = conversation(plan("kask"));
+    const skipped = withPolicy(() => conversation(plan("kask", first.question?.skip.steps ?? [])));
+    expect(skipped).toEqual(conversation(plan("kask", first.question?.skip.steps ?? [])));
+  });
+});
