@@ -909,6 +909,23 @@ gelir (kullanım amacı / stil / alt tür; doğrulanır). Sunucu yalnız aşağ�
 | --- | --- |
 | `chat.model_question_message` | Sonuçları daha isabetli göstermem için tek bir şey sorayım; istersen atlayabilirsin. |
 
+## Sohbette takip önerileri (plan F3, karar 0246, `CHAT_FOLLOWUPS=on`)
+
+Kaynak: `packages/core/src/chat/follow-ups.ts` (`FOLLOW_UP_COPY`). Öneriler gösterilen kartların gerçek
+fiyatlarından ve güncel niyetten türetilir; tıklama modele gitmez. Bütçe eşiği kart fiyatlarının medyanının
+iki anlamlı basamağa yuvarlanmış TL değeridir ve altında en az üç ürün yoksa önerilmez.
+
+| Anahtar | Metin |
+| --- | --- |
+| `chat.followups_label` | Sonraki adımlar |
+| `chat.followup_budget` | {tl} TL altını göster |
+| `chat.followup_cheaper` | Daha uygun fiyatlıları göster |
+| `chat.followup_compare` | İlk {n} ürünü karşılaştır |
+| `chat.followup_relax_price` | Fiyat sınırını kaldır |
+| `chat.followup_relax_colors` | Renk filtresini kaldır |
+| `chat.followup_relax_size` | Beden filtresini kaldır |
+| `chat.followup_relax_brand` | Marka filtresini kaldır |
+
 ## Sohbette fotoğraf izni (karar 0101, 0105)
 
 Kaynak: `apps/web/app/sohbet/chat-image-consent-copy.ts`. Metin değişince `CHAT_IMAGE_CONSENT_VERSION` artar.
