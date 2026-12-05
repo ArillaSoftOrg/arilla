@@ -9,6 +9,10 @@ yalnızca `hepsiburada` ve `trendyol` kaynakları için uygulanmadan `classify p
 **Sonuç:** Hepsiburada 8.913 üründe 5.715 kategori ve 8.746 marka; Trendyol 2.717 üründe 199 kategori ve
 91 marka. Hata 0. İncelemede kalan: Hepsiburada 3.198, Trendyol 29. Yalnızca boş alanlar yazıldı.
 
+**Süreklilik:** Otomatik aktarım (0228) bu iki kaynakta başarılı yayından sonra aynı komutu çalıştırır;
+yalnızca boş alanlar yazılır. Hata alarm üretmez, `job_run.detail.classify_failed` olarak görünür.
+Diğer toplama kaynakları (n11, PttAVM, Pazarama) kapsam dışıdır.
+
 **Gerekçe:** Toplanan ürünler kategori ve marka filtrelerinde görünmüyordu.
 
 **Kabul edilen risk:** Doğruluk ölçülmedi; yalnızca küçük rastgele örnek gözle incelendi. Bilinen kusur:

@@ -36,6 +36,11 @@ import psycopg
 
 #: Otomatik aktarilan kaynaklar (collection_run.source = merchant.slug).
 DEFAULT_SOURCES = ("hepsiburada", "trendyol", "n11", "pttavm", "pazarama")
+#: Yayin sonrasi kategori/marka yazilan kaynaklar (karar 0243: insan etiketi kapisinin
+#: istisnasi YALNIZ bu ikisi icin; digerleri buraya ayri onayla eklenir).
+DEFAULT_CLASSIFY_SOURCES = ("hepsiburada", "trendyol")
+#: Tur basina siniflandirma sure siniri; kalan urunler kontrol noktasindan surer.
+CLASSIFY_MAX_SECONDS = 600
 #: Urun metin vektoru modeli (kayit defteri kimligi; anlamsal aramanin etkin indeksi).
 DEFAULT_EMBED_MODEL = "bge-m3-5617a9f6"
 #: Tur basina vektoru uretilecek en fazla urun (paylasilan sorgu servisini yormamak icin).
@@ -116,6 +121,7 @@ class Options:
     embed_limit: int = DEFAULT_EMBED_LIMIT
     embed_batch: int = DEFAULT_EMBED_BATCH
     dry_run: bool = False
+    classify_sources: tuple[str, ...] = DEFAULT_CLASSIFY_SOURCES
 
 
 @dataclass
@@ -123,6 +129,7 @@ class ImportResult:
     merged: list[int] = field(default_factory=list)
     merge_failed: list[int] = field(default_factory=list)
     published: list[str] = field(default_factory=list)
+    classify_failed: list[str] = field(default_factory=list)
     publish_pending: list[str] = field(default_factory=list)
     publish_failed: list[str] = field(default_factory=list)
     embedded: dict[str, int] = field(default_factory=dict)
@@ -145,7 +152,8 @@ class ImportResult:
 
     @property
     def status(self) -> str:
-        if self.merge_failed or self.publish_failed or self.embed_failed:
+        failed = self.merge_failed or self.publish_failed or self.embed_failed
+        if failed or self.classify_failed:
             return "partial"
         return "success"
 
@@ -158,6 +166,7 @@ class ImportResult:
             "published": join(self.published),
             "publish_pending": join(self.publish_pending),
             "publish_failed": join(self.publish_failed),
+            "classify_failed": join(self.classify_failed),
             "embedded": join(f"{m}:{n}" for m, n in self.embedded.items()),
             "embedded_total": sum(self.embedded.values()),
             "embed_failed": join(self.embed_failed),
@@ -247,6 +256,19 @@ def auto_args(merchant: str, opts: Options) -> list[str]:
     ]
 
 
+def classify_args(merchant: str) -> list[str]:
+    # Yalniz bos alanlari doldurur; kontrol noktasindan sonraki urunleri isler (karar 0133).
+    return [
+        "classify",
+        "products",
+        "--merchant",
+        merchant,
+        "--confirm",
+        "--max-seconds",
+        str(CLASSIFY_MAX_SECONDS),
+    ]
+
+
 def embed_args(ids_file: Path, opts: Options) -> list[str]:
     assert opts.embed_model is not None
     return [
@@ -286,6 +308,8 @@ def run_import(conn: psycopg.Connection, opts: Options, runner: Runner) -> Impor
                 " ".join(identity_args(merchant)),
                 " ".join(auto_args(merchant, opts)),
             ]
+            if merchant in opts.classify_sources:
+                result.planned.append(" ".join(classify_args(merchant)))
             continue
         if runner(identity_args(merchant)) != 0:
             result.publish_failed.append(merchant)
@@ -293,6 +317,10 @@ def run_import(conn: psycopg.Connection, opts: Options, runner: Runner) -> Impor
         code = runner(auto_args(merchant, opts))
         if code == 0:
             result.published.append(merchant)
+            # Hata alarm uretmez ve yayini geri almaz: kontrol noktasi durur, sonraki
+            # birlestirmede kaldigi yerden surer.
+            if merchant in opts.classify_sources and runner(classify_args(merchant)) != 0:
+                result.classify_failed.append(merchant)
         elif code in AUTO_RETRY_CODES:
             result.publish_pending.append(merchant)  # sonraki tur yeniden dener
         else:

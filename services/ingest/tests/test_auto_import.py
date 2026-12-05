@@ -56,8 +56,10 @@ def test_merges_then_publishes_each_merchant_once_then_embeds(db: dict[str, Any]
         "feeds collect-merge",
         "catalog_build identity",
         "catalog_build auto",
+        "classify products",
         "catalog_build identity",
         "catalog_build auto",
+        "classify products",
         "enrich.products",
     ]
     # Magaza sirasi ilk birlesme sirasidir; her magaza bir kez.
@@ -106,6 +108,23 @@ def test_carried_publish_runs_without_new_merges(db: dict[str, Any]) -> None:
     runner = Recorder()
     result = ai.run_import(object(), ai.Options(), runner)  # type: ignore[arg-type]
     assert result.published == ["trendyol"]
+
+
+def test_classify_only_approved_sources_and_failure_does_not_alarm(db: dict[str, Any]) -> None:
+    db["pending"] = [(1, "n11"), (2, "hepsiburada")]
+    db["missing"]["hepsiburada"] = []
+    runner = Recorder({"classify products": 5})
+    result = ai.run_import(object(), ai.Options(), runner)  # type: ignore[arg-type]
+    assert [c[3] for c in runner.calls if c[0] == "classify"] == ["hepsiburada"]
+    assert result.classify_failed == ["hepsiburada"]
+    assert result.published == ["n11", "hepsiburada"]
+    assert result.status == "partial" and result.exit_code == 0
+
+
+def test_unpublished_merchant_is_not_classified(db: dict[str, Any]) -> None:
+    runner = Recorder({"catalog_build auto": 4})
+    ai.run_import(object(), ai.Options(), runner)  # type: ignore[arg-type]
+    assert not any(c[0] == "classify" for c in runner.calls)
 
 
 def test_embed_failure_backs_off_without_alarm(db: dict[str, Any]) -> None:
