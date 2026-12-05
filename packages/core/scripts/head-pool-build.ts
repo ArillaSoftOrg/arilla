@@ -18,7 +18,7 @@ import {
   HEAD_POOL_SIZE,
   headPoolSlotsFor,
   headPoolTerms,
-  runHeadPoolBuild,
+  runHeadPoolJob,
 } from "../src/search/head-pool.ts";
 
 const num = (name: string, fallback: number): number => {
@@ -81,7 +81,9 @@ async function main(): Promise<number> {
     return failed > 0 ? 1 : 0;
   }
 
-  const result = await runHeadPoolBuild(db, {
+  // Zamanlayici `JOB_RUN_TRIGGER=cron` verir; elle kosu `manual` yazilir.
+  const trigger = process.env.JOB_RUN_TRIGGER === "cron" ? "cron" : "manual";
+  const result = await runHeadPoolJob(db, trigger, {
     days: num("POOL_DAYS", 30),
     minSearches: num("POOL_MIN_SEARCHES", 2),
     limit: num("POOL_LIMIT", 400),

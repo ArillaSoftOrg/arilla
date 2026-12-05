@@ -392,6 +392,8 @@ indirme, disk/WAL yükü) bilerek elle kalır.
 | ~~Saatlik~~ | `arilla-pricing-verify` | **Duraklatıldı (karar 0223)** — `pricing verify --limit 50` |
 | Her gün 13:30 | `arilla-pricing-fx` | `pricing fx` (TCMB, 16:30 TR) |
 | Her gün 05:00 | `arilla-affiliate-conversions` | `affiliate conversions` (Admitad, son 90 gün) |
+| Her gün 03:15 | `arilla-facet-profile` | `facet_profile build --confirm` (kategori özeti, netleştirme politikası) |
+| Her gün 04:15 | `arilla-head-pool` | web imajı `node /app/tools/head-pool.mjs` (baş isim havuzu, karar 0236; `SEARCH_HEAD_POOL=on` iken okunur, 72 saatten eskisi kullanılmaz) |
 
 Fiyat doğrulama zamanlayıcıları karar 0223 ile kapalıdır: unit dosyaları durur, `batch-timers install`
 onları kurmaz (ve açıksa kapatır). Geri açmak yeni karar gerektirir.
