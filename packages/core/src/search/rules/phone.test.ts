@@ -63,7 +63,7 @@ describe("phone yedek parca ve aksesuar kapsami", () => {
     for (const query of ["telefon", "iphone 13"]) expect(outcome(query, title)).toBe("main");
   });
 
-  it.each(["tablet", "akıllı saat", "laptop", "kulaklık", "kamera", "süpürge"])(
+  it.each(["akıllı saat", "laptop", "kulaklık", "kamera", "süpürge"])(
     "yeni siniflar baska turde uygulanmaz: %s",
     (query) => {
       const added = planQuery(query, S).ruleIds.filter((id) =>
