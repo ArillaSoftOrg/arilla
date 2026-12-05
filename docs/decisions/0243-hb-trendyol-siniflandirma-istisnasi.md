@@ -1,0 +1,20 @@
+# 0243 — Hepsiburada ve Trendyol için toplu kategori/marka yazımı (açık onaylı istisna)
+
+Tarih: 5 Aralık 2026.
+
+**Karar:** Kullanıcı onayıyla, karar 0139 §7 kapısı (≥300 insan etiketi, Wilson alt sınırı ≥0,80)
+yalnızca `hepsiburada` ve `trendyol` kaynakları için uygulanmadan `classify products --merchant … --confirm`
+(kural sürümü 6) üretimde çalıştırıldı. Başka kaynağa genişlemez.
+
+**Sonuç:** Hepsiburada 8.913 üründe 5.715 kategori ve 8.746 marka; Trendyol 2.717 üründe 199 kategori ve
+91 marka. Hata 0. İncelemede kalan: Hepsiburada 3.198, Trendyol 29. Yalnızca boş alanlar yazıldı.
+
+**Gerekçe:** Toplanan ürünler kategori ve marka filtrelerinde görünmüyordu.
+
+**Kabul edilen risk:** Doğruluk ölçülmedi; yalnızca küçük rastgele örnek gözle incelendi. Bilinen kusur:
+bazı dizüstüler bileşen/klavye-mouse altında kalabilir.
+
+**Geri alma:** Yazımlar `product_classification` izindedir; kural düzeltilince
+`classify products --owned-only` bu işin yazdığı değerleri günceller ya da kaldırır.
+
+**Reddedilen:** Yazmadan önce 300 insan etiketi toplamak (kullanıcı beklememeyi seçti).
