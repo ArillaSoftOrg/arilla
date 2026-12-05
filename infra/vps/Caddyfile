@@ -26,7 +26,10 @@
 }
 
 {$ARILLA_SITE_ADDRESS} {
-	encode zstd gzip
+	# Plan F5 (karar 0247): sohbet olay akisi (text/event-stream) sikistirilmaz; sikistirma
+	# olaylari tamponlar ve istemci tur bitimini gec gorur.
+	@compressible not path_regexp sse (?i)^/api/sohbet/[^/]+/olaylar$
+	encode @compressible zstd gzip
 
 	# Istek govdesi ust siniri: gorsel yukleme 4 MB + multipart basliklari
 	# (Server Action bodySizeLimit 4.5 MB). Asani 413.
@@ -48,6 +51,19 @@
 	@internal path_regexp internal (?i)^/api/(health/ready|cron)(/|$)
 	handle @internal {
 		respond "Not Found" 404
+	}
+
+	# Plan F5 (karar 0247): olay akisi aninda iletilir (tampon yok); akis en cok 60 sn surer.
+	@chatstream path_regexp chatstream (?i)^/api/sohbet/[^/]+/olaylar$
+	handle @chatstream {
+		reverse_proxy web:3000 {
+			header_up -X-Real-IP
+			flush_interval -1
+			transport http {
+				response_header_timeout 30s
+				dial_timeout 5s
+			}
+		}
 	}
 
 	handle {

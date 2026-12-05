@@ -700,3 +700,27 @@ export async function sweepTurns(
   `);
   return { orphansFailed: orphans.rowCount ?? 0, eventsDeleted: events.rowCount ?? 0 };
 }
+
+/**
+ * Plan F5 (SSE): konusmanin en son turu, yalniz sahibine. Akis yalnizca bu turun olaylarini okur.
+ */
+export async function latestTurnIdForUser(
+  db: Database,
+  input: { userId: number; conversationId: string; userMessageSeq?: number },
+): Promise<string | null> {
+  const seq = input.userMessageSeq;
+  const result = await db.execute<{ id: string }>(sql`
+    SELECT t.id FROM chat_turn t JOIN conversation c ON c.id = t.conversation_id
+     WHERE c.id = ${input.conversationId}::uuid AND c.user_id = ${input.userId}
+       ${seq === undefined ? sql`` : sql`AND t.user_message_seq = ${seq}`}
+     ORDER BY t.user_message_seq DESC LIMIT 1
+  `);
+  return result.rows[0]?.id ?? null;
+}
+
+/** Plan F5 (karar 0247): sohbet olay akisi bayragi (varsayilan kapali). */
+export function isChatSseEnabled(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): boolean {
+  return env.CHAT_SSE?.trim() === "on";
+}

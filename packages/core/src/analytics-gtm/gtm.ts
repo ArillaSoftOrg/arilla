@@ -134,6 +134,8 @@ export interface GtmEventMap {
   ai_chat_message: { interaction_type: AiChatInteraction };
   view_item: ItemParams;
   compare_products: { compared_count: number; item_id?: string };
+  /** Plan F3 (karar 0246): takip onerisi tiklamasi; `interaction_type` aksiyon turudur. */
+  chat_action_click: { interaction_type: string };
   store_redirect_click: Pick<ItemParams, "item_id" | "item_name" | "store_name">;
   sign_up: { method: string };
   login: { method: string };
@@ -152,6 +154,7 @@ export const GTM_EVENT_PARAMS: Readonly<Record<GtmEventName, readonly GtmParamKe
   ai_chat_message: ["interaction_type"],
   view_item: ["item_id", "item_name", "item_category", "store_name"],
   compare_products: ["compared_count", "item_id"],
+  chat_action_click: ["interaction_type"],
   store_redirect_click: ["item_id", "item_name", "store_name"],
   sign_up: ["method"],
   login: ["method"],

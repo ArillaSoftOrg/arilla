@@ -666,6 +666,8 @@ export const AI_OPERATIONS: Readonly<Record<string, AiOperationCoverage>> = {
     pricing: "embedding_env",
   },
   chat_turn: { label: "Sohbet turu (Gemini)", writer: "core", pricing: "llm_rule" },
+  // Karar 0234: snapshot uzerinde kanitli analiz (turun ikinci cagrisi).
+  chat_analysis: { label: "Sohbet analizi (Gemini)", writer: "core", pricing: "llm_rule" },
   query_interpretation: {
     label: "Sorgu yorumu, toplu (Gemini)",
     writer: "core",

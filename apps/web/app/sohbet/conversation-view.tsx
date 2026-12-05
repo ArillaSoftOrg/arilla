@@ -4,6 +4,7 @@ import {
   isChatAnswerEnabled,
   isChatDiscoveryEnabled,
   isChatImageEnabled,
+  isChatSseEnabled,
   isChatTurnV3Enabled,
   isChatUxV2Enabled,
   loadConversation,
@@ -66,6 +67,7 @@ export async function ConversationView({
       question={question}
       lastUserText={lastUser?.content ?? view.title}
       lastSeq={last?.seq ?? 0}
+      streamEnabled={isChatSseEnabled()}
     >
       <ChatThread
         messages={view.messages}
@@ -73,6 +75,7 @@ export async function ConversationView({
         sortParam={sirala}
         uxV2={isChatUxV2Enabled()}
         answerEnabled={isChatAnswerEnabled(userId)}
+        analysisUserId={userId}
         openParam={ac}
         actionTarget={actionTarget}
       />

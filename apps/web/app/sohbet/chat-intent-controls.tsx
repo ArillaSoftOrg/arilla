@@ -20,13 +20,13 @@ export interface ChatActionTarget {
 const REMOVABLE = ["brand", "colors", "size", "price"] as const;
 type RemovableKey = (typeof REMOVABLE)[number];
 
-function newRequestKey(): string {
+export function newRequestKey(): string {
   return typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()
     : `k${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
 }
 
-function noteFor(status: ChatActionStatus): string | null {
+export function noteFor(status: ChatActionStatus): string | null {
   switch (status) {
     case "applied":
       return null;
