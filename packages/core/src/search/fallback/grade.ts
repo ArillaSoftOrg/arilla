@@ -12,7 +12,7 @@
  */
 import type { SearchResultItem } from "../result-types.ts";
 import { foldForMatch } from "../text-match.ts";
-import { type QueryToken, VARIANT_WORDS, wordsOf } from "./analyze.ts";
+import { isGenericToken, type QueryToken, VARIANT_WORDS, wordsOf } from "./analyze.ts";
 import type { MatchTier } from "./types.ts";
 
 /** Token turune gore agirlik: model kodu en belirleyici. */
@@ -157,13 +157,20 @@ export function gradeItem(
   let approximate = false;
   let anchorMatched = false;
   let hasAnchorToken = false;
+  // Ayirt edici bir kelime varsa genel bas isim ("makinesi") tek basina capa sayilmaz (karar 0250).
+  const hasSpecific = tokens.some(
+    (token) => !isGenericToken(token) && (token.kind !== "word" || token.value.length >= 3),
+  );
 
   tokens.forEach((token, index) => {
     const weight = WEIGHT[token.kind] + (index === tokens.length - 1 ? HEAD_BONUS : 0);
     const similarity = tokenSimilarity(token, docWords);
     total += weight;
     matched += weight * similarity;
-    const isAnchor = token.kind === "word" ? token.value.length >= 3 : token.kind === "model";
+    const isAnchor =
+      token.kind === "word"
+        ? token.value.length >= 3 && !(hasSpecific && isGenericToken(token))
+        : token.kind === "model";
     if (isAnchor) hasAnchorToken = true;
     if (similarity === 0) {
       missing.push(token.value);
