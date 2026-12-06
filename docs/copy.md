@@ -1096,7 +1096,9 @@ onboarding formu `0043_forms.sql`). Sabit arayüz metinleri
 | `library.categories_label` | Kategoriler |
 | `library.search_label` / `library.search_placeholder` | Kütüphanede ara |
 | `library.loading` | Yükleniyor |
-| `library.load_more` | Daha fazla göster |
+| `library.prev_page` | Önceki sayfa |
+| `library.next_page` | Sonraki sayfa |
+| `library.page_label` | Sayfa |
 | `library.remove` | Kütüphaneden kaldır |
 | `library.clear` | Tümünü temizle |
 | `library.empty` | Aramalarında öne çıkan ürünler burada birikir. |

@@ -105,6 +105,43 @@ export function ChevronRightIcon(props: IconProps) {
   );
 }
 
+/** Acilir menu tetigi: kapali. */
+export function ChevronDownIcon(props: IconProps) {
+  return (
+    <Svg {...props} defaultSize={18}>
+      <path d="m6 9 6 6 6-6" />
+    </Svg>
+  );
+}
+
+/** Acilir menu tetigi: acik. */
+export function ChevronUpIcon(props: IconProps) {
+  return (
+    <Svg {...props} defaultSize={18}>
+      <path d="m6 15 6-6 6 6" />
+    </Svg>
+  );
+}
+
+/** Onceki sayfa. */
+export function ChevronLeftIcon(props: IconProps) {
+  return (
+    <Svg {...props} defaultSize={18}>
+      <path d="m15 6-6 6 6 6" />
+    </Svg>
+  );
+}
+
+/** Paylas: kutudan yukari cikan ok. */
+export function ShareIcon(props: IconProps) {
+  return (
+    <Svg {...props} defaultSize={20}>
+      <path d="M12 15V4M8 8l4-4 4 4" />
+      <path d="M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
+    </Svg>
+  );
+}
+
 /** Yeni sekmede/magazada acilan dis baglanti. */
 export function ExternalLinkIcon(props: IconProps) {
   return (

@@ -584,6 +584,19 @@ boşluk ve akış.
 | `VisuallyHidden` | Görsel olarak gizli, erişilebilir metin |
 | `SkipLink` | Odaklanınca görünen "İçeriğe geç" bağlantısı |
 
+## Sohbet başlığı eylemleri ve Kütüphane paneli
+
+- Sohbet başlığının sağı her genişlikte aynı sırada: **paylaş, ara, Kütüphane ⌄, profil**.
+  Paylaş ve ara dairesel, `--line-strong` çerçeveli 44 px düğmedir (`HeaderCircleButton`);
+  profil fotoğrafı çerçevesizdir. Kütüphane ikonsuz metindir, yanında aşağı/yukarı ok.
+- Dar ekran: 390 px altında marka italik taşması için boşluk, 380 px altında ara düğmesi
+  gizlenir (marka bağlantısı ana sayfaya götürür), 360 px altında düğmeler 40 px olur.
+- Kütüphane paneli: `--radius-lg` kart. Telefonda başlığın altında, kenarlardan 12 px
+  içeride açılan kart (alttan sayfa değil); masaüstünde sağa hizalı açılır pencere.
+  Üstte kategori çipleri, satırda küçük resim + başlık + `marka · fiyat` + ok, altta arama
+  alanı ve `‹ n+ ›` sayfalama. Toplam bilinmediği için gösterge `n` ya da sonraki sayfa
+  varsa `n+`'dır. Görünür panel başlığı yoktur (ekran okuyucu için gizli `h2`).
+
 ## Marka ile ilişki
 
 Marka mavisi logo, pazarlama ve e-posta başlığında kullanılır; **ürün arayüzüne

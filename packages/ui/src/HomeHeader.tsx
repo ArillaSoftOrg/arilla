@@ -60,6 +60,11 @@ export interface HomeHeaderProps {
   themeControl?: ReactNode;
   /** Karar 0217: Kutuphane menusu (cagiran saglar; yalniz oturumlu ve urune erisebilen kullanici). */
   libraryControl?: ReactNode;
+  /**
+   * Yalnizca `chat` varyanti: arama dugmesinin solunda gosterilen eylem (orn. Paylas).
+   * Bos/verilmezse cizilmez.
+   */
+  chatHeaderAction?: ReactNode;
   /** Paneldeki tema satirinin gorunur etiketi (dugmenin kendi adi zaten var). */
   themeControlLabel?: string;
   /**
@@ -119,6 +124,7 @@ export function HomeHeader({
   accountAvatarLabel,
   themeControl,
   libraryControl,
+  chatHeaderAction,
   themeControlLabel,
   utilityLink,
   utilityInMenuOnly = false,
@@ -330,6 +336,7 @@ export function HomeHeader({
         </a>
         {variant === "chat" ? (
           <div className={styles.chatActions}>
+            {chatHeaderAction}
             <a href="/" className={styles.chatActionIcon} aria-label="Ana sayfada ara">
               <SearchIcon size={22} />
             </a>
