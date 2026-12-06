@@ -1,10 +1,14 @@
 import { getReferralSummary, listHistory, readAppUrl } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
-import { EmptyState, ProductCard, SearchIcon } from "@arilla/ui";
+import { EmptyState, SearchIcon } from "@arilla/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { CSSProperties } from "react";
+import { HOME_COPY } from "../home-copy.ts";
+import { toRecentProducts } from "../home-recent-products.ts";
+import { DiscoverGrid } from "../kesfet/discover-grid.tsx";
 import { requireUser } from "../lib/dal.ts";
+import { recentToDiscoveryItems } from "../recent-discovery-items.ts";
 import { ManageMenuClient } from "./manage-menu-client.tsx";
 import styles from "./page.module.css";
 import { ReferralLinkClient } from "./referral-link-client.tsx";
@@ -86,20 +90,13 @@ export default async function HesapPage() {
           {recents.length === 0 ? (
             <EmptyState title="Henüz bakılan ürün yok." />
           ) : (
-            <ul className={styles.recentList}>
-              {recents.map((item) => (
-                <li key={item.productId} className={styles.recentItem}>
-                  <ProductCard
-                    href={`/urun/${item.slug}`}
-                    title={item.title}
-                    imageUrl={item.primaryImageUrl}
-                    minPrice={item.minPrice}
-                    offerCount={item.offerCount}
-                    offerCountLabel={(count) => `${count} mağaza`}
-                  />
-                </li>
-              ))}
-            </ul>
+            <DiscoverGrid
+              items={recentToDiscoveryItems(toRecentProducts(recents), HOME_COPY.recentPriceLabel)}
+              labelledBy="hesap-son"
+              variant="fluid"
+              priorityCount={0}
+              trackClicks={false}
+            />
           )}
         </section>
       </div>
