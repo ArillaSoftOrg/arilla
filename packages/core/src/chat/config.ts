@@ -35,6 +35,15 @@ export function isChatUxV2Enabled(env: Env = process.env): boolean {
  * Tur kaydi, yapilandirilmis aksiyon ve sonuc snapshot'i (karar 0233). `CHAT_TURN_V3=true`
  * verilmedikce kapali: bugunku akis aynen kalir, tur tablolari bos kalir.
  */
+/**
+ * Sohbet paylasim baglantisi (karar 0256): `CHAT_SHARE_ENABLED=true` verilmedikce kapali
+ * (varsayilan). Kapaliyken paylas dugmesi gorunmez, olusturma reddedilir ve baglanti 404 doner.
+ * Uretimde acilmasi KVKK incelemesi sonrasidir (docs/kvkk.md).
+ */
+export function isChatShareEnabled(env: Env = process.env): boolean {
+  return isChatDiscoveryEnabled(env) && env.CHAT_SHARE_ENABLED?.trim() === "true";
+}
+
 export function isChatTurnV3Enabled(env: Env = process.env): boolean {
   return isChatDiscoveryEnabled(env) && env.CHAT_TURN_V3?.trim() === "true";
 }

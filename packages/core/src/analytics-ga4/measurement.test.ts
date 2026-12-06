@@ -74,6 +74,8 @@ describe("sayfa yolu", () => {
     expect(sanitizePagePath("/https://www.trendyol.com/x-p-123?boutiqueId=9")).toBe(OTHER_PATH);
     expect(sanitizePagePath("/ali%40ornek.com")).toBe(OTHER_PATH);
     expect(sanitizePagePath("/urun/a/b")).toBe(OTHER_PATH);
+    // Karar 0256: paylasilan sohbet anahtari (yetki) olcume sizmaz; genel sablona iner.
+    expect(sanitizePagePath("/paylas/sohbet/AbCdEfGhIjKlMnOpQrStUv")).toBe(OTHER_PATH);
     expect(sanitizePagePath("/%E0%A4%A")).toBe(OTHER_PATH);
   });
 });

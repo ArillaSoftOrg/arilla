@@ -305,6 +305,7 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
       "chat_turn_event",
       "chat_turn_result",
       "chat_turn_metric",
+      "conversation_share",
     ],
     status: "visible",
     adminPaths: ["/yonetim/ai"],
