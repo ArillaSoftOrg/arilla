@@ -19,7 +19,7 @@ export const metadata: Metadata = {
  * Creator koleksiyonları bölümü burada yok - F bloğu (MVP-2) henüz
  * başlamadı.
  *
- * Ana sayfanın keşif bölümüyle aynı `DiscoveryGrid` + `DiscoveryCard`
+ * Ana sayfanın keşif bölümüyle aynı `DiscoverGrid` + `DiscoverCard` (masonry, karar 0254)
  * (tek kart + tek ızgara); satırlar aynı adaptörden (`toDiscoveryItems`)
  * geçer. Burada demo düşüşü YOK - yalnızca gerçek `discovery_slot`.
  * Seçilmiş içerik "Kullanıcıların bulduğu" altında gösterilmez (kural 11).

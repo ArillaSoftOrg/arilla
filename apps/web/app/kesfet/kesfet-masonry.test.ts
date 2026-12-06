@@ -6,7 +6,9 @@ const read = (name: string) => readFileSync(new URL(`./${name}`, import.meta.url
 describe("Keşfet masonry sözleşmesi", () => {
   it("görünüm ortak DiscoveryGrid yerine Keşfet masonry'sini kullanır", () => {
     const view = read("kesfet-view.tsx");
-    expect(view).toContain("DiscoverMasonry");
+    expect(view).toContain("DiscoverGrid");
+    expect(read("discover-grid.tsx")).toContain("DiscoverMasonry");
+    expect(readFileSync(new URL("../page.tsx", import.meta.url), "utf8")).toContain("DiscoverGrid");
     expect(read("discover-masonry.tsx")).toContain("MasonryGrid");
     expect(view).not.toContain("DiscoveryGrid");
   });
