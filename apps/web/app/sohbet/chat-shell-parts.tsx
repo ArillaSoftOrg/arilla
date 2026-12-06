@@ -1,5 +1,5 @@
 import {
-  ArrowRightIcon,
+  ArrowUpIcon,
   Button,
   CloseIcon,
   PhotoUploadButton,
@@ -151,7 +151,7 @@ export function ChatComposer({
         aria-label={busy ? CHAT_COPY.sending : CHAT_COPY.sendLabel}
         disabled={locked || (draft.trim() === "" && !hasImage)}
       >
-        <ArrowRightIcon />
+        <ArrowUpIcon />
       </Button>
     </form>
   );

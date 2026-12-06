@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDownIcon, ChevronUpIcon } from "@arilla/ui";
 import { Children, type ReactNode, useId, useState } from "react";
 import { MasonryGrid } from "../lib/masonry/masonry-grid.tsx";
 import { CHAT_COPY } from "./chat-copy.ts";
@@ -48,6 +49,7 @@ export function ChatResultReveal({
           onClick={() => setExpanded((value) => !value)}
         >
           {expanded ? CHAT_COPY.revealLess : CHAT_COPY.revealMore(totalCount ?? items.length)}
+          {expanded ? <ChevronUpIcon /> : <ChevronDownIcon />}
         </button>
       ) : null}
     </>
