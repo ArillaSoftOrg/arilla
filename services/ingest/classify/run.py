@@ -469,8 +469,13 @@ def _flush_sources(conn: psycopg.Connection, catalog: Catalog) -> None:
     catalog.pending_sources.clear()
 
 
-def _target(row: _Row, decision: Decision, catalog: Catalog) -> tuple[int | None, int | None]:
-    """Urunun yazilacak (marka, kategori) degerleri."""
+def _target(
+    row: _Row, decision: Decision, catalog: Catalog, *, fill_empty_only: bool = False
+) -> tuple[int | None, int | None]:
+    """Urunun yazilacak (marka, kategori) degerleri.
+
+    `fill_empty_only`: dolu marka/kategori (bu isin yazdigi dahil) degistirilmez ve silinmez.
+    """
     if decision.brand_basis == "existing":
         brand = row.brand_id
     elif decision.brand_name is not None:
@@ -488,19 +493,31 @@ def _target(row: _Row, decision: Decision, catalog: Catalog) -> tuple[int | None
         brand = row.brand_id
     if category is None and row.category_id is not None and not row.owns_category:
         category = row.category_id
+    if fill_empty_only:
+        brand = row.brand_id if row.brand_id is not None else brand
+        category = row.category_id if row.category_id is not None else category
     return brand, category
 
 
 def _process_batch(
-    conn: psycopg.Connection, catalog: Catalog, rows: list[_Row], *, dry_run: bool
+    conn: psycopg.Connection,
+    catalog: Catalog,
+    rows: list[_Row],
+    *,
+    dry_run: bool,
+    fill_empty_only: bool = False,
 ) -> Counts:
     counts = Counts(scanned=len(rows))
     work: list[tuple[_Row, Decision]] = []
     for row in rows:
-        if row.parent_owned or (
-            row.brand_id is not None
-            and row.category_id is not None
-            and not (row.owns_brand or row.owns_category)
+        if (
+            row.parent_owned
+            or (fill_empty_only and row.brand_id is not None and row.category_id is not None)
+            or (
+                row.brand_id is not None
+                and row.category_id is not None
+                and not (row.owns_brand or row.owns_category)
+            )
         ):
             counts.unchanged += 1
             continue
@@ -519,7 +536,7 @@ def _process_batch(
         work.append((row, decision))
     if dry_run:
         for row, decision in work:
-            brand, category = _target(row, decision, catalog)
+            brand, category = _target(row, decision, catalog, fill_empty_only=fill_empty_only)
             # Olcumde eksik marka acilmaz: henuz olmayan marka da "yazilirdi" sayilir.
             if (
                 decision.brand_name is not None
@@ -535,7 +552,10 @@ def _process_batch(
     _ensure_brands(conn, catalog, {d.brand_name for _, d in work if d.brand_name is not None})
     _flush_sources(conn, catalog)
 
-    changes = [(row, decision, *_target(row, decision, catalog)) for row, decision in work]
+    changes = [
+        (row, decision, *_target(row, decision, catalog, fill_empty_only=fill_empty_only))
+        for row, decision in work
+    ]
     to_update = [c for c in changes if (c[2], c[3]) != (c[0].brand_id, c[0].category_id)]
     updated: dict[int, str] = {}
     if to_update:
@@ -631,6 +651,7 @@ def classify_products(
     after_id: int | None = None,
     merchant_slug: str | None = None,
     owned_only: bool = False,
+    fill_empty_only: bool = False,
     dynamic: bool = False,
     allow_concurrent_catalog_build: bool = False,
     lock_timeout_ms: int = 3_000,
@@ -655,6 +676,10 @@ def classify_products(
     secimi V5 kararini inceltir; kural surumu V5 + 1 olur (kontrol noktasi ayri). Varsayilan
     kapali: V5 davranisi aynen.
     """
+    if fill_empty_only and owned_only:
+        raise ClassifyAborted(
+            "fill_empty_only_owned", "--fill-empty-only ve --owned-only birlikte verilemez"
+        )
     if owned_only and rescan:
         raise ClassifyAborted("owned_only_rescan", "--owned-only ve --rescan birlikte verilemez")
     batch_size = max(1, min(batch_size, MAX_BATCH))
@@ -721,7 +746,9 @@ def classify_products(
             done = len(rows) < batch_size
             last = rows[-1].product_id if rows else after
             try:
-                batch = _process_batch(conn, catalog, rows, dry_run=dry_run)
+                batch = _process_batch(
+                    conn, catalog, rows, dry_run=dry_run, fill_empty_only=fill_empty_only
+                )
             except psycopg.errors.LockNotAvailable:
                 # Baska yazar (or. fiyat ozeti yenileme) ayni urunu tutuyor: parti tamamen geri
                 # alinir, kontrol noktasi ilerlemez; ayni parti biraz sonra yeniden denenir.

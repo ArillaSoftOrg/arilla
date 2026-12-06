@@ -27,3 +27,11 @@ bazı dizüstüler bileşen/klavye-mouse altında kalabilir.
 kapsamına eklendi. Salt okunur rapor (kural 6): n11 20 üründe 20 kategori/20 marka, PttAVM 48 üründe
 48 kategori/12 marka; kategori kanıtı hep mağaza kategori yolu, hata 0. Örnek küçüktür; doğruluk
 ölçülmedi. Pazarama, Gratis ve Rossmann kapsam dışıdır.
+
+**Düzeltme (6 Aralık 2026):** Otomatik adım `classify products --confirm` komutunu çalıştırıyordu ve
+bu komut kendi yazdığı ürünleri yeniden karara sokar. Kural sürümü yükselince (7) onaysız kategori
+değişimi/silme yazacaktı (Hepsiburada'da ölçülen: 457 değişim, 33 silme). Otomatik adım artık
+`--fill-empty-only` ile çalışır: yalnızca boş marka/kategori dolar, dolu değer değişmez, silinmez.
+Kural güncellemesiyle değişim ve silme `--owned-only` yoluyla, kullanıcı onayıyla ve önceden
+`classify recheck` çıktısındaki `old_category_id` saklanarak yapılır (`product_classification` eski
+değeri tutmaz).

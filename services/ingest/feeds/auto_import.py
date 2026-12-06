@@ -257,13 +257,15 @@ def auto_args(merchant: str, opts: Options) -> list[str]:
 
 
 def classify_args(merchant: str) -> list[str]:
-    # Yalniz bos alanlari doldurur; kontrol noktasindan sonraki urunleri isler (karar 0133).
+    # `--fill-empty-only`: dolu degeri (kendi yazdigi dahil) ASLA degistirmez/silmez; degisim ve
+    # silme kullanici onayli `--owned-only` yoludur (karar 0243).
     return [
         "classify",
         "products",
         "--merchant",
         merchant,
         "--confirm",
+        "--fill-empty-only",
         "--max-seconds",
         str(CLASSIFY_MAX_SECONDS),
     ]
