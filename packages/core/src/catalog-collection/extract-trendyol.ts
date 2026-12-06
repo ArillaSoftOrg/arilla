@@ -176,15 +176,18 @@ export function trendyolGtin(v: unknown): string | null {
 /** `{value, text}` ya da sayi -> kurus. */
 const money = (v: unknown): number | null => decimalToKurus(obj(v) ? (v as Json).value : v);
 
-/** Kanonik urun adresi: `https://www.trendyol.com/<marka>/<slug>-p-<contentId>` (sorgu yok). */
+/**
+ * Kanonik urun adresi: `https://www.trendyol.com/<marka>/<slug>-p-<contentId>` (sorgu yok).
+ * Trendyol bazi urunleri `/pd/<marka>/<slug>-p-<id>` yoluna yonlendirir (karar 0247); `/pd` oneki
+ * atilir, boylece kayitli adresler ve tekillestirme degismez.
+ */
 export function canonicalTrendyolProductUrl(raw: unknown): string | null {
   if (typeof raw !== "string" || !raw) return null;
   try {
     const u = new URL(raw, TRENDYOL_ORIGIN);
-    if (u.origin !== TRENDYOL_ORIGIN || !/^\/[^/]+\/[^/]+-p-[0-9]{1,20}$/.test(u.pathname)) {
-      return null;
-    }
-    return `${TRENDYOL_ORIGIN}${u.pathname}`;
+    const m = /^(?:\/pd)?(\/[^/]+\/[^/]+-p-[0-9]{1,20})$/.exec(u.pathname);
+    if (u.origin !== TRENDYOL_ORIGIN || !m) return null;
+    return `${TRENDYOL_ORIGIN}${m[1]}`;
   } catch {
     return null;
   }
