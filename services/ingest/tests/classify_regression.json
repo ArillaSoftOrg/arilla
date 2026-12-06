@@ -325,7 +325,124 @@
     { "text": "Sex Toy Vibrator Women", "path": "saglik-kozmetik/cinsel-saglik" },
     { "text": "Food Grade Stainless Steel Drain Basket", "path": null },
     { "text": "Portable Small Air Conditioner Compressor", "path": null },
-    { "text": "Dry Carbon Fiber Front Lip Rear Diffuser Side Skirts", "path": null }
+    { "text": "Dry Carbon Fiber Front Lip Rear Diffuser Side Skirts", "path": null },
+    {
+      "text": "Apple MacBook Air M2 8GB 256GB SSD macOS 13\" Adaptör Hediyeli",
+      "path": "elektronik/bilgisayar/dizustu"
+    },
+    {
+      "text": "Apple MacBook Pro M3 16GB 512GB SSD Macos 14\" + 67W Adaptör",
+      "path": "elektronik/bilgisayar/dizustu"
+    },
+    {
+      "text": "Apple 61W USB-C Güç Adaptörü MacBook Pro",
+      "path": "elektronik/guc-batarya/adaptor-guc-kaynagi"
+    },
+    {
+      "text": "OEM MacBook Pro 13 Inç Retina A1502 2012-2015 Nr 609-0335-A Hoparlör",
+      "path": null
+    },
+    {
+      "text": "Huawei MateBook 14 Ultra Intel Core 7 16GB 1TB SSD",
+      "path": "elektronik/bilgisayar/dizustu"
+    },
+    {
+      "text": "Asus Vivobook 15, Core 5-120U, 16GB RAM, 512GB SSD, 15.6\" Windows 11+Office (Çanta&Mouse Hediyeli)",
+      "path": "elektronik/bilgisayar/dizustu"
+    },
+    {
+      "text": "MSI Msı Katana 15 Hx B14WGK Intel Core I7 14650HX 40GB 512GB SSD RTX5070 Windows 11 Pro 15.6\" Qhd + Elektropasaj Çanta",
+      "path": "elektronik/bilgisayar/dizustu"
+    },
+    {
+      "text": "Casper Nirvana A80.1342-BV00X-V-S Intel Core i5 13420H 16GB 500GB SSD Freedos 23.8\" All In One",
+      "path": "elektronik/bilgisayar"
+    },
+    {
+      "text": "Dragos Hazır Gaming Sistem Ryzen 7 5700X 32GB RAM 1TB SSD 8GB RTX 5060",
+      "path": "elektronik/bilgisayar"
+    },
+    { "text": "İzoly M110 İ5-3470 16GB 256GB SSD Oem Seti", "path": "elektronik/bilgisayar" },
+    {
+      "text": "Taşınabilir Şarjlı Mini Fan – Katlanabilir Gövde, 3 Hız Kademesi",
+      "path": "ev-yasam/ev-aletleri/kucuk-ev-aletleri"
+    },
+    {
+      "text": "Dyson Airwrap™ Konik Bukle Başlığı Yedek Parça Saç Şekillendirici Hızlı Isınma Teknolojisi ile",
+      "path": "saglik-kozmetik/kisisel-bakim"
+    },
+    {
+      "text": "Dyson 40 mm Airwrap™ Başlık Koyu Metalik Gri Parlak Bakır Yedek Parça",
+      "path": "saglik-kozmetik/kisisel-bakim"
+    },
+    {
+      "text": "Xenon Smart Akıllı Otomatik Kedi Su Çeşmesi Geniş Hazneli Led Işıklı Su Şelalesi",
+      "path": "petshop"
+    },
+    {
+      "text": "Xenon Smart Akıllı Su Pınarı Yedek Filtre 12'li Ekonomik Set (X8650 Modeli İle Uyumludur)",
+      "path": "petshop"
+    },
+    { "text": "Xenon Far Ampulü H7 Led Headlight", "path": "oto-bahce/oto-yedek-parca" },
+    { "text": "Apple iPhone 17 512 GB Beyaz", "path": "elektronik/telefon/cep-telefonu" },
+    {
+      "text": "Poco X6 Pro 5G 512 GB 12 GB Ram (Poco Türkiye Garantili) Siyah",
+      "path": "elektronik/telefon/cep-telefonu"
+    },
+    {
+      "text": "Samsung Galaxy A17 128 GB 4 GB Ram (Samsung Türkiye Garantili) Mavi",
+      "path": "elektronik/telefon/cep-telefonu"
+    },
+    {
+      "text": "Fenza iPhone 15 Uyumlu Kamera Çıkıntılı Siyah Renkli Mat Silikon Telefon Kılıfı",
+      "path": null
+    },
+    {
+      "text": "Samsung Galaxy Watch 7 44mm Akıllı Saat",
+      "path": "elektronik/giyilebilir/akilli-saat"
+    },
+    {
+      "text": "Paşabahçe 59314 Borcam Kare Tepsi 4100 cc",
+      "path": "ev-yasam/mutfak/pisirme-gerecleri"
+    },
+    {
+      "text": "Paşabahçe Borcam Termal Çantalı Fırın Tepsisi",
+      "path": "ev-yasam/mutfak/pisirme-gerecleri"
+    },
+    {
+      "text": "Hardline Nutrition Hardline Whey 3 Matrix 2300 gr + Amino Full 300 Tablet + 600 ml Shaker",
+      "path": "saglik-kozmetik/saglik"
+    },
+    {
+      "text": "Sleepy Natural Yenidoğan Islak Bebek Havlusu 60'lı 7 Paket 420 Yaprak",
+      "path": "anne-bebek/bebek-bakim"
+    },
+    {
+      "text": "Sleepy Kişisel Bakım Havlusu Natural 100'LÜ 3 Adet",
+      "path": "saglik-kozmetik/kisisel-bakim"
+    },
+    {
+      "text": "Sleepy Petcare 12x60 Yaprak Evcil Hayvan Islak Havlusu Beyaz Renkli",
+      "path": "petshop"
+    },
+    { "text": "Sleepy Petcare Lavanta Yağlı Evcil Hayvan Şampuanı 500 ml", "path": "petshop" },
+    {
+      "text": "La Roche-Posay Cicaplast Baume B5 100 ml",
+      "path": "saglik-kozmetik/kozmetik/cilt-bakimi"
+    },
+    {
+      "text": "Cerave Nemlendirici Losyon 236 ml Kuru Ciltler İçin",
+      "path": "saglik-kozmetik/kozmetik/cilt-bakimi"
+    },
+    {
+      "text": "Prima Premium Care Külot Bez 6 Beden 13-19 kg 28 Adet",
+      "path": "anne-bebek/bebek-bakim"
+    },
+    { "text": "Pro Plan Sterilised Somonlu Kedi Konserve 85 gr x 24 Adet", "path": "petshop/kedi" },
+    {
+      "text": "BRITA Marella XL Filtreli Su Arıtma Sürahisi - Beyaz",
+      "path": "ev-yasam/mutfak/mutfak-gerecleri"
+    }
   ],
   "brand": [
     {
