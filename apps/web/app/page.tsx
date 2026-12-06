@@ -13,7 +13,7 @@ import {
 } from "@arilla/core";
 import { loginPathWithNext } from "@arilla/core/auth-redirect";
 import { getDatabase } from "@arilla/db";
-import { Container, DiscoveryGrid, EmptyState, Section } from "@arilla/ui";
+import { Container, EmptyState, Section } from "@arilla/ui";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { COMING_SOON_COPY } from "./coming-soon-copy.ts";
@@ -39,6 +39,7 @@ import { homeSectionLinks } from "./home-footer-groups.ts";
 import { loadRecentProducts } from "./home-recent-products.ts";
 import { HomeSearchComposer } from "./home-search-composer-client.tsx";
 import { HomeSectionHeading } from "./home-section-heading.tsx";
+import { DiscoverGrid } from "./kesfet/discover-grid.tsx";
 import { verifySession } from "./lib/dal.ts";
 import { loadCachedEarlyAccessProgress } from "./lib/early-access-progress.ts";
 import { type AramaSearchParams, SearchPage } from "./lib/search/search-page.tsx";
@@ -101,7 +102,7 @@ export async function generateMetadata({
  *   ornek urunler yerine kisa bir bos durum gosterilir.
  * - Kesif: `getDiscoverySlots` (dar try/catch; veri bosken baslik ve kisa
  *   bos durum korunur). Gercek veri > `HOMEPAGE_DEMO_CONTENT=true` demo >
- *   bos; bkz. discovery-adapter.ts. Ayni `DiscoveryGrid` `/kesfet`te.
+ *   bos; bkz. discovery-adapter.ts. Ayni `DiscoverGrid` (masonry, karar 0254) `/kesfet`te.
  * Performans: ilk trend kapagi eager + yuksek oncelik; diger tum trend/kesif gorselleri lazy + async decode,
  * yer `aspect-ratio` ile ayrilir (duzen kaymasi yok).
  */
@@ -307,7 +308,7 @@ export default async function HomePage({
           <Container size="wide">
             <HomeSectionHeading id="kesfet-baslik" title={HOME_COPY.discoveryTitle} />
             {discoveryItems.length > 0 ? (
-              <DiscoveryGrid items={discoveryItems} labelledBy="kesfet-baslik" />
+              <DiscoverGrid items={discoveryItems} labelledBy="kesfet-baslik" priorityCount={0} />
             ) : (
               <EmptyState
                 tone="compact"
