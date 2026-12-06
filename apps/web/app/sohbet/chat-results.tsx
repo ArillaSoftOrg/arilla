@@ -19,6 +19,7 @@ import {
 import { getDatabase } from "@arilla/db";
 import { ProductCard, VisuallyHidden } from "@arilla/ui";
 import { type ReactNode, Suspense } from "react";
+import { MasonryGrid } from "../lib/masonry/masonry-grid.tsx";
 import { cardPriceProps, resultCountLabel } from "../lib/search/search-results.tsx";
 import { WebGridItems, WebOnlyResults } from "../lib/search/web-search-section.tsx";
 import { startWebSearch } from "../lib/search/web-search-start.ts";
@@ -105,6 +106,7 @@ export function ChatResultGrid({
         imageLoading={index < 4 ? "eager" : "lazy"}
         imageSizes={CHAT_GRID_IMAGE_SIZES}
         aliexpressVariants={aliexpressVariants}
+        smartMedia
         action={<ChatCardActions product={chatToolProduct(item)} />}
         {...priceProps(item, reveal)}
       />
@@ -116,11 +118,10 @@ export function ChatResultGrid({
     const rest = cards.slice(COMMENTARY_HEAD_COUNT);
     return (
       <>
-        {/* biome-ignore lint/a11y/noRedundantRoles: list-style: none WebKit/VoiceOver'da liste rolünü düşürür. */}
-        <ul className={styles.resultGrid} role="list" aria-labelledby={labelledBy}>
+        <MasonryGrid variant="fluid" labelledBy={labelledBy}>
           {head}
           {rest.length === 0 ? extra : null}
-        </ul>
+        </MasonryGrid>
         {commentary}
         {rest.length > 0 ? (
           <ChatResultReveal
@@ -136,11 +137,10 @@ export function ChatResultGrid({
     );
   }
   return (
-    // biome-ignore lint/a11y/noRedundantRoles: list-style: none WebKit/VoiceOver'da liste rolünü düşürür.
-    <ul className={styles.resultGrid} role="list" aria-labelledby={labelledBy}>
+    <MasonryGrid variant="fluid" labelledBy={labelledBy}>
       {cards}
       {extra}
-    </ul>
+    </MasonryGrid>
   );
 }
 

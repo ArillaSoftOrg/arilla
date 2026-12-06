@@ -1,6 +1,7 @@
 "use client";
 
 import { Children, type ReactNode, useId, useState } from "react";
+import { MasonryGrid } from "../lib/masonry/masonry-grid.tsx";
 import { CHAT_COPY } from "./chat-copy.ts";
 import { REVEAL_INITIAL_COUNT, revealPlan } from "./chat-open.ts";
 import styles from "./sohbet.module.css";
@@ -33,11 +34,10 @@ export function ChatResultReveal({
   return (
     <>
       <div className={needsButton && !expanded ? styles.revealCollapsed : undefined}>
-        {/* biome-ignore lint/a11y/noRedundantRoles: list-style: none WebKit/VoiceOver'da liste rolünü düşürür. */}
-        <ul id={listId} className={styles.resultGrid} role="list" aria-labelledby={labelledBy}>
+        <MasonryGrid variant="fluid" labelledBy={labelledBy} id={listId}>
           {items.slice(0, visible)}
           {showExtra ? extra : null}
-        </ul>
+        </MasonryGrid>
       </div>
       {needsButton ? (
         <button

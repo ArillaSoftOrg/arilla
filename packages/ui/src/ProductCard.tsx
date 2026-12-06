@@ -59,6 +59,12 @@ export interface ProductCardProps {
   imageSizes?: string;
   /** AliExpress CDN varyantlari (karar 0167); sunucuda bayraktan okunup verilir, varsayilan kapali. */
   aliexpressVariants?: boolean;
+  /**
+   * Akilli urun gorseli (karar 0254): gorsel kutusu `data-smart-media` ile isaretlenir;
+   * masonry izgarasi (istemci) yuklenen gorselin gercek oranini ve (analiz mumkunse)
+   * urun sinirina gore kontrollu kirpmayi uygular. Izgara disinda etkisizdir.
+   */
+  smartMedia?: boolean;
 }
 
 /**
@@ -85,6 +91,7 @@ export function ProductCard({
   compactWithoutImage = false,
   imageSizes = PRODUCT_GRID_IMAGE_SIZES,
   aliexpressVariants = false,
+  smartMedia = false,
 }: ProductCardProps) {
   const metaLabel = offerCount !== undefined && offerCountLabel ? offerCountLabel(offerCount) : "";
 
@@ -95,7 +102,7 @@ export function ProductCard({
       {...(external ? { target: "_blank", rel: "nofollow noopener noreferrer sponsored" } : {})}
     >
       {imageUrl || !compactWithoutImage ? (
-        <span className={styles.media}>
+        <span className={styles.media} {...(smartMedia ? { "data-smart-media": "" } : {})}>
           {imageUrl ? (
             // design.md "Kutu modeli": fotograf kartin icinde kalir (contain) -
             // DiscoveryCard ve urun sayfasiyla ayni cerceve; kirik gorselde

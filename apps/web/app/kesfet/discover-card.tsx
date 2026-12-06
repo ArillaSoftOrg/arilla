@@ -26,7 +26,7 @@ export function DiscoverCard({ item, priority }: { item: DiscoveryItem; priority
   return (
     <li className={styles.item}>
       <article className={styles.card}>
-        <div className={styles.media} data-discover-media>
+        <div className={styles.media} data-smart-media>
           <ProductImage
             src={item.imageUrl}
             // Başlık bağlantı metni; görsel dekoratif (çift okunmasın).
