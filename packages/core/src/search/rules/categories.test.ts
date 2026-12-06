@@ -1,0 +1,31 @@
+import { describe, expect, it } from "vitest";
+import { BUILTIN_RULE_SNAPSHOT as S } from "./builtin.ts";
+import { titleOutcome } from "./classify.ts";
+import { planQuery } from "./plan.ts";
+
+const outcome = (q: string, title: string) => titleOutcome(title, planQuery(q, S), S);
+
+describe("laptop, kulaklik, saat, supurge, kamera yeni kapsam", () => {
+  it.each([
+    ["laptop", "LENOVO LOQE Ryzen 7 16GB DDR5 1TB SSD RTX 4050 15.6 Inç Gaming Laptop"],
+    ["kulaklık", "Sony WH-1000XM5 Bluetooth Kablosuz Kulaklık"],
+    ["akıllı saat", "Xiaomi Watch S3 Akıllı Saat Gümüş"],
+    ["süpürge", "Roborock S8 Robot Süpürge ve Paspas"],
+    ["kamera", "Canon EOS R50 Fotoğraf Makinesi 18-45 mm Lens Kit"],
+  ])("ana urun korunur: %s", (q, title) => {
+    expect(outcome(q, title)).toBe("main");
+  });
+
+  it.each([
+    ["laptop", "Laptop CPU Cooling Fan For Dell Inspiron 7710"],
+    ["laptop", "Purple Galaxy Nebula Space Large Extended Mouse Pad Non-Slip Rubber Desk Mat With Stitched Edges For Gaming Laptop Desktop"],
+    ["kulaklık", "Wood Gaming Headset Stand 3 Layers Universal Holder"],
+    ["kulaklık", "100PCS 6.35mm Jack Stereo Female Headphone Socket"],
+    ["akıllı saat", "Charger Dock Cradle for Suunto 7 Smart Watch"],
+    ["süpürge", "Robot Süpürge Mop Pad Yedek Paspas Bezi"],
+    ["kamera", "Telescopic Camera Bracket Wall Mount"],
+    ["kamera", "Camera Tripod Aluminium 150 cm"],
+  ])("aksesuar ve parca geriler: %s | %s", (q, title) => {
+    expect(outcome(q, title)).toBe("demote");
+  });
+});
