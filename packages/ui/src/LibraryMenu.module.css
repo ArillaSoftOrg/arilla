@@ -24,6 +24,23 @@
   background: var(--surface);
 }
 
+/* Sohbet cubugu: ikonsuz, cercevesiz "Kutuphane" yazisi (her genislikte gorunur). */
+.triggerText,
+.triggerText:hover {
+  min-width: 0;
+  padding-inline: var(--space-2);
+  border-color: transparent;
+  font-size: var(--text-small);
+}
+
+.triggerText:hover {
+  background: var(--surface-hover);
+}
+
+.triggerText .triggerLabel {
+  display: inline;
+}
+
 .trigger:focus-visible,
 .chip:focus-visible,
 .link:focus-visible,

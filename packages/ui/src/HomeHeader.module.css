@@ -1000,63 +1000,45 @@
   }
 }
 
-/* Sohbet cubugu (mobil): arama - Kutuphane - profil. Genis ekranda gizli. */
-.chatActions {
+/* Sohbet cubugu (tum genislikler): arama - Kutuphane - profil. Tema duzeni
+   ve ikinci duzey baglantilar menu panelindedir. */
+.header[data-variant="chat"] .themeSlot {
   display: none;
 }
 
-@media (max-width: 899.98px) {
-  .header[data-variant="chat"] .themeSlot {
-    display: none;
-  }
+.header[data-variant="chat"] .chatActions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
 
-  .header[data-variant="chat"] .chatActions {
-    display: flex;
-    flex: 0 0 auto;
-    align-items: center;
-    gap: var(--space-2);
-    margin-inline-start: auto;
-  }
+.chatActionIcon,
+.chatAvatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--size-touch-target);
+  min-height: var(--size-touch-target);
+  border-radius: var(--radius-pill);
+  color: var(--ink);
+  text-decoration: none;
+}
 
-  .chatActionIcon,
-  .chatAvatar {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: var(--size-touch-target);
-    min-height: var(--size-touch-target);
-    border-radius: var(--radius-pill);
-    color: var(--ink);
-    text-decoration: none;
-  }
+.chatActionIcon:hover {
+  background: var(--surface-hover);
+}
 
-  .chatLibrary {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--size-touch-target);
-    padding-inline: var(--space-2);
-    color: var(--ink);
-    font-size: var(--text-small);
-    font-weight: 500;
-    text-decoration: none;
-  }
+.chatActionIcon:focus-visible,
+.chatAvatar:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
 
-  .chatActionIcon:hover,
-  .chatLibrary:hover {
-    background: var(--surface-hover);
-  }
-
-  .chatActionIcon:focus-visible,
-  .chatLibrary:focus-visible,
-  .chatAvatar:focus-visible {
-    outline: var(--focus-ring);
-    outline-offset: var(--focus-ring-offset);
-  }
-
-  .header[data-variant="chat"] .chatAvatar .accountAvatarImage {
-    width: 2.25rem;
-    height: 2.25rem;
-  }
+.header[data-variant="chat"] .chatAvatar .accountAvatarImage {
+  width: 2.25rem;
+  height: 2.25rem;
 }
 
 /* Dar telefonlarda sohbet cubugu: rozet gizlenir, eylemler sigar. */
@@ -1080,11 +1062,6 @@
 }
 
 @media (max-width: 359.98px) {
-  .header[data-variant="chat"] .chatLibrary {
-    padding-inline: var(--space-1);
-    font-size: var(--text-meta);
-  }
-
   .header[data-variant="chat"] .chatActionIcon,
   .header[data-variant="chat"] .chatAvatar {
     min-width: 2.5rem;
