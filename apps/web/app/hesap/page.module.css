@@ -336,14 +336,4 @@
   .recents {
     grid-area: recents;
   }
-
-  .recentList {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
-    overflow: visible;
-  }
-
-  .recentItem {
-    flex: none;
-  }
 }
