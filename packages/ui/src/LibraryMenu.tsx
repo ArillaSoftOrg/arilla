@@ -35,6 +35,8 @@ export interface LibraryMenuProps {
   /** Server action'lar: kullanici yalniz kendi satirini siler. */
   onRemove: (productId: number) => Promise<void>;
   onClear: () => Promise<void>;
+  /** `text`: yalniz "Kutuphane" yazisi (ikonsuz, cercevesiz); sohbet cubugu icin. */
+  triggerStyle?: "default" | "text";
 }
 
 interface LibraryRow {
@@ -69,6 +71,7 @@ export function LibraryMenu({
   consentHref,
   onRemove,
   onClear,
+  triggerStyle = "default",
 }: LibraryMenuProps) {
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<LibraryRow[]>([]);
@@ -200,13 +203,15 @@ export function LibraryMenu({
       <button
         ref={triggerRef}
         type="button"
-        className={styles.trigger}
+        className={
+          triggerStyle === "text" ? `${styles.trigger} ${styles.triggerText}` : styles.trigger
+        }
         aria-expanded={open}
         aria-controls={panelId}
         aria-haspopup="dialog"
         onClick={() => setOpen((value) => !value)}
       >
-        <ImageIcon size={18} />
+        {triggerStyle === "text" ? null : <ImageIcon size={18} />}
         <span className={styles.triggerLabel}>{copy.trigger}</span>
       </button>
 

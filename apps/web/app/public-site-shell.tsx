@@ -160,6 +160,7 @@ export async function PublicSiteShell({
               consentHref="/hesap"
               onRemove={removeLibraryItemAction}
               onClear={clearLibraryAction}
+              triggerStyle={isChat ? "text" : "default"}
             />
           ) : undefined
         }

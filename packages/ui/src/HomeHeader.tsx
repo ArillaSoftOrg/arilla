@@ -301,7 +301,9 @@ export function HomeHeader({
           </nav>
         ) : null}
 
-        {libraryControl ? <div className={styles.librarySlot}>{libraryControl}</div> : null}
+        {libraryControl && variant !== "chat" ? (
+          <div className={styles.librarySlot}>{libraryControl}</div>
+        ) : null}
 
         {themeControl ? <div className={styles.themeSlot}>{themeControl}</div> : null}
 
@@ -331,11 +333,7 @@ export function HomeHeader({
             <a href="/" className={styles.chatActionIcon} aria-label="Ana sayfada ara">
               <SearchIcon size={22} />
             </a>
-            {hasSignedInAccount ? (
-              <a href="/kaydettiklerim" className={styles.chatLibrary}>
-                Kütüphane
-              </a>
-            ) : null}
+            {libraryControl}
             <a
               href={accountUrl}
               className={styles.chatAvatar}
