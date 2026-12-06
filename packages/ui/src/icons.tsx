@@ -58,6 +58,33 @@ export function ImageIcon(props: IconProps) {
   );
 }
 
+/** Gonder dugmesi: yukari ok (sohbet girisi). */
+export function ArrowUpIcon(props: IconProps) {
+  return (
+    <Svg {...props} defaultSize={18}>
+      <path d="M12 19V5M6 11l6-6 6 6" />
+    </Svg>
+  );
+}
+
+/** Geri bildirim: begendim (cizgili basparmak; dolgu yok, durum `aria-pressed` ile). */
+export function ThumbUpIcon(props: IconProps) {
+  return (
+    <Svg {...props} defaultSize={20}>
+      <path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3Zm0 0 4-8a2 2 0 0 1 2 2v4h5.2a2 2 0 0 1 2 2.3l-1.1 6.5A2 2 0 0 1 17.1 20H7" />
+    </Svg>
+  );
+}
+
+/** Geri bildirim: begenmedim. */
+export function ThumbDownIcon(props: IconProps) {
+  return (
+    <Svg {...props} defaultSize={20}>
+      <path d="M17 13V4h3a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-3Zm0 0-4 8a2 2 0 0 1-2-2v-4H5.8a2 2 0 0 1-2-2.3l1.1-6.5A2 2 0 0 1 6.9 4H17" />
+    </Svg>
+  );
+}
+
 export function ArrowRightIcon(props: IconProps) {
   return (
     <Svg {...props} defaultSize={18}>

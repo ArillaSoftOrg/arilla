@@ -260,6 +260,10 @@
 }
 
 .revealButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
   inline-size: 100%;
   min-height: var(--size-touch-target);
   padding: var(--space-2) var(--space-5);
@@ -271,6 +275,13 @@
   font-size: var(--text-small);
   font-weight: var(--font-weight-semibold);
   cursor: pointer;
+}
+
+@media (min-width: 640px) {
+  .revealButton {
+    inline-size: min(100%, var(--content-width-reading, 40rem));
+    margin-inline: auto;
+  }
 }
 
 .revealButton:focus-visible {
@@ -645,11 +656,26 @@ a.tabActive:hover {
   z-index: var(--z-sticky);
   display: flex;
   align-items: flex-end;
-  gap: var(--space-2);
-  padding-block: var(--space-3);
-  padding-block-end: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
-  background: var(--paper);
-  border-block-start: var(--border-width) solid var(--line);
+  gap: var(--space-1);
+  margin-block-end: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+  padding: var(--space-1);
+  border: var(--border-width) solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  /* Pill'in cevresini kagit rengiyle maskeler: altindan kayan icerik gorunmez. */
+  box-shadow: 0 0 0 var(--space-3) var(--paper);
+}
+
+.composer:focus-within {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+@media (min-width: 640px) {
+  .composer {
+    inline-size: min(100%, var(--content-width-reading, 40rem));
+    margin-inline: auto;
+  }
 }
 
 .composerLabel {
@@ -662,17 +688,20 @@ a.tabActive:hover {
   width: 100%;
   min-height: var(--size-touch-target);
   max-height: 9rem;
-  padding: var(--space-3) var(--space-4);
-  border: var(--border-width) solid var(--line-strong);
+  padding: var(--space-3) var(--space-2);
+  border: 0;
   border-radius: var(--radius-lg);
-  background: var(--surface-raised);
-  box-shadow: var(--shadow-xs);
+  background: transparent;
   color: var(--ink);
   font-family: inherit;
   font-size: var(--text-body);
   line-height: var(--line-height-normal);
   resize: none;
   field-sizing: content;
+}
+
+.composerInput:focus {
+  outline: none; /* odak halkasi kapsayici pill'de (.composer:focus-within) */
 }
 
 .composerInput:disabled {
@@ -684,6 +713,8 @@ a.tabActive:hover {
   flex: 0 0 auto;
   min-width: var(--size-touch-target);
   min-height: var(--size-touch-target);
+  border-radius: var(--radius-pill);
+  padding: 0;
 }
 
 /* "Bu yardimci oldu mu?" */
@@ -694,19 +725,19 @@ a.tabActive:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-4);
-  padding-block: var(--space-2);
+  gap: var(--space-1) var(--space-3);
+  padding-block: var(--space-1);
 }
 
 .feedbackQuestion {
   margin: 0;
-  color: var(--ink-secondary);
-  font-size: var(--text-body);
+  color: var(--ink-muted);
+  font-size: var(--text-small);
 }
 
 .feedbackButtons {
   display: flex;
-  gap: var(--space-2);
+  gap: var(--space-1);
 }
 
 .thumb {
@@ -715,10 +746,10 @@ a.tabActive:hover {
   justify-content: center;
   min-width: var(--size-touch-target);
   min-height: var(--size-touch-target);
-  border: var(--border-width) solid var(--line-strong);
+  border: 0;
   border-radius: var(--radius-pill);
-  background: var(--surface-raised);
-  font-size: 1.25rem;
+  background: transparent;
+  color: var(--ink-secondary);
   cursor: pointer;
 }
 
@@ -732,9 +763,8 @@ a.tabActive:hover {
 }
 
 .thumb[aria-pressed="true"] {
-  border-color: var(--accent);
-  border-width: 2px;
-  background: var(--surface);
+  color: var(--ink);
+  background: var(--surface-hover);
 }
 
 .feedbackStatus {
@@ -1001,19 +1031,37 @@ a.tabActive:hover {
   margin-block: var(--space-2);
 }
 
+.followUpsHeading {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-semibold);
+}
+
 .followUpList {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: flex-start;
   gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+@media (min-width: 640px) {
+  .followUpList {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}
+
 .followUpChip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   min-height: var(--size-touch-target);
-  padding: var(--space-2) var(--space-3);
-  border: var(--border-width) solid var(--line);
+  padding: var(--space-2) var(--space-4);
+  border: var(--border-width) solid var(--line-strong);
   border-radius: var(--radius-pill);
   background: transparent;
   color: var(--ink);

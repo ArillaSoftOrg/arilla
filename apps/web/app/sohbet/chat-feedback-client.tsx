@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbDownIcon, ThumbUpIcon } from "@arilla/ui";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { submitResultFeedbackAction } from "./actions.ts";
 import { CHAT_COPY } from "./chat-copy.ts";
@@ -113,7 +114,7 @@ export function ResultFeedback({
           disabled={pending}
           onClick={voteUp}
         >
-          <span aria-hidden="true">👍</span>
+          <ThumbUpIcon />
         </button>
         <button
           type="button"
@@ -128,7 +129,7 @@ export function ResultFeedback({
             setDialogOpen(true);
           }}
         >
-          <span aria-hidden="true">👎</span>
+          <ThumbDownIcon />
         </button>
       </div>
       <p className={styles.feedbackStatus} role="status">

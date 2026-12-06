@@ -1,6 +1,7 @@
 "use client";
 
 import type { FollowUp } from "@arilla/core";
+import { ArrowRightIcon } from "@arilla/ui";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { trackEvent } from "../lib/track-event.ts";
@@ -68,6 +69,7 @@ export function ChatFollowUps({
   if (visible.length === 0) return null;
   return (
     <div className={styles.followUps}>
+      <p className={styles.followUpsHeading}>{CHAT_COPY.followUpsHeading}</p>
       <ul className={styles.followUpList} aria-label={CHAT_COPY.followUpsLabel}>
         {visible.map((followUp) => (
           <li key={followUp.label}>
@@ -77,7 +79,8 @@ export function ChatFollowUps({
               disabled={pending || (tools?.busy ?? false)}
               onClick={() => click(followUp)}
             >
-              {followUp.label}
+              <span>{followUp.label}</span>
+              <ArrowRightIcon size={16} />
             </button>
           </li>
         ))}

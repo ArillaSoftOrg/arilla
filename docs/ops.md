@@ -391,6 +391,7 @@ indirme, disk/WAL yükü) bilerek elle kalır.
 | ~~Her gün 04:00~~ | `arilla-pricing-enqueue` | **Duraklatıldı (karar 0223)** — `pricing enqueue --older-than-hours 24` |
 | ~~Saatlik~~ | `arilla-pricing-verify` | **Duraklatıldı (karar 0223)** — `pricing verify --limit 50` |
 | Her gün 13:30 | `arilla-pricing-fx` | `pricing fx` (TCMB, 16:30 TR) |
+| 30 dakikada bir | `arilla-pricing-fx-live` | `pricing fx-live` (exchangerate.dev, karar 0255; piyasa kapalıyken istek atmaz) |
 | Her gün 05:00 | `arilla-affiliate-conversions` | `affiliate conversions` (Admitad, son 90 gün) |
 | Her gün 03:15 | `arilla-facet-profile` | `facet_profile build --confirm` (kategori özeti, netleştirme politikası) |
 | Her gün 04:15 | `arilla-head-pool` | web imajı `node /app/tools/head-pool.mjs` (baş isim havuzu, karar 0236; `SEARCH_HEAD_POOL=on` iken okunur, 72 saatten eskisi kullanılmaz) |
@@ -1765,6 +1766,7 @@ Bir kez, root ile: `install -d -o 10001 -g 10001 -m 0750 /opt/arilla/feed-stagin
 | İş | Komut | Sıklık |
 | --- | --- | --- |
 | TCMB kuru | `python -m pricing fx` | Her gün 13:30 UTC (16:30 TR) |
+| Canlı kur | `python -m pricing fx-live` | 30 dakikada bir (karar 0255) |
 | Doğrulama isteği ekle | `python -m pricing enqueue --older-than-hours 24` | Her gün 04:00 UTC |
 | Doğrula | `python -m pricing verify --limit 50` | Saatlik, düşük hacim |
 
