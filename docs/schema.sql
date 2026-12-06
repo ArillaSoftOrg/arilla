@@ -2780,6 +2780,22 @@ CREATE TABLE fx_rate (
 );
 CREATE INDEX fx_rate_latest_idx ON fx_rate (base, quote, rate_kind, effective_date DESC);
 
+-- 0137 (karar 0255): canli kur (15 dk gecikmeli, saglayici zamanli). APPEND-ONLY.
+-- `fx_rate` (TCMB, gunluk) resmi yedek olarak kalir. Tekillik: saglayicinin `effective_at` zamani.
+CREATE TABLE fx_rate_live (
+    id             BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    source         TEXT        NOT NULL CHECK (source IN ('exchangerate_dev')),
+    base           CHAR(3)     NOT NULL CHECK (base ~ '^[A-Z]{3}$'),
+    quote          CHAR(3)     NOT NULL CHECK (quote ~ '^[A-Z]{3}$'),
+    rate           NUMERIC(20, 8) NOT NULL CHECK (rate > 0),
+    effective_at   TIMESTAMPTZ NOT NULL,
+    fetched_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    market_session TEXT        CHECK (market_session IS NULL OR market_session ~ '^[a-z_]{2,24}$'),
+    is_derived     BOOLEAN     NOT NULL DEFAULT FALSE,
+    CONSTRAINT fx_rate_live_uniq UNIQUE (source, base, quote, effective_at)
+);
+CREATE INDEX fx_rate_live_latest_idx ON fx_rate_live (base, quote, effective_at DESC);
+
 -- Dogrulama sonucu. Besleme fiyatindan AYRI saklanir: kaynak, para birimi,
 -- varyant ve satici, zaman, sonuc, kaynak guvenilirligi, kosullar.
 -- Izinli dogrulama kaynagi yoksa satir YAZILMAZ (sahte sonuc yok).
