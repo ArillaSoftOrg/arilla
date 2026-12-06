@@ -42,6 +42,8 @@ const APPEND_ONLY = {
   match_decision_log: "basis",
   /** 0067 (karar 0113): kur ve dogrulama sonucu eklenir, degistirilmez. */
   fx_rate: "bulletin",
+  /** 0137 (karar 0255): canli kur eklenir, degistirilmez. */
+  fx_rate_live: "market_session",
   price_verification: "provider",
 } as const;
 /** 0036: UPDATE engelli, DELETE izinli (saklama suresi ve riza geri alma). */
