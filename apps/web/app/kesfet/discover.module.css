@@ -1,4 +1,4 @@
-/* Keşfet masonry (karar 0216). Yalnız /kesfet; ortak DiscoveryGrid'e dokunmaz.
+/* Keşfet masonry (karar 0198). Yalnız /kesfet; ortak DiscoveryGrid'e dokunmaz.
    Sıra-koruyan: DOM sırası = okuma sırası; satır span'ı discover-masonry.tsx'ten. */
 
 .grid {
@@ -24,6 +24,13 @@
 @media (min-width: 1024px) {
   .grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1440px) {
+  .grid,
+  .skeletonGrid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
 
@@ -147,6 +154,27 @@ a.link:focus-visible {
   text-decoration: underline;
 }
 
+.footer {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.arrow {
+  flex: none;
+  opacity: 0.9;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .arrow {
+    transition: transform var(--duration-base) var(--ease-standard);
+  }
+  .card:hover .arrow {
+    transform: translate(2px, -2px);
+  }
+}
+
 .meta {
   display: flex;
   flex-wrap: wrap;
@@ -239,4 +267,10 @@ a.link:focus-visible {
 
 .errorBox {
   margin-block-start: var(--space-8);
+}
+
+@media (min-width: 1440px) {
+  .skeletonGrid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
 }
