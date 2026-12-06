@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  distanceFromBottom,
-  keyboardInsetPx,
-  NEAR_BOTTOM_PX,
-  shouldAutoScroll,
-} from "./chat-scroll.ts";
+import { distanceFromBottom, keyboardInsetPx, shouldAutoScroll } from "./chat-scroll.ts";
 
 describe("distanceFromBottom", () => {
   it("is the remaining scroll distance, never negative", () => {
