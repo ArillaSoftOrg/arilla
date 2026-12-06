@@ -1,15 +1,12 @@
 import { randomInt } from "node:crypto";
 import {
   canAccessProduct,
-  getDiscoverySlots,
-  getHomepageProducts,
   getPublicTrends,
   hasChatImageConsent,
   isChatDiscoveryEnabled,
   isChatImageEnabled,
   isProductOpen,
   type TrendSummary,
-  todaySlotDate,
 } from "@arilla/core";
 import { loginPathWithNext } from "@arilla/core/auth-redirect";
 import { getDatabase } from "@arilla/db";
@@ -19,6 +16,7 @@ import { notFound, redirect } from "next/navigation";
 import { COMING_SOON_COPY } from "./coming-soon-copy.ts";
 import { ComingSoonLanding } from "./coming-soon-landing.tsx";
 import { toDiscoveryItems } from "./discovery-adapter.ts";
+import { loadDiscoveryItems } from "./discovery-load.ts";
 import styles from "./home.module.css";
 import {
   DEFAULT_HOME_CATEGORY,
@@ -106,27 +104,6 @@ export async function generateMetadata({
  * Performans: ilk trend kapagi eager + yuksek oncelik; diger tum trend/kesif gorselleri lazy + async decode,
  * yer `aspect-ratio` ile ayrilir (duzen kaymasi yok).
  */
-async function loadDiscoveryItems(): Promise<Parameters<typeof toDiscoveryItems>[0]> {
-  try {
-    const db = getDatabase();
-    const day = todaySlotDate();
-    const slots = await getDiscoverySlots(db, day);
-    return slots.some((item) => item.primaryImageUrl !== null)
-      ? slots
-      : await getHomepageProducts(db, day);
-  } catch (error) {
-    // Yalnizca hata sinifi/kodu - sorgu ayrintisi veya baglanti bilgisi loga
-    // dusmez (CLAUDE.md: hata kayitlarinda kisisel veri yok).
-    const code =
-      error instanceof Error
-        ? `${error.name}${"code" in error ? `:${String(error.code)}` : ""}`
-        : "unknown";
-    console.warn(
-      `[anasayfa] discovery_slot sorgusu basarisiz, bos liste ile devam ediliyor (${code})`,
-    );
-    return [];
-  }
-}
 
 /** Ana sayfada gosterilen trend sayisi (bir satir); fazlasi `/trendler`de. */
 const HOME_TREND_COUNT = 3;

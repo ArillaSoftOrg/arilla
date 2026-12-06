@@ -9,11 +9,29 @@ import styles from "./kesfet.module.css";
 export function KesfetView({
   curated: curatedInput,
   organic: organicInput,
+  showcase = [],
 }: {
   curated: readonly DiscoveryItem[];
   organic: readonly DiscoveryItem[];
+  /** Günün seçimi boşken ana sayfayla aynı katalog vitrini; seçilmiş/kullanıcı keşfi olarak etiketlenmez. */
+  showcase?: readonly DiscoveryItem[];
 }) {
   const { curated, organic } = dedupeDiscoveryItems(curatedInput, organicInput);
+  if (curated.length === 0 && organic.length === 0 && showcase.length > 0) {
+    return (
+      <div className={styles.page}>
+        <Section aria-labelledby="kesfet-baslik">
+          <HomeSectionHeading
+            id="kesfet-baslik"
+            level={1}
+            title={HOME_COPY.navDiscover}
+            description={HOME_COPY.kesfetDescription}
+          />
+          <DiscoverGrid items={showcase} labelledBy="kesfet-baslik" />
+        </Section>
+      </div>
+    );
+  }
   if (curated.length === 0 && organic.length === 0) {
     return (
       <Section className={styles.page} aria-labelledby="kesfet-baslik">

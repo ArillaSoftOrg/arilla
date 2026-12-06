@@ -30,4 +30,12 @@ describe("Keşfet masonry sözleşmesi", () => {
     expect(grid).toMatch(/grid-template-columns: repeat\(4/);
     expect(grid).toMatch(/grid-template-columns: repeat\(5/);
   });
+
+  it("günün seçimi boşken /kesfet ana sayfayla aynı vitrin yedeğini kullanır", () => {
+    expect(read("page.tsx")).toContain("loadDiscoveryItems");
+    expect(readFileSync(new URL("../page.tsx", import.meta.url), "utf8")).toContain(
+      "loadDiscoveryItems",
+    );
+    expect(read("kesfet-view.tsx")).toContain("showcase");
+  });
 });
