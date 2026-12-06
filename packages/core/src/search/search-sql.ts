@@ -9,7 +9,12 @@
 import type { Database } from "@arilla/db";
 import { type SQL, sql } from "drizzle-orm";
 import { offerVerifiedSql } from "../offers/freshness.ts";
-import { MAX_RATE_AGE_DAYS } from "../pricing/fx.ts";
+import {
+  fxLiveEnabled,
+  LIVE_MAX_AGE_HOURS,
+  LIVE_MAX_DEVIATION,
+  MAX_RATE_AGE_DAYS,
+} from "../pricing/fx.ts";
 import { categoryConstraint } from "./category-source.ts";
 import {
   productTitleExclusionPattern,
@@ -66,15 +71,53 @@ export const FOREIGN_OFFER_TRUST_FACTOR = 0.8;
  * (`pricing/fx.ts` ile aynı kural: `MAX_RATE_AGE_DAYS`'ten eski kur kullanılmaz,
  * kur uydurulmaz).
  */
-function fxCte(): SQL {
-  return sql`
+function fxCte(live: boolean): SQL {
+  if (!live) {
+    return sql`
     fx AS (
+      SELECT DISTINCT ON (f.base) f.base, f.rate, f.effective_date,
+        NULL::timestamptz AS fx_at, 'tcmb'::text AS fx_source
+      FROM fx_rate f
+      WHERE f.source = 'tcmb' AND f.quote = 'TRY' AND f.rate_kind = 'forex_selling'
+        AND f.effective_date >= (now() AT TIME ZONE 'UTC')::date - ${MAX_RATE_AGE_DAYS}::int
+        AND f.effective_date <= (now() AT TIME ZONE 'UTC')::date
+      ORDER BY f.base, f.effective_date DESC
+    )
+  `;
+  }
+  // Karar 0255: canli kur YALNIZCA son TCMB bultenden yeniyse (bulten ~12:30 UTC) ve
+  // TCMB'den %3'ten fazla sapmiyorsa secilir; aksi halde TCMB. Kayit bozuk olsa da
+  // gecerli kuru ezemez (ingest ayni kurallarla zaten reddeder).
+  return sql`
+    fx_tcmb AS (
       SELECT DISTINCT ON (f.base) f.base, f.rate, f.effective_date
       FROM fx_rate f
       WHERE f.source = 'tcmb' AND f.quote = 'TRY' AND f.rate_kind = 'forex_selling'
         AND f.effective_date >= (now() AT TIME ZONE 'UTC')::date - ${MAX_RATE_AGE_DAYS}::int
         AND f.effective_date <= (now() AT TIME ZONE 'UTC')::date
       ORDER BY f.base, f.effective_date DESC
+    ),
+    fx_live_latest AS (
+      SELECT DISTINCT ON (l.base) l.base, l.rate, l.effective_at
+      FROM fx_rate_live l
+      WHERE l.source = 'exchangerate_dev' AND l.quote = 'TRY'
+        AND l.effective_at >= now() - make_interval(hours => ${LIVE_MAX_AGE_HOURS}::int)
+        AND l.effective_at <= now() + interval '5 minutes'
+      ORDER BY l.base, l.effective_at DESC
+    ),
+    fx AS (
+      SELECT b.base,
+        CASE WHEN l.base IS NOT NULL THEN l.rate ELSE t.rate END AS rate,
+        CASE WHEN l.base IS NOT NULL THEN (l.effective_at AT TIME ZONE 'UTC')::date
+             ELSE t.effective_date END AS effective_date,
+        l.effective_at AS fx_at,
+        CASE WHEN l.base IS NOT NULL THEN 'exchangerate_dev' ELSE 'tcmb' END AS fx_source
+      FROM (SELECT base FROM fx_tcmb UNION SELECT base FROM fx_live_latest) b
+      LEFT JOIN fx_tcmb t ON t.base = b.base
+      LEFT JOIN fx_live_latest l ON l.base = b.base
+        AND (t.base IS NULL OR (
+          l.effective_at > ((t.effective_date::timestamp + interval '12 hours 30 minutes') AT TIME ZONE 'UTC')
+          AND abs(l.rate - t.rate) / t.rate <= ${LIVE_MAX_DEVIATION}::numeric))
     )
   `;
 }
@@ -97,6 +140,7 @@ export function bestOfferCte(
   merchantIds: number[] | null,
   onlyProductId: number | null,
   productIds: SQL | null = null,
+  live: boolean = fxLiveEnabled(),
 ): SQL {
   const only = onlyProductId === null ? sql`` : sql`AND o.product_id = ${onlyProductId}`;
   const scoped = productIds === null ? sql`` : sql`AND ${productIds}`;
@@ -104,14 +148,16 @@ export function bestOfferCte(
   const priceTry = sql`(CASE WHEN o.currency = 'TRY' THEN o.current_price
                          ELSE round(o.current_price * fx.rate)::bigint END)`;
   return sql`
-    ${fxCte()},
+    ${fxCte(live)},
     best_offer AS (
       SELECT DISTINCT ON (o.product_id)
         o.product_id, o.id AS offer_id, ${priceTry} AS current_price, o.in_stock, o.merchant_id,
         m.trust_score, m.name AS merchant_name,
         (o.currency <> 'TRY') AS is_foreign,
         o.current_price AS original_price, o.currency AS original_currency,
-        fx.effective_date::text AS fx_date
+        fx.effective_date::text AS fx_date,
+        to_char(fx.fx_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS fx_at,
+        fx.fx_source AS fx_source
       FROM offer o
       JOIN merchant m ON m.id = o.merchant_id
       LEFT JOIN fx ON o.currency <> 'TRY' AND fx.base = o.currency
@@ -138,7 +184,7 @@ export function bestOfferCte(
 const originAdjustedTrust = sql`(bo.trust_score * CASE WHEN bo.is_foreign THEN ${FOREIGN_OFFER_TRUST_FACTOR}::numeric ELSE 1 END)`;
 
 /** Kart icin best_offer'in yurt disi kolonlari (`foreignPriceOf` okur). */
-export const BEST_OFFER_ORIGIN_COLUMNS = sql`bo.is_foreign, bo.original_price, bo.original_currency, bo.fx_date, bo.merchant_name`;
+export const BEST_OFFER_ORIGIN_COLUMNS = sql`bo.is_foreign, bo.original_price, bo.original_currency, bo.fx_date, bo.fx_at, bo.fx_source, bo.merchant_name`;
 
 /** `BEST_OFFER_ORIGIN_COLUMNS` satir tipi (LEFT JOIN'de hepsi null olabilir). */
 export interface OriginColumns {
@@ -147,6 +193,9 @@ export interface OriginColumns {
   original_currency: string | null;
   /** YYYY-MM-DD (SQL'de metne cevrilir: surucu tarih saat dilimine kaymasin); kur yoksa null. */
   fx_date: string | null;
+  /** Canli kur (karar 0255): kur gozlem zamani (ISO, UTC) ve kaynak; TCMB'de at null. */
+  fx_at?: string | null;
+  fx_source?: string | null;
   /** Secilen teklifin magazasi (kartta kaynak magaza). */
   merchant_name: string | null;
 }
@@ -160,6 +209,10 @@ export function foreignPriceOf(row: OriginColumns): ForeignPrice | undefined {
     originalMinor: Number(row.original_price),
     currency: row.original_currency.trim(),
     fxDate: row.fx_date ?? null,
+    // Yalniz canli kurda eklenir: TCMB sonucunun sekli degismez (karar 0255).
+    ...(row.fx_source === "exchangerate_dev" && row.fx_at
+      ? { fxAt: row.fx_at, fxSource: "exchangerate_dev" as const }
+      : {}),
   };
 }
 
