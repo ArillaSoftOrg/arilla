@@ -1,5 +1,6 @@
 "use client";
 
+import { ThumbDownIcon, ThumbUpIcon } from "@arilla/ui";
 import { useState, useTransition } from "react";
 import { submitExplanationFeedbackAction } from "./actions.ts";
 import { CHAT_COPY } from "./chat-copy.ts";
@@ -76,7 +77,7 @@ export function ExplanationFeedback({
           disabled={pending}
           onClick={() => value !== true && send(true)}
         >
-          <span aria-hidden="true">👍</span>
+          <ThumbUpIcon />
         </button>
         <button
           type="button"
@@ -86,7 +87,7 @@ export function ExplanationFeedback({
           disabled={pending}
           onClick={() => value !== false && send(false)}
         >
-          <span aria-hidden="true">👎</span>
+          <ThumbDownIcon />
         </button>
       </div>
       {value === false ? (
