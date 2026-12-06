@@ -1197,6 +1197,8 @@ _LAPTOP_NOT = (
     "monitor*", "kulaklik*", "ekran karti*", "anakart*", "kasa", "kablo*", "hoparlor*",
     "trackpad*", "touchpad*", "top case", "topcase", "lcd", "oem macbook", "guc adaptor*", "hub",
     "dock", "docking", "tablet", "oyun konsolu*", "projeksiyon*", "all in one",
+    "case", "cover", "bag", "bags", "sleeve", "protective", "pouch", "backpack", "shell",
+    "protector", "film", "screen", "tray", "pad", "lock",
 )
 _V7_RULES: tuple[Rule, ...] = (
     # Telefon: model adi yeterli; "telefon" kelimesi basliga yazilmaz ("Apple iPhone 17 512 GB").
