@@ -44,7 +44,7 @@ export const FOLLOW_UP_COPY = {
   relaxPrice: "Fiyat sınırını kaldır",
   relaxColors: "Renk filtresini kaldır",
   relaxBrand: "Marka filtresini kaldır",
-  relaxSize: "Beden filtresini kaldır",
+  relaxSize: "Beden/depolama filtresini kaldır",
   facet: (value: string) => `${value} olanları göster`,
 } as const;
 

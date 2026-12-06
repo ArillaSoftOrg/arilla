@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import { CHAT_COPY } from "./chat-copy.ts";
 import { type ChatActionTarget, ChatIntentControls } from "./chat-intent-controls.tsx";
 import { ChatLinkResults } from "./chat-link-results.tsx";
-import { RestoreSearchButton } from "./chat-restore-client.tsx";
 import { ChatResults } from "./chat-results.tsx";
 import { ChatPendingRow, ChatUserRow } from "./chat-shell-parts.tsx";
 import { answerBasisLabel, type ChatSortKey, parseSortKey } from "./chat-sort.ts";
@@ -52,7 +51,6 @@ export function ChatThread({
   sortParam,
   uxV2 = false,
   answerEnabled = false,
-  analysisUserId = null,
   actionTarget = null,
 }: {
   messages: readonly ChatMessageView[];
@@ -63,19 +61,12 @@ export function ChatThread({
   uxV2?: boolean;
   /** Karar 0203: kullanıcı sonuç cevabı pilotunda ("Farkları açıkla" çipi). */
   answerEnabled?: boolean;
-  /** Plan F4 (karar 0234): oturum sahibinin kimliği; analiz yalnız güncel turda. */
-  analysisUserId?: number | null;
   /** Karar 0233 (`CHAT_TURN_V3`): güncel arama turu; çipler yapılandırılmış aksiyon gönderir. */
   actionTarget?: ChatActionTarget | null;
 }) {
   // Bütün arama ve link blokları ürünleriyle açık kalır (karar 0252). Sekme, internet araması
   // ve takip hedefleri yalnız en son blokta.
-  // "Bu aramaya dön" yalnızca eski bloklarda ve niyeti şu anki aramadan farklıysa (karar 0199).
   const latestSearch = messages.filter((m) => m.role === "assistant" && m.kind === "search").at(-1);
-  const latestIntentJson =
-    latestSearch?.role === "assistant" && latestSearch.kind === "search" && latestSearch.intent
-      ? JSON.stringify(latestSearch.intent)
-      : null;
   const latestLinkSeq = messages
     .filter((m) => m.role === "assistant" && m.kind === "notice" && m.link)
     .at(-1)?.seq;
@@ -137,15 +128,6 @@ export function ChatThread({
                       ))}
                     </ul>
                   )}
-                  {message.kind === "search" &&
-                  !latest &&
-                  JSON.stringify(intent) !== latestIntentJson ? (
-                    <RestoreSearchButton
-                      conversationId={conversationId}
-                      messageSeq={message.seq}
-                      query={intent.query}
-                    />
-                  ) : null}
                   <Suspense
                     key={sort}
                     fallback={
@@ -169,13 +151,6 @@ export function ChatThread({
                       followUpTarget={
                         actionTarget && actionTarget.stateVersion === message.seq - 1
                           ? actionTarget
-                          : null
-                      }
-                      analysisTarget={
-                        analysisUserId !== null &&
-                        actionTarget &&
-                        actionTarget.stateVersion === message.seq - 1
-                          ? { turnId: actionTarget.turnId, userId: analysisUserId }
                           : null
                       }
                     />

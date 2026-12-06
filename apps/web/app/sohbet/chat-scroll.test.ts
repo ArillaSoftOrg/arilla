@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  distanceFromBottom,
-  keyboardInsetPx,
-  NEAR_BOTTOM_PX,
-  shouldAutoScroll,
-} from "./chat-scroll.ts";
+import { distanceFromBottom, keyboardInsetPx, shouldAutoScroll } from "./chat-scroll.ts";
 
 describe("distanceFromBottom", () => {
   it("is the remaining scroll distance, never negative", () => {
@@ -15,30 +10,12 @@ describe("distanceFromBottom", () => {
 });
 
 describe("shouldAutoScroll", () => {
-  it("always scrolls when the user just sent a message or the page opens", () => {
-    expect(shouldAutoScroll({ userJustSent: true, initial: false, distanceFromBottom: 5000 })).toBe(
-      true,
-    );
-    expect(shouldAutoScroll({ userJustSent: false, initial: true, distanceFromBottom: 5000 })).toBe(
-      true,
-    );
+  it("scrolls when the user just sent a message or the page opens", () => {
+    expect(shouldAutoScroll({ userJustSent: true, initial: false })).toBe(true);
+    expect(shouldAutoScroll({ userJustSent: false, initial: true })).toBe(true);
   });
-  it("follows new content only when the reader is already near the bottom", () => {
-    const base = { userJustSent: false, initial: false };
-    expect(shouldAutoScroll({ ...base, distanceFromBottom: 0 })).toBe(true);
-    expect(shouldAutoScroll({ ...base, distanceFromBottom: NEAR_BOTTOM_PX })).toBe(true);
-    expect(shouldAutoScroll({ ...base, distanceFromBottom: NEAR_BOTTOM_PX + 1 })).toBe(false);
-    expect(shouldAutoScroll({ ...base, distanceFromBottom: 900 })).toBe(false);
-  });
-  it("honours a custom threshold", () => {
-    expect(
-      shouldAutoScroll({
-        userJustSent: false,
-        initial: false,
-        distanceFromBottom: 200,
-        threshold: 300,
-      }),
-    ).toBe(true);
+  it("never follows an arriving answer", () => {
+    expect(shouldAutoScroll({ userJustSent: false, initial: false })).toBe(false);
   });
 });
 

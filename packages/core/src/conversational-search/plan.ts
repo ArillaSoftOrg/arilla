@@ -15,6 +15,8 @@
  * Gorunen her secenek ve etiket taksonomiden gelir; burada secenek uretilmez.
  * Durum URL'deki adim listesinde tasinir, depolama gerekmez (CLAUDE.md).
  */
+
+import { sizeChipLabel } from "../chat/intent.ts";
 import {
   appendInput,
   applyInput,
@@ -315,7 +317,11 @@ function understoodChips(
       chips.push({ key: `brand:${brand}`, label: capitalizeTr(surface), removeSteps: null });
   }
   if (state.lexical.size_norm !== undefined) {
-    chips.push({ key: "size", label: `Beden ${state.lexical.size_norm}`, removeSteps: null });
+    chips.push({
+      key: "size",
+      label: sizeChipLabel(state.lexical.size_norm.replace(/-/g, " ")),
+      removeSteps: null,
+    });
   }
 
   return { constraints: chips, context: contextChips };
