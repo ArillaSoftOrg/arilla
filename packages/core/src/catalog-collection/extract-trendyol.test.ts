@@ -185,6 +185,12 @@ describe("dogrulanamayan veri uydurulmaz", () => {
       "https://www.trendyol.com/a/b-p-12",
     );
     expect(canonicalTrendyolProductUrl("https://m.trendyol.com/a/b-p-12")).toBeNull();
+    // /pd/ yonlendirmesi (karar 0247): onek atilir; 4 parcali ya da -p- olmayan yol kabul edilmez.
+    expect(canonicalTrendyolProductUrl("https://www.trendyol.com/pd/hp/z2-p-12?boutiqueId=1")).toBe(
+      "https://www.trendyol.com/hp/z2-p-12",
+    );
+    expect(canonicalTrendyolProductUrl("/pd/a/b/c-p-12")).toBeNull();
+    expect(canonicalTrendyolProductUrl("/pd/a/b-x-c12")).toBeNull();
     expect(canonicalTrendyolProductUrl("/a/b-x-c12")).toBeNull();
   });
 });
