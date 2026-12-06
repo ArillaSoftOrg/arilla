@@ -218,3 +218,16 @@ export const chatTurnMetric = pgTable("chat_turn_metric", {
   outputTokens: integer("output_tokens").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * 0137 (karar 0256): sohbetin salt okunur, herkese acik paylasim baglantisi. `token` yetkidir;
+ * sohbet ya da kullanici silinince CASCADE ile gider. Bir sohbet icin tek aktif satir.
+ */
+export const conversationShare = pgTable("conversation_share", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  conversationId: uuid("conversation_id").notNull(),
+  userId: bigint("user_id", { mode: "number" }).notNull(),
+  token: text("token").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+});

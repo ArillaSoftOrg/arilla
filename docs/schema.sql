@@ -3651,3 +3651,25 @@ CREATE TABLE chat_turn_metric (
 CREATE INDEX chat_turn_metric_created_idx ON chat_turn_metric (created_at);
 CREATE INDEX chat_turn_metric_kind_created_idx ON chat_turn_metric (kind, created_at DESC);
 CREATE INDEX chat_turn_metric_turn_idx ON chat_turn_metric (turn_id) WHERE turn_id IS NOT NULL;
+
+-- ---------------------------------------------------------------------------
+-- SOHBET PAYLASIM BAGLANTISI (0137, karar 0256)
+-- ---------------------------------------------------------------------------
+
+-- `CHAT_SHARE_ENABLED` arkasinda. Tam metin: migrations/0137_conversation_share.sql.
+-- `token` yetkidir (capability URL); sohbet silinince CASCADE ile gider.
+CREATE TABLE conversation_share (
+    id              UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    conversation_id UUID        NOT NULL REFERENCES conversation(id) ON DELETE CASCADE,
+    user_id         BIGINT      NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+    token           TEXT        NOT NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    revoked_at      TIMESTAMPTZ,
+    CONSTRAINT conversation_share_token_unique UNIQUE (token),
+    CONSTRAINT conversation_share_token_check CHECK (token ~ '^[A-Za-z0-9_-]{22}$')
+);
+
+CREATE UNIQUE INDEX conversation_share_active_idx
+    ON conversation_share (conversation_id)
+    WHERE revoked_at IS NULL;
+CREATE INDEX conversation_share_user_idx ON conversation_share (user_id, created_at DESC);

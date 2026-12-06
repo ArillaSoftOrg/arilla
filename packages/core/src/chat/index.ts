@@ -19,6 +19,7 @@ export * from "./result-summary.ts";
 export * from "./router.ts";
 export * from "./search-adapter.ts";
 export * from "./service.ts";
+export * from "./share.ts";
 export * from "./snapshot.ts";
 export * from "./submission.ts";
 export * from "./timing.ts";

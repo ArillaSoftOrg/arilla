@@ -283,5 +283,7 @@ tablosu, sonra `COLLECTION_AUDIT` güncellenir.
 - Analitik rızası yoksa ya da bilinmiyorsa hiçbir analitik olayı
 - Ham user agent, ülke ya da konum: analitik olaylarında yok. Kaba
   cihaz/ülke yalnızca güvenlik bağlamında `auth_event`'te tutulur.
+- Sohbet paylaşım anahtarı (`/paylas/sohbet/<anahtar>`, karar 0256) yetkidir: sayfa görüntülemesi
+  genel şablona iner, paylaş eylemi için olay tanımlı değildir.
 - Token, çerez değeri, istek başlığı ya da gövdesi: hiçbir olayda yok.
   Olay kolonları tiplidir; serbest `metadata` alanı yoktur.
