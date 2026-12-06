@@ -91,7 +91,7 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
   {
     id: "price_verification",
     label: "Fiyat dogrulama ve doviz kuru",
-    tables: ["price_verification", "price_verification_request", "fx_rate"],
+    tables: ["price_verification", "price_verification_request", "fx_rate", "fx_rate_live"],
     status: "visible",
     adminPaths: ["/yonetim/ingest/beslemeler"],
     gaps: [],
