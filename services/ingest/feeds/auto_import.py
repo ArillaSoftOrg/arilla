@@ -37,8 +37,8 @@ import psycopg
 #: Otomatik aktarilan kaynaklar (collection_run.source = merchant.slug).
 DEFAULT_SOURCES = ("hepsiburada", "trendyol", "n11", "pttavm", "pazarama", "gratis", "rossmann")
 #: Yayin sonrasi kategori/marka yazilan kaynaklar (karar 0243: insan etiketi kapisinin
-#: istisnasi YALNIZ bu ikisi icin; digerleri buraya ayri onayla eklenir).
-DEFAULT_CLASSIFY_SOURCES = ("hepsiburada", "trendyol")
+#: istisnasi YALNIZ bu kaynaklar icin; digerleri buraya ayri onayla eklenir).
+DEFAULT_CLASSIFY_SOURCES = ("hepsiburada", "trendyol", "n11", "pttavm")
 #: Tur basina siniflandirma sure siniri; kalan urunler kontrol noktasindan surer.
 CLASSIFY_MAX_SECONDS = 600
 #: Urun metin vektoru modeli (kayit defteri kimligi; anlamsal aramanin etkin indeksi).

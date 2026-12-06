@@ -47,6 +47,7 @@ import { loadLexiconCached } from "../search/lexicon-cache.ts";
 import { parseQueryText } from "../search/parse-query.ts";
 import { providerCallsToday } from "../search/query-interpretation.ts";
 import type { SortMode } from "../search/types.ts";
+import { isWebSearchEnabled } from "../web-search/config.ts";
 import {
   type ActionRejection,
   applyAction,
@@ -106,12 +107,14 @@ import { type ChatLinkPayload, parseChatLinkPayload } from "./link.ts";
 import { planLinkTurn } from "./link-turn.ts";
 import { recordTurnMetric, stageMsFromTimings, tokenTotals } from "./metrics.ts";
 import { searchByIntent } from "./search-adapter.ts";
+import { loadTurnSearch } from "./snapshot.ts";
 import { type ChatTimings, createChatTimer, logChatTimings } from "./timing.ts";
 import {
   acquireTurnLease,
   beginModelCall,
   checkpointIntent,
   ensureTurn,
+  isChatSseEnabled,
   supersedeOlderTurns,
   type TurnLease,
   type TurnOutcome,
@@ -1701,7 +1704,10 @@ async function runPendingTurn(
 
     try {
       const result = await persistTurn();
-      if (turnLease) await closeTurn(turnLease, result);
+      if (turnLease) {
+        await prefetchResults(turnLease, result);
+        await closeTurn(turnLease, result);
+      }
       return result;
     } finally {
       // Tur sonucu basina tek hata olayi (karar 0099), `api_usage` satirina bagli. Yanit
@@ -1771,6 +1777,53 @@ async function runPendingTurn(
           return { status: "answered", source: "fallback", action: "search" };
         }),
       );
+    }
+
+    /**
+     * Karar 0247 (aşamalı yanıt): arama turunda varsayılan sekmenin sonucu tur KAPANMADAN hesaplanır;
+     * akış "searching" ve "results" olaylarını gösterir, sayfa açıldığında snapshot hazırdır.
+     * Yalnız `CHAT_SSE=on` ve internet araması KAPALIYKEN: web internet aramasını yalnız snapshot'ı
+     * kendisi hesapladığında başlatır, ön hesap onu bastırmamalı. Hata turu etkilemez.
+     */
+    async function prefetchResults(lease: TurnLease, result: ProcessTurnResult): Promise<void> {
+      if (result.status !== "answered" || result.action !== "search") return;
+      if (!isChatSseEnabled() || isWebSearchEnabled()) return;
+      try {
+        await transitionTurn(
+          db,
+          lease,
+          { state: "searching" },
+          {
+            kind: "stage",
+            payload: { stage: "searching" },
+          },
+        );
+        const [row] = await db
+          .select({ intent: conversation.currentSearchIntent })
+          .from(conversation)
+          .where(eq(conversation.id, input.conversationId));
+        const intent = parseStoredIntent(row?.intent);
+        if (!intent) return;
+        const loaded = await loadTurnSearch(db, {
+          conversationId: input.conversationId,
+          assistantSeq: lastSeq + 1,
+          tab: "secilen",
+          intent,
+          sort: "balanced",
+          semanticShadow: true,
+        });
+        await transitionTurn(
+          db,
+          lease,
+          {},
+          {
+            kind: "results",
+            payload: { count: loaded.result.outcome.items.length },
+          },
+        );
+      } catch (error) {
+        console.error("[sohbet] prefetch failed", error instanceof Error ? error.name : "unknown");
+      }
     }
 
     /** Karar 0233: tur kaydini kapatir; hata kullanici yanitini etkilemez. */

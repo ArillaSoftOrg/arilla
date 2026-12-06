@@ -247,7 +247,9 @@ export function ChatInteractive({
       // Plan F5 (karar 0247): akış açılırsa tur bitince tek durum sorgusu; açılmazsa yoklama.
       if (streamEnabled) {
         const finished = await streamTurn(conversationId, lastSeq, (stage) =>
-          setStageLabel(stage === "interpreted" ? CHAT_COPY.stageSearching : null),
+          setStageLabel(
+            stage === "interpreted" || stage === "searching" ? CHAT_COPY.stageSearching : null,
+          ),
         );
         setStageLabel(null);
         if (finished) {

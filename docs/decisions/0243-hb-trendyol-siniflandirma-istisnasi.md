@@ -22,3 +22,8 @@ bazı dizüstüler bileşen/klavye-mouse altında kalabilir.
 `classify products --owned-only` bu işin yazdığı değerleri günceller ya da kaldırır.
 
 **Reddedilen:** Yazmadan önce 300 insan etiketi toplamak (kullanıcı beklememeyi seçti).
+
+**Genişletme (6 Aralık 2026):** Kullanıcı onayıyla `n11` ve `pttavm` de otomatik sınıflandırma
+kapsamına eklendi. Salt okunur rapor (kural 6): n11 20 üründe 20 kategori/20 marka, PttAVM 48 üründe
+48 kategori/12 marka; kategori kanıtı hep mağaza kategori yolu, hata 0. Örnek küçüktür; doğruluk
+ölçülmedi. Pazarama, Gratis ve Rossmann kapsam dışıdır.

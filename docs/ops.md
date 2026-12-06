@@ -851,7 +851,7 @@ tamamı kaybedilir. Bu yüzden yedekleme isteğe bağlı bir konu değildir.
 | Tam yedek | Haftalık, Pazar 01:30 UTC (`arilla-backup-full.timer`) |
 | Fark yedeği | Pazartesi–Cumartesi 01:30 UTC (`arilla-backup-diff.timer`) |
 | WAL arşivi | Sürekli; `archive_timeout=300` sn (düşük trafikte RPO ≤ ~5 dk) |
-| Saklama | 4 tam yedek (~4 hafta PITR penceresi) + aradaki fark yedekleri ve WAL (karar 0183: değişmez) |
+| Saklama | 2 tam yedek (~2 hafta PITR penceresi) + aradaki fark yedekleri ve WAL (karar 0253; 6 Ara 2026'ya kadar 4'tü) |
 | Blok tabanlı yedek | `PGBACKREST_REPO_BLOCK=y` ile (varsayılan kapalı; karar 0183) |
 | Depo doğrulaması | Haftalık son setler (Salı 10:30 UTC, `pg-backup verify`) + aylık tüm depo (ayın 2. Çarşambası 09:30 UTC, `pg-backup verify --all`); ayrı `verify` konteyneri |
 | Geri yükleme provası | Aylık, ayın ilk Pazar'ı 03:30 UTC (`pg-restore-test --auto`: kapasite yetiyorsa TAM, yetmiyorsa KISMİ) |
@@ -983,7 +983,7 @@ Bir değişikliğin etkisi değişiklikten önce ve sonra alınan iki görüntü
 **İki doğrulama kapsamı.** `pgbackrest verify --set` yalnız o setin dosyalarını ve setin
 tutarlılığı için gereken WAL'i doğrular. Setler arasındaki PITR WAL'ini kapsamaz.
 - **Haftalık:** son tam yedek + en son yedek, `verify --set` ile. Birkaç on GB okur.
-- **Aylık:** tüm depo, yani her set ve 4 haftalık WAL arşivinin tamamı. 11 Kasım ölçümüyle
+- **Aylık:** tüm depo, yani her set ve saklanan WAL arşivinin tamamı (karar 0253'ten sonra ~2 hafta). 11 Kasım ölçümüyle
   depo ~597 GB; ~41 MB/sn hızla ~4 saat sürer.
 
 **Ölçüm ve koruma.** `backup_monitor.py` her 15 saniyede şunları ölçer:
@@ -3385,4 +3385,58 @@ arşividir; ürün silinse de değişse de kalır. `enrich.products` her API son
 ```bash
 python -m enrich.dataset             # kuru çalışma: kaç satır eklenecek
 python -m enrich.dataset --execute   # metni hâlâ eşleşenleri arşive kopyalar
+```
+
+## Sohbet asistanı (plan rev3: kararlar 0233–0252) — bayraklar ve runbook
+
+Prod durumu (6 Aralık 2026): aşağıdaki bayrakların hepsi `/opt/arilla/env/web.env`'de **açık**.
+Her değişiklikten önce dosya yedeklenir (`web.env.bak-<özellik>-<UTC zaman>`), ardından:
+
+```sh
+sudo docker compose -f /opt/arilla/compose.prod.yml --project-directory /opt/arilla \
+  --env-file /opt/arilla/compose.env up -d --no-deps web < /dev/null
+sudo docker exec arilla-web-1 printenv | grep -E '^(CHAT_|SEARCH_HEAD_POOL)'
+```
+
+| Bayrak | Karar | Ne yapar | Kapatınca |
+|---|---|---|---|
+| `CHAT_TURN_V3=true` | 0233 | tur kaydı, snapshot, modelsiz aksiyon | eski tur akışı |
+| `CHAT_CLARIFY_POLICY=on` | 0236 planı F2, 0245 | bütçe/öznitelik sorusu, gereksiz soruyu bastırma; misafir ilk sorusu | model sorusu aynen |
+| `CHAT_MODEL_QUESTION=on` | 0245 | modelin aynı çağrıda önerdiği kullanım/stil/tür sorusu | öneri istenmez |
+| `CHAT_FOLLOWUPS=on` | 0246, 0252 | bütçe / daha uygun fiyatlı / karşılaştır / gevşet / facet çipleri | çip yok |
+| `CHAT_ANALYSIS=on` | 0234 | snapshot üzerinde doğrulanmış analiz (turun 2. çağrısı) | yalnız modelsiz değerlendirme |
+| `CHAT_SSE=on` | 0247 | tur olay akışı, tur içi ön arama (internet araması kapalıyken) | 700 ms yoklama |
+| `CHAT_CONTEXT_V2=on` | 0248 | sıkıştırılmış model girdisi, saklı IntentV2 | son 12 mesaj |
+| `SEARCH_HEAD_POOL=on` | 0236 | tek kelimelik baş isim sorgusunda gece havuzu | trigram aday yolu |
+
+Hiçbir bayrağın migration'ı yoktur; kapatmak tam geri dönüştür.
+
+**Zamanlayıcılar** (`batch-timers install`, kuruldu 5 Ara):
+- `arilla-facet-profile` 03:15 UTC (`job_run.job = facet_profile`).
+- `arilla-head-pool` 04:15 UTC (`head_pool`). Havuz 72 saatten eskiyse kullanılmaz; zamanlayıcı
+  durursa arama kendiliğinden trigram yoluna döner. Bir terim hata verirse koşu `partial` olur.
+  Hata satırı `[head-pool] term failed <sınıf> <SQLSTATE> <mesaj>` biçimindedir.
+
+**SSE:** Caddy akış yolunu sıkıştırmaz ve `flush_interval -1` ile iletir. Caddyfile değişince:
+`sudo docker exec arilla-caddy-1 caddy validate --config /etc/caddy/Caddyfile && sudo docker exec arilla-caddy-1 caddy reload --config /etc/caddy/Caddyfile`.
+
+**Ölçüm** (`/yonetim/ai` "Sohbet gecikmesi" kartı; ham sorgu salt okunur):
+
+```sql
+SELECT kind, route, count(*) AS n,
+       percentile_cont(0.95) WITHIN GROUP (ORDER BY (stage_ms->>'total')::numeric) AS p95_total,
+       avg(model_calls) AS calls, avg(input_tokens) AS tin
+  FROM chat_turn_metric WHERE created_at > now() - interval '7 days' GROUP BY 1, 2;
+```
+
+Kabul eşikleri: çağrı/tur ≤ 1,0 (`kind = turn` + `route = analysis` satırları birlikte), analiz
+doğrulayıcı ret oranı `[sohbet] analysis` izinden, giriş token'ı `CHAT_CONTEXT_V2` açık/kapalı
+karşılaştırmasında ≥ %40 düşüş.
+
+**Havuz ölçümü** (salt okunur benchmark; bayrak yalnız benchmark sürecinde):
+
+```sh
+sudo docker compose ... run --rm -T --no-deps -v /tmp/benchout:/out \
+  -e SEARCH_HEAD_POOL=on -e BENCH_STAGES=1 -e BENCH_ROUNDS=2 -e BENCH_PATHS=home \
+  -e BENCH_OUT=/out/pool-on.json --entrypoint node web /app/tools/search-benchmark.mjs < /dev/null
 ```

@@ -6,6 +6,7 @@
  * esigi gercek kart fiyatlarindan gelir (uydurma fiyat yok); esigin altinda en az
  * `MIN_UNDER_THRESHOLD` urun olmayan bant onerilmez. Etiketler `docs/copy.md` `chat.followup_*`.
  */
+import type { FacetProfileView } from "../clarification/policy.ts";
 import type { ChatAction } from "./actions.ts";
 import { roundTl } from "./clarify-gate.ts";
 import type { SearchIntent } from "./contract.ts";
@@ -15,7 +16,11 @@ export const MIN_UNDER_THRESHOLD = 3;
 /** Bu sayidan az sonuc: gevsetme onerilir. */
 export const FEW_RESULTS = 3;
 
-export type FollowUpKind = "budget" | "cheaper" | "compare" | "relax";
+export type FollowUpKind = "budget" | "cheaper" | "compare" | "relax" | "facet";
+
+/** Facet onerisi icin en az doluluk ve deger payi (uydurma deger yok: yalniz profilden). */
+export const FACET_MIN_FILL = 0.6;
+export const FACET_MIN_SHARE = 0.1;
 
 export interface FollowUpItem {
   productId: number;
@@ -40,6 +45,7 @@ export const FOLLOW_UP_COPY = {
   relaxColors: "Renk filtresini kaldır",
   relaxBrand: "Marka filtresini kaldır",
   relaxSize: "Beden/depolama filtresini kaldır",
+  facet: (value: string) => `${value} olanları göster`,
 } as const;
 
 /** Gercek fiyatlarin medyanindan yuvarlak esik; altinda yeterli urun yoksa null. */
@@ -61,9 +67,41 @@ export function budgetThreshold(items: readonly FollowUpItem[]): number | null {
  * En fazla dort oneri, sira: gevsetme (az sonuc) > butce > daha uygun fiyatlilar > karsilastirma.
  * `intent` null ise (niyetsiz gorunum) oneri yok.
  */
+/**
+ * Kategorinin facet profilinden en ayirt edici ozniteligin en yaygin degeri (plan F3, karar 0252).
+ * Niyette zaten olan oznitelik onerilmez. Profil yoksa ya da dolu oznitelik yoksa null.
+ */
+export function facetFollowUp(
+  profile: FacetProfileView | null,
+  intent: SearchIntent,
+): FollowUp | null {
+  if (!profile) return null;
+  let best: { key: string; value: string; share: number; spread: number } | null = null;
+  for (const [key, attribute] of Object.entries(profile.attributes)) {
+    if (Object.hasOwn(intent.attributes, key) || attribute.fill < FACET_MIN_FILL) continue;
+    const values = attribute.values.filter((v) => v.share >= FACET_MIN_SHARE && v.value.trim());
+    if (values.length < 2) continue;
+    // Tek degerin baskin oldugu oznitelik ayirt etmez: en buyuk payi en kucuk olani sec.
+    const top = [...values].sort((a, b) => b.share - a.share)[0] as {
+      value: string;
+      share: number;
+    };
+    const spread = 1 - top.share;
+    if (!best || spread > best.spread) best = { key, value: top.value, share: top.share, spread };
+  }
+  if (!best || !/^[a-z][a-z_]{0,23}$/.test(best.key)) return null;
+  const value = best.value.trim().slice(0, 40);
+  return {
+    kind: "facet",
+    label: FOLLOW_UP_COPY.facet(value),
+    action: { kind: "add_attribute", key: best.key, value },
+  };
+}
+
 export function buildFollowUps(
   items: readonly FollowUpItem[],
   intent: SearchIntent | null,
+  profile: FacetProfileView | null = null,
 ): FollowUp[] {
   if (!intent) return [];
   const out: FollowUp[] = [];
@@ -110,6 +148,8 @@ export function buildFollowUps(
       });
     }
   }
+  const facet = facetFollowUp(profile, intent);
+  if (facet) out.push(facet);
   if (intent.sort !== "cheapest") {
     out.push({
       kind: "cheaper",

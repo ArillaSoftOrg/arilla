@@ -28,7 +28,7 @@ export async function ConversationView({
   userId: number;
   conversationId: string;
   sirala?: string | undefined;
-  /** Eski bağlantılarda kalan `?ac=`; kullanılmaz (karar 0249: bütün bloklar açık). */
+  /** Eski bağlantılarda kalan `?ac=`; kullanılmaz (karar 0252: bütün bloklar açık). */
   ac?: string | undefined;
 }) {
   if (!isChatDiscoveryEnabled()) notFound();

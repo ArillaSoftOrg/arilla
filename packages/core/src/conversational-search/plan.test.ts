@@ -305,3 +305,45 @@ describe("planConversation: ortak netlestirme politikasi (plan F2, C-2)", () => 
     expect(skipped).toEqual(conversation(plan("kask", first.question?.skip.steps ?? [])));
   });
 });
+
+describe("planConversation: misafir kararinda kategori profili (plan F2, C-2)", () => {
+  const profile = (productCount: number) => ({
+    productCount,
+    priceP10: 30_000,
+    priceP25: 120_000,
+    priceP50: 450_000,
+    priceP75: 1_480_000,
+    priceP90: 3_500_000,
+    topBrands: [],
+    brandFill: 0,
+    attributes: {},
+  });
+
+  it("a tiny category is not interrupted by a question; a large one still is", () => {
+    process.env.CHAT_CLARIFY_POLICY = "on";
+    try {
+      const small = conversation(
+        planConversation(
+          { query: "ayakkabı", steps: [] },
+          CONTEXT,
+          {},
+          {},
+          { profile: profile(20) },
+        ),
+      );
+      expect(small.action).toBe("search");
+      const large = conversation(
+        planConversation(
+          { query: "ayakkabı", steps: [] },
+          CONTEXT,
+          {},
+          {},
+          { profile: profile(50_000) },
+        ),
+      );
+      expect(large.action).toBe("clarify");
+    } finally {
+      delete process.env.CHAT_CLARIFY_POLICY;
+    }
+  });
+});
