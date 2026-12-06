@@ -2766,7 +2766,7 @@ CREATE TABLE product_price_unverified (
 -- gosterim "yaklasik" etiketi, kaynak ve tarihle yapilir. Kur yoksa donusum YOK.
 CREATE TABLE fx_rate (
     id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    source          TEXT        NOT NULL CHECK (source IN ('tcmb')),
+    source          TEXT        NOT NULL CHECK (source IN ('tcmb', 'open_er_api')),
     base            CHAR(3)     NOT NULL CHECK (base ~ '^[A-Z]{3}$'),
     quote           CHAR(3)     NOT NULL CHECK (quote ~ '^[A-Z]{3}$'),
     -- 1 birim `base` = `rate` birim `quote` (TCMB "Unit" bolunmus).

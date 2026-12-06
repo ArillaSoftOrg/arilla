@@ -20,7 +20,7 @@ import {
 /** APPEND-ONLY: 1 birim `base` = `rate` birim `quote`; kaynak tarihli. */
 export const fxRate = pgTable("fx_rate", {
   id: bigint("id", { mode: "number" }).generatedAlwaysAsIdentity().primaryKey(),
-  source: text("source").$type<"tcmb">().notNull(),
+  source: text("source").$type<"tcmb" | "open_er_api">().notNull(),
   base: char("base", { length: 3 }).notNull(),
   quote: char("quote", { length: 3 }).notNull(),
   rate: numeric("rate", { precision: 20, scale: 8 }).notNull(),
