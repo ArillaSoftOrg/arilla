@@ -672,8 +672,8 @@ def test_lock_timeout_retries_batch_without_losing_or_corrupting_rows(
     original = run_mod._process_batch
     failures = {"left": 1}
 
-    def flaky(conn, catalog, rows, *, dry_run):
-        result = original(conn, catalog, rows, dry_run=dry_run)
+    def flaky(conn, catalog, rows, *, dry_run, **kwargs):
+        result = original(conn, catalog, rows, dry_run=dry_run, **kwargs)
         if failures["left"]:
             # Marka ve esleme satirlari bu islemde yazildiktan SONRA kilit hatasi: geri alinir.
             failures["left"] -= 1
@@ -692,7 +692,7 @@ def test_lock_timeout_retries_batch_without_losing_or_corrupting_rows(
 def test_persistent_lock_timeout_aborts_safely(
     world: dict[str, int], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def always_locked(conn, catalog, rows, *, dry_run):
+    def always_locked(conn, catalog, rows, *, dry_run, **kwargs):
         raise psycopg.errors.LockNotAvailable("simulated")
 
     monkeypatch.setattr(run_mod, "_process_batch", always_locked)
