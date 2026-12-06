@@ -103,6 +103,13 @@ export const KNOWN_JOBS: Readonly<Record<string, KnownJob>> = {
     kind: "cron",
     overdueAfterMs: 30 * HOUR,
   },
+  // Karar 0255: canli kur (exchangerate.dev). Zamanlayici ayri PR'da (30 dk); kurulana kadar gecikme esigi yok.
+  fx_live: {
+    label: "Canlı döviz kuru (shadow)",
+    how: "python -m pricing fx-live · VPS zamanlayıcı (30 dakikada bir)",
+    kind: "cron",
+    overdueAfterMs: null,
+  },
   // Karar 0223: zamanlayıcı duraklatıldı (doğrulama sağlayıcısı yok); elle koşu olarak izlenir.
   price_verify: {
     label: "Fiyat doğrulama (duraklatıldı)",
