@@ -34,7 +34,9 @@ from dataclasses import dataclass
 #: aksesuar dalinda ana urun (bebek arabasi) dogrulamasi, ambalaj/kullanim amaci ayrimi.
 #: 6: supurge dali aksesuar eslemesi daraltildi ("HEPA Filtreli", "Toz Torbasiz", "fircali"
 #: ana urunu artik elemez; "fan motoru" parcasi elenir).
-RULE_VERSION = 6
+#: 7: HB inceleme kuyrugu duzeltmeleri: telefon/dizustu/masaustu model adlari, MacBook+adaptor,
+#: mini fan, Airwrap basligi, evcil hayvan su pinari, borcam, whey, islak havlu, dermokozmetik.
+RULE_VERSION = 7
 
 #: Bu guvenin altindaki karar urune YAZILMAZ; urun 'review' ile bekler.
 APPLY_MIN_CONFIDENCE = 80
@@ -1179,6 +1181,111 @@ RULES: tuple[Rule, ...] = (
       ("phone", "smartphone", "cellphone", "iphone", "telefon*"), cue=True),
     R("elektronik", 0, ("hologram",), cue=True),
 )
+
+# --- Surum 7: HB inceleme kuyrugundaki buyuk kume duzeltmeleri -----------------------------
+# Yalniz yuksek kesinlikli kurallar; her biri `tests/classify_regression.json` icinde vakaya sahip.
+_PHONE_NOT = (
+    "case", "cover", "holder", "stand", "screen protector", "charger", "cable", "lens", "mount",
+    "strap", "film", "tempered", "glass", "bag", "pouch", "toy", "sticker", "skin", "kilif*",
+    "tutucu*", "sarj*", "kablo*", "koruyucu*", "aksesuar*", "yedek*", "uyumlu*", "icin",
+    "kulaklik*", "airpods", "adaptor*", "watch", "buds", "tab", "book", "ring", "fit",
+    "kamera*", "magsafe", "kordon*", "bileklik*", "saat*", "tablet", "pad",
+)
+_LAPTOP_NOT = (
+    "kilif*", "sticker", "skin", "stand*", "sogutucu*", "klavye*", "keyboard", "laptop canta*",
+    "notebook canta*", "sirt canta*", "uyumlu*", "sarj*", "batarya*", "pil", "mentese*", "hinge",
+    "monitor*", "kulaklik*", "ekran karti*", "anakart*", "kasa", "kablo*", "hoparlor*",
+    "trackpad*", "touchpad*", "top case", "topcase", "lcd", "oem macbook", "guc adaptor*", "hub",
+    "dock", "docking", "tablet", "oyun konsolu*", "projeksiyon*", "all in one",
+)
+_V7_RULES: tuple[Rule, ...] = (
+    # Telefon: model adi yeterli; "telefon" kelimesi basliga yazilmaz ("Apple iPhone 17 512 GB").
+    R("elektronik/telefon/cep-telefonu", 90,
+      ("iphone", "redmi", "poco", "tecno", "nubia", "galaxy", "mobil telefon*",
+       "tuslu telefon*"), _PHONE_NOT),
+    # "256 GB 8 GB Ram" bellek ikilisi telefon basliginin kalibidir; bilgisayar isaretleri dislar.
+    R("elektronik/telefon/cep-telefonu", 88, ("gb ram",),
+      _PHONE_NOT + SYSTEM_SIGNALS + WHOLE_PC + (
+          "raspberry", "ddr4", "ddr5", "gddr5", "tv", "televizyon*", "oyun konsolu*",
+          "ekran karti*", "kasa", "projeksiyon*")),
+    # Dizustu: marka + seri adi. "Katana", "Loq" tek basina kullanilmaz (kilic, kisaltma).
+    # "Adaptor" bilerek dislayici degil: "MacBook ... + Adaptor" paketi dizustudur (kusur a).
+    R("elektronik/bilgisayar/dizustu", 90,
+      ("macbook", "matebook", "msi katana", "msi cyborg", "msi modern", "msi prestige",
+       "msi thin", "msi vector", "msi stealth", "msi raider", "lenovo loq", "lenovo legion",
+       "lenovo yoga", "hp victus", "hp pavilion", "hp elitebook", "hp probook", "elitebook",
+       "probook", "acer nitro", "acer aspire", "acer swift", "acer predator", "acer extensa",
+       "casper nirvana", "casper excalibur", "monster abra", "monster tulpar", "monster huma",
+       "dell inspiron", "dell latitude", "dell vostro", "tuf gaming", "asus expertbook",
+       "zephyrus", "vivobook", "ideapad", "thinkpad", "zenbook"), _LAPTOP_NOT),
+    R("elektronik/bilgisayar", 85,
+      ("gaming sistem", "oem seti", "oem paket*", "hazir tavsiye sistem", "thinkcentre",
+       "oyuncu oem*"),
+      ("canta*", "kilif*", "stand*", "sogutucu*", "klavye*", "mouse pad", "oem macbook")),
+    # Mini fan "tasinabilir sarjli" diye powerbank sanilmaz (kusur b).
+    R("ev-yasam/ev-aletleri/kucuk-ev-aletleri", 88,
+      ("mini fan", "el fani", "katlanabilir fan"), ("powerbank", "power bank", "kilif*")),
+    # Dyson Airwrap basligi/yedek parcasi oto yedek parca degildir (kusur c).
+    R("saglik-kozmetik/kisisel-bakim", 90,
+      ("airwrap*", "airstrait*", "dyson supersonic", "sac sekillendirici*", "sac sekillendirme*"),
+      ("kilif*", "canta*")),
+    # Evcil hayvan su pinari/cesmesi ve filtresi (kusur d): "Xenon Smart" marka adi.
+    R("petshop", 88, ("su pinari*", "kedi su cesme*", "kopek su cesme*")),
+    R("ev-yasam/mutfak/pisirme-gerecleri", 90, ("borcam",), ("kilif*",)),
+    R("ev-yasam/mutfak/mutfak-gerecleri", 88,
+      ("brita", "su aritma surahi*", "filtreli surahi*")),
+    R("anne-bebek/bebek-bakim", 90,
+      ("prima premium care", "prima aktif bebek", "prima pants", "kulot bez*", "bantli bez*")),
+    R("petshop/kedi", 88, ("kedi konserve*", "kedi odul*", "kedi macun*")),
+    R("petshop", 88, ("odul mamasi*", "pro plan", "proplan")),
+    R("saglik-kozmetik/saglik", 88,
+      ("whey", "protein tozu*", "kreatin*", "bcaa", "gainer"), ("kedi*", "kopek*", "evcil*")),
+    R("saglik-kozmetik/kisisel-bakim", 88,
+      ("islak havlu*", "islak mendil*", "bakim havlusu*"), ("bebek*", "yenidogan*")),
+    R("anne-bebek/bebek-bakim", 88,
+      ("islak bebek*", "bebek islak*", "yenidogan islak*", "bebek bakim havlusu*")),
+    R("ev-yasam/duzenleme-temizlik", 85, ("temizlik havlusu*",)),
+    R("saglik-kozmetik/kozmetik/cilt-bakimi", 85,
+      ("la roche posay", "roche posay", "cerave", "bioderma", "avene")),
+)
+
+
+def _tune_v7(rules: tuple[Rule, ...]) -> tuple[Rule, ...]:
+    """Surum 7 dislamalari: mevcut kurallarin yanlis eslesmesini onleyen ek dislayici ifadeler."""
+
+    def more(rule: Rule, extra: tuple[str, ...]) -> Rule:
+        return Rule(rule.paths, rule.confidence, rule.phrases, rule.exclude + extra,
+                    rule.source_only, rule.context, rule.cue)
+
+    out = []
+    for rule in rules:
+        path = rule.paths[0]
+        if path.split("/")[0] != "petshop" and not rule.context and rule.confidence > 0:
+            # "Evcil Hayvan ..." basligi baska dalin kuralini (sampuan, canta, tirnak) kazandirmaz.
+            rule = more(rule, ("evcil hayvan*",))
+        if path.split("/")[0] != "ev-yasam" or not path.startswith("ev-yasam/mutfak"):
+            # "Borcam" Pasabahce firin kabidir: "Cantali Tepsi" canta, "Saklama" baska dal olmaz.
+            rule = more(rule, ("borcam",)) if rule.confidence > 0 else rule
+        if path.split("/")[0:2] != ["saglik-kozmetik", "saglik"]:
+            rule = more(rule, ("whey", "kreatin*", "bcaa")) if rule.confidence > 0 else rule
+        if path.startswith("moda/"):
+            rule = more(rule, ("kulot bez*", "bantli bez*"))  # "Kulot Bez" bebek bezidir
+        if path == "ev-yasam/ev-aletleri/kucuk-ev-aletleri":
+            # "Nemlendirici" cilt kremidir, nem alma cihazi degil ("CeraVe Nemlendirici Krem").
+            rule = more(rule, ("krem*", "losyon*", "cilt*", "cerave", "roche posay"))
+        if path == "oto-bahce/oto-yedek-parca":
+            rule = more(rule, ("xenon smart", "airwrap", "dyson"))
+        elif path == "elektronik/telefon/aksesuar/powerbank":
+            rule = more(rule, ("fan", "vantilator*"))
+        elif path == "elektronik/guc-batarya/adaptor-guc-kaynagi":
+            rule = more(rule, ("macos", "ssd", "freedos"))
+        elif path == "ev-yasam/ev-tekstili":
+            rule = more(rule, ("islak", "bakim havlusu*", "temizlik havlusu*"))
+        out.append(rule)
+    return tuple(out)
+
+
+RULES = _tune_v7(RULES + _V7_RULES)
 # fmt: on
 
 #: Cihaz kategorileri (karar 0138): bir kaynak bolumu parca/aksesuar diyorsa ("Laptop Parts &
