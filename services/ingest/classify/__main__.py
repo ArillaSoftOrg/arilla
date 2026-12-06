@@ -202,6 +202,11 @@ def main(argv: list[str] | None = None) -> int:
         help="yalnizca bu isin yazdigi degerleri tasiyan urunler (kontrol noktasi yok)",
     )
     p_run.add_argument(
+        "--fill-empty-only",
+        action="store_true",
+        help="yalnizca bos marka/kategori doldurulur; dolu deger (kendi yazdigi dahil) degismez",
+    )
+    p_run.add_argument(
         "--after-id",
         type=int,
         default=None,
@@ -405,6 +410,7 @@ def main(argv: list[str] | None = None) -> int:
                     rescan=args.rescan,
                     merchant_slug=args.merchant,
                     owned_only=args.owned_only,
+                    fill_empty_only=args.fill_empty_only,
                     dynamic=args.dynamic,
                     after_id=args.after_id,
                     throttle=gov.before_batch,
