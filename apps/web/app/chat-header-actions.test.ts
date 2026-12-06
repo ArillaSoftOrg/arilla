@@ -19,10 +19,11 @@ async function header(extra: Record<string, unknown> = {}) {
   return renderToStaticMarkup(
     createElement(HomeHeader, {
       ...base,
-      chatHeaderAction: createElement(HeaderCircleButton, {
-        "aria-label": "Paylaş",
-        children: createElement(ShareIcon),
-      }),
+      chatHeaderAction: createElement(
+        HeaderCircleButton,
+        { "aria-label": "Paylaş" },
+        createElement(ShareIcon),
+      ),
       libraryControl: createElement(LibraryMenu, {
         copy: LIBRARY_COPY,
         consentHref: "/hesap",

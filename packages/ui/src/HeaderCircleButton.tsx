@@ -4,7 +4,7 @@ import styles from "./HeaderCircleButton.module.css";
 export interface HeaderCircleButtonProps
   extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "className"> {
   /** Ikon; metin yok, bu yuzden `aria-label` zorunlu. */
-  children: ReactNode;
+  children?: ReactNode;
   "aria-label": string;
 }
 
