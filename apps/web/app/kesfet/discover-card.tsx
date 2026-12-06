@@ -27,16 +27,18 @@ export function DiscoverCard({ item, priority }: { item: DiscoveryItem; priority
     <li className={styles.item}>
       <article className={styles.card}>
         <div className={styles.media} data-smart-media>
-          <ProductImage
-            src={item.imageUrl}
-            // Başlık bağlantı metni; görsel dekoratif (çift okunmasın).
-            alt={item.href ? "" : decodeHtmlEntities(item.imageAlt)}
-            className={styles.image}
-            loading={priority ? "eager" : "lazy"}
-            {...(priority ? { fetchPriority: "high" as const } : {})}
-            referrerPolicy="no-referrer"
-            sizes={IMAGE_SIZES}
-          />
+          {item.imageUrl ? (
+            <ProductImage
+              src={item.imageUrl}
+              // Başlık bağlantı metni; görsel dekoratif (çift okunmasın).
+              alt={item.href ? "" : decodeHtmlEntities(item.imageAlt)}
+              className={styles.image}
+              loading={priority ? "eager" : "lazy"}
+              {...(priority ? { fetchPriority: "high" as const } : {})}
+              referrerPolicy="no-referrer"
+              sizes={IMAGE_SIZES}
+            />
+          ) : null}
         </div>
         <div className={styles.info}>
           {item.badgeLabel ? <span className={styles.badge}>{item.badgeLabel}</span> : null}

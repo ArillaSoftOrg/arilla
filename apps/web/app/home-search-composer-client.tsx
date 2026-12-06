@@ -18,8 +18,10 @@ import { HOME_COPY } from "./home-copy.ts";
 import { HomeHeroHeading } from "./home-hero-heading.tsx";
 import { IMAGE_CHAT_COPY } from "./home-image-chat.ts";
 import styles from "./home-search-composer.module.css";
+import { DiscoverGrid } from "./kesfet/discover-grid.tsx";
 import { trackEvent } from "./lib/track-event.ts";
 import { LoginGateModal } from "./login-gate-modal-client.tsx";
+import { recentToDiscoveryItems } from "./recent-discovery-items.ts";
 
 const TRANSPARENT_PIXEL = "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
 
@@ -187,6 +189,15 @@ export function HomeSearchComposer({
             submitLabel={HOME_COPY.searchSubmitLabel}
             routeProductLinks
             recentProducts={recentProducts}
+            recentSlot={(labelledBy) => (
+              <DiscoverGrid
+                items={recentToDiscoveryItems(recentProducts ?? [], HOME_COPY.recentPriceLabel)}
+                labelledBy={labelledBy ?? ""}
+                variant="fluid"
+                priorityCount={0}
+                trackClicks={false}
+              />
+            )}
             offerCountLabel={(count) => `${count} mağaza`}
             recentPriceLabel={HOME_COPY.recentPriceLabel}
             chipsTitle={HOME_COPY.searchIdeasTitle}

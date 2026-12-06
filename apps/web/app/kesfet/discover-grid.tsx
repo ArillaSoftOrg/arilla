@@ -11,13 +11,17 @@ export function DiscoverGrid({
   items,
   labelledBy,
   priorityCount = 4,
+  variant = "page",
+  trackClicks = true,
 }: {
   items: readonly DiscoveryItem[];
   labelledBy: string;
   priorityCount?: number;
+  variant?: "page" | "fluid";
+  trackClicks?: boolean;
 }) {
   return (
-    <DiscoverMasonry labelledBy={labelledBy}>
+    <DiscoverMasonry labelledBy={labelledBy} variant={variant} trackClicks={trackClicks}>
       {items.map((item, index) => (
         <DiscoverCard key={item.id} item={item} priority={index < priorityCount} />
       ))}

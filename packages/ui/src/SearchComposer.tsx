@@ -117,6 +117,12 @@ export interface SearchComposerProps {
   afterSearch?: ReactNode;
   /** "Alışverişe devam et": son görüntülenen ürünler (aynı `ProductCard`, hesap sayfasıyla ortak). */
   recentProducts?: readonly SearchComposerRecentProduct[];
+  /**
+   * Verilirse "Alışverişe devam et" satırı yerine bu içerik çizilir (başlık ve
+   * `recentProducts` boşluk koşulu aynı kalır); çağıran uygulama kartları kendi
+   * ızgarasıyla (Keşfet masonry, karar 0254) sunar.
+   */
+  recentSlot?: (labelledBy: string | undefined) => ReactNode;
   /** Son bakilan urunun TL fiyati yoksa urun sayfasina yonelten kisa etiket. */
   recentPriceLabel?: string;
   chipsTitle?: string;
@@ -177,6 +183,7 @@ export function SearchComposer({
   searchContentClassName,
   afterSearch,
   recentProducts,
+  recentSlot,
   recentPriceLabel,
   chipsTitle,
   offerCountLabel,
@@ -420,26 +427,30 @@ export function SearchComposer({
               {chipsTitle}
             </p>
           ) : null}
-          <ul
-            // list-style:none WebKit'te liste rolunu dusurur; rol acikca verilir.
-            role={listRole("ul", undefined)}
-            aria-labelledby={chipsTitle ? chipsTitleId : undefined}
-            className={styles.recentRow}
-          >
-            {recentProducts.map((item) => (
-              <li key={item.productId} className={styles.recentItem}>
-                <ProductCard
-                  href={item.href}
-                  title={item.title}
-                  imageUrl={item.imageUrl}
-                  minPrice={item.minPrice}
-                  priceLabel={recentPriceLabel}
-                  offerCount={item.offerCount > 0 ? item.offerCount : undefined}
-                  offerCountLabel={offerCountLabel}
-                />
-              </li>
-            ))}
-          </ul>
+          {recentSlot ? (
+            recentSlot(chipsTitle ? chipsTitleId : undefined)
+          ) : (
+            <ul
+              // list-style:none WebKit'te liste rolunu dusurur; rol acikca verilir.
+              role={listRole("ul", undefined)}
+              aria-labelledby={chipsTitle ? chipsTitleId : undefined}
+              className={styles.recentRow}
+            >
+              {recentProducts.map((item) => (
+                <li key={item.productId} className={styles.recentItem}>
+                  <ProductCard
+                    href={item.href}
+                    title={item.title}
+                    imageUrl={item.imageUrl}
+                    minPrice={item.minPrice}
+                    priceLabel={recentPriceLabel}
+                    offerCount={item.offerCount > 0 ? item.offerCount : undefined}
+                    offerCountLabel={offerCountLabel}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       ) : null}
     </div>
