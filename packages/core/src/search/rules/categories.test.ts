@@ -18,7 +18,7 @@ describe("laptop, kulaklik, saat, supurge, kamera yeni kapsam", () => {
 
   it.each([
     ["laptop", "Laptop CPU Cooling Fan For Dell Inspiron 7710"],
-    ["laptop", "Comfortable Silicone Mouse Pad Non-slip PU Base for Laptop Desktop"],
+    ["laptop", "Purple Galaxy Nebula Space Large Extended Mouse Pad Non-Slip Rubber Desk Mat With Stitched Edges For Gaming Laptop Desktop"],
     ["kulaklık", "Wood Gaming Headset Stand 3 Layers Universal Holder"],
     ["kulaklık", "100PCS 6.35mm Jack Stereo Female Headphone Socket"],
     ["akıllı saat", "Charger Dock Cradle for Suunto 7 Smart Watch"],
