@@ -36,7 +36,15 @@ def db(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     state: dict[str, Any] = {
         "pending": [(11, "trendyol"), (12, "trendyol"), (6, "hepsiburada")],
         "carried": ai.CarriedState([], []),
-        "missing": {"hepsiburada": [5, 6], "trendyol": [], "n11": [], "pttavm": [], "pazarama": [], "gratis": [], "rossmann": []},
+        "missing": {
+            "hepsiburada": [5, 6],
+            "trendyol": [],
+            "n11": [],
+            "pttavm": [],
+            "pazarama": [],
+            "gratis": [],
+            "rossmann": [],
+        },
     }
     monkeypatch.setattr(ai, "pending_merges", lambda conn, sources, limit: state["pending"][:limit])
     monkeypatch.setattr(ai, "carried_state", lambda conn, sources: state["carried"])
@@ -111,13 +119,13 @@ def test_carried_publish_runs_without_new_merges(db: dict[str, Any]) -> None:
 
 
 def test_classify_only_approved_sources_and_failure_does_not_alarm(db: dict[str, Any]) -> None:
-    db["pending"] = [(1, "n11"), (2, "hepsiburada")]
+    db["pending"] = [(1, "pazarama"), (2, "hepsiburada")]
     db["missing"]["hepsiburada"] = []
     runner = Recorder({"classify products": 5})
     result = ai.run_import(object(), ai.Options(), runner)  # type: ignore[arg-type]
     assert [c[3] for c in runner.calls if c[0] == "classify"] == ["hepsiburada"]
     assert result.classify_failed == ["hepsiburada"]
-    assert result.published == ["n11", "hepsiburada"]
+    assert result.published == ["pazarama", "hepsiburada"]
     assert result.status == "partial" and result.exit_code == 0
 
 
