@@ -1,9 +1,13 @@
 import { listHistory } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
-import { EmptyState, ProductCard } from "@arilla/ui";
+import { EmptyState } from "@arilla/ui";
 import type { Metadata } from "next";
 import styles from "../account-list-page.module.css";
+import { HOME_COPY } from "../home-copy.ts";
+import { toRecentProducts } from "../home-recent-products.ts";
+import { DiscoverGrid } from "../kesfet/discover-grid.tsx";
 import { requireProductUser } from "../lib/dal.ts";
+import { recentToDiscoveryItems } from "../recent-discovery-items.ts";
 import { ClearHistoryButtonClient } from "./clear-history-button-client.tsx";
 
 export const metadata: Metadata = {
@@ -23,27 +27,21 @@ export default async function GecmisPage() {
   return (
     <div className={styles.page}>
       <div className={styles.header}>
-        <h1 className={styles.title}>Geçmişim</h1>
+        <h1 id="gecmis-baslik" className={styles.title}>
+          Geçmişim
+        </h1>
         {items.length > 0 ? <ClearHistoryButtonClient /> : null}
       </div>
       {items.length === 0 ? (
         <EmptyState title="Henüz gezindiğin ürün yok." />
       ) : (
-        // biome-ignore lint/a11y/noRedundantRoles: `list-style: none` Safari/VoiceOver'da liste rolunu dusurur.
-        <ul role="list" className={styles.grid}>
-          {items.map((item) => (
-            <li key={item.productId} className={styles.gridItem}>
-              <ProductCard
-                href={`/urun/${item.slug}`}
-                title={item.title}
-                imageUrl={item.primaryImageUrl}
-                minPrice={item.minPrice}
-                offerCount={item.offerCount}
-                offerCountLabel={(count) => `${count} mağaza`}
-              />
-            </li>
-          ))}
-        </ul>
+        <DiscoverGrid
+          items={recentToDiscoveryItems(toRecentProducts(items), HOME_COPY.recentPriceLabel)}
+          labelledBy="gecmis-baslik"
+          variant="fluid"
+          priorityCount={4}
+          trackClicks={false}
+        />
       )}
     </div>
   );
