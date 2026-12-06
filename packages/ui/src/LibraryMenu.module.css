@@ -47,7 +47,7 @@
 .iconButton:focus-visible,
 .removeButton:focus-visible,
 .textButton:focus-visible,
-.loadMore:focus-visible,
+.pagerButton:focus-visible,
 .search input:focus-visible {
   outline: var(--focus-ring-width) solid var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
@@ -67,7 +67,7 @@
   width: min(400px, calc(100vw - 2 * var(--space-4)));
   max-height: min(640px, 80dvh);
   border: var(--border-width) solid var(--line);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   background: var(--paper);
   color: var(--ink);
   box-shadow: var(--shadow-md);
@@ -78,11 +78,13 @@
   outline: none;
 }
 
+/* Gorunur baslik yok (ekran okuyucu icin gizli h2); yalniz eylemler, sagda. */
 .head {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--space-2);
-  padding: var(--space-3) var(--space-3) var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-2) 0 var(--space-4);
 }
 
 .title {
@@ -219,6 +221,12 @@
   color: var(--ink-muted);
 }
 
+.chevron {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+  color: var(--ink-muted);
+}
+
 .copy {
   display: flex;
   flex-direction: column;
@@ -255,24 +263,54 @@
   color: var(--accent);
 }
 
-.loadMore {
-  display: block;
-  width: 100%;
-  min-height: var(--size-touch-target);
-  margin-block: var(--space-2);
-  border: 0;
-  background: transparent;
-  color: var(--ink-secondary);
-  font: inherit;
-  cursor: pointer;
-}
-
 .foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
   border-block-start: var(--border-width) solid var(--line);
 }
 
+.pager {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-secondary);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.pagerLabel {
+  min-width: 2ch;
+  text-align: center;
+}
+
+.pagerButton {
+  display: inline-grid;
+  place-items: center;
+  width: var(--size-touch-target);
+  height: var(--size-touch-target);
+  border: var(--border-width) solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.pagerButton:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.pagerButton:disabled {
+  border-color: var(--line);
+  color: var(--ink-muted);
+  cursor: default;
+}
+
 .search {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -315,7 +353,7 @@
   white-space: nowrap;
 }
 
-/* Telefon: alttan acilan sayfa. */
+/* Telefon: basligin altinda acilan kart. */
 @media (max-width: 639.98px) {
   .triggerLabel {
     display: none;
@@ -328,6 +366,16 @@
     border-color: transparent;
   }
 
+  .pagerButton {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .foot {
+    gap: var(--space-2);
+    padding-inline: var(--space-3);
+  }
+
   .scrim {
     position: fixed;
     inset: 0;
@@ -336,17 +384,20 @@
     background: var(--scrim);
   }
 
+  /* Telefon: basligin altina acilan tam genislik kart (referans tasarim). Ust konum
+     sohbet cubugundan miras alinan --chat-bar-height/--chat-scale ile hesaplanir. */
   .panel {
     position: fixed;
-    inset: auto 0 0 0;
+    inset-block-start: calc(
+      env(safe-area-inset-top, 0px) +
+      var(--chat-bar-height, 64px) *
+      var(--chat-scale, 1) +
+      var(--space-2)
+    );
+    inset-inline: var(--space-3);
     z-index: 60;
     width: auto;
-    max-height: 88dvh;
-    border-inline: 0;
-    border-block-end: 0;
-    border-radius: var(--radius-md) var(--radius-md) 0 0;
-    padding-block-end: env(safe-area-inset-bottom);
-    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+    max-height: calc(100dvh - 6rem);
   }
 }
 
@@ -359,6 +410,6 @@
 @keyframes libraryIn {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(-8px);
   }
 }

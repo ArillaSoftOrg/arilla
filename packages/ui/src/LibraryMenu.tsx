@@ -2,8 +2,24 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { formatTRY } from "./format.ts";
-import { CloseIcon, ImageIcon, SearchIcon } from "./icons.tsx";
+import {
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ChevronUpIcon,
+  CloseIcon,
+  ImageIcon,
+  SearchIcon,
+} from "./icons.tsx";
 import styles from "./LibraryMenu.module.css";
+import {
+  initialPager,
+  type LibraryPager,
+  pagerCursor,
+  pagerLabel,
+  pagerNext,
+  pagerPrev,
+} from "./library-pager.ts";
 
 export interface LibraryMenuCopy {
   trigger: string;
@@ -15,7 +31,6 @@ export interface LibraryMenuCopy {
   searchLabel: string;
   searchPlaceholder: string;
   loading: string;
-  loadMore: string;
   remove: string;
   clear: string;
   empty: string;
@@ -24,6 +39,10 @@ export interface LibraryMenuCopy {
   consentLink: string;
   error: string;
   retry: string;
+  prevPage: string;
+  nextPage: string;
+  /** Sayfa gostergesinin erisilebilir adi (orn. "Sayfa"). */
+  pageLabel: string;
 }
 
 export interface LibraryMenuProps {
@@ -78,6 +97,7 @@ export function LibraryMenu({
   const [categories, setCategories] = useState<{ slug: string; name: string }[]>([]);
   const [consent, setConsent] = useState(true);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [pager, setPager] = useState<LibraryPager>(initialPager);
   const [category, setCategory] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [debounced, setDebounced] = useState("");
@@ -111,7 +131,7 @@ export function LibraryMenu({
         if (!response.ok) throw new Error("status");
         const data = (await response.json()) as LibraryResponse;
         if (request !== requestRef.current) return;
-        setRows((previous) => (cursor ? [...previous, ...data.items] : data.items));
+        setRows(data.items);
         setCategories(data.categories);
         setConsent(data.consent);
         setNextCursor(data.nextCursor);
@@ -124,8 +144,16 @@ export function LibraryMenu({
   );
 
   useEffect(() => {
-    if (open) void load(null);
+    if (!open) return;
+    setPager(initialPager());
+    void load(null);
   }, [open, load]);
+
+  function goTo(next: LibraryPager | null) {
+    if (!next) return;
+    setPager(next);
+    void load(pagerCursor(next));
+  }
 
   // Odak: acilinca panele, kapaninca tetige; Escape, dis tiklama, Tab dongusu.
   useEffect(() => {
@@ -180,6 +208,7 @@ export function LibraryMenu({
     try {
       await onRemove(productId);
     } finally {
+      setPager(initialPager());
       void load(null);
     }
   }
@@ -191,6 +220,7 @@ export function LibraryMenu({
     try {
       await onClear();
     } finally {
+      setPager(initialPager());
       void load(null);
     }
   }
@@ -213,6 +243,13 @@ export function LibraryMenu({
       >
         {triggerStyle === "text" ? null : <ImageIcon size={18} />}
         <span className={styles.triggerLabel}>{copy.trigger}</span>
+        {triggerStyle === "text" ? (
+          open ? (
+            <ChevronUpIcon size={16} />
+          ) : (
+            <ChevronDownIcon size={16} />
+          )
+        ) : null}
       </button>
 
       {open ? (
@@ -228,7 +265,7 @@ export function LibraryMenu({
             className={styles.panel}
           >
             <div className={styles.head}>
-              <h2 id={titleId} className={styles.title}>
+              <h2 id={titleId} className={`${styles.title} ${styles.srOnly}`}>
                 {copy.title}
               </h2>
               {rows.length > 0 && !filtered ? (
@@ -302,6 +339,7 @@ export function LibraryMenu({
                               .join(" · ")}
                           </span>
                         </span>
+                        <ChevronRightIcon size={16} className={styles.chevron} />
                       </a>
                       <button
                         type="button"
@@ -339,11 +377,6 @@ export function LibraryMenu({
                   ) : null}
                 </p>
               ) : null}
-              {nextCursor && status !== "loading" ? (
-                <button type="button" className={styles.loadMore} onClick={() => load(nextCursor)}>
-                  {copy.loadMore}
-                </button>
-              ) : null}
             </div>
 
             <div className={styles.foot}>
@@ -359,6 +392,31 @@ export function LibraryMenu({
                   onChange={(event) => setQuery(event.target.value)}
                 />
               </label>
+              {pager.cursors.length > 1 || nextCursor ? (
+                <nav className={styles.pager} aria-label={copy.pageLabel}>
+                  <button
+                    type="button"
+                    className={styles.pagerButton}
+                    aria-label={copy.prevPage}
+                    disabled={pager.cursors.length <= 1 || status === "loading"}
+                    onClick={() => goTo(pagerPrev(pager))}
+                  >
+                    <ChevronLeftIcon size={18} />
+                  </button>
+                  <span className={styles.pagerLabel} aria-live="polite">
+                    {pagerLabel(pager, nextCursor !== null)}
+                  </span>
+                  <button
+                    type="button"
+                    className={styles.pagerButton}
+                    aria-label={copy.nextPage}
+                    disabled={nextCursor === null || status === "loading"}
+                    onClick={() => goTo(pagerNext(pager, nextCursor))}
+                  >
+                    <ChevronRightIcon size={18} />
+                  </button>
+                </nav>
+              ) : null}
             </div>
           </div>
         </>

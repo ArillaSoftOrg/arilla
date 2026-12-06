@@ -1026,6 +1026,13 @@
   text-decoration: none;
 }
 
+/* Ara dugmesi: dairesel, ince cerceveli (HeaderCircleButton ile ayni dil). Profil fotografi
+   cerceve almaz. */
+.chatActionIcon {
+  border: var(--border-width) solid var(--line-strong);
+  background: transparent;
+}
+
 .chatActionIcon:hover {
   background: var(--surface-hover);
 }
@@ -1057,7 +1064,13 @@
   }
 
   .header[data-variant="chat"] .chatActions {
-    gap: 0;
+    gap: var(--space-1);
+  }
+}
+
+@media (max-width: 389.98px) {
+  .header[data-variant="chat"] .brandText {
+    padding-inline-end: var(--space-1);
   }
 }
 
@@ -1065,5 +1078,13 @@
   .header[data-variant="chat"] .chatActionIcon,
   .header[data-variant="chat"] .chatAvatar {
     min-width: 2.5rem;
+    min-height: 2.5rem;
+  }
+}
+
+/* Dar telefonda yer yok: ana sayfaya marka baglantisi zaten goturur. */
+@media (max-width: 379.98px) {
+  .header[data-variant="chat"] .chatActionIcon {
+    display: none;
   }
 }
