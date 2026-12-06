@@ -33,7 +33,9 @@ sonra sağlayıcı exchangerate.dev oldu. Migration 0136 (`open_er_api` kaynağ�
    (https://exchangerate.dev).
 6. **Yeniden dağıtım yasak:** ham ya da türev kur verisi kendi API/MCP/veri akışımızdan geçmez. `apps/mcp`
    ve Data API'ye çevrilmiş yurt dışı fiyat konmaz.
-7. **Kota:** 15 dakikalık timer ayda 2.976 istek; hafta sonu atlanırsa ≈ 2.100 (limit 5.000, 10/dk).
+7. **Kota ve sıklık (kullanıcı kararı, 6 Aralık 2026): 30 dakikada bir.** Günde 48 çağrı, ayda ≈ 1.490;
+   piyasa kapalıyken (Cuma 22:30 – Pazar 21:45 UTC) çağrı atlanırsa ≈ 1.070 (limit 5.000, 10/dk).
+   Veri zaten 15 dakika gecikmeli; 30 dakikalık çekim kur yaşını en çok ~45 dakikaya çıkarır.
 8. **Devreye alma:** önce shadow (satır yazılır, arama kullanmaz; en az 1-2 iş günü; canlı/TCMB farkı,
    gecikme, reddedilen satır), sonra `on`. Timer değişikliği ve mod geçişi ayrı onay ister.
 
