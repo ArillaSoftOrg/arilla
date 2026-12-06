@@ -224,7 +224,8 @@ function sourceOf(payload: Record<string, unknown> | null): "model" | "fallback"
   return source === "model" || source === "fallback" ? source : null;
 }
 
-function toView(
+/** Paylasim gorunumu (`share.ts`) ayni cevirimi kullanir; oy ve sahiplik bilgisi orada atilir. */
+export function toView(
   row: typeof chatMessage.$inferSelect,
   helpful: boolean | null = null,
   explanationHelpful: boolean | null = null,
