@@ -4,7 +4,7 @@ import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState 
 import { Badge } from "./Badge.tsx";
 import { Container } from "./Container.tsx";
 import styles from "./HomeHeader.module.css";
-import { ChevronRightIcon, CloseIcon, LogoutIcon } from "./icons.tsx";
+import { ChevronRightIcon, CloseIcon, LogoutIcon, SearchIcon } from "./icons.tsx";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
 
 export interface HomeHeaderNavItem {
@@ -326,6 +326,27 @@ export function HomeHeader({
             accountText
           )}
         </a>
+        {variant === "chat" ? (
+          <div className={styles.chatActions}>
+            <a href="/" className={styles.chatActionIcon} aria-label="Ana sayfada ara">
+              <SearchIcon size={22} />
+            </a>
+            {hasSignedInAccount ? (
+              <a href="/kaydettiklerim" className={styles.chatLibrary}>
+                Kütüphane
+              </a>
+            ) : null}
+            <a
+              href={accountUrl}
+              className={styles.chatAvatar}
+              aria-label={hasSignedInAccount ? accountText : loginLabel}
+            >
+              <span className={styles.accountAvatarImage} style={accountAvatarStyle}>
+                {accountAvatarUrl ? null : avatarFallback}
+              </span>
+            </a>
+          </div>
+        ) : null}
       </Container>
 
       <div className={styles.mobileMenuLayer} data-open={menuOpen ? "true" : "false"}>
