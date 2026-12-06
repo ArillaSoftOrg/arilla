@@ -826,6 +826,25 @@ Paylaşılan adres kanonik sayfa adresidir (sorgu dizisi yok).
 | `share.field_product` | Ürün bağlantısı |
 | `share.field_trend` | Koleksiyon bağlantısı |
 
+### Sohbet paylaşımı (karar 0256)
+
+Sohbet başlığındaki dairesel Paylaş düğmesi ve herkese açık sayfa. Analitik olayı göndermez.
+
+| Anahtar | Metin |
+| --- | --- |
+| `share.conversation_action` | Paylaş (erişilebilir ad: Sohbeti paylaş) |
+| `share.conversation_copied` | Bağlantı kopyalandı. |
+| `share.conversation_shared` | Bağlantı paylaşıldı. |
+| `share.conversation_notice` | Bağlantıyı bilen herkes bu sohbeti görebilir. Görsellerin paylaşılmaz. |
+| `share.conversation_revoke` | Paylaşımı kapat |
+| `share.conversation_revoked` | Paylaşım kapatıldı. Bağlantı artık açılmıyor. |
+| `share.conversation_failed` | Bağlantı kopyalanamadı. Adresi seçip kopyalayabilirsin. |
+| `share.conversation_rate_limited` | Bugün çok fazla bağlantı oluşturdun. Yarın yeniden dene. |
+| `share.conversation_page_title` | Paylaşılan sohbet |
+| `share.conversation_page_intro` | Bu sohbet bir kullanıcı tarafından paylaşıldı. Görseller ve oylar gösterilmez. |
+
+Kaynak: `apps/web/app/sohbet/share-copy.ts`.
+
 ## Link araması
 
 Kaynak: `apps/web/app/ara/link/link-search-copy.ts` (docs/decisions/0035).

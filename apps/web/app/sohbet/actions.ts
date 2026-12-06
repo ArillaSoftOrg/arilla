@@ -10,6 +10,7 @@ import {
   consumeChatFeedbackQuota,
   createChatTimer,
   createConversation,
+  createShareLink,
   getChatInterpreter,
   getChatLinkView,
   getTurnStatus,
@@ -17,6 +18,7 @@ import {
   isChatDiscoveryEnabled,
   isChatImageEnabled,
   isChatLinkEnabled,
+  isChatShareEnabled,
   isChatTurnV3Enabled,
   isChatUxV2Enabled,
   isRedisUnavailableError,
@@ -31,6 +33,7 @@ import {
   readSnapshotAnalysisForUser,
   recordChatImageConsent,
   restoreSearch,
+  revokeShareLink,
   setExplanationFeedback,
   setResultFeedback,
   submitChatAction,
@@ -703,4 +706,33 @@ export async function loadChatAnalysisAction(
   } catch {
     return { state: "failed" };
   }
+}
+
+/**
+ * Sohbet paylasim baglantisi (karar 0256). Oturum, urun erisimi, bayrak ve sahiplik burada
+ * ve cekirdekte denetlenir; yanit yalnizca sabit durum kodlari ve yol tasir (sohbet metni donmez).
+ * Analitik olayi uretmez.
+ */
+export async function createChatShareAction(
+  conversationId: string,
+): Promise<
+  | { status: "ok"; path: string }
+  | { status: "unavailable" | "not_found" | "rate_limited" | "invalid" }
+> {
+  const user = await verifySession();
+  if (!isChatShareEnabled() || !user || !canAccessProduct(user)) return { status: "unavailable" };
+  if (typeof conversationId !== "string" || !isUuid(conversationId)) return { status: "invalid" };
+  const result = await createShareLink(getDatabase(), { userId: user.id, conversationId });
+  if (result.status !== "ok") return { status: result.status };
+  return { status: "ok", path: `/paylas/sohbet/${result.token}` };
+}
+
+export async function revokeChatShareAction(
+  conversationId: string,
+): Promise<{ status: "revoked" | "unavailable" | "invalid" }> {
+  const user = await verifySession();
+  if (!isChatShareEnabled() || !user || !canAccessProduct(user)) return { status: "unavailable" };
+  if (typeof conversationId !== "string" || !isUuid(conversationId)) return { status: "invalid" };
+  await revokeShareLink(getDatabase(), { userId: user.id, conversationId });
+  return { status: "revoked" };
 }

@@ -64,6 +64,7 @@ export async function PublicSiteShell({
   footerVariant = "default",
   footerClassName,
   headerAppearance = "default",
+  chatHeaderAction,
   children,
 }: {
   links: SiteSectionLinks;
@@ -88,6 +89,8 @@ export async function PublicSiteShell({
   footerClassName?: string;
   /** Ana sayfanin mobil fotograf hero'su icin ust cubuk sunumu. */
   headerAppearance?: HomeHeaderAppearance;
+  /** Yalnizca `chat`: baslikta arama dugmesinin solundaki eylem (orn. Paylas, karar 0256). */
+  chatHeaderAction?: ReactNode;
   children: ReactNode;
 }) {
   const isChat = chrome === "chat";
@@ -143,6 +146,7 @@ export async function PublicSiteShell({
         navAriaLabel="Ana gezinme"
         variant={isChat ? "chat" : "site"}
         appearance={headerAppearance}
+        chatHeaderAction={isChat ? chatHeaderAction : undefined}
         accountHref={accountHref}
         accountLabel={accountLabel}
         loginHref={loginHref}
@@ -215,12 +219,14 @@ export function SubpageShell({
   currentPath,
   fullBleed,
   chrome,
+  chatHeaderAction,
   children,
 }: {
   /** Bkz. `PublicSiteShell.currentPath` - route'un ince `layout.tsx`'i verir. */
   currentPath?: string;
   fullBleed?: boolean;
   chrome?: "site" | "chat";
+  chatHeaderAction?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -229,6 +235,7 @@ export function SubpageShell({
       currentPath={currentPath}
       fullBleed={fullBleed}
       chrome={chrome}
+      chatHeaderAction={chatHeaderAction}
     >
       {children}
     </PublicSiteShell>

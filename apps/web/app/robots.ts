@@ -24,6 +24,8 @@ export default function robots(): MetadataRoute.Robots {
         "/hesap",
         "/ara",
         "/sohbet",
+        // Karar 0256: paylasilan sohbet baglantilari yetkidir; taranmaz, ayrica noindex.
+        "/paylas/",
         // Karar 0204: ana sayfada acilan ozel konusma ve arama turu taranmaz (parametresiz `/` taranir).
         "/*?s=",
         "/*?q=",

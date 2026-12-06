@@ -7,6 +7,7 @@ import {
   hasChatImageConsent,
   isChatDiscoveryEnabled,
   isChatImageEnabled,
+  isChatShareEnabled,
   isProductOpen,
   type TrendSummary,
   todaySlotDate,
@@ -46,8 +47,10 @@ import { type AramaSearchParams, SearchPage } from "./lib/search/search-page.tsx
 import { PublicSiteShell, SubpageShell } from "./public-site-shell.tsx";
 import { SITE_BRAND } from "./site-config.ts";
 import { startConversationAction } from "./sohbet/actions.ts";
+import { ChatShareButton } from "./sohbet/chat-share-button.tsx";
 import { ConversationView } from "./sohbet/conversation-view.tsx";
 import { GuestChatView } from "./sohbet/guest-chat-view.tsx";
+import { CHAT_SHARE_COPY } from "./sohbet/share-copy.ts";
 import { TrendCardGrid } from "./trendler/trend-cards.tsx";
 import { TREND_COPY } from "./trendler/trend-copy.ts";
 
@@ -189,7 +192,17 @@ export default async function HomePage({
       );
     }
     return (
-      <SubpageShell chrome="chat">
+      <SubpageShell
+        chrome="chat"
+        chatHeaderAction={
+          isChatShareEnabled() && canAccessProduct(user) ? (
+            <ChatShareButton
+              conversationId={mode.conversationId}
+              title={CHAT_SHARE_COPY.pageTitle}
+            />
+          ) : undefined
+        }
+      >
         <div className={transition.enter}>
           <ConversationView
             userId={user.id}

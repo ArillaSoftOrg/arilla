@@ -455,6 +455,21 @@ saklama süresi henüz tanımlı değil (hukukçu onayıyla belirlenecek).
   onayı (varsayılan kapalı, paylaşılacak mesajlar gösterilir), yalnızca seçilen kapsam, ayrı
   capability, her erişim denetimde, aydınlatma metni ve hukuki inceleme.
 
+## Sohbet paylaşım bağlantısı (karar 0256)
+
+- **Kullanıcının kendi eylemidir:** sohbet yalnızca sahibi "Paylaş" dediğinde bir bağlantıya
+  çevrilir; varsayılan hiçbir sohbet paylaşılmaz. Arayüz, bağlantıyı bilen herkesin sohbeti
+  görebileceğini söyler ve aynı kartta "Paylaşımı kapat" sunar.
+- **Ne paylaşılır:** kullanıcı mesajları (serbest metin kişisel veri içerebilir — arayüz uyarır),
+  asistan metni, anlaşılan arama ölçütleri ve güncel katalog ürünleri. **Paylaşılmaz:** sohbete
+  eklenen görsel ve görsel özeti, oy/yorum, link mesajı yükü, açık netleştirme sorusu, hesap kimliği.
+- **Ömür:** bağlantı iptal edilince ya da sohbet 90 gün sonunda silinince/hesap silinince gider
+  (`ON DELETE CASCADE`). Anahtar yalnız sahibi için sunucuda okunur.
+- **Erişim:** tahmin edilemez 128 bit anahtar; arama motorlarına kapalı (`noindex`, `robots.txt`),
+  analitiğe gitmez. Kullanıcı başına 24 saatte 20 yeni bağlantı.
+- **Etkinleştirme öncesi (açık):** `/gizlilik` ve `/kvkk-aydinlatma` metninde paylaşım cümlesi,
+  hukuk onayı. Bayrak `CHAT_SHARE_ENABLED` onaydan önce üretimde açılmaz.
+
 ## Veri zekâsı — toplulaştırılmış veri setleri (karar 0103)
 
 - **Kaynak:** yalnızca rızalı `user_activity_event` (`product_viewed`,
