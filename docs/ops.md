@@ -851,7 +851,7 @@ tamamı kaybedilir. Bu yüzden yedekleme isteğe bağlı bir konu değildir.
 | Tam yedek | Haftalık, Pazar 01:30 UTC (`arilla-backup-full.timer`) |
 | Fark yedeği | Pazartesi–Cumartesi 01:30 UTC (`arilla-backup-diff.timer`) |
 | WAL arşivi | Sürekli; `archive_timeout=300` sn (düşük trafikte RPO ≤ ~5 dk) |
-| Saklama | 4 tam yedek (~4 hafta PITR penceresi) + aradaki fark yedekleri ve WAL (karar 0183: değişmez) |
+| Saklama | 2 tam yedek (~2 hafta PITR penceresi) + aradaki fark yedekleri ve WAL (karar 0253; 6 Ara 2026'ya kadar 4'tü) |
 | Blok tabanlı yedek | `PGBACKREST_REPO_BLOCK=y` ile (varsayılan kapalı; karar 0183) |
 | Depo doğrulaması | Haftalık son setler (Salı 10:30 UTC, `pg-backup verify`) + aylık tüm depo (ayın 2. Çarşambası 09:30 UTC, `pg-backup verify --all`); ayrı `verify` konteyneri |
 | Geri yükleme provası | Aylık, ayın ilk Pazar'ı 03:30 UTC (`pg-restore-test --auto`: kapasite yetiyorsa TAM, yetmiyorsa KISMİ) |
@@ -983,7 +983,7 @@ Bir değişikliğin etkisi değişiklikten önce ve sonra alınan iki görüntü
 **İki doğrulama kapsamı.** `pgbackrest verify --set` yalnız o setin dosyalarını ve setin
 tutarlılığı için gereken WAL'i doğrular. Setler arasındaki PITR WAL'ini kapsamaz.
 - **Haftalık:** son tam yedek + en son yedek, `verify --set` ile. Birkaç on GB okur.
-- **Aylık:** tüm depo, yani her set ve 4 haftalık WAL arşivinin tamamı. 11 Kasım ölçümüyle
+- **Aylık:** tüm depo, yani her set ve saklanan WAL arşivinin tamamı (karar 0253'ten sonra ~2 hafta). 11 Kasım ölçümüyle
   depo ~597 GB; ~41 MB/sn hızla ~4 saat sürer.
 
 **Ölçüm ve koruma.** `backup_monitor.py` her 15 saniyede şunları ölçer:
