@@ -7,6 +7,7 @@ describe("Keşfet masonry sözleşmesi", () => {
   it("görünüm ortak DiscoveryGrid yerine Keşfet masonry'sini kullanır", () => {
     const view = read("kesfet-view.tsx");
     expect(view).toContain("DiscoverMasonry");
+    expect(read("discover-masonry.tsx")).toContain("MasonryGrid");
     expect(view).not.toContain("DiscoveryGrid");
   });
 
@@ -19,7 +20,12 @@ describe("Keşfet masonry sözleşmesi", () => {
   it("hover ve animasyonlar reduced-motion ve hover medya sorgusuna bağlı", () => {
     const css = read("discover.module.css");
     expect(css).toContain("(hover: hover) and (prefers-reduced-motion: no-preference)");
-    expect(css).toMatch(/grid-template-columns: repeat\(4/);
     expect(css).toContain("--discover-radius: 22px");
+    const grid = readFileSync(
+      new URL("../lib/masonry/masonry-grid.module.css", import.meta.url),
+      "utf8",
+    );
+    expect(grid).toMatch(/grid-template-columns: repeat\(4/);
+    expect(grid).toMatch(/grid-template-columns: repeat\(5/);
   });
 });

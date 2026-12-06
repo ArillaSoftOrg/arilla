@@ -38,6 +38,14 @@
   background: var(--surface-raised);
 }
 
+/* Akilli gorsel (karar 0254): oran ve konum masonry istemcisinden gelir; kutu
+   kirpar, ic bosluk yok (kirpma payi analizde). Analiz yoksa dogal oran, contain. */
+.media[data-smart-media] {
+  position: relative;
+  padding: 0;
+  overflow: hidden;
+}
+
 .image {
   display: block;
   width: 100%;

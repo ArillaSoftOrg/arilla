@@ -1,52 +1,12 @@
-/* Keşfet masonry (karar 0198). Yalnız /kesfet; ortak DiscoveryGrid'e dokunmaz.
-   Sıra-koruyan: DOM sırası = okuma sırası; satır span'ı discover-masonry.tsx'ten. */
+/* Keşfet kartı (karar 0198, 0254). Izgara ve yerleşim ortak `lib/masonry` içindedir. */
 
-.grid {
-  --discover-gap: 14px;
-  --discover-radius: 22px;
-
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  column-gap: var(--discover-gap);
-  row-gap: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-@media (min-width: 640px) {
-  .grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1024px) {
-  .grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1440px) {
-  .grid,
-  .skeletonGrid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-}
-
-/* JS ölçümü bitince (data-masonry="ready") ince satırlı span yerleşimine geçilir;
-   öncesinde/JS yokken kartlar doğal yükseklikte, üst üste binmeden akar. */
-.grid[data-masonry="ready"] {
-  grid-auto-rows: 2px; /* discover-masonry.tsx ROW_UNIT ile aynı */
-}
-
-/* Satır aralığı kartın altındaki boşluk olarak ölçülür (span hesabına dahil). */
 .item {
   min-width: 0;
-  padding-block-end: var(--discover-gap);
 }
 
 .card {
+  --discover-radius: 22px;
+
   position: relative;
   overflow: hidden;
   border-radius: var(--discover-radius);
