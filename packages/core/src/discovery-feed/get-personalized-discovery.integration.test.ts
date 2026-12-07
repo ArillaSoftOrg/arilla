@@ -1,5 +1,5 @@
 /**
- * `/kesfet` "Senin için" (karar 0257): kullanıcının kendi rızalı etkinliğinden
+ * `/kesfet` "Senin için" (karar 0259): kullanıcının kendi rızalı etkinliğinden
  * ilgi kategorisi çıkarılır. Gerçek Postgres; işlem sonunda ROLLBACK.
  */
 import type { Database } from "@arilla/db";

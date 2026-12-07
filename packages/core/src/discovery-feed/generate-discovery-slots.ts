@@ -55,7 +55,7 @@ export async function generateDiscoverySlots(
   const remainingSlots = SLOTS_PER_DAY - organicRows.length;
   const picked: number[] = [];
   if (remainingSlots > 0) {
-    // Karar 0257: havuz kategoriler arasinda donusumlu siralanir (her
+    // Karar 0259: havuz kategoriler arasinda donusumlu siralanir (her
     // kategorinin 1., sonra 2. urunu...). Ardisik 20'lik blok tek kategoriye
     // dolmaz. Siralama deterministiktir.
     const curatedPool = (

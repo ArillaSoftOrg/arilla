@@ -1,4 +1,4 @@
-# 0257 - Keşfet kişiselleştirme ve kategori dağılımı
+# 0259 - Keşfet kişiselleştirme ve kategori dağılımı
 
 ## Karar
 

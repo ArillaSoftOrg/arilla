@@ -1,5 +1,5 @@
 /**
- * `/kesfet` "Senin için" bölümü (karar 0257). İstek yolunda yalnızca okuma:
+ * `/kesfet` "Senin için" bölümü (karar 0259). İstek yolunda yalnızca okuma:
  * model çağrısı yok (kural 1), benzerlik hesabı yok (kural 2).
  *
  * İlgi sinyali kullanıcının kendi rızalı `user_activity_event` kayıtlarıdır

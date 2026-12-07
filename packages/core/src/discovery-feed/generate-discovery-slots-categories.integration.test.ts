@@ -1,4 +1,4 @@
-/** Karar 0257: curated havuz kategoriler arasinda donusumlu dagitilir. */
+/** Karar 0259: curated havuz kategoriler arasinda donusumlu dagitilir. */
 import type { Database } from "@arilla/db";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { expect, it } from "vitest";
