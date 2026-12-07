@@ -49,6 +49,7 @@ import { cache } from "react";
 import { HOME_COPY } from "../../home-copy.ts";
 import { readConsent } from "../../lib/consent.ts";
 import { requireProductAccess } from "../../lib/dal.ts";
+import { FxCredit, fxRateNote } from "../../lib/fx-display.tsx";
 import { cardPriceProps } from "../../lib/search/search-results.tsx";
 import { productShareMetadata } from "../../lib/share-metadata.ts";
 import { ShareButtonClient } from "../../share-button-client.tsx";
@@ -119,12 +120,6 @@ function formatSure(from: Date, now: Date): string {
   return `${Math.floor(hours / 24)} gün`;
 }
 
-/** "2026-10-14" -> "14.10.2026" (kur tarihi). */
-function trDate(iso: string): string {
-  const [y, m, d] = iso.split("-");
-  return `${d}.${m}.${y}`;
-}
-
 /** Fiyatın gözlendiği an, Türkiye saatiyle: "15.10.2026 03:06". */
 function trDateTime(date: Date): string {
   return new Intl.DateTimeFormat("tr-TR", {
@@ -134,11 +129,20 @@ function trDateTime(date: Date): string {
   }).format(date);
 }
 
-/** Yaklaşık TL yalnızca güncel TCMB kuru varsa (karar 0113); kur yoksa null, uydurulmaz. */
+/** TL karşılığı yalnızca güncel kur varsa (karar 0113, 0255); kur yoksa null, uydurulmaz. */
 function approxTryText(offer: ProductForeignOffer): string | null {
   return offer.approx
-    ? `≈ ${formatTRY(offer.approx.approxTryMinor)} (TCMB kuru, ${trDate(offer.approx.quote.effectiveDate)})`
+    ? `${formatTRY(offer.approx.approxTryMinor)} (${fxRateNote({
+        source: offer.approx.quote.source,
+        date: offer.approx.quote.effectiveDate,
+        at: offer.approx.quote.effectiveAt,
+      })})`
     : null;
+}
+
+/** Canlı kur kullanılan teklif varsa zorunlu atıf bağlantısı görünür (karar 0255). */
+function usesLiveFx(offer: ProductForeignOffer | null | undefined): boolean {
+  return offer?.approx?.quote.source === "exchangerate_dev";
 }
 
 /** `generateMetadata` ve sayfa bileşeni ayni istekte ayni sluğu iki kez çözmesin. */
@@ -471,7 +475,13 @@ export default async function ProductPage({
                   {formatMinorWithCurrency(foreignHeadline.priceMinor, foreignHeadline.currency)}
                 </p>
                 <p className={styles.variantHint}>
-                  {`${approxTryText(foreignHeadline) ?? "Güncel kur olmadığı için TL karşılığı verilmiyor."} Kargo, gümrük ve vergi belirsiz.`}
+                  {`${approxTryText(foreignHeadline) ?? "Güncel kur olmadığı için TL karşılığı verilmiyor."} Kargo, gümrük ve vergi belirsiz. TL tutarı kesin mağaza satış fiyatı değildir.`}
+                  {usesLiveFx(foreignHeadline) ? (
+                    <>
+                      {" "}
+                      <FxCredit />
+                    </>
+                  ) : null}
                 </p>
               </div>
             ) : (
@@ -745,6 +755,12 @@ export default async function ProductPage({
             {variantMode.selectedKey
               ? `Fiyatlar kargo dahil toplamdır, yalnızca bu seçenek için en uygundan sıralanır. ${HOME_COPY.priceDisclaimer} ${HOME_COPY.affiliateNotice}`
               : `Fiyatlar seçeneğe göre gruplanır; farklı boyutlar birbirinin daha uygun alternatifi değildir. ${HOME_COPY.priceDisclaimer} ${HOME_COPY.affiliateNotice}`}
+            {foreignOffers.some(usesLiveFx) ? (
+              <>
+                {" "}
+                <FxCredit />
+              </>
+            ) : null}
           </p>
         </Section>
       ) : null}
@@ -822,7 +838,7 @@ export default async function ProductPage({
             ))}
           </ul>
           <p className={styles.disclaimer}>
-            {`Fiyat mağazanın para birimiyle verilir; TL tutarı yaklaşıktır. Kargo, gümrük ve vergi belirsizdir, bu yüzden bu teklif fiyat sıralamasına girmez. ${HOME_COPY.affiliateNotice}`}
+            {`Fiyat mağazanın para birimiyle verilir; TL tutarı mağazanın kesin satış fiyatı değildir; kaynağı ve zamanı belirtilen kurla hesaplanır. Kargo, gümrük ve vergi belirsizdir, bu yüzden bu teklif fiyat sıralamasına girmez. ${HOME_COPY.affiliateNotice}`}
           </p>
         </Section>
       ) : null}

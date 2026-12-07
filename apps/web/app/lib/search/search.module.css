@@ -398,3 +398,13 @@
     height: 9rem;
   }
 }
+
+.fxCredit {
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-small);
+  color: var(--ink-muted);
+}
+
+.fxCredit a {
+  text-decoration: underline;
+}
