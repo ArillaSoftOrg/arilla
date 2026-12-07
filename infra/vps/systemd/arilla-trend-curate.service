@@ -1,5 +1,5 @@
 [Unit]
-Description=Arilla trend-urun eslestirme: curation=auto trendlerin trend_product baglarini yeniler (karar 0257)
+Description=Arilla trend-urun eslestirme: curation=auto trendlerin trend_product baglarini yeniler (karar 0258)
 Requires=docker.service
 After=docker.service
 OnFailure=arilla-alert@%n.service

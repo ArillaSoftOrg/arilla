@@ -1,4 +1,4 @@
-# 0257 — Trend-ürün eşleştirme günlük çalışır
+# 0258 — Trend-ürün eşleştirme günlük çalışır
 
 **Tarih:** 7 Aralık 2026
 
