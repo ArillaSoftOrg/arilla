@@ -21,7 +21,7 @@ describe("cardPriceProps (karar 0129, 0131)", () => {
       foreignPrice: { originalMinor: 3_000, currency: "USD", fxDate: "2026-10-16" },
     });
     expect(props.minPrice).toBeNull();
-    expect(props.priceLabel).toContain("≈");
+    expect(props.priceLabel).not.toContain("≈");
     expect(props.priceLabel).toContain("USD");
     expect(props.sourceLabel).toBe("Yurt dışı · AliExpress");
     expect(props.offerCountLabel?.(0)).toContain("16.10.2026");
@@ -68,9 +68,27 @@ describe("cardPriceProps - yurt dışı teklif (karar 0129/0132)", () => {
     });
     expect(props.minPrice).toBeNull();
     expect(props.priceLabel).toContain("30,00 USD");
-    expect(props.priceLabel).toContain("≈");
+    expect(props.priceLabel).not.toContain("≈");
     expect(props.sourceLabel).toBe("Yurt dışı");
-    expect(props.offerCountLabel?.(0)).toContain("16.10.2026");
+    expect(props.offerCountLabel?.(0)).toContain("TCMB kuru, 16.10.2026");
+  });
+
+  it("canlı kur: kaynak ve zaman kartta, sürekli ≈ yok", () => {
+    const props = cardPriceProps({
+      minPrice: 124_500,
+      offerCount: 0,
+      foreignPrice: {
+        originalMinor: 3_000,
+        currency: "USD",
+        fxDate: "2026-12-07",
+        fxAt: "2026-12-07T02:16:59Z",
+        fxSource: "exchangerate_dev",
+      },
+    });
+    expect(props.priceLabel).toContain("30,00 USD");
+    expect(props.priceLabel).not.toContain("≈");
+    expect(props.offerCountLabel?.(0)).toContain("Kur: Exchangerate.dev, 7.12.2026 05:16");
+    expect(props.offerCountLabel?.(0)).toContain("Kargo ve vergi belirsiz");
   });
 
   it("kur yoksa yalnızca kendi para birimi: TL yazılmaz, kur uydurulmaz", () => {

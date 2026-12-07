@@ -8,6 +8,7 @@ import { getDatabase } from "@arilla/db";
 import { EmptyState, formatTRY, ProductCard } from "@arilla/ui";
 import type { Metadata } from "next";
 import { requireProductAccess } from "../lib/dal.ts";
+import { FxCredit, fxRateNote } from "../lib/fx-display.tsx";
 import { SITE_BRAND } from "../site-config.ts";
 import styles from "./page.module.css";
 
@@ -26,15 +27,13 @@ const OFFERS_COPY = {
   tabDomestic: "Türkiye'deki mağazalar",
   tabInternational: "Yurt dışı teklifleri",
   internationalNote:
-    "Yurt dışı tekliflerinde fiyat mağazanın para birimiyle verilir. TL tutarı yaklaşıktır ve TCMB kuruyla hesaplanır. Kargo, gümrük ve vergi bilinmediği için toplam tutar farklı olabilir; bu teklifler fiyat sıralamasına girmez.",
+    "Yurt dışı tekliflerinde fiyat mağazanın para birimiyle verilir. TL tutarı mağazanın kesin satış fiyatı değildir; kaynağı ve zamanı belirtilen kurla hesaplanır. Kargo, gümrük ve vergi bilinmediği için toplam tutar farklı olabilir; bu teklifler fiyat sıralamasına girmez.",
   searchLabel: "Teklif ara",
   searchPlaceholder: "Ürün adı",
   sortLabel: "Sıralama",
   sortRecent: "En yeni",
   sortPrice: "En uygun fiyat",
   submit: "Göster",
-  approx: (tl: string) => `≈ ${tl}`,
-  rateNote: (date: string) => `TCMB kuru, ${date}`,
   noRate: "Kur bilgisi yok; TL tutarı gösterilmiyor.",
   shippingUnknown: "Kargo ve vergi belirsiz",
   sourceInternational: "Yurt dışı",
@@ -45,11 +44,6 @@ const OFFERS_COPY = {
   next: "Sonraki sayfa",
   prev: "Önceki sayfa",
 } as const;
-
-function trDate(iso: string): string {
-  const [y, m, d] = iso.split("-");
-  return `${d}.${m}.${y}`;
-}
 
 function href(params: { tur: FeedOfferKind; q?: string | null; sirala?: string; sayfa?: number }) {
   const search = new URLSearchParams();
@@ -75,7 +69,7 @@ function OfferItem({ offer }: { offer: FeedOfferCard }) {
         priceLabel={
           international
             ? offer.approx
-              ? `${OFFERS_COPY.approx(formatTRY(offer.approx.approxTryMinor))} · ${original}`
+              ? `${formatTRY(offer.approx.approxTryMinor)} · ${original}`
               : original
             : undefined
         }
@@ -85,7 +79,11 @@ function OfferItem({ offer }: { offer: FeedOfferCard }) {
       {international ? (
         <p className={styles.meta}>
           {offer.approx
-            ? OFFERS_COPY.rateNote(trDate(offer.approx.quote.effectiveDate))
+            ? fxRateNote({
+                source: offer.approx.quote.source,
+                date: offer.approx.quote.effectiveDate,
+                at: offer.approx.quote.effectiveAt,
+              })
             : OFFERS_COPY.noRate}
           {" · "}
           {OFFERS_COPY.shippingUnknown}
@@ -143,7 +141,9 @@ export default async function OffersPage({
       </nav>
 
       {kind === "international" ? (
-        <p className={styles.note}>{OFFERS_COPY.internationalNote}</p>
+        <p className={styles.note}>
+          {OFFERS_COPY.internationalNote} <FxCredit />
+        </p>
       ) : null}
 
       <form action="/teklifler" method="get" className={styles.filters}>
