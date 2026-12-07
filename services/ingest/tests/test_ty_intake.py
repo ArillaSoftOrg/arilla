@@ -451,3 +451,26 @@ def test_liste_yaprak_adi_tam_kategori_yolunu_ezmez(env: psycopg.Connection) -> 
     assert collect("Dizüstü Bilgisayar", 110000) == full
     assert collect(None, 120000) == full
     assert collect("Oyuncu Dizüstü Bilgisayarı", 130000) == "Oyuncu Dizüstü Bilgisayarı"
+
+
+def test_kayitli_besleme_yapilandirmasi_koddan_yenilenir(env: psycopg.Connection) -> None:
+    """Karar 0248: eski kayitta eksik `keep_object_params` bir sonraki `ensure_feed`te tamamlanir."""
+    from feeds.intake import ensure_feed
+
+    src = SOURCES["trendyol"]
+    with psycopg.connect(database_url("DATABASE_URL")) as app:
+        feed_id = ensure_feed(app, src)
+    with env.cursor() as cur:
+        cur.execute(
+            "UPDATE feed_source SET config = (config - 'keep_object_params') || '{\"extra\": 1}'::jsonb"
+            " WHERE id = %s",
+            (feed_id,),
+        )
+    with psycopg.connect(database_url("DATABASE_URL")) as app:
+        assert ensure_feed(app, src) == feed_id
+    with env.cursor() as cur:
+        cur.execute("SELECT config FROM feed_source WHERE id = %s", (feed_id,))
+        row = cur.fetchone()
+    assert row
+    assert row[0]["keep_object_params"] == ["specs"]
+    assert row[0]["extra"] == 1  # elle eklenen anahtar korunur
