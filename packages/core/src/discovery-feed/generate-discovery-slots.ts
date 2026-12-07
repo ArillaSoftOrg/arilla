@@ -10,8 +10,8 @@
  * bekletmez; boşsa tamamı curated'tan dolar.
  */
 
-import { type Database, discoverySlot, product, publicFind } from "@arilla/db";
-import { and, desc, eq, gt } from "drizzle-orm";
+import { type Database, discoverySlot, publicFind } from "@arilla/db";
+import { desc, eq, sql } from "drizzle-orm";
 
 const SLOTS_PER_DAY = 20;
 
@@ -55,12 +55,21 @@ export async function generateDiscoverySlots(
   const remainingSlots = SLOTS_PER_DAY - organicRows.length;
   const picked: number[] = [];
   if (remainingSlots > 0) {
-    const curatedPool = await db
-      .select({ productId: publicFind.productId })
-      .from(publicFind)
-      .innerJoin(product, eq(product.id, publicFind.productId))
-      .where(and(eq(publicFind.source, "curated"), gt(product.inStockCount, 0)))
-      .orderBy(publicFind.productId);
+    // Karar 0257: havuz kategoriler arasinda donusumlu siralanir (her
+    // kategorinin 1., sonra 2. urunu...). Ardisik 20'lik blok tek kategoriye
+    // dolmaz. Siralama deterministiktir.
+    const curatedPool = (
+      await db.execute<{ product_id: string }>(sql`
+        SELECT pf.product_id
+          FROM public_find pf
+          JOIN product p ON p.id = pf.product_id
+         WHERE pf.source = 'curated' AND p.in_stock_count > 0
+         ORDER BY row_number() OVER (
+                    PARTITION BY p.category_id ORDER BY pf.product_id
+                  ),
+                  p.category_id NULLS LAST, pf.product_id
+      `)
+    ).rows.map((row) => ({ productId: Number(row.product_id) }));
 
     const pool = curatedPool.filter((row) => !usedProductIds.has(row.productId));
     if (pool.length > 0) {

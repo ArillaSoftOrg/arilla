@@ -385,6 +385,8 @@ Fiyat geçmişi grafiği TL teklifi yoksa yurt dışı teklifin kendi para birim
 | `discover.description` | Farklı kategorilerden bugün öne çıkan ürünler. |
 | `discover.curated_title` | Bugün öne çıkanlar |
 | `discover.organic_title` | Kullanıcıların bulduğu |
+| `discover.personal_title` | Senin için |
+| `discover.personal_description` | Son baktığın ve aradığın ürünlere yakın seçenekler. |
 
 ## Giriş
 

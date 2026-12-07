@@ -131,6 +131,7 @@ olan en uygun teklif), `structured_data` (JSON-LD `Offer.url`).
 
 | Sıra | Bileşen |
 | --- | --- |
+| 0 | "Senin için" (karar 0257): kullanıcının rızalı bakma/çıkış/arama geçmişinden en çok 4 kategoride, günlük sabit seçim. Sinyal yoksa hiç render edilmez. |
 | 1 | Bölüm başlığı: "Bugün öne çıkanlar" |
 | 2 | Masonry ızgara, `discovery_slot` |
 | 3 | Bölüm başlığı: "Kullanıcıların bulduğu" (yalnızca organik kayıt varsa) |
