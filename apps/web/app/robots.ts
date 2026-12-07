@@ -10,6 +10,12 @@ import type { MetadataRoute } from "next";
  * metadata'sı görülebilsin; callback/doğrulama alt yolları `/giris/` ile
  * taranmaz.
  */
+/**
+ * `PRODUCT_ACCESS` calisma zamaninda okunur; statik uretilirse derleme anindaki (kapali) deger
+ * kalir ve bayrak acilinca robots.txt eski haliyle servis edilir. `sitemap.xml` ile ayni yol.
+ */
+export const dynamic = "force-dynamic";
+
 export default function robots(): MetadataRoute.Robots {
   const appUrl = readAppUrl();
   return {
