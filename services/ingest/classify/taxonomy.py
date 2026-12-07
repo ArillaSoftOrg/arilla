@@ -36,7 +36,10 @@ from dataclasses import dataclass
 #: ana urunu artik elemez; "fan motoru" parcasi elenir).
 #: 7: HB inceleme kuyrugu duzeltmeleri: telefon/dizustu/masaustu model adlari, MacBook+adaptor,
 #: mini fan, Airwrap basligi, evcil hayvan su pinari, borcam, whey, islak havlu, dermokozmetik.
-RULE_VERSION = 7
+#: 8: HB kor etiketleme (286 urun) duzeltmeleri: bebek bezi markalari + islak havlu, IKEA ev
+#: urunu yan kelime dislamalari, "pelu" kok hatasi, spor ayakkabi modelleri, wifi adaptoru,
+#: akvaryum/notebook/hiking/damatlik/magsafe yan kelime dislamalari, dermokozmetik markalari.
+RULE_VERSION = 8
 
 #: Bu guvenin altindaki karar urune YAZILMAZ; urun 'review' ile bekler.
 APPLY_MIN_CONFIDENCE = 80
@@ -1287,7 +1290,100 @@ def _tune_v7(rules: tuple[Rule, ...]) -> tuple[Rule, ...]:
     return tuple(out)
 
 
-RULES = _tune_v7(RULES + _V7_RULES)
+# Surum 8: HB kor etiketleme olcumu (286 urun) sonrasi genel kalip duzeltmeleri.
+_KIDS = ("cocuk*", "kids", "kid", "bebek*")
+_V8_RULES: tuple[Rule, ...] = (
+    # Bebek bezi/islak mendil markalari: "Sleepy Islak Havlu" ev tekstili/kisisel bakim degildir.
+    R("anne-bebek/bebek-bakim", 88, ("sleepy", "pampers", "huggies", "molfix", "canbebe", "bebem"),
+      ("mutfak*", "temizlik*", "yuzey*", "easy clean", "petcare", "evcil*", "pet", "kisisel*",
+       "kedi*", "kopek*")),
+    R("saglik-kozmetik/kisisel-bakim", 88, ("kisisel bakim havlu*", "kisisel bakim islak*")),
+    R("anne-bebek/bebek-bakim", 88, ("mayo bez*", "mayo bebek bez*")),
+    # "pelus" ingilizce cogul eki kirpilinca "pelu" olur; onek kuralinin yakalayamadigi bosluk.
+    R("anne-bebek/oyuncak/pelus", 88, ("pelu*", "yumusak oyuncak*"),
+      ("dog", "pet", "cat", "slipper", "slippers", "kopek*", "kedi*", "terlik*", "pillow",
+       "evcil hayvan*")),
+    # Spor ayakkabi model aileleri ("Samba OG" tek basina ayakkabi dalinda kaliyordu).
+    R("moda/ayakkabi/spor-ayakkabi", 88,
+      ("samba og", "stan smith", "air force 1", "air max", "gazelle", "superstar"), _KIDS),
+    R("moda/canta/capraz-canta", 88, ("capraz askili*",),
+      ("kilif*", "telefon*", "kordon*", "kulaklik*", "cuzdan*", "kemer*", "kedi*", "kopek*",
+       "evcil*", "hayvan*", "pet")),
+    # Wifi adaptoru guc adaptoru degildir; USB wifi alicisi ag urunudur.
+    R("elektronik/bilgisayar/ag", 88,
+      ("wifi adaptor*", "wi fi adaptor*", "wifi alici*", "usb wifi", "dual band wifi",
+       "wifi adapter*")),
+    R("elektronik/telefon/aksesuar/sarj-kablo", 88,
+      ("magsafe sarj*", "sarj stand*", "apple watch sarj*"),
+      ("kilif*", "kutu*", "kablo*")),
+    R("elektronik/bilgisayar/dizustu", 90,
+      ("dell pro", "dell latitude", "dell inspiron", "dell xps", "probook", "elitebook"),
+      ("canta*", "kilif*", "sarj*", "adaptor*", "batarya*", "klavye*")),
+    R("moda/erkek-giyim/dis-giyim", 86, ("damatlik*", "damat takim*", "damat kostum*"),
+      ("cocuk*", "kids", "bebek*")),
+    # IKEA ev urunleri: genel ev dili (yan kelimeler baska dala kayiyordu).
+    R("ev-yasam/mutfak/sofra", 88, ("yemek takim*", "kahvalti takim*")),
+    R("ev-yasam/banyo", 88, ("tuvalet firca*", "klozet firca*", "banyo firca*")),
+    R("ev-yasam/dekorasyon", 88, ("yapay kaktus", "yapay bitki*", "yapay agac*")),
+    R("ev-yasam/mutfak/mutfak-gerecleri", 88, ("et tokmag*", "et dovme*")),
+    R("ev-yasam/duzenleme-temizlik", 88,
+      ("utu masasi*", "cekmece ici*", "cekmece duzenleyici*", "cekmece organizer*")),
+    R("ev-yasam/mutfak/saklama", 88, ("sizdirmaz klips*", "gida saklama*", "gida klips*")),
+)
+_IKEA_FOREIGN_TOPS = ("elektronik", "moda", "saglik-kozmetik", "spor-outdoor", "petshop")
+_MEDICAL_BRANDS = ("la roche posay", "roche posay", "cerave", "bioderma", "avene", "eucerin")
+_SYSTEM_PARTS = ("ryzen", "rtx*", "geforce", "ssd", "intel", "ekran karti*", "anakart*",
+    "celeron", "freedos", "windows", "core i3", "core i5", "core i7", "core ultra")
+
+
+def _tune_v8(rules: tuple[Rule, ...]) -> tuple[Rule, ...]:
+    """Surum 8 dislamalari: mevcut kurallarin yan kelime yuzunden yanlis eslesmesini onler."""
+
+    def more(rule: Rule, extra: tuple[str, ...]) -> Rule:
+        return Rule(rule.paths, rule.confidence, rule.phrases, rule.exclude + extra,
+                    rule.source_only, rule.context, rule.cue)
+
+    out = []
+    for rule in rules:
+        path = rule.paths[0]
+        top = path.split("/")[0]
+        if rule.confidence > 0 and not rule.context:
+            if top in _IKEA_FOREIGN_TOPS:
+                # IKEA ev urunu basligindaki tek yan kelime (klips, takim, firca, kemer) baska
+                # alanin kuralini kazandirmaz; ev dalinin kendi kurallari kalir.
+                rule = more(rule, ("ikea",))
+            if top != "saglik-kozmetik" or path.startswith("saglik-kozmetik/saglik"):
+                rule = more(rule, _MEDICAL_BRANDS)  # CeraVe/La Roche-Posay dermokozmetiktir
+        if "islak havlu*" in rule.phrases and top == "saglik-kozmetik":
+            rule = more(rule, ("sleepy", "pampers", "huggies", "molfix", "canbebe", "bebem"))
+        if path == "petshop/akvaryum":
+            rule = more(rule, _SYSTEM_PARTS)  # "Akvaryum Gaming Sistem" bilgisayar kasasidir
+        elif path == "kitap-muzik-hobi/kirtasiye-ofis":
+            rule = more(rule, _SYSTEM_PARTS + ("wifi",))  # "14 inc Notebook" dizustu
+        elif path == "kitap-muzik-hobi/hobi-sanat":
+            rule = more(rule, ("tuvalet*",))  # "tuval*" oneki tuvalet fircasini yakalardi
+        elif path == "kitap-muzik-hobi/parti":
+            rule = more(rule, ("damat*", "slim fit", "saten"))
+        elif path == "elektronik/guc-batarya/adaptor-guc-kaynagi":
+            rule = more(rule, ("wifi", "wi fi", "usb 3 0", "cift bant", "dual band"))
+        elif path == "ev-yasam/aydinlatma":
+            rule = more(rule, ("sarj*", "magsafe", "iphone", "airpods", "apple watch"))
+        elif path == "spor-outdoor/kamp-outdoor":
+            rule = more(rule, ("telefon*", "tuslu*", "android"))
+        elif path == "elektronik/akilli-ev":
+            rule = more(rule, ("klips*", "sizdirmaz*", "gida*"))
+        elif path == "oto-bahce/bahce":
+            rule = more(rule, ("yapay kaktus", "yapay bitki*", "yapay agac*"))
+        elif path == "ev-yasam/yapi-market/el-aletleri":
+            rule = more(rule, ("et tokmag*", "et dovme*"))  # mutfak gerecidir
+        elif path == "moda/ayakkabi/gunluk":
+            rule = more(rule, ("samba og", "stan smith", "air force 1", "air max", "gazelle",
+                               "superstar"))  # model adi spor ayakkabi dalini kazandirir
+        out.append(rule)
+    return tuple(out)
+
+
+RULES = _tune_v8(_tune_v7(RULES + _V7_RULES)) + _V8_RULES
 # fmt: on
 
 #: Cihaz kategorileri (karar 0138): bir kaynak bolumu parca/aksesuar diyorsa ("Laptop Parts &

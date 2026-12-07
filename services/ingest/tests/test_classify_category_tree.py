@@ -36,7 +36,7 @@ def test_siniflandirici_kurallari_yalniz_entegrasyon_oncesi_dugumlere_yazar() ->
 
 def test_kural_surumu_degismedi() -> None:
     """Bu PR siniflandirici davranisini degistirmez (kural surumu V5)."""
-    assert RULE_VERSION == 7
+    assert RULE_VERSION == 8
 
 
 @pytest.mark.integration
