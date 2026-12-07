@@ -47,6 +47,8 @@ export const HOME_COPY = {
   trustPointCommissionTitle: "Açık komisyon bildirimi", // home.trust_point_commission_title
   kesfetDescription: "Farklı kategorilerden bugün öne çıkan ürünler.", // discover.description
   kesfetCuratedTitle: "Bugün öne çıkanlar", // discover.curated_title
+  kesfetPersonalTitle: "Senin için", // discover.personal_title
+  kesfetPersonalDescription: "Son baktığın ve aradığın ürünlere yakın seçenekler.", // discover.personal_description
   kesfetOrganicTitle: "Kullanıcıların bulduğu", // discover.organic_title
   kesfetEmptyTitle: "Bugünlük içerik hazırlanıyor.", // empty.discovery
   kesfetEmptyDescription:

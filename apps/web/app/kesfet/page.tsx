@@ -1,4 +1,9 @@
-import { getDiscoverySlots, todaySlotDate } from "@arilla/core";
+import {
+  getDiscoverySlots,
+  getHomepageProducts,
+  getPersonalizedDiscovery,
+  todaySlotDate,
+} from "@arilla/core";
 import { getDatabase } from "@arilla/db";
 import type { Metadata } from "next";
 import { toDiscoveryItems } from "../discovery-adapter.ts";
@@ -25,11 +30,27 @@ export const metadata: Metadata = {
  * Seçilmiş içerik "Kullanıcıların bulduğu" altında gösterilmez (kural 11).
  */
 export default async function KesfetPage() {
-  await requireProductAccess();
+  const user = await requireProductAccess();
   const db = getDatabase();
-  const items = await getDiscoverySlots(db, todaySlotDate());
+  const day = todaySlotDate();
+  const [items, personalRows] = await Promise.all([
+    getDiscoverySlots(db, day),
+    // Yalnizca girisli kullanicinin kendi rizali etkinliginden; sinyal yoksa bos.
+    user ? getPersonalizedDiscovery(db, user.id, day, 12) : Promise.resolve([]),
+  ]);
 
   const curated = toDiscoveryItems(items.filter((item) => item.source === "curated"));
   const organic = toDiscoveryItems(items.filter((item) => item.source === "organic"));
-  return <KesfetView curated={curated} organic={organic} />;
+  // Soguk baslangic: gunluk slot yoksa kategorilere dagitilmis katalog vitrini.
+  const fallback =
+    curated.length === 0 && organic.length === 0
+      ? toDiscoveryItems(await getHomepageProducts(db, day, 20))
+      : [];
+  return (
+    <KesfetView
+      personal={toDiscoveryItems(personalRows)}
+      curated={curated.length > 0 ? curated : fallback}
+      organic={organic}
+    />
+  );
 }
