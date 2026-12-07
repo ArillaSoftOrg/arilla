@@ -18,7 +18,7 @@ export LC_ALL=C
 
 ROOT=${ARILLA_ROOT:-/opt/arilla}
 # test_batch_timers.py bu listeyi systemd/ klasoruyle karsilastirir.
-TIMERS="arilla-catalog-pipeline arilla-pricing-fx arilla-pricing-fx-live arilla-affiliate-conversions arilla-facet-profile arilla-head-pool"
+TIMERS="arilla-catalog-pipeline arilla-pricing-fx arilla-pricing-fx-live arilla-affiliate-conversions arilla-facet-profile arilla-head-pool arilla-trend-curate"
 # Duraklatilan birimler (karar 0223): unit dosyalari depoda kalir, `install` bunlari KURMAZ.
 # Geri acmak: once karar, sonra bu listeden TIMERS'a tasi.
 PAUSED="arilla-pricing-enqueue arilla-pricing-verify"
