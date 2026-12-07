@@ -1,0 +1,13 @@
+[Unit]
+Description=Arilla trend-urun eslestirme: curation=auto trendlerin trend_product baglarini yeniler (karar 0257)
+Requires=docker.service
+After=docker.service
+OnFailure=arilla-alert@%n.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/arilla
+# Kural tabanli (model/ucretli cagri yok). Yalniz curation='auto' trendleri yazar; manual dokunulmaz.
+# Trend basina "sil + ekle" tek transaksiyon; 4 gosterilebilir urunun altindaki trend baglarini kaybeder.
+ExecStart=/usr/bin/docker compose --env-file /opt/arilla/compose.env -f /opt/arilla/compose.prod.yml --profile feeds run --rm -e JOB_RUN_TRIGGER=cron feeds python -m curate --apply --allow-remote
+TimeoutStartSec=30min

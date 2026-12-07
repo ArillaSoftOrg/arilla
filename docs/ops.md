@@ -394,6 +394,7 @@ indirme, disk/WAL yükü) bilerek elle kalır.
 | 30 dakikada bir | `arilla-pricing-fx-live` | `pricing fx-live` (exchangerate.dev, karar 0255; piyasa kapalıyken istek atmaz) |
 | Her gün 05:00 | `arilla-affiliate-conversions` | `affiliate conversions` (Admitad, son 90 gün) |
 | Her gün 03:15 | `arilla-facet-profile` | `facet_profile build --confirm` (kategori özeti, netleştirme politikası) |
+| Her gün 05:30 | `arilla-trend-curate` | `curate --apply --allow-remote` (trend-ürün bağları, yalnız `curation=auto`; karar 0257) |
 | Her gün 04:15 | `arilla-head-pool` | web imajı `node /app/tools/head-pool.mjs` (baş isim havuzu, karar 0236; `SEARCH_HEAD_POOL=on` iken okunur, 72 saatten eskisi kullanılmaz) |
 
 Fiyat doğrulama zamanlayıcıları karar 0223 ile kapalıdır: unit dosyaları durur, `batch-timers install`

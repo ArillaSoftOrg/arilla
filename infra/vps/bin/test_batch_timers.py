@@ -13,7 +13,7 @@ COMPOSE = HERE.parent.parent / "compose.prod.yml"
 #: Otomatik katalog hatti (karar 0164) urun yayinlar: `catalog-auto-timers`, onayli etkinlestirme.
 #: Toplama kosusu aktarimi (karar 0228) urun yayinlar: `collection-import-timers`, onayli etkinlestirme.
 OPT_IN_UNITS = {"arilla-feeds-daily", "arilla-catalog-auto", "arilla-collection-import"}
-ALLOWED_MODULES = {"resolve", "similarity", "pricing", "affiliate", "facet_profile"}
+ALLOWED_MODULES = {"resolve", "similarity", "pricing", "affiliate", "facet_profile", "curate"}
 #: Web imajindaki ucretsiz araclar (karar 0236: bas isim havuzu).
 ALLOWED_WEB_TOOLS = {"/app/tools/head-pool.mjs"}
 RUN_PREFIX = (
