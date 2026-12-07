@@ -1,8 +1,8 @@
 {
   "note": "uretilen dosya: packages/core/src/search/rules/parity-fixture.test.ts",
-  "strip": "([a-z0-9]+[^a-z0-9]+){0,2}(dahil|dahildir|included)($|[^a-z0-9])|(aksesuar|objektif|adaptor|batarya|pervane|filtre|flakon|hortum|klavye|kordon|numune|sunger|tutucu|canta|firca|kablo|kapak|kayis|kilif|modul|torba|kutu|ortu|sise|ped)[a-z]*(li|lu|siz|suz)($|[^a-z0-9])",
+  "strip": "([a-z0-9]+[^a-z0-9]+){0,2}(dahil|dahildir|included)($|[^a-z0-9])|(aksesuar|objektif|adaptor|anakart|batarya|pervane|filtre|flakon|hortum|klavye|kordon|numune|sunger|tutucu|canta|firca|kablo|kapak|kayis|kilif|modul|torba|kutu|ortu|sise|ped)[a-z]*(li|lu|siz|suz)($|[^a-z0-9])",
   "product_role": {
-    "strip": "([a-z0-9]+[^a-z0-9]+){0,2}(dahil|dahildir|included)($|[^a-z0-9])|(aksesuar|objektif|adaptor|batarya|pervane|filtre|flakon|hortum|klavye|kordon|numune|sunger|tutucu|canta|firca|kablo|kapak|kayis|kilif|modul|torba|kutu|ortu|sise|ped)[a-z]*(li|lu|siz|suz)($|[^a-z0-9])",
+    "strip": "([a-z0-9]+[^a-z0-9]+){0,2}(dahil|dahildir|included)($|[^a-z0-9])|(aksesuar|objektif|adaptor|anakart|batarya|pervane|filtre|flakon|hortum|klavye|kordon|numune|sunger|tutucu|canta|firca|kablo|kapak|kayis|kilif|modul|torba|kutu|ortu|sise|ped)[a-z]*(li|lu|siz|suz)($|[^a-z0-9])",
     "rules": [
       {
         "rule_id": "builtin:*:case",
@@ -1129,6 +1129,70 @@
           {
             "tag": "pre_marker",
             "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(vida|vidasi|vidalari|screw|screws)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:laptop:laptop_part",
+        "type_id": "laptop",
+        "class_id": "laptop_part",
+        "class_kind": "part",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(laptop[a-z]*|dizustu[a-z]*|bilgisayar[a-z]*|notebook[a-z]*|computer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(motherboard[a-z]*|mainboard[a-z]*|anakart[a-z]*|reader[^a-z0-9]+board[a-z]*|button[^a-z0-9]+board[a-z]*|controller[^a-z0-9]+board[a-z]*|fingerprint[^a-z0-9]+board[a-z]*|fingerprint[^a-z0-9]+module[a-z]*|power[^a-z0-9]+button[^a-z0-9]+cable[a-z]*|lcd[^a-z0-9]+bezel[a-z]*|bezel[^a-z0-9]+sheet[a-z]*|bezel[^a-z0-9]+sticker[a-z]*|lcd[^a-z0-9]+cable[a-z]*|screen[^a-z0-9]+cable[a-z]*|cooling[^a-z0-9]+fan[a-z]*|cpu[^a-z0-9]+fan[a-z]*|heatsink[a-z]*|heat[^a-z0-9]+sink[a-z]*|palmrest[a-z]*|hinge[^a-z0-9]+cover[a-z]*|hinge[^a-z0-9]+cap[a-z]*|dc[^a-z0-9]+jack[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(motherboard[a-z]*|mainboard[a-z]*|anakart[a-z]*|reader[^a-z0-9]+board[a-z]*|button[^a-z0-9]+board[a-z]*|controller[^a-z0-9]+board[a-z]*|fingerprint[^a-z0-9]+board[a-z]*|fingerprint[^a-z0-9]+module[a-z]*|power[^a-z0-9]+button[^a-z0-9]+cable[a-z]*|lcd[^a-z0-9]+bezel[a-z]*|bezel[^a-z0-9]+sheet[a-z]*|bezel[^a-z0-9]+sticker[a-z]*|lcd[^a-z0-9]+cable[a-z]*|screen[^a-z0-9]+cable[a-z]*|cooling[^a-z0-9]+fan[a-z]*|cpu[^a-z0-9]+fan[a-z]*|heatsink[a-z]*|heat[^a-z0-9]+sink[a-z]*|palmrest[a-z]*|hinge[^a-z0-9]+cover[a-z]*|hinge[^a-z0-9]+cap[a-z]*|dc[^a-z0-9]+jack[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(motherboard[a-z]*|mainboard[a-z]*|anakart[a-z]*|reader[^a-z0-9]+board[a-z]*|button[^a-z0-9]+board[a-z]*|controller[^a-z0-9]+board[a-z]*|fingerprint[^a-z0-9]+board[a-z]*|fingerprint[^a-z0-9]+module[a-z]*|power[^a-z0-9]+button[^a-z0-9]+cable[a-z]*|lcd[^a-z0-9]+bezel[a-z]*|bezel[^a-z0-9]+sheet[a-z]*|bezel[^a-z0-9]+sticker[a-z]*|lcd[^a-z0-9]+cable[a-z]*|screen[^a-z0-9]+cable[a-z]*|cooling[^a-z0-9]+fan[a-z]*|cpu[^a-z0-9]+fan[a-z]*|heatsink[a-z]*|heat[^a-z0-9]+sink[a-z]*|palmrest[a-z]*|hinge[^a-z0-9]+cover[a-z]*|hinge[^a-z0-9]+cap[a-z]*|dc[^a-z0-9]+jack[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(motherboard[a-z]*|mainboard[a-z]*|anakart[a-z]*|reader[^a-z0-9]+board[a-z]*|button[^a-z0-9]+board[a-z]*|controller[^a-z0-9]+board[a-z]*|fingerprint[^a-z0-9]+board[a-z]*|fingerprint[^a-z0-9]+module[a-z]*|power[^a-z0-9]+button[^a-z0-9]+cable[a-z]*|lcd[^a-z0-9]+bezel[a-z]*|bezel[^a-z0-9]+sheet[a-z]*|bezel[^a-z0-9]+sticker[a-z]*|lcd[^a-z0-9]+cable[a-z]*|screen[^a-z0-9]+cable[a-z]*|cooling[^a-z0-9]+fan[a-z]*|cpu[^a-z0-9]+fan[a-z]*|heatsink[a-z]*|heat[^a-z0-9]+sink[a-z]*|palmrest[a-z]*|hinge[^a-z0-9]+cover[a-z]*|hinge[^a-z0-9]+cap[a-z]*|dc[^a-z0-9]+jack[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(laptop[a-z]*|dizustu[a-z]*|bilgisayar[a-z]*|notebook[a-z]*|computer[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])for[^a-z0-9]+(laptop[a-z]*|dizustu[a-z]*|bilgisayar[a-z]*|notebook[a-z]*|computer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}(motherboard[a-z]*|mainboard[a-z]*|anakart[a-z]*|reader[^a-z0-9]+board[a-z]*|button[^a-z0-9]+board[a-z]*|controller[^a-z0-9]+board[a-z]*|fingerprint[^a-z0-9]+board[a-z]*|fingerprint[^a-z0-9]+module[a-z]*|power[^a-z0-9]+button[^a-z0-9]+cable[a-z]*|lcd[^a-z0-9]+bezel[a-z]*|bezel[^a-z0-9]+sheet[a-z]*|bezel[^a-z0-9]+sticker[a-z]*|lcd[^a-z0-9]+cable[a-z]*|screen[^a-z0-9]+cable[a-z]*|cooling[^a-z0-9]+fan[a-z]*|cpu[^a-z0-9]+fan[a-z]*|heatsink[a-z]*|heat[^a-z0-9]+sink[a-z]*|palmrest[a-z]*|hinge[^a-z0-9]+cover[a-z]*|hinge[^a-z0-9]+cap[a-z]*|dc[^a-z0-9]+jack[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])(motherboard[a-z]*|mainboard[a-z]*|anakart[a-z]*|reader[^a-z0-9]+board[a-z]*|button[^a-z0-9]+board[a-z]*|controller[^a-z0-9]+board[a-z]*|fingerprint[^a-z0-9]+board[a-z]*|fingerprint[^a-z0-9]+module[a-z]*|power[^a-z0-9]+button[^a-z0-9]+cable[a-z]*|lcd[^a-z0-9]+bezel[a-z]*|bezel[^a-z0-9]+sheet[a-z]*|bezel[^a-z0-9]+sticker[a-z]*|lcd[^a-z0-9]+cable[a-z]*|screen[^a-z0-9]+cable[a-z]*|cooling[^a-z0-9]+fan[a-z]*|cpu[^a-z0-9]+fan[a-z]*|heatsink[a-z]*|heat[^a-z0-9]+sink[a-z]*|palmrest[a-z]*|hinge[^a-z0-9]+cover[a-z]*|hinge[^a-z0-9]+cap[a-z]*|dc[^a-z0-9]+jack[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,12}for[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}(laptop[a-z]*|dizustu[a-z]*|bilgisayar[a-z]*|notebook[a-z]*|computer[a-z]*)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:laptop:peripheral",
+        "type_id": "laptop",
+        "class_id": "peripheral",
+        "class_kind": "accessory",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(laptop[a-z]*|dizustu[a-z]*|bilgisayar[a-z]*|notebook[a-z]*|computer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(mouse[^a-z0-9]+pad[a-z]*|mousepad[a-z]*|mouse|mice|card[^a-z0-9]+reader[a-z]*|docking[^a-z0-9]+station[a-z]*|usb[^a-z0-9]+hub[a-z]*|numeric[^a-z0-9]+keypad[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(mouse[^a-z0-9]+pad[a-z]*|mousepad[a-z]*|mouse|mice|card[^a-z0-9]+reader[a-z]*|docking[^a-z0-9]+station[a-z]*|usb[^a-z0-9]+hub[a-z]*|numeric[^a-z0-9]+keypad[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(mouse[^a-z0-9]+pad[a-z]*|mousepad[a-z]*|mouse|mice|card[^a-z0-9]+reader[a-z]*|docking[^a-z0-9]+station[a-z]*|usb[^a-z0-9]+hub[a-z]*|numeric[^a-z0-9]+keypad[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(mouse[^a-z0-9]+pad[a-z]*|mousepad[a-z]*|mouse|mice|card[^a-z0-9]+reader[a-z]*|docking[^a-z0-9]+station[a-z]*|usb[^a-z0-9]+hub[a-z]*|numeric[^a-z0-9]+keypad[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(laptop[a-z]*|dizustu[a-z]*|bilgisayar[a-z]*|notebook[a-z]*|computer[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])for[^a-z0-9]+(laptop[a-z]*|dizustu[a-z]*|bilgisayar[a-z]*|notebook[a-z]*|computer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}(mouse[^a-z0-9]+pad[a-z]*|mousepad[a-z]*|mouse|mice|card[^a-z0-9]+reader[a-z]*|docking[^a-z0-9]+station[a-z]*|usb[^a-z0-9]+hub[a-z]*|numeric[^a-z0-9]+keypad[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])(mouse[^a-z0-9]+pad[a-z]*|mousepad[a-z]*|mouse|mice|card[^a-z0-9]+reader[a-z]*|docking[^a-z0-9]+station[a-z]*|usb[^a-z0-9]+hub[a-z]*|numeric[^a-z0-9]+keypad[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,12}for[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}(laptop[a-z]*|dizustu[a-z]*|bilgisayar[a-z]*|notebook[a-z]*|computer[a-z]*)($|[^a-z0-9])"
           }
         ]
       },
