@@ -325,8 +325,16 @@ def ensure_feed(conn: psycopg.Connection, source: IntakeSource | None = None) ->
             ),
         )
         row = cur.fetchone()
+        assert row is not None
+        # Karar 0248: kayit yalniz ilk olusturulurken yazilirdi; sonradan koda eklenen anahtarlar
+        # (or. Trendyol `keep_object_params`, karar 0232) uretimde hic gecerli olmuyordu. Kodun
+        # anahtarlari kazanir, elle eklenmis baska anahtarlar korunur; degisim yoksa satir yazilmaz.
+        cur.execute(
+            """UPDATE feed_source SET config = config || %s::jsonb, updated_at = now()
+                WHERE id = %s AND config IS DISTINCT FROM (config || %s::jsonb)""",
+            (json.dumps(src.config), row[0], json.dumps(src.config)),
+        )
     conn.commit()
-    assert row is not None
     return int(row[0])
 
 
