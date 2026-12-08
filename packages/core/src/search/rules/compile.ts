@@ -59,6 +59,9 @@ const MODEL_WORDS =
 const GAP12 = "[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,12}";
 const GAP8 = "[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}";
 
+/** Laptop'ta yalniz belirgin parca/cevre birimi siniflari tur'den once ve `for` ile de aranir. */
+const LAPTOP_PART_CLASSES = new Set(["laptop_part", "desk_pad", "peripheral"]);
+
 export const SURFACE_TEXT = /^[a-z0-9äß]+( [a-z0-9äß]+){0,3}$/;
 
 function escapeWord(word: string): string {
@@ -139,6 +142,16 @@ export function typedClausesTagged(cls: RuleClass, type: RuleType): TaggedClause
       { tag: "model_gap", match: `${B}${t}${MODEL_WORDS}[^a-z0-9]+${c}${E}` },
       { tag: "for_type", match: `${B}for[^a-z0-9]+${t}${GAP8}${c}${E}` },
       { tag: "for_type", match: `${B}${c}${GAP12}for[^a-z0-9]+${t}${E}` },
+    );
+  }
+  if (type.id === "laptop" && LAPTOP_PART_CLASSES.has(cls.id)) {
+    // Parca/cevre birimi sozu tur'den ONCE de gelir ("cooling fan laptop heat skin") ve uyumluluk hedefi olarak
+    // "for ... laptop" biciminde aranir; "laptop" burada urun degil parcanin niteleyicisidir.
+    clauses.push(
+      { tag: "type_adjacent", match: `${B}${c}${GAP1}${t}${E}` },
+      { tag: "for_type", match: `${B}for[^a-z0-9]+${t}${GAP8}${c}${E}` },
+      // Uyumluluk hedefinde model adlari tur'un onunde olabilir: "... for thinkpad p14s gen 3 laptop".
+      { tag: "for_type", match: `${B}${c}${GAP12}for${GAP8}${t}${E}` },
     );
   }
   const suffixes = cls.surfaces.filter((s) => s.match === "suffix" && !s.text.includes(" "));
