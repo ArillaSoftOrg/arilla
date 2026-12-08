@@ -1,8 +1,8 @@
 {
   "note": "uretilen dosya: packages/core/src/search/rules/parity-fixture.test.ts",
-  "strip": "([a-z0-9]+[^a-z0-9]+){0,2}(dahil|dahildir|included)($|[^a-z0-9])|(aksesuar|objektif|adaptor|anakart|askilik|batarya|mentese|pervane|braket|filtre|flakon|hortum|klavye|kordon|numune|sunger|tripot|tutucu|canta|firca|kablo|kapak|kayis|kilif|modul|torba|kutu|ortu|sise|ped)[a-z]*(li|lu|siz|suz)($|[^a-z0-9])",
+  "strip": "([a-z0-9]+[^a-z0-9]+){0,2}(dahil|dahildir|included)($|[^a-z0-9])|(makine|makina)[a-z]*[^a-z0-9]+(lens|objektif)[^a-z0-9]+(kit|kitli)($|[^a-z0-9])|(aksesuar|objektif|adaptor|anakart|askilik|batarya|mentese|pervane|braket|filtre|flakon|hortum|klavye|kordon|numune|sunger|tripot|tutucu|canta|firca|kablo|kapak|kayis|kilif|modul|torba|kutu|ortu|sise|ped)[a-z]*(li|lu|siz|suz)($|[^a-z0-9])",
   "product_role": {
-    "strip": "([a-z0-9]+[^a-z0-9]+){0,2}(dahil|dahildir|included)($|[^a-z0-9])|(aksesuar|objektif|adaptor|anakart|askilik|batarya|mentese|pervane|braket|filtre|flakon|hortum|klavye|kordon|numune|sunger|tripot|tutucu|canta|firca|kablo|kapak|kayis|kilif|modul|torba|kutu|ortu|sise|ped)[a-z]*(li|lu|siz|suz)($|[^a-z0-9])",
+    "strip": "([a-z0-9]+[^a-z0-9]+){0,2}(dahil|dahildir|included)($|[^a-z0-9])|(makine|makina)[a-z]*[^a-z0-9]+(lens|objektif)[^a-z0-9]+(kit|kitli)($|[^a-z0-9])|(aksesuar|objektif|adaptor|anakart|askilik|batarya|mentese|pervane|braket|filtre|flakon|hortum|klavye|kordon|numune|sunger|tripot|tutucu|canta|firca|kablo|kapak|kayis|kilif|modul|torba|kutu|ortu|sise|ped)[a-z]*(li|lu|siz|suz)($|[^a-z0-9])",
     "rules": [
       {
         "rule_id": "builtin:*:case",
