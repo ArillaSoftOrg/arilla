@@ -34,6 +34,8 @@ import psycopg
 
 GLOSSARY = Path(__file__).resolve().parent / "data" / "glossary_tr_en.tsv"
 GROUP_PREFIX = "glossary:"
+PHRASE_PREFIX = "phrase:"
+PHRASES = Path(__file__).resolve().parent / "data" / "phrase_bridge_tr_en.tsv"
 WEIGHT = 1.0
 
 _FOLD = str.maketrans("ıİIŞşÇçĞğÖöÜüÂâÎîÛû", "iiissccggoouuaaiiuu")
@@ -175,6 +177,78 @@ def plan(
     return result
 
 
+@dataclass(frozen=True)
+class PhraseEntry:
+    turkish: str
+    english: tuple[str, ...]
+
+
+def read_phrases(path: Path = PHRASES) -> list[PhraseEntry]:
+    out: list[PhraseEntry] = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip() or line.startswith("#"):
+            continue
+        head, _, rest = line.partition("	")
+        english = tuple(p.strip() for p in rest.split(",") if key(p))
+        if key(head) and english:
+            out.append(PhraseEntry(key(head), english))
+    return out
+
+
+def plurals(phrase: str) -> list[str]:
+    """Son sozcuge her iki cogul eki. Katlama i/ı ve u/ü'yu ayirmaz; yanlis uyumlu bicim zararsizdir."""
+    return [phrase + "lar", phrase + "ler"]
+
+
+def plan_phrases(entries: Sequence[PhraseEntry], existing: Mapping[str, str]) -> Plan:
+    """Ifade duzeyinde TR->EN kopru. Saf hesap; `plan` ile ayni korumalar:
+    var olan yuzey degismez, baska grupta olan Ingilizce ifade eklenmez, birden cok Turkce
+    girdinin paylastigi Ingilizce ifade (belirsiz) dusurulur, iki gruba birden degen Turkce
+    girdi atlanir."""
+    owners: dict[str, set[str]] = defaultdict(set)
+    for entry in entries:
+        for phrase in entry.english:
+            owners[key(phrase)].add(entry.turkish)
+
+    result = Plan()
+    taken: set[str] = set()
+    for entry in entries:
+        english = [p for p in entry.english if key(p)]
+        shared = [p for p in english if len(owners[key(p)]) > 1]
+        result.stats["shared_english_dropped"] += len(shared)
+        english = [p for p in english if p not in shared]
+        turkish = [entry.turkish, *plurals(entry.turkish)]
+        anchors = {existing[key(t)] for t in turkish if key(t) in existing}
+        if len(anchors) > 1:
+            result.stats["multi_group_skipped"] += 1
+            continue
+        group = next(iter(anchors)) if anchors else f"{PHRASE_PREFIX}{entry.turkish.replace(' ', '_')}"
+        foreign = [p for p in english if key(p) in existing and existing[key(p)] != group]
+        result.stats["english_in_other_group_dropped"] += len(foreign)
+        english = [p for p in english if p not in foreign]
+        if not english and not any(existing.get(key(p)) == group for p in entry.english):
+            result.stats["no_english_left"] += 1
+            continue
+        new: list[str] = []
+        local: set[str] = set()
+        for surface in turkish + english:
+            k = key(surface)
+            if k in existing or k in taken or k in local:
+                continue
+            local.add(k)
+            new.append(surface)
+        if not new:
+            result.stats["nothing_new"] += 1
+            continue
+        if anchors:
+            result.stats["joined_existing_group"] += 1
+        result.stats["phrases_used"] += 1
+        taken.update(local)
+        result.rows.extend(SynonymRow(surface, group) for surface in new)
+    result.stats["rows"] = len(result.rows)
+    return result
+
+
 @dataclass
 class Report:
     stats: Counter[str]
@@ -191,9 +265,19 @@ def _load(conn: psycopg.Connection) -> tuple[list[str], dict[str, str]]:
     return names, existing
 
 
-def apply(conn: psycopg.Connection, *, write: bool, glossary_path: Path = GLOSSARY) -> Report:
+def apply(
+    conn: psycopg.Connection,
+    *,
+    write: bool,
+    glossary_path: Path = GLOSSARY,
+    phrases: bool = False,
+    phrases_path: Path = PHRASES,
+) -> Report:
     names, existing = _load(conn)
-    result = plan(read_glossary(glossary_path), names, existing)
+    if phrases:
+        result = plan_phrases(read_phrases(phrases_path), existing)
+    else:
+        result = plan(read_glossary(glossary_path), names, existing)
     report = Report(stats=result.stats, rows=result.rows)
     if not write or not result.rows:
         conn.rollback()

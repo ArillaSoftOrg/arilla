@@ -331,6 +331,11 @@ def main(argv: list[str] | None = None) -> int:
     p_gl.add_argument("--apply", action="store_true", help="yaz (varsayilan: yalniz rapor)")
     p_gl.add_argument("--manifest", type=Path, help="--apply ile eklenen satirlarin TSV dosyasi")
     p_gl.add_argument("--rollback", type=Path, help="manifestteki satirlari sil (--apply ile)")
+    p_gl.add_argument(
+        "--phrases",
+        action="store_true",
+        help="kok glossary yerine ifade koprusu (data/phrase_bridge_tr_en.tsv)",
+    )
     p_gl.add_argument("--show", type=int, default=20, help="ornek satir sayisi")
 
     from classify.suggest import cli as suggest_cli  # agir bagimliliklar komut icinde yuklenir
@@ -729,7 +734,7 @@ def main(argv: list[str] | None = None) -> int:
             print("--apply icin --manifest gerekli (geri alma bu dosyayla yapilir)")
             return 2
         with connect() as conn:
-            gl_report = glossary_lexicon.apply(conn, write=args.apply)
+            gl_report = glossary_lexicon.apply(conn, write=args.apply, phrases=args.phrases)
         for name, value in sorted(gl_report.stats.items()):
             print(f"{name}: {value}")
         for row in gl_report.rows[: args.show]:
