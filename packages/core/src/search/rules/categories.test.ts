@@ -32,3 +32,19 @@ describe("laptop, kulaklik, saat, supurge, kamera yeni kapsam", () => {
     expect(outcome(q, title)).toBe("demote");
   });
 });
+
+describe("kit lensi makinenin parcasidir", () => {
+  it.each([
+    "Canon EOS R50 Fotoğraf Makinesi Lens Kit",
+    "Sony A6400 Aynasız Fotoğraf Makinası Lens Kit",
+  ])("makine + lens kit ana urun: %s", (title) => {
+    expect(outcome("kamera", title)).toBe("main");
+  });
+
+  it.each(["Telefon Kamera Lens Kit 3 in 1 Geniş Açı", "Canon 50mm Lens Fotoğraf Makinesi İçin"])(
+    "lens aksesuari gerilemeye devam eder: %s",
+    (title) => {
+      expect(outcome("kamera", title)).toBe("demote");
+    },
+  );
+});

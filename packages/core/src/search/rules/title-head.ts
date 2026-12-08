@@ -35,7 +35,15 @@ export function ruleHead(title: string, stripPattern: string | null): string {
  * "Kutu icerigi" sozu: "... lens koruyucu dahil" ana urunun yanindakini anlatir. En fazla iki onceki
  * belirtec silinir ("telefon kilifi ekran koruyucu dahil" -> "kilifi" kalir). "set" istisna DEGIL.
  */
-const INCLUDED = "([a-z0-9]+[^a-z0-9]+){0,2}(dahil|dahildir|included)($|[^a-z0-9])";
+const INCLUDED_PHRASE = "([a-z0-9]+[^a-z0-9]+){0,2}(dahil|dahildir|included)($|[^a-z0-9])";
+
+/**
+ * "Fotograf makinesi lens kit": kit lensi makinenin kutu icerigidir, ayri lens aksesuari degil. Yalniz
+ * makine sozunu hemen izleyen "lens kit" silinir ("telefon lens kit" aksesuar kalir).
+ */
+const KIT_LENS = "(makine|makina)[a-z]*[^a-z0-9]+(lens|objektif)[^a-z0-9]+(kit|kitli)($|[^a-z0-9])";
+
+const INCLUDED = `${INCLUDED_PHRASE}|${KIT_LENS}`;
 
 /**
  * Sifat bicimi silme deseni: govdeler uzundan kisaya (POSIX en uzun / JS ilk alternatif farki olmasin).
