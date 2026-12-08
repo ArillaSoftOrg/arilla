@@ -39,7 +39,7 @@ from dataclasses import dataclass
 #: 8: HB kor etiketleme (286 urun) duzeltmeleri: bebek bezi markalari + islak havlu, IKEA ev
 #: urunu yan kelime dislamalari, "pelu" kok hatasi, spor ayakkabi modelleri, wifi adaptoru,
 #: akvaryum/notebook/hiking/damatlik/magsafe yan kelime dislamalari, dermokozmetik markalari.
-RULE_VERSION = 8
+RULE_VERSION = 9
 
 #: Bu guvenin altindaki karar urune YAZILMAZ; urun 'review' ile bekler.
 APPLY_MIN_CONFIDENCE = 80
@@ -1383,7 +1383,49 @@ def _tune_v8(rules: tuple[Rule, ...]) -> tuple[Rule, ...]:
     return tuple(out)
 
 
-RULES = _tune_v8(_tune_v7(RULES + _V7_RULES)) + _V8_RULES
+# Surum 9: HB taze kor etiketleme olcumu (150 urun, kural 8 = %80,7) sonrasi kalip duzeltmeleri.
+_V9_RULES: tuple[Rule, ...] = (
+    # Dikey supurge basligindaki "Evcil Hayvan Tuyleri" petshop degil supurgedir (asagida petshop
+    # kurallarina "supurge*" dislamasi eklenir).
+    R("ev-yasam/ev-aletleri/kucuk-ev-aletleri", 88, ("cosori",),
+      ("yedek*", "aksesuar*", "kagit*", "kilif*")),
+    R("ev-yasam/mutfak/termos-matara", 88, ("termos bardak*", "quencher"),
+      ("kilif*", "kapak*", "sorgu*")),
+    R("ev-yasam/mutfak/kahve-ekipmanlari", 88, ("turk kahve makine*", "kahve makine*"),
+      ("kapsul*", "filtre*", "yedek*")),
+    R("ev-yasam/mutfak/mutfak-gerecleri", 88,
+      ("tirbuson*", "pizza kesici*", "sise acacag*", "tezgah ustu duzenleyici*"),
+      ("kitap*", "oyuncak*")),
+    R("ev-yasam/mutfak/sofra", 88, ("tatli tabag*", "amerikan servis*")),
+    R("ev-yasam/dekorasyon", 88, ("masa saati*",), ("akilli*", "bileklik*")),
+    R("ev-yasam/banyo", 88, ("banyo duzenleyici*",)),
+    R("elektronik/bilesen", 88, ("lcd ekran modul*", "tft lcd*"), ("telefon*", "tablet*")),
+    R("elektronik/bilgisayar", 88,
+      ("all in one pc", "all in one bilgisayar*", "ideacentre", "gaming desktop*",
+       "gaming masaustu*"),
+      ("canta*", "kilif*", "klavye*", "fare*", "mouse*", "aksesuar*", "stand*")),
+)
+
+
+def _tune_v9(rules: tuple[Rule, ...]) -> tuple[Rule, ...]:
+    """Surum 9 dislamalari: "evcil hayvan tuyleri icin" diyen supurge/aksesuar petshop sayilmaz."""
+    out = []
+    for rule in rules:
+        if rule.paths[0] == "ev-yasam/ev-aletleri/supurge" and "supurge*" in rule.phrases:
+            # "Evcil Hayvan Tuyleri icin" diyen dikey supurge yine supurgedir.
+            rule = Rule(rule.paths, rule.confidence, rule.phrases,
+                        tuple(x for x in rule.exclude if x != "evcil hayvan*"),
+                        rule.source_only, rule.context, rule.cue)
+        is_pet = rule.paths[0].startswith("petshop") and rule.paths[0] != "petshop/akvaryum"
+        if rule.confidence > 0 and not rule.context and is_pet:
+            rule = Rule(rule.paths, rule.confidence, rule.phrases,
+                        rule.exclude + ("supurge*", "vacuum"), rule.source_only, rule.context,
+                        rule.cue)
+        out.append(rule)
+    return tuple(out)
+
+
+RULES = _tune_v9(_tune_v8(_tune_v7(RULES + _V7_RULES)) + _V8_RULES) + _V9_RULES
 # fmt: on
 
 #: Cihaz kategorileri (karar 0138): bir kaynak bolumu parca/aksesuar diyorsa ("Laptop Parts &
