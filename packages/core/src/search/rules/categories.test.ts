@@ -48,3 +48,21 @@ describe("kit lensi makinenin parcasidir", () => {
     },
   );
 });
+
+describe("onayli aday yuzeyleri (8 Ara 2026)", () => {
+  it.each([
+    ["kamera", "Camera Gimbal Stabilizer Handheld"],
+    ["kamera", "DSLR Camera Repair Parts Flex Cable"],
+    ["kulaklık", "Headphone Cord Replacement 3.5mm"],
+    ["laptop", "Laptop Sticker Decal Self Adhesive Skin"],
+    ["laptop", "Laptop Wall Mount Bracket"],
+    ["telefon", "Telefon Araç Mount Tutucu"],
+    ["parfüm", "Parfüm Dispenser Şişesi"],
+    ["powerbank", "Powerbank Storage Bag Organizer"],
+    ["koltuk", "Koltuk Pillowcase Yastık Kılıfı Quilt"],
+    ["tablet", "Tablet Funda Samsung Tab A9"],
+    ["süpürge", "Vacuum Solenoid Valve 12V"],
+  ])("geriler: %s | %s", (q, title) => {
+    expect(outcome(q, title)).toBe("demote");
+  });
+});

@@ -108,15 +108,15 @@
         "clauses": [
           {
             "tag": "type_adjacent",
-            "match": "(^|[^a-z0-9])(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*)($|[^a-z0-9])"
+            "match": "(^|[^a-z0-9])(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*|funda[a-z]*)($|[^a-z0-9])"
           },
           {
             "tag": "post_marker",
-            "match": "(^|[^a-z0-9])(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+            "match": "(^|[^a-z0-9])(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*|funda[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
           },
           {
             "tag": "pre_marker",
-            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*)($|[^a-z0-9])"
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*|funda[a-z]*)($|[^a-z0-9])"
           },
           {
             "tag": "compound",
@@ -152,15 +152,15 @@
         "clauses": [
           {
             "tag": "type_adjacent",
-            "match": "(^|[^a-z0-9])(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(telefon[^a-z0-9]+tutucu[a-z]*|phone[^a-z0-9]+holder|phone[^a-z0-9]+holders|car[^a-z0-9]+holder|car[^a-z0-9]+holders|handyhalterung[a-z]*|tutucu[a-z]*|holder[a-z]*|stand[a-z]*)($|[^a-z0-9])"
+            "match": "(^|[^a-z0-9])(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(telefon[^a-z0-9]+tutucu[a-z]*|phone[^a-z0-9]+holder|phone[^a-z0-9]+holders|car[^a-z0-9]+holder|car[^a-z0-9]+holders|handyhalterung[a-z]*|tutucu[a-z]*|holder[a-z]*|stand[a-z]*|mount[a-z]*)($|[^a-z0-9])"
           },
           {
             "tag": "post_marker",
-            "match": "(^|[^a-z0-9])(telefon[^a-z0-9]+tutucu[a-z]*|phone[^a-z0-9]+holder|phone[^a-z0-9]+holders|car[^a-z0-9]+holder|car[^a-z0-9]+holders|handyhalterung[a-z]*|tutucu[a-z]*|holder[a-z]*|stand[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+            "match": "(^|[^a-z0-9])(telefon[^a-z0-9]+tutucu[a-z]*|phone[^a-z0-9]+holder|phone[^a-z0-9]+holders|car[^a-z0-9]+holder|car[^a-z0-9]+holders|handyhalterung[a-z]*|tutucu[a-z]*|holder[a-z]*|stand[a-z]*|mount[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
           },
           {
             "tag": "pre_marker",
-            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(telefon[^a-z0-9]+tutucu[a-z]*|phone[^a-z0-9]+holder|phone[^a-z0-9]+holders|car[^a-z0-9]+holder|car[^a-z0-9]+holders|handyhalterung[a-z]*|tutucu[a-z]*|holder[a-z]*|stand[a-z]*)($|[^a-z0-9])"
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(telefon[^a-z0-9]+tutucu[a-z]*|phone[^a-z0-9]+holder|phone[^a-z0-9]+holders|car[^a-z0-9]+holder|car[^a-z0-9]+holders|handyhalterung[a-z]*|tutucu[a-z]*|holder[a-z]*|stand[a-z]*|mount[a-z]*)($|[^a-z0-9])"
           }
         ]
       },
@@ -588,15 +588,15 @@
         "clauses": [
           {
             "tag": "type_adjacent",
-            "match": "(^|[^a-z0-9])(tablet[a-z]*|ipad[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*)($|[^a-z0-9])"
+            "match": "(^|[^a-z0-9])(tablet[a-z]*|ipad[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*|funda[a-z]*)($|[^a-z0-9])"
           },
           {
             "tag": "post_marker",
-            "match": "(^|[^a-z0-9])(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+            "match": "(^|[^a-z0-9])(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*|funda[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
           },
           {
             "tag": "pre_marker",
-            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*)($|[^a-z0-9])"
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*|funda[a-z]*)($|[^a-z0-9])"
           },
           {
             "tag": "compound",
@@ -632,15 +632,15 @@
         "clauses": [
           {
             "tag": "type_adjacent",
-            "match": "(^|[^a-z0-9])(tablet[a-z]*|ipad[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(telefon[^a-z0-9]+tutucu[a-z]*|phone[^a-z0-9]+holder|phone[^a-z0-9]+holders|car[^a-z0-9]+holder|car[^a-z0-9]+holders|handyhalterung[a-z]*|tutucu[a-z]*|holder[a-z]*|stand[a-z]*)($|[^a-z0-9])"
+            "match": "(^|[^a-z0-9])(tablet[a-z]*|ipad[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(telefon[^a-z0-9]+tutucu[a-z]*|phone[^a-z0-9]+holder|phone[^a-z0-9]+holders|car[^a-z0-9]+holder|car[^a-z0-9]+holders|handyhalterung[a-z]*|tutucu[a-z]*|holder[a-z]*|stand[a-z]*|mount[a-z]*)($|[^a-z0-9])"
           },
           {
             "tag": "post_marker",
-            "match": "(^|[^a-z0-9])(telefon[^a-z0-9]+tutucu[a-z]*|phone[^a-z0-9]+holder|phone[^a-z0-9]+holders|car[^a-z0-9]+holder|car[^a-z0-9]+holders|handyhalterung[a-z]*|tutucu[a-z]*|holder[a-z]*|stand[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+            "match": "(^|[^a-z0-9])(telefon[^a-z0-9]+tutucu[a-z]*|phone[^a-z0-9]+holder|phone[^a-z0-9]+holders|car[^a-z0-9]+holder|car[^a-z0-9]+holders|handyhalterung[a-z]*|tutucu[a-z]*|holder[a-z]*|stand[a-z]*|mount[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
           },
           {
             "tag": "pre_marker",
-            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(telefon[^a-z0-9]+tutucu[a-z]*|phone[^a-z0-9]+holder|phone[^a-z0-9]+holders|car[^a-z0-9]+holder|car[^a-z0-9]+holders|handyhalterung[a-z]*|tutucu[a-z]*|holder[a-z]*|stand[a-z]*)($|[^a-z0-9])"
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(telefon[^a-z0-9]+tutucu[a-z]*|phone[^a-z0-9]+holder|phone[^a-z0-9]+holders|car[^a-z0-9]+holder|car[^a-z0-9]+holders|handyhalterung[a-z]*|tutucu[a-z]*|holder[a-z]*|stand[a-z]*|mount[a-z]*)($|[^a-z0-9])"
           }
         ]
       },
@@ -921,6 +921,26 @@
         ]
       },
       {
+        "rule_id": "builtin:tablet:tablet_touch",
+        "type_id": "tablet",
+        "class_id": "tablet_touch",
+        "class_kind": "part",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(tablet[a-z]*|ipad[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(capacitive[^a-z0-9]+touch[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(capacitive[^a-z0-9]+touch[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(capacitive[^a-z0-9]+touch[a-z]*)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
         "rule_id": "builtin:headphone:ear_pad",
         "type_id": "headphone",
         "class_id": "ear_pad",
@@ -948,15 +968,15 @@
         "clauses": [
           {
             "tag": "type_adjacent",
-            "match": "(^|[^a-z0-9])(kulaklik[a-z]*|headphone[a-z]*|headset[a-z]*|earphone[a-z]*|earbud[a-z]*|kopfhorer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*)($|[^a-z0-9])"
+            "match": "(^|[^a-z0-9])(kulaklik[a-z]*|headphone[a-z]*|headset[a-z]*|earphone[a-z]*|earbud[a-z]*|kopfhorer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*|funda[a-z]*)($|[^a-z0-9])"
           },
           {
             "tag": "post_marker",
-            "match": "(^|[^a-z0-9])(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+            "match": "(^|[^a-z0-9])(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*|funda[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
           },
           {
             "tag": "pre_marker",
-            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*)($|[^a-z0-9])"
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*|funda[a-z]*)($|[^a-z0-9])"
           },
           {
             "tag": "compound",
@@ -972,15 +992,15 @@
         "clauses": [
           {
             "tag": "type_adjacent",
-            "match": "(^|[^a-z0-9])(kulaklik[a-z]*|headphone[a-z]*|headset[a-z]*|earphone[a-z]*|earbud[a-z]*|kopfhorer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(jack|plug|socket|connector[a-z]*|ear[^a-z0-9]+tip[a-z]*|eartip[a-z]*|kulak[^a-z0-9]+ucu[a-z]*)($|[^a-z0-9])"
+            "match": "(^|[^a-z0-9])(kulaklik[a-z]*|headphone[a-z]*|headset[a-z]*|earphone[a-z]*|earbud[a-z]*|kopfhorer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(jack|plug|socket|connector[a-z]*|ear[^a-z0-9]+tip[a-z]*|eartip[a-z]*|kulak[^a-z0-9]+ucu[a-z]*|cord|converter[a-z]*|sound[^a-z0-9]+card[a-z]*|jack[^a-z0-9]+board[a-z]*)($|[^a-z0-9])"
           },
           {
             "tag": "post_marker",
-            "match": "(^|[^a-z0-9])(jack|plug|socket|connector[a-z]*|ear[^a-z0-9]+tip[a-z]*|eartip[a-z]*|kulak[^a-z0-9]+ucu[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+            "match": "(^|[^a-z0-9])(jack|plug|socket|connector[a-z]*|ear[^a-z0-9]+tip[a-z]*|eartip[a-z]*|kulak[^a-z0-9]+ucu[a-z]*|cord|converter[a-z]*|sound[^a-z0-9]+card[a-z]*|jack[^a-z0-9]+board[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
           },
           {
             "tag": "pre_marker",
-            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(jack|plug|socket|connector[a-z]*|ear[^a-z0-9]+tip[a-z]*|eartip[a-z]*|kulak[^a-z0-9]+ucu[a-z]*)($|[^a-z0-9])"
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(jack|plug|socket|connector[a-z]*|ear[^a-z0-9]+tip[a-z]*|eartip[a-z]*|kulak[^a-z0-9]+ucu[a-z]*|cord|converter[a-z]*|sound[^a-z0-9]+card[a-z]*|jack[^a-z0-9]+board[a-z]*)($|[^a-z0-9])"
           }
         ]
       },
@@ -1096,15 +1116,15 @@
         "clauses": [
           {
             "tag": "type_adjacent",
-            "match": "(^|[^a-z0-9])(akilli[^a-z0-9]+saat[a-z]*|saat[a-z]*|smartwatch[a-z]*|smart[^a-z0-9]+watch[a-z]*|watch|uhr)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*)($|[^a-z0-9])"
+            "match": "(^|[^a-z0-9])(akilli[^a-z0-9]+saat[a-z]*|saat[a-z]*|smartwatch[a-z]*|smart[^a-z0-9]+watch[a-z]*|watch|uhr)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*|funda[a-z]*)($|[^a-z0-9])"
           },
           {
             "tag": "post_marker",
-            "match": "(^|[^a-z0-9])(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+            "match": "(^|[^a-z0-9])(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*|funda[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
           },
           {
             "tag": "pre_marker",
-            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*)($|[^a-z0-9])"
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*|funda[a-z]*)($|[^a-z0-9])"
           },
           {
             "tag": "compound",
@@ -1204,15 +1224,15 @@
         "clauses": [
           {
             "tag": "type_adjacent",
-            "match": "(^|[^a-z0-9])(laptop[a-z]*|dizustu[a-z]*|bilgisayar[a-z]*|notebook[a-z]*|computer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*)($|[^a-z0-9])"
+            "match": "(^|[^a-z0-9])(laptop[a-z]*|dizustu[a-z]*|bilgisayar[a-z]*|notebook[a-z]*|computer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*|funda[a-z]*)($|[^a-z0-9])"
           },
           {
             "tag": "post_marker",
-            "match": "(^|[^a-z0-9])(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+            "match": "(^|[^a-z0-9])(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*|funda[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
           },
           {
             "tag": "pre_marker",
-            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*)($|[^a-z0-9])"
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*|funda[a-z]*)($|[^a-z0-9])"
           },
           {
             "tag": "compound",
@@ -1377,6 +1397,46 @@
         ]
       },
       {
+        "rule_id": "builtin:laptop:decal",
+        "type_id": "laptop",
+        "class_id": "decal",
+        "class_kind": "accessory",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(laptop[a-z]*|dizustu[a-z]*|bilgisayar[a-z]*|notebook[a-z]*|computer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(decal[a-z]*|self[^a-z0-9]+adhesive[a-z]*|water[^a-z0-9]+bottle[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(decal[a-z]*|self[^a-z0-9]+adhesive[a-z]*|water[^a-z0-9]+bottle[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(decal[a-z]*|self[^a-z0-9]+adhesive[a-z]*|water[^a-z0-9]+bottle[a-z]*)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:laptop:holder",
+        "type_id": "laptop",
+        "class_id": "holder",
+        "class_kind": "accessory",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(laptop[a-z]*|dizustu[a-z]*|bilgisayar[a-z]*|notebook[a-z]*|computer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(telefon[^a-z0-9]+tutucu[a-z]*|phone[^a-z0-9]+holder|phone[^a-z0-9]+holders|car[^a-z0-9]+holder|car[^a-z0-9]+holders|handyhalterung[a-z]*|tutucu[a-z]*|holder[a-z]*|stand[a-z]*|mount[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(telefon[^a-z0-9]+tutucu[a-z]*|phone[^a-z0-9]+holder|phone[^a-z0-9]+holders|car[^a-z0-9]+holder|car[^a-z0-9]+holders|handyhalterung[a-z]*|tutucu[a-z]*|holder[a-z]*|stand[a-z]*|mount[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(telefon[^a-z0-9]+tutucu[a-z]*|phone[^a-z0-9]+holder|phone[^a-z0-9]+holders|car[^a-z0-9]+holder|car[^a-z0-9]+holders|handyhalterung[a-z]*|tutucu[a-z]*|holder[a-z]*|stand[a-z]*|mount[a-z]*)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
         "rule_id": "builtin:vacuum:filter",
         "type_id": "vacuum",
         "class_id": "filter",
@@ -1488,15 +1548,15 @@
         "clauses": [
           {
             "tag": "type_adjacent",
-            "match": "(^|[^a-z0-9])(supurge[a-z]*|vacuum[a-z]*|staubsauger[a-z]*|saugroboter[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(mop[^a-z0-9]+pad[a-z]*|mop[^a-z0-9]+cloth[a-z]*|mop[^a-z0-9]+bez[a-z]*|roller[a-z]*|water[^a-z0-9]+tank[a-z]*|su[^a-z0-9]+tank[a-z]*|hepa)($|[^a-z0-9])"
+            "match": "(^|[^a-z0-9])(supurge[a-z]*|vacuum[a-z]*|staubsauger[a-z]*|saugroboter[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(mop[^a-z0-9]+pad[a-z]*|mop[^a-z0-9]+cloth[a-z]*|mop[^a-z0-9]+bez[a-z]*|roller[a-z]*|water[^a-z0-9]+tank[a-z]*|su[^a-z0-9]+tank[a-z]*|hepa|solenoid[a-z]*|brazed[a-z]*|stimulator[a-z]*|vibrator[a-z]*|suction[^a-z0-9]+cup[a-z]*)($|[^a-z0-9])"
           },
           {
             "tag": "post_marker",
-            "match": "(^|[^a-z0-9])(mop[^a-z0-9]+pad[a-z]*|mop[^a-z0-9]+cloth[a-z]*|mop[^a-z0-9]+bez[a-z]*|roller[a-z]*|water[^a-z0-9]+tank[a-z]*|su[^a-z0-9]+tank[a-z]*|hepa)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+            "match": "(^|[^a-z0-9])(mop[^a-z0-9]+pad[a-z]*|mop[^a-z0-9]+cloth[a-z]*|mop[^a-z0-9]+bez[a-z]*|roller[a-z]*|water[^a-z0-9]+tank[a-z]*|su[^a-z0-9]+tank[a-z]*|hepa|solenoid[a-z]*|brazed[a-z]*|stimulator[a-z]*|vibrator[a-z]*|suction[^a-z0-9]+cup[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
           },
           {
             "tag": "pre_marker",
-            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(mop[^a-z0-9]+pad[a-z]*|mop[^a-z0-9]+cloth[a-z]*|mop[^a-z0-9]+bez[a-z]*|roller[a-z]*|water[^a-z0-9]+tank[a-z]*|su[^a-z0-9]+tank[a-z]*|hepa)($|[^a-z0-9])"
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(mop[^a-z0-9]+pad[a-z]*|mop[^a-z0-9]+cloth[a-z]*|mop[^a-z0-9]+bez[a-z]*|roller[a-z]*|water[^a-z0-9]+tank[a-z]*|su[^a-z0-9]+tank[a-z]*|hepa|solenoid[a-z]*|brazed[a-z]*|stimulator[a-z]*|vibrator[a-z]*|suction[^a-z0-9]+cup[a-z]*)($|[^a-z0-9])"
           }
         ]
       },
@@ -1548,19 +1608,39 @@
         "clauses": [
           {
             "tag": "type_adjacent",
-            "match": "(^|[^a-z0-9])(powerbank[a-z]*|power[^a-z0-9]+bank[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*)($|[^a-z0-9])"
+            "match": "(^|[^a-z0-9])(powerbank[a-z]*|power[^a-z0-9]+bank[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*|funda[a-z]*)($|[^a-z0-9])"
           },
           {
             "tag": "post_marker",
-            "match": "(^|[^a-z0-9])(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+            "match": "(^|[^a-z0-9])(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*|funda[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
           },
           {
             "tag": "pre_marker",
-            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*)($|[^a-z0-9])"
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*|funda[a-z]*)($|[^a-z0-9])"
           },
           {
             "tag": "compound",
             "match": "(^|[^a-z0-9])(powerbank)[a-z]*(hulle)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:powerbank:pb_bag",
+        "type_id": "powerbank",
+        "class_id": "pb_bag",
+        "class_kind": "accessory",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(powerbank[a-z]*|power[^a-z0-9]+bank[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(storage[^a-z0-9]+bag[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(storage[^a-z0-9]+bag[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(storage[^a-z0-9]+bag[a-z]*)($|[^a-z0-9])"
           }
         ]
       },
@@ -1596,15 +1676,15 @@
         "clauses": [
           {
             "tag": "type_adjacent",
-            "match": "(^|[^a-z0-9])(parfum[a-z]*|perfume[a-z]*|fragrance[a-z]*|cologne[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(sise[a-z]*|bottle[a-z]*|atomizer[a-z]*|atomiser[a-z]*|flakon[a-z]*|zerstauber[a-z]*)($|[^a-z0-9])"
+            "match": "(^|[^a-z0-9])(parfum[a-z]*|perfume[a-z]*|fragrance[a-z]*|cologne[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(sise[a-z]*|bottle[a-z]*|atomizer[a-z]*|atomiser[a-z]*|flakon[a-z]*|zerstauber[a-z]*|dispenser[a-z]*|syringe[a-z]*|cosmetic[^a-z0-9]+container[a-z]*)($|[^a-z0-9])"
           },
           {
             "tag": "post_marker",
-            "match": "(^|[^a-z0-9])(sise[a-z]*|bottle[a-z]*|atomizer[a-z]*|atomiser[a-z]*|flakon[a-z]*|zerstauber[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+            "match": "(^|[^a-z0-9])(sise[a-z]*|bottle[a-z]*|atomizer[a-z]*|atomiser[a-z]*|flakon[a-z]*|zerstauber[a-z]*|dispenser[a-z]*|syringe[a-z]*|cosmetic[^a-z0-9]+container[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
           },
           {
             "tag": "pre_marker",
-            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(sise[a-z]*|bottle[a-z]*|atomizer[a-z]*|atomiser[a-z]*|flakon[a-z]*|zerstauber[a-z]*)($|[^a-z0-9])"
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(sise[a-z]*|bottle[a-z]*|atomizer[a-z]*|atomiser[a-z]*|flakon[a-z]*|zerstauber[a-z]*|dispenser[a-z]*|syringe[a-z]*|cosmetic[^a-z0-9]+container[a-z]*)($|[^a-z0-9])"
           }
         ]
       },
@@ -1616,15 +1696,15 @@
         "clauses": [
           {
             "tag": "type_adjacent",
-            "match": "(^|[^a-z0-9])(koltuk[a-z]*|kanepe[a-z]*|sofa[a-z]*|couch[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(ortu[a-z]*|slipcover[a-z]*|cover|covers|bezug[a-z]*|husse[a-z]*)($|[^a-z0-9])"
+            "match": "(^|[^a-z0-9])(koltuk[a-z]*|kanepe[a-z]*|sofa[a-z]*|couch[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(ortu[a-z]*|slipcover[a-z]*|cover|covers|bezug[a-z]*|husse[a-z]*|pillowcase[a-z]*|bedspread[a-z]*|quilt[a-z]*|mural[a-z]*|wallpaper[a-z]*|background[^a-z0-9]+wall[a-z]*)($|[^a-z0-9])"
           },
           {
             "tag": "post_marker",
-            "match": "(^|[^a-z0-9])(ortu[a-z]*|slipcover[a-z]*|cover|covers|bezug[a-z]*|husse[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+            "match": "(^|[^a-z0-9])(ortu[a-z]*|slipcover[a-z]*|cover|covers|bezug[a-z]*|husse[a-z]*|pillowcase[a-z]*|bedspread[a-z]*|quilt[a-z]*|mural[a-z]*|wallpaper[a-z]*|background[^a-z0-9]+wall[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
           },
           {
             "tag": "pre_marker",
-            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(ortu[a-z]*|slipcover[a-z]*|cover|covers|bezug[a-z]*|husse[a-z]*)($|[^a-z0-9])"
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(ortu[a-z]*|slipcover[a-z]*|cover|covers|bezug[a-z]*|husse[a-z]*|pillowcase[a-z]*|bedspread[a-z]*|quilt[a-z]*|mural[a-z]*|wallpaper[a-z]*|background[^a-z0-9]+wall[a-z]*)($|[^a-z0-9])"
           }
         ]
       },
@@ -1809,6 +1889,26 @@
           {
             "tag": "pre_marker",
             "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(filtre[a-z]*|filter[a-z]*)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:camera:camera_repair",
+        "type_id": "camera",
+        "class_id": "camera_repair",
+        "class_kind": "part",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(kamera[a-z]*|camera[a-z]*|fotograf[^a-z0-9]+makine[a-z]*|fotograf[^a-z0-9]+makina[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(repair[^a-z0-9]+part[a-z]*|flex[^a-z0-9]+cable[a-z]*|damping[^a-z0-9]+cushion[a-z]*|arca|sticker[a-z]*|skin|gimbal[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(repair[^a-z0-9]+part[a-z]*|flex[^a-z0-9]+cable[a-z]*|damping[^a-z0-9]+cushion[a-z]*|arca|sticker[a-z]*|skin|gimbal[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(repair[^a-z0-9]+part[a-z]*|flex[^a-z0-9]+cable[a-z]*|damping[^a-z0-9]+cushion[a-z]*|arca|sticker[a-z]*|skin|gimbal[a-z]*)($|[^a-z0-9])"
           }
         ]
       },
