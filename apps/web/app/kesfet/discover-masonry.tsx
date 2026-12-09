@@ -4,9 +4,6 @@ import type { MouseEvent, ReactNode } from "react";
 import { MasonryGrid } from "../lib/masonry/masonry-grid.tsx";
 import { trackEvent } from "../lib/track-event.ts";
 
-/** Görsel üstündeki bilgi panelinin ürünü örtmemesi için alt pay (ürün yüksekliğinin oranı). */
-const INFO_PANEL_RESERVE = 0.16;
-
 /**
  * Keşfet ızgarası: ortak `MasonryGrid` (karar 0254) + yalnızca etkileşim türünü
  * gönderen tıklama olayı (karar 0219; hangi ürün olduğu gönderilmez).
@@ -28,7 +25,6 @@ export function DiscoverMasonry({
     <MasonryGrid
       labelledBy={labelledBy}
       variant={variant}
-      reserveBottom={INFO_PANEL_RESERVE}
       {...(trackClicks
         ? {
             onClick: (event: MouseEvent<HTMLUListElement>) => {

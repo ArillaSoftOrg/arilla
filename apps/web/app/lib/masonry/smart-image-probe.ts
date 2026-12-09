@@ -17,9 +17,11 @@ export interface SmartEntry {
   ratio: number;
   /** Ürün kutusu [x, y, w, h] ya da `null` (güvenli analiz sonucu yok). */
   box: [number, number, number, number] | null;
+  /** Arka planın göreli parlaklığı 0..1 (yalnız `box` varken anlamlı). */
+  lum?: number;
 }
 
-const STORAGE_KEY = "arilla.smartimg.v1";
+const STORAGE_KEY = "arilla.smartimg.v2";
 const MAX_STORED = 400;
 const SAMPLE_SIZE = 96;
 const LOAD_TIMEOUT_MS = 8000;
@@ -82,12 +84,11 @@ export function getCachedEntry(src: string): SmartEntry | undefined {
   if (hit) return hit;
   const row = loadStore()[key];
   if (!row || !Number.isFinite(row[0]) || row[0] <= 0) return undefined;
+  const hasBox = row.length >= 5 && row.slice(1, 5).every(Number.isFinite);
   const entry: SmartEntry = {
     ratio: row[0],
-    box:
-      row.length >= 5 && row.slice(1, 5).every(Number.isFinite)
-        ? [row[1] as number, row[2] as number, row[3] as number, row[4] as number]
-        : null,
+    box: hasBox ? [row[1] as number, row[2] as number, row[3] as number, row[4] as number] : null,
+    ...(hasBox && Number.isFinite(row[5]) ? { lum: row[5] as number } : {}),
   };
   memory.set(key, entry);
   return entry;
@@ -105,6 +106,7 @@ function remember(src: string, entry: SmartEntry) {
         round3(entry.box[1]),
         round3(entry.box[2]),
         round3(entry.box[3]),
+        round3(entry.lum ?? 1),
       ]
     : [round3(entry.ratio)];
   persistSoon();
@@ -202,6 +204,7 @@ export function analyzeImage(cacheKey: string, loadUrl: string): Promise<SmartEn
         ratio: image.naturalWidth / image.naturalHeight,
         box:
           result.kind === "crop" ? [result.box.x, result.box.y, result.box.w, result.box.h] : null,
+        ...(result.kind === "crop" ? { lum: result.backgroundLuminance } : {}),
       };
       remember(cacheKey, entry);
       return entry;

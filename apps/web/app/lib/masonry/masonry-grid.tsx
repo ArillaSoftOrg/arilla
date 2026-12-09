@@ -2,53 +2,35 @@
 
 import { type MouseEventHandler, type ReactNode, useCallback, useEffect, useRef } from "react";
 import styles from "./masonry-grid.module.css";
-import { type Frame, fallbackFrame, frameImageStyle, planFrame } from "./smart-image-frame.ts";
-import { analyzeImage, getCachedEntry } from "./smart-image-probe.ts";
+import { placeShortestFirst } from "./masonry-placement.ts";
+import type { FrameOptions } from "./smart-image-frame.ts";
+import { evaluateInfo, isMediaSettled, MEDIA_SELECTOR, useSmartMedia } from "./use-smart-media.ts";
 
 /** `grid-auto-rows` ile aynı olmalı (masonry-grid.module.css). */
 const ROW_UNIT = 2;
-const MEDIA_SELECTOR = "[data-smart-media]";
-const IMG_PROPS = ["position", "width", "height", "left", "top", "maxWidth", "objectFit"] as const;
+const FRAME_OPTIONS: FrameOptions = {};
 
-function applyFrame(media: HTMLElement, img: HTMLImageElement, frame: Frame) {
-  media.style.aspectRatio = String(frame.ratio);
-  media.dataset.fit = frame.fit;
-  if (frame.box) {
-    const s = frameImageStyle(frame.box);
-    img.style.position = "absolute";
-    img.style.maxWidth = "none";
-    img.style.objectFit = "fill"; // kutu oranı = çerçeve oranı: esneme yok
-    img.style.width = s.width;
-    img.style.height = s.height;
-    img.style.left = s.left;
-    img.style.top = s.top;
-    media.dataset.smart = "crop";
-  } else {
-    for (const prop of IMG_PROPS) img.style[prop] = "";
-    media.dataset.smart = "natural";
-  }
-}
-
-function cacheKeyOf(img: HTMLImageElement): string {
-  return img.getAttribute("src") ?? img.currentSrc;
+function columnCountOf(list: HTMLElement): number {
+  const tracks = getComputedStyle(list).gridTemplateColumns;
+  const count = tracks && tracks !== "none" ? tracks.trim().split(/\s+/).length : 1;
+  return Math.max(1, count);
 }
 
 /**
- * Ortak masonry (Keşfet + sohbet): `<li>` çocukları CSS grid'de soldan sağa akar,
- * ölçülen kart yüksekliğine göre `grid-row-end: span N` alır; DOM sırası mantıksal
- * sıradır (Tab/ekran okuyucu = okuma sırası). Kartlar sunucu bileşeni kalabilir.
+ * Ortak masonry (Keşfet + sohbet): "en kısa sütun önce" yerleşimi (karar 0262). `<li>`
+ * çocukları DOM sırasıyla işlenir (öneri sırası korunur; Tab/ekran okuyucu = okuma
+ * sırası), her biri o anki en kısa sütuna `grid-column` + `grid-row` ile konur.
+ * Kararlılık: görseli yüklenip çerçevelenmiş kartlar (baştan itibaren kesintisiz önek)
+ * sütununa kilitlenir; sonradan eklenen kartlar mevcut kartları kaydırmaz. Sütun sayısı
+ * değişirse kilitler açılır. JS yokken CSS grid kartları doğal yükseklikte akıtır.
  *
- * Akıllı ürün görseli: `data-smart-media` işaretli kutudaki `<img>` yüklenince doğal
- * oranı uygulanır; ardından (yalnız CORS izin verirse) ürün sınırı analiz edilip
- * ürünü kesmeden kontrollü kırpma uygulanır. Analiz olmazsa orijinal görsel kalır.
- * Önbellekli görseller ilk boyamadan önce çerçevelenir (CLS yok).
+ * Akıllı ürün görseli ve bilgi katmanı kipi: `use-smart-media.ts`.
  */
 export function MasonryGrid({
   children,
   labelledBy,
   id,
   variant = "page",
-  reserveBottom = 0,
   onClick,
 }: {
   children: ReactNode;
@@ -57,8 +39,6 @@ export function MasonryGrid({
   id?: string;
   /** `page`: sayfa genişliğine göre 2/3/4/5 sütun; `fluid`: kapsayıcı genişliğine göre. */
   variant?: "page" | "fluid";
-  /** Görsel üstü bilgi paneli için alt pay (ürün yüksekliğinin oranı). */
-  reserveBottom?: number;
   onClick?: MouseEventHandler<HTMLUListElement>;
 }) {
   const listRef = useRef<HTMLUListElement>(null);
@@ -66,51 +46,44 @@ export function MasonryGrid({
   const layout = useCallback(() => {
     const list = listRef.current;
     if (!list) return;
-    for (const item of list.children) {
-      const li = item as HTMLElement;
-      const card = li.firstElementChild as HTMLElement | null;
-      if (!card) continue;
-      const gap = Number.parseFloat(getComputedStyle(li).paddingBlockEnd) || 0;
-      li.style.gridRowEnd = `span ${Math.ceil((card.getBoundingClientRect().height + gap) / ROW_UNIT)}`;
+    const columns = columnCountOf(list);
+    if (list.dataset.cols !== String(columns)) {
+      for (const li of list.children) delete (li as HTMLElement).dataset.col;
+      list.dataset.cols = String(columns);
     }
+    const items = [...list.children] as HTMLElement[];
+    const cards = items.map((li) => li.firstElementChild as HTMLElement | null);
+    for (const card of cards) {
+      const media = card?.querySelector<HTMLElement>(MEDIA_SELECTOR);
+      if (media) evaluateInfo(media);
+    }
+    const sized = items.map((li, i) => {
+      const gap = Number.parseFloat(getComputedStyle(li).paddingBlockEnd) || 0;
+      const height = (cards[i]?.getBoundingClientRect().height ?? 0) + gap;
+      return {
+        li,
+        height,
+        locked: li.dataset.col === undefined ? undefined : Number(li.dataset.col),
+      };
+    });
+    const placed = placeShortestFirst(
+      sized.map(({ height, locked }) => ({ height, lockedColumn: locked })),
+      columns,
+    );
+    let prefixSettled = true;
+    sized.forEach(({ li, height }, i) => {
+      const place = placed[i];
+      if (!place) return;
+      li.style.gridColumn = String(place.column + 1);
+      li.style.gridRow = `${Math.ceil(place.top / ROW_UNIT) + 1} / span ${Math.max(1, Math.ceil(height / ROW_UNIT))}`;
+      prefixSettled = prefixSettled && isMediaSettled(li);
+      if (prefixSettled) li.dataset.col = String(place.column);
+      else delete li.dataset.col;
+    });
     list.dataset.masonry = "ready";
   }, []);
 
-  const process = useCallback(
-    (img: HTMLImageElement) => {
-      const media = img.closest<HTMLElement>(MEDIA_SELECTOR);
-      if (!media) return;
-      const opts = { reserveBottom };
-      const key = cacheKeyOf(img);
-      const cached = key ? getCachedEntry(key) : undefined;
-      const naturalRatio =
-        img.naturalWidth > 0 && img.naturalHeight > 0
-          ? img.naturalWidth / img.naturalHeight
-          : cached?.ratio;
-      if (!naturalRatio) return;
-      const planFor = (entry: NonNullable<typeof cached>) =>
-        planFrame(
-          entry.box
-            ? {
-                kind: "crop",
-                box: { x: entry.box[0], y: entry.box[1], w: entry.box[2], h: entry.box[3] },
-                foregroundShare: 1,
-              }
-            : null,
-          naturalRatio,
-          opts,
-        );
-      applyFrame(media, img, cached ? planFor(cached) : fallbackFrame(naturalRatio, opts));
-      layout();
-      if (cached || !img.complete || img.naturalWidth === 0) return;
-      void analyzeImage(key, img.currentSrc || img.src).then((entry) => {
-        if (!entry || !img.isConnected) return;
-        applyFrame(media, img, planFor(entry));
-        layout();
-      });
-    },
-    [layout, reserveBottom],
-  );
+  const onLoadCapture = useSmartMedia(listRef, FRAME_OPTIONS, layout);
 
   useEffect(() => {
     const list = listRef.current;
@@ -118,7 +91,6 @@ export function MasonryGrid({
     const observed = new WeakSet<Element>();
     const resizeObserver =
       typeof ResizeObserver === "undefined" ? null : new ResizeObserver(layout);
-
     const scan = () => {
       for (const li of list.children) {
         const card = li.firstElementChild;
@@ -127,28 +99,29 @@ export function MasonryGrid({
           resizeObserver?.observe(card);
         }
       }
-      // Hidrasyondan önce yüklenmiş görseller `load` olayını kaçırmış olabilir; önbellekli olanlar hemen çerçevelenir.
-      for (const img of list.querySelectorAll<HTMLImageElement>(`${MEDIA_SELECTOR} img`)) {
-        if (img.dataset.smartSeen === "1") continue;
-        if (img.complete && img.naturalWidth > 0) {
-          img.dataset.smartSeen = "1";
-          process(img);
-        } else if (getCachedEntry(cacheKeyOf(img))) {
-          process(img);
-        }
-      }
       layout();
     };
-
     scan();
-    // "Tümünü gör" gibi sonradan eklenen kartlar.
+    // Sütun sayısı kapsayıcı genişliğiyle değişir; yalnız genişlik değişimi yeniden yerleştirir
+    // (liste yüksekliği yerleşimle değişir, o tetik döngü kurmasın).
+    let lastWidth = list.clientWidth;
+    const widthObserver =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(() => {
+            if (list.clientWidth === lastWidth) return;
+            lastWidth = list.clientWidth;
+            layout();
+          });
+    widthObserver?.observe(list);
     const mutations = typeof MutationObserver === "undefined" ? null : new MutationObserver(scan);
     mutations?.observe(list, { childList: true });
     return () => {
       resizeObserver?.disconnect();
+      widthObserver?.disconnect();
       mutations?.disconnect();
     };
-  }, [layout, process]);
+  }, [layout]);
 
   return (
     <div className={variant === "fluid" ? styles.wrap : undefined}>
@@ -160,13 +133,7 @@ export function MasonryGrid({
         className={`${styles.grid} ${variant === "fluid" ? styles.fluid : styles.page}`}
         aria-labelledby={labelledBy}
         {...(onClick ? { onClick } : {})}
-        onLoadCapture={(event) => {
-          const img = event.target;
-          if (img instanceof HTMLImageElement && img.closest(MEDIA_SELECTOR)) {
-            img.dataset.smartSeen = "1";
-            process(img);
-          }
-        }}
+        onLoadCapture={onLoadCapture}
       >
         {children}
       </ul>

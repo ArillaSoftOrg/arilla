@@ -94,7 +94,7 @@ describe("analyzeProductBounds", () => {
 
 describe("planFrame", () => {
   const crop = (x: number, y: number, w: number, h: number) =>
-    ({ kind: "crop", box: { x, y, w, h }, foregroundShare: 0.3 }) as const;
+    ({ kind: "crop", box: { x, y, w, h }, foregroundShare: 0.3, backgroundLuminance: 1 }) as const;
 
   it("sonuç yoksa orijinal görseli doğal oranda korur", () => {
     expect(planFrame(null, 1)).toEqual({ ratio: 1, box: null, fit: "cover" });

@@ -23,7 +23,7 @@ export interface PixelBuffer {
 }
 
 export type BoundsResult =
-  | { kind: "crop"; box: Box; foregroundShare: number }
+  | { kind: "crop"; box: Box; foregroundShare: number; backgroundLuminance: number }
   | { kind: "none"; reason: "empty" | "complex-background" | "no-pixels" };
 
 /** Arka plana bu uzaklıktan (RGB öklid) yakın piksel "arka plan" sayılır. */
@@ -144,5 +144,7 @@ export function analyzeProductBounds(pixels: PixelBuffer): BoundsResult {
     kind: "crop",
     box: { x: x0 / width, y: y0 / height, w: (x1 + 1 - x0) / width, h: (y1 + 1 - y0) / height },
     foregroundShare: foreground / (width * height),
+    // Kenar halkasının (arka planın) göreli parlaklığı: bilgi katmanı metin rengi bundan seçilir.
+    backgroundLuminance: (0.2126 * bgR + 0.7152 * bgG + 0.0722 * bgB) / 255,
   };
 }
