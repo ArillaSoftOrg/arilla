@@ -29,4 +29,6 @@ sınıflandırıcı ve doğruluğu belirsiz. (4) Tüm kataloğu ilk koşuda dene
 geçen ürünler; sonuç ölçülmeden genişletilmez.
 
 **Açık.** Üretimde migration ve toplu koşu kullanıcı onayı ister (CLAUDE.md üretim güvenliği). Okuma yolu
-(`TITLE_AUDIT_MODE=off|shadow|on`, varsayılan `off`) ayrı PR'dır.
+`TITLE_AUDIT_MODE=off|on` (varsayılan `off`) ile açılır.
+
+**Okuma yolu.** Yalnızca `SEARCH_RULES_MODE=on`, sorgu kipi `main` ve baş tür `TITLE_AUDIT_DEVICE_TYPES` içinde (şimdilik yalnız `laptop`; "main" = bitmiş cihaz, klavye/fare gibi çevre birimi türlerinde anlamsız) iken. Satır yoksa, `title_hash` bayatsa ya da güven < 0,8 ise etki yok. Denetimin ana ürün değil dediği ürün kademe 2 olur (`GREATEST` ile kural kademesinin üstüne); havuzda ≥10 ana ürün varsa elenir, yoksa sona iner (0225 koşullu eleme ile aynı). Aday kümesi değişmez (yalnız sıralama/eleme), bu yüzden aday kotasını boşa harcayan ürünler kalır.

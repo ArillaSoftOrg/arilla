@@ -5,11 +5,11 @@
  * `looksLikeAccessory`, `accessoryTitleDemotionPattern`). `on`: kural seti plani; metin yolu `ruleSqlFor`,
  * anlamsal/hybrid yolu `accessoryGuardFor` kullanir; ikisi ayni desenlerden uretilir.
  */
-import type { SQL } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 import { looksLikeAccessory, queryWantsAccessory } from "../semantic/accessory-guard.ts";
 import { BUILTIN_RULE_SNAPSHOT } from "./builtin.ts";
 import { stripPatternOf, titleOutcome } from "./classify.ts";
-import { type SearchRulesMode, searchRulesMode } from "./config.ts";
+import { type SearchRulesMode, searchRulesMode, titleAuditMode } from "./config.ts";
 import { type PlanOptions, planQuery } from "./plan.ts";
 import { clausesPredicate, rankExpr, ruleHeadExpr } from "./sql.ts";
 import type { QueryRulePlan, RuleSnapshot } from "./types.ts";
@@ -125,3 +125,35 @@ export function ruleSplitPredicate(rules: RuleSql): SQL | null {
 export function ruleRankExpr(rules: RuleSql): SQL {
   return rankExpr(rules.head, rules.plan.demote, rules.plan.conditional, rules.plan.splitGate);
 }
+
+/**
+ * Bas turu TAM CIHAZ olan sorgu turleri: denetim yalniz bunlarda ana urun testi sayilir (karar 0261).
+ * "main" = bitmis cihazin kendisi; klavye/fare gibi cevre birimi turlerinde "main" anlamsizdir, o yuzden
+ * onlar (ve olculmeyen turler) listeye girmez. Yeni tur eklemek once olcum ister.
+ */
+export const TITLE_AUDIT_DEVICE_TYPES: ReadonlySet<string> = new Set(["laptop"]);
+/** Bu guvenin altindaki denetim sonucu yok sayilir. */
+export const TITLE_AUDIT_MIN_CONFIDENCE = 0.8;
+
+/**
+ * Denetime gore ana urun degil (parca/aksesuar/diger) ise 2 (kosullu eleme kademesi), degilse 0.
+ * Satir yoksa, baslik denetimden sonra degistiyse (md5) ya da guven dusukse 0: denetimsiz urun
+ * davranisi degismez. `TITLE_AUDIT_MODE=on`, kural kipi `main` ve bas tur listedeyse; aksi halde null.
+ */
+export function titleAuditRankExpr(
+  rules: RuleSql,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): SQL | null {
+  if (titleAuditMode(env) !== "on") return null;
+  if (rules.plan.mode !== "main" || rules.plan.headType === null) return null;
+  if (!TITLE_AUDIT_DEVICE_TYPES.has(rules.plan.headType)) return null;
+  return sql`(CASE WHEN EXISTS (
+      SELECT 1 FROM product_title_type tt
+      WHERE tt.product_id = p.id AND tt.product_role <> 'main'
+        AND tt.type_confidence >= ${TITLE_AUDIT_MIN_CONFIDENCE}
+        AND tt.title_hash = md5(p.title)
+    ) THEN 2 ELSE 0 END)::int`;
+}
+
+/** Denetim kademe-2'sini eleyebilmek icin havuzda en az bu kadar ana urun (kural motoruyla ayni esik). */
+export const TITLE_AUDIT_MIN_MAIN_IN_POOL = 10;
