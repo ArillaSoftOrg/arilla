@@ -31,7 +31,7 @@ const state = vi.hoisted(() => ({
   cookies: new Map<string, string>(),
 }));
 
-const spies = vi.hoisted(() => ({ getDatabase: 0, getDiscoverySlots: 0 }));
+const spies = vi.hoisted(() => ({ getDatabase: 0, getHomeDiscoverFeed: 0 }));
 
 vi.mock("next/headers", () => ({
   cookies: async () => ({
@@ -92,9 +92,9 @@ vi.mock("@arilla/core", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@arilla/core")>();
   return {
     ...actual,
-    getDiscoverySlots: (...args: Parameters<typeof actual.getDiscoverySlots>) => {
-      spies.getDiscoverySlots += 1;
-      return actual.getDiscoverySlots(...args);
+    getHomeDiscoverFeed: (...args: Parameters<typeof actual.getHomeDiscoverFeed>) => {
+      spies.getHomeDiscoverFeed += 1;
+      return actual.getHomeDiscoverFeed(...args);
     },
   };
 });
@@ -165,7 +165,7 @@ beforeEach(() => {
   vi.stubEnv("PRODUCT_ACCESS", "");
   state.cookies.clear();
   spies.getDatabase = 0;
-  spies.getDiscoverySlots = 0;
+  spies.getHomeDiscoverFeed = 0;
   as(null);
 });
 
@@ -377,20 +377,23 @@ describe("servis güvenliği", () => {
     const { SUBPAGE_SECTION_LINKS } = await import("./home-footer-groups.ts");
     await PublicSiteShell({ links: SUBPAGE_SECTION_LINKS, children: null });
     expect(spies.getDatabase).toBe(0);
-    expect(spies.getDiscoverySlots).toBe(0);
+    expect(spies.getHomeDiscoverFeed).toBe(0);
   });
 
   it("girişli kullanıcıda yalnızca oturum doğrulaması; keşif sorgusu yok", async () => {
     as("user");
     await landingMarkup();
-    expect(spies.getDiscoverySlots).toBe(0);
+    expect(spies.getHomeDiscoverFeed).toBe(0);
   });
 
   it("ürün açıkken (karşılaştırma) keşif sorgusu çalışır", async () => {
     vi.stubEnv("PRODUCT_ACCESS", "open");
+    // Havuz süreç içinde önbelleklenir; önceki bir test doldurduysa sorgu atlanırdı.
+    const { resetHomeDiscoverFeedCacheForTests } = await import("./home-discover-feed.ts");
+    resetHomeDiscoverFeedCacheForTests();
     const { default: HomePage } = await import("./page.tsx");
     await HomePage();
-    expect(spies.getDiscoverySlots).toBe(1);
+    expect(spies.getHomeDiscoverFeed).toBe(1);
   });
 });
 
