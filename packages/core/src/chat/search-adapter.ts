@@ -27,6 +27,7 @@ import { foldTurkish } from "../search/normalize.ts";
 import { parseQueryText } from "../search/parse-query.ts";
 import { prepareSearchFilters, serveSemantic } from "../search/search-domain.ts";
 import { scheduleSemanticShadow } from "../search/semantic/shadow.ts";
+import { normalizeParsedForSearch } from "../search/spelling/apply.ts";
 import type { QueryFilters, QueryObject, SortMode } from "../search/types.ts";
 import type { SearchIntent } from "./contract.ts";
 import { isChatContextV2Enabled } from "./interpreter.ts";
@@ -174,6 +175,9 @@ export async function searchByIntent(
     );
     if (v2?.applied) parsed = v2.parsed;
   }
+  // Karar 0172 (plan A3c): ana sayfayla ayni yazim duzeltmesi. Bayrak kapaliysa/golgedeyse `parsed`
+  // aynen doner; acikken duzeltme slota ALTERNATIF eklenir (onbellege yazilmaz), hata aramayi bozmaz.
+  parsed = await normalizeParsedForSearch(db, parsed);
   const timeoutMs = Math.max(1, Math.floor(options.timeoutMs ?? INTENT_SEARCH_TIMEOUT_MS));
   let outcome: FallbackSearchOutcome;
   try {
