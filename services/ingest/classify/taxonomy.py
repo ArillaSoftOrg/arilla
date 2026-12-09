@@ -39,7 +39,7 @@ from dataclasses import dataclass
 #: 8: HB kor etiketleme (286 urun) duzeltmeleri: bebek bezi markalari + islak havlu, IKEA ev
 #: urunu yan kelime dislamalari, "pelu" kok hatasi, spor ayakkabi modelleri, wifi adaptoru,
 #: akvaryum/notebook/hiking/damatlik/magsafe yan kelime dislamalari, dermokozmetik markalari.
-RULE_VERSION = 10
+RULE_VERSION = 11
 
 #: Bu guvenin altindaki karar urune YAZILMAZ; urun 'review' ile bekler.
 APPLY_MIN_CONFIDENCE = 80
@@ -1477,8 +1477,51 @@ def _tune_v10(rules: tuple[Rule, ...]) -> tuple[Rule, ...]:
     return tuple(out)
 
 
+# Surum 11: HB ucuncu taze kor etiketleme olcumu (150 urun, kural 10 = %75,3; atananlarda %90,4)
+# sonrasi: buyuk ev aletleri, TV, mobilya, monitor/bellek, aydinlatma, oyun aksesuari.
+_NOT_PRODUCT = ("yedek*", "filtre*", "uyumlu", "icin", "tuy*", "pati*", "torba*", "topu*",
+    "deterjan*", "hortum*", "aksesuar*", "oyuncak*", "kilif*", "temizleyici*")
+_V11_RULES: tuple[Rule, ...] = (
+    R("ev-yasam/ev-aletleri", 88,
+      ("camasir makinesi", "bulasik makinesi", "ankastre*", "no frost*", "nofrost*",
+       "kombi no frost"),
+      _NOT_PRODUCT),
+    R("ev-yasam/ev-aletleri/kucuk-ev-aletleri", 94,
+      ("cay makinesi", "cay makineleri", "cay otomati*", "cay demleme*"),
+      _NOT_PRODUCT + ("kasik*", "bardak*")),
+    R("elektronik/tv-goruntu", 88, ("qled*", "oled tv", "led tv", "smart tv", "televizyon*"),
+      _NOT_PRODUCT + ("ekran koruyucu*", "aski*", "stand*", "duvar*", "koruyucu*", "tutucu*")),
+    R("ev-yasam/mobilya", 90,
+      ("baza*", "kose takimi*", "sandikli*", "kitaplik*", "tv sehpasi*", "ayakkabilik*"),
+      ("bahce*", "balkon*", "kamp*", "oyuncak*", "bebek*", "cocuk*", "kilif*", "ikea", "laptop")),
+    R("elektronik/bilgisayar", 94, ("freesync*", "uhd monitor*", "qhd monitor*", "curved monitor*"),
+      ("kol*", "stand*", "aski*", "aparat*", "kilif*", "tv", "laptop", "notebook")),
+    R("elektronik/bilgisayar/bilesen", 88, ("sodimm*", "so dimm*", "ddr4 bellek*", "ddr5 bellek*"),
+      ("ssd", "intel", "ryzen", "laptop", "notebook")),
+    R("elektronik/oyun/aksesuar", 96,
+      ("xbox sarj*", "oyun ve sarj kiti*", "xbox kontrolcu*", "dualsense sarj*")),
+    R("ev-yasam/aydinlatma", 88, ("plafonyer*", "avize*", "aplik*"), ("oyuncak*", "kilif*")),
+    R("saglik-kozmetik/kozmetik/parfum", 88, ("vucut spreyi*", "body mist*"), ("oyuncak*",)),
+)
+
+def _tune_v11(rules: tuple[Rule, ...]) -> tuple[Rule, ...]:
+    """Surum 11 dislamalari: cay makinesi sofra, monitor hoparlor, oyun sarj kiti sarj degil."""
+    extra = {
+        "ev-yasam/mutfak/sofra": ("cay makinesi", "cay makineleri", "cay otomati*"),
+        "elektronik/ses/hoparlor": ("freesync*", "g sync"),
+        "elektronik/telefon/aksesuar/sarj-kablo": ("xbox*", "dualsense*", "playstation*", "ps5*"),
+    }
+    out = []
+    for rule in rules:
+        more = extra.get(rule.paths[0])
+        if more and rule.confidence > 0 and not rule.context:
+            rule = Rule(rule.paths, rule.confidence, rule.phrases, rule.exclude + more,
+                        rule.source_only, rule.context, rule.cue)
+        out.append(rule)
+    return tuple(out)
+
 _BASE = _tune_v9(_tune_v8(_tune_v7(RULES + _V7_RULES)) + _V8_RULES) + _V9_RULES
-RULES = _tune_v10(_BASE) + _V10_RULES
+RULES = _tune_v11(_tune_v10(_BASE) + _V10_RULES) + _V11_RULES
 # fmt: on
 
 #: Cihaz kategorileri (karar 0138): bir kaynak bolumu parca/aksesuar diyorsa ("Laptop Parts &
