@@ -22,3 +22,16 @@ export function titleAuditMode(
 ): TitleAuditMode {
   return env.TITLE_AUDIT_MODE?.trim().toLowerCase() === "on" ? "on" : "off";
 }
+
+/**
+ * `SEARCH_ROLE_FIT` (karar 0265): `off` (varsayilan) hicbir sey degismez; `on` aksesuar sorgusunda
+ * "ana urunun yaninda paketle gelen" ya da "baska urun icin" basliklarin alakasi dusurulur. Yalniz
+ * `SEARCH_RULES_MODE=on` iken anlamlidir (sinif/tur yuzeyleri kural setinden gelir).
+ */
+export type SearchRoleFitMode = "off" | "on";
+
+export function searchRoleFitMode(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): SearchRoleFitMode {
+  return env.SEARCH_ROLE_FIT?.trim().toLowerCase() === "on" ? "on" : "off";
+}
