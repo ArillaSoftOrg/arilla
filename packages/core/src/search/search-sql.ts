@@ -28,7 +28,13 @@ import {
   relevanceScoreExpr,
 } from "./ranking.ts";
 import type { ForeignPrice } from "./result-types.ts";
-import { ruleRankExpr, ruleSplitPredicate, ruleSqlFor } from "./rules/guard.ts";
+import {
+  ruleRankExpr,
+  ruleSplitPredicate,
+  ruleSqlFor,
+  TITLE_AUDIT_MIN_MAIN_IN_POOL,
+  titleAuditRankExpr,
+} from "./rules/guard.ts";
 import { accessoryTitleDemotionPattern } from "./semantic/accessory-guard.ts";
 import { isSafeCategoryLiteral } from "./semantic/strategy.ts";
 import { noteHeadPoolSlot, recordSearchStage, timeSearchStage } from "./stage-trace.ts";
@@ -469,12 +475,20 @@ export function scoredCtes(
   const text = textMatch(query, tokenThreshold, candidateLimit, sort === "best_deal", lookups);
   // Karar 0197: ana urun sorgusunda aksesuar basligi siralamada ayri bir kademe olarak alta iner (fiyat/skor onu one cikarmaz).
   const rules = ruleSqlFor(query.text, query.product_role);
+  // Karar 0261: cevrimdisi baslik turu denetimi (yalniz `TITLE_AUDIT_MODE=on`, tam cihaz sorgusu) kademe-2 ekler.
+  const auditRank = rules ? titleAuditRankExpr(rules) : null;
   const accessoryRank = rules
-    ? ruleRankExpr(rules)
+    ? auditRank
+      ? sql`GREATEST(${ruleRankExpr(rules)}, ${auditRank})`
+      : ruleRankExpr(rules)
     : accessoryRankColumn(accessoryTitleDemotionPattern(query.text, query.product_role));
   // Karar 0225 kosullu eleme: havuzda yeterli ana urun varsa kademe-2 satirlari `scored`'dan duser.
-  const conditional =
+  const ruleConditional =
     rules?.conditional && rules.minMainInPool !== null ? rules.minMainInPool : null;
+  const conditional =
+    auditRank === null
+      ? ruleConditional
+      : Math.min(ruleConditional ?? TITLE_AUDIT_MIN_MAIN_IN_POOL, TITLE_AUDIT_MIN_MAIN_IN_POOL);
   const scoredName = sql.raw(conditional === null ? "scored" : "scored_base");
   const conditionalTail =
     conditional === null
