@@ -84,78 +84,78 @@
   scroll-margin-block-start: var(--space-8);
 }
 
-/* Ana sayfada trendler mobilde kisa bir yatay kesif rayidir; kullaniciyi
-   ana arama gorevinden uzaklastirmadan ikinci sirada kalir. */
-.trendsViewport {
-  margin-inline: calc(-1 * var(--gutter));
-  overflow: hidden;
-}
-
-.trendsViewport > ul,
-.trendGrid {
-  display: flex;
-  gap: var(--space-4);
-  margin: 0;
-  padding: 0 var(--gutter) var(--space-2);
-  list-style: none;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-padding-inline: var(--gutter);
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-}
-
-.trendsViewport > ul::-webkit-scrollbar,
-.trendGrid::-webkit-scrollbar {
-  display: none;
-}
-
-.trendsViewport > ul > li,
-.trendItem {
+/* Trendler (karar 0263): ortalanmış editoryal başlık + 3 eşit kart / mobilde yatay şerit. */
+.trendsHeader {
   display: grid;
-  flex: 0 0 min(82vw, 320px);
-  min-width: 0;
-  scroll-snap-align: start;
+  justify-items: center;
+  gap: var(--space-2);
+  margin-block-end: var(--space-8);
+  text-align: center;
 }
 
-@media (min-width: 768px) {
-  .trendsViewport {
-    margin-inline: 0;
-  }
-
-  .trendsViewport > ul,
-  .trendGrid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-6);
-    padding-inline: 0;
-    overflow: visible;
-  }
-
-  .trendsViewport > ul > li,
-  .trendItem {
-    min-width: 0;
-  }
+.trendsTitle {
+  margin: 0;
+  font-family: "Instrument Serif", Georgia, "Times New Roman", serif;
+  font-size: clamp(2.5rem, 1.6rem + 3.6vw, 4.5rem); /* 40px → 72px */
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--ink);
 }
 
-.trendsMore {
-  margin: var(--space-6) 0 0;
+.trendsEyebrow {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-small);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.02em;
+  color: var(--ink);
 }
 
-.trendsMoreLink {
+.trendsDescription {
+  max-width: 34rem;
+  margin: 0;
+  font-size: var(--text-body);
+  line-height: var(--line-height-body);
+  color: var(--ink-secondary);
+  text-wrap: balance;
+}
+
+.trendsCta {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  margin-block-start: var(--space-4);
+  padding: 0 var(--space-6);
+  border: var(--border-width) solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-xs);
   color: var(--ink);
   font-size: var(--text-small);
   font-weight: var(--font-weight-medium);
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  text-decoration: none;
 }
 
-.trendsMoreLink:focus-visible {
+.trendsCta:hover {
+  background: var(--surface-hover);
+}
+
+.trendsCta:focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
+}
+
+@media (min-width: 1024px) {
+  .trendsHeader {
+    margin-block-end: var(--space-10);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .trendsCta {
+    transition: background-color var(--duration-fast) var(--ease-standard);
+  }
 }
 
 .waysSection {

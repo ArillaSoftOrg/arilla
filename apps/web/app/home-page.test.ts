@@ -51,16 +51,12 @@ vi.mock("./coming-soon-landing.tsx", () => ({
 }));
 vi.mock("./sohbet/actions.ts", () => ({ startConversationAction: async () => {} }));
 vi.mock("./trendler/trend-cards.tsx", () => ({
-  TrendCardGrid: ({ trends }: { trends: typeof state.trends }) =>
-    createElement(
-      "ul",
-      null,
-      trends.map((trend) =>
-        createElement(
-          "li",
-          { key: trend.id },
-          createElement("a", { href: `/trendler/${trend.slug}` }, trend.title),
-        ),
+  EditorialTrendItems: ({ trends }: { trends: typeof state.trends }) =>
+    trends.map((trend) =>
+      createElement(
+        "li",
+        { key: trend.id },
+        createElement("a", { href: `/trendler/${trend.slug}` }, trend.title),
       ),
     ),
 }));
@@ -116,7 +112,9 @@ describe("urun acik ana sayfa bilgi mimarisi", () => {
     expect(html.indexOf("</section>")).toBeLessThan(html.indexOf('id="trendler"'));
     expect(html.indexOf('id="trendler"')).toBeLessThan(html.indexOf('id="kesfet"'));
     expect(html).toContain('href="/trendler/calisma-alani"');
-    expect(html).toContain("Şu sıralar öne çıkanlar");
+    expect(html).toContain("ManiCepte&#x27;de öne çıkanlar");
+    expect(html).toContain("Tüm trendleri keşfet");
+    expect(html.split('href="/trendler"')).toHaveLength(2);
     expect(html).toMatch(/id="kesfet-baslik"[^>]*>Keşfet</);
     expect(html.match(/<section\b/g)).toHaveLength(3);
   });

@@ -40,6 +40,7 @@ import { homeSectionLinks } from "./home-footer-groups.ts";
 import { loadRecentProducts } from "./home-recent-products.ts";
 import { HomeSearchComposer } from "./home-search-composer-client.tsx";
 import { HomeSectionHeading } from "./home-section-heading.tsx";
+import { HomeTrendsRail } from "./home-trends-rail.tsx";
 import { DiscoverGrid } from "./kesfet/discover-grid.tsx";
 import { verifySession } from "./lib/dal.ts";
 import { loadCachedEarlyAccessProgress } from "./lib/early-access-progress.ts";
@@ -51,8 +52,7 @@ import { ChatShareButton } from "./sohbet/chat-share-button.tsx";
 import { ConversationView } from "./sohbet/conversation-view.tsx";
 import { GuestChatView } from "./sohbet/guest-chat-view.tsx";
 import { CHAT_SHARE_COPY } from "./sohbet/share-copy.ts";
-import { TrendCardGrid } from "./trendler/trend-cards.tsx";
-import { TREND_COPY } from "./trendler/trend-copy.ts";
+import { EditorialTrendItems } from "./trendler/trend-cards.tsx";
 
 /**
  * Kök metadata yalnızca ürün bayrağına bağlıdır, oturuma değil: arama
@@ -300,19 +300,23 @@ export default async function HomePage({
         {homeTrends.length > 0 ? (
           <Section id="trendler" aria-labelledby="trendler-baslik" className={styles.anchored}>
             <Container size="wide">
-              <HomeSectionHeading
-                id="trendler-baslik"
-                title={HOME_COPY.trendsTitle}
-                description={HOME_COPY.trendsSubtitle}
-              />
-              <div className={styles.trendsViewport}>
-                <TrendCardGrid trends={homeTrends} eagerFirst labelledBy="trendler-baslik" />
-              </div>
-              <p className={styles.trendsMore}>
-                <a href="/trendler" className={styles.trendsMoreLink}>
-                  {TREND_COPY.homeAllLink}
+              <header className={styles.trendsHeader}>
+                <h2 id="trendler-baslik" className={styles.trendsTitle}>
+                  {HOME_COPY.trendsTitle}
+                </h2>
+                <p className={styles.trendsEyebrow}>{HOME_COPY.trendsEyebrow}</p>
+                <p className={styles.trendsDescription}>{HOME_COPY.trendsSubtitle}</p>
+                <a href="/trendler" className={styles.trendsCta}>
+                  {HOME_COPY.trendsCta}
                 </a>
-              </p>
+              </header>
+              <HomeTrendsRail
+                labelledBy="trendler-baslik"
+                prevLabel={HOME_COPY.trendsPrev}
+                nextLabel={HOME_COPY.trendsNext}
+              >
+                <EditorialTrendItems trends={homeTrends} eagerFirst />
+              </HomeTrendsRail>
             </Container>
           </Section>
         ) : null}
