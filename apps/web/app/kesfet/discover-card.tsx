@@ -23,10 +23,13 @@ export function DiscoverCard({
   item,
   priority,
   layout = "masonry",
+  pooled = false,
 }: {
   item: DiscoveryItem;
   priority: boolean;
   layout?: "masonry" | "carousel";
+  /** Havuz kartı (karar 0264): başta gizli; ızgara boşluk doldururken açar. */
+  pooled?: boolean;
 }) {
   const name = decodeHtmlEntities(item.title);
   const carousel = layout === "carousel";
@@ -41,7 +44,10 @@ export function DiscoverCard({
   const internal = item.href?.startsWith("/") === true;
 
   return (
-    <li className={carousel ? styles.carouselItem : styles.item}>
+    <li
+      className={carousel ? styles.carouselItem : styles.item}
+      {...(pooled ? { hidden: true, "data-pool": "" } : {})}
+    >
       <article className={styles.card} data-layout={layout}>
         <div className={styles.media} data-smart-media>
           {item.imageUrl ? (

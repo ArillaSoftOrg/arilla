@@ -3,6 +3,9 @@ import { ProductCarousel } from "../lib/masonry/product-carousel.tsx";
 import { DiscoverCard } from "./discover-card.tsx";
 import { DiscoverMasonry } from "./discover-masonry.tsx";
 
+/** Havuzda sunucunun görünür bıraktığı kart sayısı (JS yokken de makul bir ızgara). */
+const INITIAL_VISIBLE = 12;
+
 /**
  * Keşfet masonry ızgarası (karar 0254): `/kesfet` ve ana sayfa `#kesfet` aynı
  * ızgara + aynı kartı kullanır. `priorityCount`: ilk ekranda görünen kart sayısı
@@ -16,6 +19,7 @@ export function DiscoverGrid({
   variant = "page",
   trackClicks = true,
   layout = "masonry",
+  fill = false,
 }: {
   items: readonly DiscoveryItem[];
   labelledBy: string;
@@ -23,6 +27,12 @@ export function DiscoverGrid({
   variant?: "page" | "fluid";
   trackClicks?: boolean;
   layout?: "masonry" | "carousel";
+  /**
+   * Karar 0264: `items` bir HAVUZDUR; ilk `INITIAL_VISIBLE` kart görünür, kalanı gizli gelir ve
+   * masonry ızgarası kapsayıcı genişliğine/sütun yüksekliklerine göre gerektiği kadarını açar
+   * (sabit limit yok, havuz sınırı aşılmaz).
+   */
+  fill?: boolean;
 }) {
   if (layout === "carousel") {
     return (
@@ -39,9 +49,19 @@ export function DiscoverGrid({
     );
   }
   return (
-    <DiscoverMasonry labelledBy={labelledBy} variant={variant} trackClicks={trackClicks}>
+    <DiscoverMasonry
+      labelledBy={labelledBy}
+      variant={variant}
+      trackClicks={trackClicks}
+      fill={fill}
+    >
       {items.map((item, index) => (
-        <DiscoverCard key={item.id} item={item} priority={index < priorityCount} />
+        <DiscoverCard
+          key={item.id}
+          item={item}
+          priority={index < priorityCount}
+          pooled={fill && index >= INITIAL_VISIBLE}
+        />
       ))}
     </DiscoverMasonry>
   );

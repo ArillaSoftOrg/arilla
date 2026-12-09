@@ -13,6 +13,7 @@ export function DiscoverMasonry({
   labelledBy,
   variant = "page",
   trackClicks = true,
+  fill = false,
 }: {
   children: ReactNode;
   labelledBy: string;
@@ -20,11 +21,14 @@ export function DiscoverMasonry({
   variant?: "page" | "fluid";
   /** `discover_interaction` yalnız /kesfet ve ana sayfa keşfi için; diğer kullanımlarda kapalı. */
   trackClicks?: boolean;
+  /** Karar 0264: gizli havuz kartlarını boşluk doldurmak için aç. */
+  fill?: boolean;
 }) {
   return (
     <MasonryGrid
       labelledBy={labelledBy}
       variant={variant}
+      fill={fill}
       {...(trackClicks
         ? {
             onClick: (event: MouseEvent<HTMLUListElement>) => {
