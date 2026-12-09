@@ -3689,3 +3689,20 @@ CREATE UNIQUE INDEX conversation_share_active_idx
     ON conversation_share (conversation_id)
     WHERE revoked_at IS NULL;
 CREATE INDEX conversation_share_user_idx ON conversation_share (user_id, created_at DESC);
+
+-- ---------------------------------------------------------------------------
+-- CEVRIMDISI BASLIK TURU DENETIMI — 0139 (docs/decisions/0261)
+-- Toplu is basligi bir kez okutur; istek yolu yalniz okur. Bos satir = denetlenmemis.
+-- Tam metin: migrations/0139_product_title_type.sql.
+-- ---------------------------------------------------------------------------
+
+CREATE TABLE product_title_type (
+    product_id      BIGINT      PRIMARY KEY REFERENCES product(id) ON DELETE CASCADE,
+    product_type    TEXT        NOT NULL CHECK (char_length(product_type) BETWEEN 1 AND 80),
+    product_role    TEXT        NOT NULL CHECK (product_role IN ('main', 'part', 'accessory', 'other')),
+    type_confidence REAL        NOT NULL CHECK (type_confidence >= 0 AND type_confidence <= 1),
+    model_version   TEXT        NOT NULL CHECK (char_length(model_version) BETWEEN 1 AND 80),
+    title_hash      TEXT        NOT NULL CHECK (title_hash ~ '^[0-9a-f]{32}$'),
+    classified_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX product_title_type_model_idx ON product_title_type (model_version, classified_at);
