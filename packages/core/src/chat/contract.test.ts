@@ -179,6 +179,19 @@ describe("parseSuggestedQuestion (plan F2, C)", () => {
     expect(parsed?.question.skippable).toBe(true);
   });
 
+  it.each(["recipient", "occasion"])("accepts the need facet %s (karar 0262)", (facet) => {
+    const parsed = parseSuggestedQuestion({
+      facet,
+      title: "Kimin için?",
+      options: [
+        { label: "Anne", value: "anne" },
+        { label: "Partner", value: "partner" },
+      ],
+    });
+    expect(parsed?.facet).toBe(facet);
+    expect(parsed?.question.id).toBe(`model_${facet}`);
+  });
+
   it("rejects unknown facets, too few options and duplicate values", () => {
     expect(parseSuggestedQuestion({ facet: "budget", title: "x", options: [] })).toBeNull();
     expect(

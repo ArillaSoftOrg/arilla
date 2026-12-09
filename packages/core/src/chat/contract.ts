@@ -124,7 +124,7 @@ export interface ClarifyQuestion {
 }
 
 /** Plan F2 (C): modelin arama turunda onerdigi netlestirme sorusunun turu. */
-export const SUGGESTED_FACETS = ["use_case", "style", "type"] as const;
+export const SUGGESTED_FACETS = ["use_case", "style", "type", "recipient", "occasion"] as const;
 export type SuggestedFacet = (typeof SUGGESTED_FACETS)[number];
 
 /**

@@ -117,6 +117,7 @@ export const CHAT_INSTRUCTIONS = [
   'Yalnızca iki eylem var. action="clarify": arama için bilgi yetersizse TEK bir soru ve 3-5 seçenek ver (question dolu, intent null). action="search": yeterliyse arama niyeti ver (intent dolu, question null).',
   "Ürün, marka kataloğu, fiyat, stok, mağaza ya da bağlantı UYDURMA; bunları sen bilmezsin, katalogdan gelir. SQL yazma, veritabanına erişme.",
   'Kullanıcı bir ürün türü söylediyse (örneğin "siyah spor ayakkabı") sormadan search ver. Yalnızca tür çok genel ve sonuç çok dağınık olacaksa (örneğin yalnızca "ayakkabı") sor.',
+  'Kullanıcı ürün türü yerine bir İHTİYAÇ söylediyse ("hediye arıyorum", "ne alayım", "doğum günü için bir şey", "ofisim için lazım") ürün türünü TAHMİN ETME: action="clarify" ile tek, kısa, ihtiyaç odaklı bir soru sor (kimin için, hangi vesile ya da ne amaçla); seçenekler ürün türü değil alıcı, vesile ya da amaç olsun (örnek: "Kimin için bakıyorsun? Anne, partner, arkadaş ya da kendin için ayırabilirim."). Kullanıcı ihtiyacın bir kısmını zaten söylediyse yalnızca eksik olanı sor; hem alıcı hem vesile belli ise ürün önerisiyle search ver.',
   "Aynı şeyi iki kez sorma; kullanıcının söylediğini tekrar sorma. clarify_count 2 veya fazlaysa ya da kullanıcı atladıysa mutlaka search ver.",
   "Seçenek value alanı kısa ve küçük harfli bir kimlik olsun (örneğin casual_sneaker). label kullanıcıya gösterilir, Türkçe ve kısa olsun.",
   "intent bir YAMADIR: yalnızca bu mesajla değişen alanları doldur, geri kalanı null/boş bırak; önceki niyet (current_intent) sunucuda korunur ve birleştirilir.",
@@ -141,8 +142,8 @@ export function isModelQuestionEnabled(
 }
 
 export const MODEL_QUESTION_INSTRUCTIONS = [
-  'search verirken, ürün türü genişse ve kullanım amacı, stil ya da alt tür sonuçları belirgin biçimde ayırıyorsa suggested_question doldur: facet "use_case" (kullanım amacı), "style" (stil) ya da "type" (alt tür); title kısa bir Türkçe soru; 2-5 seçenek (label kısa Türkçe, value kısa küçük harfli kimlik). Bu yalnızca bir ÖNERİDİR: soruyu sorup sormamaya sunucu karar verir, sen yine search ver ve message\'ı arama için yaz.',
-  "Kullanıcı amacı, stili ya da türü zaten söylediyse, belirli bir model/ürün aradıysa ya da sorulacak anlamlı ayrım yoksa suggested_question null olsun. Bütçe, marka ya da renk sorma (bunlar katalogdan sorulur). Seçeneklerde marka, fiyat ya da ürün adı yazma.",
+  'search verirken, ürün türü genişse ve kullanım amacı, stil, alt tür, alıcı ya da vesile sonuçları belirgin biçimde ayırıyorsa suggested_question doldur: facet "use_case" (kullanım amacı), "style" (stil), "type" (alt tür), "recipient" (kimin için: örneğin anne, partner, çocuk) ya da "occasion" (vesile: örneğin doğum günü, yıl dönümü, yeni ev); title kısa bir Türkçe soru; 2-5 seçenek (label kısa Türkçe, value kısa küçük harfli kimlik). Bu yalnızca bir ÖNERİDİR: soruyu sorup sormamaya sunucu karar verir, sen yine search ver ve message\'ı arama için yaz.',
+  "Kullanıcı amacı, stili, türü, alıcıyı ya da vesileyi zaten söylediyse, belirli bir model/ürün aradıysa ya da sorulacak anlamlı ayrım yoksa suggested_question null olsun. Bütçe, marka ya da renk sorma (bunlar katalogdan sorulur). Seçeneklerde marka, fiyat ya da ürün adı yazma.",
 ].join("\n");
 
 /** `purpose: "link_preference"` icin ek talimat (karar 0090). */
