@@ -12,7 +12,7 @@
  *   yalniz METIN hattidir. Salt okunur oturumda hicbir yazim (sayac, api_usage) yapilamaz.
  *
  * Yollar:
- * - `home`: ana sayfa `/?q=` metin yolu (`peekQuery` + `searchWithFallback`, 15 sn sinir).
+ * - `home`: ana sayfa `/?q=` metin yolu (`peekQuery` + yazim duzeltme + kategori dogrulama + `searchWithFallback` + anlamsal sunum, 15 sn sinir; IntentV2 yok).
  *   Sayfa 50 kart (recall@50 icin; urunde 24).
  * - `chat`: sohbetin katalog yolu (`searchByIntent`, yorumlanmamis niyet, 30 kart).
  *
@@ -57,6 +57,8 @@ import {
   TEXT_SEARCH_TIMEOUT_MS,
 } from "../src/search/fallback/postgres-provider.ts";
 import { peekQuery } from "../src/search/query-resolution.ts";
+import { prepareSearchFilters, serveSemantic } from "../src/search/search-domain.ts";
+import { normalizeParsedForSearch } from "../src/search/spelling/apply.ts";
 import {
   type SearchStageTrace,
   stageTotals,
@@ -155,16 +157,21 @@ export function toStageBreakdown(trace: SearchStageTrace, stagesTried: string[])
 
 async function runHome(db: Database, query: string): Promise<RunResult> {
   const { parsed } = await peekQuery(db, query);
-  const outcome = await searchWithFallback(
+  // Ana sayfa yolu (`apps/web/app/lib/search/text-search-results.tsx`) ile ayni adimlar: yazim duzeltme
+  // (0172, bayrak), metin kategorisi dogrulama (0190), metin aramasi, anlamsal sunum (0190, bayrak).
+  // IntentV2 (0171) BILEREK yok: model cagrisi yapar; benchmark model cagirmaz.
+  const searchParsed = await prepareSearchFilters(db, await normalizeParsedForSearch(db, parsed));
+  const lexical = await searchWithFallback(
     createPostgresSearchProvider(db, { statementTimeoutMs: TEXT_SEARCH_TIMEOUT_MS }),
     {
-      parsed: { ...parsed, sort: "balanced" },
+      parsed: { ...searchParsed, sort: "balanced" },
       sort: "balanced",
       page: 1,
       pageSize: HOME_PAGE_SIZE,
     },
     { aliases: createSeedAliasSource() },
   );
+  const { outcome } = await serveSemantic(db, searchParsed, lexical, { page: 1, sort: "balanced" });
   return {
     cards: outcome.items as Card[],
     mode: outcome.mode,
