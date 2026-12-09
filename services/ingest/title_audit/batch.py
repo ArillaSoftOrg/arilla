@@ -22,7 +22,6 @@ from title_audit.gemini import ClassifyError, Judgement, TitleClassifier, Usage
 
 logger = logging.getLogger(__name__)
 
-OPERATION = "title_audit"
 #: gemini-3.1-flash-lite liste fiyati (pricing.ts, 7 Eki): USD mikro / token.
 INPUT_USD_MICROS_PER_TOKEN = Decimal("0.25")
 OUTPUT_USD_MICROS_PER_TOKEN = Decimal("1.5")
@@ -189,7 +188,7 @@ def _write(
     usage.record(
         conn,
         usage.ModelCall(
-            operation=OPERATION,
+            operation="title_audit",
             model_version=mv,
             units=u.total_tokens or (u.input_tokens + u.output_tokens),
             cost_micros=cost_micros(u),
