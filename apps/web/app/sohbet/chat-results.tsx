@@ -25,6 +25,7 @@ import { WebGridItems, WebOnlyResults } from "../lib/search/web-search-section.t
 import { startWebSearch } from "../lib/search/web-search-start.ts";
 import { CHAT_COPY, relaxationLabel } from "./chat-copy.ts";
 import { ExplainChip } from "./chat-explain-chip.tsx";
+import { ExplanationFeedback } from "./chat-explanation-feedback.tsx";
 import { ResultFeedback } from "./chat-feedback-client.tsx";
 import { ChatFollowUps } from "./chat-follow-ups.tsx";
 import type { ChatActionTarget } from "./chat-intent-controls.tsx";
@@ -239,6 +240,7 @@ export async function ChatResults({
   messageSeq,
   sort,
   helpful,
+  explanationHelpful = null,
   answerEnabled = false,
   uxV2 = false,
   archived = false,
@@ -252,6 +254,8 @@ export async function ChatResults({
   messageSeq: number;
   sort: ChatSortKey;
   helpful: boolean | null;
+  /** Karar 0202: değerlendirme sorusuna verilen ayrı oy. */
+  explanationHelpful?: boolean | null;
   /** Karar 0203: sonuç cevabı pilotundaki kullanıcı. */
   answerEnabled?: boolean;
   /** Karar 0200 (`CHAT_UX_V2`): özet satırı + kademeli gösterim; kapalıyken bugünkü düzen. */
@@ -469,7 +473,13 @@ export async function ChatResults({
         }
       />
       {isFallback ? null : followUpBlock}
-      {archived ? null : (
+      {archived ? null : uxV2 && !isFallback ? (
+        <ExplanationFeedback
+          conversationId={conversationId}
+          messageSeq={messageSeq}
+          initial={explanationHelpful}
+        />
+      ) : (
         <ResultFeedback
           conversationId={conversationId}
           messageSeq={messageSeq}
