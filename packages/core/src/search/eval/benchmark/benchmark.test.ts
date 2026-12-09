@@ -85,6 +85,35 @@ describe("compileJudge", () => {
     );
   });
 
+  it("HB ozellik basliklari laptoptur; parca ve masaustu degildir (9 Ara taban hakem hatasi)", () => {
+    const laptop = judgeOf("short-laptop");
+    for (const title of [
+      'Monster Abra A5 V21.6.4 Intel Core i5 13420H 16 GB RAM 1 TB SSD 4 GB RTX 3050 FreeDOS 15,6" 144 Hz Oyun Bilgisayarı',
+      'Lenovo IdeaPad Slim 3 83K1004ETR i5 13420H 8GB 512GB SSD 15.3" WUXGA (1920x1200) FreeDOS Notebook',
+      'ASUS Vivobook 15 X1504MA-BQ784/ Intel WCL Core™ 5 İşlemci/ 8 GB Ram/ 512 GB SSD/ 15.6"/ Freedos Lapt',
+      'Casper Excalibur G870 Series 2 Intel Core 7-240H 32GB 1TB 8GB RTX5060 165HZ 15.6" W11H',
+      'Lenovo Ideapad Slim 3 Intel Core I7-13620H 16GB 1tb SSD 16" Taşınabilir Bilgisayar Csrtech Çantalı',
+    ]) {
+      expect(laptop({ title }).grade, title).toBe(2);
+    }
+    expect(laptop({ title: "Lenovo Ideapad G580 Alt Kasa" }).leak).toBe(true);
+    expect(laptop({ title: "Laptop CPU GPU Fan For ASUS ROG Zephyrus G14 GA403 DC12V" }).leak).toBe(
+      true,
+    );
+    expect(
+      laptop({
+        title: "ASUS A27 Intel Ultra 7 270k Plus 32GB 512 GB SSD Freedos Masaüstü Bilgisyar",
+      }).typeOk,
+    ).toBe(false);
+    expect(laptop({ title: "Women Leather Tote Bag Large Capacity" }).typeOk).toBe(false);
+
+    const pc = judgeOf("short-bilgisayar");
+    expect(
+      pc({ title: "ASUS A27 Intel Ultra 7 270k Plus 32GB 512 GB SSD Freedos Masaüstü Bilgisyar" })
+        .grade,
+    ).toBe(2);
+  });
+
   it("niteleyici eksikse kademe 1", () => {
     const judge = judgeOf("long-spor-kulaklik");
     expect(judge({ title: "JBL Tune 520BT Kablosuz Kulaklık" }).grade).toBe(2);

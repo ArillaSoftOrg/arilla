@@ -9,8 +9,14 @@
 import type { BenchmarkQuery } from "./judge.ts";
 
 // --- urun turu desenleri ----------------------------------------------------------
-const LAPTOP = String.raw`\b(laptop|dizustu|notebook bilgisayar|tasinabilir bilgisayar|macbook|ultrabook|chromebook)\b`;
-const PC = String.raw`\b(laptop|dizustu|notebook|macbook|masaustu bilgisayar|all in one|mini pc|desktop (pc|computer)|oyuncu bilgisayar|gaming pc|bilgisayar)\b`;
+// HB/Trendyol bilgisayar basliklari cogunlukla "laptop" demez: ozellik imzasi (islemci + GB) ve marka
+// hatti da kabul edilir; Turkce ek ("bilgisayari") kapanista serbest. Gercek urun ornekleri
+// ("Monster Abra A5 ... Oyun Bilgisayari", "IdeaPad Slim 3 ... FreeDOS Notebook") benchmark.test.ts'te.
+const PC_SPEC = String.raw`(?=.*\b(intel|core|i[3579]|ultra [579]|ryzen|apple m[1-4])\b)(?=.*\d+ ?gb\b)`;
+const LAPTOP_LINE = String.raw`vivobook|zenbook|ideapad|thinkpad|thinkbook|legion|omen|victus|pavilion|abra|excalibur|tulpar|rog|tuf|nitro|aspire|inspiron|latitude|macbook`;
+const DESKTOP = String.raw`masaustu|all in one|desktop|mini pc`;
+const LAPTOP = String.raw`(\b(laptop|dizustu|notebook bilgisayar|tasinabilir bilgisayar|oyun bilgisayar|oyuncu bilgisayar|ultrabook|chromebook)|\b(${LAPTOP_LINE})\b|^(?!.*\b(${DESKTOP})\b)${PC_SPEC})`;
+const PC = String.raw`(\b(laptop|dizustu|notebook|masaustu|all in one|mini pc|desktop (pc|computer)|oyuncu bilgisayar|oyun bilgisayar|gaming pc|bilgisayar)|\b(${LAPTOP_LINE})\b|^${PC_SPEC})`;
 const AUDIO = String.raw`(kulaklik|headphone|earphone|earbud|headset|kulak ici|kulakustu|tws\b)`;
 const WATCH_SMART = String.raw`(akilli saat|smart ?watch|smartwatch|akilli bileklik|fitness tracker)`;
 const WATCH = String.raw`(\bsaat|\bwatch\b|smartwatch)`;
@@ -63,7 +69,7 @@ const TRIPOD = String.raw`\btripod`;
 const PARTS = String.raw`yedek|replacement|\bspare\b|\bparts?\b|\bparca`;
 // Gercek cihaz basliginda da gecen kelimeler ("ekran karti", "backlit keyboard", "uzun pil
 // omru") sizinti sayilmaz: yalniz parca / aksesuar basligina ozgu bicimler.
-const LEAK_LAPTOP = String.raw`(canta|\bbags?\b|sleeve|kilif|\bcase\b|\bstand\b|sogutucu|cooler|cooling pad|adaptor|adapter|charger|sarj aleti|batarya|\bbattery (for|replacement)|laptop battery|keyboard (for|replacement)|klavye(si)? (icin|uyumlu)|keycap|\blcd\b|screen (panel|display|replacement|for)|ekran (paneli|koruyucu)|hinge|mentese|anakart|motherboard|mainboard|(cpu |cooling )?fan for|vida|screw|sticker|\bskin\b|cikartma|koruyucu|protector|mouse ?pad|docking|\bhub\b|\bfor (lenovo|hp|dell|asus|acer|apple|macbook|msi|huawei|samsung|toshiba)\b|uyumlu|compatible|${PARTS})`;
+const LEAK_LAPTOP = String.raw`(canta(?!li)|alt kasa|ust kasa|kasa kapak|bottom case|palm ?rest|\bbags?\b|sleeve|kilif|\bcase\b|\bstand\b|sogutucu|cooler|cooling pad|adaptor|adapter|charger|sarj aleti|batarya|\bbattery (for|replacement)|laptop battery|keyboard (for|replacement)|klavye(si)? (icin|uyumlu)|keycap|\blcd\b|screen (panel|display|replacement|for)|ekran (paneli|koruyucu)|hinge|mentese|anakart|motherboard|mainboard|(cpu |cooling )?fan for|vida|screw|sticker|\bskin\b|cikartma|koruyucu|protector|mouse ?pad|docking|\bhub\b|\bfor (lenovo|hp|dell|asus|acer|apple|macbook|msi|huawei|samsung|toshiba)\b|uyumlu|compatible|${PARTS})`;
 const LEAK_PC = String.raw`(${LEAK_LAPTOP.slice(1, -1)}|\bboards?\b|\becu\b|connector|\bplug\b|soket|socket|kasa fani|power supply|\bpsu\b|\bdvd\b|optical drive|organizer|duzenleyici|bilgisayar masasi|computer desk)`;
 // Kulakligin kendi basliginda "charging case", "sarj kutulu", "kablosuz" gecer: sizinti degil.
 const LEAK_AUDIO = String.raw`(kilif|(protective|silicone|silikon|hard|carrying) case|\bcase (for|cover)\b|\bcover\b|ear ?tips?|kulak ucu|sunger|ear ?pads?|cushion|\bstand\b|\baski\b|hanger|holder|\bkablo(su|lari)?\b|\bcables? for\b|charger for|sarj (aleti|kablosu)|sticker|adaptor|adapter|${PARTS})`;
