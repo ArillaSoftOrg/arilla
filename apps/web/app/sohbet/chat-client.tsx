@@ -50,6 +50,7 @@ import {
 } from "./chat-shell-parts.tsx";
 import { streamTurn } from "./chat-turn-stream.ts";
 import styles from "./sohbet.module.css";
+import { useProgressLabel } from "./use-progress-label.ts";
 
 type SendRequest =
   | { kind: "text"; text: string }
@@ -497,6 +498,9 @@ export function ChatInteractive({
   const composerLocked = working || awaitingReply;
   const showThinking = working || (awaitingReply && error === null);
   const showQuestion = question !== null && !awaitingReply && !working;
+  const previewActive = preview !== null && preview.seq > lastSeq;
+  const thinkingStep = useProgressLabel(showThinking && !previewActive, CHAT_COPY.thinkingSteps);
+  const resultsStep = useProgressLabel(previewActive, CHAT_COPY.resultsSteps);
 
   return (
     <ChatProductToolsProvider
@@ -523,9 +527,9 @@ export function ChatInteractive({
             </div>
             {preview.kind === "search" ? (
               <div className={styles.results} aria-busy="true">
-                <ChatPendingRow label={CHAT_COPY.resultsLoading} />
+                <ChatPendingRow label={resultsStep ?? CHAT_COPY.resultsLoading} />
                 <div className={styles.resultGrid} aria-hidden="true">
-                  {Array.from({ length: 6 }, (_, i) => (
+                  {Array.from({ length: 8 }, (_, i) => (
                     // biome-ignore lint/suspicious/noArrayIndexKey: sabit sayıda, sırasız iskelet kartı.
                     <ProductCardSkeleton key={i} />
                   ))}
@@ -534,11 +538,7 @@ export function ChatInteractive({
             ) : null}
           </>
         ) : showThinking ? (
-          stageLabel ? (
-            <ChatPendingRow label={stageLabel} />
-          ) : (
-            <ChatPendingRow />
-          )
+          <ChatPendingRow label={stageLabel ?? thinkingStep ?? CHAT_COPY.thinking} />
         ) : null}
 
         {showQuestion && question ? (

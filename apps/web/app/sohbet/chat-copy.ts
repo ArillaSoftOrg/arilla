@@ -117,7 +117,17 @@ export const CHAT_COPY = {
   analysisPending: "Sonuçları değerlendiriyorum…",
   analysisBasis: "Yalnızca kartlardaki başlık, fiyat ve mağaza bilgilerine dayanır.",
   // Plan F5 (karar 0247): tur akışında niyet çıkarıldıktan sonraki aşama.
-  stageSearching: "Sonuçları getiriyorum…",
+  stageSearching: "Aradığını anladım, katalogda arıyorum…",
+  // Karar 0251: süreye bağlı bekleme adımları (sunucu ilerlemesi değil).
+  thinkingSteps: [
+    { afterMs: 3000, label: "Ne aradığını anlıyorum…" },
+    { afterMs: 10000, label: "Biraz uzun sürüyor, hâlâ üzerinde çalışıyorum…" },
+  ],
+  resultsSteps: [
+    { afterMs: 4000, label: "Katalogda eşleşenleri arıyorum…" },
+    { afterMs: 9000, label: "Arama biraz uzun sürüyor, daha geniş eşleşmelere de bakıyorum…" },
+    { afterMs: 20000, label: "Hâlâ arıyorum, sonuçları genişletiyorum…" },
+  ] as { afterMs: number; label: string }[],
   summaryLabel: "Sonuç özeti",
   revealMore: (count: number) => `Tüm ${count.toLocaleString("tr-TR")} sonucu gör`,
   revealLess: "Daha az göster",

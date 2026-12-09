@@ -13,8 +13,8 @@ describe("webCardLimit: catalog + web never exceed the tab cap", () => {
 describe("revealPlan", () => {
   it("shows everything when it fits, otherwise the first cards and a button", () => {
     expect(revealPlan(4, false)).toEqual({ visible: 4, needsButton: false });
-    expect(revealPlan(6, false)).toEqual({ visible: 6, needsButton: false });
-    expect(revealPlan(30, false)).toEqual({ visible: 6, needsButton: true });
+    expect(revealPlan(8, false)).toEqual({ visible: 8, needsButton: false });
+    expect(revealPlan(30, false)).toEqual({ visible: 8, needsButton: true });
     expect(revealPlan(30, true)).toEqual({ visible: 30, needsButton: true });
     expect(revealPlan(0, false)).toEqual({ visible: 0, needsButton: false });
   });
