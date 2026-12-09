@@ -45,7 +45,7 @@ export * from "./search.ts";
 export * from "./search-head-pool.ts";
 export * from "./search-rules.ts";
 export * from "./semantic.ts";
-export * from "./tracking.ts";
 export * from "./title-type.ts";
+export * from "./tracking.ts";
 export * from "./trends.ts";
 export * from "./user-intake.ts";
