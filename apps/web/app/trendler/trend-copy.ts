@@ -16,7 +16,6 @@ export const TREND_COPY = {
   productsHeading: "Bu trendin ürünleri",
   loading: "Trendler yükleniyor",
   loadingDetail: "Trend ürünleri yükleniyor",
-  homeAllLink: "Tüm trendleri gör",
   emptyTitle: "Şu an gösterilecek trend yok",
   emptyDescription: "Trendler hazırlanırken ana sayfadan arama yapabilirsin.",
   emptyAction: "Ana sayfaya dön",

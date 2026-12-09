@@ -12,8 +12,12 @@ export const HOME_COPY = {
   heroSubtitle: "Bir ürün bul, aynısını veya benzerini farklı mağazalarda karşılaştır.", // home.tagline
   // Kullanicinin gercek son aramalari; gecmis yoksa bolum hic cizilmez.
   searchIdeasTitle: "Alışverişe devam et", // home.search_ideas_title
-  trendsTitle: "Şu sıralar öne çıkanlar", // home.trends_title
-  trendsSubtitle: "Bakmaya devam etmek istersen, güncel ürün fikirlerine göz at.", // home.trends_subtitle
+  trendsTitle: "Trendler", // home.trends_title
+  trendsEyebrow: "ManiCepte'de öne çıkanlar", // home.trends_eyebrow
+  trendsSubtitle: "Sezonun dikkat çeken ürünleri ve alışveriş fikirleri.", // home.trends_subtitle
+  trendsCta: "Tüm trendleri keşfet", // home.trends_cta
+  trendsPrev: "Önceki trendler", // home.trends_prev
+  trendsNext: "Sonraki trendler", // home.trends_next
   trendsEmptyTitle: "Güncel seçkiler hazırlanıyor.", // home.trends_empty_title
   trendsEmptyDescription: "Bu sırada aradığın ürünü yukarıdaki arama kutusundan bulabilirsin.", // home.trends_empty_description
   discoveryTitle: "Keşfet", // home.discovery_title

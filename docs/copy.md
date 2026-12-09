@@ -18,8 +18,11 @@ Kurallar `design.md` içinde: cümle düzeni, ALL CAPS yok, "satın al" yok,
 | `home.search_ideas_title` | Arama fikirleri |
 | `home.how_it_works_status` | Yakında |
 | `home.recent_price_label` | Fiyatı incele |
-| `home.trends_title` | Şu sıralar öne çıkanlar |
-| `home.trends_subtitle` | Bakmaya devam etmek istersen, güncel ürün fikirlerine göz at. |
+| `home.trends_title` | Trendler |
+| `home.trends_eyebrow` | ManiCepte'de öne çıkanlar |
+| `home.trends_subtitle` | Sezonun dikkat çeken ürünleri ve alışveriş fikirleri. |
+| `home.trends_cta` | Tüm trendleri keşfet |
+| `home.trends_prev` / `home.trends_next` | Önceki trendler / Sonraki trendler |
 | `home.trends_empty_title` | Güncel seçkiler hazırlanıyor. |
 | `home.trends_empty_description` | Bu sırada aradığın ürünü yukarıdaki arama kutusundan bulabilirsin. |
 | `home.discovery_title` | Arilla'da keşfedilenler |
