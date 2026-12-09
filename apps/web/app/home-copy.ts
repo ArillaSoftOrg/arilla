@@ -16,7 +16,7 @@ export const HOME_COPY = {
   trendsEyebrow: "ManiCepte'de öne çıkanlar", // home.trends_eyebrow
   trendsSubtitle: "Sezonun dikkat çeken ürünleri ve alışveriş fikirleri.", // home.trends_subtitle
   trendsCta: "Tüm trendleri keşfet", // home.trends_cta
-  trendsPrev: "Önceki trendler", // home.trends_prev
+  trendsPage: "Trend sayfası", // home.trends_page
   trendsNext: "Sonraki trendler", // home.trends_next
   trendsEmptyTitle: "Güncel seçkiler hazırlanıyor.", // home.trends_empty_title
   trendsEmptyDescription: "Bu sırada aradığın ürünü yukarıdaki arama kutusundan bulabilirsin.", // home.trends_empty_description

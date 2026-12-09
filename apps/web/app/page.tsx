@@ -107,8 +107,8 @@ export async function generateMetadata({
  * Performans: ilk trend kapagi eager + yuksek oncelik; diger tum trend/kesif gorselleri lazy + async decode,
  * yer `aspect-ratio` ile ayrilir (duzen kaymasi yok).
  */
-/** Ana sayfada gosterilen trend sayisi (bir satir); fazlasi `/trendler`de. */
-const HOME_TREND_COUNT = 3;
+/** Ana sayfada gosterilen trend sayisi (uc sayfa x uc kart); fazlasi `/trendler`de. */
+const HOME_TREND_COUNT = 9;
 
 /**
  * Gercek `trend` kayitlari (karar 0077): once `featured`, sonra siraya gore ilk
@@ -288,7 +288,7 @@ export default async function HomePage({
               </header>
               <HomeTrendsRail
                 labelledBy="trendler-baslik"
-                prevLabel={HOME_COPY.trendsPrev}
+                pageLabel={HOME_COPY.trendsPage}
                 nextLabel={HOME_COPY.trendsNext}
               >
                 <EditorialTrendItems trends={homeTrends} eagerFirst />

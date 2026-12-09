@@ -45,15 +45,53 @@
   }
 }
 
-.nav {
+/* Ok ve noktalar yalnızca masaüstünde; dar ekranda şeridin görünen ucu devamı belli eder. */
+.controls {
   display: none;
 }
 
-@media (hover: hover) and (pointer: fine) and (min-width: 768px) {
-  .nav {
+@media (min-width: 768px) {
+  .controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-block-start: var(--space-2);
+  }
+
+  .dots {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    /* Sağdaki ok genişliği kadar boşluk: noktalar görsel olarak ortada kalır. */
+    padding-inline-start: 44px;
+  }
+
+  .dot {
+    position: relative;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .dot::after {
+    content: "";
     position: absolute;
-    z-index: 3;
-    inset-block-start: 40%;
+    inset: 8px;
+    border-radius: var(--radius-pill);
+    background: var(--ink-secondary);
+    opacity: 0.35;
+  }
+
+  .dot[aria-current="true"]::after {
+    background: var(--ink);
+    opacity: 1;
+  }
+
+  .next {
     display: grid;
     width: 44px;
     height: 44px;
@@ -65,27 +103,19 @@
     box-shadow: var(--shadow-sm);
     color: var(--ink);
     cursor: pointer;
-    transform: translateY(-50%);
   }
 
-  .prev {
-    inset-inline-start: calc(-1 * var(--space-5));
-  }
-
-  .next {
-    inset-inline-end: calc(-1 * var(--space-5));
-  }
-
-  .nav:hover:not(:disabled) {
+  .next:hover:not(:disabled) {
     background: var(--surface-hover);
   }
 
-  .nav:disabled {
-    opacity: 0;
-    pointer-events: none;
+  .next:disabled {
+    opacity: 0.35;
+    cursor: default;
   }
 
-  .nav:focus-visible {
+  .dot:focus-visible,
+  .next:focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
   }

@@ -200,7 +200,6 @@ export function HomeSearchComposer({
             )}
             offerCountLabel={(count) => `${count} mağaza`}
             recentPriceLabel={HOME_COPY.recentPriceLabel}
-            chipsTitle={HOME_COPY.searchIdeasTitle}
             beforeSearch={
               <div className={styles.heroHeading}>
                 <HomeHeroHeading

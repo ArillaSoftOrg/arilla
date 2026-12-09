@@ -60,7 +60,7 @@ describe("ana sayfa 'Alışverişe devam et' bölümü", () => {
   it("ornek aramalar gecmisten once gelir; eksik fiyat ve sifir magaza acik gosterilir", () => {
     const html = render(toRecentProducts([{ ...nike, minPrice: null, offerCount: 0 }]));
     expect(html.indexOf('aria-label="Parfüm için örnek aramalar"')).toBeLessThan(
-      html.indexOf(TITLE),
+      html.indexOf("Nike Air Force 1"),
     );
     expect(html).toContain("Fiyatı incele");
     expect(html).not.toContain("0 mağaza");
@@ -85,7 +85,7 @@ describe("ana sayfa 'Alışverişe devam et' bölümü", () => {
     );
     const cta = html.indexOf('href="/nasil-calisir"');
     expect(cta).toBeGreaterThan(html.indexOf("</form>"));
-    expect(cta).toBeLessThan(html.indexOf(TITLE));
+    expect(cta).toBeLessThan(html.indexOf("Nike Air Force 1"));
     expect(html).toContain("Nike Air Force 1");
   });
 
@@ -99,7 +99,8 @@ describe("ana sayfa 'Alışverişe devam et' bölümü", () => {
 
   it("görüntülenen ürün -> görsel, başlık, fiyat, mağaza sayısı; en yeni önce", () => {
     const html = render(toRecentProducts([nike, deck]));
-    expect(html).toContain(TITLE);
+    // Bölüm başlığı yok: yalnızca ürün şeridi çizilir.
+    expect(html).not.toContain(TITLE);
     expect(html).toContain('href="/urun/deck-erkek-antasit-sneaker"');
     expect(html).toContain("Deck Erkek Antasit Sneaker");
     expect(html).toContain("2.998");
