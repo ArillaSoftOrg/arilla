@@ -13,7 +13,7 @@ import {
   tokenizeWithOffsets,
 } from "./normalize.ts";
 import { extractPricePatterns } from "./price-patterns.ts";
-import { searchSoftTermsEnabled, softTermMask } from "./soft-terms.ts";
+import { searchSoftTermsEnabled, softTermMask, verbFillerMask } from "./soft-terms.ts";
 import { buildTextSlots } from "./text-match.ts";
 import type { QueryFilters, QueryObject } from "./types.ts";
 
@@ -274,6 +274,12 @@ export function parseQueryText(
       consumed[index] = true;
       ignored[index] = true;
       softTerms.push(tokens[index]?.value ?? "");
+    });
+    // Konusma fiil kaliplari (plan A2): metin kapisindan cikar, soft_terms'e yazilmaz.
+    verbFillerMask(normalized, tokens, consumed).forEach((filler, index) => {
+      if (!filler) return;
+      consumed[index] = true;
+      ignored[index] = true;
     });
   }
   const counted = tokens.length - ignored.filter(Boolean).length;
