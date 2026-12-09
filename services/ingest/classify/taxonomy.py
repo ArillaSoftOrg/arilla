@@ -39,7 +39,7 @@ from dataclasses import dataclass
 #: 8: HB kor etiketleme (286 urun) duzeltmeleri: bebek bezi markalari + islak havlu, IKEA ev
 #: urunu yan kelime dislamalari, "pelu" kok hatasi, spor ayakkabi modelleri, wifi adaptoru,
 #: akvaryum/notebook/hiking/damatlik/magsafe yan kelime dislamalari, dermokozmetik markalari.
-RULE_VERSION = 9
+RULE_VERSION = 10
 
 #: Bu guvenin altindaki karar urune YAZILMAZ; urun 'review' ile bekler.
 APPLY_MIN_CONFIDENCE = 80
@@ -1425,7 +1425,60 @@ def _tune_v9(rules: tuple[Rule, ...]) -> tuple[Rule, ...]:
     return tuple(out)
 
 
-RULES = _tune_v9(_tune_v8(_tune_v7(RULES + _V7_RULES)) + _V8_RULES) + _V9_RULES
+
+# Surum 10: HB ikinci taze kor etiketleme olcumu (150 urun, kural 9 = %78,7; atananlarda %97,5)
+# sonrasi: kapsama bosluklari (buyuk ev aleti, mobilya, bahce mobilyasi, konsol/oyun kolu).
+_APPLIANCE_X = ("yedek*", "filtre*", "kumanda*", "uyumlu", "magnet*", "organizer*", "duzenleyici*",
+    "poset*", "raf", "kapak*", "kilif*", "aksesuar*", "oyuncak*", "oto*", "arac*", "temizleyici*")
+_V10_RULES: tuple[Rule, ...] = (
+    R("ev-yasam/ev-aletleri", 88,
+      ("duvar tipi klima*", "split klima*", "inverter klima*", "btu", "buzdolabi*"),
+      _APPLIANCE_X),
+    R("ev-yasam/mobilya", 90,
+      ("calisma masasi*", "bilgisayar masasi*", "koltuk takimi*", "kose koltuk*", "yatak seti*",
+       "tv unitesi*", "gardirop*", "sifonyer*", "komodin*", "yemek masasi*"),
+      ("bahce*", "balkon*", "kamp*", "oyuncak*", "bebek*", "cocuk*", "kilif*", "ikea", "ayak*",
+       "laptop", "notebook", "stand*", "sehpa*")),
+    R("oto-bahce/bahce", 90,
+      ("bahce balkon*", "bahce masa*", "bahce sandalye*", "bahce mobilya*", "balkon masa*",
+       "aluminyum oturma grubu*", "bahce oturma*"), ("oyuncak*", "cocuk*", "kilif*")),
+    R("elektronik/oyun/konsol", 88,
+      ("playstation 5 slim*", "playstation 5 digital*", "xbox series*"),
+      ("uyumlu", "sogutucu*", "stand*", "kilif*", "skin*", "aksesuar*", "tetik*", "oyun diski*")),
+    R("elektronik/oyun/aksesuar", 88, ("oyun kolu*", "joystick*", "tetik joystick*")),
+    # "Okul oncesi spor ayakkabi" cocuk ayakkabisidir (kadin/erkek spor ayakkabi dali degil).
+    R("anne-bebek/cocuk-giyim", 92, ("okul oncesi*",),
+      ("kitap*", "oyuncak*", "egitim*", "kirtasiye*")),
+)
+
+
+def _tune_v10(rules: tuple[Rule, ...]) -> tuple[Rule, ...]:
+    """Surum 10 dislamalari: kasiklik bahce dalina, mobilya basliklari bilgisayara gitmez."""
+    out = []
+    for rule in rules:
+        path = rule.paths[0]
+        if rule.confidence > 0 and not rule.context:
+            if path == "oto-bahce/bahce":
+                rule = Rule(rule.paths, rule.confidence, rule.phrases,
+                            rule.exclude + ("kasiklik*",), rule.source_only, rule.context, rule.cue)
+            elif path.startswith("moda/ayakkabi"):
+                rule = Rule(rule.paths, rule.confidence, rule.phrases,
+                            rule.exclude + ("okul oncesi*",),
+                            rule.source_only, rule.context, rule.cue)
+            elif path == "ev-yasam/mobilya":
+                rule = Rule(rule.paths, rule.confidence, rule.phrases,
+                            rule.exclude + ("bahce*", "balkon*"),
+                            rule.source_only, rule.context, rule.cue)
+            elif path == "elektronik/bilgisayar":
+                rule = Rule(rule.paths, rule.confidence, rule.phrases,
+                            rule.exclude + ("calisma masasi*", "bilgisayar masasi*"),
+                            rule.source_only, rule.context, rule.cue)
+        out.append(rule)
+    return tuple(out)
+
+
+_BASE = _tune_v9(_tune_v8(_tune_v7(RULES + _V7_RULES)) + _V8_RULES) + _V9_RULES
+RULES = _tune_v10(_BASE) + _V10_RULES
 # fmt: on
 
 #: Cihaz kategorileri (karar 0138): bir kaynak bolumu parca/aksesuar diyorsa ("Laptop Parts &
