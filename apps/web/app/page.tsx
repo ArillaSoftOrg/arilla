@@ -1,8 +1,6 @@
 import { randomInt } from "node:crypto";
 import {
   canAccessProduct,
-  getDiscoverySlots,
-  getHomepageProducts,
   getPublicTrends,
   hasChatImageConsent,
   isChatDiscoveryEnabled,
@@ -10,7 +8,6 @@ import {
   isChatShareEnabled,
   isProductOpen,
   type TrendSummary,
-  todaySlotDate,
 } from "@arilla/core";
 import { loginPathWithNext } from "@arilla/core/auth-redirect";
 import { getDatabase } from "@arilla/db";
@@ -36,6 +33,7 @@ import {
 } from "./home-chat-mode.ts";
 import transition from "./home-chat-transition.module.css";
 import { HOME_COPY } from "./home-copy.ts";
+import { loadHomeDiscoverFeed } from "./home-discover-feed.ts";
 import { homeSectionLinks } from "./home-footer-groups.ts";
 import { loadRecentProducts } from "./home-recent-products.ts";
 import { HomeSearchComposer } from "./home-search-composer-client.tsx";
@@ -103,34 +101,12 @@ export async function generateMetadata({
  * Veri:
  * - Trendler: gercek koleksiyonlar `/trendler/[slug]`a gider. Veri yoksa
  *   ornek urunler yerine kisa bir bos durum gosterilir.
- * - Kesif: `getDiscoverySlots` (dar try/catch; veri bosken baslik ve kisa
- *   bos durum korunur). Gercek veri > `HOMEPAGE_DEMO_CONTENT=true` demo >
+ * - Kesif: `getHomeDiscoverFeed` (karar 0264: izinli kategoriler, en az 250 TL, cesitli havuz;
+ *   dar try/catch; veri bosken baslik ve kisa bos durum korunur). Gercek veri > `HOMEPAGE_DEMO_CONTENT=true` demo >
  *   bos; bkz. discovery-adapter.ts. Ayni `DiscoverGrid` (masonry, karar 0254) `/kesfet`te.
  * Performans: ilk trend kapagi eager + yuksek oncelik; diger tum trend/kesif gorselleri lazy + async decode,
  * yer `aspect-ratio` ile ayrilir (duzen kaymasi yok).
  */
-async function loadDiscoveryItems(): Promise<Parameters<typeof toDiscoveryItems>[0]> {
-  try {
-    const db = getDatabase();
-    const day = todaySlotDate();
-    const slots = await getDiscoverySlots(db, day);
-    return slots.some((item) => item.primaryImageUrl !== null)
-      ? slots
-      : await getHomepageProducts(db, day);
-  } catch (error) {
-    // Yalnizca hata sinifi/kodu - sorgu ayrintisi veya baglanti bilgisi loga
-    // dusmez (CLAUDE.md: hata kayitlarinda kisisel veri yok).
-    const code =
-      error instanceof Error
-        ? `${error.name}${"code" in error ? `:${String(error.code)}` : ""}`
-        : "unknown";
-    console.warn(
-      `[anasayfa] discovery_slot sorgusu basarisiz, bos liste ile devam ediliyor (${code})`,
-    );
-    return [];
-  }
-}
-
 /** Ana sayfada gosterilen trend sayisi (bir satir); fazlasi `/trendler`de. */
 const HOME_TREND_COUNT = 3;
 
@@ -249,7 +225,7 @@ export default async function HomePage({
   const imageConsent =
     imageChat && user !== null && (await hasChatImageConsent(getDatabase(), user.id));
   const [items, recentProducts, homeTrends] = await Promise.all([
-    loadDiscoveryItems(),
+    loadHomeDiscoverFeed(),
     loadRecentProducts(user?.id ?? null),
     loadHomeTrends(),
   ]);
@@ -325,7 +301,12 @@ export default async function HomePage({
           <Container size="wide">
             <HomeSectionHeading id="kesfet-baslik" title={HOME_COPY.discoveryTitle} />
             {discoveryItems.length > 0 ? (
-              <DiscoverGrid items={discoveryItems} labelledBy="kesfet-baslik" priorityCount={0} />
+              <DiscoverGrid
+                items={discoveryItems}
+                labelledBy="kesfet-baslik"
+                priorityCount={0}
+                fill
+              />
             ) : (
               <EmptyState
                 tone="compact"

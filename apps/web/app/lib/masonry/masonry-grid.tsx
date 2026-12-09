@@ -1,6 +1,7 @@
 "use client";
 
 import { type MouseEventHandler, type ReactNode, useCallback, useEffect, useRef } from "react";
+import { runFill } from "./masonry-fill.ts";
 import styles from "./masonry-grid.module.css";
 import { placeShortestFirst } from "./masonry-placement.ts";
 import type { FrameOptions } from "./smart-image-frame.ts";
@@ -31,6 +32,7 @@ export function MasonryGrid({
   labelledBy,
   id,
   variant = "page",
+  fill = false,
   onClick,
 }: {
   children: ReactNode;
@@ -39,19 +41,28 @@ export function MasonryGrid({
   id?: string;
   /** `page`: sayfa genişliğine göre 2/3/4/5 sütun; `fluid`: kapsayıcı genişliğine göre. */
   variant?: "page" | "fluid";
+  /**
+   * Karar 0264: `data-pool` işaretli gizli kartlar havuzdur; sütunlar `target` yüksekliğe
+   * ulaşana ve uçları dengelenene kadar sırayla açılır (`masonry-fill.ts`).
+   */
+  fill?: boolean;
   onClick?: MouseEventHandler<HTMLUListElement>;
 }) {
   const listRef = useRef<HTMLUListElement>(null);
 
-  const layout = useCallback(() => {
+  const place = useCallback((): { heights: number[]; columns: number } | null => {
     const list = listRef.current;
-    if (!list) return;
+    if (!list) return null;
     const columns = columnCountOf(list);
     if (list.dataset.cols !== String(columns)) {
-      for (const li of list.children) delete (li as HTMLElement).dataset.col;
+      for (const li of list.children) {
+        delete (li as HTMLElement).dataset.col;
+        // Sütun sayısı değişince reddedilen havuz kartları yeniden değerlendirilir.
+        if ((li as HTMLElement).dataset.pool === "rejected") (li as HTMLElement).dataset.pool = "";
+      }
       list.dataset.cols = String(columns);
     }
-    const items = [...list.children] as HTMLElement[];
+    const items = ([...list.children] as HTMLElement[]).filter((li) => !li.hidden);
     const cards = items.map((li) => li.firstElementChild as HTMLElement | null);
     for (const card of cards) {
       const media = card?.querySelector<HTMLElement>(MEDIA_SELECTOR);
@@ -70,18 +81,64 @@ export function MasonryGrid({
       sized.map(({ height, locked }) => ({ height, lockedColumn: locked })),
       columns,
     );
+    const heights = new Array<number>(columns).fill(0);
     let prefixSettled = true;
     sized.forEach(({ li, height }, i) => {
       const place = placed[i];
       if (!place) return;
       li.style.gridColumn = String(place.column + 1);
       li.style.gridRow = `${Math.ceil(place.top / ROW_UNIT) + 1} / span ${Math.max(1, Math.ceil(height / ROW_UNIT))}`;
+      heights[place.column] = Math.max(heights[place.column] ?? 0, place.top + height);
       prefixSettled = prefixSettled && isMediaSettled(li);
       if (prefixSettled) li.dataset.col = String(place.column);
       else delete li.dataset.col;
     });
     list.dataset.masonry = "ready";
+    return { heights, columns };
   }, []);
+
+  const fillRef = useRef(fill);
+  fillRef.current = fill;
+  const filling = useRef(false);
+
+  const layout = useCallback(() => {
+    const first = place();
+    const list = listRef.current;
+    if (!first || !list || !fillRef.current || filling.current) return;
+    const pool = ([...list.children] as HTMLElement[]).filter(
+      (li) => li.hidden && li.dataset.pool === "",
+    );
+    if (pool.length === 0) return;
+    filling.current = true;
+    try {
+      const visible = [...list.children].filter((li) => !(li as HTMLElement).hidden).length;
+      const avg =
+        visible > 0 ? Math.max(...first.heights) / Math.max(1, visible / first.columns) : 300;
+      const gap = Number.parseFloat(getComputedStyle(pool[0] as HTMLElement).paddingBlockEnd) || 0;
+      const result = runFill({
+        columnHeights: first.heights,
+        // Yaklaşık iki ekran yüksekliği; sınırlı (havuz zaten en çok 60 kart).
+        target: Math.min(2600, Math.max(1400, window.innerHeight * 2)),
+        tolerance: Math.max(80, avg * 0.3),
+        slack: Math.max(40, avg * 0.12),
+        candidateCount: pool.length,
+        measure: (index) => {
+          const li = pool[index] as HTMLElement;
+          li.hidden = false;
+          return (li.firstElementChild?.getBoundingClientRect().height ?? 0) + gap;
+        },
+        reject: (index) => {
+          const li = pool[index] as HTMLElement;
+          li.hidden = true;
+          li.dataset.pool = "rejected";
+        },
+      });
+      for (const index of result.accepted) (pool[index] as HTMLElement).dataset.pool = "open";
+      if (result.accepted.length > 0) place();
+    } finally {
+      filling.current = false;
+    }
+  }, [place]);
 
   const onLoadCapture = useSmartMedia(listRef, FRAME_OPTIONS, layout);
 

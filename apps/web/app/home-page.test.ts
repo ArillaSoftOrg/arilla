@@ -19,6 +19,7 @@ vi.mock("@arilla/core", () => ({
   hasChatImageConsent: async () => false,
   getDiscoverySlots: state.discovery,
   getHomepageProducts: state.catalog,
+  getHomeDiscoverFeed: state.catalog,
   getPublicTrends: state.loadTrends,
   todaySlotDate: () => "2026-10-22",
 }));
@@ -63,9 +64,11 @@ vi.mock("./trendler/trend-cards.tsx", () => ({
 
 import { DEMO_HOMEPAGE_TRENDS } from "../data/demo/homepage-trends.ts";
 import { HOME_COPY } from "./home-copy.ts";
+import { resetHomeDiscoverFeedCacheForTests } from "./home-discover-feed.ts";
 import HomePage from "./page.tsx";
 
 beforeEach(() => {
+  resetHomeDiscoverFeedCacheForTests();
   state.access = true;
   state.discoveryEmpty = false;
   state.trends = [];
