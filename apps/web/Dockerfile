@@ -37,7 +37,7 @@ COPY --from=node-source /usr/local/bin/node /usr/local/bin/node
 # (RUN'a girdigi icin onbellegi atar; ingest imajiyla ayni kalip). 2026-11-29: libpam*,
 # libzstd1 (CVE-2026-124851) yamalari web/migrate imajlarini durdurdu. 2026-11-29 aksam:
 # zlib1g (CVE-2026-85091, duzeltme 1:1.2.13.dfsg-1+deb12u1) ayni katmani yeniden durdurdu.
-ARG APT_REFRESH=2026-11-29-zlib
+ARG APT_REFRESH=2026-12-09-util-linux
 RUN : "apt refresh ${APT_REFRESH}"     && apt-get update     && apt-get -y --no-install-recommends upgrade     && rm -rf /var/lib/apt/lists/*     && groupadd --gid 1000 node     && useradd --uid 1000 --gid node --shell /usr/sbin/nologin --create-home node
 
 # --- base: node + pnpm ----------------------------------------------------------
