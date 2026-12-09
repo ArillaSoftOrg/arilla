@@ -35,7 +35,6 @@ import transition from "./home-chat-transition.module.css";
 import { HOME_COPY } from "./home-copy.ts";
 import { loadHomeDiscoverFeed } from "./home-discover-feed.ts";
 import { homeSectionLinks } from "./home-footer-groups.ts";
-import { loadRecentProducts } from "./home-recent-products.ts";
 import { HomeSearchComposer } from "./home-search-composer-client.tsx";
 import { HomeSectionHeading } from "./home-section-heading.tsx";
 import { HomeTrendsRail } from "./home-trends-rail.tsx";
@@ -92,7 +91,7 @@ export async function generateMetadata({
 
 /**
  * docs/pages.md "/". Tek is: arama baslatmak. Akis (kabuk icinde):
- * ilk ekran (h1 + arama + forma bagli ornekler) -> varsa son bakilanlar -> Trendler (`#trendler`) ->
+ * ilk ekran (h1 + arama + forma bagli ornekler) -> Trendler (`#trendler`) ->
  * kesif masonry'si (`#kesfet`).
  * Header/footer, `<main>`, genis Container
  * ve yatay gutter `PublicSiteShell`'den gelir; bu sayfa yalnizca `Section`
@@ -224,11 +223,7 @@ export default async function HomePage({
   const imageChat = imageFeatureEnabled && user !== null;
   const imageConsent =
     imageChat && user !== null && (await hasChatImageConsent(getDatabase(), user.id));
-  const [items, recentProducts, homeTrends] = await Promise.all([
-    loadHomeDiscoverFeed(),
-    loadRecentProducts(user?.id ?? null),
-    loadHomeTrends(),
-  ]);
+  const [items, homeTrends] = await Promise.all([loadHomeDiscoverFeed(), loadHomeTrends()]);
   const discoveryItems = toDiscoveryItems(items);
   const imageVariantSeed = randomInt(0, 0x1_0000_0000);
   const initialImages = selectHomeCategoryImages(
@@ -268,7 +263,6 @@ export default async function HomePage({
             imageEntryAvailable={imageEntryAvailable}
             imageConsent={imageConsent}
             imageVariantSeed={imageVariantSeed}
-            recentProducts={recentProducts}
             searchClassName={styles.searchScreen}
           />
         </Section>

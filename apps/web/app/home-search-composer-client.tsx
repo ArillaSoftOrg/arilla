@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  PlusIcon,
-  SearchComposer,
-  type SearchComposerAttachment,
-  type SearchComposerRecentProduct,
-} from "@arilla/ui";
+import { PlusIcon, SearchComposer, type SearchComposerAttachment } from "@arilla/ui";
 import { type ReactNode, useId, useRef, useState } from "react";
 import { HERO_IMAGE_SIZES, heroSrcSet, selectHomeCategoryImages } from "./home-category-config.ts";
 import {
@@ -18,10 +13,8 @@ import { HOME_COPY } from "./home-copy.ts";
 import { HomeHeroHeading } from "./home-hero-heading.tsx";
 import { IMAGE_CHAT_COPY } from "./home-image-chat.ts";
 import styles from "./home-search-composer.module.css";
-import { DiscoverGrid } from "./kesfet/discover-grid.tsx";
 import { trackEvent } from "./lib/track-event.ts";
 import { LoginGateModal } from "./login-gate-modal-client.tsx";
-import { recentToDiscoveryItems } from "./recent-discovery-items.ts";
 
 const TRANSPARENT_PIXEL = "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
 
@@ -48,20 +41,14 @@ export function HomeSearchComposer({
   imageChat = false,
   imageEntryAvailable = false,
   imageConsent = false,
-  recentProducts,
   searchClassName,
   afterSearch,
   imageVariantSeed = 0,
 }: {
   /** Ilk ekrandaki baslik; arama davranisindan bagimsiz sunum. */
   searchClassName?: string;
-  /** Ana kutunun altinda, gecmis urunlerinden once gosterilen yardim baglantisi. */
+  /** Ana kutunun altinda gosterilen yardim baglantisi. */
   afterSearch?: ReactNode;
-  /**
-   * Kullanıcının gerçekten görüntülediği son ürünler (`product_view`, sunucuda
-   * yüklenir). Boşsa "Alışverişe devam et" bölümü ve başlığı hiç çizilmez.
-   */
-  recentProducts?: readonly SearchComposerRecentProduct[];
   /**
    * Konuşmalı keşif açıkken (karar 0074) ve kullanıcı girişliyken: kutu arama turu
    * yerine bu sunucu eylemini çalıştırır (sohbet oluşturur, `/sohbet/[id]`ye
@@ -188,18 +175,6 @@ export function HomeSearchComposer({
             inputLabel={HOME_COPY.searchInputLabel}
             submitLabel={HOME_COPY.searchSubmitLabel}
             routeProductLinks
-            recentProducts={recentProducts}
-            recentSlot={(labelledBy) => (
-              <DiscoverGrid
-                items={recentToDiscoveryItems(recentProducts ?? [], HOME_COPY.recentPriceLabel)}
-                labelledBy={labelledBy ?? ""}
-                layout="carousel"
-                priorityCount={0}
-                trackClicks={false}
-              />
-            )}
-            offerCountLabel={(count) => `${count} mağaza`}
-            recentPriceLabel={HOME_COPY.recentPriceLabel}
             beforeSearch={
               <div className={styles.heroHeading}>
                 <HomeHeroHeading

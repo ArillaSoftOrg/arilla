@@ -17,11 +17,10 @@ Bileşen adları `design.md` envanteriyle aynıdır. Metinler `copy.md` içinded
 | 1 | Logo ve üst çubuk | Ortak `HomeHeader`; Trendler, Keşfet, tema ve oturuma uygun hesap bağlantıları. Mobil gezinme menüde. |
 | 2 | İlk ekran | Robot, tek başlık ve `SearchComposer`. Mobil ve masaüstünde ilk ekranı doldurur; aşağıdaki ürünler ilk açılışta görünmez. Klavye kendiliğinden açılmaz. Fotoğraf düğmesi özellik açıkken görünür, misafiri mevcut giriş akışına götürür. |
 | 3 | Kısa yardım şeridi | İlk ekranın altında. Nasıl çalışır sayfası gerçek sohbet görüntüleriyle hazırlanacak; şimdilik bağlantısız `Yakında` durumu. |
-| 4 | Örnek aramalar | Yardım şeridinden sonra, kişisel geçmişten önce. Düğme girdiyi doldurur; mobilde yatay kayar, kendiliğinden arama göndermez. |
-| 5 | Son baktıkların (başlıksız şerit) | İzinli gerçek ürün geçmişi, en çok altı ürün. Misafire ve geçmiş yokken çizilmez. TL fiyatı yoksa `Fiyatı incele` yazılır; sıfır mağaza etiketi gösterilmez. |
-| 6 | Trendler (editoryal başlık, `#trendler`) | `#trendler`. İlk üç gerçek koleksiyon; veri yoksa örnek koleksiyon yerine kısa ve dar bir boş durum. |
-| 7 | Keşfet | `#kesfet` her zaman bulunur. Önce günün gerçek `discovery_slot` ürünleri; yoksa `getHomepageProducts` ile yayımlanmış, görselli, etkin ve fiyatlı TRY teklifli katalogdan en fazla 12 ürün. Aday okuması 1000 ürünle sınırlı, günlük seçim deterministik ve kategorilere dağıtılmıştır. Ana sayfada bağlantısız demo kartlar kullanılmaz. Veri yoksa kısa boş durum gösterilir. |
-| 8 | Altbilgi | Ortak `SiteFooter`; ürün, hesap, şirket, yasal bağlantılar ve sosyal hesaplar. Mobilde yeşil ManiCepte kelime işareti sığar; yüzen arama için alt boşluk korunur. |
+| 4 | Örnek aramalar | Yardım şeridinden sonra. Düğme girdiyi doldurur; mobilde yatay kayar, kendiliğinden arama göndermez. |
+| 5 | Trendler (editoryal başlık, `#trendler`) | `#trendler`. İlk üç gerçek koleksiyon; veri yoksa örnek koleksiyon yerine kısa ve dar bir boş durum. |
+| 6 | Keşfet | `#kesfet` her zaman bulunur. Önce günün gerçek `discovery_slot` ürünleri; yoksa `getHomepageProducts` ile yayımlanmış, görselli, etkin ve fiyatlı TRY teklifli katalogdan en fazla 12 ürün. Aday okuması 1000 ürünle sınırlı, günlük seçim deterministik ve kategorilere dağıtılmıştır. Ana sayfada bağlantısız demo kartlar kullanılmaz. Veri yoksa kısa boş durum gösterilir. |
+| 7 | Altbilgi | Ortak `SiteFooter`; ürün, hesap, şirket, yasal bağlantılar ve sosyal hesaplar. Mobilde yeşil ManiCepte kelime işareti sığar; yüzen arama için alt boşluk korunur. |
 
 Ana sayfada metin gönderimi, özellik ve oturuma göre mevcut sohbet veya arama
 akışını kullanır. Fotoğraf eki ve kullanıcı izni aynı gönderim hattında kalır.

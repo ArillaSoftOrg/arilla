@@ -28,7 +28,6 @@ vi.mock("./lib/dal.ts", () => ({ verifySession: async () => null }));
 vi.mock("./lib/early-access-progress.ts", () => ({
   loadCachedEarlyAccessProgress: async () => null,
 }));
-vi.mock("./home-recent-products.ts", () => ({ loadRecentProducts: async () => [] }));
 vi.mock("./home-search-composer-client.tsx", () => ({
   // Başlık artık kompozitörün içinde (kategori durumuna bağlı); sayfa yalnızca onu çerçeveler.
   HomeSearchComposer: ({ afterSearch }: { afterSearch?: ReactNode }) =>
