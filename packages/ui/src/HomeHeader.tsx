@@ -456,6 +456,7 @@ export function HomeHeader({
               <a
                 href={utilityLink.href}
                 className={styles.mobileUtilityLink}
+                data-in-bar={utilityInMenuOnly ? undefined : "true"}
                 tabIndex={mobileMenuTabIndex}
                 onClick={() => setMenuOpen(false)}
               >

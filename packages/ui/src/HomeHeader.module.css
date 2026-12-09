@@ -296,6 +296,13 @@
   text-decoration: none;
 }
 
+/* Genis cubukta baglanti zaten ustte gorunur; panelde yineleme yok. */
+@media (min-width: 900px) {
+  .mobileUtilityLink[data-in-bar="true"] {
+    display: none;
+  }
+}
+
 .mobileUtilityLink:hover {
   color: var(--ink);
   background: var(--surface);
