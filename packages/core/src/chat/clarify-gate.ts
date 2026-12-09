@@ -52,6 +52,9 @@ export const MODEL_QUESTION_RELEVANCE: Readonly<Record<SuggestedFacet, number>> 
   use_case: 0.85,
   type: 0.75,
   style: 0.55,
+  // Karar 0262: hediye / "ne alayim" gibi ihtiyac ifadelerinde alici ve vesile sonucu en cok ayirir.
+  recipient: 0.9,
+  occasion: 0.8,
 };
 
 /** Modelin onerisini politika adayina cevirir (yoksa bos). */

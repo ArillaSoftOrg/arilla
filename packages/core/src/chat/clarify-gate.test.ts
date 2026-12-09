@@ -158,7 +158,7 @@ describe("gateTurn", () => {
 
 describe("model suggested question (plan F2, C)", () => {
   const suggest = (
-    facet: "use_case" | "style" | "type",
+    facet: "use_case" | "style" | "type" | "recipient" | "occasion",
     labels: string[],
     intent: Record<string, unknown> = {},
   ): ModelTurn => ({
@@ -188,6 +188,31 @@ describe("model suggested question (plan F2, C)", () => {
   it("asks a type question without a category profile (hediye)", () => {
     const turn = suggest("type", ["Takı", "Parfüm", "Elektronik", "Kitap"], { query: "hediye" });
     const result = gateTurn({ turn, request: request("hediye"), profile: null, mode: "on" });
+    expect(result.action).toBe("asked_model");
+  });
+
+  it("asks a recipient question for a vague gift need (karar 0262)", () => {
+    const turn = suggest("recipient", ["Anne", "Partner", "Arkadaş", "Çocuk"], { query: "hediye" });
+    const result = gateTurn({
+      turn,
+      request: request("hediye arıyorum"),
+      profile: null,
+      mode: "on",
+    });
+    expect(result.action).toBe("asked_model");
+    if (result.turn.action === "clarify") {
+      expect(result.turn.question.id).toBe("model_recipient");
+    }
+  });
+
+  it("asks an occasion question for a vague gift need (karar 0262)", () => {
+    const turn = suggest("occasion", ["Doğum günü", "Yıl dönümü", "Yeni ev"], { query: "hediye" });
+    const result = gateTurn({
+      turn,
+      request: request("hediye arıyorum"),
+      profile: null,
+      mode: "on",
+    });
     expect(result.action).toBe("asked_model");
   });
 
