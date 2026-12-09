@@ -66,6 +66,8 @@
      ortu + beyaz isaret; gorselin kendisi temaya gore degismez. */
   --media-scrim: rgba(14, 15, 17, 0.38);
   --on-media: #ffffff;
+  /* Acik zeminli urun gorseli ustundeki metin (karar 0262): iki temada da koyu. */
+  --on-media-light: #0d0d0d;
   /* Public footer, sayfa yuzeyinden hafif ayrilan notr marka zemini. */
   --footer-canvas: #f4f4f4;
   --footer-wordmark-top: rgba(134, 204, 92, 0.5);

@@ -193,7 +193,7 @@ export function HomeSearchComposer({
               <DiscoverGrid
                 items={recentToDiscoveryItems(recentProducts ?? [], HOME_COPY.recentPriceLabel)}
                 labelledBy={labelledBy ?? ""}
-                variant="fluid"
+                layout="carousel"
                 priorityCount={0}
                 trackClicks={false}
               />

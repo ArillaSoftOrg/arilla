@@ -4,17 +4,32 @@ import styles from "./discover.module.css";
 
 /** Oran bilinmeden önce ayrılan yer (4:5): CLS'i azaltır; yüklenince gerçek oran uygulanır. */
 const IMAGE_SIZES = "(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw";
+const CAROUSEL_IMAGE_SIZES = "(min-width: 1024px) 13rem, (min-width: 640px) 11rem, 42vw";
 
 /**
- * Keşfet kartı: görsel kartın ana öğesi, alt kısımda yarı saydam bilgi katmanı.
+ * Keşfet kartı (karar 0198, 0254, 0262): görsel kartın ana öğesi; bilgi bloğu
+ * görselin ALTINDA (varsayılan, ürünü örtmez). Ürün görselinin altında yeterli gerçek
+ * boş alan varsa istemci bloğu görselle örtüştürür (`data-info="hybrid|overlay"`,
+ * `use-smart-media.ts`); analiz yoksa ya da başarısızsa kart `separated` kalır.
  * Tüm kart tek bağlantıdır (başlık `<a>` + `::after` kaplaması); odak ve ekran
- * okuyucu için tek durak. Oran ölçümü ve masonry yerleşimi `DiscoverMasonry`
- * (istemci) tarafında, kartın kendisi sunucu bileşeni kalır.
+ * okuyucu için tek durak. Kartın kendisi sunucu bileşeni kalır.
  * Mağaza adı, keşif zamanı vb. veride yok → gösterilmez; yalnızca mevcut
  * `priceLabel` ve "N mağaza" (`metaLabel`).
+ *
+ * `layout="carousel"`: "Alışverişe devam et" şeridi; sabit kare görsel, her zaman
+ * `separated`, eşit yükseklik.
  */
-export function DiscoverCard({ item, priority }: { item: DiscoveryItem; priority: boolean }) {
+export function DiscoverCard({
+  item,
+  priority,
+  layout = "masonry",
+}: {
+  item: DiscoveryItem;
+  priority: boolean;
+  layout?: "masonry" | "carousel";
+}) {
   const name = decodeHtmlEntities(item.title);
+  const carousel = layout === "carousel";
   const title = item.href ? (
     <a href={item.href} className={styles.link}>
       {name}
@@ -22,10 +37,12 @@ export function DiscoverCard({ item, priority }: { item: DiscoveryItem; priority
   ) : (
     <span className={styles.link}>{name}</span>
   );
+  // Ürün sayfaları site içi gezinmedir: sağ ok. Dış adres olursa çapraz ok.
+  const internal = item.href?.startsWith("/") === true;
 
   return (
-    <li className={styles.item}>
-      <article className={styles.card}>
+    <li className={carousel ? styles.carouselItem : styles.item}>
+      <article className={styles.card} data-layout={layout}>
         <div className={styles.media} data-smart-media>
           {item.imageUrl ? (
             <ProductImage
@@ -36,11 +53,11 @@ export function DiscoverCard({ item, priority }: { item: DiscoveryItem; priority
               loading={priority ? "eager" : "lazy"}
               {...(priority ? { fetchPriority: "high" as const } : {})}
               referrerPolicy="no-referrer"
-              sizes={IMAGE_SIZES}
+              sizes={carousel ? CAROUSEL_IMAGE_SIZES : IMAGE_SIZES}
             />
           ) : null}
         </div>
-        <div className={styles.info}>
+        <div className={styles.info} {...(carousel ? {} : { "data-smart-info": "" })}>
           {item.badgeLabel ? <span className={styles.badge}>{item.badgeLabel}</span> : null}
           <h3 className={styles.title}>{title}</h3>
           <div className={styles.footer}>
@@ -62,7 +79,7 @@ export function DiscoverCard({ item, priority }: { item: DiscoveryItem; priority
                 focusable="false"
               >
                 <path
-                  d="M4 12 12 4M5.5 4H12v6.5"
+                  d={internal ? "M6 3.5 10.5 8 6 12.5" : "M4 12 12 4M5.5 4H12v6.5"}
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="1.5"

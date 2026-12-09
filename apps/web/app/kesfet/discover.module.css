@@ -5,12 +5,13 @@
 }
 
 .card {
-  --discover-radius: 22px;
-
   position: relative;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
-  border-radius: var(--discover-radius);
-  background: var(--surface);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
   isolation: isolate;
 }
 
@@ -20,11 +21,11 @@
 }
 
 .media {
-  --discover-ratio: 0.8; /* 4:5 yer tutucu; yüklenince gerçek oran */
   position: relative;
-  aspect-ratio: var(--discover-ratio);
+  flex: none;
+  aspect-ratio: 4 / 5; /* yer tutucu; yüklenince gerçek oran (use-smart-media.ts) */
   overflow: hidden;
-  background: var(--surface);
+  background: var(--surface-raised);
 }
 
 .image {
@@ -38,56 +39,68 @@
   object-fit: contain;
 }
 
-/* Bilgi katmanı: görselin alt kısmında yarı saydam, okunabilir. */
+/* Bilgi bloğu (karar 0262): varsayılan `separated` = görselin altında, düz yüzey, ürünü
+   örtmez; blur ve gradyan yok. `--info-overlap` yalnız istemci analizinden gelir. */
 .info {
-  position: absolute;
-  inset-inline: 0;
-  inset-block-end: 0;
+  position: relative;
+  z-index: 1;
   display: grid;
+  flex: 1;
+  align-content: start;
   gap: var(--space-1);
-  padding: var(--space-6) var(--space-3) var(--space-3);
-  background: linear-gradient(
-    to top,
-    color-mix(in srgb, var(--media-scrim) 100%, transparent) 0%,
-    color-mix(in srgb, var(--media-scrim) 70%, transparent) 60%,
-    transparent 100%
-  );
-  color: var(--on-media);
-  pointer-events: none;
-}
-
-@supports (backdrop-filter: blur(1px)) {
-  .info {
-    backdrop-filter: blur(6px);
-    mask-image: linear-gradient(to top, #000 70%, transparent);
-  }
+  margin-block-start: calc(-1 * var(--info-overlap, 0px));
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  background: var(--surface-raised);
+  color: var(--ink);
 }
 
 @media (min-width: 640px) {
   .info {
-    padding: var(--space-8) var(--space-4) var(--space-4);
+    padding: var(--space-3) var(--space-4) var(--space-4);
   }
+}
+
+/* hybrid: blok yalnız görselin boş alt şeridine biner; zemin düz (ürüne değmez). */
+.card[data-info="hybrid"] .info {
+  background: var(--surface-raised);
+}
+
+/* overlay: boş alan bloğu tamamen alır; metin görselin arka planı üstünde.
+   Renk, arka plan parlaklığından seçilir (açık → koyu metin, koyu → açık metin). */
+.card[data-info="overlay"] .info {
+  background: transparent;
+}
+
+.card[data-info="overlay"][data-tone="light"] .info {
+  color: var(--on-media-light);
+}
+
+.card[data-info="overlay"][data-tone="dark"] .info {
+  color: var(--on-media);
 }
 
 .badge {
   justify-self: start;
   padding: 2px var(--space-2);
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--on-media) 22%, transparent);
+  background: var(--surface);
+  color: var(--ink);
   font-size: var(--text-meta);
   font-weight: var(--font-weight-medium);
 }
 
+/* Ürün adı en çok iki satır. */
 .title {
   margin: 0;
   display: -webkit-box;
   overflow: hidden;
   font-size: var(--text-small);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   line-height: var(--line-height-normal);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
+  overflow-wrap: anywhere;
 }
 
 .link {
@@ -98,14 +111,10 @@
 }
 
 /* Tüm kart tıklanır: bağlantı kartı kaplar, odak halkası kartta çizilir. */
-a.link {
-  pointer-events: auto;
-}
-
 a.link::after {
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: 2;
   content: "";
 }
 
@@ -123,23 +132,17 @@ a.link:focus-visible {
 
 .arrow {
   flex: none;
-  opacity: 0.9;
+  align-self: center;
+  opacity: 0.7;
 }
 
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .arrow {
-    transition: transform var(--duration-base) var(--ease-standard);
-  }
-  .card:hover .arrow {
-    transform: translate(2px, -2px);
-  }
-}
-
+/* Fiyat birincil; mağaza sayısı ikincil. Sığarsa aynı satırda, sığmazsa alt satırda. */
 .meta {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+  gap: 0 var(--space-2);
   margin: 0;
   font-size: var(--text-meta);
   line-height: var(--line-height-normal);
@@ -148,10 +151,13 @@ a.link:focus-visible {
 .price {
   font-size: var(--text-small);
   font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
 }
 
 .stores {
-  opacity: 0.85;
+  color: inherit;
+  opacity: 0.72;
+  white-space: nowrap;
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
@@ -159,16 +165,16 @@ a.link:focus-visible {
     transition: transform var(--duration-base) var(--ease-standard);
   }
 
-  .image {
-    transition: transform var(--duration-slow) var(--ease-standard);
+  .arrow {
+    transition: transform var(--duration-base) var(--ease-standard);
   }
 
   .card:hover {
     transform: translateY(-2px);
   }
 
-  .card:hover .image {
-    transform: scale(1.04);
+  .card:hover .arrow {
+    transform: translateX(2px);
   }
 }
 
@@ -178,10 +184,28 @@ a.link:focus-visible {
   }
 }
 
+/* "Alışverişe devam et" şeridi (karar 0262): sabit kare görsel, eşit kart yüksekliği,
+   daima ayrık bilgi bloğu. Boyutlar şeridin kendisinde (product-carousel.module.css). */
+.carouselItem {
+  display: flex;
+  min-width: 0;
+}
+
+.carouselItem > .card {
+  flex: 1;
+}
+
+.card[data-layout="carousel"] .media {
+  aspect-ratio: 1 / 1;
+}
+
+.card[data-layout="carousel"] .title {
+  min-height: calc(2 * 1em * var(--line-height-normal));
+}
+
 /* Skeleton: aynı ızgara, sabit çeşitli oranlar (ölçüm yok → span gerekmez). */
 .skeletonGrid {
   --discover-gap: 14px;
-  --discover-radius: 22px;
 
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -205,7 +229,7 @@ a.link:focus-visible {
 }
 
 .skeleton {
-  border-radius: var(--discover-radius);
+  border-radius: var(--radius-lg);
   background: var(--surface);
 }
 

@@ -22,7 +22,7 @@ describe("Keşfet masonry sözleşmesi", () => {
   it("hover ve animasyonlar reduced-motion ve hover medya sorgusuna bağlı", () => {
     const css = read("discover.module.css");
     expect(css).toContain("(hover: hover) and (prefers-reduced-motion: no-preference)");
-    expect(css).toContain("--discover-radius: 22px");
+    expect(css).toContain("border-radius: var(--radius-lg)");
     const grid = readFileSync(
       new URL("../lib/masonry/masonry-grid.module.css", import.meta.url),
       "utf8",
