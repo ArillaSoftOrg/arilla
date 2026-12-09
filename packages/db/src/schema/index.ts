@@ -4,7 +4,7 @@
  * attribution↔0007, search↔0008, discovery↔0009, user-intake↔0013,
  * admin↔0027, entitlement↔0034, marketing↔0035, activity↔0036,
  * search↔0040 (`search_query_day`), ops↔0041 (`job_run`),
- * search↔0044 (`query_interpretation`), email-setting↔0120, search-rules↔0122, catalog-publish-setting↔0126, category-facet-profile↔0129, search-head-pool↔0130.
+ * search↔0044 (`query_interpretation`), email-setting↔0120, search-rules↔0122, catalog-publish-setting↔0126, category-facet-profile↔0129, search-head-pool↔0130, title-type↔0139.
  * feedback↔0032, forms↔0043, chat↔0054 (+0055 `chat_result_feedback`, +0057 `chat_attachment`,
  * +0128 `chat_turn`, `chat_turn_event`, `chat_turn_result`, +0134 `chat_turn_metric`, +0138 `conversation_share`),
  * trends↔0056 (`trend`, `trend_product`), ai-eval↔0060, data-intelligence↔0064,
@@ -45,6 +45,7 @@ export * from "./search.ts";
 export * from "./search-head-pool.ts";
 export * from "./search-rules.ts";
 export * from "./semantic.ts";
+export * from "./title-type.ts";
 export * from "./tracking.ts";
 export * from "./trends.ts";
 export * from "./user-intake.ts";

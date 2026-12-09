@@ -153,6 +153,8 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
       // Karar 0236 (0130): bas isim aday havuzu; gece isi yazar, arama okur (bayrakla); panel yok.
       "search_head_pool_key",
       "search_head_pool",
+      // Karar 0261: cevrimdisi baslik turu denetimi; toplu is yazar, arama okur (bayrakla); panel yok (CLI).
+      "product_title_type",
     ],
     status: "visible",
     adminPaths: [
@@ -677,6 +679,12 @@ export const AI_OPERATIONS: Readonly<Record<string, AiOperationCoverage>> = {
   query_interpretation_realtime: {
     label: "Sorgu yorumu, anlık (Gemini)",
     writer: "core",
+    pricing: "llm_rule",
+  },
+  // Karar 0261: cevrimdisi baslik turu denetimi (Gemini, toplu is); kur `TITLE_AUDIT_TRY_PER_USD`, yoksa 0.
+  title_audit: {
+    label: "Başlık türü denetimi, toplu (Gemini)",
+    writer: "python",
     pricing: "llm_rule",
   },
   // Karar 0102: token ve grounding sorgusu AYRI satır; kur yoksa "fiyatlanmamış".
