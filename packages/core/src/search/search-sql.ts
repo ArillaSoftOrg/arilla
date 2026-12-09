@@ -29,12 +29,14 @@ import {
 } from "./ranking.ts";
 import type { ForeignPrice } from "./result-types.ts";
 import {
+  currentRuleSnapshot,
   ruleRankExpr,
   ruleSplitPredicate,
   ruleSqlFor,
   TITLE_AUDIT_MIN_MAIN_IN_POOL,
   titleAuditRankExpr,
 } from "./rules/guard.ts";
+import { roleFitExpr, roleFitPatterns } from "./rules/role-fit.ts";
 import { accessoryTitleDemotionPattern } from "./semantic/accessory-guard.ts";
 import { isSafeCategoryLiteral } from "./semantic/strategy.ts";
 import { noteHeadPoolSlot, recordSearchStage, timeSearchStage } from "./stage-trace.ts";
@@ -374,6 +376,8 @@ export function textMatch(
   const slots = textSlotsOf(query);
   const fuzzy = tokenThreshold !== undefined && tokenThreshold < TOKEN_MATCH_THRESHOLD;
   const rules = ruleSqlFor(query.text, query.product_role);
+  // Karar 0262: aksesuar sorgusunda paket icerigi / baska urun hedefi basliklarin alakasi dusurulur.
+  const fitPatterns = rules ? roleFitPatterns(rules.plan, currentRuleSnapshot()) : null;
   const ctes = candidateCtes(slots, query.filters, {
     limit: candidateLimit,
     bestDeal,
@@ -409,7 +413,7 @@ export function textMatch(
     products,
     lateral: sql`${rootCategoryJoin(sql`c.path`)} ${tokenMatchLateral(slots, document, tokenThreshold)}`,
     gate: tokenMatchGate(slots, tokenThreshold),
-    relevance: sql`tm.rel`,
+    relevance: fitPatterns ? sql`(tm.rel * ${roleFitExpr(fitPatterns)})` : sql`tm.rel`,
   };
 }
 
