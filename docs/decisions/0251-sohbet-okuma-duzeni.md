@@ -12,10 +12,10 @@ Canlıda "iphone 15 128 gb": gönderilen metin sonuç gelince görünüyordu; ya
 2. Yanıt gelince otomatik kaydırma yok; yalnız kullanıcı gönderince ve sayfa açılışında. "Yeni yanıt" düğmesi kalır.
 3. Kategori çipi gösterilmez; `128 gb` gibi değerler "Depolama: 128 GB" etiketlenir (filtre mantığı aynı).
 4. "Bu aramaya dön" kaldırıldı. Sonuç arama süre sınırı 15 → 45 sn (kullanıcı beklemeyi tercih ediyor).
-5. Sıra: ilk 3 kart, (Farkları açıkla), 3 kart, "Tüm N sonucu gör", takip önerileri, geri bildirim soruları.
+5. Sıra: ilk 4 kart, (Farkları açıkla), 4 kart, "Tüm N sonucu gör", takip önerileri, tek geri bildirim sorusu ("Bu ürünler ihtiyacına uygun mu?"; değerlendirme metni olmadığı için "Bu değerlendirme…" kaldırıldı).
 6. Olgusal değerlendirme metni ve model analizi bloğu gösterilmez; analiz için model çağrısı da yapılmaz
    (`CHAT_ANALYSIS` fiilen etkisiz; bayrak ve çekirdek kod duruyor).
 
 ## Sınırlar
-- 2 sütunlu mobilde 3'lü blok 2+1 biter.
+- Izgara mobilde 2, ekranda 4 sütun: bloklar 4 kart (2+2 / 1×4). Karar 0251 ek: bekleme metinleri süreye bağlıdır (`chat-progress.ts`), sunucu ilerlemesi değildir; gerçek aşama için `CHAT_SSE` gerekir.
 - 45 sn sınırı yavaş aramalarda bekleme süresini uzatır; yavaşlığın kendisi çözülmedi.

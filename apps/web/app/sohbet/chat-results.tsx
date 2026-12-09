@@ -25,7 +25,6 @@ import { WebGridItems, WebOnlyResults } from "../lib/search/web-search-section.t
 import { startWebSearch } from "../lib/search/web-search-start.ts";
 import { CHAT_COPY, relaxationLabel } from "./chat-copy.ts";
 import { ExplainChip } from "./chat-explain-chip.tsx";
-import { ExplanationFeedback } from "./chat-explanation-feedback.tsx";
 import { ResultFeedback } from "./chat-feedback-client.tsx";
 import { ChatFollowUps } from "./chat-follow-ups.tsx";
 import type { ChatActionTarget } from "./chat-intent-controls.tsx";
@@ -63,7 +62,7 @@ interface GridItem {
  * 1024->281, 1280+->323 px. Izgara değişirse güncellenir.
  */
 const CHAT_GRID_IMAGE_SIZES =
-  "(min-width: 1152px) 323px, (min-width: 1024px) calc((100vw - 182px) / 3), (min-width: 720px) calc((100vw - 166px) / 3), calc(50vw - 48px)";
+  "(min-width: 1152px) 242px, (min-width: 1024px) calc((100vw - 200px) / 4), (min-width: 720px) calc((100vw - 180px) / 4), calc(50vw - 48px)";
 
 /**
  * Kart fiyatı (`cardPriceProps`). Karar 0202 (`CHAT_UX_V2`): fiyatı olmayan ürünün kartında "—"
@@ -240,7 +239,6 @@ export async function ChatResults({
   messageSeq,
   sort,
   helpful,
-  explanationHelpful = null,
   answerEnabled = false,
   uxV2 = false,
   archived = false,
@@ -254,8 +252,6 @@ export async function ChatResults({
   messageSeq: number;
   sort: ChatSortKey;
   helpful: boolean | null;
-  /** Karar 0202: değerlendirme metnine verilen ayrı oy. */
-  explanationHelpful?: boolean | null;
   /** Karar 0203: sonuç cevabı pilotundaki kullanıcı. */
   answerEnabled?: boolean;
   /** Karar 0200 (`CHAT_UX_V2`): özet satırı + kademeli gösterim; kapalıyken bugünkü düzen. */
@@ -481,13 +477,6 @@ export async function ChatResults({
           question={uxV2 ? CHAT_COPY.resultsFeedbackQuestion : undefined}
         />
       )}
-      {uxV2 && !isFallback && !archived ? (
-        <ExplanationFeedback
-          conversationId={conversationId}
-          messageSeq={messageSeq}
-          initial={explanationHelpful}
-        />
-      ) : null}
     </section>
   );
 }

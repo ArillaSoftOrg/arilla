@@ -143,9 +143,6 @@ export function ChatThread({
                       sort={sort}
                       archived={!latest}
                       helpful={message.kind === "search" ? message.helpful : null}
-                      explanationHelpful={
-                        message.kind === "search" ? (message.explanationHelpful ?? null) : null
-                      }
                       uxV2={uxV2}
                       answerEnabled={answerEnabled && latest}
                       followUpTarget={
