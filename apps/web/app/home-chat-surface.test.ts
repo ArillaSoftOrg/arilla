@@ -41,7 +41,6 @@ vi.mock("./lib/dal.ts", () => ({ verifySession: async () => state.user }));
 vi.mock("./lib/early-access-progress.ts", () => ({
   loadCachedEarlyAccessProgress: async () => null,
 }));
-vi.mock("./home-recent-products.ts", () => ({ loadRecentProducts: async () => [] }));
 vi.mock("./home-search-composer-client.tsx", () => ({
   HomeSearchComposer: () => createElement("p", null, "HERO-KUTUSU"),
 }));
