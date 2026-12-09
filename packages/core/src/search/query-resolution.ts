@@ -43,7 +43,9 @@ import type { QueryObject } from "./types.ts";
 // 3: baglac/ifade kelimeleri (için, uyumlu, ucuz ...) zorunlu metinden cikar (sozluk denetimi).
 // 4: kategori kaynagi (`category_source`) yazilir (karar 0190); eski satirlar bir kez yeniden ayristirilir.
 // 5: urun turu sonda degilse ("dikey supurge hafif") bas isim slotu sona alinir (karar 0214).
-export const RESOLVER_VERSION = "5";
+// 6: konusma fiil kaliplari ("yaparken", "-abilecegim", "olarak") zorunlu metinden cikar (plan A2;
+//    yalniz SEARCH_SOFT_TERMS=on iken, damga "6s").
+export const RESOLVER_VERSION = "6";
 
 /**
  * Etkin kod surumu: `SEARCH_SOFT_TERMS=on` ayni sorguyu farkli ayristirir (F-3), damga "5s" olur.

@@ -99,3 +99,38 @@ function nextOpen(
   }
   return null;
 }
+
+/**
+ * Konusma fiil kaliplari (plan A2, zayif siniflar): "spor YAPARKEN KULLANABILECEGIM kablosuz kulaklik",
+ * "hediye OLARAK ALINABILECEK parfum". Urun basliginda gecmezler; zorunlu slot kalinca sorgu dort
+ * gevsetme adimindan da bos ya da 15-20 sn donuyordu (uretim, 9 Ara). Yumusak terim DEGILDIR (siralamada
+ * anlami yok): yalniz metin kapisindan cikar. Ayni guvenlik: sorguda bilinen urun turu yoksa hicbir sey
+ * cikmaz. "-abilir" BILEREK yok: "katlanabilir", "yikanabilir" gercek niteliktir.
+ */
+const VERB_FILLER_WORDS: ReadonlySet<string> = new Set([
+  "olarak",
+  "yaparken",
+  "kullanirken",
+  "giderken",
+  "yapabilecegim",
+]);
+/** Sifat-fiil (gelecek): kullanabilecegim, alinabilecek, giyebilecegim; zarf-fiil: kosarken, calisirken. */
+const VERB_FILLER_SUFFIX =
+  /(?:[ae]bilecek(?:im|imiz|in|ler)?|[ae]bilecegi(?:m|miz|n)?|[aeiu]rken)$/;
+
+export function verbFillerMask(
+  text: string,
+  tokens: readonly SoftTermToken[],
+  consumed: readonly boolean[],
+): boolean[] {
+  const mask = tokens.map(() => false);
+  const head = headTypeToken(text);
+  if (head === null) return mask;
+  tokens.forEach((token, index) => {
+    if (consumed[index]) return;
+    const word = foldForMatch(token.value).replace(/[^a-z0-9]+/g, "");
+    if (word === head || word.length < 6) return;
+    if (VERB_FILLER_WORDS.has(word) || VERB_FILLER_SUFFIX.test(word)) mask[index] = true;
+  });
+  return mask;
+}

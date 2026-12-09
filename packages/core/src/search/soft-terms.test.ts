@@ -72,3 +72,30 @@ describe("yumusak terimler (F-3)", () => {
     expect(parseQueryText("okul için laptop", lexicon).soft_terms).toEqual(["okul"]);
   });
 });
+
+describe("konusma fiil kaliplari (plan A2)", () => {
+  it("fiil kaliplari metin kapisindan cikar, soft_terms'e girmez", () => {
+    const result = on("spor yaparken kullanabileceğim kablosuz kulaklık");
+    expect(result.text_slots?.map((slot) => slot[0])).toEqual(["spor", "kablosuz", "kulaklik"]);
+    expect(result.soft_terms).toBeUndefined();
+    expect(slots("hediye olarak alınabilecek parfüm")).toEqual(["parfum"]);
+    expect(slots("koşarken takılabilecek kulaklık")).toEqual(["kulaklik"]);
+  });
+
+  it("gercek nitelikler ve turu bilinmeyen sorgu aynen kalir", () => {
+    expect(slots("katlanabilir masa")).toEqual(["katlanabilir", "masa"]);
+    expect(slots("yıkanabilir halı")).toEqual(["yikanabilir", "hali"]);
+    expect(slots("yaparken olarak")).toEqual(["yaparken", "olarak"]);
+    // Turu bilinen sorguda da "-abilir" nitelik kalir.
+    expect(slots("katlanabilir kulaklık")).toEqual(["katlanabilir", "kulaklik"]);
+  });
+
+  it("bayrak kapaliyken cikti eski", () => {
+    expect(off("hediye olarak alınabilecek parfüm").text_slots?.map((slot) => slot[0])).toEqual([
+      "hediye",
+      "olarak",
+      "alinabilecek",
+      "parfum",
+    ]);
+  });
+});
