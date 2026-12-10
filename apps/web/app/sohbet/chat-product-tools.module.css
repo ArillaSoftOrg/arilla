@@ -238,6 +238,19 @@
 .comparison thead th {
   font-weight: var(--font-weight-medium);
 }
+/* Sohbet ici tablo: dar sutunlar, telefonda iki urun kaydirmadan sigar. */
+.comparisonCompact th,
+.comparisonCompact td {
+  padding: var(--space-2);
+}
+.comparisonCompact th:not(:first-child),
+.comparisonCompact td {
+  min-width: calc(var(--size-touch-target) * 2.5);
+}
+.comparisonCompact th:first-child {
+  min-width: calc(var(--size-touch-target) * 1.5);
+  background: var(--paper);
+}
 .comparison a {
   display: block;
   color: var(--ink);

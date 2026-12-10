@@ -163,6 +163,14 @@ export function ChatProductToolsProvider({
     setMessage(`${selected.length + 1} ürün karşılaştırma için seçildi.`);
   }
 
+  // Tek güncelleme: `toggleCompare` döngüde çağrılırsa her adım eski seçimi ezer.
+  function compare(products: readonly ChatToolProduct[]) {
+    const unique = [...new Map(products.map((p) => [p.productId, p])).values()].slice(0, 3);
+    if (unique.length < 2) return;
+    setSelected(unique);
+    setPanel({ kind: "compare" });
+  }
+
   function prepare(text: string) {
     if (busy || !prepareMessage(text)) {
       setMessage(
@@ -204,6 +212,7 @@ export function ChatProductToolsProvider({
         setAlarm,
         selected,
         toggleCompare,
+        compare,
         clearComparison: () => setSelected([]),
         panel,
         openPanel: setPanel,

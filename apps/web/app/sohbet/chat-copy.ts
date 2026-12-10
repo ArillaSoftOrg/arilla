@@ -107,6 +107,19 @@ export const CHAT_COPY = {
   explainChip: "Farkları açıkla",
   explainChipMessage: "Bu ürünlerin farkları neler, hangisi daha uygun?",
   answerBasisSuffix: "sekmesindeki ilk 8 ürüne göre yazıldı",
+  answerProducts: "Cevabın dayandığı ürünler",
+  // Görsel karşılaştırma (karar 0268, CHAT_COMPARE_SAFE).
+  compareLabel: "Karşılaştırma",
+  compareCaption: "Başlık, fiyat ve mağaza bilgilerine göre",
+  compareGap: (amount: string, percent: number) =>
+    `Fiyat farkı: ${amount} (yüksek fiyata göre %${percent})`,
+  compareSamePrice: "Fiyatlar aynı",
+  compareGapUnknown: "Fiyat farkı hesaplanamadı; en az bir ürünün fiyatı yok.",
+  compareApproximate: "kurla çevrilmiş yaklaşık tutar",
+  compareStartingPrices: "başlangıç fiyatlarına göre",
+  compareUnknown: "Belirtilmemiş",
+  compareNoDistinct: "Ayırt edici değer yok",
+  compareOpen: "Ayrıntılı karşılaştır",
   alternativesLabel: "Benzer seçenekler",
   commentaryLabel: "Değerlendirme",
   // Plan F3 (karar 0246): takip önerileri listesinin erişilebilir adı.

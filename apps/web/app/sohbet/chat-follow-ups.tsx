@@ -36,12 +36,7 @@ export function ChatFollowUps({
   function click(followUp: FollowUp) {
     trackEvent("chat_action_click", { interaction_type: followUp.action.kind });
     if (followUp.action.kind === "compare") {
-      if (!tools) return;
-      const chosen = new Set(tools.selected.map((item) => item.productId));
-      for (const product of compareProducts) {
-        if (!chosen.has(product.productId)) tools.toggleCompare(product);
-      }
-      tools.openPanel({ kind: "compare" });
+      tools?.compare(compareProducts);
       return;
     }
     const requestKey = keys.current.get(followUp.label) ?? newRequestKey();

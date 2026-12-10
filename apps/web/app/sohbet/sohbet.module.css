@@ -450,6 +450,44 @@ a.tabActive:hover {
   min-width: 0;
 }
 
+/* Karar 0270: cevabin dayandigi urunler; mobilde iki sutun, genis ekranda kompakt sabit en. */
+/* Karar 0268: sohbet ici gorsel karsilastirma. */
+.comparisonBlock,
+.comparisonDetails {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.comparisonHeading,
+.comparisonGap {
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-medium);
+}
+
+.answerCards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.answerCardList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 720px) {
+  .answerCardList {
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 11rem));
+  }
+}
+
 .seeAll {
   align-self: flex-start;
   display: inline-flex;
@@ -1077,4 +1115,134 @@ a.tabActive:hover {
 .followUpChip:disabled {
   cursor: default;
   opacity: 0.6;
+}
+
+/* Canli arastirma cizelgesi (CHAT_RESEARCH_TIMELINE): dikey, kompakt; yalniz mevcut belirecler. */
+.timeline {
+  margin: 0;
+  padding: var(--space-2) 0;
+  color: var(--ink-secondary);
+  font-size: var(--text-small);
+  line-height: var(--line-height-normal);
+}
+
+.timelineList {
+  position: relative;
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timelineItem {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--space-4) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* Isaretler arasi dikey cizgi: son oge haric. */
+.timelineItem:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  inset-block: var(--space-4) calc(var(--space-2) * -1);
+  inset-inline-start: calc(var(--space-2) - 1px);
+  width: 2px;
+  background: var(--line);
+}
+
+.timelineMark {
+  box-sizing: border-box;
+  width: var(--space-3);
+  height: var(--space-3);
+  margin-block-start: var(--space-1);
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+}
+
+.timelineItem[data-state="done"] .timelineMark {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.timelineItem[data-state="active"] {
+  color: var(--ink);
+  font-weight: var(--font-weight-semibold);
+}
+
+.timelineItem[data-state="active"] .timelineMark {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.timelineItem[data-state="failed"] .timelineMark {
+  border-color: var(--ink);
+  background: var(--surface);
+}
+
+.timelineItem[data-state="failed"] {
+  color: var(--ink);
+}
+
+.timelineText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Daraltilmis ozet: acilabilirlik ipucu (ok) yerel <details> isaretinin yerini alir. */
+.timelineSummary {
+  cursor: pointer;
+  list-style: none;
+  min-height: var(--size-touch-target);
+  display: flex;
+  align-items: center;
+  color: var(--ink-secondary);
+}
+
+.timelineSummary::-webkit-details-marker {
+  display: none;
+}
+
+.timelineSummary::after {
+  content: "";
+  box-sizing: border-box;
+  width: var(--space-2);
+  height: var(--space-2);
+  margin-inline-start: var(--space-2);
+  border-inline-end: 2px solid currentColor;
+  border-block-end: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.timelineSummary:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.timelineDetails[open] > .timelineSummary {
+  margin-block-end: var(--space-2);
+}
+
+.timelineDetails[open] > .timelineSummary::after {
+  transform: translateY(1px) rotate(-135deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .timelineItem[data-state="active"] .timelineMark {
+    animation: timelinePulse calc(var(--duration-slow) * 4) var(--ease-standard) infinite;
+  }
+}
+
+@keyframes timelinePulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  50% {
+    box-shadow: 0 0 0 var(--space-1) var(--line);
+  }
 }

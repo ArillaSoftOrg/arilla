@@ -126,7 +126,9 @@ export function snapshotFromSearch(
 }
 
 /** Snapshot'tan kart listesi (render). Skor ve eslesme bilgisi gosterim icin gerekmez. */
-export function itemsFromSnapshot(snapshot: SnapshotRow): SearchResultItem[] {
+export function itemsFromSnapshot<T extends Pick<SnapshotRow, "items">>(
+  snapshot: T,
+): SearchResultItem[] {
   return snapshot.items.map((item) => ({
     productId: item.productId,
     publicId: item.card.publicId,

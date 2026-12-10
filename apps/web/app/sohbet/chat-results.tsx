@@ -1,4 +1,5 @@
 import {
+  buildComparisonView,
   buildFollowUps,
   CHAT_RESULT_LIMIT,
   createChatTimer,
@@ -12,10 +13,13 @@ import {
   loadIntentFacetProfile,
   loadTurnSearch,
   logChatTimings,
+  planSafeComparison,
+  readTurnEvents,
   type SearchIntent,
   searchByIntent,
   summarizeResults,
 } from "@arilla/core";
+import { buildResearchTimeline } from "@arilla/core/research-timeline";
 import { getDatabase } from "@arilla/db";
 import { ProductCard, VisuallyHidden } from "@arilla/ui";
 import { type ReactNode, Suspense } from "react";
@@ -23,6 +27,7 @@ import { MasonryGrid } from "../lib/masonry/masonry-grid.tsx";
 import { cardPriceProps, resultCountLabel } from "../lib/search/search-results.tsx";
 import { WebGridItems, WebOnlyResults } from "../lib/search/web-search-section.tsx";
 import { startWebSearch } from "../lib/search/web-search-start.ts";
+import { ChatComparisonBlock } from "./chat-comparison.tsx";
 import { CHAT_COPY, relaxationLabel } from "./chat-copy.ts";
 import { ExplainChip } from "./chat-explain-chip.tsx";
 import { ExplanationFeedback } from "./chat-explanation-feedback.tsx";
@@ -41,6 +46,7 @@ import { chatToolProduct } from "./chat-product-display.ts";
 import { ChatResultReveal } from "./chat-reveal.tsx";
 import { araSortParam, type ChatSortKey, sortModeFor } from "./chat-sort.ts";
 import { ResultTabs } from "./chat-tabs.tsx";
+import { ResearchTimeline } from "./research-timeline.tsx";
 import styles from "./sohbet.module.css";
 
 interface GridItem {
@@ -144,6 +150,34 @@ export function ChatResultGrid({
   );
 }
 
+const TIMELINE_CLOSE_ATTEMPTS = 6;
+const TIMELINE_CLOSE_WAIT_MS = 500;
+
+/**
+ * Tamamlanmış turun araştırma çizelgesi (`CHAT_RESEARCH_TIMELINE`): aynı `chat_turn_event` kayıtları. Olay yoksa (eski
+ * sohbet, olaysız tur) ya da tur bitmediyse hiçbir şey; hata sonuçları etkilemez.
+ */
+async function CompletedResearchTimeline({ turnId }: { turnId: string }) {
+  try {
+    // Yanit yazildiktan sonra `results`/`done` olaylari birkac yuz ms gecikebilir (SSE yoksa/koptuysa sayfa
+    // bu aralikta yenilenir). Tur kapanmadiysa SINIRLI yeniden okuma; `Suspense` icinde, kartlari bekletmez.
+    for (let attempt = 0; attempt < TIMELINE_CLOSE_ATTEMPTS; attempt++) {
+      const events = await readTurnEvents(getDatabase(), turnId, 0);
+      if (events.length === 0) return null;
+      const timeline = buildResearchTimeline(
+        events.map((e) => ({ seq: e.eventSeq, kind: e.kind, payload: e.payload })),
+      );
+      if (timeline.status !== "waiting" && timeline.status !== "running") {
+        return <ResearchTimeline timeline={timeline} />;
+      }
+      await new Promise((resolve) => setTimeout(resolve, TIMELINE_CLOSE_WAIT_MS));
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * "Benzer seçenekler" şeridi (karar 0202): ilk sonucun `similarity_edge` komşuları, sayfadaki
  * ürünlerle çakışanlar çıkarılır; en az 3 gerçek alternatif yoksa HİÇBİR ŞEY çizilmez. Yatay
@@ -245,6 +279,8 @@ export async function ChatResults({
   uxV2 = false,
   archived = false,
   followUpTarget = null,
+  timelineEnabled = false,
+  userQuery = null,
 }: {
   intent: SearchIntent;
   headingId: string;
@@ -264,6 +300,10 @@ export async function ChatResults({
   archived?: boolean;
   /** Plan F3 (karar 0246): güncel turun aksiyon hedefi; yoksa takip önerisi çizilmez. */
   followUpTarget?: ChatActionTarget | null;
+  /** `CHAT_RESEARCH_TIMELINE` (varsayılan kapalı): bu turun kalıcı olaylarından tamamlanmış çizelge; olay yoksa hiçbir şey. */
+  timelineEnabled?: boolean;
+  /** Bu aramayı başlatan HAM kullanıcı mesajı (`intent.query` karşılaştırma ifadesini taşımaz). */
+  userQuery?: string | null;
 }) {
   // Karar 0102: internet araması katalog aramasıyla paralel başlar. Sorgu, modelin
   // çıkardığı niyetin metinsel hâlidir (görsel eki de buna iner; görselin kendisi
@@ -327,6 +367,13 @@ export async function ChatResults({
     );
   }
   const { outcome, droppedForPrice, notes, relaxed } = result;
+  // Canlı araştırma çizelgesi (kalıcı olaylardan): `Suspense` içinde ayrı async bileşen; ürün kartlarını BEKLETMEZ.
+  const timelineBlock: ReactNode =
+    timelineEnabled && followUpTarget !== null && !archived && sort === "secilen" ? (
+      <Suspense fallback={null}>
+        <CompletedResearchTimeline turnId={followUpTarget.turnId} />
+      </Suspense>
+    ) : null;
   // Plan F3 (karar 0246): yalnız güncel turda, varsayılan sekmede ve bayrak açıkken.
   const followUpsOn =
     followUpTarget !== null && !archived && sort === "secilen" && isChatFollowUpsEnabled();
@@ -347,6 +394,15 @@ export async function ChatResults({
           .map(chatToolProduct)}
       />
     ) : null;
+  // Karar 0268 (`CHAT_COMPARE_SAFE`, varsayılan KAPALI): karşılaştırma isteğinde, gösterilen
+  // ürünlerden görsel karşılaştırma. Saf ve senkron (ek sorgu/model yok); ürün sırası değişmez.
+  const plan = outcome.mode === "results" ? planSafeComparison(userQuery, outcome.items) : null;
+  const comparison = plan
+    ? buildComparisonView(
+        plan.products.flatMap((p) => outcome.items.filter((i) => i.productId === p.productId)),
+        userQuery ?? "",
+      )
+    : null;
   const webPromise = webSearch;
   const relaxationLines = [
     ...new Set(relaxed.map((r) => relaxationLabel(r)).filter((l): l is string => l !== null)),
@@ -402,6 +458,7 @@ export async function ChatResults({
           ? { "aria-label": CHAT_COPY.resultsRegion }
           : { "aria-labelledby": headingId })}
       >
+        {timelineBlock}
         {otherTab ? (
           <ResultTabs conversationId={conversationId} active={sort} countLabel={null} uxV2={uxV2} />
         ) : null}
@@ -437,7 +494,15 @@ export async function ChatResults({
           )}
         </>
       )}
+      {timelineBlock}
       {noteBlock}
+      {comparison && plan ? (
+        <ChatComparisonBlock
+          view={comparison}
+          notes={plan.notes}
+          labelId={`sohbet-karsilastirma-${messageSeq}`}
+        />
+      ) : null}
       <ChatResultGrid
         items={outcome.items}
         labelledBy={headingId}
