@@ -117,9 +117,13 @@ export const CHAT_COPY = {
   compareGapUnknown: "Fiyat farkı hesaplanamadı; en az bir ürünün fiyatı yok.",
   compareApproximate: "kurla çevrilmiş yaklaşık tutar",
   compareStartingPrices: "başlangıç fiyatlarına göre",
+  compareGapCondition:
+    "Ürün durumları farklı olduğu için fiyat farkı hesaplanmadı; fiyatlar doğrudan kıyaslanamaz.",
   compareUnknown: "Belirtilmemiş",
   compareNoDistinct: "Ayırt edici değer yok",
   compareOpen: "Ayrıntılı karşılaştır",
+  compareOptionMissing: (option: string) =>
+    `“${option}” için eşleşen ürün bulamadım, karşılaştırma yapamadım.`,
   alternativesLabel: "Benzer seçenekler",
   commentaryLabel: "Değerlendirme",
   // Plan F3 (karar 0246): takip önerileri listesinin erişilebilir adı.

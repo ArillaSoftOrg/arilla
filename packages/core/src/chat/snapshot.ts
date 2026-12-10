@@ -11,11 +11,13 @@
  * - `failed`: hata; yine `ready` yazilmaz.
  */
 import type { Database } from "@arilla/db";
+import { sql } from "drizzle-orm";
 import { loadLexiconCached } from "../search/lexicon-cache.ts";
 import type { SearchResultItem } from "../search/result-types.ts";
 import type { SortMode } from "../search/types.ts";
 import type { SearchIntent } from "./contract.ts";
 import { recordTurnMetric } from "./metrics.ts";
+import { isSafeCompareEnabled } from "./safe-compare.ts";
 import {
   CHAT_RESULT_LIMIT,
   type IntentSearchResult,
@@ -111,6 +113,8 @@ export function snapshotFromSearch(
       mode: result.outcome.mode,
       relaxed: result.relaxed,
       dropped_for_price: result.droppedForPrice,
+      // Yalniz secenek sira numaralari; metin saklanmaz.
+      ...(result.compareMissing?.length ? { compare_missing: result.compareMissing } : {}),
     },
     items,
     total: Math.max(result.outcome.total, items.length),
@@ -174,6 +178,16 @@ export interface ViewSnapshotDeps {
   onCompute?: () => void;
 }
 
+/** Turun ham kullanici mesaji (karsilastirma yonlendirmesi icin; yalniz arama hesaplanirken). */
+async function turnUserMessage(db: Database, turnId: string): Promise<string | null> {
+  const rows = await db.execute<{ content: string | null }>(sql`
+    SELECT m.content FROM chat_turn t
+      JOIN chat_message m
+        ON m.conversation_id = t.conversation_id AND m.seq = t.user_message_seq AND m.role = 'user'
+     WHERE t.id = ${turnId}::uuid`);
+  return rows.rows[0]?.content ?? null;
+}
+
 /**
  * Gorunum snapshot'i: hazirsa okur; degilse talep eder, talep bizdeyse BIR kez arar ve yazar.
  * Talep baskasindaysa `busy` (arama yok). Yazilamazsa (talep devralindi) okunani doner.
@@ -196,7 +210,11 @@ export async function ensureViewSnapshot(
   deps.onCompute?.();
   let result: IntentSearchResult;
   try {
+    const comparisonMessage = isSafeCompareEnabled()
+      ? await turnUserMessage(db, input.turnId).catch(() => null)
+      : null;
     result = await search(db, input.intent, {
+      ...(comparisonMessage ? { comparisonMessage } : {}),
       page: input.page ?? 1,
       pageSize: input.pageSize ?? CHAT_RESULT_LIMIT,
       ...(input.sort ? { sort: input.sort } : {}),
@@ -267,6 +285,9 @@ export function searchResultFromSnapshot(
     droppedForPrice: dropped,
     notes,
     relaxed,
+    ...(Array.isArray(versions.compare_missing)
+      ? { compareMissing: versions.compare_missing as number[] }
+      : {}),
   };
 }
 

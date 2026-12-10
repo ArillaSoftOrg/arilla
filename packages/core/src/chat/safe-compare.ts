@@ -8,13 +8,20 @@
  * -> karşılaştırma GÖSTERİLMEZ.
  */
 
+import { VARIANT_WORDS } from "../search/query-shape.ts";
 import {
   type AnswerEvidence,
   type AnswerParagraph,
   type FactSourceItem,
   RESULT_FACT_LIMIT,
 } from "./answer.ts";
-import { fitGuard, normalize, titleTokenSet, tokens } from "./compare-fit-guard.ts";
+import {
+  fitGuard,
+  normalize,
+  queryWantsAccessoryNoun,
+  titleTokenSet,
+  tokens,
+} from "./compare-fit-guard.ts";
 
 export const SAFE_COMPARE_FLAG = "CHAT_COMPARE_SAFE";
 /** Varsayılan KAPALI: yalnız tam olarak "on". */
@@ -24,23 +31,62 @@ export function isSafeCompareEnabled(
   return env[SAFE_COMPARE_FLAG]?.trim() === "on";
 }
 
-export type CompareSourceItem = FactSourceItem & { productId?: number | string | null };
+export type CompareSourceItem = FactSourceItem & {
+  productId?: number | string | null;
+  categoryPath?: string | null;
+};
 
 const QUESTION_RE =
   /(?<![\p{L}\d])(?:hangisi\p{L}*|fark\p{L}*|kar[sş][ıi]la[sş]t[ıi]r\p{L}*)(?![\p{L}\d])/u;
 const MARKER = new Set(["mı", "mi", "mu", "mü", "ile", "vs", "veya"]);
 const CUT_RE =
-  /(?<![\p{L}\d])(?:hangisi\p{L}*|fark\p{L}*|kar[sş][ıi]la[sş]t[ıi]r\p{L}*|aras[ıi]nda\p{L}*|nedir|almal[ıi]y[ıi]m|daha)(?![\p{L}\d])/u;
+  /(?<![\p{L}\d])(?:hangisi\p{L}*|fark\p{L}*|kar[sş][ıi]la[sş]t[ıi]r\p{L}*|aras[ıi]nda\p{L}*|nedir|almal[ıi]y[ıi]m|alay[ıi]m|alsam|olsun|tercih|sence|sizce|daha)(?![\p{L}\d])/u;
 
-/** "A mı B mi hangisi", "A ile B arasındaki fark": soru sözcüğü + en az bir ayrım işareti. */
+const PARTICLE = new Set(["mı", "mi", "mu", "mü"]);
+/** Cümle başı dolgu sözcükleri; seçeneğin parçası değildir. */
+const LEAD_RE = /^(?:(?:merhaba|selam|peki|sence|sizce|bence|acaba|bana)[\s,]+)+/u;
+/** Seçenek adı olamayacak sözcükler: varlık/onay soruları ve önceki sonuçlara atıf. */
+const NON_OPTION = new Set(
+  "var yok olur olmaz mevcut değil evet hayır bu şu o bunlar bunlardan şunlar onlar ilk ikinci üçüncü birinci hangi kaç ne neden nasıl".split(
+    " ",
+  ),
+);
+
+/** Seçenekler ürün adı olarak aranabilir mi (soru cümlesi parçası ya da atıf değil). */
+export function areProductOptions(options: readonly string[]): boolean {
+  return (
+    options.length >= 2 &&
+    options.every((option) => {
+      const words = option.split(" ");
+      return words.length <= 6 && !words.some((w) => NON_OPTION.has(w) || /[ıiuü]yor/u.test(w));
+    })
+  );
+}
+
+/**
+ * İki biçim: (1) soru sözcüğü + ayrım işareti ("A ile B arasındaki fark"); (2) soru sözcüğü olmadan
+ * seçimli soru: en az iki soru eki ("A mı B mi?") ya da "vs", tek cümlede ve ürün adı gibi seçeneklerle.
+ */
 export function isComparisonQuery(query: string): boolean {
-  const q = query.toLocaleLowerCase("tr-TR");
-  return QUESTION_RE.test(q) && q.split(/\s+/).some((w) => MARKER.has(w));
+  const q = query
+    .toLocaleLowerCase("tr-TR")
+    .replace(/(?<![\p{L}\d])vs\./gu, "vs")
+    .trim();
+  const words = q.replace(/[?!.,]+(?=\s|$)/g, " ").split(/\s+/);
+  if (QUESTION_RE.test(q) && words.some((w) => MARKER.has(w))) return true;
+  if (words.filter((w) => PARTICLE.has(w)).length < 2 && !words.includes("vs")) return false;
+  if (/[?!.]\s+\S/.test(q)) return false; // iki ayrı soru, tek seçim değil
+  return areProductOptions(parseOptions(q));
 }
 
 /** Kullanıcı seçeneklerini ayrıştırır ("m3 mü m4 mü" -> macbook air m3 / macbook air m4; sondaki ortak sözcük her seçeneğe eklenir). */
 export function parseOptions(query: string): string[] {
-  let q = query.toLocaleLowerCase("tr-TR").replace(/[?!]+/g, " ").trim();
+  let q = query
+    .toLocaleLowerCase("tr-TR")
+    .replace(/(?<![\p{L}\d])vs\./gu, "vs")
+    .replace(/[?!]+|[.,](?=\s|$)/g, " ")
+    .trim()
+    .replace(LEAD_RE, "");
   const cut = q.search(CUT_RE);
   if (cut >= 0) q = q.slice(0, cut).trim();
   const pieces: string[][] = [];
@@ -138,6 +184,71 @@ export function specTokens(title: string): { key: string; text: string }[] {
   return out;
 }
 
+/** "X 15 uyumlu / için ...": model, ürünün kendisi değil uyumluluk hedefidir (aksesuar). */
+function isCompatTarget(option: string, title: string): boolean {
+  const model = tokens(option).filter((t) => /\d/.test(t));
+  if (model.length === 0 || queryWantsAccessoryNoun(option)) return false;
+  const t = tokens(title);
+  const last = Math.max(...model.map((m) => t.indexOf(m)));
+  return last >= 0 && t.slice(last + 1, last + 4).some((w) => w === "uyumlu" || w === "icin");
+}
+
+/** Yalın model sayısı başlıkta AYNEN olmalı: "16", "16e" ya da "16gb" değildir ("iPhone16", '13"' sayılır). */
+function hasBareNumbers(option: string, title: string): boolean {
+  const t = tokens(title);
+  return tokens(option)
+    .filter((n) => /^\d+$/.test(n))
+    .every((n) => t.some((x) => x === `${n}inc` || x.replace(/^[a-z]+/, "") === n));
+}
+
+/** Başlık bu seçeneğin kendisi mi: tüm belirteçler var, aksesuar ya da uyumluluk hedefi değil. */
+export function isOptionProduct(option: string, title: string): boolean {
+  return (
+    matchesOption(option, title) &&
+    hasBareNumbers(option, title) &&
+    !fitGuard(option, { title }) &&
+    !isCompatTarget(option, title)
+  );
+}
+
+/** En ucuz eşleşme başka bir ürün türü olmasın: sıralamanın ilk eşleşmesinin kategorisinde kalınır. */
+export function sameKindAsFirst<T>(
+  matched: readonly T[],
+  categoryOf: (entry: T) => string | null | undefined,
+): T[] {
+  const first = matched[0];
+  const category = first === undefined ? null : categoryOf(first);
+  return category ? matched.filter((entry) => categoryOf(entry) === category) : [...matched];
+}
+
+/** Başlıkta yazan ürün durumu (katlanmış metinde); kategoriden ve markadan bağımsız. */
+const CONDITIONS: readonly (readonly [string, RegExp])[] = [
+  ["Yenilenmiş", /\b(?:yenilenmis|refurbished|renewed|[abc] kalite)\b/],
+  ["İkinci el", /\b(?:ikinci el|2\.? ?el|kullanilmis)\b/],
+  ["Teşhir", /\bteshir\b/],
+  ["Açık kutu", /\b(?:acik kutu|open box|kutusu (?:acik|acilmis|hasarli))\b/],
+  ["Outlet", /\boutlet\b/],
+];
+
+/** `null`: başlık bir durum belirtmiyor (sıfır olduğu anlamına GELMEZ). */
+export function titleCondition(title: string): string | null {
+  const text = normalize(title);
+  const found = CONDITIONS.filter(([, pattern]) => pattern.test(text)).map(([label]) => label);
+  return found.length > 0 ? found.join(", ") : null;
+}
+
+/** Modelin hemen ardından gelen, istenmemiş sürüm eki ("S24 FE", "16 Pro"). */
+function isOtherVariant(option: string, title: string): boolean {
+  const asked = tokens(option);
+  const model = asked.filter((t) => /\d/.test(t)).at(-1);
+  if (!model) return false;
+  const t = tokens(title);
+  const next = t[t.indexOf(model) + 1];
+  return (
+    t.includes(model) && next !== undefined && VARIANT_WORDS.has(next) && !asked.includes(next)
+  );
+}
+
 const fmt = (n: number): string => n.toLocaleString("tr-TR");
 const cap = (s: string): string =>
   s ? (s[0] === "i" ? "I" : (s[0] as string).toLocaleUpperCase("tr-TR")) + s.slice(1) : s;
@@ -162,9 +273,11 @@ export type SafeCompareResult =
 export function buildSafeComparison(
   query: string,
   items: readonly CompareSourceItem[],
+  /** Aramanın kullandığı seçenekler (ortak aile eklenmiş); verilmezse mesajdan ayrıştırılır. */
+  searched?: readonly string[],
 ): SafeCompareResult {
   if (!isComparisonQuery(query)) return { ok: false, reason: "not_comparison" };
-  const options = parseOptions(query);
+  const options = searched ?? parseOptions(query);
   if (options.length < 2) return { ok: false, reason: "options_unparsed" };
   const pool = items.slice(0, RESULT_FACT_LIMIT).map((it, index) => ({ it, index }));
   const reps: {
@@ -174,13 +287,20 @@ export function buildSafeComparison(
     opt: string;
     variants: number;
   }[] = [];
+  let skippedCondition = false;
   for (const opt of options) {
-    const cands = pool.filter(({ it }) => {
-      if (it.productId === undefined || it.productId === null) return false; // gerçek ürün kimliği şart
-      if (!matchesOption(opt, it.title)) return false;
-      if (fitGuard(opt, { title: it.title })) return false;
-      return true;
-    });
+    const matched = pool.filter(
+      // gerçek ürün kimliği şart
+      ({ it }) =>
+        it.productId !== undefined && it.productId !== null && isOptionProduct(opt, it.title),
+    );
+    const kind = sameKindAsFirst(matched, (c) => c.it.categoryPath);
+    const base = kind.filter((c) => !isOtherVariant(opt, c.it.title));
+    const variantFree = base.length > 0 ? base : kind;
+    // Outlet/yenilenmiş en ucuz olduğu için öne çıkmasın: durum yazmayan eşleşme varsa o seçilir.
+    const unmarked = variantFree.filter((c) => titleCondition(c.it.title) === null);
+    const cands = unmarked.length > 0 ? unmarked : variantFree;
+    if (cands.length < variantFree.length) skippedCondition = true;
     if (cands.length === 0) return { ok: false, reason: "option_unmatched" };
     const brands = new Set(
       cands.map((c) => c.it.brandName?.trim().toLocaleLowerCase("tr-TR")).filter(Boolean),
@@ -264,6 +384,11 @@ export function buildSafeComparison(
     ok: true,
     paragraphs,
     notes: [
+      ...(skippedCondition
+        ? [
+            "Başlığında outlet, yenilenmiş ya da benzeri bir durum yazan ürünler, aynı seçenekte başka eşleşme olduğu için karşılaştırmaya alınmadı.",
+          ]
+        : []),
       ...(reps.some((r) => r.variants > 1)
         ? [
             `Seçenekler için listede ${reps.map((r) => `${r.label}: ${r.variants}`).join(", ")} ürün/varyant bulundu; her seçeneğin en düşük fiyatlı ürünü gösteriliyor.`,
@@ -285,8 +410,9 @@ export function planSafeComparison(
   userQuery: string | null | undefined,
   items: readonly CompareSourceItem[],
   env: Readonly<Record<string, string | undefined>> = process.env,
+  searched?: readonly string[] | null,
 ): Extract<SafeCompareResult, { ok: true }> | null {
   if (!isSafeCompareEnabled(env) || !userQuery || !isComparisonQuery(userQuery)) return null;
-  const built = buildSafeComparison(userQuery, items);
+  const built = buildSafeComparison(userQuery, items, searched ?? undefined);
   return built.ok ? built : null;
 }

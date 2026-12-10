@@ -2,6 +2,7 @@ import {
   buildComparisonView,
   buildFollowUps,
   CHAT_RESULT_LIMIT,
+  comparisonOptions,
   createChatTimer,
   type ForeignPrice,
   findAlternatives,
@@ -344,6 +345,7 @@ export async function ChatResults({
         searchByIntent(getDatabase(), intent, {
           pageSize: CHAT_RESULT_LIMIT,
           sort: sortModeFor(sort, uxV2),
+          comparisonMessage: userQuery,
           // Karar 0178: gölge olcum yalniz varsayilan sekmede (sekme degisimi ikinci kez olcmez).
           semanticShadow: sort === "secilen",
         }),
@@ -367,6 +369,8 @@ export async function ChatResults({
     );
   }
   const { outcome, droppedForPrice, notes, relaxed } = result;
+  // Karar 0271: aramanin kullandigi secenekler (karsilastirma degilse `null`).
+  const compared = comparisonOptions(userQuery, intent);
   // Canlı araştırma çizelgesi (kalıcı olaylardan): `Suspense` içinde ayrı async bileşen; ürün kartlarını BEKLETMEZ.
   const timelineBlock: ReactNode =
     timelineEnabled && followUpTarget !== null && !archived && sort === "secilen" ? (
@@ -396,7 +400,10 @@ export async function ChatResults({
     ) : null;
   // Karar 0268 (`CHAT_COMPARE_SAFE`, varsayılan KAPALI): karşılaştırma isteğinde, gösterilen
   // ürünlerden görsel karşılaştırma. Saf ve senkron (ek sorgu/model yok); ürün sırası değişmez.
-  const plan = outcome.mode === "results" ? planSafeComparison(userQuery, outcome.items) : null;
+  const plan =
+    outcome.mode === "results"
+      ? planSafeComparison(userQuery, outcome.items, process.env, compared)
+      : null;
   const comparison = plan
     ? buildComparisonView(
         plan.products.flatMap((p) => outcome.items.filter((i) => i.productId === p.productId)),
@@ -407,6 +414,9 @@ export async function ChatResults({
   const relaxationLines = [
     ...new Set(relaxed.map((r) => relaxationLabel(r)).filter((l): l is string => l !== null)),
     ...notes.map((n) => CHAT_COPY.brandExcludeUnresolved(n.value)),
+    ...(result.compareMissing ?? []).flatMap((i) =>
+      compared?.[i] ? [CHAT_COPY.compareOptionMissing(compared[i])] : [],
+    ),
   ];
   const noteBlock =
     relaxationLines.length > 0 ? (

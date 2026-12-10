@@ -9,6 +9,7 @@ import { chatToolProduct } from "./chat-product-display.ts";
 import styles from "./sohbet.module.css";
 
 const ROW_LABELS: Record<ChatComparisonRow["key"], string> = {
+  condition: "Durum (başlığa göre)",
   brand: "Marka",
   store: "Mağaza",
   offers: "Teklif sayısı",
@@ -53,7 +54,9 @@ export function ChatComparisonDetails({
   ];
   return (
     <div className={styles.comparisonDetails}>
-      <p className={styles.comparisonGap}>{gapText(view.priceGap)}</p>
+      <p className={styles.comparisonGap}>
+        {view.conditionMismatch ? CHAT_COPY.compareGapCondition : gapText(view.priceGap)}
+      </p>
       <ComparisonTable
         compact
         caption={CHAT_COPY.compareCaption}

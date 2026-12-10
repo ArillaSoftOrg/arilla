@@ -29,6 +29,7 @@ import { prepareSearchFilters, serveSemantic } from "../search/search-domain.ts"
 import { scheduleSemanticShadow } from "../search/semantic/shadow.ts";
 import { normalizeParsedForSearch } from "../search/spelling/apply.ts";
 import type { QueryFilters, QueryObject, SortMode } from "../search/types.ts";
+import { comparisonOptions, searchComparison } from "./compare-routing.ts";
 import type { SearchIntent } from "./contract.ts";
 import { isChatContextV2Enabled } from "./interpreter.ts";
 
@@ -116,6 +117,13 @@ export interface IntentSearchOptions {
    * DEGISTIRMEZ ve beklenmez. Varsayilan kapali: olcum betikleri ve sekme degisimi tetiklemez.
    */
   semanticShadow?: boolean;
+  /**
+   * Bu aramayi baslatan ham kullanici mesaji. `CHAT_COMPARE_SAFE=on` ve mesaj karsilastirma ise
+   * secenekler AYRI aranir (karar 0271); aksi halde arama degismez.
+   */
+  comparisonMessage?: string | null;
+  /** `false`: anlamsal sunum atlanir (secenek aramalari ek sorgu vektoru uretmez). */
+  semantic?: boolean;
 }
 
 export const INTENT_SEARCH_TIMEOUT_MS = 45_000; // karar 0226; 0251: kullanici bekler, tekrar denemek yerine uzun sure
@@ -134,6 +142,8 @@ export interface IntentSearchResult {
   notes: IntentNote[];
   /** Arama kisit gevsetti mi (renk, beden, kategori, sozcuk...): arayuz sessizce gizlemez. */
   relaxed: Relaxation[];
+  /** Karsilastirmada katalogda eslesmesi bulunamayan seceneklerin sira numaralari. */
+  compareMissing?: number[];
 }
 
 function withinPrice(price: number | null, intent: SearchIntent): boolean {
@@ -162,6 +172,25 @@ export async function searchByIntent(
   options: IntentSearchOptions = {},
 ): Promise<IntentSearchResult> {
   const lexicon = options.lexicon ?? (await loadLexiconCached(db));
+  const compared =
+    (options.page ?? 1) === 1 ? comparisonOptions(options.comparisonMessage, intent) : null;
+  if (compared) {
+    const routed = await searchComparison(
+      intent,
+      compared,
+      (optionIntent) =>
+        searchByIntent(db, optionIntent, {
+          ...options,
+          lexicon,
+          comparisonMessage: null,
+          semantic: false,
+          semanticShadow: false,
+        }),
+      options.pageSize ?? CHAT_RESULT_LIMIT,
+    );
+    // Hicbir secenek eslesmediyse bugunku arama (gevsetmeleri acikca soyler).
+    if (routed) return routed;
+  }
   // Karar 0190: metin kaynakli kesin kategori katalogda dogrulanir (yoksa ipucu); /ara ile ayni adim.
   let parsed = await prepareSearchFilters(db, {
     ...intentToQueryObject(intent, lexicon),
@@ -200,12 +229,14 @@ export async function searchByIntent(
   }
 
   // Anlamsal sunum (karar 0190), islem DISINDA: kapaliyken I/O yok; her hatada metin sonucu aynen.
-  outcome = (
-    await serveSemantic(db, parsed, outcome, {
-      page: options.page ?? 1,
-      sort: parsed.sort,
-    })
-  ).outcome;
+  if (options.semantic !== false) {
+    outcome = (
+      await serveSemantic(db, parsed, outcome, {
+        page: options.page ?? 1,
+        sort: parsed.sort,
+      })
+    ).outcome;
+  }
 
   if (options.semanticShadow) {
     // Islem disinda, beklenmeden: dis API beklemesi arama isleminin icinde gecmez.

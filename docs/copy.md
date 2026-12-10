@@ -976,8 +976,10 @@ Kaynak: `chat-copy.ts` ve `packages/core/src/chat/safe-compare.ts` (açıklama p
 | `chat.compare_approximate` | kurla çevrilmiş yaklaşık tutar |
 | `chat.compare_starting_prices` | başlangıç fiyatlarına göre |
 | `chat.compare_unknown` | Belirtilmemiş |
+| `chat.compare_gap_condition` | Ürün durumları farklı olduğu için fiyat farkı hesaplanmadı; fiyatlar doğrudan kıyaslanamaz. |
 | `chat.compare_no_distinct` | Ayırt edici değer yok |
 | `chat.compare_open` | Ayrıntılı karşılaştır |
+| `chat.compare_option_missing` | “{seçenek}” için eşleşen ürün bulamadım, karşılaştırma yapamadım. |
 
 ## Sohbette sonuç değerlendirmesi (karar 0234, `CHAT_ANALYSIS=on`)
 
