@@ -181,6 +181,15 @@ describe("bilgi doğrulama", () => {
     expect(validateClaims([claim], source, text, MODELS).rejected).toEqual(["price"]);
   });
 
+  it("parfümün yan sürüm sayfası ana ürüne yazılmaz", () => {
+    const name = "Lancome La Vie Est Belle";
+    const page = { ...source, title: "La Vie est Belle L'Extrait Lancôme perfume" };
+    const claim = compare("kalıcı", "lasts all day on clothes", name);
+    const text = "La Vie est Belle L'Extrait\nIt lasts all day on clothes.";
+    expect(validateClaims([claim], page, text, [name]).rejected).toEqual(["wrong_model"]);
+    expect(mentionsModel(name, "La Vie Est Belle EDP yorum")).toBe(true);
+  });
+
   it("Türkçe binlik ve ondalık", () => {
     expect(numbersIn("4.000 mAh, 6,2 inç, 12 GB")).toEqual(["4000", "6.2", "12"]);
   });

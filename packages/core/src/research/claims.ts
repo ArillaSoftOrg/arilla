@@ -9,7 +9,17 @@ import type { Claim, Source } from "./types.ts";
 const WINDOW_WORDS = 120;
 const MAX_QUOTE = 300;
 /** Ürün başlığında aynı adın ayrı ürün olduğunu gösteren ekler (parfüm dahil). */
-const EXTRA_VARIANTS = new Set(["elixir", "intense", "absolu", "extreme", "sport", "fe"]);
+const EXTRA_VARIANTS = new Set([
+  "elixir",
+  "intense",
+  "absolu",
+  "extreme",
+  "sport",
+  "fe",
+  "extrait",
+  "elixir",
+  "absolute",
+]);
 
 const fold = (value: string): string =>
   value
@@ -71,7 +81,9 @@ function mentions(
     if (!same) continue;
     const end = i + phrase.length;
     const plus = words[end - 1] !== phrase.at(-1);
-    const next = words[end] ?? "";
+    // Parfüm yan sürümü artikelle yazılır: "La Vie est Belle L'Extrait", "Libre L'Absolu".
+    const article = words[end] === "l" || words[end] === "le";
+    const next = (article ? words[end + 1] : words[end]) ?? "";
     found.push({ start: i, end, variant: plus || (isVariant(next) && !phrase.includes(next)) });
   }
   return found;
@@ -166,6 +178,9 @@ function attributed(
   const own = found(inQuote).filter((m) => m.entity === entity);
   if (own.some((m) => !m.variant)) return true;
   if (own.length > 0 || found(inQuote).length > 0) return false;
+  // Başlık bu modeli yalnız başka bir sürümüyle anıyorsa sayfanın tamamı o sürüme aittir.
+  const headline = mentions(entity, withoutSizes(tokens(title)));
+  if (headline.length > 0 && headline.every((m) => m.variant)) return false;
   const words = withoutSizes(tokens(before)).slice(-WINDOW_WORDS);
   const preceding = found(words).sort((a, b) => b.end - a.end);
   const nearest = preceding[0];
