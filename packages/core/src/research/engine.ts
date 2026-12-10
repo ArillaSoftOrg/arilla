@@ -9,6 +9,7 @@ import { queryContentIneligibility } from "../search/interpretation-eligibility.
 import { normalizeQueryText } from "../search/normalize.ts";
 import type { SpendLedger } from "./budget.ts";
 import { type ClaimDraft, type ClaimRejection, validateClaims } from "./claims.ts";
+import { groundEntities } from "./entities.ts";
 import type { PageReader } from "./page.ts";
 import type { SearchProvider } from "./providers.ts";
 import { buildTable, reconcile, validateSentence } from "./report.ts";
@@ -86,9 +87,14 @@ const UNTRUSTED =
 
 const PLAN_SYSTEM = `Türkiye'deki bir alışveriş danışmanısın. Soruyu satın alma kararı için araştırma planına çevir.
 - goal: tek cümlelik amaç.
-- criteria: karar için en önemli 3-5 ölçüt, önem sırasıyla.
-- entities: soruda adı geçen ürün/modeller, marka dahil ("Samsung Galaxy S25"). Ad geçmiyorsa en fazla 3 güçlü aday.
-- queries: 3-5 kısa arama sorgusu; Türkçe ve İngilizce karışık; teknik özellik için üretici sayfası, deneyim için inceleme arat.
+- criteria: bu soruda kararı belirleyen 3-4 ölçüt, önem sırasıyla, her biri en fazla 4 sözcük. İnternette
+  üretici sayfası ya da incelemede yanıtı bulunabilecek şeyler olsun. Fiyat, stok, garanti, servis ve
+  ikinci el değeri ölçüt YAPMA.
+- entities: YALNIZ soruda adı geçen ürünler, marka + model, sorudaki kadar kısa. Soruda olmayan sürüm,
+  kapasite, ürün kodu ya da sorulmayan başka model EKLEME. Yalnız marka sorulduysa yalnız marka adı.
+  Hiç ad geçmiyorsa en fazla 3 güçlü aday.
+- queries: 4-5 kısa arama sorgusu. En az biri üretici teknik özellik sayfasını, en az ikisi ölçütlere
+  göre bağımsız incelemeyi, biri Türkçe kullanıcı deneyimini hedeflesin; Türkçe ve İngilizce karışık.
 Kişisel veri, ad, adres yazma.`;
 const PLAN_SCHEMA = object({
   goal: str,
@@ -104,19 +110,37 @@ Verilen modeller ve ölçütler için metindeki somut bilgileri çıkar.
 - value: birimiyle değer; metindeki sayıyı değiştirme.
 - quote: bilgiyi taşıyan, metinden AYNEN kopyalanmış en fazla 200 karakter.
 - kind: ölçülebilir özellik için "spec", görüş/deneyim için "opinion".
-Metinde olmayan bilgi yazma; başka modele ait bilgiyi yazma. Söylenti, sızıntı, beklenti ve
-lansman öncesi tahminleri bilgi olarak alma. En fazla 16 bilgi.`;
+Metinde olmayan bilgi yazma; başka modele ait bilgiyi yazma. Fiyat, indirim, stok ve satıcı alma. Söylenti, sızıntı, beklenti ve
+lansman öncesi tahminleri bilgi olarak alma.
+- criterion: bilginin yanıtladığı ölçütün listedeki sırası (0'dan), hiçbiri değilse -1.
+Önce ölçütleri yanıtlayan bilgileri, özellikle test sonucu, artı, eksi ve kime uyduğu yargılarını al.
+"[...]" ile başlayan satırlarda köşeli parantez o satırın ürünüdür. En fazla 18 bilgi.`;
 const EXTRACT_SCHEMA = object({
-  claims: list(object({ entity: str, attribute: str, value: str, quote: str, kind: str })),
+  claims: list(
+    object({
+      entity: str,
+      attribute: str,
+      value: str,
+      quote: str,
+      kind: str,
+      criterion: { type: "integer" },
+    }),
+  ),
 });
 
-const SYNTHESIS_SYSTEM = `Türkiye'deki bir alışveriş danışmanısın. YALNIZ verilen bilgilerle Türkçe, doğal ve net bir değerlendirme yaz.
-- verdict: 1-3 cümle; kullanıcının sorusuna doğrudan cevap ve hangi durumda hangisinin uygun olduğu.
-- sections: ölçüt başına kısa başlık ve 1-3 cümle; artı, eksi ve farkları açıkla.
-- Her cümle dayandığı bilgi kimliklerini claimIds'te taşır. Bilgide olmayan sayı yazma.
-- inference: cümle bilginin doğrudan aktarımı değil de senin çıkarımınsa true.
-- unknowns: karar için gerekli olup kanıt bulunamayan noktalar.
-Fiyat, stok ve satıcı yazma. Bilgi yetmiyorsa bunu açıkça söyle.`;
+const SYNTHESIS_SYSTEM = `Türkiye'deki deneyimli bir alışveriş danışmanısın. YALNIZ verilen bilgilerle Türkçe, doğal ve net yaz.
+- verdict: 2-3 cümle. Soruya doğrudan cevap ver (evet, hayır, şu daha uygun, duruma bağlı) ve seçimi
+  belirleyen farkı söyle: "... önemliyse A, ... önemliyse B". Tek ürün sorusunda kime uyup kime uymadığını söyle.
+- sections: yanıtlanabilen her ölçüt için kısa başlık ve 1-3 cümle. Sayıları sıralamak yerine bunun
+  kullanıcı için ne anlama geldiğini açıkla; artı ve eksiyi birlikte ver.
+- Her cümle dayandığı bilgi kimliklerini claimIds'te taşır. Cümledeki her iddia o alıntılarda olmalı;
+  alıntıda olmayan nitelik, sebep, kıyas ya da sayı ekleme.
+- Bilgiyi aktaran cümlede inference=false. Bilgiden senin çıkardığın tavsiye cümlesinde inference=true
+  ve "bence", "bu durumda", "uygun görünüyor" gibi bir ifade kullan.
+- Eksik bilgi hakkında verdict ya da sections içinde cümle yazma; onu yalnız unknowns'a koy.
+- Kaynak başlığı sorulandan daha özel bir sürümü gösteriyorsa ("Sirona T i-Size") cümlede o sürümü adıyla belirt.
+- Kullanıcı görüşünü genel gerçek gibi değil "incelemeye göre", "kullanıcılar" diye aktar.
+Fiyat, stok ve satıcı yazma.`;
 const SENTENCE_SCHEMA = object({ text: str, claimIds: list(str), inference: { type: "boolean" } });
 const SYNTHESIS_SCHEMA = object({
   verdict: list(SENTENCE_SCHEMA),
@@ -125,8 +149,9 @@ const SYNTHESIS_SCHEMA = object({
 });
 
 export const JUDGE_SYSTEM = `Katı bir doğrulayıcısın. Her cümle için yalnız verilen alıntılara bak.
-supported=true yalnız cümledeki her olgusal iddia alıntılardan çıkıyorsa. "inference" işaretli cümlede
-çıkarım alıntılardan makul biçimde izlenmelidir. Emin değilsen false.`;
+supported=true yalnız cümledeki her olgusal iddia alıntılardan çıkıyorsa; alıntıda olmayan nitelik,
+sebep, kıyas ("daha", "en") ya da genelleme varsa false. "inference" işaretli cümlede tavsiye,
+alıntılardaki olgulardan doğrudan izlenmelidir ve yeni olgu eklememelidir. Emin değilsen false.`;
 export const JUDGE_SCHEMA = object({
   results: list(object({ index: { type: "integer" }, supported: { type: "boolean" } })),
 });
@@ -216,7 +241,7 @@ export async function runResearch(
     const plan: ResearchPlan = {
       goal: typeof raw.goal === "string" ? raw.goal.slice(0, 300) : "",
       criteria: strings(raw.criteria, 5),
-      entities: strings(raw.entities, 3),
+      entities: groundEntities(strings(raw.entities, 3), question),
       queries: safeQueries(strings(raw.queries, 5)),
     };
     if (plan.queries.length === 0 || plan.entities.length === 0) {
@@ -295,9 +320,15 @@ export async function runResearch(
     };
 
     await gather(plan.queries, RESEARCH_LIMITS.sources[brief.depth]);
+    // Eksik giderme turu: bilgisi az model ya da hiç yanıtlanmamış ölçüt.
     const thin = plan.entities.filter((e) => claims.filter((c) => c.entity === e).length < 2);
-    if (brief.depth === "full" && thin.length > 0 && timeLeft() > 22_000) {
-      const extra = safeQueries(thin.map((e) => `${e} teknik özellikler inceleme`));
+    const open = plan.criteria.filter((_, i) => !claims.some((c) => c.criterion === i));
+    const missing = brief.depth === "full" ? thin.length + open.length > 0 : claims.length < 2;
+    if (missing && timeLeft() > 22_000) {
+      const extra = safeQueries([
+        ...thin.map((e) => `${e} teknik özellikler inceleme`),
+        ...open.map((criterion) => `${plan.entities.join(" ")} ${criterion} review`),
+      ]);
       if (extra.length > 0) await gather(extra, RESEARCH_LIMITS.maxGapSources);
     }
     stats.claims = claims.length;
@@ -315,11 +346,15 @@ export async function runResearch(
     };
     if (claims.length > 0) {
       emit({ type: "compare" });
-      const tiers = new Map(sources.map((s) => [s.id, s.tier]));
-      const opinions = claims.filter((c) => c.kind === "opinion").slice(0, 24);
+      const bySource = new Map(sources.map((s) => [s.id, s]));
+      // Görüşler model başına dengeli: ilk okunan kaynak diğer modeli bastırmasın.
+      const opinions = plan.entities.flatMap((e) =>
+        claims.filter((c) => c.kind === "opinion" && c.entity === e).slice(0, 16),
+      );
       const evidence = [...best, ...opinions]
         .map(
-          (c) => `${c.id} | ${c.entity} | ${c.attribute} | ${c.value} | ${tiers.get(c.sourceId)}`,
+          (c) =>
+            `${c.id} | ${c.entity} | ${c.attribute} | ${c.value} | ${bySource.get(c.sourceId)?.tier}: ${bySource.get(c.sourceId)?.title.slice(0, 70)} | "${c.quote.slice(0, 180)}"`,
         )
         .join("\n");
       const draft = await ask(deps.writer, {
@@ -350,7 +385,7 @@ export async function runResearch(
       }
       const candidates = groups.flatMap((g) => g.sentences);
       const supported = candidates.length
-        ? await judgeSentences(candidates, byId, (request) => ask(deps.reader, request))
+        ? await judgeSentences(candidates, byId, (request) => ask(deps.writer, request))
         : new Set<ReportSentence>();
       for (const s of candidates) if (!supported.has(s)) drop("not_supported");
       for (const group of groups) group.sentences = group.sentences.filter((s) => supported.has(s));

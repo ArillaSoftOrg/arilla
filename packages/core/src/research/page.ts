@@ -21,10 +21,36 @@ const ENTITIES: Record<string, string> = {
   nbsp: " ",
 };
 
+const plain = (cell: string): string =>
+  cell
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+/**
+ * Karşılaştırma tablosu (etiket + en az iki sütun) "[sütun] etiket: değer" satırlarına çevrilir;
+ * böylece değerin hangi ürüne ait olduğu metinde kalır. Düzensiz tablo aynen bırakılır.
+ */
+function expandTables(html: string): string {
+  return html.replace(/<table\b[^>]*>((?:(?!<table\b)[\s\S])*?)<\/table>/gi, (all, inner) => {
+    const rows = [...String(inner).matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map((row) =>
+      [...(row[1] ?? "").matchAll(/<t[hd]\b[^>]*>([\s\S]*?)<\/t[hd]>/gi)].map((c) =>
+        plain(c[1] ?? ""),
+      ),
+    );
+    const [header, ...body] = rows;
+    if (!header || header.length < 3 || body.length === 0) return all;
+    if (body.some((row) => row.length !== header.length)) return all;
+    const lines = header
+      .slice(1)
+      .flatMap((column, i) => body.map((row) => `[${column}] ${row[0]}: ${row[i + 1]}`));
+    return `<p>${lines.join("</p><p>")}</p>`;
+  });
+}
+
 /** Betik, stil, gezinme atılır; blok sınırları satır sonu olur. */
 export function htmlToText(html: string): string {
-  return html
-    .replace(/<!--[\s\S]*?-->/g, " ")
+  return expandTables(html.replace(/<!--[\s\S]*?-->/g, " "))
     .replace(/<(script|style|noscript|svg|nav|footer|header|aside|form)\b[\s\S]*?<\/\1>/gi, " ")
     .replace(/<\/(p|div|li|tr|h[1-6]|section|article|table|ul|ol)>|<br\s*\/?>/gi, "\n")
     .replace(/<\/t[dh]>/gi, " | ")

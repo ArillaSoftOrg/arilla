@@ -43,6 +43,8 @@ export interface Claim {
   /** Kaynakta aynen geçen kısa alıntı. */
   quote: string;
   kind: "spec" | "opinion";
+  /** Bilginin yanıtladığı plan ölçütünün sırası; hiçbiri değilse yok ya da -1. */
+  criterion?: number;
 }
 
 export interface ReportSentence {

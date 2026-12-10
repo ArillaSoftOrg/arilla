@@ -51,8 +51,17 @@ interface Mention {
   variant: boolean;
 }
 
-function mentions(entity: string, words: readonly string[]): Mention[] {
-  const phrase = anchor(entity);
+/** "Air (13-inch, M4)" → "air m4": ekran boyutu adı bölmez. */
+function withoutSizes(words: readonly string[]): string[] {
+  const unit = (w: string | undefined) => w === "inch" || w === "inç" || w === "inc";
+  return words.filter((w, i) => !unit(w) && !(/^\d+$/.test(w) && unit(words[i + 1])));
+}
+
+function mentions(
+  entity: string,
+  words: readonly string[],
+  phrase: string[] = anchor(entity),
+): Mention[] {
   const found: Mention[] = [];
   if (phrase.length === 0) return found;
   for (let i = 0; i + phrase.length <= words.length; i++) {
@@ -70,7 +79,7 @@ function mentions(entity: string, words: readonly string[]): Mention[] {
 
 /** Metinde modelin KENDİSİ geçiyor mu (yalnız başka sürümü geçiyorsa hayır). */
 export function mentionsModel(entity: string, passage: string): boolean {
-  return mentions(entity, tokens(passage)).some((m) => !m.variant);
+  return mentions(entity, withoutSizes(tokens(passage))).some((m) => !m.variant);
 }
 
 /**
@@ -90,6 +99,29 @@ const RUMOR =
   /söylenti|sızdırıl|iddia ed|bekleniyor|bekleniliyor|olması beklen|rumou?r|reportedly|allegedly|expected to|is expected|are expected|leaked|gerücht|davon aus|vermutlich|angeblich|devrait|rumeur/i;
 
 /**
+ * Aynı ailede yalnız kodla ayrılan modellerde ("Air M4" / "Air M5") kod tek başına da o modeli
+ * adlandırır; sayfa "M4 models" yazar.
+ */
+function codeAlias(entity: string, entities: readonly string[]): string | null {
+  const own = anchor(entity);
+  const code = own.at(-1) ?? "";
+  if (own.length < 2 || !/\p{L}\d|\d\p{L}/u.test(code)) return null;
+  const sibling = entities.some((other) => {
+    const phrase = anchor(other);
+    return (
+      other !== entity &&
+      phrase.length === own.length &&
+      phrase.at(-1) !== code &&
+      phrase.slice(0, -1).join(" ") === own.slice(0, -1).join(" ")
+    );
+  });
+  return sibling ? code : null;
+}
+
+const BOTH =
+  /her iki|iki model|iki cihaz|iki telefon|both (?:models|phones|devices|laptops|chairs)/i;
+
+/**
  * Alıntı kime ait: alıntı modeli adlandırıyorsa o; yoksa alıntıdan önceki EN YAKIN model adı; hiç
  * yoksa yalnız bu modeli adlandıran sayfa başlığı. Yan yana iki ad (tablo başlığı) belirsizdir.
  */
@@ -100,30 +132,75 @@ function attributed(
   before: string,
   title: string,
 ): boolean {
+  // Tablo satırı sunucuda "[sütun başlığı] ..." diye yazılır: sahibi başlıktır.
+  const column = /^\[([^\]]+)\]/.exec(before.slice(before.lastIndexOf("\n") + 1))?.[1];
+  if (column && entities.some((e) => mentionsModel(e, column))) {
+    return entities.filter((e) => mentionsModel(e, column)).join() === entity;
+  }
+  // "Her iki model de ..." yalnız başlığı tam olarak bu iki modeli adlandıran sayfada ikisine aittir.
+  if (
+    BOTH.test(quote) &&
+    entities.length === 2 &&
+    entities.every((e) => {
+      const named = mentions(e, withoutSizes(tokens(title)));
+      return named.length > 0 && named.every((m) => !m.variant);
+    })
+  ) {
+    return true;
+  }
   // Kardeş yalnız yalın geçtiğinde sayılır; "14T Pro" içindeki "14T" kardeş değildir.
   const sibling = baseSibling(entity);
   const siblings = sibling && !entities.includes(sibling) ? [sibling] : [];
   const found = (words: readonly string[]) =>
-    [...entities, ...siblings].flatMap((e) =>
-      mentions(e, words)
+    [...entities, ...siblings].flatMap((e) => {
+      const alias = codeAlias(e, entities);
+      const named = mentions(e, words);
+      const short = alias
+        ? mentions(e, words, [alias]).filter((m) => !named.some((n) => n.end === m.end))
+        : [];
+      return [...named, ...short]
         .filter((m) => !(siblings.includes(e) && m.variant))
-        .map((m) => ({ ...m, entity: e })),
-    );
-  const inQuote = tokens(quote);
-  const own = mentions(entity, inQuote);
+        .map((m) => ({ ...m, entity: e }));
+    });
+  const inQuote = withoutSizes(tokens(quote));
+  const own = found(inQuote).filter((m) => m.entity === entity);
   if (own.some((m) => !m.variant)) return true;
   if (own.length > 0 || found(inQuote).length > 0) return false;
-  const words = tokens(before).slice(-WINDOW_WORDS);
+  const words = withoutSizes(tokens(before)).slice(-WINDOW_WORDS);
   const preceding = found(words).sort((a, b) => b.end - a.end);
   const nearest = preceding[0];
   if (nearest) {
     const beside = preceding.find((m) => m.entity !== nearest.entity);
-    if (beside && nearest.start - beside.end <= 3) return false;
+    if (beside && nearest.start - beside.end <= 2) return false;
     return nearest.entity === entity && !nearest.variant;
   }
   const others = [...entities.filter((e) => e !== entity), ...siblings];
   return mentionsModel(entity, title) && !others.some((e) => mentionsModel(e, title));
 }
+
+/** Alıntı karşılaştırması noktalama ve satır sonundan bağımsız, sözcük sırasına sadıktır. */
+function matchTokens(value: string): { word: string; at: number }[] {
+  return [...value.matchAll(/\p{L}+|\p{N}+|\+/gu)].map((m) => ({ word: m[0], at: m.index }));
+}
+
+/** Alıntının sayfadaki geçişleri (en fazla 8). */
+function occurrences(
+  page: readonly { word: string; at: number }[],
+  quote: string,
+): { start: number; end: number }[] {
+  const words = matchTokens(quote);
+  if (words.length === 0 || words.map((w) => w.word).join("").length < 5) return [];
+  const found: { start: number; end: number }[] = [];
+  for (let i = 0; i + words.length <= page.length && found.length < 8; i++) {
+    if (words.every((w, k) => page[i + k]?.word === w.word)) {
+      const last = page[i + words.length - 1] as { word: string; at: number };
+      found.push({ start: (page[i] as { at: number }).at, end: last.at + last.word.length });
+    }
+  }
+  return found;
+}
+
+const PRICE = /[$€£₺]\s?\d|\d\s?(?:₺|€|£|TL\b|USD\b|EUR\b|dolar)/i;
 
 export interface ClaimDraft {
   entity: string;
@@ -131,6 +208,7 @@ export interface ClaimDraft {
   value: string;
   quote: string;
   kind: string;
+  criterion?: number;
 }
 
 export type ClaimRejection =
@@ -138,7 +216,9 @@ export type ClaimRejection =
   | "quote_missing"
   | "number_mismatch"
   | "wrong_model"
-  | "rumor";
+  | "rumor"
+  | "brand_level"
+  | "price";
 
 export function validateClaims(
   drafts: readonly ClaimDraft[],
@@ -151,7 +231,9 @@ export function validateClaims(
   /** Teşhis için: reddedilen taslaklar. */
   refused: { reason: ClaimRejection; entity: string; quote: string }[];
 } {
-  const page = fold(pageText);
+  // Satır sonları korunur: tablo satırı ve cümle sınırı onlara bakar.
+  const page = pageText.split("\n").map(fold).join("\n");
+  const pageWords = matchTokens(page);
   const claims: Omit<Claim, "id">[] = [];
   const rejected: ClaimRejection[] = [];
   const refused: { reason: ClaimRejection; entity: string; quote: string }[] = [];
@@ -169,9 +251,19 @@ export function validateClaims(
       refuse("unknown_entity", draft);
       continue;
     }
+    // Yalnız marka adı ("Bosch") tek bir ürünü göstermez: teknik değer o markaya yazılamaz.
+    if (draft.kind === "spec" && !entity.includes(" ") && !/\d/.test(entity)) {
+      refuse("brand_level", draft);
+      continue;
+    }
+    // Fiyat katalogdan gelir; üçüncü taraf mağaza fiyatı kanıt değildir.
+    if (PRICE.test(draft.value)) {
+      refuse("price", draft);
+      continue;
+    }
     const quote = fold(draft.quote);
-    const at = quote.length >= 8 && quote.length <= MAX_QUOTE ? page.indexOf(quote) : -1;
-    if (at < 0) {
+    const places = quote.length <= MAX_QUOTE ? occurrences(pageWords, quote) : [];
+    if (places.length === 0) {
       refuse("quote_missing", draft);
       continue;
     }
@@ -181,16 +273,23 @@ export function validateClaims(
       continue;
     }
     // Alıntının geçtiği cümlenin tamamı söylenti dili taşımamalı.
-    const sentence =
-      (page
-        .slice(Math.max(0, at - 200), at)
-        .split(/[.!?\n]/)
-        .at(-1) ?? "") + page.slice(at, at + quote.length + 120).split(/[.!?\n]/)[0];
-    if (RUMOR.test(sentence) || RUMOR.test(quote)) {
+    const firm = places.filter(({ start, end }) => {
+      const head =
+        page
+          .slice(Math.max(0, start - 200), start)
+          .split(/[.!?\n]/)
+          .at(-1) ?? "";
+      const tail = page.slice(end, end + 120).split(/[.!?\n]/)[0] ?? "";
+      return !RUMOR.test(head + page.slice(start, end) + tail);
+    });
+    if (firm.length === 0 || RUMOR.test(quote)) {
       refuse("rumor", draft);
       continue;
     }
-    if (!attributed(entity, entities, quote, page.slice(0, at), source.title)) {
+    // Aynı alıntı birkaç yerde geçebilir: bu modele ait bir geçiş yeterlidir.
+    if (
+      !firm.some((p) => attributed(entity, entities, quote, page.slice(0, p.start), source.title))
+    ) {
       refuse("wrong_model", draft);
       continue;
     }
@@ -201,6 +300,7 @@ export function validateClaims(
       value: draft.value.trim().slice(0, 120),
       quote: draft.quote.trim(),
       kind: draft.kind === "opinion" ? "opinion" : "spec",
+      ...(Number.isInteger(draft.criterion) ? { criterion: draft.criterion } : {}),
     });
   }
   return { claims, rejected, refused };

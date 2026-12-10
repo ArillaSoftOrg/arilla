@@ -3,6 +3,7 @@ import type { LlmClient, LlmJsonRequest } from "../llm/client.ts";
 import { memoryLedger } from "./budget.ts";
 import { mentionsModel, numbersIn, validateClaims } from "./claims.ts";
 import { isResearchable, runResearch, safeQueries } from "./engine.ts";
+import { groundEntities } from "./entities.ts";
 import { createPageReader, decodeBody, htmlToText } from "./page.ts";
 import { fixedUrlProvider, perplexityProvider } from "./providers.ts";
 import { selectSources, tierOf } from "./sources.ts";
@@ -99,6 +100,85 @@ describe("bilgi doğrulama", () => {
     const own = "The Xiaomi 14T Pro has a 5000 mAh battery.\nIt charges at 120 W.";
     const charge = compare("120 W", "It charges at 120 W", "Xiaomi 14T Pro");
     expect(validateClaims([charge], joint, own, pro).claims).toHaveLength(1);
+  });
+
+  it("ekran boyutu adı bölmez; ortak ailede kod tek başına modeli gösterir", () => {
+    expect(mentionsModel("MacBook Air M4", "MacBook Air (13-inch, M4, 2025)")).toBe(true);
+    const chips = ["Apple MacBook Air M4", "Apple MacBook Air M5"];
+    const page = { ...source, title: "MacBook Air M5 vs. M4" };
+    const text = "MacBook Air M5 is faster.\nThe M4 models offer 120GB/s bandwidth.";
+    const claim = compare("120GB/s", "120GB/s", chips[0]);
+    expect(validateClaims([claim], page, text, chips).claims).toHaveLength(1);
+  });
+
+  it("alıntı noktalama ve satır sonu farkına dayanır, sözcük sırasına sadıktır", () => {
+    const text = "Galaxy S24\nEkran: 6,2 inç\nBatarya — 4.000 mAh";
+    const ok = compare("4000 mAh", "Batarya: 4.000 mAh");
+    expect(validateClaims([ok], source, text, MODELS).claims).toHaveLength(1);
+    const swapped = compare("4000 mAh", "4.000 mAh Batarya");
+    expect(validateClaims([swapped], source, text, MODELS).rejected).toEqual(["quote_missing"]);
+  });
+
+  it("karşılaştırma tablosunda değer yalnız kendi sütununun modeline aittir", () => {
+    const text = htmlToText(
+      "<table><tr><th>Özellik</th><th>Galaxy S24</th><th>Galaxy S25</th></tr>" +
+        "<tr><td>Ağırlık</td><td>167 gram</td><td>162 gram</td></tr></table>",
+    );
+    expect(text).toContain("[Galaxy S25] Ağırlık: 162 gram");
+    const page = { ...source, title: "karşılaştırma" };
+    const right = compare("162 gram", "Ağırlık: 162 gram", "Samsung Galaxy S25");
+    expect(validateClaims([right], page, text, MODELS).claims).toHaveLength(1);
+    const wrong = compare("162 gram", "Ağırlık: 162 gram", "Samsung Galaxy S24");
+    expect(validateClaims([wrong], page, text, MODELS).rejected).toEqual(["wrong_model"]);
+  });
+
+  it("yalnız marka adına teknik değer yazılmaz", () => {
+    const claim = compare("9 kg", "kapasite 9 kg", "Bosch");
+    const text = "Bosch\nkapasite 9 kg";
+    expect(validateClaims([claim], source, text, ["Arçelik", "Bosch"]).rejected).toEqual([
+      "brand_level",
+    ]);
+  });
+
+  it.each([
+    [
+      ["Arçelik 9100 PMX 9 kg Çamaşır Makinesi", "Bosch WGA142X0TR Serie 4 9 kg Çamaşır Makinesi"],
+      "Arçelik 9 kg çamaşır makinesi mi Bosch mu?",
+      ["Arçelik", "Bosch"],
+    ],
+    [
+      ["Apple iPad Air M3", "Apple iPad Air M2", "Apple iPad Pro M4"],
+      "iPad Air M3 not almak için uygun mu?",
+      ["Apple iPad Air M3"],
+    ],
+    [
+      ["Cybex Sirona", "Cybex Sirona T i-Size", "Cybex Sirona Gi i-Size"],
+      "Cybex Sirona hangi yaşa kadar kullanılır?",
+      ["Cybex Sirona"],
+    ],
+    [
+      ["Giorgio Armani Acqua di Gio EDT", "Giorgio Armani Acqua di Gio Parfum"],
+      "Ofis için Acqua di Gio uygun mu?",
+      ["Giorgio Armani Acqua di Gio"],
+    ],
+    [
+      ["Samsung Galaxy S24", "Samsung Galaxy S25"],
+      "Samsung Galaxy S24 mü S25 mi?",
+      ["Samsung Galaxy S24", "Samsung Galaxy S25"],
+    ],
+    [
+      ["Xiaomi Smart Air Purifier 4 Pro"],
+      "Xiaomi hava temizleyici 4 Pro kaç metrekareye yeter?",
+      ["Xiaomi Smart Air Purifier 4 Pro"],
+    ],
+  ])("plan adları soruya bağlanır: %#", (planned, question, expected) => {
+    expect(groundEntities(planned, question)).toEqual(expected);
+  });
+
+  it("mağaza fiyatı kanıt olmaz", () => {
+    const claim = compare("$89.00", "Batarya kapasitesi 4.000 mAh");
+    const text = "Galaxy S24\nBatarya kapasitesi 4.000 mAh";
+    expect(validateClaims([claim], source, text, MODELS).rejected).toEqual(["price"]);
   });
 
   it("Türkçe binlik ve ondalık", () => {
