@@ -23,6 +23,13 @@
 - Model çağrısı eklenmez. Seçenek aramaları anlamsal sunumu (sorgu vektörü) atlar. Aynı anda en fazla iki arama.
 - Snapshot yalnız eksik seçeneğin sıra numarasını saklar; seçenek metni saklanmaz.
 
+## Ürün durumu
+
+Başlığında outlet, yenilenmiş, ikinci el, teşhir ya da açık kutu yazan ürün, aynı seçenekte başka eşleşme
+varsa temsilci seçilmez. Karşılaştırılan ürünlerin başlık durumları farklıysa fiyat farkı ve yüzdesi
+gösterilmez; neden yazılır ve tabloya "Durum (başlığa göre)" satırı eklenir. Katalogda durum alanı yoktur:
+başlığında bir şey yazmayan ürün "Belirtilmemiş"tir, "sıfır" denmez.
+
 Karşılaştırma aramasında liste yalnız karşılaştırılan seçeneklerin ürünlerinden oluşur.
 
 ## Reddedilenler

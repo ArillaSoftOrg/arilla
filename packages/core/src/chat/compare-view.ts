@@ -5,7 +5,7 @@
  */
 import type { SearchResultItem } from "../search/result-types.ts";
 import { tokens } from "./compare-fit-guard.ts";
-import { specTokens } from "./safe-compare.ts";
+import { specTokens, titleCondition } from "./safe-compare.ts";
 
 export const COMPARISON_MIN = 2;
 export const COMPARISON_MAX = 3;
@@ -22,15 +22,17 @@ export interface PriceGap {
 }
 
 export interface ChatComparisonRow {
-  key: "brand" | "store" | "offers" | "titleValues";
+  key: "condition" | "brand" | "store" | "offers" | "titleValues";
   /** `items` ile aynı sırada; `null` = bilinmiyor / ayırt edici değer yok. */
   values: (string | null)[];
 }
 
 export interface ChatComparisonView {
   items: SearchResultItem[];
-  /** Ürünlerden birinin fiyatı yoksa `null`. */
+  /** Ürünlerden birinin fiyatı yoksa ya da ürün durumları farklıysa `null`. */
   priceGap: PriceGap | null;
+  /** Başlıklardaki ürün durumları aynı değil: fiyat farkı avantaj gibi sunulmaz. */
+  conditionMismatch: boolean;
   rows: ChatComparisonRow[];
 }
 
@@ -71,7 +73,10 @@ export function buildComparisonView(
 ): ChatComparisonView | null {
   const items = [...new Map(products.map((p) => [p.productId, p])).values()];
   if (items.length < COMPARISON_MIN || items.length > COMPARISON_MAX) return null;
+  const conditions = items.map((i) => titleCondition(i.title));
+  const conditionMismatch = new Set(conditions).size > 1;
   const rows: ChatComparisonRow[] = [
+    { key: "condition", values: conditions },
     { key: "brand", values: items.map((i) => i.brandName?.trim() || null) },
     { key: "store", values: items.map((i) => i.merchantName?.trim() || null) },
     {
@@ -82,7 +87,8 @@ export function buildComparisonView(
   ];
   return {
     items,
-    priceGap: priceGapOf(items),
+    priceGap: conditionMismatch ? null : priceGapOf(items),
+    conditionMismatch,
     rows: rows.filter((row) => row.values.some((value) => value !== null)),
   };
 }

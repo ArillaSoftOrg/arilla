@@ -221,6 +221,22 @@ export function sameKindAsFirst<T>(
   return category ? matched.filter((entry) => categoryOf(entry) === category) : [...matched];
 }
 
+/** Başlıkta yazan ürün durumu (katlanmış metinde); kategoriden ve markadan bağımsız. */
+const CONDITIONS: readonly (readonly [string, RegExp])[] = [
+  ["Yenilenmiş", /\b(?:yenilenmis|refurbished|renewed|[abc] kalite)\b/],
+  ["İkinci el", /\b(?:ikinci el|2\.? ?el|kullanilmis)\b/],
+  ["Teşhir", /\bteshir\b/],
+  ["Açık kutu", /\b(?:acik kutu|open box|kutusu (?:acik|acilmis|hasarli))\b/],
+  ["Outlet", /\boutlet\b/],
+];
+
+/** `null`: başlık bir durum belirtmiyor (sıfır olduğu anlamına GELMEZ). */
+export function titleCondition(title: string): string | null {
+  const text = normalize(title);
+  const found = CONDITIONS.filter(([, pattern]) => pattern.test(text)).map(([label]) => label);
+  return found.length > 0 ? found.join(", ") : null;
+}
+
 /** Modelin hemen ardından gelen, istenmemiş sürüm eki ("S24 FE", "16 Pro"). */
 function isOtherVariant(option: string, title: string): boolean {
   const asked = tokens(option);
@@ -271,6 +287,7 @@ export function buildSafeComparison(
     opt: string;
     variants: number;
   }[] = [];
+  let skippedCondition = false;
   for (const opt of options) {
     const matched = pool.filter(
       // gerçek ürün kimliği şart
@@ -279,7 +296,11 @@ export function buildSafeComparison(
     );
     const kind = sameKindAsFirst(matched, (c) => c.it.categoryPath);
     const base = kind.filter((c) => !isOtherVariant(opt, c.it.title));
-    const cands = base.length > 0 ? base : kind;
+    const variantFree = base.length > 0 ? base : kind;
+    // Outlet/yenilenmiş en ucuz olduğu için öne çıkmasın: durum yazmayan eşleşme varsa o seçilir.
+    const unmarked = variantFree.filter((c) => titleCondition(c.it.title) === null);
+    const cands = unmarked.length > 0 ? unmarked : variantFree;
+    if (cands.length < variantFree.length) skippedCondition = true;
     if (cands.length === 0) return { ok: false, reason: "option_unmatched" };
     const brands = new Set(
       cands.map((c) => c.it.brandName?.trim().toLocaleLowerCase("tr-TR")).filter(Boolean),
@@ -363,6 +384,11 @@ export function buildSafeComparison(
     ok: true,
     paragraphs,
     notes: [
+      ...(skippedCondition
+        ? [
+            "Başlığında outlet, yenilenmiş ya da benzeri bir durum yazan ürünler, aynı seçenekte başka eşleşme olduğu için karşılaştırmaya alınmadı.",
+          ]
+        : []),
       ...(reps.some((r) => r.variants > 1)
         ? [
             `Seçenekler için listede ${reps.map((r) => `${r.label}: ${r.variants}`).join(", ")} ürün/varyant bulundu; her seçeneğin en düşük fiyatlı ürünü gösteriliyor.`,

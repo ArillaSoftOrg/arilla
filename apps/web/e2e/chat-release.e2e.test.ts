@@ -56,6 +56,8 @@ const PRODUCTS: Array<[string, number, string]> = [
   ["Hava M4 24GB", 9_500_000, "mobilya-modern-salon-dekoru"],
   ["Hava M5 16GB", 8_000_000, "moda-aksesuar-giysi"],
   ["Hava M5 uyumlu adaptör", 100_000, "mobilya-minimalist-salon"],
+  ["Yel R1 128GB Outlet", 3_000_000, "mobilya-minimalist-salon"],
+  ["Yel R2 128GB", 4_000_000, "moda-aksesuar-giysi"],
 ];
 
 let userId = 0;
@@ -354,6 +356,27 @@ describe.skipIf(!CHROME || !ON)("sohbet ürün deneyimi v1 (özellikler birlikte
     expect(mobile.overflow).toBeLessThanOrEqual(0);
     await shot("release-compare-m4m5-mobile", "[data-chat-comparison]");
     await page.setViewport({ width: 1280, height: 900 });
+  });
+
+  it("ürün durumu farklıysa fiyat farkı ve yüzde gösterilmez", async () => {
+    const combined = fake(() => ({
+      action: "search",
+      message: "Aşağıda arıyorum.",
+      question: null,
+      intent: { reset: false, clear: false, remove: [], query: `${TAG} Yel R1 R2` },
+    }));
+    await page.goto("about:blank");
+    const created = await createConversation(db, { userId, message: `${TAG} Yel R1 mi R2 mi?` });
+    if (created.status !== "created") throw new Error(created.status);
+    await process_(created.conversationId, combined);
+    await open(ON, created.conversationId);
+    const on = await read();
+    expect(on.comparison).toBe(1);
+    expect(on.gaps).toEqual([]);
+    expect(on.text).toContain("Ürün durumları farklı olduğu için fiyat farkı hesaplanmadı");
+    expect(on.text).not.toMatch(/yüksek fiyata göre %/);
+    expect(on.tables[0]).toContain("Durum (başlığa göre)");
+    await shot("release-compare-condition-desktop", "[data-chat-comparison]");
   });
 
   it("mobil: taşma yok, kartlar iki sütun", async () => {

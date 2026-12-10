@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { comparisonOptions, searchComparison } from "./compare-routing.ts";
+import { buildComparisonView } from "./compare-view.ts";
 import { emptyIntent } from "./intent.ts";
-import { isComparisonQuery, planSafeComparison } from "./safe-compare.ts";
+import { isComparisonQuery, planSafeComparison, titleCondition } from "./safe-compare.ts";
 import type { IntentSearchResult } from "./search-adapter.ts";
 
 const ON = { CHAT_COMPARE_SAFE: "on" };
@@ -149,6 +150,46 @@ describe("seçenek başına arama", () => {
       items[0]?.productId,
       items[4]?.productId,
     ]);
+  });
+
+  it("outlet/yenilenmiş en ucuz diye temsilci olmaz; tek seçenekse fiyat farkı gösterilmez", () => {
+    const preferred = [
+      item("Apple MacBook Air M4 16GB Outlet", 7_000_000),
+      item("Apple MacBook Air M4 16GB", 9_000_000),
+      item("Apple MacBook Air M5 16GB", 8_000_000),
+    ];
+    const message = "MacBook Air M4 mü M5 mi?";
+    const plan = planSafeComparison(message, preferred, ON);
+    expect(plan?.products.map((p) => p.productId)).toEqual([
+      preferred[1]?.productId,
+      preferred[2]?.productId,
+    ]);
+    expect(plan?.notes.join(" ")).toContain("karşılaştırmaya alınmadı");
+
+    const only = [preferred[0], preferred[2]] as ReturnType<typeof item>[];
+    const view = buildComparisonView(only as never);
+    expect(view?.conditionMismatch).toBe(true);
+    expect(view?.priceGap).toBeNull();
+    expect(view?.rows[0]).toEqual({ key: "condition", values: ["Outlet", null] });
+  });
+
+  it.each([
+    ["Apple Yenilenmiş iPhone 16 128 GB - B Kalite", "Yenilenmiş"],
+    ["iPhone 15 128 GB İkinci El", "İkinci el"],
+    ["Samsung S24 Teşhir Ürünü", "Teşhir"],
+    ["MacBook Air Açık Kutu", "Açık kutu"],
+    ["Stanley Quencher 1,18 L", null],
+  ])("başlık durumu: %s", (title, expected) => {
+    expect(titleCondition(title)).toBe(expected);
+  });
+
+  it("aynı durumdaki iki ürünün farkı hesaplanır", () => {
+    const view = buildComparisonView([
+      item("Apple iPhone 15 Outlet", 100_000),
+      item("Apple iPhone 16 Outlet", 200_000),
+    ] as never);
+    expect(view?.conditionMismatch).toBe(false);
+    expect(view?.priceGap?.percent).toBe(50);
   });
 
   it("temsilci en ucuz ama başka kategorideki ürün olamaz", () => {
