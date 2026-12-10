@@ -451,6 +451,22 @@ a.tabActive:hover {
 }
 
 /* Karar 0270: cevabin dayandigi urunler; mobilde iki sutun, genis ekranda kompakt sabit en. */
+/* Karar 0268: sohbet ici gorsel karsilastirma. */
+.comparisonBlock,
+.comparisonDetails {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.comparisonHeading,
+.comparisonGap {
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-medium);
+}
+
 .answerCards {
   display: flex;
   flex-direction: column;

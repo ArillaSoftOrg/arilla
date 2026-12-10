@@ -962,6 +962,23 @@ Kaynak: `apps/web/app/sohbet/chat-copy.ts`. Kartlar doğrulanan cevabın dayand�
 | --- | --- |
 | `chat.answer_products` | Cevabın dayandığı ürünler |
 
+## Sohbette görsel karşılaştırma (karar 0268, `CHAT_COMPARE_SAFE=on`)
+
+Kaynak: `chat-copy.ts` ve `packages/core/src/chat/safe-compare.ts` (açıklama paragrafları). Kazanan ya da öneri etiketi yoktur.
+
+| Anahtar | Metin |
+| --- | --- |
+| `chat.compare_label` | Karşılaştırma |
+| `chat.compare_caption` | Başlık, fiyat ve mağaza bilgilerine göre |
+| `chat.compare_gap` | Fiyat farkı: {tutar} (yüksek fiyata göre %{yüzde}) |
+| `chat.compare_same_price` | Fiyatlar aynı |
+| `chat.compare_gap_unknown` | Fiyat farkı hesaplanamadı; en az bir ürünün fiyatı yok. |
+| `chat.compare_approximate` | kurla çevrilmiş yaklaşık tutar |
+| `chat.compare_starting_prices` | başlangıç fiyatlarına göre |
+| `chat.compare_unknown` | Belirtilmemiş |
+| `chat.compare_no_distinct` | Ayırt edici değer yok |
+| `chat.compare_open` | Ayrıntılı karşılaştır |
+
 ## Sohbette sonuç değerlendirmesi (karar 0234, `CHAT_ANALYSIS=on`)
 
 Paragraflar modelden gelir ve her biri sunucuda kart verilerine karşı doğrulanır (0203); aşağıdakiler

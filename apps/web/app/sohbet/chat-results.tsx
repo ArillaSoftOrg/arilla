@@ -1,4 +1,5 @@
 import {
+  buildComparisonView,
   buildFollowUps,
   CHAT_RESULT_LIMIT,
   createChatTimer,
@@ -12,6 +13,7 @@ import {
   loadIntentFacetProfile,
   loadTurnSearch,
   logChatTimings,
+  planSafeComparison,
   readTurnEvents,
   type SearchIntent,
   searchByIntent,
@@ -25,6 +27,7 @@ import { MasonryGrid } from "../lib/masonry/masonry-grid.tsx";
 import { cardPriceProps, resultCountLabel } from "../lib/search/search-results.tsx";
 import { WebGridItems, WebOnlyResults } from "../lib/search/web-search-section.tsx";
 import { startWebSearch } from "../lib/search/web-search-start.ts";
+import { ChatComparisonBlock } from "./chat-comparison.tsx";
 import { CHAT_COPY, relaxationLabel } from "./chat-copy.ts";
 import { ExplainChip } from "./chat-explain-chip.tsx";
 import { ExplanationFeedback } from "./chat-explanation-feedback.tsx";
@@ -277,6 +280,7 @@ export async function ChatResults({
   archived = false,
   followUpTarget = null,
   timelineEnabled = false,
+  userQuery = null,
 }: {
   intent: SearchIntent;
   headingId: string;
@@ -298,6 +302,8 @@ export async function ChatResults({
   followUpTarget?: ChatActionTarget | null;
   /** `CHAT_RESEARCH_TIMELINE` (varsayılan kapalı): bu turun kalıcı olaylarından tamamlanmış çizelge; olay yoksa hiçbir şey. */
   timelineEnabled?: boolean;
+  /** Bu aramayı başlatan HAM kullanıcı mesajı (`intent.query` karşılaştırma ifadesini taşımaz). */
+  userQuery?: string | null;
 }) {
   // Karar 0102: internet araması katalog aramasıyla paralel başlar. Sorgu, modelin
   // çıkardığı niyetin metinsel hâlidir (görsel eki de buna iner; görselin kendisi
@@ -388,6 +394,15 @@ export async function ChatResults({
           .map(chatToolProduct)}
       />
     ) : null;
+  // Karar 0268 (`CHAT_COMPARE_SAFE`, varsayılan KAPALI): karşılaştırma isteğinde, gösterilen
+  // ürünlerden görsel karşılaştırma. Saf ve senkron (ek sorgu/model yok); ürün sırası değişmez.
+  const plan = outcome.mode === "results" ? planSafeComparison(userQuery, outcome.items) : null;
+  const comparison = plan
+    ? buildComparisonView(
+        plan.products.flatMap((p) => outcome.items.filter((i) => i.productId === p.productId)),
+        userQuery ?? "",
+      )
+    : null;
   const webPromise = webSearch;
   const relaxationLines = [
     ...new Set(relaxed.map((r) => relaxationLabel(r)).filter((l): l is string => l !== null)),
@@ -481,6 +496,13 @@ export async function ChatResults({
       )}
       {timelineBlock}
       {noteBlock}
+      {comparison && plan ? (
+        <ChatComparisonBlock
+          view={comparison}
+          notes={plan.notes}
+          labelId={`sohbet-karsilastirma-${messageSeq}`}
+        />
+      ) : null}
       <ChatResultGrid
         items={outcome.items}
         labelledBy={headingId}

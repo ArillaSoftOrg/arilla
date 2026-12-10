@@ -34,6 +34,11 @@ function ResultsFallback({
   );
 }
 
+/** Asistan mesajını doğuran kullanıcı metni. */
+function questionBefore(messages: readonly ChatMessageView[], seq: number): string | null {
+  return messages.find((m) => m.role === "user" && m.seq === seq - 1)?.content ?? null;
+}
+
 const TAB_COPY = {
   selected: CHAT_COPY.tabSelected,
   deals: CHAT_COPY.tabDeals,
@@ -116,7 +121,11 @@ export function ChatThread({
               ) : null}
               {answerCards && message.kind === "notice" && message.answerRefs ? (
                 <Suspense fallback={null}>
-                  <ChatAnswerCards cards={answerCards} seq={message.seq} />
+                  <ChatAnswerCards
+                    cards={answerCards}
+                    seq={message.seq}
+                    question={questionBefore(messages, message.seq)}
+                  />
                 </Suspense>
               ) : null}
               {intent ? (
@@ -166,6 +175,7 @@ export function ChatThread({
                           : null
                       }
                       timelineEnabled={timelineEnabled && latest}
+                      userQuery={questionBefore(messages, message.seq)}
                     />
                   </Suspense>
                 </>

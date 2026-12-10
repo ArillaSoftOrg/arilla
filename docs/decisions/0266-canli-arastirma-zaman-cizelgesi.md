@@ -1,4 +1,4 @@
-# 0266 — Canlı araştırma zaman çizelgesi (öneri; ürün onayı bekliyor)
+# 0266 — Canlı araştırma zaman çizelgesi
 
 Tarih: 10 Aralık 2026. Bağlı: 0233 (tur snapshot'ı), 0247 (tur olay akışı/SSE), 0251 (okuma düzeni; süreye dayalı bekleme metinleri).
 
@@ -19,11 +19,9 @@ Süreye dayalı sahte aşamalar; ikinci olay tablosu; yeni yoklama; "N ürün in
 Karşılaştırma için `chat_turn_event` olayı yoktur; `comparison` aşaması etiket olarak hazırdır, olay gelene kadar çizilmez.
 `block`/`actions` olaylarını şu an üreten kod yoktur; kurallar hazırdır.
 
-## Ayrı ürün kararı önerisi: 0251 ile ilişki (ONAY BEKLİYOR)
-0251, gönderilen metnin hemen görünmesini ve beklemede **süreye dayalı** metinleri (`chat-progress.ts`) getirdi ve gerçek aşama için
-`CHAT_SSE` gerektiğini not etti. Bu karar 0251'i değiştirmez. Önerilen ürün kararı: bayrak açıldığında, gerçek olay VARSA süreye
-dayalı bekleme satırı yerine çizelge gösterilsin; olay yoksa 0251 davranışı aynen kalsın. Ek olarak "tamamlanınca daraltılmış çizelge"
-0251'in blok sırasına yeni bir satır ekler (sekmelerin altı, kartların üstü); bu yerleşim onay ister. Onay gelene kadar bayrak kapalı kalır.
+## 0251 ile ilişki (kullanıcı onayladı, 10 Aralık 2026)
+Dar istisna: bayrak açıkken gerçek olay varsa süreye dayalı bekleme satırı yerine çizelge gösterilir; olay
+yoksa 0251 davranışı aynen kalır. Tamamlanmış (daraltılmış) çizelge sekmelerin altında, kartların üstündedir.
 
 ## Gerçek uygulamada doğrulanan sınırlar (10 Aralık 2026, yerel E2E)
 - Canlı çizelge yalnız istemcinin akış açtığı yolda vardır: yeni sohbetin ilk turu ve tur sürerken sayfa yenileme. Sohbet içi takip

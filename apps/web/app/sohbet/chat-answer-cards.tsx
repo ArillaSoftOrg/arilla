@@ -1,6 +1,12 @@
-import { isAliExpressImageVariantsEnabled, type SearchResultItem } from "@arilla/core";
+import {
+  buildComparisonView,
+  isAliExpressImageVariantsEnabled,
+  isSafeCompareEnabled,
+  type SearchResultItem,
+} from "@arilla/core";
 import { ProductCard } from "@arilla/ui";
 import { cardPriceProps } from "../lib/search/search-results.tsx";
+import { ChatComparisonDetails } from "./chat-comparison.tsx";
 import { CHAT_COPY } from "./chat-copy.ts";
 import { ChatCardActions } from "./chat-product-cards.tsx";
 import { chatToolProduct } from "./chat-product-display.ts";
@@ -16,14 +22,19 @@ const ANSWER_CARD_IMAGE_SIZES = "(min-width: 720px) 176px, calc(50vw - 48px)";
 export async function ChatAnswerCards({
   cards,
   seq,
+  question,
 }: {
   cards: Promise<ReadonlyMap<number, readonly SearchResultItem[]>>;
   seq: number;
+  /** Cevabı doğuran kullanıcı sorusu (kendi yazdığı değerler "fark" sayılmaz). */
+  question: string | null;
 }) {
   const items = (await cards).get(seq);
   if (!items || items.length === 0) return null;
   const labelId = `sohbet-cevap-urunleri-${seq}`;
   const aliexpressVariants = isAliExpressImageVariantsEnabled();
+  // Karar 0268: cevap 2–3 ürüne dayanıyorsa aynı snapshot'tan karşılaştırma ayrıntısı eklenir.
+  const comparison = isSafeCompareEnabled() ? buildComparisonView(items, question ?? "") : null;
   return (
     <div className={styles.answerCards}>
       <p id={labelId} className={styles.resultsNote}>
@@ -51,6 +62,7 @@ export async function ChatAnswerCards({
           );
         })}
       </ul>
+      {comparison ? <ChatComparisonDetails view={comparison} /> : null}
     </div>
   );
 }
