@@ -74,6 +74,11 @@ describe("araştırma zaman çizelgesi bileşeni", () => {
 });
 
 describe("metin: sayı anlamı ve yasaklı sözcükler", () => {
+  it("results olayı olmadan biten aramada 'aradım' denmez", () => {
+    const out = html([ev(1, "stage", { stage: "searching" }), ev(2, "done", { outcome: "ok" })]);
+    expect(out).toContain("Katalog araması başlatıldı");
+    expect(out).not.toContain("Katalogda aradım");
+  });
   const all = (): string[] => {
     const steps = [
       "understood",

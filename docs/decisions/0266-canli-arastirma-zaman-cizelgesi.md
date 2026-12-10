@@ -24,3 +24,13 @@ Karşılaştırma için `chat_turn_event` olayı yoktur; `comparison` aşaması 
 `CHAT_SSE` gerektiğini not etti. Bu karar 0251'i değiştirmez. Önerilen ürün kararı: bayrak açıldığında, gerçek olay VARSA süreye
 dayalı bekleme satırı yerine çizelge gösterilsin; olay yoksa 0251 davranışı aynen kalsın. Ek olarak "tamamlanınca daraltılmış çizelge"
 0251'in blok sırasına yeni bir satır ekler (sekmelerin altı, kartların üstü); bu yerleşim onay ister. Onay gelene kadar bayrak kapalı kalır.
+
+## Gerçek uygulamada doğrulanan sınırlar (10 Aralık 2026, yerel E2E)
+- Canlı çizelge yalnız istemcinin akış açtığı yolda vardır: yeni sohbetin ilk turu ve tur sürerken sayfa yenileme. Sohbet içi takip
+  mesajları `runTurnAction` ile beklenir (akış yok): mevcut bekleme satırı görünür, tamamlanınca çizelge kalıcı olaylardan gelir.
+- `done` bugün yalnız `ok | clarify | answered | failed` üretir; `no_results`, `timeout`, kesinti eşlemeleri hazır ama üretilmiyor
+  (boş sonuç `results{count:0}` ile, model zaman aşımı `failed` ile görünür).
+- Yanıt yazıldıktan sonra `results/done` kısa süre gecikebilir; kalıcı okuma tur kapanana kadar en çok 6 kez 500 ms arayla
+  yeniden okur (`Suspense` içinde; kartları bekletmez). Bu sürede de kapanmazsa o yüklemede çizelge çizilmez.
+- Saklama: olaylar konuşmayla birlikte silinir (90 gün, cascade). `sweepTurns` (biten turun olaylarını 7 günde siler) tanımlı ama
+  çağıranı yoktur; bağlanırsa 7 günden eski sohbetlerde çizelge sessizce görünmez.

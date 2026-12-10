@@ -105,6 +105,16 @@ describe("araştırma zaman çizelgesi: gerçek olay sıralaması", () => {
       state: "failed",
     });
   });
+  it("results olmadan biten arama dogrulanmamis isaretlenir; results varsa isaretlenmez", () => {
+    const t = buildResearchTimeline([...REAL.slice(0, 2), ev(3, "done", { outcome: "ok" })]);
+    expect(t.steps.find((s) => s.key === "searching")?.detail).toBe("unconfirmed");
+    expect(
+      buildResearchTimeline(REAL).steps.find((s) => s.key === "searching")?.detail,
+    ).toBeUndefined();
+    expect(
+      buildResearchTimeline(REAL.slice(0, 2)).steps.find((s) => s.key === "searching")?.detail,
+    ).toBeUndefined();
+  });
   it("kesinti (cancelled/superseded): interrupted", () => {
     expect(
       buildResearchTimeline([

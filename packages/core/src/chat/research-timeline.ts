@@ -178,6 +178,11 @@ export function buildResearchTimeline(
     outcome = asString(doneEvent.payload?.outcome) ?? asString(doneEvent.payload?.route) ?? "ok";
     const t = terminalOf(asString(doneEvent.payload?.outcome));
     status = t.status;
+    // Arama basladi ama `results` olayi hic gelmedi (on hesap hatasi/atlandi): "aradim" iddiasi dogrulanmamistir.
+    if (!steps.some((s) => s.key === "results")) {
+      const i = steps.findIndex((s) => s.key === "searching");
+      if (i >= 0) steps[i] = { ...(steps[i] as TimelineStep), detail: "unconfirmed" };
+    }
     const alreadyShown = steps.some((s) => s.key === t.key);
     // Tamamlanma yalnız gerçek `done` olayından gelir. Hata/kesinti/sonuçsuz son aşama olarak eklenir.
     if (!alreadyShown)

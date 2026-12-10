@@ -258,7 +258,6 @@ export function ChatInteractive({
     try {
       // Plan F5 (karar 0247): akış açılırsa tur bitince tek durum sorgusu; açılmazsa yoklama.
       if (streamEnabled) {
-        setTimelineEvents([]);
         const finished = await streamTurn(
           conversationId,
           lastSeq,
@@ -331,6 +330,8 @@ export function ChatInteractive({
     workingRef.current = true;
     setWorking(true);
     setError(null);
+    // Onceki turun olaylari yeni eylemde gosterilmez (takip mesajlari akis kullanmaz).
+    setTimelineEvents([]);
     try {
       await action();
     } finally {
