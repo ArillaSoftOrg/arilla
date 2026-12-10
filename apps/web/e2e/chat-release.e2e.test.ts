@@ -52,6 +52,10 @@ const PRODUCTS: Array<[string, number, string]> = [
   ["beta telefon 256 GB", 5_000_000, "mobilya-modern-salon-dekoru"],
   ["gama telefon 512 GB", 6_000_000, "moda-aksesuar-giysi"],
   ["delta telefon 64 GB", 3_000_000, "mobilya-minimalist-salon"],
+  ["Hava M4 16GB", 9_000_000, "mobilya-minimalist-salon"],
+  ["Hava M4 24GB", 9_500_000, "mobilya-modern-salon-dekoru"],
+  ["Hava M5 16GB", 8_000_000, "moda-aksesuar-giysi"],
+  ["Hava M5 uyumlu adaptör", 100_000, "mobilya-minimalist-salon"],
 ];
 
 let userId = 0;
@@ -196,6 +200,7 @@ beforeAll(async () => {
     CHAT_SSE: "on",
     CHAT_RESULT_ANSWER: "true",
     CHAT_ANSWER_PRODUCT_REFS: "on",
+    CHAT_COMPARE_SAFE: "on",
   })) {
     process.env[key] = value;
   }
@@ -284,7 +289,7 @@ describe.skipIf(!CHROME || !ON)("sohbet ürün deneyimi v1 (özellikler birlikte
     await wait(1500);
     expect(await dialogColumns()).toBe(2);
     await shot("release-compare-modal-desktop", "dialog[open]");
-    await open(ON, conversationId);
+    await open(ON, await newConversation(`${TAG} telefon`));
     expect(await clickText("İlk 3 ürünü karşılaştır")).toBe(true);
     await wait(1500);
     expect(await dialogColumns()).toBe(3);
@@ -313,12 +318,42 @@ describe.skipIf(!CHROME || !ON)("sohbet ürün deneyimi v1 (özellikler birlikte
     await wait(1500);
     expect(await q("SELECT 1 FROM saved_item WHERE user_id = $1", [userId])).toHaveLength(1);
 
-    // İki tur = iki model çağrısı; sayfa çizimleri (karşılaştırma, kartlar, çizelge) çağrı eklemez.
-    expect(modelCalls).toBe(2);
+    // Üç tur (iki sohbet + takip) = üç model çağrısı; sayfa çizimleri (karşılaştırma, kartlar, çizelge) çağrı eklemez.
+    expect(modelCalls).toBe(3);
     const calls = await q<{ n: string }>("SELECT count(*) AS n FROM api_usage WHERE user_id = $1", [
       userId,
     ]);
-    expect(Number(calls[0]?.n)).toBe(2);
+    expect(Number(calls[0]?.n)).toBe(3);
+  });
+
+  it("yalın 'M4 mü M5 mi': birleşik niyet metnine rağmen iki model de karşılaştırılır", async () => {
+    const combined = fake(() => ({
+      action: "search",
+      message: "Aşağıda arıyorum.",
+      question: null,
+      intent: { reset: false, clear: false, remove: [], query: `${TAG} Hava M4 M5` },
+    }));
+    const before = modelCalls;
+    await page.goto("about:blank");
+    const created = await createConversation(db, { userId, message: `${TAG} Hava M4 mü M5 mi?` });
+    if (created.status !== "created") throw new Error(created.status);
+    await process_(created.conversationId, combined);
+    await open(ON, created.conversationId);
+    const on = await read();
+    expect(modelCalls).toBe(before + 1);
+    expect(on.comparison).toBe(1);
+    expect(on.comparisonHrefs).toEqual(await slugsByTitle("Hava M4 16GB", "Hava M5 16GB"));
+    expect(on.gridHrefs).toHaveLength(3);
+    expect(on.gridHrefs).not.toContain((await slugsByTitle("Hava M5 uyumlu adaptör"))[0]);
+    expect(on.text).not.toContain("eşleşen ürün bulamadım");
+    await shot("release-compare-m4m5-desktop", "[data-chat-comparison]");
+    await page.setViewport({ width: 390, height: 844, touch: true });
+    await open(ON, created.conversationId);
+    const mobile = await read();
+    expect(mobile.comparison).toBe(1);
+    expect(mobile.overflow).toBeLessThanOrEqual(0);
+    await shot("release-compare-m4m5-mobile", "[data-chat-comparison]");
+    await page.setViewport({ width: 1280, height: 900 });
   });
 
   it("mobil: taşma yok, kartlar iki sütun", async () => {
@@ -349,7 +384,8 @@ describe.skipIf(!CHROME || !ON)("sohbet ürün deneyimi v1 (özellikler birlikte
     expect(off.timeline).toBe("");
     expect(off.text).toContain("TL fiyatla listeleniyor");
     // Arama bu fikstürde 3 ürün döndürür; açık/kapalı eşitliği ilk testte doğrulanır.
-    expect(off.gridHrefs).toHaveLength(3);
+    // Snapshot karşılaştırma aramasından: iki seçeneğin ürünleri.
+    expect(off.gridHrefs).toHaveLength(2);
     await shot("release-flags-off-desktop", 'ul[aria-labelledby^="sohbet-sonuc-"]');
   });
 });

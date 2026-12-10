@@ -120,6 +120,8 @@ export const CHAT_COPY = {
   compareUnknown: "Belirtilmemiş",
   compareNoDistinct: "Ayırt edici değer yok",
   compareOpen: "Ayrıntılı karşılaştır",
+  compareOptionMissing: (option: string) =>
+    `“${option}” için eşleşen ürün bulamadım, karşılaştırma yapamadım.`,
   alternativesLabel: "Benzer seçenekler",
   commentaryLabel: "Değerlendirme",
   // Plan F3 (karar 0246): takip önerileri listesinin erişilebilir adı.

@@ -978,6 +978,7 @@ Kaynak: `chat-copy.ts` ve `packages/core/src/chat/safe-compare.ts` (açıklama p
 | `chat.compare_unknown` | Belirtilmemiş |
 | `chat.compare_no_distinct` | Ayırt edici değer yok |
 | `chat.compare_open` | Ayrıntılı karşılaştır |
+| `chat.compare_option_missing` | “{seçenek}” için eşleşen ürün bulamadım, karşılaştırma yapamadım. |
 
 ## Sohbette sonuç değerlendirmesi (karar 0234, `CHAT_ANALYSIS=on`)
 
