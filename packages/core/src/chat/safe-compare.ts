@@ -22,6 +22,7 @@ import {
   titleTokenSet,
   tokens,
 } from "./compare-fit-guard.ts";
+import { parseComparison } from "./compare-intent.ts";
 
 export const SAFE_COMPARE_FLAG = "CHAT_COMPARE_SAFE";
 /** Varsayılan KAPALI: yalnız tam olarak "on". */
@@ -36,81 +37,14 @@ export type CompareSourceItem = FactSourceItem & {
   categoryPath?: string | null;
 };
 
-const QUESTION_RE =
-  /(?<![\p{L}\d])(?:hangisi\p{L}*|fark\p{L}*|kar[sş][ıi]la[sş]t[ıi]r\p{L}*)(?![\p{L}\d])/u;
-const MARKER = new Set(["mı", "mi", "mu", "mü", "ile", "vs", "veya"]);
-const CUT_RE =
-  /(?<![\p{L}\d])(?:hangisi\p{L}*|fark\p{L}*|kar[sş][ıi]la[sş]t[ıi]r\p{L}*|aras[ıi]nda\p{L}*|nedir|almal[ıi]y[ıi]m|alay[ıi]m|alsam|olsun|tercih|sence|sizce|daha)(?![\p{L}\d])/u;
-
-const PARTICLE = new Set(["mı", "mi", "mu", "mü"]);
-/** Cümle başı dolgu sözcükleri; seçeneğin parçası değildir. */
-const LEAD_RE = /^(?:(?:merhaba|selam|peki|sence|sizce|bence|acaba|bana)[\s,]+)+/u;
-/** Seçenek adı olamayacak sözcükler: varlık/onay soruları ve önceki sonuçlara atıf. */
-const NON_OPTION = new Set(
-  "var yok olur olmaz mevcut değil evet hayır bu şu o bunlar bunlardan şunlar onlar ilk ikinci üçüncü birinci hangi kaç ne neden nasıl".split(
-    " ",
-  ),
-);
-
-/** Seçenekler ürün adı olarak aranabilir mi (soru cümlesi parçası ya da atıf değil). */
-export function areProductOptions(options: readonly string[]): boolean {
-  return (
-    options.length >= 2 &&
-    options.every((option) => {
-      const words = option.split(" ");
-      return words.length <= 6 && !words.some((w) => NON_OPTION.has(w) || /[ıiuü]yor/u.test(w));
-    })
-  );
-}
-
-/**
- * İki biçim: (1) soru sözcüğü + ayrım işareti ("A ile B arasındaki fark"); (2) soru sözcüğü olmadan
- * seçimli soru: en az iki soru eki ("A mı B mi?") ya da "vs", tek cümlede ve ürün adı gibi seçeneklerle.
- */
+/** En az iki seçenek adlandıran karşılaştırma mesajı (tespit ve ayrıştırma: `compare-intent.ts`). */
 export function isComparisonQuery(query: string): boolean {
-  const q = query
-    .toLocaleLowerCase("tr-TR")
-    .replace(/(?<![\p{L}\d])vs\./gu, "vs")
-    .trim();
-  const words = q.replace(/[?!.,]+(?=\s|$)/g, " ").split(/\s+/);
-  if (QUESTION_RE.test(q) && words.some((w) => MARKER.has(w))) return true;
-  if (words.filter((w) => PARTICLE.has(w)).length < 2 && !words.includes("vs")) return false;
-  if (/[?!.]\s+\S/.test(q)) return false; // iki ayrı soru, tek seçim değil
-  return areProductOptions(parseOptions(q));
+  return (parseComparison(query)?.length ?? 0) >= 2;
 }
 
-/** Kullanıcı seçeneklerini ayrıştırır ("m3 mü m4 mü" -> macbook air m3 / macbook air m4; sondaki ortak sözcük her seçeneğe eklenir). */
 export function parseOptions(query: string): string[] {
-  let q = query
-    .toLocaleLowerCase("tr-TR")
-    .replace(/(?<![\p{L}\d])vs\./gu, "vs")
-    .replace(/[?!]+|[.,](?=\s|$)/g, " ")
-    .trim()
-    .replace(LEAD_RE, "");
-  const cut = q.search(CUT_RE);
-  if (cut >= 0) q = q.slice(0, cut).trim();
-  const pieces: string[][] = [];
-  let cur: string[] = [];
-  let markers = 0;
-  for (const w of q.split(/\s+/).filter(Boolean)) {
-    if (MARKER.has(w)) {
-      markers++;
-      if (cur.length) pieces.push(cur);
-      cur = [];
-    } else cur.push(w);
-  }
-  let options: string[][];
-  if (markers === 0) return [];
-  if (cur.length === 0)
-    options = pieces; // "A mi B mi": son işaret ikinci seçeneği kapatır
-  else if (markers >= 2)
-    options = pieces.map((p) => [...p, ...cur]); // "A mi B mi ORTAK": ortak sonek
-  else options = [...pieces, cur];
-  if (options.length < 2 || options.length > 3) return [];
-  // Bağlam mirası: ilk seçeneğin harfli sözcükleri, kendi harfli sözcüğü olmayan seçeneğe eklenir ("m4", "0,89 l").
-  const alpha = (w: string) => /^\p{L}{3,}$/u.test(w);
-  const base = (options[0] as string[]).filter(alpha);
-  return options.map((o, i) => (i > 0 && !o.some(alpha) ? [...base, ...o] : o).join(" "));
+  const options = parseComparison(query);
+  return options && options.length >= 2 ? options : [];
 }
 
 const OPT_STOP = new Set(["ve", "bir", "icin", "daha", "en", "ile"]);
@@ -276,7 +210,8 @@ export function buildSafeComparison(
   /** Aramanın kullandığı seçenekler (ortak aile eklenmiş); verilmezse mesajdan ayrıştırılır. */
   searched?: readonly string[],
 ): SafeCompareResult {
-  if (!isComparisonQuery(query)) return { ok: false, reason: "not_comparison" };
+  // `searched`: tespit ve bağlam aramada yapıldı (takip mesajı tek model söyleyebilir).
+  if (!searched && !isComparisonQuery(query)) return { ok: false, reason: "not_comparison" };
   const options = searched ?? parseOptions(query);
   if (options.length < 2) return { ok: false, reason: "options_unparsed" };
   const pool = items.slice(0, RESULT_FACT_LIMIT).map((it, index) => ({ it, index }));
@@ -412,7 +347,7 @@ export function planSafeComparison(
   env: Readonly<Record<string, string | undefined>> = process.env,
   searched?: readonly string[] | null,
 ): Extract<SafeCompareResult, { ok: true }> | null {
-  if (!isSafeCompareEnabled(env) || !userQuery || !isComparisonQuery(userQuery)) return null;
+  if (!isSafeCompareEnabled(env) || !userQuery) return null;
   const built = buildSafeComparison(userQuery, items, searched ?? undefined);
   return built.ok ? built : null;
 }

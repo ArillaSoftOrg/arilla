@@ -15,6 +15,7 @@ import { sql } from "drizzle-orm";
 import { loadLexiconCached } from "../search/lexicon-cache.ts";
 import type { SearchResultItem } from "../search/result-types.ts";
 import type { SortMode } from "../search/types.ts";
+import { COMPARISON_HISTORY } from "./compare-context.ts";
 import type { SearchIntent } from "./contract.ts";
 import { recordTurnMetric } from "./metrics.ts";
 import { isSafeCompareEnabled } from "./safe-compare.ts";
@@ -178,14 +179,15 @@ export interface ViewSnapshotDeps {
   onCompute?: () => void;
 }
 
-/** Turun ham kullanici mesaji (karsilastirma yonlendirmesi icin; yalniz arama hesaplanirken). */
-async function turnUserMessage(db: Database, turnId: string): Promise<string | null> {
+/** Turun kullanici mesaji ve oncekiler (en yeni once); yalniz arama hesaplanirken. */
+async function turnUserMessages(db: Database, turnId: string): Promise<string[]> {
   const rows = await db.execute<{ content: string | null }>(sql`
     SELECT m.content FROM chat_turn t
       JOIN chat_message m
-        ON m.conversation_id = t.conversation_id AND m.seq = t.user_message_seq AND m.role = 'user'
-     WHERE t.id = ${turnId}::uuid`);
-  return rows.rows[0]?.content ?? null;
+        ON m.conversation_id = t.conversation_id AND m.seq <= t.user_message_seq AND m.role = 'user'
+     WHERE t.id = ${turnId}::uuid
+     ORDER BY m.seq DESC LIMIT ${COMPARISON_HISTORY + 1}`);
+  return rows.rows.map((row) => row.content ?? "");
 }
 
 /**
@@ -210,11 +212,11 @@ export async function ensureViewSnapshot(
   deps.onCompute?.();
   let result: IntentSearchResult;
   try {
-    const comparisonMessage = isSafeCompareEnabled()
-      ? await turnUserMessage(db, input.turnId).catch(() => null)
-      : null;
+    const [message, ...earlier] = isSafeCompareEnabled()
+      ? await turnUserMessages(db, input.turnId).catch(() => [])
+      : [];
     result = await search(db, input.intent, {
-      ...(comparisonMessage ? { comparisonMessage } : {}),
+      ...(message ? { comparisonMessage: message, comparisonEarlier: earlier } : {}),
       page: input.page ?? 1,
       pageSize: input.pageSize ?? CHAT_RESULT_LIMIT,
       ...(input.sort ? { sort: input.sort } : {}),

@@ -122,6 +122,8 @@ export const CHAT_COPY = {
   compareUnknown: "Belirtilmemiş",
   compareNoDistinct: "Ayırt edici değer yok",
   compareOpen: "Ayrıntılı karşılaştır",
+  comparePartnerUnknown: (option: string) =>
+    `“${option}” ile neyi karşılaştıracağımı anlayamadım; diğer modeli de yazar mısın?`,
   compareOptionMissing: (option: string) =>
     `“${option}” için eşleşen ürün bulamadım, karşılaştırma yapamadım.`,
   alternativesLabel: "Benzer seçenekler",

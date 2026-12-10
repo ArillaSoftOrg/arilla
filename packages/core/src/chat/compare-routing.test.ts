@@ -39,9 +39,7 @@ describe("karşılaştırma seçenekleri", () => {
     "indirimde mi değil mi",
     "çanta ile cüzdan",
     "30.000 TL altı laptop",
-    "m4 mü m5 mi",
   ])("karşılaştırma yönlendirmesi yok: %s", (message) => {
-    // Son örnek: ortak aile bilinmiyorsa (niyet metni boş) yönlendirilmez.
     expect(comparisonOptions(message, { query: "" }, ON)).toBeNull();
   });
 
@@ -125,8 +123,13 @@ describe("seçenek başına arama", () => {
     expect(merged?.outcome.items).toHaveLength(1);
   });
 
-  it("hiç eşleşme yoksa ya da sözcük seçeneğinde tek taraf varsa bugünkü aramaya bırakılır", async () => {
-    expect(await searchComparison(intent, options, async () => result([]), 30)).toBeNull();
+  it("model karşılaştırması tümden başarısızsa ilgisiz aramaya düşmez: boş ve iki taraf eksik", async () => {
+    const merged = await searchComparison(intent, options, async () => result([]), 30);
+    expect(merged?.outcome.mode).toBe("empty");
+    expect(merged?.compareMissing).toEqual([0, 1]);
+  });
+
+  it("sözcük seçeneğinde eksik taraf varsa bugünkü aramaya bırakılır", async () => {
     expect(
       await searchComparison(
         intent,

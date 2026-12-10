@@ -1,4 +1,9 @@
-import { type ChatMessageView, intentChips, type SearchResultItem } from "@arilla/core";
+import {
+  type ChatMessageView,
+  COMPARISON_HISTORY,
+  intentChips,
+  type SearchResultItem,
+} from "@arilla/core";
 import { ProductCardSkeleton, VisuallyHidden } from "@arilla/ui";
 import { Suspense } from "react";
 import { ChatAnswerCards } from "./chat-answer-cards.tsx";
@@ -37,6 +42,14 @@ function ResultsFallback({
 /** Asistan mesajını doğuran kullanıcı metni. */
 function questionBefore(messages: readonly ChatMessageView[], seq: number): string | null {
   return messages.find((m) => m.role === "user" && m.seq === seq - 1)?.content ?? null;
+}
+
+/** O sorudan önceki kullanıcı mesajları, en yeni önce (takip karşılaştırması; karar 0272). */
+function questionsEarlier(messages: readonly ChatMessageView[], seq: number): string[] {
+  return messages
+    .flatMap((m) => (m.role === "user" && m.seq < seq - 1 ? [m.content] : []))
+    .reverse()
+    .slice(0, COMPARISON_HISTORY);
 }
 
 const TAB_COPY = {
@@ -176,6 +189,7 @@ export function ChatThread({
                       }
                       timelineEnabled={timelineEnabled && latest}
                       userQuery={questionBefore(messages, message.seq)}
+                      earlierQueries={questionsEarlier(messages, message.seq)}
                     />
                   </Suspense>
                 </>

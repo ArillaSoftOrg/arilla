@@ -282,6 +282,7 @@ export async function ChatResults({
   followUpTarget = null,
   timelineEnabled = false,
   userQuery = null,
+  earlierQueries = [],
 }: {
   intent: SearchIntent;
   headingId: string;
@@ -305,6 +306,8 @@ export async function ChatResults({
   timelineEnabled?: boolean;
   /** Bu aramayı başlatan HAM kullanıcı mesajı (`intent.query` karşılaştırma ifadesini taşımaz). */
   userQuery?: string | null;
+  /** Önceki kullanıcı mesajları, en yeni önce (takip karşılaştırması; karar 0272). */
+  earlierQueries?: readonly string[];
 }) {
   // Karar 0102: internet araması katalog aramasıyla paralel başlar. Sorgu, modelin
   // çıkardığı niyetin metinsel hâlidir (görsel eki de buna iner; görselin kendisi
@@ -346,6 +349,7 @@ export async function ChatResults({
           pageSize: CHAT_RESULT_LIMIT,
           sort: sortModeFor(sort, uxV2),
           comparisonMessage: userQuery,
+          comparisonEarlier: earlierQueries,
           // Karar 0178: gölge olcum yalniz varsayilan sekmede (sekme degisimi ikinci kez olcmez).
           semanticShadow: sort === "secilen",
         }),
@@ -370,7 +374,7 @@ export async function ChatResults({
   }
   const { outcome, droppedForPrice, notes, relaxed } = result;
   // Karar 0271: aramanin kullandigi secenekler (karsilastirma degilse `null`).
-  const compared = comparisonOptions(userQuery, intent);
+  const compared = comparisonOptions(userQuery, { query: intent.query, earlier: earlierQueries });
   // Canlı araştırma çizelgesi (kalıcı olaylardan): `Suspense` içinde ayrı async bileşen; ürün kartlarını BEKLETMEZ.
   const timelineBlock: ReactNode =
     timelineEnabled && followUpTarget !== null && !archived && sort === "secilen" ? (
@@ -401,7 +405,7 @@ export async function ChatResults({
   // Karar 0268 (`CHAT_COMPARE_SAFE`, varsayılan KAPALI): karşılaştırma isteğinde, gösterilen
   // ürünlerden görsel karşılaştırma. Saf ve senkron (ek sorgu/model yok); ürün sırası değişmez.
   const plan =
-    outcome.mode === "results"
+    outcome.mode === "results" && (compared === null || compared.length >= 2)
       ? planSafeComparison(userQuery, outcome.items, process.env, compared)
       : null;
   const comparison = plan
@@ -417,6 +421,7 @@ export async function ChatResults({
     ...(result.compareMissing ?? []).flatMap((i) =>
       compared?.[i] ? [CHAT_COPY.compareOptionMissing(compared[i])] : [],
     ),
+    ...(compared?.length === 1 ? [CHAT_COPY.comparePartnerUnknown(compared[0] as string)] : []),
   ];
   const noteBlock =
     relaxationLines.length > 0 ? (

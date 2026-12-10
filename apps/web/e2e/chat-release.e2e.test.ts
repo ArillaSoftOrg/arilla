@@ -58,6 +58,9 @@ const PRODUCTS: Array<[string, number, string]> = [
   ["Hava M5 uyumlu adaptör", 100_000, "mobilya-minimalist-salon"],
   ["Yel R1 128GB Outlet", 3_000_000, "mobilya-minimalist-salon"],
   ["Yel R2 128GB", 4_000_000, "moda-aksesuar-giysi"],
+  ["Kum Z4 128GB", 2_000_000, "mobilya-minimalist-salon"],
+  ["Kum Z5 128GB", 2_500_000, "moda-aksesuar-giysi"],
+  ["Phone Case For Kum Z5 Z4", 5_000, "mobilya-modern-salon-dekoru"],
 ];
 
 let userId = 0;
@@ -377,6 +380,57 @@ describe.skipIf(!CHROME || !ON)("sohbet ürün deneyimi v1 (özellikler birlikte
     expect(on.text).not.toMatch(/yüksek fiyata göre %/);
     expect(on.tables[0]).toContain("Durum (başlığa göre)");
     await shot("release-compare-condition-desktop", "[data-chat-comparison]");
+  });
+
+  it("takip: 'Peki Z5 ile farkı ne?' önceki modelle karşılaştırır; kılıf ve eski cevap yok", async () => {
+    const asked = (query: string) =>
+      fake(() => ({
+        action: "search",
+        message: "Aşağıda arıyorum.",
+        question: null,
+        intent: { reset: false, clear: false, remove: [], query },
+      }));
+    await page.goto("about:blank");
+    const created = await createConversation(db, { userId, message: `${TAG} Kum Z4` });
+    if (created.status !== "created") throw new Error(created.status);
+    await process_(created.conversationId, asked(`${TAG} Kum Z4`));
+    const sent = await submitUserMessage(db, {
+      userId,
+      conversationId: created.conversationId,
+      request: { kind: "text", text: "Peki Z5 ile farkı ne?" },
+    });
+    if (sent.status !== "queued") throw new Error(sent.status);
+    const before = modelCalls;
+    await process_(created.conversationId, asked(`${TAG} Kum Z5 farkı`));
+    await open(ON, created.conversationId);
+    const on = await read();
+    expect(modelCalls).toBe(before + 1);
+    expect(on.comparison).toBe(1);
+    expect(on.comparisonHrefs).toEqual(await slugsByTitle("Kum Z4 128GB", "Kum Z5 128GB"));
+    // Yalnız karşılaştırma turunun listesi (ilk mesajın normal araması kılıfı gösterebilir).
+    const lastGrid = await page.evaluate<string>(
+      `[...document.querySelectorAll('ul[aria-labelledby^="sohbet-sonuc-"]')].at(-1)?.textContent ?? ''`,
+    );
+    expect(lastGrid).toContain("Kum Z5 128GB");
+    expect(lastGrid).not.toContain("Phone Case");
+    await shot("release-compare-followup-desktop", "[data-chat-comparison]");
+  });
+
+  it("takip: eş model belirsizse hangisiyle karşılaştırılacağı sorulur", async () => {
+    await page.goto("about:blank");
+    const asked = fake(() => ({
+      action: "search",
+      message: "Aşağıda arıyorum.",
+      question: null,
+      intent: { reset: false, clear: false, remove: [], query: `${TAG} Kum Z9` },
+    }));
+    const created = await createConversation(db, { userId, message: "Peki Z9 ile farkı ne?" });
+    if (created.status !== "created") throw new Error(created.status);
+    await process_(created.conversationId, asked);
+    await open(ON, created.conversationId);
+    const on = await read();
+    expect(on.comparison).toBe(0);
+    expect(on.text).toContain("diğer modeli de yazar mısın?");
   });
 
   it("mobil: taşma yok, kartlar iki sütun", async () => {

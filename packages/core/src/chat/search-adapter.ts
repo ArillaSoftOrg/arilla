@@ -29,6 +29,7 @@ import { prepareSearchFilters, serveSemantic } from "../search/search-domain.ts"
 import { scheduleSemanticShadow } from "../search/semantic/shadow.ts";
 import { normalizeParsedForSearch } from "../search/spelling/apply.ts";
 import type { QueryFilters, QueryObject, SortMode } from "../search/types.ts";
+import { askedCondition } from "./compare-intent.ts";
 import { comparisonOptions, searchComparison } from "./compare-routing.ts";
 import type { SearchIntent } from "./contract.ts";
 import { isChatContextV2Enabled } from "./interpreter.ts";
@@ -122,6 +123,8 @@ export interface IntentSearchOptions {
    * secenekler AYRI aranir (karar 0271); aksi halde arama degismez.
    */
   comparisonMessage?: string | null;
+  /** Onceki kullanici mesajlari, en yeni once (takip mesajinda es model; karar 0272). */
+  comparisonEarlier?: readonly string[];
   /** `false`: anlamsal sunum atlanir (secenek aramalari ek sorgu vektoru uretmez). */
   semantic?: boolean;
 }
@@ -173,7 +176,12 @@ export async function searchByIntent(
 ): Promise<IntentSearchResult> {
   const lexicon = options.lexicon ?? (await loadLexiconCached(db));
   const compared =
-    (options.page ?? 1) === 1 ? comparisonOptions(options.comparisonMessage, intent) : null;
+    (options.page ?? 1) === 1
+      ? comparisonOptions(options.comparisonMessage, {
+          query: intent.query,
+          earlier: options.comparisonEarlier ?? [],
+        })
+      : null;
   if (compared) {
     const routed = await searchComparison(
       intent,
@@ -187,9 +195,12 @@ export async function searchByIntent(
           semanticShadow: false,
         }),
       options.pageSize ?? CHAT_RESULT_LIMIT,
+      askedCondition(options.comparisonMessage ?? ""),
     );
-    // Hicbir secenek eslesmediyse bugunku arama (gevsetmeleri acikca soyler).
     if (routed) return routed;
+    // Sozcuk secenekleri eslesmedi: bugunku arama, ama karsilastirilamadigi SOYLENIR.
+    const plain = await searchByIntent(db, intent, { ...options, comparisonMessage: null });
+    return { ...plain, compareMissing: compared.map((_, i) => i) };
   }
   // Karar 0190: metin kaynakli kesin kategori katalogda dogrulanir (yoksa ipucu); /ara ile ayni adim.
   let parsed = await prepareSearchFilters(db, {
