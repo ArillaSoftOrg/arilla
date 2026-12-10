@@ -35,7 +35,7 @@ tamamı anlamını yitirir.
 
 ## Değişmez kurallar
 
-1. **İstek yolunda model çağrısı yok.** Yedi istisna var:
+1. **İstek yolunda model çağrısı yok.** Sekiz istisna var:
    - Kullanıcının yüklediği görselin embedding'i. `EmbeddingService`
      arkasından geçer ve görsel hash'i ile cache'lenir.
    - Arama turu anlık sorgu yorumu (ana sayfada `/?q=`, eski `/ara`; karar 0062, 0171, 0176, 0204): yalnızca `GEMINI_REALTIME_ENABLED`
@@ -109,6 +109,12 @@ tamamı anlamını yitirir.
      (varsayılan kapalı), KVKK süzgecinden geçen sorgu için, kısa zaman aşımıyla, günlük tavanla,
      sağlayıcı sağlık devresiyle; her çağrı `api_usage`'a yazılır. `on` yalnızca hazır ve model
      uyumlu indeks varken sonuca karışır; metin sonucu düşmez, her hata metin aramasına düşer.
+   - Sohbet içi araştırma koşusu (karar 0273): yalnızca `CHAT_RESEARCH` açıkken (varsayılan kapalı;
+     üretimde ayrıca `RESEARCH_LEGAL_APPROVED=true`), kullanıcı mesajının yanıtından sonra arka planda;
+     koşu başına en fazla 14 Gemini çağrısı ve 2 arama turu, günlük harcama tavanıyla, her çağrı
+     `api_usage`'a yazılır. Arama servisine yalnız kişisel veri süzgecinden geçen ürün sorgusu gider.
+     Üçüncü taraf sayfa metni modele YALNIZ bu koşuda, güvenilmeyen veri olarak gider ve saklanmaz.
+     Gösterilen her bilgi kaynakta doğrulanmış bir alıntıya dayanır; model katalog ürünü ve TL fiyatı üretmez.
    Başka hiçbir yerde istek anında LLM veya model çağrısı yapılmaz.
 2. **Benzerlik sorgu anında hesaplanmaz.** `similarity_edge` tablosu toplu işle
    doldurulur, istek yolu sadece okur.
