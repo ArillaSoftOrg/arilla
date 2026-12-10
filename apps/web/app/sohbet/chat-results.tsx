@@ -147,18 +147,29 @@ export function ChatResultGrid({
   );
 }
 
+const TIMELINE_CLOSE_ATTEMPTS = 6;
+const TIMELINE_CLOSE_WAIT_MS = 500;
+
 /**
  * Tamamlanmış turun araştırma çizelgesi (`CHAT_RESEARCH_TIMELINE`): aynı `chat_turn_event` kayıtları. Olay yoksa (eski
  * sohbet, olaysız tur) ya da tur bitmediyse hiçbir şey; hata sonuçları etkilemez.
  */
 async function CompletedResearchTimeline({ turnId }: { turnId: string }) {
   try {
-    const events = await readTurnEvents(getDatabase(), turnId, 0);
-    const timeline = buildResearchTimeline(
-      events.map((e) => ({ seq: e.eventSeq, kind: e.kind, payload: e.payload })),
-    );
-    if (timeline.status === "waiting" || timeline.status === "running") return null;
-    return <ResearchTimeline timeline={timeline} />;
+    // Yanit yazildiktan sonra `results`/`done` olaylari birkac yuz ms gecikebilir (SSE yoksa/koptuysa sayfa
+    // bu aralikta yenilenir). Tur kapanmadiysa SINIRLI yeniden okuma; `Suspense` icinde, kartlari bekletmez.
+    for (let attempt = 0; attempt < TIMELINE_CLOSE_ATTEMPTS; attempt++) {
+      const events = await readTurnEvents(getDatabase(), turnId, 0);
+      if (events.length === 0) return null;
+      const timeline = buildResearchTimeline(
+        events.map((e) => ({ seq: e.eventSeq, kind: e.kind, payload: e.payload })),
+      );
+      if (timeline.status !== "waiting" && timeline.status !== "running") {
+        return <ResearchTimeline timeline={timeline} />;
+      }
+      await new Promise((resolve) => setTimeout(resolve, TIMELINE_CLOSE_WAIT_MS));
+    }
+    return null;
   } catch {
     return null;
   }
@@ -432,6 +443,7 @@ export async function ChatResults({
           ? { "aria-label": CHAT_COPY.resultsRegion }
           : { "aria-labelledby": headingId })}
       >
+        {timelineBlock}
         {otherTab ? (
           <ResultTabs conversationId={conversationId} active={sort} countLabel={null} uxV2={uxV2} />
         ) : null}
@@ -467,7 +479,7 @@ export async function ChatResults({
           )}
         </>
       )}
-      {isFallback ? null : timelineBlock}
+      {timelineBlock}
       {noteBlock}
       <ChatResultGrid
         items={outcome.items}

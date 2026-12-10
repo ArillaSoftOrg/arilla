@@ -22,6 +22,7 @@ export function stepLabel(step: TimelineStep): string {
     case "understood":
       return active ? "İsteğini anlıyorum" : "İsteğini anladım";
     case "searching":
+      if (step.detail === "unconfirmed") return "Katalog araması başlatıldı";
       return active ? "Katalogda arıyorum" : "Katalogda aradım";
     case "results":
       if (active && step.count === undefined) return "Sonuçları hazırlıyorum";

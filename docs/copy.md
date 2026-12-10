@@ -1148,7 +1148,7 @@ Metinler `apps/web/app/sohbet/research-timeline-copy.ts` içindedir ve yalnız g
 | Aşama | Aktif | Tamam |
 |---|---|---|
 | understood | İsteğini anlıyorum | İsteğini anladım |
-| searching | Katalogda arıyorum | Katalogda aradım |
+| searching | Katalogda arıyorum | Katalogda aradım (sonuç olayı yoksa: Katalog araması başlatıldı) |
 | results | Sonuçları hazırlıyorum | N ürün listelendi / Eşleşen ürün listelenemedi |
 | clarify / actions | - | Sana bir soru sordum / Seçenekler hazır |
 | son | - | Tamamlandı · Eşleşen sonuç bulunamadı · Arama süresi doldu · Araştırma tamamlanamadı · Araştırma yarıda kesildi |
