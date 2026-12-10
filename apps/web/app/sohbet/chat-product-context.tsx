@@ -21,6 +21,8 @@ export interface ChatProductTools {
   setAlarm: (product: ChatToolProduct, price: number | null) => Promise<boolean>;
   selected: ChatToolProduct[];
   toggleCompare: (product: ChatToolProduct) => void;
+  /** Seçimi verilen ürünlerle (en çok 3) değiştirip karşılaştırma panelini açar. */
+  compare: (products: readonly ChatToolProduct[]) => void;
   clearComparison: () => void;
   panel: ChatToolPanel | null;
   openPanel: (panel: ChatToolPanel) => void;
