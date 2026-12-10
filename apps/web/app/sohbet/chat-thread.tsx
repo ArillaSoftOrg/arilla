@@ -1,6 +1,7 @@
-import { type ChatMessageView, intentChips } from "@arilla/core";
+import { type ChatMessageView, intentChips, type SearchResultItem } from "@arilla/core";
 import { ProductCardSkeleton, VisuallyHidden } from "@arilla/ui";
 import { Suspense } from "react";
+import { ChatAnswerCards } from "./chat-answer-cards.tsx";
 import { CHAT_COPY } from "./chat-copy.ts";
 import { type ChatActionTarget, ChatIntentControls } from "./chat-intent-controls.tsx";
 import { ChatLinkResults } from "./chat-link-results.tsx";
@@ -52,6 +53,7 @@ export function ChatThread({
   uxV2 = false,
   answerEnabled = false,
   actionTarget = null,
+  answerCards = null,
 }: {
   messages: readonly ChatMessageView[];
   conversationId: string;
@@ -63,6 +65,8 @@ export function ChatThread({
   answerEnabled?: boolean;
   /** Karar 0233 (`CHAT_TURN_V3`): güncel arama turu; çipler yapılandırılmış aksiyon gönderir. */
   actionTarget?: ChatActionTarget | null;
+  /** Karar 0270 (`CHAT_ANSWER_PRODUCT_REFS`): cevap `seq` -> dayandığı ürünler; kapalıyken `null`. */
+  answerCards?: Promise<ReadonlyMap<number, readonly SearchResultItem[]>> | null;
 }) {
   // Bütün arama ve link blokları ürünleriyle açık kalır (karar 0252). Sekme, internet araması
   // ve takip hedefleri yalnız en son blokta.
@@ -106,6 +110,11 @@ export function ChatThread({
                   {answerBasisLabel(message.answerTab, uxV2, TAB_COPY)}{" "}
                   {CHAT_COPY.answerBasisSuffix}
                 </p>
+              ) : null}
+              {answerCards && message.kind === "notice" && message.answerRefs ? (
+                <Suspense fallback={null}>
+                  <ChatAnswerCards cards={answerCards} seq={message.seq} />
+                </Suspense>
               ) : null}
               {intent ? (
                 <>

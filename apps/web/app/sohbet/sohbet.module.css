@@ -450,6 +450,28 @@ a.tabActive:hover {
   min-width: 0;
 }
 
+/* Karar 0270: cevabin dayandigi urunler; mobilde iki sutun, genis ekranda kompakt sabit en. */
+.answerCards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.answerCardList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 720px) {
+  .answerCardList {
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 11rem));
+  }
+}
+
 .seeAll {
   align-self: flex-start;
   display: inline-flex;

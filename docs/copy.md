@@ -954,6 +954,14 @@ iki anlamlı basamağa yuvarlanmış TL değeridir ve altında en az üç ürün
 | `chat.followup_relax_brand` | Marka filtresini kaldır |
 | `chat.followup_facet` | {değer} olanları göster (karar 0252; değer facet profilinden) |
 
+## Sohbette cevap ürün kartları (karar 0270, `CHAT_ANSWER_PRODUCT_REFS=on`)
+
+Kaynak: `apps/web/app/sohbet/chat-copy.ts`. Kartlar doğrulanan cevabın dayandığı gerçek ürünlerdir; öneri ya da gerekçe metni eklenmez.
+
+| Anahtar | Metin |
+| --- | --- |
+| `chat.answer_products` | Cevabın dayandığı ürünler |
+
 ## Sohbette sonuç değerlendirmesi (karar 0234, `CHAT_ANALYSIS=on`)
 
 Paragraflar modelden gelir ve her biri sunucuda kart verilerine karşı doğrulanır (0203); aşağıdakiler

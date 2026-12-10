@@ -2,11 +2,13 @@ import {
   ensureTurn,
   hasChatImageConsent,
   isChatAnswerEnabled,
+  isChatAnswerProductRefsEnabled,
   isChatDiscoveryEnabled,
   isChatImageEnabled,
   isChatSseEnabled,
   isChatTurnV3Enabled,
   isChatUxV2Enabled,
+  loadAnswerProductCards,
   loadConversation,
 } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
@@ -55,6 +57,27 @@ export async function ConversationView({
         }
       : null;
 
+  // Karar 0270: bütün cevap kartları TEK sorguda ve beklenmeden okunur (ürün sonuçları gecikmez).
+  const answers = isChatAnswerProductRefsEnabled()
+    ? view.messages.flatMap((m) =>
+        m.role === "assistant" && m.kind === "notice" && m.answerRefs
+          ? [{ seq: m.seq, references: m.answerRefs }]
+          : [],
+      )
+    : [];
+  const answerCards =
+    answers.length > 0
+      ? loadAnswerProductCards(getDatabase(), { userId, conversationId: view.id, answers }).catch(
+          (error: unknown) => {
+            console.error(
+              "[sohbet] answer cards unavailable",
+              error instanceof Error ? error.name : "unknown",
+            );
+            return new Map<never, never>();
+          },
+        )
+      : null;
+
   const imageEnabled = isChatImageEnabled();
   const imageConsent = imageEnabled && (await hasChatImageConsent(getDatabase(), userId));
 
@@ -76,6 +99,7 @@ export async function ConversationView({
         uxV2={isChatUxV2Enabled()}
         answerEnabled={isChatAnswerEnabled(userId)}
         actionTarget={actionTarget}
+        answerCards={answerCards}
       />
     </ChatInteractive>
   );
