@@ -6,45 +6,34 @@
  * yalnız o seçeneğin kendisi olan ürünler alınır ve sırayla karıştırılır (ilk sonuçlarda her seçenek bulunur).
  * Yalnız `CHAT_COMPARE_SAFE=on` iken.
  */
+import { type ComparisonContext, resolveComparison } from "./compare-context.ts";
+import { queryWantsAccessoryNoun } from "./compare-fit-guard.ts";
+import { hasModel } from "./compare-intent.ts";
 import type { SearchIntent } from "./contract.ts";
-import {
-  areProductOptions,
-  isComparisonQuery,
-  isOptionProduct,
-  isSafeCompareEnabled,
-  parseOptions,
-  sameKindAsFirst,
-} from "./safe-compare.ts";
+import { isOptionProduct, isSafeCompareEnabled, sameKindAsFirst } from "./safe-compare.ts";
 import type { IntentSearchResult } from "./search-adapter.ts";
 
 /** Aynı anda en fazla bu kadar seçenek araması (bağlantı havuzu küçüktür). */
 const CONCURRENCY = 2;
 
-const NAME_WORD = /^\p{L}{3,}$/u;
-
 /** Aranacak seçenekler; karşılaştırma değilse ya da bayrak kapalıysa `null`. */
 export function comparisonOptions(
   message: string | null | undefined,
-  intent: Pick<SearchIntent, "query">,
+  context: ComparisonContext,
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): string[] | null {
-  if (!message || !isSafeCompareEnabled(env) || !isComparisonQuery(message)) return null;
-  const options = parseOptions(message);
-  if (!areProductOptions(options)) return null;
-  if (options.some((o) => o.split(" ").some((w) => NAME_WORD.test(w)))) return options;
-  // Hiçbir seçenekte ürün adı yok ("m4 mü m5 mi?"): ortak aile niyet metninden gelir.
-  const own = new Set(options.flatMap((o) => o.split(" ")));
-  const family = intent.query
-    .toLocaleLowerCase("tr-TR")
-    .split(/\s+/)
-    .filter((w) => NAME_WORD.test(w) && !own.has(w));
-  return family.length > 0 ? options.map((o) => [...family, o].join(" ")) : null;
+  if (!message || !isSafeCompareEnabled(env)) return null;
+  return resolveComparison(message, context);
 }
 
+/** Kategori yolunda aksesuar düğümü ("telefon/aksesuar", "elektronik-aksesuarlar"). */
+const inAccessoryCategory = (path: string | null | undefined): boolean =>
+  /aksesuar/u.test(path ?? "");
+
 /**
- * Her seçeneği ayrı arar. Hiçbiri eşleşmezse `null` (çağıran bugünkü aramayı yapar). Kısmi eşleşme yalnız
- * model/kapasite içeren seçeneklerde gösterilir ve eksik olan açıkça bildirilir; sözcük seçeneklerinde
- * ("siyah mı beyaz mı") kısmi eşleşme yanlış anlama sayılır ve `null` döner.
+ * Her seçeneği ayrı arar. Model/kapasite adlandıran karşılaştırma başarısız olsa da sonuç döner (boş
+ * olabilir) ve eksikler bildirilir: ilgisiz birleşik aramaya DÜŞÜLMEZ. Yalnız sözcük seçeneklerinde
+ * ("siyah mı beyaz mı") eksik taraf yanlış anlama sayılır ve `null` döner.
  */
 export async function searchComparison(
   intent: SearchIntent,
@@ -61,15 +50,19 @@ export async function searchComparison(
       )),
     );
   }
-  const matched = results.map((result, i) =>
-    sameKindAsFirst(
-      result.outcome.items.filter((item) => isOptionProduct(options[i] as string, item.title)),
-      (item) => item.categoryPath,
-    ),
+  let matched = results.map((result, i) =>
+    result.outcome.items.filter((item) => isOptionProduct(options[i] as string, item.title)),
   );
+  // Cihaz karşılaştırmasında aksesuar kategorisi cihazın yerine geçmez; aksesuar isteniyorsa dokunulmaz.
+  if (
+    !options.some(queryWantsAccessoryNoun) &&
+    matched.flat().some((item) => !inAccessoryCategory(item.categoryPath))
+  ) {
+    matched = matched.map((list) => list.filter((i) => !inAccessoryCategory(i.categoryPath)));
+  }
+  matched = matched.map((list) => sameKindAsFirst(list, (item) => item.categoryPath));
   const missing = matched.flatMap((items, i) => (items.length === 0 ? [i] : []));
-  if (missing.length === options.length) return null;
-  if (missing.length > 0 && !options.every((o) => /\d/.test(o))) return null;
+  if (missing.length > 0 && !options.every(hasModel)) return null;
 
   const seen = new Set<number>();
   const items: IntentSearchResult["outcome"]["items"] = [];
@@ -92,13 +85,13 @@ export async function searchComparison(
   ];
   return {
     outcome: {
-      mode: "results",
+      mode: items.length > 0 ? "results" : "empty",
       items,
       total: items.length,
       sort: first.outcome.sort,
       trace: {
         ...first.outcome.trace,
-        mode: "results",
+        mode: items.length > 0 ? "results" : "empty",
         resultCount: items.length,
         fallbackReason: null,
         relaxed,

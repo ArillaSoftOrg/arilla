@@ -7,8 +7,15 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { getTestDb, withOwnerClient } from "../test-db.ts";
 import { comparisonOptions } from "./compare-routing.ts";
 import { emptyIntent } from "./intent.ts";
+import type { ChatInterpreter, InterpretRequest } from "./interpreter.ts";
 import { planSafeComparison } from "./safe-compare.ts";
 import { searchByIntent } from "./search-adapter.ts";
+import {
+  createConversation,
+  loadConversation,
+  processPendingTurnDetailed,
+  submitUserMessage,
+} from "./service.ts";
 import { ensureViewSnapshot, searchResultFromSnapshot } from "./snapshot.ts";
 import { ensureTurn, viewKeyOf } from "./turn-store.ts";
 
@@ -68,6 +75,9 @@ const CASES = [
   },
 ];
 const DISTRACTORS = ["Apple MacBook Air M3 8GB 256GB SSD", "MacBook Air M5 uyumlu şarj adaptörü"];
+/** Üretimdeki tuzak: iki modeli birden yazan, aksesuar kategorisindeki ürün (adında "kılıf" olmasa da). */
+const CASE = "Farm Tractor Phone Case For Samsung S25 S24";
+const CASELIKE = "Samsung S25 S24 Şeffaf Silikon";
 
 beforeAll(async () => {
   db = getTestDb();
@@ -88,7 +98,20 @@ beforeAll(async () => {
         )
       ).rows[0].id,
     );
-    for (const [i, title] of [...CASES.flatMap((x) => x.titles), ...DISTRACTORS].entries()) {
+    const accessory = Number(
+      (
+        await c.query(
+          `INSERT INTO category (slug, name, path) VALUES ($1, 'Aksesuar', $2) RETURNING id`,
+          [`${run}-aks`, `${run}/telefon/aksesuar`],
+        )
+      ).rows[0].id,
+    );
+    for (const [i, title] of [
+      ...CASES.flatMap((x) => x.titles),
+      ...DISTRACTORS,
+      CASE,
+      CASELIKE,
+    ].entries()) {
       const key = `${run}-${i}`;
       const price = title.includes("adaptör") ? 50_000 : 1_000_000 + i * 10_000;
       const id = Number(
@@ -100,6 +123,9 @@ beforeAll(async () => {
         ).rows[0].id,
       );
       productIds.push(id);
+      if (title === CASE || title === CASELIKE) {
+        await c.query("UPDATE product SET category_id = $1 WHERE id = $2", [accessory, id]);
+      }
       await c.query(
         `INSERT INTO offer (merchant_id, product_id, external_id, url, title_raw, current_price, in_stock)
          VALUES ($1, $2, $3, $4, $5, $6, TRUE)`,
@@ -116,6 +142,8 @@ afterAll(async () => {
     await c.query("DELETE FROM offer WHERE product_id = ANY($1)", [productIds]);
     await c.query("DELETE FROM product WHERE id = ANY($1)", [productIds]);
     await c.query("DELETE FROM merchant WHERE id = $1", [merchantId]);
+    await c.query("DELETE FROM category WHERE slug = $1", [`${run}-aks`]);
+    await c.query("DELETE FROM api_usage WHERE user_id = $1", [userId]);
     await c.query("DELETE FROM app_user WHERE id = $1", [userId]);
   });
 });
@@ -197,4 +225,129 @@ describe("karşılaştırma yönlendirmesi", () => {
     expect(restored.compareMissing).toEqual([1]);
     expect(restored.outcome.items.every((i) => i.title.includes("M4"))).toBe(true);
   });
+});
+
+describe("aynı anlam, aynı karşılaştırma (karar 0272)", () => {
+  const modelIntent = emptyIntent("Samsung S24 S25 farkı");
+  const run_ = (message: string, earlier: string[] = []) =>
+    searchByIntent(db, modelIntent, { comparisonMessage: message, comparisonEarlier: earlier });
+
+  it.each([
+    "Samsung S24 mü S25 mi?",
+    "Samsung S24 ve S25 farkı ne?",
+    "Samsung S24 ile S25 arasındaki farklar",
+    "S24 vs S25",
+    "S24 ve S25'i karşılaştır",
+    "S24 yerine S25 alınır mı?",
+    "S24'ten S25'e geçmeye değer mi?",
+  ])("%s: yalnız iki telefon, kılıf yok", async (message) => {
+    vi.stubEnv("CHAT_COMPARE_SAFE", "on");
+    const res = await run_(message);
+    expect(res.outcome.items.map((i) => i.title).sort()).toEqual([
+      "Samsung Galaxy S24 256 GB",
+      "Samsung Galaxy S25 256 GB",
+    ]);
+    expect(res.compareMissing).toBeUndefined();
+  });
+
+  it("takip mesajı önceki modeli kullanır", async () => {
+    vi.stubEnv("CHAT_COMPARE_SAFE", "on");
+    const res = await run_("Peki S25 ile farkı ne?", ["Samsung S24"]);
+    expect(res.outcome.items.map((i) => i.title).sort()).toEqual([
+      "Samsung Galaxy S24 256 GB",
+      "Samsung Galaxy S25 256 GB",
+    ]);
+  });
+
+  it("biri yoksa söylenir; ikisi de yoksa ilgisiz ürün gösterilmez", async () => {
+    vi.stubEnv("CHAT_COMPARE_SAFE", "on");
+    const one = await run_("Samsung S24 ile S99 farkı ne");
+    expect(one.compareMissing).toEqual([1]);
+    expect(one.outcome.items.map((i) => i.title)).toEqual(["Samsung Galaxy S24 256 GB"]);
+    const none = await run_("Samsung S98 ile S99 farkı ne");
+    expect(none.compareMissing).toEqual([0, 1]);
+    expect(none.outcome.items).toEqual([]);
+  });
+
+  it.each([
+    "Samsung S24 ve S25 uyumlu telefon kılıfı",
+    "S24 veya S25 kılıfı arıyorum",
+    "iPhone 15 ve 16 için şarj aleti",
+  ])("aksesuar araması değişmez: %s", async (message) => {
+    vi.stubEnv("CHAT_COMPARE_SAFE", "on");
+    const intent = emptyIntent(message);
+    const plain = await searchByIntent(db, intent);
+    const routed = await searchByIntent(db, intent, { comparisonMessage: message });
+    expect(routed.outcome.items.map((i) => i.productId)).toEqual(
+      plain.outcome.items.map((i) => i.productId),
+    );
+    expect(routed.compareMissing).toBeUndefined();
+  });
+});
+
+describe("sohbet turu: takip karşılaştırması", () => {
+  const usage = { inputTokens: 5, outputTokens: 5, thoughtTokens: 0, totalTokens: 10 };
+  function scripted(value: unknown) {
+    const seen: InterpretRequest[] = [];
+    const interpreter: ChatInterpreter = {
+      modelVersion: "test-model",
+      async interpret(request, opts) {
+        seen.push(request);
+        opts?.onCall?.({ modelVersion: "test-model", httpStatus: 200, usage });
+        return { value, usage, modelVersion: "test-model" };
+      },
+    };
+    return { interpreter, seen };
+  }
+  const searching = {
+    action: "search",
+    message: "Aşağıda arıyorum.",
+    question: null,
+    intent: { reset: false, clear: false, remove: [], query: "Samsung S24" },
+    answer: null,
+  };
+  const clarifying = {
+    action: "clarify",
+    message: "Neye göre karşılaştırayım?",
+    question: {
+      id: "amac",
+      title: "Kullanım amacın ne?",
+      options: [
+        { label: "Fotoğraf", value: "foto" },
+        { label: "Oyun", value: "oyun" },
+      ],
+      allowFreeText: true,
+      allowSkip: true,
+    },
+    intent: null,
+    answer: null,
+  };
+
+  it.each(["Peki S25 ile farkları neler?", "S25 ile karşılaştır"])(
+    "%s: cevap gerçekleri eklenmez, soru yerine arama, tek model çağrısı",
+    async (follow) => {
+      vi.stubEnv("CHAT_COMPARE_SAFE", "on");
+      vi.stubEnv("CHAT_RESULT_ANSWER", "true");
+      vi.stubEnv("CHAT_RESULT_ANSWER_USERS", String(userId));
+      const created = await createConversation(db, { userId, message: "Samsung S24" });
+      if (created.status !== "created") throw new Error(created.status);
+      const id = created.conversationId;
+      const turn = (interpreter: ChatInterpreter) =>
+        processPendingTurnDetailed(db, { userId, conversationId: id, interpreter });
+      await turn(scripted(searching).interpreter);
+      const sent = await submitUserMessage(db, {
+        userId,
+        conversationId: id,
+        request: { kind: "text", text: follow },
+      });
+      if (sent.status !== "queued") throw new Error(sent.status);
+      const model = scripted(clarifying);
+      await turn(model.interpreter);
+      expect(model.seen).toHaveLength(1);
+      expect(model.seen[0]?.resultFacts).toBeUndefined();
+      const view = await loadConversation(db, { userId, conversationId: id });
+      expect(view?.messages.at(-1)).toMatchObject({ role: "assistant", kind: "search" });
+      expect(view?.currentIntent?.query).toBe("samsung s24 samsung s25");
+    },
+  );
 });

@@ -69,6 +69,9 @@ import {
   parseAnswerReferences,
 } from "./answer-refs.ts";
 import { clarifyGateLog, clarifyPolicyMode, gateTurn, loadFacetProfile } from "./clarify-gate.ts";
+import { COMPARISON_HISTORY } from "./compare-context.ts";
+import { hasModel } from "./compare-intent.ts";
+import { comparisonOptions } from "./compare-routing.ts";
 import {
   CHAT_CLIENT_OPTIONS,
   CHAT_DAILY_CALL_CAP,
@@ -88,6 +91,7 @@ import {
   USER_MESSAGE_MAX,
 } from "./config.ts";
 import {
+  CHAT_LIMITS,
   type ClarifyQuestion,
   cleanText,
   type ModelTurn,
@@ -1646,7 +1650,22 @@ async function runPendingTurn(
     // ONDAN gelir (yeniden arama yok) ve urun atiflari kurulur; yoksa bugunku canli yol, atifsiz.
     let resultFacts: ResultFact[] = [];
     let answerReferences: AnswerReferences | null = null;
+    // Karar 0272: adiyla yeni bir model karsilastirmasi isteniyorsa gosterilen urunlerden cevap
+    // yazilmaz (diger model hic aranmamis olabilir); tur arama olur. Model cagrisi sayisi degismez.
+    const priorTexts = view.messages
+      .flatMap((m) => (m.role === "user" && m.kind === "text" ? [m.content] : []))
+      .reverse()
+      .slice(1, 1 + COMPARISON_HISTORY);
+    const named =
+      requestWithoutFacts.input.kind === "text"
+        ? comparisonOptions(requestWithoutFacts.input.text, {
+            query: view.currentIntent?.query ?? "",
+            earlier: priorTexts,
+          })
+        : null;
+    const comparing = named?.every(hasModel) ? named : null;
     if (
+      !comparing &&
       isChatAnswerEnabled(input.userId) &&
       requestWithoutFacts.input.kind === "text" &&
       view.currentIntent !== null &&
@@ -1762,6 +1781,24 @@ async function runPendingTurn(
           error instanceof Error ? error.name : "unknown",
         );
       }
+    }
+
+    // Karar 0272: adlari belli iki modelin karsilastirmasi icin soru sorulmaz, aranir.
+    if (comparing && outcome.kind === "turn" && outcome.turn.action === "clarify") {
+      outcome = {
+        ...outcome,
+        source: "fallback",
+        turn: {
+          action: "search",
+          message: "Seçenekleri aşağıda arıyorum.",
+          intent: {
+            reset: true,
+            clear: true,
+            remove: [],
+            query: comparing.join(" ").slice(0, CHAT_LIMITS.queryChars),
+          },
+        },
+      };
     }
 
     const turnTokens = tokenTotals(outcome.calls);
