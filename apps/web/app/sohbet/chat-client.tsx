@@ -3,6 +3,11 @@
 import type { AssistantPreview, ClarifyQuestion } from "@arilla/core";
 import { classifyError, type PublicError } from "@arilla/core/errors";
 import {
+  appendTimelineEvent,
+  buildResearchTimeline,
+  type TimelineEventInput,
+} from "@arilla/core/research-timeline";
+import {
   Button,
   isSubmitKey,
   ProductCardSkeleton,
@@ -49,6 +54,7 @@ import {
   ChatUserRow,
 } from "./chat-shell-parts.tsx";
 import { streamTurn } from "./chat-turn-stream.ts";
+import { ResearchTimeline } from "./research-timeline.tsx";
 import styles from "./sohbet.module.css";
 import { useProgressLabel } from "./use-progress-label.ts";
 
@@ -100,6 +106,8 @@ interface Props {
   lastSeq: number;
   /** Plan F5 (karar 0247, `CHAT_SSE`): tur olaylarını akışla bekle; olmazsa yoklama. */
   streamEnabled?: boolean;
+  /** Canlı araştırma çizelgesi (`CHAT_RESEARCH_TIMELINE`, varsayılan kapalı): akıştaki gerçek olaylardan; akış yoksa mevcut bekleme satırı. */
+  timelineEnabled?: boolean;
   /** Sunucuda çizilen geçmiş (mesajlar ve ürün sonuçları). */
   children: ReactNode;
 }
@@ -124,6 +132,7 @@ export function ChatInteractive({
   lastSeq,
   children,
   streamEnabled = false,
+  timelineEnabled = false,
 }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -141,6 +150,8 @@ export function ChatInteractive({
   const [preview, setPreview] = useState<AssistantPreview | null>(null);
   // Plan F5: tur aşaması (akıştan); yoksa varsayılan "düşünüyor" etiketi.
   const [stageLabel, setStageLabel] = useState<string | null>(null);
+  // Canlı araştırma çizelgesi: AYNI akıştan gelen gerçek olaylar (yinelenen seq birikmez); yoksa boş.
+  const [timelineEvents, setTimelineEvents] = useState<TimelineEventInput[]>([]);
   // Gönderilen metin sunucu turu dönene kadar hemen görünsün (kullanıcı ne yazdığını görür).
   // `lastSeq` ilerleyince (sunucu mesajı getirdi) kendiliğinden gizlenir.
   const [pending, setPending] = useState<{ text: string; seq: number } | null>(null);
@@ -247,10 +258,18 @@ export function ChatInteractive({
     try {
       // Plan F5 (karar 0247): akış açılırsa tur bitince tek durum sorgusu; açılmazsa yoklama.
       if (streamEnabled) {
-        const finished = await streamTurn(conversationId, lastSeq, (stage) =>
-          setStageLabel(
-            stage === "interpreted" || stage === "searching" ? CHAT_COPY.stageSearching : null,
-          ),
+        setTimelineEvents([]);
+        const finished = await streamTurn(
+          conversationId,
+          lastSeq,
+          (stage) =>
+            setStageLabel(
+              stage === "interpreted" || stage === "searching" ? CHAT_COPY.stageSearching : null,
+            ),
+          undefined,
+          timelineEnabled
+            ? (event) => setTimelineEvents((prev) => appendTimelineEvent(prev, event))
+            : undefined,
         );
         setStageLabel(null);
         if (finished) {
@@ -538,7 +557,13 @@ export function ChatInteractive({
             ) : null}
           </>
         ) : showThinking ? (
-          <ChatPendingRow label={stageLabel ?? thinkingStep ?? CHAT_COPY.thinking} />
+          timelineEnabled && timelineEvents.length > 0 ? (
+            <div className={`${styles.row} ${styles.rowAssistant}`}>
+              <ResearchTimeline timeline={buildResearchTimeline(timelineEvents)} />
+            </div>
+          ) : (
+            <ChatPendingRow label={stageLabel ?? thinkingStep ?? CHAT_COPY.thinking} />
+          )
         ) : null}
 
         {showQuestion && question ? (

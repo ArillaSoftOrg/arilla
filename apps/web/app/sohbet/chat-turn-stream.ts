@@ -7,6 +7,8 @@ export function streamTurn(
   userMessageSeq: number,
   onStage: (stage: string) => void,
   timeoutMs = 60_000,
+  /** Canlı araştırma çizelgesi: AYNI akıştaki tüm gerçek olaylar (`seq` = SSE `id`). Ek bağlantı/yoklama açmaz. */
+  onEvent?: (event: { seq: number; kind: string; payload: Record<string, unknown> }) => void,
 ): Promise<boolean> {
   if (typeof EventSource === "undefined") return Promise.resolve(false);
   return new Promise((resolve) => {
@@ -22,6 +24,29 @@ export function streamTurn(
       resolve(value);
     };
     const timer = setTimeout(() => finish(false), timeoutMs);
+    // Yalniz sunucunun gonderdigi olay turleri (sse.ts PAYLOAD_KEYS); bozuk olay yok sayilir.
+    if (onEvent) {
+      for (const kind of [
+        "stage",
+        "results",
+        "clarify",
+        "actions",
+        "block",
+        "partial_error",
+        "done",
+      ]) {
+        source.addEventListener(kind, (event) => {
+          try {
+            const message = event as MessageEvent<string>;
+            const seq = Number(message.lastEventId);
+            const payload = JSON.parse(message.data) as Record<string, unknown>;
+            if (Number.isInteger(seq) && seq >= 0) onEvent({ seq, kind, payload });
+          } catch {
+            // Bozuk olay yok sayilir.
+          }
+        });
+      }
+    }
     source.addEventListener("stage", (event) => {
       try {
         const data = JSON.parse((event as MessageEvent<string>).data) as { stage?: unknown };
