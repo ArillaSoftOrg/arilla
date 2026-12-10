@@ -10,7 +10,12 @@ import { type ComparisonContext, resolveComparison } from "./compare-context.ts"
 import { queryWantsAccessoryNoun } from "./compare-fit-guard.ts";
 import { hasModel } from "./compare-intent.ts";
 import type { SearchIntent } from "./contract.ts";
-import { isOptionProduct, isSafeCompareEnabled, sameKindAsFirst } from "./safe-compare.ts";
+import {
+  isOptionProduct,
+  isSafeCompareEnabled,
+  sameKindAsFirst,
+  titleCondition,
+} from "./safe-compare.ts";
 import type { IntentSearchResult } from "./search-adapter.ts";
 
 /** Aynı anda en fazla bu kadar seçenek araması (bağlantı havuzu küçüktür). */
@@ -40,6 +45,7 @@ export async function searchComparison(
   options: readonly string[],
   search: (intent: SearchIntent) => Promise<IntentSearchResult>,
   limit: number,
+  condition: "new" | "used" | null = null,
 ): Promise<IntentSearchResult | null> {
   const results: IntentSearchResult[] = [];
   for (let i = 0; i < options.length; i += CONCURRENCY) {
@@ -51,7 +57,12 @@ export async function searchComparison(
     );
   }
   let matched = results.map((result, i) =>
-    result.outcome.items.filter((item) => isOptionProduct(options[i] as string, item.title)),
+    result.outcome.items.filter(
+      (item) =>
+        isOptionProduct(options[i] as string, item.title) &&
+        // Açıkça istenen durum korunur ("sıfır" isteyene yenilenmiş gösterilmez).
+        (condition === null || (titleCondition(item.title) === null) === (condition === "new")),
+    ),
   );
   // Cihaz karşılaştırmasında aksesuar kategorisi cihazın yerine geçmez; aksesuar isteniyorsa dokunulmaz.
   if (

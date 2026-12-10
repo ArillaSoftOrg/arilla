@@ -29,6 +29,7 @@ import { prepareSearchFilters, serveSemantic } from "../search/search-domain.ts"
 import { scheduleSemanticShadow } from "../search/semantic/shadow.ts";
 import { normalizeParsedForSearch } from "../search/spelling/apply.ts";
 import type { QueryFilters, QueryObject, SortMode } from "../search/types.ts";
+import { askedCondition } from "./compare-intent.ts";
 import { comparisonOptions, searchComparison } from "./compare-routing.ts";
 import type { SearchIntent } from "./contract.ts";
 import { isChatContextV2Enabled } from "./interpreter.ts";
@@ -194,6 +195,7 @@ export async function searchByIntent(
           semanticShadow: false,
         }),
       options.pageSize ?? CHAT_RESULT_LIMIT,
+      askedCondition(options.comparisonMessage ?? ""),
     );
     if (routed) return routed;
     // Sozcuk secenekleri eslesmedi: bugunku arama, ama karsilastirilamadigi SOYLENIR.

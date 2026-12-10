@@ -24,7 +24,8 @@ const FILLER = new Set(
     "peki sence sizce bence acaba bana merhaba selam lütfen ne nedir neler nelerdir arasında arasındaki " +
     "daha iyi iyisi mantıklı uygun değer değir değmez alınır alınmalı almalı almalıyım alayım alsam almak " +
     "almaya olsun tercih edilir etmeliyim göre bir yani yap yapar yapabilir misin mısın göster söyle açıkla " +
-    "anlat yaz model modeli modelleri modelin modelinin"
+    "anlat yaz model modeli modelleri modelin modelinin " +
+    "altı altında üstü üstünde üzeri civarı civarında kadar bütçe bütçem sıfır yenilenmiş outlet teşhir"
   ).split(" "),
 );
 /** Seçenek adı olamayacak sözcükler: varlık/onay soruları ve önceki sonuçlara atıf. */
@@ -39,6 +40,18 @@ const SPEC = /^\d+(?:[.,]\d+)?(?:gb|tb|mb|ml|cl|lt|l|kg|gr|cm|mm|w|mah|hz)$/u;
 const NAME_WORD = /^\p{L}{3,}$/u;
 
 export const hasModel = (option: string): boolean => /\d/u.test(option);
+/** Model kimliğinin harf öneki: s24 → "s", m4 → "m", 15 → "". */
+const modelPrefix = (words: readonly string[]): string | null =>
+  words.find((w) => hasModel(w) && !SPEC.test(w))?.match(/^\p{L}*/u)?.[0] ?? null;
+
+/** Mesajda açıkça istenen ürün durumu; belirtilmemişse `null`. */
+export function askedCondition(message: string): "new" | "used" | null {
+  const text = message.toLocaleLowerCase("tr-TR");
+  if (/(?<![\p{L}])(?:yenilenmiş|outlet|teşhir)|(?:ikinci|2\.)\s*el(?![\p{L}])/u.test(text)) {
+    return "used";
+  }
+  return /(?<![\p{L}])sıfır(?![\p{L}])/u.test(text) ? "new" : null;
+}
 export const isNameWord = (word: string): boolean =>
   NAME_WORD.test(word) && !VARIANT_WORDS.has(word) && !UNIT.has(word);
 
@@ -48,6 +61,9 @@ export const isNameWord = (word: string): boolean =>
  */
 export function withFamily(option: string[], source: readonly string[]): string[] {
   if (option.some(isNameWord)) return option;
+  // Başka seriden modele aile taşınmaz ("iphone 15 mi s25 mi" → "iphone s25" olmaz).
+  const [own, theirs] = [modelPrefix(option), modelPrefix(source)];
+  if (own !== null && theirs !== null && own !== theirs) return option;
   const at = source.findIndex(hasModel);
   const family = (at < 0 ? source : source.slice(0, at)).filter((w) => /^\p{L}{2,}$/u.test(w));
   if (VARIANT_WORDS.has(option[0] ?? "")) {
@@ -58,19 +74,25 @@ export function withFamily(option: string[], source: readonly string[]): string[
 
 /** Mesaj sözcükleri; ayrılma eki ("S24'ten") ayraç, diğer kesme ekleri ("S25'i") atılır. */
 function wordsOf(message: string): string[] {
-  return message
-    .toLocaleLowerCase("tr-TR")
-    .replace(/(?<![\p{L}\d])vs\./gu, "vs")
-    .replace(/\d[\d.,]*\s*(?:bin\s*)?(?:tl|₺)/gu, " ")
-    .replace(/['’](?:d[ae]n|t[ae]n)(?![\p{L}])/gu, " ~ ")
-    .replace(/['’]\p{L}+/gu, "")
-    .replace(/(?<![\p{L}])ya da(?![\p{L}])/gu, "veya")
-    .replace(/(?<![\p{L}])fark\p{L}*\s+(?:et|ed|yapm)\p{L}*/gu, " ")
-    .replace(/(?<![\p{L}])(fark\p{L}*)\s+(?:var|yok)(?![\p{L}])/gu, "$1")
-    .replace(/[?!]+|\.(?=\s|$)/g, " ")
-    .replace(/,(?=\s|$)/g, " , ")
-    .split(/\s+/)
-    .filter(Boolean);
+  return (
+    message
+      .toLocaleLowerCase("tr-TR")
+      .replace(/(?<![\p{L}\d])vs\./gu, "vs")
+      // Bütçe ifadeleri niyetin fiyat alanındadır, seçenek değildir.
+      .replace(/(?<![\p{L}\d])\d[\d.,]*\s*(?:(?:bin|k)\s*)?(?:tl|₺|lira)\p{L}*/gu, " ")
+      .replace(/(?<![\p{L}\d])\d[\d.,]*\s*bin\p{L}*/gu, " ")
+      .replace(/(?<![\p{L}\d])\d[\d.,]*(?=\s+(?:altı|altında|üstü|üzeri|civarı))/gu, " ")
+      .replace(/(?:ikinci|2\.)\s*el(?![\p{L}])/gu, " ")
+      .replace(/['’](?:d[ae]n|t[ae]n)(?![\p{L}])/gu, " ~ ")
+      .replace(/['’]\p{L}+/gu, "")
+      .replace(/(?<![\p{L}])ya da(?![\p{L}])/gu, "veya")
+      .replace(/(?<![\p{L}])fark\p{L}*\s+(?:et|ed|yapm)\p{L}*/gu, " ")
+      .replace(/(?<![\p{L}])(fark\p{L}*)\s+(?:var|yok)(?![\p{L}])/gu, "$1")
+      .replace(/[?!]+|\.(?=\s|$)/g, " ")
+      .replace(/,(?=\s|$)/g, " , ")
+      .split(/\s+/)
+      .filter(Boolean)
+  );
 }
 
 /** Model kimliği çevresindeki parça: önceki ad sözcükleri + model + sürüm eki/ölçü/aksesuar adı. */
@@ -92,14 +114,26 @@ function trimToModel(segment: string[]): string[] {
   return out;
 }
 
-/** Tek parçada iki ayrı model ("iphone 15 16"): ikinci modelden bölünür. Ölçüler model sayılmaz. */
+/** Tek parçada iki ayrı model ("iphone 15 16"): ikinci modelden bölünür. */
 function splitModels(segment: string[]): string[][] {
-  const models = segment.flatMap((w, i) =>
-    hasModel(w) && !SPEC.test(w) && !UNIT.has(segment[i + 1] ?? "") ? [i] : [],
-  );
+  const models = segment.flatMap((w, i) => (hasModel(w) ? [i] : []));
   if (new Set(models.map((i) => segment[i])).size < 2) return [segment];
   const cuts = [0, ...models.slice(1), segment.length];
   return cuts.slice(0, -1).map((from, i) => segment.slice(from, cuts[i + 1]));
+}
+
+/** Ölçü/kapasite ("256 gb", "1,18 l") modelden ayrılır: seçenek koşuludur. */
+function takeSpecs(segment: string[]): { words: string[]; specs: string[] } {
+  const words: string[] = [];
+  const specs: string[] = [];
+  for (let i = 0; i < segment.length; i++) {
+    const word = segment[i] as string;
+    if (SPEC.test(word)) specs.push(word);
+    else if (/^\d+(?:[.,]\d+)?$/u.test(word) && UNIT.has(segment[i + 1] ?? "")) {
+      specs.push(`${word} ${segment[++i]}`);
+    } else words.push(word);
+  }
+  return { words, specs };
 }
 
 /** Sinyalden bağımsız seçenek kurma (bağlam çözümü de kullanır). Geçersizse boş liste. */
@@ -124,10 +158,19 @@ export function parseSegments(message: string): string[] {
   if (lastIsSuffix && last.length > 0 && segments.length > 2 && !last.some(hasModel)) {
     segments = segments.slice(0, -1).map((s) => [...s, ...last]);
   }
-  if (segments.length === 1) segments = splitModels(segments[0] as string[]);
-  segments = segments.map(trimToModel);
-  // Ortak ad: kendi adı olmayan seçenek ("m5", "0,89 l") ilk seçeneğin ad sözcüklerini alır.
-  segments = segments.map((s, i) => (i > 0 ? withFamily(s, segments[0] ?? []) : s));
+  let parts = segments.map(takeSpecs);
+  if (parts.length === 1) {
+    const [only] = parts as [{ words: string[]; specs: string[] }];
+    parts = splitModels(only.words).map((w) => ({ words: w, specs: only.specs }));
+  }
+  const first = trimToModel(parts[0]?.words ?? []);
+  // Tek ölçü yazıldıysa hepsinin koşuludur; seçenekler farklı ölçüdeyse her biri kendisininkini tutar.
+  const specSets = new Set(parts.map((p) => p.specs.join(" ")).filter(Boolean));
+  const shared = specSets.size === 1 ? [...specSets] : null;
+  segments = parts.map(({ words: own, specs }, i) => {
+    const base = i === 0 ? first : own.length === 0 ? first : withFamily(trimToModel(own), first);
+    return [...base, ...(shared ?? specs)];
+  });
   // Ortak aksesuar adı: "S24 ve S25 kılıfı" iki kılıftır.
   const noun = segments.flat().find((w) => queryWantsAccessoryNoun(w));
   if (noun) segments = segments.map((s) => (s.includes(noun) ? s : [...s, noun]));

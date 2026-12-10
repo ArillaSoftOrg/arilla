@@ -416,6 +416,23 @@ describe.skipIf(!CHROME || !ON)("sohbet ürün deneyimi v1 (özellikler birlikte
     await shot("release-compare-followup-desktop", "[data-chat-comparison]");
   });
 
+  it("takip: eş model belirsizse hangisiyle karşılaştırılacağı sorulur", async () => {
+    await page.goto("about:blank");
+    const asked = fake(() => ({
+      action: "search",
+      message: "Aşağıda arıyorum.",
+      question: null,
+      intent: { reset: false, clear: false, remove: [], query: `${TAG} Kum Z9` },
+    }));
+    const created = await createConversation(db, { userId, message: "Peki Z9 ile farkı ne?" });
+    if (created.status !== "created") throw new Error(created.status);
+    await process_(created.conversationId, asked);
+    await open(ON, created.conversationId);
+    const on = await read();
+    expect(on.comparison).toBe(0);
+    expect(on.text).toContain("diğer modeli de yazar mısın?");
+  });
+
   it("mobil: taşma yok, kartlar iki sütun", async () => {
     await page.setViewport({ width: 390, height: 844, touch: true });
     await open(ON, conversationId);

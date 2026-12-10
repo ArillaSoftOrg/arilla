@@ -285,6 +285,23 @@ describe("aynı anlam, aynı karşılaştırma (karar 0272)", () => {
   });
 });
 
+describe("açık kullanıcı koşulları (karar 0272)", () => {
+  it("niyetteki fiyat tavanı seçenek aramalarında korunur", async () => {
+    vi.stubEnv("CHAT_COMPARE_SAFE", "on");
+    const message = { comparisonMessage: "Samsung S24 ve S25 farkı ne?" };
+    const open = await searchByIntent(db, emptyIntent("Samsung S24 S25"), message);
+    const prices = open.outcome.items.map((i) => i.minPrice ?? 0).sort((a, b) => a - b);
+    expect(prices).toHaveLength(2);
+    const capped = await searchByIntent(
+      db,
+      { ...emptyIntent("Samsung S24 S25"), priceMax: (prices[0] as number) / 100 },
+      message,
+    );
+    expect(capped.outcome.items.map((i) => i.minPrice)).toEqual([prices[0]]);
+    expect(capped.compareMissing).toHaveLength(1);
+  });
+});
+
 describe("sohbet turu: takip karşılaştırması", () => {
   const usage = { inputTokens: 5, outputTokens: 5, thoughtTokens: 0, totalTokens: 10 };
   function scripted(value: unknown) {
@@ -350,4 +367,25 @@ describe("sohbet turu: takip karşılaştırması", () => {
       expect(view?.currentIntent?.query).toBe("samsung s24 samsung s25");
     },
   );
+
+  it("eş belirsizse model sorusu korunur: tahminle arama yapılmaz", async () => {
+    vi.stubEnv("CHAT_COMPARE_SAFE", "on");
+    const created = await createConversation(db, { userId, message: "Samsung S24 mü S25 mi?" });
+    if (created.status !== "created") throw new Error(created.status);
+    const id = created.conversationId;
+    const turn = (interpreter: ChatInterpreter) =>
+      processPendingTurnDetailed(db, { userId, conversationId: id, interpreter });
+    await turn(scripted(searching).interpreter);
+    const sent = await submitUserMessage(db, {
+      userId,
+      conversationId: id,
+      request: { kind: "text", text: "Peki S26 ile farkı ne?" },
+    });
+    if (sent.status !== "queued") throw new Error(sent.status);
+    const model = scripted(clarifying);
+    await turn(model.interpreter);
+    expect(model.seen).toHaveLength(1);
+    const view = await loadConversation(db, { userId, conversationId: id });
+    expect(view?.messages.at(-1)).toMatchObject({ role: "assistant", kind: "clarify" });
+  });
 });

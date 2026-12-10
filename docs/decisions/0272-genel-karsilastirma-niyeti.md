@@ -13,8 +13,12 @@ eşleşiyordu. Aynı anlamdaki ifadeler cümle kalıbına göre farklı davranı
 1. **Niyet** (`compare-intent.ts`): sinyal (fark/karşılaştır/kıyas/vs; hangisi; iki soru eki; "yerine" ya da
    geçiş sorusu), ayraçlar ve model kimliği (rakamlı sözcük) çevresinde seçenek. Sinyal yoksa "ve/ile/veya"
    karşılaştırma değildir. Modelden sonraki konu sözcükleri ("kamera", "fiyat") seçeneğe girmez.
-2. **Bağlam** (`compare-context.ts`): tek model söylendiyse eş, önceki kullanıcı mesajlarından yalnız tek aday
-   varsa alınır; yoksa tahmin edilmez ve sorulur.
+2. **Bağlam** (`compare-context.ts`): tek model söylendiyse eş, önceki kullanıcı mesajlarından yalnız aynı
+   seriden (harf öneki) tek aday varsa alınır; yoksa tahmin edilmez ve sorulur. Ölçü ve özellik sayıları
+   ("5G", "2 kişilik", bütçe) model sayılmaz.
+
+Açık koşullar korunur: fiyat ve renk niyet alanlarından, tek yazılan kapasite bütün seçeneklerde, "sıfır" /
+"yenilenmiş" başlıktaki durum ifadesine göre uygulanır.
 3. **Arama** (`compare-routing.ts`): model adlandıran karşılaştırma başarısız olsa da birleşik aramaya düşmez.
    Cihaz karşılaştırmasında aksesuar kategorisindeki ürün, aksesuar istenmedikçe alınmaz.
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { resolveComparison } from "./compare-context.ts";
-import { parseComparison } from "./compare-intent.ts";
+import { askedCondition, parseComparison } from "./compare-intent.ts";
 
 const resolve = (message: string, query = "", earlier: string[] = []) =>
   resolveComparison(message, { query, earlier });
@@ -44,6 +44,28 @@ describe("aynı anlamdaki ifadeler aynı karşılaştırmaya dönüşür", () =>
     ["Philips mi Cosori mi air fryer?", ["philips air fryer", "cosori air fryer"]],
   ])("%s", (message, expected) => {
     expect(resolve(message as string)).toEqual(expected);
+  });
+});
+
+describe("açık koşullar korunur", () => {
+  it.each([
+    ["Samsung S24 ve S25 256 GB farkı", ["samsung s24 256 gb", "samsung s25 256 gb"]],
+    ["256 GB S24 mü S25 mi", ["s24 256 gb", "s25 256 gb"]],
+    ["iPhone 15 128 GB mi 256 GB mi", ["iphone 15 128 gb", "iphone 15 256 gb"]],
+    ["S24 ve S25 farkı ne, 30 bin altı", ["s24", "s25"]],
+    ["S24 ve S25 farkı ne 40.000 TL altında", ["s24", "s25"]],
+    ["sıfır S24 ile S25 farkı", ["s24", "s25"]],
+    ["ikinci el iPhone 15 mi 16 mı", ["iphone 15", "iphone 16"]],
+    ["iPhone 15 mi S25 mi", ["iphone 15", "s25"]],
+  ])("%s", (message, expected) => {
+    expect(resolve(message as string)).toEqual(expected);
+  });
+
+  it("istenen ürün durumu okunur", () => {
+    expect(askedCondition("sıfır S24 ile S25 farkı")).toBe("new");
+    expect(askedCondition("yenilenmiş S24 mü S25 mi")).toBe("used");
+    expect(askedCondition("2. el iPhone 15 mi 16 mı")).toBe("used");
+    expect(askedCondition("S24 mü S25 mi")).toBeNull();
   });
 });
 
@@ -94,6 +116,25 @@ describe("takip mesajı: eş model sohbetten", () => {
   it("eş belirsizse tahmin edilmez: yalnız söylenen model döner", () => {
     expect(resolve("S26 ile farkı ne", "", ["Samsung S24 mü S25 mi?"])).toEqual(["samsung s26"]);
     expect(resolve("S25 ile farkı ne", "Samsung S25", [])).toEqual(["samsung s25"]);
+  });
+
+  it.each([
+    ["Peki S25 ile farkı ne?", ["30 bin altı telefon"]],
+    ["Peki S25 ile farkı ne?", ["5G destekli telefon"]],
+    ["Peki S25 ile farkı ne?", ["2 kişilik yatak"]],
+    ["Peki S25 ile farkı ne?", ["iPhone 15"]],
+    ["Peki S25 ile farkı ne?", ["Samsung S24 kılıfı"]],
+    ["16 ile farkı ne", ["4 kapılı dolap"]],
+    ["Peki S26 ile farkı ne?", ["Peki S25 ile farkı ne?", "Samsung S24"]],
+  ])("uygun eş yoksa sorulur: %s (önce: %j)", (message, earlier) => {
+    expect(resolve(message as string, "", earlier as string[])).toHaveLength(1);
+  });
+
+  it("aynı takip sorusu tekrarlanınca eş değişmez", () => {
+    expect(resolve("S25 ile farkı ne", "", ["Peki S25 ile farkı ne?", "Samsung S24"])).toEqual([
+      "samsung s24",
+      "samsung s25",
+    ]);
   });
 
   it("mesaj düzeyinde ayrıştırma bağlama bakmaz", () => {

@@ -1784,16 +1784,23 @@ async function runPendingTurn(
     }
 
     // Karar 0272: adlari belli iki modelin karsilastirmasi icin soru sorulmaz, aranir.
-    if (comparing && outcome.kind === "turn" && outcome.turn.action === "clarify") {
+    // Eş belirsizse (tek model) modelin sorusu korunur: tahmin edilmez.
+    if (
+      comparing &&
+      comparing.length >= 2 &&
+      outcome.kind === "turn" &&
+      outcome.turn.action === "clarify"
+    ) {
       outcome = {
         ...outcome,
         source: "fallback",
         turn: {
           action: "search",
           message: "Seçenekleri aşağıda arıyorum.",
+          // Yalnız sorgu değişir; kullanıcının fiyat, renk gibi koşulları korunur.
           intent: {
-            reset: true,
-            clear: true,
+            reset: false,
+            clear: false,
             remove: [],
             query: comparing.join(" ").slice(0, CHAT_LIMITS.queryChars),
           },
