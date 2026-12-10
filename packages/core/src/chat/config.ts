@@ -49,6 +49,14 @@ export function isChatTurnV3Enabled(env: Env = process.env): boolean {
 }
 
 /**
+ * Cevap urun atiflari (karar 0270): cevap, gorulen turun snapshot'indan yazilir ve dayandigi urun
+ * kartlari gosterilir. Varsayilan KAPALI; yalniz tam olarak "on".
+ */
+export function isChatAnswerProductRefsEnabled(env: Env = process.env): boolean {
+  return isChatDiscoveryEnabled(env) && env.CHAT_ANSWER_PRODUCT_REFS?.trim() === "on";
+}
+
+/**
  * Sonuc cevabi pilotu (karar 0203). `CHAT_RESULT_ANSWER=true` VE kullanici `CHAT_RESULT_ANSWER_USERS`
  * listesinde (virgulle ayrilmis kimlikler; `*` = herkes, yalniz pilot sonrasi onayla) ise acik.
  * Liste bos/yoksa kapali: bayrak tek basina kimseye acmaz.

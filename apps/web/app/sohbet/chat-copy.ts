@@ -107,6 +107,7 @@ export const CHAT_COPY = {
   explainChip: "Farkları açıkla",
   explainChipMessage: "Bu ürünlerin farkları neler, hangisi daha uygun?",
   answerBasisSuffix: "sekmesindeki ilk 8 ürüne göre yazıldı",
+  answerProducts: "Cevabın dayandığı ürünler",
   alternativesLabel: "Benzer seçenekler",
   commentaryLabel: "Değerlendirme",
   // Plan F3 (karar 0246): takip önerileri listesinin erişilebilir adı.

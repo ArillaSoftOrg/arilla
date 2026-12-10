@@ -1,5 +1,6 @@
 export * from "./actions.ts";
 export * from "./analysis.ts";
+export * from "./answer-refs.ts";
 export { loadIntentFacetProfile } from "./clarify-gate.ts";
 export * from "./config.ts";
 export * from "./contract.ts";

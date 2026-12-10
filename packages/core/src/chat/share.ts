@@ -63,6 +63,7 @@ export function sanitizeMessagesForShare(messages: readonly ChatMessageView[]): 
       imageSummary: _summary,
       link: _link,
       explanationHelpful: _explanation,
+      answerRefs: _refs,
       ...rest
     } = message;
     out.push({ ...rest, helpful: null });

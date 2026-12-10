@@ -55,11 +55,19 @@ import {
   validateAction,
 } from "./actions.ts";
 import {
+  type AnswerParagraph,
   looksLikeResultQuestion,
   RESULT_FACT_LIMIT,
   type ResultFact,
   toResultFacts,
 } from "./answer.ts";
+import {
+  type AnswerReferences,
+  citedReferences,
+  factsFromSnapshot,
+  findAnswerSnapshot,
+  parseAnswerReferences,
+} from "./answer-refs.ts";
 import { clarifyGateLog, clarifyPolicyMode, gateTurn, loadFacetProfile } from "./clarify-gate.ts";
 import {
   CHAT_CLIENT_OPTIONS,
@@ -71,6 +79,7 @@ import {
   chatTurnRunLimits,
   chatTurnsPerHour,
   isChatAnswerEnabled,
+  isChatAnswerProductRefsEnabled,
   isChatImageEnabled,
   isChatLinkEnabled,
   isChatTurnV3Enabled,
@@ -107,7 +116,7 @@ import { type ChatLinkPayload, parseChatLinkPayload } from "./link.ts";
 import { planLinkTurn } from "./link-turn.ts";
 import { recordTurnMetric, stageMsFromTimings, tokenTotals } from "./metrics.ts";
 import { searchByIntent } from "./search-adapter.ts";
-import { loadTurnSearch } from "./snapshot.ts";
+import { intentHash, loadTurnSearch } from "./snapshot.ts";
 import { type ChatTimings, createChatTimer, logChatTimings } from "./timing.ts";
 import {
   acquireTurnLease,
@@ -115,6 +124,7 @@ import {
   checkpointIntent,
   ensureTurn,
   isChatSseEnabled,
+  type SnapshotRow,
   supersedeOlderTurns,
   type TurnLease,
   type TurnOutcome,
@@ -180,6 +190,8 @@ export type ChatMessageView =
       link?: ChatLinkPayload;
       /** Karar 0211: sonuc cevabi (`notice`) hangi sekmenin siralamasindaki urunlere gore yazildi. */
       answerTab?: ChatViewTab;
+      /** Karar 0270: dogrulanan cevabin dayandigi urunler (yalniz `notice`; eski cevaplarda yok). */
+      answerRefs?: AnswerReferences;
       imageSummary?: StoredImageSummary | null;
     };
 
@@ -257,6 +269,7 @@ export function toView(
     };
   }
   const link = row.kind === "notice" ? parseChatLinkPayload(payload?.link) : null;
+  const answerRefs = row.kind === "notice" ? parseAnswerReferences(payload?.answer) : null;
   return {
     id: row.id,
     seq: row.seq,
@@ -268,6 +281,7 @@ export function toView(
     helpful,
     ...(explanationHelpful === null ? {} : { explanationHelpful }),
     ...(link ? { link } : {}),
+    ...(answerRefs ? { answerRefs } : {}),
     ...(row.kind === "notice" && parseViewTab(payload?.answerTab)
       ? { answerTab: parseViewTab(payload?.answerTab) as ChatViewTab }
       : {}),
@@ -1300,6 +1314,45 @@ async function chatProviderBudget(
 }
 
 /**
+ * Karar 0270: sorunun soruldugu sonuc blogunun snapshot'i (son `search` mesajinin turu + aktif
+ * sekme). Niyet o bloktan beri degistiyse, snapshot yoksa ya da okunamazsa `null` (canli yol).
+ */
+async function answerSnapshot(
+  db: Database,
+  conversationId: string,
+  view: ConversationView,
+  tab: ChatViewTab,
+): Promise<SnapshotRow | null> {
+  const block = [...view.messages]
+    .reverse()
+    .find((m) => m.role === "assistant" && m.kind === "search");
+  if (!block || block.role !== "assistant" || block.kind !== "search") return null;
+  const intent = view.currentIntent;
+  if (!block.intent || !intent || intentHash(block.intent) !== intentHash(intent)) return null;
+  try {
+    return await findAnswerSnapshot(db, { conversationId, searchSeq: block.seq, tab, intent });
+  } catch (error) {
+    console.error(
+      "[sohbet] answer snapshot unavailable",
+      error instanceof Error ? error.name : "unknown",
+    );
+    return null;
+  }
+}
+
+/** Atiflari model turune, checkpoint yazilmadan ONCE ekler; yalniz dogrulanan cevaba. */
+function withAnswerReferences(
+  outcome: InterpretationOutcome,
+  references: AnswerReferences | null,
+): InterpretationOutcome {
+  if (!references || outcome.kind !== "turn" || outcome.turn.action !== "answer") return outcome;
+  const answer = outcome.turn.answer as { validated?: boolean; paragraphs?: AnswerParagraph[] };
+  const cited = answer.validated ? citedReferences(references, answer.paragraphs ?? []) : null;
+  if (!cited) return outcome;
+  return { ...outcome, turn: { ...outcome.turn, answer: { ...answer, ...cited } } };
+}
+
+/**
  * Karar 0203: sayfanin gosterdigi aramanin (saklı niyet, varsayilan siralama) ilk <=8 urunu. Model
  * cagrisi YOK; hata/zaman asimi/yakin-sonuc modunda bos doner (cevap gerceksiz verilmez).
  */
@@ -1589,13 +1642,28 @@ async function runPendingTurn(
       view.currentIntent ?? { sort: null },
       { uxV2 },
     );
-    const resultFacts =
+    // Karar 0270 (`CHAT_ANSWER_PRODUCT_REFS`): kullanicinin gordugu turun snapshot'i varsa gercekler
+    // ONDAN gelir (yeniden arama yok) ve urun atiflari kurulur; yoksa bugunku canli yol, atifsiz.
+    let resultFacts: ResultFact[] = [];
+    let answerReferences: AnswerReferences | null = null;
+    if (
       isChatAnswerEnabled(input.userId) &&
       requestWithoutFacts.input.kind === "text" &&
       view.currentIntent !== null &&
       looksLikeResultQuestion(requestWithoutFacts.input.text)
-        ? await loadResultFacts(db, view.currentIntent, factSortFor(answerTab, uxV2))
-        : [];
+    ) {
+      const snapshot =
+        isChatAnswerProductRefsEnabled() && isChatTurnV3Enabled()
+          ? await answerSnapshot(db, claimed.id, view, answerTab)
+          : null;
+      if (snapshot) {
+        const built = factsFromSnapshot(snapshot);
+        resultFacts = built.facts;
+        answerReferences = built.references;
+      } else {
+        resultFacts = await loadResultFacts(db, view.currentIntent, factSortFor(answerTab, uxV2));
+      }
+    }
     const request: InterpretRequest =
       resultFacts.length > 0 ? { ...requestWithoutFacts, resultFacts } : requestWithoutFacts;
     const lastSeq = view.messages.at(-1)?.seq ?? 0;
@@ -1647,8 +1715,11 @@ async function runPendingTurn(
         }
       }
       attempts = null;
-      const interpreted = await timer.time("gemini", () =>
-        interpretTurn(input.interpreter, request, { modelAllowed, blockedReason }),
+      const interpreted = withAnswerReferences(
+        await timer.time("gemini", () =>
+          interpretTurn(input.interpreter, request, { modelAllowed, blockedReason }),
+        ),
+        answerReferences,
       );
       outcome = interpreted;
       attempts = interpreted.calls.length;
