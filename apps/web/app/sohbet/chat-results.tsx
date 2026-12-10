@@ -12,10 +12,12 @@ import {
   loadIntentFacetProfile,
   loadTurnSearch,
   logChatTimings,
+  readTurnEvents,
   type SearchIntent,
   searchByIntent,
   summarizeResults,
 } from "@arilla/core";
+import { buildResearchTimeline } from "@arilla/core/research-timeline";
 import { getDatabase } from "@arilla/db";
 import { ProductCard, VisuallyHidden } from "@arilla/ui";
 import { type ReactNode, Suspense } from "react";
@@ -41,6 +43,7 @@ import { chatToolProduct } from "./chat-product-display.ts";
 import { ChatResultReveal } from "./chat-reveal.tsx";
 import { araSortParam, type ChatSortKey, sortModeFor } from "./chat-sort.ts";
 import { ResultTabs } from "./chat-tabs.tsx";
+import { ResearchTimeline } from "./research-timeline.tsx";
 import styles from "./sohbet.module.css";
 
 interface GridItem {
@@ -145,6 +148,23 @@ export function ChatResultGrid({
 }
 
 /**
+ * Tamamlanmış turun araştırma çizelgesi (`CHAT_RESEARCH_TIMELINE`): aynı `chat_turn_event` kayıtları. Olay yoksa (eski
+ * sohbet, olaysız tur) ya da tur bitmediyse hiçbir şey; hata sonuçları etkilemez.
+ */
+async function CompletedResearchTimeline({ turnId }: { turnId: string }) {
+  try {
+    const events = await readTurnEvents(getDatabase(), turnId, 0);
+    const timeline = buildResearchTimeline(
+      events.map((e) => ({ seq: e.eventSeq, kind: e.kind, payload: e.payload })),
+    );
+    if (timeline.status === "waiting" || timeline.status === "running") return null;
+    return <ResearchTimeline timeline={timeline} />;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * "Benzer seçenekler" şeridi (karar 0202): ilk sonucun `similarity_edge` komşuları, sayfadaki
  * ürünlerle çakışanlar çıkarılır; en az 3 gerçek alternatif yoksa HİÇBİR ŞEY çizilmez. Yatay
  * kaydırılır, ana sonuçlarla karışmaz. Hata/boş: sessizce yok (sonuçlar etkilenmez).
@@ -245,6 +265,7 @@ export async function ChatResults({
   uxV2 = false,
   archived = false,
   followUpTarget = null,
+  timelineEnabled = false,
 }: {
   intent: SearchIntent;
   headingId: string;
@@ -264,6 +285,8 @@ export async function ChatResults({
   archived?: boolean;
   /** Plan F3 (karar 0246): güncel turun aksiyon hedefi; yoksa takip önerisi çizilmez. */
   followUpTarget?: ChatActionTarget | null;
+  /** `CHAT_RESEARCH_TIMELINE` (varsayılan kapalı): bu turun kalıcı olaylarından tamamlanmış çizelge; olay yoksa hiçbir şey. */
+  timelineEnabled?: boolean;
 }) {
   // Karar 0102: internet araması katalog aramasıyla paralel başlar. Sorgu, modelin
   // çıkardığı niyetin metinsel hâlidir (görsel eki de buna iner; görselin kendisi
@@ -327,6 +350,13 @@ export async function ChatResults({
     );
   }
   const { outcome, droppedForPrice, notes, relaxed } = result;
+  // Canlı araştırma çizelgesi (kalıcı olaylardan): `Suspense` içinde ayrı async bileşen; ürün kartlarını BEKLETMEZ.
+  const timelineBlock: ReactNode =
+    timelineEnabled && followUpTarget !== null && !archived && sort === "secilen" ? (
+      <Suspense fallback={null}>
+        <CompletedResearchTimeline turnId={followUpTarget.turnId} />
+      </Suspense>
+    ) : null;
   // Plan F3 (karar 0246): yalnız güncel turda, varsayılan sekmede ve bayrak açıkken.
   const followUpsOn =
     followUpTarget !== null && !archived && sort === "secilen" && isChatFollowUpsEnabled();
@@ -437,6 +467,7 @@ export async function ChatResults({
           )}
         </>
       )}
+      {isFallback ? null : timelineBlock}
       {noteBlock}
       <ChatResultGrid
         items={outcome.items}

@@ -1142,3 +1142,14 @@ onboarding formu `0043_forms.sql`). Sabit arayüz metinleri
 | `library.consent_link` | İzinleri aç |
 | `library.error` | Kütüphane şu an yüklenemedi. |
 | `library.retry` | Tekrar dene |
+
+## Canlı araştırma çizelgesi (karar 0266 önerisi, `CHAT_RESEARCH_TIMELINE=on`)
+Metinler `apps/web/app/sohbet/research-timeline-copy.ts` içindedir ve yalnız gerçekleşen olayı anlatır.
+| Aşama | Aktif | Tamam |
+|---|---|---|
+| understood | İsteğini anlıyorum | İsteğini anladım |
+| searching | Katalogda arıyorum | Katalogda aradım |
+| results | Sonuçları hazırlıyorum | N ürün listelendi / Eşleşen ürün listelenemedi |
+| clarify / actions | - | Sana bir soru sordum / Seçenekler hazır |
+| son | - | Tamamlandı · Eşleşen sonuç bulunamadı · Arama süresi doldu · Araştırma tamamlanamadı · Araştırma yarıda kesildi |
+Özet (daraltılmış): "Araştırma tamamlandı · N adım". "Bulundu/incelendi" denmez (aday ve değerlendirilen sayı olay akışında yok).

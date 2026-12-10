@@ -30,6 +30,7 @@
     "./catalog-collection-sites": "./src/catalog-collection/site-adapter.ts",
     "./catalog-discovery-extract": "./src/catalog-collection/discovery-extract.ts",
     "./errors": "./src/errors/index.ts",
+    "./research-timeline": "./src/chat/research-timeline.ts",
     "./price-history-view": "./src/product/price-history-view.ts",
     "./umami-tracker": "./src/analytics-umami/config.ts",
     "./umami-events": "./src/analytics-umami/events.ts",

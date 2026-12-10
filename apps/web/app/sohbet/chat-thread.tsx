@@ -54,6 +54,7 @@ export function ChatThread({
   answerEnabled = false,
   actionTarget = null,
   answerCards = null,
+  timelineEnabled = false,
 }: {
   messages: readonly ChatMessageView[];
   conversationId: string;
@@ -67,6 +68,8 @@ export function ChatThread({
   actionTarget?: ChatActionTarget | null;
   /** Karar 0270 (`CHAT_ANSWER_PRODUCT_REFS`): cevap `seq` -> dayandığı ürünler; kapalıyken `null`. */
   answerCards?: Promise<ReadonlyMap<number, readonly SearchResultItem[]>> | null;
+  /** `CHAT_RESEARCH_TIMELINE`: güncel blokta tamamlanmış araştırma çizelgesi (kalıcı tur olaylarından). */
+  timelineEnabled?: boolean;
 }) {
   // Bütün arama ve link blokları ürünleriyle açık kalır (karar 0252). Sekme, internet araması
   // ve takip hedefleri yalnız en son blokta.
@@ -162,6 +165,7 @@ export function ChatThread({
                           ? actionTarget
                           : null
                       }
+                      timelineEnabled={timelineEnabled && latest}
                     />
                   </Suspense>
                 </>

@@ -5,6 +5,7 @@ import {
   isChatAnswerProductRefsEnabled,
   isChatDiscoveryEnabled,
   isChatImageEnabled,
+  isChatResearchTimelineEnabled,
   isChatSseEnabled,
   isChatTurnV3Enabled,
   isChatUxV2Enabled,
@@ -91,6 +92,7 @@ export async function ConversationView({
       lastUserText={lastUser?.content ?? view.title}
       lastSeq={last?.seq ?? 0}
       streamEnabled={isChatSseEnabled()}
+      timelineEnabled={isChatResearchTimelineEnabled()}
     >
       <ChatThread
         messages={view.messages}
@@ -100,6 +102,7 @@ export async function ConversationView({
         answerEnabled={isChatAnswerEnabled(userId)}
         actionTarget={actionTarget}
         answerCards={answerCards}
+        timelineEnabled={isChatResearchTimelineEnabled()}
       />
     </ChatInteractive>
   );
