@@ -5,7 +5,7 @@ import { mentionsModel, numbersIn, validateClaims } from "./claims.ts";
 import { isResearchable, runResearch, safeQueries } from "./engine.ts";
 import { createPageReader, decodeBody, htmlToText } from "./page.ts";
 import { fixedUrlProvider, perplexityProvider } from "./providers.ts";
-import { selectSources } from "./sources.ts";
+import { selectSources, tierOf } from "./sources.ts";
 import type { ResearchEvent, Source } from "./types.ts";
 
 const source: Source = {
@@ -49,7 +49,56 @@ describe("bilgi doğrulama", () => {
     const claim = draft({ value: "5000 mAh", quote: "Batarya kapasitesi 5.000 mAh" });
     expect(validateClaims([claim], ultra, text, MODELS).rejected).toEqual(["wrong_model"]);
     expect(mentionsModel("iPhone 16", "iPhone 16 Pro kamera")).toBe(false);
+    expect(mentionsModel("Samsung Galaxy S24", "Galaxy S24 FE 256 GB")).toBe(false);
     expect(mentionsModel("iPhone 16 Pro", "iPhone 16 Pro kamera")).toBe(true);
+  });
+
+  const compare = (value: string, quote: string, entity = "Samsung Galaxy S24") =>
+    draft({ entity, value, quote });
+  const article = {
+    ...source,
+    title: "Galaxy S24 ve Galaxy S25 karşılaştırma",
+  };
+
+  it("karşılaştırma sayfasında bilgi alıntıdan önceki en yakın modele aittir", () => {
+    const text =
+      "Galaxy S24\nEkran 6,2 inç ve batarya 4.000 mAh.\nGalaxy S25\nİşlemci Snapdragon 8 Elite.";
+    const own = compare("4000 mAh", "batarya 4.000 mAh");
+    expect(validateClaims([own], article, text, MODELS).claims).toHaveLength(1);
+    const wrong = compare("Snapdragon 8 Elite", "İşlemci Snapdragon 8 Elite");
+    expect(validateClaims([wrong], article, text, MODELS).rejected).toEqual(["wrong_model"]);
+  });
+
+  it("yan yana iki model başlığı (tablo) belirsizdir", () => {
+    const text = "Özellik Galaxy S24 Galaxy S25\nBatarya 4.000 mAh 4.000 mAh";
+    const claim = compare("4000 mAh", "Batarya 4.000 mAh", "Samsung Galaxy S25");
+    expect(validateClaims([claim], article, text, MODELS).rejected).toEqual(["wrong_model"]);
+  });
+
+  it("marka yazılmasa da ad tanınır; ölçü, model sayılmaz; başka sürüm ayrıdır", () => {
+    expect(mentionsModel("Dior Sauvage", "Sauvage kalıcılığı iyi")).toBe(true);
+    expect(mentionsModel("Dior Sauvage", "Sauvage Elixir çok yoğun")).toBe(false);
+    expect(mentionsModel("iPhone 16", "cihazda 16 GB bellek var")).toBe(false);
+    expect(mentionsModel("MacBook Air M4", "MacBook Pro M4 fanlıdır")).toBe(false);
+    expect(mentionsModel("Samsung Galaxy S24", "Galaxy S24+ daha büyük")).toBe(false);
+  });
+
+  it("lansman öncesi söylenti özellik sayılmaz", () => {
+    const text = "Galaxy S24\nInsider gehen davon aus, dass das Gerät 8 GB RAM hat.";
+    const claim = compare("8 GB", "das Gerät 8 GB RAM hat");
+    expect(validateClaims([claim], source, text, MODELS).rejected).toEqual(["rumor"]);
+  });
+
+  it("Pro aranırken yalın modelin cümlesi Pro'ya yazılmaz", () => {
+    const pro = ["Xiaomi 14T Pro"];
+    const joint = { ...source, title: "Xiaomi 14T and Xiaomi 14T Pro review" };
+    const text =
+      "The Xiaomi 14T scores with natural colors.\nIn low light strong noise is noticeable.";
+    const claim = compare("noise", "strong noise is noticeable", "Xiaomi 14T Pro");
+    expect(validateClaims([claim], joint, text, pro).rejected).toEqual(["wrong_model"]);
+    const own = "The Xiaomi 14T Pro has a 5000 mAh battery.\nIt charges at 120 W.";
+    const charge = compare("120 W", "It charges at 120 W", "Xiaomi 14T Pro");
+    expect(validateClaims([charge], joint, own, pro).claims).toHaveLength(1);
   });
 
   it("Türkçe binlik ve ondalık", () => {
@@ -82,6 +131,15 @@ describe("kaynak seçimi ve sayfa", () => {
       "gsmarena.com:review",
       "blog.example.org:other",
     ]);
+  });
+
+  it("üretici alan adı Türkçe harf ve ürün ailesiyle tanınır", () => {
+    expect(tierOf("ikea.com.tr", ["IKEA Markus"])).toBe("manufacturer");
+    expect(tierOf("arcelik.com.tr", ["Arçelik çamaşır makinesi"])).toBe("manufacturer");
+    expect(tierOf("apple.com", ["iPhone 16"])).toBe("manufacturer");
+    expect(tierOf("thenorthface.com", ["The North Face 1996 Nuptse"])).toBe("manufacturer");
+    expect(tierOf("apple.com", ["Samsung Galaxy S24"])).toBe("other");
+    expect(mentionsModel("IKEA Markus", "ikea markus koltuk")).toBe(true);
   });
 
   it("HTML düz metne iner; eski Türkçe kodlama çözülür", () => {

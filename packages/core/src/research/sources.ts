@@ -27,6 +27,19 @@ const RETAILERS = [
   "cimri.com",
   "epey.com",
   "ebay.com",
+  "alibaba.com",
+  "letgo.com",
+  "footlocker.be",
+  "e-bebek.com",
+  "dermoeczanem.com",
+  "evdeeczane.com",
+  "dermokozmetika.com.tr",
+  "efarma.com",
+  "perfumesclub.fr",
+  "perfumesclub.pt",
+  "parfum.gen.tr",
+  "easycep.com",
+  "eneba.com",
 ];
 const REVIEWS = [
   "gsmarena.com",
@@ -47,6 +60,17 @@ const REVIEWS = [
   "nytimes.com",
   "consumerreports.org",
   "which.co.uk",
+  "phonearena.com",
+  "androidpolice.com",
+  "notebookcheck-tr.com",
+  "lesnumeriques.com",
+  "runnea.com",
+  "marathonhandbook.com",
+  "byrdie.com",
+  "chairsfx.com",
+  "adac.de",
+  "anwb.nl",
+  "kindersitzprofis.de",
 ];
 const COMMUNITY = ["reddit.com", "technopat.net", "eksisozluk.com", "kizlarsoruyor.com"];
 /** Arama ve sosyal akışlar kanıt değildir. */
@@ -64,10 +88,29 @@ const BLOCKED = [
 const within = (host: string, list: readonly string[]): boolean =>
   list.some((d) => host === d || host.endsWith(`.${d}`));
 
+/** Alan adı ASCII'dir: "IKEA" → "ikea" (tr-TR "ıkea" yapar), "Arçelik" → "arcelik". */
 const compact = (value: string): string =>
-  value.toLocaleLowerCase("tr-TR").replace(/[^\p{L}\p{N}]+/gu, "");
+  value
+    .toLowerCase()
+    .replace(/ı/g, "i")
+    .normalize("NFD")
+    .replace(/[^a-z0-9]+/g, "");
+
+/** Ürün adında markanın yazılmadığı ya da alan adının farklı olduğu üreticiler. */
+const BRAND_DOMAINS: Record<string, RegExp> = {
+  "apple.com": /\b(iphone|ipad|macbook|airpods|imac)\b/i,
+  "google.com": /\bpixel\b/i,
+  "mi.com": /\bxiaomi\b/i,
+  "cybex-online.com": /\bcybex\b/i,
+  "chiccousa.com": /\bchicco\b/i,
+};
 
 export function tierOf(host: string, entities: readonly string[]): SourceTier | null {
+  const owned = Object.entries(BRAND_DOMAINS).some(
+    ([domain, product]) => within(host, [domain]) && entities.some((e) => product.test(e)),
+  );
+  // store.google.com üretici sayfasıdır; aramanın kendisi aşağıda engellenir.
+  if (owned && host !== "google.com") return "manufacturer";
   if (within(host, BLOCKED)) return null;
   if (within(host, RETAILERS)) return "retailer";
   if (within(host, REVIEWS)) return "review";
@@ -75,8 +118,13 @@ export function tierOf(host: string, entities: readonly string[]): SourceTier | 
   // Üretici: alan adının ana etiketi, modelin marka sözcüğüyle aynı ("samsung.com" ↔ "Samsung S25").
   const labels = host.split(".");
   const brandLabel = labels.at(host.endsWith(".com.tr") || host.endsWith(".co.uk") ? -3 : -2) ?? "";
-  const brand = entities.some((e) => compact(e.split(/\s+/)[0] ?? "") === compact(brandLabel));
-  return brand && brandLabel.length >= 3 ? "manufacturer" : "other";
+  const label = compact(brandLabel);
+  const brand = entities.some(
+    (e) =>
+      compact(e.split(/\s+/)[0] ?? "") === label ||
+      (label.length >= 6 && compact(e).startsWith(label)),
+  );
+  return brand && label.length >= 3 ? "manufacturer" : "other";
 }
 
 const WEIGHT: Record<Exclude<SourceTier, "retailer">, number> = {

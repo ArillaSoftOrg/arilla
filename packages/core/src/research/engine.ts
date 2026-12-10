@@ -58,6 +58,8 @@ export interface ResearchStats {
   claims: number;
   rejectedClaims: Partial<Record<ClaimRejection, number>>;
   droppedSentences: Record<string, number>;
+  /** Teşhis örnekleri (en fazla 12). */
+  refusedSamples: { reason: string; entity: string; quote: string; domain: string }[];
 }
 
 export type ResearchResult =
@@ -102,7 +104,8 @@ Verilen modeller ve ölçütler için metindeki somut bilgileri çıkar.
 - value: birimiyle değer; metindeki sayıyı değiştirme.
 - quote: bilgiyi taşıyan, metinden AYNEN kopyalanmış en fazla 200 karakter.
 - kind: ölçülebilir özellik için "spec", görüş/deneyim için "opinion".
-Metinde olmayan bilgi yazma; başka modele ait bilgiyi yazma. En fazla 16 bilgi.`;
+Metinde olmayan bilgi yazma; başka modele ait bilgiyi yazma. Söylenti, sızıntı, beklenti ve
+lansman öncesi tahminleri bilgi olarak alma. En fazla 16 bilgi.`;
 const EXTRACT_SCHEMA = object({
   claims: list(object({ entity: str, attribute: str, value: str, quote: str, kind: str })),
 });
@@ -176,6 +179,7 @@ export async function runResearch(
     claims: 0,
     rejectedClaims: {},
     droppedSentences: {},
+    refusedSamples: [],
   };
   const account = (call: LlmCall) => {
     if (!call.usage) return;
@@ -226,8 +230,9 @@ export async function runResearch(
 
     const gather = async (queries: string[], limit: number) => {
       for (const query of queries) emit({ type: "query", query });
-      stats.searchRequests++;
-      stats.usdMicros += deps.search.usdMicrosPerRequest;
+      const requests = deps.search.requestCount(queries.length);
+      stats.searchRequests += requests;
+      stats.usdMicros += requests * deps.search.usdMicrosPerRequest;
       const hits = await deps.search.search(queries);
       const seen = new Set(sources.map((s) => s.url));
       const picked = selectSources(
@@ -277,6 +282,11 @@ export async function runResearch(
           );
           for (const reason of checked.rejected) {
             stats.rejectedClaims[reason] = (stats.rejectedClaims[reason] ?? 0) + 1;
+          }
+          for (const sample of checked.refused.slice(0, 4)) {
+            if (stats.refusedSamples.length < 12) {
+              stats.refusedSamples.push({ ...sample, domain: source.domain });
+            }
           }
           for (const claim of checked.claims)
             claims.push({ ...claim, id: `c${claims.length + 1}` });

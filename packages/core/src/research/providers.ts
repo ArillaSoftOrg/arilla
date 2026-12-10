@@ -8,6 +8,8 @@ export interface SearchProvider {
   readonly name: string;
   /** Bir istek başına USD milyonda biri (liste fiyatı; bütçe tahmini için). */
   readonly usdMicrosPerRequest: number;
+  /** Bu kadar sorgu kaç ücretli istek eder. */
+  requestCount(queries: number): number;
   search(queries: readonly string[], signal?: AbortSignal): Promise<SearchHit[]>;
 }
 
@@ -55,8 +57,9 @@ export function perplexityProvider(
   return {
     name: "perplexity",
     usdMicrosPerRequest: 5_000,
+    // En fazla 5 sorgu tek istektir.
+    requestCount: () => 1,
     async search(queries, signal) {
-      // En fazla 5 sorgu tek istektir.
       const payload = await post(
         fetchImpl,
         "perplexity",
@@ -76,8 +79,9 @@ export function perplexityProvider(
 export function linkupProvider(apiKey: string, fetchImpl: typeof fetch = fetch): SearchProvider {
   return {
     name: "linkup",
-    // Liste fiyatı doğrulanmadı; temkinli üst tahmin.
-    usdMicrosPerRequest: 10_000,
+    // Standart derinlik, ham sonuç: çağrı başına 0,005 USD (docs.linkup.so, 2026-12-11).
+    usdMicrosPerRequest: 5_000,
+    requestCount: (queries) => Math.min(queries, 5),
     async search(queries, signal) {
       const payloads = await Promise.all(
         queries
@@ -109,6 +113,7 @@ export function fixedUrlProvider(urls: readonly string[]): SearchProvider {
   return {
     name: "fixed",
     usdMicrosPerRequest: 0,
+    requestCount: () => 0,
     async search() {
       return urls.flatMap((url) => hit(url, url, "", null));
     },
