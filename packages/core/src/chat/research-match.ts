@@ -4,14 +4,8 @@
  * başka sürüm (S24 FE, Eau Forte) gösterilmez.
  */
 import { mentionsModel } from "../research/claims.ts";
+import { foldTitle, isPartOrAccessory } from "./accessory.ts";
 import { isOptionProduct, titleCondition } from "./safe-compare.ts";
-
-const fold = (text: string) =>
-  text.toLocaleLowerCase("tr").normalize("NFD").replace(/\p{M}/gu, "").replaceAll("ı", "i");
-
-// Katlanmış başlıkta; sözcük sorulan ürün adında geçiyorsa eleme yapılmaz.
-const ACCESSORY =
-  /(?<!\p{L})(case|cover|kilif\p{L}*|kapak|protector|koruyucu cam|ekran koruyucu|temperli|tempered|film|charger|charging|sarj|adapter|adaptor|kablo\p{L}*|cable|holder|mount|stand|battery|batarya|replacement|spare|parts?|yedek|brush\p{L}*|firca\p{L}*|filter|filtre\p{L}*|aparat\p{L}*|accessor\p{L}*|aksesuar\p{L}*|compatible|uyumlu|suitable for|applicable|for|strap|kordon\p{L}*|sticker|skin|knob|basket|sepet\p{L}*|mold|kalip|wand|tube|nozzle|flex)(?!\p{L})/u;
 
 const BUNDLE =
   /(?<!\p{L})(set|seti|ikili|uclu|paket|hediye\p{L}*|bundle|kit)(?!\p{L})|(?<!\p{L})x ?[2-9](?!\d)|(?<!\d)[2-9] ?(x|li|lu)(?!\p{L})|(?<![\d(])\+\s*\p{L}{3,}/u;
@@ -23,11 +17,14 @@ export function isResearchProduct(
   entity: string,
   item: { title: string; categoryPath?: string | null },
 ): boolean {
-  const title = fold(item.title);
-  const asked = fold(entity);
+  const title = foldTitle(item.title);
+  const asked = foldTitle(entity);
   const unwanted = (pattern: RegExp) => pattern.test(title) && !pattern.test(asked);
-  if (unwanted(ACCESSORY) || unwanted(BUNDLE) || unwanted(FLANKER)) return false;
-  if (/aksesuar/u.test(item.categoryPath ?? "") && !ACCESSORY.test(asked)) return false;
+  if (isPartOrAccessory(entity, item.title)) return false;
+  if (unwanted(BUNDLE) || unwanted(FLANKER)) return false;
+  if (/aksesuar/u.test(item.categoryPath ?? "") && !/aksesuar|kilif|case/u.test(asked)) {
+    return false;
+  }
   return isOptionProduct(entity, item.title) && mentionsModel(entity, item.title);
 }
 

@@ -1,10 +1,11 @@
 import { findResearchProducts, type ResearchRunView } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
-import { ProductCard } from "@arilla/ui";
+import { ProductCard, VisuallyHidden } from "@arilla/ui";
 import { Suspense } from "react";
 import { cardPriceProps } from "../lib/search/search-results.tsx";
 import { addressed, RESEARCH_COPY } from "./research-copy.ts";
 import { ResearchLive } from "./research-live.tsx";
+import { ResearchSteps } from "./research-steps.tsx";
 import styles from "./sohbet.module.css";
 
 type Report = NonNullable<ResearchRunView["report"]>;
@@ -17,31 +18,39 @@ function numbersFor(sentence: Sentence, run: ResearchRunView, report: Report): n
   return [...new Set(numbers.filter((n) => n > 0))].sort((a, b) => a - b);
 }
 
-function Sentences({
+/** Cümleler akıcı tek paragraf; yorum cümlesi küçük işaretle ayrılır. */
+function Paragraph({
   sentences,
   run,
   report,
+  lead = false,
 }: {
   sentences: readonly Sentence[];
   run: ResearchRunView;
   report: Report;
+  lead?: boolean;
 }) {
   return (
-    <ul className={styles.researchList}>
+    <p className={lead ? styles.researchVerdict : styles.researchText}>
       {sentences.map((sentence) => (
-        <li key={sentence.text}>
+        <span key={sentence.text}>
           {sentence.text}
+          {sentence.inference ? (
+            <>
+              <span className={styles.researchMark} aria-hidden="true">
+                ✦
+              </span>
+              <VisuallyHidden> ({RESEARCH_COPY.inference})</VisuallyHidden>
+            </>
+          ) : null}
           {numbersFor(sentence, run, report).map((n) => (
             <a key={n} className={styles.researchRef} href={`#kaynak-${run.assistantSeq}-${n}`}>
-              [{n}]
+              {n}
             </a>
-          ))}
-          {sentence.inference ? (
-            <span className={styles.researchBadge}>{RESEARCH_COPY.inference}</span>
-          ) : null}
-        </li>
+          ))}{" "}
+        </span>
       ))}
-    </ul>
+    </p>
   );
 }
 
@@ -112,57 +121,77 @@ function ReportView({
   report: Report;
   name: string | null;
 }) {
+  const inferred = [...report.verdict, ...report.sections.flatMap((s) => s.sentences)].some(
+    (s) => s.inference,
+  );
+  const conflicting = report.table.some((row) => row.cells.some((c) => c.alternatives?.length));
   return (
     <div className={styles.research}>
       {run.intro ? (
-        <p className={styles.researchLead}>
-          {addressed(name, RESEARCH_COPY.researched(run.intro))}
-        </p>
+        <p className={styles.resultsNote}>{addressed(name, RESEARCH_COPY.researched(run.intro))}</p>
       ) : null}
-      <section>
-        <h3 className={styles.researchHeading}>{RESEARCH_COPY.verdict}</h3>
-        {report.verdict.length > 0 ? (
-          <Sentences sentences={report.verdict} run={run} report={report} />
-        ) : (
-          <p>{RESEARCH_COPY.noVerdict}</p>
-        )}
-      </section>
-      <Suspense fallback={null}>
-        <CatalogMatches entities={run.entities} />
-      </Suspense>
+      {run.steps.sources.length > 0 ? (
+        <details className={styles.researchDetails}>
+          <summary>
+            {RESEARCH_COPY.steps(run.steps.queries.length, run.steps.sources.length)}
+          </summary>
+          <ResearchSteps queries={run.steps.queries} sources={run.steps.sources} />
+        </details>
+      ) : null}
+      {report.verdict.length > 0 ? (
+        <Paragraph sentences={report.verdict} run={run} report={report} lead />
+      ) : (
+        <p className={styles.researchVerdict}>{RESEARCH_COPY.noVerdict}</p>
+      )}
       {report.sections.map((section) => (
         <section key={section.title}>
-          <h4 className={styles.researchHeading}>{section.title}</h4>
-          <Sentences sentences={section.sentences} run={run} report={report} />
+          {section.title ? <h4 className={styles.researchHeading}>{section.title}</h4> : null}
+          <Paragraph sentences={section.sentences} run={run} report={report} />
         </section>
       ))}
       {report.table.length > 0 ? (
-        <section className={styles.researchScroll} aria-label={RESEARCH_COPY.table}>
+        <section aria-label={RESEARCH_COPY.table}>
           <h4 className={styles.researchHeading}>{RESEARCH_COPY.table}</h4>
-          <table className={styles.researchTable}>
-            <thead>
-              <tr>
-                <td />
-                {shortNames(run.entities).map((entity, index) => (
-                  <th key={run.entities[index]} scope="col">
-                    {entity}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {report.table.map((row) => (
-                <tr key={row.attribute}>
-                  <th scope="row">{row.attribute}</th>
-                  {run.entities.map((entity) => (
-                    <td key={entity}>{row.cells.find((c) => c.entity === entity)?.value ?? "—"}</td>
+          <div className={styles.researchScroll}>
+            <table className={styles.researchTable}>
+              <thead>
+                <tr>
+                  <td />
+                  {shortNames(run.entities).map((entity, index) => (
+                    <th key={run.entities[index]} scope="col">
+                      {entity}
+                    </th>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {report.table.map((row) => (
+                  <tr key={row.attribute}>
+                    <th scope="row">{row.attribute}</th>
+                    {run.entities.map((entity) => {
+                      const cell = row.cells.find((c) => c.entity === entity);
+                      return (
+                        <td key={entity}>
+                          {cell?.value ?? "—"}
+                          {cell?.alternatives?.length ? (
+                            <span className={styles.researchOther}>
+                              {RESEARCH_COPY.otherValue(cell.alternatives.join(", "))}
+                            </span>
+                          ) : null}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {conflicting ? <p className={styles.resultsNote}>{RESEARCH_COPY.conflictNote}</p> : null}
         </section>
       ) : null}
+      <Suspense fallback={null}>
+        <CatalogMatches entities={run.entities} />
+      </Suspense>
       {report.unknowns.length > 0 ? (
         <section>
           <h4 className={styles.researchHeading}>{RESEARCH_COPY.unknowns}</h4>
@@ -173,23 +202,30 @@ function ReportView({
           </ul>
         </section>
       ) : null}
-      <details>
-        <summary className={styles.researchHeading}>
+      <details className={styles.researchDetails}>
+        <summary>
           {RESEARCH_COPY.sources} ({report.sources.length})
         </summary>
-        <ol className={styles.researchList}>
+        <ol className={styles.researchSources}>
           {report.sources.map((source, index) => (
             <li key={source.id} id={`kaynak-${run.assistantSeq}-${index + 1}`}>
-              [{index + 1}]{" "}
-              <a href={source.url} target="_blank" rel="nofollow noopener noreferrer">
-                {source.title || source.domain}
-              </a>
-              <span className={styles.researchBadge}>{RESEARCH_COPY.tier[source.tier]}</span>
+              <span className={styles.researchSourceNumber}>{index + 1}</span>
+              <span>
+                <a href={source.url} target="_blank" rel="nofollow noopener noreferrer">
+                  {source.title || source.domain}
+                </a>
+                <span className={styles.researchSourceMeta}>
+                  {source.domain} · {RESEARCH_COPY.tier[source.tier]}
+                </span>
+              </span>
             </li>
           ))}
         </ol>
       </details>
-      <p className={styles.resultsNote}>{RESEARCH_COPY.note}</p>
+      <p className={styles.resultsNote}>
+        {inferred ? `✦ ${RESEARCH_COPY.inferenceLegend} ` : ""}
+        {RESEARCH_COPY.note}
+      </p>
     </div>
   );
 }
@@ -199,18 +235,14 @@ export function ChatResearch({
   run,
   name,
   conversationId,
-  latest,
 }: {
   run: ResearchRunView;
   name: string | null;
   conversationId: string;
-  /** Yalnız son asistan mesajında bekleyen koşu canlı izlenir ve yürütülür. */
-  latest: boolean;
 }) {
   if (run.status === "queued" || run.status === "running") {
-    return latest ? (
-      <ResearchLive conversationId={conversationId} seq={run.assistantSeq} name={name} />
-    ) : null;
+    // Sonraki mesaj yazılmış olsa da koşu kendi yerinde tamamlanır.
+    return <ResearchLive conversationId={conversationId} seq={run.assistantSeq} name={name} />;
   }
   if (run.status === "clarify" && run.clarify) {
     return (

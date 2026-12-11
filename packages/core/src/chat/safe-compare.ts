@@ -9,6 +9,7 @@
  */
 
 import { VARIANT_WORDS } from "../search/query-shape.ts";
+import { isPartOrAccessory } from "./accessory.ts";
 import {
   type AnswerEvidence,
   type AnswerParagraph,
@@ -141,7 +142,9 @@ export function isOptionProduct(option: string, title: string): boolean {
     matchesOption(option, title) &&
     hasBareNumbers(option, title) &&
     !fitGuard(option, { title }) &&
-    !isCompatTarget(option, title)
+    !isCompatTarget(option, title) &&
+    // Karar 0273: yedek parça ve aksesuar (çok dilli) seçeneğin kendisi sayılmaz.
+    !isPartOrAccessory(option, title)
   );
 }
 

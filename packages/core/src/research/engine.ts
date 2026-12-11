@@ -1,7 +1,7 @@
 /**
  * Araştırma koşusu (karar 0273): plan → arama → kaynak seçimi → okuma → bilgi çıkarma → (eksik turu)
  * → uzlaştırma → sentez → doğrulama. Çerçeveden bağımsız: model, arama, sayfa okuyucu ve bütçe
- * dışarıdan verilir. Koşu başına en fazla 14 model çağrısı ve 2 arama turu.
+ * dışarıdan verilir. Koşu başına en fazla 18 model çağrısı ve 2 arama turu.
  */
 import type { LlmCall, LlmClient, LlmJsonRequest } from "../llm/client.ts";
 import { findLlmPriceRule } from "../llm/pricing.ts";
@@ -12,8 +12,9 @@ import { type ClaimDraft, type ClaimRejection, sameIdentity, validateClaims } fr
 import { groundEntities } from "./entities.ts";
 import type { PageReader } from "./page.ts";
 import type { SearchProvider } from "./providers.ts";
-import { buildTable, reconcile, validateSentence } from "./report.ts";
+import { buildTable, reconcile } from "./report.ts";
 import { selectSources } from "./sources.ts";
+import { composeAnswer } from "./synthesis.ts";
 import type {
   Claim,
   Evidence,
@@ -27,9 +28,10 @@ import type {
 } from "./types.ts";
 
 export const RESEARCH_LIMITS = {
-  maxModelCalls: 14,
+  maxModelCalls: 18,
   maxGapSources: 3,
-  deadlineMs: 45_000,
+  /** Kalite önceliklidir: sentez ve bir yeniden yazım turu sığmalı (kira 90 sn). */
+  deadlineMs: 70_000,
   sources: { light: 3, full: 8 },
   /** Koşu başlamadan ayrılan en yüksek tahmin (USD milyonda biri). */
   reserveUsdMicros: { light: 80_000, full: 300_000 },
@@ -154,38 +156,7 @@ const EXTRACT_SCHEMA = object({
   ),
 });
 
-const SYNTHESIS_SYSTEM = `Türkiye'deki deneyimli bir alışveriş danışmanısın. YALNIZ verilen bilgilerle Türkçe, doğal ve net yaz.
-- verdict: 2-3 cümle. Soruya doğrudan cevap ver (evet, hayır, şu daha uygun, duruma bağlı) ve seçimi
-  belirleyen farkı söyle: "... önemliyse A, ... önemliyse B". Tek ürün sorusunda kime uyup kime uymadığını söyle.
-  Kararı kullanıcının önem verdiğini söylediği ölçütlere dayandır; o ölçütte iki tarafın bilgisi yoksa
-  bunu kararda açıkça söyle ve başka bir ölçütle seçim yaptırma.
-- sections: yanıtlanabilen her ölçüt için kısa başlık ve 1-3 cümle. Sayıları sıralamak yerine bunun
-  kullanıcı için ne anlama geldiğini açıkla; artı ve eksiyi birlikte ver.
-- Her cümle dayandığı bilgi kimliklerini claimIds'te taşır. Cümledeki her iddia o alıntılarda olmalı;
-  alıntıda olmayan nitelik, sebep, kıyas ya da sayı ekleme.
-- Bilgiyi aktaran cümlede inference=false. Bilgiden senin çıkardığın tavsiye cümlesinde inference=true
-  ve "bence", "bu durumda", "uygun görünüyor" gibi bir ifade kullan.
-- Eksik bilgi hakkında verdict ya da sections içinde cümle yazma; onu yalnız unknowns'a koy.
-- Kaynak başlığı sorulandan daha özel bir sürümü gösteriyorsa ("Sirona T i-Size") cümlede o sürümü adıyla belirt.
-- Kullanıcı görüşünü genel gerçek gibi değil "incelemeye göre", "kullanıcılar" diye aktar.
-Fiyat, stok ve satıcı yazma.`;
-const SENTENCE_SCHEMA = object({ text: str, claimIds: list(str), inference: { type: "boolean" } });
-const SYNTHESIS_SCHEMA = object({
-  verdict: list(SENTENCE_SCHEMA),
-  sections: list(object({ title: str, sentences: list(SENTENCE_SCHEMA) })),
-  unknowns: list(str),
-});
-
-export const JUDGE_SYSTEM = `Katı bir doğrulayıcısın. Karşılaştırma ("daha büyük", "daha hafif", "ikisi de
-aynı") yalnız İKİ tarafın değeri de alıntılarda varsa ve sonuç o değerlerden doğrudan çıkıyorsa
-desteklenmiştir; bu durumda "daha" sözcüğünün alıntıda geçmesi gerekmez. Tek tarafın değeriyle
-kurulan karşılaştırma desteklenmez. Her cümle için yalnız verilen alıntılara bak.
-supported=true yalnız cümledeki her olgusal iddia alıntılardan çıkıyorsa; alıntıda olmayan nitelik,
-sebep, "en iyi" gibi üstünlük ya da genelleme varsa false. "inference" işaretli cümlede tavsiye,
-alıntılardaki olgulardan doğrudan izlenmelidir ve yeni olgu eklememelidir. Emin değilsen false.`;
-export const JUDGE_SCHEMA = object({
-  results: list(object({ index: { type: "integer" }, supported: { type: "boolean" } })),
-});
+export { JUDGE_SCHEMA, JUDGE_SYSTEM, judgeSentences } from "./synthesis.ts";
 
 const strings = (value: unknown, max: number): string[] =>
   Array.isArray(value)
@@ -194,13 +165,6 @@ const strings = (value: unknown, max: number): string[] =>
         .map((v) => v.trim())
         .slice(0, max)
     : [];
-
-const sentences = (value: unknown): ReportSentence[] =>
-  (Array.isArray(value) ? value : []).flatMap((s: Record<string, unknown>) =>
-    typeof s?.text === "string" && s.text.trim() !== ""
-      ? [{ text: s.text.trim(), claimIds: strings(s.claimIds, 8), inference: s.inference === true }]
-      : [],
-  );
 
 /** Servise gidecek sorgu: kişisel veri/hassas içerik süzgecinden geçmeyen atılır. */
 export function safeQueries(queries: readonly string[]): string[] {
@@ -426,69 +390,37 @@ Eldeki bilgiler: ${held(brief.prior)}`
     };
 
     const compose = async (): Promise<ResearchReport> => {
-      const { best, conflicts } = reconcile(claims, sources);
+      const { best, alternatives } = reconcile(claims, sources);
       const report: ResearchReport = {
         verdict: [],
         sections: [],
         unknowns: [],
-        table: buildTable(best, plan.entities),
+        table: buildTable(best, plan.entities, alternatives),
         sources,
       };
-      if (claims.length > 0) {
-        emit({ type: "compare" });
-        const bySource = new Map(sources.map((s) => [s.id, s]));
-        // Görüşler model başına dengeli: ilk okunan kaynak diğer modeli bastırmasın.
-        const opinions = plan.entities.flatMap((e) =>
-          claims.filter((c) => c.kind === "opinion" && c.entity === e).slice(0, 16),
-        );
-        const evidence = [...best, ...opinions]
-          .map(
-            (c) =>
-              `${c.id} | ${c.entity} | ${c.attribute} | ${c.value} | ${bySource.get(c.sourceId)?.tier}: ${bySource.get(c.sourceId)?.title.slice(0, 70)} | "${c.quote.slice(0, 180)}"`,
-          )
-          .join("\n");
-        const draft = await ask(deps.writer, {
-          systemInstruction: SYNTHESIS_SYSTEM,
-          input: `Soru: ${question}\nÖlçütler: ${plan.criteria.join("; ")}\nÇelişkili: ${conflicts.join("; ") || "yok"}\nBilgiler:\n${evidence}`,
-          schema: SYNTHESIS_SCHEMA,
-          maxOutputTokens: 4000,
-        });
-        const byId = new Map(claims.map((c) => [c.id, c]));
-        const groups = [
-          { title: "", sentences: sentences(draft.verdict).slice(0, 3) },
-          ...(Array.isArray(draft.sections) ? draft.sections : [])
-            .slice(0, 6)
-            .map((s: Record<string, unknown>) => ({
-              title: typeof s?.title === "string" ? s.title.slice(0, 80) : "",
-              sentences: sentences(s?.sentences).slice(0, 4),
-            })),
-        ];
-        const drop = (reason: string) => {
-          stats.droppedSentences[reason] = (stats.droppedSentences[reason] ?? 0) + 1;
-        };
-        for (const group of groups) {
-          group.sentences = group.sentences.filter((s) => {
-            const problem = validateSentence(s, byId, plan.entities, plan.aliases);
-            if (problem) drop(problem);
-            return problem === null;
-          });
-        }
-        const candidates = groups.flatMap((g) => g.sentences);
-        const supported = candidates.length
-          ? await judgeSentences(candidates, byId, (request) => ask(deps.writer, request))
-          : new Set<ReportSentence>();
-        for (const s of candidates) {
-          if (supported.has(s)) continue;
-          drop("not_supported");
-          if (stats.droppedSamples.length < 8) stats.droppedSamples.push(s);
-        }
-        for (const group of groups)
-          group.sentences = group.sentences.filter((s) => supported.has(s));
-        report.verdict = groups[0]?.sentences ?? [];
-        report.sections = groups.slice(1).filter((g) => g.sentences.length > 0);
-        report.unknowns = strings(draft.unknowns, 5);
-        emit({ type: "verify", kept: supported.size, dropped: candidates.length - supported.size });
+      if (claims.length === 0) return report;
+      emit({ type: "compare" });
+      const answer = await composeAnswer({
+        question,
+        ...(brief.prior ? { previousQuestion: brief.prior.question } : {}),
+        criteria: plan.criteria,
+        entities: plan.entities,
+        aliases: plan.aliases,
+        claims,
+        sources,
+        ask: (request) => ask(deps.writer, request),
+        // Yeniden yazım + denetim için pay kalmalı.
+        canRevise: () =>
+          timeLeft() > 18_000 && stats.modelCalls + 2 <= RESEARCH_LIMITS.maxModelCalls,
+      });
+      for (const { sentence, reason } of answer.dropped) {
+        stats.droppedSentences[reason] = (stats.droppedSentences[reason] ?? 0) + 1;
+        if (stats.droppedSamples.length < 8) stats.droppedSamples.push(sentence);
       }
+      report.verdict = answer.verdict;
+      report.sections = answer.sections;
+      report.unknowns = answer.unknowns;
+      emit({ type: "verify", kept: answer.kept, dropped: answer.dropped.length });
       return report;
     };
 
@@ -530,30 +462,4 @@ export function isResearchable(question: string): boolean {
     else chunks[chunks.length - 1] = `${last} ${word}`.trim();
   }
   return chunks.every((c) => queryContentIneligibility(normalizeQueryText(c)) === null);
-}
-
-/** İkinci model denetimi; yanıtta olmayan cümle desteklenmemiş sayılır. */
-export async function judgeSentences(
-  candidates: readonly ReportSentence[],
-  claims: ReadonlyMap<string, Claim>,
-  ask: (request: LlmJsonRequest) => Promise<Record<string, unknown>>,
-): Promise<Set<ReportSentence>> {
-  const input = candidates
-    .map((s, index) => {
-      const quotes = s.claimIds
-        .map((id) => claims.get(id))
-        .map((c) => (c ? `- (${c.entity}) ${c.quote}` : ""))
-        .join("\n");
-      return `#${index}${s.inference ? " (inference)" : ""} ${s.text}\n${quotes}`;
-    })
-    .join("\n\n");
-  const out = await ask({
-    systemInstruction: JUDGE_SYSTEM,
-    input,
-    schema: JUDGE_SCHEMA,
-    maxOutputTokens: 2000,
-  });
-  const results = (Array.isArray(out.results) ? out.results : []) as Record<string, unknown>[];
-  const ok = new Set(results.filter((r) => r?.supported === true).map((r) => r.index));
-  return new Set(candidates.filter((_, i) => ok.has(i)));
 }

@@ -24,8 +24,8 @@ type Executor = Pick<Database, "execute">;
 
 export const RESEARCH_OPERATION = "chat.research";
 export const RESEARCH_SEARCH_OPERATION = "chat.research_search";
-/** Motorun kesin süre sınırından (45 sn) uzun: dolarsa koşu çökmüş sayılır. */
-const LEASE_SECONDS = 90;
+/** Motorun kesin süre sınırından (70 sn) uzun: dolarsa koşu çökmüş sayılır. */
+const LEASE_SECONDS = 120;
 const CANCEL_POLL_MS = 1500;
 /** Hic izlenmeyen kosu saatler sonra baslayip para harcamasin. */
 const QUEUE_TTL_MINUTES = 10;
@@ -74,7 +74,9 @@ export async function planResearchTurn(
   const text = input.text.trim();
   // Netleştirme sorusunun cevabı ("Anthelios olanı") önceki soruyla birleşir.
   const answering = last?.status === "clarify";
-  if (!answering && !looksLikeResearchQuestion(text, last?.status === "done")) return null;
+  // Önceki araştırma henüz sürüyor olsa da takip sorusu takip sorusudur.
+  const hasPrior = last !== undefined && ["done", "running", "queued"].includes(last.status);
+  if (!answering && !looksLikeResearchQuestion(text, hasPrior)) return null;
   const named = parseComparison(text);
   return {
     question: (answering ? `${last.question} — ${text}` : text).slice(0, 1000),
@@ -123,6 +125,8 @@ export interface ResearchRunView {
   claims: Claim[];
   clarify: string | null;
   failure: string | null;
+  /** Gerçekten yapılan aramalar ve okunan kaynaklar (tamamlanınca da gösterilir). */
+  steps: { queries: string[]; sources: { domain: string; title: string; tier: string }[] };
 }
 
 interface RunRow extends Record<string, unknown> {
@@ -150,6 +154,7 @@ const view = (row: RunRow): ResearchRunView => ({
   claims: row.claims ?? [],
   clarify: row.clarify,
   failure: row.failure,
+  steps: { queries: [], sources: [] },
 });
 
 /** Sahiplik sorguda. Tablo henüz yoksa (kod migration'dan önce) boş döner. */
@@ -162,7 +167,38 @@ export async function loadResearchRuns(
      WHERE conversation_id = ${input.conversationId}::uuid AND user_id = ${input.userId}
      ORDER BY assistant_seq
   `);
-  return rows.map(view);
+  if (rows.length === 0) return [];
+  const events = await db.execute<{
+    run_id: string;
+    kind: string;
+    payload: Record<string, string>;
+  }>(sql`
+    SELECT e.run_id, e.kind, e.payload FROM research_event e
+      JOIN research_run r ON r.id = e.run_id
+     WHERE r.conversation_id = ${input.conversationId}::uuid AND r.user_id = ${input.userId}
+       AND e.kind IN ('query', 'source_read')
+     ORDER BY e.run_id, e.event_seq
+  `);
+  return rows.map((row) => {
+    const own = events.rows.filter((e) => e.run_id === row.id);
+    return {
+      ...view(row),
+      steps: {
+        queries: own.flatMap((e) => (e.kind === "query" ? [e.payload.query ?? ""] : [])),
+        sources: own.flatMap((e) =>
+          e.kind === "source_read"
+            ? [
+                {
+                  domain: e.payload.domain ?? "",
+                  title: e.payload.title ?? "",
+                  tier: e.payload.tier ?? "other",
+                },
+              ]
+            : [],
+        ),
+      },
+    };
+  });
 }
 
 export interface ResearchProgress {
@@ -344,7 +380,8 @@ export async function executeResearch(
        SELECT id FROM research_run
         WHERE conversation_id = ${input.conversationId}::uuid AND user_id = ${input.userId}
           AND status = 'queued'
-        ORDER BY assistant_seq DESC LIMIT 1 FOR UPDATE SKIP LOCKED
+        -- Sırayla: takip sorusu önceki araştırmanın kanıtını bulsun.
+        ORDER BY assistant_seq LIMIT 1 FOR UPDATE SKIP LOCKED
      )
        AND NOT EXISTS (
          SELECT 1 FROM research_run
@@ -402,20 +439,12 @@ export async function executeResearch(
   const ledger = runtime.ledger ?? databaseLedger(db);
   const fx = parseFxMicros(env[LLM_COST_FX_ENV]);
 
-  // Yeni mesaj ya da silinen sohbet koşuyu bırakır.
+  // "Durdur" ya da silinen sohbet koşuyu bırakır. Yeni mesaj BIRAKMAZ: önceki cevap yerinde tamamlanır.
   let cancelled = false;
   const poll = setInterval(() => {
-    // Yeni mesaj, "Durdur" ya da silinen sohbet.
-    db.execute<{ message_count: number; status: string }>(sql`
-      SELECT c.message_count, r.status
-        FROM research_run r JOIN conversation c ON c.id = r.conversation_id
-       WHERE r.id = ${run.id}::uuid
-    `)
+    db.execute<{ status: string }>(sql`SELECT status FROM research_run WHERE id = ${run.id}::uuid`)
       .then(({ rows }) => {
-        const row = rows[0];
-        if (!row || row.status !== "running" || Number(row.message_count) > run.assistant_seq) {
-          cancelled = true;
-        }
+        if (rows[0]?.status !== "running") cancelled = true;
       })
       .catch(() => {});
   }, CANCEL_POLL_MS);
