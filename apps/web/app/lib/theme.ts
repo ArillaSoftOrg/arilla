@@ -23,6 +23,17 @@ export function oppositeTheme(theme: Theme): Theme {
   return theme === "dark" ? "light" : "dark";
 }
 
+/** "Otomatik" secimi: cerez silinir, tema yeniden cihaz tercihinden gelir. */
+export function themeCookieRemoval(options: { secure: boolean }): string {
+  return [
+    `${THEME_COOKIE}=`,
+    "Path=/",
+    "Max-Age=0",
+    "SameSite=Lax",
+    ...(options.secure ? ["Secure"] : []),
+  ].join("; ");
+}
+
 /**
  * `document.cookie` atamasi. HttpOnly degil: istemci secimi sunucuya gidip
  * sayfayi yeniden cizdirmeden aninda yazar; deger yalnizca "light"/"dark"dir,

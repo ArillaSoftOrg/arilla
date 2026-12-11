@@ -415,18 +415,16 @@
   padding-block: var(--space-5);
 }
 
-/* Panel gezinme satirlari (ana + kisisel): kalici etkin-sayfa gorunumu YOK
-   (`aria-current` yalnizca anlamsal), zemin her zaman saydam. Imlec
-   ustundeyken yalnizca yazi rengi `--ink-muted` -> `--ink` koyulasir;
-   dokunmatikte yapiskan hover kalmasin diye `hover: hover` ile. Klavye odagi
-   ayri ve belirgin (asagidaki :focus-visible halkasi). */
+/* Panel gezinme satirlari (karar 0276): ana baglantilar tam yazi renginde, kisisel
+   olanlar bir kademe sakin. Bulunulan sayfa zemin + kalin yazi ile isaretlenir.
+   Hover dokunmatikte yapismasin diye `hover: hover` ile. */
 .mobileNavLink,
 .personalLink {
   display: flex;
   align-items: center;
   padding-inline: var(--space-3);
   border-radius: var(--radius-md);
-  color: var(--ink-muted);
+  color: var(--ink);
   font-weight: var(--font-weight-medium);
   text-decoration: none;
 }
@@ -440,7 +438,15 @@
   .mobileNavLink:hover,
   .personalLink:hover {
     color: var(--ink);
+    background: var(--surface);
   }
+}
+
+.mobileNavLink[aria-current="page"],
+.personalLink[aria-current="page"] {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: var(--font-weight-semibold);
 }
 
 /* Kisisel bolum (oturum acik): ana gezinmeden ince bir cizgiyle ayrilir,
@@ -465,6 +471,7 @@
 
 .personalLink {
   min-height: var(--size-touch-target);
+  color: var(--ink-secondary);
   font-size: var(--text-body);
 }
 
@@ -892,11 +899,12 @@
   padding-block-start: env(safe-area-inset-top, 0px);
   border: 0;
   box-shadow: none;
-  /* Duz serit degil: ustte ~%27 koyu, asagi dogru seffafa inen gradyan; alt sinir yok. */
+  /* Duz serit degil: ustte %60 koyu (beyaz fotografta da okunur), asagi dogru seffafa
+     inen gradyan; alt sinir yok. */
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--media-scrim) 72%, transparent) 0%,
-    color-mix(in srgb, var(--media-scrim) 30%, transparent) 70%,
+    var(--media-scrim-strong) 0%,
+    var(--media-scrim) 65%,
     transparent 100%
   );
 }
@@ -1000,11 +1008,11 @@
   margin-inline-start: 0;
 }
 
-@media (max-width: 639.98px) {
-  .header .librarySlot ~ .account,
-  .header .librarySlot ~ .accountAvatar {
-    margin-inline-start: 0;
-  }
+/* Tema dugmesi olmayan cubukta (ana sayfa) da Kutuphane sagda hesaba yaslanir. */
+.header .librarySlot ~ .utility,
+.header .librarySlot ~ .account,
+.header .librarySlot ~ .accountAvatar {
+  margin-inline-start: 0;
 }
 
 /* Sohbet cubugu (tum genislikler): arama - Kutuphane - profil. Tema duzeni
@@ -1092,6 +1100,33 @@
 /* Dar telefonda yer yok: ana sayfaya marka baglantisi zaten goturur. */
 @media (max-width: 379.98px) {
   .header[data-variant="chat"] .chatActionIcon {
+    display: none;
+  }
+}
+
+/* Kutuphane dugmesi fotografin ustunde diger cubuk yazilariyla ayni renkte; acilan
+   panel kendi tema yuzeyini kullanir (yalniz tetikleyici hedeflenir). */
+.header[data-appearance="mobileHeroOverlay"] .librarySlot > div > button {
+  color: var(--on-media);
+  text-shadow: 0 1px 14px var(--media-scrim);
+}
+
+.header[data-appearance="mobileHeroOverlay"] .librarySlot > div > button:hover {
+  background: color-mix(in srgb, var(--on-media) 14%, transparent);
+}
+
+.header[data-appearance="mobileHeroOverlay"] .librarySlot > div > button:focus-visible {
+  outline: 2px solid var(--on-media);
+  outline-offset: 3px;
+}
+
+/* 320px: Kutuphane + hesap sigsin diye surum rozeti gizlenir (aksi halde hesap tasar). */
+@media (max-width: 359.98px) {
+  .header[data-variant="site"] .librarySlot {
+    margin-inline-start: auto;
+  }
+
+  .header[data-variant="site"] .inner:has(.librarySlot) .brandStatus {
     display: none;
   }
 }

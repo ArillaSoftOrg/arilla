@@ -1,0 +1,65 @@
+.group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  margin-block-end: var(--space-3);
+  padding: 0;
+  color: var(--ink);
+  font-size: var(--text-h3);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-heading);
+}
+
+.options {
+  display: inline-flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: var(--border-width) solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+}
+
+.option {
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+}
+
+/* Gorunmez ama odaklanabilir; secili durum etiketten okunur. */
+.input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch-target);
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-pill);
+  color: var(--ink);
+  font-size: var(--text-small);
+  font-weight: var(--font-weight-medium);
+  pointer-events: none;
+}
+
+.option:hover .label {
+  background: var(--surface-hover);
+}
+
+.input:checked + .label {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.input:focus-visible + .label {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}

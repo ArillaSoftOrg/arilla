@@ -82,6 +82,8 @@ belirleyici değildir; bugünkü sıralama kodu komisyonu hiç kullanmıyor).
 | `nav.discover` | Keşfet |
 | `nav.how_it_works` | Nasıl Çalışır |
 | `nav.account` | Hesabım |
+| `account.theme_title` | Görünüm (`/hesap`, karar 0276) |
+| `account.theme_options` | Otomatik / Açık / Koyu |
 | `nav.theme_toggle` | Koyu tema (üst çubuktaki tema düğmesinin erişilebilir adı; durum `aria-pressed` ile, karar 0092) |
 | `nav.deals` | Fırsatlar |
 | `nav.saved` | Kaydettiklerim |
