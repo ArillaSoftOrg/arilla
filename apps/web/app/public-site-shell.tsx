@@ -190,12 +190,16 @@ export async function PublicSiteShell({
       <main
         id={MAIN_ID}
         tabIndex={-1}
+        data-chrome={isChat ? "chat" : undefined}
         className={isChat ? `${styles.main} ${styles.mainChat}` : styles.main}
       >
         {fullBleed ? (
           children
         ) : (
-          <Container size="wide" className={isChat ? styles.chatContainer : undefined}>
+          <Container
+            size={isChat ? "standard" : "wide"}
+            className={isChat ? styles.chatContainer : undefined}
+          >
             {children}
           </Container>
         )}

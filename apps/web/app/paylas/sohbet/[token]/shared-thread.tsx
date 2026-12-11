@@ -79,7 +79,7 @@ async function SharedResults({ intent, headingId }: { intent: SearchIntent; head
       <VisuallyHidden as="h3" id={headingId}>
         {COPY.threadLabel}
       </VisuallyHidden>
-      <MasonryGrid variant="fluid" labelledBy={headingId}>
+      <MasonryGrid variant="chat" labelledBy={headingId}>
         {items.map((item, index) => (
           <li key={item.productId} className={styles.resultItem}>
             <ProductCard

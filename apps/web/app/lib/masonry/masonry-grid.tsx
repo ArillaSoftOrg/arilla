@@ -39,8 +39,11 @@ export function MasonryGrid({
   labelledBy: string;
   /** Düğmelerin `aria-controls` hedefi için. */
   id?: string;
-  /** `page`: sayfa genişliğine göre 2/3/4/5 sütun; `fluid`: kapsayıcı genişliğine göre. */
-  variant?: "page" | "fluid";
+  /**
+   * `page`: sayfa genişliğine göre 2/3/4/5 sütun; `fluid`: kapsayıcı genişliğine göre;
+   * `chat`: sohbet sütunu (karar 0280): 2 sütun, 53rem ve üstünde 3.
+   */
+  variant?: "page" | "fluid" | "chat";
   /**
    * Karar 0264: `data-pool` işaretli gizli kartlar havuzdur; sütunlar `target` yüksekliğe
    * ulaşana ve uçları dengelenene kadar sırayla açılır (`masonry-fill.ts`).
@@ -181,13 +184,13 @@ export function MasonryGrid({
   }, [layout]);
 
   return (
-    <div className={variant === "fluid" ? styles.wrap : undefined}>
+    <div className={variant === "page" ? undefined : styles.wrap}>
       <ul
         ref={listRef}
         {...(id ? { id } : {})}
         // biome-ignore lint/a11y/noRedundantRoles: list-style: none WebKit/VoiceOver'da liste rolünü düşürür.
         role="list"
-        className={`${styles.grid} ${variant === "fluid" ? styles.fluid : styles.page}`}
+        className={`${styles.grid} ${styles[variant]}`}
         aria-labelledby={labelledBy}
         {...(onClick ? { onClick } : {})}
         onLoadCapture={onLoadCapture}

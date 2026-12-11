@@ -6,11 +6,12 @@
   flex-direction: column;
   gap: var(--space-4);
   width: 100%;
-  /* Kartlar okunur boyutta kalsin diye standart genislikten genis; mesajlar ayri daraltilir. */
-  max-width: 68rem;
+  /* Karar 0278: tek merkezi sutun; mesajlar, kartlar, tablolar ve composer ayni kolonda.
+     Kabuk de ayni genislikte (`Container standard`), burasi paylasilan sohbet sayfasi icin. */
+  max-width: var(--content-width-standard);
   min-width: 0;
   margin-inline: auto;
-  padding-block-start: var(--space-6);
+  padding-block-start: var(--space-4);
   /* Kabugun kalan yuksekligini doldurur (footer yok); composer en alta iner. */
   flex: 1 1 auto;
 }
@@ -18,7 +19,7 @@
 .thread {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-5);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -384,20 +385,20 @@ a.tabActive:hover {
   line-height: var(--line-height-normal);
 }
 
-/* Mobil 2, tablet/masaustu 4 kolon: ilk blok 4 kart (2+2 / 1x4), ikinci blok 8 (4x2 / 2x4). */
+/* Karar 0278: mobil ve tablet 2, genis ekran 3 kolon (iskelet + internet kartlari; gercek kartlar
+   `masonry-grid.module.css` `.chat` ile ayni esikte). */
 .resultGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-5) var(--space-3);
+  gap: var(--space-4) 14px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-@media (min-width: 720px) {
+@media (min-width: 53rem) {
   .resultGrid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--space-6) var(--space-5);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -678,13 +679,6 @@ a.tabActive:hover {
 .composer:focus-within {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
-}
-
-@media (min-width: 640px) {
-  .composer {
-    inline-size: min(100%, var(--content-width-reading, 40rem));
-    margin-inline: auto;
-  }
 }
 
 .composerLabel {

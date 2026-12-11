@@ -35,7 +35,7 @@ export function ChatResultReveal({
   return (
     <>
       <div className={needsButton && !expanded ? styles.revealCollapsed : undefined}>
-        <MasonryGrid variant="fluid" labelledBy={labelledBy} id={listId}>
+        <MasonryGrid variant="chat" labelledBy={labelledBy} id={listId}>
           {items.slice(0, visible)}
           {showExtra ? extra : null}
         </MasonryGrid>

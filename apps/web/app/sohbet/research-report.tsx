@@ -92,7 +92,7 @@ export function ReportText({ report }: { report: Report }) {
           </section>
         );
       })}
-      {/* İstenip araştırılamayan konu susularak geçilmez (karar 0278). */}
+      {/* İstenip araştırılamayan konu susularak geçilmez (karar 0280). */}
       {report.gaps?.length ? <p>{report.gaps.join(" ")}</p> : null}
     </>
   );

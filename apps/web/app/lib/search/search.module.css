@@ -408,3 +408,15 @@
 .fxCredit a {
   text-decoration: underline;
 }
+
+/* Sohbet kabugunda (karar 0280) arama sonuclari sohbetle ayni 2 -> 3 sutun duzenini kullanir. */
+:global(main[data-chrome="chat"]) .grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4) 14px;
+}
+
+@media (min-width: 53rem) {
+  :global(main[data-chrome="chat"]) .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

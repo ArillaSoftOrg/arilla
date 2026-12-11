@@ -310,7 +310,7 @@ kasıtlıdır; yeni bir sayfa en yakın kategoriyi seçer, sayı uydurmaz.
 | Kompakt / form | `--content-width-compact` | 360px | `/giris` |
 | Okuma akışı | `--content-width-reading` | 640px | hero + arama sütunu, yasal sayfalar |
 | Karşılaştırma | `--content-width-comparison` | 720px | `/urun/<slug>`, `/yonetim/eslestirme` |
-| Standart | `--content-width-standard` | 960px | tablo/yönetim, bölüm içeriği |
+| Standart | `--content-width-standard` | 960px | tablo/yönetim, bölüm içeriği, sohbet sütunu (0278) |
 | Geniş | `--content-width-wide` | 1280px | ana sayfa bölümleri, keşif ızgarası |
 
 Genişlik `Container` ilkeliyle uygulanır (`packages/ui/src/Container.tsx`);

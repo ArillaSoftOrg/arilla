@@ -65,11 +65,11 @@ interface GridItem {
 
 /**
  * Sohbet kart görselinin ekrandaki genişliği (karar 0166; `sohbet.module.css`
- * `.chat` max 68rem + `.resultGrid` 2/3 sütun @720). Ölçüm: 390->147, 720->185,
- * 1024->281, 1280+->323 px. Izgara değişirse güncellenir.
+ * `.chat` 960px (`--content-width-standard`), karar 0280: 2 sütun, 53rem ve üstünde 3; 14px boşluk,
+ * gutter 16/24/32). Ölçüm: 390->172, 768->329, 848->257, 1024+->311 px. Izgara değişirse güncellenir.
  */
 const CHAT_GRID_IMAGE_SIZES =
-  "(min-width: 1152px) 242px, (min-width: 1024px) calc((100vw - 200px) / 4), (min-width: 720px) calc((100vw - 180px) / 4), calc(50vw - 48px)";
+  "(min-width: 1024px) 311px, (min-width: 848px) calc((100vw - 76px) / 3), (min-width: 640px) calc((100vw - 62px) / 2), calc((100vw - 46px) / 2)";
 
 /**
  * Kart fiyatı (`cardPriceProps`). Karar 0202 (`CHAT_UX_V2`): fiyatı olmayan ürünün kartında "—"
@@ -125,7 +125,7 @@ export function ChatResultGrid({
     const rest = cards.slice(COMMENTARY_HEAD_COUNT);
     return (
       <>
-        <MasonryGrid variant="fluid" labelledBy={labelledBy}>
+        <MasonryGrid variant="chat" labelledBy={labelledBy}>
           {head}
           {rest.length === 0 ? extra : null}
         </MasonryGrid>
@@ -144,7 +144,7 @@ export function ChatResultGrid({
     );
   }
   return (
-    <MasonryGrid variant="fluid" labelledBy={labelledBy}>
+    <MasonryGrid variant="chat" labelledBy={labelledBy}>
       {cards}
       {extra}
     </MasonryGrid>
