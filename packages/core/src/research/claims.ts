@@ -341,7 +341,8 @@ export function validateClaims(
     claims.push({
       sourceId: source.id,
       entity,
-      attribute: fold(draft.attribute).slice(0, 60),
+      // Ekranda görünür: Türkçe "ı" korunur (eşleştirme anahtarı ayrıca katlar).
+      attribute: draft.attribute.toLocaleLowerCase("tr").replace(/\s+/g, " ").trim().slice(0, 60),
       value: draft.value.trim().slice(0, 120),
       quote: draft.quote.trim(),
       kind: draft.kind === "opinion" ? "opinion" : "spec",

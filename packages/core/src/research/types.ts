@@ -112,8 +112,11 @@ export interface ReportSentence {
 }
 
 export interface ResearchReport {
+  /** Kapsamlı cevabın ana başlığı; eski koşularda ve kısa cevaplarda yok. */
+  title?: string;
   verdict: ReportSentence[];
-  sections: { title: string; sentences: ReportSentence[] }[];
+  /** `sub`: alt başlık; `list`: cümleler madde madde. */
+  sections: { title: string; sub?: boolean; list?: boolean; sentences: ReportSentence[] }[];
   unknowns: string[];
   table: {
     attribute: string;

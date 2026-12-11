@@ -17,14 +17,14 @@ export const RESEARCH_COPY = {
   comparing: "Bilgileri karşılaştırıp cevabı yazıyorum",
   checking: "Cevabı kaynaklarla denetliyorum",
   criteria: (list: string) => `Bakacaklarım: ${list}`,
-  unknowns: "Doğrulayamadıklarım",
   sources: "Kaynaklar",
-  catalog: "Kataloğumuzda",
-  notInCatalog: (entity: string) => `${entity} için kataloğumuzda tam eşleşen ürün yok.`,
-  notInBudget: (entity: string) => `${entity} için bütçen içinde tam eşleşen ürün yok.`,
-  inference: "Yapay zekâ değerlendirmesi",
-  inferenceLegend: "işaretli cümleler kaynaklardan çıkarılan yapay zekâ değerlendirmesidir.",
-  note: "Teknik bilgiler yukarıdaki kaynaklardan alındı; fiyatlar yalnız kataloğumuzdandır.",
+  purchase: "Satın alma seçenekleri",
+  /** `names` boşsa söz edilen modellerin tamamıdır. */
+  noOffer: (names: string | null, count: number) =>
+    `${names ? `${names} için` : count > 1 ? "Bu modeller için" : "Bu model için"} şu anda doğrulanmış bir satış bağlantısı bulunmuyor.`,
+  overBudget: (names: string | null, count: number) =>
+    `${names ? `${names} için` : count > 1 ? "Bu modeller için" : "Bu model için"} bulduğum satış seçenekleri bütçenin üzerinde.`,
+  supports: (list: string) => `Dayanak: ${list}`,
   failed: "Araştırmayı tamamlayamadım. İstersen sorunu yeniden yaz.",
   /** Bilinen nedenler; diğerleri genel cümleyi alır. */
   failures: {

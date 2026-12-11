@@ -1218,74 +1218,68 @@ a.tabActive:hover {
   }
 }
 
-/* Karar 0273: mesaj altı araştırma cevabı. */
+/* Karar 0273/0277: mesaj altı araştırma cevabı. Okuma hiyerarşisi: 24 / 20 / 18 / 16 / 14. */
 .research {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
   min-width: 0;
   max-width: 44rem;
-  line-height: var(--line-height-body);
+  font-size: var(--text-body);
+  line-height: 1.7;
   overflow-wrap: anywhere;
+}
+
+.research p {
+  margin: 0;
+}
+
+.research strong {
+  font-weight: var(--font-weight-semibold);
 }
 
 .researchLead {
   margin: 0;
 }
 
-.researchVerdict {
-  margin: 0;
-  font-size: var(--text-body-lg);
+.researchSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
 }
 
-.researchText {
+.researchTitle,
+.researchHeading,
+.researchSubheading {
   margin: 0;
-}
-
-.researchHeading {
-  margin: var(--space-2) 0 var(--space-2);
-  font-size: var(--text-body-lg);
   font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-heading);
 }
 
-.researchMark {
-  margin-left: var(--space-1);
-  color: var(--ink-muted);
-  font-size: var(--text-meta);
+.researchTitle {
+  font-size: var(--font-size-lg);
 }
 
-.researchRef {
-  display: inline-block;
-  min-width: 1.25rem;
-  margin-left: var(--space-1);
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--ink-secondary);
-  font-size: var(--text-meta);
-  line-height: 1.25rem;
-  text-align: center;
-  text-decoration: none;
-  vertical-align: 0.15em;
+.researchHeading {
+  margin-top: var(--space-4);
+  font-size: var(--text-h3);
 }
 
-.researchRef:hover {
-  background: var(--surface-hover);
-  color: var(--ink);
+.researchSubheading {
+  font-size: var(--text-body-lg);
 }
 
-.researchRef:focus-visible,
 .researchDetails summary:focus-visible,
+.researchScroll:focus-visible,
+.researchSources a:focus-visible,
 .researchStop:focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
 
 .researchDetails {
-  border: var(--border-width) solid var(--line);
-  border-radius: var(--radius-md);
-  padding: 0 var(--space-3);
+  min-width: 0;
 }
 
 .researchDetails summary {
@@ -1299,7 +1293,7 @@ a.tabActive:hover {
 }
 
 .researchDetails[open] {
-  padding-bottom: var(--space-3);
+  padding-bottom: var(--space-2);
 }
 
 .researchSteps {
@@ -1348,27 +1342,42 @@ a.tabActive:hover {
   flex-direction: column;
   gap: var(--space-2);
   margin: 0;
-  padding-left: var(--space-4);
+  padding-left: var(--space-6);
 }
 
 .researchSources {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-4);
   margin: 0;
   padding: 0;
   font-size: var(--text-small);
+  line-height: var(--line-height-normal);
   list-style: none;
 }
 
 .researchSources li {
   display: flex;
-  gap: var(--space-2);
+  gap: var(--space-3);
+  min-width: 0;
 }
 
-.researchSourceNumber {
-  min-width: 1.25rem;
-  color: var(--ink-muted);
+.researchSources a {
+  display: block;
+  color: var(--ink);
+}
+
+.researchSourceIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--space-6);
+  height: var(--space-6);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink-secondary);
+  font-size: var(--text-meta);
+  font-weight: var(--font-weight-semibold);
 }
 
 .researchSourceMeta {

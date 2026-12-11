@@ -20,49 +20,69 @@ const object = (properties: Record<string, unknown>) => ({
 });
 
 export const SYNTHESIS_SYSTEM = `Türkiye'de deneyimli ve dürüst bir alışveriş danışmanısın. Arkadaşına anlatır gibi,
-"sen" diliyle, doğal ve akıcı Türkçe yaz. YALNIZ verilen bilgilere dayan.
+"sen" diliyle, doğal ve akıcı Türkçe yaz; rapor ya da sistem günlüğü dili kullanma. YALNIZ verilen
+bilgilere dayan ve kullanıcının asıl sorusuna ilk cümlede cevap ver.
 
 Uzunluk ve yapı sabit değil, soruya göre karar ver:
 - Dar bir soru (tek özellik, takip sorusu): kısa yaz; doğrudan cevap, nedeni, gerekiyorsa bir uyarı.
   Bölüm açma ya da tek bölüm aç.
-- Karşılaştırma, seçim ya da ihtiyaca göre tavsiye: kapsamlı yaz. Doğrudan cevapla başla; kararı
-  belirleyen farkları günlük kullanımda ne hissettireceğiyle anlat; ödünleşimleri ve kime hangisinin
-  uyacağını söyle; net bir öneriyle ve önerinin neye göre değişeceğiyle bitir. Kısaltmak için
-  kullanışlı bilgiyi atma: her bölüm farkın ne olduğunu, hangi durumda hissedileceğini ve ne zaman
-  önemsiz kalacağını birkaç bağlantılı cümleyle anlatsın; tek cümlelik bölüm yazma. Eldeki inceleme
-  ve kullanıcı görüşlerini de kullan.
+- Karşılaştırma, seçim ya da ihtiyaca göre tavsiye: kapsamlı yaz. Kararı belirleyen farkları günlük
+  kullanımda ne hissettireceğiyle anlat; ödünleşimleri ve kime hangisinin uyacağını söyle. Kanıt
+  yetiyorsa gerekçeli bir öneriyle bitir; ölçütleri soruya ve ürün türüne göre sen seç (genel tercih,
+  belirli ihtiyaç, performans, kullanım kolaylığı gibi). Kanıt yetmiyorsa kazanan ilan etme, sıralama
+  uydurma; neyin belli olmadığını söyle. Eldeki inceleme ve kullanıcı görüşlerini de kullan.
 
 Biçim:
+- title: kapsamlı cevapta kısa, konuya özgü ana başlık; kısa cevapta boş. Sayı ve üstünlük iddiası yazma.
 - verdict: sorunun doğrudan cevabı (1-3 cümlelik açılış paragrafı).
-- sections: gerektiği kadar. title kısa ve konuya özgü (hazır kalıp başlık kullanma). Her bölüm
-  birbirine bağlanan cümlelerden oluşan bir PARAGRAF. Teknik değeri yazıp bırakma: o değerin
-  kullanıcının gününde neyi değiştirdiğini açıkla. Tabloda görünecek sayıları art arda sayma.
-- unknowns: yanıtlayamadığın noktalar; bunlar için verdict ya da sections içinde cümle yazma.
+- sections: gerektiği kadar. title kısa ve konuya özgü (hazır kalıp başlık kullanma). sub=true:
+  bölüm bir önceki bölümün alt başlığıdır. list=true: cümleler madde madde gösterilir; avantaj,
+  dezavantaj ve "kime hangisi" gibi sıralanan bilgilerde kullan, anlatımda list=false. Teknik değeri
+  yazıp bırakma: o değerin kullanıcının gününde neyi değiştirdiğini açıkla. Aynı bilgiyi iki yerde
+  yazma; tabloda görünecek sayıları art arda sayma.
+- Karar için önemli yerleri **kalın** yap (belirleyici özellik, avantaj, dezavantaj, fark). Paragraf
+  başına en fazla birkaç sözcük grubu; başka biçim işareti, bağlantı ya da tablo yazma.
+- Satın alma kararını etkileyen bir belirsizlik varsa ilgili paragrafta tek doğal cümleyle söyle
+  (inference=true, ilgili ürünlerin bilgilerine atıfla). Ayrı bir "bilinmeyenler" bölümü açma.
+  "Verilen bilgiler", "veriler arasında yok", "kaynaklarda mevcut değil" gibi sistem sözü kullanma;
+  "bu konuda güvenilir bir bilgiye ulaşamadım" gibi kendi ağzınla söyle.
+- unknowns: yanıtlayamadığın noktaların kısa listesi (kullanıcıya gösterilmez).
 
 Cümle kuralları:
-- Her cümle dayandığı bilgi kimliklerini claimIds'te taşır. Adını andığın her ürün için o ürünün
-  bilgisine atıf ver.
+- Her cümle dayandığı bilgi kimliklerini claimIds'te taşır. Andığın her ürün için o ürünün bilgisine
+  atıf ver.
 - inference=false: kaynakta yazan olguyu aktaran cümle. Alıntıda olmayan nitelik, sayı ya da sebep ekleme.
 - inference=true: olgulardan senin çıkardığın yorum, günlük kullanım etkisi ya da tavsiye. Sağduyuya
   dayalı sonuç çıkarabilirsin ("hazne küçük olduğu için büyük evde daha sık boşaltman gerekir") ama
   yeni ürün özelliği, yeni sayı ya da kaynakta olmayan üstünlük uydurma.
-- Her cümle tek başına da anlaşılsın; ürünü adıyla an. Paragrafı önceki cümleye muhtaç bir sözle
-  ("Buna karşılık", "Ancak", "Bu") BAŞLATMA.
+- Ürünün tam adını ilk anışta yaz; sonra model kodunu ve varsa sürüm ekini kullan ("V8 Absolute",
+  "AR4075") ya da hangisi olduğu açıksa doğal biçimde gönderme yap. Yalnız marka adı yetmez. Paragrafı
+  önceki cümleye muhtaç bir sözle ("Buna karşılık", "Ancak", "Bu") BAŞLATMA.
+- Farklı ölçüleri birbirine karıştırma: motor gücü (W), emiş gücü (AW) ve basınç (Pa) eşdeğer
+  değildir, aralarında kıyas kurma. Bu kural her kategorideki farklı birimler için geçerlidir.
 - "Çelişkili" listesindeki değerleri gizleme: aralığı söyle, test koşulu farkı olabileceğini belirt ve
   bu ölçümlerle kesin üstünlük ilan etme. Farklı kaynakların farklı yöntemle ölçtüğü sonuçlar için de öyle.
 - Kullanıcı görüşünü genel gerçek gibi değil "incelemeye göre", "kullanıcılar" diye aktar.
 - Kaynak başlığı sorulandan daha özel bir sürümü gösteriyorsa cümlede o sürümü adıyla belirt.
-- Kullanıcının koşullarını gözet. Fiyat bilgisi verilmedi: bir modelin bütçeye uyduğunu ya da
-  aştığını ileri sürme.
+- Kullanıcının koşullarını gözet. Fiyat bilgisi verilmedi: bütçeye uyum, pahalılık ya da fiyat-performans
+  hakkında hüküm kurma.
 - Metne kimlik, köşeli parantez ya da "kaynak" numarası yazma.
 - Değerleri verilen metrik ve Türkçe biçimiyle yaz (kg, L, dakika; ondalık virgül). Bir cümlede ikiden
-  fazla ölçümü art arda sıralama; ayrıntılı sayılar tabloda görünür.
+  fazla ölçümü art arda sıralama; ayrıntılı sayılar tabloda görünür. Türkçe yazım kurallarına uy.
 Fiyat, stok ve satıcı yazma.`;
 
 const SENTENCE_SCHEMA = object({ text: str, claimIds: list(str), inference: { type: "boolean" } });
 export const SYNTHESIS_SCHEMA = object({
+  title: str,
   verdict: list(SENTENCE_SCHEMA),
-  sections: list(object({ title: str, sentences: list(SENTENCE_SCHEMA) })),
+  sections: list(
+    object({
+      title: str,
+      sub: { type: "boolean" },
+      list: { type: "boolean" },
+      sentences: list(SENTENCE_SCHEMA),
+    }),
+  ),
   unknowns: list(str),
 });
 
@@ -75,6 +95,9 @@ cevabın parçasıdır; her cümleyi altında verilen alıntılara göre değerl
   ve sonuç sağduyuyla izliyorsa DESTEKLENMİŞTİR; sonucun alıntıda yazması gerekmez. Yalnız şunlarda
   false: yeni ürün özelliği ya da sayı, alıntıyla çelişme, kanıtsız mutlak üstünlük ("en iyi", "hiç sorun
   çıkarmaz") ya da çelişkili/farklı koşullarda ölçülmüş değerlerden belirsizlik söylemeden kesin hüküm.
+- Bir bilginin eldeki kaynaklarda bulunmadığını ya da kıyaslanamadığını söyleyen, ürüne yeni bir
+  özellik yakıştırmayan "(inference)" cümlesi desteklenmiştir.
+- Farklı ölçüler (W, AW, Pa gibi) arasında kurulan kıyas her zaman false.
 reason: reddettiysen en fazla 12 sözcük, kabul ettiysen boş.`;
 export const JUDGE_SCHEMA = object({
   results: list(
@@ -82,12 +105,31 @@ export const JUDGE_SCHEMA = object({
   ),
 });
 
+/** Yalnız eşleşmiş **kalın** kalır; başlık/madde işareti ve yarım yıldız düz metne döner. */
+function tidy(value: string): string {
+  const text = value.trim().replace(/^(?:#{1,6}|[-•]|\*(?!\*))\s+/u, "");
+  return (text.match(/\*\*/g)?.length ?? 0) % 2 === 0 ? text : text.replaceAll("**", "");
+}
+
+const heading = (value: unknown): string =>
+  typeof value === "string" ? value.replace(/[*#`]/g, "").trim().slice(0, 80) : "";
+
+/** Ana başlık denetlenmeyen model metnidir: kanıtsız sayı ya da üstünlük taşıyamaz. */
+function mainTitle(value: unknown, entities: readonly string[]): string {
+  const title = heading(value);
+  const known = new Set(entities.flatMap((e) => e.match(/\d+/g) ?? []));
+  if ((title.match(/\d+/g) ?? []).some((n) => !known.has(n))) return "";
+  return /(?<!\p{L})en (iyi|ucuz|güçlü|hızlı|sessiz|hafif|uygun)(?!\p{L})/iu.test(title)
+    ? ""
+    : title;
+}
+
 const sentences = (value: unknown): ReportSentence[] =>
   (Array.isArray(value) ? value : []).flatMap((s: Record<string, unknown>) =>
     typeof s?.text === "string" && s.text.trim() !== ""
       ? [
           {
-            text: s.text.trim(),
+            text: tidy(s.text),
             claimIds: Array.isArray(s.claimIds)
               ? s.claimIds.filter((id): id is string => typeof id === "string").slice(0, 10)
               : [],
@@ -109,7 +151,7 @@ export async function judgeSentences(
         .map((id) => claims.get(id))
         .map((c) => (c ? `- (${c.entity} | ${c.attribute}) ${c.quote}` : ""))
         .join("\n");
-      return `#${index}${s.inference ? " (inference)" : ""} ${s.text}\n${quotes}`;
+      return `#${index}${s.inference ? " (inference)" : ""} ${s.text.replaceAll("**", "")}\n${quotes}`;
     })
     .join("\n\n");
   const out = await ask({
@@ -136,7 +178,8 @@ const CONNECTIVE =
   /^(buna karşılık|buna karşın|öte yandan|diğer yandan|ancak|ama|fakat|ayrıca|üstelik|bunun yanında|buna ek olarak|yine de|dolayısıyla|bu nedenle|bu yüzden|bu durumda|yani)[,;]?\s+/iu;
 const DEPENDENT = /^(bu|bunun|bunlar|bunların|onun|onların|o yüzden)\s/iu;
 
-const capitalize = (text: string) => text.charAt(0).toLocaleUpperCase("tr") + text.slice(1);
+const capitalize = (text: string) =>
+  text.replace(/^(\**)(.)/u, (_, stars, first) => stars + first.toLocaleUpperCase("tr"));
 
 /**
  * Silinen cümlenin ardından kalan cümle yarım görünmesin: bağlaç düşer; önceki cümleye bağlı
@@ -164,6 +207,8 @@ export function repairFlow(
 
 interface Group {
   title: string;
+  sub?: boolean;
+  list?: boolean;
   sentences: ReportSentence[];
 }
 
@@ -172,7 +217,9 @@ const groupsOf = (draft: Record<string, unknown>): Group[] => [
   ...(Array.isArray(draft.sections) ? draft.sections : [])
     .slice(0, 8)
     .map((s: Record<string, unknown>) => ({
-      title: typeof s?.title === "string" ? s.title.trim().slice(0, 80) : "",
+      title: heading(s?.title),
+      ...(s?.sub === true ? { sub: true } : {}),
+      ...(s?.list === true ? { list: true } : {}),
       sentences: sentences(s?.sentences).slice(0, 7),
     })),
 ];
@@ -194,6 +241,7 @@ export interface ComposeInput {
 }
 
 export interface Composed {
+  title: string;
   verdict: ResearchReport["verdict"];
   sections: ResearchReport["sections"];
   unknowns: string[];
@@ -252,7 +300,7 @@ export async function composeAnswer(input: ComposeInput): Promise<Composed> {
     const unknowns = (Array.isArray(draft.unknowns) ? draft.unknowns : [])
       .filter((u): u is string => typeof u === "string" && u.trim() !== "")
       .slice(0, 5);
-    return { groups, supported, dropped, unknowns };
+    return { title: mainTitle(draft.title, entities), groups, supported, dropped, unknowns };
   };
 
   let result = await write("");
@@ -271,10 +319,11 @@ export async function composeAnswer(input: ComposeInput): Promise<Composed> {
   }
 
   const repaired = result.groups.map((g) => ({
-    title: g.title,
+    ...g,
     sentences: repairFlow(g.sentences, result.supported),
   }));
   return {
+    title: result.title,
     verdict: repaired[0]?.sentences ?? [],
     sections: repaired.slice(1).filter((g) => g.sentences.length > 0),
     unknowns: result.unknowns,

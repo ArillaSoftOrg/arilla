@@ -358,6 +358,7 @@ export async function runResearch(
         stats.droppedSentences[reason] = (stats.droppedSentences[reason] ?? 0) + 1;
         if (stats.droppedSamples.length < 8) stats.droppedSamples.push(sentence);
       }
+      if (answer.title) report.title = answer.title;
       report.verdict = answer.verdict;
       report.sections = answer.sections;
       report.unknowns = answer.unknowns;
