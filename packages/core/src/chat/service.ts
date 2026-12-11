@@ -23,6 +23,8 @@ import {
   type Database,
 } from "@arilla/db";
 import { and, asc, desc, eq, gte, isNull, lt, lte, or, sql } from "drizzle-orm";
+import { buildLedger, hasDelegated } from "../clarification/ledger.ts";
+import { ledgerEventsFromMessages } from "../clarification/ledger-events.ts";
 import {
   chatTurnFailureLog,
   failureFromChatTurn,
@@ -69,7 +71,13 @@ import {
   findAnswerSnapshot,
   parseAnswerReferences,
 } from "./answer-refs.ts";
-import { clarifyGateLog, clarifyPolicyMode, gateTurn, loadFacetProfile } from "./clarify-gate.ts";
+import {
+  clarifyGateLog,
+  clarifyPolicyMode,
+  gateTurn,
+  loadFacetProfile,
+  loadIntentFacetProfile,
+} from "./clarify-gate.ts";
 import { COMPARISON_HISTORY } from "./compare-context.ts";
 import { hasModel, parseComparison } from "./compare-intent.ts";
 import { comparisonOptions } from "./compare-routing.ts";
@@ -121,6 +129,7 @@ import {
 import { type ChatLinkPayload, parseChatLinkPayload } from "./link.ts";
 import { planLinkTurn } from "./link-turn.ts";
 import { recordTurnMetric, stageMsFromTimings, tokenTotals } from "./metrics.ts";
+import { clarifyV2Mode, type DirectorAsk, decideNextStep, nextStepLog } from "./next-step.ts";
 import {
   directTurn,
   planResearchTurn,
@@ -1814,7 +1823,12 @@ async function runPendingTurn(
     }
 
     // Plan F2 netlestirme kapisi (`CHAT_CLARIFY_POLICY`): ek model cagrisi yok; hata olursa model turu aynen.
-    const policyMode = clarifyPolicyMode();
+    // Karar 0283: `CHAT_CLARIFY_V2=on` iken tek karar noktasi (`decideNextStep`) bu kapinin yerini
+    // alir; `shadow`da eski kapi calisir, yeni karar yalniz izlenir.
+    const v2Mode = clarifyV2Mode();
+    const policyMode = v2Mode === "on" ? "off" : clarifyPolicyMode();
+    const ledger = v2Mode === "off" ? null : buildLedger(ledgerEventsFromMessages(view.messages));
+    let directorAsk: (DirectorAsk & { intent: SearchIntent | null }) | null = null;
     if (policyMode !== "off" && outcome.kind === "turn") {
       try {
         const path =
@@ -1856,11 +1870,23 @@ async function runPendingTurn(
           userId: input.userId,
           conversationId: claimed.id,
           text: candidate.text,
-          context: researchContext(request, understood ?? view.currentIntent, shown),
+          context: researchContext(
+            request,
+            understood ?? view.currentIntent,
+            shown,
+            ledger !== null && hasDelegated(ledger),
+          ),
         },
         input.researchRuntime,
       );
-      if (directive?.action === "clarify") {
+      if (directive?.action === "clarify" && v2Mode === "on") {
+        // Tek karar noktasi: yonlendiricinin sorusu aday olur, tek basina sorulmaz.
+        directorAsk = {
+          message: directive.clarify,
+          question: researchQuestionCard(directive),
+          intent: understood,
+        };
+      } else if (directive?.action === "clarify") {
         researchAsk = {
           message: directive.clarify,
           question: researchQuestionCard(directive),
@@ -1878,6 +1904,36 @@ async function runPendingTurn(
         };
       } else if (!directive && candidate.direct) {
         research = { question: candidate.text, floor: candidate.floor, directive: null };
+      }
+    }
+
+    // Karar 0283: tek karar noktasi. Arastirma karari verildiyse soru sorulmaz (bilgi yeterli).
+    if (ledger && !research && outcome.kind === "turn" && outcome.turn.action !== "answer") {
+      try {
+        const turn = outcome.turn;
+        const target =
+          turn.action === "search"
+            ? mergeSearchIntent(view.currentIntent, turn.intent)
+            : view.currentIntent;
+        const profile = target ? await loadIntentFacetProfile(db, target) : null;
+        const step = decideNextStep({ turn, request, profile, ledger, director: directorAsk });
+        console.info(nextStepLog(v2Mode, turn, step));
+        if (v2Mode === "on") {
+          if (step.ask && step.source === "director" && directorAsk) {
+            researchAsk = {
+              message: directorAsk.message,
+              question: directorAsk.question,
+              intent: directorAsk.intent,
+            };
+          } else if (step.turn !== turn) {
+            outcome = { ...outcome, turn: step.turn, source: "fallback" };
+          }
+        }
+      } catch (error) {
+        console.error(
+          "[sohbet] clarify v2 unavailable",
+          error instanceof Error ? error.name : "unknown",
+        );
       }
     }
 

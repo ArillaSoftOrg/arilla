@@ -5,14 +5,11 @@
  */
 import { gateTurn } from "../../chat/clarify-gate.ts";
 import type { SearchIntent } from "../../chat/contract.ts";
-import {
-  type ClarifyQuestion,
-  type ModelTurn,
-  SUGGESTED_FACETS,
-  type SuggestedFacet,
-} from "../../chat/contract.ts";
+import { type ClarifyQuestion, type ModelTurn, SUGGESTED_FACETS } from "../../chat/contract.ts";
 import { mergeSearchIntent } from "../../chat/intent.ts";
 import type { InterpretRequest, TranscriptMessage } from "../../chat/interpreter.ts";
+import { decideNextStep } from "../../chat/next-step.ts";
+import { buildLedger, type LedgerEvent } from "../ledger.ts";
 import type { FacetProfileView } from "../policy.ts";
 import {
   canonicalFacet,
@@ -27,6 +24,8 @@ export interface ReplayContext {
   request: InterpretRequest;
   /** Bu konuda daha once SORULAN facet'ler (kanonik). */
   askedFacets: readonly string[];
+  /** Konusmadan turetilen tercih defteri olaylari (bu turun kullanici cevabi dahil). */
+  events: readonly LedgerEvent[];
 }
 
 /** Karar: bu turda sorulan facet (kanonik) ya da `null` (arama). */
@@ -50,6 +49,10 @@ const questionOf = (model: ScenarioModel): ClarifyQuestion | null =>
         id: model.question.facet,
         title: "?",
         options: model.question.options.map((label) => ({ label, value: label })),
+        facet: model.question.facet,
+        ...(model.question.importance === undefined
+          ? {}
+          : { importance: model.question.importance }),
         allowCustomAnswer: true,
         skippable: true,
       }
@@ -62,10 +65,7 @@ export function modelTurnOf(model: ScenarioModel, text: string): ModelTurn {
   }
   const intent = model.intent;
   const facet = model.question?.facet;
-  const suggested =
-    question && facet && (SUGGESTED_FACETS as readonly string[]).includes(facet)
-      ? { facet: facet as SuggestedFacet, question }
-      : null;
+  const suggested = question && facet ? { facet, question } : null;
   return {
     action: "search",
     message: "Arıyorum.",
@@ -84,12 +84,44 @@ export function modelTurnOf(model: ScenarioModel, text: string): ModelTurn {
 }
 
 /** Bugunku davranis: yorumlayici sinirlari + netlestirme kapisi (`CHAT_CLARIFY_POLICY=on`). */
-export const baselineDecide: Decide = ({ model, request }) => {
+export const baselineDecide: Decide = ({ model: raw, request }) => {
+  // Bugunku kapi yalniz bes bilinen facet adini kabul eder (sozlesme v2 oncesi davranis).
+  const model: ModelTurn =
+    raw.action === "search" &&
+    raw.suggestedQuestion &&
+    !(SUGGESTED_FACETS as readonly string[]).includes(raw.suggestedQuestion.facet)
+      ? { ...raw, suggestedQuestion: undefined }
+      : raw;
   // Yorumlayicinin sert sinirlari: art arda 2 soru ya da atlama sonrasi model sorusu arama olur.
   const limited = request.clarifyCount >= 2 || request.input.kind === "skip";
   const gated = gateTurn({ turn: model, request, profile: REPLAY_PROFILE, mode: "on" });
   if (gated.turn.action !== "clarify" || limited) return null;
   return canonicalFacet(gated.turn.question.id);
+};
+
+/** Yeni tek karar noktasi (karar 0283). Yorumlayici sinirlari ayni sekilde once uygulanir. */
+export const v2Decide: Decide = ({ model: raw, request, events }) => {
+  const limited = request.clarifyCount >= 2 || request.input.kind === "skip";
+  const model: ModelTurn =
+    raw.action === "clarify" && limited
+      ? {
+          action: "search",
+          message: "Arıyorum.",
+          intent: {
+            reset: false,
+            clear: false,
+            remove: [],
+            query: request.currentIntent?.query ?? "",
+          },
+        }
+      : raw;
+  const step = decideNextStep({
+    turn: model,
+    request,
+    profile: REPLAY_PROFILE,
+    ledger: buildLedger(events),
+  });
+  return step.ask ? canonicalFacet(step.facet) : null;
 };
 
 export interface TurnResult {
@@ -104,6 +136,8 @@ export function replay(scenarios: readonly Scenario[], decide: Decide): TurnResu
   const out: TurnResult[] = [];
   for (const scenario of scenarios) {
     const askedFacets: string[] = [];
+    const events: LedgerEvent[] = [];
+    const askedSets: Record<string, string[][]> = {};
     let trailing = 0;
     let current: SearchIntent | null = null;
     const messages: TranscriptMessage[] = [];
@@ -113,13 +147,16 @@ export function replay(scenarios: readonly Scenario[], decide: Decide): TurnResu
           ? turn.user.text
           : turn.user.kind === "option"
             ? turn.user.label
-            : "(atla)";
+            : turn.user.kind === "delegate"
+              ? "Fark etmez"
+              : "(atla)";
       const model = modelTurnOf(turn.model, text);
       if (
         model.action === "search" &&
         (model.intent.reset || model.intent.relation === "new_independent")
       ) {
         askedFacets.length = 0;
+        for (const key of Object.keys(askedSets)) delete askedSets[key];
         trailing = 0;
       }
       const input: InterpretRequest["input"] =
@@ -129,6 +166,11 @@ export function replay(scenarios: readonly Scenario[], decide: Decide): TurnResu
             ? { kind: "option", questionId: turn.user.facet, value: text, label: text }
             : { kind: "text", text };
       messages.push({ role: "user", kind: input.kind, text });
+      events.push({
+        type: "answer",
+        kind: turn.user.kind === "skip" ? "skip" : turn.user.kind === "text" ? "text" : "option",
+        text: turn.user.kind === "skip" ? "" : text,
+      });
       const request: InterpretRequest = {
         messages: [...messages],
         currentIntent: current,
@@ -136,18 +178,46 @@ export function replay(scenarios: readonly Scenario[], decide: Decide): TurnResu
         clarifyCount: trailing,
         input,
       };
-      const actual = decide({ turn, model, request, askedFacets: [...askedFacets] });
+      const actual = decide({
+        turn,
+        model,
+        request,
+        askedFacets: [...askedFacets],
+        events: [...events],
+      });
       const expected = turn.expect.ask === null ? null : canonicalFacet(turn.expect.ask);
+      const accepted = new Set((turn.expect.alt ?? []).map(canonicalFacet));
       let kind: TurnResult["kind"] = "ok";
-      if (actual !== null && actual === askedFacets.at(-1) && askedFacets.includes(actual))
-        kind = "repeat";
-      else if (actual !== null && askedFacets.includes(actual)) kind = "repeat";
+      const currentOptions =
+        turn.model.question && canonicalFacet(turn.model.question.facet) === actual
+          ? turn.model.question.options
+          : [];
+      // Gercek tekrar: ayni facet, ayni (ortusen) secenekler. Daha derin asama tekrar degildir.
+      const sameQuestion = (askedSets[actual ?? ""] ?? []).some(
+        (set) =>
+          set.length === 0 ||
+          currentOptions.length === 0 ||
+          set.filter((label) => currentOptions.includes(label)).length /
+            Math.min(set.length, currentOptions.length) >=
+            0.5,
+      );
+      if (actual !== null && askedFacets.includes(actual) && sameQuestion) kind = "repeat";
+      else if (actual !== null && accepted.has(actual)) kind = "ok";
       else if (actual !== null && expected === null) kind = "unnecessary";
       else if (actual === null && expected !== null) kind = "missed";
       else if (actual !== null && expected !== null && actual !== expected) kind = "wrong_facet";
       out.push({ scenario: scenario.id, index, expected, actual, kind });
       if (model.action === "search") current = mergeSearchIntent(current, model.intent);
+      if (model.action === "search" && model.intent.relation === "new_independent") {
+        events.push({ type: "topic_reset" });
+      }
       if (actual) {
+        const asked =
+          turn.model.question && canonicalFacet(turn.model.question.facet) === actual
+            ? turn.model.question.options
+            : [];
+        events.push({ type: "asked", facet: actual, options: asked });
+        askedSets[actual] = [...(askedSets[actual] ?? []), [...asked]];
         askedFacets.push(actual);
         trailing += 1;
         messages.push({ role: "assistant", kind: "clarify", text: actual });

@@ -18,6 +18,8 @@ export function researchContext(
   request: InterpretRequest,
   intent: SearchIntent | null,
   products: readonly string[] = [],
+  /** Karar 0283: kullanici secimi yapay zekaya birakti; yonlendirici bu konuda soru sormaz. */
+  delegated = false,
 ): ResearchContext {
   const shown = products.slice(0, 6);
   return {
@@ -43,7 +45,7 @@ export function researchContext(
       : {}),
     ...(shown.length > 0 ? { shown } : {}),
     asked: request.clarifyCount,
-    skipped: request.input.kind === "skip",
+    skipped: request.input.kind === "skip" || delegated,
   };
 }
 

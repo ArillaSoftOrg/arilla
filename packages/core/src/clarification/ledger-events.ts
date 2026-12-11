@@ -21,7 +21,7 @@ export type LedgerMessage =
       question: {
         id: string;
         facet?: string | null;
-        options?: readonly { value: string; any?: boolean }[];
+        options?: readonly { value: string; label?: string; any?: boolean }[];
       } | null;
     }
   | {
@@ -75,6 +75,7 @@ export function ledgerEventsFromMessages(messages: readonly LedgerMessage[]): Le
       events.push({
         type: "asked",
         facet: message.question?.facet ?? message.question?.id ?? null,
+        options: (message.question?.options ?? []).map((option) => option.label ?? option.value),
       });
       continue;
     }

@@ -7,8 +7,11 @@
 import { canonicalFacet } from "./facets.ts";
 
 export type LedgerEvent =
-  /** Asistan bir soru sordu; facet bilinmiyorsa `null` (acik uclu ya da eski kayit). */
-  | { type: "asked"; facet: string | null }
+  /**
+   * Asistan bir soru sordu; facet bilinmiyorsa `null` (acik uclu ya da eski kayit). `options`:
+   * secenek etiketleri; ayni facet'in DAHA DERIN bir sorusu ile gercek tekrari ayirt etmek icin.
+   */
+  | { type: "asked"; facet: string | null; options?: readonly string[] }
   /** Kullanici bekleyen soruyu cevapladi: secenek, serbest metin ya da atlama. */
   | {
       type: "answer";
@@ -28,6 +31,8 @@ export interface Ledger {
   delegated: string[];
   /** Cevaplanmamis, bekleyen soru (kanonik facet) ya da `null`. */
   pending: string | null;
+  /** Facet basina sorulan soru secenek kumeleri (katlanmis etiketler). */
+  askedOptions: Record<string, string[][]>;
 }
 
 export const emptyLedger = (): Ledger => ({
@@ -36,6 +41,7 @@ export const emptyLedger = (): Ledger => ({
   skipped: [],
   delegated: [],
   pending: null,
+  askedOptions: {},
 });
 
 /** "Fark etmez", "sen sec" gibi karari yapay zekaya birakan ifadeler (normalize metinde). */
@@ -87,10 +93,17 @@ export function applyLedgerEvent(ledger: Ledger, event: LedgerEvent): Ledger {
     skipped: [...ledger.skipped],
     delegated: [...ledger.delegated],
     pending: ledger.pending,
+    askedOptions: { ...ledger.askedOptions },
   };
   if (event.type === "asked") {
     const facet = event.facet ? canonicalFacet(event.facet) : null;
-    if (facet) add(next.asked, facet);
+    if (facet) {
+      add(next.asked, facet);
+      next.askedOptions[facet] = [
+        ...(ledger.askedOptions[facet] ?? []),
+        (event.options ?? []).map(fold),
+      ];
+    }
     next.pending = facet;
     return next;
   }
@@ -139,6 +152,34 @@ export function facetsKnownFromIntent(intent: IntentLike | null): string[] {
   if (intent.size) out.push("size");
   for (const key of Object.keys(intent.attributes)) add(out, canonicalFacet(key));
   return out;
+}
+
+function overlap(a: readonly string[], b: readonly string[]): number {
+  if (a.length === 0 || b.length === 0) return 1;
+  const set = new Set(a);
+  const shared = b.filter((label) => set.has(label)).length;
+  return shared / Math.min(a.length, b.length);
+}
+
+/**
+ * Bu soru, onceden SORULMUS ve cevaplanmis/atlanmis bir sorunun tekrari mi? Atlanan ya da
+ * devredilen facet hic yeniden sorulmaz; cevaplanan facet'in secenekleri belirgin FARKLIYSA
+ * (ornegin ust tur secildikten sonra alt tur) daha derin bir asama sayilir ve sorulabilir.
+ */
+export function isRepeatQuestion(
+  ledger: Ledger,
+  intent: IntentLike | null,
+  facet: string,
+  optionLabels: readonly string[],
+): boolean {
+  const key = canonicalFacet(facet);
+  if (facetsKnownFromIntent(intent).includes(key)) return true;
+  if (ledger.skipped.includes(key) || ledger.delegated.includes(key)) return true;
+  if (!ledger.answered.includes(key)) return false;
+  const labels = optionLabels.map(fold);
+  const previous = ledger.askedOptions[key] ?? [];
+  if (previous.length === 0 || labels.length === 0) return true;
+  return previous.some((set) => overlap(set, labels) >= 0.5);
 }
 
 /** Facet'i sormak anlamsiz mi: defterde yerlesmis ya da niyette zaten var. */

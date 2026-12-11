@@ -30,13 +30,14 @@ export interface ScenarioModel {
     attributes?: Record<string, string>;
   };
   /** Modelin onerdigi ya da (clarify ise) sordugu soru. */
-  question?: { facet: Facet; options: readonly string[] };
+  question?: { facet: Facet; options: readonly string[]; importance?: number };
 }
 
 export interface ScenarioTurn {
   user: ScenarioUser;
   model: ScenarioModel;
-  expect: { ask: Facet | null };
+  /** `alt`: `ask` yerine kabul edilebilir diger facet'ler (ikisi de satin alma kararina katki saglar). */
+  expect: { ask: Facet | null; alt?: readonly Facet[] };
   note?: string;
 }
 
@@ -62,6 +63,12 @@ export const canonicalFacet = (facet: string): string =>
 const t = (text: string): ScenarioUser => ({ kind: "text", text });
 const opt = (facet: Facet, label: string): ScenarioUser => ({ kind: "option", facet, label });
 const q = (facet: Facet, ...options: string[]) => ({ facet, options });
+/** Modelin onem tahmini (taklit): v2 semasinda model `importance` dondurur. */
+const qi = (facet: Facet, importance: number, ...options: string[]) => ({
+  facet,
+  options,
+  importance,
+});
 
 export const MULTI_TURN_SCENARIOS: readonly Scenario[] = [
   {
@@ -83,7 +90,7 @@ export const MULTI_TURN_SCENARIOS: readonly Scenario[] = [
           action: "search",
           relation: "refine",
           intent: { query: "dizüstü bilgisayar" },
-          question: q("use_case", "Ofis", "Oyun", "Tasarım"),
+          question: qi("use_case", 0.9, "Ofis", "Oyun", "Tasarım"),
         },
         expect: { ask: "use_case" },
         note: "ikinci aşama: tür belli, amaç hâlâ belirsiz",
@@ -95,8 +102,8 @@ export const MULTI_TURN_SCENARIOS: readonly Scenario[] = [
           relation: "refine",
           intent: { query: "oyun dizüstü bilgisayar", attributes: { use: "oyun" } },
         },
-        expect: { ask: "budget" },
-        note: "oyun dizüstünde fiyat aralığı çok geniş; bütçe sonucu en çok daraltan",
+        expect: { ask: null },
+        note: "tür ve amaç belli; 2 ardışık soru sınırı dolu (0262): bütçe sonuç sayfasında daraltılır",
       },
     ],
   },
@@ -109,7 +116,7 @@ export const MULTI_TURN_SCENARIOS: readonly Scenario[] = [
         model: {
           action: "search",
           intent: { query: "telefon" },
-          question: q("type", "iPhone", "Android", "Fark etmez"),
+          question: qi("type", 0.9, "iPhone", "Android", "Fark etmez"),
         },
         expect: { ask: "type" },
       },
@@ -154,7 +161,7 @@ export const MULTI_TURN_SCENARIOS: readonly Scenario[] = [
           action: "search",
           relation: "refine",
           intent: { query: "küçük mutfak aletleri" },
-          question: q("type", "Kahve makinesi", "Airfryer", "Blender"),
+          question: qi("type", 0.9, "Kahve makinesi", "Airfryer", "Blender"),
         },
         expect: { ask: "type" },
         note: "hâlâ ürün türü belli değil: ikinci tür sorusu anlamlı",
@@ -162,7 +169,8 @@ export const MULTI_TURN_SCENARIOS: readonly Scenario[] = [
       {
         user: opt("type", "Airfryer"),
         model: { action: "search", relation: "refine", intent: { query: "airfryer" } },
-        expect: { ask: null },
+        expect: { ask: null, alt: ["budget"] },
+        note: "tür netleşti; fiyat sorusu isteğe bağlı katkı sağlar",
       },
     ],
   },
@@ -223,8 +231,8 @@ export const MULTI_TURN_SCENARIOS: readonly Scenario[] = [
           relation: "refine",
           intent: { query: "anne doğum günü hediyesi" },
         },
-        expect: { ask: "budget" },
-        note: "alıcı ve vesile belli; hediye fiyat bandı seçimi belirleyici",
+        expect: { ask: null },
+        note: "alıcı ve vesile belli; 2 ardışık soru sınırı dolu: bütçe sonuç sayfasında daraltılır",
       },
     ],
   },
@@ -244,18 +252,8 @@ export const MULTI_TURN_SCENARIOS: readonly Scenario[] = [
       {
         user: { kind: "skip" },
         model: { action: "search", relation: "refine", intent: { query: "koltuk" } },
-        expect: { ask: "budget" },
-      },
-      {
-        user: { kind: "skip" },
-        model: {
-          action: "search",
-          relation: "refine",
-          intent: { query: "koltuk" },
-          question: q("budget", "Düşük", "Orta", "Yüksek"),
-        },
-        expect: { ask: null },
-        note: "bütçe de atlandı: bir daha sorulmamalı, aranmalı",
+        expect: { ask: null, alt: ["budget"] },
+        note: "kullanıcı bir soruyu atladı: başka soru ancak yüksek değerliyse sorulur",
       },
       {
         user: t("daha ucuz olanlar"),
@@ -307,7 +305,8 @@ export const MULTI_TURN_SCENARIOS: readonly Scenario[] = [
           intent: { query: "laptop", priceMax: 30000 },
           question: q("use_case", "Ofis", "Oyun", "Tasarım"),
         },
-        expect: { ask: "use_case" },
+        expect: { ask: null, alt: ["use_case"] },
+        note: "bütçe ve tür belli, 5 kelimelik belirgin sorgu: amaç sorusu isteğe bağlı (politika kelime sayısı sürtünmesi)",
       },
     ],
   },
@@ -346,7 +345,7 @@ export const MULTI_TURN_SCENARIOS: readonly Scenario[] = [
           action: "search",
           relation: "refine",
           intent: { query: "taze parfüm" },
-          question: q("recipient", "Kadın", "Erkek", "Unisex"),
+          question: qi("recipient", 0.85, "Kadın", "Erkek", "Unisex"),
         },
         expect: { ask: "recipient" },
       },
@@ -361,7 +360,7 @@ export const MULTI_TURN_SCENARIOS: readonly Scenario[] = [
         model: {
           action: "search",
           intent: { query: "telefon" },
-          question: q("type", "iPhone", "Android"),
+          question: qi("type", 0.9, "iPhone", "Android"),
         },
         expect: { ask: "type" },
       },
@@ -395,8 +394,8 @@ export const MULTI_TURN_SCENARIOS: readonly Scenario[] = [
           intent: { query: "oyun dizüstü", attributes: { use: "oyun" } },
           question: q("use_case", "Oyun", "Ofis"),
         },
-        expect: { ask: "budget" },
-        note: "amaç söylendi: amaç sorusu önerilse de sorulmamalı, bütçe sorulabilir",
+        expect: { ask: null, alt: ["budget"] },
+        note: "amaç söylendi: amaç sorusu önerilse de sorulmamalı; bütçe isteğe bağlı katkı sağlar",
       },
     ],
   },
