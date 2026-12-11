@@ -44,6 +44,8 @@ Biçim:
   başına en fazla birkaç sözcük grubu; başka biçim işareti, bağlantı ya da tablo yazma.
 - Satın alma kararını etkileyen bir belirsizlik varsa ilgili paragrafta tek doğal cümleyle söyle
   (inference=true, ilgili ürünlerin bilgilerine atıfla). Ayrı bir "bilinmeyenler" bölümü açma.
+  "Verilen bilgiler", "veriler arasında yok", "kaynaklarda mevcut değil" gibi sistem sözü kullanma;
+  "bu konuda güvenilir bir bilgiye ulaşamadım" gibi kendi ağzınla söyle.
 - unknowns: yanıtlayamadığın noktaların kısa listesi (kullanıcıya gösterilmez).
 
 Cümle kuralları:
