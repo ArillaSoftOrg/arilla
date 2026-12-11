@@ -1,0 +1,108 @@
+/* Asistan metni (karar 0274): balonsuz, urun kartlariyla ayni sol hizada. Yalniz belirtecler. */
+.markdown {
+  max-width: 46rem;
+  min-width: 0;
+  color: var(--ink);
+  font-size: var(--text-body-lg);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.markdown > * {
+  margin-block: 0;
+}
+
+.markdown > * + * {
+  margin-block-start: var(--space-3);
+}
+
+/* Eski mesajlardaki tek satir sonlari korunur. */
+.markdown p {
+  white-space: pre-line;
+}
+
+.markdown li p {
+  margin-block: 0;
+}
+
+.markdown h3,
+.markdown h4 {
+  margin-block: 0;
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-snug);
+}
+
+.markdown h3 {
+  font-size: var(--text-h3);
+}
+
+.markdown h4 {
+  font-size: var(--text-body-lg);
+}
+
+.markdown > * + h3,
+.markdown > * + h4 {
+  margin-block-start: var(--space-6);
+}
+
+.markdown ul,
+.markdown ol {
+  padding-inline-start: var(--space-6);
+}
+
+.markdown li + li {
+  margin-block-start: var(--space-1);
+}
+
+.markdown strong {
+  font-weight: var(--font-weight-semibold);
+}
+
+.markdown hr {
+  margin-block: var(--space-5);
+  border: 0;
+  border-block-start: var(--border-width) solid var(--line);
+}
+
+.markdown a {
+  color: var(--ink);
+  text-underline-offset: 0.2em;
+}
+
+.markdown pre {
+  overflow-x: auto;
+}
+
+.tableScroll {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.markdown a:focus-visible,
+.tableScroll:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.markdown table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-small);
+  line-height: var(--line-height-normal);
+}
+
+.markdown th,
+.markdown td {
+  min-width: 7rem;
+  padding: var(--space-2) var(--space-3);
+  border-block-end: var(--border-width) solid var(--line);
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+
+.markdown th {
+  border-block-end-color: var(--line-strong);
+  font-weight: var(--font-weight-semibold);
+}

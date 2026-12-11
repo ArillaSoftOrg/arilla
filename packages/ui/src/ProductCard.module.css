@@ -139,3 +139,29 @@
   justify-content: center;
   min-height: 7rem;
 }
+
+/* Sade kart (karar 0274): kenarlik yalniz gorsel cercevesinde, govde zemine hizali. */
+.quiet {
+  overflow: visible;
+  border: 0;
+  background: transparent;
+}
+
+.quiet .media {
+  overflow: hidden;
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.quiet:hover .media {
+  border-color: var(--line-strong);
+}
+
+.quiet .body {
+  padding: var(--space-2) var(--space-1) 0;
+}
+
+.quiet .price {
+  font-size: var(--text-body-lg);
+  font-weight: var(--font-weight-semibold);
+}

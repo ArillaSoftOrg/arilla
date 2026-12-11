@@ -52,6 +52,7 @@ export async function ChatAnswerCards({
                 imageUrl={item.primaryImageUrl}
                 imageSizes={ANSWER_CARD_IMAGE_SIZES}
                 aliexpressVariants={aliexpressVariants}
+                quiet
                 action={<ChatCardActions product={chatToolProduct(item)} />}
                 {...price}
                 {...(price.minPrice === null && !price.priceLabel

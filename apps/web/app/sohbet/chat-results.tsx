@@ -18,7 +18,6 @@ import {
   readTurnEvents,
   type SearchIntent,
   searchByIntent,
-  summarizeResults,
 } from "@arilla/core";
 import { buildResearchTimeline } from "@arilla/core/research-timeline";
 import { getDatabase } from "@arilla/db";
@@ -114,6 +113,7 @@ export function ChatResultGrid({
         imageSizes={CHAT_GRID_IMAGE_SIZES}
         aliexpressVariants={aliexpressVariants}
         smartMedia
+        quiet
         action={<ChatCardActions product={chatToolProduct(item)} />}
         {...priceProps(item, reveal)}
       />
@@ -215,6 +215,7 @@ async function AlternativesStrip({
               imageLoading="lazy"
               imageSizes="152px"
               aliexpressVariants={aliexpressVariants}
+              quiet
               {...cardPriceProps(item)}
             />
           </li>
@@ -224,24 +225,11 @@ async function AlternativesStrip({
   );
 }
 
-/** Sonuç özeti (karar 0200): "12 mağazadan 20 ürün"; sayılar gösterilen katalog kartlarından. */
-function SummaryLine({ items }: { items: readonly GridItem[] }) {
-  const { storeCount, productCount } = summarizeResults(items);
+/** Sonuç özeti (karar 0200, 0274): "9 ürün"; sayı gösterilen katalog kartlarından. */
+function SummaryLine({ count }: { count: number }) {
   return (
     <p className={styles.summary} role="status" aria-label={CHAT_COPY.summaryLabel}>
-      <svg
-        className={styles.summaryIcon}
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        aria-hidden="true"
-      >
-        <circle cx="11" cy="11" r="7" />
-        <path d="m20 20-3.5-3.5" />
-      </svg>
-      <span>{CHAT_COPY.summary(storeCount, productCount)}</span>
+      {CHAT_COPY.summary(count)}
     </p>
   );
 }
@@ -498,7 +486,7 @@ export async function ChatResults({
         <p className={styles.resultsHeading}>{CHAT_COPY.closeMatchesHeading}</p>
       ) : (
         <>
-          {uxV2 ? <SummaryLine items={outcome.items} /> : null}
+          {uxV2 ? <SummaryLine count={outcome.items.length} /> : null}
           {archived ? null : (
             <ResultTabs
               conversationId={conversationId}

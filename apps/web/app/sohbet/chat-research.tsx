@@ -85,6 +85,7 @@ async function CatalogMatches({
                 brand={item.brandName}
                 imageLoading="lazy"
                 imageSizes="152px"
+                quiet
                 {...cardPriceProps(item)}
               />
               {/* Yenilenmiş/teşhir ürün sıfır gibi sunulmaz. */}

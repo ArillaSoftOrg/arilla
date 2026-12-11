@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { loadChatAnalysisAction } from "./actions.ts";
 import { CHAT_COPY } from "./chat-copy.ts";
+import { ChatMarkdown } from "./chat-markdown.tsx";
 import styles from "./sohbet.module.css";
 
 const POLL_MS = 1_500;
@@ -58,7 +59,7 @@ export function ChatAnalysisBlock({
   return (
     <section className={styles.commentary} aria-label={CHAT_COPY.analysisLabel}>
       {paragraphs.map((text) => (
-        <p key={text}>{text}</p>
+        <ChatMarkdown key={text} text={text} />
       ))}
       <p className={styles.resultsNote}>{CHAT_COPY.analysisBasis}</p>
     </section>

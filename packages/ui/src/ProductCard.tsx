@@ -65,6 +65,8 @@ export interface ProductCardProps {
    * urun sinirina gore kontrollu kirpmayi uygular. Izgara disinda etkisizdir.
    */
   smartMedia?: boolean;
+  /** Sade kart (karar 0274, sohbet): kenarliksiz govde, belirgin fiyat. Varsayilan kapali. */
+  quiet?: boolean;
 }
 
 /**
@@ -92,13 +94,14 @@ export function ProductCard({
   imageSizes = PRODUCT_GRID_IMAGE_SIZES,
   aliexpressVariants = false,
   smartMedia = false,
+  quiet = false,
 }: ProductCardProps) {
   const metaLabel = offerCount !== undefined && offerCountLabel ? offerCountLabel(offerCount) : "";
 
   const card = (
     <a
       href={href}
-      className={styles.card}
+      className={quiet ? `${styles.card} ${styles.quiet}` : styles.card}
       {...(external ? { target: "_blank", rel: "nofollow noopener noreferrer sponsored" } : {})}
     >
       {imageUrl || !compactWithoutImage ? (

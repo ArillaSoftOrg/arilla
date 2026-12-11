@@ -12,9 +12,12 @@ import { buildResultCommentary } from "./result-commentary.ts";
 /** Modele giden ürün gerçeği sayısı (ve `p1..p8` kimlik uzayı). */
 export const RESULT_FACT_LIMIT = 8;
 export const ANSWER_MAX_PARAGRAPHS = 3;
-export const ANSWER_MAX_EVIDENCE = 4;
+export const ANSWER_MAX_EVIDENCE = 8;
 const PARAGRAPH_MIN = 20;
 const PARAGRAPH_MAX = 400;
+/** Karar 0274: çok satırlı (liste/tablo/başlık) blok için sınır; toplam `chat_message` sınırının altında. */
+const BLOCK_MAX = 900;
+const ANSWER_MAX_CHARS = 1_900;
 const QUOTE_MIN = 1;
 const QUOTE_MAX = 100;
 
@@ -114,6 +117,102 @@ export function looksLikeResultQuestion(text: string): boolean {
 // ---------------------------------------------------------------------------
 // Doğrulama
 // ---------------------------------------------------------------------------
+
+/** `cleanText` gibi ama satır sonlarını korur: Markdown liste ve tabloları satır ister. */
+function cleanBlock(value: unknown, max: number): string | null {
+  if (typeof value !== "string") return null;
+  const text = value
+    .split("\n")
+    .map((line) => cleanText(line, max) ?? "")
+    .join("\n")
+    // Model basligi cumle sonuna yapistirirsa ("... var. ### Tablo") ham "###" gorunmesin.
+    .replace(/([^\n#])[ \t]+(#{2,4} )/g, "$1\n\n$2")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  if (text.length === 0) return null;
+  return text.length > max ? text.slice(0, max).trimEnd() : text;
+}
+
+/** Denetimler biçim işaretleri olmadan çalışır ("1." liste numarası kanıtlanacak sayı değildir). */
+function plainText(markdown: string): string {
+  return markdown
+    .replace(/^[ \t]*(?:#{1,6}|[-+*]|\d{1,2}[.)])[ \t]+/gm, "")
+    .replace(/^[ \t]*\|?[ \t:|-]*-{3,}[ \t:|-]*$/gm, "")
+    .replace(/\*|`|__/g, "");
+}
+
+/** Cümle, satır ve tablo hücresi sınırı: bir hücredeki "belirtilmemiş" komşusundaki iddiayı aklamaz. */
+const SENTENCE_SPLIT_RE = /(?<=[.!?;])\s+|\s*[\n|]\s*/;
+
+const TABLE_DIVIDER_RE = /^\|?[\s:|-]*-{3,}[\s:|-]*$/;
+
+/** GFM tablolarını metinden ayırır: veri satırları hücre hücre, geri kalanı düz metin. */
+function splitTables(text: string): { rows: string[][]; headers: string[]; rest: string } {
+  const lines = text.split("\n").map((line) => line.trim());
+  const rows: string[][] = [];
+  const headers: string[] = [];
+  const rest: string[] = [];
+  let inTable = false;
+  for (const line of lines) {
+    if (line.includes("|") && TABLE_DIVIDER_RE.test(line)) {
+      headers.push(rest.pop() ?? "");
+      inTable = true;
+    } else if (inTable && line.includes("|")) {
+      rows.push(
+        line
+          .replace(/^\||\|$/g, "")
+          .split("|")
+          .map((cell) => plainText(cell).trim()),
+      );
+    } else {
+      inTable = false;
+      rest.push(line);
+    }
+  }
+  return { rows, headers, rest: rest.join("\n") };
+}
+
+/** Hücrede ürün verisi dışında geçebilen sözcükler (birim ve para). */
+const CELL_UNIT_WORDS = new Set(["tl", "try", "w", "v", "kg", "dk", "adet", "teklif", "yaklasik"]);
+const ABSENT_CELL_RE = /^(?:başlıkta )?(?:belirtilmemiş|bilinmiyor|bilgi yok)$|^[-–—]?$/;
+
+/**
+ * Tablo satırları gerçeklerin KENDİSİNE karşı doğrulanır (alıntı sayısından bağımsız): her satır
+ * tek bir ürüne eşleşir (ilk hücrenin tüm sözcükleri o başlıkta); kalan hücrelerdeki her sözcük ve
+ * sayı o ürünün başlık/marka/mağaza/fiyat/teklif verisindedir ya da hücre "belirtilmemiş"tir.
+ */
+function tableProblem(raw: string, facts: readonly ResultFact[]): string | null {
+  const { rows, headers } = splitTables(raw);
+  if (headers.some((header) => /\d/.test(header))) return "table_row_mismatch";
+  let approx = false;
+  for (const [first = "", ...cells] of rows) {
+    const name = foldedWords(first);
+    const owners = facts.filter((fact) => {
+      const title = new Set(foldedWords(fact.title));
+      return name.length > 0 && name.every((word) => title.has(word));
+    });
+    const owner = owners.length === 1 ? owners[0] : undefined;
+    if (!owner) return "table_row_mismatch";
+    const source = `${owner.title} ${owner.brand ?? ""} ${owner.store ?? ""}`;
+    const words = new Set(foldedWords(source));
+    const numbers = new Set(
+      numericTokens(`${owner.title} ${owner.price_try ?? ""} ${owner.offer_count ?? ""}`),
+    );
+    for (const cell of cells) {
+      if (ABSENT_CELL_RE.test(cell.toLocaleLowerCase("tr-TR"))) continue;
+      for (const token of cell.split(/\s+/)) {
+        if (/^[\d.,]+(?:tl|₺)?$/i.test(token)) {
+          if (numericTokens(token).some((n) => !numbers.has(n))) return "table_row_mismatch";
+          if (owner.price_approx && numericTokens(token)[0] === String(owner.price_try))
+            approx = true;
+        } else if (foldedWords(token).some((w) => !words.has(w) && !CELL_UNIT_WORDS.has(w))) {
+          return "table_row_mismatch";
+        }
+      }
+    }
+  }
+  return approx && !APPROX_WORD_RE.test(plainText(raw)) ? "approx_price_unlabelled" : null;
+}
 
 function fold(text: string): string {
   return text
@@ -226,7 +325,7 @@ function wrongSuperlative(text: string, facts: readonly ResultFact[]): boolean {
   const stores = facts
     .map((fact) => fact.store?.toLocaleLowerCase("tr-TR"))
     .filter((store): store is string => Boolean(store));
-  for (const clause of text.split(/(?<=[.!?;])\s+/)) {
+  for (const clause of text.split(SENTENCE_SPLIT_RE)) {
     const low = clause.toLocaleLowerCase("tr-TR");
     if (low.includes("mağaza") || stores.some((store) => low.includes(store))) continue;
     const quoted = [...new Set(numericTokens(clause).map(Number))].filter((n) =>
@@ -243,7 +342,7 @@ function falseAbsence(text: string, facts: readonly ResultFact[]): boolean {
   if (facts.length === 0) return false;
   const titleWords = facts.map((fact) => foldedWords(fact.title));
   const titleTokens = facts.map((fact) => numericTokens(fact.title));
-  for (const clause of text.split(/(?<=[.!?;])\s+/)) {
+  for (const clause of text.split(SENTENCE_SPLIT_RE)) {
     if (!ABSENCE_RE.test(clause) || PARTIAL_SCOPE_RE.test(clause)) continue;
     const words = foldedWords(clause);
     for (const group of MATERIAL_ALIASES) {
@@ -274,7 +373,7 @@ function forbiddenClaim(rawText: string): boolean {
   const text = rawText.toLocaleLowerCase("tr-TR");
   if (FORBIDDEN_STRONG_RE.test(text) || NONEXISTENT_SOURCE_RE.test(text)) return true;
   return text
-    .split(/(?<=[.!?;,])\s+|\s+(?:ancak|ama|fakat|oysa)\s+/i)
+    .split(/(?<=[.!?;,])\s+|\s*[\n|]\s*|\s+(?:ancak|ama|fakat|oysa)\s+/i)
     .some(
       (clause) =>
         (FORBIDDEN_TOPIC_RE.test(clause) || FORBIDDEN_INFERENCE_RE.test(clause)) &&
@@ -323,7 +422,7 @@ export function parseAnswer(raw: unknown): ChatAnswer | null {
   for (const entry of list) {
     if (typeof entry !== "object" || entry === null) return null;
     const record = entry as Record<string, unknown>;
-    const text = cleanText(record.text, PARAGRAPH_MAX + 200);
+    const text = cleanBlock(record.text, BLOCK_MAX + 200);
     const rawEvidence = Array.isArray(record.evidence) ? record.evidence : [];
     if (text === null) return null;
     const evidence = rawEvidence
@@ -348,13 +447,15 @@ function paragraphProblem(
   userNumbers: ReadonlySet<string> = new Set(),
   allFacts: readonly ResultFact[] = [],
 ) {
-  const { text } = paragraph;
-  if (text.length < PARAGRAPH_MIN || text.length > PARAGRAPH_MAX) return "length";
+  const raw = paragraph.text;
+  const max = raw.includes("\n") ? BLOCK_MAX : PARAGRAPH_MAX;
+  if (raw.length < PARAGRAPH_MIN || raw.length > max) return "length";
+  const text = plainText(raw);
   if (forbiddenClaim(text)) return "forbidden_claim";
   // Ürün kimlikleri (p1..p8) yalnız model ile sunucu arasındadır; kullanıcıya görünmez.
   if (/(?<![\p{L}\d])p[1-8](?![\p{L}\d])/u.test(text)) return "internal_id";
   if (ALL_CAPS_RE.test(text)) return "all_caps";
-  if (/https?:\/\/|www\./i.test(text)) return "url";
+  if (/https?:\/\/|www\.|\]\(|<\/?[a-z]/i.test(raw)) return "url";
   const evidence = paragraph.evidence.slice(0, ANSWER_MAX_EVIDENCE);
   if (evidence.length === 0) return "no_evidence";
   for (const item of evidence) {
@@ -368,6 +469,8 @@ function paragraphProblem(
     (e) => e.field === "price" && facts.get(e.item)?.price_approx === true,
   );
   if (citesApproxPrice && !APPROX_WORD_RE.test(text)) return "approx_price_unlabelled";
+  const table = tableProblem(raw, allFacts);
+  if (table !== null) return table;
   if (falseAbsence(text, allFacts)) return "false_absence";
   if (wrongSuperlative(text, allFacts)) return "wrong_superlative";
   // Rakamlı her sözcük bu paragrafın bir alıntısında geçmeli (uydurma sayı/özellik engeli): sayı
@@ -392,7 +495,8 @@ function paragraphProblem(
       );
     }),
   ]);
-  const words = text.split(/\s+/);
+  // Tablo veri satırları yukarıda satır satır doğrulandı; alıntı kuralı düz metne uygulanır.
+  const words = plainText(splitTables(raw).rest).split(/\s+/);
   for (const [index, word] of words.entries()) {
     if (!/\d/.test(word) || /^\(?p[1-8]\)?[.,;:]?$/i.test(word)) continue;
     const next = words[index + 1] ?? "";
@@ -420,9 +524,14 @@ export function validateAnswer(
   const rejected: string[] = [];
   for (const paragraph of parsed.paragraphs) {
     const problem = paragraphProblem(paragraph, byId, userNumbers, facts);
-    if (problem === null && kept.length < ANSWER_MAX_PARAGRAPHS) {
+    const length = kept.reduce((sum, p) => sum + p.text.length + 2, paragraph.text.length);
+    if (problem === null && kept.length < ANSWER_MAX_PARAGRAPHS && length <= ANSWER_MAX_CHARS) {
       kept.push({ ...paragraph, evidence: paragraph.evidence.slice(0, ANSWER_MAX_EVIDENCE) });
-    } else rejected.push(problem ?? "limit");
+    } else {
+      rejected.push(problem ?? "limit");
+      // Atılan bloğu tanıtan "şu şekildedir:" cümlesi havada kalmasın.
+      if (kept.at(-1)?.text.endsWith(":")) kept.pop();
+    }
   }
   return { answer: kept.length > 0 ? { paragraphs: kept } : null, rejected };
 }

@@ -806,8 +806,7 @@ export type RestoreSearchResult =
   | { status: "not_found" };
 
 /** Geri donus turunun asistan metni; model cagrilmaz (sabit, kullaniciya Turkce). */
-export const RESTORE_ASSISTANT_TEXT =
-  "Önceki aramana döndüm; aşağıda aynı ayrıntılarla yeniden arıyorum.";
+export const RESTORE_ASSISTANT_TEXT = "Önceki aramana döndüm; aynı ayrıntılar geçerli.";
 
 /**
  * "Bu aramaya don" (karar 0199): konusmanin ESKI bir arama mesajinin SAKLI niyeti yeni bir tur
@@ -945,7 +944,7 @@ export type ChatActionResult =
   | { status: "not_found" };
 
 /** Aksiyon turunun asistan metni; model cagrilmaz (sabit; docs/copy.md `chat.action_applied`). */
-export const ACTION_ASSISTANT_TEXT = "Tercihini uyguladım; aşağıda güncel sonuçlar var.";
+export const ACTION_ASSISTANT_TEXT = "Tercihini uyguladım.";
 
 /**
  * Yapilandirilmis aksiyon (karar 0233): cip ya da takip onerisi Turkce metne cevrilip modele
@@ -1871,7 +1870,7 @@ async function runPendingTurn(
           source: "fallback",
           turn: {
             action: "search",
-            message: "Seçenekleri aşağıda arıyorum.",
+            message: "Aramanı güncelledim.",
             // Yalnız sorgu değişir; kullanıcının fiyat, renk gibi koşulları korunur.
             intent: {
               reset: false,

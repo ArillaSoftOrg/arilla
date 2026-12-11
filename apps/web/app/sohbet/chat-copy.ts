@@ -30,15 +30,12 @@ export const CHAT_COPY = {
   backHomeLabel: "Ana sayfaya dön",
   searchDirectlyLabel: "Doğrudan ara",
   newChatLabel: "Yeni sohbet başlat",
-  usedInSearch: "Aramada kullanılanlar",
   restoreSearch: "Bu aramaya dön",
   restoreSearchLabel: (query: string) => `Bu aramaya dön: ${query}`,
   restoreBusy: "Önce devam eden yanıtı bekle, sonra tekrar dene.",
   restoreRateLimited: "Çok sık denedin. Biraz sonra tekrar dener misin?",
   restoreFailed: "Aramaya dönemedim, tekrar dener misin?",
   restoreFull: "Bu sohbet doldu. Yeni sohbet başlatabilirsin.",
-  /** Karar 0233: çipin etiketi aynı zamanda kullanıcı mesajı olarak yazılır. */
-  removeFilterLabel: (label: string) => `${label} filtresini kaldır`,
   actionBusy: "Önce devam eden yanıtı bekle, sonra tekrar dene.",
   actionStale: "Sonuçlar bu arada değişti. Sayfayı yenileyip tekrar dener misin?",
   actionFailed: "Bu tercihi şu an uygulayamadım, tekrar dener misin?",
@@ -98,10 +95,7 @@ export const CHAT_COPY = {
   tabMatchesUnavailable: "Bu arama için kullanılamıyor",
   resultsLoading: "Seçenekler yükleniyor…",
   resultsRegion: "Sonuçlar",
-  summary: (stores: number | null, products: number) =>
-    stores === null
-      ? `${products.toLocaleString("tr-TR")} ürün`
-      : `${stores.toLocaleString("tr-TR")} mağazadan ${products.toLocaleString("tr-TR")} ürün`,
+  summary: (products: number) => `${products.toLocaleString("tr-TR")} ürün`,
   newReply: "Yeni yanıt ↓",
   priceMissing: "Fiyat bilgisi yok",
   explainChip: "Farkları açıkla",
@@ -144,8 +138,8 @@ export const CHAT_COPY = {
   ],
   resultsSteps: [
     { afterMs: 4000, label: "Katalogda eşleşenleri arıyorum…" },
-    { afterMs: 9000, label: "Arama biraz uzun sürüyor, daha geniş eşleşmelere de bakıyorum…" },
-    { afterMs: 20000, label: "Hâlâ arıyorum, sonuçları genişletiyorum…" },
+    { afterMs: 9000, label: "Arama biraz uzun sürüyor…" },
+    { afterMs: 20000, label: "Hâlâ arıyorum…" },
   ] as { afterMs: number; label: string }[],
   summaryLabel: "Sonuç özeti",
   revealMore: (count: number) => `Tüm ${count.toLocaleString("tr-TR")} sonucu gör`,

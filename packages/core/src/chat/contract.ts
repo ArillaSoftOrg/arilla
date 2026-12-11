@@ -446,10 +446,10 @@ export function buildModelTurnSchema(
           additionalProperties: false,
           required: ["text", "evidence"],
           properties: {
-            text: { type: "string", maxLength: 400 },
+            text: { type: "string", maxLength: 900 },
             evidence: {
               type: "array",
-              maxItems: 4,
+              maxItems: 8,
               items: {
                 type: "object",
                 additionalProperties: false,

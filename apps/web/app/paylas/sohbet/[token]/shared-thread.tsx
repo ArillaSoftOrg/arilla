@@ -1,7 +1,6 @@
 import {
   CHAT_RESULT_LIMIT,
   type ChatMessageView,
-  intentChips,
   isAliExpressImageVariantsEnabled,
   type SearchIntent,
   searchByIntent,
@@ -10,6 +9,7 @@ import { getDatabase } from "@arilla/db";
 import { ProductCard, VisuallyHidden } from "@arilla/ui";
 import { MasonryGrid } from "../../../lib/masonry/masonry-grid.tsx";
 import { cardPriceProps } from "../../../lib/search/search-results.tsx";
+import { ChatMarkdown } from "../../../sohbet/chat-markdown.tsx";
 import { sortModeFor } from "../../../sohbet/chat-sort.ts";
 import { CHAT_SHARE_COPY as COPY } from "../../../sohbet/share-copy.ts";
 import styles from "../../../sohbet/sohbet.module.css";
@@ -47,20 +47,9 @@ export async function SharedThread({ messages }: { messages: readonly ChatMessag
           <li key={message.id} className={`${styles.row} ${styles.rowAssistant}`}>
             <VisuallyHidden as="span">{COPY.assistant}: </VisuallyHidden>
             <div className={styles.assistantBody}>
-              <p className={`${styles.bubble} ${styles.bubbleAssistant}`}>{message.content}</p>
-              {intent ? (
-                <>
-                  <ul className={styles.chips}>
-                    {intentChips(intent).map((chip) => (
-                      <li key={chip.key} className={styles.chip}>
-                        {chip.label}
-                      </li>
-                    ))}
-                  </ul>
-                  {live.has(message.seq) ? (
-                    <SharedResults intent={intent} headingId={`paylas-sonuc-${message.seq}`} />
-                  ) : null}
-                </>
+              <ChatMarkdown text={message.content} />
+              {intent && live.has(message.seq) ? (
+                <SharedResults intent={intent} headingId={`paylas-sonuc-${message.seq}`} />
               ) : null}
             </div>
           </li>

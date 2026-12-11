@@ -18,7 +18,6 @@ import {
   DEMO_NOTICE,
   DEMO_PHASES,
   DEMO_QUERY,
-  demoChips,
   demoIntent,
 } from "./demo-data.ts";
 
@@ -279,10 +278,7 @@ function DemoScene({
       </ol>
       {phase >= 2 && phase !== 4 ? (
         <>
-          <ChatIntentControls
-            intent={demoIntent(phase >= 5)}
-            chips={phase >= 6 ? [] : demoChips(phase >= 5)}
-          />
+          <ChatIntentControls intent={demoIntent(phase >= 5)} />
           <ul className={styles.cards}>
             {DEMO_CARDS.map((product) => (
               <li key={product.productId}>
