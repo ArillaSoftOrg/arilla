@@ -54,3 +54,15 @@
 .fluid {
   grid-template-columns: repeat(auto-fill, minmax(clamp(8.5rem, 24cqw, 14rem), 1fr));
 }
+
+/* Sohbet sütunu (karar 0280): kart sayısı sütun genişliğine bağlı, 2 -> 3. 53rem = sütunun
+   (960px kapsayıcı) üç kart sığdığı ilk görünüm genişliği; tablette iki sütun kalır. */
+.chat {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 53rem) {
+  .chat {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
