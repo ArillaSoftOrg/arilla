@@ -61,6 +61,28 @@ export function reconcile(claims: readonly Claim[], sources: readonly Source[]) 
 }
 
 const MAX_ROWS = 12;
+
+/** Birbirine çevrilemeyen güç ölçüleri. */
+const powerUnit = (value: string) =>
+  /\d\s*(AW|kPa|Pa|W)(?![\p{L}])/iu.exec(value)?.[1]?.toLowerCase();
+const UNIT_LABEL: Record<string, string> = { aw: "AW", kpa: "kPa", pa: "Pa", w: "W" };
+
+/** Aynı satırda W, AW, Pa yan yana kıyaslanmaz: her ölçü kendi satırına ayrılır. */
+function splitUnits<Row extends { label: string; cells: Claim[] }>(
+  rows: Map<string, Row>,
+): [string, { label: string; cells: Claim[] }][] {
+  return [...rows].flatMap(([key, row]) => {
+    const units = new Set(row.cells.flatMap((c) => powerUnit(normalizeValue(c.value)) ?? []));
+    if (units.size < 2) return [[key, row]];
+    return [...units].map((unit): [string, { label: string; cells: Claim[] }] => [
+      `${key} ${unit}`,
+      {
+        label: `${row.label} (${UNIT_LABEL[unit]})`,
+        cells: row.cells.filter((c) => powerUnit(normalizeValue(c.value)) === unit),
+      },
+    ]);
+  });
+}
 /** Tabloda yalnız metrik değer; asıl birim kaynak alıntısında durur. */
 const metric = (value: string) => value.replace(/\s*\([^()]*(?:lbs?|oz|gal)\.?[^()]*\)/giu, "");
 
@@ -77,7 +99,7 @@ export function buildTable(
     rows.set(key, row);
   }
   const covered = (cells: readonly Claim[]) => new Set(cells.map((c) => c.entity));
-  const kept = [...rows.entries()].filter(
+  const kept = splitUnits(rows).filter(
     ([, row]) => entities.length < 2 || covered(row.cells).size > 1,
   );
   const words = (key: string) => key.split(" ").filter((w) => w !== "ve");
@@ -125,6 +147,8 @@ export function validateSentence(
 ): string | null {
   const cited = sentence.claimIds.map((id) => claims.get(id));
   if (cited.length === 0 || cited.some((c) => c === undefined)) return "no_evidence";
+  // **kalın** işaretleri model adı ve sayı eşleştirmesini bölmesin.
+  const text = sentence.text.replaceAll("**", "");
   const known = cited as Claim[];
   const allowed = new Set(
     known.flatMap((c) => [
@@ -145,12 +169,11 @@ export function validateSentence(
     }
   }
   for (const entity of entities) {
-    if (mentionsModel(entity, sentence.text, aliases))
-      for (const n of numbersIn(entity)) allowed.add(n);
+    if (mentionsModel(entity, text, aliases)) for (const n of numbersIn(entity)) allowed.add(n);
   }
-  if (numbersIn(sentence.text).some((n) => !allowed.has(n))) return "unevidenced_number";
+  if (numbersIn(text).some((n) => !allowed.has(n))) return "unevidenced_number";
   // Anılan HER modelin kendi bilgisi olmalı: karşılaştırma tek tarafın kanıtıyla yazılamaz.
-  const named = entities.filter((e) => mentionsModel(e, sentence.text, aliases));
+  const named = entities.filter((e) => mentionsModel(e, text, aliases));
   if (named.some((e) => !known.some((c) => c.entity === e))) return "wrong_entity_evidence";
   return null;
 }
