@@ -461,6 +461,47 @@ describe("tam koşu (sahte model ve arama)", () => {
     expect(result.plan.entities).toEqual(["Tefal X-Force 9", "Shark Stratos"]);
   });
 
+  it("istenen markadan aday çıkmazsa o marka için ayrıca arar", async () => {
+    const hit = (url: string, title: string) => ({
+      url,
+      title,
+      snippet: `${title} ayrıntılı kahve makinesi incelemesi. `.repeat(6),
+      date: null,
+    });
+    const searched: string[] = [];
+    const writer = fake(() => ({
+      depth: "full",
+      discover: true,
+      brands: ["Philips", "Arçelik"],
+      category: "kahve makinesi",
+      criteria: ["tat"],
+      queries: ["kahve makinesi inceleme"],
+    }));
+    const reader = fake((request) => {
+      if (!request.systemInstruction.includes("ürün modellerini seç")) return { claims: [] };
+      return request.input.includes("Arçelik Telve 3300")
+        ? { models: ["Arçelik Telve 3300"] }
+        : { models: ["Philips L'or 9012"] };
+    });
+    const search = {
+      ...fixedUrlProvider([]),
+      search: async (queries: readonly string[]) => {
+        searched.push(...queries);
+        return queries.some((q) => q.startsWith("Arçelik"))
+          ? [hit("https://b.com/y", "Arçelik Telve 3300")]
+          : [hit("https://a.com/x", "Philips L'or 9012")];
+      },
+    };
+    const result = await runResearch(
+      { question: "Philips mi Arçelik mi kahve makinesi", depth: "auto" },
+      { ...deps(writer), reader, search },
+    );
+    if (result.status !== "ok") throw new Error(JSON.stringify(result));
+    expect(searched).toContain("Arçelik kahve makinesi modelleri");
+    expect(result.plan.entities).toEqual(["Philips L'or 9012", "Arçelik Telve 3300"]);
+    expect(result.report.unknowns.join(" ")).toContain("Arçelik");
+  });
+
   it("takip sorusu önceki kanıttan cevaplanır, arama yapmaz", async () => {
     const claim = {
       id: "c1",
@@ -505,18 +546,18 @@ describe("tam koşu (sahte model ve arama)", () => {
     expect(result).toMatchObject({ status: "failed", reason: "cancelled" });
   });
 
-  it("eksik ölçüt için ürün başına hedefli ek arama yapar", async () => {
+  it("kapsam denetiminin istediği hedefli ek aramayı yapar", async () => {
     const queries: string[][] = [];
-    const writer = fake(() => ({
-      depth: "full",
-      criteria: ["kamera"],
-      entities: MODELS,
-      queries: ["s24 s25 specs"],
-    }));
+    const writer = fake((request) =>
+      request.systemInstruction.includes("kapsamını denetliyorsun")
+        ? { gaps: MODELS.map((m) => ({ about: m, query: `${m} kamera review` })) }
+        : { depth: "full", criteria: ["kamera"], entities: MODELS, queries: ["s24 s25 specs"] },
+    );
     await runResearch(
       { question: "Samsung Galaxy S24 mü S25 mi?", depth: "auto" },
       {
         ...deps(writer),
+        reader: writer,
         search: {
           ...fixedUrlProvider([]),
           search: async (asked: readonly string[]) => {
@@ -527,12 +568,7 @@ describe("tam koşu (sahte model ve arama)", () => {
       },
     );
     expect(queries).toHaveLength(2);
-    expect(queries[1]).toEqual(
-      expect.arrayContaining([
-        "samsung galaxy s24 kamera review",
-        "samsung galaxy s25 kamera review",
-      ]),
-    );
+    expect(queries[1]).toEqual(MODELS.map((m) => `${m} kamera review`));
   });
 
   it("takip sorusunda eski kanıt yetmezse yeniden arar", async () => {

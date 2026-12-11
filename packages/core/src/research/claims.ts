@@ -4,6 +4,7 @@
  */
 import { VARIANT_WORDS } from "../search/query-shape.ts";
 import type { Claim, Source } from "./types.ts";
+import { measuredAttribute } from "./units.ts";
 
 /** Alıntıdan önce modelin aranacağı en fazla sözcük sayısı. */
 const WINDOW_WORDS = 120;
@@ -341,7 +342,12 @@ export function validateClaims(
     claims.push({
       sourceId: source.id,
       entity,
-      attribute: fold(draft.attribute).slice(0, 60),
+      // `fold` karşılaştırma içindir (ı→i); görünen ad Türkçe harflerini korur.
+      attribute: measuredAttribute(
+        draft.attribute.toLocaleLowerCase("tr-TR").replace(/\s+/g, " ").trim(),
+        draft.value,
+        draft.quote,
+      ).slice(0, 60),
       value: draft.value.trim().slice(0, 120),
       quote: draft.quote.trim(),
       kind: draft.kind === "opinion" ? "opinion" : "spec",

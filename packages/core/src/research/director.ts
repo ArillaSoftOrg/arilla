@@ -102,9 +102,10 @@ const amount = (value: unknown): number | null =>
 
 /** Servise gidecek sorgu: kişisel veri/hassas içerik süzgecinden geçmeyen atılır. */
 export function safeQueries(queries: readonly string[]): string[] {
+  // Süzgeç normalize biçime bakar; sorgu yazıldığı gibi gider (Türkçe küçültme "IZ862" → "ız862").
   return queries
-    .map((q) => normalizeQueryText(q))
-    .filter((q) => queryContentIneligibility(q) === null)
+    .map((q) => q.replace(/\s+/g, " ").trim())
+    .filter((q) => queryContentIneligibility(normalizeQueryText(q)) === null)
     .slice(0, 5);
 }
 

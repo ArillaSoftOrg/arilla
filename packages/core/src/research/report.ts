@@ -4,7 +4,7 @@
  */
 import { type Aliases, mentionsModel, numbersIn } from "./claims.ts";
 import type { Claim, ReportSentence, ResearchReport, Source } from "./types.ts";
-import { attributeKey, foldAttribute, normalizeValue } from "./units.ts";
+import { attributeKey, foldAttribute, measure, normalizeValue } from "./units.ts";
 
 const TIER_ORDER = ["manufacturer", "review", "community", "other", "retailer"];
 
@@ -12,21 +12,42 @@ const firstNumber = (value: string) => Number(numbersIn(normalizeValue(value))[0
 
 /** Yuvarlama farkı çelişki değildir (3 kg ≈ 3,08 kg); %5'i aşan fark gösterilir. */
 function differs(a: string, b: string): boolean {
-  const x = firstNumber(a);
-  const y = firstNumber(b);
-  if (Number.isNaN(x) || Number.isNaN(y)) return false;
-  return Math.abs(x - y) > 0.05 * Math.max(Math.abs(x), Math.abs(y));
+  const x = measure(a);
+  const y = measure(b);
+  if (!x || !y || x.kind !== y.kind) return false;
+  return Math.abs(x.amount - y.amount) > 0.05 * Math.max(Math.abs(x.amount), Math.abs(y.amount));
 }
 
 const rowKey = (attribute: string) => foldAttribute(attributeKey(attribute));
+
+/**
+ * Aynı adlı ama farklı büyüklükteki değerler (W ile AW, puan ile ölçü) ayrı satırdır. Sayısız
+ * niteleme o özelliğin en yaygın büyüklüğüne katılır.
+ */
+function rowKeys(claims: readonly Claim[]): (claim: Claim) => string {
+  const seen = new Map<string, Map<string, Set<string>>>();
+  for (const claim of claims) {
+    const kind = measure(claim.value)?.kind;
+    if (kind === undefined) continue;
+    const kinds = seen.get(rowKey(claim.attribute)) ?? new Map<string, Set<string>>();
+    kinds.set(kind, (kinds.get(kind) ?? new Set()).add(claim.entity));
+    seen.set(rowKey(claim.attribute), kinds);
+  }
+  return (claim) => {
+    const name = rowKey(claim.attribute);
+    const common = [...(seen.get(name) ?? [])].sort((a, b) => b[1].size - a[1].size)[0]?.[0];
+    return `${name}|${measure(claim.value)?.kind ?? common ?? ""}`;
+  };
+}
 
 /** (model, özellik) başına en güvenilir bilgi; farklı sayı veren kaynaklar gizlenmez. */
 export function reconcile(claims: readonly Claim[], sources: readonly Source[]) {
   const rank = new Map(sources.map((s) => [s.id, TIER_ORDER.indexOf(s.tier)]));
   const groups = new Map<string, Claim[]>();
-  for (const claim of claims) {
-    if (claim.kind !== "spec") continue;
-    const key = `${rowKey(claim.attribute)} ${claim.entity}`;
+  const specs = claims.filter((c) => c.kind === "spec");
+  const keyOf = rowKeys(specs);
+  for (const claim of specs) {
+    const key = `${keyOf(claim)} ${claim.entity}`;
     groups.set(key, [...(groups.get(key) ?? []), claim]);
   }
   const best: Claim[] = [];
@@ -62,7 +83,7 @@ export function reconcile(claims: readonly Claim[], sources: readonly Source[]) 
 
 const MAX_ROWS = 12;
 /** Tabloda yalnız metrik değer; asıl birim kaynak alıntısında durur. */
-const metric = (value: string) => value.replace(/\s*\([^()]*(?:lbs?|oz|gal)\.?[^()]*\)/giu, "");
+const metric = (value: string) => value.replace(/\s*\([^()]*(?:lbs?|oz|gal|qt)\.?[^()]*\)/giu, "");
 
 export function buildTable(
   best: readonly Claim[],
@@ -70,8 +91,9 @@ export function buildTable(
   alternatives: ReadonlyMap<string, readonly string[]> = new Map(),
 ): ResearchReport["table"] {
   const rows = new Map<string, { label: string; cells: Claim[] }>();
+  const keyOf = rowKeys(best);
   for (const claim of best) {
-    const key = rowKey(claim.attribute);
+    const key = keyOf(claim);
     const row = rows.get(key) ?? { label: attributeKey(claim.attribute), cells: [] };
     if (!row.cells.some((c) => c.entity === claim.entity)) row.cells.push(claim);
     rows.set(key, row);
@@ -80,7 +102,8 @@ export function buildTable(
   const kept = [...rows.entries()].filter(
     ([, row]) => entities.length < 2 || covered(row.cells).size > 1,
   );
-  const words = (key: string) => key.split(" ").filter((w) => w !== "ve");
+  const kind = (key: string) => key.split("|")[1] ?? "";
+  const words = (key: string) => (key.split("|")[0] ?? "").split(" ").filter((w) => w !== "ve");
   const extra = new Map<string, string[]>();
   // "ekran boyutu ve çözünürlüğü", "ekran boyutu" satırı aynı ürünleri kapsıyorsa yinelemedir.
   const shown = kept.filter(([key, row]) => {
@@ -88,6 +111,7 @@ export function buildTable(
     const base = kept.find(
       ([other, o]) =>
         other !== key &&
+        (kind(key) === "" || kind(other) === kind(key)) &&
         words(other).length < own.length &&
         words(other).every((w) => own.includes(w)) &&
         [...covered(row.cells)].every((e) => covered(o.cells).has(e)),
@@ -103,8 +127,13 @@ export function buildTable(
     }
     return false;
   });
-  return shown.slice(0, MAX_ROWS).map(([, row]) => ({
-    attribute: row.label.charAt(0).toLocaleUpperCase("tr") + row.label.slice(1),
+  const repeated = (label: string) => shown.filter(([, r]) => r.label === label).length > 1;
+  const title = (key: string, label: string) =>
+    `${label.charAt(0).toLocaleUpperCase("tr")}${label.slice(1)}${
+      repeated(label) && kind(key) ? ` (${kind(key)})` : ""
+    }`;
+  return shown.slice(0, MAX_ROWS).map(([key, row]) => ({
+    attribute: title(key, row.label),
     cells: row.cells.map((c) => {
       const others = [...new Set([...(alternatives.get(c.id) ?? []), ...(extra.get(c.id) ?? [])])];
       return {
