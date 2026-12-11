@@ -125,6 +125,8 @@ function cleanBlock(value: unknown, max: number): string | null {
     .split("\n")
     .map((line) => cleanText(line, max) ?? "")
     .join("\n")
+    // Model basligi cumle sonuna yapistirirsa ("... var. ### Tablo") ham "###" gorunmesin.
+    .replace(/([^\n#])[ \t]+(#{2,4} )/g, "$1\n\n$2")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
   if (text.length === 0) return null;
@@ -142,55 +144,74 @@ function plainText(markdown: string): string {
 /** Cümle, satır ve tablo hücresi sınırı: bir hücredeki "belirtilmemiş" komşusundaki iddiayı aklamaz. */
 const SENTENCE_SPLIT_RE = /(?<=[.!?;])\s+|\s*[\n|]\s*/;
 
-/**
- * Tabloda her veri satırı TEK bir alıntılanan ürüne aittir: ilk hücre o ürünün başlığından
- * alıntıdır; satırdaki sayılar ve mağaza/marka adları yalnız o ürünün olabilir (fiyatlar ürünler
- * arasında yer değiştiremez).
- */
-function tableRowMismatch(
-  text: string,
-  cited: readonly ResultFact[],
-  allFacts: readonly ResultFact[],
-): boolean {
+const TABLE_DIVIDER_RE = /^\|?[\s:|-]*-{3,}[\s:|-]*$/;
+
+/** GFM tablolarını metinden ayırır: veri satırları hücre hücre, geri kalanı düz metin. */
+function splitTables(text: string): { rows: string[][]; headers: string[]; rest: string } {
   const lines = text.split("\n").map((line) => line.trim());
-  const divider = /^\|?[\s:|-]*-{3,}[\s:|-]*$/;
+  const rows: string[][] = [];
+  const headers: string[] = [];
+  const rest: string[] = [];
   let inTable = false;
-  for (const [index, line] of lines.entries()) {
-    if (divider.test(line) && line.includes("|")) {
-      // Baştaki "|" olmayan tablo da GFM tablosudur; başlık satırı rakam taşıyamaz.
-      if (/\d/.test(lines[index - 1] ?? "")) return true;
+  for (const line of lines) {
+    if (line.includes("|") && TABLE_DIVIDER_RE.test(line)) {
+      headers.push(rest.pop() ?? "");
       inTable = true;
-      continue;
-    }
-    if (!inTable) continue;
-    if (!line.includes("|")) {
+    } else if (inTable && line.includes("|")) {
+      rows.push(
+        line
+          .replace(/^\||\|$/g, "")
+          .split("|")
+          .map((cell) => plainText(cell).trim()),
+      );
+    } else {
       inTable = false;
-      continue;
+      rest.push(line);
     }
-    const cells = line
-      .replace(/^\||\|$/g, "")
-      .split("|")
-      .map((cell) => fold(plainText(cell)));
-    const name = cells[0] ?? "";
-    const owners = name.length < 3 ? [] : cited.filter((fact) => fold(fact.title).includes(name));
-    const unique = [...new Map(owners.map((fact) => [fact.id, fact])).values()];
-    const owner = unique.length === 1 ? unique[0] : undefined;
-    if (!owner) return true;
+  }
+  return { rows, headers, rest: rest.join("\n") };
+}
+
+/** Hücrede ürün verisi dışında geçebilen sözcükler (birim ve para). */
+const CELL_UNIT_WORDS = new Set(["tl", "try", "w", "v", "kg", "dk", "adet", "teklif", "yaklasik"]);
+const ABSENT_CELL_RE = /^(?:başlıkta )?(?:belirtilmemiş|bilinmiyor|bilgi yok)$|^[-–—]?$/;
+
+/**
+ * Tablo satırları gerçeklerin KENDİSİNE karşı doğrulanır (alıntı sayısından bağımsız): her satır
+ * tek bir ürüne eşleşir (ilk hücrenin tüm sözcükleri o başlıkta); kalan hücrelerdeki her sözcük ve
+ * sayı o ürünün başlık/marka/mağaza/fiyat/teklif verisindedir ya da hücre "belirtilmemiş"tir.
+ */
+function tableProblem(raw: string, facts: readonly ResultFact[]): string | null {
+  const { rows, headers } = splitTables(raw);
+  if (headers.some((header) => /\d/.test(header))) return "table_row_mismatch";
+  let approx = false;
+  for (const [first = "", ...cells] of rows) {
+    const name = foldedWords(first);
+    const owners = facts.filter((fact) => {
+      const title = new Set(foldedWords(fact.title));
+      return name.length > 0 && name.every((word) => title.has(word));
+    });
+    const owner = owners.length === 1 ? owners[0] : undefined;
+    if (!owner) return "table_row_mismatch";
+    const source = `${owner.title} ${owner.brand ?? ""} ${owner.store ?? ""}`;
+    const words = new Set(foldedWords(source));
     const numbers = new Set(
-      numericTokens(
-        `${owner.title} ${owner.price_try ?? ""} ${owner.offer_count ?? ""} ${owner.price_date ?? ""}`,
-      ),
+      numericTokens(`${owner.title} ${owner.price_try ?? ""} ${owner.offer_count ?? ""}`),
     );
-    for (const cell of cells.slice(1)) {
-      if (numericTokens(cell).some((token) => !numbers.has(token))) return true;
-      for (const field of ["store", "brand"] as const) {
-        const own = owner[field] === null ? null : fold(owner[field] as string);
-        if (cell !== own && allFacts.some((fact) => fact[field] && fold(fact[field]) === cell))
-          return true;
+    for (const cell of cells) {
+      if (ABSENT_CELL_RE.test(cell.toLocaleLowerCase("tr-TR"))) continue;
+      for (const token of cell.split(/\s+/)) {
+        if (/^[\d.,]+(?:tl|₺)?$/i.test(token)) {
+          if (numericTokens(token).some((n) => !numbers.has(n))) return "table_row_mismatch";
+          if (owner.price_approx && numericTokens(token)[0] === String(owner.price_try))
+            approx = true;
+        } else if (foldedWords(token).some((w) => !words.has(w) && !CELL_UNIT_WORDS.has(w))) {
+          return "table_row_mismatch";
+        }
       }
     }
   }
-  return false;
+  return approx && !APPROX_WORD_RE.test(plainText(raw)) ? "approx_price_unlabelled" : null;
 }
 
 function fold(text: string): string {
@@ -448,8 +469,8 @@ function paragraphProblem(
     (e) => e.field === "price" && facts.get(e.item)?.price_approx === true,
   );
   if (citesApproxPrice && !APPROX_WORD_RE.test(text)) return "approx_price_unlabelled";
-  const cited = evidence.flatMap((e) => facts.get(e.item) ?? []);
-  if (tableRowMismatch(raw, cited, allFacts)) return "table_row_mismatch";
+  const table = tableProblem(raw, allFacts);
+  if (table !== null) return table;
   if (falseAbsence(text, allFacts)) return "false_absence";
   if (wrongSuperlative(text, allFacts)) return "wrong_superlative";
   // Rakamlı her sözcük bu paragrafın bir alıntısında geçmeli (uydurma sayı/özellik engeli): sayı
@@ -474,7 +495,8 @@ function paragraphProblem(
       );
     }),
   ]);
-  const words = text.split(/\s+/);
+  // Tablo veri satırları yukarıda satır satır doğrulandı; alıntı kuralı düz metne uygulanır.
+  const words = plainText(splitTables(raw).rest).split(/\s+/);
   for (const [index, word] of words.entries()) {
     if (!/\d/.test(word) || /^\(?p[1-8]\)?[.,;:]?$/i.test(word)) continue;
     const next = words[index + 1] ?? "";
@@ -505,7 +527,11 @@ export function validateAnswer(
     const length = kept.reduce((sum, p) => sum + p.text.length + 2, paragraph.text.length);
     if (problem === null && kept.length < ANSWER_MAX_PARAGRAPHS && length <= ANSWER_MAX_CHARS) {
       kept.push({ ...paragraph, evidence: paragraph.evidence.slice(0, ANSWER_MAX_EVIDENCE) });
-    } else rejected.push(problem ?? "limit");
+    } else {
+      rejected.push(problem ?? "limit");
+      // Atılan bloğu tanıtan "şu şekildedir:" cümlesi havada kalmasın.
+      if (kept.at(-1)?.text.endsWith(":")) kept.pop();
+    }
   }
   return { answer: kept.length > 0 ? { paragraphs: kept } : null, rejected };
 }

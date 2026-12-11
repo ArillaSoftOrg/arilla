@@ -53,6 +53,43 @@ describe("rich answer validation (karar 0274)", () => {
     }
   });
 
+  it("rows are verified against the facts even when the evidence list is short", () => {
+    const text = table([
+      "| Philips XC3131 | 4999 TL | Trendyol |",
+      "| Arzum Dikey Süpürge | 3499 TL | belirtilmemiş |",
+    ]);
+    const verdict = validateAnswer({ paragraphs: [{ text, evidence: [EVIDENCE[0]] }] }, FACTS);
+    expect(verdict.rejected).toEqual([]);
+  });
+
+  it("rejects attributes the row's title does not state", () => {
+    for (const row of [
+      "| Philips XC3131 | 4.999 TL | Kablosuz |",
+      "| Arzum AR4100 | 3.499 TL | var |",
+      "| Arzum AR4100 | 800 W | Hepsiburada |",
+    ]) {
+      expect(check(table([row])).rejected).toEqual(["table_row_mismatch"]);
+    }
+  });
+
+  it("drops the lead-in of a rejected table instead of leaving it dangling", () => {
+    const verdict = validateAnswer(
+      {
+        paragraphs: [
+          { text: "Ürünlerin fiyat bilgileri şu şekildedir:", evidence: EVIDENCE },
+          { text: table(["| Dyson V15 | 1 TL | Trendyol |"]), evidence: EVIDENCE },
+        ],
+      },
+      FACTS,
+    );
+    expect(verdict.answer).toBeNull();
+  });
+
+  it("puts a heading glued to the previous sentence on its own line", () => {
+    const verdict = check("Fiyatlara bakalım. ### Karşılaştırma tablosu aşağıda yer alıyor");
+    expect(verdict.answer?.paragraphs[0]?.text).toContain(".\n\n### Karşılaştırma");
+  });
+
   it("list numbers are not evidence claims, but claims inside lists still fail", () => {
     const list =
       "Fiyata göre sıra:\n1. Arzum AR4100: **3.499 TL**\n2. Philips XC3131: **4.999 TL**";

@@ -7,7 +7,8 @@
   verilemez (kural 8). Araştırma kaynakları (0273) kendi yapılandırılmış listesinde kalır.
 - Model cevabı (0203) paragraf içinde kalın, liste, `###` başlık ve tablo kullanabilir. Ek model
   çağrısı yoktur. Doğrulayıcı biçim işaretlerinden arındırılmış metni denetler; tabloda her satır tek
-  bir alıntılanan ürüne ait olmalıdır (sayı, mağaza ve marka ürünler arasında yer değiştiremez).
+  ürüne ait olmalıdır; hücredeki her sözcük ve sayı o ürünün verisinde geçer ya da "belirtilmemiş"tir
+  (alıntı sayısından bağımsız: gerçek modelde 8 delil sınırı satırları alıntısız bırakıyordu).
   Satırlı blok 900, düz paragraf 400, cevap toplamı 1900 karakterdir; delil sınırı 8.
 - Arama parametresi çipleri gösterilmez; niyet ve filtreler aynen çalışır, "Filtreleri düzenle" ve
   takip önerileri kalır. Sonuç özeti yalnız "{n} ürün".
