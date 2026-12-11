@@ -18,8 +18,11 @@
 
 /* Eski mesajlardaki tek satir sonlari korunur. */
 .markdown p {
-  margin-block: 0;
   white-space: pre-line;
+}
+
+.markdown li p {
+  margin-block: 0;
 }
 
 .markdown h3,
