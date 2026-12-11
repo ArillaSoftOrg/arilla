@@ -169,28 +169,22 @@ describe("sohbet araştırması", () => {
     expect(await loadResearchRuns(db, { userId: user + 999, conversationId: id })).toEqual([]);
   });
 
-  it("yeni mesaj gelmişse kuyruktaki koşu iptal edilir", async () => {
+  it("yeni mesaj önceki araştırmayı ne iptal eder ne değiştirir", async () => {
     const id = await conversation("Galaxy S24 pili nasıl acaba?");
     await submitUserMessage(db, {
       userId: user,
       conversationId: id,
-      request: { kind: "text", text: "siyah kılıf" },
+      request: { kind: "text", text: "peki şarj süresi nasıl?" },
     });
-    const slow: ResearchRuntime = {
-      ...runtime,
-      readPage: async (url) => {
-        await new Promise((resolve) => setTimeout(resolve, 2000));
-        return runtime.readPage(url);
-      },
-    };
-    expect(await executeResearch(db, { userId: user, conversationId: id }, slow)).toBe("cancelled");
-  });
-
-  it("katalog kartı yalnız tam modelden gelir", async () => {
-    const found = await findResearchProducts(db, "Vira Kosu Ayakkabisi");
-    expect(found.length).toBeGreaterThan(0);
-    expect(found.every((item) => item.title.startsWith("Vira Kosu Ayakkabisi"))).toBe(true);
-    expect(await findResearchProducts(db, "Vira Kosu Ayakkabisi 9000")).toEqual([]);
+    await processPendingTurn(db, { userId: user, conversationId: id, interpreter });
+    expect(await executeResearch(db, { userId: user, conversationId: id }, runtime)).toBe("done");
+    const [first, second] = await loadResearchRuns(db, { userId: user, conversationId: id });
+    expect([first?.status, second?.status]).toEqual(["done", "queued"]);
+    expect(first?.steps.sources.length).toBeGreaterThan(0);
+    await executeResearch(db, { userId: user, conversationId: id }, runtime);
+    const [after, followUp] = await loadResearchRuns(db, { userId: user, conversationId: id });
+    expect(after?.report).toEqual(first?.report);
+    expect(followUp?.status).toBe("done");
   });
 
   const latestSeq = async (id: string) =>

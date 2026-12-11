@@ -97,7 +97,6 @@ export function ChatThread({
   /** Hitap için ilk ad (yalnız sunucuda). */
   researchName?: string | null;
 }) {
-  const lastSeq = messages.at(-1)?.seq;
   // Bütün arama ve link blokları ürünleriyle açık kalır (karar 0252). Sekme, internet araması
   // ve takip hedefleri yalnız en son blokta.
   const latestSearch = messages.filter((m) => m.role === "assistant" && m.kind === "search").at(-1);
@@ -131,10 +130,9 @@ export function ChatThread({
         const latest = message.seq === latestSearch?.seq;
         const sort = intent && latest ? parseSortKey(sortParam, intent, uxV2) : "secilen";
         const run = research.find((r) => r.assistantSeq === message.seq);
-        // Karar 0273: araştırma cevabı verirken yorumlayıcının kısa metni ikinci bir cevap gibi
-        // durmaz; rapor ya da soru varken genel arama bloğu (çoğu kez boş) gösterilmez.
+        // Karar 0273: araştırma cevap verirken yorumlayıcının kısa metni ve eski arama/karşılaştırma
+        // bloğu aynı mesajda ikinci bir cevap olarak çizilmez.
         const answering = run && ["queued", "running", "done", "clarify"].includes(run.status);
-        const reported = run?.status === "done" || run?.status === "clarify";
         return (
           <li key={message.id} className={`${styles.row} ${styles.rowAssistant}`}>
             <VisuallyHidden as="span">{CHAT_COPY.assistantLabel}: </VisuallyHidden>
@@ -158,16 +156,11 @@ export function ChatThread({
                 </Suspense>
               ) : null}
               {run ? (
-                <ChatResearch
-                  run={run}
-                  name={researchName}
-                  conversationId={conversationId}
-                  latest={message.seq === lastSeq}
-                />
+                <ChatResearch run={run} name={researchName} conversationId={conversationId} />
               ) : null}
-              {intent && !reported ? (
+              {intent && !answering ? (
                 <>
-                  {answering ? null : latest ? (
+                  {latest ? (
                     <ChatIntentControls
                       intent={intent}
                       chips={intentChips(intent)}
@@ -212,7 +205,6 @@ export function ChatThread({
                           : null
                       }
                       timelineEnabled={timelineEnabled && latest}
-                      quietWhenEmpty={answering === true}
                       userQuery={questionBefore(messages, message.seq)}
                       earlierQueries={questionsEarlier(messages, message.seq)}
                     />

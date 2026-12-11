@@ -53,9 +53,33 @@ const REJECT: [string, string][] = [
     "La Roche-Posay Akne Karşıtı Güneş Korumalı Cilt Bakım Seti: Effaclar Tonik 200ml & Anthelios Uvmune Fluid 15ml",
   ],
   ["Dior Sauvage", "Dior Sauvage Eau Forte men Parfum Spray (Alcohol Free) 100ml"],
+  // Canlı testte (11 Aralık 2026) V15 diye gösterilen yedek parçalar.
+  [
+    "Dyson V15",
+    "Nuevo Cabezal Cepillo Rodillo Suave LECKL para Aspiradora Dyson V7 V8 V10 V11 V15 con Luz Verde Polvo Alfombras Pieza Repuest",
+  ],
+  ["Dyson V15", "Dyson V15s Detect Submarine™, V15 Detect™ Ve V11™ Kablosuz Süpürge Toz Haznesi"],
+  // Başka diller ve başka ürün aileleri.
+  ["Dyson V12", "Escova de Reposição para Aspirador Dyson V12"],
+  ["Dyson V12", "Brosse de rechange Dyson V12 Detect Slim"],
+  ["Dyson V12", "Ersatzbürste für Dyson V12"],
+  ["Dyson V12", "Насадка щетка для пылесоса Dyson V12"],
+  ["Sony WH-1000XM5", "Funda de silicona para auriculares Sony WH-1000XM5"],
+  ["Philips HD9650", "Cesta de repuesto HD9650 Freidora de Aire"],
+  ["Roborock S8", "Roborock S8 için Yan Fırça ve Filtre Seti"],
 ];
 
 const ACCEPT: [string, string][] = [
+  // Gerçek ürünler: "kablosuz", "şarj edilebilir" ve kapasite bilgisi aksesuar demek değildir.
+  ["Dyson V15", "Dyson V15 Detect™ Absolute Kablosuz Süpürge"],
+  ["Dyson V15", "Dyson V15 Detect™ Absolute Kablosuz Süpürge EOL"],
+  ["Dyson V12", "Dyson V12 Detect Slim™ Absolute Kablosuz Süpürge (Sarı/Nikel)"],
+  [
+    "Dyson V12",
+    "Dyson V12 Detect Slim Şarj Edilebilir Dikey Süpürge 0,35 L Toz Haznesi Kapasiteli",
+  ],
+  ["Sony WH-1000XM5", "Sony WH-1000XM5 Kablosuz Gürültü Engelleyici Kulaklık Siyah"],
+  ["Samsung Galaxy S24", "Samsung Galaxy S24 8 GB 128 GB 5G Akıllı Telefon Siyah"],
   ["Samsung Galaxy S24", "Samsung Galaxy S24 128 GB Oniks Siyah"],
   ["Apple iPhone 15", "Apple iPhone 15 128 GB Pembe"],
   ["Philips HD9650", "Philips HD9650/90 Premium Airfryer Xxl Sıcak Hava Fritözü Siyah"],

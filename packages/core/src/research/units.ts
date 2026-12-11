@@ -11,12 +11,30 @@ const CONVERSIONS: readonly [RegExp, number, string][] = [
 
 const number = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2, useGrouping: false });
 
+/** İngilizce birim sözcükleri Türkçeye. */
+const WORDS: readonly [RegExp, string][] = [
+  [/(?<![\p{L}])up to\s+/giu, "en fazla "],
+  [/(\d)\s*(?:litres?|liters?)(?![\p{L}])/giu, "$1 L"],
+  [/(\d)\s*(?:minutes?|mins?|min\.)(?![\p{L}])/giu, "$1 dakika"],
+  [/(\d)\s*(?:hours?|hrs?)(?![\p{L}])/giu, "$1 saat"],
+  [/(\d)\s*(?:days?)(?![\p{L}])/giu, "$1 gün"],
+  [/(\d(?:[.,]\d+)?)\s*(?:inches|inch|”|″|")(?![\p{L}])/giu, "$1 inç"],
+];
+
+/** Türkçede ondalık virgüldür. Yalnız ölçü biriminden önce; sürüm numarasına ("5.3") dokunulmaz. */
+const DECIMAL =
+  /(\d)\.(\d{1,2})(?=\s*(?:kg|g|L|ml|inç|cm|mm|m|saat|dakika|GHz|W|dB(?:A|\(A\))?|AW|%|MP|lbs?|oz)(?![\p{L}]))/gu;
+
 export function normalizeValue(value: string): string {
-  const tidy = value
+  let tidy = value
     // "4,000 mAh" ve "4.000 mAh" binlik ayraçtır; "1,5 L" ondalıktır (üç basamak değil).
     .replace(/(\d)[.,](\d{3})(?!\d)(?=\s*(?:mah|wh|pa|rpm|nit|ppi|dpi)(?![\p{L}]))/giu, "$1$2")
-    .replace(/(\d)(?=(?:AW|mAh|Wh|kg|ml|Hz|GB|TB|MP|nm)(?![\p{L}]))/gu, "$1 ")
-    .replace(/(\d(?:[.,]\d+)?)\s*(?:inches|inch|”|″|")(?![\p{L}])/giu, "$1 inç")
+    .replace(/(\d)(?=(?:AW|mAh|Wh|kg|ml|L|dB|Hz|GB|TB|MP|nm)(?![\p{L}]))/gu, "$1 ");
+  for (const [pattern, text] of WORDS) tidy = tidy.replace(pattern, text);
+  tidy = tidy
+    .replace(DECIMAL, "$1,$2")
+    // Metrik karşılığı zaten yazan değerde parantezdeki emperyal tekrar kalkar.
+    .replace(/((?:kg|g|L|ml)(?![\p{L}]).*?)\s*\([^()]*(?:lbs?|oz|gal)[^()]*\)/u, "$1")
     .trim();
   for (const [pattern, factor, unit] of CONVERSIONS) {
     const match = pattern.exec(tidy);
@@ -29,24 +47,33 @@ export function normalizeValue(value: string): string {
   return tidy;
 }
 
+// Aksansız biçime uygulanır; sonuç satır adıdır.
 const SYNONYMS: readonly [RegExp, string][] = [
-  [/batarya|battery/gu, "pil"],
-  [/(?<!\p{L})omru(?!\p{L})/gu, "ömrü"],
-  [/^weight$|^agirlik$/u, "ağırlık"],
-  [/^screen size$|^display size$/u, "ekran boyutu"],
-  [/^suction power$|^emis gucu$/u, "emiş gücü"],
+  [/^(?:agirlik(?: ve ergonomi)?|weight)$/u, "ağırlık"],
+  [
+    /^(?:(?:maksimum |en yuksek )?(?:ses|gurultu)(?: seviyesi| duzeyi)?|noise(?: level)?)$/u,
+    "ses seviyesi",
+  ],
+  [/^(?:(?:pil|batarya) (?:omru|suresi)|calisma suresi|run ?time|battery life)$/u, "pil ömrü"],
+  [
+    /^(?:toz haznesi(?: kapasitesi| hacmi)?|hazne (?:kapasitesi|hacmi)|(?:dust )?bin (?:capacity|size))$/u,
+    "toz haznesi kapasitesi",
+  ],
+  [/^(?:suction(?: power)?|emis gucu)$/u, "emiş gücü"],
+  [/^(?:screen size|display size|ekran boyutu)$/u, "ekran boyutu"],
   [/^ram.*$|^bellek.*ram.*$/u, "ram"],
+  [/batarya|battery/gu, "pil"],
 ];
+
+export const foldAttribute = (text: string): string =>
+  text.toLocaleLowerCase("tr").normalize("NFD").replace(/\p{M}/gu, "").replaceAll("ı", "i");
 
 /** Aynı özelliğin farklı yazımları tek satırda toplanır. */
 export function attributeKey(attribute: string): string {
-  let key = attribute.toLocaleLowerCase("tr").replace(/\s+/g, " ").trim();
-  const plain = key.normalize("NFD").replace(/\p{M}/gu, "").replaceAll("ı", "i");
+  const key = attribute.toLocaleLowerCase("tr").replace(/\s+/g, " ").trim();
+  const plain = foldAttribute(key);
   for (const [pattern, name] of SYNONYMS) {
-    if (pattern.test(plain)) {
-      key = plain.replace(pattern, name);
-      break;
-    }
+    if (plain.search(pattern) >= 0) return plain.replace(pattern, name);
   }
   return key;
 }
