@@ -8,7 +8,7 @@ import { ProductCardSkeleton, VisuallyHidden } from "@arilla/ui";
 import { Suspense } from "react";
 import { ChatAnswerCards } from "./chat-answer-cards.tsx";
 import { CHAT_COPY } from "./chat-copy.ts";
-import { type ChatActionTarget, ChatIntentControls } from "./chat-intent-controls.tsx";
+import type { ChatActionTarget } from "./chat-intent-controls.tsx";
 import { ChatLinkResults } from "./chat-link-results.tsx";
 import { ChatMarkdown } from "./chat-markdown.tsx";
 
@@ -155,7 +155,6 @@ export function ChatThread({
               {run ? <ChatResearch run={run} conversationId={conversationId} /> : null}
               {intent && !answering ? (
                 <>
-                  {latest ? <ChatIntentControls intent={intent} /> : null}
                   <Suspense
                     key={sort}
                     fallback={
