@@ -1,4 +1,4 @@
-/** Önizlemede tamamen görünen kart sayısı (karar 0281). */
+/** Önizlemede tamamen görünen kart sayısı (karar 0282). */
 export const PREVIEW_VISIBLE_COUNT = 9;
 
 export interface PreviewBox {

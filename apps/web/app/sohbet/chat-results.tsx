@@ -30,7 +30,6 @@ import { WebGridItems, WebOnlyResults } from "../lib/search/web-search-section.t
 import { startWebSearch } from "../lib/search/web-search-start.ts";
 import { ChatComparisonBlock } from "./chat-comparison.tsx";
 import { CHAT_COPY, relaxationLabel } from "./chat-copy.ts";
-import { ExplainChip } from "./chat-explain-chip.tsx";
 import { ExplanationFeedback } from "./chat-explanation-feedback.tsx";
 import { ResultFeedback } from "./chat-feedback-client.tsx";
 import { ChatFollowUps } from "./chat-follow-ups.tsx";
@@ -80,7 +79,7 @@ function priceProps(item: GridItem, uxV2: boolean) {
 
 /**
  * Konuşma içi ürün kartları: arama turuyla aynı `ProductCard`, konteynere göre akan TEK ızgara.
- * `preview` (karar 0281): ilk 9 kart tamamen görünür, devamı kısmen görünür ve "Tüm N sonucu gör"
+ * `preview` (karar 0282): ilk 9 kart tamamen görünür, devamı kısmen görünür ve "Tüm N sonucu gör"
  * ile açılır; ızgara bölünmez, araya değerlendirme/aksiyon girmez.
  */
 export function ChatResultGrid({
@@ -93,7 +92,7 @@ export function ChatResultGrid({
   labelledBy: string;
   /** Aynı ızgaranın sonuna eklenen `<li>`ler (karar 0106: internet kartları). */
   extra?: ReactNode;
-  /** Karar 0281 (`CHAT_UX_V2`): kompakt önizleme + genişletme. */
+  /** Karar 0282 (`CHAT_UX_V2`): kompakt önizleme + genişletme. */
   preview?: boolean;
 }) {
   // Karar 0167: bayrak istek başına sunucuda okunur (varsayılan kapalı).
@@ -360,11 +359,14 @@ export async function ChatResults({
   // Karar 0252: facet daraltma yalniz kategorinin profilindeki dolu degerlerden.
   const facetProfile = followUpsOn ? await loadIntentFacetProfile(getDatabase(), intent) : null;
   const followUps = followUpsOn ? buildFollowUps(outcome.items, intent, facetProfile) : [];
+  // Karar 0282: "Farkları açıkla" ayrı bir düğme değil, takip önerileriyle aynı bölümde bir çip.
+  const explainOn = uxV2 && outcome.mode !== "fallback" && answerEnabled && !archived;
   const followUpBlock =
-    followUpTarget && followUps.length > 0 ? (
+    (followUpTarget && followUps.length > 0) || explainOn ? (
       <ChatFollowUps
-        followUps={followUps}
+        followUps={followUpTarget ? followUps : []}
         target={followUpTarget}
+        explain={explainOn}
         compareProducts={outcome.items
           .filter((item) =>
             followUps.some(
@@ -461,7 +463,7 @@ export async function ChatResults({
   const isFallback = outcome.mode === "fallback";
   // Kart fiyatı filtre fiyatından ayrıştıysa elenen kartlar sayıyı bozar: sayı gizlenir.
   const countKnown = !isFallback && droppedForPrice === 0;
-  // Karar 0281: yanıt -> ürün sayısı + araştırma adımları -> notlar -> sıralama -> ızgara (+ "Tüm N
+  // Karar 0282: yanıt -> ürün sayısı + araştırma adımları -> notlar -> sıralama -> ızgara (+ "Tüm N
   // sonucu gör") -> alternatifler -> değerlendirme -> takip önerileri -> "Farkları açıkla".
   const previewOn = uxV2 && !isFallback;
   return (
@@ -533,7 +535,6 @@ export async function ChatResults({
         />
       )}
       {isFallback ? null : followUpBlock}
-      {previewOn && answerEnabled ? <ExplainChip /> : null}
     </section>
   );
 }
