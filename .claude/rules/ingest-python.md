@@ -6,7 +6,7 @@ paths:
 # Ingest (Python) kuralları
 
 - Python herkese açık hiçbir HTTP endpoint'i sunmaz ve TypeScript'i çağırmaz;
-  kuyruktan iş alır (Redis ya da, karar 0107, Vercel Queues aboneliği),
+  kuyruktan iş alır (Redis listesi),
   PostgreSQL'e yazar.
 - Migration üretmez; şema `packages/db`'nin sahipliğindedir.
 - Toplama idempotent: aynı feed iki kez işlenince sonuç değişmez

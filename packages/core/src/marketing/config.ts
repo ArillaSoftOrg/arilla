@@ -10,7 +10,7 @@
  * 2. **Gerçek (toplu) gönderim** yalnızca şu iki durumda açıktır:
  *    - SMTP yerel röle (localhost/mailpit): ileti makineden çıkmaz; yerel
  *      veritabanındaki adresler Mailpit'te görünür, gerçek kutuya gitmez.
- *    - `DEPLOY_ENV=production` (Vercel'de `VERCEL_ENV=production`) VE
+ *    - `DEPLOY_ENV=production` VE
  *      `MARKETING_EMAIL_ENABLED=true`: üretimde
  *      bilinçli açma anahtarı. Preview, yanlış `.env` ya da gerçek SMTP'li
  *      bir geliştirici makinesi gerçek kullanıcılara kampanya gönderemez.
@@ -83,10 +83,6 @@ export function isLocalSmtpRelay(env: Env): boolean {
   }
 }
 
-function isVercelProduction(env: Env): boolean {
-  return isProductionDeploy(env);
-}
-
 /**
  * SMTP yapılandırması da burada doğrulanır (`SmtpConfigError` →
  * `MarketingConfigError`): toplu iş hiçbir teslimi yapılandırma hatası
@@ -100,7 +96,7 @@ export function marketingEmailConfigFromEnv(env: Env = process.env): MarketingEm
     throw error;
   }
 
-  const production = isVercelProduction(env);
+  const production = isProductionDeploy(env);
   const from =
     nonEmpty(env.MARKETING_EMAIL_FROM) ?? (production ? undefined : nonEmpty(env.EMAIL_FROM));
   if (!from) {
@@ -133,7 +129,7 @@ export function marketingEmailConfigFromEnv(env: Env = process.env): MarketingEm
     bulkSendAllowed: bulkSendBlock === null,
     bulkSendBlock,
     // Varsayılanlar Resend'in varsayılan hız sınırının (saniyede 2 istek)
-    // altında kalır ve Vercel işlev süresine sığar: 40 ileti x 500 ms.
+    // altında kalır ve istek süresine sığar: 40 ileti x 500 ms.
     batchSize: intFromEnv(env, "MARKETING_EMAIL_BATCH_SIZE", 40, 1, 500),
     sendIntervalMs: intFromEnv(env, "MARKETING_EMAIL_SEND_INTERVAL_MS", 500, 0, 10_000),
     timeBudgetMs: intFromEnv(env, "MARKETING_EMAIL_TIME_BUDGET_MS", 25_000, 1_000, 280_000),

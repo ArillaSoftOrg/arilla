@@ -64,20 +64,8 @@ describe("güvenlik başlıkları", () => {
     expect(csp).not.toContain("upgrade-insecure-requests");
   });
 
-  it("HSTS yalnızca Vercel üretim derlemesinde", () => {
-    expect(securityHeaderOptionsFromEnv({ NODE_ENV: "production", VERCEL: "1" })).toEqual({
-      ...PROD,
-      ga4: false,
-      gtm: false,
-      clarity: false,
-      umamiOrigin: null,
-    });
-    expect(securityHeaderOptionsFromEnv({ NODE_ENV: "production" }).production).toBe(false);
-    expect(securityHeaderOptionsFromEnv({ NODE_ENV: "development" }).development).toBe(true);
-  });
-
-  // Karar 0109: kendi sunucumuzda `VERCEL` yoktur; HSTS DEPLOY_ENV=production ile gelir.
-  it("HSTS kendi sunucumuzda DEPLOY_ENV=production ile gelir, stagingde gelmez", () => {
+  // Karar 0109: HSTS DEPLOY_ENV=production ile gelir.
+  it("HSTS DEPLOY_ENV=production ile gelir, stagingde gelmez", () => {
     expect(
       securityHeaderOptionsFromEnv({ NODE_ENV: "production", DEPLOY_ENV: "production" }),
     ).toEqual({ ...PROD, ga4: false, gtm: false, clarity: false, umamiOrigin: null });
@@ -85,6 +73,8 @@ describe("güvenlik başlıkları", () => {
       securityHeaderOptionsFromEnv({ NODE_ENV: "production", DEPLOY_ENV: "staging" }).production,
     ).toBe(false);
     expect(securityHeaderOptionsFromEnv({ DEPLOY_ENV: "production" }).production).toBe(false);
+    expect(securityHeaderOptionsFromEnv({ NODE_ENV: "production" }).production).toBe(false);
+    expect(securityHeaderOptionsFromEnv({ NODE_ENV: "development" }).development).toBe(true);
   });
 
   it("yönetim yolları genel başlıkları ve noindex'i alır", () => {
@@ -114,7 +104,7 @@ describe("güvenlik başlıkları", () => {
     for (const value of [undefined, "", "UA-12345-1", "G-<script>", "g-abc"]) {
       const options = securityHeaderOptionsFromEnv({
         NODE_ENV: "production",
-        VERCEL: "1",
+        DEPLOY_ENV: "production",
         GA4_MEASUREMENT_ID: value,
       });
       expect(options.ga4).toBe(false);
@@ -127,7 +117,7 @@ describe("güvenlik başlıkları", () => {
   it("GA4 etkinken yalnızca Google ölçüm kökenleri eklenir", () => {
     const options = securityHeaderOptionsFromEnv({
       NODE_ENV: "production",
-      VERCEL: "1",
+      DEPLOY_ENV: "production",
       GA4_MEASUREMENT_ID: "G-ABC123DEF4",
     });
     expect(options.ga4).toBe(true);
@@ -172,7 +162,7 @@ describe("güvenlik başlıkları", () => {
   const UMAMI_SITE = "123e4567-e89b-42d3-a456-426614174000";
   const UMAMI_ENV = {
     NODE_ENV: "production",
-    VERCEL: "1",
+    DEPLOY_ENV: "production",
     UMAMI_BASE_URL: "https://analytics.manicepte.com",
     UMAMI_WEBSITE_ID: UMAMI_SITE,
   };

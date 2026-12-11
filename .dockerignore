@@ -12,8 +12,6 @@
 **/.env
 **/.env.*
 !.env.example
-.vercel
-**/.vercel
 .secrets
 **/*.pem
 **/*.p8

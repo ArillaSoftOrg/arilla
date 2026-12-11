@@ -235,8 +235,8 @@ ekran olmadan katalog kalitesi yönetilemez.
 ### İç uçlar
 
 ```
-/api/cron/trigger-alerts            Vercel Cron. CRON_SECRET ile korunur.
-/api/cron/generate-discovery-slots  Vercel Cron, gece yarısı. CRON_SECRET.
+/api/cron/trigger-alerts            VPS cron. CRON_SECRET ile korunur.
+/api/cron/generate-discovery-slots  VPS cron, gece yarısı. CRON_SECRET.
 /api/cron/marketing-campaigns       GitHub Actions, 15 dk. Kampanya partisi. CRON_SECRET (0048).
 /api/email/unsubscribe             RFC 8058 tek tık iptal (POST, token). GET → /abonelik-iptali.
 /api/health                        Canlılık (0109): süreç ayakta mı; bağımlılığa dokunmaz. Docker HEALTHCHECK, dış izleme.

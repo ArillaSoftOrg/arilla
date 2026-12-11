@@ -115,9 +115,9 @@ bir ifade gönderilmez (örn. "hamile pantolonu" da gönderilmez).
 ### 7. Etkinleştirme durumu
 
 - Hukuk danışmanı üretimde etkinleştirmeyi onaylamıştır (bkz. 8).
-- İşleme, Gemini API anahtarı üretime (Vercel) bilinçli olarak eklendiğinde
+- İşleme, Gemini API anahtarı üretime bilinçli olarak eklendiğinde
   başlar. Anahtar eklenene kadar toplu iş hiçbir şey göndermez. Toplu iş
-  günde bir kez (00:30 UTC) Vercel cron ile çalışır; elle de tetiklenebilir.
+  günde bir kez (00:30 UTC) sunucu cron'u ile çalışır; elle de tetiklenebilir.
   Gün başına en fazla 100 sağlayıcı denemesi.
 - Gizlilik politikası (`/gizlilik`) ve KVKK aydınlatma metni
   (`/kvkk-aydinlatma`) bu işlemeyi 6 Ekim 2026 tarihli metinle açıklar; metin

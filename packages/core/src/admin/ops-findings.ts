@@ -679,7 +679,8 @@ export function costFindings(check: Check<CostWindow>, now: Date): AdminFinding[
         title: `${count(last24h.unpricedCalls)} model çağrısı fiyatlanmadı (24 saat)`,
         meaning:
           "Maliyet oranı tanımsız olduğu için çağrılar 0 maliyetle yazıldı; gerçek tutar bilinmiyor.",
-        action: "EMBEDDING_COST_MICROS_PER_1K_TOKENS'ı Vercel'de ve Python işlerinde tanımlayın.",
+        action:
+          "EMBEDDING_COST_MICROS_PER_1K_TOKENS'ı web ortamında ve Python işlerinde tanımlayın.",
         href,
         capability: OPS,
         evidenceAt: now,
@@ -752,7 +753,7 @@ export function linkQueueFinding(check: Check<number>, now: Date): AdminFinding 
       ? "İşçi yetişmiyor ya da çalışmıyor; kullanıcılar link aramasında bekliyor."
       : "Kuyruk normal.",
     action: over
-      ? "Link işçisinin çalıştığını doğrulayın (redis: python -m collect.link --worker; vercel: kuyruk abonesi fonksiyonunun günlükleri)."
+      ? "Link işçisinin çalıştığını doğrulayın (python -m collect.link --worker; worker günlükleri)."
       : "Bir şey gerekmiyor.",
     href,
     capability: "diagnostics.read",

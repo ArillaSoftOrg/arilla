@@ -31,7 +31,7 @@ for img in "$@"; do
   fi
 
   # 2) PEM ozel anahtar ICERIGI: baslik + ardindan base64 govde. Yalniz baslik metni
-  # (ornegin jose/@vercel/oidc kutuphane kodunda bir karsilastirma dizgesi) ve
+  # (ornegin jose kutuphane kodunda bir karsilastirma dizgesi) ve
   # sertifika paketleri bayrak almaz. Baslik, depo tarayicisi (scripts/check-private-keys.mjs)
   # bu dosyayi anahtar sanmasin diye iki parcadan birlestirilir.
   # Satir tabanli: baslik satirini iceren dosyada, hemen ardindan TAM SATIR base64 govde varsa.

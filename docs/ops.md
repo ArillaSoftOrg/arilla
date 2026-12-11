@@ -6,22 +6,19 @@
 | --- | --- | --- |
 | `local` | Docker Compose: Postgres, Redis, MinIO | Örnek feed, birkaç bin ürün |
 | `staging` | Üretimin küçük kopyası (kalıcı ortam henüz YOK; migration için geçici yan instance, karar 0148) | Gerçek feed'lerin alt kümesi |
-| `production` | Web Vercel'de, worker ayrı barındırmada | Tam katalog |
-| `vps` (geçiş, karar 0109) | Hostinger KVM 4: Caddy, web, Postgres, Redis, worker, cron (Docker Compose) | Sıfırdan kurulur; katalog yeniden toplanır |
+| `production` | Hostinger VPS: Caddy, web, Postgres, Redis, worker, cron (Docker Compose; karar 0109, 0281) | Tam katalog |
 
 Migration'lar staging'de çalışmadan production'a gitmez. Kalıcı staging kurulana kadar bu,
 üretimin en son yedeğinden açılan **geçici, ağsız yan instance**ta `pg-staging-verify` ile yapılır
 (karar 0148, "Staging doğrulaması" bölümü). CI'daki migration işleri bunun yerine geçmez.
 
-Karar 0109: uygulama Vercel/Supabase/Upstash olmadan kendi sunucumuzda da
-çalışacak şekilde hazırlanır. Geçiş bitene kadar Vercel production aynen sürer;
-iki ortam birbirinin veritabanına ve Redis'ine yazmaz. Ayrıntı: aşağıda
-"VPS (Hostinger KVM 4)".
+Karar 0109, 0281: uygulama kendi sunucumuzda çalışır; Vercel ve Supabase
+bağlantıları kaldırıldı (kod, paketler, yapılandırma). Redis için Upstash
+kullanılabilir (`REDIS_URL`, bağımlılık değil, bağlantı dizesidir). Ayrıntı:
+aşağıda "VPS (Hostinger KVM 4)".
 
-**Worker Vercel'de çalışamaz.** Vercel uzun süren arka plan işlerini
-desteklemiyor; feed toplama saatler sürebilir. Python worker için ayrı bir
-barındırma gerekir (küçük bir VPS yeterli). "Başta Vercel" ilk günden iki ortam
-demektir.
+**Worker web'den ayrı bir süreçtir:** feed toplama saatler sürebilir; Python
+worker Docker Compose'ta kendi servisidir.
 
 ### Link kuyruğu Redis'i (`LINK_REDIS_URL`, karar 0123)
 
@@ -77,7 +74,7 @@ docker compose -f infra/docker-compose.worker.yml up -d --build
   yoksa/TLS değilse worker `2` koduyla, bağlanmadan çıkar. `JINA_API_KEY` boşsa
   worker metinle çalışır (`image_status=unavailable`); anahtar varken
   `EMBEDDING_COST_MICROS_PER_1K_TOKENS` de doldurulmalıdır (maliyet ölçümü).
-- **Otomatik dağıtım YOK:** `main`'e push Vercel'i dağıtır, worker'ı dağıtmaz.
+- **Otomatik dağıtım (ayrı worker hostunda YOK):** `main`'e push web'i dağıtır, ayrı hostta çalışan worker'ı dağıtmaz.
   Worker kodu değişince worker hostunda elle: `git pull`, sonra
   `docker compose -f infra/docker-compose.worker.yml up -d --build`. Önce
   migration (şema değişikliği varsa) uygulanır, sonra worker yeniden kurulur.
@@ -109,41 +106,6 @@ docker compose -f infra/docker-compose.worker.yml up -d --build
   sonraki mesaja geçer. Yalnızca kopan Postgres bağlantısı süreci `1` ile
   düşürür.
 
-### Link çözümleme: Vercel Queues (karar 0107) — varsayılan kapalı
-
-VPS'siz alternatif. `LINK_QUEUE_BACKEND=vercel` iken web, Redis yerine Vercel
-Queues `link-resolution` topic'ine yalnızca `{"request_id"}` bırakır; aynı Vercel
-projesindeki özel Python abonesi (`services/ingest/collect/link/subscriber.py`,
-`pyproject.toml` `[[tool.vercel.subscribers]]`) tetiklenir ve **aynı**
-`resolve_claimed` mantığını çalıştırır. Bayrak yokken/`redis` iken hiçbir şey
-değişmez; yukarıdaki Redis worker'ı geri alma yoludur.
-
-Davranış: abone `max_concurrency=2`, `max_attempts=3`, ilk yeniden deneme 15 sn
-(15/30/60). Sitenin durumu (404, robots, SSRF engeli, 429) kalıcı sonuçtur,
-yeniden denenmez. Altyapı hatasında yeniden denenir; son teslimatta satır
-`failed`/`unexpected` olur (Vercel Queues'ta ölü mektup kuyruğu yoktur). Jina
-token bütçesi örnek başına `JINA_TOKENS_PER_MINUTE / 2`'dir. Yönetim panelindeki
-"Link çözümleme kuyruğu" bu arka uçta son 2 dakikadaki `queued` satırları sayar.
-
-Etkinleştirme sırası (Vercel panelinde; **önizleme dağıtımında doğrula**, sonra production):
-
-1. Proje **Root Directory**'sini `apps/web`'den repo köküne al (Settings → Build and
-   Deployment). Bu, Vercel Services (Beta) için gereklidir ve web derlemesini etkiler.
-2. Repo köküne `vercel.json` ekle (repo kökündeki `vercel.json`:
-   `services.web` = `apps/web`, `services.link` = `services/ingest`; kök dizin
-   değişince `apps/web/vercel.json`'daki `crons` için karşılık bulunmalı).
-3. Production, Preview ve Development'ta `DATABASE_URL`'i Supabase **Transaction
-   pooler**'a (6543) ayarla; Python bu bağlantıyı hazır sorgusuz (`prepare_threshold=None`) kurar.
-   Abonenin ihtiyaç duyduğu değişkenler: `DATABASE_URL`, `JINA_API_KEY`,
-   `EMBEDDING_COST_MICROS_PER_1K_TOKENS`, isteğe bağlı `JINA_TOKENS_PER_MINUTE`.
-   `REDIS_URL` abone için gerekmez.
-4. Yalnızca **Preview** ortamında `LINK_QUEUE_BACKEND=vercel` ver. `LINK_SEARCH_PUBLIC`
-   kapalı olduğundan `/ara/link` "Yakında" gösterir; kuyruğu önizlemede yalnızca sohbetteki
-   link yolu (`CHAT_DISCOVERY_ENABLED` + `CHAT_LINK_ENABLED`, **yalnızca Preview'da**) tetikler.
-   ADR 0107 "Doğrulanmamış noktalar" listesini tek tek işaretle: derleme, abone kaydı,
-   `maxDuration`, `crons`, günlüklerde `cozumlendi`/`cozumlenemedi` satırları.
-5. Production'a ancak önizleme temizse; sorun olursa `LINK_QUEUE_BACKEND=redis` + worker.
-
 ## VPS (Hostinger KVM 4) — karar 0109
 
 Bu bölüm VPS yolunun işletim bilgisidir: faz 1 (imaj, sağlık, ortam) ve faz 2
@@ -166,7 +128,7 @@ docker build -f apps/web/Dockerfile --target migrate -t arilla-migrate .
 
 - `APP_URL` olmadan derleme durur. `DEPLOY_ENV=production` derlemede de üretim
   kapılarını açar: `APP_URL` https ve localhost dışı olmak zorundadır.
-- Gizli değer imaja girmez: kök `.dockerignore` `.env*`, `.vercel`, anahtar
+- Gizli değer imaja girmez: kök `.dockerignore` `.env*`, anahtar
   dosyalarını (`*.pem`, `*.p8`), `.git` ve `node_modules`'u dışarıda tutar;
   `next.config.ts` kök `.env`'i derleme sırasında kendisi okuduğu için bu kural
   kritiktir. Çalışma zamanı değerleri konteynere `env_file` ile verilir.
@@ -207,13 +169,12 @@ docker run --rm --network <data-agi> \
 
 | Değişken | Anlamı |
 | --- | --- |
-| `DEPLOY_ENV` | `production`: üretim kapıları (https zorunlu, TLS Redis, HSTS, pazarlama toplu gönderimi, internet arama hukuki onayı). `staging`/boş: açılmaz. Vercel'de gerekmez (`VERCEL_ENV` aynı işi görür). Çalışma imajının varsayılanı `production`'dır. |
+| `DEPLOY_ENV` | `production`: üretim kapıları (https zorunlu, TLS Redis, HSTS, pazarlama toplu gönderimi, internet arama hukuki onayı). `staging`/boş: açılmaz. Çalışma imajının varsayılanı `production`'dır. |
 | `REDIS_PLAINTEXT_HOSTS` | Virgülle ayrılmış, tam host adı. Üretimde yalnızca bu host'lara düz `redis://` serbesttir (Docker iç ağı, ör. `redis`). Boş = istisna yok. Web (`redis/client.ts`) ve Python worker (`worker_config.py`) aynı değişkeni okur. |
 | `DATABASE_POOL_MAX` | VPS'te uzun ömürlü süreç: 10–15 (varsayılan 3 serverless içindir). |
 | `APP_URL` | Üretimde zorunlu, https; derleme ve çalışma zamanında. |
 
-`VERCEL`, `VERCEL_ENV`, `VERCEL_URL`, `VERCEL_PROJECT_PRODUCTION_URL` VPS'te
-tanımsızdır ve tanımlanmaz (taklit edilmez). `DATABASE_URL` doğrudan PostgreSQL
+`VERCEL*` değişkenleri okunmaz (karar 0281). `DATABASE_URL` doğrudan PostgreSQL
 adresidir (`sslmode` gerekmez, iç ağ); pooler (PgBouncer) şimdilik yok.
 
 ### Sağlık uçları
@@ -331,7 +292,7 @@ Guvenilmeyen `X-Forwarded-For` ezilir (tek eleman = bağlanan adres; `client-ip.
 doğru çalışır); `X-Real-IP` yukarı akışa iletilmez. Güvenlik başlıkları uygulamadan gelir.
 
 **Zamanlayıcı (`cron` + systemd).** HTTP işleri `cron` konteynerindedir
-(`vps/cron/crontab`, UTC; `apps/web/vercel.json` ile birebir, duman testi karşılaştırır):
+(`vps/cron/crontab`, UTC; tek kaynak bu dosyadır, duman testi beklenen işleri denetler):
 
 | Zaman | İş |
 | --- | --- |
@@ -625,9 +586,10 @@ kapıyı ve sudoers'i değiştiremez, docker grubunda değildir.
 
 ## Sağlayıcı bağımsızlığı
 
-Vercel'e özgü hiçbir hizmete kilitlenilmez. Taşınabilir muadiller kullanılır:
-Redis için Upstash, obje deposu için S3 uyumlu servis, veritabanı için standart
-Postgres. AWS'ye geçiş bir bağlantı dizesi değişikliğine inmelidir.
+Platforma özgü hiçbir hizmete kilitlenilmez. Taşınabilir muadiller kullanılır:
+Redis için standart Redis (yönetilen örnek de olur), obje deposu için S3 uyumlu
+servis (Cloudflare R2), veritabanı için standart Postgres. Başka bir sunucuya
+geçiş bir bağlantı dizesi değişikliğine inmelidir.
 
 ## Gizli anahtarlar
 
@@ -651,26 +613,26 @@ birindedir ve okuyan dosya yanında yazar:
 
 | Grup | Anlamı | Anahtarlar |
 | --- | --- | --- |
-| `REQUIRED_PRODUCTION` | Vercel production'da tanımlı olmalı | `APP_URL`*, `DATABASE_URL`, `REDIS_URL`, `SESSION_SECRET`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, `JINA_API_KEY`, `CRON_SECRET` |
+| `REQUIRED_PRODUCTION` | Üretimde tanımlı olmalı | `APP_URL`*, `DATABASE_URL`, `REDIS_URL`, `SESSION_SECRET`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, `JINA_API_KEY`, `CRON_SECRET` |
 | `OPTIONAL_PRODUCTION` | Boşsa kod varsayılanı | `DEPLOY_ENV` (VPS'te `production`, karar 0109), `REDIS_PLAINTEXT_HOSTS` (karar 0109), `SMTP_SECURE`, `DATABASE_POOL_MAX`, `AUTH_TOKEN_TTL_MINUTES`, `SESSION_TTL_DAYS`, `FREE_SEARCHES_BEFORE_LOGIN`, `AI_SEARCH_DAILY_LIMIT`, `EMBEDDING_COST_MICROS_PER_1K_TOKENS`, `MATCH_AUTO_ACCEPT_THRESHOLD`, `MATCH_QUEUE_THRESHOLD` (yalnızca Python), `HOMEPAGE_DEMO_CONTENT`, `MARKETING_EMAIL_FROM` (pazarlama gönderimi için üretimde zorunlu), `MARKETING_EMAIL_ENABLED`, `MARKETING_EMAIL_REPLY_TO`, `MARKETING_EMAIL_BATCH_SIZE`, `MARKETING_EMAIL_SEND_INTERVAL_MS`, `MARKETING_EMAIL_TIME_BUDGET_MS`, `MARKETING_EMAIL_MAX_ATTEMPTS` (karar 0048), `GEMINI_REALTIME_ENABLED` (karar 0062; boş = kapalı), `LLM_COST_TRY_PER_USD` (karar 0082; boş = Gemini maliyeti fiyatlanmaz) |
 | `DEVELOPMENT_ONLY` | Üretimde tanımlanmaz | `EMBEDDING_FAKE_CLIENT` (production'da reddedilir) |
-| `TOOLING_ONLY` | Uygulama okumaz | `DATABASE_URL_OWNER` (Vercel'de **tanımlanmaz**), `APP_DB_PASSWORD`, `SEED_IMAGE_BASE_URL`; Vercel ayarı `ENABLE_EXPERIMENTAL_COREPACK=1` |
+| `TOOLING_ONLY` | Uygulama okumaz | `DATABASE_URL_OWNER` (üretim web ortamında **tanımlanmaz**), `APP_DB_PASSWORD`, `SEED_IMAGE_BASE_URL` |
 
-\* `APP_URL` boşsa Vercel'in verdiği `VERCEL_PROJECT_PRODUCTION_URL`
-kullanılır (`https://` eklenir). `VERCEL_ENV=production` iken sonuç https ve
-localhost dışı olmak zorundadır; hiçbir değer çözülmezse hata fırlatılır —
-Vercel production'da localhost canonical üretilemez. Yerel `next build` /
-`next start` (VERCEL_ENV yok) `http://localhost` kabul eder. Kodda hiçbir alan
-adı gömülü değildir.
+\* `APP_URL` üretimde zorunludur: `DEPLOY_ENV=production` iken sonuç https ve
+localhost dışı olmak zorundadır; çözülmezse hata fırlatılır. Yerel
+`next build` / `next start` (`DEPLOY_ENV` yok) `http://localhost` kabul eder.
+Kodda hiçbir alan adı gömülü değildir. `NODE_ENV` sistem değişkenidir; elle
+ayarlanmaz.
 
-`VERCEL_ENV`, `VERCEL_PROJECT_PRODUCTION_URL` ve `NODE_ENV` sistem
-değişkenleridir; elle ayarlanmaz. Vercel'de `DATABASE_URL` Supabase transaction
-pooler adresidir (port 6543).
+## Veritabanı erişim yüzeyi (tarihsel: Supabase)
 
-## Veritabanı erişim yüzeyi (Supabase)
+> Karar 0281: Supabase bağlantısı kaldırıldı; veritabanı kendi sunucumuzdaki
+> PostgreSQL'dir ve `anon`/`authenticated` rolleri yoktur (Data API yoktur). Bu
+> bölüm eski Supabase kontrolünün kaydıdır; 0042 migration'ı rolleri olmayan
+> veritabanlarında bir şey yapmaz.
 
-Supabase yalnızca Postgres barındırıyor. **Supabase Auth, Data API
-(PostgREST), Realtime ve Storage kullanılmıyor.** Uygulama veritabanına
+Supabase yalnızca Postgres barındırıyordu. **Supabase Auth, Data API
+(PostgREST), Realtime ve Storage kullanılmıyordu.** Uygulama veritabanına
 yalnızca sunucudan, `arilla_app` rolüyle bağlanır. Yetki
 `requireCapability` ve `assertCapability` ile uygulanır; RLS bu modelin
 parçası değildir (0049).
@@ -1205,7 +1167,7 @@ yazar, geri alınan miktar `error_text`'te not olarak durur.
 Model maliyeti `api_usage.cost_micros`'tan okunur ve oran
 (`EMBEDDING_COST_MICROS_PER_1K_TOKENS`) tanımsızken 0 yazılır. Ekran bu
 çağrıları "fiyatlanmamış" sayar ve tutar yerine "Hesaplanmadı" gösterir.
-Gerçek maliyet için oran hem Vercel'de hem Python işlerinin ortamında
+Gerçek maliyet için oran hem web hem Python işlerinin ortamında
 tanımlanmalı; oran geriye dönük uygulanmaz.
 
 Gemini çağrıları (sohbet, toplu ve anlık sorgu yorumu) karar 0082 ile
@@ -1547,7 +1509,7 @@ bırakılmaz; rıza satırıyla aynı işlemde yapılır (0049 §8).
 
 **Durum:** kod, 0044 ve 0046 üretimde. Hukuk danışmanı üretimde etkinleştirmeyi
 onayladı (m.5/2-f; KVKK m.9 aktarım sözleşmesi imzalandı). `GEMINI_API_KEY`
-Vercel'e eklenene kadar Google'a hiçbir metin gitmez (günlük cron koşar ama atlanır).
+sunucu ortamına eklenene kadar Google'a hiçbir metin gitmez (günlük cron koşar ama atlanır).
 Anahtar, `/gizlilik` ve `/kvkk-aydinlatma` güncel metinle (6 Ekim 2026)
 yayına alındıktan ve docs/kvkk.md "Etkinleştirme kontrol listesi"ndeki açık
 kalemler teyit edildikten sonra eklenir. `store: false` aktarımı ya da işlemeyi kaldırmaz;
@@ -1558,27 +1520,24 @@ Google kötüye kullanım tespiti için sınırlı süre kayıt tutabilir.
    (`/gizlilik`, `/kvkk-aydinlatma`) görülür. İşlemeden ÖNCE.
 2. Google projesinde bütçe uyarısı ve kota tanımlanır.
 3. Yetki denetimi SQL'i (aşağıda) yeniden çalıştırılır.
-4. Vercel Production'a `GEMINI_API_KEY` (hassas, yalnızca Production) eklenir
-   ve yeniden dağıtılır; tek başına hiçbir şey tetiklemez.
+4. Üretim web ortamına `GEMINI_API_KEY` eklenir
+   ve web yeniden oluşturulur; tek başına hiçbir şey tetiklemez.
 5. Toplu iş bir kez elle tetiklenir; `job_run`, `api_usage` (en fazla 40),
    `query_interpretation` ve `/yonetim/arama/tani` ("Saklanmış model yorumu")
    kontrol edilir.
 6. Birkaç gün elle izleme; zamanlama ayrı bir PR/karardır.
-Geri alma: anahtar Vercel'den kaldırılır (toplu iş atlanır); mevcut yorumlar
+Geri alma: anahtar ortamdan kaldırılır (toplu iş atlanır); mevcut yorumlar
 en fazla 90 günde silinir.
 
 Karar 0059. Uç: `GET /api/cron/interpret-queries`, `Authorization: Bearer
-${CRON_SECRET}`. **Günlük Vercel cron:** `apps/web/vercel.json`,
-`30 0 * * *` (00:30 UTC, Türkiye saatiyle yaklaşık 03:30). Vercel, proje
-ortamında `CRON_SECRET` tanımlıyken isteğe `Authorization: Bearer
-${CRON_SECRET}` başlığını kendisi ekler; uç diğer cron'larla aynı kontrolü
-kullanır. Plan Hobby ise Vercel günlük cron'u belirtilen saat içinde
-herhangi bir dakikada çalıştırabilir. Koşu başına en fazla 20 sorgu, gün
+${CRON_SECRET}`. **Günlük cron:** `infra/vps/cron/crontab`, `30 0 * * *` (00:30 UTC, Türkiye
+saatiyle yaklaşık 03:30); cron konteyneri `Authorization: Bearer ${CRON_SECRET}`
+başlığını ekler, uç diğer cron'larla aynı kontrolü kullanır. Koşu başına en fazla 20 sorgu, gün
 başına en fazla 100 sağlayıcı denemesi (Europe/Istanbul günü) değişmedi; elle
 tetikleme de aynı günlük tavana sayılır. Yanıttaki `providerCallsToday` bu
 koşunun denemeleri DAHİL günün toplamıdır. Gecikme: `/yonetim/islemler`
 `query_interpretation` için 30 saat (diğer günlük cron'larla aynı).
-Durdurma: girişi `vercel.json`'dan kaldırıp dağıtmak ya da anahtarı
+Durdurma: girişi `crontab`'tan kaldırıp dağıtmak ya da anahtarı
 kaldırmak (koşu atlanır). `/ara` bu ucu çağırmaz.
 
 **`/ara` okuma yolu ve dağıtım sırası.** `/ara`, deterministik netleştirme
@@ -1613,7 +1572,7 @@ domain'siz `/ara` isteği bir hata satırı loglar. Okuma yolu için
   gemini:smoke`. Gerçek `GeminiClient` ile tam bir HTTP denemesi; veritabanına
   dokunmaz, `search_query_day` ya da kullanıcı sorgusu okumaz, dışarıdan metin
   almaz (argüman verilirse reddeder), `api_usage`'a yazmaz (günlük tavana
-  sayılmaz). Üretim ortamı işaretliyse (`VERCEL_ENV`/`NODE_ENV=production`)
+  sayılmaz). Üretim ortamı işaretliyse (`DEPLOY_ENV`/`NODE_ENV=production`)
   ayrıca `GEMINI_SMOKE_ALLOW_PRODUCTION=1` ister. Çıktı yalnızca durum ve token
   sayısıdır. Çıkış kodu 0/1/2 (geçti/başarısız/reddedildi).
 - `/yonetim/arama/tani` "Yorum kaynağı" satırı: kural sözlüğü (deterministik),
@@ -2554,10 +2513,9 @@ giriş yapar.
 Kod değişkensiz dağıtılabilir (etkisizdir). Açma sırası — sıra bozulursa
 yönetim girişi kırılır, public site etkilenmez:
 
-1. DNS: `admin` kaydı web'i gösterir (Vercel: CNAME `cname.vercel-dns.com`;
-   VPS: A kaydı + Caddyfile'a `admin.<alan>` site bloğu, aynı `reverse_proxy`).
-2. Vercel: Project → Settings → Domains → `admin.<alan>` ekle, sertifika "Valid"
-   olsun. `https://admin.<alan>/yonetim/giris` açılmalı (henüz yönlendirme yok).
+1. DNS: `admin` kaydı web'i gösterir (A kaydı + Caddyfile'a `admin.<alan>` site
+   bloğu, aynı `reverse_proxy`).
+2. Caddy `admin.<alan>` için sertifikayı almış olsun. `https://admin.<alan>/yonetim/giris` açılmalı (henüz yönlendirme yok).
 3. Google Cloud Console → OAuth istemcisi → Authorized redirect URIs'e
    `https://admin.<alan>/giris/google/callback` ekle (eskisi KALIR).
 4. Ortam: `ADMIN_HOST=admin.<alan>` yalnızca Production'a (preview'a değil),
@@ -2599,7 +2557,7 @@ Karar 0048. Yönetim: `/yonetim/kampanyalar` (yalnızca yönetici).
 
 **Açma (üretim).** Gerçek gönderim varsayılan olarak kapalıdır. Açmadan önce:
 İYS kaydı ve rıza metninin hukuk onayı (`docs/kvkk.md`), sağlayıcıda gönderen
-alan adı doğrulaması (SPF/DKIM/DMARC). Sonra Vercel production'da
+alan adı doğrulaması (SPF/DKIM/DMARC). Sonra üretim web ortamında
 `MARKETING_EMAIL_FROM` ve `MARKETING_EMAIL_ENABLED=true` (teslim ucu VPS cron'unda
 15 dakikada bir zaten çağrılır). Kapatmak için `MARKETING_EMAIL_ENABLED`
 boşaltılır: sürmekte olan kampanya `sending`te bekler, ileti gitmez,
@@ -2640,62 +2598,23 @@ anahtar uydurulmaz, depoya yazılmaz.
 - Veri saklama: **2 ay**; Google sinyalleri: **kapalı**; reklam ürünü
   bağlantısı yok.
 
-**2. Raporlama erişimi — federe kimlik, anahtarsız (karar 0088, önerilen):**
+**2. Raporlama erişimi — servis hesabı anahtarı (karar 0088, 0281):**
 
-Vercel production fonksiyonu kendi OIDC belirteciyle Google STS'den federe
-belirteç alır ve servis hesabına bürünür. JSON anahtar **üretilmez**. Bu
-projenin değerleri (sır değil):
+Federe kimlik (Vercel OIDC → Google STS) kaldırıldı: bu ortamda OIDC belirteci
+sağlayıcısı yoktur. Servis hesabı JSON anahtarı kullanılır (aşağıda 2b).
+`GA4_WIF_AUDIENCE` tanımlanmaz; tanımlanırsa istek `identity_unavailable` ile
+kapanır.
 
-| | |
-|---|---|
-| GCP projesi / numarası | `manicepte` / `535980235187` |
-| Havuz / sağlayıcı | `vercel` / `vercel-prod` |
-| Servis hesabı | `manicepte-ga4-reporting@manicepte.iam.gserviceaccount.com` |
-| Issuer (Vercel Team modu) | `https://oidc.vercel.com/yusufsari4330-5616s-projects` |
-| İzinli audience | `https://vercel.com/yusufsari4330-5616s-projects` |
-| İzinli `sub` (yalnızca production) | `owner:yusufsari4330-5616s-projects:project:arilla-ai:environment:production` |
-
-```sh
-gcloud services enable sts.googleapis.com iamcredentials.googleapis.com \
-  iam.googleapis.com analyticsdata.googleapis.com --project=manicepte
-
-gcloud iam workload-identity-pools create vercel \
-  --project=manicepte --location=global --display-name="Vercel"
-
-gcloud iam workload-identity-pools providers create-oidc vercel-prod \
-  --project=manicepte --location=global --workload-identity-pool=vercel \
-  --issuer-uri="https://oidc.vercel.com/yusufsari4330-5616s-projects" \
-  --allowed-audiences="https://vercel.com/yusufsari4330-5616s-projects" \
-  --attribute-mapping="google.subject=assertion.sub" \
-  --attribute-condition='assertion.sub == "owner:yusufsari4330-5616s-projects:project:arilla-ai:environment:production"'
-
-# Tek özneye (principalSet değil) bürünme izni; servis hesabına proje rolü verilmez.
-gcloud iam service-accounts add-iam-policy-binding \
-  manicepte-ga4-reporting@manicepte.iam.gserviceaccount.com --project=manicepte \
-  --role=roles/iam.workloadIdentityUser \
-  --member="principal://iam.googleapis.com/projects/535980235187/locations/global/workloadIdentityPools/vercel/subject/owner:yusufsari4330-5616s-projects:project:arilla-ai:environment:production"
-```
-
-- GA4 Yönetici → Mülk erişim yönetimi → servis hesabı e-postası
-  **Görüntüleyici** (başka rol verme). Federe kimlik mülke doğrudan
-  eklenemez; bu yüzden servis hesabına bürünülür.
-- Vercel → Project Settings → Security → **Secure Backend Access with OIDC
-  Federation: açık, Issuer Mode: Team**.
-- Preview ve geliştirme ortamları koşulu sağlamaz: orada `/yonetim/trafik`
-  "federe kimlik reddedildi" gösterir. Bu bilinçlidir.
-
-**2b. Yedek: özel anahtar kipi (yalnızca Vercel dışı barındırma).**
+**2b. Özel anahtar kipi.**
 Servis hesabı → JSON anahtar → `GA4_PRIVATE_KEY`. Yerel kopya silinir, yılda
 bir döndürülür. `GA4_WIF_AUDIENCE` ile **birlikte tanımlanamaz** (ikisi de
 "Geçersiz" görünür, istek atılmaz).
 
-**3. Vercel ortamı (yalnızca Production):**
+**3. Üretim web ortamı:**
 - `GA4_MEASUREMENT_ID` = `G-…`
 - `GA4_PROPERTY_ID` = mülk kimliği (yalnızca rakam)
 - `GA4_CLIENT_EMAIL` = `manicepte-ga4-reporting@manicepte.iam.gserviceaccount.com`
-- `GA4_WIF_AUDIENCE` =
-  `//iam.googleapis.com/projects/535980235187/locations/global/workloadIdentityPools/vercel/providers/vercel-prod`
-- `GA4_PRIVATE_KEY` **tanımlanmaz** (federe kipte).
+- `GA4_PRIVATE_KEY` = servis hesabı özel anahtarı (gizli).
 - `GA4_TEST_API_BASE_URL` **tanımlanmaz**.
 - **Yeniden dağıt:** CSP ve yasal metinler derlemede üretilir.
 
@@ -2709,17 +2628,12 @@ bir döndürülür. `GA4_WIF_AUDIENCE` ile **birlikte tanımlanamaz** (ikisi de
 
 | Kod | Anlamı | Bakılacak yer |
 |---|---|---|
-| `identity_unavailable` | Fonksiyon OIDC belirteci almadı | Vercel OIDC Federation açık mı, dağıtım yeniden yapıldı mı |
-| `federation_rejected` | STS reddetti | Issuer/audience/`sub` koşulu, ekip adı, ortam production mı |
-| `impersonation_denied` | Bürünme izni yok | Servis hesabındaki `roles/iam.workloadIdentityUser` bağı |
+| `identity_unavailable` | Federe kip seçilmiş ama OIDC sağlayıcısı yok | `GA4_WIF_AUDIENCE` tanımlıysa kaldırın, `GA4_PRIVATE_KEY` kullanın |
 | `permission` | GA4 mülkü reddetti | Servis hesabı mülkte Görüntüleyici mi |
 
 **Geri alma:** `GA4_MEASUREMENT_ID`'yi sil ve yeniden dağıt → betik, CSP
 genişlemesi ve yasal metinlerdeki GA4 anışları birlikte kalkar. Raporlama
-değişkenleri ayrı silinebilir. Federe erişimi tümden kesmek için
-`gcloud iam workload-identity-pools providers disable vercel-prod
---workload-identity-pool=vercel --location=global --project=manicepte`
-(belirteçler en geç 1 saatte düşer).
+değişkenleri ayrı silinebilir. (belirteçler en geç 1 saatte düşer).
 
 **Kota:** standart mülk; tam görünüm ~10 rapor (2 toplu istek), önbellek
 6 saat/15 dk. Kalan saatlik/günlük token eşiğin altındaysa istek atılmaz
@@ -2803,7 +2717,6 @@ CSP genişlemez, `/yonetim/analitik` "yapılandırılmamış" der.
 - `main` dalına birleşme **doğrudan VPS production'a** otomatik gider (ara staging aşaması yok).
   Bu yüzden migration içeren PR, birleşmeden ÖNCE "Staging doğrulaması" (karar 0148) ile
   doğrulanır; sonuç özeti PR'a yazılır.
-- Vercel production'ı Git entegrasyonuyla dağıtılır (geçiş bitene kadar sürer)
 - VPS yolu (karar 0109, faz 6): CI ✔ → GHCR imajı (`:<sha>`, digest ile) → `deploy.yml` → VPS'te
   `arilla-deploy` (migration yedeği + `migrate`, sağlık kapısı, **otomatik geri alma**). Aynı anda tek
   dağıtım. Elle onay isteniyorsa `vps-production` environment'ına *Required reviewers* eklenir; kod
@@ -2874,7 +2787,7 @@ Hepsi varsayılan **kapalı**; hukuki onay olmadan açılmaz.
 
 ### İnternet ürün araması (karar 0102) — varsayılan kapalı
 
-`WEB_SEARCH_ENABLED=true` + `GEMINI_API_KEY` iken `/ara` (ve açıkken `/ara/link`) sonuç sayfası, katalog aramasıyla paralel olarak Gemini Google Search grounding + URL Context çağırır ve sonuçları katalog sonuçlarının altında akıtır. **Production'da ayrıca `WEB_SEARCH_LEGAL_APPROVED=true` gerekir**; ikisi de hukuki onaydan sonra Vercel Production'da elle açılır. Migration gerekmez. Sonuçlar önbelleğe alınmaz ve izlenmez (Google şartları); bağlantılar doğrudan mağazaya gider.
+`WEB_SEARCH_ENABLED=true` + `GEMINI_API_KEY` iken `/ara` (ve açıkken `/ara/link`) sonuç sayfası, katalog aramasıyla paralel olarak Gemini Google Search grounding + URL Context çağırır ve sonuçları katalog sonuçlarının altında akıtır. **Production'da ayrıca `WEB_SEARCH_LEGAL_APPROVED=true` gerekir**; ikisi de hukuki onaydan sonra üretim ortamında elle açılır. Migration gerekmez. Sonuçlar önbelleğe alınmaz ve izlenmez (Google şartları); bağlantılar doğrudan mağazaya gider.
 
 Sınırlar: günlük 300 sağlayıcı denemesi (`web_search` bütçesi), kişi başına saatte 8 / günde 30, Redis yoksa model çağrılmaz. Sonuçlar kataloga yazılmaz. Geri alma: bayrakları kapat (migration gerekmez; `/git/web/*` 404 verir).
 
@@ -2950,7 +2863,7 @@ CDN'inin küçültülmüş dosyalarını (`…_{N}x{N}.jpg`, N ∈ 220/300/350/4
 
 ### Veritabanı bağlantısı: pooler modu (EMAXCONNSESSION)
 
-Üretimde `DATABASE_URL` Supabase **Transaction pooler**'ını (port `6543`) göstermelidir; Session pooler (`5432`, `pool_size` 15) serverless'ta `EMAXCONNSESSION` verir. Uygulama başına varsayılan havuz 3 bağlantıdır (`DATABASE_POOL_MAX`). `DATABASE_URL_OWNER` (migration/bakım) Transaction pooler'a ÇEVRİLMEZ; doğrudan ya da session bağlantısıyla kalır.
+Üretimde `DATABASE_URL` aynı sunucudaki PostgreSQL'e doğrudan bağlanır (uzun ömürlü süreç, `DATABASE_POOL_MAX`); pooler yoktur. Uygulama başına varsayılan havuz 3 bağlantıdır (`DATABASE_POOL_MAX`).
 
 ## E-posta + şifre girişi (karar 0150)
 
@@ -2967,10 +2880,10 @@ yapılandırma hazırsa görünür (`authProviderAvailability().email`).
 
 1. **Migration 0101** (`password_credential`, `email_credential_token`): önce staging, sonra
    üretimde `pnpm db:migrate`. Yalnızca ekleme; geri alma migration başlığında.
-   main'e push Vercel'e otomatik dağıtır — migration kod dağıtımından ÖNCE uygulanmalı.
+   main'e push otomatik dağıtır; `arilla-deploy` migration'ı kod dağıtımından ÖNCE uygular.
 2. **Ortam:** yeni değişken yok. `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`+`SMTP_PASS`,
    `EMAIL_FROM`, `APP_URL`, `SESSION_SECRET`, `REDIS_URL` tanımlı olmalı (hepsi zaten
-   `REQUIRED_PRODUCTION`). Çalışma ortamı Node ≥ 24.7 (Vercel varsayılanı Node 24).
+   `REQUIRED_PRODUCTION`). Çalışma ortamı Node ≥ 24.7 (imaj Node 24 kullanır).
 3. **Gönderen alan adı DNS'i:** `EMAIL_FROM` alan adı için SPF + DKIM + DMARC. Bunlar yoksa
    doğrulama e-postaları gereksiz klasörüne düşer ya da reddedilir; kayıt akışı
    "çalışıyor ama kimse hesap açamıyor" gibi görünür. İşlemsel iletiler pazarlama
@@ -2979,18 +2892,13 @@ yapılandırma hazırsa görünür (`authProviderAvailability().email`).
    şifre sıfırlama → eski oturumun kapanması elle denenir; ardından aynı adresle
    Google ile giriş yapılabildiği (hesap tekrarı olmadığı) kontrol edilir.
 
-**Dağıtım sırası (merge sonrası).** İki hedef vardır ve migration davranışları farklıdır:
+**Dağıtım sırası (merge sonrası).**
 
 - **VPS (`deploy.yml`):** push main → ci → build-push → deploy. `arilla-deploy` bekleyen
   migration'ı (0101) `pg_dump` yedeğinden sonra, `web` yeniden oluşturulmadan ÖNCE uygular ve
   `verify-schema` çalıştırır; başarısızlıkta otomatik geri alır. Ek adım gerekmez.
-- **Vercel (hâlâ canlıysa):** main'e push kodu migration'a BAKMADAN dağıtır. Vercel'in kullandığı
-  veritabanına 0101 merge'den ÖNCE elle uygulanmalıdır; aksi halde yeni kod şemayı bulamaz
-  (`/hesap` silme, `cleanup-auth` cron'u ve kayıt hata verir). Eski kod yeni şemayla sorunsuz
-  çalışır (yalnızca ekleme), bu yüzden migration'ı önce uygulamak her zaman güvenlidir.
-
-Her iki hedefte de e-posta seçeneği `SMTP_HOST`/`EMAIL_FROM` tanımlanana kadar görünmez; kod ve
-şema canlıya çıksa bile özellik açılmaz. Vercel'de Node sürümü 24 olmalı (proje ayarı); değilse
+E-posta seçeneği `SMTP_HOST`/`EMAIL_FROM` tanımlanana kadar görünmez; kod ve
+şema canlıya çıksa bile özellik açılmaz. Node sürümü 24 olmalı; değilse
 `crypto.argon2` yoktur ve seçenek kendiliğinden gizli kalır.
 
 **Kapatma:** `SMTP_HOST` boşaltılırsa seçenek giriş ekranından kaybolur ve eylemler
