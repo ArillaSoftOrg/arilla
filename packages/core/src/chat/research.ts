@@ -9,10 +9,19 @@ import type { LlmCall } from "../llm/client.ts";
 import { GeminiClient } from "../llm/gemini.ts";
 import { LLM_COST_FX_ENV, llmCallCostMicros, parseFxMicros } from "../llm/pricing.ts";
 import { RESEARCH_DAILY_CAP_USD_MICROS, type SpendLedger } from "../research/budget.ts";
-import { type ResearchDeps, runResearch } from "../research/engine.ts";
+import { directResearch } from "../research/director.ts";
+import { isResearchable, type ResearchDeps, runResearch } from "../research/engine.ts";
 import { createPageReader } from "../research/page.ts";
 import { linkupProvider, perplexityProvider, type SearchProvider } from "../research/providers.ts";
-import type { Claim, ResearchEvent, ResearchReport, Source } from "../research/types.ts";
+import type {
+  Claim,
+  Directive,
+  ResearchConstraints,
+  ResearchContext,
+  ResearchEvent,
+  ResearchReport,
+  Source,
+} from "../research/types.ts";
 import type { SearchResultItem } from "../search/result-types.ts";
 import { hasModel, parseComparison } from "./compare-intent.ts";
 import { emptyIntent } from "./intent.ts";
@@ -58,30 +67,161 @@ export function looksLikeResearchQuestion(text: string, hasPrior = false): boole
   return ASKS.test(value) || (hasPrior && FOLLOW_UP.test(value));
 }
 
-/** Bu mesaj araştırma başlatacak mı; başlatacaksa kuyruğa yazılacak soru ve taban. */
+export interface ResearchCandidate {
+  /** Son mesajın metni (seçenek etiketi ya da atlama dahil). */
+  text: string;
+  floor: "full" | null;
+  /** Soru biçiminde ya da bekleyen bir araştırma sorusunun cevabı: başlık tabanlı cevap yazılmaz. */
+  direct: boolean;
+}
+
+/**
+ * Mesaj yönlendiriciye gidecek mi. Ucuz süzgeç: soru biçimi, bekleyen soru ya da süren bir araştırma
+ * konusu. Ne yapılacağına (soru, araştırma, düz arama) süzgeç değil yönlendirici karar verir.
+ */
 export async function planResearchTurn(
   db: Executor,
-  input: { userId: number; conversationId: string; text: string },
+  input: {
+    userId: number;
+    conversationId: string;
+    text: string;
+    /** Son asistan mesajı bir soruydu. */
+    afterQuestion?: boolean;
+  },
   env: Env = process.env,
-): Promise<{ question: string; floor: "full" | null } | null> {
+): Promise<ResearchCandidate | null> {
   if (!isChatResearchEnabled(input.userId, env)) return null;
-  const { rows } = await db.execute<{ status: string; question: string }>(sql`
-    SELECT status, question FROM research_run
+  const { rows } = await db.execute<{ status: string; topic: boolean }>(sql`
+    SELECT status, true AS topic FROM research_run
      WHERE conversation_id = ${input.conversationId}::uuid
      ORDER BY assistant_seq DESC LIMIT 1
   `);
   const last = rows[0];
   const text = input.text.trim();
-  // Netleştirme sorusunun cevabı ("Anthelios olanı") önceki soruyla birleşir.
-  const answering = last?.status === "clarify";
-  // Önceki araştırma henüz sürüyor olsa da takip sorusu takip sorusudur.
   const hasPrior = last !== undefined && ["done", "running", "queued"].includes(last.status);
-  if (!answering && !looksLikeResearchQuestion(text, hasPrior)) return null;
+  const asks = looksLikeResearchQuestion(text, hasPrior);
+  const answering = last?.status === "clarify" || (await askedByResearch(db, input));
+  // Araştırma açılmış bir sohbette her mesaj yönlendiriciye gider ("dikey süpürge", "50 bin TL").
+  if (!asks && !answering && !last) return null;
   const named = parseComparison(text);
   return {
-    question: (answering ? `${last.question} — ${text}` : text).slice(0, 1000),
+    text: text.slice(0, 1000),
     floor: named && named.length >= 2 && named.every(hasModel) ? "full" : null,
+    direct: asks || answering,
   };
+}
+
+/** Son asistan mesajı yönlendiricinin sorusu mu (koşu henüz yok, konu açık). */
+async function askedByResearch(
+  db: Executor,
+  input: { conversationId: string; afterQuestion?: boolean },
+): Promise<boolean> {
+  if (input.afterQuestion === false) return false;
+  const { rows } = await db.execute(sql`
+    SELECT 1 FROM chat_message
+     WHERE conversation_id = ${input.conversationId}::uuid AND role = 'assistant'
+       AND kind = 'clarify' AND payload ->> 'research' = 'true'
+       AND seq = (SELECT max(seq) FROM chat_message
+                   WHERE conversation_id = ${input.conversationId}::uuid AND role = 'assistant')
+  `);
+  return rows.length > 0;
+}
+
+/** Yönlendirici turun içinde çalışır: yanıt bundan fazla bekletilmez. */
+const DIRECT_TIMEOUT_MS = 15_000;
+const DIRECT_RESERVE_USD_MICROS = 20_000;
+
+/**
+ * Turun kararı (karar 0275): tüm sohbet bağlamıyla soru, araştırma ya da düz arama. Bütçe dolu,
+ * yapılandırma eksik, metin süzgece takılıyor ya da model yanıt vermiyorsa `null` döner.
+ */
+export async function directTurn(
+  db: Database,
+  input: {
+    userId: number;
+    conversationId: string;
+    text: string;
+    context: ResearchContext;
+  },
+  runtime: ResearchRuntime | null = researchRuntime(),
+  env: Env = process.env,
+): Promise<Directive | null> {
+  if (!runtime || !isResearchable(input.text)) return null;
+  const ledger = runtime.ledger ?? databaseLedger(db);
+  if (!(await ledger.reserve(DIRECT_RESERVE_USD_MICROS))) return null;
+  const calls: LlmCall[] = [];
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    // assistant_seq integer: en büyük değer "hepsinden önce" demektir.
+    const prior = await priorEvidence(db, input.conversationId, 2_147_483_647);
+    const previous = await lastConstraints(db, input.conversationId);
+    const running = await db.execute<{ question: string }>(sql`
+      SELECT question FROM research_run
+       WHERE conversation_id = ${input.conversationId}::uuid AND status IN ('queued','running')
+       ORDER BY assistant_seq DESC LIMIT 1
+    `);
+    const open = running.rows[0]?.question;
+    return await Promise.race([
+      directResearch(
+        {
+          question: input.text,
+          context: {
+            ...input.context,
+            ...(previous ? { previous } : {}),
+            ...(open ? { running: open } : {}),
+          },
+          ...(prior ? { prior } : {}),
+        },
+        async (request) => {
+          const result = await runtime.writer.generateJson(request, {
+            onCall: (call) => calls.push(call),
+          });
+          return result.value as Record<string, unknown>;
+        },
+      ),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("timeout")), DIRECT_TIMEOUT_MS);
+      }),
+    ]);
+  } catch (error) {
+    console.error("[arastirma] director failed", (error as Error).name);
+    return null;
+  } finally {
+    clearTimeout(timer);
+    let spent = 0;
+    const fx = parseFxMicros(env[LLM_COST_FX_ENV]);
+    for (const call of calls) {
+      const cost = llmCallCostMicros(call);
+      // Kural 9: her çağrı yazılır. Bütçe defteri USD tutar.
+      await db
+        .insert(apiUsage)
+        .values({
+          sessionId: null,
+          userId: input.userId,
+          operation: RESEARCH_OPERATION,
+          modelVersion: call.modelVersion,
+          units: call.usage?.totalTokens ?? 0,
+          costMicros: cost,
+          cacheHit: false,
+        })
+        .catch(() => console.error("[arastirma] usage write failed"));
+      spent += fx ? Math.ceil((cost * 1_000_000) / fx) : DIRECT_RESERVE_USD_MICROS;
+    }
+    ledger.settle(DIRECT_RESERVE_USD_MICROS, spent);
+    await ledger.flushed?.();
+  }
+}
+
+async function lastConstraints(
+  db: Executor,
+  conversationId: string,
+): Promise<ResearchConstraints | undefined> {
+  const { rows } = await db.execute<{ constraints: ResearchConstraints | null }>(sql`
+    SELECT plan -> 'constraints' AS constraints FROM research_run
+     WHERE conversation_id = ${conversationId}::uuid AND plan ? 'constraints'
+     ORDER BY assistant_seq DESC LIMIT 1
+  `);
+  return rows[0]?.constraints ?? undefined;
 }
 
 export async function queueResearchRun(
@@ -93,13 +233,24 @@ export async function queueResearchRun(
     assistantSeq: number;
     question: string;
     floor: "full" | null;
+    directive?: Directive | null;
   },
 ): Promise<void> {
+  const plan = input.directive
+    ? JSON.stringify({
+        directive: input.directive,
+        constraints: input.directive.constraints,
+        reply: input.directive.reply,
+        intro: input.directive.plan.intro,
+        criteria: input.directive.plan.criteria,
+        entities: input.directive.plan.entities,
+      })
+    : null;
   await db.execute(sql`
     INSERT INTO research_run
-      (conversation_id, user_id, user_message_seq, assistant_seq, question, floor)
+      (conversation_id, user_id, user_message_seq, assistant_seq, question, floor, plan)
     VALUES (${input.conversationId}::uuid, ${input.userId}, ${input.userSeq}, ${input.assistantSeq},
-            ${input.question}, ${input.floor})
+            ${input.question}, ${input.floor}, ${plan}::jsonb)
     ON CONFLICT (conversation_id, user_message_seq) DO NOTHING
   `);
 }
@@ -120,6 +271,10 @@ export interface ResearchRunView {
   intro: string;
   criteria: string[];
   entities: string[];
+  /** Turda söylenen cümle mesajın kendisidir; boşsa eski koşu. */
+  reply: string;
+  /** Kullanıcının koşulları: katalog kartları bunlara uyar. */
+  constraints: ResearchConstraints | null;
   report: ResearchReport | null;
   /** Rapor cümlelerinin dayandığı bilgiler (kaynak numarası için). */
   claims: Claim[];
@@ -135,7 +290,14 @@ interface RunRow extends Record<string, unknown> {
   status: ResearchStatus;
   question: string;
   floor: "full" | null;
-  plan: { intro?: string; criteria?: string[]; entities?: string[] } | null;
+  plan: {
+    intro?: string;
+    criteria?: string[];
+    entities?: string[];
+    reply?: string;
+    constraints?: ResearchConstraints;
+    directive?: Directive;
+  } | null;
   claims: Claim[] | null;
   report: ResearchReport | null;
   clarify: string | null;
@@ -150,6 +312,8 @@ const view = (row: RunRow): ResearchRunView => ({
   intro: row.plan?.intro ?? "",
   criteria: row.plan?.criteria ?? [],
   entities: row.plan?.entities ?? [],
+  reply: row.plan?.reply ?? "",
+  constraints: row.plan?.constraints ?? null,
   report: row.report,
   claims: row.claims ?? [],
   clarify: row.clarify,
@@ -425,7 +589,7 @@ export async function executeResearch(
     const json = (value: unknown) => (value === undefined ? null : JSON.stringify(value));
     await db.execute(sql`
       UPDATE research_run SET status = ${status}, finished_at = now(), lease_until = NULL,
-             plan = COALESCE(${json(fields.plan)}::jsonb, plan),
+             plan = COALESCE(plan, '{}'::jsonb) || COALESCE(${json(fields.plan)}::jsonb, '{}'::jsonb),
              claims = ${json(fields.claims)}::jsonb,
              report = ${json(fields.report)}::jsonb,
              clarify = ${fields.clarify ?? null},
@@ -457,6 +621,7 @@ export async function executeResearch(
         depth: "auto",
         ...(run.floor ? { floor: run.floor } : {}),
         ...(prior ? { prior } : {}),
+        ...(run.plan?.directive ? { directive: run.plan.directive } : {}),
       },
       {
         ...runtime,
@@ -482,7 +647,9 @@ export async function executeResearch(
               WITH next AS (
                 UPDATE research_run SET last_event_seq = last_event_seq + 1
                        ${
-                         event.type === "plan" ? sql`, plan = ${eventPayload(event)}::jsonb` : sql``
+                         event.type === "plan"
+                           ? sql`, plan = COALESCE(plan, '{}'::jsonb) || ${eventPayload(event)}::jsonb`
+                           : sql``
 }
                  WHERE id = ${run.id}::uuid
                 RETURNING last_event_seq
@@ -504,13 +671,14 @@ export async function executeResearch(
         report: result.report,
       });
     }
-    if (result.status === "clarify") return await finish("clarify", { clarify: result.question });
     if (result.status === "skipped") {
       // Bütçe dolması kullanıcıya söylenir; "gerek yok" sessizce gizlenir.
       return result.reason === "budget"
         ? await finish("failed", { failure: "budget" })
         : await finish("skipped", { failure: result.reason });
     }
+    // Gerçek neden kaydedilir ve loglanır (metin ve kimlik taşımaz).
+    console.error("[arastirma] run failed", result.reason.slice(0, 100));
     return await finish("failed", { failure: result.reason.slice(0, 100) });
   } catch (error) {
     console.error("[arastirma] run failed", (error as Error).name);
@@ -518,15 +686,6 @@ export async function executeResearch(
   } finally {
     clearInterval(poll);
   }
-}
-
-/** Hitap için ilk ad. Yalnız sunucuda kullanılır; modele ve aramaya gitmez. */
-export async function loadResearchName(db: Executor, userId: number): Promise<string | null> {
-  const { rows } = await db.execute<{ display_name: string | null }>(sql`
-    SELECT display_name FROM app_user WHERE id = ${userId}
-  `);
-  const first = rows[0]?.display_name?.trim().split(/\s+/)[0];
-  return first && /^\p{L}{2,30}$/u.test(first) ? first : null;
 }
 
 /**
@@ -537,7 +696,9 @@ export async function findResearchProducts(
   db: Database,
   entity: string,
   limit = 2,
+  /** Kullanıcının üst bütçesi (TL): aşan teklif kart olarak gösterilmez. */
+  budgetMax: number | null = null,
 ): Promise<(SearchResultItem & { condition: string | null })[]> {
-  const result = await searchByIntent(db, emptyIntent(entity));
+  const result = await searchByIntent(db, { ...emptyIntent(entity), priceMax: budgetMax });
   return rankResearchProducts(entity, result.outcome.items, limit);
 }

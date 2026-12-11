@@ -5,6 +5,7 @@
 import type { Database } from "@arilla/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { LlmClient, LlmJsonRequest } from "../llm/client.ts";
+import { memoryLedger } from "../research/budget.ts";
 import { fixedUrlProvider } from "../research/providers.ts";
 import { getTestDb, withOwnerClient } from "../test-db.ts";
 import type { ChatInterpreter } from "./interpreter.ts";
@@ -18,7 +19,12 @@ import {
   type ResearchRuntime,
   readResearchProgress,
 } from "./research.ts";
-import { createConversation, processPendingTurn, submitUserMessage } from "./service.ts";
+import {
+  createConversation,
+  loadConversation,
+  processPendingTurn,
+  submitUserMessage,
+} from "./service.ts";
 
 const USAGE = { inputTokens: 30, outputTokens: 20, thoughtTokens: 0, totalTokens: 50 };
 let db: Database;
@@ -255,5 +261,95 @@ describe("sohbet araştırması", () => {
     ledger.settle(80, 10);
     await ledger.flushed();
     expect(await ledger.reserve(30)).toBe(true);
+  });
+});
+
+describe("tek karar noktası (karar 0275)", () => {
+  // Yönlendirici her turda sohbetin tamamını görür; sahte karar yalnız son mesaja bakar.
+  const inputs: string[] = [];
+  const last = (input: string) => input.split("Son mesaj: ")[1] ?? "";
+  const director = fake((request) => {
+    inputs.push(request.input);
+    const said = last(request.input);
+    if (said.startsWith("Tefal mi")) {
+      return { depth: "full", clarify: "Hangi tür ürün?", options: ["Süpürge", "Fritöz"] };
+    }
+    if (said.startsWith("Dikey")) {
+      return {
+        depth: "full",
+        clarify: "Aklında bir model var mı?",
+        options: [],
+        category: "dikey süpürge",
+        brands: ["Tefal", "Shark"],
+      };
+    }
+    return {
+      depth: "full",
+      discover: true,
+      reply: "İki markanın uygun modellerini bulup karşılaştırıyorum.",
+      category: "dikey süpürge",
+      brands: ["Tefal", "Shark"],
+      budgetMax: said.startsWith("Maksimum") ? 50000 : 0,
+      criteria: ["emiş"],
+      queries: ["tefal shark dikey süpürge"],
+    };
+  });
+  // Ayrı defter: tavan testi veritabanındaki günlük harcamayı doldurur.
+  const decided: ResearchRuntime = { ...runtime, writer: director, ledger: memoryLedger() };
+
+  async function say(conversationId: string | null, message: string) {
+    let id = conversationId;
+    if (id === null) {
+      const created = await createConversation(db, { userId: user, message });
+      if (created.status !== "created") throw new Error(created.status);
+      id = created.conversationId;
+    } else {
+      await submitUserMessage(db, {
+        userId: user,
+        conversationId: id,
+        request: { kind: "text", text: message },
+      });
+    }
+    await processPendingTurn(db, {
+      userId: user,
+      conversationId: id,
+      interpreter,
+      researchRuntime: decided,
+    });
+    const view = await loadConversation(db, { userId: user, conversationId: id });
+    return { id, view: view!, reply: view!.messages.at(-1)! };
+  }
+
+  it("soru sorarken ürün göstermez; yeterli bilgide araştırmayı başlatır ve koşulları korur", async () => {
+    const first = await say(null, "Tefal mi Shark mı almalıyım?");
+    expect([first.reply.kind, first.view.pendingQuestion?.options.length]).toEqual(["clarify", 2]);
+
+    const second = await say(first.id, "Dikey süpürge.");
+    // Açık uçlu soru: kart yok, serbest cevap.
+    expect([second.reply.kind, second.view.pendingQuestion]).toEqual(["clarify", null]);
+    expect(await loadResearchRuns(db, { userId: user, conversationId: first.id })).toEqual([]);
+
+    const third = await say(first.id, "Belirli bir model düşünmüyorum.");
+    expect([third.reply.kind, third.reply.content]).toEqual([
+      "search",
+      "İki markanın uygun modellerini bulup karşılaştırıyorum.",
+    ]);
+    expect(inputs.at(-1)).toContain("Tefal mi Shark mı almalıyım?");
+    expect(inputs.at(-1)).toContain("Sorulan soru sayısı: 2");
+
+    const fourth = await say(first.id, "Maksimum 50.000 TL.");
+    const runs = await loadResearchRuns(db, { userId: user, conversationId: first.id });
+    expect(runs.map((r) => r.status)).toEqual(["queued", "queued"]);
+    expect(runs[1]?.constraints).toMatchObject({
+      category: "dikey süpürge",
+      brands: ["Tefal", "Shark"],
+      budgetMax: 50000,
+    });
+    expect(fourth.view.currentIntent?.priceMax).toBe(50000);
+    // Önceki mesajlar aynen durur.
+    expect(fourth.view.messages.slice(0, 2).map((m) => m.content)).toEqual([
+      "Tefal mi Shark mı almalıyım?",
+      "Hangi tür ürün?",
+    ]);
   });
 });

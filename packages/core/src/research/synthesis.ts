@@ -52,6 +52,8 @@ Cümle kuralları:
   bu ölçümlerle kesin üstünlük ilan etme. Farklı kaynakların farklı yöntemle ölçtüğü sonuçlar için de öyle.
 - Kullanıcı görüşünü genel gerçek gibi değil "incelemeye göre", "kullanıcılar" diye aktar.
 - Kaynak başlığı sorulandan daha özel bir sürümü gösteriyorsa cümlede o sürümü adıyla belirt.
+- Kullanıcının koşullarını gözet. Fiyat bilgisi verilmedi: bir modelin bütçeye uyduğunu ya da
+  aştığını ileri sürme.
 - Metne kimlik, köşeli parantez ya da "kaynak" numarası yazma.
 - Değerleri verilen metrik ve Türkçe biçimiyle yaz (kg, L, dakika; ondalık virgül). Bir cümlede ikiden
   fazla ölçümü art arda sıralama; ayrıntılı sayılar tabloda görünür.
@@ -179,6 +181,8 @@ export interface ComposeInput {
   question: string;
   /** Takip sorusunda önceki soru: cevap bağlamı bilerek yazılır. */
   previousQuestion?: string;
+  /** Kullanıcının koşulları (tür, marka, bütçe, gereksinim). */
+  conditions?: string;
   criteria: readonly string[];
   entities: readonly string[];
   aliases: Aliases;
@@ -215,6 +219,7 @@ export async function composeAnswer(input: ComposeInput): Promise<Composed> {
   const brief = [
     ...(input.previousQuestion ? [`Önceki soru: ${input.previousQuestion}`] : []),
     `Soru: ${input.question}`,
+    ...(input.conditions ? [`Kullanıcının koşulları: ${input.conditions}`] : []),
     `Ölçütler: ${input.criteria.join("; ")}`,
     `Çelişkili: ${conflicts.join("; ") || "yok"}`,
     `Bilgiler:\n${evidence}`,
