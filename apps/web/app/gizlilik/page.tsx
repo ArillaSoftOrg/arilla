@@ -258,10 +258,10 @@ export default function GizlilikPage() {
         <p>Kişisel veriler yalnızca gerekli olduğu ölçüde şu alıcılarla paylaşılır:</p>
         <ul>
           <li>
-            <strong>Vercel</strong> — web sitesinin barındırılması.
+            <strong>Hostinger</strong> — web sitesi ve veritabanının çalıştığı sunucunun barındırılması.
           </li>
           <li>
-            <strong>Supabase</strong> — veritabanı hizmeti.
+            <strong>Cloudflare (R2)</strong> — dosya ve veritabanı yedeği depolama.
           </li>
           <li>
             <strong>Önbellek ve kuyruk (Redis) hizmet sağlayıcısı</strong> — oturum ve limit

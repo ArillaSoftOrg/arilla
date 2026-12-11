@@ -169,8 +169,8 @@ yapabilir.
 
 ## Yurt dışına aktarım — dikkat
 
-Altyapının tamamı yurt dışında: Vercel, Neon, obje deposu, model sağlayıcısı,
-e-posta sağlayıcısı. Bu, KVKK kapsamında **yurt dışına veri aktarımıdır** ve
+Altyapı yurt dışı sağlayıcılara dayanır: sunucu (Hostinger), obje deposu ve yedek (Cloudflare R2),
+önbellek/kuyruk (Upstash), model sağlayıcısı, e-posta sağlayıcısı (Resend). Bu, KVKK kapsamında **yurt dışına veri aktarımıdır** ve
 ayrı bir hukuki temel gerektirir.
 
 Yapılması gerekenler: her sağlayıcı için standart sözleşme hükümlerinin
