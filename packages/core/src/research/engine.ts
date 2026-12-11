@@ -8,7 +8,7 @@ import { findLlmPriceRule } from "../llm/pricing.ts";
 import { queryContentIneligibility } from "../search/interpretation-eligibility.ts";
 import { normalizeQueryText } from "../search/normalize.ts";
 import type { SpendLedger } from "./budget.ts";
-import { type ClaimDraft, type ClaimRejection, validateClaims } from "./claims.ts";
+import { type ClaimDraft, type ClaimRejection, sameIdentity, validateClaims } from "./claims.ts";
 import { groundEntities } from "./entities.ts";
 import type { PageReader } from "./page.ts";
 import type { SearchProvider } from "./providers.ts";
@@ -16,8 +16,10 @@ import { buildTable, reconcile, validateSentence } from "./report.ts";
 import { selectSources } from "./sources.ts";
 import type {
   Claim,
+  Evidence,
   ReportSentence,
   ResearchBrief,
+  ResearchDepth,
   ResearchEvent,
   ResearchPlan,
   ResearchReport,
@@ -45,6 +47,12 @@ export interface ResearchDeps {
   ledger: SpendLedger;
   onEvent?: (event: ResearchEvent) => void;
   now?: () => number;
+  /** Her model denemesi (maliyet kaydı için). */
+  onCall?: (call: LlmCall) => void;
+  /** Her ücretli arama isteği. */
+  onSearch?: (requests: number, usdMicros: number) => void;
+  /** true dönerse koşu bir sonraki adımdan önce bırakılır (yeni mesaj geldi). */
+  cancelled?: () => boolean;
 }
 
 export interface ResearchStats {
@@ -59,6 +67,8 @@ export interface ResearchStats {
   claims: number;
   rejectedClaims: Partial<Record<ClaimRejection, number>>;
   droppedSentences: Record<string, number>;
+  /** Hakemin reddettiği cümleler (teşhis). */
+  droppedSamples: ReportSentence[];
   /** Teşhis örnekleri (en fazla 12). */
   refusedSamples: { reason: string; entity: string; quote: string; domain: string }[];
 }
@@ -71,8 +81,9 @@ export type ResearchResult =
       claims: Claim[];
       stats: ResearchStats;
     }
-  | { status: "skipped"; reason: "ineligible_question" | "budget" | "no_queries" }
-  | { status: "failed"; reason: string; stats: ResearchStats };
+  | { status: "skipped"; reason: "ineligible_question" | "budget" | "no_queries" | "not_needed" }
+  | { status: "failed"; reason: string; stats: ResearchStats }
+  | { status: "clarify"; question: string; stats: ResearchStats };
 
 const str = { type: "string" } as const;
 const list = (items: unknown) => ({ type: "array", items }) as const;
@@ -95,12 +106,27 @@ const PLAN_SYSTEM = `Türkiye'deki bir alışveriş danışmanısın. Soruyu sat
   Hiç ad geçmiyorsa en fazla 3 güçlü aday.
 - queries: 4-5 kısa arama sorgusu. En az biri üretici teknik özellik sayfasını, en az ikisi ölçütlere
   göre bağımsız incelemeyi, biri Türkçe kullanıcı deneyimini hedeflesin; Türkçe ve İngilizce karışık.
+- depth: "none" = kullanıcı yalnız ürün arıyor ya da listeliyor, araştırma gerekmiyor; "light" = tek
+  ürün hakkında tek soru; "full" = karşılaştırma, seçim ya da ihtiyaca göre tavsiye.
+- intro: "… araştırıyorum" cümlesinin başına gelecek kısa ad öbeği, belirtme hâlinde
+  ("S24 ile S25 arasındaki kamera ve pil farkını"). Hitap ve ad kullanma.
+- aliases: her entity için üretici sayfasında ya da yabancı incelemelerde geçen resmi adlar. Aynı ürün
+  olmalı: model numarası ve sürüm eki değişmez.
+- clarify: yalnız marka adı verildiyse VE hangi ürün/seri olduğu cevabı değiştirecekse, kullanıcıya
+  sorulacak tek kısa soru (iki üç örnek seriyle; "sen" diliyle). Aksi hâlde boş metin.
+- reuse: "Önceki araştırma" verildiyse ve sorulan konu hakkında eldeki bilgiler HER ürün için yeterliyse
+  true; konu bir ürün için bile eksikse false (yeni arama yapılır).
 Kişisel veri, ad, adres yazma.`;
 const PLAN_SCHEMA = object({
   goal: str,
   criteria: list(str),
   entities: list(str),
   queries: list(str),
+  depth: { type: "string", enum: ["none", "light", "full"] },
+  intro: str,
+  aliases: list(object({ entity: str, names: list(str) })),
+  clarify: str,
+  reuse: { type: "boolean" },
 });
 
 const EXTRACT_SYSTEM = `${UNTRUSTED}
@@ -131,6 +157,8 @@ const EXTRACT_SCHEMA = object({
 const SYNTHESIS_SYSTEM = `Türkiye'deki deneyimli bir alışveriş danışmanısın. YALNIZ verilen bilgilerle Türkçe, doğal ve net yaz.
 - verdict: 2-3 cümle. Soruya doğrudan cevap ver (evet, hayır, şu daha uygun, duruma bağlı) ve seçimi
   belirleyen farkı söyle: "... önemliyse A, ... önemliyse B". Tek ürün sorusunda kime uyup kime uymadığını söyle.
+  Kararı kullanıcının önem verdiğini söylediği ölçütlere dayandır; o ölçütte iki tarafın bilgisi yoksa
+  bunu kararda açıkça söyle ve başka bir ölçütle seçim yaptırma.
 - sections: yanıtlanabilen her ölçüt için kısa başlık ve 1-3 cümle. Sayıları sıralamak yerine bunun
   kullanıcı için ne anlama geldiğini açıkla; artı ve eksiyi birlikte ver.
 - Her cümle dayandığı bilgi kimliklerini claimIds'te taşır. Cümledeki her iddia o alıntılarda olmalı;
@@ -148,9 +176,12 @@ const SYNTHESIS_SCHEMA = object({
   unknowns: list(str),
 });
 
-export const JUDGE_SYSTEM = `Katı bir doğrulayıcısın. Her cümle için yalnız verilen alıntılara bak.
+export const JUDGE_SYSTEM = `Katı bir doğrulayıcısın. Karşılaştırma ("daha büyük", "daha hafif", "ikisi de
+aynı") yalnız İKİ tarafın değeri de alıntılarda varsa ve sonuç o değerlerden doğrudan çıkıyorsa
+desteklenmiştir; bu durumda "daha" sözcüğünün alıntıda geçmesi gerekmez. Tek tarafın değeriyle
+kurulan karşılaştırma desteklenmez. Her cümle için yalnız verilen alıntılara bak.
 supported=true yalnız cümledeki her olgusal iddia alıntılardan çıkıyorsa; alıntıda olmayan nitelik,
-sebep, kıyas ("daha", "en") ya da genelleme varsa false. "inference" işaretli cümlede tavsiye,
+sebep, "en iyi" gibi üstünlük ya da genelleme varsa false. "inference" işaretli cümlede tavsiye,
 alıntılardaki olgulardan doğrudan izlenmelidir ve yeni olgu eklememelidir. Emin değilsen false.`;
 export const JUDGE_SCHEMA = object({
   results: list(object({ index: { type: "integer" }, supported: { type: "boolean" } })),
@@ -179,6 +210,17 @@ export function safeQueries(queries: readonly string[]): string[] {
     .slice(0, 5);
 }
 
+/** Ürün başına eldeki özellik adları: plan modeli yeniden aramaya buna bakarak karar verir. */
+const held = (prior: Evidence) =>
+  prior.entities
+    .map((entity) => {
+      const known = new Set(
+        prior.claims.filter((c) => c.entity === entity).map((c) => c.attribute),
+      );
+      return `${entity}: ${[...known].join(", ") || "yok"}`;
+    })
+    .join(" | ");
+
 export async function runResearch(
   brief: ResearchBrief,
   deps: ResearchDeps,
@@ -190,8 +232,8 @@ export async function runResearch(
   if (!isResearchable(question)) {
     return { status: "skipped", reason: "ineligible_question" };
   }
-  const reserved = RESEARCH_LIMITS.reserveUsdMicros[brief.depth];
-  if (!deps.ledger.reserve(reserved)) return { status: "skipped", reason: "budget" };
+  const reserved = RESEARCH_LIMITS.reserveUsdMicros[brief.depth === "light" ? "light" : "full"];
+  if (!(await deps.ledger.reserve(reserved))) return { status: "skipped", reason: "budget" };
 
   const stats: ResearchStats = {
     modelCalls: 0,
@@ -204,9 +246,11 @@ export async function runResearch(
     claims: 0,
     rejectedClaims: {},
     droppedSentences: {},
+    droppedSamples: [],
     refusedSamples: [],
   };
   const account = (call: LlmCall) => {
+    deps.onCall?.(call);
     if (!call.usage) return;
     const known = findLlmPriceRule(call.modelVersion, new Date(now()));
     if (!known) stats.unpricedCalls++;
@@ -220,6 +264,7 @@ export async function runResearch(
     );
   };
   const ask = async (client: LlmClient, request: LlmJsonRequest) => {
+    if (deps.cancelled?.()) throw new Error("cancelled");
     if (stats.modelCalls >= RESEARCH_LIMITS.maxModelCalls) throw new Error("call_cap");
     stats.modelCalls++;
     const result = await client.generateJson(request, { onCall: account });
@@ -234,21 +279,55 @@ export async function runResearch(
   try {
     const raw = await ask(deps.writer, {
       systemInstruction: PLAN_SYSTEM,
-      input: question,
+      input: brief.prior
+        ? `Soru: ${question}\nÖnceki araştırma: "${brief.prior.question}" (ürünler: ${brief.prior.entities.join("; ")})
+Eldeki bilgiler: ${held(brief.prior)}`
+        : question,
       schema: PLAN_SCHEMA,
-      maxOutputTokens: 1200,
+      maxOutputTokens: 1600,
     });
+    const reuse = raw.reuse === true && (brief.prior?.claims.length ?? 0) > 0;
+    // Takip sorusunda ürün adları önceki araştırmadan gelir ("peki pili?").
+    const asked = brief.prior ? `${question} ${brief.prior.entities.join(" ")}` : question;
+    const entities = reuse
+      ? (brief.prior?.entities ?? [])
+      : groundEntities(strings(raw.entities, 3), asked);
+    const proposed = (Array.isArray(raw.aliases) ? raw.aliases : []) as Record<string, unknown>[];
+    const aliases = Object.fromEntries(
+      entities.map((entity) => [
+        entity,
+        proposed
+          .flatMap((a) => strings(a?.names, 4))
+          .filter((name) => sameIdentity(entity, name))
+          .slice(0, 4),
+      ]),
+    );
     const plan: ResearchPlan = {
       goal: typeof raw.goal === "string" ? raw.goal.slice(0, 300) : "",
       criteria: strings(raw.criteria, 5),
-      entities: groundEntities(strings(raw.entities, 3), question),
+      entities,
       queries: safeQueries(strings(raw.queries, 5)),
+      intro: typeof raw.intro === "string" ? raw.intro.trim().slice(0, 160) : "",
+      aliases,
     };
-    if (plan.queries.length === 0 || plan.entities.length === 0) {
+    const planned = raw.depth === "light" || raw.depth === "none" ? raw.depth : "full";
+    const decided = brief.depth === "auto" ? (brief.floor ?? planned) : brief.depth;
+    if (decided === "none") {
+      finish();
+      return { status: "skipped", reason: "not_needed" };
+    }
+    const depth: ResearchDepth = decided;
+    const clarify = typeof raw.clarify === "string" ? raw.clarify.trim().slice(0, 300) : "";
+    // Yalnız marka verilmişse ürün uydurulmaz, sorulur.
+    if (clarify && !reuse && entities.every((e) => !e.includes(" ") && !/\d/.test(e))) {
+      finish();
+      return { status: "clarify", question: clarify, stats };
+    }
+    if (!reuse && (plan.queries.length === 0 || plan.entities.length === 0)) {
       finish();
       return { status: "skipped", reason: "no_queries" };
     }
-    emit({ type: "plan", criteria: plan.criteria, entities: plan.entities });
+    emit({ type: "plan", criteria: plan.criteria, entities: plan.entities, intro: plan.intro });
 
     const claims: Claim[] = [];
     const sources: Source[] = [];
@@ -258,6 +337,8 @@ export async function runResearch(
       const requests = deps.search.requestCount(queries.length);
       stats.searchRequests += requests;
       stats.usdMicros += requests * deps.search.usdMicrosPerRequest;
+      deps.onSearch?.(requests, requests * deps.search.usdMicrosPerRequest);
+      if (deps.cancelled?.()) throw new Error("cancelled");
       const hits = await deps.search.search(queries);
       const seen = new Set(sources.map((s) => s.url));
       const picked = selectSources(
@@ -304,6 +385,7 @@ export async function runResearch(
             source,
             `${source.title}\n${body}`,
             plan.entities,
+            plan.aliases,
           );
           for (const reason of checked.rejected) {
             stats.rejectedClaims[reason] = (stats.rejectedClaims[reason] ?? 0) + 1;
@@ -319,17 +401,29 @@ export async function runResearch(
       );
     };
 
-    await gather(plan.queries, RESEARCH_LIMITS.sources[brief.depth]);
-    // Eksik giderme turu: bilgisi az model ya da hiç yanıtlanmamış ölçüt.
-    const thin = plan.entities.filter((e) => claims.filter((c) => c.entity === e).length < 2);
-    const open = plan.criteria.filter((_, i) => !claims.some((c) => c.criterion === i));
-    const missing = brief.depth === "full" ? thin.length + open.length > 0 : claims.length < 2;
-    if (missing && timeLeft() > 22_000) {
-      const extra = safeQueries([
-        ...thin.map((e) => `${e} teknik özellikler inceleme`),
-        ...open.map((criterion) => `${plan.entities.join(" ")} ${criterion} review`),
-      ]);
-      if (extra.length > 0) await gather(extra, RESEARCH_LIMITS.maxGapSources);
+    if (reuse && brief.prior) {
+      // Takip sorusu: aynı kanıtlardan cevaplanır, yeni arama ve sayfa okuma yok.
+      claims.push(...brief.prior.claims);
+      sources.push(...brief.prior.sources);
+    } else {
+      await gather(plan.queries, RESEARCH_LIMITS.sources[depth]);
+      // Eksik giderme turu: bilgisi az model ya da bir ürün için yanıtsız kalan ölçüt (bir üründe
+      // bilgi bulunması ötekini kapsamış saymaz). Ölçütler kullanıcının öncelik sırasındadır.
+      const thin = plan.entities.filter((e) => claims.filter((c) => c.entity === e).length < 2);
+      const open = plan.criteria.flatMap((criterion, i) => {
+        const lacking = plan.entities.filter(
+          (e) => !claims.some((c) => c.entity === e && c.criterion === i),
+        );
+        return lacking.length > 0 ? [{ criterion, lacking }] : [];
+      });
+      const missing = depth === "full" ? thin.length + open.length > 0 : claims.length < 2;
+      if (missing && timeLeft() > 22_000) {
+        const extra = safeQueries([
+          ...thin.map((e) => `${e} teknik özellikler inceleme`),
+          ...open.map(({ criterion, lacking }) => `${lacking.join(" ")} ${criterion} review`),
+        ]);
+        if (extra.length > 0) await gather(extra, RESEARCH_LIMITS.maxGapSources);
+      }
     }
     stats.claims = claims.length;
     for (const entity of plan.entities) {
@@ -378,7 +472,7 @@ export async function runResearch(
       };
       for (const group of groups) {
         group.sentences = group.sentences.filter((s) => {
-          const problem = validateSentence(s, byId, plan.entities);
+          const problem = validateSentence(s, byId, plan.entities, plan.aliases);
           if (problem) drop(problem);
           return problem === null;
         });
@@ -387,7 +481,11 @@ export async function runResearch(
       const supported = candidates.length
         ? await judgeSentences(candidates, byId, (request) => ask(deps.writer, request))
         : new Set<ReportSentence>();
-      for (const s of candidates) if (!supported.has(s)) drop("not_supported");
+      for (const s of candidates) {
+        if (supported.has(s)) continue;
+        drop("not_supported");
+        if (stats.droppedSamples.length < 8) stats.droppedSamples.push(s);
+      }
       for (const group of groups) group.sentences = group.sentences.filter((s) => supported.has(s));
       report.verdict = groups[0]?.sentences ?? [];
       report.sections = groups.slice(1).filter((g) => g.sentences.length > 0);

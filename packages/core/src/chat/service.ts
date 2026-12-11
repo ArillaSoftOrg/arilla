@@ -70,7 +70,7 @@ import {
 } from "./answer-refs.ts";
 import { clarifyGateLog, clarifyPolicyMode, gateTurn, loadFacetProfile } from "./clarify-gate.ts";
 import { COMPARISON_HISTORY } from "./compare-context.ts";
-import { hasModel } from "./compare-intent.ts";
+import { hasModel, parseComparison } from "./compare-intent.ts";
 import { comparisonOptions } from "./compare-routing.ts";
 import {
   CHAT_CLIENT_OPTIONS,
@@ -119,6 +119,7 @@ import {
 import { type ChatLinkPayload, parseChatLinkPayload } from "./link.ts";
 import { planLinkTurn } from "./link-turn.ts";
 import { recordTurnMetric, stageMsFromTimings, tokenTotals } from "./metrics.ts";
+import { planResearchTurn, queueResearchRun } from "./research.ts";
 import { searchByIntent } from "./search-adapter.ts";
 import { intentHash, loadTurnSearch } from "./snapshot.ts";
 import { type ChatTimings, createChatTimer, logChatTimings } from "./timing.ts";
@@ -1664,8 +1665,19 @@ async function runPendingTurn(
           })
         : null;
     const comparing = named?.every(hasModel) ? named : null;
+    // Karar 0273: arastirma baslayacak turda baslik-tabanli sonuc cevabi ve genel soru yerine
+    // katalog aramasi yapilir; rapor ayni mesajin altinda gelir.
+    const research =
+      requestWithoutFacts.input.kind === "text"
+        ? await planResearchTurn(db, {
+            userId: input.userId,
+            conversationId: claimed.id,
+            text: requestWithoutFacts.input.text,
+          }).catch(() => null)
+        : null;
     if (
       !comparing &&
+      !research &&
       isChatAnswerEnabled(input.userId) &&
       requestWithoutFacts.input.kind === "text" &&
       view.currentIntent !== null &&
@@ -1786,8 +1798,7 @@ async function runPendingTurn(
     // Karar 0272: adlari belli iki modelin karsilastirmasi icin soru sorulmaz, aranir.
     // Eş belirsizse (tek model) modelin sorusu korunur: tahmin edilmez.
     if (
-      comparing &&
-      comparing.length >= 2 &&
+      ((comparing && comparing.length >= 2) || research) &&
       outcome.kind === "turn" &&
       outcome.turn.action === "clarify"
     ) {
@@ -1802,7 +1813,10 @@ async function runPendingTurn(
             reset: false,
             clear: false,
             remove: [],
-            query: comparing.join(" ").slice(0, CHAT_LIMITS.queryChars),
+            query: (
+              comparing?.join(" ") ??
+              (research ? (parseComparison(research.question)?.join(" ") ?? research.question) : "")
+            ).slice(0, CHAT_LIMITS.queryChars),
           },
         },
       };
@@ -1819,6 +1833,17 @@ async function runPendingTurn(
     });
 
     try {
+      // Cevaptan ONCE kuyruklanir: asistan mesaji gorundugunde kosu satiri hazirdir. Cevap
+      // yazilmazsa satir hic yurutulmez (yurutme yalniz cizilen mesajdan tetiklenir).
+      if (research && outcome.kind === "turn") {
+        await queueResearchRun(db, {
+          userId: input.userId,
+          conversationId: input.conversationId,
+          userSeq: lastSeq,
+          assistantSeq: lastSeq + 1,
+          ...research,
+        }).catch(() => console.error("[sohbet] research queue failed"));
+      }
       const result = await persistTurn();
       if (turnLease) {
         await prefetchResults(turnLease, result);

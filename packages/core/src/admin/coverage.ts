@@ -308,6 +308,9 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
       "chat_turn_result",
       "chat_turn_metric",
       "conversation_share",
+      "research_run",
+      "research_event",
+      "research_spend",
     ],
     status: "visible",
     adminPaths: ["/yonetim/ai"],
@@ -318,6 +321,11 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
         status: "data_no_ui",
       },
       { signal: "Sohbet ve anlık yorum kota reddi (Redis, kalıcı değil)", status: "unmeasured" },
+      {
+        // Karar 0273: maliyet api_usage uzerinden gorunur; kosu icerigi bilerek gosterilmez.
+        signal: "Araştırma koşusu durumu, süresi ve günlük harcama (0273)",
+        status: "data_no_ui",
+      },
     ],
     privacy: "Sohbet metni ve ekleri yalnızca sahibine görünür (0074, 0078, 0079 m.10).",
   },

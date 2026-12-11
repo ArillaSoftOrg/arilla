@@ -17,10 +17,24 @@ sentez → doğrulama. Motor `packages/core/src/research/` içindedir.
 - Bütçe: test aşamasında günde 5 USD (model ve arama ücretleri). Kullanıcı başına yeni kota yok.
 - Koşu başına en fazla 14 model çağrısı ve 2 arama turu.
 
+## Sohbet bağlantısı
+
+- Tur her zamanki gibi hemen kapanır. Soru biçimindeki mesajda (ucuz ön süzgeç) `research_run`
+  kuyruklanır; "araştırma gerekli mi, hangi kapsamda" kararını koşunun plan çağrısı verir (`depth: none`
+  ise blok gizlenir). Yorum çağrısının şeması değişmez; planda öngörülen `research` alanı bu yüzden yok.
+- Koşuyu ilerleme ucu (`/api/sohbet/[id]/arastirma`) yanıt sonrası yürütür; istemci SSE yerine kısa
+  aralıkla yoklar. Yarıda kalan koşu yeniden çalıştırılmaz (ikinci ücret), başarısız sayılır.
+- Yeni mesaj süren koşuyu iptal eder; takip sorusu önceki kanıtı kullanır, eksikse yeniden arar.
+- Tablolar: `research_run` (plan, bilgi ve rapor tek satırda), `research_event`, `research_spend`.
+  Ayrı kaynak/bilgi tabloları bilgi önbelleği gelene kadar yok.
+- Ad yalnız sunucuda cümleye eklenir; modele ve arama servisine gitmez. Fiyat ve kart yalnız katalogdan,
+  yalnız tam model eşleşmesiyle.
+
 ## Durum
 
-Faz 0: yalnız yerel deneme (`scripts/research-spike.ts`). İstek yolunda ve üretimde çağrılmaz.
-Üretime açmak için `CHAT_RESEARCH` bayrağı, izin listesi, aydınlatma metni ve `RESEARCH_LEGAL_APPROVED` gerekir.
+Yerelde çalışır; üretimde kapalı. Açmak için `CHAT_RESEARCH=true`, `CHAT_RESEARCH_USERS`,
+`PERPLEXITY_API_KEY` (yedek `LINKUP_API_KEY`), migration 0140, aydınlatma metni ve
+`RESEARCH_LEGAL_APPROVED=true` gerekir.
 
 ## Reddedilenler
 

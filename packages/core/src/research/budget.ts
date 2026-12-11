@@ -3,7 +3,7 @@ export const RESEARCH_DAILY_CAP_USD_MICROS = 5_000_000;
 
 export interface SpendLedger {
   /** Tavan aşılacaksa `false` ve hiçbir şey yazılmaz. */
-  reserve(usdMicros: number): boolean;
+  reserve(usdMicros: number): boolean | Promise<boolean>;
   /** Ayrılan tutar gerçek harcamayla değiştirilir. */
   settle(reservedUsdMicros: number, actualUsdMicros: number): void;
   spentToday(): number;

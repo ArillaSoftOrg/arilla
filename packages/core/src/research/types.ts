@@ -5,7 +5,18 @@ export type ResearchDepth = "light" | "full";
 export interface ResearchBrief {
   /** Kullanıcının sorusu (kişisel veri süzgecinden geçmiş). */
   question: string;
-  depth: ResearchDepth;
+  /** `auto`: kapsamı (ya da araştırma gerekmediğini) plan modeli belirler. */
+  depth: ResearchDepth | "auto";
+  /** Deterministik taban: iki model karşılaştırması en az "full". */
+  floor?: ResearchDepth;
+  /** Aynı sohbetteki bir önceki araştırmanın sorusu ve kanıtı (takip soruları). */
+  prior?: Evidence & { question: string };
+}
+
+export interface Evidence {
+  entities: string[];
+  claims: Claim[];
+  sources: Source[];
 }
 
 export interface ResearchPlan {
@@ -15,6 +26,9 @@ export interface ResearchPlan {
   /** Adı geçen ya da değerlendirilecek ürün/modeller. */
   entities: string[];
   queries: string[];
+  /** "… araştırıyorum" cümlesinin nesnesi; ad ve hitap içermez. */
+  intro: string;
+  aliases: Record<string, string[]>;
 }
 
 export type SourceTier = "manufacturer" | "review" | "community" | "retailer" | "other";
@@ -63,7 +77,7 @@ export interface ResearchReport {
 }
 
 export type ResearchEvent =
-  | { type: "plan"; criteria: string[]; entities: string[] }
+  | { type: "plan"; criteria: string[]; entities: string[]; intro: string }
   | { type: "query"; query: string }
   | { type: "source_read"; domain: string; title: string; tier: SourceTier }
   | { type: "source_skipped"; domain: string; reason: string }

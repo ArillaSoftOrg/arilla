@@ -2,6 +2,7 @@ import {
   type ChatMessageView,
   COMPARISON_HISTORY,
   intentChips,
+  type ResearchRunView,
   type SearchResultItem,
 } from "@arilla/core";
 import { ProductCardSkeleton, VisuallyHidden } from "@arilla/ui";
@@ -10,6 +11,7 @@ import { ChatAnswerCards } from "./chat-answer-cards.tsx";
 import { CHAT_COPY } from "./chat-copy.ts";
 import { type ChatActionTarget, ChatIntentControls } from "./chat-intent-controls.tsx";
 import { ChatLinkResults } from "./chat-link-results.tsx";
+import { ChatResearch } from "./chat-research.tsx";
 import { ChatResults } from "./chat-results.tsx";
 import { ChatPendingRow, ChatUserRow } from "./chat-shell-parts.tsx";
 import { answerBasisLabel, type ChatSortKey, parseSortKey } from "./chat-sort.ts";
@@ -73,6 +75,8 @@ export function ChatThread({
   actionTarget = null,
   answerCards = null,
   timelineEnabled = false,
+  research = [],
+  researchName = null,
 }: {
   messages: readonly ChatMessageView[];
   conversationId: string;
@@ -88,7 +92,12 @@ export function ChatThread({
   answerCards?: Promise<ReadonlyMap<number, readonly SearchResultItem[]>> | null;
   /** `CHAT_RESEARCH_TIMELINE`: güncel blokta tamamlanmış araştırma çizelgesi (kalıcı tur olaylarından). */
   timelineEnabled?: boolean;
+  /** Karar 0273 (`CHAT_RESEARCH`): mesaj altı araştırma koşuları; kapalıyken boş. */
+  research?: readonly ResearchRunView[];
+  /** Hitap için ilk ad (yalnız sunucuda). */
+  researchName?: string | null;
 }) {
+  const lastSeq = messages.at(-1)?.seq;
   // Bütün arama ve link blokları ürünleriyle açık kalır (karar 0252). Sekme, internet araması
   // ve takip hedefleri yalnız en son blokta.
   const latestSearch = messages.filter((m) => m.role === "assistant" && m.kind === "search").at(-1);
@@ -121,6 +130,7 @@ export function ChatThread({
         const intent = message.kind === "search" ? message.intent : null;
         const latest = message.seq === latestSearch?.seq;
         const sort = intent && latest ? parseSortKey(sortParam, intent, uxV2) : "secilen";
+        const run = research.find((r) => r.assistantSeq === message.seq);
         return (
           <li key={message.id} className={`${styles.row} ${styles.rowAssistant}`}>
             <VisuallyHidden as="span">{CHAT_COPY.assistantLabel}: </VisuallyHidden>
@@ -140,6 +150,14 @@ export function ChatThread({
                     question={questionBefore(messages, message.seq)}
                   />
                 </Suspense>
+              ) : null}
+              {run ? (
+                <ChatResearch
+                  run={run}
+                  name={researchName}
+                  conversationId={conversationId}
+                  latest={message.seq === lastSeq}
+                />
               ) : null}
               {intent ? (
                 <>

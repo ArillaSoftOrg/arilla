@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { LlmClient, LlmJsonRequest } from "../llm/client.ts";
 import { memoryLedger } from "./budget.ts";
-import { mentionsModel, numbersIn, validateClaims } from "./claims.ts";
+import { mentionsModel, numbersIn, sameIdentity, validateClaims } from "./claims.ts";
 import { isResearchable, runResearch, safeQueries } from "./engine.ts";
 import { groundEntities } from "./entities.ts";
 import { createPageReader, decodeBody, htmlToText } from "./page.ts";
 import { fixedUrlProvider, perplexityProvider } from "./providers.ts";
+import { validateSentence } from "./report.ts";
 import { selectSources, tierOf } from "./sources.ts";
 import type { ResearchEvent, Source } from "./types.ts";
 
@@ -188,6 +189,39 @@ describe("bilgi doğrulama", () => {
     const text = "La Vie est Belle L'Extrait\nIt lasts all day on clothes.";
     expect(validateClaims([claim], page, text, [name]).rejected).toEqual(["wrong_model"]);
     expect(mentionsModel(name, "La Vie Est Belle EDP yorum")).toBe(true);
+  });
+
+  it("takma ad kimliği değiştiremez ama farklı yazımı tanır", () => {
+    const name = "The North Face 1996 Nuptse";
+    expect(sameIdentity(name, "1996 Retro Nuptse")).toBe(true);
+    expect(sameIdentity(name, "1992 Nuptse")).toBe(false);
+    expect(sameIdentity("iPhone 16", "iPhone 16 Pro")).toBe(false);
+    const page = { ...source, title: "1996 Retro Nuptse Jacket" };
+    const claim = compare("700 fill", "insulated with 700 fill down", name);
+    const text = "1996 Retro Nuptse\nIt is insulated with 700 fill down.";
+    const aliases = { [name]: ["1996 Retro Nuptse"] };
+    expect(validateClaims([claim], page, text, [name]).claims).toHaveLength(0);
+    expect(validateClaims([claim], page, text, [name], aliases).claims).toHaveLength(1);
+  });
+
+  it("karşılaştırma cümlesi iki tarafın kanıtını ister", () => {
+    const claim = (id: string, entity: string, value: string) => ({
+      id,
+      sourceId: "s1",
+      entity,
+      attribute: "batarya",
+      value,
+      quote: value,
+      kind: "spec" as const,
+    });
+    const claims = new Map([
+      ["c1", claim("c1", MODELS[0] as string, "4000 mAh")],
+      ["c2", claim("c2", MODELS[1] as string, "4100 mAh")],
+    ]);
+    const text = "Galaxy S25 bataryası Galaxy S24'ten daha büyük.";
+    const sentence = (claimIds: string[]) => ({ text, claimIds, inference: false });
+    expect(validateSentence(sentence(["c2"]), claims, MODELS)).toBe("wrong_entity_evidence");
+    expect(validateSentence(sentence(["c1", "c2"]), claims, MODELS)).toBeNull();
   });
 
   it("Türkçe binlik ve ondalık", () => {
@@ -378,6 +412,79 @@ describe("tam koşu (sahte model ve arama)", () => {
     );
     expect(result.stats.usdMicros).toBeGreaterThan(0);
     expect(ledger.spentToday()).toBe(result.stats.usdMicros);
+  });
+
+  const deps = (writer: LlmClient) => ({
+    writer,
+    reader: model,
+    search: fixedUrlProvider(["https://a.com/s24", "https://b.com/s25"]),
+    readPage: async () => ({ ok: false as const, reason: "x" }),
+    ledger: memoryLedger(),
+  });
+  const planned = (over: Record<string, unknown>) =>
+    fake(() => ({ criteria: ["a"], entities: ["Bosch"], queries: ["bosch yorum"], ...over }));
+
+  it("plan modeli araştırma gerekmiyor derse koşu başlamaz", async () => {
+    const result = await runResearch(
+      { question: "siyah elbise var mı", depth: "auto" },
+      deps(planned({ depth: "none" })),
+    );
+    expect(result).toEqual({ status: "skipped", reason: "not_needed" });
+  });
+
+  it("yalnız marka verilince ürün uydurmaz, sorar", async () => {
+    const result = await runResearch(
+      { question: "Bosch iyi mi", depth: "auto" },
+      deps(planned({ depth: "full", clarify: "Hangi Bosch ürününü düşünüyorsun?" })),
+    );
+    expect(result).toMatchObject({
+      status: "clarify",
+      question: "Hangi Bosch ürününü düşünüyorsun?",
+    });
+  });
+
+  it("takip sorusu önceki kanıttan cevaplanır, arama yapmaz", async () => {
+    const claim = {
+      id: "c1",
+      sourceId: "s1",
+      entity: MODELS[0] as string,
+      attribute: "batarya",
+      value: "4000 mAh",
+      quote: "batarya 4000 mAh",
+      kind: "spec" as const,
+    };
+    const writer = fake((request) => {
+      if (request.systemInstruction.includes("araştırma planına")) {
+        return { reuse: true, depth: "light", intro: "pil durumunu" };
+      }
+      if (request.systemInstruction.includes("Katı bir doğrulayıcısın")) {
+        return { results: [{ index: 0, supported: true }] };
+      }
+      return {
+        verdict: [{ text: "Pili 4000 mAh.", claimIds: ["c1"], inference: false }],
+        sections: [],
+        unknowns: [],
+      };
+    });
+    const result = await runResearch(
+      {
+        question: "peki pili nasıl?",
+        depth: "auto",
+        prior: { question: "S24 mü S25 mi", entities: MODELS, claims: [claim], sources: [source] },
+      },
+      deps(writer),
+    );
+    if (result.status !== "ok") throw new Error(JSON.stringify(result));
+    expect(result.stats.searchRequests).toBe(0);
+    expect(result.report.verdict).toHaveLength(1);
+  });
+
+  it("iptal edilen koşu model çağırmadan biter", async () => {
+    const result = await runResearch(
+      { question: "Samsung S24 mü S25 mi?", depth: "full" },
+      { ...deps(model), cancelled: () => true },
+    );
+    expect(result).toMatchObject({ status: "failed", reason: "cancelled" });
   });
 
   it("bütçe dolunca model hiç çağrılmaz", async () => {

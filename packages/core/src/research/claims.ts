@@ -89,9 +89,32 @@ function mentions(
   return found;
 }
 
+/** Aynı ürünün üretici ya da yabancı dildeki yazımları ("1996 Retro Nuptse"). */
+export type Aliases = Readonly<Record<string, readonly string[]>>;
+
+/** Adın ve takma adlarının geçişleri. */
+function allMentions(entity: string, words: readonly string[], aliases: Aliases): Mention[] {
+  return [entity, ...(aliases[entity] ?? [])].flatMap((name) => mentions(name, words));
+}
+
 /** Metinde modelin KENDİSİ geçiyor mu (yalnız başka sürümü geçiyorsa hayır). */
-export function mentionsModel(entity: string, passage: string): boolean {
-  return mentions(entity, withoutSizes(tokens(passage))).some((m) => !m.variant);
+export function mentionsModel(entity: string, passage: string, aliases: Aliases = {}): boolean {
+  return allMentions(entity, withoutSizes(tokens(passage)), aliases).some((m) => !m.variant);
+}
+
+/**
+ * Takma ad kimliği DEĞİŞTİREMEZ: sayılar ve sürüm ekleri asıl adla aynı olmalı, en az bir ortak
+ * sözcük taşımalı. Aksi hâlde plan modeli başka bir ürünü eş anlamlı diye sokabilirdi.
+ */
+export function sameIdentity(name: string, alias: string): boolean {
+  const a = tokens(name);
+  const b = tokens(alias);
+  const marks = (words: string[]) =>
+    words
+      .filter((w) => /\d/.test(w) || isVariant(w))
+      .sort()
+      .join(" ");
+  return b.length >= 2 && marks(a) === marks(b) && b.some((w) => a.includes(w) && w.length > 2);
 }
 
 /**
@@ -143,18 +166,19 @@ function attributed(
   quote: string,
   before: string,
   title: string,
+  aliases: Aliases,
 ): boolean {
   // Tablo satırı sunucuda "[sütun başlığı] ..." diye yazılır: sahibi başlıktır.
   const column = /^\[([^\]]+)\]/.exec(before.slice(before.lastIndexOf("\n") + 1))?.[1];
-  if (column && entities.some((e) => mentionsModel(e, column))) {
-    return entities.filter((e) => mentionsModel(e, column)).join() === entity;
+  if (column && entities.some((e) => mentionsModel(e, column, aliases))) {
+    return entities.filter((e) => mentionsModel(e, column, aliases)).join() === entity;
   }
   // "Her iki model de ..." yalnız başlığı tam olarak bu iki modeli adlandıran sayfada ikisine aittir.
   if (
     BOTH.test(quote) &&
     entities.length === 2 &&
     entities.every((e) => {
-      const named = mentions(e, withoutSizes(tokens(title)));
+      const named = allMentions(e, withoutSizes(tokens(title)), aliases);
       return named.length > 0 && named.every((m) => !m.variant);
     })
   ) {
@@ -166,7 +190,7 @@ function attributed(
   const found = (words: readonly string[]) =>
     [...entities, ...siblings].flatMap((e) => {
       const alias = codeAlias(e, entities);
-      const named = mentions(e, words);
+      const named = allMentions(e, words, aliases);
       const short = alias
         ? mentions(e, words, [alias]).filter((m) => !named.some((n) => n.end === m.end))
         : [];
@@ -179,7 +203,7 @@ function attributed(
   if (own.some((m) => !m.variant)) return true;
   if (own.length > 0 || found(inQuote).length > 0) return false;
   // Başlık bu modeli yalnız başka bir sürümüyle anıyorsa sayfanın tamamı o sürüme aittir.
-  const headline = mentions(entity, withoutSizes(tokens(title)));
+  const headline = allMentions(entity, withoutSizes(tokens(title)), aliases);
   if (headline.length > 0 && headline.every((m) => m.variant)) return false;
   const words = withoutSizes(tokens(before)).slice(-WINDOW_WORDS);
   const preceding = found(words).sort((a, b) => b.end - a.end);
@@ -190,7 +214,9 @@ function attributed(
     return nearest.entity === entity && !nearest.variant;
   }
   const others = [...entities.filter((e) => e !== entity), ...siblings];
-  return mentionsModel(entity, title) && !others.some((e) => mentionsModel(e, title));
+  return (
+    mentionsModel(entity, title, aliases) && !others.some((e) => mentionsModel(e, title, aliases))
+  );
 }
 
 /** Alıntı karşılaştırması noktalama ve satır sonundan bağımsız, sözcük sırasına sadıktır. */
@@ -240,6 +266,7 @@ export function validateClaims(
   source: Source,
   pageText: string,
   entities: readonly string[],
+  aliases: Aliases = {},
 ): {
   claims: Omit<Claim, "id">[];
   rejected: ClaimRejection[];
@@ -258,7 +285,7 @@ export function validateClaims(
   };
   for (const draft of drafts) {
     // Model adı biraz farklı yazılmış olabilir ("Sauvage"): tek eşleşme varsa kabul edilir.
-    const alike = entities.filter((e) => mentionsModel(e, draft.entity));
+    const alike = entities.filter((e) => mentionsModel(e, draft.entity, aliases));
     const entity =
       entities.find((e) => fold(e) === fold(draft.entity)) ??
       (alike.length === 1 ? alike[0] : undefined);
@@ -303,7 +330,9 @@ export function validateClaims(
     }
     // Aynı alıntı birkaç yerde geçebilir: bu modele ait bir geçiş yeterlidir.
     if (
-      !firm.some((p) => attributed(entity, entities, quote, page.slice(0, p.start), source.title))
+      !firm.some((p) =>
+        attributed(entity, entities, quote, page.slice(0, p.start), source.title, aliases),
+      )
     ) {
       refuse("wrong_model", draft);
       continue;

@@ -2,7 +2,7 @@
  * Uzlaştırma, tablo ve rapor doğrulaması (saf). Model yalnız bilgi kimliklerine atıf yapar; tabloyu
  * sunucu kurar. Atıfsız ya da kanıtta olmayan sayı taşıyan cümle atılır.
  */
-import { mentionsModel, numbersIn } from "./claims.ts";
+import { type Aliases, mentionsModel, numbersIn } from "./claims.ts";
 import type { Claim, ReportSentence, ResearchReport, Source } from "./types.ts";
 
 const TIER_ORDER = ["manufacturer", "review", "community", "other", "retailer"];
@@ -47,6 +47,7 @@ export function validateSentence(
   sentence: ReportSentence,
   claims: ReadonlyMap<string, Claim>,
   entities: readonly string[],
+  aliases: Aliases = {},
 ): string | null {
   const cited = sentence.claimIds.map((id) => claims.get(id));
   if (cited.length === 0 || cited.some((c) => c === undefined)) return "no_evidence";
@@ -55,13 +56,12 @@ export function validateSentence(
     known.flatMap((c) => [...numbersIn(c.value), ...numbersIn(c.quote), ...numbersIn(c.entity)]),
   );
   for (const entity of entities) {
-    if (mentionsModel(entity, sentence.text)) for (const n of numbersIn(entity)) allowed.add(n);
+    if (mentionsModel(entity, sentence.text, aliases))
+      for (const n of numbersIn(entity)) allowed.add(n);
   }
   if (numbersIn(sentence.text).some((n) => !allowed.has(n))) return "unevidenced_number";
-  // Bir modeli anan cümle, o modele ait en az bir bilgiye dayanır.
-  const named = entities.filter((e) => mentionsModel(e, sentence.text));
-  if (named.length > 0 && !named.some((e) => known.some((c) => c.entity === e))) {
-    return "wrong_entity_evidence";
-  }
+  // Anılan HER modelin kendi bilgisi olmalı: karşılaştırma tek tarafın kanıtıyla yazılamaz.
+  const named = entities.filter((e) => mentionsModel(e, sentence.text, aliases));
+  if (named.some((e) => !known.some((c) => c.entity === e))) return "wrong_entity_evidence";
   return null;
 }
