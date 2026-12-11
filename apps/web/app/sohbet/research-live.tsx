@@ -3,14 +3,15 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ChatPendingRow } from "./chat-shell-parts.tsx";
-import {
-  addressed,
-  RESEARCH_COPY,
-  type ResearchEventView,
-  researchTimeline,
-} from "./research-copy.ts";
-import { ResearchTimeline } from "./research-timeline.tsx";
+import { addressed, RESEARCH_COPY } from "./research-copy.ts";
+import { ResearchSteps } from "./research-steps.tsx";
 import styles from "./sohbet.module.css";
+
+interface ResearchEventView {
+  seq: number;
+  kind: string;
+  payload: Record<string, unknown>;
+}
 
 const POLL_MS = 1200;
 const RETRY_MS = 4000;
@@ -81,6 +82,25 @@ export function ResearchLive({
   };
   const plan = events.find((event) => event.kind === "plan");
   const intro = typeof plan?.payload.intro === "string" ? plan.payload.intro : "";
+  const criteria = Array.isArray(plan?.payload.criteria) ? plan.payload.criteria.join(", ") : "";
+  const value = (v: unknown) => (typeof v === "string" ? v : "");
+  const queries = events.flatMap((e) => (e.kind === "query" ? [value(e.payload.query)] : []));
+  const sources = events.flatMap((e) =>
+    e.kind === "source_read"
+      ? [
+          {
+            domain: value(e.payload.domain),
+            title: value(e.payload.title),
+            tier: value(e.payload.tier),
+          },
+        ]
+      : [],
+  );
+  const stage = events.some((e) => e.kind === "verify")
+    ? RESEARCH_COPY.checking
+    : events.some((e) => e.kind === "compare")
+      ? RESEARCH_COPY.comparing
+      : RESEARCH_COPY.working;
   return (
     <div className={styles.research}>
       {intro ? (
@@ -88,7 +108,9 @@ export function ResearchLive({
       ) : (
         <ChatPendingRow label={RESEARCH_COPY.starting} />
       )}
-      <ResearchTimeline timeline={researchTimeline(events)} />
+      {criteria ? <p className={styles.resultsNote}>{RESEARCH_COPY.criteria(criteria)}</p> : null}
+      <ResearchSteps queries={queries} sources={sources} />
+      {intro ? <ChatPendingRow label={stage} /> : null}
       {failures >= OFFLINE_AFTER ? (
         <p className={styles.resultsNote} role="status">
           {RESEARCH_COPY.offline}

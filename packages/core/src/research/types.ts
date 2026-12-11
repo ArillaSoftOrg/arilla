@@ -72,7 +72,10 @@ export interface ResearchReport {
   verdict: ReportSentence[];
   sections: { title: string; sentences: ReportSentence[] }[];
   unknowns: string[];
-  table: { attribute: string; cells: { entity: string; value: string; claimId: string }[] }[];
+  table: {
+    attribute: string;
+    cells: { entity: string; value: string; claimId: string; alternatives?: string[] }[];
+  }[];
   sources: Source[];
 }
 
