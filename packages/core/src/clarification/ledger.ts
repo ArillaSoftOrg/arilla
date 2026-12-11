@@ -44,6 +44,9 @@ export const emptyLedger = (): Ledger => ({
   askedOptions: {},
 });
 
+/** Belirli bir soruya bagli olmayan (genel) devretme isareti. */
+const ANY_FACET = "*";
+
 /** "Fark etmez", "sen sec" gibi karari yapay zekaya birakan ifadeler (normalize metinde). */
 const DELEGATION = [
   "fark etmez",
@@ -74,6 +77,26 @@ const fold = (text: string): string =>
     .replace(/ü/g, "u")
     .replace(/\s+/g, " ")
     .trim();
+
+/**
+ * Soru yokken de karari acikca devreden ifadeler ("telefon alacagim, sen karar ver"). Belirsizlik
+ * ifadeleri ("bilmiyorum", "emin degilim") burada YOKTUR: soru yokken yardim isteyen kullaniciya
+ * yine soru sorulabilmeli.
+ */
+const EXPLICIT_HANDOVER = [
+  "sen karar ver",
+  "sen sec",
+  "sen bul",
+  "sen oner",
+  "sana birakiyorum",
+  "sana birak",
+  "karar senin",
+];
+
+export function isExplicitHandover(text: string): boolean {
+  const normalized = fold(text);
+  return normalized !== "" && EXPLICIT_HANDOVER.some((phrase) => normalized.includes(phrase));
+}
 
 export function isDelegation(text: string): boolean {
   const normalized = fold(text);
@@ -109,7 +132,11 @@ export function applyLedgerEvent(ledger: Ledger, event: LedgerEvent): Ledger {
   }
   const facet = ledger.pending;
   next.pending = null;
-  if (!facet) return next;
+  if (!facet) {
+    // Soru yokken acik devretme (gercek model olcumu, karar 0283): belirli bir facet'e bagli degil.
+    if (event.kind === "text" && isExplicitHandover(event.text)) add(next.delegated, ANY_FACET);
+    return next;
+  }
   if (event.kind === "skip") add(next.skipped, facet);
   else if (event.delegate === true || isDelegation(event.text)) add(next.delegated, facet);
   else add(next.answered, facet);

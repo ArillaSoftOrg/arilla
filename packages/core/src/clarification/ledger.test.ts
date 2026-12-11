@@ -30,6 +30,14 @@ describe("preference ledger", () => {
     expect(ledger.asked).toEqual(["type", "use_case", "budget"]);
   });
 
+  it("treats an explicit handover as delegation even before any question, but not mere uncertainty", () => {
+    expect(
+      hasDelegated(buildLedger([answer("text", "yeni telefon alacağım, sen karar ver")])),
+    ).toBe(true);
+    expect(hasDelegated(buildLedger([answer("text", "ne alacağımdan emin değilim")]))).toBe(false);
+    expect(hasDelegated(buildLedger([answer("text", "bilmiyorum ne alsam")]))).toBe(false);
+  });
+
   it("never lets a settled facet be asked again, whatever its alias", () => {
     const ledger = buildLedger([asked("butce"), answer("skip")]);
     expect(isSettled(ledger, "budget")).toBe(true);

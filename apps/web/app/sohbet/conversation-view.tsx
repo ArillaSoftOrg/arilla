@@ -99,7 +99,11 @@ export async function ConversationView({
       imageConsent={imageConsent}
       question={question}
       // Soru metni zaten mesajda: kart başlığı yinelenmez.
-      questionRepeats={last?.content === question?.title}
+      questionRepeats={
+        last?.content === question?.title ||
+        // Uyarlanabilir soruda model mesajı zaten bir soruysa kart başlığı onu ikinci kez sormaz.
+        (clarifyV2Mode() === "on" && (last?.content ?? "").trim().endsWith("?"))
+      }
       lastUserText={lastUser?.content ?? view.title}
       lastSeq={last?.seq ?? 0}
       streamEnabled={isChatSseEnabled()}
