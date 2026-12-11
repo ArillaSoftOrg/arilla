@@ -101,6 +101,8 @@ interface Props {
   awaitingReply: boolean;
   /** Açık netlestirme sorusu; yalnızca son mesaj o soruysa dolu. */
   question: ClarifyQuestion | null;
+  /** Soru metni son mesajda yazılı: başlık yalnız ekran okuyucuya kalır. */
+  questionRepeats?: boolean;
   /** Hata durumunda `Doğrudan ara` bağlantısı için son kullanıcı metni. */
   lastUserText: string | null;
   /** Son mesajın sırası; yeni mesaj gelince aşağı kaydırmak için. */
@@ -129,6 +131,7 @@ export function ChatInteractive({
   imageConsent,
   awaitingReply,
   question,
+  questionRepeats = false,
   lastUserText,
   lastSeq,
   children,
@@ -587,9 +590,15 @@ export function ChatInteractive({
 
         {showQuestion && question ? (
           <section className={styles.question} aria-labelledby={questionId}>
-            <h2 id={questionId} className={styles.questionTitle}>
-              {question.title}
-            </h2>
+            {questionRepeats ? (
+              <VisuallyHidden as="h2" id={questionId}>
+                {question.title}
+              </VisuallyHidden>
+            ) : (
+              <h2 id={questionId} className={styles.questionTitle}>
+                {question.title}
+              </h2>
+            )}
             <ul className={styles.options}>
               {question.options.map((option) => (
                 <li key={option.value}>

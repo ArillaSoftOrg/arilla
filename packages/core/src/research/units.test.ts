@@ -16,6 +16,7 @@ const claim = (id: string, entity: string, attribute: string, value: string): Cl
 describe("tablo birimleri", () => {
   it("birimleri metrikleştirir, asıl yazımı korur", () => {
     expect(normalizeValue("5.22 lbs")).toBe("2,37 kg (5,22 lbs)");
+    expect(normalizeValue("230 air watts")).toBe("230 AW");
     expect(normalizeValue("0.09 gal")).toBe("0,34 L (0.09 gal)");
     expect(normalizeValue("2.61kg")).toBe("2,61 kg");
     expect(normalizeValue("4,000 mAh")).toBe("4000 mAh");

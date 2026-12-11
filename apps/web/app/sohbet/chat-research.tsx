@@ -3,7 +3,7 @@ import { getDatabase } from "@arilla/db";
 import { ProductCard, VisuallyHidden } from "@arilla/ui";
 import { Suspense } from "react";
 import { cardPriceProps } from "../lib/search/search-results.tsx";
-import { addressed, RESEARCH_COPY } from "./research-copy.ts";
+import { RESEARCH_COPY } from "./research-copy.ts";
 import { ResearchLive } from "./research-live.tsx";
 import { ResearchSteps } from "./research-steps.tsx";
 import styles from "./sohbet.module.css";
@@ -55,11 +55,17 @@ function Paragraph({
 }
 
 /** Fiyat ve ürün yalnız katalogdan; her gösterimde güncel okunur. */
-async function CatalogMatches({ entities }: { entities: readonly string[] }) {
+async function CatalogMatches({
+  entities,
+  budgetMax,
+}: {
+  entities: readonly string[];
+  budgetMax: number | null;
+}) {
   const matches = await Promise.all(
     entities.map(async (entity) => ({
       entity,
-      items: await findResearchProducts(getDatabase(), entity).catch(() => []),
+      items: await findResearchProducts(getDatabase(), entity, 2, budgetMax).catch(() => []),
     })),
   );
   const items = [
@@ -92,7 +98,7 @@ async function CatalogMatches({ entities }: { entities: readonly string[] }) {
         .filter((m) => m.items.length === 0)
         .map((m) => (
           <p key={m.entity} className={styles.resultsNote}>
-            {RESEARCH_COPY.notInCatalog(m.entity)}
+            {budgetMax ? RESEARCH_COPY.notInBudget(m.entity) : RESEARCH_COPY.notInCatalog(m.entity)}
           </p>
         ))}
     </section>
@@ -112,24 +118,13 @@ function shortNames(entities: readonly string[]): string[] {
   return words.map((w) => w.slice(shared).join(" "));
 }
 
-function ReportView({
-  run,
-  report,
-  name,
-}: {
-  run: ResearchRunView;
-  report: Report;
-  name: string | null;
-}) {
+function ReportView({ run, report }: { run: ResearchRunView; report: Report }) {
   const inferred = [...report.verdict, ...report.sections.flatMap((s) => s.sentences)].some(
     (s) => s.inference,
   );
   const conflicting = report.table.some((row) => row.cells.some((c) => c.alternatives?.length));
   return (
     <div className={styles.research}>
-      {run.intro ? (
-        <p className={styles.resultsNote}>{addressed(name, RESEARCH_COPY.researched(run.intro))}</p>
-      ) : null}
       {run.steps.sources.length > 0 ? (
         <details className={styles.researchDetails}>
           <summary>
@@ -190,7 +185,7 @@ function ReportView({
         </section>
       ) : null}
       <Suspense fallback={null}>
-        <CatalogMatches entities={run.entities} />
+        <CatalogMatches entities={run.entities} budgetMax={run.constraints?.budgetMax ?? null} />
       </Suspense>
       {report.unknowns.length > 0 ? (
         <section>
@@ -233,23 +228,18 @@ function ReportView({
 /** Bir asistan mesajının altındaki araştırma bloğu. */
 export function ChatResearch({
   run,
-  name,
   conversationId,
 }: {
   run: ResearchRunView;
-  name: string | null;
   conversationId: string;
 }) {
   if (run.status === "queued" || run.status === "running") {
     // Sonraki mesaj yazılmış olsa da koşu kendi yerinde tamamlanır.
-    return <ResearchLive conversationId={conversationId} seq={run.assistantSeq} name={name} />;
+    return <ResearchLive conversationId={conversationId} seq={run.assistantSeq} />;
   }
+  // Yalnız eski koşular: soru artık sohbet mesajı olarak sorulur (karar 0275).
   if (run.status === "clarify" && run.clarify) {
-    return (
-      <p className={styles.researchLead}>
-        {addressed(name, RESEARCH_COPY.clarifying)} {run.clarify}
-      </p>
-    );
+    return <p className={styles.researchLead}>{run.clarify}</p>;
   }
   if (run.status === "cancelled" && run.failure === "user") {
     return <p className={styles.resultsNote}>{RESEARCH_COPY.stopped}</p>;
@@ -257,11 +247,9 @@ export function ChatResearch({
   if (run.status === "failed") {
     return (
       <p className={styles.resultsNote}>
-        {run.failure === "budget" ? RESEARCH_COPY.budget : RESEARCH_COPY.failed}
+        {RESEARCH_COPY.failures[run.failure ?? ""] ?? RESEARCH_COPY.failed}
       </p>
     );
   }
-  return run.status === "done" && run.report ? (
-    <ReportView run={run} report={run.report} name={name} />
-  ) : null;
+  return run.status === "done" && run.report ? <ReportView run={run} report={run.report} /> : null;
 }

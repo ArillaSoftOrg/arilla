@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ChatPendingRow } from "./chat-shell-parts.tsx";
-import { addressed, RESEARCH_COPY } from "./research-copy.ts";
+import { RESEARCH_COPY } from "./research-copy.ts";
 import { ResearchSteps } from "./research-steps.tsx";
 import styles from "./sohbet.module.css";
 
@@ -21,15 +21,7 @@ const OFFLINE_AFTER = 3;
 const GIVE_UP_MS = 10 * 60_000;
 
 /** Süren araştırmanın canlı adımları; bitince sayfa tazelenir ve rapor sunucuda çizilir. */
-export function ResearchLive({
-  conversationId,
-  seq,
-  name,
-}: {
-  conversationId: string;
-  seq: number;
-  name: string | null;
-}) {
+export function ResearchLive({ conversationId, seq }: { conversationId: string; seq: number }) {
   const router = useRouter();
   const [events, setEvents] = useState<ResearchEventView[]>([]);
   const [failures, setFailures] = useState(0);
@@ -81,7 +73,6 @@ export function ResearchLive({
     router.refresh();
   };
   const plan = events.find((event) => event.kind === "plan");
-  const intro = typeof plan?.payload.intro === "string" ? plan.payload.intro : "";
   const criteria = Array.isArray(plan?.payload.criteria) ? plan.payload.criteria.join(", ") : "";
   const value = (v: unknown) => (typeof v === "string" ? v : "");
   const queries = events.flatMap((e) => (e.kind === "query" ? [value(e.payload.query)] : []));
@@ -103,14 +94,9 @@ export function ResearchLive({
       : RESEARCH_COPY.working;
   return (
     <div className={styles.research}>
-      {intro ? (
-        <p className={styles.researchLead}>{addressed(name, RESEARCH_COPY.researching(intro))}</p>
-      ) : (
-        <ChatPendingRow label={RESEARCH_COPY.starting} />
-      )}
       {criteria ? <p className={styles.resultsNote}>{RESEARCH_COPY.criteria(criteria)}</p> : null}
       <ResearchSteps queries={queries} sources={sources} />
-      {intro ? <ChatPendingRow label={stage} /> : null}
+      <ChatPendingRow label={plan ? stage : RESEARCH_COPY.starting} />
       {failures >= OFFLINE_AFTER ? (
         <p className={styles.resultsNote} role="status">
           {RESEARCH_COPY.offline}

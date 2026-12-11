@@ -11,6 +11,49 @@ export interface ResearchBrief {
   floor?: ResearchDepth;
   /** Aynı sohbetteki bir önceki araştırmanın sorusu ve kanıtı (takip soruları). */
   prior?: Evidence & { question: string };
+  /** Turda verilen karar ve plan (karar 0275); yoksa motor kendisi planlar. */
+  directive?: Directive;
+}
+
+/** Kullanıcının sohbet boyunca belirttiği koşullar. Bütçe TL. */
+export interface ResearchConstraints {
+  category: string | null;
+  brands: string[];
+  budgetMin: number | null;
+  budgetMax: number | null;
+  requirements: string[];
+}
+
+/** Karar için sohbet bağlamı. Ad ve kimlik taşımaz. */
+export interface ResearchContext {
+  messages: { role: "user" | "assistant"; text: string }[];
+  known?: Partial<ResearchConstraints>;
+  previous?: ResearchConstraints;
+  /** Katalogdan son gösterilen ürün başlıkları. */
+  shown?: string[];
+  /** Bu konuda art arda sorulan soru sayısı. */
+  asked: number;
+  /** Kullanıcı son soruyu atladı. */
+  skipped?: boolean;
+  /** Henüz bitmemiş araştırmanın sorusu. */
+  running?: string;
+}
+
+export interface Directive {
+  action: "research" | "clarify" | "search";
+  clarify: string;
+  /** Boş: açık uçlu soru. */
+  options: string[];
+  depth: ResearchDepth;
+  /** Koşulları içeren, tek başına anlaşılır soru. */
+  question: string;
+  /** Araştırma başlarken kullanıcıya söylenen cümle. */
+  reply: string;
+  reuse: boolean;
+  /** Model adı verilmedi: adaylar aramayla bulunur. */
+  discover: boolean;
+  constraints: ResearchConstraints;
+  plan: ResearchPlan;
 }
 
 export interface Evidence {

@@ -12,7 +12,6 @@ import {
   isChatUxV2Enabled,
   loadAnswerProductCards,
   loadConversation,
-  loadResearchName,
   loadResearchRuns,
 } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
@@ -84,12 +83,9 @@ export async function ConversationView({
 
   // Karar 0273: bayrak kapalıyken ek sorgu yok.
   const researchOn = isChatResearchEnabled(userId);
-  const [research, researchName] = researchOn
-    ? await Promise.all([
-        loadResearchRuns(getDatabase(), { userId, conversationId: view.id }).catch(() => []),
-        loadResearchName(getDatabase(), userId).catch(() => null),
-      ])
-    : [[], null];
+  const research = researchOn
+    ? await loadResearchRuns(getDatabase(), { userId, conversationId: view.id }).catch(() => [])
+    : [];
 
   const imageEnabled = isChatImageEnabled();
   const imageConsent = imageEnabled && (await hasChatImageConsent(getDatabase(), userId));
@@ -101,6 +97,8 @@ export async function ConversationView({
       imageEnabled={imageEnabled}
       imageConsent={imageConsent}
       question={question}
+      // Soru metni zaten mesajda: kart başlığı yinelenmez.
+      questionRepeats={last?.content === question?.title}
       lastUserText={lastUser?.content ?? view.title}
       lastSeq={last?.seq ?? 0}
       streamEnabled={isChatSseEnabled()}
@@ -116,7 +114,6 @@ export async function ConversationView({
         answerCards={answerCards}
         timelineEnabled={isChatResearchTimelineEnabled()}
         research={research}
-        researchName={researchName}
       />
     </ChatInteractive>
   );

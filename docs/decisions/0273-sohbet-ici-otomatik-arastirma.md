@@ -49,6 +49,8 @@ metin kalıyordu. Şimdi (`research/synthesis.ts`):
 - Reddedilen cümleler gerekçesiyle yazara bir kez geri gönderilir; desteksiz olan yayımlanmaz.
 - Dayanağı silinen cümlenin bağlacı atılır, muhtaç kalan cümle gösterilmez.
 
+Soru, koşul ve model seçimi davranışı karar 0275 ile değişti.
+
 ## Yol haritası (başlanmadı)
 
 Kullanıcıya seçilebilir modlar: Otomatik (bugünkü davranış), Hızlı, Detaylı araştırma, Derin araştırma.
