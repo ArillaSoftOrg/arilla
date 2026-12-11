@@ -543,7 +543,8 @@ export function buildModelTurnSchema(
  * ekler; metin turlarinin semasi ve davranisi degismez.
  */
 const V2_QUESTION_PROPERTIES = {
-  mode: { type: "string", enum: [...CLARIFY_MODES] },
+  // Model yalniz tek/coklu secim uretir; `open` sunucu tarafindan (yonlendirici) uretilir.
+  mode: { type: "string", enum: ["single", "multi"] },
   importance: { type: "number", minimum: 0, maximum: 1 },
 } as const;
 

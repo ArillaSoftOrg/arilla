@@ -25,6 +25,7 @@ import { interpretationIneligibility } from "../search/interpretation-eligibilit
 import { normalizeQueryText } from "../search/normalize.ts";
 import { extractPricePatterns } from "../search/price-patterns.ts";
 import { answerText, fallbackAnswerText, type ResultFact, validateAnswer } from "./answer.ts";
+import { clarifyV2Mode } from "./clarify-v2-flag.ts";
 import {
   buildModelTurnSchema,
   CARRY_FILTERS_VALUE,
@@ -146,6 +147,16 @@ export const MODEL_QUESTION_INSTRUCTIONS = [
   "Kullanıcı amacı, stili, türü, alıcıyı ya da vesileyi zaten söylediyse, belirli bir model/ürün aradıysa ya da sorulacak anlamlı ayrım yoksa suggested_question null olsun. Bütçe, marka ya da renk sorma (bunlar katalogdan sorulur). Seçeneklerde marka, fiyat ya da ürün adı yazma.",
 ].join("\n");
 
+/**
+ * Karar 0283 (`CHAT_CLARIFY_V2`): soru alanlari. Kategoriye ozel ornek ya da sabit soru listesi
+ * YOKTUR; facet'i ve secenekleri model konusmaya gore secer, sunucu dogrular ve puanlar.
+ */
+export const CLARIFY_V2_INSTRUCTIONS = [
+  'Soru sorarken (clarify.question ya da suggested_question) şu alanları ver: facet = sorunun neyi netleştirdiğini anlatan kısa, küçük harfli snake_case ad (sabit liste yok; örneğin type, use_case, style, recipient, occasion ya da sorunun doğru adı); mode = "single" (tek seçim) ya da "multi" (birden fazla seçenek birlikte geçerli olabiliyorsa); importance = bu cevabın doğru ürüne ulaşmayı ne kadar değiştirdiği (0-1).',
+  'Her seçeneğe share ver: o seçeneğin ilgili ürün/kullanıcı dağılımındaki tahmini payı (0-1; bilmiyorsan eşit ver). Seçeneklerden biri "fark etmez" ya da "sen seç" anlamındaysa any=true, değilse any=false. Mümkünse (en çok seçenek sayısı sınırı içinde) böyle bir seçenek ekle; kullanıcı kararı sana bırakabilmeli.',
+  "Konuşmada zaten cevaplanmış, atlanmış ya da kullanıcının metinde söylediği bilgiyi ASLA tekrar sorma. Kullanıcı bir soruyu cevapladıktan sonra, sonuçları anlamlı biçimde daha da ayıran TEK bir sonraki soru varsa (örneğin tür seçildi ama amaç ya da alt tür hâlâ belirsiz) onu öner; yoksa soru verme. Her turda en çok bir soru; yeterli bilgi varsa hiç sorma.",
+].join("\n");
+
 /** `purpose: "link_preference"` icin ek talimat (karar 0090). */
 export const LINK_PREFERENCE_INSTRUCTIONS = [
   "BU İSTEK ÖZEL: kullanıcı bir ürün bağlantısından benzer ürün arıyor; bağlantı ve sayfa içeriği sana GÖSTERİLMEZ ve ürünü bilmezsin.",
@@ -239,6 +250,17 @@ export class GeminiChatInterpreter implements ChatInterpreter {
     imageSummary: true,
     suggestedQuestion: true,
   });
+  /** Karar 0283 (`CHAT_CLARIFY_V2`): soru facet/bicim/onem ve secenek payi alanli semalar. */
+  private readonly v2Schemas = {
+    plain: buildModelTurnSchema({ clarifyV2: true }),
+    image: buildModelTurnSchema({ imageSummary: true, clarifyV2: true }),
+    suggest: buildModelTurnSchema({ suggestedQuestion: true, clarifyV2: true }),
+    suggestImage: buildModelTurnSchema({
+      imageSummary: true,
+      suggestedQuestion: true,
+      clarifyV2: true,
+    }),
+  };
 
   constructor(private readonly client: LlmClient) {}
 
@@ -250,9 +272,12 @@ export class GeminiChatInterpreter implements ChatInterpreter {
     const hasFacts = (request.resultFacts?.length ?? 0) > 0;
     const link = request.purpose === "link_preference";
     const suggest = !hasFacts && !link && isModelQuestionEnabled();
-    const base = suggest
-      ? `${CHAT_INSTRUCTIONS}\n${MODEL_QUESTION_INSTRUCTIONS}`
-      : CHAT_INSTRUCTIONS;
+    const v2 = !hasFacts && !link && clarifyV2Mode() !== "off";
+    const base = [
+      CHAT_INSTRUCTIONS,
+      ...(suggest ? [MODEL_QUESTION_INSTRUCTIONS] : []),
+      ...(v2 ? [CLARIFY_V2_INSTRUCTIONS] : []),
+    ].join("\n");
     return this.client.generateJson(
       {
         systemInstruction: link ? `${CHAT_INSTRUCTIONS}\n${LINK_PREFERENCE_INSTRUCTIONS}` : base,
@@ -262,11 +287,19 @@ export class GeminiChatInterpreter implements ChatInterpreter {
           ? this.answerSchema
           : request.image
             ? suggest
-              ? this.suggestImageSchema
-              : this.imageSchema
+              ? v2
+                ? this.v2Schemas.suggestImage
+                : this.suggestImageSchema
+              : v2
+                ? this.v2Schemas.image
+                : this.imageSchema
             : suggest
-              ? this.suggestSchema
-              : this.schema,
+              ? v2
+                ? this.v2Schemas.suggest
+                : this.suggestSchema
+              : v2
+                ? this.v2Schemas.plain
+                : this.schema,
         maxOutputTokens: hasFacts ? CHAT_ANSWER_MAX_OUTPUT_TOKENS : CHAT_MAX_OUTPUT_TOKENS,
       },
       options,

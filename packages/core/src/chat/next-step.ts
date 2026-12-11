@@ -8,6 +8,7 @@
  * - kapsam daraltan soru ("type") varsa, kapsama bagli fiyat bandi sorusunun ilgisi yarilanir;
  * - atlanan her soru surtunmeyi artirir, kullanici karari yapay zekaya biraktiysa soru sorulmaz.
  */
+
 import { canonicalFacet } from "../clarification/facets.ts";
 import {
   emptyLedger,
@@ -25,6 +26,7 @@ import {
 } from "../clarification/policy.ts";
 import { textSignals } from "../clarification/signals.ts";
 import { budgetQuestion } from "./clarify-gate.ts";
+import { type ClarifyV2Mode, clarifyV2Mode } from "./clarify-v2-flag.ts";
 import {
   CARRY_FILTERS_VALUE,
   type ClarifyQuestion,
@@ -35,14 +37,7 @@ import {
 import { mergeSearchIntent } from "./intent.ts";
 import { fallbackTurn, type InterpretRequest } from "./interpreter.ts";
 
-export type ClarifyV2Mode = "off" | "shadow" | "on";
-
-export function clarifyV2Mode(
-  env: Readonly<Record<string, string | undefined>> = process.env,
-): ClarifyV2Mode {
-  const value = env.CHAT_CLARIFY_V2?.trim();
-  return value === "on" || value === "shadow" ? value : "off";
-}
+export { type ClarifyV2Mode, clarifyV2Mode };
 
 /** Kullanici amac/ihtiyac bildiren facet'ler: bunlardan biri cevaplandiysa sorgu "amacli" sayilir. */
 const PURPOSE_FACETS = ["use_case", "style", "recipient", "occasion"] as const;
