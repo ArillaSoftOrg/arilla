@@ -61,6 +61,36 @@ describe("decideNextStep (decision 0283)", () => {
     }
   });
 
+  it("does not let word count veto a question the model itself asked, but keeps it for suggestions", () => {
+    const text = "mutfak için bir şeyler lazım evde yer dar";
+    const clarify: ModelTurn = {
+      action: "clarify",
+      message: "Hangi tür?",
+      question: { ...question("type", "A", "B", "C", "D"), importance: 0.95 },
+    };
+    const asked = decideNextStep({
+      turn: clarify,
+      request: request(text),
+      profile: null,
+      ledger: none,
+    });
+    expect(asked.ask).toBe(true);
+    // Ayni metin, model aramayi yeterli bulup yalniz oneri verirse: eski siki davranis (zorlama yok).
+    const suggested = search(text, {
+      suggestedQuestion: {
+        facet: "type",
+        question: { ...question("type", "A", "B", "C", "D"), importance: 0.8 },
+      },
+    });
+    const kept = decideNextStep({
+      turn: suggested,
+      request: request(text),
+      profile: null,
+      ledger: none,
+    });
+    expect(kept.ask).toBe(false);
+  });
+
   it("does not ask when the query is an exact product", () => {
     const turn = search("x1c9 pro", {
       suggestedQuestion: { facet: "use_case", question: question("use_case", "A", "B") },

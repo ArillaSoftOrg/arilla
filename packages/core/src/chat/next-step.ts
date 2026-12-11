@@ -296,8 +296,14 @@ export function decideNextStep(input: NextStepInput): NextStep {
       : c,
   );
 
+  // Model kendisi clarify dediyse (tam metni okuyup "bilgi yetersiz" yargisi verdi) kelime sayisi
+  // vekil olcusu surtunme sayilmaz: bes kelimelik belirsiz bir cumle ("... icin bir seyler lazim")
+  // ayrintili degildir. Oneri (search + suggestion) turlarinda eski siki davranis aynen kalir:
+  // model aramayi yeterli bulduysa motor soru sormaya zorlanmaz (gercek model olcumu, karar 0283).
+  const policySignals: QuerySignals =
+    turn.action === "clarify" ? { ...signals, wordCount: undefined } : signals;
   const decision = decideClarification({
-    signals,
+    signals: policySignals,
     session: {
       askedCount,
       skippedThisTopic: false,
