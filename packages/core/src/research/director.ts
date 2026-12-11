@@ -56,7 +56,8 @@ Plan (clarify boşsa)
   true ise boş.
 - queries: 4-5 kısa arama sorgusu (Türkçe ve İngilizce karışık). discover true ise sorgular istenen
   tür, marka ve koşula uyan güncel modelleri bulsun; değilse üretici sayfası, bağımsız inceleme ve
-  kullanıcı deneyimini hedeflesin.
+  kullanıcı deneyimini hedeflesin. Sorguya kişi adı, adres ve kişisel bilgi
+  yazma: yalnız ürün, marka ve özellik.
 - aliases: her entity için üretici sayfasında geçen resmi adlar (aynı model).
 - reply: kullanıcıya şimdi ne yapacağını söyleyen tek doğal cümle ("sen" diliyle). Hitap ve isim yok;
   önceki mesajlardaki giriş kalıbını yineleme. clarify doluysa boş.
