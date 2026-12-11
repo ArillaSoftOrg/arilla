@@ -258,7 +258,8 @@ export default function GizlilikPage() {
         <p>Kişisel veriler yalnızca gerekli olduğu ölçüde şu alıcılarla paylaşılır:</p>
         <ul>
           <li>
-            <strong>Hostinger</strong> — web sitesi ve veritabanının çalıştığı sunucunun barındırılması.
+            <strong>Hostinger</strong> — web sitesi ve veritabanının çalıştığı sunucunun
+            barındırılması.
           </li>
           <li>
             <strong>Cloudflare (R2)</strong> — dosya ve veritabanı yedeği depolama.
