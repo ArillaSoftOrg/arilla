@@ -1203,3 +1203,19 @@ Metinler `apps/web/app/sohbet/research-copy.ts` içindedir.
 | --- | --- |
 | `chat.seller_verified` | Doğrulanmış veri kaynağı |
 | `chat.seller_verified_help` | Bu bilgi, doğrulanmış bir veri kaynağından geliyor. Ürün ya da satıcı kalitesi için güvence anlamına gelmez. |
+
+## Sohbet çubuğu, kütüphane sekmeleri, paylaşım kapsamı (karar 0283)
+
+| Anahtar | Metin |
+| --- | --- |
+| `chat.new_search` | Yeni arama |
+| `library.tabs_label` | Kütüphane bölümleri |
+| `library.tab_chats` | Sohbetler |
+| `library.tab_products` | Ürünler |
+| `library.chat_search` | Sohbetlerde ara |
+| `library.chat_empty` | Geçmiş sohbetlerin burada listelenir. |
+| `library.chat_empty_filtered` | Bu aramayla eşleşen sohbet yok. |
+| `share.scope` | Paylaşılan kapsam: bu sohbetteki {n} mesaj ve ürün sonuçları, yalnızca okunabilir. |
+| `share.scope_newer` | Bağlantı oluşturulduktan sonra {n} yeni mesaj eklendi; bunlar paylaşılmıyor. |
+| `share.extend` | Yeni mesajları da ekle |
+| `share.extended` | Yeni mesajlar bağlantıya eklendi. |

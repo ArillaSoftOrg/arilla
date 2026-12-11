@@ -359,8 +359,10 @@ export async function ChatResults({
   // Karar 0252: facet daraltma yalniz kategorinin profilindeki dolu degerlerden.
   const facetProfile = followUpsOn ? await loadIntentFacetProfile(getDatabase(), intent) : null;
   const followUps = followUpsOn ? buildFollowUps(outcome.items, intent, facetProfile) : [];
-  // Karar 0282: "Farkları açıkla" ayrı bir düğme değil, takip önerileriyle aynı bölümde bir çip.
-  const explainOn = uxV2 && outcome.mode !== "fallback" && answerEnabled && !archived;
+  // Karar 0283: "Farkları açıkla" yanıtın en altında, takip önerilerinden sonra; yalnız karşılaştırılacak
+  // en az iki ürün varken (tek ürünlü yanıtta anlamsız aksiyon gösterilmez).
+  const explainOn =
+    uxV2 && outcome.mode !== "fallback" && answerEnabled && !archived && outcome.items.length >= 2;
   const followUpBlock =
     (followUpTarget && followUps.length > 0) || explainOn ? (
       <ChatFollowUps

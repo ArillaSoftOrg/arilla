@@ -1,0 +1,75 @@
+/* Sohbet cubugu eylem kapsulu (karar 0283): ikon + kisa etiket, ince cerceveli, kompakt.
+   Etiket, ust kapsayicinin (`.inner` container) kullanilabilir genisligine gore gizlenir. */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  gap: var(--space-2);
+  min-width: 40px;
+  min-height: 40px;
+  padding-inline: var(--space-3);
+  border: var(--border-width) solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-small);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pill:hover {
+  background: var(--surface-hover);
+}
+
+.pill:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.label {
+  display: inline;
+}
+
+/* Dar cubuk (`data-width` compact/narrow/tiny, olcum gelene kadar viewport < 640): yalniz simge. */
+:global([data-width="compact"]) .label,
+:global([data-width="narrow"]) .label,
+:global([data-width="tiny"]) .label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:global([data-width="compact"]) .pill,
+:global([data-width="narrow"]) .pill,
+:global([data-width="tiny"]) .pill {
+  position: relative;
+  padding-inline: 0;
+}
+
+:global([data-width="tiny"]) .pill {
+  min-width: 36px;
+  min-height: 36px;
+}
+
+@media (max-width: 639.98px) {
+  :global(header[data-variant="chat"]:not([data-width])) .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  :global(header[data-variant="chat"]:not([data-width])) .pill {
+    padding-inline: 0;
+  }
+}

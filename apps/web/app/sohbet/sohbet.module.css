@@ -1098,6 +1098,44 @@ a.tabActive:hover {
   opacity: 0.6;
 }
 
+/* "Farklari acikla" (karar 0283): yanitin sonunda, takip onerilerinden sonra, ortali sade metin dugmesi. */
+.explainRow {
+  display: flex;
+  justify-content: center;
+  padding-block-start: var(--space-2);
+}
+
+.explainButton {
+  min-height: var(--size-touch-target);
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink-secondary);
+  font: inherit;
+  font-size: var(--text-small);
+  font-weight: var(--font-weight-medium);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 0.3em;
+  cursor: pointer;
+}
+
+.explainButton:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+.explainButton:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.explainButton:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
 /* Canli arastirma cizelgesi (CHAT_RESEARCH_TIMELINE): dikey, kompakt; yalniz mevcut belirecler. */
 .timeline {
   margin: 0;

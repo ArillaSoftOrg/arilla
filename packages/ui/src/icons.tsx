@@ -46,6 +46,24 @@ export function PlusIcon(props: IconProps) {
   );
 }
 
+/** Sohbet satiri yer tutucusu (karar 0283): temsili gorsel yokken notr simge. */
+export function ChatBubbleIcon(props: IconProps) {
+  return (
+    <Svg {...props} defaultSize={20}>
+      <path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H10l-4 3.5V16.5H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5Z" />
+    </Svg>
+  );
+}
+
+/** Yeni arama eylemi: kalem/arti motifi yerine buyutec + arti (karar 0283). */
+export function NewSearchIcon(props: IconProps) {
+  return (
+    <Svg {...props} defaultSize={18}>
+      <path d="M12 5v14M5 12h14" />
+    </Svg>
+  );
+}
+
 /** Fotograf/gorsel yukleme aksiyonu icin - cok soyut bir "+" yerine
  * taninabilir bir resim cercevesi motifi. */
 export function ImageIcon(props: IconProps) {

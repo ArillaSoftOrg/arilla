@@ -413,3 +413,108 @@
     transform: translateY(-8px);
   }
 }
+
+/* Sekmeler (karar 0283): Sohbetler / Urunler. Kapsul parcali anahtar, kompakt. */
+.tabs {
+  display: flex;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-1);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-pill);
+}
+
+.tab {
+  flex: 1 1 0;
+  min-height: 32px;
+  padding-inline: var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink-secondary);
+  font: inherit;
+  font-size: var(--text-small);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+.tab[aria-pressed="true"] {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+.tab:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* Sohbet cubugunda: genis cubukta metin + ok, dar cubukta (< 640, `data-width`) yalniz simge. */
+.triggerIcon {
+  display: none;
+}
+
+:global([data-width="compact"]) .triggerText,
+:global([data-width="narrow"]) .triggerText,
+:global([data-width="tiny"]) .triggerText {
+  min-width: 40px;
+  justify-content: center;
+  padding-inline: 0;
+  border-color: var(--line-strong);
+}
+
+:global([data-width="tiny"]) .triggerText {
+  min-width: 36px;
+  min-height: 36px;
+}
+
+:global([data-width="compact"]) .triggerText .triggerIcon,
+:global([data-width="narrow"]) .triggerText .triggerIcon,
+:global([data-width="tiny"]) .triggerText .triggerIcon {
+  display: inline-block;
+}
+
+:global([data-width="compact"]) .triggerText .triggerLabel,
+:global([data-width="narrow"]) .triggerText .triggerLabel,
+:global([data-width="tiny"]) .triggerText .triggerLabel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:global([data-width="compact"]) .triggerText svg:last-child:not(.triggerIcon),
+:global([data-width="narrow"]) .triggerText svg:last-child:not(.triggerIcon),
+:global([data-width="tiny"]) .triggerText svg:last-child:not(.triggerIcon) {
+  display: none;
+}
+
+@media (max-width: 639.98px) {
+  :global(header[data-variant="chat"]:not([data-width])) .triggerText {
+    min-width: 40px;
+    justify-content: center;
+    padding-inline: 0;
+    border-color: var(--line-strong);
+  }
+
+  :global(header[data-variant="chat"]:not([data-width])) .triggerText .triggerIcon {
+    display: inline-block;
+  }
+
+  :global(header[data-variant="chat"]:not([data-width])) .triggerText .triggerLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  :global(header[data-variant="chat"]:not([data-width]))
+    .triggerText
+    svg:last-child:not(.triggerIcon) {
+    display: none;
+  }
+}

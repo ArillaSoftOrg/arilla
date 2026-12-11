@@ -8,7 +8,7 @@
  */
 import { randomBytes } from "node:crypto";
 import { chatMessage, conversation, conversationShare, type Database } from "@arilla/db";
-import { and, asc, eq, gte, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, gte, isNull, lte, sql } from "drizzle-orm";
 import {
   type ChatMessageView,
   type ConversationView,
@@ -72,7 +72,14 @@ export function sanitizeMessagesForShare(messages: readonly ChatMessageView[]): 
 }
 
 export type CreateShareResult =
-  | { status: "ok"; token: string; created: boolean }
+  | {
+      status: "ok";
+      token: string;
+      created: boolean;
+      /** Baglantida gorunen mesaj sayisi ve sohbetteki toplam; fark = paylasilmayan yeni mesaj. */
+      sharedCount: number;
+      totalCount: number;
+    }
   | { status: "not_found" }
   | { status: "rate_limited" };
 
@@ -83,9 +90,11 @@ export async function createShareLink(
 ): Promise<CreateShareResult> {
   const owned = await loadConversation(db, input);
   if (!owned || owned.messages.length === 0) return { status: "not_found" };
+  const totalCount = await countMessagesUpTo(db, input.conversationId, null);
+  const latestSeq = await latestMessageSeq(db, input.conversationId);
   return db.transaction(async (tx) => {
     const [active] = await tx
-      .select({ token: conversationShare.token })
+      .select({ token: conversationShare.token, upToSeq: conversationShare.upToSeq })
       .from(conversationShare)
       .where(
         and(
@@ -93,7 +102,16 @@ export async function createShareLink(
           isNull(conversationShare.revokedAt),
         ),
       );
-    if (active) return { status: "ok", token: active.token, created: false } as const;
+    if (active) {
+      const sharedCount = await countMessagesUpTo(tx, input.conversationId, active.upToSeq);
+      return {
+        status: "ok",
+        token: active.token,
+        created: false,
+        sharedCount,
+        totalCount,
+      } as const;
+    }
     const since = new Date((input.now ?? new Date()).getTime() - 24 * 60 * 60 * 1000);
     const [recent] = await tx
       .select({ n: sql<number>`count(*)::int` })
@@ -106,12 +124,25 @@ export async function createShareLink(
     // Eszamanli iki istek: kismi unique indeks ikincisini reddeder; o durumda mevcut satir okunur.
     const inserted = await tx
       .insert(conversationShare)
-      .values({ conversationId: input.conversationId, userId: input.userId, token })
+      .values({
+        conversationId: input.conversationId,
+        userId: input.userId,
+        token,
+        upToSeq: latestSeq,
+      })
       .onConflictDoNothing()
       .returning({ token: conversationShare.token });
-    if (inserted[0]) return { status: "ok", token: inserted[0].token, created: true } as const;
+    if (inserted[0]) {
+      return {
+        status: "ok",
+        token: inserted[0].token,
+        created: true,
+        sharedCount: totalCount,
+        totalCount,
+      } as const;
+    }
     const [again] = await tx
-      .select({ token: conversationShare.token })
+      .select({ token: conversationShare.token, upToSeq: conversationShare.upToSeq })
       .from(conversationShare)
       .where(
         and(
@@ -119,10 +150,58 @@ export async function createShareLink(
           isNull(conversationShare.revokedAt),
         ),
       );
-    return again
-      ? ({ status: "ok", token: again.token, created: false } as const)
-      : ({ status: "not_found" } as const);
+    if (!again) return { status: "not_found" } as const;
+    const sharedCount = await countMessagesUpTo(tx, input.conversationId, again.upToSeq);
+    return { status: "ok", token: again.token, created: false, sharedCount, totalCount } as const;
   });
+}
+
+async function latestMessageSeq(db: Executor, conversationId: string): Promise<number> {
+  const [row] = await db
+    .select({ seq: sql<number>`coalesce(max(${chatMessage.seq}), 0)::int` })
+    .from(chatMessage)
+    .where(eq(chatMessage.conversationId, conversationId));
+  return row?.seq ?? 0;
+}
+
+async function countMessagesUpTo(
+  db: Executor,
+  conversationId: string,
+  upToSeq: number | null,
+): Promise<number> {
+  const [row] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(chatMessage)
+    .where(
+      upToSeq === null
+        ? eq(chatMessage.conversationId, conversationId)
+        : and(eq(chatMessage.conversationId, conversationId), lte(chatMessage.seq, upToSeq)),
+    );
+  return row?.n ?? 0;
+}
+
+/**
+ * Sahibin ACIK eylemi: yeni mesajlari da paylasima ekler (kapsami sohbetin su anki sonuna tasir).
+ * Baglanti ve anahtar degismez. Aktif baglanti yoksa ya da sohbet sahibin degilse `updated: false`.
+ */
+export async function extendShareLink(
+  db: Database,
+  input: { userId: number; conversationId: string },
+): Promise<{ updated: boolean }> {
+  if (!isUuid(input.conversationId)) return { updated: false };
+  const latestSeq = await latestMessageSeq(db, input.conversationId);
+  const rows = await db
+    .update(conversationShare)
+    .set({ upToSeq: latestSeq })
+    .where(
+      and(
+        eq(conversationShare.conversationId, input.conversationId),
+        eq(conversationShare.userId, input.userId),
+        isNull(conversationShare.revokedAt),
+      ),
+    )
+    .returning({ id: conversationShare.id });
+  return { updated: rows.length > 0 };
 }
 
 /** Sahibin aktif baglantisi (varsa); dugme "paylasimi kapat" secenegini gostermek icin. */
@@ -174,7 +253,10 @@ export async function loadSharedConversation(
 ): Promise<SharedConversationView | null> {
   if (!isShareToken(token)) return null;
   const [share] = await db
-    .select({ conversationId: conversationShare.conversationId })
+    .select({
+      conversationId: conversationShare.conversationId,
+      upToSeq: conversationShare.upToSeq,
+    })
     .from(conversationShare)
     .where(and(eq(conversationShare.token, token), isNull(conversationShare.revokedAt)));
   if (!share) return null;
@@ -186,7 +268,11 @@ export async function loadSharedConversation(
   const rows = await db
     .select()
     .from(chatMessage)
-    .where(eq(chatMessage.conversationId, row.id))
+    .where(
+      share.upToSeq === null
+        ? eq(chatMessage.conversationId, row.id)
+        : and(eq(chatMessage.conversationId, row.id), lte(chatMessage.seq, share.upToSeq)),
+    )
     .orderBy(asc(chatMessage.seq));
   const messages = sanitizeMessagesForShare(rows.map((message) => toView(message)));
   if (messages.length === 0) return null;

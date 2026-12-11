@@ -70,40 +70,44 @@ export function ChatFollowUps({
   if (visible.length === 0 && !showExplain) return null;
   return (
     <div className={styles.followUps}>
-      <p className={styles.followUpsHeading}>{CHAT_COPY.followUpsHeading}</p>
-      <ul className={styles.followUpList} aria-label={CHAT_COPY.followUpsLabel}>
-        {visible.map((followUp) => (
-          <li key={followUp.label}>
-            <button
-              type="button"
-              className={styles.followUpChip}
-              disabled={pending || (tools?.busy ?? false)}
-              onClick={() => click(followUp)}
-            >
-              <span>{followUp.label}</span>
-              <ArrowRightIcon size={16} />
-            </button>
-          </li>
-        ))}
-        {showExplain ? (
-          <li>
-            {/* Otomatik gönderim YOK: mesaj kutusunu hazır soruyla doldurur (karar 0203). */}
-            <button
-              type="button"
-              className={styles.followUpChip}
-              disabled={pending || (tools?.busy ?? false)}
-              onClick={() => tools?.prepareMessage(CHAT_COPY.explainChipMessage)}
-            >
-              <span>{CHAT_COPY.explainChip}</span>
-              <ArrowRightIcon size={16} />
-            </button>
-          </li>
-        ) : null}
-      </ul>
+      {visible.length > 0 ? (
+        <>
+          <p className={styles.followUpsHeading}>{CHAT_COPY.followUpsHeading}</p>
+          <ul className={styles.followUpList} aria-label={CHAT_COPY.followUpsLabel}>
+            {visible.map((followUp) => (
+              <li key={followUp.label}>
+                <button
+                  type="button"
+                  className={styles.followUpChip}
+                  disabled={pending || (tools?.busy ?? false)}
+                  onClick={() => click(followUp)}
+                >
+                  <span>{followUp.label}</span>
+                  <ArrowRightIcon size={16} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
       {note ? (
         <p className={styles.resultsNote} role="status">
           {note}
         </p>
+      ) : null}
+      {showExplain ? (
+        // Karar 0283: yanıtın en altında, takip önerilerinden SONRA; ortalanmış, sade metin düğmesi.
+        // Otomatik gönderim YOK: mesaj kutusunu hazır soruyla doldurur (karar 0203). Sabit/floating değil.
+        <div className={styles.explainRow}>
+          <button
+            type="button"
+            className={styles.explainButton}
+            disabled={pending || (tools?.busy ?? false)}
+            onClick={() => tools?.prepareMessage(CHAT_COPY.explainChipMessage)}
+          >
+            {CHAT_COPY.explainChip}
+          </button>
+        </div>
       ) : null}
     </div>
   );

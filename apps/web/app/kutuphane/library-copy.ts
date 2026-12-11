@@ -20,4 +20,11 @@ export const LIBRARY_COPY = {
   consentLink: "İzinleri aç",
   error: "Kütüphane şu an yüklenemedi.",
   retry: "Tekrar dene",
+  tabsLabel: "Kütüphane bölümleri",
+  tabChats: "Sohbetler",
+  tabProducts: "Ürünler",
+  chatSearchLabel: "Sohbetlerde ara",
+  chatSearchPlaceholder: "Sohbetlerde ara",
+  chatEmpty: "Geçmiş sohbetlerin burada listelenir.",
+  chatEmptyFiltered: "Bu aramayla eşleşen sohbet yok.",
 } as const;

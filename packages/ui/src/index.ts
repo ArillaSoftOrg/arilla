@@ -25,6 +25,7 @@ export * from "./ErrorNotice.tsx";
 export * from "./FallbackImage.tsx";
 export * from "./format.ts";
 export * from "./HeaderCircleButton.tsx";
+export * from "./HeaderPill.tsx";
 export * from "./HomeHeader.tsx";
 export * from "./HomeHero.tsx";
 export * from "./HomeTrustSection.tsx";

@@ -3681,6 +3681,9 @@ CREATE TABLE conversation_share (
     token           TEXT        NOT NULL,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
     revoked_at      TIMESTAMPTZ,
+    -- 0141 (karar 0283): paylasilan son mesajin chat_message.seq degeri; sonradan eklenenler gorunmez.
+    up_to_seq       INTEGER,
+    CONSTRAINT conversation_share_up_to_seq_check CHECK (up_to_seq IS NULL OR up_to_seq >= 0),
     CONSTRAINT conversation_share_token_unique UNIQUE (token),
     CONSTRAINT conversation_share_token_check CHECK (token ~ '^[A-Za-z0-9_-]{22}$')
 );

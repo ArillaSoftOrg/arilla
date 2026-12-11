@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { formatTRY } from "./format.ts";
 import {
+  ChatBubbleIcon,
   ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -20,6 +21,7 @@ import {
   pagerNext,
   pagerPrev,
 } from "./library-pager.ts";
+import { relativeTimeLabel } from "./relative-time.ts";
 
 export interface LibraryMenuCopy {
   trigger: string;
@@ -43,6 +45,14 @@ export interface LibraryMenuCopy {
   nextPage: string;
   /** Sayfa gostergesinin erisilebilir adi (orn. "Sayfa"). */
   pageLabel: string;
+  /** Sohbet gecmisi sekmesi (karar 0283); yalniz `historyEndpoint` verilirse kullanilir. */
+  tabsLabel?: string;
+  tabChats?: string;
+  tabProducts?: string;
+  chatSearchLabel?: string;
+  chatSearchPlaceholder?: string;
+  chatEmpty?: string;
+  chatEmptyFiltered?: string;
 }
 
 export interface LibraryMenuProps {
@@ -56,6 +66,10 @@ export interface LibraryMenuProps {
   onClear: () => Promise<void>;
   /** `text`: yalniz "Kutuphane" yazisi (ikonsuz, cercevesiz); sohbet cubugu icin. */
   triggerStyle?: "default" | "text";
+  /** Karar 0283: verilirse panelde "Sohbetler" sekmesi (oturum sahibinin sohbet gecmisi) acilir. */
+  historyEndpoint?: string;
+  /** Sohbet satirinin baglantisi (orn. `/?s=<id>`); kimlik sunucudan gelir. */
+  historyHref?: (conversationId: string) => string;
 }
 
 interface LibraryRow {
@@ -66,6 +80,19 @@ interface LibraryRow {
   brand: string | null;
   minPrice: number | null;
 }
+
+interface ChatRow {
+  id: string;
+  title: string;
+  at: string;
+}
+
+interface ChatResponse {
+  nextCursor: string | null;
+  items: ChatRow[];
+}
+
+type PanelView = "chats" | "products";
 
 interface LibraryResponse {
   consent: boolean;
@@ -91,8 +118,12 @@ export function LibraryMenu({
   onRemove,
   onClear,
   triggerStyle = "default",
+  historyEndpoint,
+  historyHref = (id) => `/?s=${id}`,
 }: LibraryMenuProps) {
   const [open, setOpen] = useState(false);
+  const [view, setView] = useState<PanelView>(historyEndpoint ? "chats" : "products");
+  const [chats, setChats] = useState<ChatRow[]>([]);
   const [rows, setRows] = useState<LibraryRow[]>([]);
   const [categories, setCategories] = useState<{ slug: string; name: string }[]>([]);
   const [consent, setConsent] = useState(true);
@@ -121,14 +152,26 @@ export function LibraryMenu({
       setStatus("loading");
       try {
         const params = new URLSearchParams();
-        if (category) params.set("kategori", category);
+        const chatView = view === "chats" && historyEndpoint !== undefined;
+        if (category && !chatView) params.set("kategori", category);
         if (debounced) params.set("q", debounced);
         if (cursor) params.set("cursor", cursor);
-        const response = await fetch(`${endpoint}?${params.toString()}`, {
-          credentials: "same-origin",
-          cache: "no-store",
-        });
+        const response = await fetch(
+          `${chatView ? historyEndpoint : endpoint}?${params.toString()}`,
+          {
+            credentials: "same-origin",
+            cache: "no-store",
+          },
+        );
         if (!response.ok) throw new Error("status");
+        if (chatView) {
+          const history = (await response.json()) as ChatResponse;
+          if (request !== requestRef.current) return;
+          setChats(history.items);
+          setNextCursor(history.nextCursor);
+          setStatus("idle");
+          return;
+        }
         const data = (await response.json()) as LibraryResponse;
         if (request !== requestRef.current) return;
         setRows(data.items);
@@ -140,7 +183,7 @@ export function LibraryMenu({
         if (request === requestRef.current) setStatus("error");
       }
     },
-    [category, debounced, endpoint],
+    [category, debounced, endpoint, historyEndpoint, view],
   );
 
   useEffect(() => {
@@ -225,8 +268,9 @@ export function LibraryMenu({
     }
   }
 
-  const filtered = category !== null || debounced !== "";
-  const empty = status === "idle" && rows.length === 0;
+  const chatView = view === "chats" && historyEndpoint !== undefined;
+  const filtered = (!chatView && category !== null) || debounced !== "";
+  const empty = status === "idle" && (chatView ? chats.length === 0 : rows.length === 0);
 
   return (
     <div className={styles.root} ref={rootRef}>
@@ -241,7 +285,11 @@ export function LibraryMenu({
         aria-haspopup="dialog"
         onClick={() => setOpen((value) => !value)}
       >
-        {triggerStyle === "text" ? null : <ImageIcon size={18} />}
+        {triggerStyle === "text" ? (
+          <ImageIcon size={20} className={styles.triggerIcon} />
+        ) : (
+          <ImageIcon size={18} />
+        )}
         <span className={styles.triggerLabel}>{copy.trigger}</span>
         {triggerStyle === "text" ? (
           open ? (
@@ -268,7 +316,7 @@ export function LibraryMenu({
               <h2 id={titleId} className={`${styles.title} ${styles.srOnly}`}>
                 {copy.title}
               </h2>
-              {rows.length > 0 && !filtered ? (
+              {!chatView && rows.length > 0 && !filtered ? (
                 <button type="button" className={styles.textButton} onClick={clearAll}>
                   {copy.clear}
                 </button>
@@ -286,7 +334,30 @@ export function LibraryMenu({
               </button>
             </div>
 
-            {categories.length > 0 ? (
+            {historyEndpoint ? (
+              <fieldset className={styles.tabs} aria-label={copy.tabsLabel ?? copy.title}>
+                {(["chats", "products"] as const).map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className={styles.tab}
+                    aria-pressed={view === key}
+                    onClick={() => {
+                      if (view === key) return;
+                      setView(key);
+                      setQuery("");
+                      setDebounced("");
+                      setPager(initialPager());
+                      setNextCursor(null);
+                    }}
+                  >
+                    {key === "chats" ? copy.tabChats : copy.tabProducts}
+                  </button>
+                ))}
+              </fieldset>
+            ) : null}
+
+            {!chatView && categories.length > 0 ? (
               <fieldset className={styles.chips} aria-label={copy.categoriesLabel}>
                 <button
                   type="button"
@@ -311,7 +382,27 @@ export function LibraryMenu({
             ) : null}
 
             <div className={styles.body} aria-busy={status === "loading"}>
-              {rows.length > 0 ? (
+              {chatView && chats.length > 0 ? (
+                // biome-ignore lint/a11y/noRedundantRoles: `list-style: none` Safari/VoiceOver'da liste rolunu dusurur.
+                <ul role="list" className={styles.list}>
+                  {chats.map((chat) => (
+                    <li key={chat.id} className={styles.item}>
+                      <a href={historyHref(chat.id)} className={styles.link}>
+                        <span className={styles.thumb}>
+                          <ChatBubbleIcon size={20} className={styles.placeholder} />
+                        </span>
+                        <span className={styles.copy}>
+                          <span className={styles.name}>{chat.title}</span>
+                          <span className={styles.meta}>{relativeTimeLabel(chat.at)}</span>
+                        </span>
+                        <ChevronRightIcon size={16} className={styles.chevron} />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+
+              {!chatView && rows.length > 0 ? (
                 // biome-ignore lint/a11y/noRedundantRoles: `list-style: none` Safari/VoiceOver'da liste rolunu dusurur.
                 <ul role="list" className={styles.list}>
                   {rows.map((row) => (
@@ -354,7 +445,7 @@ export function LibraryMenu({
                 </ul>
               ) : null}
 
-              {status === "loading" && rows.length === 0 ? (
+              {status === "loading" && (chatView ? chats.length === 0 : rows.length === 0) ? (
                 <p className={styles.note} role="status">
                   {copy.loading}
                 </p>
@@ -367,7 +458,10 @@ export function LibraryMenu({
                   </button>
                 </p>
               ) : null}
-              {empty ? (
+              {empty && chatView ? (
+                <p className={styles.note}>{filtered ? copy.chatEmptyFiltered : copy.chatEmpty}</p>
+              ) : null}
+              {empty && !chatView ? (
                 <p className={styles.note}>
                   {filtered ? copy.emptyFiltered : consent ? copy.empty : copy.consentOff}{" "}
                   {!filtered && !consent ? (
@@ -382,12 +476,18 @@ export function LibraryMenu({
             <div className={styles.foot}>
               <label className={styles.search}>
                 <SearchIcon size={18} />
-                <span className={styles.srOnly}>{copy.searchLabel}</span>
+                <span className={styles.srOnly}>
+                  {chatView ? (copy.chatSearchLabel ?? copy.searchLabel) : copy.searchLabel}
+                </span>
                 <input
                   type="search"
                   value={query}
                   maxLength={80}
-                  placeholder={copy.searchPlaceholder}
+                  placeholder={
+                    chatView
+                      ? (copy.chatSearchPlaceholder ?? copy.searchPlaceholder)
+                      : copy.searchPlaceholder
+                  }
                   autoComplete="off"
                   onChange={(event) => setQuery(event.target.value)}
                 />

@@ -165,6 +165,7 @@ export async function PublicSiteShell({
               onRemove={removeLibraryItemAction}
               onClear={clearLibraryAction}
               triggerStyle="text"
+              historyEndpoint="/api/sohbetler"
             />
           ) : undefined
         }

@@ -30,16 +30,36 @@ const render = (props: { explain: boolean; withTools?: boolean }) =>
     ),
   );
 
-describe("ChatFollowUps: Farkları açıkla çipi (karar 0282)", () => {
-  it("takip önerisi olmasa da çip aynı bölümde ve aynı çip sınıfıyla çizilir", () => {
+describe("ChatFollowUps: Farkları açıkla düğmesi (karar 0283)", () => {
+  it("takip önerisi olmasa da yalnız ortalanmış sade düğme çizilir; başlık ve çip listesi yok", () => {
     const html = render({ explain: true });
-    expect(html).toContain(CHAT_COPY.followUpsHeading);
     expect(html).toContain(CHAT_COPY.explainChip);
-    expect(html).toMatch(/<li><button[^>]*followUpChip/);
+    expect(html).toMatch(/<div class="[^"]*explainRow[^"]*"><button[^>]*explainButton/);
+    expect(html).not.toContain(CHAT_COPY.followUpsHeading);
+    expect(html).not.toContain("followUpChip");
   });
 
   it("kapalıyken ya da araç bağlamı yokken hiçbir şey çizilmez", () => {
     expect(render({ explain: false })).toBe("");
     expect(render({ explain: true, withTools: false })).toBe("");
+  });
+
+  it("takip önerileri varsa düğme onlardan SONRA gelir", () => {
+    const html = renderToStaticMarkup(
+      createElement(
+        ChatProductToolsContext.Provider,
+        { value: tools },
+        createElement(ChatFollowUps, {
+          followUps: [
+            { label: "Daha ucuz", action: { kind: "message", text: "daha ucuz" } },
+          ] as never,
+          target: null,
+          compareProducts: [],
+          explain: true,
+        }),
+      ),
+    );
+    expect(html.indexOf("Daha ucuz")).toBeGreaterThan(-1);
+    expect(html.indexOf(CHAT_COPY.explainChip)).toBeGreaterThan(html.indexOf("Daha ucuz"));
   });
 });

@@ -8,6 +8,7 @@ import { getTestDb, withOwnerClient } from "../test-db.ts";
 import { createConversation } from "./service.ts";
 import {
   createShareLink,
+  extendShareLink,
   getActiveShareToken,
   loadSharedConversation,
   revokeShareLink,
@@ -64,7 +65,7 @@ describe("createShareLink", () => {
     expect(first.created).toBe(true);
     expect(first.token).toMatch(/^[A-Za-z0-9_-]{22}$/);
     const second = await createShareLink(db, { userId: owner, conversationId: id });
-    expect(second).toEqual({ status: "ok", token: first.token, created: false });
+    expect(second).toMatchObject({ status: "ok", token: first.token, created: false });
     expect(await getActiveShareToken(db, { userId: owner, conversationId: id })).toBe(first.token);
   });
 
@@ -133,6 +134,41 @@ describe("loadSharedConversation / revokeShareLink", () => {
     if (again.status !== "ok") throw new Error(again.status);
     expect(again.token).not.toBe(link.token);
     expect(again.created).toBe(true);
+  });
+
+  it("paylasimdan SONRA eklenen mesaj acik onay olmadan gorunmez; extendShareLink kapsami genisletir (0283)", async () => {
+    const id = await newConversation("siyah bot");
+    const link = await createShareLink(db, { userId: owner, conversationId: id });
+    if (link.status !== "ok") throw new Error(link.status);
+    const sharedBefore = (await loadSharedConversation(db, link.token))?.messages.length ?? 0;
+    await withOwnerClient((client) =>
+      client.query(
+        `INSERT INTO chat_message (conversation_id, seq, role, kind, content)
+         SELECT $1, COALESCE(max(seq), 0) + 1, 'user', 'text', 'ozel sonradan eklenen mesaj'
+           FROM chat_message WHERE conversation_id = $1`,
+        [id],
+      ),
+    );
+    const hidden = await loadSharedConversation(db, link.token);
+    expect(JSON.stringify(hidden)).not.toContain("ozel sonradan eklenen mesaj");
+    expect(hidden?.messages.length).toBe(sharedBefore);
+    // Ayni baglanti yeniden istenince paylasilan ile toplam sayi farkli doner.
+    const again = await createShareLink(db, { userId: owner, conversationId: id });
+    if (again.status !== "ok") throw new Error(again.status);
+    expect(again.sharedCount).toBeLessThan(again.totalCount);
+    // Baskasi kapsami genisletemez.
+    expect(await extendShareLink(db, { userId: other, conversationId: id })).toEqual({
+      updated: false,
+    });
+    expect(JSON.stringify(await loadSharedConversation(db, link.token))).not.toContain(
+      "ozel sonradan eklenen mesaj",
+    );
+    expect(await extendShareLink(db, { userId: owner, conversationId: id })).toEqual({
+      updated: true,
+    });
+    expect(JSON.stringify(await loadSharedConversation(db, link.token))).toContain(
+      "ozel sonradan eklenen mesaj",
+    );
   });
 
   it("sohbet silinince baglanti da gider (CASCADE)", async () => {
