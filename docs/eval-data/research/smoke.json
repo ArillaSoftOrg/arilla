@@ -1,0 +1,25 @@
+[
+  {
+    "id": "smoke-phone",
+    "category": "telefon",
+    "question": "Samsung Galaxy S24 mü S25 mi, fiyat farkına değer mi?",
+    "depth": "full",
+    "urls": [
+      "https://www.gsmarena.com/samsung_galaxy_s24-12773.php",
+      "https://www.gsmarena.com/samsung_galaxy_s25-13610.php",
+      "https://www.samsung.com/tr/smartphones/galaxy-s25/specs/",
+      "https://www.techradar.com/phones/samsung-galaxy-s25-vs-samsung-galaxy-s24"
+    ]
+  },
+  {
+    "id": "smoke-furniture",
+    "category": "mobilya",
+    "question": "IKEA Markus ofis koltuğu uzun süre oturmak için iyi mi?",
+    "depth": "light",
+    "urls": [
+      "https://www.ikea.com/tr/tr/p/markus-calisma-koltugu-vissle-koyu-gri-70261150/",
+      "https://www.rtings.com/chair/reviews/ikea/markus",
+      "https://www.techradar.com/reviews/ikea-markus-office-chair-review"
+    ]
+  }
+]

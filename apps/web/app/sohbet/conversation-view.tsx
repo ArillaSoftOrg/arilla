@@ -5,12 +5,15 @@ import {
   isChatAnswerProductRefsEnabled,
   isChatDiscoveryEnabled,
   isChatImageEnabled,
+  isChatResearchEnabled,
   isChatResearchTimelineEnabled,
   isChatSseEnabled,
   isChatTurnV3Enabled,
   isChatUxV2Enabled,
   loadAnswerProductCards,
   loadConversation,
+  loadResearchName,
+  loadResearchRuns,
 } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
 import { notFound } from "next/navigation";
@@ -79,6 +82,15 @@ export async function ConversationView({
         )
       : null;
 
+  // Karar 0273: bayrak kapalıyken ek sorgu yok.
+  const researchOn = isChatResearchEnabled(userId);
+  const [research, researchName] = researchOn
+    ? await Promise.all([
+        loadResearchRuns(getDatabase(), { userId, conversationId: view.id }).catch(() => []),
+        loadResearchName(getDatabase(), userId).catch(() => null),
+      ])
+    : [[], null];
+
   const imageEnabled = isChatImageEnabled();
   const imageConsent = imageEnabled && (await hasChatImageConsent(getDatabase(), userId));
 
@@ -103,6 +115,8 @@ export async function ConversationView({
         actionTarget={actionTarget}
         answerCards={answerCards}
         timelineEnabled={isChatResearchTimelineEnabled()}
+        research={research}
+        researchName={researchName}
       />
     </ChatInteractive>
   );

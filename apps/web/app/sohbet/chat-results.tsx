@@ -281,6 +281,7 @@ export async function ChatResults({
   archived = false,
   followUpTarget = null,
   timelineEnabled = false,
+  quietWhenEmpty = false,
   userQuery = null,
   earlierQueries = [],
 }: {
@@ -304,6 +305,8 @@ export async function ChatResults({
   followUpTarget?: ChatActionTarget | null;
   /** `CHAT_RESEARCH_TIMELINE` (varsayılan kapalı): bu turun kalıcı olaylarından tamamlanmış çizelge; olay yoksa hiçbir şey. */
   timelineEnabled?: boolean;
+  /** Karar 0273: araştırma sürerken boş ya da hatalı blok hiç çizilmez. */
+  quietWhenEmpty?: boolean;
   /** Bu aramayı başlatan HAM kullanıcı mesajı (`intent.query` karşılaştırma ifadesini taşımaz). */
   userQuery?: string | null;
   /** Önceki kullanıcı mesajları, en yeni önce (takip karşılaştırması; karar 0272). */
@@ -360,6 +363,7 @@ export async function ChatResults({
   } catch (error) {
     // Yalnızca sınıf adı: hata mesajı arama metnini taşıyabilir.
     console.error("[sohbet] search failed", error instanceof Error ? error.name : "unknown");
+    if (quietWhenEmpty) return null;
     const timedOut = error instanceof IntentSearchTimeoutError;
     return (
       <div className={styles.results} data-search-mode="failed" role="alert">
@@ -435,6 +439,7 @@ export async function ChatResults({
     ) : null;
 
   if (outcome.mode === "empty" || outcome.items.length === 0) {
+    if (quietWhenEmpty) return null;
     // Seçtiklerimiz dışındaki bir sekme boşsa (örn. fırsat sıralaması fiyat istatistiği ister)
     // sekmeler kalır ve neden söylenir; sonuç "yok" denmez.
     const otherTab = sort !== "secilen";

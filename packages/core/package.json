@@ -54,6 +54,7 @@
     "bench:bundle": "esbuild scripts/search-benchmark.ts --bundle --platform=node --format=esm --target=node24 --external:pg-native --alias:sharp=./scripts/sharp-stub.mjs --outfile=dist/search-benchmark.mjs --banner:js=\"import { createRequire as __bannerCreateRequire } from 'node:module'; const require = __bannerCreateRequire(import.meta.url);\"",
     "pool:bundle": "esbuild scripts/head-pool-build.ts --bundle --platform=node --format=esm --target=node24 --external:pg-native --alias:sharp=./scripts/sharp-stub.mjs --outfile=dist/head-pool.mjs --banner:js=\"import { createRequire as __bannerCreateRequire } from 'node:module'; const require = __bannerCreateRequire(import.meta.url);\"",
     "eval:record-matching": "node --experimental-transform-types --no-warnings scripts/eval-record-matching.ts",
+    "eval:research": "node --experimental-transform-types --no-warnings scripts/research-spike.ts",
     "eval:search-compare": "node scripts/search-eval-compare.ts",
     "live-discovery": "node --experimental-transform-types --no-warnings scripts/live-discovery-cli.ts",
     "web-search:image-probe": "node --experimental-transform-types --no-warnings scripts/store-image-probe.ts",

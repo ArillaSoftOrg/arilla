@@ -2,6 +2,7 @@ import { LegalPageLayout } from "@arilla/ui";
 import type { Metadata } from "next";
 import { LegalIdentityBlock, PRIVACY_NOTICE_UPDATED_LABEL } from "../legal-identity-block.tsx";
 import { isGa4MeasurementActive } from "../lib/ga4.ts";
+import { ResearchDisclosure } from "../research-disclosure.tsx";
 
 export const metadata: Metadata = {
   title: "KVKK Aydınlatma Metni – ManiCepte",
@@ -159,6 +160,7 @@ export default function KvkkAydinlatmaPage() {
           kategori yorumları ManiCepte tarafında en fazla 90 gün saklanır; gönderilen ifadeler
           anonim kabul edilmez.
         </p>
+        <ResearchDisclosure />
       </section>
 
       <section>

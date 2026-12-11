@@ -31,6 +31,8 @@ export interface TimelineStep {
   /** Kararlı anahtar: `understood`, `searching`, `results`, `clarify`, `actions`, `partial_error`, `comparison`, ... */
   key: string;
   state: StepState;
+  /** Hazır metin (web araştırması adımları); yoksa anahtardan üretilir. */
+  label?: string;
   /** `results`/`actions`: yalnız o olayın bildirdiği sayı. */
   count?: number;
   /** `partial_error`: hata veren aşama; son aşama için tur sonucu. */

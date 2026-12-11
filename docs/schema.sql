@@ -3706,3 +3706,46 @@ CREATE TABLE product_title_type (
     classified_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX product_title_type_model_idx ON product_title_type (model_version, classified_at);
+
+-- 0140 (karar 0273): sohbet ici arastirma. Tam metin: migrations/0140_chat_research.sql.
+
+CREATE TABLE research_run (
+    id               UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    conversation_id  UUID        NOT NULL REFERENCES conversation(id) ON DELETE CASCADE,
+    user_id          BIGINT      NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+    user_message_seq INTEGER     NOT NULL,
+    assistant_seq    INTEGER     NOT NULL,
+    question         TEXT        NOT NULL,
+    floor            TEXT        CHECK (floor IN ('light','full')),
+    status           TEXT        NOT NULL DEFAULT 'queued'
+                     CHECK (status IN ('queued','running','done','clarify','skipped','failed','cancelled')),
+    -- plan: amac, olcutler, urunler. claims/report: yalniz status='done'.
+    plan             JSONB,
+    claims           JSONB,
+    report           JSONB,
+    clarify          TEXT,
+    failure          TEXT,
+    last_event_seq   INTEGER     NOT NULL DEFAULT 0,
+    lease_until      TIMESTAMPTZ,
+    created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+    finished_at      TIMESTAMPTZ,
+    CONSTRAINT research_run_message_unique UNIQUE (conversation_id, user_message_seq),
+    CONSTRAINT research_run_question_check CHECK (char_length(question) BETWEEN 1 AND 1000)
+);
+CREATE INDEX research_run_user_idx ON research_run (user_id, status);
+
+-- Yalniz gercekten olan adimlar (canli cizelge).
+CREATE TABLE research_event (
+    run_id     UUID        NOT NULL REFERENCES research_run(id) ON DELETE CASCADE,
+    event_seq  INTEGER     NOT NULL,
+    kind       TEXT        NOT NULL,
+    payload    JSONB       NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (run_id, event_seq)
+);
+
+-- Gunluk arastirma harcamasi (USD milyonda bir): kosu baslamadan en yuksek tahmin atomik ayrilir.
+CREATE TABLE research_spend (
+    day        DATE   PRIMARY KEY,
+    usd_micros BIGINT NOT NULL CHECK (usd_micros >= 0)
+);

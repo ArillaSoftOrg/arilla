@@ -1,0 +1,571 @@
+import { describe, expect, it } from "vitest";
+import type { LlmClient, LlmJsonRequest } from "../llm/client.ts";
+import { memoryLedger } from "./budget.ts";
+import { mentionsModel, numbersIn, sameIdentity, validateClaims } from "./claims.ts";
+import { isResearchable, runResearch, safeQueries } from "./engine.ts";
+import { groundEntities } from "./entities.ts";
+import { createPageReader, decodeBody, htmlToText } from "./page.ts";
+import { fixedUrlProvider, perplexityProvider } from "./providers.ts";
+import { validateSentence } from "./report.ts";
+import { selectSources, tierOf } from "./sources.ts";
+import type { ResearchEvent, Source } from "./types.ts";
+
+const source: Source = {
+  id: "s1",
+  url: "https://www.example.com/s24",
+  domain: "example.com",
+  tier: "review",
+  title: "Samsung Galaxy S24 inceleme",
+  snippet: "",
+  date: null,
+};
+const MODELS = ["Samsung Galaxy S24", "Samsung Galaxy S25"];
+const draft = (over: Partial<Parameters<typeof validateClaims>[0][number]>) => ({
+  entity: "Samsung Galaxy S24",
+  attribute: "Batarya",
+  value: "4000 mAh",
+  quote: "Batarya kapasitesi 4.000 mAh",
+  kind: "spec",
+  ...over,
+});
+
+describe("bilgi doğrulama", () => {
+  const page = "Samsung Galaxy S24 inceleme\nBatarya kapasitesi 4.000 mAh ve ekran 6,2 inç.";
+
+  it("alıntı sayfada aynen geçerse kabul eder", () => {
+    expect(validateClaims([draft({})], source, page, MODELS).claims).toHaveLength(1);
+  });
+
+  it.each([
+    [draft({ quote: "Batarya kapasitesi 5.000 mAh" }), "quote_missing"],
+    [draft({ value: "4900 mAh" }), "number_mismatch"],
+    [draft({ entity: "Samsung Galaxy S25" }), "wrong_model"],
+    [draft({ entity: "iPhone 16" }), "unknown_entity"],
+  ])("reddeder: %#", (claim, reason) => {
+    expect(validateClaims([claim], source, page, MODELS).rejected).toEqual([reason]);
+  });
+
+  it("başka sürümün sayfasındaki bilgi temel modele yazılmaz", () => {
+    const ultra = { ...source, title: "Galaxy S24 Ultra inceleme" };
+    const text = "Galaxy S24 Ultra\nBatarya kapasitesi 5.000 mAh";
+    const claim = draft({ value: "5000 mAh", quote: "Batarya kapasitesi 5.000 mAh" });
+    expect(validateClaims([claim], ultra, text, MODELS).rejected).toEqual(["wrong_model"]);
+    expect(mentionsModel("iPhone 16", "iPhone 16 Pro kamera")).toBe(false);
+    expect(mentionsModel("Samsung Galaxy S24", "Galaxy S24 FE 256 GB")).toBe(false);
+    expect(mentionsModel("iPhone 16 Pro", "iPhone 16 Pro kamera")).toBe(true);
+  });
+
+  const compare = (value: string, quote: string, entity = "Samsung Galaxy S24") =>
+    draft({ entity, value, quote });
+  const article = {
+    ...source,
+    title: "Galaxy S24 ve Galaxy S25 karşılaştırma",
+  };
+
+  it("karşılaştırma sayfasında bilgi alıntıdan önceki en yakın modele aittir", () => {
+    const text =
+      "Galaxy S24\nEkran 6,2 inç ve batarya 4.000 mAh.\nGalaxy S25\nİşlemci Snapdragon 8 Elite.";
+    const own = compare("4000 mAh", "batarya 4.000 mAh");
+    expect(validateClaims([own], article, text, MODELS).claims).toHaveLength(1);
+    const wrong = compare("Snapdragon 8 Elite", "İşlemci Snapdragon 8 Elite");
+    expect(validateClaims([wrong], article, text, MODELS).rejected).toEqual(["wrong_model"]);
+  });
+
+  it("yan yana iki model başlığı (tablo) belirsizdir", () => {
+    const text = "Özellik Galaxy S24 Galaxy S25\nBatarya 4.000 mAh 4.000 mAh";
+    const claim = compare("4000 mAh", "Batarya 4.000 mAh", "Samsung Galaxy S25");
+    expect(validateClaims([claim], article, text, MODELS).rejected).toEqual(["wrong_model"]);
+  });
+
+  it("marka yazılmasa da ad tanınır; ölçü, model sayılmaz; başka sürüm ayrıdır", () => {
+    expect(mentionsModel("Dior Sauvage", "Sauvage kalıcılığı iyi")).toBe(true);
+    expect(mentionsModel("Dior Sauvage", "Sauvage Elixir çok yoğun")).toBe(false);
+    expect(mentionsModel("iPhone 16", "cihazda 16 GB bellek var")).toBe(false);
+    expect(mentionsModel("MacBook Air M4", "MacBook Pro M4 fanlıdır")).toBe(false);
+    expect(mentionsModel("Samsung Galaxy S24", "Galaxy S24+ daha büyük")).toBe(false);
+  });
+
+  it("lansman öncesi söylenti özellik sayılmaz", () => {
+    const text = "Galaxy S24\nInsider gehen davon aus, dass das Gerät 8 GB RAM hat.";
+    const claim = compare("8 GB", "das Gerät 8 GB RAM hat");
+    expect(validateClaims([claim], source, text, MODELS).rejected).toEqual(["rumor"]);
+  });
+
+  it("Pro aranırken yalın modelin cümlesi Pro'ya yazılmaz", () => {
+    const pro = ["Xiaomi 14T Pro"];
+    const joint = { ...source, title: "Xiaomi 14T and Xiaomi 14T Pro review" };
+    const text =
+      "The Xiaomi 14T scores with natural colors.\nIn low light strong noise is noticeable.";
+    const claim = compare("noise", "strong noise is noticeable", "Xiaomi 14T Pro");
+    expect(validateClaims([claim], joint, text, pro).rejected).toEqual(["wrong_model"]);
+    const own = "The Xiaomi 14T Pro has a 5000 mAh battery.\nIt charges at 120 W.";
+    const charge = compare("120 W", "It charges at 120 W", "Xiaomi 14T Pro");
+    expect(validateClaims([charge], joint, own, pro).claims).toHaveLength(1);
+  });
+
+  it("ekran boyutu adı bölmez; ortak ailede kod tek başına modeli gösterir", () => {
+    expect(mentionsModel("MacBook Air M4", "MacBook Air (13-inch, M4, 2025)")).toBe(true);
+    const chips = ["Apple MacBook Air M4", "Apple MacBook Air M5"];
+    const page = { ...source, title: "MacBook Air M5 vs. M4" };
+    const text = "MacBook Air M5 is faster.\nThe M4 models offer 120GB/s bandwidth.";
+    const claim = compare("120GB/s", "120GB/s", chips[0]);
+    expect(validateClaims([claim], page, text, chips).claims).toHaveLength(1);
+  });
+
+  it("alıntı noktalama ve satır sonu farkına dayanır, sözcük sırasına sadıktır", () => {
+    const text = "Galaxy S24\nEkran: 6,2 inç\nBatarya — 4.000 mAh";
+    const ok = compare("4000 mAh", "Batarya: 4.000 mAh");
+    expect(validateClaims([ok], source, text, MODELS).claims).toHaveLength(1);
+    const swapped = compare("4000 mAh", "4.000 mAh Batarya");
+    expect(validateClaims([swapped], source, text, MODELS).rejected).toEqual(["quote_missing"]);
+  });
+
+  it("karşılaştırma tablosunda değer yalnız kendi sütununun modeline aittir", () => {
+    const text = htmlToText(
+      "<table><tr><th>Özellik</th><th>Galaxy S24</th><th>Galaxy S25</th></tr>" +
+        "<tr><td>Ağırlık</td><td>167 gram</td><td>162 gram</td></tr></table>",
+    );
+    expect(text).toContain("[Galaxy S25] Ağırlık: 162 gram");
+    const page = { ...source, title: "karşılaştırma" };
+    const right = compare("162 gram", "Ağırlık: 162 gram", "Samsung Galaxy S25");
+    expect(validateClaims([right], page, text, MODELS).claims).toHaveLength(1);
+    const wrong = compare("162 gram", "Ağırlık: 162 gram", "Samsung Galaxy S24");
+    expect(validateClaims([wrong], page, text, MODELS).rejected).toEqual(["wrong_model"]);
+  });
+
+  it("yalnız marka adına teknik değer yazılmaz", () => {
+    const claim = compare("9 kg", "kapasite 9 kg", "Bosch");
+    const text = "Bosch\nkapasite 9 kg";
+    expect(validateClaims([claim], source, text, ["Arçelik", "Bosch"]).rejected).toEqual([
+      "brand_level",
+    ]);
+  });
+
+  it.each([
+    [
+      ["Arçelik 9100 PMX 9 kg Çamaşır Makinesi", "Bosch WGA142X0TR Serie 4 9 kg Çamaşır Makinesi"],
+      "Arçelik 9 kg çamaşır makinesi mi Bosch mu?",
+      ["Arçelik", "Bosch"],
+    ],
+    [
+      ["Apple iPad Air M3", "Apple iPad Air M2", "Apple iPad Pro M4"],
+      "iPad Air M3 not almak için uygun mu?",
+      ["Apple iPad Air M3"],
+    ],
+    [
+      ["Cybex Sirona", "Cybex Sirona T i-Size", "Cybex Sirona Gi i-Size"],
+      "Cybex Sirona hangi yaşa kadar kullanılır?",
+      ["Cybex Sirona"],
+    ],
+    [
+      ["Giorgio Armani Acqua di Gio EDT", "Giorgio Armani Acqua di Gio Parfum"],
+      "Ofis için Acqua di Gio uygun mu?",
+      ["Giorgio Armani Acqua di Gio"],
+    ],
+    [
+      ["Samsung Galaxy S24", "Samsung Galaxy S25"],
+      "Samsung Galaxy S24 mü S25 mi?",
+      ["Samsung Galaxy S24", "Samsung Galaxy S25"],
+    ],
+    [
+      ["Xiaomi Smart Air Purifier 4 Pro"],
+      "Xiaomi hava temizleyici 4 Pro kaç metrekareye yeter?",
+      ["Xiaomi Smart Air Purifier 4 Pro"],
+    ],
+  ])("plan adları soruya bağlanır: %#", (planned, question, expected) => {
+    expect(groundEntities(planned, question)).toEqual(expected);
+  });
+
+  it("mağaza fiyatı kanıt olmaz", () => {
+    const claim = compare("$89.00", "Batarya kapasitesi 4.000 mAh");
+    const text = "Galaxy S24\nBatarya kapasitesi 4.000 mAh";
+    expect(validateClaims([claim], source, text, MODELS).rejected).toEqual(["price"]);
+  });
+
+  it("parfümün yan sürüm sayfası ana ürüne yazılmaz", () => {
+    const name = "Lancome La Vie Est Belle";
+    const page = { ...source, title: "La Vie est Belle L'Extrait Lancôme perfume" };
+    const claim = compare("kalıcı", "lasts all day on clothes", name);
+    const text = "La Vie est Belle L'Extrait\nIt lasts all day on clothes.";
+    expect(validateClaims([claim], page, text, [name]).rejected).toEqual(["wrong_model"]);
+    expect(mentionsModel(name, "La Vie Est Belle EDP yorum")).toBe(true);
+  });
+
+  it("takma ad kimliği değiştiremez ama farklı yazımı tanır", () => {
+    const name = "The North Face 1996 Nuptse";
+    expect(sameIdentity(name, "1996 Retro Nuptse")).toBe(true);
+    expect(sameIdentity(name, "1992 Nuptse")).toBe(false);
+    expect(sameIdentity("iPhone 16", "iPhone 16 Pro")).toBe(false);
+    const page = { ...source, title: "1996 Retro Nuptse Jacket" };
+    const claim = compare("700 fill", "insulated with 700 fill down", name);
+    const text = "1996 Retro Nuptse\nIt is insulated with 700 fill down.";
+    const aliases = { [name]: ["1996 Retro Nuptse"] };
+    expect(validateClaims([claim], page, text, [name]).claims).toHaveLength(0);
+    expect(validateClaims([claim], page, text, [name], aliases).claims).toHaveLength(1);
+  });
+
+  it("karşılaştırma cümlesi iki tarafın kanıtını ister", () => {
+    const claim = (id: string, entity: string, value: string) => ({
+      id,
+      sourceId: "s1",
+      entity,
+      attribute: "batarya",
+      value,
+      quote: value,
+      kind: "spec" as const,
+    });
+    const claims = new Map([
+      ["c1", claim("c1", MODELS[0] as string, "4000 mAh")],
+      ["c2", claim("c2", MODELS[1] as string, "4100 mAh")],
+    ]);
+    const text = "Galaxy S25 bataryası Galaxy S24'ten daha büyük.";
+    const sentence = (claimIds: string[]) => ({ text, claimIds, inference: false });
+    expect(validateSentence(sentence(["c2"]), claims, MODELS)).toBe("wrong_entity_evidence");
+    expect(validateSentence(sentence(["c1", "c2"]), claims, MODELS)).toBeNull();
+  });
+
+  it("Türkçe binlik ve ondalık", () => {
+    expect(numbersIn("4.000 mAh, 6,2 inç, 12 GB")).toEqual(["4000", "6.2", "12"]);
+  });
+});
+
+describe("kaynak seçimi ve sayfa", () => {
+  it("üretici ve inceleme öne geçer; perakendeci, sosyal ve PDF alınmaz", () => {
+    const hit = (url: string, title = "Samsung Galaxy S24") => ({
+      url,
+      title,
+      snippet: "",
+      date: null,
+    });
+    const picked = selectSources(
+      [
+        hit("https://blog.example.org/s24"),
+        hit("https://www.trendyol.com/s24"),
+        hit("https://www.youtube.com/watch"),
+        hit("https://www.samsung.com/tr/s24.pdf"),
+        hit("https://www.gsmarena.com/s24"),
+        hit("https://www.samsung.com/tr/s24"),
+      ],
+      ["Samsung Galaxy S24"],
+      8,
+    );
+    expect(picked.map((s) => `${s.domain}:${s.tier}`)).toEqual([
+      "samsung.com:manufacturer",
+      "gsmarena.com:review",
+      "blog.example.org:other",
+    ]);
+  });
+
+  it("üretici alan adı Türkçe harf ve ürün ailesiyle tanınır", () => {
+    expect(tierOf("ikea.com.tr", ["IKEA Markus"])).toBe("manufacturer");
+    expect(tierOf("arcelik.com.tr", ["Arçelik çamaşır makinesi"])).toBe("manufacturer");
+    expect(tierOf("apple.com", ["iPhone 16"])).toBe("manufacturer");
+    expect(tierOf("thenorthface.com", ["The North Face 1996 Nuptse"])).toBe("manufacturer");
+    expect(tierOf("apple.com", ["Samsung Galaxy S24"])).toBe("other");
+    expect(mentionsModel("IKEA Markus", "ikea markus koltuk")).toBe(true);
+  });
+
+  it("HTML düz metne iner; eski Türkçe kodlama çözülür", () => {
+    expect(htmlToText("<nav>menü</nav><p>Ekran&nbsp;6,2</p><script>x()</script><p>iyi</p>")).toBe(
+      "Ekran 6,2\niyi",
+    );
+    expect(decodeBody(Buffer.from([0xfe, 0xf0]), "text/html; charset=windows-1254")).toBe("şğ");
+  });
+
+  it("robots yasağında sayfa istenmez", async () => {
+    const asked: string[] = [];
+    const reader = createPageReader(async (url) => {
+      asked.push(url);
+      return {
+        status: 200,
+        contentType: "text/plain",
+        contentLength: null,
+        body: Buffer.from("User-agent: *\nDisallow: /"),
+        finalUrl: url,
+      };
+    });
+    expect(await reader("https://example.com/a")).toEqual({ ok: false, reason: "robots" });
+    expect(asked).toEqual(["https://example.com/robots.txt"]);
+  });
+
+  it("arama isteği anahtarı yalnız başlıkta taşır", async () => {
+    let sent: RequestInit | undefined;
+    const provider = perplexityProvider("gizli", (async (_url: string, init: RequestInit) => {
+      sent = init;
+      return new Response(JSON.stringify({ results: [{ url: "https://a.com", title: "a" }] }));
+    }) as typeof fetch);
+    expect(await provider.search(["x"])).toHaveLength(1);
+    expect(String(sent?.body)).not.toContain("gizli");
+  });
+});
+
+describe("gizlilik ve bütçe", () => {
+  it("kişisel veri taşıyan soru ve sorgu servise gitmez", () => {
+    expect(isResearchable("Samsung S24 mü S25 mi?")).toBe(true);
+    const long = `${"telefon kamerası iyi olsun ".repeat(6)} bana 0532 123 45 67 numarasından ulaş`;
+    expect(isResearchable(long)).toBe(false);
+    expect(safeQueries(["samsung s24 batarya", "ali@example.com s24"])).toEqual([
+      "samsung s24 batarya",
+    ]);
+  });
+
+  it("günlük tavan aşılacaksa ayrılmaz; gün değişince sıfırlanır", () => {
+    let day = "2026-12-11T10:00:00Z";
+    const ledger = memoryLedger({ day: "", spent: 0 }, 100, () => new Date(day));
+    expect(ledger.reserve(80)).toBe(true);
+    expect(ledger.reserve(30)).toBe(false);
+    ledger.settle(80, 10);
+    expect(ledger.spentToday()).toBe(10);
+    day = "2026-12-12T00:00:01Z";
+    expect(ledger.spentToday()).toBe(0);
+  });
+});
+
+describe("tam koşu (sahte model ve arama)", () => {
+  const text = (model: string, mah: string) =>
+    `${model} inceleme. ${"Genel bilgi metni. ".repeat(12)}\n${model} batarya kapasitesi ${mah} mAh.`;
+  const fake = (answers: (request: LlmJsonRequest) => unknown): LlmClient => ({
+    modelVersion: "gemini-3.5-flash-lite",
+    async generateJson(request, options) {
+      const usage = { inputTokens: 1000, outputTokens: 100, thoughtTokens: 0, totalTokens: 1100 };
+      options?.onCall?.({ modelVersion: this.modelVersion, httpStatus: 200, usage });
+      return { value: answers(request), usage, modelVersion: this.modelVersion };
+    },
+  });
+  const model = fake((request) => {
+    const system = request.systemInstruction;
+    if (system.includes("araştırma planına")) {
+      return {
+        goal: "karar",
+        criteria: ["batarya"],
+        entities: MODELS,
+        queries: ["s24 batarya", "s25 batarya"],
+      };
+    }
+    if (system.includes("somut bilgileri çıkar")) {
+      const name = request.input.includes("Başlık: https://a.com") ? MODELS[0] : MODELS[1];
+      const mah = name === MODELS[0] ? "4000" : "4100";
+      return {
+        claims: [
+          {
+            entity: name,
+            attribute: "batarya",
+            value: `${mah} mAh`,
+            quote: `${name} batarya kapasitesi ${mah} mAh`,
+            kind: "spec",
+          },
+        ],
+      };
+    }
+    if (system.includes("Katı bir doğrulayıcısın")) {
+      return { results: [{ index: 0, supported: true }] };
+    }
+    return {
+      verdict: [
+        { text: "S25 bataryası biraz daha büyük.", claimIds: ["c1", "c2"], inference: false },
+      ],
+      sections: [
+        {
+          title: "Batarya",
+          sentences: [{ text: "9999 mAh.", claimIds: ["c1"], inference: false }],
+        },
+      ],
+      unknowns: ["kamera"],
+    };
+  });
+
+  it("olaylar gerçek adımları izler; uydurma sayı rapora girmez; maliyet yazılır", async () => {
+    const events: ResearchEvent["type"][] = [];
+    const ledger = memoryLedger();
+    const result = await runResearch(
+      { question: "Samsung S24 mü S25 mi?", depth: "light" },
+      {
+        writer: model,
+        reader: model,
+        search: fixedUrlProvider(["https://a.com/s24", "https://b.com/s25"]),
+        readPage: async (url) => ({
+          ok: true,
+          text: url.includes("a.com") ? text(MODELS[0]!, "4000") : text(MODELS[1]!, "4100"),
+        }),
+        ledger,
+        onEvent: (e) => events.push(e.type),
+      },
+    );
+    if (result.status !== "ok") throw new Error(JSON.stringify(result));
+    expect(result.report.verdict).toHaveLength(1);
+    expect(result.report.sections).toEqual([]);
+    expect(result.stats.droppedSentences).toEqual({ unevidenced_number: 1 });
+    expect(result.report.table[0]?.cells.map((c) => c.value).sort()).toEqual([
+      "4000 mAh",
+      "4100 mAh",
+    ]);
+    expect(events).toEqual(
+      expect.arrayContaining([
+        "plan",
+        "query",
+        "source_read",
+        "claims",
+        "compare",
+        "verify",
+        "done",
+      ]),
+    );
+    expect(result.stats.usdMicros).toBeGreaterThan(0);
+    expect(ledger.spentToday()).toBe(result.stats.usdMicros);
+  });
+
+  const deps = (writer: LlmClient) => ({
+    writer,
+    reader: model,
+    search: fixedUrlProvider(["https://a.com/s24", "https://b.com/s25"]),
+    readPage: async () => ({ ok: false as const, reason: "x" }),
+    ledger: memoryLedger(),
+  });
+  const planned = (over: Record<string, unknown>) =>
+    fake(() => ({ criteria: ["a"], entities: ["Bosch"], queries: ["bosch yorum"], ...over }));
+
+  it("plan modeli araştırma gerekmiyor derse koşu başlamaz", async () => {
+    const result = await runResearch(
+      { question: "siyah elbise var mı", depth: "auto" },
+      deps(planned({ depth: "none" })),
+    );
+    expect(result).toEqual({ status: "skipped", reason: "not_needed" });
+  });
+
+  it("yalnız marka verilince ürün uydurmaz, sorar", async () => {
+    const result = await runResearch(
+      { question: "Bosch iyi mi", depth: "auto" },
+      deps(planned({ depth: "full", clarify: "Hangi Bosch ürününü düşünüyorsun?" })),
+    );
+    expect(result).toMatchObject({
+      status: "clarify",
+      question: "Hangi Bosch ürününü düşünüyorsun?",
+    });
+  });
+
+  it("takip sorusu önceki kanıttan cevaplanır, arama yapmaz", async () => {
+    const claim = {
+      id: "c1",
+      sourceId: "s1",
+      entity: MODELS[0] as string,
+      attribute: "batarya",
+      value: "4000 mAh",
+      quote: "batarya 4000 mAh",
+      kind: "spec" as const,
+    };
+    const writer = fake((request) => {
+      if (request.systemInstruction.includes("araştırma planına")) {
+        return { reuse: true, depth: "light", intro: "pil durumunu" };
+      }
+      if (request.systemInstruction.includes("Katı bir doğrulayıcısın")) {
+        return { results: [{ index: 0, supported: true }] };
+      }
+      return {
+        verdict: [{ text: "Pili 4000 mAh.", claimIds: ["c1"], inference: false }],
+        sections: [],
+        unknowns: [],
+      };
+    });
+    const result = await runResearch(
+      {
+        question: "peki pili nasıl?",
+        depth: "auto",
+        prior: { question: "S24 mü S25 mi", entities: MODELS, claims: [claim], sources: [source] },
+      },
+      deps(writer),
+    );
+    if (result.status !== "ok") throw new Error(JSON.stringify(result));
+    expect(result.stats.searchRequests).toBe(0);
+    expect(result.report.verdict).toHaveLength(1);
+  });
+
+  it("iptal edilen koşu model çağırmadan biter", async () => {
+    const result = await runResearch(
+      { question: "Samsung S24 mü S25 mi?", depth: "full" },
+      { ...deps(model), cancelled: () => true },
+    );
+    expect(result).toMatchObject({ status: "failed", reason: "cancelled" });
+  });
+
+  it("eksik ölçüt için ürün başına hedefli ek arama yapar", async () => {
+    const queries: string[][] = [];
+    const writer = fake(() => ({
+      depth: "full",
+      criteria: ["kamera"],
+      entities: MODELS,
+      queries: ["s24 s25 specs"],
+    }));
+    await runResearch(
+      { question: "Samsung Galaxy S24 mü S25 mi?", depth: "auto" },
+      {
+        ...deps(writer),
+        search: {
+          ...fixedUrlProvider([]),
+          search: async (asked: readonly string[]) => {
+            queries.push([...asked]);
+            return [];
+          },
+        },
+      },
+    );
+    expect(queries).toHaveLength(2);
+    expect(queries[1]).toEqual(
+      expect.arrayContaining([
+        "samsung galaxy s24 kamera review",
+        "samsung galaxy s25 kamera review",
+      ]),
+    );
+  });
+
+  it("takip sorusunda eski kanıt yetmezse yeniden arar", async () => {
+    let searched = 0;
+    const writer = fake((request) =>
+      request.systemInstruction.includes("araştırma planına")
+        ? { reuse: true, depth: "light", queries: ["s24 kamera"] }
+        : { verdict: [], sections: [], unknowns: [] },
+    );
+    const claim = {
+      id: "c1",
+      sourceId: "s1",
+      entity: MODELS[0] as string,
+      attribute: "batarya",
+      value: "4000 mAh",
+      quote: "batarya 4000 mAh",
+      kind: "spec" as const,
+    };
+    await runResearch(
+      {
+        question: "peki kamerası nasıl?",
+        depth: "auto",
+        prior: { question: "S24 mü S25 mi", entities: MODELS, claims: [claim], sources: [source] },
+      },
+      {
+        ...deps(writer),
+        search: {
+          ...fixedUrlProvider([]),
+          search: async () => {
+            searched += 1;
+            return [];
+          },
+        },
+      },
+    );
+    expect(searched).toBeGreaterThan(0);
+  });
+
+  it("bütçe dolunca model hiç çağrılmaz", async () => {
+    const result = await runResearch(
+      { question: "Samsung S24 mü S25 mi?", depth: "full" },
+      {
+        writer: fake(() => {
+          throw new Error("çağrılmamalı");
+        }),
+        reader: model,
+        search: fixedUrlProvider([]),
+        readPage: async () => ({ ok: false, reason: "x" }),
+        ledger: memoryLedger({ day: "", spent: 0 }, 1),
+      },
+    );
+    expect(result).toEqual({ status: "skipped", reason: "budget" });
+  });
+});

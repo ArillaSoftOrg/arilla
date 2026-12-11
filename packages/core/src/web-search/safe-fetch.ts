@@ -63,6 +63,8 @@ export interface SafeGetOptions {
   signal?: AbortSignal;
   /** Basarisizlik sinifi (icerik yok): `timeout`, `blocked_address`, `dns`, `network`, `bad_redirect`. */
   report?: (reason: string) => void;
+  /** Yol ve sorgu AYNEN korunur (sondaki `/` silinmez); guvenlik denetimi aynidir. */
+  keepPath?: boolean;
   /** Test icin: DNS cozumu. */
   lookup?: typeof dnsLookup;
 }
@@ -138,7 +140,12 @@ export async function safeGet(
   rawUrl: string,
   options: SafeGetOptions,
 ): Promise<SafeResponse | null> {
-  let current = toSafePublicUrl(rawUrl)?.url ?? null;
+  const check = (candidate: string): string | null => {
+    const safe = toSafePublicUrl(candidate);
+    if (!safe) return null;
+    return options.keepPath ? new URL(candidate).toString() : safe.url;
+  };
+  let current = check(rawUrl);
   for (let hop = 0; hop <= MAX_REDIRECTS && current !== null; hop++) {
     let response: Awaited<ReturnType<typeof once>>;
     try {
@@ -164,7 +171,7 @@ export async function safeGet(
       } catch {
         next = null;
       }
-      current = next === null ? null : (toSafePublicUrl(next)?.url ?? null);
+      current = next === null ? null : check(next);
       if (current === null) options.report?.("bad_redirect");
       continue;
     }

@@ -1246,3 +1246,104 @@ a.tabActive:hover {
     box-shadow: 0 0 0 var(--space-1) var(--line);
   }
 }
+
+/* Karar 0273: mesaj altı araştırma raporu. */
+.research {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  max-width: 46rem;
+}
+
+.researchLead {
+  margin: 0;
+}
+
+.researchHeading {
+  margin: 0 0 var(--space-2);
+  font-size: 1rem;
+  font-weight: var(--font-weight-semibold);
+}
+
+.researchList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-4);
+  overflow-wrap: anywhere;
+}
+
+.researchRef {
+  margin-left: var(--space-1);
+  font-size: 0.8125rem;
+}
+
+.researchBadge {
+  display: inline-block;
+  margin-left: var(--space-2);
+  padding: 0 var(--space-2);
+  border: var(--border-width) solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  color: var(--ink-secondary);
+  font-size: 0.75rem;
+}
+
+.researchCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.researchScroll {
+  overflow-x: auto;
+}
+
+.researchTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.researchTable th,
+.researchTable td {
+  padding: var(--space-2);
+  border-bottom: var(--border-width) solid var(--line-strong);
+  text-align: left;
+  vertical-align: top;
+}
+
+.researchStop {
+  align-self: flex-start;
+  min-height: var(--size-touch-target);
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+
+.researchStop:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* Dar ekranda tablo kayar; özellik adı sütunu görünür kalır. */
+.researchTable th[scope="row"] {
+  position: sticky;
+  left: 0;
+  max-width: 7rem;
+  background: var(--surface);
+}
+
+.researchTable td {
+  min-width: 6rem;
+  overflow-wrap: anywhere;
+}

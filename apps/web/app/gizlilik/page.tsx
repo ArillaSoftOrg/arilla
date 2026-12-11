@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { LegalIdentityBlock, PRIVACY_NOTICE_UPDATED_LABEL } from "../legal-identity-block.tsx";
 import { isGa4MeasurementActive } from "../lib/ga4.ts";
 import { isUmamiTrackerActive } from "../lib/umami.ts";
+import { ResearchDisclosure } from "../research-disclosure.tsx";
 
 export const metadata: Metadata = {
   title: "Gizlilik Politikası – ManiCepte",
@@ -88,10 +89,10 @@ export default function GizlilikPage() {
             veri çağrıştıran ifadeleri ayıklamak için otomatik süzgeçler kullanırız; bu süzgeçler
             riski azaltır ancak arama metnine yazılan her kişisel veriyi ayıklayacağını garanti
             edemez ve gönderilen ifadeler anonim kabul edilmez. Lütfen arama kutusuna kişisel veya
-            hassas bilgi yazmayın. Yapay zekâ yalnızca aramanızı yorumlar; gösterilen ürünler,
-            fiyatlar ve mağazalar ManiCepte&apos;nin kendi kataloğundan gelir. Dönen yorum yalnızca
-            kategori, bütçe ve filtre seçimi olarak saklanır ve aynı arama için yeniden
-            kullanılabilir.
+            hassas bilgi yazmayın. Bu arama yorumunda yapay zekâ yalnızca aramanızı yorumlar;
+            gösterilen ürünler, fiyatlar ve mağazalar ManiCepte&apos;nin kendi kataloğundan gelir.
+            Dönen yorum yalnızca kategori, bütçe ve filtre seçimi olarak saklanır ve aynı arama için
+            yeniden kullanılabilir.
           </li>
           <li>
             <strong>Ürün bağlantısıyla arama:</strong> yapıştırdığınız bağlantı, anonim oturum
@@ -176,6 +177,8 @@ export default function GizlilikPage() {
           ürünü geliştirmek için toplu olarak değerlendiririz. Hesabınızı silerseniz hesabınızla
           verdiğiniz yanıtlar da silinir.
         </p>
+
+        <ResearchDisclosure />
       </section>
 
       <section>

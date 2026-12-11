@@ -17,6 +17,7 @@ export const TIMELINE_COPY = {
 
 /** Aşama etiketi; aktif/tamam ayrımı (ör. "aranıyor" / "arandı") gerçek duruma göre. */
 export function stepLabel(step: TimelineStep): string {
+  if (step.label) return step.label;
   const active = step.state === "active";
   switch (step.key) {
     case "understood":
