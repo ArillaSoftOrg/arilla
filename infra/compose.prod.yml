@@ -187,7 +187,7 @@ services:
     pids_limit: 128
     stop_grace_period: 60s
 
-  # --- Zamanlayici (Vercel cron'larinin yerine; yalniz HTTP + CRON_SECRET) -----------
+  # --- Zamanlayici (yalniz HTTP + CRON_SECRET) -----------------------------------
   cron:
     <<: *service
     image: ${ARILLA_CRON_IMAGE:-ghcr.io/arillasoftorg/arilla-cron}:${ARILLA_TAG:?ARILLA_TAG gerekli}${ARILLA_CRON_DIGEST:+@}${ARILLA_CRON_DIGEST:-}

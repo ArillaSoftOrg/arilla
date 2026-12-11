@@ -222,15 +222,15 @@ export function securityHeaderRoutes(options: SecurityHeaderOptions) {
   ];
 }
 
-/** Çalışma ortamından seçenekler. Vercel önizlemesi de HTTPS'tir. */
+/** Çalışma ortamından seçenekler. */
 export function securityHeaderOptionsFromEnv(
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): SecurityHeaderOptions {
   const production = env.NODE_ENV === "production";
   return {
     development: !production,
-    // HTTPS uretim: Vercel (`VERCEL=1`) ya da kendi sunucumuz (`DEPLOY_ENV=production`,
-    // karar 0109). Yerelde http uzerinden `next start` HSTS almaz.
+    // HTTPS uretim: `DEPLOY_ENV=production` (karar 0109). Yerelde http uzerinden
+    // `next start` HSTS almaz.
     production: isHttpsProductionDeploy(env),
     ga4: parseMeasurementId(env.GA4_MEASUREMENT_ID) !== null,
     gtm: parseGtmId(env.GTM_CONTAINER_ID) !== null,

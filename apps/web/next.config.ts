@@ -41,8 +41,7 @@ const securityOptions = securityHeaderOptionsFromEnv();
 
 /**
  * Kendi sunucumuzda (Docker, karar 0109) kendi kendine yeten `standalone` cikti.
- * Yalnizca imaj derlemesinde `NEXT_OUTPUT=standalone` ile acilir; Vercel
- * derlemesi bu degiskeni gormez ve cikti bicimi DEGISMEZ.
+ * Yalnizca imaj derlemesinde `NEXT_OUTPUT=standalone` ile acilir.
  *
  * `outputFileTracingRoot` monorepo kokudur: workspace paketleri
  * (`packages/*`) kok `node_modules` uzerinden baglandigi icin izleme kokten
@@ -104,7 +103,7 @@ const nextConfig: NextConfig = {
       // Sohbet gorsel eki yuklemesi 4 MB ile sinirli (karar 0078/0091).
       // Limit ham multipart govdeye uygulanir (sinir + parca basliklari
       // ~10-20 KB ekler), bu yuzden 4 MB dosya icin 4mb yetmez. 4.5mb
-      // Vercel Function istek govdesi ust siniriyla da ayni.
+      // yeterlidir.
       bodySizeLimit: "4.5mb",
     },
   },

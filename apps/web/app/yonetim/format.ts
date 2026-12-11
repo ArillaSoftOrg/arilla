@@ -1049,7 +1049,7 @@ export function quotaPoolLabel(value: string): string {
 const TRAFFIC_ERROR_LABELS: Record<string, string> = {
   auth: "GA4 kimlik doğrulaması başarısız (servis hesabı anahtarı geçersiz ya da iptal edilmiş).",
   identity_unavailable:
-    "Çalışma ortamı kimlik belirteci (OIDC) sağlamadı; Vercel OIDC federasyonu açık mı?",
+    "Çalışma ortamı kimlik belirteci (OIDC) sağlamadı; bu ortamda federe kip desteklenmiyor, anahtar kipine geçin.",
   federation_rejected:
     "Google federe kimliği reddetti (sağlayıcı, audience ya da yalnızca production koşulu).",
   impersonation_denied:

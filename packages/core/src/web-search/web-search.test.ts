@@ -35,10 +35,10 @@ describe("isWebSearchEnabled", () => {
     expect(isWebSearchEnabled({ WEB_SEARCH_ENABLED: "true" })).toBe(false);
   });
   it("uretimde hukuki onay olmadan acilmaz", () => {
-    expect(isWebSearchEnabled({ ...base, VERCEL_ENV: "production" })).toBe(false);
+    expect(isWebSearchEnabled({ ...base, DEPLOY_ENV: "production" })).toBe(false);
     expect(isWebSearchEnabled({ ...base, NODE_ENV: "production" })).toBe(false);
     expect(
-      isWebSearchEnabled({ ...base, VERCEL_ENV: "production", WEB_SEARCH_LEGAL_APPROVED: "true" }),
+      isWebSearchEnabled({ ...base, DEPLOY_ENV: "production", WEB_SEARCH_LEGAL_APPROVED: "true" }),
     ).toBe(true);
   });
   it("DEPLOY_ENV=production (VERCEL_ENV olmadan) hukuki onay ister", () => {

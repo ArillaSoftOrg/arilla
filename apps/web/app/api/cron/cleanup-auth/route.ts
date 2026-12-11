@@ -16,12 +16,12 @@ import { getDatabase } from "@arilla/db";
 
 /**
  * Süresi dolmuş giriş bağlantısı, telefon kodu ve oturumların günlük
- * temizliği. Vercel Cron burayı `apps/web/vercel.json`'daki tarifeye göre
- * çağırır. İş mantığı `packages/core/src/auth/cleanup.ts`'te - bu route ince
+ * temizliği. VPS cron konteyneri (`infra/vps/cron/crontab`) burayı
+ * tarifeye göre çağırır. İş mantığı `packages/core/src/auth/cleanup.ts`'te - bu route ince
  * bir istemci (CLAUDE.md kural 6). Yanıt yalnızca sayılardır.
  *
  * 0047: askıda kalan arama hakkı ayırmalarının güvenlik ağı da burada
- * (Vercel cron'ları günlük). Uzlaşma durum bilgilidir: bağlı link/görsel
+ * (cron günlük çalışır). Uzlaşma durum bilgilidir: bağlı link/görsel
  * kaydına bakar, yaşa göre körlemesine iade etmez.
  *
  * 0049: kişisel veri saklama süreleri de burada (yeni cron açılmaz):

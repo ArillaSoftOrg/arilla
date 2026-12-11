@@ -95,8 +95,7 @@ etkinleştirilir; geri dönüş `rollback`. TypeScript aktif satırı yalnızca 
 
 **Bu, mimari sınırı bozmaz.** Python ile TypeScript birbirini çağırmıyor;
 ikisi de aynı dış API'yi bağımsız olarak çağırıyor. Aralarındaki tek kanal
-hâlâ PostgreSQL ve kuyruk (Redis; link çözümlemede isteğe bağlı olarak Vercel
-Queues, karar 0107).
+hâlâ PostgreSQL ve kuyruk (Redis, karar 0107, 0279).
 
 Her iki çağrı da `api_usage` tablosuna yazılır (`CLAUDE.md` 9. kural):
 ölçülmeyen maliyet kontrol edilemez.

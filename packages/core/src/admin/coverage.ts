@@ -585,7 +585,7 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
     status: "external",
     adminPaths: [],
     gaps: [],
-    note: "Supabase/R2 panoları ve Search Console API'si; panelde yalnızca kendi SEO tanımız var.",
+    note: "R2 paneli ve Search Console API'si; panelde yalnızca kendi SEO tanımız var.",
   },
   {
     id: "web_traffic",

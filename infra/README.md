@@ -16,5 +16,5 @@ Mailpit onemli: gelistirme sirasinda giris e-postalari disari cikmaz, hepsi
 panelde gorunur. Gercek adreslere test maili gonderip alan adinin itibarini
 zedelemek boylece engellenir.
 
-Uretimde web Vercel'de, Python worker ayri bir barindirmada calisir —
-Vercel uzun suren arka plan islerini desteklemiyor. Bkz. `docs/ops.md`.
+Uretimde web, Python worker, veritabani ve Redis ayni sunucuda Docker Compose
+ile calisir (`infra/compose.prod.yml`). Bkz. `docs/ops.md`.
