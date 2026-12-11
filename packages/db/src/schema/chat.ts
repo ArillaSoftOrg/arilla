@@ -230,6 +230,6 @@ export const conversationShare = pgTable("conversation_share", {
   token: text("token").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   revokedAt: timestamp("revoked_at", { withTimezone: true }),
-  /** 0141 (karar 0283): paylasilan son mesajin `seq` degeri; sonradan eklenenler acik onay olmadan gorunmez. */
+  /** 0141 (karar 0284): paylasilan son mesajin `seq` degeri; sonradan eklenenler acik onay olmadan gorunmez. */
   upToSeq: integer("up_to_seq"),
 });

@@ -30,7 +30,7 @@ const render = (props: { explain: boolean; withTools?: boolean }) =>
     ),
   );
 
-describe("ChatFollowUps: Farkları açıkla düğmesi (karar 0283)", () => {
+describe("ChatFollowUps: Farkları açıkla düğmesi (karar 0284)", () => {
   it("takip önerisi olmasa da yalnız ortalanmış sade düğme çizilir; başlık ve çip listesi yok", () => {
     const html = render({ explain: true });
     expect(html).toContain(CHAT_COPY.explainChip);

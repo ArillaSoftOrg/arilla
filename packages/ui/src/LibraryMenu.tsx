@@ -45,7 +45,7 @@ export interface LibraryMenuCopy {
   nextPage: string;
   /** Sayfa gostergesinin erisilebilir adi (orn. "Sayfa"). */
   pageLabel: string;
-  /** Sohbet gecmisi sekmesi (karar 0283); yalniz `historyEndpoint` verilirse kullanilir. */
+  /** Sohbet gecmisi sekmesi (karar 0284); yalniz `historyEndpoint` verilirse kullanilir. */
   tabsLabel?: string;
   tabChats?: string;
   tabProducts?: string;
@@ -66,7 +66,7 @@ export interface LibraryMenuProps {
   onClear: () => Promise<void>;
   /** `text`: yalniz "Kutuphane" yazisi (ikonsuz, cercevesiz); sohbet cubugu icin. */
   triggerStyle?: "default" | "text";
-  /** Karar 0283: verilirse panelde "Sohbetler" sekmesi (oturum sahibinin sohbet gecmisi) acilir. */
+  /** Karar 0284: verilirse panelde "Sohbetler" sekmesi (oturum sahibinin sohbet gecmisi) acilir. */
   historyEndpoint?: string;
   /** Sohbet satirinin baglantisi (orn. `/?s=<id>`); kimlik sunucudan gelir. */
   historyHref?: (conversationId: string) => string;

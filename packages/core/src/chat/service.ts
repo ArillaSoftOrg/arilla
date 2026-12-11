@@ -23,6 +23,8 @@ import {
   type Database,
 } from "@arilla/db";
 import { and, asc, desc, eq, gte, isNull, lt, lte, or, sql } from "drizzle-orm";
+import { buildLedger, hasDelegated } from "../clarification/ledger.ts";
+import { ledgerEventsFromMessages } from "../clarification/ledger-events.ts";
 import {
   chatTurnFailureLog,
   failureFromChatTurn,
@@ -69,7 +71,13 @@ import {
   findAnswerSnapshot,
   parseAnswerReferences,
 } from "./answer-refs.ts";
-import { clarifyGateLog, clarifyPolicyMode, gateTurn, loadFacetProfile } from "./clarify-gate.ts";
+import {
+  clarifyGateLog,
+  clarifyPolicyMode,
+  gateTurn,
+  loadFacetProfile,
+  loadIntentFacetProfile,
+} from "./clarify-gate.ts";
 import { COMPARISON_HISTORY } from "./compare-context.ts";
 import { hasModel, parseComparison } from "./compare-intent.ts";
 import { comparisonOptions } from "./compare-routing.ts";
@@ -93,6 +101,7 @@ import {
 } from "./config.ts";
 import {
   CHAT_LIMITS,
+  type ClarifyOption,
   type ClarifyQuestion,
   cleanText,
   type ModelTurn,
@@ -120,6 +129,7 @@ import {
 import { type ChatLinkPayload, parseChatLinkPayload } from "./link.ts";
 import { planLinkTurn } from "./link-turn.ts";
 import { recordTurnMetric, stageMsFromTimings, tokenTotals } from "./metrics.ts";
+import { clarifyV2Mode, type DirectorAsk, decideNextStep, nextStepLog } from "./next-step.ts";
 import {
   directTurn,
   planResearchTurn,
@@ -146,7 +156,8 @@ import { type ChatViewTab, factSortFor, parseViewTab, resolveViewTab } from "./v
 
 export type ChatInputRequest =
   | { kind: "text"; text: string }
-  | { kind: "option"; questionId: string; value: string }
+  /** `values`: karar 0283, yalniz `mode: "multi"` sorusunda birden fazla secim (>= 2). */
+  | { kind: "option"; questionId: string; value: string; values?: readonly string[] }
   | { kind: "skip"; questionId: string };
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
@@ -736,14 +747,16 @@ async function submitInTx(
     if (viewTab) payload = { ...(payload ?? {}), viewTab };
   } else if (request.kind === "option") {
     // Gecerli secenek sunucuda dogrulanir: istemci etiket ya da deger uyduramaz.
-    const option =
-      pending && pending.id === request.questionId
-        ? pending.options.find((candidate) => candidate.value === request.value)
-        : undefined;
-    if (!option || !pending) return { status: "invalid_option" };
+    const picked =
+      pending && pending.id === request.questionId ? selectedOptions(pending, request) : null;
+    if (!picked || !pending) return { status: "invalid_option" };
     kind = "option";
-    content = option.label;
-    payload = { questionId: pending.id, value: option.value };
+    content = picked.map((option) => option.label).join(", ");
+    payload = {
+      questionId: pending.id,
+      value: picked[0]?.value ?? "",
+      ...(picked.length > 1 ? { values: picked.map((option) => option.value) } : {}),
+    };
   } else {
     if (!pending || pending.id !== request.questionId) return { status: "invalid_option" };
     kind = "skip";
@@ -792,6 +805,28 @@ async function submitInTx(
     .set({ messageCount: seq, lastMessageAt: sql`now()`, updatedAt: sql`now()` })
     .where(eq(conversation.id, row.id));
   return { status: "queued", seq };
+}
+
+/**
+ * Karar 0283: secilen secenekler, sunucuda soruya karsi dogrulanir. Tek secim her soruda gecerli;
+ * `values` yalniz `multi` sorusunda, tekrarsiz ve soruda var olan degerlerle. "Fark etmez"
+ * (`any`) secenegi secilirse digerleri atilir: karar yapay zekaya birakilmistir.
+ */
+export function selectedOptions(
+  question: ClarifyQuestion,
+  request: { value: string; values?: readonly string[] },
+): ClarifyOption[] | null {
+  const wanted = request.values && request.values.length > 0 ? request.values : [request.value];
+  if (wanted.length > 1 && question.mode !== "multi") return null;
+  if (new Set(wanted).size !== wanted.length) return null;
+  const picked: ClarifyOption[] = [];
+  for (const value of wanted) {
+    const option = question.options.find((candidate) => candidate.value === value);
+    if (!option) return null;
+    picked.push(option);
+  }
+  const any = picked.find((option) => option.any);
+  return any ? [any] : picked;
 }
 
 export type RestoreSearchResult =
@@ -1788,7 +1823,12 @@ async function runPendingTurn(
     }
 
     // Plan F2 netlestirme kapisi (`CHAT_CLARIFY_POLICY`): ek model cagrisi yok; hata olursa model turu aynen.
-    const policyMode = clarifyPolicyMode();
+    // Karar 0283: `CHAT_CLARIFY_V2=on` iken tek karar noktasi (`decideNextStep`) bu kapinin yerini
+    // alir; `shadow`da eski kapi calisir, yeni karar yalniz izlenir.
+    const v2Mode = clarifyV2Mode();
+    const policyMode = v2Mode === "on" ? "off" : clarifyPolicyMode();
+    const ledger = v2Mode === "off" ? null : buildLedger(ledgerEventsFromMessages(view.messages));
+    let directorAsk: (DirectorAsk & { intent: SearchIntent | null }) | null = null;
     if (policyMode !== "off" && outcome.kind === "turn") {
       try {
         const path =
@@ -1830,11 +1870,23 @@ async function runPendingTurn(
           userId: input.userId,
           conversationId: claimed.id,
           text: candidate.text,
-          context: researchContext(request, understood ?? view.currentIntent, shown),
+          context: researchContext(
+            request,
+            understood ?? view.currentIntent,
+            shown,
+            ledger !== null && hasDelegated(ledger),
+          ),
         },
         input.researchRuntime,
       );
-      if (directive?.action === "clarify") {
+      if (directive?.action === "clarify" && v2Mode === "on") {
+        // Tek karar noktasi: yonlendiricinin sorusu aday olur, tek basina sorulmaz.
+        directorAsk = {
+          message: directive.clarify,
+          question: researchQuestionCard(directive),
+          intent: understood,
+        };
+      } else if (directive?.action === "clarify") {
         researchAsk = {
           message: directive.clarify,
           question: researchQuestionCard(directive),
@@ -1852,6 +1904,36 @@ async function runPendingTurn(
         };
       } else if (!directive && candidate.direct) {
         research = { question: candidate.text, floor: candidate.floor, directive: null };
+      }
+    }
+
+    // Karar 0283: tek karar noktasi. Arastirma karari verildiyse soru sorulmaz (bilgi yeterli).
+    if (ledger && !research && outcome.kind === "turn" && outcome.turn.action !== "answer") {
+      try {
+        const turn = outcome.turn;
+        const target =
+          turn.action === "search"
+            ? mergeSearchIntent(view.currentIntent, turn.intent)
+            : view.currentIntent;
+        const profile = target ? await loadIntentFacetProfile(db, target) : null;
+        const step = decideNextStep({ turn, request, profile, ledger, director: directorAsk });
+        console.info(nextStepLog(v2Mode, turn, step));
+        if (v2Mode === "on") {
+          if (step.ask && step.source === "director" && directorAsk) {
+            researchAsk = {
+              message: directorAsk.message,
+              question: directorAsk.question,
+              intent: directorAsk.intent,
+            };
+          } else if (step.turn !== turn) {
+            outcome = { ...outcome, turn: step.turn, source: "fallback" };
+          }
+        }
+      } catch (error) {
+        console.error(
+          "[sohbet] clarify v2 unavailable",
+          error instanceof Error ? error.name : "unknown",
+        );
       }
     }
 

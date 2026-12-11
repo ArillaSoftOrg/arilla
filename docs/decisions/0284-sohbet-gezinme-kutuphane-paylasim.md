@@ -1,4 +1,4 @@
-# 0283 — Sohbet gezinmesi, kütüphane sekmeleri, paylaşım kapsamı, Farkları açıkla
+# 0284 — Sohbet gezinmesi, kütüphane sekmeleri, paylaşım kapsamı, Farkları açıkla
 
 ## Karar
 

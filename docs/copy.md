@@ -936,6 +936,18 @@ gelir (kullanım amacı / stil / alt tür; doğrulanır). Sunucu yalnız aşağ�
 | --- | --- |
 | `chat.model_question_message` | Sonuçları daha isabetli göstermem için tek bir şey sorayım; istersen atlayabilirsin. |
 
+## Sohbette uyarlanabilir soru paneli (karar 0283, `CHAT_CLARIFY_V2=on`)
+
+Kaynak: `apps/web/app/sohbet/chat-copy.ts`. Soru başlığı, seçenekler ve açıklamalar modelden ya da
+katalogdan gelir; sabit kategori metni yoktur. Katalog kaynaklı soruda mesaj, soru başlığının
+kendisidir (şablon cümle yok). "Atla" ve serbest cevap her zaman açıktır.
+
+| Anahtar | Metin |
+| --- | --- |
+| `chat.panel_multi_hint` | Birden fazla seçebilirsin. |
+| `chat.panel_continue` | Devam |
+| `chat.panel_other_placeholder` | Başka bir cevap yaz |
+
 ## Sohbette takip önerileri (plan F3, karar 0246, `CHAT_FOLLOWUPS=on`)
 
 Kaynak: `packages/core/src/chat/follow-ups.ts` (`FOLLOW_UP_COPY`). Öneriler gösterilen kartların gerçek
@@ -1204,7 +1216,7 @@ Metinler `apps/web/app/sohbet/research-copy.ts` içindedir.
 | `chat.seller_verified` | Doğrulanmış veri kaynağı |
 | `chat.seller_verified_help` | Bu bilgi, doğrulanmış bir veri kaynağından geliyor. Ürün ya da satıcı kalitesi için güvence anlamına gelmez. |
 
-## Sohbet çubuğu, kütüphane sekmeleri, paylaşım kapsamı (karar 0283)
+## Sohbet çubuğu, kütüphane sekmeleri, paylaşım kapsamı (karar 0284)
 
 | Anahtar | Metin |
 | --- | --- |

@@ -46,7 +46,7 @@ export function PlusIcon(props: IconProps) {
   );
 }
 
-/** Sohbet satiri yer tutucusu (karar 0283): temsili gorsel yokken notr simge. */
+/** Sohbet satiri yer tutucusu (karar 0284): temsili gorsel yokken notr simge. */
 export function ChatBubbleIcon(props: IconProps) {
   return (
     <Svg {...props} defaultSize={20}>
@@ -55,7 +55,7 @@ export function ChatBubbleIcon(props: IconProps) {
   );
 }
 
-/** Yeni arama eylemi: kalem/arti motifi yerine buyutec + arti (karar 0283). */
+/** Yeni arama eylemi: kalem/arti motifi yerine buyutec + arti (karar 0284). */
 export function NewSearchIcon(props: IconProps) {
   return (
     <Svg {...props} defaultSize={18}>

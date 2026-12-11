@@ -1098,7 +1098,7 @@ a.tabActive:hover {
   opacity: 0.6;
 }
 
-/* "Farklari acikla" (karar 0283): yanitin sonunda, takip onerilerinden sonra, ortali sade metin dugmesi. */
+/* "Farklari acikla" (karar 0284): yanitin sonunda, takip onerilerinden sonra, ortali sade metin dugmesi. */
 .explainRow {
   display: flex;
   justify-content: center;

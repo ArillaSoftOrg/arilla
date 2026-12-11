@@ -813,7 +813,7 @@
   }
 }
 
-/* Sohbet calisma alani (karar 0283): yapiskan, kompakt cubuk. Yukseklik 68 px (masaustu) / 64 px
+/* Sohbet calisma alani (karar 0284): yapiskan, kompakt cubuk. Yukseklik 68 px (masaustu) / 64 px
    (telefon); golge yok, yalniz ince alt cizgi. Sol: menu, marka, Trendler, Kesfet. Sag: Paylas,
    Yeni arama, Kutuphane, profil. Duzen viewport'a degil cubugun OLCULEN genisligine bakar
    (`data-width`, ResizeObserver): yan panel ya da kenar boslugu ne olursa olsun tasma olmaz.

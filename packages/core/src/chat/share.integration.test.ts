@@ -136,7 +136,7 @@ describe("loadSharedConversation / revokeShareLink", () => {
     expect(again.created).toBe(true);
   });
 
-  it("paylasimdan SONRA eklenen mesaj acik onay olmadan gorunmez; extendShareLink kapsami genisletir (0283)", async () => {
+  it("paylasimdan SONRA eklenen mesaj acik onay olmadan gorunmez; extendShareLink kapsami genisletir (0284)", async () => {
     const id = await newConversation("siyah bot");
     const link = await createShareLink(db, { userId: owner, conversationId: id });
     if (link.status !== "ok") throw new Error(link.status);

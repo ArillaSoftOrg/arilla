@@ -96,7 +96,7 @@ export function ChatFollowUps({
         </p>
       ) : null}
       {showExplain ? (
-        // Karar 0283: yanıtın en altında, takip önerilerinden SONRA; ortalanmış, sade metin düğmesi.
+        // Karar 0284: yanıtın en altında, takip önerilerinden SONRA; ortalanmış, sade metin düğmesi.
         // Otomatik gönderim YOK: mesaj kutusunu hazır soruyla doldurur (karar 0203). Sabit/floating değil.
         <div className={styles.explainRow}>
           <button

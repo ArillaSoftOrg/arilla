@@ -154,7 +154,15 @@ function parseRequest(raw: unknown): ChatInputRequest | null {
     typeof value.questionId === "string" &&
     typeof value.value === "string"
   ) {
-    return { kind: "option", questionId: value.questionId, value: value.value };
+    const values = Array.isArray(value.values)
+      ? value.values.filter((v): v is string => typeof v === "string").slice(0, 6)
+      : undefined;
+    return {
+      kind: "option",
+      questionId: value.questionId,
+      value: value.value,
+      ...(values && values.length > 1 ? { values } : {}),
+    };
   }
   if (value.kind === "skip" && typeof value.questionId === "string") {
     return { kind: "skip", questionId: value.questionId };
@@ -733,7 +741,7 @@ export async function createChatShareAction(
   };
 }
 
-/** Karar 0283: sahibin ACIK eylemi; sonradan eklenen mesajlari mevcut baglantiya dahil eder. */
+/** Karar 0284: sahibin ACIK eylemi; sonradan eklenen mesajlari mevcut baglantiya dahil eder. */
 export async function extendChatShareAction(
   conversationId: string,
 ): Promise<{ status: "updated" | "unavailable" | "invalid" }> {

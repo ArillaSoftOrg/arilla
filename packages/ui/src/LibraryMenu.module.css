@@ -414,7 +414,7 @@
   }
 }
 
-/* Sekmeler (karar 0283): Sohbetler / Urunler. Kapsul parcali anahtar, kompakt. */
+/* Sekmeler (karar 0284): Sohbetler / Urunler. Kapsul parcali anahtar, kompakt. */
 .tabs {
   display: flex;
   gap: var(--space-1);

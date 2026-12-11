@@ -2,6 +2,7 @@ export * from "./actions.ts";
 export * from "./analysis.ts";
 export * from "./answer-refs.ts";
 export { loadIntentFacetProfile } from "./clarify-gate.ts";
+export * from "./clarify-v2-flag.ts";
 export * from "./compare-context.ts";
 export * from "./compare-intent.ts";
 export * from "./compare-routing.ts";

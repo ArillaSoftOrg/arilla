@@ -27,7 +27,7 @@ export const CHAT_SHARE_COPY = {
   assistant: "Asistan",
 } as const;
 
-/** Karar 0283: paylaşım kapsamı cümleleri (sayı içerdiği için sabit metin tablosunun dışında). */
+/** Karar 0284: paylaşım kapsamı cümleleri (sayı içerdiği için sabit metin tablosunun dışında). */
 export function shareScopeText(shared: number): string {
   return `Paylaşılan kapsam: bu sohbetteki ${shared} mesaj ve ürün sonuçları, yalnızca okunabilir.`;
 }

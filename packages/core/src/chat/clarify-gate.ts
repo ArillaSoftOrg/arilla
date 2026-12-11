@@ -48,7 +48,7 @@ export const MODEL_QUESTION_MESSAGE =
  * Model sorusunun ilgisi (0..1). Secenekler esit payli sayilir (model dagilim bilmez); karar
  * entropi x ilgi ile butce/oznitelik sorularina karsi verilir.
  */
-export const MODEL_QUESTION_RELEVANCE: Readonly<Record<SuggestedFacet, number>> = {
+export const MODEL_QUESTION_RELEVANCE: Readonly<Record<string, number>> = {
   use_case: 0.85,
   type: 0.75,
   style: 0.55,
@@ -57,17 +57,31 @@ export const MODEL_QUESTION_RELEVANCE: Readonly<Record<SuggestedFacet, number>> 
   occasion: 0.8,
 };
 
+/** Bilinmeyen (serbest) facet icin ilgi; bilinen bes adin altinda, esigin ustunde. */
+const DEFAULT_MODEL_RELEVANCE = 0.6;
+
 /** Modelin onerisini politika adayina cevirir (yoksa bos). */
 export function modelQuestionsOf(turn: ModelTurn): CandidateQuestion[] {
   if (turn.action !== "search" || !turn.suggestedQuestion) return [];
   const { facet, question } = turn.suggestedQuestion;
   const n = question.options.length;
+  // Karar 0283: model payi/onemi verdiyse (yalniz `CHAT_CLARIFY_V2` semasi) KULLANILIR ama bunlar
+  // model tahminidir: tek bir secenek payi tavanlanir, onem 0.95'i asamaz. Yoksa eski varsayim.
+  const given = question.options.map((option) => option.share ?? 0);
+  const total = given.reduce((sum, value) => sum + value, 0);
+  const shares =
+    question.options.every((option) => option.share !== undefined) && total > 0
+      ? given.map((value) => Math.min(0.8, value / total))
+      : Array.from({ length: n }, () => 1 / n);
   return [
     {
       facet,
       source: "intent_model",
-      shares: Array.from({ length: n }, () => 1 / n),
-      relevance: MODEL_QUESTION_RELEVANCE[facet],
+      shares,
+      relevance: Math.min(
+        0.95,
+        question.importance ?? MODEL_QUESTION_RELEVANCE[facet] ?? DEFAULT_MODEL_RELEVANCE,
+      ),
     },
   ];
 }

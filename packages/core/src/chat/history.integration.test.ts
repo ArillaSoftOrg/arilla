@@ -1,5 +1,5 @@
 /**
- * Karar 0283 - sohbet gecmisi listesi - gercek yerel Postgres, model yok.
+ * Karar 0284 - sohbet gecmisi listesi - gercek yerel Postgres, model yok.
  * Yalniz sahibin sohbetleri, en yeni once, arama ve keyset sayfalama.
  */
 import type { Database } from "@arilla/db";

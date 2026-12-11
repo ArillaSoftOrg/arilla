@@ -1,5 +1,5 @@
 /**
- * Sohbet geçmişi listesi (karar 0283): oturumdaki kullanıcının kendi sohbetleri, en yeni önce.
+ * Sohbet geçmişi listesi (karar 0284): oturumdaki kullanıcının kendi sohbetleri, en yeni önce.
  * Yalnızca mevcut `conversation` satırı okunur (başlık = ilk mesajın ilk 80 karakteri); kategori,
  * görsel ya da özet SAKLANMAZ ve uydurulmaz. Model çağrısı yok. Keyset sayfalama
  * `(last_message_at, id)`; `user_id` her zaman çağıranın oturumundan gelir.

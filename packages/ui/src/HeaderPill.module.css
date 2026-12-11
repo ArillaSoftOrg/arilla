@@ -1,4 +1,4 @@
-/* Sohbet cubugu eylem kapsulu (karar 0283): ikon + kisa etiket, ince cerceveli, kompakt.
+/* Sohbet cubugu eylem kapsulu (karar 0284): ikon + kisa etiket, ince cerceveli, kompakt.
    Etiket, ust kapsayicinin (`.inner` container) kullanilabilir genisligine gore gizlenir. */
 .pill {
   display: inline-flex;

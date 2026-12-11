@@ -53,9 +53,11 @@ export interface SessionSignals {
   askedCount: number;
   /** Kullanici bu konuda "Atla" dedi mi. */
   skippedThisTopic: boolean;
+  /** Karar 0283: bu konuda atlanan soru sayisi; her biri surtunmeyi artirir (sert durdurma degil). */
+  skippedCount?: number;
 }
 
-export type QuestionSource = "facet" | "intent_model";
+export type QuestionSource = "facet" | "intent_model" | "director";
 
 export interface CandidateQuestion {
   facet: string;
@@ -76,6 +78,8 @@ export interface PolicyWeights {
   maxQuestions: number;
   /** Ikiden sonraki her kelimenin surtunmesi (C-3, taslak setle ayarlandi). */
   perExtraWord: number;
+  /** Karar 0283: atlanan her soru icin ek surtunme (yoksa 0.8). */
+  perSkip?: number;
 }
 
 export const DEFAULT_POLICY_WEIGHTS: PolicyWeights = {
@@ -164,6 +168,11 @@ export function decideClarification(input: {
   session: SessionSignals;
   profile: FacetProfileView | null;
   modelQuestions?: readonly CandidateQuestion[];
+  /**
+   * Karar 0283: verilirse aday havuzu TAMAMEN buradan gelir (profil/model ayrimi yapilmaz); ayni
+   * puanlama ve esikler uygulanir. Tek karar noktasi (`chat/next-step.ts`) havuzu kendisi kurar.
+   */
+  candidates?: readonly CandidateQuestion[];
   weights?: PolicyWeights;
 }): PolicyDecision {
   const w = input.weights ?? DEFAULT_POLICY_WEIGHTS;
@@ -181,7 +190,7 @@ export function decideClarification(input: {
     return { ask: false, reason: "small_category" };
   }
 
-  const candidates = [
+  const candidates = input.candidates ?? [
     ...(profile ? facetQuestions(profile, signals) : []),
     ...(input.modelQuestions ?? []).filter((q) => !(signals.purpose && q.facet === "use_case")),
   ];
@@ -203,7 +212,8 @@ export function decideClarification(input: {
     w.perAsked * session.askedCount +
     (signals.urgency ? w.urgency : 0) +
     w.perExtraWord * Math.max(0, (signals.wordCount ?? 0) - 2) +
-    (session.skippedThisTopic ? w.skipped : 0);
+    (session.skippedThisTopic ? w.skipped : 0) +
+    (w.perSkip ?? 0.8) * (session.skippedCount ?? 0);
   const summary = { facet: best.question.facet, value: best.value, friction };
   if (best.value - friction <= w.threshold)
     return { ask: false, reason: "low_value", best: summary };

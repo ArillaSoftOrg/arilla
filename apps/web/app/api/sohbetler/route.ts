@@ -8,7 +8,7 @@ const NO_STORE = {
 } as const;
 
 /**
- * Sohbet geçmişi (karar 0283): oturumdaki kullanıcının kendi sohbetleri. `user_id` YALNIZCA
+ * Sohbet geçmişi (karar 0284): oturumdaki kullanıcının kendi sohbetleri. `user_id` YALNIZCA
  * oturumdan gelir. Kütüphane menüsü açılınca çağrılır; model çağrısı ve yazma yoktur.
  */
 export async function GET(request: Request): Promise<Response> {

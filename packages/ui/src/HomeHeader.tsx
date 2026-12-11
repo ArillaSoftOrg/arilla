@@ -103,7 +103,7 @@ export interface HomeHeaderProps {
 
 export type HeaderWidth = "wide" | "mid" | "compact" | "narrow" | "tiny";
 
-/** Sohbet cubugu genislik kovasi (karar 0283): wide >= 880, mid >= 640, compact >= 440, narrow >= 360. */
+/** Sohbet cubugu genislik kovasi (karar 0284): wide >= 880, mid >= 640, compact >= 440, narrow >= 360. */
 export function widthBucket(px: number): HeaderWidth {
   if (px >= 880) return "wide";
   if (px >= 640) return "mid";
