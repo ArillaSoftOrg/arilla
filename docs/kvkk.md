@@ -499,6 +499,25 @@ Kamuya açık metin `apps/web/app/research-disclosure.tsx` içindedir ve yalnız
 4. Sağlayıcıların saklama ve kullanım koşulları; kısa alıntı saklamanın sağlayıcı şartlarına uygunluğu.
 5. Metnin kendisi ve gizlilik politikasının güncelleme tarihi.
 
-**Teknik güvenceler:** soru kişisel veri süzgecinden geçmezse araştırma başlamaz; ad, e-posta,
-kimlik, IP ve görsel sağlayıcıya gitmez; sayfa metni saklanmaz; kayıtlar sohbetle birlikte silinir.
+**Teknik güvenceler:** soru kişisel veri süzgecinden geçmezse araştırma başlamaz; süzgece takılan
+eski kullanıcı mesajı yönlendiriciye gitmez; arama sağlayıcısına yalnız süzgeçten geçen sorgular
+gider; ad, e-posta, kimlik, IP ve görsel dosyası sağlayıcıya gitmez; sayfa metni saklanmaz; kayıtlar
+sohbetle birlikte silinir.
 
+**Veri akışı (karar 0275):** Gemini'ye son 14 mesaj, bilinen koşullar, gösterilen ürün adları, önceki
+araştırma özeti ve varsa görsel özeti gider. Perplexity/Linkup'a yalnız üretilen sorgular gider.
+
+**Sağlayıcı koşulları (resmî sayfalardan, 2026-12-11)**
+
+| | Perplexity | Linkup |
+|---|---|---|
+| Eğitimde kullanım | yok (API koşulları 2.3.3) | izin veriyor (kullanım koşulları 6.5) |
+| Saklama süresi | yazmıyor | yazmıyor |
+| Sıfır saklama (ZDR) | varsayılan değil, yazılı anlaşma ister | varsayılan değil, talep edilir |
+| Veri işleme eki | API koşullarına atıfla dahil (6.1) | talep üzerine; imzalanmadı |
+
+Linkup kaynak metnini yalnız metin ve veri madenciliği için ve gerektiği kadar saklamaya izin verir
+(4.1); kısa alıntı saklamanın buna uygunluğu hukukçuya sorulmalıdır.
+
+**Durum:** proje sahibi yalnız kendi hesabında kontrollü testi onayladı. Bu bir hukuk görüşü değildir;
+yukarıdaki 1–5 yanıtlanmadan özellik başka kullanıcıya açılmaz.
