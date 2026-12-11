@@ -36,6 +36,7 @@ import {
 } from "./actions.ts";
 import { CHAT_COPY, CHAT_ERROR_COPY, type ChatErrorKind, errorKindForStatus } from "./chat-copy.ts";
 import { useChatImageConsentGate } from "./chat-image-consent.tsx";
+import { ChatMarkdown } from "./chat-markdown.tsx";
 import { chatMark } from "./chat-metrics.ts";
 import { chatProductBackend } from "./chat-product-backend.ts";
 import { ChatCompareTray } from "./chat-product-cards.tsx";
@@ -170,6 +171,7 @@ export function ChatInteractive({
   const consent = useChatImageConsentGate(imageConsent);
   const toolsBackend = useMemo(() => chatProductBackend(conversationId), [conversationId]);
   const composerInput = useRef<HTMLTextAreaElement>(null);
+  const dockRef = useRef<HTMLDivElement>(null);
 
   function prepareToolMessage(text: string): boolean {
     if (workingRef.current || awaitingReply) return false;
@@ -470,6 +472,22 @@ export function ChatInteractive({
     };
   }, []);
 
+  // Karar 0274: yapışkan alanın gerçek yüksekliği (çok satırlı girdi, fotoğraf, karşılaştırma
+  // tepsisi) son içeriğin kaydırma boşluğu olur; alt çubuk son yanıtı kapatmaz.
+  useEffect(() => {
+    const dock = dockRef.current;
+    if (!dock || typeof ResizeObserver === "undefined") return;
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() => {
+      root.style.setProperty("--dock-h", `${dock.offsetHeight}px`);
+    });
+    observer.observe(dock);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--dock-h");
+    };
+  }, []);
+
   // Sunucu yenilemesi geldi (kalici cevap + urunler): olcum isareti.
   useEffect(() => {
     if (preview && preview.seq <= lastSeq) chatMark("chat:render_ready");
@@ -543,7 +561,7 @@ export function ChatInteractive({
           <>
             <div className={`${styles.row} ${styles.rowAssistant}`}>
               <VisuallyHidden as="span">{CHAT_COPY.assistantLabel}: </VisuallyHidden>
-              <p className={`${styles.bubble} ${styles.bubbleAssistant}`}>{preview.content}</p>
+              <ChatMarkdown text={preview.content} />
             </div>
             {preview.kind === "search" ? (
               <div className={styles.results} aria-busy="true">
@@ -715,7 +733,7 @@ export function ChatInteractive({
 
         {consent.prompt}
 
-        <div className={toolStyles.composerDock}>
+        <div ref={dockRef} className={toolStyles.composerDock}>
           <ChatCompareTray />
           <ChatComposer
             inputRef={composerInput}

@@ -908,8 +908,7 @@ Kaynak: `packages/core/src/chat/service.ts` (`ACTION_ASSISTANT_TEXT`) ve `apps/w
 
 | Anahtar | Metin |
 | --- | --- |
-| `chat.action_applied` | Tercihini uyguladım; aşağıda güncel sonuçlar var. |
-| `chat.remove_filter_label` | {etiket} filtresini kaldır |
+| `chat.action_applied` | Tercihini uyguladım. |
 | `chat.action_busy` | Önce devam eden yanıtı bekle, sonra tekrar dene. |
 | `chat.action_stale` | Sonuçlar bu arada değişti. Sayfayı yenileyip tekrar dener misin? |
 | `chat.action_failed` | Bu tercihi şu an uygulayamadım, tekrar dener misin? |
@@ -1173,3 +1172,10 @@ Metinler `apps/web/app/sohbet/research-timeline-copy.ts` içindedir ve yalnız g
 | clarify / actions | - | Sana bir soru sordum / Seçenekler hazır |
 | son | - | Tamamlandı · Eşleşen sonuç bulunamadı · Arama süresi doldu · Araştırma tamamlanamadı · Araştırma yarıda kesildi |
 Özet (daraltılmış): "Araştırma tamamlandı · N adım". "Bulundu/incelendi" denmez (aday ve değerlendirilen sayı olay akışında yok).
+
+## Sohbette sonuç özeti ve tablo (karar 0274)
+
+| Anahtar | Metin |
+|---|---|
+| `chat.result_summary` | {n} ürün |
+| `chat.table_region` | Tablo (kaydırılabilir bölgenin erişilebilir adı) |

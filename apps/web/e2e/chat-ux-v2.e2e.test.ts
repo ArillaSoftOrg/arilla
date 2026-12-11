@@ -211,7 +211,8 @@ describe.skipIf(!CHROME)("sohbet blok düzeni v2 (gerçek Chrome)", () => {
 
       // Özet: gerçek veriden (40 üründen en fazla 30 gösterilir, 3 mağaza).
       const summary = await textOf("p[aria-label='Sonuç özeti']");
-      expect(summary).toContain("3 mağazadan 30 ürün");
+      expect(summary).toContain("30 ürün");
+      expect(summary).not.toContain("mağazadan");
 
       // Karar 0201: ilk 4 kartın hemen altında modelsiz, olgusal değerlendirme (TL aralığı, mağaza).
       const commentary = await textOf("section[aria-label='Değerlendirme']");

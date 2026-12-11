@@ -1,7 +1,6 @@
 import {
   type ChatMessageView,
   COMPARISON_HISTORY,
-  intentChips,
   type ResearchRunView,
   type SearchResultItem,
 } from "@arilla/core";
@@ -11,6 +10,8 @@ import { ChatAnswerCards } from "./chat-answer-cards.tsx";
 import { CHAT_COPY } from "./chat-copy.ts";
 import { type ChatActionTarget, ChatIntentControls } from "./chat-intent-controls.tsx";
 import { ChatLinkResults } from "./chat-link-results.tsx";
+import { ChatMarkdown } from "./chat-markdown.tsx";
+
 import { ChatResearch } from "./chat-research.tsx";
 import { ChatResults } from "./chat-results.tsx";
 import { ChatPendingRow, ChatUserRow } from "./chat-shell-parts.tsx";
@@ -131,17 +132,14 @@ export function ChatThread({
         const latest = message.seq === latestSearch?.seq;
         const sort = intent && latest ? parseSortKey(sortParam, intent, uxV2) : "secilen";
         const run = research.find((r) => r.assistantSeq === message.seq);
-        // Karar 0273: araştırma cevabı verirken yorumlayıcının kısa metni ikinci bir cevap gibi
-        // durmaz; rapor ya da soru varken genel arama bloğu (çoğu kez boş) gösterilmez.
+        // Karar 0273/0274: araştırma sürerken ya da cevabı (rapor/soru) varken yorumlayıcının kısa
+        // metni ve genel arama bloğu çizilmez; ürün gösterilip sonra kaldırılmaz.
         const answering = run && ["queued", "running", "done", "clarify"].includes(run.status);
-        const reported = run?.status === "done" || run?.status === "clarify";
         return (
           <li key={message.id} className={`${styles.row} ${styles.rowAssistant}`}>
             <VisuallyHidden as="span">{CHAT_COPY.assistantLabel}: </VisuallyHidden>
             <div className={styles.assistantBody}>
-              {answering ? null : (
-                <p className={`${styles.bubble} ${styles.bubbleAssistant}`}>{message.content}</p>
-              )}
+              {answering ? null : <ChatMarkdown text={message.content} />}
               {message.kind === "notice" && message.answerTab ? (
                 <p className={styles.resultsNote}>
                   {answerBasisLabel(message.answerTab, uxV2, TAB_COPY)}{" "}
@@ -165,27 +163,9 @@ export function ChatThread({
                   latest={message.seq === lastSeq}
                 />
               ) : null}
-              {intent && !reported ? (
+              {intent && !answering ? (
                 <>
-                  {answering ? null : latest ? (
-                    <ChatIntentControls
-                      intent={intent}
-                      chips={intentChips(intent)}
-                      actionTarget={
-                        actionTarget && actionTarget.stateVersion === message.seq - 1
-                          ? actionTarget
-                          : null
-                      }
-                    />
-                  ) : (
-                    <ul className={styles.chips} aria-label={CHAT_COPY.usedInSearch}>
-                      {intentChips(intent).map((chip) => (
-                        <li key={chip.key} className={styles.chip}>
-                          {chip.label}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+                  {latest ? <ChatIntentControls intent={intent} /> : null}
                   <Suspense
                     key={sort}
                     fallback={
@@ -212,7 +192,6 @@ export function ChatThread({
                           : null
                       }
                       timelineEnabled={timelineEnabled && latest}
-                      quietWhenEmpty={answering === true}
                       userQuery={questionBefore(messages, message.seq)}
                       earlierQueries={questionsEarlier(messages, message.seq)}
                     />

@@ -12,9 +12,12 @@ import { buildResultCommentary } from "./result-commentary.ts";
 /** Modele giden ürün gerçeği sayısı (ve `p1..p8` kimlik uzayı). */
 export const RESULT_FACT_LIMIT = 8;
 export const ANSWER_MAX_PARAGRAPHS = 3;
-export const ANSWER_MAX_EVIDENCE = 4;
+export const ANSWER_MAX_EVIDENCE = 8;
 const PARAGRAPH_MIN = 20;
 const PARAGRAPH_MAX = 400;
+/** Karar 0274: çok satırlı (liste/tablo/başlık) blok için sınır; toplam `chat_message` sınırının altında. */
+const BLOCK_MAX = 900;
+const ANSWER_MAX_CHARS = 1_900;
 const QUOTE_MIN = 1;
 const QUOTE_MAX = 100;
 
@@ -114,6 +117,81 @@ export function looksLikeResultQuestion(text: string): boolean {
 // ---------------------------------------------------------------------------
 // Doğrulama
 // ---------------------------------------------------------------------------
+
+/** `cleanText` gibi ama satır sonlarını korur: Markdown liste ve tabloları satır ister. */
+function cleanBlock(value: unknown, max: number): string | null {
+  if (typeof value !== "string") return null;
+  const text = value
+    .split("\n")
+    .map((line) => cleanText(line, max) ?? "")
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  if (text.length === 0) return null;
+  return text.length > max ? text.slice(0, max).trimEnd() : text;
+}
+
+/** Denetimler biçim işaretleri olmadan çalışır ("1." liste numarası kanıtlanacak sayı değildir). */
+function plainText(markdown: string): string {
+  return markdown
+    .replace(/^[ \t]*(?:#{1,6}|[-+*]|\d{1,2}[.)])[ \t]+/gm, "")
+    .replace(/^[ \t]*\|?[ \t:|-]*-{3,}[ \t:|-]*$/gm, "")
+    .replace(/\*|`|__/g, "");
+}
+
+/** Cümle, satır ve tablo hücresi sınırı: bir hücredeki "belirtilmemiş" komşusundaki iddiayı aklamaz. */
+const SENTENCE_SPLIT_RE = /(?<=[.!?;])\s+|\s*[\n|]\s*/;
+
+/**
+ * Tabloda her veri satırı TEK bir alıntılanan ürüne aittir: ilk hücre o ürünün başlığından
+ * alıntıdır; satırdaki sayılar ve mağaza/marka adları yalnız o ürünün olabilir (fiyatlar ürünler
+ * arasında yer değiştiremez).
+ */
+function tableRowMismatch(
+  text: string,
+  cited: readonly ResultFact[],
+  allFacts: readonly ResultFact[],
+): boolean {
+  const lines = text.split("\n").map((line) => line.trim());
+  const divider = /^\|?[\s:|-]*-{3,}[\s:|-]*$/;
+  let inTable = false;
+  for (const [index, line] of lines.entries()) {
+    if (divider.test(line) && line.includes("|")) {
+      // Baştaki "|" olmayan tablo da GFM tablosudur; başlık satırı rakam taşıyamaz.
+      if (/\d/.test(lines[index - 1] ?? "")) return true;
+      inTable = true;
+      continue;
+    }
+    if (!inTable) continue;
+    if (!line.includes("|")) {
+      inTable = false;
+      continue;
+    }
+    const cells = line
+      .replace(/^\||\|$/g, "")
+      .split("|")
+      .map((cell) => fold(plainText(cell)));
+    const name = cells[0] ?? "";
+    const owners = name.length < 3 ? [] : cited.filter((fact) => fold(fact.title).includes(name));
+    const unique = [...new Map(owners.map((fact) => [fact.id, fact])).values()];
+    const owner = unique.length === 1 ? unique[0] : undefined;
+    if (!owner) return true;
+    const numbers = new Set(
+      numericTokens(
+        `${owner.title} ${owner.price_try ?? ""} ${owner.offer_count ?? ""} ${owner.price_date ?? ""}`,
+      ),
+    );
+    for (const cell of cells.slice(1)) {
+      if (numericTokens(cell).some((token) => !numbers.has(token))) return true;
+      for (const field of ["store", "brand"] as const) {
+        const own = owner[field] === null ? null : fold(owner[field] as string);
+        if (cell !== own && allFacts.some((fact) => fact[field] && fold(fact[field]) === cell))
+          return true;
+      }
+    }
+  }
+  return false;
+}
 
 function fold(text: string): string {
   return text
@@ -226,7 +304,7 @@ function wrongSuperlative(text: string, facts: readonly ResultFact[]): boolean {
   const stores = facts
     .map((fact) => fact.store?.toLocaleLowerCase("tr-TR"))
     .filter((store): store is string => Boolean(store));
-  for (const clause of text.split(/(?<=[.!?;])\s+/)) {
+  for (const clause of text.split(SENTENCE_SPLIT_RE)) {
     const low = clause.toLocaleLowerCase("tr-TR");
     if (low.includes("mağaza") || stores.some((store) => low.includes(store))) continue;
     const quoted = [...new Set(numericTokens(clause).map(Number))].filter((n) =>
@@ -243,7 +321,7 @@ function falseAbsence(text: string, facts: readonly ResultFact[]): boolean {
   if (facts.length === 0) return false;
   const titleWords = facts.map((fact) => foldedWords(fact.title));
   const titleTokens = facts.map((fact) => numericTokens(fact.title));
-  for (const clause of text.split(/(?<=[.!?;])\s+/)) {
+  for (const clause of text.split(SENTENCE_SPLIT_RE)) {
     if (!ABSENCE_RE.test(clause) || PARTIAL_SCOPE_RE.test(clause)) continue;
     const words = foldedWords(clause);
     for (const group of MATERIAL_ALIASES) {
@@ -274,7 +352,7 @@ function forbiddenClaim(rawText: string): boolean {
   const text = rawText.toLocaleLowerCase("tr-TR");
   if (FORBIDDEN_STRONG_RE.test(text) || NONEXISTENT_SOURCE_RE.test(text)) return true;
   return text
-    .split(/(?<=[.!?;,])\s+|\s+(?:ancak|ama|fakat|oysa)\s+/i)
+    .split(/(?<=[.!?;,])\s+|\s*[\n|]\s*|\s+(?:ancak|ama|fakat|oysa)\s+/i)
     .some(
       (clause) =>
         (FORBIDDEN_TOPIC_RE.test(clause) || FORBIDDEN_INFERENCE_RE.test(clause)) &&
@@ -323,7 +401,7 @@ export function parseAnswer(raw: unknown): ChatAnswer | null {
   for (const entry of list) {
     if (typeof entry !== "object" || entry === null) return null;
     const record = entry as Record<string, unknown>;
-    const text = cleanText(record.text, PARAGRAPH_MAX + 200);
+    const text = cleanBlock(record.text, BLOCK_MAX + 200);
     const rawEvidence = Array.isArray(record.evidence) ? record.evidence : [];
     if (text === null) return null;
     const evidence = rawEvidence
@@ -348,13 +426,15 @@ function paragraphProblem(
   userNumbers: ReadonlySet<string> = new Set(),
   allFacts: readonly ResultFact[] = [],
 ) {
-  const { text } = paragraph;
-  if (text.length < PARAGRAPH_MIN || text.length > PARAGRAPH_MAX) return "length";
+  const raw = paragraph.text;
+  const max = raw.includes("\n") ? BLOCK_MAX : PARAGRAPH_MAX;
+  if (raw.length < PARAGRAPH_MIN || raw.length > max) return "length";
+  const text = plainText(raw);
   if (forbiddenClaim(text)) return "forbidden_claim";
   // Ürün kimlikleri (p1..p8) yalnız model ile sunucu arasındadır; kullanıcıya görünmez.
   if (/(?<![\p{L}\d])p[1-8](?![\p{L}\d])/u.test(text)) return "internal_id";
   if (ALL_CAPS_RE.test(text)) return "all_caps";
-  if (/https?:\/\/|www\./i.test(text)) return "url";
+  if (/https?:\/\/|www\.|\]\(|<\/?[a-z]/i.test(raw)) return "url";
   const evidence = paragraph.evidence.slice(0, ANSWER_MAX_EVIDENCE);
   if (evidence.length === 0) return "no_evidence";
   for (const item of evidence) {
@@ -368,6 +448,8 @@ function paragraphProblem(
     (e) => e.field === "price" && facts.get(e.item)?.price_approx === true,
   );
   if (citesApproxPrice && !APPROX_WORD_RE.test(text)) return "approx_price_unlabelled";
+  const cited = evidence.flatMap((e) => facts.get(e.item) ?? []);
+  if (tableRowMismatch(raw, cited, allFacts)) return "table_row_mismatch";
   if (falseAbsence(text, allFacts)) return "false_absence";
   if (wrongSuperlative(text, allFacts)) return "wrong_superlative";
   // Rakamlı her sözcük bu paragrafın bir alıntısında geçmeli (uydurma sayı/özellik engeli): sayı
@@ -420,7 +502,8 @@ export function validateAnswer(
   const rejected: string[] = [];
   for (const paragraph of parsed.paragraphs) {
     const problem = paragraphProblem(paragraph, byId, userNumbers, facts);
-    if (problem === null && kept.length < ANSWER_MAX_PARAGRAPHS) {
+    const length = kept.reduce((sum, p) => sum + p.text.length + 2, paragraph.text.length);
+    if (problem === null && kept.length < ANSWER_MAX_PARAGRAPHS && length <= ANSWER_MAX_CHARS) {
       kept.push({ ...paragraph, evidence: paragraph.evidence.slice(0, ANSWER_MAX_EVIDENCE) });
     } else rejected.push(problem ?? "limit");
   }

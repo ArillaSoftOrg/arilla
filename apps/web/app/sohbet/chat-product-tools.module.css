@@ -19,6 +19,27 @@
   cursor: pointer;
 }
 
+/* Karar 0274: kart ustu dugmeler gorselde kucuk, dokunma hedefi yine 44px. */
+.cardActions .iconButton {
+  position: relative;
+  min-width: 36px;
+  min-height: 36px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-color: transparent;
+}
+
+.cardActions .iconButton::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+
+.cardActions {
+  gap: var(--space-2);
+}
+
 .iconButton[aria-pressed="true"] {
   color: var(--save);
   border-color: var(--save);
@@ -51,19 +72,6 @@
 .editFilters:hover {
   background: var(--surface-hover);
 }
-.removeChip {
-  min-width: var(--size-touch-target);
-  min-height: var(--size-touch-target);
-  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) calc(-1 * var(--space-2))
-    var(--space-1);
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
-}
-
 .editFilters {
   text-decoration: underline;
   text-underline-offset: var(--space-1);
@@ -71,7 +79,7 @@
 
 .composerDock {
   position: sticky;
-  bottom: 0;
+  bottom: var(--kb-inset, 0px);
   z-index: var(--z-sticky);
   margin-block-start: auto;
   background: var(--paper);
@@ -267,7 +275,6 @@
 }
 
 .iconButton:focus-visible,
-.removeChip:focus-visible,
 .textButton:focus-visible,
 .editFilters:focus-visible,
 .comparison a:focus-visible,
@@ -294,4 +301,9 @@
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
+}
+
+/* Karar 0274: dugme metni asistan yazisiyla ayni sol hizada. */
+.editFilters {
+  margin-inline-start: calc(-1 * var(--space-3));
 }
