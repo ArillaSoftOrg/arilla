@@ -1,4 +1,5 @@
 import {
+  clarifyV2Mode,
   ensureTurn,
   hasChatImageConsent,
   isChatAnswerEnabled,
@@ -103,6 +104,7 @@ export async function ConversationView({
       lastSeq={last?.seq ?? 0}
       streamEnabled={isChatSseEnabled()}
       timelineEnabled={isChatResearchTimelineEnabled()}
+      adaptiveQuestions={clarifyV2Mode() === "on"}
     >
       <ChatThread
         messages={view.messages}
