@@ -52,3 +52,21 @@ doğrulaması ücretli koşu gerektirir ve ayrı onaya bağlıdır.
 - Yönlendiriciyi (0275) ayrı karar olarak bırakmak (çift karar sorunu).
 - Ayrı "need" slotları (0262'de reddedilmişti).
 - Yeni mesaj türü / migration (çoklu seçim `option` mesajının `values` alanıdır).
+
+## Gerçek model kalibrasyonu (aşama 6)
+Kriterler sonuçlardan önce `clarification/eval/real-model-criteria.md` olarak commit'lendi. Model
+`gemini-3.1-flash-lite`, tek örneklem, AI değerlendirmesi (insan etiketi yok); toplam yaklaşık 0,16 USD
+(tahmini liste fiyatı). Kümeler: A+B (32 senaryo), C ve D (yeni sorgular, düzeltmeden sonra).
+- İlk koşu: gereksiz/tekrar soru 0, atlama/devretme ihlali 0, şema hatası 0; ama belirsiz sorgularda
+  kaçırılan soru 11/19 (eşik %20 geçilmedi). Neden: kelime sayısı sürtünmesi modelin kendi `clarify`
+  dediği turları da eliyordu. Düzeltme: model `clarify` derse bu sürtünme uygulanmaz; yalnız öneri
+  (search + suggestion) turlarında eski sıkı davranış kalır, sistem soru sormaya zorlanmaz.
+- Küme C: modelin `clarify` dediği 13 sorgunun hepsinde soru soruldu; belirgin sorgularda gereksiz soru
+  yok. Hata: soru yokken "sen karar ver" devretmesi algılanmadı → düzeltildi (belirsizlik ifadeleri
+  devretme sayılmaz).
+- Küme D (son kod): gereksiz 0, tekrar 0, kaçırılan 0, devretme doğru, 21 çağrı.
+- Canlı akış (gerçek sunucu + model + Chrome, 375 px ve 1280 px): soru → cevap → ikinci aşama → atla →
+  sonuç çalışıyor; taşma yok, kartlar korunuyor. Düzeltilenler: atlama sonrası "anlayamadım" tonu,
+  mesaj+başlık çift soru, "siz" hitabı (yönerge "sen" der; D'de ölçülmedi, ayrıca canlıda denenmedi).
+- Kalan sorunlar: model hiç `multi`/`open` kullanmadı (kanıtsız); `importance` hep ~0,8; facet adı bazen
+  yanlış (ör. amaç seçeneklerine `type`); öneri turlarında model aramayı seçerse motor sormaz (bilinçli).
