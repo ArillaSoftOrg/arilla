@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LlmClient, LlmJsonRequest } from "../llm/client.ts";
 import {
   CLARIFY_V2_INSTRUCTIONS,
+  fallbackTurn,
   GeminiChatInterpreter,
   type InterpretRequest,
 } from "./interpreter.ts";
@@ -57,5 +58,25 @@ describe("GeminiChatInterpreter with CHAT_CLARIFY_V2 (decision 0283)", () => {
 
   it("keeps the instructions free of category names", () => {
     expect(CLARIFY_V2_INSTRUCTIONS).not.toMatch(/bilgisayar|telefon|mutfak|parfüm|mobilya|elbise/i);
+  });
+
+  it("does not say 'I did not understand' after a skip when the flag is on, and keeps the old text when off", () => {
+    const skipRequest: InterpretRequest = {
+      messages: [
+        { role: "user", kind: "text", text: "hediye arıyorum" },
+        { role: "assistant", kind: "clarify", text: "Kimin için?" },
+        { role: "user", kind: "skip", text: "" },
+      ],
+      currentIntent: null,
+      pendingQuestion: { id: "recipient", title: "Kimin için?" },
+      clarifyCount: 1,
+      input: { kind: "skip", questionId: "recipient" },
+    };
+    vi.stubEnv("CHAT_CLARIFY_V2", "on");
+    const on = fallbackTurn(skipRequest);
+    expect(on.action === "search" && on.message).toMatch(/^Tamam, elimdekilerle/);
+    vi.stubEnv("CHAT_CLARIFY_V2", "");
+    const off = fallbackTurn(skipRequest);
+    expect(off.action === "search" && off.message).toMatch(/^Mesajını tam anlayamadım/);
   });
 });

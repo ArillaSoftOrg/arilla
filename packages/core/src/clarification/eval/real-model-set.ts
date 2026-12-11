@@ -30,7 +30,7 @@ export type RealStep =
 
 export interface RealScenario {
   id: string;
-  set: "A" | "B" | "C";
+  set: "A" | "B" | "C" | "D";
   profile?: "polluted";
   steps: readonly RealStep[];
 }
@@ -448,5 +448,79 @@ export const REAL_SCENARIOS: readonly RealScenario[] = [
     id: "c-student-new",
     set: "C",
     steps: [text("lise son sınıf öğrencisi için bir şey lazım", ask()), pick(0, either())],
+  },
+
+  // ------------------------------ Kume D ------------------------------
+  // Son kodla (duzeltmeler + "sen" hitabi) yeni sorgular; beklentiler sonuclardan once yazildi.
+  { id: "d-handover-first", set: "D", steps: [text("bana bir hediye öner, sen seç", noask)] },
+  {
+    id: "d-kids-room",
+    set: "D",
+    steps: [text("çocuk odası için bir şeyler lazım", ask()), pick(0, either())],
+  },
+  {
+    id: "d-monitor",
+    set: "D",
+    steps: [
+      text("ofis için monitör", either(["size", "use_case", "budget", "type", "feature"])),
+      pick(0, either()),
+    ],
+  },
+  { id: "d-ipad", set: "D", steps: [text("iPad Air 5. nesil 64 GB", noask)] },
+  {
+    id: "d-summer-vague",
+    set: "D",
+    steps: [
+      text("yazlık için bir şeyler lazım", ask()),
+      { t: "custom", text: "plaj için, çocuklarla gideceğiz", exp: either() },
+    ],
+  },
+  {
+    id: "d-gym",
+    set: "D",
+    steps: [
+      text("spor salonu için bir şeyler", ask()),
+      pick(0, either()),
+      { t: "any", exp: noask },
+    ],
+  },
+  {
+    id: "d-mothers-day",
+    set: "D",
+    steps: [
+      text(
+        "anneler günü hediyesi",
+        either(["budget", "type", "style", "use_case"], ["recipient", "occasion"]),
+      ),
+    ],
+  },
+  { id: "d-cheap-laptop", set: "D", steps: [text("ucuz ve iyi bir laptop", either())] },
+  { id: "d-toy", set: "D", steps: [text("pilli oyuncak araba 3 yaş için", either())] },
+  {
+    id: "d-book",
+    set: "D",
+    steps: [text("kitap", either(["type", "genre", "use_case", "style"])), pick(0, either())],
+  },
+  { id: "d-curtain", set: "D", steps: [text("yeni evime perde", either()), pick(0, either())] },
+  {
+    id: "d-specific-speaker",
+    set: "D",
+    steps: [text("bluetooth hoparlör, 2000 TL altı, suya dayanıklı", noask)],
+  },
+  {
+    id: "d-uncertain-gift",
+    set: "D",
+    steps: [
+      text(
+        "ne alacağımdan emin değilim, arkadaşıma doğum günü için bir şey",
+        ask(undefined, ["occasion", "recipient"]),
+      ),
+      pick(0, either()),
+    ],
+  },
+  {
+    id: "d-back-pain",
+    set: "D",
+    steps: [text("sırt ağrım için bir şey", ask()), pick(0, either())],
   },
 ];

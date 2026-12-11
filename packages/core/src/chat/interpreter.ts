@@ -155,6 +155,7 @@ export const CLARIFY_V2_INSTRUCTIONS = [
   'Soru sorarken (clarify.question ya da suggested_question) şu alanları ver: facet = sorunun neyi netleştirdiğini anlatan kısa, küçük harfli snake_case ad (sabit liste yok; örneğin type, use_case, style, recipient, occasion ya da sorunun doğru adı); mode = "single" (tek seçim) ya da "multi" (birden fazla seçenek birlikte geçerli olabiliyorsa); importance = bu cevabın doğru ürüne ulaşmayı ne kadar değiştirdiği (0-1).',
   'Her seçeneğe share ver: o seçeneğin ilgili ürün/kullanıcı dağılımındaki tahmini payı (0-1; bilmiyorsan eşit ver). Seçeneklerden biri "fark etmez" ya da "sen seç" anlamındaysa any=true, değilse any=false. Mümkünse (en çok seçenek sayısı sınırı içinde) böyle bir seçenek ekle; kullanıcı kararı sana bırakabilmeli.',
   'Bütçe: fiyat aralığı sonuçları belirgin biçimde ayırıyorsa (ve kullanıcı bütçe söylemediyse) facet="budget" ile Türkiye pazarındaki gerçekçi TL aralıklarını kendin yaz (3-4 seçenek, artan ve yuvarlak tutarlar, her etikette tutar bulunsun, örneğin "20.000 TL altı", "20.000 - 40.000 TL"); katalog fiyat dağılımı sana verilmez. Bu satır, yukarıdaki "bütçe sorma" kuralının yerine geçer.',
+  'Kullanıcıya her zaman "sen" diye hitap et ("siz" ve "-sınız" kullanma); soru ve seçenek metinleri kısa, doğal Türkçe olsun.',
   "clarify turunda message alanı soruyu tekrar etmeyen, tek kısa bir giriş cümlesi olsun (asıl soru question.title içindedir); message ile title aynı soruyu iki kez sormasın.",
   "Konuşmada zaten cevaplanmış, atlanmış ya da kullanıcının metinde söylediği bilgiyi ASLA tekrar sorma. Kullanıcı bir soruyu cevapladıktan sonra, sonuçları anlamlı biçimde daha da ayıran TEK bir sonraki soru varsa (örneğin tür seçildi ama amaç ya da alt tür hâlâ belirsiz) onu öner; yoksa soru verme. Her turda en çok bir soru; yeterli bilgi varsa hiç sorma.",
 ].join("\n");
@@ -798,8 +799,12 @@ export function fallbackTurn(request: InterpretRequest): ModelTurn {
     .find(
       (message) => message.role === "user" && message.kind === "text" && message.text !== "",
     )?.text;
-  const notice =
-    "Mesajını tam anlayamadım, yazdıklarınla doğrudan aradım. Birkaç ayrıntı eklersen daha isabetli daraltabilirim.";
+  // Karar 0283 (`CHAT_CLARIFY_V2` acikken): atlama ya da soru tavani sonrasi "mesaji anlayamadim"
+  // yanlis tonda; kullanici anlasildi, yalnizca daha fazla soru sorulmuyor. Bayrak kapaliyken metin ayni.
+  const settled = clarifyV2Mode() !== "off" && (input.kind === "skip" || input.kind === "option");
+  const notice = settled
+    ? "Tamam, elimdekilerle arıyorum. Birkaç ayrıntı eklersen daha isabetli daraltabilirim."
+    : "Mesajını tam anlayamadım, yazdıklarınla doğrudan aradım. Birkaç ayrıntı eklersen daha isabetli daraltabilirim.";
 
   const patch: SearchIntentPatch = { reset: false, clear: false, remove: [] };
   const baseQuery = currentIntent?.query ?? priorUserText ?? "";

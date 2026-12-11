@@ -102,7 +102,7 @@ export async function ConversationView({
       questionRepeats={
         last?.content === question?.title ||
         // Uyarlanabilir soruda model mesajı zaten bir soruysa kart başlığı onu ikinci kez sormaz.
-        (clarifyV2Mode() === "on" && (last?.content ?? "").trim().endsWith("?"))
+        (clarifyV2Mode() === "on" && (last?.content ?? "").includes("?"))
       }
       lastUserText={lastUser?.content ?? view.title}
       lastSeq={last?.seq ?? 0}
