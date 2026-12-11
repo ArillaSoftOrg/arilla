@@ -1095,3 +1095,19 @@
     display: none;
   }
 }
+
+/* Kutuphane dugmesi fotografin ustunde diger cubuk yazilariyla ayni renkte; acilan
+   panel kendi tema yuzeyini kullanir (yalniz tetikleyici hedeflenir). */
+.header[data-appearance="mobileHeroOverlay"] .librarySlot > div > button {
+  color: var(--on-media);
+  text-shadow: 0 1px 14px var(--media-scrim);
+}
+
+.header[data-appearance="mobileHeroOverlay"] .librarySlot > div > button:hover {
+  background: color-mix(in srgb, var(--on-media) 14%, transparent);
+}
+
+.header[data-appearance="mobileHeroOverlay"] .librarySlot > div > button:focus-visible {
+  outline: 2px solid var(--on-media);
+  outline-offset: 3px;
+}

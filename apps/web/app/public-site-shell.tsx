@@ -168,7 +168,12 @@ export async function PublicSiteShell({
             />
           ) : undefined
         }
-        themeControl={<ThemeToggleControl initialTheme={initialTheme} />}
+        themeControl={
+          // Ana sayfanin fotograf hero'sunda tema dugmesi yok; diger sayfalarda durur.
+          headerAppearance === "mobileHeroOverlay" ? undefined : (
+            <ThemeToggleControl initialTheme={initialTheme} />
+          )
+        }
         themeControlLabel={HOME_COPY.themeToggleLabel}
         utilityLink={
           user?.role === "admin" ? { label: "Yönetim paneli", href: "/yonetim" } : undefined
