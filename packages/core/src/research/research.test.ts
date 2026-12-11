@@ -309,6 +309,18 @@ describe("gizlilik ve bütçe", () => {
     ]);
   });
 
+  it("model kodları kişisel veri sayılmaz; kimlik/IBAN model koduyla birlikte de engellenir (0279)", () => {
+    const rewritten =
+      "Dyson V8 Absolute ve Philips 3000 Serisi XC3131 dikey şarjlı süpürgelerinin emiş gücü, batarya ömrü, filtreleme ve kullanım kolaylığı açısından karşılaştırması";
+    expect(isResearchable(rewritten)).toBe(true);
+    expect(isResearchable("Sony WH-1000XM5 mi WH-1000XM4 mü?")).toBe(true);
+    expect(isResearchable("Sony WH-1000XM5 mi WH-1000XM4 mü? tc 123 456 789 01")).toBe(false);
+    expect(isResearchable(`${rewritten} iban TR33 0006 1005 1978 6457 8413 26`)).toBe(false);
+    expect(safeQueries(["philips xc3131 emiş gücü", "philips xc3131 seri no 123456"])).toEqual([
+      "philips xc3131 emiş gücü",
+    ]);
+  });
+
   it("günlük tavan aşılacaksa ayrılmaz; gün değişince sıfırlanır", () => {
     let day = "2026-12-11T10:00:00Z";
     const ledger = memoryLedger({ day: "", spent: 0 }, 100, () => new Date(day));
