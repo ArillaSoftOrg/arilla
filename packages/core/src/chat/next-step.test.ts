@@ -235,6 +235,37 @@ describe("decideNextStep (decision 0283)", () => {
     expect(vetoed.ask).toBe(false);
   });
 
+  it("uses a sane model budget question instead of the catalog bands", () => {
+    const modelBudget: ClarifyQuestion = {
+      ...question("budget", "20.000 TL altı", "20.000 - 40.000 TL", "40.000 TL üstü"),
+      importance: 0.9,
+    };
+    const turn = search("şey", {
+      suggestedQuestion: { facet: "budget", question: modelBudget },
+    });
+    const step = decideNextStep({ turn, request: request("şey"), profile, ledger: none });
+    expect(step.ask).toBe(true);
+    if (step.ask) {
+      expect(step.source).toBe("intent_model");
+      expect(step.turn.action === "clarify" && step.turn.question.options[0]?.label).toBe(
+        "20.000 TL altı",
+      );
+    }
+  });
+
+  it("drops a model budget question that has no usable amounts, and untrusted catalog bands", () => {
+    const bad: ClarifyQuestion = question("budget", "Ucuz", "Orta", "Pahalı");
+    const turn = search("şey", { suggestedQuestion: { facet: "budget", question: bad } });
+    const untrusted = { ...profile, productCount: 100 };
+    const step = decideNextStep({
+      turn,
+      request: request("şey"),
+      profile: untrusted,
+      ledger: none,
+    });
+    expect(step.ask).toBe(false);
+  });
+
   it("leaves answer turns alone", () => {
     const turn: ModelTurn = { action: "answer", message: "x", answer: {} };
     expect(decideNextStep({ turn, request: request("x"), profile, ledger: none }).turn).toBe(turn);

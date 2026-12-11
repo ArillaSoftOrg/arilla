@@ -16,6 +16,7 @@ import {
   isRepeatQuestion,
   type Ledger,
 } from "../clarification/ledger.ts";
+import { budgetTrust, isSaneBudgetQuestion } from "../clarification/options.ts";
 import {
   type CandidateQuestion,
   decideClarification,
@@ -219,6 +220,16 @@ export function decideNextStep(input: NextStepInput): NextStep {
     const facet = canonicalFacet(candidate.facet);
     // Karti olusturulamayan katalog sorusu sorulamaz; yalniz yonlendirici acik uclu soru sorabilir.
     if (card === null && candidate.source !== "director") return;
+    // Karar 0283: butce soruları dogrulanir. Modelin bandi makul degilse sorulmaz; katalog bandi
+    // yalniz profil guvenilirse (ve model gecerli bir butce sorusu vermediyse) sorulur.
+    if (facet === "budget" && card !== null) {
+      if (candidate.source === "facet") {
+        if (!profile || !budgetTrust(profile).trusted) return;
+        if (pool.some((c) => c.facet === "budget" && c.source !== "facet")) return;
+      } else if (!isSaneBudgetQuestion(card)) {
+        return;
+      }
+    }
     if (
       isRepeatQuestion(
         ledger,
@@ -231,7 +242,16 @@ export function decideNextStep(input: NextStepInput): NextStep {
     }
     const existing = pool.findIndex((c) => canonicalFacet(c.facet) === facet);
     const value = (c: CandidateQuestion) => c.relevance;
-    if (existing >= 0 && value(pool[existing] as CandidateQuestion) >= value(candidate)) return;
+    // Gecerli bir model butce sorusu, katalog bandinin yerini alir (puan karsilastirmasi olmadan).
+    const replacesCatalogBudget =
+      facet === "budget" && candidate.source !== "facet" && pool[existing]?.source === "facet";
+    if (
+      existing >= 0 &&
+      !replacesCatalogBudget &&
+      value(pool[existing] as CandidateQuestion) >= value(candidate)
+    ) {
+      return;
+    }
     if (existing >= 0) pool.splice(existing, 1);
     pool.push({ ...candidate, facet });
     cards.set(`${candidate.source}:${facet}`, card);
