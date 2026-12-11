@@ -98,6 +98,10 @@ export const CHAT_COPY = {
   summary: (products: number) => `${products.toLocaleString("tr-TR")} ürün`,
   newReply: "Yeni yanıt ↓",
   priceMissing: "Fiyat bilgisi yok",
+  /** Karar 0282: rozet yalnızca veri kaynağının doğrulandığını söyler; kalite garantisi değildir. */
+  sellerVerified: "Doğrulanmış veri kaynağı",
+  sellerVerifiedHelp:
+    "Bu bilgi, doğrulanmış bir veri kaynağından geliyor. Ürün ya da satıcı kalitesi için güvence anlamına gelmez.",
   explainChip: "Farkları açıkla",
   explainChipMessage: "Bu ürünlerin farkları neler, hangisi daha uygun?",
   answerBasisSuffix: "sekmesindeki ilk 8 ürüne göre yazıldı",

@@ -31,6 +31,8 @@
   /* Kontrol siniri, WCAG 1.4.11 icin >= 3:1 (--surface-hover uzerinde 3.10:1). */
   --line-strong: #858585;
   --save: #1f6f4a;
+  /* Dogrulanmis veri kaynagi rozeti (karar 0282); metin degil simge rengi, >= 3:1. */
+  --verified: #1d6fd1;
   --on-save: #ffffff;
   --warning: #8a5300;
   --alert: #a8321f;
@@ -225,6 +227,7 @@
     --line: #2a2e33;
     --line-strong: #737982;
     --save: #4fbf8b;
+    --verified: #5aa2f2;
     --brand-label: color-mix(in srgb, var(--brand) 40%, var(--ink));
     --on-save: #0e0f11;
     --warning: #e2a64a;
@@ -261,6 +264,7 @@
   --line: #2a2e33;
   --line-strong: #737982;
   --save: #4fbf8b;
+  --verified: #5aa2f2;
   --brand-label: color-mix(in srgb, var(--brand) 40%, var(--ink));
   --on-save: #0e0f11;
   --warning: #e2a64a;

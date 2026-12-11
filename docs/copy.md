@@ -1196,3 +1196,10 @@ Metinler `apps/web/app/sohbet/research-copy.ts` içindedir.
 ## Araştırma gizlilik notu (karar 0279)
 
 - Gizlilik süzgeci araştırmayı durdurursa: "Bu isteği kişisel veri içerebileceği için ayrıntılı araştırmaya gönderemedim. Telefon, kimlik, IBAN ya da seri numarası gibi bilgileri çıkarıp yalnızca ürün adlarıyla yeniden yazarsan bakarım." İçerik tekrarlanmaz.
+
+## Sohbet ürün kartı doğrulama rozeti (karar 0282)
+
+| Anahtar | Metin |
+| --- | --- |
+| `chat.seller_verified` | Doğrulanmış veri kaynağı |
+| `chat.seller_verified_help` | Bu bilgi, doğrulanmış bir veri kaynağından geliyor. Ürün ya da satıcı kalitesi için güvence anlamına gelmez. |

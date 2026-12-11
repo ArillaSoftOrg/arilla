@@ -1,4 +1,4 @@
-import { findResearchProducts, type ResearchRunView } from "@arilla/core";
+import { displayTitleMap, findResearchProducts, type ResearchRunView } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
 import { ProductCard } from "@arilla/ui";
 import { Suspense } from "react";
@@ -50,6 +50,7 @@ async function CatalogMatches({
     empty.filter((m) => m.overBudget).map((m) => m.entity),
   );
   if (items.length === 0 && notes.length === 0) return null;
+  const titles = displayTitleMap(items);
   return (
     <section className={styles.researchSection}>
       {items.length > 0 ? (
@@ -61,6 +62,7 @@ async function CatalogMatches({
                 <ProductCard
                   href={`/urun/${item.slug}`}
                   title={item.title}
+                  displayTitle={titles.get(item.productId)}
                   imageUrl={item.primaryImageUrl}
                   brand={item.brandName}
                   imageLoading="lazy"

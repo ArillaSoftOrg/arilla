@@ -1,4 +1,5 @@
 import {
+  displayTitleMap,
   type ForeignPrice,
   formatMinorWithCurrency,
   isAliExpressImageVariantsEnabled,
@@ -131,6 +132,7 @@ export function ResultGrid({
 }) {
   // Karar 0167: bayrak istek başına sunucuda okunur (varsayılan kapalı).
   const aliexpressVariants = isAliExpressImageVariantsEnabled();
+  const titles = displayTitleMap(items);
   const showFxCredit = items.some((item) => item.foreignPrice?.fxSource === "exchangerate_dev");
   return (
     <>
@@ -141,6 +143,8 @@ export function ResultGrid({
             <ProductCard
               href={`/urun/${item.slug}`}
               title={item.title}
+              displayTitle={titles.get(item.productId)}
+              quiet
               brand={item.brandName ?? null}
               imageUrl={item.primaryImageUrl}
               imageLoading={index < EAGER_IMAGE_COUNT ? "eager" : "lazy"}

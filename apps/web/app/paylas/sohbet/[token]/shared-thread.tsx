@@ -1,6 +1,7 @@
 import {
   CHAT_RESULT_LIMIT,
   type ChatMessageView,
+  displayTitleMap,
   isAliExpressImageVariantsEnabled,
   type SearchIntent,
   searchByIntent,
@@ -74,6 +75,7 @@ async function SharedResults({ intent, headingId }: { intent: SearchIntent; head
   }
   if (items.length === 0) return <p className={styles.resultsNote}>{COPY.noResults}</p>;
   const aliexpressVariants = isAliExpressImageVariantsEnabled();
+  const titles = displayTitleMap(items);
   return (
     <section className={styles.results} aria-labelledby={headingId}>
       <VisuallyHidden as="h3" id={headingId}>
@@ -85,11 +87,13 @@ async function SharedResults({ intent, headingId }: { intent: SearchIntent; head
             <ProductCard
               href={`/urun/${item.slug}`}
               title={item.title}
+              displayTitle={titles.get(item.productId)}
               brand={item.brandName}
               imageUrl={item.primaryImageUrl}
               imageLoading={index < 4 ? "eager" : "lazy"}
               aliexpressVariants={aliexpressVariants}
               smartMedia
+              quiet
               {...cardPriceProps(item)}
             />
           </li>

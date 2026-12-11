@@ -1,5 +1,6 @@
 import {
   buildComparisonView,
+  displayTitleMap,
   isAliExpressImageVariantsEnabled,
   isSafeCompareEnabled,
   type SearchResultItem,
@@ -33,6 +34,7 @@ export async function ChatAnswerCards({
   if (!items || items.length === 0) return null;
   const labelId = `sohbet-cevap-urunleri-${seq}`;
   const aliexpressVariants = isAliExpressImageVariantsEnabled();
+  const titles = displayTitleMap(items);
   // Karar 0268: cevap 2–3 ürüne dayanıyorsa aynı snapshot'tan karşılaştırma ayrıntısı eklenir.
   const comparison = isSafeCompareEnabled() ? buildComparisonView(items, question ?? "") : null;
   return (
@@ -48,6 +50,7 @@ export async function ChatAnswerCards({
               <ProductCard
                 href={`/urun/${item.slug}`}
                 title={item.title}
+                displayTitle={titles.get(item.productId)}
                 brand={item.brandName}
                 imageUrl={item.primaryImageUrl}
                 imageSizes={ANSWER_CARD_IMAGE_SIZES}
