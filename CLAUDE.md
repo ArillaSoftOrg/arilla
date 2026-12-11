@@ -22,7 +22,7 @@ Detay: `docs/architecture.md`. Terimlerin tanımı: `docs/glossary.md`.
 ## Mimari sınır — en önemli kural
 
 TypeScript tarafı ile Python tarafı **birbirini asla çağırmaz.** Aralarındaki tek
-iletişim kanalı PostgreSQL ve kuyruktur (Redis kuyruğu; karar 0107, 0279).
+iletişim kanalı PostgreSQL ve kuyruktur (Redis kuyruğu; karar 0107, 0281).
 
 - Python: kuyruktan iş alır, veritabanına yazar. Herkese açık hiçbir HTTP
   endpoint'i sunmaz.

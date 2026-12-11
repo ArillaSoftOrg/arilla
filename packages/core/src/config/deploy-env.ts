@@ -2,7 +2,7 @@
  * Dagitim ortami tespiti (docs/decisions/0109). Uretim kapilari (https zorunlu,
  * TLS Redis, pazarlama gonderimi, internet arama onayi, guvenlik basliklari)
  * ortamin acikca bildirilmesine baglidir; kapilar sessizce kapanmasin diye
- * ortam `DEPLOY_ENV` ile verilir (Vercel degiskenleri karar 0279 ile silindi).
+ * ortam `DEPLOY_ENV` ile verilir (Vercel degiskenleri karar 0281 ile silindi).
  *
  * - `DEPLOY_ENV=production`: uretim.
  * - Digerleri (bos, `staging`, `development`, `preview`): uretim DEGIL.

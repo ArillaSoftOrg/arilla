@@ -6,13 +6,13 @@
 | --- | --- | --- |
 | `local` | Docker Compose: Postgres, Redis, MinIO | Örnek feed, birkaç bin ürün |
 | `staging` | Üretimin küçük kopyası (kalıcı ortam henüz YOK; migration için geçici yan instance, karar 0148) | Gerçek feed'lerin alt kümesi |
-| `production` | Hostinger VPS: Caddy, web, Postgres, Redis, worker, cron (Docker Compose; karar 0109, 0279) | Tam katalog |
+| `production` | Hostinger VPS: Caddy, web, Postgres, Redis, worker, cron (Docker Compose; karar 0109, 0281) | Tam katalog |
 
 Migration'lar staging'de çalışmadan production'a gitmez. Kalıcı staging kurulana kadar bu,
 üretimin en son yedeğinden açılan **geçici, ağsız yan instance**ta `pg-staging-verify` ile yapılır
 (karar 0148, "Staging doğrulaması" bölümü). CI'daki migration işleri bunun yerine geçmez.
 
-Karar 0109, 0279: uygulama kendi sunucumuzda çalışır; Vercel ve Supabase
+Karar 0109, 0281: uygulama kendi sunucumuzda çalışır; Vercel ve Supabase
 bağlantıları kaldırıldı (kod, paketler, yapılandırma). Redis için Upstash
 kullanılabilir (`REDIS_URL`, bağımlılık değil, bağlantı dizesidir). Ayrıntı:
 aşağıda "VPS (Hostinger KVM 4)".
@@ -174,7 +174,7 @@ docker run --rm --network <data-agi> \
 | `DATABASE_POOL_MAX` | VPS'te uzun ömürlü süreç: 10–15 (varsayılan 3 serverless içindir). |
 | `APP_URL` | Üretimde zorunlu, https; derleme ve çalışma zamanında. |
 
-`VERCEL*` değişkenleri okunmaz (karar 0279). `DATABASE_URL` doğrudan PostgreSQL
+`VERCEL*` değişkenleri okunmaz (karar 0281). `DATABASE_URL` doğrudan PostgreSQL
 adresidir (`sslmode` gerekmez, iç ağ); pooler (PgBouncer) şimdilik yok.
 
 ### Sağlık uçları
@@ -626,7 +626,7 @@ ayarlanmaz.
 
 ## Veritabanı erişim yüzeyi (tarihsel: Supabase)
 
-> Karar 0279: Supabase bağlantısı kaldırıldı; veritabanı kendi sunucumuzdaki
+> Karar 0281: Supabase bağlantısı kaldırıldı; veritabanı kendi sunucumuzdaki
 > PostgreSQL'dir ve `anon`/`authenticated` rolleri yoktur (Data API yoktur). Bu
 > bölüm eski Supabase kontrolünün kaydıdır; 0042 migration'ı rolleri olmayan
 > veritabanlarında bir şey yapmaz.
@@ -2598,7 +2598,7 @@ anahtar uydurulmaz, depoya yazılmaz.
 - Veri saklama: **2 ay**; Google sinyalleri: **kapalı**; reklam ürünü
   bağlantısı yok.
 
-**2. Raporlama erişimi — servis hesabı anahtarı (karar 0088, 0279):**
+**2. Raporlama erişimi — servis hesabı anahtarı (karar 0088, 0281):**
 
 Federe kimlik (Vercel OIDC → Google STS) kaldırıldı: bu ortamda OIDC belirteci
 sağlayıcısı yoktur. Servis hesabı JSON anahtarı kullanılır (aşağıda 2b).

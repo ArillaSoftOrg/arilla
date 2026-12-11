@@ -1,5 +1,5 @@
 /**
- * Link çözümleme işinin kuyruğa bırakılması (docs/decisions/0107, 0279).
+ * Link çözümleme işinin kuyruğa bırakılması (docs/decisions/0107, 0281).
  *
  * Durumun tek doğrusu PostgreSQL'deki `link_resolution_request` satırıdır, kuyruk
  * yalnızca "çalış" sinyalidir: `queue:link_resolution` listesine LPUSH; Python

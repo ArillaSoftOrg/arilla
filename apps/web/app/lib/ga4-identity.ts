@@ -1,7 +1,7 @@
 import type { Ga4Transport } from "@arilla/core";
 
 /**
- * Karar 0088, 0279: GA4 Data API için sunucu taşıyıcısı. YALNIZCA sunucu
+ * Karar 0088, 0281: GA4 Data API için sunucu taşıyıcısı. YALNIZCA sunucu
  * (yalnızca yönetim server component'leri içe aktarır).
  *
  * Çalışma ortamı kimliği (OIDC) sağlayıcısı yoktur: kendi sunucumuzda GA4

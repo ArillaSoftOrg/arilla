@@ -1,5 +1,5 @@
 /**
- * Link çözümleme kuyruğu taşıma katmanı (karar 0107, 0279): mesaj içeriği ve
+ * Link çözümleme kuyruğu taşıma katmanı (karar 0107, 0281): mesaj içeriği ve
  * hata sınıflandırması. Ağ ve Redis yok.
  */
 import { readFileSync } from "node:fs";

@@ -7,7 +7,7 @@ describe("isProductionDeploy()", () => {
     expect(isProductionDeploy({ DEPLOY_ENV: " production " })).toBe(true);
   });
 
-  it("artik taninmayan VERCEL_ENV=production uretim sayilmaz (karar 0279)", () => {
+  it("artik taninmayan VERCEL_ENV=production uretim sayilmaz (karar 0281)", () => {
     expect(isProductionDeploy({ VERCEL_ENV: "production" })).toBe(false);
   });
 

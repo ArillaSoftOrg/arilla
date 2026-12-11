@@ -125,7 +125,7 @@ echo "$cfg" | grep -q '^pg_nets=data$' && echo "$cfg" | grep -q '^redis_nets=dat
 echo "$cfg" | grep -q '^cron_nets=data$' && pass "cron yalniz data aginda" || fail "cron baska aga bagli"
 echo "$cfg" | grep -q '^owner_in_web=false$' && echo "$cfg" | grep -q '^owner_in_cron=false$' && pass "sahip kimligi web/cron'da yok" || fail "sahip kimligi web/cron'da"
 
-# Zamanlayici tablosu: bu dosya cron isleri icin tek kaynaktir (karar 0279).
+# Zamanlayici tablosu: bu dosya cron isleri icin tek kaynaktir (karar 0281).
 node -e '
   const t=require("fs").readFileSync(process.argv[1]+"/infra/vps/cron/crontab","utf8").split(/\r?\n/)
     .filter(l=>l&&!l.startsWith("#")).map(l=>l.trim().split(/\s+/));

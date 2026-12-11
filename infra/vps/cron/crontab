@@ -1,4 +1,4 @@
-# Zamanlayici (UTC). Cron isleri icin tek kaynak bu dosyadir (karar 0279): 4
+# Zamanlayici (UTC). Cron isleri icin tek kaynak bu dosyadir (karar 0281): 4
 # gunluk is ve 15 dk'lik iki is. Tablonun beklenen islerle uyumu
 # infra/vps/bin/smoke-local.sh tarafindan denetlenir.
 #

@@ -1,5 +1,5 @@
 /**
- * Karar 0107, 0279: `enqueueLinkResolution` kuyruk satır davranışı - gerçek
+ * Karar 0107, 0281: `enqueueLinkResolution` kuyruk satır davranışı - gerçek
  * Postgres, sahte kuyruk. Redis gerekmez.
  */
 import type { Database } from "@arilla/db";

@@ -144,7 +144,7 @@ export async function enqueueLinkResolution(
   }
 
   try {
-    // Kuyruk Redis listesidir (karar 0107, 0279).
+    // Kuyruk Redis listesidir (karar 0107, 0281).
     await publishLinkResolution(created.id, options.queue);
   } catch (error) {
     // Satır 'queued' kalırsa hiçbir tüketici onu almaz; 'failed' işaretlenir

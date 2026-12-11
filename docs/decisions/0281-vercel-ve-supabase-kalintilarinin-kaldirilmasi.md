@@ -1,4 +1,4 @@
-# 0279 — Vercel ve Supabase kalıntılarının kaldırılması
+# 0281 — Vercel ve Supabase kalıntılarının kaldırılması
 
 ## Karar
 
