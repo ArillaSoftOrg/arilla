@@ -10,7 +10,13 @@ export type LedgerEvent =
   /** Asistan bir soru sordu; facet bilinmiyorsa `null` (acik uclu ya da eski kayit). */
   | { type: "asked"; facet: string | null }
   /** Kullanici bekleyen soruyu cevapladi: secenek, serbest metin ya da atlama. */
-  | { type: "answer"; kind: "option" | "text" | "skip"; text: string }
+  | {
+      type: "answer";
+      kind: "option" | "text" | "skip";
+      text: string;
+      /** Secilen secenek "fark etmez / sen sec" (`any`) idi: kesin devretme, metin taramasi gerekmez. */
+      delegate?: boolean;
+    }
   /** Konu degisti: onceki konunun tercihleri yeni konuya tasinmaz. */
   | { type: "topic_reset" };
 
@@ -92,7 +98,7 @@ export function applyLedgerEvent(ledger: Ledger, event: LedgerEvent): Ledger {
   next.pending = null;
   if (!facet) return next;
   if (event.kind === "skip") add(next.skipped, facet);
-  else if (isDelegation(event.text)) add(next.delegated, facet);
+  else if (event.delegate === true || isDelegation(event.text)) add(next.delegated, facet);
   else add(next.answered, facet);
   return next;
 }

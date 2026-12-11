@@ -71,3 +71,24 @@ describe("ledger events from messages", () => {
     expect(ledger.skipped).toEqual([]);
   });
 });
+
+describe("delegation through an explicit 'any' option", () => {
+  it("settles the facet as delegated even when the label is unusual", () => {
+    const ledger = buildLedger(
+      ledgerEventsFromMessages([
+        {
+          role: "assistant",
+          kind: "clarify",
+          question: {
+            id: "q",
+            facet: "type",
+            options: [{ value: "a" }, { value: "x", any: true }],
+          },
+        },
+        { role: "user", kind: "option", content: "Hepsi iyi", value: "x" },
+      ]),
+    );
+    expect(ledger.delegated).toEqual(["type"]);
+    expect(ledger.answered).toEqual([]);
+  });
+});

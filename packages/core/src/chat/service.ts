@@ -93,6 +93,7 @@ import {
 } from "./config.ts";
 import {
   CHAT_LIMITS,
+  type ClarifyOption,
   type ClarifyQuestion,
   cleanText,
   type ModelTurn,
@@ -146,7 +147,8 @@ import { type ChatViewTab, factSortFor, parseViewTab, resolveViewTab } from "./v
 
 export type ChatInputRequest =
   | { kind: "text"; text: string }
-  | { kind: "option"; questionId: string; value: string }
+  /** `values`: karar 0283, yalniz `mode: "multi"` sorusunda birden fazla secim (>= 2). */
+  | { kind: "option"; questionId: string; value: string; values?: readonly string[] }
   | { kind: "skip"; questionId: string };
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
@@ -736,14 +738,16 @@ async function submitInTx(
     if (viewTab) payload = { ...(payload ?? {}), viewTab };
   } else if (request.kind === "option") {
     // Gecerli secenek sunucuda dogrulanir: istemci etiket ya da deger uyduramaz.
-    const option =
-      pending && pending.id === request.questionId
-        ? pending.options.find((candidate) => candidate.value === request.value)
-        : undefined;
-    if (!option || !pending) return { status: "invalid_option" };
+    const picked =
+      pending && pending.id === request.questionId ? selectedOptions(pending, request) : null;
+    if (!picked || !pending) return { status: "invalid_option" };
     kind = "option";
-    content = option.label;
-    payload = { questionId: pending.id, value: option.value };
+    content = picked.map((option) => option.label).join(", ");
+    payload = {
+      questionId: pending.id,
+      value: picked[0]?.value ?? "",
+      ...(picked.length > 1 ? { values: picked.map((option) => option.value) } : {}),
+    };
   } else {
     if (!pending || pending.id !== request.questionId) return { status: "invalid_option" };
     kind = "skip";
@@ -792,6 +796,28 @@ async function submitInTx(
     .set({ messageCount: seq, lastMessageAt: sql`now()`, updatedAt: sql`now()` })
     .where(eq(conversation.id, row.id));
   return { status: "queued", seq };
+}
+
+/**
+ * Karar 0283: secilen secenekler, sunucuda soruya karsi dogrulanir. Tek secim her soruda gecerli;
+ * `values` yalniz `multi` sorusunda, tekrarsiz ve soruda var olan degerlerle. "Fark etmez"
+ * (`any`) secenegi secilirse digerleri atilir: karar yapay zekaya birakilmistir.
+ */
+export function selectedOptions(
+  question: ClarifyQuestion,
+  request: { value: string; values?: readonly string[] },
+): ClarifyOption[] | null {
+  const wanted = request.values && request.values.length > 0 ? request.values : [request.value];
+  if (wanted.length > 1 && question.mode !== "multi") return null;
+  if (new Set(wanted).size !== wanted.length) return null;
+  const picked: ClarifyOption[] = [];
+  for (const value of wanted) {
+    const option = question.options.find((candidate) => candidate.value === value);
+    if (!option) return null;
+    picked.push(option);
+  }
+  const any = picked.find((option) => option.any);
+  return any ? [any] : picked;
 }
 
 export type RestoreSearchResult =

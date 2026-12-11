@@ -8,11 +8,21 @@
 import type { LedgerEvent } from "./ledger.ts";
 
 export type LedgerMessage =
-  | { role: "user"; kind: "text" | "option" | "skip"; content: string }
+  | {
+      role: "user";
+      kind: "text" | "option" | "skip";
+      content: string;
+      /** `option` icin secilen degerin kimligi. */
+      value?: string | null;
+    }
   | {
       role: "assistant";
       kind: "clarify";
-      question: { id: string; facet?: string | null } | null;
+      question: {
+        id: string;
+        facet?: string | null;
+        options?: readonly { value: string; any?: boolean }[];
+      } | null;
     }
   | {
       role: "assistant";
@@ -42,13 +52,26 @@ export function queriesDisjoint(previous: string, next: string): boolean {
 export function ledgerEventsFromMessages(messages: readonly LedgerMessage[]): LedgerEvent[] {
   const events: LedgerEvent[] = [];
   let lastQuery: string | null = null;
+  let pendingOptions: readonly { value: string; any?: boolean }[] = [];
   for (const message of messages) {
     if (message.role === "user") {
       if (message.kind === "skip") events.push({ type: "answer", kind: "skip", text: "" });
-      else events.push({ type: "answer", kind: message.kind, text: message.content });
+      else {
+        const delegate =
+          message.kind === "option" &&
+          pendingOptions.some((option) => option.any === true && option.value === message.value);
+        events.push({
+          type: "answer",
+          kind: message.kind,
+          text: message.content,
+          ...(delegate ? { delegate: true } : {}),
+        });
+      }
+      pendingOptions = [];
       continue;
     }
     if (message.kind === "clarify") {
+      pendingOptions = message.question?.options ?? [];
       events.push({
         type: "asked",
         facet: message.question?.facet ?? message.question?.id ?? null,
