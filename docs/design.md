@@ -77,6 +77,7 @@ Mevcut adlar korunur; yeni roller için yeni ad eklenir. Tek kaynak
 | Modal örtüsü | `--scrim` | `rgba(14,15,17,.45)` | `rgba(0,0,0,.6)` |
 | Kullanım kartı zeminleri | `--tint-aqua` / `--tint-mist` / `--tint-warm` | `#F6F6F6` / `#F2F2F2` / `#EFEFEF` | `#1B1E21` / `#212428` / `#262A2F` |
 | Görsel üstü örtü / işaret | `--media-scrim` / `--on-media` | `rgba(14,15,17,.38)` / `#FFFFFF` | aynı |
+| Fotoğraf üstü üst çubuk örtüsü | `--media-scrim-strong` | `rgba(14,15,17,.6)` | aynı |
 | Ana eylem kutusu gölgesi | `--shadow-hero` / `--shadow-hero-focus` | yumuşak geniş yayılım | aynı |
 | Footer zemini | `--footer-canvas` | `#F4F4F4` | `#17191C` |
 | Footer kelime işareti | `--footer-wordmark-top` / `--footer-wordmark-bottom` / `--footer-wordmark-glow` | `rgba(134,204,92,.5)` → `#8FD13A`, parıltı `rgba(183,245,47,.22)` | `rgba(183,245,47,.45)` → `#B7F52F`, parıltı `rgba(183,245,47,.12)` |
