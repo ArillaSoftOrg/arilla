@@ -127,15 +127,15 @@ echo "$cfg" | grep -q '^owner_in_web=false$' && echo "$cfg" | grep -q '^owner_in
 
 # Zamanlayici tablosu: bu dosya cron isleri icin tek kaynaktir (karar 0279).
 node -e '
-  const t=require("fs").readFileSync(process.argv[1]+"/infra/vps/cron/crontab","utf8").split("
-")
+  const t=require("fs").readFileSync(process.argv[1]+"/infra/vps/cron/crontab","utf8").split(/\r?\n/)
     .filter(l=>l&&!l.startsWith("#")).map(l=>l.trim().split(/\s+/));
   const have=new Map(t.map(a=>[a[a.length-1],a.slice(0,5).join(" ")]));
   const want={"generate-discovery-slots":"0 0 * * *","interpret-queries":"30 0 * * *",
     "refresh-product-aggregates":"45 23 * * *","cleanup-auth":"30 3 * * *",
     "trigger-alerts":"*/15 * * * *","marketing-campaigns":"*/15 * * * *"};
   const bad=Object.entries(want).filter(([job,schedule])=>have.get(job)!==schedule);
-  if(bad.length){console.error("farkli:",JSON.stringify(bad));process.exit(1)}' "$repo"   && pass "crontab = 4 gunluk is + 2 x 15 dk is" || fail "crontab beklenen islerle uyusmuyor"
+  if(bad.length){console.error("farkli:",JSON.stringify(bad));process.exit(1)}' "$repo" \
+  && pass "crontab = 4 gunluk is + 2 x 15 dk is" || fail "crontab beklenen islerle uyusmuyor"
 
 if [ "${SKIP_BUILD:-0}" != "1" ]; then
   echo "== 2. Imajlar derleniyor (web, migrate, ingest, cron)"
