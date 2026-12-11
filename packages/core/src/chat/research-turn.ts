@@ -1,4 +1,5 @@
 /** Sohbet turu ile araştırma yönlendiricisi arasındaki saf dönüşümler (karar 0275). */
+import { isResearchable } from "../research/engine.ts";
 import type { Directive, ResearchContext } from "../research/types.ts";
 import {
   CHAT_LIMITS,
@@ -20,13 +21,15 @@ export function researchContext(
 ): ResearchContext {
   const shown = products.slice(0, 6);
   return {
+    // Kişisel veri süzgecine takılan eski kullanıcı mesajı bağlama girmez.
     messages: request.messages
       .slice(0, -1)
       .slice(-CONTEXT_MESSAGES)
       .map((m) => ({
         role: m.role,
         text: m.imageSummary ? `${m.text} [görsel: ${m.imageSummary}]` : m.text,
-      })),
+      }))
+      .filter((m) => m.role !== "user" || isResearchable(m.text)),
     ...(intent
       ? {
           known: {

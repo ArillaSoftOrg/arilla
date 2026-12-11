@@ -112,8 +112,14 @@ export interface ReportSentence {
 }
 
 export interface ResearchReport {
+  /** Kapsamlı cevabın ana başlığı; eski koşularda ve kısa cevaplarda yok. */
+  title?: string;
   verdict: ReportSentence[];
-  sections: { title: string; sentences: ReportSentence[] }[];
+  /** `sub`: alt başlık; `list`: cümleler madde madde. */
+  sections: { title: string; sub?: boolean; list?: boolean; sentences: ReportSentence[] }[];
+  /** Sunucunun saptadığı kapsam boşlukları (karar 0278); eski koşularda yok. Gösterilir. */
+  gaps?: string[];
+  /** Yazarın kendi notu; saklanır, gösterilmez (karar 0277). */
   unknowns: string[];
   table: {
     attribute: string;

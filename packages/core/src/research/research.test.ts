@@ -499,7 +499,7 @@ describe("tam koşu (sahte model ve arama)", () => {
     if (result.status !== "ok") throw new Error(JSON.stringify(result));
     expect(searched).toContain("Arçelik kahve makinesi modelleri");
     expect(result.plan.entities).toEqual(["Philips L'or 9012", "Arçelik Telve 3300"]);
-    expect(result.report.unknowns.join(" ")).toContain("Arçelik");
+    expect(result.report.gaps?.join(" ")).toContain("Arçelik");
   });
 
   it("takip sorusu önceki kanıttan cevaplanır, arama yapmaz", async () => {

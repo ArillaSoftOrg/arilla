@@ -327,7 +327,7 @@ export async function runResearch(
       } else {
         await gather(plan.queries, RESEARCH_LIMITS.sources[scope]);
       }
-      // Eksik giderme turu: neyin önemli eksik olduğuna model karar verir (karar 0277).
+      // Eksik giderme turu: neyin önemli eksik olduğuna model karar verir (karar 0278).
       if (timeLeft() <= 22_000 || (scope === "light" && claims.length >= 2)) return;
       const review = { question, constraints, entities: plan.entities, criteria: plan.criteria };
       const queries = await coverageQueries({ ...review, claims }, (request) =>
@@ -346,13 +346,14 @@ export async function runResearch(
       const report: ResearchReport = {
         verdict: [],
         sections: [],
-        // Kapsanamayan marka, ürün ve ölçüt, hiç bilgi çıkmasa da söylenir.
-        unknowns: uncoveredNotes({
+        // Kapsanamayan marka, ürün ve ölçüt, hiç bilgi çıkmasa da söylenir (`gaps` gösterilir).
+        gaps: uncoveredNotes({
           constraints,
           entities: plan.entities,
           criteria: plan.criteria,
           claims,
         }),
+        unknowns: [],
         table: buildTable(best, plan.entities, alternatives),
         sources,
       };
@@ -377,9 +378,10 @@ export async function runResearch(
         stats.droppedSentences[reason] = (stats.droppedSentences[reason] ?? 0) + 1;
         if (stats.droppedSamples.length < 8) stats.droppedSamples.push(sentence);
       }
+      if (answer.title) report.title = answer.title;
       report.verdict = answer.verdict;
       report.sections = answer.sections;
-      report.unknowns = [...new Set([...report.unknowns, ...answer.unknowns])].slice(0, 6);
+      report.unknowns = answer.unknowns;
       emit({ type: "verify", kept: answer.kept, dropped: answer.dropped.length });
       return report;
     };

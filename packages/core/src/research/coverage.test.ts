@@ -51,9 +51,9 @@ describe("research coverage", () => {
         claims: [claim("Samsung Galaxy S25", "kamera", "50 MP", 0)],
       }),
     ).toEqual([
-      "Xiaomi için doğrulanabilir ürün bilgisi bulunamadı.",
-      "Xiaomi 15 için doğrulanabilir bilgi bulunamadı.",
-      '"ısınma" için kaynaklarda kanıt bulunamadı.',
+      "Xiaomi için güvenilir ürün bilgisine ulaşamadım.",
+      "Xiaomi 15 için güvenilir bilgiye ulaşamadım.",
+      '"ısınma" konusunda güvenilir bilgiye ulaşamadım.',
     ]);
   });
 

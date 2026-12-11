@@ -121,8 +121,8 @@ export default function KvkkAydinlatmaPage() {
         <p>Kişisel veriler, amaçla sınırlı ve ölçülü olmak kaydıyla şu alıcılara aktarılabilir:</p>
         <ul>
           <li>
-            barındırma (Vercel), veritabanı (Supabase), önbellek/kuyruk, e-posta ve SMS gönderim
-            hizmet sağlayıcıları,
+            sunucu barındırma (Hostinger), dosya ve yedek depolama (Cloudflare R2), önbellek/kuyruk,
+            e-posta ve SMS gönderim hizmet sağlayıcıları,
           </li>
           <li>
             fotoğrafla arama için görsel embedding hizmeti sağlayıcısı Jina AI GmbH (Almanya),

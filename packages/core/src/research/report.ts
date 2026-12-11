@@ -154,6 +154,8 @@ export function validateSentence(
 ): string | null {
   const cited = sentence.claimIds.map((id) => claims.get(id));
   if (cited.length === 0 || cited.some((c) => c === undefined)) return "no_evidence";
+  // **kalın** işaretleri model adı ve sayı eşleştirmesini bölmesin.
+  const text = sentence.text.replaceAll("**", "");
   const known = cited as Claim[];
   const allowed = new Set(
     known.flatMap((c) => [
@@ -174,12 +176,11 @@ export function validateSentence(
     }
   }
   for (const entity of entities) {
-    if (mentionsModel(entity, sentence.text, aliases))
-      for (const n of numbersIn(entity)) allowed.add(n);
+    if (mentionsModel(entity, text, aliases)) for (const n of numbersIn(entity)) allowed.add(n);
   }
-  if (numbersIn(sentence.text).some((n) => !allowed.has(n))) return "unevidenced_number";
+  if (numbersIn(text).some((n) => !allowed.has(n))) return "unevidenced_number";
   // Anılan HER modelin kendi bilgisi olmalı: karşılaştırma tek tarafın kanıtıyla yazılamaz.
-  const named = entities.filter((e) => mentionsModel(e, sentence.text, aliases));
+  const named = entities.filter((e) => mentionsModel(e, text, aliases));
   if (named.some((e) => !known.some((c) => c.entity === e))) return "wrong_entity_evidence";
   return null;
 }

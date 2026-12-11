@@ -1,10 +1,11 @@
-# 0277 — Araştırma kapsam denetimi ve ölçü ayrımı
+# 0278 — Araştırma kapsam denetimi ve ölçü ayrımı
 
 ## Karar
 - İstenen bir markadan model adayı çıkmazsa o marka için ayrıca aranır ve aday seçimi yinelenir.
 - Toplamadan sonra kapsam denetimi okuyucu modele sorulur: önemli eksik varsa hedefli sorguları o
   yazar. Marka ya da ürün başına sabit ürün/kaynak sayısı yoktur. Süre yetmiyorsa tur atlanır.
-- Kanıtı bulunamayan marka, ürün ve ölçüt rapora sunucu tarafından yazılır.
+- Kanıtı bulunamayan marka, ürün ve ölçüt rapora sunucu tarafından yazılır (`gaps`) ve cevap
+  metninin sonunda başlıksız, doğal cümleyle gösterilir (karar 0277 görünümüyle uyumlu).
 - Farklı büyüklükler (W/AW, puan/ölçü, süre/hacim) aynı satırda ve çelişki olarak gösterilmez.
   Alıntı başka büyüklüğü adlandırıyorsa (şarj süresi, enerji tüketimi) özellik adı alıntıya uyar.
 

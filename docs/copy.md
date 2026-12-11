@@ -1181,3 +1181,14 @@ Metinler `apps/web/app/sohbet/research-timeline-copy.ts` içindedir ve yalnız g
 |---|---|
 | `chat.result_summary` | {n} ürün |
 | `chat.table_region` | Tablo (kaydırılabilir bölgenin erişilebilir adı) |
+
+## Araştırma cevabı (karar 0277)
+Metinler `apps/web/app/sohbet/research-copy.ts` içindedir.
+
+| Anahtar | Metin |
+| --- | --- |
+| `research.purchase` | Satın alma seçenekleri |
+| `research.no_offer` | Bu modeller için şu anda doğrulanmış bir satış bağlantısı bulunmuyor. |
+| `research.over_budget` | Bu modeller için bulduğum satış seçenekleri bütçenin üzerinde. |
+| `research.sources` | Kaynaklar · {n} |
+| `research.supports` | Dayanak: {ürün: özellik} |

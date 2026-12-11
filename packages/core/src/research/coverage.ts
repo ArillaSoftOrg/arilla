@@ -1,5 +1,5 @@
 /**
- * Araştırma kapsamı denetimi (karar 0277): istenen marka, ürün ve ölçütler kanıtla karşılandı mı.
+ * Araştırma kapsamı denetimi (karar 0278): istenen marka, ürün ve ölçütler kanıtla karşılandı mı.
  * Neyin önemli eksik olduğuna ve nasıl aranacağına model karar verir; marka ya da ürün başına sabit
  * sayı yoktur. Karşılanamayan konu raporda açıkça söylenir.
  */
@@ -87,18 +87,18 @@ export function uncoveredNotes(input: Omit<CoverageInput, "question">): string[]
   const backed = entities.filter((e) => claims.some((c) => c.entity === e));
   const notes = [
     ...brandsWithout(constraints.brands, backed).map(
-      (brand) => `${brand} için doğrulanabilir ürün bilgisi bulunamadı.`,
+      (brand) => `${brand} için güvenilir ürün bilgisine ulaşamadım.`,
     ),
     ...entities
       .filter((e) => !backed.includes(e))
-      .map((e) => `${e} için doğrulanabilir bilgi bulunamadı.`),
+      .map((e) => `${e} için güvenilir bilgiye ulaşamadım.`),
   ];
   // Takip sorusunda eski kanıtın ölçüt numarası yoktur: ölçüt boşluğu söylenmez.
   if (claims.some((c) => c.criterion !== undefined)) {
     notes.push(
       ...criteria
         .filter((_, i) => !claims.some((c) => c.criterion === i))
-        .map((criterion) => `"${criterion}" için kaynaklarda kanıt bulunamadı.`),
+        .map((criterion) => `"${criterion}" konusunda güvenilir bilgiye ulaşamadım.`),
     );
   }
   return notes.slice(0, 5);
