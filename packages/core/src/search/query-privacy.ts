@@ -28,9 +28,66 @@ const KEY_VALUE_SECRET =
 
 export type IdentifierOrSecretReason = "id_like" | "secret_like";
 
+/**
+ * Cihaza ya da kişiye özgü numara bağlamı (seri no, IMEI, IBAN, kimlik, sipariş/takip no…).
+ * Bu sözcüklerden biri ile rakam birlikteyse model kodu istisnası UYGULANMAZ: "seri no xc3131"
+ * ürün kodu gibi görünse de belirsizdir ve gizlilik öncelenir. Rakamsız kullanım ("seri numarası
+ * nerede yazar") etkilenmez.
+ */
+const PERSONAL_NUMBER_CONTEXT =
+  /(?:^|[^\p{L}\p{N}])(?:(?:seri|serial|imei|iban|kimlik|vergi|pasaport|sipari[sş]|takip|kargo|kart|hesap|abone|s[oö]zle[sş]me)\s*(?:no|numara\w*|number)\b|imei|iban|tckn|s\/n)/iu;
+/** Harf içeren bir parçada (model kodu) izin verilen en çok rakam: "xc8057/01" 6, "ds-2cd2143g2" 6. */
+const MODEL_SEGMENT_MAX_DIGITS = 6;
+/** Tüm rakamların üst sınırı (model kodu istisnasında da): çok uzun rakam yığını model değildir. */
+const MODEL_MODE_MAX_ALL_DIGITS = 40;
+
+const digitCount = (text: string) => text.match(/\d/gu)?.length ?? 0;
+
+/**
+ * Model kodu istisnasında rakam sayımı. Çıplak rakam parçaları (harfsiz: "3000", "123 456",
+ * "sn-1234-5678" içindeki "1234") eski kuralla aynı sınırla (en çok 8) sayılır; böylece kimlik,
+ * IBAN, kart ve telefon bölünse de yakalanır. Harf içeren parçadaki ("xc3131", "wh-1000xm5",
+ * "i7-14700k") rakamlar kişiyi belirlemez ve toplama girmez; ama tek parçada 6'dan fazla rakam
+ * seri numarası gibidir ve yine reddedilir.
+ */
+function modelAwareIdLike(queryNorm: string): boolean {
+  if (digitCount(queryNorm) > MODEL_MODE_MAX_ALL_DIGITS) return true;
+  if (PERSONAL_NUMBER_CONTEXT.test(queryNorm) && digitCount(queryNorm) > 0) return true;
+  let bare = 0;
+  for (const token of queryNorm.split(" ")) {
+    for (const segment of token.split(/[-/._]/u)) {
+      if (!/\p{L}/u.test(segment)) bare += digitCount(segment);
+    }
+  }
+  return bare > MAX_TOTAL_DIGITS;
+}
+
+/** Harf içeren tek parçada çok rakam: model kodu değil seri numarası gibi. Sır kontrollerinden sonra bakılır. */
+function serialLikeSegment(queryNorm: string): boolean {
+  for (const segment of queryNorm.split(/[\s\-/._]+/u)) {
+    if (/\p{L}/u.test(segment) && digitCount(segment) > MODEL_SEGMENT_MAX_DIGITS) return true;
+  }
+  return false;
+}
+
+export interface IdentifierOrSecretOptions {
+  /**
+   * Ürün model kodu bağlamı: harfle birleşik rakamlar (xc3131, wh-1000xm5) kimlik sayılmaz.
+   * Yalnızca modele/aramaya giden metin için; depolama kapıları (`search_query_day`, etkinlik)
+   * varsayılan sıkı kuralı kullanır.
+   */
+  modelCodes?: boolean;
+}
+
 /** Normalize sorgu kimlik ya da sir benzeri mi; degilse `null`. */
-export function identifierOrSecretReason(queryNorm: string): IdentifierOrSecretReason | null {
-  if ((queryNorm.match(/\d/gu)?.length ?? 0) > MAX_TOTAL_DIGITS) return "id_like";
+export function identifierOrSecretReason(
+  queryNorm: string,
+  options: IdentifierOrSecretOptions = {},
+): IdentifierOrSecretReason | null {
+  const idLike = options.modelCodes
+    ? modelAwareIdLike(queryNorm)
+    : digitCount(queryNorm) > MAX_TOTAL_DIGITS;
+  if (idLike) return "id_like";
   if (KEY_VALUE_SECRET.test(queryNorm) || KEY_PREFIX.test(queryNorm) || JWT_LIKE.test(queryNorm)) {
     return "secret_like";
   }
@@ -39,5 +96,6 @@ export function identifierOrSecretReason(queryNorm: string): IdentifierOrSecretR
       return "secret_like";
     }
   }
+  if (options.modelCodes && serialLikeSegment(queryNorm)) return "id_like";
   return null;
 }

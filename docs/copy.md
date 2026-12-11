@@ -1192,3 +1192,7 @@ Metinler `apps/web/app/sohbet/research-copy.ts` içindedir.
 | `research.over_budget` | Bu modeller için bulduğum satış seçenekleri bütçenin üzerinde. |
 | `research.sources` | Kaynaklar · {n} |
 | `research.supports` | Dayanak: {ürün: özellik} |
+
+## Araştırma gizlilik notu (karar 0279)
+
+- Gizlilik süzgeci araştırmayı durdurursa: "Bu isteği kişisel veri içerebileceği için ayrıntılı araştırmaya gönderemedim. Telefon, kimlik, IBAN ya da seri numarası gibi bilgileri çıkarıp yalnızca ürün adlarıyla yeniden yazarsan bakarım." İçerik tekrarlanmaz.

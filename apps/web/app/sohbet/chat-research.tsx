@@ -179,6 +179,10 @@ export function ChatResearch({
   if (run.status === "cancelled" && run.failure === "user") {
     return <p className={styles.resultsNote}>{RESEARCH_COPY.stopped}</p>;
   }
+  // Gizlilik süzgeci durdurduysa sessiz kalınmaz; diğer "atlandı" nedenleri (gerek yok) gizli kalır.
+  if (run.status === "skipped" && run.failure === "ineligible_question") {
+    return <p className={styles.resultsNote}>{RESEARCH_COPY.privacySkipped}</p>;
+  }
   if (run.status === "failed") {
     return (
       <p className={styles.resultsNote}>

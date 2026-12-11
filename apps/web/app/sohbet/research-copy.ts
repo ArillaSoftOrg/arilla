@@ -25,6 +25,9 @@ export const RESEARCH_COPY = {
   overBudget: (names: string | null, count: number) =>
     `${names ? `${names} için` : count > 1 ? "Bu modeller için" : "Bu model için"} bulduğum satış seçenekleri bütçenin üzerinde.`,
   supports: (list: string) => `Dayanak: ${list}`,
+  /** Gizlilik süzgeci araştırmayı durdurdu; içerik tekrarlanmaz (karar 0279). */
+  privacySkipped:
+    "Bu isteği kişisel veri içerebileceği için ayrıntılı araştırmaya gönderemedim. Telefon, kimlik, IBAN ya da seri numarası gibi bilgileri çıkarıp yalnızca ürün adlarıyla yeniden yazarsan bakarım.",
   failed: "Araştırmayı tamamlayamadım. İstersen sorunu yeniden yaz.",
   /** Bilinen nedenler; diğerleri genel cümleyi alır. */
   failures: {
