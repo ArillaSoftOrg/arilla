@@ -33,7 +33,7 @@ describe("okunabilir araştırma cevabı (karar 0277)", () => {
       ],
       ["A", "B", "C"],
     );
-    expect(table.map((r) => [r.attribute, r.cells.length])).toEqual([["Emiş gücü (AW)", 2]]);
+    expect(table.map((r) => [r.attribute, r.cells.length])).toEqual([["Emiş gücü", 2]]);
   });
 
   it("başlık, alt başlık ve listeyi korur; kanıtsız sayılı ana başlığı atar", async () => {

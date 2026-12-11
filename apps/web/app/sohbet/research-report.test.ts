@@ -57,6 +57,11 @@ describe("araştırma görünümü (karar 0277)", () => {
     expect(out).toMatch(/<h5[^>]*>Eksiler<\/h5><ul[^>]*><li>Ağır\.<\/li>/);
   });
 
+  it("araştırılamayan konuyu başlıksız tek paragrafta söyler", () => {
+    const out = html({ ...report, gaps: ["Xiaomi için güvenilir ürün bilgisine ulaşamadım."] });
+    expect(out).toContain("<p>Xiaomi için güvenilir ürün bilgisine ulaşamadım.</p>");
+  });
+
   it("model metnindeki HTML ve bağlantı metin olarak kalır", () => {
     const out = html({
       ...report,

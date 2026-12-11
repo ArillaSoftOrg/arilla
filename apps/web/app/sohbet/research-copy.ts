@@ -6,7 +6,7 @@ export const RESEARCH_COPY = {
   offline: "Bağlantıda sorun var, yeniden deniyorum.",
   noVerdict: "Okuduğum kaynaklar net bir karar vermeye yetmiyor; bulduklarım aşağıda.",
   table: "Yan yana",
-  otherValue: (values: string) => `Başka kaynakta: ${values}`,
+  otherValue: (values: string) => `Diğer değer: ${values}`,
   conflictNote:
     "Kaynaklar bazı değerlerde ayrışıyor; fark ölçüm yönteminden ya da sürümden gelebilir.",
   searched: (n: number) => `${n} arama yaptım`,

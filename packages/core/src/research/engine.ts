@@ -9,8 +9,9 @@ import { queryContentIneligibility } from "../search/interpretation-eligibility.
 import { normalizeQueryText } from "../search/normalize.ts";
 import type { SpendLedger } from "./budget.ts";
 import { type ClaimDraft, type ClaimRejection, validateClaims } from "./claims.ts";
+import { brandsWithout, coverageQueries, uncoveredNotes } from "./coverage.ts";
 import { describeConstraints, directResearch, safeQueries } from "./director.ts";
-import { discoverModels } from "./discover.ts";
+import { discoverModels, MAX_MODELS } from "./discover.ts";
 import type { PageReader } from "./page.ts";
 import type { SearchProvider } from "./providers.ts";
 import { buildTable, reconcile } from "./report.ts";
@@ -18,7 +19,6 @@ import { selectSources } from "./sources.ts";
 import { composeAnswer } from "./synthesis.ts";
 import type {
   Claim,
-  Evidence,
   ReportSentence,
   ResearchBrief,
   ResearchDepth,
@@ -104,8 +104,11 @@ const UNTRUSTED =
 const EXTRACT_SYSTEM = `${UNTRUSTED}
 Verilen modeller ve ölçütler için metindeki somut bilgileri çıkar.
 - entity: verilen model adlarından biri, aynen.
-- attribute: kısa Türkçe özellik adı ("batarya kapasitesi").
-- value: birimiyle değer; metindeki sayıyı değiştirme.
+- attribute: kısa Türkçe özellik adı ("batarya kapasitesi"), doğru Türkçe harflerle. Ölçülen büyüklüğü
+  tam adlandır; farklı anlamları karıştırma: çalışma süresi ile şarj süresi, güç ile enerji tüketimi,
+  pil, depolama ve hacim kapasitesi, cihazın tamamının ve parçasının ağırlığı ayrı özelliklerdir.
+- value: birimiyle değer; metindeki sayıyı değiştirme. Değer yalnız bir mod ya da koşulda geçerliyse
+  parantez içinde belirt ("13 dakika (en yüksek güç)"); koşul en fazla üç sözcük.
 - quote: bilgiyi taşıyan, metinden AYNEN kopyalanmış en fazla 200 karakter.
 - kind: ölçülebilir özellik için "spec", görüş/deneyim için "opinion".
 Metinde olmayan bilgi yazma; başka modele ait bilgiyi yazma. Fiyat, indirim, stok ve satıcı alma. Söylenti, sızıntı, beklenti ve
@@ -292,10 +295,28 @@ export async function runResearch(
     const investigate = async (scope: ResearchDepth) => {
       if (discover) {
         // Önce adaylar: istenen tür/marka/koşula uyan modeller sonuçlardan seçilir.
-        const found = await search(plan.queries);
-        plan.entities = await discoverModels({ question, constraints, hits: found }, (request) =>
-          ask(deps.reader, request),
+        let found = await search(plan.queries);
+        const pick = (hits: SearchHit[], brands: string[]) =>
+          discoverModels({ question, constraints: { ...constraints, brands }, hits }, (request) =>
+            ask(deps.reader, request),
+          );
+        plan.entities = await pick(found, constraints.brands);
+        // İstenen bir markadan aday çıkmadıysa o marka için ayrıca aranır.
+        const missing = brandsWithout(constraints.brands, plan.entities);
+        const targeted = safeQueries(
+          missing.flatMap((brand) => [
+            `${brand} ${constraints.category ?? ""} modelleri`,
+            `${brand} ${constraints.category ?? ""} inceleme`,
+          ]),
         );
+        if (targeted.length > 0 && timeLeft() > 40_000) {
+          const extra = await search(targeted);
+          const more = (await pick(extra, missing)).slice(0, MAX_MODELS - 1);
+          if (more.length > 0) {
+            plan.entities = [...plan.entities.slice(0, MAX_MODELS - more.length), ...more];
+            found = [...extra, ...found];
+          }
+        }
         if (plan.entities.length === 0) throw new Error("no_models");
         plan.aliases = Object.fromEntries(plan.entities.map((e) => [e, []]));
         emit({ type: "plan", criteria: plan.criteria, entities: plan.entities, intro: plan.intro });
@@ -306,26 +327,18 @@ export async function runResearch(
       } else {
         await gather(plan.queries, RESEARCH_LIMITS.sources[scope]);
       }
-      // Eksik giderme turu: bilgisi az model ya da bir ürün için yanıtsız kalan ölçüt (bir üründe
-      // bilgi bulunması ötekini kapsamış saymaz). Ölçütler kullanıcının öncelik sırasındadır.
-      const thin = plan.entities.filter((e) => claims.filter((c) => c.entity === e).length < 2);
-      const open = plan.criteria.flatMap((criterion, i) => {
-        const lacking = plan.entities.filter(
-          (e) => !claims.some((c) => c.entity === e && c.criterion === i),
-        );
-        return lacking.length > 0 ? [{ criterion, lacking }] : [];
+      // Eksik giderme turu: neyin önemli eksik olduğuna model karar verir (karar 0278).
+      if (timeLeft() <= 22_000 || (scope === "light" && claims.length >= 2)) return;
+      const review = { question, constraints, entities: plan.entities, criteria: plan.criteria };
+      const queries = await coverageQueries({ ...review, claims }, (request) =>
+        ask(deps.reader, request),
+      ).catch((error: Error) => {
+        if (error.message === "cancelled") throw error;
+        // Denetim yanıt vermezse hiç bilgisi olmayan ürünler yine de aranır.
+        const empty = plan.entities.filter((en) => !claims.some((c) => c.entity === en));
+        return safeQueries(empty.map((en) => `${en} teknik özellikler inceleme`));
       });
-      const missing = scope === "full" ? thin.length + open.length > 0 : claims.length < 2;
-      if (missing && timeLeft() > 22_000) {
-        const extra = safeQueries([
-          ...thin.map((e) => `${e} teknik özellikler inceleme`),
-          // Ürün başına ayrı sorgu: birinde bulunan bilgi ötekinin eksiğini gizlemesin.
-          ...open.flatMap(({ criterion, lacking }) =>
-            lacking.map((e) => `${e} ${criterion} review`),
-          ),
-        ]);
-        if (extra.length > 0) await gather(extra, RESEARCH_LIMITS.maxGapSources);
-      }
+      if (queries.length > 0) await gather(queries, RESEARCH_LIMITS.maxGapSources);
     };
 
     const compose = async (): Promise<ResearchReport> => {
@@ -333,6 +346,13 @@ export async function runResearch(
       const report: ResearchReport = {
         verdict: [],
         sections: [],
+        // Kapsanamayan marka, ürün ve ölçüt, hiç bilgi çıkmasa da söylenir (`gaps` gösterilir).
+        gaps: uncoveredNotes({
+          constraints,
+          entities: plan.entities,
+          criteria: plan.criteria,
+          claims,
+        }),
         unknowns: [],
         table: buildTable(best, plan.entities, alternatives),
         sources,
