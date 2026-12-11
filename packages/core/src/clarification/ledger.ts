@@ -1,0 +1,142 @@
+/**
+ * Tercih defteri (karar 0283). Konusmadan turetilen, saf ve migration'siz durum: hangi facet'ler
+ * soruldu, cevaplandi, atlandi ya da yapay zekaya birakildi. Amaci tekrar sormayi YAPISAL olarak
+ * engellemek; kullaniciyi kilitlemez: kullanici istedigi an tercihini serbest metinle degistirir
+ * (niyet yamasi onu isler), defter yalniz MOTORUN yeniden sormasini kisitlar.
+ */
+import { canonicalFacet } from "./facets.ts";
+
+export type LedgerEvent =
+  /** Asistan bir soru sordu; facet bilinmiyorsa `null` (acik uclu ya da eski kayit). */
+  | { type: "asked"; facet: string | null }
+  /** Kullanici bekleyen soruyu cevapladi: secenek, serbest metin ya da atlama. */
+  | { type: "answer"; kind: "option" | "text" | "skip"; text: string }
+  /** Konu degisti: onceki konunun tercihleri yeni konuya tasinmaz. */
+  | { type: "topic_reset" };
+
+export interface Ledger {
+  /** Bu konuda sorulan, siralamayla (kanonik facet). */
+  asked: string[];
+  answered: string[];
+  skipped: string[];
+  delegated: string[];
+  /** Cevaplanmamis, bekleyen soru (kanonik facet) ya da `null`. */
+  pending: string | null;
+}
+
+export const emptyLedger = (): Ledger => ({
+  asked: [],
+  answered: [],
+  skipped: [],
+  delegated: [],
+  pending: null,
+});
+
+/** "Fark etmez", "sen sec" gibi karari yapay zekaya birakan ifadeler (normalize metinde). */
+const DELEGATION = [
+  "fark etmez",
+  "farketmez",
+  "farki yok",
+  "onemli degil",
+  "sen sec",
+  "sen karar ver",
+  "sen bul",
+  "sana birakiyorum",
+  "sana kalmis",
+  "hepsi olur",
+  "herhangi",
+  "bilmiyorum",
+  "bilmem",
+  "emin degilim",
+];
+
+/** Turkce kucultme + aksan katlama ("Sen Seç" -> "sen sec"). */
+const fold = (text: string): string =>
+  text
+    .toLocaleLowerCase("tr-TR")
+    .replace(/ç/g, "c")
+    .replace(/ğ/g, "g")
+    .replace(/ı/g, "i")
+    .replace(/ö/g, "o")
+    .replace(/ş/g, "s")
+    .replace(/ü/g, "u")
+    .replace(/\s+/g, " ")
+    .trim();
+
+export function isDelegation(text: string): boolean {
+  const normalized = fold(text);
+  if (normalized === "") return false;
+  return DELEGATION.some((phrase) => normalized.includes(phrase));
+}
+
+const add = (list: string[], facet: string) => {
+  if (!list.includes(facet)) list.push(facet);
+};
+
+export function applyLedgerEvent(ledger: Ledger, event: LedgerEvent): Ledger {
+  if (event.type === "topic_reset") return emptyLedger();
+  const next: Ledger = {
+    asked: [...ledger.asked],
+    answered: [...ledger.answered],
+    skipped: [...ledger.skipped],
+    delegated: [...ledger.delegated],
+    pending: ledger.pending,
+  };
+  if (event.type === "asked") {
+    const facet = event.facet ? canonicalFacet(event.facet) : null;
+    if (facet) add(next.asked, facet);
+    next.pending = facet;
+    return next;
+  }
+  const facet = ledger.pending;
+  next.pending = null;
+  if (!facet) return next;
+  if (event.kind === "skip") add(next.skipped, facet);
+  else if (isDelegation(event.text)) add(next.delegated, facet);
+  else add(next.answered, facet);
+  return next;
+}
+
+export function buildLedger(events: readonly LedgerEvent[]): Ledger {
+  return events.reduce(applyLedgerEvent, emptyLedger());
+}
+
+/** Bu facet'i motor yeniden SORMAMALI mi (cevaplanmis, atlanmis ya da devredilmis)? */
+export function isSettled(ledger: Ledger, facet: string): boolean {
+  const key = canonicalFacet(facet);
+  return (
+    ledger.answered.includes(key) || ledger.skipped.includes(key) || ledger.delegated.includes(key)
+  );
+}
+
+/** Kullanici bu konuda karari tamamen yapay zekaya biraktiysa daha fazla soru sorulmaz. */
+export function hasDelegated(ledger: Ledger): boolean {
+  return ledger.delegated.length > 0;
+}
+
+interface IntentLike {
+  brand: string | null;
+  colors: readonly string[];
+  size: string | null;
+  priceMin: number | null;
+  priceMax: number | null;
+  attributes: Readonly<Record<string, string>>;
+}
+
+/** Niyette zaten karsiligi olan facet'ler: kullanici metinde soylediyse tekrar sorulmaz. */
+export function facetsKnownFromIntent(intent: IntentLike | null): string[] {
+  if (!intent) return [];
+  const out: string[] = [];
+  if (intent.priceMin !== null || intent.priceMax !== null) out.push("budget");
+  if (intent.brand) out.push("brand");
+  if (intent.colors.length > 0) out.push("color");
+  if (intent.size) out.push("size");
+  for (const key of Object.keys(intent.attributes)) add(out, canonicalFacet(key));
+  return out;
+}
+
+/** Facet'i sormak anlamsiz mi: defterde yerlesmis ya da niyette zaten var. */
+export function isFacetKnown(ledger: Ledger, intent: IntentLike | null, facet: string): boolean {
+  const key = canonicalFacet(facet);
+  return isSettled(ledger, key) || facetsKnownFromIntent(intent).includes(key);
+}

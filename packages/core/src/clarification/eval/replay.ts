@@ -12,7 +12,7 @@ import {
   type SuggestedFacet,
 } from "../../chat/contract.ts";
 import { mergeSearchIntent } from "../../chat/intent.ts";
-import type { InterpretRequest } from "../../chat/interpreter.ts";
+import type { InterpretRequest, TranscriptMessage } from "../../chat/interpreter.ts";
 import type { FacetProfileView } from "../policy.ts";
 import {
   canonicalFacet,
@@ -106,7 +106,7 @@ export function replay(scenarios: readonly Scenario[], decide: Decide): TurnResu
     const askedFacets: string[] = [];
     let trailing = 0;
     let current: SearchIntent | null = null;
-    const messages: InterpretRequest["messages"] = [];
+    const messages: TranscriptMessage[] = [];
     scenario.turns.forEach((turn, index) => {
       const text =
         turn.user.kind === "text"
