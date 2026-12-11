@@ -11,6 +11,7 @@ const MAX_QUOTE = 300;
 /** Ürün başlığında aynı adın ayrı ürün olduğunu gösteren ekler (parfüm dahil). */
 const EXTRA_VARIANTS = new Set([
   "elixir",
+  "forte",
   "intense",
   "absolu",
   "extreme",

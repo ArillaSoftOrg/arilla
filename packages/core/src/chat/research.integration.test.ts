@@ -9,6 +9,7 @@ import { fixedUrlProvider } from "../research/providers.ts";
 import { getTestDb, withOwnerClient } from "../test-db.ts";
 import type { ChatInterpreter } from "./interpreter.ts";
 import {
+  cancelResearch,
   databaseLedger,
   executeResearch,
   findResearchProducts,
@@ -190,6 +191,66 @@ describe("sohbet araştırması", () => {
     expect(found.length).toBeGreaterThan(0);
     expect(found.every((item) => item.title.startsWith("Vira Kosu Ayakkabisi"))).toBe(true);
     expect(await findResearchProducts(db, "Vira Kosu Ayakkabisi 9000")).toEqual([]);
+  });
+
+  const latestSeq = async (id: string) =>
+    (await loadResearchRuns(db, { userId: user, conversationId: id })).at(-1)?.assistantSeq ?? 0;
+
+  it("kullanıcı durdurunca yürüyen koşu iptal kalır, rapor yazılmaz", async () => {
+    const id = await conversation("Galaxy S24 pili nasıl, durdurma denemesi?");
+    const assistantSeq = await latestSeq(id);
+    const slow: ResearchRuntime = {
+      ...runtime,
+      readPage: async (url) => {
+        await new Promise((resolve) => setTimeout(resolve, 2500));
+        return runtime.readPage(url);
+      },
+    };
+    const running = executeResearch(db, { userId: user, conversationId: id }, slow);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    // Başkası durduramaz.
+    expect(await cancelResearch(db, { userId: user + 999, conversationId: id, assistantSeq })).toBe(
+      false,
+    );
+    expect(await cancelResearch(db, { userId: user, conversationId: id, assistantSeq })).toBe(true);
+    await running;
+    const [run] = await loadResearchRuns(db, { userId: user, conversationId: id });
+    expect([run?.status, run?.failure, run?.report]).toEqual(["cancelled", "user", null]);
+  });
+
+  it("günlük tavan doluysa model çağrılmaz ve neden saklanır", async () => {
+    const id = await conversation("Galaxy S24 pili nasıl, tavan denemesi?");
+    await executeResearch(
+      db,
+      { userId: user, conversationId: id },
+      { ...runtime, ledger: databaseLedger(db, 1) },
+    );
+    const [run] = await loadResearchRuns(db, { userId: user, conversationId: id });
+    expect([run?.status, run?.failure]).toEqual(["failed", "budget"]);
+  });
+
+  it("yarıda kalan ve izlenmeden eskiyen koşu yeniden çalıştırılmaz", async () => {
+    const read = async (update: string) => {
+      const id = await conversation("Galaxy S24 pili nasıl, eskime denemesi?");
+      await withOwnerClient((client) => client.query(update, [id]));
+      const progress = await readResearchProgress(db, {
+        userId: user,
+        conversationId: id,
+        assistantSeq: await latestSeq(id),
+      });
+      expect(await executeResearch(db, { userId: user, conversationId: id }, runtime)).toBeNull();
+      return progress?.status;
+    };
+    expect(
+      await read(
+        "UPDATE research_run SET status='running', lease_until=now() - interval '1 second' WHERE conversation_id=$1",
+      ),
+    ).toBe("failed");
+    expect(
+      await read(
+        "UPDATE research_run SET created_at=now() - interval '1 hour' WHERE conversation_id=$1",
+      ),
+    ).toBe("failed");
   });
 
   it("günlük tavan atomik ayrılır", async () => {

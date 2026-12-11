@@ -1316,3 +1316,34 @@ a.tabActive:hover {
   text-align: left;
   vertical-align: top;
 }
+
+.researchStop {
+  align-self: flex-start;
+  min-height: var(--size-touch-target);
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+
+.researchStop:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* Dar ekranda tablo kayar; özellik adı sütunu görünür kalır. */
+.researchTable th[scope="row"] {
+  position: sticky;
+  left: 0;
+  max-width: 7rem;
+  background: var(--surface);
+}
+
+.researchTable td {
+  min-width: 6rem;
+  overflow-wrap: anywhere;
+}

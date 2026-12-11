@@ -401,12 +401,8 @@ Eldeki bilgiler: ${held(brief.prior)}`
       );
     };
 
-    if (reuse && brief.prior) {
-      // Takip sorusu: aynı kanıtlardan cevaplanır, yeni arama ve sayfa okuma yok.
-      claims.push(...brief.prior.claims);
-      sources.push(...brief.prior.sources);
-    } else {
-      await gather(plan.queries, RESEARCH_LIMITS.sources[depth]);
+    const investigate = async (scope: ResearchDepth) => {
+      await gather(plan.queries, RESEARCH_LIMITS.sources[scope]);
       // Eksik giderme turu: bilgisi az model ya da bir ürün için yanıtsız kalan ölçüt (bir üründe
       // bilgi bulunması ötekini kapsamış saymaz). Ölçütler kullanıcının öncelik sırasındadır.
       const thin = plan.entities.filter((e) => claims.filter((c) => c.entity === e).length < 2);
@@ -416,81 +412,102 @@ Eldeki bilgiler: ${held(brief.prior)}`
         );
         return lacking.length > 0 ? [{ criterion, lacking }] : [];
       });
-      const missing = depth === "full" ? thin.length + open.length > 0 : claims.length < 2;
+      const missing = scope === "full" ? thin.length + open.length > 0 : claims.length < 2;
       if (missing && timeLeft() > 22_000) {
         const extra = safeQueries([
           ...thin.map((e) => `${e} teknik özellikler inceleme`),
-          ...open.map(({ criterion, lacking }) => `${lacking.join(" ")} ${criterion} review`),
+          // Ürün başına ayrı sorgu: birinde bulunan bilgi ötekinin eksiğini gizlemesin.
+          ...open.flatMap(({ criterion, lacking }) =>
+            lacking.map((e) => `${e} ${criterion} review`),
+          ),
         ]);
         if (extra.length > 0) await gather(extra, RESEARCH_LIMITS.maxGapSources);
       }
+    };
+
+    const compose = async (): Promise<ResearchReport> => {
+      const { best, conflicts } = reconcile(claims, sources);
+      const report: ResearchReport = {
+        verdict: [],
+        sections: [],
+        unknowns: [],
+        table: buildTable(best, plan.entities),
+        sources,
+      };
+      if (claims.length > 0) {
+        emit({ type: "compare" });
+        const bySource = new Map(sources.map((s) => [s.id, s]));
+        // Görüşler model başına dengeli: ilk okunan kaynak diğer modeli bastırmasın.
+        const opinions = plan.entities.flatMap((e) =>
+          claims.filter((c) => c.kind === "opinion" && c.entity === e).slice(0, 16),
+        );
+        const evidence = [...best, ...opinions]
+          .map(
+            (c) =>
+              `${c.id} | ${c.entity} | ${c.attribute} | ${c.value} | ${bySource.get(c.sourceId)?.tier}: ${bySource.get(c.sourceId)?.title.slice(0, 70)} | "${c.quote.slice(0, 180)}"`,
+          )
+          .join("\n");
+        const draft = await ask(deps.writer, {
+          systemInstruction: SYNTHESIS_SYSTEM,
+          input: `Soru: ${question}\nÖlçütler: ${plan.criteria.join("; ")}\nÇelişkili: ${conflicts.join("; ") || "yok"}\nBilgiler:\n${evidence}`,
+          schema: SYNTHESIS_SCHEMA,
+          maxOutputTokens: 4000,
+        });
+        const byId = new Map(claims.map((c) => [c.id, c]));
+        const groups = [
+          { title: "", sentences: sentences(draft.verdict).slice(0, 3) },
+          ...(Array.isArray(draft.sections) ? draft.sections : [])
+            .slice(0, 6)
+            .map((s: Record<string, unknown>) => ({
+              title: typeof s?.title === "string" ? s.title.slice(0, 80) : "",
+              sentences: sentences(s?.sentences).slice(0, 4),
+            })),
+        ];
+        const drop = (reason: string) => {
+          stats.droppedSentences[reason] = (stats.droppedSentences[reason] ?? 0) + 1;
+        };
+        for (const group of groups) {
+          group.sentences = group.sentences.filter((s) => {
+            const problem = validateSentence(s, byId, plan.entities, plan.aliases);
+            if (problem) drop(problem);
+            return problem === null;
+          });
+        }
+        const candidates = groups.flatMap((g) => g.sentences);
+        const supported = candidates.length
+          ? await judgeSentences(candidates, byId, (request) => ask(deps.writer, request))
+          : new Set<ReportSentence>();
+        for (const s of candidates) {
+          if (supported.has(s)) continue;
+          drop("not_supported");
+          if (stats.droppedSamples.length < 8) stats.droppedSamples.push(s);
+        }
+        for (const group of groups)
+          group.sentences = group.sentences.filter((s) => supported.has(s));
+        report.verdict = groups[0]?.sentences ?? [];
+        report.sections = groups.slice(1).filter((g) => g.sentences.length > 0);
+        report.unknowns = strings(draft.unknowns, 5);
+        emit({ type: "verify", kept: supported.size, dropped: candidates.length - supported.size });
+      }
+      return report;
+    };
+
+    if (reuse && brief.prior) {
+      // Takip sorusu: önce aynı kanıtlardan cevaplanır. Eski ölçüt numaraları yeni plana ait değil.
+      claims.push(...brief.prior.claims.map(({ criterion: _criterion, ...claim }) => claim));
+      sources.push(...brief.prior.sources);
+    } else {
+      await investigate(depth);
+    }
+    let report = await compose();
+    // Eldeki kanıt cevaba yetmediyse takip sorusu yeniden web'e gider (hafif kapsam).
+    if (reuse && report.verdict.length === 0 && plan.queries.length > 0 && timeLeft() > 25_000) {
+      await investigate("light");
+      report = await compose();
     }
     stats.claims = claims.length;
     for (const entity of plan.entities) {
       emit({ type: "claims", entity, count: claims.filter((c) => c.entity === entity).length });
-    }
-
-    const { best, conflicts } = reconcile(claims, sources);
-    const report: ResearchReport = {
-      verdict: [],
-      sections: [],
-      unknowns: [],
-      table: buildTable(best, plan.entities),
-      sources,
-    };
-    if (claims.length > 0) {
-      emit({ type: "compare" });
-      const bySource = new Map(sources.map((s) => [s.id, s]));
-      // Görüşler model başına dengeli: ilk okunan kaynak diğer modeli bastırmasın.
-      const opinions = plan.entities.flatMap((e) =>
-        claims.filter((c) => c.kind === "opinion" && c.entity === e).slice(0, 16),
-      );
-      const evidence = [...best, ...opinions]
-        .map(
-          (c) =>
-            `${c.id} | ${c.entity} | ${c.attribute} | ${c.value} | ${bySource.get(c.sourceId)?.tier}: ${bySource.get(c.sourceId)?.title.slice(0, 70)} | "${c.quote.slice(0, 180)}"`,
-        )
-        .join("\n");
-      const draft = await ask(deps.writer, {
-        systemInstruction: SYNTHESIS_SYSTEM,
-        input: `Soru: ${question}\nÖlçütler: ${plan.criteria.join("; ")}\nÇelişkili: ${conflicts.join("; ") || "yok"}\nBilgiler:\n${evidence}`,
-        schema: SYNTHESIS_SCHEMA,
-        maxOutputTokens: 4000,
-      });
-      const byId = new Map(claims.map((c) => [c.id, c]));
-      const groups = [
-        { title: "", sentences: sentences(draft.verdict).slice(0, 3) },
-        ...(Array.isArray(draft.sections) ? draft.sections : [])
-          .slice(0, 6)
-          .map((s: Record<string, unknown>) => ({
-            title: typeof s?.title === "string" ? s.title.slice(0, 80) : "",
-            sentences: sentences(s?.sentences).slice(0, 4),
-          })),
-      ];
-      const drop = (reason: string) => {
-        stats.droppedSentences[reason] = (stats.droppedSentences[reason] ?? 0) + 1;
-      };
-      for (const group of groups) {
-        group.sentences = group.sentences.filter((s) => {
-          const problem = validateSentence(s, byId, plan.entities, plan.aliases);
-          if (problem) drop(problem);
-          return problem === null;
-        });
-      }
-      const candidates = groups.flatMap((g) => g.sentences);
-      const supported = candidates.length
-        ? await judgeSentences(candidates, byId, (request) => ask(deps.writer, request))
-        : new Set<ReportSentence>();
-      for (const s of candidates) {
-        if (supported.has(s)) continue;
-        drop("not_supported");
-        if (stats.droppedSamples.length < 8) stats.droppedSamples.push(s);
-      }
-      for (const group of groups) group.sentences = group.sentences.filter((s) => supported.has(s));
-      report.verdict = groups[0]?.sentences ?? [];
-      report.sections = groups.slice(1).filter((g) => g.sentences.length > 0);
-      report.unknowns = strings(draft.unknowns, 5);
-      emit({ type: "verify", kept: supported.size, dropped: candidates.length - supported.size });
     }
     if (report.verdict.length === 0) {
       report.unknowns.unshift("Karar vermek için yeterli doğrulanmış kanıt bulunamadı.");

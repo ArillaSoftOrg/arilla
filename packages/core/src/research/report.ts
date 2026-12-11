@@ -4,6 +4,7 @@
  */
 import { type Aliases, mentionsModel, numbersIn } from "./claims.ts";
 import type { Claim, ReportSentence, ResearchReport, Source } from "./types.ts";
+import { attributeKey, normalizeValue } from "./units.ts";
 
 const TIER_ORDER = ["manufacturer", "review", "community", "other", "retailer"];
 
@@ -13,7 +14,7 @@ export function reconcile(claims: readonly Claim[], sources: readonly Source[]) 
   const groups = new Map<string, Claim[]>();
   for (const claim of claims) {
     if (claim.kind !== "spec") continue;
-    const key = `${claim.attribute} ${claim.entity}`;
+    const key = `${attributeKey(claim.attribute)} ${claim.entity}`;
     groups.set(key, [...(groups.get(key) ?? []), claim]);
   }
   const best: Claim[] = [];
@@ -22,24 +23,51 @@ export function reconcile(claims: readonly Claim[], sources: readonly Source[]) 
     group.sort((a, b) => (rank.get(a.sourceId) ?? 9) - (rank.get(b.sourceId) ?? 9));
     const first = group[0] as Claim;
     best.push(first);
-    const values = new Set(group.map((c) => numbersIn(c.value).join("/")).filter(Boolean));
+    const values = new Set(
+      group.map((c) => numbersIn(normalizeValue(c.value)).join("/")).filter(Boolean),
+    );
     if (values.size > 1) conflicts.push(`${first.entity} · ${first.attribute}`);
   }
   return { best, conflicts };
 }
+
+const MAX_ROWS = 12;
 
 export function buildTable(
   best: readonly Claim[],
   entities: readonly string[],
 ): ResearchReport["table"] {
   const rows = new Map<string, Claim[]>();
-  for (const claim of best)
-    rows.set(claim.attribute, [...(rows.get(claim.attribute) ?? []), claim]);
-  return [...rows.entries()]
-    .filter(([, cells]) => entities.length < 2 || new Set(cells.map((c) => c.entity)).size > 1)
-    .map(([attribute, cells]) => ({
-      attribute,
-      cells: cells.map((c) => ({ entity: c.entity, value: c.value, claimId: c.id })),
+  for (const claim of best) {
+    const key = attributeKey(claim.attribute);
+    const cells = rows.get(key) ?? [];
+    if (!cells.some((c) => c.entity === claim.entity)) rows.set(key, [...cells, claim]);
+  }
+  const covered = (cells: readonly Claim[]) => new Set(cells.map((c) => c.entity));
+  const kept = [...rows.entries()].filter(
+    ([, cells]) => entities.length < 2 || covered(cells).size > 1,
+  );
+  // "ekran boyutu ve çözünürlüğü", "ekran boyutu" satırı aynı ürünleri kapsıyorsa yinelemedir.
+  const redundant = (key: string, cells: readonly Claim[]) => {
+    const words = new Set(key.split(" "));
+    return kept.some(
+      ([other, otherCells]) =>
+        other !== key &&
+        other.split(" ").length < words.size &&
+        other.split(" ").every((w) => words.has(w)) &&
+        [...covered(cells)].every((e) => covered(otherCells).has(e)),
+    );
+  };
+  return kept
+    .filter(([key, cells]) => !redundant(key, cells))
+    .slice(0, MAX_ROWS)
+    .map(([key, cells]) => ({
+      attribute: key.charAt(0).toLocaleUpperCase("tr") + key.slice(1),
+      cells: cells.map((c) => ({
+        entity: c.entity,
+        value: normalizeValue(c.value),
+        claimId: c.id,
+      })),
     }));
 }
 

@@ -487,6 +487,72 @@ describe("tam koşu (sahte model ve arama)", () => {
     expect(result).toMatchObject({ status: "failed", reason: "cancelled" });
   });
 
+  it("eksik ölçüt için ürün başına hedefli ek arama yapar", async () => {
+    const queries: string[][] = [];
+    const writer = fake(() => ({
+      depth: "full",
+      criteria: ["kamera"],
+      entities: MODELS,
+      queries: ["s24 s25 specs"],
+    }));
+    await runResearch(
+      { question: "Samsung Galaxy S24 mü S25 mi?", depth: "auto" },
+      {
+        ...deps(writer),
+        search: {
+          ...fixedUrlProvider([]),
+          search: async (asked: readonly string[]) => {
+            queries.push([...asked]);
+            return [];
+          },
+        },
+      },
+    );
+    expect(queries).toHaveLength(2);
+    expect(queries[1]).toEqual(
+      expect.arrayContaining([
+        "samsung galaxy s24 kamera review",
+        "samsung galaxy s25 kamera review",
+      ]),
+    );
+  });
+
+  it("takip sorusunda eski kanıt yetmezse yeniden arar", async () => {
+    let searched = 0;
+    const writer = fake((request) =>
+      request.systemInstruction.includes("araştırma planına")
+        ? { reuse: true, depth: "light", queries: ["s24 kamera"] }
+        : { verdict: [], sections: [], unknowns: [] },
+    );
+    const claim = {
+      id: "c1",
+      sourceId: "s1",
+      entity: MODELS[0] as string,
+      attribute: "batarya",
+      value: "4000 mAh",
+      quote: "batarya 4000 mAh",
+      kind: "spec" as const,
+    };
+    await runResearch(
+      {
+        question: "peki kamerası nasıl?",
+        depth: "auto",
+        prior: { question: "S24 mü S25 mi", entities: MODELS, claims: [claim], sources: [source] },
+      },
+      {
+        ...deps(writer),
+        search: {
+          ...fixedUrlProvider([]),
+          search: async () => {
+            searched += 1;
+            return [];
+          },
+        },
+      },
+    );
+    expect(searched).toBeGreaterThan(0);
+  });
+
   it("bütçe dolunca model hiç çağrılmaz", async () => {
     const result = await runResearch(
       { question: "Samsung S24 mü S25 mi?", depth: "full" },

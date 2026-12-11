@@ -3444,3 +3444,51 @@ sudo docker compose ... run --rm -T --no-deps -v /tmp/benchout:/out \
   -e SEARCH_HEAD_POOL=on -e BENCH_STAGES=1 -e BENCH_ROUNDS=2 -e BENCH_PATHS=home \
   -e BENCH_OUT=/out/pool-on.json --entrypoint node web /app/tools/search-benchmark.mjs < /dev/null
 ```
+
+## Sohbet içi araştırma (karar 0273) — varsayılan KAPALI
+
+Migration `0140` yalnız üç yeni tablo ekler ve dağıtımla uygulanır. Bayraklar boşken davranış
+değişmez (ek sorgu, model ve arama çağrısı yok).
+
+### Açma (insan onayı gerekir)
+
+1. `docs/kvkk.md` "Sohbet içi araştırma" listesindeki hukuk sorularını yanıtlat.
+2. Perplexity ve Linkup anahtarlarını al; Gemini projesinin aylık harcama tavanında pay olduğunu
+   doğrula (tavan dolarsa tüm Gemini özellikleri 429 alır).
+3. Kendi kullanıcı kimliğini bul:
+   `sudo docker exec -it arilla-postgres-1 psql -U arilla -d arilla -c "select id from app_user where email = '<e-postan>'"`
+4. ```sh
+   sudo cp -p /opt/arilla/env/web.env /opt/arilla/env/web.env.bak-research
+   sudoedit /opt/arilla/env/web.env
+   #   CHAT_RESEARCH=true
+   #   CHAT_RESEARCH_USERS=<kimlik>
+   #   RESEARCH_LEGAL_APPROVED=true
+   #   PERPLEXITY_API_KEY=...
+   #   LINKUP_API_KEY=...
+   sudo docker compose --env-file /opt/arilla/compose.env -f /opt/arilla/compose.prod.yml up -d web
+   ```
+5. Doğrula: `/gizlilik` sayfasında "Sohbette ürün araştırması" başlığı görünür; izinli hesapta bir
+   karşılaştırma sorusu canlı adımları gösterir; izinli olmayan hesapta hiçbir şey değişmez.
+
+`CHAT_RESEARCH_USERS=*` herkese açar; kullanıcı başına ayrı kota yoktur, yalnız günlük tavan vardır.
+
+### İzleme
+
+```sql
+select day, round(usd_micros / 1e6, 3) as usd from research_spend order by day desc limit 7;
+select status, failure, count(*), round(avg(extract(epoch from finished_at - created_at))) as sn
+  from research_run where created_at > now() - interval '1 day' group by 1, 2 order by 3 desc;
+select operation, count(*), round(sum(cost_micros) / 1e6, 2) as tl from api_usage
+ where operation like 'chat.research%' and created_at > now() - interval '1 day' group by 1;
+```
+
+Günlük tavan 5 USD'dir (kodda `RESEARCH_DAILY_CAP_USD_MICROS`); dolunca araştırma başlamaz, katalog
+sonuçları sürer. Web günlüğünde `[arastirma]` satırları yalnız hata sınıfını taşır.
+
+### Geri alma
+
+1. `CHAT_RESEARCH=` (boş) yap ve `up -d web`: yeni araştırma başlamaz, eski raporlar gizlenir, sohbet
+   eski davranışına döner. `web.env.bak-research` de geri kopyalanabilir.
+2. Aydınlatma bölümünü de kaldırmak için `RESEARCH_LEGAL_APPROVED=` yap.
+3. Kodu geri almak gerekirse PR'ı revert et; `0140` tabloları zararsızdır, düşürülmez.
+

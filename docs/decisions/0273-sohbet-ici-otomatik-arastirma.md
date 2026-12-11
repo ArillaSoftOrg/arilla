@@ -27,6 +27,12 @@ sentez → doğrulama. Motor `packages/core/src/research/` içindedir.
 - Yeni mesaj süren koşuyu iptal eder; takip sorusu önceki kanıtı kullanır, eksikse yeniden arar.
 - Tablolar: `research_run` (plan, bilgi ve rapor tek satırda), `research_event`, `research_spend`.
   Ayrı kaynak/bilgi tabloları bilgi önbelleği gelene kadar yok.
+- Kart eşleşmesi `chat/research-match.ts`: aksesuar, yedek parça, uyumluluk listesi, set, çoklu paket
+  ve yan sürüm elenir; yenilenmiş/teşhir etiketlenir. Emin olunmayan yerde "kataloğumuzda yok" denir.
+- Rapor ya da netleştirme sorusu varken genel arama bloğu çizilmez; koşu sürerken boş blok gizlenir.
+- Tabloda birimler metrikleştirilir (asıl yazım parantezde), eş adlı ve yinelenen satırlar birleşir.
+- Kullanıcı koşuyu durdurabilir; 10 dakika izlenmeyen kuyruk kaydı ve kirası dolan koşu çalıştırılmaz.
+- Takip sorusunda eski kanıt karar cümlesi üretemezse hafif kapsamda yeniden aranır.
 - Ad yalnız sunucuda cümleye eklenir; modele ve arama servisine gitmez. Fiyat ve kart yalnız katalogdan,
   yalnız tam model eşleşmesiyle.
 
@@ -34,7 +40,7 @@ sentez → doğrulama. Motor `packages/core/src/research/` içindedir.
 
 Yerelde çalışır; üretimde kapalı. Açmak için `CHAT_RESEARCH=true`, `CHAT_RESEARCH_USERS`,
 `PERPLEXITY_API_KEY` (yedek `LINKUP_API_KEY`), migration 0140, aydınlatma metni ve
-`RESEARCH_LEGAL_APPROVED=true` gerekir.
+`RESEARCH_LEGAL_APPROVED=true` gerekir. Adımlar: `docs/ops.md` "Sohbet içi araştırma".
 
 ## Reddedilenler
 

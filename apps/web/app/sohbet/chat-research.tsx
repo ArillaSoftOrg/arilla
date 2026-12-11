@@ -72,6 +72,8 @@ async function CatalogMatches({ entities }: { entities: readonly string[] }) {
                 imageSizes="152px"
                 {...cardPriceProps(item)}
               />
+              {/* Yenilenmiş/teşhir ürün sıfır gibi sunulmaz. */}
+              {item.condition ? <p className={styles.resultsNote}>{item.condition}</p> : null}
             </li>
           ))}
         </ul>
@@ -85,6 +87,19 @@ async function CatalogMatches({ entities }: { entities: readonly string[] }) {
         ))}
     </section>
   );
+}
+
+/** Ortak marka öneki sütun başlıklarından düşer ("Samsung Galaxy S24" → "S24"). */
+function shortNames(entities: readonly string[]): string[] {
+  const words = entities.map((entity) => entity.split(" "));
+  let shared = 0;
+  while (
+    entities.length > 1 &&
+    words.every((w) => w.length > shared + 1 && w[shared] === words[0]?.[shared])
+  ) {
+    shared += 1;
+  }
+  return words.map((w) => w.slice(shared).join(" "));
 }
 
 function ReportView({
@@ -127,8 +142,8 @@ function ReportView({
             <thead>
               <tr>
                 <td />
-                {run.entities.map((entity) => (
-                  <th key={entity} scope="col">
+                {shortNames(run.entities).map((entity, index) => (
+                  <th key={run.entities[index]} scope="col">
                     {entity}
                   </th>
                 ))}
@@ -202,6 +217,9 @@ export function ChatResearch({
         {addressed(name, RESEARCH_COPY.clarifying)} {run.clarify}
       </p>
     );
+  }
+  if (run.status === "cancelled" && run.failure === "user") {
+    return <p className={styles.resultsNote}>{RESEARCH_COPY.stopped}</p>;
   }
   if (run.status === "failed") {
     return (

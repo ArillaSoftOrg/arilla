@@ -484,3 +484,21 @@ saklama süresi henüz tanımlı değil (hukukçu onayıyla belirlenecek).
   (VERBİS dahil) ve müşteri sözleşmesi.
 - Teknik kontroller riski azaltır; **anonimlik garantisi değildir**.
 - `click`, ham sohbet, görsel ve ürün linki ticari çıktıya girmez.
+
+## Sohbet içi araştırma (karar 0273) — hukuk onayı BEKLİYOR
+
+Kamuya açık metin `apps/web/app/research-disclosure.tsx` içindedir ve yalnız
+`RESEARCH_LEGAL_APPROVED=true` iken gizlilik ve aydınlatma sayfalarında görünür.
+
+**Onaydan önce hukukçunun yanıtlaması gerekenler**
+
+1. Perplexity ve Linkup'a yurt dışı aktarımın KVKK m.9 dayanağı (standart sözleşme ve Kurum
+   bildirimi gerekip gerekmediği). Google için mevcut sözleşme bu sağlayıcıları kapsamaz.
+2. Araştırma amaçlı Gemini çağrısının mevcut Google aktarım sözleşmesinin kapsamında olup olmadığı.
+3. İşleme hukuki sebebi (sözleşmenin ifası mı, açık rıza mı).
+4. Sağlayıcıların saklama ve kullanım koşulları; kısa alıntı saklamanın sağlayıcı şartlarına uygunluğu.
+5. Metnin kendisi ve gizlilik politikasının güncelleme tarihi.
+
+**Teknik güvenceler:** soru kişisel veri süzgecinden geçmezse araştırma başlamaz; ad, e-posta,
+kimlik, IP ve görsel sağlayıcıya gitmez; sayfa metni saklanmaz; kayıtlar sohbetle birlikte silinir.
+

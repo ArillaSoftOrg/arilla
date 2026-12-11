@@ -4,6 +4,9 @@ import type { Timeline, TimelineStep } from "@arilla/core/research-timeline";
 export const RESEARCH_COPY = {
   starting: "Sorunu inceliyorum.",
   clarifying: "bir şeyi netleştireyim:",
+  stop: "Araştırmayı durdur",
+  stopped: "Araştırmayı durdurdun.",
+  offline: "Bağlantıda sorun var, yeniden deniyorum.",
   researching: (intro: string) => `${intro} araştırıyorum.`,
   researched: (intro: string) => `${intro} araştırdım.`,
   verdict: "Kısa cevabım",

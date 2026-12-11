@@ -131,11 +131,17 @@ export function ChatThread({
         const latest = message.seq === latestSearch?.seq;
         const sort = intent && latest ? parseSortKey(sortParam, intent, uxV2) : "secilen";
         const run = research.find((r) => r.assistantSeq === message.seq);
+        // Karar 0273: araştırma cevabı verirken yorumlayıcının kısa metni ikinci bir cevap gibi
+        // durmaz; rapor ya da soru varken genel arama bloğu (çoğu kez boş) gösterilmez.
+        const answering = run && ["queued", "running", "done", "clarify"].includes(run.status);
+        const reported = run?.status === "done" || run?.status === "clarify";
         return (
           <li key={message.id} className={`${styles.row} ${styles.rowAssistant}`}>
             <VisuallyHidden as="span">{CHAT_COPY.assistantLabel}: </VisuallyHidden>
             <div className={styles.assistantBody}>
-              <p className={`${styles.bubble} ${styles.bubbleAssistant}`}>{message.content}</p>
+              {answering ? null : (
+                <p className={`${styles.bubble} ${styles.bubbleAssistant}`}>{message.content}</p>
+              )}
               {message.kind === "notice" && message.answerTab ? (
                 <p className={styles.resultsNote}>
                   {answerBasisLabel(message.answerTab, uxV2, TAB_COPY)}{" "}
@@ -159,9 +165,9 @@ export function ChatThread({
                   latest={message.seq === lastSeq}
                 />
               ) : null}
-              {intent ? (
+              {intent && !reported ? (
                 <>
-                  {latest ? (
+                  {answering ? null : latest ? (
                     <ChatIntentControls
                       intent={intent}
                       chips={intentChips(intent)}
@@ -206,6 +212,7 @@ export function ChatThread({
                           : null
                       }
                       timelineEnabled={timelineEnabled && latest}
+                      quietWhenEmpty={answering === true}
                       userQuery={questionBefore(messages, message.seq)}
                       earlierQueries={questionsEarlier(messages, message.seq)}
                     />

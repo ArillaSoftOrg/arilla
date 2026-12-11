@@ -9,7 +9,6 @@ import type { LlmCall } from "../llm/client.ts";
 import { GeminiClient } from "../llm/gemini.ts";
 import { LLM_COST_FX_ENV, llmCallCostMicros, parseFxMicros } from "../llm/pricing.ts";
 import { RESEARCH_DAILY_CAP_USD_MICROS, type SpendLedger } from "../research/budget.ts";
-import { mentionsModel } from "../research/claims.ts";
 import { type ResearchDeps, runResearch } from "../research/engine.ts";
 import { createPageReader } from "../research/page.ts";
 import { linkupProvider, perplexityProvider, type SearchProvider } from "../research/providers.ts";
@@ -17,7 +16,7 @@ import type { Claim, ResearchEvent, ResearchReport, Source } from "../research/t
 import type { SearchResultItem } from "../search/result-types.ts";
 import { hasModel, parseComparison } from "./compare-intent.ts";
 import { emptyIntent } from "./intent.ts";
-import { isOptionProduct } from "./safe-compare.ts";
+import { rankResearchProducts } from "./research-match.ts";
 import { searchByIntent } from "./search-adapter.ts";
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -28,6 +27,8 @@ export const RESEARCH_SEARCH_OPERATION = "chat.research_search";
 /** Motorun kesin süre sınırından (45 sn) uzun: dolarsa koşu çökmüş sayılır. */
 const LEASE_SECONDS = 90;
 const CANCEL_POLL_MS = 1500;
+/** Hic izlenmeyen kosu saatler sonra baslayip para harcamasin. */
+const QUEUE_TTL_MINUTES = 10;
 
 /** `CHAT_RESEARCH=true` + izin listesi; üretimde ayrıca `RESEARCH_LEGAL_APPROVED=true`. */
 export function isChatResearchEnabled(userId: number, env: Env = process.env): boolean {
@@ -35,6 +36,11 @@ export function isChatResearchEnabled(userId: number, env: Env = process.env): b
   if (env.NODE_ENV === "production" && env.RESEARCH_LEGAL_APPROVED?.trim() !== "true") return false;
   const users = (env.CHAT_RESEARCH_USERS ?? "").split(",").map((part) => part.trim());
   return users.includes("*") || users.includes(String(userId));
+}
+
+/** Aydınlatma metni özelliğin hukuk onayıyla birlikte yayımlanır. */
+export function isResearchDisclosed(env: Env = process.env): boolean {
+  return env.RESEARCH_LEGAL_APPROVED?.trim() === "true";
 }
 
 const fold = (text: string) =>
@@ -174,6 +180,11 @@ export async function readResearchProgress(
      WHERE conversation_id = ${input.conversationId}::uuid AND status = 'running'
        AND lease_until < now()
   `);
+  await db.execute(sql`
+    UPDATE research_run SET status = 'failed', failure = 'expired', finished_at = now()
+     WHERE conversation_id = ${input.conversationId}::uuid AND status = 'queued'
+       AND created_at < now() - make_interval(mins => ${QUEUE_TTL_MINUTES})
+  `);
   const { rows } = await db.execute<{ id: string; status: ResearchStatus }>(sql`
     SELECT id, status FROM research_run
      WHERE conversation_id = ${input.conversationId}::uuid AND user_id = ${input.userId}
@@ -193,6 +204,21 @@ export async function readResearchProgress(
       payload: e.payload as Record<string, unknown>,
     })),
   };
+}
+
+/** Kullanıcının "Durdur" isteği. Yürüyen koşu bir sonraki adımdan önce bırakır. */
+export async function cancelResearch(
+  db: Executor,
+  input: { userId: number; conversationId: string; assistantSeq: number },
+): Promise<boolean> {
+  const { rows } = await db.execute(sql`
+    UPDATE research_run
+       SET status = 'cancelled', failure = 'user', finished_at = now(), lease_until = NULL
+     WHERE conversation_id = ${input.conversationId}::uuid AND user_id = ${input.userId}
+       AND assistant_seq = ${input.assistantSeq} AND status IN ('queued','running')
+    RETURNING id
+  `);
+  return rows.length > 0;
 }
 
 /** Veritabanında atomik ayırma; `settle` beklenebilsin diye son yazma saklanır. */
@@ -367,7 +393,7 @@ export async function executeResearch(
              report = ${json(fields.report)}::jsonb,
              clarify = ${fields.clarify ?? null},
              failure = ${fields.failure ?? null}
-       WHERE id = ${run.id}::uuid
+       WHERE id = ${run.id}::uuid AND status = 'running'
     `);
     return status;
   };
@@ -379,12 +405,17 @@ export async function executeResearch(
   // Yeni mesaj ya da silinen sohbet koşuyu bırakır.
   let cancelled = false;
   const poll = setInterval(() => {
-    db.execute<{ message_count: number }>(sql`
-      SELECT message_count FROM conversation WHERE id = ${input.conversationId}::uuid
+    // Yeni mesaj, "Durdur" ya da silinen sohbet.
+    db.execute<{ message_count: number; status: string }>(sql`
+      SELECT c.message_count, r.status
+        FROM research_run r JOIN conversation c ON c.id = r.conversation_id
+       WHERE r.id = ${run.id}::uuid
     `)
       .then(({ rows }) => {
-        const count = rows[0]?.message_count;
-        if (count === undefined || Number(count) > run.assistant_seq) cancelled = true;
+        const row = rows[0];
+        if (!row || row.status !== "running" || Number(row.message_count) > run.assistant_seq) {
+          cancelled = true;
+        }
       })
       .catch(() => {});
   }, CANCEL_POLL_MS);
@@ -470,16 +501,14 @@ export async function loadResearchName(db: Executor, userId: number): Promise<st
 }
 
 /**
- * Araştırılan modelin katalogdaki karşılığı. Yalnız TAM model: başlık hem karşılaştırma
- * kapısından hem araştırmanın kimlik kuralından geçer (S24 sorulunca S24 FE gösterilmez).
+ * Araştırılan modelin katalogdaki karşılığı. Yalnız TAM model (`research-match.ts`); fiyat her
+ * gösterimde güncel okunur.
  */
 export async function findResearchProducts(
   db: Database,
   entity: string,
   limit = 2,
-): Promise<SearchResultItem[]> {
+): Promise<(SearchResultItem & { condition: string | null })[]> {
   const result = await searchByIntent(db, emptyIntent(entity));
-  return result.outcome.items
-    .filter((item) => isOptionProduct(entity, item.title) && mentionsModel(entity, item.title))
-    .slice(0, limit);
+  return rankResearchProducts(entity, result.outcome.items, limit);
 }

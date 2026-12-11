@@ -13,8 +13,11 @@ import { ResearchTimeline } from "./research-timeline.tsx";
 import styles from "./sohbet.module.css";
 
 const POLL_MS = 1200;
-/** Motorun kesin sınırı 45 sn; iki katından sonra yoklama bırakılır. */
-const GIVE_UP_MS = 120_000;
+const RETRY_MS = 4000;
+/** Bu kadar ardışık hata: kullanıcıya bağlantı sorunu söylenir, yoklama sürer. */
+const OFFLINE_AFTER = 3;
+/** Motorun kesin sınırı 45 sn; kuyruk ömrü 10 dakikadır. */
+const GIVE_UP_MS = 10 * 60_000;
 
 /** Süren araştırmanın canlı adımları; bitince sayfa tazelenir ve rapor sunucuda çizilir. */
 export function ResearchLive({
@@ -28,20 +31,27 @@ export function ResearchLive({
 }) {
   const router = useRouter();
   const [events, setEvents] = useState<ResearchEventView[]>([]);
+  const [failures, setFailures] = useState(0);
   const [gaveUp, setGaveUp] = useState(false);
+  const url = `/api/sohbet/${conversationId}/arastirma?seq=${seq}`;
 
   useEffect(() => {
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
     const started = Date.now();
     const poll = async () => {
+      let ok = false;
       try {
-        const response = await fetch(`/api/sohbet/${conversationId}/arastirma?seq=${seq}`, {
-          cache: "no-store",
-        });
+        const response = await fetch(url, { cache: "no-store" });
+        // Oturum bitti ya da sohbet silindi: sayfa kendi durumunu göstersin.
+        if (response.status === 401 || response.status === 404) {
+          router.refresh();
+          return;
+        }
         if (response.ok) {
           const body = (await response.json()) as { status: string; events: ResearchEventView[] };
           if (stopped) return;
+          ok = true;
           setEvents(body.events);
           if (body.status !== "queued" && body.status !== "running") {
             router.refresh();
@@ -49,10 +59,11 @@ export function ResearchLive({
           }
         }
       } catch {
-        // Geçici ağ hatası: sonraki yoklama sürer.
+        // Ağ hatası: aşağıda daha seyrek yeniden denenir.
       }
       if (stopped) return;
-      if (Date.now() - started < GIVE_UP_MS) timer = setTimeout(poll, POLL_MS);
+      setFailures((count) => (ok ? 0 : count + 1));
+      if (Date.now() - started < GIVE_UP_MS) timer = setTimeout(poll, ok ? POLL_MS : RETRY_MS);
       else setGaveUp(true);
     };
     void poll();
@@ -60,10 +71,14 @@ export function ResearchLive({
       stopped = true;
       clearTimeout(timer);
     };
-  }, [conversationId, seq, router]);
+  }, [url, router]);
 
   if (gaveUp) return <p className={styles.resultsNote}>{RESEARCH_COPY.failed}</p>;
 
+  const stop = async () => {
+    await fetch(url, { method: "DELETE" }).catch(() => null);
+    router.refresh();
+  };
   const plan = events.find((event) => event.kind === "plan");
   const intro = typeof plan?.payload.intro === "string" ? plan.payload.intro : "";
   return (
@@ -74,6 +89,14 @@ export function ResearchLive({
         <ChatPendingRow label={RESEARCH_COPY.starting} />
       )}
       <ResearchTimeline timeline={researchTimeline(events)} />
+      {failures >= OFFLINE_AFTER ? (
+        <p className={styles.resultsNote} role="status">
+          {RESEARCH_COPY.offline}
+        </p>
+      ) : null}
+      <button type="button" className={styles.researchStop} onClick={() => void stop()}>
+        {RESEARCH_COPY.stop}
+      </button>
     </div>
   );
 }
