@@ -219,7 +219,7 @@
 }
 
 /* Kademeli gosterim: kapaliyken liste yumusakca soluklasir, alta genis yuvarlak dugme gelir. */
-/* Kompakt sonuc onizlemesi (karar 0281): kutu yuksekligi gercek kart olculerinden JS ile gelir
+/* Kompakt sonuc onizlemesi (karar 0282): kutu yuksekligi gercek kart olculerinden JS ile gelir
    (`max-block-size`); gradyan sayfa zeminine solar, kapsul dugme ortada durur. */
 .previewOpen {
   position: relative;

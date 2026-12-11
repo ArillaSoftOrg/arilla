@@ -8,7 +8,7 @@ import { type PreviewPlan, planPreview } from "./chat-result-preview.ts";
 import styles from "./sohbet.module.css";
 
 /**
- * Kompakt sonuç önizlemesi (karar 0281): TÜM kartlar aynı masonry ızgarasında durur; ilk 9 kart tamamen
+ * Kompakt sonuç önizlemesi (karar 0282): TÜM kartlar aynı masonry ızgarasında durur; ilk 9 kart tamamen
  * görünür, sonrakilerin üst bölümü şeffaftan sayfa zeminine solan bir geçişin altında kısmen görünür ve
  * ortada kapsül biçimli "Tüm N sonucu gör" düğmesi durur. Kutu yüksekliği gerçek kart ölçülerinden
  * hesaplanır (`planPreview`); düğme açılınca kartlar yeniden sıralanmaz, yalnızca kırpma kalkar.

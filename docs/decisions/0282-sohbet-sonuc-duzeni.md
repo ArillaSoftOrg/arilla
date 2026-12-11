@@ -1,4 +1,4 @@
-# 0281 — Sohbet sonuç düzeni ve kompakt önizleme
+# 0282 — Sohbet sonuç düzeni ve kompakt önizleme
 
 ## Karar
 - "Filtreleri düzenle" düğmesi sohbetten kalktı. Niyet, bütçe ve bağlam arka planda aynen çalışır;
@@ -6,7 +6,7 @@
 - Sekme adları: Seçtiklerimiz / En İyi Fırsatlar / En İyi Eşleşmeler. Sıralama algoritmaları ve
   `?sirala=` değerleri değişmedi.
 - Sıra: yanıt -> ürün sayısı + (kapalı) araştırma adımları -> notlar -> sıralama -> ızgara +
-  "Tüm N sonucu gör" -> alternatifler -> değerlendirme -> takip önerileri -> "Farkları açıkla".
+  "Tüm N sonucu gör" -> alternatifler -> değerlendirme -> takip önerileri ("Farkları açıkla" bu bölümde, diğer önerilerle aynı çip tasarımında).
   Sıralama doğrudan ızgaranın üstündedir.
 - Izgara tek parçadır (eski 4 kartlık bölme ve araya giren aksiyon kalktı). `ChatResultPreview`
   ilk 9 kartı tamamen, sonrakilerin üst bölümünü şeffaftan sayfa zeminine solan gradyanla gösterir;

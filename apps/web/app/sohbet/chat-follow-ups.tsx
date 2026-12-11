@@ -21,11 +21,15 @@ export function ChatFollowUps({
   followUps,
   target,
   compareProducts,
+  explain = false,
 }: {
   followUps: readonly FollowUp[];
-  target: ChatActionTarget;
+  /** Güncel turun aksiyon hedefi; yoksa yalnız (varsa) "Farkları açıkla" çipi çizilir. */
+  target: ChatActionTarget | null;
   /** Karşılaştırma önerisinin ürünleri (aynı snapshot'tan). */
   compareProducts: readonly ChatToolProduct[];
+  /** Karar 0203: "Farkları açıkla" çipi aynı bölümde, aynı çip tasarımında (karar 0282). */
+  explain?: boolean;
 }) {
   const router = useRouter();
   const tools = useChatProductTools();
@@ -39,6 +43,7 @@ export function ChatFollowUps({
       tools?.compare(compareProducts);
       return;
     }
+    if (!target) return;
     const requestKey = keys.current.get(followUp.label) ?? newRequestKey();
     keys.current.set(followUp.label, requestKey);
     setNote(null);
@@ -61,7 +66,8 @@ export function ChatFollowUps({
   }
 
   const visible = followUps.filter((f) => f.action.kind !== "compare" || tools !== null);
-  if (visible.length === 0) return null;
+  const showExplain = explain && tools !== null;
+  if (visible.length === 0 && !showExplain) return null;
   return (
     <div className={styles.followUps}>
       <p className={styles.followUpsHeading}>{CHAT_COPY.followUpsHeading}</p>
@@ -79,6 +85,20 @@ export function ChatFollowUps({
             </button>
           </li>
         ))}
+        {showExplain ? (
+          <li>
+            {/* Otomatik gönderim YOK: mesaj kutusunu hazır soruyla doldurur (karar 0203). */}
+            <button
+              type="button"
+              className={styles.followUpChip}
+              disabled={pending || (tools?.busy ?? false)}
+              onClick={() => tools?.prepareMessage(CHAT_COPY.explainChipMessage)}
+            >
+              <span>{CHAT_COPY.explainChip}</span>
+              <ArrowRightIcon size={16} />
+            </button>
+          </li>
+        ) : null}
       </ul>
       {note ? (
         <p className={styles.resultsNote} role="status">
