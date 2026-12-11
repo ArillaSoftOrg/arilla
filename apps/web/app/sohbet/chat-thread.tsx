@@ -76,7 +76,6 @@ export function ChatThread({
   answerCards = null,
   timelineEnabled = false,
   research = [],
-  researchName = null,
 }: {
   messages: readonly ChatMessageView[];
   conversationId: string;
@@ -94,8 +93,6 @@ export function ChatThread({
   timelineEnabled?: boolean;
   /** Karar 0273 (`CHAT_RESEARCH`): mesaj altı araştırma koşuları; kapalıyken boş. */
   research?: readonly ResearchRunView[];
-  /** Hitap için ilk ad (yalnız sunucuda). */
-  researchName?: string | null;
 }) {
   // Bütün arama ve link blokları ürünleriyle açık kalır (karar 0252). Sekme, internet araması
   // ve takip hedefleri yalnız en son blokta.
@@ -130,14 +127,15 @@ export function ChatThread({
         const latest = message.seq === latestSearch?.seq;
         const sort = intent && latest ? parseSortKey(sortParam, intent, uxV2) : "secilen";
         const run = research.find((r) => r.assistantSeq === message.seq);
-        // Karar 0273: araştırma cevap verirken yorumlayıcının kısa metni ve eski arama/karşılaştırma
-        // bloğu aynı mesajda ikinci bir cevap olarak çizilmez.
-        const answering = run && ["queued", "running", "done", "clarify"].includes(run.status);
+        // Karar 0273/0275: araştırma mesajında eski arama/karşılaştırma bloğu çizilmez; sürerken
+        // geçici ürün, başarısızlıkta alakasız genel sonuç gösterilmez.
+        const answering = run !== undefined && run.status !== "skipped";
         return (
           <li key={message.id} className={`${styles.row} ${styles.rowAssistant}`}>
             <VisuallyHidden as="span">{CHAT_COPY.assistantLabel}: </VisuallyHidden>
             <div className={styles.assistantBody}>
-              {answering ? null : (
+              {/* Eski koşularda mesaj metni yorumlayıcınındı; yenilerde araştırmanın cevabı. */}
+              {answering && !run.reply ? null : (
                 <p className={`${styles.bubble} ${styles.bubbleAssistant}`}>{message.content}</p>
               )}
               {message.kind === "notice" && message.answerTab ? (
@@ -155,9 +153,7 @@ export function ChatThread({
                   />
                 </Suspense>
               ) : null}
-              {run ? (
-                <ChatResearch run={run} name={researchName} conversationId={conversationId} />
-              ) : null}
+              {run ? <ChatResearch run={run} conversationId={conversationId} /> : null}
               {intent && !answering ? (
                 <>
                   {latest ? (

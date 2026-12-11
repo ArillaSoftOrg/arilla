@@ -432,15 +432,33 @@ describe("tam koşu (sahte model ve arama)", () => {
     expect(result).toEqual({ status: "skipped", reason: "not_needed" });
   });
 
-  it("yalnız marka verilince ürün uydurmaz, sorar", async () => {
-    const result = await runResearch(
-      { question: "Bosch iyi mi", depth: "auto" },
-      deps(planned({ depth: "full", clarify: "Hangi Bosch ürününü düşünüyorsun?" })),
+  it("model verilmemişse adayları arama sonuçlarından bulur; uydurulan model alınmaz", async () => {
+    const hits = [
+      {
+        url: "https://a.com/x",
+        title: "Tefal X-Force 9 ve Shark Stratos incelemesi",
+        snippet: "Tefal X-Force 9 ile Shark Stratos evcil hayvan tüyünde denendi. ".repeat(6),
+        date: null,
+      },
+    ];
+    const writer = fake(() => ({
+      depth: "full",
+      discover: true,
+      brands: ["Tefal", "Shark"],
+      criteria: ["tüy toplama"],
+      queries: ["tefal shark dikey süpürge evcil hayvan"],
+    }));
+    const reader = fake((request) =>
+      request.systemInstruction.includes("ürün modellerini seç")
+        ? { models: ["Tefal X-Force 9", "Shark Stratos", "Dyson V15", "Shark Hayali 3000"] }
+        : { claims: [] },
     );
-    expect(result).toMatchObject({
-      status: "clarify",
-      question: "Hangi Bosch ürününü düşünüyorsun?",
-    });
+    const result = await runResearch(
+      { question: "Tefal mi Shark mı almalıyım dikey süpürge", depth: "auto" },
+      { ...deps(writer), reader, search: { ...fixedUrlProvider([]), search: async () => hits } },
+    );
+    if (result.status !== "ok") throw new Error(JSON.stringify(result));
+    expect(result.plan.entities).toEqual(["Tefal X-Force 9", "Shark Stratos"]);
   });
 
   it("takip sorusu önceki kanıttan cevaplanır, arama yapmaz", async () => {

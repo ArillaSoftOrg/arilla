@@ -111,10 +111,14 @@ tamamı anlamını yitirir.
      uyumlu indeks varken sonuca karışır; metin sonucu düşmez, her hata metin aramasına düşer.
    - Sohbet içi araştırma koşusu (karar 0273): yalnızca `CHAT_RESEARCH` açıkken (varsayılan kapalı;
      üretimde ayrıca `RESEARCH_LEGAL_APPROVED=true`), kullanıcı mesajının yanıtından sonra arka planda;
-     koşu başına en fazla 14 Gemini çağrısı ve 2 arama turu, günlük harcama tavanıyla, her çağrı
+     koşu başına en fazla 18 Gemini çağrısı ve 2 arama turu, günlük harcama tavanıyla, her çağrı
      `api_usage`'a yazılır. Arama servisine yalnız kişisel veri süzgecinden geçen ürün sorgusu gider.
      Üçüncü taraf sayfa metni modele YALNIZ bu koşuda, güvenilmeyen veri olarak gider ve saklanmaz.
      Gösterilen her bilgi kaynakta doğrulanmış bir alıntıya dayanır; model katalog ürünü ve TL fiyatı üretmez.
+     Karar 0275: aynı bayrakla, araştırma konusu açık ya da soru biçimindeki mesajda, yorum çağrısına
+     EK olarak yanıttan ÖNCE tek bir yönlendirici çağrısı (soru / araştırma / düz arama kararı ve plan);
+     girdisi sohbet metni, koşullar ve gösterilen ürün başlıklarıdır, ad ve kimlik gitmez; 15 sn
+     sınırı, aynı günlük tavan, `api_usage`; hata olursa tur eski yoldan sürer.
    Başka hiçbir yerde istek anında LLM veya model çağrısı yapılmaz.
 2. **Benzerlik sorgu anında hesaplanmaz.** `similarity_edge` tablosu toplu işle
    doldurulur, istek yolu sadece okur.

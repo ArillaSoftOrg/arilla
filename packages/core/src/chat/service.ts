@@ -43,6 +43,7 @@ import {
   releaseQuota,
 } from "../quota/redis-windows.ts";
 import { isRedisUnavailableError } from "../redis/client.ts";
+import type { Directive } from "../research/types.ts";
 import { loadLexiconCached } from "../search/lexicon-cache.ts";
 import { parseQueryText } from "../search/parse-query.ts";
 import { providerCallsToday } from "../search/query-interpretation.ts";
@@ -119,7 +120,13 @@ import {
 import { type ChatLinkPayload, parseChatLinkPayload } from "./link.ts";
 import { planLinkTurn } from "./link-turn.ts";
 import { recordTurnMetric, stageMsFromTimings, tokenTotals } from "./metrics.ts";
-import { planResearchTurn, queueResearchRun } from "./research.ts";
+import {
+  directTurn,
+  planResearchTurn,
+  queueResearchRun,
+  type ResearchRuntime,
+} from "./research.ts";
+import { researchContext, researchQuestionCard, researchSearchPatch } from "./research-turn.ts";
 import { searchByIntent } from "./search-adapter.ts";
 import { intentHash, loadTurnSearch } from "./snapshot.ts";
 import { type ChatTimings, createChatTimer, logChatTimings } from "./timing.ts";
@@ -1262,6 +1269,8 @@ export interface ProcessTurnInput {
   budget?: ProviderBudgetHooks;
   /** Testler icin; varsayilan Redis kullanici tur sayaci (`allowTurnRun`). */
   turnQuota?: QuotaConsumer;
+  /** Testler icin; varsayilan ortam anahtarlariyla arastirma modelleri (karar 0275). */
+  researchRuntime?: ResearchRuntime | null;
 }
 
 /**
@@ -1665,19 +1674,22 @@ async function runPendingTurn(
           })
         : null;
     const comparing = named?.every(hasModel) ? named : null;
-    // Karar 0273: arastirma baslayacak turda baslik-tabanli sonuc cevabi ve genel soru yerine
-    // katalog aramasi yapilir; rapor ayni mesajin altinda gelir.
-    const research =
+    // Karar 0273/0275: mesaj arastirma yonlendiricisine gidecekse karar yorumdan sonra, tum
+    // baglamla verilir; dogrudan soru/cevap turlarinda baslik tabanli sonuc cevabi yazilmaz.
+    const researchText =
       requestWithoutFacts.input.kind === "text"
-        ? await planResearchTurn(db, {
-            userId: input.userId,
-            conversationId: claimed.id,
-            text: requestWithoutFacts.input.text,
-          }).catch(() => null)
-        : null;
+        ? requestWithoutFacts.input.text
+        : requestWithoutFacts.input.kind === "option"
+          ? requestWithoutFacts.input.label
+          : "Soruyu atliyorum, bildiklerinle devam et.";
+    const candidate = await planResearchTurn(db, {
+      userId: input.userId,
+      conversationId: claimed.id,
+      text: researchText,
+    }).catch(() => null);
     if (
       !comparing &&
-      !research &&
+      !candidate?.direct &&
       isChatAnswerEnabled(input.userId) &&
       requestWithoutFacts.input.kind === "text" &&
       view.currentIntent !== null &&
@@ -1795,31 +1807,86 @@ async function runPendingTurn(
       }
     }
 
+    // Karar 0275: tek karar. Yonlendirici sohbetin tamamina bakar; soru sorarsa urun gosterilmez,
+    // arastirirsa sorular ve kosullar hazirdir. Model cagrisi hatasinda eski yol surer.
+    let research: { question: string; floor: "full" | null; directive: Directive | null } | null =
+      null;
+    let researchAsk: {
+      message: string;
+      question: ClarifyQuestion | null;
+      intent: SearchIntent | null;
+    } | null = null;
+    if (candidate && outcome.kind === "turn") {
+      const turn = outcome.turn;
+      const understood =
+        turn.action === "search" ? mergeSearchIntent(view.currentIntent, turn.intent) : null;
+      // Kullanicinin ekranda gordugu urunler de karara girer (kayitli tur sonucundan).
+      const seen = view.currentIntent
+        ? await answerSnapshot(db, claimed.id, view, answerTab)
+        : null;
+      const shown = seen ? factsFromSnapshot(seen).facts.map((fact) => fact.title) : [];
+      const directive = await directTurn(
+        db,
+        {
+          userId: input.userId,
+          conversationId: claimed.id,
+          text: candidate.text,
+          context: researchContext(request, understood ?? view.currentIntent, shown),
+        },
+        input.researchRuntime,
+      );
+      if (directive?.action === "clarify") {
+        researchAsk = {
+          message: directive.clarify,
+          question: researchQuestionCard(directive),
+          intent: understood,
+        };
+      } else if (directive?.action === "research") {
+        research = { question: directive.question, floor: candidate.floor, directive };
+        outcome = {
+          ...outcome,
+          turn: {
+            action: "search",
+            message: directive.reply || "Bunu senin için araştırıyorum.",
+            intent: researchSearchPatch(turn, directive),
+          },
+        };
+      } else if (!directive && candidate.direct) {
+        research = { question: candidate.text, floor: candidate.floor, directive: null };
+      }
+    }
+
     // Karar 0272: adlari belli iki modelin karsilastirmasi icin soru sorulmaz, aranir.
     // Eş belirsizse (tek model) modelin sorusu korunur: tahmin edilmez.
     if (
+      !researchAsk &&
       ((comparing && comparing.length >= 2) || research) &&
       outcome.kind === "turn" &&
-      outcome.turn.action === "clarify"
+      outcome.turn.action !== "search"
     ) {
-      outcome = {
-        ...outcome,
-        source: "fallback",
-        turn: {
-          action: "search",
-          message: "Seçenekleri aşağıda arıyorum.",
-          // Yalnız sorgu değişir; kullanıcının fiyat, renk gibi koşulları korunur.
-          intent: {
-            reset: false,
-            clear: false,
-            remove: [],
-            query: (
-              comparing?.join(" ") ??
-              (research ? (parseComparison(research.question)?.join(" ") ?? research.question) : "")
-            ).slice(0, CHAT_LIMITS.queryChars),
+      const clarified = outcome.turn.action === "clarify";
+      if (clarified || research) {
+        outcome = {
+          ...outcome,
+          source: "fallback",
+          turn: {
+            action: "search",
+            message: "Seçenekleri aşağıda arıyorum.",
+            // Yalnız sorgu değişir; kullanıcının fiyat, renk gibi koşulları korunur.
+            intent: {
+              reset: false,
+              clear: false,
+              remove: [],
+              query: (
+                comparing?.join(" ") ??
+                (research
+                  ? (parseComparison(research.question)?.join(" ") ?? research.question)
+                  : "")
+              ).slice(0, CHAT_LIMITS.queryChars),
+            },
           },
-        },
-      };
+        };
+      }
     }
 
     const turnTokens = tokenTotals(outcome.calls);
@@ -1846,7 +1913,8 @@ async function runPendingTurn(
       }
       const result = await persistTurn();
       if (turnLease) {
-        await prefetchResults(turnLease, result);
+        // Arastirma ve soru turunda urun on hesabi yok: gecici sonuc gosterilmez.
+        if (!research && !researchAsk) await prefetchResults(turnLease, result);
         await closeTurn(turnLease, result);
       }
       return result;
@@ -2013,6 +2081,36 @@ async function runPendingTurn(
             return { status: "idle" };
           }
 
+          if (researchAsk) {
+            const seq = row.messageCount + 1;
+            await tx.insert(chatMessage).values({
+              conversationId: row.id,
+              seq,
+              role: "assistant",
+              kind: "clarify",
+              content: researchAsk.message,
+              payload: { question: researchAsk.question, source: "model", research: true },
+            });
+            await tx
+              .update(conversation)
+              .set({
+                pendingQuestion: researchAsk.question as unknown as Record<string, unknown> | null,
+                // Soru sorulsa da bu mesajda soylenen kosullar kaybolmaz.
+                ...(researchAsk.intent
+                  ? {
+                      currentSearchIntent: researchAsk.intent as unknown as Record<string, unknown>,
+                    }
+                  : {}),
+                messageCount: seq,
+                processingUntil: null,
+                lastMessageAt: sql`now()`,
+                updatedAt: sql`now()`,
+              })
+              .where(eq(conversation.id, row.id));
+            setPreview({ seq, kind: "clarify", content: researchAsk.message });
+            return { status: "answered", source: "model", action: "clarify" };
+          }
+
           let turn = outcome.turn;
           let source = outcome.source;
           let merged: SearchIntent | null = null;
@@ -2112,7 +2210,8 @@ async function runPendingTurn(
               updatedAt: sql`now()`,
             })
             .where(eq(conversation.id, row.id));
-          setPreview({ seq, kind: "search", content: turn.message });
+          // Arastirma turunda urun iskeleti gosterilmez: sonuc araştirmanin kendisidir.
+          setPreview({ seq, kind: research ? "answer" : "search", content: turn.message });
           return { status: "answered", source, action: "search" };
         }),
       );

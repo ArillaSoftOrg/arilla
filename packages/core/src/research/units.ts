@@ -13,6 +13,7 @@ const number = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2, useGro
 
 /** İngilizce birim sözcükleri Türkçeye. */
 const WORDS: readonly [RegExp, string][] = [
+  [/(\d)\s*air[\s-]?watts?(?![\p{L}])/giu, "$1 AW"],
   [/(?<![\p{L}])up to\s+/giu, "en fazla "],
   [/(\d)\s*(?:litres?|liters?)(?![\p{L}])/giu, "$1 L"],
   [/(\d)\s*(?:minutes?|mins?|min\.)(?![\p{L}])/giu, "$1 dakika"],
