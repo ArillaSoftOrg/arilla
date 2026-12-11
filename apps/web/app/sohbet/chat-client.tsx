@@ -42,6 +42,7 @@ import { chatProductBackend } from "./chat-product-backend.ts";
 import { ChatCompareTray } from "./chat-product-cards.tsx";
 import toolStyles from "./chat-product-tools.module.css";
 import { ChatProductToolsProvider } from "./chat-product-tools.tsx";
+import { ChatQuestionPanel } from "./chat-question-panel.tsx";
 import {
   distanceFromBottom,
   keyboardInsetPx,
@@ -61,7 +62,7 @@ import { useProgressLabel } from "./use-progress-label.ts";
 
 type SendRequest =
   | { kind: "text"; text: string }
-  | { kind: "option"; questionId: string; value: string }
+  | { kind: "option"; questionId: string; value: string; values?: string[] }
   | { kind: "skip"; questionId: string };
 
 /** Meşgul (`busy`) dönen turu en çok bu kadar bekleriz: 20 x 1,5 sn. */
@@ -111,6 +112,8 @@ interface Props {
   streamEnabled?: boolean;
   /** Canlı araştırma çizelgesi (`CHAT_RESEARCH_TIMELINE`, varsayılan kapalı): akıştaki gerçek olaylardan; akış yoksa mevcut bekleme satırı. */
   timelineEnabled?: boolean;
+  /** Karar 0283 (`CHAT_CLARIFY_V2`): kompakt soru paneli (çoklu seçim, satır içi cevap). Kapalıysa eski düzen. */
+  adaptiveQuestions?: boolean;
   /** Sunucuda çizilen geçmiş (mesajlar ve ürün sonuçları). */
   children: ReactNode;
 }
@@ -137,6 +140,7 @@ export function ChatInteractive({
   children,
   streamEnabled = false,
   timelineEnabled = false,
+  adaptiveQuestions = false,
 }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -588,7 +592,25 @@ export function ChatInteractive({
           )
         ) : null}
 
-        {showQuestion && question ? (
+        {showQuestion && question && adaptiveQuestions ? (
+          <ChatQuestionPanel
+            key={question.id}
+            question={question}
+            titleRepeats={questionRepeats}
+            disabled={working}
+            maxLength={MAX_LENGTH}
+            onAnswer={(values) =>
+              void send({
+                kind: "option",
+                questionId: question.id,
+                value: values[0] ?? "",
+                ...(values.length > 1 ? { values } : {}),
+              })
+            }
+            onCustom={(text) => void send({ kind: "text", text })}
+            onSkip={() => void send({ kind: "skip", questionId: question.id })}
+          />
+        ) : showQuestion && question ? (
           <section className={styles.question} aria-labelledby={questionId}>
             {questionRepeats ? (
               <VisuallyHidden as="h2" id={questionId}>

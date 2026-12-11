@@ -113,7 +113,15 @@ export interface ClarifyOption {
   label: string;
   description?: string;
   value: string;
+  /** Karar 0283: "fark etmez / sen sec" secenegi; secilirse karar yapay zekaya birakilmis sayilir. */
+  any?: true;
+  /** Karar 0283: modelin bu secenek icin tahmini payi (0..1); yalniz model tahmini, sinirlanir. */
+  share?: number;
 }
+
+/** Karar 0283: soru bicimi. `open` = secenek yok, serbest metin; `multi` = birden fazla secilebilir. */
+export type ClarifyMode = "single" | "multi" | "open";
+export const CLARIFY_MODES: readonly ClarifyMode[] = ["single", "multi", "open"];
 
 export interface ClarifyQuestion {
   id: string;
@@ -121,6 +129,11 @@ export interface ClarifyQuestion {
   options: ClarifyOption[];
   allowCustomAnswer: boolean;
   skippable: boolean;
+  /** Karar 0283: serbest, kucuk harfli facet adi (kategoriden bagimsiz). Eski kayitlarda yok. */
+  facet?: string;
+  mode?: ClarifyMode;
+  /** Modelin bu sorunun karar icin onemi tahmini (0..1); yalniz model tahmini, sinirlanir. */
+  importance?: number;
 }
 
 /** Plan F2 (C): modelin arama turunda onerdigi netlestirme sorusunun turu. */
@@ -132,7 +145,7 @@ export type SuggestedFacet = (typeof SUGGESTED_FACETS)[number];
  * (`decideClarification`) karar verir; secenek cevabi normal soru akisiyla modele gider.
  */
 export interface SuggestedQuestion {
-  facet: SuggestedFacet;
+  facet: string;
   question: ClarifyQuestion;
 }
 
@@ -312,11 +325,22 @@ export function parseClarifyQuestion(raw: unknown): ClarifyQuestion | null {
     if (label === null || value === null || seen.has(value)) return null;
     seen.add(value);
     const description = cleanText(item.description, CHAT_LIMITS.optionDescription);
-    options.push(description === null ? { label, value } : { label, description, value });
+    const share = unit(item.share);
+    options.push({
+      label,
+      ...(description === null ? {} : { description }),
+      value,
+      ...(item.any === true ? { any: true as const } : {}),
+      ...(share === null ? {} : { share }),
+    });
   }
-  if (options.length < CHAT_LIMITS.minOptions || options.length > CHAT_LIMITS.maxOptions) {
-    return null;
-  }
+  const mode = CLARIFY_MODES.find((m) => m === raw.mode);
+  // Acik uclu soru (karar 0283) seceneksizdir; digerleri 2-6 secenek ister.
+  const bounded =
+    options.length >= CHAT_LIMITS.minOptions && options.length <= CHAT_LIMITS.maxOptions;
+  if (!(bounded || (mode === "open" && options.length === 0))) return null;
+  const facet = parseFacetName(raw.facet);
+  const importance = unit(raw.importance);
   return {
     id,
     title,
@@ -324,7 +348,28 @@ export function parseClarifyQuestion(raw: unknown): ClarifyQuestion | null {
     // Kullanici hicbir zaman bir soruya hapsolmaz: model bunlari kapatamaz.
     allowCustomAnswer: true,
     skippable: true,
+    ...(facet === null ? {} : { facet }),
+    ...(mode === undefined ? {} : { mode }),
+    ...(importance === null ? {} : { importance }),
   };
+}
+
+/** 0..1 araligina sinirlanan sayi; sayi degilse `null`. */
+function unit(value: unknown): number | null {
+  if (typeof value !== "number" || !Number.isFinite(value)) return null;
+  return Math.min(1, Math.max(0, value));
+}
+
+const FACET_NAME_RE = /^[a-z][a-z0-9_]{1,31}$/;
+
+/** Serbest facet adi: kucuk harfli snake_case; gecersizse `null` (soru yine gecerlidir). */
+export function parseFacetName(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const name = raw
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_");
+  return FACET_NAME_RE.test(name) ? name : null;
 }
 
 /**
@@ -334,19 +379,29 @@ export function parseClarifyQuestion(raw: unknown): ClarifyQuestion | null {
 export function parseSuggestedQuestion(raw: unknown): SuggestedQuestion | null | undefined {
   if (raw === undefined || raw === null) return undefined;
   if (!isRecord(raw)) return null;
-  const facet = raw.facet;
-  if (typeof facet !== "string" || !(SUGGESTED_FACETS as readonly string[]).includes(facet)) {
-    return null;
-  }
+  // Karar 0283: facet artik serbest ad (eski bes ad da gecerli); kategoriye ozel liste yoktur.
+  const facet = parseFacetName(raw.facet);
+  if (facet === null) return null;
   if (!Array.isArray(raw.options) || raw.options.length < 2 || raw.options.length > 5) return null;
   const question = parseClarifyQuestion({
-    id: `model_${facet}`,
+    id: `model_${facet}`.slice(0, CHAT_LIMITS.questionId),
     title: raw.title,
+    facet,
+    mode: raw.mode,
+    importance: raw.importance,
     options: raw.options.map((option) =>
-      isRecord(option) ? { label: option.label, value: option.value, description: null } : option,
+      isRecord(option)
+        ? {
+            label: option.label,
+            value: option.value,
+            description: null,
+            any: option.any,
+            share: option.share,
+          }
+        : option,
     ),
   });
-  return question === null ? null : { facet: facet as SuggestedFacet, question };
+  return question === null ? null : { facet, question };
 }
 
 /** Modelin ham ciktisini dogrular. Asla firlatmaz. */
@@ -399,7 +454,13 @@ const ANSWER_FIELDS = ["title", "price", "brand", "store", "offer_count"] as con
  * `answer` alani eklenir. Verilmezse sema ve davranis oncekiyle AYNIDIR.
  */
 export function buildModelTurnSchema(
-  options: { imageSummary?: boolean; answer?: boolean; suggestedQuestion?: boolean } = {},
+  options: {
+    imageSummary?: boolean;
+    answer?: boolean;
+    suggestedQuestion?: boolean;
+    /** Karar 0283 (`CHAT_CLARIFY_V2`): soru facet/bicim/onem ve secenek payi alanlari. */
+    clarifyV2?: boolean;
+  } = {},
 ): Record<string, unknown> {
   const schema = buildBaseModelTurnSchema(options);
   if (options.suggestedQuestion && !options.answer) {
@@ -408,9 +469,14 @@ export function buildModelTurnSchema(
     properties.suggested_question = {
       type: ["object", "null"],
       additionalProperties: false,
-      required: ["facet", "title", "options"],
+      required: options.clarifyV2
+        ? ["facet", "title", "mode", "importance", "options"]
+        : ["facet", "title", "options"],
       properties: {
-        facet: { type: "string", enum: [...SUGGESTED_FACETS] },
+        facet: options.clarifyV2
+          ? { type: "string", maxLength: 32 }
+          : { type: "string", enum: [...SUGGESTED_FACETS] },
+        ...(options.clarifyV2 ? V2_QUESTION_PROPERTIES : {}),
         title: { type: "string", maxLength: CHAT_LIMITS.questionTitle },
         options: {
           type: "array",
@@ -419,10 +485,11 @@ export function buildModelTurnSchema(
           items: {
             type: "object",
             additionalProperties: false,
-            required: ["label", "value"],
+            required: options.clarifyV2 ? ["label", "value", "any", "share"] : ["label", "value"],
             properties: {
               label: { type: "string", maxLength: CHAT_LIMITS.optionLabel },
               value: { type: "string", maxLength: CHAT_LIMITS.optionValue },
+              ...(options.clarifyV2 ? V2_OPTION_PROPERTIES : {}),
             },
           },
         },
@@ -475,8 +542,19 @@ export function buildModelTurnSchema(
  * `imageSummary: true` (yalnizca gorselli turlar, karar 0091) `image_summary` alanini
  * ekler; metin turlarinin semasi ve davranisi degismez.
  */
+const V2_QUESTION_PROPERTIES = {
+  // Model yalniz tek/coklu secim uretir; `open` sunucu tarafindan (yonlendirici) uretilir.
+  mode: { type: "string", enum: ["single", "multi"] },
+  importance: { type: "number", minimum: 0, maximum: 1 },
+} as const;
+
+const V2_OPTION_PROPERTIES = {
+  any: { type: "boolean" },
+  share: { type: "number", minimum: 0, maximum: 1 },
+} as const;
+
 function buildBaseModelTurnSchema(
-  options: { imageSummary?: boolean } = {},
+  options: { imageSummary?: boolean; clarifyV2?: boolean } = {},
 ): Record<string, unknown> {
   const nullableString = (maxLength: number) => ({ type: ["string", "null"], maxLength });
   return {
@@ -491,10 +569,14 @@ function buildBaseModelTurnSchema(
       question: {
         type: ["object", "null"],
         additionalProperties: false,
-        required: ["id", "title", "options"],
+        required: options.clarifyV2
+          ? ["id", "facet", "title", "mode", "importance", "options"]
+          : ["id", "title", "options"],
         properties: {
           id: { type: "string", maxLength: CHAT_LIMITS.questionId },
+          ...(options.clarifyV2 ? { facet: { type: "string", maxLength: 32 } } : {}),
           title: { type: "string", maxLength: CHAT_LIMITS.questionTitle },
+          ...(options.clarifyV2 ? V2_QUESTION_PROPERTIES : {}),
           options: {
             type: "array",
             minItems: CHAT_LIMITS.minOptions,
@@ -502,11 +584,14 @@ function buildBaseModelTurnSchema(
             items: {
               type: "object",
               additionalProperties: false,
-              required: ["label", "description", "value"],
+              required: options.clarifyV2
+                ? ["label", "description", "value", "any", "share"]
+                : ["label", "description", "value"],
               properties: {
                 label: { type: "string", maxLength: CHAT_LIMITS.optionLabel },
                 description: nullableString(CHAT_LIMITS.optionDescription),
                 value: { type: "string", maxLength: CHAT_LIMITS.optionValue },
+                ...(options.clarifyV2 ? V2_OPTION_PROPERTIES : {}),
               },
             },
           },

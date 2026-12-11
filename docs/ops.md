@@ -3314,6 +3314,7 @@ sudo docker exec arilla-web-1 printenv | grep -E '^(CHAT_|SEARCH_HEAD_POOL)'
 | `CHAT_TURN_V3=true` | 0233 | tur kaydı, snapshot, modelsiz aksiyon | eski tur akışı |
 | `CHAT_SHARE_ENABLED=true` | 0256 | başlıkta Paylaş, salt okunur herkese açık sohbet bağlantısı (KVKK onayı sonrası) | düğme yok, bağlantılar 404 |
 | `CHAT_CLARIFY_POLICY=on` | 0236 planı F2, 0245 | bütçe/öznitelik sorusu, gereksiz soruyu bastırma; misafir ilk sorusu | model sorusu aynen |
+| `CHAT_CLARIFY_V2=shadow\|on` | 0283 | tek netleştirme karar noktası: tercih defteri, çok aşamalı soru, çoklu seçim, kompakt soru paneli; `shadow` yalnız `[sohbet] clarify_v2` izi bırakır (model şemasına v2 alanları ekler, davranış eski kapıdadır) | eski kapı (`CHAT_CLARIFY_POLICY`) ve eski soru düzeni |
 | `CHAT_MODEL_QUESTION=on` | 0245 | modelin aynı çağrıda önerdiği kullanım/stil/tür sorusu | öneri istenmez |
 | `CHAT_FOLLOWUPS=on` | 0246, 0252 | bütçe / daha uygun fiyatlı / karşılaştır / gevşet / facet çipleri | çip yok |
 | `CHAT_ANALYSIS=on` | 0234 | snapshot üzerinde doğrulanmış analiz (turun 2. çağrısı) | yalnız modelsiz değerlendirme |
