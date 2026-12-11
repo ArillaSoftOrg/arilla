@@ -11,6 +11,7 @@ import {
   createChatTimer,
   createConversation,
   createShareLink,
+  extendShareLink,
   getChatInterpreter,
   getChatLinkView,
   getTurnStatus,
@@ -724,7 +725,7 @@ export async function loadChatAnalysisAction(
 export async function createChatShareAction(
   conversationId: string,
 ): Promise<
-  | { status: "ok"; path: string }
+  | { status: "ok"; path: string; sharedCount: number; totalCount: number }
   | { status: "unavailable" | "not_found" | "rate_limited" | "invalid" }
 > {
   const user = await verifySession();
@@ -732,7 +733,23 @@ export async function createChatShareAction(
   if (typeof conversationId !== "string" || !isUuid(conversationId)) return { status: "invalid" };
   const result = await createShareLink(getDatabase(), { userId: user.id, conversationId });
   if (result.status !== "ok") return { status: result.status };
-  return { status: "ok", path: `/paylas/sohbet/${result.token}` };
+  return {
+    status: "ok",
+    path: `/paylas/sohbet/${result.token}`,
+    sharedCount: result.sharedCount,
+    totalCount: result.totalCount,
+  };
+}
+
+/** Karar 0284: sahibin ACIK eylemi; sonradan eklenen mesajlari mevcut baglantiya dahil eder. */
+export async function extendChatShareAction(
+  conversationId: string,
+): Promise<{ status: "updated" | "unavailable" | "invalid" }> {
+  const user = await verifySession();
+  if (!isChatShareEnabled() || !user || !canAccessProduct(user)) return { status: "unavailable" };
+  if (typeof conversationId !== "string" || !isUuid(conversationId)) return { status: "invalid" };
+  const result = await extendShareLink(getDatabase(), { userId: user.id, conversationId });
+  return { status: result.updated ? "updated" : "unavailable" };
 }
 
 export async function revokeChatShareAction(

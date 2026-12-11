@@ -6,6 +6,8 @@ export const CHAT_SHARE_COPY = {
   copied: "Bağlantı kopyalandı.",
   shared: "Bağlantı paylaşıldı.",
   notice: "Bağlantıyı bilen herkes bu sohbeti görebilir. Görsellerin paylaşılmaz.",
+  extend: "Yeni mesajları da ekle",
+  extended: "Yeni mesajlar bağlantıya eklendi.",
   revoke: "Paylaşımı kapat",
   revoked: "Paylaşım kapatıldı. Bağlantı artık açılmıyor.",
   close: "Kapat",
@@ -24,3 +26,12 @@ export const CHAT_SHARE_COPY = {
   userSaid: "Kullanıcı",
   assistant: "Asistan",
 } as const;
+
+/** Karar 0284: paylaşım kapsamı cümleleri (sayı içerdiği için sabit metin tablosunun dışında). */
+export function shareScopeText(shared: number): string {
+  return `Paylaşılan kapsam: bu sohbetteki ${shared} mesaj ve ürün sonuçları, yalnızca okunabilir.`;
+}
+
+export function shareScopeNewerText(count: number): string {
+  return `Bağlantı oluşturulduktan sonra ${count} yeni mesaj eklendi; bunlar paylaşılmıyor.`;
+}

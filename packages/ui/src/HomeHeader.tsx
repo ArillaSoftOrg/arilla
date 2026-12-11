@@ -3,8 +3,9 @@
 import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Badge } from "./Badge.tsx";
 import { Container } from "./Container.tsx";
+import { HeaderPillLink } from "./HeaderPill.tsx";
 import styles from "./HomeHeader.module.css";
-import { ChevronRightIcon, CloseIcon, LogoutIcon, SearchIcon } from "./icons.tsx";
+import { ChevronRightIcon, CloseIcon, LogoutIcon, NewSearchIcon } from "./icons.tsx";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
 
 export interface HomeHeaderNavItem {
@@ -65,6 +66,9 @@ export interface HomeHeaderProps {
    * Bos/verilmezse cizilmez.
    */
   chatHeaderAction?: ReactNode;
+  /** Yalnizca `chat`: "Yeni arama" kapsulu (mevcut sohbeti silmez; ana sayfadaki arama kutusuna gider). */
+  newSearchHref?: string;
+  newSearchLabel?: string;
   /** Paneldeki tema satirinin gorunur etiketi (dugmenin kendi adi zaten var). */
   themeControlLabel?: string;
   /**
@@ -96,8 +100,17 @@ export interface HomeHeaderProps {
 }
 
 /** Kompakt moda gecis ve donus esikleri (px); aradaki fark titremeyi onler. */
-const COMPACT_ENTER_Y = 24;
-const COMPACT_EXIT_Y = 8;
+
+export type HeaderWidth = "wide" | "mid" | "compact" | "narrow" | "tiny";
+
+/** Sohbet cubugu genislik kovasi (karar 0284): wide >= 880, mid >= 640, compact >= 440, narrow >= 360. */
+export function widthBucket(px: number): HeaderWidth {
+  if (px >= 880) return "wide";
+  if (px >= 640) return "mid";
+  if (px >= 440) return "compact";
+  if (px >= 360) return "narrow";
+  return "tiny";
+}
 
 /**
  * docs/pages.md "/": "Logo + üst çubuk". Sol wordmark, orta/sol nav, sag
@@ -125,6 +138,8 @@ export function HomeHeader({
   themeControl,
   libraryControl,
   chatHeaderAction,
+  newSearchHref = "/",
+  newSearchLabel = "Yeni arama",
   themeControlLabel,
   utilityLink,
   utilityInMenuOnly = false,
@@ -138,7 +153,8 @@ export function HomeHeader({
   logoutLabel,
 }: HomeHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [compact, setCompact] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  const [width, setWidth] = useState<HeaderWidth | null>(null);
   const menuId = useId();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -161,25 +177,15 @@ export function HomeHeader({
     ? ({ backgroundImage: `url(${JSON.stringify(accountAvatarUrl)})` } satisfies CSSProperties)
     : undefined;
 
-  // Yalnizca sohbet varyanti: durum esige bagli (yone degil); state yalnizca
-  // deger degisince guncellenir, olay pasif ve kare basina bir kez islenir.
+  // Yalnizca sohbet varyanti: duzen viewport'a degil cubugun gercek genisligine gore kovalanir.
   useEffect(() => {
-    if (variant !== "chat") return;
-    let frame = 0;
-    function update() {
-      frame = 0;
-      const y = window.scrollY;
-      setCompact((was) => (was ? y > COMPACT_EXIT_Y : y > COMPACT_ENTER_Y));
-    }
-    function onScroll() {
-      if (frame === 0) frame = window.requestAnimationFrame(update);
-    }
+    const node = headerRef.current;
+    if (variant !== "chat" || !node) return;
+    const update = () => setWidth(widthBucket(node.clientWidth));
     update();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      if (frame !== 0) window.cancelAnimationFrame(frame);
-    };
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    return () => observer.disconnect();
   }, [variant]);
 
   // Panel acilinca odak kapat dugmesine, kapaninca menu dugmesine doner.
@@ -260,10 +266,11 @@ export function HomeHeader({
 
   return (
     <header
+      ref={headerRef}
       className={styles.header}
       data-variant={variant}
+      data-width={variant === "chat" && width ? width : undefined}
       data-appearance={appearance}
-      data-compact={variant === "chat" && compact ? "true" : undefined}
     >
       <Container size="wide" className={styles.inner}>
         <button
@@ -337,9 +344,7 @@ export function HomeHeader({
         {variant === "chat" ? (
           <div className={styles.chatActions}>
             {chatHeaderAction}
-            <a href="/" className={styles.chatActionIcon} aria-label="Ana sayfada ara">
-              <SearchIcon size={22} />
-            </a>
+            <HeaderPillLink href={newSearchHref} icon={<NewSearchIcon />} label={newSearchLabel} />
             {libraryControl}
             <a
               href={accountUrl}

@@ -463,6 +463,10 @@ saklama süresi henüz tanımlı değil (hukukçu onayıyla belirlenecek).
 - **Ne paylaşılır:** kullanıcı mesajları (serbest metin kişisel veri içerebilir — arayüz uyarır),
   asistan metni, anlaşılan arama ölçütleri ve güncel katalog ürünleri. **Paylaşılmaz:** sohbete
   eklenen görsel ve görsel özeti, oy/yorum, link mesajı yükü, açık netleştirme sorusu, hesap kimliği.
+- **Kapsam kesme noktası (karar 0284, migration 0141):** bağlantı yalnızca oluşturulduğu andaki
+  mesajları gösterir (`conversation_share.up_to_seq`). Sahibin sonradan yazdığı mesajlar, sahibin
+  "Yeni mesajları da ekle" eylemi olmadan görünmez; kart paylaşılan kapsamı ve paylaşılmayan yeni
+  mesaj sayısını söyler.
 - **Ömür:** bağlantı iptal edilince ya da sohbet 90 gün sonunda silinince/hesap silinince gider
   (`ON DELETE CASCADE`). Anahtar yalnız sahibi için sunucuda okunur.
 - **Erişim:** tahmin edilemez 128 bit anahtar; arama motorlarına kapalı (`noindex`, `robots.txt`),

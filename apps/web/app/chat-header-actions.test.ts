@@ -15,15 +15,15 @@ const base = {
 };
 
 async function header(extra: Record<string, unknown> = {}) {
-  const { HomeHeader, LibraryMenu, HeaderCircleButton, ShareIcon } = await import("@arilla/ui");
+  const { HomeHeader, LibraryMenu, HeaderPillButton, ShareIcon } = await import("@arilla/ui");
   return renderToStaticMarkup(
     createElement(HomeHeader, {
       ...base,
-      chatHeaderAction: createElement(
-        HeaderCircleButton,
-        { "aria-label": "Paylaş" },
-        createElement(ShareIcon),
-      ),
+      chatHeaderAction: createElement(HeaderPillButton, {
+        "aria-label": "Paylaş",
+        label: "Paylaş",
+        icon: createElement(ShareIcon),
+      }),
       libraryControl: createElement(LibraryMenu, {
         copy: LIBRARY_COPY,
         consentHref: "/hesap",
@@ -37,10 +37,10 @@ async function header(extra: Record<string, unknown> = {}) {
 }
 
 describe("sohbet başlığı eylemleri", () => {
-  it("sıra: paylaş, ara, Kütüphane, profil", async () => {
+  it("sıra: paylaş, yeni arama, Kütüphane, profil", async () => {
     const html = await header();
     const share = html.indexOf('aria-label="Paylaş"');
-    const search = html.indexOf('aria-label="Ana sayfada ara"');
+    const search = html.indexOf("Yeni arama");
     const library = html.indexOf(">Kütüphane<");
     const avatar = html.lastIndexOf('aria-label="Hesabım"');
     expect(share).toBeGreaterThan(-1);

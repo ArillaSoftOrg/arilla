@@ -813,12 +813,14 @@
   }
 }
 
-/* Sohbet calisma alani: yapiskan, yalin cubuk (menu + marka). Olcek 1 -> 0.8;
-   dokunma hedefi (menu dugmesi) --size-touch-target'ta kalir. Z-endeksi
-   composer'in (--z-sticky) ustunde: menu paneli (fixed) onu da ortmeli. */
+/* Sohbet calisma alani (karar 0284): yapiskan, kompakt cubuk. Yukseklik 68 px (masaustu) / 64 px
+   (telefon); golge yok, yalniz ince alt cizgi. Sol: menu, marka, Trendler, Kesfet. Sag: Paylas,
+   Yeni arama, Kutuphane, profil. Duzen viewport'a degil cubugun OLCULEN genisligine bakar
+   (`data-width`, ResizeObserver): yan panel ya da kenar boslugu ne olursa olsun tasma olmaz.
+   Olcum gelene kadar (SSR) ayni esikler viewport ile uygulanir. Z-endeksi composer'in
+   (--z-sticky) ustunde: menu paneli (fixed) onu da ortmeli. */
 .header[data-variant="chat"] {
-  --chat-bar-height: 84px;
-  --chat-scale: 1;
+  --chat-bar-height: 68px;
   position: sticky;
   top: 0;
   z-index: var(--z-dropdown);
@@ -826,65 +828,139 @@
   border-block-end: var(--border-width) solid var(--line);
 }
 
-.header[data-variant="chat"][data-compact="true"] {
-  --chat-scale: 0.8;
-}
-
 .header[data-variant="chat"] .inner {
-  min-height: calc(var(--chat-bar-height) * var(--chat-scale));
-  padding-block: calc(var(--space-3) * var(--chat-scale));
+  gap: var(--space-2);
+  min-height: var(--chat-bar-height);
+  padding-block: var(--space-1);
+  padding-inline: var(--space-4);
 }
 
-.header[data-variant="chat"] .nav,
 .header[data-variant="chat"] .utility,
 .header[data-variant="chat"] .account,
 .header[data-variant="chat"] .accountAvatar {
   display: none;
 }
 
+/* Trendler / Kesfet: yalniz yeterli genislikte; dar cubukta yan menuden erisilir. */
+.header[data-variant="chat"] .nav {
+  display: none;
+  gap: var(--space-5);
+  margin-inline-start: var(--space-4);
+  overflow: visible;
+}
+
+.header[data-variant="chat"] .navLink {
+  font-size: var(--text-small);
+  min-height: 40px;
+}
+
 .header[data-variant="chat"] .brandLogo {
-  width: calc(2.25rem * var(--chat-scale));
-  height: calc(2.25rem * var(--chat-scale));
+  width: 2rem;
+  height: 2rem;
 }
 
 .header[data-variant="chat"] .brandText {
-  font-size: calc(clamp(1.75rem, 1.6rem + 0.65vw, 2.25rem) * var(--chat-scale));
+  font-size: 1.625rem;
 }
 
-@media (max-width: 899.98px) {
-  .header[data-variant="chat"] {
-    --chat-bar-height: 80px;
-  }
+.header[data-variant="chat"] .brand {
+  gap: var(--space-2);
+  flex: 0 1 auto;
+  min-width: 0;
+}
 
-  .header[data-variant="chat"] .brandText {
-    font-size: calc(clamp(1.55rem, 7vw, 2rem) * var(--chat-scale));
+.header[data-variant="chat"] .themeSlot {
+  display: none;
+}
+
+.header[data-variant="chat"] .chatActions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
+.chatAvatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: var(--radius-pill);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.chatAvatar:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.header[data-variant="chat"] .chatAvatar .accountAvatarImage {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+/* Genislik kovalari (`data-width`): wide >= 880, mid 640-879, compact 440-639, narrow 360-439,
+   tiny < 360. Trendler/Kesfet yalniz `wide`; dar cubukta yan menuden erisilir. */
+.header[data-variant="chat"][data-width="wide"] .nav {
+  display: flex;
+}
+
+@media (min-width: 880px) {
+  .header[data-variant="chat"]:not([data-width]) .nav {
+    display: flex;
   }
 }
 
-@media (max-width: 479px) {
-  .header[data-variant="chat"] {
-    --chat-bar-height: 64px;
-  }
-
-  .header[data-variant="chat"] .inner {
-    padding-block: calc(var(--space-2) * var(--chat-scale));
-  }
-
-  .header[data-variant="chat"] .brandText {
-    font-size: calc(1.375rem * var(--chat-scale));
-  }
+.header[data-variant="chat"][data-width="compact"],
+.header[data-variant="chat"][data-width="narrow"],
+.header[data-variant="chat"][data-width="tiny"] {
+  --chat-bar-height: 64px;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .header[data-variant="chat"] .inner,
-  .header[data-variant="chat"] .brandLogo,
-  .header[data-variant="chat"] .brandText {
-    transition:
-      min-height var(--duration-base) var(--ease-standard),
-      padding-block var(--duration-base) var(--ease-standard),
-      width var(--duration-base) var(--ease-standard),
-      height var(--duration-base) var(--ease-standard),
-      font-size var(--duration-base) var(--ease-standard);
+.header[data-variant="chat"][data-width="narrow"] .brandStatus,
+.header[data-variant="chat"][data-width="tiny"] .brandStatus {
+  display: none;
+}
+
+.header[data-variant="chat"][data-width="narrow"] .brandText,
+.header[data-variant="chat"][data-width="tiny"] .brandText {
+  font-size: 1.375rem;
+}
+
+.header[data-variant="chat"][data-width="narrow"] .chatActions,
+.header[data-variant="chat"][data-width="tiny"] .chatActions {
+  gap: var(--space-1);
+}
+
+.header[data-variant="chat"][data-width="tiny"] .brandText {
+  font-size: 1rem;
+}
+
+.header[data-variant="chat"][data-width="tiny"] .brand {
+  gap: 0;
+}
+
+.header[data-variant="chat"][data-width="tiny"] .menuButton {
+  width: 36px;
+  min-height: 36px;
+}
+
+.header[data-variant="chat"][data-width="tiny"] .chatAvatar {
+  min-width: 36px;
+  min-height: 36px;
+}
+
+.header[data-variant="chat"][data-width="tiny"] .chatAvatar .accountAvatarImage {
+  width: 2rem;
+  height: 2rem;
+}
+
+@media (max-width: 439.98px) {
+  .header[data-variant="chat"]:not([data-width]) .brandStatus {
+    display: none;
   }
 }
 
@@ -1017,93 +1093,6 @@
 
 /* Sohbet cubugu (tum genislikler): arama - Kutuphane - profil. Tema duzeni
    ve ikinci duzey baglantilar menu panelindedir. */
-.header[data-variant="chat"] .themeSlot {
-  display: none;
-}
-
-.header[data-variant="chat"] .chatActions {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: var(--space-2);
-  margin-inline-start: auto;
-}
-
-.chatActionIcon,
-.chatAvatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: var(--size-touch-target);
-  min-height: var(--size-touch-target);
-  border-radius: var(--radius-pill);
-  color: var(--ink);
-  text-decoration: none;
-}
-
-/* Ara dugmesi: dairesel, ince cerceveli (HeaderCircleButton ile ayni dil). Profil fotografi
-   cerceve almaz. */
-.chatActionIcon {
-  border: var(--border-width) solid var(--line-strong);
-  background: transparent;
-}
-
-.chatActionIcon:hover {
-  background: var(--surface-hover);
-}
-
-.chatActionIcon:focus-visible,
-.chatAvatar:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
-
-.header[data-variant="chat"] .chatAvatar .accountAvatarImage {
-  width: 2.25rem;
-  height: 2.25rem;
-}
-
-/* Dar telefonlarda sohbet cubugu: rozet gizlenir, eylemler sigar. */
-@media (max-width: 479px) {
-  .header[data-variant="chat"] .brandStatus {
-    display: none;
-  }
-
-  .header[data-variant="chat"] .inner {
-    gap: var(--space-2);
-  }
-
-  .header[data-variant="chat"] .brand {
-    min-width: 0;
-    flex: 0 1 auto;
-  }
-
-  .header[data-variant="chat"] .chatActions {
-    gap: var(--space-1);
-  }
-}
-
-@media (max-width: 389.98px) {
-  .header[data-variant="chat"] .brandText {
-    padding-inline-end: var(--space-1);
-  }
-}
-
-@media (max-width: 359.98px) {
-  .header[data-variant="chat"] .chatActionIcon,
-  .header[data-variant="chat"] .chatAvatar {
-    min-width: 2.5rem;
-    min-height: 2.5rem;
-  }
-}
-
-/* Dar telefonda yer yok: ana sayfaya marka baglantisi zaten goturur. */
-@media (max-width: 379.98px) {
-  .header[data-variant="chat"] .chatActionIcon {
-    display: none;
-  }
-}
-
 /* Kutuphane dugmesi fotografin ustunde diger cubuk yazilariyla ayni renkte; acilan
    panel kendi tema yuzeyini kullanir (yalniz tetikleyici hedeflenir). */
 .header[data-appearance="mobileHeroOverlay"] .librarySlot > div > button {

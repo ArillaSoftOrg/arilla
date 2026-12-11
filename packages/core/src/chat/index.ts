@@ -12,6 +12,7 @@ export * from "./contract.ts";
 export * from "./explanation-feedback.ts";
 export * from "./feedback.ts";
 export * from "./follow-ups.ts";
+export * from "./history.ts";
 export * from "./image-consent.ts";
 export * from "./image-context.ts";
 export * from "./intent.ts";
