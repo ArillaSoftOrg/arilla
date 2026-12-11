@@ -140,28 +140,94 @@
   min-height: 7rem;
 }
 
-/* Sade kart (karar 0274): kenarlik yalniz gorsel cercevesinde, govde zemine hizali. */
+/* Sade kart (karar 0274, 0282): kutu yok; kenarlik yalniz gorsel cercevesinde (ince, dusuk kontrast,
+   18px koseli). Sira: gorsel, satici (+dogrulama), tek satir ad, belirgin fiyat. */
 .quiet {
   overflow: visible;
   border: 0;
   background: transparent;
+  --quiet-radius: 18px;
 }
 
 .quiet .media {
   overflow: hidden;
   border: var(--border-width) solid var(--line);
-  border-radius: var(--radius-md);
+  border-radius: var(--quiet-radius);
+}
+
+.quiet .image {
+  border-radius: 0;
 }
 
 .quiet:hover .media {
   border-color: var(--line-strong);
 }
 
+/* Gorsel ile metin ~6px, metin satirlari 2-4px. */
 .quiet .body {
-  padding: var(--space-2) var(--space-1) 0;
+  gap: 2px;
+  padding: 6px 2px 0;
+}
+
+.seller {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: var(--font-weight-regular);
+  line-height: 1.35;
+}
+
+.sellerName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.verified {
+  display: inline-flex;
+  flex: none;
+  color: var(--verified);
+}
+
+.quiet .title {
+  display: block;
+  overflow: hidden;
+  font-size: var(--text-meta);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.35;
+  overflow-wrap: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
 }
 
 .quiet .price {
-  font-size: var(--text-body-lg);
-  font-weight: var(--font-weight-semibold);
+  margin-top: 0;
+  padding-top: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+/* Sade kartta eylemler (karar 0282): imleçli cihazda kart ustune gelince ya da odaklaninca gorunur;
+   kayitli (aria-pressed) kalp hep gorunur. Dokunmatikte hep gorunur (kompakt, 36px + dokunma payi). */
+@media (hover: hover) {
+  .withAction:has(> .quiet) .action button:not([aria-pressed="true"]) {
+    opacity: 0;
+  }
+
+  .withAction:has(> .quiet):hover .action button,
+  .withAction:has(> .quiet):focus-within .action button {
+    opacity: 1;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .withAction:has(> .quiet) .action button {
+    transition: opacity var(--duration-fast) var(--ease-standard);
+  }
 }

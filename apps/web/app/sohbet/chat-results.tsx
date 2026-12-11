@@ -4,6 +4,7 @@ import {
   CHAT_RESULT_LIMIT,
   comparisonOptions,
   createChatTimer,
+  displayTitleMap,
   type ForeignPrice,
   findAlternatives,
   IntentSearchTimeoutError,
@@ -97,11 +98,13 @@ export function ChatResultGrid({
 }) {
   // Karar 0167: bayrak istek başına sunucuda okunur (varsayılan kapalı).
   const aliexpressVariants = isAliExpressImageVariantsEnabled();
+  const titles = displayTitleMap(items);
   const cards = items.map((item, index) => (
     <li key={item.productId} className={styles.resultItem}>
       <ProductCard
         href={`/urun/${item.slug}`}
         title={item.title}
+        displayTitle={titles.get(item.productId)}
         brand={item.brandName}
         imageUrl={item.primaryImageUrl}
         imageLoading={index < 4 ? "eager" : "lazy"}
@@ -179,6 +182,7 @@ async function AlternativesStrip({
   const items = found.filter((item) => !shownIds.has(item.productId)).slice(0, ALTERNATIVES_MAX);
   if (items.length < ALTERNATIVES_MIN) return null;
   const aliexpressVariants = isAliExpressImageVariantsEnabled();
+  const titles = displayTitleMap(items);
   return (
     <section className={styles.altSection} aria-label={CHAT_COPY.alternativesLabel}>
       <h4 className={styles.altHeading}>{CHAT_COPY.alternativesLabel}</h4>
@@ -189,6 +193,7 @@ async function AlternativesStrip({
             <ProductCard
               href={`/urun/${item.slug}`}
               title={item.title}
+              displayTitle={titles.get(item.productId)}
               brand={item.brandName}
               imageUrl={item.primaryImageUrl}
               imageLoading="lazy"

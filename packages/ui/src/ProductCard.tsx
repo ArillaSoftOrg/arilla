@@ -67,6 +67,19 @@ export interface ProductCardProps {
   smartMedia?: boolean;
   /** Sade kart (karar 0274, sohbet): kenarliksiz govde, belirgin fiyat. Varsayilan kapali. */
   quiet?: boolean;
+  /**
+   * Kisa gosterim basligi (karar 0282, yalniz `quiet`): kartta tek satir gorunur, tam baslik
+   * `title` ozniteligi (tooltip) ve urun sayfasinda kalir. Verilmezse `title` kullanilir.
+   */
+  displayTitle?: string;
+  /**
+   * Saticinin veri kaynagi dogrulanmis mi (karar 0282, yalniz `quiet`). Yalnizca KATALOGDA dogrulanmis
+   * kaynak icin true verilir; internet sonucu ya da dogrulanamayan kaynak icin verilmez. Rozet
+   * kalite garantisi degil, veri kaynaginin dogrulandigini soyler.
+   */
+  sellerVerified?: boolean;
+  /** Rozet tooltip ve ekran okuyucu metni; `sellerVerified` ile birlikte verilmezse rozet cizilmez. */
+  sellerVerifiedLabel?: string;
 }
 
 /**
@@ -95,6 +108,9 @@ export function ProductCard({
   aliexpressVariants = false,
   smartMedia = false,
   quiet = false,
+  displayTitle,
+  sellerVerified = false,
+  sellerVerifiedLabel,
 }: ProductCardProps) {
   const metaLabel = offerCount !== undefined && offerCountLabel ? offerCountLabel(offerCount) : "";
 
@@ -124,9 +140,53 @@ export function ProductCard({
         </span>
       ) : null}
       <span className={styles.body}>
-        {sourceLabel ? <span className={styles.source}>{sourceLabel}</span> : null}
-        {brand ? <span className={styles.brand}>{brand}</span> : null}
-        <span className={styles.title}>{title}</span>
+        {quiet ? (
+          <>
+            {sourceLabel || metaLabel ? (
+              <span className={styles.seller}>
+                <span className={styles.sellerName}>{sourceLabel ?? metaLabel}</span>
+                {sellerVerified && sellerVerifiedLabel ? (
+                  <span
+                    className={styles.verified}
+                    role="img"
+                    aria-label={sellerVerifiedLabel}
+                    title={sellerVerifiedLabel}
+                  >
+                    <svg
+                      viewBox="0 0 16 16"
+                      width="14"
+                      height="14"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="8" cy="8" r="8" fill="currentColor" />
+                      <path
+                        d="M4.6 8.2l2.3 2.3 4.5-4.7"
+                        fill="none"
+                        stroke="var(--surface-raised)"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </span>
+                ) : null}
+              </span>
+            ) : null}
+            <span
+              className={styles.title}
+              title={displayTitle && displayTitle !== title ? title : undefined}
+            >
+              {displayTitle ?? title}
+            </span>
+          </>
+        ) : (
+          <>
+            {sourceLabel ? <span className={styles.source}>{sourceLabel}</span> : null}
+            {brand ? <span className={styles.brand}>{brand}</span> : null}
+            <span className={styles.title}>{title}</span>
+          </>
+        )}
         <span className={styles.price}>
           {minPrice === null
             ? (priceLabel ?? "—")
@@ -134,7 +194,7 @@ export function ProductCard({
               ? formatStartingPrice(minPrice)
               : formatTRY(minPrice)}
         </span>
-        {metaLabel ? <span className={styles.meta}>{metaLabel}</span> : null}
+        {!quiet && metaLabel ? <span className={styles.meta}>{metaLabel}</span> : null}
       </span>
     </a>
   );

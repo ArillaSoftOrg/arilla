@@ -72,6 +72,7 @@ Mevcut adlar korunur; yeni roller için yeni ad eklenir. Tek kaynak
 | Odak halkası | `--focus-ring-color` | `#0D0D0D` | `#F2F3F4` |
 | Tasarruf / başarı | `--save` | `#1F6F4A` | `#4FBF8B` |
 | `--save` üstü metin | `--on-save` | `#FFFFFF` | `#0E0F11` |
+| Doğrulanmış veri kaynağı rozeti (0282) | `--verified` | `#1D6FD1` | `#5AA2F2` |
 | Uyarı | `--warning` | `#8A5300` | `#E2A64A` |
 | Hata / yıkıcı | `--alert` | `#A8321F` | `#E5705C` |
 | Modal örtüsü | `--scrim` | `rgba(14,15,17,.45)` | `rgba(0,0,0,.6)` |
