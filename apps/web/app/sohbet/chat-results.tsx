@@ -34,16 +34,10 @@ import { ExplanationFeedback } from "./chat-explanation-feedback.tsx";
 import { ResultFeedback } from "./chat-feedback-client.tsx";
 import { ChatFollowUps } from "./chat-follow-ups.tsx";
 import type { ChatActionTarget } from "./chat-intent-controls.tsx";
-import {
-  ALTERNATIVES_MAX,
-  ALTERNATIVES_MIN,
-  COMMENTARY_HEAD_COUNT,
-  REVEAL_INITIAL_COUNT,
-  webCardLimit,
-} from "./chat-open.ts";
+import { ALTERNATIVES_MAX, ALTERNATIVES_MIN, webCardLimit } from "./chat-open.ts";
 import { ChatCardActions } from "./chat-product-cards.tsx";
 import { chatToolProduct } from "./chat-product-display.ts";
-import { ChatResultReveal } from "./chat-reveal.tsx";
+import { ChatResultPreview } from "./chat-result-preview.tsx";
 import { araSortParam, type ChatSortKey, sortModeFor } from "./chat-sort.ts";
 import { ResultTabs } from "./chat-tabs.tsx";
 import { ResearchTimeline } from "./research-timeline.tsx";
@@ -83,22 +77,23 @@ function priceProps(item: GridItem, uxV2: boolean) {
   return props;
 }
 
-/** Konuşma içi ürün kartları: arama turuyla aynı `ProductCard`, konteynere göre akan ızgara. */
+/**
+ * Konuşma içi ürün kartları: arama turuyla aynı `ProductCard`, konteynere göre akan TEK ızgara.
+ * `preview` (karar 0281): ilk 9 kart tamamen görünür, devamı kısmen görünür ve "Tüm N sonucu gör"
+ * ile açılır; ızgara bölünmez, araya değerlendirme/aksiyon girmez.
+ */
 export function ChatResultGrid({
   items,
   labelledBy,
   extra,
-  reveal = false,
-  commentary = null,
+  preview = false,
 }: {
   items: readonly GridItem[];
   labelledBy: string;
-  /** Karar 0201: ilk kartlardan sonra gösterilen değerlendirme bölümü (yalnız `reveal` iken). */
-  commentary?: ReactNode;
   /** Aynı ızgaranın sonuna eklenen `<li>`ler (karar 0106: internet kartları). */
   extra?: ReactNode;
-  /** Karar 0200 (`CHAT_UX_V2`): ilk kartlar görünür, devamı "Tüm N sonucu gör" ile açılır. */
-  reveal?: boolean;
+  /** Karar 0281 (`CHAT_UX_V2`): kompakt önizleme + genişletme. */
+  preview?: boolean;
 }) {
   // Karar 0167: bayrak istek başına sunucuda okunur (varsayılan kapalı).
   const aliexpressVariants = isAliExpressImageVariantsEnabled();
@@ -115,32 +110,16 @@ export function ChatResultGrid({
         smartMedia
         quiet
         action={<ChatCardActions product={chatToolProduct(item)} />}
-        {...priceProps(item, reveal)}
+        {...priceProps(item, preview)}
       />
     </li>
   ));
-  if (reveal) {
-    // Karar 0200/0201: ilk 4 kart, hemen altında olgusal değerlendirme, devamı kademeli.
-    const head = cards.slice(0, COMMENTARY_HEAD_COUNT);
-    const rest = cards.slice(COMMENTARY_HEAD_COUNT);
+  if (preview) {
     return (
-      <>
-        <MasonryGrid variant="chat" labelledBy={labelledBy}>
-          {head}
-          {rest.length === 0 ? extra : null}
-        </MasonryGrid>
-        {commentary}
-        {rest.length > 0 ? (
-          <ChatResultReveal
-            labelledBy={labelledBy}
-            extra={extra}
-            initialCount={REVEAL_INITIAL_COUNT - COMMENTARY_HEAD_COUNT}
-            totalCount={items.length}
-          >
-            {rest}
-          </ChatResultReveal>
-        ) : null}
-      </>
+      <ChatResultPreview labelledBy={labelledBy}>
+        {cards}
+        {extra}
+      </ChatResultPreview>
     );
   }
   return (
@@ -477,6 +456,9 @@ export async function ChatResults({
   const isFallback = outcome.mode === "fallback";
   // Kart fiyatı filtre fiyatından ayrıştıysa elenen kartlar sayıyı bozar: sayı gizlenir.
   const countKnown = !isFallback && droppedForPrice === 0;
+  // Karar 0281: yanıt -> ürün sayısı + araştırma adımları -> notlar -> sıralama -> ızgara (+ "Tüm N
+  // sonucu gör") -> alternatifler -> değerlendirme -> takip önerileri -> "Farkları açıkla".
+  const previewOn = uxV2 && !isFallback;
   return (
     <section className={styles.results} data-search-mode={outcome.mode} aria-labelledby={headingId}>
       <VisuallyHidden as="h3" id={headingId}>
@@ -484,19 +466,9 @@ export async function ChatResults({
       </VisuallyHidden>
       {isFallback ? (
         <p className={styles.resultsHeading}>{CHAT_COPY.closeMatchesHeading}</p>
-      ) : (
-        <>
-          {uxV2 ? <SummaryLine count={outcome.items.length} /> : null}
-          {archived ? null : (
-            <ResultTabs
-              conversationId={conversationId}
-              active={sort}
-              countLabel={!uxV2 && countKnown ? resultCountLabel(outcome.items.length) : null}
-              uxV2={uxV2}
-            />
-          )}
-        </>
-      )}
+      ) : uxV2 ? (
+        <SummaryLine count={outcome.items.length} />
+      ) : null}
       {timelineBlock}
       {noteBlock}
       {comparison && plan ? (
@@ -506,25 +478,18 @@ export async function ChatResults({
           labelId={`sohbet-karsilastirma-${messageSeq}`}
         />
       ) : null}
+      {isFallback || archived ? null : (
+        <ResultTabs
+          conversationId={conversationId}
+          active={sort}
+          countLabel={!uxV2 && countKnown ? resultCountLabel(outcome.items.length) : null}
+          uxV2={uxV2}
+        />
+      )}
       <ChatResultGrid
         items={outcome.items}
         labelledBy={headingId}
-        reveal={uxV2 && !isFallback}
-        commentary={
-          uxV2 && !isFallback ? (
-            <>
-              {answerEnabled ? <ExplainChip /> : null}
-              {outcome.items[0] ? (
-                <Suspense fallback={null}>
-                  <AlternativesStrip
-                    anchorProductId={outcome.items[0].productId}
-                    shownIds={new Set(outcome.items.map((item) => item.productId))}
-                  />
-                </Suspense>
-              ) : null}
-            </>
-          ) : null
-        }
+        preview={previewOn}
         extra={
           webPromise && !isFallback ? (
             <WebGridItems
@@ -540,8 +505,15 @@ export async function ChatResults({
           ) : null
         }
       />
-      {isFallback ? null : followUpBlock}
-      {archived ? null : uxV2 && !isFallback ? (
+      {previewOn && outcome.items[0] ? (
+        <Suspense fallback={null}>
+          <AlternativesStrip
+            anchorProductId={outcome.items[0].productId}
+            shownIds={new Set(outcome.items.map((item) => item.productId))}
+          />
+        </Suspense>
+      ) : null}
+      {archived ? null : previewOn ? (
         <ExplanationFeedback
           conversationId={conversationId}
           messageSeq={messageSeq}
@@ -555,6 +527,8 @@ export async function ChatResults({
           question={uxV2 ? CHAT_COPY.resultsFeedbackQuestion : undefined}
         />
       )}
+      {isFallback ? null : followUpBlock}
+      {previewOn && answerEnabled ? <ExplainChip /> : null}
     </section>
   );
 }

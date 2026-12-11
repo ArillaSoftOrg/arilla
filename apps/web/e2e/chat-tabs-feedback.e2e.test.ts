@@ -174,12 +174,12 @@ afterAll(async () => {
 describe.skipIf(!CHROME)(
   "sohbet v2: sekmeler, geri bildirim, alternatifler (gerçek Chrome)",
   () => {
-    it("sekmeler kullanıcının adlarıyla; 'En Uygun Fiyat' ilk kartları gerçekten en ucuzdan başlatır", async () => {
+    it("sekmeler kullanıcının adlarıyla; 'En İyi Fırsatlar' ilk kartları gerçekten en ucuzdan başlatır", async () => {
       await open(`/sohbet/${conversationId}`);
       const tabs = await page.evaluate<string>(
         "[...document.querySelectorAll(\"nav[aria-label='Sonuç sıralaması'] a, nav[aria-label='Sonuç sıralaması'] span\")].map((a) => a.textContent.trim()).join('|')",
       );
-      expect(tabs).toBe("Önerilenler|En Uygun Fiyat|En İyi Eşleşmeler");
+      expect(tabs).toBe("Seçtiklerimiz|En İyi Fırsatlar|En İyi Eşleşmeler");
       // "En İyi Eşleşmeler" artık pasif değil (bağlantı).
       expect(
         await page.evaluate<boolean>(

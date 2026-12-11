@@ -3,7 +3,6 @@
 import { Button, ProductCard } from "@arilla/ui";
 import Image from "next/image";
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { ChatIntentControls } from "../sohbet/chat-intent-controls.tsx";
 import { ChatCardActions, ChatCompareTray } from "../sohbet/chat-product-cards.tsx";
 import { useChatProductTools } from "../sohbet/chat-product-context.tsx";
 import { ChatProductToolsProvider } from "../sohbet/chat-product-tools.tsx";
@@ -18,7 +17,6 @@ import {
   DEMO_NOTICE,
   DEMO_PHASES,
   DEMO_QUERY,
-  demoIntent,
 } from "./demo-data.ts";
 
 export function HowItWorksDemo() {
@@ -278,7 +276,6 @@ function DemoScene({
       </ol>
       {phase >= 2 && phase !== 4 ? (
         <>
-          <ChatIntentControls intent={demoIntent(phase >= 5)} />
           <ul className={styles.cards}>
             {DEMO_CARDS.map((product) => (
               <li key={product.productId}>

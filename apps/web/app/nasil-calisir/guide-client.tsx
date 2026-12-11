@@ -52,9 +52,8 @@ export function HowItWorksGuide() {
           <blockquote className={styles.example}>{active.example}</blockquote>
           {active.id === "butce" ? (
             <p className={styles.filterHint}>
-              <strong>Filtreleri düzenle</strong> ile marka, renk, beden ve bütçeyi de
-              değiştirebilirsin. Tercihlerin mesaj kutusuna eklenir; gönderdiğinde araman
-              güncellenir.
+              Marka, renk, beden ve bütçeyi de mesajınla değiştirebilirsin: ne istediğini yazman
+              yeterli, araman buna göre güncellenir.
             </p>
           ) : null}
         </div>
