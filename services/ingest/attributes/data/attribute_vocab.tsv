@@ -1,4 +1,4 @@
-# attribute_vocab - kaynaktan BAGIMSIZ kanonik ozellik sozlugu (karar 0292). version=1
+# attribute_vocab - kaynaktan BAGIMSIZ kanonik ozellik sozlugu (karar 0293). version=1
 # type: number (sayi+birim) | enum (kanonik slug) | boolean | text | list (slug listesi). unit: number icin birim ailesi.
 # bare_ok=1: birimsiz sayi kabul edilir (sayac, GHz sutunu gibi). Anahtar kaynak adi tasimaz; kaynak eslemesi data/<kaynak>_attribute_map.tsv.
 key	label_tr	type	unit	bare_ok

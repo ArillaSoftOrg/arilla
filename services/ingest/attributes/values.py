@@ -1,4 +1,4 @@
-"""Deger normalizasyonu (karar 0292): ham ozellik metni -> kanonik deger.
+"""Deger normalizasyonu (karar 0293): ham ozellik metni -> kanonik deger.
 
 Saf ve veritabansiz. Kaynak bagimsizdir: Trendyol bilgisi yalniz `data/trendyol_attribute_map.tsv`
 icindedir. Hicbir yerde model cagrisi yoktur; ayni girdi ayni sonucu verir.

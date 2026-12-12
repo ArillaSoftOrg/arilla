@@ -1,4 +1,4 @@
-"""Kanonik sozluk ve kaynak eslemesi yukleyicisi (karar 0292)."""
+"""Kanonik sozluk ve kaynak eslemesi yukleyicisi (karar 0293)."""
 
 from __future__ import annotations
 

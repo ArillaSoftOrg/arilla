@@ -1,4 +1,4 @@
-"""Ozellik normalizasyonu cekirdegi (karar 0292): saf, veritabansiz.
+"""Ozellik normalizasyonu cekirdegi (karar 0293): saf, veritabansiz.
 
 Girdi: kaynagin ham ozellik satirlari + urunun KAYNAK kategori yolu. Cikti: kanonik satirlar ve her
 ham satir icin neden kaydi. Kategori farkindaligi: ayni kaynak anahtar kimligi kategoriye gore

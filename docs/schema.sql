@@ -3825,7 +3825,7 @@ ALTER TABLE source_product_snapshot
     ADD COLUMN IF NOT EXISTS web_gender_label TEXT CHECK (web_gender_label IS NULL OR char_length(web_gender_label) <= 40);
 
 -- ---------------------------------------------------------------------------
--- 0144 (karar 0292): KAYNAKTAN BAGIMSIZ, KATEGORI FARKINDALIGI OLAN URUN OZELLIGI
+-- 0144 (karar 0293): KAYNAKTAN BAGIMSIZ, KATEGORI FARKINDALIGI OLAN URUN OZELLIGI
 -- ---------------------------------------------------------------------------
 -- Tam metin: migrations/0144_product_attribute.sql.
 CREATE TABLE attribute_definition (
