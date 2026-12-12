@@ -38,6 +38,13 @@ from classify.run import (
     SAVE_STATE,
     ClassifyAborted,
     Counts,
+    active_scopes,
+)
+from classify.source_id import (
+    SOURCE,
+    SOURCE_ID_DETAIL,
+    SOURCE_ID_RULE_VERSION,
+    SourceIdIndex,
 )
 from classify.suggest.finalize import MAP_FILE, SourceParent, load_source_map
 from classify.text import path_norm
@@ -73,6 +80,31 @@ SELECT p.id, COALESCE(so.category_raw, lo.category_raw)
 """
 )
 
+#: Karar 0288: kaynak teklifin SON dogrulanmis kategori kimligi (liste karti ise NULL). Birlesim
+#: mevcut `(source, external_id, observed_at DESC)` indeksini kullanir (urun basina tek bakis).
+SELECT_BATCH_SOURCE_ID = """
+SELECT p.id, sn.category_external_id
+  FROM product p
+  LEFT JOIN offer so ON so.id = p.source_offer_id
+  LEFT JOIN LATERAL (
+        SELECT o.external_id
+          FROM offer o
+         WHERE p.source_offer_id IS NULL AND o.product_id = p.id
+         ORDER BY o.id
+         LIMIT 1) lo ON TRUE
+  LEFT JOIN LATERAL (
+        SELECT s.category_external_id
+          FROM source_product_snapshot s
+         WHERE s.source = %(source)s AND s.external_id = COALESCE(so.external_id, lo.external_id)
+         ORDER BY s.observed_at DESC, s.id DESC
+         LIMIT 1) sn ON TRUE
+ WHERE p.id > %(after)s
+   AND p.source_merchant_id = %(merchant_id)s
+   AND p.category_id IS NULL
+ ORDER BY p.id
+ LIMIT %(limit)s
+"""
+
 UPDATE_PRODUCTS = """
 UPDATE product p SET category_id = t.cid, updated_at = now()
   FROM unnest(%(pids)s::bigint[], %(cids)s::bigint[]) AS t(pid, cid)
@@ -86,8 +118,9 @@ INSERT INTO product_classification AS pc
     (product_id, rule_version, state, brand_basis, category_id, category_basis, confidence,
      wrote_brand, wrote_category, detail)
 SELECT t.pid, %(version)s::smallint, 'applied', 'none', t.cid, 'source',
-       %(confidence)s::smallint, FALSE, TRUE, %(detail)s::text
-  FROM unnest(%(pids)s::bigint[], %(cids)s::bigint[]) AS t(pid, cid)
+       t.conf, FALSE, TRUE, t.detail
+  FROM unnest(%(pids)s::bigint[], %(cids)s::bigint[], %(confs)s::smallint[], %(details)s::text[])
+       AS t(pid, cid, conf, detail)
 ON CONFLICT (product_id) DO UPDATE SET
     rule_version = EXCLUDED.rule_version, state = 'applied',
     category_id = EXCLUDED.category_id, category_basis = 'source',
@@ -99,7 +132,7 @@ ON CONFLICT (product_id) DO UPDATE SET
 SELECT_UNDO = """
 SELECT pc.product_id, pc.category_id
   FROM product_classification pc
- WHERE pc.rule_version = %(version)s AND pc.wrote_category AND pc.detail = %(detail)s
+ WHERE pc.rule_version = %(version)s AND pc.wrote_category AND pc.detail LIKE %(detail)s || '%%'
    AND pc.product_id > %(after)s
  ORDER BY pc.product_id
  LIMIT %(limit)s
@@ -115,7 +148,7 @@ RETURNING p.id, p.publication_state
 UNDO_CLASSIFICATION = """
 UPDATE product_classification
    SET wrote_category = FALSE, category_id = NULL, category_basis = 'none', state = 'review',
-       detail = 'source_parent_undone', classified_at = now()
+       detail = %(undone)s, classified_at = now()
  WHERE product_id = ANY(%(pids)s::bigint[]) AND rule_version = %(version)s
 """
 
@@ -163,6 +196,22 @@ def resolve_category_ids(conn: psycopg.Connection, targets: dict[str, str]) -> d
     if missing:
         raise ClassifyAborted("category_missing", ", ".join(missing[:10]))
     return {p: by_path[p] for p in set(targets.values())}
+
+
+def _require_source_merchant(merchant_slug: str) -> None:
+    """Kimlik kaniti yalniz kendi agaciyla eslesen kaynak icindir (kimlik uzaylari karismaz)."""
+    if merchant_slug != SOURCE:
+        raise ClassifyAborted("source_id_merchant", f"yalniz {SOURCE} (verilen: {merchant_slug})")
+
+
+def _category_ids(conn: psycopg.Connection) -> dict[str, int]:
+    """Yol -> kategori kimligi (kosu basina bir kez; ~4 bin satir)."""
+    with conn.cursor() as cur:
+        cur.execute("SELECT id, path FROM category ORDER BY id")
+        by_path: dict[str, int] = {}
+        for i, p in cur.fetchall():
+            by_path.setdefault(str(p), int(i))
+    return by_path
 
 
 def classify_source(
@@ -237,29 +286,85 @@ def _process_batch(
         cids.append(ids[path])
     if not pids:
         return counts
+    _write_batch(
+        conn,
+        counts,
+        PARENT_RULE_VERSION,
+        pids,
+        cids,
+        [CONFIDENCE] * len(pids),
+        [PARENT_DETAIL] * len(pids),
+    )
+    return counts
+
+
+def _write_batch(
+    conn: psycopg.Connection,
+    counts: ParentCounts,
+    version: int,
+    pids: list[int],
+    cids: list[int],
+    confs: list[int],
+    details: list[str],
+) -> None:
+    """Kategorisiz urunlere yazar (eski degerle kosullu; ezme yok) ve izini isler."""
     with conn.cursor() as cur:
         cur.execute(UPDATE_PRODUCTS, {"pids": pids, "cids": cids})
         updated = {int(i): str(s) for i, s in cur.fetchall()}
     # Arada baska yazar kategori yazdiysa urun atlanir (ezilmez); izi yalniz yazilanlar alir.
     counts.errors += len(pids) - len(updated)
-    won = [(p, c) for p, c in zip(pids, cids, strict=True) if p in updated]
+    won = [
+        (p, c, k, d) for p, c, k, d in zip(pids, cids, confs, details, strict=True) if p in updated
+    ]
     if won:
         with conn.cursor() as cur:
             cur.execute(
                 UPSERT_CLASSIFICATION,
                 {
-                    "version": PARENT_RULE_VERSION,
-                    "confidence": CONFIDENCE,
-                    "detail": PARENT_DETAIL,
-                    "pids": [p for p, _ in won],
-                    "cids": [c for _, c in won],
+                    "version": version,
+                    "pids": [w[0] for w in won],
+                    "cids": [w[1] for w in won],
+                    "confs": [w[2] for w in won],
+                    "details": [w[3] for w in won],
                 },
             )
-        published = [p for p, _ in won if updated[p] == "published"]
+        published = [w[0] for w in won if updated[w[0]] == "published"]
         if published:
             with conn.cursor() as cur:
                 cur.execute(OUTBOX, {"ids": published})
     counts.category_set = len(won)
+
+
+def _process_batch_source_id(
+    conn: psycopg.Connection,
+    rows: list[tuple[int, int | None]],
+    index: SourceIdIndex,
+    ids_by_path: dict[str, int],
+) -> ParentCounts:
+    """Dogrulanmis kimlikle kategorisiz urunlere yazar (karar 0288)."""
+    counts = ParentCounts(scanned=len(rows))
+    pids: list[int] = []
+    cids: list[int] = []
+    confs: list[int] = []
+    details: list[str] = []
+    for pid, ext_id in rows:
+        resolution = index.resolve(ext_id)
+        counts.reasons[resolution.reason] += 1
+        counts.category_basis[resolution.reason] += 1
+        if not resolution.writable or resolution.path is None:
+            counts.review += 1
+            continue
+        cid = ids_by_path.get(resolution.path)
+        if cid is None:
+            counts.reasons["category_missing"] += 1
+            counts.review += 1
+            continue
+        pids.append(pid)
+        cids.append(cid)
+        confs.append(resolution.confidence)
+        details.append(resolution.detail())
+    if pids:
+        _write_batch(conn, counts, SOURCE_ID_RULE_VERSION, pids, cids, confs, details)
     return counts
 
 
@@ -276,6 +381,7 @@ def apply_parents(
     allow_concurrent_catalog_build: bool = False,
     lock_timeout_ms: int = 3_000,
     map_path: Path = MAP_FILE,
+    by_source_id: bool = False,
     throttle: Callable[[], bool] | None = None,
     should_stop: Callable[[], bool] = lambda: False,
     on_batch: Callable[[Counts], None] | None = None,
@@ -283,9 +389,18 @@ def apply_parents(
 ) -> ParentCounts:
     """Kontrol noktasindan devam eder. Salt okunur olcum icin `report` kullanilir."""
     batch_size = max(1, min(batch_size, MAX_BATCH))
-    targets, full = load_parent_targets(map_path)
+    # `by_source_id` (karar 0288): kanit = dogrulanmis kaynak kategori kimligi; ayri kural surumu.
+    version = SOURCE_ID_RULE_VERSION if by_source_id else PARENT_RULE_VERSION
+    targets: dict[str, str] = {}
+    full: dict[str, SourceParent] = {}
+    index: SourceIdIndex | None = None
+    if by_source_id:
+        _require_source_merchant(merchant_slug)
+        index = SourceIdIndex.load(conn, active_scopes(conn))
+    else:
+        targets, full = load_parent_targets(map_path)
     merchant_id, scope = _scope(conn, merchant_slug)
-    ids = resolve_category_ids(conn, targets)
+    ids = _category_ids(conn) if by_source_id else resolve_category_ids(conn, targets)
     conn.commit()
     _guard_and_lock(conn, allow_concurrent_catalog_build=allow_concurrent_catalog_build)
     totals = ParentCounts()
@@ -293,11 +408,11 @@ def apply_parents(
     try:
         with conn.cursor() as cur:
             if rescan:
-                cur.execute(RESET_STATE, {"version": PARENT_RULE_VERSION, "scope": scope})
+                cur.execute(RESET_STATE, {"version": version, "scope": scope})
             cur.execute(
                 """SELECT last_product_id FROM product_classification_state
                     WHERE rule_version = %s AND scope = %s""",
-                (PARENT_RULE_VERSION, scope),
+                (version, scope),
             )
             state = cur.fetchone()
         conn.commit()
@@ -318,14 +433,32 @@ def apply_parents(
                 with conn.cursor() as cur:
                     cur.execute(f"SET LOCAL lock_timeout = '{int(lock_timeout_ms)}ms'")
                     cur.execute("SET LOCAL statement_timeout = '120s'")
-                    cur.execute(
-                        SELECT_BATCH,
-                        {"after": after, "limit": batch_size, "merchant_id": merchant_id},
-                    )
-                    rows = [(int(r[0]), r[1]) for r in cur.fetchall()]
+                    if by_source_id:
+                        cur.execute(
+                            SELECT_BATCH_SOURCE_ID,
+                            {
+                                "after": after,
+                                "limit": batch_size,
+                                "merchant_id": merchant_id,
+                                "source": SOURCE,
+                            },
+                        )
+                        id_rows = [
+                            (int(r[0]), None if r[1] is None else int(r[1])) for r in cur.fetchall()
+                        ]
+                        rows = [(pid, None) for pid, _ in id_rows]
+                    else:
+                        cur.execute(
+                            SELECT_BATCH,
+                            {"after": after, "limit": batch_size, "merchant_id": merchant_id},
+                        )
+                        rows = [(int(r[0]), r[1]) for r in cur.fetchall()]
                 done = len(rows) < batch_size
                 last = rows[-1][0] if rows else after
-                batch = _process_batch(conn, rows, targets, full, ids)
+                if by_source_id and index is not None:
+                    batch = _process_batch_source_id(conn, id_rows, index, ids)
+                else:
+                    batch = _process_batch(conn, rows, targets, full, ids)
             except psycopg.errors.LockNotAvailable:
                 conn.rollback()
                 lock_failures += 1
@@ -341,7 +474,7 @@ def apply_parents(
                 cur.execute(
                     SAVE_STATE,
                     {
-                        "version": PARENT_RULE_VERSION,
+                        "version": version,
                         "scope": scope,
                         "last": last,
                         "scanned": batch.scanned,
@@ -356,7 +489,7 @@ def apply_parents(
                     cur.execute(
                         """UPDATE product_classification_state SET completed_at = now()
                             WHERE rule_version = %s AND scope = %s""",
-                        (PARENT_RULE_VERSION, scope),
+                        (version, scope),
                     )
             conn.commit()
             after = last
@@ -383,6 +516,7 @@ def undo_parents(
     max_batches: int | None = None,
     sleep_seconds: float = 0.0,
     allow_concurrent_catalog_build: bool = False,
+    by_source_id: bool = False,
     throttle: Callable[[], bool] | None = None,
     should_stop: Callable[[], bool] = lambda: False,
     sleep: Callable[[float], None] = time.sleep,
@@ -393,6 +527,9 @@ def undo_parents(
     `category_set` = geri alinan urun sayisi.
     """
     batch_size = max(1, min(batch_size, MAX_BATCH))
+    version = SOURCE_ID_RULE_VERSION if by_source_id else PARENT_RULE_VERSION
+    detail = SOURCE_ID_DETAIL if by_source_id else PARENT_DETAIL
+    undone = f"{detail}_undone"
     _guard_and_lock(conn, allow_concurrent_catalog_build=allow_concurrent_catalog_build)
     totals = Counts()
     after = 0
@@ -408,8 +545,8 @@ def undo_parents(
                 cur.execute(
                     SELECT_UNDO,
                     {
-                        "version": PARENT_RULE_VERSION,
-                        "detail": PARENT_DETAIL,
+                        "version": version,
+                        "detail": detail,
                         "after": after,
                         "limit": batch_size,
                     },
@@ -424,7 +561,7 @@ def undo_parents(
                     reverted = {int(i): str(s) for i, s in cur.fetchall()}
                     cur.execute(
                         UNDO_CLASSIFICATION,
-                        {"pids": [p for p, _ in picked], "version": PARENT_RULE_VERSION},
+                        {"pids": [p for p, _ in picked], "version": version, "undone": undone},
                     )
                 published = [p for p, state in reverted.items() if state == "published"]
                 if published:
@@ -478,3 +615,63 @@ def report(
         path, reason = classify_source(raw, targets, full)
         out.append(ReportRow(state, reason, path, raw or "", n))
     return sorted(out, key=lambda r: (-r.products, r.source))
+
+
+#: Karar 0288 raporu: kategorisiz urunler (yazilirsa ne olur) ve kategorili urunler (kanitla uyum).
+REPORT_SOURCE_ID_NULL = """
+SELECT p.publication_state, sn.category_external_id, count(*)
+  FROM product p
+  LEFT JOIN offer so ON so.id = p.source_offer_id
+  LEFT JOIN LATERAL (
+        SELECT o.external_id FROM offer o
+         WHERE p.source_offer_id IS NULL AND o.product_id = p.id ORDER BY o.id LIMIT 1) lo ON TRUE
+  LEFT JOIN LATERAL (
+        SELECT s.category_external_id FROM source_product_snapshot s
+         WHERE s.source = %(source)s AND s.external_id = COALESCE(so.external_id, lo.external_id)
+         ORDER BY s.observed_at DESC, s.id DESC LIMIT 1) sn ON TRUE
+ WHERE p.source_merchant_id = %(merchant_id)s AND p.category_id IS NULL
+ GROUP BY 1, 2
+"""
+
+REPORT_SOURCE_ID_SET = REPORT_SOURCE_ID_NULL.replace(
+    "SELECT p.publication_state, sn.category_external_id, count(*)",
+    "SELECT c.path, sn.category_external_id, count(*)",
+).replace(
+    "WHERE p.source_merchant_id = %(merchant_id)s AND p.category_id IS NULL\n GROUP BY 1, 2",
+    "JOIN category c ON c.id = p.category_id\n"
+    " WHERE p.source_merchant_id = %(merchant_id)s AND p.category_id IS NOT NULL\n"
+    "   AND sn.category_external_id IS NOT NULL\n GROUP BY 1, 2",
+)
+
+
+def report_source_id(
+    conn: psycopg.Connection, *, merchant_slug: str = "trendyol"
+) -> list[ReportRow]:
+    """YALNIZCA OKUR (karar 0288). Satir: kategorisiz urun icin `reason`; kategorili urun icin
+    `state='categorized'`, `reason` = kanitla uyum (same/existing_deeper/existing_coarser/differs),
+    `source` = urundeki mevcut yol, `target` = kanitin yolu."""
+    _require_source_merchant(merchant_slug)
+    merchant_id, _scope_name = _scope(conn, merchant_slug)
+    index = SourceIdIndex.load(conn, active_scopes(conn))
+    out: list[ReportRow] = []
+    with conn.cursor() as cur:
+        cur.execute(REPORT_SOURCE_ID_NULL, {"merchant_id": merchant_id, "source": SOURCE})
+        for state, ext_id, n in cur.fetchall():
+            resolution = index.resolve(None if ext_id is None else int(ext_id))
+            out.append(ReportRow(str(state), resolution.reason, resolution.path, "", int(n)))
+        cur.execute(REPORT_SOURCE_ID_SET, {"merchant_id": merchant_id, "source": SOURCE})
+        for existing, ext_id, n in cur.fetchall():
+            resolution = index.resolve(int(ext_id))
+            out.append(
+                ReportRow(
+                    "categorized",
+                    index.agrees(str(existing), resolution)
+                    if resolution.path is not None
+                    else resolution.reason,
+                    resolution.path,
+                    str(existing),
+                    int(n),
+                )
+            )
+    conn.rollback()
+    return sorted(out, key=lambda r: (-r.products, r.state, r.reason))

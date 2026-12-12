@@ -10,7 +10,7 @@ import {
   useState,
 } from "react";
 import { collectionApi, SCHEDULE_FIRST_POLL_MS, SCHEDULE_POLL_MS } from "./collection-api.ts";
-import { collectionPageLoadedAsDocument } from "./document-load.ts";
+import { collectionPageLoadedAsDocument, scheduledTickAllowed } from "./document-load.ts";
 
 /** Sunucunun `schedule_start` yanıtı (karar 0220/0229/0230). */
 export interface ScheduledStart {
@@ -76,6 +76,11 @@ export function AutoCollectProvider({
   const registry = useMemo<Registry>(() => new Map(), []);
   const running = useRef(false);
   const [status, setStatus] = useState<string | null>(null);
+  // Karar 0288: sunucu bayragi acik olsa da bu sekmede yonetici acikca baslatmadikca zamanlanmis
+  // koşu kendiliginden baslamaz. Varsayilan KAPALI; sayfa her yuklendiginde sifirlanir (kalici degil).
+  const [armed, setArmed] = useState(false);
+  const armedRef = useRef(false);
+  armedRef.current = armed;
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: zamanlayıcı yalnız bayrakla kurulur
   useEffect(() => {
@@ -83,10 +88,20 @@ export function AutoCollectProvider({
     let cancelled = false;
     const name = (source: string) => labels[source] ?? source;
     async function tick() {
-      if (cancelled || running.current || document.visibilityState !== "visible") return;
-      if (!collectionPageLoadedAsDocument()) return;
       const executors = [...registry.entries()];
-      if (executors.some(([, e]) => e.busy())) return;
+      if (
+        cancelled ||
+        !scheduledTickAllowed({
+          autoEnabled,
+          armed: armedRef.current,
+          visible: document.visibilityState === "visible",
+          loadedAsDocument: collectionPageLoadedAsDocument(),
+          anyBusy: executors.some(([, e]) => e.busy()),
+          running: running.current,
+        })
+      ) {
+        return;
+      }
       const eligible = executors.filter(([, e]) => e.ready()).map(([source]) => source);
       const overview = await collectionApi({ op: "overview", eligible }).catch(() => null);
       if (cancelled || !overview?.ok) return;
@@ -141,10 +156,20 @@ export function AutoCollectProvider({
   return (
     <RegistryContext.Provider value={registry}>
       {autoEnabled ? (
-        <p aria-live="polite">
-          Zamanlanmış toplama açık: bu sekme açık ve görünürken sırası gelen kaynak, etkin
-          şablonuyla kendiliğinden toplanır (aynı anda tek koşu).{status ? ` ${status}` : ""}
-        </p>
+        <div aria-live="polite">
+          <p>
+            Zamanlanmış toplama sunucuda açık. Bu sekmede{" "}
+            <strong>varsayılan olarak kapalıdır</strong>: başlattığında, sekme açık ve görünürken
+            sırası gelen kaynak etkin şablonuyla toplanır (aynı anda tek koşu). Sayfa yenilenince
+            yeniden kapanır.
+            {status ? ` ${status}` : ""}
+          </p>
+          <button type="button" aria-pressed={armed} onClick={() => setArmed((on) => !on)}>
+            {armed
+              ? "Zamanlanmış toplamayı bu sekmede durdur"
+              : "Zamanlanmış toplamayı bu sekmede başlat"}
+          </button>
+        </div>
       ) : null}
       {children}
     </RegistryContext.Provider>

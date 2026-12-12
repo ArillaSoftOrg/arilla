@@ -6,6 +6,7 @@ import {
   COLLECTION_TRENDYOL_PATH,
   loadedAsDocumentAt,
   needsReloadForCollection,
+  scheduledTickAllowed,
 } from "./document-load.ts";
 
 describe("loadedAsDocumentAt", () => {
@@ -63,5 +64,30 @@ describe("loadedAsDocumentAt", () => {
 
   it("CSP basligindaki yol ile ayni", () => {
     expect(HEADER_PATH).toBe(COLLECTION_PAGE_PATH);
+  });
+});
+
+describe("scheduledTickAllowed (karar 0288)", () => {
+  const base = {
+    autoEnabled: true,
+    armed: true,
+    visible: true,
+    loadedAsDocument: true,
+    anyBusy: false,
+    running: false,
+  };
+
+  it("yalniz yonetici bu sekmede etkinlestirdiyse yoklar", () => {
+    expect(scheduledTickAllowed(base)).toBe(true);
+    // Sunucu bayragi acik, sekme gorunur ve hazir olsa bile: etkinlestirilmediyse BASLAMAZ.
+    expect(scheduledTickAllowed({ ...base, armed: false })).toBe(false);
+  });
+
+  it("diger her kosul tek basina engeller", () => {
+    for (const key of ["autoEnabled", "visible", "loadedAsDocument"] as const) {
+      expect(scheduledTickAllowed({ ...base, [key]: false })).toBe(false);
+    }
+    expect(scheduledTickAllowed({ ...base, anyBusy: true })).toBe(false);
+    expect(scheduledTickAllowed({ ...base, running: true })).toBe(false);
   });
 });
