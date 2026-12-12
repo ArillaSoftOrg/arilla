@@ -149,6 +149,11 @@ export const CHAT_COPY = {
   summaryLabel: "Sonuç özeti",
   revealMore: (count: number) => `Tüm ${count.toLocaleString("tr-TR")} sonucu gör`,
   revealLess: "Daha az göster",
+  compactCaption: (count: number) =>
+    `${count.toLocaleString("tr-TR")} ürün · Tüm sonuçları görüntüle`,
+  compactExpandLabel: (count: number) =>
+    `${count.toLocaleString("tr-TR")} ürünün tüm sonuçlarını görüntüle`,
+  compactCollapse: "Sonuçları küçült",
   seeAllCount: (count: number) => `Tüm ${count.toLocaleString("tr-TR")} sonucu görüntüle`,
   searchTimedOut: "Arama beklenenden uzun sürdü. Aramanı sakladım, tekrar deneyebilirsin.",
   relaxedLabel: "Aramada yaptığım değişiklikler",
