@@ -176,8 +176,13 @@ def test_otuz_urunluk_ornekte_kanit_v5_ile_celismez(index: sid.SourceIdIndex) ->
         onayli[(r1.reason, index.relate(v5, r1))] += 1
     # Onaylanirsa: 29'u V5 ile ayni, 1'i (unisex tisort) karar yok; celiski ve inceltme YOK.
     assert onayli == {(sid.EQUIVALENT, "same"): 29, (sid.UNDECIDED, "none"): 1}
-    # Onay sonrasi (12 Aralik 2026) yazilabilir yol da ayni: tisort hala insan kararinda.
-    assert onaysiz == onayli
+    # Onay sonrasi (12 Aralik 2026) yazilabilir yol: espresso satiri hala onaysiz (oneri) ve
+    # onayli UST satira (Elektrikli Ev Aletleri) SIZMAZ; tisort insan kararinda.
+    assert onaysiz == {
+        (sid.EQUIVALENT, "same"): 28,
+        (sid.PROPOSED, "same"): 1,
+        (sid.UNDECIDED, "none"): 1,
+    }
 
 
 @pytest.mark.integration
