@@ -1,0 +1,33 @@
+# Karar 0289: 30 urunluk kayitli ornek (12 Aralik 2026). Sutunlar asagida.
+# gender/web_gender YALNIZ elle dogrulanan 3 moda urununde dolu; digerlerinde snapshot'ta yok (bos = bilinmeyen).
+ext_id	category_external_id	v5_path	gender	web_gender
+1130933591	1587	elektronik/bilgisayar		
+1246530702	1587	elektronik/bilgisayar		
+1133185255	1587	elektronik/bilgisayar		
+1218035552	2696	elektronik/bilgisayar/dizustu		
+1233316311	2696	elektronik/bilgisayar/dizustu		
+1125811795	5742	elektronik/bilgisayar/dizustu		
+1200173266	2696	elektronik/bilgisayar/dizustu		
+1215219613	3718	elektronik/telefon/cep-telefonu		
+985256821	5473	elektronik/telefon/cep-telefonu		
+848806977	5474	elektronik/telefon/cep-telefonu		
+1175413438	5474	elektronik/telefon/cep-telefonu		
+1125024334	3271	ev-yasam/ev-aletleri/supurge		
+945063337	3271	ev-yasam/ev-aletleri/supurge		
+381790446	3271	ev-yasam/ev-aletleri/supurge		
+1090399394	1182	moda/kadin-giyim/elbise	Kadın	
+938076329	975	moda/ayakkabi/spor-ayakkabi	Kadın	
+819588224	604	moda	Unisex	Kadın
+800176720	448	moda/canta/sirt-cantasi		
+971347342	661	saglik-kozmetik/kozmetik/parfum		
+841178228	661	saglik-kozmetik/kozmetik/parfum		
+990985168	615	saglik-kozmetik/kozmetik/cilt-bakimi		
+84812163	644	saglik-kozmetik/kozmetik/makyaj		
+900381109	2162	saglik-kozmetik/kozmetik/sac-bakimi		
+924131524	2422	ev-yasam/mobilya		
+1230823597	2100	ev-yasam/mobilya		
+957250711	1272	ev-yasam/ev-aletleri		
+72800976	1271	ev-yasam/ev-aletleri		
+805710567	859	ev-yasam/ev-aletleri/kucuk-ev-aletleri		
+868972033	3115	ev-yasam/mutfak/kahve-ekipmanlari		
+1096854886	1772	ev-yasam/ev-aletleri/kucuk-ev-aletleri		

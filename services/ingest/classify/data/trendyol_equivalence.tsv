@@ -1,0 +1,134 @@
+# trendyol_equivalence — Trendyol kategori dugumu -> MEVCUT ManiCepte dugumu (karar 0289). map_version=2
+# Yeni agac YOKTUR; hedefler docs/reference/categories/manicepte-baseline-158.tsv'deki mevcut dugumlerdir.
+# relation: same | broader (ManiCepte daha genel) | branch (ayni kavram, farkli ust dal) | ambiguous. state: onayli (yazilabilir) | oneri (INSAN ONAYI GEREKIR) | inceleme (karar yok).
+# Alt dugum, en yakin atanin satirini kullanir; cinsiyet duyarli satirlarda target_female/male/child, bilinmeyen/unisex icin target.
+ext_id	trendyol_path	relation	state	target	target_female	target_male	target_child	note
+464	Elektronik > Elektrikli Ev Aletleri	branch	oneri	ev-yasam/ev-aletleri				Trendyol Elektronik altinda; ManiCepte ev-yasam/ev-aletleri (dal degistirir)
+873	Elektronik > Elektrikli Ev Aletleri > Süpürge & Ütü > Süpürge	same	oneri	ev-yasam/ev-aletleri/supurge				
+5603	Elektronik > Elektrikli Ev Aletleri > Yiyecek & İçecek Hazırlama	branch	oneri	ev-yasam/ev-aletleri/kucuk-ev-aletleri				
+5208	Elektronik > Elektrikli Ev Aletleri > Yiyecek & İçecek Hazırlama > İçecek Hazırlama	ambiguous	oneri	ev-yasam/mutfak/kahve-ekipmanlari				Kahve/cay makinesi; ManiCepte mutfak/kahve-ekipmanlari kapsami farkli olabilir
+760	Elektronik > Foto & Kamera	same	oneri	elektronik/kamera				
+786	Elektronik > Oyun & Oyun Konsolları	same	oneri	elektronik/oyun				
+1212	Elektronik > Beyaz Eşya & İklimlendirme	branch	oneri	ev-yasam/ev-aletleri				ManiCepte'de beyaz-esya dugumu yok; ev-aletleri daha genel
+1213	Elektronik > Bilgisayar Grubu	same	oneri	elektronik/bilgisayar				
+5338	Elektronik > Bilgisayar Grubu > Bilgisayarlar > Dizüstü Bilgisayarlar	same	oneri	elektronik/bilgisayar/dizustu				
+5742	Elektronik > Bilgisayar Grubu > Bilgisayarlar > Macbook Dizüstü Bilgisayar	broader	oneri	elektronik/bilgisayar/dizustu				
+5339	Elektronik > Bilgisayar Grubu > Bilgisayarlar > Masaüstü Bilgisayarlar	broader	oneri	elektronik/bilgisayar				Masaustu dugumu yok
+1215	Elektronik > Giyilebilir Teknoloji	same	onayli	elektronik/giyilebilir				0153 exact_name
+2373	Elektronik > Kişisel Bakım Aletleri	branch	oneri	saglik-kozmetik/kisisel-bakim				
+2997	Elektronik > Dijital Kod & Ürünler	ambiguous	inceleme					
+4938	Elektronik > Elektronik Aksesuarlar	ambiguous	inceleme					Telefon/bilgisayar/ses aksesuarlari karisik
+5249	Elektronik > Tablet Grubu	same	oneri	elektronik/bilgisayar/tablet				
+5250	Elektronik > Telefon	same	onayli	elektronik/telefon				0153 exact_name
+3719	Elektronik > Telefon > Akıllı Cep Telefonu	broader	oneri	elektronik/telefon/cep-telefonu				Akilli + tuslu tek ManiCepte dugumu
+3718	Elektronik > Telefon > Tuşlu Cep Telefonu	broader	oneri	elektronik/telefon/cep-telefonu				
+5601	Elektronik > Akıllı Ev Aletleri	same	oneri	elektronik/akilli-ev				
+5605	Elektronik > Hoparlör & Projeksiyon Sistemleri	ambiguous	inceleme					ses/hoparlor ve tv-goruntu/projeksiyon ikiye bolunur
+387	Aksesuar > Saat	same	oneri	moda/aksesuar/saat				
+394	Aksesuar > Şapka	same	oneri	moda/aksesuar/sapka-bere				
+396	Aksesuar > Takı & Mücevher	same	oneri	moda/aksesuar/taki				
+435	Aksesuar > Çanta	same	oneri	moda/canta				
+448	Aksesuar > Çanta > Sırt Çantası	same	oneri	moda/canta/sirt-cantasi				
+1162	Aksesuar > Atkı & Bere & Eldiven	broader	oneri	moda/aksesuar				
+1165	Aksesuar > Kemer & Pantolon Askısı	same	oneri	moda/aksesuar/kemer				
+1166	Aksesuar > Kravat & Kol Düğmesi	broader	oneri	moda/aksesuar				
+1228	Aksesuar > Altın	ambiguous	inceleme					
+2872	Aksesuar > Diğer Aksesuar	broader	oneri	moda/aksesuar				
+2875	Aksesuar > Şal & Fular	same	oneri	moda/aksesuar/atki-sal				
+2876	Aksesuar > Gözlük	ambiguous	oneri	moda/aksesuar/gunes-gozlugu				Optik gozluk de icerir
+2878	Aksesuar > Saç Aksesuarı	same	oneri	moda/aksesuar/sac-aksesuari				
+3074	Aksesuar > Aksesuar Set	broader	oneri	moda/aksesuar				
+3243	Aksesuar > Saat Seti	same	oneri	moda/aksesuar/saat				
+4527	Aksesuar > Gavroş	ambiguous	inceleme					
+674	Anne & Bebek & Çocuk > Çocuk Gereçleri	broader	oneri	anne-bebek				
+1010	Anne & Bebek & Çocuk > Oyuncak	same	oneri	anne-bebek/oyuncak				
+406	Ayakkabı > Bot & Çizme	same	oneri	moda/ayakkabi/bot				
+417	Ayakkabı > Sandalet ve Terlik	same	oneri	moda/ayakkabi/sandalet-terlik				
+420	Ayakkabı > Spor Ayakkabı	same	oneri	moda/ayakkabi/spor-ayakkabi				
+430	Ayakkabı > Topuklu Ayakkabı	same	oneri	moda/ayakkabi/topuklu				
+1170	Ayakkabı > Ev Terliği & Botu	broader	oneri	moda/ayakkabi/sandalet-terlik				
+1171	Ayakkabı > Günlük Ayakkabı	same	oneri	moda/ayakkabi/gunluk				
+3255	Ayakkabı > Diğer Ayakkabı Ürünleri	broader	oneri	moda/ayakkabi				
+797	Bahçe & Elektrikli El Aletleri > Bahçe	same	oneri	oto-bahce/bahce				
+1759	Bahçe & Elektrikli El Aletleri > Elektrikli El Aletleri	branch	oneri	ev-yasam/yapi-market/elektrikli-aletler				
+4765	Bahçe & Elektrikli El Aletleri > Enerji Sistemleri	ambiguous	inceleme					
+2520	Banyo Yapı & Hırdavat > Hırdavat	same	oneri	ev-yasam/yapi-market/hirdavat				
+2563	Banyo Yapı & Hırdavat > Boya	broader	oneri	ev-yasam/yapi-market				
+2569	Banyo Yapı & Hırdavat > Banyo Yapı Malzemeleri	ambiguous	oneri	ev-yasam/banyo				yapi-market ile banyo arasinda
+4543	Banyo Yapı & Hırdavat > Elektrik Tesisat Malzemesi	same	oneri	ev-yasam/yapi-market/elektrik-tesisati				
+5193	Ek Hizmetler > Eğitim Hizmeti	ambiguous	inceleme					ManiCepte'de karsiligi yok
+503	Ev & Mobilya > Mobilya	same	oneri	ev-yasam/mobilya				
+5417	Ev & Mobilya > Ev	broader	oneri	ev-yasam				
+1182	Giyim > Elbise	same	oneri	moda/kadin-giyim/elbise	moda/kadin-giyim/elbise		anne-bebek/cocuk-giyim	Elbise kadin giyimdir; erkek isaretli ise cakisma sayilir
+2869	Giyim > Alt Giyim	ambiguous	oneri		moda/kadin-giyim/alt-giyim	moda/erkek-giyim/alt-giyim	anne-bebek/cocuk-giyim	Cinsiyet bilinmiyorsa/unisex ise karar verilmez
+2871	Giyim > Üst Giyim	ambiguous	oneri		moda/kadin-giyim/ust-giyim	moda/erkek-giyim/ust-giyim	anne-bebek/cocuk-giyim	Cinsiyet bilinmiyorsa/unisex ise karar verilmez
+2867	Giyim > Dış Giyim	ambiguous	oneri		moda/kadin-giyim/dis-giyim	moda/erkek-giyim/dis-giyim	anne-bebek/cocuk-giyim	
+549	Giyim > İç Giyim	ambiguous	oneri		moda/kadin-giyim/ic-giyim	moda/erkek-giyim/ic-giyim	anne-bebek/cocuk-giyim	
+576	Giyim > Plaj Giyim	ambiguous	oneri		moda/kadin-giyim/mayo-bikini		anne-bebek/cocuk-giyim	Erkek mayo ManiCepte'de ayri dugum degil
+1179	Giyim > Bebek Giyim	same	oneri	anne-bebek/cocuk-giyim				
+3187	Giyim > Spor Giyim	branch	oneri	spor-outdoor/spor-giyim				
+543	Giyim > Abiye & Mezuniyet Elbisesi	ambiguous	inceleme					Cinsiyet/ozel kategori; ManiCepte'de ayrik dugum yok
+548	Giyim > Gelinlik	ambiguous	inceleme					Cinsiyet/ozel kategori; ManiCepte'de ayrik dugum yok
+584	Giyim > Takımlar	ambiguous	inceleme					Cinsiyet/ozel kategori; ManiCepte'de ayrik dugum yok
+588	Giyim > Takım Elbise	ambiguous	inceleme					Cinsiyet/ozel kategori; ManiCepte'de ayrik dugum yok
+607	Giyim > Kimono & Kaftan	ambiguous	inceleme					Cinsiyet/ozel kategori; ManiCepte'de ayrik dugum yok
+1189	Giyim > Kostüm	ambiguous	inceleme					Cinsiyet/ozel kategori; ManiCepte'de ayrik dugum yok
+1192	Giyim > Salopet & Tulum	ambiguous	inceleme					Cinsiyet/ozel kategori; ManiCepte'de ayrik dugum yok
+2269	Giyim > Hamile Giyim	ambiguous	inceleme					Cinsiyet/ozel kategori; ManiCepte'de ayrik dugum yok
+2332	Giyim > Mezuniyet Elbisesi	ambiguous	inceleme					Cinsiyet/ozel kategori; ManiCepte'de ayrik dugum yok
+2729	Giyim > Tesettür Giyim	ambiguous	inceleme					Cinsiyet/ozel kategori; ManiCepte'de ayrik dugum yok
+2870	Giyim > Ev Giyim	ambiguous	inceleme					Cinsiyet/ozel kategori; ManiCepte'de ayrik dugum yok
+2961	Giyim > Büyük Beden	ambiguous	inceleme					Cinsiyet/ozel kategori; ManiCepte'de ayrik dugum yok
+3095	Giyim > Fantezi Giyim	ambiguous	inceleme					Cinsiyet/ozel kategori; ManiCepte'de ayrik dugum yok
+4572	Giyim > Spor Tulum	ambiguous	inceleme					Cinsiyet/ozel kategori; ManiCepte'de ayrik dugum yok
+5029	Giyim > Smokin	ambiguous	inceleme					Cinsiyet/ozel kategori; ManiCepte'de ayrik dugum yok
+834	Hobi & Eğlence > Müzik Alet ve Ekipmanları	same	oneri	kitap-muzik-hobi/muzik-aletleri				
+844	Hobi & Eğlence > Parti Malzemeleri	same	oneri	kitap-muzik-hobi/parti				
+3003	Hobi & Eğlence > Drone	branch	oneri	elektronik/kamera/drone				
+3964	Hobi & Eğlence > Hobi Malzemeleri	same	oneri	kitap-muzik-hobi/hobi-sanat				
+4052	Hobi & Eğlence > Hediyelik Ürünler	ambiguous	inceleme					
+4392	Hobi & Eğlence > Uzaktan Kumandalı Araçlar	branch	oneri	anne-bebek/oyuncak/uzaktan-kumandali				
+4569	Hobi & Eğlence > Oyun Grupları	ambiguous	inceleme					
+4678	Hobi & Eğlence > Tütün & Tütün Aksesuarları	ambiguous	inceleme					Hassas dal (0153 §9); insan karari
+809	Kırtasiye & Ofis Malzemeleri > Kırtasiye	same	oneri	kitap-muzik-hobi/kirtasiye-ofis				
+1508	Kırtasiye & Ofis Malzemeleri > Dosyalama & Arşivleme	same	oneri	kitap-muzik-hobi/kirtasiye-ofis				
+1833	Kırtasiye & Ofis Malzemeleri > Ofis Teknolojileri	same	oneri	kitap-muzik-hobi/kirtasiye-ofis				
+2013	Kırtasiye & Ofis Malzemeleri > Ofis Sarf Tüketim Malzemesi	same	oneri	kitap-muzik-hobi/kirtasiye-ofis				
+2902	Kırtasiye & Ofis Malzemeleri > Masaüstü Gereçleri	same	oneri	kitap-muzik-hobi/kirtasiye-ofis				
+2904	Kırtasiye & Ofis Malzemeleri > Kalem	same	oneri	kitap-muzik-hobi/kirtasiye-ofis				
+2175	Kırtasiye & Ofis Malzemeleri > Kırtasiye Kağıt Ürünleri	same	oneri	kitap-muzik-hobi/kirtasiye-ofis				
+2014	Kırtasiye & Ofis Malzemeleri > Sanatsal Malzemeler	ambiguous	inceleme					
+2022	Kırtasiye & Ofis Malzemeleri > Boyalar	ambiguous	inceleme					
+692	Kitap > Kişisel Gelişim Kitapları	same	oneri	kitap-muzik-hobi/kitap				
+1633	Kitap > Yabancı Dil Kitaplar	same	oneri	kitap-muzik-hobi/kitap				
+1635	Kitap > İş ve Ekonomi Kitapları	same	oneri	kitap-muzik-hobi/kitap				
+1636	Kitap > Eğitim	same	oneri	kitap-muzik-hobi/kitap				
+1640	Kitap > Din ve Mitoloji	same	oneri	kitap-muzik-hobi/kitap				
+4539	Kitap > Çizgi Roman ve Dergi	same	oneri	kitap-muzik-hobi/kitap				
+4540	Kitap > Çocuk ve Ebeveyn Kitapları	same	oneri	kitap-muzik-hobi/kitap				
+4588	Kitap > Dijital Yayınlar ve E-kitaplar	same	oneri	kitap-muzik-hobi/kitap				
+4589	Kitap > Hobi ve Sanat Kitapları	same	oneri	kitap-muzik-hobi/kitap				
+4591	Kitap > Roman ve Edebiyat	same	oneri	kitap-muzik-hobi/kitap				
+641	Kozmetik & Kişisel Bakım > Makyaj	same	oneri	saglik-kozmetik/kozmetik/makyaj				
+1201	Kozmetik & Kişisel Bakım > Ağız Bakım	same	oneri	saglik-kozmetik/kisisel-bakim/agiz-dis				
+1203	Kozmetik & Kişisel Bakım > Cilt Bakım	same	oneri	saglik-kozmetik/kozmetik/cilt-bakimi				
+1204	Kozmetik & Kişisel Bakım > Kadın Hijyen	broader	oneri	saglik-kozmetik/kisisel-bakim				
+1209	Kozmetik & Kişisel Bakım > Saç Bakım	same	oneri	saglik-kozmetik/kozmetik/sac-bakimi				
+2425	Kozmetik & Kişisel Bakım > Parfüm ve Deodorant	broader	oneri	saglik-kozmetik/kozmetik/parfum				Deodorant de icerir
+661	Kozmetik & Kişisel Bakım > Parfüm ve Deodorant > Parfüm	same	oneri	saglik-kozmetik/kozmetik/parfum				
+2428	Kozmetik & Kişisel Bakım > Diğer Kişisel Bakım Ürünleri	broader	oneri	saglik-kozmetik/kisisel-bakim				
+2430	Kozmetik & Kişisel Bakım > Tıraş, Ağda ve Epilasyon	same	oneri	saglik-kozmetik/kisisel-bakim/tiras-epilasyon				
+792	Otomobil & Motosiklet > Otomobil	ambiguous	inceleme					
+1922	Otomobil & Motosiklet > Oto Ses Görüntü Sistemleri	same	oneri	oto-bahce/oto-elektronik				
+2905	Otomobil & Motosiklet > Motosiklet	same	oneri	oto-bahce/motosiklet				
+4102	Otomobil & Motosiklet > Otomobil Yedek Parça	same	oneri	oto-bahce/oto-yedek-parca				
+5395	Otomobil & Motosiklet > Lastik & Jant	broader	oneri	oto-bahce/oto-yedek-parca				
+5735	Otomobil & Motosiklet > Karavan	ambiguous	inceleme					
+1038	Spor & Outdoor > Ekipman & Aksesuar	ambiguous	inceleme					
+3825	Spor & Outdoor > Acil Durum & Güvenlik Ekipman	ambiguous	inceleme					
+1028	Süpermarket > Pet Shop	same	oneri	petshop				
+1382	Süpermarket > Ev Bakım ve Temizlik	branch	oneri	ev-yasam/duzenleme-temizlik				
+1383	Süpermarket > Ev Tüketim Malzemesi	ambiguous	inceleme					
+1385	Süpermarket > Gıda & İçecek	same	oneri	supermarket				
+2377	Süpermarket > Sağlık	branch	oneri	saglik-kozmetik/saglik				
+2861	Süpermarket > Anne ve Bebek Bakım	branch	oneri	anne-bebek/bebek-bakim				

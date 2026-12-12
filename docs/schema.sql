@@ -3814,3 +3814,12 @@ CREATE INDEX IF NOT EXISTS source_product_snapshot_category_idx
     WHERE category_external_id IS NOT NULL;
 
 REVOKE UPDATE, DELETE, TRUNCATE ON source_product_snapshot FROM arilla_app;
+
+-- ---------------------------------------------------------------------------
+-- 0143 (karar 0289): SNAPSHOT'A CINSIYET / HEDEF KITLE (HAM `product.gender` / `webGender`)
+-- ---------------------------------------------------------------------------
+ALTER TABLE source_product_snapshot
+    ADD COLUMN IF NOT EXISTS gender_id SMALLINT CHECK (gender_id IS NULL OR gender_id >= 0),
+    ADD COLUMN IF NOT EXISTS gender_label TEXT CHECK (gender_label IS NULL OR char_length(gender_label) <= 40),
+    ADD COLUMN IF NOT EXISTS web_gender_id SMALLINT CHECK (web_gender_id IS NULL OR web_gender_id >= 0),
+    ADD COLUMN IF NOT EXISTS web_gender_label TEXT CHECK (web_gender_label IS NULL OR char_length(web_gender_label) <= 40);

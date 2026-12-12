@@ -33,6 +33,8 @@ export const RICH_SOURCE_PATHS = {
   categoryIdPath: "product.categoryTree[].id (parent zinciri)",
   webCategoryPath: "product.webCategoryTree[]",
   hasHtmlContent: "product.hasHtmlContent",
+  gender: "product.gender",
+  webGender: "product.webGender",
   slicing: "product.slicingAttributes",
   attributes: "product.attributes[]",
   variants: "product.variants[]",
@@ -62,6 +64,17 @@ export interface TrendyolRichVariant {
   gtin: string | null;
 }
 
+/**
+ * Trendyol `gender` / `webGender` (karar 0289). HAM deger saklanir; anlam yorumu siniflandirmada
+ * (`classify/source_id.py audience`). Gozlem: `gender.name` Kadin | Erkek | Unisex, cinsiyetsiz
+ * urunde BOS (`{id: 1, name: ""}`; kimlik tek basina guvenilmez); `webGender` yalniz bazi urunlerde
+ * vardir, "Cocuk" yas grubunu belirtir (kiz/erkek cocukta `gender` Kadin/Erkek kalir).
+ */
+export interface TrendyolGender {
+  id: number | null;
+  name: string;
+}
+
 export interface TrendyolWebCategoryNode {
   id: number;
   name: string;
@@ -80,6 +93,9 @@ export interface TrendyolRich {
   categoryNamePath: string[];
   webCategoryPath: TrendyolWebCategoryNode[];
   hasHtmlContent: boolean | null;
+  /** Yok = alan kaynakta yok; `name: ""` = kaynak bos verdi (cinsiyetsiz urun). */
+  gender?: TrendyolGender | null;
+  webGender?: TrendyolGender | null;
   slicing: Record<string, string> | null;
   attributes: TrendyolRichAttribute[];
   variants: TrendyolRichVariant[];
@@ -152,6 +168,12 @@ export function categoryChain(raw: unknown): { ids: number[]; names: string[] } 
   // Ebeveyn bagi okunamazsa dizi sirasi kullanilir (uydurma yok).
   const used = chain.length === nodes.length ? chain : nodes;
   return { ids: used.map((n) => n.id), names: used.map((n) => n.name) };
+}
+
+function genderOf(raw: unknown): TrendyolGender | null {
+  const o = obj(raw);
+  if (!o || typeof o.name !== "string") return null;
+  return { id: int(o.id), name: o.name.trim().slice(0, 40) };
 }
 
 function webCategory(raw: unknown): TrendyolWebCategoryNode[] {
@@ -266,6 +288,8 @@ export function extractTrendyolRich(product: Json, descriptionHtml: string | nul
     categoryNamePath: chain.names,
     webCategoryPath: webCategory(product.webCategoryTree),
     hasHtmlContent: typeof product.hasHtmlContent === "boolean" ? product.hasHtmlContent : null,
+    gender: genderOf(product.gender),
+    webGender: genderOf(product.webGender),
     slicing: slicing(product.slicingAttributes),
     attributes: richAttributes(product.attributes),
     variants: richVariants(product.variants),
@@ -376,6 +400,8 @@ export function parseTrendyolRich(raw: unknown): TrendyolRich | null {
     categoryNamePath: names as string[],
     webCategoryPath,
     hasHtmlContent: typeof raw.hasHtmlContent === "boolean" ? raw.hasHtmlContent : null,
+    gender: genderOf(raw.gender),
+    webGender: genderOf(raw.webGender),
     slicing: sl,
     attributes,
     variants,

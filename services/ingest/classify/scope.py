@@ -14,6 +14,8 @@ from datetime import datetime
 
 import psycopg
 
+from classify.source_id import SOURCE, load_equivalences
+
 SCOPE_JOB = "classify_scope"
 MIN_REASON = 15
 MAX_REASON = 200
@@ -91,6 +93,8 @@ def set_scope(conn: psycopg.Connection, path: str, mode: str, *, by: str, reason
                 "(mevcut 158 dugum bu mekanizmayla acilmaz)"
             )
         category_id, name = int(found[0]), str(found[1])
+        if mode == "apply":
+            _refuse_branch_move(cur, category_id)
         cur.execute(
             """INSERT INTO classifier_scope (scope_category_id, mode, decided_by, note)
                VALUES (%s, %s, %s, %s)
@@ -110,3 +114,27 @@ def set_scope(conn: psycopg.Connection, path: str, mode: str, *, by: str, reason
     conn.commit()
     rows = [r for r in list_scopes(conn) if r.path == path]
     return rows[0] if rows else ScopeRow(path, name, mode, by, reason, datetime.now(), 0)
+
+
+def _refuse_branch_move(cur: psycopg.Cursor, category_id: int) -> None:
+    """Karar 0289: Trendyol'da baska bir dala giden dugume (ornek: Elektronik altindaki
+    Elektrikli Ev Aletleri/Beyaz Esya; ManiCepte'de `ev-yasam/ev-aletleri`) kapsam ACILAMAZ.
+    Acilsaydi urunler V5'in dogru dalindan olusturulmus `elektronik/...` dalina cekilirdi; once
+    esdeger tablosu (`data/trendyol_equivalence.tsv`) onaylanip dal esleme ile cozulur."""
+    cur.execute(
+        """SELECT e.path_ids FROM external_category_map m
+             JOIN external_category e ON e.source = m.source AND e.external_id = m.external_id
+            WHERE m.source = %s AND m.category_id = %s""",
+        (SOURCE, category_id),
+    )
+    found = cur.fetchone()
+    if found is None or found[0] is None:
+        return
+    equivalences = load_equivalences()
+    for ext_id in found[0]:
+        row = equivalences.get(int(ext_id))
+        if row is not None and row.relation == "branch":
+            raise ScopeError(
+                f"'{row.path}' ManiCepte'de baska bir dala esdegerdir ({row.target}); kapsam "
+                "acilamaz (karar 0289). Once esdeger tablosunu onaylayin."
+            )

@@ -10,7 +10,7 @@ python -m classify parents-report [--merchant aliexpress]  # YALNIZCA OKUR (0161
 python -m classify parents  --confirm [--merchant aliexpress] [--batch 2000] [--max-batches N]
                             [--max-seconds S] [--sleep-ms MS] [--rescan] [--wal-target-mb ...]
 python -m classify parents-undo --confirm [--batch 2000] [--max-batches N]
-python -m classify parents-report --by-source-id [--merchant trendyol]  # YALNIZCA OKUR (0288)
+python -m classify parents-report --by-source-id [--assume-proposed]  # YALNIZCA OKUR (0289)
 python -m classify parents --by-source-id --confirm --merchant trendyol # dogrulanmis kimlik (0288)
 python -m classify parents-undo --by-source-id --confirm
 python -m classify status
@@ -120,8 +120,10 @@ def _parent_progress(c: run_mod.Counts) -> None:
     )
 
 
-def _source_id_report(rows: list[parent_mod.ReportRow], top: int) -> None:
-    """Karar 0288: kategorisiz urunler icin yazim kapsami + kategorili urunlerde kanit uyumu."""
+def _source_id_report(rows: list[parent_mod.ReportRow], top: int, *, assumed: bool) -> None:
+    """Karar 0288/0289: yazim kapsami, V5 ile kanit iliskisi ve INSAN ONAYI bekleyen esdegerler."""
+    from classify.source_id import load_equivalences
+
     null_rows = [r for r in rows if r.state != "categorized"]
     set_rows = [r for r in rows if r.state == "categorized"]
     total = sum(r.products for r in null_rows)
@@ -131,21 +133,35 @@ def _source_id_report(rows: list[parent_mod.ReportRow], top: int) -> None:
         by_reason[r.reason] = by_reason.get(r.reason, 0) + r.products
         if r.target:
             by_target[r.target] = by_target.get(r.target, 0) + r.products
-    written = by_reason.get("leaf", 0) + by_reason.get("ancestor", 0)
+    written = sum(by_reason.get(k, 0) for k in ("leaf", "ancestor", "equivalent"))
+    note = " (oneriler ONAYLANIRSA simulasyonu)" if assumed else ""
     print(
         f"kategorisiz urun {total}; kimlikle YAZILIRDI {written} "
-        f"(%{100 * written / (total or 1):.1f})"
+        f"(%{100 * written / (total or 1):.1f}){note}"
     )
     print("neden:", dict(sorted(by_reason.items(), key=lambda kv: -kv[1])))
     print("hedef kategori (en cok urun):")
     for target, n in sorted(by_target.items(), key=lambda kv: -kv[1])[:top]:
         print(f"  {n:>9}  {target}")
-    agree: dict[str, int] = {}
+    relation: dict[str, int] = {}
     for r in set_rows:
-        agree[r.reason] = agree.get(r.reason, 0) + r.products
-    print("kategorili urunlerde mevcut kategori ~ kanit (hicbir sey yazilmaz):", agree)
-    for r in [x for x in set_rows if x.reason == "differs"][:top]:
-        print(f"  ayri dal {r.products:>6}  mevcut={r.source}  kanit={r.target}")
+        relation[r.reason] = relation.get(r.reason, 0) + r.products
+    print("kategorili urunlerde mevcut kategori ~ kanit (HICBIR sey yazilmaz):", relation)
+    for r in [x for x in set_rows if x.reason == "conflict"][:top]:
+        print(f"  CELISKI {r.products:>6}  mevcut={r.source}  kanit={r.target}")
+    # Insan onayi bekleyen esdeger satirlari: hangi satir kac urunu etkiliyor.
+    equivalences = load_equivalences()
+    pending: dict[int, int] = {}
+    for r in rows:
+        if r.via is not None and r.eq_state in ("oneri", "inceleme"):
+            pending[r.via] = pending.get(r.via, 0) + r.products
+    if pending:
+        print("INSAN ONAYI BEKLEYEN esdegerler (urun sayisi, durum, iliski, Trendyol -> hedef):")
+        for ext_id, n in sorted(pending.items(), key=lambda kv: -kv[1])[:top]:
+            e = equivalences.get(ext_id)
+            if e is not None:
+                target = e.target or "(karar yok)"
+                print(f"  {n:>6}  {e.state:<9} {e.relation:<9} {e.path} -> {target}")
 
 
 def _parents_report(rows: list[parent_mod.ReportRow], top: int) -> None:
@@ -330,6 +346,11 @@ def main(argv: list[str] | None = None) -> int:
     p_pr = sub.add_parser("parents-report", help="YALNIZCA OKUR: ust kategori yazim kapsami")
     p_pr.add_argument("--merchant", default=None)
     p_pr.add_argument("--top", type=int, default=25)
+    p_pr.add_argument(
+        "--assume-proposed",
+        action="store_true",
+        help="YALNIZ simulasyon: oneri esdegerlerini onayli say (karar 0289; yazmaz)",
+    )
     p_pr.add_argument(
         "--by-source-id",
         action="store_true",
@@ -527,14 +548,16 @@ def main(argv: list[str] | None = None) -> int:
         with connect() as conn:
             try:
                 if args.by_source_id:
-                    rows = parent_mod.report_source_id(conn, merchant_slug=merchant)
+                    rows = parent_mod.report_source_id(
+                        conn, merchant_slug=merchant, assume_proposed=args.assume_proposed
+                    )
                 else:
                     rows = parent_mod.report(conn, merchant_slug=merchant)
             except run_mod.ClassifyAborted as error:
                 print(f"durdu: {error}", file=sys.stderr)
                 return EXIT_ABORTED
         if args.by_source_id:
-            _source_id_report(rows, args.top)
+            _source_id_report(rows, args.top, assumed=args.assume_proposed)
         else:
             _parents_report(rows, args.top)
         return 0
