@@ -38,3 +38,16 @@ var olan sonuç anlık görüntüleri okunur, böylece eski sohbetler de (sonuç
 
 Sonuç anlık görüntüsü olmayan (CHAT_TURN_V3 öncesi) sohbetler görselsiz kalır ve kategori için yalnız
 niyet slug'ına düşer, yoksa `Diğer`.
+
+## Güncelleme: dinamik kategori şeridi (12 Ara)
+
+- Şerit sabit liste değil: `Tümü` her zaman ilk; kalanlar yalnız kullanıcının geçmişinde en az bir sohbeti olan
+  kategoriler, sabit sırada (Moda, Elektronik, Mobilya, Parfüm, Ev ve Yaşam, Diğer). `Diğer` yalnız o gruba
+  düşen sohbet varsa görünür.
+- Görünürlük arama, kategori ve sayfadan bağımsız, tüm geçmişten hesaplanır: aynı `derived` CTE'sinden
+  `array_agg(DISTINCT grp)` (ek sorgu ve N+1 yok, model çağrısı yok). Yeni araştırma sonraki açılışta
+  (menü her açılışta veri çeker) kategoriyi görünür kılar. Seçili kategori kaybolursa Tümü'ne dönülür.
+- Arayüz: taşan şeritte kenar gradyanı (yalnız kaydırılabilen yönde), seçili kategori şeridi ortalar,
+  tarayıcı `title` ipucu kaldırıldı; yalnız kesilmiş başlıkta panel içi, token'lı ipucu (başlık zaten DOM'da).
+  Önizleme kapsayıcısı tek açık gri (`--surface-hover`), 9 px radius. Göreli tarih: "dün" kalır, 2 gün ve
+  ötesi "2 gün önce" ("evvelsi gün" yok).

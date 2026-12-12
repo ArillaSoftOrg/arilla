@@ -47,6 +47,8 @@ export interface ChatHistoryPage {
   page: number;
   pageCount: number;
   total: number;
+  /** Geçmişte en az bir sohbeti olan kategoriler, sabit sırada (arama/süzgeçten bağımsız). */
+  categories: ChatHistoryCategory[];
 }
 
 export interface ChatHistoryQuery {
@@ -95,7 +97,7 @@ export async function listChatHistory(
   userId: number,
   query: ChatHistoryQuery = {},
 ): Promise<ChatHistoryPage> {
-  const empty: ChatHistoryPage = { items: [], page: 1, pageCount: 1, total: 0 };
+  const empty: ChatHistoryPage = { items: [], page: 1, pageCount: 1, total: 0, categories: [] };
   if (!Number.isInteger(userId)) return empty;
   const limit = Math.min(Math.max(Math.trunc(query.limit ?? CHAT_HISTORY_PAGE_SIZE) || 1, 1), 50);
   const page = Math.min(Math.max(Math.trunc(query.page ?? 1) || 1, 1), CHAT_HISTORY_MAX_PAGE);
@@ -110,7 +112,6 @@ export async function listChatHistory(
         FROM conversation c
        WHERE c.user_id = ${userId}
          AND c.message_count > 0
-         ${like ? sql`AND lower(c.title) LIKE ${like}` : sql``}
     ),
     derived AS (
       SELECT b.id, b.title, b.last_message_at,
@@ -154,19 +155,31 @@ export async function listChatHistory(
            LIMIT 1
         ) ic ON true
     )
-    SELECT id, title, last_message_at, attachment_id, image_url, grp,
-           count(*) OVER () AS total
-      FROM derived
-     ${category ? sql`WHERE grp = ${category}` : sql``}
-     ORDER BY last_message_at DESC, id DESC
-     LIMIT ${limit} OFFSET ${(page - 1) * limit}
+    -- Serit gorunurlugu: arama, kategori ve sayfadan BAGIMSIZ; tum gecmisten (ayni derived, tek hesap).
+    , present AS (SELECT array_agg(DISTINCT grp) AS arr FROM derived),
+    filtered AS (
+      SELECT id, title, last_message_at, attachment_id, image_url, grp,
+             count(*) OVER () AS total
+        FROM derived
+       WHERE true
+         ${category ? sql`AND grp = ${category}` : sql``}
+         ${like ? sql`AND lower(title) LIKE ${like}` : sql``}
+       ORDER BY last_message_at DESC, id DESC
+       LIMIT ${limit} OFFSET ${(page - 1) * limit}
+    )
+    SELECT (SELECT arr FROM present) AS present, f.*
+      FROM (SELECT 1) one
+      LEFT JOIN filtered f ON true
   `);
-  const rows = result.rows as unknown as Row[];
+  const all = result.rows as unknown as (Row & { present: string[] | null })[];
+  const present = new Set(all[0]?.present ?? []);
+  const categories = CHAT_HISTORY_CATEGORIES.filter((key) => present.has(key));
+  const rows = all.filter((row) => row.id !== null);
   let total = rows[0] ? Number(rows[0].total) : 0;
   if (rows.length === 0 && page > 1) {
     // Sayfa sonrasına bakıldı: toplamı ilk sayfadan öğren, son sayfayı döndür.
     const first = await listChatHistory(db, userId, { ...query, page: 1 });
-    if (first.total === 0) return empty;
+    if (first.total === 0) return { ...empty, categories };
     return listChatHistory(db, userId, { ...query, page: first.pageCount });
   }
   if (!Number.isFinite(total)) total = 0;
@@ -177,5 +190,5 @@ export async function listChatHistory(
     imageUrl: row.attachment_id ? `/sohbet/gorsel/${row.attachment_id}` : row.image_url,
     category: isChatHistoryCategory(row.grp) ? row.grp : "diger",
   }));
-  return { items, page, pageCount: Math.max(1, Math.ceil(total / limit)), total };
+  return { items, page, pageCount: Math.max(1, Math.ceil(total / limit)), total, categories };
 }

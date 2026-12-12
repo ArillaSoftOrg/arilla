@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { type SyntheticEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   ChatBubbleIcon,
   ChevronDownIcon,
@@ -66,6 +66,8 @@ interface ChatResponse {
   page: number;
   pageCount: number;
   total: number;
+  /** Geçmişte sohbeti olan kategoriler (süzgeçten bağımsız, sabit sıra). */
+  categories: LibraryCategoryKey[];
   items: ChatRow[];
 }
 
@@ -90,6 +92,9 @@ export function LibraryMenu({
   const [category, setCategory] = useState<LibraryCategoryKey>("all");
   const [page, setPage] = useState(1);
   const [pageCount, setPageCount] = useState(1);
+  const [available, setAvailable] = useState<readonly LibraryCategoryKey[]>([]);
+  const [fade, setFade] = useState({ start: false, end: false });
+  const [tip, setTip] = useState<{ text: string; top: number; left: number } | null>(null);
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState("");
   const [debounced, setDebounced] = useState("");
@@ -102,7 +107,9 @@ export function LibraryMenu({
   const panelRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
+  const catsRef = useRef<HTMLDivElement>(null);
   const requestRef = useRef(0);
+  const tipFlipRef = useRef(false);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebounced(query.trim()), 250);
@@ -131,6 +138,8 @@ export function LibraryMenu({
       const data = (await response.json()) as ChatResponse;
       if (request !== requestRef.current) return;
       setChats(data.items);
+      // Şerit yalnız tam geçmişten gelen listeyle güncellenir (arama/sayfalama onu değiştirmez).
+      setAvailable(data.categories.filter((key) => key !== "all"));
       setPageCount(data.pageCount);
       if (data.page !== page) setPage(data.page);
       setStatus("idle");
@@ -193,8 +202,63 @@ export function LibraryMenu({
   }, [open]);
 
   useEffect(() => {
+    if (!open) setTip(null);
+  }, [open]);
+
+  useEffect(() => {
     if (searching) searchRef.current?.focus();
   }, [searching]);
+
+  const shown: readonly LibraryCategoryKey[] = ["all", ...available];
+
+  // Seçili kategori artık yoksa (örn. sohbet silindi) Tümü'ne dön.
+  useEffect(() => {
+    if (status === "idle" && category !== "all" && !available.includes(category)) {
+      setCategory("all");
+    }
+  }, [status, category, available]);
+
+  // Seçili kategoriyi görünür alana kaydır (yalnız şerit; sayfa kaymaz) ve kenar gradyanlarını güncelle.
+  const updateFade = useCallback(() => {
+    const el = catsRef.current;
+    if (!el) return;
+    const start = el.scrollLeft > 1;
+    const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+    setFade((prev) => (prev.start === start && prev.end === end ? prev : { start, end }));
+  }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: şerit içeriği/seçim değişince çalışır.
+  useEffect(() => {
+    const el = catsRef.current;
+    if (!open || !el) return;
+    const active = el.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (active) {
+      const target = active.offsetLeft - (el.clientWidth - active.offsetWidth) / 2;
+      el.scrollTo({ left: Math.max(0, target), behavior: "smooth" });
+    }
+    updateFade();
+    const observer = new ResizeObserver(updateFade);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [open, category, available, updateFade]);
+
+  // Tasarımla uyumlu ipucu: yalnız KESİLMİŞ başlıkta (tarayıcı title'ı yok); başlık zaten DOM'da.
+  function showTip(event: SyntheticEvent<HTMLElement>, text: string) {
+    const link = event.currentTarget;
+    const name = link.querySelector<HTMLElement>("[data-name]");
+    const panel = panelRef.current;
+    if (!name || !panel || name.scrollWidth <= name.clientWidth + 1) return;
+    const row = link.getBoundingClientRect();
+    const box = panel.getBoundingClientRect();
+    const below = row.bottom - box.top + 4;
+    const flip = row.bottom + 80 > box.bottom;
+    setTip({
+      text,
+      top: flip ? row.top - box.top - 4 : below,
+      left: Math.max(8, row.left - box.left + 8),
+    });
+    tipFlipRef.current = flip;
+  }
+  const hideTip = useCallback(() => setTip(null), []);
 
   const filtered = category !== "all" || debounced !== "";
   const empty = status === "idle" && chats.length === 0;
@@ -244,28 +308,52 @@ export function LibraryMenu({
               {copy.title}
             </h2>
 
-            {/* biome-ignore lint/a11y/useSemanticElements: fieldset + yatay kaydirma tarayicilarda tutarsiz; kayan serit div ister. */}
-            <div className={styles.cats} role="group" aria-label={copy.categoriesLabel}>
-              {LIBRARY_CATEGORY_KEYS.map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  className={styles.cat}
-                  aria-pressed={category === key}
-                  onClick={() => setCategory(key)}
-                >
-                  {copy.categories[key]}
-                </button>
-              ))}
+            <div
+              className={styles.catsWrap}
+              data-fade-start={fade.start || undefined}
+              data-fade-end={fade.end || undefined}
+            >
+              {/* biome-ignore lint/a11y/useSemanticElements: fieldset + yatay kaydirma tarayicilarda tutarsiz; kayan serit div ister. */}
+              <div
+                ref={catsRef}
+                className={styles.cats}
+                role="group"
+                aria-label={copy.categoriesLabel}
+                onScroll={updateFade}
+              >
+                {shown.map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className={styles.cat}
+                    aria-pressed={category === key}
+                    onClick={() => setCategory(key)}
+                  >
+                    {copy.categories[key]}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            <div className={styles.body} ref={bodyRef} aria-busy={status === "loading"}>
+            <div
+              className={styles.body}
+              ref={bodyRef}
+              aria-busy={status === "loading"}
+              onScroll={hideTip}
+            >
               {chats.length > 0 ? (
                 // biome-ignore lint/a11y/noRedundantRoles: `list-style: none` Safari/VoiceOver'da liste rolunu dusurur.
                 <ul role="list" className={styles.list}>
                   {chats.map((chat) => (
                     <li key={chat.id} className={styles.item}>
-                      <a href={historyHref(chat.id)} className={styles.link} title={chat.title}>
+                      <a
+                        href={historyHref(chat.id)}
+                        className={styles.link}
+                        onMouseEnter={(event) => showTip(event, chat.title)}
+                        onFocus={(event) => showTip(event, chat.title)}
+                        onMouseLeave={hideTip}
+                        onBlur={hideTip}
+                      >
                         <span className={styles.thumb}>
                           {chat.imageUrl && !broken.has(chat.id) ? (
                             <img
@@ -281,7 +369,9 @@ export function LibraryMenu({
                           )}
                         </span>
                         <span className={styles.copy}>
-                          <span className={styles.name}>{chat.title}</span>
+                          <span className={styles.name} data-name="">
+                            {chat.title}
+                          </span>
                           <span className={styles.meta}>{relativeTimeLabel(chat.at)}</span>
                         </span>
                         <ChevronRightIcon size={16} className={styles.chevron} />
@@ -308,6 +398,20 @@ export function LibraryMenu({
                 <p className={styles.note}>{filtered ? copy.emptyFiltered : copy.empty}</p>
               ) : null}
             </div>
+
+            {tip ? (
+              <span
+                className={styles.tip}
+                aria-hidden="true"
+                style={{
+                  top: tip.top,
+                  left: tip.left,
+                  transform: tipFlipRef.current ? "translateY(-100%)" : undefined,
+                }}
+              >
+                {tip.text}
+              </span>
+            ) : null}
 
             <div className={styles.foot}>
               {searching ? (
