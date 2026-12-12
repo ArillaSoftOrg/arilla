@@ -224,3 +224,37 @@ export const catalogDiscoveryScanState = pgTable("catalog_discovery_scan_state",
   lastFinalizedRunId: bigint("last_finalized_run_id", { mode: "number" }).notNull(),
   finalizedAt: timestamp("finalized_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * 0142 (karar 0285): izinli zengin urun bilgisi anlik goruntusu. Yalnizca ekleme (UPDATE/DELETE
+ * uygulama rolunden kaldirildi). `productCode` MPN degildir; barkod GTIN varsayilmaz.
+ */
+export const sourceProductSnapshot = pgTable("source_product_snapshot", {
+  id: bigint("id", { mode: "number" }).generatedAlwaysAsIdentity().primaryKey(),
+  runId: bigint("run_id", { mode: "number" }).notNull(),
+  source: text("source").notNull(),
+  externalId: text("external_id").notNull(),
+  observedAt: timestamp("observed_at", { withTimezone: true }).notNull(),
+  extractorVersion: smallint("extractor_version").notNull(),
+  ruleVersion: smallint("rule_version").notNull(),
+  contentHash: char("content_hash", { length: 64 }).notNull(),
+  productCode: text("product_code"),
+  groupExternalId: text("group_external_id"),
+  brandExternalId: bigint("brand_external_id", { mode: "number" }),
+  webBrandExternalId: bigint("web_brand_external_id", { mode: "number" }),
+  webBrandUrl: text("web_brand_url"),
+  categoryExternalId: bigint("category_external_id", { mode: "number" }),
+  categoryIdPath: bigint("category_id_path", { mode: "number" }).array().notNull(),
+  categoryNamePath: text("category_name_path").array().notNull(),
+  webCategoryPath: jsonb("web_category_path")
+    .$type<{ id: number; name: string; level: number }[]>()
+    .notNull(),
+  hasHtmlContent: boolean("has_html_content"),
+  slicing: jsonb("slicing").$type<Record<string, string>>(),
+  attributes: jsonb("attributes").$type<Record<string, unknown>[]>().notNull(),
+  variants: jsonb("variants").$type<Record<string, unknown>[]>().notNull(),
+  descriptionText: text("description_text"),
+  descriptionHash: char("description_hash", { length: 64 }),
+  consistencyFlags: jsonb("consistency_flags").$type<Record<string, unknown>[]>().notNull(),
+  receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+});

@@ -23,7 +23,10 @@
  * ALINMAYANLAR: diger saticilarin teklifleri, stok, saticinin kisisel/kurumsal bilgileri (vergi no,
  * KEP, adres, unvan), yorumlar, ozellik listeleri. Satici icin yalniz `id` ve `name`.
  */
+import { extractTrendyolRich, type TrendyolRich, trendyolGtin } from "./extract-trendyol-rich.ts";
 import { decimalToKurus, isRecord } from "./parse-helpers.ts";
+
+export { trendyolGtin };
 
 export const TRENDYOL_ORIGIN = "https://www.trendyol.com";
 const PRODUCT_KEY = "__envoy__SHARED_PROPS";
@@ -39,6 +42,11 @@ export interface TrendyolPageInputs {
   observedAt: string;
   scriptTexts: readonly string[];
   jsonLdTexts: readonly string[];
+  /**
+   * Karar 0285: DOM'daki satici aciklamasi (`.content-description-content` HTML'i). Icerik betigi
+   * okur; yalniz urun sayfasinda ve yalniz sekme secildikten sonra bulunur. Yoksa null.
+   */
+  descriptionHtml?: string | null;
 }
 
 export type TrendyolSourcePage = "product_page" | "listing_page";
@@ -70,6 +78,8 @@ export interface TrendyolIntakeItem {
   variantLabel: string | null;
   sourcePage: TrendyolSourcePage;
   sourceObservedAt: string;
+  /** Karar 0285: izinli zengin urun bilgisi; yalniz urun sayfasinda (liste kartinda null). */
+  rich?: TrendyolRich | null;
 }
 
 export type DropReason =
@@ -159,19 +169,6 @@ const digits = (v: unknown): string | null =>
   (typeof v === "number" || typeof v === "string") && /^[0-9]{1,20}$/.test(String(v))
     ? String(v)
     : null;
-
-/** GS1 kontrol basamagi (GTIN-8/12/13/14); `admin/catalog-quality.ts` `isValidGtin` ile ayni. */
-export function trendyolGtin(v: unknown): string | null {
-  const code = typeof v === "string" ? v.trim() : typeof v === "number" ? String(v) : "";
-  if (!/^[0-9]+$/.test(code) || ![8, 12, 13, 14].includes(code.length) || /^0+$/.test(code)) {
-    return null;
-  }
-  const digits = [...code].map(Number);
-  const check = digits[digits.length - 1];
-  const body = digits.slice(0, -1).reverse();
-  const total = body.reduce((sum, d, i) => sum + d * (i % 2 === 0 ? 3 : 1), 0);
-  return (10 - (total % 10)) % 10 === check ? code : null;
-}
 
 /** `{value, text}` ya da sayi -> kurus. */
 const money = (v: unknown): number | null => decimalToKurus(obj(v) ? (v as Json).value : v);
@@ -395,6 +392,7 @@ function extractProductPage(input: TrendyolPageInputs, shared: Json): TrendyolEx
         variantLabel: label,
         sourcePage: "product_page",
         sourceObservedAt: input.observedAt,
+        rich: extractTrendyolRich(product, input.descriptionHtml ?? null),
       },
     ],
     contentId,
@@ -475,6 +473,7 @@ function extractListingPage(input: TrendyolPageInputs, props: Json): TrendyolExt
       variantLabel: c.isOneSize === true ? null : variant,
       sourcePage: "listing_page",
       sourceObservedAt: input.observedAt,
+      rich: null,
     });
   }
   return {

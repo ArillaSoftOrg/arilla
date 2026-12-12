@@ -106,6 +106,7 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
       "collection_unit",
       "collection_usage_day",
       "catalog_intake_record",
+      "source_product_snapshot",
       "catalog_discovery",
     ],
     status: "visible",
