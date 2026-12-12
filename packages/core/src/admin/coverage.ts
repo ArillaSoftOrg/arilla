@@ -156,6 +156,9 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
       "search_head_pool",
       // Karar 0261: cevrimdisi baslik turu denetimi; toplu is yazar, arama okur (bayrakla); panel yok (CLI).
       "product_title_type",
+      // Karar 0292: kaynaktan bagimsiz kategori farkindalikli urun ozelligi; toplu is yazar, panel yok (CLI).
+      "attribute_definition",
+      "product_attribute",
     ],
     status: "visible",
     adminPaths: [
