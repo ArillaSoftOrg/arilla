@@ -38,7 +38,6 @@ export * from "./LibraryMenu.tsx";
 export * from "./ListPriceNote.tsx";
 export * from "./LoginModal.tsx";
 export type { SpaceStep } from "./layout.ts";
-export * from "./library-pager.ts";
 export * from "./locative.ts";
 export * from "./MerchantList.tsx";
 export * from "./PasswordInput.tsx";

@@ -1,104 +1,72 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { formatTRY } from "./format.ts";
 import {
   ChatBubbleIcon,
   ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   ChevronUpIcon,
-  CloseIcon,
   ImageIcon,
   SearchIcon,
 } from "./icons.tsx";
 import styles from "./LibraryMenu.module.css";
-import {
-  initialPager,
-  type LibraryPager,
-  pagerCursor,
-  pagerLabel,
-  pagerNext,
-  pagerPrev,
-} from "./library-pager.ts";
 import { relativeTimeLabel } from "./relative-time.ts";
+
+export const LIBRARY_CATEGORY_KEYS = [
+  "all",
+  "moda",
+  "elektronik",
+  "mobilya",
+  "parfum",
+  "ev-yasam",
+  "diger",
+] as const;
+export type LibraryCategoryKey = (typeof LIBRARY_CATEGORY_KEYS)[number];
 
 export interface LibraryMenuCopy {
   trigger: string;
   title: string;
-  panelLabel: string;
-  close: string;
-  all: string;
+  /** Kategori şeridinin erişilebilir adı. */
   categoriesLabel: string;
+  /** Şeritteki etiketler; `all` = Tümü. */
+  categories: Record<LibraryCategoryKey, string>;
+  searchOpen: string;
   searchLabel: string;
   searchPlaceholder: string;
   loading: string;
-  remove: string;
-  clear: string;
   empty: string;
   emptyFiltered: string;
-  consentOff: string;
-  consentLink: string;
   error: string;
   retry: string;
   prevPage: string;
   nextPage: string;
   /** Sayfa gostergesinin erisilebilir adi (orn. "Sayfa"). */
   pageLabel: string;
-  /** Sohbet gecmisi sekmesi (karar 0284); yalniz `historyEndpoint` verilirse kullanilir. */
-  tabsLabel?: string;
-  tabChats?: string;
-  tabProducts?: string;
-  chatSearchLabel?: string;
-  chatSearchPlaceholder?: string;
-  chatEmpty?: string;
-  chatEmptyFiltered?: string;
 }
 
 export interface LibraryMenuProps {
   copy: LibraryMenuCopy;
-  /** `GET` ucu (oturumdan okur); varsayilan `/api/kutuphane`. */
+  /** `GET` ucu (oturumdan okur); sohbet geçmişi. */
   endpoint?: string;
-  /** Rizayi acma sayfasi (bos durumda baglanti). */
-  consentHref: string;
-  /** Server action'lar: kullanici yalniz kendi satirini siler. */
-  onRemove: (productId: number) => Promise<void>;
-  onClear: () => Promise<void>;
   /** `text`: yalniz "Kutuphane" yazisi (ikonsuz, cercevesiz); sohbet cubugu icin. */
   triggerStyle?: "default" | "text";
-  /** Karar 0284: verilirse panelde "Sohbetler" sekmesi (oturum sahibinin sohbet gecmisi) acilir. */
-  historyEndpoint?: string;
-  /** Sohbet satirinin baglantisi (orn. `/?s=<id>`); kimlik sunucudan gelir. */
+  /** Sohbet satırının bağlantısı (örn. `/?s=<id>`); kimlik sunucudan gelir. */
   historyHref?: (conversationId: string) => string;
-}
-
-interface LibraryRow {
-  productId: number;
-  slug: string;
-  title: string;
-  imageUrl: string | null;
-  brand: string | null;
-  minPrice: number | null;
 }
 
 interface ChatRow {
   id: string;
   title: string;
   at: string;
+  imageUrl: string | null;
 }
 
 interface ChatResponse {
-  nextCursor: string | null;
+  page: number;
+  pageCount: number;
+  total: number;
   items: ChatRow[];
-}
-
-type PanelView = "chats" | "products";
-
-interface LibraryResponse {
-  consent: boolean;
-  categories: { slug: string; name: string }[];
-  nextCursor: string | null;
-  items: LibraryRow[];
 }
 
 type Status = "idle" | "loading" | "error";
@@ -106,39 +74,34 @@ type Status = "idle" | "loading" | "error";
 const FOCUSABLE = "a[href], button:not(:disabled), input, [tabindex]:not([tabindex='-1'])";
 
 /**
- * Karar 0217: Kutuphane - aramalarda ilk 3'te cikan gercek urunlerin kisisel vitrini.
- * Masaustunde baslik cubugundan acilan panel, telefonda alttan acilan sayfa (CSS).
- * Veri menu ACILINCA cekilir (baslik her sayfada sorgu yapmaz). Urun adi, gorsel ve fiyat
- * sunucuda guncel katalogdan gelir; bu bilesen hicbir sey saklamaz.
+ * Karar 0284/0285: Kütüphane = oturum sahibinin araştırma (sohbet) geçmişi. Tek görünüm:
+ * üstte kategori şeridi, ortada kaydırılabilir liste, altta arama + sayfalama. Üç bölüm bağımsız
+ * grid satırıdır; yalnız liste kayar. Masaüstünde başlık çubuğundan açılan panel, telefonda kart (CSS).
+ * Veri menü AÇILINCA çekilir; bu bileşen hiçbir şey saklamaz.
  */
 export function LibraryMenu({
   copy,
-  endpoint = "/api/kutuphane",
-  consentHref,
-  onRemove,
-  onClear,
+  endpoint = "/api/sohbetler",
   triggerStyle = "default",
-  historyEndpoint,
   historyHref = (id) => `/?s=${id}`,
 }: LibraryMenuProps) {
   const [open, setOpen] = useState(false);
-  const [view, setView] = useState<PanelView>(historyEndpoint ? "chats" : "products");
   const [chats, setChats] = useState<ChatRow[]>([]);
-  const [rows, setRows] = useState<LibraryRow[]>([]);
-  const [categories, setCategories] = useState<{ slug: string; name: string }[]>([]);
-  const [consent, setConsent] = useState(true);
-  const [nextCursor, setNextCursor] = useState<string | null>(null);
-  const [pager, setPager] = useState<LibraryPager>(initialPager);
-  const [category, setCategory] = useState<string | null>(null);
+  const [category, setCategory] = useState<LibraryCategoryKey>("all");
+  const [page, setPage] = useState(1);
+  const [pageCount, setPageCount] = useState(1);
+  const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState("");
   const [debounced, setDebounced] = useState("");
   const [status, setStatus] = useState<Status>("idle");
-  const [broken, setBroken] = useState<ReadonlySet<number>>(new Set());
+  const [broken, setBroken] = useState<ReadonlySet<string>>(new Set());
   const panelId = useId();
   const titleId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const requestRef = useRef(0);
 
   useEffect(() => {
@@ -146,59 +109,42 @@ export function LibraryMenu({
     return () => window.clearTimeout(timer);
   }, [query]);
 
-  const load = useCallback(
-    async (cursor: string | null) => {
-      const request = ++requestRef.current;
-      setStatus("loading");
-      try {
-        const params = new URLSearchParams();
-        const chatView = view === "chats" && historyEndpoint !== undefined;
-        if (category && !chatView) params.set("kategori", category);
-        if (debounced) params.set("q", debounced);
-        if (cursor) params.set("cursor", cursor);
-        const response = await fetch(
-          `${chatView ? historyEndpoint : endpoint}?${params.toString()}`,
-          {
-            credentials: "same-origin",
-            cache: "no-store",
-          },
-        );
-        if (!response.ok) throw new Error("status");
-        if (chatView) {
-          const history = (await response.json()) as ChatResponse;
-          if (request !== requestRef.current) return;
-          setChats(history.items);
-          setNextCursor(history.nextCursor);
-          setStatus("idle");
-          return;
-        }
-        const data = (await response.json()) as LibraryResponse;
-        if (request !== requestRef.current) return;
-        setRows(data.items);
-        setCategories(data.categories);
-        setConsent(data.consent);
-        setNextCursor(data.nextCursor);
-        setStatus("idle");
-      } catch {
-        if (request === requestRef.current) setStatus("error");
-      }
-    },
-    [category, debounced, endpoint, historyEndpoint, view],
-  );
+  // Süzgeç değişince ilk sayfaya dön.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: yalnız süzgeç değişimi tetikler.
+  useEffect(() => {
+    setPage(1);
+  }, [category, debounced]);
+
+  const load = useCallback(async () => {
+    const request = ++requestRef.current;
+    setStatus("loading");
+    try {
+      const params = new URLSearchParams();
+      if (category !== "all") params.set("kategori", category);
+      if (debounced) params.set("q", debounced);
+      if (page > 1) params.set("sayfa", String(page));
+      const response = await fetch(`${endpoint}?${params.toString()}`, {
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      if (!response.ok) throw new Error("status");
+      const data = (await response.json()) as ChatResponse;
+      if (request !== requestRef.current) return;
+      setChats(data.items);
+      setPageCount(data.pageCount);
+      if (data.page !== page) setPage(data.page);
+      setStatus("idle");
+      bodyRef.current?.scrollTo({ top: 0 });
+    } catch {
+      if (request === requestRef.current) setStatus("error");
+    }
+  }, [category, debounced, endpoint, page]);
 
   useEffect(() => {
-    if (!open) return;
-    setPager(initialPager());
-    void load(null);
+    if (open) void load();
   }, [open, load]);
 
-  function goTo(next: LibraryPager | null) {
-    if (!next) return;
-    setPager(next);
-    void load(pagerCursor(next));
-  }
-
-  // Odak: acilinca panele, kapaninca tetige; Escape, dis tiklama, Tab dongusu.
+  // Odak: açılınca panele, kapanınca tetiğe; Escape, dış tıklama, Tab döngüsü.
   useEffect(() => {
     if (!open) return;
     panelRef.current?.focus({ preventScroll: true });
@@ -246,31 +192,12 @@ export function LibraryMenu({
     };
   }, [open]);
 
-  async function remove(productId: number) {
-    setRows((previous) => previous.filter((row) => row.productId !== productId));
-    try {
-      await onRemove(productId);
-    } finally {
-      setPager(initialPager());
-      void load(null);
-    }
-  }
+  useEffect(() => {
+    if (searching) searchRef.current?.focus();
+  }, [searching]);
 
-  async function clearAll() {
-    setRows([]);
-    setCategories([]);
-    setNextCursor(null);
-    try {
-      await onClear();
-    } finally {
-      setPager(initialPager());
-      void load(null);
-    }
-  }
-
-  const chatView = view === "chats" && historyEndpoint !== undefined;
-  const filtered = (!chatView && category !== null) || debounced !== "";
-  const empty = status === "idle" && (chatView ? chats.length === 0 : rows.length === 0);
+  const filtered = category !== "all" || debounced !== "";
+  const empty = status === "idle" && chats.length === 0;
 
   return (
     <div className={styles.root} ref={rootRef}>
@@ -303,6 +230,7 @@ export function LibraryMenu({
       {open ? (
         <>
           <div className={styles.scrim} aria-hidden="true" onClick={() => setOpen(false)} />
+          <span className={styles.arrow} aria-hidden="true" />
           <div
             ref={panelRef}
             id={panelId}
@@ -312,84 +240,45 @@ export function LibraryMenu({
             tabIndex={-1}
             className={styles.panel}
           >
-            <div className={styles.head}>
-              <h2 id={titleId} className={`${styles.title} ${styles.srOnly}`}>
-                {copy.title}
-              </h2>
-              {!chatView && rows.length > 0 && !filtered ? (
-                <button type="button" className={styles.textButton} onClick={clearAll}>
-                  {copy.clear}
+            <h2 id={titleId} className={styles.srOnly}>
+              {copy.title}
+            </h2>
+
+            {/* biome-ignore lint/a11y/useSemanticElements: fieldset + yatay kaydirma tarayicilarda tutarsiz; kayan serit div ister. */}
+            <div className={styles.cats} role="group" aria-label={copy.categoriesLabel}>
+              {LIBRARY_CATEGORY_KEYS.map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={styles.cat}
+                  aria-pressed={category === key}
+                  onClick={() => setCategory(key)}
+                >
+                  {copy.categories[key]}
                 </button>
-              ) : null}
-              <button
-                type="button"
-                className={styles.iconButton}
-                aria-label={copy.close}
-                onClick={() => {
-                  setOpen(false);
-                  triggerRef.current?.focus({ preventScroll: true });
-                }}
-              >
-                <CloseIcon size={20} />
-              </button>
+              ))}
             </div>
 
-            {historyEndpoint ? (
-              <fieldset className={styles.tabs} aria-label={copy.tabsLabel ?? copy.title}>
-                {(["chats", "products"] as const).map((key) => (
-                  <button
-                    key={key}
-                    type="button"
-                    className={styles.tab}
-                    aria-pressed={view === key}
-                    onClick={() => {
-                      if (view === key) return;
-                      setView(key);
-                      setQuery("");
-                      setDebounced("");
-                      setPager(initialPager());
-                      setNextCursor(null);
-                    }}
-                  >
-                    {key === "chats" ? copy.tabChats : copy.tabProducts}
-                  </button>
-                ))}
-              </fieldset>
-            ) : null}
-
-            {!chatView && categories.length > 0 ? (
-              <fieldset className={styles.chips} aria-label={copy.categoriesLabel}>
-                <button
-                  type="button"
-                  className={styles.chip}
-                  aria-pressed={category === null}
-                  onClick={() => setCategory(null)}
-                >
-                  {copy.all}
-                </button>
-                {categories.map((item) => (
-                  <button
-                    key={item.slug}
-                    type="button"
-                    className={styles.chip}
-                    aria-pressed={category === item.slug}
-                    onClick={() => setCategory(item.slug)}
-                  >
-                    {item.name}
-                  </button>
-                ))}
-              </fieldset>
-            ) : null}
-
-            <div className={styles.body} aria-busy={status === "loading"}>
-              {chatView && chats.length > 0 ? (
+            <div className={styles.body} ref={bodyRef} aria-busy={status === "loading"}>
+              {chats.length > 0 ? (
                 // biome-ignore lint/a11y/noRedundantRoles: `list-style: none` Safari/VoiceOver'da liste rolunu dusurur.
                 <ul role="list" className={styles.list}>
                   {chats.map((chat) => (
                     <li key={chat.id} className={styles.item}>
-                      <a href={historyHref(chat.id)} className={styles.link}>
+                      <a href={historyHref(chat.id)} className={styles.link} title={chat.title}>
                         <span className={styles.thumb}>
-                          <ChatBubbleIcon size={20} className={styles.placeholder} />
+                          {chat.imageUrl && !broken.has(chat.id) ? (
+                            <img
+                              src={chat.imageUrl}
+                              alt=""
+                              loading="lazy"
+                              decoding="async"
+                              referrerPolicy="no-referrer"
+                              onError={() => setBroken((prev) => new Set(prev).add(chat.id))}
+                            />
+                          ) : (
+                            <ChatBubbleIcon size={18} className={styles.placeholder} />
+                          )}
                         </span>
                         <span className={styles.copy}>
                           <span className={styles.name}>{chat.title}</span>
@@ -402,50 +291,7 @@ export function LibraryMenu({
                 </ul>
               ) : null}
 
-              {!chatView && rows.length > 0 ? (
-                // biome-ignore lint/a11y/noRedundantRoles: `list-style: none` Safari/VoiceOver'da liste rolunu dusurur.
-                <ul role="list" className={styles.list}>
-                  {rows.map((row) => (
-                    <li key={row.productId} className={styles.item}>
-                      <a href={`/urun/${row.slug}`} className={styles.link}>
-                        <span className={styles.thumb}>
-                          {row.imageUrl && !broken.has(row.productId) ? (
-                            <img
-                              src={row.imageUrl}
-                              alt=""
-                              loading="lazy"
-                              decoding="async"
-                              referrerPolicy="no-referrer"
-                              onError={() => setBroken((prev) => new Set(prev).add(row.productId))}
-                            />
-                          ) : (
-                            <ImageIcon size={20} className={styles.placeholder} />
-                          )}
-                        </span>
-                        <span className={styles.copy}>
-                          <span className={styles.name}>{row.title}</span>
-                          <span className={styles.meta}>
-                            {[row.brand, row.minPrice !== null ? formatTRY(row.minPrice) : null]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </span>
-                        </span>
-                        <ChevronRightIcon size={16} className={styles.chevron} />
-                      </a>
-                      <button
-                        type="button"
-                        className={styles.removeButton}
-                        aria-label={`${copy.remove}: ${row.title}`}
-                        onClick={() => remove(row.productId)}
-                      >
-                        <CloseIcon size={16} />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-
-              {status === "loading" && (chatView ? chats.length === 0 : rows.length === 0) ? (
+              {status === "loading" && chats.length === 0 ? (
                 <p className={styles.note} role="status">
                   {copy.loading}
                 </p>
@@ -453,67 +299,66 @@ export function LibraryMenu({
               {status === "error" ? (
                 <p className={styles.note} role="alert">
                   {copy.error}{" "}
-                  <button type="button" className={styles.textButton} onClick={() => load(null)}>
+                  <button type="button" className={styles.textButton} onClick={() => void load()}>
                     {copy.retry}
                   </button>
                 </p>
               ) : null}
-              {empty && chatView ? (
-                <p className={styles.note}>{filtered ? copy.chatEmptyFiltered : copy.chatEmpty}</p>
-              ) : null}
-              {empty && !chatView ? (
-                <p className={styles.note}>
-                  {filtered ? copy.emptyFiltered : consent ? copy.empty : copy.consentOff}{" "}
-                  {!filtered && !consent ? (
-                    <a href={consentHref} className={styles.noteLink}>
-                      {copy.consentLink}
-                    </a>
-                  ) : null}
-                </p>
+              {empty ? (
+                <p className={styles.note}>{filtered ? copy.emptyFiltered : copy.empty}</p>
               ) : null}
             </div>
 
             <div className={styles.foot}>
-              <label className={styles.search}>
-                <SearchIcon size={18} />
-                <span className={styles.srOnly}>
-                  {chatView ? (copy.chatSearchLabel ?? copy.searchLabel) : copy.searchLabel}
-                </span>
-                <input
-                  type="search"
-                  value={query}
-                  maxLength={80}
-                  placeholder={
-                    chatView
-                      ? (copy.chatSearchPlaceholder ?? copy.searchPlaceholder)
-                      : copy.searchPlaceholder
-                  }
-                  autoComplete="off"
-                  onChange={(event) => setQuery(event.target.value)}
-                />
-              </label>
-              {pager.cursors.length > 1 || nextCursor ? (
+              {searching ? (
+                <label className={styles.search}>
+                  <SearchIcon size={18} />
+                  <span className={styles.srOnly}>{copy.searchLabel}</span>
+                  <input
+                    ref={searchRef}
+                    type="search"
+                    value={query}
+                    maxLength={80}
+                    placeholder={copy.searchPlaceholder}
+                    autoComplete="off"
+                    onChange={(event) => setQuery(event.target.value)}
+                    onBlur={() => {
+                      if (!query.trim()) setSearching(false);
+                    }}
+                  />
+                </label>
+              ) : (
+                <button
+                  type="button"
+                  className={styles.iconButton}
+                  aria-label={copy.searchOpen}
+                  onClick={() => setSearching(true)}
+                >
+                  <SearchIcon size={18} />
+                </button>
+              )}
+              {pageCount > 1 ? (
                 <nav className={styles.pager} aria-label={copy.pageLabel}>
                   <button
                     type="button"
                     className={styles.pagerButton}
                     aria-label={copy.prevPage}
-                    disabled={pager.cursors.length <= 1 || status === "loading"}
-                    onClick={() => goTo(pagerPrev(pager))}
+                    disabled={page <= 1 || status === "loading"}
+                    onClick={() => setPage((value) => Math.max(1, value - 1))}
                   >
-                    <ChevronLeftIcon size={18} />
+                    <ChevronLeftIcon size={16} />
                   </button>
                   <span className={styles.pagerLabel} aria-live="polite">
-                    {pagerLabel(pager, nextCursor !== null)}
+                    {page} / {pageCount}
                   </span>
                   <button
                     type="button"
                     className={styles.pagerButton}
                     aria-label={copy.nextPage}
-                    disabled={nextCursor === null || status === "loading"}
-                    onClick={() => goTo(pagerNext(pager, nextCursor))}
+                    disabled={page >= pageCount || status === "loading"}
+                    onClick={() => setPage((value) => value + 1)}
                   >
-                    <ChevronRightIcon size={18} />
+                    <ChevronRightIcon size={16} />
                   </button>
                 </nav>
               ) : null}

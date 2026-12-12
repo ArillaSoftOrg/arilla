@@ -1,4 +1,9 @@
-import { CHAT_HISTORY_QUERY_MAX_LENGTH, canAccessProduct, listChatHistory } from "@arilla/core";
+import {
+  CHAT_HISTORY_QUERY_MAX_LENGTH,
+  canAccessProduct,
+  isChatHistoryCategory,
+  listChatHistory,
+} from "@arilla/core";
 import { getDatabase } from "@arilla/db";
 import { verifySession } from "../../lib/dal.ts";
 
@@ -19,18 +24,24 @@ export async function GET(request: Request): Promise<Response> {
   }
   const params = new URL(request.url).searchParams;
   const q = (params.get("q") ?? "").slice(0, CHAT_HISTORY_QUERY_MAX_LENGTH);
-  const cursor = params.get("cursor");
+  const category = params.get("kategori");
+  const pageNumber = Number.parseInt(params.get("sayfa") ?? "1", 10);
   const page = await listChatHistory(getDatabase(), user.id, {
     q,
-    cursor: cursor && cursor.length <= 80 ? cursor : null,
+    category: isChatHistoryCategory(category) ? category : null,
+    page: Number.isFinite(pageNumber) ? pageNumber : 1,
   });
   return Response.json(
     {
-      nextCursor: page.nextCursor,
+      page: page.page,
+      pageCount: page.pageCount,
+      total: page.total,
       items: page.items.map((item) => ({
         id: item.id,
         title: item.title,
         at: item.lastMessageAt.toISOString(),
+        imageUrl: item.imageUrl,
+        category: item.category,
       })),
     },
     { headers: NO_STORE },

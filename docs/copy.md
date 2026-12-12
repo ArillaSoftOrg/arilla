@@ -1231,3 +1231,17 @@ Metinler `apps/web/app/sohbet/research-copy.ts` içindedir.
 | `share.scope_newer` | Bağlantı oluşturulduktan sonra {n} yeni mesaj eklendi; bunlar paylaşılmıyor. |
 | `share.extend` | Yeni mesajları da ekle |
 | `share.extended` | Yeni mesajlar bağlantıya eklendi. |
+
+## Kütüphane paneli: araştırma geçmişi (karar 0285)
+
+Kaynak: `apps/web/app/kutuphane/library-copy.ts`. Sekme, "Tümünü temizle" ve kapat/sil çarpıları yok
+(yukarıdaki `library.remove`, `library.clear`, `library.close`, `library.tabs_*` artık panelde kullanılmaz).
+
+| Anahtar | Metin |
+| --- | --- |
+| `library.categories` | Tümü, Moda, Elektronik, Mobilya, Parfüm, Ev ve Yaşam, Diğer |
+| `library.search_open` / `library.search_label` / `library.search_placeholder` | Araştırmalarda ara |
+| `library.empty` | Araştırmaların burada listelenir. |
+| `library.empty_filtered` | Bu süzgeçle eşleşen araştırma yok. |
+| `library.error` / `library.retry` | Kütüphane şu an yüklenemedi. / Tekrar dene |
+| Sayfa göstergesi | `1 / 3` (toplam her zaman bilinir) |

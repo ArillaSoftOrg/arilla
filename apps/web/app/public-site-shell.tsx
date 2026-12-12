@@ -15,7 +15,6 @@ import {
   SUBPAGE_SECTION_LINKS,
   siteNavItems,
 } from "./home-footer-groups.ts";
-import { clearLibraryAction, removeLibraryItemAction } from "./kutuphane/actions.ts";
 import { LIBRARY_COPY } from "./kutuphane/library-copy.ts";
 import { verifySession } from "./lib/dal.ts";
 import { readThemePreference } from "./lib/theme-cookie.ts";
@@ -159,14 +158,7 @@ export async function PublicSiteShell({
         // yönetim sayfalarındaki bağımsız yetki denetimlerinin yerine geçmez.
         libraryControl={
           user && productAccess ? (
-            <LibraryMenu
-              copy={LIBRARY_COPY}
-              consentHref="/hesap"
-              onRemove={removeLibraryItemAction}
-              onClear={clearLibraryAction}
-              triggerStyle="text"
-              historyEndpoint="/api/sohbetler"
-            />
+            <LibraryMenu copy={LIBRARY_COPY} triggerStyle="text" />
           ) : undefined
         }
         themeControl={
