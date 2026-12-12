@@ -78,6 +78,7 @@ import {
   loadFacetProfile,
   loadIntentFacetProfile,
 } from "./clarify-gate.ts";
+import { clarifyV2ModeFor } from "./clarify-v2-flag.ts";
 import { COMPARISON_HISTORY } from "./compare-context.ts";
 import { hasModel, parseComparison } from "./compare-intent.ts";
 import { comparisonOptions } from "./compare-routing.ts";
@@ -129,7 +130,7 @@ import {
 import { type ChatLinkPayload, parseChatLinkPayload } from "./link.ts";
 import { planLinkTurn } from "./link-turn.ts";
 import { recordTurnMetric, stageMsFromTimings, tokenTotals } from "./metrics.ts";
-import { clarifyV2Mode, type DirectorAsk, decideNextStep, nextStepLog } from "./next-step.ts";
+import { type DirectorAsk, decideNextStep, nextStepLog } from "./next-step.ts";
 import {
   directTurn,
   planResearchTurn,
@@ -1825,7 +1826,7 @@ async function runPendingTurn(
     // Plan F2 netlestirme kapisi (`CHAT_CLARIFY_POLICY`): ek model cagrisi yok; hata olursa model turu aynen.
     // Karar 0283: `CHAT_CLARIFY_V2=on` iken tek karar noktasi (`decideNextStep`) bu kapinin yerini
     // alir; `shadow`da eski kapi calisir, yeni karar yalniz izlenir.
-    const v2Mode = clarifyV2Mode();
+    const v2Mode = clarifyV2ModeFor(input.userId);
     const policyMode = v2Mode === "on" ? "off" : clarifyPolicyMode();
     const ledger = v2Mode === "off" ? null : buildLedger(ledgerEventsFromMessages(view.messages));
     let directorAsk: (DirectorAsk & { intent: SearchIntent | null }) | null = null;
