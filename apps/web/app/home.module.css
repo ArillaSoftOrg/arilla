@@ -158,6 +158,91 @@
   }
 }
 
+/* Kesfet (karar 0287): baslik Trendler ile ayni editoryal stil (.trendsHeader/.trendsTitle...).
+   Bolum sonu: en kisa sutunun bittigi yerden sayfa zeminine solan gecis + kapsul baglanti. */
+.page > section.discoverSection {
+  /* Gecis sonu ile footer arasi: 40-64 px. */
+  padding-block-end: clamp(2.5rem, 2rem + 2vw, 4rem);
+}
+
+.discoverClip {
+  position: relative;
+  /* `clip`: programatik kaydirilamaz; gecis ve baglanti yerinde kalir. */
+  overflow: clip;
+}
+
+.discoverFade {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  /* Ustte kartlar gorunur kalir; alta dogru sayfa zeminine (--paper) tam kapanir. */
+  background: linear-gradient(to bottom, transparent, var(--paper) 78%);
+  pointer-events: none;
+}
+
+.discoverMore,
+.discoverMorePlain .discoverMore {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-block-size: 44px;
+  padding: 0 var(--space-6);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-sm);
+  color: var(--ink);
+  font-size: var(--text-small);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+  pointer-events: auto;
+}
+
+.discoverFade .discoverMore {
+  /* Golge kirpma kenarinda kesilmesin. */
+  margin-block-end: var(--space-4);
+}
+
+.discoverMorePlain {
+  display: flex;
+  justify-content: center;
+  margin-block-start: var(--space-6);
+}
+
+.discoverMore:hover {
+  background: var(--surface-hover);
+}
+
+.discoverMore:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .discoverMore {
+    transition: background-color var(--duration-fast) var(--ease-standard);
+  }
+
+  .discoverMoreArrow {
+    transition: transform var(--duration-fast) var(--ease-standard);
+  }
+
+  .discoverMore:hover .discoverMoreArrow {
+    transform: translateX(3px);
+  }
+}
+
+@media (max-width: 639.98px) {
+  .discoverMore {
+    min-block-size: 40px;
+    padding: 0 var(--space-5);
+  }
+}
+
 .waysSection {
   overflow: hidden;
 }

@@ -26,6 +26,9 @@ Kurallar `design.md` içinde: cümle düzeni, ALL CAPS yok, "satın al" yok,
 | `home.trends_empty_title` | Güncel seçkiler hazırlanıyor. |
 | `home.trends_empty_description` | Bu sırada aradığın ürünü yukarıdaki arama kutusundan bulabilirsin. |
 | `home.discovery_title` | Arilla'da keşfedilenler |
+| `home.discovery_eyebrow` | İlgini çekebilecek ürünler |
+| `home.discovery_description` | Farklı mağazalardan keşfedilmeye değer ürünler ve alışveriş fikirleri. |
+| `home.discovery_more` | Daha fazla keşfet |
 
 ## Nasıl çalışır
 

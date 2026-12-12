@@ -34,9 +34,9 @@ import {
 import transition from "./home-chat-transition.module.css";
 import { HOME_COPY } from "./home-copy.ts";
 import { loadHomeDiscoverFeed } from "./home-discover-feed.ts";
+import { HomeDiscoverPreview } from "./home-discover-preview.tsx";
 import { homeSectionLinks } from "./home-footer-groups.ts";
 import { HomeSearchComposer } from "./home-search-composer-client.tsx";
-import { HomeSectionHeading } from "./home-section-heading.tsx";
 import { HomeTrendsRail } from "./home-trends-rail.tsx";
 import { DiscoverGrid } from "./kesfet/discover-grid.tsx";
 import { verifySession } from "./lib/dal.ts";
@@ -291,16 +291,28 @@ export default async function HomePage({
           </Section>
         ) : null}
 
-        <Section id="kesfet" aria-labelledby="kesfet-baslik" className={styles.anchored}>
+        <Section
+          id="kesfet"
+          aria-labelledby="kesfet-baslik"
+          className={`${styles.anchored} ${styles.discoverSection}`}
+        >
           <Container size="wide">
-            <HomeSectionHeading id="kesfet-baslik" title={HOME_COPY.discoveryTitle} />
+            <header className={styles.trendsHeader}>
+              <h2 id="kesfet-baslik" className={styles.trendsTitle}>
+                {HOME_COPY.discoveryTitle}
+              </h2>
+              <p className={styles.trendsEyebrow}>{HOME_COPY.discoveryEyebrow}</p>
+              <p className={styles.trendsDescription}>{HOME_COPY.discoveryDescription}</p>
+            </header>
             {discoveryItems.length > 0 ? (
-              <DiscoverGrid
-                items={discoveryItems}
-                labelledBy="kesfet-baslik"
-                priorityCount={0}
-                fill
-              />
+              <HomeDiscoverPreview label={HOME_COPY.discoveryMore} href="/kesfet">
+                <DiscoverGrid
+                  items={discoveryItems}
+                  labelledBy="kesfet-baslik"
+                  priorityCount={0}
+                  fill
+                />
+              </HomeDiscoverPreview>
             ) : (
               <EmptyState
                 tone="compact"
