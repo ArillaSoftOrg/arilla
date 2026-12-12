@@ -78,6 +78,7 @@ import {
   loadFacetProfile,
   loadIntentFacetProfile,
 } from "./clarify-gate.ts";
+import { clarifyV2ModeFor } from "./clarify-v2-flag.ts";
 import { COMPARISON_HISTORY } from "./compare-context.ts";
 import { hasModel, parseComparison } from "./compare-intent.ts";
 import { comparisonOptions } from "./compare-routing.ts";
@@ -129,7 +130,6 @@ import {
 import { type ChatLinkPayload, parseChatLinkPayload } from "./link.ts";
 import { planLinkTurn } from "./link-turn.ts";
 import { recordTurnMetric, stageMsFromTimings, tokenTotals } from "./metrics.ts";
-import { clarifyV2ModeFor } from "./clarify-v2-flag.ts";
 import { type DirectorAsk, decideNextStep, nextStepLog } from "./next-step.ts";
 import {
   directTurn,
