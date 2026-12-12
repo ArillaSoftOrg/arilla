@@ -168,6 +168,19 @@ export type ModelTurn =
   /** Karar 0203: ham cevap; icerigi `validateAnswer` dogrular, o gecmeden kullaniciya gitmez. */
   | { action: "answer"; message: string; answer: Record<string, unknown>; imageSummary?: string };
 
+/** Karar 0283: "Farkli bir kategoriye geciyorum" gibi mekanik gecis cumleleri kullaniciya gosterilmez. */
+const TRANSITION_SENTENCE_RE =
+  /(?:farklı|farkli|başka|baska|yeni)\s+(?:bir\s+)?(?:kategori|konu|ürün grubu|urun grubu)\p{L}*\s+(?:geç|gec|bak|başl|basl)\p{L}*/iu;
+
+export function stripTransitionPhrases(message: string | null): string | null {
+  if (message === null) return null;
+  const sentences = message.match(/[^.!?]+[.!?]*\s*/gu) ?? [message];
+  const kept = sentences.filter((sentence) => !TRANSITION_SENTENCE_RE.test(sentence));
+  const text = kept.join("").trim();
+  if (text !== "") return text;
+  return message.trim() === "" ? message : "Aramanı güncelledim.";
+}
+
 export type ModelTurnRejection =
   | "not_object"
   | "bad_action"
@@ -409,7 +422,7 @@ export function parseModelTurn(raw: unknown): ParsedModelTurn {
   if (!isRecord(raw)) return { ok: false, reason: "not_object" };
   // Model hicbir alanda baglanti uretemez: butun cikti reddedilir (yedek arama calisir).
   if (URL_RE.test(JSON.stringify(raw))) return { ok: false, reason: "bad_message" };
-  const message = cleanText(raw.message, CHAT_LIMITS.message);
+  const message = stripTransitionPhrases(cleanText(raw.message, CHAT_LIMITS.message));
   // Gecersiz/bos ozet turu reddetmez: ozet yalnizca atilir (takipte gorsel yeniden eklenir).
   const summary = cleanImageSummary(raw.image_summary);
   const imageSummary = summary === undefined ? {} : { imageSummary: summary };

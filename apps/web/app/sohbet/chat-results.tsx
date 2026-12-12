@@ -28,6 +28,8 @@ import { MasonryGrid } from "../lib/masonry/masonry-grid.tsx";
 import { cardPriceProps, resultCountLabel } from "../lib/search/search-results.tsx";
 import { WebGridItems, WebOnlyResults } from "../lib/search/web-search-section.tsx";
 import { startWebSearch } from "../lib/search/web-search-start.ts";
+import { compactTileCount } from "./chat-compact-results.ts";
+import { ChatCompactResults } from "./chat-compact-results.tsx";
 import { ChatComparisonBlock } from "./chat-comparison.tsx";
 import { CHAT_COPY, relaxationLabel } from "./chat-copy.ts";
 import { ExplanationFeedback } from "./chat-explanation-feedback.tsx";
@@ -250,6 +252,7 @@ export async function ChatResults({
   answerEnabled = false,
   uxV2 = false,
   archived = false,
+  compact = false,
   followUpTarget = null,
   timelineEnabled = false,
   userQuery = null,
@@ -271,6 +274,8 @@ export async function ChatResults({
   uxV2?: boolean;
   /** Karar 0249: önceki bir aramanın bloğu; aynı kartlar, sekme ve internet araması yok. */
   archived?: boolean;
+  /** Karar 0291: sonrasında yeni kullanıcı mesajı var; ızgara kompakt önizleme olarak başlar. */
+  compact?: boolean;
   /** Plan F3 (karar 0246): güncel turun aksiyon hedefi; yoksa takip önerisi çizilmez. */
   followUpTarget?: ChatActionTarget | null;
   /** `CHAT_RESEARCH_TIMELINE` (varsayılan kapalı): bu turun kalıcı olaylarından tamamlanmış çizelge; olay yoksa hiçbir şey. */
@@ -463,33 +468,8 @@ export async function ChatResults({
   // Karar 0282: yanıt -> ürün sayısı + araştırma adımları -> notlar -> sıralama -> ızgara (+ "Tüm N
   // sonucu gör") -> alternatifler -> değerlendirme -> takip önerileri.
   const previewOn = uxV2 && !isFallback;
-  return (
-    <section className={styles.results} data-search-mode={outcome.mode} aria-labelledby={headingId}>
-      <VisuallyHidden as="h3" id={headingId}>
-        {isFallback ? CHAT_COPY.closeMatchesHeading : CHAT_COPY.resultsRegion}
-      </VisuallyHidden>
-      {isFallback ? (
-        <p className={styles.resultsHeading}>{CHAT_COPY.closeMatchesHeading}</p>
-      ) : uxV2 ? (
-        <SummaryLine count={outcome.items.length} />
-      ) : null}
-      {timelineBlock}
-      {noteBlock}
-      {comparison && plan ? (
-        <ChatComparisonBlock
-          view={comparison}
-          notes={plan.notes}
-          labelId={`sohbet-karsilastirma-${messageSeq}`}
-        />
-      ) : null}
-      {isFallback || archived ? null : (
-        <ResultTabs
-          conversationId={conversationId}
-          active={sort}
-          countLabel={!uxV2 && countKnown ? resultCountLabel(outcome.items.length) : null}
-          uxV2={uxV2}
-        />
-      )}
+  const gridBlock = (
+    <>
       <ChatResultGrid
         items={outcome.items}
         labelledBy={headingId}
@@ -517,6 +497,48 @@ export async function ChatResults({
           />
         </Suspense>
       ) : null}
+    </>
+  );
+  return (
+    <section className={styles.results} data-search-mode={outcome.mode} aria-labelledby={headingId}>
+      <VisuallyHidden as="h3" id={headingId}>
+        {isFallback ? CHAT_COPY.closeMatchesHeading : CHAT_COPY.resultsRegion}
+      </VisuallyHidden>
+      {isFallback ? (
+        <p className={styles.resultsHeading}>{CHAT_COPY.closeMatchesHeading}</p>
+      ) : uxV2 ? (
+        <SummaryLine count={outcome.items.length} />
+      ) : null}
+      {timelineBlock}
+      {noteBlock}
+      {comparison && plan ? (
+        <ChatComparisonBlock
+          view={comparison}
+          notes={plan.notes}
+          labelId={`sohbet-karsilastirma-${messageSeq}`}
+        />
+      ) : null}
+      {isFallback || archived ? null : (
+        <ResultTabs
+          conversationId={conversationId}
+          active={sort}
+          countLabel={!uxV2 && countKnown ? resultCountLabel(outcome.items.length) : null}
+          uxV2={uxV2}
+        />
+      )}
+      {compact ? (
+        <ChatCompactResults
+          tiles={outcome.items
+            .slice(0, compactTileCount(outcome.items.length))
+            .map((item) => ({ id: item.productId, imageUrl: item.primaryImageUrl }))}
+          total={outcome.items.length}
+          aliexpress={isAliExpressImageVariantsEnabled()}
+        >
+          {gridBlock}
+        </ChatCompactResults>
+      ) : (
+        gridBlock
+      )}
       {archived ? null : previewOn ? (
         <ExplanationFeedback
           conversationId={conversationId}
