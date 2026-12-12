@@ -170,7 +170,7 @@ export type ModelTurn =
 
 /** Karar 0283: "Farkli bir kategoriye geciyorum" gibi mekanik gecis cumleleri kullaniciya gosterilmez. */
 const TRANSITION_SENTENCE_RE =
-  /(?:farklı|farkli|başka|baska|yeni)\s+(?:bir\s+)?(?:kategori|konu|ürün grubu|urun grubu)\p{L}*\s+(?:geç|gec|bak|başl|basl)\p{L}*/iu;
+  /(?:farklı|farkli|başka|baska|yeni)\s+(?:bir\s+)?(?:kategori|konu|ürün grubu|urun grubu)\p{L}*[^.!?]{0,40}?\s(?:geç|gec|bak|başl|basl)\p{L}*/iu;
 
 export function stripTransitionPhrases(message: string | null): string | null {
   if (message === null) return null;

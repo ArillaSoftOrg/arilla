@@ -111,6 +111,13 @@ describe("stripTransitionPhrases (karar 0283)", () => {
       "iPhone modellerine bakıyorum.",
     );
   });
+  it("hedefli gecis cumlesini de atar (gercek model ciktisi)", () => {
+    expect(
+      stripTransition(
+        "Farklı bir konuya, bilgisayarlara geçiyorum. İhtiyacına uygun modelleri listelemeye başlıyorum.",
+      ),
+    ).toBe("İhtiyacına uygun modelleri listelemeye başlıyorum.");
+  });
   it("yalniz gecis cumlesi ise yedek metin verir", () => {
     expect(stripTransition("Yeni bir konuya geçelim.")).toBe("Aramanı güncelledim.");
   });

@@ -136,6 +136,8 @@ describe("bağlaç kelimeleri zorunlu metne girmez, güveni değiştirmez (sözl
     ["iphone 16 uyumlu kılıf", "iphone 16 kılıf"],
     ["uygun fiyatlı tablet", "tablet"],
     ["wifi 6 destekli router", "wifi 6 router"],
+    ["iPhone 15 serisi", "iphone 15"],
+    ["galaxy s24 serisindeki telefonlar", "galaxy s24 telefonlar"],
   ])("%s -> %s", (query, unparsed) => {
     expect(parseQueryText(query, []).unparsed).toBe(unparsed);
   });
