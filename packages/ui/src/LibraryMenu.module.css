@@ -1,4 +1,4 @@
-/* Karar 0217: Kutuphane paneli. Yalniz belirteclerle; acik/koyu tema otomatik. */
+/* Karar 0217, 0284, 0285: Kutuphane paneli. Yalniz belirteclerle; acik/koyu tema otomatik. */
 .root {
   position: relative;
   display: inline-flex;
@@ -24,17 +24,16 @@
   background: var(--surface);
 }
 
-/* Sohbet cubugu: ikonsuz, cercevesiz "Kutuphane" yazisi (her genislikte gorunur). */
+/* Sohbet cubugu: ikonsuz, cercevesiz "Kutuphane" yazisi. Acikken ya da ustundeyken
+   buyuk gri zemin YOK (karar 0285); durum yalniz ok yonu ve aria-expanded ile bellidir. */
 .triggerText,
-.triggerText:hover {
+.triggerText:hover,
+.triggerText[aria-expanded="true"] {
   min-width: 0;
   padding-inline: var(--space-2);
   border-color: transparent;
+  background: transparent;
   font-size: var(--text-small);
-}
-
-.triggerText:hover {
-  background: var(--surface-hover);
 }
 
 .triggerText .triggerLabel {
@@ -42,10 +41,9 @@
 }
 
 .trigger:focus-visible,
-.chip:focus-visible,
+.cat:focus-visible,
 .link:focus-visible,
 .iconButton:focus-visible,
-.removeButton:focus-visible,
 .textButton:focus-visible,
 .pagerButton:focus-visible,
 .search input:focus-visible {
@@ -57,118 +55,110 @@
   display: none;
 }
 
+/* Panel: UC BAGIMSIZ grid satiri (kategori / kayan liste / alt kontrol). Orta satir `minmax(0, 1fr)`
+   oldugu icin yalniz liste kayar; ust ve alt bolumler listenin altinda kalmaz ve hover zemini
+   kendi satirinin disina tasamaz (`.body` kirpar). */
 .panel {
   position: absolute;
-  inset-block-start: calc(100% + var(--space-2));
+  inset-block-start: calc(100% + 10px);
   inset-inline-end: 0;
   z-index: 60;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   width: min(400px, calc(100vw - 2 * var(--space-4)));
-  max-height: min(640px, 80dvh);
+  max-height: min(690px, calc(100dvh - 96px));
   border: var(--border-width) solid var(--line);
-  border-radius: var(--radius-lg);
+  border-radius: 20px;
   background: var(--paper);
   color: var(--ink);
   box-shadow: var(--shadow-md);
   overflow: hidden;
+  isolation: isolate;
 }
 
 .panel:focus {
   outline: none;
 }
 
-/* Gorunur baslik yok (ekran okuyucu icin gizli h2); yalniz eylemler, sagda. */
-.head {
+/* Kucuk baglanti oku: Kutuphane dugmesinin ortasina hizali (kok = dugme). */
+.arrow {
+  position: absolute;
+  inset-block-start: calc(100% + 4px);
+  inset-inline-end: 50%;
+  z-index: 61;
+  width: 12px;
+  height: 12px;
+  border-block-start: var(--border-width) solid var(--line);
+  border-inline-start: var(--border-width) solid var(--line);
+  background: var(--paper);
+  transform: translateX(50%) rotate(45deg);
+  pointer-events: none;
+}
+
+.cats {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-2) 0 var(--space-4);
-}
-
-.title {
-  flex: 1;
-  margin: 0;
-  font-size: 1rem;
-  font-weight: var(--font-weight-semibold);
-  line-height: var(--line-height-heading);
-}
-
-.iconButton,
-.removeButton {
-  display: inline-grid;
-  place-items: center;
-  flex: 0 0 auto;
-  min-width: var(--size-touch-target);
-  min-height: var(--size-touch-target);
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--ink-secondary);
-  cursor: pointer;
-}
-
-.iconButton:hover,
-.removeButton:hover {
-  background: var(--surface);
-  color: var(--ink);
-}
-
-.textButton {
-  border: 0;
-  background: transparent;
-  color: var(--ink-secondary);
-  font: inherit;
-  font-size: 0.875rem;
-  text-decoration: underline;
-  cursor: pointer;
-  min-height: var(--size-touch-target);
-}
-
-.chips {
-  min-inline-size: 0;
-  margin: 0;
-  border: 0;
-  display: flex;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-4) var(--space-3);
+  gap: var(--space-1);
+  min-width: 0;
+  padding: 10px 12px;
+  border-block-end: var(--border-width) solid var(--line);
   overflow-x: auto;
+  overflow-y: hidden;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
 }
 
-.chips::-webkit-scrollbar {
+.cats::-webkit-scrollbar {
   display: none;
 }
 
-.chip {
+/* Pasif: kenarliksiz, seffaf, normal agirlik. Aktif: acik gri kapsul. */
+.cat {
   flex: 0 0 auto;
-  min-height: 36px;
-  padding-inline: var(--space-3);
-  border: var(--border-width) solid var(--line);
+  min-height: 32px;
+  padding-inline: 12px;
+  border: 0;
   border-radius: var(--radius-pill);
   background: transparent;
   color: var(--ink-secondary);
   font: inherit;
   font-size: 0.875rem;
+  font-weight: var(--font-weight-regular, 400);
   white-space: nowrap;
   cursor: pointer;
 }
 
-.chip[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-foreground);
+.cat:hover {
+  color: var(--ink);
+}
+
+.cat[aria-pressed="true"] {
+  background: var(--surface-hover);
+  color: var(--ink);
 }
 
 .body {
-  flex: 1;
   min-height: 0;
-  padding-inline: var(--space-2);
+  padding: 6px;
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+.body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.body::-webkit-scrollbar-thumb {
+  border-radius: var(--radius-pill);
+  background: var(--line);
+}
+
+.body::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 .list {
@@ -178,35 +168,32 @@
 }
 
 .item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  border-radius: var(--radius-sm);
-}
-
-.item:hover {
-  background: var(--surface);
+  min-width: 0;
 }
 
 .link {
   display: flex;
-  flex: 1;
   align-items: center;
-  gap: var(--space-3);
+  gap: 12px;
   min-width: 0;
-  padding: var(--space-2);
-  border-radius: var(--radius-sm);
+  min-height: 56px;
+  padding: 7px 8px;
+  border-radius: 12px;
   color: inherit;
   text-decoration: none;
+}
+
+.link:hover {
+  background: var(--surface);
 }
 
 .thumb {
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  width: 56px;
-  height: 56px;
-  border-radius: var(--radius-sm);
+  width: 42px;
+  height: 42px;
+  border-radius: 9px;
   background: var(--surface);
   overflow: hidden;
 }
@@ -214,7 +201,7 @@
 .thumb img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
 }
 
 .placeholder {
@@ -225,29 +212,31 @@
   flex: 0 0 auto;
   margin-inline-start: auto;
   color: var(--ink-muted);
+  opacity: 0.6;
 }
 
 .copy {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   min-width: 0;
-  gap: 2px;
+  gap: 1px;
 }
 
 .name {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
   overflow: hidden;
-  overflow-wrap: anywhere;
-  font-weight: var(--font-weight-medium);
-  line-height: var(--line-height-normal);
+  font-size: 0.9375rem;
+  font-weight: var(--font-weight-regular, 400);
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .meta {
   overflow: hidden;
-  color: var(--ink-secondary);
-  font-size: 0.875rem;
+  color: var(--ink-muted);
+  font-size: 0.8125rem;
+  line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -259,39 +248,68 @@
   text-align: center;
 }
 
-.noteLink {
-  color: var(--accent);
+.textButton {
+  min-height: var(--size-touch-target);
+  border: 0;
+  background: transparent;
+  color: var(--ink-secondary);
+  font: inherit;
+  font-size: 0.875rem;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 .foot {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 52px;
+  padding: 6px 10px;
   border-block-start: var(--border-width) solid var(--line);
+}
+
+.iconButton {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink-secondary);
+  cursor: pointer;
+}
+
+.iconButton:hover {
+  background: var(--surface);
+  color: var(--ink);
 }
 
 .pager {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: var(--space-2);
+  gap: 4px;
+  margin-inline-start: auto;
   color: var(--ink-secondary);
-  font-size: var(--text-small);
+  font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
 }
 
 .pagerLabel {
-  min-width: 2ch;
+  min-width: 3.5ch;
   text-align: center;
+  white-space: nowrap;
 }
 
 .pagerButton {
   display: inline-grid;
   place-items: center;
-  width: var(--size-touch-target);
-  height: var(--size-touch-target);
-  border: var(--border-width) solid var(--line-strong);
+  width: 32px;
+  height: 32px;
+  border: 0;
   border-radius: var(--radius-pill);
   background: transparent;
   color: var(--ink);
@@ -299,12 +317,12 @@
 }
 
 .pagerButton:hover:not(:disabled) {
-  background: var(--surface-hover);
+  background: var(--surface);
 }
 
 .pagerButton:disabled {
-  border-color: var(--line);
   color: var(--ink-muted);
+  opacity: 0.5;
   cursor: default;
 }
 
@@ -314,9 +332,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: var(--size-touch-target);
+  min-height: 36px;
   padding-inline: var(--space-3);
-  border: var(--border-width) solid var(--line);
   border-radius: var(--radius-pill);
   background: var(--surface);
   color: var(--ink-secondary);
@@ -353,7 +370,7 @@
   white-space: nowrap;
 }
 
-/* Telefon: basligin altinda acilan kart. */
+/* Telefon: basligin altinda acilan tam genislik kart. Ok gizli (kart tam genislik). */
 @media (max-width: 639.98px) {
   .triggerLabel {
     display: none;
@@ -366,14 +383,8 @@
     border-color: transparent;
   }
 
-  .pagerButton {
-    width: 2.5rem;
-    height: 2.5rem;
-  }
-
-  .foot {
-    gap: var(--space-2);
-    padding-inline: var(--space-3);
+  .arrow {
+    display: none;
   }
 
   .scrim {
@@ -384,14 +395,11 @@
     background: var(--scrim);
   }
 
-  /* Telefon: basligin altina acilan tam genislik kart (referans tasarim). Ust konum
-     sohbet cubugundan miras alinan --chat-bar-height/--chat-scale ile hesaplanir. */
   .panel {
     position: fixed;
     inset-block-start: calc(
       env(safe-area-inset-top, 0px) +
-      var(--chat-bar-height, 64px) *
-      var(--chat-scale, 1) +
+      var(--chat-bar-height, 64px) +
       var(--space-2)
     );
     inset-inline: var(--space-3);
@@ -412,41 +420,6 @@
     opacity: 0;
     transform: translateY(-8px);
   }
-}
-
-/* Sekmeler (karar 0284): Sohbetler / Urunler. Kapsul parcali anahtar, kompakt. */
-.tabs {
-  display: flex;
-  gap: var(--space-1);
-  min-width: 0;
-  margin: 0;
-  padding: var(--space-1);
-  border: var(--border-width) solid var(--line);
-  border-radius: var(--radius-pill);
-}
-
-.tab {
-  flex: 1 1 0;
-  min-height: 32px;
-  padding-inline: var(--space-3);
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--ink-secondary);
-  font: inherit;
-  font-size: var(--text-small);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-}
-
-.tab[aria-pressed="true"] {
-  background: var(--surface-hover);
-  color: var(--ink);
-}
-
-.tab:focus-visible {
-  outline: var(--focus-ring-width) solid var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
 }
 
 /* Sohbet cubugunda: genis cubukta metin + ok, dar cubukta (< 640, `data-width`) yalniz simge. */

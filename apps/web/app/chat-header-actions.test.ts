@@ -26,9 +26,6 @@ async function header(extra: Record<string, unknown> = {}) {
       }),
       libraryControl: createElement(LibraryMenu, {
         copy: LIBRARY_COPY,
-        consentHref: "/hesap",
-        onRemove: async () => {},
-        onClear: async () => {},
         triggerStyle: "text",
       }),
       ...extra,
@@ -70,23 +67,25 @@ describe("sohbet başlığı eylemleri", () => {
   });
 });
 
-describe("Kütüphane sayfalama yığını", () => {
-  it("ilk sayfada önceki yok; sonraki imleç yığına eklenir ve geri alınır", async () => {
-    const { initialPager, pagerCursor, pagerLabel, pagerNext, pagerPage, pagerPrev } = await import(
-      "@arilla/ui"
-    );
-    const first = initialPager();
-    expect(pagerPage(first)).toBe(1);
-    expect(pagerCursor(first)).toBeNull();
-    expect(pagerPrev(first)).toBeNull();
-    expect(pagerNext(first, null)).toBeNull();
-    const second = pagerNext(first, "c2");
-    expect(second).not.toBeNull();
-    if (!second) return;
-    expect(pagerPage(second)).toBe(2);
-    expect(pagerCursor(second)).toBe("c2");
-    expect(pagerLabel(second, true)).toBe("2+");
-    expect(pagerLabel(second, false)).toBe("2");
-    expect(pagerPrev(second)).toEqual(first);
+describe("Kütüphane paneli (karar 0285)", () => {
+  it("kapalıyken yalnız düğme çizilir; sekme, temizle ve çarpı kalmadı", async () => {
+    const html = await header();
+    expect(html).toContain("Kütüphane");
+    for (const gone of ["Sohbetler", "Ürünler", "Tümünü temizle", "Kütüphaneyi kapat"]) {
+      expect(html).not.toContain(gone);
+    }
+  });
+
+  it("kategori etiketleri istenen sırada ve Türkçe", async () => {
+    const { LIBRARY_CATEGORY_KEYS } = await import("@arilla/ui");
+    expect(LIBRARY_CATEGORY_KEYS.map((key) => LIBRARY_COPY.categories[key])).toEqual([
+      "Tümü",
+      "Moda",
+      "Elektronik",
+      "Mobilya",
+      "Parfüm",
+      "Ev ve Yaşam",
+      "Diğer",
+    ]);
   });
 });
