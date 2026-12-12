@@ -26,7 +26,7 @@ function el(
 
 const noWait = async () => {};
 
-describe("seller description reader (decision 0285)", () => {
+describe("seller description reader (decision 0286)", () => {
   it("returns the description without any click when it is already in the DOM", async () => {
     const content = el("", { innerHTML: "<p>Hazır açıklama</p>" });
     const doc: DescriptionDocument = {

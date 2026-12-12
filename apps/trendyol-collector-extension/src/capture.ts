@@ -47,7 +47,7 @@ async function captureOnce(): Promise<void> {
   if (!isCollectibleUrl(location.href)) return;
   if ((await armedRunId()) == null) return;
   const captureId = crypto.randomUUID();
-  // Karar 0285: satici aciklamasi yalniz Trendyol URUN sayfasinda, "Urun Aciklamasi" sekmesine tek
+  // Karar 0286: satici aciklamasi yalniz Trendyol URUN sayfasinda, "Urun Aciklamasi" sekmesine tek
   // tiklamayla okunur (gomulu veride yok). Liste sayfalarinda ve diger sitelerde dokunulmaz.
   const site = adapterForUrl(location.href);
   const descriptionHtml =

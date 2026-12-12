@@ -1,5 +1,5 @@
 /**
- * Baslik - ozellik tablosu celiskileri (karar 0285). SAF, kural tabanli, model YOK.
+ * Baslik - ozellik tablosu celiskileri (karar 0286). SAF, kural tabanli, model YOK.
  *
  * Basligi otomatik dogru kabul ETMEZ: celiski yalnizca BAYRAK olarak uretilir (`title_value` ve
  * `spec_value` ikisi de saklanir); hicbir alan silinmez ya da ustun sayilmaz (0232 §3: "celiskide

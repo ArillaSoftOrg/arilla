@@ -1,5 +1,5 @@
 /**
- * Trendyol zengin urun bilgisi (karar 0285). Tarayiciya paketlenir; ag istegi YOKTUR.
+ * Trendyol zengin urun bilgisi (karar 0286). Tarayiciya paketlenir; ag istegi YOKTUR.
  *
  * `product` nesnesinin yalnizca IZINLI alt kumesi cikarilir; tum JSON saklanmaz. Satici/magaza
  * bilgisi, diger teklifler, stok, yorumlar ve kisisel veriler hic okunmaz (karar 0118/0232).
@@ -8,7 +8,7 @@
  * Kurallar:
  *  - `productCode` MPN DEGILDIR; `barcodeRaw` GTIN DEGILDIR (yalniz GS1 kontrolu gecerse `gtin`).
  *  - `categoryIdPath` Trendyol entegrasyon agaciyla (`external_category`) eslesir; `webCategoryPath`
- *    sitenin gezinti kategorisidir ve o agacta YOKTUR (karar 0285 olcumu).
+ *    sitenin gezinti kategorisidir ve o agacta YOKTUR (karar 0286 olcumu).
  *  - Ozellik satiri satici beyanidir: baslikla celisebilir; yalniz saklanir.
  *  - Aciklama yalniz saticinin metnidir (DOM `.content-description-content`); JSON-LD/meta aciklamasi
  *    sabit sablondur, Trendyol SEO metni saticiya ait degildir: ikisi de ALINMAZ.
