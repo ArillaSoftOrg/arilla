@@ -5,6 +5,7 @@ import {
   parseFacetName,
   parseModelTurn,
   parseSuggestedQuestion,
+  stripTransitionPhrases as stripTransition,
 } from "./contract.ts";
 
 const base = {
@@ -101,5 +102,16 @@ describe("clarify question contract v2 (decision 0283)", () => {
     expect(on).toContain('"importance"');
     expect(on).toContain('"share"');
     expect(off).toBe(JSON.stringify(buildModelTurnSchema({ suggestedQuestion: true })));
+  });
+});
+
+describe("stripTransitionPhrases (karar 0283)", () => {
+  it("mekanik gecis cumlesini atar, dogal cumleyi korur", () => {
+    expect(stripTransition("Farklı bir kategoriye geçiyorum. iPhone modellerine bakıyorum.")).toBe(
+      "iPhone modellerine bakıyorum.",
+    );
+  });
+  it("yalniz gecis cumlesi ise yedek metin verir", () => {
+    expect(stripTransition("Yeni bir konuya geçelim.")).toBe("Aramanı güncelledim.");
   });
 });
