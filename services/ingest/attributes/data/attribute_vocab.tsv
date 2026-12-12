@@ -1,0 +1,87 @@
+# attribute_vocab - kaynaktan BAGIMSIZ kanonik ozellik sozlugu (karar 0292). version=1
+# type: number (sayi+birim) | enum (kanonik slug) | boolean | text | list (slug listesi). unit: number icin birim ailesi.
+# bare_ok=1: birimsiz sayi kabul edilir (sayac, GHz sutunu gibi). Anahtar kaynak adi tasimaz; kaynak eslemesi data/<kaynak>_attribute_map.tsv.
+key	label_tr	type	unit	bare_ok
+color	Renk	enum		0
+origin_country	Menşei	enum		0
+warranty_type	Garanti tipi	enum		0
+warranty_months	Garanti süresi (ay)	number	months	0
+material	Materyal	text		0
+material_composition	Materyal bileşeni	text		0
+season	Sezon	enum		0
+pattern	Desen	enum		0
+fit	Kalıp / siluet	enum		0
+fabric_type	Kumaş tipi	enum		0
+weave_type	Dokuma tipi	enum		0
+sleeve_type	Kol tipi	enum		0
+collar_type	Yaka tipi	enum		0
+pockets	Cep	text		0
+style	Stil / tema	enum		0
+occasion	Ortam	enum		0
+skin_type	Cilt tipi	enum		0
+hair_type	Saç tipi	enum		0
+scent_family	Koku ailesi	enum		0
+product_form	Ürün formu	enum		0
+refill	Yedek dolum	boolean		0
+volume_ml	Hacim (ml)	number	ml	0
+capacity_l	Kapasite (L)	number	l	0
+weight_kg	Ağırlık (kg)	number	kg	0
+width_cm	Genişlik (cm)	number	cm	0
+height_cm	Yükseklik (cm)	number	cm	0
+depth_cm	Derinlik (cm)	number	cm	0
+package_width_cm	Paket genişliği (cm)	number	cm	0
+package_height_cm	Paket yüksekliği (cm)	number	cm	0
+package_depth_cm	Paket derinliği (cm)	number	cm	0
+power_w	Güç (W)	number	w	0
+psu_w	Güç kaynağı (W)	number	w	0
+gpu_power_w	Ekran kartı gücü (W)	number	w	0
+voltage_v	Voltaj (V)	number	v	0
+frequency_hz	Şebeke frekansı (Hz)	number	hz	0
+noise_db	Ses seviyesi (dB)	number	db	0
+spin_rpm	Sıkma devri (devir/dk)	number	rpm	0
+runtime_min	Şarjlı kullanım süresi (dk)	number	min	0
+cable_length_m	Kablo uzunluğu (m)	number	m	0
+motor_type	Motor teknolojisi	enum		0
+hepa_filter_class	HEPA filtre sınıfı	enum		0
+screen_size_inch	Ekran boyutu (inç)	number	inch	0
+refresh_rate_hz	Yenileme hızı (Hz)	number	hz	0
+resolution	Çözünürlük	text		0
+resolution_standard	Çözünürlük standardı	enum		0
+panel_type	Panel tipi	enum		0
+display_technology	Ekran teknolojisi	enum		0
+touchscreen	Dokunmatik ekran	boolean		0
+os	İşletim sistemi	enum		0
+cpu_family	İşlemci ailesi	enum		0
+cpu_model	İşlemci modeli	text		0
+cpu_cores	İşlemci çekirdek sayısı	number	count	1
+cpu_generation	İşlemci nesli	number	count	1
+cpu_base_ghz	Temel işlemci hızı (GHz)	number	ghz	1
+cpu_max_ghz	Azami işlemci hızı (GHz)	number	ghz	1
+ram_gb	RAM (GB)	number	gb	0
+ram_max_gb	Azami RAM (GB)	number	gb	0
+ram_type	RAM tipi	enum		0
+storage_gb	Depolama (GB)	number	gb	0
+gpu	Ekran kartı	text		0
+gpu_type	Ekran kartı tipi	enum		0
+gpu_memory_gb	Ekran kartı belleği (GB)	number	gb	0
+gpu_memory_type	Ekran kartı bellek tipi	enum		0
+keyboard	Klavye	text		0
+connectivity	Bağlantılar	list		0
+battery_mah	Batarya (mAh)	number	mah	1
+charge_power_w	Şarj hızı (W)	number	w	0
+charge_port	Şarj girişi	enum		0
+headphone_port	Kulaklık girişi	enum		0
+mobile_network	Mobil bağlantı	enum		0
+wireless_charging	Kablosuz şarj	boolean		0
+nfc	NFC	boolean		0
+fingerprint	Parmak izi okuyucu	boolean		0
+face_unlock	Yüz tanıma	boolean		0
+dual_sim	Çift hat	boolean		0
+water_dust_resistant	Suya/toza dayanıklılık	boolean		0
+expandable_storage	Hafıza kartı desteği	boolean		0
+camera_main_mp	Ana kamera (MP)	number	mp	0
+camera_front_mp	Ön kamera (MP)	number	mp	0
+camera_main_count	Arka kamera sayısı	number	count	1
+camera_front_count	Ön kamera sayısı	number	count	1
+camera_main_flash	Ana kamera flaşı	boolean		0
+camera_front_flash	Ön kamera flaşı	boolean		0

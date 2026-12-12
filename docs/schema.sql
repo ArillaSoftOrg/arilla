@@ -3823,3 +3823,54 @@ ALTER TABLE source_product_snapshot
     ADD COLUMN IF NOT EXISTS gender_label TEXT CHECK (gender_label IS NULL OR char_length(gender_label) <= 40),
     ADD COLUMN IF NOT EXISTS web_gender_id SMALLINT CHECK (web_gender_id IS NULL OR web_gender_id >= 0),
     ADD COLUMN IF NOT EXISTS web_gender_label TEXT CHECK (web_gender_label IS NULL OR char_length(web_gender_label) <= 40);
+
+-- ---------------------------------------------------------------------------
+-- 0144 (karar 0292): KAYNAKTAN BAGIMSIZ, KATEGORI FARKINDALIGI OLAN URUN OZELLIGI
+-- ---------------------------------------------------------------------------
+-- Tam metin: migrations/0144_product_attribute.sql.
+CREATE TABLE attribute_definition (
+    key        TEXT        PRIMARY KEY CHECK (key ~ '^[a-z][a-z0-9_]{1,59}$'),
+    label_tr   TEXT        NOT NULL CHECK (char_length(label_tr) BETWEEN 1 AND 120),
+    value_type TEXT        NOT NULL CHECK (value_type IN ('number', 'enum', 'boolean', 'text', 'list')),
+    unit       TEXT        CHECK (unit IS NULL OR char_length(unit) <= 20),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT attribute_definition_number_unit_check CHECK ((value_type = 'number') = (unit IS NOT NULL))
+);
+
+CREATE TABLE product_attribute (
+    product_id         BIGINT      NOT NULL REFERENCES product(id) ON DELETE CASCADE,
+    attribute_key      TEXT        NOT NULL REFERENCES attribute_definition(key),
+    source             TEXT        NOT NULL CHECK (source ~ '^[a-z][a-z0-9_]{1,39}$'),
+    source_key_id      BIGINT      NOT NULL CHECK (source_key_id >= 0),
+    source_key_name    TEXT        NOT NULL CHECK (char_length(source_key_name) <= 80),
+    source_value       TEXT        NOT NULL CHECK (char_length(source_value) <= 200),
+    value_text         TEXT        CHECK (value_text IS NULL OR char_length(value_text) <= 200),
+    value_number       NUMERIC(18, 6),
+    value_number_max   NUMERIC(18, 6),
+    bound              TEXT        CHECK (bound IS NULL OR bound IN ('min', 'max')),
+    unit               TEXT        CHECK (unit IS NULL OR char_length(unit) <= 20),
+    value_bool         BOOLEAN,
+    value_tokens       TEXT[]      CHECK (value_tokens IS NULL OR cardinality(value_tokens) BETWEEN 1 AND 20),
+    map_version        SMALLINT    NOT NULL CHECK (map_version >= 1),
+    normalizer_version SMALLINT    NOT NULL CHECK (normalizer_version >= 1),
+    snapshot_id        BIGINT      CHECK (snapshot_id IS NULL OR snapshot_id > 0),
+    observed_at        TIMESTAMPTZ NOT NULL,
+    written_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (product_id, attribute_key, source),
+    CONSTRAINT product_attribute_one_value_check CHECK (
+        (value_text IS NOT NULL)::int + (value_number IS NOT NULL)::int
+        + (value_bool IS NOT NULL)::int + (value_tokens IS NOT NULL)::int = 1
+    ),
+    CONSTRAINT product_attribute_range_check CHECK (
+        value_number_max IS NULL OR (value_number IS NOT NULL AND value_number_max > value_number)
+    ),
+    CONSTRAINT product_attribute_bound_value_check CHECK (bound IS NULL OR value_number IS NOT NULL)
+);
+
+-- "Su anahtar/deger iceren urunler" (filtre) ve "bu surumle yazilanlar" (geri alma) taramalari.
+CREATE INDEX product_attribute_key_text_idx
+    ON product_attribute (attribute_key, value_text) WHERE value_text IS NOT NULL;
+CREATE INDEX product_attribute_key_number_idx
+    ON product_attribute (attribute_key, value_number) WHERE value_number IS NOT NULL;
+CREATE INDEX product_attribute_version_idx
+    ON product_attribute (source, normalizer_version, map_version);
