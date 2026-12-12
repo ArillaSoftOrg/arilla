@@ -272,6 +272,9 @@ class SourceIdIndex:
                 saw_root = True
                 continue
             conf = EQUIVALENT_CONFIDENCE[eq.relation]
+            if proposed is not None and not include_proposed:
+                # Daha yakin (ozel) onaysiz satir var: onayli UST satir onun yerine yazilamaz.
+                return proposed
             if eq.state == "onayli" or include_proposed:
                 return Resolution(EQUIVALENT, target, ext_id, node_id, conf, eq.relation, eq.state)
             proposed = proposed or Resolution(
