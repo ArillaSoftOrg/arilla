@@ -100,7 +100,7 @@ describe("Trendyol toplama servisi - entegrasyon (karar 0118)", () => {
         page: extractTrendyolPage({
           ...fx,
           observedAt: at,
-          // Karar 0285: yalniz samba urun sayfasi icin satici aciklamasi (DOM'dan okunmus gibi).
+          // Karar 0286: yalniz samba urun sayfasi icin satici aciklamasi (DOM'dan okunmus gibi).
           descriptionHtml:
             i === 1
               ? "<p>Satıcının yazdığı açıklama: rahat kalıp, günlük kullanım için.</p>"
@@ -125,7 +125,7 @@ describe("Trendyol toplama servisi - entegrasyon (karar 0118)", () => {
     expect(listed).toMatchObject({ inserted: 2, rejected: 0, requestsMade: 3 });
 
     await withOwnerClient(async (c) => {
-      // Karar 0285: zengin bilgi yalniz urun sayfalarindan, ayri anlik goruntu tablosuna.
+      // Karar 0286: zengin bilgi yalniz urun sayfalarindan, ayri anlik goruntu tablosuna.
       const snaps = await c.query(
         `SELECT external_id, source, extractor_version, content_hash, description_text,
                 description_hash, category_id_path, jsonb_typeof(attributes) AS attrs,

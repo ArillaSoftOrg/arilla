@@ -13,7 +13,7 @@ const a = (keyName: string, valueName: string): TrendyolRichAttribute => ({
   searchable: false,
 });
 
-describe("trendyol title/spec consistency flags (decision 0285)", () => {
+describe("trendyol title/spec consistency flags (decision 0286)", () => {
   it("flags the real 0232 sample: title says 1TB SSD, spec says no SSD", () => {
     const flags = consistencyFlags('Laptop 64GB RAM 1TB SSD 15.6"', [
       a("SSD Kapasitesi", "SSD Yok"),

@@ -504,7 +504,7 @@ export async function submitCollectionBatch(
       const rules: ValidationRules = { ...config.rules, now, runStart: run.reservedAt };
       const rejectedByCode: Partial<Record<RecordRejection, number>> = {};
       const valid = [];
-      // Karar 0285: izinli zengin urun bilgisi (yalniz Trendyol urun sayfasi); gecersizse yalniz o atilir.
+      // Karar 0286: izinli zengin urun bilgisi (yalniz Trendyol urun sayfasi); gecersizse yalniz o atilir.
       const richByExternalId = new Map<string, TrendyolRich>();
       const seen = new Set<string>();
       let duplicatesInBatch = 0;
@@ -790,7 +790,7 @@ export async function closeCollectionRun(
 
 const sha256 = (value: string): string => createHash("sha256").update(value).digest("hex");
 
-/** Karar 0285: dogrulanmis zengin bilgiden `source_product_snapshot` satiri (celiski bayraklariyla). */
+/** Karar 0286: dogrulanmis zengin bilgiden `source_product_snapshot` satiri (celiski bayraklariyla). */
 function snapshotRow(
   runId: number,
   source: string,

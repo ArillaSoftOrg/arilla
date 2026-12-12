@@ -62,7 +62,7 @@ export interface SiteAdapter {
     doc: Parameters<typeof collectTrendyolPageInputs>[0],
     url: string,
     observedAt: string,
-    /** Karar 0285: yalniz Trendyol; DOM'daki satici aciklamasi HTML'i. Digerleri yok sayar. */
+    /** Karar 0286: yalniz Trendyol; DOM'daki satici aciklamasi HTML'i. Digerleri yok sayar. */
     extras?: { descriptionHtml?: string | null },
   ): TrendyolExtractedPage;
 }

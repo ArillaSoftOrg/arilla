@@ -10,7 +10,7 @@ import {
   trendyolGtin,
 } from "./extract-trendyol-rich.ts";
 
-// Karar 0285 olcumunde gozlenen bicimler (sentetik; satici/stok alani YOK).
+// Karar 0286 olcumunde gozlenen bicimler (sentetik; satici/stok alani YOK).
 const jean = {
   id: 1135777591,
   name: "501® LOOSE IN MY BRONCO ERKEK MAVİ JEAN KOT PANTOLON 0057U-0009",
@@ -60,7 +60,7 @@ const jean = {
   merchantListing: { merchant: { id: 1, name: "X", taxNumber: "9999999999" } },
 };
 
-describe("trendyol rich extraction (decision 0285)", () => {
+describe("trendyol rich extraction (decision 0286)", () => {
   it("builds the category chain from parent links and keeps web categories apart", () => {
     const rich = extractTrendyolRich(jean, null);
     expect(rich.categoryIdPath).toEqual([522, 2869, 1186]);

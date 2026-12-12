@@ -43,7 +43,7 @@ export interface TrendyolPageInputs {
   scriptTexts: readonly string[];
   jsonLdTexts: readonly string[];
   /**
-   * Karar 0285: DOM'daki satici aciklamasi (`.content-description-content` HTML'i). Icerik betigi
+   * Karar 0286: DOM'daki satici aciklamasi (`.content-description-content` HTML'i). Icerik betigi
    * okur; yalniz urun sayfasinda ve yalniz sekme secildikten sonra bulunur. Yoksa null.
    */
   descriptionHtml?: string | null;
@@ -78,7 +78,7 @@ export interface TrendyolIntakeItem {
   variantLabel: string | null;
   sourcePage: TrendyolSourcePage;
   sourceObservedAt: string;
-  /** Karar 0285: izinli zengin urun bilgisi; yalniz urun sayfasinda (liste kartinda null). */
+  /** Karar 0286: izinli zengin urun bilgisi; yalniz urun sayfasinda (liste kartinda null). */
   rich?: TrendyolRich | null;
 }
 

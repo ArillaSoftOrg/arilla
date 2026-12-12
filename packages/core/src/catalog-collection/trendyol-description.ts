@@ -1,9 +1,9 @@
 /**
- * Satici aciklamasini DOM'dan okuma (karar 0285). Tarayiciya paketlenir; AG ISTEGI ATMAZ.
+ * Satici aciklamasini DOM'dan okuma (karar 0286). Tarayiciya paketlenir; AG ISTEGI ATMAZ.
  *
  * Gercek sayfa (3 urunde olculdu): aciklama gomulu JSON'da DEGILDIR; istemci tarafinda DOM'a
  * basilir (`.content-description-content`) ve "Urun Aciklamasi" sekmesi secilince gorunur. Yonetici
- * izni (karar 0285): yalniz yoneticinin acik urun sayfasinda, o sekmeye TEK tiklama (ve sekmenin
+ * izni (karar 0286): yalniz yoneticinin acik urun sayfasinda, o sekmeye TEK tiklama (ve sekmenin
  * yuklenmesi icin yer tutucuya tek kaydirma). Baska hicbir tiklama, gezinme ya da form yoktur.
  *
  * Alinmayanlar: "Ek Bilgiler" paneli (satici adi/stok), Trendyol SEO metni ve JSON-LD/meta sablonu.

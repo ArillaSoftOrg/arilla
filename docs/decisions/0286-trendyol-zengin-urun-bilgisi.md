@@ -1,4 +1,4 @@
-# 0285 — Trendyol: izinli zengin ürün bilgisi ve anlık görüntü
+# 0286 — Trendyol: izinli zengin ürün bilgisi ve anlık görüntü
 
 **Tarih:** 12 Aralık 2026 · **Durum:** kabul edildi (kullanıcı isteği ve onayı; açıklama sekmesi tıklaması
 için açık izin). Eklenti 0.9.0, migration 0142.
@@ -68,3 +68,5 @@ JSON-LD/meta açıklaması sabit şablondur; Trendyol SEO metni ("... Nedir?") s
 - `productCode`'u MPN, ham barkodu GTIN saymak.
 - `webCategoryTree`'yi kategori ilişkisi için kullanmak (ağda yok).
 - Ek ağ isteğiyle açıklama çekmek (izin kapsamı dışı).
+
+> Numara notu: bu karar ilk olarak 0285 adıyla birleşti; aynı numara başka bir karara da verildiğinden 0286 olarak yeniden adlandırıldı. Uygulanmış migration 0142 dosyasındaki yorum satırı "0285" der (değiştirilmedi).

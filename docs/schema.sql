@@ -3754,9 +3754,9 @@ CREATE TABLE research_spend (
 );
 
 -- ---------------------------------------------------------------------------
--- 0142 (karar 0285): KAYNAK URUN ANLIK GORUNTUSU (izinli zengin urun bilgisi)
+-- 0142 (karar 0286): KAYNAK URUN ANLIK GORUNTUSU (izinli zengin urun bilgisi)
 -- ---------------------------------------------------------------------------
--- 0142 — Kaynak urun anlik goruntusu: izinli zengin urun bilgisi (docs/decisions/0285)
+-- 0142 — Kaynak urun anlik goruntusu: izinli zengin urun bilgisi (docs/decisions/0286)
 --
 -- Trendyol urun sayfasindan okunan izinli alan alt kumesi (kategori kimlik zinciri, marka kimlikleri,
 -- productCode, ozellik satirlari kimlikleriyle, varyantlar ve ham barkodlar, satici aciklamasi)

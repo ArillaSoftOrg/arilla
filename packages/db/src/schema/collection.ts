@@ -226,7 +226,7 @@ export const catalogDiscoveryScanState = pgTable("catalog_discovery_scan_state",
 });
 
 /**
- * 0142 (karar 0285): izinli zengin urun bilgisi anlik goruntusu. Yalnizca ekleme (UPDATE/DELETE
+ * 0142 (karar 0286): izinli zengin urun bilgisi anlik goruntusu. Yalnizca ekleme (UPDATE/DELETE
  * uygulama rolunden kaldirildi). `productCode` MPN degildir; barkod GTIN varsayilmaz.
  */
 export const sourceProductSnapshot = pgTable("source_product_snapshot", {
