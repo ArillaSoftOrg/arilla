@@ -95,3 +95,11 @@ Sahip, `same`, `broader` ve `branch` ilişkili 87 `oneri` satırını onayladı;
 (toplam 89). 8 `oneri/ambiguous` ve 32 `inceleme/ambiguous` satırı insan kararında kalır; belirsiz
 satır hiçbir zaman yazılabilir olmaz. Bu değişiklik yalnızca tabloyu açar: kategori yazımı hâlâ
 `parents-apply --by-source-id` ile ayrı, açık bir adımdır; bu PR üretimde kategori yazmaz.
+
+## Güncelleme 2 (12 Aralık 2026): kalan belirsiz satırlar
+
+Sahip, önerilen hedefleri onayladı. Giyim satırları (Alt/Üst/Dış/İç/Plaj) `same` + `onayli`: cinsiyeti
+belli ürün yazılır, unisex/bilinmeyen için hedef yok olduğundan karar verilmez. "İçecek Hazırlama" →
+`ev-yasam/mutfak` (`broader`; V5'in daha özel kahve-ekipmanlari kategorisi kaybedilmez). "Gözlük" →
+`moda/aksesuar` (`broader`; optik gözlük de var). "Banyo Yapı Malzemeleri" `inceleme`ye alındı (banyo
+ile yapı market arasında). Bu PR üretimde kategori yazmaz.

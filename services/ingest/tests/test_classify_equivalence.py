@@ -141,13 +141,13 @@ def test_giyimde_cinsiyet_duyarli_cozum_ve_belirsizde_karar_yok(index: sid.Sourc
     for (gender, web), path in cases.items():
         res = index.resolve(jeans, gender=gender, web_gender=web, include_proposed=True)
         assert (res.reason, res.path) == (sid.EQUIVALENT, path)
-        assert res.relation == "ambiguous" and res.state == "oneri"
+        assert res.relation == "same" and res.state == "onayli"
     for gender in ("Unisex", "", None):
         res = index.resolve(jeans, gender=gender, include_proposed=True)
         assert (res.reason, res.path) == (sid.UNDECIDED, None)  # uydurma yok, ustten de sizmaz
-    # Onaysiz oneri: yol onerilir ama YAZILABILIR DEGIL.
-    proposed = index.resolve(jeans, gender="Erkek")
-    assert proposed.reason == sid.PROPOSED and not proposed.writable
+    # Onayli satir (12 Aralik 2026): cinsiyeti belli giyim yazilabilir; belirsizde karar yok.
+    approved = index.resolve(jeans, gender="Erkek")
+    assert approved.reason == sid.EQUIVALENT and approved.writable
 
 
 @pytest.mark.integration
@@ -174,13 +174,12 @@ def test_otuz_urunluk_ornekte_kanit_v5_ile_celismez(index: sid.SourceIdIndex) ->
         onaysiz[(r0.reason, index.relate(v5, r0))] += 1
         r1 = index.resolve(int(cid), include_proposed=True, **kwargs)
         onayli[(r1.reason, index.relate(v5, r1))] += 1
-    # Onaylanirsa: 29'u V5 ile ayni, 1'i (unisex tisort) karar yok; celiski ve inceltme YOK.
-    assert onayli == {(sid.EQUIVALENT, "same"): 29, (sid.UNDECIDED, "none"): 1}
-    # Onay sonrasi (12 Aralik 2026) yazilabilir yol: espresso satiri hala onaysiz (oneri) ve
-    # onayli UST satira (Elektrikli Ev Aletleri) SIZMAZ; tisort insan kararinda.
-    assert onaysiz == {
+    # Onay sonrasi yazilabilir yol ayni: espresso `mutfak` esdegerine yazilir ve V5'in daha ozel
+    # kahve-ekipmanlari kategorisi KAYBEDILMEZ; unisex tisort insan kararinda (hedef yok).
+    assert onaysiz == onayli
+    assert onayli == {
         (sid.EQUIVALENT, "same"): 28,
-        (sid.PROPOSED, "same"): 1,
+        (sid.EQUIVALENT, "v5_narrower"): 1,
         (sid.UNDECIDED, "none"): 1,
     }
 
