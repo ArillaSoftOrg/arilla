@@ -6,7 +6,7 @@ ext_id	trendyol_path	relation	state	target	target_female	target_male	target_chil
 464	Elektronik > Elektrikli Ev Aletleri	branch	onayli	ev-yasam/ev-aletleri				Trendyol Elektronik altinda; ManiCepte ev-yasam/ev-aletleri (dal degistirir)
 873	Elektronik > Elektrikli Ev Aletleri > Süpürge & Ütü > Süpürge	same	onayli	ev-yasam/ev-aletleri/supurge				
 5603	Elektronik > Elektrikli Ev Aletleri > Yiyecek & İçecek Hazırlama	branch	onayli	ev-yasam/ev-aletleri/kucuk-ev-aletleri				
-5208	Elektronik > Elektrikli Ev Aletleri > Yiyecek & İçecek Hazırlama > İçecek Hazırlama	ambiguous	oneri	ev-yasam/mutfak/kahve-ekipmanlari				Kahve/cay makinesi; ManiCepte mutfak/kahve-ekipmanlari kapsami farkli olabilir
+5208	Elektronik > Elektrikli Ev Aletleri > Yiyecek & İçecek Hazırlama > İçecek Hazırlama	broader	onayli	ev-yasam/mutfak				Kahve/cay/icecek makineleri; kahve-ekipmanlari cok dar, mutfak genel (V5 daha ozel olabilir, kaybedilmez)
 760	Elektronik > Foto & Kamera	same	onayli	elektronik/kamera				
 786	Elektronik > Oyun & Oyun Konsolları	same	onayli	elektronik/oyun				
 1212	Elektronik > Beyaz Eşya & İklimlendirme	branch	onayli	ev-yasam/ev-aletleri				ManiCepte'de beyaz-esya dugumu yok; ev-aletleri daha genel
@@ -35,7 +35,7 @@ ext_id	trendyol_path	relation	state	target	target_female	target_male	target_chil
 1228	Aksesuar > Altın	ambiguous	inceleme					
 2872	Aksesuar > Diğer Aksesuar	broader	onayli	moda/aksesuar				
 2875	Aksesuar > Şal & Fular	same	onayli	moda/aksesuar/atki-sal				
-2876	Aksesuar > Gözlük	ambiguous	oneri	moda/aksesuar/gunes-gozlugu				Optik gozluk de icerir
+2876	Aksesuar > Gözlük	broader	onayli	moda/aksesuar				Gunes ve optik gozluk; gunes-gozlugu cok dar
 2878	Aksesuar > Saç Aksesuarı	same	onayli	moda/aksesuar/sac-aksesuari				
 3074	Aksesuar > Aksesuar Set	broader	onayli	moda/aksesuar				
 3243	Aksesuar > Saat Seti	same	onayli	moda/aksesuar/saat				
@@ -54,17 +54,17 @@ ext_id	trendyol_path	relation	state	target	target_female	target_male	target_chil
 4765	Bahçe & Elektrikli El Aletleri > Enerji Sistemleri	ambiguous	inceleme					
 2520	Banyo Yapı & Hırdavat > Hırdavat	same	onayli	ev-yasam/yapi-market/hirdavat				
 2563	Banyo Yapı & Hırdavat > Boya	broader	onayli	ev-yasam/yapi-market				
-2569	Banyo Yapı & Hırdavat > Banyo Yapı Malzemeleri	ambiguous	oneri	ev-yasam/banyo				yapi-market ile banyo arasinda
+2569	Banyo Yapı & Hırdavat > Banyo Yapı Malzemeleri	ambiguous	inceleme					Yapi malzemesi: banyo ile yapi-market arasinda; karar yok
 4543	Banyo Yapı & Hırdavat > Elektrik Tesisat Malzemesi	same	onayli	ev-yasam/yapi-market/elektrik-tesisati				
 5193	Ek Hizmetler > Eğitim Hizmeti	ambiguous	inceleme					ManiCepte'de karsiligi yok
 503	Ev & Mobilya > Mobilya	same	onayli	ev-yasam/mobilya				
 5417	Ev & Mobilya > Ev	broader	onayli	ev-yasam				
 1182	Giyim > Elbise	same	onayli	moda/kadin-giyim/elbise	moda/kadin-giyim/elbise		anne-bebek/cocuk-giyim	Elbise kadin giyimdir; erkek isaretli ise cakisma sayilir
-2869	Giyim > Alt Giyim	ambiguous	oneri		moda/kadin-giyim/alt-giyim	moda/erkek-giyim/alt-giyim	anne-bebek/cocuk-giyim	Cinsiyet bilinmiyorsa/unisex ise karar verilmez
-2871	Giyim > Üst Giyim	ambiguous	oneri		moda/kadin-giyim/ust-giyim	moda/erkek-giyim/ust-giyim	anne-bebek/cocuk-giyim	Cinsiyet bilinmiyorsa/unisex ise karar verilmez
-2867	Giyim > Dış Giyim	ambiguous	oneri		moda/kadin-giyim/dis-giyim	moda/erkek-giyim/dis-giyim	anne-bebek/cocuk-giyim	
-549	Giyim > İç Giyim	ambiguous	oneri		moda/kadin-giyim/ic-giyim	moda/erkek-giyim/ic-giyim	anne-bebek/cocuk-giyim	
-576	Giyim > Plaj Giyim	ambiguous	oneri		moda/kadin-giyim/mayo-bikini		anne-bebek/cocuk-giyim	Erkek mayo ManiCepte'de ayri dugum degil
+2869	Giyim > Alt Giyim	same	onayli		moda/kadin-giyim/alt-giyim	moda/erkek-giyim/alt-giyim	anne-bebek/cocuk-giyim	Cinsiyet bilinmiyorsa/unisex ise karar verilmez
+2871	Giyim > Üst Giyim	same	onayli		moda/kadin-giyim/ust-giyim	moda/erkek-giyim/ust-giyim	anne-bebek/cocuk-giyim	Cinsiyet bilinmiyorsa/unisex ise karar verilmez
+2867	Giyim > Dış Giyim	same	onayli		moda/kadin-giyim/dis-giyim	moda/erkek-giyim/dis-giyim	anne-bebek/cocuk-giyim	
+549	Giyim > İç Giyim	same	onayli		moda/kadin-giyim/ic-giyim	moda/erkek-giyim/ic-giyim	anne-bebek/cocuk-giyim	
+576	Giyim > Plaj Giyim	same	onayli		moda/kadin-giyim/mayo-bikini		anne-bebek/cocuk-giyim	Erkek mayo ManiCepte'de ayri dugum degil
 1179	Giyim > Bebek Giyim	same	onayli	anne-bebek/cocuk-giyim				
 3187	Giyim > Spor Giyim	branch	onayli	spor-outdoor/spor-giyim				
 543	Giyim > Abiye & Mezuniyet Elbisesi	ambiguous	inceleme					Cinsiyet/ozel kategori; ManiCepte'de ayrik dugum yok
