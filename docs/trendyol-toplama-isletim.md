@@ -85,3 +85,11 @@ koşu ya da test yaparken sayfayı açık bırakmak toplu zamanlanmış koşu ba
 `python -m classify parents-report --by-source-id` (salt okunur) kimlikle yazılabilecek ürün sayısını ve kategorili
 üründe kanıt uyumunu gösterir; yazım `parents --by-source-id --confirm --merchant trendyol` ile, yalnız kategorisiz
 ürüne, onaylı ve elle yapılır. Geri alma: `parents-undo --by-source-id --confirm`.
+
+## Esdeger tablosu ve cinsiyet (karar 0289, migration 0143)
+
+Zengin snapshot'a `product.gender` / `webGender` HAM adlari eklendi (eski satirlarda NULL). Trendyol kategorileri mevcut
+ManiCepte dugumlerine `services/ingest/classify/data/trendyol_equivalence.tsv` ile esdegerlenir; satirlar INSAN ONAYI
+bekler (`oneri`/`inceleme`), yalniz `onayli` satir yazilir. Onay listesi ve simulasyon:
+`python -m classify parents-report --by-source-id --assume-proposed` (salt okunur). Baska dala giden dugumde
+(`Elektrikli Ev Aletleri`, `Beyaz Esya`) `classify scope set ... apply` reddedilir.

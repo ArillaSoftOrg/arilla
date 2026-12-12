@@ -250,6 +250,11 @@ export const sourceProductSnapshot = pgTable("source_product_snapshot", {
     .$type<{ id: number; name: string; level: number }[]>()
     .notNull(),
   hasHtmlContent: boolean("has_html_content"),
+  /** 0143 (karar 0289): HAM `product.gender` / `webGender` (anlam yorumu siniflandirmada). */
+  genderId: smallint("gender_id"),
+  genderLabel: text("gender_label"),
+  webGenderId: smallint("web_gender_id"),
+  webGenderLabel: text("web_gender_label"),
   slicing: jsonb("slicing").$type<Record<string, string>>(),
   attributes: jsonb("attributes").$type<Record<string, unknown>[]>().notNull(),
   variants: jsonb("variants").$type<Record<string, unknown>[]>().notNull(),

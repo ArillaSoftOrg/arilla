@@ -44,6 +44,7 @@ from classify.source_id import (
     SOURCE,
     SOURCE_ID_DETAIL,
     SOURCE_ID_RULE_VERSION,
+    Equivalence,
     SourceIdIndex,
 )
 from classify.suggest.finalize import MAP_FILE, SourceParent, load_source_map
@@ -83,7 +84,7 @@ SELECT p.id, COALESCE(so.category_raw, lo.category_raw)
 #: Karar 0288: kaynak teklifin SON dogrulanmis kategori kimligi (liste karti ise NULL). Birlesim
 #: mevcut `(source, external_id, observed_at DESC)` indeksini kullanir (urun basina tek bakis).
 SELECT_BATCH_SOURCE_ID = """
-SELECT p.id, sn.category_external_id
+SELECT p.id, sn.category_external_id, sn.gender_label, sn.web_gender_label
   FROM product p
   LEFT JOIN offer so ON so.id = p.source_offer_id
   LEFT JOIN LATERAL (
@@ -93,7 +94,7 @@ SELECT p.id, sn.category_external_id
          ORDER BY o.id
          LIMIT 1) lo ON TRUE
   LEFT JOIN LATERAL (
-        SELECT s.category_external_id
+        SELECT s.category_external_id, s.gender_label, s.web_gender_label
           FROM source_product_snapshot s
          WHERE s.source = %(source)s AND s.external_id = COALESCE(so.external_id, lo.external_id)
          ORDER BY s.observed_at DESC, s.id DESC
@@ -337,7 +338,7 @@ def _write_batch(
 
 def _process_batch_source_id(
     conn: psycopg.Connection,
-    rows: list[tuple[int, int | None]],
+    rows: list[tuple[int, int | None, str | None, str | None]],
     index: SourceIdIndex,
     ids_by_path: dict[str, int],
 ) -> ParentCounts:
@@ -347,8 +348,8 @@ def _process_batch_source_id(
     cids: list[int] = []
     confs: list[int] = []
     details: list[str] = []
-    for pid, ext_id in rows:
-        resolution = index.resolve(ext_id)
+    for pid, ext_id, gender, web_gender in rows:
+        resolution = index.resolve(ext_id, gender=gender, web_gender=web_gender)
         counts.reasons[resolution.reason] += 1
         counts.category_basis[resolution.reason] += 1
         if not resolution.writable or resolution.path is None:
@@ -382,6 +383,7 @@ def apply_parents(
     lock_timeout_ms: int = 3_000,
     map_path: Path = MAP_FILE,
     by_source_id: bool = False,
+    equivalences: dict[int, Equivalence] | None = None,
     throttle: Callable[[], bool] | None = None,
     should_stop: Callable[[], bool] = lambda: False,
     on_batch: Callable[[Counts], None] | None = None,
@@ -396,7 +398,7 @@ def apply_parents(
     index: SourceIdIndex | None = None
     if by_source_id:
         _require_source_merchant(merchant_slug)
-        index = SourceIdIndex.load(conn, active_scopes(conn))
+        index = SourceIdIndex.load(conn, active_scopes(conn), equivalences)
     else:
         targets, full = load_parent_targets(map_path)
     merchant_id, scope = _scope(conn, merchant_slug)
@@ -444,9 +446,10 @@ def apply_parents(
                             },
                         )
                         id_rows = [
-                            (int(r[0]), None if r[1] is None else int(r[1])) for r in cur.fetchall()
+                            (int(r[0]), None if r[1] is None else int(r[1]), r[2], r[3])
+                            for r in cur.fetchall()
                         ]
-                        rows = [(pid, None) for pid, _ in id_rows]
+                        rows = [(r[0], None) for r in id_rows]
                     else:
                         cur.execute(
                             SELECT_BATCH,
@@ -590,6 +593,10 @@ class ReportRow:
     target: str | None
     source: str
     products: int
+    #: Karar 0289: kanitin dayandigi esdeger satirinin Trendyol kimligi, durumu ve iliskisi.
+    via: int | None = None
+    eq_state: str | None = None
+    relation: str | None = None
 
 
 def report(
@@ -619,58 +626,99 @@ def report(
 
 #: Karar 0288 raporu: kategorisiz urunler (yazilirsa ne olur) ve kategorili urunler (kanitla uyum).
 REPORT_SOURCE_ID_NULL = """
-SELECT p.publication_state, sn.category_external_id, count(*)
+SELECT p.publication_state, sn.category_external_id, sn.gender_label, sn.web_gender_label,
+       count(*)
   FROM product p
   LEFT JOIN offer so ON so.id = p.source_offer_id
   LEFT JOIN LATERAL (
         SELECT o.external_id FROM offer o
          WHERE p.source_offer_id IS NULL AND o.product_id = p.id ORDER BY o.id LIMIT 1) lo ON TRUE
   LEFT JOIN LATERAL (
-        SELECT s.category_external_id FROM source_product_snapshot s
+        SELECT s.category_external_id, s.gender_label, s.web_gender_label
+          FROM source_product_snapshot s
          WHERE s.source = %(source)s AND s.external_id = COALESCE(so.external_id, lo.external_id)
          ORDER BY s.observed_at DESC, s.id DESC LIMIT 1) sn ON TRUE
  WHERE p.source_merchant_id = %(merchant_id)s AND p.category_id IS NULL
- GROUP BY 1, 2
+ GROUP BY 1, 2, 3, 4
 """
 
-REPORT_SOURCE_ID_SET = REPORT_SOURCE_ID_NULL.replace(
-    "SELECT p.publication_state, sn.category_external_id, count(*)",
-    "SELECT c.path, sn.category_external_id, count(*)",
-).replace(
-    "WHERE p.source_merchant_id = %(merchant_id)s AND p.category_id IS NULL\n GROUP BY 1, 2",
-    "JOIN category c ON c.id = p.category_id\n"
-    " WHERE p.source_merchant_id = %(merchant_id)s AND p.category_id IS NOT NULL\n"
-    "   AND sn.category_external_id IS NOT NULL\n GROUP BY 1, 2",
-)
+REPORT_SOURCE_ID_SET = """
+SELECT c.path, sn.category_external_id, sn.gender_label, sn.web_gender_label, count(*)
+  FROM product p
+  JOIN category c ON c.id = p.category_id
+  LEFT JOIN offer so ON so.id = p.source_offer_id
+  LEFT JOIN LATERAL (
+        SELECT o.external_id FROM offer o
+         WHERE p.source_offer_id IS NULL AND o.product_id = p.id ORDER BY o.id LIMIT 1) lo ON TRUE
+  JOIN LATERAL (
+        SELECT s.category_external_id, s.gender_label, s.web_gender_label
+          FROM source_product_snapshot s
+         WHERE s.source = %(source)s AND s.external_id = COALESCE(so.external_id, lo.external_id)
+         ORDER BY s.observed_at DESC, s.id DESC LIMIT 1) sn ON TRUE
+ WHERE p.source_merchant_id = %(merchant_id)s AND p.category_id IS NOT NULL
+ GROUP BY 1, 2, 3, 4
+"""
 
 
 def report_source_id(
-    conn: psycopg.Connection, *, merchant_slug: str = "trendyol"
+    conn: psycopg.Connection,
+    *,
+    merchant_slug: str = "trendyol",
+    assume_proposed: bool = False,
 ) -> list[ReportRow]:
-    """YALNIZCA OKUR (karar 0288). Satir: kategorisiz urun icin `reason`; kategorili urun icin
-    `state='categorized'`, `reason` = kanitla uyum (same/existing_deeper/existing_coarser/differs),
-    `source` = urundeki mevcut yol, `target` = kanitin yolu."""
+    """YALNIZCA OKUR (karar 0288, 0289).
+
+    Kategorisiz urun: `reason` = cozum nedeni. Kategorili urun: `state = 'categorized'`,
+    `reason` = V5/insan kategorisi ile kaynak kanitinin iliskisi (same | v5_broader | v5_narrower |
+    conflict | ambiguous; kiyaslanamazsa cozum nedeni), `source` = urundeki mevcut yol,
+    `target` = kanitin yolu. `assume_proposed`: `oneri` esdegerleri "onaylanirsa" sayilir
+    (yalniz simulasyon; yazma yolunda ASLA kullanilmaz).
+    """
     _require_source_merchant(merchant_slug)
     merchant_id, _scope_name = _scope(conn, merchant_slug)
     index = SourceIdIndex.load(conn, active_scopes(conn))
     out: list[ReportRow] = []
     with conn.cursor() as cur:
         cur.execute(REPORT_SOURCE_ID_NULL, {"merchant_id": merchant_id, "source": SOURCE})
-        for state, ext_id, n in cur.fetchall():
-            resolution = index.resolve(None if ext_id is None else int(ext_id))
-            out.append(ReportRow(str(state), resolution.reason, resolution.path, "", int(n)))
+        for state, ext_id, gender, web_gender, n in cur.fetchall():
+            resolution = index.resolve(
+                None if ext_id is None else int(ext_id),
+                gender=gender,
+                web_gender=web_gender,
+                include_proposed=assume_proposed,
+            )
+            out.append(
+                ReportRow(
+                    str(state),
+                    resolution.reason,
+                    resolution.path,
+                    "",
+                    int(n),
+                    resolution.node_ext_id,
+                    resolution.state,
+                    resolution.relation,
+                )
+            )
         cur.execute(REPORT_SOURCE_ID_SET, {"merchant_id": merchant_id, "source": SOURCE})
-        for existing, ext_id, n in cur.fetchall():
-            resolution = index.resolve(int(ext_id))
+        for existing, ext_id, gender, web_gender, n in cur.fetchall():
+            resolution = index.resolve(
+                int(ext_id), gender=gender, web_gender=web_gender, include_proposed=assume_proposed
+            )
+            relation = (
+                index.relate(str(existing), resolution)
+                if resolution.path is not None
+                else resolution.reason
+            )
             out.append(
                 ReportRow(
                     "categorized",
-                    index.agrees(str(existing), resolution)
-                    if resolution.path is not None
-                    else resolution.reason,
+                    relation,
                     resolution.path,
                     str(existing),
                     int(n),
+                    resolution.node_ext_id,
+                    resolution.state,
+                    resolution.relation,
                 )
             )
     conn.rollback()

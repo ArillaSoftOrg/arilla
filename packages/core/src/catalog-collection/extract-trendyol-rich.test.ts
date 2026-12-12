@@ -4,6 +4,7 @@ import {
   categoryChain,
   descriptionToText,
   extractTrendyolRich,
+  parseTrendyolRich,
   RICH_SOURCE_PATHS,
   richAttributes,
   richVariants,
@@ -17,6 +18,7 @@ const jean = {
   productCode: "0057U00090",
   productGroupId: 868851696,
   hasHtmlContent: true,
+  gender: { id: 2, name: "Erkek" },
   brand: { id: 502, name: "Levi's" },
   webBrand: { id: 289, name: "Levi's", url: "/levi-s-x-b289" },
   category: { id: 1186, name: "Jeans", hierarchy: "Giyim/Alt Giyim/Jeans" },
@@ -126,6 +128,51 @@ describe("trendyol rich extraction (decision 0286)", () => {
     // Gecersiz kontrol basamagi: ham barkod korunur, GTIN sayilmaz.
     expect(variants[2]).toMatchObject({ barcodeRaw: "123456789013", gtin: null });
     expect(JSON.stringify(variants)).not.toContain("price");
+  });
+
+  it("keeps the RAW gender and web gender names, never trusting the id alone (decision 0289)", () => {
+    expect(extractTrendyolRich(jean, null)).toMatchObject({
+      gender: { id: 2, name: "Erkek" },
+      webGender: null,
+    });
+    // Gozlem: cinsiyetsiz urunde (telefon/laptop) ad BOS, kimlik yine 1.
+    expect(extractTrendyolRich({ ...jean, gender: { id: 1, name: "" } }, null).gender).toEqual({
+      id: 1,
+      name: "",
+    });
+    // Cocuk urun: gender Kadin kalir, yas grubu webGender'dadir.
+    const child = extractTrendyolRich(
+      { ...jean, gender: { id: 1, name: "Kadın" }, webGender: { id: 3, name: "Çocuk" } },
+      null,
+    );
+    expect(child.gender).toEqual({ id: 1, name: "Kadın" });
+    expect(child.webGender).toEqual({ id: 3, name: "Çocuk" });
+    // Alan yok ya da bozuk: null (uydurma yok).
+    expect(extractTrendyolRich({ ...jean, gender: undefined }, null).gender).toBeNull();
+    expect(extractTrendyolRich({ ...jean, gender: { id: "x", name: 5 } }, null).gender).toBeNull();
+    expect(extractTrendyolRich({ ...jean, gender: { name: "Kadın" } }, null).gender).toEqual({
+      id: null,
+      name: "Kadın",
+    });
+  });
+
+  it("round-trips gender through the server-side validator and drops oversized names", () => {
+    const rich = extractTrendyolRich(
+      { ...jean, webGender: { id: 3, name: "Çocuk" } },
+      "<p>Yirmi karakterden uzun bir satıcı açıklaması metni.</p>",
+    );
+    const parsed = parseTrendyolRich(JSON.parse(JSON.stringify(rich)));
+    expect(parsed?.gender).toEqual({ id: 2, name: "Erkek" });
+    expect(parsed?.webGender).toEqual({ id: 3, name: "Çocuk" });
+    // Eski eklenti yuklemesi (alan yok): gecerli, cinsiyet yok.
+    const legacy = JSON.parse(JSON.stringify(rich));
+    legacy.gender = undefined;
+    legacy.webGender = undefined;
+    expect(parseTrendyolRich(legacy)).toMatchObject({ gender: null, webGender: null });
+    // Uzun ad kirpilir (40), davranisi bozmaz.
+    const long = JSON.parse(JSON.stringify(rich));
+    long.gender = { id: 1, name: "K".repeat(100) };
+    expect(parseTrendyolRich(long)?.gender?.name).toHaveLength(40);
   });
 
   it("validates GS1 check digits", () => {

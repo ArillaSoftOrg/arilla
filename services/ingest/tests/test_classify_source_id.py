@@ -227,7 +227,8 @@ def test_kapali_dalda_kimlik_yazilmaz_ve_neden_sayilir(world) -> None:
     _snapshot(world, ext, JEAN_LEAF_EXT)
     counts = _apply()
     assert counts.category_set == 0
-    assert counts.reasons[sid.CLOSED] + counts.reasons[sid.ROOT_ONLY] == 1
+    # Cinsiyeti bilinmeyen giyim: esdeger tablosu karar vermez (undecided), kapali dala da yazilmaz.
+    assert counts.reasons[sid.UNDECIDED] + counts.reasons[sid.CLOSED] == 1
     assert _category_of(pid)[0] is None
 
 
@@ -241,7 +242,7 @@ def test_mevcut_kategori_ezilmez_ve_raporda_uyum_gorulur(world) -> None:
         rows = pa.report_source_id(conn, merchant_slug="trendyol")
     agree = {r.reason: r.products for r in rows if r.state == "categorized"}
     # Mevcut daha ozel (cep-telefonu), kanit atada (elektronik/telefon): ayni dal.
-    assert agree.get("existing_deeper") == 1
+    assert agree.get("v5_narrower") == 1
 
 
 def test_kimliksiz_liste_karti_ve_agacta_olmayan_kimlik_yazilmaz(world) -> None:

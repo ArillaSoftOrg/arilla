@@ -128,7 +128,8 @@ describe("Trendyol toplama servisi - entegrasyon (karar 0118)", () => {
       // Karar 0286: zengin bilgi yalniz urun sayfalarindan, ayri anlik goruntu tablosuna.
       const snaps = await c.query(
         `SELECT external_id, source, extractor_version, content_hash, description_text,
-                description_hash, category_id_path, jsonb_typeof(attributes) AS attrs,
+                description_hash, category_id_path, gender_label, web_gender_label,
+                jsonb_typeof(attributes) AS attrs,
                 jsonb_typeof(consistency_flags) AS flags
            FROM source_product_snapshot WHERE run_id = $1 ORDER BY external_id`,
         [run.id],
@@ -142,6 +143,9 @@ describe("Trendyol toplama servisi - entegrasyon (karar 0118)", () => {
         flags: "array",
       });
       expect(samba.description_text).toContain("rahat kalıp");
+      // Karar 0289: kayitli ornekte gender yok -> NULL (uydurma yok); kolonlar mevcut.
+      expect(samba.gender_label).toBeNull();
+      expect(samba.web_gender_label).toBeNull();
       expect(samba.content_hash).toMatch(/^[0-9a-f]{64}$/);
       expect(samba.description_hash).toMatch(/^[0-9a-f]{64}$/);
       // Anlik goruntu degistirilemez (uygulama rolu UPDATE/DELETE yapamaz) ve satici alani tasimaz.

@@ -223,3 +223,4 @@ DETACH edilir.
 | `0139_product_title_type.sql` | Cevrimdisi baslik turu denetimi (karar 0261): `product_title_type` (product_id PK, product_type, product_role main/part/accessory/other, type_confidence, model_version, title_hash). Yalnizca yeni tablo; `product` degismez. |
 | `0140_chat_research.sql` | Sohbet ici arastirma kosusu, olaylari ve gunluk harcama defteri (0273) |
 | `0142_source_product_snapshot.sql` | Izinli zengin urun bilgisi anlik goruntusu (karar 0286): `source_product_snapshot` (kosu basina bir satir; kategori kimlik zinciri, marka kimlikleri, ozellik/varyant satirlari, satici aciklamasi, celiski bayraklari). Yeni tablo, yalnizca ekleme (UPDATE/DELETE uygulama rolunden kaldirildi) |
+| `0143_snapshot_gender.sql` | Snapshot'a HAM cinsiyet / hedef kitle (karar 0289): `gender_id/label`, `web_gender_id/label` (NULL olabilir; Trendyol `product.gender`/`webGender`, anlam yorumu siniflandirmada). Yalnizca ekleme |
