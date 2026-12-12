@@ -52,6 +52,7 @@ export function capturePage(
   href: string,
   now: Date,
   captureId: string,
+  extras?: { descriptionHtml?: string | null },
 ): CapturedPage {
   const capturedAt = now.toISOString();
   // Sorgu ve parca saklanmaz (arama terimi, takip/oturum parametreleri): yalniz koken + yol.
@@ -61,7 +62,7 @@ export function capturePage(
     url,
     capturedAt,
     // Taninmayan koken Trendyol cikaricisina duser; o da `unknown` doner.
-    page: (adapterForUrl(url) ?? trendyolAdapter).extractPage(doc, url, capturedAt),
+    page: (adapterForUrl(url) ?? trendyolAdapter).extractPage(doc, url, capturedAt, extras),
   };
 }
 
@@ -207,6 +208,7 @@ function toRecord(item: TrendyolIntakeItem): Record<string, unknown> {
     variantLabel: item.variantLabel,
     sourcePage: item.sourcePage,
     sourceObservedAt: item.sourceObservedAt,
+    ...(item.rich ? { rich: item.rich } : {}),
   };
 }
 

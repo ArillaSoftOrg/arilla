@@ -62,6 +62,8 @@ export interface SiteAdapter {
     doc: Parameters<typeof collectTrendyolPageInputs>[0],
     url: string,
     observedAt: string,
+    /** Karar 0285: yalniz Trendyol; DOM'daki satici aciklamasi HTML'i. Digerleri yok sayar. */
+    extras?: { descriptionHtml?: string | null },
   ): TrendyolExtractedPage;
 }
 
@@ -73,8 +75,11 @@ export const trendyolAdapter: SiteAdapter = {
   listingPath: isTrendyolListingPath,
   pageParam: "pi",
   searchPaths: ["/sr"],
-  extractPage: (doc, url, observedAt) =>
-    extractTrendyolPage(collectTrendyolPageInputs(doc, url, observedAt)),
+  extractPage: (doc, url, observedAt, extras) =>
+    extractTrendyolPage({
+      ...collectTrendyolPageInputs(doc, url, observedAt),
+      descriptionHtml: extras?.descriptionHtml ?? null,
+    }),
 };
 
 export const n11Adapter: SiteAdapter = {
