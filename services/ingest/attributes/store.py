@@ -29,26 +29,26 @@ SELECT DISTINCT ON (s.external_id) s.external_id, s.category_name_path, s.attrib
  LIMIT %(limit)s
 """
 
+#: Anlik goruntu SURER (urun tablosu taranmaz): her kaynak urunun EN YENI snapshot'i, sonra YALNIZ
+#: kaynak teklifi o kimlik olan urun (`product.source_offer_id` -> `offer(merchant, external_id)`,
+#: ikisi de benzersiz). Baska magazanin teklifi ya da "ilk teklif" yedegi KULLANILMAZ: ozellikler
+#: yanlis urune baglanmaz. `s.id` ile sayfalanir; baglanamayan snapshot `product_id` NULL doner.
 SELECT_APPLY = """
-SELECT p.id, sn.id, sn.observed_at, sn.category_name_path, sn.attributes
-  FROM product p
-  LEFT JOIN offer so ON so.id = p.source_offer_id
-  LEFT JOIN LATERAL (
-        SELECT o.external_id
-          FROM offer o
-         WHERE p.source_offer_id IS NULL AND o.product_id = p.id
-         ORDER BY o.id
-         LIMIT 1) lo ON TRUE
-  JOIN LATERAL (
-        SELECT s.id, s.observed_at, s.category_name_path, s.attributes
-          FROM source_product_snapshot s
-         WHERE s.source = %(source)s AND s.external_id = COALESCE(so.external_id, lo.external_id)
-         ORDER BY s.observed_at DESC, s.id DESC
-         LIMIT 1) sn ON TRUE
- WHERE p.id > %(after)s
-   AND p.source_merchant_id = %(merchant_id)s
- ORDER BY p.id
- LIMIT %(limit)s
+SELECT s.id, s.observed_at, s.category_name_path, s.attributes, p.id
+  FROM source_product_snapshot s
+  LEFT JOIN offer o ON o.merchant_id = %(merchant_id)s AND o.external_id = s.external_id
+  LEFT JOIN product p ON p.source_offer_id = o.id AND p.source_merchant_id = %(merchant_id)s
+ WHERE s.id IN (
+        SELECT c.id
+          FROM source_product_snapshot c
+         WHERE c.source = %(source)s AND c.id > %(after)s
+           AND NOT EXISTS (
+                SELECT 1 FROM source_product_snapshot n
+                 WHERE n.source = c.source AND n.external_id = c.external_id
+                   AND (n.observed_at, n.id) > (c.observed_at, c.id))
+         ORDER BY c.id
+         LIMIT %(limit)s)
+ ORDER BY s.id
 """
 
 UPSERT_DEFINITION = """
@@ -167,6 +167,8 @@ def sync_definitions(conn: psycopg.Connection, vocab: dict[str, VocabKey]) -> No
 
 @dataclass
 class ApplyCounts:
+    snapshots: int = 0  # incelenen (urun basina en yeni) snapshot
+    unbound: int = 0  # kaynak teklifi/urunu bulunamayan snapshot (yazilmaz)
     products: int = 0
     written: int = 0
     deleted_stale: int = 0
@@ -181,8 +183,10 @@ def apply_attributes(
     after_id: int = 0,
     batch_size: int = 200,
 ) -> ApplyCounts:
-    """En fazla `limit` urun icin yazar. Yalniz `onayli` esleme satirlari ve kategoriye uygun,
-    birim korumasindan gecen degerler yazilir; once sozluk tablosu esitlenir."""
+    """En fazla `limit` snapshot (= urun) icin yazar; `after_id` snapshot kimligidir.
+
+    Yalniz `onayli` esleme satirlari ve kategoriye uygun, birim korumasindan gecen degerler yazilir;
+    once sozluk tablosu esitlenir."""
     if merchant_slug != SOURCE:
         raise ValueError(f"yalniz {SOURCE} (verilen: {merchant_slug})")
     if limit < 1:
@@ -198,8 +202,8 @@ def apply_attributes(
         merchant_id = int(found[0])
     sync_definitions(conn, vocab)
     after = after_id
-    while counts.products < limit:
-        take = min(batch_size, limit - counts.products)
+    while counts.snapshots < limit:
+        take = min(batch_size, limit - counts.snapshots)
         with conn.cursor() as cur:
             cur.execute(
                 SELECT_APPLY,
@@ -208,8 +212,12 @@ def apply_attributes(
             rows = cur.fetchall()
         if not rows:
             break
-        for product_id, snapshot_id, observed_at, path, attributes in rows:
-            after = int(product_id)
+        for snapshot_id, observed_at, path, attributes, product_id in rows:
+            after = int(snapshot_id)
+            counts.snapshots += 1
+            if product_id is None:
+                counts.unbound += 1
+                continue
             result = norm.normalize_attributes(
                 list(attributes or []), " > ".join(path or []), vocab, key_map
             )

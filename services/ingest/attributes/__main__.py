@@ -2,7 +2,7 @@
 
 python -m attributes report [--limit 5000] [--assume-proposed] [--top 30] [--file ornek.tsv]
                             # YALNIZCA OKUR: kapsam, esleme bekleyenler, sorunlu degerler
-python -m attributes apply  --confirm [--merchant trendyol] [--limit 500] [--after-id N]
+python -m attributes apply  --confirm [--merchant trendyol] [--limit 500] [--after-id SNAPSHOT_ID]
                             # kucuk ve acik yazma; toplu geri doldurma yoktur
 python -m attributes undo   --confirm --normalizer-version N [--map-version M]
 """
@@ -53,7 +53,7 @@ def main(argv: list[str] | None = None) -> int:
     p_apply.add_argument("--confirm", action="store_true")
     p_apply.add_argument("--merchant", default=store.SOURCE)
     p_apply.add_argument("--limit", type=int, default=store.DEFAULT_LIMIT)
-    p_apply.add_argument("--after-id", type=int, default=0)
+    p_apply.add_argument("--after-id", type=int, default=0, help="snapshot kimligi")
     p_undo = sub.add_parser("undo", help="normalizer surumune gore siler")
     p_undo.add_argument("--confirm", action="store_true")
     p_undo.add_argument("--normalizer-version", type=int, required=True)
@@ -82,7 +82,8 @@ def main(argv: list[str] | None = None) -> int:
                 conn, merchant_slug=args.merchant, limit=args.limit, after_id=args.after_id
             )
         print(
-            f"urun {counts.products}; yazilan/guncellenen {counts.written}; "
+            f"snapshot {counts.snapshots} (baglanamayan {counts.unbound}); urun {counts.products}; "
+            f"yazilan/guncellenen {counts.written}; "
             f"bayat silinen {counts.deleted_stale}; durumlar {dict(counts.statuses)}"
         )
         return 0
