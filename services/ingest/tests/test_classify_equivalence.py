@@ -67,11 +67,13 @@ def test_tum_ikinci_seviye_dugumler_kararlidir_ve_insan_onayi_olmadan_yazilmaz()
     rows = sid.load_equivalences()
     depth2 = [n["id"] for n in _tree() if n["depth"] == 2]
     assert [i for i in depth2 if i not in rows] == []
-    # `onayli` yalniz 0153'te zaten onayli (exact_name) eslemeler: baska HICBIR satir yazilamaz.
-    assert {r.path for r in rows.values() if r.state == "onayli"} == {
-        "Elektronik > Giyilebilir Teknoloji",
-        "Elektronik > Telefon",
-    }
+    # 12 Aralik 2026 insan onayi: yalniz same | broader | branch satirlari `onayli`dir;
+    # belirsiz (ambiguous) ve incelemedeki satirlar ASLA yazilabilir olmaz.
+    for row in rows.values():
+        if row.relation in ("same", "broader", "branch"):
+            assert row.state == "onayli", row.path
+        else:
+            assert row.state != "onayli", row.path
 
 
 def test_elektrikli_ev_aletleri_ve_beyaz_esya_ev_yasam_dalina_gider() -> None:
@@ -211,7 +213,8 @@ def test_onayli_esdeger_yalniz_kategorisiz_urune_yazilir_ve_koken_izlenir(world)
     unapproved, ext3 = _product(world, "eq-furniture")
     _snapshot(world, ext1, 5473)
     _snapshot(world, ext2, 5473)
-    _snapshot(world, ext3, 2422)  # Koltuk Takimi: satir hala 'oneri'
+    approved[2422] = replace(approved[2422], state="oneri")  # onaysiz satir simulasyonu
+    _snapshot(world, ext3, 2422)  # Koltuk Takimi: onaysiz oneri
     counts = _apply(equivalences=approved)
     assert counts.category_set == 1
     path, detail, version = _category_of(empty)
@@ -241,9 +244,9 @@ def test_rapor_onay_listesini_ve_simulasyonu_gosterir(world) -> None:  # noqa: F
     with psycopg.connect(database_url("DATABASE_URL_OWNER")) as conn:
         today = pa.report_source_id(conn, merchant_slug="trendyol")
         assumed = pa.report_source_id(conn, merchant_slug="trendyol", assume_proposed=True)
-    # Onaysiz: oneri var, belirsiz; onaylanirsa V5 (`moda`) daha genel kalir -> inceltme adayi.
+    # Onayli satir: V5 (`moda`) daha genel kalir -> inceltme adayi.
     assert any(
-        r.state == "categorized" and r.reason == "v5_broader" and r.eq_state == "oneri"
+        r.state == "categorized" and r.reason == "v5_broader" and r.eq_state == "onayli"
         for r in today
     )
     assert any(

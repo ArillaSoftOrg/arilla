@@ -88,3 +88,10 @@ Bir satırı onaylamak = dosyada `state`'i `onayli`ye çevirmek (PR/inceleme). K
 - `gender.id`'ye güvenmek (cinsiyetsiz ürünlerde de 1).
 - Eşdeğerleri `external_category_map`'i güncelleyerek yapmak (kimlik eşlemesi ve oluşturulmuş düğümleri bozar; veri dosyası
   geri alınabilir ve incelenebilir).
+
+## Güncelleme (12 Aralık 2026): insan onayı
+
+Sahip, `same`, `broader` ve `branch` ilişkili 87 `oneri` satırını onayladı; bunlar `onayli` oldu
+(toplam 89). 8 `oneri/ambiguous` ve 32 `inceleme/ambiguous` satırı insan kararında kalır; belirsiz
+satır hiçbir zaman yazılabilir olmaz. Bu değişiklik yalnızca tabloyu açar: kategori yazımı hâlâ
+`parents-apply --by-source-id` ile ayrı, açık bir adımdır; bu PR üretimde kategori yazmaz.
