@@ -97,6 +97,8 @@ export function ChatThread({
 }) {
   // Bütün arama ve link blokları ürünleriyle açık kalır (karar 0252). Sekme, internet araması
   // ve takip hedefleri yalnız en son blokta.
+  // Karar 0291: kendisinden sonra yeni kullanıcı mesajı gelen ürün ızgaraları kompakt başlar.
+  const lastUserSeq = messages.filter((m) => m.role === "user").at(-1)?.seq ?? 0;
   const latestSearch = messages.filter((m) => m.role === "assistant" && m.kind === "search").at(-1);
   const latestLinkSeq = messages
     .filter((m) => m.role === "assistant" && m.kind === "notice" && m.link)
@@ -169,6 +171,7 @@ export function ChatThread({
                       messageSeq={message.seq}
                       sort={sort}
                       archived={!latest}
+                      compact={lastUserSeq > message.seq}
                       helpful={message.kind === "search" ? message.helpful : null}
                       explanationHelpful={
                         message.kind === "search" ? (message.explanationHelpful ?? null) : null

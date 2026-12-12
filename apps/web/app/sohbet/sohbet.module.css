@@ -472,7 +472,7 @@ a.tabActive:hover {
   list-style: none;
 }
 
-@media (min-width: 720px) {
+@media (min-width: 800px) {
   .answerCardList {
     grid-template-columns: repeat(auto-fill, minmax(9rem, 11rem));
   }
@@ -1096,6 +1096,137 @@ a.tabActive:hover {
 .followUpChip:disabled {
   cursor: default;
   opacity: 0.6;
+}
+/* Karar 0291: önceki yanıtların kompakt ürün önizlemesi. Sütun sayısı konteyner genişliğinden:
+   ≥800px 8, ≥520px 6, altı 4 sütun; iki satır. "+N" kaplaması kapasiteye göre sunucuda hazırdır. */
+.compact {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.compactGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: start;
+}
+
+.compactGrid:focus-visible,
+.compactCaption:focus-visible,
+.compactCollapse:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.compactTile {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.compactImage {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+
+.compactMore {
+  display: none;
+  position: absolute;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+  background: var(--media-scrim-strong);
+  color: var(--on-media);
+  font-size: var(--text-small);
+  font-weight: var(--font-weight-semibold);
+}
+
+.compactCaption {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-muted, var(--ink));
+  opacity: 0.75;
+  font: inherit;
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+
+.compactCaption:hover {
+  text-decoration: underline;
+}
+
+.compactOpen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.compactCollapse {
+  align-self: flex-start;
+  min-block-size: 2.5rem;
+  padding: var(--space-2) var(--space-4);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-small);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.compactCollapse:hover {
+  background: var(--surface-hover);
+}
+
+/* Mobil (<520px): 4 sütun x 2 satır = 8 hücre */
+@container (max-width: 519.98px) {
+  .compactTile[data-cell="7"] > .compactMore[data-capacity="8"] {
+    display: flex;
+  }
+  .compactTile[data-cap8] {
+    display: none;
+  }
+}
+
+/* Tablet (520-799px): 6 sütun x 2 satır = 12 hücre */
+@container (min-width: 520px) {
+  .compactGrid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+@container (min-width: 520px) and (max-width: 799.98px) {
+  .compactTile[data-cell="11"] > .compactMore[data-capacity="12"] {
+    display: flex;
+  }
+  .compactTile[data-cap12] {
+    display: none;
+  }
+}
+
+/* Masaüstü (≥800px): 8 sütun x 2 satır = 16 hücre */
+@container (min-width: 800px) {
+  .compactGrid {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+  .compactTile[data-cell="15"] > .compactMore[data-capacity="16"] {
+    display: flex;
+  }
 }
 
 /* Canli arastirma cizelgesi (CHAT_RESEARCH_TIMELINE): dikey, kompakt; yalniz mevcut belirecler. */

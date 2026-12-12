@@ -264,18 +264,26 @@ describe.skipIf(!CHROME)("sohbet blok düzeni v2 (gerçek Chrome)", () => {
     });
   }
 
-  it("eski arama bloğu açma düğmesi olmadan ürünleriyle açık kalır (karar 0249)", async () => {
+  it("eski arama bloğu kompakt önizleme olarak gelir, açılıp küçülür (karar 0291)", async () => {
     const id = await twoSearchConversation();
     await page.setViewport({ width: 390, height: 800 });
     await open(`/sohbet/${id}`);
 
-    // En yeni blok ürünsüz: görünen kartlar eski bloğundur (ilk 6, devamı düğmeyle).
-    expect(await cardCount()).toBe(6);
+    // Yeni kullanıcı mesajından sonra eski blok: tam kart yok, kompakt grup var.
+    expect(await cardCount()).toBe(0);
     expect(
-      await page.evaluate<boolean>(
-        "[...document.querySelectorAll('a')].some((a) => a.textContent.trim().startsWith('Sonuçları'))",
-      ),
-    ).toBe(false);
+      await page.evaluate<boolean>("document.querySelector('[data-compact-trigger]') !== null"),
+    ).toBe(true);
+    // Açınca eski blok tam ızgara (ilk 6 kart, devamı düğmeyle); küçültünce kompakt döner.
+    await page.evaluate("document.querySelector('[data-compact-trigger]').click()");
+    await until(async () => (await cardCount()) === 6, "eski blok açıldı");
+    expect(await buttonByText("Sonuçları küçült")).toBe(true);
+    await until(
+      async () =>
+        page.evaluate<boolean>("document.querySelector('[data-compact-trigger]') !== null"),
+      "tekrar kompakt",
+    );
+    expect(await cardCount()).toBe(0);
   });
 });
 
