@@ -33,90 +33,52 @@ tamamı anlamını yitirir.
 
 ## Değişmez kurallar
 
-1. **İstek yolunda model çağrısı yok.** Sekiz istisna var:
-   - Kullanıcının yüklediği görselin embedding'i. `EmbeddingService`
-     arkasından geçer ve görsel hash'i ile cache'lenir.
-   - Arama turu anlık sorgu yorumu (ana sayfada `/?q=`, eski `/ara`; karar 0062, 0171, 0176, 0204): yalnızca `GEMINI_REALTIME_ENABLED`
-     açıkken, metin süzgecinden geçen sorgu için, kısa zaman aşımıyla, günlük
-     tavanla; sonuç `query_interpretation`'a yazılır ve yeniden kullanılır,
-     hata deterministik aramaya düşer, model ürün/fiyat üretmez.
-     Karar 0210 (`QUERY_INTENT_V2_ALT_TERMS`, varsayılan kapalı): aynı tek IntentV2 çağrısının
-     şemasına en fazla 3 doğrulanmış alternatif arama terimi eklenir (ek çağrı yok); yalnız
-     metin kapısının slotlarına eş anlamlı olarak girer, sıralamaya/vektöre/filtreye karışmaz,
-     orijinal sorgu aynen kalır, hata ya da eksik alanda eski davranış.
-   - Konuşmalı keşif (ana sayfada `/?s=<id>`, karar 0074, 0204): oturumlu kullanıcının kendi mesajı
-     başına tek Gemini çağrısı; `ChatInterpreter` arkasında, katı şemalı,
-     `CHAT_DISCOVERY_ENABLED=true` bayrağıyla (varsayılan kapalı), her çağrı
-     `api_usage`'a yazılır, kullanıcı başına saatlik tavanı vardır ve arama turu
-     bütçesinden ayrıdır; model yalnızca niyet çıkarır — ürün, fiyat, SQL üretmez.
-     Karar 0203 (`CHAT_RESULT_ANSWER`, varsayılan kapalı, kullanıcı izin listesiyle
-     pilot) bu cümleyi tek noktada genişletir: kullanıcı gösterilen sonuçlar hakkında
-     soru sorduğunda AYNI tek çağrının girdisine o turda katalogdan okunan en çok 8
-     ürünün doğrulanmış alanları (başlık, marka, mağaza, fiyat, teklif sayısı) eklenebilir;
-     model bu gerçeklerden, her paragrafı sunucuda doğrulanan alıntıyla (delil) desteklenen
-     kısa bir cevap yazabilir. Ürün, fiyat, teknik özellik ya da performans/kalite iddiası
-     üretmez; doğrulanamayan cevap atılıp modelsiz özete düşülür; ek çağrı yoktur, cevap
-     sohbet mesajı olarak saklanır (kural 3).
-     Karar 0234 (`CHAT_ANALYSIS`, varsayılan kapalı) bu istisnayı mesaj başına EN FAZLA
-     İKİ çağrıya çıkarır: ikincisi (`api_usage.operation = chat_analysis`, ayrı günlük ve
-     kullanıcı başına saatlik tavan) yalnızca turun hazır sonuç snapshot'ının ilk ≤8
-     ürününün doğrulanmış alanları üzerinde değerlendirmedir; sonuçlar gösterildikten
-     SONRA arka planda çalışır (ürünler beklemez), her paragrafı 0203 doğrulayıcısından
-     geçer, geçmeyen gösterilmez ve snapshot satırı olarak saklanır (kural 3). Tur başına
-     iki çağrı tavanı `chat_turn.model_calls` ile atomik tutulur; filtre/sıralama
-     aksiyonlarında analiz yoktur. Model yine ürün, fiyat ya da kimlik üretmez.
-   - Sohbet görsel eki (karar 0078, 0091): sohbet mesajına (ilk mesaj ya da
-     sohbet içi sonraki mesaj) eklenen, önceden işlenmiş (≤512 px, EXIF'siz)
-     görsel, aynı tek Gemini çağrısına çok kipli girdi olarak eklenir; yalnızca
-     `CHAT_IMAGE_ENABLED=true` ile (varsayılan kapalı). Görsel normal mesajın
-     ekidir, ayrı bir akış değildir. Takip turlarında görselin kendisi değil,
-     saklanan yapılandırılmış özeti kullanılır; yalnızca özet yoksa ya da mesaj
-     görsele açıkça atıf yapıyorsa görsel yeniden eklenir (tur başına yine tek
-     çağrı). Model yine yalnızca niyet çıkarır; görselden ürün/fiyat üretmez.
-   - Sohbette ürün linki tercihi (karar 0090): sohbet mesajındaki link
-     modele ASLA gitmez; link modelsiz, mevcut link kuyruğuyla çözülür. Yalnızca
-     `CHAT_LINK_ENABLED` ve `CHAT_LINK_INTERPRET_ENABLED` açıkken, deterministik
-     ayrıştırmanın çözemediği "daha spor" gibi tercih metni için, URL'si ayıklanmış
-     kullanıcı metniyle, 0074'ün aynı tek çağrı/`api_usage`/tavan hattından. Üçüncü
-     taraf sayfa metni, başlığı ya da görseli modele gitmez; model yalnızca
-     lexicon'la doğrulanan tercih alanları üretir — ürün, fiyat, stok, satıcı değil.
-   - İnternet ürün araması (karar 0102): arama turu (`/?q=`), sohbet ve link araması (`/sohbet/link`; eski `/ara*`, karar 0176)
-     sonuç sayfası başına en fazla bir Gemini çağrısı (Google Search grounding
-     + URL Context); `WEB_SEARCH_ENABLED=true` bayrağıyla (varsayılan kapalı;
-     üretimde ayrıca `WEB_SEARCH_LEGAL_APPROVED=true` gerekir), `GeminiWebGrounding`
-     arkasında, metin süzgecinden geçen sorgu için (kullanıcı görseli ve kişisel
-     veri modele/aramaya gitmez), kısa zaman aşımıyla, günlük tavan, kişi başına
-     limit ve tek-uçuş kilidiyle; her çağrı `api_usage`'a yazılır, bütçesi diğer
-     Gemini akışlarından ayrıdır. Sonuçlar katalog verisi DEĞİLDİR: veritabanına
-     yazılmaz, önbelleğe alınmaz (Google şartları); yalnızca `api_usage` izi kalır.
-     Sonuçlar katalog kartlarıyla aynı ızgarada, aynı kartla gösterilir ve Google Search
-     Suggestions ile birlikte, değiştirilmeden gösterilir (karar 0106). Model ürün ve fiyat
-     "bulur" ama gösterilen her bağlantı ve fiyat doğrulama süzgecinden geçer;
-     doğrulanamayan fiyat gösterilmez. Hata/kapalı bayrak: veritabanı sonuçları
-     aynen kalır.
-   - Anlamsal arama sorgu vektörü (karar 0178): yalnızca `SEMANTIC_SEARCH_MODE=shadow` iken
-     (varsayılan `off`), ana sayfadaki (`/?q=`, `/?s=`) arama sonucu kullanıcıya döndükten SONRA arka planda,
-     beklenmeden; sorgu başına en fazla bir Jina (`jina-embeddings-v3`, `retrieval.query`) çağrısı,
-     kısa zaman aşımı, tek deneme, süreç önbelleği, günlük tavan, aynı anda en fazla iki ölçüm.
-     Metin süzgecinden (`queryContentIneligibility`) geçmeyen sorgu sağlayıcıya gitmez. Her çağrı
-     `api_usage`'a yazılır. Gölge modda sonuç DEĞİŞMEZ; yalnızca sayısal ölçüler
-     (`semantic_shadow_event`) saklanır, sorgu metni ve özeti saklanmaz. Model ürün/fiyat üretmez;
-     benzerlik ürün kimliği kanıtı değildir.
-   - Anlamsal metin araması (karar 0178, 0190): sorgu metninin embedding'i, yalnızca
-     `SEMANTIC_SEARCH_MODE` `shadow` (sonuç değişmez, arka planda ölçü) ya da `on` iken
-     (varsayılan kapalı), KVKK süzgecinden geçen sorgu için, kısa zaman aşımıyla, günlük tavanla,
-     sağlayıcı sağlık devresiyle; her çağrı `api_usage`'a yazılır. `on` yalnızca hazır ve model
-     uyumlu indeks varken sonuca karışır; metin sonucu düşmez, her hata metin aramasına düşer.
-   - Sohbet içi araştırma koşusu (karar 0273): yalnızca `CHAT_RESEARCH` açıkken (varsayılan kapalı;
-     üretimde ayrıca `RESEARCH_LEGAL_APPROVED=true`), kullanıcı mesajının yanıtından sonra arka planda;
-     koşu başına en fazla 18 Gemini çağrısı ve 2 arama turu, günlük harcama tavanıyla, her çağrı
-     `api_usage`'a yazılır. Arama servisine yalnız kişisel veri süzgecinden geçen ürün sorgusu gider.
-     Üçüncü taraf sayfa metni modele YALNIZ bu koşuda, güvenilmeyen veri olarak gider ve saklanmaz.
-     Gösterilen her bilgi kaynakta doğrulanmış bir alıntıya dayanır; model katalog ürünü ve TL fiyatı üretmez.
-     Karar 0275: aynı bayrakla, araştırma konusu açık ya da soru biçimindeki mesajda, yorum çağrısına
-     EK olarak yanıttan ÖNCE tek bir yönlendirici çağrısı (soru / araştırma / düz arama kararı ve plan);
-     girdisi sohbet metni, koşullar ve gösterilen ürün başlıklarıdır, ad ve kimlik gitmez; 15 sn
-     sınırı, aynı günlük tavan, `api_usage`; hata olursa tur eski yoldan sürer.
+1. **İstek yolunda model çağrısı yok.** Yalnızca aşağıdaki istisnalar vardır.
+   Hepsinde ortak kurallar: bayrakla açılır (varsayılan kapalı), her çağrı
+   `api_usage`'a yazılır, kısa zaman aşımı + günlük tavan vardır, hata
+   deterministik/veritabanı sonucuna düşer, model ürün/fiyat/SQL/kimlik üretmez (yalnızca
+   niyet çıkarır ya da doğrulanmış gerçekleri özetler), kullanıcı girdisi önce
+   metin/KVKK süzgecinden geçer. Ayrıntı ve bayrak adları ilgili kararda (`docs/decisions/`):
+   - Yüklenen görselin embedding'i: `EmbeddingService` arkasında, görsel hash'i ile cache'li.
+   - Arama turu anlık sorgu yorumu (ana sayfada `/?q=`; karar 0062, 0171, 0176, 0204):
+     `GEMINI_REALTIME_ENABLED`; sonuç `query_interpretation`'a yazılır ve yeniden kullanılır.
+     Karar 0210 (`QUERY_INTENT_V2_ALT_TERMS`): aynı tek çağrıya en fazla 3 doğrulanmış
+     alternatif terim eklenir (ek çağrı yok); sıralamaya/vektöre/filtreye karışmaz.
+   - Konuşmalı keşif (`/?s=<id>`; karar 0074, 0204): `CHAT_DISCOVERY_ENABLED`; oturumlu
+     kullanıcının mesajı başına tek Gemini çağrısı, `ChatInterpreter` arkasında, katı şemalı,
+     kullanıcı başına saatlik tavan. Bu çağrıya iki genişleme bağlıdır:
+     * Karar 0203 (`CHAT_RESULT_ANSWER`): aynı çağrıya turda okunan en çok 8 ürünün doğrulanmış
+       alanları (başlık, marka, mağaza, fiyat, teklif sayısı) eklenebilir; her paragraf sunucuda
+       alıntıyla (delil) doğrulanır, doğrulanamayan cevap atılıp modelsiz özete düşülür; ek çağrı
+       yok; teknik özellik/performans/kalite iddiası yok; cevap sohbet mesajı olarak saklanır (kural 3).
+     * Karar 0234 (`CHAT_ANALYSIS`): mesaj başına EN FAZLA İKİ çağrı; ikincisi
+       (`api_usage.operation = chat_analysis`, ayrı günlük ve saatlik tavan) sonuçlar gösterildikten
+       SONRA arka planda, snapshot'ın ilk ≤8 ürünü üzerinde; paragraf 0203 doğrulayıcısından
+       geçmezse gösterilmez; tavan `chat_turn.model_calls` ile atomik tutulur; filtre/sıralama
+       aksiyonlarında analiz yoktur.
+   - Sohbet görsel eki (karar 0078, 0091): `CHAT_IMAGE_ENABLED`; ≤512 px EXIF'siz görsel aynı
+     tek çağrıya girer, ayrı akış değildir; takip turlarında saklanan özet kullanılır.
+   - Sohbette ürün linki (karar 0090): link modele ASLA gitmez, modelsiz link kuyruğuyla
+     çözülür; yalnızca URL'si ayıklanmış tercih metni (`CHAT_LINK_ENABLED` +
+     `CHAT_LINK_INTERPRET_ENABLED`) modele gider. Üçüncü taraf sayfa metni/başlığı/görseli
+     modele gitmez.
+   - İnternet ürün araması (karar 0102, 0106): `WEB_SEARCH_ENABLED` (üretimde ayrıca
+     `WEB_SEARCH_LEGAL_APPROVED`); sonuç sayfası başına en fazla bir Gemini çağrısı (Google Search
+     grounding + URL Context), `GeminiWebGrounding` arkasında; kullanıcı görseli ve kişisel veri
+     gitmez. Sonuçlar katalog verisi DEĞİLDİR: kaydedilmez, önbelleğe alınmaz; doğrulanamayan
+     fiyat gösterilmez; Google Search Suggestions değiştirilmeden gösterilir.
+   - Anlamsal arama (karar 0178, 0190): `SEMANTIC_SEARCH_MODE` off|shadow|on (varsayılan off);
+     sorgu başına en fazla bir Jina çağrısı, tek deneme, sağlayıcı sağlık devresi. `shadow`: sonuç
+     kullanıcıya döndükten SONRA arka planda, sonuç DEĞİŞMEZ, yalnızca sayısal ölçü saklanır (sorgu
+     metni saklanmaz). `on`: yalnızca hazır ve model uyumlu indeks varken sonuca karışır, metin sonucu
+     düşmez, hata metin aramasına düşer. Benzerlik ürün kimliği kanıtı değildir.
+   - Sohbet içi araştırma (karar 0273, 0275): `CHAT_RESEARCH` (üretimde ayrıca
+     `RESEARCH_LEGAL_APPROVED`); yanıttan sonra arka planda, koşu başına en fazla 18 Gemini çağrısı
+     ve 2 arama turu, günlük harcama tavanı. Arama servisine yalnız kişisel veri süzgecinden geçen
+     ürün sorgusu gider; üçüncü taraf sayfa metni modele YALNIZ bu koşuda, güvenilmeyen veri olarak
+     gider ve saklanmaz; gösterilen her bilgi doğrulanmış kaynak alıntısına dayanır; model katalog
+     ürünü/TL fiyatı üretmez. Karar 0275: aynı bayrakla yanıttan ÖNCE tek yönlendirici çağrısı
+     (soru/araştırma/düz arama kararı; ad ve kimlik gitmez; 15 sn sınırı); hata olursa eski yol.
    Başka hiçbir yerde istek anında LLM veya model çağrısı yapılmaz.
 2. **Benzerlik sorgu anında hesaplanmaz.** `similarity_edge` tablosu toplu işle
    doldurulur, istek yolu sadece okur.
@@ -222,30 +184,17 @@ Font IBM Plex Sans, **depodan servis edilir**. Google Fonts veya başka bir
 üçüncü taraf CDN'inden font, ikon veya betik çekilmez — kullanıcı IP'sini yurt
 dışına aktarır. Bkz. `docs/decisions/0009-font.md`.
 
-**Tek istisna — GA4 ölçüm betiği (karar 0087):** yalnızca `GA4_MEASUREMENT_ID`
-tanımlıysa ve ziyaretçi **analitik çerez rızası** verdiyse `ConsentGate`
-arkasında yüklenir; rıza geri alınınca anında durur. Yalnızca arındırılmış
-sayfa yolu ile `page_view` gönderilir; arama metni, sorgu parametresi, token,
-kimlik ve yönetim sayfaları gönderilmez.
-
-**İkinci istisna — Umami ölçüm betiği (karar 0116):** kendi işlettiğimiz Umami
-örneğinden (`UMAMI_BASE_URL`, bizim alt alan adımız; üçüncü taraf hizmet
-sağlayıcı değil). Yalnızca `UMAMI_WEBSITE_ID` ve `UMAMI_BASE_URL` tanımlıysa ve
-ziyaretçi **analitik çerez rızası** verdiyse `ConsentGate` arkasında yüklenir;
-rıza geri alınınca gönderim anında durur. Otomatik izleme kapalıdır; yalnızca
-arındırılmış sayfa yolu (GA4 ile aynı süzgeç, güvenli `utm_*` korunur) ile
-sayfa görüntüleme ve `docs/events.md`'de tanımlı olaylar gönderilir. API
-anahtarı yalnızca sunucuda durur.
-
-**Üçüncü istisna — Google Tag Manager (karar 0219):** yalnızca
-`GTM_CONTAINER_ID` tanımlıysa; Consent Mode v2 varsayılanı (hepsi `denied`,
-reklam sinyalleri kalıcı) GTM'den önce basılır, GA4 etiketi GTM içindedir
-(sitede doğrudan gtag.js yok). Yönetim alanında yüklenmez.
-**Dördüncü istisna — Microsoft Clarity (karar 0219):** yalnızca
-`CLARITY_PROJECT_ID` tanımlıysa ve ziyaretçi **analitik çerez rızası**
-verdiyse; rıza yokken hiç yüklenmez. Olaylar yalnızca `docs/events.md`
-"GTM / dataLayer" tablosundadır. Başka hiçbir üçüncü taraf betik bu
-istisnalardan yararlanamaz.
+**Üçüncü taraf betik istisnaları** (her biri yalnızca ilgili ortam değişkeni tanımlıysa;
+hiçbiri başka betiğe emsal olmaz; yalnızca arındırılmış sayfa yolu ve `docs/events.md`'deki
+olaylar gönderilir — arama metni, sorgu parametresi, token, kimlik, yönetim sayfası gönderilmez):
+- GA4 (karar 0087) ve Umami (karar 0116; kendi işlettiğimiz örnek, `UMAMI_BASE_URL`, üçüncü taraf
+  değil; otomatik izleme kapalı, API anahtarı yalnızca sunucuda): yalnızca ziyaretçi **analitik
+  çerez rızası** verdiyse `ConsentGate` arkasında yüklenir; rıza geri alınınca anında durur.
+- Google Tag Manager (karar 0219): `GTM_CONTAINER_ID`; Consent Mode v2 varsayılanı (hepsi `denied`,
+  reklam sinyalleri kalıcı) GTM'den önce basılır, GA4 etiketi GTM içindedir (doğrudan gtag.js
+  yok); yönetim alanında yüklenmez.
+- Microsoft Clarity (karar 0219): `CLARITY_PROJECT_ID` + analitik çerez rızası; rıza yokken hiç
+  yüklenmez. Olaylar yalnızca `docs/events.md` "GTM / dataLayer" tablosundadır.
 
 ## Dil ve içerik
 
