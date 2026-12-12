@@ -127,6 +127,7 @@ def index(world) -> sid.SourceIdIndex:  # noqa: F811
         return sid.SourceIdIndex.load(conn, [])
 
 
+@pytest.mark.integration
 def test_giyimde_cinsiyet_duyarli_cozum_ve_belirsizde_karar_yok(index: sid.SourceIdIndex) -> None:
     jeans = 1186  # Giyim > Alt Giyim > Jeans
     cases = {
@@ -147,6 +148,7 @@ def test_giyimde_cinsiyet_duyarli_cozum_ve_belirsizde_karar_yok(index: sid.Sourc
     assert proposed.reason == sid.PROPOSED and not proposed.writable
 
 
+@pytest.mark.integration
 def test_inceleme_satiri_ust_dugume_sizmaz(index: sid.SourceIdIndex) -> None:
     child = next(n["id"] for n in _tree() if n["isLeaf"] and 2997 in n["pathIds"])
     res = index.resolve(child, include_proposed=True)
@@ -154,6 +156,7 @@ def test_inceleme_satiri_ust_dugume_sizmaz(index: sid.SourceIdIndex) -> None:
     assert res.reason == sid.UNDECIDED and res.path is None
 
 
+@pytest.mark.integration
 def test_otuz_urunluk_ornekte_kanit_v5_ile_celismez(index: sid.SourceIdIndex) -> None:
     rows = [
         r
@@ -180,6 +183,7 @@ def test_otuz_urunluk_ornekte_kanit_v5_ile_celismez(index: sid.SourceIdIndex) ->
     }
 
 
+@pytest.mark.integration
 def test_kapsam_acma_baska_dala_giden_dugumde_reddedilir(world) -> None:  # noqa: F811
     path = (
         "elektronik/elektrikli-ev-aletleri"  # Trendyol'da Elektronik altinda, ManiCepte'de ev-yasam
@@ -197,6 +201,7 @@ def test_kapsam_acma_baska_dala_giden_dugumde_reddedilir(world) -> None:  # noqa
         scope_mod.set_scope(conn, "giyim", "off", by="test", reason="geri al 0289 testi gerekce")
 
 
+@pytest.mark.integration
 def test_onayli_esdeger_yalniz_kategorisiz_urune_yazilir_ve_koken_izlenir(world) -> None:  # noqa: F811
     approved = sid.load_equivalences()
     # Insan karari: Akilli Cep Telefonu -> cep-telefonu (onerilen satir onaylandi).
@@ -229,6 +234,7 @@ def test_onayli_esdeger_yalniz_kategorisiz_urune_yazilir_ve_koken_izlenir(world)
     assert _category_of(empty)[0] is None
 
 
+@pytest.mark.integration
 def test_rapor_onay_listesini_ve_simulasyonu_gosterir(world) -> None:  # noqa: F811
     pid, ext = _product(world, "eq-report", category="moda")  # V5 'moda' kokune dusmus (zayif)
     _snapshot(world, ext, 1182)  # Giyim > Elbise (kadin elbisesi)
