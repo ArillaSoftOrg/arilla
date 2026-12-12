@@ -1,6 +1,6 @@
 -- kind: schema
 -- 0144 — Kaynaktan bagimsiz, kategori farkindaligi olan urun ozelligi: `attribute_definition` +
--- `product_attribute` (karar 0292)
+-- `product_attribute` (karar 0293)
 --
 -- YALNIZCA EKLEME. Iki yeni tablo; `product` ve `source_product_snapshot` degismez.
 -- `attribute_definition` kanonik sozlugun aynasidir (kaynak: services/ingest/attributes/data/

@@ -1,4 +1,4 @@
-# trendyol_attribute_map - Trendyol ozellik anahtari -> kanonik ozellik (karar 0292). map_version=1
+# trendyol_attribute_map - Trendyol ozellik anahtari -> kanonik ozellik (karar 0293). map_version=1
 # scope: Trendyol kategori yolu oneki ("Elektronik > Telefon"); BOS = her kategori. Ayni anahtar kimligi kategoriye gore
 # farkli anlam tasiyabilir (Kapasite: L / GB / TB): en uzun eslesen kapsam kazanir, hic biri eslesmezse yazilmaz.
 # state: onayli (yazilir) | oneri (yalniz raporlanir, INSAN ONAYI GEREKIR) | inceleme (karar yok, canonical_key BOS).

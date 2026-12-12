@@ -1,4 +1,4 @@
-# 0292 — Ürün özellik normalizasyonu: kaynaktan bağımsız, kategori farkındalıklı ilk sürüm
+# 0293 — Ürün özellik normalizasyonu: kaynaktan bağımsız, kategori farkındalıklı ilk sürüm
 
 **Tarih:** 13 Aralık 2026 · **Durum:** kabul edildi (kod, veri dosyaları, migration 0144). **Hiçbir üretim verisi
 yazılmadı; toplu geri doldurma, model çağrısı ve yeni veri toplama yok.**

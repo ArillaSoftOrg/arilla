@@ -1,4 +1,4 @@
-/** 0144_product_attribute.sql karsiligi (docs/decisions/0292). */
+/** 0144_product_attribute.sql karsiligi (docs/decisions/0293). */
 import {
   bigint,
   boolean,

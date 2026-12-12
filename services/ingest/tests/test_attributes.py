@@ -1,4 +1,4 @@
-"""Kaynaktan bagimsiz, kategori farkindaligi olan ozellik normalizasyonu (karar 0292).
+"""Kaynaktan bagimsiz, kategori farkindaligi olan ozellik normalizasyonu (karar 0293).
 
 Bolum 1: DB'siz, kayitli 31 urunluk gercek Trendyol ozellik satirlari uzerinde. ONEMLI SINIR: esleme
 tablosu bu 31 urun gelistirilirken yazildi (gelistirme kumesi); toplam sayilar regresyon kilididir,

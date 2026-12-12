@@ -1,4 +1,4 @@
-"""Ozellik normalizasyonu: veritabani katmani (karar 0292).
+"""Ozellik normalizasyonu: veritabani katmani (karar 0293).
 
 YAZMA kucuk ve acik adimdir: `apply` `--confirm` ve `--limit` ister (toplu geri doldurma YOKTUR);
 tekrar kosu ayni sonucu verir (PK `(product_id, attribute_key, source)`); `undo` normalizer

@@ -1,4 +1,4 @@
-"""Urun ozellik normalizasyonu (karar 0292).
+"""Urun ozellik normalizasyonu (karar 0293).
 
 python -m attributes report [--limit 5000] [--assume-proposed] [--top 30] [--file ornek.tsv]
                             # YALNIZCA OKUR: kapsam, esleme bekleyenler, sorunlu degerler
