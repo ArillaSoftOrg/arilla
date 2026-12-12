@@ -68,8 +68,10 @@ def world() -> Iterator[dict[str, object]]:
         was_enabled = bool(cur.fetchone()[0])  # type: ignore[index]
         cur.execute("UPDATE collection_source SET enabled = TRUE WHERE source = 'trendyol'")
         cur.execute(
-            """INSERT INTO collection_run (source, started_by, status, max_requests, reserved_at, expires_at)
-               VALUES ('trendyol', (SELECT id FROM app_user WHERE email = %s), 'completed', 10, now(),
+            """INSERT INTO collection_run
+                   (source, started_by, status, max_requests, reserved_at, expires_at)
+               VALUES ('trendyol', (SELECT id FROM app_user WHERE email = %s), 'completed', 10,
+                       now(),
                        now() + interval '1 day') RETURNING id""",
             (f"{TAG}@test.local",),
         )
@@ -113,7 +115,8 @@ def _product(world: dict[str, object], key: str, *, category: str | None = None)
         offer_id = int(cur.fetchone()[0])  # type: ignore[index]
         cur.execute(
             """INSERT INTO product (slug, title, primary_image_url, source_merchant_id,
-                                    source_external_id, source_offer_id, publication_state, min_price,
+                                    source_external_id, source_offer_id, publication_state,
+                                    min_price,
                                     category_id)
                VALUES (%s, %s, 'https://img.example/x.jpg', %s, %s, %s, 'draft', 5000,
                        (SELECT id FROM category WHERE path = %s))
@@ -130,7 +133,8 @@ def _second_run(world: dict[str, object]) -> int:
         cur.execute(
             """INSERT INTO collection_run (source, started_by, status, max_requests, reserved_at,
                                            expires_at, closed_at)
-               SELECT 'trendyol', started_by, 'completed', 10, now(), now() + interval '1 day', now()
+               SELECT 'trendyol', started_by, 'completed', 10, now(),
+                      now() + interval '1 day', now()
                  FROM collection_run WHERE id = %s RETURNING id""",
             (world["run_id"],),
         )
@@ -269,7 +273,8 @@ def test_tekrar_kosu_yazmaz_ve_geri_alma_yalniz_kendi_yazdigini_alir(world) -> N
     # Baska bir yazar sonradan degistirdi: geri alma buna dokunmaz.
     with _owner() as conn, conn.cursor() as cur:
         cur.execute(
-            "UPDATE product SET category_id = (SELECT id FROM category WHERE path = 'elektronik/telefon/cep-telefonu')"
+            "UPDATE product SET category_id = "
+            "(SELECT id FROM category WHERE path = 'elektronik/telefon/cep-telefonu')"
             " WHERE id = %s",
             (other,),
         )
@@ -288,3 +293,64 @@ def test_yalniz_trendyol_magazasi_kimlik_kaniti_kullanabilir(world) -> None:
 def test_ebeveyn_modu_varsayilan_davranisi_degismedi() -> None:
     assert pa.PARENT_RULE_VERSION == 50
     assert sid.SOURCE_ID_RULE_VERSION == 51
+
+
+# --- Kayitli veriyle (DB yok): esleme tutarliligi ve kullanilabilirlik (karar 0287) ---
+
+_ROOT = __import__("pathlib").Path(__file__).resolve().parents[3]
+
+
+def _mapping_rows() -> list[dict[str, str]]:
+    import csv
+
+    with (_ROOT / "docs/reference/trendyol/category-tree-map.csv").open(encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def test_kayitli_esleme_yapisal_olarak_tutarli() -> None:
+    """Dugumun ManiCepte yolu ebeveyninin altindadir; olusturulan dugumun adi kaynakla ayni."""
+    rows = _mapping_rows()
+    by_id = {r["trendyol_id"]: r for r in rows}
+    assert len(rows) == 3867
+    assert sum(r["action"] == "match" for r in rows) == 5
+    for r in rows:
+        parent = by_id.get(r["trendyol_parent_id"]) if r["trendyol_parent_id"] else None
+        if r["trendyol_parent_id"]:
+            assert parent is not None
+            assert r["manicepte_path"].startswith(parent["manicepte_path"] + "/")
+        if r["action"] == "create":
+            assert r["manicepte_name"] == r["trendyol_path"].split(">")[-1].strip()
+
+
+def test_kapsam_kapaliyken_kullanilabilirlik_olculmus_degerlerdedir() -> None:
+    """Kapsam yokken yalniz 5 eslenen dugum kullanilabilir.
+
+    3.361 yapraktan yalniz 18'i (derinlik >= 2 atasi olan) kimlikle yazilabilir; 1.235'i yalniz
+    kok, 2.108'i kapali dalda. Kapsam acilmadan kimlik kaniti bilincli olarak dar kalir (0153 §5).
+    """
+    import json
+
+    rows = _mapping_rows()
+    by_id = {r["trendyol_id"]: r for r in rows}
+    tree = json.loads(
+        (_ROOT / "docs/reference/trendyol/product-categories.parsed.json").read_text("utf-8")
+    )
+    nodes = tree if isinstance(tree, list) else tree["categories"]
+    leaves = [str(n["id"]) for n in nodes if n["isLeaf"]]
+    outcome = {"ancestor": 0, "root_only": 0, "closed": 0}
+    for leaf in leaves:
+        cur = by_id[leaf]
+        found = None
+        while cur is not None:
+            if cur["action"] == "match":
+                found = cur
+                break
+            cur = by_id.get(cur["trendyol_parent_id"]) if cur["trendyol_parent_id"] else None
+        if found is None:
+            outcome["closed"] += 1
+        elif found["manicepte_path"].count("/") + 1 < sid.MIN_ANCESTOR_DEPTH:
+            outcome["root_only"] += 1
+        else:
+            outcome["ancestor"] += 1
+    assert len(leaves) == 3361
+    assert outcome == {"ancestor": 18, "root_only": 1235, "closed": 2108}

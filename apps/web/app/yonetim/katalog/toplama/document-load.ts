@@ -65,3 +65,27 @@ export function needsReloadForCollection(
 
 export const RELOAD_REQUIRED_TEXT =
   "Bu sayfa panel içinden açıldığı için tarayıcı kaynak mağazaya bağlanma iznini (CSP) uygulamadı; istek atılmadı. Sayfa yeniden yükleniyor, ardından yeniden başlatın.";
+
+/**
+ * Zamanlanmis toplama yoklamasi bu turda calisabilir mi (karar 0287)? Sunucu bayragi acik OLSA DA
+ * bu sekmede yonetici "zamanlanmis toplamayi baslat" demedikce (`armed`, varsayilan KAPALI ve
+ * sayfa her yuklendiginde sifirlanir) hicbir kosu kendiliginden baslamaz: test ya da elle toplama
+ * sirasinda sayfayi acik birakmak yanlislikla toplu zamanlanmis kosu baslatamaz.
+ */
+export function scheduledTickAllowed(state: {
+  autoEnabled: boolean;
+  armed: boolean;
+  visible: boolean;
+  loadedAsDocument: boolean;
+  anyBusy: boolean;
+  running: boolean;
+}): boolean {
+  return (
+    state.autoEnabled &&
+    state.armed &&
+    state.visible &&
+    state.loadedAsDocument &&
+    !state.anyBusy &&
+    !state.running
+  );
+}
