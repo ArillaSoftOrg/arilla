@@ -174,6 +174,25 @@ push'tur; `main`'e her push otomatik üretim dağıtımıdır. Görev bitince:
 4. Silme ve force-push main'de yasaktır (kural seti); `--force` kullanma, geçmişi yeniden yazma.
 5. Manuel müdahale gerektiren her şeyi (kırmızı CI, başarısız dağıtım, çakışma) açıkça bildir.
 
+## AI sohbet kabul testi (kalıcı standart)
+
+AI sohbet geliştirmelerinin (yorumlayıcı, netleştirme, tercih/bağlam, arama niyeti, sonuç doğruluğu)
+kabulü HER ZAMAN gerçek `/sohbet` arayüzünde yapılır: Playwright MCP ya da Claude in Chrome ile
+sohbet kutusuna gerçek kullanıcı gibi yaz, gönder, AI yanıtını bekle, aynı sohbette sürdür. Gerçek
+Gemini/API çağrıları ve test maliyeti kabul edilmiştir; maliyet için gerçek sohbeti atlama.
+
+Şunlar kabul testinin YERİNE GEÇMEZ (yalnız kök neden analizinde kullanılır): `/ara/...` gibi doğrudan
+arama rotaları, doğrudan backend/API çağrıları, sahte model çıktıları, yalıtık retrieval testleri,
+kaydedilmiş model yanıtları.
+
+- Geçiş senaryosunu aynı sohbette dene: `iphone → iPhone 15 serisi → bilgisayar → Oyun → bilgisayar →
+  telefon`; ayrıca yeni sohbetlerde bağımsız sorgular ve kategoriler arası geçişler.
+- Her turda değerlendir: AI'ın gerçek yanıtı, sorunun anlamlılığı, dinamik seçenekler, bağlam/tercih
+  yönetimi, aranan ürün türü, gösterilen ürünlerin doğruluğu, gereksiz arama/soru tekrarı, öneri gerekçesi.
+- Hata giderildikten sonra aynı sohbeti gerçek modelle yeniden dene; raporda hangi turda ne gözlendiğini yaz.
+- Gerçek sohbet yerel ortamda koşturulamıyorsa (giriş, katalog, anahtar) bunu raporda AÇIKÇA söyle;
+  yerine geçen bir test "doğrulandı" diye sunulmaz.
+
 ## Tema ve tipografi
 
 Varsayılan açık tema, cihaz tercihi koyuysa koyu. İki tema da ilk günden

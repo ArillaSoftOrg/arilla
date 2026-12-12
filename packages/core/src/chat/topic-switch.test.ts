@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { emptyIntent } from "./intent.ts";
-import { type InterpretRequest, impliesNewTopic } from "./interpreter.ts";
+import {
+  groundPatch,
+  type InterpretRequest,
+  impliesNewTopic,
+  resurrectsOldQuery,
+} from "./interpreter.ts";
 
 const computer = { ...emptyIntent("bilgisayar"), attributes: { use_case: "öğrenci" } };
 
@@ -41,5 +46,39 @@ describe("impliesNewTopic (karar 0283)", () => {
   it("onceki konuya donus ipucu varsa dokunmaz; onceki niyet yoksa da", () => {
     expect(impliesNewTopic(patch("iphone"), req("önceki iphone"))).toBe(false);
     expect(impliesNewTopic(patch("iphone"), req("iPhone", { currentIntent: null }))).toBe(false);
+  });
+});
+
+describe("resurrectsOldQuery (karar 0292): iphone -> bilgisayar -> telefon", () => {
+  const phone = { ...emptyIntent("iPhone 15 serisi"), brand: "Apple", category: "cep telefonu" };
+  const withHistory = (text: string) => req(text, { previousIntents: [phone] });
+
+  it("'telefon' yazildiysa onceki 'iPhone 15 serisi' sorgusu geri gelmez", () => {
+    expect(
+      resurrectsOldQuery(
+        patch("iPhone 15 serisi", { relation: "new_related" }),
+        withHistory("telefon"),
+      ),
+    ).toBe(true);
+  });
+  it("groundPatch yazilan metni sorgu yapar, Apple markasini tasimaz", () => {
+    const out = groundPatch(
+      patch("iPhone 15 serisi", { relation: "new_independent", brand: "Apple" }),
+      withHistory("telefon"),
+    );
+    expect(out.query).toBe("telefon");
+    expect(out.reset).toBe(true);
+    expect(out.brand).toBeUndefined();
+  });
+  it("acik donus ifadesi varsa dokunmaz", () => {
+    expect(
+      resurrectsOldQuery(patch("iPhone 15 serisi"), withHistory("önceki telefonlara dön")),
+    ).toBe(false);
+  });
+  it("model kendi yeni sorgusunu urettiyse dokunmaz", () => {
+    expect(resurrectsOldQuery(patch("cep telefonu"), withHistory("telefon"))).toBe(false);
+  });
+  it("onceki niyet yoksa dokunmaz", () => {
+    expect(resurrectsOldQuery(patch("iPhone 15 serisi"), req("telefon"))).toBe(false);
   });
 });

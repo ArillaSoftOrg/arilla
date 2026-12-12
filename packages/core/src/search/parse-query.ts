@@ -72,6 +72,14 @@ const CONNECTOR_WORDS: ReadonlySet<string> = new Set([
   "şey",
   "şeyler",
   "destekli",
+  // Seri sozcugu (karar 0292): "iPhone 15 serisi" gercek telefon basliklarinda gecmez ("Apple iPhone 15
+  // 128 GB"); zorunlu metin olunca yalniz "... Serisi Uyumlu" aksesuar basliklarini eslestiriyordu.
+  "seri",
+  "serisi",
+  "serisinde",
+  "serisindeki",
+  "serisinden",
+  "serileri",
 ]);
 
 function conversationalWord(token: string): string {

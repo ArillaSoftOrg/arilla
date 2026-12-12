@@ -25,6 +25,7 @@ import type { LexiconEntry } from "../search/lexicon.ts";
 import { loadLexiconCached } from "../search/lexicon-cache.ts";
 import { foldTurkish } from "../search/normalize.ts";
 import { parseQueryText } from "../search/parse-query.ts";
+import { accessoryGuardFor } from "../search/rules/guard.ts";
 import { prepareSearchFilters, serveSemantic } from "../search/search-domain.ts";
 import { scheduleSemanticShadow } from "../search/semantic/shadow.ts";
 import { normalizeParsedForSearch } from "../search/spelling/apply.ts";
@@ -33,6 +34,15 @@ import { askedCondition } from "./compare-intent.ts";
 import { comparisonOptions, searchComparison } from "./compare-routing.ts";
 import type { SearchIntent } from "./contract.ts";
 import { isChatContextV2Enabled } from "./interpreter.ts";
+
+/**
+ * Karar 0292: ana urun aramasinda hic ana urun yoksa aksesuarla doldurma. Kural paketi kapaliysa ya da
+ * sorgu aksesuar istiyorsa (`guard` false) secenek eklenmez; bugunku davranis aynen kalir.
+ */
+function mainOnlyOption(text: string): { isAccessoryTitle?: (title: string) => boolean } {
+  const guard = accessoryGuardFor(text);
+  return guard.mode === "on" && guard.guard ? { isAccessoryTitle: guard.isAccessoryTitle } : {};
+}
 
 /** Sohbet sonuc blogunda her sekmede gosterilen en fazla urun sayisi; hepsi ayni sayfada asagiya dizilir. */
 export const CHAT_RESULT_LIMIT = 30;
@@ -231,7 +241,7 @@ export async function searchByIntent(
           page: options.page ?? 1,
           pageSize: options.pageSize ?? CHAT_RESULT_LIMIT,
         },
-        { aliases: createSeedAliasSource() },
+        { aliases: createSeedAliasSource(), ...mainOnlyOption(parsed.text) },
       );
     });
   } catch (error) {

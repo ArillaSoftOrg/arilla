@@ -36,6 +36,8 @@ import type {
 
 /** Fallback'te gosterilen en fazla yakin sonuc (docs/pages.md: "en yakin 6" -> bir sira daha). */
 export const FALLBACK_RESULT_LIMIT = 12;
+/** Sayfada bu kadar ana urun varsa aksesuar kademesi satirlari listeden cikarilir (karar 0292). */
+export const MAIN_ENOUGH_TO_DROP_ACCESSORIES = 6;
 /** Gevsetilmis adimlarda saglayicidan istenen aday sayisi. */
 const CANDIDATE_LIMIT = 48;
 /** Model kodu dogrulamasi gereken sorguda ilk adimda bellege alinan pencere. */
@@ -81,6 +83,13 @@ export interface FallbackSearchOptions {
   timeBudgetMs?: number;
   /** Tek adimin sorgu butcesi (ms); varsayilan `FALLBACK_STAGE_BUDGET_MS`; 0 = butce yok (eski davranis). */
   stageBudgetMs?: number;
+  /**
+   * Karar 0292: ana urun sorgusunda (aksesuar istenmiyor) bir adimin dondurdugu HICBIR urun ana urun
+   * degilse (hepsi aksesuar/yedek parca/uyumlu cihaz) adim sonucsuz sayilir: sonraki gevsetme adimi
+   * denenir, hicbiri ana urun bulmazsa liste bos doner. Aksesuarla doldurmak yanlis ama dolu bir listedir.
+   * Aksesuar kademesi (karar 0197/0225) sirayi zaten ayarlar; bu yalnizca "hic ana urun yok" durumudur.
+   */
+  isAccessoryTitle?: (title: string) => boolean;
 }
 
 const TIER_RANK: Record<MatchTier, number> = { exact: 0, close: 1, related: 2 };
@@ -139,6 +148,21 @@ export async function searchWithFallback(
   const offset = (page - 1) * pageSize;
 
   const analysis = analyzeQuery(parsed, options.aliases ?? NO_ALIASES);
+  const isAccessory = options.isAccessoryTitle;
+  const searchMain: SearchProvider["search"] = async (query) => {
+    const page = await provider.search(query);
+    if (!isAccessory || page.items.length === 0) return page;
+    const main = page.items.filter((item) => !isAccessory(item.title));
+    if (main.length === 0) return { ...page, items: [], total: 0 };
+    // Yeterli ana urun varsa kademe-2 aksesuarlar listeyi doldurmaz (kosullu eleme, karar 0225'in genellemesi).
+    if (main.length < MAIN_ENOUGH_TO_DROP_ACCESSORIES || main.length === page.items.length)
+      return page;
+    return {
+      ...page,
+      items: main,
+      total: Math.max(main.length, page.total - (page.items.length - main.length)),
+    };
+  };
   const stagesTried: SearchStageId[] = [];
   let truncated = false;
   const budget = options.timeBudgetMs ?? FALLBACK_TIME_BUDGET_MS;
@@ -181,7 +205,7 @@ export async function searchWithFallback(
   // ---- 1. exact: mevcut davranis -------------------------------------------------
   const verify = analysis.tokens.some((token) => token.kind === "model");
   stagesTried.push("exact");
-  const first = await provider.search(
+  const first = await searchMain(
     verify
       ? toSearchQuery(parsed, sort, VERIFY_WINDOW, 0)
       : toSearchQuery(parsed, sort, pageSize, offset),
@@ -301,7 +325,7 @@ export async function searchWithFallback(
     }
     stagesTried.push(stage.id);
     lastStage = stage.id;
-    const page = await provider.search({
+    const page = await searchMain({
       ...stage.query,
       ...(stageBudget > 0 ? { budgetMs: stageBudget } : {}),
     });

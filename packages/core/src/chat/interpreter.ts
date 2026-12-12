@@ -590,8 +590,31 @@ export function impliesNewTopic(patch: SearchIntentPatch, request: InterpretRequ
   return !RETURN_CUE_RE.test(request.input.text);
 }
 
+/**
+ * Karar 0292: model, kullanicinin YAZMADIGI ve donus ipucu icermeyen kisa bir mesajda ("telefon")
+ * konusmanin ONCEKI bir konusunun sorgusunu ("iPhone 15 serisi") geri getirdi (gercek hata: iphone ->
+ * bilgisayar -> telefon; 15 serisi sorgusu gercek telefonlarda gecmeyen "serisi" ile aksesuar dondurdu).
+ * Eski konuya donus yalnizca acik ifadeyle ("onceki telefonlara don", "iPhone'a don") olur. Sorgu bir
+ * onceki niyetin sorgusuyla birebir ayniysa ve kullanici metniyle hic sozcuk paylasmiyorsa yazilan metin
+ * yeni bagimsiz konunun sorgusudur; onceki konunun marka/nitelikleri `dropUnstatedFilters` ile duser.
+ */
+export function resurrectsOldQuery(patch: SearchIntentPatch, request: InterpretRequest): boolean {
+  if (request.input.kind !== "text" || !patch.query) return false;
+  const previous = request.previousIntents ?? [];
+  if (previous.length === 0 || RETURN_CUE_RE.test(request.input.text)) return false;
+  if (!queriesDisjoint(request.input.text, patch.query)) return false;
+  const wanted = normalizeQueryText(patch.query);
+  return previous.some((intent) => normalizeQueryText(intent.query) === wanted);
+}
+
 function groundRelation(patch: SearchIntentPatch, request: InterpretRequest): void {
   const { currentIntent: current } = request;
+  if (resurrectsOldQuery(patch, request)) {
+    patch.query = normalizeQueryText(request.input.kind === "text" ? request.input.text : "");
+    patch.relation = "new_independent";
+    patch.reset = true;
+    delete patch.carry;
+  }
   if (impliesNewTopic(patch, request)) {
     patch.relation = "new_independent";
     patch.reset = true;
