@@ -66,3 +66,10 @@ oyuncu dizüstü c106084, masaüstü c103670, mini masaüstü c151416, all-in-on
 Claude ya da başka bir otomasyon gerekmez: yönetim sayfasında **Zamanlama şablonları** (`#sablonlar`) tanımlanır; `CATALOG_AUTO_COLLECT_ENABLED=true` iken, toplama sayfası açık ve görünür bir Chrome sekmesinde durduğu sürece zamanlayıcı etkin şablonları sırayla (en uzun süredir çalışmayan önce) toplayıcı eklentiye açtırır. Şablonda yalnız `-x-` liste ve ürün adresleri bulunur (arama `/sr` reddedilir); "Liste başına sayfa" 1–10, sayfa numarası yazılmamış listeler `?pi=2…N` ile genişler. Kota ve istek bütçesi kaynak politikasından gelir.
 
 **Tek toplama merkezi (karar 0230):** Hepsiburada ve Trendyol artık aynı sayfadadır (kaynak sekmeleri; şablon bölümü `#sablonlar-<kaynak>`). Ortak zamanlayıcı her yoklamada sırası gelen kaynağı (vadesi gelmiş, son koşusu en eski) seçer; aynı anda tek zamanlanmış koşu açılır. Hepsiburada şablonu arama sorgusu listesidir (satır başına bir sorgu; "Sorgu başına sayfa" 1–10). Eklenti **0.4.0+** kök yola (`/yonetim/katalog/toplama`) da bağlanır; otomatik toplama sekmesi kök yolda açık bırakılabilir. 0.3.x yalnız `/yonetim/katalog/toplama/trendyol` yoluna bağlanır: eski eklentiyle sekme bu yolda açık kalmalıdır (aynı sayfa, Hepsiburada da orada çalışır).
+
+## Zengin ürün bilgisi ve açıklama (karar 0285, eklenti 0.9.0)
+
+Ürün sayfası koşusunda eklenti ayrıca izinli zengin bilgiyi (kategori kimlik zinciri, marka kimlikleri, özellik
+satırları, varyantlar, satıcı açıklaması) okur; sunucu bunu `source_product_snapshot` tablosuna yazar. Açıklama
+için eklenti yöneticinin açık sayfasında "Ürün Açıklaması" sekmesine tek kez tıklar. Koşu sonrası kontrol:
+`source_product_snapshot` doluluğu (`category_id_path`, `description_text`, `consistency_flags`).

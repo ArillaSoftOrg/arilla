@@ -102,7 +102,9 @@ describe("Trendyol toplama servisi - entegrasyon (karar 0118)", () => {
           observedAt: at,
           // Karar 0285: yalniz samba urun sayfasi icin satici aciklamasi (DOM'dan okunmus gibi).
           descriptionHtml:
-            i === 1 ? "<p>Satıcının yazdığı açıklama: rahat kalıp, günlük kullanım için.</p>" : null,
+            i === 1
+              ? "<p>Satıcının yazdığı açıklama: rahat kalıp, günlük kullanım için.</p>"
+              : null,
         }),
       };
     });
@@ -146,7 +148,9 @@ describe("Trendyol toplama servisi - entegrasyon (karar 0118)", () => {
       const cols = await c.query(
         "SELECT column_name FROM information_schema.columns WHERE table_name = 'source_product_snapshot'",
       );
-      expect(cols.rows.map((r) => r.column_name).join(",")).not.toMatch(/seller|merchant|stock|price/);
+      expect(cols.rows.map((r) => r.column_name).join(",")).not.toMatch(
+        /seller|merchant|stock|price/,
+      );
 
       const rows = await c.query(
         `SELECT external_id, price_minor, basket_price_minor, list_price_minor, seller_external_id,

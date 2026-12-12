@@ -9,7 +9,8 @@
  * DOM'dan cikarilan bir `<script>` ogesi metnini korur, okuma aninda bunlar kullanilir.
  */
 
-import { isCollectibleUrl } from "@arilla/core/catalog-collection-sites";
+import { readSellerDescription } from "@arilla/core/catalog-collection-description";
+import { adapterForUrl, isCollectibleUrl } from "@arilla/core/catalog-collection-sites";
 import { capturePage, enqueueCapture } from "@arilla/core/catalog-collection-trendyol-relay";
 import { armedRunId, QUEUE_KEY, readQueue } from "./storage.ts";
 
@@ -46,7 +47,18 @@ async function captureOnce(): Promise<void> {
   if (!isCollectibleUrl(location.href)) return;
   if ((await armedRunId()) == null) return;
   const captureId = crypto.randomUUID();
-  const captured = capturePage(scriptSnapshot(), location.href, new Date(), captureId);
+  // Karar 0285: satici aciklamasi yalniz Trendyol URUN sayfasinda, "Urun Aciklamasi" sekmesine tek
+  // tiklamayla okunur (gomulu veride yok). Liste sayfalarinda ve diger sitelerde dokunulmaz.
+  const site = adapterForUrl(location.href);
+  const descriptionHtml =
+    site?.id === "trendyol" && site.canonicalProductUrl(location.href)
+      ? await readSellerDescription(document, (ms) => new Promise((r) => setTimeout(r, ms))).catch(
+          () => null,
+        )
+      : null;
+  const captured = capturePage(scriptSnapshot(), location.href, new Date(), captureId, {
+    descriptionHtml,
+  });
   const { queue } = enqueueCapture(await readQueue(), captured);
   await chrome.storage.local.set({ [QUEUE_KEY]: queue });
 }
