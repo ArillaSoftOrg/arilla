@@ -178,6 +178,10 @@ const CLASSES: RuleClass[] = [
         ["hulle", "de", "suffix"],
         ["etui", "de", "stem"],
         ["funda", "en", "stem"],
+        // Karar 0294: cuzdan/kartlikli telefon kilifi ("Deri Cuzdan MagSafe Telefon Arkasi Kartlik").
+        ["kartlik", "tr", "stem"],
+        ["telefon arkasi", "tr"],
+        ["cuzdan", "tr", "stem"],
       ),
     ],
   },
@@ -224,6 +228,7 @@ const CLASSES: RuleClass[] = [
       ["sarj kablo", "tr", "stem"],
       ["sarj adaptor", "tr", "stem"],
       ["sarj istasyon", "tr", "stem"],
+      ["sarj stand", "tr", "stem"],
       ["ladegerät", "de", "stem"],
       ["netzteil", "de", "stem"],
     ),
@@ -244,6 +249,7 @@ const CLASSES: RuleClass[] = [
         ["car holder", "en"],
         ["car holders", "en"],
         ["handyhalterung", "de", "stem"],
+        ["tutucu stand", "tr", "stem"],
       ),
       ...weak(
         ["tutucu", "tr", "stem"],
@@ -816,7 +822,7 @@ const CLASSES: RuleClass[] = [
   {
     id: "tripod",
     kind: "accessory",
-    surfaces: weak(["tripod", "en", "stem"], ["tripot", "tr", "stem"]),
+    surfaces: strong(["tripod", "en", "stem"], ["tripot", "tr", "stem"]),
   },
   {
     id: "camera_mount",
@@ -847,6 +853,8 @@ const TYPE_CLASSES: Record<string, string[]> = {
     "case",
     "screen_protector",
     "holder",
+    "stand",
+    "tripod",
     "battery",
     "screen_part",
     "back_cover",

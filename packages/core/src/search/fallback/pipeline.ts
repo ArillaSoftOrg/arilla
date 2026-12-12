@@ -36,8 +36,6 @@ import type {
 
 /** Fallback'te gosterilen en fazla yakin sonuc (docs/pages.md: "en yakin 6" -> bir sira daha). */
 export const FALLBACK_RESULT_LIMIT = 12;
-/** Sayfada bu kadar ana urun varsa aksesuar kademesi satirlari listeden cikarilir (karar 0292). */
-export const MAIN_ENOUGH_TO_DROP_ACCESSORIES = 6;
 /** Gevsetilmis adimlarda saglayicidan istenen aday sayisi. */
 const CANDIDATE_LIMIT = 48;
 /** Model kodu dogrulamasi gereken sorguda ilk adimda bellege alinan pencere. */
@@ -154,9 +152,8 @@ export async function searchWithFallback(
     if (!isAccessory || page.items.length === 0) return page;
     const main = page.items.filter((item) => !isAccessory(item.title));
     if (main.length === 0) return { ...page, items: [], total: 0 };
-    // Yeterli ana urun varsa kademe-2 aksesuarlar listeyi doldurmaz (kosullu eleme, karar 0225'in genellemesi).
-    if (main.length < MAIN_ENOUGH_TO_DROP_ACCESSORIES || main.length === page.items.length)
-      return page;
+    // Urun turu uygunlugu sonuc sayisindan bagimsizdir (karar 0294): ana urun aramasinda aksesuar listeye girmez.
+    if (main.length === page.items.length) return page;
     return {
       ...page,
       items: main,
