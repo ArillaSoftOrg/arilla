@@ -6,6 +6,7 @@
  * Kota SISTEM seviyesindedir: tetikleyici (migration 0070) kosu rezervasyonunu
  * reddeder; buradaki hesap yalnizca arayuze "ne zaman" bilgisi verir.
  */
+import { createHash } from "node:crypto";
 import {
   catalogIntakeRecord,
   collectionRun,
@@ -13,16 +14,23 @@ import {
   collectionUnit,
   collectionUsageDay,
   type Database,
+  sourceProductSnapshot,
 } from "@arilla/db";
 import { and, desc, eq, gte, lt, sql } from "drizzle-orm";
 import { recordAdminEvent } from "../admin/audit.ts";
 import { type AdminActor, assertCapability } from "../admin/capabilities.ts";
 import { applyRunPresence } from "./discovery-presence.ts";
 import {
+  parseTrendyolRich,
+  TRENDYOL_RICH_VERSION,
+  type TrendyolRich,
+} from "./extract-trendyol-rich.ts";
+import {
   collectionSourceDef,
   isSourceFlagEnabled,
   type CollectionUnitKind as UnitKind,
 } from "./sources.ts";
+import { CONSISTENCY_RULE_VERSION, consistencyFlags } from "./trendyol-consistency.ts";
 import { type RecordRejection, type ValidationRules, validateIntakeRecord } from "./validate.ts";
 
 export const MAX_BATCH_RECORDS = 500;
@@ -496,6 +504,8 @@ export async function submitCollectionBatch(
       const rules: ValidationRules = { ...config.rules, now, runStart: run.reservedAt };
       const rejectedByCode: Partial<Record<RecordRejection, number>> = {};
       const valid = [];
+      // Karar 0285: izinli zengin urun bilgisi (yalniz Trendyol urun sayfasi); gecersizse yalniz o atilir.
+      const richByExternalId = new Map<string, TrendyolRich>();
       const seen = new Set<string>();
       let duplicatesInBatch = 0;
       for (const raw of input.records) {
@@ -510,6 +520,10 @@ export async function submitCollectionBatch(
         }
         seen.add(result.record.externalId);
         valid.push(result.record);
+        if (run.source === "trendyol" && result.record.sourcePage === "product_page") {
+          const rich = parseTrendyolRich((raw as Record<string, unknown>).rich);
+          if (rich) richByExternalId.set(result.record.externalId, rich);
+        }
       }
       const rejected = input.records.length - valid.length - duplicatesInBatch;
 
@@ -549,6 +563,21 @@ export async function submitCollectionBatch(
           })
           .returning({ id: catalogIntakeRecord.id });
         inserted = rows.length;
+
+        const snapshots = valid.flatMap((r) => {
+          const rich = richByExternalId.get(r.externalId);
+          return rich
+            ? [snapshotRow(run.id, run.source, r.externalId, r.title, r.sourceObservedAt, rich)]
+            : [];
+        });
+        if (snapshots.length > 0) {
+          await tx
+            .insert(sourceProductSnapshot)
+            .values(snapshots)
+            .onConflictDoNothing({
+              target: [sourceProductSnapshot.runId, sourceProductSnapshot.externalId],
+            });
+        }
       }
 
       for (const u of input.units) {
@@ -757,4 +786,45 @@ export async function closeCollectionRun(
     throw error;
   }
   return report;
+}
+
+const sha256 = (value: string): string => createHash("sha256").update(value).digest("hex");
+
+/** Karar 0285: dogrulanmis zengin bilgiden `source_product_snapshot` satiri (celiski bayraklariyla). */
+function snapshotRow(
+  runId: number,
+  source: string,
+  externalId: string,
+  title: string,
+  observedAt: Date,
+  rich: TrendyolRich,
+) {
+  return {
+    runId,
+    source,
+    externalId,
+    observedAt,
+    extractorVersion: TRENDYOL_RICH_VERSION,
+    ruleVersion: CONSISTENCY_RULE_VERSION,
+    contentHash: sha256(JSON.stringify(rich)),
+    productCode: rich.productCode,
+    groupExternalId: rich.groupExternalId,
+    brandExternalId: rich.brandId,
+    webBrandExternalId: rich.webBrandId,
+    webBrandUrl: rich.webBrandUrl,
+    categoryExternalId: rich.categoryId,
+    categoryIdPath: rich.categoryIdPath,
+    categoryNamePath: rich.categoryNamePath,
+    webCategoryPath: rich.webCategoryPath,
+    hasHtmlContent: rich.hasHtmlContent,
+    slicing: rich.slicing,
+    attributes: rich.attributes as unknown as Record<string, unknown>[],
+    variants: rich.variants as unknown as Record<string, unknown>[],
+    descriptionText: rich.descriptionText,
+    descriptionHash: rich.descriptionText ? sha256(rich.descriptionText) : null,
+    consistencyFlags: consistencyFlags(title, rich.attributes) as unknown as Record<
+      string,
+      unknown
+    >[],
+  };
 }

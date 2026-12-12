@@ -272,3 +272,113 @@ export function extractTrendyolRich(product: Json, descriptionHtml: string | nul
     descriptionText: descriptionToText(descriptionHtml),
   };
 }
+
+const MAX_RICH_JSON = 48_000;
+
+const strOrNull = (v: unknown, max: number): string | null =>
+  v == null ? null : typeof v === "string" && v.length <= max ? v : "invalid";
+
+/**
+ * Sunucu tarafi: istemciden gelen `rich` nesnesini YENIDEN dogrular (eklentiye guvenilmez). Bicim
+ * ya da sinir hatasi varsa null doner; cagiran kaydi reddetmez, yalniz zengin bilgiyi atar.
+ */
+export function parseTrendyolRich(raw: unknown): TrendyolRich | null {
+  if (!isRecord(raw) || raw.version !== TRENDYOL_RICH_VERSION) return null;
+  try {
+    if (JSON.stringify(raw).length > MAX_RICH_JSON) return null;
+  } catch {
+    return null;
+  }
+  const attrs = Array.isArray(raw.attributes) ? raw.attributes : null;
+  const vars = Array.isArray(raw.variants) ? raw.variants : null;
+  if (!attrs || !vars || attrs.length > MAX_RICH_ATTRIBUTES || vars.length > MAX_RICH_VARIANTS) {
+    return null;
+  }
+  const attributes: TrendyolRichAttribute[] = [];
+  for (const a of attrs) {
+    if (!isRecord(a)) return null;
+    const keyId = int(a.keyId);
+    const keyName = text(a.keyName, 80);
+    const valueName = text(a.valueName);
+    if (keyId == null || !keyName || !valueName) return null;
+    attributes.push({
+      keyId,
+      keyName,
+      valueId: a.valueId == null ? null : int(a.valueId),
+      valueName,
+      typeId: a.typeId == null ? null : int(a.typeId),
+      type: text(a.type, 80),
+      starred: a.starred === true,
+      searchable: a.searchable === true,
+    });
+  }
+  const variants: TrendyolRichVariant[] = [];
+  for (const v of vars) {
+    if (!isRecord(v)) return null;
+    const itemNumber = digitsText(v.itemNumber);
+    if (!itemNumber) return null;
+    const barcodeRaw = typeof v.barcodeRaw === "string" ? v.barcodeRaw : null;
+    if (barcodeRaw != null && !/^[0-9]{6,32}$/.test(barcodeRaw)) return null;
+    // GTIN istemciden alinmaz: sunucu kontrol basamagini kendisi yeniden hesaplar.
+    variants.push({
+      itemNumber,
+      label: text(v.label, 100),
+      barcodeRaw,
+      gtin: barcodeRaw ? trendyolGtin(barcodeRaw) : null,
+    });
+  }
+  const idList = (value: unknown, max: number): number[] | null => {
+    if (!Array.isArray(value) || value.length > max) return null;
+    const out = value.map(int);
+    return out.every((n): n is number => n != null) ? (out as number[]) : null;
+  };
+  const ids = idList(raw.categoryIdPath, 12);
+  const names = Array.isArray(raw.categoryNamePath)
+    ? raw.categoryNamePath.map((n) => text(n, 120))
+    : null;
+  const web = Array.isArray(raw.webCategoryPath) ? raw.webCategoryPath : null;
+  if (
+    !ids ||
+    !names ||
+    names.length > 12 ||
+    names.some((n) => n == null) ||
+    !web ||
+    web.length > 8
+  ) {
+    return null;
+  }
+  const webCategoryPath: TrendyolWebCategoryNode[] = [];
+  for (const n of web) {
+    if (!isRecord(n)) return null;
+    const id = int(n.id);
+    const name = text(n.name, 120);
+    const level = int(n.level);
+    if (id == null || !name || level == null) return null;
+    webCategoryPath.push({ id, name, level });
+  }
+  const sl = raw.slicing == null ? null : slicing(raw.slicing);
+  const description = strOrNull(raw.descriptionText, MAX_RICH_DESCRIPTION);
+  const productCode = strOrNull(raw.productCode, 100);
+  const webBrandUrl = strOrNull(raw.webBrandUrl, 200);
+  if (description === "invalid" || productCode === "invalid" || webBrandUrl === "invalid") {
+    return null;
+  }
+  const group = raw.groupExternalId == null ? null : digitsText(raw.groupExternalId);
+  return {
+    version: TRENDYOL_RICH_VERSION,
+    productCode,
+    groupExternalId: group,
+    brandId: raw.brandId == null ? null : int(raw.brandId),
+    webBrandId: raw.webBrandId == null ? null : int(raw.webBrandId),
+    webBrandUrl,
+    categoryId: raw.categoryId == null ? null : int(raw.categoryId),
+    categoryIdPath: ids,
+    categoryNamePath: names as string[],
+    webCategoryPath,
+    hasHtmlContent: typeof raw.hasHtmlContent === "boolean" ? raw.hasHtmlContent : null,
+    slicing: sl,
+    attributes,
+    variants,
+    descriptionText: description,
+  };
+}

@@ -28,6 +28,9 @@ describe("Trendyol toplama servisi - entegrasyon (karar 0118)", () => {
   async function reset() {
     await withOwnerClient(async (c) => {
       await c.query(
+        "DELETE FROM source_product_snapshot WHERE run_id IN (SELECT id FROM collection_run WHERE source = 'trendyol')",
+      );
+      await c.query(
         "DELETE FROM catalog_intake_record WHERE run_id IN (SELECT id FROM collection_run WHERE source = 'trendyol')",
       );
       await c.query(
@@ -94,7 +97,13 @@ describe("Trendyol toplama servisi - entegrasyon (karar 0118)", () => {
         captureId: `capture-test-${i}`,
         url: fx.url,
         capturedAt: at,
-        page: extractTrendyolPage({ ...fx, observedAt: at }),
+        page: extractTrendyolPage({
+          ...fx,
+          observedAt: at,
+          // Karar 0285: yalniz samba urun sayfasi icin satici aciklamasi (DOM'dan okunmus gibi).
+          descriptionHtml:
+            i === 1 ? "<p>Satıcının yazdığı açıklama: rahat kalıp, günlük kullanım için.</p>" : null,
+        }),
       };
     });
     const state = {
@@ -114,6 +123,31 @@ describe("Trendyol toplama servisi - entegrasyon (karar 0118)", () => {
     expect(listed).toMatchObject({ inserted: 2, rejected: 0, requestsMade: 3 });
 
     await withOwnerClient(async (c) => {
+      // Karar 0285: zengin bilgi yalniz urun sayfalarindan, ayri anlik goruntu tablosuna.
+      const snaps = await c.query(
+        `SELECT external_id, source, extractor_version, content_hash, description_text,
+                description_hash, category_id_path, jsonb_typeof(attributes) AS attrs,
+                jsonb_typeof(consistency_flags) AS flags
+           FROM source_product_snapshot WHERE run_id = $1 ORDER BY external_id`,
+        [run.id],
+      );
+      expect(snaps.rows.map((r) => r.external_id)).toEqual(["813659620", "857296094"]);
+      const samba = snaps.rows.find((r) => r.external_id === "813659620");
+      expect(samba).toMatchObject({
+        source: "trendyol",
+        extractor_version: 1,
+        attrs: "array",
+        flags: "array",
+      });
+      expect(samba.description_text).toContain("rahat kalıp");
+      expect(samba.content_hash).toMatch(/^[0-9a-f]{64}$/);
+      expect(samba.description_hash).toMatch(/^[0-9a-f]{64}$/);
+      // Anlik goruntu degistirilemez (uygulama rolu UPDATE/DELETE yapamaz) ve satici alani tasimaz.
+      const cols = await c.query(
+        "SELECT column_name FROM information_schema.columns WHERE table_name = 'source_product_snapshot'",
+      );
+      expect(cols.rows.map((r) => r.column_name).join(",")).not.toMatch(/seller|merchant|stock|price/);
+
       const rows = await c.query(
         `SELECT external_id, price_minor, basket_price_minor, list_price_minor, seller_external_id,
                 seller_name, variant_external_id, variant_label, source_page, jsonb_array_length(image_urls) AS images
