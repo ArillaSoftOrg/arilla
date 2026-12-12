@@ -10,6 +10,9 @@ python -m classify parents-report [--merchant aliexpress]  # YALNIZCA OKUR (0161
 python -m classify parents  --confirm [--merchant aliexpress] [--batch 2000] [--max-batches N]
                             [--max-seconds S] [--sleep-ms MS] [--rescan] [--wal-target-mb ...]
 python -m classify parents-undo --confirm [--batch 2000] [--max-batches N]
+python -m classify parents-report --by-source-id [--merchant trendyol]  # YALNIZCA OKUR (0287)
+python -m classify parents --by-source-id --confirm --merchant trendyol # dogrulanmis kimlik (0287)
+python -m classify parents-undo --by-source-id --confirm
 python -m classify status
 python -m classify sample  --merchant aliexpress [--n 200] [--seed 1]   # YALNIZCA OKUR, TSV
 python -m classify recheck  [--merchant aliexpress] [--limit N]          # YALNIZCA OKUR, TSV
@@ -115,6 +118,34 @@ def _parent_progress(c: run_mod.Counts) -> None:
         f"kategorisiz {c.review} hata {c.errors} son_urun {c.last_product_id}",
         flush=True,
     )
+
+
+def _source_id_report(rows: list[parent_mod.ReportRow], top: int) -> None:
+    """Karar 0287: kategorisiz urunler icin yazim kapsami + kategorili urunlerde kanit uyumu."""
+    null_rows = [r for r in rows if r.state != "categorized"]
+    set_rows = [r for r in rows if r.state == "categorized"]
+    total = sum(r.products for r in null_rows)
+    by_reason: dict[str, int] = {}
+    by_target: dict[str, int] = {}
+    for r in null_rows:
+        by_reason[r.reason] = by_reason.get(r.reason, 0) + r.products
+        if r.target:
+            by_target[r.target] = by_target.get(r.target, 0) + r.products
+    written = by_reason.get("leaf", 0) + by_reason.get("ancestor", 0)
+    print(
+        f"kategorisiz urun {total}; kimlikle YAZILIRDI {written} "
+        f"(%{100 * written / (total or 1):.1f})"
+    )
+    print("neden:", dict(sorted(by_reason.items(), key=lambda kv: -kv[1])))
+    print("hedef kategori (en cok urun):")
+    for target, n in sorted(by_target.items(), key=lambda kv: -kv[1])[:top]:
+        print(f"  {n:>9}  {target}")
+    agree: dict[str, int] = {}
+    for r in set_rows:
+        agree[r.reason] = agree.get(r.reason, 0) + r.products
+    print("kategorili urunlerde mevcut kategori ~ kanit (hicbir sey yazilmaz):", agree)
+    for r in [x for x in set_rows if x.reason == "differs"][:top]:
+        print(f"  ayri dal {r.products:>6}  mevcut={r.source}  kanit={r.target}")
 
 
 def _parents_report(rows: list[parent_mod.ReportRow], top: int) -> None:
@@ -297,8 +328,13 @@ def main(argv: list[str] | None = None) -> int:
     p_ev.add_argument("--json", default=None)
 
     p_pr = sub.add_parser("parents-report", help="YALNIZCA OKUR: ust kategori yazim kapsami")
-    p_pr.add_argument("--merchant", default="aliexpress")
+    p_pr.add_argument("--merchant", default=None)
     p_pr.add_argument("--top", type=int, default=25)
+    p_pr.add_argument(
+        "--by-source-id",
+        action="store_true",
+        help="kanit = dogrulanmis kaynak kategori kimligi (karar 0287; varsayilan trendyol)",
+    )
 
     for name, text in (
         ("parents", "kategorisiz urunlere kaynak ust kategorisini yazar (karar 0161)"),
@@ -309,8 +345,9 @@ def main(argv: list[str] | None = None) -> int:
         p_par.add_argument("--batch", type=int, default=parent_mod.DEFAULT_BATCH)
         p_par.add_argument("--max-batches", type=int, default=None)
         p_par.add_argument("--sleep-ms", type=int, default=200)
+        p_par.add_argument("--by-source-id", action="store_true", help="karar 0287")
         if name == "parents":
-            p_par.add_argument("--merchant", default="aliexpress")
+            p_par.add_argument("--merchant", default=None)
             p_par.add_argument("--max-seconds", type=float, default=None)
             p_par.add_argument("--rescan", action="store_true")
             p_par.add_argument("--after-id", type=int, default=None)
@@ -486,13 +523,20 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "parents-report":
+        merchant = args.merchant or ("trendyol" if args.by_source_id else "aliexpress")
         with connect() as conn:
             try:
-                rows = parent_mod.report(conn, merchant_slug=args.merchant)
+                if args.by_source_id:
+                    rows = parent_mod.report_source_id(conn, merchant_slug=merchant)
+                else:
+                    rows = parent_mod.report(conn, merchant_slug=merchant)
             except run_mod.ClassifyAborted as error:
                 print(f"durdu: {error}", file=sys.stderr)
                 return EXIT_ABORTED
-        _parents_report(rows, args.top)
+        if args.by_source_id:
+            _source_id_report(rows, args.top)
+        else:
+            _parents_report(rows, args.top)
         return 0
 
     if args.command in ("parents", "parents-undo"):
@@ -518,6 +562,7 @@ def main(argv: list[str] | None = None) -> int:
                 if undo:
                     counts = parent_mod.undo_parents(
                         conn,
+                        by_source_id=args.by_source_id,
                         batch_size=args.batch,
                         max_batches=args.max_batches,
                         sleep_seconds=args.sleep_ms / 1000,
@@ -527,7 +572,9 @@ def main(argv: list[str] | None = None) -> int:
                 else:
                     counts = parent_mod.apply_parents(
                         conn,
-                        merchant_slug=args.merchant,
+                        by_source_id=args.by_source_id,
+                        merchant_slug=args.merchant
+                        or ("trendyol" if args.by_source_id else "aliexpress"),
                         batch_size=args.batch,
                         max_batches=args.max_batches,
                         max_seconds=args.max_seconds,
@@ -544,7 +591,11 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"durdu: {error}", file=sys.stderr)
                 return EXIT_ABORTED
             run.detail.update(
-                rule_version=run_mod.PARENT_RULE_VERSION,
+                rule_version=(
+                    parent_mod.SOURCE_ID_RULE_VERSION
+                    if args.by_source_id
+                    else run_mod.PARENT_RULE_VERSION
+                ),
                 scanned=counts.scanned,
                 category_set=counts.category_set,
                 review=counts.review,
