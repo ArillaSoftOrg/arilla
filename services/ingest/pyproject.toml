@@ -39,6 +39,7 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools.package-data]
 classify = ["data/*.tsv"]
 enrich = ["model_registry.json", "golden/*.json"]
+attributes = ["data/*.tsv"]
 
 [tool.setuptools]
 packages = [
@@ -56,6 +57,7 @@ packages = [
     "classify",
     "classify.suggest",
     "title_audit",
+    "attributes",
     "similarity",
     "platforms",
     "platforms.adapters",
