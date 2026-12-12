@@ -8,6 +8,7 @@ describe("relativeTimeLabel", () => {
     expect(relativeTimeLabel("2026-12-11T11:55:00Z", NOW)).toBe("5 dakika önce");
     expect(relativeTimeLabel("2026-12-11T09:00:00Z", NOW)).toBe("3 saat önce");
     expect(relativeTimeLabel("2026-12-10T12:00:00Z", NOW)).toBe("dün");
+    expect(relativeTimeLabel("2026-12-09T12:00:00Z", NOW)).toBe("2 gün önce");
     expect(relativeTimeLabel("2026-12-08T12:00:00Z", NOW)).toBe("3 gün önce");
   });
   it("bir haftadan eskiyi kısa tarihle gösterir", () => {

@@ -36,6 +36,7 @@ export async function GET(request: Request): Promise<Response> {
       page: page.page,
       pageCount: page.pageCount,
       total: page.total,
+      categories: page.categories,
       items: page.items.map((item) => ({
         id: item.id,
         title: item.title,

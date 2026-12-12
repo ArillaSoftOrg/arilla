@@ -241,6 +241,63 @@ describe("listChatHistory", () => {
   });
 });
 
+describe("kategori seridi (dinamik)", () => {
+  it("yalniz sohbeti olan kategoriler, sabit sirada; bos kategori ve ev-yasam yok", async () => {
+    const page = await listChatHistory(db, owner, { limit: 50 });
+    // Tohum: moda, elektronik, mobilya, parfum + niyet yedegi moda + sonuçsuz sohbetler (diger).
+    expect(page.categories).toEqual(["moda", "elektronik", "mobilya", "parfum", "diger"]);
+    expect(page.categories).not.toContain("ev-yasam");
+  });
+
+  it("arama, kategori ve sayfa seridi degistirmez (tum gecmisten hesaplanir)", async () => {
+    const base = (await listChatHistory(db, owner)).categories;
+    for (const query of [
+      { q: "bot" },
+      { category: "elektronik" },
+      { page: 2, limit: 3 },
+      { q: "yok-boyle-bir-sey" },
+      { category: "parfum", q: "yok-boyle-bir-sey", page: 5 },
+    ]) {
+      expect((await listChatHistory(db, owner, query)).categories).toEqual(base);
+    }
+  });
+
+  it("baska kullanicinin kategorileri sizmaz; sohbeti olmayan kullanicida serit bos", async () => {
+    expect((await listChatHistory(db, other)).categories).toEqual(["moda"]);
+    expect((await listChatHistory(db, 2_000_000_000)).categories).toEqual([]);
+  });
+
+  it("yeni arastirma ilgili kategoriyi gorunur yapar; diger yalniz o sohbet varsa", async () => {
+    const solo = await withOwnerClient(async (client) => {
+      const r = await client.query("INSERT INTO app_user (email) VALUES ($1) RETURNING id", [
+        `hist-c-${run}@test.invalid`,
+      ]);
+      return Number(r.rows[0].id);
+    });
+    try {
+      expect((await listChatHistory(db, solo)).categories).toEqual([]);
+      const id = await chat(solo, "tencere seti");
+      // Sonucsuz sohbet: yalniz diger.
+      expect((await listChatHistory(db, solo)).categories).toEqual(["diger"]);
+      await withOwnerClient(async (client) => {
+        await client.query(
+          `UPDATE conversation SET current_search_intent = $2::jsonb WHERE id = $1`,
+          [id, JSON.stringify({ query: "x", category: "ev-yasam" })],
+        );
+      });
+      // Niyet kategorisi ev-yasam: diger kalkar, ev-yasam gorunur.
+      expect((await listChatHistory(db, solo)).categories).toEqual(["ev-yasam"]);
+      await chat(solo, "kırmızı ceket");
+      expect((await listChatHistory(db, solo)).categories).toEqual(["ev-yasam", "diger"]);
+    } finally {
+      await withOwnerClient(async (client) => {
+        await client.query("DELETE FROM api_usage WHERE user_id = $1", [solo]);
+        await client.query("DELETE FROM app_user WHERE id = $1", [solo]);
+      });
+    }
+  });
+});
+
 describe("categoryGroupOfPath", () => {
   it("kok yola gore gruplar", () => {
     expect(categoryGroupOfPath("moda/canta")).toBe("moda");

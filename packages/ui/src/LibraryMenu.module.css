@@ -95,13 +95,46 @@
   pointer-events: none;
 }
 
+/* Serit sarmalayici: tasma varsa kenarlarda hafif gradyan (yalniz o yonde kaydirilabiliyorsa). */
+.catsWrap {
+  position: relative;
+  min-width: 0;
+  border-block-end: var(--border-width) solid var(--line);
+}
+
+.catsWrap::before,
+.catsWrap::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  z-index: 1;
+  width: 28px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-fast, 120ms) var(--ease-standard);
+}
+
+.catsWrap::before {
+  inset-inline-start: 0;
+  background: linear-gradient(to right, var(--paper), transparent);
+}
+
+.catsWrap::after {
+  inset-inline-end: 0;
+  background: linear-gradient(to left, var(--paper), transparent);
+}
+
+.catsWrap[data-fade-start]::before,
+.catsWrap[data-fade-end]::after {
+  opacity: 1;
+}
+
 .cats {
   display: flex;
   align-items: center;
   gap: var(--space-1);
   min-width: 0;
   padding: 10px 12px;
-  border-block-end: var(--border-width) solid var(--line);
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-x: contain;
@@ -194,7 +227,7 @@
   width: 42px;
   height: 42px;
   border-radius: 9px;
-  background: var(--surface);
+  background: var(--surface-hover);
   overflow: hidden;
 }
 
@@ -239,6 +272,23 @@
   line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Kesilmis baslik ipucu: panel icinde, tokenlarla; tiklanamaz. */
+.tip {
+  position: absolute;
+  z-index: 3;
+  max-width: calc(100% - 16px);
+  padding: 6px 10px;
+  border: var(--border-width) solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow-md);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  pointer-events: none;
 }
 
 .note {
