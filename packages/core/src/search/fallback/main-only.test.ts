@@ -38,23 +38,20 @@ describe("ana urun aramasi aksesuarla doldurulmaz (karar 0292)", () => {
     expect(result.titles).toEqual([]);
   });
 
-  it("gercek urun varsa sonuc bos donmez (siralamayi SQL kademesi yapar)", async () => {
+  it("gercek urun varsa yalniz o gelir", async () => {
     const result = await titlesFor([...ACCESSORIES, PHONE], "iphone 15", true);
-    expect(result.titles).toContain(PHONE.title);
+    expect(result.titles).toEqual([PHONE.title]);
   });
 
-  it("yeterli ana urun varsa aksesuarlar listeye girmez", async () => {
-    const phones = Array.from({ length: 6 }, (_, k) =>
-      item(10 + k, `Apple iPhone 15 ${128 * (k + 1)} GB`),
-    );
-    const result = await titlesFor([...ACCESSORIES, ...phones], "iphone 15", true);
-    expect(result.titles.length).toBe(6);
-    expect(result.titles.every((t) => t.startsWith("Apple iPhone 15"))).toBe(true);
-  });
-
-  it("az ana urunde aksesuar kademesi korunur (dolgu degil, durust kisa liste)", async () => {
-    const result = await titlesFor([...ACCESSORIES, PHONE], "iphone 15", true);
-    expect(result.titles.length).toBe(4);
+  it("ana urun sayisi ne olursa olsun aksesuar listeye girmez", async () => {
+    for (const count of [1, 3, 6, 10]) {
+      const phones = Array.from({ length: count }, (_, k) =>
+        item(10 + k, `Apple iPhone 15 ${128 * (k + 1)} GB`),
+      );
+      const result = await titlesFor([...ACCESSORIES, ...phones], "iphone 15", true);
+      expect(result.titles.length).toBe(count);
+      expect(result.titles.every((t) => t.startsWith("Apple iPhone 15"))).toBe(true);
+    }
   });
 
   it("kontrol: kapi kapaliyken eski davranis (aksesuar listelenir)", async () => {
