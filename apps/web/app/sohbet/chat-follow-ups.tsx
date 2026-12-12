@@ -21,15 +21,12 @@ export function ChatFollowUps({
   followUps,
   target,
   compareProducts,
-  explain = false,
 }: {
   followUps: readonly FollowUp[];
-  /** Güncel turun aksiyon hedefi; yoksa yalnız (varsa) "Farkları açıkla" çipi çizilir. */
+  /** Güncel turun aksiyon hedefi; yoksa hiçbir şey çizilmez. */
   target: ChatActionTarget | null;
   /** Karşılaştırma önerisinin ürünleri (aynı snapshot'tan). */
   compareProducts: readonly ChatToolProduct[];
-  /** Karar 0203: "Farkları açıkla" çipi aynı bölümde, aynı çip tasarımında (karar 0282). */
-  explain?: boolean;
 }) {
   const router = useRouter();
   const tools = useChatProductTools();
@@ -66,8 +63,7 @@ export function ChatFollowUps({
   }
 
   const visible = followUps.filter((f) => f.action.kind !== "compare" || tools !== null);
-  const showExplain = explain && tools !== null;
-  if (visible.length === 0 && !showExplain) return null;
+  if (visible.length === 0) return null;
   return (
     <div className={styles.followUps}>
       {visible.length > 0 ? (
@@ -94,20 +90,6 @@ export function ChatFollowUps({
         <p className={styles.resultsNote} role="status">
           {note}
         </p>
-      ) : null}
-      {showExplain ? (
-        // Karar 0284: yanıtın en altında, takip önerilerinden SONRA; ortalanmış, sade metin düğmesi.
-        // Otomatik gönderim YOK: mesaj kutusunu hazır soruyla doldurur (karar 0203). Sabit/floating değil.
-        <div className={styles.explainRow}>
-          <button
-            type="button"
-            className={styles.explainButton}
-            disabled={pending || (tools?.busy ?? false)}
-            onClick={() => tools?.prepareMessage(CHAT_COPY.explainChipMessage)}
-          >
-            {CHAT_COPY.explainChip}
-          </button>
-        </div>
       ) : null}
     </div>
   );

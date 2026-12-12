@@ -105,8 +105,6 @@ export const CHAT_COPY = {
   sellerVerified: "Doğrulanmış veri kaynağı",
   sellerVerifiedHelp:
     "Bu bilgi, doğrulanmış bir veri kaynağından geliyor. Ürün ya da satıcı kalitesi için güvence anlamına gelmez.",
-  explainChip: "Farkları açıkla",
-  explainChipMessage: "Bu ürünlerin farkları neler, hangisi daha uygun?",
   answerBasisSuffix: "sekmesindeki ilk 8 ürüne göre yazıldı",
   answerProducts: "Cevabın dayandığı ürünler",
   // Görsel karşılaştırma (karar 0268, CHAT_COMPARE_SAFE).
