@@ -1,4 +1,4 @@
-"""Dogrulanmis kaynak kategori kimligi -> ManiCepte kategorisi (karar 0287).
+"""Dogrulanmis kaynak kategori kimligi -> ManiCepte kategorisi (karar 0288).
 
 SAF cozumleyici + kucuk yukleyici.
 

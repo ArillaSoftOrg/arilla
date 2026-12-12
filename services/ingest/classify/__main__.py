@@ -10,8 +10,8 @@ python -m classify parents-report [--merchant aliexpress]  # YALNIZCA OKUR (0161
 python -m classify parents  --confirm [--merchant aliexpress] [--batch 2000] [--max-batches N]
                             [--max-seconds S] [--sleep-ms MS] [--rescan] [--wal-target-mb ...]
 python -m classify parents-undo --confirm [--batch 2000] [--max-batches N]
-python -m classify parents-report --by-source-id [--merchant trendyol]  # YALNIZCA OKUR (0287)
-python -m classify parents --by-source-id --confirm --merchant trendyol # dogrulanmis kimlik (0287)
+python -m classify parents-report --by-source-id [--merchant trendyol]  # YALNIZCA OKUR (0288)
+python -m classify parents --by-source-id --confirm --merchant trendyol # dogrulanmis kimlik (0288)
 python -m classify parents-undo --by-source-id --confirm
 python -m classify status
 python -m classify sample  --merchant aliexpress [--n 200] [--seed 1]   # YALNIZCA OKUR, TSV
@@ -121,7 +121,7 @@ def _parent_progress(c: run_mod.Counts) -> None:
 
 
 def _source_id_report(rows: list[parent_mod.ReportRow], top: int) -> None:
-    """Karar 0287: kategorisiz urunler icin yazim kapsami + kategorili urunlerde kanit uyumu."""
+    """Karar 0288: kategorisiz urunler icin yazim kapsami + kategorili urunlerde kanit uyumu."""
     null_rows = [r for r in rows if r.state != "categorized"]
     set_rows = [r for r in rows if r.state == "categorized"]
     total = sum(r.products for r in null_rows)
@@ -333,7 +333,7 @@ def main(argv: list[str] | None = None) -> int:
     p_pr.add_argument(
         "--by-source-id",
         action="store_true",
-        help="kanit = dogrulanmis kaynak kategori kimligi (karar 0287; varsayilan trendyol)",
+        help="kanit = dogrulanmis kaynak kategori kimligi (karar 0288; varsayilan trendyol)",
     )
 
     for name, text in (
@@ -345,7 +345,7 @@ def main(argv: list[str] | None = None) -> int:
         p_par.add_argument("--batch", type=int, default=parent_mod.DEFAULT_BATCH)
         p_par.add_argument("--max-batches", type=int, default=None)
         p_par.add_argument("--sleep-ms", type=int, default=200)
-        p_par.add_argument("--by-source-id", action="store_true", help="karar 0287")
+        p_par.add_argument("--by-source-id", action="store_true", help="karar 0288")
         if name == "parents":
             p_par.add_argument("--merchant", default=None)
             p_par.add_argument("--max-seconds", type=float, default=None)

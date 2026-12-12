@@ -67,7 +67,7 @@ describe("loadedAsDocumentAt", () => {
   });
 });
 
-describe("scheduledTickAllowed (karar 0287)", () => {
+describe("scheduledTickAllowed (karar 0288)", () => {
   const base = {
     autoEnabled: true,
     armed: true,

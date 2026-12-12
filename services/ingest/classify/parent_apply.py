@@ -80,7 +80,7 @@ SELECT p.id, COALESCE(so.category_raw, lo.category_raw)
 """
 )
 
-#: Karar 0287: kaynak teklifin SON dogrulanmis kategori kimligi (liste karti ise NULL). Birlesim
+#: Karar 0288: kaynak teklifin SON dogrulanmis kategori kimligi (liste karti ise NULL). Birlesim
 #: mevcut `(source, external_id, observed_at DESC)` indeksini kullanir (urun basina tek bakis).
 SELECT_BATCH_SOURCE_ID = """
 SELECT p.id, sn.category_external_id
@@ -341,7 +341,7 @@ def _process_batch_source_id(
     index: SourceIdIndex,
     ids_by_path: dict[str, int],
 ) -> ParentCounts:
-    """Dogrulanmis kimlikle kategorisiz urunlere yazar (karar 0287)."""
+    """Dogrulanmis kimlikle kategorisiz urunlere yazar (karar 0288)."""
     counts = ParentCounts(scanned=len(rows))
     pids: list[int] = []
     cids: list[int] = []
@@ -389,7 +389,7 @@ def apply_parents(
 ) -> ParentCounts:
     """Kontrol noktasindan devam eder. Salt okunur olcum icin `report` kullanilir."""
     batch_size = max(1, min(batch_size, MAX_BATCH))
-    # `by_source_id` (karar 0287): kanit = dogrulanmis kaynak kategori kimligi; ayri kural surumu.
+    # `by_source_id` (karar 0288): kanit = dogrulanmis kaynak kategori kimligi; ayri kural surumu.
     version = SOURCE_ID_RULE_VERSION if by_source_id else PARENT_RULE_VERSION
     targets: dict[str, str] = {}
     full: dict[str, SourceParent] = {}
@@ -617,7 +617,7 @@ def report(
     return sorted(out, key=lambda r: (-r.products, r.source))
 
 
-#: Karar 0287 raporu: kategorisiz urunler (yazilirsa ne olur) ve kategorili urunler (kanitla uyum).
+#: Karar 0288 raporu: kategorisiz urunler (yazilirsa ne olur) ve kategorili urunler (kanitla uyum).
 REPORT_SOURCE_ID_NULL = """
 SELECT p.publication_state, sn.category_external_id, count(*)
   FROM product p
@@ -647,7 +647,7 @@ REPORT_SOURCE_ID_SET = REPORT_SOURCE_ID_NULL.replace(
 def report_source_id(
     conn: psycopg.Connection, *, merchant_slug: str = "trendyol"
 ) -> list[ReportRow]:
-    """YALNIZCA OKUR (karar 0287). Satir: kategorisiz urun icin `reason`; kategorili urun icin
+    """YALNIZCA OKUR (karar 0288). Satir: kategorisiz urun icin `reason`; kategorili urun icin
     `state='categorized'`, `reason` = kanitla uyum (same/existing_deeper/existing_coarser/differs),
     `source` = urundeki mevcut yol, `target` = kanitin yolu."""
     _require_source_merchant(merchant_slug)

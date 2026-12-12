@@ -76,7 +76,7 @@ export function AutoCollectProvider({
   const registry = useMemo<Registry>(() => new Map(), []);
   const running = useRef(false);
   const [status, setStatus] = useState<string | null>(null);
-  // Karar 0287: sunucu bayragi acik olsa da bu sekmede yonetici acikca baslatmadikca zamanlanmis
+  // Karar 0288: sunucu bayragi acik olsa da bu sekmede yonetici acikca baslatmadikca zamanlanmis
   // koşu kendiliginden baslamaz. Varsayilan KAPALI; sayfa her yuklendiginde sifirlanir (kalici degil).
   const [armed, setArmed] = useState(false);
   const armedRef = useRef(false);

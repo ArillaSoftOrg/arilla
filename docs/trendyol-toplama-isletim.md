@@ -73,3 +73,15 @@ Claude ya da başka bir otomasyon gerekmez: yönetim sayfasında **Zamanlama şa
 satırları, varyantlar, satıcı açıklaması) okur; sunucu bunu `source_product_snapshot` tablosuna yazar. Açıklama
 için eklenti yöneticinin açık sayfasında "Ürün Açıklaması" sekmesine tek kez tıklar. Koşu sonrası kontrol:
 `source_product_snapshot` doluluğu (`category_id_path`, `description_text`, `consistency_flags`).
+
+## Zamanlanmış toplama bu sekmede varsayılan kapalı (karar 0288)
+
+`CATALOG_AUTO_COLLECT_ENABLED` sunucuda açık olsa bile yönetim sayfası zamanlanmış koşuyu kendiliğinden başlatmaz:
+yönetici "Zamanlanmış toplamayı bu sekmede başlat" düğmesine basmalıdır (sayfa yenilenince yeniden kapanır). Elle
+koşu ya da test yaparken sayfayı açık bırakmak toplu zamanlanmış koşu başlatamaz.
+
+## Doğrulanmış kimlikle kategori (karar 0288)
+
+`python -m classify parents-report --by-source-id` (salt okunur) kimlikle yazılabilecek ürün sayısını ve kategorili
+üründe kanıt uyumunu gösterir; yazım `parents --by-source-id --confirm --merchant trendyol` ile, yalnız kategorisiz
+ürüne, onaylı ve elle yapılır. Geri alma: `parents-undo --by-source-id --confirm`.

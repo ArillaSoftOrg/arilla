@@ -1,4 +1,4 @@
-"""Dogrulanmis kaynak kategori kimligi ile kategori yazimi (karar 0287): gercek PostgreSQL.
+"""Dogrulanmis kaynak kategori kimligi ile kategori yazimi (karar 0288): gercek PostgreSQL.
 
 Gercek 3.867 dugumluk Trendyol agaci ve `external_category_map` uzerinde (migration 0097/0102).
 Dogrulananlar: kapsam kapaliyken yalniz mevcut 158 dugumden en derin ata (yaprak olusturulmus
@@ -295,7 +295,7 @@ def test_ebeveyn_modu_varsayilan_davranisi_degismedi() -> None:
     assert sid.SOURCE_ID_RULE_VERSION == 51
 
 
-# --- Kayitli veriyle (DB yok): esleme tutarliligi ve kullanilabilirlik (karar 0287) ---
+# --- Kayitli veriyle (DB yok): esleme tutarliligi ve kullanilabilirlik (karar 0288) ---
 
 _ROOT = __import__("pathlib").Path(__file__).resolve().parents[3]
 
