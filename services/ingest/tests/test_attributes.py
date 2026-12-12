@@ -347,7 +347,7 @@ def test_limit_toplu_yazmayi_engeller_ve_yalniz_trendyol(world) -> None:  # noqa
 
 @pytest.mark.integration
 def test_yanlis_kimlige_baglanmaz(world) -> None:  # noqa: F811
-    """Yalniz kaynak teklifi o kimlik olan urun yazilir; ilk-teklif yedegi ya da baska magaza yok."""
+    """Yalniz kaynak teklifi o kimlik olan urun yazilir; yedek teklif ve baska magaza yok"""
     linked, ext1 = _product(world, "attr-bind-ok")
     orphan, ext2 = _product(world, "attr-bind-orphan")
     # `orphan`: kaynak teklif bagi yok (yalniz offer.product_id baglanti) -> yazilmamali.
