@@ -42,6 +42,13 @@ function ResultsFallback({
   );
 }
 
+/** Soru başlığı mesajda zaten geçmiyorsa (genel giriş + ayrı kart) geçmişte ayrıca gösterilir. */
+export function answeredQuestionText(content: string, title: string | undefined): boolean {
+  const fold = (text: string) => text.toLocaleLowerCase("tr-TR").replace(/\s+/g, " ").trim();
+  const t = title ? fold(title) : "";
+  return t !== "" && !fold(content).includes(t);
+}
+
 /** Asistan mesajını doğuran kullanıcı metni. */
 function questionBefore(messages: readonly ChatMessageView[], seq: number): string | null {
   return messages.find((m) => m.role === "user" && m.seq === seq - 1)?.content ?? null;
@@ -97,6 +104,7 @@ export function ChatThread({
 }) {
   // Bütün arama ve link blokları ürünleriyle açık kalır (karar 0252). Sekme, internet araması
   // ve takip hedefleri yalnız en son blokta.
+  const lastSeq = messages.at(-1)?.seq ?? 0;
   const latestSearch = messages.filter((m) => m.role === "assistant" && m.kind === "search").at(-1);
   const latestLinkSeq = messages
     .filter((m) => m.role === "assistant" && m.kind === "notice" && m.link)
@@ -137,6 +145,12 @@ export function ChatThread({
             <div className={styles.assistantBody}>
               {/* Eski koşularda mesaj metni yorumlayıcınındı; yenilerde araştırmanın cevabı. */}
               {answering && !run.reply ? null : <ChatMarkdown text={message.content} />}
+              {/* Karar 0283: cevaplanmış sorunun gerçek metni geçmişte kalır (güncel soruyu kart gösterir). */}
+              {message.kind === "clarify" &&
+              message.seq < lastSeq &&
+              answeredQuestionText(message.content, message.question?.title) ? (
+                <ChatMarkdown text={message.question?.title ?? ""} />
+              ) : null}
               {message.kind === "notice" && message.answerTab ? (
                 <p className={styles.resultsNote}>
                   {answerBasisLabel(message.answerTab, uxV2, TAB_COPY)}{" "}
