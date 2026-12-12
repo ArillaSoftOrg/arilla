@@ -290,7 +290,7 @@ def _apply_db(**kwargs: object) -> store.ApplyCounts:
 def test_yazma_idempotent_bayat_silme_ve_geri_alma(world) -> None:  # noqa: F811
     pid, ext = _product(world, "attr-a")
     path = ["Elektronik", "Bilgisayar Grubu", "Bilgisayarlar"]
-    _snapshot_with_attrs(
+    snap1 = _snapshot_with_attrs(
         world,
         ext,
         path,
@@ -305,8 +305,8 @@ def test_yazma_idempotent_bayat_silme_ve_geri_alma(world) -> None:  # noqa: F811
             _attr(99999, "x", "Bilinmeyen"),  # esleme yok: yazilmaz
         ],
     )
-    first = _apply_db(after_id=pid - 1, limit=1)
-    assert first.products == 1 and first.written == 5
+    first = _apply_db(after_id=snap1 - 1, limit=1)
+    assert first.snapshots == first.products == 1 and first.unbound == 0 and first.written == 5
     rows = _rows(pid)
     assert set(rows) == {"ram_gb", "storage_gb", "color", "touchscreen", "connectivity"}
     assert rows["ram_gb"][1] == 16 and rows["ram_gb"][4] == "gb"
@@ -316,11 +316,11 @@ def test_yazma_idempotent_bayat_silme_ve_geri_alma(world) -> None:  # noqa: F811
     assert rows["connectivity"][6] == ["usb", "bluetooth"]
     assert rows["ram_gb"][7] == vocab.NORMALIZER_VERSION
     # Ayni kosu tekrarlaninca degisen satir olmaz.
-    again = _apply_db(after_id=pid - 1, limit=1)
+    again = _apply_db(after_id=snap1 - 1, limit=1)
     assert again.written == 0 and again.deleted_stale == 0
     # Kaynak bir ozelligi artik vermiyorsa bayat satir silinir.
     _snapshot_with_attrs(world, ext, path, [_attr(232, "32 GB", "Ram")], run_id=_second_run(world))
-    third = _apply_db(after_id=pid - 1, limit=1)
+    third = _apply_db(after_id=snap1 - 1, limit=1)
     assert third.written == 1 and third.deleted_stale == 4
     assert set(_rows(pid)) == {"ram_gb"} and _rows(pid)["ram_gb"][1] == 32
     # Geri alma yalniz o surumun satirlarini siler.
@@ -333,11 +333,54 @@ def test_yazma_idempotent_bayat_silme_ve_geri_alma(world) -> None:  # noqa: F811
 def test_limit_toplu_yazmayi_engeller_ve_yalniz_trendyol(world) -> None:  # noqa: F811
     first, ext1 = _product(world, "attr-limit-1")
     second, ext2 = _product(world, "attr-limit-2")
-    for ext in (ext1, ext2):
+    snaps = [
         _snapshot_with_attrs(world, ext, ["Giyim", "Elbise"], [_attr(348, "Beyaz", "Renk")])
-    counts = _apply_db(after_id=first - 1, limit=1)
+        for ext in (ext1, ext2)
+    ]
+    counts = _apply_db(after_id=snaps[0] - 1, limit=1)
     assert counts.products == 1 and _rows(first) and not _rows(second)
     with _owner() as conn, pytest.raises(ValueError):
         store.apply_attributes(conn, merchant_slug="aliexpress")
     with _owner() as conn, pytest.raises(ValueError):
         store.apply_attributes(conn, merchant_slug="trendyol", limit=0)
+
+
+@pytest.mark.integration
+def test_yanlis_kimlige_baglanmaz(world) -> None:  # noqa: F811
+    """Yalniz kaynak teklifi o kimlik olan urun yazilir; yedek teklif ve baska magaza yok"""
+    linked, ext1 = _product(world, "attr-bind-ok")
+    orphan, ext2 = _product(world, "attr-bind-orphan")
+    # `orphan`: kaynak teklif bagi yok (yalniz offer.product_id baglanti) -> yazilmamali.
+    with _owner() as conn, conn.cursor() as cur:
+        cur.execute("UPDATE product SET source_offer_id = NULL WHERE id = %s", (orphan,))
+        cur.execute("UPDATE offer SET product_id = %s WHERE external_id = %s", (orphan, ext2))
+    snaps = [
+        _snapshot_with_attrs(world, ext1, ["Giyim", "Elbise"], [_attr(348, "Siyah", "Renk")]),
+        _snapshot_with_attrs(world, ext2, ["Giyim", "Elbise"], [_attr(348, "Beyaz", "Renk")]),
+        # Hic urunu olmayan kimlik.
+        _snapshot_with_attrs(
+            world, "sid-test-attr-nobody", ["Giyim", "Elbise"], [_attr(348, "Mavi", "Renk")]
+        ),
+    ]
+    counts = _apply_db(after_id=snaps[0] - 1, limit=3)
+    assert (counts.snapshots, counts.products, counts.unbound) == (3, 1, 2)
+    assert set(_rows(linked)) == {"color"} and _rows(orphan) == {}
+
+
+@pytest.mark.integration
+def test_geri_alma_baska_surume_ve_baska_kaynaga_dokunmaz(world) -> None:  # noqa: F811
+    pid, ext = _product(world, "attr-undo")
+    snap = _snapshot_with_attrs(world, ext, ["Giyim", "Elbise"], [_attr(348, "Siyah", "Renk")])
+    _apply_db(after_id=snap - 1, limit=1)
+    insert = """INSERT INTO product_attribute (product_id, attribute_key, source, source_key_id,
+                    source_key_name, source_value, value_text, map_version, normalizer_version,
+                    observed_at)
+                VALUES (%s, %s, %s, 1, 'k', 'v', 'v', 1, %s, now())"""
+    with _owner() as conn, conn.cursor() as cur:
+        # Baska bir kaynagin ve baska surumun satiri: geri alma dokunmamali.
+        cur.execute(insert, (pid, "season", "otherstore", vocab.NORMALIZER_VERSION))
+        cur.execute(insert, (pid, "pattern", "trendyol", 99))
+    with _owner() as conn:
+        removed = store.undo_attributes(conn, normalizer_version=vocab.NORMALIZER_VERSION)
+    assert removed >= 1
+    assert set(_rows(pid)) == {"season", "pattern"}
