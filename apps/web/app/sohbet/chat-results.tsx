@@ -359,16 +359,11 @@ export async function ChatResults({
   // Karar 0252: facet daraltma yalniz kategorinin profilindeki dolu degerlerden.
   const facetProfile = followUpsOn ? await loadIntentFacetProfile(getDatabase(), intent) : null;
   const followUps = followUpsOn ? buildFollowUps(outcome.items, intent, facetProfile) : [];
-  // Karar 0284: "Farkları açıkla" yanıtın en altında, takip önerilerinden sonra; yalnız karşılaştırılacak
-  // en az iki ürün varken (tek ürünlü yanıtta anlamsız aksiyon gösterilmez).
-  const explainOn =
-    uxV2 && outcome.mode !== "fallback" && answerEnabled && !archived && outcome.items.length >= 2;
   const followUpBlock =
-    (followUpTarget && followUps.length > 0) || explainOn ? (
+    followUpTarget && followUps.length > 0 ? (
       <ChatFollowUps
-        followUps={followUpTarget ? followUps : []}
+        followUps={followUps}
         target={followUpTarget}
-        explain={explainOn}
         compareProducts={outcome.items
           .filter((item) =>
             followUps.some(
@@ -466,7 +461,7 @@ export async function ChatResults({
   // Kart fiyatı filtre fiyatından ayrıştıysa elenen kartlar sayıyı bozar: sayı gizlenir.
   const countKnown = !isFallback && droppedForPrice === 0;
   // Karar 0282: yanıt -> ürün sayısı + araştırma adımları -> notlar -> sıralama -> ızgara (+ "Tüm N
-  // sonucu gör") -> alternatifler -> değerlendirme -> takip önerileri -> "Farkları açıkla".
+  // sonucu gör") -> alternatifler -> değerlendirme -> takip önerileri.
   const previewOn = uxV2 && !isFallback;
   return (
     <section className={styles.results} data-search-mode={outcome.mode} aria-labelledby={headingId}>
