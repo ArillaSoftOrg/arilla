@@ -22,7 +22,7 @@ from db.connection import database_url
 pytestmark = pytest.mark.integration
 
 PHONE_LEAF_EXT = 5473  # IOS Cep Telefonlari (yaprak, olusturulmus dugum)
-PHONE_ANCESTOR = "elektronik/telefon"  # mevcut 158 dugumden biri (exact_name)
+PHONE_TARGET = "elektronik/telefon/cep-telefonu"  # onayli esdeger (karar 0289, 12 Aralik 2026)
 JEAN_LEAF_EXT = 1186  # Giyim > Alt Giyim > Jeans (tamami olusturulmus)
 LAPTOP_LEAF_EXT = 1583  # Elektronik > Bilgisayar Grubu > ... > Dizustu Bilgisayar
 TAG = "sid-test"
@@ -197,9 +197,9 @@ def test_kapsam_kapaliyken_yalniz_mevcut_dugumlerden_en_derin_ata(world) -> None
     counts = _apply()
     assert counts.category_set == 1
     path, detail, version = _category_of(pid)
-    assert path == PHONE_ANCESTOR  # olusturulmus yaprak KAPALI: en derin kullanilabilir ata
+    assert path == PHONE_TARGET  # olusturulmus yaprak KAPALI: onayli esdeger mevcut dugume yazar
     assert version == sid.SOURCE_ID_RULE_VERSION
-    assert detail == f"source_id_{PHONE_LEAF_EXT}_m{sid.MAP_VERSION}_ancestor"
+    assert detail == f"source_id_{PHONE_LEAF_EXT}_m{sid.MAP_VERSION}_equivalent"
 
 
 def test_kapsam_etkinken_yaprak_yazilir_ve_kaynak_kimligi_urune_kopyalanmaz(world) -> None:
@@ -241,8 +241,8 @@ def test_mevcut_kategori_ezilmez_ve_raporda_uyum_gorulur(world) -> None:
     with _owner() as conn:
         rows = pa.report_source_id(conn, merchant_slug="trendyol")
     agree = {r.reason: r.products for r in rows if r.state == "categorized"}
-    # Mevcut daha ozel (cep-telefonu), kanit atada (elektronik/telefon): ayni dal.
-    assert agree.get("v5_narrower") == 1
+    # Mevcut kategori ile onayli esdeger ayni dugum.
+    assert agree.get("same") == 1
 
 
 def test_kimliksiz_liste_karti_ve_agacta_olmayan_kimlik_yazilmaz(world) -> None:
@@ -261,7 +261,7 @@ def test_en_yeni_snapshot_kullanilir(world) -> None:
     _snapshot(world, ext, JEAN_LEAF_EXT, at="now() - interval '2 days'")
     _snapshot(world, ext, PHONE_LEAF_EXT, at="now()", run_id=_second_run(world))
     assert _apply().category_set == 1
-    assert _category_of(pid)[0] == PHONE_ANCESTOR
+    assert _category_of(pid)[0] == PHONE_TARGET
 
 
 def test_tekrar_kosu_yazmaz_ve_geri_alma_yalniz_kendi_yazdigini_alir(world) -> None:
@@ -275,7 +275,7 @@ def test_tekrar_kosu_yazmaz_ve_geri_alma_yalniz_kendi_yazdigini_alir(world) -> N
     with _owner() as conn, conn.cursor() as cur:
         cur.execute(
             "UPDATE product SET category_id = "
-            "(SELECT id FROM category WHERE path = 'elektronik/telefon/cep-telefonu')"
+            "(SELECT id FROM category WHERE path = 'moda')"
             " WHERE id = %s",
             (other,),
         )
@@ -283,7 +283,7 @@ def test_tekrar_kosu_yazmaz_ve_geri_alma_yalniz_kendi_yazdigini_alir(world) -> N
         undone = pa.undo_parents(conn, by_source_id=True, allow_concurrent_catalog_build=True)
     assert undone.category_set == 1
     assert _category_of(mine)[0] is None
-    assert _category_of(other)[0] == "elektronik/telefon/cep-telefonu"
+    assert _category_of(other)[0] == "moda"
 
 
 def test_yalniz_trendyol_magazasi_kimlik_kaniti_kullanabilir(world) -> None:

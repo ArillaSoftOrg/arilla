@@ -174,13 +174,13 @@ def test_otuz_urunluk_ornekte_kanit_v5_ile_celismez(index: sid.SourceIdIndex) ->
         onaysiz[(r0.reason, index.relate(v5, r0))] += 1
         r1 = index.resolve(int(cid), include_proposed=True, **kwargs)
         onayli[(r1.reason, index.relate(v5, r1))] += 1
-        assert r0.reason != sid.EQUIVALENT  # onaysiz oneri ASLA yazilabilir olmaz
     # Onaylanirsa: 29'u V5 ile ayni, 1'i (unisex tisort) karar yok; celiski ve inceltme YOK.
     assert onayli == {(sid.EQUIVALENT, "same"): 29, (sid.UNDECIDED, "none"): 1}
-    # Bugunku durum: yalniz exact_name atasi (Telefon) yazilabilir ve V5'ten daha genel kalir.
+    # Onay sonrasi (12 Aralik 2026) yazilabilir yol: espresso satiri hala onaysiz (oneri) ve
+    # onayli UST satira (Elektrikli Ev Aletleri) SIZMAZ; tisort insan kararinda.
     assert onaysiz == {
-        (sid.PROPOSED, "same"): 25,
-        (sid.ANCESTOR, "v5_narrower"): 4,
+        (sid.EQUIVALENT, "same"): 28,
+        (sid.PROPOSED, "same"): 1,
         (sid.UNDECIDED, "none"): 1,
     }
 
@@ -213,7 +213,7 @@ def test_onayli_esdeger_yalniz_kategorisiz_urune_yazilir_ve_koken_izlenir(world)
     unapproved, ext3 = _product(world, "eq-furniture")
     _snapshot(world, ext1, 5473)
     _snapshot(world, ext2, 5473)
-    approved[2422] = replace(approved[2422], state="oneri")  # onaysiz satir simulasyonu
+    approved[503] = replace(approved[503], state="oneri")  # Mobilya satiri onaysiz simulasyonu
     _snapshot(world, ext3, 2422)  # Koltuk Takimi: onaysiz oneri
     counts = _apply(equivalences=approved)
     assert counts.category_set == 1
