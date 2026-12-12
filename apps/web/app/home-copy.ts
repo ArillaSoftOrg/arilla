@@ -21,6 +21,9 @@ export const HOME_COPY = {
   trendsEmptyTitle: "Güncel seçkiler hazırlanıyor.", // home.trends_empty_title
   trendsEmptyDescription: "Bu sırada aradığın ürünü yukarıdaki arama kutusundan bulabilirsin.", // home.trends_empty_description
   discoveryTitle: "Keşfet", // home.discovery_title
+  discoveryEyebrow: "İlgini çekebilecek ürünler", // home.discovery_eyebrow
+  discoveryDescription: "Farklı mağazalardan keşfedilmeye değer ürünler ve alışveriş fikirleri.", // home.discovery_description
+  discoveryMore: "Daha fazla keşfet", // home.discovery_more
   howItWorksTitle: "ManiCepte nasıl çalışır?", // home.how_it_works_title
   recentPriceLabel: "Fiyatı incele",
   howItWorksSubtitle:
