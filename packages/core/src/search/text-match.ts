@@ -82,6 +82,21 @@ export function matchTokens(text: string | undefined): string[] {
  * [["kablosuz","wireless"],["mouse"]]; "spor ayakkabi" -> tek slot.
  * En uzun eslesme once; slot sirasi sorgu sirasidir (bas isim sonda kalir).
  */
+/**
+ * Karar 0297: son kelimesi ayni grupta tek basina duran ve dusen kelimesi BASKA bir grubun terimi olan
+ * ifade ("laptop sogutucu" -> sogutucu, "telefon tutucu") tek slota indirilmez: dusen kelime zorunlu
+ * kosuldur. "cep telefonu", "eau de parfum" (dusen kelimenin ayri anlami yok) tek slot kalir.
+ * Istisna: es sesli ("batarya musluk"taki batarya pil degil) ve dusen kelimeyi basliklarin tasimadigi
+ * yerlesik ad ("oyun kolu": "DualSense joystick" basliginda "oyun" yok).
+ */
+const KEEP_COLLAPSED: ReadonlySet<string> = new Set(["batarya musluk", "oyun kolu"]);
+
+/**
+ * Yalniz NITELEYICI konumunda (ardindan kelime geliyorsa) gecerli karsiliklar: "notebook sogutucu" laptop
+ * demektir, tek basina "notebook" (defter) degil. Sozluk baglamsiz oldugundan burada durur.
+ */
+const MODIFIER_ALIASES: readonly (readonly string[])[] = [["laptop", "notebook", "dizustu"]];
+
 export function buildTextSlots(text: string, entries: readonly LexiconEntry[]): string[][] {
   const tokens = matchTokens(text);
   if (tokens.length === 0) return [];
@@ -98,11 +113,21 @@ export function buildTextSlots(text: string, entries: readonly LexiconEntry[]): 
     surfaces.push({ words, group: entry.normalized });
   }
   surfaces.sort((a, b) => b.words.length - a.words.length);
+  const losesModifier = ({ words, group }: { words: string[]; group: string }): boolean => {
+    if (words.length < 2 || KEEP_COLLAPSED.has(words.join(" "))) return false;
+    const head = words[words.length - 1] as string;
+    const modifier = words.slice(0, -1).join(" ");
+    return (
+      (groups.get(group)?.includes(head) ?? false) &&
+      surfaces.some((other) => other.group !== group && other.words.join(" ") === modifier)
+    );
+  };
+  const usable = surfaces.filter((surface) => !losesModifier(surface));
 
   const slots: string[][] = [];
   let index = 0;
   while (index < tokens.length) {
-    const hit = surfaces.find((surface) =>
+    const hit = usable.find((surface) =>
       surface.words.every((word, offset) => tokens[index + offset] === word),
     );
     if (hit) {
@@ -115,7 +140,18 @@ export function buildTextSlots(text: string, entries: readonly LexiconEntry[]): 
       index += 1;
     }
   }
-  return headTypeFirst(slots, text);
+  return headTypeFirst(withModifierAliases(slots, tokens), text);
+}
+
+/** Niteleyici slotlara (son belirtec degilse) baglamsal karsiliklari ekler. */
+function withModifierAliases(slots: string[][], tokens: readonly string[]): string[][] {
+  const last = tokens[tokens.length - 1];
+  return slots.map((slot) => {
+    const words = (slot[0] ?? "").split(" ");
+    if (words.includes(last as string)) return slot;
+    const group = MODIFIER_ALIASES.find((alias) => alias.some((w) => slot.includes(w)));
+    return group ? [...slot, ...group.filter((w) => !slot.includes(w))] : slot;
+  });
 }
 
 /**
