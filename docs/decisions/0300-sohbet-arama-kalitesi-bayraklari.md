@@ -33,3 +33,8 @@ Yerine sorun kaynağı doğrudan hedeflendi: aksesuar kipinde başlık BAŞI ist
 daraldı. Çözüm: kelimeler önce zorunlu aranır; en az 12 sonuç varsa gevşetilmez, azsa yumuşak terime
 çevrilip öne çıkarılır. İkinci arama yalnız yumuşak kelime çıkarıldığında çalışır.
 
+
+## Sorgu anlamı (14 Aralık)
+`CHAT_QUERY_SENSE` (varsayılan kapalı): "küçük salon için koltuk" kuaför koltuğu, tek "koltuk" araç örtüsü
+getiriyordu, "ikili koltuk" doğru kanepeleri. Sohbet talimatına genel kural: bağlam sözleri zorunlu kelime
+olmaz, çok anlamlı adda bağlamın gösterdiği ayırt edici ürün adı yazılır. Model çağrısı sayısı değişmez.
