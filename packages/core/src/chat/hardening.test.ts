@@ -281,14 +281,13 @@ describe("adapter: filter words do not leak into the text gate", () => {
     expect(q.unparsed).toBe("günlük");
   });
 
-  it("an exclusion the catalog cannot resolve is not turned into a mandatory term, and is reported", () => {
+  it("an exclusion the catalog cannot resolve is not turned into a mandatory term, and is applied as a filter", () => {
     const intent = { ...emptyIntent("ayakkabı"), excludeBrands: ["Bilinmeyenmarka"] };
     const q = intentToQueryObject(intent, lexicon);
     expect(q.unparsed).toBe("");
-    expect(q.filters.brand_exclude).toBeUndefined();
-    expect(intentNotes(intent, lexicon)).toEqual([
-      { kind: "brand_exclude_unresolved", value: "Bilinmeyenmarka" },
-    ]);
+    expect(q.filters.brand_exclude).toEqual(["bilinmeyenmarka"]);
+    // Sozlukte olmayan marka da filtre olarak uygulanir; "uygulanamadi" notu verilmez.
+    expect(intentNotes(intent, lexicon)).toEqual([]);
   });
 
   it("price is integer minor units (kuruş)", () => {
