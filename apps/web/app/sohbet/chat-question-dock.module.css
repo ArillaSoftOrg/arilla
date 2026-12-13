@@ -2,12 +2,14 @@
 .panel {
   display: flex;
   flex-direction: column;
-  margin-block-end: var(--space-3);
+  position: relative;
+  z-index: 1;
+  margin-block-end: 0.5625rem;
   overflow: hidden;
-  border: var(--border-width) solid var(--line-strong);
-  border-radius: var(--radius-lg);
+  border: var(--border-width) solid var(--line);
+  border-radius: 1.75rem;
   background: var(--surface-raised);
-  box-shadow: var(--shadow-xs);
+  box-shadow: var(--shadow-sm);
 }
 
 .header {
@@ -15,7 +17,30 @@
   align-items: center;
   gap: var(--space-2);
   min-height: var(--size-touch-target);
-  padding-inline: var(--space-4) var(--space-1);
+  padding-inline: var(--space-5, 1.25rem) var(--space-1);
+}
+
+/* Ayirici panel kenarina kadar uzanmaz: icerikle hizali. */
+.header,
+.footer {
+  position: relative;
+}
+
+.panel[data-open="true"] .header::after,
+.footer::before {
+  content: "";
+  position: absolute;
+  inset-inline: var(--space-4);
+  height: var(--border-width);
+  background: var(--line);
+}
+
+.panel[data-open="true"] .header::after {
+  inset-block-end: 0;
+}
+
+.footer::before {
+  inset-block-start: 0;
 }
 
 .title {
@@ -55,7 +80,8 @@
   max-height: max(6rem, min(38dvh, calc(var(--vvh, 100dvh) - 18rem)));
   overflow-y: auto;
   overscroll-behavior: contain;
-  border-block-start: var(--border-width) solid var(--line);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
 }
 
 .body[hidden] {
@@ -75,8 +101,17 @@
   list-style: none;
 }
 
-.options li + li {
-  border-block-start: var(--border-width) solid var(--line);
+.options li {
+  position: relative;
+}
+
+.options li + li::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: var(--space-4);
+  height: var(--border-width);
+  background: var(--line);
 }
 
 .option {
@@ -85,7 +120,7 @@
   gap: var(--space-3);
   width: 100%;
   min-height: var(--size-touch-target);
-  padding: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-5, 1.25rem);
   border: 0;
   background: transparent;
   color: var(--ink);
@@ -106,7 +141,7 @@
   justify-content: center;
   width: var(--space-6);
   height: var(--space-6);
-  border-radius: var(--radius-sm);
+  border-radius: 50%;
   background: var(--surface);
   color: var(--ink-secondary);
   font-size: var(--text-meta);
@@ -141,8 +176,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding-inline: var(--space-2);
-  border-block-start: var(--border-width) solid var(--line);
+  padding: var(--space-1) var(--space-3);
 }
 
 .footerEnd {
@@ -150,6 +184,12 @@
   align-items: center;
   gap: var(--space-2);
   margin-inline-start: auto;
+}
+
+.other {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .other,
@@ -164,10 +204,21 @@
   cursor: pointer;
 }
 
+/* Atla: acik gri kapsul; gorsel 36px, dokunma alani 44px. */
 .skip {
-  padding-inline: var(--space-3);
+  position: relative;
+  min-height: 36px;
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
   color: var(--ink);
   font-weight: var(--font-weight-semibold);
+}
+
+.skip::after {
+  content: "";
+  position: absolute;
+  inset: -4px -2px;
 }
 
 .confirm {

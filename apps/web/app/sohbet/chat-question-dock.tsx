@@ -1,7 +1,7 @@
 "use client";
 
 import type { ClarifyQuestion } from "@arilla/core";
-import { Button, ChevronDownIcon } from "@arilla/ui";
+import { Button, ChevronDownIcon, PencilIcon } from "@arilla/ui";
 import { type KeyboardEvent, type MouseEvent, useId } from "react";
 import { CHAT_COPY } from "./chat-copy.ts";
 import styles from "./chat-question-dock.module.css";
@@ -117,6 +117,7 @@ export function ChatQuestionDock({
       <div className={styles.footer}>
         {question.allowCustomAnswer || options.length === 0 ? (
           <button type="button" className={styles.other} disabled={disabled} onClick={onOther}>
+            <PencilIcon size={15} />
             {CHAT_COPY.otherLabel}
           </button>
         ) : null}

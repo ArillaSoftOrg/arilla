@@ -28,3 +28,10 @@ alanı geri verir.
 
 - Yeni özellik bayrağı: panel yalnız mevcut veriyi sunuyor, ek kapı gereksiz.
 - `viewport-fit=cover`: diğer sayfalarda safe-area davranışını değiştirir.
+
+## Ek (cilalama)
+
+- Panel: açık gri kenarlık, 28 px köşe, hafif gölge; numaralar daire; ayırıcılar içeriden hizalı; "Başka bir şey…" kalem simgeli; "Atla" açık gri kapsül (dokunma alanı 44 px). Açıklama yalnız sorunun kendi `description` alanından gösterilir.
+- "Yeni yanıt" yalnız son yanıtın başı ekran dışındayken çıkar; kullanıcı eski mesajları okurken otomatik kaydırma yoktur.
+- Takip önerileri aksiyon amacına göre tekilleştirilir (fiyat tavanı ve "daha uygun" aynı amaç sayılır).
+- Üst çubuk: "+" Yeni arama, resim çerçevesi Kütüphane düğmesidir; Paylaş `CHAT_SHARE_ENABLED` bayrağına bağlıdır (üretimde kapalı).
