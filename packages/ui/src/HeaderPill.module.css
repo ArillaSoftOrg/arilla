@@ -84,7 +84,7 @@
   }
 }
 
-/* Karar 0302: mobil sohbet cubugunda daire dugmeler 34px, ince acik gri kenar, dokunma alani 44px. */
+/* Karar 0303: mobil sohbet cubugunda daire dugmeler 34px, ince acik gri kenar, dokunma alani 44px. */
 @media (max-width: 639.98px) {
   :global(header[data-variant="chat"]) .pill {
     position: relative;

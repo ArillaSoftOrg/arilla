@@ -542,7 +542,7 @@
   }
 }
 
-/* Karar 0302: mobil sohbet cubugunda "Kutuphane" yazisi + kucuk ok (resim simgesi yok). Cok dar
+/* Karar 0303: mobil sohbet cubugunda "Kutuphane" yazisi + kucuk ok (resim simgesi yok). Cok dar
    cubukta (< 360) yazi ekran okuyucuya kalir, yalniz ok cerceveli dairede gorunur. Panel degismez. */
 @media (max-width: 639.98px) {
   :global(header[data-variant="chat"]) .triggerText.triggerText {

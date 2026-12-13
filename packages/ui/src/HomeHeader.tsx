@@ -348,7 +348,7 @@ export function HomeHeader({
               href={newSearchHref}
               icon={
                 <>
-                  {/* Masaüstü "+", telefon büyüteç (karar 0302); ikisi de aynı bağlantıdır. */}
+                  {/* Masaüstü "+", telefon büyüteç (karar 0303); ikisi de aynı bağlantıdır. */}
                   <span className={styles.newSearchPlus}>
                     <NewSearchIcon />
                   </span>

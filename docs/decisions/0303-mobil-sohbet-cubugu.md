@@ -1,4 +1,4 @@
-# 0302 — Mobil sohbet çubuğu
+# 0303 — Mobil sohbet çubuğu
 
 ## Karar
 
