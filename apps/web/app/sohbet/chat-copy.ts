@@ -175,16 +175,13 @@ export const CHAT_COPY = {
     `“${brand}” markasını hariç tutamadım, katalogda bu adla bulamadım.`,
 } as const;
 
-/** Arama kısıt gevşettiyse sessiz kalmayız (karar 0074); iç kodlar kullanıcı diline çevrilir. */
+/**
+ * Yalnız kullanıcının seçtiği bir filtre gevşediyse sessiz kalmayız (karar 0074). Sorgu işleme
+ * adımları (kelime çıkarma, kategori genişletme, yazım düzeltme, eş ad) gösterilmez.
+ */
 export function relaxationLabel(relaxation: string): string | null {
   if (relaxation === "color") return "Renk filtresini gevşettim.";
   if (relaxation === "size") return "Beden/depolama filtresini gevşettim.";
-  if (relaxation === "category") return "Kategoriyi genişlettim.";
-  if (relaxation === "typo") return "Yazımı düzelterek aradım.";
-  if (relaxation === "alias") return "Benzer adlarla da aradım.";
-  if (relaxation.startsWith("token:")) {
-    return `“${relaxation.slice("token:".length)}” kelimesini aramadan çıkardım.`;
-  }
   return null;
 }
 
