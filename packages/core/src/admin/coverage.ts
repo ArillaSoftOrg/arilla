@@ -162,6 +162,8 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
       // Karar 0296: marka kimligi (magaza marka kimligi -> kanonik marka, takma ad); CLI yazar, panel yok.
       "source_brand",
       "brand_alias",
+      // Karar 0297: kaynak urun kimligi (model, konfigurasyon, varyant, GTIN, belirsizlik); CLI yazar, panel yok.
+      "source_product_identity",
     ],
     status: "visible",
     adminPaths: [
