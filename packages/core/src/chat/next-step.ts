@@ -170,6 +170,15 @@ export function catalogQuestionCard(
   };
 }
 
+/** Soru sorulmadi: kullanici anlasildi, yedek yolun "anlayamadim" metni gosterilmez (karar 0283). */
+export const SUPPRESSED_QUESTION_MESSAGE =
+  "Aramaya başlıyorum. İstersen sonuçları birlikte daraltabiliriz.";
+
+function suppressedQuestionTurn(request: InterpretRequest): ModelTurn {
+  const turn = fallbackTurn(request);
+  return turn.action === "search" ? { ...turn, message: SUPPRESSED_QUESTION_MESSAGE } : turn;
+}
+
 /** Modelin bu turdaki sorusu (clarify turu ya da oneri) ve onun kaynagi. */
 function modelQuestion(turn: ModelTurn): ClarifyQuestion | null {
   if (turn.action === "clarify") return turn.question;
@@ -196,7 +205,7 @@ export function decideNextStep(input: NextStepInput): NextStep {
     (turn.intent.reset === true || turn.intent.relation === "new_independent");
   const ledger = newTopic ? emptyLedger() : input.ledger;
   if (hasDelegated(ledger)) {
-    const fallback = turn.action === "clarify" ? fallbackTurn(request) : turn;
+    const fallback = turn.action === "clarify" ? suppressedQuestionTurn(request) : turn;
     return {
       ask: false,
       reason: "delegated",
@@ -315,7 +324,7 @@ export function decideNextStep(input: NextStepInput): NextStep {
 
   if (!decision.ask) {
     // Model soru istemisti ama motor sormuyor (cevaplanmis, belirgin, dusuk deger): arama yapilir.
-    const fallback = turn.action === "clarify" ? fallbackTurn(request) : turn;
+    const fallback = turn.action === "clarify" ? suppressedQuestionTurn(request) : turn;
     return {
       ask: false,
       reason: decision.reason,
