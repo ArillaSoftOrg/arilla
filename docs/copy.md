@@ -1007,7 +1007,15 @@ sabit metinlerdir.
 | --- | --- |
 | `chat.analysis_label` | Asistanın değerlendirmesi |
 | `chat.analysis_pending` | Sonuçları değerlendiriyorum… |
-| `chat.analysis_basis` | Yalnızca kartlardaki başlık, fiyat ve mağaza bilgilerine dayanır. |
+| `chat.analysis_basis` | (kaldırıldı; karar 0302: aşağıdaki `chat.advisor_basis_*`) |
+| `chat.advisor_picks_label` | Öne çıkanlar |
+| `chat.advisor_notes_label` | Farklar ve fiyat |
+| `chat.advisor_advice_label` | Karar verirken |
+| `chat.advisor_followups_label` | Devam önerileri |
+| `chat.advisor_open_product` | Ürünü aç |
+| `chat.advisor_basis_title_only` | Başlık, fiyat ve mağaza bilgisine dayanır; teknik özellik kaydı olmayan ürünlerde değerlendirme sınırlıdır. |
+| `chat.advisor_basis_rich` | Başlık, fiyat, mağaza ve kayıtlı ürün özelliklerine dayanır. |
+| `chat.advisor_scope` | Değerlendirme yalnızca gösterilen {n} ürünle sınırlıdır; tüm internet taranmadı. |
 
 ## Sohbet turu aşama satırı (karar 0247, `CHAT_SSE=on`)
 

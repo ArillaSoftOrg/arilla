@@ -79,6 +79,14 @@ tamamı anlamını yitirir.
      gider ve saklanmaz; gösterilen her bilgi doğrulanmış kaynak alıntısına dayanır; model katalog
      ürünü/TL fiyatı üretmez. Karar 0275: aynı bayrakla yanıttan ÖNCE tek yönlendirici çağrısı
      (soru/araştırma/düz arama kararı; ad ve kimlik gitmez; 15 sn sınırı); hata olursa eski yol.
+   - Sohbet danışman değerlendirmesi (karar 0302; 0234'ün yerine): `CHAT_ADVISOR=on` (varsayılan
+     kapalı); sonuçlar gösterildikten SONRA (`after()`, yanıtı bekletmez) turun ikinci ve son çağrısı
+     (niyet + danışman ≤2). Girdi yalnız turun doğrulanmış ürün kanıtlarıdır (katalog kartı + varsa
+     normalize özellik/açıklama/kimlik kayıtları); mağaza açıklaması güvenilmeyen veridir ve talimat
+     sayılmaz. Çıktı katı şema + kanıt-iddia doğrulayıcıdan geçer (kanıtsız ürün iddiası, uydurma
+     kimlik/fiyat, aday kümesini aşan üstünlük etiketi reddedilir); geçmeyen parça gösterilmez.
+     Günlük ve kullanıcı başına saatlik tavan, her deneme `api_usage`, 20 sn sınırı; hata olursa
+     yalnız modelsiz değerlendirme (0201) kalır.
    Başka hiçbir yerde istek anında LLM veya model çağrısı yapılmaz.
 2. **Benzerlik sorgu anında hesaplanmaz.** `similarity_edge` tablosu toplu işle
    doldurulur, istek yolu sadece okur.

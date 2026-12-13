@@ -10,24 +10,31 @@ import {
   IntentSearchTimeoutError,
   intentSearchText,
   isAliExpressImageVariantsEnabled,
+  isChatAnalysisEnabled,
   isChatFollowUpsEnabled,
   isChatTurnV3Enabled,
   loadIntentFacetProfile,
+  loadTurn,
   loadTurnSearch,
   logChatTimings,
+  planAdvisor,
   planSafeComparison,
   readTurnEvents,
+  runSnapshotAnalysis,
   type SearchIntent,
   searchByIntent,
 } from "@arilla/core";
 import { buildResearchTimeline } from "@arilla/core/research-timeline";
 import { getDatabase } from "@arilla/db";
 import { ProductCard, VisuallyHidden } from "@arilla/ui";
+import { after } from "next/server";
 import { type ReactNode, Suspense } from "react";
+import { verifySession } from "../lib/dal.ts";
 import { MasonryGrid } from "../lib/masonry/masonry-grid.tsx";
 import { cardPriceProps, resultCountLabel } from "../lib/search/search-results.tsx";
 import { WebGridItems, WebOnlyResults } from "../lib/search/web-search-section.tsx";
 import { startWebSearch } from "../lib/search/web-search-start.ts";
+import { ChatAnalysisBlock } from "./chat-analysis-block.tsx";
 import { compactTileCount } from "./chat-compact-results.ts";
 import { ChatCompactResults } from "./chat-compact-results.tsx";
 import { ChatComparisonBlock } from "./chat-comparison.tsx";
@@ -371,6 +378,57 @@ export async function ChatResults({
     );
   }
   const { outcome, droppedForPrice, notes, relaxed } = result;
+  // Karar 0302 (`CHAT_ADVISOR`, varsayılan KAPALI): yalnız güncel serbest metin turunda ve varsayılan
+  // sekmede; ürünler değerlendirmeyi beklemez (`after()`). Strateji atlarsa yer tutucu hiç çizilmez.
+  let advisorBlock: ReactNode = null;
+  if (
+    followUpTarget !== null &&
+    !archived &&
+    sort === "secilen" &&
+    outcome.mode === "results" &&
+    isChatAnalysisEnabled()
+  ) {
+    const db = getDatabase();
+    const [user, turn] = await Promise.all([
+      verifySession().catch(() => null),
+      loadTurn(db, followUpTarget.turnId).catch(() => null),
+    ]);
+    if (user && turn?.route === "free_text") {
+      const advisorItems = outcome.items.map((item) => ({
+        productId: item.productId,
+        slug: item.slug,
+        title: item.title,
+        brandName: item.brandName,
+        merchantName: item.merchantName ?? null,
+        minPrice: item.minPrice,
+        offerCount: item.offerCount,
+        foreignPrice: item.foreignPrice ? { fxDate: item.foreignPrice.fxDate } : null,
+      }));
+      const query = userQuery ?? intentSearchText(intent);
+      const plan = await planAdvisor(db, { query, items: advisorItems, freeText: true }).catch(
+        () => null,
+      );
+      if (plan?.run) {
+        const turnId = followUpTarget.turnId;
+        after(() =>
+          runSnapshotAnalysis(db, {
+            userId: user.id,
+            turnId,
+            query,
+            items: advisorItems,
+            freeText: true,
+            plan,
+          }).catch((error) =>
+            console.error(
+              "[sohbet] advisor failed",
+              error instanceof Error ? error.name : "unknown",
+            ),
+          ),
+        );
+        advisorBlock = <ChatAnalysisBlock conversationId={conversationId} turnId={turnId} />;
+      }
+    }
+  }
   // Karar 0271: aramanin kullandigi secenekler (karsilastirma degilse `null`).
   const compared = comparisonOptions(userQuery, { query: intent.query, earlier: earlierQueries });
   // Canlı araştırma çizelgesi (kalıcı olaylardan): `Suspense` içinde ayrı async bileşen; ürün kartlarını BEKLETMEZ.
@@ -553,6 +611,7 @@ export async function ChatResults({
           labelId={`sohbet-karsilastirma-${messageSeq}`}
         />
       ) : null}
+      {advisorBlock}
       {isFallback || archived ? null : (
         <ResultTabs
           conversationId={conversationId}

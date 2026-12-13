@@ -1,4 +1,7 @@
 export * from "./actions.ts";
+export * from "./advisor/evidence.ts";
+export * from "./advisor/strategy.ts";
+export * from "./advisor/validate.ts";
 export * from "./analysis.ts";
 export * from "./answer-refs.ts";
 export { loadIntentFacetProfile } from "./clarify-gate.ts";

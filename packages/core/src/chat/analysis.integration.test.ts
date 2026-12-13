@@ -1,15 +1,15 @@
 /**
- * Snapshot analizi (karar 0234, plan F4) — gercek yerel Postgres, sahte model istemcisi. Tek calistirma,
- * tur basina <= 2 cagri, `api_usage` (`chat_analysis`) ve dogrulayicinin snapshot disi kimlik / uydurma
- * fiyat reddi.
+ * Danışman değerlendirmesi (karar 0302) — gerçek yerel Postgres, sahte model istemcisi. Tek çalıştırma,
+ * tur başına <= 2 çağrı, `api_usage` (`chat_analysis`), strateji atlaması ve doğrulayıcının snapshot dışı
+ * kimlik / kanıtsız iddia / uydurma fiyat reddi.
  */
 import type { Database } from "@arilla/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { LlmClient } from "../llm/client.ts";
 import type { reserveProviderBudget, settleProviderBudget } from "../quota/provider-budget.ts";
 import { getTestDb, withOwnerClient } from "../test-db.ts";
-import { readSnapshotAnalysis, runSnapshotAnalysis, shouldAnalyze } from "./analysis.ts";
-import type { FactSourceItem } from "./answer.ts";
+import type { AdvisorItem } from "./advisor/evidence.ts";
+import { readSnapshotAnalysis, runSnapshotAnalysis } from "./analysis.ts";
 import { createConversation } from "./service.ts";
 import { ensureTurn } from "./turn-store.ts";
 
@@ -19,9 +19,11 @@ const run = `an${Date.now()
 let db: Database;
 let userId = 0;
 
-const USAGE = { inputTokens: 300, outputTokens: 80, thoughtTokens: 0, totalTokens: 380 };
+const USAGE = { inputTokens: 900, outputTokens: 400, thoughtTokens: 0, totalTokens: 1300 };
 
-const items: FactSourceItem[] = Array.from({ length: 12 }, (_, i) => ({
+const items: AdvisorItem[] = Array.from({ length: 6 }, (_, i) => ({
+  productId: 900_000_000 + i,
+  slug: `lenovo-ideapad-slim-${i + 1}`,
   title: `Lenovo IdeaPad Slim ${i + 1} dizüstü bilgisayar`,
   brandName: "Lenovo",
   merchantName: i % 2 === 0 ? "Mağaza A" : "Mağaza B",
@@ -29,9 +31,10 @@ const items: FactSourceItem[] = Array.from({ length: 12 }, (_, i) => ({
   offerCount: 1 + (i % 3),
 }));
 
-const clientReturning = (value: unknown): LlmClient => ({
+const clientReturning = (value: unknown, seen?: { request?: unknown }): LlmClient => ({
   modelVersion: "test-model",
-  async generateJson(_request, options) {
+  async generateJson(request, options) {
+    if (seen) seen.request = request;
     options?.onCall?.({
       modelVersion: "test-model",
       httpStatus: 200,
@@ -51,25 +54,36 @@ const budget = {
 };
 
 const GOOD = {
-  paragraphs: [
+  summary:
+    "Altı ürünün fiyatları 20000 TL ile 25000 TL arasında; hepsinin kanıtı yalnız başlık ve fiyat.",
+  picks: [
     {
-      text: "En uygun fiyatlı seçenek Lenovo IdeaPad Slim 1 dizüstü bilgisayar; fiyatı 20000 TL.",
-      evidence: [
-        { item: "p1", field: "title", quote: "Lenovo IdeaPad Slim 1" },
-        { item: "p1", field: "price", quote: "20000" },
-      ],
+      item: "p1",
+      label: "Bütçe dostu",
+      reason: "Listedeki en düşük fiyatlı seçenek: 20000 TL.",
+      caveat: null,
+      evidence: [{ ref: "price", quote: "20000" }],
     },
     {
-      // Uydurma fiyat: hicbir alintida yok -> atilir.
-      text: "Lenovo IdeaPad Slim 2 dizüstü bilgisayar 9999 TL'ye düştü.",
-      evidence: [{ item: "p2", field: "title", quote: "Lenovo IdeaPad Slim 2" }],
+      // Kanıtsız performans iddiası -> atılır.
+      item: "p2",
+      label: "Performans odaklı",
+      reason: "Çok güçlü performans sunar.",
+      caveat: null,
+      evidence: [{ ref: "title", quote: "Lenovo IdeaPad Slim 2" }],
     },
     {
-      // Snapshot disi kimlik -> atilir.
-      text: "Başka bir seçenek de var.",
-      evidence: [{ item: "p9", field: "title", quote: "x" }],
+      // Aday kümede olmayan kimlik -> atılır.
+      item: "p9",
+      label: "Alternatif",
+      reason: "Başka bir seçenek.",
+      caveat: null,
+      evidence: [{ ref: "title", quote: "x" }],
     },
   ],
+  notes: [],
+  advice: null,
+  follow_ups: ["Bu ürünlerin fiyat farkını açıkla"],
 };
 
 async function newTurn(modelCalls: number): Promise<string> {
@@ -115,11 +129,11 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
-  process.env.CHAT_ANALYSIS = "on";
+  process.env.CHAT_ADVISOR = "on";
 });
 
 afterEach(() => {
-  delete process.env.CHAT_ANALYSIS;
+  delete process.env.CHAT_ADVISOR;
 });
 
 afterAll(async () => {
@@ -130,35 +144,41 @@ afterAll(async () => {
   });
 });
 
-describe("snapshot analysis (decision 0234)", () => {
-  it("triggers only on free text with a wide result or an explicit evaluation request", () => {
-    expect(shouldAnalyze({ itemCount: 20, query: "laptop", route: "free_text" })).toBe(true);
-    expect(shouldAnalyze({ itemCount: 6, query: "laptop", route: "free_text" })).toBe(false);
-    expect(shouldAnalyze({ itemCount: 6, query: "hangisi daha iyi", route: "free_text" })).toBe(
-      true,
-    );
-    expect(shouldAnalyze({ itemCount: 30, query: "laptop", route: "structured_action" })).toBe(
-      false,
-    );
-  });
-
-  it("runs once, keeps only validated paragraphs and stays within two calls per turn", async () => {
+describe("advisor evaluation (decision 0302)", () => {
+  it("runs once, keeps only evidence-backed picks and stays within two calls per turn", async () => {
     const turnId = await newTurn(1);
+    const seen: { request?: { input?: string; maxOutputTokens?: number } } = {};
     const first = await runSnapshotAnalysis(
       db,
       { userId, turnId, query: "laptop", items },
-      { client: clientReturning(GOOD), budget },
+      { client: clientReturning(GOOD, seen), budget },
     );
-    expect(first).toEqual({ status: "done", paragraphs: 1, rejected: 2 });
+    expect(first).toEqual({ status: "done", picks: 1, rejected: 2 });
+    // Model yalnız kanıt bağlamını görür: aday sayısı, kanıt düzeyi, kimlikler (p1..), fiyatlar.
+    const sent = JSON.parse(seen.request?.input ?? "{}");
+    expect(sent.evidence_tier).toBe("title_only");
+    expect(sent.candidate_count).toBe(6);
+    expect(sent.products[0]).toMatchObject({ id: "p1", price_try: 20000 });
+    expect(seen.request?.maxOutputTokens).toBeGreaterThan(1500);
     const view = await readSnapshotAnalysis(db, turnId);
     expect(view.state).toBe("ready");
-    if (view.state === "ready") expect(view.paragraphs[0]?.text).toContain("20000 TL");
+    if (view.state === "ready") {
+      expect(view.advisor.picks).toHaveLength(1);
+      expect(view.advisor.picks[0]).toMatchObject({
+        productId: 900_000_000,
+        slug: "lenovo-ideapad-slim-1",
+        priceTry: 20000,
+        label: "Bütçe dostu",
+      });
+      expect(view.advisor.followUps).toEqual(["Bu ürünlerin fiyat farkını açıkla"]);
+      expect(view.advisor.scope).toBe(6);
+    }
     expect(await modelCalls(turnId)).toBe(2);
     const rows = await usageRows();
     expect(rows).toHaveLength(1);
     expect(rows[0]?.latency_ms).toBe(210);
 
-    // Ikinci calistirma: ayni tur icin yeni cagri yok.
+    // İkinci çalıştırma: aynı tur için yeni çağrı yok.
     const again = await runSnapshotAnalysis(
       db,
       { userId, turnId, query: "laptop", items },
@@ -180,19 +200,45 @@ describe("snapshot analysis (decision 0234)", () => {
     expect(await usageRows()).toHaveLength(1);
   });
 
-  it("shows nothing when every paragraph is rejected", async () => {
+  it("skips (no model call, no usage) when the strategy says brief or too few items", async () => {
+    const turnId = await newTurn(1);
+    const brief = await runSnapshotAnalysis(
+      db,
+      { userId, turnId, query: "laptop kısa", items },
+      { client: clientReturning(GOOD), budget },
+    );
+    expect(brief.status).toBe("skipped");
+    const few = await runSnapshotAnalysis(
+      db,
+      { userId, turnId, query: "laptop", items: items.slice(0, 2) },
+      { client: clientReturning(GOOD), budget },
+    );
+    expect(few.status).toBe("skipped");
+    expect(await modelCalls(turnId)).toBe(1);
+    expect((await readSnapshotAnalysis(db, turnId)).state).toBe("none");
+  });
+
+  it("shows nothing when every part is rejected", async () => {
     const turnId = await newTurn(0);
     const result = await runSnapshotAnalysis(
       db,
       { userId, turnId, query: "laptop", items },
-      { client: clientReturning({ paragraphs: GOOD.paragraphs.slice(1) }), budget },
+      {
+        client: clientReturning({
+          ...GOOD,
+          summary: null,
+          follow_ups: [],
+          picks: GOOD.picks.slice(1),
+        }),
+        budget,
+      },
     );
     expect(result.status).toBe("rejected");
     expect((await readSnapshotAnalysis(db, turnId)).state).toBe("failed");
   });
 
   it("is a no-op while the flag is off", async () => {
-    delete process.env.CHAT_ANALYSIS;
+    delete process.env.CHAT_ADVISOR;
     const turnId = await newTurn(1);
     const result = await runSnapshotAnalysis(
       db,

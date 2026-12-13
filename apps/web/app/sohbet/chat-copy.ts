@@ -140,10 +140,19 @@ export const CHAT_COPY = {
   // Plan F3 (karar 0246): takip önerileri listesinin erişilebilir adı.
   followUpsLabel: "Sonraki adımlar",
   followUpsHeading: "Keşfetmeye devam etmek ister misin?",
-  // Plan F4 (karar 0234): sonuçlar üzerindeki doğrulanmış değerlendirme.
+  // Karar 0302: sonuçlar üzerindeki kanıtlı danışman değerlendirmesi.
   analysisLabel: "Asistanın değerlendirmesi",
   analysisPending: "Sonuçları değerlendiriyorum…",
-  analysisBasis: "Yalnızca kartlardaki başlık, fiyat ve mağaza bilgilerine dayanır.",
+  advisorPicksLabel: "Öne çıkanlar",
+  advisorNotesLabel: "Farklar ve fiyat",
+  advisorAdviceLabel: "Karar verirken",
+  advisorFollowUpsLabel: "Devam önerileri",
+  advisorOpenProduct: "Ürünü aç",
+  advisorBasisTitleOnly:
+    "Başlık, fiyat ve mağaza bilgisine dayanır; teknik özellik kaydı olmayan ürünlerde değerlendirme sınırlıdır.",
+  advisorBasisRich: "Başlık, fiyat, mağaza ve kayıtlı ürün özelliklerine dayanır.",
+  advisorScope: (count: number) =>
+    `Değerlendirme yalnızca gösterilen ${count} ürünle sınırlıdır; tüm internet taranmadı.`,
   // Plan F5 (karar 0247): tur akışında niyet çıkarıldıktan sonraki aşama.
   stageSearching: "Aradığını anladım, katalogda arıyorum…",
   // Karar 0251: süreye bağlı bekleme adımları (sunucu ilerlemesi değil).
