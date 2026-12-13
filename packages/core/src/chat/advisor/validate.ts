@@ -163,7 +163,12 @@ function normalizeId(id: unknown): string | null {
 
 function findItem(context: EvidenceContext, id: unknown): ProductEvidence | null {
   const wanted = normalizeId(id);
-  return wanted ? (context.items.find((item) => item.id === wanted) ?? null) : null;
+  if (wanted) return context.items.find((item) => item.id === wanted) ?? null;
+  // Şema enum'u modeli kimliğe zorlar; yine de ürün başlığı yazılırsa TAM eşleşen başlık kabul edilir.
+  if (typeof id !== "string") return null;
+  const folded = fold(id);
+  const exact = context.items.filter((item) => fold(item.title) === folded);
+  return exact.length === 1 ? (exact[0] ?? null) : null;
 }
 
 /** Doğrulama için: iç kimlikler rakamsız bir sözcükle değiştirilir (başlıktaki rakamlar iddia sayılmaz). */
@@ -186,7 +191,12 @@ function quoteMatches(ref: string, source: string, quote: string): boolean {
   if (ref === "price" || ref === "offers")
     return numbersIn(quote).join("") === numbersIn(source).join("");
   const q = fold(quote);
-  return q.length > 0 && fold(source).includes(q);
+  if (q.length === 0) return false;
+  if (fold(source).includes(q)) return true;
+  // Boşluk/noktalama farkı ("RTX5050" ~ "RTX 5050") aynı alıntıdır; en az 4 karakter gerekir.
+  const compact = (text: string) => fold(text).replace(/[^a-z0-9]+/g, "");
+  const cq = compact(quote);
+  return cq.length >= 4 && compact(source).includes(cq);
 }
 
 function parseEvidence(
@@ -523,17 +533,30 @@ export function validateAdvisor(
 // Model şeması
 // ---------------------------------------------------------------------------
 
-const EVIDENCE_ITEM = {
-  type: "object",
-  additionalProperties: false,
-  required: ["ref", "quote"],
-  properties: {
-    ref: { type: "string", maxLength: 48 },
-    quote: { type: "string", maxLength: QUOTE_MAX },
-  },
-} as const;
+/** Bağlamda gerçekten bulunan kanıt adresleri: model başka bir ref uyduramaz (şema enum'u). */
+export function availableRefs(context: EvidenceContext): string[] {
+  const refs = new Set<string>(["title", "price", "brand", "store", "offers"]);
+  for (const item of context.items) {
+    for (const spec of item.specs) refs.add(`spec:${spec.key}`);
+    if (item.description) refs.add("desc");
+    if (item.modelCode) refs.add("model_code");
+  }
+  return [...refs];
+}
 
-export function advisorSchema(maxPicks: number): Record<string, unknown> {
+export function advisorSchema(maxPicks: number, context: EvidenceContext): Record<string, unknown> {
+  const ids = context.items.map((item) => item.id);
+  const refs = availableRefs(context);
+  const evidence = (withItem: boolean) => ({
+    type: "object",
+    additionalProperties: false,
+    required: withItem ? ["item", "ref", "quote"] : ["ref", "quote"],
+    properties: {
+      ...(withItem ? { item: { type: "string", enum: ids } } : {}),
+      ref: { type: "string", enum: refs },
+      quote: { type: "string", maxLength: QUOTE_MAX },
+    },
+  });
   return {
     type: "object",
     additionalProperties: false,
@@ -548,11 +571,11 @@ export function advisorSchema(maxPicks: number): Record<string, unknown> {
           additionalProperties: false,
           required: ["item", "label", "reason", "caveat", "evidence"],
           properties: {
-            item: { type: "string", maxLength: 4 },
+            item: { type: "string", enum: ids },
             label: { type: "string", maxLength: ADVISOR_LABEL_MAX },
             reason: { type: "string", maxLength: ADVISOR_REASON_MAX },
             caveat: { type: ["string", "null"], maxLength: ADVISOR_CAVEAT_MAX },
-            evidence: { type: "array", minItems: 1, maxItems: 4, items: EVIDENCE_ITEM },
+            evidence: { type: "array", minItems: 1, maxItems: 4, items: evidence(false) },
           },
         },
       },
@@ -565,21 +588,7 @@ export function advisorSchema(maxPicks: number): Record<string, unknown> {
           required: ["text", "evidence"],
           properties: {
             text: { type: "string", maxLength: ADVISOR_NOTE_MAX },
-            evidence: {
-              type: "array",
-              minItems: 1,
-              maxItems: 5,
-              items: {
-                type: "object",
-                additionalProperties: false,
-                required: ["item", "ref", "quote"],
-                properties: {
-                  item: { type: "string", maxLength: 4 },
-                  ref: { type: "string", maxLength: 48 },
-                  quote: { type: "string", maxLength: QUOTE_MAX },
-                },
-              },
-            },
+            evidence: { type: "array", minItems: 1, maxItems: 5, items: evidence(true) },
           },
         },
       },

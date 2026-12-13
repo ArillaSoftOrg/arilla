@@ -12,7 +12,7 @@ import {
   specFromRow,
 } from "./evidence.ts";
 import { chooseStrategy } from "./strategy.ts";
-import { labelSupported, validateAdvisor } from "./validate.ts";
+import { advisorSchema, availableRefs, labelSupported, validateAdvisor } from "./validate.ts";
 
 const item = (n: number, price: number | null, title: string, extra: Partial<AdvisorItem> = {}) =>
   ({
@@ -421,5 +421,32 @@ describe("evidence-claim validator", () => {
       validateAdvisor(out([pick({})], { summary }), rich, { maxPicks: 4, query: "laptop" }).view
         ?.summary,
     ).toBeNull();
+  });
+
+  it("constrains item ids and evidence refs to the context in the model schema", () => {
+    const schema = advisorSchema(3, rich) as {
+      properties: { picks: { items: { properties: Record<string, { enum?: string[] }> } } };
+    };
+    expect(schema.properties.picks.items.properties.item?.enum).toEqual(["p1", "p2", "p3", "p4"]);
+    expect(availableRefs(rich)).toEqual(
+      expect.arrayContaining(["title", "price", "spec:ram_gb", "spec:storage_gb"]),
+    );
+    expect(availableRefs(rich)).not.toContain("spec:gpu");
+    expect(availableRefs(poor)).toEqual(["title", "price", "brand", "store", "offers"]);
+  });
+
+  it("falls back to an exact product title when the model writes the title as the item", () => {
+    const byTitle = pick({
+      item: "Acme X1 Core i5 16GB 512GB SSD 15.6 inç",
+      evidence: [{ ref: "title", quote: "Core i5 16GB" }],
+      reason: "16GB bellek ile dengeli bir yapılandırma.",
+    });
+    expect(validateAdvisor(out([byTitle]), poor, { maxPicks: 4 }).view?.picks[0]?.item).toBe("p1");
+    // Boşluk farkı olan alıntı (16 GB ~ 16GB) aynı alıntıdır.
+    const spaced = pick({
+      evidence: [{ ref: "title", quote: "16 GB" }],
+      reason: "16 GB bellek sunar.",
+    });
+    expect(validateAdvisor(out([spaced]), poor, { maxPicks: 4 }).view).not.toBeNull();
   });
 });
