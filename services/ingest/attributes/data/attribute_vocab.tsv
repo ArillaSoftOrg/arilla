@@ -6,11 +6,12 @@ color	Renk	enum		0
 origin_country	Menşei	enum		0
 warranty_type	Garanti tipi	enum		0
 warranty_months	Garanti süresi (ay)	number	months	0
-material	Materyal	text		0
+material	Materyal	enum		0
 material_composition	Materyal bileşeni	text		0
 season	Sezon	enum		0
 pattern	Desen	enum		0
-fit	Kalıp / siluet	enum		0
+fit	Kalıp	enum		0
+silhouette	Siluet	enum		0
 fabric_type	Kumaş tipi	enum		0
 weave_type	Dokuma tipi	enum		0
 sleeve_type	Kol tipi	enum		0
@@ -25,6 +26,7 @@ product_form	Ürün formu	enum		0
 refill	Yedek dolum	boolean		0
 volume_ml	Hacim (ml)	number	ml	0
 capacity_l	Kapasite (L)	number	l	0
+cooking_capacity_l	Pişirme kapasitesi (L)	number	l	0
 weight_kg	Ağırlık (kg)	number	kg	0
 width_cm	Genişlik (cm)	number	cm	0
 height_cm	Yükseklik (cm)	number	cm	0

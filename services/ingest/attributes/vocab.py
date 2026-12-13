@@ -10,9 +10,9 @@ from pathlib import Path
 from attributes.values import UNITS, ascii_fold
 
 DATA = Path(__file__).parent / "data"
-VOCAB_VERSION = 1
-MAP_VERSION = 1
-NORMALIZER_VERSION = 1
+VOCAB_VERSION = 2
+MAP_VERSION = 2
+NORMALIZER_VERSION = 2
 
 TYPES = frozenset({"number", "enum", "boolean", "text", "list"})
 STATES = frozenset({"onayli", "oneri", "inceleme"})

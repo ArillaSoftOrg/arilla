@@ -51,6 +51,11 @@ def main(argv: list[str] | None = None) -> int:
     p_report.add_argument("--file", type=Path, default=None, help="kayitli TSV (veritabani yok)")
     p_apply = sub.add_parser("apply", help="kucuk ve acik yazma")
     p_apply.add_argument("--confirm", action="store_true")
+    p_apply.add_argument(
+        "--accept-shrink",
+        action="store_true",
+        help="kismi sayilan (belirgin kuculmus) snapshot'i insan incelemesiyle kabul et",
+    )
     p_apply.add_argument("--merchant", default=store.SOURCE)
     p_apply.add_argument("--limit", type=int, default=store.DEFAULT_LIMIT)
     p_apply.add_argument("--after-id", type=int, default=0, help="snapshot kimligi")
@@ -79,10 +84,16 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "apply":
         with connect() as conn:
             counts = store.apply_attributes(
-                conn, merchant_slug=args.merchant, limit=args.limit, after_id=args.after_id
+                conn,
+                merchant_slug=args.merchant,
+                limit=args.limit,
+                after_id=args.after_id,
+                accept_shrink=args.accept_shrink,
             )
         print(
-            f"snapshot {counts.snapshots} (baglanamayan {counts.unbound}); urun {counts.products}; "
+            f"snapshot {counts.snapshots} (baglanamayan {counts.unbound}, "
+            f"kismi {counts.skipped_partial}); "
+            f"urun {counts.products}; "
             f"yazilan/guncellenen {counts.written}; "
             f"bayat silinen {counts.deleted_stale}; durumlar {dict(counts.statuses)}"
         )

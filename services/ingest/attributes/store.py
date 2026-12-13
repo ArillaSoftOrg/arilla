@@ -34,10 +34,18 @@ SELECT DISTINCT ON (s.external_id) s.external_id, s.category_name_path, s.attrib
 #: ikisi de benzersiz). Baska magazanin teklifi ya da "ilk teklif" yedegi KULLANILMAZ: ozellikler
 #: yanlis urune baglanmaz. `s.id` ile sayfalanir; baglanamayan snapshot `product_id` NULL doner.
 SELECT_APPLY = """
-SELECT s.id, s.observed_at, s.category_name_path, s.attributes, p.id
+SELECT s.id, s.observed_at, s.category_name_path, s.attributes, p.id,
+       base.attr_count, base.cat_len
   FROM source_product_snapshot s
   LEFT JOIN offer o ON o.merchant_id = %(merchant_id)s AND o.external_id = s.external_id
   LEFT JOIN product p ON p.source_offer_id = o.id AND p.source_merchant_id = %(merchant_id)s
+  LEFT JOIN LATERAL (
+        -- Satirlari son yazan snapshot'in buyuklugu: bundan belirgin kucuk yeni snapshot kismidir.
+        SELECT jsonb_array_length(b.attributes) AS attr_count,
+               cardinality(b.category_name_path) AS cat_len
+          FROM source_product_snapshot b
+         WHERE b.id = (SELECT max(pa.snapshot_id) FROM product_attribute pa
+                        WHERE pa.product_id = p.id AND pa.source = %(source)s)) base ON TRUE
  WHERE s.id IN (
         SELECT c.id
           FROM source_product_snapshot c
@@ -50,6 +58,29 @@ SELECT s.id, s.observed_at, s.category_name_path, s.attributes, p.id
          LIMIT %(limit)s)
  ORDER BY s.id
 """
+
+#: Yeni snapshot, satirlari son yazan snapshot'in bu orani altinda ozellik tasiyorsa KISMI sayilir.
+PARTIAL_RATIO = 0.5
+
+
+def is_partial(
+    attr_count: int,
+    cat_len: int,
+    base_attr_count: int | None,
+    base_cat_len: int | None,
+) -> bool:
+    """Eksik/kismi snapshot: onceki gecerli ozellikler SILINMEZ ve UST YAZILMAZ.
+
+    Taban yoksa (urun icin hic satir yazilmamis) kismi sayilmaz: silinecek bir sey yoktur. Ozellik
+    listesi bos, onceki taban yarisindan kucuk ya da kategori yolu tabandan KISA ise kismidir.
+    Gercek bir daralma insan incelemesiyle `--accept-shrink` ile kabul edilir.
+    """
+    if base_attr_count is None:
+        return False
+    if attr_count == 0 or attr_count < base_attr_count * PARTIAL_RATIO:
+        return True
+    return base_cat_len is not None and cat_len < base_cat_len
+
 
 UPSERT_DEFINITION = """
 INSERT INTO attribute_definition (key, label_tr, value_type, unit)
@@ -64,16 +95,18 @@ UPSERT_ATTRIBUTE = """
 INSERT INTO product_attribute AS pa
     (product_id, attribute_key, source, source_key_id, source_key_name, source_value,
      value_text, value_number, value_number_max, bound, unit, value_bool, value_tokens,
-     map_version, normalizer_version, snapshot_id, observed_at)
+     value_kind, value_alternatives, map_version, normalizer_version, snapshot_id, observed_at)
 VALUES (%(product_id)s, %(key)s, %(source)s, %(source_key_id)s, %(source_key_name)s,
         %(source_value)s, %(text)s, %(number)s, %(number_max)s, %(bound)s, %(unit)s, %(boolean)s,
-        %(tokens)s, %(map_version)s, %(normalizer_version)s, %(snapshot_id)s, %(observed_at)s)
+        %(tokens)s, %(kind)s, %(alternatives)s, %(map_version)s, %(normalizer_version)s,
+        %(snapshot_id)s, %(observed_at)s)
 ON CONFLICT (product_id, attribute_key, source) DO UPDATE
    SET source_key_id = EXCLUDED.source_key_id, source_key_name = EXCLUDED.source_key_name,
        source_value = EXCLUDED.source_value, value_text = EXCLUDED.value_text,
        value_number = EXCLUDED.value_number, value_number_max = EXCLUDED.value_number_max,
        bound = EXCLUDED.bound, unit = EXCLUDED.unit, value_bool = EXCLUDED.value_bool,
-       value_tokens = EXCLUDED.value_tokens, map_version = EXCLUDED.map_version,
+       value_tokens = EXCLUDED.value_tokens, value_kind = EXCLUDED.value_kind,
+       value_alternatives = EXCLUDED.value_alternatives, map_version = EXCLUDED.map_version,
        normalizer_version = EXCLUDED.normalizer_version, snapshot_id = EXCLUDED.snapshot_id,
        observed_at = EXCLUDED.observed_at, written_at = now()
  WHERE (pa.source_key_id, pa.source_value, pa.map_version, pa.normalizer_version)
@@ -114,7 +147,13 @@ class Report:
                 self.unmapped[(o.source_key_id, o.source_key_name)] += 1
             elif o.status in (norm.PROPOSED, norm.UNDECIDED):
                 self.pending[(o.source_key_id, o.source_key_name, o.status)] += 1
-            elif o.status in ("unparsed", "unit_mismatch", "unit_missing", norm.CONFLICT):
+            elif o.status in (
+                "unparsed",
+                "non_numeric",
+                "unit_mismatch",
+                "unit_missing",
+                norm.CONFLICT,
+            ):
                 self.problems[(o.status, o.key or "-", o.source_key_name, o.source_value)] += 1
 
 
@@ -169,6 +208,7 @@ def sync_definitions(conn: psycopg.Connection, vocab: dict[str, VocabKey]) -> No
 class ApplyCounts:
     snapshots: int = 0  # incelenen (urun basina en yeni) snapshot
     unbound: int = 0  # kaynak teklifi/urunu bulunamayan snapshot (yazilmaz)
+    skipped_partial: int = 0  # kismi/eksik snapshot: onceki satirlara DOKUNULMAZ
     products: int = 0
     written: int = 0
     deleted_stale: int = 0
@@ -182,6 +222,7 @@ def apply_attributes(
     limit: int = DEFAULT_LIMIT,
     after_id: int = 0,
     batch_size: int = 200,
+    accept_shrink: bool = False,
 ) -> ApplyCounts:
     """En fazla `limit` snapshot (= urun) icin yazar; `after_id` snapshot kimligidir.
 
@@ -212,11 +253,16 @@ def apply_attributes(
             rows = cur.fetchall()
         if not rows:
             break
-        for snapshot_id, observed_at, path, attributes, product_id in rows:
+        for snapshot_id, observed_at, path, attributes, product_id, base_n, base_c in rows:
             after = int(snapshot_id)
             counts.snapshots += 1
             if product_id is None:
                 counts.unbound += 1
+                continue
+            if not accept_shrink and is_partial(
+                len(attributes or []), len(path or []), base_n, base_c
+            ):
+                counts.skipped_partial += 1
                 continue
             result = norm.normalize_attributes(
                 list(attributes or []), " > ".join(path or []), vocab, key_map
@@ -242,6 +288,8 @@ def apply_attributes(
                             "unit": value.unit,
                             "boolean": value.boolean,
                             "tokens": list(value.tokens) or None,
+                            "kind": value.kind,
+                            "alternatives": list(value.alternatives) or None,
                             "map_version": MAP_VERSION,
                             "normalizer_version": NORMALIZER_VERSION,
                             "snapshot_id": int(snapshot_id),
