@@ -34,6 +34,7 @@ import { askedCondition } from "./compare-intent.ts";
 import { comparisonOptions, searchComparison } from "./compare-routing.ts";
 import type { SearchIntent } from "./contract.ts";
 import { isChatContextV2Enabled } from "./interpreter.ts";
+import { dedupeListings, promoteSoft, splitPurposeWords } from "./result-quality.ts";
 
 /**
  * Karar 0292: ana urun aramasinda hic ana urun yoksa aksesuarla doldurma. Kural paketi kapaliysa ya da
@@ -185,6 +186,16 @@ export async function searchByIntent(
   options: IntentSearchOptions = {},
 ): Promise<IntentSearchResult> {
   const lexicon = options.lexicon ?? (await loadLexiconCached(db));
+  // Karar 0299: tercih/kullanim amaci kelimeleri zorunlu baslik kelimesi olmaz (yumusak terim).
+  const quality = process.env.SEARCH_QUALITY_V2?.trim().toLowerCase() === "on";
+  let softWords: string[] = [];
+  if (process.env.CHAT_SOFT_PREFERENCES?.trim().toLowerCase() === "on") {
+    const split = splitPurposeWords(intent.query, intent.attributes);
+    if (split.soft.length > 0) {
+      softWords = split.soft;
+      intent = { ...intent, query: split.query };
+    }
+  }
   const compared =
     (options.page ?? 1) === 1
       ? comparisonOptions(options.comparisonMessage, {
@@ -271,13 +282,18 @@ export async function searchByIntent(
     });
   }
 
-  const kept = outcome.items.filter((item) => withinPrice(item.minPrice, intent));
-  const droppedForPrice = outcome.items.length - kept.length;
+  let ranked = quality ? dedupeListings(outcome.items) : outcome.items;
+  if (softWords.length > 0 && parsed.sort === "balanced") ranked = promoteSoft(ranked, softWords);
+  const kept = ranked.filter((item) => withinPrice(item.minPrice, intent));
+  const droppedForPrice = ranked.length - kept.length;
   const relaxed = new Set<Relaxation>(outcome.trace.relaxed);
   if (outcome.mode !== "results")
     for (const item of outcome.items) for (const r of item.match.relaxed) relaxed.add(r);
   return {
-    outcome: droppedForPrice === 0 ? outcome : { ...outcome, items: kept },
+    outcome:
+      !quality && softWords.length === 0 && kept.length === outcome.items.length
+        ? outcome
+        : { ...outcome, items: kept },
     droppedForPrice,
     notes: intentNotes(intent, lexicon),
     relaxed: [...relaxed],

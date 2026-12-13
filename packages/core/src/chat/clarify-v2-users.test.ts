@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { clarifyV2ModeFor } from "./clarify-v2-flag.ts";
 
 describe("clarifyV2ModeFor (karar 0294)", () => {
-  it("liste yoksa bayrak herkes icin gecerli", () => {
-    expect(clarifyV2ModeFor(7, { CHAT_CLARIFY_V2: "on" })).toBe("on");
+  it("liste yoksa on bile kimseyi acmaz (karar 0299)", () => {
+    expect(clarifyV2ModeFor(7, { CHAT_CLARIFY_V2: "on" })).toBe("shadow");
     expect(clarifyV2ModeFor(7, { CHAT_CLARIFY_V2: "shadow" })).toBe("shadow");
     expect(clarifyV2ModeFor(7, {})).toBe("off");
   });
