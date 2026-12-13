@@ -382,6 +382,8 @@ def undo(
 ) -> int:
     """Yalniz o surumun OTOMATIK satirlarini siler; insan (`manual`) satirina dokunmaz.
     Uretimde (`allow_production`) en fazla `PRODUCTION_MAX_BRANDS` satir silinebilir."""
+    if not allow_production:
+        assert_local(conn)
     with conn.cursor() as cur:
         cur.execute(
             "SELECT count(*) FROM source_brand WHERE source = %s AND resolver_version = %s "
