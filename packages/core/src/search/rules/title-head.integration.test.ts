@@ -14,6 +14,10 @@ const db = getTestDb();
 const EXTRA = [
   "Apple iPhone 15 + Kılıf Hediyeli",
   "iPhone 15+Kılıf",
+  "D+New Laptop CPU Cooling Fan",
+  "s+CPU Cooling Fan",
+  "N+ New CPU GPU Cooler",
+  "Well Made-CPU+ GPU Cooling Fan Set",
   "Sony WH-1000XM5 with Carrying Case",
   "Charging Station: Compatible with iPhone 15/14/13, for Apple Watch",
   "Kılıf Compatible with Apple iPhone 15 + Cam",
