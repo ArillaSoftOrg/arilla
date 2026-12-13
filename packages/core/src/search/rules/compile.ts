@@ -30,6 +30,17 @@ const PRE_MARKERS = "(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)
 /** Ingilizce uyumluluk hedefi: isaretten sonra en fazla uc belirtec icinde cihaz adi. */
 const DEVICE_TARGET = `${B}(for|compatible[^a-z0-9]+with)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(iphone[a-z]*|ipad[a-z]*|phone|phones|smartphone[a-z]*)${E}`;
 
+/**
+ * Karar 0297: harici sogutucu aramasinda DAHILI fan / yedek parca basligi ("cpu cooling fan for HP",
+ * "blower fan laptop"). Harici bicim sozu (stand, cooling pad ...) tasiyan baslik eslesmez.
+ */
+export const INTERNAL_FAN_CLAUSE: RuleClause = {
+  match: `${B}((cpu|gpu)[^a-z0-9]+(cooling[^a-z0-9]+)?(fan|cooler)[a-z]*|cooling[^a-z0-9]+fan[a-z]*|fan[^a-z0-9]+for|blower)${E}`,
+  unless: `${B}(stand[a-z]*|cooling[^a-z0-9]+pad|cooler[^a-z0-9]+pad|cooler[^a-z0-9]+base)${E}`,
+};
+/** On suzgec atomlari (`INTERNAL_FAN_CLAUSE` yalniz bunlardan birini tasiyan baslikta uyabilir). */
+export const INTERNAL_FAN_ATOMS = ["cpu", "gpu", "cooling", "fan", "blower"];
+
 /** Gecerli katlanmis yuzey: harf/rakam kelimeleri, tek bosluk; DE icin a-umlaut ve eszett. */
 /**
  * Telefonun yalniz parca/tamir ifadesi tasiyan siniflari: model nitelemesi ("iphone 11 pro max sarj soketi")

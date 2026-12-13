@@ -45,7 +45,7 @@ import type { QueryObject } from "./types.ts";
 // 5: urun turu sonda degilse ("dikey supurge hafif") bas isim slotu sona alinir (karar 0214).
 // 6: konusma fiil kaliplari ("yaparken", "-abilecegim", "olarak") zorunlu metinden cikar (plan A2;
 //    yalniz SEARCH_SOFT_TERMS=on iken, damga "6s").
-export const RESOLVER_VERSION = "6";
+export const RESOLVER_VERSION = "7";
 
 /**
  * Etkin kod surumu: `SEARCH_SOFT_TERMS=on` ayni sorguyu farkli ayristirir (F-3), damga "5s" olur.

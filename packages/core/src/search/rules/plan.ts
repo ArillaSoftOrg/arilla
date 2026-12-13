@@ -19,6 +19,8 @@ import {
   classAtoms,
   E,
   globalClauses,
+  INTERNAL_FAN_ATOMS,
+  INTERNAL_FAN_CLAUSE,
   mergeClauses,
   PHONE_MODEL_ATOMS,
   typedClauses,
@@ -210,6 +212,11 @@ function classify(
   return "feature";
 }
 
+/** Kullanici dahili parcayi istiyor: fan ya da islemci/ekran karti sozu. */
+const WANTS_INTERNAL = /^(fan|fani|fanlar|fanlari|cpu|gpu|islemci|anakart|parca|parcasi|blower)$/;
+const INTERNAL_CLASSES: ReadonlySet<string> = new Set(["laptop_part", "cooler"]);
+const EXTERNAL_COOLER = /^(sogutucu[a-z]*|cooler|cooling)$/;
+
 export interface PlanOptions {
   /** Dogrulanmis IntentV2 rolu (0197): accessory/part aksesuar kipidir. */
   role?: "main" | "accessory" | "part" | null | undefined;
@@ -285,9 +292,18 @@ export function planQuery(
   const demote: RuleClause[] = [];
   const conditional: RuleClause[] = [];
   let minMain: number | null = null;
+  // Karar 0297: istenen parcayi ("laptop fani") laptop parca kurali engellemez; harici sogutucu
+  // isteyene de (aksesuar kipinde bile) dahili fan ana urun sayilmaz.
+  const wantsInternal = tokens.some((t) => WANTS_INTERNAL.test(t));
+  if (head?.type.id === "laptop" && !wantsInternal && tokens.some((t) => EXTERNAL_COOLER.test(t))) {
+    demote.push(INTERNAL_FAN_CLAUSE);
+    ruleIds.push("builtin:laptop:internal_fan");
+    for (const a of INTERNAL_FAN_ATOMS) splitAtoms.add(a);
+  }
   if (!accessoryMode && tokens.length > 0) {
     for (const rule of snapshot.rules) {
       if (rule.typeId !== null && rule.typeId !== head?.type.id) continue;
+      if (wantsInternal && rule.typeId === "laptop" && INTERNAL_CLASSES.has(rule.classId)) continue;
       if (negated.includes(rule.classId)) continue;
       const cls = classById.get(rule.classId);
       if (!cls) continue;
