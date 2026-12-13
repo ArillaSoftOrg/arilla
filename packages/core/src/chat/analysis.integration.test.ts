@@ -60,7 +60,7 @@ const GOOD = {
     {
       item: "p1",
       label: "Bütçe dostu",
-      reason: "Listedeki en düşük fiyatlı seçenek: 20000 TL.",
+      reason: "Fiyatı 20000 TL.",
       caveat: null,
       evidence: [{ ref: "price", quote: "20000" }],
     },
