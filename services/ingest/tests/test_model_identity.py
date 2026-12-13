@@ -184,7 +184,76 @@ def test_gtin_model_kodu_ve_renk() -> None:
     # Marka farkli: asla ayni.
     other = _ident("Other X 128GB", {"storage_gb": "128gb"}, brand_name="Other")
     object.__setattr__(other, "gtins", ["00195950638851"])
-    assert mi.compare(c, other)[0] == mi.DIFFERENT
+    assert mi.compare(c, other)[0] == mi.CONFLICTING  # ayni GTIN ama marka celisiyor
+
+
+def _with_gtin(ident: mi.SourceIdentity, gtin: str, **changes: object) -> mi.SourceIdentity:
+    object.__setattr__(ident, "gtins", [gtin])
+    for name, value in changes.items():
+        object.__setattr__(ident, name, value)
+    return ident
+
+
+def test_ayni_gecerli_gtin_celisen_kanitlari_gecersiz_kilmaz() -> None:
+    """GTIN BICIM dogrulamasi urun kimligi dogrulamasi degildir: celiskide same_variant yok."""
+    gtin = "00195950638851"
+    base = {"category_path": ("Elektronik", "Telefon")}
+    clean_a = _with_gtin(_ident("Acme P1 128GB", {"storage_gb": "128gb"}, **base), gtin)
+    clean_b = _with_gtin(_ident("Acme P1 128GB", {"storage_gb": "128gb"}, **base), gtin)
+    assert mi.compare(clean_a, clean_b)[0] == mi.SAME_VARIANT  # celiski yok
+    cases = {
+        "axis_differs:storage_gb": _with_gtin(
+            _ident("Acme P1 256GB", {"storage_gb": "256gb"}, **base), gtin
+        ),
+        "brand_differs": _with_gtin(
+            _ident("Other P1 128GB", {"storage_gb": "128gb"}, brand_name="Other", **base), gtin
+        ),
+        "model_code_differs": _with_gtin(
+            _ident(
+                "Acme P2 ZZZ999Q 128GB", {"storage_gb": "128gb"}, product_code="ZZZ999Q", **base
+            ),
+            gtin,
+        ),
+        "variant_axis_differs:renk": _with_gtin(
+            _ident("Acme P1 128GB", {"storage_gb": "128gb"}, **base),
+            gtin,
+            variant_axes={"renk": ["beyaz"]},
+        ),
+        "main_product_vs_accessory": _with_gtin(
+            _ident("Acme P1 icin Kilif", {"storage_gb": "128gb"}, **base),
+            gtin,
+            compatibility={"devices": ["Apple"], "main_product": False},
+        ),
+    }
+    object.__setattr__(clean_a, "variant_axes", {"renk": ["siyah"]})
+    object.__setattr__(
+        clean_a,
+        "model_code",
+        {"value": "ABC123X", "raw": "ABC123X", "basis": mi.CODE_TITLE_CONFIRMED},
+    )
+    for expected, other in cases.items():
+        label, reasons = mi.compare(clean_a, other)
+        assert label == mi.CONFLICTING, (expected, label, reasons)
+        assert expected in reasons or expected == "model_code_differs"
+        assert "gtin_format_valid_not_identity_proof" in reasons
+        assert label != mi.SAME_VARIANT
+    # Varyant etiketi celisiyor: ayni GTIN iki farkli bedene bagli.
+    va = (mi.VariantInput("1", gtin, gtin, "M"),)
+    vb = (mi.VariantInput("2", gtin, gtin, "XL"),)
+    a = mi.build_identity(_inp("Acme Tisort", variants=va))
+    b = mi.build_identity(_inp("Acme Tisort", variants=vb))
+    label, reasons = mi.compare(a, b)
+    assert label == mi.CONFLICTING and "variant_label_differs" in reasons
+
+
+def test_paket_duzeyi_gtin_tek_urun_esitligi_degildir() -> None:
+    # GTIN-14 paket gostergesi 1: koli; ayni koli kodu tek urun/varyant esitligi kanitlamaz.
+    box = "10195950638858"
+    va = (mi.VariantInput("1", box, box, None),)
+    a = mi.build_identity(_inp("Acme P1", variants=va))
+    b = mi.build_identity(_inp("Acme P1", variants=va))
+    assert a.gtins == [box]
+    assert mi.compare(a, b) == (mi.UNCERTAIN, ["package_level_gtin_not_single_unit"])
 
 
 def test_ayni_grup_tek_basina_kanit_degil() -> None:
@@ -228,10 +297,10 @@ def test_kimlik_yazilir_idempotent_geri_alinir_ve_urunler_degismez(world) -> Non
         cur.execute("SELECT count(*) FROM product")
         product_before = cur.fetchone()[0]  # type: ignore[index]
     with _owner() as conn:
-        written = run.apply_rows(conn, rows)
-    assert written == 6
+        counts = run.apply_rows(conn, rows)
+    assert counts.written == 6 and counts.skipped_unbound == counts.skipped_partial == 0
     with _owner() as conn:
-        assert run.apply_rows(conn, rows) == 0  # tekrar kosu degistirmez
+        assert run.apply_rows(conn, rows).written == 0  # tekrar kosu degistirmez
     with _owner() as conn, conn.cursor() as cur:
         cur.execute(
             "SELECT external_id, status, model_code_basis, gtins, resolver_version "
@@ -264,9 +333,110 @@ def test_yazma_yalniz_yerel_ve_tablo_kisitlari(world) -> None:  # noqa: F811
         run.apply_rows(Remote(), ROWS[:1])  # type: ignore[arg-type]
     with pytest.raises(NotLocalError):
         run.undo(Remote(), resolver_version=1)  # type: ignore[arg-type]
+    # Uretim yazimi genel kilit degil: acik izin ve en fazla 50 urun.
+    run._guard_write(Remote(), run.PRODUCTION_MAX_ROWS, True)  # type: ignore[arg-type]
+    with pytest.raises(NotLocalError):
+        run._guard_write(Remote(), run.PRODUCTION_MAX_ROWS + 1, True)  # type: ignore[arg-type]
     insert = """INSERT INTO source_product_identity
                     (source, external_id, status, resolver_version, observed_at, gtins)
                 VALUES ('trendyol', 'mi-test-1', %s, 1, now(), %s)"""
     for bad in (("bogus", []), ("partial", ["123"])):
         with _owner() as conn, conn.cursor() as cur, pytest.raises(psycopg.errors.CheckViolation):
             cur.execute(insert, bad)
+
+
+def _linked_product(world, key: str, unbound: bool = False) -> str:  # noqa: F811
+    """Kaynak teklif + urun (baglanti kurulu) ya da yalniz teklif (baglanti yok)."""
+    from test_classify_source_id import _product
+
+    pid, ext = _product(world, key)
+    if unbound:
+        with _owner() as conn, conn.cursor() as cur:
+            cur.execute("UPDATE product SET source_offer_id = NULL WHERE id = %s", (pid,))
+    return ext
+
+
+def _row_for(ext: str, **kw: object) -> run.Row:
+    inp = mi.IdentityInput(
+        source="trendyol",
+        external_id=ext,
+        title=str(kw.pop("title", "Acme Telefon 128GB")),
+        brand_name="Acme",
+        category_path=("Elektronik", "Telefon", "Akıllı Cep Telefonu"),
+        slicing={"Internal Memory": "128 GB", "DsmColor": "Siyah"},
+        variants=tuple(kw.pop("variants", ())),  # type: ignore[arg-type]
+        attributes=_vals(storage_gb="128 GB", ram_gb="4 GB"),
+    )
+    return run.Row(None, None, inp, bound=kw.pop("bound", True))  # type: ignore[arg-type]
+
+
+@pytest.mark.integration
+def test_baglanamayan_kaynak_yazilmaz_ve_urun_teklif_degismez(world) -> None:  # noqa: F811
+    ok = _linked_product(world, "mi-bound")
+    orphan = _linked_product(world, "mi-orphan", unbound=True)
+    with _owner() as conn, conn.cursor() as cur:
+        cur.execute(
+            "SELECT md5(string_agg(id::text||title||coalesce(brand_id::text,''),',')) FROM product"
+        )
+        products_before = cur.fetchone()[0]  # type: ignore[index]
+        cur.execute(
+            "SELECT md5(string_agg(id::text||external_id||coalesce(product_id::text,''),',')) "
+            "FROM offer"
+        )
+        offers_before = cur.fetchone()[0]  # type: ignore[index]
+    rows = [_row_for(ok), _row_for(orphan, bound=False)]
+    with _owner() as conn:
+        counts = run.apply_rows(conn, rows)
+    assert (counts.written, counts.skipped_unbound) == (1, 1)
+    with _owner() as conn, conn.cursor() as cur:
+        cur.execute(
+            "SELECT external_id FROM source_product_identity WHERE external_id LIKE 'sid-test-mi-%'"
+        )
+        assert [r[0] for r in cur.fetchall()] == [ok]
+        cur.execute(
+            "SELECT md5(string_agg(id::text||title||coalesce(brand_id::text,''),',')) FROM product"
+        )
+        assert cur.fetchone()[0] == products_before  # type: ignore[index]
+        cur.execute(
+            "SELECT md5(string_agg(id::text||external_id||coalesce(product_id::text,''),',')) "
+            "FROM offer"
+        )
+        assert cur.fetchone()[0] == offers_before  # type: ignore[index]
+    with _owner() as conn:
+        run.undo(conn, resolver_version=mi.RESOLVER_VERSION)
+
+
+@pytest.mark.integration
+def test_kismi_kimlik_onceki_kaydi_ezmez_ve_varyantlar_satirda_kalir(world) -> None:  # noqa: F811
+    ext = _linked_product(world, "mi-partial")
+    variants = tuple(
+        mi.VariantInput(str(i), f"868051849803{i}", None, label)
+        for i, label in enumerate(("S", "M", "L", "XL"), start=1)
+    )
+    with _owner() as conn:
+        assert run.apply_rows(conn, [_row_for(ext, variants=variants)]).written == 1
+    with _owner() as conn, conn.cursor() as cur:
+        cur.execute(
+            "SELECT jsonb_array_length(variants), configuration FROM source_product_identity "
+            "WHERE external_id = %s",
+            (ext,),
+        )
+        rich = cur.fetchone()
+    assert rich[0] == 4  # varyantlar bu kaynak urunun satirinda; urun duzeyine tasinmadi
+    assert set(rich[1]) == {"storage_gb", "ram_gb"}
+    # Eksik/kismi yeni gozlem (varyant yok): onceki kayit korunur.
+    with _owner() as conn:
+        counts = run.apply_rows(conn, [_row_for(ext)])
+    assert (counts.written, counts.skipped_partial) == (0, 1)
+    with _owner() as conn, conn.cursor() as cur:
+        cur.execute(
+            "SELECT jsonb_array_length(variants) FROM source_product_identity "
+            "WHERE external_id = %s",
+            (ext,),
+        )
+        assert cur.fetchone()[0] == 4  # type: ignore[index]
+    # Insan incelemesiyle (`accept_shrink`) kabul edilir.
+    with _owner() as conn:
+        assert run.apply_rows(conn, [_row_for(ext)], accept_shrink=True).written == 1
+    with _owner() as conn:
+        run.undo(conn, resolver_version=mi.RESOLVER_VERSION)
