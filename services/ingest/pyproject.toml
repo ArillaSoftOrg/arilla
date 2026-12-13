@@ -58,6 +58,7 @@ packages = [
     "classify.suggest",
     "title_audit",
     "attributes",
+    "descriptions",
     "similarity",
     "platforms",
     "platforms.adapters",

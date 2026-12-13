@@ -164,6 +164,8 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
       "brand_alias",
       // Karar 0297: kaynak urun kimligi (model, konfigurasyon, varyant, GTIN, belirsizlik); CLI yazar, panel yok.
       "source_product_identity",
+      // Karar 0298: kaynak urun aciklamasi normalize gorunumu; CLI yazar, panel yok.
+      "source_product_description",
     ],
     status: "visible",
     adminPaths: [
