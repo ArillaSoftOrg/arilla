@@ -39,6 +39,14 @@ const COMPOSER_STAYS_OPEN = new Set([
 ]);
 
 describe("chat copy (CLAUDE.md dil kuralları)", () => {
+  it("never surfaces internal query processing, keeps real filter relaxations", () => {
+    for (const code of ["category", "typo", "alias", "token:10", "token:000"]) {
+      expect(relaxationLabel(code)).toBeNull();
+    }
+    expect(relaxationLabel("color")).not.toBeNull();
+    expect(relaxationLabel("size")).not.toBeNull();
+  });
+
   it("has no forbidden words", () => {
     for (const text of ALL_COPY) {
       expect(text).not.toMatch(/satın al|dupe|ucuz/i);
