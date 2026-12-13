@@ -46,7 +46,7 @@ describe("buildFollowUps (plan F3, decision 0246)", () => {
     const list = items([12_000, 18_000, 22_000, 25_000, 31_000, 40_000, 55_000, 70_000]);
     expect(budgetThreshold(list)).toBe(31_000);
     const followUps = buildFollowUps(list, intent());
-    expect(followUps.map((f) => f.kind)).toEqual(["budget", "cheaper", "compare"]);
+    expect(followUps.map((f) => f.kind)).toEqual(["budget", "cheaper"]);
     expect(followUps[0]?.label).toBe("31.000 TL altını göster");
     expect(
       valid(
@@ -66,7 +66,7 @@ describe("buildFollowUps (plan F3, decision 0246)", () => {
   it("does not repeat a budget or a cheapest sort the intent already has", () => {
     const list = items([12_000, 18_000, 22_000, 25_000, 31_000, 40_000]);
     const current = intent({ priceMax: 30_000, sort: "cheapest" });
-    expect(buildFollowUps(list, current).map((f) => f.kind)).toEqual(["compare"]);
+    expect(buildFollowUps(list, current).map((f) => f.kind)).toEqual([]);
   });
 
   it("never proposes a band under the intent's minimum price", () => {
@@ -102,12 +102,9 @@ describe("buildFollowUps (plan F3, decision 0246)", () => {
     expect(buildFollowUps(few, intent())).toEqual([]);
   });
 
-  it("only compares products from the shown snapshot", () => {
+  it("never proposes a compare follow-up", () => {
     const list = items([12_000, 18_000, 22_000, 25_000, 31_000, 40_000]);
-    const compare = buildFollowUps(list, intent()).find((f) => f.kind === "compare");
-    expect(compare?.action).toEqual({ kind: "compare", productIds: [1, 2, 3] });
-    expect(valid(compare ? [compare] : [], intent(), [1, 2, 3])).toBe(true);
-    expect(valid(compare ? [compare] : [], intent(), [4, 5])).toBe(false);
+    expect(buildFollowUps(list, intent()).map((f) => f.kind)).not.toContain("compare");
   });
 
   it("returns nothing without an intent and never more than four", () => {

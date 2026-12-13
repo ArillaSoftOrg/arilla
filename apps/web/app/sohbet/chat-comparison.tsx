@@ -95,7 +95,7 @@ export function ChatComparisonBlock({
       </h4>
       <ul className={styles.answerCardList} aria-labelledby={labelId}>
         {view.items.map((item) => {
-          const price = cardPriceProps(item);
+          const price = cardPriceProps(item, { merchantOnlySource: true });
           return (
             <li key={item.productId} className={styles.resultItem}>
               <ProductCard

@@ -94,7 +94,7 @@ async function SharedResults({ intent, headingId }: { intent: SearchIntent; head
               aliexpressVariants={aliexpressVariants}
               smartMedia
               quiet
-              {...cardPriceProps(item)}
+              {...cardPriceProps(item, { merchantOnlySource: true })}
             />
           </li>
         ))}

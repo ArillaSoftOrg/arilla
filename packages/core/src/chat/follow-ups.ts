@@ -40,7 +40,6 @@ const tl = (value: number) => `${value.toLocaleString("tr-TR")} TL`;
 export const FOLLOW_UP_COPY = {
   budget: (maxTl: number) => `${tl(maxTl)} altını göster`,
   cheaper: "Daha uygun fiyatlıları göster",
-  compare: (n: number) => `İlk ${n} ürünü karşılaştır`,
   relaxPrice: "Fiyat sınırını kaldır",
   relaxColors: "Renk filtresini kaldır",
   relaxBrand: "Marka filtresini kaldır",
@@ -155,14 +154,6 @@ export function buildFollowUps(
       kind: "cheaper",
       label: FOLLOW_UP_COPY.cheaper,
       action: { kind: "set_sort", sort: "cheapest" },
-    });
-  }
-  const top = items.slice(0, 3).map((item) => item.productId);
-  if (top.length >= 2) {
-    out.push({
-      kind: "compare",
-      label: FOLLOW_UP_COPY.compare(top.length),
-      action: { kind: "compare", productIds: top },
     });
   }
   return out.slice(0, MAX_FOLLOW_UPS);

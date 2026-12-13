@@ -81,7 +81,7 @@ const CHAT_GRID_IMAGE_SIZES =
  * yerine "Fiyat bilgisi yok" yazar (fiyat uydurulmaz).
  */
 function priceProps(item: GridItem, uxV2: boolean) {
-  const props = cardPriceProps(item);
+  const props = cardPriceProps(item, { merchantOnlySource: true });
   if (uxV2 && props.minPrice === null && !props.priceLabel) {
     return { ...props, priceLabel: CHAT_COPY.priceMissing };
   }
@@ -230,7 +230,7 @@ async function AlternativesStrip({
               imageSizes="152px"
               aliexpressVariants={aliexpressVariants}
               quiet
-              {...cardPriceProps(item)}
+              {...cardPriceProps(item, { merchantOnlySource: true })}
             />
           </li>
         ))}

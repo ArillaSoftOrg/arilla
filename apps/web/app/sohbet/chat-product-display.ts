@@ -16,7 +16,7 @@ export function chatToolProduct(item: {
   foreignPrice?: ForeignPrice;
   merchantName?: string | null;
 }): ChatToolProduct {
-  const price = cardPriceProps(item);
+  const price = cardPriceProps(item, { merchantOnlySource: true });
   return {
     productId: item.productId,
     slug: item.slug,
