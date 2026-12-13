@@ -1592,3 +1592,346 @@ a.tabActive:hover {
   font-size: var(--text-small);
   cursor: pointer;
 }
+
+/* Karar 0300: mobil sohbet. Asagidaki kurallar yalniz sohbet kabugunda (`main[data-chrome="chat"]`)
+   ve 640px altinda etkilidir; ana sayfa, Kesfet, Trendler ve genis ekran degismez. */
+.questionSlot,
+.wideContents {
+  display: contents;
+}
+
+.mobileText,
+.copy,
+.guestDock {
+  display: none;
+}
+
+.copySource {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+@media (max-width: 639.98px) {
+  .questionSlot,
+  .wideContents,
+  .wideOnlyBlock {
+    display: none;
+  }
+
+  .wideText {
+    display: none;
+  }
+
+  .mobileText {
+    display: inline;
+  }
+
+  .chat[data-question-docked] [data-pending-question] {
+    display: none;
+  }
+
+  :global(main[data-chrome="chat"]) .bubble {
+    font-size: var(--text-body);
+    line-height: 1.55;
+  }
+
+  :global(main[data-chrome="chat"]) .bubbleAssistant {
+    line-height: var(--line-height-body);
+  }
+
+  /* Composer: kapsul, ~54px; uzun metinde buyur, sonra icinde kayar. */
+  :global(main[data-chrome="chat"]) .composer {
+    align-items: flex-end;
+    margin-block-end: calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
+    border-radius: 1.75rem;
+  }
+
+  :global(main[data-chrome="chat"]) .composerInput {
+    overflow-y: auto;
+  }
+
+  :global(main[data-chrome="chat"]) .composerInput::placeholder {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :global(main[data-chrome="chat"]) .send svg {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+
+  .jump {
+    position: absolute;
+    inset-block-end: calc(100% + var(--space-2));
+    inset-inline-start: 50%;
+    translate: -50% 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--size-touch-target);
+    min-height: var(--size-touch-target);
+    padding-inline: var(--space-3);
+    border: var(--border-width) solid var(--line);
+    border-radius: var(--radius-pill);
+    background: var(--surface-raised);
+    box-shadow: var(--shadow-sm);
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--text-small);
+    font-weight: var(--font-weight-semibold);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .jump:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  /* Siralama: tek satir, yatay kayar; gorsel 34px, dokunma alani 44px. */
+  :global(main[data-chrome="chat"]) .tabsRow > nav {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  :global(main[data-chrome="chat"]) .tabs {
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    margin-block: -5px;
+    padding-block: 5px;
+    scrollbar-width: none;
+  }
+
+  :global(main[data-chrome="chat"]) .tab {
+    position: relative;
+    min-height: 34px;
+    padding-inline: 10px;
+    font-size: 0.75rem;
+  }
+
+  :global(main[data-chrome="chat"]) .tab::after {
+    content: "";
+    position: absolute;
+    inset: -5px 0;
+  }
+
+  /* Urun kartlari: 16px kose, 12px bosluk. */
+  :global(main[data-chrome="chat"]) .results li a {
+    --quiet-radius: 16px;
+  }
+
+  :global(main[data-chrome="chat"]) .resultGrid {
+    gap: var(--space-3);
+  }
+
+  /* Onizleme: ilk olcum gelene kadar kaba sinir (JS calismazsa 5 sn sonra kalkar). */
+  @media (scripting: enabled) {
+    .previewOpen[data-unmeasured]:has(li:nth-child(7)) {
+      max-block-size: 62rem;
+      overflow: clip;
+      animation: previewRelease 0s linear 5s forwards;
+    }
+  }
+
+  /* Gradyan altinda kenarlik ve yazi sizmaz; tam gorunen kartlar solmaz. */
+  :global(main[data-chrome="chat"]) .previewFade {
+    background: linear-gradient(
+      to bottom,
+      transparent,
+      color-mix(in srgb, var(--paper) 82%, transparent) 45%,
+      var(--paper) 78%
+    );
+  }
+
+  :global(main[data-chrome="chat"]) .previewClip li[inert] [data-smart-media] {
+    border-color: transparent;
+  }
+
+  :global(main[data-chrome="chat"]) .previewClip li[inert] a > span:last-child {
+    visibility: hidden;
+  }
+
+  /* Degerlendirme: yalniz simgeler (soru ekran okuyucuda `legend` olarak kalir) + kopyalama. */
+  :global(main[data-chrome="chat"]) .feedbackQuestion {
+    display: none;
+  }
+
+  :global(main[data-chrome="chat"]) .thumb {
+    color: var(--ink-muted);
+  }
+
+  :global(main[data-chrome="chat"]) .thumb[aria-pressed="true"] {
+    color: var(--ink);
+  }
+
+  :global(main[data-chrome="chat"]) .thumb svg {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+
+  :global(main[data-chrome="chat"]) .feedbackStatus:empty {
+    display: none;
+  }
+
+  .copy {
+    display: inline-flex;
+    align-self: flex-start;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  .assistantBody > .copy {
+    margin-block-start: calc(-1 * var(--space-2));
+    margin-inline-start: calc(-1 * var(--space-3));
+  }
+
+  .copyStatus {
+    color: var(--ink-secondary);
+    font-size: var(--text-meta);
+  }
+
+  /* Takip onerileri: kucuk baslik, sarmalanan ince kapsuller. */
+  :global(main[data-chrome="chat"]) .followUpsHeading {
+    color: var(--ink-secondary);
+    font-size: var(--text-small);
+  }
+
+  :global(main[data-chrome="chat"]) .followUpList {
+    flex-direction: row;
+    flex-wrap: wrap;
+    row-gap: var(--space-3);
+  }
+
+  :global(main[data-chrome="chat"]) .followUpChip {
+    position: relative;
+    min-height: 36px;
+    padding: var(--space-1) var(--space-3);
+    border-color: var(--line);
+    font-size: var(--text-meta);
+    text-align: start;
+  }
+
+  :global(main[data-chrome="chat"]) .followUpChip::after {
+    content: "";
+    position: absolute;
+    inset: -4px 0;
+  }
+
+  :global(main[data-chrome="chat"]) .followUpChip svg {
+    display: none;
+  }
+
+  /* Misafir netlestirme sorusu: tek kapsayici, composer'in hemen ustunde. */
+  .guestDock {
+    display: block;
+    margin-block-start: auto;
+    overflow: hidden;
+    border: var(--border-width) solid var(--line-strong);
+    border-radius: var(--radius-lg);
+    background: var(--surface-raised);
+  }
+
+  .guestDock ~ :global(form) {
+    margin-block-start: 0;
+  }
+
+  .guestDockSummary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--size-touch-target);
+    padding-inline: var(--space-4);
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .guestDockSummary::-webkit-details-marker {
+    display: none;
+  }
+
+  .guestDockSummary h2 {
+    flex: 1;
+    margin: 0;
+    padding-block: var(--space-2);
+    font-size: var(--text-small);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .guestDockSummary::after {
+    content: "";
+    width: var(--space-2);
+    height: var(--space-2);
+    border-inline-end: 2px solid currentColor;
+    border-block-end: 2px solid currentColor;
+    rotate: 225deg;
+  }
+
+  .guestDock details[open] .guestDockSummary::after {
+    rotate: 45deg;
+  }
+
+  .guestDockOptions {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: guest-option;
+  }
+
+  .guestDockOptions li {
+    border-block-start: var(--border-width) solid var(--line);
+    counter-increment: guest-option;
+  }
+
+  .guestDockOptions a {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--size-touch-target);
+    padding-inline: var(--space-4);
+    color: var(--ink);
+    font-size: var(--text-small);
+    text-decoration: none;
+  }
+
+  .guestDockOptions a::before {
+    content: counter(guest-option);
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--space-6);
+    height: var(--space-6);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--ink-secondary);
+    font-size: var(--text-meta);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .guestDockFooter {
+    display: flex;
+    justify-content: space-between;
+    padding-inline: var(--space-4);
+    border-block-start: var(--border-width) solid var(--line);
+  }
+
+  .guestDockFooter a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-touch-target);
+    color: var(--ink);
+    font-size: var(--text-small);
+  }
+}
+
+@keyframes previewRelease {
+  to {
+    max-block-size: none;
+    overflow: visible;
+  }
+}

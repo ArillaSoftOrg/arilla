@@ -8,6 +8,7 @@ import { ProductCardSkeleton, VisuallyHidden } from "@arilla/ui";
 import { Suspense } from "react";
 import { ChatAnswerCards } from "./chat-answer-cards.tsx";
 import { CHAT_COPY } from "./chat-copy.ts";
+import { ChatCopyButton } from "./chat-copy-button.tsx";
 import type { ChatActionTarget } from "./chat-intent-controls.tsx";
 import { ChatLinkResults } from "./chat-link-results.tsx";
 import { ChatMarkdown } from "./chat-markdown.tsx";
@@ -141,12 +142,26 @@ export function ChatThread({
         // Karar 0273/0275: araştırma mesajında eski arama/karşılaştırma bloğu çizilmez; sürerken
         // geçici ürün, başarısızlıkta alakasız genel sonuç gösterilmez.
         const answering = run !== undefined && run.status !== "skipped";
+        // Karar 0300: bekleyen netleştirme sorusu mobilde panelde gösterilir (kopyası gizlenebilir).
+        const pendingQuestion = message.kind === "clarify" && message.seq === lastSeq && !run;
+        // Kopyalama: tamamlanmış metinler. Güncel arama bloğunda düğme değerlendirme satırındadır.
+        const completed = run === undefined || run.status === "done" || run.status === "skipped";
+        const copyInFeedback = intent !== null && !answering && latest;
         return (
-          <li key={message.id} className={`${styles.row} ${styles.rowAssistant}`}>
+          <li
+            key={message.id}
+            className={`${styles.row} ${styles.rowAssistant}`}
+            data-message=""
+            {...(pendingQuestion ? { "data-pending-question": "" } : {})}
+          >
             <VisuallyHidden as="span">{CHAT_COPY.assistantLabel}: </VisuallyHidden>
             <div className={styles.assistantBody}>
               {/* Eski koşularda mesaj metni yorumlayıcınındı; yenilerde araştırmanın cevabı. */}
-              {answering && !run.reply ? null : <ChatMarkdown text={message.content} />}
+              {answering && !run.reply ? null : (
+                <div data-copy-source="">
+                  <ChatMarkdown text={message.content} />
+                </div>
+              )}
               {/* Karar 0283: cevaplanmış sorunun gerçek metni geçmişte kalır (güncel soruyu kart gösterir). */}
               {message.kind === "clarify" &&
               message.seq < lastSeq &&
@@ -169,40 +184,39 @@ export function ChatThread({
                 </Suspense>
               ) : null}
               {run ? <ChatResearch run={run} conversationId={conversationId} /> : null}
+              {completed && !pendingQuestion && !copyInFeedback ? <ChatCopyButton /> : null}
               {intent && !answering ? (
-                <>
-                  <Suspense
-                    key={sort}
-                    fallback={
-                      <ResultsFallback conversationId={conversationId} sort={sort} uxV2={uxV2} />
+                <Suspense
+                  key={sort}
+                  fallback={
+                    <ResultsFallback conversationId={conversationId} sort={sort} uxV2={uxV2} />
+                  }
+                >
+                  <ChatResults
+                    intent={intent}
+                    headingId={resultsId}
+                    retryHref={`/sohbet/${conversationId}`}
+                    conversationId={conversationId}
+                    messageSeq={message.seq}
+                    sort={sort}
+                    archived={!latest}
+                    compact={lastUserSeq > message.seq}
+                    helpful={message.kind === "search" ? message.helpful : null}
+                    explanationHelpful={
+                      message.kind === "search" ? (message.explanationHelpful ?? null) : null
                     }
-                  >
-                    <ChatResults
-                      intent={intent}
-                      headingId={resultsId}
-                      retryHref={`/sohbet/${conversationId}`}
-                      conversationId={conversationId}
-                      messageSeq={message.seq}
-                      sort={sort}
-                      archived={!latest}
-                      compact={lastUserSeq > message.seq}
-                      helpful={message.kind === "search" ? message.helpful : null}
-                      explanationHelpful={
-                        message.kind === "search" ? (message.explanationHelpful ?? null) : null
-                      }
-                      uxV2={uxV2}
-                      answerEnabled={answerEnabled && latest}
-                      followUpTarget={
-                        actionTarget && actionTarget.stateVersion === message.seq - 1
-                          ? actionTarget
-                          : null
-                      }
-                      timelineEnabled={timelineEnabled && latest}
-                      userQuery={questionBefore(messages, message.seq)}
-                      earlierQueries={questionsEarlier(messages, message.seq)}
-                    />
-                  </Suspense>
-                </>
+                    uxV2={uxV2}
+                    answerEnabled={answerEnabled && latest}
+                    followUpTarget={
+                      actionTarget && actionTarget.stateVersion === message.seq - 1
+                        ? actionTarget
+                        : null
+                    }
+                    timelineEnabled={timelineEnabled && latest}
+                    userQuery={questionBefore(messages, message.seq)}
+                    earlierQueries={questionsEarlier(messages, message.seq)}
+                  />
+                </Suspense>
               ) : null}
               {message.kind === "notice" && message.link ? (
                 <ChatLinkResults

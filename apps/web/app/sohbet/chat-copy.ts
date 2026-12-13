@@ -22,6 +22,16 @@ export const CHAT_COPY = {
   thinking: "Birlikte bakalım…",
   skipLabel: "Atla",
   otherLabel: "Başka bir şey…",
+  // Karar 0300: mobil netleştirme paneli, mesaj kutusu ve kopyalama.
+  panelCollapse: "Seçenekleri küçült",
+  panelExpand: "Seçenekleri göster",
+  panelGenericHeading: "Yanıtını seç",
+  composerPlaceholderShort: "Bir ayrıntı ekle…",
+  composerPlaceholderAnswer: "Veya cevabını yaz…",
+  scrollToBottom: "En alta dön",
+  copyLabel: "Yanıtı kopyala",
+  copyDone: "Kopyalandı",
+  copyFailed: "Kopyalanamadı",
   otherInputLabel: "Kendi cevabını yaz",
   otherPlaceholder: "Kısaca yaz",
   otherSubmit: "Gönder",
@@ -137,15 +147,11 @@ export const CHAT_COPY = {
   // Plan F5 (karar 0247): tur akışında niyet çıkarıldıktan sonraki aşama.
   stageSearching: "Aradığını anladım, katalogda arıyorum…",
   // Karar 0251: süreye bağlı bekleme adımları (sunucu ilerlemesi değil).
-  thinkingSteps: [
-    { afterMs: 3000, label: "Ne aradığını anlıyorum…" },
-    { afterMs: 10000, label: "Biraz uzun sürüyor, hâlâ üzerinde çalışıyorum…" },
-  ],
-  resultsSteps: [
-    { afterMs: 4000, label: "Katalogda eşleşenleri arıyorum…" },
-    { afterMs: 9000, label: "Arama biraz uzun sürüyor…" },
-    { afterMs: 20000, label: "Hâlâ arıyorum…" },
-  ] as { afterMs: number; label: string }[],
+  thinkingSteps: [{ afterMs: 10000, label: "Biraz uzun sürüyor, hâlâ üzerinde çalışıyorum…" }],
+  resultsSteps: [{ afterMs: 9000, label: "Arama biraz uzun sürüyor…" }] as {
+    afterMs: number;
+    label: string;
+  }[],
   summaryLabel: "Sonuç özeti",
   revealMore: (count: number) => `Tüm ${count.toLocaleString("tr-TR")} sonucu gör`,
   revealLess: "Daha az göster",

@@ -9,6 +9,7 @@ import {
 } from "@arilla/core/research-timeline";
 import {
   Button,
+  ChevronDownIcon,
   isSubmitKey,
   ProductCardSkeleton,
   resolveComposerSubmit,
@@ -38,17 +39,13 @@ import { CHAT_COPY, CHAT_ERROR_COPY, type ChatErrorKind, errorKindForStatus } fr
 import { useChatImageConsentGate } from "./chat-image-consent.tsx";
 import { ChatMarkdown } from "./chat-markdown.tsx";
 import { chatMark } from "./chat-metrics.ts";
+import { panelHeading, toggleSelection } from "./chat-mobile.ts";
 import { chatProductBackend } from "./chat-product-backend.ts";
 import { ChatCompareTray } from "./chat-product-cards.tsx";
 import toolStyles from "./chat-product-tools.module.css";
 import { ChatProductToolsProvider } from "./chat-product-tools.tsx";
+import { ChatQuestionDock } from "./chat-question-dock.tsx";
 import { ChatQuestionPanel } from "./chat-question-panel.tsx";
-import {
-  distanceFromBottom,
-  keyboardInsetPx,
-  NEAR_BOTTOM_PX,
-  shouldAutoScroll,
-} from "./chat-scroll.ts";
 import {
   CHAT_MESSAGE_MAX,
   ChatComposer,
@@ -58,6 +55,10 @@ import {
 import { streamTurn } from "./chat-turn-stream.ts";
 import { ResearchTimeline } from "./research-timeline.tsx";
 import styles from "./sohbet.module.css";
+import { useAutosize } from "./use-autosize.ts";
+import { useChatScroll } from "./use-chat-scroll.ts";
+import { useIsMobile } from "./use-is-mobile.ts";
+import { useKeyboardViewport } from "./use-keyboard-viewport.ts";
 import { useProgressLabel } from "./use-progress-label.ts";
 
 type SendRequest =
@@ -102,6 +103,8 @@ interface Props {
   awaitingReply: boolean;
   /** Açık netlestirme sorusu; yalnızca son mesaj o soruysa dolu. */
   question: ClarifyQuestion | null;
+  /** Soruyu taşıyan asistan mesajının metni (karar 0300: mobil panelde tekrar gösterilmez). */
+  questionMessage?: string;
   /** Soru metni son mesajda yazılı: başlık yalnız ekran okuyucuya kalır. */
   questionRepeats?: boolean;
   /** Hata durumunda `Doğrudan ara` bağlantısı için son kullanıcı metni. */
@@ -134,6 +137,7 @@ export function ChatInteractive({
   imageConsent,
   awaitingReply,
   question,
+  questionMessage = "",
   questionRepeats = false,
   lastUserText,
   lastSeq,
@@ -167,18 +171,23 @@ export function ChatInteractive({
   const keyRef = useRef<{ signature: string; key: string } | null>(null);
   const autoStartedRef = useRef(false);
   const bottomRef = useRef<HTMLDivElement>(null);
-  // Karar 0201: akıllı kaydırma durumu.
-  const [newReply, setNewReply] = useState(false);
-  const scrolledOnceRef = useRef(false);
-  // Sayfa açılışında "sondadır" kabul edilir; yalnızca kullanıcı yukarı kaydırınca false olur.
-  const nearBottomRef = useRef(true);
-  const prevWorkingRef = useRef(false);
+  // Karar 0300: cevaplanan soru, sunucu yenilemesi gecikse de yeniden açılmaz.
+  const [answeredSeq, setAnsweredSeq] = useState<number | null>(null);
+  // Mobil panelin durumu soruya bağlıdır; gönderim hata verirse seçim ve açıklık korunur.
+  const [dock, setDock] = useState<{ seq: number; selected: string[]; open: boolean | null }>({
+    seq: -1,
+    selected: [],
+    open: null,
+  });
+  const mobile = useIsMobile();
+  const keyboardOpen = useKeyboardViewport();
   const customInputRef = useRef<HTMLInputElement>(null);
   const questionId = useId();
   const consent = useChatImageConsentGate(imageConsent);
   const toolsBackend = useMemo(() => chatProductBackend(conversationId), [conversationId]);
   const composerInput = useRef<HTMLTextAreaElement>(null);
   const dockRef = useRef<HTMLDivElement>(null);
+  useAutosize(composerInput, draft);
 
   function prepareToolMessage(text: string): boolean {
     if (workingRef.current || awaitingReply) return false;
@@ -351,7 +360,19 @@ export function ChatInteractive({
 
   async function send(request: SendRequest, image?: StagedImage): Promise<boolean> {
     let sent = false;
-    if (request.kind === "text" && !image) setPending({ text: request.text, seq: lastSeq });
+    // Meşgulken gelen ikinci dokunuş ilk gönderimin balonunu silmesin.
+    if (workingRef.current) return false;
+    const echo =
+      request.kind === "text"
+        ? image
+          ? null
+          : request.text
+        : request.kind === "skip"
+          ? CHAT_COPY.skippedAnswer
+          : (request.values ?? [request.value])
+              .map((value) => question?.options.find((o) => o.value === value)?.label ?? value)
+              .join(", ");
+    if (echo !== null) setPending({ text: echo, seq: lastSeq });
     await run(async () => {
       // Aynı yük yeniden gönderilirse (ağ hatası sonrası) aynı anahtar: sunucu bir kez kabul eder.
       // Görselli mesajda aynı seçim aynı anahtarı taşır (karar 0091).
@@ -393,6 +414,7 @@ export function ChatInteractive({
       }
       keyRef.current = null;
       sent = true;
+      if (question) setAnsweredSeq(lastSeq);
       // Karar 0219: yalnızca etkileşim türü; mesaj içeriği hiçbir olaya girmez.
       if (request.kind === "text")
         trackEvent("ai_chat_message", { interaction_type: "user_message" });
@@ -425,59 +447,12 @@ export function ChatInteractive({
     void run(waitForTurn);
   }, []);
 
-  // Yeni mesaj ya da durum gelince son içeriğe kaydır (hareket tercihine saygı). Karar 0201:
-  // kullanıcı bu turu kendisi gönderdiyse ya da sayfa yeni açıldıysa ya da zaten alta yakınsa
-  // kaydırılır; eski mesajları okuyorsa zorla kaydırılmaz, "Yeni yanıt" düğmesi çıkar.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: kaydırma tetikleyicileri bilinçli.
-  useEffect(() => {
-    const initial = !scrolledOnceRef.current;
-    scrolledOnceRef.current = true;
-    const userJustSent = working && !prevWorkingRef.current;
-    prevWorkingRef.current = working;
-    if (shouldAutoScroll({ userJustSent, initial })) {
-      const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-      bottomRef.current?.scrollIntoView({ block: "end", behavior: reduce ? "auto" : "smooth" });
-      setNewReply(false);
-    } else if (!working) {
-      setNewReply(true);
-    }
-  }, [lastSeq, working, error, preview]);
-
-  // Kullanıcı kaydırdıkça "alta yakın mı" durumu güncellenir; alta inince "Yeni yanıt" düğmesi kalkar.
-  useEffect(() => {
-    function onScroll() {
-      const distance = distanceFromBottom(
-        document.documentElement.scrollHeight,
-        window.scrollY,
-        window.innerHeight,
-      );
-      nearBottomRef.current = distance <= NEAR_BOTTOM_PX;
-      if (nearBottomRef.current) setNewReply(false);
-    }
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  // Mobil klavye (özellikle iOS Safari): görsel görünüm küçülünce yapışkan mesaj kutusu klavyenin
-  // üstüne alınır (`--kb-inset`). visualViewport yoksa hiçbir şey yapılmaz.
-  useEffect(() => {
-    const viewport = window.visualViewport;
-    if (!viewport) return;
-    const root = document.documentElement;
-    function update() {
-      if (!viewport) return;
-      const inset = keyboardInsetPx(window.innerHeight, viewport);
-      root.style.setProperty("--kb-inset", `${inset}px`);
-    }
-    update();
-    viewport.addEventListener("resize", update);
-    viewport.addEventListener("scroll", update);
-    return () => {
-      viewport.removeEventListener("resize", update);
-      viewport.removeEventListener("scroll", update);
-      root.style.removeProperty("--kb-inset");
-    };
-  }, []);
+  const { newReply, away, nearBottomRef, scrollToBottom } = useChatScroll({
+    bottomRef,
+    lastSeq,
+    working,
+    signal: `${error ?? ""}:${preview?.seq ?? ""}`,
+  });
 
   // Karar 0274: yapışkan alanın gerçek yüksekliği (çok satırlı girdi, fotoğraf, karşılaştırma
   // tepsisi) son içeriğin kaydırma boşluğu olur; alt çubuk son yanıtı kapatmaz.
@@ -542,10 +517,36 @@ export function ChatInteractive({
   // Yanıt beklerken (ya da hata sonrası bekleyen mesaj varken) yeni mesaj yazılamaz.
   const composerLocked = working || awaitingReply;
   const showThinking = working || (awaitingReply && error === null);
-  const showQuestion = question !== null && !awaitingReply && !working;
+  const showQuestion = question !== null && !awaitingReply && !working && answeredSeq !== lastSeq;
+  const docked = mobile === true && showQuestion;
+  const heading = question
+    ? panelHeading(questionMessage, question.title, CHAT_COPY.panelGenericHeading)
+    : null;
+  const dockState =
+    dock.seq === lastSeq ? dock : { seq: lastSeq, selected: [] as string[], open: null };
+  // Klavye açıkken seçenekler kendiliğinden küçülür; kullanıcının seçimi her zaman önce gelir.
+  const dockOpen = dockState.open ?? !keyboardOpen;
   const previewActive = preview !== null && preview.seq > lastSeq;
   const thinkingStep = useProgressLabel(showThinking && !previewActive, CHAT_COPY.thinkingSteps);
   const resultsStep = useProgressLabel(previewActive, CHAT_COPY.resultsSteps);
+
+  // Soru paneli açılınca yapışkan alan büyür: sondaki kullanıcı sonda kalır.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: yalnız panel görününce.
+  useEffect(() => {
+    if (!docked || !nearBottomRef.current) return;
+    const frame = requestAnimationFrame(() => scrollToBottom(false));
+    return () => cancelAnimationFrame(frame);
+  }, [docked, lastSeq]);
+
+  function answer(values: string[]) {
+    if (!question) return;
+    void send({
+      kind: "option",
+      questionId: question.id,
+      value: values[0] ?? "",
+      ...(values.length > 1 ? { values } : {}),
+    });
+  }
 
   return (
     <ChatProductToolsProvider
@@ -555,7 +556,10 @@ export function ChatInteractive({
       busy={composerLocked}
       prepareMessage={prepareToolMessage}
     >
-      <div className={styles.chat}>
+      <div
+        className={styles.chat}
+        {...(docked && heading?.hideMessage ? { "data-question-docked": "" } : {})}
+      >
         {children}
 
         {pending && pending.seq === lastSeq ? (
@@ -592,102 +596,108 @@ export function ChatInteractive({
           )
         ) : null}
 
-        {showQuestion && question && adaptiveQuestions ? (
-          <ChatQuestionPanel
-            key={question.id}
-            question={question}
-            titleRepeats={questionRepeats}
-            disabled={working}
-            maxLength={MAX_LENGTH}
-            onAnswer={(values) =>
-              void send({
-                kind: "option",
-                questionId: question.id,
-                value: values[0] ?? "",
-                ...(values.length > 1 ? { values } : {}),
-              })
-            }
-            onCustom={(text) => void send({ kind: "text", text })}
-            onSkip={() => void send({ kind: "skip", questionId: question.id })}
-          />
-        ) : showQuestion && question ? (
-          <section className={styles.question} aria-labelledby={questionId}>
-            {questionRepeats ? (
-              <VisuallyHidden as="h2" id={questionId}>
-                {question.title}
-              </VisuallyHidden>
-            ) : (
-              <h2 id={questionId} className={styles.questionTitle}>
-                {question.title}
-              </h2>
-            )}
-            <ul className={styles.options}>
-              {question.options.map((option) => (
-                <li key={option.value}>
-                  <button
-                    type="button"
-                    className={styles.option}
-                    disabled={working}
-                    onClick={() =>
-                      void send({ kind: "option", questionId: question.id, value: option.value })
-                    }
-                  >
-                    <span className={styles.optionLabel}>{option.label}</span>
-                    {option.description ? (
-                      <span className={styles.optionDescription}>{option.description}</span>
-                    ) : null}
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <div className={styles.questionActions}>
-              {question.allowCustomAnswer ? (
-                <button
-                  type="button"
-                  className={styles.secondaryAction}
-                  aria-expanded={customOpen}
-                  disabled={working}
-                  onClick={() => setCustomOpen((open) => !open)}
-                >
-                  {CHAT_COPY.otherLabel}
-                </button>
-              ) : null}
-              {question.skippable ? (
-                <button
-                  type="button"
-                  className={`${styles.secondaryAction} ${styles.skip}`}
-                  disabled={working}
-                  onClick={() => void send({ kind: "skip", questionId: question.id })}
-                >
-                  {CHAT_COPY.skipLabel}
-                </button>
-              ) : null}
-            </div>
-            {customOpen ? (
-              <form className={styles.customForm} onSubmit={submitCustom}>
-                <label className={styles.customLabel}>
-                  <VisuallyHidden as="span">{CHAT_COPY.otherInputLabel}</VisuallyHidden>
-                  <input
-                    data-clarity-mask="True"
-                    ref={customInputRef}
-                    className={styles.customInput}
-                    type="text"
-                    value={custom}
-                    maxLength={MAX_LENGTH}
-                    placeholder={CHAT_COPY.otherPlaceholder}
-                    autoComplete="off"
-                    enterKeyHint="send"
-                    disabled={working}
-                    onChange={(event) => setCustom(event.target.value)}
-                  />
-                </label>
-                <Button type="submit" variant="accent" disabled={working || custom.trim() === ""}>
-                  {CHAT_COPY.otherSubmit}
-                </Button>
-              </form>
+        {/* Geniş ekran: bugünkü soru kartı. Mobilde panel composer'ın üstündedir (karar 0300). */}
+        {mobile === true ? null : (
+          <div className={styles.questionSlot}>
+            {showQuestion && question && adaptiveQuestions ? (
+              <ChatQuestionPanel
+                key={question.id}
+                question={question}
+                titleRepeats={questionRepeats}
+                disabled={working}
+                maxLength={MAX_LENGTH}
+                onAnswer={answer}
+                onCustom={(text) => void send({ kind: "text", text })}
+                onSkip={() => void send({ kind: "skip", questionId: question.id })}
+              />
+            ) : showQuestion && question ? (
+              <section className={styles.question} aria-labelledby={questionId}>
+                {questionRepeats ? (
+                  <VisuallyHidden as="h2" id={questionId}>
+                    {question.title}
+                  </VisuallyHidden>
+                ) : (
+                  <h2 id={questionId} className={styles.questionTitle}>
+                    {question.title}
+                  </h2>
+                )}
+                <ul className={styles.options}>
+                  {question.options.map((option) => (
+                    <li key={option.value}>
+                      <button
+                        type="button"
+                        className={styles.option}
+                        disabled={working}
+                        onClick={() =>
+                          void send({
+                            kind: "option",
+                            questionId: question.id,
+                            value: option.value,
+                          })
+                        }
+                      >
+                        <span className={styles.optionLabel}>{option.label}</span>
+                        {option.description ? (
+                          <span className={styles.optionDescription}>{option.description}</span>
+                        ) : null}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <div className={styles.questionActions}>
+                  {question.allowCustomAnswer ? (
+                    <button
+                      type="button"
+                      className={styles.secondaryAction}
+                      aria-expanded={customOpen}
+                      disabled={working}
+                      onClick={() => setCustomOpen((open) => !open)}
+                    >
+                      {CHAT_COPY.otherLabel}
+                    </button>
+                  ) : null}
+                  {question.skippable ? (
+                    <button
+                      type="button"
+                      className={`${styles.secondaryAction} ${styles.skip}`}
+                      disabled={working}
+                      onClick={() => void send({ kind: "skip", questionId: question.id })}
+                    >
+                      {CHAT_COPY.skipLabel}
+                    </button>
+                  ) : null}
+                </div>
+                {customOpen ? (
+                  <form className={styles.customForm} onSubmit={submitCustom}>
+                    <label className={styles.customLabel}>
+                      <VisuallyHidden as="span">{CHAT_COPY.otherInputLabel}</VisuallyHidden>
+                      <input
+                        data-clarity-mask="True"
+                        ref={customInputRef}
+                        className={styles.customInput}
+                        type="text"
+                        value={custom}
+                        maxLength={MAX_LENGTH}
+                        placeholder={CHAT_COPY.otherPlaceholder}
+                        autoComplete="off"
+                        enterKeyHint="send"
+                        disabled={working}
+                        onChange={(event) => setCustom(event.target.value)}
+                      />
+                    </label>
+                    <Button
+                      type="submit"
+                      variant="accent"
+                      disabled={working || custom.trim() === ""}
+                    >
+                      {CHAT_COPY.otherSubmit}
+                    </Button>
+                  </form>
+                ) : null}
+              </section>
             ) : null}
-          </section>
-        ) : null}
+          </div>
+        )}
 
         {errorInfo && errorCopy ? (
           <ErrorView
@@ -744,20 +754,8 @@ export function ChatInteractive({
 
         <div ref={bottomRef} className={styles.bottom} aria-hidden="true" />
 
-        {newReply ? (
-          <button
-            type="button"
-            className={styles.newReply}
-            onClick={() => {
-              const reduce =
-                window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-              bottomRef.current?.scrollIntoView({
-                block: "end",
-                behavior: reduce ? "auto" : "smooth",
-              });
-              setNewReply(false);
-            }}
-          >
+        {newReply && mobile !== true ? (
+          <button type="button" className={styles.newReply} onClick={() => scrollToBottom()}>
             {CHAT_COPY.newReply}
           </button>
         ) : null}
@@ -765,6 +763,40 @@ export function ChatInteractive({
         {consent.prompt}
 
         <div ref={dockRef} className={toolStyles.composerDock}>
+          {mobile === true && (newReply || away) ? (
+            <button type="button" className={styles.jump} onClick={() => scrollToBottom()}>
+              {newReply ? (
+                CHAT_COPY.newReply
+              ) : (
+                <>
+                  <ChevronDownIcon />
+                  <VisuallyHidden as="span">{CHAT_COPY.scrollToBottom}</VisuallyHidden>
+                </>
+              )}
+            </button>
+          ) : null}
+          {docked && question && heading ? (
+            <ChatQuestionDock
+              key={question.id}
+              question={question}
+              heading={heading.heading}
+              open={dockOpen}
+              selected={dockState.selected}
+              disabled={working}
+              onToggleOpen={() => setDock({ ...dockState, open: !dockOpen })}
+              onPick={(value) => {
+                if (question.mode !== "multi") answer([value]);
+                else
+                  setDock({
+                    ...dockState,
+                    selected: toggleSelection(question, dockState.selected, value),
+                  });
+              }}
+              onConfirm={() => answer([...dockState.selected])}
+              onOther={() => composerInput.current?.focus()}
+              onSkip={() => void send({ kind: "skip", questionId: question.id })}
+            />
+          ) : null}
           <ChatCompareTray />
           <ChatComposer
             inputRef={composerInput}
@@ -774,6 +806,13 @@ export function ChatInteractive({
             onKeyDown={onComposerKeyDown}
             locked={composerLocked}
             busy={working}
+            {...(mobile === true
+              ? {
+                  placeholder: docked
+                    ? CHAT_COPY.composerPlaceholderAnswer
+                    : CHAT_COPY.composerPlaceholderShort,
+                }
+              : {})}
             attachment={
               imageEnabled
                 ? {

@@ -84,6 +84,7 @@ export function ChatComposer({
   busy = false,
   attachment,
   inputRef,
+  placeholder = CHAT_COPY.composerPlaceholder,
 }: {
   draft: string;
   onDraftChange?: (value: string) => void;
@@ -95,6 +96,7 @@ export function ChatComposer({
   /** Verilmezse (bayrak kapali, `/sohbet/yeni` kabugu) "+" hic gorunmez. */
   attachment?: ChatComposerAttachment;
   inputRef?: RefObject<HTMLTextAreaElement | null>;
+  placeholder?: string;
 }) {
   const hasImage = Boolean(attachment?.previewUrl);
   return (
@@ -137,7 +139,7 @@ export function ChatComposer({
           rows={1}
           value={draft}
           maxLength={CHAT_MESSAGE_MAX}
-          placeholder={CHAT_COPY.composerPlaceholder}
+          placeholder={placeholder}
           disabled={locked}
           enterKeyHint="send"
           onChange={(event) => onDraftChange?.(event.target.value)}

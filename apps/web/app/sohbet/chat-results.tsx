@@ -32,6 +32,7 @@ import { compactTileCount } from "./chat-compact-results.ts";
 import { ChatCompactResults } from "./chat-compact-results.tsx";
 import { ChatComparisonBlock } from "./chat-comparison.tsx";
 import { CHAT_COPY, relaxationLabel } from "./chat-copy.ts";
+import { ChatCopyButton } from "./chat-copy-button.tsx";
 import { ExplanationFeedback } from "./chat-explanation-feedback.tsx";
 import { ResultFeedback } from "./chat-feedback-client.tsx";
 import { ChatFollowUps } from "./chat-follow-ups.tsx";
@@ -40,6 +41,7 @@ import { ALTERNATIVES_MAX, ALTERNATIVES_MIN, webCardLimit } from "./chat-open.ts
 import { ChatCardActions } from "./chat-product-cards.tsx";
 import { chatToolProduct } from "./chat-product-display.ts";
 import { ChatResultPreview } from "./chat-result-preview.tsx";
+import { ResultCount } from "./chat-result-summary.tsx";
 import { araSortParam, type ChatSortKey, sortModeFor } from "./chat-sort.ts";
 import { ResultTabs } from "./chat-tabs.tsx";
 import { ResearchTimeline } from "./research-timeline.tsx";
@@ -101,7 +103,7 @@ export function ChatResultGrid({
   const aliexpressVariants = isAliExpressImageVariantsEnabled();
   const titles = displayTitleMap(items);
   const cards = items.map((item, index) => (
-    <li key={item.productId} className={styles.resultItem}>
+    <li key={item.productId} className={styles.resultItem} data-result-card="">
       <ProductCard
         href={`/urun/${item.slug}`}
         title={item.title}
@@ -141,24 +143,44 @@ const TIMELINE_CLOSE_WAIT_MS = 500;
  * Tamamlanmış turun araştırma çizelgesi (`CHAT_RESEARCH_TIMELINE`): aynı `chat_turn_event` kayıtları. Olay yoksa (eski
  * sohbet, olaysız tur) ya da tur bitmediyse hiçbir şey; hata sonuçları etkilemez.
  */
-async function CompletedResearchTimeline({ turnId }: { turnId: string }) {
+async function CompletedResearchTimeline({
+  turnId,
+  count,
+}: {
+  turnId: string;
+  /** Sayı satırı olan sonuç bloğu: mobilde sayı ve adımlar tek açılır satırdır (karar 0300). */
+  count?: { headingId: string; value: number };
+}) {
+  const plain = count ? <SummaryLine headingId={count.headingId} count={count.value} /> : null;
   try {
     // Yanit yazildiktan sonra `results`/`done` olaylari birkac yuz ms gecikebilir (SSE yoksa/koptuysa sayfa
     // bu aralikta yenilenir). Tur kapanmadiysa SINIRLI yeniden okuma; `Suspense` icinde, kartlari bekletmez.
     for (let attempt = 0; attempt < TIMELINE_CLOSE_ATTEMPTS; attempt++) {
       const events = await readTurnEvents(getDatabase(), turnId, 0);
-      if (events.length === 0) return null;
+      if (events.length === 0) return plain;
       const timeline = buildResearchTimeline(
         events.map((e) => ({ seq: e.eventSeq, kind: e.kind, payload: e.payload })),
       );
       if (timeline.status !== "waiting" && timeline.status !== "running") {
-        return <ResearchTimeline timeline={timeline} />;
+        // Tek çizelge. Mobilde sayı satırı özetin içindedir (karar 0300); geniş ekranda ayrı durur.
+        const merged = count !== undefined && timeline.steps.length > 0;
+        return (
+          <>
+            {merged ? <div className={styles.wideContents}>{plain}</div> : plain}
+            <ResearchTimeline
+              timeline={timeline}
+              {...(merged
+                ? { summary: <ResultCount headingId={count.headingId} initial={count.value} /> }
+                : {})}
+            />
+          </>
+        );
       }
       await new Promise((resolve) => setTimeout(resolve, TIMELINE_CLOSE_WAIT_MS));
     }
-    return null;
+    return plain;
   } catch {
-    return null;
+    return plain;
   }
 }
 
@@ -210,11 +232,11 @@ async function AlternativesStrip({
   );
 }
 
-/** Sonuç özeti (karar 0200, 0274): "9 ürün"; sayı gösterilen katalog kartlarından. */
-function SummaryLine({ count }: { count: number }) {
+/** Sonuç özeti (karar 0200, 0274, 0300): "9 ürün"; sayı gerçekten gösterilen kartlardan. */
+function SummaryLine({ headingId, count }: { headingId: string; count: number }) {
   return (
     <p className={styles.summary} role="status" aria-label={CHAT_COPY.summaryLabel}>
-      {CHAT_COPY.summary(count)}
+      <ResultCount headingId={headingId} initial={count} />
     </p>
   );
 }
@@ -352,12 +374,15 @@ export async function ChatResults({
   // Karar 0271: aramanin kullandigi secenekler (karsilastirma degilse `null`).
   const compared = comparisonOptions(userQuery, { query: intent.query, earlier: earlierQueries });
   // Canlı araştırma çizelgesi (kalıcı olaylardan): `Suspense` içinde ayrı async bileşen; ürün kartlarını BEKLETMEZ.
-  const timelineBlock: ReactNode =
-    timelineEnabled && followUpTarget !== null && !archived && sort === "secilen" ? (
-      <Suspense fallback={null}>
-        <CompletedResearchTimeline turnId={followUpTarget.turnId} />
-      </Suspense>
-    ) : null;
+  const timelineTurnId =
+    timelineEnabled && followUpTarget !== null && !archived && sort === "secilen"
+      ? followUpTarget.turnId
+      : null;
+  const timelineBlock: ReactNode = timelineTurnId ? (
+    <Suspense fallback={null}>
+      <CompletedResearchTimeline turnId={timelineTurnId} />
+    </Suspense>
+  ) : null;
   // Plan F3 (karar 0246): yalnız güncel turda, varsayılan sekmede ve bayrak açıkken.
   const followUpsOn =
     followUpTarget !== null && !archived && sort === "secilen" && isChatFollowUpsEnabled();
@@ -435,6 +460,7 @@ export async function ChatResults({
               : CHAT_COPY.noResultsDescription}
         </p>
         {noteBlock}
+        {followUpTarget ? <ChatCopyButton /> : null}
         {followUpBlock}
       </>
     );
@@ -504,12 +530,21 @@ export async function ChatResults({
       <VisuallyHidden as="h3" id={headingId}>
         {isFallback ? CHAT_COPY.closeMatchesHeading : CHAT_COPY.resultsRegion}
       </VisuallyHidden>
-      {isFallback ? (
-        <p className={styles.resultsHeading}>{CHAT_COPY.closeMatchesHeading}</p>
-      ) : uxV2 ? (
-        <SummaryLine count={outcome.items.length} />
-      ) : null}
-      {timelineBlock}
+      {isFallback ? <p className={styles.resultsHeading}>{CHAT_COPY.closeMatchesHeading}</p> : null}
+      {!isFallback && uxV2 ? (
+        timelineTurnId ? (
+          <Suspense fallback={<SummaryLine headingId={headingId} count={outcome.items.length} />}>
+            <CompletedResearchTimeline
+              turnId={timelineTurnId}
+              count={{ headingId, value: outcome.items.length }}
+            />
+          </Suspense>
+        ) : (
+          <SummaryLine headingId={headingId} count={outcome.items.length} />
+        )
+      ) : (
+        timelineBlock
+      )}
       {noteBlock}
       {comparison && plan ? (
         <ChatComparisonBlock

@@ -1,10 +1,24 @@
 "use client";
 
 import { ChevronDownIcon } from "@arilla/ui";
-import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { MasonryGrid } from "../lib/masonry/masonry-grid.tsx";
 import { CHAT_COPY } from "./chat-copy.ts";
-import { type PreviewPlan, planPreview } from "./chat-result-preview.ts";
+import { MOBILE_QUERY } from "./chat-mobile.ts";
+import {
+  PREVIEW_VISIBLE_COUNT,
+  PREVIEW_VISIBLE_COUNT_MOBILE,
+  type PreviewPlan,
+  planPreview,
+} from "./chat-result-preview.ts";
 import styles from "./sohbet.module.css";
 
 /**
@@ -26,11 +40,12 @@ export function ChatResultPreview({
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [expanded, setExpanded] = useState(false);
   const expandedRef = useRef(false);
-  const [state, setState] = useState<{ total: number; clip: number | null; cut: number }>({
-    total: 0,
-    clip: null,
-    cut: 0,
-  });
+  const [state, setState] = useState<{
+    measured: boolean;
+    total: number;
+    clip: number | null;
+    cut: number;
+  }>({ measured: false, total: 0, clip: null, cut: 0 });
   const listId = useId();
 
   const measure = useCallback(() => {
@@ -43,18 +58,33 @@ export function ChatResultPreview({
         const rect = li.getBoundingClientRect();
         return { top: rect.top - base, bottom: rect.bottom - base };
       }),
-      { buttonHeight: buttonRef.current?.offsetHeight ?? 44 },
+      {
+        buttonHeight: buttonRef.current?.offsetHeight ?? 44,
+        visible: window.matchMedia?.(MOBILE_QUERY).matches
+          ? PREVIEW_VISIBLE_COUNT_MOBILE
+          : PREVIEW_VISIBLE_COUNT,
+      },
     );
     const open = expandedRef.current || plan.clip === null;
     items.forEach((li, index) => {
       li.inert = !open && plan.interactive[index] === false;
     });
+    // Sayı gerçek kartlardır; internet notu ve öneri satırları sayılmaz.
+    const total = items.filter((li) => li.hasAttribute("data-result-card")).length;
     setState((previous) =>
-      previous.total === items.length && previous.clip === plan.clip && previous.cut === plan.cut
+      previous.measured &&
+      previous.total === total &&
+      previous.clip === plan.clip &&
+      previous.cut === plan.cut
         ? previous
-        : { total: items.length, clip: plan.clip, cut: plan.cut },
+        : { measured: true, total, clip: plan.clip, cut: plan.cut },
     );
   }, []);
+
+  // İlk ölçüm boyamadan önce: açık liste bir an görünüp kırpılmaz.
+  useLayoutEffect(() => {
+    measure();
+  }, [measure]);
 
   useEffect(() => {
     const list = rootRef.current?.querySelector("ul");
@@ -65,7 +95,10 @@ export function ChatResultPreview({
     const mutations =
       typeof MutationObserver === "undefined" ? null : new MutationObserver(measure);
     mutations?.observe(list, { childList: true });
+    const media = window.matchMedia?.(MOBILE_QUERY);
+    media?.addEventListener("change", measure);
     return () => {
+      media?.removeEventListener("change", measure);
       resize?.disconnect();
       mutations?.disconnect();
     };
@@ -88,6 +121,7 @@ export function ChatResultPreview({
     <div
       ref={rootRef}
       className={collapsed ? styles.previewClip : styles.previewOpen}
+      {...(state.measured ? {} : { "data-unmeasured": "" })}
       style={collapsed ? { maxBlockSize: `${state.clip}px` } : undefined}
     >
       <MasonryGrid variant="chat" labelledBy={labelledBy} id={listId}>

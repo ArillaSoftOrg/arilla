@@ -4,6 +4,7 @@ import { ThumbDownIcon, ThumbUpIcon } from "@arilla/ui";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { submitResultFeedbackAction } from "./actions.ts";
 import { CHAT_COPY } from "./chat-copy.ts";
+import { ChatCopyButton } from "./chat-copy-button.tsx";
 import { chatMark } from "./chat-metrics.ts";
 import { FeedbackDialog, type FeedbackReasonCode } from "./feedback-dialog.tsx";
 import styles from "./sohbet.module.css";
@@ -131,6 +132,7 @@ export function ResultFeedback({
         >
           <ThumbDownIcon />
         </button>
+        <ChatCopyButton />
       </div>
       <p className={styles.feedbackStatus} role="status">
         {dialogOpen ? "" : (failed ?? (value !== null ? CHAT_COPY.feedbackThanks : ""))}

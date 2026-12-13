@@ -1,8 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type FormEvent, type KeyboardEvent, useState } from "react";
+import { type FormEvent, type KeyboardEvent, useRef, useState } from "react";
+import { CHAT_COPY } from "../chat-copy.ts";
 import { CHAT_MESSAGE_MAX, ChatComposer } from "../chat-shell-parts.tsx";
+import { useAutosize } from "../use-autosize.ts";
+import { useIsMobile } from "../use-is-mobile.ts";
 
 export function GuestComposer({
   query,
@@ -15,6 +18,9 @@ export function GuestComposer({
 }) {
   const router = useRouter();
   const [draft, setDraft] = useState("");
+  const input = useRef<HTMLTextAreaElement>(null);
+  const mobile = useIsMobile();
+  useAutosize(input, draft);
 
   function submit(event?: FormEvent) {
     event?.preventDefault();
@@ -39,6 +45,8 @@ export function GuestComposer({
       onSubmit={submit}
       onKeyDown={onKeyDown}
       locked={locked}
+      inputRef={input}
+      {...(mobile ? { placeholder: CHAT_COPY.composerPlaceholderShort } : {})}
     />
   );
 }

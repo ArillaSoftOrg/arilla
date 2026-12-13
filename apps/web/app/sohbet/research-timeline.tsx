@@ -1,5 +1,6 @@
 import type { Timeline } from "@arilla/core/research-timeline";
 import { VisuallyHidden } from "@arilla/ui";
+import type { ReactNode } from "react";
 import { stateWord, stepLabel, TIMELINE_COPY, timelineSummary } from "./research-timeline-copy.ts";
 import styles from "./sohbet.module.css";
 
@@ -9,7 +10,14 @@ import styles from "./sohbet.module.css";
  * `<details>` ile daraltılır (JS'siz, klavye/ekran okuyucu uyumlu). Hata/kesinti açık kalır.
  * Hareket yalnız aktif işaretteki yumuşak nabızdır ve `prefers-reduced-motion`da kapalıdır; yapay bekleme yok.
  */
-export function ResearchTimeline({ timeline }: { timeline: Timeline }) {
+export function ResearchTimeline({
+  timeline,
+  summary,
+}: {
+  timeline: Timeline;
+  /** Tamamlanmış turda özet satırının yerine geçer (mobil "N ürün", karar 0300). */
+  summary?: ReactNode;
+}) {
   if (timeline.steps.length === 0) return null;
   const running = timeline.status === "running" || timeline.status === "waiting";
   const active = timeline.steps.find((s) => s.state === "active");
@@ -44,7 +52,16 @@ export function ResearchTimeline({ timeline }: { timeline: Timeline }) {
   return (
     <section className={styles.timeline} aria-label={TIMELINE_COPY.region}>
       <details className={styles.timelineDetails} open={open}>
-        <summary className={styles.timelineSummary}>{timelineSummary(timeline)}</summary>
+        <summary className={styles.timelineSummary}>
+          {summary && !open ? (
+            <>
+              <span className={styles.wideText}>{timelineSummary(timeline)}</span>
+              <span className={styles.mobileText}>{summary}</span>
+            </>
+          ) : (
+            timelineSummary(timeline)
+          )}
+        </summary>
         {list}
       </details>
     </section>

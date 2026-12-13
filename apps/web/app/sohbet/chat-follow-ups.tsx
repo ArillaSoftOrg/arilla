@@ -8,6 +8,7 @@ import { trackEvent } from "../lib/track-event.ts";
 import { sendChatActionAction } from "./actions.ts";
 import { CHAT_COPY } from "./chat-copy.ts";
 import { type ChatActionTarget, newRequestKey, noteFor } from "./chat-intent-controls.tsx";
+import { dedupeFollowUps } from "./chat-mobile.ts";
 import { useChatProductTools } from "./chat-product-context.tsx";
 import type { ChatToolProduct } from "./chat-product-model.ts";
 import styles from "./sohbet.module.css";
@@ -62,7 +63,9 @@ export function ChatFollowUps({
     });
   }
 
-  const visible = followUps.filter((f) => f.action.kind !== "compare" || tools !== null);
+  const visible = dedupeFollowUps(
+    followUps.filter((f) => f.action.kind !== "compare" || tools !== null),
+  );
   if (visible.length === 0) return null;
   return (
     <div className={styles.followUps}>

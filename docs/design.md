@@ -654,3 +654,9 @@ boyunca; depolama yok.
 
 1. Ürün kartında mağaza logosu gösterilecek mi? Logo hakları ve görsel gürültü.
 2. Marka mavisinin kesin hex değeri (yeni logo çizildiğinde).
+
+## Mobil sohbet (karar 0300)
+
+640 px altında sohbet: ~56 px üst çubuk, ~54 px kapsul composer, netleştirme paneli composer'ın üstünde,
+sıralama sekmeleri tek satır (~34 px görsel, 44 px dokunma alanı), kart köşesi 16 px, kart boşluğu 12 px,
+asistan ve kullanıcı metni 16 px. Tüm değerler mevcut belirteçlerden; renk eklenmedi.

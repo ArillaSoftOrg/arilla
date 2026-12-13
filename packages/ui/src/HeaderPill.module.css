@@ -73,3 +73,13 @@
     padding-inline: 0;
   }
 }
+
+/* Karar 0300: dar mobil sohbet cubugunda 36px dugmenin dokunma alani 44px. */
+@media (max-width: 639.98px) {
+  :global([data-width="tiny"]) .pill::after,
+  :global([data-width="narrow"]) .pill::after {
+    content: "";
+    position: absolute;
+    inset: -4px -2px;
+  }
+}

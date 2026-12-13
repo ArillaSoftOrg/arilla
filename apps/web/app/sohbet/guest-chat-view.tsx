@@ -49,41 +49,69 @@ function GuestQuestion({
   steps: readonly ClarificationInput[];
   question: ClarificationQuestion;
 }) {
+  const answerHref = (optionId: string) =>
+    guestHref(query, [...steps, { type: "answer", questionId: question.id, optionId }]);
+  const skipHref = guestHref(query, [...steps, { type: "skip", questionId: question.id }]);
+  const resultsHref = guestHref(query, [...steps, { type: "show_results" }]);
   return (
-    <section className={styles.question} aria-labelledby="misafir-soru">
-      <h2 id="misafir-soru" className={styles.questionTitle}>
-        {question.text}
-      </h2>
-      <ul className={styles.options}>
-        {question.options.map((option) => (
-          <li key={option.id}>
-            <a
-              className={styles.option}
-              href={guestHref(query, [
-                ...steps,
-                { type: "answer", questionId: question.id, optionId: option.id },
-              ])}
-            >
-              <span className={styles.optionLabel}>{option.label}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-      <div className={styles.questionActions}>
-        <a
-          className={`${styles.secondaryAction} ${styles.skip}`}
-          href={guestHref(query, [...steps, { type: "skip", questionId: question.id }])}
-        >
-          {question.skipOption.label}
-        </a>
-        <a
-          className={styles.secondaryAction}
-          href={guestHref(query, [...steps, { type: "show_results" }])}
-        >
-          Sonuçları göster
-        </a>
-      </div>
-    </section>
+    <>
+      {/* Telefon (karar 0300): composer'ın hemen üstünde tek kapsayıcı; küçültme JS'siz. */}
+      <section className={styles.guestDock} aria-labelledby="misafir-soru-mobil">
+        <details open>
+          <summary className={styles.guestDockSummary}>
+            <h2 id="misafir-soru-mobil">{question.text}</h2>
+          </summary>
+          <ol className={styles.guestDockOptions}>
+            {question.options.map((option) => (
+              <li key={option.id}>
+                <a href={answerHref(option.id)}>{option.label}</a>
+              </li>
+            ))}
+          </ol>
+        </details>
+        <div className={styles.guestDockFooter}>
+          <a href={resultsHref}>Sonuçları göster</a>
+          <a href={skipHref}>{question.skipOption.label}</a>
+        </div>
+      </section>
+      <section
+        className={`${styles.question} ${styles.wideOnlyBlock}`}
+        aria-labelledby="misafir-soru"
+      >
+        <h2 id="misafir-soru" className={styles.questionTitle}>
+          {question.text}
+        </h2>
+        <ul className={styles.options}>
+          {question.options.map((option) => (
+            <li key={option.id}>
+              <a
+                className={styles.option}
+                href={guestHref(query, [
+                  ...steps,
+                  { type: "answer", questionId: question.id, optionId: option.id },
+                ])}
+              >
+                <span className={styles.optionLabel}>{option.label}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <div className={styles.questionActions}>
+          <a
+            className={`${styles.secondaryAction} ${styles.skip}`}
+            href={guestHref(query, [...steps, { type: "skip", questionId: question.id }])}
+          >
+            {question.skipOption.label}
+          </a>
+          <a
+            className={styles.secondaryAction}
+            href={guestHref(query, [...steps, { type: "show_results" }])}
+          >
+            Sonuçları göster
+          </a>
+        </div>
+      </section>
+    </>
   );
 }
 

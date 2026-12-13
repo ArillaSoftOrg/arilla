@@ -106,3 +106,11 @@
   border-block-end-color: var(--line-strong);
   font-weight: var(--font-weight-semibold);
 }
+
+/* Karar 0300: mobil sohbette asistan metni 16px. */
+@media (max-width: 639.98px) {
+  :global(main[data-chrome="chat"]) .markdown {
+    font-size: var(--text-body);
+    line-height: var(--line-height-body);
+  }
+}

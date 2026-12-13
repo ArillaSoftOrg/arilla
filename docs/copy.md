@@ -1262,3 +1262,13 @@ Kaynak: `apps/web/app/kutuphane/library-copy.ts`. Sekme, "Tümünü temizle" ve 
 | `chat.unavailable_error` | Sohbet açılamadı. Mesajın duruyor, tekrar dener misin? |
 | `chat.unavailable_retry` | Tekrar dene |
 | `chat.unavailable_classic` | Klasik aramayla ara |
+
+## Mobil sohbet paneli (karar 0300)
+
+| Anahtar | Metin |
+|---|---|
+| `panelGenericHeading` | Yanıtını seç |
+| `composerPlaceholderShort` | Bir ayrıntı ekle… |
+| `composerPlaceholderAnswer` | Veya cevabını yaz… |
+| `panelCollapse` / `panelExpand` | Seçenekleri küçült / Seçenekleri göster |
+| `copyLabel` / `copyDone` / `copyFailed` | Kopyala / Kopyalandı / Kopyalanamadı |
