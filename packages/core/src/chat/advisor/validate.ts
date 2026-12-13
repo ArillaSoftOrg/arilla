@@ -140,6 +140,11 @@ function riskTerms(text: string): string[] {
   return RISK_TERMS.filter(([, re]) => re.test(folded)).map(([name]) => name);
 }
 
+/** Kullanıcının kendi sorgusundaki sözcükler (ör. "oyun performansı") bağlam olarak serbesttir. */
+function queryRisks(query: string): ReadonlySet<string> {
+  return new Set(riskTerms(query));
+}
+
 /** İddianın alıntıları (kanıt metinleri) birleşimi. */
 function quotedText(refs: readonly AdvisorEvidenceRef[]): string {
   return refs.map((r) => r.quote).join(" ");
@@ -149,8 +154,31 @@ function quotedText(refs: readonly AdvisorEvidenceRef[]): string {
 // Kanıt doğrulama
 // ---------------------------------------------------------------------------
 
+/** Model `p1`, `P1`, `1`, `ürün 1` gibi yazabilir; yalnız rakamı bağlamdaki kimliğe eşler (kimlik yine sunucudan). */
+function normalizeId(id: unknown): string | null {
+  if (typeof id !== "string") return null;
+  const digits = id.match(/^\D{0,8}(\d{1,2})\D{0,2}$/);
+  return digits ? `p${Number(digits[1])}` : null;
+}
+
 function findItem(context: EvidenceContext, id: unknown): ProductEvidence | null {
-  return typeof id === "string" ? (context.items.find((item) => item.id === id) ?? null) : null;
+  const wanted = normalizeId(id);
+  return wanted ? (context.items.find((item) => item.id === wanted) ?? null) : null;
+}
+
+/** Doğrulama için: iç kimlikler rakamsız bir sözcükle değiştirilir (başlıktaki rakamlar iddia sayılmaz). */
+function maskIds(text: string): string {
+  return text.replace(/\bp(\d{1,2})\b/gi, "ürün");
+}
+
+/** Metinde anılan iç kimlik (`p3`) kullanıcıya gösterilmez: ürünün kısa adıyla değiştirilir. */
+export function humanizeIds(text: string, context: EvidenceContext): string {
+  return text.replace(/\bp(\d{1,2})\b/gi, (match, n: string) => {
+    const item = context.items.find((candidate) => candidate.id === `p${Number(n)}`);
+    if (!item) return match;
+    const words = item.title.split(/\s+/).slice(0, 4).join(" ");
+    return words.length > 40 ? `${words.slice(0, 40).trimEnd()}…` : words;
+  });
 }
 
 /** Alıntı, kanıt metninde BİREBİR (katlanmış) geçmelidir; fiyat/teklifte yalnız rakamlar. */
@@ -332,8 +360,9 @@ function cleanFollowUps(value: unknown, rejected: string[]): string[] {
 export function validateAdvisor(
   raw: unknown,
   context: EvidenceContext,
-  options: { maxPicks: number },
+  options: { maxPicks: number; query?: string },
 ): AdvisorVerdict {
+  const fromQuery = queryRisks(options.query ?? "");
   const rejected: string[] = [];
   if (typeof raw !== "object" || raw === null) return { view: null, rejected: ["not_object"] };
   const input = raw as RawAdvisorOutput;
@@ -362,7 +391,8 @@ export function validateAdvisor(
       }
       const { refs, problems } = parseEvidence(entry.evidence, context, item.id);
       const own = refs.filter((r) => r.item === item.id);
-      const reason = cleanText(entry.reason, ADVISOR_REASON_MAX);
+      const reasonRaw = cleanText(entry.reason, ADVISOR_REASON_MAX);
+      const reason = reasonRaw ? maskIds(reasonRaw) : null;
       if (!reason || own.length === 0) {
         rejected.push(problems[0] ?? "pick_reason_missing");
         continue;
@@ -396,7 +426,7 @@ export function validateAdvisor(
         priceTry: item.priceTry,
         priceApprox: item.priceApprox,
         label,
-        reason,
+        reason: reasonRaw ? humanizeIds(reasonRaw, context) : reason,
         caveat,
         refs: [...new Set(citedRefs)],
       });
@@ -410,7 +440,8 @@ export function validateAdvisor(
       if (notes.length >= 3) break;
       if (typeof rawNote !== "object" || rawNote === null) continue;
       const entry = rawNote as Record<string, unknown>;
-      const text = cleanText(entry.text, ADVISOR_NOTE_MAX);
+      const textRaw = cleanText(entry.text, ADVISOR_NOTE_MAX);
+      const text = textRaw ? maskIds(textRaw) : null;
       const { refs } = parseEvidence(entry.evidence, context, null);
       if (!text) continue;
       const problem = claimProblem(text, refs);
@@ -418,22 +449,30 @@ export function validateAdvisor(
         rejected.push(`note:${problem}`);
         continue;
       }
-      notes.push(text);
+      notes.push(textRaw ? humanizeIds(textRaw, context) : text);
     }
   }
 
   // --- Özet: yalnız küme olguları ---
-  let summary = cleanText(input.summary, ADVISOR_SUMMARY_MAX);
+  const summaryRaw = cleanText(input.summary, ADVISOR_SUMMARY_MAX);
+  let summary = summaryRaw ? maskIds(summaryRaw) : null;
   if (summary) {
-    const bad =
-      UI_BANNED_RE.test(summary) ||
-      allCaps(summary) ||
-      /\bp\d{1,2}\b/i.test(summary) ||
-      riskTerms(summary).length > 0 ||
-      numbersIn(summary).some((n) => !allNumbers.has(n) && !setNumbers.includes(n));
+    const bad = UI_BANNED_RE.test(summary)
+      ? "banned"
+      : allCaps(summary)
+        ? "caps"
+        : /\bp\d{1,2}\b/i.test(summary)
+          ? "id"
+          : riskTerms(summary).find((risk) => !fromQuery.has(risk))
+            ? `risk:${riskTerms(summary).find((risk) => !fromQuery.has(risk))}`
+            : numbersIn(summary).some((n) => !allNumbers.has(n) && !setNumbers.includes(n))
+              ? "number"
+              : null;
     if (bad) {
-      rejected.push("summary_invalid");
+      rejected.push(`summary_invalid:${bad}`);
       summary = null;
+    } else if (summaryRaw) {
+      summary = humanizeIds(summaryRaw, context);
     }
   }
 
@@ -442,14 +481,22 @@ export function validateAdvisor(
   if (advice) {
     const folded = fold(advice);
     const names = context.items.flatMap((item) => [item.brand, item.modelCode]).filter(Boolean);
-    const bad =
-      UI_BANNED_RE.test(advice) ||
-      allCaps(advice) ||
-      /\d/.test(advice) ||
-      /\bp\d{1,2}\b/i.test(advice) ||
-      names.some((name) => name && fold(name).length >= 3 && folded.includes(fold(name)));
+    const named = names.find(
+      (name) => name && fold(name).length >= 3 && folded.includes(fold(name)),
+    );
+    const bad = UI_BANNED_RE.test(advice)
+      ? "banned"
+      : allCaps(advice)
+        ? "caps"
+        : /\d/.test(advice)
+          ? "digit"
+          : /\bp\d{1,2}\b/i.test(advice)
+            ? "id"
+            : named
+              ? "product_name"
+              : null;
     if (bad) {
-      rejected.push("advice_invalid");
+      rejected.push(`advice_invalid:${bad}`);
       advice = null;
     }
   }

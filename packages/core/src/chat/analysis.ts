@@ -277,8 +277,14 @@ export async function runSnapshotAnalysis(
     }
   }
 
+  if (process.env.CHAT_ADVISOR_DEBUG === "on") {
+    // Yalnız test kullanıcısı için (izin listesi zaten kapıdır): ham çıktı, ürün kanıtı dışında veri yok.
+    console.info(`[sohbet] advisor_raw ${JSON.stringify(value).slice(0, 6000)}`);
+  }
   const verdict =
-    value === null ? null : validateAdvisor(value, context, { maxPicks: strategy.maxPicks });
+    value === null
+      ? null
+      : validateAdvisor(value, context, { maxPicks: strategy.maxPicks, query: input.query });
   const tokens = tokenTotals(calls);
   await recordTurnMetric(db, {
     kind: "view",
