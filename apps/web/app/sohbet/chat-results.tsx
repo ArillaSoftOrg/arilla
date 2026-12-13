@@ -38,7 +38,7 @@ import { ChatAnalysisBlock } from "./chat-analysis-block.tsx";
 import { compactTileCount } from "./chat-compact-results.ts";
 import { ChatCompactResults } from "./chat-compact-results.tsx";
 import { ChatComparisonBlock } from "./chat-comparison.tsx";
-import { CHAT_COPY, relaxationLabel } from "./chat-copy.ts";
+import { CHAT_COPY, relaxationLabel, visibleCompareNotes } from "./chat-copy.ts";
 import { ChatCopyButton } from "./chat-copy-button.tsx";
 import { ExplanationFeedback } from "./chat-explanation-feedback.tsx";
 import { ResultFeedback } from "./chat-feedback-client.tsx";
@@ -604,7 +604,7 @@ export async function ChatResults({
       {comparison && plan ? (
         <ChatComparisonBlock
           view={comparison}
-          notes={plan.notes}
+          notes={visibleCompareNotes(plan.notes)}
           labelId={`sohbet-karsilastirma-${messageSeq}`}
         />
       ) : null}
