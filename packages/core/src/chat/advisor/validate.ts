@@ -235,11 +235,15 @@ function parseEvidence(
   return { refs, problems };
 }
 
+const COMPARATIVE_RE =
+  /(?<![\p{L}\d])(?:k[ıi]yasla\p{L}*|g[öo]re|di[ğg]er\p{L}*|aksine|oranla\p{L}*|fark\p{L}*|yerine)(?![\p{L}\d])/iu;
+
 /** Ürüne özgü bir cümle için ortak denetim; sorun varsa kısa kod, yoksa `null`. */
 function claimProblem(
   text: string,
   refs: readonly AdvisorEvidenceRef[],
   extraNumbers: readonly string[] = [],
+  comparativeNumbers: readonly string[] = [],
 ): string | null {
   if (UI_BANNED_RE.test(text)) return "banned_word";
   if (allCaps(text)) return "all_caps";
@@ -247,7 +251,9 @@ function claimProblem(
   if (/https?:\/\/|<[a-z]/i.test(text)) return "markup_or_link";
   if (refs.length === 0) return "no_evidence";
   const quoted = quotedText(refs);
-  const allowed = new Set([...numbersIn(quoted), ...extraNumbers]);
+  // Karşılaştırma cümlesi ("diğer 1TB modellere göre") başka adayın başlık/özellik rakamına değinebilir.
+  const comparative = COMPARATIVE_RE.test(text) ? comparativeNumbers : [];
+  const allowed = new Set([...numbersIn(quoted), ...extraNumbers, ...comparative]);
   for (const number of numbersIn(text)) {
     if (!allowed.has(number)) return "number_without_evidence";
   }
@@ -381,6 +387,12 @@ export function validateAdvisor(
   const prices = context.items.map((item) => item.priceTry).filter((p): p is number => p !== null);
   const priceDiffs: string[] = [];
   for (const a of prices) for (const b of prices) if (a > b) priceDiffs.push(String(a - b));
+  // Başka bir adayın TAM fiyatı ve (yalnız karşılaştırma cümlesinde) başlık/özellik rakamları.
+  const otherPrices = prices.map(String);
+  const titleNumbers = context.items.flatMap((item) => [
+    ...numbersIn(item.title),
+    ...item.specs.flatMap((s) => numbersIn(s.value)),
+  ]);
   const allNumbers = new Set(
     context.items.flatMap((item) => [
       ...numbersIn(item.title),
@@ -422,7 +434,7 @@ export function validateAdvisor(
         rejected.push(problems[0] ?? "pick_reason_missing");
         continue;
       }
-      const problem = claimProblem(reason, own, priceDiffs);
+      const problem = claimProblem(reason, own, [...priceDiffs, ...otherPrices], titleNumbers);
       if (problem) {
         rejected.push(`pick:${problem}`);
         continue;
@@ -469,7 +481,7 @@ export function validateAdvisor(
       const text = textRaw ? maskIds(textRaw) : null;
       const { refs } = parseEvidence(entry.evidence, context, null);
       if (!text) continue;
-      const problem = claimProblem(text, refs, priceDiffs);
+      const problem = claimProblem(text, refs, [...priceDiffs, ...otherPrices], titleNumbers);
       if (problem) {
         rejected.push(`note:${problem}`);
         continue;
