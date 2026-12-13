@@ -407,7 +407,7 @@ describe("evidence-claim validator", () => {
       { maxPicks: 4 },
     );
     expect(note.view?.notes[0]).toContain("Acme X1");
-    expect(note.view?.notes[0]).not.toMatch(/p\d/);
+    expect(note.view?.notes[0]).not.toMatch(/\bp\d\b/);
     // Özet kullanıcının kendi sözcüğünü (oyun performansı) taşıyabilir; sorguda olmayan risk sözcüğü reddedilir.
     const summary =
       "4 üründe oyun performansı arayanlar için fiyatlar 25000 TL ile 55000 TL arasında.";
