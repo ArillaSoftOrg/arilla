@@ -113,18 +113,26 @@ export type AttributeRow = {
   unit: string | null;
   value_bool: boolean | null;
   value_tokens: string[] | null;
-  value_alternatives: Array<string | number> | null;
+  /** node-postgres `numeric[]` değerini metin ("{50,60}") olarak döndürür; ikisi de kabul edilir. */
+  value_alternatives: Array<string | number> | string | null;
 };
 
 /** Normalize özellik satırı -> kanıt özelliği (anlam: kesin / aralık / alternatif / sınır korunur). */
+function numericArray(value: AttributeRow["value_alternatives"]): number[] {
+  if (value === null) return [];
+  const parts = Array.isArray(value) ? value : value.replace(/[{}"]/g, "").split(",");
+  return parts.map((part) => Number(part)).filter((n) => Number.isFinite(n));
+}
+
 export function specFromRow(row: AttributeRow): EvidenceSpec | null {
   const unit = row.unit ? (UNIT_LABEL[row.unit] ?? row.unit) : "";
   const suffix = unit ? ` ${unit}` : "";
   const base = { key: row.attribute_key, label: row.label_tr, unit: row.unit };
   const number = row.value_number === null ? null : Number(row.value_number);
   const max = row.value_number_max === null ? null : Number(row.value_number_max);
-  if (row.value_alternatives && row.value_alternatives.length >= 2) {
-    const values = row.value_alternatives.map((n) => fmt(Number(n))).join(" / ");
+  const alternatives = numericArray(row.value_alternatives);
+  if (alternatives.length >= 2) {
+    const values = alternatives.map((n) => fmt(n)).join(" / ");
     return { ...base, value: `${values}${suffix}`, comparable: null };
   }
   if (number !== null && Number.isFinite(number)) {
