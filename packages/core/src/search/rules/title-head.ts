@@ -12,10 +12,18 @@ import { foldForMatch } from "../text-match.ts";
 const PLUS = /[\s]*[+][\s]*/g;
 const GIFT_OR_ADJECTIVAL =
   /([a-z0-9]+ ){0,2}(hediyesi|hediyeli|hediye)( [a-z0-9]+){0,2}|(kilif|kablo|adaptor|sarj|aksesuar|koruyucu|tutucu|aski)(li|lu|siz|suz)($|[^a-z0-9])/g;
+/**
+ * "compatible with <cihaz>" kutu icerigi DEGIL, uyumluluk hedefidir (karar 0295): " with " kesmesinden once
+ * "compatible for" olur. Yalniz cihaz adi izliyorsa: "compatible with charger" bugunku gibi kesilir.
+ */
+const COMPATIBLE_DEVICE =
+  /compatible with (([a-z0-9]+[^a-z0-9]+){0,3}(iphone|ipad|phone|smartphone|apple))/g;
 
 /** Katlanmis basligin asil adi (SQL `accessoryHeadExpr` ile ayni sonuc). */
 export function titleHead(title: string): string {
-  const folded = foldForMatch(title).replace(PLUS, " with ");
+  const folded = foldForMatch(title)
+    .replace(PLUS, " with ")
+    .replace(COMPATIBLE_DEVICE, "compatible for $1");
   const at = folded.indexOf(" with ");
   const head = at === -1 ? folded : folded.slice(0, at);
   return head.replace(GIFT_OR_ADJECTIVAL, " ");
