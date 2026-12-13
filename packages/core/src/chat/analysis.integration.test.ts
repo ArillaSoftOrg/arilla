@@ -242,6 +242,7 @@ describe("advisor evaluation (decision 0302)", () => {
   it("stays closed for users outside the allowlist and ignores the legacy CHAT_ANALYSIS flag", async () => {
     process.env.CHAT_ADVISOR_USERS = String(userId + 1);
     process.env.CHAT_ANALYSIS = "on";
+    const usageBefore = (await usageRows()).length;
     const turnId = await newTurn(1);
     const result = await runSnapshotAnalysis(
       db,
@@ -251,7 +252,7 @@ describe("advisor evaluation (decision 0302)", () => {
     delete process.env.CHAT_ANALYSIS;
     expect(result.status).toBe("disabled");
     expect(await modelCalls(turnId)).toBe(1);
-    expect(await usageRows()).toHaveLength(0);
+    expect(await usageRows()).toHaveLength(usageBefore);
   });
 
   it("is a no-op while the flag is off", async () => {
