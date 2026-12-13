@@ -83,3 +83,19 @@
     inset: -4px -2px;
   }
 }
+
+/* Karar 0302: mobil sohbet cubugunda daire dugmeler 34px, ince acik gri kenar, dokunma alani 44px. */
+@media (max-width: 639.98px) {
+  :global(header[data-variant="chat"]) .pill {
+    position: relative;
+    min-width: 34px;
+    min-height: 34px;
+    border-color: var(--line);
+  }
+
+  :global(header[data-variant="chat"]) .pill::after {
+    content: "";
+    position: absolute;
+    inset: -5px;
+  }
+}
