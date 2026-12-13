@@ -3953,3 +3953,43 @@ CREATE TABLE source_brand (
 );
 CREATE INDEX source_brand_brand_idx ON source_brand (brand_id) WHERE brand_id IS NOT NULL;
 CREATE INDEX source_brand_version_idx ON source_brand (source, resolver_version);
+
+-- ---------------------------------------------------------------------------
+-- 0147 (karar 0297): KAYNAK URUN KIMLIGI (MODEL, KONFIGURASYON, VARYANT, GTIN, BELIRSIZLIK)
+-- ---------------------------------------------------------------------------
+-- Tam metin: migrations/0147_source_product_identity.sql.
+CREATE TABLE source_product_identity (
+    source            TEXT        NOT NULL CHECK (source ~ '^[a-z][a-z0-9_]{1,39}$'),
+    external_id       TEXT        NOT NULL CHECK (char_length(external_id) BETWEEN 1 AND 100),
+    snapshot_id       BIGINT      CHECK (snapshot_id IS NULL OR snapshot_id > 0),
+    status            TEXT        NOT NULL CHECK (status IN ('resolved', 'partial', 'ambiguous')),
+    identity_key      TEXT        CHECK (identity_key IS NULL OR char_length(identity_key) <= 300),
+    model_code        TEXT        CHECK (model_code IS NULL OR char_length(model_code) <= 100),
+    model_code_basis  TEXT        CHECK (model_code_basis IS NULL OR model_code_basis IN
+                                     ('candidate_title_confirmed', 'source_only', 'junk', 'title_only', 'numeric_only')),
+    model_version     TEXT        CHECK (model_version IS NULL OR char_length(model_version) <= 60),
+    family            JSONB       NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(family) = 'object'),
+    configuration     JSONB       NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(configuration) = 'object'),
+    variant_axes      JSONB       NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(variant_axes) = 'object'),
+    variants          JSONB       NOT NULL DEFAULT '[]'::jsonb
+                                  CHECK (jsonb_typeof(variants) = 'array' AND jsonb_array_length(variants) <= 60),
+    source_codes      JSONB       NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(source_codes) = 'object'),
+    gtins             TEXT[]      NOT NULL DEFAULT '{}' CHECK (cardinality(gtins) <= 60),
+    compatibility     JSONB       NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(compatibility) = 'object'),
+    uncertainties     TEXT[]      NOT NULL DEFAULT '{}' CHECK (cardinality(uncertainties) <= 40),
+    evidence          JSONB       NOT NULL DEFAULT '{}'::jsonb
+                                  CHECK (jsonb_typeof(evidence) = 'object' AND pg_column_size(evidence) <= 8192),
+    resolver_version  SMALLINT    NOT NULL CHECK (resolver_version >= 1),
+    observed_at       TIMESTAMPTZ NOT NULL,
+    written_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (source, external_id),
+    CONSTRAINT source_product_identity_gtins_valid CHECK (
+        array_to_string(gtins, ',') ~ '^([0-9]{14}(,[0-9]{14})*)?$'
+    )
+);
+CREATE INDEX source_product_identity_model_idx
+    ON source_product_identity (model_code) WHERE model_code IS NOT NULL;
+CREATE INDEX source_product_identity_gtins_idx
+    ON source_product_identity USING gin (gtins);
+CREATE INDEX source_product_identity_version_idx
+    ON source_product_identity (source, resolver_version);
