@@ -5,7 +5,7 @@ import { Badge } from "./Badge.tsx";
 import { Container } from "./Container.tsx";
 import { HeaderPillLink } from "./HeaderPill.tsx";
 import styles from "./HomeHeader.module.css";
-import { ChevronRightIcon, CloseIcon, LogoutIcon, NewSearchIcon } from "./icons.tsx";
+import { ChevronRightIcon, CloseIcon, LogoutIcon, NewSearchIcon, SearchIcon } from "./icons.tsx";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
 
 export interface HomeHeaderNavItem {
@@ -344,7 +344,21 @@ export function HomeHeader({
         {variant === "chat" ? (
           <div className={styles.chatActions}>
             {chatHeaderAction}
-            <HeaderPillLink href={newSearchHref} icon={<NewSearchIcon />} label={newSearchLabel} />
+            <HeaderPillLink
+              href={newSearchHref}
+              icon={
+                <>
+                  {/* Masaüstü "+", telefon büyüteç (karar 0303); ikisi de aynı bağlantıdır. */}
+                  <span className={styles.newSearchPlus}>
+                    <NewSearchIcon />
+                  </span>
+                  <span className={styles.newSearchLens}>
+                    <SearchIcon size={18} />
+                  </span>
+                </>
+              }
+              label={newSearchLabel}
+            />
             {libraryControl}
             <a
               href={accountUrl}

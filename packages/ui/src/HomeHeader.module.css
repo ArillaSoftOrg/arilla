@@ -1139,3 +1139,84 @@
     inset: -4px;
   }
 }
+
+/* Karar 0303: mobil sohbet cubugu (< 640px): menu, logo, paylas, buyutec, "Kutuphane v", profil.
+   Daireler 34px gorsel (dokunma alani 44px), ince acik gri kenar, profil 32px, alt cizgi yok.
+   Masaustu cubugu degismez. */
+.newSearchLens {
+  display: none;
+}
+
+.newSearchPlus,
+.newSearchLens {
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 639.98px) {
+  .header[data-variant="chat"],
+  .header[data-variant="chat"][data-width] {
+    --chat-bar-height: 56px;
+    border-block-end-color: transparent;
+  }
+
+  .header[data-variant="chat"] .inner {
+    gap: var(--space-1);
+    padding-block: 0;
+    padding-inline: var(--space-3);
+  }
+
+  .newSearchPlus {
+    display: none;
+  }
+
+  .newSearchLens {
+    display: inline-flex;
+  }
+
+  .header[data-variant="chat"] .menuButton {
+    width: 36px;
+    min-height: 36px;
+  }
+
+  .header[data-variant="chat"] .brandLogo {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .header[data-variant="chat"] .brandText,
+  .header[data-variant="chat"][data-width] .brandText {
+    font-size: 1.125rem;
+  }
+
+  .header[data-variant="chat"][data-width="tiny"] .brandText {
+    font-size: 1rem;
+  }
+
+  .header[data-variant="chat"] .brandStatus {
+    display: none;
+  }
+
+  .header[data-variant="chat"] .brand {
+    gap: var(--space-1);
+    flex: 0 0 auto;
+  }
+
+  .header[data-variant="chat"] .chatActions {
+    gap: 6px;
+  }
+
+  .header[data-variant="chat"] .chatAvatar {
+    min-width: 32px;
+    min-height: 32px;
+  }
+
+  .header[data-variant="chat"] .chatAvatar .accountAvatarImage {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .header[data-variant="chat"] .chatAvatar::after {
+    inset: -6px;
+  }
+}
