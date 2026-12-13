@@ -27,6 +27,9 @@ const POST_MARKERS =
 /** On isaret (C'den once). */
 const PRE_MARKERS = "(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)";
 
+/** Ingilizce uyumluluk hedefi: isaretten sonra en fazla uc belirtec icinde cihaz adi. */
+const DEVICE_TARGET = `${B}(for|compatible[^a-z0-9]+with)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(iphone[a-z]*|ipad[a-z]*|phone|phones|smartphone[a-z]*)${E}`;
+
 /** Gecerli katlanmis yuzey: harf/rakam kelimeleri, tek bosluk; DE icin a-umlaut ve eszett. */
 /**
  * Telefonun yalniz parca/tamir ifadesi tasiyan siniflari: model nitelemesi ("iphone 11 pro max sarj soketi")
@@ -65,7 +68,7 @@ const GAP8 = "[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}";
  * cihaz uyumluluk hedefidir. Bos sayi ("band 8") ozellik DEGILDIR: model numarasi sinifi ana urun birakir.
  */
 const TAIL_SPEC =
-  "([^a-z0-9]+([0-9]+(cm|mm|m|gb|tb|mah|w|lt|ml|kg|gr|adet|pcs|li|lu)|siyah|beyaz|gri|mavi|kirmizi|yesil|sari|pembe|mor|turuncu|kahverengi|lacivert|bordo|seffaf|gumus|altin|black|white|grey|gray|blue|red|green|pink|silver|gold|adet|set|seti|paket|pcs|piece|pieces))*";
+  "([^a-z0-9]+([0-9]+[^a-z0-9]*(cm|mm|m|gb|tb|mah|w|lt|ml|kg|gr|adet|pcs|li|lu)|siyah|beyaz|gri|mavi|kirmizi|yesil|sari|pembe|mor|turuncu|kahverengi|lacivert|bordo|seffaf|gumus|altin|black|white|grey|gray|blue|red|green|pink|silver|gold|adet|set|seti|paket|pcs|piece|pieces))*";
 /** Uyumluluk hedefi Turkce: "iphone 15 serisi ile uyumlu ... tripod", "iphone 15 icin ... stand". */
 const TR_COMPAT = "(uyumlu[a-z]*|icin)";
 /** Cihaz uyumluluk hedefi kanitlari yalniz bu turlerde (cihaz adi aksesuar basliginda yaygin). */
@@ -119,7 +122,12 @@ export function typeAtoms(type: RuleType): string[] {
 /** Global kural: sinifin guclu yuzeyi asil adin herhangi bir yerinde. */
 export function globalClauses(cls: RuleClass): RuleClause[] {
   const c = group(classAtoms(cls, false));
-  return c === null ? [] : [{ match: `${B}${c}${E}` }];
+  if (c === null) return [];
+  const clauses: RuleClause[] = [{ match: `${B}${c}${E}` }];
+  // Karar 0295: "for Apple iPhone 15 ..." / "compatible with iPad": sinif sozu olmasa da cihaz uyumluluk
+  // hedefidir, urun baska bir seydir.
+  if (cls.id === "accessory") clauses.push({ match: DEVICE_TARGET });
+  return clauses;
 }
 
 /** Sinifin her yuzeyi (olumsuzlanan sinifin kesin elemesi). */
