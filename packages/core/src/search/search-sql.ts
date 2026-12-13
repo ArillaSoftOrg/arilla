@@ -75,6 +75,20 @@ export function merchantIdsOf(filters: QueryFilters): number[] | null {
 export const FOREIGN_OFFER_TRUST_FACTOR = 0.8;
 
 /**
+ * Karar 0299 (`SEARCH_QUALITY_V2=on`): mağaza kökeni alakayı ezmesin. Yurt dışı çarpanı 0.95'e iner:
+ * yalnız (neredeyse) eşit alakada TRY teklif önde kalır; belirgin alaka farkı kökene baskın gelir.
+ */
+export const FOREIGN_OFFER_TRUST_FACTOR_V2 = 0.95;
+/** Fiyat sekmesinde bu alakanın altındaki ürünler ucuzluğa bakılmadan sona gider (karar 0299). */
+export const LOWEST_PRICE_RELEVANCE_FLOOR = 0.75;
+
+export function searchQualityV2(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): boolean {
+  return env.SEARCH_QUALITY_V2?.trim().toLowerCase() === "on";
+}
+
+/**
  * Yaklaşık TRY için en güncel TCMB döviz satış kuru, para birimi başına
  * (`pricing/fx.ts` ile aynı kural: `MAX_RATE_AGE_DAYS`'ten eski kur kullanılmaz,
  * kur uydurulmaz).
@@ -189,7 +203,10 @@ export function bestOfferCte(
 }
 
 /** Yurt disi teklifte guveni `FOREIGN_OFFER_TRUST_FACTOR` ile dusurulmus guven. */
-const originAdjustedTrust = sql`(bo.trust_score * CASE WHEN bo.is_foreign THEN ${FOREIGN_OFFER_TRUST_FACTOR}::numeric ELSE 1 END)`;
+function originAdjustedTrust(): SQL {
+  const factor = searchQualityV2() ? FOREIGN_OFFER_TRUST_FACTOR_V2 : FOREIGN_OFFER_TRUST_FACTOR;
+  return sql`(bo.trust_score * CASE WHEN bo.is_foreign THEN ${factor}::numeric ELSE 1 END)`;
+}
 
 /** Kart icin best_offer'in yurt disi kolonlari (`foreignPriceOf` okur). */
 export const BEST_OFFER_ORIGIN_COLUMNS = sql`bo.is_foreign, bo.original_price, bo.original_currency, bo.fx_date, bo.fx_at, bo.fx_source, bo.merchant_name`;
@@ -534,7 +551,7 @@ export function scoredCtes(
 
   const inputs = [
     text.relevance,
-    originAdjustedTrust,
+    originAdjustedTrust(),
     sql`bo.in_stock`,
     sql`pps.current_percentile`,
   ] as const;
@@ -570,6 +587,7 @@ export function scoredCtes(
              -- kuruyla çevrilmiş yaklaşık TL; kur eskiyse/yoksa NULL). Belirsiz fiyat (kur yok, sıfır ya da
              -- negatif) NULL kalır ve sona gider; hiçbir koşulda en ucuz sayılmaz.
              (CASE WHEN bo.current_price > 0 THEN bo.current_price END) AS sort_price,
+             (CASE WHEN ${text.relevance} >= ${LOWEST_PRICE_RELEVANCE_FLOOR} THEN 0 ELSE 1 END)::int AS rel_tier,
              ${accessoryRank} AS accessory_rank${extra}
       FROM ${text.products}
       JOIN best_offer bo ON bo.product_id = p.id
@@ -598,6 +616,9 @@ export function finalOrder(sort: TextSort): SQL {
   if (sort === "lowest_price") {
     // Karar 0202/0205: ana ürün kademesi, stokta olanlar önce, sonra kartta gösterilen en düşük TL
     // fiyatı (belirsiz fiyat sonda); aynı fiyatta kesin TRY teklifi yaklaşık çevrilmişin önünde, sonra skor.
+    if (searchQualityV2()) {
+      return sql`s.accessory_rank ASC, s.rel_tier ASC, (NOT s.in_stock) ASC, s.sort_price ASC NULLS LAST, s.is_foreign ASC NULLS LAST, s.score DESC, s.id ASC`;
+    }
     return sql`s.accessory_rank ASC, (NOT s.in_stock) ASC, s.sort_price ASC NULLS LAST, s.is_foreign ASC NULLS LAST, s.score DESC, s.id ASC`;
   }
   return sql`s.accessory_rank ASC, s.score DESC, s.id ASC`;

@@ -34,7 +34,7 @@ const planCache = new Map<string, QueryRulePlan>();
 /** Sorgu plani (surec ici, surum anahtarli kucuk onbellek). */
 export function ruleplanFor(text: string, options: PlanOptions = {}): QueryRulePlan {
   const snapshot = current;
-  const key = `${snapshot.version}\u0000${options.role ?? ""}\u0000${text}`;
+  const key = `${snapshot.version}\u0000${options.role ?? ""}\u0000${options.demoteOtherClasses ? 1 : 0}\u0000${text}`;
   const cached = planCache.get(key);
   if (cached) return cached;
   const plan = planQuery(text, snapshot, options);
@@ -100,7 +100,10 @@ export function ruleSqlFor(
 ): RuleSql | null {
   if (searchRulesMode(env) !== "on") return null;
   const snapshot = current;
-  const plan = ruleplanFor(text, { role });
+  const plan = ruleplanFor(text, {
+    role,
+    demoteOtherClasses: env.SEARCH_QUALITY_V2?.trim().toLowerCase() === "on",
+  });
   const head = ruleHeadExpr(stripPatternOf(snapshot));
   return {
     plan,

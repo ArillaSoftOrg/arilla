@@ -223,6 +223,11 @@ const EXTERNAL_COOLER = /^(sogutucu[a-z]*|cooler|cooling)$/;
 export interface PlanOptions {
   /** Dogrulanmis IntentV2 rolu (0197): accessory/part aksesuar kipidir. */
   role?: "main" | "accessory" | "part" | null | undefined;
+  /**
+   * Karar 0299 (`SEARCH_QUALITY_V2`): aksesuar kipinde de ISTENMEYEN siniflar asagi itilir (eleme degil):
+   * "telefon tutucu" icin telefon kilifi/cuzdan ana sonucun onune gecmez. Istenen sinif ve olumsuzlar haric.
+   */
+  demoteOtherClasses?: boolean;
 }
 
 function gate(atoms: ReadonlySet<string>): string | null {
@@ -302,6 +307,20 @@ export function planQuery(
     demote.push(INTERNAL_FAN_CLAUSE, COOLING_PART_CLAUSE);
     ruleIds.push("builtin:laptop:internal_fan", "builtin:laptop:cooling_part");
     for (const a of [...INTERNAL_FAN_ATOMS, ...COOLING_PART_ATOMS]) splitAtoms.add(a);
+  }
+  if (accessoryMode && options.demoteOtherClasses && head && requested.length > 0) {
+    for (const rule of snapshot.rules) {
+      if (rule.typeId !== head.type.id || requested.includes(rule.classId)) continue;
+      if (negated.includes(rule.classId)) continue;
+      if (wantsInternal && rule.typeId === "laptop" && INTERNAL_CLASSES.has(rule.classId)) continue;
+      const cls = classById.get(rule.classId);
+      if (!cls) continue;
+      const clauses = typedClauses(cls, head.type);
+      if (clauses.length === 0) continue;
+      ruleIds.push(`${rule.id}:other`);
+      for (const a of classAtoms(cls, true)) splitAtoms.add(a);
+      demote.push(...clauses);
+    }
   }
   if (!accessoryMode && tokens.length > 0) {
     for (const rule of snapshot.rules) {
