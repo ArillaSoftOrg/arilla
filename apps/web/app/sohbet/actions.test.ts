@@ -103,17 +103,23 @@ describe("startChatBootstrapAction", () => {
     expect(mocks.after).not.toHaveBeenCalled();
   });
 
-  it("saatlik tavan, ozellik kapali ya da oturumsuz: yapay zekasiz arama turu (/?q=, karar 0176, 0204), sohbet yok", async () => {
-    mocks.createConversation.mockResolvedValue({ status: "rate_limited" });
+  it("tavan, ozellik kapali ya da oturumsuz: arama CALISMAZ, neden ve mesaj tasinir (karar 0299)", async () => {
+    mocks.createConversation.mockResolvedValue({ status: "rate_limited", window: "day" });
     expect(await startChatBootstrapAction("masa lambası")).toEqual({
       status: "fallback",
-      href: "/?q=masa+lambas%C4%B1",
+      href: "/?draft=masa+lambas%C4%B1&sohbet=quota_day",
     });
     mocks.enabled.mockReturnValue(false);
-    expect((await startChatBootstrapAction("x")).status).toBe("fallback");
+    expect(await startChatBootstrapAction("x")).toEqual({
+      status: "fallback",
+      href: "/?draft=x&sohbet=unavailable",
+    });
     mocks.enabled.mockReturnValue(true);
     mocks.verifySession.mockResolvedValue(null);
-    expect((await startChatBootstrapAction("x")).status).toBe("fallback");
+    expect(await startChatBootstrapAction("x")).toEqual({
+      status: "fallback",
+      href: "/?draft=x&sohbet=session",
+    });
     expect(mocks.createConversation).toHaveBeenCalledTimes(1);
     expect(mocks.after).not.toHaveBeenCalled();
   });
@@ -131,6 +137,19 @@ describe("startConversationAction (JS'siz yol)", () => {
     form.set("q", "merhaba");
     await expect(startConversationAction(form)).rejects.toThrow(`REDIRECT:/?s=${ID}`);
     expect(mocks.after).toHaveBeenCalledTimes(1);
+  });
+
+  it("kota dolunca ya da olusturma patlayinca aramaya degil bildirime gider", async () => {
+    const form = new FormData();
+    form.set("q", "laptop soğutucu");
+    mocks.createConversation.mockResolvedValueOnce({ status: "rate_limited", window: "week" });
+    await expect(startConversationAction(form)).rejects.toThrow(
+      "REDIRECT:/?draft=laptop+so%C4%9Futucu&sohbet=quota_week",
+    );
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    mocks.createConversation.mockRejectedValueOnce(new Error("db down"));
+    await expect(startConversationAction(form)).rejects.toThrow("&sohbet=error");
+    expect(mocks.after).not.toHaveBeenCalled();
   });
 
   it("anonim sorguyu sonuc hazirlandiginda acilan giris kapisina tasir", async () => {

@@ -1248,3 +1248,17 @@ Kaynak: `apps/web/app/kutuphane/library-copy.ts`. Sekme, "Tümünü temizle" ve 
 | `library.empty_filtered` | Bu süzgeçle eşleşen araştırma yok. |
 | `library.error` / `library.retry` | Kütüphane şu an yüklenemedi. / Tekrar dene |
 | Sayfa göstergesi | `1 / 3` (toplam her zaman bilinir) |
+
+## Sohbet açılamadığında (karar 0299)
+
+| Anahtar | Metin |
+|---|---|
+| `chat.unavailable_quota_hour` | Saatlik sohbet mesajı sınırına ulaştın. Mesajın duruyor, biraz sonra tekrar dene. |
+| `chat.unavailable_quota_day` | Bugünkü sohbet mesajı sınırına ulaştın. Mesajın duruyor, sınır yarın yenilenir. |
+| `chat.unavailable_quota_week` | Bu haftaki sohbet mesajı sınırına ulaştın. Sınır gelecek hafta yenilenir. |
+| `chat.unavailable_quota_month` | Bu ayki sohbet mesajı sınırına ulaştın. Sınır gelecek ay yenilenir. |
+| `chat.unavailable` | Yapay zekâ sohbeti şu anda kullanılamıyor. Mesajın duruyor. |
+| `chat.unavailable_session` | Oturumun sona ermiş görünüyor. Giriş yapıp tekrar dener misin? Mesajın duruyor. |
+| `chat.unavailable_error` | Sohbet açılamadı. Mesajın duruyor, tekrar dener misin? |
+| `chat.unavailable_retry` | Tekrar dene |
+| `chat.unavailable_classic` | Klasik aramayla ara |

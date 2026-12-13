@@ -1,13 +1,19 @@
 "use client";
 
-import { PlusIcon, SearchComposer, type SearchComposerAttachment } from "@arilla/ui";
+import { Button, PlusIcon, SearchComposer, type SearchComposerAttachment } from "@arilla/ui";
 import { type ReactNode, useId, useRef, useState } from "react";
+import {
+  CHAT_UNAVAILABLE_COPY,
+  CHAT_UNAVAILABLE_MESSAGES,
+  type ChatUnavailableNotice,
+} from "./chat-unavailable.ts";
 import { HERO_IMAGE_SIZES, heroSrcSet, selectHomeCategoryImages } from "./home-category-config.ts";
 import {
   DEFAULT_HOME_CATEGORY,
   HOME_CATEGORY_OPTIONS,
   type HomeCategoryId,
 } from "./home-category-picker-client.tsx";
+import { homeSearchHref } from "./home-chat-mode.ts";
 import { useHomeComposerSubmission } from "./home-composer-submission.ts";
 import { HOME_COPY } from "./home-copy.ts";
 import { HomeHeroHeading } from "./home-hero-heading.tsx";
@@ -44,7 +50,10 @@ export function HomeSearchComposer({
   searchClassName,
   afterSearch,
   imageVariantSeed = 0,
+  notice = null,
 }: {
+  /** Karar 0299: sohbet acilamadi; mesaj kutuda kalir, neden ve iki secenek gosterilir. */
+  notice?: ChatUnavailableNotice | null;
   /** Ilk ekrandaki baslik; arama davranisindan bagimsiz sunum. */
   searchClassName?: string;
   /** Ana kutunun altinda gosterilen yardim baglantisi. */
@@ -169,6 +178,8 @@ export function HomeSearchComposer({
         <span className={styles.heroOverlay} aria-hidden="true" />
         <div className={styles.composerStage}>
           <SearchComposer
+            key={notice?.draft ?? "composer"}
+            defaultValue={notice?.draft}
             action={startChat}
             onSubmitText={onSubmitText}
             placeholder={HOME_COPY.searchPlaceholder}
@@ -190,8 +201,29 @@ export function HomeSearchComposer({
             composerFooter={categorySuggestions}
             searchClassName={[searchClassName, styles.categorySearch].filter(Boolean).join(" ")}
             searchContentClassName={styles.categoryContent}
-            afterSearch={afterSearch}
-            statusMessage={chatError}
+            afterSearch={
+              notice ? (
+                <>
+                  <div className={styles.unavailableActions}>
+                    {startChat ? (
+                      <form action={startChat}>
+                        <input type="hidden" name="q" value={notice.draft} />
+                        <Button type="submit" variant="accent">
+                          {CHAT_UNAVAILABLE_COPY.retry}
+                        </Button>
+                      </form>
+                    ) : null}
+                    <a className={styles.unavailableLink} href={homeSearchHref(notice.draft)}>
+                      {CHAT_UNAVAILABLE_COPY.classicSearch}
+                    </a>
+                  </div>
+                  {afterSearch}
+                </>
+              ) : (
+                afterSearch
+              )
+            }
+            statusMessage={chatError ?? (notice ? CHAT_UNAVAILABLE_MESSAGES[notice.reason] : null)}
             busyMessage={sending ? IMAGE_CHAT_COPY.sending : null}
             photoButtonId={photoButtonId}
             showPhotoLabel

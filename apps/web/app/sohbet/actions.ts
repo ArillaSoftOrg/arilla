@@ -44,7 +44,8 @@ import type { PublicError } from "@arilla/core/errors";
 import { getDatabase } from "@arilla/db";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
-import { homeConversationHref, homeGuestHref, homeSearchHref } from "../home-chat-mode.ts";
+import { type ChatUnavailableReason, chatUnavailableHref } from "../chat-unavailable.ts";
+import { homeConversationHref, homeGuestHref } from "../home-chat-mode.ts";
 import { actionError, errorFromLlmCode, SESSION_EXPIRED } from "../lib/action-error.ts";
 import { verifySession } from "../lib/dal.ts";
 
@@ -55,11 +56,6 @@ import { verifySession } from "../lib/dal.ts";
  * girdi dogrulama ve yanit sekli vardir. Yanitlar yalnizca sabit durum kodlari
  * tasir: mesaj metni, model yaniti ya da hata ayrintisi istemciye donmez.
  */
-
-/** Kutudaki metni arama turuna (`/?q=`, karar 0176, 0204) cevirir: sohbet kapaliysa/yapilamiyorsa. */
-function plainSearchHref(text: string): string {
-  return text ? homeSearchHref(text) : "/";
-}
 
 /** Anonim ana sayfa aramasi: sorguyu ana sayfadaki misafir sohbet kabugunda sonuc anina tasir (karar 0204). */
 function gatedSearchHref(text: string): string {
@@ -98,6 +94,12 @@ function implicitRequestKey(userId: number, text: string, now: number = Date.now
   return `auto-${digest.slice(0, 40)}`;
 }
 
+function unavailableReason(
+  created: Awaited<ReturnType<typeof createConversation>> | null,
+): ChatUnavailableReason {
+  return created?.status === "rate_limited" ? `quota_${created.window ?? "hour"}` : "error";
+}
+
 /** Ana sayfa kutusu: sohbet olusturur, ilk mesaji kaydeder, ayni sayfada `/?s=<id>`ye gecer (karar 0204). */
 export async function startConversationAction(formData: FormData): Promise<void> {
   const raw = formData.get("q");
@@ -108,18 +110,26 @@ export async function startConversationAction(formData: FormData): Promise<void>
   if (isChatDiscoveryEnabled() && !user && canAccessProduct(user)) {
     redirect(gatedSearchHref(text));
   }
-  if (!isChatDiscoveryEnabled() || !user || !canAccessProduct(user)) {
-    redirect(plainSearchHref(text));
+  // Karar 0299: sohbet acilamiyorsa SESSIZCE aramaya gidilmez; mesaj korunur, neden soylenir.
+  if (!isChatDiscoveryEnabled() || !canAccessProduct(user)) {
+    redirect(chatUnavailableHref(text, "unavailable"));
   }
+  if (!user) redirect(chatUnavailableHref(text, "session"));
 
   const db = getDatabase();
-  const created = await createConversation(db, {
-    userId: user.id,
-    message: text,
-    requestKey: implicitRequestKey(user.id, text),
-  });
-  // Saatlik tavan ya da gecersiz girdi: kullanici yine de arayabilir (yapay zekasiz yol).
-  if (created.status !== "created") redirect(plainSearchHref(text));
+  let created: Awaited<ReturnType<typeof createConversation>> | null = null;
+  try {
+    created = await createConversation(db, {
+      userId: user.id,
+      message: text,
+      requestKey: implicitRequestKey(user.id, text),
+    });
+  } catch (error) {
+    console.error("[chat] create failed", error instanceof Error ? error.name : "unknown");
+  }
+  if (created?.status !== "created") {
+    redirect(chatUnavailableHref(text, unavailableReason(created)));
+  }
   scheduleInitialTurn(db, user.id, created.conversationId);
   redirect(homeConversationHref(created.conversationId));
 }
@@ -303,7 +313,10 @@ export async function getTurnStatusAction(
 export type NewTabChatResult =
   /** Sohbet olustu; ana sayfa `/?s=<id>`ye gecer (karar 0204). */
   | { status: "created"; href: string }
-  /** Sohbet kullanilamiyor ya da tavan: ana sayfa arama turuna (`/?q=`, yapay zekasiz) gider. */
+  /**
+   * Sohbet kullanilamiyor ya da tavan (yalniz metin): ana sayfa nedeni soyleyen bildirime gider,
+   * mesaj kutuda korunur; arama calistirilmaz (karar 0299).
+   */
   | { status: "fallback"; href: string }
   | { status: "error" }
   /**
@@ -388,8 +401,10 @@ export async function startChatBootstrapAction(input: unknown): Promise<NewTabCh
         : { status: "image_rejected", reason: prepared.status };
     }
     attachment = prepared.attachment;
-  } else if (!isChatDiscoveryEnabled() || !user || !canAccessProduct(user)) {
-    return { status: "fallback", href: plainSearchHref(message) };
+  } else if (!isChatDiscoveryEnabled() || !canAccessProduct(user)) {
+    return { status: "fallback", href: chatUnavailableHref(message, "unavailable") };
+  } else if (!user) {
+    return { status: "fallback", href: chatUnavailableHref(message, "session") };
   }
   if (!user) return { status: "error" };
 
@@ -415,7 +430,7 @@ export async function startChatBootstrapAction(input: unknown): Promise<NewTabCh
     if (created.status === "rate_limited") {
       return attachment
         ? { status: "rate_limited" }
-        : { status: "fallback", href: plainSearchHref(message) };
+        : { status: "fallback", href: chatUnavailableHref(message, unavailableReason(created)) };
     }
     return { status: "error" };
   }
