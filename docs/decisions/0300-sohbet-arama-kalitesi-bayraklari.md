@@ -19,3 +19,11 @@
 ## Reddedilen
 - Kategoriye özel soru akışı / yeni negatif kelime listesi / mağaza kotası.
 - Aday penceresini büyütmek (sorgu başına tarama maliyeti): ölçüm sonrası ayrı karar.
+
+## Üretim ölçümü sonrası düzeltme (13 Aralık)
+`SEARCH_QUALITY_V2` ilk açılışta "telefon tutucu → araç içi" sonucunu KÖTÜLEŞTİRDİ (38 araç tutucusu → 29
+ürün, masaüstü/motosiklet/şişe tutucu karışımı): "diğer sınıfları aşağı it" kuralı, tutucunun kendisi olan
+araç aparatı sınıflarını da itti. Bu parça ayrı, varsayılan kapalı bayrağa alındı (`SEARCH_OTHER_CLASS_DEMOTION`).
+Yerine sorun kaynağı doğrudan hedeflendi: aksesuar kipinde başlık BAŞI istenen sınıf sözünü taşımıyorsa
+("Notebook + Çanta" paketi; "laptop çantası" 30/39 dizüstü bilgisayar döndürüyordu) kademe düşer (eleme yok).
+

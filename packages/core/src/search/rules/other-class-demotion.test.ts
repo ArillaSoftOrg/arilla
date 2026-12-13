@@ -23,3 +23,22 @@ describe("other-class demotion in accessory mode (karar 0299)", () => {
     expect(plan.ruleIds.filter((id) => id.includes("case") && id.endsWith(":other"))).toEqual([]);
   });
 });
+
+describe("bare device demotion in accessory mode (karar 0299)", () => {
+  it("adds one demote clause that spares titles carrying the requested class word", () => {
+    const off = planQuery("laptop çantası", BUILTIN_RULE_SNAPSHOT);
+    const on = planQuery("laptop çantası", BUILTIN_RULE_SNAPSHOT, { demoteBareDevice: true });
+    expect(on.mode).toBe("accessory");
+    expect(on.ruleIds).toContain("quality:bare_device");
+    expect(off.ruleIds).not.toContain("quality:bare_device");
+    expect(on.exclude).toEqual([]);
+    const clause = on.demote.find((c) => c.unless !== undefined);
+    expect(clause).toBeDefined();
+    const match = new RegExp(clause?.match ?? "");
+    const unless = new RegExp(clause?.unless ?? "");
+    const bare = "huawei matebook d16 core i5 13420h fhd";
+    const bag = "women laptop backpack large capacity";
+    expect(match.test(bare) && !unless.test(bare)).toBe(true);
+    expect(match.test(bag) && !unless.test(bag)).toBe(false);
+  });
+});

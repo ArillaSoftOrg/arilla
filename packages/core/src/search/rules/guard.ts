@@ -34,7 +34,7 @@ const planCache = new Map<string, QueryRulePlan>();
 /** Sorgu plani (surec ici, surum anahtarli kucuk onbellek). */
 export function ruleplanFor(text: string, options: PlanOptions = {}): QueryRulePlan {
   const snapshot = current;
-  const key = `${snapshot.version}\u0000${options.role ?? ""}\u0000${options.demoteOtherClasses ? 1 : 0}\u0000${text}`;
+  const key = `${snapshot.version}\u0000${options.role ?? ""}\u0000${options.demoteOtherClasses ? 1 : 0}${options.demoteBareDevice ? 1 : 0}\u0000${text}`;
   const cached = planCache.get(key);
   if (cached) return cached;
   const plan = planQuery(text, snapshot, options);
@@ -102,7 +102,10 @@ export function ruleSqlFor(
   const snapshot = current;
   const plan = ruleplanFor(text, {
     role,
-    demoteOtherClasses: env.SEARCH_QUALITY_V2?.trim().toLowerCase() === "on",
+    // Karar 0299: bos cihaz kademesi kalite bayragiyla; "diger siniflar" ayri, varsayilan kapali
+    // (uretim olcumu: "telefon tutucu" icin arac tutucularinin kendisini de asagi itti).
+    demoteBareDevice: env.SEARCH_QUALITY_V2?.trim().toLowerCase() === "on",
+    demoteOtherClasses: env.SEARCH_OTHER_CLASS_DEMOTION?.trim().toLowerCase() === "on",
   });
   const head = ruleHeadExpr(stripPatternOf(snapshot));
   return {
