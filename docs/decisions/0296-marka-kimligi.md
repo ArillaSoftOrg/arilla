@@ -38,3 +38,10 @@ bağlama yalnız ham ada bakıyor ve izi (kimlik, dayanak, sürüm, kanıt) sakl
 - `brand` tablosuna kaynak kimliği kolonu: tek marka, çok mağaza/çok kimlik; sıcak ve paylaşılan tablo.
 - Başlıktan marka çıkarıp bağlamak: taklit/uyumluluk riski (0133 kararı).
 - Bulanık/benzerlik eşleşmesi ile otomatik birleştirme: yanlış birleştirme geri alınamaz derecede pahalıdır.
+
+## Güncelleme (13 Aralık 2026): kapsamlı üretim yazımı
+Yazma kilidi genel olarak kaldırılmadı. `brand-identity apply --confirm --allow-production --limit N` yalnız
+küçük referans kümesi içindir: `--limit` ve yazılan marka kimliği en fazla 50 (`PRODUCTION_MAX_BRANDS`), yalnız
+`source_brand`a yazar (`product.brand_id`, `brand` değişmez), `--local-only` ile birlikte verilemez; `undo
+--allow-production` da en fazla 50 otomatik satır siler ve `manual` satıra dokunmaz. 31 referans üründeki 27
+doğrulanmış bağlantı bu yolla kaydedildi.

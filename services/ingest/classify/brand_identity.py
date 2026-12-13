@@ -26,11 +26,14 @@ from dataclasses import dataclass, field
 
 import psycopg
 
-from classify.brand_link import BrandIndex, assert_local, is_seller_like
+from classify.brand_link import BrandIndex, NotLocalError, assert_local, is_seller_like
 from classify.brands import brand_key, clean_source_brand, find_title_brand
 
 RESOLVER_VERSION = 1
 SOURCE = "trendyol"
+#: Uretimde yazma YALNIZ kucuk, belirli bir referans kumesi icindir (genel kilit acilmaz): en fazla
+#: bu kadar kaynak marka kimligi ve gozlem; `allow_production` acikca verilmedikce yerel kalir.
+PRODUCTION_MAX_BRANDS = 50
 
 LINKED = "linked"
 UNLINKED = "unlinked"  # temiz ama eslesen kanonik marka yok (marka ACILMAZ)
@@ -331,9 +334,12 @@ def apply_decisions(
     decisions: list[Decision],
     *,
     source: str = SOURCE,
+    allow_production: bool = False,
 ) -> int:
-    """YALNIZ yerel veritabani. Insan (`manual`) satiri ezilmez; tekrar kosu degisiklik yapmaz."""
-    assert_local(conn)
+    """Yerel veritabani; uretimde YALNIZ `allow_production` ve en fazla `PRODUCTION_MAX_BRANDS`
+    kimlik. Yalniz `source_brand`a yazar (`product.brand_id`/`brand` degismez). Insan (`manual`)
+    satiri ezilmez; tekrar kosu degisiklik yapmaz."""
+    _guard_write(conn, len(decisions), allow_production)
     written = 0
     with conn.cursor() as cur:
         for d in decisions:
@@ -357,9 +363,34 @@ def apply_decisions(
     return written
 
 
-def undo(conn: psycopg.Connection, *, resolver_version: int, source: str = SOURCE) -> int:
-    """Yalniz o surumun OTOMATIK satirlarini siler; insan (`manual`) satirina dokunmaz."""
-    assert_local(conn)
+def _guard_write(conn: psycopg.Connection, count: int, allow_production: bool) -> None:
+    if not allow_production:
+        assert_local(conn)
+        return
+    if count > PRODUCTION_MAX_BRANDS:
+        raise NotLocalError(
+            f"uretimde en fazla {PRODUCTION_MAX_BRANDS} marka kimligi yazilir (istenen {count})"
+        )
+
+
+def undo(
+    conn: psycopg.Connection,
+    *,
+    resolver_version: int,
+    source: str = SOURCE,
+    allow_production: bool = False,
+) -> int:
+    """Yalniz o surumun OTOMATIK satirlarini siler; insan (`manual`) satirina dokunmaz.
+    Uretimde (`allow_production`) en fazla `PRODUCTION_MAX_BRANDS` satir silinebilir."""
+    if not allow_production:
+        assert_local(conn)
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT count(*) FROM source_brand WHERE source = %s AND resolver_version = %s "
+            "AND basis <> 'manual'",
+            (source, resolver_version),
+        )
+        _guard_write(conn, int(cur.fetchone()[0]), allow_production)  # type: ignore[index]
     with conn.cursor() as cur:
         cur.execute(
             "DELETE FROM source_brand WHERE source = %s AND resolver_version = %s "

@@ -355,3 +355,17 @@ def test_yazma_yalniz_yerel_ve_tablo_kisitlari(world, brands) -> None:  # noqa: 
         cur.execute(insert, (None, "linked"))
     with _owner() as conn, conn.cursor() as cur, pytest.raises(psycopg.errors.CheckViolation):
         cur.execute(insert, (brands["apple"], "ambiguous"))
+
+
+def test_uretim_yazimi_genel_kilit_degil_kucuk_referans_kumesiyle_sinirli() -> None:
+    class Remote:
+        class info:  # noqa: N801
+            host = "db.example.com"
+
+    # Kilit varsayilan: uzak veritabani izinsiz yazilamaz.
+    with pytest.raises(NotLocalError):
+        bi._guard_write(Remote(), 1, False)  # type: ignore[arg-type]
+    # Acik izinle bile yalniz kucuk kume: 50 kimlik uzeri reddedilir.
+    bi._guard_write(Remote(), bi.PRODUCTION_MAX_BRANDS, True)  # type: ignore[arg-type]
+    with pytest.raises(NotLocalError):
+        bi._guard_write(Remote(), bi.PRODUCTION_MAX_BRANDS + 1, True)  # type: ignore[arg-type]
