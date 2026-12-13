@@ -14,7 +14,8 @@ python -m classify parents-report --by-source-id [--assume-proposed]  # YALNIZCA
 python -m classify parents --by-source-id --confirm --merchant trendyol # dogrulanmis kimlik (0288)
 python -m classify parents-undo --by-source-id --confirm
 python -m classify brand-identity report [--merchant trendyol] [--limit 5000]  # YALNIZCA OKUR
-python -m classify brand-identity apply --confirm --local-only  # yalniz yerel (0296)
+python -m classify brand-identity apply --confirm --local-only  # yerel (0296)
+python -m classify brand-identity apply --confirm --allow-production --limit 31  # <=50 kimlik
 python -m classify brand-identity undo  --confirm --local-only --resolver-version N
 python -m classify status
 python -m classify sample  --merchant aliexpress [--n 200] [--seed 1]   # YALNIZCA OKUR, TSV
@@ -217,9 +218,21 @@ def _status(conn: psycopg.Connection) -> int:
 
 
 def _brand_identity(args: argparse.Namespace) -> int:
-    if args.action != "report" and not (args.confirm and args.local_only):
-        print("yazmak icin --confirm ve --local-only birlikte gerekli", file=sys.stderr)
-        return 2
+    if args.action != "report":
+        scoped = args.confirm and (args.local_only or args.allow_production)
+        if not scoped or (args.local_only and args.allow_production):
+            print(
+                "yazmak icin --confirm ve --local-only YA DA --allow-production gerekli",
+                file=sys.stderr,
+            )
+            return 2
+        if args.allow_production and args.limit > brand_identity_mod.PRODUCTION_MAX_BRANDS:
+            print(
+                f"--allow-production icin --limit en fazla "
+                f"{brand_identity_mod.PRODUCTION_MAX_BRANDS}",
+                file=sys.stderr,
+            )
+            return 2
     try:
         with connect() as conn:
             if args.action == "undo":
@@ -227,7 +240,10 @@ def _brand_identity(args: argparse.Namespace) -> int:
                     print("--resolver-version gerekli", file=sys.stderr)
                     return 2
                 n = brand_identity_mod.undo(
-                    conn, resolver_version=args.resolver_version, source=args.merchant
+                    conn,
+                    resolver_version=args.resolver_version,
+                    source=args.merchant,
+                    allow_production=args.allow_production,
                 )
                 print(f"silinen satir {n}")
                 return 0
@@ -246,7 +262,11 @@ def _brand_identity(args: argparse.Namespace) -> int:
             report = brand_identity_mod.build_report(decisions)
             if args.action == "apply":
                 n = brand_identity_mod.apply_decisions(
-                    conn, snapshot, decisions, source=args.merchant
+                    conn,
+                    snapshot,
+                    decisions,
+                    source=args.merchant,
+                    allow_production=args.allow_production,
                 )
                 print(f"YAZILDI: karar {len(decisions)} yazilan/guncellenen {n}")
     except (brand_link_mod.NotLocalError, LookupError) as error:
@@ -335,6 +355,11 @@ def main(argv: list[str] | None = None) -> int:
     p_bi.add_argument("--confirm", action="store_true")
     p_bi.add_argument("--local-only", action="store_true", help="yerel veritabani (uretimde YOK)")
     p_bi.add_argument("--resolver-version", type=int, default=None)
+    p_bi.add_argument(
+        "--allow-production",
+        action="store_true",
+        help="uretimde yaz: yalniz kucuk referans kumesi (en fazla 50 kimlik); genel kilit degil",
+    )
 
     p_lb = sub.add_parser(
         "link-brands",
