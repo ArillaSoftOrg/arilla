@@ -2,6 +2,7 @@
 
 import { createHash } from "node:crypto";
 import {
+  type AdvisorView,
   type AssistantPreview,
   type ChatAttachmentInput,
   type ChatInputRequest,
@@ -703,11 +704,11 @@ export async function withdrawChatImageConsentAction(): Promise<{
   return { status: "saved" };
 }
 
-/** Plan F4 (karar 0234): analiz bloğunun yoklaması. Yalnız sahibine; metin dışında hiçbir şey dönmez. */
+/** Karar 0302: danışman bloğunun yoklaması. Yalnız sahibine; doğrulanmış değerlendirme dışında hiçbir şey dönmez. */
 export async function loadChatAnalysisAction(
   conversationId: string,
   turnId: string,
-): Promise<{ state: "none" | "computing" | "failed" } | { state: "ready"; paragraphs: string[] }> {
+): Promise<{ state: "none" | "computing" | "failed" } | { state: "ready"; advisor: AdvisorView }> {
   const user = await verifySession();
   if (!user || !isChatDiscoveryEnabled() || !canAccessProduct(user)) return { state: "none" };
   if (
@@ -724,9 +725,7 @@ export async function loadChatAnalysisAction(
       conversationId,
       turnId,
     });
-    return view.state === "ready"
-      ? { state: "ready", paragraphs: view.paragraphs.map((p) => p.text) }
-      : view;
+    return view;
   } catch {
     return { state: "failed" };
   }

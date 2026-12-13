@@ -479,6 +479,20 @@ export function ChatInteractive({
     if (customOpen) customInputRef.current?.focus();
   }, [customOpen]);
 
+  // Karar 0302: danışmanın devam önerisi tıklanınca aynı gönderme akışı (kutuya yazılmış gibi).
+  const sendRef = useRef(send);
+  sendRef.current = send;
+  useEffect(() => {
+    function onSuggest(event: Event) {
+      const text = (event as CustomEvent<{ text?: unknown }>).detail?.text;
+      if (typeof text === "string" && text.trim().length > 0) {
+        void sendRef.current({ kind: "text", text: text.trim() });
+      }
+    }
+    window.addEventListener("sohbet:suggest", onSuggest);
+    return () => window.removeEventListener("sohbet:suggest", onSuggest);
+  }, []);
+
   function submitDraft(event?: FormEvent) {
     event?.preventDefault();
     // Ana sayfa kutusuyla AYNI kural: metin ya da fotograf yeterli, ikisi de yoksa hicbir sey olmaz.
