@@ -186,39 +186,37 @@ export function ChatThread({
               {run ? <ChatResearch run={run} conversationId={conversationId} /> : null}
               {completed && !pendingQuestion && !copyInFeedback ? <ChatCopyButton /> : null}
               {intent && !answering ? (
-                <>
-                  <Suspense
-                    key={sort}
-                    fallback={
-                      <ResultsFallback conversationId={conversationId} sort={sort} uxV2={uxV2} />
+                <Suspense
+                  key={sort}
+                  fallback={
+                    <ResultsFallback conversationId={conversationId} sort={sort} uxV2={uxV2} />
+                  }
+                >
+                  <ChatResults
+                    intent={intent}
+                    headingId={resultsId}
+                    retryHref={`/sohbet/${conversationId}`}
+                    conversationId={conversationId}
+                    messageSeq={message.seq}
+                    sort={sort}
+                    archived={!latest}
+                    compact={lastUserSeq > message.seq}
+                    helpful={message.kind === "search" ? message.helpful : null}
+                    explanationHelpful={
+                      message.kind === "search" ? (message.explanationHelpful ?? null) : null
                     }
-                  >
-                    <ChatResults
-                      intent={intent}
-                      headingId={resultsId}
-                      retryHref={`/sohbet/${conversationId}`}
-                      conversationId={conversationId}
-                      messageSeq={message.seq}
-                      sort={sort}
-                      archived={!latest}
-                      compact={lastUserSeq > message.seq}
-                      helpful={message.kind === "search" ? message.helpful : null}
-                      explanationHelpful={
-                        message.kind === "search" ? (message.explanationHelpful ?? null) : null
-                      }
-                      uxV2={uxV2}
-                      answerEnabled={answerEnabled && latest}
-                      followUpTarget={
-                        actionTarget && actionTarget.stateVersion === message.seq - 1
-                          ? actionTarget
-                          : null
-                      }
-                      timelineEnabled={timelineEnabled && latest}
-                      userQuery={questionBefore(messages, message.seq)}
-                      earlierQueries={questionsEarlier(messages, message.seq)}
-                    />
-                  </Suspense>
-                </>
+                    uxV2={uxV2}
+                    answerEnabled={answerEnabled && latest}
+                    followUpTarget={
+                      actionTarget && actionTarget.stateVersion === message.seq - 1
+                        ? actionTarget
+                        : null
+                    }
+                    timelineEnabled={timelineEnabled && latest}
+                    userQuery={questionBefore(messages, message.seq)}
+                    earlierQueries={questionsEarlier(messages, message.seq)}
+                  />
+                </Suspense>
               ) : null}
               {message.kind === "notice" && message.link ? (
                 <ChatLinkResults

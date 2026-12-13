@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { CHAT_COPY } from "./chat-copy.ts";
-import styles from "./sohbet.module.css";
 
 /**
  * "N ürün" (karar 0300): N, ızgarada GERÇEKTEN gösterilen kart sayısıdır (`[data-result-card]`;
