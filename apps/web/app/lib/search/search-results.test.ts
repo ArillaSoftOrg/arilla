@@ -27,6 +27,19 @@ describe("cardPriceProps (karar 0129, 0131)", () => {
     expect(props.offerCountLabel?.(0)).toContain("16.10.2026");
   });
 
+  it("sohbet: yurt disi kartta yalnizca magaza adi", () => {
+    const props = cardPriceProps(
+      {
+        minPrice: 124_500,
+        offerCount: 0,
+        merchantName: "AliExpress",
+        foreignPrice: { originalMinor: 3_000, currency: "USD", fxDate: "2026-10-16" },
+      },
+      { merchantOnlySource: true },
+    );
+    expect(props.sourceLabel).toBe("AliExpress");
+  });
+
   it("yurt disi, kur yok: yalnizca orijinal tutar; yaklasik TL uydurulmaz", () => {
     const props = cardPriceProps({
       minPrice: null,

@@ -44,7 +44,7 @@ export async function ChatAnswerCards({
       </p>
       <ul className={styles.answerCardList} aria-labelledby={labelId}>
         {items.map((item) => {
-          const price = cardPriceProps(item);
+          const price = cardPriceProps(item, { merchantOnlySource: true });
           return (
             <li key={item.productId} className={styles.resultItem}>
               <ProductCard

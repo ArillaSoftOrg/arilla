@@ -139,7 +139,6 @@ export const CHAT_COPY = {
   commentaryLabel: "Değerlendirme",
   // Plan F3 (karar 0246): takip önerileri listesinin erişilebilir adı.
   followUpsLabel: "Sonraki adımlar",
-  followUpsHeading: "Keşfetmeye devam etmek ister misin?",
   // Karar 0302: sonuçlar üzerindeki kanıtlı danışman değerlendirmesi.
   analysisLabel: "Asistanın değerlendirmesi",
   analysisPending: "Sonuçları değerlendiriyorum…",

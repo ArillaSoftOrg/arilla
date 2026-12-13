@@ -32,15 +32,21 @@ const FOREIGN_CARD_COPY = {
  * `minPrice`'a VERILMEZ (kesin fiyat gibi gorunmesin; `/teklifler` ile ayni desen):
  * "1.234 TL · 30,00 USD", "Yurt dışı" rozeti, kur tarihi ve kargo/vergi belirsizligi.
  */
-export function cardPriceProps(item: {
-  minPrice: number | null;
-  priceFromVariants?: boolean;
-  /** Verilmezse (alternatif seridi) TRY kartta magaza sayisi satiri cizilmez. */
-  offerCount?: number;
-  foreignPrice?: ForeignPrice;
-  /** Karar 0131: secilen teklifin magazasi (kaynak magaza). */
-  merchantName?: string | null;
-}): Pick<
+export function cardPriceProps(
+  item: {
+    minPrice: number | null;
+    priceFromVariants?: boolean;
+    /** Verilmezse (alternatif seridi) TRY kartta magaza sayisi satiri cizilmez. */
+    offerCount?: number;
+    foreignPrice?: ForeignPrice;
+    /** Karar 0131: secilen teklifin magazasi (kaynak magaza). */
+    merchantName?: string | null;
+  },
+  options: {
+    /** Sohbet: yurt dışı kartta yalnızca mağaza adı ("AliExpress"); "Yurt dışı" öneki yok. */
+    merchantOnlySource?: boolean;
+  } = {},
+): Pick<
   ProductCardProps,
   "minPrice" | "priceFrom" | "priceLabel" | "sourceLabel" | "offerCount" | "offerCountLabel"
 > {
@@ -48,7 +54,9 @@ export function cardPriceProps(item: {
   const fxDate = foreign?.fxDate ?? null;
   const merchant = item.merchantName?.trim() || null;
   const foreignSource = merchant
-    ? `${FOREIGN_CARD_COPY.source} · ${merchant}`
+    ? options.merchantOnlySource
+      ? merchant
+      : `${FOREIGN_CARD_COPY.source} · ${merchant}`
     : FOREIGN_CARD_COPY.source;
   // Karar 0132: kur yoksa yaklaşık TL yok; tutar yalnızca kendi para birimiyle.
   if (foreign && (fxDate === null || item.minPrice === null)) {

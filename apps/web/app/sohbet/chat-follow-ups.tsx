@@ -71,7 +71,6 @@ export function ChatFollowUps({
     <div className={styles.followUps}>
       {visible.length > 0 ? (
         <>
-          <p className={styles.followUpsHeading}>{CHAT_COPY.followUpsHeading}</p>
           <ul className={styles.followUpList} aria-label={CHAT_COPY.followUpsLabel}>
             {visible.map((followUp) => (
               <li key={followUp.label}>

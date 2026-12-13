@@ -960,10 +960,8 @@ iki anlamlı basamağa yuvarlanmış TL değeridir ve altında en az üç ürün
 | Anahtar | Metin |
 | --- | --- |
 | `chat.followups_label` | Sonraki adımlar |
-| `chat.followups_heading` | Keşfetmeye devam etmek ister misin? |
 | `chat.followup_budget` | {tl} TL altını göster |
 | `chat.followup_cheaper` | Daha uygun fiyatlıları göster |
-| `chat.followup_compare` | İlk {n} ürünü karşılaştır |
 | `chat.followup_relax_price` | Fiyat sınırını kaldır |
 | `chat.followup_relax_colors` | Renk filtresini kaldır |
 | `chat.followup_relax_size` | Beden filtresini kaldır |

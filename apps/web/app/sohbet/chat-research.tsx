@@ -68,7 +68,7 @@ async function CatalogMatches({
                   imageLoading="lazy"
                   imageSizes="152px"
                   quiet
-                  {...cardPriceProps(item)}
+                  {...cardPriceProps(item, { merchantOnlySource: true })}
                 />
                 {/* Yenilenmiş/teşhir ürün sıfır gibi sunulmaz. */}
                 {item.condition ? <p className={styles.resultsNote}>{item.condition}</p> : null}

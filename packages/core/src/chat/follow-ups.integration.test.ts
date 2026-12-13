@@ -144,7 +144,7 @@ describe("follow-ups (plan F3, decision 0246)", () => {
       { search: fakeSearch },
     );
     const followUps = buildFollowUps(loaded.result.outcome.items, view.currentIntent);
-    expect(followUps.map((f) => f.kind)).toEqual(["budget", "cheaper", "compare"]);
+    expect(followUps.map((f) => f.kind)).toEqual(["budget", "cheaper"]);
 
     const before = await usageCount();
     const budget = followUps[0];
@@ -161,22 +161,6 @@ describe("follow-ups (plan F3, decision 0246)", () => {
       },
     });
     expect(applied.status).toBe("applied");
-    expect(await usageCount()).toBe(before);
-
-    const compare = followUps.find((f) => f.kind === "compare");
-    // Karsilastirma kaynak turun snapshot'indaki urunlerle dogrulanir (eski tur: bayat).
-    const stale = await submitChatAction(db, {
-      userId,
-      conversationId: id,
-      envelope: {
-        action: compare?.action,
-        label: compare?.label,
-        source: "deterministic",
-        sourceTurnId: turn.id,
-        stateVersion: 1,
-      },
-    });
-    expect(stale.status).toBe("rejected");
     expect(await usageCount()).toBe(before);
   });
 

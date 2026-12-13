@@ -189,7 +189,7 @@ export async function loadChatProductDetailsAction(
             : foreign
               ? formatMinorWithCurrency(foreign.priceMinor, foreign.currency)
               : "Fiyat mağazada",
-        ...(foreign ? { sourceLabel: "Yurt dışı" } : {}),
+        ...(foreign ? { sourceLabel: foreign.merchantName } : {}),
         meta: `${new Set(merchantOffers.map((item) => item.merchantId)).size || new Set(foreignOffers.map((item) => item.merchantName)).size} mağaza`,
         stock: merchantOffers.some((item) => item.inStock && !item.stockUnknown)
           ? "Stokta"
