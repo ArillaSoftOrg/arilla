@@ -79,7 +79,7 @@ tamamı anlamını yitirir.
      gider ve saklanmaz; gösterilen her bilgi doğrulanmış kaynak alıntısına dayanır; model katalog
      ürünü/TL fiyatı üretmez. Karar 0275: aynı bayrakla yanıttan ÖNCE tek yönlendirici çağrısı
      (soru/araştırma/düz arama kararı; ad ve kimlik gitmez; 15 sn sınırı); hata olursa eski yol.
-   - Sohbet danışman değerlendirmesi (karar 0302; 0234'ün yerine): `CHAT_ADVISOR=on` (varsayılan
+   - Sohbet danışman değerlendirmesi (karar 0302; 0234'ün yerine): `CHAT_ADVISOR=on` + `CHAT_ADVISOR_USERS` (varsayılan
      kapalı); sonuçlar gösterildikten SONRA (`after()`, yanıtı bekletmez) turun ikinci ve son çağrısı
      (niyet + danışman ≤2). Girdi yalnız turun doğrulanmış ürün kanıtlarıdır (katalog kartı + varsa
      normalize özellik/açıklama/kimlik kayıtları); mağaza açıklaması güvenilmeyen veridir ve talimat

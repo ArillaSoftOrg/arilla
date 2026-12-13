@@ -10,7 +10,7 @@ import {
   IntentSearchTimeoutError,
   intentSearchText,
   isAliExpressImageVariantsEnabled,
-  isChatAnalysisEnabled,
+  isChatAdvisorEnabled,
   isChatFollowUpsEnabled,
   isChatTurnV3Enabled,
   loadIntentFacetProfile,
@@ -381,19 +381,13 @@ export async function ChatResults({
   // Karar 0302 (`CHAT_ADVISOR`, varsayılan KAPALI): yalnız güncel serbest metin turunda ve varsayılan
   // sekmede; ürünler değerlendirmeyi beklemez (`after()`). Strateji atlarsa yer tutucu hiç çizilmez.
   let advisorBlock: ReactNode = null;
-  if (
-    followUpTarget !== null &&
-    !archived &&
-    sort === "secilen" &&
-    outcome.mode === "results" &&
-    isChatAnalysisEnabled()
-  ) {
+  if (followUpTarget !== null && !archived && sort === "secilen" && outcome.mode === "results") {
     const db = getDatabase();
     const [user, turn] = await Promise.all([
       verifySession().catch(() => null),
       loadTurn(db, followUpTarget.turnId).catch(() => null),
     ]);
-    if (user && turn?.route === "free_text") {
+    if (user && isChatAdvisorEnabled(user.id) && turn?.route === "free_text") {
       const advisorItems = outcome.items.map((item) => ({
         productId: item.productId,
         slug: item.slug,
@@ -405,9 +399,12 @@ export async function ChatResults({
         foreignPrice: item.foreignPrice ? { fxDate: item.foreignPrice.fxDate } : null,
       }));
       const query = userQuery ?? intentSearchText(intent);
-      const plan = await planAdvisor(db, { query, items: advisorItems, freeText: true }).catch(
-        () => null,
-      );
+      const plan = await planAdvisor(db, {
+        userId: user.id,
+        query,
+        items: advisorItems,
+        freeText: true,
+      }).catch(() => null);
       if (plan?.run) {
         const turnId = followUpTarget.turnId;
         after(() =>
