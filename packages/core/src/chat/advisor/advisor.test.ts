@@ -468,4 +468,33 @@ describe("evidence-claim validator", () => {
       summary,
     );
   });
+
+  it("lets comparison sentences refer to other candidates' prices and title numbers, but not invent numbers", () => {
+    const base = { item: "p4", evidence: [{ ref: "price", quote: "55000" }] };
+    const price = validateAdvisor(
+      out([pick({ ...base, reason: "55000 TL; 25000 TL olan modele kıyasla daha pahalı." })]),
+      rich,
+      { maxPicks: 4 },
+    );
+    expect(price.view).not.toBeNull();
+    const spec = validateAdvisor(
+      out([pick({ ...base, reason: "55000 TL; diğer 8 GB modellere göre daha yüksek fiyatlı." })]),
+      rich,
+      { maxPicks: 4 },
+    );
+    expect(spec.view).not.toBeNull();
+    // Karşılaştırma ifadesi yoksa başka ürünün rakamı serbest değil; uydurma rakam her zaman reddedilir.
+    expect(
+      validateAdvisor(out([pick({ ...base, reason: "55000 TL ve 8 GB bellek." })]), rich, {
+        maxPicks: 4,
+      }).view,
+    ).toBeNull();
+    expect(
+      validateAdvisor(
+        out([pick({ ...base, reason: "55000 TL; 99 GB modellere göre pahalı." })]),
+        rich,
+        { maxPicks: 4 },
+      ).view,
+    ).toBeNull();
+  });
 });
