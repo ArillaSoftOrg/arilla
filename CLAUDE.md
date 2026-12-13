@@ -177,13 +177,23 @@ push'tur; `main`'e her push otomatik üretim dağıtımıdır. Görev bitince:
 ## AI sohbet kabul testi (kalıcı standart)
 
 AI sohbet geliştirmelerinin (yorumlayıcı, netleştirme, tercih/bağlam, arama niyeti, sonuç doğruluğu)
-kabulü HER ZAMAN gerçek `/sohbet` arayüzünde yapılır: Playwright MCP ya da Claude in Chrome ile
-sohbet kutusuna gerçek kullanıcı gibi yaz, gönder, AI yanıtını bekle, aynı sohbette sürdür. Gerçek
-Gemini/API çağrıları ve test maliyeti kabul edilmiştir; maliyet için gerçek sohbeti atlama.
+kabulü HER ZAMAN gerçek AI sohbet deneyiminde yapılır (Playwright MCP ya da Claude in Chrome):
 
-Şunlar kabul testinin YERİNE GEÇMEZ (yalnız kök neden analizinde kullanılır): `/ara/...` gibi doğrudan
-arama rotaları, doğrudan backend/API çağrıları, sahte model çıktıları, yalıtık retrieval testleri,
-kaydedilmiş model yanıtları.
+1. Ana sayfadaki sohbet kutusuna gerçek kullanıcı gibi mesajı yaz ve **gönder düğmesine bas**.
+2. Adresin `/?s=<sohbet kimliği>` olduğunu doğrula. `/?q=` görünüyorsa sohbet AÇILMAMIŞ, sayfa
+   yapay zekâsız aramaya düşmüştür (giriş yok, saatlik mesaj tavanı ya da bayrak): test SAYILMAZ.
+3. Gerçek Gemini yanıtını bekle; netleştirme sorusu gelirse cevapla; aynı sohbette sürdür.
+4. Yapay zekânın gösterdiği ürünlerin tamamını değerlendir.
+
+Gerçek Gemini çağrılarının ücreti kabul edilmiştir; kota ve harcama sınırları (saatlik mesaj tavanı
+dahil) gevşetilmez, tavana gelindiyse beklenir.
+
+Kabul testinin YERİNE GEÇMEZ (yalnız kök neden teşhisinde kullanılır): `/?q=...` ya da `/ara/...`
+üzerinden doğrudan arama, URL parametresiyle sorgu gönderme, doğrudan API çağrısı, sahte model
+yanıtı, yalıtık retrieval testi, kayıtlı model yanıtı, yönetim panelindeki önizlemeler.
+
+Her kabul testinde raporla: kullanıcının mesajı; yapay zekânın gerçek cevabı; netleştirme soruları
+ve verilen cevaplar; listelenen ürünler ve mağaza dağılımı; sohbet arayüzünün ekran görüntüsü.
 
 - Geçiş senaryosunu aynı sohbette dene: `iphone → iPhone 15 serisi → bilgisayar → Oyun → bilgisayar →
   telefon`; ayrıca yeni sohbetlerde bağımsız sorgular ve kategoriler arası geçişler.
