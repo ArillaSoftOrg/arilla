@@ -27,3 +27,9 @@ araç aparatı sınıflarını da itti. Bu parça ayrı, varsayılan kapalı bay
 Yerine sorun kaynağı doğrudan hedeflendi: aksesuar kipinde başlık BAŞI istenen sınıf sözünü taşımıyorsa
 ("Notebook + Çanta" paketi; "laptop çantası" 30/39 dizüstü bilgisayar döndürüyordu) kademe düşer (eleme yok).
 
+## Yumuşak tercih: önce zorunlu arama (13 Aralık)
+`CHAT_SOFT_PREFERENCES` üretimde "telefon tutucu → araç" sonucunu bozdu (tercih kelimesi aday havuzundan
+çıkınca alakasız tutucular girdi), "notebook soğutucu → yüksek performans" ise zorunlu kelimeyle 9 ürüne
+daraldı. Çözüm: kelimeler önce zorunlu aranır; en az 12 sonuç varsa gevşetilmez, azsa yumuşak terime
+çevrilip öne çıkarılır. İkinci arama yalnız yumuşak kelime çıkarıldığında çalışır.
+

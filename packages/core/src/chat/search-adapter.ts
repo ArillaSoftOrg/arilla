@@ -116,7 +116,12 @@ export function intentToQueryObject(
   return { ...parsed, filters, sort: intentSortMode(intent) };
 }
 
+/** Karar 0300: zorunlu kelimeli arama bu kadar sonuc verdiyse tercih kelimeleri gevsetilmez. */
+const SOFT_STRICT_MIN_RESULTS = 12;
+
 export interface IntentSearchOptions {
+  /** Ic kullanim: yumusak tercih yedegini atla (zorunlu kelimeli aramayi calistirirken). */
+  skipSoft?: boolean;
   page?: number;
   pageSize?: number;
   lexicon?: readonly LexiconEntry[];
@@ -189,9 +194,13 @@ export async function searchByIntent(
   // Karar 0299: tercih/kullanim amaci kelimeleri zorunlu baslik kelimesi olmaz (yumusak terim).
   const quality = process.env.SEARCH_QUALITY_V2?.trim().toLowerCase() === "on";
   let softWords: string[] = [];
-  if (process.env.CHAT_SOFT_PREFERENCES?.trim().toLowerCase() === "on") {
+  if (!options.skipSoft && process.env.CHAT_SOFT_PREFERENCES?.trim().toLowerCase() === "on") {
     const split = splitPurposeWords(intent.query, intent.attributes);
     if (split.soft.length > 0) {
+      // Once kelimeler ZORUNLU aranir: yeterli sonuc varsa kullanicinin sectigi sey ("arac") ayirt edicidir
+      // ve gevsetilmez. Yalniz sonuc azsa ("yuksek performans" 9 urun) tercih yumusatilir.
+      const strict = await searchByIntent(db, intent, { ...options, skipSoft: true });
+      if (strict.outcome.items.length >= SOFT_STRICT_MIN_RESULTS) return strict;
       softWords = split.soft;
       intent = { ...intent, query: split.query };
     }
