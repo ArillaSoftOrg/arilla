@@ -15,6 +15,9 @@ Mevcut kural derleyicisine (karar 0225) konumsal kanıtlar eklendi; yeni motor y
   kuralı; canlı kontrolde yabancı başlıklarda görüldü).
 - `tail` ölçüsü boşluklu da yazılabilir ("28 cm"; canlı başlık böyleydi).
 
+- "compatible with <cihaz>" başlığın " with " kesmesine girmez (TS, SQL, Python): kesme kuralı
+  uyumluluk hedefini kutu içeriği sanıp atıyordu.
+
 ## Gerekçe
 
 Zayıf yüzeyler başlıkta cihaz sözü ("telefon", "iPhone") geçince devre dışı kalıyordu; tripod, bracket

@@ -57,6 +57,17 @@ describe("compatibility target without a class word", () => {
     expect(outcome("iphone 15 serisi", title)).not.toBe("main");
   });
 
+  it.each([
+    "3-in-1 Magnetic Wireless Charging Station: Compatible with iPhone 15/14/13, for Apple Watch",
+    "Compatible with Apple iPhone 18/17/16/15 Back Magnetic Carbon Fiber Sheet",
+  ])("reads 'compatible with <device>' as a target: %s", (title) => {
+    expect(outcome("iphone 15 serisi", title)).not.toBe("main");
+  });
+
+  it("still cuts box contents after 'with'", () => {
+    expect(outcome("iphone", "Apple iPhone 15 128GB with Charging Cable")).toBe("main");
+  });
+
   it("keeps the requested accessory", () => {
     expect(outcome("telefon tripodu", "Universal Tripod for iPhone and Android Phone")).toBe(
       "main",

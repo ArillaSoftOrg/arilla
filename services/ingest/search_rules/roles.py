@@ -23,6 +23,10 @@ from typing import Any
 from curate.text import fold
 
 _PLUS = re.compile(r"\s*[+]\s*")
+# "compatible with <cihaz>" uyumluluk hedefidir, " with " kesmesine girmez (TS `COMPATIBLE_DEVICE`).
+_COMPATIBLE_DEVICE = re.compile(
+    r"compatible with (([a-z0-9]+[^a-z0-9]+){0,3}(iphone|ipad|phone|smartphone|apple))"
+)
 _GIFT_OR_ADJECTIVAL = re.compile(
     r"([a-z0-9]+ ){0,2}(hediyesi|hediyeli|hediye)( [a-z0-9]+){0,2}"
     r"|(kilif|kablo|adaptor|sarj|aksesuar|koruyucu|tutucu|aski)(li|lu|siz|suz)($|[^a-z0-9])"
@@ -50,7 +54,7 @@ TAG_CONFIDENCE: dict[str, int] = {
 
 def title_head(title: str) -> str:
     """TS `titleHead` / SQL `accessoryHeadExpr` karsiligi."""
-    folded = _PLUS.sub(" with ", fold(title))
+    folded = _COMPATIBLE_DEVICE.sub(r"compatible for \1", _PLUS.sub(" with ", fold(title)))
     at = folded.find(" with ")
     head = folded if at == -1 else folded[:at]
     return _GIFT_OR_ADJECTIVAL.sub(" ", head)
