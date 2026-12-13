@@ -449,4 +449,23 @@ describe("evidence-claim validator", () => {
     });
     expect(validateAdvisor(out([spaced]), poor, { maxPicks: 4 }).view).not.toBeNull();
   });
+
+  it("accepts server-verifiable arithmetic: price differences and rounded set extremes", () => {
+    const diff = pick({
+      item: "p4",
+      reason: "55000 TL; p3'ten 30000 TL daha pahalı, fark ek bellek ve depolama.",
+      evidence: [{ ref: "price", quote: "55000" }],
+    });
+    expect(validateAdvisor(out([diff]), rich, { maxPicks: 4 }).view?.picks[0]?.item).toBe("p4");
+    const wrong = pick({
+      item: "p4",
+      reason: "55000 TL; 31000 TL daha pahalı.",
+      evidence: [{ ref: "price", quote: "55000" }],
+    });
+    expect(validateAdvisor(out([wrong]), rich, { maxPicks: 4 }).view).toBeNull();
+    const summary = "4 üründe fiyatlar yaklaşık 25000 TL ile 55000 TL arasında.";
+    expect(validateAdvisor(out([pick({})], { summary }), rich, { maxPicks: 4 }).view?.summary).toBe(
+      summary,
+    );
+  });
 });

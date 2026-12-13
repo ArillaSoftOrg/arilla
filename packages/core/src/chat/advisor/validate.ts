@@ -377,6 +377,10 @@ export function validateAdvisor(
   if (typeof raw !== "object" || raw === null) return { view: null, rejected: ["not_object"] };
   const input = raw as RawAdvisorOutput;
   const priced = context.items.filter((item) => item.priceTry !== null).length;
+  // Sunucunun doğrulayabildiği aritmetik: iki aday ürünün fiyat FARKI (TL) iddia sayılmaz.
+  const prices = context.items.map((item) => item.priceTry).filter((p): p is number => p !== null);
+  const priceDiffs: string[] = [];
+  for (const a of prices) for (const b of prices) if (a > b) priceDiffs.push(String(a - b));
   const allNumbers = new Set(
     context.items.flatMap((item) => [
       ...numbersIn(item.title),
@@ -384,7 +388,18 @@ export function validateAdvisor(
       ...item.specs.flatMap((s) => numbersIn(s.value)),
     ]),
   );
-  const setNumbers = [String(context.items.length), String(priced)];
+  // Küme olguları: ürün sayısı, fiyatlı ürün sayısı, en düşük/yüksek fiyat ve bunların 1.000 TL'ye
+  // yuvarlanmış (aşağı/yukarı/yakın) biçimleri ("yaklaşık 10.000 ile 25.000 TL arasında").
+  const extremes = prices.length > 0 ? [Math.min(...prices), Math.max(...prices)] : [];
+  const setNumbers = [
+    String(context.items.length),
+    String(priced),
+    ...extremes.flatMap((p) => [
+      String(Math.floor(p / 1000) * 1000),
+      String(Math.ceil(p / 1000) * 1000),
+      String(Math.round(p / 1000) * 1000),
+    ]),
+  ];
 
   // --- Öne çıkanlar ---
   const picks: AdvisorPickView[] = [];
@@ -407,7 +422,7 @@ export function validateAdvisor(
         rejected.push(problems[0] ?? "pick_reason_missing");
         continue;
       }
-      const problem = claimProblem(reason, own);
+      const problem = claimProblem(reason, own, priceDiffs);
       if (problem) {
         rejected.push(`pick:${problem}`);
         continue;
@@ -454,7 +469,7 @@ export function validateAdvisor(
       const text = textRaw ? maskIds(textRaw) : null;
       const { refs } = parseEvidence(entry.evidence, context, null);
       if (!text) continue;
-      const problem = claimProblem(text, refs);
+      const problem = claimProblem(text, refs, priceDiffs);
       if (problem) {
         rejected.push(`note:${problem}`);
         continue;
