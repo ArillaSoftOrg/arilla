@@ -3915,3 +3915,41 @@ ALTER TABLE product_attribute
             WHEN 'list' THEN value_tokens IS NOT NULL
         END)
     );
+
+-- ---------------------------------------------------------------------------
+-- 0146 (karar 0296): MARKA KIMLIGI (KAYNAK MARKASI <-> KANONIK MARKA)
+-- ---------------------------------------------------------------------------
+-- Tam metin: migrations/0146_brand_identity.sql.
+CREATE TABLE brand_alias (
+    id             BIGINT      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    brand_id       BIGINT      NOT NULL REFERENCES brand(id) ON DELETE CASCADE,
+    alias_key      TEXT        NOT NULL CHECK (alias_key ~ '^[a-z0-9]{2,60}$'),
+    alias_raw      TEXT        NOT NULL CHECK (char_length(alias_raw) BETWEEN 1 AND 80),
+    kind           TEXT        NOT NULL CHECK (kind IN ('spelling', 'abbreviation', 'former_name', 'transliteration')),
+    source         TEXT        CHECK (source IS NULL OR source ~ '^[a-z][a-z0-9_]{1,39}$'),
+    status         TEXT        NOT NULL DEFAULT 'proposed' CHECK (status IN ('proposed', 'approved')),
+    note           TEXT        CHECK (note IS NULL OR char_length(note) <= 200),
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX brand_alias_key_scope_uniq
+    ON brand_alias (alias_key, COALESCE(source, ''));
+CREATE INDEX brand_alias_brand_idx ON brand_alias (brand_id);
+
+CREATE TABLE source_brand (
+    source            TEXT        NOT NULL CHECK (source ~ '^[a-z][a-z0-9_]{1,39}$'),
+    source_brand_id   BIGINT      NOT NULL CHECK (source_brand_id >= 0),
+    web_brand_id      BIGINT      CHECK (web_brand_id IS NULL OR web_brand_id >= 0),
+    name_raw          TEXT        NOT NULL CHECK (char_length(name_raw) <= 120),
+    name_key          TEXT        NOT NULL CHECK (char_length(name_key) <= 120),
+    brand_id          BIGINT      REFERENCES brand(id) ON DELETE SET NULL,
+    status            TEXT        NOT NULL CHECK (status IN ('linked', 'unlinked', 'ambiguous', 'junk', 'seller', 'conflict')),
+    basis             TEXT        NOT NULL CHECK (basis IN ('name_key', 'alias', 'manual', 'none')),
+    evidence          JSONB       NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(evidence) = 'object' AND pg_column_size(evidence) <= 4096),
+    resolver_version  SMALLINT    NOT NULL CHECK (resolver_version >= 1),
+    observed_at       TIMESTAMPTZ NOT NULL,
+    written_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (source, source_brand_id),
+    CONSTRAINT source_brand_linked_has_brand CHECK ((status = 'linked') = (brand_id IS NOT NULL))
+);
+CREATE INDEX source_brand_brand_idx ON source_brand (brand_id) WHERE brand_id IS NOT NULL;
+CREATE INDEX source_brand_version_idx ON source_brand (source, resolver_version);

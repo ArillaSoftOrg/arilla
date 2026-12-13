@@ -13,6 +13,9 @@ python -m classify parents-undo --confirm [--batch 2000] [--max-batches N]
 python -m classify parents-report --by-source-id [--assume-proposed]  # YALNIZCA OKUR (0289)
 python -m classify parents --by-source-id --confirm --merchant trendyol # dogrulanmis kimlik (0288)
 python -m classify parents-undo --by-source-id --confirm
+python -m classify brand-identity report [--merchant trendyol] [--limit 5000]  # YALNIZCA OKUR
+python -m classify brand-identity apply --confirm --local-only  # yalniz yerel (0296)
+python -m classify brand-identity undo  --confirm --local-only --resolver-version N
 python -m classify status
 python -m classify sample  --merchant aliexpress [--n 200] [--seed 1]   # YALNIZCA OKUR, TSV
 python -m classify recheck  [--merchant aliexpress] [--limit N]          # YALNIZCA OKUR, TSV
@@ -49,6 +52,7 @@ from pathlib import Path
 
 import psycopg
 
+from classify import brand_identity as brand_identity_mod
 from classify import brand_link as brand_link_mod
 from classify import compare as compare_mod
 from classify import lexicon as lexicon_mod
@@ -212,6 +216,55 @@ def _status(conn: psycopg.Connection) -> int:
     return 0
 
 
+def _brand_identity(args: argparse.Namespace) -> int:
+    if args.action != "report" and not (args.confirm and args.local_only):
+        print("yazmak icin --confirm ve --local-only birlikte gerekli", file=sys.stderr)
+        return 2
+    try:
+        with connect() as conn:
+            if args.action == "undo":
+                if args.resolver_version is None:
+                    print("--resolver-version gerekli", file=sys.stderr)
+                    return 2
+                n = brand_identity_mod.undo(
+                    conn, resolver_version=args.resolver_version, source=args.merchant
+                )
+                print(f"silinen satir {n}")
+                return 0
+            snapshot, merchant_name = brand_identity_mod.read_observations(
+                conn, merchant_slug=args.merchant, limit=args.limit
+            )
+            index = brand_link_mod.BrandIndex.load(conn)
+            aliases = brand_identity_mod.AliasIndex.load(conn)
+            decisions = brand_identity_mod.resolve_all(
+                snapshot.observations,
+                index,
+                aliases,
+                source=args.merchant,
+                merchant_name=merchant_name,
+            )
+            report = brand_identity_mod.build_report(decisions)
+            if args.action == "apply":
+                n = brand_identity_mod.apply_decisions(
+                    conn, snapshot, decisions, source=args.merchant
+                )
+                print(f"YAZILDI: karar {len(decisions)} yazilan/guncellenen {n}")
+    except (brand_link_mod.NotLocalError, LookupError) as error:
+        print(f"durdu: {error}", file=sys.stderr)
+        return EXIT_ABORTED
+    print(
+        f"kaynak marka kimligi {len(decisions)}; surum {brand_identity_mod.RESOLVER_VERSION}; "
+        f"gozlem {len(snapshot.observations)}"
+    )
+    print("durum:", dict(report.statuses.most_common()))
+    print("dayanak:", dict(report.bases.most_common()))
+    print("bugunku urun markasi ile:", dict(report.vs_product.most_common()))
+    print("bayraklar:", dict(report.flags.most_common()))
+    for d in [x for x in decisions if x.status != brand_identity_mod.LINKED][: args.top]:
+        print(f"  {d.status:<10} id={d.source_brand_id} ad={d.name_raw!r} kanit={d.evidence}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="classify", description="Urun siniflandirmasi")
     parser.add_argument("--verbose", "-v", action="store_true")
@@ -270,6 +323,18 @@ def main(argv: list[str] | None = None) -> int:
     wal.add_argument(
         "--wal-failing-grace-s", type=float, default=900.0, help="arsiv hatasi toleransi"
     )
+
+    p_bi = sub.add_parser(
+        "brand-identity",
+        help="magaza marka kimligi <-> kanonik marka (karar 0296); report yalniz okur",
+    )
+    p_bi.add_argument("action", choices=["report", "apply", "undo"])
+    p_bi.add_argument("--merchant", default="trendyol")
+    p_bi.add_argument("--limit", type=int, default=5000)
+    p_bi.add_argument("--top", type=int, default=20)
+    p_bi.add_argument("--confirm", action="store_true")
+    p_bi.add_argument("--local-only", action="store_true", help="yerel veritabani (uretimde YOK)")
+    p_bi.add_argument("--resolver-version", type=int, default=None)
 
     p_lb = sub.add_parser(
         "link-brands",
@@ -508,6 +573,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"WAL geri basinci nedeniyle durdu: {gov.stopped_reason}", file=sys.stderr)
             return EXIT_WAL_BACKPRESSURE
         return 0
+
+    if args.command == "brand-identity":
+        return _brand_identity(args)
 
     if args.command == "link-brands":
         if args.confirm and not args.local_only:
