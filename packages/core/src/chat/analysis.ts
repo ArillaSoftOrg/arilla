@@ -41,17 +41,21 @@ export const CHAT_ANALYSIS_PER_USER_HOUR = 30;
 export const CHAT_ANALYSIS_CLIENT_OPTIONS = { timeoutMs: 20_000, maxAttempts: 1 } as const;
 export const ADVISOR_MAX_OUTPUT_TOKENS = 2_400;
 
+/**
+ * Karar 0302: danışman bayrağı `CHAT_ADVISOR=on` VE kullanıcı listesi (`CHAT_ADVISOR_USERS`, virgülle
+ * ayrılmış kimlikler; `*` = herkes, yalnız pilot sonrası onayla). Liste yoksa/boşsa kapalı: bayrak tek
+ * başına kimseye açmaz. Eski `CHAT_ANALYSIS` bayrağı ARTIK etkisizdir (açıkken herkese açıyordu).
+ */
 export function isChatAdvisorEnabled(
+  userId: number,
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): boolean {
-  return env.CHAT_ADVISOR?.trim() === "on";
-}
-
-/** Karar 0302: danışman bayrağı (eski `CHAT_ANALYSIS` yalnız geriye uyum için aynı anlama gelir). */
-export function isChatAnalysisEnabled(
-  env: Readonly<Record<string, string | undefined>> = process.env,
-): boolean {
-  return isChatAdvisorEnabled(env) || env.CHAT_ANALYSIS?.trim() === "on";
+  if (env.CHAT_ADVISOR?.trim() !== "on") return false;
+  const list = (env.CHAT_ADVISOR_USERS ?? "")
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  return list.includes("*") || list.includes(String(userId));
 }
 
 export const ADVISOR_INSTRUCTIONS = [
@@ -76,10 +80,10 @@ export interface AdvisorPlan {
  */
 export async function planAdvisor(
   db: Database,
-  input: { query: string; items: readonly AdvisorItem[]; freeText: boolean },
+  input: { userId: number; query: string; items: readonly AdvisorItem[]; freeText: boolean },
   load: typeof loadEvidence = loadEvidence,
 ): Promise<AdvisorPlan> {
-  if (!isChatAnalysisEnabled()) return { run: false, context: null, strategy: null };
+  if (!isChatAdvisorEnabled(input.userId)) return { run: false, context: null, strategy: null };
   const context = await load(db, input.items).catch(() => null);
   if (!context || context.items.length === 0) return { run: false, context: null, strategy: null };
   const strategy = chooseStrategy({
@@ -190,13 +194,18 @@ export async function runSnapshotAnalysis(
   input: AnalysisRunInput,
   deps: AnalysisDeps = {},
 ): Promise<AnalysisRunResult> {
-  if (!isChatAnalysisEnabled()) return { status: "disabled" };
+  if (!isChatAdvisorEnabled(input.userId)) return { status: "disabled" };
   // Kanıt (DB, model YOK) strateji için gerekir; ucuzdur ve model hakkı almadan önce yapılır.
   const plan =
     input.plan ??
     (await planAdvisor(
       db,
-      { query: input.query, items: input.items, freeText: input.freeText ?? true },
+      {
+        userId: input.userId,
+        query: input.query,
+        items: input.items,
+        freeText: input.freeText ?? true,
+      },
       deps.loadEvidence ?? loadEvidence,
     ));
   const { context, strategy } = plan;
