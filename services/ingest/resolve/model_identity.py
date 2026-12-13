@@ -364,54 +364,103 @@ SAME_MODEL = "same_model_same_configuration"  # kesin model kodu ve konfigurasyo
 SAME_MODEL_DIFFERENT_CONFIGURATION = "same_model_different_configuration"
 DIFFERENT = "different"
 UNCERTAIN = "uncertain"
+CONFLICTING = "conflicting_evidence"  # gecerli GTIN ortak ama baska kanit celisiyor
 
 
-def compare(a: SourceIdentity, b: SourceIdentity) -> tuple[str, list[str]]:
-    """Iki kaynak kimligi icin ETIKET + nedenler. `productCode` ve `productGroupId` tek basina
-    esitlik kaniti degildir; farkli kimlik belirleyen eksen her zaman `different`i dogurur."""
-    reasons: list[str] = []
+def _contradictions(a: SourceIdentity, b: SourceIdentity, shared_gtins: set[str]) -> list[str]:
+    """Iki kaynak kimligin birbiriyle CELISEN kanitlari (GTIN eslesmesi bunlari gecersiz kilmaz)."""
+    out: list[str] = []
     brand_a, brand_b = a.family["brand_key"], b.family["brand_key"]
     if brand_a and brand_b and brand_a != brand_b:
-        return DIFFERENT, ["brand_differs"]
-    shared = set(a.configuration) & set(b.configuration)
+        out.append("brand_differs")
     approx = set(a.evidence.get("approximate_axes", ())) | set(
         b.evidence.get("approximate_axes", ())
     )
-    conflicting = sorted(
-        k for k in shared if a.configuration[k] != b.configuration[k] and k not in approx
+    shared = set(a.configuration) & set(b.configuration)
+    out.extend(
+        f"axis_differs:{k}"
+        for k in sorted(shared)
+        if a.configuration[k] != b.configuration[k] and k not in approx
     )
-    if any(a.configuration[k] != b.configuration[k] for k in shared & approx):
-        reasons.append("approximate_axis_not_comparable")
-    if conflicting:
-        reasons = [f"axis_differs:{k}" for k in conflicting]
+    code_a, code_b = a.model_code, b.model_code
+    if (
+        code_a
+        and code_b
+        and code_a["value"]
+        and code_b["value"]
+        and code_a["value"] != code_b["value"]
+        and code_a["basis"] == code_b["basis"] == CODE_TITLE_CONFIRMED
+    ):
+        out.append("model_code_differs")
+    for axis in sorted(set(a.variant_axes) & set(b.variant_axes) & {"renk"}):
+        if a.variant_axes[axis] != b.variant_axes[axis]:
+            out.append(f"variant_axis_differs:{axis}")
+    labels_a = {v["gtin"]: v["label"] for v in a.variants if v["gtin"] in shared_gtins}
+    labels_b = {v["gtin"]: v["label"] for v in b.variants if v["gtin"] in shared_gtins}
+    if any(
+        labels_a.get(g) and labels_b.get(g) and labels_a[g] != labels_b[g] for g in shared_gtins
+    ):
+        out.append("variant_label_differs")
+    if a.compatibility["main_product"] != b.compatibility["main_product"]:
+        out.append("main_product_vs_accessory")
+    return out
+
+
+def compare(a: SourceIdentity, b: SourceIdentity) -> tuple[str, list[str]]:
+    """Iki kaynak kimligi icin ETIKET + nedenler. BIRLESTIRME DEGILDIR.
+
+    GTIN BICIM dogrulamasi (kontrol basamagi, kisitli onek) ile GERCEK URUN kimligi dogrulamasi
+    ayridir: gecerli bicimli GTIN yalnizca bir kanittir. Ayni gecerli GTIN, marka, model kodu,
+    konfigurasyon, varyant (etiket/renk) ya da ana urun/aksesuar kanitlariyla CELISIYORSA
+    `CONFLICTING` doner; `same_variant` yalnizca celiski yokken uretilir. `productCode` ve
+    `productGroupId` tek basina esitlik kaniti degildir."""
+    shared_gtins = set(a.gtins) & set(b.gtins)
+    contradictions = _contradictions(a, b, shared_gtins)
+    if shared_gtins:
+        if contradictions:
+            return CONFLICTING, ["gtin_format_valid_not_identity_proof", *contradictions]
+        if any(v["package_level"] for v in (*a.variants, *b.variants) if v["gtin"] in shared_gtins):
+            return UNCERTAIN, ["package_level_gtin_not_single_unit"]
+        return SAME_VARIANT, ["shared_valid_gtin", "no_contradicting_evidence"]
+    if contradictions:
+        brand_or_accessory = {"brand_differs", "main_product_vs_accessory"} & set(contradictions)
+        axis = [c for c in contradictions if c.startswith("axis_differs")]
         code_a, code_b = a.model_code, b.model_code
         if (
-            code_a
+            axis
+            and not brand_or_accessory
+            and "model_code_differs" not in contradictions
+            and code_a
             and code_b
             and code_a["value"]
             and code_a["value"] == code_b["value"]
             and code_a["basis"] == code_b["basis"] == CODE_TITLE_CONFIRMED
         ):
-            return SAME_MODEL_DIFFERENT_CONFIGURATION, reasons
-        return DIFFERENT, reasons
-    if set(a.gtins) & set(b.gtins):
-        return SAME_VARIANT, ["shared_valid_gtin"]
+            return SAME_MODEL_DIFFERENT_CONFIGURATION, axis
+        return DIFFERENT, contradictions
+    reasons: list[str] = []
+    approx = set(a.evidence.get("approximate_axes", ())) | set(
+        b.evidence.get("approximate_axes", ())
+    )
+    if any(
+        a.configuration[k] != b.configuration[k]
+        for k in set(a.configuration) & set(b.configuration) & approx
+    ):
+        reasons.append("approximate_axis_not_comparable")
     code_a, code_b = a.model_code, b.model_code
-    confirmed = (CODE_TITLE_CONFIRMED,)
     if (
         code_a
         and code_b
         and code_a["value"]
         and code_a["value"] == code_b["value"]
-        and code_a["basis"] in confirmed
-        and code_b["basis"] in confirmed
+        and code_a["basis"] == code_b["basis"] == CODE_TITLE_CONFIRMED
     ):
         if set(a.configuration) != set(b.configuration):
-            return UNCERTAIN, ["configuration_axes_not_comparable"]
-        return SAME_MODEL, ["title_confirmed_model_code"]
+            return UNCERTAIN, [*reasons, "configuration_axes_not_comparable"]
+        return SAME_MODEL, [*reasons, "title_confirmed_model_code"]
     if a.family["source_group_id"] and a.family["source_group_id"] == b.family["source_group_id"]:
-        return UNCERTAIN, ["same_source_group_not_proof"]
-    return UNCERTAIN, ["no_verified_identity"]
+        return UNCERTAIN, [*reasons, "same_source_group_not_proof"]
+    return UNCERTAIN, [*reasons, "no_verified_identity"]
 
 
 # --- ozellik normalizasyonu ile baglanti (rapor/uygulama yardimcilari) ------------------------

@@ -44,3 +44,14 @@ basamağı hatalı, 17 barkodsuz. Eksik eksen: MacBook işlemci modeli (tahmin e
 - `product.mpn/model_key` doldurmak ve `product_identity`'ye yazmak: doğrulanmamış kodu kimliğe çevirir, yanlış birleştirme.
 - Yeni eşleştirme/skorlama sistemi: mevcut `resolve` altyapısı ve politikası yeterli; burada yalnız normalizasyon.
 - Başlıktan model/konfigürasyon çıkarmak için model çağrısı: kapsam dışı ve doğrulanamaz.
+
+## Güncelleme (13 Aralık 2026): GTIN çelişki kuralı ve kapsamlı üretim yazımı
+- **GTIN biçim doğrulaması ≠ ürün kimliği doğrulaması.** Geçerli biçimli (kontrol basamağı, kısıtlı önek dışı) ortak GTIN yalnız
+  bir kanıttır. Ortak GTIN marka, başlıkla doğrulanmış model kodu, konfigürasyon ekseni, varyant (beden etiketi/renk) ya da
+  ana ürün–aksesuar kanıtıyla ÇELİŞİYORSA `compare` `conflicting_evidence` döner (`same_variant` ÜRETİLMEZ; neden listesi
+  `gtin_format_valid_not_identity_proof` + çelişkiler). GTIN-14 paket göstergesi (koli) ortaksa `uncertain`.
+- **Üretim yazımı genel kilit değil:** `python -m resolve.model_identity_run apply --confirm --allow-production --limit N`
+  en fazla 50 kaynak ürün; yalnız `source_product_identity`ye yazar (product/offer/GTIN/MPN/marka değişmez). Kaynak teklif →
+  ürün bağı (`offer(merchant, external_id)` → `product.source_offer_id`) doğrulanamayan ürün yazılmaz. Önceki kayda göre eksik
+  (varyant/eksen/GTIN azalmış ya da başlıkla doğrulanmış model kodu kaybolmuş) yeni kayıt önceki kaydı EZMEZ (`--accept-shrink`
+  ile insan onayı). `undo --allow-production` en fazla 50 satır siler, yalnız o kaynak ve sürüm.
