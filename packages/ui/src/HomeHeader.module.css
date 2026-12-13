@@ -1119,3 +1119,23 @@
     display: none;
   }
 }
+
+/* Karar 0300: mobil sohbet cubugu 56px; kuculen dugmelerde dokunma alani 44px kalir. */
+@media (max-width: 639.98px) {
+  .header[data-variant="chat"],
+  .header[data-variant="chat"][data-width] {
+    --chat-bar-height: 56px;
+  }
+
+  .header[data-variant="chat"] .menuButton,
+  .header[data-variant="chat"] .chatAvatar {
+    position: relative;
+  }
+
+  .header[data-variant="chat"] .menuButton::before,
+  .header[data-variant="chat"] .chatAvatar::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+  }
+}

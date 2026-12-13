@@ -43,6 +43,7 @@ export function WebGridItem({
   }, [imageUrl]);
   return (
     <li
+      data-result-card=""
       className={[className, styles.webItem, imageUrl && !broken ? "" : styles.webItemCompact]
         .filter(Boolean)
         .join(" ")}

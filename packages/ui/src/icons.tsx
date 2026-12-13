@@ -85,6 +85,15 @@ export function ArrowUpIcon(props: IconProps) {
   );
 }
 
+/** Metni kopyala. */
+export function CopyIcon(props: IconProps) {
+  return (
+    <Svg {...props} defaultSize={20}>
+      <path d="M9 9h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2ZM5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+    </Svg>
+  );
+}
+
 /** Geri bildirim: begendim (cizgili basparmak; dolgu yok, durum `aria-pressed` ile). */
 export function ThumbUpIcon(props: IconProps) {
   return (

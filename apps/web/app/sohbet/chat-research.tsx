@@ -112,7 +112,9 @@ function ReportView({ run, report }: { run: ResearchRunView; report: Report }) {
           <ResearchSteps queries={run.steps.queries} sources={run.steps.sources} />
         </details>
       ) : null}
-      <ReportText report={report} />
+      <div className={styles.copySource} data-copy-source="">
+        <ReportText report={report} />
+      </div>
       {rows.length > 0 ? (
         <section className={styles.researchSection} aria-label={RESEARCH_COPY.table}>
           <h4 className={styles.researchHeading}>{RESEARCH_COPY.table}</h4>

@@ -66,3 +66,10 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* Karar 0300: mobil sohbet kart boslugu 12px. */
+@media (max-width: 639.98px) {
+  .chat {
+    --masonry-gap: 12px;
+  }
+}

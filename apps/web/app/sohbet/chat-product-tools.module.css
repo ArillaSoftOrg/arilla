@@ -307,3 +307,22 @@
 .editFilters {
   margin-inline-start: calc(-1 * var(--space-3));
 }
+
+/* Karar 0300: mobilde kart ikonlari daha kucuk gorunur; dokunma alani 44px kalir. */
+@media (max-width: 639.98px) {
+  :global(main[data-chrome="chat"]) .cardActions .iconButton {
+    min-width: 32px;
+    min-height: 32px;
+    width: 32px;
+    height: 32px;
+  }
+
+  :global(main[data-chrome="chat"]) .cardActions .iconButton::after {
+    inset: -6px;
+  }
+
+  :global(main[data-chrome="chat"]) .cardActions .iconButton svg {
+    width: 17px;
+    height: 17px;
+  }
+}

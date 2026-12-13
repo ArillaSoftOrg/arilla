@@ -4,6 +4,7 @@ import { ThumbDownIcon, ThumbUpIcon } from "@arilla/ui";
 import { useState, useTransition } from "react";
 import { submitExplanationFeedbackAction } from "./actions.ts";
 import { CHAT_COPY } from "./chat-copy.ts";
+import { ChatCopyButton } from "./chat-copy-button.tsx";
 import styles from "./sohbet.module.css";
 
 const REASONS: { code: "inaccurate" | "unclear" | "irrelevant" | "other"; label: string }[] = [
@@ -89,6 +90,7 @@ export function ExplanationFeedback({
         >
           <ThumbDownIcon />
         </button>
+        <ChatCopyButton />
       </div>
       {value === false ? (
         <fieldset className={styles.explainReasons}>

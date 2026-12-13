@@ -98,6 +98,7 @@ export async function ConversationView({
       imageEnabled={imageEnabled}
       imageConsent={imageConsent}
       question={question}
+      questionMessage={question ? (last?.content ?? "") : ""}
       // Soru metni zaten mesajda: kart başlığı yinelenmez.
       questionRepeats={
         last?.content === question?.title ||

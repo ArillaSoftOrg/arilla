@@ -1,5 +1,7 @@
 /** Önizlemede tamamen görünen kart sayısı (karar 0282). */
 export const PREVIEW_VISIBLE_COUNT = 9;
+/** Telefonda (iki sütun) tamamen görünen kart sayısı (karar 0300). */
+export const PREVIEW_VISIBLE_COUNT_MOBILE = 6;
 
 export interface PreviewBox {
   top: number;
