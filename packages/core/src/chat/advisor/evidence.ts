@@ -62,9 +62,17 @@ export interface ProductEvidence {
 
 export type EvidenceTier = "rich" | "partial" | "title_only";
 
+/** Kullanıcının GÖRDÜĞÜ tüm listenin (adaylar dahil) sunucu hesaplı özeti: aralık iddiası buna karşı doğrulanır. */
+export interface ShownStats {
+  count: number;
+  minPriceTry: number | null;
+  maxPriceTry: number | null;
+}
+
 export interface EvidenceContext {
   items: ProductEvidence[];
   tier: EvidenceTier;
+  shown?: ShownStats;
 }
 
 export interface Enrichment {
@@ -221,7 +229,15 @@ export function buildEvidence(
       flags,
     };
   });
-  return { items: out, tier: evidenceTier(out) };
+  const shownPrices = items
+    .map((item) => item.minPrice)
+    .filter((price): price is number => price !== null && price > 0);
+  const shown: ShownStats = {
+    count: items.length,
+    minPriceTry: shownPrices.length > 0 ? Math.round(Math.min(...shownPrices)) : null,
+    maxPriceTry: shownPrices.length > 0 ? Math.round(Math.max(...shownPrices)) : null,
+  };
+  return { items: out, tier: evidenceTier(out), shown };
 }
 
 /** Bir kanıt adresinin (ref) metni; geçersiz adres için `null`. */

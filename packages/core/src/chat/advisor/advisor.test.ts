@@ -290,7 +290,7 @@ describe("evidence-claim validator", () => {
         pick({
           item: "p3",
           label: "Bütçe dostu",
-          reason: "En düşük fiyatlı seçenek: 25000 TL.",
+          reason: "Fiyatı 25000 TL.",
           evidence: [{ ref: "price", quote: "25000" }],
         }),
       ]),
@@ -495,6 +495,31 @@ describe("evidence-claim validator", () => {
         rich,
         { maxPicks: 4 },
       ).view,
+    ).toBeNull();
+  });
+
+  it("rejects set-wide superlatives and exclusivity claims, and verifies ranges against the shown list", () => {
+    const ctx = { ...rich, shown: { count: 34, minPriceTry: 430, maxPriceTry: 5000 } };
+    const superlative = pick({
+      item: "p4",
+      reason: "55000 TL ile adaylar arasındaki en uygun fiyatlı seçenek.",
+      evidence: [{ ref: "price", quote: "55000" }],
+    });
+    expect(validateAdvisor(out([superlative]), ctx, { maxPicks: 4 }).view).toBeNull();
+    const only = pick({
+      item: "p4",
+      reason: "Bu, 8 GB bellekli tek aday.",
+      evidence: [{ ref: "title", quote: "8GB" }],
+    });
+    expect(validateAdvisor(out([only]), ctx, { maxPicks: 4 }).view).toBeNull();
+    const range = "34 ürün yaklaşık 430 TL ile 5000 TL arasında.";
+    expect(
+      validateAdvisor(out([pick({})], { summary: range }), ctx, { maxPicks: 4 }).view?.summary,
+    ).toBe(range);
+    expect(
+      validateAdvisor(out([pick({})], { summary: "34 ürün 400 TL ile 5100 TL arasında." }), ctx, {
+        maxPicks: 4,
+      }).view?.summary,
     ).toBeNull();
   });
 });

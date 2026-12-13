@@ -132,6 +132,10 @@ const RISK_TERMS: ReadonlyArray<readonly [string, RegExp]> = [
   ["authentic", /orijinal\w*|sertifikal\w*|resmi distribut\w*/],
   ["compat", /uyumlu\w*|uyar\b/],
   ["material", /pamuk\w*|polyester\w*|deri\b|suni deri|celik\b|ahsap\w*|plastik\w*|kumas\w*/],
+  [
+    "scope_superlative",
+    /\ben (?:uygun|ucuz|ekonomik|yuksek|dusuk|pahali|iyi|guclu|buyuk|kucuk|hafif|ince)\b|\btek (?:aday|urun|secenek|model)\w*|\blistedeki en\b|\badaylar arasinda\b|\bsadece bu\b|\byalniz(?:ca)? bu\b/,
+  ],
   ["longlasting_scent", /koku\w* (?:kalic|uzun)\w*|kalicilik\w*/],
 ];
 
@@ -402,11 +406,19 @@ export function validateAdvisor(
   );
   // Küme olguları: ürün sayısı, fiyatlı ürün sayısı, en düşük/yüksek fiyat ve bunların 1.000 TL'ye
   // yuvarlanmış (aşağı/yukarı/yakın) biçimleri ("yaklaşık 10.000 ile 25.000 TL arasında").
-  const extremes = prices.length > 0 ? [Math.min(...prices), Math.max(...prices)] : [];
+  const shownExtremes = [context.shown?.minPriceTry, context.shown?.maxPriceTry].filter(
+    (price): price is number => typeof price === "number",
+  );
+  const extremes = [
+    ...(prices.length > 0 ? [Math.min(...prices), Math.max(...prices)] : []),
+    ...shownExtremes,
+  ];
   const setNumbers = [
     String(context.items.length),
     String(priced),
+    ...(context.shown ? [String(context.shown.count)] : []),
     ...extremes.flatMap((p) => [
+      String(Math.round(p)),
       String(Math.floor(p / 1000) * 1000),
       String(Math.ceil(p / 1000) * 1000),
       String(Math.round(p / 1000) * 1000),

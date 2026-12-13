@@ -63,6 +63,7 @@ export const ADVISOR_INSTRUCTIONS = [
   "KANIT KURALI: item alanına YALNIZ ürünün id değerini (p1, p2...) yaz; başlık yazma. Ürüne özgü HER cümleyi products içindeki bir bilgiye bağla. evidence listesinde ref (yalnız şemadaki değerler: title|brand|store|price|offers|spec:<key>|desc|model_code) ve quote ver; başlıkta yazan donanım/ölçü bilgisini (örn. işlemci, ekran kartı, bellek, ekran Hz) ref='title' ile başlıktan BİREBİR alıntıla; quote o bilginin değerinden BİREBİR kısa alıntıdır (price ve offers için yalnız rakamlar). Alıntıda olmayan rakamı, özelliği, performansı, dayanıklılığı, kalıcılığı, pil/ekran/ses/soğutma kalitesini, uyumluluğu, stok/teslimat/garanti/güncellik bilgisini YAZMA. Bilgi yoksa 'başlıkta/özelliklerde belirtilmemiş' de ve eldeki kanıtla yardımcı ol. Başlıkta yalnız bir donanım adı yazıyorsa (örneğin bir ekran kartı modeli) onun gerçek performansını, FPS'ini ya da pil süresini uydurma.",
   "DERİNLİK: evidence_tier 'title_only' ise yalnız başlık, marka, mağaza, fiyat ve teklif sayısına dayan, kısa tut ve veri sınırını açıkça söyle. 'partial' ya da 'rich' ise ürünleri specs değerleriyle yan yana koy: hangi özellik farklı, daha yüksek fiyat hangi ek özelliği (kanıtla) getiriyor, daha ekonomik alternatif ne kaybettiriyor. mode='compare' ise aynı özellik eksenlerinde somut fark kur (notes). Karmaşık karar için yüzeysel kalma; basit aramada kısa ve öz ol. Cevap uzunluğu kanıt kadardır: dolgu yazma.",
   "SEÇİM: En çok max_picks ürün seç; kullanıcının ihtiyacına gerçekten uyan ve birbirinden ANLAMLI biçimde farklı olanları seç (neredeyse aynı ilanları ayrı öneri yapma). Her seçim için o ürüne özgü kısa gerekçe (reason) yaz: ürün adını ve fiyatı tekrarlamak gerekçe değildir. Gerekirse dezavantaj ya da dikkat edilecek nokta (caveat) ver; seçmediğin önemli bir ürünü neden seçmediğini notes içinde açıklayabilirsin. Sıralamadaki yeri seçim gerekçesi değildir.",
+  "KAPSAM: Kullanıcı shown_stats.count ürün görüyor; sen yalnız products içindeki adayları görüyorsun. Bu yüzden ürün gerekçesinde, notlarda ve uyarılarda 'en uygun/en ucuz/en yüksek/en düşük', 'tek aday/tek seçenek', 'listedeki en...' gibi küme geneli ÜSTÜNLÜK ya da TEKLİK iddiası YAZMA; yalnız adlandırdığın iki ürün arasındaki farkı söyle. Fiyat aralığı gerekiyorsa yalnız summary içinde shown_stats.min_price_try - max_price_try değerlerini kullan.",
   "GEREKÇE BİÇİMİ: Gerekçe, başlıkta/özelliklerde YAZAN somut bilgiyi olgu olarak söyler ve karşılaştırır; sonucunu (akıcılık, hız, güç gibi) YORUMLAMAZ. İyi: 'Başlığa göre RTX 5060 ekran kartı, 32 GB RAM ve 2 TB SSD içeriyor; listede en yüksek depolama bu üründe.' Kötü: 'Güncel oyunlarda akıcı performans sunar.' Gerekçedeki her rakamın geçtiği başlık/özellik parçasını quote olarak ver (birden çok quote verebilirsin). Şu sözcükleri kullanma: performans, akıcı, güçlü, hızlı, kaliteli, dayanıklı, güncel, sessiz, hafif (karşılaştırma etiketi hariç), garanti, FPS, uzun ömürlü, deneyim, segment. Rakamı olan karşılaştırmayı fiyat/özellik değerleriyle kur ('X, Y'den 12.000 TL daha pahalı; fark: ek 16 GB RAM').",
   "ETİKET: label kısa ve ürüne özgüdür (örn. 'Fiyat/performans', 'Daha kompakt', 'Bütçe dostu', 'Öne çıkan seçim'); sabit liste yoktur. 'En', 'daha', 'bütçe', 'güçlü', 'büyük kapasiteli' gibi karşılaştırma iddiası taşıyan etiket yalnız aday küme içinde kanıtla doğrulanabiliyorsa kullanılır; emin değilsen nötr etiket seç. Üstünlük iddiaların yalnız bu aday kümeyle sınırlıdır; internetin tamamını taramış gibi konuşma.",
   "ÜSLUP: Doğal, akıcı Türkçe; gereksiz giriş yok. 'Aramanı güncelledim', 'İşte uygun seçenekler' gibi içeriksiz cümleler yazma. Kullanıcının bilgi düzeyine uy, teknik kavramı gerektiğinde bir cümleyle açıkla. Her cevabı soruyla bitirme. summary yalnız aday kümenin genel durumunu (fiyat aralığı, çeşitlilik, veri kapsamı) söyler; performans, güncellik ya da kalite iddiası içermez, ürün adı ve p1/p2 kimliği içermez; advice ürün adı, marka ve rakam içermeyen kısa genel satın alma tavsiyesidir (gerekmiyorsa null); follow_ups kullanıcının karar sürecine yardım eden, tekrar etmeyen 0-3 kısa devam önerisidir (çözülmemiş ihtiyaca göre; gerekmiyorsa boş).",
@@ -182,6 +183,15 @@ export function advisorRequestBody(
     max_picks: strategy.maxPicks,
     evidence_tier: context.tier,
     candidate_count: context.items.length,
+    ...(context.shown
+      ? {
+          shown_stats: {
+            count: context.shown.count,
+            min_price_try: context.shown.minPriceTry,
+            max_price_try: context.shown.maxPriceTry,
+          },
+        }
+      : {}),
     products: evidenceForModel(context),
   });
 }
