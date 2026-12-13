@@ -211,7 +211,6 @@ describe("evidence-claim validator", () => {
       pick({ item: "p9" }),
       pick({ evidence: [{ ref: "spec:ram_gb", quote: "64 GB" }] }),
       pick({ reason: "32 GB RAM ile hızlı." }),
-      pick({ reason: "p2 ile karşılaştırınca 16 GB RAM var." }),
       pick({ evidence: [] }),
     ];
     for (const bad of cases) {
@@ -379,5 +378,48 @@ describe("evidence-claim validator", () => {
   it("returns nothing when no part survives", () => {
     expect(validateAdvisor(out([]), rich, { maxPicks: 4 }).view).toBeNull();
     expect(validateAdvisor("x", rich, { maxPicks: 4 }).view).toBeNull();
+  });
+
+  it("accepts loosely written ids, humanizes internal ids in text and allows query-owned terms", () => {
+    const loose = validateAdvisor(
+      out([
+        pick({ item: "P1" }),
+        pick({
+          item: "2",
+          evidence: [{ ref: "spec:ram_gb", quote: "32 GB" }],
+          reason: "32 GB RAM ile daha geniş bellek.",
+        }),
+      ]),
+      rich,
+      { maxPicks: 4 },
+    );
+    expect(loose.view?.picks.map((p) => p.item)).toEqual(["p1", "p2"]);
+    const note = validateAdvisor(
+      out([pick({})], {
+        notes: [
+          {
+            text: "p1, p2'ye göre daha düşük fiyatlı: 30000 TL.",
+            evidence: [{ item: "p1", ref: "price", quote: "30000" }],
+          },
+        ],
+      }),
+      rich,
+      { maxPicks: 4 },
+    );
+    expect(note.view?.notes[0]).toContain("Acme X1");
+    expect(note.view?.notes[0]).not.toMatch(/\bp\d\b/);
+    // Özet kullanıcının kendi sözcüğünü (oyun performansı) taşıyabilir; sorguda olmayan risk sözcüğü reddedilir.
+    const summary =
+      "4 üründe oyun performansı arayanlar için fiyatlar 25000 TL ile 55000 TL arasında.";
+    expect(
+      validateAdvisor(out([pick({})], { summary }), rich, {
+        maxPicks: 4,
+        query: "oyun performansı yüksek laptop",
+      }).view?.summary,
+    ).toBe(summary);
+    expect(
+      validateAdvisor(out([pick({})], { summary }), rich, { maxPicks: 4, query: "laptop" }).view
+        ?.summary,
+    ).toBeNull();
   });
 });
