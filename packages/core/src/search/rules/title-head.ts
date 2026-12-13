@@ -43,7 +43,14 @@ const INCLUDED_PHRASE = "([a-z0-9]+[^a-z0-9]+){0,2}(dahil|dahildir|included)($|[
  */
 const KIT_LENS = "(makine|makina)[a-z]*[^a-z0-9]+(lens|objektif)[^a-z0-9]+(kit|kitli)($|[^a-z0-9])";
 
-const INCLUDED = `${INCLUDED_PHRASE}|${KIT_LENS}`;
+/**
+ * Karar 0295: kapasiteli cihaz basliginda "kutu icerigi ..." satis paketini anlatir, sondaki parcalar
+ * urun degildir. Kapasite sarti: "iPhone kutu icinden cikan sarj kablosu" aksesuar kalir.
+ */
+const BOX_CONTENTS =
+  "[0-9]+[^a-z0-9]*(gb|tb)([^a-z0-9]+[a-z0-9]+){0,4}[^a-z0-9]+kutu[^a-z0-9]+(icerigi|icinde[a-z]*)([^a-z0-9].*)?$";
+
+const INCLUDED = `${INCLUDED_PHRASE}|${KIT_LENS}|${BOX_CONTENTS}`;
 
 /**
  * Sifat bicimi silme deseni: govdeler uzundan kisaya (POSIX en uzun / JS ilk alternatif farki olmasin).

@@ -855,6 +855,8 @@ const TYPE_CLASSES: Record<string, string[]> = {
     "holder",
     "stand",
     "tripod",
+    "bag",
+    "camera_mount",
     "battery",
     "screen_part",
     "back_cover",
