@@ -1643,6 +1643,7 @@ a.tabActive:hover {
 
   /* Composer: kapsul, ~54px; uzun metinde buyur, sonra icinde kayar. */
   :global(main[data-chrome="chat"]) .composer {
+    border-color: var(--line);
     align-items: flex-end;
     margin-block-end: calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
     border-radius: 1.75rem;
@@ -1656,6 +1657,21 @@ a.tabActive:hover {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  :global(main[data-chrome="chat"]) .send {
+    position: relative;
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+    width: 2.25rem;
+    height: 2.25rem;
+    margin: 0.25rem;
+  }
+
+  :global(main[data-chrome="chat"]) .send::after {
+    content: "";
+    position: absolute;
+    inset: -5px;
   }
 
   :global(main[data-chrome="chat"]) .send svg {
@@ -1933,5 +1949,13 @@ a.tabActive:hover {
   to {
     max-block-size: none;
     overflow: visible;
+  }
+}
+
+/* Karar 0300: mobilde sade, ince kaydirma cubugu (yalniz sohbet kabugu). */
+@media (max-width: 639.98px) {
+  :global(html:has(main[data-chrome="chat"])) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
   }
 }

@@ -40,13 +40,38 @@ export function toggleSelection(
     : [...withoutAny, value];
 }
 
-/** Aynı aksiyona giden takip önerileri tek kez gösterilir (sıra korunur). */
+/** Aksiyonun amacı: aynı amaca giden öneriler tek sayılır (fiyatı düşür, bir süzgeci gevşet...). */
+function purposeOf(action: unknown): string | null {
+  if (typeof action !== "object" || action === null) return null;
+  const a = action as Record<string, unknown>;
+  switch (a.kind) {
+    case "set_price":
+      return "price_down";
+    case "set_sort":
+      return a.sort === "cheapest" ? "price_down" : `sort:${String(a.sort)}`;
+    case "remove_filter":
+      return `relax:${String(a.field)}`;
+    case "add_attribute":
+      return `attr:${String(a.key)}`;
+    case "compare":
+      return "compare";
+    default:
+      return null;
+  }
+}
+
+/** Aynı aksiyona ya da aynı amaca giden takip önerileri tek kez gösterilir (sıra korunur). */
 export function dedupeFollowUps<T extends { label: string; action: unknown }>(
   items: readonly T[],
 ): T[] {
   const seen = new Set<string>();
   return items.filter((item) => {
-    const keys = [`a:${JSON.stringify(item.action)}`, `l:${fold(item.label)}`];
+    const purpose = purposeOf(item.action);
+    const keys = [
+      `a:${JSON.stringify(item.action)}`,
+      `l:${fold(item.label)}`,
+      ...(purpose ? [`p:${purpose}`] : []),
+    ];
     if (keys.some((key) => seen.has(key))) return false;
     for (const key of keys) seen.add(key);
     return true;

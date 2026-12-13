@@ -115,3 +115,19 @@ describe("ChatQuestionDock", () => {
     expect(render(true, { mode: "multi" })).toContain('role="checkbox"');
   });
 });
+
+describe("dedupeFollowUps by purpose", () => {
+  it("collapses a price cap and a cheapest sort into one suggestion", () => {
+    const items = [
+      { label: "54.000 TL altını göster", action: { kind: "set_price", maxKurus: 1 } },
+      { label: "Daha uygun fiyatlıları göster", action: { kind: "set_sort", sort: "cheapest" } },
+      { label: "Rengi kaldır", action: { kind: "remove_filter", field: "colors" } },
+      { label: "Markayı kaldır", action: { kind: "remove_filter", field: "brand" } },
+    ];
+    expect(dedupeFollowUps(items).map((i) => i.label)).toEqual([
+      "54.000 TL altını göster",
+      "Rengi kaldır",
+      "Markayı kaldır",
+    ]);
+  });
+});
