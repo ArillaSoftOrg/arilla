@@ -58,6 +58,29 @@ export interface IntentNote {
   value: string;
 }
 
+/** `brand.name_norm` bicimi: katlanmis, yalniz harf/rakam ("Philips Avent" -> "philipsavent"). */
+function brandNorm(brand: string): string {
+  return foldTurkish(brand)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "");
+}
+
+/** Markasi bos ilanlar icin: baslikta dislanan marka sozcuk olarak geciyor mu. */
+function titleNamesBrand(title: string, brands: readonly string[]): boolean {
+  const words = ` ${foldTurkish(title)
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .join(" ")} `;
+  return brands.some((brand) => {
+    const name = foldTurkish(brand)
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter(Boolean)
+      .join(" ");
+    return name !== "" && words.includes(` ${name} `);
+  });
+}
+
 function excludeResolves(brand: string, lexicon: readonly LexiconEntry[]): boolean {
   const parsed = parseQueryText(`${brand} olmasın`, lexicon);
   return (parsed.filters.brand_exclude?.length ?? 0) > 0;
@@ -80,8 +103,9 @@ export function intentSearchText(intent: SearchIntent, lexicon?: readonly Lexico
 }
 
 export function intentNotes(intent: SearchIntent, lexicon: readonly LexiconEntry[]): IntentNote[] {
+  // Dislama sozlukten bagimsiz uygulanir (marka tablosu + baslik); not yalniz uygulanamayan icindir.
   return intent.excludeBrands
-    .filter((brand) => !excludeResolves(brand, lexicon))
+    .filter((brand) => brandNorm(brand) === "" && !excludeResolves(brand, lexicon))
     .map((value) => ({ kind: "brand_exclude_unresolved" as const, value }));
 }
 
@@ -112,6 +136,11 @@ export function intentToQueryObject(
   if (intent.priceMax !== null) filters.price_max = intent.priceMax * 100;
   if (intent.size && filters.size_norm === undefined) {
     filters.size_norm = foldTurkish(intent.size).trim().replace(/\s+/g, "-");
+  }
+  // Uretim sozlugunde marka kaydi olmayabilir: acik dislama sozluge bagli kalmadan filtre olur.
+  const excluded = intent.excludeBrands.map(brandNorm).filter((value) => value !== "");
+  if (excluded.length > 0) {
+    filters.brand_exclude = [...new Set([...(filters.brand_exclude ?? []), ...excluded])];
   }
   return { ...parsed, filters, sort: intentSortMode(intent) };
 }
@@ -293,8 +322,9 @@ export async function searchByIntent(
 
   let ranked = quality ? dedupeListings(outcome.items) : outcome.items;
   if (softWords.length > 0 && parsed.sort === "balanced") ranked = promoteSoft(ranked, softWords);
-  const kept = ranked.filter((item) => withinPrice(item.minPrice, intent));
-  const droppedForPrice = ranked.length - kept.length;
+  const allowed = ranked.filter((item) => !titleNamesBrand(item.title, intent.excludeBrands));
+  const kept = allowed.filter((item) => withinPrice(item.minPrice, intent));
+  const droppedForPrice = allowed.length - kept.length;
   const relaxed = new Set<Relaxation>(outcome.trace.relaxed);
   if (outcome.mode !== "results")
     for (const item of outcome.items) for (const r of item.match.relaxed) relaxed.add(r);
