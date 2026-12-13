@@ -22,6 +22,10 @@ const FIXTURE = join(
 
 const EXTRA = [
   "İPHONE 15 KILIF",
+  "D+New Laptop CPU Cooling Fan",
+  "N+ New CPU GPU Cooler",
+  "Well Made-CPU+ GPU Cooling Fan Set",
+  "iPhone 15+Kılıf",
   "Apple iPhone 15 + Kılıf Hediyeli",
   "Filtreli Fırçasız Kordonlu Süpürge",
   "Yeni yıl hediyesi kupa bardak seti",

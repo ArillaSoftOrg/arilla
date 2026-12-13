@@ -38,6 +38,27 @@ export const INTERNAL_FAN_CLAUSE: RuleClause = {
   match: `${B}((cpu|gpu)[^a-z0-9]+(cooling[^a-z0-9]+)?(fan|cooler)[a-z]*|cooling[^a-z0-9]+fan[a-z]*|fan[^a-z0-9]+for|blower)${E}`,
   unless: `${B}(stand[a-z]*|cooling[^a-z0-9]+pad|cooler[^a-z0-9]+pad|cooler[^a-z0-9]+base)${E}`,
 };
+/**
+ * Karar 0298: harici sogutucu aramasinda termal macun/ped, heatsink, bakir plaka, cikartma, sivi sogutma
+ * ve masaustu bilgisayar basligi. Stant/ayak sozu tasiyan baslik eslesmez.
+ */
+export const COOLING_PART_CLAUSE: RuleClause = {
+  match: `${B}(thermal[^a-z0-9]+(paste|grease|pad|compound|conductive)|termal[^a-z0-9]+(macun|ped)[a-z]*|heat[^a-z0-9]*sink[a-z]*|copper[^a-z0-9]+(sheet|tube|shim|plate)[a-z]*|sticker[a-z]*|decals?|water[^a-z0-9]+cool[a-z]*|sivi[^a-z0-9]+sogutma[a-z]*|(oyuncu|masaustu)[^a-z0-9]+bilgisayar[a-z]*)${E}`,
+  unless: `${B}(stand[a-z]*|bracket)${E}`,
+};
+export const COOLING_PART_ATOMS = [
+  "thermal",
+  "termal",
+  "heat",
+  "heatsinks?",
+  "copper",
+  "stickers?",
+  "decals?",
+  "water",
+  "sivi",
+  "bilgisayar",
+];
+
 /** On suzgec atomlari (`INTERNAL_FAN_CLAUSE` yalniz bunlardan birini tasiyan baslikta uyabilir). */
 export const INTERNAL_FAN_ATOMS = ["cpu", "gpu", "cooling", "fan", "blower"];
 

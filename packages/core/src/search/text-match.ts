@@ -563,7 +563,11 @@ export function accessoryHeadExpr(): SQL {
   const folded = foldedTitleExpr(sql`p.title`);
   return sql`regexp_replace(
     split_part(regexp_replace(
-      regexp_replace(${folded}, '[[:space:]]*[+][[:space:]]*', ' with ', 'g'),
+      regexp_replace(
+        regexp_replace(
+          regexp_replace(${folded}, '(^|[^a-z0-9])([a-z])[+]', '\\1\\2 ', 'g'),
+          'cpu[[:space:]]*[+][[:space:]]*gpu', 'cpu gpu', 'g'),
+        '[[:space:]]*[+][[:space:]]*', ' with ', 'g'),
       'compatible with (([a-z0-9]+[^a-z0-9]+){0,3}(iphone|ipad|phone|smartphone|apple))',
       'compatible for \\1', 'g'), ' with ', 1),
     '([a-z0-9]+ ){0,2}(hediyeli|hediye|hediyesi)( [a-z0-9]+){0,2}|(kilif|kablo|adaptor|sarj|aksesuar|koruyucu|tutucu|aski)(li|lu|siz|suz)($|[^a-z0-9])',

@@ -16,6 +16,8 @@ import { foldForMatch } from "../text-match.ts";
 import {
   anyClassClauses,
   B,
+  COOLING_PART_ATOMS,
+  COOLING_PART_CLAUSE,
   classAtoms,
   E,
   globalClauses,
@@ -213,7 +215,8 @@ function classify(
 }
 
 /** Kullanici dahili parcayi istiyor: fan ya da islemci/ekran karti sozu. */
-const WANTS_INTERNAL = /^(fan|fani|fanlar|fanlari|cpu|gpu|islemci|anakart|parca|parcasi|blower)$/;
+const WANTS_INTERNAL =
+  /^(fan|fani|fanlar|fanlari|cpu|gpu|islemci|anakart|parca|parcasi|blower|termal|thermal|macun|macunu|heatsink)$/;
 const INTERNAL_CLASSES: ReadonlySet<string> = new Set(["laptop_part", "cooler"]);
 const EXTERNAL_COOLER = /^(sogutucu[a-z]*|cooler|cooling)$/;
 
@@ -296,9 +299,9 @@ export function planQuery(
   // isteyene de (aksesuar kipinde bile) dahili fan ana urun sayilmaz.
   const wantsInternal = tokens.some((t) => WANTS_INTERNAL.test(t));
   if (head?.type.id === "laptop" && !wantsInternal && tokens.some((t) => EXTERNAL_COOLER.test(t))) {
-    demote.push(INTERNAL_FAN_CLAUSE);
-    ruleIds.push("builtin:laptop:internal_fan");
-    for (const a of INTERNAL_FAN_ATOMS) splitAtoms.add(a);
+    demote.push(INTERNAL_FAN_CLAUSE, COOLING_PART_CLAUSE);
+    ruleIds.push("builtin:laptop:internal_fan", "builtin:laptop:cooling_part");
+    for (const a of [...INTERNAL_FAN_ATOMS, ...COOLING_PART_ATOMS]) splitAtoms.add(a);
   }
   if (!accessoryMode && tokens.length > 0) {
     for (const rule of snapshot.rules) {

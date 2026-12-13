@@ -10,6 +10,12 @@
 import { foldForMatch } from "../text-match.ts";
 
 const PLUS = /[\s]*[+][\s]*/g;
+/**
+ * Karar 0298: tek harflik satici kodu ("D+New ...", "s+CPU ...", "N+ New ...") ve "CPU+GPU" kutu icerigi
+ * ayraci DEGILDIR; " with " kesmesinden once bosluga doner. "15+Kilif" bugunku gibi kesilir.
+ */
+const SELLER_PREFIX_PLUS = /(^|[^a-z0-9])([a-z])[+]/g;
+const CPU_PLUS_GPU = /cpu[\s]*[+][\s]*gpu/g;
 const GIFT_OR_ADJECTIVAL =
   /([a-z0-9]+ ){0,2}(hediyesi|hediyeli|hediye)( [a-z0-9]+){0,2}|(kilif|kablo|adaptor|sarj|aksesuar|koruyucu|tutucu|aski)(li|lu|siz|suz)($|[^a-z0-9])/g;
 /**
@@ -22,6 +28,8 @@ const COMPATIBLE_DEVICE =
 /** Katlanmis basligin asil adi (SQL `accessoryHeadExpr` ile ayni sonuc). */
 export function titleHead(title: string): string {
   const folded = foldForMatch(title)
+    .replace(SELLER_PREFIX_PLUS, "$1$2 ")
+    .replace(CPU_PLUS_GPU, "cpu gpu")
     .replace(PLUS, " with ")
     .replace(COMPATIBLE_DEVICE, "compatible for $1");
   const at = folded.indexOf(" with ");

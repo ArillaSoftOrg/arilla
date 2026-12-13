@@ -23,6 +23,9 @@ from typing import Any
 from curate.text import fold
 
 _PLUS = re.compile(r"\s*[+]\s*")
+# Karar 0298: tek harflik satici kodu ve "cpu+gpu" kutu icerigi ayraci degildir.
+_SELLER_PREFIX_PLUS = re.compile(r"(^|[^a-z0-9])([a-z])[+]")
+_CPU_PLUS_GPU = re.compile(r"cpu\s*[+]\s*gpu")
 # "compatible with <cihaz>" uyumluluk hedefidir, " with " kesmesine girmez (TS `COMPATIBLE_DEVICE`).
 _COMPATIBLE_DEVICE = re.compile(
     r"compatible with (([a-z0-9]+[^a-z0-9]+){0,3}(iphone|ipad|phone|smartphone|apple))"
@@ -54,7 +57,9 @@ TAG_CONFIDENCE: dict[str, int] = {
 
 def title_head(title: str) -> str:
     """TS `titleHead` / SQL `accessoryHeadExpr` karsiligi."""
-    folded = _COMPATIBLE_DEVICE.sub(r"compatible for \1", _PLUS.sub(" with ", fold(title)))
+    text = _SELLER_PREFIX_PLUS.sub(r"\1\2 ", fold(title))
+    text = _CPU_PLUS_GPU.sub("cpu gpu", text)
+    folded = _COMPATIBLE_DEVICE.sub(r"compatible for \1", _PLUS.sub(" with ", text))
     at = folded.find(" with ")
     head = folded if at == -1 else folded[:at]
     return _GIFT_OR_ADJECTIVAL.sub(" ", head)
