@@ -8,7 +8,7 @@ export function ComparisonTable({
   rows,
   compact = false,
 }: {
-  caption: string;
+  caption?: string;
   columns: readonly { key: number; header: ReactNode }[];
   rows: readonly { label: string; cells: readonly string[] }[];
   /** Sohbet içi: dar sütunlar. */
@@ -19,7 +19,7 @@ export function ComparisonTable({
       <table
         className={compact ? `${styles.comparison} ${styles.comparisonCompact}` : styles.comparison}
       >
-        <caption>{caption}</caption>
+        {caption ? <caption>{caption}</caption> : null}
         <thead>
           <tr>
             <th scope="col">Ürün</th>

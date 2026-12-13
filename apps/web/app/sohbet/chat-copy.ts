@@ -115,11 +115,9 @@ export const CHAT_COPY = {
   sellerVerified: "Doğrulanmış veri kaynağı",
   sellerVerifiedHelp:
     "Bu bilgi, doğrulanmış bir veri kaynağından geliyor. Ürün ya da satıcı kalitesi için güvence anlamına gelmez.",
-  answerBasisSuffix: "sekmesindeki ilk 8 ürüne göre yazıldı",
   answerProducts: "Cevabın dayandığı ürünler",
   // Görsel karşılaştırma (karar 0268, CHAT_COMPARE_SAFE).
   compareLabel: "Karşılaştırma",
-  compareCaption: "Başlık, fiyat ve mağaza bilgilerine göre",
   compareGap: (amount: string, percent: number) =>
     `Fiyat farkı: ${amount} (yüksek fiyata göre %${percent})`,
   compareSamePrice: "Fiyatlar aynı",
@@ -147,11 +145,6 @@ export const CHAT_COPY = {
   advisorAdviceLabel: "Karar verirken",
   advisorFollowUpsLabel: "Devam önerileri",
   advisorOpenProduct: "Ürünü aç",
-  advisorBasisTitleOnly:
-    "Başlık, fiyat ve mağaza bilgisine dayanır; teknik özellik kaydı olmayan ürünlerde değerlendirme sınırlıdır.",
-  advisorBasisRich: "Başlık, fiyat, mağaza ve kayıtlı ürün özelliklerine dayanır.",
-  advisorScope: (count: number) =>
-    `Değerlendirme yalnızca gösterilen ${count} ürünle sınırlıdır; tüm internet taranmadı.`,
   // Plan F5 (karar 0247): tur akışında niyet çıkarıldıktan sonraki aşama.
   stageSearching: "Aradığını anladım, katalogda arıyorum…",
   // Karar 0251: süreye bağlı bekleme adımları (sunucu ilerlemesi değil).
@@ -183,6 +176,11 @@ export function relaxationLabel(relaxation: string): string | null {
   if (relaxation === "color") return "Renk filtresini gevşettim.";
   if (relaxation === "size") return "Beden/depolama filtresini gevşettim.";
   return null;
+}
+
+/** Karşılaştırma notlarından sabit kapsam cümlesini eler; ürüne özgü uyarılar kalır. */
+export function visibleCompareNotes(notes: readonly string[]): string[] {
+  return notes.filter((note) => !/^İncelenen \d+ sonuç içinde, yalnızca /.test(note));
 }
 
 export type ChatErrorKind =

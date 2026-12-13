@@ -408,8 +408,6 @@ a.tabActive:hover {
 .advisor {
   display: grid;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-inline-start: 3px solid var(--line-strong);
   color: var(--ink);
   font-size: var(--text-body);
   line-height: var(--line-height-normal);

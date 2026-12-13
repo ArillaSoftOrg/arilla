@@ -70,8 +70,6 @@ export function ChatAnalysisBlock({
       </p>
     );
   }
-  const basis =
-    advisor.tier === "title_only" ? CHAT_COPY.advisorBasisTitleOnly : CHAT_COPY.advisorBasisRich;
   return (
     <section className={styles.advisor} aria-label={CHAT_COPY.analysisLabel}>
       {advisor.summary ? <ChatMarkdown text={advisor.summary} /> : null}
@@ -105,9 +103,6 @@ export function ChatAnalysisBlock({
         </div>
       ) : null}
       {advisor.advice ? <ChatMarkdown text={advisor.advice} /> : null}
-      <p className={styles.resultsNote}>
-        {basis} {CHAT_COPY.advisorScope(advisor.scope)}
-      </p>
       {advisor.followUps.length > 0 ? (
         <ul className={styles.followUpList} aria-label={CHAT_COPY.advisorFollowUpsLabel}>
           {advisor.followUps.map((text) => (

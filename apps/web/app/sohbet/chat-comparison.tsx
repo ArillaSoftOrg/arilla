@@ -59,7 +59,6 @@ export function ChatComparisonDetails({
       </p>
       <ComparisonTable
         compact
-        caption={CHAT_COPY.compareCaption}
         columns={products.map((product) => ({
           key: product.productId,
           header: <a href={`/urun/${product.slug}`}>{product.title}</a>,

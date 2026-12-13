@@ -16,7 +16,7 @@ import { ChatMarkdown } from "./chat-markdown.tsx";
 import { ChatResearch } from "./chat-research.tsx";
 import { ChatResults } from "./chat-results.tsx";
 import { ChatPendingRow, ChatUserRow } from "./chat-shell-parts.tsx";
-import { answerBasisLabel, type ChatSortKey, parseSortKey } from "./chat-sort.ts";
+import { type ChatSortKey, parseSortKey } from "./chat-sort.ts";
 import { ResultTabs } from "./chat-tabs.tsx";
 import styles from "./sohbet.module.css";
 
@@ -62,13 +62,6 @@ function questionsEarlier(messages: readonly ChatMessageView[], seq: number): st
     .reverse()
     .slice(0, COMPARISON_HISTORY);
 }
-
-const TAB_COPY = {
-  selected: CHAT_COPY.tabSelected,
-  deals: CHAT_COPY.tabDeals,
-  matches: CHAT_COPY.tabMatches,
-  v2: [CHAT_COPY.tabSelectedV2, CHAT_COPY.tabLowestPrice, CHAT_COPY.tabBestMatch],
-} as const satisfies Parameters<typeof answerBasisLabel>[2];
 
 /**
  * Sunucuda çizilen konuşma geçmişi: kullanıcı sağda, asistan solda, arama
@@ -167,12 +160,6 @@ export function ChatThread({
               message.seq < lastSeq &&
               answeredQuestionText(message.content, message.question?.title) ? (
                 <ChatMarkdown text={message.question?.title ?? ""} />
-              ) : null}
-              {message.kind === "notice" && message.answerTab ? (
-                <p className={styles.resultsNote}>
-                  {answerBasisLabel(message.answerTab, uxV2, TAB_COPY)}{" "}
-                  {CHAT_COPY.answerBasisSuffix}
-                </p>
               ) : null}
               {answerCards && message.kind === "notice" && message.answerRefs ? (
                 <Suspense fallback={null}>

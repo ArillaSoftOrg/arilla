@@ -45,13 +45,3 @@ export function sortModeFor(key: ChatSortKey, uxV2 = false): SortMode {
 export function araSortParam(key: ChatSortKey): "best_deal" | null {
   return key === "firsat" ? "best_deal" : null;
 }
-
-/** Karar 0211: sonuç cevabının dayandığı sekmenin adı (v2 adları / mevcut adlar). */
-export function answerBasisLabel(
-  key: ChatSortKey,
-  uxV2: boolean,
-  copy: { selected: string; deals: string; matches: string; v2: [string, string, string] },
-): string {
-  if (uxV2) return key === "firsat" ? copy.v2[1] : key === "eslesme" ? copy.v2[2] : copy.v2[0];
-  return key === "firsat" ? copy.deals : key === "eslesme" ? copy.matches : copy.selected;
-}

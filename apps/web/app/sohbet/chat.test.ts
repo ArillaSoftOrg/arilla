@@ -2,7 +2,13 @@ import type { ChatMessageView, SearchIntent } from "@arilla/core";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { CHAT_COPY, CHAT_ERROR_COPY, errorKindForStatus, relaxationLabel } from "./chat-copy.ts";
+import {
+  CHAT_COPY,
+  CHAT_ERROR_COPY,
+  errorKindForStatus,
+  relaxationLabel,
+  visibleCompareNotes,
+} from "./chat-copy.ts";
 import { ChatResultGrid, fullResultsHref } from "./chat-results.tsx";
 import { ChatThread } from "./chat-thread.tsx";
 
@@ -39,6 +45,13 @@ const COMPOSER_STAYS_OPEN = new Set([
 ]);
 
 describe("chat copy (CLAUDE.md dil kuralları)", () => {
+  it("drops the fixed comparison scope note, keeps product-specific ones", () => {
+    const outlet = "Başlığında outlet yazan ürünler karşılaştırmaya alınmadı.";
+    const scope =
+      "İncelenen 8 sonuç içinde, yalnızca ürün başlığı ve fiyat bilgisine göre; başlıklarda yer almayan özellikler değerlendirilmedi.";
+    expect(visibleCompareNotes([outlet, scope])).toEqual([outlet]);
+  });
+
   it("never surfaces internal query processing, keeps real filter relaxations", () => {
     for (const code of ["category", "typo", "alias", "token:10", "token:000"]) {
       expect(relaxationLabel(code)).toBeNull();

@@ -983,7 +983,6 @@ Kaynak: `chat-copy.ts` ve `packages/core/src/chat/safe-compare.ts` (açıklama p
 | Anahtar | Metin |
 | --- | --- |
 | `chat.compare_label` | Karşılaştırma |
-| `chat.compare_caption` | Başlık, fiyat ve mağaza bilgilerine göre |
 | `chat.compare_gap` | Fiyat farkı: {tutar} (yüksek fiyata göre %{yüzde}) |
 | `chat.compare_same_price` | Fiyatlar aynı |
 | `chat.compare_gap_unknown` | Fiyat farkı hesaplanamadı; en az bir ürünün fiyatı yok. |
@@ -1005,15 +1004,12 @@ sabit metinlerdir.
 | --- | --- |
 | `chat.analysis_label` | Asistanın değerlendirmesi |
 | `chat.analysis_pending` | Sonuçları değerlendiriyorum… |
-| `chat.analysis_basis` | (kaldırıldı; karar 0302: aşağıdaki `chat.advisor_basis_*`) |
+| `chat.analysis_basis` | (kaldırıldı) |
 | `chat.advisor_picks_label` | Öne çıkanlar |
 | `chat.advisor_notes_label` | Farklar ve fiyat |
 | `chat.advisor_advice_label` | Karar verirken |
 | `chat.advisor_followups_label` | Devam önerileri |
 | `chat.advisor_open_product` | Ürünü aç |
-| `chat.advisor_basis_title_only` | Başlık, fiyat ve mağaza bilgisine dayanır; teknik özellik kaydı olmayan ürünlerde değerlendirme sınırlıdır. |
-| `chat.advisor_basis_rich` | Başlık, fiyat, mağaza ve kayıtlı ürün özelliklerine dayanır. |
-| `chat.advisor_scope` | Değerlendirme yalnızca gösterilen {n} ürünle sınırlıdır; tüm internet taranmadı. |
 
 ## Sohbet turu aşama satırı (karar 0247, `CHAT_SSE=on`)
 
