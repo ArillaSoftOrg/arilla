@@ -14,6 +14,7 @@ import { getDatabase } from "@arilla/db";
 import { Container, EmptyState, Section } from "@arilla/ui";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { parseChatUnavailable } from "./chat-unavailable.ts";
 import { COMING_SOON_COPY } from "./coming-soon-copy.ts";
 import { ComingSoonLanding } from "./coming-soon-landing.tsx";
 import { toDiscoveryItems } from "./discovery-adapter.ts";
@@ -64,7 +65,11 @@ export async function generateMetadata({
 } = {}): Promise<Metadata> {
   if (isProductOpen()) {
     // Karar 0204: `/?s=` (özel konuşma) ve `/?q=` (arama turu) dizinlenmez; kanonik adres her zaman `/`.
-    if (isPrivateHomeMode(homeMode(await searchParams, isChatDiscoveryEnabled()))) {
+    const metaParams = await searchParams;
+    if (
+      isPrivateHomeMode(homeMode(metaParams, isChatDiscoveryEnabled())) ||
+      parseChatUnavailable(metaParams)
+    ) {
       return {
         title: "Sohbet",
         robots: { index: false, follow: false },
@@ -264,6 +269,7 @@ export default async function HomePage({
             imageConsent={imageConsent}
             imageVariantSeed={imageVariantSeed}
             searchClassName={styles.searchScreen}
+            notice={parseChatUnavailable(params)}
           />
         </Section>
 

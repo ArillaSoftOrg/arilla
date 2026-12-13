@@ -224,7 +224,7 @@ export const CHAT_ERROR_COPY: Record<ChatErrorKind, ChatErrorCopy> = {
   rate_limited: {
     message:
       "Şimdilik sohbet mesajı sınırına ulaştın. Aramayı doğrudan yapabilirsin; sınırın yenilenince sohbete devam edebilirsin.",
-    retry: false,
+    retry: true,
     searchDirectly: true,
     newChat: false,
   },

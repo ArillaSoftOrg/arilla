@@ -106,6 +106,30 @@ export function chatMessageLimits(env: Env = process.env): WindowLimits {
   return { ...QUOTA_POLICY.chat_message, hour: chatTurnsPerHour(env) };
 }
 
+/** Karar 0299: test hesabinin gunluk tavani bunu asamaz. */
+export const CHAT_TEST_QUOTA_MAX_DAILY = 200;
+
+/**
+ * Karar 0299: yetkili test hesabi icin SINIRLI ek sohbet hakki. `CHAT_TEST_QUOTA_USERS` (virgulle
+ * ayrilmis kimlikler; `*` kabul edilmez) VE `CHAT_TEST_QUOTA_DAILY` (genel gunluk sinirdan buyuk
+ * tam sayi) birlikte gecerliyse o kimlik icin pencereler, aksi halde `null` (genel sinir gecerli).
+ * Genel sinirlar degismez, sayaclar ortaktir ve sifirlanmaz.
+ */
+export function chatTestQuotaLimits(userId: number, env: Env = process.env): WindowLimits | null {
+  const users = (env.CHAT_TEST_QUOTA_USERS ?? "").split(",").map((part) => part.trim());
+  if (!users.includes(String(userId))) return null;
+  const raw = env.CHAT_TEST_QUOTA_DAILY?.trim() ?? "";
+  if (!/^\d+$/.test(raw)) return null;
+  const day = Math.min(Number(raw), CHAT_TEST_QUOTA_MAX_DAILY);
+  if (day <= QUOTA_POLICY.chat_message.day) return null;
+  return {
+    hour: Math.max(chatTurnsPerHour(env), Math.min(day, 60)),
+    day,
+    week: day * 5,
+    month: day * 15,
+  };
+}
+
 /**
  * Kullanici basina MODEL CAGIRAN tur sayisi (`runTurnAction` tekrar dongusu siniri).
  * Normalde bir mesaj bir tur (saatte `chatTurnsPerHour`); saat tavani bunun 3 kati,

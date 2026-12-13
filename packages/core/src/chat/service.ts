@@ -32,6 +32,7 @@ import {
 } from "../eval/model-errors.ts";
 import type { LlmCall, LlmErrorCode } from "../llm/client.ts";
 import { llmCallCostMicros } from "../llm/pricing.ts";
+import type { QuotaWindow } from "../quota/policy.ts";
 import {
   type ProviderBudgetHooks,
   type ProviderBudgetReservation,
@@ -89,6 +90,7 @@ import {
   CHAT_RETENTION_DAYS,
   CHAT_TURN_OPERATION,
   chatMessageLimits,
+  chatTestQuotaLimits,
   chatTurnRunLimits,
   chatTurnsPerHour,
   isChatAnswerEnabled,
@@ -396,7 +398,7 @@ export function isUuid(value: string): boolean {
 export type CreateConversationResult =
   | { status: "created"; conversationId: string }
   | { status: "invalid_input" }
-  | { status: "rate_limited" };
+  | { status: "rate_limited"; window?: QuotaWindow };
 
 export type SubmitMessageResult =
   | { status: "queued"; seq: number }
@@ -445,24 +447,38 @@ export interface ChatQuotaOptions {
  * saatlik sayimina duser: sohbet kesilmez, tavan yine uygulanir.
  * `consumed`: yazma basarisiz olursa geri verilecek bir Redis harcamasi var mi.
  */
+const rateLimited = (window: QuotaWindow | undefined) =>
+  window === undefined
+    ? { status: "rate_limited" as const }
+    : { status: "rate_limited" as const, window };
+
 async function consumeChatMessageQuota(
   db: Executor,
   userId: number,
   options: ChatQuotaOptions,
-): Promise<{ allowed: boolean; consumed: boolean }> {
+): Promise<{ allowed: boolean; consumed: boolean; window?: QuotaWindow }> {
   try {
-    const result = await (options.consume ?? consumeQuota)({
-      pool: "chat_message",
-      subject: `user:${userId}`,
-      limits: chatMessageLimits(),
-    });
-    return { allowed: result.allowed, consumed: result.allowed };
+    const consume = options.consume ?? consumeQuota;
+    const request = { pool: "chat_message" as const, subject: `user:${userId}` };
+    let result = await consume({ ...request, limits: chatMessageLimits() });
+    const testLimits = result.allowed ? null : chatTestQuotaLimits(userId);
+    if (testLimits) {
+      const blocked = result.allowed ? undefined : result.window;
+      result = await consume({ ...request, limits: testLimits });
+      // Genel sinirin ustundeki her kullanim kayda gecer (karar 0299).
+      if (result.allowed) {
+        console.info(`[chat] test quota override user=${userId} general_window=${blocked}`);
+      }
+    }
+    if (!result.allowed) return { allowed: false, consumed: false, window: result.window };
+    return { allowed: true, consumed: true };
   } catch (error) {
     if (!isRedisUnavailableError(error)) throw error;
     console.error("[chat] message quota store unavailable; hourly db cap applies");
     return {
       allowed: (await recentUserMessageCount(db, userId)) < chatTurnsPerHour(),
       consumed: false,
+      window: "hour",
     };
   }
 }
@@ -542,7 +558,7 @@ export async function createConversation(
       if (existing) return { status: "created", conversationId: existing };
     }
     const quota = await consumeChatMessageQuota(executor, input.userId, quotaOptions);
-    if (!quota.allowed) return { status: "rate_limited" };
+    if (!quota.allowed) return rateLimited(quota.window);
     try {
       return await insertConversation(db, input, text, requestKey, attachment, executor);
     } catch (error) {
