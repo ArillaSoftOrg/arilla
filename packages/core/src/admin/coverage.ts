@@ -159,6 +159,9 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
       // Karar 0293: kaynaktan bagimsiz kategori farkindalikli urun ozelligi; toplu is yazar, panel yok (CLI).
       "attribute_definition",
       "product_attribute",
+      // Karar 0296: marka kimligi (magaza marka kimligi -> kanonik marka, takma ad); CLI yazar, panel yok.
+      "source_brand",
+      "brand_alias",
     ],
     status: "visible",
     adminPaths: [
