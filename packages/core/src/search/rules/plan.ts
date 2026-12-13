@@ -21,6 +21,7 @@ import {
   classAtoms,
   E,
   globalClauses,
+  group,
   INTERNAL_FAN_ATOMS,
   INTERNAL_FAN_CLAUSE,
   mergeClauses,
@@ -228,6 +229,12 @@ export interface PlanOptions {
    * "telefon tutucu" icin telefon kilifi/cuzdan ana sonucun onune gecmez. Istenen sinif ve olumsuzlar haric.
    */
   demoteOtherClasses?: boolean;
+  /**
+   * Karar 0299 (`SEARCH_QUALITY_V2`): aksesuar kipinde (ornek "laptop cantasi") baslik BASI istenen sinif
+   * sozunu tasimiyorsa ("Huawei Matebook ... Notebook + Canta": sinif yalniz paket icerigi) asagi itilir
+   * (eleme degil). Basta sinif sozu varsa ("Laptop Backpack") dokunulmaz.
+   */
+  demoteBareDevice?: boolean;
 }
 
 function gate(atoms: ReadonlySet<string>): string | null {
@@ -307,6 +314,20 @@ export function planQuery(
     demote.push(INTERNAL_FAN_CLAUSE, COOLING_PART_CLAUSE);
     ruleIds.push("builtin:laptop:internal_fan", "builtin:laptop:cooling_part");
     for (const a of [...INTERNAL_FAN_ATOMS, ...COOLING_PART_ATOMS]) splitAtoms.add(a);
+  }
+  if (accessoryMode && options.demoteBareDevice && head && requested.length > 0 && !wantsInternal) {
+    const requestedAtoms = requested.flatMap((id) => {
+      const cls = classById.get(id);
+      return cls ? classAtoms(cls, true) : [];
+    });
+    const asked = group(requestedAtoms);
+    if (asked !== null) {
+      // Baslik basinda ("+" / "with" ten once) istenen sinif sozu yoksa urun cihazin ya da baska seyin
+      // kendisidir; sinif sozu yalniz paket/kutu icerigindedir ("Notebook + Canta"). Eleme degil, kademe.
+      demote.push({ match: "^", unless: `${B}${asked}${E}` });
+      ruleIds.push("quality:bare_device");
+      for (const a of requestedAtoms) splitAtoms.add(a);
+    }
   }
   if (accessoryMode && options.demoteOtherClasses && head && requested.length > 0) {
     for (const rule of snapshot.rules) {

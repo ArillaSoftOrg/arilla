@@ -136,7 +136,7 @@ export function surfaceAtom(surface: Pick<RuleSurface, "text" | "match">): strin
   return [...words, tail].join("[^a-z0-9]+");
 }
 
-function group(atoms: readonly string[]): string | null {
+export function group(atoms: readonly string[]): string | null {
   const unique = [...new Set(atoms)];
   return unique.length === 0 ? null : `(${unique.join("|")})`;
 }
