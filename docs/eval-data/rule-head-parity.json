@@ -1,8 +1,8 @@
 {
   "note": "uretilen dosya: packages/core/src/search/rules/parity-fixture.test.ts",
-  "strip": "([a-z0-9]+[^a-z0-9]+){0,2}(dahil|dahildir|included)($|[^a-z0-9])|(makine|makina)[a-z]*[^a-z0-9]+(lens|objektif)[^a-z0-9]+(kit|kitli)($|[^a-z0-9])|(aksesuar|objektif|adaptor|anakart|askilik|batarya|kartlik|mentese|pervane|braket|cuzdan|filtre|flakon|hortum|klavye|kordon|numune|sunger|tripot|tutucu|canta|firca|kablo|kapak|kayis|kilif|modul|torba|kutu|ortu|sise|ped)[a-z]*(li|lu|siz|suz)($|[^a-z0-9])",
+  "strip": "([a-z0-9]+[^a-z0-9]+){0,2}(dahil|dahildir|included)($|[^a-z0-9])|(makine|makina)[a-z]*[^a-z0-9]+(lens|objektif)[^a-z0-9]+(kit|kitli)($|[^a-z0-9])|[0-9]+[^a-z0-9]*(gb|tb)([^a-z0-9]+[a-z0-9]+){0,4}[^a-z0-9]+kutu[^a-z0-9]+(icerigi|icinde[a-z]*)([^a-z0-9].*)?$|(aksesuar|objektif|adaptor|anakart|askilik|batarya|kartlik|mentese|pervane|braket|cuzdan|filtre|flakon|hortum|klavye|kordon|numune|sunger|tripot|tutucu|canta|firca|kablo|kapak|kayis|kilif|modul|torba|kutu|ortu|sise|ped)[a-z]*(li|lu|siz|suz)($|[^a-z0-9])",
   "product_role": {
-    "strip": "([a-z0-9]+[^a-z0-9]+){0,2}(dahil|dahildir|included)($|[^a-z0-9])|(makine|makina)[a-z]*[^a-z0-9]+(lens|objektif)[^a-z0-9]+(kit|kitli)($|[^a-z0-9])|(aksesuar|objektif|adaptor|anakart|askilik|batarya|kartlik|mentese|pervane|braket|cuzdan|filtre|flakon|hortum|klavye|kordon|numune|sunger|tripot|tutucu|canta|firca|kablo|kapak|kayis|kilif|modul|torba|kutu|ortu|sise|ped)[a-z]*(li|lu|siz|suz)($|[^a-z0-9])",
+    "strip": "([a-z0-9]+[^a-z0-9]+){0,2}(dahil|dahildir|included)($|[^a-z0-9])|(makine|makina)[a-z]*[^a-z0-9]+(lens|objektif)[^a-z0-9]+(kit|kitli)($|[^a-z0-9])|[0-9]+[^a-z0-9]*(gb|tb)([^a-z0-9]+[a-z0-9]+){0,4}[^a-z0-9]+kutu[^a-z0-9]+(icerigi|icinde[a-z]*)([^a-z0-9].*)?$|(aksesuar|objektif|adaptor|anakart|askilik|batarya|kartlik|mentese|pervane|braket|cuzdan|filtre|flakon|hortum|klavye|kordon|numune|sunger|tripot|tutucu|canta|firca|kablo|kapak|kayis|kilif|modul|torba|kutu|ortu|sise|ped)[a-z]*(li|lu|siz|suz)($|[^a-z0-9])",
     "rules": [
       {
         "rule_id": "builtin:*:case",
@@ -119,6 +119,18 @@
             "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*|funda[a-z]*|kartlik[a-z]*|telefon[^a-z0-9]+arkasi|cuzdan[a-z]*)($|[^a-z0-9])"
           },
           {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])for[^a-z0-9]+(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*|funda[a-z]*|kartlik[a-z]*|telefon[^a-z0-9]+arkasi|cuzdan[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*|funda[a-z]*|kartlik[a-z]*|telefon[^a-z0-9]+arkasi|cuzdan[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,12}for[^a-z0-9]+(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)($|[^a-z0-9])"
+          },
+          {
+            "tag": "compat_type",
+            "match": "(^|[^a-z0-9])(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}(uyumlu[a-z]*|icin)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*|funda[a-z]*|kartlik[a-z]*|telefon[^a-z0-9]+arkasi|cuzdan[a-z]*)($|[^a-z0-9])"
+          },
+          {
             "tag": "compound",
             "match": "(^|[^a-z0-9])(telefon|smartphone|iphone|handy|mobiltelefon)[a-z]*(hulle)($|[^a-z0-9])"
           }
@@ -141,6 +153,14 @@
           {
             "tag": "pre_marker",
             "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(ekran[^a-z0-9]+koruyucu[a-z]*|ekran[^a-z0-9]+koruma|screen[^a-z0-9]+protector|screen[^a-z0-9]+protectors|temperli[^a-z0-9]+cam[^a-z0-9]+ekran|temperli[^a-z0-9]+cam[^a-z0-9]+koruyucu[a-z]*|tempered[^a-z0-9]+glass[^a-z0-9]+screen|tempered[^a-z0-9]+glass[^a-z0-9]+protector[a-z]*|panzerglas[a-z]*|displayschutz[a-z]*|schutzfolie[a-z]*|tempered[^a-z0-9]+glass|temperli[^a-z0-9]+cam|ekran[^a-z0-9]+filmi)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])for[^a-z0-9]+(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}(ekran[^a-z0-9]+koruyucu[a-z]*|ekran[^a-z0-9]+koruma|screen[^a-z0-9]+protector|screen[^a-z0-9]+protectors|temperli[^a-z0-9]+cam[^a-z0-9]+ekran|temperli[^a-z0-9]+cam[^a-z0-9]+koruyucu[a-z]*|tempered[^a-z0-9]+glass[^a-z0-9]+screen|tempered[^a-z0-9]+glass[^a-z0-9]+protector[a-z]*|panzerglas[a-z]*|displayschutz[a-z]*|schutzfolie[a-z]*|tempered[^a-z0-9]+glass|temperli[^a-z0-9]+cam|ekran[^a-z0-9]+filmi)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])(ekran[^a-z0-9]+koruyucu[a-z]*|ekran[^a-z0-9]+koruma|screen[^a-z0-9]+protector|screen[^a-z0-9]+protectors|temperli[^a-z0-9]+cam[^a-z0-9]+ekran|temperli[^a-z0-9]+cam[^a-z0-9]+koruyucu[a-z]*|tempered[^a-z0-9]+glass[^a-z0-9]+screen|tempered[^a-z0-9]+glass[^a-z0-9]+protector[a-z]*|panzerglas[a-z]*|displayschutz[a-z]*|schutzfolie[a-z]*|tempered[^a-z0-9]+glass|temperli[^a-z0-9]+cam|ekran[^a-z0-9]+filmi)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,12}for[^a-z0-9]+(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)($|[^a-z0-9])"
           }
         ]
       },
@@ -161,6 +181,22 @@
           {
             "tag": "pre_marker",
             "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(telefon[^a-z0-9]+tutucu[a-z]*|phone[^a-z0-9]+holder|phone[^a-z0-9]+holders|car[^a-z0-9]+holder|car[^a-z0-9]+holders|handyhalterung[a-z]*|tutucu[^a-z0-9]+stand[a-z]*|tutucu[a-z]*|holder[a-z]*|stand[a-z]*|mount[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])for[^a-z0-9]+(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}(telefon[^a-z0-9]+tutucu[a-z]*|phone[^a-z0-9]+holder|phone[^a-z0-9]+holders|car[^a-z0-9]+holder|car[^a-z0-9]+holders|handyhalterung[a-z]*|tutucu[^a-z0-9]+stand[a-z]*|tutucu[a-z]*|holder[a-z]*|stand[a-z]*|mount[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])(telefon[^a-z0-9]+tutucu[a-z]*|phone[^a-z0-9]+holder|phone[^a-z0-9]+holders|car[^a-z0-9]+holder|car[^a-z0-9]+holders|handyhalterung[a-z]*|tutucu[^a-z0-9]+stand[a-z]*|tutucu[a-z]*|holder[a-z]*|stand[a-z]*|mount[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,12}for[^a-z0-9]+(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)($|[^a-z0-9])"
+          },
+          {
+            "tag": "compat_type",
+            "match": "(^|[^a-z0-9])(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}(uyumlu[a-z]*|icin)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(telefon[^a-z0-9]+tutucu[a-z]*|phone[^a-z0-9]+holder|phone[^a-z0-9]+holders|car[^a-z0-9]+holder|car[^a-z0-9]+holders|handyhalterung[a-z]*|tutucu[^a-z0-9]+stand[a-z]*|tutucu[a-z]*|holder[a-z]*|stand[a-z]*|mount[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "tail",
+            "match": "(^|[^a-z0-9])(telefon[^a-z0-9]+tutucu[a-z]*|phone[^a-z0-9]+holder|phone[^a-z0-9]+holders|car[^a-z0-9]+holder|car[^a-z0-9]+holders|handyhalterung[a-z]*|tutucu[^a-z0-9]+stand[a-z]*|tutucu[a-z]*|holder[a-z]*|stand[a-z]*|mount[a-z]*)([^a-z0-9]+([0-9]+(cm|mm|m|gb|tb|mah|w|lt|ml|kg|gr|adet|pcs|li|lu)|siyah|beyaz|gri|mavi|kirmizi|yesil|sari|pembe|mor|turuncu|kahverengi|lacivert|bordo|seffaf|gumus|altin|black|white|grey|gray|blue|red|green|pink|silver|gold|adet|set|seti|paket|pcs|piece|pieces))*[^a-z0-9]*$"
           }
         ]
       },
@@ -181,6 +217,22 @@
           {
             "tag": "pre_marker",
             "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(stand|standi|destegi|sehpasi)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])for[^a-z0-9]+(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}(stand|standi|destegi|sehpasi)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])(stand|standi|destegi|sehpasi)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,12}for[^a-z0-9]+(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)($|[^a-z0-9])"
+          },
+          {
+            "tag": "compat_type",
+            "match": "(^|[^a-z0-9])(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}(uyumlu[a-z]*|icin)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(stand|standi|destegi|sehpasi)($|[^a-z0-9])"
+          },
+          {
+            "tag": "tail",
+            "match": "(^|[^a-z0-9])(stand|standi|destegi|sehpasi)([^a-z0-9]+([0-9]+(cm|mm|m|gb|tb|mah|w|lt|ml|kg|gr|adet|pcs|li|lu)|siyah|beyaz|gri|mavi|kirmizi|yesil|sari|pembe|mor|turuncu|kahverengi|lacivert|bordo|seffaf|gumus|altin|black|white|grey|gray|blue|red|green|pink|silver|gold|adet|set|seti|paket|pcs|piece|pieces))*[^a-z0-9]*$"
           }
         ]
       },
@@ -201,6 +253,98 @@
           {
             "tag": "pre_marker",
             "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(tripod[a-z]*|tripot[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])for[^a-z0-9]+(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}(tripod[a-z]*|tripot[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])(tripod[a-z]*|tripot[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,12}for[^a-z0-9]+(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)($|[^a-z0-9])"
+          },
+          {
+            "tag": "compat_type",
+            "match": "(^|[^a-z0-9])(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}(uyumlu[a-z]*|icin)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(tripod[a-z]*|tripot[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "tail",
+            "match": "(^|[^a-z0-9])(tripod[a-z]*|tripot[a-z]*)([^a-z0-9]+([0-9]+(cm|mm|m|gb|tb|mah|w|lt|ml|kg|gr|adet|pcs|li|lu)|siyah|beyaz|gri|mavi|kirmizi|yesil|sari|pembe|mor|turuncu|kahverengi|lacivert|bordo|seffaf|gumus|altin|black|white|grey|gray|blue|red|green|pink|silver|gold|adet|set|seti|paket|pcs|piece|pieces))*[^a-z0-9]*$"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:phone:bag",
+        "type_id": "phone",
+        "class_id": "bag",
+        "class_kind": "accessory",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(canta[a-z]*|bag|bags|backpack[a-z]*|rucksack[a-z]*|sleeve[a-z]*|[a-z]*tasche)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(canta[a-z]*|bag|bags|backpack[a-z]*|rucksack[a-z]*|sleeve[a-z]*|[a-z]*tasche)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(canta[a-z]*|bag|bags|backpack[a-z]*|rucksack[a-z]*|sleeve[a-z]*|[a-z]*tasche)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])for[^a-z0-9]+(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}(canta[a-z]*|bag|bags|backpack[a-z]*|rucksack[a-z]*|sleeve[a-z]*|[a-z]*tasche)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])(canta[a-z]*|bag|bags|backpack[a-z]*|rucksack[a-z]*|sleeve[a-z]*|[a-z]*tasche)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,12}for[^a-z0-9]+(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)($|[^a-z0-9])"
+          },
+          {
+            "tag": "compat_type",
+            "match": "(^|[^a-z0-9])(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}(uyumlu[a-z]*|icin)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(canta[a-z]*|bag|bags|backpack[a-z]*|rucksack[a-z]*|sleeve[a-z]*|[a-z]*tasche)($|[^a-z0-9])"
+          },
+          {
+            "tag": "tail",
+            "match": "(^|[^a-z0-9])(canta[a-z]*|bag|bags|backpack[a-z]*|rucksack[a-z]*|sleeve[a-z]*|[a-z]*tasche)([^a-z0-9]+([0-9]+(cm|mm|m|gb|tb|mah|w|lt|ml|kg|gr|adet|pcs|li|lu)|siyah|beyaz|gri|mavi|kirmizi|yesil|sari|pembe|mor|turuncu|kahverengi|lacivert|bordo|seffaf|gumus|altin|black|white|grey|gray|blue|red|green|pink|silver|gold|adet|set|seti|paket|pcs|piece|pieces))*[^a-z0-9]*$"
+          },
+          {
+            "tag": "compound",
+            "match": "(^|[^a-z0-9])(telefon|smartphone|iphone|handy|mobiltelefon)[a-z]*(tasche)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:phone:camera_mount",
+        "type_id": "phone",
+        "class_id": "camera_mount",
+        "class_kind": "accessory",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(mount[a-z]*|bracket[a-z]*|braket[a-z]*|clamp[a-z]*|cage)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(mount[a-z]*|bracket[a-z]*|braket[a-z]*|clamp[a-z]*|cage)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(mount[a-z]*|bracket[a-z]*|braket[a-z]*|clamp[a-z]*|cage)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])for[^a-z0-9]+(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}(mount[a-z]*|bracket[a-z]*|braket[a-z]*|clamp[a-z]*|cage)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])(mount[a-z]*|bracket[a-z]*|braket[a-z]*|clamp[a-z]*|cage)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,12}for[^a-z0-9]+(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)($|[^a-z0-9])"
+          },
+          {
+            "tag": "compat_type",
+            "match": "(^|[^a-z0-9])(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}(uyumlu[a-z]*|icin)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(mount[a-z]*|bracket[a-z]*|braket[a-z]*|clamp[a-z]*|cage)($|[^a-z0-9])"
+          },
+          {
+            "tag": "tail",
+            "match": "(^|[^a-z0-9])(mount[a-z]*|bracket[a-z]*|braket[a-z]*|clamp[a-z]*|cage)([^a-z0-9]+([0-9]+(cm|mm|m|gb|tb|mah|w|lt|ml|kg|gr|adet|pcs|li|lu)|siyah|beyaz|gri|mavi|kirmizi|yesil|sari|pembe|mor|turuncu|kahverengi|lacivert|bordo|seffaf|gumus|altin|black|white|grey|gray|blue|red|green|pink|silver|gold|adet|set|seti|paket|pcs|piece|pieces))*[^a-z0-9]*$"
           }
         ]
       },
@@ -221,6 +365,14 @@
           {
             "tag": "pre_marker",
             "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(batarya[a-z]*|battery|batteries|pil|pili|akku[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])for[^a-z0-9]+(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}(batarya[a-z]*|battery|batteries|pil|pili|akku[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])(batarya[a-z]*|battery|batteries|pil|pili|akku[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,12}for[^a-z0-9]+(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)($|[^a-z0-9])"
           }
         ]
       },
@@ -337,6 +489,14 @@
           {
             "tag": "pre_marker",
             "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(yedek[^a-z0-9]+kamera|yedek[^a-z0-9]+kamerasi)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])for[^a-z0-9]+(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}(yedek[^a-z0-9]+kamera|yedek[^a-z0-9]+kamerasi)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])(yedek[^a-z0-9]+kamera|yedek[^a-z0-9]+kamerasi)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,12}for[^a-z0-9]+(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)($|[^a-z0-9])"
           }
         ]
       },
@@ -485,6 +645,14 @@
           {
             "tag": "pre_marker",
             "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(susu|askisi|lanyard[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])for[^a-z0-9]+(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}(susu|askisi|lanyard[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])(susu|askisi|lanyard[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,12}for[^a-z0-9]+(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)($|[^a-z0-9])"
           }
         ]
       },
@@ -505,6 +673,14 @@
           {
             "tag": "pre_marker",
             "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(oyun[^a-z0-9]+tetigi[a-z]*|oyun[^a-z0-9]+tetik[a-z]*|pubg[^a-z0-9]+trigger[a-z]*|pubg[^a-z0-9]+game[^a-z0-9]+trigger[a-z]*|mobile[^a-z0-9]+game[^a-z0-9]+trigger[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])for[^a-z0-9]+(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}(oyun[^a-z0-9]+tetigi[a-z]*|oyun[^a-z0-9]+tetik[a-z]*|pubg[^a-z0-9]+trigger[a-z]*|pubg[^a-z0-9]+game[^a-z0-9]+trigger[a-z]*|mobile[^a-z0-9]+game[^a-z0-9]+trigger[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])(oyun[^a-z0-9]+tetigi[a-z]*|oyun[^a-z0-9]+tetik[a-z]*|pubg[^a-z0-9]+trigger[a-z]*|pubg[^a-z0-9]+game[^a-z0-9]+trigger[a-z]*|mobile[^a-z0-9]+game[^a-z0-9]+trigger[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,12}for[^a-z0-9]+(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)($|[^a-z0-9])"
           }
         ]
       },
@@ -525,6 +701,14 @@
           {
             "tag": "pre_marker",
             "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(yedek[^a-z0-9]+kasa|yedek[^a-z0-9]+kasasi)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])for[^a-z0-9]+(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}(yedek[^a-z0-9]+kasa|yedek[^a-z0-9]+kasasi)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])(yedek[^a-z0-9]+kasa|yedek[^a-z0-9]+kasasi)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,12}for[^a-z0-9]+(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)($|[^a-z0-9])"
           }
         ]
       },
@@ -545,6 +729,14 @@
           {
             "tag": "pre_marker",
             "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(yedek[^a-z0-9]+titresim[^a-z0-9]+motoru|vibrator[^a-z0-9]+flex[a-z]*|vibration[^a-z0-9]+motor[^a-z0-9]+flex[a-z]*|vibration[^a-z0-9]+flex[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])for[^a-z0-9]+(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}(yedek[^a-z0-9]+titresim[^a-z0-9]+motoru|vibrator[^a-z0-9]+flex[a-z]*|vibration[^a-z0-9]+motor[^a-z0-9]+flex[a-z]*|vibration[^a-z0-9]+flex[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])(yedek[^a-z0-9]+titresim[^a-z0-9]+motoru|vibrator[^a-z0-9]+flex[a-z]*|vibration[^a-z0-9]+motor[^a-z0-9]+flex[a-z]*|vibration[^a-z0-9]+flex[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,12}for[^a-z0-9]+(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)($|[^a-z0-9])"
           }
         ]
       },
@@ -597,6 +789,14 @@
           {
             "tag": "pre_marker",
             "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(sim[^a-z0-9]+ejector[a-z]*|sim[^a-z0-9]+ignesi[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])for[^a-z0-9]+(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}(sim[^a-z0-9]+ejector[a-z]*|sim[^a-z0-9]+ignesi[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])(sim[^a-z0-9]+ejector[a-z]*|sim[^a-z0-9]+ignesi[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,12}for[^a-z0-9]+(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)($|[^a-z0-9])"
           }
         ]
       },
@@ -617,6 +817,14 @@
           {
             "tag": "pre_marker",
             "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(sogutucu|sogutucusu|cooler|cooling[^a-z0-9]+pad)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])for[^a-z0-9]+(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}(sogutucu|sogutucusu|cooler|cooling[^a-z0-9]+pad)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])(sogutucu|sogutucusu|cooler|cooling[^a-z0-9]+pad)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,12}for[^a-z0-9]+(telefon[a-z]*|smartphone[a-z]*|phone|phones|iphone[a-z]*|handy[a-z]*|mobiltelefon[a-z]*|galaxy[^a-z0-9]+(s[0-9]{2}|a[0-9]{2}|m[0-9]{2}|note[^a-z0-9]*[0-9]{1,2}|z[^a-z0-9]+(fold|flip))[a-z]?|redmi[^a-z0-9]+(note[^a-z0-9]*)?[0-9]{1,2}[a-z]?|pixel[^a-z0-9]+[0-9]{1,2}a?)($|[^a-z0-9])"
           }
         ]
       },
@@ -637,6 +845,18 @@
           {
             "tag": "pre_marker",
             "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*|funda[a-z]*|kartlik[a-z]*|telefon[^a-z0-9]+arkasi|cuzdan[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])for[^a-z0-9]+(tablet[a-z]*|ipad[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*|funda[a-z]*|kartlik[a-z]*|telefon[^a-z0-9]+arkasi|cuzdan[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*|funda[a-z]*|kartlik[a-z]*|telefon[^a-z0-9]+arkasi|cuzdan[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,12}for[^a-z0-9]+(tablet[a-z]*|ipad[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "compat_type",
+            "match": "(^|[^a-z0-9])(tablet[a-z]*|ipad[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}(uyumlu[a-z]*|icin)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*|funda[a-z]*|kartlik[a-z]*|telefon[^a-z0-9]+arkasi|cuzdan[a-z]*)($|[^a-z0-9])"
           },
           {
             "tag": "compound",
@@ -661,6 +881,14 @@
           {
             "tag": "pre_marker",
             "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(ekran[^a-z0-9]+koruyucu[a-z]*|ekran[^a-z0-9]+koruma|screen[^a-z0-9]+protector|screen[^a-z0-9]+protectors|temperli[^a-z0-9]+cam[^a-z0-9]+ekran|temperli[^a-z0-9]+cam[^a-z0-9]+koruyucu[a-z]*|tempered[^a-z0-9]+glass[^a-z0-9]+screen|tempered[^a-z0-9]+glass[^a-z0-9]+protector[a-z]*|panzerglas[a-z]*|displayschutz[a-z]*|schutzfolie[a-z]*|tempered[^a-z0-9]+glass|temperli[^a-z0-9]+cam|ekran[^a-z0-9]+filmi)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])for[^a-z0-9]+(tablet[a-z]*|ipad[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}(ekran[^a-z0-9]+koruyucu[a-z]*|ekran[^a-z0-9]+koruma|screen[^a-z0-9]+protector|screen[^a-z0-9]+protectors|temperli[^a-z0-9]+cam[^a-z0-9]+ekran|temperli[^a-z0-9]+cam[^a-z0-9]+koruyucu[a-z]*|tempered[^a-z0-9]+glass[^a-z0-9]+screen|tempered[^a-z0-9]+glass[^a-z0-9]+protector[a-z]*|panzerglas[a-z]*|displayschutz[a-z]*|schutzfolie[a-z]*|tempered[^a-z0-9]+glass|temperli[^a-z0-9]+cam|ekran[^a-z0-9]+filmi)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])(ekran[^a-z0-9]+koruyucu[a-z]*|ekran[^a-z0-9]+koruma|screen[^a-z0-9]+protector|screen[^a-z0-9]+protectors|temperli[^a-z0-9]+cam[^a-z0-9]+ekran|temperli[^a-z0-9]+cam[^a-z0-9]+koruyucu[a-z]*|tempered[^a-z0-9]+glass[^a-z0-9]+screen|tempered[^a-z0-9]+glass[^a-z0-9]+protector[a-z]*|panzerglas[a-z]*|displayschutz[a-z]*|schutzfolie[a-z]*|tempered[^a-z0-9]+glass|temperli[^a-z0-9]+cam|ekran[^a-z0-9]+filmi)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,12}for[^a-z0-9]+(tablet[a-z]*|ipad[a-z]*)($|[^a-z0-9])"
           }
         ]
       },
@@ -681,6 +909,22 @@
           {
             "tag": "pre_marker",
             "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(telefon[^a-z0-9]+tutucu[a-z]*|phone[^a-z0-9]+holder|phone[^a-z0-9]+holders|car[^a-z0-9]+holder|car[^a-z0-9]+holders|handyhalterung[a-z]*|tutucu[^a-z0-9]+stand[a-z]*|tutucu[a-z]*|holder[a-z]*|stand[a-z]*|mount[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])for[^a-z0-9]+(tablet[a-z]*|ipad[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}(telefon[^a-z0-9]+tutucu[a-z]*|phone[^a-z0-9]+holder|phone[^a-z0-9]+holders|car[^a-z0-9]+holder|car[^a-z0-9]+holders|handyhalterung[a-z]*|tutucu[^a-z0-9]+stand[a-z]*|tutucu[a-z]*|holder[a-z]*|stand[a-z]*|mount[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])(telefon[^a-z0-9]+tutucu[a-z]*|phone[^a-z0-9]+holder|phone[^a-z0-9]+holders|car[^a-z0-9]+holder|car[^a-z0-9]+holders|handyhalterung[a-z]*|tutucu[^a-z0-9]+stand[a-z]*|tutucu[a-z]*|holder[a-z]*|stand[a-z]*|mount[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,12}for[^a-z0-9]+(tablet[a-z]*|ipad[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "compat_type",
+            "match": "(^|[^a-z0-9])(tablet[a-z]*|ipad[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}(uyumlu[a-z]*|icin)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(telefon[^a-z0-9]+tutucu[a-z]*|phone[^a-z0-9]+holder|phone[^a-z0-9]+holders|car[^a-z0-9]+holder|car[^a-z0-9]+holders|handyhalterung[a-z]*|tutucu[^a-z0-9]+stand[a-z]*|tutucu[a-z]*|holder[a-z]*|stand[a-z]*|mount[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "tail",
+            "match": "(^|[^a-z0-9])(telefon[^a-z0-9]+tutucu[a-z]*|phone[^a-z0-9]+holder|phone[^a-z0-9]+holders|car[^a-z0-9]+holder|car[^a-z0-9]+holders|handyhalterung[a-z]*|tutucu[^a-z0-9]+stand[a-z]*|tutucu[a-z]*|holder[a-z]*|stand[a-z]*|mount[a-z]*)([^a-z0-9]+([0-9]+(cm|mm|m|gb|tb|mah|w|lt|ml|kg|gr|adet|pcs|li|lu)|siyah|beyaz|gri|mavi|kirmizi|yesil|sari|pembe|mor|turuncu|kahverengi|lacivert|bordo|seffaf|gumus|altin|black|white|grey|gray|blue|red|green|pink|silver|gold|adet|set|seti|paket|pcs|piece|pieces))*[^a-z0-9]*$"
           }
         ]
       },
@@ -701,6 +945,22 @@
           {
             "tag": "pre_marker",
             "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(stand|standi|destegi|sehpasi)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])for[^a-z0-9]+(tablet[a-z]*|ipad[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}(stand|standi|destegi|sehpasi)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])(stand|standi|destegi|sehpasi)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,12}for[^a-z0-9]+(tablet[a-z]*|ipad[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "compat_type",
+            "match": "(^|[^a-z0-9])(tablet[a-z]*|ipad[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}(uyumlu[a-z]*|icin)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(stand|standi|destegi|sehpasi)($|[^a-z0-9])"
+          },
+          {
+            "tag": "tail",
+            "match": "(^|[^a-z0-9])(stand|standi|destegi|sehpasi)([^a-z0-9]+([0-9]+(cm|mm|m|gb|tb|mah|w|lt|ml|kg|gr|adet|pcs|li|lu)|siyah|beyaz|gri|mavi|kirmizi|yesil|sari|pembe|mor|turuncu|kahverengi|lacivert|bordo|seffaf|gumus|altin|black|white|grey|gray|blue|red|green|pink|silver|gold|adet|set|seti|paket|pcs|piece|pieces))*[^a-z0-9]*$"
           }
         ]
       },
@@ -721,6 +981,22 @@
           {
             "tag": "pre_marker",
             "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(canta[a-z]*|bag|bags|backpack[a-z]*|rucksack[a-z]*|sleeve[a-z]*|[a-z]*tasche)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])for[^a-z0-9]+(tablet[a-z]*|ipad[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}(canta[a-z]*|bag|bags|backpack[a-z]*|rucksack[a-z]*|sleeve[a-z]*|[a-z]*tasche)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])(canta[a-z]*|bag|bags|backpack[a-z]*|rucksack[a-z]*|sleeve[a-z]*|[a-z]*tasche)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,12}for[^a-z0-9]+(tablet[a-z]*|ipad[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "compat_type",
+            "match": "(^|[^a-z0-9])(tablet[a-z]*|ipad[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}(uyumlu[a-z]*|icin)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(canta[a-z]*|bag|bags|backpack[a-z]*|rucksack[a-z]*|sleeve[a-z]*|[a-z]*tasche)($|[^a-z0-9])"
+          },
+          {
+            "tag": "tail",
+            "match": "(^|[^a-z0-9])(canta[a-z]*|bag|bags|backpack[a-z]*|rucksack[a-z]*|sleeve[a-z]*|[a-z]*tasche)([^a-z0-9]+([0-9]+(cm|mm|m|gb|tb|mah|w|lt|ml|kg|gr|adet|pcs|li|lu)|siyah|beyaz|gri|mavi|kirmizi|yesil|sari|pembe|mor|turuncu|kahverengi|lacivert|bordo|seffaf|gumus|altin|black|white|grey|gray|blue|red|green|pink|silver|gold|adet|set|seti|paket|pcs|piece|pieces))*[^a-z0-9]*$"
           },
           {
             "tag": "compound",
@@ -745,6 +1021,14 @@
           {
             "tag": "pre_marker",
             "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(klavye[a-z]*|wireless[^a-z0-9]+keyboard[a-z]*|bluetooth[^a-z0-9]+keyboard[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])for[^a-z0-9]+(tablet[a-z]*|ipad[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}(klavye[a-z]*|wireless[^a-z0-9]+keyboard[a-z]*|bluetooth[^a-z0-9]+keyboard[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])(klavye[a-z]*|wireless[^a-z0-9]+keyboard[a-z]*|bluetooth[^a-z0-9]+keyboard[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,12}for[^a-z0-9]+(tablet[a-z]*|ipad[a-z]*)($|[^a-z0-9])"
           }
         ]
       },
@@ -765,6 +1049,14 @@
           {
             "tag": "pre_marker",
             "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(stylus[a-z]*|kalem[^a-z0-9]+ucu[a-z]*|pencil)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])for[^a-z0-9]+(tablet[a-z]*|ipad[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}(stylus[a-z]*|kalem[^a-z0-9]+ucu[a-z]*|pencil)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])(stylus[a-z]*|kalem[^a-z0-9]+ucu[a-z]*|pencil)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,12}for[^a-z0-9]+(tablet[a-z]*|ipad[a-z]*)($|[^a-z0-9])"
           }
         ]
       },
@@ -977,6 +1269,14 @@
           {
             "tag": "pre_marker",
             "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(capacitive[^a-z0-9]+touch[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])for[^a-z0-9]+(tablet[a-z]*|ipad[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}(capacitive[^a-z0-9]+touch[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "for_type",
+            "match": "(^|[^a-z0-9])(capacitive[^a-z0-9]+touch[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,12}for[^a-z0-9]+(tablet[a-z]*|ipad[a-z]*)($|[^a-z0-9])"
           }
         ]
       },

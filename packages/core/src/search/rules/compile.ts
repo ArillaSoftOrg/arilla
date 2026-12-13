@@ -59,6 +59,24 @@ const MODEL_WORDS =
 const GAP12 = "[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,12}";
 const GAP8 = "[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,8}";
 
+/**
+ * Karar 0295: basligin SONUNDA sinif sozunden sonra yalniz ozellik belirteci (olcu+birim, renk, adet) kalir:
+ * "... mini tripod 28cm siyah". Cihaz sozu ("telefon") baslikta olsa da sinif sozu urunun kendi adidir;
+ * cihaz uyumluluk hedefidir. Bos sayi ("band 8") ozellik DEGILDIR: model numarasi sinifi ana urun birakir.
+ */
+const TAIL_SPEC =
+  "([^a-z0-9]+([0-9]+(cm|mm|m|gb|tb|mah|w|lt|ml|kg|gr|adet|pcs|li|lu)|siyah|beyaz|gri|mavi|kirmizi|yesil|sari|pembe|mor|turuncu|kahverengi|lacivert|bordo|seffaf|gumus|altin|black|white|grey|gray|blue|red|green|pink|silver|gold|adet|set|seti|paket|pcs|piece|pieces))*";
+/** Uyumluluk hedefi Turkce: "iphone 15 serisi ile uyumlu ... tripod", "iphone 15 icin ... stand". */
+const TR_COMPAT = "(uyumlu[a-z]*|icin)";
+/** Cihaz uyumluluk hedefi kanitlari yalniz bu turlerde (cihaz adi aksesuar basliginda yaygin). */
+const DEVICE_TARGET_TYPES = new Set(["phone", "tablet"]);
+/**
+ * Cihazdan ayri satilan urun siniflari. Telefon ozelligi de olabilen sozler (kamera, batarya, ekran)
+ * BURADA DEGIL: "... 4.5G uyumlu cift kamera" telefondur.
+ */
+const EXTERNAL_CLASSES = new Set(["case", "holder", "stand", "tripod", "bag", "camera_mount"]);
+const TAIL_CLASSES = new Set(["holder", "stand", "tripod", "bag", "camera_mount"]);
+
 /** Laptop'ta yalniz belirgin parca/cevre birimi siniflari tur'den once ve `for` ile de aranir. */
 const LAPTOP_PART_CLASSES = new Set(["laptop_part", "desk_pad", "peripheral"]);
 
@@ -118,7 +136,9 @@ export type ClauseTag =
   | "no_type"
   | "compound"
   | "model_gap"
-  | "for_type";
+  | "for_type"
+  | "compat_type"
+  | "tail";
 
 export interface TaggedClause extends RuleClause {
   tag: ClauseTag;
@@ -137,12 +157,22 @@ export function typedClausesTagged(cls: RuleClass, type: RuleType): TaggedClause
     { tag: "pre_marker", match: `${B}${PRE_MARKERS}${GAP1}${c}${E}` },
     { tag: "no_type", match: `${B}${c}${E}`, unless: `${B}${t}${E}` },
   ];
-  if ((type.id === "phone" || type.id === "tablet") && MODEL_GAP_CLASSES.has(cls.id)) {
+  if (DEVICE_TARGET_TYPES.has(type.id)) {
+    if (MODEL_GAP_CLASSES.has(cls.id)) {
+      clauses.push({ tag: "model_gap", match: `${B}${t}${MODEL_WORDS}[^a-z0-9]+${c}${E}` });
+    }
+    // Karar 0295: "X for iPhone 15" / "iPhone 15 serisi ile uyumlu X": cihaz uyumluluk HEDEFIDIR, urun degil.
+    // Tum siniflar icin gecerli (ozellik olarak "for" + cihaz gecen telefon basligi yoktur).
     clauses.push(
-      { tag: "model_gap", match: `${B}${t}${MODEL_WORDS}[^a-z0-9]+${c}${E}` },
       { tag: "for_type", match: `${B}for[^a-z0-9]+${t}${GAP8}${c}${E}` },
       { tag: "for_type", match: `${B}${c}${GAP12}for[^a-z0-9]+${t}${E}` },
     );
+    if (EXTERNAL_CLASSES.has(cls.id)) {
+      clauses.push({ tag: "compat_type", match: `${B}${t}${GAP8}${TR_COMPAT}${GAP3}${c}${E}` });
+    }
+  }
+  if (DEVICE_TARGET_TYPES.has(type.id) && TAIL_CLASSES.has(cls.id)) {
+    clauses.push({ tag: "tail", match: `${B}${c}${TAIL_SPEC}[^a-z0-9]*$` });
   }
   if (type.id === "laptop" && LAPTOP_PART_CLASSES.has(cls.id)) {
     // Parca/cevre birimi sozu tur'den ONCE de gelir ("cooling fan laptop heat skin") ve uyumluluk hedefi olarak
