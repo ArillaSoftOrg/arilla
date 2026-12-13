@@ -1,4 +1,4 @@
-"""Urun aciklamasi normalizasyonu: okuma, rapor, yazma, geri alma (karar 0300).
+"""Urun aciklamasi normalizasyonu: okuma, rapor, yazma, geri alma (karar 0301).
 
 python -m descriptions.run report [--limit 5000] [--file ornek.jsonl] [--show 6]  # YALNIZCA OKUR
 python -m descriptions.run apply --confirm --local-only                           # yalniz yerel

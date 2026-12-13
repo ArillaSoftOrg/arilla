@@ -1,4 +1,4 @@
-/** 0148_source_product_description.sql karsiligi (docs/decisions/0300). */
+/** 0148_source_product_description.sql karsiligi (docs/decisions/0301). */
 import {
   bigint,
   integer,

@@ -1,4 +1,4 @@
-# 0300 — Ürün açıklaması normalizasyonu (ilk sürüm, kaynaktan bağımsız)
+# 0301 — Ürün açıklaması normalizasyonu (ilk sürüm, kaynaktan bağımsız)
 
 **Tarih:** 13 Aralık 2026 · **Durum:** kabul edildi (kod, migration 0148). **Üretime yazım YOK** (yalnız yerel yazma ve
 salt okunur üretim raporu); model çağrısı, çeviri, toplama, toplu backfill ve embedding yok.

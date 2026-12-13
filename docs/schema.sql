@@ -3995,7 +3995,7 @@ CREATE INDEX source_product_identity_version_idx
     ON source_product_identity (source, resolver_version);
 
 -- ---------------------------------------------------------------------------
--- 0148 (karar 0300): KAYNAK URUN ACIKLAMASI (NORMALIZE GORUNUM; HAM METIN SNAPSHOT'TA KALIR)
+-- 0148 (karar 0301): KAYNAK URUN ACIKLAMASI (NORMALIZE GORUNUM; HAM METIN SNAPSHOT'TA KALIR)
 -- ---------------------------------------------------------------------------
 -- Tam metin: migrations/0148_source_product_description.sql.
 CREATE TABLE source_product_description (

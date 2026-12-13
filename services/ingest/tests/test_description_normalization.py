@@ -1,5 +1,5 @@
 # ruff: noqa: E501  (uzun Turkce/Ingilizce ornek metinler)
-"""Urun aciklamasi normalizasyonu (karar 0300): saf normalizer + gercek PostgreSQL (0148).
+"""Urun aciklamasi normalizasyonu (karar 0301): saf normalizer + gercek PostgreSQL (0148).
 
 Gercek veri: Trendyol'un kayitli 31 referans urununun snapshot aciklamalari
 (fixtures/trendyol_descriptions31.jsonl). ONEMLI SINIR: bu 31 aciklama temizdir (reklam/tekrar yok);
