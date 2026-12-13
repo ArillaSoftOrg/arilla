@@ -775,7 +775,7 @@ describe("limits", () => {
           request: { kind: "text", text: "üç" },
         }),
       ).toEqual({ status: "rate_limited" });
-      expect(await createConversation(db, { userId: capped, message: "yeni" })).toEqual({
+      expect(await createConversation(db, { userId: capped, message: "yeni" })).toMatchObject({
         status: "rate_limited",
       });
     } finally {
@@ -863,7 +863,7 @@ describe("limits", () => {
         const { options } = recording({ allowed: false, window });
         expect(
           await createConversation(db, { userId: userA, message: `${TOKEN} yeni` }, options),
-        ).toEqual({ status: "rate_limited" });
+        ).toEqual({ status: "rate_limited", window });
         expect(
           await submitUserMessage(
             db,
@@ -935,7 +935,7 @@ describe("limits", () => {
       try {
         expect(
           await createConversation(db, { userId: userB, message: `${TOKEN} ikinci` }, options),
-        ).toEqual({ status: "rate_limited" });
+        ).toEqual({ status: "rate_limited", window: "hour" });
       } finally {
         vi.unstubAllEnvs();
         process.env.CHAT_TURNS_PER_HOUR = "200";
