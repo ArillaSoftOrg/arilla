@@ -16,6 +16,7 @@ describe("device name in an accessory title", () => {
     "Mobile phone bag, men's waist bag, belt hanging bag, shoulder bag, crossbody bag, leisure bag",
     "Apple iPhone 15 Serisi ile Uyumlu Tripod Selfie Çubuğu",
     "Aluminum Desk Stand for Smartphone and Tablet",
+    "Taşınabilir Portatif Aksiyon Kamera Telefon Yükseklik Yön Ayarlı Mini Tripod 28 cm Siyah",
     "Araç İçi Telefon Askısı Vantuzlu Stand Siyah",
   ])("is not a main product for a phone query: %s", (title) => {
     expect(outcome("telefon", title)).not.toBe("main");
@@ -43,5 +44,23 @@ describe("device name in an accessory title", () => {
     );
     expect(outcome("iphone 15 kılıfı", "Apple iPhone 15 Uyumlu Silikon Kılıf")).toBe("main");
     expect(outcome("laptop soğutucu", "Dizüstü Bilgisayar Soğutucu Stand RGB")).toBe("main");
+  });
+});
+
+describe("compatibility target without a class word", () => {
+  it.each([
+    "For Apple Magsafe Magnetic Phone Selfie Mirror Phone Back Camera Wide Angle Video Magnet",
+    "For Apple iPhone 17 16 15 14 Full Body Wrap Decal Skin 3D Plain Color Rear Protective Film",
+    "ACEFAST Smart Tag GPS Location Tracker Support For Apple Find My For iPhone 16 15 Portable",
+    "100/10Pcs Metal Eject Sim Card Tray Open Pin Needle Key Tool for Universal Phone for Apple",
+  ])("is not a main product for a device query: %s", (title) => {
+    expect(outcome("iphone 15 serisi", title)).not.toBe("main");
+  });
+
+  it("keeps the requested accessory", () => {
+    expect(outcome("telefon tripodu", "Universal Tripod for iPhone and Android Phone")).toBe(
+      "main",
+    );
+    expect(outcome("iphone 15 kılıfı", "Silicone Case for iPhone 15")).toBe("main");
   });
 });

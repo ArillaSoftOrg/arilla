@@ -297,6 +297,10 @@ export function planQuery(
       ruleIds.push(rule.id);
       const atoms = classAtoms(cls, rule.typeId !== null);
       for (const a of atoms) (rule.behavior === "hard_exclude" ? excludeAtoms : splitAtoms).add(a);
+      // Sinif sozu tasimayan uyumluluk hedefi de on suzgecten gecmeli (karar 0295).
+      if (rule.typeId === null && cls.id === "accessory") {
+        for (const a of ["for", "compatible"]) splitAtoms.add(a);
+      }
       if (rule.behavior === "hard_exclude") exclude.push(...clauses);
       else if (rule.behavior === "conditional_exclude") {
         conditional.push(...clauses);

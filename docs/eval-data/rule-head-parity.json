@@ -97,6 +97,10 @@
           {
             "tag": "global",
             "match": "(^|[^a-z0-9])(aksesuar[a-z]*|accessor[a-z]*|zubehor[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "global",
+            "match": "(^|[^a-z0-9])(for|compatible[^a-z0-9]+with)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(iphone[a-z]*|ipad[a-z]*|phone|phones|smartphone[a-z]*)($|[^a-z0-9])"
           }
         ]
       },
@@ -196,7 +200,7 @@
           },
           {
             "tag": "tail",
-            "match": "(^|[^a-z0-9])(telefon[^a-z0-9]+tutucu[a-z]*|phone[^a-z0-9]+holder|phone[^a-z0-9]+holders|car[^a-z0-9]+holder|car[^a-z0-9]+holders|handyhalterung[a-z]*|tutucu[^a-z0-9]+stand[a-z]*|tutucu[a-z]*|holder[a-z]*|stand[a-z]*|mount[a-z]*)([^a-z0-9]+([0-9]+(cm|mm|m|gb|tb|mah|w|lt|ml|kg|gr|adet|pcs|li|lu)|siyah|beyaz|gri|mavi|kirmizi|yesil|sari|pembe|mor|turuncu|kahverengi|lacivert|bordo|seffaf|gumus|altin|black|white|grey|gray|blue|red|green|pink|silver|gold|adet|set|seti|paket|pcs|piece|pieces))*[^a-z0-9]*$"
+            "match": "(^|[^a-z0-9])(telefon[^a-z0-9]+tutucu[a-z]*|phone[^a-z0-9]+holder|phone[^a-z0-9]+holders|car[^a-z0-9]+holder|car[^a-z0-9]+holders|handyhalterung[a-z]*|tutucu[^a-z0-9]+stand[a-z]*|tutucu[a-z]*|holder[a-z]*|stand[a-z]*|mount[a-z]*)([^a-z0-9]+([0-9]+[^a-z0-9]*(cm|mm|m|gb|tb|mah|w|lt|ml|kg|gr|adet|pcs|li|lu)|siyah|beyaz|gri|mavi|kirmizi|yesil|sari|pembe|mor|turuncu|kahverengi|lacivert|bordo|seffaf|gumus|altin|black|white|grey|gray|blue|red|green|pink|silver|gold|adet|set|seti|paket|pcs|piece|pieces))*[^a-z0-9]*$"
           }
         ]
       },
@@ -232,7 +236,7 @@
           },
           {
             "tag": "tail",
-            "match": "(^|[^a-z0-9])(stand|standi|destegi|sehpasi)([^a-z0-9]+([0-9]+(cm|mm|m|gb|tb|mah|w|lt|ml|kg|gr|adet|pcs|li|lu)|siyah|beyaz|gri|mavi|kirmizi|yesil|sari|pembe|mor|turuncu|kahverengi|lacivert|bordo|seffaf|gumus|altin|black|white|grey|gray|blue|red|green|pink|silver|gold|adet|set|seti|paket|pcs|piece|pieces))*[^a-z0-9]*$"
+            "match": "(^|[^a-z0-9])(stand|standi|destegi|sehpasi)([^a-z0-9]+([0-9]+[^a-z0-9]*(cm|mm|m|gb|tb|mah|w|lt|ml|kg|gr|adet|pcs|li|lu)|siyah|beyaz|gri|mavi|kirmizi|yesil|sari|pembe|mor|turuncu|kahverengi|lacivert|bordo|seffaf|gumus|altin|black|white|grey|gray|blue|red|green|pink|silver|gold|adet|set|seti|paket|pcs|piece|pieces))*[^a-z0-9]*$"
           }
         ]
       },
@@ -268,7 +272,7 @@
           },
           {
             "tag": "tail",
-            "match": "(^|[^a-z0-9])(tripod[a-z]*|tripot[a-z]*)([^a-z0-9]+([0-9]+(cm|mm|m|gb|tb|mah|w|lt|ml|kg|gr|adet|pcs|li|lu)|siyah|beyaz|gri|mavi|kirmizi|yesil|sari|pembe|mor|turuncu|kahverengi|lacivert|bordo|seffaf|gumus|altin|black|white|grey|gray|blue|red|green|pink|silver|gold|adet|set|seti|paket|pcs|piece|pieces))*[^a-z0-9]*$"
+            "match": "(^|[^a-z0-9])(tripod[a-z]*|tripot[a-z]*)([^a-z0-9]+([0-9]+[^a-z0-9]*(cm|mm|m|gb|tb|mah|w|lt|ml|kg|gr|adet|pcs|li|lu)|siyah|beyaz|gri|mavi|kirmizi|yesil|sari|pembe|mor|turuncu|kahverengi|lacivert|bordo|seffaf|gumus|altin|black|white|grey|gray|blue|red|green|pink|silver|gold|adet|set|seti|paket|pcs|piece|pieces))*[^a-z0-9]*$"
           }
         ]
       },
@@ -304,7 +308,7 @@
           },
           {
             "tag": "tail",
-            "match": "(^|[^a-z0-9])(canta[a-z]*|bag|bags|backpack[a-z]*|rucksack[a-z]*|sleeve[a-z]*|[a-z]*tasche)([^a-z0-9]+([0-9]+(cm|mm|m|gb|tb|mah|w|lt|ml|kg|gr|adet|pcs|li|lu)|siyah|beyaz|gri|mavi|kirmizi|yesil|sari|pembe|mor|turuncu|kahverengi|lacivert|bordo|seffaf|gumus|altin|black|white|grey|gray|blue|red|green|pink|silver|gold|adet|set|seti|paket|pcs|piece|pieces))*[^a-z0-9]*$"
+            "match": "(^|[^a-z0-9])(canta[a-z]*|bag|bags|backpack[a-z]*|rucksack[a-z]*|sleeve[a-z]*|[a-z]*tasche)([^a-z0-9]+([0-9]+[^a-z0-9]*(cm|mm|m|gb|tb|mah|w|lt|ml|kg|gr|adet|pcs|li|lu)|siyah|beyaz|gri|mavi|kirmizi|yesil|sari|pembe|mor|turuncu|kahverengi|lacivert|bordo|seffaf|gumus|altin|black|white|grey|gray|blue|red|green|pink|silver|gold|adet|set|seti|paket|pcs|piece|pieces))*[^a-z0-9]*$"
           },
           {
             "tag": "compound",
@@ -344,7 +348,7 @@
           },
           {
             "tag": "tail",
-            "match": "(^|[^a-z0-9])(mount[a-z]*|bracket[a-z]*|braket[a-z]*|clamp[a-z]*|cage)([^a-z0-9]+([0-9]+(cm|mm|m|gb|tb|mah|w|lt|ml|kg|gr|adet|pcs|li|lu)|siyah|beyaz|gri|mavi|kirmizi|yesil|sari|pembe|mor|turuncu|kahverengi|lacivert|bordo|seffaf|gumus|altin|black|white|grey|gray|blue|red|green|pink|silver|gold|adet|set|seti|paket|pcs|piece|pieces))*[^a-z0-9]*$"
+            "match": "(^|[^a-z0-9])(mount[a-z]*|bracket[a-z]*|braket[a-z]*|clamp[a-z]*|cage)([^a-z0-9]+([0-9]+[^a-z0-9]*(cm|mm|m|gb|tb|mah|w|lt|ml|kg|gr|adet|pcs|li|lu)|siyah|beyaz|gri|mavi|kirmizi|yesil|sari|pembe|mor|turuncu|kahverengi|lacivert|bordo|seffaf|gumus|altin|black|white|grey|gray|blue|red|green|pink|silver|gold|adet|set|seti|paket|pcs|piece|pieces))*[^a-z0-9]*$"
           }
         ]
       },
@@ -924,7 +928,7 @@
           },
           {
             "tag": "tail",
-            "match": "(^|[^a-z0-9])(telefon[^a-z0-9]+tutucu[a-z]*|phone[^a-z0-9]+holder|phone[^a-z0-9]+holders|car[^a-z0-9]+holder|car[^a-z0-9]+holders|handyhalterung[a-z]*|tutucu[^a-z0-9]+stand[a-z]*|tutucu[a-z]*|holder[a-z]*|stand[a-z]*|mount[a-z]*)([^a-z0-9]+([0-9]+(cm|mm|m|gb|tb|mah|w|lt|ml|kg|gr|adet|pcs|li|lu)|siyah|beyaz|gri|mavi|kirmizi|yesil|sari|pembe|mor|turuncu|kahverengi|lacivert|bordo|seffaf|gumus|altin|black|white|grey|gray|blue|red|green|pink|silver|gold|adet|set|seti|paket|pcs|piece|pieces))*[^a-z0-9]*$"
+            "match": "(^|[^a-z0-9])(telefon[^a-z0-9]+tutucu[a-z]*|phone[^a-z0-9]+holder|phone[^a-z0-9]+holders|car[^a-z0-9]+holder|car[^a-z0-9]+holders|handyhalterung[a-z]*|tutucu[^a-z0-9]+stand[a-z]*|tutucu[a-z]*|holder[a-z]*|stand[a-z]*|mount[a-z]*)([^a-z0-9]+([0-9]+[^a-z0-9]*(cm|mm|m|gb|tb|mah|w|lt|ml|kg|gr|adet|pcs|li|lu)|siyah|beyaz|gri|mavi|kirmizi|yesil|sari|pembe|mor|turuncu|kahverengi|lacivert|bordo|seffaf|gumus|altin|black|white|grey|gray|blue|red|green|pink|silver|gold|adet|set|seti|paket|pcs|piece|pieces))*[^a-z0-9]*$"
           }
         ]
       },
@@ -960,7 +964,7 @@
           },
           {
             "tag": "tail",
-            "match": "(^|[^a-z0-9])(stand|standi|destegi|sehpasi)([^a-z0-9]+([0-9]+(cm|mm|m|gb|tb|mah|w|lt|ml|kg|gr|adet|pcs|li|lu)|siyah|beyaz|gri|mavi|kirmizi|yesil|sari|pembe|mor|turuncu|kahverengi|lacivert|bordo|seffaf|gumus|altin|black|white|grey|gray|blue|red|green|pink|silver|gold|adet|set|seti|paket|pcs|piece|pieces))*[^a-z0-9]*$"
+            "match": "(^|[^a-z0-9])(stand|standi|destegi|sehpasi)([^a-z0-9]+([0-9]+[^a-z0-9]*(cm|mm|m|gb|tb|mah|w|lt|ml|kg|gr|adet|pcs|li|lu)|siyah|beyaz|gri|mavi|kirmizi|yesil|sari|pembe|mor|turuncu|kahverengi|lacivert|bordo|seffaf|gumus|altin|black|white|grey|gray|blue|red|green|pink|silver|gold|adet|set|seti|paket|pcs|piece|pieces))*[^a-z0-9]*$"
           }
         ]
       },
@@ -996,7 +1000,7 @@
           },
           {
             "tag": "tail",
-            "match": "(^|[^a-z0-9])(canta[a-z]*|bag|bags|backpack[a-z]*|rucksack[a-z]*|sleeve[a-z]*|[a-z]*tasche)([^a-z0-9]+([0-9]+(cm|mm|m|gb|tb|mah|w|lt|ml|kg|gr|adet|pcs|li|lu)|siyah|beyaz|gri|mavi|kirmizi|yesil|sari|pembe|mor|turuncu|kahverengi|lacivert|bordo|seffaf|gumus|altin|black|white|grey|gray|blue|red|green|pink|silver|gold|adet|set|seti|paket|pcs|piece|pieces))*[^a-z0-9]*$"
+            "match": "(^|[^a-z0-9])(canta[a-z]*|bag|bags|backpack[a-z]*|rucksack[a-z]*|sleeve[a-z]*|[a-z]*tasche)([^a-z0-9]+([0-9]+[^a-z0-9]*(cm|mm|m|gb|tb|mah|w|lt|ml|kg|gr|adet|pcs|li|lu)|siyah|beyaz|gri|mavi|kirmizi|yesil|sari|pembe|mor|turuncu|kahverengi|lacivert|bordo|seffaf|gumus|altin|black|white|grey|gray|blue|red|green|pink|silver|gold|adet|set|seti|paket|pcs|piece|pieces))*[^a-z0-9]*$"
           },
           {
             "tag": "compound",

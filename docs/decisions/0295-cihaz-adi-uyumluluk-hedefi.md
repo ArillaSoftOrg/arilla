@@ -11,6 +11,9 @@ Mevcut kural derleyicisine (karar 0225) konumsal kanıtlar eklendi; yeni motor y
   ("… Telefon … Mini Tripod 28cm Siyah"); tutucu, stand, tripod, çanta, kamera bağlantısı.
 - Telefon türüne `bag` ve `camera_mount` sınıfları eklendi.
 - Kapasiteli başlıkta "Kutu İçeriği …" satış paketidir, aksesuar sayılmaz.
+- "for / compatible with … iPhone·iPad·phone" sınıf sözü olmadan da aksesuardır (global `accessory`
+  kuralı; canlı kontrolde yabancı başlıklarda görüldü).
+- `tail` ölçüsü boşluklu da yazılabilir ("28 cm"; canlı başlık böyleydi).
 
 ## Gerekçe
 
