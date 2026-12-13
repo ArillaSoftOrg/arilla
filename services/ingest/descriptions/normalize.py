@@ -1,4 +1,4 @@
-"""Urun aciklamasi normalizasyonu (karar 0300): SAF, veritabansiz, model/ceviri YOK.
+"""Urun aciklamasi normalizasyonu (karar 0301): SAF, veritabansiz, model/ceviri YOK.
 
 Ham aciklama DEGISTIRILMEZ (`source_product_snapshot.description_text`, yalnizca ekleme); burada
 yalniz ondan TUREYEN, kaynaktan bagimsiz, deterministik bir gorunum uretilir. Normalize metin SADECE

@@ -1,5 +1,5 @@
 -- kind: schema
--- 0148 — Kaynak urun aciklamasi: normalize gorunum (karar 0300)
+-- 0148 — Kaynak urun aciklamasi: normalize gorunum (karar 0301)
 --
 -- YALNIZCA EKLEME. Yeni tablo; `source_product_snapshot` (ham `description_text`/`description_hash`,
 -- yalnizca-ekleme, UPDATE/DELETE yetkisi yok), `product` ve `offer` degismez. HAM ACIKLAMA BURADA
