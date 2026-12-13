@@ -8,12 +8,16 @@ key_id	key_name	scope	canonical_key	state	note
 1192	Menşei		origin_country	onayli	ISO ulke kodu
 290	Garanti Tipi		warranty_type	onayli	
 433	Garanti Süresi		warranty_months	onayli	Yıl -> ay
-14	Materyal		material	oneri	Giyimde karisim, mobilyada tek materyal
+14	Materyal	Aksesuar > Çanta	material	onayli	Govde materyali
+14	Materyal	Ayakkabı	material	onayli	Govde materyali
+14	Materyal	Elektronik > Elektrikli Ev Aletleri	material	onayli	Govde materyali (Çelik/Plastik)
+14	Materyal	Ev & Mobilya	material	onayli	Govde materyali (Ahşap/Suntalam)
+14	Materyal	Giyim	material	oneri	"%100 Pamuk" gibi KARISIM metni; Materyal Bileşeni (987) ile ortusur, anlami belirsiz
 987	Materyal Bileşeni		material_composition	onayli	
 1108	Sezon		season	onayli	
 33	Desen		pattern	onayli	
 179	Kalıp		fit	onayli	
-880	Siluet		fit	oneri	Kalıp ile ayni kavram mi
+880	Siluet		silhouette	onayli	Kalıp (fit) ile karistirilmaz: ayri kanonik anahtar
 200	Kumaş Tipi		fabric_type	onayli	
 117	Dokuma Tipi		weave_type	onayli	
 12	Kol Tipi		sleeve_type	onayli	
@@ -33,7 +37,7 @@ key_id	key_name	scope	canonical_key	state	note
 184	Kapasite	Elektronik > Beyaz Eşya & İklimlendirme	capacity_l	onayli	Litre
 184	Kapasite	Elektronik > Bilgisayar Grubu		inceleme	GB/TB: RAM mi depolama mi belli degil
 266	Toplam Hacim		capacity_l	onayli	Buzdolabi litre araligi
-950	Pişirme Kapasitesi		capacity_l	oneri	
+950	Pişirme Kapasitesi	Elektronik > Elektrikli Ev Aletleri	cooking_capacity_l	onayli	Fritoz pisirme hacmi; toplam hacim/hazne/su kapasitesi ile karistirilmaz
 382	Hazne Kapasitesi			inceleme	"1500+ L" birimi supheli
 373	Su Kapasitesi			inceleme	Su haznesi; ayri anahtar gerekebilir
 103	Cihaz Ağırlığı		weight_kg	onayli	

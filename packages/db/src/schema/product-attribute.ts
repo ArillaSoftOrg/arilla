@@ -1,4 +1,4 @@
-/** 0144_product_attribute.sql karsiligi (docs/decisions/0293). */
+/** 0144/0145_product_attribute*.sql karsiligi (docs/decisions/0293). */
 import {
   bigint,
   boolean,
@@ -36,6 +36,10 @@ export const productAttribute = pgTable(
     unit: text("unit"),
     valueBool: boolean("value_bool"),
     valueTokens: text("value_tokens").array(),
+    /** exact | range | alternatives | min | max | text | boolean | list (0145). */
+    valueKind: text("value_kind"),
+    /** "50 Hz / 60 Hz": AYRI alternatifler (sirali); araliktaki degerler gecerli degildir. */
+    valueAlternatives: numeric("value_alternatives", { precision: 18, scale: 6 }).array(),
     mapVersion: smallint("map_version").notNull(),
     normalizerVersion: smallint("normalizer_version").notNull(),
     snapshotId: bigint("snapshot_id", { mode: "number" }),

@@ -25,10 +25,14 @@ OUT_OF_SCOPE = "out_of_scope"  # anahtar var ama bu kategori icin satir yok
 CONFLICT = "conflict"  # ayni kanonik anahtara oncelikli baska deger yazildi
 DUPLICATE = "duplicate"  # ayni kanonik anahtara ayni deger (zararsiz)
 CONSISTENT = "consistent"  # oncelikli deger ile diger kaynagin sayi/aralik/siniri ortusuyor
-#: Deger sorunlari (`values.Failure.reason`): unspecified | unparsed | unit_mismatch | unit_missing.
+#: Deger sorunlari (`values.Failure.reason`): unspecified | non_numeric | unparsed | unit_mismatch |
+#: unit_missing.
 
 
-def _interval(value: Value) -> tuple[float, float] | None:
+def _intervals(value: Value) -> list[tuple[float, float]] | None:
+    """Degerin kapsadigi parcalar: kesin/alternatif noktalar, aralik, sinirlar (sonsuz uclu)."""
+    if value.alternatives:
+        return [(a, a) for a in value.alternatives]
     if value.number is None:
         return None
     low = value.number
@@ -37,15 +41,15 @@ def _interval(value: Value) -> tuple[float, float] | None:
         high = float("inf")
     elif value.bound == "max":
         low, high = float("-inf"), value.number
-    return low, high
+    return [(low, high)]
 
 
 def _overlaps(first: Value, second: Value) -> bool:
-    """Ayni birimde iki sayi/aralik/sinir ortusuyorsa celismez (kesin deger bir kovanin icinde)."""
-    a, b = _interval(first), _interval(second)
+    """Ayni birimde iki deger ortusuyorsa celismez (kesin deger bir kova/alternatifin icinde)."""
+    a, b = _intervals(first), _intervals(second)
     if a is None or b is None or first.unit != second.unit:
         return False
-    return a[0] <= b[1] and b[0] <= a[1]
+    return any(x[0] <= y[1] and y[0] <= x[1] for x in a for y in b)
 
 
 @dataclass(frozen=True)

@@ -84,6 +84,7 @@ _ALIASES: dict[str, dict[str, str]] = {
         "windows-10": "windows",
     },
     "fit": {"bodycone": "bodycon"},
+    "silhouette": {"bodycone": "bodycon"},
     "connectivity": {"type-c": "usb-c", "usb-type-c": "usb-c"},
     "charge_port": {"usb-type-c": "usb-c", "type-c": "usb-c"},
     "headphone_port": {"usb-type-c": "usb-c", "type-c": "usb-c"},
@@ -92,7 +93,12 @@ _ALIASES: dict[str, dict[str, str]] = {
 
 @dataclass(frozen=True)
 class Value:
-    """Kanonik deger: tam olarak biri dolu (sayi / metin / mantiksal / liste)."""
+    """Kanonik deger: tam olarak biri dolu (sayi / metin / mantiksal / liste).
+
+    Sayi anlamlari AYRIDIR (`kind`): `exact` (15,6), `range` (2 - 4 kg: deger bu araliktadir ya da
+    arac bu araligi destekler), `alternatives` (50 Hz / 60 Hz: ayri secenekler, ARADAKI degerler
+    gecerli degildir), `min` ("12+", "20 MP ve ustu": alt sinir), `max` ("4 GB ve alti": ust sinir).
+    """
 
     text: str | None = None
     number: float | None = None
@@ -101,6 +107,19 @@ class Value:
     unit: str | None = None
     boolean: bool | None = None
     tokens: tuple[str, ...] = ()
+    alternatives: tuple[float, ...] = ()  # sirali, en az 2; `number` bos
+
+    @property
+    def kind(self) -> str:
+        if self.alternatives:
+            return "alternatives"
+        if self.number is not None:
+            if self.bound is not None:
+                return self.bound
+            return "range" if self.number_max is not None else "exact"
+        if self.boolean is not None:
+            return "boolean"
+        return "list" if self.tokens else "text"
 
 
 @dataclass(frozen=True)
@@ -134,22 +153,40 @@ def _to_float(token: str) -> float:
 
 
 def parse_number(raw: str, unit: str, *, bare_ok: bool = False) -> Value | Failure:
-    """'15,6 inç' -> 15.6 inch; '1 TB' -> 1000 gb; '2 - 4 kg' -> 2..4 kg; '4 GB ve alti' -> max."""
+    """'15,6 inç' -> exact; '2 - 4 kg' -> range; '50 Hz / 60 Hz' -> alternatives;
+    '4 GB ve alti' -> max; '12+' -> min. Sayi icermeyen metin ('Paylasimli') -> non_numeric."""
     s = ascii_fold(raw)
+    if not re.search(r"\d", s):
+        return Failure("non_numeric")
     bound: str | None = None
     if _MIN_WORDS.search(s):
         bound, s = "min", _MIN_WORDS.sub(" ", s)
     elif _MAX_WORDS.search(s):
         bound, s = "max", _MAX_WORDS.sub(" ", s)
-    if re.search(r"\+\s*$|^\s*\+", s):
+    # "12+", "5+ L", "3.2 GHz +", "+5" alt sinirdir; "3+3+1+1" degildir (arkasindan sayi gelir).
+    if re.search(r"(?<=\d)\s*\+(?!\s*\d)|^\s*\+|\+\s*$", s):
         bound = bound or "min"
         s = s.replace("+", " ")
     numbers = _NUM.findall(s)
-    if not numbers or len(numbers) > 2:
+    if not numbers or len(numbers) > 6:
         return Failure("unparsed")
-    if len(numbers) == 2:
-        between = s[s.index(numbers[0]) + len(numbers[0]) : s.rindex(numbers[1])]
-        if not re.search(r"[-/]", between):
+    kind = "exact"
+    if len(numbers) >= 2:
+        if bound is not None:
+            return Failure("unparsed")
+        separators = set()
+        position = 0
+        for first, second in zip(numbers, numbers[1:], strict=False):
+            start = s.index(first, position) + len(first)
+            end = s.index(second, start)
+            gap = _WORD.sub(" ", s[start:end])  # birim sozcukleri ("d/dk", "hz") ayirac degildir
+            separators.add("/" if "/" in gap else "-" if "-" in gap else "?")
+            position = end
+        if separators == {"-"} and len(numbers) == 2:
+            kind = "range"
+        elif separators == {"/"}:
+            kind = "alternatives"
+        else:
             return Failure("unparsed")
     words = [w for w in _WORD.findall(_NUM.sub(" ", s)) if w not in _IGNORED_WORDS]
     seen = set(words)
@@ -164,10 +201,16 @@ def parse_number(raw: str, unit: str, *, bare_ok: bool = False) -> Value | Failu
         factor = table.get(next(iter(seen)))  # type: ignore[assignment]
         if factor is None:
             return Failure("unit_mismatch")
-    low = round(_to_float(numbers[0]) * factor, 6)
+    converted = [round(_to_float(n) * factor, 6) for n in numbers]
+    if kind == "alternatives":
+        distinct = tuple(sorted(set(converted)))
+        if len(distinct) == 1:
+            return Value(number=distinct[0], unit=unit)
+        return Value(alternatives=distinct, unit=unit)
+    low = converted[0]
     high: float | None = None
-    if len(numbers) == 2:
-        high = round(_to_float(numbers[1]) * factor, 6)
+    if kind == "range":
+        high = converted[1]
         if high < low:
             low, high = high, low
         if high == low:

@@ -56,3 +56,28 @@ insan onayını korur (karar 0289 ile aynı disiplin).
   `product` tablosuna yazar (WAL, karar 0185).
 - **Uzun kuyruğu modelle eşlemek:** ücretli çağrı ve doğrulanamayan çıktı; bu sürümün kapsamı dışı.
 - **Kategoriye bakmadan anahtar kimliğiyle eşlemek:** Kapasite/Özellik/Tip gibi kimlikler yanlış yazardı.
+
+## Güncelleme (13 Aralık 2026): anlam ayrımı, eşleme kararları, kısmi snapshot koruması
+
+1. **Sayı anlamları ayrıdır** (`value_kind`, migration 0145): `exact` (15,6), `range` (2 - 4 kg, 220 - 240 V:
+   değer bu aralıktadır ya da cihaz bu aralığı destekler), `alternatives` (**50 Hz / 60 Hz**: ayrı seçenekler,
+   aradaki değerler geçerli DEĞİLDİR; `value_alternatives`, `value_number` boş), `min` ("12+", "20 MP ve üstü"),
+   `max` ("4 GB ve altı"). `/` ayırıcı alternatif, `-` aralık; karışık ayırıcı, sınır + aralık ve 6'dan çok sayı
+   yazılmaz. Sayı içermeyen metin (`Paylaşımlı`, `Dahili`, `HDD Yok`) `non_numeric` olur ve hiçbir kapasiteye
+   dönüşmez. Veritabanı tutarsız şekli reddeder (CHECK).
+2. **Öneri eşlemeleri gerçek anlamlarıyla değerlendirildi (31 üründeki kategori bağlamıyla):**
+   - **Materyal (14):** çanta, ayakkabı, elektrikli ev aletleri ve mobilyada gövde materyalidir (Kumaş, Çelik,
+     Plastik, Ahşap, Suntalam) → `onayli` (kategori kapsamlı, `material` enum). **Giyimde** "%100 Pamuk" gibi
+     karışım metnidir ve Materyal Bileşeni (987) ile örtüşür → **beklemede** (`oneri`).
+   - **Siluet (880):** Kalıp (179) ile aynı değerleri taşıyor ama aynı kavram olduğu kanıtlı değil → kalıpla
+     birleştirilmedi; ayrı kanonik anahtar `silhouette` → `onayli`.
+   - **Pişirme Kapasitesi (950):** toplam hacim/hazne/su kapasitesiyle aynı şey değil → ayrı anahtar
+     `cooking_capacity_l`, yalnız Elektrikli Ev Aletleri kapsamında → `onayli`.
+   - **Tasarım (259):** tek gözlem, Stil (250) ile aynı değer, anlam belirsiz → **beklemede**.
+3. **Eksik/kısmi snapshot önceki geçerli özellikleri silmez ve üzerine yazmaz.** Yeni snapshot, satırları son
+   yazan snapshot'ın yarısından az özellik taşıyorsa, özellik listesi boşsa ya da kategori yolu kısalmışsa
+   KISMİ sayılır: ürün atlanır (`skipped_partial`), önceki satırlar aynen kalır. Gerçek bir daralma insan
+   incelemesiyle `apply --accept-shrink` ile kabul edilir. Yeterince dolu snapshot'ta kaynağın artık vermediği
+   özellik silinir (kontrollü bayat silme).
+4. Normalizer ve eşleme sürümü 2. Kayıtlı 31 ürün: yazılabilir 416 → 427, `oneri` 15 → 4 (Giyim Materyal 3,
+   Tasarım 1), `non_numeric` 1. 118 eşlemesiz satır için sözlük çalışması başlatılmadı.
