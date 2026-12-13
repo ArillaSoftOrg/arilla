@@ -370,6 +370,23 @@ function parsePlainNumber(raw: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
+const BAND_RANGE_RE =
+  /^(\d[\d.]*)\s*(?:tl|₺)?\s*(?:-|–|—|ile)\s*(\d[\d.]*)\s*(?:tl|₺)(?:\s*aras[ıi])?$/iu;
+const BAND_ABOVE_RE = /^(\d[\d.]*)\s*(?:tl|₺)\s*(?:ve\s+)?(?:[üu]zeri|[üu]st[üu]|[üu]zerinde)$/iu;
+const BAND_BELOW_RE = /^(\d[\d.]*)\s*(?:tl|₺)\s*(?:ve\s+)?(?:alt[ıi]|alt[ıi]nda)$/iu;
+
+/** Butce soru karti secenegi (tam etiket eslesmesi, TL). Butce etiketi degilse `null`. */
+function budgetBandOfLabel(label: string): { min?: number; max?: number } | null {
+  const text = label.trim();
+  const amount = (raw: string | undefined) => parsePlainNumber(raw ?? "") ?? undefined;
+  const range = BAND_RANGE_RE.exec(text);
+  if (range) return { min: amount(range[1]), max: amount(range[2]) };
+  const above = BAND_ABOVE_RE.exec(text);
+  if (above) return { min: amount(above[1]) };
+  const below = BAND_BELOW_RE.exec(text);
+  return below ? { max: amount(below[1]) } : null;
+}
+
 /**
  * Kullanici metninde BUTCE olarak temellenmis tutarlar (TL).
  *
@@ -884,7 +901,15 @@ export function fallbackTurn(request: InterpretRequest): ModelTurn {
   } else if (input.kind === "skip") {
     query = baseQuery;
   } else if (input.kind === "option") {
-    query = `${baseQuery} ${input.label}`;
+    // Butce secenegi ("10.000 - 25.000 TL") sorgu kelimesi degil fiyat filtresidir.
+    const band = budgetBandOfLabel(input.label);
+    if (band) {
+      if (band.min !== undefined) patch.priceMin = band.min;
+      if (band.max !== undefined) patch.priceMax = band.max;
+      query = baseQuery;
+    } else {
+      query = `${baseQuery} ${input.label}`;
+    }
   } else {
     // Cevap (ornegin butce sorusuna) ya da inceleme: tutar/sira yapisal alana gider,
     // dolgu ve butce iskeleti sorguya, tekrar eden sozcuk de sorguya birikmez.
