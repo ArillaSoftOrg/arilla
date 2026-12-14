@@ -97,8 +97,17 @@ const KEEP_COLLAPSED: ReadonlySet<string> = new Set(["batarya musluk", "oyun kol
  */
 const MODIFIER_ALIASES: readonly (readonly string[])[] = [["laptop", "notebook", "dizustu"]];
 
+/** Ekran olcu birimi: basliklar "55''", "55 inch", "140 Ekran" diye yazar; sayidan sonra zorunlu degildir. */
+const SCREEN_UNITS: ReadonlySet<string> = new Set(["inc", "inch"]);
+
+function dropImpliedUnits(tokens: readonly string[]): string[] {
+  return tokens.filter(
+    (token, i) => !(SCREEN_UNITS.has(token) && /^\d+$/.test(tokens[i - 1] ?? "")),
+  );
+}
+
 export function buildTextSlots(text: string, entries: readonly LexiconEntry[]): string[][] {
-  const tokens = matchTokens(text);
+  const tokens = dropImpliedUnits(matchTokens(text));
   if (tokens.length === 0) return [];
 
   const groups = new Map<string, string[]>();
@@ -553,6 +562,12 @@ export function fuzzyWords(slots: readonly string[][]): string[] {
 export const ACCESSORY_BRANCH_LIMIT = 100;
 /** Kural seti (karar 0225) aksesuar ikiz dalinda kosulun denetlendigi en fazla satir. */
 export const ACCESSORY_SCAN_LIMIT = 1500;
+/**
+ * Karar 0305: zaman asimi geri dususunde ana urun dalinin inceledigi satir tavani. Aksesuarin cok, ana
+ * urunun seyrek oldugu terimde ("iphone 15": 169 bin eslesme) tavansiz dal butun eslesmeleri agir
+ * kural deseninden geciriyordu.
+ */
+export const MAIN_SCAN_LIMIT = 10_000;
 
 /**
  * Basligin ASIL adi (katlanmis): "+" ve " with " sonrasi (kutu icerigi) ile hediye/kilifli ifadeleri
@@ -618,6 +633,8 @@ export interface CandidateOptions {
    * dal havuzdan (kalite sirali, onceden hesaplanmis) okunur; yoksa trigram dali aynen calisir.
    */
   headPoolKey?: string | null | undefined;
+  /** Ana urun dalinin inceleyecegi en fazla satir (zaman asimi geri dususu). */
+  mainScanLimit?: number;
 }
 
 /** Havuz tazeligi: bundan eski havuz kullanilmaz (gece isi kacarsa trigram dalina donulur). */
@@ -845,6 +862,11 @@ export function candidateCtes(
           : sql`(SELECT p.id, ${10 * index + 3}::int AS branch, ${sequence}::int AS seq, ${ACCESSORY_BRANCH_LIMIT}::int AS cap
         FROM ${source} WHERE ${where}${filter} AND ${demoted}${order} LIMIT ${ACCESSORY_BRANCH_LIMIT})`,
       );
+      if (options.mainScanLimit !== undefined) {
+        return sql`(SELECT p.id, ${kind}::int AS branch, ${sequence - 1}::int AS seq, ${cap}::int AS cap
+        FROM (SELECT p.id, p.title FROM ${source} WHERE ${where}${filter}${order} LIMIT ${options.mainScanLimit}) p
+        WHERE NOT ${demoted} LIMIT ${cap})`;
+      }
       return sql`(SELECT p.id, ${kind}::int AS branch, ${sequence - 1}::int AS seq, ${cap}::int AS cap
         FROM ${source} WHERE ${where}${filter} AND NOT ${demoted}${order} LIMIT ${cap})`;
     };

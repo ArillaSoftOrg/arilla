@@ -68,8 +68,11 @@ export interface QueryObject {
    * "okul"); metin kapisina girmez, yalniz siralama/gosterim icin tasinir.
    */
   soft_terms?: string[];
-  /** `"priced"`: aday kumesi yalniz teklifi olan urunler (zaman asimi geri dususu, karar 0216). */
-  candidate_scope?: "priced";
+  /**
+   * Zaman asimi geri dususu. `"priced"`: aday kumesi yalniz teklifi olan urunler (karar 0216).
+   * `"bounded"`: ana urun dali sinirli sayida satiri inceler (karar 0305).
+   */
+  candidate_scope?: "priced" | "bounded";
   /**
    * Dogrulanmis IntentV2 rolu (karar 0197): yalniz siralama; onbellege yazilmaz, `applyIntentPlan` ekler.
    * `accessory`/`part` ise ana urun aksesuar kademesi uygulanmaz.

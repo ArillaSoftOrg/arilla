@@ -29,6 +29,7 @@ import { accessoryGuardFor } from "../search/rules/guard.ts";
 import { prepareSearchFilters, serveSemantic } from "../search/search-domain.ts";
 import { scheduleSemanticShadow } from "../search/semantic/shadow.ts";
 import { normalizeParsedForSearch } from "../search/spelling/apply.ts";
+import { buildTextSlots } from "../search/text-match.ts";
 import type { QueryFilters, QueryObject, SortMode } from "../search/types.ts";
 import { askedCondition } from "./compare-intent.ts";
 import { comparisonOptions, searchComparison } from "./compare-routing.ts";
@@ -278,24 +279,42 @@ export async function searchByIntent(
   // aynen doner; acikken duzeltme slota ALTERNATIF eklenir (onbellege yazilmaz), hata aramayi bozmaz.
   parsed = await normalizeParsedForSearch(db, parsed);
   const timeoutMs = Math.max(1, Math.floor(options.timeoutMs ?? INTENT_SEARCH_TIMEOUT_MS));
-  let outcome: FallbackSearchOutcome;
-  try {
-    outcome = await db.transaction(async (tx) => {
-      await tx.execute(sql`SELECT set_config('statement_timeout', ${String(timeoutMs)}, true)`);
+  const attempt = (query: QueryObject, budgetMs: number) =>
+    db.transaction(async (tx) => {
+      await tx.execute(sql`SELECT set_config('statement_timeout', ${String(budgetMs)}, true)`);
       return searchWithFallback(
         createPostgresSearchProvider(tx as unknown as Database),
         {
-          parsed,
-          sort: parsed.sort,
+          parsed: query,
+          sort: query.sort,
           page: options.page ?? 1,
           pageSize: options.pageSize ?? CHAT_RESULT_LIMIT,
         },
-        { aliases: createSeedAliasSource(), ...mainOnlyOption(parsed.text) },
+        { aliases: createSeedAliasSource(), ...mainOnlyOption(query.text) },
       );
     });
+  let outcome: FallbackSearchOutcome;
+  // Karar 0305: sure iki denemeye bolunur. Ilk deneme zaman asimina duserse es anlamli dallari
+  // ("orta" + "table" gibi indekste milyonlarca satira yayilan birlesimler) ve tavansiz tarama olmadan
+  // bir kez daha denenir. Zamaninda biten sorgunun sonucu degismez.
+  const firstBudget = Math.max(1, Math.floor((timeoutMs * 2) / 3));
+  try {
+    outcome = await attempt(parsed, firstBudget);
   } catch (error) {
-    if (isTimeout(error)) throw new IntentSearchTimeoutError();
-    throw error;
+    if (!isTimeout(error)) throw error;
+    try {
+      outcome = await attempt(
+        {
+          ...parsed,
+          text_slots: buildTextSlots(parsed.unparsed, []),
+          candidate_scope: "bounded",
+        },
+        Math.max(1, timeoutMs - firstBudget),
+      );
+    } catch (retryError) {
+      if (isTimeout(retryError)) throw new IntentSearchTimeoutError();
+      throw retryError;
+    }
   }
 
   // Anlamsal sunum (karar 0190), islem DISINDA: kapaliyken I/O yok; her hatada metin sonucu aynen.
