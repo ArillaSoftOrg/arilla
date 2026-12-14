@@ -10,7 +10,7 @@ import type { Database } from "@arilla/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { emptyIntent } from "../../../chat/intent.ts";
 import { searchByIntent } from "../../../chat/search-adapter.ts";
-import { getTestDb, withOwnerClient } from "../../../test-db.ts";
+import { getTestDb, useFreshDatabase, withOwnerClient } from "../../../test-db.ts";
 import { filterSatisfied } from "./judge.ts";
 import { LABEL_QUERIES, type LabelQuery } from "./label-queries.ts";
 import { judgeLabeled, type LabeledCatalog, validateCatalog } from "./labels.ts";
@@ -51,21 +51,16 @@ describe("arama kalite kapisi (etiketli dondurulmus katalog)", () => {
   const catalog = read<LabeledCatalog>("labeled-catalog.json");
   const byDbId = new Map<number, number>();
 
-  const clean = () =>
-    withOwnerClient(async (client) => {
-      const scope = `SELECT id FROM product WHERE slug LIKE '${SLUG}%'`;
-      await client.query(`DELETE FROM offer WHERE product_id IN (${scope})`);
-      await client.query(`DELETE FROM product WHERE slug LIKE '${SLUG}%'`);
-      await client.query(`DELETE FROM merchant WHERE slug LIKE '${SLUG}%'`);
-    });
+  // Kapi KENDI veritabaninda kosar: paylasilan test veritabanindaki artiklar sonucu degistiriyordu.
+  let dropDatabase: (() => Promise<void>) | undefined;
 
   beforeAll(async () => {
     vi.stubEnv("SEARCH_RULES_MODE", "on");
     vi.stubEnv("SEARCH_QUALITY_V2", "on");
     vi.stubEnv("SEARCH_SOFT_TERMS", "on");
     vi.stubEnv("SEMANTIC_SEARCH_MODE", "off");
+    dropDatabase = await useFreshDatabase("arilla_search_gate");
     db = getTestDb();
-    await clean();
     await withOwnerClient(async (client) => {
       const merchants = new Map<string, number>();
       for (const product of catalog.products) {
@@ -107,7 +102,9 @@ describe("arama kalite kapisi (etiketli dondurulmus katalog)", () => {
 
   afterAll(async () => {
     vi.unstubAllEnvs();
-    await clean();
+    // Havuz once kapatilir: acik baglanti varken veritabani silinirse surec hata verir.
+    await (db as unknown as { $client?: { end(): Promise<void> } }).$client?.end();
+    await dropDatabase?.();
   }, 180_000);
 
   async function measure(): Promise<BenchmarkRun> {

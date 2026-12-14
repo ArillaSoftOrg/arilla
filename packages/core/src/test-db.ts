@@ -10,6 +10,7 @@
  * `DATABASE_URL` (arilla_app) kullanir - services/ingest/tests/
  * test_pipeline.py'nin izledigi desenin aynisi.
  */
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -62,4 +63,30 @@ export async function withOwnerClient<T>(fn: (client: Client) => Promise<T>): Pr
   } finally {
     await client.end();
   }
+}
+
+/**
+ * Bos ve migration'lari uygulanmis ayri bir yerel veritabani kurar; `DATABASE_URL(_OWNER)` ona
+ * yonelir. Paylasilan test veritabanindaki baska dosyalarin artiklarindan etkilenmemesi gereken
+ * olcumler icindir (arama kalite kapisi). Donen islev veritabanini siler ve adresleri geri alir.
+ */
+export async function useFreshDatabase(name: string): Promise<() => Promise<void>> {
+  const owner = requireEnv("DATABASE_URL_OWNER");
+  const app = requireEnv("DATABASE_URL");
+  const at = (url: string) => Object.assign(new URL(url), { pathname: `/${name}` }).toString();
+  const drop = () =>
+    withOwnerClient((client) => client.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`));
+  await drop();
+  await withOwnerClient((client) => client.query(`CREATE DATABASE ${name}`));
+  execFileSync(process.execPath, [join(repoRoot, "packages/db/scripts/migrate.ts")], {
+    env: { ...process.env, DATABASE_URL_OWNER: at(owner), DATABASE_URL: at(app) },
+    stdio: "pipe",
+  });
+  process.env.DATABASE_URL_OWNER = at(owner);
+  process.env.DATABASE_URL = at(app);
+  return async () => {
+    process.env.DATABASE_URL_OWNER = owner;
+    process.env.DATABASE_URL = app;
+    await drop();
+  };
 }
