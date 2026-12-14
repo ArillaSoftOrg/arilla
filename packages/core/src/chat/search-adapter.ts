@@ -308,8 +308,9 @@ export async function searchByIntent(
   let outcome: FallbackSearchOutcome;
   // Karar 0305: sure iki denemeye bolunur. Ilk deneme zaman asimina duserse es anlamli dallari
   // ("orta" + "table" gibi indekste milyonlarca satira yayilan birlesimler) ve tavansiz tarama olmadan
-  // bir kez daha denenir. Zamaninda biten sorgunun sonucu degismez.
-  const firstBudget = Math.max(1, Math.floor((timeoutMs * 2) / 3));
+  // bir kez daha denenir. Zamaninda biten sorgunun sonucu degismez. Pay 4/5: uretimde 34 sn'de
+  // basariyla biten sorgular var (506 sorguluk olcum); 30 sn siniri onlari kotu yedege dusuruyordu.
+  const firstBudget = Math.max(1, Math.floor((timeoutMs * 4) / 5));
   try {
     outcome = await attempt(parsed, firstBudget);
   } catch (error) {

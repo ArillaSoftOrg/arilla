@@ -17,8 +17,9 @@ Tarih: 2026-12-14
    `secondaryTerms` verir (kategori başına liste yok). Sunucu kullanıcının sorgusu, markası ve
    nitelikleriyle örtüşen terimi atar. Terim ürün **elemez**; sıralamada alta alır (`intent_rank`).
 2. Sayıdan sonraki `inç` / `inch` zorunlu kelime değildir.
-3. Arama süresi ikiye bölünür: ilk deneme (30 sn) zaman aşımına düşerse eş anlamlısız ve ana ürün
-   dalı en çok 10.000 satır inceleyen ikinci deneme (15 sn). Zamanında biten sorgu değişmez.
+3. Arama süresi ikiye bölünür: ilk deneme (36 sn) zaman aşımına düşerse eş anlamlısız ve ana ürün
+   dalı en çok 10.000 satır inceleyen ikinci deneme (9 sn). Zamanında biten sorgu değişmez. İlk pay
+   30 sn iken "alet çantası seti" (34 sn) yedeğe düşüp alakasız sonuç verdi (506 sorguluk ölçüm).
 
 Gerçek modelle ayar (14 Aralık): ilk talimatta "telefon" boş liste, "fotoğraf makinesi" yaygın
 türlerin tamamını döndürdü; talimat "azınlık çeşit, yaygın çeşidi yazma, eski nesil sürüm ilk
@@ -35,6 +36,9 @@ yedeğe düşülen turda da korunur.
    sona taşınıyor, "soğutucu" atlanabilir hale geliyordu; liste dizüstü bilgisayarla doluyordu.
    Türden sonra gelen kelime kural setindeki aksesuar/parça adıysa ya da sözlükteki bir ismin iyelik
    ekli haliyse ("laptop fanı") sıra korunur.
+
+6. Aynı birim ve baş isim kuralları sohbetin yedek kademeli arama yolunda da uygulanır. O yol
+   "55 inç"i `55inc` diye birleştirip sıfır sonuç veriyordu (2. maddenin ilk düzeltmesi yetmemişti).
 
 ## Sınırlar
 

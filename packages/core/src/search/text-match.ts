@@ -99,7 +99,7 @@ const KEEP_COLLAPSED: ReadonlySet<string> = new Set(["batarya musluk", "oyun kol
 const MODIFIER_ALIASES: readonly (readonly string[])[] = [["laptop", "notebook", "dizustu"]];
 
 /** Ekran olcu birimi: basliklar "55''", "55 inch", "140 Ekran" diye yazar; sayidan sonra zorunlu degildir. */
-const SCREEN_UNITS: ReadonlySet<string> = new Set(["inc", "inch"]);
+export const SCREEN_UNITS: ReadonlySet<string> = new Set(["inc", "inch"]);
 
 function dropImpliedUnits(tokens: readonly string[]): string[] {
   return tokens.filter(

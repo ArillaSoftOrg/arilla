@@ -1528,15 +1528,6 @@
           "title": "Cool Games Spyros Dragon Cables Controller Holder Action Figure Toys Game Controller And Phone Stand Holder Decor Model"
         },
         {
-          "productId": 209,
-          "grade": 0,
-          "typeOk": false,
-          "leak": false,
-          "tier": "irrelevant",
-          "excluded": false,
-          "title": "2M Android Endoscope Camera Type‑C USB 640x480P HD Flexible Snake Borescope Adjustable for Car Repair Smartphone Tablet"
-        },
-        {
           "productId": 281,
           "grade": 0,
           "typeOk": false,
@@ -2207,7 +2198,44 @@
       "path": "chat",
       "round": 1,
       "ms": 0,
-      "cards": []
+      "cards": [
+        {
+          "productId": 53,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "55'' Inch Inç 139 Ekran Smart 4K Ultra Hd LED Tv Sabit Duvar Askı Aparatı"
+        },
+        {
+          "productId": 56,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "55\" Inch Inç 139 Ekran Uydu Alıcılı 4K Ultra Hd Smart LED Tv Askı Aparatı"
+        },
+        {
+          "productId": 57,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Onvo 55VQ90F3UA 55'' 140 Ekran Uydu Alıcılı 4K Ultra Hd Google Smart QLED Tv+Dreamstar Tv Duvar Askı Aparatı"
+        },
+        {
+          "productId": 58,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Vestel 55U9401 55'' 139CM 4K Ultra Hd LED Tv Sabit Askı Aparatı"
+        }
+      ]
     },
     {
       "id": "tv-mount",
@@ -2956,33 +2984,6 @@
           "tier": "irrelevant",
           "excluded": false,
           "title": "CASPER Excalibur G870 i7-13620H 16GB 1TB 6GB RTX4050 165Hz 15.6\" Freedos Gaming Laptop G870.1362-BFA0X-C"
-        },
-        {
-          "productId": 77,
-          "grade": 0,
-          "typeOk": false,
-          "leak": false,
-          "tier": "irrelevant",
-          "excluded": false,
-          "title": "LENOVO LOQ 15AHP10 AI AMD Ryzen7 250 24GB 512GB RTX5060 15.6FHD IPS 144Hz FreeDos 83JG006FTR Gaming Laptop"
-        },
-        {
-          "productId": 79,
-          "grade": 0,
-          "typeOk": false,
-          "leak": false,
-          "tier": "irrelevant",
-          "excluded": false,
-          "title": "Game Garaj Slayer X7T-5070 C4 Intel Core I7 14650HX 64GB Ram 2tb SSD RTX5070 16\" Qhd+ 180Hz IPS Freedos Gaming Laptop"
-        },
-        {
-          "productId": 95,
-          "grade": 0,
-          "typeOk": false,
-          "leak": true,
-          "tier": "irrelevant",
-          "excluded": false,
-          "title": "Relaxus Ayakkabı Bölmeli Su Geçirmez Spor & Seyahat Sırt Çantası – 30L – 16” Laptop Bölmeli"
         }
       ]
     },
@@ -4240,42 +4241,6 @@
           "tier": "irrelevant",
           "excluded": false,
           "title": "Single Üçlü Sarı Matkap Ucu Temizlik Fırçası Seti Banyo Küvet Duşakabin Araba Tekerleği Koltuk"
-        },
-        {
-          "productId": 169,
-          "grade": 0,
-          "typeOk": false,
-          "leak": false,
-          "tier": "irrelevant",
-          "excluded": false,
-          "title": "Catherine Arley Sahara EDT Kadın Parfüm 50 ml Ferah Odunsu Turunçgil Sandal Ağacı Vanilya Notalı"
-        },
-        {
-          "productId": 186,
-          "grade": 0,
-          "typeOk": false,
-          "leak": true,
-          "tier": "irrelevant",
-          "excluded": false,
-          "title": "POP MART CRYBABY Crying Round N Round Series Phone Chain Mystery Box Genuine Blind Box Guess Toys Bag Ornament Figurines Home"
-        },
-        {
-          "productId": 253,
-          "grade": 0,
-          "typeOk": false,
-          "leak": false,
-          "tier": "irrelevant",
-          "excluded": false,
-          "title": "2026 High-end Style Handbag with Chain Strap for Women, Vintage Print, Elegant Crossbody Bag, Shoulder Bag, Slant Bag, New"
-        },
-        {
-          "productId": 256,
-          "grade": 0,
-          "typeOk": false,
-          "leak": true,
-          "tier": "irrelevant",
-          "excluded": false,
-          "title": "3mm Round Frosted Cowhide Leather Cord Matte Leather Rope For DIY Shoelace Bracelet Necklace Sweater Chain Jewelry Making String"
         }
       ]
     },
@@ -4516,15 +4481,6 @@
           "tier": "alternative",
           "excluded": false,
           "title": "Arnica Sofa Şarjlı El Süpürgesi ET13410 Gold 10.8 V Güç Değeri ile Kuru Temizlikte Yüksek Performans"
-        },
-        {
-          "productId": 290,
-          "grade": 0,
-          "typeOk": false,
-          "leak": true,
-          "tier": "irrelevant",
-          "excluded": false,
-          "title": "Round Silicone Baking Mat,Non-Stick Reusable Air Fryer Liner, Oven Safe Pastry Parchment Sheet for Cake Cookies Pizza Easy Clean"
         }
       ]
     },
@@ -4690,15 +4646,6 @@
           "tier": "weak",
           "excluded": false,
           "title": "Arnica Sofa Şarjlı El Süpürgesi ET13410 Gold 10.8 V Güç Değeri ile Kuru Temizlikte Yüksek Performans"
-        },
-        {
-          "productId": 290,
-          "grade": 0,
-          "typeOk": false,
-          "leak": true,
-          "tier": "irrelevant",
-          "excluded": false,
-          "title": "Round Silicone Baking Mat,Non-Stick Reusable Air Fryer Liner, Oven Safe Pastry Parchment Sheet for Cake Cookies Pizza Easy Clean"
         }
       ]
     },
