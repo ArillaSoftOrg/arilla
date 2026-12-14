@@ -22,8 +22,9 @@ Tarih: 2026-12-14
 
 Gerçek modelle ayar (14 Aralık): ilk talimatta "telefon" boş liste, "fotoğraf makinesi" yaygın
 türlerin tamamını döndürdü; talimat "azınlık çeşit, yaygın çeşidi yazma, eski nesil sürüm ilk
-sırada" biçiminde yeniden yazıldı. Netleştirme turunda niyet dönmediği için terimler ilk arama
-turunda gelir.
+sırada" biçiminde yeniden yazıldı. Canlıda görüldü: çok soruluk akışta son aramayı sunucu kuruyor ve modelin niyeti
+kullanılmıyor. Bu yüzden alan niyetin içinde değil, model çıktısının kökünde; soru turunda da
+yedeğe düşülen turda da korunur.
 
 4. **Eş anlamlı bulanık eşleşmez** (bayraksız). Gerçek sohbette "laptop soğutucu → oyun" listesi
    mouse pad ve sırt çantasıyla doldu: sözlükten eklenen `cooler`, başlıktaki `cool` ile 0,50

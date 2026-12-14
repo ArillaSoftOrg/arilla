@@ -297,10 +297,6 @@ function parseIntentPatch(raw: unknown): SearchIntentPatch | null {
   if (attributes === null) return null;
   if (Object.keys(attributes).length > 0) patch.attributes = attributes;
 
-  // Karar 0305: istege bagli alan; gecersizse yama reddedilmez.
-  const secondary = cleanList(raw.secondaryTerms ?? [], CHAT_LIMITS.shortText);
-  if (secondary?.length) patch.secondaryTerms = secondary;
-
   if (raw.sort === "cheapest" || raw.sort === "balanced") patch.sort = raw.sort;
   else if (raw.sort !== null && raw.sort !== undefined) return null;
 
@@ -676,15 +672,23 @@ function buildBaseModelTurnSchema(
   };
 }
 
-/** Karar 0305 (`CHAT_SUBTYPE_INTENT=on`): niyet semasina `secondaryTerms` alanini ekler. */
+/** Karar 0305 (`CHAT_SUBTYPE_INTENT=on`): ciktinin KOKUNE `secondaryTerms` alanini ekler. Niyetin
+ * icinde degil, cunku netlestirme turunda niyet yoktur ve son aramayi bazen sunucu kurar. */
 export function withSecondaryTerms<T extends object>(schema: T): T {
   const copy = structuredClone(schema) as {
-    properties?: { intent?: { required: string[]; properties: Record<string, unknown> } };
+    required?: string[];
+    properties?: Record<string, unknown>;
   };
-  const intent = copy.properties?.intent;
-  if (intent) {
-    intent.required.push("secondaryTerms");
-    intent.properties.secondaryTerms = { type: "array", items: { type: "string" }, maxItems: 6 };
+  if (copy.properties) {
+    copy.required = [...(copy.required ?? []), "secondaryTerms"];
+    copy.properties.secondaryTerms = { type: "array", items: { type: "string" }, maxItems: 6 };
   }
   return copy as T;
+}
+
+/** Model ciktisinin kokundeki alt tur sozcukleri; yoksa ya da gecersizse undefined. */
+export function parseSecondaryTerms(raw: unknown): string[] | undefined {
+  if (!isRecord(raw)) return undefined;
+  const terms = cleanList(raw.secondaryTerms ?? [], CHAT_LIMITS.shortText);
+  return terms?.length ? terms : undefined;
 }
