@@ -73,6 +73,16 @@ export interface ResearchCandidate {
   floor: "full" | null;
   /** Soru biçiminde ya da bekleyen bir araştırma sorusunun cevabı: başlık tabanlı cevap yazılmaz. */
   direct: boolean;
+  /** Bekleyen bir araştırma sorusunun cevabı (seçenek/atlama dahil). */
+  answering: boolean;
+}
+
+/** Kullanıcı açıkça haricî kaynak (inceleme, yorum, araştırma) istiyor: gösterilen ürünlerden cevap yetmez. */
+const EXTERNAL_INFO =
+  /(?<!\p{L})(arastir\p{L}*|incele(me|meler\p{L}*)|yorum\p{L}*|review\p{L}*|kullanici deneyim\p{L}*|internet\p{L}*|haric\p{L}*|test\p{L}*)(?!\p{L})/u;
+
+export function asksExternalInfo(text: string): boolean {
+  return EXTERNAL_INFO.test(fold(text));
 }
 
 /**
@@ -108,6 +118,7 @@ export async function planResearchTurn(
     text: text.slice(0, 1000),
     floor: named && named.length >= 2 && named.every(hasModel) ? "full" : null,
     direct: asks || answering,
+    answering,
   };
 }
 

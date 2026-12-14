@@ -135,6 +135,7 @@ import { planLinkTurn } from "./link-turn.ts";
 import { recordTurnMetric, stageMsFromTimings, tokenTotals } from "./metrics.ts";
 import { type DirectorAsk, decideNextStep, nextStepLog } from "./next-step.ts";
 import {
+  asksExternalInfo,
   directTurn,
   planResearchTurn,
   queueResearchRun,
@@ -1739,9 +1740,17 @@ async function runPendingTurn(
       conversationId: claimed.id,
       text: researchText,
     }).catch(() => null);
+    // Gösterilen ürünler hakkındaki soru (haricî kaynak istenmedi, bekleyen araştırma sorusu yok)
+    // yönlendiriciye gitmeden önce eldeki ürün gerçekleriyle cevaplanabilir; cevap yazılamazsa
+    // yönlendirici yine karar verir.
+    const answerable =
+      !candidate?.direct ||
+      (!candidate.answering &&
+        requestWithoutFacts.input.kind === "text" &&
+        !asksExternalInfo(candidate.text));
     if (
       !comparing &&
-      !candidate?.direct &&
+      answerable &&
       isChatAnswerEnabled(input.userId) &&
       requestWithoutFacts.input.kind === "text" &&
       view.currentIntent !== null &&
@@ -1873,7 +1882,8 @@ async function runPendingTurn(
       question: ClarifyQuestion | null;
       intent: SearchIntent | null;
     } | null = null;
-    if (candidate && outcome.kind === "turn") {
+    // Yorumlayıcı ürün gerçekleriyle zaten cevap yazdıysa yönlendirici çağrılmaz.
+    if (candidate && outcome.kind === "turn" && outcome.turn.action !== "answer") {
       const turn = outcome.turn;
       const understood =
         turn.action === "search" ? mergeSearchIntent(view.currentIntent, turn.intent) : null;
@@ -1881,7 +1891,12 @@ async function runPendingTurn(
       const seen = view.currentIntent
         ? await answerSnapshot(db, claimed.id, view, answerTab)
         : null;
-      const shown = seen ? factsFromSnapshot(seen).facts.map((fact) => fact.title) : [];
+      // Danışman seçimleri başta (kullanıcının "ilk önerdiğin" dediği sıra), kalanı ızgara sırasıyla.
+      const shown = seen
+        ? factsFromSnapshot(await advisorOrderedSnapshot(db, input.userId, seen)).facts.map(
+            (fact) => fact.title,
+          )
+        : [];
       const directive = await directTurn(
         db,
         {

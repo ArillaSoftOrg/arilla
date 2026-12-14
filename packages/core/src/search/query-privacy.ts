@@ -40,6 +40,8 @@ const PERSONAL_NUMBER_CONTEXT =
 const MODEL_SEGMENT_MAX_DIGITS = 6;
 /** Tüm rakamların üst sınırı (model kodu istisnasında da): çok uzun rakam yığını model değildir. */
 const MODEL_MODE_MAX_ALL_DIGITS = 40;
+/** Model kodu istisnasında harfsiz rakam parçalarının genel tavanı (koşular ayrı olsa da). */
+const MODEL_MODE_MAX_BARE_DIGITS = 24;
 
 const digitCount = (text: string) => text.match(/\d/gu)?.length ?? 0;
 
@@ -53,13 +55,23 @@ const digitCount = (text: string) => text.match(/\d/gu)?.length ?? 0;
 function modelAwareIdLike(queryNorm: string): boolean {
   if (digitCount(queryNorm) > MODEL_MODE_MAX_ALL_DIGITS) return true;
   if (PERSONAL_NUMBER_CONTEXT.test(queryNorm) && digitCount(queryNorm) > 0) return true;
-  let bare = 0;
+  // Bölünmüş kimlik/telefon/IBAN yan yana rakam gruplarıdır ("123 456 789 01"). Harfli bir sözcükle
+  // ayrılan gruplar ("81855 tl rtx 5070 16gb") fiyat ve donanım sayılarıdır: her koşu en çok 8
+  // rakam, tüm çıplak rakamlar için ayrıca genel tavan vardır.
+  let run = 0;
+  let total = 0;
   for (const token of queryNorm.split(" ")) {
-    for (const segment of token.split(/[-/._]/u)) {
-      if (!/\p{L}/u.test(segment)) bare += digitCount(segment);
+    const segments = token.split(/[-/._]/u);
+    if (segments.some((segment) => /\p{L}/u.test(segment))) run = 0;
+    for (const segment of segments) {
+      if (/\p{L}/u.test(segment)) continue;
+      const count = digitCount(segment);
+      run += count;
+      total += count;
+      if (run > MAX_TOTAL_DIGITS) return true;
     }
   }
-  return bare > MAX_TOTAL_DIGITS;
+  return total > MODEL_MODE_MAX_BARE_DIGITS;
 }
 
 /** Harf içeren tek parçada çok rakam: model kodu değil seri numarası gibi. Sır kontrollerinden sonra bakılır. */
