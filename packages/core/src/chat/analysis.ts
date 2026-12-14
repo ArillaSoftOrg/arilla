@@ -347,6 +347,34 @@ export async function readSnapshotAnalysis(db: Database, turnId: string): Promis
   return { state: "ready", advisor: view };
 }
 
+/**
+ * Danışmanın seçtiği ürünleri öne alır (saf, kararlı): "ilk önerdiğin", "ikinci ürün" gibi devam
+ * soruları kullanıcının GÖRDÜĞÜ öneri sırasına bağlanır. Seçim yoksa ya da eşleşmezse sıra değişmez.
+ */
+export function reorderByPicks<T extends { productId: number }>(
+  items: readonly T[],
+  pickedProductIds: readonly number[],
+): T[] {
+  const first = pickedProductIds.flatMap((id) => items.filter((item) => item.productId === id));
+  if (first.length === 0) return [...items];
+  const picked = new Set(pickedProductIds);
+  return [...first, ...items.filter((item) => !picked.has(item.productId))];
+}
+
+/** Cevap yolu için: kullanıcı için danışman açıksa ve bu tur için hazır seçim varsa, anlık görüntü sırası seçimlerle başlar. */
+export async function advisorOrderedSnapshot<
+  S extends { turnId: string; items: Array<{ productId: number }> },
+>(db: Database, userId: number, snapshot: S): Promise<S> {
+  if (!isChatAdvisorEnabled(userId)) return snapshot;
+  const view = await readSnapshotAnalysis(db, snapshot.turnId).catch(() => null);
+  if (!view || view.state !== "ready") return snapshot;
+  const ordered = reorderByPicks(
+    snapshot.items,
+    view.advisor.picks.map((pick) => pick.productId),
+  );
+  return { ...snapshot, items: ordered };
+}
+
 /** İstemci yoklaması için: tur kullanıcının konuşmasına aitse durum, değilse `none`. */
 export async function readSnapshotAnalysisForUser(
   db: Database,
