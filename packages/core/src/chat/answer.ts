@@ -381,7 +381,21 @@ function forbiddenClaim(rawText: string): boolean {
     );
 }
 
-const ALL_CAPS_RE = /(?<![\p{L}])[A-ZÇĞİÖŞÜ]{5,}(?![\p{L}])/u;
+const ALL_CAPS_RE = /(?<![\p{L}])[A-ZÇĞİÖŞÜ]{5,}(?![\p{L}])/gu;
+
+/**
+ * Bağırma (TÜMÜ BÜYÜK HARF) yasağı ürün adındaki büyük harfli sözcükleri (NVIDIA, WUXGA, IDEAPAD)
+ * kapsamaz: sözcük gösterilen ürünlerin başlık/marka/mağazasında AYNEN geçiyorsa serbesttir.
+ */
+function shoutsBeyondProductNames(text: string, facts: readonly ResultFact[]): boolean {
+  const names = facts.map((fact) => `${fact.title} ${fact.brand ?? ""} ${fact.store ?? ""}`);
+  for (const match of text.matchAll(ALL_CAPS_RE)) {
+    const word = match[0];
+    const named = names.some((name) => name.includes(word));
+    if (!named) return true;
+  }
+  return false;
+}
 
 function quoteMatches(fact: ResultFact, field: EvidenceField, quote: string): boolean {
   if (quote.length < QUOTE_MIN || quote.length > QUOTE_MAX) return false;
@@ -454,7 +468,9 @@ function paragraphProblem(
   if (forbiddenClaim(text)) return "forbidden_claim";
   // Ürün kimlikleri (p1..p8) yalnız model ile sunucu arasındadır; kullanıcıya görünmez.
   if (/(?<![\p{L}\d])p[1-8](?![\p{L}\d])/u.test(text)) return "internal_id";
-  if (ALL_CAPS_RE.test(text)) return "all_caps";
+  if (shoutsBeyondProductNames(text, allFacts.length > 0 ? allFacts : [...facts.values()])) {
+    return "all_caps";
+  }
   if (/https?:\/\/|www\.|\]\(|<\/?[a-z]/i.test(raw)) return "url";
   const evidence = paragraph.evidence.slice(0, ANSWER_MAX_EVIDENCE);
   if (evidence.length === 0) return "no_evidence";
@@ -602,5 +618,7 @@ export function fallbackAnswerText(facts: readonly ResultFact[], seed: string): 
   const approx = facts.some((fact) => fact.price_approx === true && fact.price_try !== null)
     ? " Yurt dışı mağaza fiyatları kurla çevrilmiş yaklaşık TL tutarlarıdır."
     : "";
-  return `Ürünleri karşılaştırmalı yorumlayamadım; doğrulanmış verilere göre özet: ${summary.sentences.join(" ")}${approx}`;
+  // Özet yalnız modele verilen gerçeklerin (en çok 8 ürün) istatistiğidir; kullanıcının gördüğü bütün
+  // liste değildir. Kapsam söylenmezse "en düşük fiyat" tüm sonuçlar için iddia gibi okunur.
+  return `Ürünleri karşılaştırmalı yorumlayamadım; elimdeki ${facts.length} ürüne göre özet: ${summary.sentences.join(" ")}${approx}`;
 }
