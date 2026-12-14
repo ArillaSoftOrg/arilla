@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { SearchIntentPatch } from "./contract.ts";
 import { emptyIntent, mergeSearchIntent, parseStoredIntent } from "./intent.ts";
+import { interpretTurn } from "./interpreter.ts";
 import { intentToQueryObject } from "./search-adapter.ts";
 
 const patch = (more: Partial<SearchIntentPatch>): SearchIntentPatch => ({
@@ -65,5 +66,34 @@ describe("konu degisimi eski kisit ve varsayimi tasimaz", () => {
     expect(parseStoredIntent(JSON.parse(JSON.stringify(emptyIntent("x"))))).not.toHaveProperty(
       "secondaryTerms",
     );
+  });
+});
+
+describe("alt tur sozcukleri cikti kokunden gelir", () => {
+  const request = {
+    input: { kind: "text" as const, text: "telefon" },
+    messages: [{ role: "user" as const, kind: "text" as const, text: "telefon" }],
+    currentIntent: null,
+  };
+  const interpreter = (value: unknown) => ({
+    modelVersion: "test",
+    interpret: async () => ({ value, modelVersion: "test" }),
+  });
+  const search = { action: "search", message: "Arıyorum.", intent: { query: "telefon" } };
+
+  it("arama turunda niyete yazilir", async () => {
+    const outcome = await interpretTurn(
+      interpreter({ ...search, secondaryTerms: ["tuşlu"] }) as never,
+      request as never,
+    );
+    expect(outcome).toMatchObject({ kind: "turn", secondaryTerms: ["tuşlu"] });
+  });
+
+  it("model ciktisi reddedilip yedege dusulse de korunur", async () => {
+    const outcome = await interpretTurn(
+      interpreter({ action: "clarify", message: "?", secondaryTerms: ["tuşlu"] }) as never,
+      request as never,
+    );
+    expect(outcome).toMatchObject({ source: "fallback", secondaryTerms: ["tuşlu"] });
   });
 });

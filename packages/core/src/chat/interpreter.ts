@@ -38,6 +38,7 @@ import {
   type ModelTurn,
   type ModelTurnRejection,
   parseModelTurn,
+  parseSecondaryTerms,
   RELATION_QUESTION_ID,
   type SearchIntent,
   type SearchIntentPatch,
@@ -188,7 +189,7 @@ export function isSubtypeIntentEnabled(
 }
 
 export const SUBTYPE_INTENT_INSTRUCTIONS = [
-  "intent.secondaryTerms (bu alan yalnız sıralamayı etkiler, kullanıcıya gösterilmez ve ürün elemez; sorulan netleştirme sorusundan bağımsız olarak HER yeni ürün aramasında doldur): aynı ürün adıyla satılan ama bu adı tek başına yazan bir alışverişçinin büyük olasılıkla ARAMADIĞI azınlık çeşitlerin (eski teknoloji, oyuncak ya da çocuk tipi, sabit hatlı, mekanik, özel meslek ya da hobi tipi gibi) ürün başlıklarında geçen ayırt edici sözcükleri. En çok 6, küçük harf, Türkçe ve gerekiyorsa İngilizce.",
+  "secondaryTerms (çıktının kök alanı; yalnız sıralamayı etkiler, kullanıcıya gösterilmez ve ürün elemez; soru sorsan da arama yapsan da HER turda, konuşulan ürün için doldur): aynı ürün adıyla satılan ama bu adı tek başına yazan bir alışverişçinin büyük olasılıkla ARAMADIĞI azınlık çeşitlerin (eski teknoloji, oyuncak ya da çocuk tipi, sabit hatlı, mekanik, özel meslek ya da hobi tipi gibi) ürün başlıklarında geçen ayırt edici sözcükleri. En çok 6, küçük harf, Türkçe ve gerekiyorsa İngilizce.",
   "Üründe hâlâ satılan eski nesil bir sürüm varsa onun başlık sözcüğünü mutlaka ve ilk sırada yaz. Çoğunluğun aradığı yaygın, güncel çeşitleri ASLA yazma. Ürün adının kendisini, eş anlamlısını ya da yabancı dildeki karşılığını, markayı, rengi, fiyatı, aksesuar adını yazma. Kullanıcı bir çeşit, kullanım amacı ya da kitle söylediyse ona uyan sözcüğü yazma. Azınlık çeşidi olmayan üründe boş liste ver.",
 ].join("\n");
 
@@ -985,6 +986,8 @@ export type InterpretationOutcome =
         | null;
       calls: LlmCall[];
       modelVersion: string;
+      /** Karar 0305: modelin verdigi alt tur sozcukleri; tur yedege dusse de korunur. */
+      secondaryTerms?: string[];
       /** Yedege cikti hatasi yuzunden dusulduyse model hatasi (hata kaydi icin); yoksa undefined. */
       modelError?: { code: LlmErrorCode; detail: string | null };
     }
@@ -1015,6 +1018,7 @@ export async function interpretTurn(
 ): Promise<InterpretationOutcome> {
   const calls: LlmCall[] = [];
   const modelVersion = interpreter.modelVersion;
+  let secondaryTerms: string[] | undefined;
   const fallback = (
     reason: Extract<InterpretationOutcome, { kind: "turn" }>["fallbackReason"],
   ): InterpretationOutcome => ({
@@ -1024,6 +1028,7 @@ export async function interpretTurn(
     fallbackReason: reason,
     calls,
     modelVersion,
+    ...(secondaryTerms ? { secondaryTerms } : {}),
   });
 
   // Suzgec: modele gonderilemeyen mesajlar ne bu turda ne gecmiste modele gider.
@@ -1084,6 +1089,7 @@ export async function interpretTurn(
     };
   }
 
+  secondaryTerms = parseSecondaryTerms(result.value);
   const parsed = parseModelTurn(result.value);
   if (!parsed.ok) return fallback(parsed.reason);
 
@@ -1138,5 +1144,6 @@ export async function interpretTurn(
     fallbackReason: null,
     calls,
     modelVersion: result.modelVersion,
+    ...(secondaryTerms ? { secondaryTerms } : {}),
   };
 }

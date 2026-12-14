@@ -2254,6 +2254,7 @@ async function runPendingTurn(
 
           let turn = outcome.turn;
           let source = outcome.source;
+          const secondaryTerms = outcome.secondaryTerms;
           let merged: SearchIntent | null = null;
           if (turn.action === "search") {
             merged = mergeSearchIntent(view.currentIntent, turn.intent);
@@ -2270,6 +2271,8 @@ async function runPendingTurn(
               await releaseLease(tx, row.id);
               return { status: "provider_error", code: "unknown" };
             }
+            // Karar 0305: son aramayi sunucu kurmus olsa da modelin alt tur sozcukleri korunur.
+            if (secondaryTerms) merged = { ...merged, secondaryTerms };
           }
 
           // Karar 0091: gorsel bu istege eklendiyse modelin urettigi ozet saklanir (kural 3).
