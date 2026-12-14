@@ -118,7 +118,12 @@ import {
   decideContextImage,
   type ImageContextDecision,
 } from "./image-context.ts";
-import { mergeSearchIntent, parseStoredIntent, previousTopicIntents } from "./intent.ts";
+import {
+  anchorQueryToTopic,
+  mergeSearchIntent,
+  parseStoredIntent,
+  previousTopicIntents,
+} from "./intent.ts";
 import {
   CHAT_CONTEXT_MESSAGES,
   type ChatImageInput,
@@ -135,6 +140,7 @@ import { planLinkTurn } from "./link-turn.ts";
 import { recordTurnMetric, stageMsFromTimings, tokenTotals } from "./metrics.ts";
 import { type DirectorAsk, decideNextStep, nextStepLog } from "./next-step.ts";
 import {
+  asksExternalInfo,
   directTurn,
   planResearchTurn,
   queueResearchRun,
@@ -1739,9 +1745,17 @@ async function runPendingTurn(
       conversationId: claimed.id,
       text: researchText,
     }).catch(() => null);
+    // Gösterilen ürünler hakkındaki soru (haricî kaynak istenmedi, bekleyen araştırma sorusu yok)
+    // yönlendiriciye gitmeden önce eldeki ürün gerçekleriyle cevaplanabilir; cevap yazılamazsa
+    // yönlendirici yine karar verir.
+    const answerable =
+      !candidate?.direct ||
+      (!candidate.answering &&
+        requestWithoutFacts.input.kind === "text" &&
+        !asksExternalInfo(candidate.text));
     if (
       !comparing &&
-      !candidate?.direct &&
+      answerable &&
       isChatAnswerEnabled(input.userId) &&
       requestWithoutFacts.input.kind === "text" &&
       view.currentIntent !== null &&
@@ -1840,6 +1854,28 @@ async function runPendingTurn(
       if (failureLog) console.error(failureLog);
     }
 
+    // Netlestirme cevabindan (secenek/atlama) sonra sorgu cevaba indirgenip urun adi kaybolmasin.
+    if (
+      outcome.kind === "turn" &&
+      outcome.turn.action === "search" &&
+      view.currentIntent === null &&
+      (request.input.kind === "option" || request.input.kind === "skip") &&
+      outcome.turn.intent.query !== undefined
+    ) {
+      const topic = [...view.messages]
+        .reverse()
+        .find((m) => m.role === "user" && m.kind === "text");
+      if (topic && typeof topic.content === "string") {
+        const anchored = anchorQueryToTopic(outcome.turn.intent.query, topic.content);
+        if (anchored !== outcome.turn.intent.query) {
+          outcome = {
+            ...outcome,
+            turn: { ...outcome.turn, intent: { ...outcome.turn.intent, query: anchored } },
+          };
+        }
+      }
+    }
+
     // Plan F2 netlestirme kapisi (`CHAT_CLARIFY_POLICY`): ek model cagrisi yok; hata olursa model turu aynen.
     // Karar 0283: `CHAT_CLARIFY_V2=on` iken tek karar noktasi (`decideNextStep`) bu kapinin yerini
     // alir; `shadow`da eski kapi calisir, yeni karar yalniz izlenir.
@@ -1873,7 +1909,8 @@ async function runPendingTurn(
       question: ClarifyQuestion | null;
       intent: SearchIntent | null;
     } | null = null;
-    if (candidate && outcome.kind === "turn") {
+    // Yorumlayıcı ürün gerçekleriyle zaten cevap yazdıysa yönlendirici çağrılmaz.
+    if (candidate && outcome.kind === "turn" && outcome.turn.action !== "answer") {
       const turn = outcome.turn;
       const understood =
         turn.action === "search" ? mergeSearchIntent(view.currentIntent, turn.intent) : null;
@@ -1881,7 +1918,12 @@ async function runPendingTurn(
       const seen = view.currentIntent
         ? await answerSnapshot(db, claimed.id, view, answerTab)
         : null;
-      const shown = seen ? factsFromSnapshot(seen).facts.map((fact) => fact.title) : [];
+      // Danışman seçimleri başta (kullanıcının "ilk önerdiğin" dediği sıra), kalanı ızgara sırasıyla.
+      const shown = seen
+        ? factsFromSnapshot(await advisorOrderedSnapshot(db, input.userId, seen)).facts.map(
+            (fact) => fact.title,
+          )
+        : [];
       const directive = await directTurn(
         db,
         {

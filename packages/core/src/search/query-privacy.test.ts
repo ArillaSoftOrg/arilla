@@ -63,6 +63,8 @@ describe("model kodu ile kisisel veri ayrimi (karar 0279)", () => {
     "Hikvision DS-2CD2143G2-I kamera incele",
     "Apple MacBook Air M3 ile Lenovo ThinkPad X1 Carbon Gen 12",
     "RTX 4070 Super ile RX 7800 XT karşılaştır",
+    "Game Garaj Slayer 81855 TL RTX 5070 16GB 1TB 2.4GHz neden daha iyi",
+    "Apple iPhone 16 Pro 128 GB 74149 TL ile Samsung Galaxy S24 37333 TL fark",
   ])("urun sorgusu gecer: %s", (raw) => {
     expect(gate(raw)).toBeNull();
   });

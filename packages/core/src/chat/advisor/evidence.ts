@@ -193,12 +193,49 @@ export function evidenceTier(items: readonly ProductEvidence[]): EvidenceTier {
   return any ? "partial" : "title_only";
 }
 
+const titleTokens = (title: string): Set<string> =>
+  new Set(
+    title
+      .toLocaleLowerCase("tr")
+      .split(/[^\p{L}\p{N}]+/u)
+      .filter(Boolean),
+  );
+
+const hasDigit = (token: string) => /\p{N}/u.test(token);
+
+/** Aynı ilanın renk/yazım varyantı sayılacak başlık benzerliği (Jaccard). */
+const NEAR_DUPLICATE_TITLE = 0.8;
+
+/**
+ * Modele giden adaylar: sıra korunur, başlığı daha önce alınan bir ürünle neredeyse aynı olan ilanlar
+ * atılır (aynı ürünün renk/ilan çoğaltmaları sekiz adayın yarısını doldurup seçimi anlamsızlaştırır).
+ * Rakam içeren sözcükler (model no, kapasite) farklıysa ürünler farklıdır: yalnız aynı sayısal
+ * sözcüklere sahip başlıklar tekrar sayılır. Kullanıcının gördüğü liste ve `shown` özeti etkilenmez.
+ */
+export function selectAdvisorCandidates(items: readonly AdvisorItem[]): AdvisorItem[] {
+  const kept: { item: AdvisorItem; tokens: Set<string> }[] = [];
+  for (const item of items) {
+    if (kept.length >= ADVISOR_ITEM_LIMIT) break;
+    const tokens = titleTokens(item.title);
+    const numeric = [...tokens].filter(hasDigit).sort().join("|");
+    const duplicate = kept.some(({ tokens: other }) => {
+      if ([...other].filter(hasDigit).sort().join("|") !== numeric) return false;
+      let shared = 0;
+      for (const token of tokens) if (other.has(token)) shared += 1;
+      const union = tokens.size + other.size - shared;
+      return union > 0 && shared / union >= NEAR_DUPLICATE_TITLE;
+    });
+    if (!duplicate) kept.push({ item, tokens });
+  }
+  return kept.map(({ item }) => item);
+}
+
 /** Saf: sonuç kartları + (varsa) zenginleştirme -> kanıt bağlamı. Fiyat kartta gösterilenle AYNIDIR. */
 export function buildEvidence(
   items: readonly AdvisorItem[],
   enrichment: ReadonlyMap<number, Enrichment> = new Map(),
 ): EvidenceContext {
-  const out: ProductEvidence[] = items.slice(0, ADVISOR_ITEM_LIMIT).map((item, index) => {
+  const out: ProductEvidence[] = selectAdvisorCandidates(items).map((item, index) => {
     const extra = enrichment.get(item.productId);
     const priced = item.minPrice !== null && item.minPrice > 0;
     const flags: string[] = [];
@@ -364,7 +401,7 @@ export async function loadEvidence(
 ): Promise<EvidenceContext> {
   const enrichment = await loadEnrichment(
     db,
-    items.map((item) => item.productId),
+    selectAdvisorCandidates(items).map((item) => item.productId),
   );
   return buildEvidence(items, enrichment);
 }
