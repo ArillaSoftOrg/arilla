@@ -56,7 +56,8 @@ Gerçek katalogda (üretimde salt okunur) arama hattını sınıf sınıf ölçe
 koşucu `packages/core/scripts/search-benchmark.ts`.
 
 - **Güncel standart:** karar 0304 (500+ sorgu, 17 kategori, derecelendirilmiş niyet, `regression`
-  ve `validation` bölümleri, kategori kapısı, dondurulmuş katalog). Aşağısı ilk seti anlatır.
+  ve `validation` bölümleri, kategori kapısı, ürün düzeyinde etiketli katalog ve manifest).
+  Aşağısı ilk seti anlatır.
 - **İlk set:** ~180 sorgu, 11 sınıf: kısa, uzun doğal dil, belirsiz, çok dilli, marka/model,
   aksesuar isteyen, fiyat filtreli, öznitelik, kullanım amacı, yazım hatası, kontrol.
   Holdout kimlikten kararlı ayrılır (~%20, `splitOf`). Ayar yalnızca `dev` bölümünde yapılır.

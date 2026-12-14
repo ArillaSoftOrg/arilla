@@ -1,0 +1,74 @@
+phone-smart	cep telefonu;gb	8
+phone-smart-brand	samsung galaxy;cep telefonu	5
+phone-iphone15	apple iphone 15;gb	5
+phone-en	smartphone;dual sim	6
+phone-feature	tuslu;telefon	8
+phone-toy	oyuncak;telefon	4
+phone-case	telefon kilifi	6
+phone-case-15	iphone 15;kilif	6
+phone-case-en	phone case;iphone 15	4
+phone-screen	iphone;ekran koruyucu	4
+phone-holder-car	arac;telefon tutucu	7
+phone-holder-car-en	car phone holder	5
+phone-holder-desk	masa;telefon tutucu	4
+phone-battery	iphone 11;batarya	5
+phone-lens	telefon;lens	4
+phone-charger	iphone;sarj aleti	4
+tv-smart	smart;led tv	8
+tv-55	led tv;55	6
+tv-55-quote	55";tv	5
+tv-crt	tuplu;tv	4
+tv-mount	tv aski	6
+tv-mount-long	televizyon aski aparati	4
+tv-remote	tv kumandasi	5
+tv-unit	tv unitesi	3
+tv-box	tv box	4
+pc-laptop	laptop;16gb	7
+pc-laptop-gaming	gaming;laptop;rtx	6
+pc-laptop-en	gaming laptop	5
+pc-macbook	apple macbook	4
+pc-desktop	masaustu bilgisayar	7
+pc-industrial	endustriyel;bilgisayar	5
+pc-cooler	laptop sogutucu	7
+pc-cooler-nb	notebook sogutucu	5
+pc-cooler-en	laptop cooling pad	5
+pc-fan-part	laptop;cpu fan	5
+pc-bag	laptop cantasi	5
+pc-backpack	laptop;sirt cantasi	6
+pc-stand	laptop standi	4
+ear-bt	bluetooth kulaklik	6
+ear-over	kulak ustu;kulaklik	5
+ear-en	wireless headphones	5
+ear-case	kulaklik kilifi	4
+vac-stick	dikey supurge	6
+vac-robot	robot supurge	5
+vac-hand	el supurgesi	5
+vac-part	supurge;filtre	5
+fridge	no frost;buzdolabi	5
+fridge-mini	mini buzdolabi	4
+fridge-acc	buzdolabi;raf	4
+fryer	airfryer	5
+fryer-acc	airfryer;kagidi	4
+sofa-set	koltuk takimi	5
+sofa-2	ikili;koltuk	5
+sofa-1	tekli koltuk	5
+sofa-cover	koltuk ortusu	4
+sofa-gamer	oyuncu koltugu	4
+sofa-car	oto koltugu	4
+table	orta sehpa	6
+dress-eve	abiye elbise	5
+dress-baby	bebek elbise	4
+bag-shoulder	kadin;omuz cantasi	6
+bag-shoulder-en	women shoulder bag	5
+shoe-run	kosu ayakkabisi	5
+shoe-lace	ayakkabi bagcigi	3
+perfume-w	kadin parfum	5
+perfume-m	erkek parfum	4
+perfume-car	arac kokusu	3
+drill	matkap	6
+drill-bit	matkap ucu	4
+scooter	elektrikli scooter	6
+scooter-part	scooter;fren	4
+cat-food	kedi mamasi	4
+stroller	bebek arabasi	5
+stroller-toy	oyuncak;bebek arabasi	3

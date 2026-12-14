@@ -22,6 +22,7 @@ import {
   type Split,
   TIER_GAIN,
 } from "./judge.ts";
+import type { BenchmarkManifest } from "./manifest.ts";
 
 export const BENCHMARK_FORMAT = "arilla.search-benchmark/v1";
 
@@ -90,6 +91,10 @@ export interface BenchmarkMeta {
   rounds: number;
   pageSize: Record<BenchmarkPath, number>;
   catalog: { publishedProducts: number | null };
+  /** Sozluk, kural surumu, indeks ve arama ayarlari (karar 0304); eski kayitlarda yok. */
+  manifest?: BenchmarkManifest;
+  /** Canli yuk siniri nedeniyle beklenen sure (ms). */
+  throttledMs?: number;
 }
 
 export interface BenchmarkRun {
@@ -500,8 +505,17 @@ export function compareBenchmarks(
   );
 }
 
-/** Kategori kapisinda izlenen metrikler (recall havuza bagli oldugu icin kapida yok). */
-const GATE_METRICS = ["p10", "typeAcc10", "leak10", "primary10", "secondary10", "violation10"];
+/** Kapida izlenen metrikler. `recall10` yalniz sabit (etiketlerden gelen) havuzla anlamlidir. */
+const GATE_METRICS = [
+  "p10",
+  "typeAcc10",
+  "leak10",
+  "primary10",
+  "secondary10",
+  "violation10",
+  "zeroRate",
+  "timeoutRate",
+];
 
 export interface GateFailure {
   scope: string;
@@ -510,45 +524,106 @@ export interface GateFailure {
   current: number;
 }
 
+/** Kapsam (`tum`, kategori, `sinif:x`) -> metrik -> olculen kosudan kosuya oynama. */
+export type NoiseFloor = Record<string, Record<string, number>>;
+
+export interface GateOptions {
+  /** Etiketli dondurulmus katalog: bilinen ilgili kume sabittir, `recall10` kapiya girer. */
+  pool?: ReadonlyMap<string, Set<number>>;
+  /** Belirlenimci (dondurulmus) girdi: bir sorguda TEK kartin kotulesmesi bile basarisizlik. */
+  strict?: boolean;
+  /** Canli karsilastirmada ayni girdiyle iki kosunun farki (`noiseFloor`): tolerans bunun altina inmez. */
+  noise?: NoiseFloor;
+  /** p95 gerilemesi (%25 + 500 ms) basarisizlik sayilsin mi (yalniz ayni makinedeki canli kosular). */
+  latency?: boolean;
+}
+
+function scopesOf(summary: PathSummary): [string, GroupSummary][] {
+  return [
+    ["tum", summary.all],
+    ...Object.entries(summary.byCategory).map(
+      ([key, group]) => [key, group] as [string, GroupSummary],
+    ),
+    ...Object.entries(summary.byClass).map(
+      ([key, group]) => [`sinif:${key}`, group] as [string, GroupSummary],
+    ),
+  ];
+}
+
+/** Ayni girdiyle iki kosunun kapsam ve metrik bazinda mutlak farki: olcum belirsizligi. */
+export function noiseFloor(
+  a: BenchmarkRun,
+  b: BenchmarkRun,
+  path: BenchmarkPath = "chat",
+): NoiseFloor {
+  const pool = relevantPool([a, b]);
+  const first = summarizeRun(a, pool)[path];
+  const second = summarizeRun(b, pool)[path];
+  const out: NoiseFloor = {};
+  if (!first || !second) return out;
+  const other = new Map(scopesOf(second));
+  for (const [scope, group] of scopesOf(first)) {
+    const next = other.get(scope);
+    if (!next) continue;
+    const x = flatten(group);
+    const y = flatten(next);
+    out[scope] = Object.fromEntries(
+      Object.entries(x).flatMap(([metric, value]) =>
+        y[metric] === undefined ? [] : [[metric, Math.abs(value - y[metric])]],
+      ),
+    );
+  }
+  return out;
+}
+
 /**
- * Kalite kapisi: genel ortalama iyilesse bile TEK bir kategoride ciddi gerileme ya da dogrulanmis bir
- * eski hatanin (regression) geri gelmesi basarisizliktir.
+ * Kalite kapisi: genel ortalama iyilesse bile TEK bir kategoride / sorgu turunde ciddi gerileme ya da
+ * dogrulanmis bir eski hatanin (regression) geri gelmesi basarisizliktir.
  *
- * Kategori toleransi olcum belirsizligine gore: n sorguluk kategoride bir sorgunun ilk 10'undaki
- * BIR kartin degismesi ortalamayi 1 / (10 n) oynatir; uc kartlik oynama ve en az 0.03 tolere edilir.
+ * Tolerans orneklem buyuklugune gore: n sorguluk grupta bir sorgunun ilk 10'undaki BIR kartin
+ * degismesi ortalamayi 1 / (10 n) oynatir. Belirlenimci girdide tek kart bile tolere edilmez
+ * (yarim kart payi); canli girdide en az 3 kart ya da 0.03, ayrica olculen gurultu tabani.
  * Regresyon sorgulari tek tek, toleranssiz (yalniz kayan nokta payi) karsilastirilir.
  */
 export function qualityGate(
   baseline: BenchmarkRun,
   current: BenchmarkRun,
   path: BenchmarkPath = "chat",
+  options: GateOptions = {},
 ): GateFailure[] {
-  const pool = relevantPool([baseline, current]);
+  const pool = options.pool ?? relevantPool([baseline, current]);
+  const metrics = options.pool ? [...GATE_METRICS, "recall10"] : GATE_METRICS;
   const before = summarizeRun(baseline, pool)[path];
   const after = summarizeRun(current, pool)[path];
   if (!before || !after) return [{ scope: "run", metric: "eksik_yol", baseline: 1, current: 0 }];
   const failures: GateFailure[] = [];
-  const check = (scope: string, a: GroupSummary, b: GroupSummary, tolerance: number) => {
-    const previous = flatten(a);
-    const next = flatten(b);
-    for (const metric of GATE_METRICS) {
+  const nextScopes = new Map(scopesOf(after));
+  for (const [scope, group] of scopesOf(before)) {
+    const next = nextScopes.get(scope);
+    if (!next) {
+      failures.push({ scope, metric: "kategori_eksik", baseline: 1, current: 0 });
+      continue;
+    }
+    const n = Math.max(1, group.queries);
+    const base = options.strict ? 0.05 / n : scope === "tum" ? 0.01 : Math.max(0.03, 0.3 / n);
+    const previous = flatten(group);
+    const following = flatten(next);
+    for (const metric of metrics) {
       const x = previous[metric];
-      const y = next[metric];
+      const y = following[metric];
       if (x === undefined || y === undefined) continue;
+      const tolerance = Math.max(base, options.noise?.[scope]?.[metric] ?? 0) + 1e-9;
       const worse = BENCHMARK_DIRECTIONS[metric] === "higher" ? x - y : y - x;
       if (worse > tolerance) failures.push({ scope, metric, baseline: x, current: y });
     }
-  };
-  for (const [category, group] of Object.entries(before.byCategory)) {
-    const next = after.byCategory[category as BenchmarkCategory];
-    if (!group) continue;
-    if (!next) {
-      failures.push({ scope: category, metric: "kategori_eksik", baseline: 1, current: 0 });
-      continue;
-    }
-    check(category, group, next, Math.max(0.03, 0.3 / Math.max(1, group.queries)));
   }
-  check("tum", before.all, after.all, 0.01);
+  if (options.latency) {
+    const x = before.all.latencyMs.p95;
+    const y = after.all.latencyMs.p95;
+    if (x !== null && y !== null && y > x * 1.25 + 500) {
+      failures.push({ scope: "tum", metric: "p95", baseline: x, current: y });
+    }
+  }
   const rowsOf = (run: BenchmarkRun) =>
     run.rows.filter((r) => r.path === path && r.round === 1 && r.split === "regression");
   const nextRows = new Map(rowsOf(current).map((row) => [row.id, row]));
@@ -558,13 +633,17 @@ export function qualityGate(
       failures.push({ scope: row.id, metric: "sorgu_eksik", baseline: 1, current: 0 });
       continue;
     }
+    if (next.error && !row.error) {
+      failures.push({ scope: row.id, metric: next.error, baseline: 0, current: 1 });
+      continue;
+    }
     const a = rowMetrics(row, pool.get(row.id));
     const b = rowMetrics(next, pool.get(row.id));
-    for (const metric of GATE_METRICS) {
-      const x = a[metric as keyof RowMetrics] as number | null;
-      const y = b[metric as keyof RowMetrics] as number | null;
+    for (const metric of metrics) {
+      const x = a[metric as keyof RowMetrics] as number | null | undefined;
+      const y = b[metric as keyof RowMetrics] as number | null | undefined;
       // Onceden sonuc veren sorgunun bosalmasi da gerilemedir.
-      if (x === null) continue;
+      if (x === null || x === undefined) continue;
       const after_ = y ?? (BENCHMARK_DIRECTIONS[metric] === "higher" ? 0 : x);
       const worse = BENCHMARK_DIRECTIONS[metric] === "higher" ? x - after_ : after_ - x;
       if (worse > 1e-9) failures.push({ scope: row.id, metric, baseline: x, current: after_ });

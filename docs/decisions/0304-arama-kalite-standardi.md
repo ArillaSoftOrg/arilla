@@ -19,8 +19,12 @@ ikinci bir değerlendirme sistemi kurulmaz.
 3. **Derecelendirilmiş uygunluk:** birincil · güçlü alternatif · ikincil niyet · zayıf/belirsiz ·
    ilgisiz. İkincil alt tür (tuşlu telefon, endüstriyel bilgisayar, çalı süpürgesi) kataloğdan
    dışlanmaz; kullanıcı açıkça isterse birincildir.
-4. **Etiketler yapay zekâ taslağıdır** (`ai_draft`). İnsan onayı olmadan "doğrulanmış" sayılmaz ve
-   mutlak kalite iddiasında kullanılmaz; yalnız önce/sonra kıyası ve regresyon için kullanılır.
+4. **Doğruluk kaynağı ürün düzeyinde etikettir** (`labels.ts`): tür, ana ürün / aksesuar / parça /
+   belirsiz, alt tür, uyumluluk. Sorgu beklentisi (birincil ve ikincil niyet, zorunlu şart) bu
+   alanlardan puanlanır. Başlık desenleri yalnız 500+'lık canlı sette tarama ölçüsüdür.
+   Etiketler yapay zekâ taslağıdır (`ai_preliminary`, çok dilli kümeyle aynı kural); insan onayı
+   (`scripts/search-labels.ts export|import`, `type` + `kind` + `annotator`) olmadan doğrulanmış
+   sayılmaz. 500+ sorgunun tamamını etiketlemek gerekmez: katmanlı etiketleme kümesi ayrıdır.
 5. **Ölçüler:** P@5/10/30, Recall@K (havuzlanmış; katalogdaki bütün uygun ürünler bilinmez), nDCG,
    derecelendirilmiş nDCG, MRR, ürün türü doğruluğu, birincil ve ikincil niyet oranı, aksesuar
    sızıntısı, şart ihlali, mükerrer, sıfır sonuç, zaman aşımı, p50/p95/p99; kategori, tür, mağaza ve
@@ -35,23 +39,39 @@ ikinci bir değerlendirme sistemi kurulmaz.
 | Canlı katalog benchmark'ı | `bench:search`, salt okunur (`docs/ops.md`) | arama davranışını değiştiren dağıtımdan önce ve sonra | yok |
 | Gerçek sohbet kabulü | `/?s=<id>`, gerçek Gemini, Playwright | arama/sohbet davranışı değiştiğinde | gerçek |
 
+## Etiketli katalog
+
+`fixtures/labeled-catalog.json` aramadan **bağımsız** seçilir: üretimde salt okunur, sınırlı
+(`statement_timeout`, aile başına birkaç satır) katalog sorguları (`fixtures/discovery-spec.tsv`).
+Aramanın hiç bulmadığı doğru ürün de kümededir; bilinen ilgili küme etiketten gelir. Doğru ana ürün,
+doğru ve yanlış aksesuar, yedek parça, ikincil alt tür, benzer başlıklı ilgisiz, Türkçe / İngilizce ve
+belirsiz ürün birlikte bulunur.
+
 ## Kapı
 
-`qualityGate`: genel ortalama iyileşse de tek bir kategoride ciddi gerileme başarısızdır (tolerans:
-`max(0.03, 0.3 / kategorideki sorgu sayısı)`); doğrulanmış hata sorgularında tolerans yoktur.
-Canlı katalog değişimi kapıya girmez: girdi sürümlü `fixtures/frozen-catalog.json`, beklenen sonuç
-`fixtures/gate-baseline.json`. Taban yalnız bilerek yenilenir (`SEARCH_GATE_WRITE=1`) ve fark PR'da
-gerekçelendirilir; kapıyı geçirmek için taban yenilenmez.
+`qualityGate` kategori VE sorgu türü bazında çalışır; metrikler P@10, tür doğruluğu, sızıntı,
+birincil / ikincil niyet, şart ihlali, sıfır sonuç, zaman aşımı, sabit havuzlu Recall@10.
 
-Her doğrulanmış yeni arama hatası `regression: true` sorgusu olarak eklenir.
+- **Dondurulmuş (CI, zorunlu):** girdi belirlenimcidir (iki ardışık koşu birebir aynı); tolerans
+  yarım karttır (`0.05 / sorgu sayısı`). Açık fiyat şartı ihlali tabandan bağımsız olarak sıfırdır.
+  Regresyon sorguları toleranssız. Negatif test aksesuar koruması kapatılınca kapının düştüğünü
+  kanıtlar.
+- **Canlı:** `max(0.03, 0.3 / n)` (genel 0.01) ve ayrıca aynı girdiyle iki koşunun ölçülen farkı
+  (`BENCH_NOISE=a.json,b.json`); p95 %25 + 500 ms kötüleşirse başarısız. 14 Aralık A/A ölçümünde bir
+  kategori (n=12) kendiliğinden 6,7 puan oynadı; canlı katalog ve anlamsal hat belirlenimci değildir.
+
+Taban yalnız bilerek yenilenir (`SEARCH_GATE_WRITE=1`) ve fark PR'da gerekçelendirilir. Her
+doğrulanmış yeni arama hatası `regression` sorgusu olarak eklenir.
+
+Her koşu manifest taşır (`manifest.ts`): git commit, fikstür ve sorgu özeti, sözlük özeti, etkin
+kural sürümü, anlamsal indeks, arama ayarları ve bayraklar.
 
 ## Sınırlar
 
-- Desen tabanlı yargı başlık dışındaki bilgiyi görmez.
-- Dondurulmuş set aday kapsamını ölçmez (yalnız seçilmiş ürünler içinde sıralama ve uygunluk);
-  kapsam canlı benchmark'ta ölçülür.
-- Bağlam sızıntısı ve netleştirme retrieval setinde ölçülmez; `clarification/eval` ve gerçek
-  sohbet kabulünde ölçülür.
+- Dondurulmuş kümede marka, kategori, yurt dışı kökeni, fiyat geçmişi ve vektör yoktur; anlamsal
+  hat ve milyonluk katalogdaki aday penceresi canlı benchmark'ta ölçülür.
+- `searchByIntent` sohbet benchmark'ı değildir: model, netleştirme ve geçmiş ölçülmez. Bunlar sohbet
+  regresyon testlerinde ve gerçek sohbet kabulünde (`/?s=`) ölçülür.
 
 ## Reddedilen
 

@@ -42,6 +42,7 @@ import {
   filterSatisfied,
   splitForQuery,
 } from "../src/search/eval/benchmark/judge.ts";
+import { readManifest } from "../src/search/eval/benchmark/manifest.ts";
 import { BENCHMARK_DATASET_NAME, BENCHMARK_QUERIES } from "../src/search/eval/benchmark/queries.ts";
 import {
   BENCHMARK_FORMAT,
@@ -50,6 +51,7 @@ import {
   type BenchmarkRun,
   compareBenchmarks,
   type GroupSummary,
+  noiseFloor,
   qualityGate,
   type StageBreakdown,
   summarizeRun,
@@ -84,8 +86,8 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export function searchFlags(source: NodeJS.ProcessEnv): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(source)) {
-    if (!/^(SEARCH_|SEMANTIC_SEARCH_|QUERY_|GEMINI_REALTIME_ENABLED$)/.test(key)) continue;
-    if (/(KEY|TOKEN|SECRET|PASSWORD|URL)/.test(key) || value === undefined) continue;
+    if (!/^(SEARCH_|SEMANTIC_SEARCH_|QUERY_|CHAT_|GEMINI_REALTIME_ENABLED$)/.test(key)) continue;
+    if (/(KEY|TOKEN|SECRET|PASSWORD|URL|USERS|SALT)/.test(key) || value === undefined) continue;
     out[key] = value;
   }
   return out;
@@ -297,7 +299,14 @@ function compareFiles(spec: string): number {
       );
     }
   }
-  const failures = qualityGate(before, after, env("BENCH_GATE_PATH", "chat") as BenchmarkPath);
+  // BENCH_NOISE=a.json,b.json: ayni girdiyle iki kosu; tolerans olculen farkin altina inmez.
+  const gatePath = env("BENCH_GATE_PATH", "chat") as BenchmarkPath;
+  const [n1, n2] = (process.env.BENCH_NOISE ?? "").split(",").map((part) => part.trim());
+  const read = (file: string) => JSON.parse(readFileSync(file, "utf8")) as BenchmarkRun;
+  const failures = qualityGate(before, after, gatePath, {
+    latency: true,
+    ...(n1 && n2 ? { noise: noiseFloor(read(n1), read(n2), gatePath) } : {}),
+  });
   console.log(`\nkalite kapisi: ${failures.length === 0 ? "GECTI" : `${failures.length} ihlal`}`);
   for (const f of failures) {
     console.log(`  ${f.scope} ${f.metric} ${f.baseline.toFixed(3)} -> ${f.current.toFixed(3)}`);
@@ -350,11 +359,28 @@ async function main(): Promise<number> {
     `salt okunur oturum OK | ${queries.length} sorgu x ${rounds} tur x ${paths.join("+")} | ${delay} ms ara`,
   );
 
+  // Uretim korumasi: baska etkin sorgu cokken bekle (gercek kullanicinin onune gecme).
+  const maxActive = num("BENCH_MAX_ACTIVE", 3);
+  let throttledMs = 0;
+  const waitForQuiet = async () => {
+    for (;;) {
+      const busy = await db.execute<{ n: string }>(
+        sql`SELECT count(*)::text AS n FROM pg_stat_activity
+             WHERE state = 'active' AND datname = current_database()
+               AND application_name <> 'arilla-search-benchmark'`,
+      );
+      if (Number(busy.rows[0]?.n ?? 0) <= maxActive) return;
+      throttledMs += 2000;
+      await sleep(2000);
+    }
+  };
+
   const rows: BenchmarkRow[] = [];
   for (let round = 1; round <= rounds; round++) {
     for (const query of queries) {
       const judge = compileJudge(query);
       for (const path of paths) {
+        await waitForQuiet();
         const runOnce = () => (path === "home" ? runHome(db, query.q) : runChat(db, query.q));
         let trace: SearchStageTrace | undefined;
         const r = await timed(async () => {
@@ -393,8 +419,17 @@ async function main(): Promise<number> {
     console.log(`tur ${round} bitti (${rows.length} satir)`);
   }
 
+  const queriesSha256 = createHash("sha256").update(JSON.stringify(queries)).digest("hex");
+  const publishedProducts = estimate.rows[0]?.n ? Number(estimate.rows[0].n) : null;
   const run: BenchmarkRun = {
     meta: {
+      manifest: await readManifest(db, {
+        kind: "live",
+        gitCommit: env("BENCH_GIT_SHA", "unknown"),
+        catalog: { fixtureSha256: null, publishedProducts },
+        queriesSha256,
+      }),
+      throttledMs,
       format: BENCHMARK_FORMAT,
       createdAt: new Date().toISOString(),
       codeRef: env("BENCH_CODE_REF", "unknown"),
@@ -402,11 +437,11 @@ async function main(): Promise<number> {
       dataset: {
         name: BENCHMARK_DATASET_NAME,
         queries: queries.length,
-        sha256: createHash("sha256").update(JSON.stringify(queries)).digest("hex"),
+        sha256: queriesSha256,
       },
       rounds,
       pageSize: { home: HOME_PAGE_SIZE, chat: CHAT_RESULT_LIMIT },
-      catalog: { publishedProducts: estimate.rows[0]?.n ? Number(estimate.rows[0].n) : null },
+      catalog: { publishedProducts },
     },
     rows,
   };
