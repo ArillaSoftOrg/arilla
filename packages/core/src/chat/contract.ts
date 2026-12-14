@@ -84,6 +84,8 @@ export interface SearchIntent {
   priceMax: number | null;
   attributes: Record<string, string>;
   sort: SortPreference | null;
+  /** Karar 0305: kullanicinin buyuk olasilikla kastetmedigi alt tur sozcukleri (yalniz siralama). */
+  secondaryTerms?: string[];
 }
 
 /** Modelin dondurdugu yama: yalnizca verilen alanlar degisir. */
@@ -102,6 +104,7 @@ export interface SearchIntentPatch {
   priceMax?: number;
   attributes?: Record<string, string>;
   sort?: SortPreference;
+  secondaryTerms?: string[];
   remove: RemovableField[];
   /** Karar 0199. Yoksa eski davranis (geriye uyumluluk). */
   relation?: IntentRelation;
@@ -667,4 +670,25 @@ function buildBaseModelTurnSchema(
       ...(options.imageSummary ? { image_summary: nullableString(IMAGE_SUMMARY_MAX) } : {}),
     },
   };
+}
+
+/** Karar 0305 (`CHAT_SUBTYPE_INTENT=on`): ciktinin KOKUNE `secondaryTerms` alanini ekler. Niyetin
+ * icinde degil, cunku netlestirme turunda niyet yoktur ve son aramayi bazen sunucu kurar. */
+export function withSecondaryTerms<T extends object>(schema: T): T {
+  const copy = structuredClone(schema) as {
+    required?: string[];
+    properties?: Record<string, unknown>;
+  };
+  if (copy.properties) {
+    copy.required = [...(copy.required ?? []), "secondaryTerms"];
+    copy.properties.secondaryTerms = { type: "array", items: { type: "string" }, maxItems: 6 };
+  }
+  return copy as T;
+}
+
+/** Model ciktisinin kokundeki alt tur sozcukleri; yoksa ya da gecersizse undefined. */
+export function parseSecondaryTerms(raw: unknown): string[] | undefined {
+  if (!isRecord(raw)) return undefined;
+  const terms = cleanList(raw.secondaryTerms ?? [], CHAT_LIMITS.shortText);
+  return terms?.length ? terms : undefined;
 }

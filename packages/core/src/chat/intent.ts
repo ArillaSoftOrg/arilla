@@ -179,6 +179,9 @@ export function mergeSearchIntent(
     next.attributes = { ...next.attributes, ...patch.attributes };
   }
   if (patch.sort !== undefined) next.sort = patch.sort;
+  // Karar 0305: alt tur varsayimi sorguya baglidir; sorgu degisip yenisi gelmediyse tasinmaz.
+  if (patch.secondaryTerms !== undefined) next.secondaryTerms = patch.secondaryTerms;
+  else if (base && query !== base.query) delete next.secondaryTerms;
 
   reconcilePrices(next, patch);
   return next;
@@ -297,6 +300,7 @@ export function parseStoredIntent(raw: unknown): SearchIntent | null {
     priceMax: priceOrNull(raw.priceMax),
     attributes,
     sort: raw.sort === "cheapest" || raw.sort === "balanced" ? raw.sort : null,
+    ...(list(raw.secondaryTerms).length > 0 ? { secondaryTerms: list(raw.secondaryTerms) } : {}),
   };
 }
 

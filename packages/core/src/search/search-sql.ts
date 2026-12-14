@@ -40,13 +40,16 @@ import { roleFitExpr, roleFitPatterns } from "./rules/role-fit.ts";
 import { accessoryTitleDemotionPattern } from "./semantic/accessory-guard.ts";
 import { isSafeCategoryLiteral } from "./semantic/strategy.ts";
 import { noteHeadPoolSlot, recordSearchStage, timeSearchStage } from "./stage-trace.ts";
+import { secondaryPattern } from "./subtype-intent.ts";
 import {
   accessoryHeadMatch,
   candidateCtes,
   foldedDocumentExpr,
+  foldedTitleExpr,
   headPoolKey,
   headPoolMode,
   isHeadPoolFresh,
+  MAIN_SCAN_LIMIT,
   matchTokens,
   refreshHeadPoolFreshKeys,
   resolveSlotLookups,
@@ -399,6 +402,7 @@ export function textMatch(
     limit: candidateLimit,
     bestDeal,
     pricedOnly: query.candidate_scope === "priced",
+    ...(query.candidate_scope === "bounded" ? { mainScanLimit: MAIN_SCAN_LIMIT } : {}),
     fuzzy,
     lookups,
     excludedTitlePattern: productTitleExclusionPattern(query.text),
@@ -503,6 +507,11 @@ export function scoredCtes(
       ? sql`GREATEST(${ruleRankExpr(rules)}, ${auditRank})`
       : ruleRankExpr(rules)
     : accessoryRankColumn(accessoryTitleDemotionPattern(query.text, query.product_role));
+  const secondary = secondaryPattern(query.secondary_terms);
+  const intentRank =
+    secondary === null
+      ? sql`0::int`
+      : sql`(CASE WHEN ${foldedTitleExpr(sql`p.title`)} ~ ${secondary} THEN 1 ELSE 0 END)::int`;
   // Karar 0225 kosullu eleme: havuzda yeterli ana urun varsa kademe-2 satirlari `scored`'dan duser.
   const ruleConditional =
     rules?.conditional && rules.minMainInPool !== null ? rules.minMainInPool : null;
@@ -534,7 +543,8 @@ export function scoredCtes(
              pps.current_percentile, pps.list_price_inflated, p.offer_count,
              ${BEST_OFFER_ORIGIN_COLUMNS},
              (100 - COALESCE(pps.current_percentile, 100))::double precision AS score,
-             ${accessoryRank} AS accessory_rank${extra}
+             ${accessoryRank} AS accessory_rank,
+             ${intentRank} AS intent_rank${extra}
       FROM ${text.products}
       JOIN best_offer bo ON bo.product_id = p.id
       JOIN product_price_stats pps ON pps.product_id = p.id
@@ -588,7 +598,8 @@ export function scoredCtes(
              -- negatif) NULL kalır ve sona gider; hiçbir koşulda en ucuz sayılmaz.
              (CASE WHEN bo.current_price > 0 THEN bo.current_price END) AS sort_price,
              (CASE WHEN ${text.relevance} >= ${LOWEST_PRICE_RELEVANCE_FLOOR} THEN 0 ELSE 1 END)::int AS rel_tier,
-             ${accessoryRank} AS accessory_rank${extra}
+             ${accessoryRank} AS accessory_rank,
+             ${intentRank} AS intent_rank${extra}
       FROM ${text.products}
       JOIN best_offer bo ON bo.product_id = p.id
       LEFT JOIN product_price_stats pps ON pps.product_id = p.id
@@ -611,15 +622,15 @@ function accessoryRankColumn(pattern: string | null): SQL {
 /** Son siralama; `row_number()` ile tanida da ayni ifade kullanilir. */
 export function finalOrder(sort: TextSort): SQL {
   if (sort === "best_deal") {
-    return sql`s.accessory_rank ASC, s.current_percentile ASC NULLS LAST, s.id ASC`;
+    return sql`s.accessory_rank ASC, s.intent_rank ASC, s.current_percentile ASC NULLS LAST, s.id ASC`;
   }
   if (sort === "lowest_price") {
     // Karar 0202/0205: ana ürün kademesi, stokta olanlar önce, sonra kartta gösterilen en düşük TL
     // fiyatı (belirsiz fiyat sonda); aynı fiyatta kesin TRY teklifi yaklaşık çevrilmişin önünde, sonra skor.
     if (searchQualityV2()) {
-      return sql`s.accessory_rank ASC, s.rel_tier ASC, (NOT s.in_stock) ASC, s.sort_price ASC NULLS LAST, s.is_foreign ASC NULLS LAST, s.score DESC, s.id ASC`;
+      return sql`s.accessory_rank ASC, s.intent_rank ASC, s.rel_tier ASC, (NOT s.in_stock) ASC, s.sort_price ASC NULLS LAST, s.is_foreign ASC NULLS LAST, s.score DESC, s.id ASC`;
     }
-    return sql`s.accessory_rank ASC, (NOT s.in_stock) ASC, s.sort_price ASC NULLS LAST, s.is_foreign ASC NULLS LAST, s.score DESC, s.id ASC`;
+    return sql`s.accessory_rank ASC, s.intent_rank ASC, (NOT s.in_stock) ASC, s.sort_price ASC NULLS LAST, s.is_foreign ASC NULLS LAST, s.score DESC, s.id ASC`;
   }
-  return sql`s.accessory_rank ASC, s.score DESC, s.id ASC`;
+  return sql`s.accessory_rank ASC, s.intent_rank ASC, s.score DESC, s.id ASC`;
 }

@@ -1,0 +1,44 @@
+# 0305 — Baskın niyet (ikincil alt tür), ekran birimi ve zaman aşımında ikinci deneme
+
+Tarih: 2026-12-14
+
+## Sorun (506 sorguluk ölçüm ve salt okunur teşhis)
+
+- "telefon" sonuçlarında tuşlu telefonlar akıllı telefonlarla aynı sırada; doğru tür ≠ niyet.
+- "55 inç televizyon" sıfır sonuç: başlıklar boyutu `55''` / `140 Ekran` yazıyor, `inç` yazanların
+  bir kısmı askı aparatı.
+- Dört sorgu 45 sn zaman aşımında: (a) dil karışımlı eş anlamlı dalı (`orta` + `table`) indekste
+  milyonlarca satıra yayılıyor (`orta` trigramları "portable" içinde); (b) aksesuarın çok olduğu
+  terimde tavansız "aksesuar değil" dalı ağır kural desenini bütün eşleşmelerde çalıştırıyor.
+
+## Karar
+
+1. **İkincil alt tür** (`CHAT_SUBTYPE_INTENT`, varsayılan kapalı): mevcut tek sohbet çağrısı
+   `secondaryTerms` verir (kategori başına liste yok). Sunucu kullanıcının sorgusu, markası ve
+   nitelikleriyle örtüşen terimi atar. Terim ürün **elemez**; sıralamada alta alır (`intent_rank`).
+2. Sayıdan sonraki `inç` / `inch` zorunlu kelime değildir.
+3. Arama süresi ikiye bölünür: ilk deneme (30 sn) zaman aşımına düşerse eş anlamlısız ve ana ürün
+   dalı en çok 10.000 satır inceleyen ikinci deneme (15 sn). Zamanında biten sorgu değişmez.
+
+Gerçek modelle ayar (14 Aralık): ilk talimatta "telefon" boş liste, "fotoğraf makinesi" yaygın
+türlerin tamamını döndürdü; talimat "azınlık çeşit, yaygın çeşidi yazma, eski nesil sürüm ilk
+sırada" biçiminde yeniden yazıldı. Canlıda görüldü: çok soruluk akışta son aramayı sunucu kuruyor ve modelin niyeti
+kullanılmıyor. Bu yüzden alan niyetin içinde değil, model çıktısının kökünde; soru turunda da
+yedeğe düşülen turda da korunur.
+
+4. **Eş anlamlı bulanık eşleşmez** (bayraksız). Gerçek sohbette "laptop soğutucu → oyun" listesi
+   mouse pad ve sırt çantasıyla doldu: sözlükten eklenen `cooler`, başlıktaki `cool` ile 0,50
+   benzerlikle (eşik) geçiyordu. Sözlük alternatifi kabul için kelime başında geçmeli; yazım
+   toleransı kullanıcının kendi kelimesinde kalır, sıralama puanı değişmez.
+
+## Sınırlar
+
+- `/?q=` yolunda model yok: ikincil alt tür yalnız sohbette.
+- Sözlükteki şüpheli eş anlamlılar (`scooter` = kaykay, paten) ve `orta ∧ table` birleşiminin ilk
+  denemede kaybettirdiği 30 sn açık; aday üretiminde dil ayrımı ayrı iştir.
+- Kural paketinin tanımadığı türlerde (matkap, askı aparatı) aksesuar elemesi yoktur.
+
+## Reddedilen
+
+Kategori başına "modern / eski ürün" listesi; ikincil türleri katalogdan dışlamak; ikinci bir model
+çağrısı; "yeterli ana ürün" koşullu yeni eleme bayrağı (506 sorguda hiç kart elemedi).

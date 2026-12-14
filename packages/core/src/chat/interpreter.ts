@@ -38,9 +38,11 @@ import {
   type ModelTurn,
   type ModelTurnRejection,
   parseModelTurn,
+  parseSecondaryTerms,
   RELATION_QUESTION_ID,
   type SearchIntent,
   type SearchIntentPatch,
+  withSecondaryTerms,
 } from "./contract.ts";
 import { hasIntentField, mergeSearchIntent } from "./intent.ts";
 
@@ -179,6 +181,18 @@ export const CLARIFY_V2_INSTRUCTIONS = [
   "Konuşmada zaten cevaplanmış, atlanmış ya da kullanıcının metinde söylediği bilgiyi ASLA tekrar sorma. Kullanıcı bir soruyu cevapladıktan sonra, sonuçları anlamlı biçimde daha da ayıran TEK bir sonraki soru varsa (örneğin tür seçildi ama amaç ya da alt tür hâlâ belirsiz) onu öner; yoksa soru verme. Her turda en çok bir soru; yeterli bilgi varsa hiç sorma.",
 ].join("\n");
 
+/** Karar 0305 (`CHAT_SUBTYPE_INTENT=on`): baskin niyet. Kategoriye ozel urun listesi YOKTUR. */
+export function isSubtypeIntentEnabled(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): boolean {
+  return env.CHAT_SUBTYPE_INTENT?.trim().toLowerCase() === "on";
+}
+
+export const SUBTYPE_INTENT_INSTRUCTIONS = [
+  "secondaryTerms (çıktının kök alanı; yalnız sıralamayı etkiler, kullanıcıya gösterilmez ve ürün elemez; soru sorsan da arama yapsan da HER turda, konuşulan ürün için doldur): aynı ürün adıyla satılan ama bu adı tek başına yazan bir alışverişçinin büyük olasılıkla ARAMADIĞI azınlık çeşitlerin (eski teknoloji, oyuncak ya da çocuk tipi, sabit hatlı, mekanik, özel meslek ya da hobi tipi gibi) ürün başlıklarında geçen ayırt edici sözcükleri. En çok 6, küçük harf, Türkçe ve gerekiyorsa İngilizce.",
+  "Üründe hâlâ satılan eski nesil bir sürüm varsa onun başlık sözcüğünü mutlaka ve ilk sırada yaz. Çoğunluğun aradığı yaygın, güncel çeşitleri ASLA yazma. Ürün adının kendisini, eş anlamlısını ya da yabancı dildeki karşılığını, markayı, rengi, fiyatı, aksesuar adını yazma. Kullanıcı bir çeşit, kullanım amacı ya da kitle söylediyse ona uyan sözcüğü yazma. Azınlık çeşidi olmayan üründe boş liste ver.",
+].join("\n");
+
 /** `purpose: "link_preference"` icin ek talimat (karar 0090). */
 export const LINK_PREFERENCE_INSTRUCTIONS = [
   "BU İSTEK ÖZEL: kullanıcı bir ürün bağlantısından benzer ürün arıyor; bağlantı ve sayfa içeriği sana GÖSTERİLMEZ ve ürünü bilmezsin.",
@@ -295,34 +309,37 @@ export class GeminiChatInterpreter implements ChatInterpreter {
     const link = request.purpose === "link_preference";
     const suggest = !hasFacts && !link && isModelQuestionEnabled();
     const v2 = !hasFacts && !link && clarifyV2Mode() !== "off";
+    const subtype = !hasFacts && !link && isSubtypeIntentEnabled();
     const base = [
       CHAT_INSTRUCTIONS,
       ...(isQuerySenseEnabled() ? [QUERY_SENSE_INSTRUCTIONS] : []),
       ...(suggest ? [MODEL_QUESTION_INSTRUCTIONS] : []),
       ...(v2 ? [CLARIFY_V2_INSTRUCTIONS] : []),
+      ...(subtype ? [SUBTYPE_INTENT_INSTRUCTIONS] : []),
     ].join("\n");
+    const schema = hasFacts
+      ? this.answerSchema
+      : request.image
+        ? suggest
+          ? v2
+            ? this.v2Schemas.suggestImage
+            : this.suggestImageSchema
+          : v2
+            ? this.v2Schemas.image
+            : this.imageSchema
+        : suggest
+          ? v2
+            ? this.v2Schemas.suggest
+            : this.suggestSchema
+          : v2
+            ? this.v2Schemas.plain
+            : this.schema;
     return this.client.generateJson(
       {
         systemInstruction: link ? `${CHAT_INSTRUCTIONS}\n${LINK_PREFERENCE_INSTRUCTIONS}` : base,
         input: buildChatInput(request),
         ...(request.image ? { images: [request.image] } : {}),
-        schema: hasFacts
-          ? this.answerSchema
-          : request.image
-            ? suggest
-              ? v2
-                ? this.v2Schemas.suggestImage
-                : this.suggestImageSchema
-              : v2
-                ? this.v2Schemas.image
-                : this.imageSchema
-            : suggest
-              ? v2
-                ? this.v2Schemas.suggest
-                : this.suggestSchema
-              : v2
-                ? this.v2Schemas.plain
-                : this.schema,
+        schema: subtype ? withSecondaryTerms(schema) : schema,
         maxOutputTokens: hasFacts ? CHAT_ANSWER_MAX_OUTPUT_TOKENS : CHAT_MAX_OUTPUT_TOKENS,
       },
       options,
@@ -969,6 +986,8 @@ export type InterpretationOutcome =
         | null;
       calls: LlmCall[];
       modelVersion: string;
+      /** Karar 0305: modelin verdigi alt tur sozcukleri; tur yedege dusse de korunur. */
+      secondaryTerms?: string[];
       /** Yedege cikti hatasi yuzunden dusulduyse model hatasi (hata kaydi icin); yoksa undefined. */
       modelError?: { code: LlmErrorCode; detail: string | null };
     }
@@ -999,6 +1018,7 @@ export async function interpretTurn(
 ): Promise<InterpretationOutcome> {
   const calls: LlmCall[] = [];
   const modelVersion = interpreter.modelVersion;
+  let secondaryTerms: string[] | undefined;
   const fallback = (
     reason: Extract<InterpretationOutcome, { kind: "turn" }>["fallbackReason"],
   ): InterpretationOutcome => ({
@@ -1008,6 +1028,7 @@ export async function interpretTurn(
     fallbackReason: reason,
     calls,
     modelVersion,
+    ...(secondaryTerms ? { secondaryTerms } : {}),
   });
 
   // Suzgec: modele gonderilemeyen mesajlar ne bu turda ne gecmiste modele gider.
@@ -1068,6 +1089,7 @@ export async function interpretTurn(
     };
   }
 
+  secondaryTerms = parseSecondaryTerms(result.value);
   const parsed = parseModelTurn(result.value);
   if (!parsed.ok) return fallback(parsed.reason);
 
@@ -1122,5 +1144,6 @@ export async function interpretTurn(
     fallbackReason: null,
     calls,
     modelVersion: result.modelVersion,
+    ...(secondaryTerms ? { secondaryTerms } : {}),
   };
 }
