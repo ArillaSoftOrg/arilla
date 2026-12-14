@@ -37,4 +37,14 @@ describe("selectAdvisorCandidates", () => {
     ]);
     expect(picked).toHaveLength(2);
   });
+
+  it("treats titles that differ only in a number as different products", () => {
+    const picked = selectAdvisorCandidates([
+      item(1, "Acme Telefon 1"),
+      item(2, "Acme Telefon 2"),
+      item(3, "Lenovo IdeaPad Slim 3 dizüstü bilgisayar"),
+      item(4, "Lenovo IdeaPad Slim 4 dizüstü bilgisayar"),
+    ]);
+    expect(picked.map((i) => i.productId)).toEqual([1, 2, 3, 4]);
+  });
 });
