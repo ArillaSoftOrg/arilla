@@ -211,6 +211,21 @@ ve verilen cevaplar; listelenen ürünler ve mağaza dağılımı; sohbet arayü
 - Gerçek sohbet yerel ortamda koşturulamıyorsa (giriş, katalog, anahtar) bunu raporda AÇIKÇA söyle;
   yerine geçen bir test "doğrulandı" diye sunulmaz.
 
+## Arama kalitesi standardı (kalıcı, karar 0304)
+
+Arama, sözlük, kategori, sıralama, uygunluk, niyet, netleştirme ya da embedding davranışını
+değiştiren her iş:
+
+1. Değişiklikten **önce** tabanı ölçer, sonra aynı setle yeniden ölçer (`bench:search`, salt okunur).
+2. PR kapısını geçer (birim testleri + dondurulmuş katalog kapısı). Taban, kapıyı geçirmek için
+   yenilenmez.
+3. Doğrulanmış her hata için kalıcı `regression` sorgusu ekler.
+4. Tek sorguya ya da tek kategoriye özel çözüm yazmaz; sonucu kategori bazında raporlar.
+5. Uygunluğu derecelendirir (birincil niyet ≠ yalnız doğru tür); yapay zekâ taslağı etiketi insan
+   onaylı saymaz.
+6. Gerçek sohbette (aşağıdaki standartla aynı: `/?s=<id>`) farklı kategorilerde doğrular; tek başarılı
+   cevapla genel başarı iddia etmez.
+
 ## Tema ve tipografi
 
 Varsayılan açık tema, cihaz tercihi koyuysa koyu. İki tema da ilk günden
