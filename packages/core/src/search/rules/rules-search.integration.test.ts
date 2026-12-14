@@ -109,6 +109,17 @@ describe("kural seti metin aramasi (SEARCH_RULES_MODE)", () => {
   });
 
   for (const sort of ["lowest_price", "balanced", "best_deal"] as const) {
+    it(`SEARCH_ELIGIBILITY_V2/${sort}: az ana urunde eleme yok, yeterliyse celisen dolgu yok`, async () => {
+      vi.stubEnv("SEARCH_RULES_MODE", "on");
+      vi.stubEnv("SEARCH_ELIGIBILITY_V2", "on");
+      // Iki ana urun: esik (3) altinda, aksesuarlar silinmez.
+      expect(await order(`${tag} süpürge`, sort)).toEqual(expect.arrayContaining(accessories));
+      // Aksesuar ACIKCA istenirse eleme uygulanmaz.
+      expect(await order(`${tag} süpürge hortumu`, sort)).toContain(hose);
+    });
+  }
+
+  for (const sort of ["lowest_price", "balanced", "best_deal"] as const) {
     it(`on/${sort}: ana urunler once, aksesuar elenmez`, async () => {
       vi.stubEnv("SEARCH_RULES_MODE", "on");
       const got = await order(`${tag} süpürge`, sort);
@@ -177,5 +188,34 @@ describe("kural seti metin aramasi (SEARCH_RULES_MODE)", () => {
       SELECT p.title AS t, ${ruleHeadExpr(strip)} AS head
       FROM unnest(${sql.param(titles)}::text[]) AS p(title)`);
     for (const row of rows.rows) expect({ t: row.t, head: ruleHead(row.t, strip) }).toEqual(row);
+  });
+
+  it("SEARCH_ELIGIBILITY_V2: ucuncu ana urun gelince celisen basliklar listeden duser", async () => {
+    vi.stubEnv("SEARCH_RULES_MODE", "on");
+    vi.stubEnv("SEARCH_ELIGIBILITY_V2", "on");
+    await withOwnerClient(async (client) => {
+      const key = `${tag}-third`;
+      const p = await client.query(
+        `INSERT INTO product (slug, title, min_price, max_price, offer_count, in_stock_count)
+         VALUES ($1, $2, 500000, 500000, 1, 1) RETURNING id`,
+        [key, `${tag} Toz Torbasız Süpürge 800 W`],
+      );
+      ids.push(Number(p.rows[0].id));
+      await client.query(
+        `INSERT INTO offer (merchant_id, product_id, external_id, url, title_raw,
+                            current_price, is_active, in_stock)
+         VALUES ($1, $2, $3, $4, $5, 500000, TRUE, TRUE)`,
+        [
+          merchantId,
+          p.rows[0].id,
+          key,
+          `https://rul-${tag}.example.test/${key}`,
+          `${tag} Toz Torbasız Süpürge 800 W`,
+        ],
+      );
+    });
+    const got = await order(`${tag} süpürge`, "balanced");
+    expect(got).toEqual(expect.arrayContaining(main));
+    for (const id of accessories) expect(got).not.toContain(id);
   });
 });

@@ -82,6 +82,13 @@ export const FOREIGN_OFFER_TRUST_FACTOR_V2 = 0.95;
 /** Fiyat sekmesinde bu alakanın altındaki ürünler ucuzluğa bakılmadan sona gider (karar 0299). */
 export const LOWEST_PRICE_RELEVANCE_FLOOR = 0.75;
 
+/** Karar 0305: bu kadar ana urun varsa celisen basliklar elenir; daha azsa (kural yanilabilir) kalir. */
+const ELIGIBLE_MAIN_MIN = 3;
+
+function eligibilityV2(env: Record<string, string | undefined> = process.env): boolean {
+  return env.SEARCH_ELIGIBILITY_V2?.trim().toLowerCase() === "on";
+}
+
 export function searchQualityV2(
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): boolean {
@@ -510,15 +517,25 @@ export function scoredCtes(
     auditRank === null
       ? ruleConditional
       : Math.min(ruleConditional ?? TITLE_AUDIT_MIN_MAIN_IN_POOL, TITLE_AUDIT_MIN_MAIN_IN_POOL);
-  const scoredName = sql.raw(conditional === null ? "scored" : "scored_base");
+  // Karar 0305 (`SEARCH_ELIGIBILITY_V2=on`): turu taninan ana urun sorgusunda yeterli ana urun varsa
+  // celisen (asagi itilen) basliklar listeyi DOLDURMAZ. Belirsiz basliklar (kural eslesmeyen) kalir.
+  const mainOnly =
+    eligibilityV2() && rules?.plan.mode === "main" && rules.plan.headType !== null
+      ? ELIGIBLE_MAIN_MIN
+      : null;
+  const enoughMain = (min: number) =>
+    sql`(SELECT count(*) FROM scored_base WHERE accessory_rank = 0) >= ${min}`;
+  const drops: SQL[] = [];
+  if (conditional !== null) drops.push(sql`(accessory_rank = 2 AND ${enoughMain(conditional)})`);
+  if (mainOnly !== null) drops.push(sql`(accessory_rank > 0 AND ${enoughMain(mainOnly)})`);
+  const scoredName = sql.raw(drops.length === 0 ? "scored" : "scored_base");
   const conditionalTail =
-    conditional === null
+    drops.length === 0
       ? sql``
       : sql`,
     scored AS (
       SELECT * FROM scored_base
-      WHERE NOT (accessory_rank = 2
-                 AND (SELECT count(*) FROM scored_base WHERE accessory_rank = 0) >= ${conditional})
+      WHERE NOT (${sql.join(drops, sql` OR `)})
     )`;
   // "En iyi fiyat" sekmesi de ayni metin kapisindan gecer: alakasiz ama
   // indirimli bir urun bu sekmede de one cikmamali.
