@@ -346,3 +346,26 @@ export function intentChips(intent: SearchIntent): IntentChip[] {
   if (intent.sort === "cheapest") chips.push({ key: "sort", label: "Fiyata göre" });
   return chips;
 }
+
+const foldWord = (text: string) =>
+  text.toLocaleLowerCase("tr").normalize("NFD").replace(/\p{M}/gu, "").replaceAll("ı", "i");
+
+const contentWords = (text: string): string[] =>
+  foldWord(text)
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((word) => word.length >= 4);
+
+/**
+ * Netleştirme cevabından (seçenek/atlama) sonra yorumlayıcı sorguyu cevabın kendisine ("oyuncu")
+ * indirgeyip aranan ürünü ("laptop soğutucu") kaybedebilir. Yeni sorgu ilk istekteki hiçbir içerik
+ * sözcüğünü (ilk 4 harf) taşımıyorsa istek metni sorgunun başına eklenir; ürün adı kaybolmaz.
+ * Saf; yeni model çağrısı yok.
+ */
+export function anchorQueryToTopic(query: string, topic: string): string {
+  const topicWords = contentWords(topic);
+  if (topicWords.length === 0) return query;
+  const kept = new Set(contentWords(query).map((word) => word.slice(0, 4)));
+  if (topicWords.some((word) => kept.has(word.slice(0, 4)))) return query;
+  const merged = cleanText(`${topic.trim()} ${query}`.trim(), CHAT_LIMITS.queryChars);
+  return merged ?? query;
+}

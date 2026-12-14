@@ -118,7 +118,12 @@ import {
   decideContextImage,
   type ImageContextDecision,
 } from "./image-context.ts";
-import { mergeSearchIntent, parseStoredIntent, previousTopicIntents } from "./intent.ts";
+import {
+  anchorQueryToTopic,
+  mergeSearchIntent,
+  parseStoredIntent,
+  previousTopicIntents,
+} from "./intent.ts";
 import {
   CHAT_CONTEXT_MESSAGES,
   type ChatImageInput,
@@ -1847,6 +1852,28 @@ async function runPendingTurn(
       }
       const failureLog = chatTurnFailureLog(interpreted);
       if (failureLog) console.error(failureLog);
+    }
+
+    // Netlestirme cevabindan (secenek/atlama) sonra sorgu cevaba indirgenip urun adi kaybolmasin.
+    if (
+      outcome.kind === "turn" &&
+      outcome.turn.action === "search" &&
+      view.currentIntent === null &&
+      (request.input.kind === "option" || request.input.kind === "skip") &&
+      outcome.turn.intent.query !== undefined
+    ) {
+      const topic = [...view.messages]
+        .reverse()
+        .find((m) => m.role === "user" && m.kind === "text");
+      if (topic && typeof topic.content === "string") {
+        const anchored = anchorQueryToTopic(outcome.turn.intent.query, topic.content);
+        if (anchored !== outcome.turn.intent.query) {
+          outcome = {
+            ...outcome,
+            turn: { ...outcome.turn, intent: { ...outcome.turn.intent, query: anchored } },
+          };
+        }
+      }
     }
 
     // Plan F2 netlestirme kapisi (`CHAT_CLARIFY_POLICY`): ek model cagrisi yok; hata olursa model turu aynen.
