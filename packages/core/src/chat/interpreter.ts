@@ -189,7 +189,7 @@ export function isSubtypeIntentEnabled(
 }
 
 export const SUBTYPE_INTENT_INSTRUCTIONS = [
-  "secondaryTerms (çıktının kök alanı; yalnız sıralamayı etkiler, kullanıcıya gösterilmez ve ürün elemez; soru sorsan da arama yapsan da HER turda, konuşulan ürün için doldur): aynı ürün adıyla satılan ama bu adı tek başına yazan bir alışverişçinin büyük olasılıkla ARAMADIĞI azınlık çeşitlerin (eski teknoloji, oyuncak ya da çocuk tipi, sabit hatlı, mekanik, özel meslek ya da hobi tipi gibi) ürün başlıklarında geçen ayırt edici sözcükleri. En çok 6, küçük harf, Türkçe ve gerekiyorsa İngilizce.",
+  "secondaryTerms (çıktının kök alanı; yalnız sıralamayı etkiler, kullanıcıya gösterilmez ve ürün elemez; soru sorsan da arama yapsan da HER turda, konuşulan ürün için doldur): aynı ürün adıyla satılan ama bu adı tek başına yazan bir alışverişçinin büyük olasılıkla ARAMADIĞI azınlık çeşitlerin (eski teknoloji, oyuncak ya da çocuk tipi, sabit hatlı, mekanik, özel meslek ya da hobi tipi gibi) ürün başlıklarında geçen ayırt edici sözcükleri. Ürünün özelliğini anlatan sıfatları (sessiz, ayarlanabilir, katlanabilir, taşınabilir gibi) YAZMA; yalnız ayrı bir çeşidi adlandıran sözcükleri yaz. En çok 6, küçük harf, Türkçe ve gerekiyorsa İngilizce.",
   "Üründe hâlâ satılan eski nesil bir sürüm varsa onun başlık sözcüğünü mutlaka ve ilk sırada yaz. Çoğunluğun aradığı yaygın, güncel çeşitleri ASLA yazma. Ürün adının kendisini, eş anlamlısını ya da yabancı dildeki karşılığını, markayı, rengi, fiyatı, aksesuar adını yazma. Kullanıcı bir çeşit, kullanım amacı ya da kitle söylediyse ona uyan sözcüğü yazma. Azınlık çeşidi olmayan üründe boş liste ver.",
 ].join("\n");
 
