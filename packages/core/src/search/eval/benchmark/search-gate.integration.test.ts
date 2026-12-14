@@ -187,6 +187,24 @@ describe("arama kalite kapisi (etiketli dondurulmus katalog)", () => {
     expect(violations).toEqual([]);
   }, 300_000);
 
+  it("baskin niyet: ikincil alt tur alta iner, acikca istenince birincil kalir (karar 0305)", async () => {
+    const subtypeOf = new Map(catalog.products.map((p) => [p.id, p.subtype]));
+    const subtypes = async (query: string, secondaryTerms: string[]) => {
+      const result = await searchByIntent(db, { ...emptyIntent(query), secondaryTerms });
+      return result.outcome.items.flatMap((card) => {
+        const id = byDbId.get(card.productId);
+        return id === undefined ? [] : [subtypeOf.get(id)];
+      });
+    };
+    const plain = await subtypes("telefon", []);
+    const dominant = await subtypes("telefon", ["tuslu"]);
+    // Elenen urun yok; yalniz sira degisir ve tuslu telefonlar akillilarin altina iner.
+    expect(dominant).toHaveLength(plain.length);
+    expect(dominant.lastIndexOf("smart")).toBeLessThan(dominant.indexOf("feature"));
+    const asked = await subtypes("tuşlu telefon", ["tuslu"]);
+    expect(asked.slice(0, 3)).toEqual(["feature", "feature", "feature"]);
+  }, 300_000);
+
   // Negatif kanit: kapi gercekten hatali bir degisikligi durduruyor mu.
   it("aksesuar korumasi kapatilinca kapi basarisiz olur", async () => {
     const baseline = read<BenchmarkRun>("gate-baseline.json");

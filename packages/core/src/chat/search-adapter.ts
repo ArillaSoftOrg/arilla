@@ -29,6 +29,7 @@ import { accessoryGuardFor } from "../search/rules/guard.ts";
 import { prepareSearchFilters, serveSemantic } from "../search/search-domain.ts";
 import { scheduleSemanticShadow } from "../search/semantic/shadow.ts";
 import { normalizeParsedForSearch } from "../search/spelling/apply.ts";
+import { demoteSecondary, validSecondaryTerms } from "../search/subtype-intent.ts";
 import { buildTextSlots } from "../search/text-match.ts";
 import type { QueryFilters, QueryObject, SortMode } from "../search/types.ts";
 import { askedCondition } from "./compare-intent.ts";
@@ -143,7 +144,18 @@ export function intentToQueryObject(
   if (excluded.length > 0) {
     filters.brand_exclude = [...new Set([...(filters.brand_exclude ?? []), ...excluded])];
   }
-  return { ...parsed, filters, sort: intentSortMode(intent) };
+  // Karar 0305: kullanicinin istedigi alt tur asla geri itilmez (sunucu dogrular).
+  const secondary = validSecondaryTerms(intent.secondaryTerms, [
+    intent.query,
+    intent.brand,
+    ...Object.values(intent.attributes),
+  ]);
+  return {
+    ...parsed,
+    filters,
+    sort: intentSortMode(intent),
+    ...(secondary.length > 0 ? { secondary_terms: secondary } : {}),
+  };
 }
 
 /** Karar 0300: zorunlu kelimeli arama bu kadar sonuc verdiyse tercih kelimeleri gevsetilmez. */
@@ -340,6 +352,8 @@ export async function searchByIntent(
   }
 
   let ranked = quality ? dedupeListings(outcome.items) : outcome.items;
+  // Karar 0305: anlamsal birlestirme sirayi degistirebilir; ikincil alt tur yine sonda kalir.
+  ranked = [...demoteSecondary(ranked, parsed.secondary_terms)];
   if (softWords.length > 0 && parsed.sort === "balanced") ranked = promoteSoft(ranked, softWords);
   const allowed = ranked.filter((item) => !titleNamesBrand(item.title, intent.excludeBrands));
   const kept = allowed.filter((item) => withinPrice(item.minPrice, intent));
@@ -349,7 +363,10 @@ export async function searchByIntent(
     for (const item of outcome.items) for (const r of item.match.relaxed) relaxed.add(r);
   return {
     outcome:
-      !quality && softWords.length === 0 && kept.length === outcome.items.length
+      !quality &&
+      softWords.length === 0 &&
+      !parsed.secondary_terms &&
+      kept.length === outcome.items.length
         ? outcome
         : { ...outcome, items: kept },
     droppedForPrice,

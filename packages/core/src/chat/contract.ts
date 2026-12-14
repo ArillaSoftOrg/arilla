@@ -84,6 +84,8 @@ export interface SearchIntent {
   priceMax: number | null;
   attributes: Record<string, string>;
   sort: SortPreference | null;
+  /** Karar 0305: kullanicinin buyuk olasilikla kastetmedigi alt tur sozcukleri (yalniz siralama). */
+  secondaryTerms?: string[];
 }
 
 /** Modelin dondurdugu yama: yalnizca verilen alanlar degisir. */
@@ -102,6 +104,7 @@ export interface SearchIntentPatch {
   priceMax?: number;
   attributes?: Record<string, string>;
   sort?: SortPreference;
+  secondaryTerms?: string[];
   remove: RemovableField[];
   /** Karar 0199. Yoksa eski davranis (geriye uyumluluk). */
   relation?: IntentRelation;
@@ -293,6 +296,10 @@ function parseIntentPatch(raw: unknown): SearchIntentPatch | null {
   const attributes = cleanAttributes(raw.attributes);
   if (attributes === null) return null;
   if (Object.keys(attributes).length > 0) patch.attributes = attributes;
+
+  // Karar 0305: istege bagli alan; gecersizse yama reddedilmez.
+  const secondary = cleanList(raw.secondaryTerms ?? [], CHAT_LIMITS.shortText);
+  if (secondary?.length) patch.secondaryTerms = secondary;
 
   if (raw.sort === "cheapest" || raw.sort === "balanced") patch.sort = raw.sort;
   else if (raw.sort !== null && raw.sort !== undefined) return null;
@@ -667,4 +674,17 @@ function buildBaseModelTurnSchema(
       ...(options.imageSummary ? { image_summary: nullableString(IMAGE_SUMMARY_MAX) } : {}),
     },
   };
+}
+
+/** Karar 0305 (`CHAT_SUBTYPE_INTENT=on`): niyet semasina `secondaryTerms` alanini ekler. */
+export function withSecondaryTerms<T extends object>(schema: T): T {
+  const copy = structuredClone(schema) as {
+    properties?: { intent?: { required: string[]; properties: Record<string, unknown> } };
+  };
+  const intent = copy.properties?.intent;
+  if (intent) {
+    intent.required.push("secondaryTerms");
+    intent.properties.secondaryTerms = { type: "array", items: { type: "string" }, maxItems: 6 };
+  }
+  return copy as T;
 }

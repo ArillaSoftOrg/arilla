@@ -68,6 +68,8 @@ export interface QueryObject {
    * "okul"); metin kapisina girmez, yalniz siralama/gosterim icin tasinir.
    */
   soft_terms?: string[];
+  /** Karar 0305: baslikta gecerse urun ELENMEZ, siralamada alta iner (ikincil alt tur). */
+  secondary_terms?: string[];
   /**
    * Zaman asimi geri dususu. `"priced"`: aday kumesi yalniz teklifi olan urunler (karar 0216).
    * `"bounded"`: ana urun dali sinirli sayida satiri inceler (karar 0305).

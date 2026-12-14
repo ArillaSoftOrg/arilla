@@ -41,6 +41,7 @@ import {
   RELATION_QUESTION_ID,
   type SearchIntent,
   type SearchIntentPatch,
+  withSecondaryTerms,
 } from "./contract.ts";
 import { hasIntentField, mergeSearchIntent } from "./intent.ts";
 
@@ -179,6 +180,18 @@ export const CLARIFY_V2_INSTRUCTIONS = [
   "Konuşmada zaten cevaplanmış, atlanmış ya da kullanıcının metinde söylediği bilgiyi ASLA tekrar sorma. Kullanıcı bir soruyu cevapladıktan sonra, sonuçları anlamlı biçimde daha da ayıran TEK bir sonraki soru varsa (örneğin tür seçildi ama amaç ya da alt tür hâlâ belirsiz) onu öner; yoksa soru verme. Her turda en çok bir soru; yeterli bilgi varsa hiç sorma.",
 ].join("\n");
 
+/** Karar 0305 (`CHAT_SUBTYPE_INTENT=on`): baskin niyet. Kategoriye ozel urun listesi YOKTUR. */
+export function isSubtypeIntentEnabled(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): boolean {
+  return env.CHAT_SUBTYPE_INTENT?.trim().toLowerCase() === "on";
+}
+
+export const SUBTYPE_INTENT_INSTRUCTIONS = [
+  "intent.secondaryTerms: kullanıcı yalnız genel ürün adını söylediyse, aynı adı taşıyan ama bugün bu adla arama yapan çoğu kişinin KASTETMEDİĞİ alt türlerin ürün başlıklarında geçen ayırt edici sözcüklerini yaz (en çok 6, kısa; Türkçe ve gerekiyorsa İngilizce). Ürünler elenmez, yalnız alta iner.",
+  "Kullanıcı bir alt tür, kullanım amacı ya da kitle söylediyse ona uyan hiçbir sözcüğü yazma. Emin değilsen ya da belirgin bir baskın alt tür yoksa boş liste ver. Marka, renk, fiyat, aksesuar adı yazma.",
+].join("\n");
+
 /** `purpose: "link_preference"` icin ek talimat (karar 0090). */
 export const LINK_PREFERENCE_INSTRUCTIONS = [
   "BU İSTEK ÖZEL: kullanıcı bir ürün bağlantısından benzer ürün arıyor; bağlantı ve sayfa içeriği sana GÖSTERİLMEZ ve ürünü bilmezsin.",
@@ -295,34 +308,37 @@ export class GeminiChatInterpreter implements ChatInterpreter {
     const link = request.purpose === "link_preference";
     const suggest = !hasFacts && !link && isModelQuestionEnabled();
     const v2 = !hasFacts && !link && clarifyV2Mode() !== "off";
+    const subtype = !hasFacts && !link && isSubtypeIntentEnabled();
     const base = [
       CHAT_INSTRUCTIONS,
       ...(isQuerySenseEnabled() ? [QUERY_SENSE_INSTRUCTIONS] : []),
       ...(suggest ? [MODEL_QUESTION_INSTRUCTIONS] : []),
       ...(v2 ? [CLARIFY_V2_INSTRUCTIONS] : []),
+      ...(subtype ? [SUBTYPE_INTENT_INSTRUCTIONS] : []),
     ].join("\n");
+    const schema = hasFacts
+      ? this.answerSchema
+      : request.image
+        ? suggest
+          ? v2
+            ? this.v2Schemas.suggestImage
+            : this.suggestImageSchema
+          : v2
+            ? this.v2Schemas.image
+            : this.imageSchema
+        : suggest
+          ? v2
+            ? this.v2Schemas.suggest
+            : this.suggestSchema
+          : v2
+            ? this.v2Schemas.plain
+            : this.schema;
     return this.client.generateJson(
       {
         systemInstruction: link ? `${CHAT_INSTRUCTIONS}\n${LINK_PREFERENCE_INSTRUCTIONS}` : base,
         input: buildChatInput(request),
         ...(request.image ? { images: [request.image] } : {}),
-        schema: hasFacts
-          ? this.answerSchema
-          : request.image
-            ? suggest
-              ? v2
-                ? this.v2Schemas.suggestImage
-                : this.suggestImageSchema
-              : v2
-                ? this.v2Schemas.image
-                : this.imageSchema
-            : suggest
-              ? v2
-                ? this.v2Schemas.suggest
-                : this.suggestSchema
-              : v2
-                ? this.v2Schemas.plain
-                : this.schema,
+        schema: subtype ? withSecondaryTerms(schema) : schema,
         maxOutputTokens: hasFacts ? CHAT_ANSWER_MAX_OUTPUT_TOKENS : CHAT_MAX_OUTPUT_TOKENS,
       },
       options,
