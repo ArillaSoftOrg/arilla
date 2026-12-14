@@ -2984,6 +2984,33 @@
           "tier": "irrelevant",
           "excluded": false,
           "title": "CASPER Excalibur G870 i7-13620H 16GB 1TB 6GB RTX4050 165Hz 15.6\" Freedos Gaming Laptop G870.1362-BFA0X-C"
+        },
+        {
+          "productId": 77,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "LENOVO LOQ 15AHP10 AI AMD Ryzen7 250 24GB 512GB RTX5060 15.6FHD IPS 144Hz FreeDos 83JG006FTR Gaming Laptop"
+        },
+        {
+          "productId": 79,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Game Garaj Slayer X7T-5070 C4 Intel Core I7 14650HX 64GB Ram 2tb SSD RTX5070 16\" Qhd+ 180Hz IPS Freedos Gaming Laptop"
+        },
+        {
+          "productId": 95,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Relaxus Ayakkabı Bölmeli Su Geçirmez Spor & Seyahat Sırt Çantası – 30L – 16” Laptop Bölmeli"
         }
       ]
     },
@@ -3599,6 +3626,24 @@
           "tier": "irrelevant",
           "excluded": false,
           "title": "Toddler Baby Girls Halloween Theme Party Cosplay Costume Bows Lace Straps Spider Web Printed Bodice Tulle Puffy Princess Dress"
+        },
+        {
+          "productId": 301,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "title": "Girls Dress 2026 Spring Summer New Children's Clothing Korean Style Girl Baby Sweet Sequin Cake Princess Dress with Veil"
+        },
+        {
+          "productId": 260,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "2 Layers Cosmetic Storage Rack Skin Care Product Shelf Acrylic Desktop Makeup Tools Display Rack Dressing Table Perfume Rack"
         }
       ]
     },
@@ -5063,6 +5108,42 @@
           "tier": "irrelevant",
           "excluded": false,
           "title": "adidas RESPONSE RUNNER 2 Siyah Kadın Koşu Ayakkabısı"
+        },
+        {
+          "productId": 164,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "adidas Runblaze W Koşu Ayakkabısı JP6931"
+        },
+        {
+          "productId": 165,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Kadın adidas RUNFALCON 5 W Koşu Ayakkabısı Siyah Renk ve Nefes Alabilir Yapı ile Günlük Kullanıma Uygun IE8828"
+        },
+        {
+          "productId": 166,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "adidas Runfalcon 5 W Kadın Siyah Koşu Ayakkabısı IH7759"
+        },
+        {
+          "productId": 254,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "No-Tie Elastic Shoelaces Children Outdoor Sports Shoes Fixed Buckle Lazy Person's Clip Polyester Material Easy to Wear Black"
         }
       ]
     }
