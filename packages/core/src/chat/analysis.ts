@@ -94,7 +94,9 @@ export const ADVISOR_CLAIMS_INSTRUCTIONS = [
 ].join("\n");
 
 /** Karar 0307 sözleşmesi varsayılandır; `CHAT_ADVISOR_CLAIMS=off` eski serbest gerekçe sözleşmesine döner. */
-export function isAdvisorClaimsEnabled(env: Readonly<Record<string, string | undefined>> = process.env): boolean {
+export function isAdvisorClaimsEnabled(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): boolean {
   return env.CHAT_ADVISOR_CLAIMS?.trim() !== "off";
 }
 
