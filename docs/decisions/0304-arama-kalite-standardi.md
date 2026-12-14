@@ -77,3 +77,6 @@ kural sürümü, anlamsal indeks, arama ayarları ve bayraklar.
 
 Ayrı yeni değerlendirme sistemi; CI'dan üretim veritabanına sorgu; her PR'da ücretli model koşusu;
 yapay zekâ etiketini insan onayı saymak.
+
+Ek (14 Aralık): CI kapısı kendi boş veritabanını kurar (migration'lar + etiketli katalog). Paylaşılan
+test veritabanında koşarken başka dosyaların bıraktığı ürünler sonucu değiştiriyordu.
