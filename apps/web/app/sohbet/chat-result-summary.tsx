@@ -12,7 +12,8 @@ export function ResultCount({ headingId, initial }: { headingId: string; initial
   const [count, setCount] = useState(initial);
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
-    const scope = ref.current?.closest("section");
+    // Satır çizelgenin kendi `section`ı içinde de durabilir: sonuç bloğu aranır.
+    const scope = ref.current?.closest("[data-search-mode]");
     if (!scope) return;
     const update = () => {
       const list = scope.querySelector(`ul[aria-labelledby="${headingId}"]`);

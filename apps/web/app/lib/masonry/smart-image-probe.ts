@@ -9,7 +9,7 @@ import { analyzeProductBounds, type BoundsResult } from "./smart-image-analysis.
  *   `getImageData` hata verir → sonuç yok, çağıran orijinal görselle devam eder.
  * - Sonuç bellekte ve (varsa) `localStorage`'da önbelleklenir; aynı görsel yeniden
  *   hesaplanmaz. `localStorage` yoksa/dolduysa yalnız bellek kullanılır; akış buna bağlı değildir.
- * - Eşzamanlı en çok 2 analiz, boşta çalışır: toplu işlem yok.
+ * - Eşzamanlı en çok 4 analiz (karar 0306), boşta çalışır: toplu işlem yok.
  */
 
 export interface SmartEntry {
@@ -25,7 +25,7 @@ const STORAGE_KEY = "arilla.smartimg.v2";
 const MAX_STORED = 400;
 const SAMPLE_SIZE = 96;
 const LOAD_TIMEOUT_MS = 8000;
-const MAX_CONCURRENT = 2;
+const MAX_CONCURRENT = 4;
 
 const memory = new Map<string, SmartEntry>();
 /** Bu oturumda okunamayan kaynaklar (CORS vb.): tekrar denenmez, kalıcı yazılmaz. */

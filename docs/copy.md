@@ -1005,6 +1005,11 @@ sabit metinlerdir.
 | `chat.analysis_label` | Asistanın değerlendirmesi |
 | `chat.analysis_pending` | Sonuçları değerlendiriyorum… |
 | `chat.analysis_basis` | (kaldırıldı) |
+| `chat.analysis_slow` | Biraz uzun sürüyor, ürünlere bu sırada bakabilirsin. |
+| `chat.reason_more` | Devamı |
+| `chat.reason_less` | Daha az |
+| `chat.price_at_analysis` | Değerlendirme yazıldığında: {fiyat} |
+| `chat.summary` | {n} ürün bulundu |
 | `chat.advisor_picks_label` | Öne çıkanlar |
 | `chat.advisor_notes_label` | Farklar ve fiyat |
 | `chat.advisor_advice_label` | Karar verirken |

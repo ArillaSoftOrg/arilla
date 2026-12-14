@@ -67,6 +67,21 @@
   }
 }
 
+/* Karar 0306: sutun sayisi belli olana kadar (en cok 600 ms) kartlar yer tutar, boyanmaz. */
+.chat[data-deciding] > li {
+  visibility: hidden;
+}
+
+.chat[data-narrow] [data-card-title] {
+  display: -webkit-box;
+  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
 /* Karar 0300: mobil sohbet kart boslugu 12px. */
 @media (max-width: 639.98px) {
   .chat {

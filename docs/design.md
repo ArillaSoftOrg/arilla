@@ -241,6 +241,9 @@ sayfaya özgü bileşenler kendi fazlarında taşınır.
 - **Dekoratif ayırıcı ve statik yüzey kenarı** (kart, liste satırı, bölüm
   çizgisi): `--line`.
 - **Rozet:** dolgu yok, 1px kenarlık, `--ink-muted` metin.
+- **Sohbette öneri rozeti (karar 0306):** yalnız öne çıkan ürün kartında, görselin sol üstünde
+  `--brand` dolgulu, `--on-brand` metinli kapsül. Metin danışmanın doğrulanmış etiketidir; başka
+  kartta dolgulu rozet kullanılmaz.
 
 ### Gölge
 

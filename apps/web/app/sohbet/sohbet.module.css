@@ -231,6 +231,11 @@
   overflow: clip;
 }
 
+/* Karar 0306: sutun karari beklenirken kirpma gecisi de boyanmaz. */
+.previewClip:has(ul[data-deciding]) > :not(:first-child) {
+  visibility: hidden;
+}
+
 .previewFade {
   position: absolute;
   inset-inline: 0;
@@ -394,89 +399,125 @@ a.tabActive:hover {
   font-variant-numeric: tabular-nums;
 }
 
-/* Karar 0302: kanıtlı danışman değerlendirmesi. Yer tutucu sabit yükseklikte (ızgara kaymaz);
-   öne çıkanlar mobilde tek sütun, ≥640px iki sütun; ürün kartı tasarım diliyle aynı kenar/ton. */
-.advisorPending {
-  display: flex;
-  align-items: center;
-  min-block-size: 3.5rem;
-  margin: 0;
-  color: var(--ink-secondary);
-  font-size: var(--text-small);
-}
-
+/* Danisman degerlendirmesi (karar 0302, 0306): normal yanit metniyle ayni tipografi. */
 .advisor {
   display: grid;
   gap: var(--space-3);
-  color: var(--ink);
-  font-size: var(--text-body);
-  line-height: var(--line-height-normal);
 }
 
-.advisorPicks {
+/* One cikan urunler: genel sonuc izgarasindan bagimsiz; tek oneri dev kart olmaz. */
+.featuredPending {
   display: grid;
   gap: var(--space-3);
+}
+
+.featuredList {
+  display: grid;
+  /* Ust sinir `1fr`: sabit ust sinir verilirse sutun sayisi ondan hesaplanir ve telefonda tek sutun cikar. */
+  grid-template-columns: repeat(auto-fill, minmax(min(13rem, calc(50% - var(--space-2))), 1fr));
+  align-items: start;
+  gap: var(--space-4) var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-@media (min-width: 640px) {
-  .advisorPicks {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.advisorPick {
+.featuredItem {
   display: grid;
   align-content: start;
   gap: var(--space-1);
-  padding: var(--space-3);
-  border: var(--border-width) solid var(--line);
-  border-radius: var(--radius-lg, 12px);
-  background: transparent;
+  min-width: 0;
 }
 
-.advisorLabel {
-  justify-self: start;
-  padding: 2px var(--space-2);
-  border: var(--border-width) solid var(--line-strong);
-  border-radius: var(--radius-pill);
-  color: var(--ink-secondary);
+/* Dar kartta rozetle cakismasin: favori ve menu alt alta. */
+.featuredList [data-card-action] > div {
+  flex-direction: column;
+}
+
+.featuredReason,
+.featuredReasonClamped,
+.featuredCaveat,
+.featuredNote {
+  margin: 0;
+  padding-inline: 2px;
   font-size: var(--text-small);
-  font-weight: var(--font-weight-semibold);
-}
-
-.advisorTitle {
-  color: var(--ink);
-  font-weight: var(--font-weight-semibold);
-  text-decoration: none;
+  line-height: var(--line-height-normal);
   overflow-wrap: anywhere;
 }
 
-.advisorTitle:hover {
+.featuredReason,
+.featuredReasonClamped {
+  color: var(--ink-secondary);
+}
+
+.featuredReasonClamped {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+}
+
+.featuredMore {
+  justify-self: start;
+  min-height: var(--size-touch-target);
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-small);
+  font-weight: var(--font-weight-semibold);
   text-decoration: underline;
+  cursor: pointer;
 }
 
-.advisorMeta {
-  color: var(--ink-secondary);
-  font-size: var(--text-small);
+.featuredCaveat {
+  color: var(--ink);
 }
 
-.advisorReason,
-.advisorCaveat {
-  margin: 0;
-  font-size: var(--text-small);
-  line-height: var(--line-height-normal);
+.featuredNote {
+  color: var(--ink-muted);
 }
 
-.advisorCaveat {
-  color: var(--ink-secondary);
-}
-
-.advisorNotes {
+.featuredFallback {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-1);
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}
+
+.featuredLabel {
+  justify-self: start;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--brand);
+  color: var(--on-brand);
+  font-size: 0.6875rem;
+  font-weight: var(--font-weight-semibold);
+}
+
+.gridBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.thinkingDetail {
+  flex-basis: 100%;
+  color: var(--ink-muted);
+  font-size: var(--text-meta);
+}
+
+/* Aciklama oyu kompakt simge seridi: soru ekran okuyucuda `legend` olarak kalir. */
+.explainQuestion {
+  display: none;
+}
+
+/* Simge seridi metinle ayni hizada: dugmenin ic boslugu kadar sola alinir. */
+.explainQuestion + .feedbackButtons {
+  margin-inline-start: calc(-1 * var(--space-3));
 }
 
 .resultsNote {
@@ -831,6 +872,7 @@ a.tabActive:hover {
   align-items: center;
   gap: var(--space-1) var(--space-3);
   padding-block: var(--space-1);
+  padding-inline: 0;
 }
 
 .feedbackQuestion {
@@ -1681,14 +1723,27 @@ a.tabActive:hover {
 /* Karar 0300: mobil sohbet. Asagidaki kurallar yalniz sohbet kabugunda (`main[data-chrome="chat"]`)
    ve 640px altinda etkilidir; ana sayfa, Kesfet, Trendler ve genis ekran degismez. */
 .questionSlot,
-.wideContents {
-  display: contents;
-}
-
 .mobileText,
-.copy,
 .guestDock {
   display: none;
+}
+
+/* Kopyalama her genislikte (karar 0306). */
+.copy {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.assistantBody > .copy,
+.results > .copy {
+  margin-inline-start: calc(-1 * var(--space-3));
+}
+
+.copyStatus {
+  color: var(--ink-secondary);
+  font-size: var(--text-meta);
 }
 
 .copySource {
@@ -1700,7 +1755,6 @@ a.tabActive:hover {
 
 @media (max-width: 639.98px) {
   .questionSlot,
-  .wideContents,
   .wideOnlyBlock {
     display: none;
   }
@@ -1879,21 +1933,8 @@ a.tabActive:hover {
     display: none;
   }
 
-  .copy {
-    display: inline-flex;
-    align-self: flex-start;
-    align-items: center;
-    gap: var(--space-1);
-  }
-
   .assistantBody > .copy {
     margin-block-start: calc(-1 * var(--space-2));
-    margin-inline-start: calc(-1 * var(--space-3));
-  }
-
-  .copyStatus {
-    color: var(--ink-secondary);
-    font-size: var(--text-meta);
   }
 
   /* Takip onerileri: kucuk baslik, sarmalanan ince kapsuller. */

@@ -59,7 +59,14 @@ function Paragraphs({
   ));
 }
 
-export function ReportText({ report }: { report: Report }) {
+export function ReportText({
+  report,
+  between = null,
+}: {
+  report: Report;
+  /** Giriş (hüküm) ile ayrıntı bölümleri arasına giren içerik: ürün kartları (karar 0306). */
+  between?: ReactNode;
+}) {
   return (
     <>
       {report.title ? <h3 className={styles.researchTitle}>{report.title}</h3> : null}
@@ -68,6 +75,7 @@ export function ReportText({ report }: { report: Report }) {
       ) : (
         <p>{RESEARCH_COPY.noVerdict}</p>
       )}
+      {between}
       {report.sections.map((section) => {
         const Heading = section.sub ? "h5" : "h4";
         return (
