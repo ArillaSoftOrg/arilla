@@ -37,7 +37,11 @@ import { createDatabase, type Database } from "@arilla/db";
 import { sql } from "drizzle-orm";
 import { emptyIntent } from "../src/chat/intent.ts";
 import { CHAT_RESULT_LIMIT, searchByIntent } from "../src/chat/search-adapter.ts";
-import { compileJudge, filterSatisfied, splitOf } from "../src/search/eval/benchmark/judge.ts";
+import {
+  compileJudge,
+  filterSatisfied,
+  splitForQuery,
+} from "../src/search/eval/benchmark/judge.ts";
 import { BENCHMARK_DATASET_NAME, BENCHMARK_QUERIES } from "../src/search/eval/benchmark/queries.ts";
 import {
   BENCHMARK_FORMAT,
@@ -46,6 +50,7 @@ import {
   type BenchmarkRun,
   compareBenchmarks,
   type GroupSummary,
+  qualityGate,
   type StageBreakdown,
   summarizeRun,
   summarizeStages,
@@ -118,6 +123,7 @@ interface Card {
   title: string;
   brandName: string | null;
   minPrice: number | null;
+  merchantName?: string | null;
 }
 
 interface RunResult {
@@ -207,6 +213,12 @@ function line(label: string, g: GroupSummary): string {
     `tur ${pct(g.typeAcc10)}`,
     `sizinti ${pct(g.leak10)}`,
     `filtre ${pct(g.filterAcc10)}`,
+    `P@30 ${pct(g.p30)}`,
+    `birincil ${pct(g.primary10)}`,
+    `ikincil ${pct(g.secondary10)}`,
+    `gNDCG ${pct(g.gndcg10)}`,
+    `ihlal ${pct(g.violation10)}`,
+    `mukerrer ${pct(g.dup30)}`,
     `sifir ${pct(g.zeroRate)}`,
     `zaman_asimi ${pct(g.timeoutRate)}`,
     `p50/p95/p99 ${g.latencyMs.p50 ?? "-"}/${g.latencyMs.p95 ?? "-"}/${g.latencyMs.p99 ?? "-"} ms`,
@@ -221,7 +233,20 @@ export function printSummary(run: BenchmarkRun): void {
     console.log(`\n== ${path} ==`);
     console.log(line("tum", s.all));
     if (s.dev.queries > 0) console.log(line("dev", s.dev));
+    if (s.validation.queries > 0) console.log(line("validation", s.validation));
     if (s.holdout.queries > 0) console.log(line("holdout", s.holdout));
+    if (s.regression.queries > 0) console.log(line("regression", s.regression));
+    for (const [category, group] of Object.entries(s.byCategory)) {
+      if (group) console.log(line(`  [${category}]`, group));
+    }
+    for (const [label, table] of [
+      ["magaza", s.byMerchant],
+      ["urun dili", s.byLanguage],
+    ] as const) {
+      for (const [key, slice] of Object.entries(table)) {
+        console.log(`  ${label} ${key}: ${slice.cards} kart, birincil ${pct(slice.primary)}`);
+      }
+    }
     for (const [cls, group] of Object.entries(s.byClass)) {
       if (group) console.log(line(`  ${cls}`, group));
     }
@@ -259,7 +284,7 @@ function compareFiles(spec: string): number {
   }
   const before = JSON.parse(readFileSync(a, "utf8")) as BenchmarkRun;
   const after = JSON.parse(readFileSync(b, "utf8")) as BenchmarkRun;
-  const split = env("BENCH_COMPARE_SPLIT", "dev") as "all" | "dev" | "holdout";
+  const split = env("BENCH_COMPARE_SPLIT", "dev") as "all" | "dev" | "validation" | "holdout";
   let regressed = false;
   for (const path of ["home", "chat"] as const) {
     const changes = compareBenchmarks(before, after, { path, split });
@@ -272,7 +297,12 @@ function compareFiles(spec: string): number {
       );
     }
   }
-  return regressed ? 1 : 0;
+  const failures = qualityGate(before, after, env("BENCH_GATE_PATH", "chat") as BenchmarkPath);
+  console.log(`\nkalite kapisi: ${failures.length === 0 ? "GECTI" : `${failures.length} ihlal`}`);
+  for (const f of failures) {
+    console.log(`  ${f.scope} ${f.metric} ${f.baseline.toFixed(3)} -> ${f.current.toFixed(3)}`);
+  }
+  return regressed || failures.length > 0 ? 1 : 0;
 }
 
 async function main(): Promise<number> {
@@ -309,7 +339,7 @@ async function main(): Promise<number> {
     .filter(Boolean);
   const queries = BENCHMARK_QUERIES.filter(
     (query) =>
-      (splitFilter === "all" || splitOf(query.id) === splitFilter) &&
+      (splitFilter === "all" || splitForQuery(query) === splitFilter) &&
       (!ids || ids.includes(query.id)),
   );
 
@@ -336,7 +366,8 @@ async function main(): Promise<number> {
         rows.push({
           id: query.id,
           class: query.class,
-          split: splitOf(query.id),
+          ...(query.category ? { category: query.category } : {}),
+          split: splitForQuery(query),
           absent: query.absent ?? false,
           path,
           round,
@@ -348,6 +379,8 @@ async function main(): Promise<number> {
             return {
               productId: card.productId,
               ...judge({ title: card.title, brandName: card.brandName }),
+              title: card.title,
+              merchant: card.merchantName ?? null,
               ...(filterOk === null ? {} : { filterOk }),
             };
           }),
