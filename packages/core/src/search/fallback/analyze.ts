@@ -12,7 +12,7 @@
 import { isModelDetail, VARIANT_WORDS } from "../query-shape.ts";
 import { textSlotsOf } from "../search-sql.ts";
 import { headTypeToken } from "../semantic/product-type.ts";
-import { foldForMatch } from "../text-match.ts";
+import { foldForMatch, isCompoundHead, SCREEN_UNITS } from "../text-match.ts";
 import type { QueryObject } from "../types.ts";
 import { type AliasSource, NO_ALIASES } from "./aliases.ts";
 
@@ -92,7 +92,8 @@ export function wordsOf(text: string): string[] {
     const word = raw[i] as string;
     const next = raw[i + 1];
     if (NUMERIC_RE.test(word) && next !== undefined && UNIT_WORDS.has(next)) {
-      words.push(`${word}${next}`);
+      // Karar 0305: ekran birimi basliklarda yazilmaz ("55''"); "55inc" zorunlu kelime olmaz.
+      words.push(SCREEN_UNITS.has(next) ? word : `${word}${next}`);
       i += 1;
       continue;
     }
@@ -168,6 +169,8 @@ export function headTypeLast(tokens: QueryToken[], typeToken: string | null): Qu
   if (at === -1 || at === tokens.length - 1) return tokens;
   const trailing = tokens.slice(at + 1);
   if (trailing.some((token) => token.kind !== "word" || isModelDetail(token.value))) return tokens;
+  // Karar 0305: turden sonra urun adi geliyorsa bas isim odur ("laptop sogutucu").
+  if (trailing.some((token) => isCompoundHead(token.value))) return tokens;
   return [...tokens.slice(0, at), ...trailing, tokens[at] as QueryToken];
 }
 
