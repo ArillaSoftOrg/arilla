@@ -188,8 +188,8 @@ export function isSubtypeIntentEnabled(
 }
 
 export const SUBTYPE_INTENT_INSTRUCTIONS = [
-  "intent.secondaryTerms: kullanıcı yalnız genel ürün adını söylediyse, aynı adı taşıyan ama bugün bu adla arama yapan çoğu kişinin KASTETMEDİĞİ alt türlerin ürün başlıklarında geçen ayırt edici sözcüklerini yaz (en çok 6, kısa; Türkçe ve gerekiyorsa İngilizce). Ürünler elenmez, yalnız alta iner.",
-  "Kullanıcı bir alt tür, kullanım amacı ya da kitle söylediyse ona uyan hiçbir sözcüğü yazma. Emin değilsen ya da belirgin bir baskın alt tür yoksa boş liste ver. Marka, renk, fiyat, aksesuar adı yazma.",
+  "intent.secondaryTerms (bu alan yalnız sıralamayı etkiler, kullanıcıya gösterilmez ve ürün elemez; sorulan netleştirme sorusundan bağımsız olarak HER yeni ürün aramasında doldur): aynı ürün adıyla satılan ama bu adı tek başına yazan bir alışverişçinin büyük olasılıkla ARAMADIĞI azınlık çeşitlerin (eski teknoloji, oyuncak ya da çocuk tipi, sabit hatlı, mekanik, özel meslek ya da hobi tipi gibi) ürün başlıklarında geçen ayırt edici sözcükleri. En çok 6, küçük harf, Türkçe ve gerekiyorsa İngilizce.",
+  "Üründe hâlâ satılan eski nesil bir sürüm varsa onun başlık sözcüğünü mutlaka ve ilk sırada yaz. Çoğunluğun aradığı yaygın, güncel çeşitleri ASLA yazma. Ürün adının kendisini, eş anlamlısını ya da yabancı dildeki karşılığını, markayı, rengi, fiyatı, aksesuar adını yazma. Kullanıcı bir çeşit, kullanım amacı ya da kitle söylediyse ona uyan sözcüğü yazma. Azınlık çeşidi olmayan üründe boş liste ver.",
 ].join("\n");
 
 /** `purpose: "link_preference"` icin ek talimat (karar 0090). */

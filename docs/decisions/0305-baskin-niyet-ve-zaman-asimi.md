@@ -20,6 +20,11 @@ Tarih: 2026-12-14
 3. Arama süresi ikiye bölünür: ilk deneme (30 sn) zaman aşımına düşerse eş anlamlısız ve ana ürün
    dalı en çok 10.000 satır inceleyen ikinci deneme (15 sn). Zamanında biten sorgu değişmez.
 
+Gerçek modelle ayar (14 Aralık): ilk talimatta "telefon" boş liste, "fotoğraf makinesi" yaygın
+türlerin tamamını döndürdü; talimat "azınlık çeşit, yaygın çeşidi yazma, eski nesil sürüm ilk
+sırada" biçiminde yeniden yazıldı. Netleştirme turunda niyet dönmediği için terimler ilk arama
+turunda gelir.
+
 ## Sınırlar
 
 - `/?q=` yolunda model yok: ikincil alt tür yalnız sohbette.
