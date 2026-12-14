@@ -58,6 +58,7 @@ import {
   parseActionEnvelope,
   validateAction,
 } from "./actions.ts";
+import { advisorOrderedSnapshot } from "./analysis.ts";
 import {
   type AnswerParagraph,
   looksLikeResultQuestion,
@@ -1751,7 +1752,7 @@ async function runPendingTurn(
           ? await answerSnapshot(db, claimed.id, view, answerTab)
           : null;
       if (snapshot) {
-        const built = factsFromSnapshot(snapshot);
+        const built = factsFromSnapshot(await advisorOrderedSnapshot(db, input.userId, snapshot));
         resultFacts = built.facts;
         answerReferences = built.references;
       } else {

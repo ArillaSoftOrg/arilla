@@ -2,6 +2,7 @@
  * Danışman (karar 0302): kanıt bağlamı, strateji ve kanıt-iddia doğrulayıcı. Saf birimler.
  */
 import { describe, expect, it } from "vitest";
+import { reorderByPicks } from "../analysis.ts";
 import {
   type AdvisorItem,
   buildEvidence,
@@ -521,5 +522,12 @@ describe("evidence-claim validator", () => {
         maxPicks: 4,
       }).view?.summary,
     ).toBeNull();
+  });
+
+  it("reorders items so the advisor's picks come first, keeping the rest in order", () => {
+    const items = [1, 2, 3, 4, 5].map((productId) => ({ productId }));
+    expect(reorderByPicks(items, [4, 2]).map((i) => i.productId)).toEqual([4, 2, 1, 3, 5]);
+    expect(reorderByPicks(items, [99]).map((i) => i.productId)).toEqual([1, 2, 3, 4, 5]);
+    expect(reorderByPicks(items, []).map((i) => i.productId)).toEqual([1, 2, 3, 4, 5]);
   });
 });
