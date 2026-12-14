@@ -30,6 +30,7 @@ import { productHasVerifiableOfferSql } from "../offers/freshness.ts";
 import type { LexiconEntry } from "./lexicon.ts";
 import { foldTurkish } from "./normalize.ts";
 import { isModelDetail } from "./query-shape.ts";
+import { BUILTIN_RULE_SNAPSHOT } from "./rules/builtin.ts";
 import { headTypeToken } from "./semantic/product-type.ts";
 
 /**
@@ -149,7 +150,28 @@ export function buildTextSlots(text: string, entries: readonly LexiconEntry[]): 
       index += 1;
     }
   }
-  return headTypeFirst(withModifierAliases(slots, tokens), text);
+  const nouns = new Set(surfaces.flatMap(({ words }) => (words.length === 1 ? words : [])));
+  return headTypeFirst(withModifierAliases(slots, tokens), text, (word) =>
+    isCompoundHead(word, nouns),
+  );
+}
+
+/** Yerlesik kural setindeki aksesuar ve parca adlari (katlanmis tek kelime). */
+const ATTACHMENT_NOUNS: ReadonlySet<string> = new Set(
+  BUILTIN_RULE_SNAPSHOT.classes
+    .filter((c) => c.kind === "accessory" || c.kind === "part")
+    .flatMap((c) => c.surfaces.map((surface) => surface.text))
+    .filter((word) => !word.includes(" ")),
+);
+
+/**
+ * Turden sonra gelen kelime kendisi bir urun adiysa tamlamanin bas ismi odur: "laptop sogutucu"
+ * (aksesuar adi) ya da "laptop fani" (sozlukteki "fan" + iyelik eki). Niteleyici ("hafif") degildir.
+ */
+export function isCompoundHead(word: string, nouns: ReadonlySet<string> = new Set()): boolean {
+  if (ATTACHMENT_NOUNS.has(word)) return true;
+  const stem = /^(.{3,}?)(?:s?[iu])$/.exec(word)?.[1];
+  return stem !== undefined && (ATTACHMENT_NOUNS.has(stem) || nouns.has(stem));
 }
 
 /** Niteleyici slotlara (son belirtec degilse) baglamsal karsiliklari ekler. */
@@ -169,7 +191,11 @@ function withModifierAliases(slots: string[][], tokens: readonly string[]): stri
  * "hafif" bas isim sayilinca kremler ve direnc bantlari gelir, supurge urunleri gelmez. Tur bilinmiyorsa
  * ya da zaten sondaysa slotlar aynen kalir; diger slotlarin goreli sirasi korunur.
  */
-export function headTypeFirst(slots: string[][], text: string): string[][] {
+export function headTypeFirst(
+  slots: string[][],
+  text: string,
+  compoundHead: (word: string) => boolean = (word) => isCompoundHead(word),
+): string[][] {
   if (slots.length < 2) return slots;
   const token = headTypeToken(text);
   if (token === null) return slots;
@@ -179,7 +205,7 @@ export function headTypeFirst(slots: string[][], text: string): string[][] {
   // son belirtec gercekten kapinin bas ismidir ve gevsetme sagdan birakir. Yalniz niteleyici kelimeler
   // izliyorsa tasinir.
   const trailing = slots.slice(at + 1).flatMap((slot) => (slot[0] ?? "").split(" "));
-  if (trailing.some(isModelDetail)) return slots;
+  if (trailing.some(isModelDetail) || trailing.some(compoundHead)) return slots;
   return [...slots.slice(0, at), ...slots.slice(at + 1), slots[at] as string[]];
 }
 

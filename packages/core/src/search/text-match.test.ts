@@ -10,6 +10,7 @@ import {
   combinedSlotPattern,
   foldForMatch,
   headTypeFirst,
+  isCompoundHead,
   MAX_QUERY_TOKENS,
   matchTokens,
   TOKEN_MATCH_THRESHOLD,
@@ -177,6 +178,21 @@ describe("headTypeFirst: urun turu sonda degilse bas isim slotu sona alinir (kar
       slot("zorbalux", "hafif"),
     );
     expect(headTypeFirst(slot("supurge"), "süpürge")).toEqual(slot("supurge"));
+  });
+
+  it("turden sonra urun adi geliyorsa sira korunur: laptop sogutucu, laptop fani", () => {
+    for (const words of [
+      ["laptop", "sogutucu"],
+      ["oyun", "laptop", "sogutucu"],
+    ]) {
+      expect(headTypeFirst(slot(...words), words.join(" "))).toEqual(slot(...words));
+    }
+    expect(
+      buildTextSlots("laptop fanı", [
+        { kind: "synonym", surface: "fan", normalized: "vantilator", weight: 1 },
+      ]).at(-1)?.[0],
+    ).toBe("fani");
+    expect(isCompoundHead("hafif")).toBe(false);
   });
 
   it("model ayrintisi (sayi, surum eki) izliyorsa dokunmaz: iphone 17 pro max", () => {

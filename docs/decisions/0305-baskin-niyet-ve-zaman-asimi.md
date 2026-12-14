@@ -31,6 +31,11 @@ yedeğe düşülen turda da korunur.
    benzerlikle (eşik) geçiyordu. Sözlük alternatifi kabul için kelime başında geçmeli; yazım
    toleransı kullanıcının kendi kelimesinde kalır, sıralama puanı değişmez.
 
+5. **Tamlamanın baş ismi korunur** (bayraksız). "laptop soğutucu" sorgusunda bilinen tür (laptop)
+   sona taşınıyor, "soğutucu" atlanabilir hale geliyordu; liste dizüstü bilgisayarla doluyordu.
+   Türden sonra gelen kelime kural setindeki aksesuar/parça adıysa ya da sözlükteki bir ismin iyelik
+   ekli haliyse ("laptop fanı") sıra korunur.
+
 ## Sınırlar
 
 - `/?q=` yolunda model yok: ikincil alt tür yalnız sohbette.
