@@ -920,6 +920,10 @@ export function candidateCtes(
  * `tm` adli LATERAL: `tm.matched` (esigi gecen slot sayisi), `tm.head` (son
  * slotun benzerligi), `tm.rel` (slot benzerliklerinin ortalamasi). Bir slotun
  * benzerligi alternatiflerinin en iyisidir. Slotlar bossa cagrilmaz.
+ *
+ * Karar 0305: yazim/ek toleransi yalniz kullanicinin kendi ifadesindedir (slotun ilk
+ * alternatifi). Sozlukten eklenen es anlamli yalniz kelime basinda gecerse sayilir; aksi halde
+ * "cooler" bulanik olarak "cool"u (0,5) kabul edip sogutucu aramasini mouse pad'le doldurur.
  */
 export function tokenMatchLateral(
   slots: readonly string[][],
@@ -928,19 +932,26 @@ export function tokenMatchLateral(
 ): SQL {
   const slotIndex: number[] = [];
   const alternatives: string[] = [];
+  const synonym: boolean[] = [];
   slots.forEach((slot, i) => {
     for (const alt of gateAlternatives(slot)) {
       slotIndex.push(i + 1);
       alternatives.push(alt);
+      synonym.push(alt !== slot[0]);
     }
   });
+  // `g` kabul karari (es anlamli icin kelime basi sart), `v` siralama puani (degismez).
   return sql`LEFT JOIN LATERAL (
-    SELECT count(*) FILTER (WHERE s.v >= ${threshold})::int AS matched,
-           COALESCE(max(s.v) FILTER (WHERE s.i = ${slots.length}), 0)::double precision AS head,
+    SELECT count(*) FILTER (WHERE s.g >= ${threshold})::int AS matched,
+           COALESCE(max(s.g) FILTER (WHERE s.i = ${slots.length}), 0)::double precision AS head,
            avg(s.v)::double precision AS rel
       FROM (
-        SELECT u.i, max(strict_word_similarity(u.t, ${document})) AS v
-          FROM unnest(${sql.param(slotIndex)}::int[], ${sql.param(alternatives)}::text[]) AS u(i, t)
+        SELECT u.i,
+               max(w.v) AS v,
+               max(CASE WHEN u.e AND ${document} !~* ('\\m' || u.t) THEN 0 ELSE w.v END) AS g
+          FROM unnest(${sql.param(slotIndex)}::int[], ${sql.param(alternatives)}::text[],
+                      ${sql.param(synonym)}::boolean[]) AS u(i, t, e)
+         CROSS JOIN LATERAL (SELECT strict_word_similarity(u.t, ${document}) AS v) w
          GROUP BY u.i
       ) s
   ) tm ON TRUE`;

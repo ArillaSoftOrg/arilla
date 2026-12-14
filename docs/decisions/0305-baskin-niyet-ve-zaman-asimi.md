@@ -25,6 +25,11 @@ türlerin tamamını döndürdü; talimat "azınlık çeşit, yaygın çeşidi y
 sırada" biçiminde yeniden yazıldı. Netleştirme turunda niyet dönmediği için terimler ilk arama
 turunda gelir.
 
+4. **Eş anlamlı bulanık eşleşmez** (bayraksız). Gerçek sohbette "laptop soğutucu → oyun" listesi
+   mouse pad ve sırt çantasıyla doldu: sözlükten eklenen `cooler`, başlıktaki `cool` ile 0,50
+   benzerlikle (eşik) geçiyordu. Sözlük alternatifi kabul için kelime başında geçmeli; yazım
+   toleransı kullanıcının kendi kelimesinde kalır, sıralama puanı değişmez.
+
 ## Sınırlar
 
 - `/?q=` yolunda model yok: ikincil alt tür yalnız sohbette.
