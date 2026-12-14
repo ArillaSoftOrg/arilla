@@ -119,11 +119,17 @@ Gemini çağrısı yok. Eksikler: kural sürümü, sözlük sayısı ve git SHA 
 
 - Güvenlik: salt okunur oturum, tek bağlantı, sıralı sorgu, 300 ms ara (`search-benchmark.ts:318-319`). Yazım ve ücretli çağrı yok.
 - **Ama aynı VPS, aynı PostgreSQL ve aynı embed-query servisi kullanılıyor.** Her kol yaklaşık 35 dakika sürdü; 4 sorgu 45 saniye boyunca veritabanında çalıştı; arabellek önbelleği de etkilenebilir.
-- **Gerçek kullanıcı gecikmesine etkisi ölçülmedi.** "Etkilemiyor" denemez.
+- **Kaynak tüketimi (sar, 14 Aralık):** CPU boşta %99,2'den %86'ya indi (8 çekirdekte yaklaşık 1 çekirdek), iowait %0'dan %2–3'e çıktı.
+- **Gerçek kullanıcı gecikmesine etkisi ölçülemedi:** Caddy erişim kayıtlarında koşu penceresinde hiç arama isteği yok (diğer 34 isteğin p95'i 276 ms). "Etkilemiyor" denemez.
+- Koşucu artık başka etkin sorgu sayısı `BENCH_MAX_ACTIVE` (3) üstündeyken bekliyor.
 - Koşu bittikten sonra yük 0,00; 32 GB belleğin 26 GB'ı kullanılabilir.
 - Sonraki koşular: gece saatinde, `docker stats` örneklemesiyle, mümkün olan yerde hedefli `BENCH_IDS` ile.
 
-## Sıradaki düzeltmeler (mevcut kapsam içinde)
+## Sonradan yapılanlar (aynı gün)
+
+Bu raporun 1, 4 ve 7. maddelerindeki eksikler karar 0304 (güncel hali) ve 0305 ile kapatıldı: ürün düzeyinde etiket, aramadan bağımsız 306 ürünlük katalog, CI'da çalışan kapı ve negatif test. Kök nedenler: karar 0305.
+
+## O anki düzeltme listesi
 
 1. Uygunluk bayrağı commit'ini PR'dan çıkar.
 2. Etiket hatalarını düzelt, insan inceleme paketini hazırla.
