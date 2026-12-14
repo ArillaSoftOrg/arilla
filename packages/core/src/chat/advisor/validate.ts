@@ -391,12 +391,38 @@ export function validateAdvisor(
   const prices = context.items.map((item) => item.priceTry).filter((p): p is number => p !== null);
   const priceDiffs: string[] = [];
   for (const a of prices) for (const b of prices) if (a > b) priceDiffs.push(String(a - b));
+  // Aynı birimli başlık/özellik değerlerinin FARKI ("64GB" ile "16GB" -> "48 GB daha fazla bellek") sunucunun
+  // doğrulayabildiği aritmetiktir; farkın kendisi alıntı gerektirmez.
+  const unitValues = new Map<string, number[]>();
+  for (const item of context.items) {
+    const texts = [item.title, ...item.specs.map((spec) => spec.value)];
+    for (const text of texts) {
+      for (const m of text.matchAll(
+        /(\d+(?:[.,]\d+)?)\s*(gb|tb|mb|hz|inç|inc|kg|mah|mp|w|cm|mm|ml)(?![\p{L}])/giu,
+      )) {
+        const unit = (m[2] as string).toLowerCase();
+        const values = unitValues.get(unit) ?? [];
+        values.push(Number((m[1] as string).replace(",", ".")));
+        unitValues.set(unit, values);
+      }
+    }
+  }
+  const unitDiffs: string[] = [];
+  for (const values of unitValues.values()) {
+    for (const a of values) {
+      for (const b of values) {
+        if (a > b) unitDiffs.push(String(Math.round((a - b) * 100) / 100));
+      }
+    }
+  }
   // Başka bir adayın TAM fiyatı ve (yalnız karşılaştırma cümlesinde) başlık/özellik rakamları.
   const otherPrices = prices.map(String);
   const titleNumbers = context.items.flatMap((item) => [
     ...numbersIn(item.title),
     ...item.specs.flatMap((s) => numbersIn(s.value)),
   ]);
+  // Birim farkları yalnız karşılaştırma cümlesinde serbesttir ("ek 48 GB bellek").
+  titleNumbers.push(...unitDiffs);
   const allNumbers = new Set(
     context.items.flatMap((item) => [
       ...numbersIn(item.title),

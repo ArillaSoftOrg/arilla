@@ -41,6 +41,18 @@ Sonuç: yalnız prompt'u uzatmak sorunu çözmezdi; model sonuçları göremiyor
 6. **Arayüz:** mevcut tasarım dili; değerlendirme bloğu ızgaranın üstünde sabit yükseklikli yer tutucuyla (ızgara kaymaz), öne çıkanlar mobilde tek,
    ≥640 px iki sütun; strateji atladığında yer tutucu hiç çizilmez.
 
+## Canlı doğrulama düzeltmeleri (14 Aralık)
+- **Devam soruları ve araştırma yönlendirmesi:** Araştırma ön süzgeci ("neden", "öner", "fark", "?") gösterilen ürünler hakkındaki her soruyu
+  yönlendiriciye gönderiyordu; "ilk önerdiğin neden daha iyi?" haricî araştırma başlatıyor ve ızgaranın ilk ürününü alıyordu. Artık haricî kaynak
+  istenmeyen (`asksExternalInfo`) ve bekleyen araştırma sorusunun cevabı olmayan sorular önce ürün gerçekleriyle cevaplanır; yorumlayıcı cevap
+  yazarsa yönlendirici çağrılmaz (tur başına ≤2 çağrı korunur). Yönlendiriciye giden `shown` listesi danışman sırasıyladır.
+- **Kişisel veri süzgeci yanlış alarmı:** Model kodu kipinde harfsiz rakam grupları tüm metin boyunca toplanıyordu ("81855 TL RTX 5070 2.4GHz" →
+  `id_like`). Bölünmüş kimlik/telefon/IBAN yan yana gruplardır: koşu başına en çok 8, harfsiz tüm rakamlar için ayrıca 24. Gerçek koruma gevşetilmedi.
+- **Netleştirme cevabından sonra ürün kaybı:** "Laptop soğutucu" + "Atla" sorguyu "oyuncu"ya indirgiyordu; istek metninin içerik sözcüğü yeni sorguda
+  yoksa istek metni başa eklenir (`anchorQueryToTopic`).
+- **Aday seçimi:** Danışmana giden 8 adaydan neredeyse aynı ilanlar (başlık Jaccard ≥ 0,8, aynı sayısal sözcükler) atılır.
+- **Cevap doğrulayıcı:** 5+ harfli büyük harf sözcük ürün adında aynen geçiyorsa (NVIDIA, WUXGA) "bağırma" sayılmaz; yedek özet kapsamını söyler.
+
 ## Bilinen sınırlar
 - Doğrulayıcı alıntının varlığını ve risk sözcüklerini denetler; alıntının cümleyi anlamsal olarak tamamen desteklediğini garanti etmez.
 - Üretimde yapılandırılmış kanıt yalnız 31 referans üründe vardır; diğerlerinde değerlendirme `title_only` derinliğindedir.
