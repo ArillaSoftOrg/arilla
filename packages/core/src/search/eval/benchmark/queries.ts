@@ -6,7 +6,8 @@
  * Desenler katlanmis metne uygulanir (judge.ts): kucuk harf, Turkce karakter ASCII.
  * Sinif dagilimi ve holdout ayrimi `splitOf` ile; ayni kimlik hep ayni bolumde kalir.
  */
-import type { BenchmarkQuery } from "./judge.ts";
+import type { BenchmarkCategory, BenchmarkQuery } from "./judge.ts";
+import { CATALOG_QUERIES } from "./queries-catalog.ts";
 
 // --- urun turu desenleri ----------------------------------------------------------
 // HB/Trendyol bilgisayar basliklari cogunlukla "laptop" demez: ozellik imzasi (islemci + GB) ve marka
@@ -95,7 +96,7 @@ const q = (
   spec: Omit<BenchmarkQuery, "id" | "class" | "q"> = {},
 ): BenchmarkQuery => ({ id, class: cls, q: text, ...spec });
 
-export const BENCHMARK_QUERIES: readonly BenchmarkQuery[] = [
+const BASE_QUERIES: readonly BenchmarkQuery[] = [
   // --- kisa: tek ana urun turu ----------------------------------------------------
   q("short-laptop", "short", "laptop", { type: LAPTOP, leak: LEAK_LAPTOP }),
   q("short-bilgisayar", "short", "bilgisayar", { type: PC, leak: LEAK_PC }),
@@ -640,4 +641,32 @@ export const BENCHMARK_QUERIES: readonly BenchmarkQuery[] = [
   q("absent-zzq", "absent", "zzqqxxww tlmn", { absent: true }),
 ];
 
-export const BENCHMARK_DATASET_NAME = "search-benchmark-f1-draft";
+// Ilk setin kategorisi urun turu deseninden (ya da sorgu metninden) turetilir.
+const CATEGORY_PATTERNS: readonly [BenchmarkCategory, RegExp][] = [
+  ["kontrol", /^absent-/],
+  ["ayakkabi", /ayakk?abi|sneaker|shoes|bot\b|samba|air-max|ayakabi/],
+  ["parfum", /parfum/],
+  ["kozmetik", /sampuan/],
+  ["canta", /canta|cuzdan|sirt/],
+  ["moda", /elbise|mont|tisort|gozluk|kol-saati|use-yazlik|short-saat/],
+  ["mobilya", /sandalye|masa\b|katlanir-masa/],
+  ["beyaz-esya", /buzdolab|camasir/],
+  ["kucuk-ev-aletleri", /supurge|airfryer|fryer|kahve|utu|blender|tost|fon|coffee|vacuum|dyson/],
+  ["spor", /bisiklet|cadir|termos|stanley|kamp|bike/],
+  ["hirdavat", /matkap/],
+  ["oyuncak", /lego|drone/],
+  ["anne-bebek", /bebek|baby|cocuk|gece-lambasi/],
+  ["otomotiv", /arac|araba/],
+  ["ev-yasam", /hali|battaniye|nevresim|tarti|lamba|ayna|mutfak/],
+];
+
+function categoryOf(query: BenchmarkQuery): BenchmarkCategory {
+  return CATEGORY_PATTERNS.find(([, pattern]) => pattern.test(query.id))?.[0] ?? "elektronik";
+}
+
+export const BENCHMARK_QUERIES: readonly BenchmarkQuery[] = [
+  ...BASE_QUERIES.map((query) => ({ ...query, category: categoryOf(query) })),
+  ...CATALOG_QUERIES,
+];
+
+export const BENCHMARK_DATASET_NAME = "search-benchmark-v2-draft";

@@ -37,7 +37,12 @@ import { createDatabase, type Database } from "@arilla/db";
 import { sql } from "drizzle-orm";
 import { emptyIntent } from "../src/chat/intent.ts";
 import { CHAT_RESULT_LIMIT, searchByIntent } from "../src/chat/search-adapter.ts";
-import { compileJudge, filterSatisfied, splitOf } from "../src/search/eval/benchmark/judge.ts";
+import {
+  compileJudge,
+  filterSatisfied,
+  splitForQuery,
+} from "../src/search/eval/benchmark/judge.ts";
+import { readManifest } from "../src/search/eval/benchmark/manifest.ts";
 import { BENCHMARK_DATASET_NAME, BENCHMARK_QUERIES } from "../src/search/eval/benchmark/queries.ts";
 import {
   BENCHMARK_FORMAT,
@@ -46,6 +51,8 @@ import {
   type BenchmarkRun,
   compareBenchmarks,
   type GroupSummary,
+  noiseFloor,
+  qualityGate,
   type StageBreakdown,
   summarizeRun,
   summarizeStages,
@@ -79,8 +86,8 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export function searchFlags(source: NodeJS.ProcessEnv): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(source)) {
-    if (!/^(SEARCH_|SEMANTIC_SEARCH_|QUERY_|GEMINI_REALTIME_ENABLED$)/.test(key)) continue;
-    if (/(KEY|TOKEN|SECRET|PASSWORD|URL)/.test(key) || value === undefined) continue;
+    if (!/^(SEARCH_|SEMANTIC_SEARCH_|QUERY_|CHAT_|GEMINI_REALTIME_ENABLED$)/.test(key)) continue;
+    if (/(KEY|TOKEN|SECRET|PASSWORD|URL|USERS|SALT)/.test(key) || value === undefined) continue;
     out[key] = value;
   }
   return out;
@@ -118,6 +125,7 @@ interface Card {
   title: string;
   brandName: string | null;
   minPrice: number | null;
+  merchantName?: string | null;
 }
 
 interface RunResult {
@@ -207,6 +215,12 @@ function line(label: string, g: GroupSummary): string {
     `tur ${pct(g.typeAcc10)}`,
     `sizinti ${pct(g.leak10)}`,
     `filtre ${pct(g.filterAcc10)}`,
+    `P@30 ${pct(g.p30)}`,
+    `birincil ${pct(g.primary10)}`,
+    `ikincil ${pct(g.secondary10)}`,
+    `gNDCG ${pct(g.gndcg10)}`,
+    `ihlal ${pct(g.violation10)}`,
+    `mukerrer ${pct(g.dup30)}`,
     `sifir ${pct(g.zeroRate)}`,
     `zaman_asimi ${pct(g.timeoutRate)}`,
     `p50/p95/p99 ${g.latencyMs.p50 ?? "-"}/${g.latencyMs.p95 ?? "-"}/${g.latencyMs.p99 ?? "-"} ms`,
@@ -221,7 +235,20 @@ export function printSummary(run: BenchmarkRun): void {
     console.log(`\n== ${path} ==`);
     console.log(line("tum", s.all));
     if (s.dev.queries > 0) console.log(line("dev", s.dev));
+    if (s.validation.queries > 0) console.log(line("validation", s.validation));
     if (s.holdout.queries > 0) console.log(line("holdout", s.holdout));
+    if (s.regression.queries > 0) console.log(line("regression", s.regression));
+    for (const [category, group] of Object.entries(s.byCategory)) {
+      if (group) console.log(line(`  [${category}]`, group));
+    }
+    for (const [label, table] of [
+      ["magaza", s.byMerchant],
+      ["urun dili", s.byLanguage],
+    ] as const) {
+      for (const [key, slice] of Object.entries(table)) {
+        console.log(`  ${label} ${key}: ${slice.cards} kart, birincil ${pct(slice.primary)}`);
+      }
+    }
     for (const [cls, group] of Object.entries(s.byClass)) {
       if (group) console.log(line(`  ${cls}`, group));
     }
@@ -259,7 +286,7 @@ function compareFiles(spec: string): number {
   }
   const before = JSON.parse(readFileSync(a, "utf8")) as BenchmarkRun;
   const after = JSON.parse(readFileSync(b, "utf8")) as BenchmarkRun;
-  const split = env("BENCH_COMPARE_SPLIT", "dev") as "all" | "dev" | "holdout";
+  const split = env("BENCH_COMPARE_SPLIT", "dev") as "all" | "dev" | "validation" | "holdout";
   let regressed = false;
   for (const path of ["home", "chat"] as const) {
     const changes = compareBenchmarks(before, after, { path, split });
@@ -272,7 +299,19 @@ function compareFiles(spec: string): number {
       );
     }
   }
-  return regressed ? 1 : 0;
+  // BENCH_NOISE=a.json,b.json: ayni girdiyle iki kosu; tolerans olculen farkin altina inmez.
+  const gatePath = env("BENCH_GATE_PATH", "chat") as BenchmarkPath;
+  const [n1, n2] = (process.env.BENCH_NOISE ?? "").split(",").map((part) => part.trim());
+  const read = (file: string) => JSON.parse(readFileSync(file, "utf8")) as BenchmarkRun;
+  const failures = qualityGate(before, after, gatePath, {
+    latency: true,
+    ...(n1 && n2 ? { noise: noiseFloor(read(n1), read(n2), gatePath) } : {}),
+  });
+  console.log(`\nkalite kapisi: ${failures.length === 0 ? "GECTI" : `${failures.length} ihlal`}`);
+  for (const f of failures) {
+    console.log(`  ${f.scope} ${f.metric} ${f.baseline.toFixed(3)} -> ${f.current.toFixed(3)}`);
+  }
+  return regressed || failures.length > 0 ? 1 : 0;
 }
 
 async function main(): Promise<number> {
@@ -309,7 +348,7 @@ async function main(): Promise<number> {
     .filter(Boolean);
   const queries = BENCHMARK_QUERIES.filter(
     (query) =>
-      (splitFilter === "all" || splitOf(query.id) === splitFilter) &&
+      (splitFilter === "all" || splitForQuery(query) === splitFilter) &&
       (!ids || ids.includes(query.id)),
   );
 
@@ -320,11 +359,28 @@ async function main(): Promise<number> {
     `salt okunur oturum OK | ${queries.length} sorgu x ${rounds} tur x ${paths.join("+")} | ${delay} ms ara`,
   );
 
+  // Uretim korumasi: baska etkin sorgu cokken bekle (gercek kullanicinin onune gecme).
+  const maxActive = num("BENCH_MAX_ACTIVE", 3);
+  let throttledMs = 0;
+  const waitForQuiet = async () => {
+    for (;;) {
+      const busy = await db.execute<{ n: string }>(
+        sql`SELECT count(*)::text AS n FROM pg_stat_activity
+             WHERE state = 'active' AND datname = current_database()
+               AND application_name <> 'arilla-search-benchmark'`,
+      );
+      if (Number(busy.rows[0]?.n ?? 0) <= maxActive) return;
+      throttledMs += 2000;
+      await sleep(2000);
+    }
+  };
+
   const rows: BenchmarkRow[] = [];
   for (let round = 1; round <= rounds; round++) {
     for (const query of queries) {
       const judge = compileJudge(query);
       for (const path of paths) {
+        await waitForQuiet();
         const runOnce = () => (path === "home" ? runHome(db, query.q) : runChat(db, query.q));
         let trace: SearchStageTrace | undefined;
         const r = await timed(async () => {
@@ -336,7 +392,8 @@ async function main(): Promise<number> {
         rows.push({
           id: query.id,
           class: query.class,
-          split: splitOf(query.id),
+          ...(query.category ? { category: query.category } : {}),
+          split: splitForQuery(query),
           absent: query.absent ?? false,
           path,
           round,
@@ -348,6 +405,9 @@ async function main(): Promise<number> {
             return {
               productId: card.productId,
               ...judge({ title: card.title, brandName: card.brandName }),
+              title: card.title,
+              merchant: card.merchantName ?? null,
+              priceKurus: card.minPrice,
               ...(filterOk === null ? {} : { filterOk }),
             };
           }),
@@ -359,8 +419,17 @@ async function main(): Promise<number> {
     console.log(`tur ${round} bitti (${rows.length} satir)`);
   }
 
+  const queriesSha256 = createHash("sha256").update(JSON.stringify(queries)).digest("hex");
+  const publishedProducts = estimate.rows[0]?.n ? Number(estimate.rows[0].n) : null;
   const run: BenchmarkRun = {
     meta: {
+      manifest: await readManifest(db, {
+        kind: "live",
+        gitCommit: env("BENCH_GIT_SHA", "unknown"),
+        catalog: { fixtureSha256: null, publishedProducts },
+        queriesSha256,
+      }),
+      throttledMs,
       format: BENCHMARK_FORMAT,
       createdAt: new Date().toISOString(),
       codeRef: env("BENCH_CODE_REF", "unknown"),
@@ -368,11 +437,11 @@ async function main(): Promise<number> {
       dataset: {
         name: BENCHMARK_DATASET_NAME,
         queries: queries.length,
-        sha256: createHash("sha256").update(JSON.stringify(queries)).digest("hex"),
+        sha256: queriesSha256,
       },
       rounds,
       pageSize: { home: HOME_PAGE_SIZE, chat: CHAT_RESULT_LIMIT },
-      catalog: { publishedProducts: estimate.rows[0]?.n ? Number(estimate.rows[0].n) : null },
+      catalog: { publishedProducts },
     },
     rows,
   };
