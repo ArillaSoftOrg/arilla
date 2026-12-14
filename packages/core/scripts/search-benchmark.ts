@@ -381,6 +381,7 @@ async function main(): Promise<number> {
               ...judge({ title: card.title, brandName: card.brandName }),
               title: card.title,
               merchant: card.merchantName ?? null,
+              priceKurus: card.minPrice,
               ...(filterOk === null ? {} : { filterOk }),
             };
           }),

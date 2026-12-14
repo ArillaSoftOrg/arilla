@@ -40,6 +40,8 @@ export interface JudgedCard {
   /** Urun basligi: insan onayi paketi, mukerrer olcumu ve dondurulmus set icin (kisisel veri degil). */
   title?: string;
   merchant?: string | null;
+  /** Kartta gosterilen en dusuk fiyat (kurus): dondurulmus set bunu tohumlar. */
+  priceKurus?: number | null;
 }
 
 /**
