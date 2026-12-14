@@ -103,6 +103,7 @@ export function ChatComparisonBlock({
                 brand={item.brandName}
                 imageUrl={item.primaryImageUrl}
                 imageSizes={CARD_IMAGE_SIZES}
+                quiet
                 action={<ChatCardActions product={chatToolProduct(item)} />}
                 {...price}
                 {...(price.minPrice === null && !price.priceLabel

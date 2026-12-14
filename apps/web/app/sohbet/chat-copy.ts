@@ -108,7 +108,7 @@ export const CHAT_COPY = {
   tabMatchesUnavailable: "Bu arama için kullanılamıyor",
   resultsLoading: "Seçenekler yükleniyor…",
   resultsRegion: "Sonuçlar",
-  summary: (products: number) => `${products.toLocaleString("tr-TR")} ürün`,
+  summary: (products: number) => `${products.toLocaleString("tr-TR")} ürün bulundu`,
   newReply: "Yeni yanıt ↓",
   priceMissing: "Fiyat bilgisi yok",
   /** Karar 0282: rozet yalnızca veri kaynağının doğrulandığını söyler; kalite garantisi değildir. */
@@ -140,6 +140,10 @@ export const CHAT_COPY = {
   // Karar 0302: sonuçlar üzerindeki kanıtlı danışman değerlendirmesi.
   analysisLabel: "Asistanın değerlendirmesi",
   analysisPending: "Sonuçları değerlendiriyorum…",
+  analysisSlow: "Biraz uzun sürüyor, ürünlere bu sırada bakabilirsin.",
+  reasonMore: "Devamı",
+  reasonLess: "Daha az",
+  priceAtAnalysis: (price: string) => `Değerlendirme yazıldığında: ${price}`,
   advisorPicksLabel: "Öne çıkanlar",
   advisorNotesLabel: "Farklar ve fiyat",
   advisorAdviceLabel: "Karar verirken",

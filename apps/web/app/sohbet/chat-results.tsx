@@ -1,4 +1,5 @@
 import {
+  type AdvisorView,
   buildComparisonView,
   buildFollowUps,
   CHAT_RESULT_LIMIT,
@@ -19,6 +20,7 @@ import {
   logChatTimings,
   planAdvisor,
   planSafeComparison,
+  readSnapshotAnalysisForUser,
   readTurnEvents,
   runSnapshotAnalysis,
   type SearchIntent,
@@ -34,13 +36,20 @@ import { MasonryGrid } from "../lib/masonry/masonry-grid.tsx";
 import { cardPriceProps, resultCountLabel } from "../lib/search/search-results.tsx";
 import { WebGridItems, WebOnlyResults } from "../lib/search/web-search-section.tsx";
 import { startWebSearch } from "../lib/search/web-search-start.ts";
-import { ChatAnalysisBlock } from "./chat-analysis-block.tsx";
+import {
+  AdvisorEvaluation,
+  AdvisorFeatured,
+  AdvisorFollowUps,
+  AdvisorSettled,
+  ChatAdvisorProvider,
+} from "./chat-advisor-context.tsx";
 import { compactTileCount } from "./chat-compact-results.ts";
 import { ChatCompactResults } from "./chat-compact-results.tsx";
 import { ChatComparisonBlock } from "./chat-comparison.tsx";
 import { CHAT_COPY, relaxationLabel, visibleCompareNotes } from "./chat-copy.ts";
 import { ChatCopyButton } from "./chat-copy-button.tsx";
 import { ExplanationFeedback } from "./chat-explanation-feedback.tsx";
+import type { FeaturedProduct } from "./chat-featured-picks.tsx";
 import { ResultFeedback } from "./chat-feedback-client.tsx";
 import { ChatFollowUps } from "./chat-follow-ups.tsx";
 import type { ChatActionTarget } from "./chat-intent-controls.tsx";
@@ -98,6 +107,7 @@ export function ChatResultGrid({
   labelledBy,
   extra,
   preview = false,
+  columnsKey,
 }: {
   items: readonly GridItem[];
   labelledBy: string;
@@ -105,6 +115,8 @@ export function ChatResultGrid({
   extra?: ReactNode;
   /** Karar 0282 (`CHAT_UX_V2`): kompakt önizleme + genişletme. */
   preview?: boolean;
+  /** Karar 0306: sütun kararını sekme değişiminde koruyan anahtar. */
+  columnsKey?: string;
 }) {
   // Karar 0167: bayrak istek başına sunucuda okunur (varsayılan kapalı).
   const aliexpressVariants = isAliExpressImageVariantsEnabled();
@@ -129,14 +141,14 @@ export function ChatResultGrid({
   ));
   if (preview) {
     return (
-      <ChatResultPreview labelledBy={labelledBy}>
+      <ChatResultPreview labelledBy={labelledBy} columnsKey={columnsKey}>
         {cards}
         {extra}
       </ChatResultPreview>
     );
   }
   return (
-    <MasonryGrid variant="chat" labelledBy={labelledBy}>
+    <MasonryGrid variant="chat" labelledBy={labelledBy} {...(columnsKey ? { columnsKey } : {})}>
       {cards}
       {extra}
     </MasonryGrid>
@@ -169,18 +181,14 @@ async function CompletedResearchTimeline({
         events.map((e) => ({ seq: e.eventSeq, kind: e.kind, payload: e.payload })),
       );
       if (timeline.status !== "waiting" && timeline.status !== "running") {
-        // Tek çizelge. Mobilde sayı satırı özetin içindedir (karar 0300); geniş ekranda ayrı durur.
-        const merged = count !== undefined && timeline.steps.length > 0;
+        // Sayı ve adımlar TEK açılır satırdır (karar 0306); adım yoksa düz sayı.
+        if (count === undefined) return <ResearchTimeline timeline={timeline} />;
+        if (timeline.steps.length === 0) return plain;
         return (
-          <>
-            {merged ? <div className={styles.wideContents}>{plain}</div> : plain}
-            <ResearchTimeline
-              timeline={timeline}
-              {...(merged
-                ? { summary: <ResultCount headingId={count.headingId} initial={count.value} /> }
-                : {})}
-            />
-          </>
+          <ResearchTimeline
+            timeline={timeline}
+            summary={<ResultCount headingId={count.headingId} initial={count.value} />}
+          />
         );
       }
       await new Promise((resolve) => setTimeout(resolve, TIMELINE_CLOSE_WAIT_MS));
@@ -248,6 +256,118 @@ function SummaryLine({ headingId, count }: { headingId: string; count: number })
   );
 }
 
+/** Öne çıkan kartların verisi: ızgarayla aynı kayıt, aynı fiyat kuralları. */
+function featuredProducts(items: readonly GridItem[]): FeaturedProduct[] {
+  const titles = displayTitleMap(items);
+  const aliexpressVariants = isAliExpressImageVariantsEnabled();
+  return items.map((item) => {
+    const price = priceProps(item, true);
+    return {
+      productId: item.productId,
+      slug: item.slug,
+      title: item.title,
+      displayTitle: titles.get(item.productId) ?? null,
+      brand: item.brandName,
+      imageUrl: item.primaryImageUrl,
+      minPrice: price.minPrice,
+      priceFrom: price.priceFrom ?? false,
+      priceLabel: price.priceLabel ?? null,
+      seller:
+        price.sourceLabel ??
+        (price.offerCount !== undefined && price.offerCountLabel
+          ? price.offerCountLabel(price.offerCount)
+          : null),
+      aliexpressVariants,
+      tool: chatToolProduct(item),
+    };
+  });
+}
+
+type ResultItems = Awaited<ReturnType<typeof searchByIntent>>["outcome"]["items"];
+
+interface AdvisorSetup {
+  initial: AdvisorView | null;
+  poll: boolean;
+  expectedPicks: number;
+}
+
+/**
+ * Turun değerlendirmesi (karar 0302, 0306): kayıtlıysa olduğu gibi okunur; yazılıyorsa yoklanır.
+ * Yeni değerlendirme YALNIZ güncel serbest metin turunun varsayılan sekmesinde başlatılır (değişmedi);
+ * eski turlarda model çağrısı yoktur. Kullanıcı danışmana açık değilse hiçbir şey yapılmaz.
+ */
+async function advisorSetup({
+  conversationId,
+  turnId,
+  items,
+  query,
+  start,
+}: {
+  conversationId: string;
+  turnId: string;
+  items: ResultItems;
+  query: string;
+  start: boolean;
+}): Promise<AdvisorSetup | null> {
+  const user = await verifySession().catch(() => null);
+  if (!user || !isChatAdvisorEnabled(user.id)) return null;
+  const db = getDatabase();
+  const stored = await readSnapshotAnalysisForUser(db, {
+    userId: user.id,
+    conversationId,
+    turnId,
+  }).catch(() => null);
+  if (!stored || stored.state === "failed") return null;
+  if (stored.state === "ready") return { initial: stored.advisor, poll: false, expectedPicks: 0 };
+  let expectedPicks = 0;
+  let started = false;
+  if (start) {
+    const turn = await loadTurn(db, turnId).catch(() => null);
+    if (turn?.route === "free_text") {
+      const advisorItems = items.map((item) => ({
+        productId: item.productId,
+        slug: item.slug,
+        title: item.title,
+        brandName: item.brandName,
+        merchantName: item.merchantName ?? null,
+        minPrice: item.minPrice,
+        offerCount: item.offerCount,
+        foreignPrice: item.foreignPrice ? { fxDate: item.foreignPrice.fxDate } : null,
+      }));
+      const plan = await planAdvisor(db, {
+        userId: user.id,
+        query,
+        items: advisorItems,
+        freeText: true,
+      }).catch(() => null);
+      if (plan?.run) {
+        started = true;
+        // Yalnız başlık verisinde seçim çoğu kez doğrulanamaz: kart iskeleti ayrılmaz, yoksa
+        // boşalıp yerleşimi iki kez oynatır. Durum satırı her koşulda görünür.
+        expectedPicks = plan.context?.tier === "title_only" ? 0 : (plan.strategy?.maxPicks ?? 0);
+        after(() =>
+          runSnapshotAnalysis(db, {
+            userId: user.id,
+            turnId,
+            query,
+            items: advisorItems,
+            freeText: true,
+            plan,
+          }).catch((error) =>
+            console.error(
+              "[sohbet] advisor failed",
+              error instanceof Error ? error.name : "unknown",
+            ),
+          ),
+        );
+      }
+    }
+  }
+  return started || stored.state === "computing"
+    ? { initial: null, poll: true, expectedPicks }
+    : null;
+}
+
 /** Tüm sonuçlar arama turunda (`/sohbet?q=`, karar 0176): niyetin metinsel hâli + fiyat kalıbı + sıralama (mevcut ayrıştırıcının anladığı biçim). */
 export function fullResultsHref(intent: SearchIntent, sort: ChatSortKey = "secilen"): string {
   let text = intentSearchText(intent);
@@ -286,6 +406,7 @@ export async function ChatResults({
   timelineEnabled = false,
   userQuery = null,
   earlierQueries = [],
+  intro = null,
 }: {
   intent: SearchIntent;
   headingId: string;
@@ -313,6 +434,8 @@ export async function ChatResults({
   userQuery?: string | null;
   /** Önceki kullanıcı mesajları, en yeni önce (takip karşılaştırması; karar 0272). */
   earlierQueries?: readonly string[];
+  /** Asistanın giriş metni; sayı satırının altında çizilir (karar 0306). */
+  intro?: ReactNode;
 }) {
   // Karar 0102: internet araması katalog aramasıyla paralel başlar. Sorgu, modelin
   // çıkardığı niyetin metinsel hâlidir (görsel eki de buna iner; görselin kendisi
@@ -325,6 +448,7 @@ export async function ChatResults({
   const turnV3 = isChatTurnV3Enabled();
   let webSearch = wantsWebSearch && !turnV3 ? startWeb() : null;
   let result: Awaited<ReturnType<typeof searchByIntent>>;
+  let turnId: string | null = null;
   const timer = createChatTimer();
   try {
     if (turnV3) {
@@ -348,6 +472,7 @@ export async function ChatResults({
         ),
       );
       result = loaded.result;
+      turnId = loaded.turnId;
     } else {
       result = await timer.time("search", () =>
         searchByIntent(getDatabase(), intent, {
@@ -368,6 +493,7 @@ export async function ChatResults({
     const timedOut = error instanceof IntentSearchTimeoutError;
     return (
       <div className={styles.results} data-search-mode="failed" role="alert">
+        {intro}
         <p className={styles.resultsNote}>
           {timedOut ? CHAT_COPY.searchTimedOut : CHAT_COPY.resultsUnavailable}
         </p>
@@ -378,54 +504,29 @@ export async function ChatResults({
     );
   }
   const { outcome, droppedForPrice, notes, relaxed } = result;
-  // Karar 0302 (`CHAT_ADVISOR`, varsayılan KAPALI): yalnız güncel serbest metin turunda ve varsayılan
-  // sekmede; ürünler değerlendirmeyi beklemez (`after()`). Strateji atlarsa yer tutucu hiç çizilmez.
-  let advisorBlock: ReactNode = null;
-  if (followUpTarget !== null && !archived && sort === "secilen" && outcome.mode === "results") {
-    const db = getDatabase();
-    const [user, turn] = await Promise.all([
-      verifySession().catch(() => null),
-      loadTurn(db, followUpTarget.turnId).catch(() => null),
-    ]);
-    if (user && isChatAdvisorEnabled(user.id) && turn?.route === "free_text") {
-      const advisorItems = outcome.items.map((item) => ({
-        productId: item.productId,
-        slug: item.slug,
-        title: item.title,
-        brandName: item.brandName,
-        merchantName: item.merchantName ?? null,
-        minPrice: item.minPrice,
-        offerCount: item.offerCount,
-        foreignPrice: item.foreignPrice ? { fxDate: item.foreignPrice.fxDate } : null,
-      }));
-      const query = userQuery ?? intentSearchText(intent);
-      const plan = await planAdvisor(db, {
-        userId: user.id,
-        query,
-        items: advisorItems,
-        freeText: true,
-      }).catch(() => null);
-      if (plan?.run) {
-        const turnId = followUpTarget.turnId;
-        after(() =>
-          runSnapshotAnalysis(db, {
-            userId: user.id,
-            turnId,
-            query,
-            items: advisorItems,
-            freeText: true,
-            plan,
-          }).catch((error) =>
-            console.error(
-              "[sohbet] advisor failed",
-              error instanceof Error ? error.name : "unknown",
-            ),
-          ),
-        );
-        advisorBlock = <ChatAnalysisBlock conversationId={conversationId} turnId={turnId} />;
-      }
-    }
+  // Karar 0306: değerlendirme, öne çıkanlar ve karşılaştırma turun "Seçtiklerimiz" sonucuna bağlıdır;
+  // sekme değişince kaybolmaz. Anlık görüntü varken bu okuma yeni arama koşturmaz.
+  let primary = result.outcome;
+  if (sort !== "secilen" && turnId !== null) {
+    const selected = await loadTurnSearch(getDatabase(), {
+      conversationId,
+      assistantSeq: messageSeq,
+      tab: "secilen",
+      intent,
+      sort: sortModeFor("secilen", uxV2),
+    }).catch(() => null);
+    if (selected) primary = selected.result.outcome;
   }
+  const advisor =
+    turnId !== null && primary.mode === "results" && primary.items.length > 0
+      ? await advisorSetup({
+          conversationId,
+          turnId,
+          items: primary.items,
+          query: userQuery ?? intentSearchText(intent),
+          start: followUpTarget !== null && !archived && sort === "secilen",
+        })
+      : null;
   // Karar 0271: aramanin kullandigi secenekler (karsilastirma degilse `null`).
   const compared = comparisonOptions(userQuery, { query: intent.query, earlier: earlierQueries });
   // Canlı araştırma çizelgesi (kalıcı olaylardan): `Suspense` içinde ayrı async bileşen; ürün kartlarını BEKLETMEZ.
@@ -461,12 +562,12 @@ export async function ChatResults({
   // Karar 0268 (`CHAT_COMPARE_SAFE`, varsayılan KAPALI): karşılaştırma isteğinde, gösterilen
   // ürünlerden görsel karşılaştırma. Saf ve senkron (ek sorgu/model yok); ürün sırası değişmez.
   const plan =
-    outcome.mode === "results" && (compared === null || compared.length >= 2)
-      ? planSafeComparison(userQuery, outcome.items, process.env, compared)
+    primary.mode === "results" && (compared === null || compared.length >= 2)
+      ? planSafeComparison(userQuery, primary.items, process.env, compared)
       : null;
   const comparison = plan
     ? buildComparisonView(
-        plan.products.flatMap((p) => outcome.items.filter((i) => i.productId === p.productId)),
+        plan.products.flatMap((p) => primary.items.filter((i) => i.productId === p.productId)),
         userQuery ?? "",
       )
     : null;
@@ -490,30 +591,38 @@ export async function ChatResults({
       </ul>
     ) : null;
 
-  if (outcome.mode === "empty" || outcome.items.length === 0) {
-    // Seçtiklerimiz dışındaki bir sekme boşsa (örn. fırsat sıralaması fiyat istatistiği ister)
-    // sekmeler kalır ve neden söylenir; sonuç "yok" denmez.
-    const otherTab = sort !== "secilen";
-    // Karar 0206: bütçeyle kesilen arama "yok" denmez.
-    const incomplete = outcome.trace.truncated && !otherTab;
-    const emptyBlock = (
+  const empty = outcome.mode === "empty" || outcome.items.length === 0;
+  // Seçtiklerimiz dışındaki bir sekme boşsa (örn. fırsat sıralaması fiyat istatistiği ister)
+  // sekmeler kalır ve neden söylenir; sonuç "yok" denmez.
+  const otherTab = sort !== "secilen";
+  // Karar 0206: bütçeyle kesilen arama "yok" denmez.
+  const incomplete = empty && outcome.trace.truncated && !otherTab;
+  const emptyBlock = empty ? (
+    <>
+      <h3 id={headingId} className={styles.resultsHeading}>
+        {incomplete
+          ? CHAT_COPY.incompleteTitle
+          : otherTab
+            ? CHAT_COPY.noResultsInTab
+            : CHAT_COPY.noResultsTitle}
+      </h3>
+      <p className={styles.resultsNote}>
+        {incomplete
+          ? CHAT_COPY.incompleteDescription
+          : otherTab
+            ? uxV2
+              ? CHAT_COPY.noResultsInTabHintV2
+              : CHAT_COPY.noResultsInTabHint
+            : CHAT_COPY.noResultsDescription}
+      </p>
+    </>
+  ) : null;
+
+  // Turun hiç sonucu yok: değerlendirme, sekme ve ızgara da yoktur.
+  if (empty && !otherTab) {
+    const block = (
       <>
-        <h3 id={headingId} className={styles.resultsHeading}>
-          {incomplete
-            ? CHAT_COPY.incompleteTitle
-            : otherTab
-              ? CHAT_COPY.noResultsInTab
-              : CHAT_COPY.noResultsTitle}
-        </h3>
-        <p className={styles.resultsNote}>
-          {incomplete
-            ? CHAT_COPY.incompleteDescription
-            : otherTab
-              ? uxV2
-                ? CHAT_COPY.noResultsInTabHintV2
-                : CHAT_COPY.noResultsInTabHint
-              : CHAT_COPY.noResultsDescription}
-        </p>
+        {emptyBlock}
         {noteBlock}
         {followUpTarget ? <ChatCopyButton /> : null}
         {followUpBlock}
@@ -521,7 +630,7 @@ export async function ChatResults({
     );
     // Karar 0106: katalog boşken internet aramasının sonucu beklenir; "ürün yok" yalnızca
     // bütün uygun kaynaklar tamamlandıktan sonra söylenir. Arama başarısızsa bu ayrıca belirtilir.
-    const waitForWeb = webPromise !== null && !otherTab;
+    const waitForWeb = webPromise !== null;
     return (
       <section
         className={styles.results}
@@ -530,14 +639,12 @@ export async function ChatResults({
           ? { "aria-label": CHAT_COPY.resultsRegion }
           : { "aria-labelledby": headingId })}
       >
+        {intro}
         {timelineBlock}
-        {otherTab ? (
-          <ResultTabs conversationId={conversationId} active={sort} countLabel={null} uxV2={uxV2} />
-        ) : null}
         {waitForWeb ? (
-          <WebOnlyResults promise={webPromise} variant="chat" catalog={[]} empty={emptyBlock} />
+          <WebOnlyResults promise={webPromise} variant="chat" catalog={[]} empty={block} />
         ) : (
-          emptyBlock
+          block
         )}
       </section>
     );
@@ -546,15 +653,18 @@ export async function ChatResults({
   const isFallback = outcome.mode === "fallback";
   // Kart fiyatı filtre fiyatından ayrıştıysa elenen kartlar sayıyı bozar: sayı gizlenir.
   const countKnown = !isFallback && droppedForPrice === 0;
-  // Karar 0282: yanıt -> ürün sayısı + araştırma adımları -> notlar -> sıralama -> ızgara (+ "Tüm N
-  // sonucu gör") -> alternatifler -> değerlendirme -> takip önerileri.
+  // Karar 0306: ürün sayısı + adımlar -> giriş metni -> öne çıkanlar -> değerlendirme ->
+  // aksiyonlar -> sıralama -> ızgara -> alternatifler -> takip önerileri.
   const previewOn = uxV2 && !isFallback;
-  const gridBlock = (
-    <>
+  const columnsKey = `${conversationId}:${messageSeq}`;
+  const gridBlock = empty ? null : (
+    // Sıra sekmeye göre değiştiğinden ızgara yeniden kurulur; sütun kararı `columnsKey` ile korunur.
+    <div key={sort} className={styles.gridBlock}>
       <ChatResultGrid
         items={outcome.items}
         labelledBy={headingId}
         preview={previewOn}
+        columnsKey={columnsKey}
         extra={
           webPromise && !isFallback ? (
             <WebGridItems
@@ -578,29 +688,39 @@ export async function ChatResults({
           />
         </Suspense>
       ) : null}
-    </>
+    </div>
   );
-  return (
-    <section className={styles.results} data-search-mode={outcome.mode} aria-labelledby={headingId}>
-      <VisuallyHidden as="h3" id={headingId}>
-        {isFallback ? CHAT_COPY.closeMatchesHeading : CHAT_COPY.resultsRegion}
-      </VisuallyHidden>
-      {isFallback ? <p className={styles.resultsHeading}>{CHAT_COPY.closeMatchesHeading}</p> : null}
+  // Değerlendirmenin hemen ardından gelen şerit: açıklama oyu + kopyala. Ürün uygunluğu oyu
+  // (`ResultFeedback`) ayrı bir sorudur, ızgaranın altında kalır.
+  const actions = archived ? (
+    <ChatCopyButton />
+  ) : previewOn ? (
+    <ExplanationFeedback
+      conversationId={conversationId}
+      messageSeq={messageSeq}
+      initial={explanationHelpful}
+    />
+  ) : null;
+  const shownCount = empty ? primary.items.length : outcome.items.length;
+  const body = (
+    <>
       {!isFallback && uxV2 ? (
         timelineTurnId ? (
-          <Suspense fallback={<SummaryLine headingId={headingId} count={outcome.items.length} />}>
+          <Suspense fallback={<SummaryLine headingId={headingId} count={shownCount} />}>
             <CompletedResearchTimeline
               turnId={timelineTurnId}
-              count={{ headingId, value: outcome.items.length }}
+              count={{ headingId, value: shownCount }}
             />
           </Suspense>
         ) : (
-          <SummaryLine headingId={headingId} count={outcome.items.length} />
+          <SummaryLine headingId={headingId} count={shownCount} />
         )
       ) : (
         timelineBlock
       )}
+      {intro}
       {noteBlock}
+      <AdvisorFeatured />
       {comparison && plan ? (
         <ChatComparisonBlock
           view={comparison}
@@ -608,7 +728,8 @@ export async function ChatResults({
           labelId={`sohbet-karsilastirma-${messageSeq}`}
         />
       ) : null}
-      {advisorBlock}
+      <AdvisorEvaluation />
+      <AdvisorSettled>{actions}</AdvisorSettled>
       {isFallback || archived ? null : (
         <ResultTabs
           conversationId={conversationId}
@@ -617,7 +738,8 @@ export async function ChatResults({
           uxV2={uxV2}
         />
       )}
-      {compact ? (
+      {emptyBlock}
+      {compact && !empty ? (
         <ChatCompactResults
           tiles={outcome.items
             .slice(0, compactTileCount(outcome.items.length))
@@ -630,13 +752,7 @@ export async function ChatResults({
       ) : (
         gridBlock
       )}
-      {archived ? null : previewOn ? (
-        <ExplanationFeedback
-          conversationId={conversationId}
-          messageSeq={messageSeq}
-          initial={explanationHelpful}
-        />
-      ) : (
+      {archived || previewOn ? null : (
         <ResultFeedback
           conversationId={conversationId}
           messageSeq={messageSeq}
@@ -645,6 +761,43 @@ export async function ChatResults({
         />
       )}
       {isFallback ? null : followUpBlock}
+      {followUpTarget && !archived ? (
+        <AdvisorFollowUps exclude={followUps.map((followUp) => followUp.label)} />
+      ) : null}
+    </>
+  );
+  const picked = advisor?.initial
+    ? new Set(advisor.initial.picks.map((pick) => pick.productId))
+    : null;
+  return (
+    <section
+      className={styles.results}
+      data-search-mode={outcome.mode}
+      {...(empty ? { "aria-label": CHAT_COPY.resultsRegion } : { "aria-labelledby": headingId })}
+    >
+      {empty ? null : (
+        <VisuallyHidden as="h3" id={headingId}>
+          {isFallback ? CHAT_COPY.closeMatchesHeading : CHAT_COPY.resultsRegion}
+        </VisuallyHidden>
+      )}
+      {isFallback ? <p className={styles.resultsHeading}>{CHAT_COPY.closeMatchesHeading}</p> : null}
+      {advisor && turnId !== null ? (
+        <ChatAdvisorProvider
+          key={turnId}
+          conversationId={conversationId}
+          turnId={turnId}
+          initial={advisor.initial}
+          poll={advisor.poll}
+          expectedPicks={advisor.expectedPicks}
+          products={featuredProducts(
+            picked ? primary.items.filter((item) => picked.has(item.productId)) : primary.items,
+          )}
+        >
+          {body}
+        </ChatAdvisorProvider>
+      ) : (
+        body
+      )}
     </section>
   );
 }

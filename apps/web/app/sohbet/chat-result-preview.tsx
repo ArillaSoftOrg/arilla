@@ -12,17 +12,11 @@ import {
 } from "react";
 import { MasonryGrid } from "../lib/masonry/masonry-grid.tsx";
 import { CHAT_COPY } from "./chat-copy.ts";
-import { MOBILE_QUERY } from "./chat-mobile.ts";
-import {
-  PREVIEW_VISIBLE_COUNT,
-  PREVIEW_VISIBLE_COUNT_MOBILE,
-  type PreviewPlan,
-  planPreview,
-} from "./chat-result-preview.ts";
+import { type PreviewPlan, planPreview, previewVisibleCount } from "./chat-result-preview.ts";
 import styles from "./sohbet.module.css";
 
 /**
- * Kompakt sonuç önizlemesi (karar 0282): TÜM kartlar aynı masonry ızgarasında durur; ilk 9 kart tamamen
+ * Kompakt sonuç önizlemesi (karar 0282, 0306): TÜM kartlar aynı masonry ızgarasında durur; ilk kartlar tamamen
  * görünür, sonrakilerin üst bölümü şeffaftan sayfa zeminine solan bir geçişin altında kısmen görünür ve
  * ortada kapsül biçimli "Tüm N sonucu gör" düğmesi durur. Kutu yüksekliği gerçek kart ölçülerinden
  * hesaplanır (`planPreview`); düğme açılınca kartlar yeniden sıralanmaz, yalnızca kırpma kalkar.
@@ -32,9 +26,12 @@ import styles from "./sohbet.module.css";
 export function ChatResultPreview({
   children,
   labelledBy,
+  columnsKey,
 }: {
   children: ReactNode;
   labelledBy: string;
+  /** Sütun kararını sekme değişiminde korumak için (karar 0306). */
+  columnsKey?: string | undefined;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -53,18 +50,16 @@ export function ChatResultPreview({
     if (!list) return;
     const items = ([...list.children] as HTMLElement[]).filter((li) => !li.hidden);
     const base = list.getBoundingClientRect().top;
-    const plan: PreviewPlan = planPreview(
-      items.map((li) => {
-        const rect = li.getBoundingClientRect();
-        return { top: rect.top - base, bottom: rect.bottom - base };
-      }),
-      {
-        buttonHeight: buttonRef.current?.offsetHeight ?? 44,
-        visible: window.matchMedia?.(MOBILE_QUERY).matches
-          ? PREVIEW_VISIBLE_COUNT_MOBILE
-          : PREVIEW_VISIBLE_COUNT,
-      },
-    );
+    const boxes = items.map((li) => {
+      const rect = li.getBoundingClientRect();
+      return { top: rect.top - base, bottom: rect.bottom - base };
+    });
+    const tracks = getComputedStyle(list).gridTemplateColumns;
+    const columns = tracks && tracks !== "none" ? tracks.trim().split(/\s+/).length : 2;
+    const plan: PreviewPlan = planPreview(boxes, {
+      buttonHeight: buttonRef.current?.offsetHeight ?? 44,
+      visible: previewVisibleCount(boxes, columns, window.innerHeight),
+    });
     const open = expandedRef.current || plan.clip === null;
     items.forEach((li, index) => {
       li.inert = !open && plan.interactive[index] === false;
@@ -95,10 +90,7 @@ export function ChatResultPreview({
     const mutations =
       typeof MutationObserver === "undefined" ? null : new MutationObserver(measure);
     mutations?.observe(list, { childList: true });
-    const media = window.matchMedia?.(MOBILE_QUERY);
-    media?.addEventListener("change", measure);
     return () => {
-      media?.removeEventListener("change", measure);
       resize?.disconnect();
       mutations?.disconnect();
     };
@@ -124,7 +116,12 @@ export function ChatResultPreview({
       {...(state.measured ? {} : { "data-unmeasured": "" })}
       style={collapsed ? { maxBlockSize: `${state.clip}px` } : undefined}
     >
-      <MasonryGrid variant="chat" labelledBy={labelledBy} id={listId}>
+      <MasonryGrid
+        variant="chat"
+        labelledBy={labelledBy}
+        id={listId}
+        {...(columnsKey ? { columnsKey } : {})}
+      >
         {children}
       </MasonryGrid>
       {collapsed ? (

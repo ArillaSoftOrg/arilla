@@ -113,7 +113,17 @@ function ReportView({ run, report }: { run: ResearchRunView; report: Report }) {
         </details>
       ) : null}
       <div className={styles.copySource} data-copy-source="">
-        <ReportText report={report} />
+        <ReportText
+          report={report}
+          between={
+            <Suspense fallback={null}>
+              <CatalogMatches
+                entities={run.entities}
+                budgetMax={run.constraints?.budgetMax ?? null}
+              />
+            </Suspense>
+          }
+        />
       </div>
       {rows.length > 0 ? (
         <section className={styles.researchSection} aria-label={RESEARCH_COPY.table}>
@@ -156,9 +166,6 @@ function ReportView({ run, report }: { run: ResearchRunView; report: Report }) {
           {conflicting ? <p className={styles.resultsNote}>{RESEARCH_COPY.conflictNote}</p> : null}
         </section>
       ) : null}
-      <Suspense fallback={null}>
-        <CatalogMatches entities={run.entities} budgetMax={run.constraints?.budgetMax ?? null} />
-      </Suspense>
       <ResearchSources entries={sourceEntries(report, run.claims)} />
     </div>
   );

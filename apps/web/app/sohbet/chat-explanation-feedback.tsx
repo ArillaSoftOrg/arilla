@@ -66,7 +66,7 @@ export function ExplanationFeedback({
   return (
     <fieldset className={styles.feedback}>
       <legend className={styles.srOnly}>{CHAT_COPY.explainFeedbackQuestion}</legend>
-      <p className={styles.feedbackQuestion} aria-hidden="true">
+      <p className={styles.explainQuestion} aria-hidden="true">
         {CHAT_COPY.explainFeedbackQuestion}
       </p>
       <div className={styles.feedbackButtons}>

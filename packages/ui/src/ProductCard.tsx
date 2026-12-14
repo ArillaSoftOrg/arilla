@@ -80,6 +80,11 @@ export interface ProductCardProps {
   sellerVerified?: boolean;
   /** Rozet tooltip ve ekran okuyucu metni; `sellerVerified` ile birlikte verilmezse rozet cizilmez. */
   sellerVerifiedLabel?: string;
+  /**
+   * Gorselin sol ustunde marka limonu kapsul (karar 0306, sohbet onerileri). Metin cagirandan
+   * gelir; kart oneri uretmez.
+   */
+  badge?: string;
 }
 
 /**
@@ -111,6 +116,7 @@ export function ProductCard({
   displayTitle,
   sellerVerified = false,
   sellerVerifiedLabel,
+  badge,
 }: ProductCardProps) {
   const metaLabel = offerCount !== undefined && offerCountLabel ? offerCountLabel(offerCount) : "";
 
@@ -137,6 +143,7 @@ export function ProductCard({
               {...(external ? { referrerPolicy: "no-referrer" as const } : {})}
             />
           ) : null}
+          {badge ? <span className={styles.badge}>{badge}</span> : null}
         </span>
       ) : null}
       <span className={styles.body}>
@@ -175,6 +182,7 @@ export function ProductCard({
             ) : null}
             <span
               className={styles.title}
+              data-card-title=""
               title={displayTitle && displayTitle !== title ? title : undefined}
             >
               {displayTitle ?? title}
@@ -184,10 +192,12 @@ export function ProductCard({
           <>
             {sourceLabel ? <span className={styles.source}>{sourceLabel}</span> : null}
             {brand ? <span className={styles.brand}>{brand}</span> : null}
-            <span className={styles.title}>{title}</span>
+            <span className={styles.title} data-card-title="">
+              {title}
+            </span>
           </>
         )}
-        <span className={styles.price}>
+        <span className={styles.price} data-card-price="">
           {minPrice === null
             ? (priceLabel ?? "—")
             : priceFrom
@@ -203,7 +213,9 @@ export function ProductCard({
   return (
     <div className={styles.withAction}>
       {card}
-      <div className={styles.action}>{action}</div>
+      <div className={styles.action} data-card-action="">
+        {action}
+      </div>
     </div>
   );
 }

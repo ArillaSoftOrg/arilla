@@ -606,7 +606,10 @@ export function ChatInteractive({
               <ResearchTimeline timeline={buildResearchTimeline(timelineEvents)} />
             </div>
           ) : (
-            <ChatPendingRow label={stageLabel ?? thinkingStep ?? CHAT_COPY.thinking} />
+            <ChatPendingRow
+              label={stageLabel ?? CHAT_COPY.thinking}
+              {...(thinkingStep ? { detail: thinkingStep } : {})}
+            />
           )
         ) : null}
 
@@ -820,13 +823,9 @@ export function ChatInteractive({
             onKeyDown={onComposerKeyDown}
             locked={composerLocked}
             busy={working}
-            {...(mobile === true
-              ? {
-                  placeholder: docked
-                    ? CHAT_COPY.composerPlaceholderAnswer
-                    : CHAT_COPY.composerPlaceholderShort,
-                }
-              : {})}
+            placeholder={
+              docked ? CHAT_COPY.composerPlaceholderAnswer : CHAT_COPY.composerPlaceholderShort
+            }
             attachment={
               imageEnabled
                 ? {

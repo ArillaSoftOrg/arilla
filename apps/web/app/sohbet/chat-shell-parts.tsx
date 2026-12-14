@@ -43,7 +43,14 @@ export function ChatUserRow({ text, imageSrc }: { text: string; imageSrc?: strin
 }
 
 /** Ilk acilis ve takip turlarinda ayni sakin, erisilebilir bekleme gostergesi. */
-export function ChatPendingRow({ label = CHAT_COPY.thinking }: { label?: string }) {
+export function ChatPendingRow({
+  label = CHAT_COPY.thinking,
+  detail,
+}: {
+  label?: string;
+  /** Uzun süren işlemde ikinci satır (karar 0306). */
+  detail?: string;
+}) {
   return (
     <div className={`${styles.row} ${styles.rowAssistant}`}>
       <div className={styles.thinking} role="status" aria-atomic="true">
@@ -56,7 +63,10 @@ export function ChatPendingRow({ label = CHAT_COPY.thinking }: { label?: string 
             sizes="32px"
           />
         </span>
-        <span className={styles.thinkingLabel}>{label}</span>
+        <span className={styles.thinkingLabel}>
+          {label}
+          {detail ? <span className={styles.thinkingDetail}>{detail}</span> : null}
+        </span>
       </div>
     </div>
   );

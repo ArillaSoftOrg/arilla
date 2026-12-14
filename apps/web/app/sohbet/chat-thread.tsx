@@ -5,7 +5,7 @@ import {
   type SearchResultItem,
 } from "@arilla/core";
 import { ProductCardSkeleton, VisuallyHidden } from "@arilla/ui";
-import { Suspense } from "react";
+import { type ReactNode, Suspense } from "react";
 import { ChatAnswerCards } from "./chat-answer-cards.tsx";
 import { CHAT_COPY } from "./chat-copy.ts";
 import { ChatCopyButton } from "./chat-copy-button.tsx";
@@ -24,13 +24,22 @@ function ResultsFallback({
   conversationId,
   sort,
   uxV2 = false,
+  intro,
 }: {
   conversationId: string;
   sort: ChatSortKey;
   uxV2?: boolean;
+  /** Giriş metni aramayı beklemez (karar 0306). */
+  intro: ReactNode;
 }) {
   return (
     <div className={styles.results} aria-busy="true">
+      {uxV2 ? (
+        <p className={styles.summary} aria-hidden="true">
+          &nbsp;
+        </p>
+      ) : null}
+      {intro}
       <ChatPendingRow label={CHAT_COPY.resultsLoading} />
       <ResultTabs conversationId={conversationId} active={sort} countLabel={null} uxV2={uxV2} />
       <div className={styles.resultGrid} aria-hidden="true">
@@ -139,7 +148,13 @@ export function ChatThread({
         const pendingQuestion = message.kind === "clarify" && message.seq === lastSeq && !run;
         // Kopyalama: tamamlanmış metinler. Güncel arama bloğunda düğme değerlendirme satırındadır.
         const completed = run === undefined || run.status === "done" || run.status === "skipped";
-        const copyInFeedback = intent !== null && !answering && latest;
+        // Arama bloğu giriş metnini, değerlendirmeyi ve kopyalamayı kendi sırasıyla çizer (karar 0306).
+        const searchBlock = intent !== null && !answering;
+        const content = (
+          <div data-copy-source="">
+            <ChatMarkdown text={message.content} />
+          </div>
+        );
         return (
           <li
             key={message.id}
@@ -150,11 +165,7 @@ export function ChatThread({
             <VisuallyHidden as="span">{CHAT_COPY.assistantLabel}: </VisuallyHidden>
             <div className={styles.assistantBody}>
               {/* Eski koşularda mesaj metni yorumlayıcınındı; yenilerde araştırmanın cevabı. */}
-              {answering && !run.reply ? null : (
-                <div data-copy-source="">
-                  <ChatMarkdown text={message.content} />
-                </div>
-              )}
+              {(answering && !run.reply) || searchBlock ? null : content}
               {/* Karar 0283: cevaplanmış sorunun gerçek metni geçmişte kalır (güncel soruyu kart gösterir). */}
               {message.kind === "clarify" &&
               message.seq < lastSeq &&
@@ -171,12 +182,17 @@ export function ChatThread({
                 </Suspense>
               ) : null}
               {run ? <ChatResearch run={run} conversationId={conversationId} /> : null}
-              {completed && !pendingQuestion && !copyInFeedback ? <ChatCopyButton /> : null}
-              {intent && !answering ? (
+              {completed && !pendingQuestion && !searchBlock ? <ChatCopyButton /> : null}
+              {searchBlock && intent ? (
+                // `key` yok: sekme değişirken eski blok ekranda kalır, değerlendirme kaybolmaz.
                 <Suspense
-                  key={sort}
                   fallback={
-                    <ResultsFallback conversationId={conversationId} sort={sort} uxV2={uxV2} />
+                    <ResultsFallback
+                      conversationId={conversationId}
+                      sort={sort}
+                      uxV2={uxV2}
+                      intro={content}
+                    />
                   }
                 >
                   <ChatResults
@@ -202,6 +218,7 @@ export function ChatThread({
                     timelineEnabled={timelineEnabled && latest}
                     userQuery={questionBefore(messages, message.seq)}
                     earlierQueries={questionsEarlier(messages, message.seq)}
+                    intro={content}
                   />
                 </Suspense>
               ) : null}
