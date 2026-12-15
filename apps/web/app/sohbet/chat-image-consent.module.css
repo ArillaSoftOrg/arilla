@@ -1,71 +1,219 @@
-/* Satir ici izin seridi: modal degil, sayfayi kilitlemez; kompozerin hemen ustunde durur. */
-.panel {
-  display: flex;
-  gap: var(--space-3);
-  align-items: flex-start;
-  padding: var(--space-3) var(--space-4);
-  border: var(--border-width) solid var(--line-strong);
-  border-radius: var(--radius-md);
-  background: var(--surface-raised);
-  color: var(--ink);
-}
-
-.thumb {
-  flex: none;
-  width: 56px;
-  height: 56px;
-  border-radius: var(--radius-sm);
-  object-fit: cover;
-  background: var(--surface);
-}
-
-.content {
+/*
+ * Fotograf izni balonu (karar 0309): kutudaki fotograf onizlemesine bagli konusma balonu.
+ * Sabit konumlu ve govdeye tasinir: sayfa yerlesimini itmez, arka plan karartilmaz.
+ * Telefonda ya da balon ustte sigmazsa kompakt alt panel. Renkler tema belirteclerinden.
+ */
+.popover {
+  --consent-badge-bg: color-mix(in srgb, var(--brand) 24%, var(--surface-raised));
+  --consent-badge-ink: var(--save);
+  position: fixed;
+  z-index: var(--z-modal);
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  min-width: 0;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: var(--border-width) solid var(--line);
+  border-radius: 22px;
+  background: var(--surface-raised);
+  color: var(--ink);
+  box-shadow: var(--shadow-md);
+}
+
+:global(:root[data-theme="dark"]) .popover {
+  --consent-badge-bg: color-mix(in srgb, var(--brand) 14%, transparent);
+  --consent-badge-ink: var(--brand);
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme="light"])) .popover {
+    --consent-badge-bg: color-mix(in srgb, var(--brand) 14%, transparent);
+    --consent-badge-ink: var(--brand);
+  }
+}
+
+/* Olcum gecisi: gorunmez, balon genisliginde; yuksekligi olculur (boyamadan once). */
+.popover[data-placement="measure"] {
+  top: 0;
+  left: 0;
+  width: min(420px, calc(100vw - 2 * var(--space-4)));
+  visibility: hidden;
+}
+
+/* Balon: ok ucu altta, `--consent-arrow-left` noktasinda fotografi gosterir. */
+.popover[data-placement="bubble"]::after {
+  content: "";
+  position: absolute;
+  inset-block-end: -8px;
+  inset-inline-start: var(--consent-arrow-left, 40px);
+  width: 14px;
+  height: 14px;
+  border-inline-end: var(--border-width) solid var(--line);
+  border-block-end: var(--border-width) solid var(--line);
+  background: var(--surface-raised);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+/* Kompakt alt panel: ekranin altina yapisik, icerik kendi icinde kayar. Genis ekranda (balon
+   sigmadiginda) tam genislige yayilmaz: ortali, en fazla 560 px. */
+.popover[data-placement="sheet"] {
+  inset-inline: 0;
+  inset-block-end: 0;
+  width: auto;
+  max-width: min(560px, 100%);
+  margin-inline: auto;
+  max-height: min(85dvh, 640px);
+  padding-block-end: calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-block-end: 0;
+  border-radius: 24px 24px 0 0;
+}
+
+.header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* Kucuk gizlilik ikonu: yumusak lime zemin + koyu yesil (koyu temada lime) cizgi. */
+.badge {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-pill);
+  background: var(--consent-badge-bg);
+  color: var(--consent-badge-ink);
 }
 
 .title {
   margin: 0;
   font-size: var(--text-body);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-heading);
+  text-wrap: balance;
+}
+
+/* Baslik yalniz programatik odak alir (acilista); gorunur halka gerekmez, okuyucu basligi okur. */
+.title:focus {
+  outline: none;
+}
+
+/* Alt panelde fotografin kucuk onizlemesi baslik satirinda (kutudaki onizleme panelin altinda kalabilir). */
+.sheetThumb {
+  width: 44px;
+  height: 44px;
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  object-fit: cover;
+}
+
+.divider {
+  height: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--brand);
+}
+
+/* Metin: balon ustteki alana sinirlandiginda yalniz bu bolum kayar (baslik ve dugmeler sabit).
+   Kaydirma golgeleri: altta/ustte devam eden metin varsa ince golge gorunur (icerik gizli kalmaz);
+   kaydirma bitince golge kendiliginden kaybolur (`local` arka planlar icerikle birlikte kayar). */
+.body {
+  display: grid;
+  flex: 1 1 auto;
+  gap: var(--space-2);
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background:
+    linear-gradient(var(--surface-raised) 30%, transparent) center top / 100% 28px no-repeat local,
+    linear-gradient(transparent, var(--surface-raised) 70%) center bottom / 100% 28px no-repeat
+    local,
+    radial-gradient(
+      farthest-side at 50% 0,
+      color-mix(in srgb, var(--ink) 16%, transparent),
+      transparent
+    )
+    center top / 100% 10px no-repeat scroll,
+    radial-gradient(
+      farthest-side at 50% 100%,
+      color-mix(in srgb, var(--ink) 16%, transparent),
+      transparent
+    )
+    center bottom / 100% 10px no-repeat scroll;
+}
+
+.header,
+.divider,
+.actions,
+.error {
+  flex: none;
 }
 
 .text {
   margin: 0;
-  font-size: var(--text-small);
   color: var(--ink-secondary);
+  font-size: var(--text-small);
+  line-height: var(--line-height-normal);
+}
+
+.rights {
+  padding-block-start: var(--space-2);
+  border-block-start: var(--border-width) solid var(--line);
+  color: var(--ink-muted);
 }
 
 .link {
   color: var(--ink);
   text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.link:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+  border-radius: var(--radius-sm);
 }
 
 .error {
   margin: 0;
   font-size: var(--text-small);
   color: var(--alert);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
-/* Kabul ve ret AYNI gorsel agirlikta (docs/kvkk.md cerez bandi ilkesi): biri one cikarilmaz. */
+/* Kabul ve ret AYNI gorsel agirlikta (karar 0101 madde 3, docs/kvkk.md): ayni boyut, ayni
+   belirgin cerceve, biri one cikarilmaz. */
 .actions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
+  padding-block-start: var(--space-1);
 }
 
 .choice {
-  min-height: var(--size-touch-target);
-  padding-inline: var(--space-4);
-  border: var(--border-width) solid var(--line-strong);
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1.5px solid var(--line-strong);
   border-radius: var(--radius-pill);
   background: var(--surface-raised);
   color: var(--ink);
   font: inherit;
+  font-size: var(--text-small);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-tight);
   cursor: pointer;
+}
+
+.choice:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.choice:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .choice:disabled {
@@ -73,8 +221,32 @@
   opacity: 0.6;
 }
 
-@media (max-width: 40rem) {
-  .panel {
-    flex-direction: column;
+@media (max-width: 479.98px) {
+  .actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .popover[data-placement="bubble"] {
+    animation: consent-bubble-in var(--duration-base) var(--ease-standard);
+  }
+
+  .popover[data-placement="sheet"] {
+    animation: consent-sheet-in var(--duration-base) var(--ease-standard);
+  }
+}
+
+@keyframes consent-bubble-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes consent-sheet-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
   }
 }
