@@ -114,6 +114,11 @@ import {
 } from "./contract.ts";
 import { validateChatFeedback } from "./feedback.ts";
 import {
+  isChatGuidanceEnabled,
+  parseStoredGuidance,
+  validateGuidance,
+} from "./guidance/guidance.ts";
+import {
   CHAT_ATTACHMENTS_PER_CONVERSATION,
   decideContextImage,
   type ImageContextDecision,
@@ -204,6 +209,8 @@ export type ChatMessageView =
       kind: "clarify";
       content: string;
       question: ClarifyQuestion | null;
+      /** Karar 0308: dogrulanmis genel rehber parcalari (eski kayitlarda yok). */
+      guidance?: string[];
       /** Karar 0091: bu turda modelin urettigi gorsel ozeti (hangi eke ait oldugu ile). */
       imageSummary?: StoredImageSummary | null;
     }
@@ -225,6 +232,8 @@ export type ChatMessageView =
       answerTab?: ChatViewTab;
       /** Karar 0270: dogrulanan cevabin dayandigi urunler (yalniz `notice`; eski cevaplarda yok). */
       answerRefs?: AnswerReferences;
+      /** Karar 0308: dogrulanmis genel rehber parcalari (eski kayitlarda yok). */
+      guidance?: string[];
       imageSummary?: StoredImageSummary | null;
     };
 
@@ -269,6 +278,11 @@ function sourceOf(payload: Record<string, unknown> | null): "model" | "fallback"
   return source === "model" || source === "fallback" ? source : null;
 }
 
+function guidanceOf(payload: Record<string, unknown> | null): { guidance?: string[] } {
+  const guidance = parseStoredGuidance(payload?.guidance);
+  return guidance ? { guidance } : {};
+}
+
 /** Paylasim gorunumu (`share.ts`) ayni cevirimi kullanir; oy ve sahiplik bilgisi orada atilir. */
 export function toView(
   row: typeof chatMessage.$inferSelect,
@@ -298,6 +312,7 @@ export function toView(
       kind: "clarify",
       content: row.content,
       question: parseClarifyQuestion(payload?.question),
+      ...guidanceOf(payload),
       ...withSummary(payload),
     };
   }
@@ -318,6 +333,7 @@ export function toView(
     ...(row.kind === "notice" && parseViewTab(payload?.answerTab)
       ? { answerTab: parseViewTab(payload?.answerTab) as ChatViewTab }
       : {}),
+    ...guidanceOf(payload),
     ...withSummary(payload),
   };
 }
@@ -1413,6 +1429,32 @@ async function answerSnapshot(
 }
 
 /** Atiflari model turune, checkpoint yazilmadan ONCE ekler; yalniz dogrulanan cevaba. */
+/**
+ * Karar 0308: modelin ham rehber parcalarini sunucu bagimsiz denetler. Gosterilen urun basliklari
+ * (kayitli tur sonucundan) yapisal ortusme icin kullanilir; reddedilenlerin yalniz nedeni loglanir.
+ */
+async function resolveGuidance(
+  db: Database,
+  outcome: InterpretationOutcome,
+  conversationId: string,
+  view: ConversationView,
+  tab: ChatViewTab,
+  research: object | null,
+): Promise<string[]> {
+  if (outcome.kind !== "turn" || outcome.source !== "model" || !outcome.guidance?.length) return [];
+  if (outcome.turn.action === "answer" || research) return [];
+  let shownTitles: string[] = [];
+  try {
+    const seen = view.currentIntent ? await answerSnapshot(db, conversationId, view, tab) : null;
+    if (seen) shownTitles = factsFromSnapshot(seen).facts.map((fact) => fact.title);
+  } catch {
+    shownTitles = [];
+  }
+  const { segments, rejected } = validateGuidance(outcome.guidance, { shownTitles });
+  if (rejected.length > 0) console.info("[sohbet] guidance dropped", rejected.join(","));
+  return segments;
+}
+
 function withAnswerReferences(
   outcome: InterpretationOutcome,
   references: AnswerReferences | null,
@@ -1694,7 +1736,7 @@ async function runPendingTurn(
       return { status: "idle" };
     }
     // Yedek yol icin "baska ana alan" sinyali: mevcut merkezi sozluk (karar 0133), yeni sozluk yok.
-    const requestWithoutFacts: InterpretRequest = lexicon
+    const requestBase: InterpretRequest = lexicon
       ? {
           ...maybeRequest,
           categoryOf: (text) => {
@@ -1703,6 +1745,10 @@ async function runPendingTurn(
           },
         }
       : maybeRequest;
+    // Karar 0308: genel rehber ayni model cagrisinda istenir (ek cagri yok); yalniz bayrak + izinli kullanici.
+    const requestWithoutFacts: InterpretRequest = isChatGuidanceEnabled(input.userId)
+      ? { ...requestBase, guidance: true }
+      : requestBase;
     // Karar 0203: sonuc cevabi pilotu. Yalniz bayrak + izinli kullanici + mevcut niyet + sonuc sorusu
     // gibi bir mesaj varsa katalogdan en cok 8 urun gercegi okunur (aksi halde ek sorgu YOK).
     // Karar 0211: gercekler kullanicinin mesaji gonderdigi andaki AKTIF sekmenin siralamasiyla
@@ -1904,6 +1950,7 @@ async function runPendingTurn(
     // arastirirsa sorular ve kosullar hazirdir. Model cagrisi hatasinda eski yol surer.
     let research: { question: string; floor: "full" | null; directive: Directive | null } | null =
       null;
+    let guidanceSegments: string[] = [];
     let researchAsk: {
       message: string;
       question: ClarifyQuestion | null;
@@ -2052,6 +2099,8 @@ async function runPendingTurn(
           ...research,
         }).catch(() => console.error("[sohbet] research queue failed"));
       }
+      // Karar 0308: rehber, yalniz kaydedildikten sonra gorunur; once sunucu bagimsiz denetler.
+      guidanceSegments = await resolveGuidance(db, outcome, claimed.id, view, answerTab, research);
       const result = await persistTurn();
       if (turnLease) {
         // Arastirma ve soru turunda urun on hesabi yok: gecici sonuc gosterilmez.
@@ -2288,7 +2337,12 @@ async function runPendingTurn(
               role: "assistant",
               kind: "clarify",
               content: turn.message,
-              payload: { question: turn.question, source, ...summaryPayload },
+              payload: {
+                question: turn.question,
+                source,
+                ...(guidanceSegments.length > 0 ? { guidance: guidanceSegments } : {}),
+                ...summaryPayload,
+              },
             });
             await tx
               .update(conversation)
@@ -2340,6 +2394,7 @@ async function runPendingTurn(
               intent: merged,
               source,
               fallbackReason: outcome.fallbackReason,
+              ...(guidanceSegments.length > 0 ? { guidance: guidanceSegments } : {}),
               ...summaryPayload,
             },
           });

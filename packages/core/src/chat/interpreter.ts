@@ -44,6 +44,13 @@ import {
   type SearchIntentPatch,
   withSecondaryTerms,
 } from "./contract.ts";
+import {
+  GUIDANCE_INSTRUCTIONS,
+  GUIDANCE_MAX_OUTPUT_TOKENS,
+  parseGuidance,
+  type RawGuidanceSegment,
+  withGuidance,
+} from "./guidance/guidance.ts";
 import { hasIntentField, mergeSearchIntent } from "./intent.ts";
 
 /** Modele giden son mesaj sayisi; maliyet ve baglam siniri. */
@@ -110,6 +117,8 @@ export interface InterpretRequest {
    * renk/fiyat/siralama/stil-malzeme niyeti cikarir; link ve sayfa icerigi ona gitmez.
    */
   purpose?: "link_preference";
+  /** Karar 0308: `CHAT_GUIDANCE` acik ve kullanici izinli; ayni cagrida genel rehber parcalari istenir. */
+  guidance?: boolean;
 }
 
 export interface ChatInterpreter {
@@ -310,12 +319,14 @@ export class GeminiChatInterpreter implements ChatInterpreter {
     const suggest = !hasFacts && !link && isModelQuestionEnabled();
     const v2 = !hasFacts && !link && clarifyV2Mode() !== "off";
     const subtype = !hasFacts && !link && isSubtypeIntentEnabled();
+    const guide = !hasFacts && !link && request.guidance === true;
     const base = [
       CHAT_INSTRUCTIONS,
       ...(isQuerySenseEnabled() ? [QUERY_SENSE_INSTRUCTIONS] : []),
       ...(suggest ? [MODEL_QUESTION_INSTRUCTIONS] : []),
       ...(v2 ? [CLARIFY_V2_INSTRUCTIONS] : []),
       ...(subtype ? [SUBTYPE_INTENT_INSTRUCTIONS] : []),
+      ...(guide ? [GUIDANCE_INSTRUCTIONS] : []),
     ].join("\n");
     const schema = hasFacts
       ? this.answerSchema
@@ -339,8 +350,16 @@ export class GeminiChatInterpreter implements ChatInterpreter {
         systemInstruction: link ? `${CHAT_INSTRUCTIONS}\n${LINK_PREFERENCE_INSTRUCTIONS}` : base,
         input: buildChatInput(request),
         ...(request.image ? { images: [request.image] } : {}),
-        schema: subtype ? withSecondaryTerms(schema) : schema,
-        maxOutputTokens: hasFacts ? CHAT_ANSWER_MAX_OUTPUT_TOKENS : CHAT_MAX_OUTPUT_TOKENS,
+        schema: guide
+          ? withGuidance(subtype ? withSecondaryTerms(schema) : schema)
+          : subtype
+            ? withSecondaryTerms(schema)
+            : schema,
+        maxOutputTokens: hasFacts
+          ? CHAT_ANSWER_MAX_OUTPUT_TOKENS
+          : guide
+            ? GUIDANCE_MAX_OUTPUT_TOKENS
+            : CHAT_MAX_OUTPUT_TOKENS,
       },
       options,
     );
@@ -988,6 +1007,8 @@ export type InterpretationOutcome =
       modelVersion: string;
       /** Karar 0305: modelin verdigi alt tur sozcukleri; tur yedege dusse de korunur. */
       secondaryTerms?: string[];
+      /** Karar 0308: modelin ham rehber parcalari (DOGRULANMAMIS; `validateGuidance` ile gecer). */
+      guidance?: RawGuidanceSegment[];
       /** Yedege cikti hatasi yuzunden dusulduyse model hatasi (hata kaydi icin); yoksa undefined. */
       modelError?: { code: LlmErrorCode; detail: string | null };
     }
@@ -1019,6 +1040,7 @@ export async function interpretTurn(
   const calls: LlmCall[] = [];
   const modelVersion = interpreter.modelVersion;
   let secondaryTerms: string[] | undefined;
+  let guidance: RawGuidanceSegment[] | undefined;
   const fallback = (
     reason: Extract<InterpretationOutcome, { kind: "turn" }>["fallbackReason"],
   ): InterpretationOutcome => ({
@@ -1029,6 +1051,7 @@ export async function interpretTurn(
     calls,
     modelVersion,
     ...(secondaryTerms ? { secondaryTerms } : {}),
+    ...(guidance ? { guidance } : {}),
   });
 
   // Suzgec: modele gonderilemeyen mesajlar ne bu turda ne gecmiste modele gider.
@@ -1090,6 +1113,10 @@ export async function interpretTurn(
   }
 
   secondaryTerms = parseSecondaryTerms(result.value);
+  if (request.guidance === true) {
+    const parts = parseGuidance(result.value);
+    if (parts.length > 0) guidance = parts;
+  }
   const parsed = parseModelTurn(result.value);
   if (!parsed.ok) return fallback(parsed.reason);
 
@@ -1145,5 +1172,6 @@ export async function interpretTurn(
     calls,
     modelVersion: result.modelVersion,
     ...(secondaryTerms ? { secondaryTerms } : {}),
+    ...(guidance ? { guidance } : {}),
   };
 }

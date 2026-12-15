@@ -164,6 +164,15 @@ export function ChatThread({
           >
             <VisuallyHidden as="span">{CHAT_COPY.assistantLabel}: </VisuallyHidden>
             <div className={styles.assistantBody}>
+              {/* Karar 0308: kaydedilmiş, sunucuda doğrulanmış genel bilgi; yoksa hiçbir şey çizilmez. */}
+              {message.role === "assistant" && message.guidance && message.guidance.length > 0 ? (
+                <section className={styles.guidance} aria-label={CHAT_COPY.guidanceLabel}>
+                  <p className={styles.guidanceLabel}>{CHAT_COPY.guidanceLabel}</p>
+                  {message.guidance.map((text) => (
+                    <ChatMarkdown key={text} text={text} />
+                  ))}
+                </section>
+              ) : null}
               {/* Eski koşularda mesaj metni yorumlayıcınındı; yenilerde araştırmanın cevabı. */}
               {(answering && !run.reply) || searchBlock ? null : content}
               {/* Karar 0283: cevaplanmış sorunun gerçek metni geçmişte kalır (güncel soruyu kart gösterir). */}
