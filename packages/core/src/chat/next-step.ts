@@ -362,6 +362,39 @@ export function decideNextStep(input: NextStepInput): NextStep {
   };
 }
 
+/**
+ * Karar 0308: rehber acikken soru ARAMAYI ENGELLEMEZ. Motor soru sormaya karar verdiyse ama arama yapilabilir
+ * ve modelin sorusu kritik degilse (`importance` < 0,9), tur arama olarak surer; soru yaninda bekleyen
+ * (zorunlu olmayan) kart olarak kalir. Gorsel, secenek/atla cevabi, yonlendirici sorusu, seceneksiz soru ve
+ * modelin "kritik" dedigi soru ESKI gibi engelleyicidir.
+ */
+export interface SoftAsk {
+  turn: ModelTurn;
+  question: ClarifyQuestion;
+}
+
+export function softAsk(
+  step: NextStep,
+  turn: ModelTurn,
+  request: InterpretRequest,
+): SoftAsk | null {
+  if (!step.ask || step.source === "director" || step.turn.action !== "clarify") return null;
+  const question = step.turn.question;
+  if ((question.importance ?? 0) >= 0.9 || question.options.length === 0) return null;
+  if (request.image != null || request.input.kind !== "text") return null;
+  const base = turn.action === "search" ? turn : suppressedQuestionTurn(request);
+  if (base.action !== "search") return null;
+  const query = base.intent.query ?? request.currentIntent?.query ?? "";
+  if (query.trim().length < 3) return null;
+  return {
+    turn: {
+      ...base,
+      message: turn.action === "search" ? base.message : SUPPRESSED_QUESTION_MESSAGE,
+    },
+    question,
+  };
+}
+
 /** Sayisal iz (metin yok): `CHAT_TIMING_LOG` gibi tek satir. */
 export function nextStepLog(mode: ClarifyV2Mode, model: ModelTurn, step: NextStep): string {
   return `[sohbet] clarify_v2 ${JSON.stringify({

@@ -14,11 +14,11 @@
 export const GUIDANCE_KINDS = ["general", "about_shown", "volatile", "high_stakes"] as const;
 export type GuidanceKind = (typeof GUIDANCE_KINDS)[number];
 
-export const GUIDANCE_MAX_SEGMENTS = 3;
-export const GUIDANCE_SEGMENT_MAX = 700;
-export const GUIDANCE_TOTAL_MAX = 1_400;
+export const GUIDANCE_MAX_SEGMENTS = 4;
+export const GUIDANCE_SEGMENT_MAX = 1_000;
+export const GUIDANCE_TOTAL_MAX = 2_600;
 /** Rehber acikken cikis belirteci tavani (niyet-yalniz 768); minimum kelime yoktur. */
-export const GUIDANCE_MAX_OUTPUT_TOKENS = 1_600;
+export const GUIDANCE_MAX_OUTPUT_TOKENS = 2_400;
 
 type Env = Readonly<Record<string, string | undefined>>;
 
@@ -36,9 +36,11 @@ export function isChatGuidanceEnabled(userId: number, env: Env = process.env): b
 }
 
 export const GUIDANCE_INSTRUCTIONS = [
-  "guidance (çıktının kök alanı): kullanıcının ihtiyacına doğrudan yarayan GENEL alışveriş ve teknik bilgi parçaları. Boş liste geçerlidir. Kullanıcı yalnız bir ürün türü yazsa bile, o türü seçerken neye bakılması gerektiğini, kavramların ne anlama geldiğini ya da türler arası farkı kullanıcı istemeden de anlat; yalnız soru sormak ya da kısa giriş yazmak yeterli bir cevap değildir. Netleştirme sorusu sorarken de önce işe yarayan genel bilgiyi ver.",
+  "guidance (çıktının kök alanı): kullanıcının karar vermesine doğrudan yarayan GENEL alışveriş ve teknik bilgi parçaları. Boş liste geçerlidir. Kullanıcı yalnız bir ürün türü yazsa bile, o türü seçerken neye bakılacağını, kavramların gerçekte ne anlama geldiğini, teknolojiler/türler arasındaki farkları ve hangi kullanım durumunda hangi tercihin neden daha uygun olduğunu kullanıcı istemeden de açıkla. Gerektiğinde teknolojileri karşılaştır, bir ölçütün neden önemli ya da önemsiz olduğunu gerekçelendir. Bir ölçütü yalnız adıyla sayma: neden önemli olduğunu, hangi kullanım durumunda tercihin değiştiğini ve neyi feda ettiğini açıkla; bir parça tek bir fikri gerekçesiyle işlesin. Derinliği sen belirle: basit bir ihtiyaçta kısa, kararı gerçekten etkileyen bir konuda ayrıntılı ol; sabit madde sayısı ya da kalıp yoktur. 'Kaliteli seç', 'ihtiyacına uygun olanı al' gibi her ürüne uyan yüzeysel cümleler değer katmaz; yazma.",
   "Her parça {kind, text}: kind=general (kategori/teknoloji/seçim ölçütü; marka, teknoloji adı, model ailesi, rakam ve birimleri GENEL bilgi olarak kullanabilirsin), about_shown (katalogda gösterilen ya da gösterilecek belirli bir ürün/teklif hakkında; BUNU YAZMA, ürünleri sen görmedin), volatile (güncel fiyat, stok, kampanya, tarih, yeni çıkan model, mevzuat gibi değişken bilgi), high_stakes (sağlık, güvenlik, hukuk, çocuk/hayvan güvenliği gibi yanlışın zarar verdiği bilgi). Yalnız general parçalar gösterilir; kind etiketini dürüst ver, sunucu bağımsız denetler.",
-  "Katalogdaki ürün, fiyat, stok ya da mağaza hakkında hiçbir şey söyleme; kimlik (p1) ya da bağlantı yazma. Genel bilgiyi belirli bir ürünün doğrulanmış özelliği gibi sunma. Doğal, akıcı Türkçe; kullanıcının bilgi düzeyine ve ihtiyacına göre kısa ya da ayrıntılı ol, sabit şablon ya da başlık listesi kullanma. Daha önce verdiğin bilgiyi tekrarlama. Kullanıcı açıkça kısa cevap ya da yalnız ürün istediyse boş liste ver.",
+  "DOĞRULUK: yalnız emin olduğun bilgiyi yaz. Tek bir nominal değer (kapasite, güç, çözünürlük, hız gibi) gerçek performansı ya da sonucu tek başına belirlemiyorsa bunu açıkça söyle ve sonucu etkileyen diğer etkenleri belirt. Kesin çarpan, oran ya da eşik ('en az X kat', 'Y yeter') verme; bunun yerine sonucu hangi etkenlerin değiştirdiğini ve değerin neye bağlı olduğunu anlat. Kullanıcının cihazını ya da durumunu bilmeden onun için kesin sonuç çıkarma. Emin olmadığın rakamı yazma; tipik aralık verirsen koşulunu ve yaklaşık olduğunu belirt.",
+  "Katalogdaki ürün, fiyat, stok ya da mağaza hakkında hiçbir şey söyleme; kimlik (p1) ya da bağlantı yazma. Genel bilgiyi belirli bir ürünün doğrulanmış özelliği gibi sunma. Doğal, akıcı Türkçe. Kullanıcıya (message ve guidance dahil) tüm cevap boyunca yalnız 'sen' diye hitap et; 'siz', '-sınız', '-iniz' biçimlerini hiç kullanma. Daha önce verdiğin bilgiyi tekrarlama. Kullanıcı açıkça kısa cevap ya da yalnız ürün istediyse boş liste ver.",
+  "Arama bu turda da yapılır; bu yüzden netleştirme sorusu zorunlu değildir. Yalnız cevabı sonuçları gerçekten değiştirecek ve genel bilgi karar için yetmiyorsa soru sor; yeterince anlaşıldıysa soru sorma.",
 ].join("\n");
 
 /** Kok alani `guidance` olan sema genisletmesi (secondaryTerms ile ayni desen). */
@@ -98,6 +100,7 @@ export type GuidanceRejection =
   | "price_amount"
   | "explicit_date"
   | "ui_rule"
+  | "formal_address"
   | "total_limit";
 
 /** Dogrulayicinin baglami: gosterilen urun basliklari (varsa) ve kullanici mesaji. */
@@ -168,6 +171,17 @@ function overlapsShownTitle(text: string, titles: readonly string[]): boolean {
   return false;
 }
 
+/**
+ * Resmi hitap ("siz", "-siniz", "-iniz"): arayuzde kullaniciya "sen" denir; ayni cevapta karisim olmaz.
+ * Yasak kelime listesi degil, bicim tutarliligi kontroludur.
+ */
+const FORMAL_ADDRESS_RE =
+  /(?<![\p{L}])(?:siz|sizin|size|sizi|sizce|sizde|sizden)(?![\p{L}])|\p{L}{2,}(?:s[ıiuü]n[ıiuü]z|[ıiuü]n[ıiuü]z|lar[ıi]n[ıi]z|ler[ıi]n[ıi]z)(?![\p{L}])/iu;
+
+export function usesFormalAddress(text: string): boolean {
+  return FORMAL_ADDRESS_RE.test(text);
+}
+
 /** Tek parca icin sunucunun BAGIMSIZ karari; null = gecer. */
 export function classifyGuidanceText(text: string, ctx: GuidanceContext): GuidanceRejection | null {
   if (text.length < 8 || text.length > GUIDANCE_SEGMENT_MAX) return "empty_or_long";
@@ -177,6 +191,7 @@ export function classifyGuidanceText(text: string, ctx: GuidanceContext): Guidan
   if (YEAR_RE.test(text)) return "explicit_date";
   if (overlapsShownTitle(text, ctx.shownTitles)) return "shown_product_overlap";
   if (UI_BANNED_RE.test(text) || allCaps(text)) return "ui_rule";
+  if (usesFormalAddress(text)) return "formal_address";
   return null;
 }
 

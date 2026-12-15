@@ -4,6 +4,7 @@ import {
   guidanceApplies,
   isChatGuidanceEnabled,
   parseGuidance,
+  usesFormalAddress,
   validateGuidance,
   withGuidance,
 } from "./guidance.ts";
@@ -112,7 +113,7 @@ describe("guidance: sunucu bagimsiz siniflandirir (negatif regresyon)", () => {
 
   it("bos ya da cok uzun parca reddedilir", () => {
     expect(classifyGuidanceText("kısa", none)).toBe("empty_or_long");
-    expect(classifyGuidanceText("a ".repeat(400), none)).toBe("empty_or_long");
+    expect(classifyGuidanceText("a ".repeat(600), none)).toBe("empty_or_long");
   });
 });
 
@@ -131,13 +132,13 @@ describe("guidance: sinirlar ve parca bagimsizligi", () => {
     expect(out.rejected).toEqual(["price_amount"]);
   });
 
-  it("en cok 3 parca ve toplam sinir uygulanir; tekrar atilir", () => {
+  it("en cok 4 parca ve toplam sinir uygulanir; tekrar atilir", () => {
     const mk = (n: number) => `Genel bilgi parçası numarası ${"x".repeat(n)} ile yazıldı.`;
     const out = validateGuidance(
-      [mk(1), mk(2), mk(3), mk(4)].map((text) => ({ kind: "general" as const, text })),
+      [mk(1), mk(2), mk(3), mk(4), mk(5)].map((text) => ({ kind: "general" as const, text })),
       none,
     );
-    expect(out.segments).toHaveLength(3);
+    expect(out.segments).toHaveLength(4);
     expect(out.rejected).toEqual(["total_limit"]);
     const dup = validateGuidance(
       [
@@ -183,5 +184,22 @@ describe("guidance: gosterim kosulu", () => {
     expect(guidanceApplies({ ...base, research: true })).toBe(false);
     expect(guidanceApplies({ ...base, comparing: true })).toBe(false);
     expect(guidanceApplies({ ...base, kind: "provider_error" })).toBe(false);
+  });
+});
+
+describe("guidance: hitap tutarliligi", () => {
+  it("resmi hitap (siz, -siniz, -iniz) tanir; sen hitabi gecer", () => {
+    expect(usesFormalAddress("Oyun için kullanacaksınız.")).toBe(true);
+    expect(usesFormalAddress("İhtiyaçlarınız doğrultusunda seçin.")).toBe(true);
+    expect(usesFormalAddress("Size uygun olanı bulalım.")).toBe(true);
+    expect(usesFormalAddress("Oyun için kullanacaksan yenileme hızına bak.")).toBe(false);
+    expect(usesFormalAddress("Cihazının pil kapasitesine göre seç.")).toBe(false);
+  });
+  it("resmi hitaplı parça gösterilmez", () => {
+    expect(
+      classifyGuidanceText("Oyun odaklı kullanacaksanız yenileme hızına bakmalısınız.", {
+        shownTitles: [],
+      }),
+    ).toBe("formal_address");
   });
 });

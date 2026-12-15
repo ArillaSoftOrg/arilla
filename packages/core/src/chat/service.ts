@@ -144,7 +144,7 @@ import {
 import { type ChatLinkPayload, parseChatLinkPayload } from "./link.ts";
 import { planLinkTurn } from "./link-turn.ts";
 import { recordTurnMetric, stageMsFromTimings, tokenTotals } from "./metrics.ts";
-import { type DirectorAsk, decideNextStep, nextStepLog } from "./next-step.ts";
+import { type DirectorAsk, decideNextStep, nextStepLog, softAsk } from "./next-step.ts";
 import {
   asksExternalInfo,
   directTurn,
@@ -227,6 +227,8 @@ export type ChatMessageView =
       helpful: boolean | null;
       /** Karar 0202: degerlendirme metnine verilen AYRI oy; `null`/yok = oy yok (ya da tablo yok). */
       explanationHelpful?: boolean | null;
+      /** Karar 0308: aramayla birlikte sorulan, engellemeyen netlestirme sorusu (eski kayitlarda yok). */
+      question?: ClarifyQuestion;
       /** Karar 0090: link mesajinin yuku (`payload.link`); yalnizca link `notice`larinda. */
       link?: ChatLinkPayload;
       /** Karar 0211: sonuc cevabi (`notice`) hangi sekmenin siralamasindaki urunlere gore yazildi. */
@@ -335,6 +337,9 @@ export function toView(
       ? { answerTab: parseViewTab(payload?.answerTab) as ChatViewTab }
       : {}),
     ...guidanceOf(payload),
+    ...(row.kind === "search" && parseClarifyQuestion(payload?.question)
+      ? { question: parseClarifyQuestion(payload?.question) as ClarifyQuestion }
+      : {}),
     ...withSummary(payload),
   };
 }
@@ -1963,6 +1968,8 @@ async function runPendingTurn(
     let research: { question: string; floor: "full" | null; directive: Directive | null } | null =
       null;
     let guidanceSegments: string[] = [];
+    // Karar 0308: rehber acikken engellemeyen (arama ile birlikte bekleyen) soru.
+    let softQuestion: ClarifyQuestion | null = null;
     let researchAsk: {
       message: string;
       question: ClarifyQuestion | null;
@@ -2044,8 +2051,14 @@ async function runPendingTurn(
               question: directorAsk.question,
               intent: directorAsk.intent,
             };
-          } else if (step.turn !== turn) {
-            outcome = { ...outcome, turn: step.turn, source: "fallback" };
+          } else {
+            const soft = isChatGuidanceEnabled(input.userId) ? softAsk(step, turn, request) : null;
+            if (soft) {
+              outcome = { ...outcome, turn: soft.turn, source: "fallback" };
+              softQuestion = soft.question;
+            } else if (step.turn !== turn) {
+              outcome = { ...outcome, turn: step.turn, source: "fallback" };
+            }
           }
         }
       } catch (error) {
@@ -2414,6 +2427,7 @@ async function runPendingTurn(
               intent: merged,
               source,
               fallbackReason: outcome.fallbackReason,
+              ...(softQuestion ? { question: softQuestion } : {}),
               ...(guidanceSegments.length > 0 ? { guidance: guidanceSegments } : {}),
               ...summaryPayload,
             },
@@ -2422,7 +2436,7 @@ async function runPendingTurn(
             .update(conversation)
             .set({
               currentSearchIntent: merged as unknown as Record<string, unknown>,
-              pendingQuestion: null,
+              pendingQuestion: softQuestion as unknown as Record<string, unknown> | null,
               messageCount: seq,
               processingUntil: null,
               lastMessageAt: sql`now()`,
