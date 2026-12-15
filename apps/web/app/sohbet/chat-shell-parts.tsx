@@ -83,6 +83,8 @@ export interface ChatComposerAttachment {
   previewUrl: string | null;
   onFileSelected: (file: File) => void;
   onRemove: () => void;
+  /** Fotograf henuz gonderilemez (izin bekleniyor): gonder dugmesi pasif gorunur. */
+  submitDisabled?: boolean;
 }
 
 export function ChatComposer({
@@ -161,7 +163,9 @@ export function ChatComposer({
         variant="accent"
         className={styles.send}
         aria-label={busy ? CHAT_COPY.sending : CHAT_COPY.sendLabel}
-        disabled={locked || (draft.trim() === "" && !hasImage)}
+        disabled={
+          locked || attachment?.submitDisabled === true || (draft.trim() === "" && !hasImage)
+        }
       >
         <ArrowUpIcon />
       </Button>

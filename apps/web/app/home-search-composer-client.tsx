@@ -117,11 +117,19 @@ export function HomeSearchComposer({
   /** Karar 0101: gecerli acik riza var mi (yoksa dosya secilince bilgilendirme sorulur). */
   imageConsent?: boolean;
 }) {
-  const submission = useHomeComposerSubmission({ chatInNewTab, imageChat, imageConsent });
-  const { chatError, staged, sending, stageFile, removeStaged, startInNewTab, startImageMessage } =
-    submission;
   const photoButtonId = useId();
   const inputId = useId();
+  const submission = useHomeComposerSubmission({
+    chatInNewTab,
+    imageChat,
+    imageConsent,
+    // Karar 0307: izin balonu kutudaki bekleyen fotograf onizlemesini isaret eder.
+    consentAnchor: () =>
+      document.getElementById(inputId)?.closest("form")?.querySelector(":scope > div > img") ??
+      null,
+  });
+  const { chatError, staged, sending, stageFile, removeStaged, startInNewTab, startImageMessage } =
+    submission;
   const [linkHint, setLinkHint] = useState(false);
 
   function focusForLink() {
@@ -133,8 +141,11 @@ export function HomeSearchComposer({
     input.setSelectionRange(end, end);
   }
 
-  const attachment: SearchComposerAttachment | null =
-    imageChat && staged
+  // Karar 0307: riza bekleyen fotograf kutuda YALNIZ yerel onizleme olarak durur; gonderilemez
+  // (Gonder izin balonuna odak tasir), carpi fotografi ve balonu kaldirir (kayit yazilmaz).
+  const attachment: SearchComposerAttachment | null = !imageChat
+    ? null
+    : staged
       ? {
           previewUrl: staged.url,
           alt: IMAGE_CHAT_COPY.previewAlt,
@@ -143,7 +154,19 @@ export function HomeSearchComposer({
           onSubmit: (text) => startImageMessage(text, staged),
           pending: sending,
         }
-      : null;
+      : submission.consentPreviewUrl
+        ? {
+            previewUrl: submission.consentPreviewUrl,
+            alt: IMAGE_CHAT_COPY.previewAlt,
+            removeLabel: IMAGE_CHAT_COPY.removeLabel,
+            onRemove: submission.cancelConsent,
+            submitDisabled: true,
+            onSubmit: () => {
+              submission.focusConsent();
+              return false;
+            },
+          }
+        : null;
   const onSubmitText = chatInNewTab ? startInNewTab : undefined;
   const photoIcon = <ImageIcon size={20} />;
 

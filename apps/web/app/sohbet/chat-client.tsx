@@ -183,10 +183,13 @@ export function ChatInteractive({
   const keyboardOpen = useKeyboardViewport();
   const customInputRef = useRef<HTMLInputElement>(null);
   const questionId = useId();
-  const consent = useChatImageConsentGate(imageConsent);
+  const dockRef = useRef<HTMLDivElement>(null);
+  // Karar 0307: izin balonu kutudaki bekleyen fotograf onizlemesini isaret eder.
+  const consent = useChatImageConsentGate(imageConsent, {
+    anchor: () => dockRef.current?.querySelector("form img") ?? null,
+  });
   const toolsBackend = useMemo(() => chatProductBackend(conversationId), [conversationId]);
   const composerInput = useRef<HTMLTextAreaElement>(null);
-  const dockRef = useRef<HTMLDivElement>(null);
   useAutosize(composerInput, draft);
 
   function prepareToolMessage(text: string): boolean {
@@ -495,6 +498,11 @@ export function ChatInteractive({
 
   function submitDraft(event?: FormEvent) {
     event?.preventDefault();
+    // Karar 0307: riza bekleyen fotograf yalniz yerel onizlemedir; gonderilmez, odak balona gider.
+    if (consent.waitingPreviewUrl) {
+      consent.focusPrompt();
+      return;
+    }
     // Ana sayfa kutusuyla AYNI kural: metin ya da fotograf yeterli, ikisi de yoksa hicbir sey olmaz.
     const decision = resolveComposerSubmit({
       text: draft,
@@ -829,9 +837,11 @@ export function ChatInteractive({
             attachment={
               imageEnabled
                 ? {
-                    previewUrl: staged?.url ?? null,
+                    previewUrl: staged?.url ?? consent.waitingPreviewUrl ?? null,
                     onFileSelected: stageFile,
-                    onRemove: removeStaged,
+                    // Bekleyen (rizasiz) fotografin carpisi: fotograf ve balon kalkar, kayit yazilmaz.
+                    onRemove: staged ? removeStaged : consent.cancel,
+                    submitDisabled: !staged && consent.waitingPreviewUrl !== null,
                   }
                 : undefined
             }

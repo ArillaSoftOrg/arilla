@@ -40,6 +40,11 @@ export interface SearchComposerAttachment {
   onSubmit: (text: string) => boolean | Promise<boolean>;
   /** Gonderim suruyor: girdi, kaldirma ve gonder kapali. */
   pending?: boolean;
+  /**
+   * Ek henuz gonderilemez (orn. izin bekleniyor): yalniz gonder dugmesi pasif gorunur ve
+   * tiklanamaz; girdi ve kaldirma acik kalir. Enter yine `onSubmit`e gider (cagiran karar verir).
+   */
+  submitDisabled?: boolean;
 }
 
 /**
@@ -403,7 +408,7 @@ export function SearchComposer({
                 type="submit"
                 variant="accent"
                 aria-label={submitLabel}
-                disabled={attachment?.pending}
+                disabled={attachment?.pending || attachment?.submitDisabled}
                 className={styles.submit}
               >
                 <span className={styles.submitLabel}>{submitLabel}</span>

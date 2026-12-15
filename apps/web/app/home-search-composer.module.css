@@ -206,8 +206,12 @@
   pointer-events: none;
 }
 
+/* Ek önizlemesi sol üstte 64 × 64; kapsayıcı fotoğraf boyunda kalır ki kaldırma çarpısı
+   (kapsayıcıya göre konumlu) doğrudan fotoğrafın sağ üst köşesine otursun. */
 .heroScene .heroContent > form[data-variant="default"] > div:has(> img) {
   grid-area: attachment;
+  justify-self: start;
+  width: max-content;
   margin-block: var(--space-1) var(--space-3);
 }
 
