@@ -43,9 +43,13 @@ export async function ConversationView({
   if (!view) notFound();
 
   const last = view.messages.at(-1);
-  // Yalnızca son mesaj açık soruysa etkileşimli kart gösterilir.
+  // Yalnızca son mesaj açık soruysa etkileşimli kart gösterilir. Karar 0308: aramayla birlikte
+  // sorulan (engellemeyen) soru da son arama mesajında bekler.
   const question =
-    last?.role === "assistant" && last.kind === "clarify" ? view.pendingQuestion : null;
+    last?.role === "assistant" &&
+    (last.kind === "clarify" || (last.kind === "search" && last.question))
+      ? view.pendingQuestion
+      : null;
   const lastUser = [...view.messages].reverse().find((m) => m.role === "user" && m.kind === "text");
 
   // Karar 0233: güncel aramanın turu (son asistan arama mesajından önceki kullanıcı mesajı).
