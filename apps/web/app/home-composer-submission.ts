@@ -26,7 +26,7 @@ export interface HomeComposerSubmissionOptions {
   imageChat: boolean;
   /** Karar 0101: gecerli acik riza zaten var mi. */
   imageConsent?: boolean;
-  /** Karar 0307: izin balonunun isaret edecegi oge (kutudaki bekleyen fotograf onizlemesi). */
+  /** Karar 0309: izin balonunun isaret edecegi oge (kutudaki bekleyen fotograf onizlemesi). */
   consentAnchor?: ConsentAnchor;
 }
 

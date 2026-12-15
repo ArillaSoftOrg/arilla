@@ -1,4 +1,4 @@
-# 0307 - Görsel izni: satır içi şerit yerine fotoğrafa bağlı balon
+# 0309 - Görsel izni: satır içi şerit yerine fotoğrafa bağlı balon
 
 **Durum:** Kabul edildi. Yalnızca sunum değişir; rıza mekanizması, metin ve sürüm aynıdır.
 

@@ -184,7 +184,7 @@ export function ChatInteractive({
   const customInputRef = useRef<HTMLInputElement>(null);
   const questionId = useId();
   const dockRef = useRef<HTMLDivElement>(null);
-  // Karar 0307: izin balonu kutudaki bekleyen fotograf onizlemesini isaret eder.
+  // Karar 0309: izin balonu kutudaki bekleyen fotograf onizlemesini isaret eder.
   const consent = useChatImageConsentGate(imageConsent, {
     anchor: () => dockRef.current?.querySelector("form img") ?? null,
   });
@@ -498,7 +498,7 @@ export function ChatInteractive({
 
   function submitDraft(event?: FormEvent) {
     event?.preventDefault();
-    // Karar 0307: riza bekleyen fotograf yalniz yerel onizlemedir; gonderilmez, odak balona gider.
+    // Karar 0309: riza bekleyen fotograf yalniz yerel onizlemedir; gonderilmez, odak balona gider.
     if (consent.waitingPreviewUrl) {
       consent.focusPrompt();
       return;

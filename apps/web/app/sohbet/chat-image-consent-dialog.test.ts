@@ -18,7 +18,7 @@ import {
 import { CHAT_IMAGE_CONSENT_COPY as COPY } from "./chat-image-consent-copy.ts";
 
 /**
- * Karar 0307: izin, kutudaki fotograf onizlemesine bagli bir konusma balonunda sorulur (karartma
+ * Karar 0309: izin, kutudaki fotograf onizlemesine bagli bir konusma balonunda sorulur (karartma
  * yok, sayfa kaymaz); telefonda ya da sigmazsa alt panel. Odak basliga gider, Esc / Vazgec = ret,
  * kayit yazilirken kapatilamaz, kapaninca odak geri doner. Riza verilmeden dosya iletilmez.
  */

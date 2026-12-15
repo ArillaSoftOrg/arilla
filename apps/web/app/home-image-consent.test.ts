@@ -18,7 +18,7 @@ import { HomeSearchComposer } from "./home-search-composer-client.tsx";
 import { CHAT_IMAGE_CONSENT_COPY as COPY } from "./sohbet/chat-image-consent-copy.ts";
 
 /**
- * Karar 0307, ana sayfa kutusu: riza bekleyen fotograf kutunun sol ustunde YALNIZ yerel onizleme
+ * Karar 0309, ana sayfa kutusu: riza bekleyen fotograf kutunun sol ustunde YALNIZ yerel onizleme
  * olarak durur ve gonderilemez; izin balonu ona baglidir. Carpi ya da Vazgec fotografi ve balonu
  * kaldirir (kayit yazilmaz). Izin verilince balon kapanir, fotograf kutuda kalir.
  */

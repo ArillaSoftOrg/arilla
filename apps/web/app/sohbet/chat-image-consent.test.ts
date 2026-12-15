@@ -19,7 +19,7 @@ const render = (props: { pending?: boolean; error?: boolean } = {}) =>
     }),
   );
 
-describe("fotoğraf izni penceresi (karar 0101, 0105, 0307)", () => {
+describe("fotoğraf izni penceresi (karar 0101, 0105, 0309)", () => {
   it("onay kutusu yok, önceden işaretli hiçbir şey yok; kabul ve ret ayrı düğmeler", () => {
     const html = render();
     expect(html).not.toContain('type="checkbox"');
@@ -55,7 +55,7 @@ describe("fotoğraf izni penceresi (karar 0101, 0105, 0307)", () => {
     expect(all).not.toMatch(/satın al|dupe|ucuz/i);
   });
 
-  it("bağlı balon (karar 0307): modal değil, karartma yok; başlık/metinle etiketli, gizlilik bağlantıları var", () => {
+  it("bağlı balon (karar 0309): modal değil, karartma yok; başlık/metinle etiketli, gizlilik bağlantıları var", () => {
     const html = renderToStaticMarkup(
       createElement(ChatImageConsentPrompt, {
         open: true,
@@ -79,7 +79,7 @@ describe("fotoğraf izni penceresi (karar 0101, 0105, 0307)", () => {
     expect(html).not.toMatch(/<button[^>]*autofocus/i);
   });
 
-  it("başlık ve izin metni aynen korunur; özet yalnızca cümle gruplarına bölünür (karar 0307)", () => {
+  it("başlık ve izin metni aynen korunur; özet yalnızca cümle gruplarına bölünür (karar 0309)", () => {
     expect(COPY.title).toBe("Fotoğrafı eklemek için iznin gerekiyor");
     const groups = consentSummaryGroups(COPY.summary);
     expect(groups.length).toBeGreaterThan(1);

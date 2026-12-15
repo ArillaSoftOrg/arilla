@@ -1032,12 +1032,12 @@ sabit metinlerdir.
 | --- | --- |
 | `chat.stage_searching` | Sonuçları getiriyorum… |
 
-## Sohbette fotoğraf izni (karar 0101, 0105, 0307)
+## Sohbette fotoğraf izni (karar 0101, 0105, 0309)
 
 Kaynak: `apps/web/app/sohbet/chat-image-consent-copy.ts`. Metin değişince `CHAT_IMAGE_CONSENT_VERSION` artar.
 Yalnızca kodun gerçekte yaptığı şeyler yazılır; hukuk onayı bekleyen beyanlar (model eğitimi, sağlayıcı
 saklama süresi, aktarım dayanağı) yazılmaz. Kutudaki fotoğraf önizlemesine bağlı balon; telefonda kompakt
-alt panel (karar 0307; metin ve sürüm 0105 ile aynı). Özet cümle gruplarına bölünerek (karakteri
+alt panel (karar 0309; metin ve sürüm 0105 ile aynı). Özet cümle gruplarına bölünerek (karakteri
 değişmeden) gösterilir.
 
 | Anahtar | Metin |

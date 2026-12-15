@@ -18,7 +18,7 @@ import { CHAT_IMAGE_CONSENT_COPY as COPY } from "./chat-image-consent-copy.ts";
 /**
  * Ozet metni okunabilir gruplara boler; metin DEGISMEZ (gruplar tek boslukla birlestirilince
  * `text`in kendisidir). Gruplar cumle sinirindan ayrilir: once islem ve aktarim (ilk iki cumle),
- * sonra her biri ayri paragraf (saklama, uyari). Karar 0307: yalnizca sunum.
+ * sonra her biri ayri paragraf (saklama, uyari). Karar 0309: yalnizca sunum.
  */
 export function consentSummaryGroups(text: string): string[] {
   const sentences = text.split(/(?<=\.)\s+/).filter((sentence) => sentence.length > 0);
@@ -103,7 +103,7 @@ function headerTextObstacles(): ConsentObstacle[] {
 }
 
 /**
- * Fotograf eklerken kisa bilgilendirme + ACIK riza (karar 0101, 0105, 0307). Secilen fotografin
+ * Fotograf eklerken kisa bilgilendirme + ACIK riza (karar 0101, 0105, 0309). Secilen fotografin
  * kutudaki kucuk onizlemesine bagli bir konusma balonu: fotografin ustunde acilir, ok ucu
  * fotografi gosterir; arka plan karartilmaz, sayfa yerlesimi kaymaz (sabit konumlu, govdeye
  * tasinir). Telefonda ya da balon sigmazsa kompakt alt panel. Acilista odak basliga gider
@@ -328,7 +328,7 @@ function ConsentPopover({
  * Riza varsa dosya dogrudan gecer (onizleme / gonder). Kabul -> kayit -> dosya gecer;
  * ret/Esc/kaldir -> dosya atilir. Sunucu eylemleri rizayi ayrica denetler; burasi yalnizca
  * bilgilendirme ve karar anidir. Bekleyen fotografin yerel onizlemesi (`waitingPreviewUrl`)
- * kutuda gosterilebilir; o sirada gonderim cagiran tarafta engellenir (karar 0307).
+ * kutuda gosterilebilir; o sirada gonderim cagiran tarafta engellenir (karar 0309).
  */
 export function useChatImageConsentGate(
   initiallyGranted: boolean,

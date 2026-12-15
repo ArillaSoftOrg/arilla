@@ -123,7 +123,7 @@ export function HomeSearchComposer({
     chatInNewTab,
     imageChat,
     imageConsent,
-    // Karar 0307: izin balonu kutudaki bekleyen fotograf onizlemesini isaret eder.
+    // Karar 0309: izin balonu kutudaki bekleyen fotograf onizlemesini isaret eder.
     consentAnchor: () =>
       document.getElementById(inputId)?.closest("form")?.querySelector(":scope > div > img") ??
       null,
@@ -141,7 +141,7 @@ export function HomeSearchComposer({
     input.setSelectionRange(end, end);
   }
 
-  // Karar 0307: riza bekleyen fotograf kutuda YALNIZ yerel onizleme olarak durur; gonderilemez
+  // Karar 0309: riza bekleyen fotograf kutuda YALNIZ yerel onizleme olarak durur; gonderilemez
   // (Gonder izin balonuna odak tasir), carpi fotografi ve balonu kaldirir (kayit yazilmaz).
   const attachment: SearchComposerAttachment | null = !imageChat
     ? null
