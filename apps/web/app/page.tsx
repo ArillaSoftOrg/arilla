@@ -1,4 +1,3 @@
-import { randomInt } from "node:crypto";
 import {
   canAccessProduct,
   getPublicTrends,
@@ -11,7 +10,7 @@ import {
 } from "@arilla/core";
 import { loginPathWithNext } from "@arilla/core/auth-redirect";
 import { getDatabase } from "@arilla/db";
-import { Container, EmptyState, Section } from "@arilla/ui";
+import { ChevronDownIcon, Container, EmptyState, Section } from "@arilla/ui";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { parseChatUnavailable } from "./chat-unavailable.ts";
@@ -19,13 +18,6 @@ import { COMING_SOON_COPY } from "./coming-soon-copy.ts";
 import { ComingSoonLanding } from "./coming-soon-landing.tsx";
 import { toDiscoveryItems } from "./discovery-adapter.ts";
 import styles from "./home.module.css";
-import {
-  DEFAULT_HOME_CATEGORY,
-  HERO_IMAGE_SIZES,
-  heroSrcSet,
-  homeCategoryOption,
-  selectHomeCategoryImages,
-} from "./home-category-config.ts";
 import {
   type HomeSearchParams,
   homeConversationHref,
@@ -230,35 +222,15 @@ export default async function HomePage({
     imageChat && user !== null && (await hasChatImageConsent(getDatabase(), user.id));
   const [items, homeTrends] = await Promise.all([loadHomeDiscoverFeed(), loadHomeTrends()]);
   const discoveryItems = toDiscoveryItems(items);
-  const imageVariantSeed = randomInt(0, 0x1_0000_0000);
-  const initialImages = selectHomeCategoryImages(
-    homeCategoryOption(DEFAULT_HOME_CATEGORY),
-    imageVariantSeed,
-  );
 
+  // Hero sade, düz zeminli: üst çubuk fotoğraf üstü bindirme kipine geçmez, diğer sayfalardaki
+  // standart görünümünü kullanır (bileşen değişmez, yalnızca kip seçimi).
   return (
     <PublicSiteShell
       links={homeSectionLinks("#kesfet")}
       footerClassName={styles.homeFooter}
-      headerAppearance="mobileHeroOverlay"
       fullBleed
     >
-      <link
-        rel="preload"
-        as="image"
-        href={initialImages.mobile}
-        media="(max-width: 639.98px)"
-        fetchPriority="high"
-      />
-      <link
-        rel="preload"
-        as="image"
-        href={initialImages.desktop}
-        imageSrcSet={heroSrcSet(initialImages.desktop)}
-        imageSizes={HERO_IMAGE_SIZES}
-        media="(min-width: 640px)"
-        fetchPriority="high"
-      />
       <div className={styles.page}>
         <Section spacing="none" aria-labelledby="anasayfa-baslik" className={styles.hero}>
           <HomeSearchComposer
@@ -267,10 +239,17 @@ export default async function HomePage({
             imageChat={imageChat}
             imageEntryAvailable={imageEntryAvailable}
             imageConsent={imageConsent}
-            imageVariantSeed={imageVariantSeed}
             searchClassName={styles.searchScreen}
             notice={parseChatUnavailable(params)}
           />
+          {/* Hero tam ekrandır; alt ortadaki ipucu ilk alt bölüme (Trendler, yoksa Keşfet) götürür. */}
+          <a
+            href={homeTrends.length > 0 ? "#trendler" : "#kesfet"}
+            className={styles.scrollCue}
+            aria-label={HOME_COPY.heroScrollCue}
+          >
+            <ChevronDownIcon size={22} />
+          </a>
         </Section>
 
         {homeTrends.length > 0 ? (

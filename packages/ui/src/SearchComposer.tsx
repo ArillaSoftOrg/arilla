@@ -147,6 +147,12 @@ export interface SearchComposerProps {
    */
   leadingAction?: { label: string; onClick: () => void; disabled?: boolean; icon?: ReactNode };
   /**
+   * Istege bagli ek eylem dugmeleri (orn. ana sayfada "Ürün bağlantısı ekle"): kontrol satirinda,
+   * fotograf eyleminden ONCE cizilir; boylece gorsel ve Tab sirasi ayni kalir. Verilmezse cikti
+   * birebir ayni (diger kutular etkilenmez).
+   */
+  secondaryActions?: ReactNode;
+  /**
    * false: durum/hata metni gorunur ama canli bolge olarak duyurulmaz (ayni
    * metni duyuran baska bir kutu sayfadaysa cift duyuru olmasin). Varsayilan true.
    */
@@ -194,6 +200,7 @@ export function SearchComposer({
   inputId,
   photoButtonId,
   leadingAction,
+  secondaryActions,
   announce = true,
 }: SearchComposerProps) {
   const formRef = useRef<HTMLFormElement>(null);
@@ -360,6 +367,7 @@ export function SearchComposer({
             />
             {/* Alt satir: ek solda, gonder sagda (fotograf kapaliyken de sagda kalir). */}
             <div className={styles.actions}>
+              {secondaryActions}
               {leadingAction ? (
                 <Button
                   id={photoButtonId}

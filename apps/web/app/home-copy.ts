@@ -6,8 +6,24 @@ export const HOME_COPY = {
   betaLabel: "Beta", // home.beta_label
   heroTitleLead: "Doğru seçeneği", // home.hero_title_lead
   heroTitleAccent: "birlikte bulalım.", // home.hero_title_accent
-  // Ana sayfa hero başlığı: "[Kategori] için ne arıyorsun?" (kategori açılır liste, başlığın içinde).
-  heroTitleSuffix: "için ne arıyorsun?", // home.hero_title_suffix
+  // Ana sayfa hero başlığı: sabit, kategoriden bağımsız.
+  heroTitle: "Bugün ne arıyorsun?", // home.hero_title
+  // Hero kapsül kutusunun yer tutucusu (hızlı arama kutusu `searchPlaceholder`ı kullanmaya devam eder).
+  heroPlaceholder: "Ne aradığını anlat veya bağlantı yapıştır…", // home.hero_placeholder
+  // Bağlantı düğmesine basılınca boş kutuda gösterilen yer tutucu.
+  heroLinkPlaceholder: "Ürün bağlantısını buraya yapıştır…", // home.hero_link_placeholder
+  // Kapsül kutudaki ikon düğmelerinin erişilebilir adı ve ipucu metni.
+  heroLinkLabel: "Ürün bağlantısı ekle", // home.hero_link_label
+  heroImageLabel: "Görselle ara", // home.hero_image_label
+  // Başlığın altındaki değer önerisi.
+  heroTagline: "Yapay zekâ destekli alışveriş asistanın.", // home.hero_tagline
+  // Kutunun altındaki yetenek göstergeleri (bilgi amaçlı; tıklanmaz).
+  heroCapabilitiesLabel: "ManiCepte ile yapabileceklerin", // home.hero_capabilities_label
+  heroCapabilityDiscover: "Ürün keşfet", // home.hero_capability_discover
+  heroCapabilityCompare: "Karşılaştır", // home.hero_capability_compare
+  heroCapabilityAlternatives: "Alternatiflerini bul", // home.hero_capability_alternatives
+  // Hero alt ortasındaki aşağı ok bağlantısının erişilebilir adı.
+  heroScrollCue: "Aşağıdaki içeriğe geç", // home.hero_scroll_cue
   // Hero'da cizilmez; alt bilgi aciklamasi olarak kullanilir.
   heroSubtitle: "Bir ürün bul, aynısını veya benzerini farklı mağazalarda karşılaştır.", // home.tagline
   // Kullanicinin gercek son aramalari; gecmis yoksa bolum hic cizilmez.
