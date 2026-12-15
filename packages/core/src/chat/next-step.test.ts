@@ -5,7 +5,7 @@ import { buildLedger } from "../clarification/ledger.ts";
 import type { FacetProfileView } from "../clarification/policy.ts";
 import type { ClarifyQuestion, ModelTurn } from "./contract.ts";
 import type { InterpretRequest } from "./interpreter.ts";
-import { clarifyV2Mode, decideNextStep } from "./next-step.ts";
+import { clarifyV2Mode, decideNextStep, softAsk } from "./next-step.ts";
 
 const profile: FacetProfileView = {
   productCount: 50_000,
@@ -328,5 +328,54 @@ describe("no per-category logic in the decision code (decision 0283)", () => {
         .join("\n");
       expect(banned.test(code), file).toBe(false);
     }
+  });
+});
+
+describe("softAsk (decision 0308)", () => {
+  const ask = (q: ClarifyQuestion) =>
+    ({
+      ask: true,
+      source: "facet",
+      facet: "use_case",
+      turn: { action: "clarify", message: q.title, question: q },
+      value: 0.5,
+      friction: 0.1,
+    }) as const;
+  const q = question("use_case", "Oyun", "Film");
+  const clarifyTurn = { action: "clarify", message: "Soru", question: q } as ModelTurn;
+
+  it("arama yapilabilirse soru engellemez: tur aramaya doner, soru bekler", () => {
+    const soft = softAsk(ask(q), clarifyTurn, request("televizyon"));
+    expect(soft?.turn.action).toBe("search");
+    expect(soft?.question.id).toBe("use_case");
+  });
+  it("modelin kritik dedigi soru, seceneksiz soru, gorsel ve secenek cevabi engelleyici kalir", () => {
+    const critical = { ...q, importance: 0.95 };
+    expect(softAsk(ask(critical), clarifyTurn, request("televizyon"))).toBeNull();
+    expect(softAsk(ask({ ...q, options: [] }), clarifyTurn, request("televizyon"))).toBeNull();
+    expect(
+      softAsk(
+        ask(q),
+        clarifyTurn,
+        request("televizyon", { input: { kind: "skip", questionId: "x" } }),
+      ),
+    ).toBeNull();
+  });
+  it("yonlendirici sorusu ve soru sorulmayan adim yumusatilmaz", () => {
+    expect(
+      softAsk({ ...ask(q), source: "director" }, clarifyTurn, request("televizyon")),
+    ).toBeNull();
+    expect(
+      softAsk(
+        { ask: false, reason: "no_candidate", turn: clarifyTurn },
+        clarifyTurn,
+        request("tv"),
+      ),
+    ).toBeNull();
+  });
+  it("modelin kendi arama turu korunur (niyet ve mesaj)", () => {
+    const model = search("robot supurge");
+    const soft = softAsk(ask(q), model, request("robot supurge"));
+    expect(soft?.turn).toEqual(model);
   });
 });

@@ -301,12 +301,15 @@ async function advisorSetup({
   turnId,
   items,
   query,
+  budget,
   start,
 }: {
   conversationId: string;
   turnId: string;
   items: ResultItems;
   query: string;
+  /** Arama niyetindeki açık bütçe (TL): danışmanın hesaplanan iddiaları kullanır. */
+  budget: { minTry: number | null; maxTry: number | null } | null;
   start: boolean;
 }): Promise<AdvisorSetup | null> {
   const user = await verifySession().catch(() => null);
@@ -339,6 +342,7 @@ async function advisorSetup({
         query,
         items: advisorItems,
         freeText: true,
+        budget,
       }).catch(() => null);
       if (plan?.run) {
         started = true;
@@ -353,6 +357,7 @@ async function advisorSetup({
             items: advisorItems,
             freeText: true,
             plan,
+            budget,
           }).catch((error) =>
             console.error(
               "[sohbet] advisor failed",
@@ -524,6 +529,7 @@ export async function ChatResults({
           turnId,
           items: primary.items,
           query: userQuery ?? intentSearchText(intent),
+          budget: { minTry: intent.priceMin, maxTry: intent.priceMax },
           start: followUpTarget !== null && !archived && sort === "secilen",
         })
       : null;

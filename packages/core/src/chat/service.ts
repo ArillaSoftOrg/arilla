@@ -114,6 +114,12 @@ import {
 } from "./contract.ts";
 import { validateChatFeedback } from "./feedback.ts";
 import {
+  guidanceApplies,
+  isChatGuidanceEnabled,
+  parseStoredGuidance,
+  validateGuidance,
+} from "./guidance/guidance.ts";
+import {
   CHAT_ATTACHMENTS_PER_CONVERSATION,
   decideContextImage,
   type ImageContextDecision,
@@ -138,7 +144,7 @@ import {
 import { type ChatLinkPayload, parseChatLinkPayload } from "./link.ts";
 import { planLinkTurn } from "./link-turn.ts";
 import { recordTurnMetric, stageMsFromTimings, tokenTotals } from "./metrics.ts";
-import { type DirectorAsk, decideNextStep, nextStepLog } from "./next-step.ts";
+import { type DirectorAsk, decideNextStep, nextStepLog, softAsk } from "./next-step.ts";
 import {
   asksExternalInfo,
   directTurn,
@@ -204,6 +210,8 @@ export type ChatMessageView =
       kind: "clarify";
       content: string;
       question: ClarifyQuestion | null;
+      /** Karar 0308: dogrulanmis genel rehber parcalari (eski kayitlarda yok). */
+      guidance?: string[];
       /** Karar 0091: bu turda modelin urettigi gorsel ozeti (hangi eke ait oldugu ile). */
       imageSummary?: StoredImageSummary | null;
     }
@@ -219,12 +227,16 @@ export type ChatMessageView =
       helpful: boolean | null;
       /** Karar 0202: degerlendirme metnine verilen AYRI oy; `null`/yok = oy yok (ya da tablo yok). */
       explanationHelpful?: boolean | null;
+      /** Karar 0308: aramayla birlikte sorulan, engellemeyen netlestirme sorusu (eski kayitlarda yok). */
+      question?: ClarifyQuestion;
       /** Karar 0090: link mesajinin yuku (`payload.link`); yalnizca link `notice`larinda. */
       link?: ChatLinkPayload;
       /** Karar 0211: sonuc cevabi (`notice`) hangi sekmenin siralamasindaki urunlere gore yazildi. */
       answerTab?: ChatViewTab;
       /** Karar 0270: dogrulanan cevabin dayandigi urunler (yalniz `notice`; eski cevaplarda yok). */
       answerRefs?: AnswerReferences;
+      /** Karar 0308: dogrulanmis genel rehber parcalari (eski kayitlarda yok). */
+      guidance?: string[];
       imageSummary?: StoredImageSummary | null;
     };
 
@@ -269,6 +281,11 @@ function sourceOf(payload: Record<string, unknown> | null): "model" | "fallback"
   return source === "model" || source === "fallback" ? source : null;
 }
 
+function guidanceOf(payload: Record<string, unknown> | null): { guidance?: string[] } {
+  const guidance = parseStoredGuidance(payload?.guidance);
+  return guidance ? { guidance } : {};
+}
+
 /** Paylasim gorunumu (`share.ts`) ayni cevirimi kullanir; oy ve sahiplik bilgisi orada atilir. */
 export function toView(
   row: typeof chatMessage.$inferSelect,
@@ -298,6 +315,7 @@ export function toView(
       kind: "clarify",
       content: row.content,
       question: parseClarifyQuestion(payload?.question),
+      ...guidanceOf(payload),
       ...withSummary(payload),
     };
   }
@@ -317,6 +335,10 @@ export function toView(
     ...(answerRefs ? { answerRefs } : {}),
     ...(row.kind === "notice" && parseViewTab(payload?.answerTab)
       ? { answerTab: parseViewTab(payload?.answerTab) as ChatViewTab }
+      : {}),
+    ...guidanceOf(payload),
+    ...(row.kind === "search" && parseClarifyQuestion(payload?.question)
+      ? { question: parseClarifyQuestion(payload?.question) as ClarifyQuestion }
       : {}),
     ...withSummary(payload),
   };
@@ -1413,6 +1435,43 @@ async function answerSnapshot(
 }
 
 /** Atiflari model turune, checkpoint yazilmadan ONCE ekler; yalniz dogrulanan cevaba. */
+/**
+ * Karar 0308: modelin ham rehber parcalarini sunucu bagimsiz denetler. Gosterilen urun basliklari
+ * (kayitli tur sonucundan) yapisal ortusme icin kullanilir; reddedilenlerin yalniz nedeni loglanir.
+ */
+async function resolveGuidance(
+  db: Database,
+  outcome: InterpretationOutcome,
+  conversationId: string,
+  view: ConversationView,
+  tab: ChatViewTab,
+  research: object | null,
+  comparing: boolean,
+): Promise<string[]> {
+  if (outcome.kind !== "turn" || !outcome.guidance?.length) return [];
+  if (
+    !guidanceApplies({
+      kind: outcome.kind,
+      fallbackReason: outcome.fallbackReason,
+      action: outcome.turn.action,
+      research: research !== null,
+      comparing,
+    })
+  ) {
+    return [];
+  }
+  let shownTitles: string[] = [];
+  try {
+    const seen = view.currentIntent ? await answerSnapshot(db, conversationId, view, tab) : null;
+    if (seen) shownTitles = factsFromSnapshot(seen).facts.map((fact) => fact.title);
+  } catch {
+    shownTitles = [];
+  }
+  const { segments, rejected } = validateGuidance(outcome.guidance, { shownTitles });
+  if (rejected.length > 0) console.info("[sohbet] guidance dropped", rejected.join(","));
+  return segments;
+}
+
 function withAnswerReferences(
   outcome: InterpretationOutcome,
   references: AnswerReferences | null,
@@ -1694,7 +1753,7 @@ async function runPendingTurn(
       return { status: "idle" };
     }
     // Yedek yol icin "baska ana alan" sinyali: mevcut merkezi sozluk (karar 0133), yeni sozluk yok.
-    const requestWithoutFacts: InterpretRequest = lexicon
+    const requestBase: InterpretRequest = lexicon
       ? {
           ...maybeRequest,
           categoryOf: (text) => {
@@ -1703,6 +1762,10 @@ async function runPendingTurn(
           },
         }
       : maybeRequest;
+    // Karar 0308: genel rehber ayni model cagrisinda istenir (ek cagri yok); yalniz bayrak + izinli kullanici.
+    const requestWithoutFacts: InterpretRequest = isChatGuidanceEnabled(input.userId)
+      ? { ...requestBase, guidance: true }
+      : requestBase;
     // Karar 0203: sonuc cevabi pilotu. Yalniz bayrak + izinli kullanici + mevcut niyet + sonuc sorusu
     // gibi bir mesaj varsa katalogdan en cok 8 urun gercegi okunur (aksi halde ek sorgu YOK).
     // Karar 0211: gercekler kullanicinin mesaji gonderdigi andaki AKTIF sekmenin siralamasiyla
@@ -1904,6 +1967,9 @@ async function runPendingTurn(
     // arastirirsa sorular ve kosullar hazirdir. Model cagrisi hatasinda eski yol surer.
     let research: { question: string; floor: "full" | null; directive: Directive | null } | null =
       null;
+    let guidanceSegments: string[] = [];
+    // Karar 0308: rehber acikken engellemeyen (arama ile birlikte bekleyen) soru.
+    let softQuestion: ClarifyQuestion | null = null;
     let researchAsk: {
       message: string;
       question: ClarifyQuestion | null;
@@ -1985,8 +2051,14 @@ async function runPendingTurn(
               question: directorAsk.question,
               intent: directorAsk.intent,
             };
-          } else if (step.turn !== turn) {
-            outcome = { ...outcome, turn: step.turn, source: "fallback" };
+          } else {
+            const soft = isChatGuidanceEnabled(input.userId) ? softAsk(step, turn, request) : null;
+            if (soft) {
+              outcome = { ...outcome, turn: soft.turn, source: "fallback" };
+              softQuestion = soft.question;
+            } else if (step.turn !== turn) {
+              outcome = { ...outcome, turn: step.turn, source: "fallback" };
+            }
           }
         }
       } catch (error) {
@@ -2052,6 +2124,16 @@ async function runPendingTurn(
           ...research,
         }).catch(() => console.error("[sohbet] research queue failed"));
       }
+      // Karar 0308: rehber, yalniz kaydedildikten sonra gorunur; once sunucu bagimsiz denetler.
+      guidanceSegments = await resolveGuidance(
+        db,
+        outcome,
+        claimed.id,
+        view,
+        answerTab,
+        research,
+        (comparing?.length ?? 0) >= 2,
+      );
       const result = await persistTurn();
       if (turnLease) {
         // Arastirma ve soru turunda urun on hesabi yok: gecici sonuc gosterilmez.
@@ -2288,7 +2370,12 @@ async function runPendingTurn(
               role: "assistant",
               kind: "clarify",
               content: turn.message,
-              payload: { question: turn.question, source, ...summaryPayload },
+              payload: {
+                question: turn.question,
+                source,
+                ...(guidanceSegments.length > 0 ? { guidance: guidanceSegments } : {}),
+                ...summaryPayload,
+              },
             });
             await tx
               .update(conversation)
@@ -2340,6 +2427,8 @@ async function runPendingTurn(
               intent: merged,
               source,
               fallbackReason: outcome.fallbackReason,
+              ...(softQuestion ? { question: softQuestion } : {}),
+              ...(guidanceSegments.length > 0 ? { guidance: guidanceSegments } : {}),
               ...summaryPayload,
             },
           });
@@ -2347,7 +2436,7 @@ async function runPendingTurn(
             .update(conversation)
             .set({
               currentSearchIntent: merged as unknown as Record<string, unknown>,
-              pendingQuestion: null,
+              pendingQuestion: softQuestion as unknown as Record<string, unknown> | null,
               messageCount: seq,
               processingUntil: null,
               lastMessageAt: sql`now()`,

@@ -56,3 +56,9 @@ Kategori başına "modern / eski ürün" listesi; ikincil türleri katalogdan d�
 sağlayan ~1,8 bin ürün vardı, sıkı dal ise sıralamasız 1000 aday alıyordu (yedi gerçek 55 inç televizyon dışarıda
 kaldı; yerel CI kataloğu küçük olduğu için pencere hiç dolmuyordu). Taze baş isim havuzu (kalite sıralı) niteleyici
 slotlarla süzülüp EK aday olur; sıkı dal aynen kalır, havuz yok/bayatsa davranış değişmez. `SEARCH_HEAD_POOL=on` gerekir.
+
+8. Ekran ölçüsü model hattı değildir. Sohbet yedek hattı sayı içeren her sorguda ("55") model doğrulamasına girer ve
+sağlayıcı sırasını kendi skor kovalarıyla yeniden dizer; sürüm eki cezası ("Ultra Hd") gerçek televizyonları 0,94'e
+düşürüp aynı ölçüdeki parçaların (1,00) altına itiyordu (üretimde ölçüldü: SQL sırası 1. ve 6., sohbet çıktısı 86. ve 90.).
+Ekran birimiyle yazılan sayı artık `size` belirteci; ceza yalnız sorguda model hattı varsa uygulanır ("iphone 17").
+Kapı tabanı: `fan-laptop` üst 10'unda bir dizüstü yerine bir laptop soğutucu girdi (etiketi insan doğrulamasına bağlı).

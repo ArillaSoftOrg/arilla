@@ -69,10 +69,17 @@ export interface ShownStats {
   maxPriceTry: number | null;
 }
 
+/** Kullanıcının açık bütçe koşulu (TL; arama niyetinden, sunucu verisi): hesaplanan iddialar bunu kullanır. */
+export interface UserBudget {
+  minTry: number | null;
+  maxTry: number | null;
+}
+
 export interface EvidenceContext {
   items: ProductEvidence[];
   tier: EvidenceTier;
   shown?: ShownStats;
+  budget?: UserBudget;
 }
 
 export interface Enrichment {

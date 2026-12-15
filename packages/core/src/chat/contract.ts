@@ -424,7 +424,9 @@ export function parseSuggestedQuestion(raw: unknown): SuggestedQuestion | null |
 export function parseModelTurn(raw: unknown): ParsedModelTurn {
   if (!isRecord(raw)) return { ok: false, reason: "not_object" };
   // Model hicbir alanda baglanti uretemez: butun cikti reddedilir (yedek arama calisir).
-  if (URL_RE.test(JSON.stringify(raw))) return { ok: false, reason: "bad_message" };
+  // Karar 0308: `guidance` kendi dogrulayicisindan gecer (baglanti iceren parca yalniz dusurulur).
+  const { guidance: _guidance, ...withoutGuidance } = raw;
+  if (URL_RE.test(JSON.stringify(withoutGuidance))) return { ok: false, reason: "bad_message" };
   const message = stripTransitionPhrases(cleanText(raw.message, CHAT_LIMITS.message));
   // Gecersiz/bos ozet turu reddetmez: ozet yalnizca atilir (takipte gorsel yeniden eklenir).
   const summary = cleanImageSummary(raw.image_summary);

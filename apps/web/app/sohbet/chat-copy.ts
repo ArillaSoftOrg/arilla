@@ -11,6 +11,7 @@ export const CHAT_COPY = {
   userLabel: "Sen",
   attachedPhotoAlt: "Gönderdiğin fotoğraf",
   assistantLabel: "Asistan",
+  guidanceLabel: "Genel bilgi",
   composerLabel: "Mesajın",
   composerPlaceholder: "Ne aradığını yaz ya da bir ayrıntı ekle",
   attachLabel: "Fotoğraf ekle",

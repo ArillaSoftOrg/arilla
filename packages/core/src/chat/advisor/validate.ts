@@ -16,6 +16,20 @@
  */
 import { cleanText } from "../contract.ts";
 import {
+  assembledFact,
+  buildClaims,
+  type ClaimHelpers,
+  composeReason,
+  hasAnchoredClaim,
+} from "./claims.ts";
+import {
+  type AdvisorClaimView,
+  CLAIM_KINDS,
+  CLAIM_TEXT_MAX,
+  CLAIMS_PER_PICK,
+  COMPUTE_OPS,
+} from "./claims-contract.ts";
+import {
   type EvidenceContext,
   type EvidenceTier,
   evidenceText,
@@ -61,6 +75,8 @@ export interface AdvisorPickView {
   reason: string;
   caveat: string | null;
   refs: string[];
+  /** Tür etiketli doğrulanmış iddialar (karar 0307); eski kayıtlarda yoktur, `reason` metni geçerlidir. */
+  claims?: AdvisorClaimView[];
 }
 
 /** Kullanıcıya giden, doğrulanmış değerlendirme. */
@@ -242,6 +258,15 @@ function parseEvidence(
 const COMPARATIVE_RE =
   /(?<![\p{L}\d])(?:k[ıi]yasla\p{L}*|g[öo]re|di[ğg]er\p{L}*|aksine|oranla\p{L}*|fark\p{L}*|yerine)(?![\p{L}\d])/iu;
 
+/** Kanıt gerektirmeyen metin denetimi: yasak sözcük, büyük harf, iç kimlik, bağlantı/işaretleme. */
+function basicProblem(text: string): string | null {
+  if (UI_BANNED_RE.test(text)) return "banned_word";
+  if (allCaps(text)) return "all_caps";
+  if (/\bp\d{1,2}\b/i.test(text)) return "internal_id_in_text";
+  if (/https?:\/\/|<[a-z]/i.test(text)) return "markup_or_link";
+  return null;
+}
+
 /** Ürüne özgü bir cümle için ortak denetim; sorun varsa kısa kod, yoksa `null`. */
 function claimProblem(
   text: string,
@@ -249,10 +274,8 @@ function claimProblem(
   extraNumbers: readonly string[] = [],
   comparativeNumbers: readonly string[] = [],
 ): string | null {
-  if (UI_BANNED_RE.test(text)) return "banned_word";
-  if (allCaps(text)) return "all_caps";
-  if (/\bp\d{1,2}\b/i.test(text)) return "internal_id_in_text";
-  if (/https?:\/\/|<[a-z]/i.test(text)) return "markup_or_link";
+  const basic = basicProblem(text);
+  if (basic) return basic;
   if (refs.length === 0) return "no_evidence";
   const quoted = quotedText(refs);
   // Karşılaştırma cümlesi ("diğer 1TB modellere göre") başka adayın başlık/özellik rakamına değinebilir.
@@ -377,6 +400,17 @@ function cleanFollowUps(value: unknown, rejected: string[]): string[] {
   return out;
 }
 
+const claimHelpers: ClaimHelpers = {
+  fold,
+  numbersIn,
+  riskTerms,
+  basicProblem,
+  claimProblem,
+  maskIds,
+  humanizeIds,
+  parseEvidence,
+};
+
 export function validateAdvisor(
   raw: unknown,
   context: EvidenceContext,
@@ -466,21 +500,51 @@ export function validateAdvisor(
       }
       const { refs, problems } = parseEvidence(entry.evidence, context, item.id);
       const own = refs.filter((r) => r.item === item.id);
-      const reasonRaw = cleanText(entry.reason, ADVISOR_REASON_MAX);
-      const reason = reasonRaw ? maskIds(reasonRaw) : null;
-      if (!reason || own.length === 0) {
-        rejected.push(problems[0] ?? "pick_reason_missing");
-        continue;
-      }
-      const problem = claimProblem(reason, own, [...priceDiffs, ...otherPrices], titleNumbers);
-      if (problem) {
-        rejected.push(`pick:${problem}`);
-        continue;
+      // Karar 0307: tür etiketli iddialar. Her iddia ayrı doğrulanır; geçersiz biri yalnız kendini düşürür.
+      let claimsView: AdvisorClaimView[] | undefined;
+      let reasonRaw: string | null;
+      let reason: string | null;
+      let claimRefs: string[] = [];
+      if (Array.isArray(entry.claims)) {
+        const built = buildClaims(entry.claims, item, {
+          context,
+          query: options.query ?? "",
+          extraNumbers: [...priceDiffs, ...otherPrices],
+          comparativeNumbers: titleNumbers,
+          helpers: claimHelpers,
+        });
+        rejected.push(...built.rejected);
+        let claims = built.claims;
+        if (!hasAnchoredClaim(claims)) {
+          // Doğrulanmış karar kanıtı varsa seçim kaybolmaz: olgu o alıntıdan sunucuda kurulur.
+          const fallback = assembledFact(own, item, fold);
+          if (fallback) claims = [fallback, ...claims];
+        }
+        if (!hasAnchoredClaim(claims)) {
+          rejected.push(problems[0] ?? "pick_no_anchored_claim");
+          continue;
+        }
+        claimsView = claims;
+        claimRefs = claims.flatMap((claim) => claim.refs);
+        reasonRaw = composeReason(claims);
+        reason = reasonRaw;
+      } else {
+        reasonRaw = cleanText(entry.reason, ADVISOR_REASON_MAX);
+        reason = reasonRaw ? maskIds(reasonRaw) : null;
+        if (!reason || own.length === 0) {
+          rejected.push(problems[0] ?? "pick_reason_missing");
+          continue;
+        }
+        const problem = claimProblem(reason, own, [...priceDiffs, ...otherPrices], titleNumbers);
+        if (problem) {
+          rejected.push(`pick:${problem}`);
+          continue;
+        }
       }
       let caveat = cleanText(entry.caveat, ADVISOR_CAVEAT_MAX);
       if (caveat && claimProblem(caveat, own.length > 0 ? own : refs)) caveat = null;
       let label = cleanText(entry.label, ADVISOR_LABEL_MAX) ?? "";
-      const citedRefs = own.map((r) => r.ref);
+      const citedRefs = [...own.map((r) => r.ref), ...claimRefs];
       if (
         !label ||
         UI_BANNED_RE.test(label) ||
@@ -501,9 +565,14 @@ export function validateAdvisor(
         priceTry: item.priceTry,
         priceApprox: item.priceApprox,
         label,
-        reason: reasonRaw ? humanizeIds(reasonRaw, context) : reason,
+        reason: claimsView
+          ? (reasonRaw as string)
+          : reasonRaw
+            ? humanizeIds(reasonRaw, context)
+            : (reason as string),
         caveat,
         refs: [...new Set(citedRefs)],
+        ...(claimsView ? { claims: claimsView } : {}),
       });
     }
   }
@@ -551,28 +620,35 @@ export function validateAdvisor(
     }
   }
 
-  // --- Genel tavsiye: ürün adı/marka/rakam yok ---
+  // --- Satın alma tavsiyesi (karar 0307): ürünlere yalnız p-kimliğiyle değinilir (sunucu adla değiştirir);
+  // rakam yalnız kullanıcının sorgusundaki rakamlar; risk sözcüğü yalnız kullanıcının sorgusunda geçiyorsa. ---
   let advice = cleanText(input.advice, ADVISOR_ADVICE_MAX);
   if (advice) {
-    const folded = fold(advice);
+    const masked = maskIds(advice);
+    const folded = fold(masked);
     const names = context.items.flatMap((item) => [item.brand, item.modelCode]).filter(Boolean);
     const named = names.find(
       (name) => name && fold(name).length >= 3 && folded.includes(fold(name)),
     );
-    const bad = UI_BANNED_RE.test(advice)
+    const queryNumbers = new Set(numbersIn(options.query ?? ""));
+    const bad = UI_BANNED_RE.test(masked)
       ? "banned"
-      : allCaps(advice)
+      : allCaps(masked)
         ? "caps"
-        : /\d/.test(advice)
+        : numbersIn(masked).some((n) => !queryNumbers.has(n))
           ? "digit"
-          : /\bp\d{1,2}\b/i.test(advice)
-            ? "id"
-            : named
-              ? "product_name"
-              : null;
+          : named
+            ? "product_name"
+            : riskTerms(masked).find((risk) => !fromQuery.has(risk))
+              ? "risk"
+              : /https?:\/\/|<[a-z]/i.test(masked)
+                ? "markup"
+                : null;
     if (bad) {
       rejected.push(`advice_invalid:${bad}`);
       advice = null;
+    } else {
+      advice = humanizeIds(advice, context);
     }
   }
 
@@ -654,6 +730,89 @@ export function advisorSchema(maxPicks: number, context: EvidenceContext): Recor
           properties: {
             text: { type: "string", maxLength: ADVISOR_NOTE_MAX },
             evidence: { type: "array", minItems: 1, maxItems: 5, items: evidence(true) },
+          },
+        },
+      },
+      advice: { type: ["string", "null"], maxLength: ADVISOR_ADVICE_MAX },
+      follow_ups: {
+        type: "array",
+        maxItems: 3,
+        items: { type: "string", maxLength: ADVISOR_FOLLOW_UP_MAX },
+      },
+    },
+  };
+}
+
+/**
+ * Karar 0307 şeması: her seçimde karar kanıtı (`evidence`) ve tür etiketli iddialar (`claims`). Hesaplanan iddiada
+ * metin yazılmaz (`compute` + `vs`); çıkarım/tavsiyede gereksinim (`need`) sorgudan alıntılanır. İddia sayısı kanıt
+ * düzeyine göre sınırlıdır; en küçük bir uzunluk yoktur.
+ */
+export function advisorClaimsSchema(
+  maxPicks: number,
+  context: EvidenceContext,
+): Record<string, unknown> {
+  const ids = context.items.map((item) => item.id);
+  const refs = availableRefs(context);
+  const evidence = (withItem: boolean, maxItems: number) => ({
+    type: "array",
+    maxItems,
+    items: {
+      type: "object",
+      additionalProperties: false,
+      required: withItem ? ["item", "ref", "quote"] : ["ref", "quote"],
+      properties: {
+        ...(withItem ? { item: { type: "string", enum: ids } } : {}),
+        ref: { type: "string", enum: refs },
+        quote: { type: "string", maxLength: QUOTE_MAX },
+      },
+    },
+  });
+  const claim = {
+    type: "object",
+    additionalProperties: false,
+    required: ["kind", "text", "evidence", "need", "compute", "vs"],
+    properties: {
+      kind: { type: "string", enum: [...CLAIM_KINDS] },
+      text: { type: ["string", "null"], maxLength: CLAIM_TEXT_MAX },
+      evidence: evidence(false, 3),
+      need: { type: ["string", "null"], maxLength: 80 },
+      compute: { anyOf: [{ type: "string", enum: [...COMPUTE_OPS] }, { type: "null" }] },
+      vs: { anyOf: [{ type: "string", enum: [...ids] }, { type: "null" }] },
+    },
+  };
+  return {
+    type: "object",
+    additionalProperties: false,
+    required: ["summary", "picks", "notes", "advice", "follow_ups"],
+    properties: {
+      summary: { type: ["string", "null"], maxLength: ADVISOR_SUMMARY_MAX },
+      picks: {
+        type: "array",
+        maxItems: maxPicks,
+        items: {
+          type: "object",
+          additionalProperties: false,
+          required: ["item", "label", "caveat", "evidence", "claims"],
+          properties: {
+            item: { type: "string", enum: ids },
+            label: { type: "string", maxLength: ADVISOR_LABEL_MAX },
+            caveat: { type: ["string", "null"], maxLength: ADVISOR_CAVEAT_MAX },
+            evidence: { ...evidence(false, 4), minItems: 1 },
+            claims: { type: "array", maxItems: CLAIMS_PER_PICK[context.tier], items: claim },
+          },
+        },
+      },
+      notes: {
+        type: "array",
+        maxItems: 3,
+        items: {
+          type: "object",
+          additionalProperties: false,
+          required: ["text", "evidence"],
+          properties: {
+            text: { type: "string", maxLength: ADVISOR_NOTE_MAX },
+            evidence: { ...evidence(true, 5), minItems: 1 },
           },
         },
       },

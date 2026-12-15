@@ -87,6 +87,13 @@ tamamı anlamını yitirir.
      kimlik/fiyat, aday kümesini aşan üstünlük etiketi reddedilir); geçmeyen parça gösterilmez.
      Günlük ve kullanıcı başına saatlik tavan, her deneme `api_usage`, 20 sn sınırı; hata olursa
      yalnız modelsiz değerlendirme (0201) kalır.
+   - Sohbette genel rehber (karar 0308): `CHAT_GUIDANCE=on` + `CHAT_GUIDANCE_USERS` (varsayılan kapalı;
+     `*` desteklenmez). Yeni çağrı DEĞİLDİR: niyet çağrısının çıktısına kök alan `guidance` eklenir
+     (çağrı sayısı, tavanlar, `api_usage` aynı; çıktı tavanı 768→1.600). Model yalnız genel alışveriş/teknik
+     bilgi yazar; katalog ürünü/fiyatı/stoku üretmez. Parçalar kaydedilmeden ÖNCE sunucuda bağımsız
+     denetlenir (ürün kimliği, gösterilen başlıkla örtüşme, TL tutarı, açık tarih; modelin etiketi tek
+     başına yetmez); yalnız doğrulanan parça kaydedilir ve gösterilir, SSE önizlemesi rehber taşımaz.
+     Güncel/değişken ya da yüksek riskli işaretli parça doğrulayıcı olmadığından gösterilmez.
    Başka hiçbir yerde istek anında LLM veya model çağrısı yapılmaz.
 2. **Benzerlik sorgu anında hesaplanmaz.** `similarity_edge` tablosu toplu işle
    doldurulur, istek yolu sadece okur.

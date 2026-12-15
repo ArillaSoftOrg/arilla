@@ -33,6 +33,8 @@ export interface QueryToken {
   kind: TokenKind;
   /** Sorgudaki orijinal sira (urun turu sona alinsa da korunur; gevsetmede "tura en yakin" icin). */
   pos?: number;
+  /** Ekran/boyut olcusu ("55 inc"): birimi basliklarda yazilmaz; model hatti degildir (karar 0305). */
+  size?: boolean;
 }
 
 export { VARIANT_WORDS };
@@ -102,6 +104,19 @@ export function wordsOf(text: string): string[] {
   return words;
 }
 
+/** Ekran birimiyle yazilmis sayilar ("55 inc" -> "55"): model kodu degil boyut olcusudur. */
+function sizeNumbers(text: string): Set<string> {
+  const raw = foldForMatch(text)
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((word) => word.length > 0);
+  const sizes = new Set<string>();
+  raw.forEach((word, i) => {
+    const next = raw[i + 1];
+    if (NUMERIC_RE.test(word) && next !== undefined && SCREEN_UNITS.has(next)) sizes.add(word);
+  });
+  return sizes;
+}
+
 function kindOf(word: string): TokenKind {
   if (HAS_DIGIT_RE.test(word)) return "model";
   if (VARIANT_WORDS.has(word)) return "variant";
@@ -134,6 +149,7 @@ export function analyzeQuery(
   const synonymSlots = textSlotsOf(parsed).filter((slot) => slot.length > 1);
   const tokens: QueryToken[] = [];
   const seen = new Set<string>();
+  const sizes = sizeNumbers(parsed.unparsed);
   for (let i = 0; i < words.length; ) {
     const slot = synonymSlots.find((candidate) => {
       const phrase = (candidate[0] as string).split(" ");
@@ -152,6 +168,7 @@ export function analyzeQuery(
       alternatives: [...alternatives],
       kind: slot ? "word" : kindOf(value),
       pos: tokens.length,
+      ...(!slot && sizes.has(value) ? { size: true } : {}),
     });
   }
   const ordered = headTypeLast(tokens, headTypeToken(parsed.text));
