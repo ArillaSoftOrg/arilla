@@ -1,41 +1,78 @@
 "use client";
 
-import { Button, PlusIcon, SearchComposer, type SearchComposerAttachment } from "@arilla/ui";
-import { type ReactNode, useId, useRef, useState } from "react";
+import {
+  Button,
+  CompareIcon,
+  ImageIcon,
+  ImageSearchIcon,
+  LinkIcon,
+  SearchComposer,
+  type SearchComposerAttachment,
+  SearchIcon,
+} from "@arilla/ui";
+import { type ReactNode, useId, useState } from "react";
 import {
   CHAT_UNAVAILABLE_COPY,
   CHAT_UNAVAILABLE_MESSAGES,
   type ChatUnavailableNotice,
 } from "./chat-unavailable.ts";
-import { HERO_IMAGE_SIZES, heroSrcSet, selectHomeCategoryImages } from "./home-category-config.ts";
-import {
-  DEFAULT_HOME_CATEGORY,
-  HOME_CATEGORY_OPTIONS,
-  type HomeCategoryId,
-} from "./home-category-picker-client.tsx";
 import { homeSearchHref } from "./home-chat-mode.ts";
 import { useHomeComposerSubmission } from "./home-composer-submission.ts";
 import { HOME_COPY } from "./home-copy.ts";
-import { HomeHeroHeading } from "./home-hero-heading.tsx";
 import { IMAGE_CHAT_COPY } from "./home-image-chat.ts";
 import styles from "./home-search-composer.module.css";
-import { trackEvent } from "./lib/track-event.ts";
 import { LoginGateModal } from "./login-gate-modal-client.tsx";
 
-const TRANSPARENT_PIXEL = "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
+/**
+ * Kutunun altindaki yetenek gostergeleri: yalnizca bilgi verir (dugme ya da baglanti degildir,
+ * odak almaz). Ikonlar dekoratiftir; anlam metindedir.
+ */
+const HERO_CAPABILITIES = [
+  { key: "discover", Icon: SearchIcon, label: HOME_COPY.heroCapabilityDiscover },
+  { key: "compare", Icon: CompareIcon, label: HOME_COPY.heroCapabilityCompare },
+  { key: "alternatives", Icon: ImageSearchIcon, label: HOME_COPY.heroCapabilityAlternatives },
+] as const;
+
+function HeroCapabilities() {
+  return (
+    <ul
+      // biome-ignore lint/a11y/noRedundantRoles: list-style: none WebKit/VoiceOver'da liste rolünü düşürür.
+      role="list"
+      aria-label={HOME_COPY.heroCapabilitiesLabel}
+      className={styles.capabilities}
+    >
+      {HERO_CAPABILITIES.map(({ key, Icon, label }) => (
+        <li key={key} className={styles.capability}>
+          <span className={styles.capabilityIcon} aria-hidden="true">
+            <Icon size={18} />
+          </span>
+          <span className={styles.capabilityLabel}>{label}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 /**
  * Ince istemci (CLAUDE.md kural 6): @arilla/ui'nin generic SearchComposer'ini
- * apps/web'e ozgu sohbet baslatma akisina ve ornek sorgu verisine baglar. Is mantigi tasimaz.
+ * apps/web'e ozgu sohbet baslatma akisina baglar. Is mantigi tasimaz.
+ *
+ * Hero sade bir alisveris asistani girisidir: sabit baslik ("Bugün ne arıyorsun?") ve tek satirli
+ * kapsul kutu (solda arama ikonu, ortada metin, sagda baglanti, gorsel ve gonder). Kategoriye ozel
+ * arka plan gorseli, degisen baslik ve hazir oneri etiketleri yoktur. Kapsul gorunumu yalnizca bu
+ * dosyanin CSS modulunde; paylasilan SearchComposer (sohbet ve hizli arama kutulari) degismez.
  *
  * Karar 0091: gorsel ayri bir akis DEGIL, normal mesajin ekidir. Metin, gorsel ve metin+gorsel
  * AYNI hattan gecer: `sendMessage` -> yeni sekmede `/sohbet/yeni` kabugu -> ayni sunucu eylemi.
  * Gorsel secmek hicbir sey gondermez; kutuda onizleme olur. Eski gorsel arama sayfasina hicbir
  * kosulda dusulmez: gorsel ekleme dugmesi yalnizca `imageChat` aciksa vardir.
  *
+ * Baglanti dugmesi yeni bir akis ACMAZ: kutuya odaklanir ve bos kutuda yer tutucuyu baglanti
+ * ipucuna cevirir. Yapistirilan urun baglantisi mevcut kuralla (`routeProductLinks`) kok cozumleme
+ * rotasina gider. Pano okunmaz (izin istemi ve kisisel veri riski yok).
+ *
  * Gonderim durumu ve akislari `useHomeComposerSubmission`da TEK ornektir.
- * Ana kutu hero icinde sticky davranir; sayfa boyunca gorunumu kaplayan ikinci
- * bir fixed composer cizilmez.
+ * Sayfa boyunca gorunumu kaplayan ikinci bir fixed composer cizilmez.
  *
  * autoFocus YOK: ilk odak SkipLink'te kalir ve mobilde klavye kendiliginden
  * acilmaz (docs/pages.md "Otomatik odaklanır" maddesi erisilebilirlik
@@ -49,7 +86,6 @@ export function HomeSearchComposer({
   imageConsent = false,
   searchClassName,
   afterSearch,
-  imageVariantSeed = 0,
   notice = null,
 }: {
   /** Karar 0299: sohbet acilamadi; mesaj kutuda kalir, neden ve iki secenek gosterilir. */
@@ -80,19 +116,22 @@ export function HomeSearchComposer({
   imageEntryAvailable?: boolean;
   /** Karar 0101: gecerli acik riza var mi (yoksa dosya secilince bilgilendirme sorulur). */
   imageConsent?: boolean;
-  /** Sunucuda ziyaret başına üretilir; kategori görselleri ziyaret boyunca sabit kalır. */
-  imageVariantSeed?: number;
 }) {
   const submission = useHomeComposerSubmission({ chatInNewTab, imageChat, imageConsent });
   const { chatError, staged, sending, stageFile, removeStaged, startInNewTab, startImageMessage } =
     submission;
-  const mainRef = useRef<HTMLDivElement>(null);
   const photoButtonId = useId();
-  const [categoryId, setCategoryId] = useState<HomeCategoryId>(DEFAULT_HOME_CATEGORY);
-  const [imageFailed, setImageFailed] = useState(false);
-  const category =
-    HOME_CATEGORY_OPTIONS.find((option) => option.id === categoryId) ?? HOME_CATEGORY_OPTIONS[0];
-  const categoryImages = selectHomeCategoryImages(category, imageVariantSeed);
+  const inputId = useId();
+  const [linkHint, setLinkHint] = useState(false);
+
+  function focusForLink() {
+    const input = document.getElementById(inputId);
+    if (!(input instanceof HTMLTextAreaElement)) return;
+    if (input.value.trim() === "") setLinkHint(true);
+    input.focus();
+    const end = input.value.length;
+    input.setSelectionRange(end, end);
+  }
 
   const attachment: SearchComposerAttachment | null =
     imageChat && staged
@@ -106,33 +145,7 @@ export function HomeSearchComposer({
         }
       : null;
   const onSubmitText = chatInNewTab ? startInNewTab : undefined;
-  function fillSuggestion(query: string) {
-    const input = mainRef.current?.querySelector("textarea");
-    if (!input) return;
-    input.value = query;
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-    input.focus();
-  }
-
-  const categorySuggestions = (
-    <fieldset className={styles.suggestions} aria-label={`${category.label} için örnek aramalar`}>
-      <legend className={styles.suggestionsLabel}>{category.label} için örnek aramalar</legend>
-      <div className={styles.suggestionsRow}>
-        {category.suggestions.map(({ label, query }) => (
-          <button
-            className={styles.suggestion}
-            type="button"
-            key={query}
-            disabled={sending}
-            onClick={() => fillSuggestion(query)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-    </fieldset>
-  );
-  const photoIcon = <PlusIcon />;
+  const photoIcon = <ImageIcon size={20} />;
 
   return (
     <>
@@ -144,111 +157,89 @@ export function HomeSearchComposer({
         compact
       />
       {submission.consentDialog}
-      <div
-        ref={mainRef}
-        className={styles.categoryScene}
-        data-home-category={category.id}
-        data-image-failed={imageFailed ? "true" : undefined}
-      >
-        <picture className={styles.heroPicture}>
-          <source
-            media="(max-width: 639.98px)"
-            srcSet={imageFailed ? undefined : categoryImages.mobile}
-          />
-          <source
-            media="(min-width: 640px)"
-            srcSet={
-              imageFailed
-                ? undefined
-                : (heroSrcSet(categoryImages.desktop) ?? categoryImages.desktop)
-            }
-            sizes={HERO_IMAGE_SIZES}
-          />
-          <img
-            className={styles.heroImage}
-            src={imageFailed ? TRANSPARENT_PIXEL : categoryImages.desktop}
-            alt=""
-            width="1920"
-            height="1080"
-            loading="eager"
-            fetchPriority="high"
-            onError={() => setImageFailed(true)}
-          />
-        </picture>
-        <span className={styles.heroOverlay} aria-hidden="true" />
-        <div className={styles.composerStage}>
-          <SearchComposer
-            key={notice?.draft ?? "composer"}
-            defaultValue={notice?.draft}
-            action={startChat}
-            onSubmitText={onSubmitText}
-            placeholder={HOME_COPY.searchPlaceholder}
-            inputLabel={HOME_COPY.searchInputLabel}
-            submitLabel={HOME_COPY.searchSubmitLabel}
-            routeProductLinks
-            beforeSearch={
-              <div className={styles.heroHeading}>
-                <HomeHeroHeading
-                  value={categoryId}
-                  onChange={(nextCategory) => {
-                    setImageFailed(false);
-                    setCategoryId(nextCategory);
-                    trackEvent("select_category", { category_name: nextCategory });
-                  }}
-                />
-              </div>
-            }
-            composerFooter={categorySuggestions}
-            searchClassName={[searchClassName, styles.categorySearch].filter(Boolean).join(" ")}
-            searchContentClassName={styles.categoryContent}
-            afterSearch={
-              notice ? (
-                <>
-                  <div className={styles.unavailableActions}>
-                    {startChat ? (
-                      <form action={startChat}>
-                        <input type="hidden" name="q" value={notice.draft} />
-                        <Button type="submit" variant="accent">
-                          {CHAT_UNAVAILABLE_COPY.retry}
-                        </Button>
-                      </form>
-                    ) : null}
-                    <a className={styles.unavailableLink} href={homeSearchHref(notice.draft)}>
-                      {CHAT_UNAVAILABLE_COPY.classicSearch}
-                    </a>
-                  </div>
-                  {afterSearch}
-                </>
-              ) : (
-                afterSearch
-              )
-            }
-            statusMessage={chatError ?? (notice ? CHAT_UNAVAILABLE_MESSAGES[notice.reason] : null)}
-            busyMessage={sending ? IMAGE_CHAT_COPY.sending : null}
-            photoButtonId={photoButtonId}
-            showPhotoLabel
-            photo={
-              imageChat
-                ? {
-                    label: staged ? IMAGE_CHAT_COPY.replaceLabel : IMAGE_CHAT_COPY.uploadLabel,
-                    onFileSelected: stageFile,
-                    disabled: sending,
-                    icon: photoIcon,
-                  }
-                : undefined
-            }
-            leadingAction={
-              imageEntryAvailable && !imageChat
-                ? {
-                    label: IMAGE_CHAT_COPY.uploadLabel,
-                    onClick: submission.openLogin,
-                    icon: photoIcon,
-                  }
-                : undefined
-            }
-            attachment={attachment}
-          />
-        </div>
+      <div className={styles.heroScene}>
+        <SearchComposer
+          key={notice?.draft ?? "composer"}
+          defaultValue={notice?.draft}
+          action={startChat}
+          onSubmitText={onSubmitText}
+          placeholder={linkHint ? HOME_COPY.heroLinkPlaceholder : HOME_COPY.heroPlaceholder}
+          inputId={inputId}
+          inputLabel={HOME_COPY.searchInputLabel}
+          submitLabel={HOME_COPY.searchSubmitLabel}
+          routeProductLinks
+          beforeSearch={
+            <div className={styles.heroIntro}>
+              <h1 id="anasayfa-baslik" className={styles.heroTitle}>
+                {HOME_COPY.heroTitle}
+              </h1>
+              <p className={styles.heroTagline}>{HOME_COPY.heroTagline}</p>
+            </div>
+          }
+          searchClassName={[searchClassName, styles.heroSearch].filter(Boolean).join(" ")}
+          searchContentClassName={styles.heroContent}
+          afterSearch={
+            notice ? (
+              <>
+                <div className={styles.unavailableActions}>
+                  {startChat ? (
+                    <form action={startChat}>
+                      <input type="hidden" name="q" value={notice.draft} />
+                      <Button type="submit" variant="accent">
+                        {CHAT_UNAVAILABLE_COPY.retry}
+                      </Button>
+                    </form>
+                  ) : null}
+                  <a className={styles.unavailableLink} href={homeSearchHref(notice.draft)}>
+                    {CHAT_UNAVAILABLE_COPY.classicSearch}
+                  </a>
+                </div>
+                <HeroCapabilities />
+                {afterSearch}
+              </>
+            ) : (
+              <>
+                <HeroCapabilities />
+                {afterSearch}
+              </>
+            )
+          }
+          statusMessage={chatError ?? (notice ? CHAT_UNAVAILABLE_MESSAGES[notice.reason] : null)}
+          busyMessage={sending ? IMAGE_CHAT_COPY.sending : null}
+          photoButtonId={photoButtonId}
+          secondaryActions={
+            <Button
+              type="button"
+              variant="ghost"
+              aria-label={HOME_COPY.heroLinkLabel}
+              disabled={sending}
+              onClick={focusForLink}
+            >
+              <LinkIcon size={20} />
+            </Button>
+          }
+          // Kapsul kutuda eylemler yalniz ikondur; erisilebilir ad (ve ipucu) aria-label'dadir.
+          photo={
+            imageChat
+              ? {
+                  label: staged ? IMAGE_CHAT_COPY.replaceLabel : HOME_COPY.heroImageLabel,
+                  onFileSelected: stageFile,
+                  disabled: sending,
+                  icon: photoIcon,
+                }
+              : undefined
+          }
+          leadingAction={
+            imageEntryAvailable && !imageChat
+              ? {
+                  label: HOME_COPY.heroImageLabel,
+                  onClick: submission.openLogin,
+                  icon: photoIcon,
+                }
+              : undefined
+          }
+          attachment={attachment}
+        />
       </div>
     </>
   );

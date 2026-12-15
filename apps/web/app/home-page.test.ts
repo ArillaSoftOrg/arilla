@@ -29,7 +29,7 @@ vi.mock("./lib/early-access-progress.ts", () => ({
   loadCachedEarlyAccessProgress: async () => null,
 }));
 vi.mock("./home-search-composer-client.tsx", () => ({
-  // Başlık artık kompozitörün içinde (kategori durumuna bağlı); sayfa yalnızca onu çerçeveler.
+  // Başlık kompozitörün içinde (sabit metin); sayfa yalnızca onu çerçeveler.
   HomeSearchComposer: ({ afterSearch }: { afterSearch?: ReactNode }) =>
     createElement(
       "div",
@@ -37,7 +37,7 @@ vi.mock("./home-search-composer-client.tsx", () => ({
       createElement(
         "search",
         null,
-        createElement("h1", { id: "anasayfa-baslik" }, "Parfüm için ne arıyorsun?"),
+        createElement("h1", { id: "anasayfa-baslik" }, "Bugün ne arıyorsun?"),
         createElement("form", { "aria-label": "Ürün ara" }),
       ),
       afterSearch,
@@ -93,9 +93,7 @@ describe("urun acik ana sayfa bilgi mimarisi", () => {
   it("ilk arama alaninda baslik vardir; robot kaldirilmistir", async () => {
     const html = renderToStaticMarkup(await HomePage());
     const hero = html.slice(html.indexOf("<section"), html.indexOf("</section>"));
-    // Başlık "[Kategori] için ne arıyorsun?": kategori açılır liste başlığın içindedir.
-    expect(hero).toMatch(/<h1[^>]*id="anasayfa-baslik"[^>]*>.*Parfüm.*için ne arıyorsun?/s);
-    expect(hero).toContain(HOME_COPY.heroTitleSuffix);
+    expect(hero).toMatch(/<h1[^>]*id="anasayfa-baslik"[^>]*>Bugün ne arıyorsun\?<\/h1>/);
     expect(hero).not.toContain(HOME_COPY.heroTitleLead);
     expect(hero).not.toContain(HOME_COPY.heroTitleAccent);
     expect(hero).not.toContain(HOME_COPY.heroSubtitle);
@@ -106,6 +104,23 @@ describe("urun acik ana sayfa bilgi mimarisi", () => {
     expect(html).not.toContain("ilk kez mi");
     expect(hero).not.toContain("Yakında");
     expect(html).not.toContain('id="nasil-calisir"');
+  });
+
+  it("hero alt ortasindaki asagi ok ilk alt bolume gider (trend yoksa Kesfet)", async () => {
+    const cue = (html: string) => {
+      const hero = html.slice(html.indexOf("<section"), html.indexOf("</section>"));
+      return hero.match(/<a href="(#[a-z]+)"[^>]*aria-label="Aşağıdaki içeriğe geç"/)?.[1];
+    };
+    expect(cue(renderToStaticMarkup(await HomePage()))).toBe("#kesfet");
+    state.trends = [{ id: 1, title: "Çalışma alanı", slug: "calisma-alani", featured: true }];
+    resetHomeDiscoverFeedCacheForTests();
+    expect(cue(renderToStaticMarkup(await HomePage()))).toBe("#trendler");
+  });
+
+  it("hero kategori gorseli on yuklemez; duz zeminli sade giristir", async () => {
+    const html = renderToStaticMarkup(await HomePage());
+    expect(html).not.toContain('rel="preload"');
+    expect(html).not.toContain("/görsel/");
   });
 
   it("hero -> trendler -> kesfet sirasini ve gercek koleksiyon linkini korur", async () => {

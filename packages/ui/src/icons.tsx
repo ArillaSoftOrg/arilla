@@ -76,6 +76,31 @@ export function ImageIcon(props: IconProps) {
   );
 }
 
+/** Karsilastirma: karsilikli iki ok (iki secenegi yan yana tartma). */
+export function CompareIcon(props: IconProps) {
+  return (
+    <Svg {...props} defaultSize={20}>
+      <path d="M4 8h14" />
+      <path d="m15 4.5 3.5 3.5-3.5 3.5" />
+      <path d="M20 16H6" />
+      <path d="m9 12.5-3.5 3.5 3.5 3.5" />
+    </Svg>
+  );
+}
+
+/** Gorselle benzerini bulma: resim cercevesi kosesinde buyutec. */
+export function ImageSearchIcon(props: IconProps) {
+  return (
+    <Svg {...props} defaultSize={20}>
+      <path d="M20 11V5.5A1.5 1.5 0 0 0 18.5 4h-13A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H11" />
+      <circle cx="8.5" cy="9" r="1.5" />
+      <path d="m4 16 4-4 3 3" />
+      <circle cx="16.5" cy="16.5" r="3" />
+      <path d="m21 21-2.4-2.4" />
+    </Svg>
+  );
+}
+
 /** Gonder dugmesi: yukari ok (sohbet girisi). */
 export function ArrowUpIcon(props: IconProps) {
   return (

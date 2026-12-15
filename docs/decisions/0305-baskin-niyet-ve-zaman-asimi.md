@@ -51,3 +51,8 @@ yedeğe düşülen turda da korunur.
 
 Kategori başına "modern / eski ürün" listesi; ikincil türleri katalogdan dışlamak; ikinci bir model
 çağrısı; "yeterli ana ürün" koşullu yeni eleme bayrağı (506 sorguda hiç kart elemedi).
+
+7. Nitelikli baş isim havuzu. "55 inç televizyon" üretimde gerçek televizyonları getirmiyordu: iki slotu da
+sağlayan ~1,8 bin ürün vardı, sıkı dal ise sıralamasız 1000 aday alıyordu (yedi gerçek 55 inç televizyon dışarıda
+kaldı; yerel CI kataloğu küçük olduğu için pencere hiç dolmuyordu). Taze baş isim havuzu (kalite sıralı) niteleyici
+slotlarla süzülüp EK aday olur; sıkı dal aynen kalır, havuz yok/bayatsa davranış değişmez. `SEARCH_HEAD_POOL=on` gerekir.
