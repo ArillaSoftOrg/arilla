@@ -92,3 +92,24 @@ describe("delegation through an explicit 'any' option", () => {
     expect(ledger.answered).toEqual([]);
   });
 });
+
+describe("ledgerEventsFromMessages: aramayla birlikte sorulan soru (karar 0308)", () => {
+  it("search mesajindaki soru 'asked' olayi uretir ve sonraki secenek cevabi onunla eslesir", () => {
+    const events = ledgerEventsFromMessages([
+      { role: "user", kind: "text", content: "televizyon" },
+      {
+        role: "assistant",
+        kind: "search",
+        intent: { query: "televizyon" },
+        question: {
+          id: "use_case",
+          facet: "use_case",
+          options: [{ value: "any", label: "Fark etmez", any: true }],
+        },
+      },
+      { role: "user", kind: "option", content: "Fark etmez", value: "any" },
+    ]);
+    expect(events.map((e) => e.type)).toEqual(["answer", "asked", "answer"]);
+    expect(events[2]).toMatchObject({ delegate: true });
+  });
+});

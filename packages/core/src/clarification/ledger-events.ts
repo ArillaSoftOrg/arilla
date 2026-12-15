@@ -28,6 +28,12 @@ export type LedgerMessage =
       role: "assistant";
       kind: "search" | "notice";
       intent?: { query: string } | null;
+      /** Karar 0308: aramayla birlikte sorulan soru (engellemeyen). */
+      question?: {
+        id: string;
+        facet?: string | null;
+        options?: readonly { value: string; label?: string; any?: boolean }[];
+      } | null;
       relation?: "refine" | "new_independent" | "new_related" | null;
     };
 
@@ -88,6 +94,14 @@ export function ledgerEventsFromMessages(messages: readonly LedgerMessage[]): Le
         queriesDisjoint(lastQuery, query));
     if (reset) events.push({ type: "topic_reset" });
     if (query !== null) lastQuery = query;
+    if (message.question) {
+      pendingOptions = message.question.options ?? [];
+      events.push({
+        type: "asked",
+        facet: message.question.facet ?? message.question.id ?? null,
+        options: (message.question.options ?? []).map((option) => option.label ?? option.value),
+      });
+    }
   }
   return events;
 }

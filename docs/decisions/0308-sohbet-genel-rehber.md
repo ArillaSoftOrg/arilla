@@ -48,3 +48,26 @@ danışmandaki tek genel alan `advice` (≤380 kr, rakamsız/markasız); netleş
 - Başlık örtüşmesi yalnız bilinen başlıklara karşıdır: ilk turda henüz ürün gösterilmediğinden bu kontrol
   tek başına koruma değildir; asıl koruma "ürünleri görmedin" talimatı ve kimlik/TL/tarih denetimidir.
 - Tekrar önleme şimdilik modelin bağlamına bırakıldı; sunucu tarafı tekrar süzgeci sonraki iş.
+
+## Ek 1 (15 Ara): derinlik, doğruluk, hitap ve engellemeyen soru
+
+İlk canlı kabulde (9 sorgu) rehber 9/9 göründü ama dokuzun sekizi yalnızca netleştirme sorusuna gitti ve
+rehber 1–2 yüzeysel cümleydi. Bunun üzerine:
+
+1. **Soru zorunlu ve engelleyici değil.** `CHAT_GUIDANCE` kullanıcısında netleştirme motoru "sor" dese de
+   arama yapılabiliyor ve modelin sorusu kritik değilse (`importance` < 0,9, seçenekli) tur arama olarak
+   sürer; soru `payload.question` + `conversation.pending_question` ile aramanın yanında bekleyen kart
+   olarak kalır (`softAsk`, next-step.ts). Görsel, seçenek/atla cevabı, yönlendirici sorusu, seçeneksiz ve
+   kritik soru eskisi gibi engelleyicidir. Tercih defteri bu soruyu "soruldu" sayar.
+2. **Derinlik modelde.** İstem, teknolojileri karşılaştırma, kavram açıklama, kullanım durumuna göre
+   gerekçeli tercih ve ölçüt gerekçelendirmeyi ister; sabit madde/kelime/kategori metni yoktur. Sınırlar
+   yalnız tavandır (parça 4, parça başına 1000, toplam 2600 karakter, 2400 çıktı belirteci).
+3. **Doğruluk talimatı.** Tek bir nominal değerin sonucu belirlemediğini söylemek, sayısal çıkarımda koşul
+   ve yaklaşıklık belirtmek, emin olunmayan rakamı yazmamak. Bu bir ÖNLEMDİR, doğrulama değildir:
+   genel bilginin gerçekliği sunucuda doğrulanamaz; benchmark'ta yargıç + insan alt kümesiyle ölçülür.
+4. **Hitap tutarlılığı.** İstem yalnız "sen"; sunucu resmi hitaplı ("siz", "-siniz", "-iniz") parçayı
+   `formal_address` ile düşürür (biçim tutarlılığı kontrolü; yasak kelime listesi değil).
+5. **Ölçüm.** `scripts/chat-guidance-bench.ts`: ayar (model × düşünme) × sorgu, yargıç geçişi (teknik
+   doğruluk, muhakeme derinliği, karar katkısı, doğal Türkçe, jenerik oran, gereksiz netleştirme, hitap
+   karışımı) ve insan doğrulama paketi. Mantıksal çağrı, fiziksel istek, token ve maliyet (USD; kur verilirse
+   TL) ayrı raporlanır. "Genel bilgi bloğu var" tek başına başarı ölçütü değildir.
