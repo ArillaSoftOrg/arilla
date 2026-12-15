@@ -2923,6 +2923,15 @@
           "title": "New CPU+GPU Cooling Fan For ASUS ROG G752 G752V G752VY G752VT G752VL Laptop Cooler MF75090V1-C520-S9A MF75090V1-C510-S9A"
         },
         {
+          "productId": 225,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "SWXF Vacuum Portable Laptop Cooler Air Extract Blowing Cooling Fan USB Cooler for 15 15.6 17 Inch Laptop Speed Adjustable"
+        },
+        {
           "productId": 227,
           "grade": 2,
           "typeOk": true,
@@ -2977,6 +2986,15 @@
           "title": "HP Omen 16-AP0024NT Amd Ryzen AI 9 - 365 16GB 1TB SSD 8GB RTX 5060 16\" Freedos Laptop C12CTEA"
         },
         {
+          "productId": 75,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Casper Excalibur G870 Intel Core 7-230H 16GB 512GB SSD RTX3050 Windows 11 Pro 15.6\" 165Hz Gaming Laptop"
+        },
+        {
           "productId": 76,
           "grade": 0,
           "typeOk": false,
@@ -2993,24 +3011,6 @@
           "tier": "irrelevant",
           "excluded": false,
           "title": "LENOVO LOQ 15AHP10 AI AMD Ryzen7 250 24GB 512GB RTX5060 15.6FHD IPS 144Hz FreeDos 83JG006FTR Gaming Laptop"
-        },
-        {
-          "productId": 79,
-          "grade": 0,
-          "typeOk": false,
-          "leak": false,
-          "tier": "irrelevant",
-          "excluded": false,
-          "title": "Game Garaj Slayer X7T-5070 C4 Intel Core I7 14650HX 64GB Ram 2tb SSD RTX5070 16\" Qhd+ 180Hz IPS Freedos Gaming Laptop"
-        },
-        {
-          "productId": 95,
-          "grade": 0,
-          "typeOk": false,
-          "leak": true,
-          "tier": "irrelevant",
-          "excluded": false,
-          "title": "Relaxus Ayakkabı Bölmeli Su Geçirmez Spor & Seyahat Sırt Çantası – 30L – 16” Laptop Bölmeli"
         }
       ]
     },

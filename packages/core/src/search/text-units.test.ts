@@ -41,3 +41,37 @@ describe("yedek arama yolu ayni kurallari uygular (karar 0305)", () => {
     expect(analyze("laptop soğutucu")).toBe("laptop sogutucu");
   });
 });
+
+describe("size measures are not a model line (decision 0305)", () => {
+  const parse = (text: string) => ({
+    text,
+    unparsed: text,
+    text_slots: [] as string[][],
+    filters: {},
+  });
+
+  it("does not penalise 'Ultra HD' for a screen size query, so provider order decides", async () => {
+    const { analyzeQuery } = await import("./fallback/analyze.ts");
+    const { gradeItem } = await import("./fallback/grade.ts");
+    const tokens = analyzeQuery({
+      ...parse("55 inç televizyon"),
+      text_slots: [["55"], ["televizyon", "tv"]],
+    } as never).tokens;
+    expect(tokens.find((t) => t.value === "55")?.size).toBe(true);
+    const tv = gradeItem(tokens, {
+      title: "Vestel 55U9401 55'' 4K Ultra Hd LED Tv",
+      brandName: null,
+    });
+    const part = gradeItem(tokens, { title: "LED TV Backlight Strip 55 inch", brandName: null });
+    expect(tv.score).toBe(part.score);
+  });
+
+  it("still penalises a different variant when the query names a model line", async () => {
+    const { analyzeQuery } = await import("./fallback/analyze.ts");
+    const { gradeItem } = await import("./fallback/grade.ts");
+    const tokens = analyzeQuery(parse("iphone 17") as never).tokens;
+    const plain = gradeItem(tokens, { title: "Apple iPhone 17 256 GB", brandName: null });
+    const pro = gradeItem(tokens, { title: "Apple iPhone 17 Pro Max 256 GB", brandName: null });
+    expect(pro.score).toBeLessThan(plain.score);
+  });
+});
