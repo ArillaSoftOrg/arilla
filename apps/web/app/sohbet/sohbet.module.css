@@ -1739,7 +1739,11 @@ a.tabActive:hover {
 
 /* Karar 0300: mobil sohbet. Asagidaki kurallar yalniz sohbet kabugunda (`main[data-chrome="chat"]`)
    ve 640px altinda etkilidir; ana sayfa, Kesfet, Trendler ve genis ekran degismez. */
-.questionSlot,
+/* Geniş ekranda soru kartı yerinde görünür; yalnız mobilde gizlenir (aşağıdaki medya bloğu). */
+.questionSlot {
+  display: contents;
+}
+
 .mobileText,
 .guestDock {
   display: none;
