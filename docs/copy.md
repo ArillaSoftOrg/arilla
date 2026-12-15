@@ -13,7 +13,17 @@ Kurallar `design.md` içinde: cümle düzeni, ALL CAPS yok, "satın al" yok,
 | `home.tagline` | Bir ürün bul, aynısını veya benzerini farklı mağazalarda karşılaştır. |
 | `home.hero_title_lead` | Alışveriş mi? (başlık aynı alanda "ManiCepte." ile dönüşümlü; ~1,6 sn / ~2 sn) |
 | `home.hero_title_accent` | ManiCepte. |
-| `home.hero_title_suffix` | için ne arıyorsun? (ana sayfa hero başlığı: "[Kategori] için ne arıyorsun?"; kategori başlığın içinde açılır liste) |
+| `home.hero_title` | Bugün ne arıyorsun? (ana sayfa hero başlığı; sabit, kategoriden bağımsız) |
+| `home.hero_placeholder` | Ne aradığını anlat veya bağlantı yapıştır… (ana sayfa kapsül kutusunun yer tutucusu; hızlı arama kutusu `search.placeholder` kullanır) |
+| `home.hero_link_placeholder` | Ürün bağlantısını buraya yapıştır… (bağlantı düğmesine basılınca boş kutuda) |
+| `home.hero_link_label` | Ürün bağlantısı ekle (kapsül kutudaki bağlantı ikonunun erişilebilir adı ve ipucu) |
+| `home.hero_image_label` | Görselle ara (kapsül kutudaki görsel ikonunun erişilebilir adı ve ipucu) |
+| `home.hero_tagline` | Yapay zekâ destekli alışveriş asistanın. (hero başlığının altı) |
+| `home.hero_capabilities_label` | ManiCepte ile yapabileceklerin (kutunun altındaki yetenek listesinin erişilebilir adı) |
+| `home.hero_capability_discover` | Ürün keşfet (bilgi amaçlı gösterge; tıklanmaz) |
+| `home.hero_capability_compare` | Karşılaştır (bilgi amaçlı gösterge; tıklanmaz) |
+| `home.hero_capability_alternatives` | Alternatiflerini bul (bilgi amaçlı gösterge; tıklanmaz) |
+| `home.hero_scroll_cue` | Aşağıdaki içeriğe geç (hero alt ortasındaki aşağı ok bağlantısının erişilebilir adı) |
 | `home.hero_subline` | Ne aradığını anlat, görselini yükle veya linkini bırak. |
 | `home.search_ideas_title` | Arama fikirleri |
 | `home.how_it_works_status` | Yakında |

@@ -365,9 +365,11 @@ function headPoolKeyFor(
   fuzzy: boolean,
   demotedPattern: string | null,
 ): string | null {
-  const slot = slots.length === 1 ? slots[0] : undefined;
+  const slot = slots[slots.length - 1];
   if (fuzzy || !slot) return null;
-  const key = headPoolKey(slot, lookups[0]);
+  const key = headPoolKey(slot, lookups[slots.length - 1]);
+  // Nitelikli sorguda (2+ slot) bas isim havuzu yalniz OKUNUR; anahtari kuran tek slotlu kosudur.
+  if (slots.length > 1) return headPoolMode() === "on" && isHeadPoolFresh(key) ? key : null;
   noteHeadPoolSlot({
     key,
     slot: [...slot],
