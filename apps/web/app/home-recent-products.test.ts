@@ -42,22 +42,24 @@ describe("toRecentProducts", () => {
 });
 
 describe("ana sayfa arama sahnesi", () => {
-  it("ortak sahne Parfum ile baslar ve kategoriye ait onerileri sunar", () => {
+  it("sabit baslik ve sade yer tutucuyla baslar; kategori gorseli ve secicisi yok", () => {
     const html = render();
-    expect(html).toContain('data-home-category="parfum"');
-    expect(html).toContain("/görsel/optimized/parfum-");
-    for (const label of ["Kalıcı odunsu parfüm", "Günlük ferah koku", "Sonbahar parfümü"]) {
-      expect(html).toContain(label);
-    }
+    expect(html).toMatch(/<h1[^>]*id="anasayfa-baslik"[^>]*>Bugün ne arıyorsun\?<\/h1>/);
+    expect(html).toContain('placeholder="Ne aradığını anlat veya bağlantı yapıştır…"');
+    expect(html).not.toContain("data-home-category");
+    expect(html).not.toContain("/görsel/");
+    expect(html).not.toContain("<picture");
+    expect(html).not.toContain('aria-haspopup="listbox"');
   });
 
-  it("kategori onerileri basliksiz, kisa etiketlerle arama formuna baglanir", () => {
+  it("kutuda hazir oneri etiketi ve ayirici fieldset yok; baslik formdan once", () => {
     const html = render();
-    expect(html).not.toContain("Bir fikirle başla");
-    expect(html).not.toContain("Nereden başlamalı");
-    expect(html.indexOf('aria-label="Parfüm için örnek aramalar"')).toBeLessThan(
-      html.indexOf("</form>"),
-    );
+    expect(html).not.toContain("örnek aramalar");
+    expect(html).not.toContain("<fieldset");
+    for (const label of ["Kalıcı odunsu parfüm", "Günlük ferah koku", "Sonbahar parfümü"]) {
+      expect(html).not.toContain(label);
+    }
+    expect(html.indexOf('id="anasayfa-baslik"')).toBeLessThan(html.indexOf("<form"));
   });
 
   it("yardim CTA'si arama formunun disinda kalir", () => {
@@ -72,7 +74,10 @@ describe("ana sayfa arama sahnesi", () => {
   it("son bakilan urun seridi ve 'Alışverişe devam et' basligi cizilmez; arama chip'i yok", () => {
     const html = render();
     expect(html).not.toContain(TITLE);
-    expect(html).not.toContain("<ul");
+    // Tek liste yetenek göstergeleridir; son bakılan ürün şeridi (ürün kartı listesi) yok.
+    expect(html.match(/<ul\b/g)).toHaveLength(1);
+    expect(html).toMatch(/<ul[^>]*aria-label="ManiCepte ile yapabileceklerin"/);
+    expect(html).not.toContain('href="/urun/');
     expect(html).not.toContain("/ara?q=");
   });
 
@@ -84,27 +89,73 @@ describe("ana sayfa arama sahnesi", () => {
   });
 });
 
+describe("ana sayfa deger onerisi ve yetenek gostergeleri", () => {
+  it("basligin altinda aciklama, kutunun altinda uc bilgi amacli gosterge vardir", () => {
+    const html = render();
+    expect(html).toContain("Yapay zekâ destekli alışveriş asistanın.");
+    expect(html.indexOf('id="anasayfa-baslik"')).toBeLessThan(
+      html.indexOf("Yapay zekâ destekli alışveriş asistanın."),
+    );
+    const list = html.slice(
+      html.indexOf('aria-label="ManiCepte ile yapabileceklerin"'),
+      html.indexOf("</ul>"),
+    );
+    expect(html.indexOf("</form>")).toBeLessThan(
+      html.indexOf('aria-label="ManiCepte ile yapabileceklerin"'),
+    );
+    for (const label of ["Ürün keşfet", "Karşılaştır", "Alternatiflerini bul"]) {
+      expect(list).toContain(label);
+    }
+    expect(list.match(/<li\b/g)).toHaveLength(3);
+    // Yalnizca bilgi: dugme, baglanti ya da odak alan oge yok; ikonlar dekoratif.
+    expect(list).not.toMatch(/<(button|a)\b|tabindex/);
+    expect(list.match(/aria-hidden="true"/g)?.length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe("ana sayfa baglanti aksiyonu", () => {
+  it("baglanti dugmesi gorsel ve gonder dugmesinden once, erisilebilir adiyla cizilir", () => {
+    const html = renderToStaticMarkup(
+      createElement(HomeSearchComposer, { imageEntryAvailable: true, imageChat: true }),
+    );
+    const link = html.indexOf('aria-label="Ürün bağlantısı ekle"');
+    expect(link).toBeGreaterThan(html.indexOf("<textarea"));
+    expect(link).toBeLessThan(html.indexOf('aria-label="Görselle ara"'));
+    expect(link).toBeLessThan(html.indexOf('type="submit"'));
+    expect(link).toBeLessThan(html.indexOf("</form>"));
+  });
+
+  it("gorsel ozelligi kapaliyken de baglanti dugmesi kalir (link cozumleme bagimsiz)", () => {
+    const html = render();
+    expect(html).toContain('aria-label="Ürün bağlantısı ekle"');
+    expect(html).not.toContain('type="file"');
+  });
+});
+
 describe("ana sayfa fotograf aksiyonu", () => {
-  it("misafire gorunur etiket sunar, giris kapisini korur ve ikinci fixed kutu cizmez", () => {
+  it("misafire ikon dugmesi sunar (erisilebilir adiyla), giris kapisini korur, ikinci kutu cizmez", () => {
     const html = renderToStaticMarkup(
       createElement(HomeSearchComposer, { imageEntryAvailable: true }),
     );
-    expect(html).toContain('data-photo-label="">Fotoğraf yükle</span>');
+    expect(html).toContain('aria-label="Görselle ara"');
+    expect(html).not.toContain("data-photo-label");
     expect(html).not.toContain('type="file"');
     expect(html).not.toContain('aria-label="Fotoğraf eklemek için ana arama kutusuna git"');
   });
 
-  it("fotograf acikken gorunur etiket ve mevcut dosya secimi birlikte kalir", () => {
+  it("fotograf acikken ikon dugmesi ve mevcut dosya secimi birlikte kalir", () => {
     const html = renderToStaticMarkup(
       createElement(HomeSearchComposer, { imageEntryAvailable: true, imageChat: true }),
     );
-    expect(html).toContain('data-photo-label="">Fotoğraf yükle</span>');
+    expect(html).toContain('aria-label="Görselle ara"');
     expect(html).toContain('type="file"');
+    // Gorsel eylemi gonder dugmesinden once, ayni satirda (sagda gorsel, sonra gonder).
+    expect(html.indexOf('aria-label="Görselle ara"')).toBeLessThan(html.indexOf('type="submit"'));
   });
 
   it("ozellik kapaliyken fotograf akisini kendiliginden acmaz", () => {
     const html = render();
-    expect(html).not.toContain('data-photo-label="">Fotoğraf yükle</span>');
+    expect(html).not.toContain('aria-label="Görselle ara"');
     expect(html).not.toContain('type="file"');
   });
 });

@@ -8,28 +8,101 @@
   padding-block-end: var(--space-12);
 }
 
-/* Ilk gorunumde yalnizca baslik, arama ve forma bagli ornekler. Header'in mevcut
-   84/80/64 px boyutlari dusulur; yardim ve urunler sonraki akistadir. */
+/*
+ * Hero tam ekrandir: ust cubuk dusuldukten sonra gorunen alanin tamami (100svh; mobilde adres
+ * cubugu acikken de tam gorunur, kaydirirken boy degistirip icerigi zipaltmaz). Baslik ve kutu
+ * merkezin hafif ustunde durur (alt pay ustten buyuk); Trendler ve Kesfet asagi kaydirinca gelir.
+ * Durum/uyari metinleri kutunun hemen altinda, ayni ortali blokta kalir.
+ * Ust cubuk yuksekligi: 84 / 80 / 64 px (HomeHeader kirilimlari).
+ */
 .page {
   --home-header-height: 84px;
 }
 
+@media (max-width: 899.98px) {
+  .page {
+    --home-header-height: 80px;
+  }
+}
+
+@media (max-width: 479px) {
+  .page {
+    --home-header-height: 64px;
+  }
+}
+
+/* Hero zemini: acik temada saf beyaz (--surface-raised), koyu temada sayfa zemini (--paper). */
 .page > .hero {
+  --home-hero-bg: var(--surface-raised);
+  position: relative;
   display: grid;
-  padding-block-end: var(--space-16);
+  align-content: center;
+  box-sizing: border-box;
+  min-block-size: calc(100svh - var(--home-header-height));
+  padding-block: var(--space-8) calc(var(--space-16) + 8svh);
+  background: var(--home-hero-bg);
+}
+
+/* Alt ortada sade asagi ok: ilk alt bolume gider; klavyeyle odaklanabilir, 44 px hedef. */
+.scrollCue {
+  position: absolute;
+  inset-block-end: var(--space-6);
+  inset-inline-start: 50%;
+  display: inline-grid;
+  place-items: center;
+  width: var(--size-touch-target);
+  height: var(--size-touch-target);
+  border-radius: var(--radius-pill);
+  color: var(--ink-muted);
+  transform: translateX(-50%);
+}
+
+.scrollCue:hover {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+.scrollCue:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+:global(:root[data-theme="dark"]) .page > .hero {
+  --home-hero-bg: var(--paper);
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme="light"])) .page > .hero {
+    --home-hero-bg: var(--paper);
+  }
+}
+
+/*
+ * Ust cubuk ile hero arasinda ton farki olmasin: yalniz ana sayfada (main'de hero varken) ve
+ * yalniz acik temada ust cubuk zemini hero ile ayni saf beyaz olur. Ust cubuk bileseni ve
+ * diger sayfalardaki gorunumu degismez; koyu temada ikisi zaten ayni (--paper).
+ */
+:global(header):has(~ main .hero) {
+  background: var(--surface-raised);
+}
+
+:global(:root[data-theme="dark"]) :global(header):has(~ main .hero) {
+  background: var(--paper);
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme="light"])) :global(header):has(~ main .hero) {
+    background: var(--paper);
+  }
 }
 
 .searchScreen {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  align-content: start;
   gap: var(--space-6);
   width: 100%;
   max-width: 800px;
-  min-block-size: calc(100svh - var(--home-header-height));
   margin-inline: auto;
-  padding-block-start: clamp(var(--space-16), 17svh, var(--space-32));
-  padding-block-end: var(--space-12);
 }
 
 .page .homeEmpty {
@@ -52,27 +125,8 @@
   }
 }
 
-@media (max-width: 899.98px) {
-  .page {
-    --home-header-height: 80px;
-  }
-}
-
-@media (max-width: 479px) {
-  .page {
-    --home-header-height: 64px;
-  }
-}
-
-@media (max-width: 639.98px) {
-  .page > .hero {
-    padding-block-end: 0;
-  }
-}
-
 @media (min-width: 640px) {
-  /* Desktop hero tam genislikte kalir; kategori sahnesinin negatif gutter'i
-     viewport birimi kullanmadan tasma ve yatay scrollbar olusturmaz. */
+  /* Hero tam genislikte kalir; kutu genisligi kapsul kurallarinda (800 px) sinirlanir. */
   .searchScreen {
     max-width: none;
   }
