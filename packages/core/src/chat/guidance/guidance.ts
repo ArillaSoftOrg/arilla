@@ -223,3 +223,24 @@ export function parseStoredGuidance(raw: unknown): string[] | null {
     .slice(0, GUIDANCE_MAX_SEGMENTS);
   return out.length > 0 ? out : null;
 }
+
+/**
+ * Rehber bu turda gosterilebilir mi? Kaynak `fallback` olsa da (netlestirme motoru modelin turunu kendi
+ * sorusuyla degistirir, karar 0283) model cevabi gecerliyse rehber kalir; gercek model/cikti hatasinda
+ * (`fallbackReason` dolu), arastirma ya da iki model karsilastirmasi turunda ve `answer` turunda gosterilmez.
+ */
+export function guidanceApplies(input: {
+  kind: string;
+  fallbackReason: unknown;
+  action: string;
+  research: boolean;
+  comparing: boolean;
+}): boolean {
+  return (
+    input.kind === "turn" &&
+    input.fallbackReason === null &&
+    input.action !== "answer" &&
+    !input.research &&
+    !input.comparing
+  );
+}

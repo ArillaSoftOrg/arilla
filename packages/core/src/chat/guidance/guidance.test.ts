@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   classifyGuidanceText,
+  guidanceApplies,
   isChatGuidanceEnabled,
   parseGuidance,
   validateGuidance,
@@ -162,5 +163,25 @@ describe("guidance: sinirlar ve parca bagimsizligi", () => {
     expect(out.required).toContain("guidance");
     expect(out.properties.guidance).toBeDefined();
     expect(Object.keys(schema.properties)).toEqual(["a"]);
+  });
+});
+
+describe("guidance: gosterim kosulu", () => {
+  const base = {
+    kind: "turn",
+    fallbackReason: null,
+    action: "clarify",
+    research: false,
+    comparing: false,
+  };
+  it("netlestirme motoru turu degistirse de (source=fallback, neden yok) rehber kalir", () => {
+    expect(guidanceApplies(base)).toBe(true);
+  });
+  it("model hatasi, answer, arastirma ve karsilastirma turunda gosterilmez", () => {
+    expect(guidanceApplies({ ...base, fallbackReason: "invalid_json" })).toBe(false);
+    expect(guidanceApplies({ ...base, action: "answer" })).toBe(false);
+    expect(guidanceApplies({ ...base, research: true })).toBe(false);
+    expect(guidanceApplies({ ...base, comparing: true })).toBe(false);
+    expect(guidanceApplies({ ...base, kind: "provider_error" })).toBe(false);
   });
 });

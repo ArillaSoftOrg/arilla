@@ -114,6 +114,7 @@ import {
 } from "./contract.ts";
 import { validateChatFeedback } from "./feedback.ts";
 import {
+  guidanceApplies,
   isChatGuidanceEnabled,
   parseStoredGuidance,
   validateGuidance,
@@ -1440,9 +1441,20 @@ async function resolveGuidance(
   view: ConversationView,
   tab: ChatViewTab,
   research: object | null,
+  comparing: boolean,
 ): Promise<string[]> {
-  if (outcome.kind !== "turn" || outcome.source !== "model" || !outcome.guidance?.length) return [];
-  if (outcome.turn.action === "answer" || research) return [];
+  if (outcome.kind !== "turn" || !outcome.guidance?.length) return [];
+  if (
+    !guidanceApplies({
+      kind: outcome.kind,
+      fallbackReason: outcome.fallbackReason,
+      action: outcome.turn.action,
+      research: research !== null,
+      comparing,
+    })
+  ) {
+    return [];
+  }
   let shownTitles: string[] = [];
   try {
     const seen = view.currentIntent ? await answerSnapshot(db, conversationId, view, tab) : null;
@@ -2100,7 +2112,15 @@ async function runPendingTurn(
         }).catch(() => console.error("[sohbet] research queue failed"));
       }
       // Karar 0308: rehber, yalniz kaydedildikten sonra gorunur; once sunucu bagimsiz denetler.
-      guidanceSegments = await resolveGuidance(db, outcome, claimed.id, view, answerTab, research);
+      guidanceSegments = await resolveGuidance(
+        db,
+        outcome,
+        claimed.id,
+        view,
+        answerTab,
+        research,
+        (comparing?.length ?? 0) >= 2,
+      );
       const result = await persistTurn();
       if (turnLease) {
         // Arastirma ve soru turunda urun on hesabi yok: gecici sonuc gosterilmez.
