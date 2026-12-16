@@ -1985,13 +1985,21 @@ async function runPendingTurn(
         ? await answerSnapshot(db, claimed.id, view, answerTab)
         : null;
       // Danışman seçimleri başta (kullanıcının "ilk önerdiğin" dediği sıra), kalanı ızgara sırasıyla.
-      const shown = seen
-        ? factsFromSnapshot(await advisorOrderedSnapshot(db, input.userId, seen)).facts.map(
-            // Karar 0310: yönlendirici katalog kanıtının yeterliliğini fiyatla birlikte görür.
-            (fact) =>
-              `${fact.title}${fact.price_try !== null ? ` — ${fact.price_try} TL` : ""}${fact.store ? ` (${fact.store})` : ""}`,
-          )
-        : [];
+      // Karar 0310: kayıtlı görüntü yoksa (örn. önceki tur araştırmaydı) yönlendirici kanıtsız kalmasın:
+      // bu turun anlaşılan niyetiyle katalogdan gerçekler okunur (aranırsa gösterilecek olanlar).
+      const facts = seen
+        ? factsFromSnapshot(await advisorOrderedSnapshot(db, input.userId, seen)).facts
+        : (understood ?? view.currentIntent)
+          ? await loadResultFacts(
+              db,
+              (understood ?? view.currentIntent) as SearchIntent,
+              factSortFor(answerTab, uxV2),
+            )
+          : [];
+      const shown = facts.map(
+        (fact) =>
+          `${fact.title}${fact.price_try !== null ? ` — ${fact.price_try} TL` : ""}${fact.store ? ` (${fact.store})` : ""}`,
+      );
       const directive = await directTurn(
         db,
         {
