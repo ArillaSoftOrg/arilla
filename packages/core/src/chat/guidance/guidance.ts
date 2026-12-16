@@ -289,11 +289,13 @@ export function guidanceApplies(input: {
   action: string;
   research: boolean;
   comparing: boolean;
+  /** `answer` turunda ürün kanıtıyla doğrulanmış cevap var mı (varsa rehber gösterilmez). */
+  answerUsable?: boolean;
 }): boolean {
   return (
     input.kind === "turn" &&
     input.fallbackReason === null &&
-    input.action !== "answer" &&
+    (input.action !== "answer" || input.answerUsable === false) &&
     !input.research &&
     !input.comparing
   );

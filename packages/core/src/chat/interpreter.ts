@@ -60,6 +60,9 @@ export const MAX_CONSECUTIVE_CLARIFICATIONS = 2;
 const CHAT_MAX_OUTPUT_TOKENS = 768;
 /** Karar 0203: delilli cevap (3 paragraf + alintilar) daha uzun JSON uretir. */
 const CHAT_ANSWER_MAX_OUTPUT_TOKENS = 1536;
+/** Karar 0311: ürün kanıtından değil genel bilgiyle cevaplanan turun tek sabit kaynak cümlesi (içerik değil). */
+const GENERAL_ANSWER_LEAD =
+  "Bu soruyu elimdeki ürün bilgilerinden değil, genel bilgiyle cevaplıyorum.";
 
 /** Modele giden tek gorsel (karar 0078): on islenmis, bellekte, base64. */
 export interface ChatImageInput {
@@ -319,7 +322,9 @@ export class GeminiChatInterpreter implements ChatInterpreter {
     const suggest = !hasFacts && !link && isModelQuestionEnabled();
     const v2 = !hasFacts && !link && clarifyV2Mode() !== "off";
     const subtype = !hasFacts && !link && isSubtypeIntentEnabled();
-    const guide = !hasFacts && !link && request.guidance === true;
+    // Karar 0311: sonuç-cevap kipinde de genel rehber istenir; soru ürün kanıtıyla cevaplanamıyorsa (genel teknik
+    // bilgi) rehber cevabın kendisi olur, modelsiz ürün özeti değil.
+    const guide = !link && request.guidance === true;
     // Karar 0308 ek 2: rehber istemi EN BASTA (teshis: niyet cikarma istemi arkada kalinca rehber ~2x derinlesir).
     const base = [
       ...(guide ? [GUIDANCE_INSTRUCTIONS] : []),
@@ -356,10 +361,10 @@ export class GeminiChatInterpreter implements ChatInterpreter {
           : subtype
             ? withSecondaryTerms(schema)
             : schema,
-        maxOutputTokens: hasFacts
-          ? CHAT_ANSWER_MAX_OUTPUT_TOKENS
-          : guide
-            ? GUIDANCE_MAX_OUTPUT_TOKENS
+        maxOutputTokens: guide
+          ? GUIDANCE_MAX_OUTPUT_TOKENS
+          : hasFacts
+            ? CHAT_ANSWER_MAX_OUTPUT_TOKENS
             : CHAT_MAX_OUTPUT_TOKENS,
       },
       options,
@@ -1138,7 +1143,9 @@ export async function interpretTurn(
       // Dogrulanamazsa model metni ASLA gosterilmez: modelsiz, olgusal ozet.
       message: verdict.answer
         ? answerText(verdict.answer)
-        : fallbackAnswerText(facts, inputText(request.input)),
+        : guidance && guidance.length > 0
+          ? GENERAL_ANSWER_LEAD
+          : fallbackAnswerText(facts, inputText(request.input)),
       answer: {
         paragraphs: verdict.answer?.paragraphs ?? [],
         validated: usable,

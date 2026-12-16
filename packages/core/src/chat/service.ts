@@ -1456,6 +1456,8 @@ async function resolveGuidance(
       action: outcome.turn.action,
       research: research !== null,
       comparing,
+      answerUsable:
+        outcome.turn.action === "answer" ? outcome.turn.answer?.validated === true : true,
     })
   ) {
     return [];
