@@ -253,4 +253,38 @@ describe("candidateCtes: slot kosullari dagitilir (karar 0215)", () => {
     const text = render([wide, ["kulaklik", "headphone"]]);
     expect(branches(text)).toBe(2 * 2);
   });
+
+  it("katlanan slot tek alternasyonlu regex'tir: N ayri regex'in VEYA'si N GIN taramasi acar", () => {
+    const wide = Array.from(
+      { length: 30 },
+      (_, i) =>
+        `${String.fromCharCode(97 + (i % 26))}${String.fromCharCode(97 + Math.floor(i / 26))}mmmm`,
+    );
+    const { sql: text, params } = new PgDialect().sqlToQuery(
+      candidateCtes([wide, ["kulaklik"]], {}),
+    );
+    // Katlanan slotun 30 alternatifi tek `\m(?:a|b|...)` parametresidir; ayri `~` VEYA zinciri yok.
+    expect(
+      params.some((p) => typeof p === "string" && p.startsWith("\\m(?:") && p.includes("|")),
+    ).toBe(true);
+    expect(text).not.toMatch(/~ \$\d+::text\) OR \(/);
+  });
+
+  it("yalniz kucuk markalar eslestiyse marka dalinda diger slotun basligi indeks disi suzulur", () => {
+    const withLookups = (smallBrands: boolean) =>
+      new PgDialect().sqlToQuery(
+        candidateCtes(
+          [["kadin"], ["parfum", "perfume"]],
+          {},
+          {
+            lookups: [
+              { brandIds: [], categoryIds: [] },
+              { brandIds: [7], categoryIds: [], smallBrands },
+            ],
+          },
+        ),
+      ).sql;
+    expect(withLookups(true)).toContain("|| ''");
+    expect(withLookups(false)).not.toContain("|| ''");
+  });
 });

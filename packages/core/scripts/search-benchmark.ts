@@ -133,6 +133,18 @@ interface RunResult {
   mode: string;
   stage: string;
   stagesTried: string[];
+  /** Bir arama adimi zaman asimina ugradi: sonuc eksik olabilir (bos ise "gercek sifir" DEGIL). */
+  truncated: boolean;
+}
+
+/**
+ * Zaman asimina ugrayip bos donen arama gercek "sonuc yok" sayilmaz: sohbetteki `classifySearchOutcome`
+ * ile ayni sinif ("timeout"), benchmarkta zaman asimi olarak sayilir (karar 0305).
+ */
+function failIfTruncatedEmpty(mode: string, truncated: boolean): void {
+  if (mode === "empty" && truncated) {
+    throw Object.assign(new Error("truncated empty outcome"), { name: "IntentSearchTimeoutError" });
+  }
 }
 
 /** Iz -> satir kirilimi; plan ozetleri ayni istekteki ifadelerin toplamidir. */
@@ -180,7 +192,9 @@ async function runHome(db: Database, query: string): Promise<RunResult> {
     { aliases: createSeedAliasSource() },
   );
   const { outcome } = await serveSemantic(db, searchParsed, lexical, { page: 1, sort: "balanced" });
+  failIfTruncatedEmpty(outcome.mode, outcome.trace.truncated);
   return {
+    truncated: outcome.trace.truncated,
     cards: outcome.items as Card[],
     mode: outcome.mode,
     stage: outcome.mode === "empty" ? "empty" : outcome.trace.stage,
@@ -190,7 +204,9 @@ async function runHome(db: Database, query: string): Promise<RunResult> {
 
 async function runChat(db: Database, query: string): Promise<RunResult> {
   const result = await searchByIntent(db, emptyIntent(query));
+  failIfTruncatedEmpty(result.outcome.mode, result.outcome.trace.truncated);
   return {
+    truncated: result.outcome.trace.truncated,
     cards: result.outcome.items as Card[],
     mode: result.outcome.mode,
     stage: result.outcome.mode === "empty" ? "empty" : result.outcome.trace.stage,
@@ -400,6 +416,7 @@ async function main(): Promise<number> {
           ms: r.ms,
           ...(r.error ? { error: r.error } : {}),
           ...(r.value ? { mode: r.value.mode, stage: r.value.stage } : {}),
+          ...(r.value?.truncated ? { truncated: true } : {}),
           cards: (r.value?.cards ?? []).map((card) => {
             const filterOk = filterSatisfied(query, card.minPrice);
             return {

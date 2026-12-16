@@ -369,7 +369,15 @@ export function gateAlternatives(slot: readonly string[]): string[] {
 export interface SlotLookup {
   brandIds: number[];
   categoryIds: number[];
+  /**
+   * Yalniz markalar eslesti ve her markanin urun sayisi `SMALL_BRAND_ROWS` ya da altinda. Marka
+   * kisitli dalda diger slotun basligi o zaman indeks disi suzulur (bkz. `slotTitleMatch`).
+   */
+  smallBrands?: boolean;
 }
+
+/** Marka urun sayisi bu sinira kadar sayilir; ustu "buyuk marka" (trigram+marka kesisimi daha iyi). */
+export const SMALL_BRAND_ROWS = 2000;
 
 /**
  * Slot basina marka/kategori eslesmeleri, aramadan ONCE ayri ve kucuk bir sorguyla
@@ -398,23 +406,34 @@ export async function resolveSlotLookups(
     }
   });
   const pairs = sql`unnest(${sql.param(index)}::int[], ${sql.param(alternatives)}::text[]) AS h(i, t)`;
-  const result = await db.execute<{ i: number; kind: string; id: string }>(sql`
-    SELECT DISTINCT h.i, 'b' AS kind, br.id::text AS id
-      FROM ${pairs} JOIN brand br ON h.t <<% ${foldExpr(sql`br.name`)}
+  const result = await db.execute<{ i: number; kind: string; id: string; rows: number | null }>(sql`
+    SELECT h.i, 'b' AS kind, br.id::text AS id,
+           (SELECT count(*) FROM (SELECT 1 FROM product pp WHERE pp.brand_id = br.id
+                                   LIMIT ${SMALL_BRAND_ROWS + 1}) x)::int AS rows
+      FROM (SELECT DISTINCT h.i, br0.id FROM ${pairs}
+              JOIN brand br0 ON h.t <<% ${foldExpr(sql`br0.name`)}) h
+      JOIN brand br ON br.id = h.id
     UNION ALL
-    SELECT DISTINCT rh.i, 'c' AS kind, cc.id::text AS id
+    SELECT DISTINCT rh.i, 'c' AS kind, cc.id::text AS id, NULL::int AS rows
       FROM (
         SELECT h.i, cr.path FROM ${pairs}
           JOIN category cr ON position('/' IN cr.path) = 0 AND h.t <<% ${foldExpr(sql`cr.name`)}
       ) rh
       JOIN category cc ON split_part(cc.path, '/', 1) = rh.path
-    ${alongside ? sql`UNION ALL SELECT 0, 'x', ${alongside}::text` : sql``}
+    ${alongside ? sql`UNION ALL SELECT 0, 'x', ${alongside}::text, NULL::int` : sql``}
   `);
+  const big = new Set<number>();
   for (const row of result.rows) {
     const lookup = lookups[Number(row.i) - 1];
     if (!lookup) continue;
     (row.kind === "b" ? lookup.brandIds : lookup.categoryIds).push(Number(row.id));
+    if (row.kind === "b" && Number(row.rows) > SMALL_BRAND_ROWS) big.add(Number(row.i) - 1);
   }
+  lookups.forEach((lookup, i) => {
+    if (lookup.brandIds.length > 0 && lookup.categoryIds.length === 0 && !big.has(i)) {
+      lookup.smallBrands = true;
+    }
+  });
   return lookups;
 }
 
@@ -455,8 +474,11 @@ export function combinedSlotPattern(patterns: readonly string[]): string | null 
 }
 
 /** Slotun yalnizca baslik kosulu (bolum GIN'i): kok regex'leri tek kosulda. */
-function slotTitleMatch(slot: readonly string[], alias: string): SQL {
-  const title = foldedTitleExpr(sql.raw(`${alias}.title`));
+function slotTitleMatch(slot: readonly string[], alias: string, indexed = true): SQL {
+  const folded = foldedTitleExpr(sql.raw(`${alias}.title`));
+  // `|| ''` ifadeyi indeks ifadesinden ayirir: marka kisitli dalda planlayici dev trigram taramasini
+  // marka bitmap'iyle kesistirmek yerine markanin satirlarini suzer.
+  const title = indexed ? folded : sql`(${folded} || '')`;
   const arms = retrievalArms(slot);
   const combined = combinedSlotPattern(
     arms.flatMap(({ pattern }) => (pattern === null ? [] : [pattern])),
@@ -480,7 +502,7 @@ function slotTitleMatch(slot: readonly string[], alias: string): SQL {
  * kosullara bolunur. Birlesim sayisi `MAX_CROSS_BRANCHES`i asarsa dagitilmaz (eski biçim).
  */
 export const MAX_CROSS_BRANCHES = 24;
-function crossAnd(groups: readonly SQL[][]): SQL[] {
+function crossAnd(groups: readonly SQL[][], folded: readonly SQL[] = []): SQL[] {
   if (groups.some((group) => group.length === 0)) return [];
   // Cok alternatifli slotlar ("kadin" 10 alternatif) birlesim sayisini patlatir: en genis slot tek bir
   // VEYA'li kosula katlanir (indekste degil satirda sinanir), kalan slotlar dagitilir.
@@ -493,7 +515,9 @@ function crossAnd(groups: readonly SQL[][]): SQL[] {
     });
     const group = parts[widest] as SQL[];
     if (group.length === 1) break;
-    parts[widest] = [sql`(${sql.join(group, sql` OR `)})`];
+    // Katlanan slot, slotTitleMatch'in tek alternasyonlu regex'iyle yazilir (planlayici BitmapAnd'e
+    // sokar); N ayri regex'in VEYA'si N ayri GIN taramasi ve BitmapOr acar (olculdu: "kadin parfum").
+    parts[widest] = [folded[widest] ?? sql`(${sql.join(group, sql` OR `)})`];
   }
   let combos: SQL[][] = [[]];
   for (const group of parts) {
@@ -589,11 +613,12 @@ export const ACCESSORY_BRANCH_LIMIT = 100;
 /** Kural seti (karar 0225) aksesuar ikiz dalinda kosulun denetlendigi en fazla satir. */
 export const ACCESSORY_SCAN_LIMIT = 1500;
 /**
- * Karar 0305: zaman asimi geri dususunde ana urun dalinin inceledigi satir tavani. Aksesuarin cok, ana
- * urunun seyrek oldugu terimde ("iphone 15": 169 bin eslesme) tavansiz dal butun eslesmeleri agir
- * kural deseninden geciriyordu.
+ * Karar 0305: kural seti kipinde ana urun dalinin inceledigi satir tavani. Aksesuarin cok, ana urunun
+ * seyrek oldugu terimde ("iphone 15": 79 bin yurt disi eslesmesi, 751 ana urun) tavansiz dal butun
+ * eslesmeleri agir kural desenine sokuyordu (satir basi ~0,8 ms; uretimde 62 sn, sorgu zaman asimi).
+ * Tavan en kotu durumu ~3 sn'ye (4 bin satir) baglar; ana urunu bol terimde dal tavana varmadan durur.
  */
-export const MAIN_SCAN_LIMIT = 10_000;
+export const MAIN_SCAN_LIMIT = 4_000;
 
 /**
  * Basligin ASIL adi (katlanmis): "+" ve " with " sonrasi (kutu icerigi) ile hediye/kilifli ifadeleri
@@ -807,7 +832,7 @@ export function candidateCtes(
   // satir satir denetliyordu: "bluetooth hoparlor" 3,7 sn, olculdu).
   const arms = slots.map((slot) => slotTitleArms(slot, "p"));
   // Yalniz 2 slotta dagitilir (olculen durum); 3+ slotta dagitma yarar saglamadi (karar 0215).
-  const strictTitle = n === 2 ? crossAnd(arms) : n >= 3 ? [and(titles)] : [];
+  const strictTitle = n === 2 ? crossAnd(arms, titles) : n >= 3 ? [and(titles)] : [];
   const strictCap = Math.max(MIN_CROSS_CAP, Math.ceil(limit / Math.max(1, strictTitle.length)));
   const strictConditions: { condition: SQL; cap: number }[] =
     n >= 2
@@ -816,7 +841,19 @@ export function candidateCtes(
           ...slots.flatMap((_, i) => {
             const byLookup = slotLookupMatch(lookups[i], "p");
             return byLookup
-              ? [{ condition: and([byLookup, ...titles.filter((_, j) => j !== i)]), cap: limit }]
+              ? [
+                  {
+                    condition: and([
+                      byLookup,
+                      ...slots.flatMap((slot, j) =>
+                        j === i
+                          ? []
+                          : [slotTitleMatch(slot, "p", lookups[i]?.smallBrands !== true)],
+                      ),
+                    ]),
+                    cap: limit,
+                  },
+                ]
               : [];
           }),
         ]
