@@ -13,6 +13,7 @@
  * sağlayıcı tavanı ve kullanıcı başına saatlik tavan; her HTTP denemesi `api_usage`
  * (`operation = chat_analysis`) satırı. Model ürün/fiyat/kimlik ÜRETMEZ: yalnız verilen kanıtı yorumlar.
  */
+
 import { apiUsage, type Database } from "@arilla/db";
 import { sql } from "drizzle-orm";
 import type { LlmCall, LlmClient } from "../llm/client.ts";
@@ -36,6 +37,7 @@ import {
 } from "./advisor/validate.ts";
 import { COMPOSER_GUIDANCE_INSTRUCTIONS, withGuidance } from "./guidance/guidance.ts";
 import { recordTurnMetric, tokenTotals } from "./metrics.ts";
+import { segmentKindCounts, segmentsFromAdvisor } from "./segments/segments.ts";
 import { claimViewSnapshot, failViewSnapshot, newViewClaimToken } from "./turn-store.ts";
 
 export const CHAT_ANALYSIS_OPERATION = "chat_analysis";
@@ -429,6 +431,8 @@ export async function runSnapshotAnalysis(
       strategy: strategy.reason,
       picks: verdict.view?.picks.length ?? 0,
       rejected: verdict.rejected,
+      // Karar 0312: parça türü sayımı (metin yok).
+      segments: verdict.view ? segmentKindCounts(segmentsFromAdvisor(verdict.view)) : null,
     })}`,
   );
   return verdict.view

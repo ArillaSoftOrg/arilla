@@ -45,6 +45,12 @@ import {
   withSecondaryTerms,
 } from "./contract.ts";
 import {
+  DIRECTOR_MOVES_INSTRUCTIONS,
+  type DirectorMove,
+  parseMoves,
+  withMoves,
+} from "./director/moves.ts";
+import {
   GUIDANCE_INSTRUCTIONS,
   GUIDANCE_MAX_OUTPUT_TOKENS,
   parseGuidance,
@@ -122,6 +128,11 @@ export interface InterpretRequest {
   purpose?: "link_preference";
   /** Karar 0308: `CHAT_GUIDANCE` acik ve kullanici izinli; ayni cagrida genel rehber parcalari istenir. */
   guidance?: boolean;
+  /**
+   * Karar 0312 (`CHAT_DIRECTOR`): tek karar noktası. Gösterilen ürünler (kayıtlı katalog kanıtı) ve araştırma
+   * kullanılabilirliği aynı çağrıya girer; model `moves[]` ile hangi hamleleri yaptığını bildirir.
+   */
+  director?: { shown: readonly string[]; researchAvailable: boolean };
 }
 
 export interface ChatInterpreter {
@@ -274,6 +285,12 @@ export function buildChatInput(request: InterpretRequest): string {
     ...(request.resultFacts && request.resultFacts.length > 0
       ? { result_facts: request.resultFacts }
       : {}),
+    ...(request.director
+      ? {
+          shown_products: request.director.shown.slice(0, 8),
+          research_available: request.director.researchAvailable,
+        }
+      : {}),
     open_question: request.pendingQuestion,
     clarify_count: request.clarifyCount,
     messages: recent.map((message) => ({
@@ -325,9 +342,11 @@ export class GeminiChatInterpreter implements ChatInterpreter {
     // Karar 0311: sonuç-cevap kipinde de genel rehber istenir; soru ürün kanıtıyla cevaplanamıyorsa (genel teknik
     // bilgi) rehber cevabın kendisi olur, modelsiz ürün özeti değil.
     const guide = !link && request.guidance === true;
+    const direct = !link && request.director !== undefined;
     // Karar 0308 ek 2: rehber istemi EN BASTA (teshis: niyet cikarma istemi arkada kalinca rehber ~2x derinlesir).
     const base = [
       ...(guide ? [GUIDANCE_INSTRUCTIONS] : []),
+      ...(direct ? [DIRECTOR_MOVES_INSTRUCTIONS] : []),
       CHAT_INSTRUCTIONS,
       ...(isQuerySenseEnabled() ? [QUERY_SENSE_INSTRUCTIONS] : []),
       ...(suggest ? [MODEL_QUESTION_INSTRUCTIONS] : []),
@@ -351,16 +370,17 @@ export class GeminiChatInterpreter implements ChatInterpreter {
           : v2
             ? this.v2Schemas.plain
             : this.schema;
+    const shaped = guide
+      ? withGuidance(subtype ? withSecondaryTerms(schema) : schema)
+      : subtype
+        ? withSecondaryTerms(schema)
+        : schema;
     return this.client.generateJson(
       {
         systemInstruction: link ? `${CHAT_INSTRUCTIONS}\n${LINK_PREFERENCE_INSTRUCTIONS}` : base,
         input: buildChatInput(request),
         ...(request.image ? { images: [request.image] } : {}),
-        schema: guide
-          ? withGuidance(subtype ? withSecondaryTerms(schema) : schema)
-          : subtype
-            ? withSecondaryTerms(schema)
-            : schema,
+        schema: direct ? withMoves(shaped) : shaped,
         maxOutputTokens: guide
           ? GUIDANCE_MAX_OUTPUT_TOKENS
           : hasFacts
@@ -1015,6 +1035,8 @@ export type InterpretationOutcome =
       secondaryTerms?: string[];
       /** Karar 0308: modelin ham rehber parcalari (DOGRULANMAMIS; `validateGuidance` ile gecer). */
       guidance?: RawGuidanceSegment[];
+      /** Karar 0312: modelin ham hamleleri (DOGRULANMAMIS; `validateMoves` ile gecer). */
+      moves?: DirectorMove[];
       /** Yedege cikti hatasi yuzunden dusulduyse model hatasi (hata kaydi icin); yoksa undefined. */
       modelError?: { code: LlmErrorCode; detail: string | null };
     }
@@ -1047,6 +1069,7 @@ export async function interpretTurn(
   const modelVersion = interpreter.modelVersion;
   let secondaryTerms: string[] | undefined;
   let guidance: RawGuidanceSegment[] | undefined;
+  let moves: DirectorMove[] | undefined;
   const fallback = (
     reason: Extract<InterpretationOutcome, { kind: "turn" }>["fallbackReason"],
   ): InterpretationOutcome => ({
@@ -1058,6 +1081,7 @@ export async function interpretTurn(
     modelVersion,
     ...(secondaryTerms ? { secondaryTerms } : {}),
     ...(guidance ? { guidance } : {}),
+    ...(moves ? { moves } : {}),
   });
 
   // Suzgec: modele gonderilemeyen mesajlar ne bu turda ne gecmiste modele gider.
@@ -1123,6 +1147,10 @@ export async function interpretTurn(
     const parts = parseGuidance(result.value);
     if (parts.length > 0) guidance = parts;
   }
+  if (request.director) {
+    const parsedMoves = parseMoves(result.value);
+    if (parsedMoves.length > 0) moves = parsedMoves;
+  }
   const parsed = parseModelTurn(result.value);
   if (!parsed.ok) return fallback(parsed.reason);
 
@@ -1181,5 +1209,6 @@ export async function interpretTurn(
     modelVersion: result.modelVersion,
     ...(secondaryTerms ? { secondaryTerms } : {}),
     ...(guidance ? { guidance } : {}),
+    ...(moves ? { moves } : {}),
   };
 }
