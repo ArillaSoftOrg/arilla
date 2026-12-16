@@ -289,3 +289,12 @@ describe("guidance: kısa model kodu atfı (canlı bulgu: S10/S10+ varyant iddia
     ).toBeNull();
   });
 });
+
+describe("guidanceApplies: answer turu (karar 0311)", () => {
+  const base = { kind: "turn", fallbackReason: null, research: false, comparing: false };
+  it("doğrulanmış ürün cevabında rehber yok; doğrulanamayan cevapta var", () => {
+    expect(guidanceApplies({ ...base, action: "answer", answerUsable: true })).toBe(false);
+    expect(guidanceApplies({ ...base, action: "answer", answerUsable: false })).toBe(true);
+    expect(guidanceApplies({ ...base, action: "search" })).toBe(true);
+  });
+});

@@ -36,3 +36,5 @@
 - Genel rehber S10/S10+ varyant iddiası taşıdı ("Plus modelleri çift döner paspas..."): ürüne atıf kontrolü
   kısa model kodlarını (harfle başlayan "s10", "h40") yakalar; rakamla başlayan ölçü/birimler ("120hz", "4k") genel
   bilgide serbesttir. Negatif + pozitif testler eklendi.
+- Konu değişince yönlendirici önceki konunun ürünlerini "kanıt" sanıp yeni konuyu araştırmaya gönderdi (powerbank
+  turu: `shown` robot süpürge). Kanıt, anlaşılan sorgu öncekinden farklıysa bu turun niyetiyle katalogdan okunur.

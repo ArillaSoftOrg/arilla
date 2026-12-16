@@ -1456,6 +1456,8 @@ async function resolveGuidance(
       action: outcome.turn.action,
       research: research !== null,
       comparing,
+      answerUsable:
+        outcome.turn.action === "answer" ? outcome.turn.answer?.validated === true : true,
     })
   ) {
     return [];
@@ -1987,15 +1989,22 @@ async function runPendingTurn(
       // Danışman seçimleri başta (kullanıcının "ilk önerdiğin" dediği sıra), kalanı ızgara sırasıyla.
       // Karar 0310: kayıtlı görüntü yoksa (örn. önceki tur araştırmaydı) yönlendirici kanıtsız kalmasın:
       // bu turun anlaşılan niyetiyle katalogdan gerçekler okunur (aranırsa gösterilecek olanlar).
-      const facts = seen
-        ? factsFromSnapshot(await advisorOrderedSnapshot(db, input.userId, seen)).facts
-        : (understood ?? view.currentIntent)
-          ? await loadResultFacts(
-              db,
-              (understood ?? view.currentIntent) as SearchIntent,
-              factSortFor(answerTab, uxV2),
-            )
-          : [];
+      // Konu değiştiyse (bu turun anlaşılan sorgusu önceki sorgudan farklı) kanıt ÖNCEKİ konunun görüntüsü
+      // olamaz: yönlendirici yeni konuyu kanıtsız sanıp araştırmaya göndermesin (canlı bulgu).
+      const topicChanged =
+        understood !== null &&
+        view.currentIntent !== null &&
+        understood.query !== view.currentIntent.query;
+      const facts =
+        seen && !topicChanged
+          ? factsFromSnapshot(await advisorOrderedSnapshot(db, input.userId, seen)).facts
+          : (understood ?? view.currentIntent)
+            ? await loadResultFacts(
+                db,
+                (understood ?? view.currentIntent) as SearchIntent,
+                factSortFor(answerTab, uxV2),
+              )
+            : [];
       const shown = facts.map(
         (fact) =>
           `${fact.title}${fact.price_try !== null ? ` — ${fact.price_try} TL` : ""}${fact.store ? ` (${fact.store})` : ""}`,
