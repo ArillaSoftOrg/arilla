@@ -53,6 +53,7 @@ import { ExplanationFeedback } from "./chat-explanation-feedback.tsx";
 import type { FeaturedProduct } from "./chat-featured-picks.tsx";
 import { ResultFeedback } from "./chat-feedback-client.tsx";
 import { ChatFollowUps } from "./chat-follow-ups.tsx";
+import { GuidanceText } from "./chat-guidance.tsx";
 import type { ChatActionTarget } from "./chat-intent-controls.tsx";
 import { ALTERNATIVES_MAX, ALTERNATIVES_MIN, webCardLimit } from "./chat-open.ts";
 import { ChatCardActions } from "./chat-product-cards.tsx";
@@ -419,6 +420,7 @@ export async function ChatResults({
   userQuery = null,
   earlierQueries = [],
   intro = null,
+  guidance = [],
 }: {
   intent: SearchIntent;
   headingId: string;
@@ -448,6 +450,8 @@ export async function ChatResults({
   earlierQueries?: readonly string[];
   /** Asistanın giriş metni; sayı satırının altında çizilir (karar 0306). */
   intro?: ReactNode;
+  /** Mesajın kaydedilmiş genel rehber metni (karar 0308): giriş metninden hemen sonra, tek kopya. */
+  guidance?: readonly string[];
 }) {
   // Karar 0102: internet araması katalog aramasıyla paralel başlar. Sorgu, modelin
   // çıkardığı niyetin metinsel hâlidir (görsel eki de buna iner; görselin kendisi
@@ -506,6 +510,7 @@ export async function ChatResults({
     return (
       <div className={styles.results} data-search-mode="failed" role="alert">
         {intro}
+        <GuidanceText texts={guidance} />
         <p className={styles.resultsNote}>
           {timedOut ? CHAT_COPY.searchTimedOut : CHAT_COPY.resultsUnavailable}
         </p>
@@ -639,7 +644,7 @@ export async function ChatResults({
       <>
         {emptyBlock}
         {noteBlock}
-        <AdvisorEvaluation />
+        <AdvisorEvaluation shownGuidance={guidance} />
         {followUpTarget ? <ChatCopyButton /> : null}
         {followUpBlock}
       </>
@@ -672,6 +677,7 @@ export async function ChatResults({
           : { "aria-labelledby": headingId })}
       >
         {intro}
+        <GuidanceText texts={guidance} />
         {timelineBlock}
         {waitForWeb ? (
           <WebOnlyResults promise={webPromise} variant="chat" catalog={[]} empty={guided} />
@@ -751,6 +757,7 @@ export async function ChatResults({
         timelineBlock
       )}
       {intro}
+      <GuidanceText texts={guidance} />
       {noteBlock}
       <AdvisorFeatured />
       {comparison && plan ? (
@@ -760,7 +767,7 @@ export async function ChatResults({
           labelId={`sohbet-karsilastirma-${messageSeq}`}
         />
       ) : null}
-      <AdvisorEvaluation />
+      <AdvisorEvaluation shownGuidance={guidance} />
       <AdvisorSettled>{actions}</AdvisorSettled>
       {isFallback || archived ? null : (
         <ResultTabs
@@ -792,10 +799,13 @@ export async function ChatResults({
           question={uxV2 ? CHAT_COPY.resultsFeedbackQuestion : undefined}
         />
       )}
-      {isFallback ? null : followUpBlock}
-      {followUpTarget && !archived ? (
-        <AdvisorFollowUps exclude={followUps.map((followUp) => followUp.label)} />
-      ) : null}
+      {/* Tek kompakt takip alanı: katalog önerileri ve danışman önerileri aynı sarmalanan satırda. */}
+      <section className={styles.followUpGroup} aria-label={CHAT_COPY.followUpsLabel}>
+        {isFallback ? null : followUpBlock}
+        {followUpTarget && !archived ? (
+          <AdvisorFollowUps exclude={followUps.map((followUp) => followUp.label)} />
+        ) : null}
+      </section>
     </>
   );
   const picked = advisor?.initial

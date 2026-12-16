@@ -1,7 +1,12 @@
 "use client";
 
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
-import { distanceFromBottom, NEAR_BOTTOM_PX, shouldAutoScroll } from "./chat-scroll.ts";
+import {
+  distanceFromBottom,
+  NEAR_BOTTOM_PX,
+  replyAnchorDelta,
+  shouldAutoScroll,
+} from "./chat-scroll.ts";
 
 function fromBottom(): number {
   return distanceFromBottom(
@@ -21,6 +26,26 @@ function latestReplyInView(): boolean {
 }
 
 /**
+ * Yanıt geldiğinde sayfanın sonuna ATLAMAZ (karar 0201 düzeltmesi): kullanıcı mesajı ve yanıtın başı
+ * görünür kalır. Yalnız ekran dışına çıkmışlarsa kullanıcı mesajı başlığın altına hizalanır.
+ */
+function alignToReply(dockHeight: number): void {
+  const all = document.querySelectorAll("[data-message]");
+  const reply = all[all.length - 1];
+  const userRow = reply?.previousElementSibling;
+  if (!reply || !userRow) return;
+  const delta = replyAnchorDelta({
+    userTop: userRow.getBoundingClientRect().top,
+    replyTop: reply.getBoundingClientRect().top,
+    viewportHeight: window.innerHeight,
+    dockHeight,
+  });
+  if (delta === null) return;
+  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+  window.scrollBy({ top: delta, behavior: reduce ? "auto" : "smooth" });
+}
+
+/**
  * Akıllı kaydırma (karar 0201, 0300): gönderince ve ilk açılışta alta; kendi mesajı sunucudan
  * gelince (eski ızgaralar küçülür) yerini korur; yanıt gelince zorla kaydırmaz. Kullanıcı elle
  * kaydırdıysa gönderim sonrası yeniden hizalama da yapılmaz.
@@ -29,11 +54,14 @@ export function useChatScroll({
   bottomRef,
   lastSeq,
   working,
+  awaitingReply = false,
   signal,
 }: {
   bottomRef: RefObject<HTMLDivElement | null>;
   lastSeq: number;
   working: boolean;
+  /** Son mesaj kullanıcınındır (ilk mesaj/yenileme): yanıt `lastSeq + 1`, aksi halde kendi mesajı + yanıt. */
+  awaitingReply?: boolean;
   /** İçeriği değiştiren diğer durumlar (hata, önizleme). */
   signal: unknown;
 }) {
@@ -41,12 +69,18 @@ export function useChatScroll({
   const [away, setAway] = useState(false);
   const scrolledOnceRef = useRef(false);
   const prevWorkingRef = useRef(false);
+  // Gönderim sonrası beklenen sıralar: kullanıcının kendi mesajı (yalnız gönderimde) ve yanıt.
   const sentAtSeqRef = useRef<number | null>(null);
+  const userSeqRef = useRef<number | null>(null);
+  const replySeqRef = useRef<number | null>(null);
   const nearBottomRef = useRef(true);
+  // Programatik yumuşak kaydırmanın süresi (ms damgası): kullanıcı dokununca iptal edilir.
+  const smoothUntilRef = useRef(0);
 
   const scrollToBottom = useCallback(
     (smooth = true) => {
       const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+      if (smooth && !reduce) smoothUntilRef.current = Date.now() + 900;
       bottomRef.current?.scrollIntoView({
         block: "end",
         behavior: smooth && !reduce ? "smooth" : "auto",
@@ -63,13 +97,30 @@ export function useChatScroll({
     const userJustSent = working && !prevWorkingRef.current;
     prevWorkingRef.current = working;
     if (shouldAutoScroll({ userJustSent, initial })) {
-      if (userJustSent) sentAtSeqRef.current = lastSeq;
+      if (userJustSent) {
+        sentAtSeqRef.current = lastSeq;
+        userSeqRef.current = awaitingReply ? null : lastSeq + 1;
+        replySeqRef.current = lastSeq + (awaitingReply ? 1 : 2);
+      }
       scrollToBottom();
       return;
     }
-    if (sentAtSeqRef.current !== null && lastSeq === sentAtSeqRef.current + 1) {
-      sentAtSeqRef.current = null;
+    // Kendi mesajı sunucudan geldi (eski ızgaralar küçülür): kullanıcının mesajı yerinde kalsın.
+    if (userSeqRef.current !== null && lastSeq === userSeqRef.current) {
+      userSeqRef.current = null;
       scrollToBottom(false);
+      return;
+    }
+    // Yanıt geldi: sayfanın sonuna ATLAMA. Kullanıcı mesajı ve yanıtın başı görünür kalsın;
+    // kullanıcı bu arada elle kaydırdıysa (`onUser` iptal eder) dokunulmaz.
+    if (replySeqRef.current !== null && lastSeq >= replySeqRef.current) {
+      replySeqRef.current = null;
+      sentAtSeqRef.current = null;
+      // İptal edilmez: aynı karede `working` de değişir; hizalama yine de bir kez çalışmalı.
+      requestAnimationFrame(() => {
+        const dock = document.querySelector<HTMLElement>("[data-chat-dock]");
+        alignToReply(dock?.offsetHeight ?? 0);
+      });
       return;
     }
     if (working) return;
@@ -78,6 +129,42 @@ export function useChatScroll({
     });
     return () => cancelAnimationFrame(frame);
   }, [lastSeq, working, signal]);
+
+  // WebKit `overflow-anchor` desteklemez: sonradan gelen blok (değerlendirme, öne çıkanlar, görsel)
+  // görünümün ÜSTÜNDEKİ içeriği büyütünce okunan yer kayar. Yalnız bu durumda, görünümdeki ilk
+  // öğenin konumunu koruyan küçük bir yedek çalışır; destekleyen tarayıcılarda hiçbir şey yapmaz.
+  useEffect(() => {
+    if (typeof CSS !== "undefined" && CSS.supports?.("overflow-anchor", "auto")) return;
+    let anchor: Element | null = null;
+    let anchorTop = 0;
+    function pick() {
+      const items = document.querySelectorAll("[data-message] > *, [data-message]");
+      anchor = null;
+      for (const item of items) {
+        const rect = item.getBoundingClientRect();
+        if (rect.bottom > 8 && rect.top < window.innerHeight) {
+          anchor = item;
+          anchorTop = rect.top;
+          break;
+        }
+      }
+    }
+    function compensate() {
+      if (!anchor || !anchor.isConnected || nearBottomRef.current) return pick();
+      const delta = anchor.getBoundingClientRect().top - anchorTop;
+      if (Math.abs(delta) > 1 && window.scrollY > 0)
+        window.scrollBy({ top: delta, behavior: "auto" });
+      pick();
+    }
+    pick();
+    window.addEventListener("scroll", pick, { passive: true });
+    const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(compensate);
+    resize?.observe(document.body);
+    return () => {
+      window.removeEventListener("scroll", pick);
+      resize?.disconnect();
+    };
+  }, []);
 
   useEffect(() => {
     function onScroll() {
@@ -89,6 +176,13 @@ export function useChatScroll({
     // Elle kaydırma: kullanıcı okuyor, gönderim sonrası hizalama iptal.
     function onUser() {
       sentAtSeqRef.current = null;
+      userSeqRef.current = null;
+      replySeqRef.current = null;
+      // Süren yumuşak kaydırma kullanıcının parmağıyla/tekeriyle yarışmasın: bulunduğu yerde durur.
+      if (smoothUntilRef.current > Date.now()) {
+        smoothUntilRef.current = 0;
+        window.scrollTo({ top: window.scrollY, behavior: "auto" });
+      }
     }
     // Kaydırma olayı olmadan da içerik kısalabilir (panel kapanır, ızgara küçülür).
     const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(onScroll);
