@@ -202,7 +202,7 @@ describe("advisor evaluation (decision 0302)", () => {
     expect(await usageRows()).toHaveLength(1);
   });
 
-  it("skips (no model call, no usage) when the strategy says brief or too few items", async () => {
+  it("skips (no model call, no usage) when the strategy says brief", async () => {
     const turnId = await newTurn(1);
     const brief = await runSnapshotAnalysis(
       db,
@@ -210,14 +210,19 @@ describe("advisor evaluation (decision 0302)", () => {
       { client: clientReturning(GOOD), budget },
     );
     expect(brief.status).toBe("skipped");
+    expect(await modelCalls(turnId)).toBe(1);
+    expect((await readSnapshotAnalysis(db, turnId)).state).toBe("none");
+  });
+
+  it("few items (1-2) no longer skip: advice continues with fewer picks (decision 0308 ek 2)", async () => {
+    const turnId = await newTurn(0);
     const few = await runSnapshotAnalysis(
       db,
       { userId, turnId, query: "laptop", items: items.slice(0, 2) },
       { client: clientReturning(GOOD), budget },
     );
-    expect(few.status).toBe("skipped");
+    expect(few.status).not.toBe("skipped");
     expect(await modelCalls(turnId)).toBe(1);
-    expect((await readSnapshotAnalysis(db, turnId)).state).toBe("none");
   });
 
   it("shows nothing when every part is rejected", async () => {
