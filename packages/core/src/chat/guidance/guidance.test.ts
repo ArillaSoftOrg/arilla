@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   classifyGuidanceText,
+  dropRepeatedGuidance,
   guidanceApplies,
   isChatGuidanceEnabled,
   parseGuidance,
@@ -195,11 +196,66 @@ describe("guidance: hitap tutarliligi", () => {
     expect(usesFormalAddress("Oyun için kullanacaksan yenileme hızına bak.")).toBe(false);
     expect(usesFormalAddress("Cihazının pil kapasitesine göre seç.")).toBe(false);
   });
-  it("resmi hitaplı parça gösterilmez", () => {
+  it("resmi hitaplı ama doğru ve faydalı parça KAYBOLMAZ; yalnız sayılır", () => {
+    const text = "Oyun odaklı kullanacaksanız yenileme hızı ve giriş gecikmesi akıcılığı belirler.";
+    expect(classifyGuidanceText(text, { shownTitles: [] })).toBeNull();
+    const out = validateGuidance([{ kind: "general", text }], { shownTitles: [] });
+    expect(out.segments).toEqual([text]);
+    expect(out.formalAddress).toBe(1);
+  });
+});
+
+describe("guidance: tekrar önleme (konuşma hafızası)", () => {
+  const earlier = [
+    "Powerbank kapasitesi mAh ile ölçülür; gerçek şarj sayısı voltaj dönüşümü ve ısı kaybına bağlıdır.",
+  ];
+  it("önceki rehberi yeniden yazan parçayı eler, yeni bilgiyi korur", () => {
+    const repeat =
+      "Powerbank kapasitesi mAh olarak ölçülür, voltaj dönüşümü ve ısı kaybı nedeniyle gerçek şarj sayısı değişir.";
+    const fresh =
+      "Çıkış gücü watt cinsinden verilir; laptop gibi yüksek güç isteyen cihazlar için protokol uyumu da gerekir.";
+    expect(dropRepeatedGuidance([repeat, fresh], earlier)).toEqual([fresh]);
+  });
+  it("önceki rehber yoksa hiçbir şey elenmez", () => {
+    expect(dropRepeatedGuidance(["a b c d e f g"], [])).toEqual(["a b c d e f g"]);
+  });
+});
+
+describe("guidance: gösterilen ürüne atıf — yanlış ret ve sızıntı (gerçek katalog başlıkları)", () => {
+  const titles = [
+    "Xiaomi Robot Vacuum S10 Akıllı Robot Süpürge",
+    "Xiaomi Robot Vacuum S10+ Robot Süpürge Beyaz",
+    "Xiaomi LiPower Xiaomi Mi Vacuum S10 ve S10+ Robot Süpürge Bataryası 6400MAH Pil",
+    "Akıllı Robot Süpürge Wi-Fi Bağlantı Vacuum S10T 8000PA Yüksek Çekim Gücü",
+    "Xiaomi S10T Robot Süpürge Lidar Lds Sensör",
+    "Xiaomi S10T Robot Süpürge Şarj İstasyonu",
+  ];
+  const ctx = { shownTitles: titles, query: "Robot süpürge" };
+
+  it("kategori sözcüklerini içeren genel rehber yanlışlıkla reddedilmez", () => {
     expect(
-      classifyGuidanceText("Oyun odaklı kullanacaksanız yenileme hızına bakmalısınız.", {
-        shownTitles: [],
-      }),
-    ).toBe("formal_address");
+      classifyGuidanceText(
+        "Robot süpürge listelerinde yedek parça ve aksesuarlar bütün cihazlarla karışık çıkabilir; ürünün tam cihaz mı parça mı olduğuna bakmak gerekir.",
+        ctx,
+      ),
+    ).toBeNull();
+    expect(
+      classifyGuidanceText(
+        "Akıllı robot süpürge seçerken haritalama teknolojisi ve evin zemin türü belirleyicidir.",
+        ctx,
+      ),
+    ).toBeNull();
+  });
+
+  it("belirli bir gösterilen ürüne atıf yapan parça hâlâ düşer (G→P sızıntısı)", () => {
+    expect(
+      classifyGuidanceText(
+        "Xiaomi Robot Vacuum modeli haritalamada başarılıdır ve halıda iyi iş görür.",
+        ctx,
+      ),
+    ).toBe("shown_product_overlap");
+    expect(
+      classifyGuidanceText("Xiaomi S10T Robot Süpürge Lidar sensörü ile hızlı haritalar.", ctx),
+    ).toBe("shown_product_overlap");
   });
 });
