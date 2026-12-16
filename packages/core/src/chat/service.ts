@@ -2439,7 +2439,12 @@ async function runPendingTurn(
               kind: "notice",
               content: turn.message.slice(0, 2000) || "-",
               // Karar 0211: cevabin hangi sekmenin sirasina gore yazildigi (sekme degisince etiket).
-              payload: { answer: turn.answer, source, answerTab },
+              payload: {
+                answer: turn.answer,
+                source,
+                answerTab,
+                ...(guidanceSegments.length > 0 ? { guidance: guidanceSegments } : {}),
+              },
             });
             await tx
               .update(conversation)
