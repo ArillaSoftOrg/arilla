@@ -61,3 +61,17 @@ sağlayıcı sırasını kendi skor kovalarıyla yeniden dizer; sürüm eki ceza
 düşürüp aynı ölçüdeki parçaların (1,00) altına itiyordu (üretimde ölçüldü: SQL sırası 1. ve 6., sohbet çıktısı 86. ve 90.).
 Ekran birimiyle yazılan sayı artık `size` belirteci; ceza yalnız sorguda model hattı varsa uygulanır ("iphone 17").
 Kapı tabanı: `fan-laptop` üst 10'unda bir dizüstü yerine bir laptop soğutucu girdi (etiketi insan doğrulamasına bağlı).
+
+9. Yaygın ve çok terimli sorguların aday maliyeti (üretimde EXPLAIN ANALYZE ile ölçüldü; aday sayısı değişmedi).
+ a. Katlama: 2 slotta en geniş slot ("kadın": 10 alternatif) ayrı regex'lerin VEYA'sı olarak katlanıyordu; her regex ayrı
+ trigram taraması açıyordu. Artık `slotTitleMatch`in tek alternasyonlu regex'i (aynı satır kümesi).
+ b. Küçük marka: slot yalnız küçük markalarla (<=2000 ürün) eşleşiyorsa marka dalında diğer slotun başlığı indeks dışı
+ süzülür (planlayıcı 76 satırı bulmak için 4,3 milyon girişlik trigram taramasıyla BitmapAnd ediyordu). Büyük marka
+ eski yolda kalır; işaret `resolveSlotLookups`ta sınırlı yoklamayla ("LIMIT 2001") gelir. "kadın parfüm" adayları 5,9 -> 1,65 sn.
+ c. Ana ürün tarama tavanı kural kipinde her zaman uygulanır (4 bin satır): "iphone 15" yurt dışı bölümünde 79 bin
+ eşleşme (751 ana ürün) dev kural regex'inden (satır başı ~0,8 ms) geçiyordu: 62 sn, sorgu 45 sn'de zaman aşımı ve boş
+ liste. Tavanla aday üretimi 4 sn. Aday penceresi sırasızdır; ana ürünün seyrek olduğu terimde örnek küçük kalır
+ (kalan sınır: kural regex'inin kendisi pahalı, ayrı iş).
+ d. Hata semantiği: zaman aşımına uğrayıp boş dönen arama gerçek "sonuç yok" değildir. Sohbet bunu zaten `timeout`
+ sayar (`classifySearchOutcome`); benchmark artık aynı sınıfı zaman aşımı sayar ve kesilen satırı işaretler.
+

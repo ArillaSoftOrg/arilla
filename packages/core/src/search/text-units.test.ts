@@ -2,6 +2,7 @@ import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import { analyzeQuery } from "./fallback/analyze.ts";
 import { parseQueryText } from "./parse-query.ts";
+import { textMatch } from "./search-sql.ts";
 import { buildTextSlots, candidateCtes, MAIN_SCAN_LIMIT } from "./text-match.ts";
 
 describe("ekran olcu birimi (karar 0305)", () => {
@@ -26,6 +27,26 @@ describe("zaman asimi geri dususu taramayi sinirlar", () => {
     expect(
       render({ demotedTitlePattern: pattern, mainScanLimit: MAIN_SCAN_LIMIT }).params,
     ).toContain(MAIN_SCAN_LIMIT);
+  });
+});
+
+describe("kural kipinde ana urun tarama tavani her zaman vardir (karar 0305)", () => {
+  const params = (mode: string | undefined) => {
+    const before = process.env.SEARCH_RULES_MODE;
+    if (mode === undefined) delete process.env.SEARCH_RULES_MODE;
+    else process.env.SEARCH_RULES_MODE = mode;
+    try {
+      const query = { ...parseQueryText("iphone 15", []), sort: "balanced" } as never;
+      return new PgDialect().sqlToQuery(textMatch(query).ctes).params;
+    } finally {
+      if (before === undefined) delete process.env.SEARCH_RULES_MODE;
+      else process.env.SEARCH_RULES_MODE = before;
+    }
+  };
+
+  it("kural kipi aciksa tavan, kapaliysa (0197 deseni) yok", () => {
+    expect(params("on")).toContain(MAIN_SCAN_LIMIT);
+    expect(params("off")).not.toContain(MAIN_SCAN_LIMIT);
   });
 });
 
