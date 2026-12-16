@@ -50,6 +50,8 @@ export interface Directive {
   /** Araştırma başlarken kullanıcıya söylenen cümle. */
   reply: string;
   reuse: boolean;
+  /** Yönlendiricinin kısa teknik gerekçesi (karar kaydı; kullanıcıya gösterilmez). */
+  reason?: string;
   /** Model adı verilmedi: adaylar aramayla bulunur. */
   discover: boolean;
   constraints: ResearchConstraints;

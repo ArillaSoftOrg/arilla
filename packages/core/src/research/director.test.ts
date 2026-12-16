@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { directResearch, mergeConstraints } from "./director.ts";
+import { DIRECTOR_SYSTEM, directResearch, mergeConstraints } from "./director.ts";
 import { groundedModels } from "./discover.ts";
 import type { ResearchContext } from "./types.ts";
 
@@ -94,5 +94,42 @@ describe("model keşfi", () => {
     expect(
       groundedModels(["Shark Stratos", "Dyson V15", "Shark Uydurma", "Shark"], hits, ["Shark"]),
     ).toEqual(["Shark Stratos"]);
+  });
+});
+
+describe("yönlendirici sözleşmesi (karar 0310)", () => {
+  it("karşılaştırma/seçim kendiliğinden araştırma sayılmaz; katalog kanıtı önce gelir", () => {
+    expect(DIRECTOR_SYSTEM).toContain("kataloğun ve sohbet hafızasının yettiği yerde");
+    expect(DIRECTOR_SYSTEM).not.toContain(
+      '"full" = karşılaştırma, seçim ya da ihtiyaca göre tavsiye',
+    );
+    expect(DIRECTOR_SYSTEM).toContain("bağımsız ölçüm değildir");
+  });
+
+  it("depth none katalog yoluna gider ve gerekçe kaydedilir (araştırma başlamaz)", async () => {
+    const directive = await directResearch({ question: "S10 ile S10+ farkı ne?" }, async () => ({
+      depth: "none",
+      clarify: "",
+      options: [],
+      category: "",
+      brands: [],
+      budgetMin: 0,
+      budgetMax: 0,
+      requirements: [],
+      newTopic: false,
+      question: "S10 ile S10+ farkı",
+      goal: "",
+      criteria: [],
+      discover: false,
+      entities: [],
+      queries: [],
+      aliases: [],
+      reply: "",
+      intro: "",
+      reuse: false,
+      reason: "katalog kanıtı yeterli",
+    }));
+    expect(directive.action).toBe("search");
+    expect(directive.reason).toBe("katalog kanıtı yeterli");
   });
 });

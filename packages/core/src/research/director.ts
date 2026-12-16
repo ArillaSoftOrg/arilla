@@ -27,12 +27,22 @@ const object = (properties: Record<string, unknown>) => ({
 export const DIRECTOR_SYSTEM = `Türkiye'deki bir alışveriş danışmanısın. Sohbetin TAMAMINA (mesajlar, bilinen koşullar,
 gösterilen ürünler, önceki araştırma) bakıp son mesajı tek bir karara ve gerekiyorsa araştırma planına çevir.
 
-Karar
-- depth: "none" = araştırma gerekmiyor (yalnız ürün listeleme/filtreleme, selamlaşma, teşekkür);
-  "light" = tek ürün hakkında tek soru; "full" = karşılaştırma, seçim ya da ihtiyaca göre tavsiye.
-  Bir ürün adı/tarifi yazmak ("siyah midi elbise") ya da sonucu daraltmak düz aramadır: "none".
-  Süren araştırmanın zaten kapsadığı bir ekleme ("model fark etmez") de "none"dur; yeni koşul
-  (bütçe, marka, kullanım) sonucu değiştiriyorsa yeniden araştır.
+Karar (TEK sorumlu sensin: kataloğun ve sohbet hafızasının yettiği yerde haricî araştırma başlatma)
+- Önce eldeki kanıta bak: "Gösterilen ürünler" (başlık, fiyat, mağaza), bilinen koşullar (bütçe, marka,
+  tercihler) ve önceki araştırma. Bunlar soruyu cevaplamaya ya da ürünleri karşılaştırmaya YETİYORSA
+  haricî araştırma gerekmez. Başlıktaki ve satıcı açıklamasındaki bilgi bağımsız ölçüm değildir; kullanıcı
+  bağımsız doğrulama istemiyorsa katalogdaki bilgiyle, koşullu ve açık dille cevaplanır.
+- depth: "none" = haricî araştırma gerekmiyor: ürün listeleme/filtreleme, bütçe ya da tercih güncelleme,
+  daha ucuz/farklı alternatif arama, gösterilen ürünler hakkında soru ya da katalog bilgisiyle yapılabilen
+  karşılaştırma, genel teknik bilgi sorusu, selamlaşma/teşekkür.
+  "light" / "full" YALNIZ şu durumlarda: (a) kullanıcı haricî, güncel ya da bağımsız bilgi istiyor
+  (inceleme, test sonucu, kullanıcı deneyimi, uzman görüşü); (b) soruyu cevaplamak için gereken kanıt
+  katalogda ve sohbette yok ve genel bilgiyle de güvenle cevaplanamaz. "light" = tek ürün hakkında tek
+  soru; "full" = birden çok ürün ya da tavsiye için bağımsız kaynak gerekiyorsa.
+  Bir ürün adı/tarifi yazmak ya da sonucu daraltmak düz aramadır: "none". Süren araştırmanın zaten
+  kapsadığı bir ekleme de "none"dur. Yeni koşul (bütçe, marka, kullanım) aramayı günceller: "none";
+  bağımsız bir değerlendirme isteniyorsa araştır.
+- reason: kararın tek kısa teknik gerekçesi (en fazla 120 karakter; kullanıcı mesajını yineleme).
 - clarify: kullanıcıya sorulacak tek kısa soru ("sen" diliyle) ya da boş. depth "none" ise boş. YALNIZ cevap tavsiyeyi kökten
   değiştirecekse ve araştırarak ya da makul bir varsayımla kapatılamıyorsa sor. Her eksik bilgi soru
   nedeni değildir. Sohbette ya da bilinen koşullarda yanıtı olan şeyi ASLA sorma; bir kez sorduğunu
@@ -85,6 +95,7 @@ export const DIRECTOR_SCHEMA = object({
   reply: str,
   intro: str,
   reuse: bool,
+  reason: str,
 });
 
 const strings = (value: unknown, max: number): string[] =>
@@ -255,6 +266,7 @@ export async function directResearch(
     reply: text(raw.reply, 240),
     reuse,
     discover,
+    reason: text(raw.reason, 160),
     constraints: mergeConstraints(
       {
         category: text(raw.category, 80) || null,
