@@ -5,7 +5,7 @@
   /* Karar 0306: govde metni koyu antrasit; basliklar ve kalin metin --ink. */
   color: var(--ink-secondary);
   font-size: var(--text-body-lg);
-  line-height: 1.65;
+  line-height: 1.7;
   overflow-wrap: anywhere;
 }
 
@@ -41,6 +41,7 @@
 
 .markdown h3 {
   font-size: var(--text-h3);
+  letter-spacing: -0.01em;
 }
 
 .markdown h4 {
@@ -49,7 +50,12 @@
 
 .markdown > * + h3,
 .markdown > * + h4 {
-  margin-block-start: var(--space-6);
+  margin-block-start: var(--space-8, 2rem);
+}
+
+.markdown > h3 + *,
+.markdown > h4 + * {
+  margin-block-start: var(--space-2);
 }
 
 .markdown ul,
@@ -58,7 +64,11 @@
 }
 
 .markdown li + li {
-  margin-block-start: var(--space-1);
+  margin-block-start: var(--space-2);
+}
+
+.markdown li::marker {
+  color: var(--ink-muted);
 }
 
 .markdown strong {
@@ -111,6 +121,8 @@
 
 .markdown th {
   border-block-end-color: var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
   font-weight: var(--font-weight-semibold);
 }
 

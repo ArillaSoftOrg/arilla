@@ -161,8 +161,7 @@ export const CHAT_COPY = {
   summaryLabel: "Sonuç özeti",
   revealMore: (count: number) => `Tüm ${count.toLocaleString("tr-TR")} sonucu gör`,
   revealLess: "Daha az göster",
-  compactCaption: (count: number) =>
-    `${count.toLocaleString("tr-TR")} ürün · Tüm sonuçları görüntüle`,
+  compactCaption: (count: number) => `Tüm ${count.toLocaleString("tr-TR")} ürünü görüntüle`,
   compactExpandLabel: (count: number) =>
     `${count.toLocaleString("tr-TR")} ürünün tüm sonuçlarını görüntüle`,
   compactCollapse: "Sonuçları küçült",
