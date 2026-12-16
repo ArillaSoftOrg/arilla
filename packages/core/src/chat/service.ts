@@ -1987,7 +1987,9 @@ async function runPendingTurn(
       // Danışman seçimleri başta (kullanıcının "ilk önerdiğin" dediği sıra), kalanı ızgara sırasıyla.
       const shown = seen
         ? factsFromSnapshot(await advisorOrderedSnapshot(db, input.userId, seen)).facts.map(
-            (fact) => fact.title,
+            // Karar 0310: yönlendirici katalog kanıtının yeterliliğini fiyatla birlikte görür.
+            (fact) =>
+              `${fact.title}${fact.price_try !== null ? ` — ${fact.price_try} TL` : ""}${fact.store ? ` (${fact.store})` : ""}`,
           )
         : [];
       const directive = await directTurn(
@@ -2005,6 +2007,21 @@ async function runPendingTurn(
         },
         input.researchRuntime,
       );
+      // Karar 0310: tek yonlendirme kararı kaydı (kişisel veri yok; yalnız yapısal alanlar).
+      console.info(
+        "[sohbet] route",
+        JSON.stringify({
+          router: directive ? "decided" : "unavailable",
+          action: directive?.action ?? null,
+          depth: directive?.depth ?? null,
+          reuse: directive?.reuse ?? null,
+          floor: candidate.floor,
+          direct: candidate.direct,
+          answering: candidate.answering,
+          shown: shown.length,
+          intent: turn.action,
+        }),
+      );
       if (directive?.action === "clarify" && v2Mode === "on") {
         // Tek karar noktasi: yonlendiricinin sorusu aday olur, tek basina sorulmaz.
         directorAsk = {
@@ -2019,7 +2036,8 @@ async function runPendingTurn(
           intent: understood,
         };
       } else if (directive?.action === "research") {
-        research = { question: directive.question, floor: candidate.floor, directive };
+        // Yönlendirici karar verdiyse taban (`floor`) onu ezmez; yalnız yönlendirici yokken geçerlidir.
+        research = { question: directive.question, floor: null, directive };
         outcome = {
           ...outcome,
           turn: {
@@ -2028,7 +2046,10 @@ async function runPendingTurn(
             intent: researchSearchPatch(turn, directive),
           },
         };
-      } else if (!directive && candidate.direct) {
+      } else if (!directive && candidate.answering) {
+        // Yalnız bekleyen araştırma sorusunun cevabı yönlendirici yokken de araştırmaya gider.
+        // Yönlendirici başarısızsa diğer turlar katalog yolunda kalır (karar 0310: haricî araştırma
+        // yalnız yönlendirici kararıyla ya da açık bekleyen soruyla başlar; maliyet/gecikme sürpriz olmaz).
         research = { question: candidate.text, floor: candidate.floor, directive: null };
       }
     }

@@ -112,7 +112,7 @@ export async function planResearchTurn(
   const asks = looksLikeResearchQuestion(text, hasPrior);
   const answering = last?.status === "clarify" || (await askedByResearch(db, input));
   // Araştırma açılmış bir sohbette her mesaj yönlendiriciye gider ("dikey süpürge", "50 bin TL").
-  if (!asks && !answering && !last) return null;
+  if (!asks && !answering && !hasPrior) return null;
   const named = parseComparison(text);
   return {
     text: text.slice(0, 1000),
@@ -160,8 +160,29 @@ export async function directTurn(
   if (!runtime || !isResearchable(input.text)) return null;
   const ledger = runtime.ledger ?? databaseLedger(db);
   if (!(await ledger.reserve(DIRECT_RESERVE_USD_MICROS))) return null;
-  const calls: LlmCall[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
+  const fx = parseFxMicros(env[LLM_COST_FX_ENV]);
+  let spent = 0;
+  const pending: Promise<unknown>[] = [];
+  // Kural 9: her çağrı HEMEN yazılır; zaman aşımından sonra dönen çağrı da kaydedilir (eskiden kayboluyordu).
+  const record = (call: LlmCall) => {
+    const cost = llmCallCostMicros(call);
+    spent += fx ? Math.ceil((cost * 1_000_000) / fx) : DIRECT_RESERVE_USD_MICROS;
+    pending.push(
+      db
+        .insert(apiUsage)
+        .values({
+          sessionId: null,
+          userId: input.userId,
+          operation: RESEARCH_OPERATION,
+          modelVersion: call.modelVersion,
+          units: call.usage?.totalTokens ?? 0,
+          costMicros: cost,
+          cacheHit: false,
+        })
+        .catch(() => console.error("[arastirma] usage write failed")),
+    );
+  };
   try {
     // assistant_seq integer: en büyük değer "hepsinden önce" demektir.
     const prior = await priorEvidence(db, input.conversationId, 2_147_483_647);
@@ -184,9 +205,7 @@ export async function directTurn(
           ...(prior ? { prior } : {}),
         },
         async (request) => {
-          const result = await runtime.writer.generateJson(request, {
-            onCall: (call) => calls.push(call),
-          });
+          const result = await runtime.writer.generateJson(request, { onCall: record });
           return result.value as Record<string, unknown>;
         },
       ),
@@ -199,25 +218,7 @@ export async function directTurn(
     return null;
   } finally {
     clearTimeout(timer);
-    let spent = 0;
-    const fx = parseFxMicros(env[LLM_COST_FX_ENV]);
-    for (const call of calls) {
-      const cost = llmCallCostMicros(call);
-      // Kural 9: her çağrı yazılır. Bütçe defteri USD tutar.
-      await db
-        .insert(apiUsage)
-        .values({
-          sessionId: null,
-          userId: input.userId,
-          operation: RESEARCH_OPERATION,
-          modelVersion: call.modelVersion,
-          units: call.usage?.totalTokens ?? 0,
-          costMicros: cost,
-          cacheHit: false,
-        })
-        .catch(() => console.error("[arastirma] usage write failed"));
-      spent += fx ? Math.ceil((cost * 1_000_000) / fx) : DIRECT_RESERVE_USD_MICROS;
-    }
+    await Promise.all(pending);
     ledger.settle(DIRECT_RESERVE_USD_MICROS, spent);
     await ledger.flushed?.();
   }

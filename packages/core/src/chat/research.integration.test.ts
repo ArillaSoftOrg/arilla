@@ -110,6 +110,8 @@ async function conversation(message: string) {
     userId: user,
     conversationId: created.conversationId,
     interpreter,
+    // Karar 0310: yönlendirici yokken araştırma başlamaz; bu testler yönlendirici kararını kullanır.
+    researchRuntime: runtime,
   });
   return created.conversationId;
 }
@@ -182,7 +184,12 @@ describe("sohbet araştırması", () => {
       conversationId: id,
       request: { kind: "text", text: "peki şarj süresi nasıl?" },
     });
-    await processPendingTurn(db, { userId: user, conversationId: id, interpreter });
+    await processPendingTurn(db, {
+      userId: user,
+      conversationId: id,
+      interpreter,
+      researchRuntime: runtime,
+    });
     expect(await executeResearch(db, { userId: user, conversationId: id }, runtime)).toBe("done");
     const [first, second] = await loadResearchRuns(db, { userId: user, conversationId: id });
     expect([first?.status, second?.status]).toEqual(["done", "queued"]);
