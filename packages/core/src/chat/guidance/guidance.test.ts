@@ -259,3 +259,33 @@ describe("guidance: gösterilen ürüne atıf — yanlış ret ve sızıntı (ge
     ).toBe("shown_product_overlap");
   });
 });
+
+describe("guidance: kısa model kodu atfı (canlı bulgu: S10/S10+ varyant iddiası)", () => {
+  const ctx = {
+    shownTitles: [
+      "Xiaomi Robot Vacuum S10 Akıllı Robot Süpürge",
+      "Xiaomi Robot Vacuum S10+ Robot Süpürge Beyaz",
+      "Xiaomi S10T Robot Süpürge Lidar Lds Sensör",
+    ],
+    query: "bütçem en fazla 12000 tl",
+  };
+  it("gösterilen kısa model koduyla ürün varyantı iddiası düşer", () => {
+    expect(
+      classifyGuidanceText(
+        "S10 ve S10+ gibi aynı serinin modelleri arasında Plus çift döner paspas başlığıyla gelir.",
+        ctx,
+      ),
+    ).toBe("shown_product_overlap");
+  });
+  it("rakamla başlayan ölçü ve birimler genel bilgide serbesttir", () => {
+    expect(
+      classifyGuidanceText(
+        "Oyun için 120Hz tazeleme ve HDMI 2.1 desteği, 4K çözünürlükte akıcılığı belirler.",
+        {
+          shownTitles: ["Örnek TV 4K 120Hz HDMI 2.1 Akıllı Televizyon 55 inç"],
+          query: "televizyon",
+        },
+      ),
+    ).toBeNull();
+  });
+});

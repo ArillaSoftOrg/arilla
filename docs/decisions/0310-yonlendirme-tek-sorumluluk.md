@@ -29,3 +29,10 @@
 - Yönlendiriciyi her turda zorunlu çalıştırmak (gecikme/maliyet).
 - Kelime listesiyle "araştırma/katalog" ayrımı.
 - Yönlendirici hatasında araştırmaya düşmek (sürpriz maliyet).
+
+## Ek (16 Ara, canlı kabul bulguları)
+- Yönlendirici `shown: 0` ile (kanıtsız) karar veriyordu (önceki tur araştırma → kayıtlı görüntü yok): görüntü
+  yoksa bu turun niyetiyle katalogdan gerçekler okunur (#659).
+- Genel rehber S10/S10+ varyant iddiası taşıdı ("Plus modelleri çift döner paspas..."): ürüne atıf kontrolü
+  kısa model kodlarını (harfle başlayan "s10", "h40") yakalar; rakamla başlayan ölçü/birimler ("120hz", "4k") genel
+  bilgide serbesttir. Negatif + pozitif testler eklendi.
