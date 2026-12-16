@@ -15,6 +15,7 @@ import {
 import { loadChatAnalysisAction } from "./actions.ts";
 import { CHAT_COPY } from "./chat-copy.ts";
 import { FeaturedPicks, type FeaturedProduct } from "./chat-featured-picks.tsx";
+import { GuidanceText, withoutShown } from "./chat-guidance.tsx";
 import { ChatMarkdown } from "./chat-markdown.tsx";
 import { ChatPendingRow } from "./chat-shell-parts.tsx";
 import styles from "./sohbet.module.css";
@@ -172,9 +173,9 @@ function PendingStatus() {
 }
 
 /** Özet, farklar ve genel tavsiye. */
-export function AdvisorEvaluation() {
+export function AdvisorEvaluation({ shownGuidance = [] }: { shownGuidance?: readonly string[] }) {
   const advisor = useContext(AdvisorContext)?.advisor;
-  const guidance = advisor?.guidance ?? [];
+  const guidance = withoutShown(advisor?.guidance ?? [], shownGuidance);
   if (
     !advisor ||
     (!advisor.summary && advisor.notes.length === 0 && !advisor.advice && guidance.length === 0)
@@ -183,14 +184,7 @@ export function AdvisorEvaluation() {
   }
   return (
     <section className={styles.advisor} aria-label={CHAT_COPY.analysisLabel} data-copy-source="">
-      {guidance.length > 0 ? (
-        <section className={styles.guidance} aria-label={CHAT_COPY.guidanceLabel}>
-          <p className={styles.guidanceLabel}>{CHAT_COPY.guidanceLabel}</p>
-          {guidance.map((text) => (
-            <ChatMarkdown key={text} text={text} />
-          ))}
-        </section>
-      ) : null}
+      <GuidanceText texts={guidance} />
       {advisor.summary ? <ChatMarkdown text={advisor.summary} /> : null}
       {advisor.notes.map((note) => (
         <ChatMarkdown key={note} text={note} />

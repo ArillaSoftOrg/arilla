@@ -1,5 +1,4 @@
 import {
-  clarifyV2ModeFor,
   ensureTurn,
   hasChatImageConsent,
   isChatAnswerEnabled,
@@ -103,17 +102,10 @@ export async function ConversationView({
       imageConsent={imageConsent}
       question={question}
       questionMessage={question ? (last?.content ?? "") : ""}
-      // Soru metni zaten mesajda: kart başlığı yinelenmez.
-      questionRepeats={
-        last?.content === question?.title ||
-        // Uyarlanabilir soruda model mesajı zaten bir soruysa kart başlığı onu ikinci kez sormaz.
-        (clarifyV2ModeFor(userId) === "on" && (last?.content ?? "").includes("?"))
-      }
       lastUserText={lastUser?.content ?? view.title}
       lastSeq={last?.seq ?? 0}
       streamEnabled={isChatSseEnabled()}
       timelineEnabled={isChatResearchTimelineEnabled()}
-      adaptiveQuestions={clarifyV2ModeFor(userId) === "on"}
     >
       <ChatThread
         messages={view.messages}

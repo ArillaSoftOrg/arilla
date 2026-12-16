@@ -12,7 +12,8 @@ function keepFocus(event: MouseEvent) {
 }
 
 /**
- * Mobil netleştirme paneli (karar 0300): composer'ın hemen üstünde tek kapsayıcı. Yalnız sunumdur;
+ * Netleştirme paneli (karar 0300): mobilde composer'ın hemen üstünde, geniş ekranda bekleyen mesajın
+ * altında AYNI bileşen (tek görsel, tek etkileşim). Yalnız sunumdur;
  * netleştirme kararından ve `CHAT_CLARIFY_V2` bayrağından bağımsız, sorunun alanlarından çizilir.
  * Serbest cevap mesaj kutusundan yazılır ("Başka bir şey" oraya odaklar). Küçültülse de
  * cevaplama (mesaj kutusu), yeniden açma ve atlama erişilebilir kalır.
@@ -20,6 +21,7 @@ function keepFocus(event: MouseEvent) {
 export function ChatQuestionDock({
   question,
   heading,
+  variant = "dock",
   open,
   selected,
   disabled,
@@ -31,6 +33,8 @@ export function ChatQuestionDock({
 }: {
   question: ClarifyQuestion;
   heading: string;
+  /** `dock`: mobilde mesaj kutusunun üstünde; `inline`: geniş ekranda bekleyen mesajın altında. */
+  variant?: "dock" | "inline";
   open: boolean;
   selected: readonly string[];
   disabled: boolean;
@@ -60,6 +64,7 @@ export function ChatQuestionDock({
       aria-labelledby={titleId}
       onKeyDown={onKeyDown}
       data-question-dock=""
+      data-variant={variant}
       data-open={open ? "true" : "false"}
     >
       <div className={styles.header}>

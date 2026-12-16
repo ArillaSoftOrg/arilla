@@ -34,3 +34,22 @@ describe("keyboardInsetPx", () => {
     expect(keyboardInsetPx(800, { height: 820, offsetTop: 0 })).toBe(0);
   });
 });
+
+import { replyAnchorDelta } from "./chat-scroll.ts";
+
+describe("replyAnchorDelta", () => {
+  const base = { viewportHeight: 800, dockHeight: 120 };
+  it("does nothing when the user message and the reply start are already visible", () => {
+    expect(replyAnchorDelta({ ...base, userTop: 300, replyTop: 380 })).toBeNull();
+  });
+  it("aligns the user message under the header when the reply start is off screen", () => {
+    expect(replyAnchorDelta({ ...base, userTop: 640, replyTop: 720 })).toBe(640 - 72);
+  });
+  it("brings a user message that scrolled above the header back into view", () => {
+    expect(replyAnchorDelta({ ...base, userTop: -200, replyTop: 100 })).toBe(-272);
+  });
+  it("never targets the end of the page", () => {
+    const delta = replyAnchorDelta({ ...base, userTop: 500, replyTop: 4000 });
+    expect(delta).toBe(500 - 72);
+  });
+});

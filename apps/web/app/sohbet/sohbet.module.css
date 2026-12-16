@@ -57,15 +57,6 @@
   padding: 0;
 }
 
-/* Genel bilgi (karar 0308): kutu/alinti yok; normal yanitin dogal devami, sade bolum basligi. */
-.guidanceLabel {
-  margin: 0;
-  color: var(--ink);
-  font-size: var(--text-body-lg);
-  font-weight: var(--font-weight-semibold);
-  line-height: var(--line-height-snug);
-}
-
 .bubble {
   max-width: min(100%, 44rem);
   margin: 0;
@@ -1201,6 +1192,28 @@ a.tabActive:hover {
   margin-block: var(--space-2);
 }
 
+/* Katalog ve danışman önerileri tek sarmalanan alanda; iç kapsayıcılar yalnız öğeleri taşır. */
+.followUpGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-block: var(--space-2);
+}
+
+.followUpGroup:empty {
+  display: none;
+}
+
+.followUpGroup > .followUps,
+.followUpGroup > .followUpList {
+  display: contents;
+}
+
+.followUpGroup .followUpList {
+  display: contents;
+}
+
 .followUpsHeading {
   margin: 0;
   color: var(--ink);
@@ -2114,5 +2127,55 @@ a.tabActive:hover {
   :global(html:has(main[data-chrome="chat"])) {
     scrollbar-width: thin;
     scrollbar-color: var(--line-strong) transparent;
+  }
+}
+
+/* Canlı yanıt giriş geçişi: yalnız bu oturumda az önce gelen yanıt (`data-live`); hazır içerik
+   bekletilmez, toplam süre kısa kalır. Geçmiş sohbet, yenileme ve sekme değişimi animasyonsuzdur;
+   etkileşimde işaret kalkar ve içerik hemen son halindedir. Tablo/grid bütün halde belirir. */
+@keyframes liveReveal {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .assistantBody[data-live] > :not(.results),
+  .assistantBody[data-live] .results > :not(.featuredList),
+  .assistantBody[data-live] .featuredItem,
+  .assistantBody[data-live] .advisor > * {
+    animation: liveReveal 160ms var(--ease-standard, ease-out) both;
+  }
+
+  /* Öne çıkan ürünlerde hafif kademe (en çok 3 adım x 40 ms). */
+  .assistantBody[data-live] .featuredItem:nth-child(2) {
+    animation-delay: 40ms;
+  }
+
+  .assistantBody[data-live] .featuredItem:nth-child(3) {
+    animation-delay: 80ms;
+  }
+
+  .assistantBody[data-live] .featuredItem:nth-child(n + 4) {
+    animation-delay: 120ms;
+  }
+
+  /* Detaylı değerlendirmede bölüm bölüm (en çok 3 adım). */
+  .assistantBody[data-live] .advisor > :nth-child(2) {
+    animation-delay: 40ms;
+  }
+
+  .assistantBody[data-live] .advisor > :nth-child(3) {
+    animation-delay: 80ms;
+  }
+
+  .assistantBody[data-live] .advisor > :nth-child(n + 4) {
+    animation-delay: 120ms;
   }
 }
