@@ -854,19 +854,13 @@ export function candidateCtes(
     // branch: 10*bolum + (1 siki | 2 bas isim/metinsiz/bulanik)
     const strictBranch = 10 * index + 1;
     const headBranch = 10 * index + 2;
-    const branch = (
-      kind: number,
-      condition: SQL | null,
-      cap: number = limit,
-      pool = false,
-      poolFilter: SQL | null = null,
-    ) => {
+    const branch = (kind: number, condition: SQL | null, cap: number = limit, pool = false) => {
       sequence += 1;
       // Karar 0236: havuz dali bas isim kosulunu zaten saglar (gece hesabi). Anahtar yalniz taze
       // havuzu bilinen sorguda verilir (`isHeadPoolFresh`); trigram dali o zaman hic kurulmaz.
       const filter =
         pool && options.headPoolKey
-          ? sql` AND hp.key_hash = ${options.headPoolKey} AND hp.part = ${index}${poolFilter ? sql` AND ${poolFilter}` : sql``}`
+          ? sql` AND hp.key_hash = ${options.headPoolKey} AND hp.part = ${index}`
           : condition
             ? sql` AND ${condition}`
             : sql``;
@@ -924,8 +918,9 @@ export function candidateCtes(
     // Havuz filtresiz kuruldu: yalniz SAF bas isim sorgusunda kullanilir. Sorgu ek kosul getiriyorsa
     // (filtre, zorunlu/dislanan baslik) havuzun cogu elenir ve trigram dali kapali kalirsa aday
     // kaybolur (yerelde olculdu: aksesuar ve `head_only` adimlari yavasladi).
-    const poolable =
-      Boolean(options.headPoolKey) &&
+    const pooled =
+      options.headPoolKey &&
+      n === 1 &&
       !filters.category_path &&
       (filters.color?.length ?? 0) === 0 &&
       (filters.brand_include?.length ?? 0) === 0 &&
@@ -933,17 +928,8 @@ export function candidateCtes(
       (options.requiredTitlePatterns?.length ?? 0) === 0 &&
       !options.excludedTitlePredicate &&
       !options.excludedTitlePattern;
-    const pooled = poolable && n === 1;
-    const qualifiedPool = poolable && n >= 2 && typoWords.length === 0;
     for (const { condition, cap } of headConditions) {
       branches.push(branch(headBranch, condition, cap, Boolean(pooled)));
-    }
-    // Nitelikli bas isim (ornek "55 televizyon"): siki dal siralamasiz LIMIT ile adayi keser; "55" ve "tv"
-    // ikisi de yaygin oldugunda gercek urunler pencereye girmeyebilir (uretimde olculdu: ~1,8 bin eslesme,
-    // 1000 siralamasiz aday). Taze bas isim havuzu (kalite sirali) niteleyiciyle suzulur ve EK aday olur;
-    // siki dal aynen kalir, havuz yoksa/bayatsa hicbir sey degismez.
-    if (qualifiedPool) {
-      branches.push(branch(strictBranch, null, limit, true, and(others)));
     }
   });
   return sql`

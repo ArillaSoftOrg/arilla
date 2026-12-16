@@ -58,19 +58,9 @@ describe("candidateCtes with a head pool key", () => {
     expect(
       render([["kulaklik"]], {}, { headPoolKey: key, requiredTitlePatterns: ["sunger"] }),
     ).not.toContain("search_head_pool");
-  });
-
-  it("adds a pool branch for a qualified head noun and keeps the strict branch", () => {
-    const text = render([["kablosuz"], ["kulaklik"]], {}, { headPoolKey: key });
-    expect(text).toContain("search_head_pool hp");
-    expect(text).toContain("hp.key_hash");
-    expect(text).toContain("ORDER BY hp.rank");
-    // Siki dal (siralamasiz LIMIT) yerinde: havuz yalniz ek aday.
-    expect(text.split("UNION ALL").length).toBeGreaterThan(2);
-    expect(
-      render([["kablosuz"], ["kulaklik"]], { color: ["siyah"] }, { headPoolKey: key }),
-    ).not.toContain("search_head_pool");
-    expect(render([["kablosuz"], ["kulaklik"]], {})).not.toContain("search_head_pool");
+    expect(render([["kablosuz"], ["kulaklik"]], {}, { headPoolKey: key })).not.toContain(
+      "search_head_pool",
+    );
   });
 });
 

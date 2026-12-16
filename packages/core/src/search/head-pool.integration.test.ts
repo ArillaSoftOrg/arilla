@@ -85,19 +85,6 @@ describe("head pool (decision 0236)", () => {
     expect(inStock.every((n) => n === 2)).toBe(true);
   });
 
-  it("adds pool candidates to a qualified head noun without losing any strict match", async () => {
-    const slot = (await headPoolSlotsFor(db, HEAD))[0];
-    if (!slot) throw new Error("no slot");
-    await buildHeadPool(db, HEAD, slot, { size: 3 });
-    const qualified = `model ${HEAD}`;
-    const off = await search(qualified);
-    expect(off.length).toBe(12);
-    process.env.SEARCH_HEAD_POOL = "on";
-    resetHeadPoolFreshCache();
-    const on = await search(qualified);
-    expect([...on].sort()).toEqual([...off].sort());
-  });
-
   it("falls back to the trigram branch when the pool is stale", async () => {
     await withOwnerClient((c) =>
       c.query(

@@ -52,10 +52,9 @@ yedeğe düşülen turda da korunur.
 Kategori başına "modern / eski ürün" listesi; ikincil türleri katalogdan dışlamak; ikinci bir model
 çağrısı; "yeterli ana ürün" koşullu yeni eleme bayrağı (506 sorguda hiç kart elemedi).
 
-7. Nitelikli baş isim havuzu. "55 inç televizyon" üretimde gerçek televizyonları getirmiyordu: iki slotu da
-sağlayan ~1,8 bin ürün vardı, sıkı dal ise sıralamasız 1000 aday alıyordu (yedi gerçek 55 inç televizyon dışarıda
-kaldı; yerel CI kataloğu küçük olduğu için pencere hiç dolmuyordu). Taze baş isim havuzu (kalite sıralı) niteleyici
-slotlarla süzülüp EK aday olur; sıkı dal aynen kalır, havuz yok/bayatsa davranış değişmez. `SEARCH_HEAD_POOL=on` gerekir.
+7. Nitelikli baş isim havuzu (#647) denendi ve geri alındı: "55 inç televizyon" kaybının nedeni aday kümesi değildi
+(sıralama, madde 8); ek aday, 506 sorguda ölçülebilir kalite kazancı olmadan ortalama gecikmeyi ~%10 artırdı
+("kadın parfüm" adayı 746 -> 1287).
 
 8. Ekran ölçüsü model hattı değildir. Sohbet yedek hattı sayı içeren her sorguda ("55") model doğrulamasına girer ve
 sağlayıcı sırasını kendi skor kovalarıyla yeniden dizer; sürüm eki cezası ("Ultra Hd") gerçek televizyonları 0,94'e
