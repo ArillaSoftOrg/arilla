@@ -71,3 +71,27 @@ rehber 1–2 yüzeysel cümleydi. Bunun üzerine:
    doğruluk, muhakeme derinliği, karar katkısı, doğal Türkçe, jenerik oran, gereksiz netleştirme, hitap
    karışımı) ve insan doğrulama paketi. Mantıksal çağrı, fiziksel istek, token ve maliyet (USD; kur verilirse
    TL) ayrı raporlanır. "Genel bilgi bloğu var" tek başına başarı ölçütü değildir.
+
+## Ek 2 (16 Ara): derinlik kök nedeni, Composer rehberi, 0–2 ürün, tekrar önleme
+
+1. **Kök neden (aynı model, kontrollü karşılaştırma; `scripts/chat-depth-diagnostic.ts`).** Şema sınırları
+   (maxItems/maxLength), çıktı belirteci (kullanım ≈600 ≪ tavan 2400) ve doğrulayıcı (ham = gösterilen parça
+   sayısı) derinliği sınırlamıyor. Etkili olan: rehber niyet çıkarımıyla *aynı çağrıda* ve istemde geride
+   olması. Rehber istemi başa alınınca derinlik ≈2×; rehber ayrı görev olunca ≈3–4× (aynı model). Sonuç:
+   Director'da rehber istemi başa alındı (`interpreter.ts`); derin rehber asıl olarak Composer çağrısında.
+2. **Composer (sonuç sonrası çağrı) artık genel rehber de üretir** (`COMPOSER_GUIDANCE_INSTRUCTIONS`): ürün
+   kanıtından ayrı, ürün adı/`pN` yok, `earlier_guidance` tekrarlanmaz. **0 ürün** → yalnız rehber kipi
+   (`guide`, `GUIDE_ONLY_INSTRUCTIONS`); **1–2 ürün** → danışmanlık kesilmez (`few_N_tier`). Sonuç yokken de
+   arayüz rehberi gösterir. Tur başına ≤2 çağrı sınırı değişmedi.
+3. **Hitap.** `formal_address` artık parçayı DÜŞÜRMEZ (yalnız sayılır, `formalAddress`); tutarlılık model
+   üretiminde ("sen" talimatı) sağlanır; doğru ve faydalı bilgi hitap yüzünden kaybolmaz.
+4. **Tekrar önleme.** `loadEarlierGuidance` konuşmada gösterilmiş rehberi okur; `dropRepeatedGuidance`
+   (6 karakter kök Jaccard ≥0,5) tekrarı düşürür.
+5. **Yanlış ret düzeltmesi (gerçek-model denetimi).** "Gösterilen ürüne atıf" kontrolü kategori/doğal ikilileri
+   ("robot süpürge", "ekran boyutu") yakalayıp geçerli genel rehberi reddediyordu. Artık yalnız ayırt edici
+   ortüşme sayılır: model kodu, rakamlı ikili, marka + bitişik sözcük, sorguda olmayan üçlü. Negatif testler:
+   belirli ürüne atıf hâlâ düşer.
+6. **Ölçüm.** `scripts/chat-composer-bench.ts`: GERÇEK katalog kanıtı (üretimden salt okunur), aynı girdi/sözleşme,
+   model × düşünme; rubrik yargıcı + **karşıt denetçi** (koşulsuz sonuç, kanıtsız ürün iddiası, teknik hata,
+   yanlış ret); mantıksal çağrı/fiziksel istek/token/maliyet ayrı. Puanlar `ai_preliminary`; insan onayı yoktur
+   (`human-review.md`). Üretim modeli DEĞİŞMEDİ.

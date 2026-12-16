@@ -6,7 +6,8 @@
  */
 import type { AdvisorItem, EvidenceTier } from "./evidence.ts";
 
-export type AdvisorMode = "advise" | "compare";
+/** `guide`: sonuç yok ya da çok az; ürün seçimi yok, yalnız genel rehberlik (karar 0308 ek 2). */
+export type AdvisorMode = "advise" | "compare" | "guide";
 
 export interface AdvisorStrategy {
   run: boolean;
@@ -57,7 +58,10 @@ export function chooseStrategy(input: StrategyInput): AdvisorStrategy {
     reason,
   });
   if (!input.freeText) return none("not_free_text");
-  if (input.items.length < 3) return none("too_few_items");
+  // Karar 0308 ek 2: ürün sayısı az diye danışmanlık kesilmez. 0 ürün: yalnız genel rehber; 1-2 ürün: o kadar seçim.
+  if (input.items.length === 0) {
+    return { run: true, mode: "guide", maxPicks: 0, reason: "guide_no_results" };
+  }
   if (BREVITY_RE.test(input.query)) return none("brevity_requested");
   const code = modelCodeOf(input.query);
   if (code) {
@@ -65,7 +69,16 @@ export function chooseStrategy(input: StrategyInput): AdvisorStrategy {
     if (same / input.items.length >= 0.7) return none("exact_model_listing");
   }
   const mode: AdvisorMode = COMPARE_RE.test(input.query) ? "compare" : "advise";
-  const maxPicks = input.tier === "rich" ? 4 : input.tier === "partial" ? 3 : 2;
+  const tierPicks = input.tier === "rich" ? 4 : input.tier === "partial" ? 3 : 2;
+  const maxPicks = Math.min(tierPicks, input.items.length);
+  if (input.items.length < 3) {
+    return {
+      run: true,
+      mode: "advise",
+      maxPicks,
+      reason: `few_${input.items.length}_${input.tier}`,
+    };
+  }
   return {
     run: true,
     mode,

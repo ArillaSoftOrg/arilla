@@ -100,18 +100,25 @@ export type GuidanceRejection =
   | "price_amount"
   | "explicit_date"
   | "ui_rule"
-  | "formal_address"
   | "total_limit";
 
 /** Dogrulayicinin baglami: gosterilen urun basliklari (varsa) ve kullanici mesaji. */
 export interface GuidanceContext {
   /** Bu turda/gorulen turda kullaniciya gosterilen ya da modele verilen urun basliklari. */
   shownTitles: readonly string[];
+  /** Kullanicinin arama metni: kategori sozcukleri urune atif sayilmaz (yanlis ret onlemi). */
+  query?: string;
+  /** Gosterilen urunlerin markalari (varsa): marka + bitisik baslik sozcugu urune atif sayilir. */
+  brands?: readonly string[];
 }
 
 export interface GuidanceResult {
   segments: string[];
   rejected: GuidanceRejection[];
+  /** Resmi hitaplı ("siz") GOSTERILEN parca sayisi: parca dusurulmez, yalniz izlenir (karar 0308 ek 2). */
+  formalAddress: number;
+  /** Dusurulen parcalar (metin + neden): yanlis ret olcumu icin; kullaniciya gosterilmez, saklanmaz. */
+  dropped: { text: string; reason: GuidanceRejection }[];
 }
 
 function fold(text: string): string {
@@ -146,26 +153,46 @@ const PRICE_RE = /(?:₺\s?\d|\d[\d.,]*\s?(?:₺|tl\b|try\b|lira\b))/iu;
 const YEAR_RE = /(?<![\d.,])(?:20(?:2[3-9]|[3-9]\d))(?![\d])/;
 
 /**
- * Parca gosterilen bir urunun basligindan ardisik >=2 sozcuk (ya da >=5 karakterli harf+rakam model kodu)
- * iceriyorsa o urune atif sayilir. Veriyle eslestirme: kelime listesi yok.
+ * Parca gosterilen bir urune ATIF yapiyor mu? Yalniz AYIRT EDICI ortusme sayilir (karar 0308 ek 2): kategori
+ * ve dogal Turkce ikilileri ("ekran boyutu", "robot supurge") basliklarda da gecer ve genel bilgide dogaldir;
+ * onlari yakalamak gecerli rehberi yanlis reddeder (gercek-model olcumu: denetci "yanlis ret" buldu). Sayilanlar:
+ *  - >=5 karakterli harf+rakam model kodu (baslikta gecen),
+ *  - rakam iceren ardisik iki sozcuk (model/olcu: "s10t robot", "43 inc"), sorguda yoksa,
+ *  - bilinen marka + bitisik baslik sozcugu ("xiaomi robot"), sorguda yoksa,
+ *  - sorgunun cogunlugunu icermeyen ardisik uc sozcuk.
  */
-function overlapsShownTitle(text: string, titles: readonly string[]): boolean {
+function overlapsShownTitle(
+  text: string,
+  titles: readonly string[],
+  queryText: string | undefined,
+  brands: readonly string[],
+): boolean {
   const body = words(text);
   if (body.length === 0 || titles.length === 0) return false;
   const joined = ` ${body.join(" ")} `;
   const bodySet = new Set(body);
+  const queryWords = new Set(words(queryText ?? ""));
+  const brandSet = new Set(brands.flatMap((brand) => words(brand)).filter((w) => w.length >= 3));
   for (const title of titles) {
     const tw = words(title);
     for (const word of tw) {
-      if (word.length >= 5 && /[a-z]/.test(word) && /\d/.test(word) && bodySet.has(word))
+      if (word.length >= 5 && /[a-z]/.test(word) && /\d/.test(word) && bodySet.has(word)) {
         return true;
+      }
     }
     for (let i = 0; i + 1 < tw.length; i++) {
       const a = tw[i] as string;
       const b = tw[i + 1] as string;
-      // Iki ardisik sozcuk; cok kisa/genel (<=2 harf) sozcukler ortusme sayilmaz.
-      if (a.length < 3 || b.length < 3) continue;
-      if (joined.includes(` ${a} ${b} `)) return true;
+      if (a.length < 2 || b.length < 2) continue;
+      if (!joined.includes(` ${a} ${b} `)) continue;
+      if (queryWords.has(a) && queryWords.has(b)) continue;
+      if (/\d/.test(a) || /\d/.test(b)) return true;
+      if (brandSet.has(a) || brandSet.has(b)) return true;
+      const c = tw[i + 2];
+      if (c && c.length >= 3 && joined.includes(` ${a} ${b} ${c} `)) {
+        const inQuery = [a, b, c].filter((w) => queryWords.has(w)).length;
+        if (inQuery * 3 < 2 * 3) return true;
+      }
     }
   }
   return false;
@@ -176,7 +203,7 @@ function overlapsShownTitle(text: string, titles: readonly string[]): boolean {
  * Yasak kelime listesi degil, bicim tutarliligi kontroludur.
  */
 const FORMAL_ADDRESS_RE =
-  /(?<![\p{L}])(?:siz|sizin|size|sizi|sizce|sizde|sizden)(?![\p{L}])|\p{L}{2,}(?:s[ıiuü]n[ıiuü]z|[ıiuü]n[ıiuü]z|lar[ıi]n[ıi]z|ler[ıi]n[ıi]z)(?![\p{L}])/iu;
+  /(?<![\p{L}])(?:siz|sizin|size|sizi|sizce|sizde|sizden)(?![\p{L}])|\p{L}{2,}(?:s[ıiuüae]n[ıiuü]z|[ıiuü]n[ıiuü]z|lar[ıi]n[ıi]z|ler[ıi]n[ıi]z)(?![\p{L}])/iu;
 
 export function usesFormalAddress(text: string): boolean {
   return FORMAL_ADDRESS_RE.test(text);
@@ -189,9 +216,9 @@ export function classifyGuidanceText(text: string, ctx: GuidanceContext): Guidan
   if (/(?<![\p{L}\d])p\d{1,2}(?![\p{L}\d])/iu.test(text)) return "internal_id";
   if (PRICE_RE.test(text)) return "price_amount";
   if (YEAR_RE.test(text)) return "explicit_date";
-  if (overlapsShownTitle(text, ctx.shownTitles)) return "shown_product_overlap";
+  if (overlapsShownTitle(text, ctx.shownTitles, ctx.query, ctx.brands ?? []))
+    return "shown_product_overlap";
   if (UI_BANNED_RE.test(text) || allCaps(text)) return "ui_rule";
-  if (usesFormalAddress(text)) return "formal_address";
   return null;
 }
 
@@ -205,27 +232,31 @@ export function validateGuidance(
 ): GuidanceResult {
   const segments: string[] = [];
   const rejected: GuidanceRejection[] = [];
+  const dropped: { text: string; reason: GuidanceRejection }[] = [];
   let total = 0;
   for (const part of raw) {
     if (part.kind !== "general") {
       rejected.push("label_not_general");
+      dropped.push({ text: part.text, reason: "label_not_general" });
       continue;
     }
     const text = part.text.replace(/\r/g, "").trim();
     const problem = classifyGuidanceText(text, ctx);
     if (problem) {
       rejected.push(problem);
+      dropped.push({ text, reason: problem });
       continue;
     }
     if (segments.length >= GUIDANCE_MAX_SEGMENTS || total + text.length > GUIDANCE_TOTAL_MAX) {
       rejected.push("total_limit");
+      dropped.push({ text, reason: "total_limit" });
       continue;
     }
     if (segments.some((existing) => fold(existing) === fold(text))) continue;
     segments.push(text);
     total += text.length;
   }
-  return { segments, rejected };
+  return { segments, rejected, formalAddress: segments.filter(usesFormalAddress).length, dropped };
 }
 
 /** Kayitli `payload.guidance` okuma: eski kayitlarda yok; bicim bozuksa yok sayilir. Asla firlatmaz. */
@@ -259,3 +290,44 @@ export function guidanceApplies(input: {
     !input.comparing
   );
 }
+
+function tokenSet(text: string): Set<string> {
+  return new Set(
+    fold(text)
+      .split(/[^a-z0-9]+/)
+      .filter((word) => word.length >= 4)
+      .map((word) => word.slice(0, 6)),
+  );
+}
+
+/**
+ * Daha once kullaniciya verilen rehberi TEKRARLAYAN parcayi eler (konusma hafizasi, karar 0308 ek 2).
+ * Yapisal: govde sozcuk koklerinin Jaccard benzerligi >= 0,5 ise tekrardir. Model metni degil, benzerlik olculur.
+ */
+export function dropRepeatedGuidance(
+  segments: readonly string[],
+  earlier: readonly string[],
+): string[] {
+  if (earlier.length === 0) return [...segments];
+  const old = earlier.map(tokenSet);
+  return segments.filter((segment) => {
+    const mine = tokenSet(segment);
+    if (mine.size === 0) return true;
+    return !old.some((other) => {
+      let shared = 0;
+      for (const token of mine) if (other.has(token)) shared++;
+      const union = mine.size + other.size - shared;
+      return union > 0 && shared / union >= 0.5;
+    });
+  });
+}
+
+/**
+ * Composer (sonuc sonrasi ikinci cagri) rehber istemi. Director'in hizli rehberini TAMAMLAR: sonuclara bakarak
+ * daha derin, karar odakli genel bilgi. Ürüne ozgu degerlendirme `picks`/`claims` icindedir; `guidance` GENEL kalir.
+ */
+export const COMPOSER_GUIDANCE_INSTRUCTIONS = [
+  "guidance (çıktının kök alanı, ürün kanıtlarından AYRI): kullanıcının bu sonuçlar karşısında karar vermesine yarayan GENEL bilgi. Kapsam: seçim ölçütlerini ve neden önemli olduklarını, teknolojiler/türler arasındaki farkı ve ödünleşimi (hangisi neyi kazandırır, neyi feda ettirir), kullanım senaryosuna göre hangi tercihin ne zaman değiştiğini, listedeki ürünlere bakarken dikkat edilecek noktaları. Bu bilgi ürün kanıtına dayanmaz; belirli bir ürünün özelliği gibi sunma, p-kimliği ya da ürün adı yazma (ürüne özgü her şey picks/claims içindedir). Derinliği sen belirle: sonuç az ya da yetersizse de genel rehberlik sürer; basit ihtiyaçta kısa, karmaşık karar durumunda ayrıntılı ol; sabit madde sayısı, kalıp ya da başlık yoktur. earlier_guidance kullanıcıya ZATEN verilen bilgidir: onu tekrar etme, gerekiyorsa üzerine koy; yeni bir şey katmıyorsan boş liste ver.",
+  "Her parça {kind, text}; kind=general | about_shown | volatile | high_stakes (anlamları: genel bilgi / gösterilen ürüne bağlı / değişken (fiyat, stok, tarih, yeni model) / yanlışın zarar verdiği). Yalnız general gösterilir; etiketi dürüst ver.",
+  "DOĞRULUK: yalnız emin olduğun bilgiyi yaz. Bir nominal değer (kapasite, güç, çözünürlük, hız) sonucu tek başına belirlemiyorsa, sonucu etkileyen diğer etkenleri ve değerin neye bağlı olduğunu söyle; kullanıcının durumunu bilmeden kesin sonuç, çarpan ya da eşik verme; tipik aralık verirsen koşulunu ve yaklaşık olduğunu belirt. Emin olmadığın rakamı yazma. Kullanıcıya yalnız 'sen' diye hitap et.",
+].join("\n");

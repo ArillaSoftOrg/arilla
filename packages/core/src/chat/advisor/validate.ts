@@ -14,7 +14,9 @@
  * - genel tavsiye (`advice`) ürün adı, marka ya da rakam içeremez; özet yalnız küme olgularını söyleyebilir.
  * Geçmeyen parça atılır; hiçbir şey geçmezse değerlendirme gösterilmez.
  */
+
 import { cleanText } from "../contract.ts";
+import { dropRepeatedGuidance, parseGuidance, validateGuidance } from "../guidance/guidance.ts";
 import {
   assembledFact,
   buildClaims,
@@ -86,6 +88,8 @@ export interface AdvisorView {
   notes: string[];
   advice: string | null;
   followUps: string[];
+  /** Karar 0308 ek 2: dogrulanmis GENEL rehber parcalari (eski satirlarda yok). */
+  guidance?: string[];
   tier: EvidenceTier;
   /** Değerlendirmenin dayandığı aday ürün sayısı (üstünlük iddiaları bu kümeyle sınırlıdır). */
   scope: number;
@@ -414,7 +418,7 @@ const claimHelpers: ClaimHelpers = {
 export function validateAdvisor(
   raw: unknown,
   context: EvidenceContext,
-  options: { maxPicks: number; query?: string },
+  options: { maxPicks: number; query?: string; earlierGuidance?: readonly string[] },
 ): AdvisorVerdict {
   const fromQuery = queryRisks(options.query ?? "");
   const rejected: string[] = [];
@@ -653,7 +657,15 @@ export function validateAdvisor(
   }
 
   const followUps = cleanFollowUps(input.follow_ups, rejected);
-  if (picks.length === 0 && notes.length === 0 && !summary && !advice) {
+  // Karar 0308 ek 2: genel rehber ürün kanıtına dayanmaz; yapısal şeritten geçer, önceki rehberi tekrarlamaz.
+  const guidanceChecked = validateGuidance(parseGuidance(raw), {
+    shownTitles: context.items.map((item) => item.title),
+    ...(options.query ? { query: options.query } : {}),
+    brands: context.items.map((item) => item.brand).filter((brand): brand is string => !!brand),
+  });
+  rejected.push(...guidanceChecked.rejected.map((reason) => `guidance:${reason}`));
+  const guidance = dropRepeatedGuidance(guidanceChecked.segments, options.earlierGuidance ?? []);
+  if (picks.length === 0 && notes.length === 0 && !summary && !advice && guidance.length === 0) {
     return { view: null, rejected };
   }
   return {
@@ -663,6 +675,7 @@ export function validateAdvisor(
       notes,
       advice,
       followUps,
+      ...(guidance.length > 0 ? { guidance } : {}),
       tier: context.tier,
       scope: context.items.length,
     },

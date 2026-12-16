@@ -174,9 +174,23 @@ function PendingStatus() {
 /** Özet, farklar ve genel tavsiye. */
 export function AdvisorEvaluation() {
   const advisor = useContext(AdvisorContext)?.advisor;
-  if (!advisor || (!advisor.summary && advisor.notes.length === 0 && !advisor.advice)) return null;
+  const guidance = advisor?.guidance ?? [];
+  if (
+    !advisor ||
+    (!advisor.summary && advisor.notes.length === 0 && !advisor.advice && guidance.length === 0)
+  ) {
+    return null;
+  }
   return (
     <section className={styles.advisor} aria-label={CHAT_COPY.analysisLabel} data-copy-source="">
+      {guidance.length > 0 ? (
+        <section className={styles.guidance} aria-label={CHAT_COPY.guidanceLabel}>
+          <p className={styles.guidanceLabel}>{CHAT_COPY.guidanceLabel}</p>
+          {guidance.map((text) => (
+            <ChatMarkdown key={text} text={text} />
+          ))}
+        </section>
+      ) : null}
       {advisor.summary ? <ChatMarkdown text={advisor.summary} /> : null}
       {advisor.notes.map((note) => (
         <ChatMarkdown key={note} text={note} />

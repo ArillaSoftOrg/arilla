@@ -14,6 +14,7 @@ import {
   isChatAdvisorEnabled,
   isChatFollowUpsEnabled,
   isChatTurnV3Enabled,
+  loadEarlierGuidance,
   loadIntentFacetProfile,
   loadTurn,
   loadTurnSearch,
@@ -346,9 +347,14 @@ async function advisorSetup({
       }).catch(() => null);
       if (plan?.run) {
         started = true;
+        // Karar 0308 ek 2: kullanıcıya zaten verilen rehber (tekrar önleme).
+        const earlierGuidance = await loadEarlierGuidance(db, conversationId);
         // Yalnız başlık verisinde seçim çoğu kez doğrulanamaz: kart iskeleti ayrılmaz, yoksa
         // boşalıp yerleşimi iki kez oynatır. Durum satırı her koşulda görünür.
-        expectedPicks = plan.context?.tier === "title_only" ? 0 : (plan.strategy?.maxPicks ?? 0);
+        expectedPicks =
+          plan.context?.tier === "title_only" || plan.strategy?.mode === "guide"
+            ? 0
+            : (plan.strategy?.maxPicks ?? 0);
         after(() =>
           runSnapshotAnalysis(db, {
             userId: user.id,
@@ -358,6 +364,7 @@ async function advisorSetup({
             freeText: true,
             plan,
             budget,
+            earlierGuidance,
           }).catch((error) =>
             console.error(
               "[sohbet] advisor failed",
@@ -523,7 +530,9 @@ export async function ChatResults({
     if (selected) primary = selected.result.outcome;
   }
   const advisor =
-    turnId !== null && primary.mode === "results" && primary.items.length > 0
+    // Karar 0308 ek 2: sonuç yokken de (0 ürün) genel rehberlik sürer; ürün seçimi yoktur.
+    turnId !== null &&
+    ((primary.mode === "results" && primary.items.length > 0) || primary.mode === "empty")
       ? await advisorSetup({
           conversationId,
           turnId,
@@ -630,10 +639,27 @@ export async function ChatResults({
       <>
         {emptyBlock}
         {noteBlock}
+        <AdvisorEvaluation />
         {followUpTarget ? <ChatCopyButton /> : null}
         {followUpBlock}
       </>
     );
+    const guided =
+      advisor && turnId !== null ? (
+        <ChatAdvisorProvider
+          key={turnId}
+          conversationId={conversationId}
+          turnId={turnId}
+          initial={advisor.initial}
+          poll={advisor.poll}
+          expectedPicks={0}
+          products={[]}
+        >
+          {block}
+        </ChatAdvisorProvider>
+      ) : (
+        block
+      );
     // Karar 0106: katalog boşken internet aramasının sonucu beklenir; "ürün yok" yalnızca
     // bütün uygun kaynaklar tamamlandıktan sonra söylenir. Arama başarısızsa bu ayrıca belirtilir.
     const waitForWeb = webPromise !== null;
@@ -648,9 +674,9 @@ export async function ChatResults({
         {intro}
         {timelineBlock}
         {waitForWeb ? (
-          <WebOnlyResults promise={webPromise} variant="chat" catalog={[]} empty={block} />
+          <WebOnlyResults promise={webPromise} variant="chat" catalog={[]} empty={guided} />
         ) : (
-          block
+          guided
         )}
       </section>
     );

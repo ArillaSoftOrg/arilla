@@ -158,12 +158,9 @@ describe("strategy", () => {
     ).toBe("compare");
   });
 
-  it("skips filter actions, tiny sets, brevity requests and exact-model listings", () => {
+  it("skips filter actions, brevity requests and exact-model listings", () => {
     const base = { items: laptops, tier: "partial" as const };
     expect(chooseStrategy({ ...base, query: "laptop", freeText: false }).run).toBe(false);
-    expect(
-      chooseStrategy({ ...base, query: "laptop", items: laptops.slice(0, 2), freeText: true }).run,
-    ).toBe(false);
     expect(chooseStrategy({ ...base, query: "laptop kısaca", freeText: true }).reason).toBe(
       "brevity_requested",
     );
@@ -529,5 +526,51 @@ describe("evidence-claim validator", () => {
     expect(reorderByPicks(items, [4, 2]).map((i) => i.productId)).toEqual([4, 2, 1, 3, 5]);
     expect(reorderByPicks(items, [99]).map((i) => i.productId)).toEqual([1, 2, 3, 4, 5]);
     expect(reorderByPicks(items, []).map((i) => i.productId)).toEqual([1, 2, 3, 4, 5]);
+  });
+});
+
+describe("Composer: az ürün ve genel rehber (karar 0308 ek 2)", () => {
+  it("1-2 ürün danışmanlığı kesmez; 0 ürün yalnız genel rehberlik (ürün seçimi yok)", () => {
+    const two = chooseStrategy({
+      query: "laptop",
+      items: laptops.slice(0, 2),
+      tier: "partial",
+      freeText: true,
+    });
+    expect(two.run).toBe(true);
+    expect(two.maxPicks).toBe(2);
+    const none = chooseStrategy({ query: "laptop", items: [], tier: "title_only", freeText: true });
+    expect(none).toMatchObject({ run: true, mode: "guide", maxPicks: 0 });
+    // Kısa/aksiyon isteği ise yine yazılmaz.
+    expect(
+      chooseStrategy({ query: "laptop", items: [], tier: "title_only", freeText: false }).run,
+    ).toBe(false);
+  });
+
+  it("genel rehber ürün kanıtı olmadan geçer, önceki rehberi tekrarlamaz, ürün atfı olanı düşürür", () => {
+    const empty = { items: [], tier: "title_only" as const };
+    const fresh =
+      "Çıkış gücü watt cinsinden verilir; yüksek güç isteyen cihazlar için protokol uyumu da gerekir.";
+    const repeated = "Kapasite mAh ile ölçülür ve gerçek şarj sayısı dönüşüm kaybına bağlıdır.";
+    const verdict = validateAdvisor(
+      {
+        guidance: [
+          { kind: "general", text: fresh },
+          { kind: "general", text: repeated },
+          { kind: "general", text: "p1 ürünü bu iş için en iyisidir." },
+        ],
+      },
+      empty,
+      { maxPicks: 0, earlierGuidance: [repeated] },
+    );
+    expect(verdict.view?.guidance).toEqual([fresh]);
+    expect(verdict.view?.picks).toEqual([]);
+    expect(verdict.rejected).toContain("guidance:internal_id");
+  });
+
+  it("ürün kanıtı da rehber de yoksa görünüm üretilmez", () => {
+    expect(
+      validateAdvisor({ guidance: [] }, { items: [], tier: "title_only" }, { maxPicks: 0 }).view,
+    ).toBeNull();
   });
 });

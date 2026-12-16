@@ -320,13 +320,14 @@ export class GeminiChatInterpreter implements ChatInterpreter {
     const v2 = !hasFacts && !link && clarifyV2Mode() !== "off";
     const subtype = !hasFacts && !link && isSubtypeIntentEnabled();
     const guide = !hasFacts && !link && request.guidance === true;
+    // Karar 0308 ek 2: rehber istemi EN BASTA (teshis: niyet cikarma istemi arkada kalinca rehber ~2x derinlesir).
     const base = [
+      ...(guide ? [GUIDANCE_INSTRUCTIONS] : []),
       CHAT_INSTRUCTIONS,
       ...(isQuerySenseEnabled() ? [QUERY_SENSE_INSTRUCTIONS] : []),
       ...(suggest ? [MODEL_QUESTION_INSTRUCTIONS] : []),
       ...(v2 ? [CLARIFY_V2_INSTRUCTIONS] : []),
       ...(subtype ? [SUBTYPE_INTENT_INSTRUCTIONS] : []),
-      ...(guide ? [GUIDANCE_INSTRUCTIONS] : []),
     ].join("\n");
     const schema = hasFacts
       ? this.answerSchema
