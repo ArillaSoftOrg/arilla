@@ -161,6 +161,12 @@ const YEAR_RE = /(?<![\d.,])(?:20(?:2[3-9]|[3-9]\d))(?![\d])/;
  *  - bilinen marka + bitisik baslik sozcugu ("xiaomi robot"), sorguda yoksa,
  *  - sorgunun cogunlugunu icermeyen ardisik uc sozcuk.
  */
+function isModelCode(word: string): boolean {
+  return (
+    (word.length >= 5 && /^[a-z]/.test(word) && /\d/.test(word)) || /^[a-z]{1,3}\d{1,4}$/.test(word)
+  );
+}
+
 function overlapsShownTitle(
   text: string,
   titles: readonly string[],
@@ -176,7 +182,9 @@ function overlapsShownTitle(
   for (const title of titles) {
     const tw = words(title);
     for (const word of tw) {
-      if (word.length >= 5 && /[a-z]/.test(word) && /\d/.test(word) && bodySet.has(word)) {
+      // Model kodu: >=5 harf+rakam, YA DA harfle başlayan kısa kod ("s10", "h40", "x200"). Rakamla başlayan
+      // ölçü/birimler ("120hz", "20000mah", "4k") genel bilgide doğaldır, ürüne atıf sayılmaz.
+      if (isModelCode(word) && bodySet.has(word) && !queryWords.has(word)) {
         return true;
       }
     }
@@ -186,7 +194,7 @@ function overlapsShownTitle(
       if (a.length < 2 || b.length < 2) continue;
       if (!joined.includes(` ${a} ${b} `)) continue;
       if (queryWords.has(a) && queryWords.has(b)) continue;
-      if (/\d/.test(a) || /\d/.test(b)) return true;
+      if (isModelCode(a) || isModelCode(b)) return true;
       if (brandSet.has(a) || brandSet.has(b)) return true;
       const c = tw[i + 2];
       if (c && c.length >= 3 && joined.includes(` ${a} ${b} ${c} `)) {
