@@ -66,3 +66,10 @@ geçip ayrı bir kararla onaylanmadan KALDIRILMAZ.
 - Ayrı "Director" çağrısı eklemek (3. çağrı; tavanı bozar). - Yönlendiriciyi tutup yorumlayıcıyı ona bağlamak
 (iki karar noktası). - Regex ile araştırma kararı. - Kayıt biçimini değiştirip `segments`'i saklamak (eski sohbet ve
 paylaşım uyumu riski; türetme yeterli).
+
+## Ek (canlı kabul bulgusu): Director rehberi tekrar önleme
+Canlıda lidar/kamera açıklamasından hemen sonraki bütçe turunda Director aynı açıklamayı başka sözlerle yineledi:
+tekrar önleme yalnız Composer rehberindeydi. Düzeltme: sohbette ZATEN verilen rehber (`loadEarlierGuidance`) modele
+`earlier_guidance` olarak girer ("tekrar etme, yeni noktaya özgü ol, katkı yoksa boş") ve sunucuda
+`dropRepeatedGuidance` Director rehberine de uygulanır. Sınır: örtüşme ölçüsü sözcük kümesi benzerliğidir; anlamca
+aynı ama sözcükçe farklı yinelemeyi yakalamayabilir.

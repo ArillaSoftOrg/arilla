@@ -140,4 +140,20 @@ describe("guidance: yorumlayici baglantisi", () => {
       expect(outcome.guidance).toHaveLength(1);
     }
   });
+
+  it("önceki rehber modele girer (tekrar önleme); yoksa alan hiç eklenmez", async () => {
+    const { llm, seen } = client({ ...CLARIFY_WITH_GUIDANCE });
+    await interpretTurn(
+      new GeminiChatInterpreter(llm),
+      request({ guidance: true, earlierGuidance: ["Lidar lazerle çevreyi tarar."] }),
+    );
+    expect(JSON.parse((seen[0] as LlmJsonRequest).input).earlier_guidance).toEqual([
+      "Lidar lazerle çevreyi tarar.",
+    ]);
+    const second = client({ ...CLARIFY_WITH_GUIDANCE });
+    await interpretTurn(new GeminiChatInterpreter(second.llm), request({ guidance: true }));
+    expect(JSON.parse((second.seen[0] as LlmJsonRequest).input)).not.toHaveProperty(
+      "earlier_guidance",
+    );
+  });
 });

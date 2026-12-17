@@ -128,6 +128,8 @@ export interface InterpretRequest {
   purpose?: "link_preference";
   /** Karar 0308: `CHAT_GUIDANCE` acik ve kullanici izinli; ayni cagrida genel rehber parcalari istenir. */
   guidance?: boolean;
+  /** Karar 0312: bu sohbette kullanıcıya ZATEN verilen genel rehber parçaları (tekrar önleme). */
+  earlierGuidance?: readonly string[];
   /**
    * Karar 0312 (`CHAT_DIRECTOR`): tek karar noktası. Gösterilen ürünler (kayıtlı katalog kanıtı) ve araştırma
    * kullanılabilirliği aynı çağrıya girer; model `moves[]` ile hangi hamleleri yaptığını bildirir.
@@ -284,6 +286,9 @@ export function buildChatInput(request: InterpretRequest): string {
       : {}),
     ...(request.resultFacts && request.resultFacts.length > 0
       ? { result_facts: request.resultFacts }
+      : {}),
+    ...(request.earlierGuidance && request.earlierGuidance.length > 0
+      ? { earlier_guidance: request.earlierGuidance.slice(-6).map((text) => text.slice(0, 300)) }
       : {}),
     ...(request.director
       ? {
