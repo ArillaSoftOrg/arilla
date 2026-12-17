@@ -109,6 +109,11 @@ const TYPES: RuleType[] = [
     surfaces: t(["powerbank", "en", "stem"], ["power bank", "en", "stem"]),
   },
   {
+    // Karar 0314: mouse (fare) bir cihaz turudur; sozluk "fare"yi baglar, burada yalniz "mouse" yazimlari.
+    id: "mouse",
+    surfaces: t(["mouse", "en"], ["mice", "en"]),
+  },
+  {
     // Karar 0313: klavye bir cihaz turudur. Baslikta "keyboard" gecen mouse pad, hava ufleyici, bilek
     // destegi, tus kapagi ve laptop yedek klavyesi klavye degildir.
     id: "keyboard",
@@ -784,6 +789,27 @@ const CLASSES: RuleClass[] = [
     ),
   },
   {
+    // Karar 0314: mouse'un kendisi olmayan, baslikta "mouse" gecen parca/aksesuar (yalniz mouse turunde).
+    id: "mouse_part",
+    kind: "part",
+    surfaces: weak(
+      ["mouse feet", "en", "stem"],
+      ["mouse skate", "en", "stem"],
+      ["mouse grip", "en", "stem"],
+      ["grip tape", "en", "stem"],
+      ["mouse bungee", "en", "stem"],
+      ["mouse wheel", "en", "stem"],
+      ["scroll wheel", "en", "stem"],
+      ["micro switch", "en", "stem"],
+      ["mouse button", "en", "stem"],
+      ["mouse shell", "en", "stem"],
+      ["mouse cable", "en", "stem"],
+      ["mouse cord", "en", "stem"],
+      ["mouse sensor", "en", "stem"],
+      ["mouse cover", "en", "stem"],
+    ),
+  },
+  {
     id: "calculator",
     kind: "accessory",
     surfaces: weak(["calculator", "en", "stem"], ["hesap makinesi", "tr", "stem"]),
@@ -1030,6 +1056,8 @@ const TYPE_CLASSES: Record<string, string[]> = {
   powerbank: ["battery_shell", "case", "pb_bag"],
   // Karar 0313. "peripheral" (mouse) bilerek yok: "klavye mouse seti" gercek klavye urunudur.
   keyboard: ["desk_pad", "decal", "keyboard_accessory", "laptop_keyboard", "calculator"],
+  // Karar 0314: "keyboard" ve "peripheral" (klavye mouse seti) bilerek yok.
+  mouse: ["desk_pad", "decal", "mouse_part"],
   perfume: ["sample", "empty_bottle"],
   sofa: ["slipcover", "spare_leg"],
   camera: [

@@ -2387,6 +2387,10 @@
         "pattern": "(^|[^a-z0-9])(powerbank[a-z]*|power[^a-z0-9]+bank[a-z]*)($|[^a-z0-9])"
       },
       {
+        "type_id": "mouse",
+        "pattern": "(^|[^a-z0-9])(mouse|mice)($|[^a-z0-9])"
+      },
+      {
         "type_id": "keyboard",
         "pattern": "(^|[^a-z0-9])(klavye[a-z]*|keyboard[a-z]*)($|[^a-z0-9])"
       },

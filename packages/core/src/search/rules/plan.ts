@@ -26,6 +26,8 @@ import {
   INTERNAL_FAN_CLAUSE,
   KEYBOARD_NOISE_ATOMS,
   KEYBOARD_NOISE_CLAUSE,
+  MOUSE_NOISE_ATOMS,
+  MOUSE_NOISE_CLAUSE,
   mergeClauses,
   PHONE_MODEL_ATOMS,
   typedClauses,
@@ -219,6 +221,9 @@ function classify(
 
 /** Karar 0313: yalniz baska cihaz turu yokken bas tur olan tur. */
 const KEYBOARD_TYPE = "keyboard";
+const MOUSE_TYPE = "mouse";
+/** Karar 0314: baska cihaz turu yokken bas tur olan cevre birimi turleri. */
+const PERIPHERAL_TYPES: ReadonlySet<string> = new Set([KEYBOARD_TYPE, MOUSE_TYPE]);
 
 /** Kullanici dahili parcayi istiyor: fan ya da islemci/ekran karti sozu. */
 const WANTS_INTERNAL =
@@ -260,12 +265,20 @@ export function planQuery(
     hits.filter((h) => h.span.compoundHead !== "").map((h) => h.span.start),
   );
   const featureAt = tokens.findIndex((tok) => FEATURE_BEFORE.has(tok));
+  // Karar 0314: cevre birimi turu, birden cok kelimelik bir sinif ifadesinin icinde kaliyorsa ("mouse pad",
+  // "klavye kilifi") tur degil sinif ifadesinin parcasidir; sorgunun kendi aradigi urun asagi itilmesin.
+  const insideClassPhrase = (t: TypeHit) =>
+    PERIPHERAL_TYPES.has(t.type.id) &&
+    hits.some((h) => h.span.end > h.span.start && h.span.start <= t.start && t.end <= h.span.end);
   const candidateTypes = allTypeHits.filter(
-    (t) => !compoundTokens.has(t.start) && (featureAt === -1 || t.start < featureAt),
+    (t) =>
+      !compoundTokens.has(t.start) &&
+      (featureAt === -1 || t.start < featureAt) &&
+      !insideClassPhrase(t),
   );
   // Karar 0313: "ipad klavye", "laptop klavye" cihaza uyumlu aksesuar sorgusudur; klavye turu yalniz
   // baska bir cihaz turu yokken bas tur olur (onceki davranis bu sorgularda aynen korunur).
-  const deviceTypes = candidateTypes.filter((t) => t.type.id !== KEYBOARD_TYPE);
+  const deviceTypes = candidateTypes.filter((t) => !PERIPHERAL_TYPES.has(t.type.id));
   const types = deviceTypes.length > 0 ? deviceTypes : candidateTypes;
   const worded = types.reduce<TypeHit | null>(
     (best, cur) => (best === null || cur.end > best.end ? cur : best),
@@ -323,6 +336,12 @@ export function planQuery(
     demote.push(INTERNAL_FAN_CLAUSE, COOLING_PART_CLAUSE);
     ruleIds.push("builtin:laptop:internal_fan", "builtin:laptop:cooling_part");
     for (const a of [...INTERNAL_FAN_ATOMS, ...COOLING_PART_ATOMS]) splitAtoms.add(a);
+  }
+  if (head?.type.id === MOUSE_TYPE && !accessoryMode) {
+    // Karar 0314: bilgisayar seti ve evcil hayvan "fare" oyuncagi mouse degildir; asagi iner (eleme degil).
+    demote.push(MOUSE_NOISE_CLAUSE);
+    ruleIds.push("builtin:mouse:noise");
+    for (const a of MOUSE_NOISE_ATOMS) splitAtoms.add(a);
   }
   if (head?.type.id === KEYBOARD_TYPE && !accessoryMode) {
     // Karar 0313 (ek): bilgisayar seti, muzik klavyesi, sehpa, hub: klavye degil, asagi iner (eleme degil).

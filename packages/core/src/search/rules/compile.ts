@@ -68,6 +68,47 @@ export const COOLING_PART_ATOMS = [
 export const KEYBOARD_NOISE_CLAUSE: RuleClause = {
   match: `${B}(intel[^a-z0-9]+(core|i[3579])|core[^a-z0-9]+i[3579]|ryzen|rtx|gtx|freedos|win1[01]|windows[^a-z0-9]+1[01]|ssd|nvme|(lp)?ddr[3-5]|all[^a-z0-9]+in[^a-z0-9]+one|aio|mini[^a-z0-9]+pc|piyano|piyanosu|piano|org|synthesizer|midi|(klavye|keyboard)[^a-z0-9]+(sehpa|sehpasi|stand|standi)|usb[^a-z0-9]+(hub|coklayici|cogaltici))${E}`,
 };
+/**
+ * Karar 0314: mouse aramasinda bilgisayar/laptop seti ve evcil hayvan "fare" oyuncagi (es sesli sozcuk:
+ * Turkcede fare = mouse ve kemirgen; sozluk "fare"yi mouse'a baglar). Ayni kod duzeyi kosul mantigi.
+ */
+export const MOUSE_NOISE_CLAUSE: RuleClause = {
+  match: `${B}(intel[^a-z0-9]+(core|i[3579])|core[^a-z0-9]+i[3579]|ryzen|rtx|gtx|freedos|win1[01]|windows[^a-z0-9]+1[01]|ssd|nvme|(lp)?ddr[3-5]|all[^a-z0-9]+in[^a-z0-9]+one|aio|mini[^a-z0-9]+pc|kedi|kedinin|kopek|evcil|pet|cat|dog|hayvan|oyuncak|oyuncagi|oyuncaklari)${E}`,
+};
+export const MOUSE_NOISE_ATOMS = [
+  "intel",
+  "core",
+  "ryzen",
+  "rtx",
+  "gtx",
+  "freedos",
+  "win10",
+  "win11",
+  "windows",
+  "ssd",
+  "nvme",
+  "ddr3",
+  "ddr4",
+  "ddr5",
+  "lpddr3",
+  "lpddr4",
+  "lpddr5",
+  "all",
+  "aio",
+  "mini",
+  "kedi",
+  "kedinin",
+  "kopek",
+  "evcil",
+  "pet",
+  "cat",
+  "dog",
+  "hayvan",
+  "oyuncak",
+  "oyuncagi",
+  "oyuncaklari",
+];
+
 export const KEYBOARD_NOISE_ATOMS = [
   "intel",
   "core",
@@ -213,8 +254,8 @@ export function anyClassClauses(cls: RuleClass): RuleClause[] {
   return c === null ? [] : [{ match: `${B}${c}${E}` }];
 }
 
-/** Karar 0313: sinif sozunun basliktaki konumuna bakilmayan tek tur. */
-const KEYBOARD_TYPE_ID = "keyboard";
+/** Karar 0313/0314: sinif sozunun basliktaki konumuna bakilmayan turler (cevre birimleri). */
+const PERIPHERAL_TYPE_IDS: ReadonlySet<string> = new Set(["keyboard", "mouse"]);
 
 /** Kosulun kanit turu: urun rolu toplu isi (sorgusuz) yalniz konumsal kanitlari kullanir. */
 export type ClauseTag =
@@ -242,7 +283,7 @@ export function typedClausesTagged(cls: RuleClass, type: RuleType): TaggedClause
   // Karar 0313: klavye turunde bu siniflarin hicbiri klavye olamaz ve tur sozu baslikta ODUNC gecer
   // ("Mouse Pad ... Keyboard Mat"); konumsal kanit aranmaz, sinif sozu basta bir yerde gecmesi yeter.
   // "no_type" etiketi urun rolu toplu isine (sorgusuz) gitmez: toplu is davranisi degismez.
-  if (type.id === KEYBOARD_TYPE_ID) return [{ tag: "no_type", match: `${B}${c}${E}` }];
+  if (PERIPHERAL_TYPE_IDS.has(type.id)) return [{ tag: "no_type", match: `${B}${c}${E}` }];
   const clauses: TaggedClause[] = [
     { tag: "type_adjacent", match: `${B}${t}${GAP1}${c}${E}` },
     { tag: "post_marker", match: `${B}${c}${GAP3}${POST_MARKERS}${E}` },
