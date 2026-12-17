@@ -26,6 +26,11 @@ import {
   INTERNAL_FAN_CLAUSE,
   KEYBOARD_NOISE_ATOMS,
   KEYBOARD_NOISE_CLAUSE,
+  headRequiredClause,
+  POWERBANK_NOISE_ATOMS,
+  POWERBANK_NOISE_CLAUSE,
+  VACUUM_PART_ATOMS,
+  VACUUM_PART_CLAUSE,
   MOUSE_NOISE_ATOMS,
   MOUSE_NOISE_CLAUSE,
   mergeClauses,
@@ -224,6 +229,20 @@ const KEYBOARD_TYPE = "keyboard";
 const MOUSE_TYPE = "mouse";
 /** Karar 0314: baska cihaz turu yokken bas tur olan cevre birimi turleri. */
 const PERIPHERAL_TYPES: ReadonlySet<string> = new Set([KEYBOARD_TYPE, MOUSE_TYPE]);
+/** Karar 0315: asil adinda tur sozu zorunlu olan turler (yoksa kademe). */
+const HEAD_REQUIRED_TYPES: ReadonlySet<string> = new Set([
+  KEYBOARD_TYPE,
+  MOUSE_TYPE,
+  "headphone",
+  "powerbank",
+]);
+
+/** Karar 0315: kullanici supurge yedek parcasi istiyor ("robot supurge firca", "supurge bataryasi"). */
+const WANTS_VACUUM_PART =
+  /^(firca[a-z]*|teker[a-z]*|motor[a-z]*|batarya[a-z]*|pil|yedek|parca[a-z]*|filtre[a-z]*|sensor[a-z]*|tutucu|paspas|mop|bez[a-z]*|hazne[a-z]*)$/;
+function wantsVacuumPart(tokens: readonly string[]): boolean {
+  return tokens.some((t) => WANTS_VACUUM_PART.test(t));
+}
 
 /** Kullanici dahili parcayi istiyor: fan ya da islemci/ekran karti sozu. */
 const WANTS_INTERNAL =
@@ -336,6 +355,25 @@ export function planQuery(
     demote.push(INTERNAL_FAN_CLAUSE, COOLING_PART_CLAUSE);
     ruleIds.push("builtin:laptop:internal_fan", "builtin:laptop:cooling_part");
     for (const a of [...INTERNAL_FAN_ATOMS, ...COOLING_PART_ATOMS]) splitAtoms.add(a);
+  }
+  if (head && !accessoryMode && HEAD_REQUIRED_TYPES.has(head.type.id)) {
+    // Karar 0315: asil adinda tur sozu olmayan baslik (Telefon (Kulaklik Hediyeli)) ana urun degildir.
+    const required = headRequiredClause(head.type);
+    if (required) {
+      demote.push(required.clause);
+      ruleIds.push(`builtin:${head.type.id}:head_required`);
+      for (const a of required.atoms) splitAtoms.add(a);
+    }
+  }
+  if (head?.type.id === "powerbank" && !accessoryMode) {
+    demote.push(POWERBANK_NOISE_CLAUSE);
+    ruleIds.push("builtin:powerbank:noise");
+    for (const a of POWERBANK_NOISE_ATOMS) splitAtoms.add(a);
+  }
+  if (head?.type.id === "vacuum" && !accessoryMode && !wantsVacuumPart(tokens)) {
+    demote.push(VACUUM_PART_CLAUSE);
+    ruleIds.push("builtin:vacuum:part");
+    for (const a of VACUUM_PART_ATOMS) splitAtoms.add(a);
   }
   if (head?.type.id === MOUSE_TYPE && !accessoryMode) {
     // Karar 0314: bilgisayar seti ve evcil hayvan "fare" oyuncagi mouse degildir; asagi iner (eleme degil).

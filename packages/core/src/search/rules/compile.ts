@@ -109,6 +109,77 @@ export const MOUSE_NOISE_ATOMS = [
   "oyuncaklari",
 ];
 
+/**
+ * Karar 0315: powerbank aramasinda "ozellik" olarak powerbank gecen urunler (kulaklik/saat/router),
+ * DIY hucre kutusu ("for Power Bank", 21700/18650) ve fan/ocak/maca gibi baska urunler.
+ */
+export const POWERBANK_NOISE_CLAUSE: RuleClause = {
+  match: `${B}((power[^a-z0-9]*bank)[^a-z0-9]+(ozellikli|function|features?|enclosure|case)|for[^a-z0-9]+power[^a-z0-9]*bank|21700|18650|26650|raspberry|arduino|cooling[^a-z0-9]+fan|stove|straightener|headlight|router)${E}`,
+};
+export const POWERBANK_NOISE_ATOMS = [
+  "ozellikli",
+  "function",
+  "feature",
+  "features",
+  "enclosure",
+  "case",
+  "for",
+  "21700",
+  "18650",
+  "26650",
+  "raspberry",
+  "arduino",
+  "cooling",
+  "stove",
+  "straightener",
+  "headlight",
+  "router",
+];
+
+/**
+ * Karar 0315: robot supurge/supurge aramasinda yedek parca (ana firca, teker, fan motoru, sensor seti,
+ * batarya...). Parca adi basligin SON uc kelimesinde ise: "Mi Robot Vacuum S10t Ana Firca" parcadir,
+ * "... Lidar Tarama Akilli Supurge" degil. Tur sozu basliktaki model adinda gectigi icin konumsal sinif
+ * kurallari bunu yakalamaz.
+ */
+export const VACUUM_PART_CLAUSE: RuleClause = {
+  match: `${B}(ana[^a-z0-9]+firca[a-z]*|firca[^a-z0-9]+(kapagi|yuvasi)|(on|arka)[^a-z0-9]+teker[a-z]*|fan[^a-z0-9]+motoru|(mop[^a-z0-9]+)?paspas[^a-z0-9]+tutucu|mop[^a-z0-9]+(pad|bezi)|lds[^a-z0-9]+sensor|sensor[^a-z0-9]+seti|batarya[a-z]*|yedek[^a-z0-9]+parca[a-z]*)([^a-z0-9]+[a-z0-9]+){0,2}[^a-z0-9]*$`,
+};
+export const VACUUM_PART_ATOMS = [
+  "ana",
+  "firca",
+  "kapagi",
+  "yuvasi",
+  "on",
+  "arka",
+  "teker",
+  "fan",
+  "motoru",
+  "paspas",
+  "tutucu",
+  "mop",
+  "pad",
+  "bezi",
+  "lds",
+  "sensor",
+  "seti",
+  "batarya",
+  "bataryasi",
+  "yedek",
+  "parca",
+];
+
+/**
+ * Karar 0315: kullanici urun adini yazdiysa ("kulaklik", "mouse"), asil adinda ("with" / "+" /
+ * "hediyeli" oncesi) o ad gecmeyen baslik ana urun degildir ("Telefon (Kulaklik Hediyeli)",
+ * "Playmat with ... Keyboard Mat"). Eleme degil kademe. Yalniz secilmis cevre birimi turlerinde.
+ */
+export function headRequiredClause(type: RuleType): { clause: RuleClause; atoms: string[] } | null {
+  const atoms = typeAtoms(type);
+  const t = group(atoms);
+  return t === null ? null : { clause: { match: "^", unless: `${B}${t}${E}` }, atoms };
+}
+
 export const KEYBOARD_NOISE_ATOMS = [
   "intel",
   "core",
