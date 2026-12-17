@@ -59,7 +59,7 @@ import {
   parseActionEnvelope,
   validateAction,
 } from "./actions.ts";
-import { advisorOrderedSnapshot } from "./analysis.ts";
+import { advisorOrderedSnapshot, loadEarlierGuidance } from "./analysis.ts";
 import {
   type AnswerParagraph,
   looksLikeResultQuestion,
@@ -116,6 +116,7 @@ import {
 import { isDirectorEnabled, researchMove, validateMoves } from "./director/moves.ts";
 import { validateChatFeedback } from "./feedback.ts";
 import {
+  dropRepeatedGuidance,
   guidanceApplies,
   isChatGuidanceEnabled,
   parseStoredGuidance,
@@ -1478,8 +1479,13 @@ async function resolveGuidance(
   } catch {
     shownTitles = [];
   }
-  const { segments, rejected } = validateGuidance(outcome.guidance, { shownTitles });
+  const { segments: checked, rejected } = validateGuidance(outcome.guidance, { shownTitles });
   if (rejected.length > 0) console.info("[sohbet] guidance dropped", rejected.join(","));
+  // Karar 0312: Director rehberi de daha önce verilenle örtüşüyorsa gösterilmez (yalnız Composer'da vardı).
+  const segments = dropRepeatedGuidance(checked, await loadEarlierGuidance(db, conversationId));
+  if (segments.length < checked.length) {
+    console.info("[sohbet] guidance dropped repeated", checked.length - segments.length);
+  }
   return segments;
 }
 
@@ -1774,8 +1780,15 @@ async function runPendingTurn(
         }
       : maybeRequest;
     // Karar 0308: genel rehber ayni model cagrisinda istenir (ek cagri yok); yalniz bayrak + izinli kullanici.
-    const requestWithoutFacts: InterpretRequest = isChatGuidanceEnabled(input.userId)
-      ? { ...requestBase, guidance: true }
+    const guidanceOn = isChatGuidanceEnabled(input.userId);
+    // Karar 0312: modele daha önce verilen rehber de girer ("zaten verildi, tekrar etme").
+    const earlierGuidance = guidanceOn ? await loadEarlierGuidance(db, claimed.id) : [];
+    const requestWithoutFacts: InterpretRequest = guidanceOn
+      ? {
+          ...requestBase,
+          guidance: true,
+          ...(earlierGuidance.length > 0 ? { earlierGuidance } : {}),
+        }
       : requestBase;
     // Karar 0203: sonuc cevabi pilotu. Yalniz bayrak + izinli kullanici + mevcut niyet + sonuc sorusu
     // gibi bir mesaj varsa katalogdan en cok 8 urun gercegi okunur (aksi halde ek sorgu YOK).
