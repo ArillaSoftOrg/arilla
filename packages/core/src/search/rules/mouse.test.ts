@@ -33,6 +33,8 @@ describe("mouse turu (karar 0314)", () => {
     "Logitech MK270 Kablosuz Klavye Mouse Seti",
     "LOGITECH M220 SLIENT CHARCOAL NANO MOUSE 910-004878",
     "LOGITECH G305 GAMING MOUSE WR 910-005283",
+    "Gaming Mouse Honeycomb Style Wired and RGB Backlit 7 Programmable Buttons One-Click Desktop",
+    "Wired Mouse 7 Programmable Buttons 7200DPI Adjustable RGB Light 68g Lightweight Ergonomic",
   ])("gercek mouse geriletilmez: %s", (title) => {
     expect(outcome("mouse", title)).toBe("main");
   });
@@ -48,6 +50,8 @@ describe("mouse turu (karar 0314)", () => {
     "Mouse Pad Gaming XXL Large Desk Mat Non-Slip",
     "Mouse Feet Skates Replacement for Logitech G502 Glide Pads",
     "Mouse Grip Tape Anti-slip Sweat Absorbing Sticker",
+    "Mouse Anti-Slip Tape For Razer Deathadder V2 X Hyperspeed Elastics Refined Side Grips Sweat",
+    "H29 Mouse Mover Rechargeable Mouse Jiggler with RGB Light Timer Quiet Automatic Mouse Movement",
     "Mickey Mouse Ears Headband Snow White Bows Headband Birthday Party Christmas Halloween",
     "Cute Mouse Ear Sun Hat Both Men Women Fashion Cartoon Hairband Outdoor Travel Sun Pro",
     "Mouse Heat-Resistant Glass 600ML Teapot With Tea Infuser 2 180ML Tea Cups Set",

@@ -22,6 +22,8 @@ import {
   E,
   globalClauses,
   group,
+  HEADPHONE_NOISE_ATOMS,
+  HEADPHONE_NOISE_CLAUSE,
   headRequiredClause,
   INTERNAL_FAN_ATOMS,
   INTERNAL_FAN_CLAUSE,
@@ -364,6 +366,11 @@ export function planQuery(
       ruleIds.push(`builtin:${head.type.id}:head_required`);
       for (const a of required.atoms) splitAtoms.add(a);
     }
+  }
+  if (head?.type.id === "headphone" && !accessoryMode) {
+    demote.push(HEADPHONE_NOISE_CLAUSE);
+    ruleIds.push("builtin:headphone:noise");
+    for (const a of HEADPHONE_NOISE_ATOMS) splitAtoms.add(a);
   }
   if (head?.type.id === "powerbank" && !accessoryMode) {
     demote.push(POWERBANK_NOISE_CLAUSE);

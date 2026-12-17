@@ -73,7 +73,7 @@ export const KEYBOARD_NOISE_CLAUSE: RuleClause = {
  * Turkcede fare = mouse ve kemirgen; sozluk "fare"yi mouse'a baglar). Ayni kod duzeyi kosul mantigi.
  */
 export const MOUSE_NOISE_CLAUSE: RuleClause = {
-  match: `${B}(intel[^a-z0-9]+(core|i[3579])|core[^a-z0-9]+i[3579]|ryzen|rtx|gtx|freedos|win1[01]|windows[^a-z0-9]+1[01]|ssd|nvme|(lp)?ddr[3-5]|all[^a-z0-9]+in[^a-z0-9]+one|aio|mini[^a-z0-9]+pc|kedi|kedinin|kopek|evcil|pet|cat|dog|hayvan|oyuncak|oyuncagi|oyuncaklari|mickey|minnie|ears|headband|hat|visor|teapot|teaware|teacups?|tea[^a-z0-9]+cups?|figure|doll|toy|costume|cartoon|sican|pasta|pastasi|oldurucu|zehir|hub|coklayici|cogaltici|mouse[^a-z0-9]+(switch|base)|charging[^a-z0-9]+base)${E}`,
+  match: `${B}(intel[^a-z0-9]+(core|i[3579])|core[^a-z0-9]+i[3579]|ryzen|rtx|gtx|freedos|win1[01]|windows[^a-z0-9]+1[01]|ssd|nvme|(lp)?ddr[3-5]|all[^a-z0-9]+in[^a-z0-9]+one|aio|mini[^a-z0-9]+pc|kedi|kedinin|kopek|evcil|pet|cat|dog|hayvan|oyuncak|oyuncagi|oyuncaklari|mickey|minnie|ears|headband|hat|visor|teapot|teaware|teacups?|tea[^a-z0-9]+cups?|figure|doll|toy|costume|cartoon|sican|pasta|pastasi|oldurucu|zehir|hub|coklayici|cogaltici|mouse[^a-z0-9]+(switch|base)|charging[^a-z0-9]+base|anti[^a-z0-9]+slip[^a-z0-9]+tape|mouse[^a-z0-9]+(mover|jiggler|shaker))${E}`,
 };
 export const MOUSE_NOISE_ATOMS = [
   "intel",
@@ -141,7 +141,7 @@ export const MOUSE_NOISE_ATOMS = [
  * DIY hucre kutusu ("for Power Bank", 21700/18650) ve fan/ocak/maca gibi baska urunler.
  */
 export const POWERBANK_NOISE_CLAUSE: RuleClause = {
-  match: `${B}((power[^a-z0-9]*bank)[^a-z0-9]+(ozellikli|function|features?|enclosure|case)|for[^a-z0-9]+power[^a-z0-9]*bank|21700|18650|26650|raspberry|arduino|cooling[^a-z0-9]+fan|stove|straightener|headlight|router)${E}`,
+  match: `${B}((power[^a-z0-9]*bank)[^a-z0-9]+(ozellikli|function|features?|enclosure|case)|for[^a-z0-9]+power[^a-z0-9]*bank|21700|18650|26650|raspberry|arduino|cooling[^a-z0-9]+fan|stove|straightener|headlight|router|warmer|generator|torch|lamp|bicycle|hand[^a-z0-9]+crank)${E}`,
 };
 export const POWERBANK_NOISE_ATOMS = [
   "ozellikli",
@@ -170,7 +170,7 @@ export const POWERBANK_NOISE_ATOMS = [
  * kurallari bunu yakalamaz.
  */
 export const VACUUM_PART_CLAUSE: RuleClause = {
-  match: `${B}(ana[^a-z0-9]+firca[a-z]*|firca[^a-z0-9]+(kapagi|yuvasi)|(on|arka)[^a-z0-9]+teker[a-z]*|fan[^a-z0-9]+motoru|(mop[^a-z0-9]+)?paspas[^a-z0-9]+tutucu|mop[^a-z0-9]+(pad|bezi)|lds[^a-z0-9]+sensor|sensor[^a-z0-9]+seti|batarya[a-z]*|yedek[^a-z0-9]+parca[a-z]*)([^a-z0-9]+[a-z0-9]+){0,2}[^a-z0-9]*$`,
+  match: `${B}(ana[^a-z0-9]+firca[a-z]*|firca[^a-z0-9]+(kapagi|yuvasi)|(on|arka)[^a-z0-9]+teker[a-z]*|fan[^a-z0-9]+motoru|(mop[^a-z0-9]+)?paspas[^a-z0-9]+tutucu|mop[^a-z0-9]+(pad|bezi)|lds[^a-z0-9]+sensor|sensor[^a-z0-9]+seti|batarya[a-z]*|yedek[^a-z0-9]+parca[a-z]*|toz[^a-z0-9]+haznesi|(hepa[^a-z0-9]+)?filtre[a-z]*)([^a-z0-9]+[a-z0-9]+){0,2}[^a-z0-9]*$`,
 };
 export const VACUUM_PART_ATOMS = [
   "ana",
@@ -206,6 +206,20 @@ export function headRequiredClause(type: RuleType): { clause: RuleClause; atoms:
   const t = group(atoms);
   return t === null ? null : { clause: { match: "^", unless: `${B}${t}${E}` }, atoms };
 }
+
+/** Karar 0315: kulaklik aramasinda "Kulaklik Cikisli" canta/bodybag (cihaz ozelligi olarak gecer). */
+export const HEADPHONE_NOISE_CLAUSE: RuleClause = {
+  match: `${B}(canta[a-z]*|bodybag|cuzdan[a-z]*|kulaklik[^a-z0-9]+cikisli)${E}`,
+};
+export const HEADPHONE_NOISE_ATOMS = [
+  "canta",
+  "cantasi",
+  "bodybag",
+  "cuzdan",
+  "cuzdani",
+  "kulaklik",
+  "cikisli",
+];
 
 export const KEYBOARD_NOISE_ATOMS = [
   "intel",

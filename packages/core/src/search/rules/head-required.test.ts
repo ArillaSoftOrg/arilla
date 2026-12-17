@@ -8,6 +8,8 @@ const outcome = (query: string, title: string) => titleOutcome(title, planQuery(
 // Basliklar uretimden (17 Ara 2026, /yonetim/arama/tani ilk 20 sonuc; karar 0315).
 describe("kulaklik: asil adinda tur sozu olmayan baslik ana urun degildir", () => {
   it.each([
+    "Newish Deri Kulaklık Çıkışlı Bodybag Göğüs ve Omuz Çantası new130 - Siyah",
+    "Erkek Yıkama Deri USB ve Kulaklık Çıkışlı Çapraz Göğüs Bel ve Omuz Çantası NEWPOLO210 - Siyah",
     "OPPO A5 NFC 12Gb RAM (6+6 Dinamik Ram) 128 GB - Kablolu Kulaklık Hediye TÜRKİYE GARANTİLİ",
     "Motorola Razr 60 256 GB 8 GB Ram Özel Seri (Moto Buds Kulaklık Hediyeli)",
     "Genel Markalar Samsung B310E Tuşlu Cep Telefonu (Yaşlılar ve Askerler için uygundur) - Kulaklık Hediyeli",
@@ -41,6 +43,9 @@ describe("powerbank", () => {
     "18650 charge and boost PowerBank for Raspberry Pi 3B/4B/5, Dual output up to 5V3A",
     "USB Power Bank Cooling Fan for Jason Beauty 14025 Silent Chassis Fan 5V 14CM 14025",
     "9733 9CM 5V USB Power Bank Power Supply Heating Stove Outdoor Firewood Stove Small Fire Barbecue Stove",
+    "USB Rechargeable Hand Warmer Power Bank 2-in-1 Mini Electric Heater High-Capacity Pocket Warmer",
+    "220V 160W Hand Crank Generator, Outdoor Camping Emergency Power Bank For Lighting Ignition",
+    "A61P Bicycle Front Light IPX6 Waterproof Cycling Power Bank Type-C Charging for IGS Computer",
     "TP-Link TL-WR1502X All-in-One Taşınabilir Wi-Fi 6 Router AX1500 Mbps Power Bank Function",
   ])("geriler: %s", (title) => {
     expect(outcome("powerbank", title)).toBe("demote");
@@ -66,6 +71,8 @@ describe("supurge: yedek parca ana urun degildir", () => {
     "Xiaomi Mi Robot Vacuum S10T Ana Fırça Kapağı",
     "Xiaomi Mi Robot Vacuum S10t Ön Teker",
     "Xiaomi Mi Robot Vacuum S10t Ana Fırça Yuvası",
+    "Dyson V15s Detect Submarine, V15 Detect Ve V11 Kablosuz Süpürge Toz Haznesi",
+    "Xiaomi Mi Robot Vacuum Mop 2C X10 S40C Hepa Filtre",
     "Xiaomi S10 Robot Süpürge Mop Paspas Tutucu Braket",
   ])("geriler: %s", (title) => {
     expect(outcome("süpürge", title)).toBe("demote");
