@@ -76,6 +76,15 @@ describe("klavye turu (karar 0313)", () => {
     "Computer Keyboard Clicker Physical Automatic Random Clicking Game Aid Anti-Dropout 0.1s-999min",
     "RU US keyboard for Asus X54 X54B X73B X54C X54L X54X X54XI X54XB X54H X55A X55C X55U X55X X55 X55VD",
     "New Backlit keyboard For HP ENVY 17-CG 17-CGxxxx series 17-CG0019NR 17-CG1029NR 17-CG0010CA",
+    "Notespare Acer Uyumlu 5742-373G32MNKK, 5742G-353G32MNCC, 5742G-372G25MNCC Klavye Tr Siyah",
+    "Istanaz Ticaret Kabak Kemane Desenli Klavye Fiksli Metal Burgulu",
+    "Driverless HID Keyboard Mouse Module CH9329 CH340 UART TTL Serial To USB Dual Male Connecting Wire",
+    "Light Up Keyboard Key Relief Stress 4Switch Clicky Sound Stress RGB Button Toy for Anxiety Office Desk",
+    "Mechanical Keyboard Key Line Separation Module Typec Kai Ku Mini Cool Flame Gun C87 Modified Micro",
+    "HIFI Keyboard Sound Dampening Pad 3.5mm Genuine Leather Texture Shock Absorbing Mat for Mechanical",
+    "60% Mechanical Keyboard Weld PCB Compatoble most 60 Layouts RGB under the down QMK VIAL",
+    "Hebrew Keyboard Tear-Off Film Keyboard Sticker Desktop Laptop Key Sticker Single Film Universal",
+    "Mechanical Keyboard Cherrys MX Switching Tester Smooth Chamfering Design Tester",
   ])("uretimde gorulen klavye olmayan urun geriler: %s", (title) => {
     expect(outcome("klavye", title)).toBe("demote");
   });
@@ -94,6 +103,11 @@ describe("klavye turu (karar 0313)", () => {
     "Wireless Keyboard 78 Keys Foldable Home Office School Work Notebook Laptop PC Computer Screen Plate Key Board",
     "2.4G Wireless Keyboard With 7-color Backlight Touchpad Mouse And Flashligt- Portable Applicable- Perfect",
     "F3KE USB Keyboard Thin Quiet Small Size 104 Keys Mini Multimedia USB Keyboard For Computer",
+    "Silent keyboard girls office pink high-value wireless computer mechanical feel mouse set digital keyboard",
+    "Mechanical Keyboard and Mouse Set Wired 61 Key Switch Double Color Combo teclado gamer keyboards 60%",
+    "Full-Size USB Keyboard for Office Work Featuring Standard Layout and Reliable Performance for Extended Use",
+    "LDK K2 Wired Keyboard USB 104 Keys Full Size Office Keyboard QWERTY Layout Numeric Keypad Plug and Play",
+    "Mechanical Keyboard 61 Keys Blue Switch Gaming Keyboard Type C Wired Power Multi Colorful Lighting",
   ])("uretimde gorulen gercek klavye geriletilmez: %s", (title) => {
     expect(outcome("klavye", title)).toBe("main");
   });
