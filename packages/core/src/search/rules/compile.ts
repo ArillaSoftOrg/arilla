@@ -73,7 +73,7 @@ export const KEYBOARD_NOISE_CLAUSE: RuleClause = {
  * Turkcede fare = mouse ve kemirgen; sozluk "fare"yi mouse'a baglar). Ayni kod duzeyi kosul mantigi.
  */
 export const MOUSE_NOISE_CLAUSE: RuleClause = {
-  match: `${B}(intel[^a-z0-9]+(core|i[3579])|core[^a-z0-9]+i[3579]|ryzen|rtx|gtx|freedos|win1[01]|windows[^a-z0-9]+1[01]|ssd|nvme|(lp)?ddr[3-5]|all[^a-z0-9]+in[^a-z0-9]+one|aio|mini[^a-z0-9]+pc|kedi|kedinin|kopek|evcil|pet|cat|dog|hayvan|oyuncak|oyuncagi|oyuncaklari)${E}`,
+  match: `${B}(intel[^a-z0-9]+(core|i[3579])|core[^a-z0-9]+i[3579]|ryzen|rtx|gtx|freedos|win1[01]|windows[^a-z0-9]+1[01]|ssd|nvme|(lp)?ddr[3-5]|all[^a-z0-9]+in[^a-z0-9]+one|aio|mini[^a-z0-9]+pc|kedi|kedinin|kopek|evcil|pet|cat|dog|hayvan|oyuncak|oyuncagi|oyuncaklari|mickey|minnie|ears|headband|hat|visor|teapot|teaware|teacups?|tea[^a-z0-9]+cups?|figure|doll|toy|costume|cartoon|sican|pasta|pastasi|oldurucu|zehir|hub|coklayici|cogaltici|mouse[^a-z0-9]+(switch|base)|charging[^a-z0-9]+base)${E}`,
 };
 export const MOUSE_NOISE_ATOMS = [
   "intel",
@@ -107,6 +107,33 @@ export const MOUSE_NOISE_ATOMS = [
   "oyuncak",
   "oyuncagi",
   "oyuncaklari",
+  "mickey",
+  "minnie",
+  "ears",
+  "headband",
+  "hat",
+  "visor",
+  "teapot",
+  "teaware",
+  "teacup",
+  "teacups",
+  "tea",
+  "figure",
+  "doll",
+  "toy",
+  "costume",
+  "cartoon",
+  "sican",
+  "pasta",
+  "pastasi",
+  "oldurucu",
+  "zehir",
+  "hub",
+  "coklayici",
+  "cogaltici",
+  "switch",
+  "base",
+  "charging",
 ];
 
 /**
