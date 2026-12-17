@@ -46,6 +46,32 @@ describe("klavye turu (karar 0313)", () => {
     expect(outcome("klavye", title)).toBe("demote");
   });
 
+  // 17 Ara 2026, canli sohbet "klavye -> Ofis ve Yazi": uretimde gorulen gercek basliklar.
+  it.each([
+    "Playmat Lotus Kamigawa with Zones X Vaporwave Glitch Koi Pond Mousepad Gamer Office Accessory Keyboard Mat Desk Mat",
+    "Kailh Ice Cream Magnetic Linear Switch for Mechanical Keyboard - Suitable for Gaming And Office Use",
+    "GATERON Magnetic Jade Emerald Switch, Tactile, Freely setting pre-travel, Hall Sensor Effect for Magnetic Keyboard Gaming Office",
+    "Circuit Drawing Conductive Ink Pen DIY Circuit Pen Circuit Draw Instantly Tool Remote Keyboard Circuit Board Repair Tool",
+    "New A Clip-on Desktop Extension Board No Punching with Drawers Keyboard Bracket Office Desktop Expansion Board",
+    "Multifunctional Desktop Extension Board Movable Keyboard Tray Laptop Stand for Office Workstation Desk Add-on",
+    "Keyboard Mouse Heated Desk Pad Waterproof Overheat Protection Mat For Computer Office Typing Game Homework Korean Plug",
+    "Alfamaks Dell Insprion 15R N5110 M5110 Klavye Tuş Takımı",
+    "Lume 100 Adet Mavi Switch (Blue Switch) - Mekanik Klavye Yedek Tuş Takımı",
+  ])("uretimde gorulen klavye olmayan urun geriler: %s", (title) => {
+    expect(outcome("klavye", title)).toBe("demote");
+  });
+
+  it.each([
+    "6-Key Multi-Functional Editing Keyboard Suitable for Office Design, Game Media, and Industrial Control Production Line Operation",
+    "87 keys high value side engraving wired mechanical keyboard game e-sports office girl green axis tea axis red axis",
+    "22-Key Bluetooth Numeric Keypad Wireless Ultra-thin Silent Rechargeable Financial Accounting Computer Office Battery Keyboard",
+    "Industrial Design Soft Silicone Flexible Keyboard 103 Keys Foldable USB Keyboard Waterproof Dustproof Wired Keyboard Office Use",
+    "APAYADO LDK-VR6 Wired Gaming Keyboard, for Gaming & Office, USB Compatible with Laptops & Desktops",
+    "Aydınlatmalı Metal Kasa Q Gaming Rgb Mouse Klavye Set C-58",
+  ])("uretimde gorulen gercek klavye geriletilmez: %s", (title) => {
+    expect(outcome("klavye", title)).toBe("main");
+  });
+
   it("istenen aksesuar sinifi kendi sorgusunda geriletilmez", () => {
     // "klavye kilifi" kilif ister: kilif ana urundur, mouse pad hala geriler.
     expect(outcome("klavye kilifi", "Keyboard Cover Silicone Protector Skin for Macbook Pro")).toBe(

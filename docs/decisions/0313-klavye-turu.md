@@ -63,3 +63,24 @@ Konum aramayı bütün türler için kaldırmak (telefon başlığında "case" g
 `peripheral` bağlamak (klavye+mouse seti düşerdi); "bilgisayar" sözüyle bilgisayar setini düşürmek
 (bilgisayar klavyesi düşerdi); her başlığa "baş isim klavye olmalı" zorunluluğu (müzik klavyesi, "Klavyeli
 tablet" gibi başlıklar kırılırdı).
+
+## Ek (17 Aralık 2026): canlı sohbet bulguları
+
+Yayından sonra gerçek sohbette ("klavye → Ofis ve Yazı") ilk 24 üründen yalnız 5'i klavyeydi; arama
+tanısı (`/yonetim/arama/tani?q=klavye`) "klavye" için 1132 sonucun hepsinde aynı metin alakası (0,25)
+gösterdi. Panel önizlemesi (`/yonetim/sozluk/kurallar`) etkin sürümde baş türü doğru buldu ama 10 gerçek
+başlığın hepsini "Ana ürün" saydı. Nedenler: (a) asıl ad `with` / `+` öncesidir ("Playmat … with Zones …
+Mousepad" başlığında mouse pad asıl adın dışında kalır); (b) kirlilik daha geniş: Gateron/Kailh switch'ler,
+"Klavye Tuş Takımı" (laptop yedek klavyesi), uzatma tablası, iletken kalem, masa ısıtıcı pad.
+
+Eklenen yüzeyler (gerçek başlıklardan, `keyboard_accessory` ve `laptop_keyboard`): switch for / linear /
+tactile / magnetic / silent switch, gateron, kailh, desk pad, playmat, extension board, keyboard bracket /
+tray, circuit scribe, conductive ink, klavye tuş takımı, yedek tuş. Sınıf yüzeyleri sorguda da aranır
+(kullanıcı "door lock" yazınca sınıf isabeti aksesuar kipini açar); bu yüzden `ssd`, `ryzen`, `intel core`,
+`gaming laptop` (bilgisayar seti sınıfı) ve tek başına aranan ürünler (kapı kilidi, süpürge, kupa, kalem)
+BİLEREK eklenmedi: `laptop 16gb ram` testi bu yüzden bozuldu, geri alındı.
+
+Hâlâ düzelmeyen: başlığında klavye geçen hazır bilgisayar/dizüstü setleri, kapı kilidi, masaj topu, kupa,
+süpürge gibi alakasız ilanlar, `+` ile bölünen başlıklar. Kalıcı çözüm sıralama sinyalidir (metin alakası
+şu an hepsinde eşit): klavye kategorisi (`elektronik/bilgisayar/klavye-mouse`) ya da başlıkta klavyenin baş isim
+olması; ayrı iş.
