@@ -59,6 +59,51 @@ export const COOLING_PART_ATOMS = [
   "bilgisayar",
 ];
 
+/**
+ * Karar 0313 (ek): klavye aramasinda bilgisayar/laptop seti ("... Intel Core i5 ... Rgb Klavye"), muzik
+ * klavyesi (piyano/org), klavye sehpasi ve USB hub. Sinif DEGIL, kod duzeyi kosul: sinif yuzeyleri kullanicinin
+ * sorgusunda da aranir ("laptop 16gb ssd" aksesuar kipine donerdi); bu kelimeler yalniz baslikta aranir.
+ * Yalniz tam belirtec yazimlari (on suzgec atomlari tam belirtec ister).
+ */
+export const KEYBOARD_NOISE_CLAUSE: RuleClause = {
+  match: `${B}(intel[^a-z0-9]+(core|i[3579])|core[^a-z0-9]+i[3579]|ryzen|rtx|gtx|freedos|win1[01]|windows[^a-z0-9]+1[01]|ssd|nvme|(lp)?ddr[3-5]|all[^a-z0-9]+in[^a-z0-9]+one|aio|mini[^a-z0-9]+pc|piyano|piyanosu|piano|org|synthesizer|midi|(klavye|keyboard)[^a-z0-9]+(sehpa|sehpasi|stand|standi)|usb[^a-z0-9]+(hub|coklayici|cogaltici))${E}`,
+};
+export const KEYBOARD_NOISE_ATOMS = [
+  "intel",
+  "core",
+  "ryzen",
+  "rtx",
+  "gtx",
+  "freedos",
+  "win10",
+  "win11",
+  "windows",
+  "ssd",
+  "nvme",
+  "ddr3",
+  "ddr4",
+  "ddr5",
+  "lpddr3",
+  "lpddr4",
+  "lpddr5",
+  "all",
+  "aio",
+  "mini",
+  "piyano",
+  "piyanosu",
+  "piano",
+  "org",
+  "synthesizer",
+  "midi",
+  "sehpa",
+  "sehpasi",
+  "stand",
+  "standi",
+  "hub",
+  "coklayici",
+  "cogaltici",
+];
+
 /** On suzgec atomlari (`INTERNAL_FAN_CLAUSE` yalniz bunlardan birini tasiyan baslikta uyabilir). */
 export const INTERNAL_FAN_ATOMS = ["cpu", "gpu", "cooling", "fan", "blower"];
 

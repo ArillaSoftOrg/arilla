@@ -57,6 +57,14 @@ describe("klavye turu (karar 0313)", () => {
     "Keyboard Mouse Heated Desk Pad Waterproof Overheat Protection Mat For Computer Office Typing Game Homework Korean Plug",
     "Alfamaks Dell Insprion 15R N5110 M5110 Klavye Tuş Takımı",
     "Lume 100 Adet Mavi Switch (Blue Switch) - Mekanik Klavye Yedek Tuş Takımı",
+    "Lenovo Ideacentre Aıo 27IRH9 Intel Core I5 13420H 16GB Ddr5 512GB SSD Kablosuz Klavye Beyaz All In One Bilgisayar",
+    "Acer nitro V 15 ANV15-52 Intel Core I5 13420H 24GB 1TB SSD RTX 5050 W11 Pro 15.6 165Hz Taşınabilir Bilgisayar + Klavye Mause Çanta",
+    "Dell XPS 14 9440 Ultra 7 155H LPDDR5 WIN11 PRO Notebook Almanca Klavye",
+    "arestech intel i3 3220 3.30GHz Klavye + Mouse + Wifi Alıcılı 19 Monitör Ofis Bilgisayarı",
+    "Genel Markalar Piyano Org Klavye tuşları için takılabilir isimlik",
+    "Genel Markalar Klump Nw/sng Org Sehpası Klavye Sehpası Org Standı Klavye Standı",
+    "Arkhelais USB Çoklayıcı Type-C 4 Port USB 3.0 Hub Klavye Mouse Flash Bellek Harici Disk Uyumlu",
+    "MultiZone 61 Tuşlu Elektronik Işıklı Dijital Çocuk Piyanosu Mikrofonlu Başlangıç Için Keyboard Demolu",
   ])("uretimde gorulen klavye olmayan urun geriler: %s", (title) => {
     expect(outcome("klavye", title)).toBe("demote");
   });
@@ -70,6 +78,18 @@ describe("klavye turu (karar 0313)", () => {
     "Aydınlatmalı Metal Kasa Q Gaming Rgb Mouse Klavye Set C-58",
   ])("uretimde gorulen gercek klavye geriletilmez: %s", (title) => {
     expect(outcome("klavye", title)).toBe("main");
+  });
+
+  it("bilgisayar ozelligi sozleri sorguyu aksesuar kipine cevirmez", () => {
+    for (const q of [
+      "laptop 16gb ssd",
+      "intel core i5 laptop",
+      "ryzen 5 laptop",
+      "gaming laptop",
+      "ssd",
+    ]) {
+      expect(planQuery(q, S).mode).toBe("main");
+    }
   });
 
   it("istenen aksesuar sinifi kendi sorgusunda geriletilmez", () => {

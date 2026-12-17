@@ -24,6 +24,8 @@ import {
   group,
   INTERNAL_FAN_ATOMS,
   INTERNAL_FAN_CLAUSE,
+  KEYBOARD_NOISE_ATOMS,
+  KEYBOARD_NOISE_CLAUSE,
   mergeClauses,
   PHONE_MODEL_ATOMS,
   typedClauses,
@@ -321,6 +323,12 @@ export function planQuery(
     demote.push(INTERNAL_FAN_CLAUSE, COOLING_PART_CLAUSE);
     ruleIds.push("builtin:laptop:internal_fan", "builtin:laptop:cooling_part");
     for (const a of [...INTERNAL_FAN_ATOMS, ...COOLING_PART_ATOMS]) splitAtoms.add(a);
+  }
+  if (head?.type.id === KEYBOARD_TYPE && !accessoryMode) {
+    // Karar 0313 (ek): bilgisayar seti, muzik klavyesi, sehpa, hub: klavye degil, asagi iner (eleme degil).
+    demote.push(KEYBOARD_NOISE_CLAUSE);
+    ruleIds.push("builtin:keyboard:noise");
+    for (const a of KEYBOARD_NOISE_ATOMS) splitAtoms.add(a);
   }
   if (accessoryMode && options.demoteBareDevice && head && requested.length > 0 && !wantsInternal) {
     const requestedAtoms = requested.flatMap((id) => {
