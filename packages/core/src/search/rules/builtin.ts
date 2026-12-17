@@ -109,6 +109,12 @@ const TYPES: RuleType[] = [
     surfaces: t(["powerbank", "en", "stem"], ["power bank", "en", "stem"]),
   },
   {
+    // Karar 0313: klavye bir cihaz turudur. Baslikta "keyboard" gecen mouse pad, hava ufleyici, bilek
+    // destegi, tus kapagi ve laptop yedek klavyesi klavye degildir.
+    id: "keyboard",
+    surfaces: t(["klavye", "tr", "stem"], ["keyboard", "en", "stem"]),
+  },
+  {
     id: "perfume",
     surfaces: t(
       ["parfum", "tr", "stem"],
@@ -668,6 +674,55 @@ const CLASSES: RuleClass[] = [
     ),
   },
   {
+    // Karar 0313: klavyenin kendisi olmayan, klavye sozunu baslikta tasiyan urunler (yalniz klavye turunde).
+    id: "keyboard_accessory",
+    kind: "accessory",
+    surfaces: weak(
+      ["keycap", "en", "stem"],
+      ["key cap", "en", "stem"],
+      ["tus kapa", "tr", "stem"],
+      ["wrist rest", "en", "stem"],
+      ["wrist support", "en", "stem"],
+      ["bilek destek", "tr", "stem"],
+      ["elbow support", "en", "stem"],
+      ["arm rest", "en", "stem"],
+      ["armrest", "en", "stem"],
+      ["keyboard cover", "en", "stem"],
+      ["keyboard skin", "en", "stem"],
+      ["keyboard protector", "en", "stem"],
+      ["klavye kilif", "tr", "stem"],
+      ["klavye koruyucu", "tr", "stem"],
+      ["keyboard cleaner", "en", "stem"],
+      ["keyboard cleaning", "en", "stem"],
+      ["cleaning brush", "en", "stem"],
+      ["cleaning kit", "en", "stem"],
+      ["air duster", "en", "stem"],
+      ["duster", "en", "stem"],
+      ["klavye temizle", "tr", "stem"],
+      ["klavye fircasi", "tr", "stem"],
+      ["switch tester", "en", "stem"],
+      ["stabilizer", "en", "stem"],
+    ),
+  },
+  {
+    // Karar 0313: dizustu bilgisayarin degisim klavyesi (cihaz parcasi), harici klavye degil.
+    id: "laptop_keyboard",
+    kind: "part",
+    surfaces: weak(
+      ["laptop keyboard", "en", "stem"],
+      ["notebook keyboard", "en", "stem"],
+      ["laptop klavye", "tr", "stem"],
+      ["notebook klavye", "tr", "stem"],
+      ["dizustu klavye", "tr", "stem"],
+      ["replacement keyboard", "en", "stem"],
+    ),
+  },
+  {
+    id: "calculator",
+    kind: "accessory",
+    surfaces: weak(["calculator", "en", "stem"], ["hesap makinesi", "tr", "stem"]),
+  },
+  {
     id: "stylus",
     kind: "accessory",
     surfaces: weak(["stylus", "en", "stem"], ["kalem ucu", "tr", "stem"], ["pencil", "en"]),
@@ -907,6 +962,8 @@ const TYPE_CLASSES: Record<string, string[]> = {
   ],
   vacuum: ["filter", "hose", "dust_bag", "brush", "wheel", "vacuum_part", "battery"],
   powerbank: ["battery_shell", "case", "pb_bag"],
+  // Karar 0313. "peripheral" (mouse) bilerek yok: "klavye mouse seti" gercek klavye urunudur.
+  keyboard: ["desk_pad", "decal", "keyboard_accessory", "laptop_keyboard", "calculator"],
   perfume: ["sample", "empty_bottle"],
   sofa: ["slipcover", "spare_leg"],
   camera: [

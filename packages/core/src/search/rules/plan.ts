@@ -215,6 +215,9 @@ function classify(
   return "feature";
 }
 
+/** Karar 0313: yalniz baska cihaz turu yokken bas tur olan tur. */
+const KEYBOARD_TYPE = "keyboard";
+
 /** Kullanici dahili parcayi istiyor: fan ya da islemci/ekran karti sozu. */
 const WANTS_INTERNAL =
   /^(fan|fani|fanlar|fanlari|cpu|gpu|islemci|anakart|parca|parcasi|blower|termal|thermal|macun|macunu|heatsink)$/;
@@ -255,9 +258,13 @@ export function planQuery(
     hits.filter((h) => h.span.compoundHead !== "").map((h) => h.span.start),
   );
   const featureAt = tokens.findIndex((tok) => FEATURE_BEFORE.has(tok));
-  const types = allTypeHits.filter(
+  const candidateTypes = allTypeHits.filter(
     (t) => !compoundTokens.has(t.start) && (featureAt === -1 || t.start < featureAt),
   );
+  // Karar 0313: "ipad klavye", "laptop klavye" cihaza uyumlu aksesuar sorgusudur; klavye turu yalniz
+  // baska bir cihaz turu yokken bas tur olur (onceki davranis bu sorgularda aynen korunur).
+  const deviceTypes = candidateTypes.filter((t) => t.type.id !== KEYBOARD_TYPE);
+  const types = deviceTypes.length > 0 ? deviceTypes : candidateTypes;
   const worded = types.reduce<TypeHit | null>(
     (best, cur) => (best === null || cur.end > best.end ? cur : best),
     null,

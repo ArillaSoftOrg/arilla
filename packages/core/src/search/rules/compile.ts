@@ -168,6 +168,9 @@ export function anyClassClauses(cls: RuleClass): RuleClause[] {
   return c === null ? [] : [{ match: `${B}${c}${E}` }];
 }
 
+/** Karar 0313: sinif sozunun basliktaki konumuna bakilmayan tek tur. */
+const KEYBOARD_TYPE_ID = "keyboard";
+
 /** Kosulun kanit turu: urun rolu toplu isi (sorgusuz) yalniz konumsal kanitlari kullanir. */
 export type ClauseTag =
   | "type_adjacent"
@@ -191,6 +194,10 @@ export function typedClausesTagged(cls: RuleClass, type: RuleType): TaggedClause
     type.id === "phone" ? [...typeAtoms(type), ...PHONE_MODEL_ATOMS] : typeAtoms(type),
   );
   if (c === null || t === null) return [];
+  // Karar 0313: klavye turunde bu siniflarin hicbiri klavye olamaz ve tur sozu baslikta ODUNC gecer
+  // ("Mouse Pad ... Keyboard Mat"); konumsal kanit aranmaz, sinif sozu basta bir yerde gecmesi yeter.
+  // "no_type" etiketi urun rolu toplu isine (sorgusuz) gitmez: toplu is davranisi degismez.
+  if (type.id === KEYBOARD_TYPE_ID) return [{ tag: "no_type", match: `${B}${c}${E}` }];
   const clauses: TaggedClause[] = [
     { tag: "type_adjacent", match: `${B}${t}${GAP1}${c}${E}` },
     { tag: "post_marker", match: `${B}${c}${GAP3}${POST_MARKERS}${E}` },
