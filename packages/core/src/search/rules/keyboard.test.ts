@@ -65,6 +65,17 @@ describe("klavye turu (karar 0313)", () => {
     "Genel Markalar Klump Nw/sng Org Sehpası Klavye Sehpası Org Standı Klavye Standı",
     "Arkhelais USB Çoklayıcı Type-C 4 Port USB 3.0 Hub Klavye Mouse Flash Bellek Harici Disk Uyumlu",
     "MultiZone 61 Tuşlu Elektronik Işıklı Dijital Çocuk Piyanosu Mikrofonlu Başlangıç Için Keyboard Demolu",
+    "Leobog Hi75 Keyboard Slotted Positioning Plate FR4 Customized Black Core Immersion Gold Mechanical Keyboard",
+    "Keyboard plate for kbdfans TOFU60 2.0 compatible Aluminum ( for pcb screw in stabs)",
+    "Keyboard Switch Board for Venom60HE 6.25U 7U Profile PCB Carbon Fiber Aluminum Steel FR4 Positioning Board",
+    "Mechanical Keyboard Switch Grease GPL205GD0 XHT-BDZ Stablizer Lubrication Lubed AULA F75 Ajazz Ak820 Pro",
+    "Zoom75 Keyboard Custom Sound Foam Set Poron Plate Foam 3.6mm IXPE Pad and PET Sheets 0.1mm Improve Feedback",
+    "Customized Keyboard Ribbon Made68 Keyboard Decoration White Lace Wooting Ace Madcatz Magnetic Axis",
+    "Keebox Keyboard Switches Container Storage Box 3 Pcs PC Polycarbonate Switches Box For Mechanical Keyboard",
+    "Q1 PRO Keyboard Sound Pack Switch Pad Poron Film 6 pcs per Pack for mechanical keyboard",
+    "Computer Keyboard Clicker Physical Automatic Random Clicking Game Aid Anti-Dropout 0.1s-999min",
+    "RU US keyboard for Asus X54 X54B X73B X54C X54L X54X X54XI X54XB X54H X55A X55C X55U X55X X55 X55VD",
+    "New Backlit keyboard For HP ENVY 17-CG 17-CGxxxx series 17-CG0019NR 17-CG1029NR 17-CG0010CA",
   ])("uretimde gorulen klavye olmayan urun geriler: %s", (title) => {
     expect(outcome("klavye", title)).toBe("demote");
   });
@@ -76,6 +87,13 @@ describe("klavye turu (karar 0313)", () => {
     "Industrial Design Soft Silicone Flexible Keyboard 103 Keys Foldable USB Keyboard Waterproof Dustproof Wired Keyboard Office Use",
     "APAYADO LDK-VR6 Wired Gaming Keyboard, for Gaming & Office, USB Compatible with Laptops & Desktops",
     "Aydınlatmalı Metal Kasa Q Gaming Rgb Mouse Klavye Set C-58",
+    "K808 Mini Keyboard 13 Key Macro Programmable Fully Hot Swappable Mechanical Switch 7 Color RGB Light Gaming",
+    "L3/L4 Wired Keyboard And Mouse Set, Punk Style Silent And Anti Spill Mechanical Touch Keyboard And Mouse",
+    "87 TKL Keyboard NCR80 Bluetooth 5.0 PCB Soldering or Hotswap Wired / Wireless Models VIAL Remap",
+    "Computer Keyboard 78 Key Mute Ultra Thin Wired Mini USB Interface Desktop Computer Small Language Keyboard",
+    "Wireless Keyboard 78 Keys Foldable Home Office School Work Notebook Laptop PC Computer Screen Plate Key Board",
+    "2.4G Wireless Keyboard With 7-color Backlight Touchpad Mouse And Flashligt- Portable Applicable- Perfect",
+    "F3KE USB Keyboard Thin Quiet Small Size 104 Keys Mini Multimedia USB Keyboard For Computer",
   ])("uretimde gorulen gercek klavye geriletilmez: %s", (title) => {
     expect(outcome("klavye", title)).toBe("main");
   });
