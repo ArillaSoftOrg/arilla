@@ -220,6 +220,12 @@ await withClient(requireEnv("DATABASE_URL"), async (client) => {
       why: "tema açıklaması düzenlenir (0154)",
     },
     {
+      statement:
+        "UPDATE trend SET hero_media_key = hero_media_key, hero_focal_x = hero_focal_x, hero_focal_y = hero_focal_y, hero_source_kind = hero_source_kind, hero_source_note = hero_source_note, hero_license_ref = hero_license_ref, hero_ai_provider = hero_ai_provider, hero_ai_model = hero_ai_model WHERE false",
+      allowed: true,
+      why: "kapak yükleme, odak noktası ve kaynak/hak kaydı yazılır (0156)",
+    },
+    {
       statement: "UPDATE trend_term_link SET trend_id = trend_id WHERE false",
       allowed: false,
       why: "iliski tasinmaz, silinip eklenir (0149)",

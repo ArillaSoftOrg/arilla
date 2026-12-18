@@ -5,11 +5,18 @@ import {
   integer,
   pgTable,
   primaryKey,
+  real,
   text,
   timestamp,
 } from "drizzle-orm/pg-core";
 
 export type TrendCategory = "moda" | "guzellik" | "ev-yasam" | "ogrenci" | "genel";
+export type TrendCoverSourceKind =
+  | "original"
+  | "licensed"
+  | "creator_supplied"
+  | "ai_generated"
+  | "legacy_url";
 export type TrendStatus = "draft" | "published" | "archived";
 export type TrendType = "evergreen" | "seasonal" | "campaign";
 /** Urun baglarinin sahibi (0100, docs/decisions/0147): `manual` trende curate dokunmaz. */
@@ -27,6 +34,16 @@ export const trend = pgTable("trend", {
   category: text("category").$type<TrendCategory>().notNull(),
   /** Ayri editoryal gorsel yoksa NULL; okuma temsilci urun gorseline duser. */
   heroImageUrl: text("hero_image_url"),
+  /** 0156 (karar 0318): yüklenen master'ın R2 anahtarı; NULL = dış URL ya da kapak yok. */
+  heroMediaKey: text("hero_media_key"),
+  /** Odak noktası 0-1 (görselin sol-üstünden); ikisi birlikte dolu ya da boş. NULL = merkez. */
+  heroFocalX: real("hero_focal_x"),
+  heroFocalY: real("hero_focal_y"),
+  heroSourceKind: text("hero_source_kind").$type<TrendCoverSourceKind>(),
+  heroSourceNote: text("hero_source_note"),
+  heroLicenseRef: text("hero_license_ref"),
+  heroAiProvider: text("hero_ai_provider"),
+  heroAiModel: text("hero_ai_model"),
   status: text("status").$type<TrendStatus>().notNull().default("draft"),
   featured: boolean("featured").notNull().default(false),
   trendType: text("trend_type").$type<TrendType>().notNull().default("evergreen"),

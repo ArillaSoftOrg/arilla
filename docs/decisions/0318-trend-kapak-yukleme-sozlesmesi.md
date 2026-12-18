@@ -1,118 +1,103 @@
 # 0318: Trendler editoryal kapak yükleme altyapısı: teknik sözleşme
 
-Durum: **taslak (yalnız sözleşme; uygulama, migration ve dağıtım yok).** Dayanak: 0077 (kapak önceliği),
-0316 (editoryal tasarım, §7 mağaza görseli kapak sayılmaz), 0062 (medya deposu), 0317 (sınıflandırma).
+Durum: **kabul edildi; altyapı (çekirdek + şema + Route Handler + testler) uygulandı, bayrak KAPALI.** Yönetim paneli
+arayüzü ayrı iştir. Dayanak: 0077 (kapak önceliği), 0316 (editoryal tasarım, §7 mağaza görseli kapak sayılmaz),
+0062 (medya deposu), 0317 (sınıflandırma).
 
-## Karar özeti
+## Kararlar
 
-1. **Master görsel 3:2**, diğer oranlar (4:5, 7:5, 1:1, 16:9, 4:3, 1.91:1) çalışma anında `object-fit: cover` +
-   `object-position` (odak noktası) ile türetilir. Sunucuda oran başına kırpma dosyası ÜRETİLMEZ.
-2. **Odak noktası ayarlanabilir:** `x`,`y` ∈ [0,1], varsayılan merkez (0,5; 0,5).
-3. **Mevcut R2 + `image-pipeline` yeniden kullanılır.** Yeni servis, kuyruk veya bağımlılık yok.
-4. **Sıra:** özel kapak → otomatik ürün kolajı → tek ürün → yer tutucu (0316 ile aynı; değişmez).
-5. **Kaynak ve lisans kaydı zorunlu** (yükleme anında); mağaza ürün görseli özel kapak olarak yüklenemez.
-6. **Izgara ve kart oranları değişmez** (12 sütun, `triple` 4/5, `pair-wide` 7/5, `pair-narrow` 1/1, besleme 4/3).
+1. Mevcut R2 (`ObjectStorage`) ve `image-pipeline` yeniden kullanılır; yeni servis/bağımlılık/tablo yok.
+2. **Master 3:2**; diğer oranlar çalışma anında `object-fit: cover` + `object-position` (odak noktası) ile türetilir,
+   oran başına dosya üretilmez. Sapma yalnız uyarıdır (±%2 dışı); 1:2'den dar ya da 3:1'den geniş reddedilir; en az 1200×800.
+3. **Ayarlanabilir odak noktası:** `hero_focal_x/y` ∈ [0,1], ikisi birlikte; NULL = merkez.
+4. **Sıra değişmez:** özel kapak → otomatik ürün kolajı → tek ürün → yer tutucu. `hero_image_url` okuma yolu olarak kalır.
+5. **Kaynak türü yeni kapakta zorunlu** (tablo aşağıda). `legacy_url` yalnız yüklenmemiş eski (dış URL) kapaklar içindir.
+6. Tek eklemeli migration (0156); ayrı `media_asset` tablosu yok. Bayrak `TREND_COVER_UPLOAD=on`, varsayılan kapalı.
+7. Izgara ve kart oranları değişmez.
 
-## 1. R2 yetkilendirme (en kritik açık karar)
+## R2 yetkilendirme (Cloudflare'in gerçek sınırları)
 
-Bugün: web yalnız `R2_PUBLIC_BASE_URL` okur; yazma anahtarları (`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`,
-`R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`) yalnız `media:import-blog` betiğinde (elle, yerel) kullanılır.
-Yedek deposu (`backup.env`, `R2_BACKUP_BUCKET`) **ayrı hesap/anahtardır; yeniden kullanılamaz**.
+Cloudflare R2 S3 API token'larında izin düzeyleri **Object Read only** ve **Object Read & Write**'tır; ikisi de
+**belirli kovalarla sınırlanabilir**. "Yalnız PutObject" düzeyi YOKTUR: *Object Read & Write* `PutObject`, `DeleteObject(s)`,
+`CopyObject` ve `ListObjects`'i de içerir. (Kaynak: developers.cloudflare.com/r2/api/tokens.) Bu yüzden asgari yetki:
 
-Önerilen:
-- Medya kovası için **yeni, kovaya ve `PutObject/HeadObject/DeleteObject` eylemlerine kısıtlı R2 API token'ı**
-  (listeleme yok, yedek kovasına erişim yok). Değeri yalnız `web.env`'e girer (sunucuda, depoya asla).
-- Yazma yetkisi yalnız **yönetim sunucu eylemi/rotası** içinde kullanılır: oturum + `admin` rolü doğrulaması,
-  CSRF/Origin denetimi, `api_usage` gerekmez (model yok). Genel sayfa kodu `ObjectStorage.put`'u import etmez.
-- Anahtarlar tanımsızsa yükleme **kapalıdır** (`readStorageConfig` zaten adla hata verir); form "yükleme
-  yapılandırılmamış" gösterir, mevcut URL alanı çalışmaya devam eder. Bayrak: `TREND_COVER_UPLOAD=on`
-  (varsayılan kapalı), yalnız anahtarlar varsa anlamlı.
-- Tarayıcıdan R2'ye doğrudan (presigned) yükleme **yapılmaz**: sunucu içeriği `processImage` ile doğrulayıp
-  yeniden kodlamadan hiçbir bayt kalıcılaşmaz (SVG/EXIF/dev boyut reddi mevcut boru hattında).
-- Geri alma: bayrak kapatılır; yüklenmiş nesneler içerik-adresli ve değişmezdir, kalır (silme ayrı, elle).
+- **Yeni, yalnız medya kovasına** sınırlı *Object Read & Write* token'ı. Yedek kovası ve yedek anahtarları
+  (`backup.env`, `R2_BACKUP_BUCKET`) kullanılmaz; ayrı Cloudflare hesabı/kovası olabilir, token ona erişemez.
+- Kalan yetki farkı (list/delete) **kodda kapatılır**: `ObjectStorage` yalnız `put/head/delete/exists/publicUrl` sunar,
+  listeleme yoktur; `delete` yalnız bu isteğin yarattığı ve hiçbir trende bağlı olmayan nesne için çağrılır.
+- Token yalnız `web.env`'e girer (depoya asla). Tanımsızsa yükleme **kapalıdır** (`readStorageConfig` adla hata verir;
+  yol 503 `not_configured` döner). Genel sayfa kodu `ObjectStorage.put`'u import etmez; yazma yalnız yönetim yolundadır.
+- Bayrak açılmadan önce: token oluşturma/döndürme sahibi (Cloudflare hesap sahibi), ayrı bir günlük/denetimle belirlenir.
+  Olası sertleştirme: R2 geçici kimlik bilgileri (önek kapsamlı, TTL'li); ayrı karar, şimdilik değil.
+- Doğrudan (presigned) tarayıcı yüklemesi yok: sunucu doğrulayıp yeniden kodlamadan hiçbir bayt kalıcı olmaz.
+- Geri alma: bayrak kapatılır; yüklenmiş nesneler içerik-adreslidir, değişmezdir, kalır.
 
-Açık: token'ı kim oluşturacak/döndürecek (Cloudflare hesabı sahibi). Bu karar kullanıcıdadır.
+## Yükleme yolu ve sınırlar
 
-## 2. Yükleme yolu ve boyut sınırları
+- **Route Handler** `POST /api/yonetim/trendler/[id]/kapak` (multipart). Savunma: bayrak (kapalıysa 404), yönetim ana makinesi,
+  aynı-köken, oturum + `trends.manage` + yönetim oturumu süresi + **taze giriş** (403), akışta gövde sınırı; core yeteneği
+  ikinci kez denetler. Yetkisiz isteğe 404.
+- **Sınırlar (Caddy `request_body max_size 6MB`, ondalık 6.000.000 bayt kabul edilir):** dosya ≤ 5.000.000, tüm istek
+  ≤ 5.100.000 (multipart payı ~900 KB), metin alanları ≤ 16 KB. Gövde `readBodyLimited` ile akarken sayılır
+  (`Content-Length` yalan söylese de aşımda kesilir). İşlem hattı: ≤ 10 MB/≤ 50 MP kaynak (daha sıkı olan geçerli),
+  uzun kenar ≤ 2400 px, WebP q82, SVG yok, büyütme yok, EXIF/GPS yeniden kodlamayla düşer.
+- **Anahtar:** `trends/t<trend-id>/<sha256[0:32]>.webp` (yeni `trends` ad alanı). Önbellek `public, max-age=31536000, immutable`.
+- Yönetici başına **saatte 30 başarılı yükleme** (denetim satırlarından sayılır). Duyarlı varyant (srcset) yok.
 
-- Mevcut sınırlar: kaynak ≤10 MB, ≤50 MP, uzun kenar ≤2400 px, çıktı WebP q82 (AVIF isteğe bağlı), format
-  allowlist (JPEG/PNG/WebP/AVIF), SVG yok.
-- **Sunucu eylemi sınırı 4,5 MB**, Caddy `request_body max_size 6MB`. 3:2 master için tipik 3000×2000 JPEG bu sınırı
-  aşabilir. Karar: yükleme **Route Handler** (`multipart`, kendi `Content-Length` üst sınırı 6 MB) VEYA istemci
-  tarafı yeniden boyutlandırma. Önerilen: Route Handler, sınır 6 MB (Caddy ile hizalı); Caddy değişmez.
-  Daha büyük dosya net hatayla reddedilir (gizli kırpma yok).
-- Master: oran 3:2'den ±%2 sapabilir (aksi hâlde "oran uyarısı", reddedilmez); en az 1200×800, en çok 2400 px uzun kenar.
-  Küçültme var, **büyütme yok** (mevcut boru hattı).
-- Anahtar: `trends/<trend-slug>/<sha256[0:32]>.webp`: **yeni `trends` ad alanı** `MEDIA_NAMESPACES` ve `KEY_PATTERN`'e
-  eklenir (tek satır + test). Önbellek `public, max-age=31536000, immutable`.
-- Duyarlı varyantlar (srcset): ilk aşamada **yok**; tek master (≤2400 px). `next/image` yerine mevcut
-  `FallbackImage` korunur. Varyantlar ayrı karardır (maliyet/fayda ölçülünce).
+## Şema (0156; yalnız ekleme, hepsi boş olabilir)
 
-## 3. Şema (minimum, additive, tek migration; CLAUDE.md kural 14)
+`trend`: `hero_media_key`, `hero_focal_x`, `hero_focal_y`, `hero_source_kind`, `hero_source_note` (≤300), `hero_license_ref`
+(≤200), `hero_ai_provider` (≤60), `hero_ai_model` (≤80). `arilla_app` tablo düzeyi UPDATE zaten var (0010), ek GRANT yok.
+Veritabanı kısıtları son savunmadır: odak ikilisi/aralığı, anahtar biçimi, tür listesi, metin uzunluğu/kırpılmış,
+kapak yokken kayıt yok, yüklenmiş dosya tür ister ve `legacy_url` olamaz, AI kaydı yalnız `ai_generated` ve ikisi birlikte,
+`licensed`/`creator_supplied` hak referansı ister, tür yokken not/hak yok.
 
-`trend` tablosu `hero_image_url` **değişmez ve kaynak gerçek olmaya devam eder** (okuma yolu ve OG/JSON-LD buna bağlı).
-Yeni **nullable** kolonlar:
-
-| Kolon | Tür | Kısıt |
+| Tür | Zorunlu | Yasak |
 |---|---|---|
-| `hero_focal_x`, `hero_focal_y` | `real` | NULL = merkez; ikisi birlikte dolu/boş; `0 ≤ v ≤ 1` CHECK |
-| `hero_source_kind` | `text` | NULL ya da `original`, `licensed`, `ai_generated`, `creator_supplied`, `legacy_url` |
-| `hero_source_note` | `text` | ≤ 300 karakter; kaynak/lisans ya da yaratıcı adı |
-| `hero_license_ref` | `text` | ≤ 200; lisans/izin belgesi referansı, URL olabilir |
-| `hero_media_key` | `text` | NULL ya da `isValidMediaKey`; yüklenen master'ın anahtarı |
+| `original` | , | AI alanı |
+| `licensed` | kaynak notu (sağlayıcı) + hak/lisans referansı | AI alanı |
+| `creator_supplied` | üretici notu + kullanım hakkı referansı | AI alanı |
+| `ai_generated` | sağlayıcı + model | hak referansı |
+| `legacy_url` (yalnız yüklenmemiş kapak) | , | not, hak, AI |
 
-- **Yükleme ile gelen kapak** için `hero_source_kind` ve `hero_source_note` zorunlu (uygulama doğrulaması + yükleme
-  yolunda NOT NULL denetimi). Veritabanı CHECK: `hero_media_key IS NULL OR hero_source_kind IS NOT NULL`.
-- `hero_image_url` yükleme sonrası `R2_PUBLIC_BASE_URL + key` olarak yazılır (tek okuma yolu, 0077 değişmez).
-- Güncelleme izni: `GRANT UPDATE (hero_focal_x, …)` yalnız `arilla_app`'e (0154 örüntüsü). Denetim: mevcut
-  `trends.update` denetim kaydı yeni alanları da kapsar (yalnız alan adları ve değişim; dosya içeriği yok).
-- Ayrı `media_asset` tablosu **şimdi yok** (gereksiz). Bir görsel birden çok trendde kullanılacaksa sonra eklenir.
-- `docs/schema.sql` ve `packages/db` Drizzle şeması aynı değişiklikle güncellenir (kural 5); Python'a dokunulmaz.
+Not ve hak referansı kişi adı içerebilir: **denetim kaydına yazılmaz** (yalnız tür, sağlayıcı/model, `hasLicenseRef`, boyutlar,
+odak); satırın kendisinde durur.
 
-## 4. Mevcut kapakların uyumluluğu
+## Mevcut kapaklar ve okuma yolu
 
-- `hero_image_url` dolu eski satırlar **olduğu gibi çalışır**; yeni kolonlar NULL kalır → odak merkez, kaynak "bilinmiyor".
-- **Geriye dönük doldurma yok** (üretim verisini tahminle etiketlemek yanlış kayıt olur). Yönetim listesinde
-  "Kaynak kaydı yok" rozeti ve filtre ile editör tek tek tamamlar. `legacy_url` değeri yalnız editör seçerse yazılır.
-- Mevcut kapakların **oranı bilinmez** (3:2 olmayabilir): çalışma anı `cover`+odak merkez zaten bugünkü davranıştır; yeni
-  görünüm farkı oluşmaz. Üretim kapak sayısı ve host dağılımı uygulamadan ÖNCE salt okunur sayılır (yalnız toplulaştırılmış).
-- Dış (üçüncü taraf) `hero_image_url` hâlâ girilebilir (mevcut doğrulama: https, ≤2048, kimlik bilgisi yok); yeni
-  yükleme yolu bunun yerine geçmez, yanında durur. Mağaza görseli kapak yasağı (0316 §7) için kural: kaynak türü
-  `merchant` yoktur; yüklenen dosya yeniden kodlandığı için mağaza URL'si taşınmaz.
-- Okuma: `resolveTrendHero` ve `trendCoverKind` aynı; yalnız odak noktası `object-position` olarak geçirilir
-  (`coverImage` stili, satır içi CSS değişkeni; kolaj etkilenmez).
+Hiçbir mevcut satır ve okuma kodu değişmedi: yeni kolonlar NULL iken davranış aynıdır (odak merkez, kaynak kaydı yok).
+Geriye dönük doldurma yok. Editör `setTrendCoverSettings` ile eski kapağa `legacy_url` ya da gerçek kaynağı girebilir.
+Kapak adresi mevcut düzenleme yollarından (`updateTrendDetails`, `saveTrendEditor`) elle değişirse yüklenmiş kapağın kaydı
+(anahtar, odak, kaynak/hak) **temizlenir**, çünkü artık o görsele ait değildir.
 
-## 5. Sunum (uygulama aşamasında, bu sözleşmenin kapsamı dışında ayrıntı)
+## Çakışma, denetim ve yetim nesne
 
-- Özel kapakta `object-fit: cover; object-position: calc(x*100%) calc(y*100%)`; kolajda/ürün kapağında değişiklik yok.
-- Yönetimde 4 oran önizlemesi (4:5, 7:5, 1:1, 4:3) ve odak noktasını tıklayıp sürükleme; erişilebilir alternatifi
-  (iki sayı girişi/ok tuşları).
-- OG görseli: 1.91:1 için odak noktalı kırpma sunucuda `processImage` ile üretilebilir; ayrı karar.
+- **Çakışma:** istemcinin formu açtığı andaki `{hero_image_url, hero_media_key}` (`expected`) satır `FOR UPDATE` altında
+  karşılaştırılır; uyuşmazsa `conflict` (409). Kaba denetim depoya yazmadan ÖNCE de yapılır.
+- **Denetim:** `trends.cover_upload`, `trends.cover_settings`, `trends.cover_clear`; mutasyonla aynı işlemde (yazılamazsa
+  değişiklik geri alınır).
+- **Yetim nesne:** depo yazımı ile veritabanı işlemi atomik değildir. Önlem: (1) tüm doğrulama/yetki/çakışma denetimi yazımdan önce;
+  (2) yazımdan sonra işlem düşerse ya da `conflict` olursa nesne **yalnız bu istek yarattıysa** (HEAD ile ölçülür) ve hiçbir
+  trend ona bağlı değilse silinir; (3) yazım doğrulaması, bağlama ve temizlik anahtar başına `pg_advisory_xact_lock` ile
+  sıralanır; eşzamanlı aynı-bayt isteği silinen nesneye bağlanmaz (işlem içinde HEAD ile doğrulanır, yoksa yeniden yazılır).
+  Silme de başarısız olursa `orphanKey` döner ve uyarı günlüğe yazılır (içerik-adresli, ≤ 2400 px WebP, zararsız).
+- Eski kapak nesnesi değiştirmede/kaldırmada **silinmez** (önbellek ve paylaşımlar ona bağlı olabilir). Toplu yetim süpürmesi
+  yok (listeleme yetkisi kullanılmaz); gerekirse ayrı, elle çalışan, salt okunur raporlu bir iş olur.
 
-## 6. Güvenlik, gizlilik, KVKK
+## Testler
 
-- Yüklenen dosya yönetici içeriğidir (kullanıcı görseli değil); EXIF/GPS yeniden kodlamayla düşer.
-- Günlük/analitikte dosya adı, kaynak notu, lisans referansı yok (kişisel veri olabilir).
-- Yükleme başına denetim satırı: aktör, trend, anahtar, boyut; içerik yok.
-- Yönetici başına hız sınırı (örn. saatte 30 yükleme) ve içerik-adresli dedup ile kötüye kullanım sınırlı.
-- CSP `img-src https:` zaten izinli; yeni üçüncü taraf yok (özel alan adı `R2_PUBLIC_BASE_URL`).
+Birim (provenans matrisi, odak, boyut/oran, sınırlar, bayrak, gövde sınırlayıcı, Route Handler kapıları) ve **gerçek Postgres +
+bellek içi sahte depo** entegrasyonu (yetki, bayrak, başarılı yükleme, reddedilen dosyalar, kaynak kaydı, çakışma, yazım sonrası
+çakışmada temizlik, silme hatasında yetim bildirimi, işlem düşmesi, depo hatası, eşzamanlı aynı yükleme, hız sınırı, ayarlar,
+kaldırma, mevcut düzenleme yolunda temizlik, veritabanı kısıtları). Gerçek R2'ye yazma **yoktur**; onaylı ortamda elle yapılır.
 
-## 7. Test ve kabul (uygulama için)
+## Reddedilen alternatifler
 
-Birim: anahtar/ad alanı, odak değer doğrulama, kaynak zorunluluğu. Entegrasyon: yükleme → `hero_image_url`/anahtar
-tutarlılığı (sahte `ObjectStorage`). Gerçek R2'ye yazma yalnız onaylı staging/üretimde, elle.
-Gerçek tarayıcı: 390/820/1440, açık/koyu, dört oranda odak noktası; yönetim formu.
+Oran başına kırpılmış dosya; presigned yükleme; ayrı medya servisi/`next/image` optimizer; mevcut kapakları otomatik "lisanslı"
+işaretlemek (doğrulanmamış iddia); ayrı `media_asset` tablosu (şimdilik gereksiz); yedek anahtarlarını paylaşmak.
 
-## 8. Reddedilen alternatifler
+## Sonraki iş (yönetim paneli entegrasyonu)
 
-- Oran başına kırpılmış dosya üretmek: depolama ve tutarsızlık; çalışma anı `cover` yeterli.
-- Presigned doğrudan yükleme: sunucu doğrulaması atlanır.
-- Ayrı medya servisi/CDN dönüştürücü, `next/image` optimizer: gereksiz bağımlılık; ilk aşamada tek master.
-- Mevcut kapakları otomatik "lisanslı" işaretlemek: doğrulanmamış iddia.
-
-## Açık kararlar (kullanıcı)
-
-1. R2 yazma token'ı: yeni kısıtlı token ve sahibi (§1).
-2. Yükleme yolu: Route Handler 6 MB (önerilen) mi, istemci tarafı küçültme mi (§2).
-3. Kaynak türü listesi ve lisans alanının zorunluluk düzeyi (§3).
-4. Üretimdeki mevcut kapak sayımı için salt okunur komut onayı (§4).
+Form: dosya seçimi, kaynak türü + koşullu alanlar, odak noktası (tıklama/sürükleme + sayı/ok tuşu alternatifi), dört oran önizlemesi
+(4:5, 7:5, 1:1, 4:3), "Kaynak kaydı yok" rozeti/filtresi; `setTrendCoverSettings` ve `clearTrendCover` server action'ları;
+okuma tarafında odak noktasının `object-position` olarak uygulanması. Bayrak açma yalnız R2 token'ı ve staging denemesinden sonra.

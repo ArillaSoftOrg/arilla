@@ -7,7 +7,14 @@
  * asla ezilmez (collision-safe), nesneler degismez oldugu icin sinirsiz
  * onbellek (immutable) guvenlidir.
  */
-export const MEDIA_NAMESPACES = ["blog", "products", "categories", "brands", "other"] as const;
+export const MEDIA_NAMESPACES = [
+  "blog",
+  "products",
+  "categories",
+  "brands",
+  "trends",
+  "other",
+] as const;
 export type MediaNamespace = (typeof MEDIA_NAMESPACES)[number];
 
 export const MEDIA_EXTENSIONS = ["webp", "avif"] as const;

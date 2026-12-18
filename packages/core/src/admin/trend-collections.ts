@@ -29,6 +29,7 @@ import { type AdminActor, assertCapability } from "./capabilities.ts";
 import { STALE_OFFER_DAYS, STALE_PRICE_DAYS, searchProducts } from "./catalog.ts";
 import { offerNotSeenSince } from "./offer-seen.ts";
 import { redactText } from "./redact.ts";
+import { HERO_RECORD_CLEARED } from "./trend-cover-input.ts";
 import {
   applyClassificationInTx,
   applyClassificationOnCreate,
@@ -447,6 +448,8 @@ export async function saveTrendEditor(
       if (changed.length > 0) {
         const patch: Partial<typeof trend.$inferInsert> = { updatedAt: new Date() };
         for (const key of changed) Object.assign(patch, { [key]: next[key] });
+        // Kapak adresi elle değişti: yüklenmiş kapağın kaydı (anahtar, odak, kaynak/hak) artık o görsele ait değil.
+        if (changed.includes("heroImageUrl")) Object.assign(patch, HERO_RECORD_CLEARED);
         await tx.update(trend).set(patch).where(eq(trend.id, id));
         await recordAdminEvent(tx, {
           actor,
@@ -523,6 +526,8 @@ export async function updateTrendDetails(
     }
     const patch: Partial<typeof trend.$inferInsert> = { updatedAt: new Date() };
     for (const key of changed) Object.assign(patch, { [key]: next[key] });
+    // Kapak adresi elle değişti: yüklenmiş kapağın kaydı (anahtar, odak, kaynak/hak) artık o görsele ait değil.
+    if (changed.includes("heroImageUrl")) Object.assign(patch, HERO_RECORD_CLEARED);
     await tx.update(trend).set(patch).where(eq(trend.id, id));
     await recordAdminEvent(tx, {
       actor,

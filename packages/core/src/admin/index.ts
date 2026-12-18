@@ -44,6 +44,8 @@ export * from "./session-policy.ts";
 export * from "./severity.ts";
 export * from "./traffic.ts";
 export * from "./trend-collections.ts";
+export * from "./trend-cover.ts";
+export * from "./trend-cover-input.ts";
 export {
   type ClassificationFilter,
   type ClassificationResult,
