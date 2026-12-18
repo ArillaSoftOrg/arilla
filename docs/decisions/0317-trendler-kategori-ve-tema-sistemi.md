@@ -381,3 +381,13 @@ yeni tablolara bakmaz).
 - **Sıra:** migration'lar dağıtımla uygulanır → `trend-term-audit` çıkış 0 → `TRENDS_TERM_READ` açılır →
   sorun olursa yalnız bayrak kapatılır. Migration'lar bayrağı açmadan önce üretimde bir süre kalabilir.
 
+### Dar kapsamlı doğrulama sonucu (2026-12-18, üretim snapshot'ı 20:09 UTC; yalnız toplulaştırılmış)
+
+Üretim `0148`'deydi (140 dosya, depoyla birebir). 51 koleksiyonun eski sınıflandırma alanları yerel izole DB'ye
+0148 durumunda yüklendi (yer tutucu metin), 0149–0155 uygulandı: `verify-schema` geçti; `trend-term-audit` çıkış 0
+(51/51 sahipsiz, sapma 0, bütünlük ihlali 0, beklenen kayıp 0); kaynak = hedef = audit = 51. İlişkiler kaynak
+dağılımıyla birebir: Moda 25, Güzellik 12, Ev & Yaşam 6 ana kategori; Öğrenci teması 5, Sezonluk teması 21 üye;
+1 koleksiyon (genel/evergreen) ilişkisiz (beklenen). 0151/0153/0155 yeniden çalıştırma durumu değiştirmedi;
+`arilla_app` yazısı sahiplenir, eski `category` yazısı yansır ama sahiplenmez, sahipli koleksiyonda ilişkileri ezmez.
+Kapsam farkları yukarıdaki listeyle aynıdır (tam staging değildir).
+
