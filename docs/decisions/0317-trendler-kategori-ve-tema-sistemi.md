@@ -340,7 +340,7 @@ doldurulur. `trend_product`/katalog çekilmez. Kişisel veri ve sır yoktur (kul
 `admin_audit_event` içeriği çekilmez). Hacim: onlarca-yüzlerce satır (KB düzeyi).
 
 **Yeniden oynatma (yerel izole DB, ana DB'ye dokunmadan):**
-1. Üretim defterindeki dosya adları (`schema_migration`) okunur; beklenen: 0001–0148 (başka bir şey çıkarsa dur).
+1. Üretim defterindeki dosya adları (`schema_migration`) okunur; beklenen: 140 dosya, son 0148 (2026-12-18 ön kontrolü: 140 / `0148_source_product_description.sql`, depodaki 0149 öncesi dosya sayısıyla aynı; adlar okunurken birebir karşılaştırılır, fark çıkarsa dur).
 2. İzole DB'de 0148'e kadar migrate (geçici paket kopyasında `migrations/0149+` çıkarılmış; depo değişmez),
    `bootstrap-app-role` + `partitions`.
 3. `trend` satırları (aynı `id`'lerle, `OVERRIDING SYSTEM VALUE`) yer tutucu metinlerle yüklenir. Bu noktada
