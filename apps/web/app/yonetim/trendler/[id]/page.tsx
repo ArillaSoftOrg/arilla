@@ -18,6 +18,7 @@ import {
   trendTypeLabel,
 } from "../../format.ts";
 import { toCardView } from "../card-view.ts";
+import { SaveNoticeBoundary } from "../save-notice.tsx";
 import { TrendActionsClient } from "../trend-actions-client.tsx";
 import { TrendCurationClient } from "../trend-curation-client.tsx";
 import { TrendFormClient } from "../trend-form-client.tsx";
@@ -149,29 +150,31 @@ export default async function TrendDetailPage({ params }: { params: Promise<{ id
       </Panel>
 
       <Panel id="ayrintilar" title="Ayrıntılar">
-        <TrendFormClient
-          key={JSON.stringify([editor.details, classification])}
-          terms={terms.map((t) => ({
-            id: t.id,
-            kind: t.kind,
-            slug: t.slug,
-            label: t.label,
-            isVisible: t.isVisible,
-          }))}
-          initialClassification={{
-            primaryTermId: classification.primaryTermId,
-            secondaryTermIds: classification.secondaryTermIds,
-            themeTermIds: classification.themeTermIds,
-          }}
-          mode="edit"
-          trendId={editor.id}
-          slug={editor.slug}
-          initial={{
-            ...editor.details,
-            activeFrom: editor.details.activeFrom?.toISOString() ?? null,
-            activeUntil: editor.details.activeUntil?.toISOString() ?? null,
-          }}
-        />
+        <SaveNoticeBoundary>
+          <TrendFormClient
+            key={JSON.stringify([editor.details, classification])}
+            terms={terms.map((t) => ({
+              id: t.id,
+              kind: t.kind,
+              slug: t.slug,
+              label: t.label,
+              isVisible: t.isVisible,
+            }))}
+            initialClassification={{
+              primaryTermId: classification.primaryTermId,
+              secondaryTermIds: classification.secondaryTermIds,
+              themeTermIds: classification.themeTermIds,
+            }}
+            mode="edit"
+            trendId={editor.id}
+            slug={editor.slug}
+            initial={{
+              ...editor.details,
+              activeFrom: editor.details.activeFrom?.toISOString() ?? null,
+              activeUntil: editor.details.activeUntil?.toISOString() ?? null,
+            }}
+          />
+        </SaveNoticeBoundary>
       </Panel>
 
       <Notice title="Kapsam">

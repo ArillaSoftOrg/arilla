@@ -62,7 +62,7 @@ export function TrendClassificationPicker({
           {categories
             .filter((term) => term.id !== value.primaryTermId)
             .map((term) => (
-              <label key={term.id} className={styles.row}>
+              <label key={term.id} className={styles.choice}>
                 <input
                   type="checkbox"
                   name="secondary"
@@ -86,7 +86,7 @@ export function TrendClassificationPicker({
         <legend className={styles.filterLabel}>Temalar</legend>
         <div className={styles.row}>
           {themes.map((term) => (
-            <label key={term.id} className={styles.row}>
+            <label key={term.id} className={styles.choice}>
               <input
                 type="checkbox"
                 name="theme"

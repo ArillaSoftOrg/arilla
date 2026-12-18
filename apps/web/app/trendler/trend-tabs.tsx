@@ -39,6 +39,9 @@ export function TrendTabs({
 }) {
   const [selected, setSelected] = useState(0);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const listRef = useRef<HTMLDivElement>(null);
+  // Kaydirma ipucu: yalniz tasma OLAN yonde kenar solmasi (kisa listede ve uc konumda yok).
+  const [fade, setFade] = useState<"none" | "start" | "end" | "both">("none");
 
   useEffect(() => {
     function applyHash() {
@@ -76,6 +79,27 @@ export function TrendTabs({
     tabRefs.current[selected]?.scrollIntoView?.({ inline: "nearest", block: "nearest" });
   }, [selected]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: sekme listesi degisince tasma yeniden olculur.
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    function measure() {
+      if (!list) return;
+      const max = list.scrollWidth - list.clientWidth;
+      const start = list.scrollLeft > 1;
+      const end = list.scrollLeft < max - 1;
+      setFade(start && end ? "both" : start ? "start" : end ? "end" : "none");
+    }
+    measure();
+    list.addEventListener("scroll", measure, { passive: true });
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(list);
+    return () => {
+      list.removeEventListener("scroll", measure);
+      observer?.disconnect();
+    };
+  }, [tabs]);
+
   function select(index: number, focus: boolean) {
     setSelected(index);
     const tab = tabs[index];
@@ -107,7 +131,13 @@ export function TrendTabs({
   return (
     <div className={styles.tabsRoot}>
       <div className={styles.tabBar}>
-        <div role="tablist" aria-label={label} className={styles.tabList}>
+        <div
+          ref={listRef}
+          role="tablist"
+          aria-label={label}
+          className={styles.tabList}
+          data-fade={fade}
+        >
           {tabs.map((tab, index) => (
             <button
               key={tab.key}

@@ -422,11 +422,37 @@ describe.skipIf(!CHROME)("/trendler dinamik okuma (gerçek tarayıcı)", () => {
       ),
     ).toBe(true);
     await shot(pub, "21-sekme-kaydirma-390");
+    // sonda: yalniz bastan (start) solar
+    expect(
+      await pub.evaluate<string>(`document.querySelector("[role=tablist]").dataset.fade`),
+    ).toBe("start");
     await key("Home");
+    await new Promise((r) => setTimeout(r, 500));
+    expect(
+      await pub.evaluate<string>(`document.querySelector("[role=tablist]").dataset.fade`),
+    ).toBe("end");
+    // ortada: iki yon
+    await pub.evaluate(
+      `(() => { const l = document.querySelector("[role=tablist]"); l.scrollLeft = (l.scrollWidth - l.clientWidth) / 2; })()`,
+    );
+    await until(pub, `document.querySelector("[role=tablist]").dataset.fade === "both"`);
+    await shot(pub, "22-sekme-ortada-390");
     await until(
       pub,
       `document.querySelector("[role=tab]").getAttribute("aria-selected") === "true"`,
     );
+    // dokunmatik + koyu tema: ipucu ayni, yatay tasma yok
+    await pub.setViewport({ width: 390, height: 844, touch: true });
+    await pub.setColorScheme("dark");
+    await pub.goto(`${BASE}/trendler`);
+    await until(pub, "document.querySelector('[role=tablist]')");
+    await until(pub, `document.querySelector("[role=tablist]").dataset.fade === "end"`);
+    expect(
+      await pub.evaluate<boolean>(`document.documentElement.scrollWidth <= window.innerWidth + 1`),
+    ).toBe(true);
+    await shot(pub, "23-sekme-ipucu-dokunmatik-koyu");
+    await pub.setViewport({ width: 390, height: 844 });
+    await pub.setColorScheme("light");
     // eski adres çapası: güzellik sekmesine yönlenir
     await pub.goto(`${BASE}/trendler?eski=1#trend-guzellik`);
     await until(pub, "document.querySelector('[role=tablist]')");

@@ -11,6 +11,7 @@ import {
   type ClassificationValue,
   type TermView,
 } from "./classification-ui.ts";
+import { useSaveNotice } from "./save-notice.tsx";
 import { TrendClassificationPicker } from "./trend-classification-picker.tsx";
 
 /** Sunucudan gelen ayrıntılar (tarih ISO metin). */
@@ -149,9 +150,12 @@ export function TrendFormClient(
     null,
   );
 
+  const saved = useSaveNotice();
+
   async function submit() {
     setPending(true);
     setMessage(null);
+    saved?.setNotice(null);
     const next = {
       title,
       description,
@@ -192,7 +196,10 @@ export function TrendFormClient(
         return;
       }
       setReason("");
-      setMessage({ text: result.changed ? "Kaydedildi." : "Değişiklik yok.", error: false });
+      const text = result.changed ? "Kaydedildi." : "Değişiklik yok.";
+      // Yenileme formu yeniden kurar: ileti sınırda tutulur (sınır yoksa yerel).
+      if (saved) saved.setNotice(text);
+      else setMessage({ text, error: false });
       router.refresh();
     } catch {
       setMessage({ text: "Kaydedilemedi. Tekrar dene.", error: true });
@@ -208,6 +215,8 @@ export function TrendFormClient(
         event.preventDefault();
         void submit();
       }}
+      // Düzenleme başlayınca eski "Kaydedildi." iletisi yanıltmasın.
+      onChange={() => saved?.setNotice(null)}
     >
       <label>
         <span className={styles.meta}>Başlık (en çok 120 karakter)</span>
@@ -365,6 +374,11 @@ export function TrendFormClient(
           onChange={(event) => setReason(event.target.value)}
         />
       </label>
+      {!message && saved?.notice ? (
+        <p role="status" className={styles.muted}>
+          {saved.notice}
+        </p>
+      ) : null}
       {message ? (
         <p
           role={message.error ? "alert" : "status"}

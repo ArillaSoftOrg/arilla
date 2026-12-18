@@ -48,7 +48,9 @@ function TrendCover({
     return (
       <div className={styles.collage} data-tiles={visible} aria-hidden="true">
         {tiles.map((srcs, index) => (
-          <div key={srcs[0] ?? index} className={styles.collageTile}>
+          // Kare konumu sabittir; iki urun ayni gorsel adresini paylasabilir, adres anahtar olamaz.
+          // biome-ignore lint/suspicious/noArrayIndexKey: sabit konumlu kareler, yeniden siralanmaz.
+          <div key={index} className={styles.collageTile}>
             <FallbackImage
               srcs={srcs}
               alt=""

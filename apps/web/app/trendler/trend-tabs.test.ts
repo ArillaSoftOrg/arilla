@@ -98,4 +98,50 @@ describe("TrendTabs", () => {
     expect(selectedIndex()).toBe(1);
     expect(panels()[1]?.hidden).toBe(false);
   });
+
+  describe("kaydirma ipucu (kenar solmasi)", () => {
+    const list = () => host.querySelector<HTMLElement>('[role="tablist"]') as HTMLElement;
+    function layout(scrollWidth: number, clientWidth: number, scrollLeft: number) {
+      const el = list();
+      Object.defineProperty(el, "scrollWidth", { configurable: true, value: scrollWidth });
+      Object.defineProperty(el, "clientWidth", { configurable: true, value: clientWidth });
+      Object.defineProperty(el, "scrollLeft", {
+        configurable: true,
+        writable: true,
+        value: scrollLeft,
+      });
+      act(() => {
+        el.dispatchEvent(new Event("scroll"));
+      });
+    }
+
+    it("kisa liste (tasma yok) ve olculemeyen ilk durumda isaret yok", () => {
+      mount();
+      expect(list().dataset.fade).toBe("none");
+      layout(300, 300, 0);
+      expect(list().dataset.fade).toBe("none");
+    });
+
+    it("yalniz tasma olan yonde: basta end, ortada both, sonda start; geri donunce none/end", () => {
+      mount();
+      layout(1000, 300, 0);
+      expect(list().dataset.fade).toBe("end");
+      layout(1000, 300, 200);
+      expect(list().dataset.fade).toBe("both");
+      layout(1000, 300, 700); // scrollWidth - clientWidth
+      expect(list().dataset.fade).toBe("start");
+      layout(1000, 300, 699.5); // alt piksel yuvarlama: hala son konum
+      expect(list().dataset.fade).toBe("start");
+      layout(1000, 300, 0);
+      expect(list().dataset.fade).toBe("end");
+    });
+
+    it("isaret odaga ve erisilebilirlige dokunmaz: tum sekmeler DOM'da, ARIA ayni", () => {
+      mount();
+      layout(1000, 300, 0);
+      expect(tabs()).toHaveLength(3);
+      expect(list().getAttribute("role")).toBe("tablist");
+      expect(list().getAttribute("aria-label")).toBe("Trend konuları");
+    });
+  });
 });

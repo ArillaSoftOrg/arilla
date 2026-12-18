@@ -288,9 +288,30 @@ describe.skipIf(skip)("yönetim: kategori ve tema ekranları (gerçek tarayıcı
     await clickEl(page, `input[name=secondary][value="${spor}"]`);
     await clickEl(page, `input[name=secondary][value="${hobby}"]`); // kaldır
     await setLabeled(page, "Gerekçe", REASON);
+    // onay kutusu etiketin SOLUNDA ve aynı satırda (üstünde değil)
+    const geometry = await page.evaluate<{ left: boolean; sameRow: boolean; n: number }>(`(() => {
+      const boxes = [...document.querySelectorAll("[data-testid=classification-picker] input[type=checkbox]")];
+      let left = true, sameRow = true;
+      for (const b of boxes) {
+        const l = b.closest("label"); const text = document.createRange(); text.selectNodeContents(l);
+        const r = [...l.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim());
+        const t = document.createRange(); t.selectNodeContents(r[0] ?? l);
+        const br = b.getBoundingClientRect(), tr = t.getBoundingClientRect();
+        if (!(br.right <= tr.left + 1)) left = false;
+        if (Math.abs((br.top + br.bottom) / 2 - (tr.top + tr.bottom) / 2) > br.height) sameRow = false;
+      }
+      return { left, sameRow, n: boxes.length };
+    })()`);
+    expect(geometry.n).toBeGreaterThan(5);
+    expect(geometry).toMatchObject({ left: true, sameRow: true });
     await shot(page, "05-duzenleme");
     await clickButton(page, "Kaydet", FORM);
     await eventually(async () => (await trendRow(id))?.title === `${TAG} Düzenlenen seçki`);
+    // yenileme formu yeniden kursa da başarı iletisi görünür kalır; yeni düzenleme iletiyi kaldırır
+    await until(page, "document.body.innerText.includes('Kaydedildi.')");
+    await shot(page, "05b-kaydedildi");
+    await setLabeled(page, "Başlık", `${TAG} Düzenlenen seçki 2`);
+    expect(await text(page)).not.toContain("Kaydedildi.");
     const s = await shape(id);
     expect(s.primary).toBe("moda-aksesuar");
     expect(s.secondary.sort()).toEqual(["kitap-kirtasiye", "spor-outdoor"]);
