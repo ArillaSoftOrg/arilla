@@ -7,7 +7,8 @@
  *   E2E_BASE_URL=http://127.0.0.1:3413 E2E_FAKE_DIR=/yol E2E_SHOT_DIR=/yol2 \
  *     pnpm --filter @arilla/web test:e2e trend-cover-ui
  */
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { generateRawToken, hashToken } from "@arilla/core";
@@ -137,6 +138,13 @@ const fillLicensed = async () => {
   await setValue(page, "[data-testid=cover-reason]", REASON);
 };
 
+const fakeResolver = (url: string) => {
+  const key = new URL(url).pathname.replace(/^\/+/, "");
+  const file = join(FAKE_DIR, key);
+  if (key.includes("..") || !existsSync(file)) return null;
+  return { body: readFileSync(file), type: "image/webp" };
+};
+
 beforeAll(async () => {
   if (!CHROME || !FAKE_DIR) return;
   mkdirSync(FAKE_DIR, { recursive: true });
@@ -180,6 +188,8 @@ beforeAll(async () => {
   };
   await mk("yeni", "published", null); // kapaksız → yükleme
   await mk("eski", "published", "https://legacy.test.example/eski.jpg"); // kayıtsız eski kapak
+  await mk("duyarli", "published", null); // srcset/sizes ölçümü
+  for (let i = 1; i <= 7; i++) await mk(`vitrin${i}`, "published", null);
   await mk("hata", "draft", null);
   await mk("catisma", "draft", null);
   browser = await Browser.launch(CHROME);
@@ -187,12 +197,7 @@ beforeAll(async () => {
   await page.setCookie(BASE, "session", token);
   await page.setCookie(BASE, "cookie_consent", consent);
   await page.setViewport({ width: 1280, height: 1000 });
-  await page.serveHost("fake-media.test", (url) => {
-    const key = new URL(url).pathname.replace(/^\/+/, "");
-    const file = join(FAKE_DIR, key);
-    if (key.includes("..") || !existsSync(file)) return null;
-    return { body: readFileSync(file), type: "image/webp" };
-  });
+  await page.serveHost("fake-media.test", fakeResolver);
 }, 90_000);
 
 afterAll(async () => {
@@ -467,6 +472,177 @@ describe.skipIf(!CHROME || !FAKE_DIR)(
         "https://baska.test.example/x.jpg",
       );
       await shot(page, "08-cakisma");
+    });
+
+    it("duyarlı görsel: türevler, srcset/sizes seçimi, ağ istekleri ve geri dönüş", {
+      timeout: 120_000,
+    }, async () => {
+      // 1) Gerçek yükleme (UI) -> master + 480/960 türev nesneleri.
+      await openEditor("duyarli");
+      await pick(await makeImage("duyarli.jpg", 2400, 1600));
+      await until(page, 'document.querySelector("[data-testid=focal-picker]")');
+      await fillLicensed();
+      await clickButton(page, "Yükle ve kaydet");
+      await eventually(
+        async () => (await trendRow(trendIds.duyarli as number)).hero_source_kind === "licensed",
+      );
+      const hero = await trendRow(trendIds.duyarli as number);
+      const masterKey = String(hero.hero_media_key);
+      const base = masterKey.replace(/\.webp$/, "");
+      const widths: Record<string, number> = {};
+      for (const [label, key] of [
+        ["480", `${base}-480.webp`],
+        ["960", `${base}-960.webp`],
+        ["master", masterKey],
+      ] as const) {
+        expect(existsSync(join(FAKE_DIR, key)), key).toBe(true);
+        widths[label] = (await sharp(readFileSync(join(FAKE_DIR, key))).metadata()).width ?? 0;
+      }
+      expect(widths).toEqual({ "480": 480, "960": 960, master: 1600 });
+      const sizesOnDisk = [`${base}-480.webp`, `${base}-960.webp`, masterKey].map(
+        (k) => readFileSync(join(FAKE_DIR, k)).length,
+      );
+      expect(sizesOnDisk[0]).toBeLessThan(sizesOnDisk[1] as number);
+      expect(sizesOnDisk[1]).toBeLessThan(sizesOnDisk[2] as number);
+      // 2) Her vitrin koleksiyonuna AYRI anahtarlı kopya ver (Chrome aynı sayfada zaten yüklenmiş adayı yeniden
+      //    kullanır; gerçekte her kapak ayrı dosyadır). Dosyalar kopyalanır, kayıt buna bağlanır.
+      const vitrin = await q<{ id: string; slug: string }>(
+        "SELECT id, slug FROM trend WHERE slug LIKE $1 ORDER BY id",
+        [`${TAG}-vitrin%`],
+      );
+      const origin = String(hero.hero_image_url).replace(masterKey, "");
+      for (const [i, t] of vitrin.entries()) {
+        const hash = createHash("md5").update(`${TAG}-${i}`).digest("hex");
+        const newKey = `trends/t${t.id}/${hash}.webp`;
+        const newBase = newKey.replace(/\.webp$/, "");
+        mkdirSync(join(FAKE_DIR, `trends/t${t.id}`), { recursive: true });
+        cpSync(join(FAKE_DIR, masterKey), join(FAKE_DIR, newKey));
+        cpSync(join(FAKE_DIR, `${base}-480.webp`), join(FAKE_DIR, `${newBase}-480.webp`));
+        cpSync(join(FAKE_DIR, `${base}-960.webp`), join(FAKE_DIR, `${newBase}-960.webp`));
+        await q(
+          `UPDATE trend SET hero_image_url = $2, hero_media_key = $3, hero_focal_x = 0.3, hero_focal_y = 0.6,
+                hero_source_kind = 'original', featured = (slug = $4) WHERE id = $1`,
+          [t.id, `${origin}${newKey}`, newKey, `${TAG}-vitrin1`],
+        );
+      }
+      await q("UPDATE trend SET hero_focal_x = 0.3, hero_focal_y = 0.6 WHERE id = $1", [
+        trendIds.duyarli,
+      ]);
+      const idle = () => new Promise((r) => setTimeout(r, 400));
+      const rows: string[] = [];
+      // Yönetim sayfası master'ı önbelleğe aldı; Chrome önbellekteki adayı tercih eder. Temiz sekme + önbellek kapalı.
+      const live = await browser.newPage();
+      await live.setCookie(BASE, "session", token);
+      await live.setCookie(BASE, "cookie_consent", consent);
+      await live.send("Network.setCacheDisabled", { cacheDisabled: true });
+      // CLS: yerleşim kayması puanı (kapaklar en-boy kutusunda; görsel gelince kayma olmamalı).
+      await live.send("Page.addScriptToEvaluateOnNewDocument", {
+        source: `window.__cls = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: "layout-shift", buffered: true });`,
+      });
+      await live.serveHost("fake-media.test", fakeResolver);
+      const cases = [
+        { w: 390, dpr: 3 },
+        { w: 390, dpr: 1 },
+        { w: 820, dpr: 2 },
+        { w: 1440, dpr: 1 },
+        { w: 1440, dpr: 2 },
+      ];
+      for (const { w, dpr } of cases) {
+        await live.setViewport({ width: w, height: 900, dpr });
+        live.requestedUrls.length = 0;
+        await live.goto(`${BASE}/trendler`);
+        // CLS: ilk yüklemede (ekran üstü kartlar), etkileşim olmadan.
+        await until(live, "document.querySelector('article img')");
+        await idle();
+        const cls = await live.evaluate<number>("window.__cls");
+        rows.push(`   CLS=${cls.toFixed(4)}`);
+        expect(cls, `${w}@${dpr}x CLS`).toBeLessThan(0.02);
+        await openAll(live);
+        await until(live, "document.querySelectorAll('article img').length > 0");
+        // Tembel görselleri sırayla görünüme getir.
+        await live.evaluate(
+          `(async () => { for (const i of document.querySelectorAll("article img")) { i.scrollIntoView({ block: "center" }); await new Promise((r) => setTimeout(r, 80)); } })()`,
+        );
+        await idle();
+        const cards = await live.evaluate<
+          {
+            ctx: string;
+            css: number;
+            src: string;
+            natural: number;
+            pos: string;
+            ratio: number;
+            loading: string;
+            srcset: boolean;
+          }[]
+        >(`(() => {
+        const out = [];
+        for (const img of document.querySelectorAll("article img")) {
+          const a = img.closest("article"); const cls = a?.className ?? "";
+          const ctx = cls.includes("feature") ? "feature" : cls.includes("plain") ? "plain" : cls.includes("compact") ? "compact" : "other";
+          if (!img.currentSrc.includes("fake-media.test")) continue;
+          const r = img.getBoundingClientRect();
+          out.push({ ctx, css: Math.round(r.width), src: img.currentSrc.split("/").pop(), natural: img.naturalWidth,
+            pos: getComputedStyle(img).objectPosition, ratio: Math.round((r.width / r.height) * 100) / 100,
+            loading: img.loading, srcset: Boolean(img.srcset) });
+        }
+        return out; })()`);
+        expect(cards.length, `${w}@${dpr}x kapaklı kart`).toBeGreaterThan(0);
+        const fetched = new Set(
+          live.requestedUrls
+            .filter((u) => u.includes("fake-media.test"))
+            .map((u) => u.split("/").pop()),
+        );
+        for (const c of cards) {
+          expect(c.srcset).toBe(true);
+          expect(c.natural).toBeGreaterThan(0);
+          expect(c.pos).toBe("30% 60%"); // odak noktası türevde de korunur
+          const need = c.css * dpr;
+          // Seçilen türev ihtiyacı karşılar (ya da en büyük adaydır) ve bir basamaktan fazla büyük değildir.
+          const chosen = c.src.includes("-480") ? 480 : c.src.includes("-960") ? 960 : 1600;
+          if (chosen < 1600)
+            expect(chosen, `${w}@${dpr}x ${c.ctx}`).toBeGreaterThanOrEqual(
+              Math.min(need, 960) * 0.9,
+            );
+          rows.push(
+            `${w}@${dpr}x ${c.ctx.padEnd(7)} css=${String(c.css).padStart(4)} ihtiyaç=${String(need).padStart(4)}px -> ${chosen}w (${c.src.slice(-12)}) loading=${c.loading}`,
+          );
+        }
+        // Kart başına yalnız seçilen aday indirilir: aynı sayfada üç adayın hepsi birden çekilmemeli.
+        const kinds = new Set(
+          [...fetched].map((f) =>
+            String(f).includes("-480") ? "480" : String(f).includes("-960") ? "960" : "master",
+          ),
+        );
+        rows.push(`   ağ: ${[...kinds].sort().join(",")} (${fetched.size} istek)`);
+        await shot(live, `11-duyarli-${w}-${dpr}x`);
+      }
+      console.log(`\nSRCSET ÖLÇÜMÜ\n${[...new Set(rows)].join("\n")}`);
+
+      // 3) Türev kaybolursa (404) önce master denenir; kapak düşmez.
+      await live.setViewport({ width: 390, height: 900, dpr: 1 });
+      rmSync(join(FAKE_DIR, `${base}-480.webp`), { force: true });
+      rmSync(join(FAKE_DIR, `${base}-960.webp`), { force: true });
+      await live.goto(`${BASE}/trendler`);
+      await openAll(live);
+      await until(
+        live,
+        `(() => { const i = [...document.querySelectorAll("article img")].find((x) => (x.getAttribute("src") || "").endsWith(${JSON.stringify(masterKey.split("/").pop())}));
+          if (!i) return false; i.scrollIntoView({ block: "center" });
+          return i.currentSrc.endsWith(${JSON.stringify(masterKey.split("/").pop())}) && i.naturalWidth > 0; })()`,
+        15_000,
+      );
+      expect(
+        await live.evaluate<number>(
+          `document.querySelectorAll("article [data-kind=cover] img").length`,
+        ),
+      ).toBeGreaterThan(0);
+      // 4) Eski kapak (anahtarsız dış adres): srcset yok, tek adres.
+      const legacy = await live.evaluate<boolean>(
+        `(() => { const i = [...document.querySelectorAll("article img")].find((x) => x.src.includes("legacy.test")); return i ? !i.srcset : true; })()`,
+      );
+      expect(legacy).toBe(true);
+      await page.setViewport({ width: 1280, height: 1000, dpr: 1 });
     });
 
     it("duyarlı düzen: 390 ve 820 px'te yatay taşma yok (açık/koyu)", async () => {

@@ -47,6 +47,11 @@ export interface TrendSummary {
    */
   heroFocal?: { x: number; y: number } | null;
   /**
+   * Yuklenmis ozel kapagin `srcset`i (480w/960w turevler + master; karar 0318). Yalniz `heroSource = 'trend'`
+   * ve master anahtari bilinen kapaklarda dolu; eski/dis adresli kapaklarda null (tek `heroImageUrl`).
+   */
+  heroSrcSet?: string | null;
+  /**
    * Sirali kapak adaylari (`heroImageUrl` ilki). Kirik gorselde arayuz siradakini
    * dener; bos = yer tutucu. Bkz. `heroCandidateUrls`.
    */

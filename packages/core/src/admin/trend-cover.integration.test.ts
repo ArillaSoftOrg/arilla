@@ -160,7 +160,8 @@ describe("başarılı yükleme", () => {
     if (r.status !== "uploaded") throw new Error(JSON.stringify(r));
     expect(r.key).toMatch(new RegExp(`^trends/t${id}/[0-9a-f]{32}\\.webp$`));
     expect(r.url).toBe(`${BASE}/${r.key}`);
-    expect(r).toMatchObject({ width: 1800, height: 1200, ratioWarning: false, reused: false });
+    // Master en çok 1600 px uzun kenara indirilir (büyütme yok, oran korunur).
+    expect(r).toMatchObject({ width: 1600, height: 1067, ratioWarning: false, reused: false });
     const obj = store.objects.get(r.key);
     expect(obj?.contentType).toBe("image/webp");
     expect(obj?.cacheControl).toContain("immutable");
@@ -179,6 +180,63 @@ describe("başarılı yükleme", () => {
     expect(JSON.stringify(a)).not.toContain("Stok Co");
     expect(JSON.stringify(a)).not.toContain("LIC-77");
     expect(a?.after).toMatchObject({ heroSourceKind: "licensed", hasLicenseRef: true });
+  });
+  it("türevler: 480/960 genişlik, oran korunur, büyütme yok, aynı başlıklar", async () => {
+    const id = await mk();
+    const store = new FakeStorage();
+    const r = await up(store, id, await img());
+    if (r.status !== "uploaded") throw new Error(JSON.stringify(r));
+    const base = r.key.replace(/\.webp$/, "");
+    expect([...store.objects.keys()].sort()).toEqual(
+      [`${base}-480.webp`, `${base}-960.webp`, r.key].sort(),
+    );
+    for (const [w, key] of [
+      [480, `${base}-480.webp`],
+      [960, `${base}-960.webp`],
+    ] as const) {
+      const obj = store.objects.get(key);
+      const meta = await sharp(obj?.body).metadata();
+      expect(meta.width).toBe(w);
+      expect(Math.abs((meta.height ?? 0) - Math.round((w * 1067) / 1600))).toBeLessThanOrEqual(1);
+      expect(obj?.contentType).toBe("image/webp");
+      expect(obj?.cacheControl).toContain("immutable");
+    }
+    // Hiçbir türev master'dan büyük değil.
+    const master = await sharp(store.objects.get(r.key)?.body).metadata();
+    expect(master.width).toBe(1600);
+  });
+  it("dikey dar master: türev büyütülmez", async () => {
+    const id = await mk();
+    const store = new FakeStorage();
+    const r = await up(store, id, await img(800, 1600));
+    if (r.status !== "uploaded") throw new Error(JSON.stringify(r));
+    const w960 = await sharp(
+      store.objects.get(r.key.replace(/\.webp$/, "-960.webp"))?.body,
+    ).metadata();
+    expect(w960.width).toBe(800);
+  });
+  it("türev yazımı başarısız: master dahil bu isteğin yarattığı her şey silinir", async () => {
+    const id = await mk();
+    const store = new FakeStorage();
+    let n = 0;
+    store.onPut = async () => {
+      n += 1;
+      if (n === 2) throw new Error("ağ hatası");
+    };
+    await expect(up(store, id, await img())).rejects.toThrow(/depoya yazılamadı/);
+    expect(store.objects.size).toBe(0);
+    expect((await row(id)).hero_image_url).toBeNull();
+  });
+  it("aynı görsel yeniden yüklenince eksik türev tamamlanır", async () => {
+    const id = await mk();
+    const store = new FakeStorage();
+    const file = await img();
+    const a = await up(store, id, file);
+    if (a.status !== "uploaded") throw new Error(JSON.stringify(a));
+    store.objects.delete(a.key.replace(/\.webp$/, "-480.webp"));
+    const b = await up(store, id, file, { expected: { heroImageUrl: a.url, heroMediaKey: a.key } });
+    expect(b.status === "unchanged" || b.status === "uploaded").toBe(true);
+    expect(store.objects.has(a.key.replace(/\.webp$/, "-480.webp"))).toBe(true);
   });
   it("4:3 kabul edilir ama oran uyarısı verir; dosya yeniden kodlanır (PNG girdi → WebP)", async () => {
     const id = await mk();
@@ -304,7 +362,7 @@ describe("çakışma ve yetim nesne", () => {
     const r = await up(store, id, await img());
     expect(r).toEqual({ status: "conflict" });
     expect(store.objects.size).toBe(0);
-    expect(store.deletes).toBe(1);
+    expect(store.deletes).toBe(3); // master + 480 + 960 türevi
     expect((await row(id)).hero_media_key).toBeNull();
   });
   it("silme başarısızsa yetim anahtar bildirilir", async () => {

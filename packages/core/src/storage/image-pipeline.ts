@@ -39,6 +39,8 @@ export interface ProcessImageOptions {
   format?: MediaExtension | undefined;
   /** 1-100. Varsayilan: webp 82, avif 60. */
   quality?: number | undefined;
+  /** Uzun kenar üst sınırı (varsayılan 2400; kapak ustası 1600). */
+  maxLongEdge?: number | undefined;
 }
 
 export async function processImage(
@@ -67,8 +69,8 @@ export async function processImage(
     const pipeline = sharp(input, { limitInputPixels: MAX_SOURCE_PIXELS, failOn: "error" })
       .rotate()
       .resize({
-        width: MAX_LONG_EDGE,
-        height: MAX_LONG_EDGE,
+        width: Math.min(options.maxLongEdge ?? MAX_LONG_EDGE, MAX_LONG_EDGE),
+        height: Math.min(options.maxLongEdge ?? MAX_LONG_EDGE, MAX_LONG_EDGE),
         fit: "inside",
         withoutEnlargement: true,
       });
@@ -88,4 +90,20 @@ export async function processImage(
   } catch {
     throw new MediaImageRejectedError("decode");
   }
+}
+
+/**
+ * Hazır (EXIF'siz, kodlanmış) master'dan genişliğe göre türev: oran korunur, büyütülmez, WebP.
+ * Yeniden kodlama kaybı master'a göre tek ek adımdır; kaynak her zaman master'dır, özgün dosya değil.
+ */
+export async function resizeToWidth(
+  master: Buffer,
+  width: number,
+  quality = 80,
+): Promise<{ bytes: Buffer; width: number; height: number }> {
+  const { data, info } = await sharp(master)
+    .resize({ width, withoutEnlargement: true })
+    .webp({ quality })
+    .toBuffer({ resolveWithObject: true });
+  return { bytes: data, width: info.width, height: info.height };
 }

@@ -33,6 +33,8 @@ export interface Viewport {
   height: number;
   /** Dokunmatik öykünme: `pointer: coarse`, `hover: none`. */
   touch?: boolean;
+  /** Cihaz piksel yoğunluğu (varsayılan 1). */
+  dpr?: number;
 }
 
 export class CdpPage {
@@ -156,11 +158,11 @@ export class CdpPage {
     });
   }
 
-  async setViewport({ width, height, touch = false }: Viewport): Promise<void> {
+  async setViewport({ width, height, touch = false, dpr = 1 }: Viewport): Promise<void> {
     await this.send("Emulation.setDeviceMetricsOverride", {
       width,
       height,
-      deviceScaleFactor: 1,
+      deviceScaleFactor: dpr,
       mobile: touch,
     });
     await this.send("Emulation.setTouchEmulationEnabled", { enabled: touch, maxTouchPoints: 5 });

@@ -108,3 +108,11 @@ okuma tarafında odak noktasının `object-position` olarak uygulanması. Bayrak
 - Public: `TrendSummary.heroFocal` yalnız özel kapakta (`heroSource = trend`) dolu; kart `--cover-focal` ile `object-position` alır. Odak yoksa merkez (eski davranış). Öncelik değişmedi: özel kapak → kolaj → ürün → yer tutucu. Izgara/oran/tema CSS'i değişmedi.
 - Yerel E2E için dosya tabanlı sahte depo (`apps/web/app/lib/cover-storage.ts`): yalnız `TREND_COVER_FAKE_STORAGE_DIR` tanımlıyken ve `NODE_ENV!=production` / üretim dağıtımı değilken; aksi halde yok sayılır (fail-closed).
 - Açık: gerçek R2 ile uçtan uca yükleme ve üretimde `TREND_COVER_UPLOAD=on` ayrı onay ister; mobil gerçek cihaz kabulü yapılmadı.
+
+## Duyarlı görsel türevleri (migration yok)
+
+- Master artık en çok 1600 px uzun kenar (önceden 2400; büyütme yok, oran korunur). Yükleme sırasında master'dan 480 ve 960 px genişlikte WebP türevleri üretilir: `trends/t<id>/<sha32>-480.webp`, `-960.webp`. Türev anahtarları master anahtarından (`hero_media_key`) türetilir; şemaya kolon eklenmez, `hero_image_url` master'ı göstermeye devam eder.
+- Public: `TrendSummary.heroSrcSet` yalnız yüklenmiş özel kapakta (`480w, 960w, master=1600w`); eski/dış adresli kapaklar `srcset`siz, tek adresle çalışır. Kart bağlamına göre `sizes` (`COVER_SIZES`: feature/plain/compact). Ürün kolajı, `TrendCollectionCard` ve detay hero'su değişmedi.
+- Geri dönüş: türev 404 verirse `FallbackImage` önce aynı kapağın master `src`ini, sonra sonraki adayı dener. Temizlik: yükleme başarısız/çakışırsa master ile birlikte bu isteğin yarattığı türevler de silinir (master başka kayıtça bağlıysa dokunulmaz); değişimde eski nesneler silinmez.
+- Bilinen sınır: master 1600 px'ten dar (en az 1200) ya da dikeyse "1600w" bildirimi gerçek genişlikten büyük kalır; tarayıcı en çok bir basamak yukarı seçer, görsel bozulmaz. Bu dalda yüklenmiş master türevsiz olamaz (0318 henüz dağıtılmadı); türevsiz bir master yine de master'a düşer.
+- Depolama: kapak başına master + ~%25 ve ~%8 boyutta iki türev (sentetik görselle ölçüldü; gerçek fotoğrafta oranlar değişir).

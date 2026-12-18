@@ -18,10 +18,15 @@ import { adminAuditEvent, type Database, trend } from "@arilla/db";
 import { and, eq, gte, sql } from "drizzle-orm";
 import {
   buildMediaKey,
+  COVER_MASTER_LONG_EDGE,
+  COVER_VARIANT_QUALITY,
+  COVER_VARIANT_WIDTHS,
+  coverVariantKey,
   MEDIA_CACHE_CONTROL,
   MediaImageRejectedError,
   type ObjectStorage,
   processImage,
+  resizeToWidth,
 } from "../storage/index.ts";
 import { type AuditValue, recordAdminEvent } from "./audit.ts";
 import { type AdminActor, assertCapability } from "./capabilities.ts";
@@ -182,6 +187,10 @@ async function cleanupCreatedObject(
         .limit(1);
       if (ref.length > 0) return undefined; // başka istek bağladı: dokunma
       await storage.delete(key);
+      for (const width of COVER_VARIANT_WIDTHS) {
+        const variant = coverVariantKey(key, width);
+        if (variant) await storage.delete(variant);
+      }
       return undefined;
     });
   } catch (error) {
@@ -237,7 +246,10 @@ export async function uploadTrendCover(
   // 2) Çöz, doğrula, yeniden kodla. Depoya henüz dokunulmadı.
   let image: Awaited<ReturnType<typeof processImage>>;
   try {
-    image = await processImage(input.file, { format: "webp" });
+    image = await processImage(input.file, {
+      format: "webp",
+      maxLongEdge: COVER_MASTER_LONG_EDGE,
+    });
   } catch (error) {
     if (error instanceof MediaImageRejectedError) {
       throw new TrendValidationError(REJECTION_MESSAGES[error.reason]);
@@ -252,6 +264,28 @@ export async function uploadTrendCover(
     sha256: image.sha256,
     extension: image.extension,
   });
+  // Türevler (480/960): master'dan, depoya dokunmadan önce üretilir; anahtarlar master'dan türer.
+  const variants: { key: string; bytes: Buffer }[] = [];
+  for (const width of COVER_VARIANT_WIDTHS) {
+    const variantKey = coverVariantKey(key, width);
+    if (!variantKey) throw new Error("kapak türev anahtarı üretilemedi");
+    const resized = await resizeToWidth(image.bytes, width, COVER_VARIANT_QUALITY);
+    variants.push({ key: variantKey, bytes: resized.bytes });
+  }
+  const putOne = (objectKey: string, body: Buffer) =>
+    storage.put({
+      key: objectKey,
+      body,
+      contentType: image.contentType,
+      cacheControl: MEDIA_CACHE_CONTROL,
+      metadata: { sha256: image.sha256 },
+    });
+  /** Eksik türevleri yazar (var olana dokunmaz): master yeniden kullanılsa da set tamamlanır. */
+  const ensureVariants = async () => {
+    for (const variant of variants) {
+      if ((await storage.head(variant.key)) === null) await putOne(variant.key, variant.bytes);
+    }
+  };
   const put = () =>
     storage.put({
       key,
@@ -266,6 +300,7 @@ export async function uploadTrendCover(
   try {
     createdByUs = (await storage.head(key)) === null;
     if (createdByUs) await put();
+    await ensureVariants();
   } catch (error) {
     // Belirsiz yazım (zaman aşımı) nesneyi bırakmış olabilir: yalnız biz yaratacaktıysak temizle.
     if (createdByUs) await cleanupCreatedObject(db, storage, key);
@@ -282,6 +317,7 @@ export async function uploadTrendCover(
       if (!matchesExpected(current, expected)) return { status: "conflict" };
       // Temizleyici silmiş olabilir (eşzamanlı yarış): kilit altında doğrula, yoksa yeniden yaz.
       if ((await storage.head(key)) === null) await put();
+      await ensureVariants();
 
       const url = storage.publicUrl(key);
       const same =
