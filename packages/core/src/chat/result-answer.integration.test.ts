@@ -233,6 +233,51 @@ describe("result answer pilot", () => {
     expect(row.rows[0].payload.answer.rejected).toContain("forbidden_claim");
   });
 
+  it("Director rehberi önceki turda verilenin tekrarıysa gösterilmez (karar 0312)", async () => {
+    enable(String(userA));
+    vi.stubEnv("CHAT_GUIDANCE", "on");
+    vi.stubEnv("CHAT_GUIDANCE_USERS", String(userA));
+    const id = await conversationWithSearch();
+    const text =
+      "Lazerli haritalama çevreyi ışıkla tarar ve karanlıkta da çalışır; kamera tabanlı sistemler görüntüden harita çıkarır ve ortam ışığına daha duyarlıdır.";
+    const withGuidance = (g: string) => ({
+      ...search(),
+      guidance: [{ kind: "general", text: g }],
+    });
+    await ask(id, userA, "navigasyon farkı", [withGuidance(text)]);
+    let view = await loadConversation(db, { userId: userA, conversationId: id });
+    const first = view?.messages.at(-1);
+    expect(first?.role === "assistant" && first.guidance?.[0]).toContain("Lazerli");
+    // Aynı bilginin başka sözlerle tekrarı: ikinci turda rehber gösterilmez.
+    await ask(id, userA, "bütçem 15 bin", [
+      withGuidance(
+        "Lazerli haritalama çevreyi ışıkla tarar ve karanlıkta çalışır; kamera tabanlı sistemler görüntüden harita çıkarır, ortam ışığına daha duyarlıdır.",
+      ),
+    ]);
+    view = await loadConversation(db, { userId: userA, conversationId: id });
+    const last = view?.messages.at(-1);
+    expect(last?.role === "assistant" && last.guidance).toBeUndefined();
+  });
+
+  it("doğrulanamayan cevap + genel rehber: rehber kaydedilir ve görünümde gelir (karar 0311)", async () => {
+    enable(String(userA));
+    vi.stubEnv("CHAT_GUIDANCE", "on");
+    vi.stubEnv("CHAT_GUIDANCE_USERS", String(userA));
+    const id = await conversationWithSearch();
+    const guidance = [
+      {
+        kind: "general",
+        text: "Lazerli haritalama çevreyi ışıkla tarar ve karanlıkta da çalışır; kamera tabanlı sistemler görüntüden harita çıkarır ve ortam ışığına daha duyarlıdır.",
+      },
+    ];
+    const { outcome } = await ask(id, userA, "bunların farkı nedir", [{ ...BAD_ANSWER, guidance }]);
+    expect(outcome.result).toMatchObject({ status: "answered", action: "answer" });
+    const view = await loadConversation(db, { userId: userA, conversationId: id });
+    const last = view?.messages.at(-1);
+    expect(last?.content).toContain("genel bilgiyle");
+    expect(last?.role === "assistant" && last.guidance?.[0]).toContain("Lazerli haritalama");
+  });
+
   it("no facts are read, and no answer is possible, when the flag is off, the user is not listed or the text is not a question", async () => {
     const id = await conversationWithSearch();
     // bayrak kapalı

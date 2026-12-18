@@ -46,6 +46,7 @@ import {
   releaseQuota,
 } from "../quota/redis-windows.ts";
 import { isRedisUnavailableError } from "../redis/client.ts";
+import { isResearchable } from "../research/engine.ts";
 import type { Directive } from "../research/types.ts";
 import { loadLexiconCached } from "../search/lexicon-cache.ts";
 import { parseQueryText } from "../search/parse-query.ts";
@@ -58,7 +59,7 @@ import {
   parseActionEnvelope,
   validateAction,
 } from "./actions.ts";
-import { advisorOrderedSnapshot } from "./analysis.ts";
+import { advisorOrderedSnapshot, loadEarlierGuidance } from "./analysis.ts";
 import {
   type AnswerParagraph,
   looksLikeResultQuestion,
@@ -112,8 +113,10 @@ import {
   parseClarifyQuestion,
   type SearchIntent,
 } from "./contract.ts";
+import { isDirectorEnabled, researchMove, validateMoves } from "./director/moves.ts";
 import { validateChatFeedback } from "./feedback.ts";
 import {
+  dropRepeatedGuidance,
   guidanceApplies,
   isChatGuidanceEnabled,
   parseStoredGuidance,
@@ -148,9 +151,11 @@ import { type DirectorAsk, decideNextStep, nextStepLog, softAsk } from "./next-s
 import {
   asksExternalInfo,
   directTurn,
+  isChatResearchEnabled,
   planResearchTurn,
   queueResearchRun,
   type ResearchRuntime,
+  researchRuntime,
 } from "./research.ts";
 import { researchContext, researchQuestionCard, researchSearchPatch } from "./research-turn.ts";
 import { searchByIntent } from "./search-adapter.ts";
@@ -279,6 +284,11 @@ export const IMAGE_ONLY_CONTENT = "(görsel)";
 function sourceOf(payload: Record<string, unknown> | null): "model" | "fallback" | null {
   const source = payload?.source;
   return source === "model" || source === "fallback" ? source : null;
+}
+
+/** Yönlendiriciye/Director'a giden gösterilen ürün satırı: başlık — fiyat (mağaza). Kimlik/bağlantı yok. */
+function shownLine(fact: ResultFact): string {
+  return `${fact.title}${fact.price_try !== null ? ` — ${fact.price_try} TL` : ""}${fact.store ? ` (${fact.store})` : ""}`;
 }
 
 function guidanceOf(payload: Record<string, unknown> | null): { guidance?: string[] } {
@@ -1456,6 +1466,8 @@ async function resolveGuidance(
       action: outcome.turn.action,
       research: research !== null,
       comparing,
+      answerUsable:
+        outcome.turn.action === "answer" ? outcome.turn.answer?.validated === true : true,
     })
   ) {
     return [];
@@ -1467,8 +1479,13 @@ async function resolveGuidance(
   } catch {
     shownTitles = [];
   }
-  const { segments, rejected } = validateGuidance(outcome.guidance, { shownTitles });
+  const { segments: checked, rejected } = validateGuidance(outcome.guidance, { shownTitles });
   if (rejected.length > 0) console.info("[sohbet] guidance dropped", rejected.join(","));
+  // Karar 0312: Director rehberi de daha önce verilenle örtüşüyorsa gösterilmez (yalnız Composer'da vardı).
+  const segments = dropRepeatedGuidance(checked, await loadEarlierGuidance(db, conversationId));
+  if (segments.length < checked.length) {
+    console.info("[sohbet] guidance dropped repeated", checked.length - segments.length);
+  }
   return segments;
 }
 
@@ -1763,8 +1780,15 @@ async function runPendingTurn(
         }
       : maybeRequest;
     // Karar 0308: genel rehber ayni model cagrisinda istenir (ek cagri yok); yalniz bayrak + izinli kullanici.
-    const requestWithoutFacts: InterpretRequest = isChatGuidanceEnabled(input.userId)
-      ? { ...requestBase, guidance: true }
+    const guidanceOn = isChatGuidanceEnabled(input.userId);
+    // Karar 0312: modele daha önce verilen rehber de girer ("zaten verildi, tekrar etme").
+    const earlierGuidance = guidanceOn ? await loadEarlierGuidance(db, claimed.id) : [];
+    const requestWithoutFacts: InterpretRequest = guidanceOn
+      ? {
+          ...requestBase,
+          guidance: true,
+          ...(earlierGuidance.length > 0 ? { earlierGuidance } : {}),
+        }
       : requestBase;
     // Karar 0203: sonuc cevabi pilotu. Yalniz bayrak + izinli kullanici + mevcut niyet + sonuc sorusu
     // gibi bir mesaj varsa katalogdan en cok 8 urun gercegi okunur (aksi halde ek sorgu YOK).
@@ -1803,11 +1827,15 @@ async function runPendingTurn(
         : requestWithoutFacts.input.kind === "option"
           ? requestWithoutFacts.input.label
           : "Soruyu atliyorum, bildiklerinle devam et.";
-    const candidate = await planResearchTurn(db, {
-      userId: input.userId,
-      conversationId: claimed.id,
-      text: researchText,
-    }).catch(() => null);
+    // Karar 0312: Director açıkken tek karar noktası yorumlayıcıdır; regex ön süzgeci ve ayrı yönlendirici yok.
+    const directorOn = isDirectorEnabled(input.userId);
+    const candidate = directorOn
+      ? null
+      : await planResearchTurn(db, {
+          userId: input.userId,
+          conversationId: claimed.id,
+          text: researchText,
+        }).catch(() => null);
     // Gösterilen ürünler hakkındaki soru (haricî kaynak istenmedi, bekleyen araştırma sorusu yok)
     // yönlendiriciye gitmeden önce eldeki ürün gerçekleriyle cevaplanabilir; cevap yazılamazsa
     // yönlendirici yine karar verir.
@@ -1836,8 +1864,31 @@ async function runPendingTurn(
         resultFacts = await loadResultFacts(db, view.currentIntent, factSortFor(answerTab, uxV2));
       }
     }
-    const request: InterpretRequest =
-      resultFacts.length > 0 ? { ...requestWithoutFacts, resultFacts } : requestWithoutFacts;
+    // Karar 0312: kayıtlı katalog kanıtı (gösterilen ürünler) ve araştırma kullanılabilirliği aynı çağrıya girer.
+    let directorShown: string[] = [];
+    let researchAvailable = false;
+    if (directorOn) {
+      try {
+        const seenForDirector = view.currentIntent
+          ? await answerSnapshot(db, claimed.id, view, answerTab)
+          : null;
+        const directorFacts = seenForDirector
+          ? factsFromSnapshot(await advisorOrderedSnapshot(db, input.userId, seenForDirector)).facts
+          : view.currentIntent
+            ? await loadResultFacts(db, view.currentIntent, factSortFor(answerTab, uxV2))
+            : [];
+        directorShown = directorFacts.map(shownLine);
+      } catch {
+        directorShown = [];
+      }
+      researchAvailable =
+        isChatResearchEnabled(input.userId) &&
+        (input.researchRuntime !== undefined ? input.researchRuntime : researchRuntime()) !== null;
+    }
+    const request: InterpretRequest = {
+      ...(resultFacts.length > 0 ? { ...requestWithoutFacts, resultFacts } : requestWithoutFacts),
+      ...(directorOn ? { director: { shown: directorShown, researchAvailable } } : {}),
+    };
     const lastSeq = view.messages.at(-1)?.seq ?? 0;
     // Kilit/islem YOK: kira yalnizca bir satir isaretidir; model cagrisi DB'yi tutmaz.
     let modelAllowed = providerBudget.modelAllowed;
@@ -1965,8 +2016,13 @@ async function runPendingTurn(
 
     // Karar 0275: tek karar. Yonlendirici sohbetin tamamina bakar; soru sorarsa urun gosterilmez,
     // arastirirsa sorular ve kosullar hazirdir. Model cagrisi hatasinda eski yol surer.
-    let research: { question: string; floor: "full" | null; directive: Directive | null } | null =
-      null;
+    let research: {
+      question: string;
+      floor: "full" | null;
+      directive: Directive | null;
+      /** Karar 0312: Director'ın kapsam kararı; motor yeniden karar vermez, yalnız planlar. */
+      decided?: { depth: "light" | "full"; reason: string };
+    } | null = null;
     let guidanceSegments: string[] = [];
     // Karar 0308: rehber acikken engellemeyen (arama ile birlikte bekleyen) soru.
     let softQuestion: ClarifyQuestion | null = null;
@@ -1987,19 +2043,23 @@ async function runPendingTurn(
       // Danışman seçimleri başta (kullanıcının "ilk önerdiğin" dediği sıra), kalanı ızgara sırasıyla.
       // Karar 0310: kayıtlı görüntü yoksa (örn. önceki tur araştırmaydı) yönlendirici kanıtsız kalmasın:
       // bu turun anlaşılan niyetiyle katalogdan gerçekler okunur (aranırsa gösterilecek olanlar).
-      const facts = seen
-        ? factsFromSnapshot(await advisorOrderedSnapshot(db, input.userId, seen)).facts
-        : (understood ?? view.currentIntent)
-          ? await loadResultFacts(
-              db,
-              (understood ?? view.currentIntent) as SearchIntent,
-              factSortFor(answerTab, uxV2),
-            )
-          : [];
-      const shown = facts.map(
-        (fact) =>
-          `${fact.title}${fact.price_try !== null ? ` — ${fact.price_try} TL` : ""}${fact.store ? ` (${fact.store})` : ""}`,
-      );
+      // Konu değiştiyse (bu turun anlaşılan sorgusu önceki sorgudan farklı) kanıt ÖNCEKİ konunun görüntüsü
+      // olamaz: yönlendirici yeni konuyu kanıtsız sanıp araştırmaya göndermesin (canlı bulgu).
+      const topicChanged =
+        understood !== null &&
+        view.currentIntent !== null &&
+        understood.query !== view.currentIntent.query;
+      const facts =
+        seen && !topicChanged
+          ? factsFromSnapshot(await advisorOrderedSnapshot(db, input.userId, seen)).facts
+          : (understood ?? view.currentIntent)
+            ? await loadResultFacts(
+                db,
+                (understood ?? view.currentIntent) as SearchIntent,
+                factSortFor(answerTab, uxV2),
+              )
+            : [];
+      const shown = facts.map(shownLine);
       const directive = await directTurn(
         db,
         {
@@ -2059,6 +2119,41 @@ async function runPendingTurn(
         // Yönlendirici başarısızsa diğer turlar katalog yolunda kalır (karar 0310: haricî araştırma
         // yalnız yönlendirici kararıyla ya da açık bekleyen soruyla başlar; maliyet/gecikme sürpriz olmaz).
         research = { question: candidate.text, floor: candidate.floor, directive: null };
+      }
+    }
+
+    // Karar 0312: Director tek karar noktası. Hamleler sunucunun bildiğiyle sınanır; araştırma yalnız
+    // geçerli `research` hamlesiyle başlar (yönlendirici çağrısı yok: tur başına yorumlayıcı + Composer).
+    if (directorOn && outcome.kind === "turn" && outcome.turn.action !== "answer") {
+      const verdict = validateMoves(outcome.moves ?? [], {
+        researchAvailable,
+        action: outcome.turn.action,
+        shownCount: directorShown.length,
+        factsProvided: resultFacts.length > 0,
+      });
+      const rm = researchMove(verdict.moves);
+      console.info(
+        "[sohbet] route",
+        JSON.stringify({
+          router: "director",
+          moves: verdict.moves.map((m) => (m.depth ? `${m.move}:${m.depth}` : m.move)),
+          dropped: verdict.dropped,
+          reason: rm?.reason ?? verdict.moves[0]?.reason ?? null,
+          shown: directorShown.length,
+          intent: outcome.turn.action,
+          source: outcome.source,
+        }),
+      );
+      if (rm?.depth && isResearchable(researchText)) {
+        research = {
+          question: (rm.question && isResearchable(rm.question) ? rm.question : researchText).slice(
+            0,
+            1000,
+          ),
+          floor: null,
+          directive: null,
+          decided: { depth: rm.depth, reason: rm.reason },
+        };
       }
     }
 
@@ -2430,7 +2525,12 @@ async function runPendingTurn(
               kind: "notice",
               content: turn.message.slice(0, 2000) || "-",
               // Karar 0211: cevabin hangi sekmenin sirasina gore yazildigi (sekme degisince etiket).
-              payload: { answer: turn.answer, source, answerTab },
+              payload: {
+                answer: turn.answer,
+                source,
+                answerTab,
+                ...(guidanceSegments.length > 0 ? { guidance: guidanceSegments } : {}),
+              },
             });
             await tx
               .update(conversation)

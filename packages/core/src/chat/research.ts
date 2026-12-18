@@ -246,18 +246,22 @@ export async function queueResearchRun(
     question: string;
     floor: "full" | null;
     directive?: Directive | null;
+    /** Karar 0312: Director'ın kapsam kararı (motor yeniden karar vermez). */
+    decided?: { depth: "light" | "full"; reason: string } | null;
   },
 ): Promise<void> {
-  const plan = input.directive
-    ? JSON.stringify({
-        directive: input.directive,
-        constraints: input.directive.constraints,
-        reply: input.directive.reply,
-        intro: input.directive.plan.intro,
-        criteria: input.directive.plan.criteria,
-        entities: input.directive.plan.entities,
-      })
-    : null;
+  const plan = input.decided
+    ? JSON.stringify({ decided: input.decided })
+    : input.directive
+      ? JSON.stringify({
+          directive: input.directive,
+          constraints: input.directive.constraints,
+          reply: input.directive.reply,
+          intro: input.directive.plan.intro,
+          criteria: input.directive.plan.criteria,
+          entities: input.directive.plan.entities,
+        })
+      : null;
   await db.execute(sql`
     INSERT INTO research_run
       (conversation_id, user_id, user_message_seq, assistant_seq, question, floor, plan)
@@ -309,6 +313,7 @@ interface RunRow extends Record<string, unknown> {
     reply?: string;
     constraints?: ResearchConstraints;
     directive?: Directive;
+    decided?: { depth: "light" | "full"; reason: string };
   } | null;
   claims: Claim[] | null;
   report: ResearchReport | null;
@@ -630,7 +635,8 @@ export async function executeResearch(
     const result = await runResearch(
       {
         question: run.question,
-        depth: "auto",
+        // Karar 0312: Director kapsamı belirlediyse motor yeniden karar vermez (yalnız planlar).
+        depth: run.plan?.decided?.depth ?? "auto",
         ...(run.floor ? { floor: run.floor } : {}),
         ...(prior ? { prior } : {}),
         ...(run.plan?.directive ? { directive: run.plan.directive } : {}),

@@ -59,6 +59,204 @@ export const COOLING_PART_ATOMS = [
   "bilgisayar",
 ];
 
+/**
+ * Karar 0313 (ek): klavye aramasinda bilgisayar/laptop seti ("... Intel Core i5 ... Rgb Klavye"), muzik
+ * klavyesi (piyano/org), klavye sehpasi ve USB hub. Sinif DEGIL, kod duzeyi kosul: sinif yuzeyleri kullanicinin
+ * sorgusunda da aranir ("laptop 16gb ssd" aksesuar kipine donerdi); bu kelimeler yalniz baslikta aranir.
+ * Yalniz tam belirtec yazimlari (on suzgec atomlari tam belirtec ister).
+ */
+export const KEYBOARD_NOISE_CLAUSE: RuleClause = {
+  match: `${B}(intel[^a-z0-9]+(core|i[3579])|core[^a-z0-9]+i[3579]|ryzen|rtx|gtx|freedos|win1[01]|windows[^a-z0-9]+1[01]|ssd|nvme|(lp)?ddr[3-5]|all[^a-z0-9]+in[^a-z0-9]+one|aio|mini[^a-z0-9]+pc|piyano|piyanosu|piano|org|synthesizer|midi|(klavye|keyboard)[^a-z0-9]+(sehpa|sehpasi|stand|standi)|usb[^a-z0-9]+(hub|coklayici|cogaltici))${E}`,
+};
+/**
+ * Karar 0314: mouse aramasinda bilgisayar/laptop seti ve evcil hayvan "fare" oyuncagi (es sesli sozcuk:
+ * Turkcede fare = mouse ve kemirgen; sozluk "fare"yi mouse'a baglar). Ayni kod duzeyi kosul mantigi.
+ */
+export const MOUSE_NOISE_CLAUSE: RuleClause = {
+  match: `${B}(intel[^a-z0-9]+(core|i[3579])|core[^a-z0-9]+i[3579]|ryzen|rtx|gtx|freedos|win1[01]|windows[^a-z0-9]+1[01]|ssd|nvme|(lp)?ddr[3-5]|all[^a-z0-9]+in[^a-z0-9]+one|aio|mini[^a-z0-9]+pc|kedi|kedinin|kopek|evcil|pet|cat|dog|hayvan|oyuncak|oyuncagi|oyuncaklari|mickey|minnie|ears|headband|hat|visor|teapot|teaware|teacups?|tea[^a-z0-9]+cups?|figure|doll|toy|costume|cartoon|sican|pasta|pastasi|oldurucu|zehir|hub|coklayici|cogaltici|mouse[^a-z0-9]+(switch|base)|charging[^a-z0-9]+base|anti[^a-z0-9]+slip[^a-z0-9]+tape|mouse[^a-z0-9]+(mover|jiggler|shaker))${E}`,
+};
+export const MOUSE_NOISE_ATOMS = [
+  "intel",
+  "core",
+  "ryzen",
+  "rtx",
+  "gtx",
+  "freedos",
+  "win10",
+  "win11",
+  "windows",
+  "ssd",
+  "nvme",
+  "ddr3",
+  "ddr4",
+  "ddr5",
+  "lpddr3",
+  "lpddr4",
+  "lpddr5",
+  "all",
+  "aio",
+  "mini",
+  "kedi",
+  "kedinin",
+  "kopek",
+  "evcil",
+  "pet",
+  "cat",
+  "dog",
+  "hayvan",
+  "oyuncak",
+  "oyuncagi",
+  "oyuncaklari",
+  "mickey",
+  "minnie",
+  "ears",
+  "headband",
+  "hat",
+  "visor",
+  "teapot",
+  "teaware",
+  "teacup",
+  "teacups",
+  "tea",
+  "figure",
+  "doll",
+  "toy",
+  "costume",
+  "cartoon",
+  "sican",
+  "pasta",
+  "pastasi",
+  "oldurucu",
+  "zehir",
+  "hub",
+  "coklayici",
+  "cogaltici",
+  "switch",
+  "base",
+  "charging",
+];
+
+/**
+ * Karar 0315: powerbank aramasinda "ozellik" olarak powerbank gecen urunler (kulaklik/saat/router),
+ * DIY hucre kutusu ("for Power Bank", 21700/18650) ve fan/ocak/maca gibi baska urunler.
+ */
+export const POWERBANK_NOISE_CLAUSE: RuleClause = {
+  match: `${B}((power[^a-z0-9]*bank)[^a-z0-9]+(ozellikli|function|features?|enclosure|case)|for[^a-z0-9]+power[^a-z0-9]*bank|21700|18650|26650|raspberry|arduino|cooling[^a-z0-9]+fan|stove|straightener|headlight|router|warmer|generator|torch|lamp|bicycle|hand[^a-z0-9]+crank)${E}`,
+};
+export const POWERBANK_NOISE_ATOMS = [
+  "ozellikli",
+  "function",
+  "feature",
+  "features",
+  "enclosure",
+  "case",
+  "for",
+  "21700",
+  "18650",
+  "26650",
+  "raspberry",
+  "arduino",
+  "cooling",
+  "stove",
+  "straightener",
+  "headlight",
+  "router",
+];
+
+/**
+ * Karar 0315: robot supurge/supurge aramasinda yedek parca (ana firca, teker, fan motoru, sensor seti,
+ * batarya...). Parca adi basligin SON uc kelimesinde ise: "Mi Robot Vacuum S10t Ana Firca" parcadir,
+ * "... Lidar Tarama Akilli Supurge" degil. Tur sozu basliktaki model adinda gectigi icin konumsal sinif
+ * kurallari bunu yakalamaz.
+ */
+export const VACUUM_PART_CLAUSE: RuleClause = {
+  match: `${B}(ana[^a-z0-9]+firca[a-z]*|firca[^a-z0-9]+(kapagi|yuvasi)|(on|arka)[^a-z0-9]+teker[a-z]*|fan[^a-z0-9]+motoru|(mop[^a-z0-9]+)?paspas[^a-z0-9]+tutucu|mop[^a-z0-9]+(pad|bezi)|lds[^a-z0-9]+sensor|sensor[^a-z0-9]+seti|batarya[a-z]*|yedek[^a-z0-9]+parca[a-z]*|toz[^a-z0-9]+haznesi|(hepa[^a-z0-9]+)?filtre[a-z]*)([^a-z0-9]+[a-z0-9]+){0,2}[^a-z0-9]*$`,
+};
+export const VACUUM_PART_ATOMS = [
+  "ana",
+  "firca",
+  "kapagi",
+  "yuvasi",
+  "on",
+  "arka",
+  "teker",
+  "fan",
+  "motoru",
+  "paspas",
+  "tutucu",
+  "mop",
+  "pad",
+  "bezi",
+  "lds",
+  "sensor",
+  "seti",
+  "batarya",
+  "bataryasi",
+  "yedek",
+  "parca",
+];
+
+/**
+ * Karar 0315: kullanici urun adini yazdiysa ("kulaklik", "mouse"), asil adinda ("with" / "+" /
+ * "hediyeli" oncesi) o ad gecmeyen baslik ana urun degildir ("Telefon (Kulaklik Hediyeli)",
+ * "Playmat with ... Keyboard Mat"). Eleme degil kademe. Yalniz secilmis cevre birimi turlerinde.
+ */
+export function headRequiredClause(type: RuleType): { clause: RuleClause; atoms: string[] } | null {
+  const atoms = typeAtoms(type);
+  const t = group(atoms);
+  return t === null ? null : { clause: { match: "^", unless: `${B}${t}${E}` }, atoms };
+}
+
+/** Karar 0315: kulaklik aramasinda "Kulaklik Cikisli" canta/bodybag (cihaz ozelligi olarak gecer). */
+export const HEADPHONE_NOISE_CLAUSE: RuleClause = {
+  match: `${B}(canta[a-z]*|bodybag|cuzdan[a-z]*|kulaklik[^a-z0-9]+cikisli)${E}`,
+};
+export const HEADPHONE_NOISE_ATOMS = [
+  "canta",
+  "cantasi",
+  "bodybag",
+  "cuzdan",
+  "cuzdani",
+  "kulaklik",
+  "cikisli",
+];
+
+export const KEYBOARD_NOISE_ATOMS = [
+  "intel",
+  "core",
+  "ryzen",
+  "rtx",
+  "gtx",
+  "freedos",
+  "win10",
+  "win11",
+  "windows",
+  "ssd",
+  "nvme",
+  "ddr3",
+  "ddr4",
+  "ddr5",
+  "lpddr3",
+  "lpddr4",
+  "lpddr5",
+  "all",
+  "aio",
+  "mini",
+  "piyano",
+  "piyanosu",
+  "piano",
+  "org",
+  "synthesizer",
+  "midi",
+  "sehpa",
+  "sehpasi",
+  "stand",
+  "standi",
+  "hub",
+  "coklayici",
+  "cogaltici",
+];
+
 /** On suzgec atomlari (`INTERNAL_FAN_CLAUSE` yalniz bunlardan birini tasiyan baslikta uyabilir). */
 export const INTERNAL_FAN_ATOMS = ["cpu", "gpu", "cooling", "fan", "blower"];
 
@@ -168,6 +366,9 @@ export function anyClassClauses(cls: RuleClass): RuleClause[] {
   return c === null ? [] : [{ match: `${B}${c}${E}` }];
 }
 
+/** Karar 0313/0314: sinif sozunun basliktaki konumuna bakilmayan turler (cevre birimleri). */
+const PERIPHERAL_TYPE_IDS: ReadonlySet<string> = new Set(["keyboard", "mouse"]);
+
 /** Kosulun kanit turu: urun rolu toplu isi (sorgusuz) yalniz konumsal kanitlari kullanir. */
 export type ClauseTag =
   | "type_adjacent"
@@ -191,6 +392,10 @@ export function typedClausesTagged(cls: RuleClass, type: RuleType): TaggedClause
     type.id === "phone" ? [...typeAtoms(type), ...PHONE_MODEL_ATOMS] : typeAtoms(type),
   );
   if (c === null || t === null) return [];
+  // Karar 0313: klavye turunde bu siniflarin hicbiri klavye olamaz ve tur sozu baslikta ODUNC gecer
+  // ("Mouse Pad ... Keyboard Mat"); konumsal kanit aranmaz, sinif sozu basta bir yerde gecmesi yeter.
+  // "no_type" etiketi urun rolu toplu isine (sorgusuz) gitmez: toplu is davranisi degismez.
+  if (PERIPHERAL_TYPE_IDS.has(type.id)) return [{ tag: "no_type", match: `${B}${c}${E}` }];
   const clauses: TaggedClause[] = [
     { tag: "type_adjacent", match: `${B}${t}${GAP1}${c}${E}` },
     { tag: "post_marker", match: `${B}${c}${GAP3}${POST_MARKERS}${E}` },

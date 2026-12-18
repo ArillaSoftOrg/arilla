@@ -12,6 +12,17 @@
   box-shadow: var(--shadow-sm);
 }
 
+.panel[data-variant="inline"] {
+  margin-block: var(--space-2) var(--space-1);
+  max-inline-size: 40rem;
+}
+
+/* Satır içi panelde görünür yükseklik sınırı yoktur (klavye/--vvh yalnız dock içindir). */
+.panel[data-variant="inline"] .body {
+  max-height: none;
+  overflow-y: visible;
+}
+
 .header {
   display: flex;
   align-items: center;

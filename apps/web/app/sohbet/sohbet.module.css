@@ -52,16 +52,9 @@
   flex-direction: column;
   gap: var(--space-2);
   min-width: 0;
-  max-width: min(100%, 44rem);
-  padding-inline-start: var(--space-3);
-  border-inline-start: var(--border-width) solid var(--line-strong);
-}
-
-.guidanceLabel {
+  max-width: min(100%, 46rem);
   margin: 0;
-  color: var(--ink-secondary);
-  font-size: var(--text-small);
-  font-weight: var(--font-weight-semibold);
+  padding: 0;
 }
 
 .bubble {
@@ -145,9 +138,10 @@
 
 /* Sonuc ozeti (karar 0200, 0274): tek satir sayi. */
 .summary {
-  margin: 0;
+  margin: 0 0 calc(-1 * var(--space-1));
   color: var(--ink-secondary);
-  font-size: var(--text-small);
+  font-size: 0.875rem;
+  font-weight: var(--font-weight-medium);
   line-height: var(--line-height-normal);
 }
 
@@ -431,8 +425,11 @@ a.tabActive:hover {
 .featuredList {
   display: grid;
   /* Ust sinir `1fr`: sabit ust sinir verilirse sutun sayisi ondan hesaplanir ve telefonda tek sutun cikar. */
-  grid-template-columns: repeat(auto-fill, minmax(min(13rem, calc(50% - var(--space-2))), 1fr));
+  /* Dogal genislik: az urunde kartlar yayilmaz (ust sinir 15rem), cok urunde satira dizilir. */
+  grid-template-columns: repeat(auto-fill, minmax(min(13rem, calc(50% - var(--space-2))), 15rem));
+  justify-content: start;
   align-items: start;
+  --card-title-size: 0.84375rem;
   gap: var(--space-4) var(--space-3);
   margin: 0;
   padding: 0;
@@ -457,8 +454,8 @@ a.tabActive:hover {
 .featuredNote {
   margin: 0;
   padding-inline: 2px;
-  font-size: var(--text-small);
-  line-height: var(--line-height-normal);
+  font-size: 0.78125rem;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
@@ -506,10 +503,11 @@ a.tabActive:hover {
 
 .featuredLabel {
   justify-self: start;
-  padding: 2px var(--space-2);
+  padding: 3px 10px;
+  border: var(--border-width) solid color-mix(in srgb, var(--brand) 60%, transparent);
   border-radius: var(--radius-pill);
-  background: var(--brand);
-  color: var(--on-brand);
+  background: color-mix(in srgb, var(--brand) 32%, var(--surface-raised));
+  color: var(--ink);
   font-size: 0.6875rem;
   font-weight: var(--font-weight-semibold);
 }
@@ -900,7 +898,7 @@ a.tabActive:hover {
 
 .feedbackButtons {
   display: flex;
-  gap: var(--space-1);
+  gap: 2px;
 }
 
 .thumb {
@@ -1194,6 +1192,28 @@ a.tabActive:hover {
   margin-block: var(--space-2);
 }
 
+/* Katalog ve danışman önerileri tek sarmalanan alanda; iç kapsayıcılar yalnız öğeleri taşır. */
+.followUpGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-block: var(--space-2);
+}
+
+.followUpGroup:empty {
+  display: none;
+}
+
+.followUpGroup > .followUps,
+.followUpGroup > .followUpList {
+  display: contents;
+}
+
+.followUpGroup .followUpList {
+  display: contents;
+}
+
 .followUpsHeading {
   margin: 0;
   color: var(--ink);
@@ -1253,7 +1273,7 @@ a.tabActive:hover {
 .compactGrid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
+  gap: 7px;
   padding: 0;
   border: 0;
   background: none;
@@ -1275,7 +1295,7 @@ a.tabActive:hover {
   display: block;
   aspect-ratio: 1;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: 13px;
   background: var(--surface);
 }
 
@@ -1303,10 +1323,13 @@ a.tabActive:hover {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--ink-muted, var(--ink));
-  opacity: 0.75;
+  min-block-size: var(--size-touch-target);
+  color: var(--ink-secondary);
   font: inherit;
   font-size: var(--text-small);
+  font-weight: var(--font-weight-medium);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
   cursor: pointer;
 }
 
@@ -1754,7 +1777,7 @@ a.tabActive:hover {
   display: inline-flex;
   align-self: flex-start;
   align-items: center;
-  gap: var(--space-1);
+  gap: 2px;
 }
 
 .assistantBody > .copy,
@@ -2104,5 +2127,55 @@ a.tabActive:hover {
   :global(html:has(main[data-chrome="chat"])) {
     scrollbar-width: thin;
     scrollbar-color: var(--line-strong) transparent;
+  }
+}
+
+/* Canlı yanıt giriş geçişi: yalnız bu oturumda az önce gelen yanıt (`data-live`); hazır içerik
+   bekletilmez, toplam süre kısa kalır. Geçmiş sohbet, yenileme ve sekme değişimi animasyonsuzdur;
+   etkileşimde işaret kalkar ve içerik hemen son halindedir. Tablo/grid bütün halde belirir. */
+@keyframes liveReveal {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .assistantBody[data-live] > :not(.results),
+  .assistantBody[data-live] .results > :not(.featuredList),
+  .assistantBody[data-live] .featuredItem,
+  .assistantBody[data-live] .advisor > * {
+    animation: liveReveal 160ms var(--ease-standard, ease-out) both;
+  }
+
+  /* Öne çıkan ürünlerde hafif kademe (en çok 3 adım x 40 ms). */
+  .assistantBody[data-live] .featuredItem:nth-child(2) {
+    animation-delay: 40ms;
+  }
+
+  .assistantBody[data-live] .featuredItem:nth-child(3) {
+    animation-delay: 80ms;
+  }
+
+  .assistantBody[data-live] .featuredItem:nth-child(n + 4) {
+    animation-delay: 120ms;
+  }
+
+  /* Detaylı değerlendirmede bölüm bölüm (en çok 3 adım). */
+  .assistantBody[data-live] .advisor > :nth-child(2) {
+    animation-delay: 40ms;
+  }
+
+  .assistantBody[data-live] .advisor > :nth-child(3) {
+    animation-delay: 80ms;
+  }
+
+  .assistantBody[data-live] .advisor > :nth-child(n + 4) {
+    animation-delay: 120ms;
   }
 }

@@ -22,11 +22,22 @@ import {
   E,
   globalClauses,
   group,
+  HEADPHONE_NOISE_ATOMS,
+  HEADPHONE_NOISE_CLAUSE,
+  headRequiredClause,
   INTERNAL_FAN_ATOMS,
   INTERNAL_FAN_CLAUSE,
+  KEYBOARD_NOISE_ATOMS,
+  KEYBOARD_NOISE_CLAUSE,
+  MOUSE_NOISE_ATOMS,
+  MOUSE_NOISE_CLAUSE,
   mergeClauses,
   PHONE_MODEL_ATOMS,
+  POWERBANK_NOISE_ATOMS,
+  POWERBANK_NOISE_CLAUSE,
   typedClauses,
+  VACUUM_PART_ATOMS,
+  VACUUM_PART_CLAUSE,
 } from "./compile.ts";
 import type {
   QueryRulePlan,
@@ -215,6 +226,26 @@ function classify(
   return "feature";
 }
 
+/** Karar 0313: yalniz baska cihaz turu yokken bas tur olan tur. */
+const KEYBOARD_TYPE = "keyboard";
+const MOUSE_TYPE = "mouse";
+/** Karar 0314: baska cihaz turu yokken bas tur olan cevre birimi turleri. */
+const PERIPHERAL_TYPES: ReadonlySet<string> = new Set([KEYBOARD_TYPE, MOUSE_TYPE]);
+/** Karar 0315: asil adinda tur sozu zorunlu olan turler (yoksa kademe). */
+const HEAD_REQUIRED_TYPES: ReadonlySet<string> = new Set([
+  KEYBOARD_TYPE,
+  MOUSE_TYPE,
+  "headphone",
+  "powerbank",
+]);
+
+/** Karar 0315: kullanici supurge yedek parcasi istiyor ("robot supurge firca", "supurge bataryasi"). */
+const WANTS_VACUUM_PART =
+  /^(firca[a-z]*|teker[a-z]*|motor[a-z]*|batarya[a-z]*|pil|yedek|parca[a-z]*|filtre[a-z]*|sensor[a-z]*|tutucu|paspas|mop|bez[a-z]*|hazne[a-z]*)$/;
+function wantsVacuumPart(tokens: readonly string[]): boolean {
+  return tokens.some((t) => WANTS_VACUUM_PART.test(t));
+}
+
 /** Kullanici dahili parcayi istiyor: fan ya da islemci/ekran karti sozu. */
 const WANTS_INTERNAL =
   /^(fan|fani|fanlar|fanlari|cpu|gpu|islemci|anakart|parca|parcasi|blower|termal|thermal|macun|macunu|heatsink)$/;
@@ -255,9 +286,21 @@ export function planQuery(
     hits.filter((h) => h.span.compoundHead !== "").map((h) => h.span.start),
   );
   const featureAt = tokens.findIndex((tok) => FEATURE_BEFORE.has(tok));
-  const types = allTypeHits.filter(
-    (t) => !compoundTokens.has(t.start) && (featureAt === -1 || t.start < featureAt),
+  // Karar 0314: cevre birimi turu, birden cok kelimelik bir sinif ifadesinin icinde kaliyorsa ("mouse pad",
+  // "klavye kilifi") tur degil sinif ifadesinin parcasidir; sorgunun kendi aradigi urun asagi itilmesin.
+  const insideClassPhrase = (t: TypeHit) =>
+    PERIPHERAL_TYPES.has(t.type.id) &&
+    hits.some((h) => h.span.end > h.span.start && h.span.start <= t.start && t.end <= h.span.end);
+  const candidateTypes = allTypeHits.filter(
+    (t) =>
+      !compoundTokens.has(t.start) &&
+      (featureAt === -1 || t.start < featureAt) &&
+      !insideClassPhrase(t),
   );
+  // Karar 0313: "ipad klavye", "laptop klavye" cihaza uyumlu aksesuar sorgusudur; klavye turu yalniz
+  // baska bir cihaz turu yokken bas tur olur (onceki davranis bu sorgularda aynen korunur).
+  const deviceTypes = candidateTypes.filter((t) => !PERIPHERAL_TYPES.has(t.type.id));
+  const types = deviceTypes.length > 0 ? deviceTypes : candidateTypes;
   const worded = types.reduce<TypeHit | null>(
     (best, cur) => (best === null || cur.end > best.end ? cur : best),
     null,
@@ -314,6 +357,42 @@ export function planQuery(
     demote.push(INTERNAL_FAN_CLAUSE, COOLING_PART_CLAUSE);
     ruleIds.push("builtin:laptop:internal_fan", "builtin:laptop:cooling_part");
     for (const a of [...INTERNAL_FAN_ATOMS, ...COOLING_PART_ATOMS]) splitAtoms.add(a);
+  }
+  if (head && !accessoryMode && HEAD_REQUIRED_TYPES.has(head.type.id)) {
+    // Karar 0315: asil adinda tur sozu olmayan baslik (Telefon (Kulaklik Hediyeli)) ana urun degildir.
+    const required = headRequiredClause(head.type);
+    if (required) {
+      demote.push(required.clause);
+      ruleIds.push(`builtin:${head.type.id}:head_required`);
+      for (const a of required.atoms) splitAtoms.add(a);
+    }
+  }
+  if (head?.type.id === "headphone" && !accessoryMode) {
+    demote.push(HEADPHONE_NOISE_CLAUSE);
+    ruleIds.push("builtin:headphone:noise");
+    for (const a of HEADPHONE_NOISE_ATOMS) splitAtoms.add(a);
+  }
+  if (head?.type.id === "powerbank" && !accessoryMode) {
+    demote.push(POWERBANK_NOISE_CLAUSE);
+    ruleIds.push("builtin:powerbank:noise");
+    for (const a of POWERBANK_NOISE_ATOMS) splitAtoms.add(a);
+  }
+  if (head?.type.id === "vacuum" && !accessoryMode && !wantsVacuumPart(tokens)) {
+    demote.push(VACUUM_PART_CLAUSE);
+    ruleIds.push("builtin:vacuum:part");
+    for (const a of VACUUM_PART_ATOMS) splitAtoms.add(a);
+  }
+  if (head?.type.id === MOUSE_TYPE && !accessoryMode) {
+    // Karar 0314: bilgisayar seti ve evcil hayvan "fare" oyuncagi mouse degildir; asagi iner (eleme degil).
+    demote.push(MOUSE_NOISE_CLAUSE);
+    ruleIds.push("builtin:mouse:noise");
+    for (const a of MOUSE_NOISE_ATOMS) splitAtoms.add(a);
+  }
+  if (head?.type.id === KEYBOARD_TYPE && !accessoryMode) {
+    // Karar 0313 (ek): bilgisayar seti, muzik klavyesi, sehpa, hub: klavye degil, asagi iner (eleme degil).
+    demote.push(KEYBOARD_NOISE_CLAUSE);
+    ruleIds.push("builtin:keyboard:noise");
+    for (const a of KEYBOARD_NOISE_ATOMS) splitAtoms.add(a);
   }
   if (accessoryMode && options.demoteBareDevice && head && requested.length > 0 && !wantsInternal) {
     const requestedAtoms = requested.flatMap((id) => {

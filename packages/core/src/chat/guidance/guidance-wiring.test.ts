@@ -92,25 +92,68 @@ describe("guidance: yorumlayici baglantisi", () => {
     expect(outcome.kind === "turn" && outcome.source).toBe("model");
   });
 
-  it("urun gercekleri verilen cevap turunda rehber istenmez", async () => {
+  const FACTS = [
+    {
+      id: "p1",
+      title: "X robot supurge",
+      brand: null,
+      store: "A",
+      price_try: 100,
+      offer_count: 1,
+    },
+  ] as never;
+
+  it("urun gercekleri verilen cevap turunda da rehber istenir (karar 0311)", async () => {
     const { llm, seen } = client({ ...CLARIFY_WITH_GUIDANCE });
     await interpretTurn(
       new GeminiChatInterpreter(llm),
-      request({
-        guidance: true,
-        resultFacts: [
-          {
-            id: "p1",
-            title: "X",
-            brand: null,
-            store: "A",
-            priceTry: 100,
-            priceApprox: false,
-            offerCount: 1,
-          } as never,
-        ],
-      }),
+      request({ guidance: true, resultFacts: FACTS }),
     );
-    expect((seen[0] as LlmJsonRequest).systemInstruction).not.toContain(GUIDANCE_INSTRUCTIONS);
+    const req = seen[0] as LlmJsonRequest;
+    expect(req.systemInstruction).toContain(GUIDANCE_INSTRUCTIONS);
+    expect(JSON.stringify(req.schema)).toContain('"guidance"');
+  });
+
+  it("urun kanitiyla dogrulanamayan cevap + rehber: kaynak cumlesi + rehber, urun ozeti DEGIL", async () => {
+    const { llm } = client({
+      action: "answer",
+      message: "",
+      question: null,
+      intent: null,
+      answer: { paragraphs: [{ text: "Lidar daha iyidir.", evidence: [] }] },
+      guidance: [
+        {
+          kind: "general",
+          text: "Lidar lazerle çevreyi tarar; kamera tabanlı sistemler görüntüden harita çıkarır ve ışığa daha duyarlıdır.",
+        },
+      ],
+    });
+    const outcome = await interpretTurn(
+      new GeminiChatInterpreter(llm),
+      request({ guidance: true, resultFacts: FACTS }),
+    );
+    expect(outcome.kind).toBe("turn");
+    if (outcome.kind === "turn" && outcome.turn.action === "answer") {
+      expect(outcome.turn.answer?.validated).toBe(false);
+      expect(outcome.turn.message).toContain("genel bilgiyle");
+      expect(outcome.turn.message).not.toContain("özet");
+      expect(outcome.guidance).toHaveLength(1);
+    }
+  });
+
+  it("önceki rehber modele girer (tekrar önleme); yoksa alan hiç eklenmez", async () => {
+    const { llm, seen } = client({ ...CLARIFY_WITH_GUIDANCE });
+    await interpretTurn(
+      new GeminiChatInterpreter(llm),
+      request({ guidance: true, earlierGuidance: ["Lidar lazerle çevreyi tarar."] }),
+    );
+    expect(JSON.parse((seen[0] as LlmJsonRequest).input).earlier_guidance).toEqual([
+      "Lidar lazerle çevreyi tarar.",
+    ]);
+    const second = client({ ...CLARIFY_WITH_GUIDANCE });
+    await interpretTurn(new GeminiChatInterpreter(second.llm), request({ guidance: true }));
+    expect(JSON.parse((second.seen[0] as LlmJsonRequest).input)).not.toHaveProperty(
+      "earlier_guidance",
+    );
   });
 });

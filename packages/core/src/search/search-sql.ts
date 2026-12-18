@@ -402,7 +402,7 @@ export function textMatch(
     limit: candidateLimit,
     bestDeal,
     pricedOnly: query.candidate_scope === "priced",
-    ...(query.candidate_scope === "bounded" ? { mainScanLimit: MAIN_SCAN_LIMIT } : {}),
+    ...(query.candidate_scope === "bounded" || rules ? { mainScanLimit: MAIN_SCAN_LIMIT } : {}),
     fuzzy,
     lookups,
     excludedTitlePattern: productTitleExclusionPattern(query.text),
