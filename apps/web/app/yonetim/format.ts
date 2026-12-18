@@ -227,6 +227,7 @@ const ACTION_LABELS: Record<AdminAction, string> = {
   "trend_terms.update": "Trend teriminin etiketi değişti",
   "trend_terms.visibility": "Trend teriminin görünürlüğü değişti",
   "trend_terms.reorder": "Trend terimlerinin sırası değişti",
+  "trend_terms.priority": "Tema tekilleştirme önceliği değişti",
   "messages.status_change": "Mesaj durumu değişti",
   "messages.priority_change": "Mesaj önceliği değişti",
   "data.build": "Veri seti üretildi",

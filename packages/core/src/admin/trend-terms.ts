@@ -73,6 +73,8 @@ export interface TrendTermRow {
   label: string;
   sortOrder: number;
   isVisible: boolean;
+  /** Tekilleştirme önceliği (0152): küçük sayı = yüksek öncelik; yalnız temalarda anlamlı. */
+  dedupeRank: number;
   /** Bu terimle ilişkili koleksiyon sayısı (gizli olsa da). */
   trendCount: number;
 }
@@ -92,9 +94,10 @@ export async function listTrendTerms(
     label: string;
     sort_order: Num;
     is_visible: boolean;
+    dedupe_rank: Num;
     trend_count: Num;
   }>(sql`
-    SELECT t.id, t.kind, t.slug, t.label, t.sort_order, t.is_visible,
+    SELECT t.id, t.kind, t.slug, t.label, t.sort_order, t.is_visible, t.dedupe_rank,
            (SELECT count(*) FROM trend_term_link l WHERE l.term_id = t.id) AS trend_count
       FROM trend_term t
      WHERE (${kind}::text IS NULL OR t.kind = ${kind})
@@ -107,6 +110,7 @@ export async function listTrendTerms(
     label: r.label,
     sortOrder: Number(r.sort_order),
     isVisible: r.is_visible,
+    dedupeRank: Number(r.dedupe_rank),
     trendCount: Number(r.trend_count),
   }));
 }
@@ -238,6 +242,54 @@ export async function setTrendTermVisibility(
       targetId: id,
       before: { slug: current.slug, isVisible: current.is_visible },
       after: { isVisible: visible },
+      reason,
+    });
+    return { status: "updated" };
+  });
+}
+
+export const DEDUPE_RANK_MAX = 9999;
+
+/**
+ * Tema tekilleştirme önceliği (karar 0317, 0152). YALNIZ temalar; küçük sayı = yüksek öncelik.
+ * `sort_order`a dokunmaz. `expectedRank` bayatsa `conflict`.
+ */
+export async function setTrendTermPriority(
+  db: Database,
+  actor: AdminActor,
+  input: { termId: unknown; expectedRank: unknown; rank: unknown; reason: unknown },
+): Promise<TermEditResult> {
+  assertCapability(actor, "trends.manage");
+  const id = requireId(input.termId);
+  const isRank = (v: unknown): v is number =>
+    typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= DEDUPE_RANK_MAX;
+  if (!isRank(input.rank)) {
+    throw new TrendValidationError(`Öncelik 0–${DEDUPE_RANK_MAX} arasında bir tam sayı olmalı.`);
+  }
+  if (!isRank(input.expectedRank)) throw new TrendValidationError("Geçersiz değer.");
+  const { rank, expectedRank } = input;
+  const reason = requireReason(input.reason);
+  return db.transaction(async (tx) => {
+    const rows = await tx.execute<{ kind: TrendTermKind; slug: string; dedupe_rank: Num }>(
+      sql`SELECT kind, slug, dedupe_rank FROM trend_term WHERE id = ${id} FOR UPDATE`,
+    );
+    const current = rows.rows[0];
+    if (!current) return { status: "not_found" };
+    if (current.kind !== "theme") {
+      throw new TrendValidationError("Tekilleştirme önceliği yalnız temalarda kullanılır.");
+    }
+    if (Number(current.dedupe_rank) !== expectedRank) return { status: "conflict" };
+    if (expectedRank === rank) return { status: "unchanged" };
+    await tx.execute(
+      sql`UPDATE trend_term SET dedupe_rank = ${rank}, updated_at = now() WHERE id = ${id}`,
+    );
+    await recordAdminEvent(tx, {
+      actor,
+      action: "trend_terms.priority",
+      targetType: "trend_term",
+      targetId: id,
+      before: { slug: current.slug, dedupeRank: expectedRank },
+      after: { dedupeRank: rank },
       reason,
     });
     return { status: "updated" };

@@ -2,6 +2,9 @@
  * Trend kategori/tema servisleri (karar 0317, F2) — gerçek Postgres, kendi geçici veritabanı
  * (boş katalog, migration'lar uygulanmış; tohum 0151). Üretim ve paylaşılan veritabanına dokunulmaz.
  */
+
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { Database } from "@arilla/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getTestDb, useFreshDatabase, withOwnerClient } from "../test-db.ts";
@@ -18,6 +21,7 @@ import {
   renameTrendTerm,
   reorderTrendTerms,
   setTrendClassification,
+  setTrendTermPriority,
   setTrendTermVisibility,
 } from "./trend-terms.ts";
 
@@ -1007,5 +1011,177 @@ describe("yonetim ekrani kaydi: ayrintilar + siniflandirma tek islemde (saveTren
     await expect(listTrendClassifications(db, plain)).rejects.toThrow();
     await expect(getTrendEquivalenceReport(db, plain)).rejects.toThrow();
     expect((await getTrendEquivalenceReport(db, admin)).total).toBeGreaterThan(0);
+  });
+});
+
+describe("tema tekilleştirme önceliği (dedupe_rank, 0152/0153)", () => {
+  const rankOf = async (slug: string) =>
+    Number(
+      (await q<{ r: number }>("SELECT dedupe_rank r FROM trend_term WHERE slug = $1", [slug]))[0]
+        ?.r,
+    );
+  const sortOf = async (slug: string) =>
+    Number(
+      (await q<{ s: number }>("SELECT sort_order s FROM trend_term WHERE slug = $1", [slug]))[0]?.s,
+    );
+  const migration = (name: string) =>
+    readFileSync(join(import.meta.dirname, `../../../db/migrations/${name}`), "utf8");
+
+  it("başlangıç verisi: ogrenci=10, diğer tüm terimler 100; sort_order değişmedi", async () => {
+    expect(await rankOf("ogrenci")).toBe(10);
+    expect(await rankOf("sezonluk")).toBe(100);
+    const others = await q<{ n: string }>(
+      "SELECT count(*) n FROM trend_term WHERE slug <> 'ogrenci' AND dedupe_rank <> 100",
+    );
+    expect(others[0]?.n).toBe("0");
+    expect(await sortOf("sezonluk")).toBeLessThan(await sortOf("ogrenci")); // sayfa sırası: Sezonluk önce
+    const themes = await listTrendTerms(db, admin, { kind: "theme" });
+    expect(themes.find((t) => t.slug === "ogrenci")?.dedupeRank).toBe(10);
+  });
+
+  it("0152 ve 0153 tekrar çalıştırılabilir; editörün değişikliğini ezmez", async () => {
+    const t = (await termId("ogrenci")) as number;
+    expect(
+      await setTrendTermPriority(db, admin, {
+        termId: t,
+        expectedRank: 10,
+        rank: 100,
+        reason: REASON,
+      }),
+    ).toEqual({ status: "updated" });
+    // editör öğrenciyi bilinçli 100'e getirdi (denetimde kayıt var): yeniden çalışma 10'a ÇEVİRMEZ
+    await withOwnerClient(async (c) => {
+      await c.query(migration("0152_trend_term_dedupe_rank.sql"));
+      await c.query(migration("0153_trend_term_dedupe_rank_seed.sql"));
+    });
+    expect(await rankOf("ogrenci")).toBe(100);
+    expect(
+      await setTrendTermPriority(db, admin, {
+        termId: t,
+        expectedRank: 100,
+        rank: 40,
+        reason: REASON,
+      }),
+    ).toEqual({ status: "updated" });
+    await withOwnerClient((c) => c.query(migration("0153_trend_term_dedupe_rank_seed.sql")));
+    expect(await rankOf("ogrenci")).toBe(40);
+    // denetim kaydı yoksa (ilk kurulum) ve değer hâlâ varsayılansa tohum uygulanır
+    await q("UPDATE trend_term SET dedupe_rank = 100 WHERE id = $1", [t]);
+    await q(
+      "DELETE FROM admin_audit_event WHERE action = 'trend_terms.priority' AND target_id = $1",
+      [String(t)],
+    );
+    await withOwnerClient((c) => c.query(migration("0153_trend_term_dedupe_rank_seed.sql")));
+    expect(await rankOf("ogrenci")).toBe(10);
+  });
+
+  it("öncelik yazılır; sort_order ve diğer alanlar değişmez; denetim satırı; bayat/aynı/yok/kategori/geçersiz", async () => {
+    const sez = (await termId("sezonluk")) as number;
+    const sortBefore = await sortOf("sezonluk");
+    expect(
+      await setTrendTermPriority(db, admin, {
+        termId: sez,
+        expectedRank: 100,
+        rank: 5,
+        reason: REASON,
+      }),
+    ).toEqual({ status: "updated" });
+    expect(await rankOf("sezonluk")).toBe(5);
+    expect(await sortOf("sezonluk")).toBe(sortBefore);
+    const log = (await audits("trend_term", sez)).at(-1);
+    expect(log).toMatchObject({
+      action: "trend_terms.priority",
+      before: { dedupeRank: 100 },
+      after: { dedupeRank: 5 },
+      reason: REASON,
+    });
+    expect(
+      await setTrendTermPriority(db, admin, {
+        termId: sez,
+        expectedRank: 5,
+        rank: 5,
+        reason: REASON,
+      }),
+    ).toEqual({ status: "unchanged" });
+    expect(
+      await setTrendTermPriority(db, admin, {
+        termId: sez,
+        expectedRank: 100,
+        rank: 7,
+        reason: REASON,
+      }),
+    ).toEqual({ status: "conflict" });
+    expect(
+      await setTrendTermPriority(db, admin, {
+        termId: 9_999_999,
+        expectedRank: 100,
+        rank: 7,
+        reason: REASON,
+      }),
+    ).toEqual({ status: "not_found" });
+    const cat = (await termId("ev-yasam")) as number;
+    await expect(
+      setTrendTermPriority(db, admin, { termId: cat, expectedRank: 100, rank: 7, reason: REASON }),
+    ).rejects.toThrow();
+    for (const bad of [-1, 1.5, 10_000, Number.NaN, "5", null]) {
+      await expect(
+        setTrendTermPriority(db, admin, {
+          termId: sez,
+          expectedRank: 5,
+          rank: bad,
+          reason: REASON,
+        }),
+      ).rejects.toThrow();
+    }
+    await expect(
+      setTrendTermPriority(db, plain, { termId: sez, expectedRank: 5, rank: 6, reason: REASON }),
+    ).rejects.toThrow();
+    expect(await rankOf("sezonluk")).toBe(5);
+    await setTrendTermPriority(db, admin, {
+      termId: sez,
+      expectedRank: 5,
+      rank: 100,
+      reason: REASON,
+    });
+  });
+
+  it("denetim yazılamazsa öncelik geri alınır (rollback)", async () => {
+    const sez = (await termId("sezonluk")) as number;
+    await expect(
+      setTrendTermPriority(db, ghost, { termId: sez, expectedRank: 100, rank: 3, reason: REASON }),
+    ).rejects.toThrow();
+    expect(await rankOf("sezonluk")).toBe(100);
+  });
+
+  it("eşzamanlı iki düzenleme: biri yazar, diğeri conflict", async () => {
+    const sez = (await termId("sezonluk")) as number;
+    const [a, b] = await Promise.all([
+      setTrendTermPriority(db, admin, { termId: sez, expectedRank: 100, rank: 20, reason: REASON }),
+      setTrendTermPriority(db, admin, { termId: sez, expectedRank: 100, rank: 30, reason: REASON }),
+    ]);
+    expect([a.status, b.status].sort()).toEqual(["conflict", "updated"]);
+    expect([20, 30]).toContain(await rankOf("sezonluk"));
+    await q("UPDATE trend_term SET dedupe_rank = 100 WHERE slug = 'sezonluk'");
+  });
+
+  it("veritabanı: CHECK negatifi reddeder; arilla_app yalnız dedupe_rank'i güncelleyebilir, sınır ihlali CHECK'e takılır", async () => {
+    expect(await q("SELECT 1")).toHaveLength(1);
+    await withOwnerClient(async (c) => {
+      await c.query("BEGIN");
+      let code: string | undefined;
+      try {
+        await c.query("UPDATE trend_term SET dedupe_rank = -1 WHERE slug = 'sezonluk'");
+      } catch (error) {
+        code = (error as { code?: string }).code;
+      }
+      await c.query("ROLLBACK");
+      expect(code).toBe("23514");
+      const priv = await c.query(
+        `SELECT has_column_privilege('arilla_app','trend_term','dedupe_rank','UPDATE') AS rank_upd,
+                has_column_privilege('arilla_app','trend_term','slug','UPDATE') AS slug_upd,
+                has_column_privilege('arilla_app','trend_term','kind','UPDATE') AS kind_upd`,
+      );
+      expect(priv.rows[0]).toEqual({ rank_upd: true, slug_upd: false, kind_upd: false });
+    });
   });
 });

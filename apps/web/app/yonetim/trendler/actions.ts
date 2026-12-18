@@ -12,6 +12,7 @@ import {
   setTrendFeatured,
   setTrendProducts,
   setTrendStatus,
+  setTrendTermPriority,
   setTrendTermVisibility,
   type TrendProductsResult,
   TrendValidationError,
@@ -375,6 +376,28 @@ export async function setTrendTermVisibilityAction(input: {
         termId: input?.termId,
         expectedVisible: input?.expectedVisible,
         visible: input?.visible,
+        reason: input?.reason,
+      }),
+    );
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function setTrendTermPriorityAction(input: {
+  termId: number;
+  expectedRank: number;
+  rank: number;
+  reason: string;
+}): Promise<TrendActionResult> {
+  const { actor, fresh, reauthHref } = await requireFreshCapability("trends.manage");
+  if (!fresh) return { ok: false, message: STALE, reauthHref };
+  try {
+    return termDone(
+      await setTrendTermPriority(getDatabase(), actor, {
+        termId: input?.termId,
+        expectedRank: input?.expectedRank,
+        rank: input?.rank,
         reason: input?.reason,
       }),
     );

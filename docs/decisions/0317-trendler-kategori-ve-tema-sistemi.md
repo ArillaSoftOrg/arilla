@@ -227,7 +227,7 @@ düzenlenebilir öneri olarak eklenir; bilinçli kaldırılan tema yeniden eklen
 Sezonluk yoksa form bunu bilinçli kaldırma sayar). Gizli terim yeni atanamaz, mevcut atama korunur ve "(gizli)"
 işaretiyle kaldırılabilir. Devralınan atamaların kaynağı `editor` olur.
 
-**`sort_order` ile `dedupe_rank` ayrımı (HENÜZ UYGULANMADI, onay bekliyor):** F3'te bir koleksiyon birden çok
+**`sort_order` ile `dedupe_rank` ayrımı (UYGULANDI: migration 0152 + 0153, aşağıdaki "Uygulanan" notu):** F3'te bir koleksiyon birden çok
 temadaysa yalnız bir şeritte görünür. Bugünkü sayfa Sezonluk şeridini önce çizer ama Öğrenci'yi önce seçer;
 `sort_order` çizim sırasıdır ve tekilleştirme önceliğini taşıyamaz (Sezonluk 10 < Öğrenci 20 olduğundan
 `sort_order`la tekilleştirmek çıktıyı değiştirir). Öğrenci önceliği KODA gömülmeyecek; veri olacak.
@@ -240,3 +240,12 @@ tek yer terim oluşturma/düzenleme servisleridir (alanı yönetim ekranında "T
 açmak ayrı küçük iş). Geri alma: sütun kullanılmadan kalır, veri kaybı yok. Reddedilen: `sort_order`ı ters
 çevirmek (her sıra değişikliği sayfa çıktısını bozar); türetilmiş özgüllük (üyelik sayısı; belirsiz ve
 kararsız). F3 testi: aynı veriyle eski ve yeni okuma çıktısı birebir.
+
+**Uygulanan (0152, 0153):** `trend_term.dedupe_rank INTEGER NOT NULL DEFAULT 100 CHECK (>= 0)` (0152, şema;
+`arilla_app` için yalnız `UPDATE (dedupe_rank)`; `verify-schema` yetki satırı), başlangıç verisi `ogrenci` = 10
+(0153, veri). 0153 yeniden çalışırsa editörü EZMEZ: yalnız değer hâlâ 100 ve denetimde o terim için
+`trend_terms.priority` kaydı YOKSA uygular. Kodda terim adına bağlı öncelik yoktur: saf sıralama
+`compareForDedupe` (`dedupe_rank`, `sort_order`, `id`) yalnız veriye bakar; okuma yolu F3'te bunu kullanır
+(bugün `/trendler` değişmedi). Yönetim: yalnız temalarda "Tekilleştirme önceliği" (0–9999; düşük sayı yüksek
+öncelik); `setTrendTermPriority` yalnız tema kabul eder, `expectedRank` ile conflict, `trend_terms.priority`
+denetimi aynı işlemde; `sort_order` değişmez.

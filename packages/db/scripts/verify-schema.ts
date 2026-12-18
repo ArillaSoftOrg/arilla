@@ -210,6 +210,11 @@ await withClient(requireEnv("DATABASE_URL"), async (client) => {
       why: "terim gizlenir (0149)",
     },
     {
+      statement: "UPDATE trend_term SET dedupe_rank = dedupe_rank WHERE false",
+      allowed: true,
+      why: "tema tekilleştirme önceliği düzenlenir (0152)",
+    },
+    {
       statement: "UPDATE trend_term_link SET trend_id = trend_id WHERE false",
       allowed: false,
       why: "iliski tasinmaz, silinip eklenir (0149)",

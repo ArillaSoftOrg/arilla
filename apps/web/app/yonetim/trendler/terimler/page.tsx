@@ -29,7 +29,7 @@ export default async function TrendTermsPage() {
     <div className={styles.page}>
       <PageHeader
         title="Kategori ve temalar"
-        description="Koleksiyonların ana kategorisi, ikincil kategorileri ve temaları buradaki terimlerden seçilir. Sıra, sayfadaki sekme ve bölüm sırasıdır."
+        description="Koleksiyonların ana kategorisi, ikincil kategorileri ve temaları buradaki terimlerden seçilir. Sıra, sayfadaki sekme ve bölüm sırasıdır. Temalarda ayrıca tekilleştirme önceliği vardır (düşük sayı yüksek öncelik): birden çok temadaki koleksiyon en yüksek öncelikli temanın şeridinde görünür; sıra bundan bağımsızdır."
         actions={<Link href={PATH}>Trendlere dön</Link>}
       />
       {sections.map((section) => (
@@ -67,6 +67,16 @@ export default async function TrendTermsPage() {
                   </StatusBadge>
                 ),
               },
+              ...(section.kind === "theme"
+                ? [
+                    {
+                      key: "rank",
+                      header: "Tekilleştirme önceliği (düşük = yüksek)",
+                      numeric: true,
+                      cell: (row: TrendTermRow) => row.dedupeRank,
+                    },
+                  ]
+                : []),
               {
                 key: "usage",
                 header: "Kullanım (koleksiyon)",
@@ -83,6 +93,7 @@ export default async function TrendTermsPage() {
                       kind: row.kind,
                       label: row.label,
                       isVisible: row.isVisible,
+                      dedupeRank: row.dedupeRank,
                       kindOrder: section.rows.map((t) => t.id),
                       index: section.rows.indexOf(row),
                     }}

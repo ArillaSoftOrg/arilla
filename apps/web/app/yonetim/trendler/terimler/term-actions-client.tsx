@@ -9,6 +9,7 @@ import {
   createTrendTermAction,
   renameTrendTermAction,
   reorderTrendTermsAction,
+  setTrendTermPriorityAction,
   setTrendTermVisibilityAction,
   type TrendActionResult,
 } from "../actions.ts";
@@ -18,6 +19,8 @@ export interface TermRowControls {
   kind: "category" | "theme";
   label: string;
   isVisible: boolean;
+  /** Tekilleştirme önceliği (yalnız temalar için düzenlenir). */
+  dedupeRank: number;
   /** Türdeki tüm terim kimlikleri, mevcut sırayla (gizliler dahil): sıra işlemi tam listeyi yazar. */
   kindOrder: number[];
   index: number;
@@ -26,10 +29,12 @@ export interface TermRowControls {
 type Operation =
   | { kind: "rename" }
   | { kind: "visibility"; visible: boolean }
+  | { kind: "priority" }
   | { kind: "move"; direction: "up" | "down" };
 
 function label(op: Operation): string {
   if (op.kind === "rename") return "Etiketi değiştir";
+  if (op.kind === "priority") return "Tekilleştirme önceliğini değiştir";
   if (op.kind === "visibility") return op.visible ? "Göster" : "Gizle (atamalar korunur)";
   return op.direction === "up" ? "Sırada yukarı taşı" : "Sırada aşağı taşı";
 }
@@ -60,9 +65,11 @@ export function TermActionsClient({ row }: { row: TermRowControls }) {
     ...(row.index < row.kindOrder.length - 1
       ? [{ kind: "move" as const, direction: "down" as const }]
       : []),
+    ...(row.kind === "theme" ? [{ kind: "priority" as const }] : []),
   ];
   const [selected, setSelected] = useState(0);
   const [newLabel, setNewLabel] = useState(row.label);
+  const [newRank, setNewRank] = useState(String(row.dedupeRank));
   const [reason, setReason] = useState("");
   const op = operations[selected] ?? operations[0];
 
@@ -75,6 +82,13 @@ export function TermActionsClient({ row }: { row: TermRowControls }) {
           termId: row.id,
           expectedLabel: row.label,
           label: newLabel,
+          reason,
+        });
+      } else if (op.kind === "priority") {
+        response = await setTrendTermPriorityAction({
+          termId: row.id,
+          expectedRank: row.dedupeRank,
+          rank: newRank.trim() === "" ? Number.NaN : Number(newRank),
           reason,
         });
       } else if (op.kind === "visibility") {
@@ -143,6 +157,25 @@ export function TermActionsClient({ row }: { row: TermRowControls }) {
                 value={newLabel}
                 onChange={(event) => setNewLabel(event.target.value)}
               />
+            </label>
+          ) : null}
+          {op?.kind === "priority" ? (
+            <label>
+              <span className={styles.filterLabel}>Tekilleştirme önceliği (0–9999)</span>
+              <input
+                name="rank"
+                type="number"
+                min={0}
+                max={9999}
+                step={1}
+                value={newRank}
+                onChange={(event) => setNewRank(event.target.value)}
+              />
+              <span className={styles.meta}>
+                Düşük sayı yüksek öncelik demektir: birden çok temadaki koleksiyon, en düşük sayılı
+                temanın şeridinde görünür. Eşitlikte sayfa sırası, sonra kimlik belirler. Sayfa
+                sırasını (sıra) değiştirmez.
+              </span>
             </label>
           ) : null}
           <label htmlFor={reasonId}>

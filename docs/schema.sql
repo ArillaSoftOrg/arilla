@@ -2296,6 +2296,14 @@ CREATE TRIGGER trend_term_sync_upd
 -- 0151 (karar 0317, F1): 12 kategori + 2 tema tohumu ve deterministik geri doldurma (VERI migration'i,
 -- sema degil): migrations/0151_trend_term_seed_backfill.sql.
 
+-- 0152 (karar 0317): tema tekilleştirme önceliği. Tam metin: migrations/0152_trend_term_dedupe_rank.sql.
+-- sort_order sayfa sırasıdır; dedupe_rank (küçük = yüksek öncelik; eşitlikte sort_order, id) bağımsızdır.
+ALTER TABLE trend_term
+    ADD COLUMN IF NOT EXISTS dedupe_rank INTEGER NOT NULL DEFAULT 100
+        CONSTRAINT trend_term_dedupe_rank_check CHECK (dedupe_rank >= 0);
+GRANT UPDATE (dedupe_rank) ON trend_term TO arilla_app;
+-- 0153 (karar 0317): başlangıç verisi ogrenci=10 (VERI migration'ı): migrations/0153_trend_term_dedupe_rank_seed.sql.
+
 -- 0057 (karar 0078): sohbet gorsel eki. Tam metin: migrations/0057_chat_attachment.sql.
 CREATE TABLE IF NOT EXISTS chat_attachment (
     id               UUID        PRIMARY KEY DEFAULT uuid_generate_v4(),
