@@ -221,7 +221,7 @@ await withClient(requireEnv("DATABASE_URL"), async (client) => {
     },
     {
       statement:
-        "UPDATE trend SET hero_media_key = hero_media_key, hero_focal_x = hero_focal_x, hero_focal_y = hero_focal_y, hero_source_kind = hero_source_kind, hero_source_note = hero_source_note, hero_license_ref = hero_license_ref, hero_ai_provider = hero_ai_provider, hero_ai_model = hero_ai_model WHERE false",
+        "UPDATE trend SET hero_media_key = hero_media_key, hero_media_width = hero_media_width, hero_focal_x = hero_focal_x, hero_focal_y = hero_focal_y, hero_source_kind = hero_source_kind, hero_source_note = hero_source_note, hero_license_ref = hero_license_ref, hero_ai_provider = hero_ai_provider, hero_ai_model = hero_ai_model WHERE false",
       allowed: true,
       why: "kapak yükleme, odak noktası ve kaynak/hak kaydı yazılır (0156)",
     },

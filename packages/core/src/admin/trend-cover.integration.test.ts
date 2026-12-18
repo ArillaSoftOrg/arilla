@@ -169,6 +169,7 @@ describe("başarılı yükleme", () => {
     expect(row1).toMatchObject({
       hero_image_url: r.url,
       hero_media_key: r.key,
+      hero_media_width: 1600,
       hero_focal_x: 0.3,
       hero_source_kind: "licensed",
       hero_source_note: "Stok Co",
@@ -205,15 +206,46 @@ describe("başarılı yükleme", () => {
     const master = await sharp(store.objects.get(r.key)?.body).metadata();
     expect(master.width).toBe(1600);
   });
-  it("dikey dar master: türev büyütülmez", async () => {
+  it.each([
+    ["yatay 1200x800", 1200, 800, 1200, [480, 960]],
+    ["kare 1200x1200", 1200, 1200, 1200, [480, 960]],
+    ["dikey 800x1600", 800, 1600, 800, [480]],
+    ["dikey 900x1400", 900, 1400, 900, [480]],
+    ["yatay 2400x1600 (1600'e iner)", 2400, 1600, 1600, [480, 960]],
+  ])("master/türev gerçek genişlikleri: %s", async (_name, w, h, masterW, variantWidths) => {
     const id = await mk();
     const store = new FakeStorage();
-    const r = await up(store, id, await img(800, 1600));
+    const r = await up(store, id, await img(w, h));
     if (r.status !== "uploaded") throw new Error(JSON.stringify(r));
-    const w960 = await sharp(
-      store.objects.get(r.key.replace(/\.webp$/, "-960.webp"))?.body,
-    ).metadata();
-    expect(w960.width).toBe(800);
+    expect((await row(id)).hero_media_width).toBe(masterW);
+    expect((await sharp(store.objects.get(r.key)?.body).metadata()).width).toBe(masterW);
+    const base = r.key.replace(/\.webp$/, "");
+    // Yalnız üretilmesi gerekenler yazılır; her biri bildirilen genişlikte ve master'dan dar.
+    expect(store.objects.size).toBe(1 + variantWidths.length);
+    for (const vw of variantWidths) {
+      const meta = await sharp(store.objects.get(`${base}-${vw}.webp`)?.body).metadata();
+      expect(meta.width).toBe(vw);
+      expect(vw).toBeLessThan(masterW);
+    }
+    for (const vw of [480, 960].filter((x) => !variantWidths.includes(x))) {
+      expect(store.objects.has(`${base}-${vw}.webp`)).toBe(false);
+    }
+  });
+  it("kapak kaldırılınca genişlik kaydı da temizlenir; kısıt anahtar/genişlik çiftini zorlar", async () => {
+    const id = await mk();
+    const store = new FakeStorage();
+    const r = await up(store, id, await img());
+    if (r.status !== "uploaded") throw new Error(JSON.stringify(r));
+    await expect(
+      q("UPDATE trend SET hero_media_width = NULL WHERE id = $1", [id]),
+    ).rejects.toThrow();
+    await expect(q("UPDATE trend SET hero_media_width = 0 WHERE id = $1", [id])).rejects.toThrow();
+    await clearTrendCover(db, admin, {
+      trendId: id,
+      expected: { heroImageUrl: r.url, heroMediaKey: r.key },
+      reason: "genişlik temizliği",
+    });
+    expect((await row(id)).hero_media_width).toBeNull();
   });
   it("türev yazımı başarısız: master dahil bu isteğin yarattığı her şey silinir", async () => {
     const id = await mk();

@@ -67,6 +67,7 @@ export interface CoverProvenance {
 /** `legacy_url` dahil tüm kayıt alanlarını boşaltır; dış URL değişince ya da kapak kaldırılınca uygulanır. */
 export const HERO_RECORD_CLEARED = {
   heroMediaKey: null,
+  heroMediaWidth: null,
   heroFocalX: null,
   heroFocalY: null,
   heroSourceKind: null,

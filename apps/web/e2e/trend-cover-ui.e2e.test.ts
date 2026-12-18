@@ -138,10 +138,14 @@ const fillLicensed = async () => {
   await setValue(page, "[data-testid=cover-reason]", REASON);
 };
 
+const misses: string[] = [];
 const fakeResolver = (url: string) => {
   const key = new URL(url).pathname.replace(/^\/+/, "");
   const file = join(FAKE_DIR, key);
-  if (key.includes("..") || !existsSync(file)) return null;
+  if (key.includes("..") || !existsSync(file)) {
+    misses.push(key);
+    return null;
+  }
   return { body: readFileSync(file), type: "image/webp" };
 };
 
@@ -188,6 +192,8 @@ beforeAll(async () => {
   };
   await mk("yeni", "published", null); // kapaksız → yükleme
   await mk("eski", "published", "https://legacy.test.example/eski.jpg"); // kayıtsız eski kapak
+  await mk("dikey", "published", null); // 900x1400 dikey master
+  await mk("kucuk", "published", null); // 1200x800 master
   await mk("duyarli", "published", null); // srcset/sizes ölçümü
   for (let i = 1; i <= 7; i++) await mk(`vitrin${i}`, "published", null);
   await mk("hata", "draft", null);
@@ -474,6 +480,84 @@ describe.skipIf(!CHROME || !FAKE_DIR)(
       await shot(page, "08-cakisma");
     });
 
+    it("srcset genişlikleri gerçek dosyalarla birebir: dikey, yatay küçük ve 1600 px master", {
+      timeout: 120_000,
+    }, async () => {
+      const uploaded: Record<string, string> = {};
+      for (const [key, name, w, h] of [
+        ["dikey", "dikey.jpg", 900, 1400],
+        ["kucuk", "kucuk.jpg", 1200, 800],
+      ] as const) {
+        await openEditor(key);
+        await pick(await makeImage(name, w, h));
+        await until(page, 'document.querySelector("[data-testid=focal-picker]")');
+        await fillLicensed();
+        await clickButton(page, "Yükle ve kaydet");
+        await eventually(
+          async () => (await trendRow(trendIds[key] as number)).hero_source_kind === "licensed",
+        );
+        const r = await q<{ hero_media_key: string; hero_media_width: number }>(
+          "SELECT hero_media_key, hero_media_width FROM trend WHERE id = $1",
+          [trendIds[key]],
+        );
+        uploaded[key] = String(r[0]?.hero_media_key);
+        expect(r[0]?.hero_media_width).toBe(w); // master büyütülmez, gerçek genişlik kaydedilir
+      }
+      const live = await browser.newPage();
+      await live.setCookie(BASE, "session", token);
+      await live.setCookie(BASE, "cookie_consent", consent);
+      await live.send("Network.setCacheDisabled", { cacheDisabled: true });
+      await live.serveHost("fake-media.test", fakeResolver);
+      const expectations: Record<string, number[]> = { dikey: [480, 900], kucuk: [480, 960, 1200] };
+      for (const { w, dpr } of [
+        { w: 390, dpr: 1 },
+        { w: 1440, dpr: 2 },
+        { w: 1440, dpr: 3 },
+      ]) {
+        misses.length = 0;
+        await live.setViewport({ width: w, height: 900, dpr });
+        live.requestedUrls.length = 0;
+        await live.goto(`${BASE}/trendler`);
+        await openAll(live);
+        await until(live, "document.querySelectorAll('article img').length >= 2");
+        await live.evaluate(
+          `(async () => { for (const i of document.querySelectorAll("article img")) { i.scrollIntoView({ block: "center" }); await new Promise((r) => setTimeout(r, 80)); } })()`,
+        );
+        await new Promise((r) => setTimeout(r, 500));
+        for (const key of ["dikey", "kucuk"]) {
+          const masterName = (uploaded[key] as string).split("/").pop() as string;
+          const info = await live.evaluate<{
+            srcset: string;
+            cur: string;
+            nw: number;
+          } | null>(`(() => {
+          const i = [...document.querySelectorAll("article img")].find((x) => (x.getAttribute("src") || "").endsWith(${JSON.stringify(masterName)}));
+          return i ? { srcset: i.getAttribute("srcset") || "", cur: i.currentSrc, nw: i.naturalWidth } : null; })()`);
+          expect(info, `${key} kartı`).not.toBeNull();
+          const pairs = (info?.srcset ?? "").split(",").map((x) => x.trim().split(" ")) as [
+            string,
+            string,
+          ][];
+          // Bildirilen genişlikler tam olarak üretilen dosyalar; her biri GERÇEK piksel genişliğiyle aynı.
+          expect(pairs.map(([, d]) => Number.parseInt(d, 10))).toEqual(expectations[key]);
+          for (const [url, d] of pairs) {
+            const file = join(FAKE_DIR, new URL(url).pathname.replace(/^\/+/, ""));
+            expect((await sharp(readFileSync(file)).metadata()).width, `${key} ${d}`).toBe(
+              Number.parseInt(d, 10),
+            );
+          }
+          expect(info?.nw).toBeGreaterThan(0);
+          // Seçilen aday bildirilenlerden biri; var olmayan (örn. dikey için 960) hiç istenmedi.
+          expect(pairs.map(([u]) => u)).toContain(info?.cur);
+        }
+        expect(misses, `${w}@${dpr}x: 404 alan istek`).toEqual([]);
+        const dikekRequested = live.requestedUrls.filter((u) =>
+          u.includes((uploaded.dikey as string).replace(/\.webp$/, "-960")),
+        );
+        expect(dikekRequested).toEqual([]);
+      }
+    });
+
     it("duyarlı görsel: türevler, srcset/sizes seçimi, ağ istekleri ve geri dönüş", {
       timeout: 120_000,
     }, async () => {
@@ -520,13 +604,13 @@ describe.skipIf(!CHROME || !FAKE_DIR)(
         cpSync(join(FAKE_DIR, `${base}-480.webp`), join(FAKE_DIR, `${newBase}-480.webp`));
         cpSync(join(FAKE_DIR, `${base}-960.webp`), join(FAKE_DIR, `${newBase}-960.webp`));
         await q(
-          `UPDATE trend SET hero_image_url = $2, hero_media_key = $3, hero_focal_x = 0.3, hero_focal_y = 0.6,
+          `UPDATE trend SET hero_image_url = $2, hero_media_key = $3, hero_media_width = 1600, hero_focal_x = 0.3, hero_focal_y = 0.6,
                 hero_source_kind = 'original', featured = (slug = $4) WHERE id = $1`,
           [t.id, `${origin}${newKey}`, newKey, `${TAG}-vitrin1`],
         );
       }
-      await q("UPDATE trend SET hero_focal_x = 0.3, hero_focal_y = 0.6 WHERE id = $1", [
-        trendIds.duyarli,
+      await q("UPDATE trend SET hero_focal_x = 0.3, hero_focal_y = 0.6 WHERE id = ANY($1)", [
+        [trendIds.duyarli, trendIds.dikey, trendIds.kucuk],
       ]);
       const idle = () => new Promise((r) => setTimeout(r, 400));
       const rows: string[] = [];

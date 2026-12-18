@@ -36,6 +36,8 @@ export const trend = pgTable("trend", {
   heroImageUrl: text("hero_image_url"),
   /** 0156 (karar 0318): yüklenen master'ın R2 anahtarı; NULL = dış URL ya da kapak yok. */
   heroMediaKey: text("hero_media_key"),
+  /** Master'ın gerçek piksel genişliği; anahtarla birlikte dolu/boş. srcset bildirimleri bundan türer. */
+  heroMediaWidth: integer("hero_media_width"),
   /** Odak noktası 0-1 (görselin sol-üstünden); ikisi birlikte dolu ya da boş. NULL = merkez. */
   heroFocalX: real("hero_focal_x"),
   heroFocalY: real("hero_focal_y"),

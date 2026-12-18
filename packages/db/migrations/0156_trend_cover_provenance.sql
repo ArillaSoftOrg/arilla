@@ -1,12 +1,13 @@
 -- kind: schema
 -- 0156 — Trendler: yüklenen editoryal kapak, odak noktası ve kaynak/hak kaydı (karar 0318)
 --
--- YALNIZCA EKLEME: sekiz boş olabilen kolon ve kısıtlar. `hero_image_url` DEĞİŞMEZ ve okuma yolu olmaya devam
+-- YALNIZCA EKLEME: dokuz boş olabilen kolon ve kısıtlar. `hero_image_url` DEĞİŞMEZ ve okuma yolu olmaya devam
 -- eder; yeni kolonlar NULL iken (mevcut tüm kapaklar) davranış aynıdır: odak merkez, kaynak kaydı yok.
 -- Eski kod kolonları okumaz ve yazmaz (kural 14); geri alma: kolonlar kullanılmadan kalır.
 -- `arilla_app` yetkisi: 0010 varsayılan yetkileri `trend` için tablo düzeyinde UPDATE verir; ek GRANT gerekmez.
 ALTER TABLE trend
     ADD COLUMN IF NOT EXISTS hero_media_key    TEXT,
+    ADD COLUMN IF NOT EXISTS hero_media_width  INTEGER,
     ADD COLUMN IF NOT EXISTS hero_focal_x      REAL,
     ADD COLUMN IF NOT EXISTS hero_focal_y      REAL,
     ADD COLUMN IF NOT EXISTS hero_source_kind  TEXT,
@@ -27,6 +28,13 @@ BEGIN
         ALTER TABLE trend ADD CONSTRAINT trend_hero_media_key_check CHECK (
             hero_media_key IS NULL
             OR hero_media_key ~ '^trends/[a-z0-9][a-z0-9-]{0,63}/[0-9a-f]{32}[.](webp|avif)$');
+    END IF;
+    -- Master'ın gerçek piksel genişliği: `srcset` genişlik bildirimleri (480/960/master) bundan türetilir.
+    -- Anahtarla birlikte dolu ya da boş.
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'trend_hero_media_width_check') THEN
+        ALTER TABLE trend ADD CONSTRAINT trend_hero_media_width_check CHECK (
+            (hero_media_key IS NULL) = (hero_media_width IS NULL)
+            AND (hero_media_width IS NULL OR hero_media_width BETWEEN 1 AND 4096));
     END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'trend_hero_source_kind_check') THEN
         ALTER TABLE trend ADD CONSTRAINT trend_hero_source_kind_check CHECK (
@@ -67,5 +75,7 @@ END $$;
 
 COMMENT ON COLUMN trend.hero_media_key IS
     'Yüklenen kapak master''ının R2 anahtarı (trends/t<id>/<sha256[0:32]>.webp). NULL = dış URL ya da kapak yok. Karar 0318.';
+COMMENT ON COLUMN trend.hero_media_width IS
+    'Yüklenen kapak master''ının gerçek piksel genişliği; srcset genişlik bildirimleri bundan türer. hero_media_key ile birlikte dolu/boş. Karar 0318.';
 COMMENT ON COLUMN trend.hero_source_kind IS
     'Kapak kaynak türü. legacy_url yalnız yüklenmemiş (dış URL) eski kapaklar içindir. Karar 0318.';

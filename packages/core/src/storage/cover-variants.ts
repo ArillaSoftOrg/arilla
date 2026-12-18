@@ -1,14 +1,13 @@
 /**
- * Editoryal kapak türevleri (karar 0318 eki). Şemaya yeni kolon eklenmez: türev anahtarları master
- * anahtarından (`hero_media_key`) deterministik türetilir.
+ * Editoryal kapak türevleri (karar 0318 eki). Türev anahtarları master anahtarından (`hero_media_key`)
+ * deterministik türer; master'ın GERÇEK genişliği `hero_media_width`'te durur.
  *
  *   master  trends/t7/<sha32>.webp          (en çok 1600 px uzun kenar; `hero_image_url` bunu gösterir)
- *   480w    trends/t7/<sha32>-480.webp
- *   960w    trends/t7/<sha32>-960.webp
+ *   480w    trends/t7/<sha32>-480.webp      (yalnız master > 480 px ise üretilir)
+ *   960w    trends/t7/<sha32>-960.webp      (yalnız master > 960 px ise üretilir)
  *
- * Master `srcset`te "1600w" sınıfı olarak yer alır. Türevler büyütmez (`withoutEnlargement`): master
- * 1600 pikselden darsa (en az 1200) ya da dikeyse sınıf adı gerçek genişlikten biraz büyük kalır;
- * bu tarayıcıyı en fazla bir adım yukarı seçtirir, görsel bozulmaz.
+ * `srcset` yalnız GERÇEKTEN üretilen dosyaları ve her birinin gerçek piksel genişliğini bildirir:
+ * türev genişliği hedefe eşittir (hedef < master olduğundan büyütme yoktur), master kendi genişliğiyle yer alır.
  */
 import { isValidMediaKey } from "./media-keys.ts";
 
@@ -25,23 +24,35 @@ export function coverVariantKey(masterKey: string, width: number): string | null
   return `${match[1]}-${width}.webp`;
 }
 
-export function coverVariantKeys(masterKey: string): string[] {
-  return COVER_VARIANT_WIDTHS.flatMap((w) => coverVariantKey(masterKey, w) ?? []);
+/** Master genişliği için ÜRETİLEN türev genişlikleri (hedef master'dan KESİN küçükse; büyütme/kopya yok). */
+export function coverVariantWidths(masterWidth: number): number[] {
+  return COVER_VARIANT_WIDTHS.filter((w) => w < masterWidth);
+}
+
+export function coverVariantKeys(masterKey: string, masterWidth: number): string[] {
+  return coverVariantWidths(masterWidth).flatMap((w) => coverVariantKey(masterKey, w) ?? []);
 }
 
 /**
- * `hero_image_url` + `hero_media_key` -> `srcset`. URL, anahtarla bitmiyorsa (başka kaynaktan geldiyse)
- * ya da anahtar geçersizse null: eski kapaklar tek adresle çalışmaya devam eder.
+ * `hero_image_url` + `hero_media_key` + `hero_media_width` -> `srcset`. Uyumsuz adres/anahtar, bilinmeyen
+ * genişlik (eski/dış kapak) ya da tek dosya (türevsiz küçük master) için null: tek `src` yeterlidir.
  */
-export function coverSrcSet(heroImageUrl: string | null, masterKey: string | null): string | null {
+export function coverSrcSet(
+  heroImageUrl: string | null,
+  masterKey: string | null,
+  masterWidth: number | null,
+): string | null {
   if (!(heroImageUrl && masterKey && heroImageUrl.endsWith(masterKey))) return null;
+  if (!(Number.isInteger(masterWidth) && (masterWidth as number) > 0)) return null;
+  const width = masterWidth as number;
   const base = heroImageUrl.slice(0, heroImageUrl.length - masterKey.length);
   const parts: string[] = [];
-  for (const width of COVER_VARIANT_WIDTHS) {
-    const key = coverVariantKey(masterKey, width);
+  for (const w of coverVariantWidths(width)) {
+    const key = coverVariantKey(masterKey, w);
     if (!key) return null;
-    parts.push(`${base}${key} ${width}w`);
+    parts.push(`${base}${key} ${w}w`);
   }
-  parts.push(`${heroImageUrl} ${COVER_MASTER_LONG_EDGE}w`);
+  if (parts.length === 0) return null;
+  parts.push(`${heroImageUrl} ${width}w`);
   return parts.join(", ");
 }

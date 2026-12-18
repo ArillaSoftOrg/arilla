@@ -22,6 +22,7 @@ import {
   COVER_VARIANT_QUALITY,
   COVER_VARIANT_WIDTHS,
   coverVariantKey,
+  coverVariantWidths,
   MEDIA_CACHE_CONTROL,
   MediaImageRejectedError,
   type ObjectStorage,
@@ -266,7 +267,7 @@ export async function uploadTrendCover(
   });
   // Türevler (480/960): master'dan, depoya dokunmadan önce üretilir; anahtarlar master'dan türer.
   const variants: { key: string; bytes: Buffer }[] = [];
-  for (const width of COVER_VARIANT_WIDTHS) {
+  for (const width of coverVariantWidths(image.width)) {
     const variantKey = coverVariantKey(key, width);
     if (!variantKey) throw new Error("kapak türev anahtarı üretilemedi");
     const resized = await resizeToWidth(image.bytes, width, COVER_VARIANT_QUALITY);
@@ -336,6 +337,7 @@ export async function uploadTrendCover(
         .set({
           heroImageUrl: url,
           heroMediaKey: key,
+          heroMediaWidth: image.width,
           heroFocalX: focal?.x ?? null,
           heroFocalY: focal?.y ?? null,
           heroSourceKind: provenance.kind,

@@ -2001,6 +2001,7 @@ CREATE TABLE IF NOT EXISTS trend (
 -- Kısıtlar (trend_hero_*_check) tam metin: migrations/0156_trend_cover_provenance.sql.
 ALTER TABLE trend
     ADD COLUMN IF NOT EXISTS hero_media_key    TEXT,
+    ADD COLUMN IF NOT EXISTS hero_media_width  INTEGER,
     ADD COLUMN IF NOT EXISTS hero_focal_x      REAL,
     ADD COLUMN IF NOT EXISTS hero_focal_y      REAL,
     ADD COLUMN IF NOT EXISTS hero_source_kind  TEXT,
