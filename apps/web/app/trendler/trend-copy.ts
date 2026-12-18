@@ -8,9 +8,8 @@ export const TREND_COPY = {
   metaTitle: "Trendler – ManiCepte",
   metaDescription:
     "Öne çıkan stiller ve ürün fikirleri. Her trendde ürünleri farklı mağazalardaki fiyatlarıyla karşılaştırabilirsin.",
-  pageDescription:
-    "Öne çıkan stiller ve ürün fikirleri. Bir trende gir, ürünleri mağazalar arasında karşılaştır.",
-  navLabel: "Trend bölümleri",
+  pageDescription: "Stil, yaşam ve alışveriş ilhamı.",
+  navLabel: "Trend konuları",
   back: "Trendler",
   backAria: "Tüm trendlere dön",
   productsHeading: "Bu trendin ürünleri",
@@ -19,19 +18,34 @@ export const TREND_COPY = {
   emptyTitle: "Şu an gösterilecek trend yok",
   emptyDescription: "Trendler hazırlanırken ana sayfadan arama yapabilirsin.",
   emptyAction: "Ana sayfaya dön",
-  sections: {
-    featured: "Öne Çıkanlar",
-    now: "Şu An Trend",
-    moda: "Moda",
-    guzellik: "Güzellik",
+  /** Sekme ve kesit adlari (karar 0316): "Öne Çıkanlar" + 9 konu; temalar; genel akis. */
+  featured: "Öne Çıkanlar",
+  topics: {
+    "moda-aksesuar": "Moda & Aksesuar",
+    teknoloji: "Teknoloji",
     "ev-yasam": "Ev & Yaşam",
-    ogrenci: "Öğrenci",
-    seasonal: "Sezonluk",
-    all: "Tüm Trendler",
+    "guzellik-bakim": "Güzellik & Bakım",
+    "spor-outdoor": "Spor & Outdoor",
+    "hobi-eglence": "Hobi & Eğlence",
+    "anne-bebek-cocuk": "Anne, Bebek & Çocuk",
+    "otomobil-aksesuar": "Otomobil & Aksesuar",
+    "evcil-hayvan": "Evcil Hayvan",
   },
+  themes: {
+    sezonluk: "Sezonluk",
+    ogrenci: "Öğrenci",
+  },
+  themeDescriptions: {
+    sezonluk: "Mevsime ve döneme göre seçilmiş koleksiyonlar.",
+    ogrenci: "Kampüse, yurda ve yeni döneme hazırlık.",
+  },
+  all: "Tüm koleksiyonlar",
+  /** Sekme satirindaki belirgin erisim baglantisi ve acilir bolumun eylemi. */
+  allLink: "Tüm koleksiyonlar",
+  allShow: "Tümünü göster",
+  /** Öne çıkan kartın yönlendirme ipucu (bağlantı kartın tamamıdır; ayrı bağlantı değildir). */
+  exploreCollection: "Koleksiyonu keşfet",
 } as const;
-
-export type TrendSectionKey = keyof typeof TREND_COPY.sections;
 
 /** "+8 ürün" (docs/copy.md: ürün sayısı). */
 export function moreProductsLabel(extra: number): string {

@@ -1,66 +1,128 @@
-import { buildTrendSections, type TrendSummary } from "@arilla/core";
-import type { TrendSectionKey } from "./trend-copy.ts";
+import type { TrendSummary } from "@arilla/core";
+import {
+  TREND_THEMES,
+  TREND_TOPICS,
+  type TrendThemeKey,
+  type TrendTopicKey,
+  trendThemes,
+  trendTopic,
+} from "./trend-taxonomy.ts";
 
-/** Bir kesitte en cok kac kart gorunur; fazlasi "Tum Trendler"dedir. */
-export const SECTION_CARD_LIMIT: Record<Exclude<TrendSectionKey, "all">, number> = {
-  featured: 6,
-  now: 3,
-  moda: 3,
-  guzellik: 3,
-  "ev-yasam": 3,
-  ogrenci: 3,
-  seasonal: 3,
-};
+/** Sekme anahtari: "Öne Çıkanlar" ya da bir konu (karar 0316). */
+export type TrendTabKey = "featured" | TrendTopicKey;
 
-/** Sayfada yukaridan asagi sira. */
-const ORDER: readonly Exclude<TrendSectionKey, "all">[] = [
-  "featured",
-  "now",
-  "moda",
-  "guzellik",
-  "ev-yasam",
-  "ogrenci",
-  "seasonal",
-];
+/** Tema seridinde en cok kac kart; fazlasi "Tüm koleksiyonlar"dadir. */
+export const THEME_CARD_LIMIT = 4;
 
-export interface TrendSectionView {
-  key: Exclude<TrendSectionKey, "all">;
+export interface TrendTabView {
+  key: TrendTabKey;
+  trends: TrendSummary[];
+}
+
+export interface TrendThemeView {
+  key: TrendThemeKey;
   trends: TrendSummary[];
 }
 
 export interface TrendsPageModel {
-  sections: TrendSectionView[];
-  /** Hepsi, `sort_order` sirasinda; sayfada kapali `<details>` icinde. */
+  /** Sira: Öne Çıkanlar, sonra konular `TREND_TOPICS` sirasinda. Bos sekme yok. */
+  tabs: TrendTabView[];
+  /** Tema seritleri (Sezonluk, Öğrenci); bos tema yok, kart sayisi sinirli. */
+  themes: TrendThemeView[];
+  /** Hepsi, `sort_order` sirasinda: konusuz (genel) koleksiyonlar dahil hicbiri kaybolmaz. */
   all: TrendSummary[];
 }
 
 /**
- * Ilk gorunum 50 karti yigmaz: kesit basina sinirli kart, ayni trend ikinci
- * kez gosterilmez (ustteki kesit kazanir), bos kesit hic cizilmez.
+ * `/trendler` modeli (karar 0316). Girdi sirasi (`sort_order`) her yerde korunur. Bir koleksiyon hem
+ * "Öne Çıkanlar"da hem kendi konusunda hem temalarinda gorunebilir: sekmeler ayni anda gorunmez.
+ * Konusu olmayan (genel, öğrenci) koleksiyonlar temalarda ve "Tüm koleksiyonlar"da erisilebilir.
  */
 export function buildTrendsPageModel(trends: readonly TrendSummary[]): TrendsPageModel {
-  const grouped = buildTrendSections(trends);
-  const bySection: Record<Exclude<TrendSectionKey, "all">, TrendSummary[]> = {
-    featured: grouped.featured,
-    now: grouped.now,
-    moda: grouped.byCategory.moda,
-    guzellik: grouped.byCategory.guzellik,
-    "ev-yasam": grouped.byCategory["ev-yasam"],
-    ogrenci: grouped.byCategory.ogrenci,
-    seasonal: grouped.seasonal,
-  };
-
-  const seen = new Set<number>();
-  const sections: TrendSectionView[] = [];
-  for (const key of ORDER) {
-    const picked: TrendSummary[] = [];
-    for (const trend of bySection[key]) {
-      if (picked.length >= SECTION_CARD_LIMIT[key]) break;
-      if (seen.has(trend.id)) continue;
-      picked.push(trend);
-      seen.add(trend.id);
-    }
-    if (picked.length > 0) sections.push({ key, trends: picked });
+  const tabs: TrendTabView[] = [];
+  const featured = trends.filter((trend) => trend.featured);
+  if (featured.length > 0) tabs.push({ key: "featured", trends: featured });
+  for (const topic of TREND_TOPICS) {
+    const inTopic = trends.filter((trend) => trendTopic(trend) === topic);
+    if (inTopic.length > 0) tabs.push({ key: topic, trends: inTopic });
   }
-  return { sections, all: grouped.all };
+
+  // Gereksiz tekrar yok (karar 0316): ilk acik sekmede zaten gorunen koleksiyon temada tekrar
+  // edilmez; bir koleksiyon en fazla bir temada gorunur (daha ozel tema, `Öğrenci`, once secer).
+  // Hicbiri kaybolmaz: hepsi "Tüm koleksiyonlar"dadir.
+  const shown = new Set((tabs[0]?.trends ?? []).map((trend) => trend.id));
+  const themeOf = new Map<number, TrendThemeKey>();
+  for (const theme of [...TREND_THEMES].reverse()) {
+    for (const trend of trends) {
+      if (!shown.has(trend.id) && !themeOf.has(trend.id) && trendThemes(trend).includes(theme)) {
+        themeOf.set(trend.id, theme);
+      }
+    }
+  }
+  const themes: TrendThemeView[] = [];
+  for (const theme of TREND_THEMES) {
+    const inTheme = trends.filter((trend) => themeOf.get(trend.id) === theme);
+    // Sezonda olan (yayin penceresi icinde) koleksiyon one gelir; gerisi `sort_order` sirasinda.
+    const ordered = [
+      ...inTheme.filter((trend) => trend.activeNow),
+      ...inTheme.filter((trend) => !trend.activeNow),
+    ];
+    if (ordered.length > 0) themes.push({ key: theme, trends: ordered.slice(0, THEME_CARD_LIMIT) });
+  }
+
+  return { tabs, themes, all: [...trends] };
+}
+
+/** Kartin ust satiri (konu ya da tema etiketi anahtari); bulundugu sekmenin kendisi tekrar yazilmaz. */
+export function trendEyebrowKey(
+  trend: TrendSummary,
+  context: TrendTabKey | TrendThemeKey | "all",
+): { kind: "topic"; key: TrendTopicKey } | { kind: "theme"; key: TrendThemeKey } | null {
+  const topic = trendTopic(trend);
+  if (topic && topic !== context) return { kind: "topic", key: topic };
+  const theme = trendThemes(trend).find((item) => item !== context);
+  return theme ? { kind: "theme", key: theme } : null;
+}
+
+/** Dergi izgarasinda kartin yeri: ikili satirin genis/dar karti ya da uclu satirin karti. */
+export type MagazineSlot = "pair-wide" | "pair-narrow" | "triple";
+
+export interface MagazineCell {
+  slot: MagazineSlot;
+  /** Satirin ilk karti (tablette uclu satirin ilki tam genislik). */
+  rowStart: boolean;
+}
+
+/**
+ * Ikincil kartlarin satir plani (karar 0316): sayiya gore ikili ve uclu satirlar; hicbir satirda
+ * tek kart kalmaz (n >= 2). Ikili satirlar genis/dar yonunu sirayla degistirir (asimetri). Kartlar
+ * tekrarlanmaz, sahte kart eklenmez; yalniz dagilim degisir.
+ */
+export function magazineLayout(count: number): MagazineCell[] {
+  const rows: number[] = [];
+  let remaining = count;
+  while (remaining > 0) {
+    let size = rows.length % 2 === 0 ? 2 : 3;
+    if (remaining - size === 1) size = size === 2 ? 3 : 2;
+    if (remaining < size) size = remaining;
+    rows.push(size);
+    remaining -= size;
+  }
+  const cells: MagazineCell[] = [];
+  let pairIndex = 0;
+  for (const size of rows) {
+    let slots: MagazineSlot[];
+    if (size === 3) {
+      slots = ["triple", "triple", "triple"];
+    } else if (size === 2) {
+      slots = pairIndex % 2 === 0 ? ["pair-wide", "pair-narrow"] : ["pair-narrow", "pair-wide"];
+      pairIndex += 1;
+    } else {
+      slots = ["pair-wide"];
+    }
+    slots.forEach((slot, index) => {
+      cells.push({ slot, rowStart: index === 0 });
+    });
+  }
+  return cells;
 }
