@@ -8,10 +8,12 @@ import { getTestDb, useFreshDatabase, withOwnerClient } from "../test-db.ts";
 import { auditTrendClassificationEquivalence } from "../trends/trend-term-equivalence.ts";
 import { termSlugProblem } from "../trends/trend-term-projection.ts";
 import type { AdminActor } from "./capabilities.ts";
-import { createTrend, updateTrendDetails } from "./trend-collections.ts";
+import { createTrend, saveTrendEditor, updateTrendDetails } from "./trend-collections.ts";
 import {
   createTrendTerm,
   getTrendClassification,
+  getTrendEquivalenceReport,
+  listTrendClassifications,
   listTrendTerms,
   renameTrendTerm,
   reorderTrendTerms,
@@ -574,23 +576,23 @@ describe("koleksiyon siniflandirmasi", () => {
     expect(await shape(withLinks)).toMatchObject({ primary: null, themes: [], secondary: [] });
     expect(await category(withLinks)).toBe("genel");
     const now = details("genel", "seasonal");
+    // eski yol sahipli koleksiyonda kategori yazamaz; tur degisikligi iliskileri geri getirmez
+    await expect(
+      updateTrendDetails(db, admin, {
+        trendId: withLinks,
+        expected: now,
+        next: { ...now, category: "moda" },
+        reason: REASON,
+      }),
+    ).rejects.toThrow();
     await updateTrendDetails(db, admin, {
       trendId: withLinks,
       expected: now,
-      next: { ...now, category: "moda", trendType: "evergreen" },
+      next: { ...now, trendType: "evergreen" },
       reason: REASON,
     });
     expect(await shape(withLinks)).toMatchObject({ primary: null, themes: [] }); // senkronizasyon dokunmadi
-    // eski yazma sapma uretti (category=moda, iliski yok); denetim bunu raporlar, sonra duzeltilir
-    expect(
-      (await auditTrendClassificationEquivalence(db)).owned.drift.map((d) => d.trendId),
-    ).toContain(withLinks);
-    await updateTrendDetails(db, admin, {
-      trendId: withLinks,
-      expected: { ...now, category: "moda", trendType: "evergreen" },
-      next: now,
-      reason: REASON,
-    });
+    expect(await category(withLinks)).toBe("genel");
   });
 
   it("gecersiz terimler, cakisan/yinelenen atamalar ve bayat beklenen reddedilir; hicbir sey yazilmaz", async () => {
@@ -762,13 +764,8 @@ describe("esdegerlik denetimi", () => {
       ...empty,
       primaryTermId: await termId("moda-aksesuar"),
     });
-    const nowDetails = details("moda");
-    await updateTrendDetails(db, admin, {
-      trendId: ownedDrift,
-      expected: nowDetails,
-      next: { ...nowDetails, category: "guzellik" },
-      reason: REASON,
-    });
+    // eski yol artik sahipli koleksiyonda kategori yazamaz; sapma yalniz sahip rolle (SQL) olusur
+    await q("UPDATE trend SET category = 'guzellik' WHERE id = $1", [ownedDrift]);
     // (3) beklenen kayip: ikincil kategori
     const loss = await mk();
     await classify(loss, empty, { ...empty, secondaryTermIds: await ids("hobi-eglence") });
@@ -791,5 +788,224 @@ describe("esdegerlik denetimi", () => {
     expect(report.unowned.drift.find((d) => d.trendId === loss)).toBeUndefined();
     // salt okunur: rapor hicbir seyi degistirmedi
     expect((await auditTrendClassificationEquivalence(db)).owned.drift).toEqual(report.owned.drift);
+  });
+});
+
+describe("yonetim ekrani kaydi: ayrintilar + siniflandirma tek islemde (saveTrendEditor)", () => {
+  const save = (
+    trendId: number,
+    expectedDetails: unknown,
+    nextDetails: unknown,
+    expectedClassification: unknown,
+    nextClassification: unknown,
+    actor = admin,
+  ) =>
+    saveTrendEditor(db, actor, {
+      trendId,
+      expectedDetails,
+      nextDetails,
+      expectedClassification,
+      nextClassification,
+      reason: REASON,
+    });
+  const title = async (id: number) =>
+    (await q<{ title: string }>("SELECT title FROM trend WHERE id = $1", [id]))[0]?.title;
+
+  it("ayrinti ve siniflandirma birlikte yazilir; eski kolon turetilir ve istemciden alinmaz; iki denetim satiri", async () => {
+    const trendId = await mk("moda");
+    const [primary] = await ids("guzellik-kisisel-bakim");
+    const cur = details("moda");
+    const result = await save(
+      trendId,
+      cur,
+      { ...cur, title: "Yeni baslik", category: "ogrenci" }, // sahte kategori yok sayilir
+      await currentShape(trendId),
+      { ...empty, primaryTermId: primary, themeTermIds: await ids("sezonluk") },
+    );
+    expect(result).toEqual({
+      status: "updated",
+      detailsChanged: true,
+      classificationChanged: true,
+    });
+    expect(await title(trendId)).toBe("Yeni baslik");
+    expect(await category(trendId)).toBe("guzellik");
+    expect(await shape(trendId)).toMatchObject({
+      primary: "guzellik-kisisel-bakim",
+      themes: ["sezonluk"],
+      sources: ["editor"],
+    });
+    expect(await owned(trendId)).toBe(true);
+    const actions = (await audits("trend", trendId)).map((a) => a.action);
+    expect(actions).toEqual(expect.arrayContaining(["trends.update", "trends.classify"]));
+  });
+
+  it("bayat ayrinti ya da bayat siniflandirma: conflict, hicbir sey yazilmaz", async () => {
+    const trendId = await mk("moda");
+    const cur = details("moda");
+    const [a] = await ids("ev-yasam");
+    const before = await shape(trendId);
+    expect(
+      await save(
+        trendId,
+        { ...cur, title: "Baska" },
+        { ...cur, title: "X" },
+        await currentShape(trendId),
+        await currentShape(trendId),
+      ),
+    ).toEqual({ status: "conflict" });
+    expect(
+      await save(trendId, cur, { ...cur, title: "X" }, empty, { ...empty, primaryTermId: a }),
+    ).toEqual({ status: "conflict" });
+    expect(await title(trendId)).toBe("Test koleksiyonu");
+    expect(await shape(trendId)).toEqual(before);
+    expect(await owned(trendId)).toBe(false);
+  });
+
+  it("gecersiz/gizli terim: ayrinti degisikligi de geri alinir (kismi kayit yok)", async () => {
+    const trendId = await mk("genel");
+    const cur = details("genel");
+    const [hidden] = await ids("evcil-hayvan");
+    await setTrendTermVisibility(db, admin, {
+      termId: hidden ?? 0,
+      expectedVisible: true,
+      visible: false,
+      reason: REASON,
+    });
+    expect(
+      await save(trendId, cur, { ...cur, title: "Kismi olmasin" }, empty, {
+        ...empty,
+        primaryTermId: hidden,
+      }),
+    ).toEqual({ status: "invalid_terms", termIds: [hidden] });
+    expect(await title(trendId)).toBe("Test koleksiyonu");
+    expect(await owned(trendId)).toBe(false);
+    expect((await audits("trend", trendId)).map((a) => a.action)).toEqual(["trends.create"]);
+    await setTrendTermVisibility(db, admin, {
+      termId: hidden ?? 0,
+      expectedVisible: false,
+      visible: true,
+      reason: REASON,
+    });
+  });
+
+  it("denetim yazilamazsa ayrinti, iliski, sahiplik ve kolon birlikte geri alinir", async () => {
+    const trendId = await mk("guzellik");
+    const cur = details("guzellik");
+    const [a] = await ids("ev-yasam");
+    await expect(
+      save(
+        trendId,
+        cur,
+        { ...cur, title: "Geri alinacak" },
+        await currentShape(trendId),
+        { ...empty, primaryTermId: a },
+        ghost,
+      ),
+    ).rejects.toThrow();
+    expect(await title(trendId)).toBe("Test koleksiyonu");
+    expect(await category(trendId)).toBe("guzellik");
+    expect(await owned(trendId)).toBe(false);
+    expect((await shape(trendId)).primary).toBe("guzellik-kisisel-bakim");
+  });
+
+  it("degisiklik yoksa unchanged ve sahiplenme olmaz; yalniz ayrinti degisince devralinir ve kaynak editor olur", async () => {
+    const trendId = await mk("moda");
+    const cur = details("moda");
+    const same = await currentShape(trendId);
+    expect(await save(trendId, cur, cur, same, same)).toEqual({ status: "unchanged" });
+    expect(await owned(trendId)).toBe(false);
+    expect(await save(trendId, cur, { ...cur, title: "Sadece baslik" }, same, same)).toMatchObject({
+      status: "updated",
+      detailsChanged: true,
+      classificationChanged: false,
+    });
+    expect(await owned(trendId)).toBe(true);
+    expect((await shape(trendId)).sources).toEqual(["editor"]);
+    expect(await category(trendId)).toBe("moda");
+  });
+
+  it("Sezonluk bilincli secilmediyse tur sezonluga cevrilince geri eklenmez", async () => {
+    const trendId = await mk("moda", "evergreen");
+    const cur = details("moda", "evergreen");
+    const same = await currentShape(trendId);
+    expect(await save(trendId, cur, { ...cur, trendType: "seasonal" }, same, same)).toMatchObject({
+      status: "updated",
+    });
+    expect((await shape(trendId)).themes).toEqual([]); // eski-yazma esleme sahiplenmis koleksiyonda calismaz
+    // ve sonraki tur degisikligi de eklemez
+    const cur2 = details("moda", "seasonal");
+    expect(
+      await save(
+        trendId,
+        cur2,
+        { ...cur2, trendType: "campaign" },
+        await currentShape(trendId),
+        await currentShape(trendId),
+      ),
+    ).toMatchObject({ status: "updated" });
+    expect((await shape(trendId)).themes).toEqual([]);
+  });
+
+  it("eski yalniz-ayrinti yolu sahipli koleksiyonda kategori degistiremez; sahipsizde calisir", async () => {
+    const owner = await mk("moda");
+    const cur = details("moda");
+    await classify(owner, await currentShape(owner), {
+      ...empty,
+      primaryTermId: await termId("moda-aksesuar"),
+    });
+    await expect(
+      updateTrendDetails(db, admin, {
+        trendId: owner,
+        expected: cur,
+        next: { ...cur, category: "guzellik" },
+        reason: REASON,
+      }),
+    ).rejects.toThrow();
+    expect(await category(owner)).toBe("moda");
+    const free = await mk("moda");
+    expect(
+      await updateTrendDetails(db, admin, {
+        trendId: free,
+        expected: cur,
+        next: { ...cur, category: "guzellik" },
+        reason: REASON,
+      }),
+    ).toEqual({ status: "updated" });
+  });
+
+  it("eszamanli iki kayit: biri yazar, digeri conflict; sonuc tutarli", async () => {
+    const trendId = await mk("moda");
+    const cur = details("moda");
+    const same = await currentShape(trendId);
+    const [a, b] = await ids("ev-yasam", "spor-outdoor");
+    const [r1, r2] = await Promise.all([
+      save(trendId, cur, { ...cur, title: "Yazar 1" }, same, { ...empty, primaryTermId: a }),
+      save(trendId, cur, { ...cur, title: "Yazar 2" }, same, { ...empty, primaryTermId: b }),
+    ]);
+    expect([r1.status, r2.status].sort()).toEqual(["conflict", "updated"]);
+    const winner = r1.status === "updated" ? ["Yazar 1", "ev-yasam"] : ["Yazar 2", "spor-outdoor"];
+    expect([await title(trendId), (await shape(trendId)).primary]).toEqual(winner);
+  });
+
+  it("siniflandirma listesi: durum, kaynak ve etiketler; denetim sarmalayicisi yetkiyi ister", async () => {
+    const a = await mk("genel"); // kategorisiz, sahipsiz
+    const b = await mk("genel");
+    await classify(b, empty, { ...empty, secondaryTermIds: await ids("hobi-eglence") }); // yalniz ikincil, editor
+    const c = await mk("guzellik"); // ana, sahipsiz
+    const list = new Map((await listTrendClassifications(db, admin)).map((x) => [x.trendId, x]));
+    expect(list.get(a)).toMatchObject({ state: "uncategorized", owned: false, primaryLabel: null });
+    expect(list.get(b)).toMatchObject({
+      state: "secondary_only",
+      owned: true,
+      secondaryLabels: ["Hobi & Eğlence"],
+    });
+    expect(list.get(c)).toMatchObject({
+      state: "primary",
+      owned: false,
+      primaryLabel: "Güzellik & Kişisel Bakım",
+    });
+    await expect(listTrendClassifications(db, plain)).rejects.toThrow();
+    await expect(getTrendEquivalenceReport(db, plain)).rejects.toThrow();
+    expect((await getTrendEquivalenceReport(db, admin)).total).toBeGreaterThan(0);
   });
 });

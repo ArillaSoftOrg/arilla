@@ -445,6 +445,17 @@ const PAGES: { name: string; admin: boolean; call: () => Promise<unknown> }[] = 
         params: Promise.resolve({ id: String(trendId) }),
       }),
   },
+  // Karar 0317: kategori/tema terimleri ve eşdeğerlik denetimi (yalnızca yönetici).
+  {
+    name: "/yonetim/trendler/terimler",
+    admin: true,
+    call: async () => (await import("./trendler/terimler/page.tsx")).default(),
+  },
+  {
+    name: "/yonetim/trendler/denetim",
+    admin: true,
+    call: async () => (await import("./trendler/denetim/page.tsx")).default(),
+  },
   {
     name: "/yonetim/ayarlar",
     admin: true,
@@ -876,6 +887,7 @@ const ACTIONS: ActionCase[] = [
       (await import("./trendler/actions.ts")).createTrendAction({
         slug: "Yetki Matrisi",
         details: {},
+        classification: { primaryTermId: null, secondaryTermIds: [], themeTermIds: [] },
         curation: "manual",
         featured: false,
         reason: "yetki matrisi denemesi",
@@ -883,13 +895,64 @@ const ACTIONS: ActionCase[] = [
   },
   {
     module: "trendler",
-    name: "updateTrendDetailsAction",
+    name: "saveTrendEditorAction",
     moderator: false,
     call: async () =>
-      (await import("./trendler/actions.ts")).updateTrendDetailsAction({
+      (await import("./trendler/actions.ts")).saveTrendEditorAction({
         trendId: -1,
-        expected: {},
-        next: {},
+        expectedDetails: {},
+        nextDetails: {},
+        expectedClassification: { primaryTermId: null, secondaryTermIds: [], themeTermIds: [] },
+        nextClassification: { primaryTermId: null, secondaryTermIds: [], themeTermIds: [] },
+        reason: "yetki matrisi denemesi",
+      }),
+  },
+  // Karar 0317: kategori/tema terimleri.
+  {
+    module: "trendler",
+    name: "createTrendTermAction",
+    moderator: false,
+    call: async () =>
+      (await import("./trendler/actions.ts")).createTrendTermAction({
+        kind: "category",
+        slug: "Yetki Matrisi",
+        label: "x",
+        reason: "yetki matrisi denemesi",
+      }),
+  },
+  {
+    module: "trendler",
+    name: "renameTrendTermAction",
+    moderator: false,
+    call: async () =>
+      (await import("./trendler/actions.ts")).renameTrendTermAction({
+        termId: -1,
+        expectedLabel: "x",
+        label: "",
+        reason: "yetki matrisi denemesi",
+      }),
+  },
+  {
+    module: "trendler",
+    name: "setTrendTermVisibilityAction",
+    moderator: false,
+    call: async () =>
+      (await import("./trendler/actions.ts")).setTrendTermVisibilityAction({
+        termId: -1,
+        expectedVisible: true,
+        visible: false,
+        reason: "yetki matrisi denemesi",
+      }),
+  },
+  {
+    module: "trendler",
+    name: "reorderTrendTermsAction",
+    moderator: false,
+    call: async () =>
+      (await import("./trendler/actions.ts")).reorderTrendTermsAction({
+        kind: "theme",
+        orderedIds: [],
+        expectedIds: [],
         reason: "yetki matrisi denemesi",
       }),
   },

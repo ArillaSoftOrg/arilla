@@ -45,10 +45,14 @@ export * from "./severity.ts";
 export * from "./traffic.ts";
 export * from "./trend-collections.ts";
 export {
+  type ClassificationFilter,
   type ClassificationResult,
   createTrendTerm,
   getTrendClassification,
+  getTrendEquivalenceReport,
+  listTrendClassifications,
   listTrendTerms,
+  type OwnershipFilter,
   renameTrendTerm,
   reorderTrendTerms,
   setTrendClassification,
@@ -58,6 +62,7 @@ export {
   type TermReorderResult,
   type TrendClassification,
   type TrendClassificationState,
+  type TrendClassificationSummary,
   type TrendTermRow,
 } from "./trend-terms.ts";
 export * from "./trends-admin.ts";

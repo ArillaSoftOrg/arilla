@@ -30,9 +30,15 @@ import { STALE_OFFER_DAYS, STALE_PRICE_DAYS, searchProducts } from "./catalog.ts
 import { offerNotSeenSince } from "./offer-seen.ts";
 import { redactText } from "./redact.ts";
 import {
+  applyClassificationInTx,
   applyClassificationOnCreate,
+  isOwned,
   parseTrendClassification,
   projectCategoryForTerms,
+  readLinks,
+  sameShape,
+  shapeOf,
+  type TrendClassification,
 } from "./trend-terms.ts";
 import {
   TREND_REASON_MAX,
@@ -369,6 +375,118 @@ export async function createTrend(
   });
 }
 
+export type TrendEditorSaveResult =
+  | { status: "updated"; detailsChanged: boolean; classificationChanged: boolean }
+  | { status: "unchanged" }
+  | { status: "not_found" }
+  | { status: "conflict" }
+  /** Var olmayan, türü uyumsuz ya da gizli (ve zaten atanmamış) terimler; hiçbir şey yazılmaz. */
+  | { status: "invalid_terms"; termIds: number[] };
+
+class InvalidTermsAbort extends Error {
+  constructor(readonly termIds: number[]) {
+    super("invalid_terms");
+  }
+}
+
+/**
+ * Koleksiyon ayrıntıları ve kategori/tema sınıflandırması TEK işlemde (karar 0317, F2/yönetim):
+ * trend satırı `FOR UPDATE`; hem ayrıntıların hem sınıflandırmanın `expected` değeri tutmalı
+ * (yoksa `conflict`, hiçbir şey yazılmaz); sahiplik ilişkilerden ve tetikleyicilerden ÖNCE yazılır;
+ * eski `category` kolonu istemciden ALINMAZ, ilişkilerden türetilir; denetim satırları aynı
+ * işlemde (yazılamazsa her şey geri alınır). Hiçbir şey değişmediyse sahiplenme de olmaz.
+ */
+export async function saveTrendEditor(
+  db: Database,
+  actor: AdminActor,
+  input: {
+    trendId: unknown;
+    expectedDetails: unknown;
+    nextDetails: unknown;
+    expectedClassification: unknown;
+    nextClassification: unknown;
+    reason: unknown;
+  },
+): Promise<TrendEditorSaveResult> {
+  assertCapability(actor, "trends.manage");
+  const id = requireId(input.trendId);
+  const expectedDetails = parseTrendDetails(input.expectedDetails);
+  const parsedNext = parseTrendDetails(input.nextDetails);
+  const expectedCls = parseTrendClassification(
+    input.expectedClassification,
+    "Beklenen sınıflandırma",
+  );
+  const nextCls = parseTrendClassification(input.nextClassification, "Yeni sınıflandırma");
+  const reason = requireReason(input.reason);
+
+  try {
+    return await db.transaction(async (tx): Promise<TrendEditorSaveResult> => {
+      const current = await lockTrendForEdit(tx, id);
+      if (!current) return { status: "not_found" };
+      const now = detailsOf(current);
+      if (changedTrendDetails(now, expectedDetails).length > 0) return { status: "conflict" };
+      const links = await readLinks(tx, id);
+      const nowCls: TrendClassification = shapeOf(links);
+      if (!sameShape(nowCls, expectedCls)) return { status: "conflict" };
+
+      // Eski kolon kullanıcıdan alınmaz: mevcut değer korunur, sınıflandırmadan türetilir.
+      const next: TrendDetails = { ...parsedNext, category: now.category };
+      const changed = changedTrendDetails(now, next);
+      const classificationChanged = !sameShape(nowCls, nextCls);
+      if (changed.length === 0 && !classificationChanged) return { status: "unchanged" };
+
+      // Sahiplik önce: aynı işlemdeki trend_type güncellemesi eski-yazma eşlemesini tetiklese de
+      // sahiplik görüp hiçbir şey yazmaz (karar 0317, F1).
+      await tx.execute(
+        sql`INSERT INTO trend_term_ownership (trend_id) VALUES (${id}) ON CONFLICT DO NOTHING`,
+      );
+      // Devralınan atamaların kaynağı da editör olur (filtreler ve denetim yanıltmasın).
+      await tx.execute(
+        sql`UPDATE trend_term_link SET source = 'editor' WHERE trend_id = ${id} AND source <> 'editor'`,
+      );
+      if (changed.length > 0) {
+        const patch: Partial<typeof trend.$inferInsert> = { updatedAt: new Date() };
+        for (const key of changed) Object.assign(patch, { [key]: next[key] });
+        await tx.update(trend).set(patch).where(eq(trend.id, id));
+        await recordAdminEvent(tx, {
+          actor,
+          action: "trends.update",
+          targetType: "trend",
+          targetId: id,
+          before: {
+            slug: current.slug,
+            ...Object.fromEntries(changed.map((k) => [k, auditValue(now[k])])),
+          },
+          after: Object.fromEntries(changed.map((k) => [k, auditValue(next[k])])),
+          reason,
+        });
+      }
+      const applied = await applyClassificationInTx(tx, id, current.category, nextCls);
+      if (applied.status === "invalid_terms") throw new InvalidTermsAbort(applied.termIds ?? []);
+      if (applied.status === "applied") {
+        await recordAdminEvent(tx, {
+          actor,
+          action: "trends.classify",
+          targetType: "trend",
+          targetId: id,
+          before: { slug: current.slug, ...applied.before },
+          after: applied.after ?? null,
+          reason,
+        });
+      }
+      return {
+        status: "updated",
+        detailsChanged: changed.length > 0,
+        classificationChanged,
+      };
+    });
+  } catch (error) {
+    if (error instanceof InvalidTermsAbort)
+      return { status: "invalid_terms", termIds: error.termIds };
+    throw error;
+  }
+}
+
 export type TrendEditResult =
   | { status: "updated" }
   | { status: "unchanged" }
@@ -397,6 +515,12 @@ export async function updateTrendDetails(
     if (changedTrendDetails(now, expected).length > 0) return { status: "conflict" };
     const changed = changedTrendDetails(now, next);
     if (changed.length === 0) return { status: "unchanged" };
+    // Karar 0317: editörün koleksiyonunda eski kolon ilişkilerden türetilir; doğrudan yazılamaz.
+    if (changed.includes("category") && (await isOwned(tx, id))) {
+      throw new TrendValidationError(
+        "Bu koleksiyonun kategorisi ana kategori ve temalardan türetilir; kategori/tema seçicisini kullan.",
+      );
+    }
     const patch: Partial<typeof trend.$inferInsert> = { updatedAt: new Date() };
     for (const key of changed) Object.assign(patch, { [key]: next[key] });
     await tx.update(trend).set(patch).where(eq(trend.id, id));

@@ -1,0 +1,259 @@
+"use client";
+
+import { Button } from "@arilla/ui";
+import { useRouter } from "next/navigation";
+import { useId, useState, useTransition } from "react";
+import styles from "../../admin.module.css";
+import { AdminDialog, DialogActions } from "../../admin-dialog-client.tsx";
+import {
+  createTrendTermAction,
+  renameTrendTermAction,
+  reorderTrendTermsAction,
+  setTrendTermVisibilityAction,
+  type TrendActionResult,
+} from "../actions.ts";
+
+export interface TermRowControls {
+  id: number;
+  kind: "category" | "theme";
+  label: string;
+  isVisible: boolean;
+  /** Türdeki tüm terim kimlikleri, mevcut sırayla (gizliler dahil): sıra işlemi tam listeyi yazar. */
+  kindOrder: number[];
+  index: number;
+}
+
+type Operation =
+  | { kind: "rename" }
+  | { kind: "visibility"; visible: boolean }
+  | { kind: "move"; direction: "up" | "down" };
+
+function label(op: Operation): string {
+  if (op.kind === "rename") return "Etiketi değiştir";
+  if (op.kind === "visibility") return op.visible ? "Göster" : "Gizle (atamalar korunur)";
+  return op.direction === "up" ? "Sırada yukarı taşı" : "Sırada aşağı taşı";
+}
+
+function Failure({ result }: { result: TrendActionResult | null }) {
+  return (
+    <div aria-live="polite">
+      {result && !result.ok ? (
+        <p className={styles.statusBad} role="alert">
+          {result.message}{" "}
+          {result.reauthHref ? <a href={result.reauthHref}>Yeniden giriş yap</a> : null}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Terim satırı işlemleri: etiket, gizleme/gösterme, sıra. Her işlem gerekçe ister (5–500). */
+export function TermActionsClient({ row }: { row: TermRowControls }) {
+  const router = useRouter();
+  const reasonId = useId();
+  const [pending, startTransition] = useTransition();
+  const [result, setResult] = useState<TrendActionResult | null>(null);
+  const operations: Operation[] = [
+    { kind: "rename" },
+    { kind: "visibility", visible: !row.isVisible },
+    ...(row.index > 0 ? [{ kind: "move" as const, direction: "up" as const }] : []),
+    ...(row.index < row.kindOrder.length - 1
+      ? [{ kind: "move" as const, direction: "down" as const }]
+      : []),
+  ];
+  const [selected, setSelected] = useState(0);
+  const [newLabel, setNewLabel] = useState(row.label);
+  const [reason, setReason] = useState("");
+  const op = operations[selected] ?? operations[0];
+
+  function run(close: () => void) {
+    if (!op) return;
+    startTransition(async () => {
+      let response: TrendActionResult;
+      if (op.kind === "rename") {
+        response = await renameTrendTermAction({
+          termId: row.id,
+          expectedLabel: row.label,
+          label: newLabel,
+          reason,
+        });
+      } else if (op.kind === "visibility") {
+        response = await setTrendTermVisibilityAction({
+          termId: row.id,
+          expectedVisible: row.isVisible,
+          visible: op.visible,
+          reason,
+        });
+      } else {
+        const next = [...row.kindOrder];
+        const target = op.direction === "up" ? row.index - 1 : row.index + 1;
+        [next[row.index], next[target]] = [next[target] as number, next[row.index] as number];
+        response = await reorderTrendTermsAction({
+          kind: row.kind,
+          orderedIds: next,
+          expectedIds: row.kindOrder,
+          reason,
+        });
+      }
+      setResult(response);
+      if (response.ok) {
+        setReason("");
+        close();
+        router.refresh();
+      }
+    });
+  }
+
+  return (
+    <AdminDialog
+      triggerLabel="Değiştir"
+      title={`Terim: ${row.label}`}
+      description="Terimler silinmez, gizlenir. Gizlenen terim yeni atanamaz; mevcut atamalar korunur. Her değişiklik denetim kaydına yazılır."
+    >
+      {(close) => (
+        <form
+          className={styles.formGrid}
+          onSubmit={(event) => {
+            event.preventDefault();
+            run(close);
+          }}
+        >
+          <fieldset className={styles.formGrid}>
+            <legend className={styles.filterLabel}>İşlem</legend>
+            {operations.map((candidate, index) => (
+              <label key={label(candidate)}>
+                <span className={styles.row}>
+                  <input
+                    type="radio"
+                    name="islem"
+                    checked={index === selected}
+                    onChange={() => setSelected(index)}
+                  />
+                  {label(candidate)}
+                </span>
+              </label>
+            ))}
+          </fieldset>
+          {op?.kind === "rename" ? (
+            <label>
+              <span className={styles.filterLabel}>Yeni etiket (1–60 karakter)</span>
+              <input
+                name="label"
+                maxLength={60}
+                value={newLabel}
+                onChange={(event) => setNewLabel(event.target.value)}
+              />
+            </label>
+          ) : null}
+          <label htmlFor={reasonId}>
+            <span className={styles.filterLabel}>Gerekçe (zorunlu, 5–500 karakter)</span>
+            <textarea
+              id={reasonId}
+              name="reason"
+              className={styles.textArea}
+              style={{ minHeight: "6rem" }}
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              minLength={5}
+              maxLength={500}
+              required
+            />
+          </label>
+          <Failure result={result} />
+          <DialogActions>
+            <Button type="button" variant="secondary" onClick={close}>
+              Vazgeç
+            </Button>
+            <Button type="submit" variant="primary" disabled={pending || reason.trim().length < 5}>
+              {pending ? "Uygulanıyor…" : "Uygula"}
+            </Button>
+          </DialogActions>
+        </form>
+      )}
+    </AdminDialog>
+  );
+}
+
+/** Yeni terim: slug oluştururken seçilir ve değişmez; kategori ve temalar ortak slug alanını paylaşır. */
+export function TermCreateClient({ kind }: { kind: "category" | "theme" }) {
+  const router = useRouter();
+  const reasonId = useId();
+  const [pending, startTransition] = useTransition();
+  const [result, setResult] = useState<TrendActionResult | null>(null);
+  const [slug, setSlug] = useState("");
+  const [name, setName] = useState("");
+  const [reason, setReason] = useState("");
+  return (
+    <AdminDialog
+      triggerLabel={kind === "category" ? "Yeni kategori" : "Yeni tema"}
+      title={kind === "category" ? "Yeni kategori" : "Yeni tema"}
+      description="Sıranın sonuna eklenir. Slug değişmez (sayfa adresleri ve bağlantılar bozulmasın)."
+    >
+      {(close) => (
+        <form
+          className={styles.formGrid}
+          onSubmit={(event) => {
+            event.preventDefault();
+            startTransition(async () => {
+              const response = await createTrendTermAction({ kind, slug, label: name, reason });
+              setResult(response);
+              if (response.ok) {
+                setSlug("");
+                setName("");
+                setReason("");
+                close();
+                router.refresh();
+              }
+            });
+          }}
+        >
+          <label>
+            <span className={styles.filterLabel}>Etiket (1–60 karakter)</span>
+            <input
+              name="label"
+              required
+              maxLength={60}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </label>
+          <label>
+            <span className={styles.filterLabel}>Slug (küçük harf, rakam, tire)</span>
+            <input
+              name="slug"
+              required
+              maxLength={60}
+              autoCapitalize="none"
+              spellCheck={false}
+              value={slug}
+              onChange={(e) => setSlug(e.target.value.toLowerCase())}
+            />
+          </label>
+          <label htmlFor={reasonId}>
+            <span className={styles.filterLabel}>Gerekçe (zorunlu, 5–500 karakter)</span>
+            <textarea
+              id={reasonId}
+              name="reason"
+              className={styles.textArea}
+              style={{ minHeight: "6rem" }}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              minLength={5}
+              maxLength={500}
+              required
+            />
+          </label>
+          <Failure result={result} />
+          <DialogActions>
+            <Button type="button" variant="secondary" onClick={close}>
+              Vazgeç
+            </Button>
+            <Button type="submit" variant="primary" disabled={pending || reason.trim().length < 5}>
+              {pending ? "Oluşturuluyor…" : "Oluştur"}
+            </Button>
+          </DialogActions>
+        </form>
+      )}
+    </AdminDialog>
+  );
+}

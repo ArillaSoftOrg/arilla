@@ -17,6 +17,7 @@
  */
 import type { Database } from "@arilla/db";
 import { sql } from "drizzle-orm";
+import { auditTrendClassificationEquivalence } from "../trends/trend-term-equivalence.ts";
 import {
   projectLegacyCategory,
   SEASONAL_THEME_SLUG,
@@ -319,7 +320,7 @@ type LinkRow = {
   is_visible: boolean;
 };
 
-async function readLinks(tx: Tx, trendId: number): Promise<LinkRow[]> {
+export async function readLinks(tx: Tx, trendId: number): Promise<LinkRow[]> {
   const rows = await tx.execute<LinkRow>(sql`
     SELECT l.term_id, t.slug, l.role, l.kind, t.is_visible
       FROM trend_term_link l JOIN trend_term t ON t.id = l.term_id
@@ -329,7 +330,7 @@ async function readLinks(tx: Tx, trendId: number): Promise<LinkRow[]> {
   return rows.rows;
 }
 
-function shapeOf(links: readonly LinkRow[]): TrendClassification {
+export function shapeOf(links: readonly LinkRow[]): TrendClassification {
   return {
     primaryTermId: Number(links.find((l) => l.role === "primary")?.term_id ?? 0) || null,
     secondaryTermIds: links.filter((l) => l.role === "secondary").map((l) => Number(l.term_id)),
@@ -337,7 +338,7 @@ function shapeOf(links: readonly LinkRow[]): TrendClassification {
   };
 }
 
-const sameShape = (a: TrendClassification, b: TrendClassification) =>
+export const sameShape = (a: TrendClassification, b: TrendClassification) =>
   a.primaryTermId === b.primaryTermId &&
   sameList(a.secondaryTermIds, b.secondaryTermIds) &&
   sameList(a.themeTermIds, b.themeTermIds);
@@ -366,7 +367,7 @@ async function lockTrendRow(tx: Tx, id: number) {
   return rows.rows[0];
 }
 
-async function isOwned(tx: Tx, trendId: number): Promise<boolean> {
+export async function isOwned(tx: Tx, trendId: number): Promise<boolean> {
   const rows = await tx.execute(
     sql`SELECT 1 FROM trend_term_ownership WHERE trend_id = ${trendId}`,
   );
@@ -403,7 +404,7 @@ export type ClassificationResult =
   /** Yok, türü uyumsuz ya da gizli (ve zaten atanmamış) terimler. */
   | { status: "invalid_terms"; termIds: number[] };
 
-interface ApplyOutcome {
+export interface ApplyOutcome {
   status: "applied" | "unchanged" | "invalid_terms";
   termIds?: number[];
   legacyCategory?: string;
@@ -415,7 +416,7 @@ interface ApplyOutcome {
  * `trend` satırı çağıran tarafından KİLİTLENMİŞ olmalıdır. Sahiplik → ilişkiler → eski kolon sırası.
  * `force`: sahiplenilmemiş koleksiyonda şekil aynı olsa da sahiplenir (bilinçli boş liste dahil).
  */
-async function applyClassification(
+export async function applyClassificationInTx(
   tx: Tx,
   trendId: number,
   currentCategory: string,
@@ -467,6 +468,10 @@ async function applyClassification(
   // 1) sahiplik (ilişkilerden ÖNCE), 2) ilişkiler, 3) eski kolon.
   await tx.execute(
     sql`INSERT INTO trend_term_ownership (trend_id) VALUES (${trendId}) ON CONFLICT DO NOTHING`,
+  );
+  // Devralınan atamalar artık editörün: kaynak etiketi de öyle olsun (filtreler yanıltmasın).
+  await tx.execute(
+    sql`UPDATE trend_term_link SET source = 'editor' WHERE trend_id = ${trendId} AND source <> 'editor'`,
   );
   if (!sameShape(now, next)) {
     await tx.execute(sql`DELETE FROM trend_term_link WHERE trend_id = ${trendId}`);
@@ -525,7 +530,7 @@ export async function setTrendClassification(
     if (!trend) return { status: "not_found" };
     const current = shapeOf(await readLinks(tx, trendId));
     if (!sameShape(current, expected)) return { status: "conflict" };
-    const outcome = await applyClassification(tx, trendId, trend.category, next);
+    const outcome = await applyClassificationInTx(tx, trendId, trend.category, next);
     if (outcome.status === "unchanged") return { status: "unchanged" };
     if (outcome.status === "invalid_terms") {
       return { status: "invalid_terms", termIds: outcome.termIds ?? [] };
@@ -555,7 +560,7 @@ export async function applyClassificationOnCreate(
   next: TrendClassification,
 ): Promise<{ invalidTermIds: number[]; summary: Record<string, AuditValue> | null }> {
   // Ekleme eski-yazma eşlemesini tetikledi (sahipsiz); editör ilişkileri onu yerine geçirir.
-  const outcome = await applyClassification(tx, trendId, category, next);
+  const outcome = await applyClassificationInTx(tx, trendId, category, next);
   if (outcome.status === "invalid_terms") {
     return { invalidTermIds: outcome.termIds ?? [], summary: null };
   }
@@ -583,3 +588,60 @@ export async function projectCategoryForTerms(
 }
 
 export { parseClassification as parseTrendClassification };
+
+// --- Yönetim listesi ve denetim yüzeyi -----------------------------------------------------------
+
+export type ClassificationFilter = "primary" | "secondary_only" | "uncategorized";
+export type OwnershipFilter = "editor" | "migration";
+
+export interface TrendClassificationSummary {
+  trendId: number;
+  state: ClassificationFilter;
+  /** Editör devri alındı mı. Değilse atamalar geri doldurma/eski yazma kaynaklıdır. */
+  owned: boolean;
+  primaryLabel: string | null;
+  secondaryLabels: string[];
+  themeLabels: string[];
+}
+
+/** Her koleksiyonun sınıflandırma özeti (yönetim listesi ve filtreleri için). */
+export async function listTrendClassifications(
+  db: Database,
+  actor: AdminActor,
+): Promise<TrendClassificationSummary[]> {
+  assertCapability(actor, "trends.manage");
+  const result = await db.execute<{
+    trend_id: Num;
+    category_state: ClassificationFilter;
+    editor_owned: boolean;
+    primary_label: string | null;
+    secondary_labels: string[];
+    theme_labels: string[];
+  }>(sql`
+    SELECT c.trend_id, c.category_state, c.editor_owned,
+           (SELECT t.label FROM trend_term_link l JOIN trend_term t ON t.id = l.term_id
+             WHERE l.trend_id = c.trend_id AND l.role = 'primary') AS primary_label,
+           COALESCE(ARRAY(SELECT t.label FROM trend_term_link l JOIN trend_term t ON t.id = l.term_id
+                           WHERE l.trend_id = c.trend_id AND l.role = 'secondary'
+                           ORDER BY l.sort_order, l.term_id), '{}')::text[] AS secondary_labels,
+           COALESCE(ARRAY(SELECT t.label FROM trend_term_link l JOIN trend_term t ON t.id = l.term_id
+                           WHERE l.trend_id = c.trend_id AND l.role = 'member'
+                           ORDER BY l.sort_order, l.term_id), '{}')::text[] AS theme_labels
+      FROM trend_classification c
+     ORDER BY c.trend_id
+  `);
+  return result.rows.map((r) => ({
+    trendId: Number(r.trend_id),
+    state: r.category_state,
+    owned: r.editor_owned,
+    primaryLabel: r.primary_label,
+    secondaryLabels: r.secondary_labels,
+    themeLabels: r.theme_labels,
+  }));
+}
+
+/** Eşdeğerlik denetimi (salt okunur); yalnızca `trends.manage`. */
+export async function getTrendEquivalenceReport(db: Database, actor: AdminActor) {
+  assertCapability(actor, "trends.manage");
+  return auditTrendClassificationEquivalence(db);
+}

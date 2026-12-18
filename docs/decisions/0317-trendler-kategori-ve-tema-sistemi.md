@@ -213,3 +213,30 @@ modeli karşılaştırması).
 `trend-collections.integration` taze DB'de kırılıyordu; sebep boş katalog değil, testin ürünü KİMLİK numarasıyla
 aramasıydı (taze DB'de kimlik tek hane; arama ≥2 karakter ister). Test, teste özel başlık etiketiyle aramaya
 çevrildi; artık katalogdan bağımsız. Yeni F2 testleri kendi geçici DB'sini kurar ve katalog gerektirmez.
+
+## Yönetim paneli entegrasyonu (uygulandı) ve `dedupe_rank` değerlendirmesi
+
+**Yönetim:** `/yonetim/trendler` (ana/ikincil/tema sütunu; filtreler: ana kategorili, yalnız ikincil, kategorisiz;
+editör/migration kaynağı), `/yonetim/trendler/terimler` (oluşturma, etiket, gizleme, sıra, kullanım sayısı),
+`/yonetim/trendler/denetim` (eşdeğerlik denetimi, salt okunur). Koleksiyon formundaki eski kategori seçicisi
+kaldırıldı; kayıt `saveTrendEditor` ile ayrıntı + sınıflandırmayı TEK işlemde yazar (kilit, conflict,
+sahiplenme, iki denetim satırı; geçersiz terim ya da denetim hatasında hiçbiri yazılmaz). Eski yalnız-ayrıntı
+eylemi kaldırıldı ve `updateTrendDetails` sahipli koleksiyonda `category` değiştirmeyi reddeder: eski kolon
+yalnız ilişkilerden türetilen bir izdüşümdür. Sezonluk teması, tür kalıcıdan sezonluğa/kampanyaya GEÇERKEN
+düzenlenebilir öneri olarak eklenir; bilinçli kaldırılan tema yeniden eklenmez (sezonluk bir koleksiyonda
+Sezonluk yoksa form bunu bilinçli kaldırma sayar). Gizli terim yeni atanamaz, mevcut atama korunur ve "(gizli)"
+işaretiyle kaldırılabilir. Devralınan atamaların kaynağı `editor` olur.
+
+**`sort_order` ile `dedupe_rank` ayrımı (HENÜZ UYGULANMADI, onay bekliyor):** F3'te bir koleksiyon birden çok
+temadaysa yalnız bir şeritte görünür. Bugünkü sayfa Sezonluk şeridini önce çizer ama Öğrenci'yi önce seçer;
+`sort_order` çizim sırasıdır ve tekilleştirme önceliğini taşıyamaz (Sezonluk 10 < Öğrenci 20 olduğundan
+`sort_order`la tekilleştirmek çıktıyı değiştirir). Öğrenci önceliği KODA gömülmeyecek; veri olacak.
+Önerilen eklemeli şema (migration 0152, `-- kind: schema` + ayrı `-- kind: data` tohumu):
+`ALTER TABLE trend_term ADD COLUMN dedupe_rank INTEGER NOT NULL DEFAULT 100 CHECK (dedupe_rank >= 0)`;
+tohum: `ogrenci` = 10, diğerleri 100 (küçük değer önce). Tekilleştirme: `dedupe_rank`, eşitlikte `sort_order`,
+sonra `id`. Geçiş uyumluluğu: sütun varsayılanlıdır, eski kod okumaz (kural 14: önce ekle); `arilla_app` için
+`GRANT UPDATE (dedupe_rank)`; `verify-schema` yetki satırı; Drizzle + `schema.sql`; `trend_term`a yeni sütunu yazan
+tek yer terim oluşturma/düzenleme servisleridir (alanı yönetim ekranında "Tekilleştirme önceliği" olarak
+açmak ayrı küçük iş). Geri alma: sütun kullanılmadan kalır, veri kaybı yok. Reddedilen: `sort_order`ı ters
+çevirmek (her sıra değişikliği sayfa çıktısını bozar); türetilmiş özgüllük (üyelik sayısı; belirsiz ve
+kararsız). F3 testi: aynı veriyle eski ve yeni okuma çıktısı birebir.
