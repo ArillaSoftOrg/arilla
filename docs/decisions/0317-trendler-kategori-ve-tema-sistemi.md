@@ -315,3 +315,55 @@ denetimi aynı işlemde; `sort_order` değişmez.
 - **Test yalıtımı:** iki e2e dosyası kendi TAG'li koleksiyonlarını (bilerek sahipsiz/sapmalı fixture dahil)
   `afterAll` ile siler; aynı DB'de art arda koşunca denetim temiz kalır. İddialar değişmedi.
 
+## Dar kapsamlı doğrulama planı (tam staging disk nedeniyle yapılamıyor; PLAN, henüz uygulanmadı)
+
+**Durum (2026-12-18):** üretim DB'si 168,5 GiB; VPS'te boş 159 GiB; `pg-staging-verify` eşiği
+`2 × DB + 2 GiB` ≈ 339 GiB. Tam yedek geri yüklemesi yapılamaz; ek disk/VPS alınmaz, canlı veri silinmez,
+güvenlik sınırları gevşetilmez. Karar: gerçek Trendler verisiyle eşdeğerliği YEREL izole DB'de yeniden
+oynatarak doğrula (seçenek B). Tam staging'in YERİNE GEÇMEZ; kapsam farkı aşağıda.
+
+**Bağımlılık incelemesi (0149–0155):**
+- Tablolar: `trend_term`, `trend_term_link` (FK: `trend`, `trend_term` kind-bileşik), `trend_term_ownership`
+  (FK: `trend`); görünüm `trend_classification`; fonksiyonlar `trend_term_link_claim_ownership` (tetikleyici,
+  `current_user='arilla_app'`), `trend_term_sync_legacy`, `trend_term_legacy_desired`, `trend_term_sync_trigger`
+  (SECURITY DEFINER); `trend` üzerinde `trend_term_sync_ins/upd` tetikleyicileri; kolon yetkileri `arilla_app`.
+- Okunan dış tablolar: yalnız `trend` (0149 sahiplenme, 0150/0151 geri doldurma) ve `admin_audit_event`
+  (0153/0155 "editör dokundu mu" koruması). `trend_product`, `product`, katalog, `app_user` migration zincirine
+  GİRMEZ. `trend` başka tabloya FK vermez (kendi başına tam).
+- Roller: `arilla` (sahip) ve `arilla_app` yerelde bootstrap edilir; üretim rol adı ön kontrolle doğrulanır.
+
+**Minimum veri kapsamı:** yalnız `trend` satırlarının eski sınıflandırma alanları:
+`id, category, trend_type, status, featured, sort_order, active_from, active_until, created_at, updated_at`
+(+ `schema_migration` dosya adları). Eşdeğerlik yalnız `category`/`trend_type` ile ilişkilere bağlıdır.
+`slug`, `title`, `description`, `hero_image_url` ÇEKİLMEZ; yerelde yer tutucuyla (`trend-<id>`, `t<id>`, `d`)
+doldurulur. `trend_product`/katalog çekilmez. Kişisel veri ve sır yoktur (kullanıcı, oturum, e-posta,
+`admin_audit_event` içeriği çekilmez). Hacim: onlarca-yüzlerce satır (KB düzeyi).
+
+**Yeniden oynatma (yerel izole DB, ana DB'ye dokunmadan):**
+1. Üretim defterindeki dosya adları (`schema_migration`) okunur; beklenen: 0001–0148 (başka bir şey çıkarsa dur).
+2. İzole DB'de 0148'e kadar migrate (geçici paket kopyasında `migrations/0149+` çıkarılmış; depo değişmez),
+   `bootstrap-app-role` + `partitions`.
+3. `trend` satırları (aynı `id`'lerle, `OVERRIDING SYSTEM VALUE`) yer tutucu metinlerle yüklenir. Bu noktada
+   0149 tabloları YOKTUR: üretimdeki sıra birebir (önce veri, sonra 0149→0155).
+4. Tam `migrate` (0149–0155) + `verify-schema` + `trend-term-audit` (CLI): beklenti çıkış 0; tüm koleksiyonlar
+   `unowned`, sapma 0, ilişkiler 0151 geri doldurmasından.
+5. Ek kanıtlar: koleksiyon başına ilişki sayıları (kategori/tema dağılımı), her koleksiyonun eski `category`
+   ve `trend_type` değerinin ilişkilerden yeniden türetilmesi (audit zaten yapar), 0155 yeniden çalıştırma
+   güvenliği, sahiplenme: uygulama rolü yazısı sonrası sahiplik oluşur.
+6. İsteğe bağlı 2. aşama (yalnız gerekirse): sayfa çıktısı birebirliği için `trend_product` sayıları
+   (`trend_id, sort_order`) çekilip yerelde SAHTE ürünlerle eşlenir; ürün/katalog verisi yine çekilmez.
+
+**Üretim üzerindeki yük ve risk:** tek bir salt okunur `SELECT` (`trend`, yüzlerce satır; `AccessShareLock`,
+ms düzeyi) + `schema_migration` dosya adları. Oturum: `arilla_app` (en az yetki), `default_transaction_read_only=on`,
+`lock_timeout=1s`, `statement_timeout=5s`. Tablo kilidi yazmayı engellemez. Düşük trafik penceresi seçilir.
+Risk: yanlış rol/oturumla yazma → salt okunur oturum ve `arilla_app` yetkisi bunu engeller. Çıktı yalnız
+yerel dosyaya gider, günlüğe/sohbete yazılmaz.
+
+**Tam staging'e göre kapsam farkları (kapatılmayanlar):** gerçek tablo boyutlarında migration süresi ve kilit
+davranışı; `lock_timeout` altında gerçek eşzamanlı yük; üretim DB'sinin tam şema/izin/uzantı durumu (yalnız
+migration defteri ve kullanılan tablolar doğrulanır, tam `pg_dump --schema-only` karşılaştırması ayrıdır);
+`trend_product`/ürün ilişkili sayfa çıktısı (2. aşama dışında); `pg_amcheck`/yedek bütünlüğü; bölümleme ve
+indeks davranışı. Bu yüzden 0149–0155 üretime ALINMADAN önce şu ek önlemler korunur: migration'lar eklemeli
+(`kind:` başlıklı, `lock_timeout` 5 sn), `TRENDS_TERM_READ` kapalı, geri alma = bayrak kapalı kalır (eski kod
+yeni tablolara bakmaz).
+
