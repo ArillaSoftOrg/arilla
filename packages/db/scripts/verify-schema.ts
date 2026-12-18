@@ -179,6 +179,71 @@ await withClient(requireEnv("DATABASE_URL"), async (client) => {
       allowed: true,
       why: "90 gunluk saklama",
     },
+    {
+      statement: "DELETE FROM trend_term WHERE false",
+      allowed: false,
+      why: "terim silinmez, gizlenir (0149)",
+    },
+    {
+      statement: "UPDATE trend_term SET slug = slug WHERE false",
+      allowed: false,
+      why: "slug degismez (0149)",
+    },
+    {
+      statement: "UPDATE trend_term SET kind = kind WHERE false",
+      allowed: false,
+      why: "kind degismez (0149)",
+    },
+    {
+      statement: "UPDATE trend_term SET label = label WHERE false",
+      allowed: true,
+      why: "etiket duzenlenir (0149)",
+    },
+    {
+      statement: "UPDATE trend_term SET sort_order = sort_order WHERE false",
+      allowed: true,
+      why: "terim siralanir (0149)",
+    },
+    {
+      statement: "UPDATE trend_term SET is_visible = is_visible WHERE false",
+      allowed: true,
+      why: "terim gizlenir (0149)",
+    },
+    {
+      statement: "UPDATE trend_term_link SET trend_id = trend_id WHERE false",
+      allowed: false,
+      why: "iliski tasinmaz, silinip eklenir (0149)",
+    },
+    {
+      statement: "UPDATE trend_term_link SET term_id = term_id WHERE false",
+      allowed: false,
+      why: "iliski tasinmaz, silinip eklenir (0149)",
+    },
+    {
+      statement: "UPDATE trend_term_link SET kind = kind WHERE false",
+      allowed: false,
+      why: "kind terimle tutarli kalir (0149)",
+    },
+    {
+      statement: "UPDATE trend_term_link SET role = role WHERE false",
+      allowed: true,
+      why: "rol degisir (0149)",
+    },
+    {
+      statement: "DELETE FROM trend_term_link WHERE false",
+      allowed: true,
+      why: "editor iliskiyi kaldirir (0149)",
+    },
+    {
+      statement: "UPDATE trend_term_ownership SET trend_id = trend_id WHERE false",
+      allowed: false,
+      why: "sahiplik kalici (0149)",
+    },
+    {
+      statement: "DELETE FROM trend_term_ownership WHERE false",
+      allowed: false,
+      why: "sahiplik kalici (0149)",
+    },
   ];
   for (const { statement, allowed, why } of leastPrivilege) {
     try {
