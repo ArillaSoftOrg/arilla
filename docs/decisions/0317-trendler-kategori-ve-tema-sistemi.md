@@ -157,3 +157,59 @@ belirlenmeli (ör. çizim sırasının tersi ya da ayrı öncelik alanı); aksi 
 Alt kategori, kategoriye özel URL, kategori bazlı öne çıkarma, otomatik koleksiyon, AI uygunluk
 kontrolü, tema bazlı yayın penceresi, kapak/koleksiyon detay tasarımı, Keşfet ve kişiselleştirme.
 Süpermarket & Gıda için ek içerik koruması bu karara dahil değildir; mevcut kurallarla değerlendirilir.
+
+## F2: core servisleri, çift yazım, sahiplenme ve eşdeğerlik denetimi (uygulandı)
+
+Dosyalar: `packages/core/src/admin/trend-terms.ts` (yazma servisleri), `trends/trend-term-projection.ts`
+(saf türetme/doğrulama), `trends/trend-term-equivalence.ts` (salt okunur denetim). Arayüz, yönetim ekranları,
+curate ve okuma yolu DEĞİŞMEDİ; yeni servisleri henüz hiçbir ekran çağırmıyor.
+
+**Servisler (hepsi `trends.manage`, gerekçe zorunlu, denetim satırı aynı işlemde):** `listTrendTerms`,
+`createTrendTerm`, `renameTrendTerm`, `setTrendTermVisibility`, `reorderTrendTerms`,
+`getTrendClassification`, `setTrendClassification`; `createTrend` isteğe bağlı `classification` alır.
+Yeni denetim eylemleri: `trends.classify`, `trend_terms.create|update|visibility|reorder`; hedef türü `trend_term`.
+
+**Kurallar**
+- Sınıflandırma yazımı önce `trend` satırını `FOR UPDATE` ile kilitler; `expected` (ana, ikincil, tema) tutmazsa
+  `conflict`. Ana kategori isteğe bağlı; ikincil sayısında sınır yok; tema çoklu. Sıra `sort_order`.
+- **Sahiplenme açıkça yazılır** (`trend_term_ownership`, ilişkilerden ÖNCE): bilinçli boş liste de koleksiyonu
+  editörün yapar (ilişki değişmese bile); `unchanged` yalnız zaten sahipli ve aynı şekilde döner. Sahiplik
+  tetikleyicinin rol adına bağımlı değildir.
+- Eski `trend.category` her yazımda ilişkilerden **deterministik** türetilir: ana kategori
+  moda-aksesuar/guzellik-kisisel-bakim/ev-yasam ise eski karşılığı; değilse Öğrencilere Özel üyeliği varsa
+  `ogrenci`; değilse `genel`. `trend_type` ilişkilerden TÜRETİLMEZ (ayrı alan, mevcut düzenleme akışı).
+- Gizli terim yeni atanamaz; mevcut atama korunur. Terim silinmez. Sıra: türdeki TÜM terimlerin tam listesi,
+  tek `UPDATE`, 10'ar aralık; oluşturma ve sıralama tür başına advisory kilitle sıralanır.
+- `createTrend`: `classification` verilirse `details.category` YOK SAYILIR ve türetilen değer yazılır; verilmezse
+  eski yol (yalnız `category`, ilişkileri 0150 yansıtır). Geçersiz terim `TrendValidationError` ile atılır ve
+  işlem (satır, ilişkiler, sahiplik, denetim) tümüyle geri alınır.
+- Eski `updateTrendDetails` `category` değiştirirse sahipli koleksiyonda ilişkilere YAZILMAZ (sahiplik kuralı).
+
+**Temsil kaybı (eski model tek değerli, beş değerlidir; hata değil, belgelenmiş kayıp):**
+1. Ana kategori + Öğrencilere Özel teması birlikte → eski kolon yalnız ana kategoriyi taşır; Öğrenci üyeliği eski
+   uygulamada görünmez.
+2. Eski beş değer dışı ana kategori (ör. Teknoloji) → eski kolon `genel` (Öğrenci teması varsa `ogrenci`).
+3. İkincil kategoriler, Sezonluk/Öğrenci dışı temalar, terim sırası ve gizliliği → eski modelde yok.
+4. Sahipli koleksiyonda Sezonluk üyeliği `trend_type`tan bağımsız değişebilir (`trend_type` eski yerde kalır).
+
+**Eşdeğerlik denetimi** (`auditTrendClassificationEquivalence`, salt okunur) üç ayrı kova döner:
+`unowned` (sahiplenilmemiş; ilişkiler eski değerlerden türetilenle aynı olmalı, değilse GERÇEK sapma),
+`owned.drift` (`trend.category` ilişkilerden türetilenle aynı değil: GERÇEK sapma, ör. devirden sonra eski ekran
+yazdı), `owned.expectedLosses` (yukarıdaki kayıp kodları; sapma sayılmaz). `clean` = gerçek sapma yok.
+**F3 kapısı:** yalnız `clean` iken ve sayfa çıktısı birebir aynıysa.
+
+### F3 önerisi: tema bölüm sırası ve tekilleştirme önceliği
+
+Bugünkü çizim: Sezonluk şeridi Öğrenci şeridinden ÖNCE; tekilleştirmede ise Öğrenci (daha özel) önce seçilir.
+Tek `sort_order` iki işi birden yapamaz. Öneri: **iki ayrı kavram.** (a) Bölüm çizim sırası = `trend_term.sort_order`
+(editör düzenler, mevcut: Sezonluk 10, Öğrenci 20). (b) Tekilleştirme önceliği = bir koleksiyon birden çok
+temadaysa şeritte yalnız tek yerde görünür; öncelik **sabit kod kuralı**dır: önce `ogrenci`, sonra diğer temalar
+`sort_order`'a göre (bugünkü davranışın birebir korunması). Yeni şema alanı gerekmez; editör önceliği ancak
+gerçek bir ihtiyaç doğarsa `trend_term.dedupe_rank` (eklemeli) ile gelir. Üyelik her zaman tamdır; yalnız
+GÖSTERİM tekilleşir. F3 testi: aynı veriyle eski ve yeni okuma çıktısı birebir (eşdeğerlik denetimi + sayfa
+modeli karşılaştırması).
+
+### Test fixture notu (boş katalog)
+`trend-collections.integration` taze DB'de kırılıyordu; sebep boş katalog değil, testin ürünü KİMLİK numarasıyla
+aramasıydı (taze DB'de kimlik tek hane; arama ≥2 karakter ister). Test, teste özel başlık etiketiyle aramaya
+çevrildi; artık katalogdan bağımsız. Yeni F2 testleri kendi geçici DB'sini kurar ve katalog gerektirmez.

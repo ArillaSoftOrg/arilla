@@ -44,6 +44,22 @@ export * from "./session-policy.ts";
 export * from "./severity.ts";
 export * from "./traffic.ts";
 export * from "./trend-collections.ts";
+export {
+  type ClassificationResult,
+  createTrendTerm,
+  getTrendClassification,
+  listTrendTerms,
+  renameTrendTerm,
+  reorderTrendTerms,
+  setTrendClassification,
+  setTrendTermVisibility,
+  type TermCreateResult,
+  type TermEditResult,
+  type TermReorderResult,
+  type TrendClassification,
+  type TrendClassificationState,
+  type TrendTermRow,
+} from "./trend-terms.ts";
 export * from "./trends-admin.ts";
 export * from "./user-journey.ts";
 export * from "./users.ts";

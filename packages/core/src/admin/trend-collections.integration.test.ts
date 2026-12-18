@@ -261,11 +261,11 @@ describe("trend koleksiyonu yönetimi - entegrasyon (karar 0149)", () => {
   });
 
   it("ürün araması: katalog aramasıyla aynı (yalnız yayındaki), kartlarıyla", async () => {
-    const result = await searchTrendProducts(db, admin, { query: String(productIds[5]) });
+    const result = await searchTrendProducts(db, admin, { query: `Koleksiyon parfüm ${tag} 5` });
     expect(result.rows.map((r) => r.id)).toEqual([productIds[5]]);
     expect(result.rows[0]?.warnings).toContain("out_of_stock");
     expect(result.rows[0]?.showable).toBe(false);
-    const draft = await searchTrendProducts(db, admin, { query: String(productIds[6]) });
+    const draft = await searchTrendProducts(db, admin, { query: `Koleksiyon parfüm ${tag} 6` });
     expect(draft.rows).toEqual([]);
   });
 

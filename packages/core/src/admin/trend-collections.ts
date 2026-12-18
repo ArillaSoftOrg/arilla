@@ -30,6 +30,11 @@ import { STALE_OFFER_DAYS, STALE_PRICE_DAYS, searchProducts } from "./catalog.ts
 import { offerNotSeenSince } from "./offer-seen.ts";
 import { redactText } from "./redact.ts";
 import {
+  applyClassificationOnCreate,
+  parseTrendClassification,
+  projectCategoryForTerms,
+} from "./trend-terms.ts";
+import {
   TREND_REASON_MAX,
   TREND_REASON_MIN,
   type TrendStatus,
@@ -289,6 +294,13 @@ export async function createTrend(
     details: unknown;
     curation: unknown;
     featured?: unknown;
+    /**
+     * İsteğe bağlı (karar 0317, F2): verilirse çift yazım: ilişkiler + sahiplenme yazılır ve eski
+     * `category` ilişkilerden TÜRETİLİR (`details.category` yok sayılır). Verilmezse eski yol: yalnız
+     * `category` yazılır, ilişkileri 0150 tetikleyicisi yansıtır. Boş liste verilmesi bilinçlidir ve
+     * koleksiyonu editörün yapar.
+     */
+    classification?: unknown;
     reason: unknown;
   },
 ): Promise<TrendCreateResult> {
@@ -301,8 +313,15 @@ export async function createTrend(
   const featured = input.featured ?? false;
   if (typeof featured !== "boolean") throw new TrendValidationError("Geçersiz değer.");
   const reason = requireReason(input.reason);
+  const classification =
+    input.classification === undefined
+      ? null
+      : parseTrendClassification(input.classification, "Sınıflandırma");
 
   return db.transaction(async (tx) => {
+    if (classification) {
+      details.category = (await projectCategoryForTerms(tx, classification)).category;
+    }
     const inserted = await tx.execute<{ id: Num }>(sql`
       INSERT INTO trend (slug, title, description, category, trend_type, hero_image_url,
                          active_from, active_until, status, curation, featured, sort_order)
@@ -316,6 +335,20 @@ export async function createTrend(
     const row = inserted.rows[0];
     if (!row) return { status: "slug_taken" };
     const trendId = Number(row.id);
+    let classified: Record<string, AuditValue> | null = null;
+    if (classification) {
+      const applied = await applyClassificationOnCreate(
+        tx,
+        trendId,
+        details.category,
+        classification,
+      );
+      if (applied.invalidTermIds.length > 0) {
+        // Eklenen satır ve denetim yazımı işlemle birlikte geri alınır.
+        throw new TrendValidationError("Geçersiz, uyumsuz ya da gizli terim seçildi.");
+      }
+      classified = applied.summary;
+    }
     await recordAdminEvent(tx, {
       actor,
       action: "trends.create",
@@ -328,6 +361,7 @@ export async function createTrend(
         curation,
         featured,
         ...Object.fromEntries(DETAIL_KEYS.map((key) => [key, auditValue(details[key])])),
+        ...Object.fromEntries(Object.entries(classified ?? {}).map(([k, v]) => [`class_${k}`, v])),
       },
       reason,
     });

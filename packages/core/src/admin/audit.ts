@@ -116,6 +116,12 @@ export type AdminAction =
   | "trends.update"
   | "trends.curation"
   | "trends.products"
+  /** Karar 0317: koleksiyonun kategori/tema sınıflandırması ve terim yönetimi. */
+  | "trends.classify"
+  | "trend_terms.create"
+  | "trend_terms.update"
+  | "trend_terms.visibility"
+  | "trend_terms.reorder"
   /** Karar 0086: gelen kutusu triyajı; içerik, ad, e-posta yazılmaz. */
   | "messages.status_change"
   | "messages.priority_change"
@@ -178,6 +184,7 @@ export type AdminTargetType =
   | "capability"
   /** Karar 0086: `trend` satırı. */
   | "trend"
+  | "trend_term"
   /** Karar 0103: veri seti sürümü (`di_dataset_build`) ve dışa aktarım kaydı (`di_export`). */
   | "data_build"
   | "data_export"
@@ -204,6 +211,7 @@ export const AUDIT_TARGET_TYPES: readonly AdminTargetType[] = [
   "collection_run",
   "capability",
   "trend",
+  "trend_term",
   "data_build",
   "data_export",
   "tracking_link",

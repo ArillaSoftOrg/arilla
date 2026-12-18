@@ -505,11 +505,15 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
   {
     id: "trends",
     label: "Trend koleksiyonları",
-    tables: ["trend", "trend_product"],
+    tables: ["trend", "trend_product", "trend_term", "trend_term_link", "trend_term_ownership"],
     status: "visible",
     adminPaths: ["/yonetim/trendler"],
     // Karar 0086: durum, öne çıkarma, sıra yönetimde; ürün bağları curate işinde kalır.
-    gaps: [{ signal: "Yayın penceresi ve kapak görseli düzenleme", status: "data_no_ui" }],
+    gaps: [
+      { signal: "Yayın penceresi ve kapak görseli düzenleme", status: "data_no_ui" },
+      // Karar 0317: servisler F2'de var; yönetim ekranı sonraki aşamada.
+      { signal: "Kategori/tema terimleri ve koleksiyon sınıflandırması", status: "data_no_ui" },
+    ],
   },
   {
     id: "jobs",
@@ -799,6 +803,7 @@ export const AUDIT_TARGET_SUBSYSTEM: Readonly<Record<AdminTargetType, string>> =
   feedback: "inbox",
   chat_feedback: "chat_feedback",
   trend: "trends",
+  trend_term: "trends",
   early_access_counter: "early_access",
   collection_run: "merchants_ingest",
   collection_template: "merchants_ingest",
