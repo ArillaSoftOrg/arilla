@@ -75,6 +75,8 @@ export interface TrendTermRow {
   isVisible: boolean;
   /** Tekilleştirme önceliği (0152): küçük sayı = yüksek öncelik; yalnız temalarda anlamlı. */
   dedupeRank: number;
+  /** Tema açıklaması (0154); NULL = yok. Yalnız temalarda kullanılır. */
+  description: string | null;
   /** Bu terimle ilişkili koleksiyon sayısı (gizli olsa da). */
   trendCount: number;
 }
@@ -95,9 +97,10 @@ export async function listTrendTerms(
     sort_order: Num;
     is_visible: boolean;
     dedupe_rank: Num;
+    description: string | null;
     trend_count: Num;
   }>(sql`
-    SELECT t.id, t.kind, t.slug, t.label, t.sort_order, t.is_visible, t.dedupe_rank,
+    SELECT t.id, t.kind, t.slug, t.label, t.sort_order, t.is_visible, t.dedupe_rank, t.description,
            (SELECT count(*) FROM trend_term_link l WHERE l.term_id = t.id) AS trend_count
       FROM trend_term t
      WHERE (${kind}::text IS NULL OR t.kind = ${kind})
@@ -111,11 +114,29 @@ export async function listTrendTerms(
     sortOrder: Number(r.sort_order),
     isVisible: r.is_visible,
     dedupeRank: Number(r.dedupe_rank),
+    description: r.description,
     trendCount: Number(r.trend_count),
   }));
 }
 
 // --- Terim oluşturma / etiket / gizleme / sıra -----------------------------------------------------
+
+export const TERM_DESCRIPTION_MAX = 200;
+
+/**
+ * Açıklama girdisi: yok/boş → `null`; tek satıra indirilir (boşluk dizileri tek boşluk), kırpılır;
+ * en çok 200 karakter (veritabanı CHECK'iyle aynı sınır).
+ */
+export function normalizeDescription(value: unknown): string | null {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== "string") throw new TrendValidationError("Geçersiz açıklama.");
+  const text = value.replace(/\s+/g, " ").trim();
+  if (text === "") return null;
+  if ([...text].length > TERM_DESCRIPTION_MAX) {
+    throw new TrendValidationError(`Açıklama en çok ${TERM_DESCRIPTION_MAX} karakter olabilir.`);
+  }
+  return text;
+}
 
 export type TermCreateResult = { status: "created"; termId: number } | { status: "slug_taken" };
 
@@ -127,7 +148,13 @@ async function lockTermOrdering(tx: Tx, kind: TrendTermKind) {
 export async function createTrendTerm(
   db: Database,
   actor: AdminActor,
-  input: { kind: unknown; slug: unknown; label: unknown; reason: unknown },
+  input: {
+    kind: unknown;
+    slug: unknown;
+    label: unknown;
+    description?: unknown;
+    reason: unknown;
+  },
 ): Promise<TermCreateResult> {
   assertCapability(actor, "trends.manage");
   const kind = requireKind(input.kind);
@@ -137,13 +164,17 @@ export async function createTrendTerm(
   if (slugProblem) throw new TrendValidationError(slugProblem);
   const labelProblem = termLabelProblem(label);
   if (labelProblem) throw new TrendValidationError(labelProblem);
+  const description = normalizeDescription(input.description);
+  if (description !== null && kind !== "theme") {
+    throw new TrendValidationError("Açıklama yalnız temalarda kullanılır.");
+  }
   const reason = requireReason(input.reason);
 
   return db.transaction(async (tx) => {
     await lockTermOrdering(tx, kind);
     const inserted = await tx.execute<{ id: Num }>(sql`
-      INSERT INTO trend_term (kind, slug, label, sort_order)
-      SELECT ${kind}, ${slug}, ${label},
+      INSERT INTO trend_term (kind, slug, label, description, sort_order)
+      SELECT ${kind}, ${slug}, ${label}, ${description},
              COALESCE((SELECT max(sort_order) FROM trend_term WHERE kind = ${kind}), 0) + ${TERM_SORT_STEP}
       ON CONFLICT (slug) DO NOTHING
       RETURNING id
@@ -157,7 +188,7 @@ export async function createTrendTerm(
       targetType: "trend_term",
       targetId: termId,
       before: null,
-      after: { kind, slug, label },
+      after: { kind, slug, label, description },
       reason,
     });
     return { status: "created", termId };
@@ -290,6 +321,57 @@ export async function setTrendTermPriority(
       targetId: id,
       before: { slug: current.slug, dedupeRank: expectedRank },
       after: { dedupeRank: rank },
+      reason,
+    });
+    return { status: "updated" };
+  });
+}
+
+/**
+ * Tema açıklaması (karar 0317, 0154). YALNIZ temalar; boş/yok → NULL. `expectedDescription`
+ * (null = yoktu) bayatsa `conflict`. Denetim `trend_terms.description`, aynı işlemde.
+ */
+export async function setTrendTermDescription(
+  db: Database,
+  actor: AdminActor,
+  input: {
+    termId: unknown;
+    expectedDescription: unknown;
+    description: unknown;
+    reason: unknown;
+  },
+): Promise<TermEditResult> {
+  assertCapability(actor, "trends.manage");
+  const id = requireId(input.termId);
+  const next = normalizeDescription(input.description);
+  if (input.expectedDescription !== null && typeof input.expectedDescription !== "string") {
+    throw new TrendValidationError("Geçersiz değer.");
+  }
+  const expected = input.expectedDescription === "" ? null : input.expectedDescription;
+  const reason = requireReason(input.reason);
+  return db.transaction(async (tx) => {
+    const rows = await tx.execute<{
+      kind: TrendTermKind;
+      slug: string;
+      description: string | null;
+    }>(sql`SELECT kind, slug, description FROM trend_term WHERE id = ${id} FOR UPDATE`);
+    const current = rows.rows[0];
+    if (!current) return { status: "not_found" };
+    if (current.kind !== "theme") {
+      throw new TrendValidationError("Açıklama yalnız temalarda kullanılır.");
+    }
+    if ((current.description ?? null) !== expected) return { status: "conflict" };
+    if (current.description === next) return { status: "unchanged" };
+    await tx.execute(
+      sql`UPDATE trend_term SET description = ${next}, updated_at = now() WHERE id = ${id}`,
+    );
+    await recordAdminEvent(tx, {
+      actor,
+      action: "trend_terms.description",
+      targetType: "trend_term",
+      targetId: id,
+      before: { slug: current.slug, description: current.description },
+      after: { description: next },
       reason,
     });
     return { status: "updated" };

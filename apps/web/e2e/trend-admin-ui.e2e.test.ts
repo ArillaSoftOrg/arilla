@@ -625,7 +625,7 @@ describe.skipIf(skip)("yönetim: kategori ve tema ekranları (gerçek tarayıcı
       );
       await until(p, "document.querySelector('dialog[open]')");
       await p.evaluate(
-        `(() => { const r = [...document.querySelector("dialog[open]").querySelectorAll("input[type=radio]")]; r[r.length - 1].click(); })()`,
+        `(() => { const l = [...document.querySelector("dialog[open]").querySelectorAll("label")].find((x) => x.textContent.includes("Tekilleştirme önceliğini değiştir")); (l.querySelector("input") ?? l).click(); })()`,
       );
       await until(p, "document.querySelector('dialog[open] input[name=rank]')");
     };

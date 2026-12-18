@@ -2304,6 +2304,16 @@ ALTER TABLE trend_term
 GRANT UPDATE (dedupe_rank) ON trend_term TO arilla_app;
 -- 0153 (karar 0317): başlangıç verisi ogrenci=10 (VERI migration'ı): migrations/0153_trend_term_dedupe_rank_seed.sql.
 
+-- 0154 (karar 0317): tema açıklaması. Tam metin: migrations/0154_trend_term_description.sql.
+-- NULL = yok; boş metin saklanmaz (1–200 karakter, kırpılmış).
+ALTER TABLE trend_term
+    ADD COLUMN IF NOT EXISTS description TEXT
+        CONSTRAINT trend_term_description_check
+        CHECK (description IS NULL
+               OR (char_length(description) BETWEEN 1 AND 200 AND description = btrim(description)));
+GRANT UPDATE (description) ON trend_term TO arilla_app;
+-- 0155 (karar 0317): Sezonluk/Öğrenci açıklamaları (VERİ migration'ı; editörü ezmez): migrations/0155_trend_term_description_seed.sql.
+
 -- 0057 (karar 0078): sohbet gorsel eki. Tam metin: migrations/0057_chat_attachment.sql.
 CREATE TABLE IF NOT EXISTS chat_attachment (
     id               UUID        PRIMARY KEY DEFAULT uuid_generate_v4(),

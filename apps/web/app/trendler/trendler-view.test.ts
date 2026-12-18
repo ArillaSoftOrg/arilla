@@ -161,3 +161,33 @@ describe("kapak seçimi", () => {
     expect(collage).toContain('data-tiles="4"');
   });
 });
+
+describe("tema açıklaması", () => {
+  const renderWith = (description: string | null) =>
+    renderToStaticMarkup(
+      createElement(TrendlerView, {
+        trends: TRENDS.map((item) => ({ ...item, classification: legacyClassification(item) })),
+        taxonomy: {
+          ...LEGACY_TAXONOMY,
+          themes: LEGACY_TAXONOMY.themes.map((t) => ({ ...t, description })),
+        },
+      }),
+    );
+
+  it("açıklama DB verisinden gelir (kodda sabit metin yok)", () => {
+    const html = renderWith("Veritabanından gelen metin.");
+    expect(html).toContain("Veritabanından gelen metin.");
+    expect(html).not.toContain("Mevsime ve döneme göre");
+  });
+
+  it("açıklama yoksa boş paragraf ya da yer tutucu çizilmez; başlık kalır", () => {
+    const html = renderWith(null);
+    expect(html).toContain('id="trend-tema-sezonluk"');
+    const section = html.slice(
+      html.indexOf('id="trend-tema-sezonluk"'),
+      html.indexOf('id="trend-tema-ogrenci"'),
+    );
+    // başlığın hemen ardından başlık bloğu kapanır: alt metin paragrafı yok
+    expect(section).toContain("Sezonluk</h2></div>");
+  });
+});

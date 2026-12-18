@@ -10,6 +10,8 @@ export interface PublicTrendTerm {
   sortOrder: number;
   /** Tekilleştirme önceliği (küçük = yüksek); yalnız temalarda anlamlı. */
   dedupeRank: number;
+  /** Tema açıklaması; yok = null (arayüz boş alan çizmez). Kategorilerde hep null. */
+  description: string | null;
 }
 
 /** Koleksiyonun görünür terimlerdeki üyeliği (slug). */
@@ -47,13 +49,37 @@ export function isTrendTermReadEnabled(
  */
 export const LEGACY_TAXONOMY: PublicTrendTaxonomy = {
   categories: [
-    { slug: "moda-aksesuar", label: "Moda & Aksesuar", sortOrder: 10, dedupeRank: 100 },
-    { slug: "ev-yasam", label: "Ev & Yaşam", sortOrder: 30, dedupeRank: 100 },
-    { slug: "guzellik-kisisel-bakim", label: "Güzellik & Bakım", sortOrder: 40, dedupeRank: 100 },
+    {
+      slug: "moda-aksesuar",
+      label: "Moda & Aksesuar",
+      sortOrder: 10,
+      dedupeRank: 100,
+      description: null,
+    },
+    { slug: "ev-yasam", label: "Ev & Yaşam", sortOrder: 30, dedupeRank: 100, description: null },
+    {
+      slug: "guzellik-kisisel-bakim",
+      label: "Güzellik & Bakım",
+      sortOrder: 40,
+      dedupeRank: 100,
+      description: null,
+    },
   ],
   themes: [
-    { slug: "sezonluk", label: "Sezonluk", sortOrder: 10, dedupeRank: 100 },
-    { slug: "ogrenci", label: "Öğrenci", sortOrder: 20, dedupeRank: 10 },
+    {
+      slug: "sezonluk",
+      label: "Sezonluk",
+      sortOrder: 10,
+      dedupeRank: 100,
+      description: "Mevsime ve döneme göre seçilmiş koleksiyonlar.",
+    },
+    {
+      slug: "ogrenci",
+      label: "Öğrenci",
+      sortOrder: 20,
+      dedupeRank: 10,
+      description: "Kampüse, yurda ve yeni döneme hazırlık.",
+    },
   ],
 };
 

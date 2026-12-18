@@ -71,7 +71,6 @@ function ThemeSection({
   labels: Readonly<Record<string, string>>;
 }) {
   const headingId = `trend-tema-${theme.key}-baslik`;
-  const description = TREND_COPY.themeDescriptions[theme.key];
   return (
     <Section
       spacing="none"
@@ -83,7 +82,9 @@ function ThemeSection({
         <h2 id={headingId} className={styles.sectionTitle}>
           {theme.label}
         </h2>
-        {description ? <p className={styles.sectionDescription}>{description}</p> : null}
+        {theme.description ? (
+          <p className={styles.sectionDescription}>{theme.description}</p>
+        ) : null}
       </div>
       {/* biome-ignore lint/a11y/noRedundantRoles: list-style:none WebKit'te liste rolunu dusurur. */}
       <ul role="list" className={styles.themeRail} aria-labelledby={headingId}>

@@ -16,6 +16,8 @@ export interface TrendTabView {
 export interface TrendThemeView {
   key: string;
   label: string;
+  /** DB'den; yok = null (arayuz alt metin cizmez). */
+  description: string | null;
   trends: TrendSummary[];
 }
 
@@ -92,6 +94,7 @@ export function buildTrendsPageModel(
       themes.push({
         key: theme.slug,
         label: theme.label,
+        description: theme.description,
         trends: ordered.slice(0, THEME_CARD_LIMIT),
       });
     }

@@ -252,6 +252,7 @@ interface TermRow {
   label: string;
   sort_order: number;
   dedupe_rank: number;
+  description: string | null;
 }
 
 interface LinkRow {
@@ -278,7 +279,7 @@ async function loadTermClassification(
 ): Promise<{ taxonomy: PublicTrendTaxonomy; trends: TrendSummary[] }> {
   const termRows = (
     await db.execute(sql`
-      SELECT id, kind, slug, label, sort_order, dedupe_rank
+      SELECT id, kind, slug, label, sort_order, dedupe_rank, description
         FROM trend_term WHERE is_visible ORDER BY sort_order, id`)
   ).rows as unknown as TermRow[];
   const toTerm = (row: TermRow): PublicTrendTerm => ({
@@ -286,6 +287,7 @@ async function loadTermClassification(
     label: row.label,
     sortOrder: Number(row.sort_order),
     dedupeRank: Number(row.dedupe_rank),
+    description: row.kind === "theme" ? row.description : null,
   });
   const taxonomy: PublicTrendTaxonomy = {
     categories: termRows.filter((row) => row.kind === "category").map(toTerm),

@@ -56,6 +56,7 @@ export {
   renameTrendTerm,
   reorderTrendTerms,
   setTrendClassification,
+  setTrendTermDescription,
   setTrendTermPriority,
   setTrendTermVisibility,
   type TermCreateResult,

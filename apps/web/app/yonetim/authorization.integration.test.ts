@@ -946,6 +946,18 @@ const ACTIONS: ActionCase[] = [
   },
   {
     module: "trendler",
+    name: "setTrendTermDescriptionAction",
+    moderator: false,
+    call: async () =>
+      (await import("./trendler/actions.ts")).setTrendTermDescriptionAction({
+        termId: -1,
+        expectedDescription: null,
+        description: "yetki matrisi denemesi",
+        reason: "yetki matrisi denemesi",
+      }),
+  },
+  {
+    module: "trendler",
     name: "setTrendTermPriorityAction",
     moderator: false,
     call: async () =>

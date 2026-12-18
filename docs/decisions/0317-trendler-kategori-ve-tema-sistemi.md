@@ -276,3 +276,28 @@ denetimi aynı işlemde; `sort_order` değişmez.
 - **Açma kapısı (değişmedi):** staging'de 0149–0153 + `/yonetim/trendler/denetim` `clean`; ardından
   `TRENDS_TERM_READ=on`.
 
+## Tema açıklaması (0154, 0155) ve bilinçli kategorisiz koleksiyon teşhisi
+
+- **Şema (0154, eklemeli):** `trend_term.description TEXT NULL`, CHECK: yok ya da 1–200 karakter ve baş/sonda
+  boşluk yok. Boş metin saklanmaz; servis boşluk dizilerini tek boşluğa indirir, kırpar, boşu NULL yapar.
+  `arilla_app` yalnız `UPDATE (description)` alır; `verify-schema` satırı ve `schema.sql` güncel.
+- **Veri (0155):** Sezonluk ve Öğrenci'nin mevcut metinleri (`trend-copy.ts`) taşınır. Yeniden çalışma editörü
+  EZMEZ ve bilinçli kaldırmayı geri getirmez: yalnız açıklama NULL VE o terim için `trend_terms.description`
+  denetim kaydı YOKSA uygular (editör bir kez değiştirdiyse ya da kaldırdıysa kayıt vardır).
+- **Servis:** `setTrendTermDescription` (yalnız tema; `expectedDescription` ile conflict; gerekçe zorunlu;
+  `trend_terms.description` denetimi aynı işlemde; yetki `trends.manage`). `createTrendTerm` temada isteğe bağlı
+  açıklama alır (denetim `after`'ında); kategoride açıklama reddedilir.
+- **Yönetim:** yalnız temalarda "Açıklama" sütunu, oluşturma ve düzenleme diyaloğunda isteğe bağlı alan ve
+  karakter sayacı (n/200).
+- **Okuma:** `PublicTrendTerm.description` DB'den; `TREND_COPY.themeDescriptions` ve slug'a bağlı arama
+  kaldırıldı. Yoksa şeritte alt metin çizilmez. Bayrak kapalıyken eski taksonomi (`LEGACY_TAXONOMY`) aynı iki
+  metni taşır: eski davranış korunur.
+- **Teşhis (E2E "sapma var"):** bilinçli kategorisiz koleksiyon GEÇERLİDİR. Uygulama yolunda
+  (`setTrendClassification` boş küme) koleksiyon sahiplenilir, `category` `genel` olur ve denetim temiz kalır.
+  E2E'deki sapma HATALI FIXTURE'dendi: test sahip rolüyle ham `DELETE FROM trend_term_link` yaptı; sahiplenme
+  tetikleyicisi yalnız `arilla_app` yazımında çalıştığından koleksiyon sahipsiz kaldı ve `category = moda` iken
+  ilişkisi yoktu: denetim bunu doğru olarak `primary_mismatch` (sahipsiz sapma) saydı. Denetim mantığı, eski
+  kolon projeksiyonu ve sahiplenme tetikleyicisi doğru çalışıyor. Çekirdek testle sabitlendi (iki yol).
+  Ayrıca iki e2e dosyası aynı DB'de arka arkaya koşunca bu fixture diğer testin denetimini kirletir; dosyalar
+  ayrı DB'de koşturulur.
+

@@ -75,6 +75,12 @@ export default async function TrendTermsPage() {
                       numeric: true,
                       cell: (row: TrendTermRow) => row.dedupeRank,
                     },
+                    {
+                      key: "description",
+                      header: "Açıklama",
+                      cell: (row: TrendTermRow) =>
+                        row.description ?? <span className={styles.meta}>Yok</span>,
+                    },
                   ]
                 : []),
               {
@@ -94,6 +100,7 @@ export default async function TrendTermsPage() {
                       label: row.label,
                       isVisible: row.isVisible,
                       dedupeRank: row.dedupeRank,
+                      description: row.description,
                       kindOrder: section.rows.map((t) => t.id),
                       index: section.rows.indexOf(row),
                     }}

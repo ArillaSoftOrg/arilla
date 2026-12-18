@@ -20,11 +20,6 @@ export const TREND_COPY = {
   emptyAction: "Ana sayfaya dön",
   /** "Öne Çıkanlar" sekmesi ve genel akis; kategori/tema etiketleri DB'dendir (karar 0317). */
   featured: "Öne Çıkanlar",
-  /** Tema aciklamalari slug'a gore ARAYUZ metnidir (etiketler DB'den gelir); tanimsiz tema aciklamasiz. */
-  themeDescriptions: {
-    sezonluk: "Mevsime ve döneme göre seçilmiş koleksiyonlar.",
-    ogrenci: "Kampüse, yurda ve yeni döneme hazırlık.",
-  } as Readonly<Record<string, string>>,
   all: "Tüm koleksiyonlar",
   /** Sekme satirindaki belirgin erisim baglantisi ve acilir bolumun eylemi. */
   allLink: "Tüm koleksiyonlar",

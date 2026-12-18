@@ -12,6 +12,7 @@ import {
   setTrendFeatured,
   setTrendProducts,
   setTrendStatus,
+  setTrendTermDescription,
   setTrendTermPriority,
   setTrendTermVisibility,
   type TrendProductsResult,
@@ -322,6 +323,7 @@ export async function createTrendTermAction(input: {
   kind: string;
   slug: string;
   label: string;
+  description?: string;
   reason: string;
 }): Promise<TrendActionResult> {
   const { actor, fresh, reauthHref } = await requireFreshCapability("trends.manage");
@@ -332,6 +334,7 @@ export async function createTrendTermAction(input: {
         kind: input?.kind,
         slug: input?.slug,
         label: input?.label,
+        description: input?.description,
         reason: input?.reason,
       }),
     );
@@ -376,6 +379,28 @@ export async function setTrendTermVisibilityAction(input: {
         termId: input?.termId,
         expectedVisible: input?.expectedVisible,
         visible: input?.visible,
+        reason: input?.reason,
+      }),
+    );
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function setTrendTermDescriptionAction(input: {
+  termId: number;
+  expectedDescription: string | null;
+  description: string;
+  reason: string;
+}): Promise<TrendActionResult> {
+  const { actor, fresh, reauthHref } = await requireFreshCapability("trends.manage");
+  if (!fresh) return { ok: false, message: STALE, reauthHref };
+  try {
+    return termDone(
+      await setTrendTermDescription(getDatabase(), actor, {
+        termId: input?.termId,
+        expectedDescription: input?.expectedDescription,
+        description: input?.description,
         reason: input?.reason,
       }),
     );

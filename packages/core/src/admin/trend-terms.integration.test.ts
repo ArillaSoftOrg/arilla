@@ -21,6 +21,7 @@ import {
   renameTrendTerm,
   reorderTrendTerms,
   setTrendClassification,
+  setTrendTermDescription,
   setTrendTermPriority,
   setTrendTermVisibility,
 } from "./trend-terms.ts";
@@ -1183,5 +1184,178 @@ describe("tema tekilleştirme önceliği (dedupe_rank, 0152/0153)", () => {
       );
       expect(priv.rows[0]).toEqual({ rank_upd: true, slug_upd: false, kind_upd: false });
     });
+  });
+});
+
+describe("tema açıklaması (description, 0154/0155)", () => {
+  const descOf = async (slug: string) =>
+    (
+      await q<{ d: string | null }>("SELECT description d FROM trend_term WHERE slug = $1", [slug])
+    )[0]?.d ?? null;
+  const migration = (name: string) =>
+    readFileSync(join(import.meta.dirname, `../../../db/migrations/${name}`), "utf8");
+  const set = (termId: number, expectedDescription: unknown, description: unknown, actor = admin) =>
+    setTrendTermDescription(db, actor, {
+      termId,
+      expectedDescription,
+      description,
+      reason: REASON,
+    });
+
+  it("başlangıç verisi: Sezonluk ve Öğrenci açıklamaları aktarıldı; diğer terimler açıklamasız", async () => {
+    expect(await descOf("sezonluk")).toBe("Mevsime ve döneme göre seçilmiş koleksiyonlar.");
+    expect(await descOf("ogrenci")).toBe("Kampüse, yurda ve yeni döneme hazırlık.");
+    const others = await q<{ n: string }>(
+      "SELECT count(*) n FROM trend_term WHERE description IS NOT NULL AND slug NOT IN ('sezonluk','ogrenci')",
+    );
+    expect(others[0]?.n).toBe("0");
+    const themes = await listTrendTerms(db, admin, { kind: "theme" });
+    expect(themes.find((t) => t.slug === "ogrenci")?.description).toBe(
+      "Kampüse, yurda ve yeni döneme hazırlık.",
+    );
+  });
+
+  it("0154/0155 tekrar çalışır; editörün değişikliğini ezmez, bilinçli kaldırmayı geri getirmez", async () => {
+    const t = await termId("ogrenci");
+    expect(await set(t, "Kampüse, yurda ve yeni döneme hazırlık.", "  Yeni   açıklama  ")).toEqual({
+      status: "updated",
+    });
+    expect(await descOf("ogrenci")).toBe("Yeni açıklama"); // kırpıldı, tek satıra indi
+    await withOwnerClient(async (c) => {
+      await c.query(migration("0154_trend_term_description.sql"));
+      await c.query(migration("0155_trend_term_description_seed.sql"));
+    });
+    expect(await descOf("ogrenci")).toBe("Yeni açıklama");
+    // bilinçli kaldırma: NULL + denetim kaydı var → tohum geri getirmez
+    expect(await set(t, "Yeni açıklama", "   ")).toEqual({ status: "updated" });
+    expect(await descOf("ogrenci")).toBeNull();
+    await withOwnerClient((c) => c.query(migration("0155_trend_term_description_seed.sql")));
+    expect(await descOf("ogrenci")).toBeNull();
+    // ilk kurulum (denetim kaydı yok, NULL) → tohum uygulanır
+    await q(
+      "DELETE FROM admin_audit_event WHERE action = 'trend_terms.description' AND target_id = $1",
+      [String(t)],
+    );
+    await withOwnerClient((c) => c.query(migration("0155_trend_term_description_seed.sql")));
+    expect(await descOf("ogrenci")).toBe("Kampüse, yurda ve yeni döneme hazırlık.");
+  });
+
+  it("servis: boş → NULL, aynı/bayat/yok/kategori/geçersiz/yetki, denetim satırı", async () => {
+    const t = await termId("sezonluk");
+    const current = await descOf("sezonluk");
+    expect(await set(t, current, current)).toEqual({ status: "unchanged" });
+    expect(await set(t, "bayat", "x")).toEqual({ status: "conflict" });
+    expect(await set(9_999_999, null, "x")).toEqual({ status: "not_found" });
+    await expect(set(await termId("ev-yasam"), null, "x")).rejects.toThrow();
+    await expect(set(t, current, "a".repeat(201))).rejects.toThrow();
+    await expect(set(t, current, 5)).rejects.toThrow();
+    await expect(set(t, current, "x", plain)).rejects.toThrow();
+    expect(await set(t, current, "")).toEqual({ status: "updated" });
+    expect(await descOf("sezonluk")).toBeNull();
+    expect(await set(t, "", "a".repeat(200))).toEqual({ status: "updated" }); // "" beklenen = yoktu
+    expect(await descOf("sezonluk")).toBe("a".repeat(200));
+    const log = (await audits("trend_term", t)).at(-1);
+    expect(log).toMatchObject({
+      action: "trend_terms.description",
+      before: { description: null },
+      after: { description: "a".repeat(200) },
+      reason: REASON,
+    });
+    await set(t, "a".repeat(200), current);
+  });
+
+  it("oluşturma: tema açıklamayla oluşturulur (denetimde); kategori açıklama kabul etmez; boş → NULL", async () => {
+    const slug = `desc-${process.pid}-th`;
+    const r = await createTrendTerm(db, admin, {
+      kind: "theme",
+      slug,
+      label: "Açıklamalı",
+      description: "  Kısa metin ",
+      reason: REASON,
+    });
+    expect(r.status).toBe("created");
+    expect(await descOf(slug)).toBe("Kısa metin");
+    const blank = await createTrendTerm(db, admin, {
+      kind: "theme",
+      slug: `${slug}2`,
+      label: "Boş",
+      description: "   ",
+      reason: REASON,
+    });
+    expect(blank.status).toBe("created");
+    expect(await descOf(`${slug}2`)).toBeNull();
+    await expect(
+      createTrendTerm(db, admin, {
+        kind: "category",
+        slug: `${slug}3`,
+        label: "K",
+        description: "x",
+        reason: REASON,
+      }),
+    ).rejects.toThrow();
+    await expect(
+      createTrendTerm(db, admin, {
+        kind: "theme",
+        slug: `${slug}4`,
+        label: "U",
+        description: "a".repeat(201),
+        reason: REASON,
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("denetim yazılamazsa açıklama geri alınır; eşzamanlı iki düzenleme: biri yazar, diğeri conflict", async () => {
+    const t = await termId("ogrenci");
+    const before = await descOf("ogrenci");
+    await expect(set(t, before, "geri alinmali", ghost)).rejects.toThrow();
+    expect(await descOf("ogrenci")).toBe(before);
+    const [a, b] = await Promise.all([set(t, before, "A"), set(t, before, "B")]);
+    expect([a.status, b.status].sort()).toEqual(["conflict", "updated"]);
+    await set(t, await descOf("ogrenci"), before);
+  });
+
+  it("veritabanı: CHECK boş/kırpılmamış/201 karakteri reddeder; arilla_app yalnız description'ı güncelleyebilir", async () => {
+    await withOwnerClient(async (c) => {
+      for (const bad of ["", " x", "x ", "a".repeat(201)]) {
+        await c.query("BEGIN");
+        let code: string | undefined;
+        try {
+          await c.query("UPDATE trend_term SET description = $1 WHERE slug = 'sezonluk'", [bad]);
+        } catch (error) {
+          code = (error as { code?: string }).code;
+        }
+        await c.query("ROLLBACK");
+        expect(code).toBe("23514");
+      }
+      const priv = await c.query(
+        `SELECT has_column_privilege('arilla_app','trend_term','description','UPDATE') AS d,
+                has_column_privilege('arilla_app','trend_term','slug','UPDATE') AS s`,
+      );
+      expect(priv.rows[0]).toEqual({ d: true, s: false });
+    });
+  });
+});
+
+describe("bilinçli kategorisiz koleksiyon ve eşdeğerlik denetimi (teşhis)", () => {
+  it("uygulama yolu: sınıflandırmayı boşaltmak sahiplenir, category genel olur; sapma DEĞİL", async () => {
+    const id = await mk("moda"); // eski sütundan primary moda-aksesuar
+    expect((await shape(id)).primary).toBe("moda-aksesuar");
+    expect(await classify(id, await currentShape(id), empty)).toMatchObject({ status: "updated" });
+    expect(await owned(id)).toBe(true);
+    expect(await category(id)).toBe("genel");
+    const report = await auditTrendClassificationEquivalence(db);
+    expect(report.owned.drift.map((d) => d.trendId)).not.toContain(id);
+    expect(report.unowned.drift.map((d) => d.trendId)).not.toContain(id);
+  });
+
+  it("fixture yolu: ham SQL ile ilişkileri silmek sahiplenmez (tetikleyici yalnız uygulama rolünde) → category=moda ile primary_mismatch", async () => {
+    const id = await mk("moda");
+    await q("DELETE FROM trend_term_link WHERE trend_id = $1", [id]); // sahip rolü: sahiplenme tetiklenmez
+    expect(await owned(id)).toBe(false);
+    const drift = (await auditTrendClassificationEquivalence(db)).unowned.drift.find(
+      (d) => d.trendId === id,
+    );
+    expect(drift?.codes).toEqual(["primary_mismatch"]);
+    expect(drift).toMatchObject({ legacyCategory: "moda", projectedCategory: "genel" });
   });
 });

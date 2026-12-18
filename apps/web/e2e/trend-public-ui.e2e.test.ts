@@ -365,6 +365,104 @@ describe.skipIf(!CHROME)("/trendler dinamik okuma (gerçek tarayıcı)", () => {
     expect(v.rails["trend-tema-sezonluk"]).toContain(`${TAG}-student`);
   });
 
+  it("tema açıklaması: yönetimden düzenle/kaldır herkese açık şeride yansır; sayaç, conflict, yoksa alan yok", async () => {
+    const SEZ = "#trend-tema-sezonluk h2 + p";
+    const pubText = async () => {
+      await pub.goto(`${BASE}/trendler`);
+      await until(pub, "document.querySelector('[role=tablist]')");
+      return pub.evaluate<string | null>(
+        `document.querySelector(${JSON.stringify(SEZ)})?.textContent ?? null`,
+      );
+    };
+    const descOf = async () =>
+      (
+        await q<{ d: string | null }>(
+          "SELECT description d FROM trend_term WHERE slug = 'sezonluk'",
+        )
+      )[0]?.d ?? null;
+    // 0155 verisi: açıklama DB'den geliyor
+    expect(await pubText()).toBe("Mevsime ve döneme göre seçilmiş koleksiyonlar.");
+    await page.goto(`${BASE}/yonetim/trendler/terimler`);
+    await until(page, "document.body.innerText.includes('Temalar')");
+    await hydrated(page);
+    expect(await page.evaluate<string>("document.body.innerText")).toContain("Açıklama");
+    await rowOp(page, "sezonluk", "Açıklamayı değiştir");
+    await until(page, "document.querySelector('dialog[open] textarea[name=description]')");
+    expect(
+      await page.evaluate<string>(
+        `document.querySelector("dialog[open] textarea[name=description]").value`,
+      ),
+    ).toBe("Mevsime ve döneme göre seçilmiş koleksiyonlar.");
+    expect(
+      await page.evaluate<string>(
+        `document.querySelector("dialog[open] [data-testid=description-counter]").textContent`,
+      ),
+    ).toMatch(/^46\/200/);
+    await setValue(page, "dialog[open] textarea[name=description]", "E2E tema açıklaması");
+    expect(
+      await page.evaluate<string>(
+        `document.querySelector("dialog[open] [data-testid=description-counter]").textContent`,
+      ),
+    ).toMatch(/^19\/200/);
+    await shot(page, "30-tema-aciklama-dialog");
+    await applyDialog(page);
+    expect(await descOf()).toBe("E2E tema açıklaması");
+    expect(await pubText()).toBe("E2E tema açıklaması");
+    // bayat: arada başkası değiştirdi → conflict, değer korunur
+    await page.goto(`${BASE}/yonetim/trendler/terimler`);
+    await until(page, "document.body.innerText.includes('Temalar')");
+    await hydrated(page);
+    await rowOp(page, "sezonluk", "Açıklamayı değiştir");
+    await setValue(page, "dialog[open] textarea[name=description]", "Çakışacak");
+    await setValue(page, "dialog[open] textarea[name=reason]", REASON);
+    await q("UPDATE trend_term SET description = 'Başkası yazdı' WHERE slug = 'sezonluk'");
+    await clickButton(page, "Uygula", `document.querySelector("dialog[open]")`);
+    await until(page, "document.querySelector('dialog[open] [role=alert]')");
+    expect(await descOf()).toBe("Başkası yazdı");
+    await page.evaluate(`document.querySelector("dialog[open]")?.close()`);
+    // kaldır: boş → NULL; herkese açık sayfada alt metin YOK (yer tutucu yok)
+    await page.goto(`${BASE}/yonetim/trendler/terimler`);
+    await until(page, "document.body.innerText.includes('Temalar')");
+    await hydrated(page);
+    await rowOp(page, "sezonluk", "Açıklamayı değiştir");
+    await setValue(page, "dialog[open] textarea[name=description]", "   ");
+    await applyDialog(page);
+    expect(await descOf()).toBeNull();
+    expect(await pubText()).toBeNull();
+    expect(await pub.evaluate<boolean>(`!!document.querySelector("#trend-tema-sezonluk h2")`)).toBe(
+      true,
+    );
+    await shot(pub, "31-tema-aciklamasiz");
+    // yeni tema oluşturma diyaloğunda açıklama + sayaç; kategoride alan yok
+    await page.goto(`${BASE}/yonetim/trendler/terimler`);
+    await until(page, "document.body.innerText.includes('Kategoriler')");
+    await hydrated(page);
+    await clickButton(page, "Yeni kategori");
+    await until(page, "document.querySelector('dialog[open]')");
+    expect(
+      await page.evaluate<boolean>(
+        `!!document.querySelector("dialog[open] textarea[name=description]")`,
+      ),
+    ).toBe(false);
+    await page.evaluate(`document.querySelector("dialog[open]")?.close()`);
+    await clickButton(page, "Yeni tema");
+    await until(page, "document.querySelector('dialog[open] textarea[name=description]')");
+    await setValue(page, "dialog[open] input[name=label]", `${TAG} Açıklamalı Tema`);
+    await setValue(page, "dialog[open] input[name=slug]", `${TAG}-aciklamali`);
+    await setValue(page, "dialog[open] textarea[name=description]", "Oluşturmada verilen açıklama");
+    await setValue(page, "dialog[open] textarea[name=reason]", REASON);
+    await clickButton(page, "Oluştur", `document.querySelector("dialog[open]")`);
+    await until(page, "!document.querySelector('dialog[open]')");
+    expect(
+      (
+        await q<{ d: string }>("SELECT description d FROM trend_term WHERE slug = $1", [
+          `${TAG}-aciklamali`,
+        ])
+      )[0]?.d,
+    ).toBe("Oluşturmada verilen açıklama");
+    await q("UPDATE trend_term SET description = NULL WHERE slug = 'sezonluk'");
+  }, 120_000);
+
   it("görsel/erişilebilirlik: 1440, 820, 390 px; açık/koyu; sekme kaydırma; klavye; yatay taşma yok", async () => {
     // ev-yasam gizlendi; sekme sayısı yine taşma için yeterli (12 sekme)
     const sizes: [number, number][] = [

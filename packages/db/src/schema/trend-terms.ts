@@ -38,6 +38,8 @@ export const trendTerm = pgTable(
     isVisible: boolean("is_visible").notNull().default(true),
     /** Tekilleştirme önceliği (0152): küçük sayı = yüksek öncelik; sort_order sayfa sırasıdır. */
     dedupeRank: integer("dedupe_rank").notNull().default(100),
+    /** Tema açıklaması (0154): NULL = yok; 1–200 karakter, kırpılmış. Yalnız temalarda kullanılır. */
+    description: text("description"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },

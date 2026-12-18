@@ -123,6 +123,7 @@ export type AdminAction =
   | "trend_terms.visibility"
   | "trend_terms.reorder"
   | "trend_terms.priority"
+  | "trend_terms.description"
   /** Karar 0086: gelen kutusu triyajı; içerik, ad, e-posta yazılmaz. */
   | "messages.status_change"
   | "messages.priority_change"

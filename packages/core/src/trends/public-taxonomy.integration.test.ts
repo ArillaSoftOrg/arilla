@@ -44,13 +44,21 @@ describe("/trendler okuma yolu: ilişkilerden okuma (karar 0317, F3)", () => {
     key: string,
     kind: "category" | "theme",
     order: number,
-    o: { rank?: number; visible?: boolean } = {},
+    o: { rank?: number; visible?: boolean; description?: string } = {},
   ) {
     await withOwnerClient(async (c) => {
       const r = await c.query(
-        `INSERT INTO trend_term (kind, slug, label, sort_order, dedupe_rank, is_visible)
-         VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-        [kind, `${PREFIX}-${key}`, `Etiket ${key}`, order, o.rank ?? 100, o.visible ?? true],
+        `INSERT INTO trend_term (kind, slug, label, sort_order, dedupe_rank, is_visible, description)
+         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+        [
+          kind,
+          `${PREFIX}-${key}`,
+          `Etiket ${key}`,
+          order,
+          o.rank ?? 100,
+          o.visible ?? true,
+          o.description ?? null,
+        ],
       );
       term[key] = Number(r.rows[0].id);
     });
@@ -95,7 +103,7 @@ describe("/trendler okuma yolu: ilişkilerden okuma (karar 0317, F3)", () => {
     await mkTerm("cat-a", "category", 9001);
     await mkTerm("cat-b", "category", 9002);
     await mkTerm("cat-hidden", "category", 9003, { visible: false });
-    await mkTerm("th-low", "theme", 9001, { rank: 100 });
+    await mkTerm("th-low", "theme", 9001, { rank: 100, description: "DB açıklaması." });
     await mkTerm("th-high", "theme", 9002, { rank: 5 });
     // Eski yazma yolu (tetikleyici ilişkileri doldurur): eşdeğerlik karşılaştırması için.
     await mkTrend("legacy-moda", { category: "moda", order: 9001 });
@@ -188,6 +196,20 @@ describe("/trendler okuma yolu: ilişkilerden okuma (karar 0317, F3)", () => {
     expect(off.trends.find((x) => x.slug === `${PREFIX}-orphan`)?.classification?.primary).toBe(
       "moda-aksesuar",
     );
+  });
+
+  it("tema açıklaması DB'den gelir (slug'a bağlı sabit metin yok); yoksa null; kategoride hep null; bayrak kapalı eski metin", async () => {
+    const on = await getPublicTrendsPage(db, new Date(), ON);
+    const bySlug = (slug: string) => on.taxonomy.themes.find((x) => x.slug === slug);
+    expect(bySlug(`${PREFIX}-th-low`)?.description).toBe("DB açıklaması.");
+    expect(bySlug(`${PREFIX}-th-high`)?.description).toBeNull();
+    expect(bySlug("sezonluk")?.description).toBe("Mevsime ve döneme göre seçilmiş koleksiyonlar."); // 0155 verisi
+    for (const category of on.taxonomy.categories) expect(category.description).toBeNull();
+    const off = await getPublicTrendsPage(db, new Date(), OFF);
+    expect(off.taxonomy.themes.map((x) => [x.slug, x.description])).toEqual([
+      ["sezonluk", "Mevsime ve döneme göre seçilmiş koleksiyonlar."],
+      ["ogrenci", "Kampüse, yurda ve yeni döneme hazırlık."],
+    ]);
   });
 
   it("sabit sorgu sayısı: trend sayısından bağımsız (N+1 yok)", async () => {

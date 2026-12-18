@@ -14,6 +14,7 @@ const term = (slug: string, label: string, sortOrder: number, dedupeRank = 100) 
   label,
   sortOrder,
   dedupeRank,
+  description: null,
 });
 
 /** Siralama bilerek slug sirasindan farkli: model sort_order'a uyar, adlara degil. */

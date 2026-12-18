@@ -9,6 +9,7 @@ import {
   createTrendTermAction,
   renameTrendTermAction,
   reorderTrendTermsAction,
+  setTrendTermDescriptionAction,
   setTrendTermPriorityAction,
   setTrendTermVisibilityAction,
   type TrendActionResult,
@@ -21,6 +22,8 @@ export interface TermRowControls {
   isVisible: boolean;
   /** Tekilleştirme önceliği (yalnız temalar için düzenlenir). */
   dedupeRank: number;
+  /** Tema açıklaması (yalnız temalar için düzenlenir); yok = null. */
+  description: string | null;
   /** Türdeki tüm terim kimlikleri, mevcut sırayla (gizliler dahil): sıra işlemi tam listeyi yazar. */
   kindOrder: number[];
   index: number;
@@ -30,11 +33,13 @@ type Operation =
   | { kind: "rename" }
   | { kind: "visibility"; visible: boolean }
   | { kind: "priority" }
+  | { kind: "description" }
   | { kind: "move"; direction: "up" | "down" };
 
 function label(op: Operation): string {
   if (op.kind === "rename") return "Etiketi değiştir";
   if (op.kind === "priority") return "Tekilleştirme önceliğini değiştir";
+  if (op.kind === "description") return "Açıklamayı değiştir";
   if (op.kind === "visibility") return op.visible ? "Göster" : "Gizle (atamalar korunur)";
   return op.direction === "up" ? "Sırada yukarı taşı" : "Sırada aşağı taşı";
 }
@@ -65,11 +70,14 @@ export function TermActionsClient({ row }: { row: TermRowControls }) {
     ...(row.index < row.kindOrder.length - 1
       ? [{ kind: "move" as const, direction: "down" as const }]
       : []),
-    ...(row.kind === "theme" ? [{ kind: "priority" as const }] : []),
+    ...(row.kind === "theme"
+      ? [{ kind: "priority" as const }, { kind: "description" as const }]
+      : []),
   ];
   const [selected, setSelected] = useState(0);
   const [newLabel, setNewLabel] = useState(row.label);
   const [newRank, setNewRank] = useState(String(row.dedupeRank));
+  const [newDescription, setNewDescription] = useState(row.description ?? "");
   const [reason, setReason] = useState("");
   const op = operations[selected] ?? operations[0];
 
@@ -82,6 +90,13 @@ export function TermActionsClient({ row }: { row: TermRowControls }) {
           termId: row.id,
           expectedLabel: row.label,
           label: newLabel,
+          reason,
+        });
+      } else if (op.kind === "description") {
+        response = await setTrendTermDescriptionAction({
+          termId: row.id,
+          expectedDescription: row.description,
+          description: newDescription,
           reason,
         });
       } else if (op.kind === "priority") {
@@ -159,6 +174,9 @@ export function TermActionsClient({ row }: { row: TermRowControls }) {
               />
             </label>
           ) : null}
+          {op?.kind === "description" ? (
+            <DescriptionField value={newDescription} onChange={setNewDescription} />
+          ) : null}
           {op?.kind === "priority" ? (
             <label>
               <span className={styles.filterLabel}>Tekilleştirme önceliği (0–9999)</span>
@@ -208,6 +226,30 @@ export function TermActionsClient({ row }: { row: TermRowControls }) {
 }
 
 /** Yeni terim: slug oluştururken seçilir ve değişmez; kategori ve temalar ortak slug alanını paylaşır. */
+const DESCRIPTION_MAX = 200;
+
+/** Tema açıklaması: isteğe bağlı, en çok 200 karakter, karakter sayacı. Boş = açıklama yok. */
+function DescriptionField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const counterId = useId();
+  return (
+    <label>
+      <span className={styles.filterLabel}>Açıklama (isteğe bağlı, en çok 200 karakter)</span>
+      <textarea
+        name="description"
+        className={styles.textArea}
+        style={{ minHeight: "5rem" }}
+        maxLength={DESCRIPTION_MAX}
+        aria-describedby={counterId}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      <span id={counterId} className={styles.meta} data-testid="description-counter">
+        {[...value].length}/{DESCRIPTION_MAX}. Boş bırakılırsa tema şeridinde açıklama gösterilmez.
+      </span>
+    </label>
+  );
+}
+
 export function TermCreateClient({ kind }: { kind: "category" | "theme" }) {
   const router = useRouter();
   const reasonId = useId();
@@ -215,6 +257,7 @@ export function TermCreateClient({ kind }: { kind: "category" | "theme" }) {
   const [result, setResult] = useState<TrendActionResult | null>(null);
   const [slug, setSlug] = useState("");
   const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
   const [reason, setReason] = useState("");
   return (
     <AdminDialog
@@ -228,11 +271,18 @@ export function TermCreateClient({ kind }: { kind: "category" | "theme" }) {
           onSubmit={(event) => {
             event.preventDefault();
             startTransition(async () => {
-              const response = await createTrendTermAction({ kind, slug, label: name, reason });
+              const response = await createTrendTermAction({
+                kind,
+                slug,
+                label: name,
+                description: kind === "theme" ? description : undefined,
+                reason,
+              });
               setResult(response);
               if (response.ok) {
                 setSlug("");
                 setName("");
+                setDescription("");
                 setReason("");
                 close();
                 router.refresh();
@@ -262,6 +312,9 @@ export function TermCreateClient({ kind }: { kind: "category" | "theme" }) {
               onChange={(e) => setSlug(e.target.value.toLowerCase())}
             />
           </label>
+          {kind === "theme" ? (
+            <DescriptionField value={description} onChange={setDescription} />
+          ) : null}
           <label htmlFor={reasonId}>
             <span className={styles.filterLabel}>Gerekçe (zorunlu, 5–500 karakter)</span>
             <textarea
