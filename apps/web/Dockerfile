@@ -121,6 +121,9 @@ COPY --chown=node:node packages/db/package.json packages/db/tsconfig.json ./
 COPY --chown=node:node packages/db/src ./src
 COPY --chown=node:node packages/db/scripts ./scripts
 COPY --chown=node:node packages/db/migrations ./migrations
+# Esdegerlik dogrulamasi (scripts/trend-term-audit.ts, karar 0317/0148): cekirdegin SALT OKUNUR denetimi
+# tek kaynaktan, yalniz bu iki dosya (baska cekirdek kodu/bagimlilik imaja girmez).
+COPY --chown=node:node packages/core/src/trends/trend-term-equivalence.ts packages/core/src/trends/trend-term-projection.ts ./core-trends/
 COPY --from=migrate-deps --chown=node:node /app/node_modules /app/node_modules
 COPY --from=migrate-deps --chown=node:node /app/packages/db/node_modules ./node_modules
 USER node

@@ -1,87 +1,123 @@
-import type { TrendSummary } from "@arilla/core";
-import {
-  TREND_THEMES,
-  TREND_TOPICS,
-  type TrendThemeKey,
-  type TrendTopicKey,
-  trendThemes,
-  trendTopic,
-} from "./trend-taxonomy.ts";
+import { type PublicTrendTaxonomy, pickDedupeTheme, type TrendSummary } from "@arilla/core";
 
-/** Sekme anahtari: "Öne Çıkanlar" ya da bir konu (karar 0316). */
-export type TrendTabKey = "featured" | TrendTopicKey;
+/** Sekme anahtari: `featured` ("Öne Çıkanlar") ya da bir kategori slug'i (karar 0317). */
+export type TrendTabKey = string;
 
 /** Tema seridinde en cok kac kart; fazlasi "Tüm koleksiyonlar"dadir. */
 export const THEME_CARD_LIMIT = 4;
 
 export interface TrendTabView {
   key: TrendTabKey;
+  /** Kategori etiketi (DB); `featured` icin null (arayuz metni). */
+  label: string | null;
   trends: TrendSummary[];
 }
 
 export interface TrendThemeView {
-  key: TrendThemeKey;
+  key: string;
+  label: string;
+  /** DB'den; yok = null (arayuz alt metin cizmez). */
+  description: string | null;
   trends: TrendSummary[];
 }
 
 export interface TrendsPageModel {
-  /** Sira: Öne Çıkanlar, sonra konular `TREND_TOPICS` sirasinda. Bos sekme yok. */
+  /** Sira: Öne Çıkanlar, sonra gorunur kategoriler `sort_order` sirasinda. Bos sekme yok. */
   tabs: TrendTabView[];
-  /** Tema seritleri (Sezonluk, Öğrenci); bos tema yok, kart sayisi sinirli. */
+  /** Tema seritleri `sort_order` sirasinda; gizli/bos tema yok, kart sayisi sinirli. */
   themes: TrendThemeView[];
-  /** Hepsi, `sort_order` sirasinda: konusuz (genel) koleksiyonlar dahil hicbiri kaybolmaz. */
+  /** Hepsi, `sort_order` sirasinda: kategorisiz/temasiz koleksiyonlar dahil hicbiri kaybolmaz. */
   all: TrendSummary[];
+  /** Gorunur terim slug -> etiket (kart ust satiri icin). */
+  labels: Readonly<Record<string, string>>;
 }
 
 /**
- * `/trendler` modeli (karar 0316). Girdi sirasi (`sort_order`) her yerde korunur. Bir koleksiyon hem
- * "Öne Çıkanlar"da hem kendi konusunda hem temalarinda gorunebilir: sekmeler ayni anda gorunmez.
- * Konusu olmayan (genel, öğrenci) koleksiyonlar temalarda ve "Tüm koleksiyonlar"da erisilebilir.
+ * `/trendler` modeli (karar 0317; 0316 sunumu korunur). Girdi sirasi (`sort_order`) her yerde korunur;
+ * model terim ADI bilmez: sekmeler ve seritler taksonomiden gelir. Bir koleksiyon hem "Öne
+ * Çıkanlar"da hem kategorilerinde hem temasinda gorunebilir. Kategori sekmesinde ana kategori uyeleri
+ * ONCE, ikincil uyeler sonra (her grup kendi icinde girdi sirasinda). Kategorisiz ya da temasiz
+ * koleksiyon eski `category`ya dusmez; yalniz "Tüm koleksiyonlar"dadir.
  */
-export function buildTrendsPageModel(trends: readonly TrendSummary[]): TrendsPageModel {
+export function buildTrendsPageModel(
+  trends: readonly TrendSummary[],
+  taxonomy: PublicTrendTaxonomy,
+): TrendsPageModel {
   const tabs: TrendTabView[] = [];
   const featured = trends.filter((trend) => trend.featured);
-  if (featured.length > 0) tabs.push({ key: "featured", trends: featured });
-  for (const topic of TREND_TOPICS) {
-    const inTopic = trends.filter((trend) => trendTopic(trend) === topic);
-    if (inTopic.length > 0) tabs.push({ key: topic, trends: inTopic });
+  if (featured.length > 0) tabs.push({ key: "featured", label: null, trends: featured });
+  for (const category of taxonomy.categories) {
+    const primary = trends.filter((trend) => trend.classification?.primary === category.slug);
+    const secondary = trends.filter((trend) =>
+      trend.classification?.secondary.includes(category.slug),
+    );
+    const members = [...primary, ...secondary];
+    if (members.length > 0)
+      tabs.push({ key: category.slug, label: category.label, trends: members });
   }
 
-  // Gereksiz tekrar yok (karar 0316): ilk acik sekmede zaten gorunen koleksiyon temada tekrar
-  // edilmez; bir koleksiyon en fazla bir temada gorunur (daha ozel tema, `Öğrenci`, once secer).
+  // Gereksiz tekrar yok: ilk acik sekmede zaten gorunen koleksiyon temada tekrar edilmez; bir
+  // koleksiyon en fazla bir temada gorunur (`dedupe_rank`, sonra `sort_order`, sonra `id`).
   // Hicbiri kaybolmaz: hepsi "Tüm koleksiyonlar"dadir.
   const shown = new Set((tabs[0]?.trends ?? []).map((trend) => trend.id));
-  const themeOf = new Map<number, TrendThemeKey>();
-  for (const theme of [...TREND_THEMES].reverse()) {
-    for (const trend of trends) {
-      if (!shown.has(trend.id) && !themeOf.has(trend.id) && trendThemes(trend).includes(theme)) {
-        themeOf.set(trend.id, theme);
-      }
-    }
+  const themeBySlug = new Map(
+    taxonomy.themes.map((theme, index) => [theme.slug, { theme, index }]),
+  );
+  const themeOf = new Map<number, string>();
+  for (const trend of trends) {
+    if (shown.has(trend.id)) continue;
+    const candidates = (trend.classification?.themes ?? []).flatMap((slug) => {
+      const entry = themeBySlug.get(slug);
+      return entry
+        ? [
+            {
+              id: entry.index,
+              dedupeRank: entry.theme.dedupeRank,
+              sortOrder: entry.theme.sortOrder,
+              slug,
+            },
+          ]
+        : [];
+    });
+    const winner = pickDedupeTheme(candidates);
+    if (winner) themeOf.set(trend.id, winner.slug);
   }
   const themes: TrendThemeView[] = [];
-  for (const theme of TREND_THEMES) {
-    const inTheme = trends.filter((trend) => themeOf.get(trend.id) === theme);
+  for (const theme of taxonomy.themes) {
+    const inTheme = trends.filter((trend) => themeOf.get(trend.id) === theme.slug);
     // Sezonda olan (yayin penceresi icinde) koleksiyon one gelir; gerisi `sort_order` sirasinda.
     const ordered = [
       ...inTheme.filter((trend) => trend.activeNow),
       ...inTheme.filter((trend) => !trend.activeNow),
     ];
-    if (ordered.length > 0) themes.push({ key: theme, trends: ordered.slice(0, THEME_CARD_LIMIT) });
+    if (ordered.length > 0) {
+      themes.push({
+        key: theme.slug,
+        label: theme.label,
+        description: theme.description,
+        trends: ordered.slice(0, THEME_CARD_LIMIT),
+      });
+    }
   }
 
-  return { tabs, themes, all: [...trends] };
+  const labels: Record<string, string> = {};
+  for (const term of [...taxonomy.categories, ...taxonomy.themes]) labels[term.slug] = term.label;
+  return { tabs, themes, all: [...trends], labels };
 }
 
-/** Kartin ust satiri (konu ya da tema etiketi anahtari); bulundugu sekmenin kendisi tekrar yazilmaz. */
-export function trendEyebrowKey(
+/**
+ * Kartin ust satiri (etiket): ana kategori (bulundugu sekme degilse); yoksa ya da sekmenin kendisiyse
+ * bulundugu baglam disindaki ilk tema. Bulundugu sekme/serit tekrar yazilmaz.
+ */
+export function trendEyebrow(
   trend: TrendSummary,
-  context: TrendTabKey | TrendThemeKey | "all",
-): { kind: "topic"; key: TrendTopicKey } | { kind: "theme"; key: TrendThemeKey } | null {
-  const topic = trendTopic(trend);
-  if (topic && topic !== context) return { kind: "topic", key: topic };
-  const theme = trendThemes(trend).find((item) => item !== context);
-  return theme ? { kind: "theme", key: theme } : null;
+  context: string,
+  labels: Readonly<Record<string, string>>,
+): string | null {
+  const primary = trend.classification?.primary;
+  if (primary && primary !== context && labels[primary]) return labels[primary] ?? null;
+  const theme = trend.classification?.themes.find((slug) => slug !== context && labels[slug]);
+  return theme ? (labels[theme] ?? null) : null;
 }
 
 /** Dergi izgarasinda kartin yeri: ikili satirin genis/dar karti ya da uclu satirin karti. */

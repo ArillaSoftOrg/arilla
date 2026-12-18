@@ -1316,6 +1316,16 @@ form.filters,
   gap: var(--space-1);
 }
 
+/* Onay kutusu satırı: kutu etiketin SOLUNDA (alan etiketlerinin tersine); satır başına etiket sarar,
+   kutu daralmaz. Dokunma hedefi etiketin tamamıdır (`:has` kuralıyla aynı yükseklik). */
+.formGrid label.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--admin-control-height);
+  padding-inline-end: var(--space-3);
+}
+
 .textArea {
   box-sizing: border-box;
   width: 100%;

@@ -18,27 +18,8 @@ export const TREND_COPY = {
   emptyTitle: "Şu an gösterilecek trend yok",
   emptyDescription: "Trendler hazırlanırken ana sayfadan arama yapabilirsin.",
   emptyAction: "Ana sayfaya dön",
-  /** Sekme ve kesit adlari (karar 0316): "Öne Çıkanlar" + 9 konu; temalar; genel akis. */
+  /** "Öne Çıkanlar" sekmesi ve genel akis; kategori/tema etiketleri DB'dendir (karar 0317). */
   featured: "Öne Çıkanlar",
-  topics: {
-    "moda-aksesuar": "Moda & Aksesuar",
-    teknoloji: "Teknoloji",
-    "ev-yasam": "Ev & Yaşam",
-    "guzellik-bakim": "Güzellik & Bakım",
-    "spor-outdoor": "Spor & Outdoor",
-    "hobi-eglence": "Hobi & Eğlence",
-    "anne-bebek-cocuk": "Anne, Bebek & Çocuk",
-    "otomobil-aksesuar": "Otomobil & Aksesuar",
-    "evcil-hayvan": "Evcil Hayvan",
-  },
-  themes: {
-    sezonluk: "Sezonluk",
-    ogrenci: "Öğrenci",
-  },
-  themeDescriptions: {
-    sezonluk: "Mevsime ve döneme göre seçilmiş koleksiyonlar.",
-    ogrenci: "Kampüse, yurda ve yeni döneme hazırlık.",
-  },
   all: "Tüm koleksiyonlar",
   /** Sekme satirindaki belirgin erisim baglantisi ve acilir bolumun eylemi. */
   allLink: "Tüm koleksiyonlar",

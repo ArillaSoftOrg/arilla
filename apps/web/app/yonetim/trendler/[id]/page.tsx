@@ -1,4 +1,9 @@
-import { allowedTrendTransitions, getTrendEditor } from "@arilla/core";
+import {
+  allowedTrendTransitions,
+  getTrendClassification,
+  getTrendEditor,
+  listTrendTerms,
+} from "@arilla/core";
 import { getDatabase } from "@arilla/db";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -8,12 +13,12 @@ import { KeyValues, Notice, PageHeader, Panel, StatusBadge } from "../../admin-u
 import {
   formatDateOrDash,
   positiveInt,
-  trendCategoryLabel,
   trendCurationLabel,
   trendStatusLabel,
   trendTypeLabel,
 } from "../../format.ts";
 import { toCardView } from "../card-view.ts";
+import { SaveNoticeBoundary } from "../save-notice.tsx";
 import { TrendActionsClient } from "../trend-actions-client.tsx";
 import { TrendCurationClient } from "../trend-curation-client.tsx";
 import { TrendFormClient } from "../trend-form-client.tsx";
@@ -29,6 +34,12 @@ export default async function TrendDetailPage({ params }: { params: Promise<{ id
   if (!id) notFound();
   const editor = await getTrendEditor(getDatabase(), actor, id);
   if (!editor) notFound();
+  const [terms, classification] = await Promise.all([
+    listTrendTerms(getDatabase(), actor),
+    getTrendClassification(getDatabase(), actor, id),
+  ]);
+  if (!classification) notFound();
+  const labelOf = (termId: number) => terms.find((t) => t.id === termId)?.label ?? String(termId);
   const manual = editor.curation === "manual";
   const editable = manual && editor.status !== "archived";
   const products = editor.products.map(toCardView);
@@ -38,7 +49,7 @@ export default async function TrendDetailPage({ params }: { params: Promise<{ id
     <div className={styles.page}>
       <PageHeader
         title={editor.details.title}
-        description={`/trendler/${editor.slug} · ${trendCategoryLabel(editor.details.category)} · ${trendTypeLabel(editor.details.trendType)}`}
+        description={`/trendler/${editor.slug} · ${trendTypeLabel(editor.details.trendType)}`}
         actions={
           <span className={styles.row}>
             <Link href="/yonetim/trendler">Trendlere dön</Link>
@@ -68,6 +79,21 @@ export default async function TrendDetailPage({ params }: { params: Promise<{ id
               </StatusBadge>,
             ],
             ["Tür", trendCurationLabel(editor.curation)],
+            [
+              "Ana kategori",
+              classification.primaryTermId ? labelOf(classification.primaryTermId) : "Yok",
+            ],
+            [
+              "İkincil kategoriler",
+              classification.secondaryTermIds.map(labelOf).join(", ") || "Yok",
+            ],
+            ["Temalar", classification.themeTermIds.map(labelOf).join(", ") || "Yok"],
+            [
+              "Sınıflandırma kaynağı",
+              classification.owned
+                ? "Editör (elle yönetiliyor)"
+                : "Migration / eski yazma (henüz editör devralmadı)",
+            ],
             ["Öne çıkan", editor.featured ? "Evet" : "Hayır"],
             [
               "Gösterilebilir ürün",
@@ -124,17 +150,31 @@ export default async function TrendDetailPage({ params }: { params: Promise<{ id
       </Panel>
 
       <Panel id="ayrintilar" title="Ayrıntılar">
-        <TrendFormClient
-          key={JSON.stringify(editor.details)}
-          mode="edit"
-          trendId={editor.id}
-          slug={editor.slug}
-          initial={{
-            ...editor.details,
-            activeFrom: editor.details.activeFrom?.toISOString() ?? null,
-            activeUntil: editor.details.activeUntil?.toISOString() ?? null,
-          }}
-        />
+        <SaveNoticeBoundary>
+          <TrendFormClient
+            key={JSON.stringify([editor.details, classification])}
+            terms={terms.map((t) => ({
+              id: t.id,
+              kind: t.kind,
+              slug: t.slug,
+              label: t.label,
+              isVisible: t.isVisible,
+            }))}
+            initialClassification={{
+              primaryTermId: classification.primaryTermId,
+              secondaryTermIds: classification.secondaryTermIds,
+              themeTermIds: classification.themeTermIds,
+            }}
+            mode="edit"
+            trendId={editor.id}
+            slug={editor.slug}
+            initial={{
+              ...editor.details,
+              activeFrom: editor.details.activeFrom?.toISOString() ?? null,
+              activeUntil: editor.details.activeUntil?.toISOString() ?? null,
+            }}
+          />
+        </SaveNoticeBoundary>
       </Panel>
 
       <Notice title="Kapsam">

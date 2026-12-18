@@ -1,26 +1,53 @@
-import type { TrendSummary } from "@arilla/core";
+import type { PublicTrendTaxonomy, TrendSummary, TrendTermClassification } from "@arilla/core";
 import { describe, expect, it } from "vitest";
 import {
   buildTrendsPageModel,
   magazineLayout,
   THEME_CARD_LIMIT,
-  trendEyebrowKey,
+  trendEyebrow,
 } from "./trend-page-model.ts";
 import { isTrendSlug } from "./trend-slug.ts";
-import {
-  resolveLegacyTrendAnchor,
-  TREND_TOPICS,
-  trendThemes,
-  trendTopic,
-} from "./trend-taxonomy.ts";
+import { resolveLegacyTrendAnchor } from "./trend-taxonomy.ts";
 
-function trend(id: number, overrides: Partial<TrendSummary> = {}): TrendSummary {
+const term = (slug: string, label: string, sortOrder: number, dedupeRank = 100) => ({
+  slug,
+  label,
+  sortOrder,
+  dedupeRank,
+  description: null,
+});
+
+/** Siralama bilerek slug sirasindan farkli: model sort_order'a uyar, adlara degil. */
+const TAXONOMY: PublicTrendTaxonomy = {
+  categories: [
+    term("zeta-kategori", "Zeta", 10),
+    term("alfa-kategori", "Alfa", 20),
+    term("bos-kategori", "Boş", 30),
+  ],
+  themes: [term("tema-a", "Tema A", 10, 100), term("tema-b", "Tema B", 20, 10)],
+};
+const LABELS = {
+  "zeta-kategori": "Zeta",
+  "alfa-kategori": "Alfa",
+  "tema-a": "Tema A",
+  "tema-b": "Tema B",
+};
+
+function cls(overrides: Partial<TrendTermClassification> = {}): TrendTermClassification {
+  return { primary: null, secondary: [], themes: [], ...overrides };
+}
+
+function trend(
+  id: number,
+  classification: Partial<TrendTermClassification> = {},
+  o: Partial<TrendSummary> = {},
+): TrendSummary {
   return {
     id,
     slug: `t-${id}`,
     title: `Trend ${id}`,
     description: "Açıklama.",
-    category: "moda",
+    category: "genel", // okuma yolu bunu OKUMAZ
     trendType: "evergreen",
     featured: false,
     activeNow: false,
@@ -30,119 +57,124 @@ function trend(id: number, overrides: Partial<TrendSummary> = {}): TrendSummary 
     productCount: 12,
     startingPrice: null,
     thumbnails: [],
-    ...overrides,
+    classification: cls(classification),
+    ...o,
   };
 }
 
-describe("trend konu sistemi (karar 0316)", () => {
-  it("hedef 9 konu onaylanan sirada; gecis doneminde eski kategoriler konuya eslenir", () => {
-    expect(TREND_TOPICS).toEqual([
-      "moda-aksesuar",
-      "teknoloji",
-      "ev-yasam",
-      "guzellik-bakim",
-      "spor-outdoor",
-      "hobi-eglence",
-      "anne-bebek-cocuk",
-      "otomobil-aksesuar",
-      "evcil-hayvan",
-    ]);
-    expect(trendTopic({ category: "moda" })).toBe("moda-aksesuar");
-    expect(trendTopic({ category: "guzellik" })).toBe("guzellik-bakim");
-    expect(trendTopic({ category: "ev-yasam" })).toBe("ev-yasam");
-    // Öğrenci tema; genel kampanya zorunlu konu almaz.
-    expect(trendTopic({ category: "ogrenci" })).toBeNull();
-    expect(trendTopic({ category: "genel" })).toBeNull();
-  });
-
-  it("temalar: sezonluk = mevsimlik/kampanya, öğrenci = gecis doneminde category", () => {
-    expect(trendThemes({ category: "moda", trendType: "evergreen" })).toEqual([]);
-    expect(trendThemes({ category: "moda", trendType: "seasonal" })).toEqual(["sezonluk"]);
-    expect(trendThemes({ category: "genel", trendType: "campaign" })).toEqual(["sezonluk"]);
-    expect(trendThemes({ category: "ogrenci", trendType: "seasonal" })).toEqual([
-      "sezonluk",
-      "ogrenci",
-    ]);
-  });
-});
-
-describe("buildTrendsPageModel", () => {
-  it("sekmeler: once Öne Çıkanlar, sonra icerigi olan konular hedef sirada; bos konu yok", () => {
-    const model = buildTrendsPageModel([
-      trend(1, { category: "guzellik" }),
-      trend(2, { category: "ev-yasam", featured: true }),
-      trend(3, { category: "moda" }),
-    ]);
+describe("buildTrendsPageModel (dinamik taksonomi, karar 0317)", () => {
+  it("sekmeler: Öne Çıkanlar sonra gorunur kategoriler sort_order sirasinda; bos kategori yok", () => {
+    const model = buildTrendsPageModel(
+      [
+        trend(1, { primary: "alfa-kategori" }),
+        trend(2, { primary: "zeta-kategori" }, { featured: true }),
+      ],
+      TAXONOMY,
+    );
     expect(model.tabs.map((tab) => tab.key)).toEqual([
       "featured",
-      "moda-aksesuar",
-      "ev-yasam",
-      "guzellik-bakim",
+      "zeta-kategori",
+      "alfa-kategori",
     ]);
-    expect(model.tabs.map((tab) => tab.key)).not.toContain("teknoloji");
+    expect(model.tabs.map((tab) => tab.label)).toEqual([null, "Zeta", "Alfa"]);
   });
 
-  it("öne çıkan yoksa Öne Çıkanlar sekmesi cizilmez", () => {
-    const model = buildTrendsPageModel([trend(1)]);
-    expect(model.tabs.map((tab) => tab.key)).toEqual(["moda-aksesuar"]);
+  it("ana ve ikincil uyelik: ikincil kategori sekmesinde de gorunur; ana uyeler once", () => {
+    const model = buildTrendsPageModel(
+      [
+        trend(1, { primary: "alfa-kategori", secondary: ["zeta-kategori"] }),
+        trend(2, { primary: "zeta-kategori" }),
+        trend(3, { primary: "alfa-kategori", secondary: ["zeta-kategori"] }),
+        trend(4, { secondary: ["zeta-kategori"] }),
+      ],
+      TAXONOMY,
+    );
+    const zeta = model.tabs.find((tab) => tab.key === "zeta-kategori");
+    expect(zeta?.trends.map((t) => t.id)).toEqual([2, 1, 3, 4]); // ana: 2; ikincil: 1, 3, 4
+    expect(model.tabs.find((tab) => tab.key === "alfa-kategori")?.trends.map((t) => t.id)).toEqual([
+      1, 3,
+    ]);
   });
 
-  it("hicbir koleksiyon kaybolmaz: konusuz genel ve öğrenci koleksiyonlari Tüm koleksiyonlar'da", () => {
-    const trends = [
-      trend(1, { category: "genel", trendType: "campaign" }),
-      trend(2, { category: "ogrenci" }),
-      trend(3, { category: "moda" }),
-    ];
-    const model = buildTrendsPageModel(trends);
-    expect(model.all.map((t) => t.id)).toEqual([1, 2, 3]);
-    const inTabs = model.tabs.flatMap((tab) => tab.trends.map((t) => t.id));
-    expect(inTabs).toEqual([3]);
-    expect(model.themes.map((theme) => theme.key)).toEqual(["sezonluk", "ogrenci"]);
+  it("konusuz koleksiyon: eski category'ye dusmez, sekmede yok, Tüm koleksiyonlar'da var", () => {
+    const orphan = trend(1, {}, { category: "moda" });
+    const model = buildTrendsPageModel([orphan, trend(2, { primary: "alfa-kategori" })], TAXONOMY);
+    expect(model.tabs.flatMap((tab) => tab.trends.map((t) => t.id))).toEqual([2]);
+    expect(model.themes).toEqual([]);
+    expect(model.all.map((t) => t.id)).toEqual([1, 2]);
+  });
+
+  it("gizli (taksonomide olmayan) terimler ve bos temalar cizilmez", () => {
+    const model = buildTrendsPageModel(
+      [trend(1, { primary: "gizli-kategori", themes: ["gizli-tema"] })],
+      TAXONOMY,
+    );
+    expect(model.tabs).toEqual([]);
+    expect(model.themes).toEqual([]);
+    expect(model.all).toHaveLength(1);
+  });
+
+  it("tema bolum sirasi sort_order; tekilleştirme dedupe_rank (sayfa sirasindan bagimsiz)", () => {
+    const model = buildTrendsPageModel(
+      [
+        trend(1, { themes: ["tema-a", "tema-b"] }), // ikisinde de: dedupe_rank dusuk olan tema-b kazanir
+        trend(2, { themes: ["tema-a"] }),
+      ],
+      TAXONOMY,
+    );
+    expect(model.themes.map((t) => t.key)).toEqual(["tema-a", "tema-b"]); // sort_order
+    expect(model.themes.find((t) => t.key === "tema-a")?.trends.map((t) => t.id)).toEqual([2]);
+    expect(model.themes.find((t) => t.key === "tema-b")?.trends.map((t) => t.id)).toEqual([1]);
+  });
+
+  it("dedupe_rank esitse sort_order, o da esitse id; terim adi onemsiz", () => {
+    const tax: PublicTrendTaxonomy = {
+      categories: [],
+      themes: [term("sezonluk", "Sezonluk", 10), term("ogrenci", "Öğrenci", 20)],
+    };
+    const m = buildTrendsPageModel([trend(1, { themes: ["ogrenci", "sezonluk"] })], tax);
+    // esit rank: sort_order 10 olan (sezonluk) kazanir; "ogrenci" icin ozel kural yoktur
+    expect(m.themes.find((t) => t.key === "sezonluk")?.trends.map((t) => t.id)).toEqual([1]);
+    expect(m.themes.find((t) => t.key === "ogrenci")).toBeUndefined();
   });
 
   it("tema seridi sinirli; sezonda olan koleksiyon one gelir, sira korunur", () => {
-    const seasonal = Array.from({ length: 6 }, (_, i) =>
-      trend(i + 1, { category: "genel", trendType: "seasonal", activeNow: i === 4 }),
+    const items = Array.from({ length: 6 }, (_, i) =>
+      trend(i + 1, { themes: ["tema-a"] }, { activeNow: i === 4 }),
     );
-    const theme = buildTrendsPageModel(seasonal).themes.find((t) => t.key === "sezonluk");
+    const theme = buildTrendsPageModel(items, TAXONOMY).themes.find((t) => t.key === "tema-a");
     expect(theme?.trends).toHaveLength(THEME_CARD_LIMIT);
     expect(theme?.trends.map((t) => t.id)).toEqual([5, 1, 2, 3]);
   });
 
-  it("sekme icinde sort_order sirasi korunur; konu sekmesi o konunun tamamini tasir", () => {
-    const many = Array.from({ length: 25 }, (_, i) => trend(i + 1));
-    const tab = buildTrendsPageModel(many).tabs.find((t) => t.key === "moda-aksesuar");
-    expect(tab?.trends.map((t) => t.id)).toEqual(many.map((t) => t.id));
+  it("tekrar azaltma: ilk sekmedeki koleksiyon temada tekrarlanmaz; hicbiri kaybolmaz", () => {
+    const items = [
+      trend(1, { themes: ["tema-a"] }, { featured: true }),
+      trend(2, { themes: ["tema-a", "tema-b"] }),
+      trend(3, { themes: ["tema-a"] }),
+    ];
+    const model = buildTrendsPageModel(items, TAXONOMY);
+    expect(model.tabs[0]?.key).toBe("featured");
+    expect(model.themes.flatMap((t) => t.trends.map((x) => x.id)).sort()).toEqual([2, 3]);
+    expect(model.all.map((t) => t.id)).toEqual([1, 2, 3]);
   });
 
-  it("tekrar azaltma: ilk sekmedeki koleksiyon temada tekrarlanmaz; her koleksiyon en cok bir temada", () => {
-    const items = [
-      trend(1, { featured: true, trendType: "seasonal" }),
-      trend(2, { category: "ogrenci", trendType: "seasonal" }),
-      trend(3, { category: "genel", trendType: "campaign" }),
-      trend(4, { category: "ogrenci" }),
-    ];
-    const model = buildTrendsPageModel(items);
-    const ids = (key: string) => model.themes.find((t) => t.key === key)?.trends.map((t) => t.id);
-    expect(model.tabs[0]?.key).toBe("featured");
-    expect(ids("sezonluk")).toEqual([3]);
-    expect(ids("ogrenci")).toEqual([2, 4]);
-    // Hicbiri kaybolmaz.
-    expect(model.all.map((t) => t.id)).toEqual([1, 2, 3, 4]);
+  it("Öne Çıkanlar bagimsiz: kategoriye bagli degil", () => {
+    const model = buildTrendsPageModel([trend(1, {}, { featured: true })], TAXONOMY);
+    expect(model.tabs.map((t) => t.key)).toEqual(["featured"]);
   });
 
   it("hic trend yoksa sekme ve tema yok", () => {
-    const model = buildTrendsPageModel([]);
-    expect(model.tabs).toEqual([]);
-    expect(model.themes).toEqual([]);
-    expect(model.all).toEqual([]);
+    const model = buildTrendsPageModel([], TAXONOMY);
+    expect([model.tabs, model.themes, model.all]).toEqual([[], [], []]);
   });
 
-  it("kart ust satiri bulundugu sekmeyi tekrar yazmaz", () => {
-    const t = trend(1, { category: "moda", trendType: "seasonal" });
-    expect(trendEyebrowKey(t, "featured")).toEqual({ kind: "topic", key: "moda-aksesuar" });
-    expect(trendEyebrowKey(t, "moda-aksesuar")).toEqual({ kind: "theme", key: "sezonluk" });
-    expect(trendEyebrowKey(trend(2, { category: "genel" }), "all")).toBeNull();
+  it("kart ust satiri: ana kategori (baglam degilse), yoksa baglam disi ilk tema", () => {
+    const t = trend(1, { primary: "zeta-kategori", themes: ["tema-a"] });
+    expect(trendEyebrow(t, "featured", LABELS)).toBe("Zeta");
+    expect(trendEyebrow(t, "zeta-kategori", LABELS)).toBe("Tema A");
+    expect(trendEyebrow(t, "tema-a", LABELS)).toBe("Zeta");
+    expect(trendEyebrow(trend(2), "all", LABELS)).toBeNull();
   });
 });
 
@@ -167,7 +199,11 @@ describe("eski bolum capalari (karar 0316 geriye uyum)", () => {
     expect(resolveLegacyTrendAnchor("#trend-moda")).toEqual({ kind: "tab", key: "moda-aksesuar" });
     expect(resolveLegacyTrendAnchor("trend-guzellik")).toEqual({
       kind: "tab",
-      key: "guzellik-bakim",
+      key: "guzellik-kisisel-bakim",
+    });
+    expect(resolveLegacyTrendAnchor("#trend-guzellik-bakim")).toEqual({
+      kind: "tab",
+      key: "guzellik-kisisel-bakim",
     });
     for (const old of ["#trend-now", "#trend-seasonal"]) {
       expect(resolveLegacyTrendAnchor(old)).toEqual({ kind: "section", id: "trend-tema-sezonluk" });

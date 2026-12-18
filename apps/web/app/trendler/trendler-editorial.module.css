@@ -71,6 +71,25 @@
   padding: var(--space-1) var(--space-2) 0;
 }
 
+/* Kaydirma ipucu: yalniz tasma olan yonde kenar solar (renk degil seffaflik; iki temada da calisir). */
+.tabList[data-fade="end"] {
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--space-8)), transparent);
+}
+
+.tabList[data-fade="start"] {
+  mask-image: linear-gradient(to left, #000 calc(100% - var(--space-8)), transparent);
+}
+
+.tabList[data-fade="both"] {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--space-8),
+    #000 calc(100% - var(--space-8)),
+    transparent
+  );
+}
+
 .tabList::-webkit-scrollbar {
   display: none;
 }

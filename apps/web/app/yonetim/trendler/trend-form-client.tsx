@@ -4,7 +4,15 @@ import { Button } from "@arilla/ui";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import styles from "../admin.module.css";
-import { createTrendAction, updateTrendDetailsAction } from "./actions.ts";
+import { trendCategoryLabel } from "../format.ts";
+import { createTrendAction, saveTrendEditorAction } from "./actions.ts";
+import {
+  applySeasonalSuggestion,
+  type ClassificationValue,
+  type TermView,
+} from "./classification-ui.ts";
+import { useSaveNotice } from "./save-notice.tsx";
+import { TrendClassificationPicker } from "./trend-classification-picker.tsx";
 
 /** Sunucudan gelen ayrıntılar (tarih ISO metin). */
 export interface TrendDetailsView {
@@ -16,14 +24,6 @@ export interface TrendDetailsView {
   activeFrom: string | null;
   activeUntil: string | null;
 }
-
-const CATEGORY_OPTIONS = [
-  ["moda", "Moda"],
-  ["guzellik", "Güzellik"],
-  ["ev-yasam", "Ev & Yaşam"],
-  ["ogrenci", "Öğrenci"],
-  ["genel", "Genel"],
-] as const;
 
 const TYPE_OPTIONS = [
   ["evergreen", "Kalıcı"],
@@ -79,9 +79,16 @@ function fromLocalInput(value: string, original: string | null): string | null {
  * arada başka biri değiştirdiyse kayıt reddedilir.
  */
 export function TrendFormClient(
-  props:
+  props: { terms: TermView[] } & (
     | { mode: "create" }
-    | { mode: "edit"; trendId: number; slug: string; initial: TrendDetailsView },
+    | {
+        mode: "edit";
+        trendId: number;
+        slug: string;
+        initial: TrendDetailsView;
+        initialClassification: ClassificationValue;
+      }
+  ),
 ) {
   const router = useRouter();
   const ids = { reason: useId(), description: useId() };
@@ -91,7 +98,7 @@ export function TrendFormClient(
       : {
           title: "",
           description: "",
-          category: "guzellik",
+          category: "genel",
           trendType: "seasonal",
           heroImageUrl: null,
           activeFrom: null,
@@ -101,7 +108,36 @@ export function TrendFormClient(
   const [slug, setSlug] = useState(props.mode === "edit" ? props.slug : "");
   const [slugTouched, setSlugTouched] = useState(false);
   const [description, setDescription] = useState(initial.description);
-  const [category, setCategory] = useState(initial.category);
+  const seasonalId =
+    props.terms.find((t) => t.kind === "theme" && t.slug === "sezonluk" && t.isVisible)?.id ?? null;
+  const initialClassification: ClassificationValue =
+    props.mode === "edit"
+      ? props.initialClassification
+      : {
+          primaryTermId: null,
+          secondaryTermIds: [],
+          // Oluşturmada varsayılan tür sezonluk: Sezonluk teması düzenlenebilir öneri olarak gelir.
+          themeTermIds: applySeasonalSuggestion({
+            prevType: "evergreen",
+            nextType: initial.trendType,
+            themeIds: [],
+            seasonalId,
+            dismissed: false,
+          }),
+        };
+  const [classification, setClassification] = useState(initialClassification);
+  // Düzenlemede, sezonluk bir koleksiyonda Sezonluk teması yoksa bilinçli kaldırılmış sayılır.
+  const [seasonalDismissed, setSeasonalDismissed] = useState(
+    props.mode === "edit" &&
+      initial.trendType !== "evergreen" &&
+      seasonalId !== null &&
+      !props.initialClassification.themeTermIds.includes(seasonalId),
+  );
+  const assignedIds = new Set([
+    initialClassification.primaryTermId ?? 0,
+    ...initialClassification.secondaryTermIds,
+    ...initialClassification.themeTermIds,
+  ]);
   const [trendType, setTrendType] = useState(initial.trendType);
   const [heroImageUrl, setHeroImageUrl] = useState(initial.heroImageUrl ?? "");
   const [activeFrom, setActiveFrom] = useState(toLocalInput(initial.activeFrom));
@@ -114,13 +150,17 @@ export function TrendFormClient(
     null,
   );
 
+  const saved = useSaveNotice();
+
   async function submit() {
     setPending(true);
     setMessage(null);
+    saved?.setNotice(null);
     const next = {
       title,
       description,
-      category,
+      // Eski kolon sunucuda ilişkilerden türetilir; buradaki değer yok sayılır.
+      category: initial.category,
       trendType,
       heroImageUrl: heroImageUrl.trim() || null,
       activeFrom: fromLocalInput(activeFrom, initial.activeFrom),
@@ -128,7 +168,14 @@ export function TrendFormClient(
     };
     try {
       if (props.mode === "create") {
-        const result = await createTrendAction({ slug, details: next, curation, featured, reason });
+        const result = await createTrendAction({
+          slug,
+          details: next,
+          classification,
+          curation,
+          featured,
+          reason,
+        });
         if (!result.ok) {
           setMessage({ text: result.message, error: true, href: result.reauthHref });
           return;
@@ -136,10 +183,12 @@ export function TrendFormClient(
         if (result.trendId) router.push(`/yonetim/trendler/${result.trendId}`);
         return;
       }
-      const result = await updateTrendDetailsAction({
+      const result = await saveTrendEditorAction({
         trendId: props.trendId,
-        expected: { ...initial },
-        next,
+        expectedDetails: { ...initial },
+        nextDetails: next,
+        expectedClassification: initialClassification,
+        nextClassification: classification,
         reason,
       });
       if (!result.ok) {
@@ -147,7 +196,10 @@ export function TrendFormClient(
         return;
       }
       setReason("");
-      setMessage({ text: result.changed ? "Kaydedildi." : "Değişiklik yok.", error: false });
+      const text = result.changed ? "Kaydedildi." : "Değişiklik yok.";
+      // Yenileme formu yeniden kurar: ileti sınırda tutulur (sınır yoksa yerel).
+      if (saved) saved.setNotice(text);
+      else setMessage({ text, error: false });
       router.refresh();
     } catch {
       setMessage({ text: "Kaydedilemedi. Tekrar dene.", error: true });
@@ -163,6 +215,8 @@ export function TrendFormClient(
         event.preventDefault();
         void submit();
       }}
+      // Düzenleme başlayınca eski "Kaydedildi." iletisi yanıltmasın.
+      onChange={() => saved?.setNotice(null)}
     >
       <label>
         <span className={styles.meta}>Başlık (en çok 120 karakter)</span>
@@ -208,28 +262,42 @@ export function TrendFormClient(
           onChange={(event) => setDescription(event.target.value)}
         />
       </label>
-      <div className={styles.row}>
-        <label>
-          <span className={styles.meta}>Kategori</span>
-          <select value={category} onChange={(event) => setCategory(event.target.value)}>
-            {CATEGORY_OPTIONS.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span className={styles.meta}>Sezon / tür</span>
-          <select value={trendType} onChange={(event) => setTrendType(event.target.value)}>
-            {TYPE_OPTIONS.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+      <TrendClassificationPicker
+        terms={props.terms}
+        value={classification}
+        assignedIds={assignedIds}
+        onChange={setClassification}
+        onThemeToggled={(termId, selected) => {
+          if (termId === seasonalId) setSeasonalDismissed(!selected);
+        }}
+        legacyCategoryLabel={trendCategoryLabel}
+      />
+      <label>
+        <span className={styles.meta}>Sezon / tür</span>
+        <select
+          value={trendType}
+          onChange={(event) => {
+            const nextType = event.target.value;
+            setClassification((current) => ({
+              ...current,
+              themeTermIds: applySeasonalSuggestion({
+                prevType: trendType,
+                nextType,
+                themeIds: current.themeTermIds,
+                seasonalId,
+                dismissed: seasonalDismissed,
+              }),
+            }));
+            setTrendType(nextType);
+          }}
+        >
+          {TYPE_OPTIONS.map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
       <div className={styles.row}>
         <label>
           <span className={styles.meta}>Yayın penceresi başlangıcı (isteğe bağlı)</span>
@@ -306,6 +374,11 @@ export function TrendFormClient(
           onChange={(event) => setReason(event.target.value)}
         />
       </label>
+      {!message && saved?.notice ? (
+        <p role="status" className={styles.muted}>
+          {saved.notice}
+        </p>
+      ) : null}
       {message ? (
         <p
           role={message.error ? "alert" : "status"}

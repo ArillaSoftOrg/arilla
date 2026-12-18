@@ -2,8 +2,10 @@ import {
   type AdminTrendRow,
   allowedTrendTransitions,
   isTrendStatus,
+  listTrendClassifications,
   listTrendsForAdmin,
   TREND_STATUSES,
+  type TrendClassificationSummary,
 } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
 import Link from "next/link";
@@ -31,6 +33,16 @@ import { TrendActionsClient } from "./trend-actions-client.tsx";
 
 const PATH = "/yonetim/trendler";
 
+const CLASS_FILTERS = [
+  ["primary", "Ana kategorili"],
+  ["secondary_only", "Yalnız ikincil kategorili"],
+  ["uncategorized", "Kategorisiz"],
+] as const;
+const SOURCE_FILTERS = [
+  ["editor", "Editör yönetiyor"],
+  ["migration", "Migration / eski yazma kaynaklı"],
+] as const;
+
 /**
  * Trend yönetimi (karar 0086, `trends.manage`, yalnızca yönetici). Görünürlük
  * public kuralla aynı hesaplanır (yayında + gösterilebilir ürün eşiği).
@@ -40,12 +52,30 @@ const PATH = "/yonetim/trendler";
 export default async function TrendsAdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ durum?: string }>;
+  searchParams: Promise<{ durum?: string; sinif?: string; kaynak?: string }>;
 }) {
   const { actor } = await requireCapability("trends.manage");
   const params = await searchParams;
   const status = isTrendStatus(params.durum) ? params.durum : undefined;
   const list = await listTrendsForAdmin(getDatabase(), actor, { status });
+  // Karar 0317: sınıflandırma filtreleri. Sınıf: ana kategorili / yalnız ikincil / kategorisiz.
+  // Kaynak: editörün yönettiği / migration ve eski yazma kaynaklı (editör henüz devralmadı).
+  const summaries = new Map<number, TrendClassificationSummary>(
+    (await listTrendClassifications(getDatabase(), actor)).map((c) => [c.trendId, c]),
+  );
+  const cls = CLASS_FILTERS.find(([value]) => value === params.sinif)?.[0];
+  const source = SOURCE_FILTERS.find(([value]) => value === params.kaynak)?.[0];
+  const matches = (row: AdminTrendRow, ignore?: "sinif" | "kaynak") => {
+    const c = summaries.get(row.id);
+    if (!c) return false;
+    if (cls && ignore !== "sinif" && c.state !== cls) return false;
+    if (source && ignore !== "kaynak" && c.owned !== (source === "editor")) return false;
+    return true;
+  };
+  const allRows = list.rows;
+  list.rows = allRows.filter((row) => matches(row));
+  const filtered = Boolean(status || cls || source);
+  const keep = { durum: status, sinif: cls, kaynak: source };
   const total = list.counts.reduce((sum, row) => sum + row.count, 0);
   const visible = list.rows.filter((row) => row.visible).length;
 
@@ -57,12 +87,19 @@ export default async function TrendsAdminPage({
         actions={
           <span className={styles.row}>
             <Link href={`${PATH}/yeni`}>Yeni koleksiyon</Link>
+            <Link href={`${PATH}/terimler`}>Kategori ve temalar</Link>
+            <Link href={`${PATH}/denetim`}>Eşdeğerlik denetimi</Link>
             <Tabs
               label="Durum"
               items={[
-                { href: PATH, label: "Tümü", active: !status, count: total },
+                {
+                  href: hrefWith(PATH, { ...keep, durum: undefined }),
+                  label: "Tümü",
+                  active: !status,
+                  count: total,
+                },
                 ...TREND_STATUSES.map((value) => ({
-                  href: hrefWith(PATH, { durum: value }),
+                  href: hrefWith(PATH, { ...keep, durum: value }),
                   label: trendStatusLabel(value),
                   active: status === value,
                   count: list.counts.find((row) => row.status === value)?.count ?? 0,
@@ -72,6 +109,54 @@ export default async function TrendsAdminPage({
           </span>
         }
       />
+
+      <Panel
+        id="siniflandirma"
+        title="Kategori ve tema filtreleri"
+        description="Kategorisiz, yalnız ikincil kategorili ve migration kaynaklı atamaları ayırt eder. Bir koleksiyon editör devralınca (kategori/tema seçicisinde ilk kayıt) 'Editör yönetiyor' olur."
+      >
+        <div className={styles.list}>
+          <Tabs
+            label="Sınıflandırma"
+            items={[
+              {
+                href: hrefWith(PATH, { ...keep, sinif: undefined }),
+                label: "Tümü",
+                active: !cls,
+                count: allRows.filter((row) => matches(row, "sinif")).length,
+              },
+              ...CLASS_FILTERS.map(([value, label]) => ({
+                href: hrefWith(PATH, { ...keep, sinif: value }),
+                label,
+                active: cls === value,
+                count: allRows.filter(
+                  (row) => matches(row, "sinif") && summaries.get(row.id)?.state === value,
+                ).length,
+              })),
+            ]}
+          />
+          <Tabs
+            label="Kaynak"
+            items={[
+              {
+                href: hrefWith(PATH, { ...keep, kaynak: undefined }),
+                label: "Tüm kaynaklar",
+                active: !source,
+                count: allRows.filter((row) => matches(row, "kaynak")).length,
+              },
+              ...SOURCE_FILTERS.map(([value, label]) => ({
+                href: hrefWith(PATH, { ...keep, kaynak: value }),
+                label,
+                active: source === value,
+                count: allRows.filter(
+                  (row) =>
+                    matches(row, "kaynak") && summaries.get(row.id)?.owned === (value === "editor"),
+                ).length,
+              })),
+            ]}
+          />
+        </div>
+      </Panel>
 
       <Panel
         id="liste"
@@ -93,9 +178,39 @@ export default async function TrendsAdminPage({
               cell: (row) => (
                 <span className={styles.list}>
                   <Link href={`${PATH}/${row.id}`}>{row.title}</Link>
-                  <span className={styles.meta}>{`/${row.slug} · ${row.category}`}</span>
+                  <span className={styles.meta}>{`/${row.slug}`}</span>
                 </span>
               ),
+            },
+            {
+              key: "classification",
+              header: "Kategori / tema",
+              cell: (row) => {
+                const c = summaries.get(row.id);
+                if (!c) return <span className={styles.meta}>—</span>;
+                return (
+                  <span className={styles.list}>
+                    <span>
+                      {c.state === "primary"
+                        ? c.primaryLabel
+                        : c.state === "secondary_only"
+                          ? "Ana kategori yok (yalnız ikincil)"
+                          : "Kategorisiz"}
+                    </span>
+                    {c.secondaryLabels.length > 0 ? (
+                      <span
+                        className={styles.meta}
+                      >{`İkincil: ${c.secondaryLabels.join(", ")}`}</span>
+                    ) : null}
+                    {c.themeLabels.length > 0 ? (
+                      <span className={styles.meta}>{`Tema: ${c.themeLabels.join(", ")}`}</span>
+                    ) : null}
+                    <StatusBadge tone={c.owned ? "success" : "neutral"}>
+                      {c.owned ? "Editör" : "Migration / eski yazma"}
+                    </StatusBadge>
+                  </span>
+                );
+              },
             },
             {
               key: "curation",
@@ -164,8 +279,8 @@ export default async function TrendsAdminPage({
                       transitions: allowedTrendTransitions(row.status),
                       belowThreshold: row.showableProducts < list.minProducts,
                       // Sıra komşusu filtre dışı olabilir: yalnızca tam listede kenar gizlenir.
-                      isFirst: !status && index === 0,
-                      isLast: !status && index === list.rows.length - 1,
+                      isFirst: !filtered && index === 0,
+                      isLast: !filtered && index === list.rows.length - 1,
                     }}
                   />
                 );

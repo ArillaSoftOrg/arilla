@@ -2,8 +2,6 @@ import { TREND_THUMBNAIL_COUNT, type TrendSummary } from "@arilla/core";
 import { FallbackImage } from "@arilla/ui";
 import { trendHref } from "./trend-cards.tsx";
 import { TREND_COPY, trendProductCountLabel } from "./trend-copy.ts";
-import { type TrendTabKey, trendEyebrowKey } from "./trend-page-model.ts";
-import type { TrendThemeKey } from "./trend-taxonomy.ts";
 import styles from "./trendler-editorial.module.css";
 
 /** Kolaj en az bu kadar urun gorseliyle kurulur; azsa tek urun gorseli kullanilir. */
@@ -20,14 +18,6 @@ export function trendCoverKind(trend: TrendSummary): TrendCoverKind {
   if (trend.thumbnails.length >= COLLAGE_MIN_IMAGES) return "collage";
   if (trend.heroCandidates.length > 0) return "product";
   return "placeholder";
-}
-
-type CardContext = TrendTabKey | TrendThemeKey | "all";
-
-function eyebrowLabel(trend: TrendSummary, context: CardContext): string | null {
-  const eyebrow = trendEyebrowKey(trend, context);
-  if (!eyebrow) return null;
-  return eyebrow.kind === "topic" ? TREND_COPY.topics[eyebrow.key] : TREND_COPY.themes[eyebrow.key];
 }
 
 /**
@@ -58,7 +48,9 @@ function TrendCover({
     return (
       <div className={styles.collage} data-tiles={visible} aria-hidden="true">
         {tiles.map((srcs, index) => (
-          <div key={srcs[0] ?? index} className={styles.collageTile}>
+          // Kare konumu sabittir; iki urun ayni gorsel adresini paylasabilir, adres anahtar olamaz.
+          // biome-ignore lint/suspicious/noArrayIndexKey: sabit konumlu kareler, yeniden siralanmaz.
+          <div key={index} className={styles.collageTile}>
             <FallbackImage
               srcs={srcs}
               alt=""
@@ -97,17 +89,17 @@ function TrendCover({
  */
 export function TrendFeatureCard({
   trend,
-  context,
+  eyebrow,
   headingLevel = 3,
   eager = false,
 }: {
   trend: TrendSummary;
-  context: CardContext;
+  /** Ust satir etiketi (`trendEyebrow`); yoksa null. */
+  eyebrow: string | null;
   headingLevel?: 2 | 3;
   eager?: boolean;
 }) {
   const Heading = headingLevel === 2 ? "h2" : "h3";
-  const eyebrow = eyebrowLabel(trend, context);
   return (
     <article className={styles.feature}>
       <div className={styles.featureMedia}>
@@ -135,14 +127,14 @@ export function TrendFeatureCard({
 /** Cercevesiz koleksiyon karti: kapak, ust satir, baslik, iki satir aciklama, urun sayisi. */
 export function TrendPlainCard({
   trend,
-  context,
+  eyebrow,
   eager = false,
 }: {
   trend: TrendSummary;
-  context: CardContext;
+  /** Ust satir etiketi (`trendEyebrow`); yoksa null. */
+  eyebrow: string | null;
   eager?: boolean;
 }) {
-  const eyebrow = eyebrowLabel(trend, context);
   return (
     <article className={styles.plain}>
       <div className={styles.plainMedia}>
