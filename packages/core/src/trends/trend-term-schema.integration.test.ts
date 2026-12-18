@@ -87,8 +87,10 @@ afterAll(async () => {
 });
 
 describe("0149 bos baslar, eski sema degismez", () => {
-  it("tablolar bos (seed/geri doldurma bu asamada yok)", () => {
-    expect(emptyAtStart).toEqual({ terms: 0, links: 0, owners: 0 });
+  it("0149 tek basina tablolari bos birakir; tohum 0151'dedir (sahiplenme yok)", () => {
+    // F1 sonrasi: 12 kategori + 2 tema tohumlu, geri doldurma ilk uygulamada calisti, hic sahiplik yok
+    expect(emptyAtStart.terms).toBe(14);
+    expect(emptyAtStart.owners).toBe(0);
   });
 
   it("0149 tekrar calistirilabilir (eklemeli, idempotent)", async () => {
@@ -150,9 +152,10 @@ describe("trend_term kisitlari", () => {
 
   it("izinli ornekler: tema ogrenci/sezonluk, kategori ev-yasam/x-baslik", async () => {
     await inTx("owner", async (client) => {
-      expect(await sqlState(client, ...term("theme", "ogrenci"))).toBeNull();
-      expect(await sqlState(client, ...term("theme", "sezonluk"))).toBeNull();
-      expect(await sqlState(client, ...term("category", "ev-yasam"))).toBeNull();
+      // 0151 bu slug'lari tohumladi: ayni slug ikinci kez eklenemez (tekil)
+      expect(await sqlState(client, ...term("theme", "ogrenci"))).toBe("23505");
+      expect(await sqlState(client, ...term("theme", "sezonluk"))).toBe("23505");
+      expect(await sqlState(client, ...term("category", "ev-yasam"))).toBe("23505");
       expect(await sqlState(client, ...term("category", "x-baslik"))).toBeNull();
       expect(await sqlState(client, ...term("theme", "tema-x"))).toBeNull();
     });

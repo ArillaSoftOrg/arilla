@@ -244,6 +244,16 @@ await withClient(requireEnv("DATABASE_URL"), async (client) => {
       allowed: false,
       why: "sahiplik kalici (0149)",
     },
+    {
+      statement: "SELECT trend_term_sync_legacy(-1, 'legacy_sync')",
+      allowed: false,
+      why: "senkronizasyon yalniz tetikleyiciyle (0150)",
+    },
+    {
+      statement: "SELECT trend_term_sync_trigger()",
+      allowed: false,
+      why: "DEFINER tetikleyici dogrudan cagrilamaz (0150, ADR 0021 kalibi)",
+    },
   ];
   for (const { statement, allowed, why } of leastPrivilege) {
     try {

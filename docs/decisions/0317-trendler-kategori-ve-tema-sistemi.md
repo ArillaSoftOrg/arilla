@@ -28,7 +28,7 @@ ikincil kategorisi ve birden çok teması olur; Öne Çıkanlar bağımsız kal�
 2. **Başlangıç kategorileri (12, bu sırayla; seed sonraki aşamada):** Moda & Aksesuar, Teknoloji &
    Elektronik, Ev & Yaşam, Güzellik & Kişisel Bakım, Spor & Outdoor, Hobi & Eğlence, Kitap & Kırtasiye,
    "Anne, Bebek & Çocuk", Otomobil & Motosiklet, Evcil Hayvan, Yapı Market & Bahçe, Süpermarket & Gıda.
-   Başlangıç temaları: Sezonluk, Öğrenci. Kategori sayısına kod sınırı yoktur.
+   Başlangıç temaları: Sezonluk (`sezonluk`) ve Öğrencilere Özel (`ogrenci`). Kategori sayısına kod sınırı yoktur.
 3. **Öne Çıkanlar bağımsızdır:** `trend.featured`; terim değildir, sekme olarak her zaman ilk sıradadır.
 4. **Sezonluk** artık dinamik bir temadır. `trend_type` mevsimlik/kampanya seçilince form Sezonluk temasını
    *düzenlenebilir varsayılan öneri* olarak seçili getirir; otomatik kural yoktur. Yayın pencereleri
@@ -71,12 +71,17 @@ ikincil kategorisi ve birden çok teması olur; Öne Çıkanlar bağımsız kal�
 Kaynak gerçek zamanla el değiştirir; sıra ihlal edilmez:
 
 - **F0 (bu aşama):** şema eklenir, tablolar boştur, hiçbir kod okumaz. `trend.category` tek gerçektir.
-- **F1 (seed + geri doldurma):** terimler ve 1:1 eşlenebilir atamalar yazılır (`source = 'migration'`).
-  Okuma hâlâ `trend.category`'dendir. Geri doldurma yalnız **hiç ilişkisi olmayan ve sahiplenilmemiş**
-  koleksiyonlara yazar; belirsiz atama yapmaz (öğrencinin gerçek konusu, ikincil kategori, yeni
-  kategoriler); eşlenemeyen `genel` kategorisiz kalır. Eski yönetim ekranı F1–F2 boyunca yalnız
-  `trend.category` yazar; bu sapma, eski yazmaları yeni ilişkilere yansıtan DB düzeyinde senkronizasyon
-  (F1'de, yalnız `source <> 'editor'` ve sahiplenilmemiş koleksiyonlar için) ile kapatılır.
+- **F1 (seed + geri doldurma + eski-yazma senkronizasyonu; migration 0150, 0151):** 12 kategori ve 2
+  tema tohumlanır (`ON CONFLICT (slug) DO NOTHING`: yeniden çalıştırma etiket, sıra ve gizleme
+  düzenlemelerini ezmez). Geri doldurma yalnız **sahiplenilmemiş** koleksiyonlara yazar ve belirsiz atama
+  yapmaz: `moda`/`guzellik`/`ev-yasam` → ana kategori; `ogrenci` → yalnız Öğrencilere Özel teması (ana
+  kategori yok); `genel` → ilişki yok; `trend_type <> 'evergreen'` → Sezonluk teması. İkincil kategori ve
+  diğer 9 kategori hiçbir koleksiyona atanmaz. Okuma hâlâ `trend.category`'dendir. Eski yönetim ekranı
+  F1–F2 boyunca yalnız `trend.category`/`trend_type` yazar; `trend` üzerindeki AFTER ROW tetikleyicisi bu
+  yazmayı **aynı işlemde** ilişkilere yansıtır (işlem geri alınırsa ilişkiler de gider; hata eski
+  yazmayı da düşürür, sessiz sapma olmaz). Yalnız `source IN ('migration','legacy_sync')` satırları
+  yönetilir; `editor` satırlarına ve sahiplenilmiş koleksiyonlara dokunulmaz. Eşleme tek yerdedir
+  (`trend_term_legacy_desired`).
 - **F2 (core yazma yolu):** yeni yönetim yazması ilişkileri **ve** türetilmiş `trend.category`'yi tek
   işlemde yazar (çift yazım) ve koleksiyonu sahiplenir (`trend_term_ownership`). Türetme kuralı: eski
   uygulamanın temsil edebildiği ana kategori (`moda`, `guzellik`, `ev-yasam`) varsa o; yoksa Öğrenci teması
@@ -97,6 +102,35 @@ Kaynak gerçek zamanla el değiştirir; sıra ihlal edilmez:
   yeniden ileri alınınca eşdeğerlik denetimi farkı listeler, otomatik üzerine yazma yoktur (editör çözer).
 - **Daraltma (contract):** `trend.category` ve CHECK'i ancak F3 bir sürüm sağlıklı çalıştıktan sonra, ayrı
   bir PR'da kaldırılır (kural 14).
+
+## SECURITY DEFINER istisnası (0150; ADR 0021 kalıbı)
+
+Senkronizasyon tetikleyicisi (`trend_term_sync_trigger`) `SECURITY DEFINER`'dır ve sahibi migration'ı
+çalıştıran roldür. Neden: eski admin yazması `arilla_app` ile gelir; aynı rolün `trend_term_link`
+yazması koleksiyonu **sahiplenir** (0149 tetikleyicisi `current_user = 'arilla_app'` ister). Otomatik
+senkronizasyonun yanlışlıkla sahiplenme üretmemesi için tetikleyici sahip rolle koşar. Sertleştirme:
+`search_path` sabit, üç fonksiyonun EXECUTE'u PUBLIC'ten alınır (arilla_app doğrudan çağıramaz), gövde
+sabit SQL. Bedel (0021 ile aynı): `arilla_app` yetkileri daraltılsa bile bu yol sessizce çalışır. Kontrol
+listesi: `pnpm db:verify` (doğrudan çağrının 42501 verdiği ve ilişki yazmalarının sahiplenme
+üretmediği); `SELECT proname, prosecdef, proowner::regrole, proconfig FROM pg_proc WHERE proname LIKE
+'trend_term_sync%'` (`prosecdef = t`, `proconfig` içinde `search_path`); sahip değişirse yeni sahibin
+`trend_term_link` ve `trend_term_ownership` üzerinde yetkisi doğrulanır.
+
+## Eşzamanlılık sözleşmesi
+
+Senkronizasyon, yazılan `trend` satırının kilidi altında çalışır. **Yeni yazma yolu (F2) ilişkilere
+dokunmadan önce `trend` satırını `FOR UPDATE` ile kilitlemek zorundadır** (mevcut `lockTrendForEdit`
+kalıbı): böylece editör devri ile eski-yazma senkronizasyonu sıralanır; editör silmesinin üzerine
+senkronizasyon geri ekleme yapamaz. Sahip rolle (psql/betik) elle ilişki değişikliği sahiplenme ÜRETMEZ;
+elle yapılıyorsa aynı işlemde `trend_term_ownership` satırı da eklenir, aksi halde geri doldurma
+yeniden çalıştığında değişikliği geri alır.
+
+## Açık nokta (F3): tema sırası ve tekilleştirme önceliği
+
+Bugünkü sayfa, Sezonluk şeridini Öğrenci şeridinden **önce** çizer ama tekilleştirmede daha özel tema
+(Öğrenci) önce seçer. Tek `sort_order` ikisini birden karşılayamaz: tohum, mevcut çizim sırasını korumak
+için Sezonluk=10, Öğrencilere Özel=20'dir. F3'te "bir koleksiyon en çok bir şeritte" önceliği açıkça
+belirlenmeli (ör. çizim sırasının tersi ya da ayrı öncelik alanı); aksi halde sayfa çıktısı değişir.
 
 ## Yetkiler ve yetki sınırları (uygulama rolü `arilla_app`)
 
