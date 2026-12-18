@@ -1,4 +1,4 @@
-import type { TrendSummary } from "@arilla/core";
+import { LEGACY_TAXONOMY, legacyClassification, type TrendSummary } from "@arilla/core";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -51,7 +51,11 @@ const TRENDS = [
 ];
 
 function render(trends: readonly TrendSummary[] = TRENDS): string {
-  return renderToStaticMarkup(createElement(TrendlerView, { trends }));
+  // Gecis oncesi (bayrak kapali) yol: eski sutunlardan turetilmis uyelik + eski taksonomi.
+  const withClass = trends.map((item) => ({ ...item, classification: legacyClassification(item) }));
+  return renderToStaticMarkup(
+    createElement(TrendlerView, { trends: withClass, taxonomy: LEGACY_TAXONOMY }),
+  );
 }
 
 describe("/trendler editoryal görünüm (karar 0316)", () => {
@@ -74,8 +78,8 @@ describe("/trendler editoryal görünüm (karar 0316)", () => {
 
   it("içeriği olmayan konu sekmesi çizilmez", () => {
     const html = render();
-    for (const empty of ["teknoloji", "spor-outdoor", "evcil-hayvan"] as const) {
-      expect(html).not.toContain(`>${TREND_COPY.topics[empty]}<`);
+    for (const empty of ["Teknoloji", "Spor & Outdoor", "Evcil Hayvan"]) {
+      expect(html).not.toContain(`>${empty}<`);
     }
   });
 

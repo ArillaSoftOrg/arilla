@@ -1,4 +1,5 @@
 import type { TrendCategory, TrendType } from "@arilla/db";
+import type { TrendTermClassification } from "./public-taxonomy.ts";
 
 /**
  * Bir trendin /trendler'de ve adresinde gorunmesi icin gereken en az urun.
@@ -51,6 +52,8 @@ export interface TrendSummary {
   startingPrice: number | null;
   /** Onizleme havuzu (en cok `TREND_THUMBNAIL_POOL`), `sort_order` sirasinda. */
   thumbnails: TrendThumbnail[];
+  /** Gorunur kategori/tema uyeligi (karar 0317). Yalniz `/trendler` liste yolu doldurur. */
+  classification?: TrendTermClassification;
 }
 
 export interface TrendProductItem {

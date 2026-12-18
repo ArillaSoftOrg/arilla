@@ -249,3 +249,30 @@ kararsız). F3 testi: aynı veriyle eski ve yeni okuma çıktısı birebir.
 (bugün `/trendler` değişmedi). Yönetim: yalnız temalarda "Tekilleştirme önceliği" (0–9999; düşük sayı yüksek
 öncelik); `setTrendTermPriority` yalnız tema kabul eder, `expectedRank` ile conflict, `trend_terms.priority`
 denetimi aynı işlemde; `sort_order` değişmez.
+
+## F3: herkese açık okuma geçişi (uygulandı, bayrak KAPALI gönderilir)
+
+- **Bayrak:** `TRENDS_TERM_READ=on` (varsayılan kapalı; yeni altyapı yok, mevcut ortam-bayrağı kalıbı).
+  Kapalıyken sayfa verisi eski `category`/`trend_type` sütunlarından AYNI modele (`PublicTrendsPage`:
+  taksonomi + her koleksiyonun üyeliği) türetilir; açıkken `trend_term`/`trend_term_link`'ten okunur.
+  Geri alma = bayrağı kapatmak; veri ve şema değişmez. Terim tabloları yoksa bayrak açık olsa da eski yola
+  düşer (uyarı loglanır). Ana sayfa ve sitemap `getPublicTrends`'i kullanmaya devam eder (değişmedi).
+- **Sorgular:** koleksiyon listesi (görünürlük, ≥4 gösterilebilir ürün, yayın, `sort_order`, sayım) ve
+  küçük resimler eskisiyle AYNI; üzerine SABİT iki sorgu (görünür terimler + listedeki koleksiyonların
+  bağları). Koleksiyon sayısından bağımsız, N+1 yok (testle sabitlendi).
+- **Sunum:** sabit `TREND_TOPICS`/`TREND_THEMES` ve `trendTopic`/`trendThemes` adaptörü kaldırıldı. Sekmeler
+  görünür kategoriler `sort_order` sırasında (boş/gizli yok); ana kategori üyeleri ikincillerden ÖNCE.
+  Tema şeritleri `sort_order` sırasında; bir koleksiyon yalnız tek şeritte: `pickDedupeTheme`
+  (`dedupe_rank`, `sort_order`, `id`). Öğrenci/Sezonluk için kod kuralı yok. Öne Çıkanlar bağımsız (`featured`).
+  Kategorisiz/temasız koleksiyon eski `category`ya DÜŞMEZ; yalnız "Tüm koleksiyonlar"dadır. Etiketler DB'den;
+  tema açıklamaları slug'a göre arayüz metnidir (tanımsız tema açıklamasız).
+- **Eski adresler:** `#trend-moda`, `#trend-guzellik`, `#trend-now|seasonal|ogrenci` ve 0316 dönemi
+  `#trend-guzellik-bakim|teknoloji|otomobil-aksesuar` yeni slug'lara/şeritlere yönlenir (`trend-taxonomy.ts`).
+- **Erişilebilirlik:** sekme çubuğu zaten yatay kaydırılırdı; seçili sekme (tık/ok/Home/End/adres çapası)
+  artık görünür alana kaydırılır. Klavye deseni değişmedi.
+- **Beklenen farklar (bayrak açılınca):** etiketler DB'den gelir (ör. Öğrenci şeridi "Öğrencilere Özel",
+  "Güzellik & Kişisel Bakım"); bilinçli kategorisiz koleksiyon artık eski `category`dan sekme almaz;
+  ikincil kategori ve yeni terimler görünür. Bunun dışında koleksiyon kümesi, sırası ve sayıları aynıdır.
+- **Açma kapısı (değişmedi):** staging'de 0149–0153 + `/yonetim/trendler/denetim` `clean`; ardından
+  `TRENDS_TERM_READ=on`.
+

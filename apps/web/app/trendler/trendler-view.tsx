@@ -1,19 +1,19 @@
-import type { TrendSummary } from "@arilla/core";
+import type { PublicTrendTaxonomy, TrendSummary } from "@arilla/core";
 import { EmptyState, Section } from "@arilla/ui";
 import { HomeSectionHeading } from "../home-section-heading.tsx";
 import actions from "../public-actions.module.css";
 import { AllCollections } from "./all-collections.tsx";
 import { TrendCompactCard, TrendFeatureCard, TrendPlainCard } from "./editorial-cards.tsx";
 import { TREND_COPY } from "./trend-copy.ts";
-import { buildTrendsPageModel, magazineLayout, type TrendTabKey } from "./trend-page-model.ts";
+import {
+  buildTrendsPageModel,
+  magazineLayout,
+  type TrendThemeView,
+  trendEyebrow,
+} from "./trend-page-model.ts";
 import { TrendTabs } from "./trend-tabs.tsx";
-import type { TrendThemeKey } from "./trend-taxonomy.ts";
 import trendler from "./trendler.module.css";
 import styles from "./trendler-editorial.module.css";
-
-function tabLabel(key: TrendTabKey): string {
-  return key === "featured" ? TREND_COPY.featured : TREND_COPY.topics[key];
-}
 
 /**
  * Bir sekmenin dergi yerlesimi: ilk koleksiyon buyuk yatay kart, kalanlar asimetrik izgarada
@@ -22,10 +22,12 @@ function tabLabel(key: TrendTabKey): string {
 function EditorialPanel({
   tabKey,
   trends,
+  labels,
   eagerFirst,
 }: {
-  tabKey: TrendTabKey;
+  tabKey: string;
   trends: readonly TrendSummary[];
+  labels: Readonly<Record<string, string>>;
   eagerFirst: boolean;
 }) {
   // Iki koleksiyonlu sekmede buyuk kart + yalniz kalan kart yerine iki kart dengeli bir satirdir.
@@ -35,7 +37,13 @@ function EditorialPanel({
   const slots = magazineLayout(rest.length);
   return (
     <div className={styles.panelBody}>
-      {lead ? <TrendFeatureCard trend={lead} context={tabKey} eager={eagerFirst} /> : null}
+      {lead ? (
+        <TrendFeatureCard
+          trend={lead}
+          eyebrow={trendEyebrow(lead, tabKey, labels)}
+          eager={eagerFirst}
+        />
+      ) : null}
       {rest.length > 0 ? (
         // biome-ignore lint/a11y/noRedundantRoles: list-style:none WebKit'te liste rolunu dusurur.
         <ul role="list" className={styles.magazine}>
@@ -46,7 +54,7 @@ function EditorialPanel({
               data-slot={slots[index]?.slot}
               data-row-start={slots[index]?.rowStart ? "" : undefined}
             >
-              <TrendPlainCard trend={trend} context={tabKey} />
+              <TrendPlainCard trend={trend} eyebrow={trendEyebrow(trend, tabKey, labels)} />
             </li>
           ))}
         </ul>
@@ -57,30 +65,31 @@ function EditorialPanel({
 
 function ThemeSection({
   theme,
-  trends,
+  labels,
 }: {
-  theme: TrendThemeKey;
-  trends: readonly TrendSummary[];
+  theme: TrendThemeView;
+  labels: Readonly<Record<string, string>>;
 }) {
-  const headingId = `trend-tema-${theme}-baslik`;
+  const headingId = `trend-tema-${theme.key}-baslik`;
+  const description = TREND_COPY.themeDescriptions[theme.key];
   return (
     <Section
       spacing="none"
-      id={`trend-tema-${theme}`}
+      id={`trend-tema-${theme.key}`}
       aria-labelledby={headingId}
       className={styles.themeSection}
     >
       <div className={styles.sectionHead}>
         <h2 id={headingId} className={styles.sectionTitle}>
-          {TREND_COPY.themes[theme]}
+          {theme.label}
         </h2>
-        <p className={styles.sectionDescription}>{TREND_COPY.themeDescriptions[theme]}</p>
+        {description ? <p className={styles.sectionDescription}>{description}</p> : null}
       </div>
       {/* biome-ignore lint/a11y/noRedundantRoles: list-style:none WebKit'te liste rolunu dusurur. */}
       <ul role="list" className={styles.themeRail} aria-labelledby={headingId}>
-        {trends.map((trend) => (
+        {theme.trends.map((trend) => (
           <li key={trend.id} className={styles.themeItem}>
-            <TrendPlainCard trend={trend} context={theme} />
+            <TrendPlainCard trend={trend} eyebrow={trendEyebrow(trend, theme.key, labels)} />
           </li>
         ))}
       </ul>
@@ -93,7 +102,13 @@ function ThemeSection({
  * icerigi olan konular), altinda tema seritleri ve TUM koleksiyonlar (konusuz/genel olanlar dahil;
  * JS yokken de erisilebilir). Koleksiyon kartlarinda fiyat yok; urun fiyatlari detay sayfasinda.
  */
-export function TrendlerView({ trends }: { trends: readonly TrendSummary[] }) {
+export function TrendlerView({
+  trends,
+  taxonomy,
+}: {
+  trends: readonly TrendSummary[];
+  taxonomy: PublicTrendTaxonomy;
+}) {
   if (trends.length === 0) {
     return (
       <Section className={trendler.page} aria-labelledby="trendler-baslik">
@@ -119,7 +134,7 @@ export function TrendlerView({ trends }: { trends: readonly TrendSummary[] }) {
     );
   }
 
-  const model = buildTrendsPageModel(trends);
+  const model = buildTrendsPageModel(trends, taxonomy);
 
   return (
     <div className={styles.page}>
@@ -146,9 +161,14 @@ export function TrendlerView({ trends }: { trends: readonly TrendSummary[] }) {
               }
               tabs={model.tabs.map((tab, index) => ({
                 key: tab.key,
-                label: tabLabel(tab.key),
+                label: tab.label ?? TREND_COPY.featured,
                 panel: (
-                  <EditorialPanel tabKey={tab.key} trends={tab.trends} eagerFirst={index === 0} />
+                  <EditorialPanel
+                    tabKey={tab.key}
+                    trends={tab.trends}
+                    labels={model.labels}
+                    eagerFirst={index === 0}
+                  />
                 ),
               }))}
             />
@@ -157,7 +177,7 @@ export function TrendlerView({ trends }: { trends: readonly TrendSummary[] }) {
       </div>
 
       {model.themes.map((theme) => (
-        <ThemeSection key={theme.key} theme={theme.key} trends={theme.trends} />
+        <ThemeSection key={theme.key} theme={theme} labels={model.labels} />
       ))}
 
       <Section

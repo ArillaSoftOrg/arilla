@@ -11,6 +11,15 @@ import { type Database, trend as trendTable } from "@arilla/db";
 import { and, eq, sql } from "drizzle-orm";
 import { withStartingFrom } from "../product/get-price-comparison.ts";
 import { heroCandidateUrls, resolveTrendHero } from "./hero.ts";
+import {
+  isTrendTermReadEnabled,
+  LEGACY_TAXONOMY,
+  legacyClassification,
+  type PublicTrendsSource,
+  type PublicTrendTaxonomy,
+  type PublicTrendTerm,
+  type TrendTermClassification,
+} from "./public-taxonomy.ts";
 import { isTrendSchemaMissing, warnTrendSchemaMissing } from "./schema-guard.ts";
 import { isTrendActiveNow } from "./sections.ts";
 import {
@@ -233,6 +242,127 @@ async function loadTrendBySlug(
       ),
     },
     products,
+  };
+}
+
+interface TermRow {
+  id: string | number;
+  kind: "category" | "theme";
+  slug: string;
+  label: string;
+  sort_order: number;
+  dedupe_rank: number;
+}
+
+interface LinkRow {
+  trend_id: string | number;
+  slug: string;
+  kind: "category" | "theme";
+  role: "primary" | "secondary" | "member";
+}
+
+export interface PublicTrendsPage {
+  trends: TrendSummary[];
+  taxonomy: PublicTrendTaxonomy;
+  source: PublicTrendsSource;
+}
+
+/**
+ * Ilişkilerden okuma (karar 0317, F3): SABIT 2 ek sorgu (gorunur terimler + listedeki trendlerin
+ * baglari); trend sayisindan bagimsiz, N+1 yok. Gizli terim ve ona yapilan atamalar disarida kalir.
+ * `trend.category` OKUNMAZ: bilincli kategorisiz/temasiz koleksiyon eski sutuna dusmez.
+ */
+async function loadTermClassification(
+  db: Database,
+  trends: TrendSummary[],
+): Promise<{ taxonomy: PublicTrendTaxonomy; trends: TrendSummary[] }> {
+  const termRows = (
+    await db.execute(sql`
+      SELECT id, kind, slug, label, sort_order, dedupe_rank
+        FROM trend_term WHERE is_visible ORDER BY sort_order, id`)
+  ).rows as unknown as TermRow[];
+  const toTerm = (row: TermRow): PublicTrendTerm => ({
+    slug: row.slug,
+    label: row.label,
+    sortOrder: Number(row.sort_order),
+    dedupeRank: Number(row.dedupe_rank),
+  });
+  const taxonomy: PublicTrendTaxonomy = {
+    categories: termRows.filter((row) => row.kind === "category").map(toTerm),
+    themes: termRows.filter((row) => row.kind === "theme").map(toTerm),
+  };
+  const themeOrder = new Map(taxonomy.themes.map((term, index) => [term.slug, index]));
+
+  const byTrend = new Map<number, TrendTermClassification>();
+  if (trends.length > 0) {
+    const links = (
+      await db.execute(sql`
+        SELECT l.trend_id, t.slug, l.kind, l.role
+          FROM trend_term_link l
+          JOIN trend_term t ON t.id = l.term_id AND t.is_visible
+         WHERE l.trend_id IN (${sql.join(
+           trends.map((item) => sql`${item.id}`),
+           sql`, `,
+         )})
+         ORDER BY l.trend_id, t.sort_order, t.id`)
+    ).rows as unknown as LinkRow[];
+    for (const link of links) {
+      const key = Number(link.trend_id);
+      const entry = byTrend.get(key) ?? { primary: null, secondary: [], themes: [] };
+      if (link.kind === "theme") entry.themes.push(link.slug);
+      else if (link.role === "primary") entry.primary = link.slug;
+      else entry.secondary.push(link.slug);
+      byTrend.set(key, entry);
+    }
+    for (const entry of byTrend.values()) {
+      entry.themes.sort((a, b) => (themeOrder.get(a) ?? 0) - (themeOrder.get(b) ?? 0));
+    }
+  }
+  return {
+    taxonomy,
+    trends: trends.map((item) => ({
+      ...item,
+      classification: byTrend.get(item.id) ?? { primary: null, secondary: [], themes: [] },
+    })),
+  };
+}
+
+function isTermSchemaMissing(error: unknown): boolean {
+  let current: unknown = error;
+  for (let depth = 0; depth < 5 && current instanceof Error; depth++) {
+    const code = (current as { code?: unknown }).code;
+    if (code === "42P01")
+      return /relation "trend_term(_link)?" does not exist/.test(current.message);
+    current = (current as { cause?: unknown }).cause;
+  }
+  return false;
+}
+
+/**
+ * `/trendler` sayfasinin verisi: trendler + kategori/tema taksonomisi + her trendin uyeligi.
+ * `TRENDS_TERM_READ=on` ise iliskilerden; degilse (varsayilan) eski sutunlardan AYNI sekle turetilir.
+ * Terim tablolari yoksa eski yola duser (uyari loglanir). Gorunurluk/esik/sira kurallari ikisinde de
+ * AYNI trend sorgusundan gelir.
+ */
+export async function getPublicTrendsPage(
+  db: Database,
+  now: Date = new Date(),
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): Promise<PublicTrendsPage> {
+  const trends = await getPublicTrends(db, now);
+  if (isTrendTermReadEnabled(env)) {
+    try {
+      const loaded = await loadTermClassification(db, trends);
+      return { ...loaded, source: "terms" };
+    } catch (error) {
+      if (!isTermSchemaMissing(error)) throw error;
+      console.warn("[trendler] trend_term tablolari yok; eski okuma yoluna dusuluyor");
+    }
+  }
+  return {
+    source: "legacy",
+    taxonomy: LEGACY_TAXONOMY,
+    trends: trends.map((item) => ({ ...item, classification: legacyClassification(item) })),
   };
 }
 

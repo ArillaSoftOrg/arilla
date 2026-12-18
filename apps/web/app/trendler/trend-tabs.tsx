@@ -70,6 +70,12 @@ export function TrendTabs({
     return () => window.removeEventListener("hashchange", applyHash);
   }, [tabs]);
 
+  // Cok sekmede cubuk yatay kayar: secili sekme (tikla, ok tuslari, adres capasi) gorunur alanda kalir.
+  // `inline: nearest` yalniz gerekirse kaydirir; sayfa dikey konumu degismez (`block: nearest`).
+  useEffect(() => {
+    tabRefs.current[selected]?.scrollIntoView?.({ inline: "nearest", block: "nearest" });
+  }, [selected]);
+
   function select(index: number, focus: boolean) {
     setSelected(index);
     const tab = tabs[index];
