@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Gecici staging dogrulamasi (karar 0148) - ROOT ile, ELLE, onayli bir pencerede.
 #
-#   pg-staging-verify --image <migrate-imaji> [--expect <NNNN_ad.sql>]... [--assert-sql <sorgu>] [--keep]
+#   pg-staging-verify --image <migrate-imaji> [--expect <NNNN_ad.sql>]... [--assert-sql <sorgu>] [--trend-audit] [--keep]
 #
 # Bir migration'i uretime gitmeden once URETIMIN EN SON YEDEGINDEN acilan, AGSIZ ve atilabilir
 # bir kopyada calistirir (docs/ops.md "Staging dogrulamasi"). Asamalar:
@@ -35,8 +35,9 @@ STATE="$ROOT/state"
 IMAGE=
 ASSERT_SQL=
 KEEP=0
+TREND_AUDIT=0
 EXPECT=()
-usage() { echo "kullanim: $0 --image <migrate-imaji> [--expect NNNN_ad.sql]... [--assert-sql SORGU] [--keep]" >&2; exit 64; }
+usage() { echo "kullanim: $0 --image <migrate-imaji> [--expect NNNN_ad.sql]... [--assert-sql SORGU] [--trend-audit] [--keep]" >&2; exit 64; }
 while [ $# -gt 0 ]; do
   case "$1" in
     --image) [ $# -ge 2 ] || usage; IMAGE=$2; shift 2 ;;
@@ -45,6 +46,7 @@ while [ $# -gt 0 ]; do
       [[ "$2" =~ ^[0-9]{4}_[a-z0-9_]+\.sql$ ]] || { echo "--expect bicimi: NNNN_ad.sql" >&2; exit 64; }
       EXPECT+=("$2"); shift 2 ;;
     --assert-sql) [ $# -ge 2 ] || usage; ASSERT_SQL=$2; shift 2 ;;
+    --trend-audit) TREND_AUDIT=1; shift ;;
     --keep) KEEP=1; shift ;;
     *) usage ;;
   esac
@@ -116,7 +118,7 @@ report() { # report <ok>
   if [ -f "$RUN/schema.diff" ]; then install -m 0640 "$RUN/schema.diff" "$diff_out"; else rm -f "$diff_out"; fi
   OK="$1" RUN_DIR="$RUN" MODE="$MODE" IMAGE="$IMAGE" IMAGE_ID="$IMAGE_ID" STAMP="$STAMP" \
   DURATION="$(( $(date -u +%s) - started ))" FINISHED="$(ts)" DIFF_OUT="$diff_out" \
-  EXPECT="${EXPECT[*]:-}" ASSERT_SET="$([ -n "$ASSERT_SQL" ] && echo 1 || echo 0)" \
+  EXPECT="${EXPECT[*]:-}" TREND_AUDIT="$TREND_AUDIT" ASSERT_SET="$([ -n "$ASSERT_SQL" ] && echo 1 || echo 0)" \
   ERRORS="$(IFS='|'; echo "${ERRORS[*]:-}")" python3 - >"$STATE/staging-verify.json.tmp" <<'PY'
 import hashlib, json, os, re
 run = os.environ["RUN_DIR"]
@@ -152,6 +154,14 @@ if raw:
 for k in ("target",):
     restore.pop(k, None)
 assert_res = text("assert.result")
+# Esdegerlik dogrulamasi: yalniz TOPLULASTIRILMIS ozet (sayilar/kodlar/<=50 sayisal kimlik); cikis kodu ile.
+trend_audit = None
+if os.environ["TREND_AUDIT"] == "1":
+    trend_audit = {"exit": int(text("trend-audit.rc") or -1), "summary": None}
+    try:
+        trend_audit["summary"] = json.loads(text("trend-audit.json") or "null")
+    except ValueError:
+        trend_audit["summary"] = {"ok": False, "error": {"kind": "unexpected", "code": "UNREADABLE"}}
 report = {
     "ok": os.environ["OK"] == "true",
     "finished_at": os.environ["FINISHED"],
@@ -176,6 +186,7 @@ report = {
         "error_lines": sum(1 for l in verify_log if "HATA" in l or "FAIL" in l),
         "skipped_checks": sum(1 for l in verify_log if "ATLANDI" in l),
     },
+    "trend_audit": trend_audit,
     "assert": "skip" if os.environ["ASSERT_SET"] == "0" else (assert_res or "fail"),
     "schema": {
         "before_sha256": sha("schema.before.sql"),
@@ -311,6 +322,22 @@ mig verify-schema.ts >"$RUN/verify.log" 2>&1; echo $? >"$RUN/verify.rc"
 set -e
 [ "$(cat "$RUN/verify.rc")" = 0 ] || fail "verify-schema basarisiz"
 grep -qx 'Tum dogrulamalar gecti.' "$RUN/verify.log" || fail "verify-schema basari satiri yok"
+
+if [ "$TREND_AUDIT" = 1 ]; then
+  # Salt okunur esdegerlik dogrulamasi (0 temiz, 1 gercek sapma/butunluk, 2 baglanti/sema hatasi).
+  # Ham cikti rapora girmez: yalniz betigin tek satirlik toplulastirilmis JSON ozeti.
+  log "esdegerlik dogrulamasi (trend-term-audit, salt okunur)"
+  set +e
+  mig trend-term-audit.ts >"$RUN/trend-audit.raw" 2>/dev/null; echo $? >"$RUN/trend-audit.rc"
+  set -e
+  tail -n 1 "$RUN/trend-audit.raw" >"$RUN/trend-audit.json" 2>/dev/null || true
+  rm -f "$RUN/trend-audit.raw"
+  case "$(cat "$RUN/trend-audit.rc")" in
+    0) ;;
+    1) fail "esdegerlik dogrulamasi: gercek sapma ya da iliski butunlugu ihlali (ozet raporda)" ;;
+    *) fail "esdegerlik dogrulamasi calismadi: baglanti/sema hatasi (BASARI DEGIL)" ;;
+  esac
+fi
 
 if [ -n "$ASSERT_SQL" ]; then
   if [ "$(sq "$ASSERT_SQL" 2>/dev/null || true)" = 1 ]; then echo pass >"$RUN/assert.result"; else echo fail >"$RUN/assert.result"; fi

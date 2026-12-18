@@ -778,8 +778,21 @@ sudo cat /opt/arilla/state/staging-verify.schema.diff
 sudo docker image rm arilla-migrate:pr<N>-<sha7>
 ```
 
+**Trend eşdeğerlik doğrulaması (karar 0317, `--trend-audit`):** 0149–0155 zincirinde (ve sonrasında
+`TRENDS_TERM_READ` açılmadan önce) komuta `--trend-audit` eklenir. Migrate + verify-schema geçtikten sonra,
+AYNI ağsız kopyada, migrate imajındaki `scripts/trend-term-audit.ts` çalışır: çekirdeğin mevcut
+`auditTrendClassificationEquivalence` mantığını (tek kaynak; imaja yalnız `trend-term-equivalence.ts` ve
+`trend-term-projection.ts` girer) SALT OKUNUR oturumda çağırır (`default_transaction_read_only=on`).
+Çıkış: 0 temiz; 1 gerçek sapma ya da ilişki bütünlüğü ihlali (rapor `ok=false`, betik durur); 2 bağlantı/şema/
+beklenmeyen hata (başarı sayılmaz). Rapora `trend_audit.summary` olarak YALNIZ toplulaştırılmış alanlar girer:
+koleksiyon sayısı (toplam/sahipli/sahipsiz), gerçek sapma sayısı ve kod dağılımı (+ en çok 50 sayısal kimlik),
+beklenen temsil kaybı sayısı, bütünlük ihlali sayıları (rol/tür uyumsuzluğu, çoklu ana kategori, koleksiyonsuz
+sahiplik), bilgi sayıları (bilinçli kategorisiz, gizli terime bağ). Başlık, slug, açıklama, URL, kişisel veri
+YOKTUR; hata ayrıntısı yalnız sınıf + kod. Elle (kopya içinde, sunucuda) çalıştırmak için gerekmez; betik
+kendisi çağırır.
+
 PR'a **yalnız** rapordaki özet alanlar yazılır (`ok`, `image.id`, `migrations.pending/applied/results`,
-`verify`, `isolation`, `assert`, `schema.*_sha256`, fark satır sayıları). Geri yüklenen kopyada
+`verify`, `isolation`, `assert`, `trend_audit`, `schema.*_sha256`, fark satır sayıları). Geri yüklenen kopyada
 gerçek kişisel veri vardır: kopya, dökümü ve ham kayıtlar **sunucudan çıkmaz**, ekran görüntüsü
 ya da log olarak paylaşılmaz.
 

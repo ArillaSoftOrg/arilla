@@ -79,10 +79,25 @@ seedsum() { dsh --user 0 -v "$work/seed/data:/d:ro" --entrypoint sh "$PGIMG" -c 
 sum_before=$(seedsum)
 pass "tohum hazir (defter: $seed_max; gizli isaret eklendi)"
 
+# Ikinci tohum (esdegerlik dogrulamasi icin): ayni veri dizininin kopyasi + SAHIPSIZ sapma
+# (ham SQL ile iliskisi silinmis, category=moda). Ilk tohuma dokunulmaz.
+mkdir -p "$work/seed2/sock" && chmod 0777 "$work/seed2" "$work/seed2/sock"
+dsh --user 999:999 -v "$work/seed/data:/src:ro" -v "$work/seed2:/dst" --entrypoint cp "$PGIMG" -R --preserve=mode,timestamps /src /dst/data \
+  && pass "ikinci tohum (sapma icin) kopyalandi" || { fail "ikinci tohum kopyasi"; exit 1; }
+seedc2="$seedc-2"
+docker run -d --name "$seedc2" --network none --log-driver none --user 999:999 -v "$work/seed2:/seed" \
+  --entrypoint postgres "$PGIMG" -D /seed/data -c listen_addresses= -c unix_socket_directories=/seed/sock >/dev/null
+for _ in $(seq 1 60); do docker exec "$seedc2" pg_isready -q -h /seed/sock 2>/dev/null && break; sleep 1; done
+docker exec "$seedc2" psql -h /seed/sock -U arilla -d arilla -AtqX -v ON_ERROR_STOP=1 \
+  -c "insert into trend (slug, title, description, category, trend_type, status) values ('rehearsal-drift','x','x','moda','evergreen','draft')" \
+  -c "delete from trend_term_link where trend_id = (select id from trend where slug = 'rehearsal-drift')" >/dev/null \
+  && pass "ikinci tohuma sahipsiz sapma eklendi" || { fail "sapma fixture'i"; exit 1; }
+docker exec "$seedc2" pg_ctl -D /seed/data -m fast stop >/dev/null 2>&1; docker rm -f "$seedc2" >/dev/null 2>&1
+
 run_verify() { # run_verify <etiket> [arguman...]: cikis kodu + rapor $work/<etiket>.json
   local tag=$1; shift
   mkdir -p "$work/root-$tag/state"
-  ARILLA_ROOT="$work/root-$tag" ARILLA_STAGING_TEST_DATADIR="$work/seed/data" ARILLA_POSTGRES_IMAGE="$PGIMG" \
+  ARILLA_ROOT="$work/root-$tag" ARILLA_STAGING_TEST_DATADIR="${VERIFY_DATADIR:-$work/seed/data}" ARILLA_POSTGRES_IMAGE="$PGIMG" \
     "$here/pg-staging-verify" "$@" >"$work/$tag.out" 2>&1
   local rc=$?
   cp "$work/root-$tag/state/staging-verify.json" "$work/$tag.json" 2>/dev/null || echo '{}' >"$work/$tag.json"
@@ -98,7 +113,7 @@ leftovers() { # leftovers <etiket>: gecici dizin ya da konteyner kaldi mi
 
 echo "== 2. Basarili yol: bekleyen = $LAST"
 ASSERT="select (count(*) = 1)::int from schema_migration where filename = '$LAST'"
-if run_verify ok --image "$MIGRATE_IMAGE" --expect "$LAST" --assert-sql "$ASSERT"; then pass "pg-staging-verify cikis 0"; else fail "pg-staging-verify"; tail -20 "$work/ok.out"; fi
+if run_verify ok --image "$MIGRATE_IMAGE" --expect "$LAST" --assert-sql "$ASSERT" --trend-audit; then pass "pg-staging-verify cikis 0"; else fail "pg-staging-verify"; tail -20 "$work/ok.out"; fi
 [ "$(j "$work/ok.json" 'd["ok"]')" = True ] && pass "rapor ok=true" || fail "rapor ok"
 [ "$(j "$work/ok.json" 'd["migrations"]["pending"]')" = "['$LAST']" ] && pass "bekleyen yalniz $LAST" || fail "bekleyen listesi"
 [ "$(j "$work/ok.json" 'd["migrations"]["applied"]')" = "['$LAST']" ] && pass "uygulanan yalniz $LAST" || fail "uygulanan listesi"
@@ -112,6 +127,10 @@ if run_verify ok --image "$MIGRATE_IMAGE" --expect "$LAST" --assert-sql "$ASSERT
 if [ -n "$EXPECT_DIFF" ]; then
   grep -q -- "$EXPECT_DIFF" "$work/root-ok/state/staging-verify.schema.diff" 2>/dev/null && pass "sema farkinda '$EXPECT_DIFF'" || fail "sema farkinda '$EXPECT_DIFF' yok"
 fi
+[ "$(j "$work/ok.json" 'd["trend_audit"]["exit"] == 0 and d["trend_audit"]["summary"]["ok"] is True')" = True ] \
+  && pass "esdegerlik dogrulamasi: temiz (cikis 0, toplulastirilmis ozet)" || fail "esdegerlik dogrulamasi (temiz)"
+[ "$(j "$work/ok.json" 'sorted(d["trend_audit"]["summary"].keys())')" = "['drift', 'expectedLosses', 'info', 'integrity', 'ok', 'trends']" ] \
+  && pass "esdegerlik ozeti yalniz toplulastirilmis alanlar" || fail "esdegerlik ozet alanlari"
 # Ag'siz konteynerden disari TCP (IP ile; DNS de yok) kurulamamali: uretim DB'si dahil hicbir hedef.
 probe='const s=require("net").connect({host:"1.1.1.1",port:53,timeout:3000});s.on("connect",()=>process.exit(0));s.on("error",()=>process.exit(1));s.on("timeout",()=>process.exit(1));'
 if dsh --read-only --entrypoint node "$MIGRATE_IMAGE" -e "$probe" >/dev/null 2>&1; then
@@ -146,7 +165,11 @@ expect_fail assert "iddia sorgusu 0" \
   'd["ok"] is False and d["assert"] == "fail"' --image "$MIGRATE_IMAGE" --assert-sql "select 0"
 expect_fail nopend "bekleyen migration yok (imaj = uretim)" \
   'd["ok"] is False and any("bekleyen migration yok" in e for e in d["errors"])' --image "$SEED_IMAGE"
-for t in expect assert nopend; do [ "$(leftovers "$t")" = 0 ] || fail "$t: artik kaldi"; done
+VERIFY_DATADIR="$work/seed2/data" expect_fail drift "esdegerlik: gercek sapma (cikis 1)" \
+  'd["ok"] is False and d["trend_audit"]["exit"] == 1 and d["trend_audit"]["summary"]["drift"]["total"] >= 1 and d["trend_audit"]["summary"]["drift"]["byCode"].get("primary_mismatch", 0) >= 1 and any("esdegerlik" in e for e in d["errors"])' \
+  --image "$MIGRATE_IMAGE" --trend-audit
+grep -q "rehearsal-drift" "$work/drift.out" "$work/drift.json" && fail "sapma raporunda/ciktida koleksiyon slug'i sizdi" || pass "sapma raporunda ham koleksiyon icerigi yok"
+for t in expect assert nopend drift; do [ "$(leftovers "$t")" = 0 ] || fail "$t: artik kaldi"; done
 pass "hata yollarinda da temizlik yapildi"
 if ARILLA_ROOT=/opt/arilla ARILLA_STAGING_TEST_DATADIR="$work/seed/data" ARILLA_POSTGRES_IMAGE="$PGIMG" \
   "$here/pg-staging-verify" --image "$MIGRATE_IMAGE" >"$work/opt.out" 2>&1; then

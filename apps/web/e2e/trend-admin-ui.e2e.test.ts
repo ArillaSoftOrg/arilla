@@ -179,6 +179,12 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await browser?.close();
+  // Test yalıtımı: bu dosyanın bilerek ürettiği koleksiyonlar (sahipsiz/sapmalı fixture'lar dahil)
+  // başka e2e dosyasının eşdeğerlik denetimini kirletmesin. Yalnız bu çalıştırmanın TAG'li satırları silinir;
+  // ilişki ve sahiplik kayıtları ON DELETE CASCADE ile gider. İddialar gevşetilmez.
+  if (CHROME) {
+    await owner.query("DELETE FROM trend WHERE slug LIKE $1", [`${TAG}-%`]);
+  }
   await owner.end();
 });
 

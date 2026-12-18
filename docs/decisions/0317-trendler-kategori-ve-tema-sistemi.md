@@ -301,3 +301,17 @@ denetimi aynı işlemde; `sort_order` değişmez.
   Ayrıca iki e2e dosyası aynı DB'de arka arkaya koşunca bu fixture diğer testin denetimini kirletir; dosyalar
   ayrı DB'de koşturulur.
 
+## Staging doğrulama hazırlığı (karar 0148 ile)
+
+- **CLI:** `packages/db/scripts/trend-term-audit.ts` (`pnpm --filter @arilla/db db:trend-audit`): çekirdeğin
+  mevcut `auditTrendClassificationEquivalence` denetimini salt okunur oturumda çağırır; yeni algoritma yok.
+  Saf kısım `trend-term-audit-lib.ts` (özet + çıkış kodu + hata sınıfı). Çıkış 0 temiz, 1 gerçek sapma/ilişki
+  bütünlüğü ihlali, 2 bağlantı/şema/beklenmeyen hata. Çıktı tek satır JSON; yalnız toplulaştırılmış sayılar.
+- **Bütünlük sayaçları** (denetime ek, yeni sınıflandırma değil): rol/tür uyumsuz bağ, çoklu ana kategori
+  (DB kısmi benzersiz indeksiyle zaten engelli; sayaç kanıt), koleksiyonsuz sahiplik. Gizli terime bağ ve
+  bilinçli kategorisiz sahipli koleksiyon yalnız bilgi sayısıdır, başarısızlık değildir.
+- **Staging:** `pg-staging-verify --trend-audit` migrate + verify-schema sonrası aynı ağsız kopyada çalıştırır;
+  sapma/ihlal raporu `ok=false` yapar ve betiği durdurur. Migrate imajına yalnız iki çekirdek dosyası girer.
+- **Test yalıtımı:** iki e2e dosyası kendi TAG'li koleksiyonlarını (bilerek sahipsiz/sapmalı fixture dahil)
+  `afterAll` ile siler; aynı DB'de art arda koşunca denetim temiz kalır. İddialar değişmedi.
+
