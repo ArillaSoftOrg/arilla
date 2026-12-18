@@ -116,3 +116,17 @@ okuma tarafında odak noktasının `object-position` olarak uygulanması. Bayrak
 - `srcset` yalnız üretilen dosyaları ve her birinin gerçek genişliğini bildirir: 1600 px master `480w, 960w, 1600w`; 1200 px `480w, 960w, 1200w`; 800 px dikey `480w, 800w`; 480 px ve altı (ya da genişlik bilinmeyen eski/dış kapak) `srcset`siz tek `src`.
 - Kaldırma/dış URL değişimi `hero_media_width`'i de boşaltır (`HERO_RECORD_CLEARED`). Türev 404 olursa `FallbackImage` önce master `src`ini dener.
 - Depolama: kapak başına master + ≤2 türev (örnek 1600 px: ~%25 ve ~%8 boyutunda). Eski nesneler değişimde silinmez; yükleme başarısız/çakışırsa bu isteğin yarattığı master ve türevler silinir.
+
+## Gerçek R2 entegrasyon testi (2026-12-20, test kovası)
+
+Ortam: izole scratch DB, ayrı `next dev` (sahte depo kapalı), `manicepte-media-test` kovası (varsayılan jurisdiction, Doğu Avrupa konum ipucu; endpoint `<hesap>.r2.cloudflarestorage.com`), yalnız bu kovaya yetkili 1 günlük `Object Read & Write` token'ı, public adres `r2.dev` (yerel/üretim dışı). Üretim kovası, yedek kovası, ana yerel DB ve VPS'e dokunulmadı.
+
+- Yönetim panelinden 1800×1200 JPEG yüklendi (odak 30/60, kaynak: lisanslı). Kovada tam üç nesne: master `trends/t<id>/<sha32>.webp` (1600×1067) ile `-480.webp` ve `-960.webp`.
+- HTTP (public URL, her üç nesne): `200`, `Content-Type: image/webp`, `Cache-Control: public, max-age=31536000, immutable`, ETag var. Gerçek piksel genişlikleri 480, 960, 1600; boyutlar artan. `cf-cache-status` yok: `r2.dev` CDN önbelleği göstermez, özel alan adında ayrıca bakılmalı.
+- DB: `hero_image_url` (https), `hero_media_key`, `hero_media_width=1600`, odak 0,3/0,6, kaynak `licensed`, hak referansı kayıtlı.
+- Public Trendler (gerçek ağ, önbellek kapalı): `srcset` `480w, 960w, 1600w`; 390@2x ve 1440@1x'te 480, 1440@2x'te 960 seçildi (yalnız seçilen aday indirildi); `object-position: 30% 60%`; görsel yüklendi.
+- Aynı görsel yeniden yüklendi: yeni nesne yok (üç nesne kaldı), anahtar/URL/`updated_at` aynı.
+- Geçersiz secret: 502 `storage_unavailable` iletisi ("Görsel depoya yazılamadı"), DB satırı değişmedi, kovada yeni nesne yok.
+- Temizlik: yalnız bu testin oluşturduğu üç nesne silindi (kova testten önce boştu, sonra boş). Secret değerleri hiçbir günlükte/kanıtta geçmedi.
+- Doğrulanmayanlar: özel alan adında CDN önbelleği (`cf-cache-status`), üretim kovası/alan adı, gerçek fotoğraf boyutları (test görseli düz renkli: nesneler yalnız 470 B / 1,4 KB / 3,4 KB), nesne üstverisinin S3 `HEAD` ile okunması (test aracı `HEAD`te hata verdi; HTTP başlıkları doğrulandı, `x-amz-meta-sha256` doğrulanmadı).
+- Üretim açılışı için kalan: medya kovasına bağlı yeni kovaya-sınırlı token, `web.env`'e dört değer ve `TREND_COVER_UPLOAD=on`; sonra gerçek ilk kapakla `media.manicepte.com` üzerinde başlık ve önbellek kontrolü.
