@@ -147,6 +147,6 @@ describe("TrendCardGrid", () => {
     const html = render([trend()]);
     const copy = JSON.stringify(TREND_COPY) + html;
     expect(copy.toLocaleLowerCase("tr-TR")).not.toMatch(/satın al|dupe|ucuz/);
-    expect(TREND_COPY.sections.featured).not.toBe(TREND_COPY.sections.featured.toUpperCase());
+    expect(TREND_COPY.featured).not.toBe(TREND_COPY.featured.toUpperCase());
   });
 });

@@ -139,9 +139,12 @@ describe("/trendler", () => {
     expect(html).not.toContain(`${PREFIX}-draft`);
     // Sayfa baslik hiyerarsisi: tek h1, kesit anchor gezinmesi, liste semantigi.
     expect(html?.match(/<h1[ >]/g)).toHaveLength(1);
-    expect(html).toContain('href="#trend-all"');
+    // Karar 0316: konu sekmeleri (WAI-ARIA) ve tum koleksiyonlar bolumu; kartlarda fiyat yok.
+    expect(html).toContain('role="tablist"');
+    expect(html).toContain('id="trend-all"');
     expect(html).toContain('role="list"');
     expect(html).toContain("<details");
+    expect(html).not.toMatch(/başlayan/);
   });
 
   it("urun kapaliyken (oturumsuz) erisim kapisina takilir", async () => {
