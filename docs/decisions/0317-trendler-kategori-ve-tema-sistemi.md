@@ -367,3 +367,17 @@ indeks davranışı. Bu yüzden 0149–0155 üretime ALINMADAN önce şu ek önl
 (`kind:` başlıklı, `lock_timeout` 5 sn), `TRENDS_TERM_READ` kapalı, geri alma = bayrak kapalı kalır (eski kod
 yeni tablolara bakmaz).
 
+### Geri alma: bayrak geri alması ve migration geri alması ayrıdır
+
+- **Bayrak geri alması (`TRENDS_TERM_READ=off`, varsayılan):** yalnız /trendler OKUMA yolunu eski sütunlara
+  (`trend.category`, `trend_type`) çevirir. Anında ve veri kaybı olmadan geri alınır; yeni tablolar, ilişkiler
+  ve yönetim ekranı yerinde kalır. Okuma geçişinin tek geri alma yoludur.
+- **Migration geri alması YOKTUR (eklemeli, kural 14):** 0149–0155 tablo/kolon/tetikleyici ekler, hiçbir şeyi
+  silmez; eski kod bu nesnelere bakmaz, bu yüzden uygulanmış migration'lar bayrak kapalıyken zararsız kalır.
+  `0150` tetikleyicileri eski admin yazmalarını ilişkilere yansıtır (eski `category` yazımı çalışmaya devam eder).
+  Nesneleri kaldırmak yeni bir `contract` migration'ı (ayrı karar) gerektirir; acil durumda bayrak yeterlidir.
+  Veri düzeltmesi gerekiyorsa `source = 'migration'` ilişkileri silinip `trend_term_sync_legacy` yeniden
+  çağrılabilir (editör değişikliği olmayan, sahiplenilmemiş koleksiyonlar için).
+- **Sıra:** migration'lar dağıtımla uygulanır → `trend-term-audit` çıkış 0 → `TRENDS_TERM_READ` açılır →
+  sorun olursa yalnız bayrak kapatılır. Migration'lar bayrağı açmadan önce üretimde bir süre kalabilir.
+
