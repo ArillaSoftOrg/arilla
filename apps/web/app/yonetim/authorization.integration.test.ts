@@ -878,6 +878,30 @@ const ACTIONS: ActionCase[] = [
         reason: "yetki matrisi denemesi",
       }),
   },
+  // Karar 0318: kapak ayarları ve kaldırma; trend -1 yok: kapıyı geçen rol "bulunamadı" alır (yazım yok).
+  {
+    module: "trendler",
+    name: "setTrendCoverSettingsAction",
+    moderator: false,
+    call: async () =>
+      (await import("./trendler/actions.ts")).setTrendCoverSettingsAction({
+        trendId: -1,
+        expected: { heroImageUrl: null, heroMediaKey: null },
+        focal: { x: 0.5, y: 0.5 },
+        reason: "yetki matrisi denemesi",
+      }),
+  },
+  {
+    module: "trendler",
+    name: "clearTrendCoverAction",
+    moderator: false,
+    call: async () =>
+      (await import("./trendler/actions.ts")).clearTrendCoverAction({
+        trendId: -1,
+        expected: { heroImageUrl: null, heroMediaKey: null },
+        reason: "yetki matrisi denemesi",
+      }),
+  },
   // Karar 0149: geçersiz girdi, kapıyı geçen rolde doğrulama hatasıyla döner (yazım yok).
   {
     module: "trendler",

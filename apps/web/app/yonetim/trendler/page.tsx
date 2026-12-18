@@ -38,6 +38,12 @@ const CLASS_FILTERS = [
   ["secondary_only", "Yalnız ikincil kategorili"],
   ["uncategorized", "Kategorisiz"],
 ] as const;
+// Karar 0318: kapak kaydı. `missing_record` = özel kapak var ama kaynak/hak kaydı yok (eski kapaklar).
+const COVER_FILTERS = [
+  ["eksik", "Kaynak kaydı eksik", "missing_record"],
+  ["var", "Kaynak kaydı var", "recorded"],
+  ["yok", "Özel kapak yok", "none"],
+] as const;
 const SOURCE_FILTERS = [
   ["editor", "Editör yönetiyor"],
   ["migration", "Migration / eski yazma kaynaklı"],
@@ -52,7 +58,7 @@ const SOURCE_FILTERS = [
 export default async function TrendsAdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ durum?: string; sinif?: string; kaynak?: string }>;
+  searchParams: Promise<{ durum?: string; sinif?: string; kaynak?: string; kapak?: string }>;
 }) {
   const { actor } = await requireCapability("trends.manage");
   const params = await searchParams;
@@ -65,17 +71,20 @@ export default async function TrendsAdminPage({
   );
   const cls = CLASS_FILTERS.find(([value]) => value === params.sinif)?.[0];
   const source = SOURCE_FILTERS.find(([value]) => value === params.kaynak)?.[0];
-  const matches = (row: AdminTrendRow, ignore?: "sinif" | "kaynak") => {
+  const coverFilter = COVER_FILTERS.find(([value]) => value === params.kapak);
+  const matches = (row: AdminTrendRow, ignore?: "sinif" | "kaynak" | "kapak") => {
     const c = summaries.get(row.id);
     if (!c) return false;
     if (cls && ignore !== "sinif" && c.state !== cls) return false;
     if (source && ignore !== "kaynak" && c.owned !== (source === "editor")) return false;
+    if (coverFilter && ignore !== "kapak" && row.coverState !== coverFilter[2]) return false;
     return true;
   };
   const allRows = list.rows;
   list.rows = allRows.filter((row) => matches(row));
-  const filtered = Boolean(status || cls || source);
-  const keep = { durum: status, sinif: cls, kaynak: source };
+  const cover = coverFilter?.[0];
+  const filtered = Boolean(status || cls || source || cover);
+  const keep = { durum: status, sinif: cls, kaynak: source, kapak: cover };
   const total = list.counts.reduce((sum, row) => sum + row.count, 0);
   const visible = list.rows.filter((row) => row.visible).length;
 
@@ -159,6 +168,31 @@ export default async function TrendsAdminPage({
       </Panel>
 
       <Panel
+        id="kapak-filtre"
+        title="Kapak kaydı"
+        description="Özel kapağı olup kaynak ve kullanım hakkı kaydı girilmemiş (eski) koleksiyonları ayırır. Kaydı koleksiyon sayfasındaki Kapak görseli bölümünden tamamla."
+      >
+        <Tabs
+          label="Kapak kaydı"
+          items={[
+            {
+              href: hrefWith(PATH, { ...keep, kapak: undefined }),
+              label: "Tümü",
+              active: !cover,
+              count: allRows.filter((row) => matches(row, "kapak")).length,
+            },
+            ...COVER_FILTERS.map(([value, label, state]) => ({
+              href: hrefWith(PATH, { ...keep, kapak: value }),
+              label,
+              active: cover === value,
+              count: allRows.filter((row) => matches(row, "kapak") && row.coverState === state)
+                .length,
+            })),
+          ]}
+        />
+      </Panel>
+
+      <Panel
         id="liste"
         title={status ? `${trendStatusLabel(status)} trendler` : "Tüm trendler"}
         description={`Listede ${formatCount(list.rows.length)} trend; şu an görünür: ${formatCount(visible)}. Sıra: public sıralama (sort_order).`}
@@ -211,6 +245,18 @@ export default async function TrendsAdminPage({
                   </span>
                 );
               },
+            },
+            {
+              key: "cover",
+              header: "Kapak",
+              cell: (row) =>
+                row.coverState === "missing_record" ? (
+                  <StatusBadge tone="warning">Kaynak kaydı eksik</StatusBadge>
+                ) : row.coverState === "recorded" ? (
+                  <StatusBadge tone="success">Kayıtlı</StatusBadge>
+                ) : (
+                  <span className={styles.meta}>Otomatik kolaj</span>
+                ),
             },
             {
               key: "curation",

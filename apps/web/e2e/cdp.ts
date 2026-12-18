@@ -74,6 +74,10 @@ export class CdpPage {
       else pending.resolve(message.result);
       return;
     }
+    if (message.method === "Fetch.requestPaused" && this.hostServer) {
+      void this.fulfillPaused(message.params as { requestId: string; request: { url: string } });
+      return;
+    }
     if (message.method === "Network.requestWillBeSent") {
       const url = (message.params as { request?: { url?: string } })?.request?.url;
       if (url) this.requestedUrls.push(url);
@@ -94,6 +98,41 @@ export class CdpPage {
    */
   async blockUrls(patterns: readonly string[]): Promise<void> {
     await this.send("Network.setBlockedURLs", { urls: patterns });
+  }
+
+  private hostServer: ((url: string) => { body: Buffer; type: string } | null) | null = null;
+
+  /**
+   * Bir ana makineye giden istekleri ağ katmanında yerel dosyalardan karşılar (sahte nesne deposu:
+   * https://fake-media.test). Karşılanamayan istek 404 alır; dışarı hiçbir şey çıkmaz.
+   */
+  async serveHost(
+    host: string,
+    resolve: (url: string) => { body: Buffer; type: string } | null,
+  ): Promise<void> {
+    this.hostServer = resolve;
+    await this.send("Fetch.enable", { patterns: [{ urlPattern: `https://${host}/*` }] });
+  }
+
+  private async fulfillPaused(params: {
+    requestId: string;
+    request: { url: string };
+  }): Promise<void> {
+    const hit = this.hostServer?.(params.request.url) ?? null;
+    if (!hit) {
+      await this.send("Fetch.fulfillRequest", {
+        requestId: params.requestId,
+        responseCode: 404,
+        body: "",
+      });
+      return;
+    }
+    await this.send("Fetch.fulfillRequest", {
+      requestId: params.requestId,
+      responseCode: 200,
+      responseHeaders: [{ name: "Content-Type", value: hit.type }],
+      body: hit.body.toString("base64"),
+    });
   }
 
   send<T = unknown>(method: string, params: Record<string, unknown> = {}): Promise<T> {

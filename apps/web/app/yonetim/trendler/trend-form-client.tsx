@@ -318,7 +318,8 @@ export function TrendFormClient(
       </div>
       <label>
         <span className={styles.meta}>
-          Kapak görseli (isteğe bağlı https adresi; boşsa ilk ürünün görseli kullanılır)
+          Kapak dış adresi (isteğe bağlı https; dosya yüklemek için yukarıdaki Kapak görseli
+          bölümünü kullan. Adres değişirse yüklenmiş kapağın kaynak kaydı ve odağı silinir)
         </span>
         <input
           inputMode="url"

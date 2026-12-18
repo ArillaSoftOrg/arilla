@@ -101,3 +101,10 @@ işaretlemek (doğrulanmamış iddia); ayrı `media_asset` tablosu (şimdilik ge
 Form: dosya seçimi, kaynak türü + koşullu alanlar, odak noktası (tıklama/sürükleme + sayı/ok tuşu alternatifi), dört oran önizlemesi
 (4:5, 7:5, 1:1, 4:3), "Kaynak kaydı yok" rozeti/filtresi; `setTrendCoverSettings` ve `clearTrendCover` server action'ları;
 okuma tarafında odak noktasının `object-position` olarak uygulanması. Bayrak açma yalnız R2 token'ı ve staging denemesinden sonra.
+
+## Yönetim arayüzü ve public odak (uygulandı)
+
+- Koleksiyon sayfasında "Kapak görseli" bölümü: dosya seç/yükle (XHR ile ilerleme)/değiştir/kaldır, kaynak türüne göre koşullu alanlar, odak noktası (işaretçi + klavye ok/Shift + sayı alanları), 4:5, 7:5, 1:1, 4:3 canlı önizleme, çakışmada "sayfayı yenile". Liste: "Kaynak kaydı eksik" rozeti ve `?kapak=eksik|var|yok` filtresi.
+- Public: `TrendSummary.heroFocal` yalnız özel kapakta (`heroSource = trend`) dolu; kart `--cover-focal` ile `object-position` alır. Odak yoksa merkez (eski davranış). Öncelik değişmedi: özel kapak → kolaj → ürün → yer tutucu. Izgara/oran/tema CSS'i değişmedi.
+- Yerel E2E için dosya tabanlı sahte depo (`apps/web/app/lib/cover-storage.ts`): yalnız `TREND_COVER_FAKE_STORAGE_DIR` tanımlıyken ve `NODE_ENV!=production` / üretim dağıtımı değilken; aksi halde yok sayılır (fail-closed).
+- Açık: gerçek R2 ile uçtan uca yükleme ve üretimde `TREND_COVER_UPLOAD=on` ayrı onay ister; mobil gerçek cihaz kabulü yapılmadı.

@@ -13,9 +13,10 @@ import {
   uploadTrendCover,
   verifySessionToken,
 } from "@arilla/core";
-import { createObjectStorage, readStorageConfig } from "@arilla/core/storage";
+import type { ObjectStorage } from "@arilla/core/storage";
 import { getDatabase } from "@arilla/db";
 import { revalidatePath } from "next/cache";
+import { getCoverStorage } from "../../../../../lib/cover-storage.ts";
 import { readBodyLimited } from "../../../../../lib/limited-body.ts";
 import { readSessionCookie } from "../../../../../lib/session-cookie.ts";
 
@@ -96,9 +97,9 @@ export async function POST(
   }
   if (textBytes > COVER_MAX_FIELDS_BYTES) return json({ error: "too_large" }, 413);
 
-  let storage: ReturnType<typeof createObjectStorage>;
+  let storage: ObjectStorage;
   try {
-    storage = createObjectStorage(readStorageConfig());
+    storage = getCoverStorage();
   } catch {
     return json({ error: "not_configured" }, 503);
   }

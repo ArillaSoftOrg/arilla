@@ -49,6 +49,8 @@ interface ListRow {
   trend_type: TrendSummary["trendType"];
   featured: boolean;
   hero_image_url: string | null;
+  hero_focal_x: number | null;
+  hero_focal_y: number | null;
   active_from: Date | string | null;
   active_until: Date | string | null;
   product_count: string | number;
@@ -73,6 +75,12 @@ interface ProductRow {
   offer_count: number;
 }
 
+/** Odak noktası yalnız ikisi birlikte doluysa; 4 ondalığa yuvarlanır (REAL gürültüsü). */
+function focalOf(x: number | null, y: number | null): { x: number; y: number } | null {
+  if (x === null || y === null) return null;
+  return { x: Math.round(Number(x) * 10_000) / 10_000, y: Math.round(Number(y) * 10_000) / 10_000 };
+}
+
 function toDate(value: Date | string | null): Date | null {
   return value === null ? null : new Date(value);
 }
@@ -85,7 +93,7 @@ function toDate(value: Date | string | null): Date | null {
 async function loadPublicTrendRows(db: Database): Promise<ListRow[]> {
   const listed = await db.execute(sql`
     SELECT t.id, t.slug, t.title, t.description, t.category, t.trend_type, t.featured,
-           t.hero_image_url, t.active_from, t.active_until,
+           t.hero_image_url, t.hero_focal_x, t.hero_focal_y, t.active_from, t.active_until,
            count(*) AS product_count, min(p.min_price) AS starting_price
       FROM trend t
       JOIN trend_product tp ON tp.trend_id = t.id
@@ -159,6 +167,7 @@ async function loadPublicTrends(db: Database, now: Date = new Date()): Promise<T
       ),
       heroImageUrl: hero.url,
       heroSource: hero.source,
+      heroFocal: hero.source === "trend" ? focalOf(row.hero_focal_x, row.hero_focal_y) : null,
       productCount: Number(row.product_count),
       startingPrice: row.starting_price === null ? null : Number(row.starting_price),
       thumbnails,

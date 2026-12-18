@@ -42,6 +42,11 @@ export interface TrendSummary {
   heroImageUrl: string | null;
   heroSource: TrendHeroSource;
   /**
+   * Ozel kapagin odak noktasi (0-1; karar 0318). Yalniz `heroSource = 'trend'` iken dolu olabilir;
+   * yok/merkez = null. Duzen ve oran degismez, yalniz `object-position` etkilenir.
+   */
+  heroFocal?: { x: number; y: number } | null;
+  /**
    * Sirali kapak adaylari (`heroImageUrl` ilki). Kirik gorselde arayuz siradakini
    * dener; bos = yer tutucu. Bkz. `heroCandidateUrls`.
    */

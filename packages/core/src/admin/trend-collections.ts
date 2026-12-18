@@ -30,6 +30,7 @@ import { STALE_OFFER_DAYS, STALE_PRICE_DAYS, searchProducts } from "./catalog.ts
 import { offerNotSeenSince } from "./offer-seen.ts";
 import { redactText } from "./redact.ts";
 import { HERO_RECORD_CLEARED } from "./trend-cover-input.ts";
+import { roundFocal, type TrendCoverView } from "./trend-cover-state.ts";
 import {
   applyClassificationInTx,
   applyClassificationOnCreate,
@@ -839,6 +840,8 @@ export interface TrendEditor {
   featured: boolean;
   sortOrder: number;
   details: TrendDetails;
+  /** Kapak kaydı (karar 0318); kapak yoksa null. */
+  cover: TrendCoverView | null;
   /** Bağlı ürünler, trend sırasıyla. */
   products: TrendProductCard[];
   minProducts: number;
@@ -870,6 +873,14 @@ export async function getTrendEditor(
         category: trend.category,
         trendType: trend.trendType,
         heroImageUrl: trend.heroImageUrl,
+        heroMediaKey: trend.heroMediaKey,
+        heroFocalX: trend.heroFocalX,
+        heroFocalY: trend.heroFocalY,
+        heroSourceKind: trend.heroSourceKind,
+        heroSourceNote: trend.heroSourceNote,
+        heroLicenseRef: trend.heroLicenseRef,
+        heroAiProvider: trend.heroAiProvider,
+        heroAiModel: trend.heroAiModel,
         activeFrom: trend.activeFrom,
         activeUntil: trend.activeUntil,
       })
@@ -904,6 +915,21 @@ export async function getTrendEditor(
         activeFrom: row.activeFrom,
         activeUntil: row.activeUntil,
       },
+      cover: row.heroImageUrl
+        ? {
+            heroImageUrl: row.heroImageUrl,
+            mediaKey: row.heroMediaKey,
+            focal:
+              row.heroFocalX === null || row.heroFocalY === null
+                ? null
+                : { x: roundFocal(row.heroFocalX) ?? 0, y: roundFocal(row.heroFocalY) ?? 0 },
+            sourceKind: row.heroSourceKind,
+            note: row.heroSourceNote,
+            licenseRef: row.heroLicenseRef,
+            aiProvider: row.heroAiProvider,
+            aiModel: row.heroAiModel,
+          }
+        : null,
       products,
       minProducts: MIN_PUBLIC_TREND_PRODUCTS,
       maxProducts: TREND_MANUAL_MAX_PRODUCTS,

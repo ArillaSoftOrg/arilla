@@ -16,10 +16,7 @@ vi.mock("@arilla/db", async (importOriginal) => ({
   getDatabase: () => ({}),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@arilla/core/storage", () => ({
-  createObjectStorage: () => ({}),
-  readStorageConfig: () => ({}),
-}));
+vi.mock("../../../../../lib/cover-storage.ts", () => ({ getCoverStorage: () => ({}) }));
 vi.mock("@arilla/core", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@arilla/core")>()),
   verifySessionToken: async () => state.user,

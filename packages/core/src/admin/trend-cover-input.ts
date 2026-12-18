@@ -3,7 +3,11 @@
  * Saf, veritabanı ve depo bilmez; hem yükleme hem ayar yolu aynı doğrulayıcıyı kullanır.
  */
 import type { TrendCoverSourceKind } from "@arilla/db";
+import type { FocalPoint } from "./trend-cover-state.ts";
 import { TrendValidationError } from "./trends-admin.ts";
+
+export type { FocalPoint, TrendCoverState, TrendCoverView } from "./trend-cover-state.ts";
+export { roundFocal, trendCoverState } from "./trend-cover-state.ts";
 
 export const COVER_SOURCE_KINDS = [
   "original",
@@ -58,11 +62,6 @@ export interface CoverProvenance {
   licenseRef: string | null;
   aiProvider: string | null;
   aiModel: string | null;
-}
-
-export interface FocalPoint {
-  x: number;
-  y: number;
 }
 
 /** `legacy_url` dahil tüm kayıt alanlarını boşaltır; dış URL değişince ya da kapak kaldırılınca uygulanır. */
