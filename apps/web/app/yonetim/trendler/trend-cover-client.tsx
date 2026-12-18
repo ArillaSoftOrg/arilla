@@ -142,8 +142,11 @@ export function TrendCoverClient({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
   const dragging = useRef(false);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const [dropActive, setDropActive] = useState(false);
 
   const previewUrl = localUrl ?? cover?.heroImageUrl ?? null;
+  const imageBroken = previewUrl !== null && failedUrl === previewUrl;
   const isUpload = file !== null;
   const rules = fieldRules(prov.kind);
   const isLegacyKind = prov.kind === "legacy_url";
@@ -314,20 +317,61 @@ export function TrendCoverClient({
         </p>
       ) : null}
 
-      <label htmlFor={ids.file} className={coverStyles.fileLabel}>
-        <span className={styles.meta}>
-          Kapak görseli: JPEG, PNG, WebP ya da AVIF · en çok 5 MB · önerilen oran 3:2 (en az
-          1200×800)
-        </span>
+      {/* Sürükle-bırak alanı: gerçek <input type=file> görsel olarak gizli ama odaklanabilir; klavye ve
+          ekran okuyucu etiketi alanın kendisidir. */}
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: bırakma alanı; klavye eşdeğeri içindeki dosya girdisidir. */}
+      <div
+        className={coverStyles.dropzone}
+        data-active={dropActive || undefined}
+        data-disabled={!uploadEnabled || busy || undefined}
+        data-testid="cover-dropzone"
+        onDragOver={(event) => {
+          if (!uploadEnabled || busy) return;
+          event.preventDefault();
+          setDropActive(true);
+        }}
+        onDragLeave={() => setDropActive(false)}
+        onDrop={(event) => {
+          event.preventDefault();
+          setDropActive(false);
+          if (!uploadEnabled || busy) return;
+          const dropped = event.dataTransfer.files;
+          if (dropped.length > 1) {
+            setFileCheck({ error: "Tek bir görsel bırak.", warning: null });
+            return;
+          }
+          void onPickFile(dropped[0] ?? null);
+        }}
+      >
         <input
           id={ids.file}
+          className={coverStyles.dropInput}
           data-testid="cover-file"
           type="file"
           accept="image/jpeg,image/png,image/webp,image/avif"
           disabled={!uploadEnabled || busy}
+          aria-describedby={`${ids.file}-hint`}
           onChange={(event) => void onPickFile(event.target.files?.[0] ?? null)}
         />
-      </label>
+        <label htmlFor={ids.file} className={coverStyles.dropLabel}>
+          <span className={coverStyles.dropTitle}>
+            {file ? "Başka bir görsel seç" : cover ? "Kapağı değiştir" : "Kapak görseli yükle"}
+          </span>
+          <span className={styles.meta}>
+            Görseli buraya sürükleyip bırak ya da <u>bilgisayarından seç</u>
+          </span>
+        </label>
+        <ul className={coverStyles.dropHint} id={`${ids.file}-hint`}>
+          <li>JPEG, PNG, WebP veya AVIF</li>
+          <li>En çok 5 MB</li>
+          <li>Önerilen 3:2, en az 1200×800 piksel</li>
+        </ul>
+        {file ? (
+          <p className={coverStyles.fileName} data-testid="cover-file-name">
+            Seçilen: {file.name} · {(file.size / 1_000_000).toFixed(2)} MB
+          </p>
+        ) : null}
+      </div>
       {fileCheck?.error ? (
         <p role="alert" className={styles.statusBad} data-testid="cover-file-error">
           {fileCheck.error}
@@ -339,14 +383,26 @@ export function TrendCoverClient({
         </p>
       ) : null}
 
-      {previewUrl ? (
+      {previewUrl && imageBroken ? (
+        <div className={coverStyles.broken} role="alert" data-testid="cover-broken">
+          <span className={coverStyles.brokenMark} aria-hidden="true" />
+          <div>
+            <strong>Kapak görseli yüklenemedi.</strong>
+            <p className={styles.meta}>
+              Adres açılmıyor, dosya silinmiş ya da bozuk olabilir. Yeni bir görsel yükleyebilir ya
+              da kapağı kaldırıp otomatik kolaja dönebilirsin.
+            </p>
+          </div>
+        </div>
+      ) : null}
+
+      {previewUrl && !imageBroken ? (
         <div className={coverStyles.columns}>
           <div>
             <p className={styles.meta} id={`${ids.fx}-help`}>
               Odak noktası: görselin kartlarda hep görünmesi gereken yeri. Görsele tıkla ya da
               sürükle; klavyede odak düğmesini seçip ok tuşlarını (Shift ile 10 puan) kullan.
             </p>
-            {/* biome-ignore lint/a11y/noStaticElementInteractions: işaretçi alanı; klavye eşdeğeri odak düğmesi ve sayı alanlarıdır. */}
             <div
               className={coverStyles.picker}
               data-testid="focal-picker"
@@ -375,6 +431,7 @@ export function TrendCoverClient({
                 alt="Kapak önizlemesi"
                 className={coverStyles.pickerImage}
                 draggable={false}
+                onError={() => setFailedUrl(previewUrl)}
               />
               <button
                 type="button"

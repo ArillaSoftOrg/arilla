@@ -230,9 +230,43 @@ describe.skipIf(!CHROME || !FAKE_DIR)(
         `[...document.querySelectorAll("[data-testid=cover-kind] option")].map((o) => o.value)`,
       );
       expect(kinds).toContain("legacy_url");
+      // Açılmayan dış adres: nötr placeholder ve anlaşılır hata; kaynak alanları yine kullanılabilir.
+      await until(page, 'document.querySelector("[data-testid=cover-broken]")');
+      expect(await text(page)).toContain("Kapak görseli yüklenemedi");
+      expect(
+        await page.evaluate<boolean>('!document.querySelector("[data-testid=focal-picker]")'),
+      ).toBe(true);
       await shot(page, "02-eski-kapak");
       await openEditor("yeni");
       expect(await text(page)).toContain("Özel kapak yok");
+    });
+
+    it("yükleme alanı: kısıtlar görünür, klavyeyle odaklanır, sürükle-bırak çalışır", async () => {
+      await openEditor("yeni");
+      const t = await text(page);
+      expect(t).toContain("En çok 5 MB");
+      expect(t).toContain("JPEG, PNG, WebP veya AVIF");
+      expect(t).toContain("1200×800");
+      // Gizli girdi odaklanabilir (display:none değil) ve açıklamaya bağlı.
+      const a11y = await page.evaluate<{ focusable: boolean; described: boolean }>(`(() => {
+      const i = document.querySelector("[data-testid=cover-file]"); i.focus();
+      return { focusable: document.activeElement === i, described: Boolean(document.getElementById(i.getAttribute("aria-describedby"))) };
+    })()`);
+      expect(a11y).toEqual({ focusable: true, described: true });
+      await shot(page, "02b-yukleme-alani");
+      // Sürükle-bırak: sayfada üretilen gerçek bir JPEG dosyası bırakılır.
+      await page.evaluate(`(async () => {
+      const c = document.createElement("canvas"); c.width = 1800; c.height = 1200;
+      const g = c.getContext("2d"); g.fillStyle = "#c0392b"; g.fillRect(0, 0, 900, 1200); g.fillStyle = "#2c5aa0"; g.fillRect(900, 0, 900, 1200);
+      const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.9));
+      const dt = new DataTransfer(); dt.items.add(new File([blob], "birakilan.jpg", { type: "image/jpeg" }));
+      const zone = document.querySelector("[data-testid=cover-dropzone]");
+      zone.dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer: dt }));
+      zone.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: dt }));
+    })()`);
+      await until(page, 'document.querySelector("[data-testid=focal-picker]")');
+      expect(await text(page)).toContain("birakilan.jpg");
+      await shot(page, "02c-birakilan-dosya");
     });
 
     it("istemci tarafı: küçük görsel reddedilir, farklı oran uyarı verir", async () => {
