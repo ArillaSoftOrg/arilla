@@ -23,7 +23,7 @@ import {
   type Database,
 } from "@arilla/db";
 import { and, asc, desc, eq, gte, isNull, lt, lte, or, sql } from "drizzle-orm";
-import { buildLedger, hasDelegated } from "../clarification/ledger.ts";
+import { buildLedger } from "../clarification/ledger.ts";
 import { ledgerEventsFromMessages } from "../clarification/ledger-events.ts";
 import {
   chatTurnFailureLog,
@@ -47,7 +47,6 @@ import {
 } from "../quota/redis-windows.ts";
 import { isRedisUnavailableError } from "../redis/client.ts";
 import { isResearchable } from "../research/engine.ts";
-import type { Directive } from "../research/types.ts";
 import { loadLexiconCached } from "../search/lexicon-cache.ts";
 import { parseQueryText } from "../search/parse-query.ts";
 import { providerCallsToday } from "../search/query-interpretation.ts";
@@ -147,17 +146,13 @@ import {
 import { type ChatLinkPayload, parseChatLinkPayload } from "./link.ts";
 import { planLinkTurn } from "./link-turn.ts";
 import { recordTurnMetric, stageMsFromTimings, tokenTotals } from "./metrics.ts";
-import { type DirectorAsk, decideNextStep, nextStepLog, softAsk } from "./next-step.ts";
+import { decideNextStep, nextStepLog, softAsk } from "./next-step.ts";
 import {
-  asksExternalInfo,
-  directTurn,
   isChatResearchEnabled,
-  planResearchTurn,
   queueResearchRun,
   type ResearchRuntime,
   researchRuntime,
 } from "./research.ts";
-import { researchContext, researchQuestionCard, researchSearchPatch } from "./research-turn.ts";
 import { searchByIntent } from "./search-adapter.ts";
 import { intentHash, loadTurnSearch } from "./snapshot.ts";
 import { type ChatTimings, createChatTimer, logChatTimings } from "./timing.ts";
@@ -1827,26 +1822,10 @@ async function runPendingTurn(
         : requestWithoutFacts.input.kind === "option"
           ? requestWithoutFacts.input.label
           : "Soruyu atliyorum, bildiklerinle devam et.";
-    // Karar 0312: Director açıkken tek karar noktası yorumlayıcıdır; regex ön süzgeci ve ayrı yönlendirici yok.
+    // Karar 0312: tek karar noktası yorumlayıcıdır (Director); regex ön süzgeci ve ayrı yönlendirici yoktur.
     const directorOn = isDirectorEnabled(input.userId);
-    const candidate = directorOn
-      ? null
-      : await planResearchTurn(db, {
-          userId: input.userId,
-          conversationId: claimed.id,
-          text: researchText,
-        }).catch(() => null);
-    // Gösterilen ürünler hakkındaki soru (haricî kaynak istenmedi, bekleyen araştırma sorusu yok)
-    // yönlendiriciye gitmeden önce eldeki ürün gerçekleriyle cevaplanabilir; cevap yazılamazsa
-    // yönlendirici yine karar verir.
-    const answerable =
-      !candidate?.direct ||
-      (!candidate.answering &&
-        requestWithoutFacts.input.kind === "text" &&
-        !asksExternalInfo(candidate.text));
     if (
       !comparing &&
-      answerable &&
       isChatAnswerEnabled(input.userId) &&
       requestWithoutFacts.input.kind === "text" &&
       view.currentIntent !== null &&
@@ -1996,7 +1975,6 @@ async function runPendingTurn(
     const v2Mode = clarifyV2ModeFor(input.userId);
     const policyMode = v2Mode === "on" ? "off" : clarifyPolicyMode();
     const ledger = v2Mode === "off" ? null : buildLedger(ledgerEventsFromMessages(view.messages));
-    let directorAsk: (DirectorAsk & { intent: SearchIntent | null }) | null = null;
     if (policyMode !== "off" && outcome.kind === "turn") {
       try {
         const path =
@@ -2014,114 +1992,16 @@ async function runPendingTurn(
       }
     }
 
-    // Karar 0275: tek karar. Yonlendirici sohbetin tamamina bakar; soru sorarsa urun gosterilmez,
-    // arastirirsa sorular ve kosullar hazirdir. Model cagrisi hatasinda eski yol surer.
+    // Karar 0312: araştırma kararı Director `research` hamlesidir (yorumlayıcı çağrısı içinde).
     let research: {
       question: string;
-      floor: "full" | null;
-      directive: Directive | null;
+      floor: null;
       /** Karar 0312: Director'ın kapsam kararı; motor yeniden karar vermez, yalnız planlar. */
-      decided?: { depth: "light" | "full"; reason: string };
+      decided: { depth: "light" | "full"; reason: string };
     } | null = null;
     let guidanceSegments: string[] = [];
     // Karar 0308: rehber acikken engellemeyen (arama ile birlikte bekleyen) soru.
     let softQuestion: ClarifyQuestion | null = null;
-    let researchAsk: {
-      message: string;
-      question: ClarifyQuestion | null;
-      intent: SearchIntent | null;
-    } | null = null;
-    // Yorumlayıcı ürün gerçekleriyle zaten cevap yazdıysa yönlendirici çağrılmaz.
-    if (candidate && outcome.kind === "turn" && outcome.turn.action !== "answer") {
-      const turn = outcome.turn;
-      const understood =
-        turn.action === "search" ? mergeSearchIntent(view.currentIntent, turn.intent) : null;
-      // Kullanicinin ekranda gordugu urunler de karara girer (kayitli tur sonucundan).
-      const seen = view.currentIntent
-        ? await answerSnapshot(db, claimed.id, view, answerTab)
-        : null;
-      // Danışman seçimleri başta (kullanıcının "ilk önerdiğin" dediği sıra), kalanı ızgara sırasıyla.
-      // Karar 0310: kayıtlı görüntü yoksa (örn. önceki tur araştırmaydı) yönlendirici kanıtsız kalmasın:
-      // bu turun anlaşılan niyetiyle katalogdan gerçekler okunur (aranırsa gösterilecek olanlar).
-      // Konu değiştiyse (bu turun anlaşılan sorgusu önceki sorgudan farklı) kanıt ÖNCEKİ konunun görüntüsü
-      // olamaz: yönlendirici yeni konuyu kanıtsız sanıp araştırmaya göndermesin (canlı bulgu).
-      const topicChanged =
-        understood !== null &&
-        view.currentIntent !== null &&
-        understood.query !== view.currentIntent.query;
-      const facts =
-        seen && !topicChanged
-          ? factsFromSnapshot(await advisorOrderedSnapshot(db, input.userId, seen)).facts
-          : (understood ?? view.currentIntent)
-            ? await loadResultFacts(
-                db,
-                (understood ?? view.currentIntent) as SearchIntent,
-                factSortFor(answerTab, uxV2),
-              )
-            : [];
-      const shown = facts.map(shownLine);
-      const directive = await directTurn(
-        db,
-        {
-          userId: input.userId,
-          conversationId: claimed.id,
-          text: candidate.text,
-          context: researchContext(
-            request,
-            understood ?? view.currentIntent,
-            shown,
-            ledger !== null && hasDelegated(ledger),
-          ),
-        },
-        input.researchRuntime,
-      );
-      // Karar 0310: tek yonlendirme kararı kaydı (kişisel veri yok; yalnız yapısal alanlar).
-      console.info(
-        "[sohbet] route",
-        JSON.stringify({
-          router: directive ? "decided" : "unavailable",
-          action: directive?.action ?? null,
-          depth: directive?.depth ?? null,
-          reuse: directive?.reuse ?? null,
-          floor: candidate.floor,
-          direct: candidate.direct,
-          answering: candidate.answering,
-          shown: shown.length,
-          intent: turn.action,
-        }),
-      );
-      if (directive?.action === "clarify" && v2Mode === "on") {
-        // Tek karar noktasi: yonlendiricinin sorusu aday olur, tek basina sorulmaz.
-        directorAsk = {
-          message: directive.clarify,
-          question: researchQuestionCard(directive),
-          intent: understood,
-        };
-      } else if (directive?.action === "clarify") {
-        researchAsk = {
-          message: directive.clarify,
-          question: researchQuestionCard(directive),
-          intent: understood,
-        };
-      } else if (directive?.action === "research") {
-        // Yönlendirici karar verdiyse taban (`floor`) onu ezmez; yalnız yönlendirici yokken geçerlidir.
-        research = { question: directive.question, floor: null, directive };
-        outcome = {
-          ...outcome,
-          turn: {
-            action: "search",
-            message: directive.reply || "Bunu senin için araştırıyorum.",
-            intent: researchSearchPatch(turn, directive),
-          },
-        };
-      } else if (!directive && candidate.answering) {
-        // Yalnız bekleyen araştırma sorusunun cevabı yönlendirici yokken de araştırmaya gider.
-        // Yönlendirici başarısızsa diğer turlar katalog yolunda kalır (karar 0310: haricî araştırma
-        // yalnız yönlendirici kararıyla ya da açık bekleyen soruyla başlar; maliyet/gecikme sürpriz olmaz).
-        research = { question: candidate.text, floor: candidate.floor, directive: null };
-      }
-    }
-
     // Karar 0312: Director tek karar noktası. Hamleler sunucunun bildiğiyle sınanır; araştırma yalnız
     // geçerli `research` hamlesiyle başlar (yönlendirici çağrısı yok: tur başına yorumlayıcı + Composer).
     if (directorOn && outcome.kind === "turn" && outcome.turn.action !== "answer") {
@@ -2151,7 +2031,6 @@ async function runPendingTurn(
             1000,
           ),
           floor: null,
-          directive: null,
           decided: { depth: rm.depth, reason: rm.reason },
         };
       }
@@ -2166,23 +2045,15 @@ async function runPendingTurn(
             ? mergeSearchIntent(view.currentIntent, turn.intent)
             : view.currentIntent;
         const profile = target ? await loadIntentFacetProfile(db, target) : null;
-        const step = decideNextStep({ turn, request, profile, ledger, director: directorAsk });
+        const step = decideNextStep({ turn, request, profile, ledger });
         console.info(nextStepLog(v2Mode, turn, step));
         if (v2Mode === "on") {
-          if (step.ask && step.source === "director" && directorAsk) {
-            researchAsk = {
-              message: directorAsk.message,
-              question: directorAsk.question,
-              intent: directorAsk.intent,
-            };
-          } else {
-            const soft = isChatGuidanceEnabled(input.userId) ? softAsk(step, turn, request) : null;
-            if (soft) {
-              outcome = { ...outcome, turn: soft.turn, source: "fallback" };
-              softQuestion = soft.question;
-            } else if (step.turn !== turn) {
-              outcome = { ...outcome, turn: step.turn, source: "fallback" };
-            }
+          const soft = isChatGuidanceEnabled(input.userId) ? softAsk(step, turn, request) : null;
+          if (soft) {
+            outcome = { ...outcome, turn: soft.turn, source: "fallback" };
+            softQuestion = soft.question;
+          } else if (step.turn !== turn) {
+            outcome = { ...outcome, turn: step.turn, source: "fallback" };
           }
         }
       } catch (error) {
@@ -2196,7 +2067,6 @@ async function runPendingTurn(
     // Karar 0272: adlari belli iki modelin karsilastirmasi icin soru sorulmaz, aranir.
     // Eş belirsizse (tek model) modelin sorusu korunur: tahmin edilmez.
     if (
-      !researchAsk &&
       ((comparing && comparing.length >= 2) || research) &&
       outcome.kind === "turn" &&
       outcome.turn.action !== "search"
@@ -2261,7 +2131,7 @@ async function runPendingTurn(
       const result = await persistTurn();
       if (turnLease) {
         // Arastirma ve soru turunda urun on hesabi yok: gecici sonuc gosterilmez.
-        if (!research && !researchAsk) await prefetchResults(turnLease, result);
+        if (!research) await prefetchResults(turnLease, result);
         await closeTurn(turnLease, result);
       }
       return result;
@@ -2426,36 +2296,6 @@ async function runPendingTurn(
           if (row.messageCount !== lastSeq) {
             await releaseLease(tx, row.id);
             return { status: "idle" };
-          }
-
-          if (researchAsk) {
-            const seq = row.messageCount + 1;
-            await tx.insert(chatMessage).values({
-              conversationId: row.id,
-              seq,
-              role: "assistant",
-              kind: "clarify",
-              content: researchAsk.message,
-              payload: { question: researchAsk.question, source: "model", research: true },
-            });
-            await tx
-              .update(conversation)
-              .set({
-                pendingQuestion: researchAsk.question as unknown as Record<string, unknown> | null,
-                // Soru sorulsa da bu mesajda soylenen kosullar kaybolmaz.
-                ...(researchAsk.intent
-                  ? {
-                      currentSearchIntent: researchAsk.intent as unknown as Record<string, unknown>,
-                    }
-                  : {}),
-                messageCount: seq,
-                processingUntil: null,
-                lastMessageAt: sql`now()`,
-                updatedAt: sql`now()`,
-              })
-              .where(eq(conversation.id, row.id));
-            setPreview({ seq, kind: "clarify", content: researchAsk.message });
-            return { status: "answered", source: "model", action: "clarify" };
           }
 
           let turn = outcome.turn;

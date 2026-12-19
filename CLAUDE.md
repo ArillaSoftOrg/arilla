@@ -77,8 +77,9 @@ tamamı anlamını yitirir.
      ve 2 arama turu, günlük harcama tavanı. Arama servisine yalnız kişisel veri süzgecinden geçen
      ürün sorgusu gider; üçüncü taraf sayfa metni modele YALNIZ bu koşuda, güvenilmeyen veri olarak
      gider ve saklanmaz; gösterilen her bilgi doğrulanmış kaynak alıntısına dayanır; model katalog
-     ürünü/TL fiyatı üretmez. Karar 0275: aynı bayrakla yanıttan ÖNCE tek yönlendirici çağrısı
-     (soru/araştırma/düz arama kararı; ad ve kimlik gitmez; 15 sn sınırı); hata olursa eski yol.
+     ürünü/TL fiyatı üretmez. Karar 0312/0320: ayrı yönlendirici çağrısı YOKTUR; araştırma kararı,
+     bayrakla (`CHAT_DIRECTOR` + izin listesi, `*` yok) açılan yorumlayıcı çağrısının `research`
+     hamlesidir (tur başına en fazla 2 mantıksal sohbet çağrısı); Director kapalıysa araştırma başlamaz.
    - Sohbet danışman değerlendirmesi (karar 0302; 0234'ün yerine): `CHAT_ADVISOR=on` + `CHAT_ADVISOR_USERS` (varsayılan
      kapalı); sonuçlar gösterildikten SONRA (`after()`, yanıtı bekletmez) turun ikinci ve son çağrısı
      (niyet + danışman ≤2). Girdi yalnız turun doğrulanmış ürün kanıtlarıdır (katalog kartı + varsa
