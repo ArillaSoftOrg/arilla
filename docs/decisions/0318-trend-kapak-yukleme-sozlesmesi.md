@@ -147,7 +147,7 @@ Trend 1 (`kuru-ciltlere-son`), kaynak `ai_generated`, sağlayıcı OpenAI / Chat
 | `-480` | 480×320 | 13194 | 200 | WebP | aynı | MISS / HIT |
 | `-960` | 960×640 | 35422 | 200 | WebP | aynı | MISS / HIT |
 
-- Master 1600 px sınırının altında olduğundan (1536) olduğu gibi saklandı; türevler en-boy oranını korudu (3:2). `hero_media_width` master genişliğiyle uyumlu, `srcset` yalnız üretilen üç dosyayı listeler.
+- Master görselin 1536×1024 çözünürlüğü ve 3:2 oranı korunarak WebP formatında yeniden kodlandı (1600 px üst sınırının altında olduğu için büyütme/küçültme yok); türevler de oranı korudu. `hero_media_width` master genişliğiyle uyumlu, `srcset` yalnız üretilen üç dosyayı listeler.
 - DB: metadata tutarsızlığı 0 (url–key uyumu, anahtar deseni, kısıtlar; tüm trendlerde yetim/eksik alan sayıları 0).
 - Denetim: `trends.cover_upload` olayı ID 413; `after.heroMediaKey` satırdaki anahtarla eşleşti.
 - Sağlık: web healthy, yeniden başlatma 0, `/api/health` 200, kapakla ilgili hata eşleşmesi 0; diğer tüm servisler healthy.
