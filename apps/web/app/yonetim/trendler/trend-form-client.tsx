@@ -1,5 +1,11 @@
 "use client";
 
+import {
+  istanbulDayOf,
+  istanbulDaysFromWindow,
+  shiftDayOneYear,
+  trendScheduleWarnings,
+} from "@arilla/core/trend-schedule";
 import { Button } from "@arilla/ui";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
@@ -12,6 +18,13 @@ import {
   type TermView,
 } from "./classification-ui.ts";
 import { useSaveNotice } from "./save-notice.tsx";
+import {
+  checkSchedule,
+  formatDay,
+  hasLegacyBoundary,
+  scheduleSummary,
+  WARNING_TEXT,
+} from "./schedule-ui.ts";
 import { TrendClassificationPicker } from "./trend-classification-picker.tsx";
 
 /** Sunucudan gelen ayrıntılar (tarih ISO metin). */
@@ -57,21 +70,6 @@ function suggestSlug(title: string): string {
     .replace(/-+$/g, "");
 }
 
-/** ISO → `datetime-local` değeri (tarayıcı saat diliminde). */
-function toLocalInput(iso: string | null): string {
-  if (!iso) return "";
-  const date = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-/** Dokunulmamış alan özgün ISO değerini korur (milisaniye kaybı yanlış "değişti" üretmesin). */
-function fromLocalInput(value: string, original: string | null): string | null {
-  if (!value) return null;
-  if (original && toLocalInput(original) === value) return original;
-  return new Date(value).toISOString();
-}
-
 /**
  * Koleksiyon ayrıntıları: oluşturma ve düzenleme. Adres yalnızca oluştururken seçilir,
  * sonra değişmez. Asıl doğrulama core'da (`parseTrendDetails`); buradaki sınırlar erken
@@ -79,7 +77,11 @@ function fromLocalInput(value: string, original: string | null): string | null {
  * arada başka biri değiştirdiyse kayıt reddedilir.
  */
 export function TrendFormClient(
-  props: { terms: TermView[] } & (
+  props: {
+    terms: TermView[];
+    /** Takvim bağlamı (karar 0319): bayrak durumu ve kayıtlı statü/öne çıkarma (uyarılar için). */
+    schedule: { policyEnabled: boolean; status?: string; featured?: boolean };
+  } & (
     | { mode: "create" }
     | {
         mode: "edit";
@@ -91,7 +93,7 @@ export function TrendFormClient(
   ),
 ) {
   const router = useRouter();
-  const ids = { reason: useId(), description: useId() };
+  const ids = { reason: useId(), description: useId(), schedule: useId() };
   const initial: TrendDetailsView =
     props.mode === "edit"
       ? props.initial
@@ -140,8 +142,13 @@ export function TrendFormClient(
   ]);
   const [trendType, setTrendType] = useState(initial.trendType);
   const [heroImageUrl, setHeroImageUrl] = useState(initial.heroImageUrl ?? "");
-  const [activeFrom, setActiveFrom] = useState(toLocalInput(initial.activeFrom));
-  const [activeUntil, setActiveUntil] = useState(toLocalInput(initial.activeUntil));
+  // Europe/Istanbul gün girdisi; son gün DAHİL. Dokunulmamış alan kayıtlı anı aynen korur (karar 0319).
+  const initialDays = istanbulDaysFromWindow({
+    activeFrom: initial.activeFrom ? new Date(initial.activeFrom) : null,
+    activeUntil: initial.activeUntil ? new Date(initial.activeUntil) : null,
+  });
+  const [firstDay, setFirstDay] = useState(initialDays.firstDay ?? "");
+  const [lastDay, setLastDay] = useState(initialDays.lastDay ?? "");
   const [curation, setCuration] = useState<"manual" | "auto">("manual");
   const [featured, setFeatured] = useState(false);
   const [reason, setReason] = useState("");
@@ -152,7 +159,32 @@ export function TrendFormClient(
 
   const saved = useSaveNotice();
 
+  const check = checkSchedule({
+    trendType,
+    firstDay,
+    lastDay,
+    initial: props.mode === "edit" ? initial : null,
+    now: new Date(),
+  });
+  const liveWarnings = trendScheduleWarnings({
+    status: props.schedule.status ?? "draft",
+    featured: props.schedule.featured ?? false,
+    trendType,
+    activeFrom: check.from ? new Date(check.from) : null,
+    activeUntil: check.until ? new Date(check.until) : null,
+    phase: check.phase,
+  });
+  const legacy = hasLegacyBoundary(
+    initial.activeFrom ? new Date(initial.activeFrom) : null,
+    initial.activeUntil ? new Date(initial.activeUntil) : null,
+  );
+  const todayDay = istanbulDayOf(new Date());
+
   async function submit() {
+    if (check.error) {
+      setMessage({ text: check.error, error: true });
+      return;
+    }
     setPending(true);
     setMessage(null);
     saved?.setNotice(null);
@@ -163,8 +195,8 @@ export function TrendFormClient(
       category: initial.category,
       trendType,
       heroImageUrl: heroImageUrl.trim() || null,
-      activeFrom: fromLocalInput(activeFrom, initial.activeFrom),
-      activeUntil: fromLocalInput(activeUntil, initial.activeUntil),
+      activeFrom: check.from,
+      activeUntil: check.until,
     };
     try {
       if (props.mode === "create") {
@@ -298,24 +330,61 @@ export function TrendFormClient(
           ))}
         </select>
       </label>
-      <div className={styles.row}>
-        <label>
-          <span className={styles.meta}>Yayın penceresi başlangıcı (isteğe bağlı)</span>
-          <input
-            type="datetime-local"
-            value={activeFrom}
-            onChange={(event) => setActiveFrom(event.target.value)}
-          />
-        </label>
-        <label>
-          <span className={styles.meta}>Yayın penceresi bitişi (isteğe bağlı)</span>
-          <input
-            type="datetime-local"
-            value={activeUntil}
-            onChange={(event) => setActiveUntil(event.target.value)}
-          />
-        </label>
-      </div>
+      <fieldset className={styles.formGrid} aria-describedby={ids.schedule}>
+        <legend className={styles.filterLabel}>Yayın takvimi (Europe/Istanbul günleri)</legend>
+        <div className={styles.row}>
+          <label>
+            <span className={styles.meta}>İlk gün (isteğe bağlı)</span>
+            <input
+              type="date"
+              value={firstDay}
+              onChange={(event) => setFirstDay(event.target.value)}
+            />
+          </label>
+          <label>
+            <span className={styles.meta}>Son gün, bu gün dahil (isteğe bağlı)</span>
+            <input
+              type="date"
+              value={lastDay}
+              onChange={(event) => setLastDay(event.target.value)}
+            />
+          </label>
+          <button
+            type="button"
+            disabled={!firstDay && !lastDay}
+            onClick={() => {
+              if (firstDay) setFirstDay(shiftDayOneYear(firstDay));
+              if (lastDay) setLastDay(shiftDayOneYear(lastDay));
+            }}
+          >
+            Tarihleri +1 yıl taşı
+          </button>
+        </div>
+        <div id={ids.schedule} className={styles.list} aria-live="polite">
+          <span className={styles.meta}>{`Bugün: ${formatDay(todayDay)} (Istanbul)`}</span>
+          {scheduleSummary({
+            trendType,
+            firstDay,
+            lastDay,
+            phase: check.phase,
+            policyEnabled: props.schedule.policyEnabled,
+          }).map((line) => (
+            <span key={line} className={styles.meta}>
+              {line}
+            </span>
+          ))}
+          {legacy && props.mode === "edit" ? (
+            <span className={styles.meta}>
+              Kayıtlı tarih gün sınırında değil (eski saatli kayıt). Bu alanlara dokunmadığın sürece
+              olduğu gibi korunur.
+            </span>
+          ) : null}
+          {check.error ? <span role="alert">{check.error}</span> : null}
+          {liveWarnings.map((code) => (
+            <span key={code} className={styles.meta}>{`Uyarı: ${WARNING_TEXT[code]}`}</span>
+          ))}
+        </div>
+      </fieldset>
       <label>
         <span className={styles.meta}>
           Kapak dış adresi (isteğe bağlı https; dosya yüklemek için yukarıdaki Kapak görseli

@@ -3,7 +3,10 @@ import {
   getTrendClassification,
   getTrendEditor,
   isTrendCoverUploadEnabled,
+  isTrendSchedulePolicyEnabled,
   listTrendTerms,
+  trendPhase,
+  trendScheduleWarnings,
 } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
 import Link from "next/link";
@@ -20,6 +23,7 @@ import {
 } from "../../format.ts";
 import { toCardView } from "../card-view.ts";
 import { SaveNoticeBoundary } from "../save-notice.tsx";
+import { formatWindow, PHASE_TONE, phaseLabel, WARNING_TEXT } from "../schedule-ui.ts";
 import { TrendActionsClient } from "../trend-actions-client.tsx";
 import { TrendCoverClient } from "../trend-cover-client.tsx";
 import { TrendCurationClient } from "../trend-curation-client.tsx";
@@ -42,6 +46,16 @@ export default async function TrendDetailPage({ params }: { params: Promise<{ id
   ]);
   if (!classification) notFound();
   const labelOf = (termId: number) => terms.find((t) => t.id === termId)?.label ?? String(termId);
+  const policyEnabled = isTrendSchedulePolicyEnabled();
+  const phase = trendPhase(editor.details, new Date());
+  const scheduleWarnings = trendScheduleWarnings({
+    status: editor.status,
+    featured: editor.featured,
+    trendType: editor.details.trendType,
+    activeFrom: editor.details.activeFrom,
+    activeUntil: editor.details.activeUntil,
+    phase,
+  });
   const manual = editor.curation === "manual";
   const editable = manual && editor.status !== "archived";
   const products = editor.products.map(toCardView);
@@ -71,6 +85,12 @@ export default async function TrendDetailPage({ params }: { params: Promise<{ id
         }
       />
 
+      {scheduleWarnings.length > 0 ? (
+        <Notice title="Takvim uyarıları">
+          {scheduleWarnings.map((code) => WARNING_TEXT[code]).join(" ")}
+        </Notice>
+      ) : null}
+
       <Panel id="hazirlik" title="Hazırlık">
         <KeyValues
           items={[
@@ -97,6 +117,24 @@ export default async function TrendDetailPage({ params }: { params: Promise<{ id
                 : "Migration / eski yazma (henüz editör devralmadı)",
             ],
             ["Öne çıkan", editor.featured ? "Evet" : "Hayır"],
+            [
+              "Takvim fazı",
+              <span key="p" className={styles.list}>
+                <StatusBadge tone={PHASE_TONE[phase]}>
+                  {phaseLabel(phase, editor.details.trendType)}
+                </StatusBadge>
+                {phase !== "permanent" ? (
+                  <span className={styles.meta}>
+                    {formatWindow(editor.details.activeFrom, editor.details.activeUntil)}
+                  </span>
+                ) : null}
+                <span className={styles.meta}>
+                  {policyEnabled
+                    ? "Takvim politikası açık: faz public listeleri belirler."
+                    : "Takvim politikası kapalı: faz henüz public görünürlüğü etkilemez."}
+                </span>
+              </span>,
+            ],
             [
               "Gösterilebilir ürün",
               `${editor.showableProducts} / ${editor.products.length} (en az ${editor.minProducts})`,
@@ -183,6 +221,11 @@ export default async function TrendDetailPage({ params }: { params: Promise<{ id
               themeTermIds: classification.themeTermIds,
             }}
             mode="edit"
+            schedule={{
+              policyEnabled: isTrendSchedulePolicyEnabled(),
+              status: editor.status,
+              featured: editor.featured,
+            }}
             trendId={editor.id}
             slug={editor.slug}
             initial={{

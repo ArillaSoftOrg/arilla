@@ -9,8 +9,12 @@ import {
   istanbulDayStart,
   istanbulDaysFromWindow,
   istanbulWindowFromDays,
+  shiftDayOneYear,
   trendNeedsSeasonNote,
   trendPhase,
+  trendScheduleNote,
+  trendScheduleWarnings,
+  validateTrendSchedule,
 } from "./schedule.ts";
 import { isTrendActiveNow } from "./sections.ts";
 
@@ -176,5 +180,79 @@ describe("Europe/Istanbul gun sinirlari", () => {
     expect(() => istanbulDayStart("31.10.2026")).toThrow();
     expect(() => istanbulWindowFromDays("2026-11-02", "2026-11-01")).toThrow();
     expect(istanbulWindowFromDays("2026-11-01", "2026-11-01").activeUntil).not.toBeNull();
+  });
+});
+
+describe("yonetim uyarilari ve dogrulama (karar 0319)", () => {
+  const base = {
+    status: "published",
+    featured: false,
+    trendType: "seasonal",
+    activeFrom: from,
+    activeUntil: until,
+    phase: "live" as const,
+  };
+
+  it("statu ile faz ayri degerlendirilir", () => {
+    expect(trendScheduleWarnings(base)).toEqual([]);
+    expect(trendScheduleWarnings({ ...base, phase: "ended", featured: true })).toEqual([
+      "published_ended",
+      "featured_inactive",
+    ]);
+    expect(trendScheduleWarnings({ ...base, phase: "upcoming" })).toEqual(["published_upcoming"]);
+    expect(trendScheduleWarnings({ ...base, status: "draft", phase: "ended" })).toEqual([
+      "draft_expired",
+    ]);
+    expect(
+      trendScheduleWarnings({ ...base, activeFrom: null, activeUntil: null, phase: "unscheduled" }),
+    ).toEqual(["seasonal_unscheduled"]);
+    expect(
+      trendScheduleWarnings({ ...base, trendType: "campaign", activeUntil: null, phase: "live" }),
+    ).toEqual(["campaign_incomplete"]);
+    expect(trendScheduleWarnings({ ...base, trendType: "evergreen", phase: "permanent" })).toEqual([
+      "evergreen_window",
+    ]);
+    expect(trendScheduleWarnings({ ...base, status: "archived", phase: "ended" })).toEqual([]);
+  });
+
+  it("+1 yil: artik gun 28 Subat'a iner", () => {
+    expect(shiftDayOneYear("2026-10-31")).toBe("2027-10-31");
+    expect(shiftDayOneYear("2028-02-29")).toBe("2029-02-28");
+    expect(shiftDayOneYear("2026-12-31")).toBe("2027-12-31");
+  });
+
+  it("gun siniri: yeni tarih sinirda olmali, degismeyen eski tarih muaf", () => {
+    const seed = { trendType: "seasonal", activeFrom: from, activeUntil: until }; // UTC gece yarisi
+    // Ilgisiz alan kaydi: ayni anlar -> hata yok.
+    expect(validateTrendSchedule(seed, seed)).toBeNull();
+    // Yeni olusturma: UTC gece yarisi Istanbul 03:00 -> reddedilir.
+    expect(validateTrendSchedule(seed, null)).toMatch(/gün başlangıcı/);
+    const ok = istanbulWindowFromDays("2027-04-15", "2027-09-30");
+    expect(validateTrendSchedule({ trendType: "seasonal", ...ok }, null)).toBeNull();
+    // Yalniz bitisi degistirip sinirda olmayan bir an girmek reddedilir.
+    expect(
+      validateTrendSchedule({ ...seed, activeUntil: new Date("2026-12-01T10:00:00Z") }, seed),
+    ).toMatch(/bitişi/);
+  });
+
+  it("kampanya: yeni/turu ya da tarihi degisen kampanyada iki tarih zorunlu", () => {
+    const w = istanbulWindowFromDays("2027-01-01", "2027-01-10");
+    const camp = { trendType: "campaign", ...w };
+    expect(validateTrendSchedule(camp, null)).toBeNull();
+    expect(validateTrendSchedule({ ...camp, activeUntil: null }, null)).toMatch(/Kampanya/);
+    const legacy = { trendType: "campaign", activeFrom: null, activeUntil: null };
+    // Eski, tarihsiz kampanyada ilgisiz alan kaydi bloke olmaz.
+    expect(validateTrendSchedule(legacy, legacy)).toBeNull();
+    // Turu kampanyaya cevirmek tarih ister.
+    expect(
+      validateTrendSchedule(legacy, { trendType: "seasonal", activeFrom: null, activeUntil: null }),
+    ).toMatch(/Kampanya/);
+  });
+
+  it("dogrudan URL notu yalniz biten sezonluk/kampanyada", () => {
+    expect(trendScheduleNote("ended", "seasonal")).toBe("season_ended");
+    expect(trendScheduleNote("ended", "campaign")).toBe("campaign_ended");
+    expect(trendScheduleNote("live", "seasonal")).toBeNull();
+    expect(trendScheduleNote("upcoming", "seasonal")).toBeNull();
   });
 });

@@ -27,6 +27,7 @@ import {
   isTrendListed,
   isTrendSchedulePolicyEnabled,
   trendPhase,
+  trendScheduleNote,
 } from "./schedule.ts";
 import { isTrendSchemaMissing, warnTrendSchemaMissing } from "./schema-guard.ts";
 import { isTrendActiveNow } from "./sections.ts";
@@ -481,7 +482,10 @@ export async function getTrendBySlug(
     const indexable = isTrendSchedulePolicyEnabled(env)
       ? isTrendIndexable(phase, detail.trend.trendType)
       : true;
-    return { ...detail, trend: { ...detail.trend, indexable } };
+    const scheduleNote = isTrendSchedulePolicyEnabled(env)
+      ? trendScheduleNote(phase, detail.trend.trendType)
+      : null;
+    return { ...detail, trend: { ...detail.trend, indexable, scheduleNote } };
   } catch (error) {
     if (!isTrendSchemaMissing(error)) throw error;
     warnTrendSchemaMissing();

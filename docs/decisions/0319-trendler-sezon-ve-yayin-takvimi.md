@@ -35,6 +35,19 @@ Başlangıç dahil, bitiş hariç (mevcut `isTrendActiveNow` ile aynı; testle s
   tohumları dahil) DEĞİŞTİRİLMEZ; anlık olarak olduğu gibi yorumlanır.
 - Migration, zamanlanmış iş ve önbellek yoktur: faz her istekte `now` ile hesaplanır.
 
+## Yönetim paneli (uygulandı)
+
+- Liste: yayın durumu ile takvim fazı ayrı sütunlar; "Public görünürlük" sütunu BUGÜNÜN gerçek durumunu
+  gösterir (bayrak kapalıyken takvim hesaba katılmaz), politika açılınca olacak durum ayrı bir ipucudur
+  ("Politika açılınca listeden çıkar"). Takvim filtresi (`takvim=kalici|sezonda|yaklasan|bitti|takvimsiz|uyari`).
+- Uyarılar (`trendScheduleWarnings`): yayında ama bitti/başlamadı, öne çıkan ama sezon dışı, takvimsiz sezonluk,
+  eksik tarihli kampanya, süresi dolmuş taslak, kalıcıda gereksiz tarih.
+- Editör: Europe/Istanbul gün girişi (`type=date`), "son gün dahil", canlı özet, "Tarihleri +1 yıl taşı".
+  Dokunulmamış alan kayıtlı anı aynen korur (eski UTC tohumları açılışta/ilgisiz kayıtta DEĞİŞMEZ).
+- Doğrulama istemci ve sunucuda AYNI işlevle (`validateTrendSchedule`): değişen uç Istanbul gün başlangıcında
+  olmalı; yeni ya da türü/tarihi değişen kampanyada iki tarih zorunlu. Değişmeyen eski tarihler muaftır.
+- Doğrudan URL: biten sezonluk/kampanyada sade bilgilendirme (yalnız bayrak açıkken).
+
 ## Etkinleştirme
 
 Bayrak kapalıyken davranış aynen eskidir (`indexable` her zaman `true`). Açmadan önce mevcut koleksiyon

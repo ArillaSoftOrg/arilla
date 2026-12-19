@@ -123,3 +123,100 @@ export function istanbulDaysFromWindow(window: {
     lastDay: window.activeUntil ? istanbulDayOf(new Date(window.activeUntil.getTime() - 1)) : null,
   };
 }
+
+/** Anlik, Istanbul gun baslangicinda mi (yeni girilen tarihler icin zorunlu; eskiler muaf). */
+export function isIstanbulDayBoundary(instant: Date): boolean {
+  return (instant.getTime() + ISTANBUL_OFFSET_HOURS * 3_600_000) % DAY_MS === 0;
+}
+
+/**
+ * Gun dizgisini bir yil ileri alir (+1 yil tasi). 29 Subat'ta hedef yil artik degilse 28 Subat.
+ * Yalnizca takvim gunu uzerinde calisir; saat dilimi sorunu yoktur.
+ */
+export function shiftDayOneYear(day: string): string {
+  const utc = new Date(parseDay(day));
+  const year = utc.getUTCFullYear() + 1;
+  const month = utc.getUTCMonth();
+  let date = utc.getUTCDate();
+  const last = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  if (date > last) date = last;
+  return `${String(year).padStart(4, "0")}-${String(month + 1).padStart(2, "0")}-${String(date).padStart(2, "0")}`;
+}
+
+// ---- Yonetim uyarilari (statu ile takvim fazi ayri degerlendirilir) ----
+
+export type TrendScheduleWarning =
+  | "published_ended"
+  | "published_upcoming"
+  | "featured_inactive"
+  | "seasonal_unscheduled"
+  | "campaign_incomplete"
+  | "draft_expired"
+  | "evergreen_window";
+
+export function trendScheduleWarnings(trend: {
+  status: string;
+  featured: boolean;
+  trendType: string;
+  activeFrom: Date | null;
+  activeUntil: Date | null;
+  phase: TrendPhase;
+}): TrendScheduleWarning[] {
+  const out: TrendScheduleWarning[] = [];
+  const published = trend.status === "published";
+  const inactive = trend.phase === "ended" || trend.phase === "upcoming";
+  if (published && trend.phase === "ended") out.push("published_ended");
+  if (published && trend.phase === "upcoming") out.push("published_upcoming");
+  if (published && trend.featured && inactive) out.push("featured_inactive");
+  if (trend.status !== "archived") {
+    if (trend.trendType === "seasonal" && trend.phase === "unscheduled") {
+      out.push("seasonal_unscheduled");
+    }
+    if (trend.trendType === "campaign" && (!trend.activeFrom || !trend.activeUntil)) {
+      out.push("campaign_incomplete");
+    }
+  }
+  if (trend.status === "draft" && trend.phase === "ended") out.push("draft_expired");
+  if (trend.trendType === "evergreen" && (trend.activeFrom || trend.activeUntil)) {
+    out.push("evergreen_window");
+  }
+  return out;
+}
+
+/**
+ * Yeni/degisen takvim kurallari (sunucu ve istemci ortak): degisen uc Istanbul gun baslangicinda
+ * olmali; yeni ya da turu/tarihi degisen kampanyada iki tarih zorunlu. Ilgisiz alan kaydinda
+ * degismeyen (eski, gun sinirinda olmayabilen) tarihler muaftir. Hata yoksa `null`.
+ */
+export function validateTrendSchedule(
+  next: TrendScheduleInput,
+  previous: TrendScheduleInput | null,
+): string | null {
+  const sameInstant = (a: Date | null, b: Date | null) =>
+    (a?.getTime() ?? null) === (b?.getTime() ?? null);
+  const fromChanged = !previous || !sameInstant(previous.activeFrom, next.activeFrom);
+  const untilChanged = !previous || !sameInstant(previous.activeUntil, next.activeUntil);
+  if (fromChanged && next.activeFrom && !isIstanbulDayBoundary(next.activeFrom)) {
+    return "Yayın başlangıcı Europe/Istanbul gün başlangıcı (00:00) olmalı.";
+  }
+  if (untilChanged && next.activeUntil && !isIstanbulDayBoundary(next.activeUntil)) {
+    return "Yayın bitişi son günün ertesi 00:00 (Europe/Istanbul) olmalı.";
+  }
+  if (next.trendType === "campaign") {
+    const typeChanged = !previous || previous.trendType !== "campaign";
+    if ((typeChanged || fromChanged || untilChanged) && (!next.activeFrom || !next.activeUntil)) {
+      return "Kampanya için başlangıç ve bitiş günü zorunlu.";
+    }
+  }
+  return null;
+}
+
+export type TrendScheduleNote = "season_ended" | "campaign_ended";
+
+/** Dogrudan URL'de gosterilecek sade bilgilendirme; yoksa `null`. */
+export function trendScheduleNote(phase: TrendPhase, trendType: string): TrendScheduleNote | null {
+  if (phase !== "ended") return null;
+  if (trendType === "seasonal") return "season_ended";
+  if (trendType === "campaign") return "campaign_ended";
+  return null;
+}

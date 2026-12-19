@@ -25,6 +25,11 @@ export const TREND_COPY = {
   allLink: "Tüm koleksiyonlar",
   allShow: "Tümünü göster",
   /** Öne çıkan kartın yönlendirme ipucu (bağlantı kartın tamamıdır; ayrı bağlantı değildir). */
+  /** Biten sezonluk/kampanya bilgilendirmesi (karar 0319); sade, uyarı değil. */
+  seasonEnded:
+    "Bu koleksiyonun sezonu sona erdi. Fiyatlar ve stok durumu güncel olmayabilir; ürün sayfalarında güncel fiyatları görebilirsin.",
+  campaignEnded:
+    "Bu kampanya sona erdi. Fiyatlar ve stok durumu güncel olmayabilir; ürün sayfalarında güncel fiyatları görebilirsin.",
   exploreCollection: "Koleksiyonu keşfet",
 } as const;
 

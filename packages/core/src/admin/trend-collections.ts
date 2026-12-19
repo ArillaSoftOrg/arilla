@@ -22,6 +22,7 @@ import {
   trend,
 } from "@arilla/db";
 import { eq, sql } from "drizzle-orm";
+import { validateTrendSchedule } from "../trends/schedule.ts";
 import { MIN_PUBLIC_TREND_PRODUCTS } from "../trends/types.ts";
 import { type AuditValue, recordAdminEvent } from "./audit.ts";
 import { readOnly } from "./bounds.ts";
@@ -147,6 +148,12 @@ export function parseTrendDetails(raw: unknown): TrendDetails {
     activeFrom,
     activeUntil,
   };
+}
+
+/** Takvim kurallari (karar 0319): degisen uclar Istanbul gun sinirinda; kampanyada iki tarih. */
+function assertTrendSchedule(next: TrendDetails, previous: TrendDetails | null): void {
+  const error = validateTrendSchedule(next, previous);
+  if (error) throw new TrendValidationError(error);
 }
 
 export function parseTrendSlug(raw: unknown): string {
@@ -315,6 +322,7 @@ export async function createTrend(
   assertCapability(actor, "trends.manage");
   const slug = parseTrendSlug(input.slug);
   const details = parseTrendDetails(input.details);
+  assertTrendSchedule(details, null);
   if (!isTrendCuration(input.curation))
     throw new TrendValidationError("Geçersiz koleksiyon türü (elle/otomatik).");
   const curation = input.curation;
@@ -414,6 +422,7 @@ export async function saveTrendEditor(
   const id = requireId(input.trendId);
   const expectedDetails = parseTrendDetails(input.expectedDetails);
   const parsedNext = parseTrendDetails(input.nextDetails);
+  assertTrendSchedule(parsedNext, expectedDetails);
   const expectedCls = parseTrendClassification(
     input.expectedClassification,
     "Beklenen sınıflandırma",
@@ -510,6 +519,7 @@ export async function updateTrendDetails(
   const id = requireId(input.trendId);
   const expected = parseTrendDetails(input.expected);
   const next = parseTrendDetails(input.next);
+  assertTrendSchedule(next, expected);
   const reason = requireReason(input.reason);
 
   return db.transaction(async (tx) => {

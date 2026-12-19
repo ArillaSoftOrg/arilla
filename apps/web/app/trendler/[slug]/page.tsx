@@ -91,6 +91,13 @@ export default async function TrendDetailPage({ params }: { params: Promise<{ sl
           </h1>
           <p className={styles.heroDescription}>{trend.description}</p>
           <p className={styles.heroMeta}>{trendProductCountLabel(trend.productCount)}</p>
+          {trend.scheduleNote ? (
+            <p className={styles.scheduleNote} role="note">
+              {trend.scheduleNote === "season_ended"
+                ? TREND_COPY.seasonEnded
+                : TREND_COPY.campaignEnded}
+            </p>
+          ) : null}
           <ShareButtonClient
             url={`${readAppUrl() ?? ""}/trendler/${trend.slug}`}
             title={trend.title}
