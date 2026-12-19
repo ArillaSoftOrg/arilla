@@ -13,6 +13,7 @@
     "./cost-truth": "./src/admin/cost-truth.ts",
     "./auth-redirect": "./src/auth/safe-redirect.ts",
     "./anonymous-session": "./src/auth/anonymous-session.ts",
+    "./trend-schedule": "./src/trends/schedule.ts",
     "./product-access": "./src/access/product-access.ts",
     "./quota-policy": "./src/quota/policy.ts",
     "./clarification": "./src/clarification/index.ts",

@@ -200,6 +200,17 @@
   font-size: var(--text-small);
 }
 
+/* Biten sezonluk/kampanya bilgilendirmesi: sade, uyari rengi yok. */
+.scheduleNote {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink-muted);
+  font-size: var(--text-small);
+}
+
 /* Urun izgarasi: telefon 2, tablet 3, masaustu 4 sutun. */
 .products {
   display: grid;

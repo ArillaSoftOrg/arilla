@@ -21,6 +21,15 @@ import {
   type PublicTrendTerm,
   type TrendTermClassification,
 } from "./public-taxonomy.ts";
+import {
+  isTrendIndexable,
+  isTrendInSitemap,
+  isTrendListed,
+  isTrendSchedulePolicyEnabled,
+  istanbulDayOf,
+  trendPhase,
+  trendScheduleNote,
+} from "./schedule.ts";
 import { isTrendSchemaMissing, warnTrendSchemaMissing } from "./schema-guard.ts";
 import { isTrendActiveNow } from "./sections.ts";
 import {
@@ -168,6 +177,14 @@ async function loadPublicTrends(db: Database, now: Date = new Date()): Promise<T
         },
         now,
       ),
+      phase: trendPhase(
+        {
+          trendType: row.trend_type,
+          activeFrom: toDate(row.active_from),
+          activeUntil: toDate(row.active_until),
+        },
+        now,
+      ),
       heroImageUrl: hero.url,
       heroSource: hero.source,
       heroFocal: hero.source === "trend" ? focalOf(row.hero_focal_x, row.hero_focal_y) : null,
@@ -236,6 +253,8 @@ async function loadTrendBySlug(
       trendType: row.trendType,
       featured: row.featured,
       activeNow: isTrendActiveNow(row, now),
+      phase: trendPhase(row, now),
+      scheduleStartDay: row.activeFrom ? istanbulDayOf(row.activeFrom) : null,
       heroImageUrl: hero.url,
       heroSource: hero.source,
       heroCandidates: heroCandidateUrls(
@@ -367,7 +386,7 @@ export async function getPublicTrendsPage(
   now: Date = new Date(),
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): Promise<PublicTrendsPage> {
-  const trends = await getPublicTrends(db, now);
+  const trends = await getPublicTrends(db, now, env);
   if (isTrendTermReadEnabled(env)) {
     try {
       const loaded = await loadTermClassification(db, trends);
@@ -392,9 +411,14 @@ export async function getPublicTrendsPage(
 export async function getPublicTrends(
   db: Database,
   now: Date = new Date(),
+  env: Readonly<Record<string, string | undefined>> = process.env,
 ): Promise<TrendSummary[]> {
   try {
-    return await loadPublicTrends(db, now);
+    const trends = await loadPublicTrends(db, now);
+    // Takvim politikasi (karar 0319, `TRENDS_SCHEDULE_POLICY`): yaklasan ve suresi dolan koleksiyon
+    // butun listelemelerden (ana sayfa, One Cikanlar, kategori, tema, Tum koleksiyonlar) cikar.
+    if (!isTrendSchedulePolicyEnabled(env)) return trends;
+    return trends.filter((item) => isTrendListed(item.phase ?? "permanent"));
   } catch (error) {
     if (!isTrendSchemaMissing(error)) throw error;
     warnTrendSchemaMissing();
@@ -412,10 +436,32 @@ export async function getPublicTrends(
  * altina dusen trend bir sonraki istekte haritadan cikar (sayfanin 404 karariyla ayni an).
  * Sema yoksa bos liste.
  */
-export async function listSitemapTrends(db: Database): Promise<SitemapTrend[]> {
+export async function listSitemapTrends(
+  db: Database,
+  now: Date = new Date(),
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): Promise<SitemapTrend[]> {
   try {
     const rows = await loadPublicTrendRows(db);
-    return rows.map((row) => ({ slug: row.slug }));
+    // Bayrak aciksa (karar 0319): yaklasan ve biten kampanya haritada yok; biten sezonluk kalir.
+    const policy = isTrendSchedulePolicyEnabled(env);
+    return rows
+      .filter(
+        (row) =>
+          !policy ||
+          isTrendInSitemap(
+            trendPhase(
+              {
+                trendType: row.trend_type,
+                activeFrom: toDate(row.active_from),
+                activeUntil: toDate(row.active_until),
+              },
+              now,
+            ),
+            row.trend_type,
+          ),
+      )
+      .map((row) => ({ slug: row.slug }));
   } catch (error) {
     if (!isTrendSchemaMissing(error)) throw error;
     warnTrendSchemaMissing();
@@ -428,9 +474,25 @@ export async function getTrendBySlug(
   db: Database,
   slug: string,
   now: Date = new Date(),
+  env: Readonly<Record<string, string | undefined>> = process.env,
 ): Promise<TrendDetail | null> {
   try {
-    return await loadTrendBySlug(db, slug, now);
+    const detail = await loadTrendBySlug(db, slug, now);
+    if (!detail) return null;
+    // Dogrudan URL her fazda 200 doner; yalniz indekslenebilirlik degisir (bayrak aciksa).
+    const phase = detail.trend.phase ?? "permanent";
+    const indexable = isTrendSchedulePolicyEnabled(env)
+      ? isTrendIndexable(phase, detail.trend.trendType)
+      : true;
+    const scheduleNote = isTrendSchedulePolicyEnabled(env)
+      ? trendScheduleNote(phase, detail.trend.trendType)
+      : null;
+    const scheduleStartDay =
+      scheduleNote === "upcoming" ? (detail.trend.scheduleStartDay ?? null) : null;
+    return {
+      ...detail,
+      trend: { ...detail.trend, indexable, scheduleNote, scheduleStartDay },
+    };
   } catch (error) {
     if (!isTrendSchemaMissing(error)) throw error;
     warnTrendSchemaMissing();

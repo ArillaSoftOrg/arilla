@@ -19,6 +19,15 @@
 import { type Database, trend } from "@arilla/db";
 import { eq, sql } from "drizzle-orm";
 import { TREND_SHOWABLE_PRODUCT_SQL } from "../trends/get-trends.ts";
+import {
+  isTrendIndexable,
+  isTrendListed,
+  isTrendSchedulePolicyEnabled,
+  type TrendPhase,
+  type TrendScheduleWarning,
+  trendPhase,
+  trendScheduleWarnings,
+} from "../trends/schedule.ts";
 import { MIN_PUBLIC_TREND_PRODUCTS } from "../trends/types.ts";
 import { type AdminAction, recordAdminEvent } from "./audit.ts";
 import { readOnly } from "./bounds.ts";
@@ -74,6 +83,18 @@ export interface AdminTrendRow {
   activeFrom: Date | null;
   activeUntil: Date | null;
   windowState: TrendWindowState;
+  /** Takvim fazi (karar 0319); statuden ayri. */
+  phase: TrendPhase;
+  /**
+   * Public listelemelerde BUGUN gercekten gorunur mu: yayinda + esik + (bayrak aciksa) takvim.
+   * Bayrak kapaliyken takvim hesaba katilmaz; gelecekteki politika `listedAfterPolicy`dedir.
+   */
+  listedNow: boolean;
+  /** Takvim politikasi acilirsa listelenir mi (bayrak durumundan bagimsiz). */
+  listedAfterPolicy: boolean;
+  /** Dogrudan adres bugun arama motoruna acik mi (gorunur degilse false). */
+  indexableNow: boolean;
+  warnings: TrendScheduleWarning[];
   linkedProducts: number;
   showableProducts: number;
   /** Public `/trendler`'de görünür mü (yayında + eşik). */
@@ -85,6 +106,8 @@ export interface AdminTrendRow {
 export interface AdminTrendList {
   rows: AdminTrendRow[];
   minProducts: number;
+  /** `TRENDS_SCHEDULE_POLICY` acik mi: kapaliyken takvim public gorunurluge etki etmez. */
+  policyEnabled: boolean;
   counts: { status: TrendStatus; count: number }[];
 }
 
@@ -98,6 +121,7 @@ export async function listTrendsForAdmin(
   actor: AdminActor,
   filter: { status?: TrendStatus } = {},
   now: Date = new Date(),
+  env: Readonly<Record<string, string | undefined>> = process.env,
 ): Promise<AdminTrendList> {
   assertCapability(actor, "trends.manage");
   return readOnly(db, 5_000, async (tx) => {
@@ -135,13 +159,17 @@ export async function listTrendsForAdmin(
     const counts = await tx.execute<{ status: TrendStatus; count: Num }>(sql`
       SELECT status, count(*) AS count FROM trend GROUP BY 1 ORDER BY 1
     `);
+    const policyEnabled = isTrendSchedulePolicyEnabled(env);
     return {
       minProducts: MIN_PUBLIC_TREND_PRODUCTS,
+      policyEnabled,
       counts: counts.rows.map((row) => ({ status: row.status, count: Number(row.count) })),
       rows: rows.rows.map((row) => {
         const activeFrom = row.active_from ? new Date(row.active_from) : null;
         const activeUntil = row.active_until ? new Date(row.active_until) : null;
         const showable = Number(row.showable ?? 0);
+        const visible = row.status === "published" && showable >= MIN_PUBLIC_TREND_PRODUCTS;
+        const phase = trendPhase({ trendType: row.trend_type, activeFrom, activeUntil }, now);
         return {
           id: Number(row.id),
           slug: row.slug,
@@ -157,7 +185,19 @@ export async function listTrendsForAdmin(
           windowState: trendWindowState(activeFrom, activeUntil, now),
           linkedProducts: Number(row.linked ?? 0),
           showableProducts: showable,
-          visible: row.status === "published" && showable >= MIN_PUBLIC_TREND_PRODUCTS,
+          visible,
+          phase,
+          listedNow: visible && (!policyEnabled || isTrendListed(phase)),
+          listedAfterPolicy: visible && isTrendListed(phase),
+          indexableNow: visible && (!policyEnabled || isTrendIndexable(phase, row.trend_type)),
+          warnings: trendScheduleWarnings({
+            status: row.status,
+            featured: row.featured,
+            trendType: row.trend_type,
+            activeFrom,
+            activeUntil,
+            phase,
+          }),
           coverState: trendCoverState(row.has_cover ? "x" : null, row.hero_source_kind),
         };
       }),

@@ -765,6 +765,41 @@ mutasyonu aynı yeteneği tekrar denetler (docs/decisions/0039).
 | `admin.users.not_found` | Bu bilgiyle eşleşen hesap yok. |
 | `admin.users.input_invalid` | E-posta, telefon (+90…) ya da hesap kimliği gir. |
 
+## Trend yayın takvimi (karar 0319, `TRENDS_SCHEDULE_POLICY=on`)
+
+Public bilgi notları (`/trendler/<slug>`; yalnız politika açıkken) ve yönetim metinleri. Tarihler
+Europe/Istanbul günleridir; "son gün" dahildir.
+
+| Anahtar | Metin |
+| --- | --- |
+| `trend.schedule.season_ended` | Bu koleksiyonun sezonu sona erdi. Fiyatlar ve stok durumu güncel olmayabilir; ürün sayfalarında güncel fiyatları görebilirsin. |
+| `trend.schedule.campaign_ended` | Bu kampanya sona erdi. Fiyatlar ve stok durumu güncel olmayabilir; ürün sayfalarında güncel fiyatları görebilirsin. |
+| `trend.schedule.upcoming` | Bu koleksiyon {gün} tarihinde yayına girecek. ({gün} örn. 15 Nisan 2027) |
+| `trend.schedule.upcoming_fallback` | Bu koleksiyon yakında yayına girecek. |
+| `admin.trend.phase.permanent` | Kalıcı |
+| `admin.trend.phase.live` | Sezonda |
+| `admin.trend.phase.upcoming` | Yaklaşıyor |
+| `admin.trend.phase.ended` | Sezon dışı (kampanyada: Bitti) |
+| `admin.trend.phase.unscheduled` | Takvimsiz |
+| `admin.trend.warn.published_ended` | Yayında ama takvimi bitti. |
+| `admin.trend.warn.published_upcoming` | Yayında ama takvimi henüz başlamadı. |
+| `admin.trend.warn.featured_inactive` | Öne çıkan işaretli ama sezon dışı; öne çıkanlarda etkisiz. |
+| `admin.trend.warn.seasonal_unscheduled` | Sezonluk ama takvimi yok; her zaman listelenir. |
+| `admin.trend.warn.campaign_incomplete` | Kampanyada başlangıç ve bitiş günü ikisi de gerekli. |
+| `admin.trend.warn.draft_expired` | Taslak ama takvimi çoktan bitti; yeniden planla ya da arşivle. |
+| `admin.trend.warn.evergreen_window` | Kalıcı koleksiyonda tarih yok sayılır. |
+| `admin.trend.schedule.legend` | Yayın takvimi (Europe/Istanbul günleri) |
+| `admin.trend.schedule.first_day` | İlk gün (isteğe bağlı) |
+| `admin.trend.schedule.last_day` | Son gün, bu gün dahil (isteğe bağlı) |
+| `admin.trend.schedule.shift_year` | Tarihleri +1 yıl taşı (29 Şubat, hedef yıl artık değilse 28 Şubat olur) |
+| `admin.trend.schedule.legacy` | Kayıtlı tarih gün sınırında değil (eski saatli kayıt). Bu alanlara dokunmadığın sürece olduğu gibi korunur. |
+| `admin.trend.schedule.policy_off` | Takvim politikası KAPALI: bu tarihler şu an public listeleri etkilemez; yalnız açıldığında geçerli olur. |
+| `admin.trend.schedule.policy_on` | Takvim politikası açık: bu gün sınırları public listeleri belirler. |
+| `admin.trend.schedule.err_range` | Başlangıç günü bitiş gününden sonra olamaz. |
+| `admin.trend.schedule.err_campaign` | Kampanya için başlangıç ve bitiş günü zorunlu. |
+| `admin.trend.list.not_listed` | Listede değil (takvim) |
+| `admin.trend.list.leaves_on_policy` | Politika açılınca listeden çıkar |
+
 ## Hukuki
 
 | Anahtar | Metin |

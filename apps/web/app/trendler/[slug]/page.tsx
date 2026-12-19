@@ -8,7 +8,7 @@ import { requireProductAccess } from "../../lib/dal.ts";
 import { offerCountLabel } from "../../lib/search/search-results.tsx";
 import { trendShareMetadata } from "../../lib/share-metadata.ts";
 import { ShareButtonClient } from "../../share-button-client.tsx";
-import { TREND_COPY, trendProductCountLabel } from "../trend-copy.ts";
+import { TREND_COPY, trendProductCountLabel, trendUpcomingNote } from "../trend-copy.ts";
 import { trendJsonLd } from "../trend-json-ld.ts";
 import { isTrendSlug } from "../trend-slug.ts";
 import styles from "../trendler.module.css";
@@ -37,6 +37,7 @@ export async function generateMetadata({
     description: detail.trend.description,
     heroImageUrl: detail.trend.heroImageUrl,
     hasSiteUrl: Boolean(readAppUrl()),
+    indexable: detail.trend.indexable,
   });
 }
 
@@ -90,6 +91,15 @@ export default async function TrendDetailPage({ params }: { params: Promise<{ sl
           </h1>
           <p className={styles.heroDescription}>{trend.description}</p>
           <p className={styles.heroMeta}>{trendProductCountLabel(trend.productCount)}</p>
+          {trend.scheduleNote ? (
+            <p className={styles.scheduleNote} role="note">
+              {trend.scheduleNote === "season_ended"
+                ? TREND_COPY.seasonEnded
+                : trend.scheduleNote === "upcoming"
+                  ? trendUpcomingNote(trend.scheduleStartDay)
+                  : TREND_COPY.campaignEnded}
+            </p>
+          ) : null}
           <ShareButtonClient
             url={`${readAppUrl() ?? ""}/trendler/${trend.slug}`}
             title={trend.title}
