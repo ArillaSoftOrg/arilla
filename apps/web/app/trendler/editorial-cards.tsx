@@ -20,6 +20,8 @@ export const COVER_SIZES = {
   plain: "(min-width: 1024px) 33vw, 50vw",
   // 2 / 3 / 5 sutun.
   compact: "(min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw",
+  // Detay hero: >=768 px iki sutunun solu (en cok ~%52), altinda tam genislik.
+  hero: "(min-width: 768px) 52vw, 100vw",
 } as const;
 
 export type TrendCoverKind = "cover" | "collage" | "product" | "placeholder";
@@ -48,7 +50,7 @@ function coverFocalStyle(trend: TrendSummary, kind: string): CSSProperties | und
  * Kapak alani. Gorseller dekoratiftir (`alt=""`): kartin adi baslik baglantisindadir. Kolajda en
  * fazla 4 urun; kirik gorsel yerine havuzdaki sonraki urun denenir (`FallbackImage`).
  */
-function TrendCover({
+export function TrendCover({
   trend,
   eager = false,
   highPriority = false,

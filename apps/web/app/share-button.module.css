@@ -49,3 +49,13 @@
   outline: var(--focus-ring-width) solid var(--focus-ring-color);
   outline-offset: var(--focus-ring-offset);
 }
+
+/* Sade düğme (koleksiyon detayı): soluk renk, sol kenar metinle hizalı. */
+.quiet {
+  margin-inline-start: calc(-1 * var(--space-3));
+  color: var(--ink-secondary);
+}
+
+.quiet:hover {
+  color: var(--ink);
+}

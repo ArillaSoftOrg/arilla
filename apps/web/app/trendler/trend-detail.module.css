@@ -1,0 +1,382 @@
+/*
+ * /trendler/<slug> editoryal detay (dergi estetigi, /trendler ile ayni dil): serif baslik, cercevesiz
+ * kartlar, golge/gradient/rozet yok. Renkler yalniz tema belirteclerinden (acik/koyu ayni kurallar).
+ * Urun karti YALNIZ bu sayfaya aittir; paylasilan `ProductCard` degismez.
+ */
+.page {
+  display: grid;
+  gap: var(--space-12);
+  min-width: 0;
+  padding-block: var(--space-2) var(--space-12);
+  color: var(--ink);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: fit-content;
+  min-height: var(--size-touch-target);
+  color: var(--ink-secondary);
+  font-size: var(--text-small);
+  text-decoration: none;
+}
+
+.back:hover {
+  color: var(--ink);
+}
+
+.back:focus-visible,
+.relatedLink:focus-visible,
+.continueAll:focus-visible,
+.card:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.main {
+  display: grid;
+  gap: var(--space-10);
+}
+
+/* --- Hero --- */
+.hero {
+  display: grid;
+  gap: var(--space-6);
+  align-items: center;
+  min-width: 0;
+}
+
+/* Kapak her zaman 3:2; boyut ayrilir, gorsel gelince duzen kaymaz. */
+.heroMedia {
+  aspect-ratio: 3 / 2;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.heroBody {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  min-width: 0;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: var(--text-small);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.02em;
+}
+
+/* Kart ust satirlari (ilgili koleksiyonlar) daha kucuk ve soluk kalir. */
+.related .eyebrow {
+  color: var(--ink-muted);
+  font-size: var(--text-meta);
+}
+
+.title {
+  margin: 0;
+  color: var(--ink);
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: clamp(2.25rem, 1.6rem + 2.6vw, 3.75rem);
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.description {
+  max-width: 48ch;
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: var(--text-body-lg);
+  line-height: var(--line-height-body);
+  overflow-wrap: anywhere;
+}
+
+.count {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.related .count {
+  color: var(--ink-muted);
+}
+
+.note {
+  max-width: 52ch;
+  margin: 0;
+  padding-inline-start: var(--space-3);
+  border-inline-start: 2px solid var(--line-strong);
+  color: var(--ink-muted);
+  font-size: var(--text-small);
+  line-height: var(--line-height-body);
+}
+
+@media (min-width: 768px) {
+  .hero {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: var(--space-8);
+  }
+}
+
+@media (min-width: 1024px) {
+  .hero {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: var(--space-12);
+  }
+}
+
+/* --- Urun bolumu: sade baslik + izgara --- */
+.productsSection {
+  display: grid;
+  gap: var(--space-6);
+  padding-block-start: var(--space-6);
+}
+
+.productsTitle {
+  margin: 0;
+  color: var(--ink);
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem);
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+/* --- Urun izgarasi: telefon 2, tablet 3, masaustu 4 --- */
+.products {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-8) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 640px) {
+  .products {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-10) var(--space-4);
+  }
+}
+
+@media (min-width: 1024px) {
+  .products {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-10) var(--space-5);
+  }
+}
+
+.productItem {
+  display: grid;
+  min-width: 0;
+}
+
+.card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Tutarli gorsel alani: sabit 4:5; fotograf `contain` (yazilar kirpilmaz), kutunun %92'sini doldurur. */
+.tile {
+  display: block;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.tile .image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 4%;
+  border-radius: 0;
+  /* Paylasilan gorselin kendi zemini kapatilir: `multiply` fotografin beyazini kutuya eritir. */
+  background: transparent;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
+/* Koyu tema: urun fotograflari beyaz zeminlidir; kutu, kolajla ayni acik "fotograf yuzeyi" olur. */
+:global(:root[data-theme="dark"]) .tile {
+  background: var(--feature-ink);
+  filter: brightness(0.92);
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme="light"])) .tile {
+    background: var(--feature-ink);
+    filter: brightness(0.92);
+  }
+}
+
+.cardBody {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.brand {
+  display: block;
+  line-height: var(--line-height-normal);
+  min-height: calc(1em * var(--line-height-normal));
+  overflow: hidden;
+  color: var(--ink-secondary);
+  font-size: var(--text-small);
+  font-weight: var(--font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.productTitle {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: var(--text-small);
+  line-height: var(--line-height-normal);
+  /* Iki satir ayrilir: tek satirlik basliklarda da fiyatlar satir boyunca ayni hizada kalir. */
+  min-height: calc(2 * 1em * var(--line-height-normal));
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.price {
+  margin-block-start: var(--space-1);
+  color: var(--ink);
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.stores {
+  color: var(--ink-muted);
+  font-size: var(--text-meta);
+}
+
+@media (hover: hover) {
+  .card:hover .productTitle {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/* --- Keşfetmeye devam et --- */
+.continue {
+  display: grid;
+  gap: var(--space-6);
+  padding-block-start: var(--space-8);
+  border-block-start: var(--border-width) solid var(--line);
+}
+
+.continueHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-6);
+}
+
+.continueTitle {
+  margin: 0;
+  color: var(--ink);
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem);
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.continueAll {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  min-height: var(--size-touch-target);
+  color: var(--ink-secondary);
+  font-size: var(--text-small);
+  text-decoration: none;
+}
+
+.continueAll:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.relatedList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-8) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 1024px) {
+  .relatedList {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-8) var(--space-5);
+  }
+}
+
+.relatedItem {
+  min-width: 0;
+}
+
+.related {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.relatedMedia {
+  aspect-ratio: 3 / 2;
+  min-width: 0;
+  margin-block-end: var(--space-1);
+}
+
+.relatedTitle {
+  margin: 0;
+  color: var(--ink);
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: var(--text-h3);
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+/* Tek baglanti basliktadir; kartin tamami o baglantiyla tiklanir. */
+.relatedLink {
+  color: inherit;
+  text-decoration: none;
+}
+
+.relatedLink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+@media (hover: hover) {
+  .relatedLink:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}

@@ -13,6 +13,8 @@ export const TREND_COPY = {
   back: "Trendler",
   backAria: "Tüm trendlere dön",
   productsHeading: "Bu trendin ürünleri",
+  /** Detay sayfasında ürün ızgarasının görünen başlığı. */
+  productsSectionTitle: "Koleksiyondaki ürünler",
   loading: "Trendler yükleniyor",
   loadingDetail: "Trend ürünleri yükleniyor",
   emptyTitle: "Şu an gösterilecek trend yok",
@@ -33,6 +35,8 @@ export const TREND_COPY = {
   /** Yaklaşan koleksiyonun doğrudan adresi (karar 0319); tarih `trendUpcomingNote` ile biçimlenir. */
   upcomingFallback: "Bu koleksiyon yakında yayına girecek.",
   exploreCollection: "Koleksiyonu keşfet",
+  /** Detay sayfası sonu: başka güncel koleksiyonlar. */
+  continueExploring: "Keşfetmeye devam et",
 } as const;
 
 /** "+8 ürün" (docs/copy.md: ürün sayısı). */

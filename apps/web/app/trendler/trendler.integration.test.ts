@@ -171,7 +171,11 @@ describe("/trendler/[slug]", () => {
     expect(hrefs).toEqual([5, 4, 3, 2, 1, 0].map((n) => `/urun/${PREFIX}-p${n}`));
     expect(html?.match(/<h1[ >]/g)).toHaveLength(1);
     expect(html).not.toContain("<article");
-    expect(html).not.toContain("<h2");
+    // Makale govdesi yok: tek izinli h2'ler editoryal duzenin iki bolum basligidir (urunler, devam et).
+    const h2s = [...(html ?? "").matchAll(/<h2[^>]*>(.*?)<\/h2>/g)].map((m) => m[1]);
+    expect(h2s).toContain("Koleksiyondaki ürünler");
+    for (const text of h2s)
+      expect(["Koleksiyondaki ürünler", "Keşfetmeye devam et"]).toContain(text);
     expect(html).toContain("6 ürün");
   });
 
