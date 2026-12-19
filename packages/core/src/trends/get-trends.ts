@@ -257,6 +257,11 @@ async function loadTrendBySlug(
       scheduleStartDay: row.activeFrom ? istanbulDayOf(row.activeFrom) : null,
       heroImageUrl: hero.url,
       heroSource: hero.source,
+      heroFocal: hero.source === "trend" ? focalOf(row.heroFocalX, row.heroFocalY) : null,
+      heroSrcSet:
+        hero.source === "trend"
+          ? coverSrcSet(row.heroImageUrl, row.heroMediaKey, row.heroMediaWidth)
+          : null,
       heroCandidates: heroCandidateUrls(
         row.heroImageUrl,
         products.map((item) => item.primaryImageUrl),

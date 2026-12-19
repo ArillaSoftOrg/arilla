@@ -1325,3 +1325,11 @@ Kaynak: `apps/web/app/kutuphane/library-copy.ts`. Sekme, "Tümünü temizle" ve 
 | `composerPlaceholderAnswer` | Veya cevabını yaz… |
 | `panelCollapse` / `panelExpand` | Seçenekleri küçült / Seçenekleri göster |
 | `copyLabel` / `copyDone` / `copyFailed` | Kopyala / Kopyalandı / Kopyalanamadı |
+
+## Koleksiyon detayı (`/trendler/<slug>`, editoryal tasarım)
+
+| Anahtar | Metin |
+| --- | --- |
+| `trend.detail.products_title` | Koleksiyondaki ürünler |
+| `trend.detail.continue_title` | Keşfetmeye devam et |
+| `trend.detail.continue_all` | Tüm koleksiyonlar |
