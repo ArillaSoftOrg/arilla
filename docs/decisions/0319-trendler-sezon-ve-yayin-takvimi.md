@@ -46,7 +46,7 @@ Başlangıç dahil, bitiş hariç (mevcut `isTrendActiveNow` ile aynı; testle s
   Dokunulmamış alan kayıtlı anı aynen korur (eski UTC tohumları açılışta/ilgisiz kayıtta DEĞİŞMEZ).
 - Doğrulama istemci ve sunucuda AYNI işlevle (`validateTrendSchedule`): değişen uç Istanbul gün başlangıcında
   olmalı; yeni ya da türü/tarihi değişen kampanyada iki tarih zorunlu. Değişmeyen eski tarihler muaftır.
-- Doğrudan URL: biten sezonluk/kampanyada sade bilgilendirme (yalnız bayrak açıkken).
+- Doğrudan URL: biten sezonluk/kampanyada ve yaklaşan koleksiyonda (başlangıç tarihi ile) sade bilgilendirme (yalnız bayrak açıkken).
 
 ## Etkinleştirme
 

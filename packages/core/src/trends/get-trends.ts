@@ -26,6 +26,7 @@ import {
   isTrendInSitemap,
   isTrendListed,
   isTrendSchedulePolicyEnabled,
+  istanbulDayOf,
   trendPhase,
   trendScheduleNote,
 } from "./schedule.ts";
@@ -253,6 +254,7 @@ async function loadTrendBySlug(
       featured: row.featured,
       activeNow: isTrendActiveNow(row, now),
       phase: trendPhase(row, now),
+      scheduleStartDay: row.activeFrom ? istanbulDayOf(row.activeFrom) : null,
       heroImageUrl: hero.url,
       heroSource: hero.source,
       heroCandidates: heroCandidateUrls(
@@ -485,7 +487,12 @@ export async function getTrendBySlug(
     const scheduleNote = isTrendSchedulePolicyEnabled(env)
       ? trendScheduleNote(phase, detail.trend.trendType)
       : null;
-    return { ...detail, trend: { ...detail.trend, indexable, scheduleNote } };
+    const scheduleStartDay =
+      scheduleNote === "upcoming" ? (detail.trend.scheduleStartDay ?? null) : null;
+    return {
+      ...detail,
+      trend: { ...detail.trend, indexable, scheduleNote, scheduleStartDay },
+    };
   } catch (error) {
     if (!isTrendSchemaMissing(error)) throw error;
     warnTrendSchemaMissing();

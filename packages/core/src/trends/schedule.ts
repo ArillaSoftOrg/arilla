@@ -203,7 +203,7 @@ export function validateTrendSchedule(
     return "Yayın bitişi son günün ertesi 00:00 (Europe/Istanbul) olmalı.";
   }
   if (next.trendType === "campaign") {
-    const typeChanged = !previous || previous.trendType !== "campaign";
+    const typeChanged = previous?.trendType !== "campaign";
     if ((typeChanged || fromChanged || untilChanged) && (!next.activeFrom || !next.activeUntil)) {
       return "Kampanya için başlangıç ve bitiş günü zorunlu.";
     }
@@ -211,10 +211,11 @@ export function validateTrendSchedule(
   return null;
 }
 
-export type TrendScheduleNote = "season_ended" | "campaign_ended";
+export type TrendScheduleNote = "season_ended" | "campaign_ended" | "upcoming";
 
 /** Dogrudan URL'de gosterilecek sade bilgilendirme; yoksa `null`. */
 export function trendScheduleNote(phase: TrendPhase, trendType: string): TrendScheduleNote | null {
+  if (phase === "upcoming") return "upcoming";
   if (phase !== "ended") return null;
   if (trendType === "seasonal") return "season_ended";
   if (trendType === "campaign") return "campaign_ended";

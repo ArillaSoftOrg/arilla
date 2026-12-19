@@ -8,7 +8,7 @@ import { requireProductAccess } from "../../lib/dal.ts";
 import { offerCountLabel } from "../../lib/search/search-results.tsx";
 import { trendShareMetadata } from "../../lib/share-metadata.ts";
 import { ShareButtonClient } from "../../share-button-client.tsx";
-import { TREND_COPY, trendProductCountLabel } from "../trend-copy.ts";
+import { TREND_COPY, trendProductCountLabel, trendUpcomingNote } from "../trend-copy.ts";
 import { trendJsonLd } from "../trend-json-ld.ts";
 import { isTrendSlug } from "../trend-slug.ts";
 import styles from "../trendler.module.css";
@@ -95,7 +95,9 @@ export default async function TrendDetailPage({ params }: { params: Promise<{ sl
             <p className={styles.scheduleNote} role="note">
               {trend.scheduleNote === "season_ended"
                 ? TREND_COPY.seasonEnded
-                : TREND_COPY.campaignEnded}
+                : trend.scheduleNote === "upcoming"
+                  ? trendUpcomingNote(trend.scheduleStartDay)
+                  : TREND_COPY.campaignEnded}
             </p>
           ) : null}
           <ShareButtonClient

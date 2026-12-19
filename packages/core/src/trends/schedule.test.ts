@@ -253,6 +253,7 @@ describe("yonetim uyarilari ve dogrulama (karar 0319)", () => {
     expect(trendScheduleNote("ended", "seasonal")).toBe("season_ended");
     expect(trendScheduleNote("ended", "campaign")).toBe("campaign_ended");
     expect(trendScheduleNote("live", "seasonal")).toBeNull();
-    expect(trendScheduleNote("upcoming", "seasonal")).toBeNull();
+    expect(trendScheduleNote("upcoming", "seasonal")).toBe("upcoming");
+    expect(trendScheduleNote("permanent", "evergreen")).toBeNull();
   });
 });

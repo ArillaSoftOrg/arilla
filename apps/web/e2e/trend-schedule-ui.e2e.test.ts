@@ -323,6 +323,54 @@ run(`trend yayın takvimi (politika ${POLICY ? "AÇIK" : "KAPALI"})`, () => {
     );
   });
 
+  it("duyarlı düzen: 375/768/1280 px'te takvim alanları taşmaz ve kullanılabilir", async () => {
+    for (const width of [375, 768, 1280]) {
+      await admin.setViewport({ width, height: 900 });
+      await admin.goto(`${BASE}/yonetim/trendler/${ids.sezonda}`);
+      await hydrated(admin);
+      const m = await admin.evaluate<{
+        page: number;
+        view: number;
+        fieldsetRight: number;
+        inputs: { right: number; width: number; height: number }[];
+        button: { right: number; height: number };
+      }>(`(() => {
+        const fs = document.querySelector("input[type=date]").closest("fieldset");
+        const rect = (el) => el.getBoundingClientRect();
+        const btn = [...fs.querySelectorAll("button")].find((b) => b.textContent.includes("+1 yıl"));
+        return {
+          page: document.documentElement.scrollWidth,
+          view: window.innerWidth,
+          fieldsetRight: rect(fs).right,
+          inputs: [...fs.querySelectorAll("input[type=date]")].map((i) => ({ right: rect(i).right, width: rect(i).width, height: rect(i).height })),
+          button: { right: rect(btn).right, height: rect(btn).height },
+        };
+      })()`);
+      expect(m.page, `${width}px sayfa yatay taşması`).toBeLessThanOrEqual(m.view);
+      expect(m.fieldsetRight, `${width}px takvim alanı`).toBeLessThanOrEqual(m.view);
+      for (const input of m.inputs) {
+        expect(input.right).toBeLessThanOrEqual(m.view);
+        expect(input.width).toBeGreaterThan(100);
+        expect(input.height).toBeGreaterThanOrEqual(36);
+      }
+      expect(m.button.right).toBeLessThanOrEqual(m.view);
+      expect(m.button.height).toBeGreaterThanOrEqual(36);
+      await shot(admin, `editor-${width}`);
+
+      await admin.goto(`${BASE}/yonetim/trendler?takvim=uyari`);
+      await until(admin, `document.body.innerText.includes(${JSON.stringify(title("takvimsiz"))})`);
+      const l = await admin.evaluate<{ page: number; view: number; tabs: number }>(`(() => {
+        const bar = document.querySelector("[aria-label=Takvim]");
+        return { page: document.documentElement.scrollWidth, view: window.innerWidth, tabs: bar ? bar.getBoundingClientRect().right : -1 };
+      })()`);
+      expect(l.page, `${width}px liste sayfa taşması`).toBeLessThanOrEqual(l.view);
+      expect(l.tabs, `${width}px takvim sekmeleri`).toBeGreaterThan(0);
+      expect(l.tabs).toBeLessThanOrEqual(l.view);
+      await shot(admin, `list-${width}`);
+    }
+    await admin.setViewport({ width: 1280, height: 900 });
+  });
+
   it("public: liste, detay, noindex ve sitemap bayrak durumuna uyar", async () => {
     // Çerez deposu sekmeler arasında ortak: anonim ziyaretçi için oturum çerezi boşaltılır.
     const pub = admin;
@@ -345,7 +393,7 @@ run(`trend yayın takvimi (politika ${POLICY ? "AÇIK" : "KAPALI"})`, () => {
       p.evaluate<string | null>(`document.querySelector('meta[name=robots]')?.content ?? null`);
     for (const [key, noindex, note] of [
       ["bitmis", false, "Bu koleksiyonun sezonu sona erdi"],
-      ["yaklasan", true, null],
+      ["yaklasan", true, "Bu koleksiyon 15 Nisan 2028 tarihinde yayına girecek."],
       ["kampanya", true, "Bu kampanya sona erdi"],
       ["sezonda", false, null],
     ] as const) {

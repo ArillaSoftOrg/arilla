@@ -30,6 +30,8 @@ export const TREND_COPY = {
     "Bu koleksiyonun sezonu sona erdi. Fiyatlar ve stok durumu güncel olmayabilir; ürün sayfalarında güncel fiyatları görebilirsin.",
   campaignEnded:
     "Bu kampanya sona erdi. Fiyatlar ve stok durumu güncel olmayabilir; ürün sayfalarında güncel fiyatları görebilirsin.",
+  /** Yaklaşan koleksiyonun doğrudan adresi (karar 0319); tarih `trendUpcomingNote` ile biçimlenir. */
+  upcomingFallback: "Bu koleksiyon yakında yayına girecek.",
   exploreCollection: "Koleksiyonu keşfet",
 } as const;
 
@@ -41,4 +43,16 @@ export function moreProductsLabel(extra: number): string {
 /** "24 ürün". */
 export function trendProductCountLabel(count: number): string {
   return `${count.toLocaleString("tr-TR")} ürün`;
+}
+
+/** "Bu koleksiyon 15 Nisan 2027 tarihinde yayına girecek." (gün: Europe/Istanbul, `YYYY-MM-DD`). */
+export function trendUpcomingNote(day: string | null | undefined): string {
+  if (!day) return TREND_COPY.upcomingFallback;
+  const label = new Date(`${day}T12:00:00Z`).toLocaleDateString("tr-TR", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  return `Bu koleksiyon ${label} tarihinde yayına girecek.`;
 }

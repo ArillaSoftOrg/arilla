@@ -45,6 +45,8 @@ export interface TrendSummary {
   indexable?: boolean;
   /** Dogrudan URL bilgilendirmesi (biten sezonluk/kampanya); yalniz bayrak aciksa dolu. */
   scheduleNote?: TrendScheduleNote | null;
+  /** `scheduleNote = "upcoming"` iken baslangic gunu (Europe/Istanbul, `YYYY-MM-DD`); yoksa null. */
+  scheduleStartDay?: string | null;
   /** Cozulmus kapak: trend gorseli -> temsilci urun gorseli -> null (yer tutucu). */
   heroImageUrl: string | null;
   heroSource: TrendHeroSource;
