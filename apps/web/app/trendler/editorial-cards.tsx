@@ -1,11 +1,26 @@
 import { TREND_THUMBNAIL_COUNT, type TrendSummary } from "@arilla/core";
 import { FallbackImage } from "@arilla/ui";
+import type { CSSProperties } from "react";
 import { trendHref } from "./trend-cards.tsx";
 import { TREND_COPY, trendProductCountLabel } from "./trend-copy.ts";
 import styles from "./trendler-editorial.module.css";
 
 /** Kolaj en az bu kadar urun gorseliyle kurulur; azsa tek urun gorseli kullanilir. */
 export const COLLAGE_MIN_IMAGES = 3;
+
+/**
+ * `sizes`: kartin GERCEK yerlesim genisligi (tarayici bununla `srcset` adayini secer; DPR'yi kendisi
+ * katar). Degerler `trendler-editorial.module.css` izgarasindan: sayfa kenar boslugu 16-32 px,
+ * 12 sutun >=1024 px. Gercek olcumle `e2e/trend-cover-ui` dogrular.
+ */
+export const COVER_SIZES = {
+  // Telefon: tam genislik; >=768 px: 7/12 sutun.
+  feature: "(min-width: 768px) 58vw, 100vw",
+  // 2 sutun (<1024 px; uclu satirin ilki telefonda tam genislik), >=1024 px uclu satir 4/12.
+  plain: "(min-width: 1024px) 33vw, 50vw",
+  // 2 / 3 / 5 sutun.
+  compact: "(min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw",
+} as const;
 
 export type TrendCoverKind = "cover" | "collage" | "product" | "placeholder";
 
@@ -20,6 +35,15 @@ export function trendCoverKind(trend: TrendSummary): TrendCoverKind {
   return "placeholder";
 }
 
+/** Özel kapağın odak noktası `--cover-focal` olarak geçer; yoksa stil hiç yazılmaz (varsayılan merkez). */
+function coverFocalStyle(trend: TrendSummary, kind: string): CSSProperties | undefined {
+  if (kind !== "cover" || !trend.heroFocal) return undefined;
+  const pct = (n: number) => `${Math.round(n * 1000) / 10}%`;
+  return {
+    "--cover-focal": `${pct(trend.heroFocal.x)} ${pct(trend.heroFocal.y)}`,
+  } as CSSProperties;
+}
+
 /**
  * Kapak alani. Gorseller dekoratiftir (`alt=""`): kartin adi baslik baglantisindadir. Kolajda en
  * fazla 4 urun; kirik gorsel yerine havuzdaki sonraki urun denenir (`FallbackImage`).
@@ -28,10 +52,13 @@ function TrendCover({
   trend,
   eager = false,
   highPriority = false,
+  sizes,
 }: {
   trend: TrendSummary;
   eager?: boolean;
   highPriority?: boolean;
+  /** Kartin gercek yerlesim genisligi (`COVER_SIZES`); yalniz yuklenmis ozel kapakta kullanilir. */
+  sizes?: string;
 }) {
   const kind = trendCoverKind(trend);
   const loading = eager ? "eager" : "lazy";
@@ -69,9 +96,11 @@ function TrendCover({
     return <div className={styles.coverPlaceholder} aria-hidden="true" />;
   }
   return (
-    <div className={styles.cover} data-kind={kind}>
+    <div className={styles.cover} data-kind={kind} style={coverFocalStyle(trend, kind)}>
       <FallbackImage
         srcs={trend.heroCandidates}
+        srcSet={kind === "cover" ? (trend.heroSrcSet ?? undefined) : undefined}
+        sizes={kind === "cover" ? sizes : undefined}
         alt=""
         fit={kind === "product" ? "contain" : "cover"}
         loading={loading}
@@ -103,7 +132,7 @@ export function TrendFeatureCard({
   return (
     <article className={styles.feature}>
       <div className={styles.featureMedia}>
-        <TrendCover trend={trend} eager={eager} highPriority={eager} />
+        <TrendCover trend={trend} eager={eager} highPriority={eager} sizes={COVER_SIZES.feature} />
       </div>
       <div className={styles.featureBody}>
         {eyebrow ? <p className={styles.eyebrow}>{eyebrow}</p> : null}
@@ -138,7 +167,7 @@ export function TrendPlainCard({
   return (
     <article className={styles.plain}>
       <div className={styles.plainMedia}>
-        <TrendCover trend={trend} eager={eager} />
+        <TrendCover trend={trend} eager={eager} sizes={COVER_SIZES.plain} />
       </div>
       {eyebrow ? <p className={styles.eyebrow}>{eyebrow}</p> : null}
       <h3 className={styles.plainTitle}>
@@ -157,7 +186,7 @@ export function TrendCompactCard({ trend }: { trend: TrendSummary }) {
   return (
     <article className={styles.compact}>
       <div className={styles.compactMedia}>
-        <TrendCover trend={trend} />
+        <TrendCover trend={trend} sizes={COVER_SIZES.compact} />
       </div>
       <h3 className={styles.compactTitle}>
         <a href={trendHref(trend.slug)} className={styles.cardLink}>

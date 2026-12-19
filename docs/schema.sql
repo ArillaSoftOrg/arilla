@@ -1997,6 +1997,19 @@ CREATE TABLE IF NOT EXISTS trend (
                                           OR active_from < active_until)
 );
 
+-- 0156 (karar 0318): yüklenen editoryal kapak, odak noktası ve kaynak/hak kaydı (hepsi boş olabilir).
+-- Kısıtlar (trend_hero_*_check) tam metin: migrations/0156_trend_cover_provenance.sql.
+ALTER TABLE trend
+    ADD COLUMN IF NOT EXISTS hero_media_key    TEXT,
+    ADD COLUMN IF NOT EXISTS hero_media_width  INTEGER,
+    ADD COLUMN IF NOT EXISTS hero_focal_x      REAL,
+    ADD COLUMN IF NOT EXISTS hero_focal_y      REAL,
+    ADD COLUMN IF NOT EXISTS hero_source_kind  TEXT,
+    ADD COLUMN IF NOT EXISTS hero_source_note  TEXT,
+    ADD COLUMN IF NOT EXISTS hero_license_ref  TEXT,
+    ADD COLUMN IF NOT EXISTS hero_ai_provider  TEXT,
+    ADD COLUMN IF NOT EXISTS hero_ai_model     TEXT;
+
 CREATE INDEX IF NOT EXISTS trend_listing_idx
     ON trend (sort_order, id) WHERE status = 'published';
 

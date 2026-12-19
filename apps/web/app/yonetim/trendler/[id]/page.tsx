@@ -2,6 +2,7 @@ import {
   allowedTrendTransitions,
   getTrendClassification,
   getTrendEditor,
+  isTrendCoverUploadEnabled,
   listTrendTerms,
 } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
@@ -20,6 +21,7 @@ import {
 import { toCardView } from "../card-view.ts";
 import { SaveNoticeBoundary } from "../save-notice.tsx";
 import { TrendActionsClient } from "../trend-actions-client.tsx";
+import { TrendCoverClient } from "../trend-cover-client.tsx";
 import { TrendCurationClient } from "../trend-curation-client.tsx";
 import { TrendFormClient } from "../trend-form-client.tsx";
 import { TrendProductsClient } from "../trend-products-client.tsx";
@@ -147,6 +149,21 @@ export default async function TrendDetailPage({ params }: { params: Promise<{ id
           maxProducts={editor.maxProducts}
           published={editor.status === "published"}
         />
+      </Panel>
+
+      <Panel
+        id="kapak"
+        title="Kapak görseli"
+        description="Özel kapak varsa kartlarda o gösterilir; yoksa koleksiyonun ürünlerinden otomatik kolaj. Odak noktası, farklı kart oranlarında görselin hangi bölgesinin korunacağını belirler."
+      >
+        <SaveNoticeBoundary>
+          <TrendCoverClient
+            key={JSON.stringify(editor.cover)}
+            trendId={editor.id}
+            cover={editor.cover}
+            uploadEnabled={isTrendCoverUploadEnabled()}
+          />
+        </SaveNoticeBoundary>
       </Panel>
 
       <Panel id="ayrintilar" title="Ayrıntılar">

@@ -118,6 +118,10 @@ export type AdminAction =
   | "trends.products"
   /** Karar 0317: koleksiyonun kategori/tema sınıflandırması ve terim yönetimi. */
   | "trends.classify"
+  /** Karar 0318: yüklenen editoryal kapak, ayarları ve kaldırılması. */
+  | "trends.cover_upload"
+  | "trends.cover_settings"
+  | "trends.cover_clear"
   | "trend_terms.create"
   | "trend_terms.update"
   | "trend_terms.visibility"

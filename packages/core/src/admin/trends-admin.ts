@@ -24,6 +24,7 @@ import { type AdminAction, recordAdminEvent } from "./audit.ts";
 import { readOnly } from "./bounds.ts";
 import { type AdminActor, assertCapability } from "./capabilities.ts";
 import { redactText } from "./redact.ts";
+import { type TrendCoverState, trendCoverState } from "./trend-cover-state.ts";
 
 export const TREND_STATUSES = ["draft", "published", "archived"] as const;
 export type TrendStatus = (typeof TREND_STATUSES)[number];
@@ -77,6 +78,8 @@ export interface AdminTrendRow {
   showableProducts: number;
   /** Public `/trendler`'de görünür mü (yayında + eşik). */
   visible: boolean;
+  /** Kapak durumu (karar 0318): yok / kaynak kaydı var / kapak var ama kaynak kaydı yok. */
+  coverState: TrendCoverState;
 }
 
 export interface AdminTrendList {
@@ -111,11 +114,14 @@ export async function listTrendsForAdmin(
       sort_order: Num;
       active_from: Date | string | null;
       active_until: Date | string | null;
+      has_cover: boolean;
+      hero_source_kind: string | null;
       linked: Num;
       showable: Num;
     }>(sql`
       SELECT t.id, t.slug, t.title, t.category, t.trend_type, t.status, t.curation, t.featured, t.sort_order,
              t.active_from, t.active_until,
+             (t.hero_image_url IS NOT NULL) AS has_cover, t.hero_source_kind,
              count(tp.product_id) AS linked,
              count(p.id) AS showable
         FROM trend t
@@ -152,6 +158,7 @@ export async function listTrendsForAdmin(
           linkedProducts: Number(row.linked ?? 0),
           showableProducts: showable,
           visible: row.status === "published" && showable >= MIN_PUBLIC_TREND_PRODUCTS,
+          coverState: trendCoverState(row.has_cover ? "x" : null, row.hero_source_kind),
         };
       }),
     };
