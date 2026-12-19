@@ -130,3 +130,12 @@ Ortam: izole scratch DB, ayrı `next dev` (sahte depo kapalı), `manicepte-media
 - Temizlik: yalnız bu testin oluşturduğu üç nesne silindi (kova testten önce boştu, sonra boş). Secret değerleri hiçbir günlükte/kanıtta geçmedi.
 - Doğrulanmayanlar: özel alan adında CDN önbelleği (`cf-cache-status`), üretim kovası/alan adı, gerçek fotoğraf boyutları (test görseli düz renkli: nesneler yalnız 470 B / 1,4 KB / 3,4 KB), nesne üstverisinin S3 `HEAD` ile okunması (test aracı `HEAD`te hata verdi; HTTP başlıkları doğrulandı, `x-amz-meta-sha256` doğrulanmadı).
 - Üretim açılışı için kalan: medya kovasına bağlı yeni kovaya-sınırlı token, `web.env`'e dört değer ve `TREND_COVER_UPLOAD=on`; sonra gerçek ilk kapakla `media.manicepte.com` üzerinde başlık ve önbellek kontrolü.
+
+## Kapanış (üretim)
+
+- PR #672 (`accdb78`) birleşti, deploy #573 başarılı; migration 0156 uygulandı ve şema doğrulaması geçti.
+- Üretimde `manicepte-media` kovasına sınırlı, 90 gün TTL'li `Object Read & Write` Account API Token'ı tanımlı (VPS IPv4 çıkışına IP kısıtlı); `TREND_COVER_UPLOAD=on`; tüm servisler healthy.
+- İlk özgün AI kapağı (Kuru Ciltlere Son, trend 1) yönetim panelinden yüklendi, public Trendler sayfasında görsel olarak doğrulandı.
+- Teknik kabul (master/türev boyutları ve başlıkları, `cf-cache-status`, DB metadata, denetim kaydı, günlükler) salt okunur `r2-accept.sh` ile alınır; sonuçlar bu bölüme **ölçülen değerlerle** eklenir. Ölçülmeden "doğrulandı" yazılmaz.
+- Açık kalanlar: özel alan adında CDN önbellek davranışı (ölçülene kadar), `x-amz-meta-sha256` okuması, eski web.env yedeklerinin silinmesi (elle, listelenip onaylandıktan sonra).
+- Belirleyici kural değişmedi: eski nesneler değiştirmede silinmez; yetim nesne temizliği ayrı bir iştir (yeni karar gerekir).

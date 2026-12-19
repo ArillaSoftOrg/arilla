@@ -3414,3 +3414,12 @@ sonuçları sürer. Web günlüğünde `[arastirma]` satırları yalnız hata s�
 2. Aydınlatma bölümünü de kaldırmak için `RESEARCH_LEGAL_APPROVED=` yap.
 3. Kodu geri almak gerekirse PR'ı revert et; `0140` tabloları zararsızdır, düşürülmez.
 
+
+## Medya kovası R2 token'ı ve kapak yükleme (karar 0318)
+
+- **Ne:** `manicepte-media` kovasına sınırlı Account API Token (`Object Read & Write`), VPS IPv4 çıkışına IP kısıtlı. Yalnız `web.env`'de (`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`); yedek anahtarları (`R2_BACKUP_*`) ve yedek kovası ayrıdır, asla paylaşılmaz.
+- **Son geçerlilik: 19 Mart 2027.** Hatırlatma: **19 Şubat 2027** (bir ay önce yenilemeye başla). Süresi dolarsa yükleme 502 `storage_unavailable` verir; public kapaklar etkilenmez (public okuma anahtarsız).
+- **Yenileme:** Cloudflare'de aynı kapsamla yeni token oluştur (aynı IP kısıtı) → `sudo MODE=preflight bash r2-keys.sh` → `MODE=keys` (anahtarlar gizli girilir, yalnız `web` yeniden oluşturulur, `YETKI_TAMAM` beklenir) → bir test kapağı yükle → eski token'ı Cloudflare'de iptal et → `web.env.pre-r2-*` yedeğini sil.
+- **Geri alma:** `sudo MODE=rollback bash r2-keys.sh`; yalnız bayrak: `MODE=flag-off`.
+- **IP değişirse:** VPS çıkış IPv4'ü değişirse token kısıtı güncellenmeli; yoksa yükleme `HATA_403` verir. Egress ağında IPv6 kapalı kalmalıdır.
+- **Elde kalan geçici dosyalar:** `/opt/arilla/env/web.env.pre-r2-*` (eski anahtarlar), `web.env.before-rollback-*` varsa; hepsi `600`. Doğrulama sonrası listelenip onayla silinir; kalıcı depoya taşınmaz.
