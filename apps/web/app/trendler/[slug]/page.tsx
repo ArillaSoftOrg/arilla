@@ -37,6 +37,7 @@ export async function generateMetadata({
     description: detail.trend.description,
     heroImageUrl: detail.trend.heroImageUrl,
     hasSiteUrl: Boolean(readAppUrl()),
+    indexable: detail.trend.indexable,
   });
 }
 

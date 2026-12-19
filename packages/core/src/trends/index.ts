@@ -1,6 +1,7 @@
 export * from "./get-trends.ts";
 export * from "./hero.ts";
 export * from "./public-taxonomy.ts";
+export * from "./schedule.ts";
 export * from "./schema-guard.ts";
 export * from "./sections.ts";
 export * from "./trend-term-dedupe.ts";
