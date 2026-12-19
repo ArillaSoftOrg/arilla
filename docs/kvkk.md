@@ -504,7 +504,7 @@ Kamuya açık metin `apps/web/app/research-disclosure.tsx` içindedir ve yalnız
 5. Metnin kendisi ve gizlilik politikasının güncelleme tarihi.
 
 **Teknik güvenceler:** soru kişisel veri süzgecinden geçmezse araştırma başlamaz; süzgece takılan
-eski kullanıcı mesajı yönlendiriciye gitmez; arama sağlayıcısına yalnız süzgeçten geçen sorgular
+eski kullanıcı mesajı araştırma kararına (Director hamlesi) girmez; arama sağlayıcısına yalnız süzgeçten geçen sorgular
 gider; ad, e-posta, kimlik, IP ve görsel dosyası sağlayıcıya gitmez; sayfa metni saklanmaz; kayıtlar
 sohbetle birlikte silinir.
 
