@@ -470,7 +470,7 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
   {
     id: "affiliate_clicks",
     label: "Mağaza çıkışı (attribution)",
-    tables: ["click", "creator_affiliate_account"],
+    tables: ["click", "external_click", "creator_affiliate_account"],
     status: "visible",
     adminPaths: ["/yonetim/affiliate"],
     gaps: [{ signal: "Bot/şüpheli tıklama", status: "unmeasured" }],
@@ -659,7 +659,9 @@ export type AiPricing =
   /** `EMBEDDING_COST_MICROS_PER_1K_TOKENS` (TS ve Python aynı kural). */
   | "embedding_env"
   /** `llm/pricing.ts` `GROUNDING_PRICE_RULES` (sorgu basina) + kur (karar 0102). */
-  | "grounding_rule";
+  | "grounding_rule"
+  /** Harici saglayici kredisi (SerpApi, karar 0321): ucretsiz planda artimli maliyet yok, "fiyatlanmamis" = 0. */
+  | "provider_credit";
 
 export interface AiOperationCoverage {
   label: string;
@@ -716,6 +718,18 @@ export const AI_OPERATIONS: Readonly<Record<string, AiOperationCoverage>> = {
     label: "İnternet ürün araması, Google arama sorgusu (grounding)",
     writer: "core",
     pricing: "grounding_rule",
+  },
+  // Karar 0321 (Faz B): SerpApi canlı alışveriş. Arama (liste) ve ürün detayı (mağaza bağlantısı çözümleme) AYRI
+  // kredi; model çağrısı değildir. Ücretsiz planda maliyet 0 ("fiyatlanmamış"), ücretli plan için kural eklenir.
+  live_shopping_search: {
+    label: "Canlı alışveriş araması, liste (SerpApi)",
+    writer: "core",
+    pricing: "provider_credit",
+  },
+  live_shopping_resolve: {
+    label: "Canlı alışveriş, mağaza bağlantısı çözümleme (SerpApi)",
+    writer: "core",
+    pricing: "provider_credit",
   },
 };
 

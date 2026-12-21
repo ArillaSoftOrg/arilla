@@ -1,0 +1,88 @@
+/**
+ * Sohbette canlı (harici) ürün kartlarının saf gösterim yardımcıları (karar 0321, Faz C-2).
+ * Katalog kartından AYRI görünür: kaynak etiketi, "listedeki fiyat" notu ve eksik işlevler (karşılaştırma,
+ * benzerleri) gösterilmez; çünkü bu işlevler harici ürünler için henüz yoktur.
+ */
+import type { LiveChatCard, LiveLinkResult } from "@arilla/core";
+
+export const CHAT_LIVE_COPY = {
+  sourceBadge: "İnternetten",
+  sourceNote:
+    "Bu ürünler katalogda yok; internet aramasından geldi. Fiyatlar mağaza listesinden alındı.",
+  priceUnknown: "Fiyat doğrulanamadı",
+  priceListed: "listedeki fiyat",
+  sellersFrom: "Mağazalar",
+  offers: (n: number) => `${n} mağaza teklifi`,
+  expired: "Bu sonuçların süresi doldu. İstersen internette yeniden arayabilirim.",
+  linkButton: "Mağaza bağlantısını getir",
+  linkBusy: "Bağlantı çözümleniyor…",
+  linkOpen: "Mağazada aç",
+  alternativesTitle: "Aynı üründe diğer satıcılar",
+  otherColors: (n: number) => `${n} teklif başka renkte, ayrı tutuldu.`,
+  excluded: (n: number) => `${n} teklif farklı model ya da kapasite olduğu için listelenmedi.`,
+  priceChanged: (current: string, delta: string) =>
+    `Mağazadaki güncel fiyat ${current} (listedekinden ${delta}).`,
+  outOfStock: "Mağaza stokta yok görünüyor.",
+  campaign: (discount: string) => `Kampanya: ${discount} indirimli.`,
+} as const;
+
+const TRY = new Intl.NumberFormat("tr-TR", {
+  style: "currency",
+  currency: "TRY",
+  maximumFractionDigits: 0,
+});
+
+/** Kuruş tamsayısı -> "₺1.949"; kayan nokta yok (kuruş 100'e bölünürken yuvarlanır). */
+export function formatLiveKurus(kurus: number | null): string | null {
+  return kurus === null ? null : TRY.format(Math.round(kurus / 100));
+}
+
+export function liveCardPrice(card: LiveChatCard): string {
+  const price = formatLiveKurus(card.priceKurus);
+  return price === null ? CHAT_LIVE_COPY.priceUnknown : price;
+}
+
+/** Çözümleme sonucunun kullanıcıya gösterilecek ek satırları (boş olanlar yazılmaz). */
+export function liveLinkNotes(link: LiveLinkResult): string[] {
+  const notes: string[] = [];
+  if (link.priceChanged && link.currentPriceKurus !== null && link.priceDeltaKurus !== null) {
+    const delta = formatLiveKurus(Math.abs(link.priceDeltaKurus)) ?? "";
+    notes.push(
+      CHAT_LIVE_COPY.priceChanged(
+        formatLiveKurus(link.currentPriceKurus) ?? "",
+        link.priceDeltaKurus > 0 ? `${delta} fazla` : `${delta} eksik`,
+      ),
+    );
+  }
+  if (link.campaignDiscountKurus !== null) {
+    notes.push(CHAT_LIVE_COPY.campaign(formatLiveKurus(link.campaignDiscountKurus) ?? ""));
+  }
+  if (link.outOfStock) notes.push(CHAT_LIVE_COPY.outOfStock);
+  if (link.otherColorCount > 0) notes.push(CHAT_LIVE_COPY.otherColors(link.otherColorCount));
+  if (link.excludedCount > 0) notes.push(CHAT_LIVE_COPY.excluded(link.excludedCount));
+  return notes;
+}
+
+export const CHAT_LIVE_FOLLOW_COPY = {
+  compareTitle: "Karşılaştırma",
+  unknown: "bilinmiyor",
+  sellers: "Mağaza",
+  price: "Listedeki fiyat",
+  source: "Kaynak",
+  sourceCatalog: "Katalog",
+  sourceLive: "İnternetten",
+  differences: "Başlıklardan çıkan farklar",
+  gap: (gap: string) => `Fiyat farkı: ${gap}`,
+  adviceTitle: "Değerlendirme",
+  lowest: "En düşük listelenen fiyat",
+  highest: "En yüksek listelenen fiyat",
+  spread: (gap: string) => `Aradaki fark: ${gap}`,
+  expired: "Bu sonuçların süresi doldu; eski bilgiler güncelmiş gibi gösterilmiyor.",
+  aiTitle: "Yapay zekâ değerlendirmesi",
+  aiNote:
+    "Yalnız başlık, mağaza ve listedeki fiyata dayanır; teknik özellik ya da stok bilgisi yoktur.",
+  aiPicks: "Öne çıkanlar",
+  aiNotes: "Notlar",
+  aiUnavailable:
+    "Yapay zekâ değerlendirmesi hazırlanamadı; yalnız doğrulanabilir bilgiler gösteriliyor.",
+} as const;

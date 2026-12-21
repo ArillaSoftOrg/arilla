@@ -66,7 +66,11 @@ export interface RawAdvisorOutput {
 
 export interface AdvisorPickView {
   item: string;
-  productId: number;
+  /** Katalog ürün kimliği; harici (canlı internet) ürünlerde `null` (sahte kimlik yok). */
+  productId: number | null;
+  /** Yalnız harici ürün: `lr_…` referansı. */
+  liveRef?: string | null;
+  source?: "catalog" | "live_web";
   slug: string;
   title: string;
   brand: string | null;
@@ -562,6 +566,9 @@ export function validateAdvisor(
       picks.push({
         item: item.id,
         productId: item.productId,
+        ...(item.source === "live_web"
+          ? { source: "live_web" as const, liveRef: item.liveRef ?? null }
+          : {}),
         slug: item.slug,
         title: item.title,
         brand: item.brand,

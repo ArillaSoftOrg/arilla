@@ -1,0 +1,215 @@
+/**
+ * Harici (SerpApi) ürünleri ManiCepte ürün uygunluğu kurallarına bağlayan UYUM KATMANI
+ * (docs/decisions/0321, Faz C-1). Saf: DB, ağ, model, ortam değişkeni yok.
+ *
+ * Karar katalogla AYNI kurallardan gelir (`live-title-fit.ts`: kural motoru + çok dilli parça/aksesuar ayrımı +
+ * istenen sınıf), üstüne harici yüzeye özgü yalnız BÜTÇE denetimi eklenir. Ürünleri genel olarak yasaklamaz:
+ * - `fit`: sorgunun hedeflediği ürün türünün kendisi ve (varsa) bütçeye uyan en az bir teklifi var;
+ * - `demoted`: aksesuar/parça/tema olarak değerlendirildi; ELENMEZ, ana ürünlerin ALTINA iner (kural motoru
+ *   `soft_penalty` ile aynı ilke: kullanıcı aksesuar da isteyebilir, ana ürün yoksa alt sıradan görünür);
+ * - `rejected`: açık olumsuzluk ("kılıf olmayan") ya da bütçeye uyan hiçbir teklifi yok. Bütçe SERT filtredir.
+ *
+ * Bütçe sağlayıcıya GÜVENİLMEZ (prototip ölçümü: `max_price` fiyatsız yakın-mağaza ürünü döndürdü); sunucuda
+ * kuruş tamsayısı üzerinden uygulanır. Bütçe varken fiyatı olmayan/geçersiz teklif uygun sayılmaz.
+ * Teklif bazında değerlendirilir: aynı ürünün bütçeye uyan başka mağaza teklifi ürünü ayakta tutar.
+ */
+
+import { assessTitleFit, type TitleFit, type TitleFitOptions } from "./live-title-fit.ts";
+import type { LiveOfferId, LiveProduct } from "./live-types.ts";
+
+/**
+ * `uncertain`: ürünün hedef tür olup olmadığı DOĞRULANAMIYOR (aksesuar sorgusunda istenen sınıf bilinmiyor).
+ * Ana ürün sayılmaz ama kesinlikle ilgisiz de denmez: `fit` ile `demoted` arasında gösterilir.
+ */
+export type LiveFitVerdict = "fit" | "uncertain" | "demoted" | "rejected";
+
+export type LiveFitReason =
+  | "accessory_or_part"
+  | "rule_demoted"
+  | "rule_conditional"
+  | "rule_excluded"
+  | "theme_word"
+  | "requested_class_missing"
+  | "unverifiable_class"
+  | "over_budget"
+  | "under_budget"
+  | "price_unknown_with_budget";
+
+export type OfferBudget = "no_budget" | "in" | "over" | "under" | "unpriced";
+
+export interface LiveFitOptions extends TitleFitOptions {
+  /** Aramanın metinsel hâli (katalogla aynı: `intentSearchText`). */
+  queryText: string;
+  /** TL tamsayı (niyetteki `priceMin`/`priceMax`); yoksa `null`. */
+  priceMinTl: number | null;
+  priceMaxTl: number | null;
+}
+
+export interface LiveOfferFit {
+  offerId: LiveOfferId;
+  titleFit: TitleFit;
+  budget: OfferBudget;
+  /** Başlık ana ürün VE bütçe uygun. */
+  eligible: boolean;
+  reasons: LiveFitReason[];
+}
+
+export interface LiveProductFit {
+  verdict: LiveFitVerdict;
+  reasons: LiveFitReason[];
+  offers: LiveOfferFit[];
+  /** Bütçeye ve ürün türüne uyan teklifler (arayüzün gösterebileceği mağazalar). */
+  eligibleOfferIds: LiveOfferId[];
+}
+
+function budgetOf(priceKurus: number | null, o: LiveFitOptions): OfferBudget {
+  if (o.priceMinTl === null && o.priceMaxTl === null) return "no_budget";
+  if (priceKurus === null) return "unpriced";
+  if (o.priceMaxTl !== null && priceKurus > o.priceMaxTl * 100) return "over";
+  if (o.priceMinTl !== null && priceKurus < o.priceMinTl * 100) return "under";
+  return "in";
+}
+
+function titleReasons(fit: TitleFit): LiveFitReason[] {
+  if (fit.isMain) return [];
+  if (fit.certainty === "uncertain") return ["unverifiable_class"];
+  const reasons: LiveFitReason[] = [];
+  if (fit.outcome === "exclude") reasons.push("rule_excluded");
+  else if (fit.outcome === "conditional") reasons.push("rule_conditional");
+  else if (fit.outcome === "demote") reasons.push("rule_demoted");
+  if (fit.partOrAccessory) reasons.push("accessory_or_part");
+  if (fit.theme) reasons.push("theme_word");
+  if (fit.accessoryQuery && fit.requestedClassHit === false)
+    reasons.push("requested_class_missing");
+  return reasons;
+}
+
+const BUDGET_REASON: Partial<Record<OfferBudget, LiveFitReason>> = {
+  over: "over_budget",
+  under: "under_budget",
+  unpriced: "price_unknown_with_budget",
+};
+
+export function assessLiveFit(product: LiveProduct, options: LiveFitOptions): LiveProductFit {
+  const offers: LiveOfferFit[] = product.offers.map((offer) => {
+    const titleFit = assessTitleFit(options.queryText, offer.title, options);
+    const budget = budgetOf(offer.price.kurus, options);
+    const reasons = titleReasons(titleFit);
+    const budgetReason = BUDGET_REASON[budget];
+    if (budgetReason) reasons.push(budgetReason);
+    return {
+      offerId: offer.id,
+      titleFit,
+      budget,
+      eligible: titleFit.isMain && (budget === "in" || budget === "no_budget"),
+      reasons,
+    };
+  });
+
+  const budgetOk = offers.filter((o) => o.budget === "in" || o.budget === "no_budget");
+  const eligible = budgetOk.filter((o) => o.titleFit.isMain);
+  if (eligible.length > 0) {
+    return {
+      verdict: "fit",
+      reasons: [],
+      offers,
+      eligibleOfferIds: eligible.map((o) => o.offerId),
+    };
+  }
+  // Bütçeye uyan teklif yok: SERT eleme (bütçe filtresi deterministik ve bağlayıcıdır).
+  if (budgetOk.length === 0) {
+    const reasons = [
+      ...new Set(
+        offers.flatMap((o) =>
+          BUDGET_REASON[o.budget] ? [BUDGET_REASON[o.budget] as LiveFitReason] : [],
+        ),
+      ),
+    ];
+    return { verdict: "rejected", reasons, offers, eligibleOfferIds: [] };
+  }
+  // Bütçeye uyan teklifler var ama başlıkları ana ürün değil: yalnız açık olumsuzluk elenir.
+  const survivors = budgetOk.filter((o) => o.titleFit.outcome !== "exclude");
+  if (survivors.length === 0) {
+    return { verdict: "rejected", reasons: ["rule_excluded"], offers, eligibleOfferIds: [] };
+  }
+  // Doğrulanamayan (belirsiz) teklif varsa ürün KESİNLİKLE ilgisiz değildir: `uncertain`.
+  if (survivors.some((o) => o.titleFit.certainty === "uncertain")) {
+    return { verdict: "uncertain", reasons: ["unverifiable_class"], offers, eligibleOfferIds: [] };
+  }
+  // Aksesuar sorgusunda istenen sınıfı taşımayan başlık ana ürün değildir ama aksesuar yasağı da yoktur.
+  const reasons = [...new Set(survivors.flatMap((o) => o.reasons))];
+  return { verdict: "demoted", reasons, offers, eligibleOfferIds: [] };
+}
+
+export interface LiveFitResult {
+  /** Sıra: `fit` (sağlayıcı sırası korunur), `uncertain`, `demoted`. `rejected` görünmez. */
+  shown: { product: LiveProduct; fit: LiveProductFit }[];
+  rejected: { product: LiveProduct; fit: LiveProductFit }[];
+  stats: {
+    total: number;
+    fit: number;
+    uncertain: number;
+    demoted: number;
+    rejected: number;
+    /** Koşullu elemeyle (havuzda yeterli ana ürün varken) elenen ürün sayısı. */
+    conditionalDropped: number;
+    rejectedByBudget: number;
+  };
+}
+
+/** Kural motorunun koşullu eleme eşiği (`minMainInPool`) yoksa varsayılan (karar 0225: 10). */
+const DEFAULT_MIN_MAIN_IN_POOL = 10;
+
+/**
+ * Havuz düzeyi uyum: ürünleri sınıflar ve KOŞULLU kuralı katalogla aynı biçimde uygular: koşullu aksesuar,
+ * havuzda `minMainInPool` ya da daha fazla ana ürün varsa elenir; yoksa yalnız aşağı iner.
+ */
+export function fitLiveProducts(
+  products: readonly LiveProduct[],
+  options: LiveFitOptions,
+): LiveFitResult {
+  const assessed = products.map((product) => ({ product, fit: assessLiveFit(product, options) }));
+  const fits = assessed.filter((a) => a.fit.verdict === "fit");
+  const uncertain = assessed.filter((a) => a.fit.verdict === "uncertain");
+  const demotedAll = assessed.filter((a) => a.fit.verdict === "demoted");
+  const rejected = assessed.filter((a) => a.fit.verdict === "rejected");
+
+  const threshold =
+    assessed
+      .flatMap((a) => a.fit.offers.map((o) => o.titleFit.minMainInPool))
+      .find((k): k is number => k !== null) ?? DEFAULT_MIN_MAIN_IN_POOL;
+  const dropConditional = fits.length >= threshold;
+  const demoted: typeof demotedAll = [];
+  let conditionalDropped = 0;
+  for (const entry of demotedAll) {
+    const conditionalOnly =
+      entry.fit.reasons.includes("rule_conditional") &&
+      !entry.fit.reasons.includes("rule_demoted") &&
+      !entry.fit.reasons.includes("accessory_or_part") &&
+      !entry.fit.reasons.includes("theme_word");
+    if (dropConditional && conditionalOnly) {
+      conditionalDropped++;
+      rejected.push({ ...entry, fit: { ...entry.fit, verdict: "rejected" } });
+    } else {
+      demoted.push(entry);
+    }
+  }
+
+  return {
+    shown: [...fits, ...uncertain, ...demoted],
+    rejected,
+    stats: {
+      total: products.length,
+      fit: fits.length,
+      uncertain: uncertain.length,
+      demoted: demoted.length,
+      rejected: rejected.length,
+      conditionalDropped,
+      rejectedByBudget: rejected.filter((r) =>
+        r.fit.reasons.some(
+          (x) => x === "over_budget" || x === "under_budget" || x === "price_unknown_with_budget",
+        ),
+      ).length,
+    },
+  };
+}

@@ -1,0 +1,305 @@
+import { describe, expect, it } from "vitest";
+import { assessLiveFit, fitLiveProducts, type LiveFitOptions } from "./live-fit.ts";
+import {
+  LIVE_PROVIDER_SERPAPI,
+  type LiveListedOffer,
+  type LiveProduct,
+  liveOfferId,
+  liveProductId,
+} from "./live-types.ts";
+
+interface OfferSpec {
+  title: string;
+  seller?: string;
+  /** TL; `null` = fiyat yok. */
+  tl: number | null;
+}
+
+let seq = 0;
+/** Test ürünü: gerçek tipler, sentetik içerik. Her teklif kendi başlığını taşır. */
+function product(...offers: OfferSpec[]): LiveProduct {
+  const providerProductId = `fit${++seq}`.padEnd(8, "0");
+  const id = liveProductId(LIVE_PROVIDER_SERPAPI, providerProductId);
+  const listed: LiveListedOffer[] = offers.map((o, i) => ({
+    id: liveOfferId(id, `magaza${i}`, o.title),
+    title: o.title,
+    seller: o.seller ?? `Magaza ${i}`,
+    price:
+      o.tl === null
+        ? { kurus: null, status: "missing", text: null }
+        : { kurus: Math.round(o.tl * 100), status: "listed", text: `₺${o.tl}` },
+    referencePriceKurus: null,
+    position: i + 1,
+    promoTag: null,
+    secondHandCondition: null,
+    extensions: [],
+    nearbyStore: false,
+    image: null,
+    googlePage: null,
+    handle: null,
+  }));
+  return {
+    id,
+    provider: LIVE_PROVIDER_SERPAPI,
+    providerProductId,
+    title: offers[0]?.title ?? "",
+    multipleSources: offers.length > 1,
+    image: null,
+    rating: null,
+    reviews: null,
+    offers: listed,
+  };
+}
+const one = (title: string, tl: number | null = 1000): LiveProduct => product({ title, tl });
+
+const opts = (queryText: string, over: Partial<LiveFitOptions> = {}): LiveFitOptions => ({
+  queryText,
+  priceMinTl: null,
+  priceMaxTl: null,
+  ...over,
+});
+
+const titlesOf = (list: { product: LiveProduct }[]): string[] => list.map((x) => x.product.title);
+
+describe("fitLiveProducts: bağlamsal uygunluk (genel yasak yok)", () => {
+  it("klavye: switch, mousepad, yapboz ve tuş kapağı ana ürünlerin ALTINA iner, hiçbiri yasaklanmaz", () => {
+    const keyboards = [
+      one("Logitech G Pro Mekanik Oyuncu Klavyesi", 3500),
+      one("Redragon K552 Mekanik Klavye", 1200),
+    ];
+    const noise = [
+      one("Mekanik Klavye Switch Seti 90 Adet Kailh Box Red Switch", 400),
+      one("Gateron Yellow Pro Switch 110 Adet Hot-Swap Klavye Switch", 600),
+      one("Oyuncu Mousepad XL 90x40 Klavye Altlığı", 250),
+      one("Klavye Tasarımlı Yapboz 1000 Parça Puzzle", 180),
+      one("1000 Parça Puzzle Yapboz Klavye Temalı", 190),
+      one("Klavye Tuş Kapağı Keycap Seti PBT", 300),
+    ];
+    // sağlayıcı sırası karışık: gürültü önde
+    const r = fitLiveProducts(
+      [
+        noise[0],
+        keyboards[0],
+        noise[1],
+        noise[2],
+        keyboards[1],
+        noise[3],
+        noise[4],
+        noise[5],
+      ] as LiveProduct[],
+      opts("klavye"),
+    );
+    expect(r.stats).toMatchObject({
+      total: 8,
+      fit: 2,
+      demoted: 6,
+      rejected: 0,
+      conditionalDropped: 0,
+    });
+    expect(titlesOf(r.shown.slice(0, 2))).toEqual([keyboards[0]?.title, keyboards[1]?.title]);
+    expect(r.shown.slice(0, 2).every((x) => x.fit.verdict === "fit")).toBe(true);
+    expect(r.shown.slice(2).every((x) => x.fit.verdict === "demoted")).toBe(true);
+    expect(r.shown).toHaveLength(8); // hiçbir ürün gizlenmedi
+    // yapboz nedeni tema sözü
+    const yapboz = r.shown.find((x) => x.product.title.startsWith("Klavye Tasarımlı Yapboz"));
+    expect(yapboz?.fit.reasons).toContain("theme_word");
+    const switchSet = r.shown.find((x) => x.product.title.startsWith("Mekanik Klavye Switch Seti"));
+    expect(switchSet?.fit.reasons).toContain("rule_demoted");
+  });
+
+  it("klavye aksesuarı istenirse (tuş kapağı) aynı ürün ana ürün olur", () => {
+    const r = fitLiveProducts(
+      [one("Klavye Tuş Kapağı Keycap Seti PBT 104 Tuş", 300)],
+      opts("klavye tuş kapağı"),
+    );
+    expect(r.stats.fit).toBe(1);
+  });
+
+  it("kulaklık: kılıf ve yedek ped aşağı iner; 'kulaklık kılıfı' aranırsa kılıf öne çıkar", () => {
+    const list = [
+      one("Sony WH-1000XM5 için Kulaklık Kılıfı Taşıma Çantası", 300),
+      one("Sony WH-1000XM5 Kablosuz Kulaklık", 9000),
+      one("WH-1000XM4 İçin Yedek Kulaklık Pedi Ear Pads", 250),
+      one("JBL Tune 510BT Bluetooth Kulaklık", 1500),
+    ];
+    const plain = fitLiveProducts(list, opts("kulaklık"));
+    expect(titlesOf(plain.shown.slice(0, 2)).sort()).toEqual(
+      ["JBL Tune 510BT Bluetooth Kulaklık", "Sony WH-1000XM5 Kablosuz Kulaklık"].sort(),
+    );
+    expect(plain.stats).toMatchObject({ fit: 2, demoted: 2, rejected: 0 });
+
+    const wantsCase = fitLiveProducts(list, opts("kulaklık kılıfı"));
+    expect(titlesOf(wantsCase.shown.slice(0, 1))).toEqual([
+      "Sony WH-1000XM5 için Kulaklık Kılıfı Taşıma Çantası",
+    ]);
+    expect(wantsCase.stats.fit).toBe(1);
+    // aksesuar sorgusunda kulaklığın kendisi istenen sınıfı taşımıyor: ana ürün değil ama yasaklı da değil
+    expect(
+      wantsCase.shown.find((x) => x.product.title.startsWith("Sony WH-1000XM5 Kablosuz"))?.fit
+        .reasons,
+    ).toContain("requested_class_missing");
+
+    const wantsPad = fitLiveProducts(list, opts("kulaklık yedek ped"));
+    expect(titlesOf(wantsPad.shown.slice(0, 1))).toEqual([
+      "WH-1000XM4 İçin Yedek Kulaklık Pedi Ear Pads",
+    ]);
+  });
+
+  it("iPhone: telefon önde, kılıf/ekran koruyucu/kablo geride", () => {
+    const list = [
+      one("iPhone 17 Kılıf Şeffaf Silikon", 150),
+      one("Apple iPhone 17 256 GB Akıllı Telefon", 70000),
+      one("iPhone 17 Ekran Koruyucu Temperli Cam", 100),
+      one("Apple iPhone 17 256 GB Cep Telefonu Aksesuarsız Kutu", 65000),
+    ];
+    const r = fitLiveProducts(list, opts("iphone 17"));
+    expect(titlesOf(r.shown.slice(0, 2)).sort()).toEqual(
+      [
+        "Apple iPhone 17 256 GB Akıllı Telefon",
+        "Apple iPhone 17 256 GB Cep Telefonu Aksesuarsız Kutu",
+      ].sort(),
+    );
+    expect(r.stats).toMatchObject({ fit: 2, demoted: 2 });
+  });
+
+  it("switch: switch ürünleri korunur, yalnız Switch kılıfı geride", () => {
+    const list = [
+      one("Nintendo Switch OLED Model Oyun Konsolu", 14000),
+      one("TP-Link TL-SG1008D 8 Port Gigabit Switch", 900),
+      one("Nintendo Switch Joy-Con Çift Kontrolcü", 3000),
+      one("Gateron Yellow Pro Switch 110 Adet Hot-Swap Klavye Switch", 600),
+      one("Nintendo Switch Oyun Kılıfı Taşıma Çantası", 250),
+    ];
+    const r = fitLiveProducts(list, opts("switch"));
+    expect(r.stats).toMatchObject({ total: 5, fit: 4, demoted: 1, rejected: 0 });
+    expect(titlesOf(r.shown.slice(4))).toEqual(["Nintendo Switch Oyun Kılıfı Taşıma Çantası"]);
+  });
+
+  it("açık olumsuzluk ('kılıf hariç') sınıfı eler; diğer aksesuar yine yalnız aşağı iner", () => {
+    const r = fitLiveProducts(
+      [
+        one("Apple iPhone 17 256 GB", 70000),
+        one("iPhone 17 Kılıf Silikon", 150),
+        one("iPhone 17 Şarj Kablosu", 200),
+      ],
+      opts("iphone 17 kılıf hariç"),
+    );
+    expect(r.stats).toMatchObject({ fit: 1, demoted: 1, rejected: 1 });
+    expect(r.rejected[0]?.fit.reasons).toContain("rule_excluded");
+  });
+
+  it("koşullu kural: havuzda ≥10 ana ürün varsa laptop çantası elenir, daha azsa yalnız aşağı iner", () => {
+    const laptops = (n: number) =>
+      Array.from({ length: n }, (_, i) =>
+        one(`Lenovo IdeaPad Slim ${i + 3} 15 inç Laptop`, 20000 + i),
+      );
+    const bag = one("Laptop Çantası 15.6 inç Su Geçirmez", 300);
+    const many = fitLiveProducts([...laptops(10), bag], opts("laptop"));
+    expect(many.stats).toMatchObject({ fit: 10, conditionalDropped: 1 });
+    expect(many.rejected.map((x) => x.product.title)).toEqual([bag.title]);
+    const few = fitLiveProducts([...laptops(9), bag], opts("laptop"));
+    expect(few.stats).toMatchObject({ fit: 9, demoted: 1, conditionalDropped: 0 });
+  });
+});
+
+describe("bütçe: deterministik ve SERT filtre", () => {
+  const budget = opts("5000 tl altı robot süpürge", { priceMaxTl: 5000 });
+
+  it("sınır dahil: 4.999,90 ve 5.000 uygun; 5.000,01 ve üstü elenir", () => {
+    const r = fitLiveProducts(
+      [
+        one("Xiaomi Robot Süpürge S10", 4999.9),
+        one("Roborock Robot Süpürge Q7", 5000),
+        one("Dreame Robot Süpürge L10", 5000.01),
+        one("Roomba Robot Süpürge 981", 9000),
+      ],
+      budget,
+    );
+    expect(r.stats).toMatchObject({ fit: 2, rejected: 2, rejectedByBudget: 2 });
+    expect(r.rejected.every((x) => x.fit.reasons.includes("over_budget"))).toBe(true);
+  });
+
+  it("alt sınır: priceMin altı elenir", () => {
+    const r = fitLiveProducts(
+      [one("Xiaomi Robot Süpürge S10", 999.99), one("Xiaomi Robot Süpürge S10 Plus", 1000)],
+      opts("robot süpürge", { priceMinTl: 1000 }),
+    );
+    expect(r.stats).toMatchObject({ fit: 1, rejected: 1 });
+    expect(r.rejected[0]?.fit.reasons).toContain("under_budget");
+  });
+
+  it("bütçe varken fiyatsız teklif uygun SAYILMAZ; bütçe yoksa fiyatsız ürün kalır", () => {
+    const unpriced = one("Xiaomi Robot Süpürge S10", null);
+    const withBudget = fitLiveProducts([unpriced], budget);
+    expect(withBudget.stats).toMatchObject({ fit: 0, rejected: 1 });
+    expect(withBudget.rejected[0]?.fit.reasons).toContain("price_unknown_with_budget");
+    expect(fitLiveProducts([unpriced], opts("robot süpürge")).stats.fit).toBe(1);
+  });
+
+  it("teklif bazlı: bütçeye uyan başka mağaza teklifi ürünü ayakta tutar, yalnız o teklif uygun", () => {
+    const p = product(
+      { title: "Roborock Robot Süpürge Q7", seller: "Pahalı", tl: 6000 },
+      { title: "Roborock Robot Süpürge Q7", seller: "Ucuz", tl: 4500 },
+    );
+    const fit = assessLiveFit(p, budget);
+    expect(fit.verdict).toBe("fit");
+    expect(fit.eligibleOfferIds).toEqual([p.offers[1]?.id]);
+    expect(fit.offers.map((o) => o.budget)).toEqual(["over", "in"]);
+  });
+
+  it("bütçe içinde ama aksesuar olan ürün (yedek fırça) elenmez, ana ürünlerin altında kalır", () => {
+    const r = fitLiveProducts(
+      [one("Robot Süpürge Yedek Fırça Seti", 300), one("Xiaomi Robot Süpürge S10", 4500)],
+      budget,
+    );
+    expect(titlesOf(r.shown)).toEqual([
+      "Xiaomi Robot Süpürge S10",
+      "Robot Süpürge Yedek Fırça Seti",
+    ]);
+    expect(r.stats).toMatchObject({ fit: 1, demoted: 1, rejected: 0 });
+  });
+
+  it("aksesuar da bütçe dışıysa elenir: bütçe aksesuar için de bağlayıcı", () => {
+    const r = fitLiveProducts([one("Robot Süpürge Yedek Fırça Seti", 9000)], budget);
+    expect(r.stats).toMatchObject({ rejected: 1, rejectedByBudget: 1 });
+  });
+
+  it("bütçeye uyan ürün yoksa hiçbiri gösterilmez (gerçek veri örneği: robot süpürgeler 11.499 TL ve üstü)", () => {
+    const r = fitLiveProducts(
+      [one("Xiaomi Robot Süpürge S10", 11499), one("Roborock Robot Süpürge Q7", 14999)],
+      budget,
+    );
+    expect(r.shown).toEqual([]);
+    expect(r.stats.rejectedByBudget).toBe(2);
+  });
+});
+
+describe("teklif bazlı uyum ve sağlamlık", () => {
+  it("aynı ürünün bir teklifi aksesuar başlıklı, biri ana başlıklıysa yalnız ana başlıklı teklif uygun", () => {
+    const p = product(
+      { title: "iPhone 17 Kılıf Şeffaf", tl: 150 },
+      { title: "Apple iPhone 17 256 GB Akıllı Telefon", tl: 70000 },
+    );
+    const fit = assessLiveFit(p, opts("iphone 17"));
+    expect(fit.verdict).toBe("fit");
+    expect(fit.eligibleOfferIds).toEqual([p.offers[1]?.id]);
+  });
+
+  it("deterministik ve girdiyi değiştirmez", () => {
+    const list = [one("Klavye Tasarımlı Yapboz", 180), one("Logitech G Pro Mekanik Klavye", 3500)];
+    const snapshot = JSON.stringify(list.map((p) => p.title));
+    const a = fitLiveProducts(list, opts("klavye"));
+    const b = fitLiveProducts(list, opts("klavye"));
+    expect(titlesOf(a.shown)).toEqual(titlesOf(b.shown));
+    expect(a.stats).toEqual(b.stats);
+    expect(JSON.stringify(list.map((p) => p.title))).toBe(snapshot);
+  });
+
+  it("boş girdi", () => {
+    expect(fitLiveProducts([], opts("klavye"))).toMatchObject({
+      shown: [],
+      rejected: [],
+      stats: { total: 0 },
+    });
+  });
+});

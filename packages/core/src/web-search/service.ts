@@ -5,6 +5,9 @@
  *   -> kisi limiti -> Gemini (grounding + URL Context, tek deneme) -> atif
  *   adreslerini coz -> dogrula -> birlestir -> Search Suggestions kontrolu
  *
+ * Koruma sirasi (kilit, butce, kisi limiti, kesinlestirme, kilit birakma) saglayicidan bagimsizdir ve
+ * `guard.ts` icindedir (karar 0321 Faz B); bu dosya yalnizca Gemini'ye ozgu adimlari verir.
+ *
  * Google "Grounding with Google Search" kosullari geregi sonuclar ONBELLEKLENMEZ,
  * saklanmaz ve yalnizca istegi yapan kullaniciya, Search Suggestions ile birlikte
  * gosterilir. Bu yuzden burada sonuc onbellegi yoktur; maliyeti kisi limiti,
@@ -16,15 +19,13 @@
  * istem ya da ham yanit loglanmaz. Sonuclar KATALOGA YAZILMAZ; kalici tek iz
  * `api_usage` maliyet kayitlaridir (token ve grounding sorgusu ayri satir).
  */
-import { createHash } from "node:crypto";
 import { apiUsage, type Database } from "@arilla/db";
-import { pseudonymize, SecretNotConfiguredError } from "../auth/token.ts";
+import { SecretNotConfiguredError } from "../auth/token.ts";
 import { recordModelFailure } from "../eval/model-errors.ts";
 import { type LlmCall, LlmError } from "../llm/client.ts";
 import { groundingCostMicros, llmCallCostMicros } from "../llm/pricing.ts";
 import {
   type ProviderBudgetHooks,
-  type ProviderBudgetReservation,
   reserveProviderBudget,
   settleProviderBudget,
 } from "../quota/provider-budget.ts";
@@ -44,6 +45,14 @@ import {
   resolveCitationMap,
   type WebGroundingClient,
 } from "./grounding-client.ts";
+import {
+  guardFlightKey,
+  redisFlight,
+  runGuarded,
+  type WebSearchActor,
+  type WebSearchFlight,
+  webSearchActorSubject,
+} from "./guard.ts";
 import { mergeWebCandidates } from "./merge.ts";
 import {
   buildGroundingEvidence,
@@ -60,19 +69,12 @@ import { emptyWebOutcome, type WebSearchOutcome } from "./types.ts";
 
 type Env = Readonly<Record<string, string | undefined>>;
 
-export interface WebSearchActor {
-  userId: number | null;
-  ip: string | null;
-}
+// Eski genel adlar korunur (index.ts `export *`): tanimlar `guard.ts`e tasindi.
+export { type WebSearchActor, type WebSearchFlight, webSearchActorSubject };
 
 export interface WebSearchLimiter {
   /** Gercek model cagrisindan ONCE; `false` = limit doldu. */
   allow(subject: string, now: Date): Promise<boolean>;
-}
-
-export interface WebSearchFlight {
-  acquire(key: string, ttlMs: number): Promise<boolean>;
-  release(key: string): Promise<void>;
 }
 
 export interface WebSearchDeps {
@@ -86,15 +88,6 @@ export interface WebSearchDeps {
   now?: () => Date;
   dailyCallCap?: number;
 }
-
-const redisFlight: WebSearchFlight = {
-  async acquire(key, ttlMs) {
-    return (await getRedis().set(`wsf:${key}`, "1", "PX", ttlMs, "NX")) === "OK";
-  },
-  async release(key) {
-    await getRedis().del(`wsf:${key}`);
-  },
-};
 
 const redisLimiter: WebSearchLimiter = {
   async allow(subject, now) {
@@ -117,11 +110,6 @@ const redisLimiter: WebSearchLimiter = {
   },
 };
 
-export function webSearchActorSubject(actor: WebSearchActor): string {
-  if (actor.userId !== null) return `user:${actor.userId}`;
-  return actor.ip ? `ip:${pseudonymize("websearch", actor.ip.trim())}` : "ip:unknown";
-}
-
 function logFailure(stage: string, error: unknown): void {
   const code =
     (error as { code?: unknown; cause?: { code?: unknown } } | null)?.cause?.code ??
@@ -131,11 +119,6 @@ function logFailure(stage: string, error: unknown): void {
     error instanceof Error ? error.name : "unknown",
     typeof code === "string" && /^[A-Za-z0-9_]{1,32}$/.test(code) ? code : "",
   );
-}
-
-/** Ayni sorgunun ayni anda ikinci kez odenmesini onleyen kilit anahtari (icerik yok). */
-function flightKey(query: string, subject: string): string {
-  return createHash("sha256").update(`${subject}\n${query}`).digest("hex").slice(0, 40);
 }
 
 export async function searchWeb(
@@ -187,65 +170,66 @@ async function run(
     }
   }
   if (client === null) return emptyWebOutcome("disabled");
+  const groundingClient: WebGroundingClient = client;
 
-  const flight = deps.flight ?? redisFlight;
   const now = deps.now ?? (() => new Date());
   const subject = webSearchActorSubject(actor);
-  const key = flightKey(query, subject);
+  const cap = Math.min(
+    Math.max(0, deps.dailyCallCap ?? WEB_SEARCH_DAILY_CALL_CAP),
+    WEB_SEARCH_DAILY_CALL_CAP,
+  );
 
-  let flightHeld = false;
-  try {
-    try {
-      flightHeld = await flight.acquire(key, WEB_SEARCH_FLIGHT_TTL_MS);
-    } catch (error) {
-      // Redis okunamazsa model cagrilmaz (maliyet kapali).
-      if (!isRedisUnavailableError(error)) throw error;
-      return emptyWebOutcome("unavailable");
-    }
-    // Ayni kisi ayni sorguyu ayni anda ikinci kez baslatti (yenileme, cift sekme).
-    if (!flightHeld) return emptyWebOutcome("busy");
+  const calls: LlmCall[] = [];
+  let groundingQueries = 0;
+  let providerFailure: Error | null = null;
 
-    const cap = Math.min(
-      Math.max(0, deps.dailyCallCap ?? WEB_SEARCH_DAILY_CALL_CAP),
-      WEB_SEARCH_DAILY_CALL_CAP,
-    );
-    let reservation: ProviderBudgetReservation;
-    try {
-      const budget = await (deps.budget?.reserve ?? reserveProviderBudget)({
-        operation: WEB_SEARCH_BUDGET_KEY,
-        amount: 1,
-        cap,
-        now: now(),
-      });
-      if (!budget.allowed) return emptyWebOutcome("limited");
-      reservation = budget.reservation;
-    } catch (error) {
-      if (!isRedisUnavailableError(error)) throw error;
-      logFailure("provider budget", error);
-      return emptyWebOutcome("unavailable");
-    }
+  return runGuarded<WebSearchOutcome>({
+    flight: deps.flight ?? redisFlight,
+    // Ayni kisi ayni sorguyu ayni anda ikinci kez odemesin (icerik yok).
+    flightKey: guardFlightKey(subject, query),
+    flightTtlMs: WEB_SEARCH_FLIGHT_TTL_MS,
 
-    let attempts: number | null = 0;
-    const calls: LlmCall[] = [];
-    let groundingQueries = 0;
-    let providerFailure: Error | null = null;
-    let outcome: WebSearchOutcome = emptyWebOutcome("error");
-    try {
+    async reserve() {
       try {
-        const allowed = await (deps.limiter ?? redisLimiter).allow(subject, now());
-        if (!allowed) return emptyWebOutcome("limited");
+        const budget = await (deps.budget?.reserve ?? reserveProviderBudget)({
+          operation: WEB_SEARCH_BUDGET_KEY,
+          amount: 1,
+          cap,
+          now: now(),
+        });
+        if (!budget.allowed) return "limited";
+        const reservation = budget.reservation;
+        return {
+          settle: (attempts: number) =>
+            (deps.budget?.settle ?? settleProviderBudget)(reservation, attempts),
+        };
+      } catch (error) {
+        if (!isRedisUnavailableError(error)) throw error;
+        logFailure("provider budget", error);
+        return "unavailable";
+      }
+    },
+
+    async allowActor() {
+      try {
+        return await (deps.limiter ?? redisLimiter).allow(subject, now());
       } catch (error) {
         // Limit dogrulanamazsa model cagrilmaz (fail-closed).
         if (!isRedisUnavailableError(error) && !(error instanceof SecretNotConfiguredError)) {
           logFailure("actor limit", error);
         }
-        return emptyWebOutcome("limited");
+        return false;
       }
+    },
 
-      attempts = null;
+    deny: emptyWebOutcome,
+    onSettleError: (error) => logFailure("provider budget settle", error),
+
+    async execute(ctx) {
+      let outcome: WebSearchOutcome = emptyWebOutcome("error");
       let grounded: Awaited<ReturnType<WebGroundingClient["search"]>> | null = null;
       try {
-        grounded = await client.search(
+        grounded = await groundingClient.search(
           { systemInstruction: WEB_SEARCH_SYSTEM_INSTRUCTION, input: buildWebSearchInput(query) },
           { onCall: (call) => calls.push(call) },
         );
@@ -256,7 +240,7 @@ async function run(
           error instanceof LlmError && error.code === "rate_limited" ? "limited" : "error",
         );
       }
-      attempts = calls.length;
+      ctx.attempts = calls.length;
 
       if (grounded !== null) {
         groundingQueries = countGroundingQueries(grounded.searchQueries);
@@ -294,57 +278,51 @@ async function run(
           };
         }
       }
-    } finally {
-      if (attempts !== null) {
-        await (deps.budget?.settle ?? settleProviderBudget)(reservation, attempts).catch(
-          (error: unknown) => logFailure("provider budget settle", error),
-        );
-      }
-    }
+      return outcome;
+    },
 
-    // Kural 9: ucret olustu; gecici DB hatasi izi kaybettirmesin, bir kez daha dener.
-    if (calls.length > 0) {
-      const at = now();
-      const rows = calls.map((call) => ({
-        sessionId: null,
-        userId: actor.userId,
-        operation: WEB_SEARCH_OPERATION,
-        modelVersion: call.modelVersion || WEB_SEARCH_MODEL,
-        units: call.usage?.totalTokens ?? 0,
-        // Karar 0102: token ucreti (kural yoksa/kur yoksa "fiyatlanmamis" = 0).
-        costMicros: llmCallCostMicros(call, at),
-        cacheHit: false,
-      }));
-      if (groundingQueries > 0) {
-        // Grounding sorgu ucreti token ucretinden AYRI satir: units = sorgu sayisi.
-        rows.push({
+    async afterSettle() {
+      // Kural 9: ucret olustu; gecici DB hatasi izi kaybettirmesin, bir kez daha dener.
+      if (calls.length > 0) {
+        const at = now();
+        const rows = calls.map((call) => ({
           sessionId: null,
           userId: actor.userId,
-          operation: WEB_SEARCH_GROUNDING_OPERATION,
-          modelVersion: WEB_SEARCH_MODEL,
-          units: groundingQueries,
-          costMicros: groundingCostMicros(groundingQueries, at),
+          operation: WEB_SEARCH_OPERATION,
+          modelVersion: call.modelVersion || WEB_SEARCH_MODEL,
+          units: call.usage?.totalTokens ?? 0,
+          // Karar 0102: token ucreti (kural yoksa/kur yoksa "fiyatlanmamis" = 0).
+          costMicros: llmCallCostMicros(call, at),
           cacheHit: false,
-        });
-      }
-      for (let attempt = 1; attempt <= 2; attempt++) {
-        try {
-          await db.insert(apiUsage).values(rows);
-          break;
-        } catch (error) {
-          if (attempt === 2) logFailure("persist usage", error);
+        }));
+        if (groundingQueries > 0) {
+          // Grounding sorgu ucreti token ucretinden AYRI satir: units = sorgu sayisi.
+          rows.push({
+            sessionId: null,
+            userId: actor.userId,
+            operation: WEB_SEARCH_GROUNDING_OPERATION,
+            modelVersion: WEB_SEARCH_MODEL,
+            units: groundingQueries,
+            costMicros: groundingCostMicros(groundingQueries, at),
+            cacheHit: false,
+          });
+        }
+        for (let attempt = 1; attempt <= 2; attempt++) {
+          try {
+            await db.insert(apiUsage).values(rows);
+            break;
+          } catch (error) {
+            if (attempt === 2) logFailure("persist usage", error);
+          }
         }
       }
-    }
-    // Karar 0099: sonuc basina tek hata olayi; sinirli sureli, asla firlatmaz.
-    await recordModelFailure(db, {
-      failure: providerFailure,
-      operation: WEB_SEARCH_OPERATION,
-      surface: "search",
-      modelVersion: calls.at(-1)?.modelVersion || WEB_SEARCH_MODEL,
-    });
-    return outcome;
-  } finally {
-    if (flightHeld) await flight.release(key).catch(() => undefined);
-  }
+      // Karar 0099: sonuc basina tek hata olayi; sinirli sureli, asla firlatmaz.
+      await recordModelFailure(db, {
+        failure: providerFailure,
+        operation: WEB_SEARCH_OPERATION,
+        surface: "search",
+        modelVersion: calls.at(-1)?.modelVersion || WEB_SEARCH_MODEL,
+      });
+    },
+  });
 }

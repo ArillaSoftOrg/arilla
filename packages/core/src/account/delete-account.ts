@@ -51,10 +51,12 @@ import {
   authToken,
   click,
   collection,
+  conversation,
   creator,
   creatorAffiliateAccount,
   type Database,
   emailCredentialToken,
+  externalClick,
   follow,
   imageUpload,
   linkResolutionRequest,
@@ -64,6 +66,7 @@ import {
 } from "@arilla/db";
 import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { hasCapability } from "../admin/capabilities.ts";
+import { purgeLiveSessions } from "../chat/live-chat.ts";
 
 export class StaffAccountDeletionError extends Error {
   constructor() {
@@ -73,6 +76,13 @@ export class StaffAccountDeletionError extends Error {
 }
 
 export async function deleteAccount(db: Database, userId: number): Promise<void> {
+  // Karar 0322: sohbet kayitlari FK ile silinir; canli arama gecici kayitlari (Redis) ayrica temizlenir.
+  const conversationIds = (
+    await db
+      .select({ id: conversation.id })
+      .from(conversation)
+      .where(eq(conversation.userId, userId))
+  ).map((row) => row.id);
   await db.transaction(async (tx) => {
     const userRows = await tx
       .select({ email: appUser.email, role: appUser.role })
@@ -103,6 +113,7 @@ export async function deleteAccount(db: Database, userId: number): Promise<void>
     await tx.delete(alert).where(eq(alert.userId, userId));
 
     await tx.update(click).set({ userId: null }).where(eq(click.userId, userId));
+    await tx.update(externalClick).set({ userId: null }).where(eq(externalClick.userId, userId));
     await tx.update(apiUsage).set({ userId: null }).where(eq(apiUsage.userId, userId));
     await tx.update(imageUpload).set({ userId: null }).where(eq(imageUpload.userId, userId));
     await tx
@@ -141,4 +152,5 @@ export async function deleteAccount(db: Database, userId: number): Promise<void>
     );
     await tx.delete(appUser).where(eq(appUser.id, userId));
   });
+  await purgeLiveSessions(conversationIds);
 }

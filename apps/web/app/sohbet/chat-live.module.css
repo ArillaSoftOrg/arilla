@@ -1,0 +1,98 @@
+.block {
+  display: grid;
+  gap: var(--space-3, 12px);
+  margin-top: var(--space-3, 12px);
+}
+
+.note {
+  color: var(--ink-secondary);
+  font-size: var(--text-small);
+  margin: 0;
+}
+
+.list {
+  display: grid;
+  gap: var(--space-3, 12px);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.card {
+  background: var(--surface-raised);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-card, 12px);
+  display: grid;
+  gap: var(--space-2, 8px);
+  padding: var(--space-3, 12px);
+}
+
+.badge {
+  border: var(--border-width) solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  color: var(--ink-secondary);
+  font-size: var(--text-small);
+  justify-self: start;
+  padding: 0 var(--space-2, 8px);
+}
+
+.title {
+  color: var(--ink);
+  font-weight: var(--font-weight-semibold);
+  margin: 0;
+}
+
+.price {
+  color: var(--ink);
+  font-weight: var(--font-weight-semibold);
+  margin: 0;
+}
+
+.linkBox {
+  display: grid;
+  gap: var(--space-2, 8px);
+}
+
+.linkButton {
+  background: var(--surface);
+  border: var(--border-width) solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  color: var(--ink);
+  cursor: pointer;
+  justify-self: start;
+  min-height: var(--size-touch-target);
+  padding: 0 var(--space-3, 12px);
+}
+
+.linkButton:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.linkResult {
+  color: var(--ink);
+  font-size: var(--text-small);
+}
+
+.linkResult p {
+  margin: 0 0 var(--space-1, 4px);
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  border-collapse: collapse;
+  color: var(--ink);
+  font-size: var(--text-small);
+  min-width: 100%;
+}
+
+.table th,
+.table td {
+  border: var(--border-width) solid var(--line);
+  padding: var(--space-2, 8px);
+  text-align: left;
+  vertical-align: top;
+}

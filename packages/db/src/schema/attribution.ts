@@ -30,6 +30,25 @@ export const click = pgTable("click", {
   resultPosition: smallint("result_position"),
 });
 
+/**
+ * Karar 0322: harici (katalog dışı) canlı alışveriş teklifleri için çıkış kaydı. `click` ve `offer` DEĞİŞMEZ; sahte
+ * `offer_id` yoktur. Tam URL, başlık, arama metni, sağlayıcı belirteci ve ham ürün verisi SAKLANMAZ.
+ */
+export const externalClick = pgTable("external_click", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: bigint("user_id", { mode: "number" }),
+  sessionId: text("session_id").notNull(),
+  provider: text("provider")
+    .$type<"serpapi_google_shopping" | "searchapi_google_shopping">()
+    .notNull(),
+  liveRef: text("live_ref").notNull(),
+  linkKind: text("link_kind").$type<"listed_store" | "alternative_store">().notNull(),
+  sellerHost: text("seller_host").notNull(),
+  priceAtClick: bigint("price_at_click", { mode: "number" }),
+  surface: text("surface").$type<"chat_live">().notNull().default("chat_live"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const conversion = pgTable("conversion", {
   id: bigint("id", { mode: "number" }).generatedAlwaysAsIdentity().primaryKey(),
   clickId: uuid("click_id"),
