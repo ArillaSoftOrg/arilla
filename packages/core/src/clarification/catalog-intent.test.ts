@@ -159,7 +159,7 @@ describe("laptop yorumu gerçek aramayı değiştirir; desteksiz niyet sahte sü
       category_source: "explicit_text_verified",
       price_max: 1_000_000,
     });
-    expect(textSlotsOf(plan.queryObject)).toEqual([["gaming"], ["laptop", "notebook", "dizustu"]]);
+    expect(textSlotsOf(plan.queryObject)).toEqual([["gaming"], ["laptop", "dizustu"]]);
     // `text` ham sorgudur (suzgec degil); suzgec, kapi ve unparsed'ta yok.
     const applied = JSON.stringify({
       filters: plan.queryObject.filters,

@@ -22,6 +22,7 @@ import {
   trend,
 } from "@arilla/db";
 import { eq, sql } from "drizzle-orm";
+import { validateTrendSchedule } from "../trends/schedule.ts";
 import { MIN_PUBLIC_TREND_PRODUCTS } from "../trends/types.ts";
 import { type AuditValue, recordAdminEvent } from "./audit.ts";
 import { readOnly } from "./bounds.ts";
@@ -29,6 +30,19 @@ import { type AdminActor, assertCapability } from "./capabilities.ts";
 import { STALE_OFFER_DAYS, STALE_PRICE_DAYS, searchProducts } from "./catalog.ts";
 import { offerNotSeenSince } from "./offer-seen.ts";
 import { redactText } from "./redact.ts";
+import { HERO_RECORD_CLEARED } from "./trend-cover-input.ts";
+import { roundFocal, type TrendCoverView } from "./trend-cover-state.ts";
+import {
+  applyClassificationInTx,
+  applyClassificationOnCreate,
+  isOwned,
+  parseTrendClassification,
+  projectCategoryForTerms,
+  readLinks,
+  sameShape,
+  shapeOf,
+  type TrendClassification,
+} from "./trend-terms.ts";
 import {
   TREND_REASON_MAX,
   TREND_REASON_MIN,
@@ -134,6 +148,12 @@ export function parseTrendDetails(raw: unknown): TrendDetails {
     activeFrom,
     activeUntil,
   };
+}
+
+/** Takvim kurallari (karar 0319): degisen uclar Istanbul gun sinirinda; kampanyada iki tarih. */
+function assertTrendSchedule(next: TrendDetails, previous: TrendDetails | null): void {
+  const error = validateTrendSchedule(next, previous);
+  if (error) throw new TrendValidationError(error);
 }
 
 export function parseTrendSlug(raw: unknown): string {
@@ -289,20 +309,35 @@ export async function createTrend(
     details: unknown;
     curation: unknown;
     featured?: unknown;
+    /**
+     * İsteğe bağlı (karar 0317, F2): verilirse çift yazım: ilişkiler + sahiplenme yazılır ve eski
+     * `category` ilişkilerden TÜRETİLİR (`details.category` yok sayılır). Verilmezse eski yol: yalnız
+     * `category` yazılır, ilişkileri 0150 tetikleyicisi yansıtır. Boş liste verilmesi bilinçlidir ve
+     * koleksiyonu editörün yapar.
+     */
+    classification?: unknown;
     reason: unknown;
   },
 ): Promise<TrendCreateResult> {
   assertCapability(actor, "trends.manage");
   const slug = parseTrendSlug(input.slug);
   const details = parseTrendDetails(input.details);
+  assertTrendSchedule(details, null);
   if (!isTrendCuration(input.curation))
     throw new TrendValidationError("Geçersiz koleksiyon türü (elle/otomatik).");
   const curation = input.curation;
   const featured = input.featured ?? false;
   if (typeof featured !== "boolean") throw new TrendValidationError("Geçersiz değer.");
   const reason = requireReason(input.reason);
+  const classification =
+    input.classification === undefined
+      ? null
+      : parseTrendClassification(input.classification, "Sınıflandırma");
 
   return db.transaction(async (tx) => {
+    if (classification) {
+      details.category = (await projectCategoryForTerms(tx, classification)).category;
+    }
     const inserted = await tx.execute<{ id: Num }>(sql`
       INSERT INTO trend (slug, title, description, category, trend_type, hero_image_url,
                          active_from, active_until, status, curation, featured, sort_order)
@@ -316,6 +351,20 @@ export async function createTrend(
     const row = inserted.rows[0];
     if (!row) return { status: "slug_taken" };
     const trendId = Number(row.id);
+    let classified: Record<string, AuditValue> | null = null;
+    if (classification) {
+      const applied = await applyClassificationOnCreate(
+        tx,
+        trendId,
+        details.category,
+        classification,
+      );
+      if (applied.invalidTermIds.length > 0) {
+        // Eklenen satır ve denetim yazımı işlemle birlikte geri alınır.
+        throw new TrendValidationError("Geçersiz, uyumsuz ya da gizli terim seçildi.");
+      }
+      classified = applied.summary;
+    }
     await recordAdminEvent(tx, {
       actor,
       action: "trends.create",
@@ -328,11 +377,127 @@ export async function createTrend(
         curation,
         featured,
         ...Object.fromEntries(DETAIL_KEYS.map((key) => [key, auditValue(details[key])])),
+        ...Object.fromEntries(Object.entries(classified ?? {}).map(([k, v]) => [`class_${k}`, v])),
       },
       reason,
     });
     return { status: "created", trendId };
   });
+}
+
+export type TrendEditorSaveResult =
+  | { status: "updated"; detailsChanged: boolean; classificationChanged: boolean }
+  | { status: "unchanged" }
+  | { status: "not_found" }
+  | { status: "conflict" }
+  /** Var olmayan, türü uyumsuz ya da gizli (ve zaten atanmamış) terimler; hiçbir şey yazılmaz. */
+  | { status: "invalid_terms"; termIds: number[] };
+
+class InvalidTermsAbort extends Error {
+  constructor(readonly termIds: number[]) {
+    super("invalid_terms");
+  }
+}
+
+/**
+ * Koleksiyon ayrıntıları ve kategori/tema sınıflandırması TEK işlemde (karar 0317, F2/yönetim):
+ * trend satırı `FOR UPDATE`; hem ayrıntıların hem sınıflandırmanın `expected` değeri tutmalı
+ * (yoksa `conflict`, hiçbir şey yazılmaz); sahiplik ilişkilerden ve tetikleyicilerden ÖNCE yazılır;
+ * eski `category` kolonu istemciden ALINMAZ, ilişkilerden türetilir; denetim satırları aynı
+ * işlemde (yazılamazsa her şey geri alınır). Hiçbir şey değişmediyse sahiplenme de olmaz.
+ */
+export async function saveTrendEditor(
+  db: Database,
+  actor: AdminActor,
+  input: {
+    trendId: unknown;
+    expectedDetails: unknown;
+    nextDetails: unknown;
+    expectedClassification: unknown;
+    nextClassification: unknown;
+    reason: unknown;
+  },
+): Promise<TrendEditorSaveResult> {
+  assertCapability(actor, "trends.manage");
+  const id = requireId(input.trendId);
+  const expectedDetails = parseTrendDetails(input.expectedDetails);
+  const parsedNext = parseTrendDetails(input.nextDetails);
+  assertTrendSchedule(parsedNext, expectedDetails);
+  const expectedCls = parseTrendClassification(
+    input.expectedClassification,
+    "Beklenen sınıflandırma",
+  );
+  const nextCls = parseTrendClassification(input.nextClassification, "Yeni sınıflandırma");
+  const reason = requireReason(input.reason);
+
+  try {
+    return await db.transaction(async (tx): Promise<TrendEditorSaveResult> => {
+      const current = await lockTrendForEdit(tx, id);
+      if (!current) return { status: "not_found" };
+      const now = detailsOf(current);
+      if (changedTrendDetails(now, expectedDetails).length > 0) return { status: "conflict" };
+      const links = await readLinks(tx, id);
+      const nowCls: TrendClassification = shapeOf(links);
+      if (!sameShape(nowCls, expectedCls)) return { status: "conflict" };
+
+      // Eski kolon kullanıcıdan alınmaz: mevcut değer korunur, sınıflandırmadan türetilir.
+      const next: TrendDetails = { ...parsedNext, category: now.category };
+      const changed = changedTrendDetails(now, next);
+      const classificationChanged = !sameShape(nowCls, nextCls);
+      if (changed.length === 0 && !classificationChanged) return { status: "unchanged" };
+
+      // Sahiplik önce: aynı işlemdeki trend_type güncellemesi eski-yazma eşlemesini tetiklese de
+      // sahiplik görüp hiçbir şey yazmaz (karar 0317, F1).
+      await tx.execute(
+        sql`INSERT INTO trend_term_ownership (trend_id) VALUES (${id}) ON CONFLICT DO NOTHING`,
+      );
+      // Devralınan atamaların kaynağı da editör olur (filtreler ve denetim yanıltmasın).
+      await tx.execute(
+        sql`UPDATE trend_term_link SET source = 'editor' WHERE trend_id = ${id} AND source <> 'editor'`,
+      );
+      if (changed.length > 0) {
+        const patch: Partial<typeof trend.$inferInsert> = { updatedAt: new Date() };
+        for (const key of changed) Object.assign(patch, { [key]: next[key] });
+        // Kapak adresi elle değişti: yüklenmiş kapağın kaydı (anahtar, odak, kaynak/hak) artık o görsele ait değil.
+        if (changed.includes("heroImageUrl")) Object.assign(patch, HERO_RECORD_CLEARED);
+        await tx.update(trend).set(patch).where(eq(trend.id, id));
+        await recordAdminEvent(tx, {
+          actor,
+          action: "trends.update",
+          targetType: "trend",
+          targetId: id,
+          before: {
+            slug: current.slug,
+            ...Object.fromEntries(changed.map((k) => [k, auditValue(now[k])])),
+          },
+          after: Object.fromEntries(changed.map((k) => [k, auditValue(next[k])])),
+          reason,
+        });
+      }
+      const applied = await applyClassificationInTx(tx, id, current.category, nextCls);
+      if (applied.status === "invalid_terms") throw new InvalidTermsAbort(applied.termIds ?? []);
+      if (applied.status === "applied") {
+        await recordAdminEvent(tx, {
+          actor,
+          action: "trends.classify",
+          targetType: "trend",
+          targetId: id,
+          before: { slug: current.slug, ...applied.before },
+          after: applied.after ?? null,
+          reason,
+        });
+      }
+      return {
+        status: "updated",
+        detailsChanged: changed.length > 0,
+        classificationChanged,
+      };
+    });
+  } catch (error) {
+    if (error instanceof InvalidTermsAbort)
+      return { status: "invalid_terms", termIds: error.termIds };
+    throw error;
+  }
 }
 
 export type TrendEditResult =
@@ -354,6 +519,7 @@ export async function updateTrendDetails(
   const id = requireId(input.trendId);
   const expected = parseTrendDetails(input.expected);
   const next = parseTrendDetails(input.next);
+  assertTrendSchedule(next, expected);
   const reason = requireReason(input.reason);
 
   return db.transaction(async (tx) => {
@@ -363,8 +529,16 @@ export async function updateTrendDetails(
     if (changedTrendDetails(now, expected).length > 0) return { status: "conflict" };
     const changed = changedTrendDetails(now, next);
     if (changed.length === 0) return { status: "unchanged" };
+    // Karar 0317: editörün koleksiyonunda eski kolon ilişkilerden türetilir; doğrudan yazılamaz.
+    if (changed.includes("category") && (await isOwned(tx, id))) {
+      throw new TrendValidationError(
+        "Bu koleksiyonun kategorisi ana kategori ve temalardan türetilir; kategori/tema seçicisini kullan.",
+      );
+    }
     const patch: Partial<typeof trend.$inferInsert> = { updatedAt: new Date() };
     for (const key of changed) Object.assign(patch, { [key]: next[key] });
+    // Kapak adresi elle değişti: yüklenmiş kapağın kaydı (anahtar, odak, kaynak/hak) artık o görsele ait değil.
+    if (changed.includes("heroImageUrl")) Object.assign(patch, HERO_RECORD_CLEARED);
     await tx.update(trend).set(patch).where(eq(trend.id, id));
     await recordAdminEvent(tx, {
       actor,
@@ -676,6 +850,8 @@ export interface TrendEditor {
   featured: boolean;
   sortOrder: number;
   details: TrendDetails;
+  /** Kapak kaydı (karar 0318); kapak yoksa null. */
+  cover: TrendCoverView | null;
   /** Bağlı ürünler, trend sırasıyla. */
   products: TrendProductCard[];
   minProducts: number;
@@ -707,6 +883,14 @@ export async function getTrendEditor(
         category: trend.category,
         trendType: trend.trendType,
         heroImageUrl: trend.heroImageUrl,
+        heroMediaKey: trend.heroMediaKey,
+        heroFocalX: trend.heroFocalX,
+        heroFocalY: trend.heroFocalY,
+        heroSourceKind: trend.heroSourceKind,
+        heroSourceNote: trend.heroSourceNote,
+        heroLicenseRef: trend.heroLicenseRef,
+        heroAiProvider: trend.heroAiProvider,
+        heroAiModel: trend.heroAiModel,
         activeFrom: trend.activeFrom,
         activeUntil: trend.activeUntil,
       })
@@ -741,6 +925,21 @@ export async function getTrendEditor(
         activeFrom: row.activeFrom,
         activeUntil: row.activeUntil,
       },
+      cover: row.heroImageUrl
+        ? {
+            heroImageUrl: row.heroImageUrl,
+            mediaKey: row.heroMediaKey,
+            focal:
+              row.heroFocalX === null || row.heroFocalY === null
+                ? null
+                : { x: roundFocal(row.heroFocalX) ?? 0, y: roundFocal(row.heroFocalY) ?? 0 },
+            sourceKind: row.heroSourceKind,
+            note: row.heroSourceNote,
+            licenseRef: row.heroLicenseRef,
+            aiProvider: row.heroAiProvider,
+            aiModel: row.heroAiModel,
+          }
+        : null,
       products,
       minProducts: MIN_PUBLIC_TREND_PRODUCTS,
       maxProducts: TREND_MANUAL_MAX_PRODUCTS,

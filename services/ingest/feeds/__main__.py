@@ -7,11 +7,13 @@ python -m feeds sync --feed ID [--max-records N] [--force] [--file PATH]
 python -m feeds sync-due
 python -m feeds daily --merchant SLUG
 python -m feeds freshness --merchant SLUG
+python -m feeds unverified-refresh [--dry-run]   (karar 0227: dogrulanamayan fiyat on hesaplamasi)
 python -m feeds quarantine [--feed ID]         (salt okunur: karantinadaki dusus surumleri)
 python -m feeds approve-drop --feed ID --snapshot ID --by AD --reason METIN [--ttl-days N]
                              [--level] --confirm
 python -m feeds hb-merge --run ID [--allow-open]
 python -m feeds collect-merge --run ID [--allow-open]  (kaynak kosudan: hepsiburada, trendyol)
+python -m feeds auto-import [--dry-run]   (karar 0228: kapanan kosu -> katalog -> vektor)
 """
 
 from __future__ import annotations
@@ -23,9 +25,9 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import feeds.admitad  # noqa: F401  (agi kaydeder)
-from db import job_run
+from db import job_run, wal_pressure
 from db.connection import connect, env
-from feeds import approvals, daily, discovery, freshness, runner
+from feeds import approvals, daily, discovery, freshness, runner, unverified
 from feeds.logs import configure as configure_logging
 from feeds.network import build, registered
 from feeds.profiles import MERCHANT_PROFILES
@@ -238,7 +240,33 @@ def _daily(args: argparse.Namespace) -> int:
     print(f"gunluk {args.merchant}: {result.status} {result.detail}")
     if result.error_summary:
         print(f"sorunlar: {result.error_summary}", file=sys.stderr)
+    if result.detail.get("skipped") != "already_running":
+        # Karar 0227: dogrulanamayan fiyat kumesi gunluk tazelemenin ardindan guncellenir. Kendi
+        # `job_run` kaydi vardir; hatasi gunluk isin cikis kodunu degistirmez (panelde gorunur).
+        try:
+            _run_unverified(dry_run=False)
+        except Exception:  # noqa: BLE001 - kayit job_run'da; gunluk sonuc korunur
+            logger.exception("price_unverified basarisiz")
     return result.exit_code
+
+
+def _run_unverified(*, dry_run: bool) -> int:
+    with job_run.track(unverified.JOB, outcomes=True) as run, connect() as conn:
+        governor = None if dry_run else wal_pressure.WalGovernor.for_connection(conn)
+        result = unverified.refresh(conn, dry_run=dry_run, governor=governor)
+        run.detail.update(result.detail())
+        if governor is not None:
+            run.detail.update(governor.stats.as_detail())
+        if result.wal_stopped:
+            run.error_summary = f"WAL geri basinci: {result.wal_stopped}"
+        code = run.set_outcome(result.outcome, result.reason)
+    print(f"price_unverified: {result.outcome} {result.detail()}")
+    return code
+
+
+def _unverified_refresh(args: argparse.Namespace) -> int:
+    """Karar 0227: politikali beslemelerde dogrulanamayan teklif/urun kumesini gunceller."""
+    return _run_unverified(dry_run=args.dry_run)
 
 
 def _freshness(args: argparse.Namespace) -> int:
@@ -354,6 +382,30 @@ def _hb_merge(args: argparse.Namespace) -> int:
         return 0 if report.status in ("success", "duplicate", "nothing_to_merge", "held") else 1
 
 
+def _auto_import(args: argparse.Namespace) -> int:
+    """Kapanan kosuyu birlestirir, yayinlar, yeni urunlerin vektorunu uretir (karar 0228)."""
+    from feeds import auto_import
+
+    opts = auto_import.options_from_env(dry_run=args.dry_run)
+    if args.dry_run:
+        with connect() as conn:
+            result = auto_import.run_import(conn, opts, runner=lambda _args: 0)
+        for step in result.planned or ["yapilacak is yok"]:
+            print(step)
+        return 0
+    with job_run.track("collection_import") as run, connect() as conn:
+        result = auto_import.run_import(conn, opts, auto_import.subprocess_runner)
+        run.detail.update(result.detail())
+        run.status = result.status
+    print(
+        f"birlesen={result.merged} birlesmeyen={result.merge_failed}"
+        f" yayin={result.published} bekleyen={result.publish_pending}"
+        f" yayin_hata={result.publish_failed} vektor={result.embedded}"
+        f" vektor_hata={result.embed_failed} geri_cekilme={result.embed_backoff}"
+    )
+    return result.exit_code
+
+
 def main(argv: list[str] | None = None) -> int:
     # Besleme adlari Latin disi olabilir (Admitad: Kiril); konsol kodlamasi dusurmesin.
     for stream in (sys.stdout, sys.stderr):
@@ -420,6 +472,9 @@ def main(argv: list[str] | None = None) -> int:
         help="yedek penceresi kesmesini kapat (yalniz bilincli elle kosu)",
     )
     p.set_defaults(func=_daily)
+    p = sub.add_parser("unverified-refresh")
+    p.add_argument("--dry-run", action="store_true", help="hesapla, yazma (fark sayilari)")
+    p.set_defaults(func=_unverified_refresh)
     p = sub.add_parser("freshness")
     p.add_argument("--merchant", required=True)
     p.add_argument("--max-source-age-hours", type=float, default=168.0)
@@ -446,6 +501,9 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--run", type=int, required=True)
         p.add_argument("--allow-open", action="store_true")
         p.set_defaults(func=_hb_merge)
+    p = sub.add_parser("auto-import", help="kapanan toplama kosusu -> katalog -> vektor (0228)")
+    p.add_argument("--dry-run", action="store_true", help="YALNIZ OKUR: plani yazar")
+    p.set_defaults(func=_auto_import)
     args = parser.parse_args(argv)
     return int(args.func(args))
 

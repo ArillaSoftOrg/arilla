@@ -14,7 +14,9 @@
  * Kalıcı alarm durumu, bildirim ya da genel log YOK: liste her bakışta mevcut
  * durumdan yeniden türetilir.
  */
+import { collectionFreshnessFindings } from "../catalog-collection/schedule.ts";
 import { MATCH_QUEUE_ALERT_THRESHOLD } from "./dashboard.ts";
+import { feedQuarantineFindings } from "./feed-quarantine.ts";
 import { type JobRunSummary, jobLabel, KNOWN_JOBS } from "./job-runs.ts";
 import type { AttentionState, MerchantAttentionItem } from "./merchant-attention.ts";
 import type {
@@ -220,6 +222,25 @@ export function pipelineFindings(views: readonly PipelineStageView[], now: Date)
           evidenceAt: now,
         });
       case "warning": {
+        // Kenar aşaması: `blocked_upstream` yalnızca teklif embedding'i HİÇ yokken yazılır
+        // (`no_embeddings`; tek vektör bile varsa sonuç `completed`). Teklif zenginleştirmesi
+        // (Jina, ücretli) bilerek zamanlanmadı ve ürün metin vektörleri kenar üretmez
+        // (karar 0177 §8). Bu bir arıza değil, girdi beklenen durumdur: bilgi düzeyi.
+        if (
+          view.stage === "edges" &&
+          view.reasons.length === 1 &&
+          view.reasons[0] === "job_blocked_upstream"
+        ) {
+          return finding({
+            ...base,
+            severity: "info",
+            title: `${info.label}: girdi bekliyor`,
+            meaning:
+              "Teklif embedding'i yok; benzerlik kenarı üretilemiyor. Teklif zenginleştirmesi bilerek zamanlanmadı ve ürün metin vektörleri kenar üretmez (karar 0177). Ürün sayfasındaki alternatifler bölümü boşken gizlenir.",
+            action:
+              "Arıza değil; alternatifler için girdi kaynağına karar verilene kadar bir şey gerekmiyor.",
+          });
+        }
         const reasons = view.reasons.map((r) => REASON_TEXT[r]).filter(Boolean);
         return finding({
           ...base,
@@ -658,7 +679,8 @@ export function costFindings(check: Check<CostWindow>, now: Date): AdminFinding[
         title: `${count(last24h.unpricedCalls)} model çağrısı fiyatlanmadı (24 saat)`,
         meaning:
           "Maliyet oranı tanımsız olduğu için çağrılar 0 maliyetle yazıldı; gerçek tutar bilinmiyor.",
-        action: "EMBEDDING_COST_MICROS_PER_1K_TOKENS'ı Vercel'de ve Python işlerinde tanımlayın.",
+        action:
+          "EMBEDDING_COST_MICROS_PER_1K_TOKENS'ı web ortamında ve Python işlerinde tanımlayın.",
         href,
         capability: OPS,
         evidenceAt: now,
@@ -731,7 +753,7 @@ export function linkQueueFinding(check: Check<number>, now: Date): AdminFinding 
       ? "İşçi yetişmiyor ya da çalışmıyor; kullanıcılar link aramasında bekliyor."
       : "Kuyruk normal.",
     action: over
-      ? "Link işçisinin çalıştığını doğrulayın (redis: python -m collect.link --worker; vercel: kuyruk abonesi fonksiyonunun günlükleri)."
+      ? "Link işçisinin çalıştığını doğrulayın (python -m collect.link --worker; worker günlükleri)."
       : "Bir şey gerekmiyor.",
     href,
     capability: "diagnostics.read",
@@ -777,11 +799,35 @@ export function operationsFindings(ops: OperationsOverview): AdminFinding[] {
         ),
       ];
   const discovery = discoveryFinding(ops.jobs, now);
+  const quarantine: AdminFinding[] = ops.feedQuarantine.ok
+    ? feedQuarantineFindings(ops.feedQuarantine.value, now)
+    : [
+        unknown(
+          "feeds.quarantine",
+          "Besleme karantinası",
+          ops.feedQuarantine.error,
+          "/yonetim/ingest/beslemeler",
+          now,
+        ),
+      ];
+  const collection: AdminFinding[] = ops.collectionFreshness.ok
+    ? ops.collectionFreshness.value.flatMap((f) => collectionFreshnessFindings(f, now))
+    : [
+        unknown(
+          "collection.freshness",
+          "Toplama tazeliği (Hepsiburada, Trendyol)",
+          ops.collectionFreshness.error,
+          "/yonetim/katalog/toplama",
+          now,
+        ),
+      ];
   return sortFindings([
     ...partitionFindings(ops.partitions, now),
     ...jobRunFindings(ops.jobRuns, now),
     ...pipelineFindings(evaluatePipeline(ops.pipeline, now), now),
     ...merchants,
+    ...quarantine,
+    ...collection,
     ...(ops.jobs.ok ? [matchingBacklogFinding(ops.jobs.value.pendingMatches, now)] : []),
     ...(discovery ? [discovery] : []),
     linkQueueFinding(ops.linkQueue, now),

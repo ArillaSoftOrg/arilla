@@ -10,7 +10,26 @@
 import { type Database, trend as trendTable } from "@arilla/db";
 import { and, eq, sql } from "drizzle-orm";
 import { withStartingFrom } from "../product/get-price-comparison.ts";
+import { coverSrcSet } from "../storage/cover-variants.ts";
 import { heroCandidateUrls, resolveTrendHero } from "./hero.ts";
+import {
+  isTrendTermReadEnabled,
+  LEGACY_TAXONOMY,
+  legacyClassification,
+  type PublicTrendsSource,
+  type PublicTrendTaxonomy,
+  type PublicTrendTerm,
+  type TrendTermClassification,
+} from "./public-taxonomy.ts";
+import {
+  isTrendIndexable,
+  isTrendInSitemap,
+  isTrendListed,
+  isTrendSchedulePolicyEnabled,
+  istanbulDayOf,
+  trendPhase,
+  trendScheduleNote,
+} from "./schedule.ts";
 import { isTrendSchemaMissing, warnTrendSchemaMissing } from "./schema-guard.ts";
 import { isTrendActiveNow } from "./sections.ts";
 import {
@@ -40,6 +59,10 @@ interface ListRow {
   trend_type: TrendSummary["trendType"];
   featured: boolean;
   hero_image_url: string | null;
+  hero_media_key: string | null;
+  hero_media_width: number | null;
+  hero_focal_x: number | null;
+  hero_focal_y: number | null;
   active_from: Date | string | null;
   active_until: Date | string | null;
   product_count: string | number;
@@ -64,6 +87,12 @@ interface ProductRow {
   offer_count: number;
 }
 
+/** Odak noktası yalnız ikisi birlikte doluysa; 4 ondalığa yuvarlanır (REAL gürültüsü). */
+function focalOf(x: number | null, y: number | null): { x: number; y: number } | null {
+  if (x === null || y === null) return null;
+  return { x: Math.round(Number(x) * 10_000) / 10_000, y: Math.round(Number(y) * 10_000) / 10_000 };
+}
+
 function toDate(value: Date | string | null): Date | null {
   return value === null ? null : new Date(value);
 }
@@ -76,7 +105,7 @@ function toDate(value: Date | string | null): Date | null {
 async function loadPublicTrendRows(db: Database): Promise<ListRow[]> {
   const listed = await db.execute(sql`
     SELECT t.id, t.slug, t.title, t.description, t.category, t.trend_type, t.featured,
-           t.hero_image_url, t.active_from, t.active_until,
+           t.hero_image_url, t.hero_media_key, t.hero_media_width, t.hero_focal_x, t.hero_focal_y, t.active_from, t.active_until,
            count(*) AS product_count, min(p.min_price) AS starting_price
       FROM trend t
       JOIN trend_product tp ON tp.trend_id = t.id
@@ -148,8 +177,21 @@ async function loadPublicTrends(db: Database, now: Date = new Date()): Promise<T
         },
         now,
       ),
+      phase: trendPhase(
+        {
+          trendType: row.trend_type,
+          activeFrom: toDate(row.active_from),
+          activeUntil: toDate(row.active_until),
+        },
+        now,
+      ),
       heroImageUrl: hero.url,
       heroSource: hero.source,
+      heroFocal: hero.source === "trend" ? focalOf(row.hero_focal_x, row.hero_focal_y) : null,
+      heroSrcSet:
+        hero.source === "trend"
+          ? coverSrcSet(row.hero_image_url, row.hero_media_key, row.hero_media_width)
+          : null,
       productCount: Number(row.product_count),
       startingPrice: row.starting_price === null ? null : Number(row.starting_price),
       thumbnails,
@@ -211,8 +253,15 @@ async function loadTrendBySlug(
       trendType: row.trendType,
       featured: row.featured,
       activeNow: isTrendActiveNow(row, now),
+      phase: trendPhase(row, now),
+      scheduleStartDay: row.activeFrom ? istanbulDayOf(row.activeFrom) : null,
       heroImageUrl: hero.url,
       heroSource: hero.source,
+      heroFocal: hero.source === "trend" ? focalOf(row.heroFocalX, row.heroFocalY) : null,
+      heroSrcSet:
+        hero.source === "trend"
+          ? coverSrcSet(row.heroImageUrl, row.heroMediaKey, row.heroMediaWidth)
+          : null,
       heroCandidates: heroCandidateUrls(
         row.heroImageUrl,
         products.map((item) => item.primaryImageUrl),
@@ -236,6 +285,129 @@ async function loadTrendBySlug(
   };
 }
 
+interface TermRow {
+  id: string | number;
+  kind: "category" | "theme";
+  slug: string;
+  label: string;
+  sort_order: number;
+  dedupe_rank: number;
+  description: string | null;
+}
+
+interface LinkRow {
+  trend_id: string | number;
+  slug: string;
+  kind: "category" | "theme";
+  role: "primary" | "secondary" | "member";
+}
+
+export interface PublicTrendsPage {
+  trends: TrendSummary[];
+  taxonomy: PublicTrendTaxonomy;
+  source: PublicTrendsSource;
+}
+
+/**
+ * Ilişkilerden okuma (karar 0317, F3): SABIT 2 ek sorgu (gorunur terimler + listedeki trendlerin
+ * baglari); trend sayisindan bagimsiz, N+1 yok. Gizli terim ve ona yapilan atamalar disarida kalir.
+ * `trend.category` OKUNMAZ: bilincli kategorisiz/temasiz koleksiyon eski sutuna dusmez.
+ */
+async function loadTermClassification(
+  db: Database,
+  trends: TrendSummary[],
+): Promise<{ taxonomy: PublicTrendTaxonomy; trends: TrendSummary[] }> {
+  const termRows = (
+    await db.execute(sql`
+      SELECT id, kind, slug, label, sort_order, dedupe_rank, description
+        FROM trend_term WHERE is_visible ORDER BY sort_order, id`)
+  ).rows as unknown as TermRow[];
+  const toTerm = (row: TermRow): PublicTrendTerm => ({
+    slug: row.slug,
+    label: row.label,
+    sortOrder: Number(row.sort_order),
+    dedupeRank: Number(row.dedupe_rank),
+    description: row.kind === "theme" ? row.description : null,
+  });
+  const taxonomy: PublicTrendTaxonomy = {
+    categories: termRows.filter((row) => row.kind === "category").map(toTerm),
+    themes: termRows.filter((row) => row.kind === "theme").map(toTerm),
+  };
+  const themeOrder = new Map(taxonomy.themes.map((term, index) => [term.slug, index]));
+
+  const byTrend = new Map<number, TrendTermClassification>();
+  if (trends.length > 0) {
+    const links = (
+      await db.execute(sql`
+        SELECT l.trend_id, t.slug, l.kind, l.role
+          FROM trend_term_link l
+          JOIN trend_term t ON t.id = l.term_id AND t.is_visible
+         WHERE l.trend_id IN (${sql.join(
+           trends.map((item) => sql`${item.id}`),
+           sql`, `,
+         )})
+         ORDER BY l.trend_id, t.sort_order, t.id`)
+    ).rows as unknown as LinkRow[];
+    for (const link of links) {
+      const key = Number(link.trend_id);
+      const entry = byTrend.get(key) ?? { primary: null, secondary: [], themes: [] };
+      if (link.kind === "theme") entry.themes.push(link.slug);
+      else if (link.role === "primary") entry.primary = link.slug;
+      else entry.secondary.push(link.slug);
+      byTrend.set(key, entry);
+    }
+    for (const entry of byTrend.values()) {
+      entry.themes.sort((a, b) => (themeOrder.get(a) ?? 0) - (themeOrder.get(b) ?? 0));
+    }
+  }
+  return {
+    taxonomy,
+    trends: trends.map((item) => ({
+      ...item,
+      classification: byTrend.get(item.id) ?? { primary: null, secondary: [], themes: [] },
+    })),
+  };
+}
+
+function isTermSchemaMissing(error: unknown): boolean {
+  let current: unknown = error;
+  for (let depth = 0; depth < 5 && current instanceof Error; depth++) {
+    const code = (current as { code?: unknown }).code;
+    if (code === "42P01")
+      return /relation "trend_term(_link)?" does not exist/.test(current.message);
+    current = (current as { cause?: unknown }).cause;
+  }
+  return false;
+}
+
+/**
+ * `/trendler` sayfasinin verisi: trendler + kategori/tema taksonomisi + her trendin uyeligi.
+ * `TRENDS_TERM_READ=on` ise iliskilerden; degilse (varsayilan) eski sutunlardan AYNI sekle turetilir.
+ * Terim tablolari yoksa eski yola duser (uyari loglanir). Gorunurluk/esik/sira kurallari ikisinde de
+ * AYNI trend sorgusundan gelir.
+ */
+export async function getPublicTrendsPage(
+  db: Database,
+  now: Date = new Date(),
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): Promise<PublicTrendsPage> {
+  const trends = await getPublicTrends(db, now, env);
+  if (isTrendTermReadEnabled(env)) {
+    try {
+      const loaded = await loadTermClassification(db, trends);
+      return { ...loaded, source: "terms" };
+    } catch (error) {
+      if (!isTermSchemaMissing(error)) throw error;
+      console.warn("[trendler] trend_term tablolari yok; eski okuma yoluna dusuluyor");
+    }
+  }
+  return {
+    source: "legacy",
+    taxonomy: LEGACY_TAXONOMY,
+    trends: trends.map((item) => ({ ...item, classification: legacyClassification(item) })),
+  };
+}
+
 /**
  * Yayinlanmis ve yeterli urunu olan trendler, `sort_order` sirasinda. Trend
  * semasi henuz yoksa (0056 oncesi) bos liste doner ve uyari loglanir; baska
@@ -244,9 +416,14 @@ async function loadTrendBySlug(
 export async function getPublicTrends(
   db: Database,
   now: Date = new Date(),
+  env: Readonly<Record<string, string | undefined>> = process.env,
 ): Promise<TrendSummary[]> {
   try {
-    return await loadPublicTrends(db, now);
+    const trends = await loadPublicTrends(db, now);
+    // Takvim politikasi (karar 0319, `TRENDS_SCHEDULE_POLICY`): yaklasan ve suresi dolan koleksiyon
+    // butun listelemelerden (ana sayfa, One Cikanlar, kategori, tema, Tum koleksiyonlar) cikar.
+    if (!isTrendSchedulePolicyEnabled(env)) return trends;
+    return trends.filter((item) => isTrendListed(item.phase ?? "permanent"));
   } catch (error) {
     if (!isTrendSchemaMissing(error)) throw error;
     warnTrendSchemaMissing();
@@ -264,10 +441,32 @@ export async function getPublicTrends(
  * altina dusen trend bir sonraki istekte haritadan cikar (sayfanin 404 karariyla ayni an).
  * Sema yoksa bos liste.
  */
-export async function listSitemapTrends(db: Database): Promise<SitemapTrend[]> {
+export async function listSitemapTrends(
+  db: Database,
+  now: Date = new Date(),
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): Promise<SitemapTrend[]> {
   try {
     const rows = await loadPublicTrendRows(db);
-    return rows.map((row) => ({ slug: row.slug }));
+    // Bayrak aciksa (karar 0319): yaklasan ve biten kampanya haritada yok; biten sezonluk kalir.
+    const policy = isTrendSchedulePolicyEnabled(env);
+    return rows
+      .filter(
+        (row) =>
+          !policy ||
+          isTrendInSitemap(
+            trendPhase(
+              {
+                trendType: row.trend_type,
+                activeFrom: toDate(row.active_from),
+                activeUntil: toDate(row.active_until),
+              },
+              now,
+            ),
+            row.trend_type,
+          ),
+      )
+      .map((row) => ({ slug: row.slug }));
   } catch (error) {
     if (!isTrendSchemaMissing(error)) throw error;
     warnTrendSchemaMissing();
@@ -280,9 +479,25 @@ export async function getTrendBySlug(
   db: Database,
   slug: string,
   now: Date = new Date(),
+  env: Readonly<Record<string, string | undefined>> = process.env,
 ): Promise<TrendDetail | null> {
   try {
-    return await loadTrendBySlug(db, slug, now);
+    const detail = await loadTrendBySlug(db, slug, now);
+    if (!detail) return null;
+    // Dogrudan URL her fazda 200 doner; yalniz indekslenebilirlik degisir (bayrak aciksa).
+    const phase = detail.trend.phase ?? "permanent";
+    const indexable = isTrendSchedulePolicyEnabled(env)
+      ? isTrendIndexable(phase, detail.trend.trendType)
+      : true;
+    const scheduleNote = isTrendSchedulePolicyEnabled(env)
+      ? trendScheduleNote(phase, detail.trend.trendType)
+      : null;
+    const scheduleStartDay =
+      scheduleNote === "upcoming" ? (detail.trend.scheduleStartDay ?? null) : null;
+    return {
+      ...detail,
+      trend: { ...detail.trend, indexable, scheduleNote, scheduleStartDay },
+    };
   } catch (error) {
     if (!isTrendSchemaMissing(error)) throw error;
     warnTrendSchemaMissing();

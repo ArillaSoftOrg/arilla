@@ -1,0 +1,26 @@
+/** docs/copy.md "Kütüphane". Ekranda görünen metinler; ALL CAPS ve yasaklı sözcük yok. */
+export const LIBRARY_COPY = {
+  trigger: "Kütüphane",
+  title: "Kütüphane: araştırma geçmişin",
+  categoriesLabel: "Kategoriler",
+  categories: {
+    all: "Tümü",
+    moda: "Moda",
+    elektronik: "Elektronik",
+    mobilya: "Mobilya",
+    parfum: "Parfüm",
+    "ev-yasam": "Ev ve Yaşam",
+    diger: "Diğer",
+  },
+  searchOpen: "Araştırmalarda ara",
+  searchLabel: "Araştırmalarda ara",
+  searchPlaceholder: "Araştırmalarda ara",
+  loading: "Yükleniyor",
+  empty: "Araştırmaların burada listelenir.",
+  emptyFiltered: "Bu süzgeçle eşleşen araştırma yok.",
+  error: "Kütüphane şu an yüklenemedi.",
+  retry: "Tekrar dene",
+  prevPage: "Önceki sayfa",
+  nextPage: "Sonraki sayfa",
+  pageLabel: "Sayfa",
+} as const;

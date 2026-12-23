@@ -69,6 +69,40 @@ export const LLM_PRICE_RULES: readonly LlmPriceRule[] = [
     source: "https://ai.google.dev/gemini-api/docs/pricing",
     verifiedOn: "2026-10-11",
   },
+  // Arastirma kosusu modelleri (karar 0273). 3.8 Flash 2027'den itibaren iki kat.
+  {
+    id: "gemini-3.8-flash@2026-12-11",
+    model: "gemini-3.8-flash",
+    tier: "standard",
+    effectiveFrom: new Date("2026-12-10T00:00:00Z"),
+    effectiveUntil: new Date("2027-01-01T00:00:00Z"),
+    inputUsdMicrosPerMTok: 750_000,
+    outputUsdMicrosPerMTok: 3_750_000,
+    source: "https://ai.google.dev/gemini-api/docs/pricing",
+    verifiedOn: "2026-12-11",
+  },
+  {
+    id: "gemini-3.8-flash@2027-01-01",
+    model: "gemini-3.8-flash",
+    tier: "standard",
+    effectiveFrom: new Date("2027-01-01T00:00:00Z"),
+    effectiveUntil: null,
+    inputUsdMicrosPerMTok: 1_500_000,
+    outputUsdMicrosPerMTok: 7_500_000,
+    source: "https://ai.google.dev/gemini-api/docs/pricing",
+    verifiedOn: "2026-12-11",
+  },
+  {
+    id: "gemini-4-hydrogen@2026-12-11",
+    model: "gemini-4-hydrogen",
+    tier: "standard",
+    effectiveFrom: new Date("2026-12-10T00:00:00Z"),
+    effectiveUntil: null,
+    inputUsdMicrosPerMTok: 1_500_000,
+    outputUsdMicrosPerMTok: 7_500_000,
+    source: "https://ai.google.dev/gemini-api/docs/pricing",
+    verifiedOn: "2026-12-11",
+  },
 ];
 
 /**

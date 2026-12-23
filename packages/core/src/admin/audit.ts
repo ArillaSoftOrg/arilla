@@ -27,6 +27,12 @@ export type AdminAction =
   | "lexicon.create"
   | "lexicon.update"
   | "lexicon.delete"
+  /** Karar 0225: negatif eslesme kural seti (taslak, yayin, geri alma, aday). */
+  | "search_rules.import"
+  | "search_rules.save"
+  | "search_rules.publish"
+  | "search_rules.activate"
+  | "search_rules.candidate"
   | "merchant.activate"
   | "merchant.deactivate"
   /** Kişisel veriye erişim: aranan değer YAZILMAZ, yalnızca yöntem ve bulunan hesap. */
@@ -110,6 +116,18 @@ export type AdminAction =
   | "trends.update"
   | "trends.curation"
   | "trends.products"
+  /** Karar 0317: koleksiyonun kategori/tema sınıflandırması ve terim yönetimi. */
+  | "trends.classify"
+  /** Karar 0318: yüklenen editoryal kapak, ayarları ve kaldırılması. */
+  | "trends.cover_upload"
+  | "trends.cover_settings"
+  | "trends.cover_clear"
+  | "trend_terms.create"
+  | "trend_terms.update"
+  | "trend_terms.visibility"
+  | "trend_terms.reorder"
+  | "trend_terms.priority"
+  | "trend_terms.description"
   /** Karar 0086: gelen kutusu triyajı; içerik, ad, e-posta yazılmaz. */
   | "messages.status_change"
   | "messages.priority_change"
@@ -132,17 +150,30 @@ export type AdminAction =
   | "links.update"
   | "links.activate"
   | "links.deactivate"
+  /** Karar 0222: e-posta anahtarları; önce/sonra yalnızca anahtar değerleri (kişisel veri yok). */
+  | "email_settings.update"
+  /** Karar 0231: magaza basina katalog yayin kotasi; once/sonra yalniz sayi (hedef: merchant). */
+  | "catalog_publish.limit_update"
   /** Katalog toplama (karar 0117): kosu rezervasyonu ve kapanisi; urun icerigi YAZILMAZ. */
   | "catalog_collection.start"
+  // Karar 0220: yonetici tarayicisindaki zamanlayicinin actigi haftalik yenileme.
+  | "catalog_collection.schedule_start"
   | "catalog_collection.close"
   /** Karar 0140: kapanan tam taramanın kaldırılma sayımı (görülen / eksik / kaldırılan). */
   | "catalog_collection.presence"
   /** Karar 0120: buyuk indirme onayi (bayt tavani, aktarim kaynagi); icerik YAZILMAZ. */
-  | "catalog_collection.approve_download";
+  | "catalog_collection.approve_download"
+  /** Karar 0229: toplama sablonu kaydi/silme; yalniz ad, adres SAYISI, sayfa sayisi, etkinlik. */
+  | "catalog_collection.template_save"
+  | "catalog_collection.template_delete";
 
 export type AdminTargetType =
   | "match_candidate"
   | "lexicon"
+  /** Karar 0225: taslak kural satiri (hedef "type:x", "rule:tur:sinif", "surface:12"). */
+  | "search_rule"
+  /** Karar 0225: yayinlanmis kural seti surumu. */
+  | "search_rule_set"
   | "merchant"
   | "app_user"
   | "marketing_campaign"
@@ -159,16 +190,23 @@ export type AdminTargetType =
   | "capability"
   /** Karar 0086: `trend` satırı. */
   | "trend"
+  | "trend_term"
   /** Karar 0103: veri seti sürümü (`di_dataset_build`) ve dışa aktarım kaydı (`di_export`). */
   | "data_build"
   | "data_export"
   /** Karar 0115: `tracking_link` satırı. */
-  | "tracking_link";
+  | "tracking_link"
+  /** Karar 0222: `email_setting` tek satırı (hedef kimliği "1"). */
+  | "email_settings"
+  /** Karar 0229: `collection_template` satırı. */
+  | "collection_template";
 
 /** Filtre ve bağlantı için bilinen hedef türleri. */
 export const AUDIT_TARGET_TYPES: readonly AdminTargetType[] = [
   "match_candidate",
   "lexicon",
+  "search_rule",
+  "search_rule_set",
   "merchant",
   "app_user",
   "marketing_campaign",
@@ -179,9 +217,12 @@ export const AUDIT_TARGET_TYPES: readonly AdminTargetType[] = [
   "collection_run",
   "capability",
   "trend",
+  "trend_term",
   "data_build",
   "data_export",
   "tracking_link",
+  "email_settings",
+  "collection_template",
 ];
 
 export function isAuditTargetType(value: unknown): value is AdminTargetType {

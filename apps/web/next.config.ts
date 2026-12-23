@@ -41,8 +41,7 @@ const securityOptions = securityHeaderOptionsFromEnv();
 
 /**
  * Kendi sunucumuzda (Docker, karar 0109) kendi kendine yeten `standalone` cikti.
- * Yalnizca imaj derlemesinde `NEXT_OUTPUT=standalone` ile acilir; Vercel
- * derlemesi bu degiskeni gormez ve cikti bicimi DEGISMEZ.
+ * Yalnizca imaj derlemesinde `NEXT_OUTPUT=standalone` ile acilir.
  *
  * `outputFileTracingRoot` monorepo kokudur: workspace paketleri
  * (`packages/*`) kok `node_modules` uzerinden baglandigi icin izleme kokten
@@ -71,11 +70,11 @@ const nextConfig: NextConfig = {
     return [
       { source: "/kullanim-kosullari", destination: "/kosullar", permanent: true },
       { source: "/cerez-politikasi", destination: "/cerez", permanent: true },
-      // Karar 0176: tek arama yuzeyi /sohbet. Sorgu parametreleri (q, sort, sayfa, n,
+      // Karar 0176, 0204: arama turu ana sayfada (`/?q=`). Sorgu parametreleri (q, sort, sayfa, n,
       // yanit, uyari, url) Next yonlendirmesinde aynen tasinir.
       { source: "/ara/gorsel", destination: "/", permanent: true },
       { source: "/ara/link", destination: "/sohbet/link", permanent: true },
-      { source: "/ara", destination: "/sohbet", permanent: true },
+      { source: "/ara", destination: "/", permanent: true },
     ];
   },
   // Karar 0050: CSP, çerçeveleme yasağı ve diğer güvenlik başlıkları tek merkezde.
@@ -86,7 +85,7 @@ const nextConfig: NextConfig = {
       // yeniden dogrulama yaptirir. Dosya adlari hash'siz oldugundan bir
       // hafta + arka planda yenileme; kullaniciya ozel icerik degildir.
       {
-        source: "/:dir(fonts|ways)/:file*",
+        source: "/:dir(fonts|ways|mascot|brand|how-it-works|blog|görsel)/:file*",
         headers: [
           {
             key: "Cache-Control",
@@ -96,13 +95,15 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // Karar 0219: hero (LCP) PNG'leri AVIF/WebP olarak, boyuta uygun servis edilir.
+  images: { formats: ["image/avif", "image/webp"] },
   poweredByHeader: false,
   experimental: {
     serverActions: {
       // Sohbet gorsel eki yuklemesi 4 MB ile sinirli (karar 0078/0091).
       // Limit ham multipart govdeye uygulanir (sinir + parca basliklari
       // ~10-20 KB ekler), bu yuzden 4 MB dosya icin 4mb yetmez. 4.5mb
-      // Vercel Function istek govdesi ust siniriyla da ayni.
+      // yeterlidir.
       bodySizeLimit: "4.5mb",
     },
   },

@@ -31,7 +31,7 @@ const state = vi.hoisted(() => ({
   cookies: new Map<string, string>(),
 }));
 
-const spies = vi.hoisted(() => ({ getDatabase: 0, getDiscoverySlots: 0 }));
+const spies = vi.hoisted(() => ({ getDatabase: 0, getHomeDiscoverFeed: 0 }));
 
 vi.mock("next/headers", () => ({
   cookies: async () => ({
@@ -92,9 +92,9 @@ vi.mock("@arilla/core", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@arilla/core")>();
   return {
     ...actual,
-    getDiscoverySlots: (...args: Parameters<typeof actual.getDiscoverySlots>) => {
-      spies.getDiscoverySlots += 1;
-      return actual.getDiscoverySlots(...args);
+    getHomeDiscoverFeed: (...args: Parameters<typeof actual.getHomeDiscoverFeed>) => {
+      spies.getHomeDiscoverFeed += 1;
+      return actual.getHomeDiscoverFeed(...args);
     },
   };
 });
@@ -165,7 +165,7 @@ beforeEach(() => {
   vi.stubEnv("PRODUCT_ACCESS", "");
   state.cookies.clear();
   spies.getDatabase = 0;
-  spies.getDiscoverySlots = 0;
+  spies.getHomeDiscoverFeed = 0;
   as(null);
 });
 
@@ -236,7 +236,7 @@ describe("mod", () => {
     const page = await HomePage();
     expect(typeName(page)).not.toBe("ComingSoonLanding");
     const { generateMetadata } = await import("./page.tsx");
-    expect(generateMetadata()).toEqual({ alternates: { canonical: "/" } });
+    expect(await generateMetadata()).toEqual({ alternates: { canonical: "/" } });
   });
 
   it("bayrak kapalı kalmak için ayar istemez; bilinmeyen değer de kapalıdır", async () => {
@@ -263,8 +263,8 @@ describe("landing içeriği", () => {
     expect(html).toContain("ManiCepte nasıl çalışır?");
     expect(html).toContain("Temsili önizleme");
     expect(html).toContain("Neler hazırlıyoruz?");
-    expect(html).toContain("Erken erişim sistemi");
-    expect(html).toContain("Hazır");
+    expect(html).toContain("Ürün linkinden bulma");
+    expect(html).toContain("Chrome eklentisi");
     expect(html).not.toContain("Erken erişim kayıtları");
     expect(html).not.toMatch(PRODUCT_HREF);
     expect(html).not.toContain("<form");
@@ -305,7 +305,7 @@ describe("landing içeriği", () => {
 
   it("kök metadata: yakında başlığı, kanonik /", async () => {
     const { generateMetadata } = await import("./page.tsx");
-    const meta = generateMetadata();
+    const meta = await generateMetadata();
     expect(meta.title).toBe("ManiCepte – Yakında");
     expect(meta.alternates?.canonical).toBe("/");
     expect(String(meta.description)).toContain("Erken erişim listesine katıl");
@@ -338,16 +338,14 @@ describe("kabuk: header ve footer", () => {
     };
   }
 
-  it("anonim: erken erişim ve sade Admin Girişi; ürün bağlantısı yok", async () => {
+  it("anonim: erken erişim; Admin Girişi ve ürün bağlantısı yok", async () => {
     const { loginHref, utilityLink, utilityInMenuOnly, groups } = await shellParts("prelaunch");
     expect(loginHref).toBe(EARLY_ACCESS_SIGNUP_PATH);
-    // Admin Girişi üst çubukta değil, yalnızca menü panelinde gösterilir.
-    expect(utilityLink).toEqual({ label: "Admin Girişi", href: ADMIN_LOGIN_PATH });
+    // Admin Girişi ne üst çubukta ne menüde ne de footer'da gösterilir.
+    expect(utilityLink).toBeUndefined();
     expect(utilityInMenuOnly).toBe(true);
     const links = groups.flatMap((group) => group.links);
-    expect(links).toContainEqual(
-      expect.objectContaining({ label: "Admin Girişi", href: ADMIN_LOGIN_PATH }),
-    );
+    expect(links.some((link) => link.label === "Admin Girişi")).toBe(false);
     expect(links.map((link) => link.href).join(" ")).not.toMatch(
       /\/(urun|kesfet|firsatlar|ara|kaydettiklerim|alarmlar|gecmis)\b/,
     );
@@ -379,20 +377,23 @@ describe("servis güvenliği", () => {
     const { SUBPAGE_SECTION_LINKS } = await import("./home-footer-groups.ts");
     await PublicSiteShell({ links: SUBPAGE_SECTION_LINKS, children: null });
     expect(spies.getDatabase).toBe(0);
-    expect(spies.getDiscoverySlots).toBe(0);
+    expect(spies.getHomeDiscoverFeed).toBe(0);
   });
 
   it("girişli kullanıcıda yalnızca oturum doğrulaması; keşif sorgusu yok", async () => {
     as("user");
     await landingMarkup();
-    expect(spies.getDiscoverySlots).toBe(0);
+    expect(spies.getHomeDiscoverFeed).toBe(0);
   });
 
   it("ürün açıkken (karşılaştırma) keşif sorgusu çalışır", async () => {
     vi.stubEnv("PRODUCT_ACCESS", "open");
+    // Havuz süreç içinde önbelleklenir; önceki bir test doldurduysa sorgu atlanırdı.
+    const { resetHomeDiscoverFeedCacheForTests } = await import("./home-discover-feed.ts");
+    resetHomeDiscoverFeedCacheForTests();
     const { default: HomePage } = await import("./page.tsx");
     await HomePage();
-    expect(spies.getDiscoverySlots).toBe(1);
+    expect(spies.getHomeDiscoverFeed).toBe(1);
   });
 });
 

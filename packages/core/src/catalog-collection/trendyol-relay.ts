@@ -11,14 +11,8 @@
  * Bir acilan sayfa = bir kaynak istegi (butceden duser). Engel/dogrulama sayfasi ya da beklenen
  * yapinin yoklugu kosuyu DURDURUR; yeniden deneme ve alternatif yol yoktur.
  */
-import {
-  canonicalTrendyolProductUrl,
-  collectTrendyolPageInputs,
-  extractTrendyolPage,
-  isTrendyolListingPath,
-  type TrendyolExtractedPage,
-  type TrendyolIntakeItem,
-} from "./extract-trendyol.ts";
+import type { TrendyolExtractedPage, TrendyolIntakeItem } from "./extract-trendyol.ts";
+import { adapterForUrl, isCollectibleUrl, trendyolAdapter } from "./site-adapter.ts";
 
 export const RELAY_CHANNEL = "manicepte-trendyol-collector/v1";
 export const MAX_RECORDS_PER_BATCH = 500;
@@ -38,14 +32,27 @@ export type ToPageMessage =
 export type ToExtensionMessage =
   | { channel: typeof RELAY_CHANNEL; type: "arm"; runId: number }
   | { channel: typeof RELAY_CHANNEL; type: "disarm" }
-  | { channel: typeof RELAY_CHANNEL; type: "ack"; captureIds: string[] };
+  /**
+   * Yonetim sayfasi acildiginda (tam yukleme olmadan gezinme ya da form sonrasi yonlendirme dahil)
+   * eklentiden `hello` ister; eklenti tek bir `hello` gonderdigi icin sayfa onu kacirabiliyordu.
+   */
+  | { channel: typeof RELAY_CHANNEL; type: "ping" }
+  | { channel: typeof RELAY_CHANNEL; type: "ack"; captureIds: string[] }
+  /**
+   * Zamanlanmis koşu (karar 0221): eklenti bu TEK adresi yoneticinin tarayicisinda toplama
+   * sekmesinde acar. Yalniz toplanabilir Trendyol urun/liste adresi; koşu silahli olmalidir.
+   */
+  | { channel: typeof RELAY_CHANNEL; type: "navigate"; runId: number; url: string }
+  /** Zamanlanmis koşu bitti: eklenti kendi actigi toplama sekmesini kapatir. */
+  | { channel: typeof RELAY_CHANNEL; type: "finish" };
 
 /** Icerik betigi: acik sayfayi okur. Ag istegi atmaz. */
-export function captureTrendyolPage(
-  doc: Parameters<typeof collectTrendyolPageInputs>[0],
+export function capturePage(
+  doc: Parameters<typeof trendyolAdapter.extractPage>[0],
   href: string,
   now: Date,
   captureId: string,
+  extras?: { descriptionHtml?: string | null },
 ): CapturedPage {
   const capturedAt = now.toISOString();
   // Sorgu ve parca saklanmaz (arama terimi, takip/oturum parametreleri): yalniz koken + yol.
@@ -54,9 +61,13 @@ export function captureTrendyolPage(
     captureId,
     url,
     capturedAt,
-    page: extractTrendyolPage(collectTrendyolPageInputs(doc, url, capturedAt)),
+    // Taninmayan koken Trendyol cikaricisina duser; o da `unknown` doner.
+    page: (adapterForUrl(url) ?? trendyolAdapter).extractPage(doc, url, capturedAt, extras),
   };
 }
+
+/** Geriye uyum adi. */
+export const captureTrendyolPage = capturePage;
 
 /** `https://www.trendyol.com/a/b-p-1?merchantId=2#x` -> `https://www.trendyol.com/a/b-p-1`. */
 export function sanitizeCapturedUrl(href: string): string {
@@ -99,6 +110,18 @@ export function parseToExtensionMessage(data: unknown): ToExtensionMessage | nul
     return { channel: RELAY_CHANNEL, type: "arm", runId: data.runId as number };
   }
   if (data.type === "disarm") return { channel: RELAY_CHANNEL, type: "disarm" };
+  if (data.type === "ping") return { channel: RELAY_CHANNEL, type: "ping" };
+  if (data.type === "finish") return { channel: RELAY_CHANNEL, type: "finish" };
+  if (
+    data.type === "navigate" &&
+    Number.isSafeInteger(data.runId) &&
+    (data.runId as number) > 0 &&
+    typeof data.url === "string" &&
+    data.url.length <= 2048 &&
+    isCollectibleUrl(data.url)
+  ) {
+    return { channel: RELAY_CHANNEL, type: "navigate", runId: data.runId as number, url: data.url };
+  }
   if (data.type === "ack" && Array.isArray(data.captureIds)) {
     return {
       channel: RELAY_CHANNEL,
@@ -111,6 +134,8 @@ export function parseToExtensionMessage(data: unknown): ToExtensionMessage | nul
 
 export interface RelayState {
   runId: number;
+  /** Kosunun kaynagi (karar 0239); verilmezse `trendyol`. */
+  source?: string;
   requestsMade: number;
   maxRequests: number;
   /** Bu kosuda islenmis yakalamalar (ayni yakalama iki kez sayilmaz). */
@@ -122,7 +147,14 @@ export interface RelayState {
    * (ana satici adi, kazanan beden) liste kaydi dusulur; kosu kapanirken `flushPendingListings`.
    */
   pendingListings?: Map<string, Record<string, unknown>>;
+  /** Yapisiz sayfa sayaclari (karar 0244): art arda ve kosu toplami. */
+  missingStreak?: number;
+  missingTotal?: number;
 }
+
+/** Karar 0244: bu kadar ART ARDA ya da kosu TOPLAMI yapisiz sayfa engel sayilir; kosu durur. */
+export const MAX_MISSING_STREAK = 2;
+export const MAX_MISSING_PER_RUN = 5;
 
 export type RelayStop = "budget" | "blocked" | null;
 
@@ -134,7 +166,7 @@ export interface BatchBody {
     kind: "product_page" | "listing_page";
     query: string;
     page: 1;
-    status: "done" | "empty" | "blocked";
+    status: "done" | "empty" | "failed" | "blocked";
     itemsFound: number;
     itemsNew: number;
     errorCode: string | null;
@@ -166,7 +198,9 @@ function toRecord(item: TrendyolIntakeItem): Record<string, unknown> {
     imageUrl: item.imageUrl,
     imageUrls: item.imageUrls.length > 0 ? item.imageUrls : null,
     brand: item.brand,
+    gtin: item.gtin,
     categoryRaw: item.categoryRaw,
+    attributes: item.attributes,
     sellerExternalId: item.sellerExternalId,
     sellerName: item.sellerName,
     groupExternalId: item.groupExternalId,
@@ -174,6 +208,7 @@ function toRecord(item: TrendyolIntakeItem): Record<string, unknown> {
     variantLabel: item.variantLabel,
     sourcePage: item.sourcePage,
     sourceObservedAt: item.sourceObservedAt,
+    ...(item.rich ? { rich: item.rich } : {}),
   };
 }
 
@@ -201,7 +236,10 @@ export function planRelayBatch(state: RelayState, captured: readonly CapturedPag
       skipped.duplicateCaptures += 1;
       continue;
     }
-    if (c.page.kind === "unknown") {
+    const site = adapterForUrl(c.url);
+    // Baska sitenin sayfasi acik kosuya karismaz (tek silahli kosu, cok siteli eklenti).
+    const otherSite = site != null && site.id !== (state.source ?? "trendyol");
+    if (otherSite || c.page.kind === "unknown") {
       // Urun/liste sayfasi olmayan (ana sayfa, trendyol.com disi): toplama birimi degildir;
       // butceden dusmez, kosuyu durdurmaz. Urun adresinde yapi yoksa tur "product_page" gelir.
       state.processedCaptures.add(c.captureId);
@@ -223,21 +261,32 @@ export function planRelayBatch(state: RelayState, captured: readonly CapturedPag
     state.processedCaptures.add(c.captureId);
     captureIds.push(c.captureId);
     state.requestsMade += 1;
-    const blocked = !c.page.structureFound;
+    const missing = !c.page.structureFound;
+    state.missingStreak = missing ? (state.missingStreak ?? 0) + 1 : 0;
+    if (missing) state.missingTotal = (state.missingTotal ?? 0) + 1;
+    // Diger sitelerde (0239) ilk yapisiz sayfa durdurur; tolerans yalniz Trendyol icindir.
+    const tolerant = (state.source ?? "trendyol") === "trendyol";
+    const blocked =
+      missing &&
+      (!tolerant ||
+        (state.missingStreak ?? 0) >= MAX_MISSING_STREAK ||
+        (state.missingTotal ?? 0) >= MAX_MISSING_PER_RUN);
     units.push({
       kind: c.page.kind === "listing_page" ? "listing_page" : "product_page",
       query: unitKeyOf(c),
       page: 1,
-      status: blocked ? "blocked" : c.page.items.length > 0 ? "done" : "empty",
+      status: blocked ? "blocked" : missing ? "failed" : c.page.items.length > 0 ? "done" : "empty",
       itemsFound: c.page.items.length,
       itemsNew: fresh.length,
-      errorCode: blocked ? "structure_missing" : null,
+      errorCode: missing ? "structure_missing" : null,
       fetchedAt: c.capturedAt,
     });
     if (blocked) {
       stop = "blocked";
       break;
     }
+    // Atlanan sayfa: yeniden denenmez, kayit uretmez.
+    if (missing) continue;
     skipped.duplicateProducts += c.page.items.length - fresh.length;
     if (!state.pendingListings) state.pendingListings = new Map();
     const pending = state.pendingListings;
@@ -261,7 +310,7 @@ export function planRelayBatch(state: RelayState, captured: readonly CapturedPag
           units,
           requestsMade: state.requestsMade,
           checkpoint: {
-            source: "trendyol",
+            source: state.source ?? "trendyol",
             pages: state.processedCaptures.size,
             products: state.sentProducts.size,
           },
@@ -292,9 +341,9 @@ export function ackCaptures(
   return queue.filter((c) => !done.has(c.captureId));
 }
 
-/** Icerik betigi yalnizca bu sayfalarda okur (urun / liste); digerlerinde hicbir sey yapmaz. */
+/** Yalniz Trendyol icin; genel hali `isCollectibleUrl`. */
 export function isCollectibleTrendyolUrl(href: string): boolean {
-  return canonicalTrendyolProductUrl(href) != null || isTrendyolListingPath(href) != null;
+  return adapterForUrl(href)?.id === "trendyol" && isCollectibleUrl(href);
 }
 
 /**
@@ -323,7 +372,7 @@ export function flushPendingListings(
         units: [],
         requestsMade: state.requestsMade,
         checkpoint: {
-          source: "trendyol",
+          source: state.source ?? "trendyol",
           pages: state.processedCaptures.size,
           products: state.sentProducts.size,
         },

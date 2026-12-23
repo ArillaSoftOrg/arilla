@@ -16,6 +16,7 @@ import {
   bonusAccount,
   bonusLedger,
   chatAttachment,
+  chatExplanationFeedback,
   chatMessage,
   chatResultFeedback,
   click,
@@ -39,7 +40,7 @@ import {
   userConsent,
   userSizeProfile,
 } from "@arilla/db";
-import { asc, desc, eq } from "drizzle-orm";
+import { asc, desc, eq, sql } from "drizzle-orm";
 
 export class UserNotFoundError extends Error {
   constructor() {
@@ -68,6 +69,8 @@ export interface UserDataExport {
     createdAt: Date;
   }>;
   history: Array<{ productId: number; productTitle: string; viewedAt: Date }>;
+  /** Kütüphane (karar 0217): aramalarda öne çıkan ürünler; yalnız ürün ilişkisi. */
+  library: Array<{ productId: number; productTitle: string; addedAt: Date; lastSurfacedAt: Date }>;
   sizeProfile: Array<{ categoryPath: string; sizeNorm: string }>;
   /** `source`/`textVersion` 0037 öncesi satırlarda `null` ("sürümsüz kayıt"); kayıt yine geçerlidir. */
   consents: Array<{
@@ -191,6 +194,14 @@ export interface UserDataExport {
       attachmentId?: string;
       /** Karar 0079: kullanıcının bu yanıta verdiği oy; yalnızca oy varsa bulunur. */
       feedback?: {
+        helpful: boolean;
+        reasons: string[];
+        comment: string | null;
+        createdAt: Date;
+        updatedAt: Date;
+      };
+      /** Karar 0202: degerlendirme metnine verilen ayri oy; yalnizca oy varsa bulunur. */
+      explanationFeedback?: {
         helpful: boolean;
         reasons: string[];
         comment: string | null;
@@ -432,6 +443,28 @@ export async function exportUserData(db: Database, userId: number): Promise<User
       .orderBy(desc(referral.createdAt)),
   ]);
 
+  // Karar 0217: Kütüphane yalnız kullanıcı-ürün ilişkisidir (sorgu metni saklanmaz).
+  const libraryRows = (
+    await db.execute(sql`
+      SELECT li.product_id, p.title, li.first_added_at, li.last_surfaced_at
+        FROM library_item li JOIN product p ON p.id = li.product_id
+       WHERE li.user_id = ${userId}
+       ORDER BY li.last_surfaced_at DESC, li.product_id DESC`)
+  ).rows.map((row) => {
+    const r = row as {
+      product_id: string | number;
+      title: string;
+      first_added_at: Date | string;
+      last_surfaced_at: Date | string;
+    };
+    return {
+      productId: Number(r.product_id),
+      productTitle: r.title,
+      addedAt: new Date(r.first_added_at),
+      lastSurfacedAt: new Date(r.last_surfaced_at),
+    };
+  });
+
   return {
     profile: {
       publicId: user.publicId,
@@ -444,6 +477,7 @@ export async function exportUserData(db: Database, userId: number): Promise<User
     savedItems: savedRows,
     alerts: alertRows,
     history: historyRows,
+    library: libraryRows,
     sizeProfile: sizeRows,
     consents: consentRows,
     authHistory: authRows,
@@ -515,6 +549,24 @@ async function exportConversations(
           ).map((vote) => [vote.messageId, vote]),
         )
       : new Map<number, typeof chatResultFeedback.$inferSelect>();
+    // Karar 0202: ikinci oy tablosu; migration 0116 yoksa (kod once dagitildiysa) bos.
+    const explanationVotes = withFeedback
+      ? new Map(
+          (
+            await db
+              .select()
+              .from(chatExplanationFeedback)
+              .where(eq(chatExplanationFeedback.conversationId, chat.id))
+              .catch((error: unknown) => {
+                const code =
+                  (error as { cause?: { code?: string } } | null)?.cause?.code ??
+                  (error as { code?: string } | null)?.code;
+                if (code === "42P01") return [];
+                throw error;
+              })
+          ).map((vote) => [vote.messageId, vote]),
+        )
+      : new Map<number, typeof chatExplanationFeedback.$inferSelect>();
     const attachments = await exportAttachments(db, chat.id, rows);
     out.push({
       publicId: chat.id,
@@ -537,6 +589,17 @@ async function exportConversations(
                 comment: votes.get(m.id)?.comment ?? null,
                 createdAt: votes.get(m.id)?.createdAt as Date,
                 updatedAt: votes.get(m.id)?.updatedAt as Date,
+              },
+            }
+          : {}),
+        ...(explanationVotes.has(m.id)
+          ? {
+              explanationFeedback: {
+                helpful: explanationVotes.get(m.id)?.helpful ?? false,
+                reasons: explanationVotes.get(m.id)?.reasons ?? [],
+                comment: explanationVotes.get(m.id)?.comment ?? null,
+                createdAt: explanationVotes.get(m.id)?.createdAt as Date,
+                updatedAt: explanationVotes.get(m.id)?.updatedAt as Date,
               },
             }
           : {}),

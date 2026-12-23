@@ -419,7 +419,13 @@ describe("getLlmClient", () => {
 describe("HTTP denemesi muhasebesi (onCall)", () => {
   function collect() {
     const calls: unknown[] = [];
-    return { calls, onCall: (call: unknown) => calls.push(call) };
+    // Karar 0244: her denemenin suresi olculur; zamana bagli oldugu icin ayri dogrulanir.
+    const onCall = (call: { latencyMs?: number }) => {
+      const { latencyMs, ...rest } = call;
+      expect(latencyMs).toBeGreaterThanOrEqual(0);
+      calls.push(rest);
+    };
+    return { calls, onCall };
   }
 
   it("her deneme icin tam bir kayit; basarili denemede kullanim", async () => {

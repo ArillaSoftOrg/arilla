@@ -104,7 +104,8 @@ export function semanticIndexVersion(env: Env = process.env): string {
 }
 
 /** Sunumda aday sorgusunun ust siniri (istek yolunda; golgeden kisa). */
-export const SEMANTIC_SERVING_SQL_TIMEOUT_MS = 400;
+// Karar 0226: 400 ms'de KNN neredeyse her sorguda 57014 ile dusuyordu (29 Kas olcumu).
+export const SEMANTIC_SERVING_SQL_TIMEOUT_MS = 2_000;
 
 /** Sunumda varsayilan KNN penceresi (secici ef_search vermezse). */
 export const SEMANTIC_SERVING_KNN_LIMIT = 150;

@@ -1,0 +1,746 @@
+/*
+ * /trendler editoryal kesif alani (karar 0316). Dergi estetigi: sade, gorsel agirlikli; kart
+ * cercevesi/golgesi yok. Renkler yalniz tema belirteclerinden (acik/koyu ayni kurallar).
+ * Detay sayfasi ve ana sayfa bu modulu kullanmaz (trendler.module.css / TrendCollectionCard).
+ */
+.page {
+  display: grid;
+  gap: var(--space-12);
+  padding-block-end: var(--space-12);
+}
+
+/* Baslik + sekmeler: aradaki bosluk sayfa ritminden ~%30 dar (karar 0316 revizyonu). */
+.top {
+  display: grid;
+  gap: var(--space-10);
+}
+
+/* --- Baslik --- */
+.intro {
+  display: grid;
+  gap: var(--space-3);
+  padding-block-start: var(--space-10);
+}
+
+.pageTitle {
+  margin: 0;
+  color: var(--ink);
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: clamp(2.75rem, 2rem + 3vw, 4.5rem);
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+.pageDescription {
+  max-width: 56ch;
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: var(--text-body);
+  line-height: var(--line-height-body);
+}
+
+/* --- Sekmeler: minimal, secili sekmede lime alt cizgi + kalin yazi + murekkep rengi --- */
+.tabsRoot {
+  display: grid;
+  /* Sekme satiri asla sayfayi genisletmez; tasan sekmeler satir icinde kayar. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8);
+}
+
+/* Sekme satiri + sonda "Tüm koleksiyonlar" baglantisi; alt cizgi satirin tamaminda. */
+.tabBar {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-6);
+  border-block-end: var(--border-width) solid var(--line);
+}
+
+.tabList {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: var(--space-4);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  /* Sekme yatay ic boslugu odak halkasina yer acar; ilk sekme metni baslikla hizali kalir.
+     Ust/alt pay: kaydirilan satirda halka kirpilmaz. */
+  margin-inline-start: calc(-1 * var(--space-2));
+  padding: var(--space-1) var(--space-2) 0;
+}
+
+/* Kaydirma ipucu: yalniz tasma olan yonde kenar solar (renk degil seffaflik; iki temada da calisir). */
+.tabList[data-fade="end"] {
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--space-8)), transparent);
+}
+
+.tabList[data-fade="start"] {
+  mask-image: linear-gradient(to left, #000 calc(100% - var(--space-8)), transparent);
+}
+
+.tabList[data-fade="both"] {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--space-8),
+    #000 calc(100% - var(--space-8)),
+    transparent
+  );
+}
+
+.tabList::-webkit-scrollbar {
+  display: none;
+}
+
+.tab {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  min-height: var(--size-touch-target);
+  justify-content: center;
+  padding: var(--space-2) var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink-secondary);
+  font: inherit;
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-regular);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* Kalin yazi genisligi onceden ayrilir: secim degisince sekmeler kaymaz. */
+.tab::before {
+  content: attr(data-label);
+  height: 0;
+  overflow: hidden;
+  font-weight: var(--font-weight-semibold);
+  visibility: hidden;
+}
+
+.tab::after {
+  content: "";
+  position: absolute;
+  inset-inline: var(--space-2);
+  inset-block-end: calc(-1 * var(--border-width));
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background: transparent;
+}
+
+.tab:hover {
+  color: var(--ink);
+}
+
+.tab[aria-selected="true"] {
+  color: var(--ink);
+  font-weight: var(--font-weight-semibold);
+}
+
+.tab[aria-selected="true"]::after {
+  background: var(--brand);
+}
+
+/* Klavye odagi: ince, yuvarlak, metni sarmalayan halka + hafif zemin (fare tiklamasinda yok).
+   Alt cizgiyle cakismaz; renk `--focus-ring-color` (iki temada yeterli kontrast). */
+.tab:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: calc(-1 * var(--focus-ring-width));
+  background: var(--surface);
+}
+
+/* Belirgin erisim: sekme satirinin sonunda tum koleksiyonlar. */
+.allLink {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--size-touch-target);
+  padding-block-end: var(--space-1);
+  color: var(--ink);
+  font-size: var(--text-small);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.allLinkCount {
+  display: inline-grid;
+  min-width: 1.75em;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--brand);
+  color: var(--on-brand);
+  font-size: var(--text-meta);
+  line-height: 1.6;
+  place-items: center;
+}
+
+.allLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.allLink:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+  border-radius: var(--radius-sm);
+}
+
+.panelBody {
+  display: grid;
+  gap: var(--space-12);
+}
+
+/* --- Ortak kart parcalari --- */
+.cardLink {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Kartin tamami tek baglantiyla tiklanir (gorunmez genisletme); odak halkasi kartin cevresinde. */
+.cardLink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: var(--radius-lg);
+}
+
+.cardLink:focus-visible {
+  outline: none;
+}
+
+.cardLink:focus-visible::after {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--text-meta);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.02em;
+}
+
+.cover,
+.coverPlaceholder,
+.collage {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.coverImage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* Özel kapağın odak noktası (karar 0318); tanımsızsa merkez (eski davranış). */
+  object-position: var(--cover-focal, 50% 50%);
+}
+
+.cover[data-kind="product"] .coverImage {
+  padding: 8%;
+  object-fit: contain;
+}
+
+/* Urun kolaji: 4 urun 2x2; 3 urun bir buyuk + iki kucuk. Urun fotograflari beyaz zeminlidir;
+   `multiply` beyazi karo zeminine eritir (koyu tema: asagidaki ortak acik yuzey). */
+.collage {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  background: var(--surface-raised);
+}
+
+.collage[data-tiles="3"] .collageTile:first-child {
+  grid-row: span 2;
+}
+
+.collageTile {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.collagePlaceholder {
+  width: 100%;
+  height: 100%;
+  background: var(--surface);
+}
+
+/* Koyu tema: urun fotograflari beyaz zeminlidir. Kolaj, koyu kutular yerine ortak acik bir
+   "fotograf yuzeyi" uzerinde durur (iki temada da acik kalan `--feature-ink*` belirtecleri; parlamasin
+   diye hafif kisilir). `multiply` iki temada da fotografin beyazini bu yuzeye eritir: karolar
+   birbirinden kopuk beyaz kutular gibi gorunmez. */
+:global(:root[data-theme="dark"]) .collage {
+  background: var(--feature-ink-muted);
+  filter: brightness(0.9);
+}
+
+:global(:root[data-theme="dark"]) .collageTile,
+:global(:root[data-theme="dark"]) .collagePlaceholder {
+  background: var(--feature-ink);
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme="light"])) .collage {
+    background: var(--feature-ink-muted);
+    filter: brightness(0.9);
+  }
+
+  :global(:root:not([data-theme="light"])) .collageTile,
+  :global(:root:not([data-theme="light"])) .collagePlaceholder {
+    background: var(--feature-ink);
+  }
+}
+
+.collageImage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* Ince pay: fotograf hucreyi doldurur ama kirpilmaz/oransiz buyumez (`contain`). */
+  padding: 4%;
+  /* Paylasilan gorselin kendi zemini kapatilir: `multiply` yalniz fotografin beyazini karoya eritir. */
+  background: transparent;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .coverImage,
+  .collage {
+    transition: transform var(--duration-base) var(--ease-standard);
+  }
+
+  .feature:hover .coverImage,
+  .plain:hover .coverImage,
+  .compact:hover .coverImage,
+  .feature:hover .collage,
+  .plain:hover .collage,
+  .compact:hover .collage {
+    transform: scale(1.02);
+  }
+}
+
+/* --- Buyuk yatay one cikan kart --- */
+.feature {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: center;
+  gap: var(--space-10);
+}
+
+/* Masaustu/tablet: gorsel yuksekligi 320-380 px; ilk ekrani tek koleksiyon kaplamaz. */
+.featureMedia {
+  height: clamp(20rem, 26vw, 23.75rem);
+  min-width: 0;
+}
+
+.featureBody {
+  display: grid;
+  gap: var(--space-3);
+  align-content: center;
+}
+
+.featureTitle {
+  margin: 0;
+  color: var(--ink);
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: clamp(2rem, 1.4rem + 2vw, 3.25rem);
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.featureDescription {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: var(--text-body-lg);
+  line-height: var(--line-height-body);
+}
+
+.featureMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+  margin: var(--space-2) 0 0;
+  color: var(--ink-muted);
+  font-size: var(--text-small);
+}
+
+.featureCta {
+  color: var(--ink);
+  font-weight: var(--font-weight-semibold);
+}
+
+.arrow {
+  display: inline-block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .arrow {
+    transition: transform var(--duration-fast) var(--ease-standard);
+  }
+
+  .feature:hover .arrow {
+    transform: translateX(3px);
+  }
+}
+
+/* --- Cercevesiz koleksiyon karti --- */
+.plain {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.plainMedia {
+  aspect-ratio: var(--card-ratio, 4 / 5);
+  margin-block-end: var(--space-2);
+  min-width: 0;
+}
+
+.plainTitle {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-h3);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-heading);
+  text-wrap: balance;
+}
+
+.plainDescription {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink-secondary);
+  font-size: var(--text-small);
+  line-height: var(--line-height-normal);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.plainMeta {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--text-meta);
+}
+
+/* --- Asimetrik dergi izgarasi ---
+   Satir plani `magazineLayout` (sayiya gore ikili/uclu satir; tek kart kalmaz) `data-slot` ile gelir.
+   Masaustu (>= 1024): 12 sutun; ikili satir genis (7, 7:5) + dar (5, 1:1) - iki kapak ayni yukseklik;
+   yon sirayla degisir. Uclu satir 4 + 4 + 4 (4:5). Telefon ve tablet: iki sutun; ikili satir iki
+   yarim, uclu satirin ilki tam genislik + iki yarim. */
+.magazine {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-8) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.magazineItem {
+  min-width: 0;
+  --card-ratio: 4 / 5;
+}
+
+/* Telefon ve tablet: uclu satirin ilki tam genislik, kalan ikisi yan yana (tek kart kalmaz). */
+.magazineItem[data-slot="triple"][data-row-start] {
+  grid-column: 1 / -1;
+  --card-ratio: 16 / 9;
+}
+
+@media (min-width: 640px) {
+  .magazine {
+    gap: var(--space-10) var(--space-6);
+  }
+}
+
+@media (min-width: 1024px) {
+  .magazine {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: var(--space-12) var(--space-8);
+  }
+
+  .magazineItem[data-slot="triple"],
+  .magazineItem[data-slot="triple"][data-row-start] {
+    grid-column: span 4;
+    --card-ratio: 4 / 5;
+  }
+
+  .magazineItem[data-slot="pair-wide"] {
+    grid-column: span 7;
+    --card-ratio: 7 / 5;
+  }
+
+  .magazineItem[data-slot="pair-narrow"] {
+    grid-column: span 5;
+    --card-ratio: 1 / 1;
+  }
+}
+
+/* --- Tema seritleri --- */
+.sectionHead {
+  display: grid;
+  gap: var(--space-2);
+  margin-block-end: var(--space-6);
+}
+
+.sectionTitle {
+  margin: 0;
+  color: var(--ink);
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: clamp(2rem, 1.6rem + 1.4vw, 2.75rem);
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.05;
+}
+
+.sectionDescription {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: var(--text-small);
+}
+
+.themeSection {
+  padding-block-start: var(--space-10);
+  border-block-start: var(--border-width) solid var(--line);
+}
+
+/* Telefon ve tablet 2, masaustu 4 sutun (kolay tarama; yatay kaydirma yok). */
+.themeRail {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-8) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.themeItem {
+  min-width: 0;
+  --card-ratio: 4 / 5;
+}
+
+@media (min-width: 640px) {
+  .themeRail {
+    gap: var(--space-8) var(--space-6);
+  }
+}
+
+@media (min-width: 1024px) {
+  .themeRail {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* --- Tum koleksiyonlar --- */
+.allSection {
+  padding-block-start: var(--space-8);
+  border-block-start: var(--border-width) solid var(--line);
+}
+
+.all {
+  display: grid;
+}
+
+.allSummary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--size-touch-target);
+  cursor: pointer;
+  list-style: none;
+}
+
+.allToggle {
+  margin-inline-start: auto;
+  color: var(--ink-secondary);
+  font-size: var(--text-small);
+  font-weight: var(--font-weight-semibold);
+}
+
+.all[open] .allToggle {
+  visibility: hidden;
+}
+
+.allSummary:hover .allToggle {
+  color: var(--ink);
+}
+
+.allSummary::-webkit-details-marker {
+  display: none;
+}
+
+.allSummary::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  margin-inline-end: var(--space-2);
+  border-inline-end: 2px solid var(--ink-secondary);
+  border-block-end: 2px solid var(--ink-secondary);
+  transform: translateY(-3px) rotate(45deg);
+}
+
+.all[open] .allSummary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+
+.allSummary:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+  border-radius: var(--radius-sm);
+}
+
+.allTitle {
+  display: inline;
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-h3);
+  font-weight: var(--font-weight-semibold);
+}
+
+.allCount {
+  color: var(--ink-muted);
+  font-weight: var(--font-weight-regular);
+}
+
+.allGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6) var(--space-4);
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 640px) {
+  .allGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .allGrid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.compact {
+  position: relative;
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.compactMedia {
+  aspect-ratio: 1 / 1;
+  min-width: 0;
+}
+
+.compactTitle {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-small);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-normal);
+}
+
+/* --- Telefon: one cikan kart alt alta, tam genislik --- */
+@media (max-width: 767.98px) {
+  .page {
+    gap: var(--space-10);
+  }
+
+  .top {
+    gap: var(--space-8);
+  }
+
+  .intro {
+    padding-block-start: var(--space-6);
+  }
+
+  .featureMedia {
+    height: auto;
+    aspect-ratio: 4 / 3;
+  }
+
+  .feature {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+
+  .featureDescription {
+    font-size: var(--text-body);
+  }
+
+  /* Telefon: baglanti sekmelerin ustunde kendi satirinda (sekmeler tam genislikte kayar). */
+  .tabBar {
+    flex-direction: column-reverse;
+    gap: var(--space-1);
+  }
+
+  .tabList {
+    gap: var(--space-2);
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: calc(var(--gutter) - var(--space-2));
+    scroll-padding-inline: var(--gutter);
+  }
+
+  .allLink {
+    align-self: flex-start;
+    min-height: var(--size-touch-target);
+    padding-block-end: 0;
+  }
+}
+
+/* --- Dar telefon (2 sutunlu kartlar okunur kalsin) --- */
+@media (max-width: 639.98px) {
+  .plainTitle {
+    font-size: var(--text-body);
+  }
+
+  .plainDescription {
+    font-size: var(--text-meta);
+  }
+
+  .plainMedia {
+    margin-block-end: var(--space-1);
+  }
+
+  /* Dar ekranda yalniz ok kalir; baslik tek satir. */
+  .allToggle {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .allTitle {
+    white-space: nowrap;
+  }
+
+  .allSummary::after {
+    margin-inline-start: auto;
+  }
+}

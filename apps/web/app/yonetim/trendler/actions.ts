@@ -1,21 +1,30 @@
 "use server";
 
 import {
+  clearTrendCover,
   createTrend,
+  createTrendTerm,
   moveTrend,
+  renameTrendTerm,
+  reorderTrendTerms,
+  saveTrendEditor,
   searchTrendProducts,
+  setTrendCoverSettings,
   setTrendCuration,
   setTrendFeatured,
   setTrendProducts,
   setTrendStatus,
+  setTrendTermDescription,
+  setTrendTermPriority,
+  setTrendTermVisibility,
   type TrendProductsResult,
   TrendValidationError,
-  updateTrendDetails,
 } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
 import { revalidatePath } from "next/cache";
 import { requireCapability, requireFreshCapability } from "../../lib/dal.ts";
 import { type TrendProductCardView, toCardView } from "./card-view.ts";
+import type { ClassificationValue } from "./classification-ui.ts";
 
 /**
  * `/yonetim/trendler` (karar 0086). İnce istemci: yetki (ikinci kez), doğrulama,
@@ -127,6 +136,7 @@ function trendChanged(trendId: number, slug?: string) {
 export async function createTrendAction(input: {
   slug: string;
   details: Record<string, unknown>;
+  classification: ClassificationValue;
   curation: string;
   featured: boolean;
   reason: string;
@@ -137,6 +147,7 @@ export async function createTrendAction(input: {
     const result = await createTrend(getDatabase(), actor, {
       slug: input?.slug,
       details: input?.details,
+      classification: input?.classification,
       curation: input?.curation,
       featured: input?.featured,
       reason: input?.reason,
@@ -154,22 +165,41 @@ export async function createTrendAction(input: {
   }
 }
 
-export async function updateTrendDetailsAction(input: {
+/**
+ * Ayrıntılar + kategori/tema sınıflandırması TEK işlemde (karar 0317). Eski `category` kolonu
+ * istemciden alınmaz; ilişkilerden türetilir. Eski yalnız-ayrıntı eylemi kaldırıldı: kategori
+ * kolonunu doğrudan yazan bir kapı kalmasın.
+ */
+export async function saveTrendEditorAction(input: {
   trendId: number;
-  expected: Record<string, unknown>;
-  next: Record<string, unknown>;
+  expectedDetails: Record<string, unknown>;
+  nextDetails: Record<string, unknown>;
+  expectedClassification: ClassificationValue;
+  nextClassification: ClassificationValue;
   reason: string;
 }): Promise<TrendActionResult> {
   const { actor, fresh, reauthHref } = await requireFreshCapability("trends.manage");
   if (!fresh) return { ok: false, message: STALE, reauthHref };
   try {
-    const result = await updateTrendDetails(getDatabase(), actor, {
+    const result = await saveTrendEditor(getDatabase(), actor, {
       trendId: input?.trendId,
-      expected: input?.expected,
-      next: input?.next,
+      expectedDetails: input?.expectedDetails,
+      nextDetails: input?.nextDetails,
+      expectedClassification: input?.expectedClassification,
+      nextClassification: input?.nextClassification,
       reason: input?.reason,
     });
-    if (result.status === "updated") trendChanged(input.trendId);
+    if (result.status === "invalid_terms") {
+      return {
+        ok: false,
+        message:
+          "Seçilen kategori/tema artık kullanılamıyor (silinmiş, gizlenmiş ya da türü uyumsuz). Sayfayı yenile.",
+      };
+    }
+    if (result.status === "updated") {
+      trendChanged(input.trendId);
+      return { ok: true, changed: true };
+    }
     return done(result);
   } catch (error) {
     return failure(error);
@@ -262,5 +292,256 @@ export async function searchTrendProductsAction(input: {
   } catch (error) {
     if (error instanceof TrendValidationError) return { ok: false, message: error.message };
     throw error;
+  }
+}
+
+// --- Kategori/tema terimleri (karar 0317) ---------------------------------------------------------
+
+type TermResult = { status: string; termId?: number };
+
+function termDone(result: TermResult): TrendActionResult {
+  switch (result.status) {
+    case "created":
+    case "updated":
+      revalidatePath("/yonetim/trendler", "layout");
+      return { ok: true, changed: true };
+    case "unchanged":
+      return { ok: true, changed: false };
+    case "not_found":
+      return { ok: false, message: "Terim bulunamadı." };
+    case "slug_taken":
+      return {
+        ok: false,
+        message: "Bu slug başka bir terimde kullanılıyor (kategori ve temalar ortak).",
+      };
+    case "invalid_set":
+      return { ok: false, message: "Sıra listesi türdeki tüm terimleri içermeli. Sayfayı yenile." };
+    default:
+      return { ok: false, message: "Terim bu arada değişti. Sayfayı yenileyip tekrar dene." };
+  }
+}
+
+export async function createTrendTermAction(input: {
+  kind: string;
+  slug: string;
+  label: string;
+  description?: string;
+  reason: string;
+}): Promise<TrendActionResult> {
+  const { actor, fresh, reauthHref } = await requireFreshCapability("trends.manage");
+  if (!fresh) return { ok: false, message: STALE, reauthHref };
+  try {
+    return termDone(
+      await createTrendTerm(getDatabase(), actor, {
+        kind: input?.kind,
+        slug: input?.slug,
+        label: input?.label,
+        description: input?.description,
+        reason: input?.reason,
+      }),
+    );
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function renameTrendTermAction(input: {
+  termId: number;
+  expectedLabel: string;
+  label: string;
+  reason: string;
+}): Promise<TrendActionResult> {
+  const { actor, fresh, reauthHref } = await requireFreshCapability("trends.manage");
+  if (!fresh) return { ok: false, message: STALE, reauthHref };
+  try {
+    return termDone(
+      await renameTrendTerm(getDatabase(), actor, {
+        termId: input?.termId,
+        expectedLabel: input?.expectedLabel,
+        label: input?.label,
+        reason: input?.reason,
+      }),
+    );
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function setTrendTermVisibilityAction(input: {
+  termId: number;
+  expectedVisible: boolean;
+  visible: boolean;
+  reason: string;
+}): Promise<TrendActionResult> {
+  const { actor, fresh, reauthHref } = await requireFreshCapability("trends.manage");
+  if (!fresh) return { ok: false, message: STALE, reauthHref };
+  try {
+    return termDone(
+      await setTrendTermVisibility(getDatabase(), actor, {
+        termId: input?.termId,
+        expectedVisible: input?.expectedVisible,
+        visible: input?.visible,
+        reason: input?.reason,
+      }),
+    );
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function setTrendTermDescriptionAction(input: {
+  termId: number;
+  expectedDescription: string | null;
+  description: string;
+  reason: string;
+}): Promise<TrendActionResult> {
+  const { actor, fresh, reauthHref } = await requireFreshCapability("trends.manage");
+  if (!fresh) return { ok: false, message: STALE, reauthHref };
+  try {
+    return termDone(
+      await setTrendTermDescription(getDatabase(), actor, {
+        termId: input?.termId,
+        expectedDescription: input?.expectedDescription,
+        description: input?.description,
+        reason: input?.reason,
+      }),
+    );
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function setTrendTermPriorityAction(input: {
+  termId: number;
+  expectedRank: number;
+  rank: number;
+  reason: string;
+}): Promise<TrendActionResult> {
+  const { actor, fresh, reauthHref } = await requireFreshCapability("trends.manage");
+  if (!fresh) return { ok: false, message: STALE, reauthHref };
+  try {
+    return termDone(
+      await setTrendTermPriority(getDatabase(), actor, {
+        termId: input?.termId,
+        expectedRank: input?.expectedRank,
+        rank: input?.rank,
+        reason: input?.reason,
+      }),
+    );
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function reorderTrendTermsAction(input: {
+  kind: string;
+  orderedIds: number[];
+  expectedIds: number[];
+  reason: string;
+}): Promise<TrendActionResult> {
+  const { actor, fresh, reauthHref } = await requireFreshCapability("trends.manage");
+  if (!fresh) return { ok: false, message: STALE, reauthHref };
+  try {
+    return termDone(
+      await reorderTrendTerms(getDatabase(), actor, {
+        kind: input?.kind,
+        orderedIds: input?.orderedIds,
+        expectedIds: input?.expectedIds,
+        reason: input?.reason,
+      }),
+    );
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+// --- Editoryal kapak (karar 0318) ----------------------------------------------------------
+// Dosya yükleme `POST /api/yonetim/trendler/[id]/kapak` (multipart, ilerleme için); odak/kaynak
+// kaydı ve kaldırma server action'larıdır. `expected` formun açıldığı andaki kapak durumudur.
+
+export interface CoverExpected {
+  heroImageUrl: string | null;
+  heroMediaKey: string | null;
+}
+export interface CoverProvenanceInput {
+  kind: string;
+  note: string;
+  licenseRef: string;
+  aiProvider: string;
+  aiModel: string;
+}
+
+function coverChanged(trendId: number) {
+  revalidatePath("/yonetim/trendler");
+  revalidatePath(`/yonetim/trendler/${trendId}`);
+  revalidatePath("/trendler", "layout");
+}
+
+const COVER_CONFLICT =
+  "Kapak bu arada değişti (başka bir sekme ya da yönetici). Sayfayı yenileyip tekrar dene.";
+
+export async function setTrendCoverSettingsAction(input: {
+  trendId: number;
+  expected: CoverExpected;
+  focal?: { x: number; y: number } | null;
+  provenance?: CoverProvenanceInput;
+  reason: string;
+}): Promise<TrendActionResult> {
+  const { actor, fresh, reauthHref } = await requireFreshCapability("trends.manage");
+  if (!fresh) return { ok: false, message: STALE, reauthHref };
+  try {
+    const result = await setTrendCoverSettings(getDatabase(), actor, {
+      trendId: input?.trendId,
+      expected: input?.expected,
+      ...(input?.focal !== undefined
+        ? { focalX: input.focal?.x ?? null, focalY: input.focal?.y ?? null }
+        : {}),
+      ...(input?.provenance !== undefined ? { provenance: input.provenance } : {}),
+      reason: input?.reason,
+    });
+    switch (result.status) {
+      case "updated":
+        coverChanged(input.trendId);
+        return { ok: true, changed: true };
+      case "unchanged":
+        return { ok: true, changed: false };
+      case "not_found":
+        return { ok: false, message: "Trend bulunamadı." };
+      case "no_cover":
+        return { ok: false, message: "Önce bir kapak görseli yükle." };
+      case "conflict":
+        return { ok: false, message: COVER_CONFLICT };
+    }
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function clearTrendCoverAction(input: {
+  trendId: number;
+  expected: CoverExpected;
+  reason: string;
+}): Promise<TrendActionResult> {
+  const { actor, fresh, reauthHref } = await requireFreshCapability("trends.manage");
+  if (!fresh) return { ok: false, message: STALE, reauthHref };
+  try {
+    const result = await clearTrendCover(getDatabase(), actor, {
+      trendId: input?.trendId,
+      expected: input?.expected,
+      reason: input?.reason,
+    });
+    switch (result.status) {
+      case "cleared":
+        coverChanged(input.trendId);
+        return { ok: true, changed: true };
+      case "unchanged":
+        return { ok: true, changed: false };
+      case "not_found":
+        return { ok: false, message: "Trend bulunamadı." };
+      case "conflict":
+        return { ok: false, message: COVER_CONFLICT };
+    }
+  } catch (error) {
+    return failure(error);
   }
 }

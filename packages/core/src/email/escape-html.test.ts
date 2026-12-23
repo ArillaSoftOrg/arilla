@@ -35,5 +35,38 @@ describe("email bodies", () => {
     const mail = buildLoginEmail(`https://arilla.example/giris/dogrula?token=a"b`);
     expect(mail.html).toContain('href="https://arilla.example/giris/dogrula?token=a&quot;b"');
     expect(mail.subject).toBe("Giriş bağlantın");
+    expect(mail.text).toContain("15 dakika");
+  });
+
+  it("login e-postası gerçek token süresini yazar", () => {
+    expect(buildLoginEmail("https://arilla.example/x", 30).text).toContain("30 dakika");
+    expect(buildLoginEmail("https://arilla.example/x", Number.NaN).text).toContain("15 dakika");
+  });
+
+  it("alarm e-postası yasaklı kelime taşımaz, uzun ürün adını konuda kısaltır", () => {
+    const title = "Çok uzun ürün adı ".repeat(10).trim();
+    const mail = buildAlertEmail(
+      { kind: "price_drop", productTitle: title, productUrl: "https://arilla.example/urun/a" },
+      "https://arilla.example/alarmlar",
+    );
+    expect(mail.subject.endsWith("… fiyatı düştü")).toBe(true);
+    expect(mail.subject.length).toBeLessThan(80);
+    expect(mail.text).toContain(title);
+    expect(mail.text).toContain("https://arilla.example/alarmlar");
+    for (const banned of ["ucuz", "satın al", "dupe"]) {
+      expect(mail.html.toLocaleLowerCase("tr-TR")).not.toContain(banned);
+      expect(mail.subject.toLocaleLowerCase("tr-TR")).not.toContain(banned);
+    }
+  });
+
+  it("beden stok alarmı bedeni gösterir", () => {
+    const mail = buildAlertEmail({
+      kind: "size_restock",
+      productTitle: "Tişört",
+      productUrl: "https://arilla.example/urun/t",
+      sizeNorm: "M",
+    });
+    expect(mail.subject).toBe("Tişört yeniden stokta");
+    expect(mail.text).toContain("Beden: M");
   });
 });

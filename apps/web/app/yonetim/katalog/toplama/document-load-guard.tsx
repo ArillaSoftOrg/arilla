@@ -11,7 +11,7 @@ import { needsReloadForCollection } from "./document-load.ts";
 export function DocumentLoadGuard() {
   useEffect(() => {
     const [nav] = performance.getEntriesByType("navigation");
-    if (needsReloadForCollection(nav?.name)) window.location.reload();
+    if (needsReloadForCollection(nav?.name, window.location.pathname)) window.location.reload();
   }, []);
   return null;
 }

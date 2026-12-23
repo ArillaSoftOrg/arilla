@@ -60,7 +60,7 @@ export async function requestLoginLink(
   const loginUrl = buildLoginUrl(appUrl, rawToken, input.next);
 
   try {
-    await sendLoginEmail({ email: input.email, loginUrl });
+    await sendLoginEmail({ email: input.email, loginUrl, ttlMinutes });
   } catch (error) {
     // Gonderilemeyen baglanti icin e-posta hakki geri verilir; tekrar deneme
     // "az once gonderdik" yanitiyla karsilasmaz (sessiz basari yok).

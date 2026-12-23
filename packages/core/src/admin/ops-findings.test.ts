@@ -175,7 +175,7 @@ describe("jobRunFindings", () => {
     const out = jobRunFindings(ok(summary), NOW);
     expect(severities(out)).toEqual({
       "jobs.resolve.overdue": "warning",
-      "jobs.price_verify.overdue": "warning",
+      // price_verify zamanlayıcısı duraklatıldı (karar 0223): gecikme uyarısı üretmez.
       "jobs.discovery_slots.overdue": "warning",
       "jobs.no_record": "info",
     });
@@ -324,7 +324,38 @@ describe("boru hattı: iş sonucu (karar 0174)", () => {
       lastAt: ago(48 * HOUR),
       lastProducedAt: ago(48 * HOUR),
     });
+    // Kenar aşamasında embedding hiç yokken arıza değil, girdi bekleniyor: bilgi düzeyi.
     const found = pipelineFindings(edges ? [edges] : [], NOW)[0];
+    expect(found?.severity).toBe("info");
+    expect(found?.title).toContain("girdi bekliyor");
+    expect(found?.meaning).toContain("karar 0177");
+  });
+
+  it("kenar aşaması: blocked_upstream'e başka neden eşlik ederse uyarı kalır", () => {
+    const view = {
+      stage: "edges" as const,
+      state: "warning" as const,
+      lastAt: ago(48 * HOUR),
+      reasons: ["job_stuck", "job_blocked_upstream"],
+      source: "job_run" as const,
+      lastOutcome: "blocked_upstream" as const,
+      lastProducedAt: null,
+    };
+    const found = pipelineFindings([view], NOW)[0];
+    expect(found?.severity).toBe("warning");
+  });
+
+  it("kenar dışı aşamada blocked_upstream uyarı kalır", () => {
+    const view = {
+      stage: "prices" as const,
+      state: "warning" as const,
+      lastAt: ago(48 * HOUR),
+      reasons: ["job_blocked_upstream"],
+      source: "job_run" as const,
+      lastOutcome: "blocked_upstream" as const,
+      lastProducedAt: null,
+    };
+    const found = pipelineFindings([view], NOW)[0];
     expect(found?.severity).toBe("warning");
     expect(found?.meaning).toContain("önceki aşamanın çıktısı eksik");
   });

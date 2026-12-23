@@ -43,10 +43,13 @@ export function TrendThumbnails({
   products,
   visibleCount,
   moreText,
+  stacked = false,
 }: {
   products: readonly TrendThumbnailProduct[];
   visibleCount: number;
   moreText?: string;
+  /** Dairesel, hafif örtüşen önizlemeler (editoryal kart, karar 0263). */
+  stacked?: boolean;
 }) {
   const [broken, setBroken] = useState<ReadonlySet<string>>(() => new Set());
   const shown = products.filter((product) => !broken.has(product.id)).slice(0, visibleCount);
@@ -54,7 +57,7 @@ export function TrendThumbnails({
 
   return (
     // biome-ignore lint/a11y/noRedundantRoles: list-style:none WebKit'te liste rolunu dusurur.
-    <ul role="list" className={styles.productList}>
+    <ul role="list" className={`${styles.productList} ${stacked ? styles.stacked : ""}`}>
       {shown.map((product) => (
         <Thumb
           key={product.id}

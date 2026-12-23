@@ -6,6 +6,7 @@
  * Kota SISTEM seviyesindedir: tetikleyici (migration 0070) kosu rezervasyonunu
  * reddeder; buradaki hesap yalnizca arayuze "ne zaman" bilgisi verir.
  */
+import { createHash } from "node:crypto";
 import {
   catalogIntakeRecord,
   collectionRun,
@@ -13,11 +14,23 @@ import {
   collectionUnit,
   collectionUsageDay,
   type Database,
+  sourceProductSnapshot,
 } from "@arilla/db";
 import { and, desc, eq, gte, lt, sql } from "drizzle-orm";
 import { recordAdminEvent } from "../admin/audit.ts";
 import { type AdminActor, assertCapability } from "../admin/capabilities.ts";
 import { applyRunPresence } from "./discovery-presence.ts";
+import {
+  parseTrendyolRich,
+  TRENDYOL_RICH_VERSION,
+  type TrendyolRich,
+} from "./extract-trendyol-rich.ts";
+import {
+  collectionSourceDef,
+  isSourceFlagEnabled,
+  type CollectionUnitKind as UnitKind,
+} from "./sources.ts";
+import { CONSISTENCY_RULE_VERSION, consistencyFlags } from "./trendyol-consistency.ts";
 import { type RecordRejection, type ValidationRules, validateIntakeRecord } from "./validate.ts";
 
 export const MAX_BATCH_RECORDS = 500;
@@ -35,7 +48,7 @@ export class CollectionError extends Error {
 }
 
 const TRIGGER_CODES =
-  /(collection_(?:source_unknown|disabled|quota_interval|quota_month|quota_daily_requests|quota_monthly_requests|quota_monthly_products|run_not_open|run_expired|run_immutable|run_closed|requests_decrease|products_decrease|bytes_decrease|observed_at_out_of_range))(?![a-z_])/;
+  /(collection_(?:source_unknown|disabled|quota_interval|quota_month|quota_week|quota_daily_requests|quota_monthly_requests|quota_monthly_products|run_not_open|run_expired|run_immutable|run_closed|requests_decrease|products_decrease|bytes_decrease|observed_at_out_of_range))(?![a-z_])/;
 
 /**
  * Postgres tetikleyici istisnalari bilinen `collection_*` kodlariyla gelir. Surucu
@@ -60,63 +73,11 @@ export function collectionErrorFrom(error: unknown): CollectionError | null {
   return found;
 }
 
-type UnitKind = "query" | "product_page" | "listing_page";
-
-interface SourceConfig {
-  rules: Omit<ValidationRules, "now" | "runStart">;
-  unitKinds: readonly UnitKind[];
-}
-
-/** Trendyol kanonik urun adresi: `https://www.trendyol.com/<marka>/<slug>-p-<contentId>`. */
-function trendyolCanonical(url: string, externalId: string): boolean {
-  try {
-    const u = new URL(url);
-    return (
-      u.hostname === "www.trendyol.com" &&
-      /^\/[^/]+\/[^/]+-p-[0-9]{1,20}$/.test(u.pathname) &&
-      u.pathname.endsWith(`-p-${externalId}`)
-    );
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Kaynak basina kurallar. Kota/izin politikasi veritabanindadir (`collection_source`,
- * tetikleyici); burasi yalniz kayit bicimi ve kapsam birimi turleridir.
- */
-const SOURCE_CONFIG: Record<string, SourceConfig> = {
-  hepsiburada: {
-    rules: { urlHost: "hepsiburada.com", imageHost: "hepsiburada.net" },
-    unitKinds: ["query"],
-  },
-  // Karar 0118: yonetici tarayicisinda acilan sayfa (eklenti), ek ag istegi yok.
-  trendyol: {
-    rules: {
-      urlHost: "trendyol.com",
-      imageHost: "dsmcdn.com",
-      externalIdPattern: /^[0-9]{1,20}$/,
-      canonicalUrl: trendyolCanonical,
-      extended: true,
-    },
-    unitKinds: ["product_page", "listing_page"],
-  },
-};
-
-/**
- * Trendyol kaynagi (karar 0118) ayrica ortam bayragi ister (varsayilan KAPALI). Veritabanindaki
- * `collection_source.enabled` da varsayilan kapalidir; ikisi birden acik olmalidir.
- */
-export function isSourceFlagEnabled(
-  source: string,
-  env: Readonly<Record<string, string | undefined>> = process.env,
-): boolean {
-  if (source !== "trendyol") return true;
-  return env.TRENDYOL_COLLECTION_ENABLED?.trim().toLowerCase() === "true";
-}
+// Kaynak basina kayit bicimi ve birim turleri tek kayittadir (`sources.ts`, karar 0230). Kota/izin
+// politikasi veritabanindadir (`collection_source`, tetikleyici).
 
 function assertSource(source: unknown): asserts source is string {
-  if (typeof source !== "string" || !(source in SOURCE_CONFIG)) {
+  if (typeof source !== "string" || !collectionSourceDef(source)) {
     throw new CollectionError("unknown_source");
   }
   if (!isSourceFlagEnabled(source)) throw new CollectionError("unknown_source");
@@ -140,6 +101,8 @@ export type QuotaBlock =
   | "open_run"
   | "interval"
   | "month"
+  /** 0119: kayan 7 gunde en fazla kosu (`max_runs_per_week`). */
+  | "week"
   | "daily_requests"
   | "monthly_requests"
   | "monthly_products";
@@ -222,6 +185,10 @@ export interface QuotaState {
   /** null = ayda kosu sayisi sinirsiz. */
   maxRunsPerMonth: number | null;
   runsThisMonth: number;
+  /** 0119: null = haftalik kosu tavani yok. */
+  maxRunsPerWeek: number | null;
+  /** Kayan son 7 gunde sayilan kosu. */
+  runsThisWeek: number;
   /** Bu istekte YENI kosu rezervasyonu yapilabilir mi (tetikleyici yine son karari verir). */
   canStart: boolean;
   /** Acik kosu var ve kota devam etmeye izin veriyor. */
@@ -323,18 +290,39 @@ export async function getCollectionStatus(
     .where(eq(collectionRun.source, source))
     .orderBy(desc(collectionRun.reservedAt))
     .limit(12);
-  // Ilk yukleme kota disi beyan edildiyse (declared_extended + not) araliga/aya sayilmaz.
-  const counted = runs.filter(
-    (r) => r.status !== "released" && !(r.kind === "initial" && policy.initialLoadExempt),
-  );
-  const anyCounted = runs.some((r) => r.status !== "released");
-  const month = (d: Date) => `${d.getUTCFullYear()}-${d.getUTCMonth()}`;
-  const runsThisMonth = counted.filter((r) => month(r.reservedAt) === month(now)).length;
-  const last = counted[0]?.reservedAt ?? null;
-  const nextAllowedAt =
+  // Sayimlar SQL'de: 0119 ile ayda yuzlerce kosu olabilir, son 12 satir yetmez. Tetikleyiciyle
+  // ayni kural: `released` sayilmaz; ilk yukleme kota disi beyan edildiyse (declared_extended +
+  // not) araliga/haftaya/aya sayilmaz.
+  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const weekStart = new Date(now.getTime() - 7 * 86_400_000);
+  const [agg] = await db
+    .select({
+      any: sql<number>`count(*)`,
+      last: sql<
+        string | null
+      >`max(${collectionRun.reservedAt}) FILTER (WHERE NOT (${collectionRun.kind} = 'initial' AND ${policy.initialLoadExempt}))`,
+      month: sql<number>`count(*) FILTER (WHERE ${collectionRun.reservedAt} >= ${monthStart.toISOString()}::timestamptz AND NOT (${collectionRun.kind} = 'initial' AND ${policy.initialLoadExempt}))`,
+      week: sql<number>`count(*) FILTER (WHERE ${collectionRun.reservedAt} > ${weekStart.toISOString()}::timestamptz AND NOT (${collectionRun.kind} = 'initial' AND ${policy.initialLoadExempt}))`,
+      weekOldest: sql<
+        string | null
+      >`min(${collectionRun.reservedAt}) FILTER (WHERE ${collectionRun.reservedAt} > ${weekStart.toISOString()}::timestamptz AND NOT (${collectionRun.kind} = 'initial' AND ${policy.initialLoadExempt}))`,
+    })
+    .from(collectionRun)
+    .where(and(eq(collectionRun.source, source), sql`${collectionRun.status} <> 'released'`));
+  const anyCounted = Number(agg?.any ?? 0) > 0;
+  const runsThisMonth = Number(agg?.month ?? 0);
+  const runsThisWeek = Number(agg?.week ?? 0);
+  const last = agg?.last ? new Date(agg.last) : null;
+  let nextAllowedAt =
     last && policy.minIntervalDays > 0
       ? new Date(last.getTime() + policy.minIntervalDays * 86_400_000)
       : null;
+  const weekFull = policy.maxRunsPerWeek !== null && runsThisWeek >= policy.maxRunsPerWeek;
+  if (weekFull && agg?.weekOldest) {
+    // Penceredeki en eski kosu 7 gunu doldurunca bir hak acilir (yaklasik; tetikleyici son soz).
+    const byWeek = new Date(new Date(agg.weekOldest).getTime() + 7 * 86_400_000);
+    if (!nextAllowedAt || byWeek > nextAllowedAt) nextAllowedAt = byWeek;
+  }
   const open = runs.find((r) => r.status === "open") ?? null;
   const usage = await usageSnapshot(db, source, now);
   const limits = {
@@ -351,6 +339,7 @@ export async function getCollectionStatus(
   let blockedBy: QuotaState["blockedBy"] = null;
   if (!policy.enabled) blockedBy = "disabled";
   else if (open) blockedBy = "open_run";
+  else if (weekFull) blockedBy = "week";
   else if (nextAllowedAt && now < nextAllowedAt) blockedBy = "interval";
   else if (policy.maxRunsPerMonth !== null && runsThisMonth >= policy.maxRunsPerMonth) {
     blockedBy = "month";
@@ -362,6 +351,8 @@ export async function getCollectionStatus(
       minIntervalDays: policy.minIntervalDays,
       maxRunsPerMonth: policy.maxRunsPerMonth,
       runsThisMonth,
+      maxRunsPerWeek: policy.maxRunsPerWeek,
+      runsThisWeek,
       canStart: blockedBy === null,
       canResume: policy.enabled && open !== null && volumeBlock === null,
       blockedBy,
@@ -508,11 +499,13 @@ export async function submitCollectionBatch(
         .where(eq(collectionSource.source, run.source));
       if (!policy?.enabled) throw new CollectionError("collection_disabled");
 
-      const config = SOURCE_CONFIG[run.source];
+      const config = collectionSourceDef(run.source);
       if (!config || !isSourceFlagEnabled(run.source)) throw new CollectionError("unknown_source");
       const rules: ValidationRules = { ...config.rules, now, runStart: run.reservedAt };
       const rejectedByCode: Partial<Record<RecordRejection, number>> = {};
       const valid = [];
+      // Karar 0286: izinli zengin urun bilgisi (yalniz Trendyol urun sayfasi); gecersizse yalniz o atilir.
+      const richByExternalId = new Map<string, TrendyolRich>();
       const seen = new Set<string>();
       let duplicatesInBatch = 0;
       for (const raw of input.records) {
@@ -527,6 +520,10 @@ export async function submitCollectionBatch(
         }
         seen.add(result.record.externalId);
         valid.push(result.record);
+        if (run.source === "trendyol" && result.record.sourcePage === "product_page") {
+          const rich = parseTrendyolRich((raw as Record<string, unknown>).rich);
+          if (rich) richByExternalId.set(result.record.externalId, rich);
+        }
       }
       const rejected = input.records.length - valid.length - duplicatesInBatch;
 
@@ -557,6 +554,7 @@ export async function submitCollectionBatch(
               groupExternalId: r.groupExternalId,
               variantExternalId: r.variantExternalId,
               basketPriceMinor: r.basketPriceMinor,
+              attributes: r.attributes,
               sourcePage: r.sourcePage,
             })),
           )
@@ -565,6 +563,21 @@ export async function submitCollectionBatch(
           })
           .returning({ id: catalogIntakeRecord.id });
         inserted = rows.length;
+
+        const snapshots = valid.flatMap((r) => {
+          const rich = richByExternalId.get(r.externalId);
+          return rich
+            ? [snapshotRow(run.id, run.source, r.externalId, r.title, r.sourceObservedAt, rich)]
+            : [];
+        });
+        if (snapshots.length > 0) {
+          await tx
+            .insert(sourceProductSnapshot)
+            .values(snapshots)
+            .onConflictDoNothing({
+              target: [sourceProductSnapshot.runId, sourceProductSnapshot.externalId],
+            });
+        }
       }
 
       for (const u of input.units) {
@@ -651,6 +664,10 @@ export interface CoverageReport {
   itemsSeen: number;
   failedUnits: number;
   blockedUnits: number;
+  /** Alan dolulugu (karar 0244): tam kategori yolu, ozellik tablosu, barkod tasiyan kayit. */
+  recordsWithCategoryPath: number;
+  recordsWithAttributes: number;
+  recordsWithGtin: number;
   /** Sayfa tavaninda kesilen (son sayfa hala yeni urun getiriyordu) sorgu sayisi. */
   queriesCappedByPageLimit: number;
   /** Ilk sayfadan sonra sayfalama yeni urun getirmeyen sorgular: sayfalama dogrulanamadi. */
@@ -687,6 +704,9 @@ export async function coverageReport(
     .select({
       total: sql<number>`count(*)::int`,
       pending: sql<number>`count(*) FILTER (WHERE merged_at IS NULL)::int`,
+      withPath: sql<number>`count(*) FILTER (WHERE position(' > ' IN ${catalogIntakeRecord.categoryRaw}) > 0)::int`,
+      withAttributes: sql<number>`count(${catalogIntakeRecord.attributes})::int`,
+      withGtin: sql<number>`count(${catalogIntakeRecord.gtin})::int`,
     })
     .from(catalogIntakeRecord)
     .where(eq(catalogIntakeRecord.runId, runId));
@@ -699,6 +719,9 @@ export async function coverageReport(
     itemsSeen: units.reduce((s, u) => s + u.itemsFound, 0),
     failedUnits: units.filter((u) => u.status === "failed").length,
     blockedUnits: units.filter((u) => u.status === "blocked").length,
+    recordsWithCategoryPath: counts?.withPath ?? 0,
+    recordsWithAttributes: counts?.withAttributes ?? 0,
+    recordsWithGtin: counts?.withGtin ?? 0,
     queriesCappedByPageLimit: capped,
     queriesPaginationUnconfirmed: unconfirmed,
     productPages: units.filter((u) => u.kind === "product_page").length,
@@ -763,4 +786,49 @@ export async function closeCollectionRun(
     throw error;
   }
   return report;
+}
+
+const sha256 = (value: string): string => createHash("sha256").update(value).digest("hex");
+
+/** Karar 0286: dogrulanmis zengin bilgiden `source_product_snapshot` satiri (celiski bayraklariyla). */
+function snapshotRow(
+  runId: number,
+  source: string,
+  externalId: string,
+  title: string,
+  observedAt: Date,
+  rich: TrendyolRich,
+) {
+  return {
+    runId,
+    source,
+    externalId,
+    observedAt,
+    extractorVersion: TRENDYOL_RICH_VERSION,
+    ruleVersion: CONSISTENCY_RULE_VERSION,
+    contentHash: sha256(JSON.stringify(rich)),
+    productCode: rich.productCode,
+    groupExternalId: rich.groupExternalId,
+    brandExternalId: rich.brandId,
+    webBrandExternalId: rich.webBrandId,
+    webBrandUrl: rich.webBrandUrl,
+    categoryExternalId: rich.categoryId,
+    categoryIdPath: rich.categoryIdPath,
+    categoryNamePath: rich.categoryNamePath,
+    webCategoryPath: rich.webCategoryPath,
+    hasHtmlContent: rich.hasHtmlContent,
+    genderId: rich.gender?.id ?? null,
+    genderLabel: rich.gender?.name ?? null,
+    webGenderId: rich.webGender?.id ?? null,
+    webGenderLabel: rich.webGender?.name ?? null,
+    slicing: rich.slicing,
+    attributes: rich.attributes as unknown as Record<string, unknown>[],
+    variants: rich.variants as unknown as Record<string, unknown>[],
+    descriptionText: rich.descriptionText,
+    descriptionHash: rich.descriptionText ? sha256(rich.descriptionText) : null,
+    consistencyFlags: consistencyFlags(title, rich.attributes) as unknown as Record<
+      string,
+      unknown
+    >[],
+  };
 }

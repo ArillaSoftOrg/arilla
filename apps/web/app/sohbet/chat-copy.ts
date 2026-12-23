@@ -11,6 +11,7 @@ export const CHAT_COPY = {
   userLabel: "Sen",
   attachedPhotoAlt: "Gönderdiğin fotoğraf",
   assistantLabel: "Asistan",
+  guidanceLabel: "Genel bilgi",
   composerLabel: "Mesajın",
   composerPlaceholder: "Ne aradığını yaz ya da bir ayrıntı ekle",
   attachLabel: "Fotoğraf ekle",
@@ -22,20 +23,45 @@ export const CHAT_COPY = {
   thinking: "Birlikte bakalım…",
   skipLabel: "Atla",
   otherLabel: "Başka bir şey…",
+  // Karar 0300: mobil netleştirme paneli, mesaj kutusu ve kopyalama.
+  panelCollapse: "Seçenekleri küçült",
+  panelExpand: "Seçenekleri göster",
+  panelGenericHeading: "Yanıtını seç",
+  composerPlaceholderShort: "Bir ayrıntı ekle…",
+  composerPlaceholderAnswer: "Veya cevabını yaz…",
+  scrollToBottom: "En alta dön",
+  copyLabel: "Yanıtı kopyala",
+  copyDone: "Kopyalandı",
+  copyFailed: "Kopyalanamadı",
   otherInputLabel: "Kendi cevabını yaz",
   otherPlaceholder: "Kısaca yaz",
   otherSubmit: "Gönder",
+  panelMultiHint: "Birden fazla seçebilirsin.",
+  panelContinue: "Devam",
+  panelOtherPlaceholder: "Başka bir cevap yaz",
   retryLabel: "Tekrar dene",
   startFailed: "Sohbet başlatılamadı.",
   backHomeLabel: "Ana sayfaya dön",
   searchDirectlyLabel: "Doğrudan ara",
   newChatLabel: "Yeni sohbet başlat",
-  usedInSearch: "Aramada kullanılanlar",
+  restoreSearch: "Bu aramaya dön",
+  restoreSearchLabel: (query: string) => `Bu aramaya dön: ${query}`,
+  restoreBusy: "Önce devam eden yanıtı bekle, sonra tekrar dene.",
+  restoreRateLimited: "Çok sık denedin. Biraz sonra tekrar dener misin?",
+  restoreFailed: "Aramaya dönemedim, tekrar dener misin?",
+  restoreFull: "Bu sohbet doldu. Yeni sohbet başlatabilirsin.",
+  actionBusy: "Önce devam eden yanıtı bekle, sonra tekrar dene.",
+  actionStale: "Sonuçlar bu arada değişti. Sayfayı yenileyip tekrar dener misin?",
+  actionFailed: "Bu tercihi şu an uygulayamadım, tekrar dener misin?",
   seeAll: "Tümünü gör",
   closeMatchesHeading: "Birebir eşleşme yok, en yakınlar",
+  incompleteTitle: "Arama süresinde tamamlanamadı.",
+  incompleteDescription:
+    "Katalog taraması bu sefer bitmedi, bu yüzden ürün olmadığını söyleyemem. Biraz sonra tekrar dene ya da aramayı başka kelimelerle yaz.",
   noResultsTitle: "Bu aramayla eşleşen ürün bulamadım.",
   noResultsInTab: "Bu sıralamada gösterecek ürün yok.",
   noResultsInTabHint: "Seçtiklerimiz sekmesinde bu aramanın sonuçları var.",
+  noResultsInTabHintV2: "Seçtiklerimiz sekmesinde bu aramanın sonuçları var.",
   noResultsDescription:
     "Aşağıya renk, marka ya da bütçeni yazarsan birlikte daraltalım; bir ayrıntıyı gevşetmeyi ya da farklı kelimelerle yazmayı da deneyebilirsin.",
   resultsUnavailable: "Sonuçlar şu anda yüklenemedi. Biraz sonra tekrar dener misin?",
@@ -43,6 +69,15 @@ export const CHAT_COPY = {
   feedbackQuestion: "Bu yardımcı oldu mu?",
   feedbackYes: "Evet, yardımcı oldu",
   feedbackNo: "Hayır, yardımcı olmadı",
+  resultsFeedbackQuestion: "Bu ürünler ihtiyacına uygun mu?",
+  explainFeedbackQuestion: "Bu değerlendirme yardımcı oldu mu?",
+  explainLike: "Beğendim",
+  explainDislike: "Beğenmedim",
+  explainReasonLabel: "Beğenmeme nedeni",
+  explainReasonInaccurate: "Yanlış bilgi",
+  explainReasonUnclear: "Anlaşılmadı",
+  explainReasonIrrelevant: "Alakasız",
+  explainReasonOther: "Diğer",
   feedbackThanks: "Teşekkürler, not aldım.",
   feedbackFailed: "Kaydedemedim, tekrar dener misin?",
   feedbackRateLimited: "Çok sık oy verdin. Biraz sonra tekrar dener misin?",
@@ -66,11 +101,70 @@ export const CHAT_COPY = {
   feedbackSubmitting: "Gönderiliyor",
   tabsLabel: "Sonuç sıralaması",
   tabSelected: "Seçtiklerimiz",
-  tabDeals: "En iyi fırsatlar",
-  tabMatches: "En iyi eşleşmeler",
+  tabDeals: "En İyi Fırsatlar",
+  tabMatches: "En İyi Eşleşmeler",
+  tabSelectedV2: "Seçtiklerimiz",
+  tabLowestPrice: "En İyi Fırsatlar",
+  tabBestMatch: "En İyi Eşleşmeler",
   tabMatchesUnavailable: "Bu arama için kullanılamıyor",
   resultsLoading: "Seçenekler yükleniyor…",
   resultsRegion: "Sonuçlar",
+  summary: (products: number) => `${products.toLocaleString("tr-TR")} ürün bulundu`,
+  newReply: "Yeni yanıt ↓",
+  priceMissing: "Fiyat bilgisi yok",
+  /** Karar 0282: rozet yalnızca veri kaynağının doğrulandığını söyler; kalite garantisi değildir. */
+  sellerVerified: "Doğrulanmış veri kaynağı",
+  sellerVerifiedHelp:
+    "Bu bilgi, doğrulanmış bir veri kaynağından geliyor. Ürün ya da satıcı kalitesi için güvence anlamına gelmez.",
+  answerProducts: "Cevabın dayandığı ürünler",
+  // Görsel karşılaştırma (karar 0268, CHAT_COMPARE_SAFE).
+  compareLabel: "Karşılaştırma",
+  compareGap: (amount: string, percent: number) =>
+    `Fiyat farkı: ${amount} (yüksek fiyata göre %${percent})`,
+  compareSamePrice: "Fiyatlar aynı",
+  compareGapUnknown: "Fiyat farkı hesaplanamadı; en az bir ürünün fiyatı yok.",
+  compareApproximate: "kurla çevrilmiş yaklaşık tutar",
+  compareStartingPrices: "başlangıç fiyatlarına göre",
+  compareGapCondition:
+    "Ürün durumları farklı olduğu için fiyat farkı hesaplanmadı; fiyatlar doğrudan kıyaslanamaz.",
+  compareUnknown: "Belirtilmemiş",
+  compareNoDistinct: "Ayırt edici değer yok",
+  compareOpen: "Ayrıntılı karşılaştır",
+  comparePartnerUnknown: (option: string) =>
+    `“${option}” ile neyi karşılaştıracağımı anlayamadım; diğer modeli de yazar mısın?`,
+  compareOptionMissing: (option: string) =>
+    `“${option}” için eşleşen ürün bulamadım, karşılaştırma yapamadım.`,
+  alternativesLabel: "Benzer seçenekler",
+  commentaryLabel: "Değerlendirme",
+  // Plan F3 (karar 0246): takip önerileri listesinin erişilebilir adı.
+  followUpsLabel: "Sonraki adımlar",
+  // Karar 0302: sonuçlar üzerindeki kanıtlı danışman değerlendirmesi.
+  analysisLabel: "Asistanın değerlendirmesi",
+  analysisPending: "Sonuçları değerlendiriyorum…",
+  analysisSlow: "Biraz uzun sürüyor, ürünlere bu sırada bakabilirsin.",
+  reasonMore: "Devamı",
+  reasonLess: "Daha az",
+  priceAtAnalysis: (price: string) => `Değerlendirme yazıldığında: ${price}`,
+  advisorPicksLabel: "Öne çıkanlar",
+  advisorNotesLabel: "Farklar ve fiyat",
+  advisorAdviceLabel: "Karar verirken",
+  advisorFollowUpsLabel: "Devam önerileri",
+  advisorOpenProduct: "Ürünü aç",
+  // Plan F5 (karar 0247): tur akışında niyet çıkarıldıktan sonraki aşama.
+  stageSearching: "Aradığını anladım, katalogda arıyorum…",
+  // Karar 0251: süreye bağlı bekleme adımları (sunucu ilerlemesi değil).
+  thinkingSteps: [{ afterMs: 10000, label: "Biraz uzun sürüyor, hâlâ üzerinde çalışıyorum…" }],
+  resultsSteps: [{ afterMs: 9000, label: "Arama biraz uzun sürüyor…" }] as {
+    afterMs: number;
+    label: string;
+  }[],
+  summaryLabel: "Sonuç özeti",
+  revealMore: (count: number) => `Tüm ${count.toLocaleString("tr-TR")} sonucu gör`,
+  revealLess: "Daha az göster",
+  compactCaption: (count: number) => `Tüm ${count.toLocaleString("tr-TR")} ürünü görüntüle`,
+  compactExpandLabel: (count: number) =>
+    `${count.toLocaleString("tr-TR")} ürünün tüm sonuçlarını görüntüle`,
+  compactCollapse: "Sonuçları küçült",
   seeAllCount: (count: number) => `Tüm ${count.toLocaleString("tr-TR")} sonucu görüntüle`,
   searchTimedOut: "Arama beklenenden uzun sürdü. Aramanı sakladım, tekrar deneyebilirsin.",
   relaxedLabel: "Aramada yaptığım değişiklikler",
@@ -78,17 +172,19 @@ export const CHAT_COPY = {
     `“${brand}” markasını hariç tutamadım, katalogda bu adla bulamadım.`,
 } as const;
 
-/** Arama kısıt gevşettiyse sessiz kalmayız (karar 0074); iç kodlar kullanıcı diline çevrilir. */
+/**
+ * Yalnız kullanıcının seçtiği bir filtre gevşediyse sessiz kalmayız (karar 0074). Sorgu işleme
+ * adımları (kelime çıkarma, kategori genişletme, yazım düzeltme, eş ad) gösterilmez.
+ */
 export function relaxationLabel(relaxation: string): string | null {
   if (relaxation === "color") return "Renk filtresini gevşettim.";
-  if (relaxation === "size") return "Beden filtresini gevşettim.";
-  if (relaxation === "category") return "Kategoriyi genişlettim.";
-  if (relaxation === "typo") return "Yazımı düzelterek aradım.";
-  if (relaxation === "alias") return "Benzer adlarla da aradım.";
-  if (relaxation.startsWith("token:")) {
-    return `“${relaxation.slice("token:".length)}” kelimesini aramadan çıkardım.`;
-  }
+  if (relaxation === "size") return "Beden/depolama filtresini gevşettim.";
   return null;
+}
+
+/** Karşılaştırma notlarından sabit kapsam cümlesini eler; ürüne özgü uyarılar kalır. */
+export function visibleCompareNotes(notes: readonly string[]): string[] {
+  return notes.filter((note) => !/^İncelenen \d+ sonuç içinde, yalnızca /.test(note));
 }
 
 export type ChatErrorKind =
@@ -141,7 +237,7 @@ export const CHAT_ERROR_COPY: Record<ChatErrorKind, ChatErrorCopy> = {
   rate_limited: {
     message:
       "Şimdilik sohbet mesajı sınırına ulaştın. Aramayı doğrudan yapabilirsin; sınırın yenilenince sohbete devam edebilirsin.",
-    retry: false,
+    retry: true,
     searchDirectly: true,
     newChat: false,
   },

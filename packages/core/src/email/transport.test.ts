@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { emailReplyTo, SmtpConfigError, smtpConfigFromEnv } from "./transport.ts";
+import { emailReplyTo, SMTP_TIMEOUTS, SmtpConfigError, smtpConfigFromEnv } from "./transport.ts";
 
 describe("smtpConfigFromEnv", () => {
   it("allows local Mailpit without auth (dev)", () => {
@@ -134,5 +134,14 @@ describe("emailReplyTo", () => {
     expect(emailReplyTo()).toBe("team@example.test");
     process.env.EMAIL_FROM = "plain@example.test";
     expect(emailReplyTo()).toBe("plain@example.test");
+  });
+});
+
+describe("SMTP_TIMEOUTS", () => {
+  it("kisa ag sinirlari: asili kalan baglanti giris istegini kilitlemez", () => {
+    expect(SMTP_TIMEOUTS.connectionTimeout).toBeLessThanOrEqual(15_000);
+    expect(SMTP_TIMEOUTS.greetingTimeout).toBeLessThanOrEqual(15_000);
+    expect(SMTP_TIMEOUTS.socketTimeout).toBeLessThanOrEqual(30_000);
+    expect(SMTP_TIMEOUTS.connectionTimeout).toBeGreaterThan(0);
   });
 });

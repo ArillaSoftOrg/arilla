@@ -54,7 +54,7 @@ describe("adminHostPolicy", () => {
       adminHostPolicy({
         ADMIN_HOST: "admin.manicepte.com",
         APP_URL: "http://manicepte.com",
-        VERCEL_ENV: "production",
+        DEPLOY_ENV: "production",
       }),
     ).toEqual(SPLIT);
   });
@@ -73,14 +73,14 @@ describe("adminHostPolicy", () => {
   });
 
   it("uretimde yerel ana makine ya da port invalid olur", () => {
-    expect(adminHostPolicy({ ADMIN_HOST: "admin.localhost", VERCEL_ENV: "production" })).toEqual({
+    expect(adminHostPolicy({ ADMIN_HOST: "admin.localhost", DEPLOY_ENV: "production" })).toEqual({
       mode: "invalid",
     });
     expect(
       adminHostPolicy({ ADMIN_HOST: "admin.manicepte.com:8443", DEPLOY_ENV: "production" }),
     ).toEqual({ mode: "invalid" });
     expect(
-      adminHostPolicy({ ADMIN_HOST: "admin.manicepte.com", VERCEL_ENV: "production" }),
+      adminHostPolicy({ ADMIN_HOST: "admin.manicepte.com", DEPLOY_ENV: "production" }),
     ).toEqual(SPLIT);
   });
 });

@@ -46,6 +46,11 @@ export type TrendCollectionCardProps = TrendCollection & {
   heroImageLoading?: "lazy" | "eager";
   /** LCP adayi olan ilk kart icin "high". */
   heroImageFetchPriority?: "high" | "low" | "auto";
+  /**
+   * `editorial` (karar 0263, ana sayfa): kapak kartı doldurur, önizlemeler dairesel ve
+   * örtüşür, ürün sayısı + fiyat önizlemelerin yanında tek satırda. Varsayılan `default` (/trendler).
+   */
+  variant?: "default" | "editorial";
 };
 
 /**
@@ -73,13 +78,15 @@ export function TrendCollectionCard({
   moreProductsLabel,
   heroImageLoading = "lazy",
   heroImageFetchPriority,
+  variant = "default",
 }: TrendCollectionCardProps) {
+  const editorial = variant === "editorial";
   const shown = Math.min(products?.length ?? 0, productsVisible ?? products?.length ?? 0);
   const extra = productCount !== undefined ? Math.max(productCount - shown, 0) : 0;
   const moreText = extra > 0 && moreProductsLabel ? moreProductsLabel(extra) : "";
 
   return (
-    <article className={styles.card}>
+    <article className={styles.card} data-variant={variant}>
       <div className={styles.frame}>
         {heroImageCandidates && heroImageCandidates.length > 0 ? (
           <FallbackImage
@@ -116,12 +123,26 @@ export function TrendCollectionCard({
           )}
         </h3>
         <p className={styles.description}>{description}</p>
-        <TrendThumbnails
-          products={products ?? []}
-          visibleCount={productsVisible ?? products?.length ?? 0}
-          moreText={moreText}
-        />
-        {startingPriceLabel ? <p className={styles.price}>{startingPriceLabel}</p> : null}
+        {editorial ? (
+          <div className={styles.footer}>
+            <TrendThumbnails
+              products={products ?? []}
+              visibleCount={productsVisible ?? products?.length ?? 0}
+              moreText={moreText}
+              stacked
+            />
+            {startingPriceLabel ? <p className={styles.price}>{startingPriceLabel}</p> : null}
+          </div>
+        ) : (
+          <>
+            <TrendThumbnails
+              products={products ?? []}
+              visibleCount={productsVisible ?? products?.length ?? 0}
+              moreText={moreText}
+            />
+            {startingPriceLabel ? <p className={styles.price}>{startingPriceLabel}</p> : null}
+          </>
+        )}
       </div>
     </article>
   );

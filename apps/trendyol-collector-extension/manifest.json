@@ -1,14 +1,15 @@
 {
   "manifest_version": 3,
-  "name": "ManiCepte Trendyol toplayici (yonetici)",
-  "version": "0.1.0",
-  "description": "Yoneticinin actigi Trendyol urun/liste sayfasindaki veriyi okur ve ManiCepte yonetim sayfasina aktarir. Ag istegi atmaz (karar 0118).",
+  "name": "ManiCepte katalog toplayici (yonetici)",
+  "version": "0.9.0",
+  "description": "Yoneticinin actigi Trendyol, n11, PttAVM, Pazarama, Gratis ya da Rossmann urun/liste sayfasindaki veriyi okur ve ManiCepte yonetim sayfasina aktarir. Ag istegi atmaz (karar 0118); zamanlanmis kosuda yonetim sayfasinin istedigi sayfalari yoneticinin tarayicisinda tek sekmede acar (karar 0221).",
   "permissions": ["storage"],
+  "background": { "service_worker": "scheduler.js" },
   "content_scripts": [
     {
       "matches": ["https://www.trendyol.com/*"],
       "js": ["capture.js"],
-      "run_at": "document_idle",
+      "run_at": "document_start",
       "exclude_matches": [
         "https://www.trendyol.com/hesabim*",
         "https://www.trendyol.com/sepet*",
@@ -22,9 +23,95 @@
       ]
     },
     {
+      "matches": ["https://www.n11.com/*"],
+      "js": ["capture.js"],
+      "run_at": "document_start",
+      "exclude_matches": [
+        "https://www.n11.com/hesabim*",
+        "https://www.n11.com/sepet*",
+        "https://www.n11.com/odeme*",
+        "https://www.n11.com/siparis*",
+        "https://www.n11.com/giris*",
+        "https://www.n11.com/uye*",
+        "https://www.n11.com/favori*",
+        "https://www.n11.com/yardim*",
+        "https://www.n11.com/destek*"
+      ]
+    },
+    {
+      "matches": ["https://www.pttavm.com/*"],
+      "js": ["capture.js"],
+      "run_at": "document_start",
+      "exclude_matches": [
+        "https://www.pttavm.com/hesabim*",
+        "https://www.pttavm.com/sepet*",
+        "https://www.pttavm.com/odeme*",
+        "https://www.pttavm.com/siparis*",
+        "https://www.pttavm.com/giris*",
+        "https://www.pttavm.com/uye*",
+        "https://www.pttavm.com/favori*",
+        "https://www.pttavm.com/yardim*",
+        "https://www.pttavm.com/destek*"
+      ]
+    },
+    {
+      "matches": ["https://www.pazarama.com/*"],
+      "js": ["capture.js"],
+      "run_at": "document_start",
+      "exclude_matches": [
+        "https://www.pazarama.com/hesabim*",
+        "https://www.pazarama.com/sepet*",
+        "https://www.pazarama.com/odeme*",
+        "https://www.pazarama.com/siparis*",
+        "https://www.pazarama.com/giris*",
+        "https://www.pazarama.com/uye*",
+        "https://www.pazarama.com/favori*",
+        "https://www.pazarama.com/yardim*",
+        "https://www.pazarama.com/destek*"
+      ]
+    },
+    {
+      "matches": ["https://www.gratis.com/*"],
+      "js": ["capture.js"],
+      "run_at": "document_start",
+      "exclude_matches": [
+        "https://www.gratis.com/hesabim*",
+        "https://www.gratis.com/sepet*",
+        "https://www.gratis.com/odeme*",
+        "https://www.gratis.com/siparis*",
+        "https://www.gratis.com/giris*",
+        "https://www.gratis.com/uye*",
+        "https://www.gratis.com/favori*",
+        "https://www.gratis.com/yardim*",
+        "https://www.gratis.com/destek*",
+        "https://www.gratis.com/cart*",
+        "https://www.gratis.com/checkout*",
+        "https://www.gratis.com/my-account*"
+      ]
+    },
+    {
+      "matches": ["https://www.rossmann.com.tr/*"],
+      "js": ["capture.js"],
+      "run_at": "document_start",
+      "exclude_matches": [
+        "https://www.rossmann.com.tr/hesabim*",
+        "https://www.rossmann.com.tr/sepet*",
+        "https://www.rossmann.com.tr/odeme*",
+        "https://www.rossmann.com.tr/siparis*",
+        "https://www.rossmann.com.tr/giris*",
+        "https://www.rossmann.com.tr/uye*",
+        "https://www.rossmann.com.tr/favori*",
+        "https://www.rossmann.com.tr/yardim*",
+        "https://www.rossmann.com.tr/destek*",
+        "https://www.rossmann.com.tr/customer*",
+        "https://www.rossmann.com.tr/checkout*",
+        "https://www.rossmann.com.tr/wishlist*"
+      ]
+    },
+    {
       "matches": [
-        "https://manicepte.com/yonetim/katalog/toplama/trendyol*",
-        "https://www.manicepte.com/yonetim/katalog/toplama/trendyol*"
+        "https://manicepte.com/yonetim/katalog/toplama*",
+        "https://www.manicepte.com/yonetim/katalog/toplama*"
       ],
       "js": ["relay.js"],
       "run_at": "document_idle"

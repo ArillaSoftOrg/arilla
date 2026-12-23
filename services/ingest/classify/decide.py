@@ -27,6 +27,7 @@ Model cagrisi YOK; belirsiz urun 'review' ile bekler (yanlis kategori yazilmaz).
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 from classify.brands import clean_source_brand, find_title_brand
@@ -38,9 +39,52 @@ from classify.taxonomy import (
     DEVICE_PATHS,
     MACHINERY_WORDS,
 )
-from classify.text import words
+from classify.text import fold, words
+from resolve.normalize import strip_accents
 
-ENDUSTRIYEL = "ev-yasam/yapi-market/endustriyel"
+#: Kaynak adi tam bir bilgisayari ("Masaüstü Bilgisayar", "All-in-One Monitor PC") soyluyorsa
+#: baslikteki donanim ozellikleri ("512GB SSD") urunu parca dalina (depolama, bilesen) indirmez;
+#: agacta masaustu dali yoktur, urun `elektronik/bilgisayar`da kalir.
+_WHOLE_COMPUTER_MARKERS = ("masaustu", "all in one")
+
+
+def _whole_computer_source(facts: "ProductFacts", src: "SourceVerdict") -> bool:
+    if src.path != "elektronik/bilgisayar" or not facts.source_raw:
+        return False
+    raw = fold(facts.source_raw)
+    return any(marker in raw for marker in _WHOLE_COMPUTER_MARKERS)
+
+
+COMPUTER_TOP = "elektronik/bilgisayar"
+_CAPACITY = re.compile(r"(?<![a-z0-9])\d+ ?(?:gb|tb)(?![a-z0-9])")
+
+
+def _spec_sheet(title: str) -> bool:
+    """Baslik iki ayri kapasite sayar (RAM + depolama: "16GB 512GB"): tam bilgisayar ozellik listesi."""
+    return len(_CAPACITY.findall(fold(title))) >= 2
+
+
+#: Dizustu ve cep telefonu kaynaklarinda urunun turunu SOYLEMEYEN baslik parcalari: paket/hediye
+#: ekleri ("+ Canta", "(Kulaklik Hediyeli)", "- ... Hediye"), "notebook" (kirtasiye defteri sanilir)
+#: ve telefon markasi "Hiking" (kamp urunu sanilir). Yalnizca baslik kanitindan cikarilir.
+_DEVICE_NOISE = {
+    "elektronik/bilgisayar/dizustu": re.compile(
+        r"\+[^+()]{0,20}?canta[a-z]*|\([^()]*hediye[^()]*\)|(?<![a-z0-9])notebook(?![a-z0-9])"
+    ),
+    "elektronik/telefon/cep-telefonu": re.compile(
+        r"\([^()]*hediye[^()]*\)| - [^()]*?hediye(?:li)?|(?<![a-z0-9])hiking(?![a-z0-9])"
+    ),
+}
+
+
+def _evidence_title(title: str, src: "SourceVerdict | None") -> str:
+    noise = _DEVICE_NOISE.get(src.path or "") if src is not None else None
+    if noise is None or src.status == "rejected":
+        return title
+    return noise.sub(" ", strip_accents(title).lower())
+
+
+ENDUSTRIYEL ="ev-yasam/yapi-market/endustriyel"
 MOTOSIKLET = "oto-bahce/motosiklet"
 TEKNE = "oto-bahce/tekne-deniz"
 
@@ -149,6 +193,18 @@ def _against_source(
         for p, c in evidence.paths.items()
         if c >= CONFLICT_MIN_CONFIDENCE and not _related(p, src.path)
     ]
+    if (
+        foreign
+        and not evidence.part
+        and _spec_sheet(title)
+        and src.path in DEVICE_PATHS
+        and is_within(src.path, COMPUTER_TOP)
+        and all(is_within(p, COMPUTER_TOP) for p in foreign)
+    ):
+        # Bilgisayar cihazi kaynaginda ("Dizüstü Bilgisayar") baslik donanim ozelligini sayar
+        # ("512GB SSD", "RTX4050"): ayni ailenin bilesen dali kanit degil, ozelliktir. Parca/aksesuar
+        # basligi (evidence.part) bu muafiyete girmez.
+        return None
     if foreign:
         # Arac parcasi kaynaginda ("Engines & Engine Parts") baslik yalniz bilesen soyluyorsa
         # (vana, pompa, sensor) ve is makinesi sozcugu yoksa urun oto parcasidir (karar 0139).
@@ -228,8 +284,8 @@ def _title_device(path: str | None, evidence: TitleEvidence) -> bool:
 def _category(facts: ProductFacts) -> Verdict:
     if facts.kept_category_path is not None:
         return facts.kept_category_path, "existing", 100, None
-    evidence = title_evidence(facts.title)
     src = facts.source
+    evidence = title_evidence(_evidence_title(facts.title, src))
     if src is not None and src.status == "rejected":
         src = None
     if src is not None and src.path is not None:
@@ -245,6 +301,7 @@ def _category(facts: ProductFacts) -> Verdict:
             and refined.path != src.path
             and is_within(refined.path, src.path)
             and not _title_device(refined.path, evidence)
+            and not _whole_computer_source(facts, src)
         )
         if confidence >= APPLY_MIN_CONFIDENCE:
             if deeper and refined.confidence >= APPLY_MIN_CONFIDENCE - 5:

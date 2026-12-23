@@ -51,7 +51,7 @@ içerir (root:0600).
    - 8 günden eski ve okunmamış → **uyarı**;
    - bekleyen ya da metadatasız döküm var → **uyarı**.
    Bu okuma **gerçek bir PostgreSQL geri yükleme kanıtı değildir** (0183'teki kapasite açığı sürüyor).
-9. **pgBackRest/R2 ve 4 haftalık PITR değişmez.**
+9. **pgBackRest/R2 değişmez.** (4 haftalık PITR, karar 0253 ile 2 haftaya indirildi.)
 
 ## Disk etkisi
 

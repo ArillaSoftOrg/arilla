@@ -261,11 +261,11 @@ describe("trend koleksiyonu yönetimi - entegrasyon (karar 0149)", () => {
   });
 
   it("ürün araması: katalog aramasıyla aynı (yalnız yayındaki), kartlarıyla", async () => {
-    const result = await searchTrendProducts(db, admin, { query: String(productIds[5]) });
+    const result = await searchTrendProducts(db, admin, { query: `Koleksiyon parfüm ${tag} 5` });
     expect(result.rows.map((r) => r.id)).toEqual([productIds[5]]);
     expect(result.rows[0]?.warnings).toContain("out_of_stock");
     expect(result.rows[0]?.showable).toBe(false);
-    const draft = await searchTrendProducts(db, admin, { query: String(productIds[6]) });
+    const draft = await searchTrendProducts(db, admin, { query: `Koleksiyon parfüm ${tag} 6` });
     expect(draft.rows).toEqual([]);
   });
 
@@ -355,7 +355,7 @@ describe("trend koleksiyonu yönetimi - entegrasyon (karar 0149)", () => {
 
   it("ayrıntı düzenleme: yalnız değişen alanlar denetime; eski form conflict; slug değişmez", async () => {
     const id = trendIds[1] as number;
-    const next = { ...details, title: "Kış koleksiyonu", activeFrom: "2026-10-01T00:00:00Z" };
+    const next = { ...details, title: "Kış koleksiyonu", activeFrom: "2026-09-30T21:00:00Z" };
     expect(
       await updateTrendDetails(db, admin, {
         trendId: id,
@@ -379,7 +379,7 @@ describe("trend koleksiyonu yönetimi - entegrasyon (karar 0149)", () => {
     expect(last).toMatchObject({
       action: "trends.update",
       before: { slug: `${tag}-oto`, title: details.title, activeFrom: null },
-      after: { title: "Kış koleksiyonu", activeFrom: "2026-10-01T00:00:00.000Z" },
+      after: { title: "Kış koleksiyonu", activeFrom: "2026-09-30T21:00:00.000Z" },
     });
     expect(Object.keys(last?.after as object).sort()).toEqual(["activeFrom", "title"]);
   });

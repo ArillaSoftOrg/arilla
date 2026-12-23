@@ -135,14 +135,17 @@ export interface TrendShareInput {
   /** Sayfanın çözdüğü kapak: trendin kendi görseli, yoksa temsilci ürünün görseli. */
   heroImageUrl: string | null;
   hasSiteUrl: boolean;
+  /** `false` = noindex (yaklasan koleksiyon, biten kampanya; karar 0319). Varsayilan: indekslenir. */
+  indexable?: boolean;
 }
 
 export function trendShareMetadata(input: TrendShareInput): Metadata {
   const path = `/trendler/${input.slug}`;
   return {
-    title: `${input.title} – Arilla`,
+    title: `${input.title} – ${SITE_BRAND}`,
     description: input.description,
     alternates: { canonical: path },
+    ...(input.indexable === false ? { robots: { index: false, follow: true } } : {}),
     ...shareCard({
       // `og:site_name` markayı zaten taşır; başlıkta tekrarlanmaz.
       title: input.title,

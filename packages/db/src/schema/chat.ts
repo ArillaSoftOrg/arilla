@@ -7,6 +7,8 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
+  smallint,
   text,
   timestamp,
   uuid,
@@ -68,6 +70,21 @@ export const chatResultFeedback = pgTable("chat_result_feedback", {
 });
 
 /**
+ * 0116 (karar 0202): degerlendirme metni icin AYRI oy; `chat_result_feedback` degismez.
+ * Mesaj basina tek satir; neden kodlari `inaccurate | unclear | irrelevant | other`.
+ */
+export const chatExplanationFeedback = pgTable("chat_explanation_feedback", {
+  messageId: bigint("message_id", { mode: "number" }).primaryKey(),
+  conversationId: uuid("conversation_id").notNull(),
+  helpful: boolean("helpful").notNull(),
+  reasons: text("reasons").array().notNull().default(sql`'{}'`),
+  comment: text("comment"),
+  modelVersion: text("model_version"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
  * 0057 (karar 0078): ilk mesaja eklenen on islenmis urun fotografi. Mesaj
  * `payload.attachmentId` ile baglanir. Sohbetle birlikte silinir; yalnizca sahibine sunulur.
  */
@@ -81,4 +98,138 @@ export const chatAttachment = pgTable("chat_attachment", {
   height: integer("height").notNull(),
   sha256: text("sha256").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type ChatTurnState =
+  | "received"
+  | "routed"
+  | "interpreting"
+  | "searching"
+  | "results_ready"
+  | "composing"
+  | "done"
+  | "failed"
+  | "cancelled"
+  | "superseded";
+
+export type ChatTurnRoute =
+  | "structured_action"
+  | "clarify_answer"
+  | "view_change"
+  | "product_question"
+  | "free_text"
+  | "link";
+
+export type ChatTurnOutcome =
+  | "ok"
+  | "partial"
+  | "no_results"
+  | "timeout"
+  | "failed"
+  | "clarify"
+  | "answered"
+  | "cancelled"
+  | "superseded";
+
+/**
+ * 0128 (karar 0233): kullanici mesaji basina tur. Her yazim `lease_epoch` kosulludur (fencing);
+ * `intent` checkpoint'tir. Mesaj metni tasimaz.
+ */
+export const chatTurn = pgTable("chat_turn", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  conversationId: uuid("conversation_id").notNull(),
+  userMessageSeq: integer("user_message_seq").notNull(),
+  state: text("state").$type<ChatTurnState>().notNull().default("received"),
+  route: text("route").$type<ChatTurnRoute>(),
+  leaseOwner: text("lease_owner"),
+  leaseEpoch: bigint("lease_epoch", { mode: "number" }).notNull().default(0),
+  leaseUntil: timestamp("lease_until", { withTimezone: true }),
+  attempt: smallint("attempt").notNull().default(0),
+  modelCalls: smallint("model_calls").notNull().default(0),
+  cancelRequestedAt: timestamp("cancel_requested_at", { withTimezone: true }),
+  intent: jsonb("intent").$type<Record<string, unknown>>(),
+  intentUsageId: bigint("intent_usage_id", { mode: "number" }),
+  lastEventSeq: integer("last_event_seq").notNull().default(0),
+  outcome: text("outcome").$type<ChatTurnOutcome>(),
+  assistantMessageSeq: integer("assistant_message_seq"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  finishedAt: timestamp("finished_at", { withTimezone: true }),
+});
+
+export type ChatTurnEventKind =
+  | "stage"
+  | "clarify"
+  | "results"
+  | "block"
+  | "actions"
+  | "partial_error"
+  | "done";
+
+/** 0128: append-only tur olay gunlugu (bildirim; dogruluk kaynagi degil). */
+export const chatTurnEvent = pgTable(
+  "chat_turn_event",
+  {
+    turnId: uuid("turn_id").notNull(),
+    eventSeq: integer("event_seq").notNull(),
+    kind: text("kind").$type<ChatTurnEventKind>().notNull(),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.turnId, t.eventSeq] })],
+);
+
+export type ChatTurnResultState = "computing" | "ready" | "failed";
+
+/** 0128: `(turn_id, view_key)` basina sonuc snapshot'i; aramadan once `computing` ile talep edilir. */
+export const chatTurnResult = pgTable(
+  "chat_turn_result",
+  {
+    turnId: uuid("turn_id").notNull(),
+    viewKey: text("view_key").notNull(),
+    state: text("state").$type<ChatTurnResultState>().notNull().default("computing"),
+    computedByEpoch: bigint("computed_by_epoch", { mode: "number" }).notNull(),
+    claimedAt: timestamp("claimed_at", { withTimezone: true }).notNull().defaultNow(),
+    versions: jsonb("versions").$type<Record<string, unknown>>().notNull().default({}),
+    items: jsonb("items").$type<unknown[]>(),
+    total: integer("total"),
+    totalKind: text("total_kind").$type<"exact" | "at_least" | "truncated">(),
+    storeCount: integer("store_count"),
+    outcome: text("outcome").$type<"ok" | "partial" | "no_results" | "timeout" | "failed">(),
+    priceObservedAt: timestamp("price_observed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+  },
+  (t) => [primaryKey({ columns: [t.turnId, t.viewKey] })],
+);
+
+export type ChatTurnMetricKind = "turn" | "action" | "view";
+
+/** 0134 (karar 0244): tur basina asama sureleri ve model cagrisi; yalniz sayi. */
+export const chatTurnMetric = pgTable("chat_turn_metric", {
+  id: bigint("id", { mode: "number" }).generatedAlwaysAsIdentity().primaryKey(),
+  kind: text("kind").$type<ChatTurnMetricKind>().notNull(),
+  turnId: uuid("turn_id"),
+  route: text("route"),
+  outcome: text("outcome"),
+  stageMs: jsonb("stage_ms").$type<Record<string, number>>().notNull().default({}),
+  modelCalls: smallint("model_calls").notNull().default(0),
+  inputTokens: integer("input_tokens").notNull().default(0),
+  outputTokens: integer("output_tokens").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * 0138 (karar 0256): sohbetin salt okunur, herkese acik paylasim baglantisi. `token` yetkidir;
+ * sohbet ya da kullanici silinince CASCADE ile gider. Bir sohbet icin tek aktif satir.
+ */
+export const conversationShare = pgTable("conversation_share", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  conversationId: uuid("conversation_id").notNull(),
+  userId: bigint("user_id", { mode: "number" }).notNull(),
+  token: text("token").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  /** 0141 (karar 0284): paylasilan son mesajin `seq` degeri; sonradan eklenenler acik onay olmadan gorunmez. */
+  upToSeq: integer("up_to_seq"),
 });

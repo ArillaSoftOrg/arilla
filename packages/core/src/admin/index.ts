@@ -10,12 +10,14 @@ export * from "./catalog-filters.ts";
 export * from "./catalog-panel.ts";
 export * from "./catalog-quality.ts";
 export * from "./chat-feedback.ts";
+export * from "./chat-latency.ts";
 export * from "./config-view.ts";
 export * from "./cost-truth.ts";
 export * from "./coverage.ts";
 export * from "./dashboard.ts";
 export * from "./early-access.ts";
 export * from "./early-access-counter.ts";
+export * from "./feed-quarantine.ts";
 export * from "./feeds.ts";
 export * from "./image-uploads.ts";
 export * from "./ingest-runs.ts";
@@ -35,12 +37,39 @@ export * from "./quality-insights.ts";
 export * from "./redact.ts";
 export * from "./search-diagnostics.ts";
 export * from "./search-quality.ts";
+export * from "./search-rules.ts";
 export * from "./security.ts";
 export * from "./seo.ts";
 export * from "./session-policy.ts";
 export * from "./severity.ts";
 export * from "./traffic.ts";
 export * from "./trend-collections.ts";
+export * from "./trend-cover.ts";
+export * from "./trend-cover-input.ts";
+export * from "./trend-cover-state.ts";
+export {
+  type ClassificationFilter,
+  type ClassificationResult,
+  createTrendTerm,
+  getTrendClassification,
+  getTrendEquivalenceReport,
+  listTrendClassifications,
+  listTrendTerms,
+  type OwnershipFilter,
+  renameTrendTerm,
+  reorderTrendTerms,
+  setTrendClassification,
+  setTrendTermDescription,
+  setTrendTermPriority,
+  setTrendTermVisibility,
+  type TermCreateResult,
+  type TermEditResult,
+  type TermReorderResult,
+  type TrendClassification,
+  type TrendClassificationState,
+  type TrendClassificationSummary,
+  type TrendTermRow,
+} from "./trend-terms.ts";
 export * from "./trends-admin.ts";
 export * from "./user-journey.ts";
 export * from "./users.ts";

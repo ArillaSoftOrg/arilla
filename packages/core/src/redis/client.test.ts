@@ -29,11 +29,11 @@ describe("redisOptionsFromEnv()", () => {
 
   it("production'da duz redis:// reddedilir; mesaj adresi tasimaz", () => {
     const url = "redis://default:gizli-parola@eu1.upstash.io:6379";
-    expect(() => redisOptionsFromEnv({ REDIS_URL: url, VERCEL_ENV: "production" })).toThrow(
+    expect(() => redisOptionsFromEnv({ REDIS_URL: url, DEPLOY_ENV: "production" })).toThrow(
       RedisConfigError,
     );
     try {
-      redisOptionsFromEnv({ REDIS_URL: url, VERCEL_ENV: "production" });
+      redisOptionsFromEnv({ REDIS_URL: url, DEPLOY_ENV: "production" });
     } catch (error) {
       expect(String((error as Error).message)).not.toMatch(/gizli|upstash/);
     }
@@ -42,7 +42,7 @@ describe("redisOptionsFromEnv()", () => {
   it("production'da rediss:// kabul edilir ve TLS acilir", () => {
     const { url, options } = redisOptionsFromEnv({
       REDIS_URL: "rediss://default:p@eu1.upstash.io:6379",
-      VERCEL_ENV: "production",
+      DEPLOY_ENV: "production",
     });
     expect(url).toBe("rediss://default:p@eu1.upstash.io:6379");
     expect(options.tls).toEqual({});
@@ -89,7 +89,7 @@ describe("redisOptionsFromEnv()", () => {
 
   it("izin listesi Vercel production'da da yalnizca acikca yazilan host'u muaf tutar", () => {
     expect(() =>
-      redisOptionsFromEnv({ REDIS_URL: "redis://:p@redis:6379", VERCEL_ENV: "production" }),
+      redisOptionsFromEnv({ REDIS_URL: "redis://:p@redis:6379", DEPLOY_ENV: "production" }),
     ).toThrow(RedisConfigError);
   });
 

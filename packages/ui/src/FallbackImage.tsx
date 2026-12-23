@@ -14,6 +14,12 @@ export interface FallbackImageProps {
   loading?: "lazy" | "eager";
   fit?: "cover" | "contain";
   fetchPriority?: "high" | "low" | "auto";
+  /**
+   * Yalniz ILK aday icin (ozel kapak): duyarli turevler. Ilk aday (ya da turevi) yuklenmezse
+   * sonraki adaylar duz `src` ile denenir; kirik turev kapagi dusurmez.
+   */
+  srcSet?: string | undefined;
+  sizes?: string | undefined;
 }
 
 /**
@@ -34,16 +40,33 @@ export function FallbackImage({
   loading = "lazy",
   fit = "cover",
   fetchPriority,
+  srcSet,
+  sizes,
 }: FallbackImageProps) {
   const [index, setIndex] = useState(0);
+  // Turev (srcset) yuklenmezse once ayni kapagin master `src`i denenir; sonra siradaki aday.
+  const [responsive, setResponsive] = useState(true);
   const ref = useRef<HTMLImageElement>(null);
+  // `srcset` kalkinca ayni eleman yeniden yuklenir; o anki (onceki turevin) kirik durumu yeni hata sayilmaz.
+  const reloading = useRef(false);
   const src = srcs[index];
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `index` degisince yeni gorsel denetlenir.
   useEffect(() => {
     const img = ref.current;
-    if (img?.complete && img.naturalWidth === 0) setIndex((i) => i + 1);
-  }, [index]);
+    if (reloading.current) {
+      reloading.current = false;
+      return;
+    }
+    if (img?.complete && img.naturalWidth === 0) fail();
+  }, [index, responsive]);
+
+  function fail() {
+    if (index === 0 && srcSet && responsive) {
+      reloading.current = true;
+      setResponsive(false);
+    } else setIndex((i) => i + 1);
+  }
 
   if (src === undefined) {
     return <div className={placeholderClassName} aria-hidden="true" />;
@@ -53,12 +76,14 @@ export function FallbackImage({
       key={src}
       ref={ref}
       src={src}
+      srcSet={index === 0 && srcSet && responsive ? srcSet : undefined}
+      sizes={index === 0 && srcSet && responsive ? sizes : undefined}
       alt={alt}
       loading={loading}
       decoding="async"
       fetchPriority={fetchPriority}
       className={joinClassNames(styles.image, fit === "contain" && styles.contain, className)}
-      onError={() => setIndex((i) => i + 1)}
+      onError={fail}
     />
   );
 }

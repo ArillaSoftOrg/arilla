@@ -32,11 +32,7 @@ const value = (name: string) => {
 };
 
 if (process.env.INTENT_V2_PAID_RUN !== "1") refuse("missing_opt_in INTENT_V2_PAID_RUN=1");
-if (
-  process.env.DEPLOY_ENV === "production" ||
-  process.env.VERCEL_ENV === "production" ||
-  process.env.NODE_ENV === "production"
-) {
+if (process.env.DEPLOY_ENV === "production" || process.env.NODE_ENV === "production") {
   refuse("production_env");
 }
 if (args.includes("--holdout-final")) refuse("holdout_not_allowed");

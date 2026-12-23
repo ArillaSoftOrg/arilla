@@ -12,7 +12,7 @@
  */
 import type { SearchResultItem } from "../result-types.ts";
 import { foldForMatch } from "../text-match.ts";
-import { type QueryToken, VARIANT_WORDS, wordsOf } from "./analyze.ts";
+import { isGenericToken, isSpecToken, type QueryToken, VARIANT_WORDS, wordsOf } from "./analyze.ts";
 import type { MatchTier } from "./types.ts";
 
 /** Token turune gore agirlik: model kodu en belirleyici. */
@@ -157,13 +157,20 @@ export function gradeItem(
   let approximate = false;
   let anchorMatched = false;
   let hasAnchorToken = false;
+  // Ayirt edici bir kelime varsa genel bas isim ("makinesi") tek basina capa sayilmaz (karar 0250).
+  const hasSpecific = tokens.some(
+    (token) => !isGenericToken(token) && (token.kind !== "word" || token.value.length >= 3),
+  );
 
   tokens.forEach((token, index) => {
     const weight = WEIGHT[token.kind] + (index === tokens.length - 1 ? HEAD_BONUS : 0);
     const similarity = tokenSimilarity(token, docWords);
     total += weight;
     matched += weight * similarity;
-    const isAnchor = token.kind === "word" ? token.value.length >= 3 : token.kind === "model";
+    const isAnchor =
+      token.kind === "word"
+        ? token.value.length >= 3 && !(hasSpecific && isGenericToken(token))
+        : token.kind === "model";
     if (isAnchor) hasAnchorToken = true;
     if (similarity === 0) {
       missing.push(token.value);
@@ -178,9 +185,14 @@ export function gradeItem(
 
   // Urunde sorguda olmayan ek surum eki: "iphone 17 pro" -> "17 Pro Max" biraz geride.
   const queryWords = new Set(tokens.flatMap((token) => [token.value, ...token.alternatives]));
-  const extraVariants = docWords.filter(
-    (word) => VARIANT_WORDS.has(word) && !queryWords.has(word),
-  ).length;
+  // Karar 0305: surum eki cezasi yalniz sorgu bir MODEL HATTI icerirse ("iphone 17"); ekran/depolama
+  // olcusu ("55 inc televizyon", "128gb") model hatti degildir ve "Ultra HD" televizyonu cezalandirmaz.
+  const hasModelLine = tokens.some(
+    (token) => token.kind === "model" && token.size !== true && !isSpecToken(token),
+  );
+  const extraVariants = hasModelLine
+    ? docWords.filter((word) => VARIANT_WORDS.has(word) && !queryWords.has(word)).length
+    : 0;
   // Model kodu tutmayan urun ("16" aranirken "17"), ayni kodu tasiyan komsulardan
   // hep geride kalir: kisi once ayni nesli gormek ister.
   const base = Math.max(0, coverage - extraVariants * EXTRA_VARIANT_PENALTY);

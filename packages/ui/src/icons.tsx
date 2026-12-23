@@ -46,6 +46,24 @@ export function PlusIcon(props: IconProps) {
   );
 }
 
+/** Sohbet satiri yer tutucusu (karar 0284): temsili gorsel yokken notr simge. */
+export function ChatBubbleIcon(props: IconProps) {
+  return (
+    <Svg {...props} defaultSize={20}>
+      <path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H10l-4 3.5V16.5H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5Z" />
+    </Svg>
+  );
+}
+
+/** Yeni arama eylemi: kalem/arti motifi yerine buyutec + arti (karar 0284). */
+export function NewSearchIcon(props: IconProps) {
+  return (
+    <Svg {...props} defaultSize={18}>
+      <path d="M12 5v14M5 12h14" />
+    </Svg>
+  );
+}
+
 /** Fotograf/gorsel yukleme aksiyonu icin - cok soyut bir "+" yerine
  * taninabilir bir resim cercevesi motifi. */
 export function ImageIcon(props: IconProps) {
@@ -54,6 +72,67 @@ export function ImageIcon(props: IconProps) {
       <rect x="3" y="4" width="18" height="16" rx="1.5" />
       <circle cx="8.5" cy="9.5" r="1.5" />
       <path d="m4 17 5-5 3 3 4-4 4 4" />
+    </Svg>
+  );
+}
+
+/** Karsilastirma: karsilikli iki ok (iki secenegi yan yana tartma). */
+export function CompareIcon(props: IconProps) {
+  return (
+    <Svg {...props} defaultSize={20}>
+      <path d="M4 8h14" />
+      <path d="m15 4.5 3.5 3.5-3.5 3.5" />
+      <path d="M20 16H6" />
+      <path d="m9 12.5-3.5 3.5 3.5 3.5" />
+    </Svg>
+  );
+}
+
+/** Gorselle benzerini bulma: resim cercevesi kosesinde buyutec. */
+export function ImageSearchIcon(props: IconProps) {
+  return (
+    <Svg {...props} defaultSize={20}>
+      <path d="M20 11V5.5A1.5 1.5 0 0 0 18.5 4h-13A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H11" />
+      <circle cx="8.5" cy="9" r="1.5" />
+      <path d="m4 16 4-4 3 3" />
+      <circle cx="16.5" cy="16.5" r="3" />
+      <path d="m21 21-2.4-2.4" />
+    </Svg>
+  );
+}
+
+/** Gonder dugmesi: yukari ok (sohbet girisi). */
+export function ArrowUpIcon(props: IconProps) {
+  return (
+    <Svg {...props} defaultSize={18}>
+      <path d="M12 19V5M6 11l6-6 6 6" />
+    </Svg>
+  );
+}
+
+/** Metni kopyala. */
+export function CopyIcon(props: IconProps) {
+  return (
+    <Svg {...props} defaultSize={20}>
+      <path d="M9 9h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2ZM5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+    </Svg>
+  );
+}
+
+/** Geri bildirim: begendim (cizgili basparmak; dolgu yok, durum `aria-pressed` ile). */
+export function ThumbUpIcon(props: IconProps) {
+  return (
+    <Svg {...props} defaultSize={20}>
+      <path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3Zm0 0 4-8a2 2 0 0 1 2 2v4h5.2a2 2 0 0 1 2 2.3l-1.1 6.5A2 2 0 0 1 17.1 20H7" />
+    </Svg>
+  );
+}
+
+/** Geri bildirim: begenmedim. */
+export function ThumbDownIcon(props: IconProps) {
+  return (
+    <Svg {...props} defaultSize={20}>
+      <path d="M17 13V4h3a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-3Zm0 0-4 8a2 2 0 0 1-2-2v-4H5.8a2 2 0 0 1-2-2.3l1.1-6.5A2 2 0 0 1 6.9 4H17" />
     </Svg>
   );
 }
@@ -101,6 +180,43 @@ export function ChevronRightIcon(props: IconProps) {
   return (
     <Svg {...props} defaultSize={18}>
       <path d="m9 6 6 6-6 6" />
+    </Svg>
+  );
+}
+
+/** Acilir menu tetigi: kapali. */
+export function ChevronDownIcon(props: IconProps) {
+  return (
+    <Svg {...props} defaultSize={18}>
+      <path d="m6 9 6 6 6-6" />
+    </Svg>
+  );
+}
+
+/** Acilir menu tetigi: acik. */
+export function ChevronUpIcon(props: IconProps) {
+  return (
+    <Svg {...props} defaultSize={18}>
+      <path d="m6 15 6-6 6 6" />
+    </Svg>
+  );
+}
+
+/** Onceki sayfa. */
+export function ChevronLeftIcon(props: IconProps) {
+  return (
+    <Svg {...props} defaultSize={18}>
+      <path d="m15 6-6 6 6 6" />
+    </Svg>
+  );
+}
+
+/** Paylas: kutudan yukari cikan ok. */
+export function ShareIcon(props: IconProps) {
+  return (
+    <Svg {...props} defaultSize={20}>
+      <path d="M12 15V4M8 8l4-4 4 4" />
+      <path d="M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
     </Svg>
   );
 }
@@ -230,6 +346,16 @@ export function EyeOffIcon(props: IconProps) {
       <path d="M10.6 5.1A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6A17.4 17.4 0 0 0 2 12s3.6 7 10 7a9.9 9.9 0 0 0 4.4-1" />
       <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
       <path d="m3 3 18 18" />
+    </Svg>
+  );
+}
+
+/** Serbest cevap / duzenleme: kalem. */
+export function PencilIcon(props: IconProps) {
+  return (
+    <Svg {...props} defaultSize={16}>
+      <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z" />
+      <path d="m13.5 6.5 4 4" />
     </Svg>
   );
 }

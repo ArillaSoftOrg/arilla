@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { SearchIntent, SearchIntentPatch } from "./contract.ts";
-import { emptyIntent, intentChips, mergeSearchIntent, parseStoredIntent } from "./intent.ts";
+import {
+  emptyIntent,
+  intentChips,
+  mergeSearchIntent,
+  parseStoredIntent,
+  sizeChipLabel,
+} from "./intent.ts";
 
 const patch = (p: Partial<SearchIntentPatch> = {}): SearchIntentPatch => ({
   reset: false,
@@ -143,7 +149,6 @@ describe("intentChips", () => {
     }).map((chip) => chip.label);
     expect(labels).toEqual([
       "günlük spor ayakkabı",
-      "ayakkabı",
       "Marka: Nike",
       "Puma hariç",
       "siyah",
@@ -154,5 +159,30 @@ describe("intentChips", () => {
     for (const label of labels) {
       expect(label).not.toMatch(/ucuz|dupe|satın al/i);
     }
+  });
+});
+
+describe("intent chips (decision 0251)", () => {
+  const base = {
+    query: "iphone 15",
+    category: "telefon",
+    brand: null,
+    excludeBrands: [],
+    colors: [],
+    size: "128 gb",
+    priceMin: null,
+    priceMax: null,
+    attributes: {},
+    sort: "relevance",
+  } as unknown as Parameters<typeof intentChips>[0];
+
+  it("labels storage as Depolama and hides the raw category", () => {
+    const labels = intentChips(base).map((chip) => chip.label);
+    expect(labels).toContain("Depolama: 128 GB");
+    expect(labels).not.toContain("telefon");
+  });
+
+  it("keeps Beden for real sizes", () => {
+    expect(sizeChipLabel("42")).toBe("Beden: 42");
   });
 });

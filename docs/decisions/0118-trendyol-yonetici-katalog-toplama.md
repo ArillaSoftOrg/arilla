@@ -27,6 +27,10 @@ Kayıt: `permission_basis = 'written_email_reported'`. Bu değer, Hepsiburada sa
 - Bildirilen kapsam değişmediği için 7 gün / ayda 4 kısıtı bu dayanağa da uygulanır ve ilk yükleme muaf değildir (`initial_load_exempt = FALSE`).
 - Kısıtı gevşetmek için incelenmiş sözleşme ya da notlu `declared_extended` gerekir (0117).
 
+**29 Kasım 2026, kullanıcı beyanı:** Ürün sahibi Trendyol yazılı izin belgelerini kendisinin incelediğini
+bildirdi. Belgeler hâlâ depoda ya da sistemde yok; bu karar onları görmedi. Ayrıntı ve açık soru
+(barkod kapsamı): 0221 §C.
+
 ## Kapsam (daraltılmış)
 
 | Okunan | Okunmayan |
@@ -38,7 +42,10 @@ Kayıt: `permission_basis = 'written_email_reported'`. Bu değer, Hepsiburada sa
 | Kanonik ürün bağlantısı | |
 | Ana (kazanan) satıcı: kimlik ve ad | |
 | Beden/varyant kimliği (fiyat bedene aitse) | |
+| Kazanan varyantın barkodu (GS1 geçerliyse; karar 0221) ve marka | |
 | Kaynak ve okunma zamanı | |
+
+> **0221 (26 Kasım 2026):** Kayıt defteri §5'e hizalandı (`listing`, `listing_only`, `verified`); çözümleyici Trendyol tekliflerinden ürün açmaz; barkod kapsama eklendi. §B (26 Kasım 2026): kullanıcı beyanıyla haftada 100 / ayda 400 koşu (`declared_extended`, belge incelenmedi); "otomatik sekme gezintisi" reddi kaldırıldı — zamanlanmış koşu yalnız yöneticinin tarayıcısında, sayfa açıkken, eklentiyle (varsayılan kapalı).
 
 ## Karar
 

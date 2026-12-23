@@ -6,16 +6,40 @@ export const HOME_COPY = {
   betaLabel: "Beta", // home.beta_label
   heroTitleLead: "Doğru seçeneği", // home.hero_title_lead
   heroTitleAccent: "birlikte bulalım.", // home.hero_title_accent
+  // Ana sayfa hero başlığı: sabit, kategoriden bağımsız.
+  heroTitle: "Bugün ne arıyorsun?", // home.hero_title
+  // Hero kapsül kutusunun yer tutucusu (hızlı arama kutusu `searchPlaceholder`ı kullanmaya devam eder).
+  heroPlaceholder: "Ne aradığını anlat veya bağlantı yapıştır…", // home.hero_placeholder
+  // Bağlantı düğmesine basılınca boş kutuda gösterilen yer tutucu.
+  heroLinkPlaceholder: "Ürün bağlantısını buraya yapıştır…", // home.hero_link_placeholder
+  // Kapsül kutudaki ikon düğmelerinin erişilebilir adı ve ipucu metni.
+  heroLinkLabel: "Ürün bağlantısı ekle", // home.hero_link_label
+  heroImageLabel: "Görselle ara", // home.hero_image_label
+  // Başlığın altındaki değer önerisi.
+  heroTagline: "Yapay zekâ destekli alışveriş asistanın.", // home.hero_tagline
+  // Kutunun altındaki yetenek göstergeleri (bilgi amaçlı; tıklanmaz).
+  heroCapabilitiesLabel: "ManiCepte ile yapabileceklerin", // home.hero_capabilities_label
+  heroCapabilityDiscover: "Ürün keşfet", // home.hero_capability_discover
+  heroCapabilityCompare: "Karşılaştır", // home.hero_capability_compare
+  heroCapabilityAlternatives: "Alternatiflerini bul", // home.hero_capability_alternatives
+  // Hero alt ortasındaki aşağı ok bağlantısının erişilebilir adı.
+  heroScrollCue: "Aşağıdaki içeriğe geç", // home.hero_scroll_cue
   // Hero'da cizilmez; alt bilgi aciklamasi olarak kullanilir.
   heroSubtitle: "Bir ürün bul, aynısını veya benzerini farklı mağazalarda karşılaştır.", // home.tagline
   // Kullanicinin gercek son aramalari; gecmis yoksa bolum hic cizilmez.
   searchIdeasTitle: "Alışverişe devam et", // home.search_ideas_title
-  trendsTitle: "Şu sıralar öne çıkanlar", // home.trends_title
-  trendsSubtitle: "Bakmaya devam etmek istersen, güncel ürün fikirlerine göz at.", // home.trends_subtitle
+  trendsTitle: "Trendler", // home.trends_title
+  trendsEyebrow: "ManiCepte'de öne çıkanlar", // home.trends_eyebrow
+  trendsSubtitle: "Sezonun dikkat çeken ürünleri ve alışveriş fikirleri.", // home.trends_subtitle
+  trendsCta: "Tüm trendleri keşfet", // home.trends_cta
+  trendsPage: "Trend sayfası", // home.trends_page
+  trendsNext: "Sonraki trendler", // home.trends_next
   trendsEmptyTitle: "Güncel seçkiler hazırlanıyor.", // home.trends_empty_title
   trendsEmptyDescription: "Bu sırada aradığın ürünü yukarıdaki arama kutusundan bulabilirsin.", // home.trends_empty_description
   discoveryTitle: "Keşfet", // home.discovery_title
-  discoverySubtitle: "Farklı kategorilerden öne çıkan ürünler, tek bakışta.", // home.discovery_subtitle
+  discoveryEyebrow: "İlgini çekebilecek ürünler", // home.discovery_eyebrow
+  discoveryDescription: "Farklı mağazalardan keşfedilmeye değer ürünler ve alışveriş fikirleri.", // home.discovery_description
+  discoveryMore: "Daha fazla keşfet", // home.discovery_more
   howItWorksTitle: "ManiCepte nasıl çalışır?", // home.how_it_works_title
   recentPriceLabel: "Fiyatı incele",
   howItWorksSubtitle:
@@ -46,11 +70,14 @@ export const HOME_COPY = {
   trustPointCommissionTitle: "Açık komisyon bildirimi", // home.trust_point_commission_title
   kesfetDescription: "Farklı kategorilerden bugün öne çıkan ürünler.", // discover.description
   kesfetCuratedTitle: "Bugün öne çıkanlar", // discover.curated_title
+  kesfetPersonalTitle: "Senin için", // discover.personal_title
+  kesfetPersonalDescription: "Son baktığın ve aradığın ürünlere yakın seçenekler.", // discover.personal_description
   kesfetOrganicTitle: "Kullanıcıların bulduğu", // discover.organic_title
   kesfetEmptyTitle: "Bugünlük içerik hazırlanıyor.", // empty.discovery
   kesfetEmptyDescription:
     "Bu sırada aradığın ürünü yazarak ya da fotoğrafını yükleyerek başlayabilirsin.", // empty.discovery_description
   kesfetEmptyAction: "Aramaya başla", // empty.discovery_action
+  kesfetLoading: "Keşfet yükleniyor.", // discover.loading
   offerCountLabel: "mağaza", // product.offer_count_suffix
   footerProductGroupTitle: "Ürün", // footer.product_group_title
   footerAccountGroupTitle: "Hesap", // footer.account_group_title

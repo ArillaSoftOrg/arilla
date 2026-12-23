@@ -256,3 +256,17 @@ export const feedSourceOffer = pgTable("feed_source_offer", {
   firstSeenAt: timestamp("first_seen_at", { withTimezone: true }).notNull().defaultNow(),
   lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** 0123 (karar 0227): fiyati dogrulanamayan teklif; yokluk = dogrulanmis. Python gece isi yazar. */
+export const offerPriceUnverified = pgTable("offer_price_unverified", {
+  offerId: bigint("offer_id", { mode: "number" }).primaryKey(),
+  productId: bigint("product_id", { mode: "number" }),
+  reason: text("reason").$type<"offer_missing" | "source_stale" | "feed_closed">().notNull(),
+  since: timestamp("since", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** 0123 (karar 0227): aktif tekliflerinin hicbiri dogrulanmamis urun (arama adayi suzgeci). */
+export const productPriceUnverified = pgTable("product_price_unverified", {
+  productId: bigint("product_id", { mode: "number" }).primaryKey(),
+  since: timestamp("since", { withTimezone: true }).notNull().defaultNow(),
+});

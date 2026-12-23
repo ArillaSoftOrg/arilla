@@ -10,6 +10,13 @@ python -m classify parents-report [--merchant aliexpress]  # YALNIZCA OKUR (0161
 python -m classify parents  --confirm [--merchant aliexpress] [--batch 2000] [--max-batches N]
                             [--max-seconds S] [--sleep-ms MS] [--rescan] [--wal-target-mb ...]
 python -m classify parents-undo --confirm [--batch 2000] [--max-batches N]
+python -m classify parents-report --by-source-id [--assume-proposed]  # YALNIZCA OKUR (0289)
+python -m classify parents --by-source-id --confirm --merchant trendyol # dogrulanmis kimlik (0288)
+python -m classify parents-undo --by-source-id --confirm
+python -m classify brand-identity report [--merchant trendyol] [--limit 5000]  # YALNIZCA OKUR
+python -m classify brand-identity apply --confirm --local-only  # yerel (0296)
+python -m classify brand-identity apply --confirm --allow-production --limit 31  # <=50 kimlik
+python -m classify brand-identity undo  --confirm --local-only --resolver-version N
 python -m classify status
 python -m classify sample  --merchant aliexpress [--n 200] [--seed 1]   # YALNIZCA OKUR, TSV
 python -m classify recheck  [--merchant aliexpress] [--limit N]          # YALNIZCA OKUR, TSV
@@ -40,10 +47,14 @@ import json
 import logging
 import signal
 import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 import psycopg
 
+from classify import brand_identity as brand_identity_mod
+from classify import brand_link as brand_link_mod
 from classify import compare as compare_mod
 from classify import lexicon as lexicon_mod
 from classify import parent_apply as parent_mod
@@ -60,6 +71,11 @@ def _request_stop(_signum: int, _frame: object) -> None:
     global _stop
     _stop = True
     print("\ndurdurma istendi: mevcut parti bitince cikilacak", file=sys.stderr)
+
+
+@contextmanager
+def _nullcontext() -> Iterator[None]:
+    yield None
 
 
 def _should_stop() -> bool:
@@ -107,6 +123,50 @@ def _parent_progress(c: run_mod.Counts) -> None:
         f"kategorisiz {c.review} hata {c.errors} son_urun {c.last_product_id}",
         flush=True,
     )
+
+
+def _source_id_report(rows: list[parent_mod.ReportRow], top: int, *, assumed: bool) -> None:
+    """Karar 0288/0289: yazim kapsami, V5 ile kanit iliskisi ve INSAN ONAYI bekleyen esdegerler."""
+    from classify.source_id import load_equivalences
+
+    null_rows = [r for r in rows if r.state != "categorized"]
+    set_rows = [r for r in rows if r.state == "categorized"]
+    total = sum(r.products for r in null_rows)
+    by_reason: dict[str, int] = {}
+    by_target: dict[str, int] = {}
+    for r in null_rows:
+        by_reason[r.reason] = by_reason.get(r.reason, 0) + r.products
+        if r.target:
+            by_target[r.target] = by_target.get(r.target, 0) + r.products
+    written = sum(by_reason.get(k, 0) for k in ("leaf", "ancestor", "equivalent"))
+    note = " (oneriler ONAYLANIRSA simulasyonu)" if assumed else ""
+    print(
+        f"kategorisiz urun {total}; kimlikle YAZILIRDI {written} "
+        f"(%{100 * written / (total or 1):.1f}){note}"
+    )
+    print("neden:", dict(sorted(by_reason.items(), key=lambda kv: -kv[1])))
+    print("hedef kategori (en cok urun):")
+    for target, n in sorted(by_target.items(), key=lambda kv: -kv[1])[:top]:
+        print(f"  {n:>9}  {target}")
+    relation: dict[str, int] = {}
+    for r in set_rows:
+        relation[r.reason] = relation.get(r.reason, 0) + r.products
+    print("kategorili urunlerde mevcut kategori ~ kanit (HICBIR sey yazilmaz):", relation)
+    for r in [x for x in set_rows if x.reason == "conflict"][:top]:
+        print(f"  CELISKI {r.products:>6}  mevcut={r.source}  kanit={r.target}")
+    # Insan onayi bekleyen esdeger satirlari: hangi satir kac urunu etkiliyor.
+    equivalences = load_equivalences()
+    pending: dict[int, int] = {}
+    for r in rows:
+        if r.via is not None and r.eq_state in ("oneri", "inceleme"):
+            pending[r.via] = pending.get(r.via, 0) + r.products
+    if pending:
+        print("INSAN ONAYI BEKLEYEN esdegerler (urun sayisi, durum, iliski, Trendyol -> hedef):")
+        for ext_id, n in sorted(pending.items(), key=lambda kv: -kv[1])[:top]:
+            e = equivalences.get(ext_id)
+            if e is not None:
+                target = e.target or "(karar yok)"
+                print(f"  {n:>6}  {e.state:<9} {e.relation:<9} {e.path} -> {target}")
 
 
 def _parents_report(rows: list[parent_mod.ReportRow], top: int) -> None:
@@ -157,6 +217,74 @@ def _status(conn: psycopg.Connection) -> int:
     return 0
 
 
+def _brand_identity(args: argparse.Namespace) -> int:
+    if args.action != "report":
+        scoped = args.confirm and (args.local_only or args.allow_production)
+        if not scoped or (args.local_only and args.allow_production):
+            print(
+                "yazmak icin --confirm ve --local-only YA DA --allow-production gerekli",
+                file=sys.stderr,
+            )
+            return 2
+        if args.allow_production and args.limit > brand_identity_mod.PRODUCTION_MAX_BRANDS:
+            print(
+                f"--allow-production icin --limit en fazla "
+                f"{brand_identity_mod.PRODUCTION_MAX_BRANDS}",
+                file=sys.stderr,
+            )
+            return 2
+    try:
+        with connect() as conn:
+            if args.action == "undo":
+                if args.resolver_version is None:
+                    print("--resolver-version gerekli", file=sys.stderr)
+                    return 2
+                n = brand_identity_mod.undo(
+                    conn,
+                    resolver_version=args.resolver_version,
+                    source=args.merchant,
+                    allow_production=args.allow_production,
+                )
+                print(f"silinen satir {n}")
+                return 0
+            snapshot, merchant_name = brand_identity_mod.read_observations(
+                conn, merchant_slug=args.merchant, limit=args.limit
+            )
+            index = brand_link_mod.BrandIndex.load(conn)
+            aliases = brand_identity_mod.AliasIndex.load(conn)
+            decisions = brand_identity_mod.resolve_all(
+                snapshot.observations,
+                index,
+                aliases,
+                source=args.merchant,
+                merchant_name=merchant_name,
+            )
+            report = brand_identity_mod.build_report(decisions)
+            if args.action == "apply":
+                n = brand_identity_mod.apply_decisions(
+                    conn,
+                    snapshot,
+                    decisions,
+                    source=args.merchant,
+                    allow_production=args.allow_production,
+                )
+                print(f"YAZILDI: karar {len(decisions)} yazilan/guncellenen {n}")
+    except (brand_link_mod.NotLocalError, LookupError) as error:
+        print(f"durdu: {error}", file=sys.stderr)
+        return EXIT_ABORTED
+    print(
+        f"kaynak marka kimligi {len(decisions)}; surum {brand_identity_mod.RESOLVER_VERSION}; "
+        f"gozlem {len(snapshot.observations)}"
+    )
+    print("durum:", dict(report.statuses.most_common()))
+    print("dayanak:", dict(report.bases.most_common()))
+    print("bugunku urun markasi ile:", dict(report.vs_product.most_common()))
+    print("bayraklar:", dict(report.flags.most_common()))
+    for d in [x for x in decisions if x.status != brand_identity_mod.LINKED][: args.top]:
+        print(f"  {d.status:<10} id={d.source_brand_id} ad={d.name_raw!r} kanit={d.evidence}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="classify", description="Urun siniflandirmasi")
     parser.add_argument("--verbose", "-v", action="store_true")
@@ -194,6 +322,11 @@ def main(argv: list[str] | None = None) -> int:
         help="yalnizca bu isin yazdigi degerleri tasiyan urunler (kontrol noktasi yok)",
     )
     p_run.add_argument(
+        "--fill-empty-only",
+        action="store_true",
+        help="yalnizca bos marka/kategori doldurulur; dolu deger (kendi yazdigi dahil) degismez",
+    )
+    p_run.add_argument(
         "--after-id",
         type=int,
         default=None,
@@ -209,6 +342,40 @@ def main(argv: list[str] | None = None) -> int:
     wal.add_argument("--wal-max-pause-s", type=float, default=3600.0, help="en uzun duraklama")
     wal.add_argument(
         "--wal-failing-grace-s", type=float, default=900.0, help="arsiv hatasi toleransi"
+    )
+
+    p_bi = sub.add_parser(
+        "brand-identity",
+        help="magaza marka kimligi <-> kanonik marka (karar 0296); report yalniz okur",
+    )
+    p_bi.add_argument("action", choices=["report", "apply", "undo"])
+    p_bi.add_argument("--merchant", default="trendyol")
+    p_bi.add_argument("--limit", type=int, default=5000)
+    p_bi.add_argument("--top", type=int, default=20)
+    p_bi.add_argument("--confirm", action="store_true")
+    p_bi.add_argument("--local-only", action="store_true", help="yerel veritabani (uretimde YOK)")
+    p_bi.add_argument("--resolver-version", type=int, default=None)
+    p_bi.add_argument(
+        "--allow-production",
+        action="store_true",
+        help="uretimde yaz: yalniz kucuk referans kumesi (en fazla 50 kimlik); genel kilit degil",
+    )
+
+    p_lb = sub.add_parser(
+        "link-brands",
+        help="kaynak markasini (offer.brand_raw) mevcut brand satirina baglar (karar 0209)",
+    )
+    p_lb.add_argument("--merchant", required=True, help="kaynak (merchant slug)")
+    p_lb.add_argument("--batch", type=int, default=brand_link_mod.DEFAULT_BATCH)
+    p_lb.add_argument("--top", type=int, default=30)
+    p_lb.add_argument("--confirm", action="store_true", help="yaz (yalniz yerel veritabani)")
+    p_lb.add_argument(
+        "--local-only", action="store_true", help="yerel veritabani oldugunu onayla (uretimde YOK)"
+    )
+    p_lb.add_argument(
+        "--create-missing",
+        action="store_true",
+        help="eslesmeyen temiz markalar icin brand satiri ac (varsayilan: ACMA; ayri onay)",
     )
 
     sub.add_parser("status")
@@ -267,8 +434,18 @@ def main(argv: list[str] | None = None) -> int:
     p_ev.add_argument("--json", default=None)
 
     p_pr = sub.add_parser("parents-report", help="YALNIZCA OKUR: ust kategori yazim kapsami")
-    p_pr.add_argument("--merchant", default="aliexpress")
+    p_pr.add_argument("--merchant", default=None)
     p_pr.add_argument("--top", type=int, default=25)
+    p_pr.add_argument(
+        "--assume-proposed",
+        action="store_true",
+        help="YALNIZ simulasyon: oneri esdegerlerini onayli say (karar 0289; yazmaz)",
+    )
+    p_pr.add_argument(
+        "--by-source-id",
+        action="store_true",
+        help="kanit = dogrulanmis kaynak kategori kimligi (karar 0288; varsayilan trendyol)",
+    )
 
     for name, text in (
         ("parents", "kategorisiz urunlere kaynak ust kategorisini yazar (karar 0161)"),
@@ -279,8 +456,9 @@ def main(argv: list[str] | None = None) -> int:
         p_par.add_argument("--batch", type=int, default=parent_mod.DEFAULT_BATCH)
         p_par.add_argument("--max-batches", type=int, default=None)
         p_par.add_argument("--sleep-ms", type=int, default=200)
+        p_par.add_argument("--by-source-id", action="store_true", help="karar 0288")
         if name == "parents":
-            p_par.add_argument("--merchant", default="aliexpress")
+            p_par.add_argument("--merchant", default=None)
             p_par.add_argument("--max-seconds", type=float, default=None)
             p_par.add_argument("--rescan", action="store_true")
             p_par.add_argument("--after-id", type=int, default=None)
@@ -301,6 +479,11 @@ def main(argv: list[str] | None = None) -> int:
     p_gl.add_argument("--apply", action="store_true", help="yaz (varsayilan: yalniz rapor)")
     p_gl.add_argument("--manifest", type=Path, help="--apply ile eklenen satirlarin TSV dosyasi")
     p_gl.add_argument("--rollback", type=Path, help="manifestteki satirlari sil (--apply ile)")
+    p_gl.add_argument(
+        "--phrases",
+        action="store_true",
+        help="kok glossary yerine ifade koprusu (data/phrase_bridge_tr_en.tsv)",
+    )
     p_gl.add_argument("--show", type=int, default=20, help="ornek satir sayisi")
 
     from classify.suggest import cli as suggest_cli  # agir bagimliliklar komut icinde yuklenir
@@ -380,6 +563,7 @@ def main(argv: list[str] | None = None) -> int:
                     rescan=args.rescan,
                     merchant_slug=args.merchant,
                     owned_only=args.owned_only,
+                    fill_empty_only=args.fill_empty_only,
                     dynamic=args.dynamic,
                     after_id=args.after_id,
                     throttle=gov.before_batch,
@@ -415,14 +599,60 @@ def main(argv: list[str] | None = None) -> int:
             return EXIT_WAL_BACKPRESSURE
         return 0
 
+    if args.command == "brand-identity":
+        return _brand_identity(args)
+
+    if args.command == "link-brands":
+        if args.confirm and not args.local_only:
+            print("yazmak icin --confirm ve --local-only birlikte gerekli", file=sys.stderr)
+            return 2
+        try:
+            with job_run.track("classify_link_brands") if args.confirm else _nullcontext() as run:
+                with connect() as conn:
+                    counts = brand_link_mod.link_brands(
+                        conn,
+                        merchant_slug=args.merchant,
+                        create_missing=args.create_missing,
+                        dry_run=not args.confirm,
+                        batch_size=args.batch,
+                    )
+                if run is not None:
+                    run.detail.update(
+                        merchant=args.merchant,
+                        scanned=counts.scanned,
+                        linked=counts.linked,
+                        created_brands=counts.created_brands,
+                        skipped=dict(counts.skipped),
+                    )
+        except (brand_link_mod.NotLocalError, LookupError) as error:
+            print(f"durdu: {error}", file=sys.stderr)
+            return EXIT_ABORTED
+        mode = "YAZILDI" if args.confirm else "olcum (yazilmadi)"
+        print(
+            f"{mode}: taranan {counts.scanned} baglanan {counts.linked} "
+            f"yeni_marka {counts.created_brands} atlanan {dict(counts.skipped)}"
+        )
+        for name, n in counts.unmatched.most_common(args.top):
+            print(f"  eslesmeyen {n:>6}  {name}")
+        return 0
+
     if args.command == "parents-report":
+        merchant = args.merchant or ("trendyol" if args.by_source_id else "aliexpress")
         with connect() as conn:
             try:
-                rows = parent_mod.report(conn, merchant_slug=args.merchant)
+                if args.by_source_id:
+                    rows = parent_mod.report_source_id(
+                        conn, merchant_slug=merchant, assume_proposed=args.assume_proposed
+                    )
+                else:
+                    rows = parent_mod.report(conn, merchant_slug=merchant)
             except run_mod.ClassifyAborted as error:
                 print(f"durdu: {error}", file=sys.stderr)
                 return EXIT_ABORTED
-        _parents_report(rows, args.top)
+        if args.by_source_id:
+            _source_id_report(rows, args.top, assumed=args.assume_proposed)
+        else:
+            _parents_report(rows, args.top)
         return 0
 
     if args.command in ("parents", "parents-undo"):
@@ -448,6 +678,7 @@ def main(argv: list[str] | None = None) -> int:
                 if undo:
                     counts = parent_mod.undo_parents(
                         conn,
+                        by_source_id=args.by_source_id,
                         batch_size=args.batch,
                         max_batches=args.max_batches,
                         sleep_seconds=args.sleep_ms / 1000,
@@ -457,7 +688,9 @@ def main(argv: list[str] | None = None) -> int:
                 else:
                     counts = parent_mod.apply_parents(
                         conn,
-                        merchant_slug=args.merchant,
+                        by_source_id=args.by_source_id,
+                        merchant_slug=args.merchant
+                        or ("trendyol" if args.by_source_id else "aliexpress"),
                         batch_size=args.batch,
                         max_batches=args.max_batches,
                         max_seconds=args.max_seconds,
@@ -474,7 +707,11 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"durdu: {error}", file=sys.stderr)
                 return EXIT_ABORTED
             run.detail.update(
-                rule_version=run_mod.PARENT_RULE_VERSION,
+                rule_version=(
+                    parent_mod.SOURCE_ID_RULE_VERSION
+                    if args.by_source_id
+                    else run_mod.PARENT_RULE_VERSION
+                ),
                 scanned=counts.scanned,
                 category_set=counts.category_set,
                 review=counts.review,
@@ -527,7 +764,6 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "compare":
-
         with connect() as conn:
             result = compare_mod.compare(
                 conn,
@@ -576,7 +812,6 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "evaluate":
-
         from classify import evaluate as ev
 
         rows = ev.read_labels(Path(args.labels))
@@ -666,7 +901,7 @@ def main(argv: list[str] | None = None) -> int:
             print("--apply icin --manifest gerekli (geri alma bu dosyayla yapilir)")
             return 2
         with connect() as conn:
-            gl_report = glossary_lexicon.apply(conn, write=args.apply)
+            gl_report = glossary_lexicon.apply(conn, write=args.apply, phrases=args.phrases)
         for name, value in sorted(gl_report.stats.items()):
             print(f"{name}: {value}")
         for row in gl_report.rows[: args.show]:

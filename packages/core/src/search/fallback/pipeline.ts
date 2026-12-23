@@ -46,7 +46,14 @@ const VERIFY_WINDOW = 96;
  * (ve terim sik gecen bir kelimeyse) tek tur saniyeler surebilir. Butce dolunca
  * kalan adimlar denenmez, eldeki adaylarla yanit verilir.
  */
-export const FALLBACK_TIME_BUDGET_MS = 1500;
+export const FALLBACK_TIME_BUDGET_MS = 6000; // karar 0226
+
+/**
+ * Tek bir fallback adiminin sorgu butcesi (ms, karar 0206). Milyonluk katalogda bulanik adim
+ * (`<<%`) eslesmesi olmayan kelimede tum aday bitmap'ini tek tek denetler (olculdu: 4M satirda
+ * 1,2 sn/dal, satir sayisiyla dogrusal); butce asilinca adim atlanir, istek surer.
+ */
+export const FALLBACK_STAGE_BUDGET_MS = 4000; // karar 0226
 
 /** Kisit gevsetmenin puan bedeli ve en iyi katman tavani. */
 const CONSTRAINT_PENALTY: Partial<Record<Relaxation, number>> = {
@@ -72,6 +79,15 @@ export interface FallbackSearchOptions {
   clock?: () => number;
   /** Fallback adimlari icin toplam sure butcesi (ms); varsayilan `FALLBACK_TIME_BUDGET_MS`. */
   timeBudgetMs?: number;
+  /** Tek adimin sorgu butcesi (ms); varsayilan `FALLBACK_STAGE_BUDGET_MS`; 0 = butce yok (eski davranis). */
+  stageBudgetMs?: number;
+  /**
+   * Karar 0292: ana urun sorgusunda (aksesuar istenmiyor) bir adimin dondurdugu HICBIR urun ana urun
+   * degilse (hepsi aksesuar/yedek parca/uyumlu cihaz) adim sonucsuz sayilir: sonraki gevsetme adimi
+   * denenir, hicbiri ana urun bulmazsa liste bos doner. Aksesuarla doldurmak yanlis ama dolu bir listedir.
+   * Aksesuar kademesi (karar 0197/0225) sirayi zaten ayarlar; bu yalnizca "hic ana urun yok" durumudur.
+   */
+  isAccessoryTitle?: (title: string) => boolean;
 }
 
 const TIER_RANK: Record<MatchTier, number> = { exact: 0, close: 1, related: 2 };
@@ -130,9 +146,24 @@ export async function searchWithFallback(
   const offset = (page - 1) * pageSize;
 
   const analysis = analyzeQuery(parsed, options.aliases ?? NO_ALIASES);
+  const isAccessory = options.isAccessoryTitle;
+  const searchMain: SearchProvider["search"] = async (query) => {
+    const page = await provider.search(query);
+    if (!isAccessory || page.items.length === 0) return page;
+    const main = page.items.filter((item) => !isAccessory(item.title));
+    if (main.length === 0) return { ...page, items: [], total: 0 };
+    // Urun turu uygunlugu sonuc sayisindan bagimsizdir (karar 0294): ana urun aramasinda aksesuar listeye girmez.
+    if (main.length === page.items.length) return page;
+    return {
+      ...page,
+      items: main,
+      total: Math.max(main.length, page.total - (page.items.length - main.length)),
+    };
+  };
   const stagesTried: SearchStageId[] = [];
   let truncated = false;
   const budget = options.timeBudgetMs ?? FALLBACK_TIME_BUDGET_MS;
+  const stageBudget = options.stageBudgetMs ?? FALLBACK_STAGE_BUDGET_MS;
 
   const finish = (
     mode: FallbackSearchOutcome["mode"],
@@ -171,11 +202,13 @@ export async function searchWithFallback(
   // ---- 1. exact: mevcut davranis -------------------------------------------------
   const verify = analysis.tokens.some((token) => token.kind === "model");
   stagesTried.push("exact");
-  const first = await provider.search(
+  const first = await searchMain(
     verify
       ? toSearchQuery(parsed, sort, VERIFY_WINDOW, 0)
       : toSearchQuery(parsed, sort, pageSize, offset),
   );
+  // Tam sorgu zaman asimina ugradi, yalniz fiyatli urunler geldi (karar 0216): sonuc eksik, toplam alt sinir.
+  if (first.partial) truncated = true;
 
   if (!verify && first.items.length > 0) {
     return finish(
@@ -184,7 +217,7 @@ export async function searchWithFallback(
       first.total,
       "exact",
       null,
-      first.totalCapped === true,
+      first.totalCapped === true || first.partial === true,
     );
   }
   // Sayfa sinirinin otesi: "sonuc yok" degil, fallback gostermeyiz.
@@ -203,6 +236,11 @@ export async function searchWithFallback(
     stageTokens: readonly QueryToken[] = analysis.tokens,
   ): void => {
     const grade = gradeItem(analysis.tokens, item);
+    // Model dogrulamasindan gelen yakin sonuc (exact adimi, eksik token): "sessiz" olmasin. Eksik tokenlar
+    // gevsetilen sayilir (karar 0214: urun turunu koruyan baş isim secimi bu sonuclari adaya sokar).
+    if (relaxed.length === 0 && grade.tier !== "exact" && grade.missing.length > 0) {
+      relaxed = grade.missing.map((word): Relaxation => `token:${word}`);
+    }
     let graded = grade.tier;
     const gradedScore = grade.score;
     let floored = false;
@@ -279,11 +317,16 @@ export async function searchWithFallback(
   for (const stage of stages) {
     if (clock() - fallbackStartedAt > budget) {
       truncated = true;
-      break;
+      // Tur-dogru son care adimi, hic sonuc yokken butce dolsa da denenir (karar 0214); digerleri atlanir.
+      if (!(stage.essential && pool.size === 0)) continue;
     }
     stagesTried.push(stage.id);
     lastStage = stage.id;
-    const page = await provider.search(stage.query);
+    const page = await searchMain({
+      ...stage.query,
+      ...(stageBudget > 0 ? { budgetMs: stageBudget } : {}),
+    });
+    if (page.timedOut) truncated = true;
     for (const item of page.items) consider(item, stage.id, stage.relaxed, stage.tokens);
 
     const exact = exactEntries();

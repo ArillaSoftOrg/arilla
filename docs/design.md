@@ -72,11 +72,13 @@ Mevcut adlar korunur; yeni roller için yeni ad eklenir. Tek kaynak
 | Odak halkası | `--focus-ring-color` | `#0D0D0D` | `#F2F3F4` |
 | Tasarruf / başarı | `--save` | `#1F6F4A` | `#4FBF8B` |
 | `--save` üstü metin | `--on-save` | `#FFFFFF` | `#0E0F11` |
+| Doğrulanmış veri kaynağı rozeti (0282) | `--verified` | `#1D6FD1` | `#5AA2F2` |
 | Uyarı | `--warning` | `#8A5300` | `#E2A64A` |
 | Hata / yıkıcı | `--alert` | `#A8321F` | `#E5705C` |
 | Modal örtüsü | `--scrim` | `rgba(14,15,17,.45)` | `rgba(0,0,0,.6)` |
 | Kullanım kartı zeminleri | `--tint-aqua` / `--tint-mist` / `--tint-warm` | `#F6F6F6` / `#F2F2F2` / `#EFEFEF` | `#1B1E21` / `#212428` / `#262A2F` |
 | Görsel üstü örtü / işaret | `--media-scrim` / `--on-media` | `rgba(14,15,17,.38)` / `#FFFFFF` | aynı |
+| Fotoğraf üstü üst çubuk örtüsü | `--media-scrim-strong` | `rgba(14,15,17,.6)` | aynı |
 | Ana eylem kutusu gölgesi | `--shadow-hero` / `--shadow-hero-focus` | yumuşak geniş yayılım | aynı |
 | Footer zemini | `--footer-canvas` | `#F4F4F4` | `#17191C` |
 | Footer kelime işareti | `--footer-wordmark-top` / `--footer-wordmark-bottom` / `--footer-wordmark-glow` | `rgba(134,204,92,.5)` → `#8FD13A`, parıltı `rgba(183,245,47,.22)` | `rgba(183,245,47,.45)` → `#B7F52F`, parıltı `rgba(183,245,47,.12)` |
@@ -239,6 +241,9 @@ sayfaya özgü bileşenler kendi fazlarında taşınır.
 - **Dekoratif ayırıcı ve statik yüzey kenarı** (kart, liste satırı, bölüm
   çizgisi): `--line`.
 - **Rozet:** dolgu yok, 1px kenarlık, `--ink-muted` metin.
+- **Sohbette öneri rozeti (karar 0306):** yalnız öne çıkan ürün kartında, görselin sol üstünde
+  `--brand` dolgulu, `--on-brand` metinli kapsül. Metin danışmanın doğrulanmış etiketidir; başka
+  kartta dolgulu rozet kullanılmaz.
 
 ### Gölge
 
@@ -309,7 +314,7 @@ kasıtlıdır; yeni bir sayfa en yakın kategoriyi seçer, sayı uydurmaz.
 | Kompakt / form | `--content-width-compact` | 360px | `/giris` |
 | Okuma akışı | `--content-width-reading` | 640px | hero + arama sütunu, yasal sayfalar |
 | Karşılaştırma | `--content-width-comparison` | 720px | `/urun/<slug>`, `/yonetim/eslestirme` |
-| Standart | `--content-width-standard` | 960px | tablo/yönetim, bölüm içeriği |
+| Standart | `--content-width-standard` | 960px | tablo/yönetim, bölüm içeriği, sohbet sütunu (0278) |
 | Geniş | `--content-width-wide` | 1280px | ana sayfa bölümleri, keşif ızgarası |
 
 Genişlik `Container` ilkeliyle uygulanır (`packages/ui/src/Container.tsx`);
@@ -401,7 +406,7 @@ bulundur.
 | Sahte indirim notu | ürün sayfası | Nötr olgu sunumu |
 | Alternatif şeridi | ürün sayfası | Yatay kaydırma, 4-6 ürün |
 | Giriş modali | `/ara`, 2-3 sorgu sonrası | Sonuçlar arkada kalır |
-| Keşfet ızgarası | `/kesfet` | Masonry, fotoğraf hakim |
+| Keşfet ızgarası | `/kesfet` | Sıra-koruyan masonry (4/3/2 sütun), 22 px kart, yarı saydam alt bilgi katmanı (karar 0216) |
 | Trend kartı | `/trend` | Kapak, başlık, ürün önizlemeleri |
 | Sponsor rozeti | trend ve sonuçlar | Zorunlu, gizlenemez |
 | Creator başlığı | `/@handle` | Avatar, isim, koleksiyon sayısı, takip |
@@ -584,6 +589,19 @@ boşluk ve akış.
 | `VisuallyHidden` | Görsel olarak gizli, erişilebilir metin |
 | `SkipLink` | Odaklanınca görünen "İçeriğe geç" bağlantısı |
 
+## Sohbet başlığı eylemleri ve Kütüphane paneli
+
+- Sohbet başlığının sağı her genişlikte aynı sırada: **paylaş, ara, Kütüphane ⌄, profil**.
+  Paylaş ve ara dairesel, `--line-strong` çerçeveli 44 px düğmedir (`HeaderCircleButton`);
+  profil fotoğrafı çerçevesizdir. Kütüphane ikonsuz metindir, yanında aşağı/yukarı ok.
+- Dar ekran: 390 px altında marka italik taşması için boşluk, 380 px altında ara düğmesi
+  gizlenir (marka bağlantısı ana sayfaya götürür), 360 px altında düğmeler 40 px olur.
+- Kütüphane paneli: `--radius-lg` kart. Telefonda başlığın altında, kenarlardan 12 px
+  içeride açılan kart (alttan sayfa değil); masaüstünde sağa hizalı açılır pencere.
+  Üstte kategori çipleri, satırda küçük resim + başlık + `marka · fiyat` + ok, altta arama
+  alanı ve `‹ n+ ›` sayfalama. Toplam bilinmediği için gösterge `n` ya da sonraki sayfa
+  varsa `n+`'dır. Görünür panel başlığı yoktur (ekran okuyucu için gizli `h2`).
+
 ## Marka ile ilişki
 
 Marka mavisi logo, pazarlama ve e-posta başlığında kullanılır; **ürün arayüzüne
@@ -639,3 +657,9 @@ boyunca; depolama yok.
 
 1. Ürün kartında mağaza logosu gösterilecek mi? Logo hakları ve görsel gürültü.
 2. Marka mavisinin kesin hex değeri (yeni logo çizildiğinde).
+
+## Mobil sohbet (karar 0300)
+
+640 px altında sohbet: ~56 px üst çubuk, ~54 px kapsul composer, netleştirme paneli composer'ın üstünde,
+sıralama sekmeleri tek satır (~34 px görsel, 44 px dokunma alanı), kart köşesi 16 px, kart boşluğu 12 px,
+asistan ve kullanıcı metni 16 px. Tüm değerler mevcut belirteçlerden; renk eklenmedi.

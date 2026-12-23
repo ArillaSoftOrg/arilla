@@ -1,11 +1,16 @@
+import { PgDialect } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import type { LexiconEntry } from "./lexicon.ts";
 import {
   allowedMisses,
   buildTextSlots,
+  candidateCtes,
   candidatePattern,
   candidateStem,
+  combinedSlotPattern,
   foldForMatch,
+  headTypeFirst,
+  isCompoundHead,
   MAX_QUERY_TOKENS,
   matchTokens,
   TOKEN_MATCH_THRESHOLD,
@@ -125,5 +130,161 @@ describe("aday koku ve regex'i (karar 0129)", () => {
   it("1-2 harfli kelimede regex yok (trigram uretmez; `<<%` kullanilir)", () => {
     expect(candidatePattern("tv")).toBeNull();
     expect(candidatePattern("4k monitor")).toBeNull();
+  });
+});
+
+describe("combinedSlotPattern", () => {
+  it("slot alternatiflerini tek alternasyonlu regex'e indirir", () => {
+    expect(combinedSlotPattern([String.raw`\mgunl`, String.raw`\mraha`, String.raw`\mcasu`])).toBe(
+      String.raw`\m(?:gunl|raha|casu)`,
+    );
+    expect(combinedSlotPattern([String.raw`\mlapt`, String.raw`\mdizus\w*\s+bilgisay`])).toBe(
+      String.raw`\m(?:lapt|dizus\w*\s+bilgisay)`,
+    );
+  });
+
+  it("tek alternatifte desen aynen, bos slotta null", () => {
+    expect(combinedSlotPattern([String.raw`\mlapt`])).toBe(String.raw`\mlapt`);
+    expect(combinedSlotPattern([])).toBeNull();
+  });
+
+  it("birlesik desen her alternatifin eslestigi basligi eslestirir", () => {
+    const re = new RegExp(
+      (combinedSlotPattern([String.raw`\mgunl`, String.raw`\mcasu`]) as string).replace(
+        String.raw`\m`,
+        String.raw`\b`,
+      ),
+    );
+    expect(re.test("casual sneaker")).toBe(true);
+    expect(re.test("gunluk canta")).toBe(true);
+    expect(re.test("unicasual")).toBe(false);
+  });
+});
+
+describe("headTypeFirst: urun turu sonda degilse bas isim slotu sona alinir (karar 0214)", () => {
+  const slot = (...words: string[]) => words.map((w) => [w]);
+
+  it("dikey supurge hafif -> hafif once, supurge sonda", () => {
+    expect(headTypeFirst(slot("dikey", "supurge", "hafif"), "dikey süpürge hafif")).toEqual(
+      slot("dikey", "hafif", "supurge"),
+    );
+  });
+
+  it("tur zaten sondaysa, tur bilinmiyorsa ve tek slotta degismez", () => {
+    expect(headTypeFirst(slot("kablosuz", "kulaklik"), "kablosuz kulaklık")).toEqual(
+      slot("kablosuz", "kulaklik"),
+    );
+    expect(headTypeFirst(slot("zorbalux", "hafif"), "zorbalux hafif")).toEqual(
+      slot("zorbalux", "hafif"),
+    );
+    expect(headTypeFirst(slot("supurge"), "süpürge")).toEqual(slot("supurge"));
+  });
+
+  it("turden sonra urun adi geliyorsa sira korunur: laptop sogutucu, laptop fani", () => {
+    for (const words of [
+      ["laptop", "sogutucu"],
+      ["oyun", "laptop", "sogutucu"],
+    ]) {
+      expect(headTypeFirst(slot(...words), words.join(" "))).toEqual(slot(...words));
+    }
+    expect(
+      buildTextSlots("laptop fanı", [
+        { kind: "synonym", surface: "fan", normalized: "vantilator", weight: 1 },
+      ]).at(-1)?.[0],
+    ).toBe("fani");
+    expect(isCompoundHead("hafif")).toBe(false);
+  });
+
+  it("model ayrintisi (sayi, surum eki) izliyorsa dokunmaz: iphone 17 pro max", () => {
+    expect(headTypeFirst(slot("iphone", "17", "pro", "max"), "iphone 17 pro max")).toEqual(
+      slot("iphone", "17", "pro", "max"),
+    );
+  });
+
+  it("es anlamli slot tasinirken alternatifleri korunur", () => {
+    const slots = [["dikey"], ["supurge", "vacuum"], ["hafif", "light"]];
+    expect(headTypeFirst(slots, "dikey süpürge hafif")).toEqual([
+      ["dikey"],
+      ["hafif", "light"],
+      ["supurge", "vacuum"],
+    ]);
+  });
+});
+
+describe("candidateCtes: slot kosullari dagitilir (karar 0215)", () => {
+  const render = (slots: string[][]) => new PgDialect().sqlToQuery(candidateCtes(slots, {})).sql;
+  const branches = (sqlText: string) => (sqlText.match(/SELECT p\.id,/g) ?? []).length;
+
+  it("2 slot: her alternatif birlesimi ayri dal, her dalda BUTUN slotlar indeks kosulu", () => {
+    const text = render([
+      ["kablosuz", "wireless"],
+      ["kulaklik", "headphone", "earbuds"],
+    ]);
+    // 2 x 3 birlesim x 2 bolum
+    expect(branches(text)).toBe(12);
+    expect(text).not.toMatch(/\) OR \(.*\) AND \(/);
+  });
+
+  it("pricedOnly: yalniz fiyatli bolum (offer_count > 0), yurt disi bolumu yok (karar 0216)", () => {
+    const text = new PgDialect().sqlToQuery(
+      candidateCtes([["kadin"], ["omuz"], ["canta"]], {}, { pricedOnly: true }),
+    ).sql;
+    expect(text).toContain("p.offer_count > 0");
+    expect(text).not.toContain("p.offer_count = 0");
+    expect(branches(text)).toBe(1 + 2);
+  });
+
+  it("tek slot ve 3+ slot dagitilmaz (3+ slotta dagitma olculdu, yarar saglamadi)", () => {
+    expect(branches(render([["kulaklik", "headphone"]]))).toBe(2);
+    // 3 slot: bas isim ailesi n-1 = 2 dal + siki 1 dal, bolum basina; alternatif sayisindan bagimsiz
+    const three = render([
+      ["a1x", "a2x", "a3x"],
+      ["bb1", "bb2"],
+      ["cc1", "cc2", "cc3", "cc4"],
+    ]);
+    expect(branches(three)).toBe(2 * (1 + 2));
+  });
+
+  it("birlesim sayisi sinirini asan 2 slotta en genis slot VEYA'li tek kosula katlanir", () => {
+    const wide = Array.from(
+      { length: 30 },
+      (_, i) => `kelime${String.fromCharCode(97 + (i % 26))}${i}`,
+    );
+    const text = render([wide, ["kulaklik", "headphone"]]);
+    expect(branches(text)).toBe(2 * 2);
+  });
+
+  it("katlanan slot tek alternasyonlu regex'tir: N ayri regex'in VEYA'si N GIN taramasi acar", () => {
+    const wide = Array.from(
+      { length: 30 },
+      (_, i) =>
+        `${String.fromCharCode(97 + (i % 26))}${String.fromCharCode(97 + Math.floor(i / 26))}mmmm`,
+    );
+    const { sql: text, params } = new PgDialect().sqlToQuery(
+      candidateCtes([wide, ["kulaklik"]], {}),
+    );
+    // Katlanan slotun 30 alternatifi tek `\m(?:a|b|...)` parametresidir; ayri `~` VEYA zinciri yok.
+    expect(
+      params.some((p) => typeof p === "string" && p.startsWith("\\m(?:") && p.includes("|")),
+    ).toBe(true);
+    expect(text).not.toMatch(/~ \$\d+::text\) OR \(/);
+  });
+
+  it("yalniz kucuk markalar eslestiyse marka dalinda diger slotun basligi indeks disi suzulur", () => {
+    const withLookups = (smallBrands: boolean) =>
+      new PgDialect().sqlToQuery(
+        candidateCtes(
+          [["kadin"], ["parfum", "perfume"]],
+          {},
+          {
+            lookups: [
+              { brandIds: [], categoryIds: [] },
+              { brandIds: [7], categoryIds: [], smallBrands },
+            ],
+          },
+        ),
+      ).sql;
+    expect(withLookups(true)).toContain("|| ''");
+    expect(withLookups(false)).not.toContain("|| ''");
   });
 });

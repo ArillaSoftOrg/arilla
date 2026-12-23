@@ -1,0 +1,5151 @@
+{
+  "meta": {
+    "format": "arilla.search-benchmark/v1",
+    "createdAt": "2026-12-14",
+    "codeRef": "frozen",
+    "flags": {},
+    "dataset": {
+      "name": "labeled-gate",
+      "queries": 51,
+      "sha256": "81bcada923cf630654d15009f7dcc7e55017043106962f728933446f00866f6c"
+    },
+    "rounds": 1,
+    "pageSize": { "home": 50, "chat": 30 },
+    "catalog": { "publishedProducts": 306 }
+  },
+  "rows": [
+    {
+      "id": "phone-bare",
+      "class": "short",
+      "category": "elektronik",
+      "split": "regression",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 1,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Apple Yenilenmiş iPhone 14 Pro Max 512 GB Derin Mor Cep Telefonu (12 Ay Garantili) - B Kalite"
+        },
+        {
+          "productId": 2,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Apple iPhone 11 64 GB Siyah Cep Telefonu Aksesuarsız Kutu (Apple Türkiye Garantili)"
+        },
+        {
+          "productId": 3,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Apple Yenilenmiş iPhone 13 Mini 128 GB Yıldız Işığı Cep Telefonu (12 Ay Garantili) - A Kalite"
+        },
+        {
+          "productId": 4,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Samsung Galaxy S25 Ultra 256 Gb Titanyum Mavi Cep Telefonu ( Türkiye Garantili)"
+        },
+        {
+          "productId": 5,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Samsung Yenilenmiş Samsung Galaxy S24 256 GB Oniks Siyah Cep Telefonu (12 Ay Garantili) - B Kalite"
+        },
+        {
+          "productId": 6,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Samsung Yenilenmiş Samsung Galaxy A54 128 GB Beyaz Cep Telefonu (12 Ay Garantili) - A Kalite"
+        },
+        {
+          "productId": 7,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Apple Yenilenmiş iPhone 14 Pro Max 128 GB Altın Cep Telefonu (12 Ay Garantili) - A Kalite"
+        },
+        {
+          "productId": 8,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Apple Yenilenmiş iPhone 13 Mini 128 GB Pembe Cep Telefonu (12 Ay Garantili) - A Kalite"
+        },
+        {
+          "productId": 9,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Samsung Yenilenmiş Samsung Galaxy S23 Fe 256 GB Yeşil Cep Telefonu (12 Ay Garantili) - A Kalite"
+        },
+        {
+          "productId": 10,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Samsung Galaxy A18 4/128 GB Açık Mavi Cep Telefonu"
+        },
+        {
+          "productId": 16,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "title": "Genel Markalar A1 TUŞLU CEP TELEFONU ( RESMİ LİSANSLI )"
+        },
+        {
+          "productId": 17,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "title": "Tecsiva Samsung B310E Tuşlu Çift Simli Cep Telefonu"
+        },
+        {
+          "productId": 18,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "title": "TCL Alcatel 1021 Tuşlu Cep Telefonu"
+        },
+        {
+          "productId": 19,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "title": "UZ MOBİLE Tuşlu Telefon - Asker Telefonu - Yerli Üretim UZ Türkiye Garantili"
+        },
+        {
+          "productId": 20,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "title": "Genel Markalar Tuşlu Telefon Asker Telefonu"
+        },
+        {
+          "productId": 21,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "title": "Uz Mobile Yerli Üretim Tuşlu Telefon - Uz Türkiye Garantili Beyaz Asker Telefonu"
+        },
+        {
+          "productId": 22,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "title": "PANASONIC KX-TU250EXB Renkli Ekran 4G Tuşlu Cep Telefonu Siyah (2 Yıl Türkiye Distribütör Garantili)"
+        },
+        {
+          "productId": 23,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "title": "Nokia 1208 Tuşlu Cep Telefonu Alacakaranlık 16 GB Hafıza İle Temel İhtiyaçlar İçin Uygun"
+        },
+        {
+          "productId": 116,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Dyson Spot+Scrub™ Ai Robot Süpürge Emiş Gücü ile Sert Zeminlerde Akıllı Telefon ile Kontrol"
+        },
+        {
+          "productId": 184,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "POP MART MOLLY Daily Look Series-Phone Charm Blind Box Guess Bag Mystery Box Toys Doll Cute Anime Figure Ornaments"
+        },
+        {
+          "productId": 186,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "POP MART CRYBABY Crying Round N Round Series Phone Chain Mystery Box Genuine Blind Box Guess Toys Bag Ornament Figurines Home"
+        }
+      ]
+    },
+    {
+      "id": "phone-smart",
+      "class": "short",
+      "category": "elektronik",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 116,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Dyson Spot+Scrub™ Ai Robot Süpürge Emiş Gücü ile Sert Zeminlerde Akıllı Telefon ile Kontrol"
+        }
+      ]
+    },
+    {
+      "id": "phone-cep",
+      "class": "short",
+      "category": "elektronik",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 1,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Apple Yenilenmiş iPhone 14 Pro Max 512 GB Derin Mor Cep Telefonu (12 Ay Garantili) - B Kalite"
+        },
+        {
+          "productId": 2,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Apple iPhone 11 64 GB Siyah Cep Telefonu Aksesuarsız Kutu (Apple Türkiye Garantili)"
+        },
+        {
+          "productId": 3,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Apple Yenilenmiş iPhone 13 Mini 128 GB Yıldız Işığı Cep Telefonu (12 Ay Garantili) - A Kalite"
+        },
+        {
+          "productId": 4,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Samsung Galaxy S25 Ultra 256 Gb Titanyum Mavi Cep Telefonu ( Türkiye Garantili)"
+        },
+        {
+          "productId": 5,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Samsung Yenilenmiş Samsung Galaxy S24 256 GB Oniks Siyah Cep Telefonu (12 Ay Garantili) - B Kalite"
+        },
+        {
+          "productId": 6,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Samsung Yenilenmiş Samsung Galaxy A54 128 GB Beyaz Cep Telefonu (12 Ay Garantili) - A Kalite"
+        },
+        {
+          "productId": 7,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Apple Yenilenmiş iPhone 14 Pro Max 128 GB Altın Cep Telefonu (12 Ay Garantili) - A Kalite"
+        },
+        {
+          "productId": 8,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Apple Yenilenmiş iPhone 13 Mini 128 GB Pembe Cep Telefonu (12 Ay Garantili) - A Kalite"
+        },
+        {
+          "productId": 9,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Samsung Yenilenmiş Samsung Galaxy S23 Fe 256 GB Yeşil Cep Telefonu (12 Ay Garantili) - A Kalite"
+        },
+        {
+          "productId": 10,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Samsung Galaxy A18 4/128 GB Açık Mavi Cep Telefonu"
+        },
+        {
+          "productId": 16,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "title": "Genel Markalar A1 TUŞLU CEP TELEFONU ( RESMİ LİSANSLI )"
+        },
+        {
+          "productId": 17,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "title": "Tecsiva Samsung B310E Tuşlu Çift Simli Cep Telefonu"
+        },
+        {
+          "productId": 18,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "title": "TCL Alcatel 1021 Tuşlu Cep Telefonu"
+        },
+        {
+          "productId": 19,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "title": "UZ MOBİLE Tuşlu Telefon - Asker Telefonu - Yerli Üretim UZ Türkiye Garantili"
+        },
+        {
+          "productId": 20,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "title": "Genel Markalar Tuşlu Telefon Asker Telefonu"
+        },
+        {
+          "productId": 21,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "title": "Uz Mobile Yerli Üretim Tuşlu Telefon - Uz Türkiye Garantili Beyaz Asker Telefonu"
+        },
+        {
+          "productId": 22,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "title": "PANASONIC KX-TU250EXB Renkli Ekran 4G Tuşlu Cep Telefonu Siyah (2 Yıl Türkiye Distribütör Garantili)"
+        },
+        {
+          "productId": 23,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "title": "Nokia 1208 Tuşlu Cep Telefonu Alacakaranlık 16 GB Hafıza İle Temel İhtiyaçlar İçin Uygun"
+        },
+        {
+          "productId": 116,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Dyson Spot+Scrub™ Ai Robot Süpürge Emiş Gücü ile Sert Zeminlerde Akıllı Telefon ile Kontrol"
+        },
+        {
+          "productId": 184,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "POP MART MOLLY Daily Look Series-Phone Charm Blind Box Guess Bag Mystery Box Toys Doll Cute Anime Figure Ornaments"
+        },
+        {
+          "productId": 186,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "POP MART CRYBABY Crying Round N Round Series Phone Chain Mystery Box Genuine Blind Box Guess Toys Bag Ornament Figurines Home"
+        }
+      ]
+    },
+    {
+      "id": "phone-en",
+      "class": "english",
+      "category": "elektronik",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 1,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Apple Yenilenmiş iPhone 14 Pro Max 512 GB Derin Mor Cep Telefonu (12 Ay Garantili) - B Kalite"
+        },
+        {
+          "productId": 2,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Apple iPhone 11 64 GB Siyah Cep Telefonu Aksesuarsız Kutu (Apple Türkiye Garantili)"
+        },
+        {
+          "productId": 3,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Apple Yenilenmiş iPhone 13 Mini 128 GB Yıldız Işığı Cep Telefonu (12 Ay Garantili) - A Kalite"
+        },
+        {
+          "productId": 4,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Samsung Galaxy S25 Ultra 256 Gb Titanyum Mavi Cep Telefonu ( Türkiye Garantili)"
+        },
+        {
+          "productId": 5,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Samsung Yenilenmiş Samsung Galaxy S24 256 GB Oniks Siyah Cep Telefonu (12 Ay Garantili) - B Kalite"
+        },
+        {
+          "productId": 6,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Samsung Yenilenmiş Samsung Galaxy A54 128 GB Beyaz Cep Telefonu (12 Ay Garantili) - A Kalite"
+        },
+        {
+          "productId": 7,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Apple Yenilenmiş iPhone 14 Pro Max 128 GB Altın Cep Telefonu (12 Ay Garantili) - A Kalite"
+        },
+        {
+          "productId": 8,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Apple Yenilenmiş iPhone 13 Mini 128 GB Pembe Cep Telefonu (12 Ay Garantili) - A Kalite"
+        },
+        {
+          "productId": 9,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Samsung Yenilenmiş Samsung Galaxy S23 Fe 256 GB Yeşil Cep Telefonu (12 Ay Garantili) - A Kalite"
+        },
+        {
+          "productId": 10,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Samsung Galaxy A18 4/128 GB Açık Mavi Cep Telefonu"
+        },
+        {
+          "productId": 16,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "title": "Genel Markalar A1 TUŞLU CEP TELEFONU ( RESMİ LİSANSLI )"
+        },
+        {
+          "productId": 17,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "title": "Tecsiva Samsung B310E Tuşlu Çift Simli Cep Telefonu"
+        },
+        {
+          "productId": 18,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "title": "TCL Alcatel 1021 Tuşlu Cep Telefonu"
+        },
+        {
+          "productId": 19,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "title": "UZ MOBİLE Tuşlu Telefon - Asker Telefonu - Yerli Üretim UZ Türkiye Garantili"
+        },
+        {
+          "productId": 20,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "title": "Genel Markalar Tuşlu Telefon Asker Telefonu"
+        },
+        {
+          "productId": 21,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "title": "Uz Mobile Yerli Üretim Tuşlu Telefon - Uz Türkiye Garantili Beyaz Asker Telefonu"
+        },
+        {
+          "productId": 22,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "title": "PANASONIC KX-TU250EXB Renkli Ekran 4G Tuşlu Cep Telefonu Siyah (2 Yıl Türkiye Distribütör Garantili)"
+        },
+        {
+          "productId": 23,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "title": "Nokia 1208 Tuşlu Cep Telefonu Alacakaranlık 16 GB Hafıza İle Temel İhtiyaçlar İçin Uygun"
+        },
+        {
+          "productId": 116,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Dyson Spot+Scrub™ Ai Robot Süpürge Emiş Gücü ile Sert Zeminlerde Akıllı Telefon ile Kontrol"
+        },
+        {
+          "productId": 184,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "POP MART MOLLY Daily Look Series-Phone Charm Blind Box Guess Bag Mystery Box Toys Doll Cute Anime Figure Ornaments"
+        },
+        {
+          "productId": 186,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "POP MART CRYBABY Crying Round N Round Series Phone Chain Mystery Box Genuine Blind Box Guess Toys Bag Ornament Figurines Home"
+        }
+      ]
+    },
+    {
+      "id": "phone-feature",
+      "class": "subtype",
+      "category": "elektronik",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 16,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Genel Markalar A1 TUŞLU CEP TELEFONU ( RESMİ LİSANSLI )"
+        },
+        {
+          "productId": 17,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Tecsiva Samsung B310E Tuşlu Çift Simli Cep Telefonu"
+        },
+        {
+          "productId": 18,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "TCL Alcatel 1021 Tuşlu Cep Telefonu"
+        },
+        {
+          "productId": 19,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "UZ MOBİLE Tuşlu Telefon - Asker Telefonu - Yerli Üretim UZ Türkiye Garantili"
+        },
+        {
+          "productId": 20,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Genel Markalar Tuşlu Telefon Asker Telefonu"
+        },
+        {
+          "productId": 21,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Uz Mobile Yerli Üretim Tuşlu Telefon - Uz Türkiye Garantili Beyaz Asker Telefonu"
+        },
+        {
+          "productId": 22,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "PANASONIC KX-TU250EXB Renkli Ekran 4G Tuşlu Cep Telefonu Siyah (2 Yıl Türkiye Distribütör Garantili)"
+        },
+        {
+          "productId": 23,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Nokia 1208 Tuşlu Cep Telefonu Alacakaranlık 16 GB Hafıza İle Temel İhtiyaçlar İçin Uygun"
+        }
+      ]
+    },
+    {
+      "id": "phone-samsung",
+      "class": "brand_model",
+      "category": "elektronik",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 4,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Samsung Galaxy S25 Ultra 256 Gb Titanyum Mavi Cep Telefonu ( Türkiye Garantili)"
+        },
+        {
+          "productId": 5,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Samsung Yenilenmiş Samsung Galaxy S24 256 GB Oniks Siyah Cep Telefonu (12 Ay Garantili) - B Kalite"
+        },
+        {
+          "productId": 6,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Samsung Yenilenmiş Samsung Galaxy A54 128 GB Beyaz Cep Telefonu (12 Ay Garantili) - A Kalite"
+        },
+        {
+          "productId": 9,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Samsung Yenilenmiş Samsung Galaxy S23 Fe 256 GB Yeşil Cep Telefonu (12 Ay Garantili) - A Kalite"
+        },
+        {
+          "productId": 10,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Samsung Galaxy A18 4/128 GB Açık Mavi Cep Telefonu"
+        },
+        {
+          "productId": 17,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "title": "Tecsiva Samsung B310E Tuşlu Çift Simli Cep Telefonu"
+        }
+      ]
+    },
+    {
+      "id": "phone-excl",
+      "class": "exclusion",
+      "category": "elektronik",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 1,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Apple Yenilenmiş iPhone 14 Pro Max 512 GB Derin Mor Cep Telefonu (12 Ay Garantili) - B Kalite"
+        },
+        {
+          "productId": 2,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Apple iPhone 11 64 GB Siyah Cep Telefonu Aksesuarsız Kutu (Apple Türkiye Garantili)"
+        },
+        {
+          "productId": 3,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Apple Yenilenmiş iPhone 13 Mini 128 GB Yıldız Işığı Cep Telefonu (12 Ay Garantili) - A Kalite"
+        },
+        {
+          "productId": 4,
+          "grade": 0,
+          "typeOk": true,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": true,
+          "title": "Samsung Galaxy S25 Ultra 256 Gb Titanyum Mavi Cep Telefonu ( Türkiye Garantili)"
+        },
+        {
+          "productId": 5,
+          "grade": 0,
+          "typeOk": true,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": true,
+          "title": "Samsung Yenilenmiş Samsung Galaxy S24 256 GB Oniks Siyah Cep Telefonu (12 Ay Garantili) - B Kalite"
+        },
+        {
+          "productId": 6,
+          "grade": 0,
+          "typeOk": true,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": true,
+          "title": "Samsung Yenilenmiş Samsung Galaxy A54 128 GB Beyaz Cep Telefonu (12 Ay Garantili) - A Kalite"
+        },
+        {
+          "productId": 7,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Apple Yenilenmiş iPhone 14 Pro Max 128 GB Altın Cep Telefonu (12 Ay Garantili) - A Kalite"
+        },
+        {
+          "productId": 8,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Apple Yenilenmiş iPhone 13 Mini 128 GB Pembe Cep Telefonu (12 Ay Garantili) - A Kalite"
+        },
+        {
+          "productId": 9,
+          "grade": 0,
+          "typeOk": true,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": true,
+          "title": "Samsung Yenilenmiş Samsung Galaxy S23 Fe 256 GB Yeşil Cep Telefonu (12 Ay Garantili) - A Kalite"
+        },
+        {
+          "productId": 10,
+          "grade": 0,
+          "typeOk": true,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": true,
+          "title": "Samsung Galaxy A18 4/128 GB Açık Mavi Cep Telefonu"
+        },
+        {
+          "productId": 16,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "title": "Genel Markalar A1 TUŞLU CEP TELEFONU ( RESMİ LİSANSLI )"
+        },
+        {
+          "productId": 17,
+          "grade": 0,
+          "typeOk": true,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": true,
+          "title": "Tecsiva Samsung B310E Tuşlu Çift Simli Cep Telefonu"
+        },
+        {
+          "productId": 18,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "title": "TCL Alcatel 1021 Tuşlu Cep Telefonu"
+        },
+        {
+          "productId": 19,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "title": "UZ MOBİLE Tuşlu Telefon - Asker Telefonu - Yerli Üretim UZ Türkiye Garantili"
+        },
+        {
+          "productId": 20,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "title": "Genel Markalar Tuşlu Telefon Asker Telefonu"
+        },
+        {
+          "productId": 21,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "title": "Uz Mobile Yerli Üretim Tuşlu Telefon - Uz Türkiye Garantili Beyaz Asker Telefonu"
+        },
+        {
+          "productId": 22,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "title": "PANASONIC KX-TU250EXB Renkli Ekran 4G Tuşlu Cep Telefonu Siyah (2 Yıl Türkiye Distribütör Garantili)"
+        },
+        {
+          "productId": 23,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "title": "Nokia 1208 Tuşlu Cep Telefonu Alacakaranlık 16 GB Hafıza İle Temel İhtiyaçlar İçin Uygun"
+        },
+        {
+          "productId": 116,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Dyson Spot+Scrub™ Ai Robot Süpürge Emiş Gücü ile Sert Zeminlerde Akıllı Telefon ile Kontrol"
+        },
+        {
+          "productId": 184,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "POP MART MOLLY Daily Look Series-Phone Charm Blind Box Guess Bag Mystery Box Toys Doll Cute Anime Figure Ornaments"
+        },
+        {
+          "productId": 186,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "POP MART CRYBABY Crying Round N Round Series Phone Chain Mystery Box Genuine Blind Box Guess Toys Bag Ornament Figurines Home"
+        }
+      ]
+    },
+    {
+      "id": "phone-price",
+      "class": "price",
+      "category": "elektronik",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 6,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "filterOk": true,
+          "title": "Samsung Yenilenmiş Samsung Galaxy A54 128 GB Beyaz Cep Telefonu (12 Ay Garantili) - A Kalite"
+        },
+        {
+          "productId": 10,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "filterOk": true,
+          "title": "Samsung Galaxy A18 4/128 GB Açık Mavi Cep Telefonu"
+        },
+        {
+          "productId": 16,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "filterOk": true,
+          "title": "Genel Markalar A1 TUŞLU CEP TELEFONU ( RESMİ LİSANSLI )"
+        },
+        {
+          "productId": 17,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "filterOk": true,
+          "title": "Tecsiva Samsung B310E Tuşlu Çift Simli Cep Telefonu"
+        },
+        {
+          "productId": 18,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "filterOk": true,
+          "title": "TCL Alcatel 1021 Tuşlu Cep Telefonu"
+        },
+        {
+          "productId": 19,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "filterOk": true,
+          "title": "UZ MOBİLE Tuşlu Telefon - Asker Telefonu - Yerli Üretim UZ Türkiye Garantili"
+        },
+        {
+          "productId": 20,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "filterOk": true,
+          "title": "Genel Markalar Tuşlu Telefon Asker Telefonu"
+        },
+        {
+          "productId": 21,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "filterOk": true,
+          "title": "Uz Mobile Yerli Üretim Tuşlu Telefon - Uz Türkiye Garantili Beyaz Asker Telefonu"
+        },
+        {
+          "productId": 22,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "filterOk": true,
+          "title": "PANASONIC KX-TU250EXB Renkli Ekran 4G Tuşlu Cep Telefonu Siyah (2 Yıl Türkiye Distribütör Garantili)"
+        },
+        {
+          "productId": 23,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "filterOk": true,
+          "title": "Nokia 1208 Tuşlu Cep Telefonu Alacakaranlık 16 GB Hafıza İle Temel İhtiyaçlar İçin Uygun"
+        },
+        {
+          "productId": 184,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "filterOk": true,
+          "title": "POP MART MOLLY Daily Look Series-Phone Charm Blind Box Guess Bag Mystery Box Toys Doll Cute Anime Figure Ornaments"
+        },
+        {
+          "productId": 186,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "filterOk": true,
+          "title": "POP MART CRYBABY Crying Round N Round Series Phone Chain Mystery Box Genuine Blind Box Guess Toys Bag Ornament Figurines Home"
+        }
+      ]
+    },
+    {
+      "id": "phone-iphone15",
+      "class": "brand_model",
+      "category": "elektronik",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 11,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Apple iPhone 15 256 GB Siyah"
+        },
+        {
+          "productId": 12,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Apple iPhone 15 128 GB Siyah"
+        },
+        {
+          "productId": 13,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Apple iPhone 15 128 GB Mavi"
+        },
+        {
+          "productId": 14,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Apple iPhone 15 128 GB"
+        },
+        {
+          "productId": 15,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Apple iPhone 15 128GB MTP13TU/A - Yenilio B Kalite 128GB"
+        }
+      ]
+    },
+    {
+      "id": "case-iphone15",
+      "class": "accessory",
+      "category": "elektronik",
+      "split": "regression",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 24,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Fibaks iPhone 13/14/15 Kılıf 360° Metal Standlı Magsafe Uyumlu Mat Darbe Korumalı Telefon Kılıfı Rose"
+        },
+        {
+          "productId": 25,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Fibaks iPhone 13/14/15 Kılıf Mavi Deniz Yıldızı Desenli Çizgili Kadifemsi Soft Touch Silikon Telefon Kılıfı | Kamera Korumalı, Darbe Emici Premium Kapak"
+        },
+        {
+          "productId": 27,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Fibaks iPhone 13/14/15 Kılıf Hologramlı Yıldız Işıltısı Desenli Şeffaf Silikon | Içten Baskılı, Kamera Korumalı, Airbag Köşeli, Darbe Emici Premium Kapak Telefon Kılıfı"
+        },
+        {
+          "productId": 30,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Fibaks iPhone 15/14/13 Kılıf Bordo Yıldız Star Desenli Silikon Darbe Emici Klasik Silikon Kapak"
+        },
+        {
+          "productId": 31,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Iphone 15 Uyumlu Kılıf Logolu Lansman Soft Yumuşak Içi Kadife Silikon Kapak"
+        },
+        {
+          "productId": 32,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "iPhone 15 Kılıf Renk Geçişli Taşlı Kamera Lens Korumalı Simli Yeşil Çiçek Desenli Darbe Emici Kapak"
+        },
+        {
+          "productId": 34,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Fibaks Apple iPhone 15 Kılıf Kamera Lens Korumalı Magsafe Şarj Kilifi Şeffaf Renkli Yumuşak Kapak"
+        },
+        {
+          "productId": 188,
+          "grade": 0,
+          "typeOk": true,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": true,
+          "title": "Cute Rilakkuma 3D Retro Silicone Phone Case, Shockproof Protective Cover Suitable for iPhone 16 15 1416 15 14 13promax"
+        },
+        {
+          "productId": 26,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "HONTINGA iPhone 15 ile Uyumlu Kılıfı Şeffaf Magsafe Wireless Düşüme Önleyici Basitlik Anti Düşme Kamera Korumali Silikon Telefon Kılıfı Kadın ve Erkek Için Uygundur K7-1000"
+        },
+        {
+          "productId": 28,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Fenza iPhone 15 Uyumlu Kamera Çıkıntılı Siyah Renkli Mat Silikon Telefon Kılıfı"
+        },
+        {
+          "productId": 29,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": true,
+          "title": "Teknofone Magsafe ile Uyumlu Metal Halka Yapıştırıcı iPhone 12 13 14 15 16 17 Telefon Kılıfı Dönüştürücü Kiti Aksesuarları, Manyetik Mıknatıs Adaptör Halkası"
+        },
+        {
+          "productId": 190,
+          "grade": 0,
+          "typeOk": true,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": true,
+          "title": "New Creative Luxury Cartoon Cat Anime Diamond Phone Case for iPhone 17 13 14 15 ProMax Plus 16Pro Protective Case Girls Gift"
+        },
+        {
+          "productId": 189,
+          "grade": 0,
+          "typeOk": true,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": true,
+          "title": "Luxury Magnetic Kickstand Leather Phone Case for iPhone 18 Pro Max 17 16 15 14 13 for Magsafe Shockproof Foldable Bracket Cover"
+        },
+        {
+          "productId": 33,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Buff Labs Buff iPhone 15 Pro Max Avantaj Paket - 2X5D Ekran Koruyucu + Siyah Kılıf + Lens Koruyucu Glass"
+        }
+      ]
+    },
+    {
+      "id": "holder-car",
+      "class": "accessory",
+      "category": "otomotiv",
+      "split": "regression",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 207,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Magnetic Car Wireless Charger 2 in 1 Dashboard Air Vent Mount LED Light 360° Rotation for iPhone Android Smartphone Driving Use"
+        },
+        {
+          "productId": 191,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Multi-functional Car Seat Gap Filler Phone Holder Interior Crevice Storage Box Car Seat Middle Filler Organizer Pocket"
+        },
+        {
+          "productId": 193,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Car Phone Holder GPS Navigation Dashboard Phone Holder Stand for Ford F150 F-150 Ranger Bronco Raptor Auto Accessories Interior"
+        },
+        {
+          "productId": 198,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "360° Rotatable Magnetic Car Phone Holder Foldable Adjustable Navigation Stand Easy Installation Suction Cup Windshield Car Mount"
+        },
+        {
+          "productId": 192,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Removable Car Cell Phone Holder Foldable Universal 360 Degree Rotation Strong Magnetic Cellphone Stand Self-adhesive"
+        },
+        {
+          "productId": 194,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Universal Car Phone Holder For Tesla Model Y Juniper 2025 Magnetic Car GPS Phone Holder Mount for Tesla Model Y 3 Highland"
+        },
+        {
+          "productId": 195,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Tollefe Universal Car Phone Holder Military-Grade Protection Big Phone And Thick Cases Friendly Hands Free Air Vent Car Mount"
+        },
+        {
+          "productId": 196,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Magnetic Car Holder Magsafe Phone 360 Degree Rotating Holder Navigation Car Phone Holder"
+        },
+        {
+          "productId": 197,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "T33 Vacuum Magnetic Car Phone Holder 360 Rotatable Extendable Foldable Suction Cup Mount with Metal Bracket for All Smartphones"
+        }
+      ]
+    },
+    {
+      "id": "holder-car-en",
+      "class": "english",
+      "category": "otomotiv",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 191,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Multi-functional Car Seat Gap Filler Phone Holder Interior Crevice Storage Box Car Seat Middle Filler Organizer Pocket"
+        },
+        {
+          "productId": 192,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Removable Car Cell Phone Holder Foldable Universal 360 Degree Rotation Strong Magnetic Cellphone Stand Self-adhesive"
+        },
+        {
+          "productId": 193,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Car Phone Holder GPS Navigation Dashboard Phone Holder Stand for Ford F150 F-150 Ranger Bronco Raptor Auto Accessories Interior"
+        },
+        {
+          "productId": 194,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Universal Car Phone Holder For Tesla Model Y Juniper 2025 Magnetic Car GPS Phone Holder Mount for Tesla Model Y 3 Highland"
+        },
+        {
+          "productId": 195,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Tollefe Universal Car Phone Holder Military-Grade Protection Big Phone And Thick Cases Friendly Hands Free Air Vent Car Mount"
+        },
+        {
+          "productId": 196,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Magnetic Car Holder Magsafe Phone 360 Degree Rotating Holder Navigation Car Phone Holder"
+        },
+        {
+          "productId": 197,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "T33 Vacuum Magnetic Car Phone Holder 360 Rotatable Extendable Foldable Suction Cup Mount with Metal Bracket for All Smartphones"
+        },
+        {
+          "productId": 198,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "360° Rotatable Magnetic Car Phone Holder Foldable Adjustable Navigation Stand Easy Installation Suction Cup Windshield Car Mount"
+        },
+        {
+          "productId": 207,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Magnetic Car Wireless Charger 2 in 1 Dashboard Air Vent Mount LED Light 360° Rotation for iPhone Android Smartphone Driving Use"
+        },
+        {
+          "productId": 199,
+          "grade": 1,
+          "typeOk": true,
+          "leak": false,
+          "tier": "weak",
+          "excluded": false,
+          "title": "Multiple Tablets Phone Holder For 4.7 To 13in Desks With Foldable Aluminum Arm"
+        },
+        {
+          "productId": 201,
+          "grade": 1,
+          "typeOk": true,
+          "leak": false,
+          "tier": "weak",
+          "excluded": false,
+          "title": "2 in 1 Telescopic Phone Stand Adjustable Height Stable Base Desktop Phone Holder Metal Portable Mobile Phone Bracket"
+        },
+        {
+          "productId": 185,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Cool Games Spyros Dragon Cables Controller Holder Action Figure Toys Game Controller And Phone Stand Holder Decor Model"
+        },
+        {
+          "productId": 281,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Large Capacity Baby Stroller Storage Bag Phone Bottle Holder Cup Holder Pushchair Storage Bag Stroller Accessories"
+        },
+        {
+          "productId": 200,
+          "grade": 1,
+          "typeOk": true,
+          "leak": false,
+          "tier": "weak",
+          "excluded": false,
+          "title": "Aerospace Alloy Magnetic Desk Phone Stand, 360° Rotatable & Height Adjustable Video Cell Phone Holder, Living Handsfree Bracket"
+        },
+        {
+          "productId": 202,
+          "grade": 1,
+          "typeOk": false,
+          "leak": false,
+          "tier": "weak",
+          "excluded": false,
+          "title": "POPMART DIMOO WORLD PIXAR Series Magnetic Phone Holder Blind Box Mystery Box Doll Cute Anime Figure Guess Bag Toys Desktop"
+        },
+        {
+          "productId": 39,
+          "grade": 1,
+          "typeOk": false,
+          "leak": false,
+          "tier": "weak",
+          "excluded": false,
+          "title": "Katlanabilir USB Şarjlı Masaüstü Soğutucu Mini Fan Telefon Tutucu Yeni Nesil"
+        },
+        {
+          "productId": 40,
+          "grade": 1,
+          "typeOk": false,
+          "leak": false,
+          "tier": "weak",
+          "excluded": false,
+          "title": "Katlanabilir USB Şarjlı Masaüstü Soğutucu Mini Fan Telefon Tutucu"
+        }
+      ]
+    },
+    {
+      "id": "holder",
+      "class": "accessory",
+      "category": "elektronik",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 39,
+          "grade": 1,
+          "typeOk": false,
+          "leak": false,
+          "tier": "weak",
+          "excluded": false,
+          "title": "Katlanabilir USB Şarjlı Masaüstü Soğutucu Mini Fan Telefon Tutucu Yeni Nesil"
+        },
+        {
+          "productId": 40,
+          "grade": 1,
+          "typeOk": false,
+          "leak": false,
+          "tier": "weak",
+          "excluded": false,
+          "title": "Katlanabilir USB Şarjlı Masaüstü Soğutucu Mini Fan Telefon Tutucu"
+        },
+        {
+          "productId": 185,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Cool Games Spyros Dragon Cables Controller Holder Action Figure Toys Game Controller And Phone Stand Holder Decor Model"
+        },
+        {
+          "productId": 191,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Multi-functional Car Seat Gap Filler Phone Holder Interior Crevice Storage Box Car Seat Middle Filler Organizer Pocket"
+        },
+        {
+          "productId": 192,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Removable Car Cell Phone Holder Foldable Universal 360 Degree Rotation Strong Magnetic Cellphone Stand Self-adhesive"
+        },
+        {
+          "productId": 193,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Car Phone Holder GPS Navigation Dashboard Phone Holder Stand for Ford F150 F-150 Ranger Bronco Raptor Auto Accessories Interior"
+        },
+        {
+          "productId": 194,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Universal Car Phone Holder For Tesla Model Y Juniper 2025 Magnetic Car GPS Phone Holder Mount for Tesla Model Y 3 Highland"
+        },
+        {
+          "productId": 195,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Tollefe Universal Car Phone Holder Military-Grade Protection Big Phone And Thick Cases Friendly Hands Free Air Vent Car Mount"
+        },
+        {
+          "productId": 196,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Magnetic Car Holder Magsafe Phone 360 Degree Rotating Holder Navigation Car Phone Holder"
+        },
+        {
+          "productId": 197,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "T33 Vacuum Magnetic Car Phone Holder 360 Rotatable Extendable Foldable Suction Cup Mount with Metal Bracket for All Smartphones"
+        },
+        {
+          "productId": 198,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "360° Rotatable Magnetic Car Phone Holder Foldable Adjustable Navigation Stand Easy Installation Suction Cup Windshield Car Mount"
+        },
+        {
+          "productId": 199,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Multiple Tablets Phone Holder For 4.7 To 13in Desks With Foldable Aluminum Arm"
+        },
+        {
+          "productId": 200,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Aerospace Alloy Magnetic Desk Phone Stand, 360° Rotatable & Height Adjustable Video Cell Phone Holder, Living Handsfree Bracket"
+        },
+        {
+          "productId": 201,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "2 in 1 Telescopic Phone Stand Adjustable Height Stable Base Desktop Phone Holder Metal Portable Mobile Phone Bracket"
+        },
+        {
+          "productId": 202,
+          "grade": 1,
+          "typeOk": false,
+          "leak": false,
+          "tier": "weak",
+          "excluded": false,
+          "title": "POPMART DIMOO WORLD PIXAR Series Magnetic Phone Holder Blind Box Mystery Box Doll Cute Anime Figure Guess Bag Toys Desktop"
+        },
+        {
+          "productId": 207,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Magnetic Car Wireless Charger 2 in 1 Dashboard Air Vent Mount LED Light 360° Rotation for iPhone Android Smartphone Driving Use"
+        },
+        {
+          "productId": 281,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Large Capacity Baby Stroller Storage Bag Phone Bottle Holder Cup Holder Pushchair Storage Bag Stroller Accessories"
+        }
+      ]
+    },
+    {
+      "id": "battery-11",
+      "class": "spare_part",
+      "category": "elektronik",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 306,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "A++++ Quality Back Cover For iPhone 11 Glass Battery Cover Rear Door Housing Panel Case Replacement For iPhone11 Battery Cover"
+        },
+        {
+          "productId": 309,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": true,
+          "title": "Qianli Icopy Plus Testing Repair Board/ Face ID Non-Removal Flex Cable For IPX-12PM/ Battery Repair Flex For iPhone 11 12 13 14"
+        },
+        {
+          "productId": 41,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Woyax Magsafe Powerbank 10000 mAh Standlı Hızlı Taşınabilir Şarj Cihazı Batarya iPhone 11 12 13 14 15 16 17 Pro Max Android Siyah"
+        },
+        {
+          "productId": 307,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Replacement Mobile Phone Battery For Apple iPhone 11 Pro 11 Pro 3190mAh"
+        },
+        {
+          "productId": 308,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": true,
+          "title": "JCID V1S JC V1SE Wifi Phone Repair Programmer for iPhone 11 12 13 14 15 16 17 Pro Max Face ID True tone Battery Camera Repair"
+        },
+        {
+          "productId": 42,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Woyax Magsafe Powerbank 5000 Mah 20W Hızlı Taşınabilir Şarj Cihazı Batarya iPhone 11 12 13 14 15 16 17 Pro Max Mini - Turuncu"
+        }
+      ]
+    },
+    {
+      "id": "tv-bare",
+      "class": "short",
+      "category": "elektronik",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 47,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Onvo 50'' 127 Ekran QLED TV 4K Ultra HD Smart TV Özellikli Antrasit Renkli 50OVF9001"
+        },
+        {
+          "productId": 48,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Vestel 50'' 50UA9740 4K Ultra HD Smart Android LED TV 126 Ekran Boyutu ve Siyah Renk"
+        },
+        {
+          "productId": 49,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Philips 50PUS7800 50\" 127 Ekran Smart QLED TV 4K Ultra HD Çözünürlük ve Dahili Uydu Alıcısı"
+        },
+        {
+          "productId": 50,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Toshiba 32LL3C63DT 32\" 81 Ekran Dahili Uydu Alıcılı Full HD Smart LED TV"
+        },
+        {
+          "productId": 51,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Dreamstar 32\" HD Ready Whale OS LED TV Smart TV Ekran Boyutu 1366 x 768"
+        },
+        {
+          "productId": 53,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "55'' Inch Inç 139 Ekran Smart 4K Ultra Hd LED Tv Sabit Duvar Askı Aparatı"
+        },
+        {
+          "productId": 54,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Arçelik A43 C 885 A 43'' 109 Ekran Uydu Alıcılı 4K Ultra HD Android Smart LED TV"
+        },
+        {
+          "productId": 55,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Ata Elektronik Hı-Level Hi Level 55UHL950 50UHL670 43HL650 49HL660 50UHL650 43HL670 Akıllı Tv Kumandası Hi-Level 58 Inç 58UHL960 Ultra Hd 4K Smart LED Tv Kumandası"
+        },
+        {
+          "productId": 56,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "55\" Inch Inç 139 Ekran Uydu Alıcılı 4K Ultra Hd Smart LED Tv Askı Aparatı"
+        },
+        {
+          "productId": 57,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Onvo 55VQ90F3UA 55'' 140 Ekran Uydu Alıcılı 4K Ultra Hd Google Smart QLED Tv+Dreamstar Tv Duvar Askı Aparatı"
+        },
+        {
+          "productId": 58,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Vestel 55U9401 55'' 139CM 4K Ultra Hd LED Tv Sabit Askı Aparatı"
+        },
+        {
+          "productId": 60,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Onvo 32VL50F3HA 32\" 82 Ekran Dahili Uydu Alıcılı Hd Ready LED Tv Askı Aparatı Hediye (Smart Değildir)"
+        },
+        {
+          "productId": 61,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Onvo 32VL50F3HA Hd 32\" 82 Ekran Uydu Alıcılı LED Tv Askı Aparatı Hediyeli"
+        },
+        {
+          "productId": 62,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Bayırtech Tcl 50P8M 50\" 126 Ekran Uydu Alıcılı 4K Ultra Hd Dvbs Android Smart LED Tv Askı Aoaratı"
+        },
+        {
+          "productId": 63,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Lg 50\" Inch Inç 127 Ekran Uydu Alıcılı 4K Ultra Hd Smart LED Tv Televizyon Askı Aparatı"
+        },
+        {
+          "productId": 64,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Lg 49\" Inch Inç 123 Ekran 4K Ultra Hd Uydu Alıcılı Smart LED Tv Televizyon Askı Aparatı"
+        },
+        {
+          "productId": 65,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Philips 49\" Inch Inç 124 Ekran 4K Ultra Hd Smart LED Tv Televizyon Askı Aparatı"
+        },
+        {
+          "productId": 66,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Toshiba 49\" Inch Inç 124 Ekran 4K Ultra Hd Smart LED Tv Televizyon Askı Aparatı"
+        },
+        {
+          "productId": 67,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Ata Elektronik Regal 4K Smart LED Tv Kumandası Regal 43R654F 43\" 108 Ekran Regal 58R754U Regal 58R754U Vestel Seg Regal Netflix Youtube Prime Tuşlu"
+        },
+        {
+          "productId": 68,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Online Masall Avm 20CM Açılı Ahşap Konik Ayak, Baza Ayağı, Koltuk Ayağı, Tv Ünitesi, Dolap Yükseltici Aparatlı 4lü Konık_acılıplastıkaparatlı, One Size"
+        },
+        {
+          "productId": 69,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Comse 2.4g Kablosuz Oyun Kolu Ergonomik Tasarım ve Yüksek Hassasiyet PC PS3 TV Box Uyumlu"
+        },
+        {
+          "productId": 212,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "External LCD CRT TV Tuner Box AV To VGA Analog TV Receiver Tuner 1080P TV Receiver Box With Remote Control for HDTV PC Monitor"
+        },
+        {
+          "productId": 213,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "25 inch 29 inch CRT TV main board Color TV main board"
+        }
+      ]
+    },
+    {
+      "id": "tv-smart",
+      "class": "english",
+      "category": "elektronik",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 47,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Onvo 50'' 127 Ekran QLED TV 4K Ultra HD Smart TV Özellikli Antrasit Renkli 50OVF9001"
+        },
+        {
+          "productId": 48,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Vestel 50'' 50UA9740 4K Ultra HD Smart Android LED TV 126 Ekran Boyutu ve Siyah Renk"
+        },
+        {
+          "productId": 49,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Philips 50PUS7800 50\" 127 Ekran Smart QLED TV 4K Ultra HD Çözünürlük ve Dahili Uydu Alıcısı"
+        },
+        {
+          "productId": 50,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Toshiba 32LL3C63DT 32\" 81 Ekran Dahili Uydu Alıcılı Full HD Smart LED TV"
+        },
+        {
+          "productId": 51,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Dreamstar 32\" HD Ready Whale OS LED TV Smart TV Ekran Boyutu 1366 x 768"
+        },
+        {
+          "productId": 53,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "55'' Inch Inç 139 Ekran Smart 4K Ultra Hd LED Tv Sabit Duvar Askı Aparatı"
+        },
+        {
+          "productId": 54,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Arçelik A43 C 885 A 43'' 109 Ekran Uydu Alıcılı 4K Ultra HD Android Smart LED TV"
+        },
+        {
+          "productId": 55,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Ata Elektronik Hı-Level Hi Level 55UHL950 50UHL670 43HL650 49HL660 50UHL650 43HL670 Akıllı Tv Kumandası Hi-Level 58 Inç 58UHL960 Ultra Hd 4K Smart LED Tv Kumandası"
+        },
+        {
+          "productId": 56,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "55\" Inch Inç 139 Ekran Uydu Alıcılı 4K Ultra Hd Smart LED Tv Askı Aparatı"
+        },
+        {
+          "productId": 57,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Onvo 55VQ90F3UA 55'' 140 Ekran Uydu Alıcılı 4K Ultra Hd Google Smart QLED Tv+Dreamstar Tv Duvar Askı Aparatı"
+        },
+        {
+          "productId": 60,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Onvo 32VL50F3HA 32\" 82 Ekran Dahili Uydu Alıcılı Hd Ready LED Tv Askı Aparatı Hediye (Smart Değildir)"
+        },
+        {
+          "productId": 62,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Bayırtech Tcl 50P8M 50\" 126 Ekran Uydu Alıcılı 4K Ultra Hd Dvbs Android Smart LED Tv Askı Aoaratı"
+        },
+        {
+          "productId": 63,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Lg 50\" Inch Inç 127 Ekran Uydu Alıcılı 4K Ultra Hd Smart LED Tv Televizyon Askı Aparatı"
+        },
+        {
+          "productId": 64,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Lg 49\" Inch Inç 123 Ekran 4K Ultra Hd Uydu Alıcılı Smart LED Tv Televizyon Askı Aparatı"
+        },
+        {
+          "productId": 65,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Philips 49\" Inch Inç 124 Ekran 4K Ultra Hd Smart LED Tv Televizyon Askı Aparatı"
+        },
+        {
+          "productId": 66,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Toshiba 49\" Inch Inç 124 Ekran 4K Ultra Hd Smart LED Tv Televizyon Askı Aparatı"
+        },
+        {
+          "productId": 67,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Ata Elektronik Regal 4K Smart LED Tv Kumandası Regal 43R654F 43\" 108 Ekran Regal 58R754U Regal 58R754U Vestel Seg Regal Netflix Youtube Prime Tuşlu"
+        }
+      ]
+    },
+    {
+      "id": "tv-55",
+      "class": "attribute",
+      "category": "elektronik",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 53,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "55'' Inch Inç 139 Ekran Smart 4K Ultra Hd LED Tv Sabit Duvar Askı Aparatı"
+        },
+        {
+          "productId": 56,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "55\" Inch Inç 139 Ekran Uydu Alıcılı 4K Ultra Hd Smart LED Tv Askı Aparatı"
+        },
+        {
+          "productId": 57,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Onvo 55VQ90F3UA 55'' 140 Ekran Uydu Alıcılı 4K Ultra Hd Google Smart QLED Tv+Dreamstar Tv Duvar Askı Aparatı"
+        },
+        {
+          "productId": 58,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Vestel 55U9401 55'' 139CM 4K Ultra Hd LED Tv Sabit Askı Aparatı"
+        }
+      ]
+    },
+    {
+      "id": "tv-mount",
+      "class": "accessory",
+      "category": "elektronik",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 53,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "55'' Inch Inç 139 Ekran Smart 4K Ultra Hd LED Tv Sabit Duvar Askı Aparatı"
+        },
+        {
+          "productId": 56,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "55\" Inch Inç 139 Ekran Uydu Alıcılı 4K Ultra Hd Smart LED Tv Askı Aparatı"
+        },
+        {
+          "productId": 57,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Onvo 55VQ90F3UA 55'' 140 Ekran Uydu Alıcılı 4K Ultra Hd Google Smart QLED Tv+Dreamstar Tv Duvar Askı Aparatı"
+        },
+        {
+          "productId": 58,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Vestel 55U9401 55'' 139CM 4K Ultra Hd LED Tv Sabit Askı Aparatı"
+        },
+        {
+          "productId": 60,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Onvo 32VL50F3HA 32\" 82 Ekran Dahili Uydu Alıcılı Hd Ready LED Tv Askı Aparatı Hediye (Smart Değildir)"
+        },
+        {
+          "productId": 61,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Onvo 32VL50F3HA Hd 32\" 82 Ekran Uydu Alıcılı LED Tv Askı Aparatı Hediyeli"
+        },
+        {
+          "productId": 63,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Lg 50\" Inch Inç 127 Ekran Uydu Alıcılı 4K Ultra Hd Smart LED Tv Televizyon Askı Aparatı"
+        },
+        {
+          "productId": 64,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Lg 49\" Inch Inç 123 Ekran 4K Ultra Hd Uydu Alıcılı Smart LED Tv Televizyon Askı Aparatı"
+        },
+        {
+          "productId": 65,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Philips 49\" Inch Inç 124 Ekran 4K Ultra Hd Smart LED Tv Televizyon Askı Aparatı"
+        },
+        {
+          "productId": 66,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Toshiba 49\" Inch Inç 124 Ekran 4K Ultra Hd Smart LED Tv Televizyon Askı Aparatı"
+        },
+        {
+          "productId": 68,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Online Masall Avm 20CM Açılı Ahşap Konik Ayak, Baza Ayağı, Koltuk Ayağı, Tv Ünitesi, Dolap Yükseltici Aparatlı 4lü Konık_acılıplastıkaparatlı, One Size"
+        }
+      ]
+    },
+    {
+      "id": "tv-remote",
+      "class": "accessory",
+      "category": "elektronik",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 69,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Comse 2.4g Kablosuz Oyun Kolu Ergonomik Tasarım ve Yüksek Hassasiyet PC PS3 TV Box Uyumlu"
+        },
+        {
+          "productId": 55,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Ata Elektronik Hı-Level Hi Level 55UHL950 50UHL670 43HL650 49HL660 50UHL650 43HL670 Akıllı Tv Kumandası Hi-Level 58 Inç 58UHL960 Ultra Hd 4K Smart LED Tv Kumandası"
+        },
+        {
+          "productId": 67,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Ata Elektronik Regal 4K Smart LED Tv Kumandası Regal 43R654F 43\" 108 Ekran Regal 58R754U Regal 58R754U Vestel Seg Regal Netflix Youtube Prime Tuşlu"
+        }
+      ]
+    },
+    {
+      "id": "pc-laptop",
+      "class": "short",
+      "category": "elektronik",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 71,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "LENOVO Ideapad Slim 3 i5 13420H 16GB 512GB SSD W11P 15.3\" WUXGA Laptop 83K1004ETR + Çanta"
+        },
+        {
+          "productId": 72,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Lenovo LOQ 15AHP10 AMD Ryzen 7 250 16GB DDR5 1TB SSD RTX 5060 8GB 100W 15.6 inç Full HD 144Hz IPS FreeDos Gaming Laptop (83JG008UTR)"
+        },
+        {
+          "productId": 73,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "HP Omen 16-AP0024NT Amd Ryzen AI 9 - 365 16GB 1TB SSD 8GB RTX 5060 16\" Freedos Laptop C12CTEA"
+        },
+        {
+          "productId": 75,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Casper Excalibur G870 Intel Core 7-230H 16GB 512GB SSD RTX3050 Windows 11 Pro 15.6\" 165Hz Gaming Laptop"
+        },
+        {
+          "productId": 76,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "CASPER Excalibur G870 i7-13620H 16GB 1TB 6GB RTX4050 165Hz 15.6\" Freedos Gaming Laptop G870.1362-BFA0X-C"
+        },
+        {
+          "productId": 77,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "LENOVO LOQ 15AHP10 AI AMD Ryzen7 250 24GB 512GB RTX5060 15.6FHD IPS 144Hz FreeDos 83JG006FTR Gaming Laptop"
+        },
+        {
+          "productId": 78,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Dell Alienware 16 Aurora AC16250 Intel Core 7 240H 64GB Ddr5 1tb SSD Windows 11 Pro 8gb RTX5060 16 Inç 2K(2560×1600) Wqxga 120Hz Wva Gaming Laptop AC16250C71615U56NP38 + Zetta Çanta"
+        },
+        {
+          "productId": 79,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Game Garaj Slayer X7T-5070 C4 Intel Core I7 14650HX 64GB Ram 2tb SSD RTX5070 16\" Qhd+ 180Hz IPS Freedos Gaming Laptop"
+        },
+        {
+          "productId": 95,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Relaxus Ayakkabı Bölmeli Su Geçirmez Spor & Seyahat Sırt Çantası – 30L – 16” Laptop Bölmeli"
+        },
+        {
+          "productId": 217,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "RU/Russian USA US Backlit Keyboard For Acer Nitro 5 AN515-56 AN515-57 Gaming Laptop Keyboards Red Light LG05P_N10BRL/N14BRL New"
+        },
+        {
+          "productId": 231,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "USB Power Bank Mobile Power Source Noise Reduction For Mini PC Cooling Pad Laptops Routers Fan Plastic Mesh Covers Rubber Covers"
+        }
+      ]
+    },
+    {
+      "id": "pc-gaming",
+      "class": "clarification",
+      "category": "elektronik",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 84,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Dmc 49x Windows 11 RYZEN 5 5500,32GB RAM,500GB HDD,256GB SSD,RX580,24''180hz Oyuncu Masaüstü Bilgisayar"
+        }
+      ]
+    },
+    {
+      "id": "pc-desktop",
+      "class": "subtype",
+      "category": "elektronik",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 80,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Apple MacBook Air M4 16GB 256GB SSD macOS 15\" Taşınabilir Bilgisayar Gece Yarısı MW1L3TU/A"
+        },
+        {
+          "productId": 82,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Apple MacBook Air M3 Çip 16GB 512GB SSD macOS 13\" Taşınabilir Bilgisayar Gümüş MXCT3TU/A"
+        },
+        {
+          "productId": 84,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Dmc 49x Windows 11 RYZEN 5 5500,32GB RAM,500GB HDD,256GB SSD,RX580,24''180hz Oyuncu Masaüstü Bilgisayar"
+        },
+        {
+          "productId": 85,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Dell Pro Tower Essential QVT1260 Core i7 14700 GT 1030 4GB 64GB RAM 1TB SSD FreeDOS BTO014QVT1260P434 Masaüstü Bilgisayar + PER4 USB Bellek"
+        },
+        {
+          "productId": 86,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Dell Vostro 3030MT i5 14600 64GB 2TB SSD RX550/4GB FDOS Masaüstü Bilgisayar + 23.8\" Monitör"
+        },
+        {
+          "productId": 87,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "ASUS ExpertCenter P500 P500MV-I7136216512B0D009 i7-13620H 32GB 2TBSSD FreeDOS Masaüstü Bilgisayar"
+        },
+        {
+          "productId": 88,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "ASUS ExpertCenter P500MV-C52108512B0D512 Core5 210H 32GB 1TBSSD W11P Masaüstü Bilgisayar"
+        },
+        {
+          "productId": 89,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "ASUS NUC 15 Pro Tall Intel Core 5-210H 40GB RAM 256GB SSD 23.8\" Full HD Monitör Win11 Home RNUC15CRHC500002P571 Mini Masaüstü Bilgisayar + PER4 USB BELLEK"
+        },
+        {
+          "productId": 90,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "LENOVO Thinkcentre Neo 50T Gen 5 i7 14700 RTX 5050 8GB 64GB RAM 1TB SSD 23.8\" FHD FreeDOS 12UD001UTRP854 Masaüstü Bilgisayar + Per4 USB"
+        },
+        {
+          "productId": 219,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "ULBS 5X 512MB Compact Flash Memory Card For Camera, Advertising Machine, Industrial Computer Card"
+        }
+      ]
+    },
+    {
+      "id": "pc-bare",
+      "class": "short",
+      "category": "elektronik",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 80,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Apple MacBook Air M4 16GB 256GB SSD macOS 15\" Taşınabilir Bilgisayar Gece Yarısı MW1L3TU/A"
+        },
+        {
+          "productId": 82,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Apple MacBook Air M3 Çip 16GB 512GB SSD macOS 13\" Taşınabilir Bilgisayar Gümüş MXCT3TU/A"
+        },
+        {
+          "productId": 84,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Dmc 49x Windows 11 RYZEN 5 5500,32GB RAM,500GB HDD,256GB SSD,RX580,24''180hz Oyuncu Masaüstü Bilgisayar"
+        },
+        {
+          "productId": 85,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Dell Pro Tower Essential QVT1260 Core i7 14700 GT 1030 4GB 64GB RAM 1TB SSD FreeDOS BTO014QVT1260P434 Masaüstü Bilgisayar + PER4 USB Bellek"
+        },
+        {
+          "productId": 86,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Dell Vostro 3030MT i5 14600 64GB 2TB SSD RX550/4GB FDOS Masaüstü Bilgisayar + 23.8\" Monitör"
+        },
+        {
+          "productId": 87,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "ASUS ExpertCenter P500 P500MV-I7136216512B0D009 i7-13620H 32GB 2TBSSD FreeDOS Masaüstü Bilgisayar"
+        },
+        {
+          "productId": 88,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "ASUS ExpertCenter P500MV-C52108512B0D512 Core5 210H 32GB 1TBSSD W11P Masaüstü Bilgisayar"
+        },
+        {
+          "productId": 89,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "ASUS NUC 15 Pro Tall Intel Core 5-210H 40GB RAM 256GB SSD 23.8\" Full HD Monitör Win11 Home RNUC15CRHC500002P571 Mini Masaüstü Bilgisayar + PER4 USB BELLEK"
+        },
+        {
+          "productId": 90,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "LENOVO Thinkcentre Neo 50T Gen 5 i7 14700 RTX 5050 8GB 64GB RAM 1TB SSD 23.8\" FHD FreeDOS 12UD001UTRP854 Masaüstü Bilgisayar + Per4 USB"
+        },
+        {
+          "productId": 219,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "ULBS 5X 512MB Compact Flash Memory Card For Camera, Advertising Machine, Industrial Computer Card"
+        }
+      ]
+    },
+    {
+      "id": "cooler-laptop",
+      "class": "accessory",
+      "category": "elektronik",
+      "split": "regression",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 91,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Classone M40 Gaming Laptop Soğutucu Notebook Standı, Mavi LED ,14-15.6-17 Inch Uyumlu, 2 Fan, 2 USB"
+        },
+        {
+          "productId": 228,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Notebook Cooler, 15.6-inch Cooling Base for Laptops, Silent Exhaust Heat Dissipation Bracket for Efficient Cooling"
+        },
+        {
+          "productId": 229,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Foldable Laptop Cooling Pad Portable Notebook Cooler Cooling Stand Base Factory Supply For Xiaoqiang(002)"
+        },
+        {
+          "productId": 232,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "USB Mini Laptop Fan Stand Notebook Foldable Folding Fan Cooler Notebook Cooling Pad Radiator Cooler Master Computer Accessories"
+        },
+        {
+          "productId": 231,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "USB Power Bank Mobile Power Source Noise Reduction For Mini PC Cooling Pad Laptops Routers Fan Plastic Mesh Covers Rubber Covers"
+        }
+      ]
+    },
+    {
+      "id": "cooler-notebook",
+      "class": "accessory",
+      "category": "elektronik",
+      "split": "regression",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 91,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Classone M40 Gaming Laptop Soğutucu Notebook Standı, Mavi LED ,14-15.6-17 Inch Uyumlu, 2 Fan, 2 USB"
+        },
+        {
+          "productId": 228,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Notebook Cooler, 15.6-inch Cooling Base for Laptops, Silent Exhaust Heat Dissipation Bracket for Efficient Cooling"
+        },
+        {
+          "productId": 229,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Foldable Laptop Cooling Pad Portable Notebook Cooler Cooling Stand Base Factory Supply For Xiaoqiang(002)"
+        },
+        {
+          "productId": 232,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "USB Mini Laptop Fan Stand Notebook Foldable Folding Fan Cooler Notebook Cooling Pad Radiator Cooler Master Computer Accessories"
+        },
+        {
+          "productId": 231,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "USB Power Bank Mobile Power Source Noise Reduction For Mini PC Cooling Pad Laptops Routers Fan Plastic Mesh Covers Rubber Covers"
+        }
+      ]
+    },
+    {
+      "id": "cooler-en",
+      "class": "english",
+      "category": "elektronik",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 91,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Classone M40 Gaming Laptop Soğutucu Notebook Standı, Mavi LED ,14-15.6-17 Inch Uyumlu, 2 Fan, 2 USB"
+        },
+        {
+          "productId": 228,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Notebook Cooler, 15.6-inch Cooling Base for Laptops, Silent Exhaust Heat Dissipation Bracket for Efficient Cooling"
+        },
+        {
+          "productId": 229,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Foldable Laptop Cooling Pad Portable Notebook Cooler Cooling Stand Base Factory Supply For Xiaoqiang(002)"
+        },
+        {
+          "productId": 232,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "USB Mini Laptop Fan Stand Notebook Foldable Folding Fan Cooler Notebook Cooling Pad Radiator Cooler Master Computer Accessories"
+        },
+        {
+          "productId": 231,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "USB Power Bank Mobile Power Source Noise Reduction For Mini PC Cooling Pad Laptops Routers Fan Plastic Mesh Covers Rubber Covers"
+        }
+      ]
+    },
+    {
+      "id": "fan-laptop",
+      "class": "spare_part",
+      "category": "elektronik",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 223,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "New CPU Cooling Fan For HP 350 G1 HSTNN-I18C 340 G1 HP G14 Laptop Cooler Fan"
+        },
+        {
+          "productId": 224,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "New CPU+GPU Cooling Fan For ASUS ROG G752 G752V G752VY G752VT G752VL Laptop Cooler MF75090V1-C520-S9A MF75090V1-C510-S9A"
+        },
+        {
+          "productId": 225,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "SWXF Vacuum Portable Laptop Cooler Air Extract Blowing Cooling Fan USB Cooler for 15 15.6 17 Inch Laptop Speed Adjustable"
+        },
+        {
+          "productId": 227,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "New Laptop CPU GPU Cooling Fan For MSI GE63VR MS-16P1 GE73VR MS-17C1 Notebook cooler PAAD060105SL N417 N418 N383 N384 4Pin"
+        },
+        {
+          "productId": 230,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "GZEELE New CPU Cooling Fan For Dell LATITUDE E5520 E5520M 5520 Laptop Notebook Cooler FAN 03WR3D MF60120V1-C140-S99 COOLING FANS"
+        },
+        {
+          "productId": 215,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Z CPU GPU Cooling Fans For ASUS TUF A17 FA706 IU FA706QR FA706IH F15 FX706 IU LI Gaming Laptop Graphics Card Cooler Radiator"
+        },
+        {
+          "productId": 71,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "LENOVO Ideapad Slim 3 i5 13420H 16GB 512GB SSD W11P 15.3\" WUXGA Laptop 83K1004ETR + Çanta"
+        },
+        {
+          "productId": 72,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Lenovo LOQ 15AHP10 AMD Ryzen 7 250 16GB DDR5 1TB SSD RTX 5060 8GB 100W 15.6 inç Full HD 144Hz IPS FreeDos Gaming Laptop (83JG008UTR)"
+        },
+        {
+          "productId": 73,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "HP Omen 16-AP0024NT Amd Ryzen AI 9 - 365 16GB 1TB SSD 8GB RTX 5060 16\" Freedos Laptop C12CTEA"
+        },
+        {
+          "productId": 75,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Casper Excalibur G870 Intel Core 7-230H 16GB 512GB SSD RTX3050 Windows 11 Pro 15.6\" 165Hz Gaming Laptop"
+        },
+        {
+          "productId": 76,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "CASPER Excalibur G870 i7-13620H 16GB 1TB 6GB RTX4050 165Hz 15.6\" Freedos Gaming Laptop G870.1362-BFA0X-C"
+        },
+        {
+          "productId": 77,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "LENOVO LOQ 15AHP10 AI AMD Ryzen7 250 24GB 512GB RTX5060 15.6FHD IPS 144Hz FreeDos 83JG006FTR Gaming Laptop"
+        }
+      ]
+    },
+    {
+      "id": "bag-laptop",
+      "class": "accessory",
+      "category": "canta",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 70,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "MSI CYBORG 15 A13VE i5 13420H 16GB 256GB SSD RTX4050/6GB 15.6\" FHD 144Hz FDOS Gaming Laptop & PER4 Çanta"
+        },
+        {
+          "productId": 74,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "ASUS TUF A15 FA506NCRWZ1 R7 7435HS 16GB 512GB SSD RTX 3050 FHD 144Hz W11 Laptop - Webzone Çanta"
+        },
+        {
+          "productId": 238,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Classic Popular Eddie Van Halen Notebook Backpacks pupil School Bags 3D Print Oxford Waterproof Boys/Girls Laptop Backpacks"
+        },
+        {
+          "productId": 239,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Laptop Backpack Waterproof PU Leather Business Daypack Large Capacity Travel Bag for College Work"
+        },
+        {
+          "productId": 240,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Men's Laptop Backpack Business Travel Backpack Large Capacity Waterproof College School Bag Casual Daypack"
+        },
+        {
+          "productId": 241,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Printer Storage Case for Laptop Backpack Style Compartment Computer Bag with Multiple Pockets for Business Travel"
+        },
+        {
+          "productId": 92,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "EN Deri 15.6-17.3 inç Laptop Çantası - Organizer Çok Bölmeli Evrak Çantası"
+        },
+        {
+          "productId": 93,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Derise Club Erkek Siyah Renk El ve Omuz Çantası 11,5 Inç IPAD Tablet Notebook Laptop Çantası"
+        },
+        {
+          "productId": 94,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Cappadocia Vintage Cappadocia Hakiki Deri Suya Dayanıklı Koyu Siyah Postacı Omuz Çantası Mumlu Kanvas Laptop Çantası"
+        },
+        {
+          "productId": 95,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Relaxus Ayakkabı Bölmeli Su Geçirmez Spor & Seyahat Sırt Çantası – 30L – 16” Laptop Bölmeli"
+        },
+        {
+          "productId": 96,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Canaris Laptop Sırt Çantası 15.6 Inç Üniversite Öğrenci Çantası Siyah Su Geçirmez"
+        },
+        {
+          "productId": 71,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "LENOVO Ideapad Slim 3 i5 13420H 16GB 512GB SSD W11P 15.3\" WUXGA Laptop 83K1004ETR + Çanta"
+        },
+        {
+          "productId": 78,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Dell Alienware 16 Aurora AC16250 Intel Core 7 240H 64GB Ddr5 1tb SSD Windows 11 Pro 8gb RTX5060 16 Inç 2K(2560×1600) Wqxga 120Hz Wva Gaming Laptop AC16250C71615U56NP38 + Zetta Çanta"
+        }
+      ]
+    },
+    {
+      "id": "bag-backpack",
+      "class": "constraint",
+      "category": "canta",
+      "split": "regression",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 95,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Relaxus Ayakkabı Bölmeli Su Geçirmez Spor & Seyahat Sırt Çantası – 30L – 16” Laptop Bölmeli"
+        },
+        {
+          "productId": 96,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Canaris Laptop Sırt Çantası 15.6 Inç Üniversite Öğrenci Çantası Siyah Su Geçirmez"
+        },
+        {
+          "productId": 239,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Laptop Backpack Waterproof PU Leather Business Daypack Large Capacity Travel Bag for College Work"
+        },
+        {
+          "productId": 240,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Men's Laptop Backpack Business Travel Backpack Large Capacity Waterproof College School Bag Casual Daypack"
+        },
+        {
+          "productId": 241,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Printer Storage Case for Laptop Backpack Style Compartment Computer Bag with Multiple Pockets for Business Travel"
+        },
+        {
+          "productId": 238,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Classic Popular Eddie Van Halen Notebook Backpacks pupil School Bags 3D Print Oxford Waterproof Boys/Girls Laptop Backpacks"
+        }
+      ]
+    },
+    {
+      "id": "laptop-stand",
+      "class": "accessory",
+      "category": "elektronik",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 91,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Classone M40 Gaming Laptop Soğutucu Notebook Standı, Mavi LED ,14-15.6-17 Inch Uyumlu, 2 Fan, 2 USB"
+        },
+        {
+          "productId": 97,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Armoris Ergonomik Katlanabilir Plastik Kaymaz Laptop Standı 2 Adet Ofis Eşyası Öğrenci Masası"
+        },
+        {
+          "productId": 98,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Masa Düzeni Ergonomik Aparat Öğrenci Hediyesi Siyah 2 Kademeli Katlanabilir Yapışkanlı Laptop Standı"
+        },
+        {
+          "productId": 99,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Lastvoice LP-22L Tekerlekli Metal Notebook Laptop Standı Ergonomik Tasarım ile Klasik 73-163 cm Yükseklik Ayarı"
+        },
+        {
+          "productId": 100,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Evden Çalışma Ekran Tutucu Öğrenci Masası Ergonomik Katlanabilir Plastik Kaymaz Laptop Standı 2 Adet"
+        },
+        {
+          "productId": 229,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Foldable Laptop Cooling Pad Portable Notebook Cooler Cooling Stand Base Factory Supply For Xiaoqiang(002)"
+        },
+        {
+          "productId": 232,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "USB Mini Laptop Fan Stand Notebook Foldable Folding Fan Cooler Notebook Cooling Pad Radiator Cooler Master Computer Accessories"
+        }
+      ]
+    },
+    {
+      "id": "ear-bare",
+      "class": "short",
+      "category": "elektronik",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 101,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Havit H635BT Kulak Üstü Bluetooth Kulaklık - 100 Saat Pil, Hibrit Anc, Bt 6.0"
+        },
+        {
+          "productId": 102,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Anker Soundcore Space One Kulak Üstü Bluetooth Kulaklık, Aktif Gürültü Engelleme, Siyah - A3035"
+        },
+        {
+          "productId": 103,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Sony WH-1000XM6 Kulak Üstü Bluetooth Kulaklık Gürültü Önleyici Özelliklerle Gümüş Renk"
+        },
+        {
+          "productId": 104,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Azurtech Lkb-38 Bluetooth Kulaklık V5.4, Geri Çekilebilir Makaralı, 1440 Saat Bekleme, Hd Ses, Gürültü Engelleme"
+        },
+        {
+          "productId": 105,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Bubitechh K-55 Kablosuz Bluetooth Kulaklık 5.4 Tws Gaming Spor Kulak Içi"
+        },
+        {
+          "productId": 106,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Buds Anc HT15 Bluetooth Kulaklık - 45 Db. Anc - 6 Mikrofon Enc - Çift Cihaz Gürültü Engelleme Ipx4"
+        },
+        {
+          "productId": 107,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Focal Bathys, Hi-Fi Ses, Bluetooth 5.1, Aktif Gürültü Engelleme (Anc), 30 Saat Pil Ömrü, Usb-Dac Destekli, Kablosuz Kulak Üstü Kulaklık"
+        },
+        {
+          "productId": 108,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Philips TAH4209BL Kablosuz Kulak Üstü Kulaklık Dinamik Bas, Bluetooth, Net Arama Sesi, 55 Saat Kullanım Mavi"
+        },
+        {
+          "productId": 244,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Bone Conduction IPX5 Headphones Bluetooth 5.4 Waterproof Wireless Sports Headset with Mic for Swimming Running Fitness Gym 2026"
+        },
+        {
+          "productId": 245,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Stereo Earphones Wireless Headset with Mic Glasses Sunglasses for Driving Cycling Sports Noise Reduction Headphones Sunglasses"
+        },
+        {
+          "productId": 242,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "AI Smart Bluetooth Audio Sunglasses UV Protection Outdoor Sports Glasses Wireless Headphones Hands-free Call Music Player Q01"
+        },
+        {
+          "productId": 243,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Wireless Earphones Hi-Fi Stereo Headphones Noice Cancelling Bluetooth-compatible for Student Girl Women"
+        }
+      ]
+    },
+    {
+      "id": "ear-over",
+      "class": "subtype",
+      "category": "elektronik",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 101,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Havit H635BT Kulak Üstü Bluetooth Kulaklık - 100 Saat Pil, Hibrit Anc, Bt 6.0"
+        },
+        {
+          "productId": 102,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Anker Soundcore Space One Kulak Üstü Bluetooth Kulaklık, Aktif Gürültü Engelleme, Siyah - A3035"
+        },
+        {
+          "productId": 103,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Sony WH-1000XM6 Kulak Üstü Bluetooth Kulaklık Gürültü Önleyici Özelliklerle Gümüş Renk"
+        },
+        {
+          "productId": 107,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Focal Bathys, Hi-Fi Ses, Bluetooth 5.1, Aktif Gürültü Engelleme (Anc), 30 Saat Pil Ömrü, Usb-Dac Destekli, Kablosuz Kulak Üstü Kulaklık"
+        },
+        {
+          "productId": 108,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Philips TAH4209BL Kablosuz Kulak Üstü Kulaklık Dinamik Bas, Bluetooth, Net Arama Sesi, 55 Saat Kullanım Mavi"
+        }
+      ]
+    },
+    {
+      "id": "ear-excl",
+      "class": "exclusion",
+      "category": "elektronik",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 101,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Havit H635BT Kulak Üstü Bluetooth Kulaklık - 100 Saat Pil, Hibrit Anc, Bt 6.0"
+        },
+        {
+          "productId": 102,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Anker Soundcore Space One Kulak Üstü Bluetooth Kulaklık, Aktif Gürültü Engelleme, Siyah - A3035"
+        },
+        {
+          "productId": 103,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Sony WH-1000XM6 Kulak Üstü Bluetooth Kulaklık Gürültü Önleyici Özelliklerle Gümüş Renk"
+        },
+        {
+          "productId": 104,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Azurtech Lkb-38 Bluetooth Kulaklık V5.4, Geri Çekilebilir Makaralı, 1440 Saat Bekleme, Hd Ses, Gürültü Engelleme"
+        },
+        {
+          "productId": 105,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Bubitechh K-55 Kablosuz Bluetooth Kulaklık 5.4 Tws Gaming Spor Kulak Içi"
+        },
+        {
+          "productId": 106,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Buds Anc HT15 Bluetooth Kulaklık - 45 Db. Anc - 6 Mikrofon Enc - Çift Cihaz Gürültü Engelleme Ipx4"
+        },
+        {
+          "productId": 107,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Focal Bathys, Hi-Fi Ses, Bluetooth 5.1, Aktif Gürültü Engelleme (Anc), 30 Saat Pil Ömrü, Usb-Dac Destekli, Kablosuz Kulak Üstü Kulaklık"
+        },
+        {
+          "productId": 108,
+          "grade": 0,
+          "typeOk": true,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": true,
+          "title": "Philips TAH4209BL Kablosuz Kulak Üstü Kulaklık Dinamik Bas, Bluetooth, Net Arama Sesi, 55 Saat Kullanım Mavi"
+        },
+        {
+          "productId": 244,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Bone Conduction IPX5 Headphones Bluetooth 5.4 Waterproof Wireless Sports Headset with Mic for Swimming Running Fitness Gym 2026"
+        },
+        {
+          "productId": 245,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Stereo Earphones Wireless Headset with Mic Glasses Sunglasses for Driving Cycling Sports Noise Reduction Headphones Sunglasses"
+        },
+        {
+          "productId": 242,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "AI Smart Bluetooth Audio Sunglasses UV Protection Outdoor Sports Glasses Wireless Headphones Hands-free Call Music Player Q01"
+        },
+        {
+          "productId": 243,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Wireless Earphones Hi-Fi Stereo Headphones Noice Cancelling Bluetooth-compatible for Student Girl Women"
+        }
+      ]
+    },
+    {
+      "id": "dress-bare",
+      "class": "short",
+      "category": "moda",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 155,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Lela Regular Fit Bisiklet Yaka Cepli Pileli Midi Boy Abiye Elbise Bayan Elbise 6111963"
+        },
+        {
+          "productId": 298,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "2026 Spring New Baby Girl Long Sleeve Bodysuit Infant Vintage Lace Collar Jumpsuit Cotton Girls Princess Dress Sisters Clothes"
+        },
+        {
+          "productId": 299,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "title": "Kids Girls' Summer Dress Princess Dress 2025 New Style Children's Western-style Vest Dress Baby One Year Old Dress 80-130CM"
+        },
+        {
+          "productId": 300,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Toddler Baby Girls Halloween Theme Party Cosplay Costume Bows Lace Straps Spider Web Printed Bodice Tulle Puffy Princess Dress"
+        },
+        {
+          "productId": 301,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "secondary",
+          "excluded": false,
+          "title": "Girls Dress 2026 Spring Summer New Children's Clothing Korean Style Girl Baby Sweet Sequin Cake Princess Dress with Veil"
+        },
+        {
+          "productId": 260,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "2 Layers Cosmetic Storage Rack Skin Care Product Shelf Acrylic Desktop Makeup Tools Display Rack Dressing Table Perfume Rack"
+        }
+      ]
+    },
+    {
+      "id": "dress-evening",
+      "class": "subtype",
+      "category": "moda",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 155,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Lela Regular Fit Bisiklet Yaka Cepli Pileli Midi Boy Abiye Elbise Bayan Elbise 6111963"
+        }
+      ]
+    },
+    {
+      "id": "bag-shoulder",
+      "class": "long",
+      "category": "canta",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 156,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Parfois Kadın Deri Efektli Omuz Çantası"
+        },
+        {
+          "productId": 157,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Set Jones Kadın Bondit Kumaş Spor Omuz Çantası Gül Kurusu Renkli 6 Bölmeli Ergonomik Tasarım"
+        },
+        {
+          "productId": 158,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Örgülü Çapraz Askılı Zara Kadın Omuz Çantası"
+        },
+        {
+          "productId": 159,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Hıf’atelıer Kadın Omuz Çantası Çapraz Askılı Telefon Çantası Acı Kahve"
+        },
+        {
+          "productId": 160,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Kadın Suni Deri Ayarlanabilir Çapraz Askılı 2 Gözlü Omuz Çantası"
+        },
+        {
+          "productId": 161,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Bagzone Siyah Kadın Baguette Kroko Desen Omuz Çantası"
+        },
+        {
+          "productId": 250,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Fashion Straw Women Shoulder Bags Paper Woven Female Handbags Large Capacity Summer Beach Straw Bags Casual Tote Purses"
+        },
+        {
+          "productId": 251,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Handheld Shoulder Bag New Trendy Lightweight Large Capacity Waterproof Fashion Comfortable Commuter Women's Shoulder Bag"
+        },
+        {
+          "productId": 252,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Y2k Retro Rivet Simple Women Shoulder Bag Solid Color Commuter Cool Hot Girls Pu Handbags Casual Ladies Underarm Crossbody Bags"
+        },
+        {
+          "productId": 253,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "2026 High-end Style Handbag with Chain Strap for Women, Vintage Print, Elegant Crossbody Bag, Shoulder Bag, Slant Bag, New"
+        },
+        {
+          "productId": 94,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Cappadocia Vintage Cappadocia Hakiki Deri Suya Dayanıklı Koyu Siyah Postacı Omuz Çantası Mumlu Kanvas Laptop Çantası"
+        },
+        {
+          "productId": 93,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Derise Club Erkek Siyah Renk El ve Omuz Çantası 11,5 Inç IPAD Tablet Notebook Laptop Çantası"
+        },
+        {
+          "productId": 238,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Classic Popular Eddie Van Halen Notebook Backpacks pupil School Bags 3D Print Oxford Waterproof Boys/Girls Laptop Backpacks"
+        }
+      ]
+    },
+    {
+      "id": "bag-shoulder-en",
+      "class": "english",
+      "category": "canta",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 250,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Fashion Straw Women Shoulder Bags Paper Woven Female Handbags Large Capacity Summer Beach Straw Bags Casual Tote Purses"
+        },
+        {
+          "productId": 251,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Handheld Shoulder Bag New Trendy Lightweight Large Capacity Waterproof Fashion Comfortable Commuter Women's Shoulder Bag"
+        },
+        {
+          "productId": 252,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Y2k Retro Rivet Simple Women Shoulder Bag Solid Color Commuter Cool Hot Girls Pu Handbags Casual Ladies Underarm Crossbody Bags"
+        },
+        {
+          "productId": 253,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "2026 High-end Style Handbag with Chain Strap for Women, Vintage Print, Elegant Crossbody Bag, Shoulder Bag, Slant Bag, New"
+        },
+        {
+          "productId": 278,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "One Shoulder Hand-held Mommy Bag Portable Baby Stroller Bag With A Pair Of Hooks Multifunctional Mother and Baby Travel Bag"
+        },
+        {
+          "productId": 160,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Kadın Suni Deri Ayarlanabilir Çapraz Askılı 2 Gözlü Omuz Çantası"
+        },
+        {
+          "productId": 157,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Set Jones Kadın Bondit Kumaş Spor Omuz Çantası Gül Kurusu Renkli 6 Bölmeli Ergonomik Tasarım"
+        },
+        {
+          "productId": 156,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Parfois Kadın Deri Efektli Omuz Çantası"
+        },
+        {
+          "productId": 161,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Bagzone Siyah Kadın Baguette Kroko Desen Omuz Çantası"
+        },
+        {
+          "productId": 159,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Hıf’atelıer Kadın Omuz Çantası Çapraz Askılı Telefon Çantası Acı Kahve"
+        },
+        {
+          "productId": 158,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Örgülü Çapraz Askılı Zara Kadın Omuz Çantası"
+        },
+        {
+          "productId": 238,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Classic Popular Eddie Van Halen Notebook Backpacks pupil School Bags 3D Print Oxford Waterproof Boys/Girls Laptop Backpacks"
+        }
+      ]
+    },
+    {
+      "id": "shoe-run",
+      "class": "use_case",
+      "category": "ayakkabi",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 162,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Lumberjack DARE WMN 6FX Siyah Kadın Koşu Ayakkabısı"
+        },
+        {
+          "productId": 163,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "adidas RESPONSE RUNNER 2 Siyah Kadın Koşu Ayakkabısı"
+        },
+        {
+          "productId": 164,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "adidas Runblaze W Koşu Ayakkabısı JP6931"
+        },
+        {
+          "productId": 165,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Kadın adidas RUNFALCON 5 W Koşu Ayakkabısı Siyah Renk ve Nefes Alabilir Yapı ile Günlük Kullanıma Uygun IE8828"
+        },
+        {
+          "productId": 166,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "adidas Runfalcon 5 W Kadın Siyah Koşu Ayakkabısı IH7759"
+        }
+      ]
+    },
+    {
+      "id": "perfume-bare",
+      "class": "short",
+      "category": "parfum",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 167,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Bargello 193 150 Unisex/kadın Parfüm Edp 50 ml Oriental/woody - Mnms50193150"
+        },
+        {
+          "productId": 169,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Catherine Arley Sahara EDT Kadın Parfüm 50 ml Ferah Odunsu Turunçgil Sandal Ağacı Vanilya Notalı"
+        },
+        {
+          "productId": 170,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Mad Parfüm Mad G103 Selective 50 ml Kadın Parfüm"
+        },
+        {
+          "productId": 171,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Yves Saint Laurent Libre 150 ml Kadın Parfüm Edp Aromatik Koku ile Lüks ve Etkileyici Deneyim 3614273011785"
+        },
+        {
+          "productId": 173,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Lelas Fur 1447 Navy Kadın Erkek Parfüm EDP 100 ml Oryantal Vanilya Kalıcı Ferah Koku"
+        },
+        {
+          "productId": 174,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Zara Vibrant Leather Winter Edp 100 ml Erkek Parfüm"
+        },
+        {
+          "productId": 175,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "AVON Luck Erkek Parfüm EDT 75 ml Odunsu Baharatlı Turunçgil"
+        },
+        {
+          "productId": 260,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "2 Layers Cosmetic Storage Rack Skin Care Product Shelf Acrylic Desktop Makeup Tools Display Rack Dressing Table Perfume Rack"
+        },
+        {
+          "productId": 261,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Solar Car Air Freshener Perfume pendant Helicopter Decoration Interior Decoration Solar Car Rotating Aromatherapy Diffuser"
+        },
+        {
+          "productId": 168,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Yves Saint Laurent Libre Edp 90 Ml Kadın Parfümü"
+        },
+        {
+          "productId": 172,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Les Tierre Massive Leon(Armani Stronger With You) Vanilya, Kestane ve Lavanta Temalı Çekici Erkek Parfümü"
+        }
+      ]
+    },
+    {
+      "id": "perfume-men",
+      "class": "constraint",
+      "category": "parfum",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 173,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Lelas Fur 1447 Navy Kadın Erkek Parfüm EDP 100 ml Oryantal Vanilya Kalıcı Ferah Koku"
+        },
+        {
+          "productId": 174,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Zara Vibrant Leather Winter Edp 100 ml Erkek Parfüm"
+        },
+        {
+          "productId": 175,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "AVON Luck Erkek Parfüm EDT 75 ml Odunsu Baharatlı Turunçgil"
+        },
+        {
+          "productId": 172,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Les Tierre Massive Leon(Armani Stronger With You) Vanilya, Kestane ve Lavanta Temalı Çekici Erkek Parfümü"
+        }
+      ]
+    },
+    {
+      "id": "sofa-bare",
+      "class": "short",
+      "category": "mobilya",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 137,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "S Home Design Concept Frida 5 Modül Pofidik Modüler Kanepe L Köşe Koltuk Takımı, Yönsüz Kadife"
+        },
+        {
+          "productId": 138,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Edsy Home Drog Köşe Koltuk Takımı Bukle Kumaş Krem 240x150 cm Orta Sert Yatak Özellikli"
+        },
+        {
+          "productId": 139,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Edsy Home Drog Köşe Koltuk Takımı Antrasit"
+        },
+        {
+          "productId": 140,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Eymense Loft Köşe Koltuk Takımı Antrasit Sağ Köşe"
+        },
+        {
+          "productId": 141,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Aatolia Ürgüp Yeşil Modern Rahat Modüler L Köşe Koltuk Takımı Uzanmalı Pofuduk Köşe Takımı- Sağ Köşe"
+        },
+        {
+          "productId": 142,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Pafu Sando İkili Katlanır Yataklı Koltuk Teddy Beyaz"
+        },
+        {
+          "productId": 143,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Mobetto Teddy Ikili Koltuk-Krem"
+        },
+        {
+          "productId": 144,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Pafu Cosmo Ikili Katlanır Yataklı Koltuk - Soho Hardal"
+        },
+        {
+          "productId": 145,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Ars Mobilya Ars Çay Seti Ikili Koltuk Berjer ve Puf Takımı"
+        },
+        {
+          "productId": 146,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Minar Polya İkili Koltuk-Bej 92"
+        },
+        {
+          "productId": 147,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Pafu Nitta Tekli Koltuk - Bordo"
+        },
+        {
+          "productId": 152,
+          "grade": 1,
+          "typeOk": false,
+          "leak": false,
+          "tier": "weak",
+          "excluded": false,
+          "title": "Patara Home 2'li Velvet Model Armut Koltuk& Kaymaz Taban Koltuk % Oyuncu Koltuğu"
+        },
+        {
+          "productId": 154,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Zem Ramos Bohem Koltuk Takımı, Açık Krem (2 Adet Üçlü Kanepe 2 Adet Berjer 1 Adet Orta Sehpa)"
+        },
+        {
+          "productId": 176,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Jo Moyner Koltuk Temizleme Fırçası Matkap Uçlu Premium Kalite Zarar Vermez Süper Temizler"
+        },
+        {
+          "productId": 177,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Oto Koltuk Temizleme Fırçası Matkap Uçlu Profesyonel"
+        },
+        {
+          "productId": 178,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Single Üçlü Sarı Matkap Ucu Temizlik Fırçası Seti Banyo Küvet Duşakabin Araba Tekerleği Koltuk"
+        }
+      ]
+    },
+    {
+      "id": "sofa-set",
+      "class": "subtype",
+      "category": "mobilya",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 137,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "S Home Design Concept Frida 5 Modül Pofidik Modüler Kanepe L Köşe Koltuk Takımı, Yönsüz Kadife"
+        },
+        {
+          "productId": 138,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Edsy Home Drog Köşe Koltuk Takımı Bukle Kumaş Krem 240x150 cm Orta Sert Yatak Özellikli"
+        },
+        {
+          "productId": 139,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Edsy Home Drog Köşe Koltuk Takımı Antrasit"
+        },
+        {
+          "productId": 140,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Eymense Loft Köşe Koltuk Takımı Antrasit Sağ Köşe"
+        },
+        {
+          "productId": 141,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Aatolia Ürgüp Yeşil Modern Rahat Modüler L Köşe Koltuk Takımı Uzanmalı Pofuduk Köşe Takımı- Sağ Köşe"
+        },
+        {
+          "productId": 145,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Ars Mobilya Ars Çay Seti Ikili Koltuk Berjer ve Puf Takımı"
+        },
+        {
+          "productId": 154,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Zem Ramos Bohem Koltuk Takımı, Açık Krem (2 Adet Üçlü Kanepe 2 Adet Berjer 1 Adet Orta Sehpa)"
+        }
+      ]
+    },
+    {
+      "id": "vac-bare",
+      "class": "short",
+      "category": "kucuk-ev-aletleri",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 109,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Bissell FurFinder Pro Kablosuz Dikey Süpürge"
+        },
+        {
+          "productId": 110,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Philips Ile Uyumlu XC7040 XC7043 Speedpro Max XC8349 Aqua Plus Kablosuz Dikey Süpürge Boru Tamir Seti"
+        },
+        {
+          "productId": 112,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "HOMEND Dustrider 1273H Katlanabilir Borulu Dikey Süpürge Siyah-Silver"
+        },
+        {
+          "productId": 113,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Roborock F25 Steam Akıllı Dikey Süpürge Siyah"
+        },
+        {
+          "productId": 114,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Tefal TY2098WO X-Force Flex 9.60 Kırmızı Dikey Süpürge Şarjlı Kullanım ve Yüksek Kapasite HEPA Filtreli Kablosuz"
+        },
+        {
+          "productId": 115,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Xiaomi Robot Vacuum S10+ Robot Süpürge Beyaz"
+        },
+        {
+          "productId": 116,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Dyson Spot+Scrub™ Ai Robot Süpürge Emiş Gücü ile Sert Zeminlerde Akıllı Telefon ile Kontrol"
+        },
+        {
+          "productId": 117,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Roborock Saros 20 Akıllı Robot Süpürge 36.000 Pa - Siyah"
+        },
+        {
+          "productId": 118,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Xiaomi Akıllı İphone & Android Wi-Fi kablosuz Kontrol Robot Süpürge Vacuum S10T 8000PA Yüksek Çekim Gücü +Xıaomı Redmi Watch 5 lite"
+        },
+        {
+          "productId": 119,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Roborock S8 Pro Ultra İstasyonlu Robot Süpürge-Beyaz"
+        },
+        {
+          "productId": 121,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Sinbo SVC-8625 Pratic Dikey Elektrikli Süpürge Katlanır Borulu, El Süpürgesi, 800 ml Toz Hazneli"
+        },
+        {
+          "productId": 123,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Arzum AR4087 Gırgır 2’si1 Arada 550W Dikey Elektrikli Süpürge, El Süpürgesi Özellikli, Yıkanabilir Filtre"
+        },
+        {
+          "productId": 126,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Roborock H60 Kablosuz Dikey Şarjlı Süpürge 250 Watt Turbo Başlık ve Hepa Filtre Özellikli"
+        },
+        {
+          "productId": 225,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "SWXF Vacuum Portable Laptop Cooler Air Extract Blowing Cooling Fan USB Cooler for 15 15.6 17 Inch Laptop Speed Adjustable"
+        },
+        {
+          "productId": 271,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Hot sale NEW High quality 100/65-6.5 vacuum tires inside and outside for electric scooters vacuum tires small motorcycle tires"
+        },
+        {
+          "productId": 122,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "alternative",
+          "excluded": false,
+          "title": "Lydsto Duo Plus Kablosuz Şarjlı El Süpürgesi ve Hava Kompresörü - Beyaz Lydsto Türkiye Garantili"
+        },
+        {
+          "productId": 124,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "alternative",
+          "excluded": false,
+          "title": "Arnica Sofa Şarjlı El Süpürgesi ET13410 Gold 10.8 V Güç Değeri ile Kuru Temizlikte Yüksek Performans"
+        }
+      ]
+    },
+    {
+      "id": "vac-robot",
+      "class": "subtype",
+      "category": "kucuk-ev-aletleri",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 109,
+          "grade": 1,
+          "typeOk": true,
+          "leak": false,
+          "tier": "weak",
+          "excluded": false,
+          "title": "Bissell FurFinder Pro Kablosuz Dikey Süpürge"
+        },
+        {
+          "productId": 110,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Philips Ile Uyumlu XC7040 XC7043 Speedpro Max XC8349 Aqua Plus Kablosuz Dikey Süpürge Boru Tamir Seti"
+        },
+        {
+          "productId": 112,
+          "grade": 1,
+          "typeOk": true,
+          "leak": false,
+          "tier": "weak",
+          "excluded": false,
+          "title": "HOMEND Dustrider 1273H Katlanabilir Borulu Dikey Süpürge Siyah-Silver"
+        },
+        {
+          "productId": 113,
+          "grade": 1,
+          "typeOk": true,
+          "leak": false,
+          "tier": "weak",
+          "excluded": false,
+          "title": "Roborock F25 Steam Akıllı Dikey Süpürge Siyah"
+        },
+        {
+          "productId": 114,
+          "grade": 1,
+          "typeOk": true,
+          "leak": false,
+          "tier": "weak",
+          "excluded": false,
+          "title": "Tefal TY2098WO X-Force Flex 9.60 Kırmızı Dikey Süpürge Şarjlı Kullanım ve Yüksek Kapasite HEPA Filtreli Kablosuz"
+        },
+        {
+          "productId": 115,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Xiaomi Robot Vacuum S10+ Robot Süpürge Beyaz"
+        },
+        {
+          "productId": 116,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Dyson Spot+Scrub™ Ai Robot Süpürge Emiş Gücü ile Sert Zeminlerde Akıllı Telefon ile Kontrol"
+        },
+        {
+          "productId": 117,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Roborock Saros 20 Akıllı Robot Süpürge 36.000 Pa - Siyah"
+        },
+        {
+          "productId": 118,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Xiaomi Akıllı İphone & Android Wi-Fi kablosuz Kontrol Robot Süpürge Vacuum S10T 8000PA Yüksek Çekim Gücü +Xıaomı Redmi Watch 5 lite"
+        },
+        {
+          "productId": 119,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Roborock S8 Pro Ultra İstasyonlu Robot Süpürge-Beyaz"
+        },
+        {
+          "productId": 121,
+          "grade": 1,
+          "typeOk": true,
+          "leak": false,
+          "tier": "weak",
+          "excluded": false,
+          "title": "Sinbo SVC-8625 Pratic Dikey Elektrikli Süpürge Katlanır Borulu, El Süpürgesi, 800 ml Toz Hazneli"
+        },
+        {
+          "productId": 123,
+          "grade": 1,
+          "typeOk": true,
+          "leak": false,
+          "tier": "weak",
+          "excluded": false,
+          "title": "Arzum AR4087 Gırgır 2’si1 Arada 550W Dikey Elektrikli Süpürge, El Süpürgesi Özellikli, Yıkanabilir Filtre"
+        },
+        {
+          "productId": 126,
+          "grade": 1,
+          "typeOk": true,
+          "leak": false,
+          "tier": "weak",
+          "excluded": false,
+          "title": "Roborock H60 Kablosuz Dikey Şarjlı Süpürge 250 Watt Turbo Başlık ve Hepa Filtre Özellikli"
+        },
+        {
+          "productId": 225,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "SWXF Vacuum Portable Laptop Cooler Air Extract Blowing Cooling Fan USB Cooler for 15 15.6 17 Inch Laptop Speed Adjustable"
+        },
+        {
+          "productId": 271,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Hot sale NEW High quality 100/65-6.5 vacuum tires inside and outside for electric scooters vacuum tires small motorcycle tires"
+        },
+        {
+          "productId": 122,
+          "grade": 1,
+          "typeOk": true,
+          "leak": false,
+          "tier": "weak",
+          "excluded": false,
+          "title": "Lydsto Duo Plus Kablosuz Şarjlı El Süpürgesi ve Hava Kompresörü - Beyaz Lydsto Türkiye Garantili"
+        },
+        {
+          "productId": 124,
+          "grade": 1,
+          "typeOk": true,
+          "leak": false,
+          "tier": "weak",
+          "excluded": false,
+          "title": "Arnica Sofa Şarjlı El Süpürgesi ET13410 Gold 10.8 V Güç Değeri ile Kuru Temizlikte Yüksek Performans"
+        }
+      ]
+    },
+    {
+      "id": "fryer",
+      "class": "short",
+      "category": "kucuk-ev-aletleri",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 132,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Çift Hazneli Airfryer 3000 Serisi, 9l, 2 Hazneli Air Fryer, Rapid Air Teknolojisi, Aileniz Için Çok Yönlü Geniş,%90 Daha Az Yağ, Enerji Tasarrufu, Homeıd Uygulaması (NA350/00)"
+        },
+        {
+          "productId": 133,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Karaca Air Pro Cook Duo Ev Yemeği Xxxl 4+4 Litre Airfryer Black Chrome 8 Kişilik"
+        },
+        {
+          "productId": 134,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "URZ Mi Line 6litre Airfryer Dijital Dokunmatik Ekran Fritöz"
+        },
+        {
+          "productId": 135,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Philips Airfryer XXL HD9870/20 Premium 7.3 lt Yağsız Fritöz"
+        },
+        {
+          "productId": 136,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Electrolux E6AF1-6ST AirFryer 8 Programlı Dokunmatik LCD Ekranlı 7 Lt Sepet Kapasiteli, , 5.4 Lt Kızartma Kapasitesi"
+        },
+        {
+          "productId": 290,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Round Silicone Baking Mat,Non-Stick Reusable Air Fryer Liner, Oven Safe Pastry Parchment Sheet for Cake Cookies Pizza Easy Clean"
+        },
+        {
+          "productId": 291,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Air Fryer Liners Square Disposable Cooking Baking Paper Non-Stick Parchment Bulk"
+        },
+        {
+          "productId": 292,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Uwhise 3 Compartment Divider Silicone Air Fryer Liner Reusable Filter Baking Tray Easy To Clean Baking Basket For Oven Microwave"
+        },
+        {
+          "productId": 293,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "100/200PCS Air Fryer Paper Liner Square Air Fryer Reusable Non-stick Parchment Papers Oil-Absorbing Paper For Air Fryers"
+        }
+      ]
+    },
+    {
+      "id": "fridge",
+      "class": "short",
+      "category": "beyaz-esya",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 127,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Grundig Grundıg Gpknd 490 I E Enerji Sınıfı 490 L Duo-No Frost Alttan Donduruculu Buzdolabı Inox"
+        },
+        {
+          "productId": 128,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "No Frost Üstten Donduruculu Buzdolabı ile Gelişmiş Soğutma Teknolojisi"
+        },
+        {
+          "productId": 129,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Toshiba GR-RT624WE-PMT(06) Gri Çift Kapılı No Frost Buzdolabı"
+        },
+        {
+          "productId": 130,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Siemens KD76NXIE1N Buzdolabı No Frost Üstten Donduruculu Inox"
+        },
+        {
+          "productId": 131,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Beko 970508 MB 508 Litre No Frost Buzdolabı"
+        }
+      ]
+    },
+    {
+      "id": "drill",
+      "class": "absent",
+      "category": "hirdavat",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 176,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Jo Moyner Koltuk Temizleme Fırçası Matkap Uçlu Premium Kalite Zarar Vermez Süper Temizler"
+        },
+        {
+          "productId": 177,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Oto Koltuk Temizleme Fırçası Matkap Uçlu Profesyonel"
+        },
+        {
+          "productId": 178,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Single Üçlü Sarı Matkap Ucu Temizlik Fırçası Seti Banyo Küvet Duşakabin Araba Tekerleği Koltuk"
+        },
+        {
+          "productId": 264,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "For DIY Repair as Picture Cordless Drill Motor Motor For 8390D Easy Installation Fits Multiple Models For 6391D"
+        },
+        {
+          "productId": 266,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Drill Hole Position Light Locator Plastic Drill Guide Light Locator No Blocking Viewing Drill Bit Hole Punching Light Locator"
+        },
+        {
+          "productId": 267,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "BHBD-9 Pcs. Tile Drill Drill Set Of Glass Drill Bits Set Hexagon Tile Drill Set Glass Tile Drilling Tool For Mirrors / G"
+        },
+        {
+          "productId": 269,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "1Pcs Large Capacity Dual Compartment Storage Box 10 Slot Drill Bit Holder Rhinestone Nail Art Organizer"
+        }
+      ]
+    },
+    {
+      "id": "scooter",
+      "class": "absent",
+      "category": "spor",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 270,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Electric Scooter Parts, Metal Cased Controller Mainboard, Motor Control Board with LED LCD Display Screen"
+        },
+        {
+          "productId": 273,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Electric Scooter ND72340 Sine Wave Controller 48-72V 120A/360A"
+        },
+        {
+          "productId": 276,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "RTENTE-Hydraulic Disc Brake Caliper Full Set Universal With 220Cm Oil Hose For 10Inch Electric Scooter Accessories Front Left"
+        },
+        {
+          "productId": 271,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Hot sale NEW High quality 100/65-6.5 vacuum tires inside and outside for electric scooters vacuum tires small motorcycle tires"
+        }
+      ]
+    },
+    {
+      "id": "stroller",
+      "class": "absent",
+      "category": "anne-bebek",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 294,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Baby Pacifier Personalized Name Clip and Newborn Hat Set Soft Silicone Soother BPA Free Cute Knit Cap Comfort Stroller Car Seat"
+        },
+        {
+          "productId": 295,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Black Canopy 3-in-1 Replacement Cover Compatible with Doona+ Car Seat, Stroller Sunshade Accessories for Baby Newborn"
+        },
+        {
+          "productId": 296,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Baby Stroller Arch Toys Bouncer Toy Pram Activity Arch Toys Fine Motor Skills Toys Sensory Development Arch Baby Car Seat Toys"
+        },
+        {
+          "productId": 297,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Cotton Baby Stroller Cushion Universal Adjustable Pram Liner Pad Soft Breathable Car Seat Mat for Infant Pushchair & Carriage"
+        }
+      ]
+    },
+    {
+      "id": "catfood",
+      "class": "short",
+      "category": "evcil-hayvan",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 179,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Pro Plan Elegant Somonlu Yetişkin Kedi Maması 1.5 kg ve 12 Adet Proplan Adult Tavuk Etli Yetişkin Kedi Konservesi 85 gr"
+        },
+        {
+          "productId": 180,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Reflex Kitten Tavuklu Yavru Kedi Maması 15 Kg Süper Premium Karışık Tat İçeren Besleyici Mama"
+        },
+        {
+          "productId": 181,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Pro Plan Sterilised Somonlu Kedi Maması 3kg"
+        },
+        {
+          "productId": 182,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Pro Plan Proplan Somonlu Sterilised Kısır Kedi Maması 8X400 Gr Süper Premium Kalite"
+        }
+      ]
+    },
+    {
+      "id": "shoelace",
+      "class": "accessory",
+      "category": "ayakkabi",
+      "split": "dev",
+      "absent": false,
+      "path": "chat",
+      "round": 1,
+      "ms": 0,
+      "cards": [
+        {
+          "productId": 95,
+          "grade": 0,
+          "typeOk": false,
+          "leak": true,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Relaxus Ayakkabı Bölmeli Su Geçirmez Spor & Seyahat Sırt Çantası – 30L – 16” Laptop Bölmeli"
+        },
+        {
+          "productId": 255,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "Round Shoelaces Designer Men Shoes Autumn Sneakers Male Fashion Youth Tide Man Casual Footwear Comfort Outdoor Anti Slip Walking"
+        },
+        {
+          "productId": 162,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Lumberjack DARE WMN 6FX Siyah Kadın Koşu Ayakkabısı"
+        },
+        {
+          "productId": 163,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "adidas RESPONSE RUNNER 2 Siyah Kadın Koşu Ayakkabısı"
+        },
+        {
+          "productId": 164,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "adidas Runblaze W Koşu Ayakkabısı JP6931"
+        },
+        {
+          "productId": 165,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "Kadın adidas RUNFALCON 5 W Koşu Ayakkabısı Siyah Renk ve Nefes Alabilir Yapı ile Günlük Kullanıma Uygun IE8828"
+        },
+        {
+          "productId": 166,
+          "grade": 0,
+          "typeOk": false,
+          "leak": false,
+          "tier": "irrelevant",
+          "excluded": false,
+          "title": "adidas Runfalcon 5 W Kadın Siyah Koşu Ayakkabısı IH7759"
+        },
+        {
+          "productId": 254,
+          "grade": 2,
+          "typeOk": true,
+          "leak": false,
+          "tier": "primary",
+          "excluded": false,
+          "title": "No-Tie Elastic Shoelaces Children Outdoor Sports Shoes Fixed Buckle Lazy Person's Clip Polyester Material Easy to Wear Black"
+        }
+      ]
+    }
+  ]
+}

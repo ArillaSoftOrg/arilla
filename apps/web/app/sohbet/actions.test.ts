@@ -59,7 +59,7 @@ beforeEach(() => {
 describe("startChatBootstrapAction", () => {
   it("sohbeti tek kez olusturur, kimligi hemen doner, ilk turu after() ile planlar", async () => {
     const result = await startChatBootstrapAction("beyaz sneaker");
-    expect(result).toEqual({ status: "created", href: `/sohbet/${ID}` });
+    expect(result).toEqual({ status: "created", href: `/?s=${ID}` });
     expect(mocks.createConversation).toHaveBeenCalledTimes(1);
     // Istemci anahtari yoksa cift gonderim korumasi icin ortuk anahtar eklenir.
     expect(mocks.createConversation).toHaveBeenCalledWith(
@@ -92,7 +92,7 @@ describe("startChatBootstrapAction", () => {
     });
     expect(await startChatBootstrapAction("merhaba")).toEqual({
       status: "created",
-      href: `/sohbet/${ID}`,
+      href: `/?s=${ID}`,
     });
     expect(mocks.after).not.toHaveBeenCalled();
   });
@@ -103,17 +103,23 @@ describe("startChatBootstrapAction", () => {
     expect(mocks.after).not.toHaveBeenCalled();
   });
 
-  it("saatlik tavan, ozellik kapali ya da oturumsuz: yapay zekasiz arama turu (/sohbet?q=, karar 0176), sohbet yok", async () => {
-    mocks.createConversation.mockResolvedValue({ status: "rate_limited" });
+  it("tavan, ozellik kapali ya da oturumsuz: arama CALISMAZ, neden ve mesaj tasinir (karar 0299)", async () => {
+    mocks.createConversation.mockResolvedValue({ status: "rate_limited", window: "day" });
     expect(await startChatBootstrapAction("masa lambası")).toEqual({
       status: "fallback",
-      href: "/sohbet?q=masa+lambas%C4%B1",
+      href: "/?draft=masa+lambas%C4%B1&sohbet=quota_day",
     });
     mocks.enabled.mockReturnValue(false);
-    expect((await startChatBootstrapAction("x")).status).toBe("fallback");
+    expect(await startChatBootstrapAction("x")).toEqual({
+      status: "fallback",
+      href: "/?draft=x&sohbet=unavailable",
+    });
     mocks.enabled.mockReturnValue(true);
     mocks.verifySession.mockResolvedValue(null);
-    expect((await startChatBootstrapAction("x")).status).toBe("fallback");
+    expect(await startChatBootstrapAction("x")).toEqual({
+      status: "fallback",
+      href: "/?draft=x&sohbet=session",
+    });
     expect(mocks.createConversation).toHaveBeenCalledTimes(1);
     expect(mocks.after).not.toHaveBeenCalled();
   });
@@ -129,8 +135,21 @@ describe("startConversationAction (JS'siz yol)", () => {
   it("sohbeti olusturur, ilk turu after() ile planlar ve yonlendirir", async () => {
     const form = new FormData();
     form.set("q", "merhaba");
-    await expect(startConversationAction(form)).rejects.toThrow(`REDIRECT:/sohbet/${ID}`);
+    await expect(startConversationAction(form)).rejects.toThrow(`REDIRECT:/?s=${ID}`);
     expect(mocks.after).toHaveBeenCalledTimes(1);
+  });
+
+  it("kota dolunca ya da olusturma patlayinca aramaya degil bildirime gider", async () => {
+    const form = new FormData();
+    form.set("q", "laptop soğutucu");
+    mocks.createConversation.mockResolvedValueOnce({ status: "rate_limited", window: "week" });
+    await expect(startConversationAction(form)).rejects.toThrow(
+      "REDIRECT:/?draft=laptop+so%C4%9Futucu&sohbet=quota_week",
+    );
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    mocks.createConversation.mockRejectedValueOnce(new Error("db down"));
+    await expect(startConversationAction(form)).rejects.toThrow("&sohbet=error");
+    expect(mocks.after).not.toHaveBeenCalled();
   });
 
   it("anonim sorguyu sonuc hazirlandiginda acilan giris kapisina tasir", async () => {
@@ -139,7 +158,7 @@ describe("startConversationAction (JS'siz yol)", () => {
     form.set("q", "rahat yürüyüş ayakkabısı");
 
     await expect(startConversationAction(form)).rejects.toThrow(
-      "REDIRECT:/sohbet/misafir?q=rahat+y%C3%BCr%C3%BCy%C3%BC%C5%9F+ayakkab%C4%B1s%C4%B1",
+      "REDIRECT:/?q=rahat+y%C3%BCr%C3%BCy%C3%BC%C5%9F+ayakkab%C4%B1s%C4%B1&g=1",
     );
     expect(mocks.createConversation).not.toHaveBeenCalled();
   });

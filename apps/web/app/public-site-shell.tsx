@@ -1,14 +1,8 @@
-import {
-  ADMIN_LOGIN_PATH,
-  canAccessProduct,
-  EARLY_ACCESS_PATH,
-  EARLY_ACCESS_SIGNUP_PATH,
-} from "@arilla/core";
+import { canAccessProduct, EARLY_ACCESS_PATH, EARLY_ACCESS_SIGNUP_PATH } from "@arilla/core";
 import type { FooterGroup, HomeHeaderAppearance, HomeHeaderNavItem } from "@arilla/ui";
-import { Container, HomeHeader, SiteFooter, SkipLink } from "@arilla/ui";
+import { Container, HomeHeader, LibraryMenu, SiteFooter, SkipLink } from "@arilla/ui";
 import type { ReactNode } from "react";
 import { logoutAction } from "./cikis-actions.ts";
-import { COMING_SOON_COPY } from "./coming-soon-copy.ts";
 import { EARLY_ACCESS_COPY } from "./early-access-copy.ts";
 import { HOME_COPY } from "./home-copy.ts";
 import {
@@ -21,6 +15,7 @@ import {
   SUBPAGE_SECTION_LINKS,
   siteNavItems,
 } from "./home-footer-groups.ts";
+import { LIBRARY_COPY } from "./kutuphane/library-copy.ts";
 import { verifySession } from "./lib/dal.ts";
 import { readThemePreference } from "./lib/theme-cookie.ts";
 import styles from "./public-site-shell.module.css";
@@ -68,6 +63,7 @@ export async function PublicSiteShell({
   footerVariant = "default",
   footerClassName,
   headerAppearance = "default",
+  chatHeaderAction,
   children,
 }: {
   links: SiteSectionLinks;
@@ -92,6 +88,8 @@ export async function PublicSiteShell({
   footerClassName?: string;
   /** Ana sayfanin mobil fotograf hero'su icin ust cubuk sunumu. */
   headerAppearance?: HomeHeaderAppearance;
+  /** Yalnizca `chat`: baslikta arama dugmesinin solundaki eylem (orn. Paylas, karar 0256). */
+  chatHeaderAction?: ReactNode;
   children: ReactNode;
 }) {
   const isChat = chrome === "chat";
@@ -111,18 +109,14 @@ export async function PublicSiteShell({
   // kullaniciya (lansman oncesi normal kullanici bu sayfalara giremez).
   const personalNavItems: readonly HomeHeaderNavItem[] =
     user && productAccess ? markCurrent(personalNavLinks(), currentPath) : [];
-  // Lansman öncesi (karar 0043): "Admin Girişi" yalnızca anonim ziyaretçiye,
-  // sade bir footer bağlantısı. Aynı giriş akışı; yetki girişten sonra
-  // sunucuda rolden okunur. Girişli normal kullanıcı zaten yetkisizdir.
+  // Lansman öncesi (karar 0043): anonim ziyaretçiye "Admin Girişi" bağlantısı
+  // gösterilmez; yönetim girişi doğrudan /giris?next=/yonetim adresindendir.
   const footerSource = productAccess
     ? homeFooterGroups(links)
     : (compactFooter ? compactEarlyAccessFooterGroups : earlyAccessFooterGroups)(
         user
           ? [{ label: EARLY_ACCESS_COPY.navStatus, href: EARLY_ACCESS_PATH }]
-          : [
-              { label: EARLY_ACCESS_COPY.cta, href: EARLY_ACCESS_SIGNUP_PATH },
-              { label: COMING_SOON_COPY.adminLogin, href: ADMIN_LOGIN_PATH },
-            ],
+          : [{ label: EARLY_ACCESS_COPY.cta, href: EARLY_ACCESS_SIGNUP_PATH }],
       );
   const footerGroups: readonly FooterGroup[] = footerSource.map((group) => ({
     ...group,
@@ -151,6 +145,7 @@ export async function PublicSiteShell({
         navAriaLabel="Ana gezinme"
         variant={isChat ? "chat" : "site"}
         appearance={headerAppearance}
+        chatHeaderAction={isChat ? chatHeaderAction : undefined}
         accountHref={accountHref}
         accountLabel={accountLabel}
         loginHref={loginHref}
@@ -161,14 +156,20 @@ export async function PublicSiteShell({
         accountAvatarLabel={user?.displayName ?? user?.email ?? SITE_BRAND}
         // Rol doğrulanmış sunucu oturumundan gelir. Bağlantı görünürlüğü,
         // yönetim sayfalarındaki bağımsız yetki denetimlerinin yerine geçmez.
-        themeControl={<ThemeToggleControl initialTheme={initialTheme} />}
+        libraryControl={
+          user && productAccess ? (
+            <LibraryMenu copy={LIBRARY_COPY} triggerStyle="text" />
+          ) : undefined
+        }
+        themeControl={
+          // Ana sayfanin fotograf hero'sunda tema dugmesi yok; diger sayfalarda durur.
+          headerAppearance === "mobileHeroOverlay" ? undefined : (
+            <ThemeToggleControl initialTheme={initialTheme} />
+          )
+        }
         themeControlLabel={HOME_COPY.themeToggleLabel}
         utilityLink={
-          user?.role === "admin"
-            ? { label: "Yönetim paneli", href: "/yonetim" }
-            : !productAccess && !user
-              ? { label: COMING_SOON_COPY.adminLogin, href: ADMIN_LOGIN_PATH }
-              : undefined
+          user?.role === "admin" ? { label: "Yönetim paneli", href: "/yonetim" } : undefined
         }
         utilityInMenuOnly={footerVariant === "prelaunch"}
         personalNavItems={personalNavItems}
@@ -182,12 +183,16 @@ export async function PublicSiteShell({
       <main
         id={MAIN_ID}
         tabIndex={-1}
+        data-chrome={isChat ? "chat" : undefined}
         className={isChat ? `${styles.main} ${styles.mainChat}` : styles.main}
       >
         {fullBleed ? (
           children
         ) : (
-          <Container size="wide" className={isChat ? styles.chatContainer : undefined}>
+          <Container
+            size={isChat ? "standard" : "wide"}
+            className={isChat ? styles.chatContainer : undefined}
+          >
             {children}
           </Container>
         )}
@@ -216,12 +221,14 @@ export function SubpageShell({
   currentPath,
   fullBleed,
   chrome,
+  chatHeaderAction,
   children,
 }: {
   /** Bkz. `PublicSiteShell.currentPath` - route'un ince `layout.tsx`'i verir. */
   currentPath?: string;
   fullBleed?: boolean;
   chrome?: "site" | "chat";
+  chatHeaderAction?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -230,6 +237,7 @@ export function SubpageShell({
       currentPath={currentPath}
       fullBleed={fullBleed}
       chrome={chrome}
+      chatHeaderAction={chatHeaderAction}
     >
       {children}
     </PublicSiteShell>

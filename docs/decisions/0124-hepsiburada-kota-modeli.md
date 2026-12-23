@@ -30,6 +30,8 @@ saklanır, `permission_basis = declared_extended`).
    zamanını gösterir; kota varken açık koşu "Devam edilebilir" sayılır.
 6. **Gevşetilmeyenler:** en az 2 sn istek aralığı, engel (401/403/429/503, HTML) sonrası durma ve soğuma, onaylı bayt
    tavanı, veritabanı boyut tavanı, yalnız kimlik/ad/görsel/URL (fiyat yok; `price_state = unpriced`).
+   > **29 Kasım 2026 (kullanıcı beyanı, 0117 izin kaydı eki):** "fiyat yok" yalnız sitemap keşfi içindir; fiyatlı
+   > `/ara?q=` koşusu izin kapsamındadır. Üretimdeki politika notunun güncellenmesi 0117'deki SQL ile, kullanıcı onayıyla.
 7. **Kapsam dışı:** ürün detay sayfası, fiyat toplama, `offer`/`price_point` değişikliği.
 
 ## Reddedilen

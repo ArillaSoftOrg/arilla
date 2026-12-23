@@ -59,6 +59,10 @@ class IdentityRule:
     discovery_source: str | None = None
     #: Adresten kimlik TURU (or. Hepsiburada `p`/`pm`).
     url_kind: Callable[[str], str | None] | None = None
+    #: Karar 0220: ilanin barkodu (GTIN) hangi adres turlerinde TEK bir ticari varyanti
+    #: tanimlar. Yalniz bu turlerdeki urune `product.gtin` yazilir (`catalog_build identity`).
+    #: Bos = kaynak ilani varyant duzeyinde degil; barkod urune yazilmaz (0111: GTIN varyanttir).
+    gtin_url_kinds: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -147,7 +151,9 @@ def catalog_definitions() -> dict[str, SourceDefinition]:
 
 
 def listing_only_slugs() -> frozenset[str]:
-    return frozenset(s for s, d in catalog_definitions().items() if d.listing_only)
+    """Cozumleyicinin urun ACMADIGI magazalar. Durumdan BAGIMSIZ (fail-closed): dogrulanmamis
+    (`sample`) bir `listing_only` kaynak da puanli cozumleyiciye girmez (karar 0221)."""
+    return frozenset(s for s, d in _REGISTRY.items() if d.listing_only)
 
 
 def onboarding_problems(definition: SourceDefinition) -> list[str]:
@@ -239,6 +245,8 @@ HEPSIBURADA = register(
             url_pattern=HEPSIBURADA_URL,
             discovery_source="hepsiburada",
             url_kind=hepsiburada_code_kind,
+            # `-p-` tek varyant, `-pm-` model/grup (0130): barkod yalniz `-p-` urununu tanimlar.
+            gtin_url_kinds=frozenset({"p"}),
         ),
         constraints=SourceConstraints(
             rights=UsageRights(
@@ -248,9 +256,12 @@ HEPSIBURADA = register(
                 may_hotlink_images=True,
                 may_track_clicks=True,
             ),
+            # Karar 0220: fiyat tazeligi haftalik yenileme + 1 gun pay; 2 gun her HB urununu
+            # kapida bayat yapiyordu. Kosu sikligi kaynak politikasindadir (collection_source,
+            # 0119: haftada 100 / ayda 400, kullanici beyani 26 Kasim 2026); burasi bilgi amaclidir.
             update=UpdateLimits(
-                min_refresh_interval=timedelta(hours=24),
-                max_price_age=timedelta(days=2),
+                min_refresh_interval=timedelta(hours=1),
+                max_price_age=timedelta(days=8),
                 requests_per_minute=20,
                 daily_request_budget=20_000,
                 max_concurrency=1,
@@ -261,22 +272,38 @@ HEPSIBURADA = register(
     )
 )
 
-# ORNEK: gercek erisim yok (karar 0118: yonetici toplamasi). Kimlik kurali DOGRULANMADI,
-# bu yuzden `status="sample"`: adapter uyumluluk testlerinde kullanilir, kapi/yayin
-# hattina girmez. Pazar yeridir: ayni urunu birden cok satici satar.
+#: Trendyol kanonik urun adresi: `/<marka>/<slug>-p-<contentId>` (karar 0118 §5). Toplama
+#: tarafinin (`packages/core` `trendyolCanonical`) kabul ettigi bicimle AYNI; sorgu/parca yok.
+TRENDYOL_URL = re.compile(r"^https://www\.trendyol\.com/[^/?#\s]+/[^/?#\s]+-p-([0-9]{1,20})$")
+
+# Yonetici tarayicisi toplamasi (karar 0118, 0221). Kimlik kurali kayitli GERCEK orneklerle
+# dogrulandi (`packages/core/src/catalog-collection/fixtures`: urun sayfasi `product.id` ==
+# adresteki `-p-<contentId>`; test `test_trendyol_identity.py`).
+# Teklif SATICI BASINA DEGIL URUN BASINADIR (0118 §5): `external_id` = contentId, kazanan satici
+# degisince urun cogalmaz, `seller_id` guncellenir. Bu yuzden anahtar semasi `listing` ve
+# (Hepsiburada gibi) `is_marketplace=False`: kayit defterindeki "pazar yeri" bayragi "ayni ilan
+# icin birden cok satici teklifi toplanir" demektir; Trendyol'da yalniz kazanan satici okunur.
+# `listing_only`: urun YALNIZCA taslak -> kapi -> yayin hattindan acilir; cozumleyici bu
+# magazanin tekliflerinden urun acmaz (karar 0130). Toplama iki yerden KAPALIDIR
+# (`collection_source.enabled=FALSE`, `TRENDYOL_COLLECTION_ENABLED`); bu kayit onu acmaz.
 TRENDYOL = register(
     SourceDefinition(
         slug="trendyol",
-        kind="api",
-        status="sample",
+        kind="json",
+        status="verified",
+        listing_only=True,
         currency="TRY",
         category_system="trendyol",
-        is_marketplace=True,
-        offer_key_scheme="listing_seller",
+        is_marketplace=False,
+        offer_key_scheme="listing",
         merchant=MerchantInfo(
             name="Trendyol",
             domain="trendyol.com",
             source_type="user_discovered",
+        ),
+        identity=IdentityRule(
+            id_pattern=re.compile(r"^[0-9]{1,20}$"),
+            url_pattern=TRENDYOL_URL,
         ),
         constraints=SourceConstraints(
             rights=UsageRights(
@@ -284,15 +311,250 @@ TRENDYOL = register(
                 may_store_prices=True,
                 may_display_prices=True,
                 may_hotlink_images=True,
+                may_track_clicks=True,
             ),
             update=UpdateLimits(
-                min_refresh_interval=timedelta(hours=24),
-                requests_per_minute=20,
+                # Kota sistem seviyesindedir (collection_source + 0070/0075/0119 tetikleyicisi).
+                # Karar 0221: HB ile ayni tazelik; haftalik ya da daha sik toplama 2 gunluk (0160)
+                # esikle kapida bayat sayilmaz.
+                min_refresh_interval=timedelta(hours=1),
+                max_price_age=timedelta(days=8),
+                requests_per_minute=3,
                 max_concurrency=1,
                 batch_size=500,
             ),
         ),
-        notes="Ornek tanim; gercek API/kimlik kurali yok (karar 0118).",
+        notes="Yonetici tarayicisi toplamasi; resmi API/CORS yok, ek ag istegi yok (karar 0118).",
+    )
+)
+
+#: n11 kanonik urun adresi (karar 0240); `packages/core` `n11Canonical` ile ayni.
+N11_URL = re.compile(r"^https://www\.n11\.com/urun/[^/?#\s]+-([0-9]{1,20})$")
+
+# Karar 0240: Trendyol ile ayni teklif modeli (urun basina, yalniz gorunen satici) ve ayni sinirlar.
+N11 = register(
+    SourceDefinition(
+        slug="n11",
+        kind="json",
+        status="verified",
+        listing_only=True,
+        currency="TRY",
+        category_system="n11",
+        is_marketplace=False,
+        offer_key_scheme="listing",
+        merchant=MerchantInfo(
+            name="n11",
+            domain="n11.com",
+            source_type="user_discovered",
+        ),
+        identity=IdentityRule(
+            id_pattern=re.compile(r"^[0-9]{1,20}$"),
+            url_pattern=N11_URL,
+        ),
+        constraints=SourceConstraints(
+            rights=UsageRights(
+                data_license="operator_collected",
+                may_store_prices=True,
+                may_display_prices=True,
+                may_hotlink_images=True,
+                may_track_clicks=True,
+            ),
+            update=UpdateLimits(
+                # Kota sistem seviyesindedir (collection_source + 0070/0075/0119 tetikleyicisi).
+                # Karar 0221: HB ile ayni tazelik; haftalik ya da daha sik toplama 2 gunluk (0160)
+                # esikle kapida bayat sayilmaz.
+                min_refresh_interval=timedelta(hours=1),
+                max_price_age=timedelta(days=8),
+                requests_per_minute=3,
+                max_concurrency=1,
+                batch_size=500,
+            ),
+        ),
+        notes="Yonetici tarayicisi toplamasi; ek ag istegi yok (karar 0240).",
+    )
+)
+
+#: PttAVM kanonik urun adresi (karar 0241); `packages/core` `pttavmCanonical` ile ayni.
+PTTAVM_URL = re.compile(r"^https://www\.pttavm\.com/[a-z0-9-]+-p-([0-9]{1,20})$")
+
+# Karar 0241: Trendyol ile ayni teklif modeli.
+PTTAVM = register(
+    SourceDefinition(
+        slug="pttavm",
+        kind="json",
+        status="verified",
+        listing_only=True,
+        currency="TRY",
+        category_system="pttavm",
+        is_marketplace=False,
+        offer_key_scheme="listing",
+        merchant=MerchantInfo(
+            name="PttAVM",
+            domain="pttavm.com",
+            source_type="user_discovered",
+        ),
+        identity=IdentityRule(
+            id_pattern=re.compile(r"^[0-9]{1,20}$"),
+            url_pattern=PTTAVM_URL,
+        ),
+        constraints=SourceConstraints(
+            rights=UsageRights(
+                data_license="operator_collected",
+                may_store_prices=True,
+                may_display_prices=True,
+                may_hotlink_images=True,
+                may_track_clicks=True,
+            ),
+            update=UpdateLimits(
+                # Kota sistem seviyesindedir (collection_source + 0070/0075/0119 tetikleyicisi).
+                # Karar 0221: HB ile ayni tazelik; haftalik ya da daha sik toplama 2 gunluk (0160)
+                # esikle kapida bayat sayilmaz.
+                min_refresh_interval=timedelta(hours=1),
+                max_price_age=timedelta(days=8),
+                requests_per_minute=3,
+                max_concurrency=1,
+                batch_size=500,
+            ),
+        ),
+        notes="Yonetici tarayicisi toplamasi; ek ag istegi yok (karar 0241).",
+    )
+)
+
+#: Pazarama kanonik urun adresi (karar 0242); `packages/core` `pazaramaCanonical` ile ayni.
+PAZARAMA_URL = re.compile(r"^https://www\.pazarama\.com/[a-z0-9-]+-p-([A-Za-z0-9_-]{2,100})$")
+
+# Karar 0242: Trendyol ile ayni teklif modeli.
+PAZARAMA = register(
+    SourceDefinition(
+        slug="pazarama",
+        kind="json",
+        status="verified",
+        listing_only=True,
+        currency="TRY",
+        category_system="pazarama",
+        is_marketplace=False,
+        offer_key_scheme="listing",
+        merchant=MerchantInfo(
+            name="Pazarama",
+            domain="pazarama.com",
+            source_type="user_discovered",
+        ),
+        identity=IdentityRule(
+            id_pattern=re.compile(r"^[A-Za-z0-9_-]{2,100}$"),
+            url_pattern=PAZARAMA_URL,
+        ),
+        constraints=SourceConstraints(
+            rights=UsageRights(
+                data_license="operator_collected",
+                may_store_prices=True,
+                may_display_prices=True,
+                may_hotlink_images=True,
+                may_track_clicks=True,
+            ),
+            update=UpdateLimits(
+                # Kota sistem seviyesindedir (collection_source + 0070/0075/0119 tetikleyicisi).
+                # Karar 0221: HB ile ayni tazelik; haftalik ya da daha sik toplama 2 gunluk (0160)
+                # esikle kapida bayat sayilmaz.
+                min_refresh_interval=timedelta(hours=1),
+                max_price_age=timedelta(days=8),
+                requests_per_minute=3,
+                max_concurrency=1,
+                batch_size=500,
+            ),
+        ),
+        notes="Yonetici tarayicisi toplamasi; ek ag istegi yok (karar 0242).",
+    )
+)
+
+#: Gratis kanonik urun adresi (karar 0249).
+GRATIS_URL = re.compile(r"^https://www\.gratis\.com/(?:[a-z0-9-]+/)?[a-z0-9-]+-p-([0-9]{1,20})$")
+
+# Karar 0249: Trendyol ile ayni teklif modeli.
+GRATIS = register(
+    SourceDefinition(
+        slug="gratis",
+        kind="json",
+        status="verified",
+        listing_only=True,
+        currency="TRY",
+        category_system="gratis",
+        is_marketplace=False,
+        offer_key_scheme="listing",
+        merchant=MerchantInfo(
+            name="Gratis",
+            domain="gratis.com",
+            source_type="user_discovered",
+        ),
+        identity=IdentityRule(
+            id_pattern=re.compile(r"^[0-9]{1,20}$"),
+            url_pattern=GRATIS_URL,
+        ),
+        constraints=SourceConstraints(
+            rights=UsageRights(
+                data_license="operator_collected",
+                may_store_prices=True,
+                may_display_prices=True,
+                may_hotlink_images=True,
+                may_track_clicks=True,
+            ),
+            update=UpdateLimits(
+                # Kota sistem seviyesindedir (collection_source + 0070/0075/0119 tetikleyicisi).
+                # Karar 0221: HB ile ayni tazelik; haftalik ya da daha sik toplama 2 gunluk (0160)
+                # esikle kapida bayat sayilmaz.
+                min_refresh_interval=timedelta(hours=1),
+                max_price_age=timedelta(days=8),
+                requests_per_minute=3,
+                max_concurrency=1,
+                batch_size=500,
+            ),
+        ),
+        notes="Yonetici tarayicisi toplamasi; ek ag istegi yok (karar 0249).",
+    )
+)
+
+#: Rossmann kanonik urun adresi (karar 0249).
+ROSSMANN_URL = re.compile(r"^https://www\.rossmann\.com\.tr/[a-z0-9-]+-p-([a-z0-9]{4,30})$")
+
+# Karar 0249: Trendyol ile ayni teklif modeli.
+ROSSMANN = register(
+    SourceDefinition(
+        slug="rossmann",
+        kind="json",
+        status="verified",
+        listing_only=True,
+        currency="TRY",
+        category_system="rossmann",
+        is_marketplace=False,
+        offer_key_scheme="listing",
+        merchant=MerchantInfo(
+            name="Rossmann",
+            domain="rossmann.com.tr",
+            source_type="user_discovered",
+        ),
+        identity=IdentityRule(
+            id_pattern=re.compile(r"^[a-z0-9]{4,30}$"),
+            url_pattern=ROSSMANN_URL,
+        ),
+        constraints=SourceConstraints(
+            rights=UsageRights(
+                data_license="operator_collected",
+                may_store_prices=True,
+                may_display_prices=True,
+                may_hotlink_images=True,
+                may_track_clicks=True,
+            ),
+            update=UpdateLimits(
+                # Kota sistem seviyesindedir (collection_source + 0070/0075/0119 tetikleyicisi).
+                # Karar 0221: HB ile ayni tazelik; haftalik ya da daha sik toplama 2 gunluk (0160)
+                # esikle kapida bayat sayilmaz.
+                min_refresh_interval=timedelta(hours=1),
+                max_price_age=timedelta(days=8),
+                requests_per_minute=3,
+                max_concurrency=1,
+                batch_size=500,
+            ),
+        ),
+        notes="Yonetici tarayicisi toplamasi; ek ag istegi yok (karar 0249).",
     )
 )
 
@@ -306,6 +568,7 @@ __all__ = [
     "HEPSIBURADA",
     "TRENDYOL",
     "HEPSIBURADA_URL",
+    "TRENDYOL_URL",
     "IdentityRule",
     "MerchantInfo",
     "SourceDefinition",

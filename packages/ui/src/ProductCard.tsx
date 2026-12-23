@@ -59,6 +59,32 @@ export interface ProductCardProps {
   imageSizes?: string;
   /** AliExpress CDN varyantlari (karar 0167); sunucuda bayraktan okunup verilir, varsayilan kapali. */
   aliexpressVariants?: boolean;
+  /**
+   * Akilli urun gorseli (karar 0254): gorsel kutusu `data-smart-media` ile isaretlenir;
+   * masonry izgarasi (istemci) yuklenen gorselin gercek oranini ve (analiz mumkunse)
+   * urun sinirina gore kontrollu kirpmayi uygular. Izgara disinda etkisizdir.
+   */
+  smartMedia?: boolean;
+  /** Sade kart (karar 0274, sohbet): kenarliksiz govde, belirgin fiyat. Varsayilan kapali. */
+  quiet?: boolean;
+  /**
+   * Kisa gosterim basligi (karar 0282, yalniz `quiet`): kartta tek satir gorunur, tam baslik
+   * `title` ozniteligi (tooltip) ve urun sayfasinda kalir. Verilmezse `title` kullanilir.
+   */
+  displayTitle?: string;
+  /**
+   * Saticinin veri kaynagi dogrulanmis mi (karar 0282, yalniz `quiet`). Yalnizca KATALOGDA dogrulanmis
+   * kaynak icin true verilir; internet sonucu ya da dogrulanamayan kaynak icin verilmez. Rozet
+   * kalite garantisi degil, veri kaynaginin dogrulandigini soyler.
+   */
+  sellerVerified?: boolean;
+  /** Rozet tooltip ve ekran okuyucu metni; `sellerVerified` ile birlikte verilmezse rozet cizilmez. */
+  sellerVerifiedLabel?: string;
+  /**
+   * Gorselin sol ustunde marka limonu kapsul (karar 0306, sohbet onerileri). Metin cagirandan
+   * gelir; kart oneri uretmez.
+   */
+  badge?: string;
 }
 
 /**
@@ -85,17 +111,23 @@ export function ProductCard({
   compactWithoutImage = false,
   imageSizes = PRODUCT_GRID_IMAGE_SIZES,
   aliexpressVariants = false,
+  smartMedia = false,
+  quiet = false,
+  displayTitle,
+  sellerVerified = false,
+  sellerVerifiedLabel,
+  badge,
 }: ProductCardProps) {
   const metaLabel = offerCount !== undefined && offerCountLabel ? offerCountLabel(offerCount) : "";
 
   const card = (
     <a
       href={href}
-      className={styles.card}
+      className={quiet ? `${styles.card} ${styles.quiet}` : styles.card}
       {...(external ? { target: "_blank", rel: "nofollow noopener noreferrer sponsored" } : {})}
     >
       {imageUrl || !compactWithoutImage ? (
-        <span className={styles.media}>
+        <span className={styles.media} {...(smartMedia ? { "data-smart-media": "" } : {})}>
           {imageUrl ? (
             // design.md "Kutu modeli": fotograf kartin icinde kalir (contain) -
             // DiscoveryCard ve urun sayfasiyla ayni cerceve; kirik gorselde
@@ -111,20 +143,68 @@ export function ProductCard({
               {...(external ? { referrerPolicy: "no-referrer" as const } : {})}
             />
           ) : null}
+          {badge ? <span className={styles.badge}>{badge}</span> : null}
         </span>
       ) : null}
       <span className={styles.body}>
-        {sourceLabel ? <span className={styles.source}>{sourceLabel}</span> : null}
-        {brand ? <span className={styles.brand}>{brand}</span> : null}
-        <span className={styles.title}>{title}</span>
-        <span className={styles.price}>
+        {quiet ? (
+          <>
+            {sourceLabel || metaLabel ? (
+              <span className={styles.seller}>
+                <span className={styles.sellerName}>{sourceLabel ?? metaLabel}</span>
+                {sellerVerified && sellerVerifiedLabel ? (
+                  <span
+                    className={styles.verified}
+                    role="img"
+                    aria-label={sellerVerifiedLabel}
+                    title={sellerVerifiedLabel}
+                  >
+                    <svg
+                      viewBox="0 0 16 16"
+                      width="14"
+                      height="14"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <circle cx="8" cy="8" r="8" fill="currentColor" />
+                      <path
+                        d="M4.6 8.2l2.3 2.3 4.5-4.7"
+                        fill="none"
+                        stroke="var(--surface-raised)"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </span>
+                ) : null}
+              </span>
+            ) : null}
+            <span
+              className={styles.title}
+              data-card-title=""
+              title={displayTitle && displayTitle !== title ? title : undefined}
+            >
+              {displayTitle ?? title}
+            </span>
+          </>
+        ) : (
+          <>
+            {sourceLabel ? <span className={styles.source}>{sourceLabel}</span> : null}
+            {brand ? <span className={styles.brand}>{brand}</span> : null}
+            <span className={styles.title} data-card-title="">
+              {title}
+            </span>
+          </>
+        )}
+        <span className={styles.price} data-card-price="">
           {minPrice === null
             ? (priceLabel ?? "—")
             : priceFrom
               ? formatStartingPrice(minPrice)
               : formatTRY(minPrice)}
         </span>
-        {metaLabel ? <span className={styles.meta}>{metaLabel}</span> : null}
+        {!quiet && metaLabel ? <span className={styles.meta}>{metaLabel}</span> : null}
       </span>
     </a>
   );
@@ -133,7 +213,9 @@ export function ProductCard({
   return (
     <div className={styles.withAction}>
       {card}
-      <div className={styles.action}>{action}</div>
+      <div className={styles.action} data-card-action="">
+        {action}
+      </div>
     </div>
   );
 }

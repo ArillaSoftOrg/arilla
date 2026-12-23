@@ -27,3 +27,10 @@
   flex: 1 1 auto;
   flex-direction: column;
 }
+
+/* Karar 0300: mobil sohbet, tarayici araclari acilip kapanirken gorunur yukseklige uyar. */
+@media (max-width: 639.98px) {
+  .shell:has(> .mainChat) {
+    min-height: 100dvh;
+  }
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { trackEvent } from "../lib/track-event.ts";
 import { ChatProductToolsContext, type ChatToolPanel } from "./chat-product-context.tsx";
 import {
   CHAT_TOOL_ERRORS,
@@ -106,6 +107,12 @@ export function ChatProductToolsProvider({
               : current.savedProductIds.filter((id) => id !== product.productId),
           },
       );
+      if (!demoNotice) {
+        trackEvent(result.saved ? "save_item" : "remove_saved_item", {
+          item_id: String(product.productId),
+          item_name: product.title,
+        });
+      }
       setMessage(result.saved ? "Ürün kaydedildi." : "Ürün kaydettiklerinden kaldırıldı.");
     } catch {
       setMessage(CHAT_TOOL_ERRORS.unavailable);
@@ -156,6 +163,14 @@ export function ChatProductToolsProvider({
     setMessage(`${selected.length + 1} ürün karşılaştırma için seçildi.`);
   }
 
+  // Tek güncelleme: `toggleCompare` döngüde çağrılırsa her adım eski seçimi ezer.
+  function compare(products: readonly ChatToolProduct[]) {
+    const unique = [...new Map(products.map((p) => [p.productId, p])).values()].slice(0, 3);
+    if (unique.length < 2) return;
+    setSelected(unique);
+    setPanel({ kind: "compare" });
+  }
+
   function prepare(text: string) {
     if (busy || !prepareMessage(text)) {
       setMessage(
@@ -197,6 +212,7 @@ export function ChatProductToolsProvider({
         setAlarm,
         selected,
         toggleCompare,
+        compare,
         clearComparison: () => setSelected([]),
         panel,
         openPanel: setPanel,

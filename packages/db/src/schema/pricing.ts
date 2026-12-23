@@ -20,7 +20,7 @@ import {
 /** APPEND-ONLY: 1 birim `base` = `rate` birim `quote`; kaynak tarihli. */
 export const fxRate = pgTable("fx_rate", {
   id: bigint("id", { mode: "number" }).generatedAlwaysAsIdentity().primaryKey(),
-  source: text("source").$type<"tcmb">().notNull(),
+  source: text("source").$type<"tcmb" | "open_er_api">().notNull(),
   base: char("base", { length: 3 }).notNull(),
   quote: char("quote", { length: 3 }).notNull(),
   rate: numeric("rate", { precision: 20, scale: 8 }).notNull(),
@@ -28,6 +28,19 @@ export const fxRate = pgTable("fx_rate", {
   effectiveDate: date("effective_date").notNull(),
   bulletin: text("bulletin"),
   fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** APPEND-ONLY (0137, karar 0255): canli kur; tekillik saglayicinin `effective_at` zamani. */
+export const fxRateLive = pgTable("fx_rate_live", {
+  id: bigint("id", { mode: "number" }).generatedAlwaysAsIdentity().primaryKey(),
+  source: text("source").$type<"exchangerate_dev">().notNull(),
+  base: char("base", { length: 3 }).notNull(),
+  quote: char("quote", { length: 3 }).notNull(),
+  rate: numeric("rate", { precision: 20, scale: 8 }).notNull(),
+  effectiveAt: timestamp("effective_at", { withTimezone: true }).notNull(),
+  fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
+  marketSession: text("market_session"),
+  isDerived: boolean("is_derived").notNull().default(false),
 });
 
 export type VerificationResult = "match" | "mismatch" | "unavailable" | "error";

@@ -17,11 +17,10 @@ Bileşen adları `design.md` envanteriyle aynıdır. Metinler `copy.md` içinded
 | 1 | Logo ve üst çubuk | Ortak `HomeHeader`; Trendler, Keşfet, tema ve oturuma uygun hesap bağlantıları. Mobil gezinme menüde. |
 | 2 | İlk ekran | Robot, tek başlık ve `SearchComposer`. Mobil ve masaüstünde ilk ekranı doldurur; aşağıdaki ürünler ilk açılışta görünmez. Klavye kendiliğinden açılmaz. Fotoğraf düğmesi özellik açıkken görünür, misafiri mevcut giriş akışına götürür. |
 | 3 | Kısa yardım şeridi | İlk ekranın altında. Nasıl çalışır sayfası gerçek sohbet görüntüleriyle hazırlanacak; şimdilik bağlantısız `Yakında` durumu. |
-| 4 | Örnek aramalar | Yardım şeridinden sonra, kişisel geçmişten önce. Düğme girdiyi doldurur; mobilde yatay kayar, kendiliğinden arama göndermez. |
-| 5 | Alışverişe devam et | İzinli gerçek ürün geçmişi, en çok altı ürün. Misafire ve geçmiş yokken çizilmez. TL fiyatı yoksa `Fiyatı incele` yazılır; sıfır mağaza etiketi gösterilmez. |
-| 6 | Şu sıralar öne çıkanlar | `#trendler`. İlk üç gerçek koleksiyon; veri yoksa örnek koleksiyon yerine kısa ve dar bir boş durum. |
-| 7 | Keşfet | `#kesfet` her zaman bulunur. Önce günün gerçek `discovery_slot` ürünleri; yoksa `getHomepageProducts` ile yayımlanmış, görselli, etkin ve fiyatlı TRY teklifli katalogdan en fazla 12 ürün. Aday okuması 1000 ürünle sınırlı, günlük seçim deterministik ve kategorilere dağıtılmıştır. Ana sayfada bağlantısız demo kartlar kullanılmaz. Veri yoksa kısa boş durum gösterilir. |
-| 8 | Altbilgi | Ortak `SiteFooter`; ürün, hesap, şirket, yasal bağlantılar ve sosyal hesaplar. Mobilde yeşil ManiCepte kelime işareti sığar; yüzen arama için alt boşluk korunur. |
+| 4 | Örnek aramalar | Yardım şeridinden sonra. Düğme girdiyi doldurur; mobilde yatay kayar, kendiliğinden arama göndermez. |
+| 5 | Trendler (editoryal başlık, `#trendler`) | `#trendler`. İlk üç gerçek koleksiyon; veri yoksa örnek koleksiyon yerine kısa ve dar bir boş durum. |
+| 6 | Keşfet | `#kesfet` her zaman bulunur. Önce günün gerçek `discovery_slot` ürünleri; yoksa `getHomepageProducts` ile yayımlanmış, görselli, etkin ve fiyatlı TRY teklifli katalogdan en fazla 12 ürün. Aday okuması 1000 ürünle sınırlı, günlük seçim deterministik ve kategorilere dağıtılmıştır. Ana sayfada bağlantısız demo kartlar kullanılmaz. Veri yoksa kısa boş durum gösterilir. |
+| 7 | Altbilgi | Ortak `SiteFooter`; ürün, hesap, şirket, yasal bağlantılar ve sosyal hesaplar. Mobilde yeşil ManiCepte kelime işareti sığar; yüzen arama için alt boşluk korunur. |
 
 Ana sayfada metin gönderimi, özellik ve oturuma göre mevcut sohbet veya arama
 akışını kullanır. Fotoğraf eki ve kullanıcı izni aynı gönderim hattında kalır.
@@ -53,7 +52,7 @@ eklendi; telefon/adres hâlâ yok, uydurulmadı.
 
 ---
 
-## `/sohbet?q=` Arama sonucu (karar 0176; eski `/ara`)
+## `/?q=` Arama sonucu (karar 0176, 0204; eski `/ara`, `/sohbet?q=`)
 
 | Sıra | Bileşen | Koşul |
 | --- | --- | --- |
@@ -131,6 +130,7 @@ olan en uygun teklif), `structured_data` (JSON-LD `Offer.url`).
 
 | Sıra | Bileşen |
 | --- | --- |
+| 0 | "Senin için" (karar 0259): kullanıcının rızalı bakma/çıkış/arama geçmişinden en çok 4 kategoride, günlük sabit seçim. Sinyal yoksa hiç render edilmez. |
 | 1 | Bölüm başlığı: "Bugün öne çıkanlar" |
 | 2 | Masonry ızgara, `discovery_slot` |
 | 3 | Bölüm başlığı: "Kullanıcıların bulduğu" (yalnızca organik kayıt varsa) |
@@ -221,11 +221,11 @@ Karar 0060: sade profil sayfası. Tema, İzinler ve Verilerim bölümleri yoktur
 
 | Bölüm | İçerik |
 | --- | --- |
-| Profil kartı | Avatar, ad, e-posta, "Yeni arama" (`/sohbet`), "Yönet" menüsü (Hesabı sil, Çıkış yap) |
+| Profil kartı | Avatar, ad, e-posta, "Yeni arama" (`/`), "Yönet" menüsü (Hesabı sil, Çıkış yap) |
 | Arkadaşlarınıza tavsiye edin | "Yönlendirme bağlantınız" kartı: okunabilir davet linki (`manicepte.com/davet/YS-49577`), "Panoya kopyala" (sonra onay işareti). Ödül metni ve sayaç yok (0067) |
 | Son baktıkların | `product_view` (`browsing_history` rızasıyla ürün sayfasında yazılır, ürün başına tek satır, en yeni başta); boşsa boş durum |
 
-Gizlilik tercihleri (geri çekme) `/hesap/gizlilik` sayfasındadır. Tema yalnızca sistem tercihidir. Haftalık özet tercihi onboarding anketinin (0058)
+Gizlilik tercihleri (geri çekme) `/hesap/gizlilik` sayfasındadır. Tema `/hesap` altındaki "Görünüm" seçimidir (Otomatik / Açık / Koyu, karar 0276). Haftalık özet tercihi onboarding anketinin (0058)
 son adımındadır, varsayılan kapalı. Silme akışı gerçekten çalışmalıdır. Onay adımı vardır ama geri alınamaz olduğu
 açıkça yazılır.
 
@@ -338,3 +338,19 @@ kaydına önce/sonra ile yazılır.
 
 Ekranın üstünde son 7 günde kademe 3'e düşen sorguların listesi durur — sözlüğe
 eklenecek adaylar oradan seçilir.
+
+## `/yonetim/sozluk/kurallar`
+
+Negatif eşleşme kural seti (karar 0225). Yetki `dictionary.write`.
+
+- **Taslak:** ürün türleri, aksesuar sınıfları (tr/en/de yüzeyler, word/stem/suffix, strong/weak) ve
+  tür × sınıf kuralları (kademe, koşullu eleme + ana ürün eşiği, kesin eleme). Taslak aramayı etkilemez;
+  eşzamanlı düzenleme `row_version` ile çakışma verir.
+- **Yayın:** taslak doğrulanır (yapı, çakışma, JS ve PostgreSQL desen derlemesi), içerik özeti etkin
+  sürümle aynıysa reddedilir; yeni sürüm tek işlemde etkin olur, en geç 30 sn içinde aramada görünür.
+- **Geri alma:** geçmiş sürüm ya da yerleşik set (sürüm 0) etkinleştirilir.
+- **Önizleme:** sorgu planı (kip, baş tür, istenen/olumsuz/özellik sınıflar) ve örnek başlıkların
+  sonucu, etkin sürüm ve taslak için; model ve katalog sorgusu yok.
+- **Adaylar:** Python madencilik işinin önerileri; kabul taslağa `mined` yüzey ve yumuşak kural ekler.
+- **Sayaçlar:** son 7 gün kural başına uygulanma, plan kipi, olumsuzluk/özellik/istek; sorgu metni yok.
+- Her yazım `admin_audit_event`e yazılır.

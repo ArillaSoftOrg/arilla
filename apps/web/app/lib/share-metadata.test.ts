@@ -119,9 +119,18 @@ describe("trendShareMetadata", () => {
     hasSiteUrl: true,
   };
 
+  it("indexable=false noindex verir; varsayılan ve true robots eklemez (karar 0319)", () => {
+    expect(trendShareMetadata({ ...base, indexable: false }).robots).toEqual({
+      index: false,
+      follow: true,
+    });
+    expect(trendShareMetadata(base).robots).toBeUndefined();
+    expect(trendShareMetadata({ ...base, indexable: true }).robots).toBeUndefined();
+  });
+
   it("sayfa başlığı korunur; önizleme başlığı marka eki taşımaz", () => {
     const meta = trendShareMetadata(base);
-    expect(meta.title).toBe("Kış montları – Arilla");
+    expect(meta.title).toBe("Kış montları – ManiCepte");
     expect(meta.alternates).toEqual({ canonical: "/trendler/kis-montlari" });
     expect(meta.openGraph).toMatchObject({
       siteName: "ManiCepte",

@@ -1,13 +1,19 @@
 import { getReferralSummary, listHistory, readAppUrl } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
-import { EmptyState, ProductCard, SearchIcon } from "@arilla/ui";
+import { EmptyState, SearchIcon } from "@arilla/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { CSSProperties } from "react";
+import { HOME_COPY } from "../home-copy.ts";
+import { toRecentProducts } from "../home-recent-products.ts";
+import { DiscoverGrid } from "../kesfet/discover-grid.tsx";
 import { requireUser } from "../lib/dal.ts";
+import { readThemePreference } from "../lib/theme-cookie.ts";
+import { recentToDiscoveryItems } from "../recent-discovery-items.ts";
 import { ManageMenuClient } from "./manage-menu-client.tsx";
 import styles from "./page.module.css";
 import { ReferralLinkClient } from "./referral-link-client.tsx";
+import { ThemeSettingClient } from "./theme-setting-client.tsx";
 
 export const metadata: Metadata = {
   title: "Hesabım",
@@ -15,12 +21,12 @@ export const metadata: Metadata = {
 };
 
 /** Ürün aramasının gerçek giriş rotası (`apps/web/app/ara`): metin kutusu + fotoğraf/bağlantı eylemleri. */
-const NEW_SEARCH_HREF = "/sohbet";
+const NEW_SEARCH_HREF = "/";
 const RECENTS_LIMIT = 8;
 
 /**
  * `/hesap` (karar 0060): sade profil sayfası. Profil kartı, davet bağlantısı
- * (ödül sayaçları ve metni arayüzde yok; mantık core'da durur) ve son gezilenler. Tema, izinler, veri indirme, geçmiş silme, arama hakkı
+ * (ödül sayaçları ve metni arayüzde yok; mantık core'da durur) ve son gezilenler; altta görünüm (tema) seçimi (karar 0276). İzinler, veri indirme, geçmiş silme, arama hakkı
  * sayacı ve bülten tercihi bu sayfada YOKTUR; ilgili sunucu işlevleri yerinde
  * durur (veri indirme `/hesap/veri-indir`, geçmiş silme `/gecmis`).
  */
@@ -86,23 +92,18 @@ export default async function HesapPage() {
           {recents.length === 0 ? (
             <EmptyState title="Henüz bakılan ürün yok." />
           ) : (
-            <ul className={styles.recentList}>
-              {recents.map((item) => (
-                <li key={item.productId} className={styles.recentItem}>
-                  <ProductCard
-                    href={`/urun/${item.slug}`}
-                    title={item.title}
-                    imageUrl={item.primaryImageUrl}
-                    minPrice={item.minPrice}
-                    offerCount={item.offerCount}
-                    offerCountLabel={(count) => `${count} mağaza`}
-                  />
-                </li>
-              ))}
-            </ul>
+            <DiscoverGrid
+              items={recentToDiscoveryItems(toRecentProducts(recents), HOME_COPY.recentPriceLabel)}
+              labelledBy="hesap-son"
+              variant="fluid"
+              priorityCount={0}
+              trackClicks={false}
+            />
           )}
         </section>
       </div>
+
+      <ThemeSettingClient initialTheme={await readThemePreference()} />
 
       <p className={styles.footnote}>
         <Link href="/hesap/gizlilik" className={styles.footnoteLink}>

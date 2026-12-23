@@ -24,6 +24,53 @@ export function isChatDiscoveryEnabled(env: Env = process.env): boolean {
 }
 
 /**
+ * Sohbet sonuc blogu v2 (karar 0200): ozet satiri, kademeli gosterim, eski bloklari daraltma.
+ * `CHAT_UX_V2=true` verilmedikce kapali (varsayilan): bugunku blok duzeni aynen kalir.
+ */
+export function isChatUxV2Enabled(env: Env = process.env): boolean {
+  return isChatDiscoveryEnabled(env) && env.CHAT_UX_V2?.trim() === "true";
+}
+
+/**
+ * Tur kaydi, yapilandirilmis aksiyon ve sonuc snapshot'i (karar 0233). `CHAT_TURN_V3=true`
+ * verilmedikce kapali: bugunku akis aynen kalir, tur tablolari bos kalir.
+ */
+/**
+ * Sohbet paylasim baglantisi (karar 0256): `CHAT_SHARE_ENABLED=true` verilmedikce kapali
+ * (varsayilan). Kapaliyken paylas dugmesi gorunmez, olusturma reddedilir ve baglanti 404 doner.
+ * Uretimde acilmasi KVKK incelemesi sonrasidir (docs/kvkk.md).
+ */
+export function isChatShareEnabled(env: Env = process.env): boolean {
+  return isChatDiscoveryEnabled(env) && env.CHAT_SHARE_ENABLED?.trim() === "true";
+}
+
+export function isChatTurnV3Enabled(env: Env = process.env): boolean {
+  return isChatDiscoveryEnabled(env) && env.CHAT_TURN_V3?.trim() === "true";
+}
+
+/**
+ * Cevap urun atiflari (karar 0270): cevap, gorulen turun snapshot'indan yazilir ve dayandigi urun
+ * kartlari gosterilir. Varsayilan KAPALI; yalniz tam olarak "on".
+ */
+export function isChatAnswerProductRefsEnabled(env: Env = process.env): boolean {
+  return isChatDiscoveryEnabled(env) && env.CHAT_ANSWER_PRODUCT_REFS?.trim() === "on";
+}
+
+/**
+ * Sonuc cevabi pilotu (karar 0203). `CHAT_RESULT_ANSWER=true` VE kullanici `CHAT_RESULT_ANSWER_USERS`
+ * listesinde (virgulle ayrilmis kimlikler; `*` = herkes, yalniz pilot sonrasi onayla) ise acik.
+ * Liste bos/yoksa kapali: bayrak tek basina kimseye acmaz.
+ */
+export function isChatAnswerEnabled(userId: number, env: Env = process.env): boolean {
+  if (!isChatDiscoveryEnabled(env) || env.CHAT_RESULT_ANSWER?.trim() !== "true") return false;
+  const list = (env.CHAT_RESULT_ANSWER_USERS ?? "")
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  return list.includes("*") || list.includes(String(userId));
+}
+
+/**
  * Sohbet gorsel eki (karar 0078). `CHAT_IMAGE_ENABLED=true` verilmedikce kapali;
  * hukuk onayi gelmeden acilmaz. Sohbetin kendisi de acik olmalidir.
  */
@@ -57,6 +104,30 @@ export function chatTurnsPerHour(env: Env = process.env): number {
 /** Sohbet mesaji havuzunun dort penceresi; saat `chatTurnsPerHour` ile ezilebilir. */
 export function chatMessageLimits(env: Env = process.env): WindowLimits {
   return { ...QUOTA_POLICY.chat_message, hour: chatTurnsPerHour(env) };
+}
+
+/** Karar 0299: test hesabinin gunluk tavani bunu asamaz. */
+export const CHAT_TEST_QUOTA_MAX_DAILY = 200;
+
+/**
+ * Karar 0299: yetkili test hesabi icin SINIRLI ek sohbet hakki. `CHAT_TEST_QUOTA_USERS` (virgulle
+ * ayrilmis kimlikler; `*` kabul edilmez) VE `CHAT_TEST_QUOTA_DAILY` (genel gunluk sinirdan buyuk
+ * tam sayi) birlikte gecerliyse o kimlik icin pencereler, aksi halde `null` (genel sinir gecerli).
+ * Genel sinirlar degismez, sayaclar ortaktir ve sifirlanmaz.
+ */
+export function chatTestQuotaLimits(userId: number, env: Env = process.env): WindowLimits | null {
+  const users = (env.CHAT_TEST_QUOTA_USERS ?? "").split(",").map((part) => part.trim());
+  if (!users.includes(String(userId))) return null;
+  const raw = env.CHAT_TEST_QUOTA_DAILY?.trim() ?? "";
+  if (!/^\d+$/.test(raw)) return null;
+  const day = Math.min(Number(raw), CHAT_TEST_QUOTA_MAX_DAILY);
+  if (day <= QUOTA_POLICY.chat_message.day) return null;
+  return {
+    hour: Math.max(chatTurnsPerHour(env), Math.min(day, 60)),
+    day,
+    week: day * 5,
+    month: day * 15,
+  };
 }
 
 /**

@@ -1,334 +1,481 @@
-.suggestions {
-  display: grid;
+/*
+ * Ana sayfa hero'su: sabit başlık + tek satırlı kapsül kutu (alışveriş asistanı girişi).
+ *
+ * Paylaşılan SearchComposer (@arilla/ui) görünümü DEĞİŞMEZ; kapsül görünümü yalnızca bu sahnenin
+ * içindeki formu hedefler (`.heroScene .heroContent > form[data-variant="default"]`). Sohbet
+ * sayfası ve hızlı arama kutusu kendi varsayılan görünümünde kalır. Seçicinin uzun olması
+ * bilinçlidir: paylaşılan `.box` kurallarının (`:has()` dahil) özgüllüğünü aşar.
+ *
+ * İki durum, yalnız CSS ile (JS durumu yok; metin/ek temizlenince kendiliğinden geri döner):
+ *
+ * 1) Boş kapsül (800 × 74 px; 14 + 44 + 14 + kenarlık):
+ *   [arama ikonu] [yer tutucu ..........] [bağlantı] [görsel] [gönder]
+ *
+ * 2) Yazı ya da ek varken (`textarea:not(:placeholder-shown)` veya ek önizlemesi):
+ *   [ek önizlemesi .........................................]
+ *   [metin: içerik kadar, satır satır büyür (en fazla 4 satır, sonrası içerde kayar)]
+ *   [bağlantı] [görsel] ........................... [gönder]
+ *   Arama ikonu gizlenir; metin ile ikon satırı arası 4 px; sabit/boş ek satır yoktur
+ *   (metin yüksekliği paylaşılan kutunun `scrollHeight` ölçümüdür).
+ */
+
+.heroScene {
+  width: 100%;
   min-width: 0;
-  margin-block: var(--space-1) 0;
-  margin-inline: 0;
-  padding: var(--space-3) 0 0;
-  border: 0;
-  border-block-start: var(--border-width) solid var(--line);
 }
 
-.suggestionsLabel {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
+.heroSearch {
+  width: 100%;
+  min-width: 0;
+}
+
+.heroContent {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-6);
+  width: 100%;
+  min-width: 0;
+  padding-inline: var(--gutter);
+}
+
+.heroTitle {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(1.75rem, 1.35rem + 1.5vw, 2.5rem);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-heading);
+  letter-spacing: 0;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* Başlık + değer önerisi tek blok: aralarında 8 px; bloktan kutuya içerik boşluğu (24 px). */
+.heroIntro {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.heroTagline {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-normal);
+  text-align: center;
+  text-wrap: balance;
+}
+
+/*
+ * Yetenek göstergeleri (kutunun altında): bilgi amaçlı, düğme gibi görünmez (kenarlık, gölge,
+ * hover, imleç değişimi yok; odak almaz). Açık temada yumuşak lime zemin + koyu yeşil ikon,
+ * koyu temada düşük yoğunluklu yeşil zemin + lime ikon. Renkler marka belirteçlerinden.
+ */
+.capabilities {
+  --capability-bg: color-mix(in srgb, var(--brand) 24%, var(--surface-raised));
+  --capability-ink: var(--save);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3) var(--space-8);
+  min-width: 0;
+  margin: var(--space-3) 0 0;
+  padding: 0 var(--gutter);
+  list-style: none;
+}
+
+:global(:root[data-theme="dark"]) .capabilities {
+  --capability-bg: color-mix(in srgb, var(--brand) 12%, transparent);
+  --capability-ink: var(--brand);
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme="light"])) .capabilities {
+    --capability-bg: color-mix(in srgb, var(--brand) 12%, transparent);
+    --capability-ink: var(--brand);
+  }
+}
+
+.capability {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--ink-secondary);
+  font-size: var(--text-small);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-normal);
+  cursor: default;
+}
+
+.capabilityIcon {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-md);
+  background: var(--capability-bg);
+  color: var(--capability-ink);
+}
+
+.capabilityLabel {
   white-space: nowrap;
 }
 
-.suggestionsRow {
-  display: flex;
-  justify-content: center;
-  gap: var(--space-2);
-  min-width: 0;
-  padding-block: var(--space-1);
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-}
-
-.suggestionsRow::-webkit-scrollbar {
-  display: none;
-}
-
-.suggestion {
-  display: inline-flex;
-  align-items: center;
-  flex: 0 0 auto;
-  gap: var(--space-2);
-  min-height: var(--size-touch-target);
-  padding: var(--space-2) var(--space-3);
-  border: var(--border-width) solid var(--line);
-  border-radius: var(--radius-pill);
-  background: var(--paper);
-  color: var(--ink-secondary);
-  font: inherit;
-  font-size: var(--text-small);
-  cursor: pointer;
-}
-
-.suggestion:hover {
-  background: var(--surface-hover);
-}
-
-.suggestion:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
-
-.suggestion:disabled {
-  opacity: 0.5;
-  cursor: wait;
-}
-
-.mobileSuggestions,
-.mobilePhotoIcon,
-.heroPicture,
-.heroOverlay,
-.categoryPicker {
-  display: none;
-}
-
-.mobileIntro,
-.heroHeading {
-  display: contents;
-}
-
-.desktopPhotoIcon {
-  display: inline-flex;
-}
-
+/* Telefon: üç eşit sütun, ikon üstte metin altta; uzun etiket gerekirse iki satıra iner. */
 @media (max-width: 639.98px) {
-  .categoryScene {
-    min-width: 0;
-  }
-
-  .categoryScene .categorySearch {
-    position: relative;
-    isolation: isolate;
-    align-content: start;
-    gap: var(--space-4);
-    width: calc(100% + (2 * var(--gutter)));
-    max-width: none;
-    min-height: 100svh;
-    margin-inline: calc(-1 * var(--gutter));
-    padding: clamp(6rem, 18svh, 9rem) var(--gutter) var(--space-8);
-    overflow: hidden;
-  }
-
-  .categoryScene[data-home-category="mobilya"] .categorySearch {
-    background: linear-gradient(180deg, var(--tint-warm), var(--footer-canvas));
-  }
-
-  .categoryScene[data-home-category="moda"] .categorySearch {
-    background: linear-gradient(180deg, var(--feature-bg), var(--ink-secondary));
-  }
-
-  .categoryScene[data-home-category="parfum"] .categorySearch {
-    background: linear-gradient(180deg, var(--feature-bg), var(--surface));
-  }
-
-  .heroPicture,
-  .heroOverlay {
-    position: absolute;
-    inset: 0;
-    z-index: -2;
-    display: block;
-    pointer-events: none;
-  }
-
-  .heroPicture {
-    overflow: hidden;
-  }
-
-  .heroImage {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .categoryScene[data-home-category="mobilya"] .heroImage {
-    object-position: 52% 100%;
-  }
-
-  .categoryScene[data-home-category="moda"] .heroImage,
-  .categoryScene[data-home-category="parfum"] .heroImage {
-    object-position: 50% 100%;
-  }
-
-  .categoryScene[data-image-failed="true"] .heroPicture {
-    display: none;
-  }
-
-  .heroOverlay {
-    z-index: -1;
-    background: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--feature-bg) 72%, transparent) 0%,
-      color-mix(in srgb, var(--feature-bg) 48%, transparent) 42%,
-      color-mix(in srgb, var(--feature-bg) 8%, transparent) 72%,
-      color-mix(in srgb, var(--feature-bg) 22%, transparent) 100%
-    );
-  }
-
-  .heroHeading {
-    --ink: var(--on-media);
-    position: relative;
-    z-index: var(--z-dropdown);
+  .capabilities {
     display: grid;
-    justify-items: center;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--space-2);
-    min-width: 0;
-    color: var(--on-media);
+    margin-block-start: var(--space-2);
+  }
+
+  .capability {
+    flex-direction: column;
+    gap: var(--space-1);
+    font-size: var(--text-meta);
     text-align: center;
-    text-shadow: 0 2px 22px var(--media-scrim);
   }
 
-  .categoryPicker {
-    position: relative;
-    display: block;
-    z-index: calc(var(--z-raised) + 1);
+  .capabilityIcon {
+    width: 32px;
+    height: 32px;
   }
 
-  .categoryTrigger {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-2);
-    min-height: var(--size-touch-target);
-    padding: 0 var(--space-1) var(--space-1);
-    border: 0;
-    border-block-end: 2px solid color-mix(in srgb, var(--on-media) 78%, transparent);
-    background: transparent;
-    color: var(--on-media);
-    font: inherit;
-    font-size: var(--text-body-lg);
-    font-weight: var(--font-weight-semibold);
-    cursor: pointer;
-  }
-
-  .categoryTrigger:focus-visible,
-  .categoryOption:focus-visible {
-    outline: 2px solid var(--on-media);
-    outline-offset: var(--focus-ring-offset);
-  }
-
-  .categoryChevron {
-    width: 9px;
-    height: 9px;
-    border-inline-end: 2px solid currentColor;
-    border-block-end: 2px solid currentColor;
-    transform: translateY(-2px) rotate(45deg);
-  }
-
-  .categoryTrigger[aria-expanded="true"] .categoryChevron {
-    transform: translateY(2px) rotate(225deg);
-  }
-
-  .categoryListbox {
-    position: absolute;
-    inset-block-start: calc(100% + var(--space-2));
-    inset-inline-start: 50%;
-    z-index: var(--z-dropdown);
-    display: grid;
-    width: min(220px, calc(100vw - (2 * var(--gutter))));
-    padding: var(--space-2);
-    border: var(--border-width) solid color-mix(in srgb, var(--on-media) 28%, transparent);
-    border-radius: var(--radius-lg);
-    background: color-mix(in srgb, var(--feature-bg) 78%, transparent);
-    box-shadow: var(--shadow-md);
-    backdrop-filter: blur(18px);
-    transform: translateX(-50%);
-  }
-
-  .categoryOption {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-    min-height: var(--size-touch-target);
-    padding-inline: var(--space-3);
-    border: 0;
-    border-radius: var(--radius-md);
-    background: transparent;
-    color: color-mix(in srgb, var(--on-media) 82%, transparent);
-    font: inherit;
-    font-size: var(--text-body);
-    font-weight: var(--font-weight-medium);
-    text-align: start;
-    cursor: pointer;
-  }
-
-  .categoryOption:hover,
-  .categoryOption[aria-selected="true"] {
-    background: color-mix(in srgb, var(--on-media) 14%, transparent);
-    color: var(--on-media);
-  }
-
-  .categoryCheck {
-    flex: 0 0 auto;
-    font-weight: var(--font-weight-semibold);
-  }
-
-  .categorySearch > form[data-variant="default"] {
-    --paper: var(--on-media);
-    --surface: color-mix(in srgb, var(--on-media) 92%, var(--feature-bg));
-    --surface-raised: color-mix(in srgb, var(--on-media) 94%, transparent);
-    --surface-hover: color-mix(in srgb, var(--on-brand) 8%, var(--on-media));
-    --ink: var(--on-brand);
-    --ink-secondary: color-mix(in srgb, var(--on-brand) 76%, transparent);
-    --ink-muted: color-mix(in srgb, var(--on-brand) 56%, transparent);
-    --line: color-mix(in srgb, var(--on-brand) 14%, transparent);
-    --line-strong: color-mix(in srgb, var(--on-brand) 48%, transparent);
-    position: relative;
-    z-index: var(--z-raised);
-    justify-self: center;
-    width: 100%;
-    max-width: 398px;
-    border-color: color-mix(in srgb, var(--on-media) 62%, transparent);
-    background: var(--surface-raised);
-    box-shadow: 0 18px 54px color-mix(in srgb, var(--feature-bg) 28%, transparent);
-    backdrop-filter: blur(18px);
-  }
-
-  .categorySearch > form[data-variant="default"]:focus-within {
-    border-color: color-mix(in srgb, var(--on-media) 88%, transparent);
-    box-shadow: 0 20px 58px color-mix(in srgb, var(--feature-bg) 36%, transparent);
-  }
-
-  .categorySearch > form[data-variant="default"] button[type="submit"] svg {
-    transform: rotate(-90deg);
-  }
-
-  .categorySearch [data-photo-label],
-  .desktopPhotoIcon,
-  .desktopSuggestions {
-    display: none;
-  }
-
-  .mobilePhotoIcon {
-    display: inline-flex;
-  }
-
-  .mobileSuggestions {
-    display: grid;
-  }
-
-  .suggestionsRow {
-    justify-content: flex-start;
-    margin-inline: calc(-1 * var(--space-2));
-    padding-inline: var(--space-2);
-    scroll-padding-inline: var(--space-2);
-  }
-
-  .suggestion {
-    border-color: color-mix(in srgb, var(--on-brand) 13%, transparent);
-    background: color-mix(in srgb, var(--on-media) 68%, transparent);
-    color: color-mix(in srgb, var(--on-brand) 74%, transparent);
-    backdrop-filter: blur(10px);
-  }
-
-  .suggestion:hover {
-    background: color-mix(in srgb, var(--on-media) 88%, transparent);
+  .capabilityLabel {
+    white-space: normal;
+    text-wrap: balance;
   }
 }
 
-@media (max-width: 359.98px) {
-  .categoryScene .categorySearch {
-    gap: var(--space-3);
-    padding-block-start: 5.5rem;
-    padding-block-end: var(--space-6);
+.heroScene .heroContent > form[data-variant="default"] {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "attachment attachment attachment"
+    "icon input actions";
+  align-items: end;
+  column-gap: var(--space-3);
+  row-gap: 0;
+  justify-self: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 800px;
+  padding: 14px 14px 14px 22px;
+  border: var(--border-width) solid var(--line);
+  /* Tek satırda tam kapsül (yükseklik/2); çok satırda yumuşak köşeli kutu. */
+  border-radius: 37px;
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-xs);
+}
+
+.heroScene .heroContent > form[data-variant="default"]:hover {
+  border-color: color-mix(in srgb, var(--line) 55%, var(--line-strong));
+}
+
+/* Sade odak: halka yok; kenarlık --line-strong'a koyulaşır (zemine karşı >= 3:1, iki temada da)
+   ve gölge hafifçe derinleşir. Yazma odağını imleç taşır; kutudaki düğmeler klavye odağında
+   kendi odak halkasını gösterir. */
+.heroScene .heroContent > form[data-variant="default"]:focus-within {
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+.heroScene .heroContent > form[data-variant="default"]:has(textarea:focus-visible) {
+  outline: none;
+}
+
+/* Arama ikonu (20 px): sunum amaçlı, erişilebilirlik ağacında yok. Maske yalnızca ALFA
+   kaynağıdır (içindeki renk görünmez); görünen renk --ink-muted belirtecidir. */
+.heroScene .heroContent > form[data-variant="default"]::before {
+  content: "";
+  grid-area: icon;
+  align-self: end;
+  width: 20px;
+  height: 20px;
+  margin-block-end: 12px;
+  background-color: var(--ink-muted);
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  pointer-events: none;
+}
+
+/* Ek önizlemesi sol üstte 64 × 64; kapsayıcı fotoğraf boyunda kalır ki kaldırma çarpısı
+   (kapsayıcıya göre konumlu) doğrudan fotoğrafın sağ üst köşesine otursun. */
+.heroScene .heroContent > form[data-variant="default"] > div:has(> img) {
+  grid-area: attachment;
+  justify-self: start;
+  width: max-content;
+  margin-block: var(--space-1) var(--space-3);
+}
+
+.heroScene .heroContent > form[data-variant="default"] > textarea {
+  grid-area: input;
+  align-self: center;
+  min-width: 0;
+  /* 44 px dokunma hedefi satırında metin dikeyde ortalı başlar. */
+  margin-block: calc((var(--size-touch-target) - var(--composer-line)) / 2);
+}
+
+/* Yer tutucu tek satırda kalır (kutu büyümez, taşmaz). Tarayıcılar textarea yer tutucusunda "…"
+   kısaltmasını uygulamadığından dar ekranda sağ kenar yumuşakça solar; harf ortadan kesilmez.
+   Maske yalnızca alfa kaynağıdır; yazılan metin (yer tutucu görünmüyorken) etkilenmez. */
+.heroScene .heroContent > form[data-variant="default"] > textarea::placeholder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.heroScene .heroContent > form[data-variant="default"] > textarea:placeholder-shown {
+  mask-image: linear-gradient(to right, var(--ink) calc(100% - var(--space-8)), transparent);
+}
+
+.heroScene .heroContent > form[data-variant="default"] > div:last-child {
+  grid-area: actions;
+  flex-wrap: nowrap;
+  gap: var(--space-1);
+  margin-inline-start: 0;
+}
+
+/* Gönder oku yukarı bakar. */
+.heroScene .heroContent > form[data-variant="default"] button[type="submit"] svg {
+  transform: rotate(-90deg);
+}
+
+/* Bağlantı, görsel ve gönder: 44 px yuvarlak dokunma hedefi; bağlantı/görsel ikonları 20 px. */
+.heroScene .heroContent > form[data-variant="default"] > div:last-child > :is(button, label) {
+  flex: 0 0 auto;
+  width: var(--size-touch-target);
+  min-width: var(--size-touch-target);
+  height: var(--size-touch-target);
+  min-height: var(--size-touch-target);
+  padding: 0;
+  border-radius: var(--radius-pill);
+}
+
+.heroScene .heroContent > form[data-variant="default"] > div:last-child > :not([type="submit"]) {
+  color: var(--ink-secondary);
+}
+
+.heroScene
+  .heroContent
+  > form[data-variant="default"]
+  > div:last-child
+  > :not([type="submit"])
+  svg {
+  width: 20px;
+  height: 20px;
+}
+
+.heroScene
+  .heroContent
+  > form[data-variant="default"]
+  > div:last-child
+  > :not([type="submit"]):hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+/*
+ * İpucu: ikon düğmelerinin erişilebilir adı (`aria-label`) aynı zamanda görünür ipucudur; tek
+ * kaynak, çeviri/okuyucu ile ayrışmaz. Fareyle üzerine gelince ve klavye odağında görünür;
+ * dokunmatik ekranda (hover yok) takılı kalmaz.
+ */
+.heroScene
+  .heroContent
+  > form[data-variant="default"]
+  > div:last-child
+  > button[aria-label]:not([type="submit"]) {
+  position: relative;
+}
+
+.heroScene
+  .heroContent
+  > form[data-variant="default"]
+  > div:last-child
+  > button[aria-label]:not([type="submit"])::after {
+  content: attr(aria-label);
+  position: absolute;
+  inset-block-end: calc(100% + var(--space-2));
+  inset-inline-start: 50%;
+  z-index: var(--z-dropdown);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  color: var(--surface-raised);
+  font-size: var(--text-small);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-normal);
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate(-50%, 4px);
+}
+
+@media (hover: hover) {
+  .heroScene
+    .heroContent
+    > form[data-variant="default"]
+    > div:last-child
+    > button[aria-label]:not([type="submit"]):hover::after {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+  }
+}
+
+.heroScene
+  .heroContent
+  > form[data-variant="default"]
+  > div:last-child
+  > button[aria-label]:not([type="submit"]):focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .heroScene
+    .heroContent
+    > form[data-variant="default"]
+    > div:last-child
+    > button[aria-label]:not([type="submit"])::after {
+    transition:
+      opacity var(--duration-fast) var(--ease-standard),
+      transform var(--duration-fast) var(--ease-standard),
+      visibility var(--duration-fast);
+  }
+}
+
+/* Gönder (44 px): her durumda lime (marka) dolgu; metin yazılınca koyulaşma kuralı burada yok. */
+.heroScene .heroContent > form[data-variant="default"] button[type="submit"]:not(:disabled) {
+  margin-inline-start: 0;
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+.heroScene .heroContent > form[data-variant="default"] button[type="submit"]:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--brand) 86%, var(--on-brand));
+  background: color-mix(in srgb, var(--brand) 86%, var(--on-brand));
+  color: var(--on-brand);
+}
+
+/* --- 2) Yazı ya da ek varken: metin üstte, eylemler alt satırda --- */
+.heroScene
+  .heroContent
+  > form[data-variant="default"]:is(:has(> textarea:not(:placeholder-shown)), :has(> div > img)) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "attachment"
+    "input"
+    "actions";
+  row-gap: var(--space-1);
+  padding: var(--space-4) var(--space-3) var(--space-3) 22px;
+  border-radius: 28px;
+}
+
+.heroScene
+  .heroContent
+  > form[data-variant="default"]:is(
+    :has(> textarea:not(:placeholder-shown)),
+    :has(> div > img)
+  )::before {
+  display: none;
+}
+
+.heroScene
+  .heroContent
+  > form[data-variant="default"]:is(:has(> textarea:not(:placeholder-shown)), :has(> div > img))
+  > textarea {
+  align-self: stretch;
+  margin-block: 0;
+}
+
+.heroScene
+  .heroContent
+  > form[data-variant="default"]:is(:has(> textarea:not(:placeholder-shown)), :has(> div > img))
+  > div:has(> img) {
+  margin-block: 0 var(--space-2);
+}
+
+/* İkon satırı: bağlantı ve görsel solda (ikon çizgisi metnin sol kenarıyla hizalı: 44 px hedefin
+   12 px iç payı geri alınır), gönder sağda. */
+.heroScene
+  .heroContent
+  > form[data-variant="default"]:is(:has(> textarea:not(:placeholder-shown)), :has(> div > img))
+  > div:last-child {
+  margin-inline-start: -12px;
+}
+
+.heroScene
+  .heroContent
+  > form[data-variant="default"]:is(:has(> textarea:not(:placeholder-shown)), :has(> div > img))
+  > div:last-child
+  > button[type="submit"] {
+  margin-inline-start: auto;
+}
+
+/* Telefon: aynı 74 px kapsül; metin 16 px (iOS odakta yakınlaştırmaz), aralıklar daralır. */
+@media (max-width: 639.98px) {
+  .heroContent {
+    gap: var(--space-5);
   }
 
-  .categoryTrigger {
+  .heroScene .heroContent > form[data-variant="default"] {
+    column-gap: var(--space-2);
+    padding-inline: var(--space-4) var(--space-3);
+  }
+
+  .heroScene .heroContent > form[data-variant="default"] > textarea {
+    --composer-line: calc(var(--text-body) * var(--line-height-normal));
     font-size: var(--text-body);
   }
 
-  .categorySearch > form[data-variant="default"] {
-    border-radius: var(--radius-lg);
+  .heroScene .heroContent > form[data-variant="default"] > div:last-child {
+    gap: 0;
   }
+}
+
+/* Çok dar ekran: süs ikonu metne yer bırakır (eylemler ve metin taşmaz). */
+@media (max-width: 359.98px) {
+  .heroScene .heroContent > form[data-variant="default"] {
+    grid-template-columns: 0 minmax(0, 1fr) auto;
+    column-gap: 0;
+  }
+
+  .heroScene .heroContent > form[data-variant="default"]::before {
+    display: none;
+  }
+
+  .heroScene .heroContent > form[data-variant="default"] > textarea {
+    margin-inline-end: var(--space-1);
+  }
+}
+
+.unavailableActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-block-start: var(--space-2);
+}
+
+.unavailableLink {
+  display: inline-flex;
+  min-block-size: 2.75rem;
+  align-items: center;
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: underline;
 }

@@ -217,6 +217,35 @@
     }
   ],
   "title": [
+    { "text": "Asus Dual RTX 5060 8GB Ekran Kartı", "path": "elektronik/bilgisayar/bilesen" },
+    {
+      "text": "Xaser Ryzen 7 16GB 1TB SSD Ekran Kartlı Hazır Sistem Ekran Kartı",
+      "path": "elektronik/bilgisayar"
+    },
+    { "text": "Samsung 990 Pro 1 TB NVMe SSD", "path": "elektronik/bilgisayar/depolama" },
+    { "text": "SanDisk Ultra 128 GB USB Bellek", "path": "elektronik/bilgisayar/depolama" },
+    { "text": "Apple MacBook Pro M5 16GB 1TB SSD", "path": "elektronik/bilgisayar/dizustu" },
+    {
+      "text": "Asus Vivobook 15 Core 7 150U 8 GB 512 GB SSD",
+      "path": "elektronik/bilgisayar/dizustu"
+    },
+    {
+      "text": "Lenovo IdeaPad Slim 3 Ryzen 7 16GB 512GB SSD Taşınabilir Bilgisayar",
+      "path": "elektronik/bilgisayar/dizustu"
+    },
+    {
+      "text": "Fakir Starky ÖKO 800 W Dikey Süpürge Toz Torbasız HEPA Filtreli",
+      "path": "ev-yasam/ev-aletleri/supurge"
+    },
+    {
+      "text": "Kablosuz Dikey Süpürge Fırçalı Turbo Başlıklı",
+      "path": "ev-yasam/ev-aletleri/supurge"
+    },
+    { "text": "Dyson V15 Dikey Süpürge Yedek Filtre", "path": null },
+    { "text": "Süpürge Toz Torbası 10'lu", "path": null },
+    { "text": "Elektrikli Süpürge HEPA Filtresi", "path": null },
+    { "text": "Xiaomi S10T Robot Süpürge Fan Motoru", "path": null },
+    { "text": "Dikey Süpürge Döner Fırça", "path": null },
     {
       "text": "Wireless Gaming Headset with Mic RGB Noise Cancelling",
       "path": "elektronik/ses/kulaklik/oyuncu"
@@ -296,7 +325,306 @@
     { "text": "Sex Toy Vibrator Women", "path": "saglik-kozmetik/cinsel-saglik" },
     { "text": "Food Grade Stainless Steel Drain Basket", "path": null },
     { "text": "Portable Small Air Conditioner Compressor", "path": null },
-    { "text": "Dry Carbon Fiber Front Lip Rear Diffuser Side Skirts", "path": null }
+    { "text": "Dry Carbon Fiber Front Lip Rear Diffuser Side Skirts", "path": null },
+    {
+      "text": "Apple MacBook Air M2 8GB 256GB SSD macOS 13\" Adaptör Hediyeli",
+      "path": "elektronik/bilgisayar/dizustu"
+    },
+    {
+      "text": "Apple MacBook Pro M3 16GB 512GB SSD Macos 14\" + 67W Adaptör",
+      "path": "elektronik/bilgisayar/dizustu"
+    },
+    {
+      "text": "Apple 61W USB-C Güç Adaptörü MacBook Pro",
+      "path": "elektronik/guc-batarya/adaptor-guc-kaynagi"
+    },
+    {
+      "text": "OEM MacBook Pro 13 Inç Retina A1502 2012-2015 Nr 609-0335-A Hoparlör",
+      "path": null
+    },
+    {
+      "text": "Huawei MateBook 14 Ultra Intel Core 7 16GB 1TB SSD",
+      "path": "elektronik/bilgisayar/dizustu"
+    },
+    {
+      "text": "Asus Vivobook 15, Core 5-120U, 16GB RAM, 512GB SSD, 15.6\" Windows 11+Office (Çanta&Mouse Hediyeli)",
+      "path": "elektronik/bilgisayar/dizustu"
+    },
+    {
+      "text": "MSI Msı Katana 15 Hx B14WGK Intel Core I7 14650HX 40GB 512GB SSD RTX5070 Windows 11 Pro 15.6\" Qhd + Elektropasaj Çanta",
+      "path": "elektronik/bilgisayar/dizustu"
+    },
+    {
+      "text": "Casper Nirvana A80.1342-BV00X-V-S Intel Core i5 13420H 16GB 500GB SSD Freedos 23.8\" All In One",
+      "path": "elektronik/bilgisayar"
+    },
+    {
+      "text": "Dragos Hazır Gaming Sistem Ryzen 7 5700X 32GB RAM 1TB SSD 8GB RTX 5060",
+      "path": "elektronik/bilgisayar"
+    },
+    { "text": "İzoly M110 İ5-3470 16GB 256GB SSD Oem Seti", "path": "elektronik/bilgisayar" },
+    {
+      "text": "Taşınabilir Şarjlı Mini Fan – Katlanabilir Gövde, 3 Hız Kademesi",
+      "path": "ev-yasam/ev-aletleri/kucuk-ev-aletleri"
+    },
+    {
+      "text": "Dyson Airwrap™ Konik Bukle Başlığı Yedek Parça Saç Şekillendirici Hızlı Isınma Teknolojisi ile",
+      "path": "saglik-kozmetik/kisisel-bakim"
+    },
+    {
+      "text": "Dyson 40 mm Airwrap™ Başlık Koyu Metalik Gri Parlak Bakır Yedek Parça",
+      "path": "saglik-kozmetik/kisisel-bakim"
+    },
+    {
+      "text": "Xenon Smart Akıllı Otomatik Kedi Su Çeşmesi Geniş Hazneli Led Işıklı Su Şelalesi",
+      "path": "petshop"
+    },
+    {
+      "text": "Xenon Smart Akıllı Su Pınarı Yedek Filtre 12'li Ekonomik Set (X8650 Modeli İle Uyumludur)",
+      "path": "petshop"
+    },
+    { "text": "Xenon Far Ampulü H7 Led Headlight", "path": "oto-bahce/oto-yedek-parca" },
+    { "text": "Apple iPhone 17 512 GB Beyaz", "path": "elektronik/telefon/cep-telefonu" },
+    {
+      "text": "Poco X6 Pro 5G 512 GB 12 GB Ram (Poco Türkiye Garantili) Siyah",
+      "path": "elektronik/telefon/cep-telefonu"
+    },
+    {
+      "text": "Samsung Galaxy A17 128 GB 4 GB Ram (Samsung Türkiye Garantili) Mavi",
+      "path": "elektronik/telefon/cep-telefonu"
+    },
+    {
+      "text": "Fenza iPhone 15 Uyumlu Kamera Çıkıntılı Siyah Renkli Mat Silikon Telefon Kılıfı",
+      "path": null
+    },
+    {
+      "text": "Samsung Galaxy Watch 7 44mm Akıllı Saat",
+      "path": "elektronik/giyilebilir/akilli-saat"
+    },
+    {
+      "text": "Paşabahçe 59314 Borcam Kare Tepsi 4100 cc",
+      "path": "ev-yasam/mutfak/pisirme-gerecleri"
+    },
+    {
+      "text": "Paşabahçe Borcam Termal Çantalı Fırın Tepsisi",
+      "path": "ev-yasam/mutfak/pisirme-gerecleri"
+    },
+    {
+      "text": "Hardline Nutrition Hardline Whey 3 Matrix 2300 gr + Amino Full 300 Tablet + 600 ml Shaker",
+      "path": "saglik-kozmetik/saglik"
+    },
+    {
+      "text": "Sleepy Natural Yenidoğan Islak Bebek Havlusu 60'lı 7 Paket 420 Yaprak",
+      "path": "anne-bebek/bebek-bakim"
+    },
+    {
+      "text": "Sleepy Kişisel Bakım Havlusu Natural 100'LÜ 3 Adet",
+      "path": "saglik-kozmetik/kisisel-bakim"
+    },
+    {
+      "text": "Sleepy Petcare 12x60 Yaprak Evcil Hayvan Islak Havlusu Beyaz Renkli",
+      "path": "petshop"
+    },
+    { "text": "Sleepy Petcare Lavanta Yağlı Evcil Hayvan Şampuanı 500 ml", "path": "petshop" },
+    {
+      "text": "La Roche-Posay Cicaplast Baume B5 100 ml",
+      "path": "saglik-kozmetik/kozmetik/cilt-bakimi"
+    },
+    {
+      "text": "Cerave Nemlendirici Losyon 236 ml Kuru Ciltler İçin",
+      "path": "saglik-kozmetik/kozmetik/cilt-bakimi"
+    },
+    {
+      "text": "Prima Premium Care Külot Bez 6 Beden 13-19 kg 28 Adet",
+      "path": "anne-bebek/bebek-bakim"
+    },
+    { "text": "Pro Plan Sterilised Somonlu Kedi Konserve 85 gr x 24 Adet", "path": "petshop/kedi" },
+    {
+      "text": "BRITA Marella XL Filtreli Su Arıtma Sürahisi - Beyaz",
+      "path": "ev-yasam/mutfak/mutfak-gerecleri"
+    },
+    {
+      "text": "Protective For Huawei Matebook 16S 14S 13S Laptop Hard PVC Matte Case Waterproof",
+      "path": null
+    },
+    { "text": "Sleepy Doğal Zeytinyağlı Islak Havlu 90'lı", "path": "anne-bebek/bebek-bakim" },
+    {
+      "text": "Sleepy Easy Clean Yüzey Temizlik Havlusu 3 Paket",
+      "path": "ev-yasam/duzenleme-temizlik"
+    },
+    { "text": "Sleepy Mutfak Havlusu Doğal Portakal Yağlı 50 Li", "path": "ev-yasam/ev-tekstili" },
+    {
+      "text": "Sleepy Kişisel Bakım Islak Havlu Natural 100 Adet",
+      "path": "saglik-kozmetik/kisisel-bakim"
+    },
+    { "text": "Prima Mayo Bez 5-6 Numara 10 Adet", "path": "anne-bebek/bebek-bakim" },
+    { "text": "Adidas Originals JQ2833 Samba OG Shoes", "path": "moda/ayakkabi/spor-ayakkabi" },
+    {
+      "text": "Adidas Samba Og Unisex Günlük Ayakkabı KJ2382 Krem",
+      "path": "moda/ayakkabi/spor-ayakkabi"
+    },
+    {
+      "text": "IKEA Djungelskog Yumuşak Peluş Oyuncak Maymun 66 cm",
+      "path": "anne-bebek/oyuncak/pelus"
+    },
+    {
+      "text": "Çapraz Askılı Keseli Yan Tokalı Kadın Omuz Çantası",
+      "path": "moda/canta/capraz-canta"
+    },
+    {
+      "text": "Large Hanger Çapraz Askılı Kedi Köpek Evcil Hayvan Taşıma Çantası",
+      "path": "petshop"
+    },
+    {
+      "text": "Die Grup Dual Band Wifi Alıcı Adaptör USB 3.0 Destekli",
+      "path": "elektronik/bilgisayar/ag"
+    },
+    {
+      "text": "Dell Pro 16 Intel Core Ultra 7 255U 24GB Ddr5 512GB SSD Windows 11 Pro",
+      "path": "elektronik/bilgisayar/dizustu"
+    },
+    {
+      "text": "IKEA Oftast Beyaz Yemek Takımı 24 Parça 6 Kişilik Temperli Cam",
+      "path": "ev-yasam/mutfak/sofra"
+    },
+    { "text": "IKEA Bolmen Siyah Plastik Tuvalet Fırçası Modern Stil", "path": "ev-yasam/banyo" },
+    { "text": "IKEA Fejka Saksılı Yapay Kaktüs Beyaz Yeşil", "path": "ev-yasam/dekorasyon" },
+    {
+      "text": "IKEA 365+ Vardefull Et Tokmağı 24 cm Et Dövme Çekici",
+      "path": "ev-yasam/mutfak/mutfak-gerecleri"
+    },
+    {
+      "text": "IKEA Lagt Ütü Masası Kılıfı 130 x 49 cm Pamuk",
+      "path": "ev-yasam/duzenleme-temizlik"
+    },
+    {
+      "text": "IKEA Çekmece Içi Bölmeli Kutu Takı-Kemer-Aksesuar Düzenleyici Organizer",
+      "path": "ev-yasam/duzenleme-temizlik"
+    },
+    { "text": "IKEA Fejka Saksı Bitki Sulama Kabı", "path": "oto-bahce/bahce" },
+    {
+      "text": "BiGame Sakura V6 Ryzen 7 7800X3D Rtx 5060TI 32GB Ram 512GB M2 SSD Akvaryum Gaming Sistem",
+      "path": "elektronik/bilgisayar"
+    },
+    { "text": "Technopc Aura Celeron N3450 4gb 128GB 14\" Notebook", "path": null },
+    {
+      "text": "Ttec Aircharger Quattro Magsafe Uyumlu 4'ü 1 Arada iPhone Apple Watch Airpods LED Aydınlatmalı Katlanabilir Şarj Standı",
+      "path": "elektronik/telefon/aksesuar/sarj-kablo"
+    },
+    {
+      "text": "Fibaks Apple iPhone 15 Kılıf Magsafe Şarj Kilifi Şeffaf",
+      "path": "elektronik/telefon/aksesuar/kilif"
+    },
+    { "text": "Hiking Hikıng S4 Android Tuşlu Telefon", "path": "elektronik/telefon/cep-telefonu" },
+    {
+      "text": "La Roche-Posay L-Vitamin C Yüz Temizleme Jeli 200ML",
+      "path": "saglik-kozmetik/kozmetik/cilt-bakimi"
+    },
+    {
+      "text": "Onvo LED Aydınlatmalı Dikey Şarjlı Süpürge",
+      "path": "ev-yasam/ev-aletleri/supurge"
+    },
+    {
+      "text": "Zara S Beden Slim Fit Saten Sahne Kostümü, Düğün Damatlık",
+      "path": "moda/erkek-giyim/dis-giyim"
+    },
+    {
+      "text": "Dreame R10 Pro Dikey Süpürge, Hafif ve Anti-Tangle özellikli, Halı ve Evcil Hayvan Tüyleri için 150 AW Güçlü Emişli El Süpürgesi",
+      "path": "ev-yasam/ev-aletleri/supurge"
+    },
+    {
+      "text": "Stanley Quencher H2.0 Flowstate Tumbler 1.18 L Pipetli Termos Bardak Yeşil",
+      "path": "ev-yasam/mutfak/termos-matara"
+    },
+    {
+      "text": "IKEA Segelfısk Paslanmaz Çelik Tirbuşon, Şişe Açacağı ve Folyo Kesici",
+      "path": "ev-yasam/mutfak/mutfak-gerecleri"
+    },
+    {
+      "text": "IKEA Uppfylld Pizza Kesici - Beyaz - 18 cm",
+      "path": "ev-yasam/mutfak/mutfak-gerecleri"
+    },
+    { "text": "IKEA Oftast Tatlı Tabağı 19 cm", "path": "ev-yasam/mutfak/sofra" },
+    {
+      "text": "IKEA Siyah Banyo Düzenleyici Aksesuar PP Plastik Tepsi 10X15CM",
+      "path": "ev-yasam/banyo"
+    },
+    { "text": "Cosori Turboblaze", "path": "ev-yasam/ev-aletleri/kucuk-ev-aletleri" },
+    {
+      "text": "Lenovo Ideacentre 24IRH9 I7-13620H 16GB 512GB SSD 23.8\" Fhd W11P All In One Pc",
+      "path": "elektronik/bilgisayar"
+    },
+    {
+      "text": "Dr. Maker Elektro 1.69 Inç Tft LCD Renk Ekran Modülü, Hd IPS 240X280",
+      "path": "elektronik/bilesen"
+    },
+    {
+      "text": "Bosch Climate 2000 35E A++ 12000 BTU Inverter Duvar Tipi Klima",
+      "path": "ev-yasam/ev-aletleri"
+    },
+    {
+      "text": "Altus Alk 474 Xe Alttan Donduruculu Buzdolabı 532 L E Enerji Sınıfı",
+      "path": "ev-yasam/ev-aletleri"
+    },
+    { "text": "IKEA Kilitlenebilir Buzdolabı Poşeti, Kırmızı-Pembe, 2,5 Lt", "path": null },
+    { "text": "Eymense Rio M Modüler Köşe Koltuk Takımı", "path": "ev-yasam/mobilya" },
+    {
+      "text": "Setay Venedik Tek Kişilik Baza Başlık Comfort Yatak Seti",
+      "path": "ev-yasam/mobilya"
+    },
+    {
+      "text": "Arnetti Buğra 120 Cm Dolaplı Raflı Çalışma Bilgisayar Masası, Antrasit",
+      "path": "ev-yasam/mobilya"
+    },
+    { "text": "Mall Art Katlanabilir Bahçe Balkon Masa Sandalye Seti", "path": "oto-bahce/bahce" },
+    { "text": "Erinöz Siena Alüminyum Oturma Grubu Modern Tasarım", "path": "oto-bahce/bahce" },
+    { "text": "Vicco Charm Okul Öncesi Spor Ayakkabı", "path": "anne-bebek/cocuk-giyim" },
+    {
+      "text": "Dyson Supersonic Saç Kurutma Makinesi 1600 W",
+      "path": "saglik-kozmetik/kisisel-bakim"
+    },
+    {
+      "text": "Beko CMXD 9120 Çamaşır Makinesi 9 kg A Enerji Sınıfı 1200 Devir",
+      "path": "ev-yasam/ev-aletleri"
+    },
+    {
+      "text": "Arçelik AFC 362 G AFry 72 L Hacim A Enerji Sınıfı 9 Programlı Ankastre Fırın",
+      "path": "ev-yasam/ev-aletleri"
+    },
+    {
+      "text": "Arçelik Servis Garantili Altus 508 Lt Kombi No Frost Üstten Donduruculu",
+      "path": "ev-yasam/ev-aletleri"
+    },
+    {
+      "text": "Çaycı Cam Demlikli 1800W Güçlü ve Sıcak Tutmalı Elektrikli Çay Makinesi",
+      "path": "ev-yasam/ev-aletleri/kucuk-ev-aletleri"
+    },
+    { "text": "Vestel 50U9600 50\" 4K LCD LED Tv Kumanda", "path": "elektronik/tv-goruntu" },
+    {
+      "text": "Setay Ikili Baza Seti, Merry Ledli Tek Kişilik Baza Başlık Seti",
+      "path": "ev-yasam/mobilya"
+    },
+    { "text": "Kagu Corner Flavia Köşe Takımı", "path": "ev-yasam/mobilya" },
+    {
+      "text": "Gigabyte M27UA 27\" UHD (4k) 160Hz 1ms Freesync Premium Ips",
+      "path": "elektronik/bilgisayar"
+    },
+    {
+      "text": "Crucial CT4G4SFS624A 16GB 3200 Mt/s Sodımms Bellek",
+      "path": "elektronik/bilgisayar/bilesen"
+    },
+    {
+      "text": "Microsoft Xbox 9.Nesil Oyun ve Şarj Kiti Siyah Renkli",
+      "path": "elektronik/oyun/aksesuar"
+    },
+    {
+      "text": "Apliqa Vetto Eskitme 38 Watt Plafonyer 3 Renkli Ledli Modern",
+      "path": "ev-yasam/aydinlatma"
+    },
+    {
+      "text": "Victoria's Secret Bare Vanilla Vücut Spreyi Krem Vanilya Notaları",
+      "path": "saglik-kozmetik/kozmetik/parfum"
+    }
   ],
   "brand": [
     {

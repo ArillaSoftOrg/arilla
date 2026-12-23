@@ -1,0 +1,170 @@
+{
+  "N01": [
+    {
+      "title": "Razer Hammerhead HyperSpeed TWS Kablosuz Oyuncu Kulaklığı RZ12-03820300-R3G1",
+      "brand": "Razer",
+      "price": 383908
+    },
+    {
+      "title": "Qcy Arcbuds Lite Beyaz Enc Gürültü Engelleme Bluetooth 5.3 Kablosuz Kulaklık",
+      "brand": "QCY",
+      "price": 199900
+    },
+    {
+      "title": "Lecoo EW308 Kablosuz Bluetooth 5.1 TWS Mikrofonlu Kulak İçi Kulaklık Siyah",
+      "brand": "Lecoo",
+      "price": 224900
+    },
+    {
+      "title": "MIIIW Cube Kablosuz Bluetooth Kulaklık Aktif Gürültü Engelleme (Bluetooth 5.3-Ipx4-Anc) (XİAOMİ TÜRKİYE GARANT",
+      "brand": "Miiiw",
+      "price": 79900
+    },
+    {
+      "title": "AXYA Lenovo HD200 Kulak Üstü Bluetooth Kulaklık Gürültü Önleyici Özellik ile Kablosuz Müzik Dinleme",
+      "brand": "AXYA",
+      "price": 58329
+    },
+    {
+      "title": "Cowin E7 Pro Anc Wireless 5.0 Bluetooth Kulaklık Aux-In Girişli Aktif Gürültü Engelleme 30 Saat Kulak Üstü Kul",
+      "brand": "Cowin",
+      "price": 149900
+    },
+    {
+      "title": "Rowen P9 Air Max Kablosuz Stereo Kulaklık 5.0 Mikrofonlu Aktif Gürültü Önleme Özellikli Kulaküstü",
+      "brand": "Rowen",
+      "price": 30000
+    },
+    {
+      "title": "Sennheiser ACCENTUM Wireless Kulaküstü Kablosuz Bluetooth 5.2 Hibrit ANC 37 mm Sürücü 50 Saat Pil Ömrü, Krista",
+      "brand": "Sennheiser",
+      "price": 1199900
+    }
+  ],
+  "N02": [
+    {
+      "title": "Apple MacBook Air M3 Çip 16GB 512GB SSD macOS 13\" Taşınabilir Bilgisayar Gümüş MXCT3TU/A",
+      "brand": "Apple",
+      "price": 6999900
+    },
+    {
+      "title": "Apple MacBook Air M5 24GB 1TB SSD macOS 13\" Taşınabilir Bilgisayar Gök Mavisi MDHK4TU/A",
+      "brand": "Apple",
+      "price": 10679900
+    },
+    {
+      "title": "Apple MacBook Air M5 16GB 512GB SSD macOS 15\" Taşınabilir Bilgisayar Gümüş MDV94TU/A",
+      "brand": "Apple",
+      "price": 9499900
+    },
+    {
+      "title": "Apple MacBook Air M3 16GB 256GB SSD macOS 15\" Taşınabilir Bilgisayar Uzay Grisi MC9D4TU/A",
+      "brand": "Apple",
+      "price": 9999900
+    },
+    {
+      "title": "Apple MacBook Air M4 16GB 256GB SSD macOS 13\" Taşınabilir Bilgisayar Gümüş MW0W3TU/A",
+      "brand": "Apple",
+      "price": 9349900
+    },
+    {
+      "title": "Apple MacBook Air M3 Çip 16GB 512GB SSD macOS 13\" Taşınabilir Bilgisayar Uzay Grisi MXCR3TU/A",
+      "brand": "Apple",
+      "price": 6899900
+    },
+    {
+      "title": "Apple MacBook Air M2 Çip 8GB 512GB SSD macOS 15\" Taşınabilir Bilgisayar Gece Yarısı MQKX3TU/A",
+      "brand": "Apple",
+      "price": 7199900
+    },
+    {
+      "title": "Apple MacBook Air M4 24GB 512GB SSD macOS 15\" Taşınabilir Bilgisayar Gök Mavisi MC7D4TU/A",
+      "brand": "Apple",
+      "price": 12999900
+    }
+  ],
+  "N03": [
+    {
+      "title": "Stanley Quencher H2.0 Flowstate Travel 1.18 L Termos 10-12552-071",
+      "brand": "Stanley",
+      "price": 274900
+    },
+    {
+      "title": "Stanley The Glow Quencher H2.0 Flowstate™ Termos 1,18 L Paslanmaz Çelik Yeşil Renkli Model",
+      "brand": "Stanley",
+      "price": 249900
+    },
+    {
+      "title": "Stanley The Quencher H2.0 Flowstate™ Tumbler | 40 Oz (1,18 L) Siyah Pipetli Termos",
+      "brand": "Stanley",
+      "price": 189000
+    },
+    {
+      "title": "Stanley The Quencher H2.0 Flowstate Tumbler | 1.18 L 40 Oz Uyumlu Pipetli Termos Sızdırmaz Kapak Sızdırmaz Set",
+      "brand": "Stanley",
+      "price": 94900
+    },
+    {
+      "title": "Stanley The Quencher H2.0 Flowstate™ 1,18 L Fuşya Çelik Termos | 40 Oz Taşıma Sapı ile",
+      "brand": "Stanley",
+      "price": 293000
+    },
+    {
+      "title": "Stanley Sarı Termos Quencher H2.o Flowstate 1.18L Çift Katmanlı İzolasyon ve Paslanmaz Çelik Malzemeden",
+      "brand": "Stanley",
+      "price": 229900
+    },
+    {
+      "title": "Stanley x Loveshackfancy Everblooming Rosettes Blue Floral Quencher H2.0 Flowstate™ Pipetli Termos Bardak 1.18",
+      "brand": "Stanley",
+      "price": 387700
+    },
+    {
+      "title": "Stanley The Quencher H2.O Flowstate Tumbler 0.89L Mavi Termos Ergonomik Tasarım ve Paslanmaz Çelik",
+      "brand": "Stanley",
+      "price": 332900
+    }
+  ],
+  "N22": [
+    {
+      "title": "SONY Playstation 4 Oyun Konsolu 500GB Dijital Oyunlar ile 2 Kollu Sürükleyici Deneyim",
+      "brand": "Sony",
+      "price": 1539000
+    },
+    {
+      "title": "Haegs Gri Köpek Taşıma Çantası 6 kg Kapasiteli Araç Konsol Üstü Köpek Koltuğu,evcil Hayvan Araba Koltuğu",
+      "brand": "Haegs",
+      "price": 318000
+    },
+    {
+      "title": "Retro YS3 El Atarisi – 900 Oyunlu Taşınabilir Oyun Konsolu, TV Uyumlu, Kırmızı",
+      "brand": "Yues",
+      "price": 203900
+    },
+    {
+      "title": "Techstorm Exotic T28 Pro Kablosuz Gamepad",
+      "brand": "Techstorm",
+      "price": 134900
+    },
+    {
+      "title": "Yues Mini Arcade Atari – 200 Oyunlu Taşınabilir Nostalji Oyun Konsolu, Tek Kollu Renkli",
+      "brand": "Yues",
+      "price": 172900
+    },
+    {
+      "title": "Nintendo Switch Oled Splatoon 3 Oyun Konsolu - G 64 GB Renkli Ekran ile Taşınabilir Oyun Deneyimi",
+      "brand": "Nintendo Switch",
+      "price": 2699900
+    },
+    {
+      "title": "Microsoft Xbox Series S 512GB Oyun Konsolu Beyaz Dijital Oyun Deneyimi ve Kablosuz Kontrol",
+      "brand": "Microsoft",
+      "price": 4298900
+    },
+    {
+      "title": "Sony Playstation 5 Dualsense Wireless Gamepad Midnight Black Kontrol Cihazı - İthalatçı Garantili Siyah Renk",
+      "brand": "Sony",
+      "price": 470000
+    }
+  ]
+}

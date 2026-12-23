@@ -173,12 +173,20 @@ const ACTION_LABELS: Record<AdminAction, string> = {
   "lexicon.create": "Sözlük satırı eklendi",
   "lexicon.update": "Sözlük satırı düzenlendi",
   "lexicon.delete": "Sözlük satırı silindi",
+  "search_rules.import": "Yerleşik kural seti taslağa alındı",
+  "search_rules.save": "Kural taslağı düzenlendi",
+  "search_rules.publish": "Kural seti yayınlandı",
+  "search_rules.activate": "Kural seti sürümü etkinleştirildi",
+  "search_rules.candidate": "Kural adayı karara bağlandı",
   "merchant.activate": "Mağaza açıldı",
   "merchant.deactivate": "Mağaza kapatıldı",
   "catalog_collection.start": "Katalog toplama başlatıldı",
+  "catalog_collection.schedule_start": "Zamanlanmış katalog yenilemesi başlatıldı",
   "catalog_collection.close": "Katalog toplama kapatıldı",
   "catalog_collection.approve_download": "Katalog indirmesi onaylandı",
   "catalog_collection.presence": "Kaldırılma takibi işlendi",
+  "catalog_collection.template_save": "Toplama şablonu kaydedildi",
+  "catalog_collection.template_delete": "Toplama şablonu silindi",
   "users.lookup": "Kullanıcı arandı",
   "users.search": "Kullanıcı arandı (kısmi)",
   "users.view": "Kullanıcı ayrıntısı görüntülendi",
@@ -214,6 +222,16 @@ const ACTION_LABELS: Record<AdminAction, string> = {
   "trends.update": "Koleksiyon ayrıntıları düzenlendi",
   "trends.curation": "Koleksiyon türü değişti (elle/otomatik)",
   "trends.products": "Koleksiyon ürünleri değişti",
+  "trends.classify": "Koleksiyon kategori/temaları değişti",
+  "trends.cover_upload": "Koleksiyon kapağı yüklendi",
+  "trends.cover_settings": "Koleksiyon kapağı ayarları değişti",
+  "trends.cover_clear": "Koleksiyon kapağı kaldırıldı",
+  "trend_terms.create": "Trend terimi oluşturuldu",
+  "trend_terms.update": "Trend teriminin etiketi değişti",
+  "trend_terms.visibility": "Trend teriminin görünürlüğü değişti",
+  "trend_terms.reorder": "Trend terimlerinin sırası değişti",
+  "trend_terms.priority": "Tema tekilleştirme önceliği değişti",
+  "trend_terms.description": "Tema açıklaması değişti",
   "messages.status_change": "Mesaj durumu değişti",
   "messages.priority_change": "Mesaj önceliği değişti",
   "data.build": "Veri seti üretildi",
@@ -226,6 +244,8 @@ const ACTION_LABELS: Record<AdminAction, string> = {
   "links.update": "Takip bağlantısı düzenlendi",
   "links.activate": "Takip bağlantısı açıldı",
   "links.deactivate": "Takip bağlantısı kapatıldı",
+  "email_settings.update": "E-posta ayarları değişti",
+  "catalog_publish.limit_update": "Katalog yayın kotası değişti",
 };
 
 export function actionLabel(action: string): string {
@@ -236,6 +256,8 @@ export function actionLabel(action: string): string {
 export const TARGET_TYPE_LABELS: Record<AdminTargetType, string> = {
   match_candidate: "Eşleştirme adayı",
   lexicon: "Sözlük satırı",
+  search_rule: "Kural taslağı",
+  search_rule_set: "Kural seti sürümü",
   merchant: "Mağaza",
   app_user: "Hesap",
   marketing_campaign: "E-posta kampanyası",
@@ -246,9 +268,12 @@ export const TARGET_TYPE_LABELS: Record<AdminTargetType, string> = {
   collection_run: "Katalog toplama kosusu",
   capability: "Yetenek",
   trend: "Trend",
+  trend_term: "Trend terimi",
   data_build: "Veri seti sürümü",
   data_export: "Veri seti dışa aktarımı",
   tracking_link: "Takip bağlantısı",
+  email_settings: "E-posta ayarları",
+  collection_template: "Toplama şablonu",
 };
 
 export function targetTypeLabel(targetType: string): string {
@@ -463,6 +488,7 @@ const MARKETING_REASON_LABELS: Record<string, string> = {
   configuration_error: "Yapılandırma hatası",
   unknown_outcome: "Sonuç belirsiz (yeniden denenmedi)",
   bulk_send_disabled: "Gerçek gönderim bu ortamda kapalı",
+  switched_off: "Pazarlama gönderimi E-posta ayarlarında kapalı",
 };
 
 export function marketingReasonLabel(code: string): string {
@@ -1034,7 +1060,7 @@ export function quotaPoolLabel(value: string): string {
 const TRAFFIC_ERROR_LABELS: Record<string, string> = {
   auth: "GA4 kimlik doğrulaması başarısız (servis hesabı anahtarı geçersiz ya da iptal edilmiş).",
   identity_unavailable:
-    "Çalışma ortamı kimlik belirteci (OIDC) sağlamadı; Vercel OIDC federasyonu açık mı?",
+    "Çalışma ortamı kimlik belirteci (OIDC) sağlamadı; bu ortamda federe kip desteklenmiyor, anahtar kipine geçin.",
   federation_rejected:
     "Google federe kimliği reddetti (sağlayıcı, audience ya da yalnızca production koşulu).",
   impersonation_denied:

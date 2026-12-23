@@ -28,7 +28,7 @@ describe("marketingEmailConfigFromEnv", () => {
   });
 
   it("requires the explicit switch and a marketing sender in production", () => {
-    const prod = { ...REMOTE, VERCEL_ENV: "production", NODE_ENV: "production" };
+    const prod = { ...REMOTE, DEPLOY_ENV: "production", NODE_ENV: "production" };
     expect(() => marketingEmailConfigFromEnv(prod)).toThrow(MarketingConfigError);
     const withFrom = { ...prod, MARKETING_EMAIL_FROM: "ManiCepte <haber@manicepte.test>" };
     expect(marketingEmailConfigFromEnv(withFrom).bulkSendBlock).toBe("disabled_in_production");

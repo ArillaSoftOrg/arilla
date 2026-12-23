@@ -1,4 +1,4 @@
-# Uretim link worker'i - web Vercel'de, bu surec ayri bir hostta (docs/ops.md
+# Uretim link worker'i - bu surec web'den ayri bir hostta (docs/ops.md
 # "Ortamlar" ve "Link worker"). Yerel gelistirme icin DEGIL: yerelde worker
 # dogrudan `python -m collect.link --worker` ile calistirilir.
 #

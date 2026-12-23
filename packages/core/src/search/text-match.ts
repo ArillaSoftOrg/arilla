@@ -29,6 +29,9 @@ import { type SQL, sql } from "drizzle-orm";
 import { productHasVerifiableOfferSql } from "../offers/freshness.ts";
 import type { LexiconEntry } from "./lexicon.ts";
 import { foldTurkish } from "./normalize.ts";
+import { isModelDetail } from "./query-shape.ts";
+import { BUILTIN_RULE_SNAPSHOT } from "./rules/builtin.ts";
+import { headTypeToken } from "./semantic/product-type.ts";
 
 /**
  * Token eslesme esigi (strict_word_similarity). 0.5, Turkce ek ve unsuz
@@ -80,8 +83,32 @@ export function matchTokens(text: string | undefined): string[] {
  * [["kablosuz","wireless"],["mouse"]]; "spor ayakkabi" -> tek slot.
  * En uzun eslesme once; slot sirasi sorgu sirasidir (bas isim sonda kalir).
  */
+/**
+ * Karar 0297: son kelimesi ayni grupta tek basina duran ve dusen kelimesi BASKA bir grubun terimi olan
+ * ifade ("laptop sogutucu" -> sogutucu, "telefon tutucu") tek slota indirilmez: dusen kelime zorunlu
+ * kosuldur. "cep telefonu", "eau de parfum" (dusen kelimenin ayri anlami yok) tek slot kalir.
+ * Istisna: es sesli ("batarya musluk"taki batarya pil degil) ve dusen kelimeyi basliklarin tasimadigi
+ * yerlesik ad ("oyun kolu": "DualSense joystick" basliginda "oyun" yok).
+ */
+const KEEP_COLLAPSED: ReadonlySet<string> = new Set(["batarya musluk", "oyun kolu"]);
+
+/**
+ * Yalniz NITELEYICI konumunda (ardindan kelime geliyorsa) gecerli karsiliklar: "notebook sogutucu" laptop
+ * demektir, tek basina "notebook" (defter) degil. Sozluk baglamsiz oldugundan burada durur.
+ */
+const MODIFIER_ALIASES: readonly (readonly string[])[] = [["laptop", "notebook", "dizustu"]];
+
+/** Ekran olcu birimi: basliklar "55''", "55 inch", "140 Ekran" diye yazar; sayidan sonra zorunlu degildir. */
+export const SCREEN_UNITS: ReadonlySet<string> = new Set(["inc", "inch"]);
+
+function dropImpliedUnits(tokens: readonly string[]): string[] {
+  return tokens.filter(
+    (token, i) => !(SCREEN_UNITS.has(token) && /^\d+$/.test(tokens[i - 1] ?? "")),
+  );
+}
+
 export function buildTextSlots(text: string, entries: readonly LexiconEntry[]): string[][] {
-  const tokens = matchTokens(text);
+  const tokens = dropImpliedUnits(matchTokens(text));
   if (tokens.length === 0) return [];
 
   const groups = new Map<string, string[]>();
@@ -96,11 +123,21 @@ export function buildTextSlots(text: string, entries: readonly LexiconEntry[]): 
     surfaces.push({ words, group: entry.normalized });
   }
   surfaces.sort((a, b) => b.words.length - a.words.length);
+  const losesModifier = ({ words, group }: { words: string[]; group: string }): boolean => {
+    if (words.length < 2 || KEEP_COLLAPSED.has(words.join(" "))) return false;
+    const head = words[words.length - 1] as string;
+    const modifier = words.slice(0, -1).join(" ");
+    return (
+      (groups.get(group)?.includes(head) ?? false) &&
+      surfaces.some((other) => other.group !== group && other.words.join(" ") === modifier)
+    );
+  };
+  const usable = surfaces.filter((surface) => !losesModifier(surface));
 
   const slots: string[][] = [];
   let index = 0;
   while (index < tokens.length) {
-    const hit = surfaces.find((surface) =>
+    const hit = usable.find((surface) =>
       surface.words.every((word, offset) => tokens[index + offset] === word),
     );
     if (hit) {
@@ -113,7 +150,63 @@ export function buildTextSlots(text: string, entries: readonly LexiconEntry[]): 
       index += 1;
     }
   }
-  return slots;
+  const nouns = new Set(surfaces.flatMap(({ words }) => (words.length === 1 ? words : [])));
+  return headTypeFirst(withModifierAliases(slots, tokens), text, (word) =>
+    isCompoundHead(word, nouns),
+  );
+}
+
+/** Yerlesik kural setindeki aksesuar ve parca adlari (katlanmis tek kelime). */
+const ATTACHMENT_NOUNS: ReadonlySet<string> = new Set(
+  BUILTIN_RULE_SNAPSHOT.classes
+    .filter((c) => c.kind === "accessory" || c.kind === "part")
+    .flatMap((c) => c.surfaces.map((surface) => surface.text))
+    .filter((word) => !word.includes(" ")),
+);
+
+/**
+ * Turden sonra gelen kelime kendisi bir urun adiysa tamlamanin bas ismi odur: "laptop sogutucu"
+ * (aksesuar adi) ya da "laptop fani" (sozlukteki "fan" + iyelik eki). Niteleyici ("hafif") degildir.
+ */
+export function isCompoundHead(word: string, nouns: ReadonlySet<string> = new Set()): boolean {
+  if (ATTACHMENT_NOUNS.has(word)) return true;
+  const stem = /^(.{3,}?)(?:s?[iu])$/.exec(word)?.[1];
+  return stem !== undefined && (ATTACHMENT_NOUNS.has(stem) || nouns.has(stem));
+}
+
+/** Niteleyici slotlara (son belirtec degilse) baglamsal karsiliklari ekler. */
+function withModifierAliases(slots: string[][], tokens: readonly string[]): string[][] {
+  const last = tokens[tokens.length - 1];
+  return slots.map((slot) => {
+    const words = (slot[0] ?? "").split(" ");
+    if (words.includes(last as string)) return slot;
+    const group = MODIFIER_ALIASES.find((alias) => alias.some((w) => slot.includes(w)));
+    return group ? [...slot, ...group.filter((w) => !slot.includes(w))] : slot;
+  });
+}
+
+/**
+ * Bas isim sonda kuralinin istisnasi (karar 0214): sorgunun urun turu (`product-type.ts`) son kelime
+ * degilse ("dikey supurge hafif") o slot sona alinir. Kapi ve aday dallari SON slotu bas isim sayar;
+ * "hafif" bas isim sayilinca kremler ve direnc bantlari gelir, supurge urunleri gelmez. Tur bilinmiyorsa
+ * ya da zaten sondaysa slotlar aynen kalir; diger slotlarin goreli sirasi korunur.
+ */
+export function headTypeFirst(
+  slots: string[][],
+  text: string,
+  compoundHead: (word: string) => boolean = (word) => isCompoundHead(word),
+): string[][] {
+  if (slots.length < 2) return slots;
+  const token = headTypeToken(text);
+  if (token === null) return slots;
+  const at = slots.findIndex((slot) => (slot[0] ?? "").split(" ").includes(token));
+  if (at === -1 || at === slots.length - 1) return slots;
+  // "iphone 17 pro max": tur ("iphone") sonda model ayrintisi (sayi, surum eki) tasir; o sorgularda
+  // son belirtec gercekten kapinin bas ismidir ve gevsetme sagdan birakir. Yalniz niteleyici kelimeler
+  // izliyorsa tasinir.
+  const trailing = slots.slice(at + 1).flatMap((slot) => (slot[0] ?? "").split(" "));
+  if (trailing.some(isModelDetail) || trailing.some(compoundHead)) return slots;
+  return [...slots.slice(0, at), ...slots.slice(at + 1), slots[at] as string[]];
 }
 
 /** Bas isim haric kac slot eksik olabilir. */
@@ -181,6 +274,9 @@ export const CANDIDATE_LIMIT = 1000;
 
 /** Yaklasik arama tum kelime/bolum dallari icin bu butceyi paylasir. */
 export const FUZZY_CANDIDATE_LIMIT = 96;
+
+/** Dagitilmis (`crossAnd`) dal basina aday penceresinin tabani. */
+const MIN_CROSS_CAP = 100;
 
 /** "Bir eksik" dallarinin paylasimli sinirinin tabani. */
 const MIN_BRANCH_LIMIT = 200;
@@ -273,7 +369,15 @@ export function gateAlternatives(slot: readonly string[]): string[] {
 export interface SlotLookup {
   brandIds: number[];
   categoryIds: number[];
+  /**
+   * Yalniz markalar eslesti ve her markanin urun sayisi `SMALL_BRAND_ROWS` ya da altinda. Marka
+   * kisitli dalda diger slotun basligi o zaman indeks disi suzulur (bkz. `slotTitleMatch`).
+   */
+  smallBrands?: boolean;
 }
+
+/** Marka urun sayisi bu sinira kadar sayilir; ustu "buyuk marka" (trigram+marka kesisimi daha iyi). */
+export const SMALL_BRAND_ROWS = 2000;
 
 /**
  * Slot basina marka/kategori eslesmeleri, aramadan ONCE ayri ve kucuk bir sorguyla
@@ -302,23 +406,34 @@ export async function resolveSlotLookups(
     }
   });
   const pairs = sql`unnest(${sql.param(index)}::int[], ${sql.param(alternatives)}::text[]) AS h(i, t)`;
-  const result = await db.execute<{ i: number; kind: string; id: string }>(sql`
-    SELECT DISTINCT h.i, 'b' AS kind, br.id::text AS id
-      FROM ${pairs} JOIN brand br ON h.t <<% ${foldExpr(sql`br.name`)}
+  const result = await db.execute<{ i: number; kind: string; id: string; rows: number | null }>(sql`
+    SELECT h.i, 'b' AS kind, br.id::text AS id,
+           (SELECT count(*) FROM (SELECT 1 FROM product pp WHERE pp.brand_id = br.id
+                                   LIMIT ${SMALL_BRAND_ROWS + 1}) x)::int AS rows
+      FROM (SELECT DISTINCT h.i, br0.id FROM ${pairs}
+              JOIN brand br0 ON h.t <<% ${foldExpr(sql`br0.name`)}) h
+      JOIN brand br ON br.id = h.id
     UNION ALL
-    SELECT DISTINCT rh.i, 'c' AS kind, cc.id::text AS id
+    SELECT DISTINCT rh.i, 'c' AS kind, cc.id::text AS id, NULL::int AS rows
       FROM (
         SELECT h.i, cr.path FROM ${pairs}
           JOIN category cr ON position('/' IN cr.path) = 0 AND h.t <<% ${foldExpr(sql`cr.name`)}
       ) rh
       JOIN category cc ON split_part(cc.path, '/', 1) = rh.path
-    ${alongside ? sql`UNION ALL SELECT 0, 'x', ${alongside}::text` : sql``}
+    ${alongside ? sql`UNION ALL SELECT 0, 'x', ${alongside}::text, NULL::int` : sql``}
   `);
+  const big = new Set<number>();
   for (const row of result.rows) {
     const lookup = lookups[Number(row.i) - 1];
     if (!lookup) continue;
     (row.kind === "b" ? lookup.brandIds : lookup.categoryIds).push(Number(row.id));
+    if (row.kind === "b" && Number(row.rows) > SMALL_BRAND_ROWS) big.add(Number(row.i) - 1);
   }
+  lookups.forEach((lookup, i) => {
+    if (lookup.brandIds.length > 0 && lookup.categoryIds.length === 0 && !big.has(i)) {
+      lookup.smallBrands = true;
+    }
+  });
   return lookups;
 }
 
@@ -336,13 +451,79 @@ function slotMatch(slot: readonly string[], lookup: SlotLookup | undefined, alia
     : slotTitleMatch(slot, alias);
 }
 
-/** Slotun yalnizca baslik kosulu (bolum GIN'i). */
-function slotTitleMatch(slot: readonly string[], alias: string): SQL {
+/** Slotun baslik kosullarinin her biri (bolum GIN'i): alternatif basina bir kosul. */
+function slotTitleArms(slot: readonly string[], alias: string): SQL[] {
   const title = foldedTitleExpr(sql.raw(`${alias}.title`));
-  const titleArms = retrievalArms(slot).map(({ alt, pattern }) =>
+  return retrievalArms(slot).map(({ alt, pattern }) =>
     pattern === null ? sql`${alt}::text <<% ${title}` : sql`${title} ~ ${pattern}::text`,
   );
-  return sql`(${sql.join(titleArms, sql` OR `)})`;
+}
+
+/**
+ * Bir slotun kok regex'leri tek alternasyonlu regex'e iner: `\m(?:gunl|raha|casu)`.
+ * Ayni satir kumesi; ancak planlayici trigram yuklemine sabit tahmin verir ve VEYA'li
+ * N kosulu N kat genis sanir. "gunluk kullanim laptop" (gunluk = rahat/casual/daily)
+ * bir eksik dalinda VEYA grubunu indeksle kesistirmeyip 126 bin "laptop" satirinin
+ * her birinde dort regex calistiriyordu (5,3 sn); tek regex BitmapAnd'e girer (60 ms,
+ * uretimde olculdu). Tek alternatifte desen aynen kalir. 1-2 harfli `<<%` kollari ayri.
+ */
+export function combinedSlotPattern(patterns: readonly string[]): string | null {
+  if (patterns.length === 0) return null;
+  if (patterns.length === 1) return patterns[0] as string;
+  return `\\m(?:${patterns.map((pattern) => pattern.replace(/^\\m/, "")).join("|")})`;
+}
+
+/** Slotun yalnizca baslik kosulu (bolum GIN'i): kok regex'leri tek kosulda. */
+function slotTitleMatch(slot: readonly string[], alias: string, indexed = true): SQL {
+  const folded = foldedTitleExpr(sql.raw(`${alias}.title`));
+  // `|| ''` ifadeyi indeks ifadesinden ayirir: marka kisitli dalda planlayici dev trigram taramasini
+  // marka bitmap'iyle kesistirmek yerine markanin satirlarini suzer.
+  const title = indexed ? folded : sql`(${folded} || '')`;
+  const arms = retrievalArms(slot);
+  const combined = combinedSlotPattern(
+    arms.flatMap(({ pattern }) => (pattern === null ? [] : [pattern])),
+  );
+  const parts: SQL[] = [
+    ...(combined === null ? [] : [sql`${title} ~ ${combined}::text`]),
+    ...arms
+      .filter(({ pattern }) => pattern === null)
+      .map(({ alt }) => sql`${alt}::text <<% ${title}`),
+  ];
+  return sql`(${sql.join(parts, sql` OR `)})`;
+}
+
+/**
+ * Bir dalin slot kosullarinin (her biri VEYA'li alternatifler) VE'si, dagitilmis bicimde: her alternatif
+ * birlesimi ayri bir kosul olur ("(a VEYA b) VE (c VEYA d)" -> a VE c, a VE d, b VE c, b VE d). Boylece
+ * her kosulun BUTUN slotlari TEK bir GIN taramasinin indeks kosuludur. Dagitilmamis halde planlayici
+ * (regex secicilik tahmini ~1 satir) yalniz bir slotun bitmap'ini indeksten alir, oteki slotlari her satirda
+ * regex olarak sinar: "kablosuz kulaklik" -> 12 bin "wireless" satirinin hepsi okunup 450'si kalir
+ * (800 ms; dagitilmis 50 ms, olculdu, karar 0215). Sonuc kumesi ayni; yalniz aday penceresi (LIMIT)
+ * kosullara bolunur. Birlesim sayisi `MAX_CROSS_BRANCHES`i asarsa dagitilmaz (eski biçim).
+ */
+export const MAX_CROSS_BRANCHES = 24;
+function crossAnd(groups: readonly SQL[][], folded: readonly SQL[] = []): SQL[] {
+  if (groups.some((group) => group.length === 0)) return [];
+  // Cok alternatifli slotlar ("kadin" 10 alternatif) birlesim sayisini patlatir: en genis slot tek bir
+  // VEYA'li kosula katlanir (indekste degil satirda sinanir), kalan slotlar dagitilir.
+  const parts = groups.map((group) => [...group]);
+  const sizeOf = () => parts.reduce((product, group) => product * group.length, 1);
+  while (sizeOf() > MAX_CROSS_BRANCHES) {
+    let widest = 0;
+    parts.forEach((group, i) => {
+      if (group.length > (parts[widest] as SQL[]).length) widest = i;
+    });
+    const group = parts[widest] as SQL[];
+    if (group.length === 1) break;
+    // Katlanan slot, slotTitleMatch'in tek alternasyonlu regex'iyle yazilir (planlayici BitmapAnd'e
+    // sokar); N ayri regex'in VEYA'si N ayri GIN taramasi ve BitmapOr acar (olculdu: "kadin parfum").
+    parts[widest] = [folded[widest] ?? sql`(${sql.join(group, sql` OR `)})`];
+  }
+  let combos: SQL[][] = [[]];
+  for (const group of parts) {
+    combos = combos.flatMap((combo) => group.map((arm) => [...combo, arm]));
+  }
+  return combos.map((combo) => sql.join(combo, sql` AND `));
 }
 
 /** Slotun marka/ana kategori kosulu (btree); eslesme yoksa null (dal uretilmez). */
@@ -429,6 +610,15 @@ export function fuzzyWords(slots: readonly string[][]): string[] {
 
 /** Aksesuar kademesine ayrilan dal sinirlari: ana urun dali tam sinirda, aksesuar dali kucuk (karar 0197). */
 export const ACCESSORY_BRANCH_LIMIT = 100;
+/** Kural seti (karar 0225) aksesuar ikiz dalinda kosulun denetlendigi en fazla satir. */
+export const ACCESSORY_SCAN_LIMIT = 1500;
+/**
+ * Karar 0305: kural seti kipinde ana urun dalinin inceledigi satir tavani. Aksesuarin cok, ana urunun
+ * seyrek oldugu terimde ("iphone 15": 79 bin yurt disi eslesmesi, 751 ana urun) tavansiz dal butun
+ * eslesmeleri agir kural desenine sokuyordu (satir basi ~0,8 ms; uretimde 62 sn, sorgu zaman asimi).
+ * Tavan en kotu durumu ~3 sn'ye (4 bin satir) baglar; ana urunu bol terimde dal tavana varmadan durur.
+ */
+export const MAIN_SCAN_LIMIT = 4_000;
 
 /**
  * Basligin ASIL adi (katlanmis): "+" ve " with " sonrasi (kutu icerigi) ile hediye/kilifli ifadeleri
@@ -438,7 +628,14 @@ export const ACCESSORY_BRANCH_LIMIT = 100;
 export function accessoryHeadExpr(): SQL {
   const folded = foldedTitleExpr(sql`p.title`);
   return sql`regexp_replace(
-    split_part(regexp_replace(${folded}, '[[:space:]]*[+][[:space:]]*', ' with ', 'g'), ' with ', 1),
+    split_part(regexp_replace(
+      regexp_replace(
+        regexp_replace(
+          regexp_replace(${folded}, '(^|[^a-z0-9])([a-z])[+]', '\\1\\2 ', 'g'),
+          'cpu[[:space:]]*[+][[:space:]]*gpu', 'cpu gpu', 'g'),
+        '[[:space:]]*[+][[:space:]]*', ' with ', 'g'),
+      'compatible with (([a-z0-9]+[^a-z0-9]+){0,3}(iphone|ipad|phone|smartphone|apple))',
+      'compatible for \\1', 'g'), ' with ', 1),
     '([a-z0-9]+ ){0,2}(hediyeli|hediye|hediyesi)( [a-z0-9]+){0,2}|(kilif|kablo|adaptor|sarj|aksesuar|koruyucu|tutucu|aski)(li|lu|siz|suz)($|[^a-z0-9])',
     ' ', 'g')`;
 }
@@ -455,6 +652,13 @@ export interface CandidateOptions {
    * havuzundan itmesin (karar 0197); aksesuar elenmez.
    */
   demotedTitlePattern?: string | null | undefined;
+  /**
+   * Kural seti (karar 0225, `SEARCH_RULES_MODE=on`): `demotedTitlePattern` yerine hazir SQL kosulu
+   * (kural asil adi uzerinde). Verilirse desen yok sayilir.
+   */
+  demotedTitlePredicate?: SQL | null | undefined;
+  /** Kural seti: kesin eleme kosulu (acik olumsuzluk, `hard_exclude`); aday sinirindan ONCE dislanir. */
+  excludedTitlePredicate?: SQL | null | undefined;
   /** Istek cihazken aksesuarin aday penceresini doldurmasini engeller. */
   excludedTitlePattern?: string | null | undefined;
   requiredTitlePatterns?: readonly string[] | undefined;
@@ -473,6 +677,102 @@ export interface CandidateOptions {
    * urun (sekmenin kendi kosulu; aksi halde sinirli dal yurt disi ilanlarla dolar).
    */
   bestDeal?: boolean | undefined;
+  /** Yalniz fiyatli (`offer_count > 0`) bolum; yavas yurt disi bolumu atlanir (karar 0216). */
+  pricedOnly?: boolean | undefined;
+  /**
+   * Karar 0236 (`SEARCH_HEAD_POOL=on`): tek slotlu bas isim dalinin havuz anahtari. Taze havuz varsa
+   * dal havuzdan (kalite sirali, onceden hesaplanmis) okunur; yoksa trigram dali aynen calisir.
+   */
+  headPoolKey?: string | null | undefined;
+  /** Ana urun dalinin inceleyecegi en fazla satir (zaman asimi geri dususu). */
+  mainScanLimit?: number;
+}
+
+/** Havuz tazeligi: bundan eski havuz kullanilmaz (gece isi kacarsa trigram dalina donulur). */
+export const HEAD_POOL_MAX_AGE_HOURS = 72;
+
+export type HeadPoolMode = "off" | "on";
+
+/**
+ * Taze havuz anahtarlari (karar 0236 eki). Havuz dali yalniz BILINEN taze anahtarda kurulur; havuzu
+ * olmayan tek slotlu sorgu (or. "galaxy s24") SQL'i birebir eski haliyle calistirir. Onceki surum
+ * havuz olmasa da `NOT EXISTS(taze)` korumasiyla trigram dalini sariyordu; planlayici bu InitPlan
+ * yuzunden kotu plana dusuyordu (uretim: "galaxy s24" 2,3 -> 13,3 sn, olculdu 5 Ara).
+ *
+ * Surec onbellegi: anahtar -> kurulma zamani, en cok `HEAD_POOL_FRESH_TTL_MS` eski. Yukleme hatasi
+ * bos kume demektir (trigram dali). Gece isi ayni islemde DELETE+INSERT yapar; okuyucu eski ya da
+ * yeni havuzu gorur, bos havuz gormez.
+ */
+export const HEAD_POOL_FRESH_TTL_MS = 5 * 60_000;
+let freshPools: { loadedAt: number; builtAt: Map<string, number> } | null = null;
+let freshLoading: Promise<void> | null = null;
+
+/** Yalniz testler icin. */
+export function resetHeadPoolFreshCache(): void {
+  freshPools = null;
+  freshLoading = null;
+}
+
+/** Bayrak aciksa ve onbellek eskiyse taze anahtarlari yukler (kisa, indeksli okuma). */
+export async function refreshHeadPoolFreshKeys(db: Database, now = Date.now()): Promise<void> {
+  if (headPoolMode() !== "on") return;
+  if (freshPools && now - freshPools.loadedAt < HEAD_POOL_FRESH_TTL_MS) return;
+  freshLoading ??= (async () => {
+    try {
+      const rows = await db.execute<{ key_hash: string; built: string }>(sql`
+        SELECT key_hash, (extract(epoch FROM built_at) * 1000)::bigint::text AS built
+          FROM search_head_pool_key
+         WHERE built_at > now() - make_interval(hours => ${HEAD_POOL_MAX_AGE_HOURS})
+           AND size_try + size_foreign > 0
+      `);
+      freshPools = {
+        loadedAt: Date.now(),
+        builtAt: new Map(rows.rows.map((row) => [row.key_hash, Number(row.built)])),
+      };
+    } catch {
+      freshPools = { loadedAt: Date.now(), builtAt: new Map() };
+    } finally {
+      freshLoading = null;
+    }
+  })();
+  await freshLoading;
+}
+
+/** Anahtarin taze havuzu var mi (onbellekten; yuklenmediyse hayir). */
+export function isHeadPoolFresh(key: string, now = Date.now()): boolean {
+  const built = freshPools?.builtAt.get(key);
+  return built !== undefined && now - built < HEAD_POOL_MAX_AGE_HOURS * 3_600_000;
+}
+
+export function headPoolMode(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): HeadPoolMode {
+  return env.SEARCH_HEAD_POOL?.trim() === "on" ? "on" : "off";
+}
+
+/**
+ * Slotun aday kosulunun kararli tanimi (havuz anahtari kaynagi). Istek yolu ve gece isi AYNI
+ * fonksiyonu kullanir; kosul degisirse anahtar degisir ve eski havuz okunmaz.
+ */
+export function headPoolCondition(slot: readonly string[], lookup?: SlotLookup): string {
+  return JSON.stringify({
+    arms: retrievalArms(slot)
+      .map(({ alt, pattern }) => (pattern === null ? `~${alt}` : pattern))
+      .sort(),
+    brands: [...(lookup?.brandIds ?? [])].sort((a, b) => a - b),
+    categories: [...(lookup?.categoryIds ?? [])].sort((a, b) => a - b),
+  });
+}
+
+/** Anahtar: kosulun FNV-1a 64 bit ozeti (hex, 16 hane). Kriptografik degil; carpisma pratikte yok. */
+export function headPoolKey(slot: readonly string[], lookup?: SlotLookup): string {
+  const text = headPoolCondition(slot, lookup);
+  let h = 0xcbf29ce484222325n;
+  for (let i = 0; i < text.length; i++) {
+    h ^= BigInt(text.charCodeAt(i));
+    h = (h * 0x100000001b3n) & 0xffffffffffffffffn;
+  }
+  return h.toString(16).padStart(16, "0");
 }
 
 /**
@@ -503,6 +803,7 @@ export function candidateCtes(
   for (const pattern of options.requiredTitlePatterns ?? []) {
     base.push(sql`${foldedTitleExpr(sql`p.title`)} ~ ${pattern}`);
   }
+  if (options.excludedTitlePredicate) base.push(sql`NOT ${options.excludedTitlePredicate}`);
   if (options.excludedTitlePattern) {
     // "Headphones with carrying case" asil cihazdir; kutu icerigi rolunu degistirmez.
     base.push(
@@ -515,7 +816,9 @@ export function candidateCtes(
           SELECT 1 FROM product_price_stats ps
           WHERE ps.product_id = p.id AND ps.list_price_inflated = FALSE)`,
       ]
-    : PARTITIONS;
+    : options.pricedOnly
+      ? PARTITIONS.slice(0, 1)
+      : PARTITIONS;
   const n = slots.length;
   const lookups = options.lookups ?? [];
   const headLookup = slotLookupMatch(lookups[n - 1], "p");
@@ -527,13 +830,31 @@ export function candidateCtes(
   // baslikta. Kosullar ayni ifade GIN'inde oldugu icin planlayici bitmap duzeyinde
   // kesistirir (marka kolu her slotta olunca tek slotun bitmap'iyle gidip digerlerini
   // satir satir denetliyordu: "bluetooth hoparlor" 3,7 sn, olculdu).
-  const strictConditions: SQL[] =
+  const arms = slots.map((slot) => slotTitleArms(slot, "p"));
+  // Yalniz 2 slotta dagitilir (olculen durum); 3+ slotta dagitma yarar saglamadi (karar 0215).
+  const strictTitle = n === 2 ? crossAnd(arms, titles) : n >= 3 ? [and(titles)] : [];
+  const strictCap = Math.max(MIN_CROSS_CAP, Math.ceil(limit / Math.max(1, strictTitle.length)));
+  const strictConditions: { condition: SQL; cap: number }[] =
     n >= 2
       ? [
-          and(titles),
+          ...strictTitle.map((condition) => ({ condition, cap: strictCap })),
           ...slots.flatMap((_, i) => {
             const byLookup = slotLookupMatch(lookups[i], "p");
-            return byLookup ? [and([byLookup, ...titles.filter((_, j) => j !== i)])] : [];
+            return byLookup
+              ? [
+                  {
+                    condition: and([
+                      byLookup,
+                      ...slots.flatMap((slot, j) =>
+                        j === i
+                          ? []
+                          : [slotTitleMatch(slot, "p", lookups[i]?.smallBrands !== true)],
+                      ),
+                    ]),
+                    cap: limit,
+                  },
+                ]
+              : [];
           }),
         ]
       : [];
@@ -543,14 +864,19 @@ export function candidateCtes(
   // ("bas isim VE herhangi biri" 337 bin "case" icinden kapidan gecemeyen 1000 aday
   // getiriyordu, olculdu.) Bas isim markada/kategorideyse niteleyicilerden biri yeter.
   const others = titles.slice(0, -1);
-  const headTitle = titles[n - 1] as SQL;
-  const headConditions: SQL[] =
+  const headCap = n >= 3 ? Math.max(MIN_BRANCH_LIMIT, Math.ceil(limit / (n - 1))) : limit;
+  const headConditions: { condition: SQL; cap: number }[] =
     n === 1
-      ? [slotMatch(head, lookups[0], "p")]
+      ? [{ condition: slotMatch(head, lookups[0], "p"), cap: headCap }]
       : n >= 3
         ? [
-            ...others.map((_, skip) => and([headTitle, ...others.filter((_, j) => j !== skip)])),
-            ...(headLookup ? [and([headLookup, or(others)])] : []),
+            // 3+ slotta dagitma OLCULDU ve yarar saglamadi (karar 0215): planlayici dagitilmis kosullari kendi
+            // bicimine cevirip en secici slotu satir suzgecine birakti ("kadin omuz cantasi" 3,0 -> 4,9 sn).
+            ...others.map((_, skip) => ({
+              condition: and([titles[n - 1] as SQL, ...others.filter((_, j) => j !== skip)]),
+              cap: headCap,
+            })),
+            ...(headLookup ? [{ condition: and([headLookup, or(others)]), cap: headCap }] : []),
           ]
         : [];
   const typoWords = options.fuzzy ? fuzzyWords(slots) : [];
@@ -565,21 +891,47 @@ export function candidateCtes(
     // branch: 10*bolum + (1 siki | 2 bas isim/metinsiz/bulanik)
     const strictBranch = 10 * index + 1;
     const headBranch = 10 * index + 2;
-    const branch = (kind: number, condition: SQL | null, cap: number = limit) => {
+    const branch = (kind: number, condition: SQL | null, cap: number = limit, pool = false) => {
       sequence += 1;
-      const filter = condition ? sql` AND ${condition}` : sql``;
-      if (!options.demotedTitlePattern) {
+      // Karar 0236: havuz dali bas isim kosulunu zaten saglar (gece hesabi). Anahtar yalniz taze
+      // havuzu bilinen sorguda verilir (`isHeadPoolFresh`); trigram dali o zaman hic kurulmaz.
+      const filter =
+        pool && options.headPoolKey
+          ? sql` AND hp.key_hash = ${options.headPoolKey} AND hp.part = ${index}`
+          : condition
+            ? sql` AND ${condition}`
+            : sql``;
+      const source = pool
+        ? sql`search_head_pool hp CROSS JOIN LATERAL (SELECT p0.* FROM product p0 WHERE p0.id = hp.product_id OFFSET 0) p`
+        : sql`product p`;
+      const order = pool ? sql` ORDER BY hp.rank` : sql``;
+      const demoted =
+        options.demotedTitlePredicate ??
+        (options.demotedTitlePattern ? accessoryHeadMatch(options.demotedTitlePattern) : null);
+      if (!demoted) {
         return sql`(SELECT p.id, ${kind}::int AS branch, ${sequence}::int AS seq, ${cap}::int AS cap
-        FROM product p WHERE ${where}${filter} LIMIT ${cap})`;
+        FROM ${source} WHERE ${where}${filter}${order} LIMIT ${cap})`;
       }
       // Aksesuar ikizi: kind 3 (completeKinds disinda; `capped` yalniz ana urun dalina bakar).
       sequence += 1;
       branches.push(
-        sql`(SELECT p.id, ${10 * index + 3}::int AS branch, ${sequence}::int AS seq, ${ACCESSORY_BRANCH_LIMIT}::int AS cap
-        FROM product p WHERE ${where}${filter} AND ${accessoryHeadMatch(options.demotedTitlePattern)} LIMIT ${ACCESSORY_BRANCH_LIMIT})`,
+        options.demotedTitlePredicate
+          ? // Karar 0225: kural seti kosulu agirdir; seyrek aksesuarli yaygin terimde ikiz dal butun
+            // eslesmeleri tek tek denetliyordu (0197 bilinen siniri, olculdu). Ikiz dal yalniz asagi
+            // itilecek aksesuarlari toplar: incelenen satir `ACCESSORY_SCAN_LIMIT` ile sinirlanir.
+            sql`(SELECT p.id, ${10 * index + 3}::int AS branch, ${sequence}::int AS seq, ${ACCESSORY_BRANCH_LIMIT}::int AS cap
+        FROM (SELECT p.id, p.title FROM ${source} WHERE ${where}${filter}${order} LIMIT ${ACCESSORY_SCAN_LIMIT}) p
+        WHERE ${demoted} LIMIT ${ACCESSORY_BRANCH_LIMIT})`
+          : sql`(SELECT p.id, ${10 * index + 3}::int AS branch, ${sequence}::int AS seq, ${ACCESSORY_BRANCH_LIMIT}::int AS cap
+        FROM ${source} WHERE ${where}${filter} AND ${demoted}${order} LIMIT ${ACCESSORY_BRANCH_LIMIT})`,
       );
+      if (options.mainScanLimit !== undefined) {
+        return sql`(SELECT p.id, ${kind}::int AS branch, ${sequence - 1}::int AS seq, ${cap}::int AS cap
+        FROM (SELECT p.id, p.title FROM ${source} WHERE ${where}${filter}${order} LIMIT ${options.mainScanLimit}) p
+        WHERE NOT ${demoted} LIMIT ${cap})`;
+      }
       return sql`(SELECT p.id, ${kind}::int AS branch, ${sequence - 1}::int AS seq, ${cap}::int AS cap
-        FROM product p WHERE ${where}${filter} AND NOT ${accessoryHeadMatch(options.demotedTitlePattern)} LIMIT ${cap})`;
+        FROM ${source} WHERE ${where}${filter} AND NOT ${demoted}${order} LIMIT ${cap})`;
     };
     if (typoWords.length > 0) {
       // Once dal basina 1000 aday isteniyordu: uzun gorsel tariflerinde her
@@ -596,11 +948,26 @@ export function candidateCtes(
       branches.push(branch(headBranch, null));
       return;
     }
-    for (const condition of strictConditions) branches.push(branch(strictBranch, condition));
+    for (const { condition, cap } of strictConditions)
+      branches.push(branch(strictBranch, condition, cap));
     // "Bir eksik" dallari bolum basina toplam butceyi paylasir (5 slotta 4 dal x 1000
     // aday puanlamada 2+ sn tutuyordu, olculdu); tek slotta bas isim dali tam sinirdadir.
-    const headCap = n >= 3 ? Math.max(MIN_BRANCH_LIMIT, Math.ceil(limit / (n - 1))) : limit;
-    for (const condition of headConditions) branches.push(branch(headBranch, condition, headCap));
+    // Havuz filtresiz kuruldu: yalniz SAF bas isim sorgusunda kullanilir. Sorgu ek kosul getiriyorsa
+    // (filtre, zorunlu/dislanan baslik) havuzun cogu elenir ve trigram dali kapali kalirsa aday
+    // kaybolur (yerelde olculdu: aksesuar ve `head_only` adimlari yavasladi).
+    const pooled =
+      options.headPoolKey &&
+      n === 1 &&
+      !filters.category_path &&
+      (filters.color?.length ?? 0) === 0 &&
+      (filters.brand_include?.length ?? 0) === 0 &&
+      (filters.brand_exclude?.length ?? 0) === 0 &&
+      (options.requiredTitlePatterns?.length ?? 0) === 0 &&
+      !options.excludedTitlePredicate &&
+      !options.excludedTitlePattern;
+    for (const { condition, cap } of headConditions) {
+      branches.push(branch(headBranch, condition, cap, Boolean(pooled)));
+    }
   });
   return sql`
     cand_raw AS (${sql.join(branches, sql` UNION ALL `)}),
@@ -616,6 +983,10 @@ export function candidateCtes(
  * `tm` adli LATERAL: `tm.matched` (esigi gecen slot sayisi), `tm.head` (son
  * slotun benzerligi), `tm.rel` (slot benzerliklerinin ortalamasi). Bir slotun
  * benzerligi alternatiflerinin en iyisidir. Slotlar bossa cagrilmaz.
+ *
+ * Karar 0305: yazim/ek toleransi yalniz kullanicinin kendi ifadesindedir (slotun ilk
+ * alternatifi). Sozlukten eklenen es anlamli yalniz kelime basinda gecerse sayilir; aksi halde
+ * "cooler" bulanik olarak "cool"u (0,5) kabul edip sogutucu aramasini mouse pad'le doldurur.
  */
 export function tokenMatchLateral(
   slots: readonly string[][],
@@ -624,19 +995,26 @@ export function tokenMatchLateral(
 ): SQL {
   const slotIndex: number[] = [];
   const alternatives: string[] = [];
+  const synonym: boolean[] = [];
   slots.forEach((slot, i) => {
     for (const alt of gateAlternatives(slot)) {
       slotIndex.push(i + 1);
       alternatives.push(alt);
+      synonym.push(alt !== slot[0]);
     }
   });
+  // `g` kabul karari (es anlamli icin kelime basi sart), `v` siralama puani (degismez).
   return sql`LEFT JOIN LATERAL (
-    SELECT count(*) FILTER (WHERE s.v >= ${threshold})::int AS matched,
-           COALESCE(max(s.v) FILTER (WHERE s.i = ${slots.length}), 0)::double precision AS head,
+    SELECT count(*) FILTER (WHERE s.g >= ${threshold})::int AS matched,
+           COALESCE(max(s.g) FILTER (WHERE s.i = ${slots.length}), 0)::double precision AS head,
            avg(s.v)::double precision AS rel
       FROM (
-        SELECT u.i, max(strict_word_similarity(u.t, ${document})) AS v
-          FROM unnest(${sql.param(slotIndex)}::int[], ${sql.param(alternatives)}::text[]) AS u(i, t)
+        SELECT u.i,
+               max(w.v) AS v,
+               max(CASE WHEN u.e AND ${document} !~* ('\\m' || u.t) THEN 0 ELSE w.v END) AS g
+          FROM unnest(${sql.param(slotIndex)}::int[], ${sql.param(alternatives)}::text[],
+                      ${sql.param(synonym)}::boolean[]) AS u(i, t, e)
+         CROSS JOIN LATERAL (SELECT strict_word_similarity(u.t, ${document}) AS v) w
          GROUP BY u.i
       ) s
   ) tm ON TRUE`;
@@ -649,4 +1027,126 @@ export function tokenMatchGate(
 ): SQL {
   const required = slots.length - allowedMisses(slots.length);
   return sql`(tm.head >= ${threshold} AND tm.matched >= ${required})`;
+}
+
+/**
+ * Karar 0236 gece isi: bir bas isim slotunun bir bolumdeki havuz sorgusu. Istek yolundaki bas isim
+ * dalinin AYNI kosulu (`slotMatch` + `candidateBase` + bolum), ama sirasiz `LIMIT` yerine kalite
+ * sirali (stokta magaza, teklif sayisi, yeni urun). Sorgu filtresiz kurulur; istek aninda sorgunun
+ * kendi filtreleri havuz satirlarina yine uygulanir.
+ */
+/** Havuz siralamasinda incelenen en cok eslesme (yaygin terimde kurulum suresini sinirlar). */
+export const HEAD_POOL_SCAN_LIMIT = 30_000;
+
+/**
+ * Havuz sirasinda ikinci geri itme kademesi (karar 0236 eki, yalniz gece havuzu). Uretim olcumunde
+ * (5 Ara) havuzun sizintisi yurt disi bolumdeki Ingilizce parca/aksesuar basliklarindan geliyordu:
+ * "Drill Chuck ...", "Speaker Carrying Case ... with ...", "For JBL Flip 6 ...", "Drone Frame Arm".
+ * Bunlar istek yolu kalibina (`ACCESSORY_TITLE_PATTERN`: aksesuar adi + "for") uymaz; ama "erken
+ * gecen, kisa baslik" sirasini kazaniyorlardi. Istek yolunun skorlamasi DEGISMEZ; yalniz hangi
+ * 2000 urunun aday havuzuna girdigi degisir. Ana urun sorgusunda (geri itme deseni varken) uygulanir.
+ */
+export const HEAD_POOL_SOFT_ACCESSORY_WORDS: readonly string[] = [
+  "case",
+  "cases",
+  "cover",
+  "covers",
+  "carrying",
+  "strap",
+  "straps",
+  "charger",
+  "cable",
+  "battery",
+  "adapter",
+  "protector",
+  "replacement",
+  "spare",
+  "part",
+  "parts",
+  "holder",
+  "mount",
+  "stand",
+  "sleeve",
+  "pouch",
+  "bag",
+  "filter",
+  "chuck",
+  "bit",
+  "bits",
+  "kit",
+  "frame",
+  "arm",
+  "arms",
+  "motor",
+  "blade",
+  "blades",
+  "nozzle",
+  "propeller",
+  "propellers",
+  "accessory",
+  "accessories",
+  "kilif",
+  "kablo",
+  "adaptor",
+  "aparat",
+  "yedek",
+  "parca",
+  "aksesuar",
+  "ucu",
+  "uclari",
+  "canta",
+  "cantasi",
+];
+
+/**
+ * Sorgunun bas isminin kendisi geri itilmez ("canta" aramasinda `bag`/`cantasi`, "kilif"ta `kilif`):
+ * slot alternatiflerinden biriyle ortak koke sahip kelime listeden cikar. Kalan yoksa `null`.
+ */
+export function headPoolSoftAccessoryPattern(slot: readonly string[]): string | null {
+  const alts = slot.map((alt) => foldForMatch(alt).trim()).filter(Boolean);
+  const related = (word: string) =>
+    alts.some((alt) =>
+      alt.split(/\s+/).some((token) => token.startsWith(word) || word.startsWith(token)),
+    );
+  const words = HEAD_POOL_SOFT_ACCESSORY_WORDS.filter((word) => !related(word));
+  // POSIX kelime sinirlari: \m (baslangic), \M (bitis).
+  return words.length === 0 ? null : `^for |\\m(${words.join("|")})\\M`;
+}
+
+export function headPoolSelect(
+  slot: readonly string[],
+  lookup: SlotLookup | undefined,
+  part: 0 | 1,
+  size: number,
+  demotedPattern: string | null = null,
+): SQL {
+  const where = sql.join(
+    [...candidateBase({}, "p"), PARTITIONS[part] as SQL, slotMatch(slot, lookup, "p")],
+    sql` AND `,
+  );
+  const title = foldedTitleExpr(sql`p.title`);
+  const patterns = retrievalArms(slot).flatMap(({ pattern }) =>
+    pattern === null ? [] : [pattern],
+  );
+  const combined = combinedSlotPattern(patterns);
+  // Bas isim basliga ne kadar erken girerse urun turu o kadar buyuk olasilikla odur ("Kulaklik
+  // Bluetooth ..." vs "... kulaklik icin kilif"). Eslesme marka/kategoriden geldiyse en sona.
+  const position = combined
+    ? sql`COALESCE(NULLIF(regexp_instr(${title}, ${combined}::text), 0), 100000)`
+    : sql`100000`;
+  const demoted = demotedPattern
+    ? sql`(CASE WHEN ${accessoryHeadExpr()} ~ ${demotedPattern} THEN 1 ELSE 0 END)`
+    : sql`0`;
+  const softPattern = demotedPattern ? headPoolSoftAccessoryPattern(slot) : null;
+  const soft = softPattern
+    ? sql`(CASE WHEN ${title} ~ ${softPattern}::text THEN 1 ELSE 0 END)`
+    : sql`0`;
+  // Yurt disi bolumde teklif/stok sayaclari 0'dir; sira bu yuzden baslik sinyalinden gelir.
+  return sql`SELECT p.id FROM (
+      SELECT p.id, p.title, p.in_stock_count, p.offer_count, p.foreign_offer_count
+        FROM product p WHERE ${where} LIMIT ${HEAD_POOL_SCAN_LIMIT}
+    ) p
+    ORDER BY ${demoted}, ${soft}, ${position}, char_length(p.title), p.in_stock_count DESC,
+             (p.offer_count + p.foreign_offer_count) DESC, p.id DESC
+    LIMIT ${Math.max(1, Math.floor(size))}`;
 }

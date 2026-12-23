@@ -125,16 +125,17 @@ echo "$cfg" | grep -q '^pg_nets=data$' && echo "$cfg" | grep -q '^redis_nets=dat
 echo "$cfg" | grep -q '^cron_nets=data$' && pass "cron yalniz data aginda" || fail "cron baska aga bagli"
 echo "$cfg" | grep -q '^owner_in_web=false$' && echo "$cfg" | grep -q '^owner_in_cron=false$' && pass "sahip kimligi web/cron'da yok" || fail "sahip kimligi web/cron'da"
 
-# Tum cron/vercel esitligi: apps/web/vercel.json <-> infra/vps/cron/crontab
+# Zamanlayici tablosu: bu dosya cron isleri icin tek kaynaktir (karar 0281).
 node -e '
-  const v=require(process.argv[1]+"/apps/web/vercel.json").crons;
-  const t=require("fs").readFileSync(process.argv[1]+"/infra/vps/cron/crontab","utf8").split("\n")
+  const t=require("fs").readFileSync(process.argv[1]+"/infra/vps/cron/crontab","utf8").split(/\r?\n/)
     .filter(l=>l&&!l.startsWith("#")).map(l=>l.trim().split(/\s+/));
   const have=new Map(t.map(a=>[a[a.length-1],a.slice(0,5).join(" ")]));
-  const bad=v.filter(c=>have.get(c.path.replace("/api/cron/",""))!==c.schedule);
-  const extra=["trigger-alerts","marketing-campaigns"].filter(j=>have.get(j)!=="*/15 * * * *");
-  if(bad.length||extra.length){console.error("farkli:",JSON.stringify(bad),extra);process.exit(1)}' "$repo" \
-  && pass "crontab = vercel.json (4 is) + 2 x 15 dk is" || fail "crontab vercel.json ile uyusmuyor"
+  const want={"generate-discovery-slots":"0 0 * * *","interpret-queries":"30 0 * * *",
+    "refresh-product-aggregates":"45 23 * * *","cleanup-auth":"30 3 * * *",
+    "trigger-alerts":"*/15 * * * *","marketing-campaigns":"*/15 * * * *"};
+  const bad=Object.entries(want).filter(([job,schedule])=>have.get(job)!==schedule);
+  if(bad.length){console.error("farkli:",JSON.stringify(bad));process.exit(1)}' "$repo" \
+  && pass "crontab = 4 gunluk is + 2 x 15 dk is" || fail "crontab beklenen islerle uyusmuyor"
 
 if [ "${SKIP_BUILD:-0}" != "1" ]; then
   echo "== 2. Imajlar derleniyor (web, migrate, ingest, cron)"

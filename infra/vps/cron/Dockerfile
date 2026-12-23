@@ -1,5 +1,5 @@
-# Zamanlayici imaji (karar 0109): Vercel cron'larinin ve GitHub Actions
-# (kaldirilan) `trigger-alerts-cron.yml`'in yerine, VPS'te web'in /api/cron/* uclarini ic
+# Zamanlayici imaji (karar 0109): GitHub Actions (kaldirilan)
+# `trigger-alerts-cron.yml`'in yerine, VPS'te web'in /api/cron/* uclarini ic
 # agdan cagirir. Yalnizca HTTP + CRON_SECRET; veritabani kimligi YOKTUR.
 #
 # supercronic kaynaktan, GUNCEL Go ile derlenir (go.sum/sumdb dogrulamali): hazir
@@ -16,7 +16,7 @@ FROM alpine:3.23
 # katmani GHA onbelleginden (scope=cron) yeniden kullanir; yeni yama ancak bu katman ya da
 # taban imaj degisince gelir. Trivy yamasi cikmis HIGH bulursa taban surumunu yukselt
 # ya da APK_REFRESH degerini degistirip katmani yeniden uret (RUN'a girdigi icin onbellegi atar).
-ARG APK_REFRESH=2026-10-26
+ARG APK_REFRESH=2026-12-18-busybox
 RUN : "apk refresh ${APK_REFRESH}"     && apk upgrade --no-cache \
     && apk add --no-cache curl ca-certificates tzdata \
     && adduser -S -u 10001 -H arilla

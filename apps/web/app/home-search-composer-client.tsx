@@ -1,47 +1,78 @@
 "use client";
 
 import {
+  Button,
+  CompareIcon,
   ImageIcon,
-  PlusIcon,
+  ImageSearchIcon,
+  LinkIcon,
   SearchComposer,
   type SearchComposerAttachment,
-  type SearchComposerRecentProduct,
+  SearchIcon,
 } from "@arilla/ui";
-import { type ReactNode, useId, useRef, useState } from "react";
-import { FloatingHomeComposer } from "./floating-composer-client.tsx";
+import { type ReactNode, useId, useState } from "react";
 import {
-  DEFAULT_HOME_CATEGORY,
-  HOME_CATEGORY_OPTIONS,
-  type HomeCategoryId,
-  HomeCategoryPicker,
-} from "./home-category-picker-client.tsx";
+  CHAT_UNAVAILABLE_COPY,
+  CHAT_UNAVAILABLE_MESSAGES,
+  type ChatUnavailableNotice,
+} from "./chat-unavailable.ts";
+import { homeSearchHref } from "./home-chat-mode.ts";
 import { useHomeComposerSubmission } from "./home-composer-submission.ts";
 import { HOME_COPY } from "./home-copy.ts";
 import { IMAGE_CHAT_COPY } from "./home-image-chat.ts";
 import styles from "./home-search-composer.module.css";
 import { LoginGateModal } from "./login-gate-modal-client.tsx";
 
-/** Kisa etiket gorunur; tiklaninca kutuya tam sorgu yazilir. */
-const SUGGESTIONS = [
-  { label: "Beyaz spor ayakkabı", query: "Günlük beyaz spor ayakkabı" },
-  { label: "Çalışma masası", query: "Küçük bir çalışma masası" },
-  { label: "Kablosuz kulaklık", query: "Kablosuz kulaklık" },
+/**
+ * Kutunun altindaki yetenek gostergeleri: yalnizca bilgi verir (dugme ya da baglanti degildir,
+ * odak almaz). Ikonlar dekoratiftir; anlam metindedir.
+ */
+const HERO_CAPABILITIES = [
+  { key: "discover", Icon: SearchIcon, label: HOME_COPY.heroCapabilityDiscover },
+  { key: "compare", Icon: CompareIcon, label: HOME_COPY.heroCapabilityCompare },
+  { key: "alternatives", Icon: ImageSearchIcon, label: HOME_COPY.heroCapabilityAlternatives },
 ] as const;
 
-const TRANSPARENT_PIXEL = "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
+function HeroCapabilities() {
+  return (
+    <ul
+      // biome-ignore lint/a11y/noRedundantRoles: list-style: none WebKit/VoiceOver'da liste rolünü düşürür.
+      role="list"
+      aria-label={HOME_COPY.heroCapabilitiesLabel}
+      className={styles.capabilities}
+    >
+      {HERO_CAPABILITIES.map(({ key, Icon, label }) => (
+        <li key={key} className={styles.capability}>
+          <span className={styles.capabilityIcon} aria-hidden="true">
+            <Icon size={18} />
+          </span>
+          <span className={styles.capabilityLabel}>{label}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 /**
  * Ince istemci (CLAUDE.md kural 6): @arilla/ui'nin generic SearchComposer'ini
- * apps/web'e ozgu sohbet baslatma akisina ve ornek sorgu verisine baglar. Is mantigi tasimaz.
+ * apps/web'e ozgu sohbet baslatma akisina baglar. Is mantigi tasimaz.
+ *
+ * Hero sade bir alisveris asistani girisidir: sabit baslik ("Bugün ne arıyorsun?") ve tek satirli
+ * kapsul kutu (solda arama ikonu, ortada metin, sagda baglanti, gorsel ve gonder). Kategoriye ozel
+ * arka plan gorseli, degisen baslik ve hazir oneri etiketleri yoktur. Kapsul gorunumu yalnizca bu
+ * dosyanin CSS modulunde; paylasilan SearchComposer (sohbet ve hizli arama kutulari) degismez.
  *
  * Karar 0091: gorsel ayri bir akis DEGIL, normal mesajin ekidir. Metin, gorsel ve metin+gorsel
  * AYNI hattan gecer: `sendMessage` -> yeni sekmede `/sohbet/yeni` kabugu -> ayni sunucu eylemi.
  * Gorsel secmek hicbir sey gondermez; kutuda onizleme olur. Eski gorsel arama sayfasina hicbir
  * kosulda dusulmez: gorsel ekleme dugmesi yalnizca `imageChat` aciksa vardir.
  *
- * Karar 0093: gonderim durumu ve akislari `useHomeComposerSubmission`da TEK
- * ornektir; ana kutu ve yuzen hizli arama ayni ornegi kullanir (ortak kilit,
- * giris modali, hazirlanan gorsel, hata).
+ * Baglanti dugmesi yeni bir akis ACMAZ: kutuya odaklanir ve bos kutuda yer tutucuyu baglanti
+ * ipucuna cevirir. Yapistirilan urun baglantisi mevcut kuralla (`routeProductLinks`) kok cozumleme
+ * rotasina gider. Pano okunmaz (izin istemi ve kisisel veri riski yok).
+ *
+ * Gonderim durumu ve akislari `useHomeComposerSubmission`da TEK ornektir.
+ * Sayfa boyunca gorunumu kaplayan ikinci bir fixed composer cizilmez.
  *
  * autoFocus YOK: ilk odak SkipLink'te kalir ve mobilde klavye kendiliginden
  * acilmaz (docs/pages.md "Otomatik odaklanır" maddesi erisilebilirlik
@@ -53,21 +84,16 @@ export function HomeSearchComposer({
   imageChat = false,
   imageEntryAvailable = false,
   imageConsent = false,
-  recentProducts,
-  beforeSearch,
   searchClassName,
   afterSearch,
+  notice = null,
 }: {
+  /** Karar 0299: sohbet acilamadi; mesaj kutuda kalir, neden ve iki secenek gosterilir. */
+  notice?: ChatUnavailableNotice | null;
   /** Ilk ekrandaki baslik; arama davranisindan bagimsiz sunum. */
-  beforeSearch?: ReactNode;
   searchClassName?: string;
-  /** Ana kutunun altinda, gecmis urunlerinden once gosterilen yardim baglantisi. */
+  /** Ana kutunun altinda gosterilen yardim baglantisi. */
   afterSearch?: ReactNode;
-  /**
-   * Kullanıcının gerçekten görüntülediği son ürünler (`product_view`, sunucuda
-   * yüklenir). Boşsa "Alışverişe devam et" bölümü ve başlığı hiç çizilmez.
-   */
-  recentProducts?: readonly SearchComposerRecentProduct[];
   /**
    * Konuşmalı keşif açıkken (karar 0074) ve kullanıcı girişliyken: kutu arama turu
    * yerine bu sunucu eylemini çalıştırır (sohbet oluşturur, `/sohbet/[id]`ye
@@ -91,18 +117,35 @@ export function HomeSearchComposer({
   /** Karar 0101: gecerli acik riza var mi (yoksa dosya secilince bilgilendirme sorulur). */
   imageConsent?: boolean;
 }) {
-  const submission = useHomeComposerSubmission({ chatInNewTab, imageChat, imageConsent });
+  const photoButtonId = useId();
+  const inputId = useId();
+  const submission = useHomeComposerSubmission({
+    chatInNewTab,
+    imageChat,
+    imageConsent,
+    // Karar 0309: izin balonu kutudaki bekleyen fotograf onizlemesini isaret eder.
+    consentAnchor: () =>
+      document.getElementById(inputId)?.closest("form")?.querySelector(":scope > div > img") ??
+      null,
+  });
   const { chatError, staged, sending, stageFile, removeStaged, startInNewTab, startImageMessage } =
     submission;
-  const mainRef = useRef<HTMLDivElement>(null);
-  const photoButtonId = useId();
-  const [categoryId, setCategoryId] = useState<HomeCategoryId>(DEFAULT_HOME_CATEGORY);
-  const [imageFailed, setImageFailed] = useState(false);
-  const category =
-    HOME_CATEGORY_OPTIONS.find((option) => option.id === categoryId) ?? HOME_CATEGORY_OPTIONS[0];
+  const [linkHint, setLinkHint] = useState(false);
 
-  const attachment: SearchComposerAttachment | null =
-    imageChat && staged
+  function focusForLink() {
+    const input = document.getElementById(inputId);
+    if (!(input instanceof HTMLTextAreaElement)) return;
+    if (input.value.trim() === "") setLinkHint(true);
+    input.focus();
+    const end = input.value.length;
+    input.setSelectionRange(end, end);
+  }
+
+  // Karar 0309: riza bekleyen fotograf kutuda YALNIZ yerel onizleme olarak durur; gonderilemez
+  // (Gonder izin balonuna odak tasir), carpi fotografi ve balonu kaldirir (kayit yazilmaz).
+  const attachment: SearchComposerAttachment | null = !imageChat
+    ? null
+    : staged
       ? {
           previewUrl: staged.url,
           alt: IMAGE_CHAT_COPY.previewAlt,
@@ -111,68 +154,21 @@ export function HomeSearchComposer({
           onSubmit: (text) => startImageMessage(text, staged),
           pending: sending,
         }
-      : null;
+      : submission.consentPreviewUrl
+        ? {
+            previewUrl: submission.consentPreviewUrl,
+            alt: IMAGE_CHAT_COPY.previewAlt,
+            removeLabel: IMAGE_CHAT_COPY.removeLabel,
+            onRemove: submission.cancelConsent,
+            submitDisabled: true,
+            onSubmit: () => {
+              submission.focusConsent();
+              return false;
+            },
+          }
+        : null;
   const onSubmitText = chatInNewTab ? startInNewTab : undefined;
-  function fillSuggestion(query: string) {
-    const input = mainRef.current?.querySelector("textarea");
-    if (!input) return;
-    input.value = query;
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-    input.focus();
-  }
-
-  const desktopSuggestions = (
-    <fieldset
-      className={`${styles.suggestions} ${styles.desktopSuggestions}`}
-      aria-label="Örnek aramalar"
-    >
-      <legend className={styles.suggestionsLabel}>Örnek aramalar</legend>
-      <div className={styles.suggestionsRow}>
-        {SUGGESTIONS.map(({ label, query }) => (
-          <button
-            className={styles.suggestion}
-            type="button"
-            key={query}
-            disabled={sending}
-            onClick={() => fillSuggestion(query)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-    </fieldset>
-  );
-  const mobileSuggestions = (
-    <fieldset
-      className={`${styles.suggestions} ${styles.mobileSuggestions}`}
-      aria-label={`${category.label} için örnek aramalar`}
-    >
-      <legend className={styles.suggestionsLabel}>{category.label} için örnek aramalar</legend>
-      <div className={styles.suggestionsRow}>
-        {category.suggestions.map(({ label, query }) => (
-          <button
-            className={styles.suggestion}
-            type="button"
-            key={query}
-            disabled={sending}
-            onClick={() => fillSuggestion(query)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-    </fieldset>
-  );
-  const responsivePhotoIcon = (
-    <>
-      <span className={styles.desktopPhotoIcon} aria-hidden="true">
-        <ImageIcon />
-      </span>
-      <span className={styles.mobilePhotoIcon} aria-hidden="true">
-        <PlusIcon />
-      </span>
-    </>
-  );
+  const photoIcon = <ImageIcon size={20} />;
 
   return (
     <>
@@ -184,97 +180,90 @@ export function HomeSearchComposer({
         compact
       />
       {submission.consentDialog}
-      <div
-        ref={mainRef}
-        className={styles.categoryScene}
-        data-home-category={category.id}
-        data-image-failed={imageFailed ? "true" : undefined}
-      >
+      <div className={styles.heroScene}>
         <SearchComposer
+          key={notice?.draft ?? "composer"}
+          defaultValue={notice?.draft}
           action={startChat}
           onSubmitText={onSubmitText}
-          placeholder={HOME_COPY.searchPlaceholder}
+          placeholder={linkHint ? HOME_COPY.heroLinkPlaceholder : HOME_COPY.heroPlaceholder}
+          inputId={inputId}
           inputLabel={HOME_COPY.searchInputLabel}
           submitLabel={HOME_COPY.searchSubmitLabel}
           routeProductLinks
-          recentProducts={recentProducts}
-          offerCountLabel={(count) => `${count} mağaza`}
-          recentPriceLabel={HOME_COPY.recentPriceLabel}
-          chipsTitle={HOME_COPY.searchIdeasTitle}
           beforeSearch={
-            <div className={styles.mobileIntro}>
-              <picture className={styles.heroPicture}>
-                <source
-                  media="(max-width: 639.98px)"
-                  srcSet={imageFailed ? undefined : category.imageSrc}
-                />
-                <img
-                  className={styles.heroImage}
-                  src={TRANSPARENT_PIXEL}
-                  alt=""
-                  width="900"
-                  height="1599"
-                  loading="eager"
-                  fetchPriority="high"
-                  onError={() => setImageFailed(true)}
-                />
-              </picture>
-              <span className={styles.heroOverlay} aria-hidden="true" />
-              <div className={styles.heroHeading}>
-                {beforeSearch}
-                <HomeCategoryPicker
-                  value={categoryId}
-                  onChange={(nextCategory) => {
-                    setImageFailed(false);
-                    setCategoryId(nextCategory);
-                  }}
-                />
-              </div>
+            <div className={styles.heroIntro}>
+              <h1 id="anasayfa-baslik" className={styles.heroTitle}>
+                {HOME_COPY.heroTitle}
+              </h1>
+              <p className={styles.heroTagline}>{HOME_COPY.heroTagline}</p>
             </div>
           }
-          composerFooter={
-            <>
-              {desktopSuggestions}
-              {mobileSuggestions}
-            </>
+          searchClassName={[searchClassName, styles.heroSearch].filter(Boolean).join(" ")}
+          searchContentClassName={styles.heroContent}
+          afterSearch={
+            notice ? (
+              <>
+                <div className={styles.unavailableActions}>
+                  {startChat ? (
+                    <form action={startChat}>
+                      <input type="hidden" name="q" value={notice.draft} />
+                      <Button type="submit" variant="accent">
+                        {CHAT_UNAVAILABLE_COPY.retry}
+                      </Button>
+                    </form>
+                  ) : null}
+                  <a className={styles.unavailableLink} href={homeSearchHref(notice.draft)}>
+                    {CHAT_UNAVAILABLE_COPY.classicSearch}
+                  </a>
+                </div>
+                <HeroCapabilities />
+                {afterSearch}
+              </>
+            ) : (
+              <>
+                <HeroCapabilities />
+                {afterSearch}
+              </>
+            )
           }
-          searchClassName={[searchClassName, styles.categorySearch].filter(Boolean).join(" ")}
-          afterSearch={afterSearch}
-          statusMessage={chatError}
+          statusMessage={chatError ?? (notice ? CHAT_UNAVAILABLE_MESSAGES[notice.reason] : null)}
           busyMessage={sending ? IMAGE_CHAT_COPY.sending : null}
           photoButtonId={photoButtonId}
-          showPhotoLabel
+          secondaryActions={
+            <Button
+              type="button"
+              variant="ghost"
+              aria-label={HOME_COPY.heroLinkLabel}
+              disabled={sending}
+              onClick={focusForLink}
+            >
+              <LinkIcon size={20} />
+            </Button>
+          }
+          // Kapsul kutuda eylemler yalniz ikondur; erisilebilir ad (ve ipucu) aria-label'dadir.
           photo={
             imageChat
               ? {
-                  label: staged ? IMAGE_CHAT_COPY.replaceLabel : IMAGE_CHAT_COPY.uploadLabel,
+                  label: staged ? IMAGE_CHAT_COPY.replaceLabel : HOME_COPY.heroImageLabel,
                   onFileSelected: stageFile,
                   disabled: sending,
-                  icon: responsivePhotoIcon,
+                  icon: photoIcon,
                 }
               : undefined
           }
           leadingAction={
             imageEntryAvailable && !imageChat
               ? {
-                  label: IMAGE_CHAT_COPY.uploadLabel,
+                  label: HOME_COPY.heroImageLabel,
                   onClick: submission.openLogin,
-                  icon: responsivePhotoIcon,
+                  icon: photoIcon,
                 }
               : undefined
           }
           attachment={attachment}
         />
       </div>
-      <FloatingHomeComposer
-        mainRef={mainRef}
-        mainPhotoButtonId={photoButtonId}
-        action={startChat}
-        onSubmitText={onSubmitText}
-        attachment={attachment}
-        statusMessage={chatError}
-        showAttach={imageChat || imageEntryAvailable}
-      />
     </>
   );
 }

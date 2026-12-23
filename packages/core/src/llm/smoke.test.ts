@@ -50,7 +50,7 @@ describe("acik onay ve reddetme", () => {
     [{ GEMINI_API_KEY: KEY }, "missing_opt_in"],
     [{ GEMINI_SMOKE: "true", GEMINI_API_KEY: KEY }, "missing_opt_in"],
     [{ GEMINI_SMOKE: "1" }, "missing_api_key"],
-    [{ ...OPT_IN, VERCEL_ENV: "production" }, "production_not_allowed"],
+    [{ ...OPT_IN, DEPLOY_ENV: "production" }, "production_not_allowed"],
     [{ ...OPT_IN, NODE_ENV: "production" }, "production_not_allowed"],
   ] as const)("%j -> %s, istek gonderilmez", async (env, reason) => {
     const { impl, calls } = recordingFetch(() => reply(HELMET));
@@ -68,7 +68,7 @@ describe("acik onay ve reddetme", () => {
   it("uretimde ayri onayla calisir", async () => {
     const { impl, calls } = recordingFetch(() => reply(HELMET));
     const report = await runGeminiSmoke(
-      { ...OPT_IN, VERCEL_ENV: "production", GEMINI_SMOKE_ALLOW_PRODUCTION: "1" },
+      { ...OPT_IN, DEPLOY_ENV: "production", GEMINI_SMOKE_ALLOW_PRODUCTION: "1" },
       { fetch: impl },
     );
     expect(report.result).toBe("pass");

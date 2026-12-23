@@ -1,4 +1,5 @@
 import {
+  displayTitleMap,
   type ForeignPrice,
   formatMinorWithCurrency,
   isAliExpressImageVariantsEnabled,
@@ -11,6 +12,7 @@ import {
   VisuallyHidden,
 } from "@arilla/ui";
 import type { ReactNode } from "react";
+import { FX_NOT_STORE_PRICE, FxCredit, fxRateNote } from "../fx-display.tsx";
 import styles from "./search.module.css";
 
 /** docs/copy.md `search.offer_count`. */
@@ -18,34 +20,33 @@ export function offerCountLabel(count: number): string {
   return `${count} mağaza`;
 }
 
-/** docs/copy.md `offers.approx`, `offers.source_international`, `offers.rate_note`, `offers.no_rate`, `offers.shipping_unknown`. */
+/** docs/copy.md `offers.source_international`, `offers.rate_note`, `offers.no_rate`, `offers.shipping_unknown`. */
 const FOREIGN_CARD_COPY = {
-  approx: (tl: string) => `≈ ${tl}`,
   source: "Yurt dışı",
-  rateNote: (date: string) => `TCMB kuru, ${date}`,
   noRate: "TL karşılığı için güncel kur yok",
   shippingUnknown: "Kargo ve vergi belirsiz",
 } as const;
 
-function trDate(iso: string): string {
-  const [y, m, d] = iso.split("-");
-  return `${d}.${m}.${y}`;
-}
-
 /**
  * Kartin fiyat/mağaza satiri. Karar 0129: secilen teklif yurt disiysa yaklasik TL
  * `minPrice`'a VERILMEZ (kesin fiyat gibi gorunmesin; `/teklifler` ile ayni desen):
- * "≈ 1.234 TL · 30,00 USD", "Yurt dışı" rozeti, kur tarihi ve kargo/vergi belirsizligi.
+ * "1.234 TL · 30,00 USD", "Yurt dışı" rozeti, kur tarihi ve kargo/vergi belirsizligi.
  */
-export function cardPriceProps(item: {
-  minPrice: number | null;
-  priceFromVariants?: boolean;
-  /** Verilmezse (alternatif seridi) TRY kartta magaza sayisi satiri cizilmez. */
-  offerCount?: number;
-  foreignPrice?: ForeignPrice;
-  /** Karar 0131: secilen teklifin magazasi (kaynak magaza). */
-  merchantName?: string | null;
-}): Pick<
+export function cardPriceProps(
+  item: {
+    minPrice: number | null;
+    priceFromVariants?: boolean;
+    /** Verilmezse (alternatif seridi) TRY kartta magaza sayisi satiri cizilmez. */
+    offerCount?: number;
+    foreignPrice?: ForeignPrice;
+    /** Karar 0131: secilen teklifin magazasi (kaynak magaza). */
+    merchantName?: string | null;
+  },
+  options: {
+    /** Sohbet: yurt dışı kartta yalnızca mağaza adı ("AliExpress"); "Yurt dışı" öneki yok. */
+    merchantOnlySource?: boolean;
+  } = {},
+): Pick<
   ProductCardProps,
   "minPrice" | "priceFrom" | "priceLabel" | "sourceLabel" | "offerCount" | "offerCountLabel"
 > {
@@ -53,7 +54,9 @@ export function cardPriceProps(item: {
   const fxDate = foreign?.fxDate ?? null;
   const merchant = item.merchantName?.trim() || null;
   const foreignSource = merchant
-    ? `${FOREIGN_CARD_COPY.source} · ${merchant}`
+    ? options.merchantOnlySource
+      ? merchant
+      : `${FOREIGN_CARD_COPY.source} · ${merchant}`
     : FOREIGN_CARD_COPY.source;
   // Karar 0132: kur yoksa yaklaşık TL yok; tutar yalnızca kendi para birimiyle.
   if (foreign && (fxDate === null || item.minPrice === null)) {
@@ -80,10 +83,11 @@ export function cardPriceProps(item: {
     };
   }
   const original = formatMinorWithCurrency(foreign.originalMinor, foreign.currency);
-  const meta = `${FOREIGN_CARD_COPY.rateNote(trDate(fxDate))} · ${FOREIGN_CARD_COPY.shippingUnknown}`;
+  const rateNote = fxRateNote({ source: foreign.fxSource, date: fxDate, at: foreign.fxAt });
+  const meta = `${rateNote} · ${FOREIGN_CARD_COPY.shippingUnknown}`;
   return {
     minPrice: null,
-    priceLabel: `${FOREIGN_CARD_COPY.approx(formatTRY(item.minPrice))} · ${original}`,
+    priceLabel: `${formatTRY(item.minPrice)} · ${original}`,
     sourceLabel: foreignSource,
     offerCount: item.offerCount ?? 0,
     offerCountLabel: () => meta,
@@ -136,24 +140,35 @@ export function ResultGrid({
 }) {
   // Karar 0167: bayrak istek başına sunucuda okunur (varsayılan kapalı).
   const aliexpressVariants = isAliExpressImageVariantsEnabled();
+  const titles = displayTitleMap(items);
+  const showFxCredit = items.some((item) => item.foreignPrice?.fxSource === "exchangerate_dev");
   return (
-    // biome-ignore lint/a11y/noRedundantRoles: list-style: none WebKit/VoiceOver'da liste rolünü düşürür.
-    <ul className={styles.grid} role="list" aria-labelledby={labelledBy}>
-      {items.map((item, index) => (
-        <li key={item.productId} className={styles.gridItem}>
-          <ProductCard
-            href={`/urun/${item.slug}`}
-            title={item.title}
-            brand={item.brandName ?? null}
-            imageUrl={item.primaryImageUrl}
-            imageLoading={index < EAGER_IMAGE_COUNT ? "eager" : "lazy"}
-            aliexpressVariants={aliexpressVariants}
-            {...cardPriceProps(item)}
-          />
-        </li>
-      ))}
-      {extra}
-    </ul>
+    <>
+      {/* biome-ignore lint/a11y/noRedundantRoles: list-style: none WebKit/VoiceOver'da liste rolünü düşürür. */}
+      <ul className={styles.grid} role="list" aria-labelledby={labelledBy}>
+        {items.map((item, index) => (
+          <li key={item.productId} className={styles.gridItem}>
+            <ProductCard
+              href={`/urun/${item.slug}`}
+              title={item.title}
+              displayTitle={titles.get(item.productId)}
+              quiet
+              brand={item.brandName ?? null}
+              imageUrl={item.primaryImageUrl}
+              imageLoading={index < EAGER_IMAGE_COUNT ? "eager" : "lazy"}
+              aliexpressVariants={aliexpressVariants}
+              {...cardPriceProps(item)}
+            />
+          </li>
+        ))}
+        {extra}
+      </ul>
+      {showFxCredit ? (
+        <p className={styles.fxCredit}>
+          {FX_NOT_STORE_PRICE} <FxCredit />
+        </p>
+      ) : null}
+    </>
   );
 }
 

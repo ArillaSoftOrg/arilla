@@ -1,0 +1,123 @@
+# trendyol_attribute_map - Trendyol ozellik anahtari -> kanonik ozellik (karar 0293). map_version=1
+# scope: Trendyol kategori yolu oneki ("Elektronik > Telefon"); BOS = her kategori. Ayni anahtar kimligi kategoriye gore
+# farkli anlam tasiyabilir (Kapasite: L / GB / TB): en uzun eslesen kapsam kazanir, hic biri eslesmezse yazilmaz.
+# state: onayli (yazilir) | oneri (yalniz raporlanir, INSAN ONAYI GEREKIR) | inceleme (karar yok, canonical_key BOS).
+# Ayni kanonik anahtara giden birden cok kaynak satirinda DOSYA SIRASI onceliktir; celisen deger raporlanir.
+key_id	key_name	scope	canonical_key	state	note
+348	Renk		color	onayli	
+1192	Menşei		origin_country	onayli	ISO ulke kodu
+290	Garanti Tipi		warranty_type	onayli	
+433	Garanti Süresi		warranty_months	onayli	Yıl -> ay
+14	Materyal	Aksesuar > Çanta	material	onayli	Govde materyali
+14	Materyal	Ayakkabı	material	onayli	Govde materyali
+14	Materyal	Elektronik > Elektrikli Ev Aletleri	material	onayli	Govde materyali (Çelik/Plastik)
+14	Materyal	Ev & Mobilya	material	onayli	Govde materyali (Ahşap/Suntalam)
+14	Materyal	Giyim	material	oneri	"%100 Pamuk" gibi KARISIM metni; Materyal Bileşeni (987) ile ortusur, anlami belirsiz
+987	Materyal Bileşeni		material_composition	onayli	
+1108	Sezon		season	onayli	
+33	Desen		pattern	onayli	
+179	Kalıp		fit	onayli	
+880	Siluet		silhouette	onayli	Kalıp (fit) ile karistirilmaz: ayri kanonik anahtar
+200	Kumaş Tipi		fabric_type	onayli	
+117	Dokuma Tipi		weave_type	onayli	
+12	Kol Tipi		sleeve_type	onayli	
+22	Yaka Tipi		collar_type	onayli	
+101	Cep		pockets	onayli	
+20	Tema / Stil		style	onayli	
+250	Stil		style	onayli	
+259	Tasarım		style	oneri	Stil ile ayni kavram mi
+881	Ortam		occasion	onayli	
+4	Cilt Tipi		skin_type	onayli	
+59	Saç Tipi		hair_type	onayli	
+1110	Koku Türü		scent_family	onayli	
+40	Form		product_form	onayli	
+1281	Refill		refill	onayli	
+43	Hacim		volume_ml	onayli	Birim korumasi: yalniz ml/L
+184	Kapasite	Aksesuar > Çanta	capacity_l	onayli	Çanta hacmi (L)
+184	Kapasite	Elektronik > Beyaz Eşya & İklimlendirme	capacity_l	onayli	Litre
+184	Kapasite	Elektronik > Bilgisayar Grubu		inceleme	GB/TB: RAM mi depolama mi belli degil
+266	Toplam Hacim		capacity_l	onayli	Buzdolabi litre araligi
+950	Pişirme Kapasitesi	Elektronik > Elektrikli Ev Aletleri	cooking_capacity_l	onayli	Fritoz pisirme hacmi; toplam hacim/hazne/su kapasitesi ile karistirilmaz
+382	Hazne Kapasitesi			inceleme	"1500+ L" birimi supheli
+373	Su Kapasitesi			inceleme	Su haznesi; ayri anahtar gerekebilir
+103	Cihaz Ağırlığı		weight_kg	onayli	
+146	Genişlik		width_cm	onayli	
+286	Yükseklik		height_cm	onayli	
+115	Derinlik		depth_cm	onayli	
+1263	Paket Genişlik		package_width_cm	onayli	
+1264	Paket Yükseklik		package_height_cm	onayli	
+1262	Paket Derinlik		package_depth_cm	onayli	
+9	Güç (Watt)		power_w	onayli	Aralik kovasi
+60	Güç		power_w	onayli	Aralik kovasi
+228	Power Supply		psu_w	onayli	
+1150	Ekran Kartı Gücü		gpu_power_w	onayli	
+1141	Voltaj		voltage_v	onayli	
+1142	Frekans		frequency_hz	onayli	
+153	Ses Seviyesi		noise_db	onayli	
+206	Maksimum Sıkma Devri		spin_rpm	onayli	
+332	Şarjlı Kullanım Süresi		runtime_min	onayli	
+726	Kablo Uzunluğu		cable_length_m	onayli	
+944	Motor Teknolojisi		motor_type	onayli	
+934	Hepa Filtre		hepa_filter_class	onayli	
+23	Ekran Boyutu		screen_size_inch	onayli	
+670	Ekran Boyut Aralığı		screen_size_inch	onayli	Telefon aralik kovasi
+698	Ekran Yenileme Hızı		refresh_rate_hz	onayli	
+110	Çözünürlük		resolution	onayli	GENISLIKxYUKSEKLIK
+315	Çözünürlük Standartı		resolution_standard	onayli	
+30	Ekran Çözünürlüğü		resolution_standard	onayli	
+330	Panel Tipi		panel_type	onayli	
+671	Ekran Cinsi		panel_type	onayli	
+29	Görüntü Teknolojisi		display_technology	onayli	
+210	Dokunmatik Ekran		touchscreen	onayli	
+28	İşletim Sistemi		os	onayli	
+168	İşlemci Tipi		cpu_family	onayli	
+426	İşlemci Modeli		cpu_model	onayli	
+318	İşlemci Çekirdek Sayısı		cpu_cores	onayli	"12+" alt sinir
+320	İşlemci Nesli		cpu_generation	onayli	
+169	Temel İşlemci Hızı (GHz)		cpu_base_ghz	onayli	
+859	Maksimum İşlemci Hızı (GHz)		cpu_max_ghz	onayli	
+232	Ram (Sistem Belleği)		ram_gb	onayli	
+523	RAM Kapasitesi		ram_gb	onayli	Telefon
+310	Arttırılabilir Azami Bellek		ram_max_gb	onayli	
+311	Ram (Sistem Belleği) Tipi		ram_type	onayli	
+249	SSD Kapasitesi		storage_gb	onayli	TB -> GB (1 TB = 1000 GB)
+24	Dahili Hafıza		storage_gb	onayli	Telefon
+301	Ekran Kartı		gpu	onayli	
+132	Ekran Kartı Tipi		gpu_type	onayli	
+131	Ekran Kartı Hafızası		gpu_memory_gb	onayli	"Paylaşımlı" sayi degil
+306	Ekran Kartı Bellek Tipi		gpu_memory_type	onayli	
+354	Klavye		keyboard	onayli	
+83	Bağlantılar		connectivity	onayli	
+226	Pil Gücü (mAh)		battery_mah	onayli	
+686	Batarya Kapasitesi Aralığı		battery_mah	onayli	Aralik kovasi
+689	Şarj Hızı		charge_power_w	onayli	Aralik kovasi
+688	Şarj Girişi		charge_port	onayli	
+685	Kulaklık Girişi		headphone_port	onayli	
+691	Mobil Bağlantı Hızı		mobile_network	onayli	
+524	Kablosuz Şarj		wireless_charging	onayli	
+693	NFC		nfc	onayli	
+695	Parmak İzi Okuyucu		fingerprint	onayli	
+525	Yüz Tanıma		face_unlock	onayli	
+526	Çift Hat		dual_sim	onayli	
+697	Suya/Toza Dayanıklılık		water_dust_resistant	onayli	
+684	Arttırılabilir Hafıza (Hafıza Kartı Desteği)		expandable_storage	onayli	
+25	Kamera Çözünürlüğü		camera_main_mp	onayli	"20 MP ve üstü" alt sinir
+700	Ana Kamera Çözünürlük Aralığı		camera_main_mp	onayli	Aralik kovasi
+26	Ön Kamera Çözünürlüğü		camera_front_mp	onayli	
+678	Ön Kamera Çözünürlük Aralığı		camera_front_mp	onayli	Aralik kovasi
+672	Arka Kamera Sayısı		camera_main_count	onayli	
+677	Ön Kamera Sayısı		camera_front_count	onayli	
+676	Ana Kamera Flaş		camera_main_flash	onayli	
+680	Ön Kamera Flaş		camera_front_flash	onayli	
+49	Özellik			inceleme	Anlami kategoriye gore degisir (Şarjlı/Hava/Otomatik)
+34	Tip			inceleme	Çift Kapılı / EDP / Tüp: kategoriye ozgu
+48	Boy			inceleme	Beden mi uzunluk mu belli degil
+91	Boyut			inceleme	
+92	Boyut/Ebat			inceleme	
+32	Model			inceleme	
+342	Ürün Tipi			inceleme	
+124	Ek Özellik			inceleme	
+710	Koleksiyon			inceleme	Pazarlama etiketi
+870	Persona			inceleme	Pazarlama etiketi
+42	Kullanım Amacı			inceleme	
+51	Kullanma Amacı			inceleme	

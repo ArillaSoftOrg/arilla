@@ -12,6 +12,7 @@ import { apiUsage, type Database, semanticShadowEvent } from "@arilla/db";
 import { and, count, eq, gte, sql } from "drizzle-orm";
 import { queryContentIneligibility } from "../interpretation-eligibility.ts";
 import { normalizeQueryText } from "../normalize.ts";
+import { accessoryGuardFor } from "../rules/guard.ts";
 import { foldForMatch } from "../text-match.ts";
 import type { QueryFilters } from "../types.ts";
 import { looksLikeAccessory, queryWantsAccessory } from "./accessory-guard.ts";
@@ -213,8 +214,11 @@ export function fuseForQuery<T extends ShadowTextItem>(
   queryText: string,
   textSimilarity: ReadonlyMap<number, number>,
 ) {
-  const guard = !queryWantsAccessory(queryText);
-  const usable = guard ? candidates.filter((c) => !looksLikeAccessory(c.title)) : [...candidates];
+  // Karar 0225: `SEARCH_RULES_MODE=on` iken kural seti; degilse 0170 korumasi (davranis ayni).
+  const rules = accessoryGuardFor(queryText);
+  const guard = rules.mode === "on" ? rules.guard : !queryWantsAccessory(queryText);
+  const isAccessory = rules.mode === "on" ? rules.isAccessoryTitle : looksLikeAccessory;
+  const usable = guard ? candidates.filter((c) => !isAccessory(c.title)) : [...candidates];
   const textIds = new Set(textItems.map((item) => item.productId));
   const passed = gateSemantic(usable, textIds, DEFAULT_SEMANTIC_GATE);
   const typePattern = requiredTypePattern(queryText);
@@ -222,7 +226,7 @@ export function fuseForQuery<T extends ShadowTextItem>(
   const fused = fuseResults<ShadowTextItem>([...textItems], usable, {
     gate: DEFAULT_SEMANTIC_GATE,
     textSimilarity,
-    ...(guard ? { isAccessory: (item: ShadowTextItem) => looksLikeAccessory(item.title) } : {}),
+    ...(guard ? { isAccessory: (item: ShadowTextItem) => isAccessory(item.title) } : {}),
     ...(typeRegex
       ? { isTypeMismatch: (item: ShadowTextItem) => !typeRegex.test(foldForMatch(item.title)) }
       : {}),

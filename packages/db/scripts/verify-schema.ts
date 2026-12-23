@@ -42,6 +42,8 @@ const APPEND_ONLY = {
   match_decision_log: "basis",
   /** 0067 (karar 0113): kur ve dogrulama sonucu eklenir, degistirilmez. */
   fx_rate: "bulletin",
+  /** 0137 (karar 0255): canli kur eklenir, degistirilmez. */
+  fx_rate_live: "market_session",
   price_verification: "provider",
 } as const;
 /** 0036: UPDATE engelli, DELETE izinli (saklama suresi ve riza geri alma). */
@@ -176,6 +178,97 @@ await withClient(requireEnv("DATABASE_URL"), async (client) => {
       statement: "DELETE FROM query_interpretation WHERE false",
       allowed: true,
       why: "90 gunluk saklama",
+    },
+    {
+      statement: "DELETE FROM trend_term WHERE false",
+      allowed: false,
+      why: "terim silinmez, gizlenir (0149)",
+    },
+    {
+      statement: "UPDATE trend_term SET slug = slug WHERE false",
+      allowed: false,
+      why: "slug degismez (0149)",
+    },
+    {
+      statement: "UPDATE trend_term SET kind = kind WHERE false",
+      allowed: false,
+      why: "kind degismez (0149)",
+    },
+    {
+      statement: "UPDATE trend_term SET label = label WHERE false",
+      allowed: true,
+      why: "etiket duzenlenir (0149)",
+    },
+    {
+      statement: "UPDATE trend_term SET sort_order = sort_order WHERE false",
+      allowed: true,
+      why: "terim siralanir (0149)",
+    },
+    {
+      statement: "UPDATE trend_term SET is_visible = is_visible WHERE false",
+      allowed: true,
+      why: "terim gizlenir (0149)",
+    },
+    {
+      statement: "UPDATE trend_term SET dedupe_rank = dedupe_rank WHERE false",
+      allowed: true,
+      why: "tema tekilleştirme önceliği düzenlenir (0152)",
+    },
+    {
+      statement: "UPDATE trend_term SET description = description WHERE false",
+      allowed: true,
+      why: "tema açıklaması düzenlenir (0154)",
+    },
+    {
+      statement:
+        "UPDATE trend SET hero_media_key = hero_media_key, hero_media_width = hero_media_width, hero_focal_x = hero_focal_x, hero_focal_y = hero_focal_y, hero_source_kind = hero_source_kind, hero_source_note = hero_source_note, hero_license_ref = hero_license_ref, hero_ai_provider = hero_ai_provider, hero_ai_model = hero_ai_model WHERE false",
+      allowed: true,
+      why: "kapak yükleme, odak noktası ve kaynak/hak kaydı yazılır (0156)",
+    },
+    {
+      statement: "UPDATE trend_term_link SET trend_id = trend_id WHERE false",
+      allowed: false,
+      why: "iliski tasinmaz, silinip eklenir (0149)",
+    },
+    {
+      statement: "UPDATE trend_term_link SET term_id = term_id WHERE false",
+      allowed: false,
+      why: "iliski tasinmaz, silinip eklenir (0149)",
+    },
+    {
+      statement: "UPDATE trend_term_link SET kind = kind WHERE false",
+      allowed: false,
+      why: "kind terimle tutarli kalir (0149)",
+    },
+    {
+      statement: "UPDATE trend_term_link SET role = role WHERE false",
+      allowed: true,
+      why: "rol degisir (0149)",
+    },
+    {
+      statement: "DELETE FROM trend_term_link WHERE false",
+      allowed: true,
+      why: "editor iliskiyi kaldirir (0149)",
+    },
+    {
+      statement: "UPDATE trend_term_ownership SET trend_id = trend_id WHERE false",
+      allowed: false,
+      why: "sahiplik kalici (0149)",
+    },
+    {
+      statement: "DELETE FROM trend_term_ownership WHERE false",
+      allowed: false,
+      why: "sahiplik kalici (0149)",
+    },
+    {
+      statement: "SELECT trend_term_sync_legacy(-1, 'legacy_sync')",
+      allowed: false,
+      why: "senkronizasyon yalniz tetikleyiciyle (0150)",
+    },
+    {
+      statement: "SELECT trend_term_sync_trigger()",
+      allowed: false,
+      why: "DEFINER tetikleyici dogrudan cagrilamaz (0150, ADR 0021 kalibi)",
     },
   ];
   for (const { statement, allowed, why } of leastPrivilege) {

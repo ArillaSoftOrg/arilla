@@ -1,4 +1,4 @@
-import type { IntentChip, SearchIntent } from "@arilla/core";
+import type { SearchIntent } from "@arilla/core";
 import { DEMO_PRODUCTS } from "../../data/demo/products.ts";
 import type {
   ChatToolAccount,
@@ -63,13 +63,6 @@ export function demoIntent(budget: boolean): SearchIntent {
     sort: null,
   };
 }
-export function demoChips(budget: boolean): IntentChip[] {
-  return [
-    { key: "query", label: "spor ayakkabı" },
-    ...(budget ? [{ key: "price", label: "En fazla 5.000 TL" }] : []),
-  ];
-}
-
 /** Uzak eylem, model, çerez, depolama veya veritabanı bağlantısı içermez. Her gösterim bağımsızdır. */
 export function createDemoBackend(): ChatToolBackend {
   const account: ChatToolAccount = { savedProductIds: [], alarms: [] };

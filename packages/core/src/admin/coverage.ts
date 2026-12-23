@@ -73,6 +73,9 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
       "ingest_error",
       "search_outbox",
       "feed_source_offer",
+      // Karar 0227: dogrulanamayan fiyatin gece on hesaplamasi (Python `feeds unverified-refresh`).
+      "offer_price_unverified",
+      "product_price_unverified",
     ],
     status: "visible",
     // Karar 0113: kaynaklar, son aktarim, sayilar, hata kayitlari ve fiyat dogrulama durumu.
@@ -88,7 +91,7 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
   {
     id: "price_verification",
     label: "Fiyat dogrulama ve doviz kuru",
-    tables: ["price_verification", "price_verification_request", "fx_rate"],
+    tables: ["price_verification", "price_verification_request", "fx_rate", "fx_rate_live"],
     status: "visible",
     adminPaths: ["/yonetim/ingest/beslemeler"],
     gaps: [],
@@ -99,9 +102,11 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
     tables: [
       "collection_source",
       "collection_run",
+      "collection_template",
       "collection_unit",
       "collection_usage_day",
       "catalog_intake_record",
+      "source_product_snapshot",
       "catalog_discovery",
     ],
     status: "visible",
@@ -142,6 +147,25 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
       "external_category_map",
       // Karar 0154: dinamik siniflandirma kapsam anahtari; bos gelir, yonetim sayfasi yok (CLI).
       "classifier_scope",
+      // Karar 0231: magaza basina yayin kotasi (`/yonetim/katalog/yayin`).
+      "catalog_publish_setting",
+      // Plan F2 (0129): kategori facet profili; gece isi yazar, netlestirme okur; panel yok (CLI).
+      "category_facet_profile",
+      // Karar 0236 (0130): bas isim aday havuzu; gece isi yazar, arama okur (bayrakla); panel yok.
+      "search_head_pool_key",
+      "search_head_pool",
+      // Karar 0261: cevrimdisi baslik turu denetimi; toplu is yazar, arama okur (bayrakla); panel yok (CLI).
+      "product_title_type",
+      // Karar 0293: kaynaktan bagimsiz kategori farkindalikli urun ozelligi; toplu is yazar, panel yok (CLI).
+      "attribute_definition",
+      "product_attribute",
+      // Karar 0296: marka kimligi (magaza marka kimligi -> kanonik marka, takma ad); CLI yazar, panel yok.
+      "source_brand",
+      "brand_alias",
+      // Karar 0297: kaynak urun kimligi (model, konfigurasyon, varyant, GTIN, belirsizlik); CLI yazar, panel yok.
+      "source_product_identity",
+      // Karar 0301: kaynak urun aciklamasi normalize gorunumu; CLI yazar, panel yok.
+      "source_product_description",
     ],
     status: "visible",
     adminPaths: [
@@ -149,6 +173,7 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
       "/yonetim/katalog/teklifler",
       "/yonetim/katalog/kalite",
       "/yonetim/katalog/siniflandirma",
+      "/yonetim/katalog/yayin",
     ],
     // Karar 0085: tazelik, stok ve liste fiyatı şişirme sayısı kalite sayfasında.
     gaps: [
@@ -223,6 +248,24 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
     privacy: "search_query_day kimliksizdir; kişisel veri içeren sorgu hiç yazılmaz (0052).",
   },
   {
+    id: "search_rules",
+    label: "Negatif eşleşme kural seti (karar 0225)",
+    tables: [
+      "search_rule_type",
+      "search_rule_class",
+      "search_rule_surface",
+      "search_negative_rule",
+      "search_rule_set",
+      "search_rule_candidate",
+      "product_search_role",
+      "search_rule_day",
+    ],
+    status: "visible",
+    adminPaths: ["/yonetim/sozluk/kurallar"],
+    gaps: [{ signal: "product_search_role istek yolunda kullanımı", status: "data_no_ui" }],
+    privacy: "search_rule_day yalnız sayaçtır; sorgu metni ve kullanıcı yazılmaz.",
+  },
+  {
     id: "search_interpretation",
     label: "Gemini sorgu yorumu (toplu + anlık)",
     tables: ["query_interpretation"],
@@ -267,22 +310,49 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
   {
     id: "chat",
     label: "Konuşmalı keşif (sohbet)",
-    tables: ["conversation", "chat_message", "chat_attachment"],
+    tables: [
+      "conversation",
+      "chat_message",
+      "chat_attachment",
+      "chat_turn",
+      "chat_turn_event",
+      "chat_turn_result",
+      "chat_turn_metric",
+      "conversation_share",
+      "research_run",
+      "research_event",
+      "research_spend",
+    ],
     status: "visible",
     adminPaths: ["/yonetim/ai"],
     gaps: [
-      { signal: "Tur sonucu (yanıt, netleştirme, sağlayıcı hatası)", status: "unmeasured" },
+      {
+        // Karar 0244: gecikme, cagri ve token `/yonetim/ai` kartinda; icerik bilerek gosterilmez.
+        signal: "Tur olay günlüğü ve snapshot içeriği (0233; panelde yalnızca sayısal metrikler)",
+        status: "data_no_ui",
+      },
       { signal: "Sohbet ve anlık yorum kota reddi (Redis, kalıcı değil)", status: "unmeasured" },
+      {
+        // Karar 0273: maliyet api_usage uzerinden gorunur; kosu icerigi bilerek gosterilmez.
+        signal: "Araştırma koşusu durumu, süresi ve günlük harcama (0273)",
+        status: "data_no_ui",
+      },
     ],
     privacy: "Sohbet metni ve ekleri yalnızca sahibine görünür (0074, 0078, 0079 m.10).",
   },
   {
     id: "chat_feedback",
     label: "Sohbet yanıt oyu, neden ve yorum",
-    tables: ["chat_result_feedback"],
+    tables: ["chat_result_feedback", "chat_explanation_feedback"],
     status: "visible",
     adminPaths: ["/yonetim/ai-geri-bildirim"],
-    gaps: [],
+    // Karar 0202: degerlendirme oyu (0116) toplanir, yonetim kartı henuz yok.
+    gaps: [
+      {
+        signal: "Degerlendirme metnine verilen oylar ve nedenleri (chat_explanation_feedback)",
+        status: "data_no_ui",
+      },
+    ],
     privacy:
       "Sohbet metni gösterilmez; her liste/ayrıntı görüntülemesi denetime yazılır, yorum 90 gün (0079).",
   },
@@ -341,7 +411,7 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
   {
     id: "user_activity",
     label: "Kullanıcı aktivitesi ve gezinme",
-    tables: ["user_activity_event", "user_activity_summary", "product_view"],
+    tables: ["user_activity_event", "user_activity_summary", "product_view", "library_item"],
     status: "visible",
     adminPaths: ["/yonetim/kullanicilar", "/yonetim/yolculuk"],
     gaps: [{ signal: "Anonim ziyaret ve kimliksiz huni", status: "unmeasured" }],
@@ -435,9 +505,9 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
   {
     id: "trends",
     label: "Trend koleksiyonları",
-    tables: ["trend", "trend_product"],
+    tables: ["trend", "trend_product", "trend_term", "trend_term_link", "trend_term_ownership"],
     status: "visible",
-    adminPaths: ["/yonetim/trendler"],
+    adminPaths: ["/yonetim/trendler", "/yonetim/trendler/terimler", "/yonetim/trendler/denetim"],
     // Karar 0086: durum, öne çıkarma, sıra yönetimde; ürün bağları curate işinde kalır.
     gaps: [{ signal: "Yayın penceresi ve kapak görseli düzenleme", status: "data_no_ui" }],
   },
@@ -488,6 +558,21 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
       "Yalnızca saat başına tıklama sayacı; IP, User-Agent, oturum, çerez ve yönlendiren adres yazılmaz (karar 0115).",
   },
   {
+    id: "email_settings",
+    label: "E-posta ayarları",
+    tables: ["email_setting"],
+    status: "visible",
+    adminPaths: ["/yonetim/eposta"],
+    gaps: [
+      {
+        signal: "Gönderilen e-postaların teslim durumu (sağlayıcı geri bildirimi)",
+        status: "external",
+      },
+    ],
+    privacy:
+      "Yalnızca dört açık/kapalı anahtar. Ekibe bildirim kişisel veri, gönderen e-postası ya da mesaj metni taşımaz (karar 0222).",
+  },
+  {
     id: "audit",
     label: "Denetim kaydı",
     tables: ["admin_audit_event"],
@@ -511,7 +596,7 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
     status: "external",
     adminPaths: [],
     gaps: [],
-    note: "Supabase/R2 panoları ve Search Console API'si; panelde yalnızca kendi SEO tanımız var.",
+    note: "R2 paneli ve Search Console API'si; panelde yalnızca kendi SEO tanımız var.",
   },
   {
     id: "web_traffic",
@@ -603,6 +688,8 @@ export const AI_OPERATIONS: Readonly<Record<string, AiOperationCoverage>> = {
     pricing: "embedding_env",
   },
   chat_turn: { label: "Sohbet turu (Gemini)", writer: "core", pricing: "llm_rule" },
+  // Karar 0234: snapshot uzerinde kanitli analiz (turun ikinci cagrisi).
+  chat_analysis: { label: "Sohbet analizi (Gemini)", writer: "core", pricing: "llm_rule" },
   query_interpretation: {
     label: "Sorgu yorumu, toplu (Gemini)",
     writer: "core",
@@ -611,6 +698,12 @@ export const AI_OPERATIONS: Readonly<Record<string, AiOperationCoverage>> = {
   query_interpretation_realtime: {
     label: "Sorgu yorumu, anlık (Gemini)",
     writer: "core",
+    pricing: "llm_rule",
+  },
+  // Karar 0261: cevrimdisi baslik turu denetimi (Gemini, toplu is); kur `TITLE_AUDIT_TRY_PER_USD`, yoksa 0.
+  title_audit: {
+    label: "Başlık türü denetimi, toplu (Gemini)",
+    writer: "python",
     pricing: "llm_rule",
   },
   // Karar 0102: token ve grounding sorgusu AYRI satır; kur yoksa "fiyatlanmamış".
@@ -689,12 +782,16 @@ export const CAPABILITY_COVERAGE: Readonly<Record<Capability, CapabilityCoverage
   // Karar 0115: yalnızca sayaç; kişi tanımlayıcısı yok.
   "links.read": { class: "analyze", sensitive: false },
   "links.manage": { class: "manage", sensitive: false },
+  // Karar 0222: giden e-postayı açıp kapatır; anahtar değerleri dışında veri yok.
+  "email.manage": { class: "manage", sensitive: false },
 };
 
 /** Her denetim hedefi bir alt sisteme bağlıdır (`Record` eksik hedefi derlemede yakalar). */
 export const AUDIT_TARGET_SUBSYSTEM: Readonly<Record<AdminTargetType, string>> = {
   match_candidate: "matching",
   lexicon: "search_text",
+  search_rule: "search_rules",
+  search_rule_set: "search_rules",
   merchant: "merchants_ingest",
   app_user: "accounts",
   marketing_campaign: "marketing",
@@ -702,12 +799,15 @@ export const AUDIT_TARGET_SUBSYSTEM: Readonly<Record<AdminTargetType, string>> =
   feedback: "inbox",
   chat_feedback: "chat_feedback",
   trend: "trends",
+  trend_term: "trends",
   early_access_counter: "early_access",
   collection_run: "merchants_ingest",
+  collection_template: "merchants_ingest",
   capability: "audit",
   data_build: "data_intelligence",
   data_export: "data_intelligence",
   tracking_link: "tracking_links",
+  email_settings: "email_settings",
 };
 
 /** Kayıtta geçen bütün tablolar (test: `docs/schema.sql` ile birebir). */

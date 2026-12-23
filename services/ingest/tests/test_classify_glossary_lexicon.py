@@ -9,11 +9,17 @@ import pytest
 
 from classify.glossary_lexicon import (
     GROUP_PREFIX,
+    PHRASE_PREFIX,
+    PHRASES,
     GlossaryEntry,
+    PhraseEntry,
     SynonymRow,
     inflected_family,
     plan,
+    plan_phrases,
+    plurals,
     read_glossary,
+    read_phrases,
     read_manifest,
     write_manifest,
 )
@@ -124,3 +130,59 @@ def test_dry_run_against_local_database_writes_nothing() -> None:
     assert before == after
     assert report.inserted == []
     assert all(r.normalized for r in report.rows)
+
+
+def test_phrase_plurals_cover_both_harmony_forms() -> None:
+    assert plurals("takvim") == ["takvimlar", "takvimler"]
+
+
+def test_phrase_bridge_builds_one_group_per_turkish_phrase() -> None:
+    result = plan_phrases([PhraseEntry("sac duzlestirici", ("hair straightener", "flat iron"))], {})
+    group = f"{PHRASE_PREFIX}sac_duzlestirici"
+    assert surfaces(result.rows, group) == {
+        "sac duzlestirici",
+        "sac duzlestiricilar",
+        "sac duzlestiriciler",
+        "hair straightener",
+        "flat iron",
+    }
+
+
+def test_phrase_bridge_drops_english_shared_by_two_turkish_entries() -> None:
+    result = plan_phrases(
+        [PhraseEntry("terazi", ("scale",)), PhraseEntry("olcek", ("scale", "gauge"))], {}
+    )
+    assert not any(r.surface == "scale" for r in result.rows)
+    assert result.stats["no_english_left"] == 1  # terazi has nothing left
+    assert "gauge" in surfaces(result.rows, f"{PHRASE_PREFIX}olcek")
+
+
+def test_phrase_bridge_never_steals_english_from_another_group() -> None:
+    existing = {"kilif": "kilif", "case": "kilif"}
+    result = plan_phrases([PhraseEntry("kutu", ("case", "box"))], existing)
+    assert not any(r.surface == "case" for r in result.rows)
+    assert {"box", "kutu"} <= surfaces(result.rows, f"{PHRASE_PREFIX}kutu")
+
+
+def test_phrase_bridge_joins_existing_group_through_turkish_anchor_only() -> None:
+    existing = {"kolye": "kolye", "necklace": "kolye"}
+    result = plan_phrases([PhraseEntry("kolye", ("necklace", "pendant"))], existing)
+    assert surfaces(result.rows, "kolye") >= {"pendant", "kolyeler", "kolyelar"}
+    assert not any(r.surface in {"kolye", "necklace"} for r in result.rows)
+
+
+def test_phrase_bridge_is_idempotent() -> None:
+    entries = [PhraseEntry("takvim", ("calendar",))]
+    first = plan_phrases(entries, {})
+    existing = {key_: r.normalized for r in first.rows for key_ in [r.surface]}
+    assert plan_phrases(entries, existing).rows == []
+
+
+def test_shipped_phrase_file_is_well_formed() -> None:
+    entries = read_phrases(PHRASES)
+    assert len(entries) > 1000
+    assert len({e.turkish for e in entries}) == len(entries)
+    for e in entries:
+        assert e.turkish == e.turkish.lower() and e.turkish.isascii()
+        assert 1 <= len(e.english) <= 3
+        assert all(p.isascii() and p == p.lower() for p in e.english)

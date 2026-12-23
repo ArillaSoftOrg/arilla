@@ -17,7 +17,8 @@
  *   asilir; bu bir tekrar sinyalidir, farkli kisi sayisinin kaniti degildir;
  * - yalnizca normalize sorgu (normalize edilmemis metin reddedilir);
  * - `isRecordableQuery`: e-posta, URL, telefon, adres, 7+ haneli rakam;
- * - ek olarak: toplam 9+ rakam (bosluklu kimlik/IBAN), harf+rakam karisik
+ * - ek olarak: harfsiz parcalarda toplam 9+ rakam (bosluklu kimlik/IBAN; harfle birlesik
+ *   model kodu rakamlari sayilmaz, karar 0279), harf+rakam karisik
  *   uzun parca (16+), uzun onaltilik dizi, bilinen anahtar onekleri
  *   (`sk-`, `eyj…` JWT), `anahtar=deger` bicimi;
  * - ozel nitelikli kisisel veri baglami (KVKK m.6): saglik, gebelik,
@@ -212,7 +213,7 @@ export function queryContentIneligibility(queryNorm: unknown): IneligibleReason 
     return "length";
   }
   if (!isRecordableQuery(queryNorm)) return "personal_data";
-  const identifierOrSecret = identifierOrSecretReason(queryNorm);
+  const identifierOrSecret = identifierOrSecretReason(queryNorm, { modelCodes: true });
   if (identifierOrSecret !== null) return identifierOrSecret;
   if (sensitiveCategory(queryNorm) !== null) return "sensitive";
   return null;

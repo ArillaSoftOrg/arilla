@@ -499,6 +499,11 @@ CREATE TABLE product_text_embedding_d1024 (
 ALTER TABLE product_text_embedding_d1024 ALTER COLUMN embedding SET STORAGE PLAIN;
 CREATE INDEX product_text_embedding_d1024_hash_idx
     ON product_text_embedding_d1024 (model_version, content_hash);
+-- 0115 (karar 0195/0196): BGE-M3 kismi HNSW; vektorler yuklendikten SONRA, `kind: concurrent`.
+CREATE INDEX product_text_embedding_d1024_hnsw_bge_m3_5617a9f6_v1
+    ON product_text_embedding_d1024 USING hnsw (embedding halfvec_cosine_ops)
+    WITH (m = 16, ef_construction = 200)
+    WHERE model_version = 'bge-m3-5617a9f6';
 
 -- 0108 (karar 0178): anlamsal arama golge olcumu. Kullaniciya donen sonuc degismez; yalniz
 -- sayisal olculer (sorgu metni/ozeti, kullanici/oturum, urun kimligi YOK). Saklama 90 gun.
@@ -1075,6 +1080,7 @@ CREATE TABLE api_usage (
     units         INTEGER     NOT NULL DEFAULT 1,
     cost_micros   BIGINT      NOT NULL DEFAULT 0,   -- TRY milyonda bir
     cache_hit     BOOLEAN     NOT NULL DEFAULT FALSE,
+    latency_ms    INTEGER     CHECK (latency_ms IS NULL OR latency_ms BETWEEN 0 AND 600000), -- 0134
     created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX api_usage_session_idx ON api_usage (session_id, created_at DESC);
@@ -1456,6 +1462,143 @@ CREATE TABLE lexicon (
 CREATE INDEX lexicon_surface_idx ON lexicon (surface);
 
 -- ---------------------------------------------------------------------------
+-- NEGATIF ESLESME KURAL SETI (0122, karar 0225)
+-- ---------------------------------------------------------------------------
+-- 0122 — negatif eslesme kural seti, surumleri, adaylari, urun rolu ve sayaclari (docs/decisions/0225)
+--
+-- Kural kelime degil iliskidir: urun TURU (search_rule_type) evrensel aksesuar SINIFINA
+-- (search_rule_class) kural (search_negative_rule) ile baglanir; yuzeyler (tr/en/de) ayri tabloda.
+-- Bu dort tablo TASLAKTIR: yonetim paneli duzenler (row_version ile iyimser kilit). Arama istek
+-- yolu taslagi OKUMAZ; yalniz search_rule_set'teki etkin, derlenmis anlik goruntuyu okur. Yayin tek
+-- islemde yeni surum satiri yazar ve onu etkinlestirir; geri alma onceki surumu etkinlestirir.
+-- Etkin surum yoksa uygulama koddaki yerlesik seti (surum 0) kullanir: tablolar bos kalabilir.
+--
+-- search_rule_candidate: Python madencilik isinin onerileri (services/ingest). Onay = taslak satiri.
+-- product_search_role: Python toplu isinin urun basina rolu; YALNIZ rol > 0 yazilir (yokluk = ana
+--   urun), boylece tablo katalogdan kucuk kalir ve product satirina yazilmaz (WAL, karar 0185).
+-- search_rule_day: kural basina gunluk sayac; sorgu metni YOK (KVKK).
+--
+-- Yalnizca ekleme; mevcut tablolara dokunmaz. Geri alma: once kod (SEARCH_RULES_MODE=off), tablolar
+-- zararsiz kalabilir.
+
+CREATE TABLE IF NOT EXISTS search_rule_type (
+    id          TEXT        PRIMARY KEY CHECK (id ~ '^[a-z][a-z0-9_]{1,39}$'),
+    enabled     BOOLEAN     NOT NULL DEFAULT TRUE,
+    note        TEXT        CHECK (note IS NULL OR char_length(note) <= 200),
+    row_version INTEGER     NOT NULL DEFAULT 1 CHECK (row_version > 0),
+    updated_by  BIGINT      REFERENCES app_user(id) ON DELETE SET NULL,
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS search_rule_class (
+    id          TEXT        PRIMARY KEY CHECK (id ~ '^[a-z][a-z0-9_]{1,39}$'),
+    kind        TEXT        NOT NULL
+                CHECK (kind IN ('accessory', 'part', 'consumable', 'sample', 'empty_container', 'cover')),
+    enabled     BOOLEAN     NOT NULL DEFAULT TRUE,
+    note        TEXT        CHECK (note IS NULL OR char_length(note) <= 200),
+    row_version INTEGER     NOT NULL DEFAULT 1 CHECK (row_version > 0),
+    updated_by  BIGINT      REFERENCES app_user(id) ON DELETE SET NULL,
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Yuzey: ya bir ture ya bir sinifa aittir. surface katlanmis bicimdedir (foldForMatch).
+CREATE TABLE IF NOT EXISTS search_rule_surface (
+    id          BIGINT      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    type_id     TEXT        REFERENCES search_rule_type(id) ON DELETE CASCADE,
+    class_id    TEXT        REFERENCES search_rule_class(id) ON DELETE CASCADE,
+    lang        TEXT        NOT NULL CHECK (lang IN ('tr', 'en', 'de')),
+    surface     TEXT        NOT NULL CHECK (surface ~ '^[a-z0-9äß]+( [a-z0-9äß]+){0,3}$'),
+    match       TEXT        NOT NULL CHECK (match IN ('word', 'stem', 'suffix')),
+    strength    TEXT        NOT NULL DEFAULT 'weak' CHECK (strength IN ('strong', 'weak')),
+    enabled     BOOLEAN     NOT NULL DEFAULT TRUE,
+    source      TEXT        NOT NULL CHECK (source IN ('builtin', 'manual', 'mined')),
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT search_rule_surface_owner CHECK ((type_id IS NULL) <> (class_id IS NULL)),
+    CONSTRAINT search_rule_surface_suffix_single CHECK (match <> 'suffix' OR position(' ' IN surface) = 0),
+    CONSTRAINT search_rule_surface_uniq UNIQUE NULLS NOT DISTINCT (type_id, class_id, lang, surface, match)
+);
+CREATE INDEX IF NOT EXISTS search_rule_surface_class_idx ON search_rule_surface (class_id);
+
+CREATE TABLE IF NOT EXISTS search_negative_rule (
+    id                BIGINT      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    -- NULL: her turde (global); yalniz sinifin strong yuzeyleri uygulanir.
+    type_id           TEXT        REFERENCES search_rule_type(id) ON DELETE CASCADE,
+    class_id          TEXT        NOT NULL REFERENCES search_rule_class(id) ON DELETE CASCADE,
+    behavior          TEXT        NOT NULL
+                      CHECK (behavior IN ('soft_penalty', 'conditional_exclude', 'hard_exclude')),
+    min_main_in_pool  SMALLINT    CHECK (min_main_in_pool BETWEEN 1 AND 100),
+    enabled           BOOLEAN     NOT NULL DEFAULT TRUE,
+    source            TEXT        NOT NULL CHECK (source IN ('builtin', 'manual', 'mined')),
+    evidence          JSONB,
+    row_version       INTEGER     NOT NULL DEFAULT 1 CHECK (row_version > 0),
+    updated_by        BIGINT      REFERENCES app_user(id) ON DELETE SET NULL,
+    updated_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT search_negative_rule_conditional_k
+        CHECK (behavior <> 'conditional_exclude' OR min_main_in_pool IS NOT NULL),
+    CONSTRAINT search_negative_rule_uniq UNIQUE NULLS NOT DISTINCT (type_id, class_id)
+);
+
+-- Yayinlanmis surumler. compiled: istek yolunun okudugu anlik goruntu (turler, siniflar, kurallar).
+-- Tek etkin surum; yayinlanan icerik degistirilmez (yalniz state degisir).
+CREATE TABLE IF NOT EXISTS search_rule_set (
+    version       INTEGER     PRIMARY KEY CHECK (version > 0),
+    state         TEXT        NOT NULL CHECK (state IN ('active', 'retired')),
+    compiled      JSONB       NOT NULL,
+    content_hash  TEXT        NOT NULL CHECK (content_hash ~ '^[0-9a-f]{64}$'),
+    rule_count    INTEGER     NOT NULL CHECK (rule_count >= 0),
+    published_by  BIGINT      REFERENCES app_user(id) ON DELETE SET NULL,
+    published_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    note          TEXT        CHECK (note IS NULL OR char_length(note) <= 500)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS search_rule_set_one_active
+    ON search_rule_set ((state)) WHERE state = 'active';
+
+CREATE TABLE IF NOT EXISTS search_rule_candidate (
+    id            BIGINT      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    type_id       TEXT        NOT NULL,
+    class_id      TEXT,
+    lang          TEXT        NOT NULL CHECK (lang IN ('tr', 'en', 'de')),
+    surface       TEXT        NOT NULL CHECK (surface ~ '^[a-z0-9äß]+( [a-z0-9äß]+){0,3}$'),
+    -- destek, uyumluluk isareti kaldiraci, fiyat orani, ornek urun kimlikleri (en cok 20).
+    stats         JSONB       NOT NULL,
+    score         REAL        NOT NULL,
+    status        TEXT        NOT NULL DEFAULT 'proposed'
+                  CHECK (status IN ('proposed', 'accepted', 'rejected', 'stale')),
+    miner_version SMALLINT    NOT NULL CHECK (miner_version > 0),
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    decided_by    BIGINT      REFERENCES app_user(id) ON DELETE SET NULL,
+    decided_at    TIMESTAMPTZ,
+    CONSTRAINT search_rule_candidate_uniq UNIQUE (type_id, lang, surface)
+);
+CREATE INDEX IF NOT EXISTS search_rule_candidate_open_idx
+    ON search_rule_candidate (status, score DESC) WHERE status = 'proposed';
+
+CREATE TABLE IF NOT EXISTS product_search_role (
+    product_id        BIGINT      PRIMARY KEY REFERENCES product(id) ON DELETE CASCADE,
+    -- 1 aksesuar, 2 parca, 3 sarf/yedek, 4 numune, 5 bos kap, 6 ortu/kilif (0 yazilmaz: ana urun).
+    role              SMALLINT    NOT NULL CHECK (role BETWEEN 1 AND 6),
+    host_type         TEXT,
+    class_id          TEXT,
+    confidence        SMALLINT    NOT NULL CHECK (confidence BETWEEN 0 AND 100),
+    rule_set_version  INTEGER     NOT NULL CHECK (rule_set_version >= 0),
+    computed_at       TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS product_search_role_version_idx
+    ON product_search_role (rule_set_version);
+
+CREATE TABLE IF NOT EXISTS search_rule_day (
+    day               DATE        NOT NULL,
+    rule_set_version  INTEGER     NOT NULL CHECK (rule_set_version >= 0),
+    -- '' : plan duzeyi (kip, olumsuzluk, istisna) sayaci.
+    rule_id           TEXT        NOT NULL DEFAULT '' CHECK (char_length(rule_id) <= 80),
+    path              TEXT        NOT NULL CHECK (path IN ('text', 'semantic', 'hybrid', 'shadow')),
+    outcome           TEXT        NOT NULL CHECK (outcome ~ '^[a-z_]{2,40}$'),
+    n                 BIGINT      NOT NULL DEFAULT 0 CHECK (n >= 0),
+    PRIMARY KEY (day, rule_set_version, rule_id, path, outcome)
+);
+
+-- ---------------------------------------------------------------------------
 -- KİŞİSELLEŞTİRME VE KEŞİF
 -- ---------------------------------------------------------------------------
 
@@ -1470,6 +1613,22 @@ CREATE TABLE product_view (
 );
 CREATE INDEX product_view_user_idx ON product_view (user_id, viewed_at DESC)
     WHERE user_id IS NOT NULL;
+
+-- Kütüphane (0117, karar 0217): aramalarda ilk 3'te çıkan ürünlerin kişisel vitrini.
+-- Sorgu/başlık/görsel/fiyat/kategori SAKLANMAZ; okurken güncel katalogdan gelir.
+-- Rıza: personalization. Kullanıcı başına en çok 60 satır, 180 gün.
+CREATE TABLE library_item (
+    user_id          BIGINT      NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+    product_id       BIGINT      NOT NULL REFERENCES product(id) ON DELETE CASCADE,
+    first_added_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    last_surfaced_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    best_rank        SMALLINT    NOT NULL CHECK (best_rank BETWEEN 1 AND 3),
+    surfaced_count   INTEGER     NOT NULL DEFAULT 1 CHECK (surfaced_count >= 1),
+    PRIMARY KEY (user_id, product_id)
+);
+CREATE INDEX library_item_user_recent_idx
+    ON library_item (user_id, last_surfaced_at DESC, product_id DESC);
+CREATE INDEX library_item_surfaced_idx ON library_item (last_surfaced_at);
 
 -- Beden profili. Bir kez girilir, tüm sonuçlarda "senin bedenin var" filtresi
 -- çalışır. Modada satın alma kararının kendisi budur.
@@ -1838,6 +1997,19 @@ CREATE TABLE IF NOT EXISTS trend (
                                           OR active_from < active_until)
 );
 
+-- 0156 (karar 0318): yüklenen editoryal kapak, odak noktası ve kaynak/hak kaydı (hepsi boş olabilir).
+-- Kısıtlar (trend_hero_*_check) tam metin: migrations/0156_trend_cover_provenance.sql.
+ALTER TABLE trend
+    ADD COLUMN IF NOT EXISTS hero_media_key    TEXT,
+    ADD COLUMN IF NOT EXISTS hero_media_width  INTEGER,
+    ADD COLUMN IF NOT EXISTS hero_focal_x      REAL,
+    ADD COLUMN IF NOT EXISTS hero_focal_y      REAL,
+    ADD COLUMN IF NOT EXISTS hero_source_kind  TEXT,
+    ADD COLUMN IF NOT EXISTS hero_source_note  TEXT,
+    ADD COLUMN IF NOT EXISTS hero_license_ref  TEXT,
+    ADD COLUMN IF NOT EXISTS hero_ai_provider  TEXT,
+    ADD COLUMN IF NOT EXISTS hero_ai_model     TEXT;
+
 CREATE INDEX IF NOT EXISTS trend_listing_idx
     ON trend (sort_order, id) WHERE status = 'published';
 
@@ -1868,6 +2040,293 @@ ALTER TABLE trend
     ADD COLUMN IF NOT EXISTS curation TEXT NOT NULL DEFAULT 'auto'
         CONSTRAINT trend_curation_check CHECK (curation IN ('auto', 'manual'));
 
+-- 0149 (karar 0317, asama 1): trend kategori/tema sistemi. Tam metin: migrations/0149_trend_terms.sql.
+-- 0149 — Trendler kategori ve tema sistemi: trend_term, trend_term_link, trend_term_ownership,
+--        trend_classification (karar 0317, aşama 1)
+--
+-- YALNIZCA EKLEME. Yeni tablolar ve bir görünüm; `trend`, `trend_product` ve eski `trend.category`
+-- değişmez. Tablolar BOŞ başlar: seed ve geri doldurma sonraki aşamadadır (0150+). Hiçbir kod henüz
+-- okumaz ya da yazmaz; eski uygulama davranışı birebir aynıdır (`trend.category` tek gerçektir).
+--
+-- Model: `trend_term` (kind = category | theme) + `trend_term_link` (rol: kategori için primary |
+-- secondary, tema için member). En çok BİR ana kategori kısmi UNIQUE indeksle; rol-kind uyumu bileşik
+-- FK ve CHECK ile; slug/HTML kimlik çakışmaları CHECK ve UNIQUE ile (sayfadaki kimlikler:
+-- trend-<slug>, trend-sekme-<slug>, trend-tema-<slug>, trend-tema-<slug>-baslik, trend-all).
+--
+-- Sahiplik: `trend_term_ownership` bir editörün koleksiyonun sınıflandırmasını devraldığının KALICI
+-- kaydıdır. Uygulama rolünün (arilla_app) `trend_term_link` üzerindeki her yazma/silmesi aynı işlemde
+-- koleksiyonu sahiplenir; geri doldurma ve eski-yazma senkronizasyonu (sonraki aşama) sahiplenilmiş
+-- koleksiyona dokunmaz, bu yüzden editörün sildiği ilişki yeniden çalıştırmada geri gelmez. Sahiplik
+-- kaydı silinemez/güncellenemez.
+--
+-- Yetkiler (arilla_app): trend_term SELECT/INSERT + UPDATE yalnız (label, sort_order, is_visible,
+-- updated_at), DELETE yok (terim silinmez, gizlenir; slug ve kind değişmez). trend_term_link
+-- SELECT/INSERT/DELETE + UPDATE yalnız (role, sort_order, source). trend_term_ownership SELECT/INSERT.
+--
+-- Geri alma: önce kod; tablolar zararsız kalır ve eski kod onlara bakmaz. Veri hiçbir geri almada
+-- silinmez. (İsteğe bağlı şema geri alma: DROP VIEW trend_classification; DROP TABLE
+-- trend_term_ownership, trend_term_link, trend_term — başka hiçbir şey bunlara bağlı değil.)
+
+CREATE TABLE IF NOT EXISTS trend_term (
+    id          BIGINT      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    kind        TEXT        NOT NULL,
+    slug        TEXT        NOT NULL,
+    label       TEXT        NOT NULL,
+    sort_order  INTEGER     NOT NULL DEFAULT 0,
+    is_visible  BOOLEAN     NOT NULL DEFAULT TRUE,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT trend_term_kind_check CHECK (kind IN ('category', 'theme')),
+    -- Tüm terimlerde tekil: kategori ile tema aynı slug'ı (aynı çapayı) paylaşamaz.
+    CONSTRAINT trend_term_slug_uniq UNIQUE (slug),
+    -- Bileşik FK hedefi: ilişki satırındaki kind, terimin kind'ı ile aynı olmak zorunda.
+    CONSTRAINT trend_term_id_kind_uniq UNIQUE (id, kind),
+    CONSTRAINT trend_term_slug_shape CHECK (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'
+                                            AND char_length(slug) <= 60),
+    CONSTRAINT trend_term_label_shape CHECK (char_length(label) BETWEEN 1 AND 60
+                                             AND label = btrim(label)),
+    CONSTRAINT trend_term_sort_order_check CHECK (sort_order >= 0),
+    -- Ayrılmış çapalar (eski bölüm bağlantıları ve sabit kimlikler).
+    CONSTRAINT trend_term_slug_reserved CHECK (slug NOT IN
+        ('featured', 'all', 'now', 'seasonal', 'moda', 'guzellik', 'genel')),
+    -- Kategori kimlikleri (`trend-<slug>`, `trend-sekme-<slug>`) tema kimlikleriyle (`trend-tema-…`)
+    -- çakışmasın; `ogrenci` yalnız tema slug'ıdır (#trend-tema-ogrenci bugünkü canlı kimliktir).
+    CONSTRAINT trend_term_category_slug_ids CHECK (
+        kind <> 'category'
+        OR (slug <> 'ogrenci' AND slug NOT LIKE 'tema-%' AND slug NOT LIKE 'sekme-%')),
+    -- Tema başlık kimliği (`trend-tema-<slug>-baslik`) başka temanın bölüm kimliğiyle çakışmasın.
+    CONSTRAINT trend_term_theme_slug_ids CHECK (kind <> 'theme' OR slug NOT LIKE '%-baslik')
+);
+
+-- Sekme/şerit sırası: önce kind, sonra sort_order, eşitlikte id (deterministik).
+CREATE INDEX IF NOT EXISTS trend_term_order_idx ON trend_term (kind, sort_order, id);
+
+CREATE TABLE IF NOT EXISTS trend_term_link (
+    trend_id    BIGINT      NOT NULL REFERENCES trend(id) ON DELETE CASCADE,
+    term_id     BIGINT      NOT NULL,
+    kind        TEXT        NOT NULL,
+    role        TEXT        NOT NULL,
+    -- Koleksiyonun kendi ilişkileri arasındaki gösterim sırası (ikincil kategoriler, temalar).
+    sort_order  INTEGER     NOT NULL DEFAULT 0,
+    -- 'migration' = geri doldurma, 'legacy_sync' = eski yönetim yazmasının yansıması (sonraki aşama),
+    -- 'editor' = yönetim panelinden elle.
+    source      TEXT        NOT NULL DEFAULT 'editor',
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (trend_id, term_id),
+    -- Terim silinemez (RESTRICT); kind terimle tutarlı olmak zorunda.
+    CONSTRAINT trend_term_link_term_fk FOREIGN KEY (term_id, kind)
+        REFERENCES trend_term (id, kind) ON DELETE RESTRICT,
+    CONSTRAINT trend_term_link_role_check CHECK (
+        (kind = 'category' AND role IN ('primary', 'secondary'))
+        OR (kind = 'theme' AND role = 'member')),
+    CONSTRAINT trend_term_link_sort_order_check CHECK (sort_order >= 0),
+    CONSTRAINT trend_term_link_source_check CHECK (source IN ('editor', 'migration', 'legacy_sync'))
+);
+
+-- Bir koleksiyonun en çok bir ana kategorisi; ana kategori isteğe bağlı.
+CREATE UNIQUE INDEX IF NOT EXISTS trend_term_link_one_primary_idx
+    ON trend_term_link (trend_id) WHERE role = 'primary';
+-- Ters yön: "bu terimdeki koleksiyonlar" ve terim silinirken FK taraması.
+CREATE INDEX IF NOT EXISTS trend_term_link_term_idx ON trend_term_link (term_id, trend_id);
+
+CREATE TABLE IF NOT EXISTS trend_term_ownership (
+    trend_id    BIGINT      PRIMARY KEY REFERENCES trend(id) ON DELETE CASCADE,
+    owned_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Uygulama rolünün ilişki yazması/silmesi koleksiyonu kalıcı olarak sahiplenir. Migration'lar ve
+-- geri doldurma sahip rolle çalışır ve sahiplenmez. Koleksiyon silinirken (CASCADE) sahiplenilmez.
+CREATE OR REPLACE FUNCTION trend_term_link_claim_ownership() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE
+    tid BIGINT;
+BEGIN
+    IF TG_OP = 'DELETE' THEN
+        tid := OLD.trend_id;
+    ELSE
+        tid := NEW.trend_id;
+    END IF;
+    IF current_user = 'arilla_app' AND EXISTS (SELECT 1 FROM trend WHERE id = tid) THEN
+        INSERT INTO trend_term_ownership (trend_id) VALUES (tid) ON CONFLICT (trend_id) DO NOTHING;
+    END IF;
+    RETURN NULL;
+END
+$$;
+
+DROP TRIGGER IF EXISTS trend_term_link_claim_ownership ON trend_term_link;
+CREATE TRIGGER trend_term_link_claim_ownership
+    AFTER INSERT OR UPDATE OR DELETE ON trend_term_link
+    FOR EACH ROW EXECUTE FUNCTION trend_term_link_claim_ownership();
+
+-- "Ana kategorisi yok ama ikincili var" ile "tamamen kategorisiz" ayrı durumlardır.
+CREATE OR REPLACE VIEW trend_classification AS
+SELECT t.id AS trend_id,
+       CASE
+           WHEN count(*) FILTER (WHERE l.role = 'primary') > 0 THEN 'primary'
+           WHEN count(*) FILTER (WHERE l.role = 'secondary') > 0 THEN 'secondary_only'
+           ELSE 'uncategorized'
+       END AS category_state,
+       (count(*) FILTER (WHERE l.role = 'secondary'))::int AS secondary_count,
+       (count(*) FILTER (WHERE l.role = 'member'))::int AS theme_count,
+       (o.trend_id IS NOT NULL) AS editor_owned
+  FROM trend t
+  LEFT JOIN trend_term_link l ON l.trend_id = t.id
+  LEFT JOIN trend_term_ownership o ON o.trend_id = t.id
+ GROUP BY t.id, o.trend_id;
+
+COMMENT ON TABLE trend_term IS
+    'Trendler kategori/tema terimi (kind). Silinmez, gizlenir; slug/kind değişmez. Karar 0317.';
+COMMENT ON TABLE trend_term_link IS
+    'Koleksiyon-terim ilişkisi: en çok bir primary kategori; secondary kategoriler; member temalar. Karar 0317.';
+COMMENT ON TABLE trend_term_ownership IS
+    'Editörün devrettiği koleksiyonlar; geri doldurma/senkronizasyon bunlara dokunmaz. Kalıcı. Karar 0317.';
+COMMENT ON VIEW trend_classification IS
+    'category_state: primary | secondary_only | uncategorized. Karar 0317.';
+
+-- Yetkiler: varsayılan yetkiler (0010) tabloya tam DML verir; burada daraltılır.
+REVOKE UPDATE, DELETE, TRUNCATE ON trend_term FROM arilla_app;
+GRANT UPDATE (label, sort_order, is_visible, updated_at) ON trend_term TO arilla_app;
+
+REVOKE UPDATE, TRUNCATE ON trend_term_link FROM arilla_app;
+GRANT UPDATE (role, sort_order, source) ON trend_term_link TO arilla_app;
+
+REVOKE UPDATE, DELETE, TRUNCATE ON trend_term_ownership FROM arilla_app;
+
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON trend_classification FROM arilla_app;
+
+-- 0150 (karar 0317, F1): eski yazmanin yeni iliskilere yansimasi. Tam metin: migrations/0150_trend_term_legacy_sync.sql.
+-- 0150 — Trendler: eski `trend.category` / `trend_type` yazmalarının yeni ilişkilere yansıması
+--        (karar 0317, F1)
+--
+-- YALNIZCA EKLEME. İki fonksiyon ve `trend` üzerinde iki tetikleyici; hiçbir tablo/kolon değişmez.
+-- Eski yönetim ekranı F1–F2 boyunca yalnız `trend.category` ve `trend_type` yazar; bu tetikleyici o
+-- yazmayı AYNI İŞLEMDE (AFTER ROW) `trend_term_link`'e yansıtır: işlem geri alınırsa ilişkiler de geri
+-- alınır, eşzamanlı yazmalar `trend` satır kilidiyle sıralanır.
+--
+-- Eşleme (tek yer: `trend_term_legacy_desired`): moda → Moda & Aksesuar, guzellik → Güzellik & Kişisel
+-- Bakım, ev-yasam → Ev & Yaşam (ana kategori); ogrenci → "ogrenci" teması (ana kategori YOK);
+-- genel → hiçbiri; trend_type <> 'evergreen' → "sezonluk" teması. İkincil kategori ve yeni kategoriler
+-- ASLA yazılmaz. Yalnızca `source IN ('migration','legacy_sync')` satırları yönetilir; `editor`
+-- satırlarına ve SAHİPLENİLMİŞ koleksiyonlara (trend_term_ownership) dokunulmaz.
+--
+-- NEDEN SECURITY DEFINER (ADR 0021 kalıbı; kayıt: docs/decisions/0317 "SECURITY DEFINER istisnası"):
+-- `trend_term_link` üzerindeki arilla_app yazması koleksiyonu sahiplenir (0149 tetikleyicisi
+-- `current_user = 'arilla_app'` ister). Senkronizasyon, eski admin yazmasının `arilla_app` ile
+-- gelmesine rağmen SAHİPLENME ÜRETMEMELİ; bu yüzden tetikleyici fonksiyonu sahip rolle (migration'ı
+-- çalıştıran rol) koşar. Sertleştirme: search_path sabit, EXECUTE PUBLIC'ten alınır (arilla_app
+-- dahil kimse doğrudan çağıramaz), gövde sabit SQL. `arilla_app` yetkileri daraltılırsa bu yol ses
+-- çıkarmadan çalışmaya devam eder; kontrol listesi 0021'deki ile aynıdır ve `db:verify` yürütülür.
+--
+-- Hata davranışı: senkronizasyon hatası eski yazmayı da DÜŞÜRÜR (sessiz sapma olmaz). Beklenen hata
+-- yolu yok (eksik terim = yazılacak ilişki yok; ana kategori çakışması ON CONFLICT DO NOTHING).
+--
+-- Geri alma: önce kod; tetikleyiciler zararsız kalır. İsteğe bağlı: DROP TRIGGER trend_term_sync_ins,
+-- trend_term_sync_upd ON trend; DROP FUNCTION trend_term_sync_trigger(), trend_term_sync_legacy(bigint,
+-- text), trend_term_legacy_desired(text, text) — veri (trend_term_link) silinmez.
+
+CREATE OR REPLACE FUNCTION trend_term_legacy_desired(p_category TEXT, p_trend_type TEXT)
+RETURNS TABLE (term_id BIGINT, kind TEXT, role TEXT)
+LANGUAGE sql STABLE
+SET search_path = pg_catalog, public, pg_temp
+AS $$
+    SELECT t.id, t.kind, 'primary'::text
+      FROM trend_term t
+     WHERE t.kind = 'category'
+       AND t.slug = CASE p_category
+                        WHEN 'moda' THEN 'moda-aksesuar'
+                        WHEN 'guzellik' THEN 'guzellik-kisisel-bakim'
+                        WHEN 'ev-yasam' THEN 'ev-yasam'
+                    END
+    UNION ALL
+    SELECT t.id, t.kind, 'member'::text
+      FROM trend_term t
+     WHERE t.kind = 'theme' AND t.slug = 'ogrenci' AND p_category = 'ogrenci'
+    UNION ALL
+    SELECT t.id, t.kind, 'member'::text
+      FROM trend_term t
+     WHERE t.kind = 'theme' AND t.slug = 'sezonluk' AND p_trend_type <> 'evergreen'
+$$;
+
+CREATE OR REPLACE FUNCTION trend_term_sync_legacy(p_trend_id BIGINT, p_source TEXT) RETURNS void
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public, pg_temp
+AS $$
+DECLARE
+    v_category   TEXT;
+    v_trend_type TEXT;
+BEGIN
+    IF p_source NOT IN ('migration', 'legacy_sync') THEN
+        RAISE EXCEPTION 'trend_term_sync_legacy: gecersiz kaynak %', p_source;
+    END IF;
+    SELECT category, trend_type INTO v_category, v_trend_type FROM trend WHERE id = p_trend_id;
+    IF NOT FOUND THEN
+        RETURN;
+    END IF;
+    -- Editör devrettiyse (kalıcı kayıt) hiçbir şey yazılmaz ve silinmez.
+    IF EXISTS (SELECT 1 FROM trend_term_ownership WHERE trend_id = p_trend_id) THEN
+        RETURN;
+    END IF;
+    DELETE FROM trend_term_link l
+     WHERE l.trend_id = p_trend_id
+       AND l.source IN ('migration', 'legacy_sync')
+       AND NOT EXISTS (SELECT 1
+                         FROM trend_term_legacy_desired(v_category, v_trend_type) d
+                        WHERE d.term_id = l.term_id AND d.role = l.role);
+    INSERT INTO trend_term_link (trend_id, term_id, kind, role, source)
+    SELECT p_trend_id, d.term_id, d.kind, d.role, p_source
+      FROM trend_term_legacy_desired(v_category, v_trend_type) d
+    ON CONFLICT DO NOTHING;
+END
+$$;
+
+CREATE OR REPLACE FUNCTION trend_term_sync_trigger() RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $$
+BEGIN
+    PERFORM trend_term_sync_legacy(NEW.id, 'legacy_sync');
+    RETURN NULL;
+END
+$$;
+
+REVOKE ALL ON FUNCTION trend_term_legacy_desired(text, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION trend_term_sync_legacy(bigint, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION trend_term_sync_trigger() FROM PUBLIC;
+
+DROP TRIGGER IF EXISTS trend_term_sync_ins ON trend;
+CREATE TRIGGER trend_term_sync_ins
+    AFTER INSERT ON trend
+    FOR EACH ROW EXECUTE FUNCTION trend_term_sync_trigger();
+
+DROP TRIGGER IF EXISTS trend_term_sync_upd ON trend;
+CREATE TRIGGER trend_term_sync_upd
+    AFTER UPDATE OF category, trend_type ON trend
+    FOR EACH ROW
+    WHEN (OLD.category IS DISTINCT FROM NEW.category OR OLD.trend_type IS DISTINCT FROM NEW.trend_type)
+    EXECUTE FUNCTION trend_term_sync_trigger();
+
+-- 0151 (karar 0317, F1): 12 kategori + 2 tema tohumu ve deterministik geri doldurma (VERI migration'i,
+-- sema degil): migrations/0151_trend_term_seed_backfill.sql.
+
+-- 0152 (karar 0317): tema tekilleştirme önceliği. Tam metin: migrations/0152_trend_term_dedupe_rank.sql.
+-- sort_order sayfa sırasıdır; dedupe_rank (küçük = yüksek öncelik; eşitlikte sort_order, id) bağımsızdır.
+ALTER TABLE trend_term
+    ADD COLUMN IF NOT EXISTS dedupe_rank INTEGER NOT NULL DEFAULT 100
+        CONSTRAINT trend_term_dedupe_rank_check CHECK (dedupe_rank >= 0);
+GRANT UPDATE (dedupe_rank) ON trend_term TO arilla_app;
+-- 0153 (karar 0317): başlangıç verisi ogrenci=10 (VERI migration'ı): migrations/0153_trend_term_dedupe_rank_seed.sql.
+
+-- 0154 (karar 0317): tema açıklaması. Tam metin: migrations/0154_trend_term_description.sql.
+-- NULL = yok; boş metin saklanmaz (1–200 karakter, kırpılmış).
+ALTER TABLE trend_term
+    ADD COLUMN IF NOT EXISTS description TEXT
+        CONSTRAINT trend_term_description_check
+        CHECK (description IS NULL
+               OR (char_length(description) BETWEEN 1 AND 200 AND description = btrim(description)));
+GRANT UPDATE (description) ON trend_term TO arilla_app;
+-- 0155 (karar 0317): Sezonluk/Öğrenci açıklamaları (VERİ migration'ı; editörü ezmez): migrations/0155_trend_term_description_seed.sql.
+
 -- 0057 (karar 0078): sohbet gorsel eki. Tam metin: migrations/0057_chat_attachment.sql.
 CREATE TABLE IF NOT EXISTS chat_attachment (
     id               UUID        PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -1896,6 +2355,24 @@ CREATE INDEX IF NOT EXISTS chat_result_feedback_created_idx
     ON chat_result_feedback (created_at DESC);
 CREATE INDEX IF NOT EXISTS chat_result_feedback_helpful_created_idx
     ON chat_result_feedback (helpful, created_at DESC);
+
+-- 0116 (karar 0202): degerlendirme metni icin AYRI oy; chat_result_feedback degismez.
+-- Tam metin: migrations/0116_chat_explanation_feedback.sql.
+CREATE TABLE IF NOT EXISTS chat_explanation_feedback (
+    message_id       BIGINT      PRIMARY KEY REFERENCES chat_message(id) ON DELETE CASCADE,
+    conversation_id  UUID        NOT NULL REFERENCES conversation(id) ON DELETE CASCADE,
+    helpful          BOOLEAN     NOT NULL,
+    reasons          TEXT[]      NOT NULL DEFAULT '{}',
+    comment          TEXT,
+    model_version    TEXT,
+    created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at       TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+-- CHECK: reasons izinli kodlar (<=3), comment 1..500, olumlu oyda reasons bos ve comment NULL.
+CREATE INDEX IF NOT EXISTS chat_explanation_feedback_conversation_idx
+    ON chat_explanation_feedback (conversation_id);
+CREATE INDEX IF NOT EXISTS chat_explanation_feedback_helpful_created_idx
+    ON chat_explanation_feedback (helpful, created_at DESC);
 
 
 -- ---------------------------------------------------------------------------
@@ -2563,6 +3040,23 @@ CREATE INDEX feed_source_offer_offer_idx ON feed_source_offer (offer_id);
 -- 0068: HOT guncelleme icin sayfada bos yer.
 ALTER TABLE feed_source_offer SET (fillfactor = 70);
 
+-- 0123 (karar 0227): dogrulanamayan fiyatin gece on hesaplamasi. Python `feeds unverified-refresh`
+-- artimli yazar; istek yolu birincil anahtarla okur. Yokluk = dogrulanmis. offer/product'a yazilmaz.
+CREATE TABLE offer_price_unverified (
+    offer_id    BIGINT      PRIMARY KEY REFERENCES offer(id) ON DELETE CASCADE,
+    product_id  BIGINT,
+    reason      TEXT        NOT NULL CHECK (reason IN ('offer_missing', 'source_stale', 'feed_closed')),
+    since       TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX offer_price_unverified_product_idx
+    ON offer_price_unverified (product_id) WHERE product_id IS NOT NULL;
+
+-- Aktif teklifi olan ve aktif tekliflerinin HICBIRI dogrulanmamis urun (arama adayi suzgeci).
+CREATE TABLE product_price_unverified (
+    product_id  BIGINT      PRIMARY KEY REFERENCES product(id) ON DELETE CASCADE,
+    since       TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 -- ===========================================================================
 -- BAGIMSIZ FIYAT DOGRULAMA VE DOVIZ KURU (0067, karar 0113)
 -- APPEND-ONLY: fx_rate, price_verification (arilla_app UPDATE/DELETE/TRUNCATE yapamaz).
@@ -2572,7 +3066,7 @@ ALTER TABLE feed_source_offer SET (fillfactor = 70);
 -- gosterim "yaklasik" etiketi, kaynak ve tarihle yapilir. Kur yoksa donusum YOK.
 CREATE TABLE fx_rate (
     id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    source          TEXT        NOT NULL CHECK (source IN ('tcmb')),
+    source          TEXT        NOT NULL CHECK (source IN ('tcmb', 'open_er_api')),
     base            CHAR(3)     NOT NULL CHECK (base ~ '^[A-Z]{3}$'),
     quote           CHAR(3)     NOT NULL CHECK (quote ~ '^[A-Z]{3}$'),
     -- 1 birim `base` = `rate` birim `quote` (TCMB "Unit" bolunmus).
@@ -2585,6 +3079,22 @@ CREATE TABLE fx_rate (
     CONSTRAINT fx_rate_uniq UNIQUE (source, base, quote, rate_kind, effective_date)
 );
 CREATE INDEX fx_rate_latest_idx ON fx_rate (base, quote, rate_kind, effective_date DESC);
+
+-- 0137 (karar 0255): canli kur (15 dk gecikmeli, saglayici zamanli). APPEND-ONLY.
+-- `fx_rate` (TCMB, gunluk) resmi yedek olarak kalir. Tekillik: saglayicinin `effective_at` zamani.
+CREATE TABLE fx_rate_live (
+    id             BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    source         TEXT        NOT NULL CHECK (source IN ('exchangerate_dev')),
+    base           CHAR(3)     NOT NULL CHECK (base ~ '^[A-Z]{3}$'),
+    quote          CHAR(3)     NOT NULL CHECK (quote ~ '^[A-Z]{3}$'),
+    rate           NUMERIC(20, 8) NOT NULL CHECK (rate > 0),
+    effective_at   TIMESTAMPTZ NOT NULL,
+    fetched_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    market_session TEXT        CHECK (market_session IS NULL OR market_session ~ '^[a-z_]{2,24}$'),
+    is_derived     BOOLEAN     NOT NULL DEFAULT FALSE,
+    CONSTRAINT fx_rate_live_uniq UNIQUE (source, base, quote, effective_at)
+);
+CREATE INDEX fx_rate_live_latest_idx ON fx_rate_live (base, quote, effective_at DESC);
 
 -- Dogrulama sonucu. Besleme fiyatindan AYRI saklanir: kaynak, para birimi,
 -- varyant ve satici, zaman, sonuc, kaynak guvenilirligi, kosullar.
@@ -2725,6 +3235,58 @@ VALUES
      || 'istegi olmadan okuma. En az 7 gun arayla, takvim ayinda en fazla 4 guncelleme; ilk yukleme dahil.')
 ON CONFLICT (source) DO NOTHING;
 
+-- 0131 (karar 0240): n11; KAPALI gelir, Trendyol ile ayni kosullar (kullanici beyani).
+INSERT INTO collection_source
+    (source, merchant_slug, min_interval_days, max_runs_per_month, max_runs_per_week,
+     run_window_days, initial_max_requests, refresh_max_requests, enabled, permission_basis,
+     permission_note)
+VALUES
+    ('n11', 'n11', 0, 400, 100, 6, 500, 500, FALSE, 'declared_extended',
+     'Kullanici beyani (4 Aralik 2026), belge incelenmedi: n11 ile anlasma, Trendyol ile ayni kosullar: '
+     || 'haftada en fazla 100, takvim ayinda en fazla 400 kosu. Yonetici tarayicisinda acilan sayfadan '
+     || 'ek ag istegi olmadan okuma (karar 0240).')
+ON CONFLICT (source) DO NOTHING;
+
+-- 0132 (karar 0241): PttAVM; KAPALI gelir.
+INSERT INTO collection_source
+    (source, merchant_slug, min_interval_days, max_runs_per_month, max_runs_per_week,
+     run_window_days, initial_max_requests, refresh_max_requests, enabled, permission_basis,
+     permission_note)
+VALUES
+    ('pttavm', 'pttavm', 0, 400, 100, 6, 500, 500, FALSE, 'declared_extended',
+     'Kullanici beyani (4 Aralik 2026), belge incelenmedi: PttAVM ile anlasma, Trendyol ile ayni kosullar: '
+     || 'haftada en fazla 100, takvim ayinda en fazla 400 kosu. Yonetici tarayicisinda acilan sayfadan '
+     || 'ek ag istegi olmadan okuma (karar 0241).')
+ON CONFLICT (source) DO NOTHING;
+
+-- 0133 (karar 0242): Pazarama; KAPALI gelir.
+INSERT INTO collection_source
+    (source, merchant_slug, min_interval_days, max_runs_per_month, max_runs_per_week,
+     run_window_days, initial_max_requests, refresh_max_requests, enabled, permission_basis,
+     permission_note)
+VALUES
+    ('pazarama', 'pazarama', 0, 400, 100, 6, 500, 500, FALSE, 'declared_extended',
+     'Kullanici beyani (4 Aralik 2026), belge incelenmedi: Pazarama ile anlasma, Trendyol ile ayni kosullar: '
+     || 'haftada en fazla 100, takvim ayinda en fazla 400 kosu. Yonetici tarayicisinda acilan sayfadan '
+     || 'ek ag istegi olmadan okuma (karar 0242).')
+ON CONFLICT (source) DO NOTHING;
+
+-- 0135 (karar 0249): Gratis ve Rossmann; KAPALI gelir.
+INSERT INTO collection_source
+    (source, merchant_slug, min_interval_days, max_runs_per_month, max_runs_per_week,
+     run_window_days, initial_max_requests, refresh_max_requests, enabled, permission_basis,
+     permission_note)
+VALUES
+    ('gratis', 'gratis', 0, 400, 100, 6, 500, 500, FALSE, 'declared_extended',
+     'Kullanici beyani (4 Aralik 2026), belge incelenmedi: Gratis ile anlasma, Trendyol ile ayni kosullar: '
+     || 'haftada en fazla 100, takvim ayinda en fazla 400 kosu. Yonetici tarayicisinda acilan sayfadan '
+     || 'ek ag istegi olmadan okuma (karar 0249).'),
+    ('rossmann', 'rossmann', 0, 400, 100, 6, 500, 500, FALSE, 'declared_extended',
+     'Kullanici beyani (4 Aralik 2026), belge incelenmedi: Rossmann ile anlasma, Trendyol ile ayni kosullar: '
+     || 'haftada en fazla 100, takvim ayinda en fazla 400 kosu. Yonetici tarayicisinda acilan sayfadan '
+     || 'ek ag istegi olmadan okuma (karar 0249).')
+ON CONFLICT (source) DO NOTHING;
+
 -- ---------------------------------------------------------------------------
 -- TOPLAMA KOSUSU (kota defteri)
 -- ---------------------------------------------------------------------------
@@ -2758,11 +3320,39 @@ CREATE TABLE collection_run (
 CREATE UNIQUE INDEX collection_run_one_open_uniq ON collection_run (source) WHERE status = 'open';
 CREATE INDEX collection_run_source_idx ON collection_run (source, reserved_at DESC);
 
+-- 0124 (karar 0229): zamanlanmis toplama sablonlari. Yalniz adres listesi; kota/butce kaynak
+-- politikasindan gelir. Zamanlayici etkin sablonlari en uzun suredir calismayandan baslayarak kullanir.
+CREATE TABLE collection_template (
+    id              BIGINT      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    source          TEXT        NOT NULL REFERENCES collection_source(source),
+    name            TEXT        NOT NULL CHECK (char_length(name) BETWEEN 1 AND 80),
+    urls            TEXT[]      NOT NULL,
+    -- 0127 (karar 0232): HB sorgu sablonu. Ya urls (1-500) ya queries (1-5000), ikisi birden degil.
+    queries         TEXT[]      NOT NULL DEFAULT '{}',
+    pages_per_list  SMALLINT    NOT NULL DEFAULT 1 CHECK (pages_per_list BETWEEN 1 AND 10),
+    enabled         BOOLEAN     NOT NULL DEFAULT TRUE,
+    last_run_at     TIMESTAMPTZ,
+    updated_by      BIGINT      REFERENCES app_user(id) ON DELETE SET NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT collection_template_name_uniq UNIQUE (source, name),
+    CONSTRAINT collection_template_items_check CHECK (
+        (cardinality(urls) BETWEEN 1 AND 500 AND cardinality(queries) = 0)
+        OR (cardinality(urls) = 0 AND cardinality(queries) BETWEEN 1 AND 5000)
+    )
+);
+CREATE INDEX collection_template_pick_idx
+    ON collection_template (source, last_run_at NULLS FIRST, id) WHERE enabled;
+
 -- 0075 (karar 0124): hacim kotasi. Referans ozet; gercek tanim migration'dadir.
 --   collection_source: min_interval_days >= 0 (0 = aralik yok), max_runs_per_month NULL olabilir,
 --     daily_max_requests / monthly_max_requests / monthly_max_products INTEGER (NULL = uygulanmaz);
 --     collection_source_window_lt_interval yalniz min_interval_days > 0 iken uygulanir;
 --     collection_source_reported_scope korunur (bildirilen izinde max_runs_per_month NOT NULL ve <= 4).
+-- 0119 (karar 0220/0221 eki): collection_source.max_runs_per_week SMALLINT (NULL = uygulanmaz,
+--     >= 1); collection_run_quota_guard kayan 7 gunde kosu sayisini da denetler
+--     (`collection_quota_week`). HB ve Trendyol icin 100; HB aylik kosu siniri 400
+--     (kullanici beyani 26 Kasim 2026, belge incelenmedi).
 --   collection_run: requests_reserved INTEGER (HTTP isteginden ONCE rezerve, azalmaz,
 --     requests_made <= requests_reserved <= max_requests), products_counted BIGINT.
 CREATE TABLE collection_usage_day (
@@ -2921,6 +3511,9 @@ CREATE TABLE catalog_intake_record (
     variant_external_id TEXT       CHECK (variant_external_id IS NULL OR variant_external_id ~ '^[0-9A-Za-z_-]{1,100}$'),
     -- Sepette uygulanan KOSULLU fiyat; satis fiyati DEGILDIR (price_minor/price_point'a girmez).
     basket_price_minor BIGINT      CHECK (basket_price_minor IS NULL OR basket_price_minor > 0),
+    -- 0127 (karar 0232): urun ozellikleri (satici beyani; anahtar -> metin, <= 40 cift, <= 8 KB).
+    attributes         JSONB       CHECK (attributes IS NULL OR (jsonb_typeof(attributes) = 'object'
+                                          AND pg_column_size(attributes) <= 8192)),
     source_page        TEXT        CHECK (source_page IS NULL OR source_page IN ('search_page', 'product_page', 'listing_page')),
     source_observed_at TIMESTAMPTZ NOT NULL,
     received_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -3098,3 +3691,640 @@ CREATE INDEX tracking_link_click_hour_time_idx ON tracking_link_click_hour (hour
 -- Baglanti silinmez (pasife alinir); sayac satirlari toplu temizlik disinda silinmez.
 REVOKE DELETE, TRUNCATE ON tracking_link FROM arilla_app;
 REVOKE TRUNCATE ON tracking_link_click_hour FROM arilla_app;
+
+-- ---------------------------------------------------------------------------
+-- E-POSTA AYARLARI (0120, karar 0222)
+-- ---------------------------------------------------------------------------
+
+-- Tek satir (`id = 1`). Yeni bildirimler KAPALI, mevcut e-postalar ACIK doger. Giris ve kimlik
+-- bilgisi e-postalarinin anahtari yoktur.
+CREATE TABLE email_setting (
+    id                    SMALLINT    PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    team_notifications    BOOLEAN     NOT NULL DEFAULT FALSE,
+    visitor_confirmations BOOLEAN     NOT NULL DEFAULT FALSE,
+    price_alerts          BOOLEAN     NOT NULL DEFAULT TRUE,
+    marketing_emails      BOOLEAN     NOT NULL DEFAULT TRUE,
+    updated_by            BIGINT      REFERENCES app_user(id) ON DELETE SET NULL,
+    updated_at            TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- ---------------------------------------------------------------------------
+-- KATALOG YAYIN KOTASI (0126, karar 0231)
+-- ---------------------------------------------------------------------------
+
+-- Magaza basina `catalog_build auto` yayin kotasi (kosu basina en fazla yayinlanan urun). Satir
+-- varsa komut satirindaki `--publish-limit`in yerine gecer; yoksa komut satiri gecerlidir.
+CREATE TABLE catalog_publish_setting (
+    merchant_id    BIGINT      PRIMARY KEY REFERENCES merchant(id),
+    publish_limit  INTEGER     NOT NULL CHECK (publish_limit BETWEEN 1000 AND 5000000),
+    updated_by     BIGINT      REFERENCES app_user(id) ON DELETE SET NULL,
+    updated_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- ---------------------------------------------------------------------------
+-- SOHBET TUR KAYDI (0128, karar 0233)
+-- ---------------------------------------------------------------------------
+
+-- `CHAT_TURN_V3` arkasinda. Tam metin ve kisitlar: migrations/0128_chat_turn.sql.
+-- Her yazim `lease_epoch` kosulludur (fencing). Snapshot aramadan ONCE `computing` ile talep edilir.
+CREATE TABLE chat_turn (
+    id                  UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    conversation_id     UUID        NOT NULL REFERENCES conversation(id) ON DELETE CASCADE,
+    -- Turu baslatan kullanici mesajinin `chat_message.seq` degeri.
+    user_message_seq    INTEGER     NOT NULL,
+    state               TEXT        NOT NULL DEFAULT 'received',
+    -- Yonlendirici karari (model cagrisi gerekip gerekmedigi).
+    route               TEXT,
+    lease_owner         TEXT,
+    lease_epoch         BIGINT      NOT NULL DEFAULT 0,
+    lease_until         TIMESTAMPTZ,
+    attempt             SMALLINT    NOT NULL DEFAULT 0,
+    model_calls         SMALLINT    NOT NULL DEFAULT 0,
+    cancel_requested_at TIMESTAMPTZ,
+    -- Checkpoint: yorumlanmis niyet ve onu ureten cagrinin api_usage kimligi (FK yok: api_usage ayri yasam).
+    intent              JSONB,
+    intent_usage_id     BIGINT,
+    last_event_seq      INTEGER     NOT NULL DEFAULT 0,
+    outcome             TEXT,
+    assistant_message_seq INTEGER,
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+    finished_at         TIMESTAMPTZ,
+    CONSTRAINT chat_turn_user_message_unique UNIQUE (conversation_id, user_message_seq),
+    CONSTRAINT chat_turn_state_check CHECK (state IN (
+        'received', 'routed', 'interpreting', 'searching', 'results_ready', 'composing',
+        'done', 'failed', 'cancelled', 'superseded'
+    )),
+    CONSTRAINT chat_turn_route_check CHECK (route IS NULL OR route IN (
+        'structured_action', 'clarify_answer', 'view_change', 'product_question', 'free_text', 'link'
+    )),
+    CONSTRAINT chat_turn_outcome_check CHECK (outcome IS NULL OR outcome IN (
+        'ok', 'partial', 'no_results', 'timeout', 'failed', 'clarify', 'answered',
+        'cancelled', 'superseded'
+    )),
+    CONSTRAINT chat_turn_counts_check CHECK (
+        lease_epoch >= 0 AND attempt BETWEEN 0 AND 20 AND model_calls BETWEEN 0 AND 10
+        AND last_event_seq >= 0 AND user_message_seq >= 1
+    ),
+    CONSTRAINT chat_turn_lease_owner_check CHECK (
+        lease_owner IS NULL OR char_length(lease_owner) <= 80
+    ),
+    CONSTRAINT chat_turn_intent_check CHECK (
+        intent IS NULL OR (jsonb_typeof(intent) = 'object' AND pg_column_size(intent) <= 8192)
+    ),
+    CONSTRAINT chat_turn_terminal_check CHECK (
+        (state IN ('done', 'failed', 'cancelled', 'superseded')) = (finished_at IS NOT NULL)
+    )
+);
+
+-- Kurtarma supurucusu: biten turlar indekste yok.
+CREATE INDEX chat_turn_open_lease_idx
+    ON chat_turn (lease_until)
+    WHERE state NOT IN ('done', 'failed', 'cancelled', 'superseded');
+CREATE INDEX chat_turn_conversation_idx
+    ON chat_turn (conversation_id, user_message_seq DESC);
+-- Olay saklama (7 gun) icin biten turlar.
+CREATE INDEX chat_turn_finished_idx
+    ON chat_turn (finished_at)
+    WHERE finished_at IS NOT NULL;
+
+CREATE TABLE chat_turn_event (
+    turn_id     UUID        NOT NULL REFERENCES chat_turn(id) ON DELETE CASCADE,
+    event_seq   INTEGER     NOT NULL,
+    kind        TEXT        NOT NULL,
+    payload     JSONB       NOT NULL DEFAULT '{}'::jsonb,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (turn_id, event_seq),
+    CONSTRAINT chat_turn_event_seq_check CHECK (event_seq >= 1),
+    CONSTRAINT chat_turn_event_kind_check CHECK (kind IN (
+        'stage', 'clarify', 'results', 'block', 'actions', 'partial_error', 'done'
+    )),
+    CONSTRAINT chat_turn_event_payload_check CHECK (
+        jsonb_typeof(payload) = 'object' AND pg_column_size(payload) <= 32768
+    )
+);
+
+-- Olay eklenir, degistirilmez; saklama silmesi DELETE ile yapilir.
+REVOKE UPDATE ON chat_turn_event FROM arilla_app;
+
+CREATE TABLE chat_turn_result (
+    turn_id            UUID        NOT NULL REFERENCES chat_turn(id) ON DELETE CASCADE,
+    -- Siralama + sayfa penceresi kimligi (or. `secilen:1`).
+    view_key           TEXT        NOT NULL,
+    state              TEXT        NOT NULL DEFAULT 'computing',
+    -- Talep belirteci: tur kirasi icinde `lease_epoch`, tur bittikten sonraki gorunumlerde rastgele.
+    computed_by_epoch  BIGINT      NOT NULL,
+    -- Son talep zamani; kirasiz gorunum talebinde bayatlik buradan olculur.
+    claimed_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+    -- Surum damgalari: query_hash, intent_hash, resolver_version, search_version...
+    versions           JSONB       NOT NULL DEFAULT '{}'::jsonb,
+    -- Siralı kartlar: [{productId, offerId, priceKurus, currency, rank}]; metin yok.
+    items              JSONB,
+    total              INTEGER,
+    total_kind         TEXT,
+    store_count        INTEGER,
+    outcome            TEXT,
+    price_observed_at  TIMESTAMPTZ,
+    created_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+    completed_at       TIMESTAMPTZ,
+    PRIMARY KEY (turn_id, view_key),
+    CONSTRAINT chat_turn_result_view_key_check CHECK (view_key ~ '^[a-z_]{1,24}:[0-9]{1,4}$'),
+    CONSTRAINT chat_turn_result_state_check CHECK (state IN ('computing', 'ready', 'failed')),
+    CONSTRAINT chat_turn_result_total_kind_check CHECK (
+        total_kind IS NULL OR total_kind IN ('exact', 'at_least', 'truncated')
+    ),
+    CONSTRAINT chat_turn_result_outcome_check CHECK (outcome IS NULL OR outcome IN (
+        'ok', 'partial', 'no_results', 'timeout', 'failed'
+    )),
+    CONSTRAINT chat_turn_result_versions_check CHECK (
+        jsonb_typeof(versions) = 'object' AND pg_column_size(versions) <= 2048
+    ),
+    CONSTRAINT chat_turn_result_items_check CHECK (
+        items IS NULL OR (jsonb_typeof(items) = 'array' AND jsonb_array_length(items) <= 96
+                          AND pg_column_size(items) <= 65536)
+    ),
+    CONSTRAINT chat_turn_result_counts_check CHECK (
+        computed_by_epoch >= 0 AND (total IS NULL OR total >= 0)
+        AND (store_count IS NULL OR store_count >= 0)
+    ),
+    -- `ready` satiri tam olmalidir; yarim yazilmis snapshot okunamaz.
+    CONSTRAINT chat_turn_result_ready_check CHECK (
+        state <> 'ready'
+        OR (items IS NOT NULL AND total IS NOT NULL AND outcome IS NOT NULL
+            AND completed_at IS NOT NULL)
+    )
+);
+
+-- ---------------------------------------------------------------------------
+-- KATEGORI FACET PROFILI (0129, sohbet asistani plani F2)
+-- ---------------------------------------------------------------------------
+
+-- Gece isi (`python -m facet_profile`) yazar; netlestirme politikasi yalniz okur. Tam metin:
+-- migrations/0129_category_facet_profile.sql.
+CREATE TABLE category_facet_profile (
+    category_id      BIGINT      PRIMARY KEY REFERENCES category(id) ON DELETE CASCADE,
+    profile_version  SMALLINT    NOT NULL,
+    product_count    INTEGER     NOT NULL,
+    sample_size      INTEGER     NOT NULL,
+    priced_share     REAL        NOT NULL,
+    -- Kurus; fiyatli urun yoksa NULL. p10 <= p25 <= p50 <= p75 <= p90.
+    price_p10        BIGINT,
+    price_p25        BIGINT,
+    price_p50        BIGINT,
+    price_p75        BIGINT,
+    price_p90        BIGINT,
+    -- [{"brand": "...", "share": 0.12}] en fazla 10.
+    top_brands       JSONB       NOT NULL DEFAULT '[]'::jsonb,
+    brand_fill       REAL        NOT NULL DEFAULT 0,
+    color_fill       REAL        NOT NULL DEFAULT 0,
+    -- {"ram": {"fill": 0.42, "values": [{"value": "16 gb", "share": 0.3}]}} en fazla 12 anahtar.
+    attributes       JSONB       NOT NULL DEFAULT '{}'::jsonb,
+    computed_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT category_facet_profile_counts_check CHECK (
+        product_count >= 0 AND sample_size >= 0 AND sample_size <= product_count
+        AND priced_share BETWEEN 0 AND 1 AND brand_fill BETWEEN 0 AND 1
+        AND color_fill BETWEEN 0 AND 1 AND profile_version >= 1
+    ),
+    CONSTRAINT category_facet_profile_price_order CHECK (
+        price_p10 IS NULL OR (
+            price_p10 >= 0 AND price_p10 <= price_p25 AND price_p25 <= price_p50
+            AND price_p50 <= price_p75 AND price_p75 <= price_p90
+        )
+    ),
+    CONSTRAINT category_facet_profile_brands_check CHECK (
+        jsonb_typeof(top_brands) = 'array' AND jsonb_array_length(top_brands) <= 10
+    ),
+    CONSTRAINT category_facet_profile_attributes_check CHECK (
+        jsonb_typeof(attributes) = 'object' AND pg_column_size(attributes) <= 16384
+    )
+);
+
+CREATE INDEX category_facet_profile_computed_idx
+    ON category_facet_profile (computed_at);
+
+-- ---------------------------------------------------------------------------
+-- BAS ISIM ADAY HAVUZU (0130, karar 0236)
+-- ---------------------------------------------------------------------------
+
+-- `SEARCH_HEAD_POOL=on` iken saf bas isim sorgusunun aday dali buradan okunur; gece isi yazar.
+-- Tam metin: migrations/0130_search_head_pool.sql.
+CREATE TABLE search_head_pool_key (
+    key_hash     TEXT        PRIMARY KEY,
+    term         TEXT        NOT NULL,
+    condition    TEXT        NOT NULL,
+    size_try     INTEGER     NOT NULL DEFAULT 0,
+    size_foreign INTEGER     NOT NULL DEFAULT 0,
+    built_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT search_head_pool_key_hash_check CHECK (key_hash ~ '^[0-9a-f]{16,64}$'),
+    CONSTRAINT search_head_pool_key_text_check CHECK (
+        char_length(term) BETWEEN 1 AND 120 AND char_length(condition) BETWEEN 1 AND 2000
+    ),
+    CONSTRAINT search_head_pool_key_size_check CHECK (size_try >= 0 AND size_foreign >= 0)
+);
+
+CREATE TABLE search_head_pool (
+    key_hash    TEXT     NOT NULL REFERENCES search_head_pool_key(key_hash) ON DELETE CASCADE,
+    -- 0 = TRY teklifli bolum (offer_count > 0), 1 = yurt disi bolum (offer_count = 0).
+    part        SMALLINT NOT NULL,
+    rank        INTEGER  NOT NULL,
+    product_id  BIGINT   NOT NULL,
+    PRIMARY KEY (key_hash, part, rank),
+    CONSTRAINT search_head_pool_part_check CHECK (part IN (0, 1)),
+    CONSTRAINT search_head_pool_rank_check CHECK (rank BETWEEN 1 AND 10000)
+);
+
+-- ---------------------------------------------------------------------------
+-- SOHBET TUR METRIKLERI (0134, karar 0244)
+-- ---------------------------------------------------------------------------
+
+-- Tur basina asama sureleri, model cagrisi ve token (yalniz sayi). Tam metin:
+-- migrations/0134_chat_turn_metric.sql. `api_usage.latency_ms` de bu migration ile eklenir.
+CREATE TABLE chat_turn_metric (
+    id             BIGINT      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    -- turn: model turu; action: modelsiz aksiyon; view: sonuc snapshot aramasi.
+    kind           TEXT        NOT NULL,
+    turn_id        UUID        REFERENCES chat_turn(id) ON DELETE CASCADE,
+    route          TEXT,
+    outcome        TEXT,
+    -- {"gemini": 1320, "search": 840, "persist": 12, "total": 2210, ...} (ms, tam sayi)
+    stage_ms       JSONB       NOT NULL DEFAULT '{}'::jsonb,
+    model_calls    SMALLINT    NOT NULL DEFAULT 0,
+    input_tokens   INTEGER     NOT NULL DEFAULT 0,
+    output_tokens  INTEGER     NOT NULL DEFAULT 0,
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT chat_turn_metric_kind_check CHECK (kind IN ('turn', 'action', 'view')),
+    CONSTRAINT chat_turn_metric_text_check CHECK (
+        (route IS NULL OR char_length(route) <= 40) AND (outcome IS NULL OR char_length(outcome) <= 40)
+    ),
+    CONSTRAINT chat_turn_metric_stage_check CHECK (
+        jsonb_typeof(stage_ms) = 'object' AND pg_column_size(stage_ms) <= 2048
+    ),
+    CONSTRAINT chat_turn_metric_counts_check CHECK (
+        model_calls BETWEEN 0 AND 10 AND input_tokens >= 0 AND output_tokens >= 0
+    )
+);
+
+CREATE INDEX chat_turn_metric_created_idx ON chat_turn_metric (created_at);
+CREATE INDEX chat_turn_metric_kind_created_idx ON chat_turn_metric (kind, created_at DESC);
+CREATE INDEX chat_turn_metric_turn_idx ON chat_turn_metric (turn_id) WHERE turn_id IS NOT NULL;
+
+-- ---------------------------------------------------------------------------
+-- SOHBET PAYLASIM BAGLANTISI (0138, karar 0256)
+-- ---------------------------------------------------------------------------
+
+-- `CHAT_SHARE_ENABLED` arkasinda. Tam metin: migrations/0138_conversation_share.sql.
+-- `token` yetkidir (capability URL); sohbet silinince CASCADE ile gider.
+CREATE TABLE conversation_share (
+    id              UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    conversation_id UUID        NOT NULL REFERENCES conversation(id) ON DELETE CASCADE,
+    user_id         BIGINT      NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+    token           TEXT        NOT NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    revoked_at      TIMESTAMPTZ,
+    -- 0141 (karar 0284): paylasilan son mesajin chat_message.seq degeri; sonradan eklenenler gorunmez.
+    up_to_seq       INTEGER,
+    CONSTRAINT conversation_share_up_to_seq_check CHECK (up_to_seq IS NULL OR up_to_seq >= 0),
+    CONSTRAINT conversation_share_token_unique UNIQUE (token),
+    CONSTRAINT conversation_share_token_check CHECK (token ~ '^[A-Za-z0-9_-]{22}$')
+);
+
+CREATE UNIQUE INDEX conversation_share_active_idx
+    ON conversation_share (conversation_id)
+    WHERE revoked_at IS NULL;
+CREATE INDEX conversation_share_user_idx ON conversation_share (user_id, created_at DESC);
+
+-- ---------------------------------------------------------------------------
+-- CEVRIMDISI BASLIK TURU DENETIMI — 0139 (docs/decisions/0261)
+-- Toplu is basligi bir kez okutur; istek yolu yalniz okur. Bos satir = denetlenmemis.
+-- Tam metin: migrations/0139_product_title_type.sql.
+-- ---------------------------------------------------------------------------
+
+CREATE TABLE product_title_type (
+    product_id      BIGINT      PRIMARY KEY REFERENCES product(id) ON DELETE CASCADE,
+    product_type    TEXT        NOT NULL CHECK (char_length(product_type) BETWEEN 1 AND 80),
+    product_role    TEXT        NOT NULL CHECK (product_role IN ('main', 'part', 'accessory', 'other')),
+    type_confidence REAL        NOT NULL CHECK (type_confidence >= 0 AND type_confidence <= 1),
+    model_version   TEXT        NOT NULL CHECK (char_length(model_version) BETWEEN 1 AND 80),
+    title_hash      TEXT        NOT NULL CHECK (title_hash ~ '^[0-9a-f]{32}$'),
+    classified_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX product_title_type_model_idx ON product_title_type (model_version, classified_at);
+
+-- 0140 (karar 0273): sohbet ici arastirma. Tam metin: migrations/0140_chat_research.sql.
+
+CREATE TABLE research_run (
+    id               UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    conversation_id  UUID        NOT NULL REFERENCES conversation(id) ON DELETE CASCADE,
+    user_id          BIGINT      NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+    user_message_seq INTEGER     NOT NULL,
+    assistant_seq    INTEGER     NOT NULL,
+    question         TEXT        NOT NULL,
+    floor            TEXT        CHECK (floor IN ('light','full')),
+    status           TEXT        NOT NULL DEFAULT 'queued'
+                     CHECK (status IN ('queued','running','done','clarify','skipped','failed','cancelled')),
+    -- plan: amac, olcutler, urunler. claims/report: yalniz status='done'.
+    plan             JSONB,
+    claims           JSONB,
+    report           JSONB,
+    clarify          TEXT,
+    failure          TEXT,
+    last_event_seq   INTEGER     NOT NULL DEFAULT 0,
+    lease_until      TIMESTAMPTZ,
+    created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+    finished_at      TIMESTAMPTZ,
+    CONSTRAINT research_run_message_unique UNIQUE (conversation_id, user_message_seq),
+    CONSTRAINT research_run_question_check CHECK (char_length(question) BETWEEN 1 AND 1000)
+);
+CREATE INDEX research_run_user_idx ON research_run (user_id, status);
+
+-- Yalniz gercekten olan adimlar (canli cizelge).
+CREATE TABLE research_event (
+    run_id     UUID        NOT NULL REFERENCES research_run(id) ON DELETE CASCADE,
+    event_seq  INTEGER     NOT NULL,
+    kind       TEXT        NOT NULL,
+    payload    JSONB       NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (run_id, event_seq)
+);
+
+-- Gunluk arastirma harcamasi (USD milyonda bir): kosu baslamadan en yuksek tahmin atomik ayrilir.
+CREATE TABLE research_spend (
+    day        DATE   PRIMARY KEY,
+    usd_micros BIGINT NOT NULL CHECK (usd_micros >= 0)
+);
+
+-- ---------------------------------------------------------------------------
+-- 0142 (karar 0286): KAYNAK URUN ANLIK GORUNTUSU (izinli zengin urun bilgisi)
+-- ---------------------------------------------------------------------------
+-- 0142 — Kaynak urun anlik goruntusu: izinli zengin urun bilgisi (docs/decisions/0286)
+--
+-- Trendyol urun sayfasindan okunan izinli alan alt kumesi (kategori kimlik zinciri, marka kimlikleri,
+-- productCode, ozellik satirlari kimlikleriyle, varyantlar ve ham barkodlar, satici aciklamasi)
+-- toplama kosusu basina bir satir olarak SAKLANIR. Ham (kaynaga yakin) ve turetilmis (normalize
+-- skaler kolonlar, celiski bayraklari) ayni satirda, kokenle birlikte durur. Tum `product` JSON'u
+-- SAKLANMAZ; satici, diger teklifler, stok ve kisisel veriler hic alinmaz.
+--
+-- Yalnizca ekleme: UPDATE/DELETE/TRUNCATE uygulama rolunden kaldirilir (duzeltme = yeni satir).
+-- Yeni tablo; mevcut hicbir tabloya dokunulmaz. Geri alma: once kod geri alinir; tablo zararsiz kalir.
+
+CREATE TABLE IF NOT EXISTS source_product_snapshot (
+    id                      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    run_id                  BIGINT      NOT NULL REFERENCES collection_run(id),
+    source                  TEXT        NOT NULL CHECK (char_length(source) BETWEEN 1 AND 40),
+    external_id             TEXT        NOT NULL CHECK (char_length(external_id) BETWEEN 1 AND 200),
+    observed_at             TIMESTAMPTZ NOT NULL,
+    -- Cikarici ve celiski kurali surumleri: ayni sayfa farkli surumle farkli sonuc verebilir.
+    extractor_version       SMALLINT    NOT NULL CHECK (extractor_version >= 1),
+    rule_version            SMALLINT    NOT NULL CHECK (rule_version >= 1),
+    -- Izinli alt kumenin kanonik ozeti: ayni icerik tekrar geldiginde degisiklik anlasilir.
+    content_hash            CHAR(64)    NOT NULL CHECK (content_hash ~ '^[0-9a-f]{64}$'),
+    -- Normalize skalerler. productCode MPN DEGILDIR; barkod GTIN varsayilmaz (variants'ta).
+    product_code            TEXT        CHECK (product_code IS NULL OR char_length(product_code) <= 100),
+    group_external_id       TEXT        CHECK (group_external_id IS NULL OR group_external_id ~ '^[0-9]{1,20}$'),
+    brand_external_id       BIGINT      CHECK (brand_external_id IS NULL OR brand_external_id >= 0),
+    web_brand_external_id   BIGINT      CHECK (web_brand_external_id IS NULL OR web_brand_external_id >= 0),
+    web_brand_url           TEXT        CHECK (web_brand_url IS NULL OR char_length(web_brand_url) <= 200),
+    -- Entegrasyon agaciyla (external_category) eslesen kimlikler; web kategorisi AYRIDIR.
+    category_external_id    BIGINT      CHECK (category_external_id IS NULL OR category_external_id >= 0),
+    category_id_path        BIGINT[]    NOT NULL DEFAULT '{}' CHECK (cardinality(category_id_path) <= 12),
+    category_name_path      TEXT[]      NOT NULL DEFAULT '{}' CHECK (cardinality(category_name_path) <= 12),
+    web_category_path       JSONB       NOT NULL DEFAULT '[]'::jsonb
+                            CHECK (jsonb_typeof(web_category_path) = 'array'),
+    has_html_content        BOOLEAN,
+    slicing                 JSONB       CHECK (slicing IS NULL OR jsonb_typeof(slicing) = 'object'),
+    -- Kaynaga yakin satirlar (kimliklerle). Koken: product.attributes[] / product.variants[].
+    attributes              JSONB       NOT NULL DEFAULT '[]'::jsonb
+                            CHECK (jsonb_typeof(attributes) = 'array' AND jsonb_array_length(attributes) <= 80),
+    variants                JSONB       NOT NULL DEFAULT '[]'::jsonb
+                            CHECK (jsonb_typeof(variants) = 'array' AND jsonb_array_length(variants) <= 60),
+    -- Yalniz saticinin aciklamasi (duz metin). JSON-LD/meta sablonu ve Trendyol SEO metni ALINMAZ.
+    description_text        TEXT        CHECK (description_text IS NULL OR char_length(description_text) <= 8000),
+    description_hash        CHAR(64)    CHECK (description_hash IS NULL OR description_hash ~ '^[0-9a-f]{64}$'),
+    -- Baslik - ozellik celiskileri (kural tabanli); hicbir alan otomatik ustun sayilmaz.
+    consistency_flags       JSONB       NOT NULL DEFAULT '[]'::jsonb
+                            CHECK (jsonb_typeof(consistency_flags) = 'array'),
+    received_at             TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT source_product_snapshot_run_external_uniq UNIQUE (run_id, external_id)
+);
+
+CREATE INDEX IF NOT EXISTS source_product_snapshot_product_idx
+    ON source_product_snapshot (source, external_id, observed_at DESC);
+CREATE INDEX IF NOT EXISTS source_product_snapshot_category_idx
+    ON source_product_snapshot (source, category_external_id)
+    WHERE category_external_id IS NOT NULL;
+
+REVOKE UPDATE, DELETE, TRUNCATE ON source_product_snapshot FROM arilla_app;
+
+-- ---------------------------------------------------------------------------
+-- 0143 (karar 0289): SNAPSHOT'A CINSIYET / HEDEF KITLE (HAM `product.gender` / `webGender`)
+-- ---------------------------------------------------------------------------
+ALTER TABLE source_product_snapshot
+    ADD COLUMN IF NOT EXISTS gender_id SMALLINT CHECK (gender_id IS NULL OR gender_id >= 0),
+    ADD COLUMN IF NOT EXISTS gender_label TEXT CHECK (gender_label IS NULL OR char_length(gender_label) <= 40),
+    ADD COLUMN IF NOT EXISTS web_gender_id SMALLINT CHECK (web_gender_id IS NULL OR web_gender_id >= 0),
+    ADD COLUMN IF NOT EXISTS web_gender_label TEXT CHECK (web_gender_label IS NULL OR char_length(web_gender_label) <= 40);
+
+-- ---------------------------------------------------------------------------
+-- 0144 (karar 0293): KAYNAKTAN BAGIMSIZ, KATEGORI FARKINDALIGI OLAN URUN OZELLIGI
+-- ---------------------------------------------------------------------------
+-- Tam metin: migrations/0144_product_attribute.sql.
+CREATE TABLE attribute_definition (
+    key        TEXT        PRIMARY KEY CHECK (key ~ '^[a-z][a-z0-9_]{1,59}$'),
+    label_tr   TEXT        NOT NULL CHECK (char_length(label_tr) BETWEEN 1 AND 120),
+    value_type TEXT        NOT NULL CHECK (value_type IN ('number', 'enum', 'boolean', 'text', 'list')),
+    unit       TEXT        CHECK (unit IS NULL OR char_length(unit) <= 20),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT attribute_definition_number_unit_check CHECK ((value_type = 'number') = (unit IS NOT NULL))
+);
+
+CREATE TABLE product_attribute (
+    product_id         BIGINT      NOT NULL REFERENCES product(id) ON DELETE CASCADE,
+    attribute_key      TEXT        NOT NULL REFERENCES attribute_definition(key),
+    source             TEXT        NOT NULL CHECK (source ~ '^[a-z][a-z0-9_]{1,39}$'),
+    source_key_id      BIGINT      NOT NULL CHECK (source_key_id >= 0),
+    source_key_name    TEXT        NOT NULL CHECK (char_length(source_key_name) <= 80),
+    source_value       TEXT        NOT NULL CHECK (char_length(source_value) <= 200),
+    value_text         TEXT        CHECK (value_text IS NULL OR char_length(value_text) <= 200),
+    value_number       NUMERIC(18, 6),
+    value_number_max   NUMERIC(18, 6),
+    bound              TEXT        CHECK (bound IS NULL OR bound IN ('min', 'max')),
+    unit               TEXT        CHECK (unit IS NULL OR char_length(unit) <= 20),
+    value_bool         BOOLEAN,
+    value_tokens       TEXT[]      CHECK (value_tokens IS NULL OR cardinality(value_tokens) BETWEEN 1 AND 20),
+    map_version        SMALLINT    NOT NULL CHECK (map_version >= 1),
+    normalizer_version SMALLINT    NOT NULL CHECK (normalizer_version >= 1),
+    snapshot_id        BIGINT      CHECK (snapshot_id IS NULL OR snapshot_id > 0),
+    observed_at        TIMESTAMPTZ NOT NULL,
+    written_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (product_id, attribute_key, source),
+    CONSTRAINT product_attribute_one_value_check CHECK (
+        (value_text IS NOT NULL)::int + (value_number IS NOT NULL)::int
+        + (value_bool IS NOT NULL)::int + (value_tokens IS NOT NULL)::int = 1
+    ),
+    CONSTRAINT product_attribute_range_check CHECK (
+        value_number_max IS NULL OR (value_number IS NOT NULL AND value_number_max > value_number)
+    ),
+    CONSTRAINT product_attribute_bound_value_check CHECK (bound IS NULL OR value_number IS NOT NULL)
+);
+
+-- "Su anahtar/deger iceren urunler" (filtre) ve "bu surumle yazilanlar" (geri alma) taramalari.
+CREATE INDEX product_attribute_key_text_idx
+    ON product_attribute (attribute_key, value_text) WHERE value_text IS NOT NULL;
+CREATE INDEX product_attribute_key_number_idx
+    ON product_attribute (attribute_key, value_number) WHERE value_number IS NOT NULL;
+CREATE INDEX product_attribute_version_idx
+    ON product_attribute (source, normalizer_version, map_version);
+
+-- ---------------------------------------------------------------------------
+-- 0145 (karar 0293): SAYI ANLAMLARI AYRI (`value_kind`) VE ALTERNATIF DEGERLER
+-- ---------------------------------------------------------------------------
+-- Tam metin: migrations/0145_product_attribute_value_kind.sql.
+ALTER TABLE product_attribute
+    ADD COLUMN IF NOT EXISTS value_kind TEXT,
+    ADD COLUMN IF NOT EXISTS value_alternatives NUMERIC(18, 6)[];
+
+UPDATE product_attribute SET value_kind = CASE
+        WHEN value_tokens IS NOT NULL THEN 'list'
+        WHEN value_bool IS NOT NULL THEN 'boolean'
+        WHEN value_text IS NOT NULL THEN 'text'
+        WHEN bound = 'min' THEN 'min'
+        WHEN bound = 'max' THEN 'max'
+        WHEN value_number_max IS NOT NULL THEN 'range'
+        ELSE 'exact'
+    END
+ WHERE value_kind IS NULL;
+
+ALTER TABLE product_attribute DROP CONSTRAINT IF EXISTS product_attribute_one_value_check;
+ALTER TABLE product_attribute
+    ADD CONSTRAINT product_attribute_one_value_check CHECK (
+        (value_text IS NOT NULL)::int + (value_number IS NOT NULL)::int
+        + (value_bool IS NOT NULL)::int + (value_tokens IS NOT NULL)::int
+        + (value_alternatives IS NOT NULL)::int = 1
+    ),
+    ADD CONSTRAINT product_attribute_kind_check CHECK (
+        value_kind IS NULL OR (value_kind IN ('exact', 'range', 'alternatives', 'min', 'max', 'text', 'boolean', 'list')
+        AND CASE value_kind
+            WHEN 'exact' THEN value_number IS NOT NULL AND value_number_max IS NULL AND bound IS NULL
+            WHEN 'range' THEN value_number IS NOT NULL AND value_number_max IS NOT NULL AND bound IS NULL
+            WHEN 'min' THEN value_number IS NOT NULL AND value_number_max IS NULL AND bound = 'min'
+            WHEN 'max' THEN value_number IS NOT NULL AND value_number_max IS NULL AND bound = 'max'
+            WHEN 'alternatives' THEN value_alternatives IS NOT NULL
+                 AND cardinality(value_alternatives) >= 2 AND value_number IS NULL
+            WHEN 'text' THEN value_text IS NOT NULL
+            WHEN 'boolean' THEN value_bool IS NOT NULL
+            WHEN 'list' THEN value_tokens IS NOT NULL
+        END)
+    );
+
+-- ---------------------------------------------------------------------------
+-- 0146 (karar 0296): MARKA KIMLIGI (KAYNAK MARKASI <-> KANONIK MARKA)
+-- ---------------------------------------------------------------------------
+-- Tam metin: migrations/0146_brand_identity.sql.
+CREATE TABLE brand_alias (
+    id             BIGINT      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    brand_id       BIGINT      NOT NULL REFERENCES brand(id) ON DELETE CASCADE,
+    alias_key      TEXT        NOT NULL CHECK (alias_key ~ '^[a-z0-9]{2,60}$'),
+    alias_raw      TEXT        NOT NULL CHECK (char_length(alias_raw) BETWEEN 1 AND 80),
+    kind           TEXT        NOT NULL CHECK (kind IN ('spelling', 'abbreviation', 'former_name', 'transliteration')),
+    source         TEXT        CHECK (source IS NULL OR source ~ '^[a-z][a-z0-9_]{1,39}$'),
+    status         TEXT        NOT NULL DEFAULT 'proposed' CHECK (status IN ('proposed', 'approved')),
+    note           TEXT        CHECK (note IS NULL OR char_length(note) <= 200),
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX brand_alias_key_scope_uniq
+    ON brand_alias (alias_key, COALESCE(source, ''));
+CREATE INDEX brand_alias_brand_idx ON brand_alias (brand_id);
+
+CREATE TABLE source_brand (
+    source            TEXT        NOT NULL CHECK (source ~ '^[a-z][a-z0-9_]{1,39}$'),
+    source_brand_id   BIGINT      NOT NULL CHECK (source_brand_id >= 0),
+    web_brand_id      BIGINT      CHECK (web_brand_id IS NULL OR web_brand_id >= 0),
+    name_raw          TEXT        NOT NULL CHECK (char_length(name_raw) <= 120),
+    name_key          TEXT        NOT NULL CHECK (char_length(name_key) <= 120),
+    brand_id          BIGINT      REFERENCES brand(id) ON DELETE SET NULL,
+    status            TEXT        NOT NULL CHECK (status IN ('linked', 'unlinked', 'ambiguous', 'junk', 'seller', 'conflict')),
+    basis             TEXT        NOT NULL CHECK (basis IN ('name_key', 'alias', 'manual', 'none')),
+    evidence          JSONB       NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(evidence) = 'object' AND pg_column_size(evidence) <= 4096),
+    resolver_version  SMALLINT    NOT NULL CHECK (resolver_version >= 1),
+    observed_at       TIMESTAMPTZ NOT NULL,
+    written_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (source, source_brand_id),
+    CONSTRAINT source_brand_linked_has_brand CHECK ((status = 'linked') = (brand_id IS NOT NULL))
+);
+CREATE INDEX source_brand_brand_idx ON source_brand (brand_id) WHERE brand_id IS NOT NULL;
+CREATE INDEX source_brand_version_idx ON source_brand (source, resolver_version);
+
+-- ---------------------------------------------------------------------------
+-- 0147 (karar 0297): KAYNAK URUN KIMLIGI (MODEL, KONFIGURASYON, VARYANT, GTIN, BELIRSIZLIK)
+-- ---------------------------------------------------------------------------
+-- Tam metin: migrations/0147_source_product_identity.sql.
+CREATE TABLE source_product_identity (
+    source            TEXT        NOT NULL CHECK (source ~ '^[a-z][a-z0-9_]{1,39}$'),
+    external_id       TEXT        NOT NULL CHECK (char_length(external_id) BETWEEN 1 AND 100),
+    snapshot_id       BIGINT      CHECK (snapshot_id IS NULL OR snapshot_id > 0),
+    status            TEXT        NOT NULL CHECK (status IN ('resolved', 'partial', 'ambiguous')),
+    identity_key      TEXT        CHECK (identity_key IS NULL OR char_length(identity_key) <= 300),
+    model_code        TEXT        CHECK (model_code IS NULL OR char_length(model_code) <= 100),
+    model_code_basis  TEXT        CHECK (model_code_basis IS NULL OR model_code_basis IN
+                                     ('candidate_title_confirmed', 'source_only', 'junk', 'title_only', 'numeric_only')),
+    model_version     TEXT        CHECK (model_version IS NULL OR char_length(model_version) <= 60),
+    family            JSONB       NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(family) = 'object'),
+    configuration     JSONB       NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(configuration) = 'object'),
+    variant_axes      JSONB       NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(variant_axes) = 'object'),
+    variants          JSONB       NOT NULL DEFAULT '[]'::jsonb
+                                  CHECK (jsonb_typeof(variants) = 'array' AND jsonb_array_length(variants) <= 60),
+    source_codes      JSONB       NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(source_codes) = 'object'),
+    gtins             TEXT[]      NOT NULL DEFAULT '{}' CHECK (cardinality(gtins) <= 60),
+    compatibility     JSONB       NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(compatibility) = 'object'),
+    uncertainties     TEXT[]      NOT NULL DEFAULT '{}' CHECK (cardinality(uncertainties) <= 40),
+    evidence          JSONB       NOT NULL DEFAULT '{}'::jsonb
+                                  CHECK (jsonb_typeof(evidence) = 'object' AND pg_column_size(evidence) <= 8192),
+    resolver_version  SMALLINT    NOT NULL CHECK (resolver_version >= 1),
+    observed_at       TIMESTAMPTZ NOT NULL,
+    written_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (source, external_id),
+    CONSTRAINT source_product_identity_gtins_valid CHECK (
+        array_to_string(gtins, ',') ~ '^([0-9]{14}(,[0-9]{14})*)?$'
+    )
+);
+CREATE INDEX source_product_identity_model_idx
+    ON source_product_identity (model_code) WHERE model_code IS NOT NULL;
+CREATE INDEX source_product_identity_gtins_idx
+    ON source_product_identity USING gin (gtins);
+CREATE INDEX source_product_identity_version_idx
+    ON source_product_identity (source, resolver_version);
+
+-- ---------------------------------------------------------------------------
+-- 0148 (karar 0301): KAYNAK URUN ACIKLAMASI (NORMALIZE GORUNUM; HAM METIN SNAPSHOT'TA KALIR)
+-- ---------------------------------------------------------------------------
+-- Tam metin: migrations/0148_source_product_description.sql.
+CREATE TABLE source_product_description (
+    source              TEXT        NOT NULL CHECK (source ~ '^[a-z][a-z0-9_]{1,39}$'),
+    external_id         TEXT        NOT NULL CHECK (char_length(external_id) BETWEEN 1 AND 100),
+    snapshot_id         BIGINT      CHECK (snapshot_id IS NULL OR snapshot_id > 0),
+    status              TEXT        NOT NULL CHECK (status IN ('normalized', 'empty')),
+    raw_hash            CHAR(64)    CHECK (raw_hash IS NULL OR raw_hash ~ '^[0-9a-f]{64}$'),
+    raw_chars           INTEGER     NOT NULL CHECK (raw_chars >= 0),
+    language            TEXT        NOT NULL CHECK (language IN ('tr', 'en', 'mixed', 'unknown')),
+    normalized_text     TEXT        NOT NULL CHECK (char_length(normalized_text) <= 16000),
+    blocks              JSONB       NOT NULL DEFAULT '[]'::jsonb
+                                    CHECK (jsonb_typeof(blocks) = 'array' AND jsonb_array_length(blocks) <= 600),
+    removed             JSONB       NOT NULL DEFAULT '[]'::jsonb
+                                    CHECK (jsonb_typeof(removed) = 'array' AND jsonb_array_length(removed) <= 600),
+    facts               JSONB       NOT NULL DEFAULT '{}'::jsonb
+                                    CHECK (jsonb_typeof(facts) = 'object' AND pg_column_size(facts) <= 65536),
+    metrics             JSONB       NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(metrics) = 'object'),
+    coverage            JSONB       NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(coverage) = 'object'),
+    flags               TEXT[]      NOT NULL DEFAULT '{}' CHECK (cardinality(flags) <= 20),
+    consistency         JSONB       NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(consistency) = 'object'),
+    verification        TEXT        NOT NULL DEFAULT 'unverified' CHECK (verification = 'unverified'),
+    normalizer_version  SMALLINT    NOT NULL CHECK (normalizer_version >= 1),
+    observed_at         TIMESTAMPTZ NOT NULL,
+    written_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (source, external_id),
+    CONSTRAINT source_product_description_empty_shape CHECK (
+        (status = 'empty') = (raw_hash IS NULL AND raw_chars = 0 AND normalized_text = '')
+    )
+);
+CREATE INDEX source_product_description_version_idx
+    ON source_product_description (source, normalizer_version);

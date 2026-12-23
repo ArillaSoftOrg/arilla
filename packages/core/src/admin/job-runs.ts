@@ -72,11 +72,27 @@ export const KNOWN_JOBS: Readonly<Record<string, KnownJob>> = {
     kind: "cron",
     overdueAfterMs: 36 * HOUR,
   },
+  // Karar 0227: dogrulanamayan fiyat on hesaplamasi; `feeds daily` her kosunun sonunda calistirir.
+  // Politika yokken de kosar (no_input); 48 saat kosusuz kalirsa gecikmis sayilir.
+  price_unverified: {
+    label: "Doğrulanamayan fiyat ön hesabı",
+    how: "python -m feeds unverified-refresh · günlük tazelemenin son adımı",
+    kind: "cron",
+    overdueAfterMs: 48 * HOUR,
+  },
   // Karar 0115: yonetici toplamasi ara deposunun katalog modeline birlestirilmesi (elle).
   hb_merge: {
     label: "Hepsiburada toplama birleştirme",
     how: "python -m feeds hb-merge --run <id>",
     kind: "pipeline",
+    overdueAfterMs: null,
+  },
+  // Karar 0228: kapanan koşu → birleştir → yayın → vektör. Yalnızca bekleyen iş varken çalışır
+  // (koruma betiği atlarsa satır yazılmaz); bu yüzden gecikme eşiği yok.
+  collection_import: {
+    label: "Toplama koşusu otomatik aktarımı (birleştir → yayın → vektör)",
+    how: "python -m feeds auto-import · VPS zamanlayıcı (2 dakikada bir, bekleyen iş varsa)",
+    kind: "cron",
     overdueAfterMs: null,
   },
   // Karar 0113: resmi kur ve bagimsiz fiyat dogrulama. VPS systemd zamanlayicilari
@@ -87,11 +103,19 @@ export const KNOWN_JOBS: Readonly<Record<string, KnownJob>> = {
     kind: "cron",
     overdueAfterMs: 30 * HOUR,
   },
-  price_verify: {
-    label: "Fiyat doğrulama",
-    how: "python -m pricing verify · VPS zamanlayıcı (saatlik)",
+  // Karar 0255: canli kur (exchangerate.dev). Zamanlayici ayri PR'da (30 dk); kurulana kadar gecikme esigi yok.
+  fx_live: {
+    label: "Canlı döviz kuru (shadow)",
+    how: "python -m pricing fx-live · VPS zamanlayıcı (30 dakikada bir)",
     kind: "cron",
-    overdueAfterMs: 3 * HOUR,
+    overdueAfterMs: null,
+  },
+  // Karar 0223: zamanlayıcı duraklatıldı (doğrulama sağlayıcısı yok); elle koşu olarak izlenir.
+  price_verify: {
+    label: "Fiyat doğrulama (duraklatıldı)",
+    how: "python -m pricing verify · zamanlayıcı kapalı (karar 0223)",
+    kind: "pipeline",
+    overdueAfterMs: null,
   },
   // Karar 0128: affiliate agi eylemleri -> `conversion` (infra/vps/systemd/arilla-affiliate-conversions).
   affiliate_conversions: {
@@ -111,6 +135,13 @@ export const KNOWN_JOBS: Readonly<Record<string, KnownJob>> = {
   catalog_build_discovery: {
     label: "Keşif defteri aktarımı (fiyatsız taslak ürün)",
     how: "python -m catalog_build build-discovery --merchant hepsiburada --limit N",
+    kind: "pipeline",
+    overdueAfterMs: null,
+  },
+  // Karar 0220: kaynak ilanındaki doğrulanmış barkodu ürüne yazar (kesin kimlikle eşleşme girdisi).
+  catalog_identity: {
+    label: "Kaynak barkodu ürüne yazımı (GTIN)",
+    how: "python -m catalog_build identity --merchant hepsiburada",
     kind: "pipeline",
     overdueAfterMs: null,
   },
@@ -147,6 +178,13 @@ export const KNOWN_JOBS: Readonly<Record<string, KnownJob>> = {
   classify_products: {
     label: "Ürün sınıflandırma (marka ve kategori)",
     how: "python -m classify products --confirm",
+    kind: "pipeline",
+    overdueAfterMs: null,
+  },
+  // Karar 0209: kaynak markasını mevcut markaya bağlar; yalnız yerel, elle başlatılır.
+  classify_link_brands: {
+    label: "Kaynak markasını bağlama",
+    how: "python -m classify link-brands --confirm --local-only",
     kind: "pipeline",
     overdueAfterMs: null,
   },
@@ -226,6 +264,20 @@ export const KNOWN_JOBS: Readonly<Record<string, KnownJob>> = {
     how: "VPS cron (15 dk)",
     kind: "cron",
     overdueAfterMs: 2 * HOUR,
+  },
+  // Plan F2 (0129): netlestirme politikasi icin kategori ozeti (infra/vps/systemd/arilla-facet-profile).
+  facet_profile: {
+    label: "Kategori facet profili",
+    how: "python -m facet_profile build --confirm · VPS zamanlayıcı (günlük 03:15 UTC)",
+    kind: "cron",
+    overdueAfterMs: 30 * HOUR,
+  },
+  // Karar 0236: bas isim aday havuzu (infra/vps/systemd/arilla-head-pool, web imaji araci).
+  head_pool: {
+    label: "Baş isim aday havuzu",
+    how: "node /app/tools/head-pool.mjs (web imajı) · VPS zamanlayıcı (günlük 04:15 UTC)",
+    kind: "cron",
+    overdueAfterMs: 30 * HOUR,
   },
 };
 

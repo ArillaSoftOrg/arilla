@@ -3,6 +3,7 @@
 import type { SearchIntent } from "@arilla/core";
 import { Button, CloseIcon, formatTRY, Input, ProductImage } from "@arilla/ui";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { ComparisonTable } from "./chat-comparison-table.tsx";
 import { ChatToolCard } from "./chat-product-cards.tsx";
 import { type ChatProductTools, useChatProductTools } from "./chat-product-context.tsx";
 import {
@@ -306,49 +307,34 @@ function Comparison({ tools, products }: { tools: ChatProductTools; products: Ch
   ];
   return (
     <>
-      <section className={styles.comparisonScroll} aria-label="Ürün karşılaştırma tablosu">
-        <table className={styles.comparison}>
-          <caption>Seçtiğin ürünlerin mevcut bilgileri</caption>
-          <thead>
-            <tr>
-              <th scope="col">Ürün</th>
-              {products.map((product) => (
-                <th scope="col" key={product.productId}>
-                  {product.imageUrl ? (
-                    <ProductImage
-                      src={product.imageUrl}
-                      alt=""
-                      className={styles.compareImage}
-                      fit="contain"
-                    />
-                  ) : null}
-                  <a href={`/urun/${product.slug}`}>{product.title}</a>
-                  {product.sourceLabel ? (
-                    <p className={styles.muted}>{product.sourceLabel}</p>
-                  ) : null}
-                  <button
-                    type="button"
-                    className={styles.textButton}
-                    onClick={() => tools.toggleCompare(product)}
-                  >
-                    Seçimden çıkar
-                  </button>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.label}>
-                <th scope="row">{row.label}</th>
-                {products.map((product) => (
-                  <td key={product.productId}>{row.value(product)}</td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
+      <ComparisonTable
+        caption="Seçtiğin ürünlerin mevcut bilgileri"
+        columns={products.map((product) => ({
+          key: product.productId,
+          header: (
+            <>
+              {product.imageUrl ? (
+                <ProductImage
+                  src={product.imageUrl}
+                  alt=""
+                  className={styles.compareImage}
+                  fit="contain"
+                />
+              ) : null}
+              <a href={`/urun/${product.slug}`}>{product.title}</a>
+              {product.sourceLabel ? <p className={styles.muted}>{product.sourceLabel}</p> : null}
+              <button
+                type="button"
+                className={styles.textButton}
+                onClick={() => tools.toggleCompare(product)}
+              >
+                Seçimden çıkar
+              </button>
+            </>
+          ),
+        }))}
+        rows={rows.map((row) => ({ label: row.label, cells: products.map(row.value) }))}
+      />
       <p className={styles.muted}>
         Başlangıç fiyatları farklı beden veya seçeneklere ait olabilir. Güncel fiyat ve stok
         bilgisini mağazada doğrula.

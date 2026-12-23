@@ -26,6 +26,9 @@ Tarih: 2026-11-11. Bağlam: karar 0110 (yedekleme), 0134 (WAL geri basıncı).
 
 ## Karar
 
+> Not (karar 0253, 6 Ara 2026): saklama sonradan 4 tam yedekten 2'ye indirildi; aşağıdaki
+> "4 haftalık" ifadeleri yazıldığı tarihteki durumdur.
+
 Kullanıcı kısıtları: ikinci sunucu yok; 4 haftalık PITR **korunur**; yedekler ve WAL silinmez;
 saklama değişmez; geri yüklenebilirlik kanıtlanmadan "sağlıklı" denmez.
 

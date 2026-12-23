@@ -160,7 +160,9 @@ jobs:
     needs: plan
     if: needs.plan.outputs.proceed == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Migration oncesi yedek (pg_dump) veritabani boyutuyla buyur: 19,4 GB ~23 dk surdu (6 Ara 2026) ve
+    # 30 dk sinirini asarak kosuyu iptal etti. Dagitim kendisi ~2 dk; kalan pay yedek buyumesi icin.
+    timeout-minutes: 75
     environment: vps-production
     permissions: {}
     outputs:

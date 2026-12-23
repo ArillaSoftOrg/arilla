@@ -50,7 +50,8 @@ planlı pencerede yapılır (PostgreSQL yeniden başlar). Karar 0109'un 5. fazı
 6. **Politika:**
    - Haftalık tam yedek (Pazar 01:30 UTC), günlük fark yedeği, sürekli WAL arşivi.
    - `archive_timeout=300`: düşük trafikte RPO üst sınırı yaklaşık 5 dk.
-   - 4 tam yedek saklanır (yaklaşık 4 hafta PITR penceresi).
+   - 4 tam yedek saklanır (yaklaşık 4 hafta PITR penceresi). **Karar 0253 (6 Ara 2026): 2 tam yedek,
+     yaklaşık 2 hafta.**
    - Haftalık `pgbackrest verify`, aylık izole geri yükleme provası.
    - Bu politika `ops.md`'deki eski "günlük tam yedek, 30 gün" metninin yerini alır.
 7. **Disk koruması:**

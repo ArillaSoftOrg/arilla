@@ -4,7 +4,7 @@
  * `coverage.ts`'te sınıflandırılmadan eklenirse burada kırılır.
  *
  * Kaynaklar yalnızca okunur: `docs/schema.sql`, migration dosyaları, kaynak
- * kod (TS + Python), `apps/web/app/api/cron` ve `apps/web/vercel.json`.
+ * kod (TS + Python), `apps/web/app/api/cron` ve `infra/vps/cron/crontab`.
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -155,10 +155,12 @@ describe("cron ve is kosulari", () => {
     for (const { job } of Object.values(CRON_ROUTES)) expect(KNOWN_JOBS).toHaveProperty(job);
   });
 
-  it("vercel.json'daki zamanlanmis her yol bir cron ucu", () => {
-    const config = JSON.parse(read("apps/web/vercel.json")) as { crons?: { path: string }[] };
-    for (const cron of config.crons ?? []) {
-      const name = cron.path.replace(/^\/api\/cron\//, "");
+  it("crontab'daki zamanlanmis her is bir cron ucu", () => {
+    const lines = read("infra/vps/cron/crontab")
+      .split(/\r?\n/)
+      .filter((line) => line.trim() && !line.startsWith("#"));
+    for (const line of lines) {
+      const name = line.trim().split(/\s+/).at(-1) as string;
       expect(CRON_ROUTES).toHaveProperty(name);
     }
   });

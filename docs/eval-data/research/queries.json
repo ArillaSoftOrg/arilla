@@ -1,0 +1,242 @@
+[
+  {
+    "id": "telefon-1",
+    "category": "telefon",
+    "question": "Samsung Galaxy S24 mü S25 mi, fiyat farkına değer mi?",
+    "depth": "full"
+  },
+  {
+    "id": "telefon-2",
+    "category": "telefon",
+    "question": "iPhone 15 ve iPhone 16 arasındaki fark ne?",
+    "depth": "full"
+  },
+  {
+    "id": "telefon-3",
+    "category": "telefon",
+    "question": "Xiaomi 14T Pro kamerası iyi mi?",
+    "depth": "light"
+  },
+  {
+    "id": "telefon-4",
+    "category": "telefon",
+    "question": "Fotoğraf için Pixel 9 mu iPhone 16 mı?",
+    "depth": "full"
+  },
+  {
+    "id": "telefon-5",
+    "category": "telefon",
+    "question": "Samsung Galaxy A55 yazılım desteği kaç yıl?",
+    "depth": "light"
+  },
+  {
+    "id": "bilgisayar-1",
+    "category": "bilgisayar",
+    "question": "MacBook Air M4 ve M5 arasındaki fark nedir?",
+    "depth": "full"
+  },
+  {
+    "id": "bilgisayar-2",
+    "category": "bilgisayar",
+    "question": "Öğrenci için MacBook Air M4 yeterli mi?",
+    "depth": "light"
+  },
+  {
+    "id": "bilgisayar-3",
+    "category": "bilgisayar",
+    "question": "Asus Zenbook 14 mü Lenovo Yoga Slim 7 mi?",
+    "depth": "full"
+  },
+  {
+    "id": "bilgisayar-4",
+    "category": "bilgisayar",
+    "question": "iPad Air M3 not almak için uygun mu?",
+    "depth": "light"
+  },
+  {
+    "id": "bilgisayar-5",
+    "category": "bilgisayar",
+    "question": "Sony WH-1000XM5 mi Bose QC Ultra mı?",
+    "depth": "full"
+  },
+  {
+    "id": "beyaz-esya-1",
+    "category": "beyaz-esya",
+    "question": "Dyson V15 mi Roborock S8 mi, evde kedi var",
+    "depth": "full"
+  },
+  {
+    "id": "beyaz-esya-2",
+    "category": "beyaz-esya",
+    "question": "Philips Airfryer XXL mı Cosori Pro mu?",
+    "depth": "full"
+  },
+  {
+    "id": "beyaz-esya-3",
+    "category": "beyaz-esya",
+    "question": "Arçelik 9 kg çamaşır makinesi mi Bosch mu?",
+    "depth": "full"
+  },
+  {
+    "id": "beyaz-esya-4",
+    "category": "beyaz-esya",
+    "question": "Delonghi Magnifica S bakımı zor mu?",
+    "depth": "light"
+  },
+  {
+    "id": "beyaz-esya-5",
+    "category": "beyaz-esya",
+    "question": "Xiaomi hava temizleyici 4 Pro kaç metrekareye yeter?",
+    "depth": "light"
+  },
+  {
+    "id": "parfum-1",
+    "category": "parfum",
+    "question": "Dior Sauvage mı Bleu de Chanel mi?",
+    "depth": "full"
+  },
+  {
+    "id": "parfum-2",
+    "category": "parfum",
+    "question": "Yves Saint Laurent Libre yazın kullanılır mı?",
+    "depth": "light"
+  },
+  {
+    "id": "parfum-3",
+    "category": "parfum",
+    "question": "Versace Eros kalıcılığı nasıl?",
+    "depth": "light"
+  },
+  {
+    "id": "parfum-4",
+    "category": "parfum",
+    "question": "Ofis için Acqua di Gio uygun mu?",
+    "depth": "light"
+  },
+  {
+    "id": "parfum-5",
+    "category": "parfum",
+    "question": "Lancome La Vie Est Belle mi Carolina Herrera Good Girl mü?",
+    "depth": "full"
+  },
+  {
+    "id": "kozmetik-1",
+    "category": "kozmetik",
+    "question": "La Roche-Posay Effaclar Duo yağlı ciltte işe yarar mı?",
+    "depth": "light"
+  },
+  {
+    "id": "kozmetik-2",
+    "category": "kozmetik",
+    "question": "CeraVe mi Bioderma temizleyici mi, hassas cilt için",
+    "depth": "full"
+  },
+  {
+    "id": "kozmetik-3",
+    "category": "kozmetik",
+    "question": "The Ordinary Niacinamide ile C vitamini birlikte kullanılır mı?",
+    "depth": "light"
+  },
+  {
+    "id": "kozmetik-4",
+    "category": "kozmetik",
+    "question": "Dyson Airwrap mı Shark FlexStyle mı?",
+    "depth": "full"
+  },
+  {
+    "id": "kozmetik-5",
+    "category": "kozmetik",
+    "question": "Oral-B iO 6 mı Philips Sonicare 6100 mü?",
+    "depth": "full"
+  },
+  {
+    "id": "moda-1",
+    "category": "moda",
+    "question": "Nike Pegasus 41 mi Asics Novablast 5 mi, yeni başlayan koşucu için",
+    "depth": "full"
+  },
+  {
+    "id": "moda-2",
+    "category": "moda",
+    "question": "New Balance 530 kalıbı dar mı?",
+    "depth": "light"
+  },
+  {
+    "id": "moda-3",
+    "category": "moda",
+    "question": "Adidas Samba mı Gazelle mi?",
+    "depth": "full"
+  },
+  {
+    "id": "moda-4",
+    "category": "moda",
+    "question": "The North Face 1996 Nuptse şehir kışı için yeterli mi?",
+    "depth": "light"
+  },
+  {
+    "id": "moda-5",
+    "category": "moda",
+    "question": "Levi's 501 ve 511 kalıp farkı nedir?",
+    "depth": "full"
+  },
+  {
+    "id": "mobilya-1",
+    "category": "mobilya",
+    "question": "IKEA Markus mu Hbada ofis koltuğu mu?",
+    "depth": "full"
+  },
+  {
+    "id": "mobilya-2",
+    "category": "mobilya",
+    "question": "IKEA Kivik kanepe küçük salona uyar mı?",
+    "depth": "light"
+  },
+  {
+    "id": "mobilya-3",
+    "category": "mobilya",
+    "question": "Yataş mı İdaş mı ortopedik yatak?",
+    "depth": "full"
+  },
+  {
+    "id": "mobilya-4",
+    "category": "mobilya",
+    "question": "IKEA Bekant masa yükseklik ayarlı modeli sağlam mı?",
+    "depth": "light"
+  },
+  {
+    "id": "mobilya-5",
+    "category": "mobilya",
+    "question": "Secretlab Titan Evo uzun süre oturmak için iyi mi?",
+    "depth": "light"
+  },
+  {
+    "id": "anne-bebek-1",
+    "category": "anne-bebek",
+    "question": "Cybex Balios S mi Chicco Bravo mu bebek arabası?",
+    "depth": "full"
+  },
+  {
+    "id": "anne-bebek-2",
+    "category": "anne-bebek",
+    "question": "Cybex Sirona hangi yaşa kadar kullanılır?",
+    "depth": "light"
+  },
+  {
+    "id": "anne-bebek-3",
+    "category": "anne-bebek",
+    "question": "Philips Avent mi Chicco biberon mu, gaz için",
+    "depth": "full"
+  },
+  {
+    "id": "anne-bebek-4",
+    "category": "anne-bebek",
+    "question": "Stokke Tripp Trapp mama sandalyesi fiyatını hak ediyor mu?",
+    "depth": "light"
+  },
+  {
+    "id": "anne-bebek-5",
+    "category": "anne-bebek",
+    "question": "Maxi-Cosi Pebble 360 güvenlik testlerinde nasıl?",
+    "depth": "light"
+  }
+]

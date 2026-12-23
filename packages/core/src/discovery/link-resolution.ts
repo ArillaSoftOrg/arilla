@@ -50,7 +50,7 @@ export interface EnqueueLinkResolutionOptions {
    */
   onRequestCreated?: (requestId: string) => Promise<void>;
   now?: Date;
-  /** Test için: kuyruk taşıma katmanını (Redis / Vercel Queues) değiştirir. */
+  /** Test için: kuyruk iticisini değiştirir. */
   queue?: LinkQueueDeps;
 }
 
@@ -144,7 +144,7 @@ export async function enqueueLinkResolution(
   }
 
   try {
-    // Taşıma katmanı `LINK_QUEUE_BACKEND` ile seçilir (karar 0107): redis | vercel.
+    // Kuyruk Redis listesidir (karar 0107, 0281).
     await publishLinkResolution(created.id, options.queue);
   } catch (error) {
     // Satır 'queued' kalırsa hiçbir tüketici onu almaz; 'failed' işaretlenir

@@ -2,6 +2,7 @@
 
 import { createHash } from "node:crypto";
 import {
+  type AdvisorView,
   type AssistantPreview,
   type ChatAttachmentInput,
   type ChatInputRequest,
@@ -10,6 +11,8 @@ import {
   consumeChatFeedbackQuota,
   createChatTimer,
   createConversation,
+  createShareLink,
+  extendShareLink,
   getChatInterpreter,
   getChatLinkView,
   getTurnStatus,
@@ -17,22 +20,33 @@ import {
   isChatDiscoveryEnabled,
   isChatImageEnabled,
   isChatLinkEnabled,
+  isChatShareEnabled,
+  isChatTurnV3Enabled,
+  isChatUxV2Enabled,
   isRedisUnavailableError,
   isUuid,
   isValidRequestKey,
   loadConversation,
   logChatTimings,
+  parseViewTab,
   prepareChatImage,
   processPendingTurn,
   processPendingTurnDetailed,
+  readSnapshotAnalysisForUser,
   recordChatImageConsent,
+  restoreSearch,
+  revokeShareLink,
+  setExplanationFeedback,
   setResultFeedback,
+  submitChatAction,
   submitUserMessage,
 } from "@arilla/core";
 import type { PublicError } from "@arilla/core/errors";
 import { getDatabase } from "@arilla/db";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
+import { type ChatUnavailableReason, chatUnavailableHref } from "../chat-unavailable.ts";
+import { homeConversationHref, homeGuestHref } from "../home-chat-mode.ts";
 import { actionError, errorFromLlmCode, SESSION_EXPIRED } from "../lib/action-error.ts";
 import { verifySession } from "../lib/dal.ts";
 
@@ -44,14 +58,9 @@ import { verifySession } from "../lib/dal.ts";
  * tasir: mesaj metni, model yaniti ya da hata ayrintisi istemciye donmez.
  */
 
-/** Kutudaki metni arama turuna (`/sohbet?q=`, karar 0176) cevirir: sohbet kapaliysa/yapilamiyorsa. */
-function plainSearchHref(text: string): string {
-  return text ? `/sohbet?${new URLSearchParams({ q: text }).toString()}` : "/";
-}
-
-/** Anonim ana sayfa aramasi: sorguyu misafir sohbet kabugunda sonuc anina tasir. */
+/** Anonim ana sayfa aramasi: sorguyu ana sayfadaki misafir sohbet kabugunda sonuc anina tasir (karar 0204). */
 function gatedSearchHref(text: string): string {
-  return `/sohbet/misafir?${new URLSearchParams({ q: text }).toString()}`;
+  return homeGuestHref(text);
 }
 
 /**
@@ -86,7 +95,13 @@ function implicitRequestKey(userId: number, text: string, now: number = Date.now
   return `auto-${digest.slice(0, 40)}`;
 }
 
-/** Ana sayfa kutusu: sohbet olusturur, ilk mesaji kaydeder, `/sohbet/[id]`ye yonlendirir. */
+function unavailableReason(
+  created: Awaited<ReturnType<typeof createConversation>> | null,
+): ChatUnavailableReason {
+  return created?.status === "rate_limited" ? `quota_${created.window ?? "hour"}` : "error";
+}
+
+/** Ana sayfa kutusu: sohbet olusturur, ilk mesaji kaydeder, ayni sayfada `/?s=<id>`ye gecer (karar 0204). */
 export async function startConversationAction(formData: FormData): Promise<void> {
   const raw = formData.get("q");
   const text = typeof raw === "string" ? raw.trim().slice(0, 500) : "";
@@ -96,20 +111,28 @@ export async function startConversationAction(formData: FormData): Promise<void>
   if (isChatDiscoveryEnabled() && !user && canAccessProduct(user)) {
     redirect(gatedSearchHref(text));
   }
-  if (!isChatDiscoveryEnabled() || !user || !canAccessProduct(user)) {
-    redirect(plainSearchHref(text));
+  // Karar 0299: sohbet acilamiyorsa SESSIZCE aramaya gidilmez; mesaj korunur, neden soylenir.
+  if (!isChatDiscoveryEnabled() || !canAccessProduct(user)) {
+    redirect(chatUnavailableHref(text, "unavailable"));
   }
+  if (!user) redirect(chatUnavailableHref(text, "session"));
 
   const db = getDatabase();
-  const created = await createConversation(db, {
-    userId: user.id,
-    message: text,
-    requestKey: implicitRequestKey(user.id, text),
-  });
-  // Saatlik tavan ya da gecersiz girdi: kullanici yine de arayabilir (yapay zekasiz yol).
-  if (created.status !== "created") redirect(plainSearchHref(text));
+  let created: Awaited<ReturnType<typeof createConversation>> | null = null;
+  try {
+    created = await createConversation(db, {
+      userId: user.id,
+      message: text,
+      requestKey: implicitRequestKey(user.id, text),
+    });
+  } catch (error) {
+    console.error("[chat] create failed", error instanceof Error ? error.name : "unknown");
+  }
+  if (created?.status !== "created") {
+    redirect(chatUnavailableHref(text, unavailableReason(created)));
+  }
   scheduleInitialTurn(db, user.id, created.conversationId);
-  redirect(`/sohbet/${created.conversationId}`);
+  redirect(homeConversationHref(created.conversationId));
 }
 
 export type SendMessageStatus =
@@ -142,7 +165,15 @@ function parseRequest(raw: unknown): ChatInputRequest | null {
     typeof value.questionId === "string" &&
     typeof value.value === "string"
   ) {
-    return { kind: "option", questionId: value.questionId, value: value.value };
+    const values = Array.isArray(value.values)
+      ? value.values.filter((v): v is string => typeof v === "string").slice(0, 6)
+      : undefined;
+    return {
+      kind: "option",
+      questionId: value.questionId,
+      value: value.value,
+      ...(values && values.length > 1 ? { values } : {}),
+    };
   }
   if (value.kind === "skip" && typeof value.questionId === "string") {
     return { kind: "skip", questionId: value.questionId };
@@ -160,6 +191,7 @@ export async function sendMessageAction(
   request: unknown,
   requestKey: string,
   photo?: FormData,
+  viewTab?: unknown,
 ): Promise<{ status: SendMessageStatus; error?: PublicError }> {
   const user = await verifySession();
   // Oturum yok/bitti: kullanici girdisi istemcide durur, yeniden giris istenir.
@@ -192,6 +224,7 @@ export async function sendMessageAction(
       request: parsed,
       requestKey: typeof requestKey === "string" ? requestKey : undefined,
       ...(attachment ? { attachment } : {}),
+      ...(parseViewTab(viewTab) ? { viewTab: parseViewTab(viewTab) } : {}),
     });
   } catch (error) {
     // Neden sunucuda siniflanir ve loglanir; istemciye yalnizca kod + referans doner.
@@ -279,9 +312,12 @@ export async function getTurnStatusAction(
 }
 
 export type NewTabChatResult =
-  /** Sohbet olustu; yeni sekme `/sohbet/[id]`ye gider. */
+  /** Sohbet olustu; ana sayfa `/?s=<id>`ye gecer (karar 0204). */
   | { status: "created"; href: string }
-  /** Sohbet kullanilamiyor ya da tavan: yeni sekme arama turuna (`/sohbet?q=`, yapay zekasiz) gider. */
+  /**
+   * Sohbet kullanilamiyor ya da tavan (yalniz metin): ana sayfa nedeni soyleyen bildirime gider,
+   * mesaj kutuda korunur; arama calistirilmaz (karar 0299).
+   */
   | { status: "fallback"; href: string }
   | { status: "error" }
   /**
@@ -366,8 +402,10 @@ export async function startChatBootstrapAction(input: unknown): Promise<NewTabCh
         : { status: "image_rejected", reason: prepared.status };
     }
     attachment = prepared.attachment;
-  } else if (!isChatDiscoveryEnabled() || !user || !canAccessProduct(user)) {
-    return { status: "fallback", href: plainSearchHref(message) };
+  } else if (!isChatDiscoveryEnabled() || !canAccessProduct(user)) {
+    return { status: "fallback", href: chatUnavailableHref(message, "unavailable") };
+  } else if (!user) {
+    return { status: "fallback", href: chatUnavailableHref(message, "session") };
   }
   if (!user) return { status: "error" };
 
@@ -393,13 +431,13 @@ export async function startChatBootstrapAction(input: unknown): Promise<NewTabCh
     if (created.status === "rate_limited") {
       return attachment
         ? { status: "rate_limited" }
-        : { status: "fallback", href: plainSearchHref(message) };
+        : { status: "fallback", href: chatUnavailableHref(message, unavailableReason(created)) };
     }
     return { status: "error" };
   }
   const { conversationId } = created;
   scheduleInitialTurn(db, user.id, conversationId);
-  return { status: "created", href: `/sohbet/${conversationId}` };
+  return { status: "created", href: homeConversationHref(conversationId) };
 }
 
 /**
@@ -437,6 +475,162 @@ export async function submitResultFeedbackAction(
       comment: details?.comment,
     }),
   };
+}
+
+/**
+ * Değerlendirme metnine verilen AYRI oy (karar 0202). Ürün sonuçlarının oyuyla aynı oturum,
+ * özellik ve oran sınırı; sahiplik ve doğrulama çekirdekte. Analitik olayı üretmez.
+ */
+export async function submitExplanationFeedbackAction(
+  conversationId: string,
+  messageSeq: number,
+  helpful: boolean,
+  details?: { reasons?: string[]; comment?: string },
+): Promise<{ status: "saved" | "not_found" | "invalid" | "unavailable" | "rate_limited" }> {
+  const user = await verifySession();
+  if (!isChatDiscoveryEnabled() || !isChatUxV2Enabled() || !user || !canAccessProduct(user)) {
+    return { status: "unavailable" };
+  }
+  if (typeof conversationId !== "string" || typeof helpful !== "boolean") {
+    return { status: "invalid" };
+  }
+  try {
+    if (!(await consumeChatFeedbackQuota(user.id))) return { status: "rate_limited" };
+  } catch (error) {
+    if (isRedisUnavailableError(error)) return { status: "unavailable" };
+    throw error;
+  }
+  return {
+    status: await setExplanationFeedback(getDatabase(), {
+      userId: user.id,
+      conversationId,
+      messageSeq: Number(messageSeq),
+      helpful,
+      reasons: details?.reasons,
+      comment: details?.comment,
+    }),
+  };
+}
+
+export type RestoreSearchStatus =
+  | "restored"
+  | "already_current"
+  | "busy"
+  | "rate_limited"
+  | "conversation_full"
+  | "not_found"
+  | "unavailable";
+
+/**
+ * "Bu aramaya dön" (karar 0199): konusmanin eski bir arama mesajinin SAKLI niyetini yeni tur
+ * olarak yeniden arar. Istemci yalnizca sohbet kimligi, mesaj sirasi ve tekillestirme anahtari
+ * gonderir; niyet sunucuda sahibin kendi konusmasindan okunur. Model cagrilmaz.
+ */
+export async function restoreSearchAction(
+  conversationId: string,
+  messageSeq: number,
+  requestKey: string,
+): Promise<{ status: RestoreSearchStatus }> {
+  const user = await verifySession();
+  if (!isChatDiscoveryEnabled() || !user || !canAccessProduct(user)) {
+    return { status: "unavailable" };
+  }
+  if (
+    typeof conversationId !== "string" ||
+    !isUuid(conversationId) ||
+    !Number.isInteger(messageSeq) ||
+    messageSeq < 1 ||
+    typeof requestKey !== "string" ||
+    !isValidRequestKey(requestKey)
+  ) {
+    return { status: "not_found" };
+  }
+  try {
+    const result = await restoreSearch(getDatabase(), {
+      userId: user.id,
+      conversationId,
+      messageSeq,
+      requestKey,
+    });
+    switch (result.status) {
+      case "restored":
+      case "already_current":
+      case "busy":
+      case "rate_limited":
+      case "conversation_full":
+        return { status: result.status };
+      case "duplicate":
+        // Ayni tiklama zaten islendi (cift tiklama): kullaniciya basari gibi gorunur.
+        return { status: "restored" };
+      default:
+        return { status: "not_found" };
+    }
+  } catch (error) {
+    if (isRedisUnavailableError(error)) return { status: "unavailable" };
+    console.error("[sohbet] restore failed", error instanceof Error ? error.name : "unknown");
+    return { status: "unavailable" };
+  }
+}
+
+export type ChatActionStatus =
+  | "applied"
+  | "busy"
+  | "rate_limited"
+  | "conversation_full"
+  | "stale"
+  | "rejected"
+  | "unavailable";
+
+/**
+ * Yapılandırılmış aksiyon (karar 0233, `CHAT_TURN_V3`): çip metne çevrilip modele gitmez. İstemci
+ * yalnızca zarfı ve tekilleştirme anahtarını gönderir; doğrulama ve niyet güncellemesi çekirdekte
+ * (`submitChatAction`). Görünüm ve ürün aracı aksiyonları bu yoldan gelmez (`rejected`).
+ */
+export async function sendChatActionAction(
+  conversationId: string,
+  envelope: unknown,
+  requestKey: string,
+): Promise<{ status: ChatActionStatus }> {
+  const user = await verifySession();
+  if (!isChatDiscoveryEnabled() || !isChatTurnV3Enabled() || !user || !canAccessProduct(user)) {
+    return { status: "unavailable" };
+  }
+  if (
+    typeof conversationId !== "string" ||
+    !isUuid(conversationId) ||
+    typeof requestKey !== "string" ||
+    !isValidRequestKey(requestKey)
+  ) {
+    return { status: "rejected" };
+  }
+  try {
+    const result = await submitChatAction(getDatabase(), {
+      userId: user.id,
+      conversationId,
+      envelope,
+      requestKey,
+    });
+    switch (result.status) {
+      case "applied":
+      case "duplicate":
+        // Aynı tıklama zaten işlendi (çift tıklama): kullanıcıya başarı gibi görünür.
+        return { status: "applied" };
+      case "busy":
+      case "rate_limited":
+      case "conversation_full":
+        return { status: result.status };
+      case "rejected":
+        return { status: result.reason === "stale" ? "stale" : "rejected" };
+      case "disabled":
+        return { status: "unavailable" };
+      default:
+        return { status: "rejected" };
+    }
+  } catch (error) {
+    if (isRedisUnavailableError(error)) return { status: "unavailable" };
+    console.error("[sohbet] action failed", error instanceof Error ? error.name : "unknown");
+    return { status: "unavailable" };
+  }
 }
 
 export type ChatLinkPollState = "pending" | "done" | "unavailable";
@@ -508,4 +702,76 @@ export async function withdrawChatImageConsentAction(): Promise<{
     return { status: "unavailable" };
   }
   return { status: "saved" };
+}
+
+/** Karar 0302: danışman bloğunun yoklaması. Yalnız sahibine; doğrulanmış değerlendirme dışında hiçbir şey dönmez. */
+export async function loadChatAnalysisAction(
+  conversationId: string,
+  turnId: string,
+): Promise<{ state: "none" | "computing" | "failed" } | { state: "ready"; advisor: AdvisorView }> {
+  const user = await verifySession();
+  if (!user || !isChatDiscoveryEnabled() || !canAccessProduct(user)) return { state: "none" };
+  if (
+    typeof conversationId !== "string" ||
+    typeof turnId !== "string" ||
+    !isUuid(conversationId) ||
+    !isUuid(turnId)
+  ) {
+    return { state: "none" };
+  }
+  try {
+    const view = await readSnapshotAnalysisForUser(getDatabase(), {
+      userId: user.id,
+      conversationId,
+      turnId,
+    });
+    return view;
+  } catch {
+    return { state: "failed" };
+  }
+}
+
+/**
+ * Sohbet paylasim baglantisi (karar 0256). Oturum, urun erisimi, bayrak ve sahiplik burada
+ * ve cekirdekte denetlenir; yanit yalnizca sabit durum kodlari ve yol tasir (sohbet metni donmez).
+ * Analitik olayi uretmez.
+ */
+export async function createChatShareAction(
+  conversationId: string,
+): Promise<
+  | { status: "ok"; path: string; sharedCount: number; totalCount: number }
+  | { status: "unavailable" | "not_found" | "rate_limited" | "invalid" }
+> {
+  const user = await verifySession();
+  if (!isChatShareEnabled() || !user || !canAccessProduct(user)) return { status: "unavailable" };
+  if (typeof conversationId !== "string" || !isUuid(conversationId)) return { status: "invalid" };
+  const result = await createShareLink(getDatabase(), { userId: user.id, conversationId });
+  if (result.status !== "ok") return { status: result.status };
+  return {
+    status: "ok",
+    path: `/paylas/sohbet/${result.token}`,
+    sharedCount: result.sharedCount,
+    totalCount: result.totalCount,
+  };
+}
+
+/** Karar 0284: sahibin ACIK eylemi; sonradan eklenen mesajlari mevcut baglantiya dahil eder. */
+export async function extendChatShareAction(
+  conversationId: string,
+): Promise<{ status: "updated" | "unavailable" | "invalid" }> {
+  const user = await verifySession();
+  if (!isChatShareEnabled() || !user || !canAccessProduct(user)) return { status: "unavailable" };
+  if (typeof conversationId !== "string" || !isUuid(conversationId)) return { status: "invalid" };
+  const result = await extendShareLink(getDatabase(), { userId: user.id, conversationId });
+  return { status: result.updated ? "updated" : "unavailable" };
+}
+
+export async function revokeChatShareAction(
+  conversationId: string,
+): Promise<{ status: "revoked" | "unavailable" | "invalid" }> {
+  const user = await verifySession();
+  if (!isChatShareEnabled() || !user || !canAccessProduct(user)) return { status: "unavailable" };
+  if (typeof conversationId !== "string" || !isUuid(conversationId)) return { status: "invalid" };
+  await revokeShareLink(getDatabase(), { userId: user.id, conversationId });
+  return { status: "revoked" };
 }

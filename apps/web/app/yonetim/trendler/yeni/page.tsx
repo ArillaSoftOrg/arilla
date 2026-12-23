@@ -1,3 +1,5 @@
+import { isTrendSchedulePolicyEnabled, listTrendTerms } from "@arilla/core";
+import { getDatabase } from "@arilla/db";
 import Link from "next/link";
 import { requireCapability } from "../../../lib/dal.ts";
 import styles from "../../admin.module.css";
@@ -9,7 +11,8 @@ import { TrendFormClient } from "../trend-form-client.tsx";
  * ürünler ve yayın ayrıntı sayfasından yönetilir.
  */
 export default async function NewTrendPage() {
-  await requireCapability("trends.manage");
+  const { actor } = await requireCapability("trends.manage");
+  const terms = await listTrendTerms(getDatabase(), actor);
   return (
     <div className={styles.page}>
       <PageHeader
@@ -18,7 +21,17 @@ export default async function NewTrendPage() {
         actions={<Link href="/yonetim/trendler">Trendlere dön</Link>}
       />
       <Panel id="ayrintilar" title="Ayrıntılar">
-        <TrendFormClient mode="create" />
+        <TrendFormClient
+          mode="create"
+          schedule={{ policyEnabled: isTrendSchedulePolicyEnabled() }}
+          terms={terms.map((t) => ({
+            id: t.id,
+            kind: t.kind,
+            slug: t.slug,
+            label: t.label,
+            isVisible: t.isVisible,
+          }))}
+        />
       </Panel>
       <Notice title="Kurallar">
         Adres oluşturduktan sonra değişmez. Elle seçilmiş koleksiyonun ürünlerini otomatik küratör

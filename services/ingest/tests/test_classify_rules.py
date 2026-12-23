@@ -326,6 +326,63 @@ def test_confirmed_source_map_keeps_priority_over_cues_but_not_over_strong_confl
     assert d.category_path is None and d.detail == "source_title_conflict"
 
 
+def test_laptop_spec_sheet_is_not_a_conflict_but_a_lone_ssd_is() -> None:
+    laptop = SourceVerdict("elektronik/bilgisayar/dizustu", 90, "suggested")
+
+    def verdict(title: str):
+        return decide(
+            ProductFacts(
+                title=title,
+                kept_brand=False,
+                kept_category_path=None,
+                brand_raw=None,
+                merchant_name="Trendyol",
+                source=laptop,
+                source_raw="Dizüstü Bilgisayar",
+            )
+        )
+
+    for title in (
+        'HP Victus Gaming 15-FA2023NT Intel Core i5 14450HX 16GB 512GB SSD RTX4050 15.6"',
+        "HP Probook 450 G9 I5-1235u 8gb 512gb Ssd 2gb Mx570 15.6 Fhd Freedos",
+    ):
+        d = verdict(title)
+        assert (d.category_path, d.category_basis) == ("elektronik/bilgisayar/dizustu", "source")
+    d = verdict("Samsung 970 EVO 1TB NVMe SSD")
+    assert d.category_path is None and d.detail == "source_title_conflict"
+
+
+def test_whole_desktop_stays_in_computer_despite_ssd_in_title() -> None:
+    for raw in ("Masaüstü Bilgisayar", "All-in-One Monitor PC"):
+        facts = ProductFacts(
+            title="HP Pavilion i5 16GB 512GB SSD Windows 11 Masaüstü Bilgisayar",
+            kept_brand=False,
+            kept_category_path=None,
+            brand_raw=None,
+            merchant_name="Trendyol",
+            source=SourceVerdict("elektronik/bilgisayar", 85, "suggested"),
+            source_raw=raw,
+        )
+        d = decide(facts)
+        assert (d.category_path, d.category_basis) == ("elektronik/bilgisayar", "source"), raw
+
+
+def test_trendyol_leaf_names_map_to_device_categories() -> None:
+    expected = {
+        "Oyuncu Dizüstü Bilgisayarı": "elektronik/bilgisayar/dizustu",
+        "Masaüstü Bilgisayar": "elektronik/bilgisayar",
+        "Oyuncu Masaüstü Bilgisayarı": "elektronik/bilgisayar",
+        "All-in-One Monitor PC": "elektronik/bilgisayar",
+        "Mini Masaüstü Bilgisayar": "elektronik/bilgisayar",
+        "İthalatçı Garantili Telefon": "elektronik/telefon/cep-telefonu",
+        "Android Cep Telefonu": "elektronik/telefon/cep-telefonu",
+    }
+    for raw, path in expected.items():
+        guess = guess_source(raw)
+        assert (guess.path, guess.confidence >= APPLY_MIN_CONFIDENCE) == (path, True), raw
+    assert guess_source("Other").path is None
+
+
 def test_part_source_never_maps_to_the_device_itself() -> None:
     for raw in (
         "Computer & Office > Laptop Parts & Accessories",
@@ -390,3 +447,37 @@ def test_ts_lexicon_fixture_matches_taxonomy() -> None:
         for r in lexicon_rows()
     ]
     assert json.loads(fixture.read_text(encoding="utf-8")) == want
+
+
+@pytest.mark.parametrize(
+    ("source_raw", "path", "title"),
+    [
+        ("Dizüstü Bilgisayar", "elektronik/bilgisayar/dizustu", "Dell 15 Ryzen 5 8GBRAM 512GBSSD + Çanta"),
+        ("Dizüstü Bilgisayar", "elektronik/bilgisayar/dizustu", "HP 250 G9 I5 8gb 512ssd Fdos Notebook"),
+        (
+            "Android Cep Telefonu",
+            "elektronik/telefon/cep-telefonu",
+            "Motorola Edge 70 512 GB Özel Seri (Moto Buds Kulaklık Hediyeli)",
+        ),
+        (
+            "Android Cep Telefonu",
+            "elektronik/telefon/cep-telefonu",
+            "OPPO A5 128 GB - Kablolu Kulaklık Hediye TÜRKİYE GARANTİLİ",
+        ),
+        ("Tuşlu Cep Telefonu", "elektronik/telefon/cep-telefonu", "HİKİNG S2 TUŞLU TELEFON"),
+    ],
+)
+def test_bundle_words_do_not_conflict_with_device_source(source_raw: str, path: str, title: str) -> None:
+    decision = decide(
+        ProductFacts(
+            title=title,
+            kept_brand=False,
+            kept_category_path=None,
+            brand_raw=None,
+            merchant_name="Trendyol",
+            source=SourceVerdict(path, 90, "suggested"),
+            source_raw=source_raw,
+        )
+    )
+    assert (decision.category_path, decision.category_basis) == (path, "source")
+

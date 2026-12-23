@@ -6,22 +6,19 @@
 | --- | --- | --- |
 | `local` | Docker Compose: Postgres, Redis, MinIO | Örnek feed, birkaç bin ürün |
 | `staging` | Üretimin küçük kopyası (kalıcı ortam henüz YOK; migration için geçici yan instance, karar 0148) | Gerçek feed'lerin alt kümesi |
-| `production` | Web Vercel'de, worker ayrı barındırmada | Tam katalog |
-| `vps` (geçiş, karar 0109) | Hostinger KVM 4: Caddy, web, Postgres, Redis, worker, cron (Docker Compose) | Sıfırdan kurulur; katalog yeniden toplanır |
+| `production` | Hostinger VPS: Caddy, web, Postgres, Redis, worker, cron (Docker Compose; karar 0109, 0281) | Tam katalog |
 
 Migration'lar staging'de çalışmadan production'a gitmez. Kalıcı staging kurulana kadar bu,
 üretimin en son yedeğinden açılan **geçici, ağsız yan instance**ta `pg-staging-verify` ile yapılır
 (karar 0148, "Staging doğrulaması" bölümü). CI'daki migration işleri bunun yerine geçmez.
 
-Karar 0109: uygulama Vercel/Supabase/Upstash olmadan kendi sunucumuzda da
-çalışacak şekilde hazırlanır. Geçiş bitene kadar Vercel production aynen sürer;
-iki ortam birbirinin veritabanına ve Redis'ine yazmaz. Ayrıntı: aşağıda
-"VPS (Hostinger KVM 4)".
+Karar 0109, 0281: uygulama kendi sunucumuzda çalışır; Vercel ve Supabase
+bağlantıları kaldırıldı (kod, paketler, yapılandırma). Redis için Upstash
+kullanılabilir (`REDIS_URL`, bağımlılık değil, bağlantı dizesidir). Ayrıntı:
+aşağıda "VPS (Hostinger KVM 4)".
 
-**Worker Vercel'de çalışamaz.** Vercel uzun süren arka plan işlerini
-desteklemiyor; feed toplama saatler sürebilir. Python worker için ayrı bir
-barındırma gerekir (küçük bir VPS yeterli). "Başta Vercel" ilk günden iki ortam
-demektir.
+**Worker web'den ayrı bir süreçtir:** feed toplama saatler sürebilir; Python
+worker Docker Compose'ta kendi servisidir.
 
 ### Link kuyruğu Redis'i (`LINK_REDIS_URL`, karar 0123)
 
@@ -77,7 +74,7 @@ docker compose -f infra/docker-compose.worker.yml up -d --build
   yoksa/TLS değilse worker `2` koduyla, bağlanmadan çıkar. `JINA_API_KEY` boşsa
   worker metinle çalışır (`image_status=unavailable`); anahtar varken
   `EMBEDDING_COST_MICROS_PER_1K_TOKENS` de doldurulmalıdır (maliyet ölçümü).
-- **Otomatik dağıtım YOK:** `main`'e push Vercel'i dağıtır, worker'ı dağıtmaz.
+- **Otomatik dağıtım (ayrı worker hostunda YOK):** `main`'e push web'i dağıtır, ayrı hostta çalışan worker'ı dağıtmaz.
   Worker kodu değişince worker hostunda elle: `git pull`, sonra
   `docker compose -f infra/docker-compose.worker.yml up -d --build`. Önce
   migration (şema değişikliği varsa) uygulanır, sonra worker yeniden kurulur.
@@ -109,41 +106,6 @@ docker compose -f infra/docker-compose.worker.yml up -d --build
   sonraki mesaja geçer. Yalnızca kopan Postgres bağlantısı süreci `1` ile
   düşürür.
 
-### Link çözümleme: Vercel Queues (karar 0107) — varsayılan kapalı
-
-VPS'siz alternatif. `LINK_QUEUE_BACKEND=vercel` iken web, Redis yerine Vercel
-Queues `link-resolution` topic'ine yalnızca `{"request_id"}` bırakır; aynı Vercel
-projesindeki özel Python abonesi (`services/ingest/collect/link/subscriber.py`,
-`pyproject.toml` `[[tool.vercel.subscribers]]`) tetiklenir ve **aynı**
-`resolve_claimed` mantığını çalıştırır. Bayrak yokken/`redis` iken hiçbir şey
-değişmez; yukarıdaki Redis worker'ı geri alma yoludur.
-
-Davranış: abone `max_concurrency=2`, `max_attempts=3`, ilk yeniden deneme 15 sn
-(15/30/60). Sitenin durumu (404, robots, SSRF engeli, 429) kalıcı sonuçtur,
-yeniden denenmez. Altyapı hatasında yeniden denenir; son teslimatta satır
-`failed`/`unexpected` olur (Vercel Queues'ta ölü mektup kuyruğu yoktur). Jina
-token bütçesi örnek başına `JINA_TOKENS_PER_MINUTE / 2`'dir. Yönetim panelindeki
-"Link çözümleme kuyruğu" bu arka uçta son 2 dakikadaki `queued` satırları sayar.
-
-Etkinleştirme sırası (Vercel panelinde; **önizleme dağıtımında doğrula**, sonra production):
-
-1. Proje **Root Directory**'sini `apps/web`'den repo köküne al (Settings → Build and
-   Deployment). Bu, Vercel Services (Beta) için gereklidir ve web derlemesini etkiler.
-2. Repo köküne `vercel.json` ekle (repo kökündeki `vercel.json`:
-   `services.web` = `apps/web`, `services.link` = `services/ingest`; kök dizin
-   değişince `apps/web/vercel.json`'daki `crons` için karşılık bulunmalı).
-3. Production, Preview ve Development'ta `DATABASE_URL`'i Supabase **Transaction
-   pooler**'a (6543) ayarla; Python bu bağlantıyı hazır sorgusuz (`prepare_threshold=None`) kurar.
-   Abonenin ihtiyaç duyduğu değişkenler: `DATABASE_URL`, `JINA_API_KEY`,
-   `EMBEDDING_COST_MICROS_PER_1K_TOKENS`, isteğe bağlı `JINA_TOKENS_PER_MINUTE`.
-   `REDIS_URL` abone için gerekmez.
-4. Yalnızca **Preview** ortamında `LINK_QUEUE_BACKEND=vercel` ver. `LINK_SEARCH_PUBLIC`
-   kapalı olduğundan `/ara/link` "Yakında" gösterir; kuyruğu önizlemede yalnızca sohbetteki
-   link yolu (`CHAT_DISCOVERY_ENABLED` + `CHAT_LINK_ENABLED`, **yalnızca Preview'da**) tetikler.
-   ADR 0107 "Doğrulanmamış noktalar" listesini tek tek işaretle: derleme, abone kaydı,
-   `maxDuration`, `crons`, günlüklerde `cozumlendi`/`cozumlenemedi` satırları.
-5. Production'a ancak önizleme temizse; sorun olursa `LINK_QUEUE_BACKEND=redis` + worker.
-
 ## VPS (Hostinger KVM 4) — karar 0109
 
 Bu bölüm VPS yolunun işletim bilgisidir: faz 1 (imaj, sağlık, ortam) ve faz 2
@@ -166,7 +128,7 @@ docker build -f apps/web/Dockerfile --target migrate -t arilla-migrate .
 
 - `APP_URL` olmadan derleme durur. `DEPLOY_ENV=production` derlemede de üretim
   kapılarını açar: `APP_URL` https ve localhost dışı olmak zorundadır.
-- Gizli değer imaja girmez: kök `.dockerignore` `.env*`, `.vercel`, anahtar
+- Gizli değer imaja girmez: kök `.dockerignore` `.env*`, anahtar
   dosyalarını (`*.pem`, `*.p8`), `.git` ve `node_modules`'u dışarıda tutar;
   `next.config.ts` kök `.env`'i derleme sırasında kendisi okuduğu için bu kural
   kritiktir. Çalışma zamanı değerleri konteynere `env_file` ile verilir.
@@ -207,13 +169,12 @@ docker run --rm --network <data-agi> \
 
 | Değişken | Anlamı |
 | --- | --- |
-| `DEPLOY_ENV` | `production`: üretim kapıları (https zorunlu, TLS Redis, HSTS, pazarlama toplu gönderimi, internet arama hukuki onayı). `staging`/boş: açılmaz. Vercel'de gerekmez (`VERCEL_ENV` aynı işi görür). Çalışma imajının varsayılanı `production`'dır. |
+| `DEPLOY_ENV` | `production`: üretim kapıları (https zorunlu, TLS Redis, HSTS, pazarlama toplu gönderimi, internet arama hukuki onayı). `staging`/boş: açılmaz. Çalışma imajının varsayılanı `production`'dır. |
 | `REDIS_PLAINTEXT_HOSTS` | Virgülle ayrılmış, tam host adı. Üretimde yalnızca bu host'lara düz `redis://` serbesttir (Docker iç ağı, ör. `redis`). Boş = istisna yok. Web (`redis/client.ts`) ve Python worker (`worker_config.py`) aynı değişkeni okur. |
 | `DATABASE_POOL_MAX` | VPS'te uzun ömürlü süreç: 10–15 (varsayılan 3 serverless içindir). |
 | `APP_URL` | Üretimde zorunlu, https; derleme ve çalışma zamanında. |
 
-`VERCEL`, `VERCEL_ENV`, `VERCEL_URL`, `VERCEL_PROJECT_PRODUCTION_URL` VPS'te
-tanımsızdır ve tanımlanmaz (taklit edilmez). `DATABASE_URL` doğrudan PostgreSQL
+`VERCEL*` değişkenleri okunmaz (karar 0281). `DATABASE_URL` doğrudan PostgreSQL
 adresidir (`sslmode` gerekmez, iç ağ); pooler (PgBouncer) şimdilik yok.
 
 ### Sağlık uçları
@@ -331,7 +292,7 @@ Guvenilmeyen `X-Forwarded-For` ezilir (tek eleman = bağlanan adres; `client-ip.
 doğru çalışır); `X-Real-IP` yukarı akışa iletilmez. Güvenlik başlıkları uygulamadan gelir.
 
 **Zamanlayıcı (`cron` + systemd).** HTTP işleri `cron` konteynerindedir
-(`vps/cron/crontab`, UTC; `apps/web/vercel.json` ile birebir, duman testi karşılaştırır):
+(`vps/cron/crontab`, UTC; tek kaynak bu dosyadır, duman testi beklenen işleri denetler):
 
 | Zaman | İş |
 | --- | --- |
@@ -388,10 +349,17 @@ indirme, disk/WAL yükü) bilerek elle kalır.
 | Zaman (UTC) | Unit | İş |
 | --- | --- | --- |
 | Her gün 02:30 | `arilla-catalog-pipeline` | `resolve --limit 5000`, ardından `similarity --edges` |
-| Her gün 04:00 | `arilla-pricing-enqueue` | `pricing enqueue --older-than-hours 24` |
-| Saatlik | `arilla-pricing-verify` | `pricing verify --limit 50` |
+| ~~Her gün 04:00~~ | `arilla-pricing-enqueue` | **Duraklatıldı (karar 0223)** — `pricing enqueue --older-than-hours 24` |
+| ~~Saatlik~~ | `arilla-pricing-verify` | **Duraklatıldı (karar 0223)** — `pricing verify --limit 50` |
 | Her gün 13:30 | `arilla-pricing-fx` | `pricing fx` (TCMB, 16:30 TR) |
+| 30 dakikada bir | `arilla-pricing-fx-live` | `pricing fx-live` (exchangerate.dev, karar 0255; piyasa kapalıyken istek atmaz) |
 | Her gün 05:00 | `arilla-affiliate-conversions` | `affiliate conversions` (Admitad, son 90 gün) |
+| Her gün 03:15 | `arilla-facet-profile` | `facet_profile build --confirm` (kategori özeti, netleştirme politikası) |
+| Her gün 05:30 | `arilla-trend-curate` | `curate --apply --allow-remote` (trend-ürün bağları, yalnız `curation=auto`; karar 0258) |
+| Her gün 04:15 | `arilla-head-pool` | web imajı `node /app/tools/head-pool.mjs` (baş isim havuzu, karar 0236; `SEARCH_HEAD_POOL=on` iken okunur, 72 saatten eskisi kullanılmaz) |
+
+Fiyat doğrulama zamanlayıcıları karar 0223 ile kapalıdır: unit dosyaları durur, `batch-timers install`
+onları kurmaz (ve açıksa kapatır). Geri açmak yeni karar gerektirir.
 
 Kurulum (root, tek satır): `sudo /opt/arilla/vps/bin/batch-timers install`. Durum:
 `batch-timers status`; durdurma: `batch-timers disable`. Başarısız koşu `arilla-alert@` ile
@@ -618,9 +586,10 @@ kapıyı ve sudoers'i değiştiremez, docker grubunda değildir.
 
 ## Sağlayıcı bağımsızlığı
 
-Vercel'e özgü hiçbir hizmete kilitlenilmez. Taşınabilir muadiller kullanılır:
-Redis için Upstash, obje deposu için S3 uyumlu servis, veritabanı için standart
-Postgres. AWS'ye geçiş bir bağlantı dizesi değişikliğine inmelidir.
+Platforma özgü hiçbir hizmete kilitlenilmez. Taşınabilir muadiller kullanılır:
+Redis için standart Redis (yönetilen örnek de olur), obje deposu için S3 uyumlu
+servis (Cloudflare R2), veritabanı için standart Postgres. Başka bir sunucuya
+geçiş bir bağlantı dizesi değişikliğine inmelidir.
 
 ## Gizli anahtarlar
 
@@ -644,26 +613,26 @@ birindedir ve okuyan dosya yanında yazar:
 
 | Grup | Anlamı | Anahtarlar |
 | --- | --- | --- |
-| `REQUIRED_PRODUCTION` | Vercel production'da tanımlı olmalı | `APP_URL`*, `DATABASE_URL`, `REDIS_URL`, `SESSION_SECRET`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, `JINA_API_KEY`, `CRON_SECRET` |
+| `REQUIRED_PRODUCTION` | Üretimde tanımlı olmalı | `APP_URL`*, `DATABASE_URL`, `REDIS_URL`, `SESSION_SECRET`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, `JINA_API_KEY`, `CRON_SECRET` |
 | `OPTIONAL_PRODUCTION` | Boşsa kod varsayılanı | `DEPLOY_ENV` (VPS'te `production`, karar 0109), `REDIS_PLAINTEXT_HOSTS` (karar 0109), `SMTP_SECURE`, `DATABASE_POOL_MAX`, `AUTH_TOKEN_TTL_MINUTES`, `SESSION_TTL_DAYS`, `FREE_SEARCHES_BEFORE_LOGIN`, `AI_SEARCH_DAILY_LIMIT`, `EMBEDDING_COST_MICROS_PER_1K_TOKENS`, `MATCH_AUTO_ACCEPT_THRESHOLD`, `MATCH_QUEUE_THRESHOLD` (yalnızca Python), `HOMEPAGE_DEMO_CONTENT`, `MARKETING_EMAIL_FROM` (pazarlama gönderimi için üretimde zorunlu), `MARKETING_EMAIL_ENABLED`, `MARKETING_EMAIL_REPLY_TO`, `MARKETING_EMAIL_BATCH_SIZE`, `MARKETING_EMAIL_SEND_INTERVAL_MS`, `MARKETING_EMAIL_TIME_BUDGET_MS`, `MARKETING_EMAIL_MAX_ATTEMPTS` (karar 0048), `GEMINI_REALTIME_ENABLED` (karar 0062; boş = kapalı), `LLM_COST_TRY_PER_USD` (karar 0082; boş = Gemini maliyeti fiyatlanmaz) |
 | `DEVELOPMENT_ONLY` | Üretimde tanımlanmaz | `EMBEDDING_FAKE_CLIENT` (production'da reddedilir) |
-| `TOOLING_ONLY` | Uygulama okumaz | `DATABASE_URL_OWNER` (Vercel'de **tanımlanmaz**), `APP_DB_PASSWORD`, `SEED_IMAGE_BASE_URL`; Vercel ayarı `ENABLE_EXPERIMENTAL_COREPACK=1` |
+| `TOOLING_ONLY` | Uygulama okumaz | `DATABASE_URL_OWNER` (üretim web ortamında **tanımlanmaz**), `APP_DB_PASSWORD`, `SEED_IMAGE_BASE_URL` |
 
-\* `APP_URL` boşsa Vercel'in verdiği `VERCEL_PROJECT_PRODUCTION_URL`
-kullanılır (`https://` eklenir). `VERCEL_ENV=production` iken sonuç https ve
-localhost dışı olmak zorundadır; hiçbir değer çözülmezse hata fırlatılır —
-Vercel production'da localhost canonical üretilemez. Yerel `next build` /
-`next start` (VERCEL_ENV yok) `http://localhost` kabul eder. Kodda hiçbir alan
-adı gömülü değildir.
+\* `APP_URL` üretimde zorunludur: `DEPLOY_ENV=production` iken sonuç https ve
+localhost dışı olmak zorundadır; çözülmezse hata fırlatılır. Yerel
+`next build` / `next start` (`DEPLOY_ENV` yok) `http://localhost` kabul eder.
+Kodda hiçbir alan adı gömülü değildir. `NODE_ENV` sistem değişkenidir; elle
+ayarlanmaz.
 
-`VERCEL_ENV`, `VERCEL_PROJECT_PRODUCTION_URL` ve `NODE_ENV` sistem
-değişkenleridir; elle ayarlanmaz. Vercel'de `DATABASE_URL` Supabase transaction
-pooler adresidir (port 6543).
+## Veritabanı erişim yüzeyi (tarihsel: Supabase)
 
-## Veritabanı erişim yüzeyi (Supabase)
+> Karar 0281: Supabase bağlantısı kaldırıldı; veritabanı kendi sunucumuzdaki
+> PostgreSQL'dir ve `anon`/`authenticated` rolleri yoktur (Data API yoktur). Bu
+> bölüm eski Supabase kontrolünün kaydıdır; 0042 migration'ı rolleri olmayan
+> veritabanlarında bir şey yapmaz.
 
-Supabase yalnızca Postgres barındırıyor. **Supabase Auth, Data API
-(PostgREST), Realtime ve Storage kullanılmıyor.** Uygulama veritabanına
+Supabase yalnızca Postgres barındırıyordu. **Supabase Auth, Data API
+(PostgREST), Realtime ve Storage kullanılmıyordu.** Uygulama veritabanına
 yalnızca sunucudan, `arilla_app` rolüyle bağlanır. Yetki
 `requireCapability` ve `assertCapability` ile uygulanır; RLS bu modelin
 parçası değildir (0049).
@@ -809,8 +778,21 @@ sudo cat /opt/arilla/state/staging-verify.schema.diff
 sudo docker image rm arilla-migrate:pr<N>-<sha7>
 ```
 
+**Trend eşdeğerlik doğrulaması (karar 0317, `--trend-audit`):** 0149–0155 zincirinde (ve sonrasında
+`TRENDS_TERM_READ` açılmadan önce) komuta `--trend-audit` eklenir. Migrate + verify-schema geçtikten sonra,
+AYNI ağsız kopyada, migrate imajındaki `scripts/trend-term-audit.ts` çalışır: çekirdeğin mevcut
+`auditTrendClassificationEquivalence` mantığını (tek kaynak; imaja yalnız `trend-term-equivalence.ts` ve
+`trend-term-projection.ts` girer) SALT OKUNUR oturumda çağırır (`default_transaction_read_only=on`).
+Çıkış: 0 temiz; 1 gerçek sapma ya da ilişki bütünlüğü ihlali (rapor `ok=false`, betik durur); 2 bağlantı/şema/
+beklenmeyen hata (başarı sayılmaz). Rapora `trend_audit.summary` olarak YALNIZ toplulaştırılmış alanlar girer:
+koleksiyon sayısı (toplam/sahipli/sahipsiz), gerçek sapma sayısı ve kod dağılımı (+ en çok 50 sayısal kimlik),
+beklenen temsil kaybı sayısı, bütünlük ihlali sayıları (rol/tür uyumsuzluğu, çoklu ana kategori, koleksiyonsuz
+sahiplik), bilgi sayıları (bilinçli kategorisiz, gizli terime bağ). Başlık, slug, açıklama, URL, kişisel veri
+YOKTUR; hata ayrıntısı yalnız sınıf + kod. Elle (kopya içinde, sunucuda) çalıştırmak için gerekmez; betik
+kendisi çağırır.
+
 PR'a **yalnız** rapordaki özet alanlar yazılır (`ok`, `image.id`, `migrations.pending/applied/results`,
-`verify`, `isolation`, `assert`, `schema.*_sha256`, fark satır sayıları). Geri yüklenen kopyada
+`verify`, `isolation`, `assert`, `trend_audit`, `schema.*_sha256`, fark satır sayıları). Geri yüklenen kopyada
 gerçek kişisel veri vardır: kopya, dökümü ve ham kayıtlar **sunucudan çıkmaz**, ekran görüntüsü
 ya da log olarak paylaşılmaz.
 
@@ -846,7 +828,7 @@ tamamı kaybedilir. Bu yüzden yedekleme isteğe bağlı bir konu değildir.
 | Tam yedek | Haftalık, Pazar 01:30 UTC (`arilla-backup-full.timer`) |
 | Fark yedeği | Pazartesi–Cumartesi 01:30 UTC (`arilla-backup-diff.timer`) |
 | WAL arşivi | Sürekli; `archive_timeout=300` sn (düşük trafikte RPO ≤ ~5 dk) |
-| Saklama | 4 tam yedek (~4 hafta PITR penceresi) + aradaki fark yedekleri ve WAL (karar 0183: değişmez) |
+| Saklama | 2 tam yedek (~2 hafta PITR penceresi) + aradaki fark yedekleri ve WAL (karar 0253; 6 Ara 2026'ya kadar 4'tü) |
 | Blok tabanlı yedek | `PGBACKREST_REPO_BLOCK=y` ile (varsayılan kapalı; karar 0183) |
 | Depo doğrulaması | Haftalık son setler (Salı 10:30 UTC, `pg-backup verify`) + aylık tüm depo (ayın 2. Çarşambası 09:30 UTC, `pg-backup verify --all`); ayrı `verify` konteyneri |
 | Geri yükleme provası | Aylık, ayın ilk Pazar'ı 03:30 UTC (`pg-restore-test --auto`: kapasite yetiyorsa TAM, yetmiyorsa KISMİ) |
@@ -978,7 +960,7 @@ Bir değişikliğin etkisi değişiklikten önce ve sonra alınan iki görüntü
 **İki doğrulama kapsamı.** `pgbackrest verify --set` yalnız o setin dosyalarını ve setin
 tutarlılığı için gereken WAL'i doğrular. Setler arasındaki PITR WAL'ini kapsamaz.
 - **Haftalık:** son tam yedek + en son yedek, `verify --set` ile. Birkaç on GB okur.
-- **Aylık:** tüm depo, yani her set ve 4 haftalık WAL arşivinin tamamı. 11 Kasım ölçümüyle
+- **Aylık:** tüm depo, yani her set ve saklanan WAL arşivinin tamamı (karar 0253'ten sonra ~2 hafta). 11 Kasım ölçümüyle
   depo ~597 GB; ~41 MB/sn hızla ~4 saat sürer.
 
 **Ölçüm ve koruma.** `backup_monitor.py` her 15 saniyede şunları ölçer:
@@ -1198,7 +1180,7 @@ yazar, geri alınan miktar `error_text`'te not olarak durur.
 Model maliyeti `api_usage.cost_micros`'tan okunur ve oran
 (`EMBEDDING_COST_MICROS_PER_1K_TOKENS`) tanımsızken 0 yazılır. Ekran bu
 çağrıları "fiyatlanmamış" sayar ve tutar yerine "Hesaplanmadı" gösterir.
-Gerçek maliyet için oran hem Vercel'de hem Python işlerinin ortamında
+Gerçek maliyet için oran hem web hem Python işlerinin ortamında
 tanımlanmalı; oran geriye dönük uygulanmaz.
 
 Gemini çağrıları (sohbet, toplu ve anlık sorgu yorumu) karar 0082 ile
@@ -1268,7 +1250,7 @@ Gecikme ölçümü, gerçek kullanıcı yolundan ve sınırlı sayıda:
    watch"; seyrek: "airpdos pro", "xqzvbn") ve `/sohbet`'te 5 mesaj, aralarında ≥ 5 sn.
 3. Süreler Caddy erişim kaydından (`/ara`, `/api/chat*` istek süreleri) ve tekrar `pnpm db:health`
    çıktısındaki `cand_raw` sorgularının ortalamasından okunur. Beklenen (yerel 1,04 M ölçümüyle
-   ölçeklenmiş tahmin): metin araması p95 ≤ 2–3 sn, sohbet 4 sn sınırının altında.
+   ölçeklenmiş tahmin): metin araması p95 ≤ 2–3 sn, sohbet ifade başına 15 sn sınırının (karar 0226) belirgin altında.
 4. Sonuç kartlarından 3'ü açılır: `/urun/<slug>` doğru ürün, "Mağazaya git" `/git/<offerId>` →
    AliExpress (Admitad) adresine gider. Kendi tıklaman da gerçek bir `click` kaydı üretir;
    tıklama raporunda bu birkaç kaydı hesaba kat (otomatik ayıklama yok).
@@ -1349,8 +1331,8 @@ Elle yapılan karşılığı: "Üretimde salt okunur arama ve sohbet doğrulamas
 `/app/tools/search-probe.mjs` (`packages/core/scripts/search-probe.ts`, web imajına derlenir).
 Çalıştığı yollar:
 
-- `/ara` ile aynı arama yolu: `peekQuery` + `searchWithFallback`, 24 kart, 5 sn sınırı.
-- Sohbetin katalog yolu: `searchByIntent`, 6 ürün, 4 sn sınırı. Model çağrısı **yok**; sohbetin
+- `/ara` ile aynı arama yolu: `peekQuery` + `searchWithFallback`, 24 kart, 15 sn sınırı (karar 0226; önce 5 sn).
+- Sohbetin katalog yolu: `searchByIntent`, 6 ürün, ifade başına 15 sn sınırı (karar 0226; önce 4 sn). Model çağrısı **yok**; sohbetin
   Gemini yorumu ölçülmez.
 
 Her sorgu için raporlananlar:
@@ -1392,7 +1374,7 @@ $P exec -T -e PROBE_QUERIES="kulaklık|çanta" -e PROBE_ROUNDS=1 -e PROBE_JSON=1
 
 Yorum:
 
-- p95 5 sn'ye yaklaşıyorsa `timeout` görülür.
+- p95 15 sn'ye (karar 0226) yaklaşıyorsa `timeout` görülür; 0226 öncesi koşularda sınır 5 sn idi.
 - `sonucsuz sorgu` listesi bulunabilirlik açığıdır (kontrol sorgusu `qzxwvkj` dışında).
 - `cikis invalid/no_offer`: kart açılır ama satın alma yönlendirmesi kırık.
 
@@ -1401,6 +1383,33 @@ Yorum:
 Bunlar oturumlu bir tarayıcıda elle denetlenir: birkaç `/ara` sorgusu, 3 kart, birkaç sohbet
 mesajı. Her sohbet mesajı bir Gemini çağrısı ve bir `api_usage` satırıdır. Çıkış bağlantısına
 tıklamak gerçek bir `click` yazar.
+
+### Arama benchmark'ı (salt okunur)
+
+`/app/tools/search-benchmark.mjs` (`packages/core/scripts/search-benchmark.ts`, web imajına
+derlenir). Ayrıntı ve metrikler: `docs/eval.md` "Arama benchmark'ı".
+
+Güvenlik kalıbı `search-probe` ile aynıdır:
+- Oturum salt okunur açılır ve doğrulanır.
+- Tek bağlantı kullanılır, sorgular ardışık çalışır, aralarında `BENCH_DELAY_MS` (500) bekleme vardır.
+- Ücretli model çağrısı yoktur.
+
+Tam koşu ~180 sorgu × 2 yol × 2 turdur ve on dakikalar sürer; yoğun saatte çalıştırılmaz.
+
+```sh
+C="sudo -n docker compose -f /opt/arilla/compose.prod.yml --project-directory /opt/arilla --env-file /opt/arilla/compose.env"
+$C run --rm -T --no-deps -v /tmp/bench:/out -e BENCH_OUT=/out/run.json -e BENCH_CODE_REF=<sha> \
+  --entrypoint node web /app/tools/search-benchmark.mjs
+```
+
+- Web konteynerinin kök dosya sistemi salt okunurdur. Çıktı bu yüzden bağlanan dizine yazılır.
+- Kısmi koşu için `BENCH_IDS` ya da `BENCH_SPLIT` kullanılır.
+- İki koşuyu karşılaştırmak için `BENCH_COMPARE=a.json,b.json` verilir (veritabanı gerekmez).
+  Gerileme varsa çıkış kodu 1 olur.
+- Aşama kırılımı: `-e BENCH_STAGES=1` (ek sorgu yok). Plan payı: `-e BENCH_EXPLAIN=1`; her ana ifade
+  aynı salt okunur işlemde bir kez daha `EXPLAIN ANALYZE` ile koşar ve yükü yaklaşık ikiye katlar.
+  Üretimde yalnız kısmi koşuyla (`BENCH_IDS`) ve onayla çalıştırılır. Gecikme tabanı EXPLAIN'siz
+  koşudan okunur.
 
 ### Gece toplu işleri: parti ve işlem süresi (Faz 3)
 
@@ -1513,7 +1522,7 @@ bırakılmaz; rıza satırıyla aynı işlemde yapılır (0049 §8).
 
 **Durum:** kod, 0044 ve 0046 üretimde. Hukuk danışmanı üretimde etkinleştirmeyi
 onayladı (m.5/2-f; KVKK m.9 aktarım sözleşmesi imzalandı). `GEMINI_API_KEY`
-Vercel'e eklenene kadar Google'a hiçbir metin gitmez (günlük cron koşar ama atlanır).
+sunucu ortamına eklenene kadar Google'a hiçbir metin gitmez (günlük cron koşar ama atlanır).
 Anahtar, `/gizlilik` ve `/kvkk-aydinlatma` güncel metinle (6 Ekim 2026)
 yayına alındıktan ve docs/kvkk.md "Etkinleştirme kontrol listesi"ndeki açık
 kalemler teyit edildikten sonra eklenir. `store: false` aktarımı ya da işlemeyi kaldırmaz;
@@ -1524,27 +1533,24 @@ Google kötüye kullanım tespiti için sınırlı süre kayıt tutabilir.
    (`/gizlilik`, `/kvkk-aydinlatma`) görülür. İşlemeden ÖNCE.
 2. Google projesinde bütçe uyarısı ve kota tanımlanır.
 3. Yetki denetimi SQL'i (aşağıda) yeniden çalıştırılır.
-4. Vercel Production'a `GEMINI_API_KEY` (hassas, yalnızca Production) eklenir
-   ve yeniden dağıtılır; tek başına hiçbir şey tetiklemez.
+4. Üretim web ortamına `GEMINI_API_KEY` eklenir
+   ve web yeniden oluşturulur; tek başına hiçbir şey tetiklemez.
 5. Toplu iş bir kez elle tetiklenir; `job_run`, `api_usage` (en fazla 40),
    `query_interpretation` ve `/yonetim/arama/tani` ("Saklanmış model yorumu")
    kontrol edilir.
 6. Birkaç gün elle izleme; zamanlama ayrı bir PR/karardır.
-Geri alma: anahtar Vercel'den kaldırılır (toplu iş atlanır); mevcut yorumlar
+Geri alma: anahtar ortamdan kaldırılır (toplu iş atlanır); mevcut yorumlar
 en fazla 90 günde silinir.
 
 Karar 0059. Uç: `GET /api/cron/interpret-queries`, `Authorization: Bearer
-${CRON_SECRET}`. **Günlük Vercel cron:** `apps/web/vercel.json`,
-`30 0 * * *` (00:30 UTC, Türkiye saatiyle yaklaşık 03:30). Vercel, proje
-ortamında `CRON_SECRET` tanımlıyken isteğe `Authorization: Bearer
-${CRON_SECRET}` başlığını kendisi ekler; uç diğer cron'larla aynı kontrolü
-kullanır. Plan Hobby ise Vercel günlük cron'u belirtilen saat içinde
-herhangi bir dakikada çalıştırabilir. Koşu başına en fazla 20 sorgu, gün
+${CRON_SECRET}`. **Günlük cron:** `infra/vps/cron/crontab`, `30 0 * * *` (00:30 UTC, Türkiye
+saatiyle yaklaşık 03:30); cron konteyneri `Authorization: Bearer ${CRON_SECRET}`
+başlığını ekler, uç diğer cron'larla aynı kontrolü kullanır. Koşu başına en fazla 20 sorgu, gün
 başına en fazla 100 sağlayıcı denemesi (Europe/Istanbul günü) değişmedi; elle
 tetikleme de aynı günlük tavana sayılır. Yanıttaki `providerCallsToday` bu
 koşunun denemeleri DAHİL günün toplamıdır. Gecikme: `/yonetim/islemler`
 `query_interpretation` için 30 saat (diğer günlük cron'larla aynı).
-Durdurma: girişi `vercel.json`'dan kaldırıp dağıtmak ya da anahtarı
+Durdurma: girişi `crontab`'tan kaldırıp dağıtmak ya da anahtarı
 kaldırmak (koşu atlanır). `/ara` bu ucu çağırmaz.
 
 **`/ara` okuma yolu ve dağıtım sırası.** `/ara`, deterministik netleştirme
@@ -1579,7 +1585,7 @@ domain'siz `/ara` isteği bir hata satırı loglar. Okuma yolu için
   gemini:smoke`. Gerçek `GeminiClient` ile tam bir HTTP denemesi; veritabanına
   dokunmaz, `search_query_day` ya da kullanıcı sorgusu okumaz, dışarıdan metin
   almaz (argüman verilirse reddeder), `api_usage`'a yazmaz (günlük tavana
-  sayılmaz). Üretim ortamı işaretliyse (`VERCEL_ENV`/`NODE_ENV=production`)
+  sayılmaz). Üretim ortamı işaretliyse (`DEPLOY_ENV`/`NODE_ENV=production`)
   ayrıca `GEMINI_SMOKE_ALLOW_PRODUCTION=1` ister. Çıktı yalnızca durum ve token
   sayısıdır. Çıkış kodu 0/1/2 (geçti/başarısız/reddedildi).
 - `/yonetim/arama/tani` "Yorum kaynağı" satırı: kural sözlüğü (deterministik),
@@ -1733,6 +1739,7 @@ Bir kez, root ile: `install -d -o 10001 -g 10001 -m 0750 /opt/arilla/feed-stagin
 | İş | Komut | Sıklık |
 | --- | --- | --- |
 | TCMB kuru | `python -m pricing fx` | Her gün 13:30 UTC (16:30 TR) |
+| Canlı kur | `python -m pricing fx-live` | 30 dakikada bir (karar 0255) |
 | Doğrulama isteği ekle | `python -m pricing enqueue --older-than-hours 24` | Her gün 04:00 UTC |
 | Doğrula | `python -m pricing verify --limit 50` | Saatlik, düşük hacim |
 
@@ -1947,6 +1954,18 @@ UPDATE feed_source
 -- GERİ AL:
 UPDATE feed_source SET config = config - 'freshness' WHERE id = 7;
 ```
+
+**Ön hesap (karar 0227).** Kural okuma anında değil, gece hesaplanır: `feeds daily` her koşunun
+sonunda `price_unverified` işini çalıştırır (kendi `job_run` kaydı, WAL geri basıncıyla, yalnız fark
+yazılır). Politikayı yazdıktan hemen sonra elle bir kez çalıştırın; önce kuru çalıştırma ile sayılara bakın:
+
+```bash
+P="docker compose --env-file /opt/arilla/compose.env -f /opt/arilla/compose.prod.yml"
+$P --profile feeds run --rm -T feeds python -m feeds unverified-refresh --dry-run
+$P --profile feeds run --rm -T feeds python -m feeds unverified-refresh
+```
+
+Politika kaldırılınca okuma yolu süzmeyi anında bırakır; tablolar sonraki koşuda boşalır.
 
 **İzleme (salt okunur).** Politikalı beslemede kaç üyelik hangi grupta ve kaçı doğrulanamaz:
 
@@ -2197,6 +2216,13 @@ python -m catalog_build auto --merchant aliexpress --confirm --allow-foreign \
   --publish-limit 300000 --max-seconds 8400
 ```
 
+**Yayın kotası (karar 0231).** Koşu başına en fazla kaç ürünün yayına gireceği mağaza başına
+`/yonetim/katalog/yayin` sayfasından (`catalog_publish_setting`) ayarlanır. Öncelik: yönetim ayarı >
+`--publish-limit` > varsayılan 1.000.000. Zamanlayıcı birimindeki `--publish-limit 300000` yalnızca
+ayar satırı yoksa geçerlidir. Koşunun kullandığı kota `job_run.detail.publish_limit` ve
+`publish_limit_source` (`admin`/`cli`/`default`) alanlarındadır. Ayar okunamazsa (tablo yok, geçici
+hata) koşu durmaz, komut satırı değeriyle sürer. Geri alma: satırı silmek komut satırına döndürür.
+
 `auto` yalnızca `--confirm` ile yazar. Yurt dışı (USD) ürünün yayını `--allow-foreign` **ve**
 `CATALOG_PUBLISH_FOREIGN_APPROVED=true` ister (zamanlayıcı birimi ikisini de verir; sahibin açık
 kararı, karar 0164). `--require-category` açılırsa kategorisiz ürün `held` (`category_missing`)
@@ -2319,6 +2345,33 @@ hattın durduğunu yalnızca bu kural gösterir.
   yapılmalıdır. Aksi halde otomatik yayın yeniden durur ve bu kural UYARI verir.
 - 14 Kasım güncellemesi (karar 0194): Bu tur artık başarılı migration deploy'unun sonunda otomatik
   yapılıyor. Elle tur yalnızca otomatik temizlik `UYARI` verdiğinde gerekir.
+
+## Toplama koşusu otomatik aktarımı (karar 0228)
+
+Yönetim panelinde kapanan Hepsiburada / Trendyol koşusu en geç ~2 dk içinde şu sırayla işlenir:
+1. `feeds collect-merge`;
+2. `catalog_build identity`;
+3. `catalog_build auto` (TRY);
+4. yeni ürünlerin BGE-M3 vektörü (`enrich.products`).
+
+Vektörü üretimdeki `embed-query` servisi üretir.
+
+```sh
+sudo /opt/arilla/vps/bin/collection-import-timers preflight           # YALNIZ OKUR: ne yapılacak
+sudo /opt/arilla/vps/bin/collection-import-timers install --confirm   # etkinleştir
+sudo /opt/arilla/vps/bin/collection-import-timers status
+sudo /opt/arilla/vps/bin/collection-import-timers disable             # durdur
+```
+
+İzleme:
+- `job_run`'da `job = 'collection_import'` satırı tutulur; ayrıntı alanları `merged`,
+  `published`, `publish_pending`, `embedded`, `embed_failed`. Her adımın kendi satırı da vardır
+  (`hb_merge`, `catalog_auto`, ürün embedding).
+- Birleştirme ya da yayın hatası `arilla-alert@` alarmı üretir. Vektör hatası alarm üretmez;
+  30 dk sonra yeniden denenir.
+- İlk vektör turunda canlı arama gecikmesi izlenir: web günlüğündeki `semantic_serving` olayında
+  `embedMs` alanı ve ana sayfa p95. Bozulursa ortama `AUTO_IMPORT_EMBED_MODEL=` (boş) verilerek
+  vektör adımı kapatılır.
 
 ## Bootstrap kataloğu (geçici, yalnızca yerel)
 
@@ -2473,10 +2526,9 @@ giriş yapar.
 Kod değişkensiz dağıtılabilir (etkisizdir). Açma sırası — sıra bozulursa
 yönetim girişi kırılır, public site etkilenmez:
 
-1. DNS: `admin` kaydı web'i gösterir (Vercel: CNAME `cname.vercel-dns.com`;
-   VPS: A kaydı + Caddyfile'a `admin.<alan>` site bloğu, aynı `reverse_proxy`).
-2. Vercel: Project → Settings → Domains → `admin.<alan>` ekle, sertifika "Valid"
-   olsun. `https://admin.<alan>/yonetim/giris` açılmalı (henüz yönlendirme yok).
+1. DNS: `admin` kaydı web'i gösterir (A kaydı + Caddyfile'a `admin.<alan>` site
+   bloğu, aynı `reverse_proxy`).
+2. Caddy `admin.<alan>` için sertifikayı almış olsun. `https://admin.<alan>/yonetim/giris` açılmalı (henüz yönlendirme yok).
 3. Google Cloud Console → OAuth istemcisi → Authorized redirect URIs'e
    `https://admin.<alan>/giris/google/callback` ekle (eskisi KALIR).
 4. Ortam: `ADMIN_HOST=admin.<alan>` yalnızca Production'a (preview'a değil),
@@ -2518,7 +2570,7 @@ Karar 0048. Yönetim: `/yonetim/kampanyalar` (yalnızca yönetici).
 
 **Açma (üretim).** Gerçek gönderim varsayılan olarak kapalıdır. Açmadan önce:
 İYS kaydı ve rıza metninin hukuk onayı (`docs/kvkk.md`), sağlayıcıda gönderen
-alan adı doğrulaması (SPF/DKIM/DMARC). Sonra Vercel production'da
+alan adı doğrulaması (SPF/DKIM/DMARC). Sonra üretim web ortamında
 `MARKETING_EMAIL_FROM` ve `MARKETING_EMAIL_ENABLED=true` (teslim ucu VPS cron'unda
 15 dakikada bir zaten çağrılır). Kapatmak için `MARKETING_EMAIL_ENABLED`
 boşaltılır: sürmekte olan kampanya `sending`te bekler, ileti gitmez,
@@ -2559,62 +2611,23 @@ anahtar uydurulmaz, depoya yazılmaz.
 - Veri saklama: **2 ay**; Google sinyalleri: **kapalı**; reklam ürünü
   bağlantısı yok.
 
-**2. Raporlama erişimi — federe kimlik, anahtarsız (karar 0088, önerilen):**
+**2. Raporlama erişimi — servis hesabı anahtarı (karar 0088, 0281):**
 
-Vercel production fonksiyonu kendi OIDC belirteciyle Google STS'den federe
-belirteç alır ve servis hesabına bürünür. JSON anahtar **üretilmez**. Bu
-projenin değerleri (sır değil):
+Federe kimlik (Vercel OIDC → Google STS) kaldırıldı: bu ortamda OIDC belirteci
+sağlayıcısı yoktur. Servis hesabı JSON anahtarı kullanılır (aşağıda 2b).
+`GA4_WIF_AUDIENCE` tanımlanmaz; tanımlanırsa istek `identity_unavailable` ile
+kapanır.
 
-| | |
-|---|---|
-| GCP projesi / numarası | `manicepte` / `535980235187` |
-| Havuz / sağlayıcı | `vercel` / `vercel-prod` |
-| Servis hesabı | `manicepte-ga4-reporting@manicepte.iam.gserviceaccount.com` |
-| Issuer (Vercel Team modu) | `https://oidc.vercel.com/yusufsari4330-5616s-projects` |
-| İzinli audience | `https://vercel.com/yusufsari4330-5616s-projects` |
-| İzinli `sub` (yalnızca production) | `owner:yusufsari4330-5616s-projects:project:arilla-ai:environment:production` |
-
-```sh
-gcloud services enable sts.googleapis.com iamcredentials.googleapis.com \
-  iam.googleapis.com analyticsdata.googleapis.com --project=manicepte
-
-gcloud iam workload-identity-pools create vercel \
-  --project=manicepte --location=global --display-name="Vercel"
-
-gcloud iam workload-identity-pools providers create-oidc vercel-prod \
-  --project=manicepte --location=global --workload-identity-pool=vercel \
-  --issuer-uri="https://oidc.vercel.com/yusufsari4330-5616s-projects" \
-  --allowed-audiences="https://vercel.com/yusufsari4330-5616s-projects" \
-  --attribute-mapping="google.subject=assertion.sub" \
-  --attribute-condition='assertion.sub == "owner:yusufsari4330-5616s-projects:project:arilla-ai:environment:production"'
-
-# Tek özneye (principalSet değil) bürünme izni; servis hesabına proje rolü verilmez.
-gcloud iam service-accounts add-iam-policy-binding \
-  manicepte-ga4-reporting@manicepte.iam.gserviceaccount.com --project=manicepte \
-  --role=roles/iam.workloadIdentityUser \
-  --member="principal://iam.googleapis.com/projects/535980235187/locations/global/workloadIdentityPools/vercel/subject/owner:yusufsari4330-5616s-projects:project:arilla-ai:environment:production"
-```
-
-- GA4 Yönetici → Mülk erişim yönetimi → servis hesabı e-postası
-  **Görüntüleyici** (başka rol verme). Federe kimlik mülke doğrudan
-  eklenemez; bu yüzden servis hesabına bürünülür.
-- Vercel → Project Settings → Security → **Secure Backend Access with OIDC
-  Federation: açık, Issuer Mode: Team**.
-- Preview ve geliştirme ortamları koşulu sağlamaz: orada `/yonetim/trafik`
-  "federe kimlik reddedildi" gösterir. Bu bilinçlidir.
-
-**2b. Yedek: özel anahtar kipi (yalnızca Vercel dışı barındırma).**
+**2b. Özel anahtar kipi.**
 Servis hesabı → JSON anahtar → `GA4_PRIVATE_KEY`. Yerel kopya silinir, yılda
 bir döndürülür. `GA4_WIF_AUDIENCE` ile **birlikte tanımlanamaz** (ikisi de
 "Geçersiz" görünür, istek atılmaz).
 
-**3. Vercel ortamı (yalnızca Production):**
+**3. Üretim web ortamı:**
 - `GA4_MEASUREMENT_ID` = `G-…`
 - `GA4_PROPERTY_ID` = mülk kimliği (yalnızca rakam)
 - `GA4_CLIENT_EMAIL` = `manicepte-ga4-reporting@manicepte.iam.gserviceaccount.com`
-- `GA4_WIF_AUDIENCE` =
-  `//iam.googleapis.com/projects/535980235187/locations/global/workloadIdentityPools/vercel/providers/vercel-prod`
-- `GA4_PRIVATE_KEY` **tanımlanmaz** (federe kipte).
+- `GA4_PRIVATE_KEY` = servis hesabı özel anahtarı (gizli).
 - `GA4_TEST_API_BASE_URL` **tanımlanmaz**.
 - **Yeniden dağıt:** CSP ve yasal metinler derlemede üretilir.
 
@@ -2628,17 +2641,12 @@ bir döndürülür. `GA4_WIF_AUDIENCE` ile **birlikte tanımlanamaz** (ikisi de
 
 | Kod | Anlamı | Bakılacak yer |
 |---|---|---|
-| `identity_unavailable` | Fonksiyon OIDC belirteci almadı | Vercel OIDC Federation açık mı, dağıtım yeniden yapıldı mı |
-| `federation_rejected` | STS reddetti | Issuer/audience/`sub` koşulu, ekip adı, ortam production mı |
-| `impersonation_denied` | Bürünme izni yok | Servis hesabındaki `roles/iam.workloadIdentityUser` bağı |
+| `identity_unavailable` | Federe kip seçilmiş ama OIDC sağlayıcısı yok | `GA4_WIF_AUDIENCE` tanımlıysa kaldırın, `GA4_PRIVATE_KEY` kullanın |
 | `permission` | GA4 mülkü reddetti | Servis hesabı mülkte Görüntüleyici mi |
 
 **Geri alma:** `GA4_MEASUREMENT_ID`'yi sil ve yeniden dağıt → betik, CSP
 genişlemesi ve yasal metinlerdeki GA4 anışları birlikte kalkar. Raporlama
-değişkenleri ayrı silinebilir. Federe erişimi tümden kesmek için
-`gcloud iam workload-identity-pools providers disable vercel-prod
---workload-identity-pool=vercel --location=global --project=manicepte`
-(belirteçler en geç 1 saatte düşer).
+değişkenleri ayrı silinebilir. (belirteçler en geç 1 saatte düşer).
 
 **Kota:** standart mülk; tam görünüm ~10 rapor (2 toplu istek), önbellek
 6 saat/15 dk. Kalan saatlik/günlük token eşiğin altındaysa istek atılmaz
@@ -2722,7 +2730,6 @@ CSP genişlemez, `/yonetim/analitik` "yapılandırılmamış" der.
 - `main` dalına birleşme **doğrudan VPS production'a** otomatik gider (ara staging aşaması yok).
   Bu yüzden migration içeren PR, birleşmeden ÖNCE "Staging doğrulaması" (karar 0148) ile
   doğrulanır; sonuç özeti PR'a yazılır.
-- Vercel production'ı Git entegrasyonuyla dağıtılır (geçiş bitene kadar sürer)
 - VPS yolu (karar 0109, faz 6): CI ✔ → GHCR imajı (`:<sha>`, digest ile) → `deploy.yml` → VPS'te
   `arilla-deploy` (migration yedeği + `migrate`, sağlık kapısı, **otomatik geri alma**). Aynı anda tek
   dağıtım. Elle onay isteniyorsa `vps-production` environment'ına *Required reviewers* eklenir; kod
@@ -2793,7 +2800,7 @@ Hepsi varsayılan **kapalı**; hukuki onay olmadan açılmaz.
 
 ### İnternet ürün araması (karar 0102) — varsayılan kapalı
 
-`WEB_SEARCH_ENABLED=true` + `GEMINI_API_KEY` iken `/ara` (ve açıkken `/ara/link`) sonuç sayfası, katalog aramasıyla paralel olarak Gemini Google Search grounding + URL Context çağırır ve sonuçları katalog sonuçlarının altında akıtır. **Production'da ayrıca `WEB_SEARCH_LEGAL_APPROVED=true` gerekir**; ikisi de hukuki onaydan sonra Vercel Production'da elle açılır. Migration gerekmez. Sonuçlar önbelleğe alınmaz ve izlenmez (Google şartları); bağlantılar doğrudan mağazaya gider.
+`WEB_SEARCH_ENABLED=true` + `GEMINI_API_KEY` iken `/ara` (ve açıkken `/ara/link`) sonuç sayfası, katalog aramasıyla paralel olarak Gemini Google Search grounding + URL Context çağırır ve sonuçları katalog sonuçlarının altında akıtır. **Production'da ayrıca `WEB_SEARCH_LEGAL_APPROVED=true` gerekir**; ikisi de hukuki onaydan sonra üretim ortamında elle açılır. Migration gerekmez. Sonuçlar önbelleğe alınmaz ve izlenmez (Google şartları); bağlantılar doğrudan mağazaya gider.
 
 Sınırlar: günlük 300 sağlayıcı denemesi (`web_search` bütçesi), kişi başına saatte 8 / günde 30, Redis yoksa model çağrılmaz. Sonuçlar kataloga yazılmaz. Geri alma: bayrakları kapat (migration gerekmez; `/git/web/*` 404 verir).
 
@@ -2869,7 +2876,7 @@ CDN'inin küçültülmüş dosyalarını (`…_{N}x{N}.jpg`, N ∈ 220/300/350/4
 
 ### Veritabanı bağlantısı: pooler modu (EMAXCONNSESSION)
 
-Üretimde `DATABASE_URL` Supabase **Transaction pooler**'ını (port `6543`) göstermelidir; Session pooler (`5432`, `pool_size` 15) serverless'ta `EMAXCONNSESSION` verir. Uygulama başına varsayılan havuz 3 bağlantıdır (`DATABASE_POOL_MAX`). `DATABASE_URL_OWNER` (migration/bakım) Transaction pooler'a ÇEVRİLMEZ; doğrudan ya da session bağlantısıyla kalır.
+Üretimde `DATABASE_URL` aynı sunucudaki PostgreSQL'e doğrudan bağlanır (uzun ömürlü süreç, `DATABASE_POOL_MAX`); pooler yoktur. Uygulama başına varsayılan havuz 3 bağlantıdır (`DATABASE_POOL_MAX`).
 
 ## E-posta + şifre girişi (karar 0150)
 
@@ -2886,10 +2893,10 @@ yapılandırma hazırsa görünür (`authProviderAvailability().email`).
 
 1. **Migration 0101** (`password_credential`, `email_credential_token`): önce staging, sonra
    üretimde `pnpm db:migrate`. Yalnızca ekleme; geri alma migration başlığında.
-   main'e push Vercel'e otomatik dağıtır — migration kod dağıtımından ÖNCE uygulanmalı.
+   main'e push otomatik dağıtır; `arilla-deploy` migration'ı kod dağıtımından ÖNCE uygular.
 2. **Ortam:** yeni değişken yok. `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`+`SMTP_PASS`,
    `EMAIL_FROM`, `APP_URL`, `SESSION_SECRET`, `REDIS_URL` tanımlı olmalı (hepsi zaten
-   `REQUIRED_PRODUCTION`). Çalışma ortamı Node ≥ 24.7 (Vercel varsayılanı Node 24).
+   `REQUIRED_PRODUCTION`). Çalışma ortamı Node ≥ 24.7 (imaj Node 24 kullanır).
 3. **Gönderen alan adı DNS'i:** `EMAIL_FROM` alan adı için SPF + DKIM + DMARC. Bunlar yoksa
    doğrulama e-postaları gereksiz klasörüne düşer ya da reddedilir; kayıt akışı
    "çalışıyor ama kimse hesap açamıyor" gibi görünür. İşlemsel iletiler pazarlama
@@ -2898,18 +2905,13 @@ yapılandırma hazırsa görünür (`authProviderAvailability().email`).
    şifre sıfırlama → eski oturumun kapanması elle denenir; ardından aynı adresle
    Google ile giriş yapılabildiği (hesap tekrarı olmadığı) kontrol edilir.
 
-**Dağıtım sırası (merge sonrası).** İki hedef vardır ve migration davranışları farklıdır:
+**Dağıtım sırası (merge sonrası).**
 
 - **VPS (`deploy.yml`):** push main → ci → build-push → deploy. `arilla-deploy` bekleyen
   migration'ı (0101) `pg_dump` yedeğinden sonra, `web` yeniden oluşturulmadan ÖNCE uygular ve
   `verify-schema` çalıştırır; başarısızlıkta otomatik geri alır. Ek adım gerekmez.
-- **Vercel (hâlâ canlıysa):** main'e push kodu migration'a BAKMADAN dağıtır. Vercel'in kullandığı
-  veritabanına 0101 merge'den ÖNCE elle uygulanmalıdır; aksi halde yeni kod şemayı bulamaz
-  (`/hesap` silme, `cleanup-auth` cron'u ve kayıt hata verir). Eski kod yeni şemayla sorunsuz
-  çalışır (yalnızca ekleme), bu yüzden migration'ı önce uygulamak her zaman güvenlidir.
-
-Her iki hedefte de e-posta seçeneği `SMTP_HOST`/`EMAIL_FROM` tanımlanana kadar görünmez; kod ve
-şema canlıya çıksa bile özellik açılmaz. Vercel'de Node sürümü 24 olmalı (proje ayarı); değilse
+E-posta seçeneği `SMTP_HOST`/`EMAIL_FROM` tanımlanana kadar görünmez; kod ve
+şema canlıya çıksa bile özellik açılmaz. Node sürümü 24 olmalı; değilse
 `crypto.argon2` yoktur ve seçenek kendiliğinden gizli kalır.
 
 **Kapatma:** `SMTP_HOST` boşaltılırsa seçenek giriş ekranından kaybolur ve eylemler
@@ -3151,6 +3153,41 @@ Kod hazır, hiçbir şey kendiliğine açılmaz. Açılış sırası (her adım 
 Sağlık: `GET {url}/health` (TEI). Devre kesici art arda hatada otomatik bekler; servis düşerse arama
 metin sonucuyla (birebir aynı) devam eder (80/80 ölçüldü). Anahtar/adres/sorgu günlüğe yazılmaz.
 
+#### BGE-M3 sorgu servisi — üretim kurulumu ve kalıcılık (karar 0207)
+
+15 Kasım 2026'dan beri üretimde kurulu ve `SEMANTIC_SEARCH_MODE=on`. Deploy hattının DIŞINDADIR:
+
+- **Servis:** `infra/compose.embed-query.yml` → VPS `/opt/arilla/compose.embed-query.yml` (elle kopya; depoda
+  değişince kopyalanır). Proje adı `arilla-embed-query`: `arilla` projesinin deploy'u (`up -d`, orphan
+  temizliği) ona dokunmaz. `restart: unless-stopped` → sunucu/Docker yeniden başlayınca kendiliğinden kalkar.
+  Ağ: `arilla_data` (internal); `ports:` yok. Web `http://embed-query:8080` ile erişir.
+- **Model:** `/opt/arilla/models/bge-m3-5617a9f6` (kalıcı disk, sahip 10001, salt okunur; ~2,2 GB). RAM diski
+  (`/dev/shm`) KALICI DEĞİLDİR. Dizin, kaynak `pytorch_model.bin`den (pickle) TÜRETİLMİŞ `model.safetensors` içerir;
+  türetme kaydı depoda: `infra/embed/bge-m3-5617a9f6.derived-manifest.json` (kaynak `BAAI/bge-m3` @
+  `5617a9f61b028005a4858fdac845db406aefb181`, dönüştürücü `torch 2.8.0+cpu` `torch.load(weights_only=True)` +
+  `safetensors 0.6.2`, eşitlik denetimi bit düzeyinde, her dosyanın SHA-256'sı).
+  **Yeniden kurulum:** (1) tercih edilen: mevcut dizinin kopyası (`/opt/arilla/models/bge-m3-5617a9f6`; sunucu dışı
+  yedek YOKTUR, bkz. aşağı); (2) yoksa: sabit revizyonu `hf download BAAI/bge-m3 --revision 5617a9f6…` ile yalıtılmış
+  bir ortama indir, yukarıdaki sürümlerle `torch.load(weights_only=True)` → `safetensors.torch.save_file` ile
+  `model.safetensors` üret, tüm dosyaları manifestteki SHA-256'larla karşılaştır (`model.safetensors` =
+  `dfb18973…8602`); hash tutmazsa dizini KULLANMA. Bu dönüştürme betiği depoda DEĞİLDİR ve elle yeniden üretimi
+  doğrulanmadı (yalnız manifest vardır); sahip 10001, salt okunur, ardından `compose.embed-query.yml` ile
+  başlat. **Açık risk:** modelin sunucu dışı yedeği yoktur; disk kaybında yukarıdaki yol tek seçenektir.
+- **Web ortamı** (`/opt/arilla/env/web.env`, depoda YOK; gizli değer içermez): `EMBED_BGE_M3_QUERY_URL=http://embed-query:8080`,
+  `SEMANTIC_EMBEDDING_MODEL=bge-m3-5617a9f6`, `SEMANTIC_INDEX_VERSION=1`, `SEMANTIC_SEARCH_MODE=on`.
+  `web.env` deploy'larda değişmez; web yeniden oluşturulunca (`up -d --no-deps web`) aynen okunur.
+- **Doğrulama (kanarya):** servis açılışında/sonrasında web süreci altın vektörlerle kanaryayı kendisi geçirir;
+  elle: altın metinleri `POST /v1/embeddings` ile gönder, kosinüs ≥ 0,9994 olmalı (15 Kas: min 0,999981).
+- **Geri alma:** `web.env`'de `SEMANTIC_SEARCH_MODE=shadow` (ya da `off`) + `docker compose --env-file /opt/arilla/compose.env
+  -f /opt/arilla/compose.prod.yml up -d --no-deps web`. Servisi durdurmak da güvenlidir: arama metin sonucuna
+  birebir düşer. Bellek: ~2,8 GiB (tavan 4 GiB); Postgres ile birlikte host 16 GB içinde ~5 GB pay kalır.
+- **Kayıt defteri ile ilişki:** `model_registry.json` `state`/`license_verified` alanlarını YALNIZ Python tarafı
+  denetler (`registry.py`, `enrich.index`); TS sunumu `QUERYABLE_INDEXES` + ortam değişkenlerine bakar. Bu yüzden
+  env ile açmak o kapıyı atlar (karar 0207 §Tutarsızlık). `enrich.index activate` yapılmadı; `embedding_index`
+  aktif satırı hâlâ Jina'dır (env önceliklidir). Kayıt defterini değiştirmek insan/hukuk onayıdır.
+- **Eski toplu iş servisi** (`e4-bge-tei`, E4 üretimi): iş bitti, durduruldu (silinmedi); checkpoint ve model
+  dosyaları korunur.
+
 ### Embedding CPU servisi, havuzlama ve kanarya (karar 0186) — varsayılan KAPALI
 
 Üretimde KURULU DEĞİL. KVM 4'te çalıştırılmaz (bellek bütçesi yok); hedef tek KVM 8 (embed.md
@@ -3273,3 +3310,107 @@ arşividir; ürün silinse de değişse de kalır. `enrich.products` her API son
 python -m enrich.dataset             # kuru çalışma: kaç satır eklenecek
 python -m enrich.dataset --execute   # metni hâlâ eşleşenleri arşive kopyalar
 ```
+
+## Sohbet asistanı (plan rev3: kararlar 0233–0252) — bayraklar ve runbook
+
+Prod durumu (6 Aralık 2026): aşağıdaki bayrakların hepsi `/opt/arilla/env/web.env`'de **açık**.
+Her değişiklikten önce dosya yedeklenir (`web.env.bak-<özellik>-<UTC zaman>`), ardından:
+
+```sh
+sudo docker compose -f /opt/arilla/compose.prod.yml --project-directory /opt/arilla \
+  --env-file /opt/arilla/compose.env up -d --no-deps web < /dev/null
+sudo docker exec arilla-web-1 printenv | grep -E '^(CHAT_|SEARCH_HEAD_POOL)'
+```
+
+| Bayrak | Karar | Ne yapar | Kapatınca |
+|---|---|---|---|
+| `CHAT_TURN_V3=true` | 0233 | tur kaydı, snapshot, modelsiz aksiyon | eski tur akışı |
+| `CHAT_SHARE_ENABLED=true` | 0256 | başlıkta Paylaş, salt okunur herkese açık sohbet bağlantısı (KVKK onayı sonrası) | düğme yok, bağlantılar 404 |
+| `CHAT_CLARIFY_POLICY=on` | 0236 planı F2, 0245 | bütçe/öznitelik sorusu, gereksiz soruyu bastırma; misafir ilk sorusu | model sorusu aynen |
+| `CHAT_CLARIFY_V2=shadow\|on` | 0283 | tek netleştirme karar noktası: tercih defteri, çok aşamalı soru, çoklu seçim, kompakt soru paneli; `shadow` yalnız `[sohbet] clarify_v2` izi bırakır (model şemasına v2 alanları ekler, davranış eski kapıdadır) | eski kapı (`CHAT_CLARIFY_POLICY`) ve eski soru düzeni |
+| `CHAT_MODEL_QUESTION=on` | 0245 | modelin aynı çağrıda önerdiği kullanım/stil/tür sorusu | öneri istenmez |
+| `CHAT_FOLLOWUPS=on` | 0246, 0252 | bütçe / daha uygun fiyatlı / karşılaştır / gevşet / facet çipleri | çip yok |
+| `CHAT_ANALYSIS=on` | 0234 | snapshot üzerinde doğrulanmış analiz (turun 2. çağrısı) | yalnız modelsiz değerlendirme |
+| `CHAT_SSE=on` | 0247 | tur olay akışı, tur içi ön arama (internet araması kapalıyken) | 700 ms yoklama |
+| `CHAT_CONTEXT_V2=on` | 0248 | sıkıştırılmış model girdisi, saklı IntentV2 | son 12 mesaj |
+| `SEARCH_HEAD_POOL=on` | 0236 | tek kelimelik baş isim sorgusunda gece havuzu | trigram aday yolu |
+
+Hiçbir bayrağın migration'ı yoktur; kapatmak tam geri dönüştür.
+
+**Zamanlayıcılar** (`batch-timers install`, kuruldu 5 Ara):
+- `arilla-facet-profile` 03:15 UTC (`job_run.job = facet_profile`).
+- `arilla-head-pool` 04:15 UTC (`head_pool`). Havuz 72 saatten eskiyse kullanılmaz; zamanlayıcı
+  durursa arama kendiliğinden trigram yoluna döner. Bir terim hata verirse koşu `partial` olur.
+  Hata satırı `[head-pool] term failed <sınıf> <SQLSTATE> <mesaj>` biçimindedir.
+
+**SSE:** Caddy akış yolunu sıkıştırmaz ve `flush_interval -1` ile iletir. Caddyfile değişince:
+`sudo docker exec arilla-caddy-1 caddy validate --config /etc/caddy/Caddyfile && sudo docker exec arilla-caddy-1 caddy reload --config /etc/caddy/Caddyfile`.
+
+**Ölçüm** (`/yonetim/ai` "Sohbet gecikmesi" kartı; ham sorgu salt okunur):
+
+```sql
+SELECT kind, route, count(*) AS n,
+       percentile_cont(0.95) WITHIN GROUP (ORDER BY (stage_ms->>'total')::numeric) AS p95_total,
+       avg(model_calls) AS calls, avg(input_tokens) AS tin
+  FROM chat_turn_metric WHERE created_at > now() - interval '7 days' GROUP BY 1, 2;
+```
+
+Kabul eşikleri: çağrı/tur ≤ 1,0 (`kind = turn` + `route = analysis` satırları birlikte), analiz
+doğrulayıcı ret oranı `[sohbet] analysis` izinden, giriş token'ı `CHAT_CONTEXT_V2` açık/kapalı
+karşılaştırmasında ≥ %40 düşüş.
+
+**Havuz ölçümü** (salt okunur benchmark; bayrak yalnız benchmark sürecinde):
+
+```sh
+sudo docker compose ... run --rm -T --no-deps -v /tmp/benchout:/out \
+  -e SEARCH_HEAD_POOL=on -e BENCH_STAGES=1 -e BENCH_ROUNDS=2 -e BENCH_PATHS=home \
+  -e BENCH_OUT=/out/pool-on.json --entrypoint node web /app/tools/search-benchmark.mjs < /dev/null
+```
+
+## Sohbet içi araştırma (karar 0273) — varsayılan KAPALI
+
+Migration `0140` yalnız üç yeni tablo ekler ve dağıtımla uygulanır. Bayraklar boşken davranış
+değişmez (ek sorgu, model ve arama çağrısı yok).
+
+### Açma (insan onayı gerekir)
+
+1. `docs/kvkk.md` "Sohbet içi araştırma" listesindeki hukuk sorularını yanıtlat.
+2. Perplexity ve Linkup anahtarlarını al; Gemini projesinin aylık harcama tavanında pay olduğunu
+   doğrula (tavan dolarsa tüm Gemini özellikleri 429 alır).
+3. Kendi kullanıcı kimliğini bul:
+   `sudo docker exec -it arilla-postgres-1 psql -U arilla -d arilla -c "select id from app_user where email = '<e-postan>'"`
+4. ```sh
+   sudo cp -p /opt/arilla/env/web.env /opt/arilla/env/web.env.bak-research
+   sudoedit /opt/arilla/env/web.env
+   #   CHAT_RESEARCH=true
+   #   CHAT_RESEARCH_USERS=<kimlik>
+   #   RESEARCH_LEGAL_APPROVED=true
+   #   PERPLEXITY_API_KEY=...
+   #   LINKUP_API_KEY=...
+   sudo docker compose --env-file /opt/arilla/compose.env -f /opt/arilla/compose.prod.yml up -d web
+   ```
+5. Doğrula: `/gizlilik` sayfasında "Sohbette ürün araştırması" başlığı görünür; izinli hesapta bir
+   karşılaştırma sorusu canlı adımları gösterir; izinli olmayan hesapta hiçbir şey değişmez.
+
+`CHAT_RESEARCH_USERS=*` herkese açar; kullanıcı başına ayrı kota yoktur, yalnız günlük tavan vardır.
+
+### İzleme
+
+```sql
+select day, round(usd_micros / 1e6, 3) as usd from research_spend order by day desc limit 7;
+select status, failure, count(*), round(avg(extract(epoch from finished_at - created_at))) as sn
+  from research_run where created_at > now() - interval '1 day' group by 1, 2 order by 3 desc;
+select operation, count(*), round(sum(cost_micros) / 1e6, 2) as tl from api_usage
+ where operation like 'chat.research%' and created_at > now() - interval '1 day' group by 1;
+```
+
+Günlük tavan 5 USD'dir (kodda `RESEARCH_DAILY_CAP_USD_MICROS`); dolunca araştırma başlamaz, katalog
+sonuçları sürer. Web günlüğünde `[arastirma]` satırları yalnız hata sınıfını taşır.
+
+### Geri alma
+
+1. `CHAT_RESEARCH=` (boş) yap ve `up -d web`: yeni araştırma başlamaz, eski raporlar gizlenir, sohbet
+   eski davranışına döner. `web.env.bak-research` de geri kopyalanabilir.
+2. Aydınlatma bölümünü de kaldırmak için `RESEARCH_LEGAL_APPROVED=` yap.
+3. Kodu geri almak gerekirse PR'ı revert et; `0140` tabloları zararsızdır, düşürülmez.
+

@@ -1,23 +1,74 @@
-import { type ChatMessageView, intentChips } from "@arilla/core";
+import {
+  type ChatMessageView,
+  COMPARISON_HISTORY,
+  type ResearchRunView,
+  type SearchResultItem,
+} from "@arilla/core";
 import { ProductCardSkeleton, VisuallyHidden } from "@arilla/ui";
-import { Suspense } from "react";
+import { type ReactNode, Suspense } from "react";
+import { ChatAnswerCards } from "./chat-answer-cards.tsx";
 import { CHAT_COPY } from "./chat-copy.ts";
-import { ChatIntentControls } from "./chat-intent-controls.tsx";
+import { ChatCopyButton } from "./chat-copy-button.tsx";
+import { hasPendingQuestion, softQuestionState } from "./chat-flow.ts";
+import { GuidanceText } from "./chat-guidance.tsx";
+import type { ChatActionTarget } from "./chat-intent-controls.tsx";
 import { ChatLinkResults } from "./chat-link-results.tsx";
+import { ChatAssistantBody } from "./chat-live.tsx";
+import { ChatMarkdown } from "./chat-markdown.tsx";
+import { ChatInlineQuestion } from "./chat-question-slot.tsx";
+import { ChatResearch } from "./chat-research.tsx";
 import { ChatResults } from "./chat-results.tsx";
 import { ChatPendingRow, ChatUserRow } from "./chat-shell-parts.tsx";
+import { SoftHiddenMark, SoftSupersededGate } from "./chat-soft-gate.tsx";
 import { type ChatSortKey, parseSortKey } from "./chat-sort.ts";
 import { ResultTabs } from "./chat-tabs.tsx";
 import styles from "./sohbet.module.css";
 
-/** Konuşmada ürün bloğu gösterilen en son arama sayısı; öncekiler yalnızca özet. */
-export const RESULT_BLOCKS_SHOWN = 1;
+/** Cevaplanmış yumuşak soru mesajının sonuçları: bu oturumda hiç gösterilmediyse çizilmez. */
+function SoftGate({
+  state,
+  conversationId,
+  seq,
+  children,
+}: {
+  state: "pending" | "superseded" | null;
+  conversationId: string;
+  seq: number;
+  children: ReactNode;
+}) {
+  if (state !== "superseded") return <>{children}</>;
+  return (
+    <SoftSupersededGate conversationId={conversationId} seq={seq}>
+      {children}
+    </SoftSupersededGate>
+  );
+}
 
-function ResultsFallback({ conversationId, sort }: { conversationId: string; sort: ChatSortKey }) {
+function ResultsFallback({
+  conversationId,
+  sort,
+  uxV2 = false,
+  intro,
+  guidance = [],
+}: {
+  conversationId: string;
+  sort: ChatSortKey;
+  uxV2?: boolean;
+  /** Giriş metni aramayı beklemez (karar 0306). */
+  intro: ReactNode;
+  guidance?: readonly string[];
+}) {
   return (
     <div className={styles.results} aria-busy="true">
+      {uxV2 ? (
+        <p className={styles.summary} aria-hidden="true">
+          &nbsp;
+        </p>
+      ) : null}
+      {intro}
+      <GuidanceText texts={guidance} />
       <ChatPendingRow label={CHAT_COPY.resultsLoading} />
-      <ResultTabs conversationId={conversationId} active={sort} countLabel={null} />
+      <ResultTabs conversationId={conversationId} active={sort} countLabel={null} uxV2={uxV2} />
       <div className={styles.resultGrid} aria-hidden="true">
         {Array.from({ length: 6 }, (_, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: sabit sayıda, sırasız iskelet kartı.
@@ -26,6 +77,26 @@ function ResultsFallback({ conversationId, sort }: { conversationId: string; sor
       </div>
     </div>
   );
+}
+
+/** Soru başlığı mesajda zaten geçmiyorsa (genel giriş + ayrı kart) geçmişte ayrıca gösterilir. */
+export function answeredQuestionText(content: string, title: string | undefined): boolean {
+  const fold = (text: string) => text.toLocaleLowerCase("tr-TR").replace(/\s+/g, " ").trim();
+  const t = title ? fold(title) : "";
+  return t !== "" && !fold(content).includes(t);
+}
+
+/** Asistan mesajını doğuran kullanıcı metni. */
+function questionBefore(messages: readonly ChatMessageView[], seq: number): string | null {
+  return messages.find((m) => m.role === "user" && m.seq === seq - 1)?.content ?? null;
+}
+
+/** O sorudan önceki kullanıcı mesajları, en yeni önce (takip karşılaştırması; karar 0272). */
+function questionsEarlier(messages: readonly ChatMessageView[], seq: number): string[] {
+  return messages
+    .flatMap((m) => (m.role === "user" && m.seq < seq - 1 ? [m.content] : []))
+    .reverse()
+    .slice(0, COMPARISON_HISTORY);
 }
 
 /**
@@ -37,21 +108,39 @@ export function ChatThread({
   messages,
   conversationId,
   sortParam,
+  uxV2 = false,
+  answerEnabled = false,
+  actionTarget = null,
+  answerCards = null,
+  timelineEnabled = false,
+  research = [],
 }: {
   messages: readonly ChatMessageView[];
   conversationId: string;
   /** `?sirala=` ham değeri; geçersizse niyetin tercihi/varsayılan. */
   sortParam?: string;
+  /** Karar 0200 (`CHAT_UX_V2`): eski bloklar açılıp kapanabilir, yeni blok özet + kademeli gösterim. */
+  uxV2?: boolean;
+  /** Karar 0203: kullanıcı sonuç cevabı pilotunda ("Farkları açıkla" çipi). */
+  answerEnabled?: boolean;
+  /** Karar 0233 (`CHAT_TURN_V3`): güncel arama turu; çipler yapılandırılmış aksiyon gönderir. */
+  actionTarget?: ChatActionTarget | null;
+  /** Karar 0270 (`CHAT_ANSWER_PRODUCT_REFS`): cevap `seq` -> dayandığı ürünler; kapalıyken `null`. */
+  answerCards?: Promise<ReadonlyMap<number, readonly SearchResultItem[]>> | null;
+  /** `CHAT_RESEARCH_TIMELINE`: güncel blokta tamamlanmış araştırma çizelgesi (kalıcı tur olaylarından). */
+  timelineEnabled?: boolean;
+  /** Karar 0273 (`CHAT_RESEARCH`): mesaj altı araştırma koşuları; kapalıyken boş. */
+  research?: readonly ResearchRunView[];
 }) {
-  const searchSeqs = messages
-    .filter((m) => m.role === "assistant" && m.kind === "search")
-    .map((m) => m.seq);
-  const shown = new Set(searchSeqs.slice(-RESULT_BLOCKS_SHOWN));
-  // Link sonuçları da yalnızca en son link mesajında çizilir (karar 0090); öncekiler özet.
-  const linkSeqs = messages
+  // Bütün arama ve link blokları ürünleriyle açık kalır (karar 0252). Sekme, internet araması
+  // ve takip hedefleri yalnız en son blokta.
+  const lastSeq = messages.at(-1)?.seq ?? 0;
+  // Karar 0291: kendisinden sonra yeni kullanıcı mesajı gelen ürün ızgaraları kompakt başlar.
+  const lastUserSeq = messages.filter((m) => m.role === "user").at(-1)?.seq ?? 0;
+  const latestSearch = messages.filter((m) => m.role === "assistant" && m.kind === "search").at(-1);
+  const latestLinkSeq = messages
     .filter((m) => m.role === "assistant" && m.kind === "notice" && m.link)
-    .map((m) => m.seq);
-  const linkShown = new Set(linkSeqs.slice(-RESULT_BLOCKS_SHOWN));
+    .at(-1)?.seq;
 
   return (
     // role="log": yeni mesajlar kibarca duyurulur, geçmiş yeniden okunmaz.
@@ -76,52 +165,122 @@ export function ChatThread({
 
         const resultsId = `sohbet-sonuc-${message.seq}`;
         const intent = message.kind === "search" ? message.intent : null;
-        const sort = intent ? parseSortKey(sortParam, intent) : "secilen";
+        const latest = message.seq === latestSearch?.seq;
+        const sort = intent && latest ? parseSortKey(sortParam, intent, uxV2) : "secilen";
+        const run = research.find((r) => r.assistantSeq === message.seq);
+        // Karar 0273/0275: araştırma mesajında eski arama/karşılaştırma bloğu çizilmez; sürerken
+        // geçici ürün, başarısızlıkta alakasız genel sonuç gösterilmez.
+        const answering = run !== undefined && run.status !== "skipped";
+        // Karar 0300: bekleyen netleştirme sorusu mobilde panelde gösterilir (kopyası gizlenebilir).
+        const pendingQuestion = message.kind === "clarify" && message.seq === lastSeq && !run;
+        // Karar 0308 (yumuşak soru): soru bekliyorsa yalnız giriş metni + panel; sonuçlar çizilmez
+        // (veritabanından silinmez). Cevaptan sonra bu oturumda hiç gösterilmemiş sonuçlar çıkmaz.
+        const softState = softQuestionState(message, lastSeq);
+        const softPending = softState === "pending" && !run;
+        const questionHere = !run && hasPendingQuestion(message, lastSeq);
+        // Kopyalama: tamamlanmış metinler. Güncel arama bloğunda düğme değerlendirme satırındadır.
+        const completed = run === undefined || run.status === "done" || run.status === "skipped";
+        // Arama bloğu giriş metnini, değerlendirmeyi ve kopyalamayı kendi sırasıyla çizer (karar 0306).
+        const searchBlock = intent !== null && !answering && !softPending;
+        const guidance = message.role === "assistant" ? (message.guidance ?? []) : [];
+        const content = (
+          <div data-copy-source="">
+            <ChatMarkdown text={message.content} />
+          </div>
+        );
         return (
-          <li key={message.id} className={`${styles.row} ${styles.rowAssistant}`}>
+          <li
+            key={message.id}
+            className={`${styles.row} ${styles.rowAssistant}`}
+            data-message=""
+            {...(pendingQuestion ? { "data-pending-question": "" } : {})}
+          >
             <VisuallyHidden as="span">{CHAT_COPY.assistantLabel}: </VisuallyHidden>
-            <div className={styles.assistantBody}>
-              <p className={`${styles.bubble} ${styles.bubbleAssistant}`}>{message.content}</p>
-              {intent ? (
-                <>
-                  {shown.has(message.seq) ? (
-                    <ChatIntentControls intent={intent} chips={intentChips(intent)} />
-                  ) : (
-                    <ul className={styles.chips} aria-label={CHAT_COPY.usedInSearch}>
-                      {intentChips(intent).map((chip) => (
-                        <li key={chip.key} className={styles.chip}>
-                          {chip.label}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  {shown.has(message.seq) ? (
-                    <Suspense
-                      key={sort}
-                      fallback={<ResultsFallback conversationId={conversationId} sort={sort} />}
-                    >
-                      <ChatResults
-                        intent={intent}
-                        headingId={resultsId}
-                        retryHref={`/sohbet/${conversationId}`}
-                        conversationId={conversationId}
-                        messageSeq={message.seq}
-                        sort={sort}
-                        helpful={message.kind === "search" ? message.helpful : null}
-                      />
-                    </Suspense>
-                  ) : null}
-                </>
+            <ChatAssistantBody seq={message.seq}>
+              {/* Eski koşularda mesaj metni yorumlayıcınındı; yenilerde araştırmanın cevabı. */}
+              {(answering && !run.reply) || searchBlock ? null : content}
+              {/* Karar 0308: kaydedilmiş genel bilgi giriş metninin devamıdır (sabit başlık yok). Arama
+                  bloğunda sonuçlarla birlikte (giriş metninden hemen sonra) çizilir. */}
+              {!searchBlock && !(answering && !run.reply) ? (
+                <GuidanceText texts={guidance} />
               ) : null}
-              {message.kind === "notice" && message.link && linkShown.has(message.seq) ? (
+              {softPending ? (
+                <SoftHiddenMark conversationId={conversationId} seq={message.seq} />
+              ) : null}
+              {/* Soru paneli bekleyen mesajın hemen altında (geniş ekran); mobilde dock. */}
+              {questionHere ? <ChatInlineQuestion seq={message.seq} /> : null}
+              {/* Karar 0283: cevaplanmış sorunun gerçek metni geçmişte kalır (güncel soruyu kart gösterir). */}
+              {message.kind === "clarify" &&
+              message.seq < lastSeq &&
+              answeredQuestionText(message.content, message.question?.title) ? (
+                <ChatMarkdown text={message.question?.title ?? ""} />
+              ) : null}
+              {answerCards && message.kind === "notice" && message.answerRefs ? (
+                <Suspense fallback={null}>
+                  <ChatAnswerCards
+                    cards={answerCards}
+                    seq={message.seq}
+                    question={questionBefore(messages, message.seq)}
+                  />
+                </Suspense>
+              ) : null}
+              {run ? <ChatResearch run={run} conversationId={conversationId} /> : null}
+              {completed && !pendingQuestion && !softPending && !searchBlock ? (
+                <ChatCopyButton />
+              ) : null}
+              {searchBlock && intent ? (
+                <SoftGate state={softState} conversationId={conversationId} seq={message.seq}>
+                  {/* `key` yok: sekme değişirken eski blok ekranda kalır, değerlendirme kaybolmaz. */}
+                  <Suspense
+                    fallback={
+                      <ResultsFallback
+                        conversationId={conversationId}
+                        sort={sort}
+                        uxV2={uxV2}
+                        intro={content}
+                        guidance={guidance}
+                      />
+                    }
+                  >
+                    <ChatResults
+                      intent={intent}
+                      headingId={resultsId}
+                      retryHref={`/sohbet/${conversationId}`}
+                      conversationId={conversationId}
+                      messageSeq={message.seq}
+                      sort={sort}
+                      archived={!latest}
+                      compact={lastUserSeq > message.seq}
+                      helpful={message.kind === "search" ? message.helpful : null}
+                      explanationHelpful={
+                        message.kind === "search" ? (message.explanationHelpful ?? null) : null
+                      }
+                      uxV2={uxV2}
+                      answerEnabled={answerEnabled && latest}
+                      followUpTarget={
+                        actionTarget && actionTarget.stateVersion === message.seq - 1
+                          ? actionTarget
+                          : null
+                      }
+                      timelineEnabled={timelineEnabled && latest}
+                      userQuery={questionBefore(messages, message.seq)}
+                      earlierQueries={questionsEarlier(messages, message.seq)}
+                      intro={content}
+                      guidance={guidance}
+                    />
+                  </Suspense>
+                </SoftGate>
+              ) : null}
+              {message.kind === "notice" && message.link ? (
                 <ChatLinkResults
                   link={message.link}
                   conversationId={conversationId}
                   messageSeq={message.seq}
                   headingId={resultsId}
+                  archived={message.seq !== latestLinkSeq}
                 />
               ) : null}
-            </div>
+            </ChatAssistantBody>
           </li>
         );
       })}

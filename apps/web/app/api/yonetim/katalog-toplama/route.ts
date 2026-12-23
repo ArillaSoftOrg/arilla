@@ -2,11 +2,14 @@ import {
   type AdminActor,
   adminHostPolicy,
   approveRunDownload,
+  autoCollectFlagEnabled,
   type BatchInput,
   CollectionError,
   closeCollectionRun,
   discoveryProgress,
   evaluateAdminSession,
+  getCollectionOverview,
+  getCollectionSchedule,
   getCollectionStatus,
   hasCapability,
   isAdminRequestHost,
@@ -15,6 +18,7 @@ import {
   planDiscoveryUnits,
   reserveRequests,
   startCollectionRun,
+  startScheduledCollectionRun,
   submitCollectionBatch,
   submitDiscoveryBatch,
   verifySessionToken,
@@ -78,12 +82,14 @@ const STATUS_BY_CODE: Record<string, number> = {
   unknown_source: 404,
   collection_quota_interval: 429,
   collection_quota_month: 429,
+  collection_quota_week: 429,
   collection_quota_daily_requests: 429,
   collection_quota_monthly_requests: 429,
   collection_quota_monthly_products: 429,
   request_not_reserved: 409,
   collection_disabled: 403,
   collection_run_already_open: 409,
+  schedule_not_due: 409,
   collection_run_not_open: 409,
   collection_run_expired: 410,
   request_budget_exceeded: 429,
@@ -126,6 +132,35 @@ export async function POST(request: Request): Promise<Response> {
         const options = (body.options ?? {}) as { queries?: number; maxPages?: number };
         return json(await startCollectionRun(db, actor, { source: String(body.source), options }));
       }
+      case "overview":
+        // Karar 0230: tek zamanlayici; tum kaynaklarin durumu ve siradaki kaynak (kosu ACMAZ).
+        return json(
+          await getCollectionOverview(db, actor, {
+            flagEnabled: autoCollectFlagEnabled(),
+            ...(Array.isArray(body.eligible)
+              ? {
+                  eligible: body.eligible
+                    .filter((s): s is string => typeof s === "string")
+                    .slice(0, 20),
+                }
+              : {}),
+          }),
+        );
+      case "schedule_status":
+        // Karar 0220: tarayicidaki zamanlayici yalniz sorar; karar sunucuda.
+        return json(
+          await getCollectionSchedule(db, actor, String(body.source), {
+            flagEnabled: autoCollectFlagEnabled(),
+          }),
+        );
+      case "schedule_start":
+        // Taze giris ISTEMEZ (zamanlayici gun sonra tetikler) ama istemci parametre secemez:
+        // sorgu listesi/sayfa tavani son kapanmis kosudan, izin kurallari sunucuda (karar 0220).
+        return json(
+          await startScheduledCollectionRun(db, actor, String(body.source), {
+            flagEnabled: autoCollectFlagEnabled(),
+          }),
+        );
       case "batch":
         return json(
           await submitCollectionBatch(db, actor, {

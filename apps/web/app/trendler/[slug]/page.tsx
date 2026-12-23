@@ -1,17 +1,23 @@
-import { getTrendBySlug, readAppUrl, serializeJsonLd } from "@arilla/core";
+import {
+  getPublicTrendsPage,
+  getTrendBySlug,
+  pickRelatedTrends,
+  readAppUrl,
+  serializeJsonLd,
+} from "@arilla/core";
 import { getDatabase } from "@arilla/db";
-import { FallbackImage, ProductCard, Section } from "@arilla/ui";
+import { Section } from "@arilla/ui";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { requireProductAccess } from "../../lib/dal.ts";
-import { offerCountLabel } from "../../lib/search/search-results.tsx";
 import { trendShareMetadata } from "../../lib/share-metadata.ts";
-import { ShareButtonClient } from "../../share-button-client.tsx";
-import { TREND_COPY, trendProductCountLabel } from "../trend-copy.ts";
+import { TREND_COPY } from "../trend-copy.ts";
+import styles from "../trend-detail.module.css";
+import { ContinueExploring, TrendDetailHero, TrendProductGrid } from "../trend-detail.tsx";
 import { trendJsonLd } from "../trend-json-ld.ts";
+import { trendEyebrow } from "../trend-page-model.ts";
 import { isTrendSlug } from "../trend-slug.ts";
-import styles from "../trendler.module.css";
 
 /** `generateMetadata` ve sayfa ayni istekte ayni trendi iki kez okumasin. */
 const getTrend = cache(async (slug: string) =>
@@ -37,11 +43,9 @@ export async function generateMetadata({
     description: detail.trend.description,
     heroImageUrl: detail.trend.heroImageUrl,
     hasSiteUrl: Boolean(readAppUrl()),
+    indexable: detail.trend.indexable,
   });
 }
-
-/** Ilk ekrandaki (mobilde ilk iki satir) gorseller gecikmeden yuklenir. */
-const EAGER_PRODUCT_COUNT = 4;
 
 /**
  * `/trendler/<slug>`: kisa kapak (geri baglantisi, baslik, tek cumle aciklama)
@@ -56,10 +60,27 @@ export default async function TrendDetailPage({ params }: { params: Promise<{ sl
   if (!detail) notFound();
 
   const { trend, products } = detail;
+  // Ust satir etiketi ve "Keşfetmeye devam et": yalniz mevcut genel liste (takvim politikasina uyar);
+  // yeni oneri algoritmasi yok, bkz. `pickRelatedTrends`. Hata/bos durumda bolum cizilmez.
+  const page = await getPublicTrendsPage(getDatabase()).catch(() => null);
+  const labels: Record<string, string> = {};
+  for (const term of [...(page?.taxonomy.categories ?? []), ...(page?.taxonomy.themes ?? [])]) {
+    labels[term.slug] = term.label;
+  }
+  const classified = page?.trends.find((item) => item.id === trend.id);
+  const own = classified ?? trend;
+  const eyebrowOf = (item: typeof trend) => {
+    const primary = item.classification?.primary;
+    return (primary ? labels[primary] : null) ?? trendEyebrow(item, "", labels);
+  };
+  const related = pickRelatedTrends(own, page?.trends ?? []).map((item) => ({
+    trend: item,
+    eyebrow: eyebrowOf(item),
+  }));
   // BreadcrumbList + ItemList: yalniz izgaradaki urunler, ayni sirayla; fiyat/marka yok.
   const jsonLd = trendJsonLd({ siteUrl: readAppUrl(), trend, products });
   return (
-    <Section aria-labelledby="trend-baslik">
+    <Section spacing="none" aria-labelledby="trend-baslik" className={styles.page}>
       {jsonLd.map((data) => (
         <script
           key={String(data["@type"])}
@@ -68,53 +89,18 @@ export default async function TrendDetailPage({ params }: { params: Promise<{ sl
           dangerouslySetInnerHTML={{ __html: serializeJsonLd(data) }}
         />
       ))}
-      <div className={styles.detail}>
-        <a href="/trendler" className={styles.back} aria-label={TREND_COPY.backAria}>
-          <span aria-hidden="true">←</span> {TREND_COPY.back}
-        </a>
-        <div className={styles.heroMedia}>
-          {/* Kirik gorselde siradaki adayi dener; hepsi kirikse yer tutucu (`FallbackImage`). */}
-          <FallbackImage
-            srcs={trend.heroCandidates}
-            alt=""
-            className={styles.heroImage}
-            placeholderClassName={styles.heroPlaceholder}
-            fit="contain"
-            loading="eager"
-            fetchPriority="high"
-          />
-        </div>
-        <div className={styles.heroText}>
-          <h1 id="trend-baslik" className={styles.heroTitle}>
-            {trend.title}
-          </h1>
-          <p className={styles.heroDescription}>{trend.description}</p>
-          <p className={styles.heroMeta}>{trendProductCountLabel(trend.productCount)}</p>
-          <ShareButtonClient
-            url={`${readAppUrl() ?? ""}/trendler/${trend.slug}`}
-            title={trend.title}
-            subject="trend"
-          />
-        </div>
-        {/* biome-ignore lint/a11y/noRedundantRoles: list-style:none WebKit'te liste rolunu dusurur. */}
-        <ul role="list" className={styles.products} aria-label={TREND_COPY.productsHeading}>
-          {products.map((item, index) => (
-            <li key={item.productId} className={styles.productItem}>
-              <ProductCard
-                href={`/urun/${item.slug}`}
-                title={item.title}
-                brand={item.brandName}
-                imageUrl={item.primaryImageUrl}
-                imageLoading={index < EAGER_PRODUCT_COUNT ? "eager" : "lazy"}
-                minPrice={item.minPrice}
-                priceFrom={item.priceFromVariants}
-                offerCount={item.offerCount}
-                offerCountLabel={offerCountLabel}
-              />
-            </li>
-          ))}
-        </ul>
+      <a href="/trendler" className={styles.back} aria-label={TREND_COPY.backAria}>
+        <span aria-hidden="true">←</span> {TREND_COPY.back}
+      </a>
+      <div className={styles.main}>
+        <TrendDetailHero
+          trend={trend}
+          eyebrow={eyebrowOf(own)}
+          shareUrl={`${readAppUrl() ?? ""}/trendler/${trend.slug}`}
+        />
+        <TrendProductGrid products={products} />
       </div>
+      <ContinueExploring trends={related} />
     </Section>
   );
 }

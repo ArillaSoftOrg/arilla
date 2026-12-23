@@ -220,6 +220,11 @@ const PAGES: { name: string; admin: boolean; call: () => Promise<unknown> }[] = 
     call: async () => (await import("./sozluk/page.tsx")).default(sp({})),
   },
   {
+    name: "/yonetim/sozluk/kurallar",
+    admin: false,
+    call: async () => (await import("./sozluk/kurallar/page.tsx")).default(sp({})),
+  },
+  {
     name: "/yonetim/magazalar",
     admin: false,
     call: async () => (await import("./magazalar/page.tsx")).default(sp({})),
@@ -281,10 +286,17 @@ const PAGES: { name: string; admin: boolean; call: () => Promise<unknown> }[] = 
     admin: false,
     call: async () => (await import("./katalog/teklifler/page.tsx")).default(sp({})),
   },
+  // Karar 0231: katalog yayin kotasi (catalog.write, yalnizca yonetici).
+  {
+    name: "/yonetim/katalog/yayin",
+    admin: true,
+    call: async () => (await import("./katalog/yayin/page.tsx")).default(sp({})),
+  },
   {
     name: "/yonetim/katalog/toplama",
     admin: true,
-    call: async () => (await import("./katalog/toplama/page.tsx")).default(),
+    call: async () =>
+      (await import("./katalog/toplama/page.tsx")).default({ searchParams: Promise.resolve({}) }),
   },
   {
     // Karar 0118: bayrak kapaliyken sayfa yoktur (404); yetki kontrolu bayraktan ONCE calisir.
@@ -294,7 +306,9 @@ const PAGES: { name: string; admin: boolean; call: () => Promise<unknown> }[] = 
       const previous = process.env.TRENDYOL_COLLECTION_ENABLED;
       process.env.TRENDYOL_COLLECTION_ENABLED = "true";
       try {
-        return await (await import("./katalog/toplama/trendyol/page.tsx")).default();
+        return await (await import("./katalog/toplama/trendyol/page.tsx")).default({
+          searchParams: Promise.resolve({}),
+        });
       } finally {
         if (previous === undefined) delete process.env.TRENDYOL_COLLECTION_ENABLED;
         else process.env.TRENDYOL_COLLECTION_ENABLED = previous;
@@ -431,10 +445,27 @@ const PAGES: { name: string; admin: boolean; call: () => Promise<unknown> }[] = 
         params: Promise.resolve({ id: String(trendId) }),
       }),
   },
+  // Karar 0317: kategori/tema terimleri ve eşdeğerlik denetimi (yalnızca yönetici).
+  {
+    name: "/yonetim/trendler/terimler",
+    admin: true,
+    call: async () => (await import("./trendler/terimler/page.tsx")).default(),
+  },
+  {
+    name: "/yonetim/trendler/denetim",
+    admin: true,
+    call: async () => (await import("./trendler/denetim/page.tsx")).default(),
+  },
   {
     name: "/yonetim/ayarlar",
     admin: true,
     call: async () => (await import("./ayarlar/page.tsx")).default(),
+  },
+  // Karar 0222: e-posta anahtarları (yalnızca yönetici).
+  {
+    name: "/yonetim/eposta",
+    admin: true,
+    call: async () => (await import("./eposta/page.tsx")).default(sp({})),
   },
   // Karar 0116: Umami ziyaretçi analitiği (yalnızca yönetici).
   {
@@ -847,6 +878,30 @@ const ACTIONS: ActionCase[] = [
         reason: "yetki matrisi denemesi",
       }),
   },
+  // Karar 0318: kapak ayarları ve kaldırma; trend -1 yok: kapıyı geçen rol "bulunamadı" alır (yazım yok).
+  {
+    module: "trendler",
+    name: "setTrendCoverSettingsAction",
+    moderator: false,
+    call: async () =>
+      (await import("./trendler/actions.ts")).setTrendCoverSettingsAction({
+        trendId: -1,
+        expected: { heroImageUrl: null, heroMediaKey: null },
+        focal: { x: 0.5, y: 0.5 },
+        reason: "yetki matrisi denemesi",
+      }),
+  },
+  {
+    module: "trendler",
+    name: "clearTrendCoverAction",
+    moderator: false,
+    call: async () =>
+      (await import("./trendler/actions.ts")).clearTrendCoverAction({
+        trendId: -1,
+        expected: { heroImageUrl: null, heroMediaKey: null },
+        reason: "yetki matrisi denemesi",
+      }),
+  },
   // Karar 0149: geçersiz girdi, kapıyı geçen rolde doğrulama hatasıyla döner (yazım yok).
   {
     module: "trendler",
@@ -856,6 +911,7 @@ const ACTIONS: ActionCase[] = [
       (await import("./trendler/actions.ts")).createTrendAction({
         slug: "Yetki Matrisi",
         details: {},
+        classification: { primaryTermId: null, secondaryTermIds: [], themeTermIds: [] },
         curation: "manual",
         featured: false,
         reason: "yetki matrisi denemesi",
@@ -863,13 +919,88 @@ const ACTIONS: ActionCase[] = [
   },
   {
     module: "trendler",
-    name: "updateTrendDetailsAction",
+    name: "saveTrendEditorAction",
     moderator: false,
     call: async () =>
-      (await import("./trendler/actions.ts")).updateTrendDetailsAction({
+      (await import("./trendler/actions.ts")).saveTrendEditorAction({
         trendId: -1,
-        expected: {},
-        next: {},
+        expectedDetails: {},
+        nextDetails: {},
+        expectedClassification: { primaryTermId: null, secondaryTermIds: [], themeTermIds: [] },
+        nextClassification: { primaryTermId: null, secondaryTermIds: [], themeTermIds: [] },
+        reason: "yetki matrisi denemesi",
+      }),
+  },
+  // Karar 0317: kategori/tema terimleri.
+  {
+    module: "trendler",
+    name: "createTrendTermAction",
+    moderator: false,
+    call: async () =>
+      (await import("./trendler/actions.ts")).createTrendTermAction({
+        kind: "category",
+        slug: "Yetki Matrisi",
+        label: "x",
+        reason: "yetki matrisi denemesi",
+      }),
+  },
+  {
+    module: "trendler",
+    name: "renameTrendTermAction",
+    moderator: false,
+    call: async () =>
+      (await import("./trendler/actions.ts")).renameTrendTermAction({
+        termId: -1,
+        expectedLabel: "x",
+        label: "",
+        reason: "yetki matrisi denemesi",
+      }),
+  },
+  {
+    module: "trendler",
+    name: "setTrendTermVisibilityAction",
+    moderator: false,
+    call: async () =>
+      (await import("./trendler/actions.ts")).setTrendTermVisibilityAction({
+        termId: -1,
+        expectedVisible: true,
+        visible: false,
+        reason: "yetki matrisi denemesi",
+      }),
+  },
+  {
+    module: "trendler",
+    name: "setTrendTermDescriptionAction",
+    moderator: false,
+    call: async () =>
+      (await import("./trendler/actions.ts")).setTrendTermDescriptionAction({
+        termId: -1,
+        expectedDescription: null,
+        description: "yetki matrisi denemesi",
+        reason: "yetki matrisi denemesi",
+      }),
+  },
+  {
+    module: "trendler",
+    name: "setTrendTermPriorityAction",
+    moderator: false,
+    call: async () =>
+      (await import("./trendler/actions.ts")).setTrendTermPriorityAction({
+        termId: -1,
+        expectedRank: 100,
+        rank: 10,
+        reason: "yetki matrisi denemesi",
+      }),
+  },
+  {
+    module: "trendler",
+    name: "reorderTrendTermsAction",
+    moderator: false,
+    call: async () =>
+      (await import("./trendler/actions.ts")).reorderTrendTermsAction({
+        kind: "theme",
+        orderedIds: [],
+        expectedIds: [],
         reason: "yetki matrisi denemesi",
       }),
   },
@@ -950,6 +1081,70 @@ const ACTIONS: ActionCase[] = [
     moderator: true,
     call: async () => (await import("./sozluk/actions.ts")).deleteLexiconEntryAction(-1),
   },
+  // Karar 0225: bos FormData core dogrulamasinda durur (yazim ve denetim kaydi yok).
+  {
+    module: "sozluk/kurallar",
+    name: "importBuiltinRulesAction",
+    moderator: true,
+    call: async () =>
+      (await import("./sozluk/kurallar/actions.ts")).importBuiltinRulesAction(new FormData()),
+  },
+  {
+    module: "sozluk/kurallar",
+    name: "saveRuleTypeAction",
+    moderator: true,
+    call: async () =>
+      (await import("./sozluk/kurallar/actions.ts")).saveRuleTypeAction(new FormData()),
+  },
+  {
+    module: "sozluk/kurallar",
+    name: "saveRuleClassAction",
+    moderator: true,
+    call: async () =>
+      (await import("./sozluk/kurallar/actions.ts")).saveRuleClassAction(new FormData()),
+  },
+  {
+    module: "sozluk/kurallar",
+    name: "addRuleSurfaceAction",
+    moderator: true,
+    call: async () =>
+      (await import("./sozluk/kurallar/actions.ts")).addRuleSurfaceAction(new FormData()),
+  },
+  {
+    module: "sozluk/kurallar",
+    name: "toggleRuleSurfaceAction",
+    moderator: true,
+    call: async () =>
+      (await import("./sozluk/kurallar/actions.ts")).toggleRuleSurfaceAction(new FormData()),
+  },
+  {
+    module: "sozluk/kurallar",
+    name: "saveNegativeRuleAction",
+    moderator: true,
+    call: async () =>
+      (await import("./sozluk/kurallar/actions.ts")).saveNegativeRuleAction(new FormData()),
+  },
+  {
+    module: "sozluk/kurallar",
+    name: "publishRuleSetAction",
+    moderator: true,
+    call: async () =>
+      (await import("./sozluk/kurallar/actions.ts")).publishRuleSetAction(new FormData()),
+  },
+  {
+    module: "sozluk/kurallar",
+    name: "activateRuleSetAction",
+    moderator: true,
+    call: async () =>
+      (await import("./sozluk/kurallar/actions.ts")).activateRuleSetAction(new FormData()),
+  },
+  {
+    module: "sozluk/kurallar",
+    name: "decideRuleCandidateAction",
+    moderator: true,
+    call: async () =>
+      (await import("./sozluk/kurallar/actions.ts")).decideRuleCandidateAction(new FormData()),
+  },
   {
     module: "magazalar",
     name: "setMerchantActiveAction",
@@ -994,6 +1189,21 @@ const ACTIONS: ActionCase[] = [
         subjectPublicId,
         "gecersiz-alan" as never,
       ),
+  },
+  // Karar 0222: işaret alanı yok, kapıyı geçen rolde reddedilir; ayar değişmez.
+  {
+    module: "eposta",
+    name: "saveEmailSettingsAction",
+    moderator: false,
+    call: async () => (await import("./eposta/actions.ts")).saveEmailSettingsAction(new FormData()),
+  },
+  // Karar 0231: bos form gecersiz magaza ile reddedilir; kota degismez.
+  {
+    module: "katalog/yayin",
+    name: "saveCatalogPublishLimitAction",
+    moderator: false,
+    call: async () =>
+      (await import("./katalog/yayin/actions.ts")).saveCatalogPublishLimitAction(new FormData()),
   },
   {
     module: "erken-erisim",

@@ -1,8 +1,10 @@
 "use client";
 
+import { ThumbDownIcon, ThumbUpIcon } from "@arilla/ui";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { submitResultFeedbackAction } from "./actions.ts";
 import { CHAT_COPY } from "./chat-copy.ts";
+import { ChatCopyButton } from "./chat-copy-button.tsx";
 import { chatMark } from "./chat-metrics.ts";
 import { FeedbackDialog, type FeedbackReasonCode } from "./feedback-dialog.tsx";
 import styles from "./sohbet.module.css";
@@ -21,10 +23,13 @@ export function ResultFeedback({
   conversationId,
   messageSeq,
   initial,
+  question = CHAT_COPY.feedbackQuestion,
 }: {
   conversationId: string;
   messageSeq: number;
   initial: boolean | null;
+  /** Karar 0202 (`CHAT_UX_V2`): "Bu ürünler ihtiyacına uygun mu?"; yoksa bugünkü soru. */
+  question?: string;
 }) {
   const [value, setValue] = useState<boolean | null>(initial);
   const [failed, setFailed] = useState<string | null>(null);
@@ -97,9 +102,9 @@ export function ResultFeedback({
 
   return (
     <fieldset className={styles.feedback}>
-      <legend className={styles.srOnly}>{CHAT_COPY.feedbackQuestion}</legend>
+      <legend className={styles.srOnly}>{question}</legend>
       <p className={styles.feedbackQuestion} aria-hidden="true">
-        {CHAT_COPY.feedbackQuestion}
+        {question}
       </p>
       <div className={styles.feedbackButtons}>
         <button
@@ -110,7 +115,7 @@ export function ResultFeedback({
           disabled={pending}
           onClick={voteUp}
         >
-          <span aria-hidden="true">👍</span>
+          <ThumbUpIcon />
         </button>
         <button
           type="button"
@@ -125,8 +130,9 @@ export function ResultFeedback({
             setDialogOpen(true);
           }}
         >
-          <span aria-hidden="true">👎</span>
+          <ThumbDownIcon />
         </button>
+        <ChatCopyButton />
       </div>
       <p className={styles.feedbackStatus} role="status">
         {dialogOpen ? "" : (failed ?? (value !== null ? CHAT_COPY.feedbackThanks : ""))}

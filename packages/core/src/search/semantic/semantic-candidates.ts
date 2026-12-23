@@ -15,6 +15,7 @@ import {
   productTitleExclusionPattern,
   productTitleRequiredPatterns,
 } from "../product-title-guard.ts";
+import { ruleSqlFor } from "../rules/guard.ts";
 import { bestOfferCte, buildFilterClause, merchantIdsOf } from "../search-sql.ts";
 import { foldedTitleExpr } from "../text-match.ts";
 import type { QueryFilters } from "../types.ts";
@@ -93,7 +94,10 @@ function titleGuards(text: string) {
     ...(color ? [color] : []),
     ...(type ? [type] : []),
   ];
+  // Karar 0225: acik olumsuzluk / kesin kural metin yoluyla AYNI kosulla dislanir.
+  const rules = ruleSqlFor(text);
   return [
+    ...(rules?.exclude ? [sql`AND NOT ${rules.exclude}`] : []),
     ...required.map((pattern) => sql`AND ${foldedTitleExpr(sql`p.title`)} ~ ${pattern}`),
     excluded
       ? sql`AND split_part(${foldedTitleExpr(sql`p.title`)}, ' with ', 1) !~ ${excluded}`

@@ -103,9 +103,9 @@ def _add(owner: psycopg.Connection, run_id: int, cid: str, price: int, **kw: obj
                    (run_id, external_id, title, url, price_minor, list_price_minor, currency,
                     in_stock, image_url, image_urls, brand, seller_external_id, seller_name,
                     group_external_id, variant_external_id, variant_label, basket_price_minor,
-                    source_page, source_observed_at)
+                    source_page, gtin, source_observed_at)
                VALUES (%s, %s, %s, %s, %s, %s, 'TRY', NULL, %s, %s::jsonb, %s, %s, %s, %s, %s,
-                       %s, %s, %s, now())""",
+                       %s, %s, %s, %s, now())""",
             (
                 run_id,
                 cid,
@@ -123,6 +123,7 @@ def _add(owner: psycopg.Connection, run_id: int, cid: str, price: int, **kw: obj
                 kw.get("variant_label"),
                 kw.get("basket"),
                 kw.get("page", "product_page"),
+                kw.get("gtin"),
             ),
         )
 
@@ -343,3 +344,133 @@ def test_ndjson_satiri_sepet_fiyatini_satis_fiyatindan_ayri_tasir() -> None:
     assert to_feed_row(row, unknown_stock_available=True)["available"] == "true"
     assert to_feed_row(row)["available"] == "false"
     assert to_feed_row(row, unknown_stock_available=True)["param"]["stock_state"] == "unknown"
+
+
+def test_urun_ozellikleri_ve_kategori_yolu_teklife_gecer() -> None:
+    """Karar 0232: kategori yolu `category`a, ozellik tablosu `attributes_raw.specs`e (nesne) gider."""
+    from datetime import UTC, datetime
+
+    from feeds.normalize import normalize
+    from feeds.parsers import FeedRecord
+
+    specs = {"Işlemci Modeli": "12900H", "Ram (Sistem Belleği)": "1 GB", "k" * 120: "v" * 300}
+    row = (
+        1,
+        "1126418178",
+        "RaXius Vector GX-I129 Mini PC",
+        "https://www.trendyol.com/raxius/vector-gx-p-1126418178",
+        8500000,
+        None,
+        "TRY",
+        None,
+        "https://cdn.dsmcdn.com/a.jpg",
+        "RaXius",
+        "Elektronik > Bilgisayar&Tablet > Bilgisayar > Mini Masaüstü Bilgisayar",
+        "106871",
+        None,
+        None,
+        datetime.now(UTC),
+        "Satıcı",
+        None,
+        None,
+        None,
+        None,
+        None,
+        specs,  # attributes (0127)
+    )
+    record = to_feed_row(row)
+    assert record["category"].startswith("Elektronik > Bilgisayar&Tablet")
+    sent = record["param"]["specs"]
+    assert sent["Işlemci Modeli"] == "12900H" and sent["Ram (Sistem Belleği)"] == "1 GB"
+    assert all(len(k) <= 80 and len(v) <= 200 for k, v in sent.items())  # kirpilir
+    cfg = SOURCES["trendyol"].config
+    offer = normalize(FeedRecord(record, 0, "t"), cfg, expected_currency="TRY")
+    assert offer.attributes["specs"]["Işlemci Modeli"] == "12900H"  # 100 karakter kirpmasi yok
+    assert offer.attributes["stock_state"] == "unknown"
+    # Ozellik yoksa anahtar hic yazilmaz (uydurma yok).
+    plain = to_feed_row((*row[:21], None))
+    assert "specs" not in plain["param"]
+
+
+def test_barkod_ve_marka_teklife_gecer_cozumleyici_trendyolu_almaz(
+    env: psycopg.Connection,
+) -> None:
+    """Karar 0221: urun sayfasinin barkodu/markasi HB ile eslestirme girdisidir; Trendyol
+    teklifi puanli cozumleyiciden (kapisiz urun acma) DISLANIR."""
+    from catalog_build.policy import SOURCE_LISTING_MERCHANTS
+    from resolve.pipeline import PENDING_OFFERS
+
+    run = _new_run(env)
+    _add(env, run, "813659620", 799900, gtin="4066765863300", variant_id="1", variant_label="38")
+    _close(env, run)
+    assert _merge(run).status == "success"  # type: ignore[attr-defined]
+    with env.cursor() as cur:
+        cur.execute(
+            "SELECT o.attributes_raw->>'gtin', o.brand_raw, o.product_id"
+            " FROM offer o JOIN merchant m"
+            " ON m.id = o.merchant_id WHERE m.slug = 'trendyol'"
+        )
+        # FeedSync barkodu GTIN-14e normalize eder (HB ile ayni bicim).
+        assert cur.fetchone() == ("04066765863300", "Marka", None)
+        cur.execute("SELECT id FROM merchant WHERE slug = 'trendyol'")
+        merchant = cur.fetchone()
+        assert merchant
+        cur.execute(
+            PENDING_OFFERS,
+            {
+                "source_listing": sorted(SOURCE_LISTING_MERCHANTS),
+                "merchant_id": merchant[0],
+                "limit": 10,
+            },
+        )
+        assert cur.fetchall() == []
+
+
+def test_liste_yaprak_adi_tam_kategori_yolunu_ezmez(env: psycopg.Connection) -> None:
+    """Karar 0244: yaprak ad (ya da bos deger) tam yolu korur; farkli yaprak yazilir."""
+
+    def collect(category: str | None, price: int) -> str | None:
+        _rewind(env, 40)  # kota araligi
+        run = _new_run(env)
+        _add(env, run, "813659621", price)
+        with env.cursor() as cur:
+            cur.execute(
+                "UPDATE catalog_intake_record SET category_raw = %s WHERE run_id = %s",
+                (category, run),
+            )
+        _close(env, run)
+        assert _merge(run).status == "success"  # type: ignore[attr-defined]
+        with env.cursor() as cur:
+            cur.execute("SELECT category_raw FROM offer WHERE external_id = '813659621'")
+            row = cur.fetchone()
+        assert row
+        return row[0]
+
+    full = "Elektronik > Bilgisayar > Dizüstü Bilgisayar"
+    assert collect(full, 100000) == full
+    assert collect("Dizüstü Bilgisayar", 110000) == full
+    assert collect(None, 120000) == full
+    assert collect("Oyuncu Dizüstü Bilgisayarı", 130000) == "Oyuncu Dizüstü Bilgisayarı"
+
+
+def test_kayitli_besleme_yapilandirmasi_koddan_yenilenir(env: psycopg.Connection) -> None:
+    """Karar 0248: eski kayitta eksik `keep_object_params` bir sonraki `ensure_feed`te tamamlanir."""
+    from feeds.intake import ensure_feed
+
+    src = SOURCES["trendyol"]
+    with psycopg.connect(database_url("DATABASE_URL")) as app:
+        feed_id = ensure_feed(app, src)
+    with env.cursor() as cur:
+        cur.execute(
+            "UPDATE feed_source SET config = (config - 'keep_object_params') || '{\"extra\": 1}'::jsonb"
+            " WHERE id = %s",
+            (feed_id,),
+        )
+    with psycopg.connect(database_url("DATABASE_URL")) as app:
+        assert ensure_feed(app, src) == feed_id
+    with env.cursor() as cur:
+        cur.execute("SELECT config FROM feed_source WHERE id = %s", (feed_id,))
+        row = cur.fetchone()
+    assert row
+    assert row[0]["keep_object_params"] == ["specs"]
+    assert row[0]["extra"] == 1  # elle eklenen anahtar korunur

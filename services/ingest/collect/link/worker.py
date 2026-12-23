@@ -161,8 +161,8 @@ def claim_request(
 ) -> tuple[str, str, int | None] | None:
     """Satiri atomik sahiplenir -> (url_raw, session_id, user_id); alinamazsa `None`.
 
-    Yalnizca `queued` satir alinir. `reclaim_processing` (Vercel Queues yeniden
-    teslimati: onceki deneme dustu ya da kira doldu) `processing` satiri da
+    Yalnizca `queued` satir alinir. `reclaim_processing` (yeniden teslimat:
+    onceki deneme dustu ya da kira doldu) `processing` satiri da
     almaya izin verir. Cozulmus/basarisiz satira asla dokunulmaz. Tek UPDATE
     oldugu icin es zamanli iki teslimattan yalnizca biri kazanir.
     """
@@ -240,8 +240,7 @@ def resolve_claimed(
 ) -> None:
     """Sahiplenilmis (`processing`) satiri cozer ve `resolved`/`failed` yazar.
 
-    Hem Redis dongusu (`process_one`) hem Vercel Queues aboneligi
-    (`queue_handler`) bunu cagirir: cozumleme mantiginin tek kopyasi.
+    Redis dongusu (`process_one`) bunu cagirir: cozumleme mantiginin tek kopyasi.
     """
     try:
         resolved = resolve_url(conn, url_raw, client=client, robots=robots, allow_reference=True)

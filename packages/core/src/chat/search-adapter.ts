@@ -20,14 +20,32 @@ import {
   type Relaxation,
   searchWithFallback,
 } from "../search/fallback/index.ts";
+import { applyIntentV2 } from "../search/intent-v2-realtime.ts";
 import type { LexiconEntry } from "../search/lexicon.ts";
 import { loadLexiconCached } from "../search/lexicon-cache.ts";
 import { foldTurkish } from "../search/normalize.ts";
 import { parseQueryText } from "../search/parse-query.ts";
+import { accessoryGuardFor } from "../search/rules/guard.ts";
 import { prepareSearchFilters, serveSemantic } from "../search/search-domain.ts";
 import { scheduleSemanticShadow } from "../search/semantic/shadow.ts";
+import { normalizeParsedForSearch } from "../search/spelling/apply.ts";
+import { demoteSecondary, validSecondaryTerms } from "../search/subtype-intent.ts";
+import { buildTextSlots } from "../search/text-match.ts";
 import type { QueryFilters, QueryObject, SortMode } from "../search/types.ts";
+import { askedCondition } from "./compare-intent.ts";
+import { comparisonOptions, searchComparison } from "./compare-routing.ts";
 import type { SearchIntent } from "./contract.ts";
+import { isChatContextV2Enabled } from "./interpreter.ts";
+import { dedupeListings, promoteSoft, splitPurposeWords } from "./result-quality.ts";
+
+/**
+ * Karar 0292: ana urun aramasinda hic ana urun yoksa aksesuarla doldurma. Kural paketi kapaliysa ya da
+ * sorgu aksesuar istiyorsa (`guard` false) secenek eklenmez; bugunku davranis aynen kalir.
+ */
+function mainOnlyOption(text: string): { isAccessoryTitle?: (title: string) => boolean } {
+  const guard = accessoryGuardFor(text);
+  return guard.mode === "on" && guard.guard ? { isAccessoryTitle: guard.isAccessoryTitle } : {};
+}
 
 /** Sohbet sonuc blogunda her sekmede gosterilen en fazla urun sayisi; hepsi ayni sayfada asagiya dizilir. */
 export const CHAT_RESULT_LIMIT = 30;
@@ -40,6 +58,29 @@ function containsWord(haystack: string, needle: string): boolean {
 export interface IntentNote {
   kind: "brand_exclude_unresolved";
   value: string;
+}
+
+/** `brand.name_norm` bicimi: katlanmis, yalniz harf/rakam ("Philips Avent" -> "philipsavent"). */
+function brandNorm(brand: string): string {
+  return foldTurkish(brand)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "");
+}
+
+/** Markasi bos ilanlar icin: baslikta dislanan marka sozcuk olarak geciyor mu. */
+function titleNamesBrand(title: string, brands: readonly string[]): boolean {
+  const words = ` ${foldTurkish(title)
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .join(" ")} `;
+  return brands.some((brand) => {
+    const name = foldTurkish(brand)
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter(Boolean)
+      .join(" ");
+    return name !== "" && words.includes(` ${name} `);
+  });
 }
 
 function excludeResolves(brand: string, lexicon: readonly LexiconEntry[]): boolean {
@@ -64,8 +105,9 @@ export function intentSearchText(intent: SearchIntent, lexicon?: readonly Lexico
 }
 
 export function intentNotes(intent: SearchIntent, lexicon: readonly LexiconEntry[]): IntentNote[] {
+  // Dislama sozlukten bagimsiz uygulanir (marka tablosu + baslik); not yalniz uygulanamayan icindir.
   return intent.excludeBrands
-    .filter((brand) => !excludeResolves(brand, lexicon))
+    .filter((brand) => brandNorm(brand) === "" && !excludeResolves(brand, lexicon))
     .map((value) => ({ kind: "brand_exclude_unresolved" as const, value }));
 }
 
@@ -97,10 +139,31 @@ export function intentToQueryObject(
   if (intent.size && filters.size_norm === undefined) {
     filters.size_norm = foldTurkish(intent.size).trim().replace(/\s+/g, "-");
   }
-  return { ...parsed, filters, sort: intentSortMode(intent) };
+  // Uretim sozlugunde marka kaydi olmayabilir: acik dislama sozluge bagli kalmadan filtre olur.
+  const excluded = intent.excludeBrands.map(brandNorm).filter((value) => value !== "");
+  if (excluded.length > 0) {
+    filters.brand_exclude = [...new Set([...(filters.brand_exclude ?? []), ...excluded])];
+  }
+  // Karar 0305: kullanicinin istedigi alt tur asla geri itilmez (sunucu dogrular).
+  const secondary = validSecondaryTerms(intent.secondaryTerms, [
+    intent.query,
+    intent.brand,
+    ...Object.values(intent.attributes),
+  ]);
+  return {
+    ...parsed,
+    filters,
+    sort: intentSortMode(intent),
+    ...(secondary.length > 0 ? { secondary_terms: secondary } : {}),
+  };
 }
 
+/** Karar 0300: zorunlu kelimeli arama bu kadar sonuc verdiyse tercih kelimeleri gevsetilmez. */
+const SOFT_STRICT_MIN_RESULTS = 12;
+
 export interface IntentSearchOptions {
+  /** Ic kullanim: yumusak tercih yedegini atla (zorunlu kelimeli aramayi calistirirken). */
+  skipSoft?: boolean;
   page?: number;
   pageSize?: number;
   lexicon?: readonly LexiconEntry[];
@@ -113,9 +176,18 @@ export interface IntentSearchOptions {
    * DEGISTIRMEZ ve beklenmez. Varsayilan kapali: olcum betikleri ve sekme degisimi tetiklemez.
    */
   semanticShadow?: boolean;
+  /**
+   * Bu aramayi baslatan ham kullanici mesaji. `CHAT_COMPARE_SAFE=on` ve mesaj karsilastirma ise
+   * secenekler AYRI aranir (karar 0271); aksi halde arama degismez.
+   */
+  comparisonMessage?: string | null;
+  /** Onceki kullanici mesajlari, en yeni once (takip mesajinda es model; karar 0272). */
+  comparisonEarlier?: readonly string[];
+  /** `false`: anlamsal sunum atlanir (secenek aramalari ek sorgu vektoru uretmez). */
+  semantic?: boolean;
 }
 
-export const INTENT_SEARCH_TIMEOUT_MS = 4_000;
+export const INTENT_SEARCH_TIMEOUT_MS = 45_000; // karar 0226; 0251: kullanici bekler, tekrar denemek yerine uzun sure
 
 export class IntentSearchTimeoutError extends Error {
   constructor() {
@@ -131,6 +203,8 @@ export interface IntentSearchResult {
   notes: IntentNote[];
   /** Arama kisit gevsetti mi (renk, beden, kategori, sozcuk...): arayuz sessizce gizlemez. */
   relaxed: Relaxation[];
+  /** Karsilastirmada katalogda eslesmesi bulunamayan seceneklerin sira numaralari. */
+  compareMissing?: number[];
 }
 
 function withinPrice(price: number | null, intent: SearchIntent): boolean {
@@ -159,39 +233,112 @@ export async function searchByIntent(
   options: IntentSearchOptions = {},
 ): Promise<IntentSearchResult> {
   const lexicon = options.lexicon ?? (await loadLexiconCached(db));
+  // Karar 0299: tercih/kullanim amaci kelimeleri zorunlu baslik kelimesi olmaz (yumusak terim).
+  const quality = process.env.SEARCH_QUALITY_V2?.trim().toLowerCase() === "on";
+  let softWords: string[] = [];
+  if (!options.skipSoft && process.env.CHAT_SOFT_PREFERENCES?.trim().toLowerCase() === "on") {
+    const split = splitPurposeWords(intent.query, intent.attributes);
+    if (split.soft.length > 0) {
+      // Once kelimeler ZORUNLU aranir: yeterli sonuc varsa kullanicinin sectigi sey ("arac") ayirt edicidir
+      // ve gevsetilmez. Yalniz sonuc azsa ("yuksek performans" 9 urun) tercih yumusatilir.
+      const strict = await searchByIntent(db, intent, { ...options, skipSoft: true });
+      if (strict.outcome.items.length >= SOFT_STRICT_MIN_RESULTS) return strict;
+      softWords = split.soft;
+      intent = { ...intent, query: split.query };
+    }
+  }
+  const compared =
+    (options.page ?? 1) === 1
+      ? comparisonOptions(options.comparisonMessage, {
+          query: intent.query,
+          earlier: options.comparisonEarlier ?? [],
+        })
+      : null;
+  if (compared) {
+    const routed = await searchComparison(
+      intent,
+      compared,
+      (optionIntent) =>
+        searchByIntent(db, optionIntent, {
+          ...options,
+          lexicon,
+          comparisonMessage: null,
+          semantic: false,
+          semanticShadow: false,
+        }),
+      options.pageSize ?? CHAT_RESULT_LIMIT,
+      askedCondition(options.comparisonMessage ?? ""),
+    );
+    if (routed) return routed;
+    // Sozcuk secenekleri eslesmedi: bugunku arama, ama karsilastirilamadigi SOYLENIR.
+    const plain = await searchByIntent(db, intent, { ...options, comparisonMessage: null });
+    return { ...plain, compareMissing: compared.map((_, i) => i) };
+  }
   // Karar 0190: metin kaynakli kesin kategori katalogda dogrulanir (yoksa ipucu); /ara ile ayni adim.
-  const parsed = await prepareSearchFilters(db, {
+  let parsed = await prepareSearchFilters(db, {
     ...intentToQueryObject(intent, lexicon),
     ...(options.sort ? { sort: options.sort } : {}),
   });
+  // Plan F6 (karar 0248): saklanmis, dogrulanmis IntentV2 yorumu yalniz BOS filtre alanlarini
+  // doldurur (`applyIntentPlan`, H kipi). Model cagrilmaz (0234 cagri butcesi); hata aramayi etkilemez.
+  if (isChatContextV2Enabled() && intent.query.trim() !== "") {
+    const v2 = await applyIntentV2(db, intent.query, parsed, { storedOnly: true, lexicon }).catch(
+      () => null,
+    );
+    if (v2?.applied) parsed = v2.parsed;
+  }
+  // Karar 0172 (plan A3c): ana sayfayla ayni yazim duzeltmesi. Bayrak kapaliysa/golgedeyse `parsed`
+  // aynen doner; acikken duzeltme slota ALTERNATIF eklenir (onbellege yazilmaz), hata aramayi bozmaz.
+  parsed = await normalizeParsedForSearch(db, parsed);
   const timeoutMs = Math.max(1, Math.floor(options.timeoutMs ?? INTENT_SEARCH_TIMEOUT_MS));
-  let outcome: FallbackSearchOutcome;
-  try {
-    outcome = await db.transaction(async (tx) => {
-      await tx.execute(sql`SELECT set_config('statement_timeout', ${String(timeoutMs)}, true)`);
+  const attempt = (query: QueryObject, budgetMs: number) =>
+    db.transaction(async (tx) => {
+      await tx.execute(sql`SELECT set_config('statement_timeout', ${String(budgetMs)}, true)`);
       return searchWithFallback(
         createPostgresSearchProvider(tx as unknown as Database),
         {
-          parsed,
-          sort: parsed.sort,
+          parsed: query,
+          sort: query.sort,
           page: options.page ?? 1,
           pageSize: options.pageSize ?? CHAT_RESULT_LIMIT,
         },
-        { aliases: createSeedAliasSource() },
+        { aliases: createSeedAliasSource(), ...mainOnlyOption(query.text) },
       );
     });
+  let outcome: FallbackSearchOutcome;
+  // Karar 0305: sure iki denemeye bolunur. Ilk deneme zaman asimina duserse es anlamli dallari
+  // ("orta" + "table" gibi indekste milyonlarca satira yayilan birlesimler) ve tavansiz tarama olmadan
+  // bir kez daha denenir. Zamaninda biten sorgunun sonucu degismez. Pay 4/5: uretimde 34 sn'de
+  // basariyla biten sorgular var (506 sorguluk olcum); 30 sn siniri onlari kotu yedege dusuruyordu.
+  const firstBudget = Math.max(1, Math.floor((timeoutMs * 4) / 5));
+  try {
+    outcome = await attempt(parsed, firstBudget);
   } catch (error) {
-    if (isTimeout(error)) throw new IntentSearchTimeoutError();
-    throw error;
+    if (!isTimeout(error)) throw error;
+    try {
+      outcome = await attempt(
+        {
+          ...parsed,
+          text_slots: buildTextSlots(parsed.unparsed, []),
+          candidate_scope: "bounded",
+        },
+        Math.max(1, timeoutMs - firstBudget),
+      );
+    } catch (retryError) {
+      if (isTimeout(retryError)) throw new IntentSearchTimeoutError();
+      throw retryError;
+    }
   }
 
   // Anlamsal sunum (karar 0190), islem DISINDA: kapaliyken I/O yok; her hatada metin sonucu aynen.
-  outcome = (
-    await serveSemantic(db, parsed, outcome, {
-      page: options.page ?? 1,
-      sort: parsed.sort,
-    })
-  ).outcome;
+  if (options.semantic !== false) {
+    outcome = (
+      await serveSemantic(db, parsed, outcome, {
+        page: options.page ?? 1,
+        sort: parsed.sort,
+      })
+    ).outcome;
+  }
 
   if (options.semanticShadow) {
     // Islem disinda, beklenmeden: dis API beklemesi arama isleminin icinde gecmez.
@@ -205,13 +352,24 @@ export async function searchByIntent(
     });
   }
 
-  const kept = outcome.items.filter((item) => withinPrice(item.minPrice, intent));
-  const droppedForPrice = outcome.items.length - kept.length;
+  let ranked = quality ? dedupeListings(outcome.items) : outcome.items;
+  // Karar 0305: anlamsal birlestirme sirayi degistirebilir; ikincil alt tur yine sonda kalir.
+  ranked = [...demoteSecondary(ranked, parsed.secondary_terms)];
+  if (softWords.length > 0 && parsed.sort === "balanced") ranked = promoteSoft(ranked, softWords);
+  const allowed = ranked.filter((item) => !titleNamesBrand(item.title, intent.excludeBrands));
+  const kept = allowed.filter((item) => withinPrice(item.minPrice, intent));
+  const droppedForPrice = allowed.length - kept.length;
   const relaxed = new Set<Relaxation>(outcome.trace.relaxed);
   if (outcome.mode !== "results")
     for (const item of outcome.items) for (const r of item.match.relaxed) relaxed.add(r);
   return {
-    outcome: droppedForPrice === 0 ? outcome : { ...outcome, items: kept },
+    outcome:
+      !quality &&
+      softWords.length === 0 &&
+      !parsed.secondary_terms &&
+      kept.length === outcome.items.length
+        ? outcome
+        : { ...outcome, items: kept },
     droppedForPrice,
     notes: intentNotes(intent, lexicon),
     relaxed: [...relaxed],

@@ -2,9 +2,7 @@ import { cronAuthFailureResponse, triggerAlerts, withJobRun } from "@arilla/core
 import { getDatabase } from "@arilla/db";
 
 /**
- * "Alarm tetikleme işi" (docs/backlog.md E2). Vercel Hobby planı cron
- * başına günde tek çalıştırmayla sınırlı (15 dakikada bir burada
- * yetmiyor), o yüzden bu uç `apps/web/vercel.json`'da değil - VPS cron
+ * "Alarm tetikleme işi" (docs/backlog.md E2). VPS cron
  * konteyneri (`infra/vps/cron/crontab`) 15 dakikada bir buraya iç ağdan
  * HTTP isteği atar. Kimlik doğrulama: `Bearer
  * ${CRON_SECRET}` (`cronAuthFailureResponse`, packages/core/src/cron).

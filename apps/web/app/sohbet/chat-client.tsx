@@ -3,13 +3,19 @@
 import type { AssistantPreview, ClarifyQuestion } from "@arilla/core";
 import { classifyError, type PublicError } from "@arilla/core/errors";
 import {
+  appendTimelineEvent,
+  buildResearchTimeline,
+  type TimelineEventInput,
+} from "@arilla/core/research-timeline";
+import {
   Button,
+  ChevronDownIcon,
   isSubmitKey,
   ProductCardSkeleton,
   resolveComposerSubmit,
   VisuallyHidden,
 } from "@arilla/ui";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   type FormEvent,
   type KeyboardEvent,
@@ -22,6 +28,7 @@ import {
 } from "react";
 import { ErrorView } from "../error-view.tsx";
 import { validateAttachmentFile } from "../home-image-chat.ts";
+import { trackEvent } from "../lib/track-event.ts";
 import {
   getTurnStatusAction,
   runTurnAction,
@@ -30,17 +37,34 @@ import {
 } from "./actions.ts";
 import { CHAT_COPY, CHAT_ERROR_COPY, type ChatErrorKind, errorKindForStatus } from "./chat-copy.ts";
 import { useChatImageConsentGate } from "./chat-image-consent.tsx";
+import { LiveProvider } from "./chat-live.tsx";
+import { ChatMarkdown } from "./chat-markdown.tsx";
 import { chatMark } from "./chat-metrics.ts";
+import { panelHeading, toggleSelection } from "./chat-mobile.ts";
 import { chatProductBackend } from "./chat-product-backend.ts";
 import { ChatCompareTray } from "./chat-product-cards.tsx";
 import toolStyles from "./chat-product-tools.module.css";
 import { ChatProductToolsProvider } from "./chat-product-tools.tsx";
-import { CHAT_MESSAGE_MAX, ChatComposer, ChatPendingRow } from "./chat-shell-parts.tsx";
+import { ChatQuestionDock } from "./chat-question-dock.tsx";
+import { QuestionSlotProvider } from "./chat-question-slot.tsx";
+import {
+  CHAT_MESSAGE_MAX,
+  ChatComposer,
+  ChatPendingRow,
+  ChatUserRow,
+} from "./chat-shell-parts.tsx";
+import { streamTurn } from "./chat-turn-stream.ts";
+import { ResearchTimeline } from "./research-timeline.tsx";
 import styles from "./sohbet.module.css";
+import { useAutosize } from "./use-autosize.ts";
+import { useChatScroll } from "./use-chat-scroll.ts";
+import { useIsMobile } from "./use-is-mobile.ts";
+import { useKeyboardViewport } from "./use-keyboard-viewport.ts";
+import { useProgressLabel } from "./use-progress-label.ts";
 
 type SendRequest =
   | { kind: "text"; text: string }
-  | { kind: "option"; questionId: string; value: string }
+  | { kind: "option"; questionId: string; value: string; values?: string[] }
   | { kind: "skip"; questionId: string };
 
 /** Meşgul (`busy`) dönen turu en çok bu kadar bekleriz: 20 x 1,5 sn. */
@@ -80,10 +104,16 @@ interface Props {
   awaitingReply: boolean;
   /** Açık netlestirme sorusu; yalnızca son mesaj o soruysa dolu. */
   question: ClarifyQuestion | null;
+  /** Soruyu taşıyan asistan mesajının metni (karar 0300: mobil panelde tekrar gösterilmez). */
+  questionMessage?: string;
   /** Hata durumunda `Doğrudan ara` bağlantısı için son kullanıcı metni. */
   lastUserText: string | null;
   /** Son mesajın sırası; yeni mesaj gelince aşağı kaydırmak için. */
   lastSeq: number;
+  /** Plan F5 (karar 0247, `CHAT_SSE`): tur olaylarını akışla bekle; olmazsa yoklama. */
+  streamEnabled?: boolean;
+  /** Canlı araştırma çizelgesi (`CHAT_RESEARCH_TIMELINE`, varsayılan kapalı): akıştaki gerçek olaylardan; akış yoksa mevcut bekleme satırı. */
+  timelineEnabled?: boolean;
   /** Sunucuda çizilen geçmiş (mesajlar ve ürün sonuçları). */
   children: ReactNode;
 }
@@ -104,14 +134,16 @@ export function ChatInteractive({
   imageConsent,
   awaitingReply,
   question,
+  questionMessage = "",
   lastUserText,
   lastSeq,
   children,
+  streamEnabled = false,
+  timelineEnabled = false,
 }: Props) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [draft, setDraft] = useState("");
-  const [customOpen, setCustomOpen] = useState(false);
-  const [custom, setCustom] = useState("");
   const [working, setWorking] = useState(false);
   const [error, setErrorKind] = useState<ChatErrorKind | null>(null);
   // Dogrulanmis neden (karar 0104); yoksa `CHAT_ERROR_COPY` metni gosterilir.
@@ -121,15 +153,37 @@ export function ChatInteractive({
   // Sunucu cevabi yazdi ama tam sayfa yenilemesi (urun sonuclari) henuz gelmedi:
   // cevap metni hemen gorunur. `lastSeq` ilerleyince (yenileme geldi) kendiliginden gizlenir.
   const [preview, setPreview] = useState<AssistantPreview | null>(null);
+  // Plan F5: tur aşaması (akıştan); yoksa varsayılan "düşünüyor" etiketi.
+  const [stageLabel, setStageLabel] = useState<string | null>(null);
+  // Canlı araştırma çizelgesi: AYNI akıştan gelen gerçek olaylar (yinelenen seq birikmez); yoksa boş.
+  const [timelineEvents, setTimelineEvents] = useState<TimelineEventInput[]>([]);
+  // Gönderilen metin sunucu turu dönene kadar hemen görünsün (kullanıcı ne yazdığını görür).
+  // `lastSeq` ilerleyince (sunucu mesajı getirdi) kendiliğinden gizlenir.
+  const [pending, setPending] = useState<{ text: string; seq: number } | null>(null);
   const workingRef = useRef(false);
   const keyRef = useRef<{ signature: string; key: string } | null>(null);
   const autoStartedRef = useRef(false);
   const bottomRef = useRef<HTMLDivElement>(null);
-  const customInputRef = useRef<HTMLInputElement>(null);
-  const questionId = useId();
-  const consent = useChatImageConsentGate(imageConsent);
+  // Karar 0300: cevaplanan soru, sunucu yenilemesi gecikse de yeniden açılmaz.
+  const [answeredSeq, setAnsweredSeq] = useState<number | null>(null);
+  // Mobil panelin durumu soruya bağlıdır; gönderim hata verirse seçim ve açıklık korunur.
+  const [dock, setDock] = useState<{ seq: number; selected: string[]; open: boolean | null }>({
+    seq: -1,
+    selected: [],
+    open: null,
+  });
+  // Bu oturumda gönderilen turun yanıt sırası (yalnız o yanıt giriş geçişi alır).
+  const [liveSeq, setLiveSeq] = useState<number | null>(null);
+  const mobile = useIsMobile();
+  const keyboardOpen = useKeyboardViewport();
+  const dockRef = useRef<HTMLDivElement>(null);
+  // Karar 0309: izin balonu kutudaki bekleyen fotograf onizlemesini isaret eder.
+  const consent = useChatImageConsentGate(imageConsent, {
+    anchor: () => dockRef.current?.querySelector("form img") ?? null,
+  });
   const toolsBackend = useMemo(() => chatProductBackend(conversationId), [conversationId]);
   const composerInput = useRef<HTMLTextAreaElement>(null);
+  useAutosize(composerInput, draft);
 
   function prepareToolMessage(text: string): boolean {
     if (workingRef.current || awaitingReply) return false;
@@ -216,6 +270,30 @@ export function ChatInteractive({
   async function waitForTurn(): Promise<void> {
     const startedAt = Date.now();
     try {
+      // Plan F5 (karar 0247): akış açılırsa tur bitince tek durum sorgusu; açılmazsa yoklama.
+      if (streamEnabled) {
+        const finished = await streamTurn(
+          conversationId,
+          lastSeq,
+          (stage) =>
+            setStageLabel(
+              stage === "interpreted" || stage === "searching" ? CHAT_COPY.stageSearching : null,
+            ),
+          undefined,
+          timelineEnabled
+            ? (event) => setTimelineEvents((prev) => appendTimelineEvent(prev, event))
+            : undefined,
+        );
+        setStageLabel(null);
+        if (finished) {
+          const status = await getTurnStatusAction(conversationId);
+          if (status.state === "answered") {
+            if (status.preview) showPreview(status.preview);
+            router.refresh();
+            return;
+          }
+        }
+      }
       for (let poll = 0; poll < MAX_WAIT_POLLS; poll++) {
         const status = await getTurnStatusAction(conversationId);
         if (status.state === "answered") {
@@ -266,6 +344,8 @@ export function ChatInteractive({
     workingRef.current = true;
     setWorking(true);
     setError(null);
+    // Onceki turun olaylari yeni eylemde gosterilmez (takip mesajlari akis kullanmaz).
+    setTimelineEvents([]);
     try {
       await action();
     } finally {
@@ -276,6 +356,20 @@ export function ChatInteractive({
 
   async function send(request: SendRequest, image?: StagedImage): Promise<boolean> {
     let sent = false;
+    // Meşgulken gelen ikinci dokunuş ilk gönderimin balonunu silmesin.
+    if (workingRef.current) return false;
+    const echo =
+      request.kind === "text"
+        ? image
+          ? null
+          : request.text
+        : request.kind === "skip"
+          ? CHAT_COPY.skippedAnswer
+          : (request.values ?? [request.value])
+              .map((value) => question?.options.find((o) => o.value === value)?.label ?? value)
+              .join(", ");
+    if (echo !== null) setPending({ text: echo, seq: lastSeq });
+    setLiveSeq(lastSeq + 2);
     await run(async () => {
       // Aynı yük yeniden gönderilirse (ağ hatası sonrası) aynı anahtar: sunucu bir kez kabul eder.
       // Görselli mesajda aynı seçim aynı anahtarı taşır (karar 0091).
@@ -288,9 +382,21 @@ export function ChatInteractive({
         if (image) {
           const photo = new FormData();
           photo.set("photo", image.file);
-          ({ status, error: info } = await sendMessageAction(conversationId, request, key, photo));
+          ({ status, error: info } = await sendMessageAction(
+            conversationId,
+            request,
+            key,
+            photo,
+            searchParams.get("sirala"),
+          ));
         } else {
-          ({ status, error: info } = await sendMessageAction(conversationId, request, key));
+          ({ status, error: info } = await sendMessageAction(
+            conversationId,
+            request,
+            key,
+            undefined,
+            searchParams.get("sirala"),
+          ));
         }
       } catch (thrown) {
         // Taslak ve gorsel yerinde kalir; ayni anahtarla yeniden gonderim guvenlidir.
@@ -305,13 +411,19 @@ export function ChatInteractive({
       }
       keyRef.current = null;
       sent = true;
+      if (question) setAnsweredSeq(lastSeq);
+      // Karar 0219: yalnızca etkileşim türü; mesaj içeriği hiçbir olaya girmez.
+      if (request.kind === "text")
+        trackEvent("ai_chat_message", { interaction_type: "user_message" });
+      else if (request.kind === "option") {
+        trackEvent("ai_chat_message", { interaction_type: "suggestion_click" });
+      }
       clearStaged();
       setDraft("");
-      setCustom("");
-      setCustomOpen(false);
       router.refresh();
       await runTurn();
     });
+    if (!sent) setPending(null);
     return sent;
   }
 
@@ -326,28 +438,82 @@ export function ChatInteractive({
   useEffect(() => {
     if (!awaitingReply || autoStartedRef.current) return;
     autoStartedRef.current = true;
+    setLiveSeq(lastSeq + 1);
     // Normal yol: ilk tur sunucuda zaten basladi, yalnizca beklenir. Baslamadiysa kurtarma.
     void run(waitForTurn);
   }, []);
 
-  // Yeni mesaj ya da durum gelince son içeriğe kaydır (hareket tercihine saygı).
-  // biome-ignore lint/correctness/useExhaustiveDependencies: kaydırma tetikleyicileri bilinçli.
+  const { newReply, away, nearBottomRef, scrollToBottom } = useChatScroll({
+    bottomRef,
+    lastSeq,
+    working,
+    awaitingReply,
+    signal: `${error ?? ""}:${preview?.seq ?? ""}`,
+  });
+
+  // Karar 0274: yapışkan alanın gerçek yüksekliği (çok satırlı girdi, fotoğraf, karşılaştırma
+  // tepsisi) son içeriğin kaydırma boşluğu olur; alt çubuk son yanıtı kapatmaz.
   useEffect(() => {
-    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-    bottomRef.current?.scrollIntoView({ block: "end", behavior: reduce ? "auto" : "smooth" });
-  }, [lastSeq, working, error, preview]);
+    const dock = dockRef.current;
+    if (!dock || typeof ResizeObserver === "undefined") return;
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() => {
+      root.style.setProperty("--dock-h", `${dock.offsetHeight}px`);
+    });
+    observer.observe(dock);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--dock-h");
+    };
+  }, []);
+
+  // Giriş geçişi kısa sürer; etkileşimde (dokunma, tuş, kaydırma) hazır içerik hemen tamamlanır ve
+  // geçiş bir daha çalışmaz. Yanıt geldikten kısa süre sonra da işaret kalkar (sekme değişimi,
+  // yeniden çizim tekrar animasyon üretmez).
+  useEffect(() => {
+    if (liveSeq === null) return;
+    const done = () => setLiveSeq(null);
+    const options = { passive: true, once: true } as const;
+    window.addEventListener("pointerdown", done, options);
+    window.addEventListener("keydown", done, options);
+    window.addEventListener("wheel", done, options);
+    window.addEventListener("touchmove", done, options);
+    const timer = lastSeq >= liveSeq ? window.setTimeout(done, 3000) : undefined;
+    return () => {
+      window.removeEventListener("pointerdown", done);
+      window.removeEventListener("keydown", done);
+      window.removeEventListener("wheel", done);
+      window.removeEventListener("touchmove", done);
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [liveSeq, lastSeq]);
 
   // Sunucu yenilemesi geldi (kalici cevap + urunler): olcum isareti.
   useEffect(() => {
     if (preview && preview.seq <= lastSeq) chatMark("chat:render_ready");
   }, [lastSeq, preview]);
 
+  // Karar 0302: danışmanın devam önerisi tıklanınca aynı gönderme akışı (kutuya yazılmış gibi).
+  const sendRef = useRef(send);
+  sendRef.current = send;
   useEffect(() => {
-    if (customOpen) customInputRef.current?.focus();
-  }, [customOpen]);
+    function onSuggest(event: Event) {
+      const text = (event as CustomEvent<{ text?: unknown }>).detail?.text;
+      if (typeof text === "string" && text.trim().length > 0) {
+        void sendRef.current({ kind: "text", text: text.trim() });
+      }
+    }
+    window.addEventListener("sohbet:suggest", onSuggest);
+    return () => window.removeEventListener("sohbet:suggest", onSuggest);
+  }, []);
 
   function submitDraft(event?: FormEvent) {
     event?.preventDefault();
+    // Karar 0309: riza bekleyen fotograf yalniz yerel onizlemedir; gonderilmez, odak balona gider.
+    if (consent.waitingPreviewUrl) {
+      consent.focusPrompt();
+      return;
+    }
     // Ana sayfa kutusuyla AYNI kural: metin ya da fotograf yeterli, ikisi de yoksa hicbir sey olmaz.
     const decision = resolveComposerSubmit({
       text: draft,
@@ -373,18 +539,68 @@ export function ChatInteractive({
     }
   }
 
-  function submitCustom(event: FormEvent) {
-    event.preventDefault();
-    const text = custom.trim();
-    if (!text || working) return;
-    void send({ kind: "text", text });
-  }
-
   const errorCopy = error ? CHAT_ERROR_COPY[error] : null;
   // Yanıt beklerken (ya da hata sonrası bekleyen mesaj varken) yeni mesaj yazılamaz.
   const composerLocked = working || awaitingReply;
   const showThinking = working || (awaitingReply && error === null);
-  const showQuestion = question !== null && !awaitingReply && !working;
+  const showQuestion = question !== null && !awaitingReply && !working && answeredSeq !== lastSeq;
+  const docked = mobile === true && showQuestion;
+  const heading = question
+    ? panelHeading(questionMessage, question.title, CHAT_COPY.panelGenericHeading)
+    : null;
+  const dockState =
+    dock.seq === lastSeq ? dock : { seq: lastSeq, selected: [] as string[], open: null };
+  // Klavye açıkken seçenekler kendiliğinden küçülür; kullanıcının seçimi her zaman önce gelir.
+  const dockOpen = dockState.open ?? !keyboardOpen;
+  const previewActive = preview !== null && preview.seq > lastSeq;
+  const thinkingStep = useProgressLabel(showThinking && !previewActive, CHAT_COPY.thinkingSteps);
+  const resultsStep = useProgressLabel(previewActive, CHAT_COPY.resultsSteps);
+
+  // Soru paneli açılınca yapışkan alan büyür: sondaki kullanıcı sonda kalır.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: yalnız panel görününce.
+  useEffect(() => {
+    if (!docked || !nearBottomRef.current) return;
+    const frame = requestAnimationFrame(() => scrollToBottom(false));
+    return () => cancelAnimationFrame(frame);
+  }, [docked, lastSeq]);
+
+  /** Mobilde dock, geniş ekranda bekleyen mesajın altında satır içi: AYNI bileşen ve durum. */
+  function questionPanel(variant: "dock" | "inline"): ReactNode {
+    if (!question || !heading) return null;
+    return (
+      <ChatQuestionDock
+        key={question.id}
+        question={question}
+        heading={heading.heading}
+        variant={variant}
+        open={dockOpen}
+        selected={dockState.selected}
+        disabled={working}
+        onToggleOpen={() => setDock({ ...dockState, open: !dockOpen })}
+        onPick={(value) => {
+          if (question.mode !== "multi") answer([value]);
+          else
+            setDock({
+              ...dockState,
+              selected: toggleSelection(question, dockState.selected, value),
+            });
+        }}
+        onConfirm={() => answer([...dockState.selected])}
+        onOther={() => composerInput.current?.focus()}
+        onSkip={() => void send({ kind: "skip", questionId: question.id })}
+      />
+    );
+  }
+
+  function answer(values: string[]) {
+    if (!question) return;
+    void send({
+      kind: "option",
+      questionId: question.id,
+      value: values[0] ?? "",
+      ...(values.length > 1 ? { values } : {}),
+    });
+  }
 
   return (
     <ChatProductToolsProvider
@@ -394,20 +610,38 @@ export function ChatInteractive({
       busy={composerLocked}
       prepareMessage={prepareToolMessage}
     >
-      <div className={styles.chat}>
-        {children}
+      <div
+        className={styles.chat}
+        {...(docked && heading?.hideMessage ? { "data-question-docked": "" } : {})}
+      >
+        <LiveProvider seq={liveSeq}>
+          <QuestionSlotProvider
+            value={{
+              seq: lastSeq,
+              node: showQuestion && mobile !== true ? questionPanel("inline") : null,
+            }}
+          >
+            {children}
+          </QuestionSlotProvider>
+        </LiveProvider>
+
+        {pending && pending.seq === lastSeq ? (
+          <ol className={styles.thread} aria-label={CHAT_COPY.threadLabel}>
+            <ChatUserRow text={pending.text} />
+          </ol>
+        ) : null}
 
         {preview && preview.seq > lastSeq ? (
           <>
             <div className={`${styles.row} ${styles.rowAssistant}`}>
               <VisuallyHidden as="span">{CHAT_COPY.assistantLabel}: </VisuallyHidden>
-              <p className={`${styles.bubble} ${styles.bubbleAssistant}`}>{preview.content}</p>
+              <ChatMarkdown text={preview.content} />
             </div>
             {preview.kind === "search" ? (
               <div className={styles.results} aria-busy="true">
-                <ChatPendingRow label={CHAT_COPY.resultsLoading} />
+                <ChatPendingRow label={resultsStep ?? CHAT_COPY.resultsLoading} />
                 <div className={styles.resultGrid} aria-hidden="true">
-                  {Array.from({ length: 6 }, (_, i) => (
+                  {Array.from({ length: 8 }, (_, i) => (
                     // biome-ignore lint/suspicious/noArrayIndexKey: sabit sayıda, sırasız iskelet kartı.
                     <ProductCardSkeleton key={i} />
                   ))}
@@ -416,79 +650,16 @@ export function ChatInteractive({
             ) : null}
           </>
         ) : showThinking ? (
-          <ChatPendingRow />
-        ) : null}
-
-        {showQuestion && question ? (
-          <section className={styles.question} aria-labelledby={questionId}>
-            <h2 id={questionId} className={styles.questionTitle}>
-              {question.title}
-            </h2>
-            <ul className={styles.options}>
-              {question.options.map((option) => (
-                <li key={option.value}>
-                  <button
-                    type="button"
-                    className={styles.option}
-                    disabled={working}
-                    onClick={() =>
-                      void send({ kind: "option", questionId: question.id, value: option.value })
-                    }
-                  >
-                    <span className={styles.optionLabel}>{option.label}</span>
-                    {option.description ? (
-                      <span className={styles.optionDescription}>{option.description}</span>
-                    ) : null}
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <div className={styles.questionActions}>
-              {question.allowCustomAnswer ? (
-                <button
-                  type="button"
-                  className={styles.secondaryAction}
-                  aria-expanded={customOpen}
-                  disabled={working}
-                  onClick={() => setCustomOpen((open) => !open)}
-                >
-                  {CHAT_COPY.otherLabel}
-                </button>
-              ) : null}
-              {question.skippable ? (
-                <button
-                  type="button"
-                  className={`${styles.secondaryAction} ${styles.skip}`}
-                  disabled={working}
-                  onClick={() => void send({ kind: "skip", questionId: question.id })}
-                >
-                  {CHAT_COPY.skipLabel}
-                </button>
-              ) : null}
+          timelineEnabled && timelineEvents.length > 0 ? (
+            <div className={`${styles.row} ${styles.rowAssistant}`}>
+              <ResearchTimeline timeline={buildResearchTimeline(timelineEvents)} />
             </div>
-            {customOpen ? (
-              <form className={styles.customForm} onSubmit={submitCustom}>
-                <label className={styles.customLabel}>
-                  <VisuallyHidden as="span">{CHAT_COPY.otherInputLabel}</VisuallyHidden>
-                  <input
-                    ref={customInputRef}
-                    className={styles.customInput}
-                    type="text"
-                    value={custom}
-                    maxLength={MAX_LENGTH}
-                    placeholder={CHAT_COPY.otherPlaceholder}
-                    autoComplete="off"
-                    enterKeyHint="send"
-                    disabled={working}
-                    onChange={(event) => setCustom(event.target.value)}
-                  />
-                </label>
-                <Button type="submit" variant="accent" disabled={working || custom.trim() === ""}>
-                  {CHAT_COPY.otherSubmit}
-                </Button>
-              </form>
-            ) : null}
-          </section>
+          ) : (
+            <ChatPendingRow
+              label={stageLabel ?? CHAT_COPY.thinking}
+              {...(thinkingStep ? { detail: thinkingStep } : {})}
+            />
+          )
         ) : null}
 
         {errorInfo && errorCopy ? (
@@ -501,7 +672,7 @@ export function ChatInteractive({
                 {errorCopy.searchDirectly && lastUserText ? (
                   <a
                     className={styles.errorLink}
-                    href={`/sohbet?${new URLSearchParams({ q: lastUserText }).toString()}`}
+                    href={`/?${new URLSearchParams({ q: lastUserText }).toString()}`}
                   >
                     {CHAT_COPY.searchDirectlyLabel}
                   </a>
@@ -530,7 +701,7 @@ export function ChatInteractive({
               {errorCopy.searchDirectly && lastUserText ? (
                 <a
                   className={styles.errorLink}
-                  href={`/sohbet?${new URLSearchParams({ q: lastUserText }).toString()}`}
+                  href={`/?${new URLSearchParams({ q: lastUserText }).toString()}`}
                 >
                   {CHAT_COPY.searchDirectlyLabel}
                 </a>
@@ -546,9 +717,28 @@ export function ChatInteractive({
 
         <div ref={bottomRef} className={styles.bottom} aria-hidden="true" />
 
+        {newReply && mobile !== true ? (
+          <button type="button" className={styles.newReply} onClick={() => scrollToBottom()}>
+            {CHAT_COPY.newReply}
+          </button>
+        ) : null}
+
         {consent.prompt}
 
-        <div className={toolStyles.composerDock}>
+        <div ref={dockRef} className={toolStyles.composerDock} data-chat-dock="">
+          {mobile === true && (newReply || away) ? (
+            <button type="button" className={styles.jump} onClick={() => scrollToBottom()}>
+              {newReply ? (
+                CHAT_COPY.newReply
+              ) : (
+                <>
+                  <ChevronDownIcon />
+                  <VisuallyHidden as="span">{CHAT_COPY.scrollToBottom}</VisuallyHidden>
+                </>
+              )}
+            </button>
+          ) : null}
+          {docked ? questionPanel("dock") : null}
           <ChatCompareTray />
           <ChatComposer
             inputRef={composerInput}
@@ -558,12 +748,17 @@ export function ChatInteractive({
             onKeyDown={onComposerKeyDown}
             locked={composerLocked}
             busy={working}
+            placeholder={
+              docked ? CHAT_COPY.composerPlaceholderAnswer : CHAT_COPY.composerPlaceholderShort
+            }
             attachment={
               imageEnabled
                 ? {
-                    previewUrl: staged?.url ?? null,
+                    previewUrl: staged?.url ?? consent.waitingPreviewUrl ?? null,
                     onFileSelected: stageFile,
-                    onRemove: removeStaged,
+                    // Bekleyen (rizasiz) fotografin carpisi: fotograf ve balon kalkar, kayit yazilmaz.
+                    onRemove: staged ? removeStaged : consent.cancel,
+                    submitDisabled: !staged && consent.waitingPreviewUrl !== null,
                   }
                 : undefined
             }

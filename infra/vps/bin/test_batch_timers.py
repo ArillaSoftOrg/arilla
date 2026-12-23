@@ -11,11 +11,18 @@ COMPOSE = HERE.parent.parent / "compose.prod.yml"
 # Zamanlanabilen ucretsiz moduller. enrich (Jina) ve feeds (buyuk indirme) bilerek yok.
 # Gunluk besleme tazeleme (karar 0145) AYRI bir zamanlayicidir: `feeds-timers`, onayli etkinlestirme.
 #: Otomatik katalog hatti (karar 0164) urun yayinlar: `catalog-auto-timers`, onayli etkinlestirme.
-OPT_IN_UNITS = {"arilla-feeds-daily", "arilla-catalog-auto"}
-ALLOWED_MODULES = {"resolve", "similarity", "pricing", "affiliate"}
+#: Toplama kosusu aktarimi (karar 0228) urun yayinlar: `collection-import-timers`, onayli etkinlestirme.
+OPT_IN_UNITS = {"arilla-feeds-daily", "arilla-catalog-auto", "arilla-collection-import"}
+ALLOWED_MODULES = {"resolve", "similarity", "pricing", "affiliate", "facet_profile", "curate"}
+#: Web imajindaki ucretsiz araclar (karar 0236: bas isim havuzu).
+ALLOWED_WEB_TOOLS = {"/app/tools/head-pool.mjs"}
 RUN_PREFIX = (
     "/usr/bin/docker compose --env-file /opt/arilla/compose.env -f /opt/arilla/compose.prod.yml "
     "--profile feeds run --rm -e JOB_RUN_TRIGGER=cron feeds python -m "
+)
+WEB_RUN_PREFIX = (
+    "/usr/bin/docker compose --env-file /opt/arilla/compose.env -f /opt/arilla/compose.prod.yml "
+    "run --rm -T --no-deps -e JOB_RUN_TRIGGER=cron --entrypoint node web "
 )
 
 
@@ -24,6 +31,12 @@ def script_timers() -> list[str]:
     match = re.search(r'^TIMERS="([^"]+)"', text, re.MULTILINE)
     assert match, "batch-timers icinde TIMERS yok"
     return match.group(1).split()
+
+
+def script_paused() -> list[str]:
+    text = (HERE / "batch-timers").read_text(encoding="utf-8")
+    match = re.search(r'^PAUSED="([^"]*)"', text, re.MULTILINE)
+    return match.group(1).split() if match else []
 
 
 def directives(path: Path) -> list[tuple[str, str]]:
@@ -43,10 +56,20 @@ class BatchTimersTest(unittest.TestCase):
             p.stem
             for p in SYSTEMD.glob("arilla-*.service")
             if "run --rm" in p.read_text(encoding="utf-8")
-            and " feeds python -m " in p.read_text(encoding="utf-8")
+            and (
+                " feeds python -m " in p.read_text(encoding="utf-8")
+                or "--entrypoint node web /app/tools/" in p.read_text(encoding="utf-8")
+            )
             and p.stem not in OPT_IN_UNITS
         )
-        self.assertEqual(sorted(script_timers()), batch_units)
+        self.assertEqual(sorted(script_timers() + script_paused()), batch_units)
+
+    def test_paused_units_never_installed(self):
+        """Karar 0223: duraklatilan fiyat dogrulama birimleri `install` ile geri acilmaz."""
+        paused = set(script_paused())
+        self.assertEqual(paused, {"arilla-pricing-enqueue", "arilla-pricing-verify"})
+        self.assertFalse(paused & set(script_timers()))
+        self.assertIn("arilla-pricing-fx", script_timers())
 
     def test_units_are_well_formed(self):
         for name in script_timers():
@@ -59,6 +82,9 @@ class BatchTimersTest(unittest.TestCase):
             starts = [v for k, v in service if k == "ExecStart"]
             self.assertTrue(starts, name)
             for start in starts:
+                if start.startswith(WEB_RUN_PREFIX):
+                    self.assertIn(start[len(WEB_RUN_PREFIX) :].strip(), ALLOWED_WEB_TOOLS, start)
+                    continue
                 self.assertTrue(start.startswith(RUN_PREFIX), start)
                 module = start[len(RUN_PREFIX) :].split()[0]
                 self.assertIn(module, ALLOWED_MODULES, start)

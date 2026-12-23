@@ -11,6 +11,8 @@ const item = (id: string) => ({
   inStock: true,
   imageUrl: null,
   brand: null,
+  gtin: null,
+  categoryRaw: null,
 });
 
 function fakeEnv(
@@ -131,6 +133,24 @@ describe("runCollection", () => {
       expect(unit?.status).toBe("blocked");
       expect((calls.api.at(-1) as { outcome: string }).outcome).toBe("aborted");
     }
+  });
+
+  it("2. sayfadan sonra 404 liste sonudur: siradaki sorguya gecer, kosu tamamlanir", async () => {
+    const { env, calls } = fakeEnv({
+      [searchUrl("a", 1)]: { status: 200, ids: ["1"] },
+      [searchUrl("a", 2)]: { status: 404 },
+    });
+    const reason = await runCollection(env, { queries: ["a", "b"], maxPages: 3, resumeRun: null });
+    expect(reason).toBe("completed");
+    expect(calls.fetch).toEqual([searchUrl("a", 1), searchUrl("a", 2), searchUrl("b", 1)]);
+    expect((calls.api.at(-1) as { outcome: string }).outcome).toBe("completed");
+  });
+
+  it("ilk sayfada 404 beklenmeyen yanittir: kosu durur", async () => {
+    const { env, calls } = fakeEnv({ [searchUrl("a", 1)]: { status: 404 } });
+    const reason = await runCollection(env, { queries: ["a", "b"], maxPages: 3, resumeRun: null });
+    expect(reason).toBe("blocked");
+    expect(calls.fetch).toEqual([searchUrl("a", 1)]);
   });
 
   it("istek butcesi dolunca durur", async () => {

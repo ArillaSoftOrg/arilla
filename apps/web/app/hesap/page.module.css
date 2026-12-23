@@ -275,23 +275,6 @@
   min-width: 0;
 }
 
-/* Mobil: yatay kaydırılan şerit (sayfa taşmaz); masaüstü: ızgara. */
-.recentList {
-  display: flex;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0 0 var(--space-2);
-  list-style: none;
-  overflow-x: auto;
-  scroll-snap-type: x proximity;
-}
-
-.recentItem {
-  flex: 0 0 min(10rem, 60%);
-  min-width: 0;
-  scroll-snap-align: start;
-}
-
 .footnote {
   margin: 0;
   color: var(--ink-muted);
@@ -352,15 +335,5 @@
 
   .recents {
     grid-area: recents;
-  }
-
-  .recentList {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
-    overflow: visible;
-  }
-
-  .recentItem {
-    flex: none;
   }
 }

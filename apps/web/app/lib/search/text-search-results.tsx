@@ -1,6 +1,7 @@
 import {
   applyIntentV2,
   buildSearchSummary,
+  canAccessProduct,
   createPostgresSearchProvider,
   createSeedAliasSource,
   formatTraceForLog,
@@ -9,12 +10,14 @@ import {
   prepareSearchFilters,
   type QueryObject,
   recordActivity,
+  recordLibraryCandidates,
   recordSearchAndCheckWall,
   recordTextSearchQuality,
   resolveQuery,
   type SearchSummaryIntent,
   type SortMode,
   searchWithFallback,
+  selectLibraryCandidates,
   serveSemantic,
   TEXT_SEARCH_TIMEOUT_MS,
   withExplicitUiCategory,
@@ -186,6 +189,31 @@ export async function TextSearchResults({
     }
   }
 
+  // Karar 0217: Kütüphane. İlk 3 gerçek ürün aday; rıza/tekrar/sınır core'da. Yanıttan sonra
+  // çalışır, aramayı yavaşlatmaz ve hatası aramayı bozmaz. Sorgu metni saklanmaz.
+  if (user && canAccessProduct(user)) {
+    const candidates = selectLibraryCandidates({
+      mode: outcome.mode,
+      items,
+      sort: effectiveSort,
+      isNewSearch,
+      page,
+    });
+    if (candidates.length > 0) {
+      const userId = user.id;
+      after(async () => {
+        try {
+          await recordLibraryCandidates(db, { userId, candidates });
+        } catch (error) {
+          console.error(
+            "[kutuphane] record failed",
+            error instanceof Error ? error.name : "unknown",
+          );
+        }
+      });
+    }
+  }
+
   // Karar 0054: kimliksiz günlük arama kalitesi özeti (`search_query_day`).
   // Analitik olayı değil, rızaya bağlı değil; kişisel veri içeren sorgu core'da
   // hiç yazılmaz. Yalnızca yeni aramanın varsayılan sekmedeki ilk sayfası
@@ -276,7 +304,7 @@ export async function TextSearchResults({
             intro="Hangisini arıyorsun?"
             candidates={candidateCategories.map((id) => ({
               label: `Kategori ${id}`,
-              href: `/sohbet?q=${encodeURIComponent(query)}&kategori=${id}`,
+              href: `/?q=${encodeURIComponent(query)}&kategori=${id}`,
             }))}
             otherLabel="Başka bir şey"
             otherPlaceholder="Ne arıyorsun?"
@@ -295,9 +323,13 @@ export async function TextSearchResults({
         <SearchFallbackResults items={items} extra={webItems} />
       ) : outcome.mode === "empty" ? (
         webSearch && page === 1 ? (
-          <WebOnlyResults promise={webSearch} catalog={[]} empty={<SearchNoResults />} />
+          <WebOnlyResults
+            promise={webSearch}
+            catalog={[]}
+            empty={<SearchNoResults incomplete={outcome.trace.truncated} />}
+          />
         ) : (
-          <SearchNoResults />
+          <SearchNoResults incomplete={outcome.trace.truncated} />
         )
       ) : (
         <ResultGrid items={items} extra={webItems} />

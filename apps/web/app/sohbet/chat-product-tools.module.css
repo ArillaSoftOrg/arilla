@@ -19,6 +19,27 @@
   cursor: pointer;
 }
 
+/* Karar 0274: kart ustu dugmeler gorselde kucuk, dokunma hedefi yine 44px. */
+.cardActions .iconButton {
+  position: relative;
+  min-width: 36px;
+  min-height: 36px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-color: transparent;
+}
+
+.cardActions .iconButton::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+
+.cardActions {
+  gap: var(--space-2);
+}
+
 .iconButton[aria-pressed="true"] {
   color: var(--save);
   border-color: var(--save);
@@ -51,19 +72,6 @@
 .editFilters:hover {
   background: var(--surface-hover);
 }
-.removeChip {
-  min-width: var(--size-touch-target);
-  min-height: var(--size-touch-target);
-  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) calc(-1 * var(--space-2))
-    var(--space-1);
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
-}
-
 .editFilters {
   text-decoration: underline;
   text-underline-offset: var(--space-1);
@@ -71,14 +79,40 @@
 
 .composerDock {
   position: sticky;
-  bottom: 0;
+  bottom: var(--kb-inset, 0px);
   z-index: var(--z-sticky);
   margin-block-start: auto;
   background: var(--paper);
 }
 
+/* Icerikten composer'a yumusak gecis (karar 0306). */
+.composerDock::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 100%;
+  block-size: 2.5rem;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in srgb, var(--paper) 70%, transparent) 55%,
+    var(--paper)
+  );
+  pointer-events: none;
+}
+
 .composerDock > form {
   position: static;
+  border-color: var(--line);
+  border-radius: 1.75rem;
+  box-shadow: 0 10px 30px -12px color-mix(in srgb, var(--ink) 28%, transparent);
+}
+
+.composerDock > form button[type="submit"]:disabled {
+  border-color: transparent;
+  background: var(--surface-hover);
+  color: var(--ink-muted);
+  opacity: 1;
 }
 
 .compareTray {
@@ -238,6 +272,19 @@
 .comparison thead th {
   font-weight: var(--font-weight-medium);
 }
+/* Sohbet ici tablo: dar sutunlar, telefonda iki urun kaydirmadan sigar. */
+.comparisonCompact th,
+.comparisonCompact td {
+  padding: var(--space-2);
+}
+.comparisonCompact th:not(:first-child),
+.comparisonCompact td {
+  min-width: calc(var(--size-touch-target) * 2.5);
+}
+.comparisonCompact th:first-child {
+  min-width: calc(var(--size-touch-target) * 1.5);
+  background: var(--paper);
+}
 .comparison a {
   display: block;
   color: var(--ink);
@@ -254,7 +301,6 @@
 }
 
 .iconButton:focus-visible,
-.removeChip:focus-visible,
 .textButton:focus-visible,
 .editFilters:focus-visible,
 .comparison a:focus-visible,
@@ -280,5 +326,29 @@
     margin: auto 0 0;
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
     padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+/* Karar 0274: dugme metni asistan yazisiyla ayni sol hizada. */
+.editFilters {
+  margin-inline-start: calc(-1 * var(--space-3));
+}
+
+/* Karar 0300: mobilde kart ikonlari daha kucuk gorunur; dokunma alani 44px kalir. */
+@media (max-width: 639.98px) {
+  :global(main[data-chrome="chat"]) .cardActions .iconButton {
+    min-width: 32px;
+    min-height: 32px;
+    width: 32px;
+    height: 32px;
+  }
+
+  :global(main[data-chrome="chat"]) .cardActions .iconButton::after {
+    inset: -6px;
+  }
+
+  :global(main[data-chrome="chat"]) .cardActions .iconButton svg {
+    width: 17px;
+    height: 17px;
   }
 }

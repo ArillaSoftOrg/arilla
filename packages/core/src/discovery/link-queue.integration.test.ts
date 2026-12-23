@@ -1,13 +1,13 @@
 /**
- * Karar 0107: `enqueueLinkResolution` iki taşıma katmanında da aynı satır
- * davranışını korur - gerçek Postgres, sahte kuyruk. Redis/Vercel gerekmez.
+ * Karar 0107, 0281: `enqueueLinkResolution` kuyruk satır davranışı - gerçek
+ * Postgres, sahte kuyruk. Redis gerekmez.
  */
 import type { Database } from "@arilla/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { isRedisUnavailableError } from "../redis/client.ts";
 import { getTestDb, withOwnerClient } from "../test-db.ts";
-import { LINK_RESOLUTION_QUEUE_KEY, LINK_RESOLUTION_TOPIC } from "./link-queue.ts";
-import { enqueueLinkResolution, getLinkResolutionStatus } from "./link-resolution.ts";
+import { LINK_RESOLUTION_QUEUE_KEY } from "./link-queue.ts";
+import { enqueueLinkResolution } from "./link-resolution.ts";
 
 const HOST = "https://link-kuyruk-entegrasyon.example";
 
@@ -23,7 +23,7 @@ const input = (path: string) => ({
   userId: null,
 });
 
-describe("enqueueLinkResolution taşıma katmanları", () => {
+describe("enqueueLinkResolution kuyruk davranışı", () => {
   let db: Database;
 
   beforeAll(async () => {
@@ -32,24 +32,10 @@ describe("enqueueLinkResolution taşıma katmanları", () => {
   });
   afterAll(cleanup);
 
-  it("vercel: satır 'queued' kalır, topic'e yalnızca satır kimliği gider", async () => {
-    const sendMessage = vi.fn().mockResolvedValue({ messageId: "m" });
-    const { requestId, reused } = await enqueueLinkResolution(db, input("/urun/a"), {
-      queue: { backend: "vercel", sendMessage },
-    });
-    expect(reused).toBe(false);
-    expect(sendMessage).toHaveBeenCalledWith(
-      LINK_RESOLUTION_TOPIC,
-      { request_id: requestId },
-      expect.objectContaining({ idempotencyKey: requestId }),
-    );
-    expect((await getLinkResolutionStatus(db, requestId))?.status).toBe("queued");
-  });
-
   it("redis: eski davranış - listeye aynı biçimde bırakılır", async () => {
     const redisPush = vi.fn().mockResolvedValue(1);
     const { requestId } = await enqueueLinkResolution(db, input("/urun/b"), {
-      queue: { backend: "redis", redisPush },
+      queue: { redisPush },
     });
     expect(redisPush).toHaveBeenCalledWith(
       LINK_RESOLUTION_QUEUE_KEY,
@@ -57,32 +43,26 @@ describe("enqueueLinkResolution taşıma katmanları", () => {
     );
   });
 
-  it("önbellek isabetinde kuyruğa hiç yazılmaz (iki katmanda da)", async () => {
-    const sendMessage = vi.fn().mockResolvedValue({});
-    await enqueueLinkResolution(db, input("/urun/c"), {
-      queue: { backend: "vercel", sendMessage },
-    });
-    sendMessage.mockClear();
-    const again = await enqueueLinkResolution(db, input("/urun/c"), {
-      queue: { backend: "vercel", sendMessage },
-    });
+  it("önbellek isabetinde kuyruğa ikinci kez yazılmaz", async () => {
+    const redisPush = vi.fn().mockResolvedValue(1);
+    await enqueueLinkResolution(db, input("/urun/c"), { queue: { redisPush } });
+    redisPush.mockClear();
+    const again = await enqueueLinkResolution(db, input("/urun/c"), { queue: { redisPush } });
     expect(again.reused).toBe(true);
-    expect(sendMessage).not.toHaveBeenCalled();
+    expect(redisPush).not.toHaveBeenCalled();
   });
 
-  for (const backend of ["redis", "vercel"] as const) {
-    it(`${backend}: gönderim başarısızsa satır 'failed/queue_unavailable' olur ve hata geçici sayılır`, async () => {
-      const failing = vi.fn().mockRejectedValue(new Error("kuyruk yok"));
-      const error = await enqueueLinkResolution(db, input(`/urun/hata-${backend}`), {
-        queue: { backend, redisPush: failing, sendMessage: failing },
-      }).catch((e: unknown) => e);
-      expect(isRedisUnavailableError(error)).toBe(true);
+  it("gönderim başarısızsa satır 'failed/queue_unavailable' olur ve hata geçici sayılır", async () => {
+    const failing = vi.fn().mockRejectedValue(new Error("kuyruk yok"));
+    const error = await enqueueLinkResolution(db, input("/urun/hata"), {
+      queue: { redisPush: failing },
+    }).catch((e: unknown) => e);
+    expect(isRedisUnavailableError(error)).toBe(true);
 
-      // Geçici kod: aynı adrese hemen yeniden denemek önbelleğe takılmaz.
-      const retry = await enqueueLinkResolution(db, input(`/urun/hata-${backend}`), {
-        queue: { backend, redisPush: vi.fn().mockResolvedValue(1), sendMessage: vi.fn() },
-      });
-      expect(retry.reused).toBe(false);
+    // Geçici kod: aynı adrese hemen yeniden denemek önbelleğe takılmaz.
+    const retry = await enqueueLinkResolution(db, input("/urun/hata"), {
+      queue: { redisPush: vi.fn().mockResolvedValue(1) },
     });
-  }
+    expect(retry.reused).toBe(false);
+  });
 });

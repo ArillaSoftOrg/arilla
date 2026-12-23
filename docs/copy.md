@@ -13,16 +13,32 @@ Kurallar `design.md` içinde: cümle düzeni, ALL CAPS yok, "satın al" yok,
 | `home.tagline` | Bir ürün bul, aynısını veya benzerini farklı mağazalarda karşılaştır. |
 | `home.hero_title_lead` | Alışveriş mi? (başlık aynı alanda "ManiCepte." ile dönüşümlü; ~1,6 sn / ~2 sn) |
 | `home.hero_title_accent` | ManiCepte. |
+| `home.hero_title` | Bugün ne arıyorsun? (ana sayfa hero başlığı; sabit, kategoriden bağımsız) |
+| `home.hero_placeholder` | Ne aradığını anlat veya bağlantı yapıştır… (ana sayfa kapsül kutusunun yer tutucusu; hızlı arama kutusu `search.placeholder` kullanır) |
+| `home.hero_link_placeholder` | Ürün bağlantısını buraya yapıştır… (bağlantı düğmesine basılınca boş kutuda) |
+| `home.hero_link_label` | Ürün bağlantısı ekle (kapsül kutudaki bağlantı ikonunun erişilebilir adı ve ipucu) |
+| `home.hero_image_label` | Görselle ara (kapsül kutudaki görsel ikonunun erişilebilir adı ve ipucu) |
+| `home.hero_tagline` | Yapay zekâ destekli alışveriş asistanın. (hero başlığının altı) |
+| `home.hero_capabilities_label` | ManiCepte ile yapabileceklerin (kutunun altındaki yetenek listesinin erişilebilir adı) |
+| `home.hero_capability_discover` | Ürün keşfet (bilgi amaçlı gösterge; tıklanmaz) |
+| `home.hero_capability_compare` | Karşılaştır (bilgi amaçlı gösterge; tıklanmaz) |
+| `home.hero_capability_alternatives` | Alternatiflerini bul (bilgi amaçlı gösterge; tıklanmaz) |
+| `home.hero_scroll_cue` | Aşağıdaki içeriğe geç (hero alt ortasındaki aşağı ok bağlantısının erişilebilir adı) |
 | `home.hero_subline` | Ne aradığını anlat, görselini yükle veya linkini bırak. |
 | `home.search_ideas_title` | Arama fikirleri |
 | `home.how_it_works_status` | Yakında |
 | `home.recent_price_label` | Fiyatı incele |
-| `home.trends_title` | Şu sıralar öne çıkanlar |
-| `home.trends_subtitle` | Bakmaya devam etmek istersen, güncel ürün fikirlerine göz at. |
+| `home.trends_title` | Trendler |
+| `home.trends_eyebrow` | ManiCepte'de öne çıkanlar |
+| `home.trends_subtitle` | Sezonun dikkat çeken ürünleri ve alışveriş fikirleri. |
+| `home.trends_cta` | Tüm trendleri keşfet |
+| `home.trends_prev` / `home.trends_next` | Önceki trendler / Sonraki trendler |
 | `home.trends_empty_title` | Güncel seçkiler hazırlanıyor. |
 | `home.trends_empty_description` | Bu sırada aradığın ürünü yukarıdaki arama kutusundan bulabilirsin. |
 | `home.discovery_title` | Arilla'da keşfedilenler |
-| `home.discovery_subtitle` | Farklı kategorilerden öne çıkan ürünler, tek bakışta. |
+| `home.discovery_eyebrow` | İlgini çekebilecek ürünler |
+| `home.discovery_description` | Farklı mağazalardan keşfedilmeye değer ürünler ve alışveriş fikirleri. |
+| `home.discovery_more` | Daha fazla keşfet |
 
 ## Nasıl çalışır
 
@@ -79,6 +95,8 @@ belirleyici değildir; bugünkü sıralama kodu komisyonu hiç kullanmıyor).
 | `nav.discover` | Keşfet |
 | `nav.how_it_works` | Nasıl Çalışır |
 | `nav.account` | Hesabım |
+| `account.theme_title` | Görünüm (`/hesap`, karar 0276) |
+| `account.theme_options` | Otomatik / Açık / Koyu |
 | `nav.theme_toggle` | Koyu tema (üst çubuktaki tema düğmesinin erişilebilir adı; durum `aria-pressed` ile, karar 0092) |
 | `nav.deals` | Fırsatlar |
 | `nav.saved` | Kaydettiklerim |
@@ -341,9 +359,11 @@ sınırlar (ücretsiz arama sayısı vb.) yazılmaz.
 | `offers.lead` | Henüz bir ürün sayfasıyla eşleşmemiş teklifler. Her teklif mağazanın kendi sayfasına gider. |
 | `offers.tab_domestic` | Türkiye'deki mağazalar |
 | `offers.tab_international` | Yurt dışı teklifleri |
-| `offers.international_note` | Yurt dışı tekliflerinde fiyat mağazanın para birimiyle verilir. TL tutarı yaklaşıktır ve TCMB kuruyla hesaplanır. Kargo, gümrük ve vergi bilinmediği için toplam tutar farklı olabilir; bu teklifler fiyat sıralamasına girmez. |
-| `offers.approx` | ≈ {tutar} |
-| `offers.rate_note` | TCMB kuru, {tarih} |
+| `offers.international_note` | Yurt dışı tekliflerinde fiyat mağazanın para birimiyle verilir. TL tutarı mağazanın kesin satış fiyatı değildir; kaynağı ve zamanı belirtilen kurla hesaplanır. Kargo, gümrük ve vergi bilinmediği için toplam tutar farklı olabilir; bu teklifler fiyat sıralamasına girmez. |
+| `offers.approx` | {tutar} (sürekli "≈" işareti yok, karar 0255) |
+| `offers.rate_note` | TCMB kuru, {tarih} · canlı kurda: Kur: Exchangerate.dev, {tarih saat} |
+| `offers.not_store_price` | TL tutarı mağazanın kesin satış fiyatı değildir. |
+| `offers.fx_credit` | Rates by Exchangerate.dev (https://exchangerate.dev bağlantısı; canlı kur gösterilen her yüzeyde zorunlu) |
 | `offers.no_rate` | TL karşılığı için güncel kur yok |
 | `offers.no_rate` | Kur bilgisi yok; TL tutarı gösterilmiyor. |
 | `offers.shipping_unknown` | Kargo ve vergi belirsiz |
@@ -385,6 +405,8 @@ Fiyat geçmişi grafiği TL teklifi yoksa yurt dışı teklifin kendi para birim
 | `discover.description` | Farklı kategorilerden bugün öne çıkan ürünler. |
 | `discover.curated_title` | Bugün öne çıkanlar |
 | `discover.organic_title` | Kullanıcıların bulduğu |
+| `discover.personal_title` | Senin için |
+| `discover.personal_description` | Son baktığın ve aradığın ürünlere yakın seçenekler. |
 
 ## Giriş
 
@@ -533,9 +555,11 @@ sade biçimde belirir ve azaltılmış hareket tercihinde doğrudan görünür.
 | `coming_soon.build_body` | Erken erişim öncesindeki çalışma başlıklarımız. |
 | `coming_soon.build_status_done` | Hazır |
 | `coming_soon.build_status_in_progress` | Geliştiriliyor |
-| `coming_soon.build_item_early_access` | Erken erişim sistemi |
-| `coming_soon.build_item_search` | Ürün bulma ve karşılaştırma |
-| `coming_soon.build_item_data` | Mağaza ve ürün kaynakları |
+| `coming_soon.build_status_planned` | Planlanıyor |
+| `coming_soon.build_item_link` | Ürün linkinden bulma |
+| `coming_soon.build_item_natural` | Doğal dille arama |
+| `coming_soon.build_item_image` | Görselle arama |
+| `coming_soon.build_item_extension` | Chrome eklentisi |
 | `coming_soon.follow_title` | Gelişmeleri takip et |
 | `coming_soon.social_eyebrow` | ManiCepte günlüğü |
 | `coming_soon.social_title` | Gelişmeleri birlikte takip edelim. |
@@ -585,13 +609,34 @@ sade biçimde belirir ve azaltılmış hareket tercihinde doğrudan görünür.
 | `alert.restock_created` | Stoğa girince haber vereceğiz. |
 | `alert.size_created` | {beden} bedeni gelince haber vereceğiz. |
 | `email.login_subject` | Giriş bağlantın |
-| `email.price_drop_subject` | {ürün} ucuzladı |
+| `email.login_title` | Giriş bağlantın hazır |
+| `email.login_action` | Giriş yap |
+| `email.price_drop_subject` | {ürün} fiyatı düştü |
 | `email.restock_subject` | {ürün} yeniden stokta |
-| `email.weekly_subject` | Kaydettiklerinden {n} tanesi ucuzladı |
+| `email.price_drop_title` | Takip ettiğin ürünün fiyatı düştü |
+| `email.restock_title` | Takip ettiğin ürün yeniden stokta |
+| `email.size_restock_title` | Beklediğin beden yeniden stokta |
+| `email.alert_action_price` | Teklifleri karşılaştır |
+| `email.alert_action_restock` | Ürünü gör |
+| `email.alert_done` | Bu alarm bir kez haber verir ve şimdi tamamlandı. Diğer alarmlarını {adres} adresinden görebilirsin. |
+| `email.support_line` | Sorun mu var? {adres} adresine yazabilirsin. |
+| `email.weekly_subject` | Kaydettiklerinden {n} tanesinin fiyatı düştü |
 | `email.unsubscribe` | Bu bildirimleri almak istemiyorsan buradan kapatabilirsin. |
 | `email.marketing_reason` | Bu e-postayı, {marka} hesabında kampanya ve fırsat e-postalarına izin verdiğin için aldın. |
 | `email.marketing_manage` | İzinlerini hesabından da yönetebilirsin. |
 | `email.marketing_test_notice` | Bu bir test iletisidir. Gerçek alıcılara gönderilmedi; abonelikten çıkma bağlantısı test iletisinde çalışmaz. |
+| `email.team_contact_title` | Yeni iletişim mesajı |
+| `email.team_feedback_title` | Yeni geri bildirim |
+| `email.team_body` | Gönderenin bilgileri ve mesajın metni bu e-postada yer almaz; gelen kutusundan okuyabilirsin. |
+| `email.team_footer` | Bu bildirim, yönetimdeki e-posta ayarlarında ekip bildirimi açık olduğu için gönderildi. |
+| `email.team_eyebrow` | Ekip bildirimi |
+| `email.team_intro` | Formdan yeni bir kayıt geldi. Kısa özeti: |
+| `email.team_action` | Gelen kutusunda aç |
+| `email.visitor_contact_title` | Mesajını aldık |
+| `email.visitor_feedback_title` | Geri bildirimini aldık |
+| `email.visitor_contact_followup` | Mesajını inceleyip bu adrese yanıt vereceğiz. Eklemek istediğin bir şey olursa bu e-postayı yanıtlaman yeterli. |
+| `email.visitor_feedback_followup` | Her geri bildirime tek tek yanıt veremeyebiliriz; ürünü geliştirirken hepsini dikkate alırız. |
+| `email.visitor_not_you` | Bunu sen göndermediysen bu e-postayı yok sayabilirsin; başka bir işlem gerekmez. |
 | `unsubscribe.title` | E-posta aboneliği |
 | `unsubscribe.body` | Kampanya ve fırsat e-postalarını artık almak istemiyorsan aşağıdaki düğmeye bas. |
 | `unsubscribe.submit` | Abonelikten çık |
@@ -599,6 +644,11 @@ sade biçimde belirir ve azaltılmış hareket tercihinde doğrudan görünür.
 | `unsubscribe.done_body` | Artık kampanya ve fırsat e-postası almayacaksın. Giriş bağlantısı ve kurduğun fiyat alarmları gibi hesap iletileri gelmeye devam eder. |
 | `unsubscribe.invalid_title` | Bağlantı geçersiz |
 | `unsubscribe.invalid_body` | Bu bağlantı geçersiz ya da artık kullanılamıyor. Test iletilerindeki bağlantı da çalışmaz. |
+
+Ekibe bildirim ve ziyaretçiye onay (karar 0222) de işlemseldir. Ekip bildirimi gönderenin
+e-postasını ve mesaj metnini **taşımaz**; ziyaretçi onayı kullanıcının yazdığı metni
+**yankılamaz**. İkisi de yönetimde `/yonetim/eposta` anahtarlarıyla açılır ve varsayılan
+olarak kapalıdır.
 
 Giriş, fiyat alarmı ve stok bildirimi **işlemsel iletidir.** Haftalık özet ve
 yönetimden gönderilen e-posta kampanyaları **ticari iletidir** ve ayrı izin
@@ -697,6 +747,7 @@ mutasyonu aynı yeteneği tekrar denetler (docs/decisions/0039).
 | `admin.merchants.aggregates_pending` | Kaydedildi. Ürünlerin fiyat özeti gece onarımında tamamlanacak. |
 | `admin.ingest.title` | Veri toplama |
 | `admin.ingest.note` | Koşular komut satırı ya da zamanlayıcıdan çalışır; bu ekran yalnızca izlerini gösterir. |
+| `admin.ingest.quarantine_note` | Karantinada: dosya önceki sürümlerden çok küçük. Kendiliğinden kalkmaz; onay komutu İşlemler sayfasında. |
 | `admin.catalog.products_title` | Ürünler |
 | `admin.catalog.offers_title` | Teklifler |
 | `admin.search_diagnostics.title` | Arama tanısı |
@@ -713,6 +764,41 @@ mutasyonu aynı yeteneği tekrar denetler (docs/decisions/0039).
 | `admin.users.note` | Destek için tek hesap bulma. Arama ve görüntüleme denetim kaydına yazılır; aranan değer yazılmaz. |
 | `admin.users.not_found` | Bu bilgiyle eşleşen hesap yok. |
 | `admin.users.input_invalid` | E-posta, telefon (+90…) ya da hesap kimliği gir. |
+
+## Trend yayın takvimi (karar 0319, `TRENDS_SCHEDULE_POLICY=on`)
+
+Public bilgi notları (`/trendler/<slug>`; yalnız politika açıkken) ve yönetim metinleri. Tarihler
+Europe/Istanbul günleridir; "son gün" dahildir.
+
+| Anahtar | Metin |
+| --- | --- |
+| `trend.schedule.season_ended` | Bu koleksiyonun sezonu sona erdi. Fiyatlar ve stok durumu güncel olmayabilir; ürün sayfalarında güncel fiyatları görebilirsin. |
+| `trend.schedule.campaign_ended` | Bu kampanya sona erdi. Fiyatlar ve stok durumu güncel olmayabilir; ürün sayfalarında güncel fiyatları görebilirsin. |
+| `trend.schedule.upcoming` | Bu koleksiyon {gün} tarihinde yayına girecek. ({gün} örn. 15 Nisan 2027) |
+| `trend.schedule.upcoming_fallback` | Bu koleksiyon yakında yayına girecek. |
+| `admin.trend.phase.permanent` | Kalıcı |
+| `admin.trend.phase.live` | Sezonda |
+| `admin.trend.phase.upcoming` | Yaklaşıyor |
+| `admin.trend.phase.ended` | Sezon dışı (kampanyada: Bitti) |
+| `admin.trend.phase.unscheduled` | Takvimsiz |
+| `admin.trend.warn.published_ended` | Yayında ama takvimi bitti. |
+| `admin.trend.warn.published_upcoming` | Yayında ama takvimi henüz başlamadı. |
+| `admin.trend.warn.featured_inactive` | Öne çıkan işaretli ama sezon dışı; öne çıkanlarda etkisiz. |
+| `admin.trend.warn.seasonal_unscheduled` | Sezonluk ama takvimi yok; her zaman listelenir. |
+| `admin.trend.warn.campaign_incomplete` | Kampanyada başlangıç ve bitiş günü ikisi de gerekli. |
+| `admin.trend.warn.draft_expired` | Taslak ama takvimi çoktan bitti; yeniden planla ya da arşivle. |
+| `admin.trend.warn.evergreen_window` | Kalıcı koleksiyonda tarih yok sayılır. |
+| `admin.trend.schedule.legend` | Yayın takvimi (Europe/Istanbul günleri) |
+| `admin.trend.schedule.first_day` | İlk gün (isteğe bağlı) |
+| `admin.trend.schedule.last_day` | Son gün, bu gün dahil (isteğe bağlı) |
+| `admin.trend.schedule.shift_year` | Tarihleri +1 yıl taşı (29 Şubat, hedef yıl artık değilse 28 Şubat olur) |
+| `admin.trend.schedule.legacy` | Kayıtlı tarih gün sınırında değil (eski saatli kayıt). Bu alanlara dokunmadığın sürece olduğu gibi korunur. |
+| `admin.trend.schedule.policy_off` | Takvim politikası KAPALI: bu tarihler şu an public listeleri etkilemez; yalnız açıldığında geçerli olur. |
+| `admin.trend.schedule.policy_on` | Takvim politikası açık: bu gün sınırları public listeleri belirler. |
+| `admin.trend.schedule.err_range` | Başlangıç günü bitiş gününden sonra olamaz. |
+| `admin.trend.schedule.err_campaign` | Kampanya için başlangıç ve bitiş günü zorunlu. |
+| `admin.trend.list.not_listed` | Listede değil (takvim) |
+| `admin.trend.list.leaves_on_policy` | Politika açılınca listeden çıkar |
 
 ## Hukuki
 
@@ -797,6 +883,25 @@ Paylaşılan adres kanonik sayfa adresidir (sorgu dizisi yok).
 | `share.field_product` | Ürün bağlantısı |
 | `share.field_trend` | Koleksiyon bağlantısı |
 
+### Sohbet paylaşımı (karar 0256)
+
+Sohbet başlığındaki dairesel Paylaş düğmesi ve herkese açık sayfa. Analitik olayı göndermez.
+
+| Anahtar | Metin |
+| --- | --- |
+| `share.conversation_action` | Paylaş (erişilebilir ad: Sohbeti paylaş) |
+| `share.conversation_copied` | Bağlantı kopyalandı. |
+| `share.conversation_shared` | Bağlantı paylaşıldı. |
+| `share.conversation_notice` | Bağlantıyı bilen herkes bu sohbeti görebilir. Görsellerin paylaşılmaz. |
+| `share.conversation_revoke` | Paylaşımı kapat |
+| `share.conversation_revoked` | Paylaşım kapatıldı. Bağlantı artık açılmıyor. |
+| `share.conversation_failed` | Bağlantı kopyalanamadı. Adresi seçip kopyalayabilirsin. |
+| `share.conversation_rate_limited` | Bugün çok fazla bağlantı oluşturdun. Yarın yeniden dene. |
+| `share.conversation_page_title` | Paylaşılan sohbet |
+| `share.conversation_page_intro` | Bu sohbet bir kullanıcı tarafından paylaşıldı. Görseller ve oylar gösterilmez. |
+
+Kaynak: `apps/web/app/sohbet/share-copy.ts`.
+
 ## Link araması
 
 Kaynak: `apps/web/app/ara/link/link-search-copy.ts` (docs/decisions/0035).
@@ -845,12 +950,130 @@ Kaynak ürünün fiyatı yalnızca sayfanın yapılandırılmış verisinden gel
 yazılır; fiyatsız kaynakta fiyat gösterilmez. Mağaza bağlantısı yalnızca
 `/git/<offerId>?surface=search` ile verilir.
 
-## Sohbette fotoğraf izni (karar 0101, 0105)
+## Sohbette yapılandırılmış aksiyon (karar 0233)
+
+Kaynak: `packages/core/src/chat/service.ts` (`ACTION_ASSISTANT_TEXT`) ve `apps/web/app/sohbet/chat-copy.ts`. Bayrak: `CHAT_TURN_V3`
+(varsayılan kapalı). Çip ya da takip önerisinin etiketi kullanıcı mesajı olarak yazılır; model
+çağrılmaz.
+
+| Anahtar | Metin |
+| --- | --- |
+| `chat.action_applied` | Tercihini uyguladım. |
+| `chat.action_busy` | Önce devam eden yanıtı bekle, sonra tekrar dene. |
+| `chat.action_stale` | Sonuçlar bu arada değişti. Sayfayı yenileyip tekrar dener misin? |
+| `chat.action_failed` | Bu tercihi şu an uygulayamadım, tekrar dener misin? |
+
+## Sohbette bütçe sorusu (plan F2, netleştirme kapısı)
+
+Kaynak: `packages/core/src/chat/clarify-gate.ts`. Bayrak: `CHAT_CLARIFY_POLICY` (`off` | `shadow` | `on`,
+varsayılan kapalı). Seçenekler kategorinin gerçek fiyat yüzdeliklerinden (p25/p50/p75, 2 anlamlı
+basamağa yuvarlanmış TL) üretilir; model çağrılmaz. "Atla" ve serbest cevap her zaman açıktır.
+
+| Anahtar | Metin |
+| --- | --- |
+| `chat.budget_title` | Bütçen ne kadar? |
+| `chat.budget_message` | Sonuçları senin için daraltmak adına önce bütçeni sorayım; istersen atlayabilirsin. |
+| `chat.budget_option_below` | {a} TL altı |
+| `chat.budget_option_range` | {a} TL – {b} TL |
+| `chat.budget_option_above` | {c} TL üstü |
+
+**Model önerili soru (karar 0245, `CHAT_MODEL_QUESTION=on`).** Soru başlığı ve seçenekler modelden
+gelir (kullanım amacı / stil / alt tür; doğrulanır). Sunucu yalnız aşağıdaki mesajı ekler.
+
+| Anahtar | Metin |
+| --- | --- |
+| `chat.model_question_message` | Sonuçları daha isabetli göstermem için tek bir şey sorayım; istersen atlayabilirsin. |
+
+## Sohbette uyarlanabilir soru paneli (karar 0283, `CHAT_CLARIFY_V2=on`)
+
+Kaynak: `apps/web/app/sohbet/chat-copy.ts`. Soru başlığı, seçenekler ve açıklamalar modelden ya da
+katalogdan gelir; sabit kategori metni yoktur. Katalog kaynaklı soruda mesaj, soru başlığının
+kendisidir (şablon cümle yok). "Atla" ve serbest cevap her zaman açıktır.
+
+| Anahtar | Metin |
+| --- | --- |
+| `chat.panel_multi_hint` | Birden fazla seçebilirsin. |
+| `chat.panel_continue` | Devam |
+| `chat.panel_other_placeholder` | Başka bir cevap yaz |
+
+## Sohbette takip önerileri (plan F3, karar 0246, `CHAT_FOLLOWUPS=on`)
+
+Kaynak: `packages/core/src/chat/follow-ups.ts` (`FOLLOW_UP_COPY`). Öneriler gösterilen kartların gerçek
+fiyatlarından ve güncel niyetten türetilir; tıklama modele gitmez. Bütçe eşiği kart fiyatlarının medyanının
+iki anlamlı basamağa yuvarlanmış TL değeridir ve altında en az üç ürün yoksa önerilmez.
+
+| Anahtar | Metin |
+| --- | --- |
+| `chat.followups_label` | Sonraki adımlar |
+| `chat.followup_budget` | {tl} TL altını göster |
+| `chat.followup_cheaper` | Daha uygun fiyatlıları göster |
+| `chat.followup_relax_price` | Fiyat sınırını kaldır |
+| `chat.followup_relax_colors` | Renk filtresini kaldır |
+| `chat.followup_relax_size` | Beden filtresini kaldır |
+| `chat.followup_relax_brand` | Marka filtresini kaldır |
+| `chat.followup_facet` | {değer} olanları göster (karar 0252; değer facet profilinden) |
+
+## Sohbette cevap ürün kartları (karar 0270, `CHAT_ANSWER_PRODUCT_REFS=on`)
+
+Kaynak: `apps/web/app/sohbet/chat-copy.ts`. Kartlar doğrulanan cevabın dayandığı gerçek ürünlerdir; öneri ya da gerekçe metni eklenmez.
+
+| Anahtar | Metin |
+| --- | --- |
+| `chat.answer_products` | Cevabın dayandığı ürünler |
+
+## Sohbette görsel karşılaştırma (karar 0268, `CHAT_COMPARE_SAFE=on`)
+
+Kaynak: `chat-copy.ts` ve `packages/core/src/chat/safe-compare.ts` (açıklama paragrafları). Kazanan ya da öneri etiketi yoktur.
+
+| Anahtar | Metin |
+| --- | --- |
+| `chat.compare_label` | Karşılaştırma |
+| `chat.compare_gap` | Fiyat farkı: {tutar} (yüksek fiyata göre %{yüzde}) |
+| `chat.compare_same_price` | Fiyatlar aynı |
+| `chat.compare_gap_unknown` | Fiyat farkı hesaplanamadı; en az bir ürünün fiyatı yok. |
+| `chat.compare_approximate` | kurla çevrilmiş yaklaşık tutar |
+| `chat.compare_starting_prices` | başlangıç fiyatlarına göre |
+| `chat.compare_unknown` | Belirtilmemiş |
+| `chat.compare_gap_condition` | Ürün durumları farklı olduğu için fiyat farkı hesaplanmadı; fiyatlar doğrudan kıyaslanamaz. |
+| `chat.compare_no_distinct` | Ayırt edici değer yok |
+| `chat.compare_open` | Ayrıntılı karşılaştır |
+| `chat.compare_partner_unknown` | “{seçenek}” ile neyi karşılaştıracağımı anlayamadım; diğer modeli de yazar mısın? |
+| `chat.compare_option_missing` | “{seçenek}” için eşleşen ürün bulamadım, karşılaştırma yapamadım. |
+
+## Sohbette sonuç değerlendirmesi (karar 0234, `CHAT_ANALYSIS=on`)
+
+Paragraflar modelden gelir ve her biri sunucuda kart verilerine karşı doğrulanır (0203); aşağıdakiler
+sabit metinlerdir.
+
+| Anahtar | Metin |
+| --- | --- |
+| `chat.analysis_label` | Asistanın değerlendirmesi |
+| `chat.analysis_pending` | Sonuçları değerlendiriyorum… |
+| `chat.analysis_basis` | (kaldırıldı) |
+| `chat.analysis_slow` | Biraz uzun sürüyor, ürünlere bu sırada bakabilirsin. |
+| `chat.reason_more` | Devamı |
+| `chat.reason_less` | Daha az |
+| `chat.price_at_analysis` | Değerlendirme yazıldığında: {fiyat} |
+| `chat.summary` | {n} ürün bulundu |
+| `chat.advisor_picks_label` | Öne çıkanlar |
+| `chat.advisor_notes_label` | Farklar ve fiyat |
+| `chat.advisor_advice_label` | Karar verirken |
+| `chat.advisor_followups_label` | Devam önerileri |
+| `chat.advisor_open_product` | Ürünü aç |
+
+## Sohbet turu aşama satırı (karar 0247, `CHAT_SSE=on`)
+
+| Anahtar | Metin |
+| --- | --- |
+| `chat.stage_searching` | Sonuçları getiriyorum… |
+
+## Sohbette fotoğraf izni (karar 0101, 0105, 0309)
 
 Kaynak: `apps/web/app/sohbet/chat-image-consent-copy.ts`. Metin değişince `CHAT_IMAGE_CONSENT_VERSION` artar.
 Yalnızca kodun gerçekte yaptığı şeyler yazılır; hukuk onayı bekleyen beyanlar (model eğitimi, sağlayıcı
-saklama süresi, aktarım dayanağı) yazılmaz. Modal değil, kompozerin üstünde satır içi şerit;
-seçilen fotoğrafın önizlemesi yanında görünür.
+saklama süresi, aktarım dayanağı) yazılmaz. Kutudaki fotoğraf önizlemesine bağlı balon; telefonda kompakt
+alt panel (karar 0309; metin ve sürüm 0105 ile aynı). Özet cümle gruplarına bölünerek (karakteri
+değişmeden) gösterilir.
 
 | Anahtar | Metin |
 |---|---|
@@ -903,12 +1126,11 @@ yayındaki marka "ManiCepte" (karar 0045 §9). Metinler
 | `feedback.title` | ManiCepte'yi birlikte geliştirelim |
 | `feedback.description` | Eksik gördüğünüz, geliştirilmesini istediğiniz veya sorun yaşadığınız noktaları bize iletebilirsiniz. |
 | `feedback.category_label` | Geri bildirim türü |
+| `feedback.category_placeholder` | Tür seçin |
 | `feedback.category.*` | Öneri · Hata bildirimi · Özellik isteği · Tasarım / kullanım deneyimi · Ürün / mağaza önerisi · Diğer |
 | `feedback.title_label` | Başlık |
 | `feedback.title_placeholder` | Arama sonuçlarında filtreleme olmalı |
 | `feedback.message_label` | Açıklama |
-| `feedback.message_hint` | Ne bekliyordunuz, ne oldu veya neyin geliştirilmesini istersiniz? |
-| `feedback.priority_label` | Önem seviyesi (isteğe bağlı) |
 | `feedback.priority.*` | Düşük · Orta · Yüksek |
 | `feedback.email_label` | E-posta (isteğe bağlı) |
 | `feedback.email_hint` | Yanıt almak isterseniz e-posta adresinizi bırakabilirsiniz. |
@@ -947,7 +1169,7 @@ yayındaki marka "ManiCepte" (karar 0045 §9). Metinler
 | `error.home_action` | Ana sayfaya dön |
 | `error.generic_title` | Bu sayfa şu an açılamadı. |
 | `error.global_title` | Arilla şu an açılamadı. |
-| `error.document_title` | Bir hata oluştu – Arilla |
+| `error.document_title` | Bir hata oluştu – ManiCepte |
 | `action.retry` | Tekrar dene |
 | `error.rate_limited` | Çok hızlı gidiyorsun. Biraz bekleyip tekrar dene. |
 | `error.upload_too_large` | Fotoğraf çok büyük. 4 MB'tan küçük bir dosya dener misin? |
@@ -986,3 +1208,128 @@ onboarding formu `0043_forms.sql`). Sabit arayüz metinleri
 | `survey.responded_title` | Bu formu zaten yanıtladın. |
 | `survey.error_required` | Bu soru zorunlu. |
 
+## Kütüphane (karar 0217)
+
+| Anahtar | Metin |
+| --- | --- |
+| `library.trigger` | Kütüphane |
+| `library.title` | Kütüphane |
+| `library.panel_label` | Kütüphane: aramalarında öne çıkan ürünler |
+| `library.close` | Kütüphaneyi kapat |
+| `library.all` | Tümü |
+| `library.categories_label` | Kategoriler |
+| `library.search_label` / `library.search_placeholder` | Kütüphanede ara |
+| `library.loading` | Yükleniyor |
+| `library.prev_page` | Önceki sayfa |
+| `library.next_page` | Sonraki sayfa |
+| `library.page_label` | Sayfa |
+| `library.remove` | Kütüphaneden kaldır |
+| `library.clear` | Tümünü temizle |
+| `library.empty` | Aramalarında öne çıkan ürünler burada birikir. |
+| `library.empty_filtered` | Bu filtreyle eşleşen ürün yok. |
+| `library.consent_off` | Kütüphane için kişiselleştirme iznini açman gerekir. |
+| `library.consent_link` | İzinleri aç |
+| `library.error` | Kütüphane şu an yüklenemedi. |
+| `library.retry` | Tekrar dene |
+
+## Canlı araştırma çizelgesi (karar 0266 önerisi, `CHAT_RESEARCH_TIMELINE=on`)
+Metinler `apps/web/app/sohbet/research-timeline-copy.ts` içindedir ve yalnız gerçekleşen olayı anlatır.
+| Aşama | Aktif | Tamam |
+|---|---|---|
+| understood | İsteğini anlıyorum | İsteğini anladım |
+| searching | Katalogda arıyorum | Katalogda aradım (sonuç olayı yoksa: Katalog araması başlatıldı) |
+| results | Sonuçları hazırlıyorum | N ürün listelendi / Eşleşen ürün listelenemedi |
+| clarify / actions | - | Sana bir soru sordum / Seçenekler hazır |
+| son | - | Tamamlandı · Eşleşen sonuç bulunamadı · Arama süresi doldu · Araştırma tamamlanamadı · Araştırma yarıda kesildi |
+Özet (daraltılmış): "Araştırma tamamlandı · N adım". "Bulundu/incelendi" denmez (aday ve değerlendirilen sayı olay akışında yok).
+
+## Sohbette sonuç özeti ve tablo (karar 0274)
+
+| Anahtar | Metin |
+|---|---|
+| `chat.result_summary` | {n} ürün |
+| `chat.table_region` | Tablo (kaydırılabilir bölgenin erişilebilir adı) |
+
+## Araştırma cevabı (karar 0277)
+Metinler `apps/web/app/sohbet/research-copy.ts` içindedir.
+
+| Anahtar | Metin |
+| --- | --- |
+| `research.purchase` | Satın alma seçenekleri |
+| `research.no_offer` | Bu modeller için şu anda doğrulanmış bir satış bağlantısı bulunmuyor. |
+| `research.over_budget` | Bu modeller için bulduğum satış seçenekleri bütçenin üzerinde. |
+| `research.sources` | Kaynaklar · {n} |
+| `research.supports` | Dayanak: {ürün: özellik} |
+
+## Araştırma gizlilik notu (karar 0279)
+
+- Gizlilik süzgeci araştırmayı durdurursa: "Bu isteği kişisel veri içerebileceği için ayrıntılı araştırmaya gönderemedim. Telefon, kimlik, IBAN ya da seri numarası gibi bilgileri çıkarıp yalnızca ürün adlarıyla yeniden yazarsan bakarım." İçerik tekrarlanmaz.
+
+## Sohbet ürün kartı doğrulama rozeti (karar 0282)
+
+| Anahtar | Metin |
+| --- | --- |
+| `chat.seller_verified` | Doğrulanmış veri kaynağı |
+| `chat.seller_verified_help` | Bu bilgi, doğrulanmış bir veri kaynağından geliyor. Ürün ya da satıcı kalitesi için güvence anlamına gelmez. |
+
+## Sohbet çubuğu, kütüphane sekmeleri, paylaşım kapsamı (karar 0284)
+
+| Anahtar | Metin |
+| --- | --- |
+| `chat.new_search` | Yeni arama |
+| `library.tabs_label` | Kütüphane bölümleri |
+| `library.tab_chats` | Sohbetler |
+| `library.tab_products` | Ürünler |
+| `library.chat_search` | Sohbetlerde ara |
+| `library.chat_empty` | Geçmiş sohbetlerin burada listelenir. |
+| `library.chat_empty_filtered` | Bu aramayla eşleşen sohbet yok. |
+| `share.scope` | Paylaşılan kapsam: bu sohbetteki {n} mesaj ve ürün sonuçları, yalnızca okunabilir. |
+| `share.scope_newer` | Bağlantı oluşturulduktan sonra {n} yeni mesaj eklendi; bunlar paylaşılmıyor. |
+| `share.extend` | Yeni mesajları da ekle |
+| `share.extended` | Yeni mesajlar bağlantıya eklendi. |
+
+## Kütüphane paneli: araştırma geçmişi (karar 0285)
+
+Kaynak: `apps/web/app/kutuphane/library-copy.ts`. Sekme, "Tümünü temizle" ve kapat/sil çarpıları yok
+(yukarıdaki `library.remove`, `library.clear`, `library.close`, `library.tabs_*` artık panelde kullanılmaz).
+
+| Anahtar | Metin |
+| --- | --- |
+| `library.categories` | Tümü, Moda, Elektronik, Mobilya, Parfüm, Ev ve Yaşam, Diğer |
+| `library.search_open` / `library.search_label` / `library.search_placeholder` | Araştırmalarda ara |
+| `library.empty` | Araştırmaların burada listelenir. |
+| `library.empty_filtered` | Bu süzgeçle eşleşen araştırma yok. |
+| `library.error` / `library.retry` | Kütüphane şu an yüklenemedi. / Tekrar dene |
+| Sayfa göstergesi | `1 / 3` (toplam her zaman bilinir) |
+
+## Sohbet açılamadığında (karar 0299)
+
+| Anahtar | Metin |
+|---|---|
+| `chat.unavailable_quota_hour` | Saatlik sohbet mesajı sınırına ulaştın. Mesajın duruyor, biraz sonra tekrar dene. |
+| `chat.unavailable_quota_day` | Bugünkü sohbet mesajı sınırına ulaştın. Mesajın duruyor, sınır yarın yenilenir. |
+| `chat.unavailable_quota_week` | Bu haftaki sohbet mesajı sınırına ulaştın. Sınır gelecek hafta yenilenir. |
+| `chat.unavailable_quota_month` | Bu ayki sohbet mesajı sınırına ulaştın. Sınır gelecek ay yenilenir. |
+| `chat.unavailable` | Yapay zekâ sohbeti şu anda kullanılamıyor. Mesajın duruyor. |
+| `chat.unavailable_session` | Oturumun sona ermiş görünüyor. Giriş yapıp tekrar dener misin? Mesajın duruyor. |
+| `chat.unavailable_error` | Sohbet açılamadı. Mesajın duruyor, tekrar dener misin? |
+| `chat.unavailable_retry` | Tekrar dene |
+| `chat.unavailable_classic` | Klasik aramayla ara |
+
+## Mobil sohbet paneli (karar 0300)
+
+| Anahtar | Metin |
+|---|---|
+| `panelGenericHeading` | Yanıtını seç |
+| `composerPlaceholderShort` | Bir ayrıntı ekle… |
+| `composerPlaceholderAnswer` | Veya cevabını yaz… |
+| `panelCollapse` / `panelExpand` | Seçenekleri küçült / Seçenekleri göster |
+| `copyLabel` / `copyDone` / `copyFailed` | Kopyala / Kopyalandı / Kopyalanamadı |
+
+## Koleksiyon detayı (`/trendler/<slug>`, editoryal tasarım)
+
+| Anahtar | Metin |
+| --- | --- |
+| `trend.detail.products_title` | Koleksiyondaki ürünler |
+| `trend.detail.continue_title` | Keşfetmeye devam et |
+| `trend.detail.continue_all` | Tüm koleksiyonlar |

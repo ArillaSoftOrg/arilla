@@ -263,7 +263,14 @@ WITH prev AS (
         affiliate_url    = EXCLUDED.affiliate_url,
         title_raw        = EXCLUDED.title_raw,
         brand_raw        = EXCLUDED.brand_raw,
-        category_raw     = EXCLUDED.category_raw,
+        -- Karar 0244: liste karti yalniz yaprak adi tasir; urun sayfasindan gelen tam yol
+        -- ("A > B > Yaprak") ayni yapragin (ya da bos degerin) gelmesiyle ezilmez.
+        category_raw     = CASE
+            WHEN position(' > ' IN offer.category_raw) > 0
+             AND (EXCLUDED.category_raw IS NULL
+                  OR right(offer.category_raw, length(EXCLUDED.category_raw) + 3)
+                     = ' > ' || EXCLUDED.category_raw)
+            THEN offer.category_raw ELSE EXCLUDED.category_raw END,
         image_url        = EXCLUDED.image_url,
         -- Kaynagin tasimadigi zenginlestirme anahtarlari korunur.
         attributes_raw   = offer.attributes_raw || EXCLUDED.attributes_raw,

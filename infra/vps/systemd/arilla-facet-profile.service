@@ -1,0 +1,12 @@
+[Unit]
+Description=Arilla kategori facet profili: netlestirme politikasi icin kategori ozeti (karar 0236 plani, migration 0129)
+Requires=docker.service
+After=docker.service
+OnFailure=arilla-alert@%n.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/arilla
+# Yalniz okuma + `category_facet_profile` yazimi; model/ucretli cagri yok. Koşu job_run'a yazilir.
+ExecStart=/usr/bin/docker compose --env-file /opt/arilla/compose.env -f /opt/arilla/compose.prod.yml --profile feeds run --rm -e JOB_RUN_TRIGGER=cron feeds python -m facet_profile build --confirm
+TimeoutStartSec=60min

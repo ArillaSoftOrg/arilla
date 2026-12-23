@@ -21,6 +21,7 @@ edilmeli.
 | Arama hakları ve bonus defteri | `ai_quota_day`, `bonus_account`, `bonus_ledger`, `ai_search_charge` | Sözleşmenin ifası (hak hesabı) | Hesap silinene kadar (0047) |
 | Davet kaydı | `referral` | Sözleşmenin ifası (davet ödülü) | Hesap silinene kadar; silme sonrası kimlik özeti tutulmaz (0047) |
 | Gezinme geçmişi | `product_view` | **Açık rıza** | Son 50 kayıt, hesap silinince silinir |
+| Kütüphane (aramalarda öne çıkan ürünler) | `library_item` | **Açık rıza** (`personalization`) | Yalnız kullanıcı-ürün ilişkisi, sorgu metni yok; en çok 60 satır, 180 gün, hesap/ürün silinince silinir (karar 0217) |
 | Kaydedilenler, alarmlar | `saved_item`, `alert` | Sözleşmenin ifası | Hesap silinene kadar |
 | Beden profili | `user_size_profile` | Açık rıza | Hesap silinene kadar |
 | Tıklama ve dönüşüm | `click`, `conversion` | Meşru menfaat + sözleşme | 5 yıl (mali mevzuat) |
@@ -142,7 +143,7 @@ Bu kurallar ilk görsel arama satırı yazılmadan önce uygulanmalıdır.
 
 **Sohbet eki (karar 0078, 0091).** Sohbete eklenen görsel (ilk mesajda ya da sohbet içinde, konuşma başına en fazla 5) yalnızca sahibine görünür, sohbetle aynı ömürde (en fazla 90 gün) tutulur ve Gemini'ye gönderilir; yalnızca `CHAT_IMAGE_ENABLED` ile, hukuk onayı ve açık rıza metni sonrası açılır. Model, görselin kısa bir ürün özetini üretir ve sohbet mesajıyla birlikte saklar; takip turlarında görselin kendisi yerine bu özet gider, görsel yalnızca özet yoksa ya da kullanıcı görsele atıf yapıyorsa yeniden gönderilir. Ana sayfadan yeni sekmeye geçişte görsel tarayıcıda yalnızca tek kullanımlık, en fazla 60 sn yaşayan geçici bir IndexedDB kaydında bulunur (sunucu teslim alınca ya da süre dolunca silinir); `localStorage`'a görsel yazılmaz. Açık rıza ve aydınlatma metni tamamlanmadan özellik production'da açılmaz.
 
-**Açık rıza mekanizması (karar 0101, kod hazır; hukuk onayı bekliyor).** Görsel, kullanıcı `user_consent` içinde `chat_image` rızasını vermeden sunucuda işlenmez; rıza fotoğraf eklenirken kısa, satır içi bir bilgilendirme şeridiyle istenir (karar 0105) (onay kutusu yok, önceden işaretli değil, kabul/ret eşit ağırlıkta), `/hesap/gizlilik` üzerinden geri çekilir. Kamuya açık `/gizlilik` ve `/kvkk-aydinlatma` hâlâ eski fotoğraf aramasını ("saklanmaz") anlatır ve sohbet ekiyle çelişir; bayrak açılmadan önce hukuk onaylı metinle güncellenmelidir. Gemini yurt dışı aktarım dayanağı ve sözleşme kanıtı doğrulanmamıştır (0095 C2).
+**Açık rıza mekanizması (karar 0101, kod hazır; hukuk onayı bekliyor).** Görsel, kullanıcı `user_consent` içinde `chat_image` rızasını vermeden sunucuda işlenmez; rıza fotoğraf eklenirken kısa bir bilgilendirme balonuyla istenir (karar 0105; biçim: fotoğrafa bağlı balon / alt panel, karar 0309) (onay kutusu yok, önceden işaretli değil, kabul/ret eşit ağırlıkta), `/hesap/gizlilik` üzerinden geri çekilir. Kamuya açık `/gizlilik` ve `/kvkk-aydinlatma` hâlâ eski fotoğraf aramasını ("saklanmaz") anlatır ve sohbet ekiyle çelişir; bayrak açılmadan önce hukuk onaylı metinle güncellenmelidir. Gemini yurt dışı aktarım dayanağı ve sözleşme kanıtı doğrulanmamıştır (0095 C2).
 
 ## İlgili kişi hakları
 
@@ -168,8 +169,8 @@ yapabilir.
 
 ## Yurt dışına aktarım — dikkat
 
-Altyapının tamamı yurt dışında: Vercel, Neon, obje deposu, model sağlayıcısı,
-e-posta sağlayıcısı. Bu, KVKK kapsamında **yurt dışına veri aktarımıdır** ve
+Altyapı yurt dışı sağlayıcılara dayanır: sunucu (Hostinger), obje deposu ve yedek (Cloudflare R2),
+önbellek/kuyruk (Upstash), model sağlayıcısı, e-posta sağlayıcısı (Resend). Bu, KVKK kapsamında **yurt dışına veri aktarımıdır** ve
 ayrı bir hukuki temel gerektirir.
 
 Yapılması gerekenler: her sağlayıcı için standart sözleşme hükümlerinin
@@ -192,8 +193,8 @@ denetlenebilir bir hukuki çerçeveye taşır.
 ### Sorgu yorumlama (Google Gemini) — hukuken onaylı; üretimde anahtar eklenince etkin
 
 Karar 0059. Hukuki onay alınmıştır; teknik etkinleştirme `GEMINI_API_KEY`'in
-üretime (Vercel) bilinçli olarak eklenmesiyle olur. Anahtar eklenene kadar
-Google'a hiçbir arama metni gönderilmez. Toplu iş günde bir kez (Vercel cron,
+üretime bilinçli olarak eklenmesiyle olur. Anahtar eklenene kadar
+Google'a hiçbir arama metni gönderilmez. Toplu iş günde bir kez (sunucu cron'u,
 00:30 UTC) çalışır; koşu başına ve gün başına tavanlar `docs/ops.md`'de. Sıra: `docs/ops.md`
 "Etkinleştirme sırası".
 
@@ -396,6 +397,18 @@ okunur, her görüntüleme denetime yazılır. `/gizlilik` 2.4 ve
 gönderimlerin saklama süresi geri bildirimdeki açık kalemle aynıdır: henüz
 tanımlı değil.
 
+**Form e-posta bildirimleri (0222):** yönetimdeki `/yonetim/eposta` anahtarları
+açıkken iletişim ve geri bildirim kaydı için iki e-posta gidebilir; ikisi de
+varsayılan olarak kapalıdır. *Ekibe bildirim* `ADMIN_NOTIFY_EMAIL` adresine
+yalnızca kategori, başlık ve gelen kutusu bağlantısını taşır: gönderenin
+e-postası ve mesaj metni e-postaya konmaz (o veri yalnızca `messages.read` ve
+denetim kaydıyla görünür). *Ziyaretçiye onay* formda bırakılan adrese sabit
+metinle gider; kullanıcının yazdığı metin yankılanmaz. Her ikisi de mevcut
+SMTP sağlayıcısı üzerinden gittiği için bu sağlayıcıya aktarım, e-posta
+sağlayıcısı için yazılan yurt dışı aktarım notu kapsamındadır. Aydınlatma
+metninin bu bildirimi anlatan hali hukukçu onayı ister; anahtarlar o onaya
+kadar kapalı bırakılır.
+
 **Anket / form notu (0058):** `/anket/<slug>` formları seçenek ve metin
 cevabı toplar. Girişli yanıt `user_id` ile hesaba bağlanır (hesap silinince
 `ON DELETE CASCADE`); anonim yanıtta kimlik ve IP yoktur (oran sınırı IP'nin
@@ -442,6 +455,25 @@ saklama süresi henüz tanımlı değil (hukukçu onayıyla belirlenecek).
   onayı (varsayılan kapalı, paylaşılacak mesajlar gösterilir), yalnızca seçilen kapsam, ayrı
   capability, her erişim denetimde, aydınlatma metni ve hukuki inceleme.
 
+## Sohbet paylaşım bağlantısı (karar 0256)
+
+- **Kullanıcının kendi eylemidir:** sohbet yalnızca sahibi "Paylaş" dediğinde bir bağlantıya
+  çevrilir; varsayılan hiçbir sohbet paylaşılmaz. Arayüz, bağlantıyı bilen herkesin sohbeti
+  görebileceğini söyler ve aynı kartta "Paylaşımı kapat" sunar.
+- **Ne paylaşılır:** kullanıcı mesajları (serbest metin kişisel veri içerebilir — arayüz uyarır),
+  asistan metni, anlaşılan arama ölçütleri ve güncel katalog ürünleri. **Paylaşılmaz:** sohbete
+  eklenen görsel ve görsel özeti, oy/yorum, link mesajı yükü, açık netleştirme sorusu, hesap kimliği.
+- **Kapsam kesme noktası (karar 0284, migration 0141):** bağlantı yalnızca oluşturulduğu andaki
+  mesajları gösterir (`conversation_share.up_to_seq`). Sahibin sonradan yazdığı mesajlar, sahibin
+  "Yeni mesajları da ekle" eylemi olmadan görünmez; kart paylaşılan kapsamı ve paylaşılmayan yeni
+  mesaj sayısını söyler.
+- **Ömür:** bağlantı iptal edilince ya da sohbet 90 gün sonunda silinince/hesap silinince gider
+  (`ON DELETE CASCADE`). Anahtar yalnız sahibi için sunucuda okunur.
+- **Erişim:** tahmin edilemez 128 bit anahtar; arama motorlarına kapalı (`noindex`, `robots.txt`),
+  analitiğe gitmez. Kullanıcı başına 24 saatte 20 yeni bağlantı.
+- **Etkinleştirme öncesi (açık):** `/gizlilik` ve `/kvkk-aydinlatma` metninde paylaşım cümlesi,
+  hukuk onayı. Bayrak `CHAT_SHARE_ENABLED` onaydan önce üretimde açılmaz.
+
 ## Veri zekâsı — toplulaştırılmış veri setleri (karar 0103)
 
 - **Kaynak:** yalnızca rızalı `user_activity_event` (`product_viewed`,
@@ -456,3 +488,40 @@ saklama süresi henüz tanımlı değil (hukukçu onayıyla belirlenecek).
   (VERBİS dahil) ve müşteri sözleşmesi.
 - Teknik kontroller riski azaltır; **anonimlik garantisi değildir**.
 - `click`, ham sohbet, görsel ve ürün linki ticari çıktıya girmez.
+
+## Sohbet içi araştırma (karar 0273) — hukuk onayı BEKLİYOR
+
+Kamuya açık metin `apps/web/app/research-disclosure.tsx` içindedir ve yalnız
+`RESEARCH_LEGAL_APPROVED=true` iken gizlilik ve aydınlatma sayfalarında görünür.
+
+**Onaydan önce hukukçunun yanıtlaması gerekenler**
+
+1. Perplexity ve Linkup'a yurt dışı aktarımın KVKK m.9 dayanağı (standart sözleşme ve Kurum
+   bildirimi gerekip gerekmediği). Google için mevcut sözleşme bu sağlayıcıları kapsamaz.
+2. Araştırma amaçlı Gemini çağrısının mevcut Google aktarım sözleşmesinin kapsamında olup olmadığı.
+3. İşleme hukuki sebebi (sözleşmenin ifası mı, açık rıza mı).
+4. Sağlayıcıların saklama ve kullanım koşulları; kısa alıntı saklamanın sağlayıcı şartlarına uygunluğu.
+5. Metnin kendisi ve gizlilik politikasının güncelleme tarihi.
+
+**Teknik güvenceler:** soru kişisel veri süzgecinden geçmezse araştırma başlamaz; süzgece takılan
+eski kullanıcı mesajı araştırma kararına (Director hamlesi) girmez; arama sağlayıcısına yalnız süzgeçten geçen sorgular
+gider; ad, e-posta, kimlik, IP ve görsel dosyası sağlayıcıya gitmez; sayfa metni saklanmaz; kayıtlar
+sohbetle birlikte silinir.
+
+**Veri akışı (karar 0275):** Gemini'ye son 14 mesaj, bilinen koşullar, gösterilen ürün adları, önceki
+araştırma özeti ve varsa görsel özeti gider. Perplexity/Linkup'a yalnız üretilen sorgular gider.
+
+**Sağlayıcı koşulları (resmî sayfalardan, 2026-12-11)**
+
+| | Perplexity | Linkup |
+|---|---|---|
+| Eğitimde kullanım | yok (API koşulları 2.3.3) | izin veriyor (kullanım koşulları 6.5) |
+| Saklama süresi | yazmıyor | yazmıyor |
+| Sıfır saklama (ZDR) | varsayılan değil, yazılı anlaşma ister | varsayılan değil, talep edilir |
+| Veri işleme eki | API koşullarına atıfla dahil (6.1) | talep üzerine; imzalanmadı |
+
+Linkup kaynak metnini yalnız metin ve veri madenciliği için ve gerektiği kadar saklamaya izin verir
+(4.1); kısa alıntı saklamanın buna uygunluğu hukukçuya sorulmalıdır.
+
+**Durum:** proje sahibi yalnız kendi hesabında kontrollü testi onayladı. Bu bir hukuk görüşü değildir;
+yukarıdaki 1–5 yanıtlanmadan özellik başka kullanıcıya açılmaz.

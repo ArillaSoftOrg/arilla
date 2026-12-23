@@ -411,6 +411,22 @@ baslamaz; WAL geri basinci `catalog_build` ile ayni (`--wal-target-mb` vb., kara
 WAL nedeniyle durdu, ayni komutla surer). `sample --n 200` YALNIZCA OKUR: etiketleme icin TSV. `lexicon --apply` siniflandirma bittikten SONRA
 (kategori yuzeyi aramada kati filtredir).
 
+## Negatif eslesme kural seti (karar 0225)
+
+`python -m search_rules` (model ve ucretli cagri yok):
+
+- `status`: etkin surum, `product_search_role` rol sayilari, aday durumlari (yalniz okur).
+- `mine [--type vacuum] [--apply]`: tur basina aksesuar sozu ONERISI (tur adindan/on isaretten hemen
+  sonraki obek; uyumluluk isareti orani ve ust ceyrek fiyata gore fiyat orani). `--apply` yalniz
+  `search_rule_candidate`e yazar; karara baglanmis aday degismez. Kabul `/yonetim/sozluk/kurallar`da.
+- `roles --confirm [--batch 2000] [--max-batches N] [--after-id N]`: etkin (yayinlanmis) kural
+  setinin HAZIR desenleriyle (`search_rule_set.compiled.product_role`, TypeScript yayininda uretilir)
+  `product_search_role`u doldurur. Yalniz rol > 0 yazilir, degismeyen satir yazilmaz, ana urune
+  donen urunun satiri silinir; tek kosu (danisma kilidi), WAL geri basinci (0134), SIGTERM partiyi bitirir.
+
+Basligin asil adi TypeScript ile ayni olmalidir: `docs/eval-data/rule-head-parity.json` iki dilde test
+edilir (`tests/test_search_rules.py`, `packages/core/src/search/rules/parity-fixture.test.ts`).
+
 ## Benzerlik ve fiyat istatistikleri (B5)
 
 ```bash

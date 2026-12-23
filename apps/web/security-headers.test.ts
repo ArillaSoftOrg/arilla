@@ -64,25 +64,17 @@ describe("güvenlik başlıkları", () => {
     expect(csp).not.toContain("upgrade-insecure-requests");
   });
 
-  it("HSTS yalnızca Vercel üretim derlemesinde", () => {
-    expect(securityHeaderOptionsFromEnv({ NODE_ENV: "production", VERCEL: "1" })).toEqual({
-      ...PROD,
-      ga4: false,
-      umamiOrigin: null,
-    });
-    expect(securityHeaderOptionsFromEnv({ NODE_ENV: "production" }).production).toBe(false);
-    expect(securityHeaderOptionsFromEnv({ NODE_ENV: "development" }).development).toBe(true);
-  });
-
-  // Karar 0109: kendi sunucumuzda `VERCEL` yoktur; HSTS DEPLOY_ENV=production ile gelir.
-  it("HSTS kendi sunucumuzda DEPLOY_ENV=production ile gelir, stagingde gelmez", () => {
+  // Karar 0109: HSTS DEPLOY_ENV=production ile gelir.
+  it("HSTS DEPLOY_ENV=production ile gelir, stagingde gelmez", () => {
     expect(
       securityHeaderOptionsFromEnv({ NODE_ENV: "production", DEPLOY_ENV: "production" }),
-    ).toEqual({ ...PROD, ga4: false, umamiOrigin: null });
+    ).toEqual({ ...PROD, ga4: false, gtm: false, clarity: false, umamiOrigin: null });
     expect(
       securityHeaderOptionsFromEnv({ NODE_ENV: "production", DEPLOY_ENV: "staging" }).production,
     ).toBe(false);
     expect(securityHeaderOptionsFromEnv({ DEPLOY_ENV: "production" }).production).toBe(false);
+    expect(securityHeaderOptionsFromEnv({ NODE_ENV: "production" }).production).toBe(false);
+    expect(securityHeaderOptionsFromEnv({ NODE_ENV: "development" }).development).toBe(true);
   });
 
   it("yönetim yolları genel başlıkları ve noindex'i alır", () => {
@@ -112,7 +104,7 @@ describe("güvenlik başlıkları", () => {
     for (const value of [undefined, "", "UA-12345-1", "G-<script>", "g-abc"]) {
       const options = securityHeaderOptionsFromEnv({
         NODE_ENV: "production",
-        VERCEL: "1",
+        DEPLOY_ENV: "production",
         GA4_MEASUREMENT_ID: value,
       });
       expect(options.ga4).toBe(false);
@@ -125,7 +117,7 @@ describe("güvenlik başlıkları", () => {
   it("GA4 etkinken yalnızca Google ölçüm kökenleri eklenir", () => {
     const options = securityHeaderOptionsFromEnv({
       NODE_ENV: "production",
-      VERCEL: "1",
+      DEPLOY_ENV: "production",
       GA4_MEASUREMENT_ID: "G-ABC123DEF4",
     });
     expect(options.ga4).toBe(true);
@@ -170,7 +162,7 @@ describe("güvenlik başlıkları", () => {
   const UMAMI_SITE = "123e4567-e89b-42d3-a456-426614174000";
   const UMAMI_ENV = {
     NODE_ENV: "production",
-    VERCEL: "1",
+    DEPLOY_ENV: "production",
     UMAMI_BASE_URL: "https://analytics.manicepte.com",
     UMAMI_WEBSITE_ID: UMAMI_SITE,
   };
@@ -230,7 +222,44 @@ describe("katalog toplama CSP'si (karar 0117)", () => {
       "connect-src 'self' https://www.hepsiburada.com",
     );
     expect(csp("/yonetim/katalog/toplama")).not.toContain("googletagmanager");
+    // Karar 0230: Trendyol yolu ayni sayfayi gosterir; HB toplayicisi orada da calisir.
+    expect(csp("/yonetim/katalog/toplama/trendyol")).toContain(
+      "connect-src 'self' https://www.hepsiburada.com",
+    );
     expect(csp("/:path*")).not.toContain("hepsiburada");
     expect(csp("/yonetim/:path*")).not.toContain("hepsiburada");
+  });
+
+  // Karar 0219: GTM/Clarity kökenleri yalnızca kimlik tanımlıyken; yönetimde yok.
+  it("GTM ve Clarity kökenleri yalnızca açıkken CSP'ye girer, yönetimde girmez", () => {
+    const off = contentSecurityPolicy(PROD);
+    expect(off).not.toContain("googletagmanager.com");
+    expect(off).not.toContain("clarity.ms");
+    const on = contentSecurityPolicy({ ...PROD, gtm: true, clarity: true });
+    expect(on).toContain("script-src 'self' 'unsafe-inline' https://www.googletagmanager.com");
+    expect(on).toContain("https://www.clarity.ms");
+    // Asıl clarity.js scripts.clarity.ms kökeninden yüklenir; yoksa kayıt CSP ile engellenir.
+    expect(on).toMatch(/script-src [^;]*https:\/\/scripts\.clarity\.ms/);
+    expect(on).toContain("frame-src 'self' https://www.googletagmanager.com");
+    const routes = securityHeaderRoutes({ ...PROD, gtm: true, clarity: true });
+    const admin = routes.find((r) => r.source === "/yonetim");
+    expect(header(admin?.headers ?? [], "Content-Security-Policy")).not.toContain(
+      "googletagmanager.com",
+    );
+  });
+});
+
+describe("ana sayfada sohbet/arama turu dizinlenmez (karar 0204)", () => {
+  it("/?s= ve /?q= icin X-Robots-Tag noindex; parametresiz / bu basligi almaz", () => {
+    const routes = securityHeaderRoutes(PROD);
+    const keyed = routes.filter(
+      (r) => r.source === "/" && "has" in r && (r as { has?: unknown[] }).has !== undefined,
+    );
+    const keys = keyed.map((r) => (r as { has: { key: string }[] }).has[0]?.key).sort();
+    expect(keys).toEqual(["q", "s"]);
+    for (const route of keyed) {
+      expect(route.headers).toContainEqual({ key: "X-Robots-Tag", value: "noindex, nofollow" });
+    }
+    expect(routes.filter((r) => r.source === "/" && !("has" in r))).toHaveLength(0);
   });
 });

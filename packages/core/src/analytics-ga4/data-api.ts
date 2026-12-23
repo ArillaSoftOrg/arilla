@@ -53,8 +53,8 @@ export interface Ga4Transport {
   now: () => number;
   timeoutMs?: number;
   /**
-   * Federe kip: istek anında çalışma ortamının OIDC belirtecini verir (ör.
-   * Vercel). Yoksa ya da boş dönerse `identity_unavailable`. Belirteç
+   * Federe kip: istek anında çalışma ortamının OIDC belirtecini verir (bu ortamda
+   * sağlayıcı yok). Yoksa ya da boş dönerse `identity_unavailable`. Belirteç
    * saklanmaz; her yenilemede yeniden istenir.
    */
   subjectToken?: () => Promise<string | null | undefined>;

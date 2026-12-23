@@ -290,7 +290,7 @@ class CatalogAutoFreshnessTest(unittest.TestCase):
     def test_low_disk_warns_early(self):
         c = self.check(ca_state(5), free_gib=55)
         self.assertEqual(c.level, hc.WARN)
-        self.assertIn("55 GiB < 70 GiB", c.message)
+        self.assertIn(f"55 GiB < {hc.CATALOG_AUTO_START_FREE_GIB} GiB", c.message)
         self.assertIn("DUSURULMEZ", c.message)
 
     def test_boundary_exactly_threshold_is_ok(self):
@@ -569,6 +569,16 @@ class FeedsClassifyTest(unittest.TestCase):
         level, msg = self.lvl([frow(CUR, fresh=0, problems="feed_14:too_few_records; feed_7:behind")])
         self.assertEqual(level, hc.CRIT)
         self.assertIn("taze teklif %0", msg)
+
+    def test_quarantine_hint_only_for_size_gate(self):
+        # 14-25 Kas 2026: karantina 12 gun CRIT verdi ama ne yapilacagini soylemedi.
+        level, msg = self.lvl([frow(CUR, fresh=0, problems="feed_14:too_few_records; feed_7:behind")])
+        self.assertEqual(level, hc.CRIT)
+        self.assertIn("approve-drop --level", msg)
+        info_level, info_msg = self.lvl([frow(CUR, problems="feed_7:too_few_records")])
+        self.assertEqual(info_level, hc.INFO)
+        self.assertIn("karantina", info_msg)
+        self.assertNotIn("karantina", self.lvl([frow(CUR)])[1])
 
     def test_ratio_threshold(self):
         self.assertEqual(self.lvl([frow(CUR, active=100, fresh=25)])[0], hc.INFO)

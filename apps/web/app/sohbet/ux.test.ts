@@ -65,7 +65,7 @@ describe("ResultTabs", () => {
     expect(out).toContain("75 sonuç");
     expect(out).not.toContain("Bulduklarım");
     expect(out.match(/aria-current="true"/g)).toHaveLength(1);
-    expect(out).toMatch(/aria-current="true"[^>]*>[^<]*En iyi fırsatlar/);
+    expect(out).toMatch(/aria-current="true"[^>]*>[^<]*En İyi Fırsatlar/);
     expect(out).toContain('href="/sohbet/c-1?sirala=firsat"');
     expect(out).toContain('href="/sohbet/c-1?sirala=secilen"');
   });

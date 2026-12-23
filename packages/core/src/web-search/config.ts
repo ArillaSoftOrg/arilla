@@ -50,7 +50,6 @@ export const WEB_SEARCH_MAX_CANDIDATES = 12;
 
 export function isProductionEnv(env: Env): boolean {
   if (isProductionDeploy(env)) return true;
-  if (env.VERCEL_ENV) return false;
   return env.NODE_ENV === "production";
 }
 

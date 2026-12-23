@@ -15,6 +15,8 @@
  * Gorunen her secenek ve etiket taksonomiden gelir; burada secenek uretilmez.
  * Durum URL'deki adim listesinde tasinir, depolama gerekmez (CLAUDE.md).
  */
+
+import { sizeChipLabel } from "../chat/intent.ts";
 import {
   appendInput,
   applyInput,
@@ -36,7 +38,62 @@ import {
   type SearchState,
   type TurnOutcome,
 } from "../clarification/index.ts";
+import {
+  decideClarification,
+  type FacetProfileView,
+  type PolicyDecision,
+} from "../clarification/policy.ts";
+import { textSignals } from "../clarification/signals.ts";
 import type { QueryObject } from "../search/types.ts";
+
+/**
+ * Plan F2 (C-2): misafir akisinda ILK sorunun sorulup sorulmayacagina sohbetle AYNI politika karar
+ * verir (`decideClarification`); secenekler yine taksonomiden gelir. Yalniz `CHAT_CLARIFY_POLICY=on`.
+ * Model ve veritabani yok (saf): sinyaller metinden, profil yok.
+ */
+export function guestClarifyPolicyOn(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): boolean {
+  return env.CHAT_CLARIFY_POLICY?.trim() === "on";
+}
+
+const GUEST_BUDGET = /\d+\s*(bin\s*)?(tl|₺)/i;
+
+/** Plan F2 (C-2): misafir kararina eklenen kategori profili (yoksa yalniz metin sinyalleri). */
+export interface GuestPolicyOptions {
+  profile?: FacetProfileView | null;
+}
+
+export function guestClarifyDecision(
+  query: string,
+  optionCount: number,
+  profile: FacetProfileView | null = null,
+): PolicyDecision {
+  const t = textSignals(query);
+  const n = Math.max(2, optionCount);
+  return decideClarification({
+    signals: {
+      exactProduct: t.modelCode,
+      brand: false,
+      budget: GUEST_BUDGET.test(query),
+      attributeCount: t.measure ? 1 : 0,
+      purpose: t.purpose,
+      urgency: t.urgency,
+      wordCount: t.wordCount,
+    },
+    session: { askedCount: 0, skippedThisTopic: false },
+    // Profil varsa kucuk kategori ve butce/oznitelik sorulari da karara girer (sohbetle ayni).
+    profile,
+    modelQuestions: [
+      {
+        facet: "registry",
+        source: "facet",
+        shares: Array.from({ length: n }, () => 1 / n),
+        relevance: 0.75,
+      },
+    ],
+  });
+}
 
 export interface ConversationRequest {
   /** Konusmayi baslatan sorgu (`?q=`). */
@@ -260,7 +317,11 @@ function understoodChips(
       chips.push({ key: `brand:${brand}`, label: capitalizeTr(surface), removeSteps: null });
   }
   if (state.lexical.size_norm !== undefined) {
-    chips.push({ key: "size", label: `Beden ${state.lexical.size_norm}`, removeSteps: null });
+    chips.push({
+      key: "size",
+      label: sizeChipLabel(state.lexical.size_norm.replace(/-/g, " ")),
+      removeSteps: null,
+    });
   }
 
   return { constraints: chips, context: contextChips };
@@ -292,6 +353,7 @@ export function planConversation(
   context: ExtractContext,
   compileOptions: CompileOptions = {},
   replayOptions: ReplayOptions = {},
+  policy: GuestPolicyOptions = {},
 ): ConversationPlan {
   const query = request.query.trim();
   if (!query) return { mode: "conventional", query, reason: "empty", reply: null };
@@ -342,8 +404,15 @@ export function planConversation(
   // Yanit yeni bir konusma baslattiysa URL o metinden, adimsiz devam eder.
   const restartedByReply = replyApplied && decision.state.rawQuery !== query;
   const steps = restartedByReply ? [] : inputs.map(encodeInput);
+  // Plan F2 (C-2): ilk turda soru, politika "belirgin" diyorsa sorulmaz (sonuclar dogrudan).
+  const suppressed =
+    decision.action === "clarify" &&
+    inputs.length === 0 &&
+    !replyApplied &&
+    guestClarifyPolicyOn() &&
+    !guestClarifyDecision(query, decision.question.options.length, policy.profile ?? null).ask;
   const question: QuestionView | null =
-    decision.action === "clarify"
+    decision.action === "clarify" && !suppressed
       ? {
           id: decision.question.id,
           text: decision.question.text,
@@ -370,7 +439,7 @@ export function planConversation(
 
   return {
     mode: "conversation",
-    action: decision.action,
+    action: suppressed ? "search" : decision.action,
     domainId: decision.state.domainId,
     queryObject: compileQuery(decision.state, context.registry, compileOptions),
     steps,

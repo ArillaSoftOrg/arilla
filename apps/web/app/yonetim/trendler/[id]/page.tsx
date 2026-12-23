@@ -1,4 +1,13 @@
-import { allowedTrendTransitions, getTrendEditor } from "@arilla/core";
+import {
+  allowedTrendTransitions,
+  getTrendClassification,
+  getTrendEditor,
+  isTrendCoverUploadEnabled,
+  isTrendSchedulePolicyEnabled,
+  listTrendTerms,
+  trendPhase,
+  trendScheduleWarnings,
+} from "@arilla/core";
 import { getDatabase } from "@arilla/db";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -8,13 +17,15 @@ import { KeyValues, Notice, PageHeader, Panel, StatusBadge } from "../../admin-u
 import {
   formatDateOrDash,
   positiveInt,
-  trendCategoryLabel,
   trendCurationLabel,
   trendStatusLabel,
   trendTypeLabel,
 } from "../../format.ts";
 import { toCardView } from "../card-view.ts";
+import { SaveNoticeBoundary } from "../save-notice.tsx";
+import { formatWindow, PHASE_TONE, phaseLabel, WARNING_TEXT } from "../schedule-ui.ts";
 import { TrendActionsClient } from "../trend-actions-client.tsx";
+import { TrendCoverClient } from "../trend-cover-client.tsx";
 import { TrendCurationClient } from "../trend-curation-client.tsx";
 import { TrendFormClient } from "../trend-form-client.tsx";
 import { TrendProductsClient } from "../trend-products-client.tsx";
@@ -29,6 +40,22 @@ export default async function TrendDetailPage({ params }: { params: Promise<{ id
   if (!id) notFound();
   const editor = await getTrendEditor(getDatabase(), actor, id);
   if (!editor) notFound();
+  const [terms, classification] = await Promise.all([
+    listTrendTerms(getDatabase(), actor),
+    getTrendClassification(getDatabase(), actor, id),
+  ]);
+  if (!classification) notFound();
+  const labelOf = (termId: number) => terms.find((t) => t.id === termId)?.label ?? String(termId);
+  const policyEnabled = isTrendSchedulePolicyEnabled();
+  const phase = trendPhase(editor.details, new Date());
+  const scheduleWarnings = trendScheduleWarnings({
+    status: editor.status,
+    featured: editor.featured,
+    trendType: editor.details.trendType,
+    activeFrom: editor.details.activeFrom,
+    activeUntil: editor.details.activeUntil,
+    phase,
+  });
   const manual = editor.curation === "manual";
   const editable = manual && editor.status !== "archived";
   const products = editor.products.map(toCardView);
@@ -38,7 +65,7 @@ export default async function TrendDetailPage({ params }: { params: Promise<{ id
     <div className={styles.page}>
       <PageHeader
         title={editor.details.title}
-        description={`/trendler/${editor.slug} · ${trendCategoryLabel(editor.details.category)} · ${trendTypeLabel(editor.details.trendType)}`}
+        description={`/trendler/${editor.slug} · ${trendTypeLabel(editor.details.trendType)}`}
         actions={
           <span className={styles.row}>
             <Link href="/yonetim/trendler">Trendlere dön</Link>
@@ -58,6 +85,12 @@ export default async function TrendDetailPage({ params }: { params: Promise<{ id
         }
       />
 
+      {scheduleWarnings.length > 0 ? (
+        <Notice title="Takvim uyarıları">
+          {scheduleWarnings.map((code) => WARNING_TEXT[code]).join(" ")}
+        </Notice>
+      ) : null}
+
       <Panel id="hazirlik" title="Hazırlık">
         <KeyValues
           items={[
@@ -68,7 +101,40 @@ export default async function TrendDetailPage({ params }: { params: Promise<{ id
               </StatusBadge>,
             ],
             ["Tür", trendCurationLabel(editor.curation)],
+            [
+              "Ana kategori",
+              classification.primaryTermId ? labelOf(classification.primaryTermId) : "Yok",
+            ],
+            [
+              "İkincil kategoriler",
+              classification.secondaryTermIds.map(labelOf).join(", ") || "Yok",
+            ],
+            ["Temalar", classification.themeTermIds.map(labelOf).join(", ") || "Yok"],
+            [
+              "Sınıflandırma kaynağı",
+              classification.owned
+                ? "Editör (elle yönetiliyor)"
+                : "Migration / eski yazma (henüz editör devralmadı)",
+            ],
             ["Öne çıkan", editor.featured ? "Evet" : "Hayır"],
+            [
+              "Takvim fazı",
+              <span key="p" className={styles.list}>
+                <StatusBadge tone={PHASE_TONE[phase]}>
+                  {phaseLabel(phase, editor.details.trendType)}
+                </StatusBadge>
+                {phase !== "permanent" ? (
+                  <span className={styles.meta}>
+                    {formatWindow(editor.details.activeFrom, editor.details.activeUntil)}
+                  </span>
+                ) : null}
+                <span className={styles.meta}>
+                  {policyEnabled
+                    ? "Takvim politikası açık: faz public listeleri belirler."
+                    : "Takvim politikası kapalı: faz henüz public görünürlüğü etkilemez."}
+                </span>
+              </span>,
+            ],
             [
               "Gösterilebilir ürün",
               `${editor.showableProducts} / ${editor.products.length} (en az ${editor.minProducts})`,
@@ -123,18 +189,52 @@ export default async function TrendDetailPage({ params }: { params: Promise<{ id
         />
       </Panel>
 
+      <Panel
+        id="kapak"
+        title="Kapak görseli"
+        description="Özel kapak varsa kartlarda o gösterilir; yoksa koleksiyonun ürünlerinden otomatik kolaj. Odak noktası, farklı kart oranlarında görselin hangi bölgesinin korunacağını belirler."
+      >
+        <SaveNoticeBoundary>
+          <TrendCoverClient
+            key={JSON.stringify(editor.cover)}
+            trendId={editor.id}
+            cover={editor.cover}
+            uploadEnabled={isTrendCoverUploadEnabled()}
+          />
+        </SaveNoticeBoundary>
+      </Panel>
+
       <Panel id="ayrintilar" title="Ayrıntılar">
-        <TrendFormClient
-          key={JSON.stringify(editor.details)}
-          mode="edit"
-          trendId={editor.id}
-          slug={editor.slug}
-          initial={{
-            ...editor.details,
-            activeFrom: editor.details.activeFrom?.toISOString() ?? null,
-            activeUntil: editor.details.activeUntil?.toISOString() ?? null,
-          }}
-        />
+        <SaveNoticeBoundary>
+          <TrendFormClient
+            key={JSON.stringify([editor.details, classification])}
+            terms={terms.map((t) => ({
+              id: t.id,
+              kind: t.kind,
+              slug: t.slug,
+              label: t.label,
+              isVisible: t.isVisible,
+            }))}
+            initialClassification={{
+              primaryTermId: classification.primaryTermId,
+              secondaryTermIds: classification.secondaryTermIds,
+              themeTermIds: classification.themeTermIds,
+            }}
+            mode="edit"
+            schedule={{
+              policyEnabled: isTrendSchedulePolicyEnabled(),
+              status: editor.status,
+              featured: editor.featured,
+            }}
+            trendId={editor.id}
+            slug={editor.slug}
+            initial={{
+              ...editor.details,
+              activeFrom: editor.details.activeFrom?.toISOString() ?? null,
+              activeUntil: editor.details.activeUntil?.toISOString() ?? null,
+            }}
+          />
+        </SaveNoticeBoundary>
       </Panel>
 
       <Notice title="Kapsam">

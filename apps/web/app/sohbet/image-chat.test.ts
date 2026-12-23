@@ -93,7 +93,7 @@ beforeEach(() => {
 describe("startChatBootstrapAction: görsel normal mesajın ekidir (karar 0091)", () => {
   it("görsel + metin TEK createConversation çağrısı; ilk tur after() ile bir kez planlanır", async () => {
     const result = await startChatBootstrapAction(form({ text: "  Bunun siyahını bul " }));
-    expect(result).toEqual({ status: "created", href: `/sohbet/${ID}` });
+    expect(result).toEqual({ status: "created", href: `/?s=${ID}` });
     expect(mocks.createConversation).toHaveBeenCalledTimes(1);
     expect(mocks.createConversation).toHaveBeenCalledWith(
       { db: true },
@@ -231,6 +231,16 @@ describe("sendMessageAction: sohbet içinden görsel aynı konuşmaya eklenir", 
     const call = mocks.submitUserMessage.mock.calls[0]?.[1] as Record<string, unknown>;
     expect(call).not.toHaveProperty("attachment");
     expect(mocks.prepareChatImage).not.toHaveBeenCalled();
+  });
+
+  it("karar 0211: geçerli sekme mesajla birlikte kaydedilir, bozuk ya da eksik sekme hiç eklenmez", async () => {
+    await sendMessageAction(ID, TEXT, KEY, undefined, "firsat");
+    expect(mocks.submitUserMessage.mock.calls[0]?.[1]).toMatchObject({ viewTab: "firsat" });
+    for (const bad of [null, undefined, "", "SIRALA", 5, "balanced"]) {
+      mocks.submitUserMessage.mockClear();
+      await sendMessageAction(ID, TEXT, KEY, undefined, bad);
+      expect(mocks.submitUserMessage.mock.calls[0]?.[1]).not.toHaveProperty("viewTab");
+    }
   });
 
   it("CHAT_IMAGE_ENABLED kapalıysa görsel işlenmez ve mesaj yazılmaz", async () => {

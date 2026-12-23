@@ -139,9 +139,12 @@ describe("/trendler", () => {
     expect(html).not.toContain(`${PREFIX}-draft`);
     // Sayfa baslik hiyerarsisi: tek h1, kesit anchor gezinmesi, liste semantigi.
     expect(html?.match(/<h1[ >]/g)).toHaveLength(1);
-    expect(html).toContain('href="#trend-all"');
+    // Karar 0316: konu sekmeleri (WAI-ARIA) ve tum koleksiyonlar bolumu; kartlarda fiyat yok.
+    expect(html).toContain('role="tablist"');
+    expect(html).toContain('id="trend-all"');
     expect(html).toContain('role="list"');
     expect(html).toContain("<details");
+    expect(html).not.toMatch(/başlayan/);
   });
 
   it("urun kapaliyken (oturumsuz) erisim kapisina takilir", async () => {
@@ -168,7 +171,11 @@ describe("/trendler/[slug]", () => {
     expect(hrefs).toEqual([5, 4, 3, 2, 1, 0].map((n) => `/urun/${PREFIX}-p${n}`));
     expect(html?.match(/<h1[ >]/g)).toHaveLength(1);
     expect(html).not.toContain("<article");
-    expect(html).not.toContain("<h2");
+    // Makale govdesi yok: tek izinli h2'ler editoryal duzenin iki bolum basligidir (urunler, devam et).
+    const h2s = [...(html ?? "").matchAll(/<h2[^>]*>(.*?)<\/h2>/g)].map((m) => m[1]);
+    expect(h2s).toContain("Koleksiyondaki ürünler");
+    for (const text of h2s)
+      expect(["Koleksiyondaki ürünler", "Keşfetmeye devam et"]).toContain(text);
     expect(html).toContain("6 ürün");
   });
 
@@ -188,7 +195,7 @@ describe("/trendler/[slug]", () => {
   it("metadata: baslik, kisa aciklama, canonical; Article/BlogPosting yapisal verisi yok", async () => {
     const { generateMetadata } = await import("./[slug]/page.tsx");
     const meta = await generateMetadata(params(`${PREFIX}-ok`));
-    expect(meta.title).toBe("Sayfa Testi Trendi – Arilla");
+    expect(meta.title).toBe("Sayfa Testi Trendi – ManiCepte");
     expect(meta.description).toBe("Sayfa Testi Trendi için kısa açıklama.");
     expect(meta.alternates?.canonical).toBe(`/trendler/${PREFIX}-ok`);
     expect(JSON.stringify(meta)).not.toMatch(/Article|BlogPosting/);

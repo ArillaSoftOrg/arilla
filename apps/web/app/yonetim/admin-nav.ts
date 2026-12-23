@@ -7,6 +7,11 @@ export interface AdminNavItem {
   capability: Capability;
   /** Operatör için tek cümle: bu sayfa neyi cevaplar (bağlantı ipucu, konum yolu notu). */
   description: string;
+  /**
+   * Ortam bayrağına bağlı toplama kaynağı (`isSourceFlagEnabled`). Bayrak kapalıyken sayfa 404
+   * döner; menü de bağlantıyı göstermez (karar 0118, 0221).
+   */
+  collectionSource?: string;
 }
 
 export interface AdminNavGroup {
@@ -69,7 +74,15 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
         href: "/yonetim/katalog/toplama",
         label: "Katalog toplama",
         capability: "catalog.write",
-        description: "Hepsiburada ürünlerini yönetici tarayıcısından topla; kota ve kapsam.",
+        description:
+          "Tüm kaynaklar tek sayfada (Hepsiburada, Trendyol…): şablon, kota ve zamanlanmış toplama.",
+      },
+      {
+        href: "/yonetim/katalog/yayin",
+        label: "Katalog yayını",
+        capability: "catalog.write",
+        description:
+          "Gece katalog işinin koşu başına yayına aldığı ürün sayısı (mağaza başına kota).",
       },
       {
         href: "/yonetim/katalog/kalite",
@@ -265,6 +278,12 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
         label: "Yapılandırma",
         capability: "config.read",
         description: "Etkin bayraklar, kotalar ve tavanlar; salt okunur, sırlar gizli.",
+      },
+      {
+        href: "/yonetim/eposta",
+        label: "E-posta ayarları",
+        capability: "email.manage",
+        description: "Ekibe bildirim, ziyaretçiye onay ve mevcut e-postaları aç/kapa; önizleme.",
       },
     ],
   },

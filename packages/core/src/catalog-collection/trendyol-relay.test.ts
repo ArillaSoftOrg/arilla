@@ -49,6 +49,9 @@ describe("parti planlama", () => {
       externalId: "857296094",
       priceMinor: 12_499_900,
       sellerName: "Akarsu İletişim Teknoloji Ürünleri",
+      // Karar 0221: barkod ve marka sunucuya (catalog_intake_record.gtin/brand) gider.
+      gtin: "195949771569",
+      brand: "Apple",
       sourcePage: "product_page",
     });
     expect(plan.captureIds).toEqual(["capture-0001", "capture-0002"]);
@@ -76,7 +79,7 @@ describe("parti planlama", () => {
     expect(plan.captureIds).toEqual(["capture-0001"]);
   });
 
-  it("engel/yapisiz urun sayfasi kosuyu durdurur", () => {
+  it("art arda yapisiz sayfa kosuyu durdurur; tek sayfa atlanir (0244)", () => {
     const blocked: CapturedPage = {
       captureId: "capture-0009",
       url: "https://www.trendyol.com/x/y-p-1",
@@ -88,14 +91,17 @@ describe("parti planlama", () => {
         jsonLdTexts: [],
       }),
     };
-    const plan = planRelayBatch(fresh(), [blocked, cap(iphone, "capture-0010")]);
+    const single = planRelayBatch(fresh(), [blocked, cap(iphone, "capture-0010")]);
+    expect(single.stop).toBeNull();
+    expect(single.batch?.units.map((u) => u.status)).toEqual(["failed", "done"]);
+    expect(single.batch?.records).toHaveLength(1);
+
+    const again = { ...blocked, captureId: "capture-0011" };
+    const plan = planRelayBatch(fresh(), [blocked, again, cap(iphone, "capture-0012")]);
     expect(plan.stop).toBe("blocked");
-    expect(plan.batch?.units).toEqual([
-      expect.objectContaining({
-        kind: "product_page",
-        status: "blocked",
-        errorCode: "structure_missing",
-      }),
+    expect(plan.batch?.units.map((u) => [u.status, u.errorCode])).toEqual([
+      ["failed", "structure_missing"],
+      ["blocked", "structure_missing"],
     ]);
     expect(plan.batch?.records).toEqual([]);
   });
@@ -157,6 +163,30 @@ describe("mesaj protokolu", () => {
       type: "arm",
       runId: 3,
     });
+  });
+
+  it("ping: sayfa eklentiden hello ister (yumusak gezinmede kacan hello)", () => {
+    expect(parseToExtensionMessage({ channel: RELAY_CHANNEL, type: "ping" })).toEqual({
+      channel: RELAY_CHANNEL,
+      type: "ping",
+    });
+    expect(parseToExtensionMessage({ channel: "baska-kanal", type: "ping" })).toBeNull();
+  });
+
+  it("zamanlanmis gezinme (karar 0221) yalniz toplanabilir Trendyol adresine", () => {
+    const msg = (data: Record<string, unknown>) =>
+      parseToExtensionMessage({ channel: RELAY_CHANNEL, ...data });
+    const url = "https://www.trendyol.com/adidas/samba-og-p-813659620";
+    expect(msg({ type: "navigate", runId: 3, url })).toEqual({
+      channel: RELAY_CHANNEL,
+      type: "navigate",
+      runId: 3,
+      url,
+    });
+    expect(msg({ type: "navigate", runId: 3, url: "https://www.trendyol.com/sepet" })).toBeNull();
+    expect(msg({ type: "navigate", runId: 3, url: "https://evil.example/x-p-1" })).toBeNull();
+    expect(msg({ type: "navigate", runId: 0, url })).toBeNull();
+    expect(msg({ type: "finish" })).toEqual({ channel: RELAY_CHANNEL, type: "finish" });
   });
 
   it("icerik betigi yakalamasi DOM'dan okur", () => {

@@ -3,6 +3,8 @@
 import { extractHepsiburadaPage } from "@arilla/core/catalog-collection-extract";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { useScheduledExecutor } from "./auto-collect.tsx";
+import { collectionApi } from "./collection-api.ts";
 import { type CollectorEnv, runCollection } from "./collector-logic.ts";
 import { collectionPageLoadedAsDocument, RELOAD_REQUIRED_TEXT } from "./document-load.ts";
 
@@ -14,7 +16,6 @@ interface OpenRun {
   checkpoint: Record<string, unknown> | null;
 }
 
-const API = "/api/yonetim/katalog-toplama";
 const FETCH_TIMEOUT_MS = 25_000;
 
 /**
@@ -42,6 +43,7 @@ export function CollectorClient({
   const [log, setLog] = useState<string[]>([]);
   const [running, setRunning] = useState(false);
   const stop = useRef(false);
+  const busy = useRef(false);
   const router = useRouter();
 
   const append = (line: string) => setLog((prev) => [...prev.slice(-199), line]);
@@ -65,6 +67,11 @@ export function CollectorClient({
       window.location.reload();
       return;
     }
+    await execute(list, maxPages, resume ? openRun : null);
+  }
+
+  async function execute(list: string[], pages: number, resumeRun: OpenRun | null) {
+    busy.current = true;
     stop.current = false;
     setRunning(true);
     const env: CollectorEnv = {
@@ -83,29 +90,34 @@ export function CollectorClient({
         });
         return { status: res.status, text: res.status === 200 ? await res.text() : "" };
       },
-      async api(body) {
-        const res = await fetch(API, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(body),
-        });
-        return { ok: res.ok, status: res.status, data: await res.json().catch(() => ({})) };
-      },
+      api: collectionApi,
     };
     try {
-      await runCollection(env, {
-        queries: list,
-        maxPages,
-        resumeRun: resume ? openRun : null,
-      });
+      await runCollection(env, { queries: list, maxPages: pages, resumeRun });
     } catch (error) {
       append(`Durdu: ${error instanceof Error ? error.message : "bilinmeyen hata"}`);
     } finally {
+      busy.current = false;
       setRunning(false);
       // Kota ve acik kosu durumu sunucudan yeniden okunur (acik kalan kosu "surdur" ile devam eder).
       router.refresh();
     }
   }
+
+  // Zamanlanmis yenileme (karar 0230): ortak zamanlayici bu yurutucuyu cagirir; sorgular ve sayfa
+  // tavani sunucunun sectigi sablondan gelir. Acik kosu otomatik SURDURULMEZ (0117).
+  useScheduledExecutor(source, {
+    ready: () => collectionPageLoadedAsDocument(),
+    busy: () => busy.current,
+    run: (start) =>
+      execute(start.queries, start.maxPages, {
+        id: start.run.id,
+        requestsMade: 0,
+        maxRequests: start.run.maxRequests,
+        expiresAt: start.run.expiresAt,
+        checkpoint: null,
+      }),
+  });
 
   return (
     <div>

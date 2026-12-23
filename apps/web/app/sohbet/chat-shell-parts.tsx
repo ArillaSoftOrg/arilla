@@ -1,5 +1,5 @@
 import {
-  ArrowRightIcon,
+  ArrowUpIcon,
   Button,
   CloseIcon,
   PhotoUploadButton,
@@ -43,7 +43,14 @@ export function ChatUserRow({ text, imageSrc }: { text: string; imageSrc?: strin
 }
 
 /** Ilk acilis ve takip turlarinda ayni sakin, erisilebilir bekleme gostergesi. */
-export function ChatPendingRow({ label = CHAT_COPY.thinking }: { label?: string }) {
+export function ChatPendingRow({
+  label = CHAT_COPY.thinking,
+  detail,
+}: {
+  label?: string;
+  /** Uzun süren işlemde ikinci satır (karar 0306). */
+  detail?: string;
+}) {
   return (
     <div className={`${styles.row} ${styles.rowAssistant}`}>
       <div className={styles.thinking} role="status" aria-atomic="true">
@@ -56,7 +63,10 @@ export function ChatPendingRow({ label = CHAT_COPY.thinking }: { label?: string 
             sizes="32px"
           />
         </span>
-        <span className={styles.thinkingLabel}>{label}</span>
+        <span className={styles.thinkingLabel}>
+          {label}
+          {detail ? <span className={styles.thinkingDetail}>{detail}</span> : null}
+        </span>
       </div>
     </div>
   );
@@ -73,6 +83,8 @@ export interface ChatComposerAttachment {
   previewUrl: string | null;
   onFileSelected: (file: File) => void;
   onRemove: () => void;
+  /** Fotograf henuz gonderilemez (izin bekleniyor): gonder dugmesi pasif gorunur. */
+  submitDisabled?: boolean;
 }
 
 export function ChatComposer({
@@ -84,6 +96,7 @@ export function ChatComposer({
   busy = false,
   attachment,
   inputRef,
+  placeholder = CHAT_COPY.composerPlaceholder,
 }: {
   draft: string;
   onDraftChange?: (value: string) => void;
@@ -95,6 +108,7 @@ export function ChatComposer({
   /** Verilmezse (bayrak kapali, `/sohbet/yeni` kabugu) "+" hic gorunmez. */
   attachment?: ChatComposerAttachment;
   inputRef?: RefObject<HTMLTextAreaElement | null>;
+  placeholder?: string;
 }) {
   const hasImage = Boolean(attachment?.previewUrl);
   return (
@@ -137,7 +151,7 @@ export function ChatComposer({
           rows={1}
           value={draft}
           maxLength={CHAT_MESSAGE_MAX}
-          placeholder={CHAT_COPY.composerPlaceholder}
+          placeholder={placeholder}
           disabled={locked}
           enterKeyHint="send"
           onChange={(event) => onDraftChange?.(event.target.value)}
@@ -149,9 +163,11 @@ export function ChatComposer({
         variant="accent"
         className={styles.send}
         aria-label={busy ? CHAT_COPY.sending : CHAT_COPY.sendLabel}
-        disabled={locked || (draft.trim() === "" && !hasImage)}
+        disabled={
+          locked || attachment?.submitDisabled === true || (draft.trim() === "" && !hasImage)
+        }
       >
-        <ArrowRightIcon />
+        <ArrowUpIcon />
       </Button>
     </form>
   );

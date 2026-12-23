@@ -14,6 +14,7 @@
  * Her denetim kendi salt okunur, zaman aşımlı işleminde çalışır: biri
  * zaman aşımına uğrarsa diğerleri yine görünür.
  */
+
 import {
   type Database,
   ORPHAN_SQL,
@@ -22,13 +23,18 @@ import {
   toOrphanGroup,
 } from "@arilla/db";
 import { sql } from "drizzle-orm";
-import { LINK_RESOLUTION_QUEUE_KEY, linkQueueBackend } from "../discovery/link-queue.ts";
-import { IN_FLIGHT_TTL_MS } from "../discovery/link-resolution.ts";
+import {
+  type CollectionFreshness,
+  readCollectionFreshness,
+  SCHEDULED_SOURCES,
+} from "../catalog-collection/schedule.ts";
+import { LINK_RESOLUTION_QUEUE_KEY } from "../discovery/link-queue.ts";
 import { getLinkRedis } from "../redis/client.ts";
 import { readOnly } from "./bounds.ts";
 import { type AdminActor, assertCapability } from "./capabilities.ts";
 import type { CostSummary } from "./cost-truth.ts";
 import { MATCH_QUEUE_ALERT_THRESHOLD } from "./dashboard.ts";
+import { type FeedQuarantineItem, listFeedQuarantine } from "./feed-quarantine.ts";
 import { type JobRunSummary, readJobRunSummary } from "./job-runs.ts";
 import { listMerchantAttention, type MerchantAttentionItem } from "./merchant-attention.ts";
 import { getPipelineEvidence, type PipelineRawEvidence } from "./pipeline-evidence.ts";
@@ -312,28 +318,15 @@ export async function costWindow(db: Database): Promise<CostWindow> {
 
 /**
  * Link çözümleme kuyruğunun bekleyen iş sayısı. `redis` arka ucunda Redis
- * listesinin uzunluğu; `vercel` arka ucunda (karar 0107) Vercel Queues'un
- * uzunluğu okunamadığı için son `IN_FLIGHT_TTL_MS` içindeki `queued` satır
- * sayısı (web de daha eskisini ölü sayar). Kaynak yoksa ya da 2 sn'de cevap
- * vermezse hata olarak döner; sayfa beklemez.
+ * listesinin uzunluğu. Kaynak yoksa ya da 2 sn'de cevap vermezse hata olarak
+ * döner; sayfa beklemez.
  */
-export async function linkQueueDepth(db: Database, timeoutMs = 2_000): Promise<number> {
+export async function linkQueueDepth(timeoutMs = 2_000): Promise<number> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new Error("kuyruk zaman aşımı")), timeoutMs);
   });
   try {
-    if (linkQueueBackend() === "vercel") {
-      const since = new Date(Date.now() - IN_FLIGHT_TTL_MS);
-      const rows = await Promise.race([
-        db.execute<{ n: string }>(
-          sql`SELECT count(*) AS n FROM link_resolution_request
-               WHERE status = 'queued' AND created_at > ${since.toISOString()}::timestamptz`,
-        ),
-        timeout,
-      ]);
-      return Number(rows.rows[0]?.n ?? 0);
-    }
     return await Promise.race([getLinkRedis().llen(LINK_RESOLUTION_QUEUE_KEY), timeout]);
   } finally {
     clearTimeout(timer);
@@ -355,6 +348,10 @@ export interface OperationsOverview {
   costWindow: Check<CostWindow>;
   /** Dikkat gerektiren aktif mağazalar (karar 0051). */
   merchants: Check<MerchantAttentionItem[]>;
+  /** Onay bekleyen besleme karantinası (karar 0152/0175). */
+  feedQuarantine: Check<FeedQuarantineItem[]>;
+  /** Zamanlayicili kaynaklarin (Hepsiburada, Trendyol) toplama/teklif tazeligi (0220/0221). */
+  collectionFreshness: Check<CollectionFreshness[]>;
 }
 
 export async function getOperationsOverview(
@@ -363,18 +360,31 @@ export async function getOperationsOverview(
 ): Promise<OperationsOverview> {
   assertCapability(actor, "operations.read");
   const now = new Date();
-  const [partitions, cost, compliance, jobs, linkQueue, pipeline, jobRuns, window, merchants] =
-    await Promise.all([
-      check(() => partitionHealth(db, now)),
-      check(() => costByDay(db)),
-      check(() => complianceHealth(db)),
-      check(() => jobEvidence(db)),
-      check(() => linkQueueDepth(db)),
-      getPipelineEvidence(db, actor),
-      check(() => readJobRunSummary(db)),
-      check(() => costWindow(db)),
-      check(() => listMerchantAttention(db, actor, now)),
-    ]);
+  const [
+    partitions,
+    cost,
+    compliance,
+    jobs,
+    linkQueue,
+    pipeline,
+    jobRuns,
+    window,
+    merchants,
+    feedQuarantine,
+    collectionFreshness,
+  ] = await Promise.all([
+    check(() => partitionHealth(db, now)),
+    check(() => costByDay(db)),
+    check(() => complianceHealth(db)),
+    check(() => jobEvidence(db)),
+    check(() => linkQueueDepth()),
+    getPipelineEvidence(db, actor),
+    check(() => readJobRunSummary(db)),
+    check(() => costWindow(db)),
+    check(() => listMerchantAttention(db, actor, now)),
+    check(() => listFeedQuarantine(db)),
+    check(() => Promise.all(SCHEDULED_SOURCES.map((s) => readCollectionFreshness(db, s)))),
+  ]);
   return {
     generatedAt: now,
     partitions,
@@ -386,6 +396,8 @@ export async function getOperationsOverview(
     jobRuns,
     costWindow: window,
     merchants,
+    feedQuarantine,
+    collectionFreshness,
   };
 }
 

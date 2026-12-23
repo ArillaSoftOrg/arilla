@@ -1,0 +1,11 @@
+[Unit]
+Description=Canli kur, 30 dakikada bir (karar 0255; piyasa kapaliyken komut istek atmaz)
+
+[Timer]
+# 48 cagri/gun; hafta sonu atlanir. Ucretsiz plan 5.000 istek/ay, 10 istek/dk.
+OnCalendar=*-*-* *:00,30:00 UTC
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

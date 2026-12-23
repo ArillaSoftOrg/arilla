@@ -19,6 +19,7 @@ vi.mock("@arilla/core", () => ({
   hasChatImageConsent: async () => false,
   getDiscoverySlots: state.discovery,
   getHomepageProducts: state.catalog,
+  getHomeDiscoverFeed: state.catalog,
   getPublicTrends: state.loadTrends,
   todaySlotDate: () => "2026-10-22",
 }));
@@ -27,22 +28,16 @@ vi.mock("./lib/dal.ts", () => ({ verifySession: async () => null }));
 vi.mock("./lib/early-access-progress.ts", () => ({
   loadCachedEarlyAccessProgress: async () => null,
 }));
-vi.mock("./home-recent-products.ts", () => ({ loadRecentProducts: async () => [] }));
 vi.mock("./home-search-composer-client.tsx", () => ({
-  HomeSearchComposer: ({
-    beforeSearch,
-    afterSearch,
-  }: {
-    beforeSearch?: ReactNode;
-    afterSearch?: ReactNode;
-  }) =>
+  // Başlık kompozitörün içinde (sabit metin); sayfa yalnızca onu çerçeveler.
+  HomeSearchComposer: ({ afterSearch }: { afterSearch?: ReactNode }) =>
     createElement(
       "div",
       null,
       createElement(
         "search",
         null,
-        beforeSearch,
+        createElement("h1", { id: "anasayfa-baslik" }, "Bugün ne arıyorsun?"),
         createElement("form", { "aria-label": "Ürün ara" }),
       ),
       afterSearch,
@@ -56,25 +51,23 @@ vi.mock("./coming-soon-landing.tsx", () => ({
 }));
 vi.mock("./sohbet/actions.ts", () => ({ startConversationAction: async () => {} }));
 vi.mock("./trendler/trend-cards.tsx", () => ({
-  TrendCardGrid: ({ trends }: { trends: typeof state.trends }) =>
-    createElement(
-      "ul",
-      null,
-      trends.map((trend) =>
-        createElement(
-          "li",
-          { key: trend.id },
-          createElement("a", { href: `/trendler/${trend.slug}` }, trend.title),
-        ),
+  EditorialTrendItems: ({ trends }: { trends: typeof state.trends }) =>
+    trends.map((trend) =>
+      createElement(
+        "li",
+        { key: trend.id },
+        createElement("a", { href: `/trendler/${trend.slug}` }, trend.title),
       ),
     ),
 }));
 
 import { DEMO_HOMEPAGE_TRENDS } from "../data/demo/homepage-trends.ts";
 import { HOME_COPY } from "./home-copy.ts";
+import { resetHomeDiscoverFeedCacheForTests } from "./home-discover-feed.ts";
 import HomePage from "./page.tsx";
 
 beforeEach(() => {
+  resetHomeDiscoverFeedCacheForTests();
   state.access = true;
   state.discoveryEmpty = false;
   state.trends = [];
@@ -100,8 +93,9 @@ describe("urun acik ana sayfa bilgi mimarisi", () => {
   it("ilk arama alaninda baslik vardir; robot kaldirilmistir", async () => {
     const html = renderToStaticMarkup(await HomePage());
     const hero = html.slice(html.indexOf("<section"), html.indexOf("</section>"));
-    expect(hero).toContain(HOME_COPY.heroTitleLead);
-    expect(hero).toContain(HOME_COPY.heroTitleAccent);
+    expect(hero).toMatch(/<h1[^>]*id="anasayfa-baslik"[^>]*>Bugün ne arıyorsun\?<\/h1>/);
+    expect(hero).not.toContain(HOME_COPY.heroTitleLead);
+    expect(hero).not.toContain(HOME_COPY.heroTitleAccent);
     expect(hero).not.toContain(HOME_COPY.heroSubtitle);
     expect(hero).not.toContain("robot-welcome.png");
     expect(hero).not.toContain("robot-research.png");
@@ -112,13 +106,32 @@ describe("urun acik ana sayfa bilgi mimarisi", () => {
     expect(html).not.toContain('id="nasil-calisir"');
   });
 
+  it("hero alt ortasindaki asagi ok ilk alt bolume gider (trend yoksa Kesfet)", async () => {
+    const cue = (html: string) => {
+      const hero = html.slice(html.indexOf("<section"), html.indexOf("</section>"));
+      return hero.match(/<a href="(#[a-z]+)"[^>]*aria-label="Aşağıdaki içeriğe geç"/)?.[1];
+    };
+    expect(cue(renderToStaticMarkup(await HomePage()))).toBe("#kesfet");
+    state.trends = [{ id: 1, title: "Çalışma alanı", slug: "calisma-alani", featured: true }];
+    resetHomeDiscoverFeedCacheForTests();
+    expect(cue(renderToStaticMarkup(await HomePage()))).toBe("#trendler");
+  });
+
+  it("hero kategori gorseli on yuklemez; duz zeminli sade giristir", async () => {
+    const html = renderToStaticMarkup(await HomePage());
+    expect(html).not.toContain('rel="preload"');
+    expect(html).not.toContain("/görsel/");
+  });
+
   it("hero -> trendler -> kesfet sirasini ve gercek koleksiyon linkini korur", async () => {
     state.trends = [{ id: 1, title: "Çalışma alanı", slug: "calisma-alani", featured: true }];
     const html = renderToStaticMarkup(await HomePage());
     expect(html.indexOf("</section>")).toBeLessThan(html.indexOf('id="trendler"'));
     expect(html.indexOf('id="trendler"')).toBeLessThan(html.indexOf('id="kesfet"'));
     expect(html).toContain('href="/trendler/calisma-alani"');
-    expect(html).toContain("Şu sıralar öne çıkanlar");
+    expect(html).toContain("ManiCepte&#x27;de öne çıkanlar");
+    expect(html).toContain("Tüm trendleri keşfet");
+    expect(html.split('href="/trendler"')).toHaveLength(2);
     expect(html).toMatch(/id="kesfet-baslik"[^>]*>Keşfet</);
     expect(html.match(/<section\b/g)).toHaveLength(3);
   });

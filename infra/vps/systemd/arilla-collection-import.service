@@ -1,0 +1,16 @@
+[Unit]
+Description=Arilla toplama kosusu otomatik aktarimi: birlestir -> yayin -> vektor (karar 0228)
+Requires=docker.service
+After=docker.service
+OnFailure=arilla-alert@%n.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/arilla
+# Bekleyen is yoksa (ya da yedek/geri yukleme calisiyorsa) konteyner hic baslamaz (cikis 1 = atla).
+ExecCondition=/opt/arilla/vps/bin/collection-import-guard
+# Vektor: kendi BGE-M3 sorgu servisimiz paylasilir (ayni ag, `data`); kucuk partiler.
+ExecStart=/usr/bin/docker compose --env-file /opt/arilla/compose.env -f /opt/arilla/compose.prod.yml --profile feeds run --rm -e JOB_RUN_TRIGGER=cron -e EMBED_BGE_M3_URL=http://embed-query:8080 feeds python -m feeds auto-import
+TimeoutStartSec=1h15min
+Nice=10
+IOSchedulingClass=idle

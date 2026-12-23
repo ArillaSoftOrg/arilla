@@ -1,0 +1,1719 @@
+# Karar 0260. Turkce urun ifadesi -> Ingilizce baslik ifadeleri (katlanmis, kucuk harf, tekil).
+# Uretim: Turkce kategori adi/yerel katalog sozcugu -> Gemini taslagi -> her karsilik prod katalog
+# orneginde (%0,5 yayinda) en az 5 baslikta DOGRULANDI; hic gecmeyen, seyrek, cok anlamli ve
+# Turkce yazimi katalogda zaten bol gecen terimler elendi. Calisma aninda model cagrisi YOK.
+# Bicim: turkce ifade<TAB>ingilizce,ingilizce (en sik ilk). Yazim: `lexicon-glossary --phrases`.
+3d yapboz	3d puzzle
+3d yazici	3d printer
+abajur	lampshade,table lamp
+abakus	abacus
+abiye canta	clutch,evening bag
+abiye mezuniyet elbisesi	evening dress,prom dress
+abs sensoru	wheel speed sensor,abs sensor
+adaptorler ve guc kaynaklari	power supply,power adapter
+ag modem	modem
+ag modem switch	network switch
+agirlik cantasi	sandbag
+agiz bakim	oral care
+agiz calkalama suyu	mouthwash
+agiz dusu	water flosser
+ajanda	planner,diary
+akilli bileklik	fitness tracker,smart band
+akilli bileklikler	fitness tracker,smart band
+akilli cep telefonu	smartphone
+akilli kamera	ip camera
+akilli kilitler	smart lock
+akilli robot	smart robot
+akilli saat	smart watch
+akilli saat kordon	watch band
+akilli saat kordonlari	watch band
+akilli saatler	smart watch
+akilli takip cihazi	gps tracker
+akilli yuzuk	smart ring
+akordiyon	accordion
+akordiyon kapi	folding door
+akrilik boya	acrylic paint
+aks koruk kafasi	cv axle
+aksesuar set	jewelry set,accessory set
+aksiyon kamera aksesuari	action camera accessories
+aksiyon kameralari	action camera
+aksiyon kamerasi	action camera
+aktivite egitici kitaplar	activity book
+aku	car battery
+akulu pedalli araclar	ride on car
+akulu vidalama	impact driver
+akustik duzenleme	acoustic panel
+akvaryum	aquarium,fish tank
+akvaryum aydinlatmasi	aquarium light
+akvaryum balik yemi	fish food
+akvaryum filtresi	aquarium filter
+akvaryum motoru	air pump
+alarm sensor merkezi kilit	central locking,car alarm
+allik	blush
+alt ust takim	two piece set,matching set
+altin kolye	gold necklace
+altin kupe	gold earring
+altin yuzuk	gold ring
+aluminyum folyo	aluminum foil
+amerikan futbolu topu	american football
+amfi	amp
+amino asit	amino acid
+ampul	light bulb,led bulb
+anahtarlik	keychain
+anakart	motherboard
+anal oyuncak	anal plug,anal toy
+analog kameralar	film camera
+android cep telefonu	android phone
+antibakteriyel jel	hand sanitizer
+antifriz	antifreeze
+aplik	wall lamp,wall sconce
+ara musluk	angle valve,shut off valve
+arac body kit	body kit
+arac ici kamera	dash cam,car dvr
+arac ici monitor	car monitor
+arac ici organizer	car organizer
+arac ici supurge	car vacuum cleaner
+arac ici telefon tutucu	car phone holder,phone mount
+arac kurutma cihazi	car blower
+arac sarj cihazi	car charger
+arac takip sistemi	gps tracker
+arka gorus kamerasi	rear view camera,backup camera
+arma sticker fosfor serit	car sticker,reflective tape
+armatur	light fixture,lamp fixture
+aski	hanger
+aspirator	range hood,extractor fan
+astronot tulum	snowsuit
+atas	paper clip
+atel	splint
+ates olcer	thermometer
+atesleme beyni	ecu
+atesleme bobini	ignition coil
+atki	scarf
+atki ve sal	scarf,shawl
+atlama ipi	jump rope
+avize	chandelier,pendant light
+ayak bilekligi	ankle brace,ankle support
+ayak torpusu	foot file
+ayakkabi	shoes
+ayakkabi bagcigi	shoelaces
+ayakkabi duzenleyici	shoe organizer
+ayakkabi kalibi	shoe tree
+ayakkabilik	shoe cabinet,shoe rack
+aydinlatici	highlighter
+aydinlatma	lamp,lighting
+ayna	mirror
+ayna etajeri	bathroom shelf
+aynasiz fotograf makinesi	mirrorless camera
+ayrac ve seperator	index tab
+babet	ballet flats
+badem	almond
+badminton raketi	badminton racket
+badminton topu	badminton shuttlecock
+bagaj amortisor	trunk strut
+bagaj duzenleyici	trunk organizer
+bagaj havuzu	trunk mat,cargo liner
+bagaj kapagi	tailgate,trunk lid
+bagaj kilidi	trunk lock
+baharat	spice
+baharatlik	spice rack,spice jar
+bahce aydinlatmasi	outdoor lighting,garden lights
+bahce balkon isitma	patio heater
+bahce dekorasyonu	garden decor
+bahce dis mekan oyuncaklari	outdoor toys
+bahce gizleme agi	privacy screen
+bahce koruma ortusu	furniture cover
+bahce masasi	outdoor table
+bahce mobilyalari	outdoor furniture,garden furniture
+bahce oyuncaklari	outdoor toys
+bakim yagi	care oil
+bal	honey
+balast	ballast
+baldir koruyucu	shin guard
+bale ayakkabisi	ballet shoes
+balik agi	fishing net
+balik bulucu	fish finder
+balikci taburesi	fishing chair
+balon	balloon
+balta	axe
+banjo	banjo
+bant bant makinesi	tape dispenser
+banyo aksesuarlari	bathroom accessories
+banyo askisi	towel rack
+banyo aynasi	bathroom mirror
+banyo bataryasi	bathroom faucet
+banyo duzenleyici	storage rack,bathroom organizer
+banyo kopugu	bubble bath
+banyo lifi ve sungeri	loofah,bath sponge
+banyo paspasi	bath mat
+banyo perdesi	shower curtain
+banyo raflari	bathroom shelf
+banyo seti	bathroom set
+banyo topu	bath bomb
+bardak altligi	coaster
+bardak poset cay	tea bag
+baret	hard hat,safety helmet
+barkod okuyucu	barcode scanner
+basketbol ayakkabisi	basketball shoes
+basketbol filesi	basketball net
+basketbol formasi	basketball jersey
+basketbol topu	basketball
+baski ve gravur	art print
+baston	walking cane
+batarya sarj cihazlari	battery charger
+bataryalar musluklar	faucet,tap
+bateri	drum set
+baton	trekking pole
+battaniye	blanket,throw blanket
+bayrak	flag
+baza kilifi	base cover
+bebek arabalari	stroller,pushchair
+bebek arabasi	stroller
+bebek arabasi aksesuarlari	stroller accessories
+bebek arabasi puset	stroller,pram
+bebek bakim cantasi	diaper bag,nappy bag
+bebek bakim ortusu	changing mat
+bebek bezi	diaper,nappy
+bebek body zibin	onesie
+bebek cocuk battaniyesi	baby blanket
+bebek cocuk yastik ve kilifi	pillowcase
+bebek kuveti	baby bathtub
+bebek mamasi	baby food
+bebek okul oncesi oyuncaklar	educational toys
+bebek tulumu	baby romper,baby jumpsuit
+bel cantalari	waist bag,fanny pack
+bel cantasi	waist bag,fanny pack
+bere	beanie,knit hat
+berjer	armchair
+besik	crib
+beslenme cantasi	lunch bag,lunch box
+beyaz et	poultry
+beyzbol topu	baseball
+bez bebek	plush doll
+bezelye	pea
+biberon	baby bottle
+bicak bileyici ve masat	knife sharpener
+bicak ve bicak seti	kitchen knife,knife set
+bijon saplamasi	wheel stud
+bijuteri bileklik	fashion bracelet
+bijuteri yuzuk	fashion ring
+bikini alti	bikini bottom
+bikini takimi	bikini set
+bileklik	bracelet
+bilezik	bangle,cuff bracelet
+bilgisayar	pc,computer
+bilgisayar oyunu	pc game
+bilgisayarlar	pc,computer
+binici botlari ve mini ceps	riding boots
+binici cizmeleri	riding boots
+binici eldiveni	riding gloves
+binici kirbac ve mahmuz	horse whip
+binici toglari	riding helmet
+binicilik bot ve cizmeler	riding boots
+bisiklet	bike,bicycle
+bisiklet arka aktarici	rear derailleur
+bisiklet eldiveni	cycling gloves
+bisiklet fari	bike light
+bisiklet forma	cycling jersey
+bisiklet freni	bike brake
+bisiklet gidonu	bike handlebar
+bisiklet gozlugu	cycling glasses
+bisiklet kaski	bike helmet
+bisiklet kilidi	bike lock
+bisiklet lastigi	bike tire
+bisiklet pedali	bike pedal
+bisiklet selesi	bike saddle,bike seat
+bisiklet tasiyici	bike rack
+bisiklet tayti	cycling shorts
+biskuvi ve kraker	biscuit,cracker
+bitki sulama kabi	watering can
+blazer ceket	blazer
+blok flut	recorder
+bluetooth hoparlor	bluetooth speaker
+bluz	blouse
+bluz tunik	blouse,tunic
+boks eldiveni	boxing gloves
+boks torbasi	punching bag
+boncuk	beads
+bornoz	bathrobe
+bot bootie	ankle boots,booties
+bot cizme	boots
+bot ve cizme	boots
+boya	paint
+boya inceltici cozucu	solvent
+boyalar	paint
+boyama kitaplari	coloring book
+boyama seti	art set
+boyunluk	neck warmer,snood
+bronzer kontur	contour
+bros	brooch
+buat kutusu	junction box
+budama makasi	pruning shears,pruner
+bugday	wheat
+bugu giderici	defogger
+buharli dikey utu	garment steamer
+buharli temizleyici	steam cleaner
+buharli utu	steam iron
+buji	spark plug
+buji kablosu	spark plug wire
+bulasik makinesi	dishwasher
+bulasik sungeri ve fircasi	scrub brush
+bungalov ev	wooden house
+burun aspiratoru	nasal aspirator
+burun tikaci	nose clip
+bustiyer	bustier,corset top
+buyuk beden elbise	plus size dress
+buyuk beden mayo	plus size swimwear
+buyutec	magnifying glass
+buz	ice
+buz hokeyi diski	hockey puck
+buz hokeyi sopasi	hockey stick
+buz kaziyici	ice scraper
+buz kovasi	ice bucket
+buz pateni	ice skates
+buzdolabi	refrigerator,fridge
+cadir	tent
+cadir uyku tulumu	sleeping bag
+cakmaklar	lighter
+calisma masasi	desk,office desk
+calisma sandalyesi	office chair,desk chair
+cam suyu pompasi	washer pump
+cam ve parlak yuzey temizleyici	glass cleaner
+camasir ipi mandal	clothesline,clothespin
+camasir kurutmalik	drying rack
+camasir leke cikarici	stain remover
+camasir makinesi	washing machine
+camasir sepeti	laundry basket
+camasir suyu	bleach
+camasir yikama topu filesi	laundry bag
+camurluk bakaliti	fender liner
+canta aksesuari	bag charm,bag strap
+capa makinesi	tiller,cultivator
+capraz askili cantalar	crossbody bag
+carsaf carsaf takimi	fitted sheet
+casual ayakkabi	casual shoes
+catal bicak kasik	flatware,cutlery set
+cay	tea
+cay fincani	tea cup
+cay makinesi	tea maker,tea kettle
+cay suzgeci	tea infuser
+caydanlik	teapot,tea kettle
+cekic	hammer
+celik bileklik	stainless steel bracelet
+celik kapi	steel door
+celik kolye	stainless steel necklace
+celik para kasasi	safe box
+cello	cello
+cep telefonlari	mobile phone,smartphone
+cesni	seasoning
+cetvel	ruler
+ceviz	walnut
+ceviz ve findik kiracagi	nutcracker
+cezve	coffee pot
+cibinlik	mosquito net
+cikolata	chocolate
+cilt bakim	skincare
+cilt serumu	face serum
+ciltleme makinesi malzemesi	binding machine
+cim bicme makinesi	lawn mower
+cimbiz	tweezers
+cinsel jel	lubricant
+cinsel oyuncak	sex toy
+cips	chips
+cirpici	egg beater,whisk
+cit kesme makinesi	hedge trimmer
+citler	garden fence
+cizgi roman	comic book
+cizme	boots
+cocuk bisikleti	kids bike
+cocuk cizim tableti	drawing tablet
+cocuk masal ve oyku kitabi	story book
+cocuk puzzle yapboz	jigsaw puzzle
+cografya atlasi	atlas
+cok amacli dolap	storage cabinet
+coklu depolama unitesi	nas,hard drive enclosure
+conga	conga
+cop kovasi	trash can,dustbin
+cop torbasi	trash bag
+corap	socks,hosiery
+corek	bun,pastry
+cuzdan	wallet
+cuzdanlar	wallet
+daire testere	circular saw
+daire testere bicaklari	circular saw blade
+dalis elbisesi	wetsuit
+dalis feneri	diving flashlight
+dalis saati	dive watch
+damacana pompasi	water pump
+dambil agirlik plakasi	dumbbell
+dantel	lace
+darbe yastigi	kick pad
+dart oku	darts
+dart seti	dart set
+dart tahtasi	dartboard
+data kablosu	charging cable,data cable
+davetiye	invitation card
+davlumbaz	range hood
+davul	drum
+debimetre	mass air flow sensor,maf sensor
+debriyaj seti	clutch kit
+def	tambourine
+defter	notebook
+dekoratif kutu	storage box,decorative box
+dekoratif obje ve biblo	figurine,decorative ornament
+dekoratif serit	trim
+dekoratif tabak kase	decorative plate
+delgec	hole puncher
+demlik	kettle,teapot
+denge tahtasi	balance board
+denge yelegi	bcd
+deniz ayakkabisi	water shoes
+deniz gozlugu	swimming goggles
+deniz sortu	board shorts,swim shorts
+deniz topu	beach ball
+deniz urunleri	seafood
+deniz yatagi	pool float
+deodorant ve roll on	deodorant
+dergi	magazine
+dergilik gazetelik	magazine rack
+deri	leather
+ders ve yardimci kitaplar	textbook
+derz urunu	grout
+diafon	intercom
+diferansiyel	differential
+diger figur oyuncaklar	action figure
+diger oyun konsollari	game console
+dijital baski	digital print
+dijital fotograf makinesi	digital camera
+dijital kameralar	digital camera
+dikis makinesi	sewing machine
+dikis makinesi aksesuari	sewing accessories,sewing machine parts
+dikiz aynasi	rearview mirror
+dil temizleyici	tongue scraper
+direnc lastigi	resistance band
+dis beyazlatma urunu	teeth whitening
+dis fircalik	toothbrush holder
+dis fircasi	toothbrush
+dis fircasi yedek basligi	toothbrush head
+dis ipi ve kurdani	dental floss
+dis macunu	toothpaste
+dislik ve cingirak	rattle,teether
+dizlik bileklik ve dirseklik	knee brace,wrist support,elbow brace
+dizustu bilgisayar	laptop,notebook
+dizustu bilgisayarlar	laptop,notebook
+dolap ici duzenleyici	closet organizer
+dolap ve gardirop	wardrobe,closet
+dolgu topuklu ayakkabi	wedge sandals
+dolma kalem	fountain pen
+dondurma	ice cream
+dondurma makinesi	ice cream maker
+doseme civi zimba cakma	nail gun
+dosya	file folder
+dresuar	console table
+drone aksesuari	drone accessories
+dslr fotograf makinesi	dslr camera
+dudak kalemi	lip liner
+dudak kremi ve peelingi	lip balm
+dudak parlaticisi	lip gloss
+duduk	whistle
+duduklu tencere	pressure cooker
+dugme	button
+durbun	binoculars
+durbun teleskop aksesuari	telescope accessories
+dus jeli	shower gel
+dus sistemi	shower set,shower system
+duvar cephe kaplama	wall panel
+duvar kagidi	wallpaper
+duvar ortusu	wall hanging,tapestry
+duvar rafi	wall shelf,floating shelf
+duvar saati	wall clock
+duvar sticker	wall sticker,wall decal
+duy	lamp holder,bulb socket
+dvd blu ray oynatici	dvd player
+e kitap okuyucu	ereader
+efekt aleti	guitar effect pedal
+ege seti	file set
+egitici oyuncak	educational toy
+egitici oyuncaklar	educational toy
+egr valfi	egr valve
+egzersiz bandi	resistance band
+egzoz	exhaust,muffler
+egzoz nikelaj	exhaust tip
+ekmek	bread
+ekmek kizartma makinesi	toaster
+ekmek kutusu ve sepeti	bread basket
+ekran karti	gpu,graphics card
+ekran koruyucu film	screen protector,tempered glass
+ekran koruyucular	screen protector
+eksantrik	camshaft
+el aleti yedek parca ve aksesuarlari	tool accessories
+el aletleri	hand tools
+el bilek ateli	wrist brace
+el cantalari	handbag
+el cantasi	handbag,tote bag
+el feneri	flashlight,torch
+el kremi	hand cream
+el kurutma makinesi	hand dryer
+el zimparasi	sanding block
+elbise	dress
+eldiven	gloves
+elektrik tesisat kablosu	electrical wire
+elektrikli aletler	power tools
+elektrikli arac sarj ekipmanlari	ev charger
+elektrikli arac sarj istasyonu	ev charging station
+elektrikli battaniye	heated blanket
+elektrikli bisiklet	electric bike,e bike
+elektrikli el aleti aksesuar	power tool accessories
+elektrikli el aleti akuleri	power tool battery
+elektrikli el aletleri	power tools
+elektrikli scooter	electric scooter
+elektrikli soba	electric heater
+elektrikli zimpara	orbital sander
+elmas kupe	diamond earring
+elmas yuzuk	diamond ring
+emniyet kemeri aksesuari	seat belt
+emzigi	pacifier,dummy
+emzik	pacifier,dummy
+emzik askisi ve zinciri	pacifier clip,pacifier chain
+endustriyel ekipman	industrial equipment
+enerji kablosu	power cable
+enjeksiyon	fuel injector
+enjektor	syringe
+epilator	epilator
+erkek ic giyim	men underwear
+esofman	tracksuit
+esofman alti	sweatpants,joggers
+esofman takimi	tracksuit set
+espadril	espadrilles
+espresso cappuccino makinesi	coffee maker,espresso machine
+et bebek	baby doll,vinyl doll
+etek	skirt
+etiket makinesi	label printer
+ev botu	slippers
+ev terligi	slippers
+ev terligi botu	slippers
+ev tipi subwoofer	subwoofer
+evcilik ve mutfak setleri	pretend play
+eviye	kitchen sink
+eviye bataryasi	kitchen faucet,sink mixer
+eyeliner	eyeliner
+eyer	saddle
+faks kagidi	thermal paper
+fanila	undershirt
+fanli isitici	fan heater
+fantezi ic camasir takimi	sexy lingerie set
+fantezi ic giyim	sexy lingerie
+fantezi jartiyer	garter belt
+fantezi kostum	sexy costume
+fantezi kulot	sexy panties
+fantezi slip	sexy briefs
+fantezi string	g string,sexy thong
+fantezi sutyen	sexy bra
+faras	dustpan
+fasulye	bean
+fermuar	zipper
+fide dikici ve sokucu	transplanter
+figur oyuncaklar	action figure
+filtre ve cekirdek kahve	coffee bean
+firca ve rulo	paint brush,paint roller
+firin	oven
+firin ve kek kalibi	cake pan,baking mold
+fis	power plug
+fiskiye	sprinkler
+fitness antreman ayakkabisi	training shoes,fitness shoes
+foam roller	foam roller
+fon perde	drape,blackout curtain
+fondoten	foundation
+fosforlu kalem	highlighter
+foto kamera lensleri	camera lens
+fotograf	photo
+fotograf albumu	photo album
+fotograf kagidi	photo paper
+fotokopi baski kagitlari	printer paper
+fren balatasi	brake pad
+fren disk kampana	brake disc
+french press	french press
+freze	router,milling machine
+freze ucu	router bit
+fritoz	air fryer
+fular	scarf,neck scarf
+futbol	soccer ball
+futbol formasi	football jersey,soccer jersey
+futbol topu	football,soccer ball
+galos	shoe cover
+garaj	garage
+garnitur	garnish
+gavros	newsboy cap
+gazete	newspaper
+gazli bez	gauze
+gazli icecek	soda
+gazoz	soda
+gecelik	nightgown,nightdress
+gecici dovme	temporary tattoo
+geforce	geforce
+gelin cicegi	wedding bouquet
+gelinlik	wedding dress
+gitar	guitar
+gitar parcalari	guitar parts
+gitar teli	guitar string
+gofret	wafer
+gogus pompasi	breast pump
+golf cantasi	golf bag
+golf eldiveni	golf glove
+golf sopasi	golf club
+golf topu	golf ball
+gomlek	shirt,blouse
+gonye	square ruler
+goz bakim	eye care
+goz fari	eyeshadow
+goz kremi	eye cream
+gozluk	glasses,eyewear
+gozluk cercevesi	eyeglass frame
+grafik tablet	drawing tablet,graphic tablet
+grup priz uzatma kablosu	extension cord,power strip
+gubre	fertilizer
+guc istasyonlari	portable power station
+guc kablosu	power cable,power cord
+gumus bileklik	silver bracelet
+gumus kolye	silver necklace
+gumus kupe	silver earring
+gumus yuzuk	silver ring
+gunes gozlugu	sunglasses
+gunes paneli	solar panel
+gunluk ayakkabi	casual shoes
+gunluk ped	panty liner
+gures mayo	wrestling singlet
+guvenlik kameralari	security camera,cctv camera
+haberlesme kablosu	communication cable
+hafiza karti	sd card,memory card
+hakem bayragi	referee flag
+halhal	anklet
+hali	carpet,rug
+hali kilim	carpet,rug
+hali ortusu	carpet cover
+halter bari	barbell
+hamile elbisesi	maternity dress
+harddisk	hdd,hard drive
+harita	map
+hasta bezi	adult diaper
+hasta bezi ve temizlik	adult diaper
+hava kompresoru	air compressor
+hava nemlendirici	humidifier
+hava perdesi	air curtain
+hava temizleyici	air purifier
+havali aletler	pneumatic tools
+havlu	towel
+havlupan	towel warmer
+havuz	swimming pool
+havuz aydinlatma	pool lights
+havuz kenar ekipmanlari	pool accessories
+havuz pompasi	pool pump
+havuz temizlik makinesi	pool cleaner
+hayvan figur oyuncak	animal figure
+hazir oklar	arrows
+hediye kutusu	gift box
+hediye poseti	gift bag
+hentbol topu	handball
+hesap makinesi	calculator
+heykel	statue,sculpture
+hidrolik filtre	hydraulic filter
+hijyenik ped	sanitary pad
+hindistan cevizi	coconut
+hindistan cevizi yagi	coconut oil
+hirka	cardigan
+hizma	nose ring
+hoparlor ayak askisi	speaker stand
+hoparlorler	speaker
+hortum baglantisi	hose connector
+hortum ve toplama urunleri	garden hose,hose reel
+hurc	storage bag
+ic acma kolu	interior door handle
+ic camasiri takimi	lingerie set,underwear set
+ic giyim	underwear,lingerie
+ic mekan bitkileri	indoor plants
+igne	needle
+ikaz urunu	warning sign
+ilac saklama kutusu	pill organizer
+ilk yardim ekipmani	first aid kit
+ilk yardim seti	first aid kit
+imza kalemi	gel pen,signature pen
+inci bileklik	pearl bracelet
+inci kolye	pearl necklace
+inci kupe	pearl earring
+inci yuzuk	pearl ring
+ios cep telefonlari	iphone
+is ayakkabisi cizmesi	work boots,safety shoes
+is eldiveni	work gloves,safety gloves
+is guvenligi boneleri	hair net
+is guvenligi elbisesi	workwear
+is guvenligi gozluk	safety glasses,safety goggles
+is guvenligi kulaklik	ear protection,earmuffs
+is guvenligi maske	respirator
+is kiyafeti	uniform,workwear
+is yagmurlugu montu	raincoat,work jacket
+isi pompasi	heat pump
+isitici	heater
+isiticilar	heater
+isitma yakitlari	charcoal
+iskarpela	chisel
+iskence aleti	clamp
+islemci	cpu,processor
+jakuzi	jacuzzi
+jambon	ham
+jant	rim,wheel rim
+jant kapagi	wheel cover,hubcap
+jartiyer	garter,garter belt
+jel murekkepli kalem	gel pen
+jenarator	generator
+kaban	coat
+kablo duzenleyici	cable organizer
+kablo klipsi	cable clip,wire organizer
+kablo makarasi	cable reel
+kablosuz kulakliklar	wireless headphones
+kablosuz sarj cihazi	wireless charger
+kadeh	wine glass,goblet
+kadin ic giyim	women underwear,women lingerie
+kagit havlu	paper towel
+kagit oyunu	card game
+kagit pecete	napkin
+kahvaltilik sos	spread
+kahve	coffee
+kahve baharat ogutucu	coffee grinder
+kahve ekipmanlari	coffee maker
+kahve fincani	coffee cup,coffee mug
+kahve makinesi	coffee machine,coffee maker
+kahve ve baharat ogutucu degirmen	coffee grinder
+kaju	cashew
+kakao	cocoa
+kaktus	cactus
+kaldirma ekipmanlari	hoist
+kaleci eldiveni	goalkeeper gloves
+kalem kutusu	pencil case
+kalem seti	pen set
+kalemlik ataslik	pen holder
+kalemtiras	pencil sharpener
+kalici oje	gel polish
+kaligrafi kalemi	calligraphy pen
+kamera aksesuarlari	camera accessories
+kamera lens koruyucu	camera lens protector
+kamp lambasi	camping lantern
+kamp masasi	camping table
+kamp mati	sleeping pad,camping mat
+kamp ocaklari	camping stove
+kamp sandalyesi	camping chair
+kamp tozluk	gaiters
+kanal acma makinesi	slotting machine
+kanepe	sofa,couch
+kanepe koltuklar	sofa,couch
+kano	kayak,canoe
+kanul	cannula
+kap ferace	abaya,long coat
+kapatici	concealer
+kapi hirdavati	door hardware
+kapi onu paspasi	door mat
+kapi otomatigi	door closer
+kapi pencere banti	weather stripping
+kapi stoperi	door stopper
+kapi susu	door hanging
+kapi zili	doorbell
+kaporta sac	body panel
+kapsul kahve	coffee capsule
+kaput kilidi	hood latch,bonnet lock
+kar botu	snow boots
+karakter figur oyuncak	action figure,character figure
+karavan	rv,caravan,camper
+karavan ekipmanlari	rv accessories
+karavan isitici	diesel heater
+karot makinasi	core drill
+karter	oil pan
+kartlik	card holder
+kartpostal	postcard
+kartus	ink cartridge
+kartvizitlik	business card holder
+karyola	bed frame
+kase	bowl
+kase ve istanpa	stamp pad
+kasik mamasi	cereal
+kask ve guvenlik aksesuari	helmet,safety gear
+kasnak	embroidery hoop
+katana	sword,katana
+kaval koruyucu	shin guards
+kayak eldiveni	ski gloves
+kayak gozlugu	ski goggles
+kayak kaski	ski helmet
+kayak snowboard pantolonu	ski pants
+kayganlastirici jel	lubricant
+kaykay	skateboard
+kaykay ayakkabilari	skate shoes
+kaynak makinesi	welder,welding machine
+kazak	sweater,pullover
+kazak hirka	sweater,cardigan
+keceli kalem	marker
+kedi evi ve kafesi	cat house
+kedi kumu	cat litter
+kedi oyuncagi	cat toy
+kedi tasmasi	cat collar
+kedi tuvaleti	cat litter box
+kedi ve kopek mama su kabi	pet bowl
+kedi ve kopek tasima cantasi	pet carrier
+kedi ve kopek yatagi	pet bed
+kek	cake
+keman	violin
+kenar kesme makinesi	grass trimmer,edger
+kesici makas	cutting shears
+kesme tahtasi	cutting board
+kilim	rug,area rug
+kimono kaftan	kimono,kaftan
+kirici delici kirici	rotary hammer
+kirlent kirlent kilifi	cushion cover,throw pillow
+kirpik kivirici	eyelash curler
+kitap	book
+kitap ayraci	bookmark
+kitap tutucu	bookend
+kitaplik	bookshelf,bookcase
+kiyma makinesi	meat grinder
+kizak	sled
+kizdirma bujisi	glow plug
+klarnet	clarinet
+klasik ayakkabi	dress shoes,formal shoes
+klasik topuklu ayakkabi	high heels
+klasor	binder,folder
+klavye	keyboard
+klima	air conditioner
+klozet	toilet bowl
+klozet kapagi	toilet seat
+km hiz sensoru	speed sensor
+koku	fragrance,scent
+koku onleyici	deodorant
+kokulu tas kalip	silicone mold
+kol dugmesi	cufflinks
+kola	cola
+kolaj	collage
+kolajen	collagen
+kolcak	armrest
+kolluk simit	swim ring
+kolonya	cologne
+koltuk basliklari	headrest
+koltuk degnegi	crutch
+koltuk ortusu	sofa cover
+koltuk takimi	sofa set
+kolye	necklace
+kolye ucu	pendant
+kombinezon	slip dress
+komodin	bedside table,nightstand
+kondisyon bisikleti	exercise bike
+kondisyon kuregi	rowing machine
+konjektor	voltage regulator
+konservesi	tin,canned
+konsol aksesuarlari	console accessories
+konsol gamepad ve joystick	controller,joystick,gamepad
+kontak kilidi	ignition switch
+kontrol kalemi	voltage tester,test pen
+kopek kafesi	dog cage
+kopek kiyafeti	dog clothes
+kopek kulubesi	dog house
+kopek oyuncagi	dog toy
+kopek tasmasi	dog collar,dog leash
+korse	corset,shapewear
+koruma demiri	engine guard,crash bar
+kosu ayakkabisi	running shoes
+kosu bandi	treadmill
+kraker	cracker
+krampon	soccer cleats
+krank	crankshaft
+kravat	tie,necktie
+kristal bileklik	crystal bracelet
+kristal kolye	crystal necklace
+kronometre	stopwatch
+kukla	puppet
+kulak cubugu	cotton swab
+kulak tikaci	ear plugs
+kulakliklar	headphones,earphones
+kulluk	ashtray
+kulot	panties,briefs
+kum saati	hourglass
+kumandali arac	remote control car
+kumandali oyuncak	rc toy,remote control toy
+kumas	fabric
+kumas pantolon	trousers,dress pants
+kumbara	money box,piggy bank
+kumpas	caliper
+kupa	cup,mug
+kupe	earring
+kurdele	ribbon
+kure	globe
+kursun kalem	pencil
+kuru boya kalemi	colored pencil
+kuru meyve	dried fruit
+kuru pasta	cookie
+kuruyemis	nuts
+kus banyosu	bird bath
+kus kafesi	bird cage
+kus tunegi	bird perch
+kus yemi	bird food
+kus yemlik ve mamaligi	bird feeder
+kutu oyunu	board game
+kutu ve ambalaj malzemesi	shipping box
+kuvet	bathtub
+kuzine ve soba	wood stove,camping stove
+l karnitin cla	cla
+lamba anahtari	light switch
+lambader	floor lamp
+langirt	foosball
+laptop evrak cantasi	laptop bag,briefcase
+laptop sehpasi	laptop stand,laptop desk
+lastik	tire
+lastik zinciri	snow chain
+lavabo acici	drain cleaner
+lavabo bataryasi	basin faucet,sink faucet
+lazer yazici	laser printer
+led isik	led string light
+lego yapi oyuncaklari	building blocks,construction toy
+lehim havya	soldering iron
+loafer ayakkabi	loafers
+lokma takimi	socket set
+macbook dizustu bilgisayar	macbook
+madalya	medal
+madeni yagdanlik	oil can
+mafsal istavrozu	universal joint,u joint
+makarna	pasta
+makas	scissors
+makasi	cutter,scissor
+maket	model kit
+maket bicak	utility knife
+makyaj cantasi	makeup bag,cosmetic bag
+makyaj fircasi	makeup brush
+makyaj masasi tuvalet masasi	vanity table
+makyaj sabitleyici	setting spray
+makyaj sungeri	makeup sponge
+makyaj taki organizeri	jewelry box,makeup organizer
+makyaj temizleyici	makeup remover
+mala	trowel
+mama onlugu	baby bib
+mama sandalyesi	high chair
+mama sandalyesi aksesuarlari	high chair
+mamasi	pet food
+mangal	bbq grill
+mangal barbeku	bbq grill,barbecue grill
+mangal ve barbeku	bbq grill
+manikur ve pedikur seti	manicure set,pedicure kit
+mantar	mushroom
+manuel el aletleri	hand tools
+marspiyel	side skirt
+masa ortusu	tablecloth
+masa saati	table clock
+masa tenisi raketi	table tennis racket,ping pong paddle
+masa tenisi topu	ping pong ball
+masa ve gece lambasi	night light,table lamp,desk lamp
+masa ve kart oyunlari	board game,card game
+masaj aleti	massager,massage tool
+masaj cihazi	massager,massage device
+masaj tabancasi	massage gun
+masaj topu	massage ball
+masaj yagi	massage oil
+masaustu	desktop
+masaustu bilgisayar	desktop pc
+masaustu bilgisayarlar	desktop pc
+masaustu organizer	desk organizer
+maskara	mascara
+matkap	drill,power drill
+matkap ucu	drill bit
+mavi isik korumali gozluk	blue light glasses
+mayo	swimsuit,one piece swimsuit
+mayo ve bikini	bikini,swimwear
+mayokini	monokini
+medikal corap	compression socks
+medikal korse	posture corrector,back brace
+mendil	handkerchief,pocket square
+mendili	tissue,wipe
+menfez	air vent,ventilation grille
+mengene	vise
+mentese	hinge
+merdiven	ladder
+metal dedektoru	metal detector
+meyve kurusu	dried fruit
+meyve sebze sikacagi	juicer
+meyve suyu	fruit juice
+meze	appetizer
+mezuniyet elbisesi	prom dress
+mikrodalga firin	microwave oven
+mikrofon	microphone
+mikrofon ve aksesuar	microphone
+mikrofonlar	microphone
+mikser mikser seti	stand mixer
+mini masaustu bilgisayar	mini pc
+mizika	harmonica
+mobilya ayaklari	furniture leg
+mobilya kulpu	cabinet knob,furniture handle
+mobilya tekerlekleri	furniture caster
+model arac	model car,diecast car
+model bebek	model doll,display figure
+moka pot	moka pot
+monitorler	monitor
+mont	jacket,parka
+motor besigi	subframe
+motor kapagi	engine cover,valve cover
+motor kaputu	hood,bonnet
+motor takozu	engine mount
+motorcu montu	motorcycle jacket
+motorcu pantolonu	motorcycle pants
+motorcu sirt cantasi	motorcycle backpack
+motorcu yagmurlugu	raincoat
+motosiklet abs sensoru	abs sensor
+motosiklet aksesuarlari	motorcycle accessories
+motosiklet ampulu	headlight bulb
+motosiklet anahtarlik	motorcycle keychain
+motosiklet atesleme bujisi	spark plug
+motosiklet ayak destek kiti	footrest,foot peg
+motosiklet ayakkabi bot	motorcycle boots
+motosiklet aydinlatma urunu	motorcycle light
+motosiklet bacak bel cantasi	leg bag
+motosiklet baglama urunu	cargo net
+motosiklet bakim seti	repair kit,maintenance kit
+motosiklet bandana	headwear,bandana
+motosiklet boyunluk	neck warmer
+motosiklet branda	motorcycle cover
+motosiklet buji kablosu	spark plug wire
+motosiklet bujisi	spark plug
+motosiklet cantasi	saddlebag,motorcycle bag
+motosiklet contasi	gasket
+motosiklet debriyaj seti	clutch kit
+motosiklet dirseklik	elbow pad
+motosiklet dizlik	knee pad
+motosiklet el korumasi	hand guard
+motosiklet elcik	handlebar grip
+motosiklet eldiveni	motorcycle gloves
+motosiklet far	headlight
+motosiklet filtre seti	filter kit
+motosiklet fren debriyaj	brake clutch lever
+motosiklet gostergesi	instrument cluster,motorcycle speedometer
+motosiklet grenaj seti	fairing kit
+motosiklet grenajlari	fairing
+motosiklet ilk yardim seti	first aid kit
+motosiklet jant serit	wheel sticker
+motosiklet karter koruma	engine guard,skid plate
+motosiklet karter korumasi	engine guard,skid plate
+motosiklet kask vizoru	helmet visor
+motosiklet kaski	motorcycle helmet
+motosiklet kayisi	drive belt
+motosiklet koruma demiri	crash bar
+motosiklet krank	crankshaft
+motosiklet lastikleri	motorcycle tire
+motosiklet motor yagi	engine oil
+motosiklet on cam siperlik	windshield
+motosiklet pistonu	piston
+motosiklet plakalik	license plate holder
+motosiklet reflektif urun	reflective sticker
+motosiklet sele pedi airhawk	seat cushion
+motosiklet sirtlik	back protector
+motosiklet smart bar	navigation bracket,handlebar mount
+motosiklet takozu	frame slider
+motosiklet termal giyim	base layer,thermal underwear
+motosiklet zinciri	motorcycle chain
+mp player ses kayit cihazi	mp3 player
+muay thai eldiveni	boxing gloves
+multimedya goruntu sistemi	car stereo
+multimetre	multimeter
+mum boya	crayon
+mum kandil	candle
+murekkep	ink
+murekkep puskurtmeli yazici	inkjet printer
+musabaka atleti	singlet
+musluk basligi	faucet aerator,faucet nozzle
+mutfak adasi	kitchen island
+mutfak dolaplari	kitchen cabinet
+mutfak duzenleyici	kitchen organizer
+mutfak gerecleri	kitchenware,kitchen utensils
+mutfak halisi	kitchen mat
+mutfak masasi	dining table,kitchen table
+mutfak mobilyasi	kitchen furniture
+mutfak onlugu eldiven	apron
+mutfak rafi	spice rack,kitchen shelf
+mutfak sandalyesi	dining chair
+muzik aleti aksesuari	instrument accessory
+muzik aletleri	musical instrument
+muzik kutusu	music box
+nakis ipi	embroidery thread
+nakis kiti	embroidery kit
+nane	mint
+nargile	hookah,shisha
+nebulizator	nebulizer
+nem alici	dehumidifier
+network kablosu	network cable,ethernet cable
+nevresim takimi	bedding set,duvet cover set
+nihale	trivet
+not kagitlari ve bloknot	notepad,sticky note
+notebook	laptop,notebook
+notebook adaptoru	laptop charger
+notebook cantasi	laptop bag
+notebook sogutucu	laptop cooler
+ocak	cooktop,hob
+oda kokusu	air freshener
+oda ve araba kokusu	air freshener
+odul kupasi	trophy
+ofis dolaplari	file cabinet
+ofis koltuk ve kanepesi	office chair
+ofis masasi	office desk
+ofis sehpasi	coffee table,side table
+oje	nail polish
+oje cikarici	nail polish remover
+okculuk gez	nock
+okculuk gogus koruyucu	chest guard
+okculuk kirisler	bow string
+okculuk kol koruyucu	arm guard
+okul cantasi	backpack,school bag
+olcu ve test aletleri	measuring tools
+olta cantasi	fishing bag
+olta ignesi	fishing hook
+olta kamisi	fishing rod
+olta makinesi	fishing reel
+olta misinasi	fishing line
+omnibook	omnibook
+omuz cantalari	shoulder bag
+omuz cantasi	shoulder bag
+omuz koruyucu	shoulder pad
+optik surucu	optical drive
+org	keyboard
+orgu ipi	knitting yarn
+orta sehpa	coffee table
+oto aksesuar	car accessories
+oto alternator	alternator
+oto amblem	car emblem
+oto amfi	car amplifier
+oto amortisor	shock absorber,strut
+oto amortisor takozu	shock mount
+oto anahtarlik	car keychain
+oto anten	car antenna
+oto ariza tespit cihazi	obd2 scanner
+oto bardaklik ve isitici	car cup holder
+oto bez ve sunger	microfiber towel
+oto bijon	wheel lug nut
+oto boya	car paint,touch up paint
+oto branda	car cover
+oto buzdolabi	car refrigerator
+oto cakmak	cigarette lighter
+oto cam	windshield,car window
+oto cam filmi	window tint film
+oto cam kriko	window regulator
+oto camurluk	fender,mudguard
+oto conta	gasket
+oto cop kovasi	car trash can
+oto denge kolu	sway bar link,stabilizer link
+oto devir sensoru	crankshaft sensor
+oto devirdaim	water pump
+oto direk	pillar trim
+oto enjektor	fuel injector
+oto far	headlight
+oto far temizleyici	headlight restoration kit
+oto filtre set	filter kit,filter set
+oto gaz teli	throttle cable
+oto guneslik perde	sun shade
+oto hava filtresi	air filter
+oto hoparlor	car speaker
+oto kapi kolu	door handle
+oto kapisi	car door
+oto karlik	spoiler,front bumper lip
+oto kilit	door lock,car lock
+oto kilometre saati	speedometer
+oto kokusu	car air freshener
+oto koltugu	car seat
+oto koltugu ve aksesuarlari	car seat
+oto koltuk kilif minder	seat cover
+oto koltuk kilifi	seat cover
+oto koltuk minderi	seat cushion
+oto korna	car horn
+oto kriko	car jack
+oto krom aksesuar	chrome trim
+oto kulluk	car ashtray
+oto lambasi	car light
+oto lambda oksijen sensoru	oxygen sensor,o2 sensor
+oto musur	switch sensor
+oto olcme cubugu	oil dipstick
+oto on izgara	front grille
+oto on kaplama	front grille
+oto pacalik	splash guard,mud flap
+oto panjur izgarasi	front grille
+oto paspas	car floor mat
+oto pedal	pedal pad
+oto pervane	radiator fan
+oto plakalik	license plate frame
+oto polen filtresi	cabin filter
+oto radyator	car radiator
+oto salincak	control arm
+oto sicaklik sensoru	coolant temperature sensor
+oto sigorta kutusu	fuse box
+oto sinyali	turn signal
+oto spoiler	car spoiler
+oto stabilizor	stabilizer bar
+oto stop	tail light
+oto subap	engine valve
+oto tampon	bumper
+oto tapa	drain plug
+oto termostat	thermostat
+oto termostat govdesi	thermostat housing
+oto termostat kapagi	thermostat housing
+oto teyp	car radio
+oto turbo	turbocharger
+oto yag filtresi	oil filter
+oto yag kapaklari	oil filler cap
+oto yakit filtresi	fuel filter
+oto yan ayna	side mirror
+oto yay	coil spring
+otomobil ayna	car mirror
+outdoor ayakkabi	hiking shoes,outdoor shoes
+oxford ayakkabi	oxford shoes
+oyun aksesuarlari	gaming accessories
+oyun halisi	play mat
+oyun kartlari	playing cards
+oyun konsollari	game console
+oyun parki	playpen
+oyun seti	playset
+oyun setleri	playset
+oyuncak araba	toy car
+oyuncak araclar	toy car,toy vehicle
+oyuncak bebek ve aksesuari	doll accessories
+oyuncak kamyon ve is makinesi	construction vehicle
+oyuncak silah su tabancasi	water gun,toy gun
+oyuncak tren ve demiryolu	train set
+oyuncu dizustu bilgisayari	gaming laptop
+oyuncu klavyesi	gaming keyboard
+oyuncu kulaklik	gaming headset
+oyuncu kulakliklari	gaming headset
+oyuncu masasi	gaming desk
+oyuncu monitor	gaming monitor
+oyuncu mouse	gaming mouse
+pa ekipmani	pa system
+paddle board	paddle board
+pafta makinasi	threading machine
+paket lastigi	rubber band
+palto	overcoat,wool coat
+pamuk disk	cotton pad
+pamuk ve kulak cubugu	cotton swab
+panco	poncho
+pandizod	parcel shelf
+panduf	plush slippers
+panel kapi	panel door
+pantolon	pants,trousers
+pantolon askisi	suspenders
+papyon	bow tie
+paravan ve seperator	privacy screen
+pardesu	trench coat,long coat
+pardesu trenckot	trench coat
+pareo	beach cover up,sarong
+parfum	perfume,fragrance
+park sensoru	parking sensor
+park yatak oyun parki	playpen
+parti aksesuari	party accessory
+parti gozlugu maske	party mask
+parti kostumu	party costume
+parti peruklari	party wig
+parti sapkasi	party hat
+parti taclari	party headband
+parti ve kutlama	party supplies
+paspas ve mop	mop
+pasta kurdani	cake topper
+pasta susu	cake decoration
+pastel boya	oil pastel
+paten	roller skates,inline skates
+patik	booties,baby shoes
+patlayan misir	popcorn
+pazar arabasi cantasi	shopping bag
+pecetelik	napkin holder
+pedalli arac	pedal car
+pelus oyuncak	plush toy,stuffed animal
+pelus oyuncaklar	plush toy,stuffed animal
+penis halkasi	cock ring
+penis kilifi	penis sleeve
+penis pompasi	penis pump
+pense	pliers
+percin	rivet
+perde	curtain
+perkusyon	percussion
+peruk	wig
+peruk ve sac ekleme	wig,hair extension
+peynir	cheese
+pijama	pajamas
+pijama takimi	pajama set
+pikap gramofon	turntable,record player
+pikap ignesi	stylus
+pike pike takimi	bedspread
+pil sarj cihazi	battery charger
+pilates minder mat	yoga mat
+piller ve bataryalar	battery
+pilot kalem	gel pen,rollerball pen
+pipo aksesuari	pipe accessories
+pipo temizleme cubugu	pipe cleaner
+pirinc	rice
+pirlanta kupe	diamond earring
+pirlanta yuzuk	diamond ring
+pisirme gerecleri	cookware
+pisuvar	urinal
+piyano	piano
+plaj cantasi	beach bag
+plaj elbisesi	beach dress
+plaj giyim	swimwear,beachwear
+plaj havlusu	beach towel
+plak	vinyl record
+planlayici	planner
+planya	planer
+plastik tabak	plastic plate
+playstation 3	ps3
+playstation 4	ps4
+playstation 5	ps5
+pogaca	bun
+polisaj makinesi	buffer,polisher
+polo yaka t shirt	polo shirt
+ponpon	pom pom
+port bagaji	roof rack
+portatif sogutucu	portable cooler
+portbebe kanguru	baby carrier,baby wrap
+portfoy clutch canta	clutch bag
+portmanto	hall tree
+porya	wheel hub
+posta kutusu	mailbox
+postaci cantasi	messenger bag
+power supply psu	power supply,psu
+powerbank	power bank,portable charger
+prefabrik ev	container house
+prestij dolma kalem	fountain pen
+prezervatif	condom
+priz	power socket
+priz donusturucu	plug adapter
+priz ve anahtarlar	power socket,wall switch
+probiyotik ve prebiyotik	probiotic
+projeksiyon cihazi	projector
+projeksiyon cihazlari	projector
+projeksiyon sunum kumandasi	laser pointer
+protein	protein
+puding	pudding
+puf bench	bench,ottoman
+puro aksesuari	cigar accessories
+puro kullugu	cigar ashtray
+pvc boru	pvc pipe
+quencher	tumbler
+rafya	raffia
+raspa	scraper
+rc arac	rc car
+rc araclar	rc car
+rc helikopter	rc helicopter
+rc tekne	rc boat
+rc tir	rc truck
+rc ucak	rc airplane
+receiver amfi	amplifier,av receiver
+recel	jam
+rende	grater
+resim cizim kitabi	sketchbook,drawing book
+resim paleti	paint palette
+rezervuar	cistern,toilet tank
+robot supurge	robot vacuum
+rolanti valfi	idle air control valve
+roman ve edebiyat	novel
+romork tasiyicisi	trailer hitch
+rot basi	tie rod end
+rot kolu	tie rod
+rotil	ball joint
+ruj	lipstick
+rulman	bearing,ball bearing
+runner amerikan servisi	placemat,table runner
+ruzgar siperlik	windshield,windscreen
+ruzgar turbini	wind turbine
+ruzgarlik	spoiler,wind deflector
+saat	watch
+saat kordonu	watch strap,watch band
+saat seti	watch set
+sabahlik	robe,bathrobe
+sabunluk	soap dispenser,soap dish
+sac aksesuari	hair accessory
+sac aksesuarlari	hair accessories
+sac bandi	headband
+sac bonesi	hair net,shower cap
+sac boyasi	hair dye,hair color
+sac duzlestirici	hair straightener
+sac fircasi ve tarak	comb,hair brush
+sac kurutma makinesi	hair dryer
+sac masasi	curling iron,hair curler
+sac maskesi	hair mask
+sac serum ve yagi	hair oil
+sac ve sunger kesme	foam cutter
+sahan	frying pan,skillet
+sahmeran	hand chain
+saklama kabi	food storage container
+saklama kaplari	storage container,food container
+saklama kutusu	storage box
+saksafon	saxophone
+saksilik	plant stand
+sal	wrap,shawl
+sal fular	scarf shawl
+salincak hamak	swing,hammock
+salopet	overalls
+salopet tulum	jumpsuit,overalls
+samandira	bobber
+samdan mumluk	candle holder,candlestick
+sampuan	shampoo
+sandalet	sandals
+sandalet ve terlik	sandals,slippers
+sandalye kilifi	chair cover
+sandalye minderi	chair cushion
+sandik	trunk
+sandik tabure	stool
+sandvic	sandwich
+sanziman	transmission,gearbox
+sanziman filtresi	transmission filter
+sanziman takozu	transmission mount
+sanziman yagi	gear oil
+sapka	cap,hat
+sapka ve bere	hat,beanie
+saraplik servis arabasi	wine rack
+sargi bezi	bandage
+sarj	charging,charger
+sarj cihazlari ve kablolar	charger,charging cable
+sarj edilebilir dis fircasi	electric toothbrush
+sarj kablolari	charging cable
+sarj kablosu	charging cable
+sarrafiyeli taki	gold jewelry
+scooter aksesuari	scooter accessories
+scooterlar	scooter
+segman	piston ring
+sehpa	coffee table,side table
+seker	sugar
+seker hamuru	fondant
+sekerleme	candy
+sekreterlik	clipboard
+selefon makinesi	laminator
+selfie cubugu	selfie stick
+selulit fircasi	massage brush
+semsiye	umbrella
+semsiye tente	awning,parasol,patio umbrella
+sepet	basket
+sera ve sera ekipmanlari	greenhouse
+seramik kesme makinesi	tile cutter
+seramik ve yer dosemesi	ceramic tile,floor tile
+serit metre	tape measure
+ses kablosu	audio cable,aux cable
+ses kablosu donusturucusu	audio adapter,audio converter
+ses karti	sound card
+set takim	jewelry set
+shaker kokteyl seti	bar set
+sicak hava tabancasi	heat gun
+sicak su torbasi ve isitici ped	heating pad,hot water bottle
+sifonyer	dresser,chest of drawers
+sigara agizligi	cigarette holder
+sigara aksesuarlari	cigarette accessories
+sigorta	fuse,circuit breaker
+sigorta kutusu	distribution box,fuse box
+silah kilifi	gun holster
+silecek aksesuar	wiper blade
+silecek kolu	wiper arm
+silecek motoru	wiper motor
+silgi	eraser
+silikon	silicone sealant
+silikon tabancasi	glue gun
+silindir kapak	cylinder head
+sinek perdesi	mosquito net
+siperlik	face shield
+sirke ve nar eksisi	vinegar
+sirt cantalari	backpack
+sirt cantasi	backpack
+sise acacagi	bottle opener
+sisleme ilaclama makinesi	sprayer
+sisme bot	inflatable boat
+sisme cocuk havuzu aksesuari	inflatable pool
+sisme yatak koltuk	air mattress
+sivi sabun	liquid soap
+sivilce ve siyah nokta bandi	acne patch,pimple patch
+skorbord	scoreboard
+slip mayo	swim briefs
+smokin	tuxedo
+sofben	gas water heater
+sofra ve servis	tableware,dinnerware
+softshell polar	fleece jacket
+sogutucu buzluk	cooler box
+solar aydinlatma	solar light
+somine	fireplace
+somun sikma makinesi	impact wrench
+sort bermuda	shorts
+sos	sauce
+sosis	sausage
+sovale	easel
+soyacak	peeler
+spor alt ust takim	tracksuit,sports set
+spor ayakkabi	sneakers,sports shoes
+spor bermuda	bermuda shorts
+spor bustiyer	sports bra
+spor cantasi	sports bag,gym bag
+spor ceket	sports jacket
+spor corap	sports socks
+spor dirseklik	elbow support,elbow brace
+spor esofman alti	sweatpants,jogger pants
+spor esofman takimi	tracksuit
+spor giyim	sportswear,activewear
+spor gomlek	sports shirt
+spor kaban	sports coat
+spor kolluk	arm sleeves
+spor korse	waist trainer
+spor mont	sports jacket
+spor oyuncaklari	sports toys
+spor pantolon	sports pants
+spor softshell polar	fleece jacket
+spor sort	sports shorts
+spor sutyeni	sports bra
+spor sweatshirt	hoodie,sweatshirt
+spor t shirt	sports t shirt
+spor tayt	leggings
+spor terlik	slides
+spor termal giyim iclik	thermal underwear
+spor ve seyahat cantalari	gym bag,duffel bag
+spor yagmurluk ruzgarlik	windbreaker,rain jacket
+spor yelek	sports vest
+sporcu sac bandi	headband,sports headband
+spot lamba	spotlight,downlight
+sprey boyalar	spray paint
+ssd solid state drive	ssd
+stor perde	roller blind,roller shade
+su aritma cihazi	water filter,water purifier
+su deposu	water tank
+su isitici kettle	electric kettle
+su motoru ve pompa	water pump
+su sebili	water dispenser
+su terazisi	bubble level,spirit level
+sulama basliklari	spray nozzle
+sulu boya	watercolor paint
+suluk	water bottle
+suluk matara	water bottle
+suni yem	fishing lure,artificial bait
+supurge	vacuum cleaner
+supurge aksesuari	vacuum cleaner parts,vacuum accessories
+supurgeler	vacuum cleaner
+supurgelik	baseboard
+surahi ve karaf	pitcher,water jug
+surahisi	pitcher
+surpriz oyuncak figuru	blind box,surprise toy
+surungen isitmasi	heat lamp
+suspansiyon	suspension
+sut	milk
+sutyen	bra
+suveter	sweater vest
+suzgec	strainer,sieve,colander
+tabak	plate,dish,dinner plate
+tabanlik	insole
+tabletler	tablet
+tablo	wall art,canvas painting
+tabure	stool,bar stool
+tac	crown,tiara
+taki	jewelry
+taki mucevher	jewelry
+takim cantasi avadanlik	tool bag,tool box
+takim elbise	suit
+takim tezgah ve panosu	pegboard
+takma kirpik	false eyelashes
+takma tirnak aksesuari	press on nails,false nails
+takvim	calendar
+tankpad sticker	tank pad,tank sticker
+tansiyon aleti	blood pressure monitor
+tarayici	scanner
+tarayicilar	scanner
+tarcin	cinnamon
+tarti	weighing scale
+tas motor	bench grinder
+tasima arabasi	trolley
+tasinabilir hard disk	external hdd
+tasinabilir ssd	external ssd
+taslama	angle grinder
+tavan vantilatoru	ceiling fan
+tayt	leggings
+tebrik karti	greeting card
+tek kisilik yorgan	single comforter
+teker rulman yataklari	wheel bearing
+tekerlek sensoru	wheel speed sensor,abs sensor
+tekerlekli sandalye	wheelchair
+tekme lapasi	kick pad
+tekmelik	shin guards
+tekne baglama demirleme	boat anchor
+tekne dumen ve kumanda	boat steering
+tekne hirdavati ve tesisati	marine hardware
+tekne motoru	outboard motor,boat engine
+telefon	phone,smartphone
+telefon aksesuarlari	phone accessories
+telefon bataryasi	phone battery
+telefon ekrani	lcd display,phone screen
+telefon tutucular	phone holder
+teleskop	telescope
+televizyon	tv,television
+telsiz kamera dedektor	baby monitor
+telsiz masaustu telefon	landline phone
+temizlik bezi	cleaning cloth,microfiber cloth
+temizlik fircasi ve supurge	cleaning brush,broom
+tencere	pot,cooking pot
+tenis ayakkabisi	tennis shoes
+tenis cantasi	tennis bag
+tenis raketi	tennis racket
+tenis topu	tennis ball
+tepegoz projeksiyon cihazi	projector
+tepsi	tray,serving tray
+teraryum sukulentler	succulent,terrarium
+tereyag	butter
+terlik	slippers,slides
+termal canta	cooler bag,thermal bag
+termal giyim iclik	thermal underwear
+termometre nem olcer	thermometer,hygrometer
+termos	thermos,vacuum flask
+termos ve mataralar	water bottle,thermos
+termosifon	electric water heater
+terzi mankeni	dress form
+tesbih	prayer beads
+tesettur abiye	evening dress
+tesettur bluz tunik	tunic
+tesettur bone	hijab cap
+tesettur hirka	long cardigan
+tesettur kazak	long sweater
+tesettur kimono kaftan	kaftan
+tesettur mayo	burkini
+tesettur pantolon	wide leg pants
+tesettur pardesu trenckot	long coat
+tesettur pareo	beach cover up
+tesettur plaj giyim	burkini
+tesettur sal	hijab,head scarf
+tesettur tunik	tunic
+testere	saw
+teyp cercevesi	radio fascia,dash kit
+tilki kuyrugu	reciprocating saw
+tiras bicagi	razor
+tiras makinesi	shaver,electric shaver
+tirbuson	corkscrew,wine opener
+tirnak bakim	nail care
+tirnak makasi	nail clipper
+tirpan	brush cutter
+tohumlar	seeds
+toka	hair clip,hair tie
+ton baligi	tuna
+toprak burgu makinesi	earth auger
+topuklu ayakkabi	high heels
+tornavida	screwdriver
+trafik ilk yardim seti	first aid kit
+trambolin	trampoline
+trampet	snare drum
+transformator	power supply,transformer
+trenckot	trench coat
+triger kayisi	timing belt
+trombon	trombone
+trompet kornet flugelhorn	trumpet
+tukenmez kalem	ballpoint pen
+tul	tulle,tulle fabric
+tul perde	sheer curtain
+tulum	jumpsuit,romper
+tunik	tunic
+turbo basinc sensoru	map sensor
+tursu	pickle
+tutsu ve buhurdanlik	incense burner
+tutunma bari	grab bar
+tuval	canvas
+tuvalet fircasi	toilet brush
+tuvalet kagidi	toilet paper
+tuvalet kagitligi	toilet paper holder
+tuy dokucu krem	hair removal cream
+tuz	salt
+tv box ve medya oynaticilar	tv box
+tv koltugu	recliner
+tv sehpa unitesi	tv stand
+uclu kalem	mechanical pencil
+ukulele	ukulele
+usb hub coklayici	usb hub
+utu masasi ve aksesuari	ironing board
+uyari ve yonlendirme levhasi	warning sign
+uyku arkadasi	plush toy
+uyku seti	bedding set,comforter set
+uzaktan kumandali araclar	rc car,remote control car
+uzaktan kumandali oyuncaklar	rc toy,remote control toy
+v kayisi	serpentine belt,v belt
+vakum makinesi	vacuum sealer
+valiz bavul	luggage,suitcase
+valiz kilifi	luggage cover
+valiz tekerlegi	luggage wheel,suitcase wheel
+valiz ve seyahat	luggage,suitcase
+vanilya	vanilla
+vantilator	cooling fan,electric fan
+varis corabi	compression socks
+vazo	vase
+versatil kalem	mechanical pencil
+vestiyer askisi	coat hanger,coat hook
+vida civi dubel	screw,nail
+video kamera	camcorder,video camera
+vitrin gumusluk	display cabinet
+voleybol	volleyball
+voleybol topu	volleyball
+vucut aksesuari	body jewelry
+vucut kremi	body lotion,body cream
+vucut peelingi	body scrub
+vuruntu sensoru	knock sensor
+waffle makinesi	waffle maker
+webcam	webcam
+wireless adaptor	wifi adapter
+yag borusu	oil pipe,oil line
+yag sogutucu	oil cooler
+yagdanlik	oil bottle
+yagliboya	oil paint
+yagmurluk ruzgarlik	windbreaker,raincoat
+yaka ignesi	lapel pin
+yaka karti aksesuarlari	badge holder
+yaki ve isitici ped	heating pad
+yan flut pikolo	flute,piccolo
+yan sehpa	side table,end table
+yapay gogus	silicone breast
+yapay kuru cicek	artificial flower,dried flower
+yapiskanli folyo	contact paper,adhesive film
+yapistirici	glue
+yaprak toplama ufleme makinesi	leaf blower
+yara bandi	plaster
+yardim dudugu	emergency whistle,survival whistle
+yastik	pillow
+yastik kilifi	pillowcase
+yastik yastik kilifi	pillow,pillowcase
+yatak baza basligi	headboard
+yatak ortusu	bedspread,quilt cover
+yatirimlik gumus bilezik	silver bracelet,silver bangle
+yazarkasa ve pos	cash register
+yazi tahtasi	whiteboard
+yazi tahtasi pano	whiteboard,bulletin board
+yazici murekkebi	printer ink
+yazicilar	printer
+yedek bicaklar	replacement blades
+yelek	vest,waistcoat
+yemek kabi	lunch box,food container
+yemek masasi	dining table
+yemek odasi sandalyesi	dining chair
+yemek takimi	dinnerware set
+yer fistigi	peanut
+yesil cay	green tea
+yilbasi agaci	christmas tree
+yilbasi sapkasi	christmas hat,santa hat
+yilbasi susu	christmas decoration,christmas ornament
+yoga ayakkabisi	yoga socks
+yoga corabi	yoga socks
+yoga denge aleti	balance board
+yoga minderi	yoga mat
+yoga seti	yoga set
+yoga tayti	yoga leggings
+yoga tulumu	yoga jumpsuit
+yogurt	yogurt
+yorgan	duvet,quilt,comforter
+yuksek basincli yikama	pressure washer
+yumurta	egg
+yuruyus ayakkabisi	walking shoes
+yuz bakim aleti	skin care tool
+yuz kremi	face cream
+yuz masaj aleti	face massager
+yuz temizleme fircasi	facial cleansing brush
+yuzey temizlik havlusu	cleaning wipes
+yuzucu mayosu	swimsuit,swimwear
+z rot	sway bar link,stabilizer link
+zarf	envelope
+zencefil	ginger
+zerdecal	turmeric
+zeytin	olive
+zeytinyagi	olive oil
+zimba	stapler
+zimpara ucu	sanding disc
+zincirli agac kesme makinesi	chainsaw
+zirkon bileklik	zircon bracelet
+zirkon kolye	zircon necklace
+zirkon kupe	zircon earring
+zirkon yuzuk	zircon ring

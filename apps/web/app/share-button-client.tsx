@@ -20,6 +20,8 @@ export interface ShareButtonClientProps {
   url: string;
   title: string;
   subject: "product" | "trend";
+  /** Sade görünüm (koleksiyon detayı): çerçevesiz düğme. Varsayılan kapalı; ürün sayfası etkilenmez. */
+  quiet?: boolean;
 }
 
 type State = "idle" | "pending" | Exclude<ShareOutcome, "shared" | "cancelled">;
@@ -30,7 +32,7 @@ type State = "idle" | "pending" | Exclude<ShareOutcome, "shared" | "cancelled">;
  * paylaşım olayı tanımlı değil). Sonuç ekran okuyucuya `role="status"` ile
  * duyurulur; pano da yoksa adres seçilebilir alanda kalır.
  */
-export function ShareButtonClient({ url, title, subject }: ShareButtonClientProps) {
+export function ShareButtonClient({ url, title, subject, quiet = false }: ShareButtonClientProps) {
   const [state, setState] = useState<State>("idle");
   const [resolved, setResolved] = useState(url);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -67,8 +69,8 @@ export function ShareButtonClient({ url, title, subject }: ShareButtonClientProp
     <div className={styles.share}>
       <Button
         type="button"
-        variant="secondary"
-        className={styles.button}
+        variant={quiet ? "ghost" : "secondary"}
+        className={quiet ? `${styles.button} ${styles.quiet}` : styles.button}
         onClick={handleClick}
         aria-busy={state === "pending" || undefined}
       >

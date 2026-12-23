@@ -48,6 +48,13 @@ export interface ForeignPrice {
    * `minPrice` da null'dir; kart yalnizca orijinal tutari gosterir.
    */
   fxDate: string | null;
+  /**
+   * Karar 0255: kur gozlem zamani (ISO, UTC); yalniz canli kurda dolu, TCMB'de null.
+   * Kartta "kur zamani" aciklamasi icin; sonuc siralamasini etkilemez.
+   */
+  fxAt?: string | null;
+  /** Kur kaynagi: `exchangerate_dev` ise kartta kaynak baglantisi zorunludur (atif sarti). */
+  fxSource?: "tcmb" | "exchangerate_dev";
 }
 
 export interface SearchResult {

@@ -76,6 +76,34 @@ telefon hiçbir alanda gönderilmez (`ga4-measurement.ts`, testli). GA4
 mülkündeki "gelişmiş ölçüm" kapalı tutulur (`docs/ops.md`). Yeni bir GA4
 olayı eklemek için önce bu tablo ve izin listesi güncellenir.
 
+## GTM / dataLayer (tarayıcı, karar 0219)
+
+Tek giriş `apps/web/app/lib/track-event.ts` `trackEvent(ad, parametreler)`; süzgeç ve
+sözlük `@arilla/core/gtm`. Her push 9 anahtarın HEPSİNİ taşır (kullanılmayan `null`):
+`search_term, item_id, item_name, item_category, store_name, method, category_name,
+interaction_type, compared_count`. GTM veri katmanı değer taşıdığı için sıfırlama zorunludur.
+
+| Olay | Parametreler | Tetikleyen |
+| --- | --- | --- |
+| `search` | `search_term` | ana sayfa metin gönderimi (`home-composer-submission.ts`) |
+| `ai_chat_start` | `interaction_type` (`home_composer`, `home_image`) | ana sayfadan sohbet başlatma |
+| `ai_chat_message` | `interaction_type` (`user_message`, `suggestion_click`) | sohbette mesaj / öneri seçimi (`chat-client.tsx`) |
+| `view_item` | `item_id, item_name, store_name` | ürün sayfası (`product-analytics-client.tsx`) |
+| `compare_products` | `compared_count, item_id` | sohbette karşılaştırma panelinin açılması |
+| `chat_action_click` | `interaction_type` (`set_price`, `set_sort`, `remove_filter`, `compare`, `add_attribute`) | sohbette takip önerisi tıklaması (plan F3, karar 0246; `chat-follow-ups.tsx`) |
+| `store_redirect_click` | `item_id, item_name, store_name` | ürün sayfasında `/git/…` tıklaması |
+| `save_item`, `remove_saved_item` | `item_id, item_name, store_name` | ürün sayfası, sohbet kartı, Kaydettiklerim |
+| `select_category` | `category_name` | şu an tetikleyen yok (ana sayfa kategori seçicisi hero sadeleştirmesiyle kaldırıldı; ad izin listesinde kalır) |
+| `discover_interaction` | `interaction_type` (`card_click`) | /kesfet kart tıklaması |
+| `early_access_signup` | `method` (`web_form`) | erken erişim "az önce katıldı" |
+
+Henüz yok: `sign_up`, `login` (giriş akışı netleşince ayrıca istenecek). `item_category` ürün sayfasında `category.name` ile gelir (kategorisiz üründe null). `store_redirect_click` yalnızca ürün sayfasında vardır; sohbet ürün kartları `/urun/…`'a gider (mağaza çıkışı ürün sayfasında), link-sonuç kartındaki `/git/` bağlantısında ürün kimliği yoktur (yalnızca teklif kimliği ve kaynak site adı) — bu yüzden orada olay gönderilmez.
+
+Kişisel veri kuralları: sohbet metni, e-posta, telefon, ad, kullanıcı kimliği, IP gönderilmez;
+`search_term` küçük harf, kırpılmış, ≤100 karakter, e-posta/telefon benzeri ise hiç gitmez;
+GA4'e `user_id` gönderilmez. Sayfa görüntüleme GTM'deki Google etiketindedir (otomatik
+`page_view`); 0087'deki yol arındırması BUNA uygulanmaz (bkz. karar 0219 "Bilinen risk").
+
 ## Umami (tarayıcı, karar 0116)
 
 Umami'ye (kendi sunucumuz) gönderilen olaylar yalnızca şunlardır. Yalnızca
@@ -90,6 +118,8 @@ vermişse gönderilir; `user_activity_event` sınıfından ve GA4'ten ayrıdır.
 | `page_engaged` | `area` (sabit sözlük: `home`, `search`, `product`, `chat`, `trends`, `deals`, `discover`, `saved`, `history`, `alerts`, `blog`, `other`), `duration` (`0-10s`, `10-30s`, `30-120s`, `2-10m`, `10m+`) | Karar 0173. Sayfada GÖRÜNÜR kalınan süre, sayfa görüntüleme başına en fazla bir kez: rota değişiminde, sekme gizlenince ya da sayfa kapanırken (hangisi önce). Kesin süre gönderilmez. Umami ziyaret süresini son olaydan hesapladığı için tek sayfalık ziyaretler artık 0 sn görünmez |
 | `product_opened` | `area` (tıklamanın yapıldığı sayfanın alanı) | Karar 0173. Aynı kökenli `/urun/:slug` bağlantısına tıklama (orta tık dahil). Ürün kimliği/slug'ı GÖNDERİLMEZ; hangi ürünün açıldığı zaten sayfa görüntülemesinde arındırılmış yol olarak vardır |
 | `merchant_exit_clicked` | `area`, `surface` (`/git/:offerId?surface=` değeri; yalnızca `CLICK_SURFACES` listesinden, değilse `other`) | Karar 0173. Mağaza çıkış bağlantısına tıklama. Teklif/mağaza/fiyat GÖNDERİLMEZ. Attribution kaynağı `click` tablosudur (kural 8); bu olay onun yerine geçmez, `click` de davranışsal analitiğe kaynak olmaz (0049 §5) |
+
+Ana sayfa + sohbet tek yüzeyi (karar 0204): `/?s=<id>` yol olarak `/sohbet/[id]`, `/?q=…` (misafir dahil) `/sohbet` gider (alan `chat`); konuşma kimliği, sorgu metni ve adımlar hiçbir olayda yoktur. GA4 aynı süzgeci kullanır.
 
 Tüm Umami olaylarında adres, sayfa görüntülemesiyle AYNI arındırılmış yoldur (Umami'nin
 kendi `location.href`'i kullanılmaz; betikte ayrıca `data-exclude-search`). Olay verisi
@@ -253,5 +283,7 @@ tablosu, sonra `COLLECTION_AUDIT` güncellenir.
 - Analitik rızası yoksa ya da bilinmiyorsa hiçbir analitik olayı
 - Ham user agent, ülke ya da konum: analitik olaylarında yok. Kaba
   cihaz/ülke yalnızca güvenlik bağlamında `auth_event`'te tutulur.
+- Sohbet paylaşım anahtarı (`/paylas/sohbet/<anahtar>`, karar 0256) yetkidir: sayfa görüntülemesi
+  genel şablona iner, paylaş eylemi için olay tanımlı değildir.
 - Token, çerez değeri, istek başlığı ya da gövdesi: hiçbir olayda yok.
   Olay kolonları tiplidir; serbest `metadata` alanı yoktur.

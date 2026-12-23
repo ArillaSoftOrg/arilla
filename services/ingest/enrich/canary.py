@@ -232,6 +232,16 @@ def cosine(a: Sequence[float], b: Sequence[float]) -> float:
 ProviderFactory = Callable[[str], Any]
 
 
+def _embed_in_batches(provider: Any, texts: Sequence[str]) -> list[list[float]]:
+    """Saglayici sozlesmesi: tek cagri en fazla `text_batch_size` metin (uzak servis daha
+    buyuk partiyi reddeder). Kucuk parti (paylasilan servis, karar 0228) kanaryayi bozmasin."""
+    size = int(getattr(provider, "text_batch_size", 0) or len(texts) or 1)
+    vectors: list[list[float]] = []
+    for start in range(0, len(texts), size):
+        vectors.extend(provider.embed_texts(texts[start : start + size]).vectors)
+    return vectors
+
+
 def compare(
     spec: ModelSpec, golden: Golden, factory: ProviderFactory, *, threshold: float | None
 ) -> CanaryResult:
@@ -243,14 +253,14 @@ def compare(
     for purpose in sorted({c.purpose for c in golden.cases}):
         cases = [c for c in golden.cases if c.purpose == purpose]
         try:
-            batch = factory(purpose).embed_texts([c.text for c in cases])
+            vectors = _embed_in_batches(factory(purpose), [c.text for c in cases])
         except Exception as error:  # noqa: BLE001 - her saglayici hatasi fail-closed
             result.problems.append(f"{purpose}: saglayici hatasi {type(error).__name__}: {error}")
             continue
-        if len(batch.vectors) != len(cases):
-            result.problems.append(f"{purpose}: {len(cases)} metin, {len(batch.vectors)} vektor")
+        if len(vectors) != len(cases):
+            result.problems.append(f"{purpose}: {len(cases)} metin, {len(vectors)} vektor")
             continue
-        for case, vector in zip(cases, batch.vectors, strict=True):
+        for case, vector in zip(cases, vectors, strict=True):
             sims = [cosine(vector, other.vector) for other in cases]
             own = cosine(vector, case.vector)
             result.cosines.append((purpose, case.text, own))

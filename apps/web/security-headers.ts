@@ -27,8 +27,20 @@ import {
   GA4_SCRIPT_ORIGIN,
   parseMeasurementId,
 } from "@arilla/core/ga4-measurement";
+import {
+  CLARITY_CONNECT_ORIGINS,
+  CLARITY_SCRIPT_ORIGINS,
+  GTM_CONNECT_ORIGINS,
+  GTM_FRAME_ORIGIN,
+  GTM_SCRIPT_ORIGIN,
+  parseClarityId,
+  parseGtmId,
+} from "@arilla/core/gtm";
 import { umamiTrackerFromEnv } from "@arilla/core/umami-tracker";
-import { COLLECTION_PAGE_PATH } from "./app/yonetim/katalog/toplama/document-load.ts";
+import {
+  COLLECTION_PAGE_PATH,
+  COLLECTION_PAGE_PATHS,
+} from "./app/yonetim/katalog/toplama/document-load.ts";
 
 export interface SecurityHeader {
   key: string;
@@ -42,6 +54,10 @@ export interface SecurityHeaderOptions {
   production: boolean;
   /** Geçerli GA4 ölçüm kimliği tanımlı mı (karar 0087). */
   ga4?: boolean;
+  /** Geçerli GTM kapsayıcı kimliği tanımlı mı (karar 0219). */
+  gtm?: boolean;
+  /** Geçerli Clarity proje kimliği tanımlı mı (karar 0219). Betik yine rıza kapısındadır. */
+  clarity?: boolean;
   /** Umami kökeni (karar 0116); yalnızca izleyici etkinken. Betik yine rıza kapısındadır. */
   umamiOrigin?: string | null;
   /** Ek `connect-src` kokenleri; yalnızca katalog toplama sayfası (karar 0117). */
@@ -59,7 +75,9 @@ export function contentSecurityPolicy(options: SecurityHeaderOptions): string {
         "'self'",
         "'unsafe-inline'",
         ...(options.development ? ["'unsafe-eval'"] : []),
-        ...(options.ga4 ? [GA4_SCRIPT_ORIGIN] : []),
+        ...(options.ga4 || options.gtm ? [GA4_SCRIPT_ORIGIN] : []),
+        ...(options.gtm ? [GTM_SCRIPT_ORIGIN] : []),
+        ...(options.clarity ? CLARITY_SCRIPT_ORIGINS : []),
         ...(options.umamiOrigin ? [options.umamiOrigin] : []),
       ],
     ],
@@ -72,11 +90,13 @@ export function contentSecurityPolicy(options: SecurityHeaderOptions): string {
         "'self'",
         ...(options.development ? ["ws:", "wss:"] : []),
         ...(options.ga4 ? GA4_CONNECT_ORIGINS : []),
+        ...(options.gtm ? GTM_CONNECT_ORIGINS : []),
+        ...(options.clarity ? CLARITY_CONNECT_ORIGINS : []),
         ...(options.umamiOrigin ? [options.umamiOrigin] : []),
         ...(options.extraConnectOrigins ?? []),
       ],
     ],
-    ["frame-src", ["'self'"]],
+    ["frame-src", ["'self'", ...(options.gtm ? [GTM_FRAME_ORIGIN] : [])]],
     ["object-src", ["'none'"]],
     ["base-uri", ["'self'"]],
     ["form-action", ["'self'", ...OAUTH_FORM_TARGETS]],
@@ -134,12 +154,20 @@ export const TOKEN_URL_PATHS = [
 
 /** Yönetim: dizin dışı + GA4 kökenleri OLMAYAN CSP (yalnızca GA4 açıkken ezmek gerekir). */
 function adminHeaders(options: SecurityHeaderOptions): SecurityHeader[] {
-  if (!options.ga4 && !options.umamiOrigin) return ADMIN_EXTRA_HEADERS;
+  if (!options.ga4 && !options.gtm && !options.clarity && !options.umamiOrigin) {
+    return ADMIN_EXTRA_HEADERS;
+  }
   return [
     ...ADMIN_EXTRA_HEADERS,
     {
       key: "Content-Security-Policy",
-      value: contentSecurityPolicy({ ...options, ga4: false, umamiOrigin: null }),
+      value: contentSecurityPolicy({
+        ...options,
+        ga4: false,
+        gtm: false,
+        clarity: false,
+        umamiOrigin: null,
+      }),
     },
   ];
 }
@@ -150,7 +178,7 @@ function adminHeaders(options: SecurityHeaderOptions): SecurityHeader[] {
  */
 export const COLLECTION_CONNECT_ORIGINS = ["https://www.hepsiburada.com"];
 // Yol tek kaynaktan: toplayici ayni sabitle belgenin bu yolda yuklendigini dogrular.
-export { COLLECTION_PAGE_PATH };
+export { COLLECTION_PAGE_PATH, COLLECTION_PAGE_PATHS };
 
 function collectionHeaders(options: SecurityHeaderOptions): SecurityHeader[] {
   return [
@@ -160,6 +188,8 @@ function collectionHeaders(options: SecurityHeaderOptions): SecurityHeader[] {
       value: contentSecurityPolicy({
         ...options,
         ga4: false,
+        gtm: false,
+        clarity: false,
         extraConnectOrigins: COLLECTION_CONNECT_ORIGINS,
       }),
     },
@@ -172,8 +202,12 @@ export function securityHeaderRoutes(options: SecurityHeaderOptions) {
     { source: "/:path*", headers: securityHeaders(options) },
     { source: "/yonetim", headers: adminHeaders(options) },
     { source: "/yonetim/:path*", headers: adminHeaders(options) },
-    { source: COLLECTION_PAGE_PATH, headers: collectionHeaders(options) },
+    // Karar 0230: tek toplama merkezinin iki yolu (kok + Trendyol eklentisinin eslestigi yol).
+    ...COLLECTION_PAGE_PATHS.map((source) => ({ source, headers: collectionHeaders(options) })),
     { source: "/giris/:path*", headers: PRIVATE_EXTRA_HEADERS },
+    // Karar 0204: ana sayfada acilan ozel konusma (`/?s=`) ve arama turu (`/?q=`) dizinlenmez.
+    { source: "/", has: [{ type: "query" as const, key: "s" }], headers: PRIVATE_EXTRA_HEADERS },
+    { source: "/", has: [{ type: "query" as const, key: "q" }], headers: PRIVATE_EXTRA_HEADERS },
     { source: "/sohbet", headers: PRIVATE_EXTRA_HEADERS },
     { source: "/sohbet/:path*", headers: PRIVATE_EXTRA_HEADERS },
     { source: "/hesap", headers: PRIVATE_EXTRA_HEADERS },
@@ -188,17 +222,19 @@ export function securityHeaderRoutes(options: SecurityHeaderOptions) {
   ];
 }
 
-/** Çalışma ortamından seçenekler. Vercel önizlemesi de HTTPS'tir. */
+/** Çalışma ortamından seçenekler. */
 export function securityHeaderOptionsFromEnv(
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): SecurityHeaderOptions {
   const production = env.NODE_ENV === "production";
   return {
     development: !production,
-    // HTTPS uretim: Vercel (`VERCEL=1`) ya da kendi sunucumuz (`DEPLOY_ENV=production`,
-    // karar 0109). Yerelde http uzerinden `next start` HSTS almaz.
+    // HTTPS uretim: `DEPLOY_ENV=production` (karar 0109). Yerelde http uzerinden
+    // `next start` HSTS almaz.
     production: isHttpsProductionDeploy(env),
     ga4: parseMeasurementId(env.GA4_MEASUREMENT_ID) !== null,
+    gtm: parseGtmId(env.GTM_CONTAINER_ID) !== null,
+    clarity: parseClarityId(env.CLARITY_PROJECT_ID) !== null,
     umamiOrigin: umamiTrackerFromEnv(env)?.baseUrl ?? null,
   };
 }

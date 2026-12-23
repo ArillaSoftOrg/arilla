@@ -1,10 +1,31 @@
 "use client";
 
+import {
+  istanbulDayOf,
+  istanbulDaysFromWindow,
+  shiftDayOneYear,
+  trendScheduleWarnings,
+} from "@arilla/core/trend-schedule";
 import { Button } from "@arilla/ui";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import styles from "../admin.module.css";
-import { createTrendAction, updateTrendDetailsAction } from "./actions.ts";
+import { trendCategoryLabel } from "../format.ts";
+import { createTrendAction, saveTrendEditorAction } from "./actions.ts";
+import {
+  applySeasonalSuggestion,
+  type ClassificationValue,
+  type TermView,
+} from "./classification-ui.ts";
+import { useSaveNotice } from "./save-notice.tsx";
+import {
+  checkSchedule,
+  formatDay,
+  hasLegacyBoundary,
+  scheduleSummary,
+  WARNING_TEXT,
+} from "./schedule-ui.ts";
+import { TrendClassificationPicker } from "./trend-classification-picker.tsx";
 
 /** Sunucudan gelen ayrıntılar (tarih ISO metin). */
 export interface TrendDetailsView {
@@ -16,14 +37,6 @@ export interface TrendDetailsView {
   activeFrom: string | null;
   activeUntil: string | null;
 }
-
-const CATEGORY_OPTIONS = [
-  ["moda", "Moda"],
-  ["guzellik", "Güzellik"],
-  ["ev-yasam", "Ev & Yaşam"],
-  ["ogrenci", "Öğrenci"],
-  ["genel", "Genel"],
-] as const;
 
 const TYPE_OPTIONS = [
   ["evergreen", "Kalıcı"],
@@ -57,21 +70,6 @@ function suggestSlug(title: string): string {
     .replace(/-+$/g, "");
 }
 
-/** ISO → `datetime-local` değeri (tarayıcı saat diliminde). */
-function toLocalInput(iso: string | null): string {
-  if (!iso) return "";
-  const date = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-/** Dokunulmamış alan özgün ISO değerini korur (milisaniye kaybı yanlış "değişti" üretmesin). */
-function fromLocalInput(value: string, original: string | null): string | null {
-  if (!value) return null;
-  if (original && toLocalInput(original) === value) return original;
-  return new Date(value).toISOString();
-}
-
 /**
  * Koleksiyon ayrıntıları: oluşturma ve düzenleme. Adres yalnızca oluştururken seçilir,
  * sonra değişmez. Asıl doğrulama core'da (`parseTrendDetails`); buradaki sınırlar erken
@@ -79,19 +77,30 @@ function fromLocalInput(value: string, original: string | null): string | null {
  * arada başka biri değiştirdiyse kayıt reddedilir.
  */
 export function TrendFormClient(
-  props:
+  props: {
+    terms: TermView[];
+    /** Takvim bağlamı (karar 0319): bayrak durumu ve kayıtlı statü/öne çıkarma (uyarılar için). */
+    schedule: { policyEnabled: boolean; status?: string; featured?: boolean };
+  } & (
     | { mode: "create" }
-    | { mode: "edit"; trendId: number; slug: string; initial: TrendDetailsView },
+    | {
+        mode: "edit";
+        trendId: number;
+        slug: string;
+        initial: TrendDetailsView;
+        initialClassification: ClassificationValue;
+      }
+  ),
 ) {
   const router = useRouter();
-  const ids = { reason: useId(), description: useId() };
+  const ids = { reason: useId(), description: useId(), schedule: useId() };
   const initial: TrendDetailsView =
     props.mode === "edit"
       ? props.initial
       : {
           title: "",
           description: "",
-          category: "guzellik",
+          category: "genel",
           trendType: "seasonal",
           heroImageUrl: null,
           activeFrom: null,
@@ -101,11 +110,45 @@ export function TrendFormClient(
   const [slug, setSlug] = useState(props.mode === "edit" ? props.slug : "");
   const [slugTouched, setSlugTouched] = useState(false);
   const [description, setDescription] = useState(initial.description);
-  const [category, setCategory] = useState(initial.category);
+  const seasonalId =
+    props.terms.find((t) => t.kind === "theme" && t.slug === "sezonluk" && t.isVisible)?.id ?? null;
+  const initialClassification: ClassificationValue =
+    props.mode === "edit"
+      ? props.initialClassification
+      : {
+          primaryTermId: null,
+          secondaryTermIds: [],
+          // Oluşturmada varsayılan tür sezonluk: Sezonluk teması düzenlenebilir öneri olarak gelir.
+          themeTermIds: applySeasonalSuggestion({
+            prevType: "evergreen",
+            nextType: initial.trendType,
+            themeIds: [],
+            seasonalId,
+            dismissed: false,
+          }),
+        };
+  const [classification, setClassification] = useState(initialClassification);
+  // Düzenlemede, sezonluk bir koleksiyonda Sezonluk teması yoksa bilinçli kaldırılmış sayılır.
+  const [seasonalDismissed, setSeasonalDismissed] = useState(
+    props.mode === "edit" &&
+      initial.trendType !== "evergreen" &&
+      seasonalId !== null &&
+      !props.initialClassification.themeTermIds.includes(seasonalId),
+  );
+  const assignedIds = new Set([
+    initialClassification.primaryTermId ?? 0,
+    ...initialClassification.secondaryTermIds,
+    ...initialClassification.themeTermIds,
+  ]);
   const [trendType, setTrendType] = useState(initial.trendType);
   const [heroImageUrl, setHeroImageUrl] = useState(initial.heroImageUrl ?? "");
-  const [activeFrom, setActiveFrom] = useState(toLocalInput(initial.activeFrom));
-  const [activeUntil, setActiveUntil] = useState(toLocalInput(initial.activeUntil));
+  // Europe/Istanbul gün girdisi; son gün DAHİL. Dokunulmamış alan kayıtlı anı aynen korur (karar 0319).
+  const initialDays = istanbulDaysFromWindow({
+    activeFrom: initial.activeFrom ? new Date(initial.activeFrom) : null,
+    activeUntil: initial.activeUntil ? new Date(initial.activeUntil) : null,
+  });
+  const [firstDay, setFirstDay] = useState(initialDays.firstDay ?? "");
+  const [lastDay, setLastDay] = useState(initialDays.lastDay ?? "");
   const [curation, setCuration] = useState<"manual" | "auto">("manual");
   const [featured, setFeatured] = useState(false);
   const [reason, setReason] = useState("");
@@ -114,21 +157,57 @@ export function TrendFormClient(
     null,
   );
 
+  const saved = useSaveNotice();
+
+  const check = checkSchedule({
+    trendType,
+    firstDay,
+    lastDay,
+    initial: props.mode === "edit" ? initial : null,
+    now: new Date(),
+  });
+  const liveWarnings = trendScheduleWarnings({
+    status: props.schedule.status ?? "draft",
+    featured: props.schedule.featured ?? false,
+    trendType,
+    activeFrom: check.from ? new Date(check.from) : null,
+    activeUntil: check.until ? new Date(check.until) : null,
+    phase: check.phase,
+  });
+  const legacy = hasLegacyBoundary(
+    initial.activeFrom ? new Date(initial.activeFrom) : null,
+    initial.activeUntil ? new Date(initial.activeUntil) : null,
+  );
+  const todayDay = istanbulDayOf(new Date());
+
   async function submit() {
+    if (check.error) {
+      setMessage({ text: check.error, error: true });
+      return;
+    }
     setPending(true);
     setMessage(null);
+    saved?.setNotice(null);
     const next = {
       title,
       description,
-      category,
+      // Eski kolon sunucuda ilişkilerden türetilir; buradaki değer yok sayılır.
+      category: initial.category,
       trendType,
       heroImageUrl: heroImageUrl.trim() || null,
-      activeFrom: fromLocalInput(activeFrom, initial.activeFrom),
-      activeUntil: fromLocalInput(activeUntil, initial.activeUntil),
+      activeFrom: check.from,
+      activeUntil: check.until,
     };
     try {
       if (props.mode === "create") {
-        const result = await createTrendAction({ slug, details: next, curation, featured, reason });
+        const result = await createTrendAction({
+          slug,
+          details: next,
+          classification,
+          curation,
+          featured,
+          reason,
+        });
         if (!result.ok) {
           setMessage({ text: result.message, error: true, href: result.reauthHref });
           return;
@@ -136,10 +215,12 @@ export function TrendFormClient(
         if (result.trendId) router.push(`/yonetim/trendler/${result.trendId}`);
         return;
       }
-      const result = await updateTrendDetailsAction({
+      const result = await saveTrendEditorAction({
         trendId: props.trendId,
-        expected: { ...initial },
-        next,
+        expectedDetails: { ...initial },
+        nextDetails: next,
+        expectedClassification: initialClassification,
+        nextClassification: classification,
         reason,
       });
       if (!result.ok) {
@@ -147,7 +228,10 @@ export function TrendFormClient(
         return;
       }
       setReason("");
-      setMessage({ text: result.changed ? "Kaydedildi." : "Değişiklik yok.", error: false });
+      const text = result.changed ? "Kaydedildi." : "Değişiklik yok.";
+      // Yenileme formu yeniden kurar: ileti sınırda tutulur (sınır yoksa yerel).
+      if (saved) saved.setNotice(text);
+      else setMessage({ text, error: false });
       router.refresh();
     } catch {
       setMessage({ text: "Kaydedilemedi. Tekrar dene.", error: true });
@@ -163,6 +247,8 @@ export function TrendFormClient(
         event.preventDefault();
         void submit();
       }}
+      // Düzenleme başlayınca eski "Kaydedildi." iletisi yanıltmasın.
+      onChange={() => saved?.setNotice(null)}
     >
       <label>
         <span className={styles.meta}>Başlık (en çok 120 karakter)</span>
@@ -208,49 +294,101 @@ export function TrendFormClient(
           onChange={(event) => setDescription(event.target.value)}
         />
       </label>
-      <div className={styles.row}>
-        <label>
-          <span className={styles.meta}>Kategori</span>
-          <select value={category} onChange={(event) => setCategory(event.target.value)}>
-            {CATEGORY_OPTIONS.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span className={styles.meta}>Sezon / tür</span>
-          <select value={trendType} onChange={(event) => setTrendType(event.target.value)}>
-            {TYPE_OPTIONS.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <div className={styles.row}>
-        <label>
-          <span className={styles.meta}>Yayın penceresi başlangıcı (isteğe bağlı)</span>
-          <input
-            type="datetime-local"
-            value={activeFrom}
-            onChange={(event) => setActiveFrom(event.target.value)}
-          />
-        </label>
-        <label>
-          <span className={styles.meta}>Yayın penceresi bitişi (isteğe bağlı)</span>
-          <input
-            type="datetime-local"
-            value={activeUntil}
-            onChange={(event) => setActiveUntil(event.target.value)}
-          />
-        </label>
-      </div>
+      <TrendClassificationPicker
+        terms={props.terms}
+        value={classification}
+        assignedIds={assignedIds}
+        onChange={setClassification}
+        onThemeToggled={(termId, selected) => {
+          if (termId === seasonalId) setSeasonalDismissed(!selected);
+        }}
+        legacyCategoryLabel={trendCategoryLabel}
+      />
+      <label>
+        <span className={styles.meta}>Sezon / tür</span>
+        <select
+          value={trendType}
+          onChange={(event) => {
+            const nextType = event.target.value;
+            setClassification((current) => ({
+              ...current,
+              themeTermIds: applySeasonalSuggestion({
+                prevType: trendType,
+                nextType,
+                themeIds: current.themeTermIds,
+                seasonalId,
+                dismissed: seasonalDismissed,
+              }),
+            }));
+            setTrendType(nextType);
+          }}
+        >
+          {TYPE_OPTIONS.map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <fieldset className={styles.formGrid} aria-describedby={ids.schedule}>
+        <legend className={styles.filterLabel}>Yayın takvimi (Europe/Istanbul günleri)</legend>
+        <div className={styles.row}>
+          <label>
+            <span className={styles.meta}>İlk gün (isteğe bağlı)</span>
+            <input
+              type="date"
+              value={firstDay}
+              onChange={(event) => setFirstDay(event.target.value)}
+            />
+          </label>
+          <label>
+            <span className={styles.meta}>Son gün, bu gün dahil (isteğe bağlı)</span>
+            <input
+              type="date"
+              value={lastDay}
+              onChange={(event) => setLastDay(event.target.value)}
+            />
+          </label>
+          <button
+            type="button"
+            disabled={!firstDay && !lastDay}
+            onClick={() => {
+              if (firstDay) setFirstDay(shiftDayOneYear(firstDay));
+              if (lastDay) setLastDay(shiftDayOneYear(lastDay));
+            }}
+          >
+            Tarihleri +1 yıl taşı
+          </button>
+        </div>
+        <div id={ids.schedule} className={styles.list} aria-live="polite">
+          <span className={styles.meta}>{`Bugün: ${formatDay(todayDay)} (Istanbul)`}</span>
+          {scheduleSummary({
+            trendType,
+            firstDay,
+            lastDay,
+            phase: check.phase,
+            policyEnabled: props.schedule.policyEnabled,
+          }).map((line) => (
+            <span key={line} className={styles.meta}>
+              {line}
+            </span>
+          ))}
+          {legacy && props.mode === "edit" ? (
+            <span className={styles.meta}>
+              Kayıtlı tarih gün sınırında değil (eski saatli kayıt). Bu alanlara dokunmadığın sürece
+              olduğu gibi korunur.
+            </span>
+          ) : null}
+          {check.error ? <span role="alert">{check.error}</span> : null}
+          {liveWarnings.map((code) => (
+            <span key={code} className={styles.meta}>{`Uyarı: ${WARNING_TEXT[code]}`}</span>
+          ))}
+        </div>
+      </fieldset>
       <label>
         <span className={styles.meta}>
-          Kapak görseli (isteğe bağlı https adresi; boşsa ilk ürünün görseli kullanılır)
+          Kapak dış adresi (isteğe bağlı https; dosya yüklemek için yukarıdaki Kapak görseli
+          bölümünü kullan. Adres değişirse yüklenmiş kapağın kaynak kaydı ve odağı silinir)
         </span>
         <input
           inputMode="url"
@@ -306,6 +444,11 @@ export function TrendFormClient(
           onChange={(event) => setReason(event.target.value)}
         />
       </label>
+      {!message && saved?.notice ? (
+        <p role="status" className={styles.muted}>
+          {saved.notice}
+        </p>
+      ) : null}
       {message ? (
         <p
           role={message.error ? "alert" : "status"}

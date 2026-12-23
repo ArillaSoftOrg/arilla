@@ -1,0 +1,260 @@
+/* Keşfet kartı (karar 0198, 0254). Izgara ve yerleşim ortak `lib/masonry` içindedir. */
+
+.item {
+  min-width: 0;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  isolation: isolate;
+}
+
+.card:focus-within {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.media {
+  position: relative;
+  flex: none;
+  aspect-ratio: 4 / 5; /* yer tutucu; yüklenince gerçek oran (use-smart-media.ts) */
+  overflow: hidden;
+  background: var(--surface-raised);
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.media[data-fit="contain"] .image {
+  object-fit: contain;
+}
+
+/* Bilgi bloğu (karar 0262): varsayılan `separated` = görselin altında, düz yüzey, ürünü
+   örtmez; blur ve gradyan yok. `--info-overlap` yalnız istemci analizinden gelir. */
+.info {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: var(--space-1);
+  margin-block-start: calc(-1 * var(--info-overlap, 0px));
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  background: var(--surface-raised);
+  color: var(--ink);
+}
+
+@media (min-width: 640px) {
+  .info {
+    padding: var(--space-3) var(--space-4) var(--space-4);
+  }
+}
+
+/* hybrid: blok yalnız görselin boş alt şeridine biner; zemin düz (ürüne değmez). */
+.card[data-info="hybrid"] .info {
+  background: var(--surface-raised);
+}
+
+/* overlay: boş alan bloğu tamamen alır; metin görselin arka planı üstünde.
+   Renk, arka plan parlaklığından seçilir (açık → koyu metin, koyu → açık metin). */
+.card[data-info="overlay"] .info {
+  background: transparent;
+}
+
+.card[data-info="overlay"][data-tone="light"] .info {
+  color: var(--on-media-light);
+}
+
+.card[data-info="overlay"][data-tone="dark"] .info {
+  color: var(--on-media);
+}
+
+.badge {
+  justify-self: start;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-meta);
+  font-weight: var(--font-weight-medium);
+}
+
+/* Ürün adı en çok iki satır. */
+.title {
+  margin: 0;
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--text-small);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-normal);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.link {
+  color: inherit;
+  text-decoration: none;
+  text-decoration-thickness: var(--border-width);
+  text-underline-offset: 0.25em;
+}
+
+/* Tüm kart tıklanır: bağlantı kartı kaplar, odak halkası kartta çizilir. */
+a.link::after {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  content: "";
+}
+
+a.link:focus-visible {
+  outline: none;
+  text-decoration: underline;
+}
+
+.footer {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.arrow {
+  flex: none;
+  align-self: center;
+  opacity: 0.7;
+}
+
+/* Fiyat birincil; mağaza sayısı ikincil. Sığarsa aynı satırda, sığmazsa alt satırda. */
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  min-width: 0;
+  gap: 0 var(--space-2);
+  margin: 0;
+  font-size: var(--text-meta);
+  line-height: var(--line-height-normal);
+}
+
+.price {
+  font-size: var(--text-small);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+}
+
+.stores {
+  color: inherit;
+  opacity: 0.72;
+  white-space: nowrap;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .card {
+    transition: transform var(--duration-base) var(--ease-standard);
+  }
+
+  .arrow {
+    transition: transform var(--duration-base) var(--ease-standard);
+  }
+
+  .card:hover {
+    transform: translateY(-2px);
+  }
+
+  .card:hover .arrow {
+    transform: translateX(2px);
+  }
+}
+
+@media (hover: hover) {
+  .card:hover a.link {
+    text-decoration: underline;
+  }
+}
+
+/* "Alışverişe devam et" şeridi (karar 0262): sabit kare görsel, eşit kart yüksekliği,
+   daima ayrık bilgi bloğu. Boyutlar şeridin kendisinde (product-carousel.module.css). */
+.carouselItem {
+  display: flex;
+  min-width: 0;
+}
+
+.carouselItem > .card {
+  flex: 1;
+}
+
+.card[data-layout="carousel"] .media {
+  aspect-ratio: 1 / 1;
+}
+
+.card[data-layout="carousel"] .title {
+  min-height: calc(2 * 1em * var(--line-height-normal));
+}
+
+/* Skeleton: aynı ızgara, sabit çeşitli oranlar (ölçüm yok → span gerekmez). */
+.skeletonGrid {
+  --discover-gap: 14px;
+
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--discover-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 640px) {
+  .skeletonGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .skeletonGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.skeleton {
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton {
+    animation: discover-pulse calc(var(--duration-slow) * 5) var(--ease-standard) infinite;
+  }
+}
+
+@keyframes discover-pulse {
+  0%,
+  100% {
+    background-color: var(--surface);
+  }
+  50% {
+    background-color: var(--surface-hover);
+  }
+}
+
+.errorBox {
+  margin-block-start: var(--space-8);
+}
+
+@media (min-width: 1440px) {
+  .skeletonGrid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}

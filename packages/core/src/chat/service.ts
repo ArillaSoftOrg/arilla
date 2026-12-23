@@ -16,12 +16,15 @@ import { createHash } from "node:crypto";
 import {
   apiUsage,
   chatAttachment,
+  chatExplanationFeedback,
   chatMessage,
   chatResultFeedback,
   conversation,
   type Database,
 } from "@arilla/db";
 import { and, asc, desc, eq, gte, isNull, lt, lte, or, sql } from "drizzle-orm";
+import { buildLedger } from "../clarification/ledger.ts";
+import { ledgerEventsFromMessages } from "../clarification/ledger-events.ts";
 import {
   chatTurnFailureLog,
   failureFromChatTurn,
@@ -29,6 +32,7 @@ import {
 } from "../eval/model-errors.ts";
 import type { LlmCall, LlmErrorCode } from "../llm/client.ts";
 import { llmCallCostMicros } from "../llm/pricing.ts";
+import type { QuotaWindow } from "../quota/policy.ts";
 import {
   type ProviderBudgetHooks,
   type ProviderBudgetReservation,
@@ -42,8 +46,44 @@ import {
   releaseQuota,
 } from "../quota/redis-windows.ts";
 import { isRedisUnavailableError } from "../redis/client.ts";
+import { isResearchable } from "../research/engine.ts";
 import { loadLexiconCached } from "../search/lexicon-cache.ts";
+import { parseQueryText } from "../search/parse-query.ts";
 import { providerCallsToday } from "../search/query-interpretation.ts";
+import type { SortMode } from "../search/types.ts";
+import { isWebSearchEnabled } from "../web-search/config.ts";
+import {
+  type ActionRejection,
+  applyAction,
+  parseActionEnvelope,
+  validateAction,
+} from "./actions.ts";
+import { advisorOrderedSnapshot, loadEarlierGuidance } from "./analysis.ts";
+import {
+  type AnswerParagraph,
+  looksLikeResultQuestion,
+  RESULT_FACT_LIMIT,
+  type ResultFact,
+  toResultFacts,
+} from "./answer.ts";
+import {
+  type AnswerReferences,
+  citedReferences,
+  factsFromSnapshot,
+  findAnswerSnapshot,
+  parseAnswerReferences,
+} from "./answer-refs.ts";
+import {
+  clarifyGateLog,
+  clarifyPolicyMode,
+  gateTurn,
+  loadFacetProfile,
+  loadIntentFacetProfile,
+} from "./clarify-gate.ts";
+import { clarifyV2ModeFor } from "./clarify-v2-flag.ts";
+import { COMPARISON_HISTORY } from "./compare-context.ts";
+import { hasModel, parseComparison } from "./compare-intent.ts";
+import { comparisonOptions } from "./compare-routing.ts";
 import {
   CHAT_CLIENT_OPTIONS,
   CHAT_DAILY_CALL_CAP,
@@ -51,31 +91,53 @@ import {
   CHAT_RETENTION_DAYS,
   CHAT_TURN_OPERATION,
   chatMessageLimits,
+  chatTestQuotaLimits,
   chatTurnRunLimits,
   chatTurnsPerHour,
+  isChatAnswerEnabled,
+  isChatAnswerProductRefsEnabled,
   isChatImageEnabled,
   isChatLinkEnabled,
+  isChatTurnV3Enabled,
+  isChatUxV2Enabled,
   MAX_USER_MESSAGES_PER_CONVERSATION,
   USER_MESSAGE_MAX,
 } from "./config.ts";
 import {
+  CHAT_LIMITS,
+  type ClarifyOption,
   type ClarifyQuestion,
   cleanText,
+  type ModelTurn,
   parseClarifyQuestion,
   type SearchIntent,
 } from "./contract.ts";
+import { isDirectorEnabled, researchMove, validateMoves } from "./director/moves.ts";
 import { validateChatFeedback } from "./feedback.ts";
+import {
+  dropRepeatedGuidance,
+  guidanceApplies,
+  isChatGuidanceEnabled,
+  parseStoredGuidance,
+  validateGuidance,
+} from "./guidance/guidance.ts";
 import {
   CHAT_ATTACHMENTS_PER_CONVERSATION,
   decideContextImage,
   type ImageContextDecision,
 } from "./image-context.ts";
-import { mergeSearchIntent, parseStoredIntent } from "./intent.ts";
+import {
+  anchorQueryToTopic,
+  mergeSearchIntent,
+  parseStoredIntent,
+  previousTopicIntents,
+} from "./intent.ts";
 import {
   CHAT_CONTEXT_MESSAGES,
   type ChatImageInput,
   type ChatInterpreter,
-  fallbackTurn,
+  fallbackTurnAfterNewTopic,
+  type InterpretationOutcome,
   type InterpretRequest,
   interpretTurn,
   type TranscriptMessage,
@@ -83,11 +145,35 @@ import {
 } from "./interpreter.ts";
 import { type ChatLinkPayload, parseChatLinkPayload } from "./link.ts";
 import { planLinkTurn } from "./link-turn.ts";
+import { recordTurnMetric, stageMsFromTimings, tokenTotals } from "./metrics.ts";
+import { decideNextStep, nextStepLog, softAsk } from "./next-step.ts";
+import {
+  isChatResearchEnabled,
+  queueResearchRun,
+  type ResearchRuntime,
+  researchRuntime,
+} from "./research.ts";
+import { searchByIntent } from "./search-adapter.ts";
+import { intentHash, loadTurnSearch } from "./snapshot.ts";
 import { type ChatTimings, createChatTimer, logChatTimings } from "./timing.ts";
+import {
+  acquireTurnLease,
+  beginModelCall,
+  checkpointIntent,
+  ensureTurn,
+  isChatSseEnabled,
+  type SnapshotRow,
+  supersedeOlderTurns,
+  type TurnLease,
+  type TurnOutcome,
+  transitionTurn,
+} from "./turn-store.ts";
+import { type ChatViewTab, factSortFor, parseViewTab, resolveViewTab } from "./view-tab.ts";
 
 export type ChatInputRequest =
   | { kind: "text"; text: string }
-  | { kind: "option"; questionId: string; value: string }
+  /** `values`: karar 0283, yalniz `mode: "multi"` sorusunda birden fazla secim (>= 2). */
+  | { kind: "option"; questionId: string; value: string; values?: readonly string[] }
   | { kind: "skip"; questionId: string };
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
@@ -114,6 +200,8 @@ export type ChatMessageView =
       value: string | null;
       /** Karar 0078: mesaja eklenen gorselin kimligi (`/sohbet/gorsel/[id]`); yoksa `null`. */
       attachmentId?: string | null;
+      /** Karar 0211: mesaj gonderilirken aktif olan sonuc sekmesi (ham `?sirala=`); yoksa tanimsiz. */
+      viewTab?: ChatViewTab;
     }
   | {
       id: number;
@@ -122,6 +210,8 @@ export type ChatMessageView =
       kind: "clarify";
       content: string;
       question: ClarifyQuestion | null;
+      /** Karar 0308: dogrulanmis genel rehber parcalari (eski kayitlarda yok). */
+      guidance?: string[];
       /** Karar 0091: bu turda modelin urettigi gorsel ozeti (hangi eke ait oldugu ile). */
       imageSummary?: StoredImageSummary | null;
     }
@@ -135,8 +225,18 @@ export type ChatMessageView =
       source: "model" | "fallback" | null;
       /** 0055: sonuc blogune verilen oy; `null` = oy yok. */
       helpful: boolean | null;
+      /** Karar 0202: degerlendirme metnine verilen AYRI oy; `null`/yok = oy yok (ya da tablo yok). */
+      explanationHelpful?: boolean | null;
+      /** Karar 0308: aramayla birlikte sorulan, engellemeyen netlestirme sorusu (eski kayitlarda yok). */
+      question?: ClarifyQuestion;
       /** Karar 0090: link mesajinin yuku (`payload.link`); yalnizca link `notice`larinda. */
       link?: ChatLinkPayload;
+      /** Karar 0211: sonuc cevabi (`notice`) hangi sekmenin siralamasindaki urunlere gore yazildi. */
+      answerTab?: ChatViewTab;
+      /** Karar 0270: dogrulanan cevabin dayandigi urunler (yalniz `notice`; eski cevaplarda yok). */
+      answerRefs?: AnswerReferences;
+      /** Karar 0308: dogrulanmis genel rehber parcalari (eski kayitlarda yok). */
+      guidance?: string[];
       imageSummary?: StoredImageSummary | null;
     };
 
@@ -181,9 +281,21 @@ function sourceOf(payload: Record<string, unknown> | null): "model" | "fallback"
   return source === "model" || source === "fallback" ? source : null;
 }
 
-function toView(
+/** Yönlendiriciye/Director'a giden gösterilen ürün satırı: başlık — fiyat (mağaza). Kimlik/bağlantı yok. */
+function shownLine(fact: ResultFact): string {
+  return `${fact.title}${fact.price_try !== null ? ` — ${fact.price_try} TL` : ""}${fact.store ? ` (${fact.store})` : ""}`;
+}
+
+function guidanceOf(payload: Record<string, unknown> | null): { guidance?: string[] } {
+  const guidance = parseStoredGuidance(payload?.guidance);
+  return guidance ? { guidance } : {};
+}
+
+/** Paylasim gorunumu (`share.ts`) ayni cevirimi kullanir; oy ve sahiplik bilgisi orada atilir. */
+export function toView(
   row: typeof chatMessage.$inferSelect,
   helpful: boolean | null = null,
+  explanationHelpful: boolean | null = null,
 ): ChatMessageView {
   const payload = row.payload;
   if (row.role === "user") {
@@ -195,6 +307,9 @@ function toView(
       content: payload?.imageOnly === true ? "" : row.content,
       value: typeof payload?.value === "string" ? payload.value : null,
       attachmentId: attachmentIdOf(payload),
+      ...(parseViewTab(payload?.viewTab)
+        ? { viewTab: parseViewTab(payload?.viewTab) as ChatViewTab }
+        : {}),
     };
   }
   if (row.kind === "clarify") {
@@ -205,10 +320,12 @@ function toView(
       kind: "clarify",
       content: row.content,
       question: parseClarifyQuestion(payload?.question),
+      ...guidanceOf(payload),
       ...withSummary(payload),
     };
   }
   const link = row.kind === "notice" ? parseChatLinkPayload(payload?.link) : null;
+  const answerRefs = row.kind === "notice" ? parseAnswerReferences(payload?.answer) : null;
   return {
     id: row.id,
     seq: row.seq,
@@ -218,7 +335,16 @@ function toView(
     intent: parseStoredIntent(payload?.intent),
     source: sourceOf(payload),
     helpful,
+    ...(explanationHelpful === null ? {} : { explanationHelpful }),
     ...(link ? { link } : {}),
+    ...(answerRefs ? { answerRefs } : {}),
+    ...(row.kind === "notice" && parseViewTab(payload?.answerTab)
+      ? { answerTab: parseViewTab(payload?.answerTab) as ChatViewTab }
+      : {}),
+    ...guidanceOf(payload),
+    ...(row.kind === "search" && parseClarifyQuestion(payload?.question)
+      ? { question: parseClarifyQuestion(payload?.question) as ClarifyQuestion }
+      : {}),
     ...withSummary(payload),
   };
 }
@@ -227,8 +353,11 @@ function buildView(
   row: typeof conversation.$inferSelect,
   rows: readonly (typeof chatMessage.$inferSelect)[],
   helpfulById: ReadonlyMap<number, boolean> = new Map(),
+  explanationById: ReadonlyMap<number, boolean> = new Map(),
 ): ConversationView {
-  const messages = rows.map((message) => toView(message, helpfulById.get(message.id) ?? null));
+  const messages = rows.map((message) =>
+    toView(message, helpfulById.get(message.id) ?? null, explanationById.get(message.id) ?? null),
+  );
   return {
     id: row.id,
     title: row.title,
@@ -259,7 +388,7 @@ export async function loadConversation(
     .where(and(eq(conversation.id, input.conversationId), eq(conversation.userId, input.userId)));
   if (!row) return null;
   // Mesajlar ve oylar birbirine bagimli degil: tek tur.
-  const [rows, votes] = await Promise.all([
+  const [rows, votes, explanationVotes] = await Promise.all([
     loadMessageRows(db, row.id),
     db
       .select({ messageId: chatResultFeedback.messageId, helpful: chatResultFeedback.helpful })
@@ -270,8 +399,25 @@ export async function loadConversation(
         if (isMissingTable(error)) return [];
         throw error;
       }),
+    // Karar 0202: degerlendirme oyu; migration 0116 yokken (kod once dagitildiysa) oy yok sayilir.
+    db
+      .select({
+        messageId: chatExplanationFeedback.messageId,
+        helpful: chatExplanationFeedback.helpful,
+      })
+      .from(chatExplanationFeedback)
+      .where(eq(chatExplanationFeedback.conversationId, row.id))
+      .catch((error: unknown) => {
+        if (isMissingTable(error)) return [];
+        throw error;
+      }),
   ]);
-  return buildView(row, rows, new Map(votes.map((vote) => [vote.messageId, vote.helpful])));
+  return buildView(
+    row,
+    rows,
+    new Map(votes.map((vote) => [vote.messageId, vote.helpful])),
+    new Map(explanationVotes.map((vote) => [vote.messageId, vote.helpful])),
+  );
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -286,7 +432,7 @@ export function isUuid(value: string): boolean {
 export type CreateConversationResult =
   | { status: "created"; conversationId: string }
   | { status: "invalid_input" }
-  | { status: "rate_limited" };
+  | { status: "rate_limited"; window?: QuotaWindow };
 
 export type SubmitMessageResult =
   | { status: "queued"; seq: number }
@@ -335,24 +481,38 @@ export interface ChatQuotaOptions {
  * saatlik sayimina duser: sohbet kesilmez, tavan yine uygulanir.
  * `consumed`: yazma basarisiz olursa geri verilecek bir Redis harcamasi var mi.
  */
+const rateLimited = (window: QuotaWindow | undefined) =>
+  window === undefined
+    ? { status: "rate_limited" as const }
+    : { status: "rate_limited" as const, window };
+
 async function consumeChatMessageQuota(
   db: Executor,
   userId: number,
   options: ChatQuotaOptions,
-): Promise<{ allowed: boolean; consumed: boolean }> {
+): Promise<{ allowed: boolean; consumed: boolean; window?: QuotaWindow }> {
   try {
-    const result = await (options.consume ?? consumeQuota)({
-      pool: "chat_message",
-      subject: `user:${userId}`,
-      limits: chatMessageLimits(),
-    });
-    return { allowed: result.allowed, consumed: result.allowed };
+    const consume = options.consume ?? consumeQuota;
+    const request = { pool: "chat_message" as const, subject: `user:${userId}` };
+    let result = await consume({ ...request, limits: chatMessageLimits() });
+    const testLimits = result.allowed ? null : chatTestQuotaLimits(userId);
+    if (testLimits) {
+      const blocked = result.allowed ? undefined : result.window;
+      result = await consume({ ...request, limits: testLimits });
+      // Genel sinirin ustundeki her kullanim kayda gecer (karar 0299).
+      if (result.allowed) {
+        console.info(`[chat] test quota override user=${userId} general_window=${blocked}`);
+      }
+    }
+    if (!result.allowed) return { allowed: false, consumed: false, window: result.window };
+    return { allowed: true, consumed: true };
   } catch (error) {
     if (!isRedisUnavailableError(error)) throw error;
     console.error("[chat] message quota store unavailable; hourly db cap applies");
     return {
       allowed: (await recentUserMessageCount(db, userId)) < chatTurnsPerHour(),
       consumed: false,
+      window: "hour",
     };
   }
 }
@@ -432,7 +592,7 @@ export async function createConversation(
       if (existing) return { status: "created", conversationId: existing };
     }
     const quota = await consumeChatMessageQuota(executor, input.userId, quotaOptions);
-    if (!quota.allowed) return { status: "rate_limited" };
+    if (!quota.allowed) return rateLimited(quota.window);
     try {
       return await insertConversation(db, input, text, requestKey, attachment, executor);
     } catch (error) {
@@ -537,6 +697,11 @@ export async function submitUserMessage(
      * metin bos olabilir (yalniz fotograf). Ek, mesajla TEK islemde yazilir.
      */
     attachment?: ChatAttachmentInput;
+    /**
+     * Karar 0211: mesaj gonderilirken aktif olan sonuc sekmesi (`?sirala=`). Yalniz `text`
+     * istegiyle ve gecerliyse kullanici mesajinin payload'ina yazilir; bozuk deger sessizce atilir.
+     */
+    viewTab?: ChatViewTab | null;
   },
   quotaOptions: ChatQuotaOptions = {},
 ): Promise<SubmitMessageResult> {
@@ -570,6 +735,7 @@ async function submitInTx(
     conversationId: string;
     request: ChatInputRequest;
     attachment?: ChatAttachmentInput;
+    viewTab?: ChatViewTab | null;
   },
   requestKey: string | null,
   quotaOptions: ChatQuotaOptions,
@@ -628,16 +794,20 @@ async function submitInTx(
     content = text ?? IMAGE_ONLY_CONTENT;
     imageOnly = text === null;
     if (pending) payload = { answersQuestion: pending.id };
+    const viewTab = parseViewTab(input.viewTab);
+    if (viewTab) payload = { ...(payload ?? {}), viewTab };
   } else if (request.kind === "option") {
     // Gecerli secenek sunucuda dogrulanir: istemci etiket ya da deger uyduramaz.
-    const option =
-      pending && pending.id === request.questionId
-        ? pending.options.find((candidate) => candidate.value === request.value)
-        : undefined;
-    if (!option || !pending) return { status: "invalid_option" };
+    const picked =
+      pending && pending.id === request.questionId ? selectedOptions(pending, request) : null;
+    if (!picked || !pending) return { status: "invalid_option" };
     kind = "option";
-    content = option.label;
-    payload = { questionId: pending.id, value: option.value };
+    content = picked.map((option) => option.label).join(", ");
+    payload = {
+      questionId: pending.id,
+      value: picked[0]?.value ?? "",
+      ...(picked.length > 1 ? { values: picked.map((option) => option.value) } : {}),
+    };
   } else {
     if (!pending || pending.id !== request.questionId) return { status: "invalid_option" };
     kind = "skip";
@@ -688,6 +858,346 @@ async function submitInTx(
   return { status: "queued", seq };
 }
 
+/**
+ * Karar 0283: secilen secenekler, sunucuda soruya karsi dogrulanir. Tek secim her soruda gecerli;
+ * `values` yalniz `multi` sorusunda, tekrarsiz ve soruda var olan degerlerle. "Fark etmez"
+ * (`any`) secenegi secilirse digerleri atilir: karar yapay zekaya birakilmistir.
+ */
+export function selectedOptions(
+  question: ClarifyQuestion,
+  request: { value: string; values?: readonly string[] },
+): ClarifyOption[] | null {
+  const wanted = request.values && request.values.length > 0 ? request.values : [request.value];
+  if (wanted.length > 1 && question.mode !== "multi") return null;
+  if (new Set(wanted).size !== wanted.length) return null;
+  const picked: ClarifyOption[] = [];
+  for (const value of wanted) {
+    const option = question.options.find((candidate) => candidate.value === value);
+    if (!option) return null;
+    picked.push(option);
+  }
+  const any = picked.find((option) => option.any);
+  return any ? [any] : picked;
+}
+
+export type RestoreSearchResult =
+  | { status: "restored"; seq: number }
+  /** Secilen arama zaten konusmanin gecerli aramasi: yeni tur acilmaz (tekrar tiklama). */
+  | { status: "already_current" }
+  | { status: "duplicate" }
+  | { status: "busy" }
+  | { status: "rate_limited" }
+  | { status: "conversation_full" }
+  | { status: "invalid_input" }
+  | { status: "not_found" };
+
+/** Geri donus turunun asistan metni; model cagrilmaz (sabit, kullaniciya Turkce). */
+export const RESTORE_ASSISTANT_TEXT = "Önceki aramana döndüm; aynı ayrıntılar geçerli.";
+
+/**
+ * "Bu aramaya don" (karar 0199): konusmanin ESKI bir arama mesajinin SAKLI niyeti yeni bir tur
+ * olarak yeniden aranir. Eski mesajlar degismez (yalnizca ekleme): yeni kullanici mesaji +
+ * yeni asistan arama mesaji yazilir, `current_search_intent` o niyete doner. Model cagrilmaz;
+ * niyet istemciden gelmez, yalnizca sahibin kendi konusmasindan okunur.
+ *
+ * Sahiplik `user_id` ile satir kilidi altinda; sira (`seq`) ayni kilit altinda ardisik yazilir.
+ * Kota bir kullanici mesaji kadardir (normal mesajla ayni havuz).
+ */
+export async function restoreSearch(
+  db: Database,
+  input: { userId: number; conversationId: string; messageSeq: number; requestKey?: string },
+  quotaOptions: ChatQuotaOptions = {},
+): Promise<RestoreSearchResult> {
+  if (!isUuid(input.conversationId)) return { status: "not_found" };
+  if (!Number.isInteger(input.messageSeq) || input.messageSeq < 1) {
+    return { status: "invalid_input" };
+  }
+  const requestKey = requestKeyOrNull(input.requestKey);
+  let consumed = false;
+  try {
+    return await db.transaction(async (tx): Promise<RestoreSearchResult> => {
+      const [row] = await tx
+        .select()
+        .from(conversation)
+        .where(
+          and(eq(conversation.id, input.conversationId), eq(conversation.userId, input.userId)),
+        )
+        .for("update");
+      if (!row) return { status: "not_found" };
+
+      if (requestKey !== null && (await requestKeyExists(tx, row.id, requestKey))) {
+        return { status: "duplicate" };
+      }
+      const [last] = await tx
+        .select({ role: chatMessage.role })
+        .from(chatMessage)
+        .where(and(eq(chatMessage.conversationId, row.id), eq(chatMessage.seq, row.messageCount)));
+      const leaseActive = row.processingUntil !== null && row.processingUntil > new Date();
+      if (last?.role === "user" || leaseActive) return { status: "busy" };
+
+      const [target] = await tx
+        .select({ payload: chatMessage.payload })
+        .from(chatMessage)
+        .where(
+          and(
+            eq(chatMessage.conversationId, row.id),
+            eq(chatMessage.seq, input.messageSeq),
+            eq(chatMessage.role, "assistant"),
+            eq(chatMessage.kind, "search"),
+          ),
+        );
+      const intent = parseStoredIntent(
+        (target?.payload as Record<string, unknown> | null | undefined)?.intent,
+      );
+      if (!target || !intent) return { status: "not_found" };
+
+      const current = parseStoredIntent(row.currentSearchIntent);
+      if (current && JSON.stringify(current) === JSON.stringify(intent)) {
+        return { status: "already_current" };
+      }
+
+      const userMessages = await tx.execute(sql`
+        SELECT count(*)::int AS n FROM chat_message
+         WHERE conversation_id = ${row.id} AND role = 'user'
+      `);
+      if (
+        ((userMessages.rows[0] as { n?: number } | undefined)?.n ?? 0) >=
+        MAX_USER_MESSAGES_PER_CONVERSATION
+      ) {
+        return { status: "conversation_full" };
+      }
+
+      const quota = await consumeChatMessageQuota(tx, input.userId, quotaOptions);
+      if (!quota.allowed) return { status: "rate_limited" };
+      if (quota.consumed) consumed = true;
+
+      const userSeq = row.messageCount + 1;
+      const assistantSeq = userSeq + 1;
+      await tx.insert(chatMessage).values({
+        conversationId: row.id,
+        seq: userSeq,
+        role: "user",
+        kind: "text",
+        content: `Önceki aramaya dön: ${intent.query}`.slice(0, USER_MESSAGE_MAX),
+        payload: { restoredFromSeq: input.messageSeq },
+        clientRequestId: requestKey,
+      });
+      await tx.insert(chatMessage).values({
+        conversationId: row.id,
+        seq: assistantSeq,
+        role: "assistant",
+        kind: "search",
+        content: RESTORE_ASSISTANT_TEXT,
+        payload: { intent, source: null, restoredFromSeq: input.messageSeq },
+      });
+      await tx
+        .update(conversation)
+        .set({
+          currentSearchIntent: intent as unknown as Record<string, unknown>,
+          pendingQuestion: null,
+          messageCount: assistantSeq,
+          processingUntil: null,
+          lastMessageAt: sql`now()`,
+          updatedAt: sql`now()`,
+        })
+        .where(eq(conversation.id, row.id));
+      return { status: "restored", seq: assistantSeq };
+    });
+  } catch (error) {
+    if (consumed) await releaseChatMessageQuota(input.userId, quotaOptions);
+    throw error;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Yapilandirilmis aksiyon turu (karar 0233, CHAT_TURN_V3)
+// ---------------------------------------------------------------------------
+
+export type ChatActionResult =
+  /** Niyet degisti: yeni kullanici + asistan arama mesaji yazildi; model cagrilmadi. */
+  | { status: "applied"; seq: number; turnId: string }
+  /** Gorunum degisimi: yeni tur yok, cagiran gorunumu acar (tum sonuclar / guncel sonuclar). */
+  | { status: "view"; view: "show_all" | "refresh_results" }
+  /** Urun araci: yeni tur yok, cagiran araci acar (karsilastirma / benzerleri). */
+  | { status: "tool"; tool: "compare" | "similar_to"; productIds: number[] }
+  | { status: "rejected"; reason: ActionRejection }
+  | { status: "invalid_input" }
+  | { status: "duplicate" }
+  | { status: "busy" }
+  | { status: "rate_limited" }
+  | { status: "conversation_full" }
+  | { status: "disabled" }
+  | { status: "not_found" };
+
+/** Aksiyon turunun asistan metni; model cagrilmaz (sabit; docs/copy.md `chat.action_applied`). */
+export const ACTION_ASSISTANT_TEXT = "Tercihini uyguladım.";
+
+/**
+ * Yapilandirilmis aksiyon (karar 0233): cip ya da takip onerisi Turkce metne cevrilip modele
+ * GITMEZ. Zarf dogrulanir, niyet deterministik guncellenir; `restoreSearch` ile ayni guvenceler
+ * (sahiplik + satir kilidi, istek anahtari, mesgul, kota, konusma tavani) altinda yeni kullanici +
+ * asistan arama mesaji yazilir. Tur `chat_turn`a `structured_action` olarak dusulur; onceki acik
+ * turlar `superseded` olur. Gorunum ve urun araci aksiyonlari mesaj yazmaz, kota tuketmez.
+ */
+export async function submitChatAction(
+  db: Database,
+  input: { userId: number; conversationId: string; envelope: unknown; requestKey?: string },
+  quotaOptions: ChatQuotaOptions = {},
+): Promise<ChatActionResult> {
+  if (!isChatTurnV3Enabled()) return { status: "disabled" };
+  if (!isUuid(input.conversationId)) return { status: "not_found" };
+  const startedAt = performance.now();
+  const result = await submitChatActionInner(db, input, quotaOptions);
+  if (result.status === "applied") {
+    await recordTurnMetric(db, {
+      kind: "action",
+      turnId: result.turnId,
+      route: "structured_action",
+      outcome: "ok",
+      stageMs: { total: Math.round(performance.now() - startedAt) },
+    });
+  }
+  return result;
+}
+
+async function submitChatActionInner(
+  db: Database,
+  input: { userId: number; conversationId: string; envelope: unknown; requestKey?: string },
+  quotaOptions: ChatQuotaOptions,
+): Promise<ChatActionResult> {
+  const envelope = parseActionEnvelope(input.envelope);
+  if (!envelope) return { status: "invalid_input" };
+  const requestKey = requestKeyOrNull(input.requestKey);
+  let consumed = false;
+  try {
+    return await db.transaction(async (tx): Promise<ChatActionResult> => {
+      const [row] = await tx
+        .select()
+        .from(conversation)
+        .where(
+          and(eq(conversation.id, input.conversationId), eq(conversation.userId, input.userId)),
+        )
+        .for("update");
+      if (!row) return { status: "not_found" };
+      if (requestKey !== null && (await requestKeyExists(tx, row.id, requestKey))) {
+        return { status: "duplicate" };
+      }
+      const [last] = await tx
+        .select({ role: chatMessage.role })
+        .from(chatMessage)
+        .where(and(eq(chatMessage.conversationId, row.id), eq(chatMessage.seq, row.messageCount)));
+      const leaseActive = row.processingUntil !== null && row.processingUntil > new Date();
+      if (last?.role === "user" || leaseActive) return { status: "busy" };
+
+      // Gecerli niyetin turu: son asistan arama mesajindan onceki kullanici mesaji.
+      const latest = await tx.execute<{ seq: number | null }>(sql`
+        SELECT max(seq)::int AS seq FROM chat_message
+         WHERE conversation_id = ${row.id} AND role = 'assistant' AND kind = 'search'
+      `);
+      const searchSeq = latest.rows[0]?.seq ?? null;
+      const currentStateVersion = searchSeq === null ? null : searchSeq - 1;
+      const txDb = tx as unknown as Database;
+      const turn =
+        currentStateVersion === null ? null : await ensureTurn(txDb, row.id, currentStateVersion);
+      if (turn && envelope.action.kind !== "new_search" && envelope.sourceTurnId !== turn.id) {
+        return { status: "rejected", reason: "stale" };
+      }
+      const snapshotIds = turn
+        ? await tx.execute<{ product_id: string }>(sql`
+            SELECT DISTINCT (e->>'productId')::bigint::text AS product_id
+              FROM chat_turn_result r, jsonb_array_elements(r.items) e
+             WHERE r.turn_id = ${turn.id}::uuid AND r.state = 'ready'
+          `)
+        : null;
+      const intent = parseStoredIntent(row.currentSearchIntent);
+      const verdict = validateAction(envelope, {
+        intent,
+        currentStateVersion,
+        snapshotProductIds: snapshotIds
+          ? new Set(snapshotIds.rows.map((r) => Number(r.product_id)))
+          : null,
+      });
+      if (!verdict.ok) return { status: "rejected", reason: verdict.reason };
+
+      const effect = applyAction(intent, envelope.action);
+      if (effect.kind === "view") return { status: "view", view: effect.view };
+      if (effect.kind === "tool") {
+        return { status: "tool", tool: effect.tool, productIds: effect.productIds };
+      }
+      if (intent && JSON.stringify(intent) === JSON.stringify(effect.intent)) {
+        return { status: "rejected", reason: "invalid" };
+      }
+
+      const userMessages = await tx.execute(sql`
+        SELECT count(*)::int AS n FROM chat_message
+         WHERE conversation_id = ${row.id} AND role = 'user'
+      `);
+      if (
+        ((userMessages.rows[0] as { n?: number } | undefined)?.n ?? 0) >=
+        MAX_USER_MESSAGES_PER_CONVERSATION
+      ) {
+        return { status: "conversation_full" };
+      }
+      const quota = await consumeChatMessageQuota(tx, input.userId, quotaOptions);
+      if (!quota.allowed) return { status: "rate_limited" };
+      if (quota.consumed) consumed = true;
+
+      const userSeq = row.messageCount + 1;
+      const assistantSeq = userSeq + 1;
+      await tx.insert(chatMessage).values({
+        conversationId: row.id,
+        seq: userSeq,
+        role: "user",
+        kind: "text",
+        content: envelope.label.slice(0, USER_MESSAGE_MAX),
+        payload: { action: envelope.action, actionSource: envelope.source },
+        clientRequestId: requestKey,
+      });
+      await tx.insert(chatMessage).values({
+        conversationId: row.id,
+        seq: assistantSeq,
+        role: "assistant",
+        kind: "search",
+        content: ACTION_ASSISTANT_TEXT,
+        payload: { intent: effect.intent, source: null, fromAction: envelope.action.kind },
+      });
+      await tx
+        .update(conversation)
+        .set({
+          currentSearchIntent: effect.intent as unknown as Record<string, unknown>,
+          pendingQuestion: null,
+          messageCount: assistantSeq,
+          processingUntil: null,
+          lastMessageAt: sql`now()`,
+          updatedAt: sql`now()`,
+        })
+        .where(eq(conversation.id, row.id));
+
+      await supersedeOlderTurns(txDb, row.id, userSeq);
+      const created = await ensureTurn(txDb, row.id, userSeq);
+      const lease = await acquireTurnLease(txDb, created.id, "action", 30);
+      if (lease) {
+        await transitionTurn(
+          txDb,
+          lease,
+          {
+            route: "structured_action",
+            intent: effect.intent as unknown as Record<string, unknown>,
+            assistantMessageSeq: assistantSeq,
+            state: "done",
+            outcome: "ok",
+          },
+          { kind: "done", payload: { route: "structured_action", action: envelope.action.kind } },
+        );
+      }
+      return { status: "applied", seq: assistantSeq, turnId: created.id };
+    });
+  } catch (error) {
+    if (consumed) await releaseChatMessageQuota(input.userId, quotaOptions);
+    throw error;
+  }
+}
+
 async function requestKeyExists(
   db: Executor,
   conversationId: string,
@@ -711,7 +1221,7 @@ async function requestKeyExists(
 // ---------------------------------------------------------------------------
 
 export type ProcessTurnResult =
-  | { status: "answered"; source: "model" | "fallback"; action: "clarify" | "search" }
+  | { status: "answered"; source: "model" | "fallback"; action: "clarify" | "search" | "answer" }
   /** Baska bir tur bu sohbeti isliyor; cagiran biraz sonra tekrar bakar. */
   | { status: "busy" }
   /** Cevaplanmamis kullanici mesaji yok. */
@@ -778,9 +1288,16 @@ function toInterpretRequest(
     const summary = summaries.get(message.attachmentId);
     return summary ? { ...base, imageSummary: summary } : base;
   });
+  const previousIntents = previousTopicIntents(
+    view.messages.map((message) =>
+      message.role === "assistant" && message.kind === "search" ? message.intent : null,
+    ),
+    view.currentIntent,
+  );
   return {
     messages,
     currentIntent: view.currentIntent,
+    ...(previousIntents.length > 0 ? { previousIntents } : {}),
     pendingQuestion: pending ? { id: pending.id, title: pending.title } : null,
     clarifyCount: countTrailingClarifications(view.messages),
     input,
@@ -837,6 +1354,8 @@ export interface ProcessTurnInput {
   budget?: ProviderBudgetHooks;
   /** Testler icin; varsayilan Redis kullanici tur sayaci (`allowTurnRun`). */
   turnQuota?: QuotaConsumer;
+  /** Testler icin; varsayilan ortam anahtarlariyla arastirma modelleri (karar 0275). */
+  researchRuntime?: ResearchRuntime | null;
 }
 
 /**
@@ -893,10 +1412,111 @@ async function chatProviderBudget(
   }
 }
 
+/**
+ * Karar 0270: sorunun soruldugu sonuc blogunun snapshot'i (son `search` mesajinin turu + aktif
+ * sekme). Niyet o bloktan beri degistiyse, snapshot yoksa ya da okunamazsa `null` (canli yol).
+ */
+async function answerSnapshot(
+  db: Database,
+  conversationId: string,
+  view: ConversationView,
+  tab: ChatViewTab,
+): Promise<SnapshotRow | null> {
+  const block = [...view.messages]
+    .reverse()
+    .find((m) => m.role === "assistant" && m.kind === "search");
+  if (!block || block.role !== "assistant" || block.kind !== "search") return null;
+  const intent = view.currentIntent;
+  if (!block.intent || !intent || intentHash(block.intent) !== intentHash(intent)) return null;
+  try {
+    return await findAnswerSnapshot(db, { conversationId, searchSeq: block.seq, tab, intent });
+  } catch (error) {
+    console.error(
+      "[sohbet] answer snapshot unavailable",
+      error instanceof Error ? error.name : "unknown",
+    );
+    return null;
+  }
+}
+
+/** Atiflari model turune, checkpoint yazilmadan ONCE ekler; yalniz dogrulanan cevaba. */
+/**
+ * Karar 0308: modelin ham rehber parcalarini sunucu bagimsiz denetler. Gosterilen urun basliklari
+ * (kayitli tur sonucundan) yapisal ortusme icin kullanilir; reddedilenlerin yalniz nedeni loglanir.
+ */
+async function resolveGuidance(
+  db: Database,
+  outcome: InterpretationOutcome,
+  conversationId: string,
+  view: ConversationView,
+  tab: ChatViewTab,
+  research: object | null,
+  comparing: boolean,
+): Promise<string[]> {
+  if (outcome.kind !== "turn" || !outcome.guidance?.length) return [];
+  if (
+    !guidanceApplies({
+      kind: outcome.kind,
+      fallbackReason: outcome.fallbackReason,
+      action: outcome.turn.action,
+      research: research !== null,
+      comparing,
+      answerUsable:
+        outcome.turn.action === "answer" ? outcome.turn.answer?.validated === true : true,
+    })
+  ) {
+    return [];
+  }
+  let shownTitles: string[] = [];
+  try {
+    const seen = view.currentIntent ? await answerSnapshot(db, conversationId, view, tab) : null;
+    if (seen) shownTitles = factsFromSnapshot(seen).facts.map((fact) => fact.title);
+  } catch {
+    shownTitles = [];
+  }
+  const { segments: checked, rejected } = validateGuidance(outcome.guidance, { shownTitles });
+  if (rejected.length > 0) console.info("[sohbet] guidance dropped", rejected.join(","));
+  // Karar 0312: Director rehberi de daha önce verilenle örtüşüyorsa gösterilmez (yalnız Composer'da vardı).
+  const segments = dropRepeatedGuidance(checked, await loadEarlierGuidance(db, conversationId));
+  if (segments.length < checked.length) {
+    console.info("[sohbet] guidance dropped repeated", checked.length - segments.length);
+  }
+  return segments;
+}
+
+function withAnswerReferences(
+  outcome: InterpretationOutcome,
+  references: AnswerReferences | null,
+): InterpretationOutcome {
+  if (!references || outcome.kind !== "turn" || outcome.turn.action !== "answer") return outcome;
+  const answer = outcome.turn.answer as { validated?: boolean; paragraphs?: AnswerParagraph[] };
+  const cited = answer.validated ? citedReferences(references, answer.paragraphs ?? []) : null;
+  if (!cited) return outcome;
+  return { ...outcome, turn: { ...outcome.turn, answer: { ...answer, ...cited } } };
+}
+
+/**
+ * Karar 0203: sayfanin gosterdigi aramanin (saklı niyet, varsayilan siralama) ilk <=8 urunu. Model
+ * cagrisi YOK; hata/zaman asimi/yakin-sonuc modunda bos doner (cevap gerceksiz verilmez).
+ */
+async function loadResultFacts(
+  db: Database,
+  intent: SearchIntent,
+  sort: SortMode,
+): Promise<ResultFact[]> {
+  try {
+    const result = await searchByIntent(db, intent, { pageSize: RESULT_FACT_LIMIT, sort });
+    if (result.outcome.mode !== "results") return [];
+    return toResultFacts(result.outcome.items);
+  } catch {
+    return [];
+  }
+}
+
 /** Yazilan cevabin istemcide hemen gosterilebilen on izlemesi (kalici kayit sunucudadir). */
 export interface AssistantPreview {
   seq: number;
-  kind: "clarify" | "search";
+  kind: "clarify" | "search" | "answer";
   content: string;
 }
 
@@ -916,12 +1536,32 @@ export async function processPendingTurnDetailed(
   input: ProcessTurnInput,
 ): Promise<DetailedTurnResult> {
   const timer = createChatTimer();
-  const captured: { preview: AssistantPreview | null } = { preview: null };
-  const result = await runPendingTurn(db, input, timer, (value) => {
-    captured.preview = value;
-  });
+  const captured: { preview: AssistantPreview | null; metric: TurnMetricCapture | null } = {
+    preview: null,
+    metric: null,
+  };
+  const result = await runPendingTurn(
+    db,
+    input,
+    timer,
+    (value) => {
+      captured.preview = value;
+    },
+    (metric) => {
+      captured.metric = metric;
+    },
+  );
   const timings = timer.finish();
   logChatTimings("turn", result.status, timings);
+  // Karar 0244: yalniz modelin ya da yedegin calistigi turlar (mesgul/bos degil).
+  if (captured.metric && (result.status === "answered" || result.status === "provider_error")) {
+    await recordTurnMetric(db, {
+      kind: "turn",
+      ...captured.metric,
+      outcome: result.status === "answered" ? result.action : result.status,
+      stageMs: stageMsFromTimings(timings),
+    });
+  }
   return { result, preview: result.status === "answered" ? captured.preview : null, timings };
 }
 
@@ -930,13 +1570,8 @@ export async function processPendingTurnDetailed(
  * yazimindan ayri bir yazim; gecici DB hatasina karsi bir kez daha denenir. Yine de
  * basarisizsa turu bozmaz (kullanici cevabini alir) ama hata gorunur olur.
  */
-async function recordTurnUsage(
-  db: Database,
-  userId: number,
-  calls: readonly LlmCall[],
-): Promise<number | null> {
-  if (calls.length === 0) return null;
-  const rows = calls.map((call) => ({
+function turnUsageRows(userId: number, calls: readonly LlmCall[]) {
+  return calls.map((call) => ({
     sessionId: null,
     userId,
     operation: CHAT_TURN_OPERATION,
@@ -945,7 +1580,59 @@ async function recordTurnUsage(
     // Karar 0082: tahmini liste fiyati; bilinmeyen 0 = "fiyatlanmamis".
     costMicros: llmCallCostMicros(call),
     cacheHit: false,
+    // Karar 0244: HTTP denemesinin suresi.
+    latencyMs: call.latencyMs ?? null,
   }));
+}
+
+/** Karar 0233: checkpoint bicimi; yalniz basarili model turu, cagri ayrintisi YOK. */
+const CHECKPOINT_VERSION = 1;
+/** `chat_turn.intent` CHECK 8 KB; pay birakilir. Buyuk cevap checkpoint'lenmez (yeniden cagri). */
+const CHECKPOINT_MAX_BYTES = 7000;
+
+export function turnCheckpointOf(outcome: InterpretationOutcome): Record<string, unknown> | null {
+  if (outcome.kind !== "turn") return null;
+  const payload = {
+    checkpoint: CHECKPOINT_VERSION,
+    turn: outcome.turn,
+    source: outcome.source,
+    fallbackReason: outcome.fallbackReason,
+    modelVersion: outcome.modelVersion,
+  };
+  return Buffer.byteLength(JSON.stringify(payload), "utf8") <= CHECKPOINT_MAX_BYTES
+    ? (payload as unknown as Record<string, unknown>)
+    : null;
+}
+
+/** Checkpoint'ten model cagrisi olmadan yeniden kurulan sonuc (cagrilar zaten `api_usage`ta). */
+export function outcomeFromCheckpoint(raw: unknown): InterpretationOutcome | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const value = raw as Record<string, unknown>;
+  if (value.checkpoint !== CHECKPOINT_VERSION) return null;
+  const turn = value.turn as { action?: unknown } | undefined;
+  if (!turn || (turn.action !== "clarify" && turn.action !== "search" && turn.action !== "answer"))
+    return null;
+  if (value.source !== "model" && value.source !== "fallback") return null;
+  return {
+    kind: "turn",
+    turn: value.turn as ModelTurn,
+    source: value.source,
+    fallbackReason: (value.fallbackReason ?? null) as Extract<
+      InterpretationOutcome,
+      { kind: "turn" }
+    >["fallbackReason"],
+    calls: [],
+    modelVersion: typeof value.modelVersion === "string" ? value.modelVersion : "unknown",
+  };
+}
+
+async function recordTurnUsage(
+  db: Database,
+  userId: number,
+  calls: readonly LlmCall[],
+): Promise<number | null> {
+  if (calls.length === 0) return null;
+  const rows = turnUsageRows(userId, calls);
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
       const inserted = await db.insert(apiUsage).values(rows).returning({ id: apiUsage.id });
@@ -962,11 +1649,20 @@ async function recordTurnUsage(
   return null;
 }
 
+interface TurnMetricCapture {
+  turnId: string | null;
+  route: string;
+  modelCalls: number;
+  inputTokens: number;
+  outputTokens: number;
+}
+
 async function runPendingTurn(
   db: Database,
   input: ProcessTurnInput,
   timer: ReturnType<typeof createChatTimer>,
   setPreview: (preview: AssistantPreview) => void,
+  setMetric: (metric: TurnMetricCapture) => void = () => {},
 ): Promise<ProcessTurnResult> {
   if (!isUuid(input.conversationId)) return { status: "not_found" };
   const lease = input.leaseSeconds ?? CHAT_LEASE_SECONDS;
@@ -1000,6 +1696,7 @@ async function runPendingTurn(
   // (beklenmeyen hata): ayirma oldugu gibi kalir, eksik sayilmaz.
   let budget: ChatProviderBudget | null = null;
   let attempts: number | null = 0;
+  let answerTab: ChatViewTab = "secilen";
   let settled = false;
   const settleBudget = async () => {
     if (settled || !budget?.reservation || attempts === null) return;
@@ -1011,7 +1708,7 @@ async function runPendingTurn(
 
   try {
     // Birbirine bagimli degil, tek tur: mesajlar, gunluk tavan, sozluk isitma (aramadan once).
-    const [rows, providerBudget] = await Promise.all([
+    const [rows, providerBudget, lexicon] = await Promise.all([
       timer.time("load_context", () => loadMessageRows(db, claimed.id)),
       timer.time("provider_limit", () => chatProviderBudget(db, input.budget)),
       timer.time("lexicon", () => loadLexiconCached(db)).catch(() => undefined),
@@ -1046,6 +1743,14 @@ async function runPendingTurn(
         );
         attempts = plan ? plan.calls.length : 0;
         if (plan) {
+          const linkTokens = tokenTotals(plan.calls);
+          setMetric({
+            turnId: null,
+            route: "link",
+            modelCalls: plan.calls.length,
+            inputTokens: linkTokens.input,
+            outputTokens: linkTokens.output,
+          });
           await settleBudget();
           return await persistLinkTurn(plan, lastMessage.seq);
         }
@@ -1059,7 +1764,110 @@ async function runPendingTurn(
       await releaseLease(db, input.conversationId);
       return { status: "idle" };
     }
-    const request: InterpretRequest = maybeRequest;
+    // Yedek yol icin "baska ana alan" sinyali: mevcut merkezi sozluk (karar 0133), yeni sozluk yok.
+    const requestBase: InterpretRequest = lexicon
+      ? {
+          ...maybeRequest,
+          categoryOf: (text) => {
+            const path = parseQueryText(text, lexicon).filters.category_path;
+            return typeof path === "string" && path !== "" ? path : null;
+          },
+        }
+      : maybeRequest;
+    // Karar 0308: genel rehber ayni model cagrisinda istenir (ek cagri yok); yalniz bayrak + izinli kullanici.
+    const guidanceOn = isChatGuidanceEnabled(input.userId);
+    // Karar 0312: modele daha önce verilen rehber de girer ("zaten verildi, tekrar etme").
+    const earlierGuidance = guidanceOn ? await loadEarlierGuidance(db, claimed.id) : [];
+    const requestWithoutFacts: InterpretRequest = guidanceOn
+      ? {
+          ...requestBase,
+          guidance: true,
+          ...(earlierGuidance.length > 0 ? { earlierGuidance } : {}),
+        }
+      : requestBase;
+    // Karar 0203: sonuc cevabi pilotu. Yalniz bayrak + izinli kullanici + mevcut niyet + sonuc sorusu
+    // gibi bir mesaj varsa katalogdan en cok 8 urun gercegi okunur (aksi halde ek sorgu YOK).
+    // Karar 0211: gercekler kullanicinin mesaji gonderdigi andaki AKTIF sekmenin siralamasiyla
+    // okunur; cevapta anilan urunler ekrandaki kartlarla ayni olur.
+    const uxV2 = isChatUxV2Enabled();
+    const lastUserMessage = [...view.messages].reverse().find((m) => m.role === "user");
+    answerTab = resolveViewTab(
+      lastUserMessage?.role === "user" ? (lastUserMessage.viewTab ?? null) : null,
+      view.currentIntent ?? { sort: null },
+      { uxV2 },
+    );
+    // Karar 0270 (`CHAT_ANSWER_PRODUCT_REFS`): kullanicinin gordugu turun snapshot'i varsa gercekler
+    // ONDAN gelir (yeniden arama yok) ve urun atiflari kurulur; yoksa bugunku canli yol, atifsiz.
+    let resultFacts: ResultFact[] = [];
+    let answerReferences: AnswerReferences | null = null;
+    // Karar 0272: adiyla yeni bir model karsilastirmasi isteniyorsa gosterilen urunlerden cevap
+    // yazilmaz (diger model hic aranmamis olabilir); tur arama olur. Model cagrisi sayisi degismez.
+    const priorTexts = view.messages
+      .flatMap((m) => (m.role === "user" && m.kind === "text" ? [m.content] : []))
+      .reverse()
+      .slice(1, 1 + COMPARISON_HISTORY);
+    const named =
+      requestWithoutFacts.input.kind === "text"
+        ? comparisonOptions(requestWithoutFacts.input.text, {
+            query: view.currentIntent?.query ?? "",
+            earlier: priorTexts,
+          })
+        : null;
+    const comparing = named?.every(hasModel) ? named : null;
+    // Karar 0273/0275: mesaj arastirma yonlendiricisine gidecekse karar yorumdan sonra, tum
+    // baglamla verilir; dogrudan soru/cevap turlarinda baslik tabanli sonuc cevabi yazilmaz.
+    const researchText =
+      requestWithoutFacts.input.kind === "text"
+        ? requestWithoutFacts.input.text
+        : requestWithoutFacts.input.kind === "option"
+          ? requestWithoutFacts.input.label
+          : "Soruyu atliyorum, bildiklerinle devam et.";
+    // Karar 0312: tek karar noktası yorumlayıcıdır (Director); regex ön süzgeci ve ayrı yönlendirici yoktur.
+    const directorOn = isDirectorEnabled(input.userId);
+    if (
+      !comparing &&
+      isChatAnswerEnabled(input.userId) &&
+      requestWithoutFacts.input.kind === "text" &&
+      view.currentIntent !== null &&
+      looksLikeResultQuestion(requestWithoutFacts.input.text)
+    ) {
+      const snapshot =
+        isChatAnswerProductRefsEnabled() && isChatTurnV3Enabled()
+          ? await answerSnapshot(db, claimed.id, view, answerTab)
+          : null;
+      if (snapshot) {
+        const built = factsFromSnapshot(await advisorOrderedSnapshot(db, input.userId, snapshot));
+        resultFacts = built.facts;
+        answerReferences = built.references;
+      } else {
+        resultFacts = await loadResultFacts(db, view.currentIntent, factSortFor(answerTab, uxV2));
+      }
+    }
+    // Karar 0312: kayıtlı katalog kanıtı (gösterilen ürünler) ve araştırma kullanılabilirliği aynı çağrıya girer.
+    let directorShown: string[] = [];
+    let researchAvailable = false;
+    if (directorOn) {
+      try {
+        const seenForDirector = view.currentIntent
+          ? await answerSnapshot(db, claimed.id, view, answerTab)
+          : null;
+        const directorFacts = seenForDirector
+          ? factsFromSnapshot(await advisorOrderedSnapshot(db, input.userId, seenForDirector)).facts
+          : view.currentIntent
+            ? await loadResultFacts(db, view.currentIntent, factSortFor(answerTab, uxV2))
+            : [];
+        directorShown = directorFacts.map(shownLine);
+      } catch {
+        directorShown = [];
+      }
+      researchAvailable =
+        isChatResearchEnabled(input.userId) &&
+        (input.researchRuntime !== undefined ? input.researchRuntime : researchRuntime()) !== null;
+    }
+    const request: InterpretRequest = {
+      ...(resultFacts.length > 0 ? { ...requestWithoutFacts, resultFacts } : requestWithoutFacts),
+      ...(directorOn ? { director: { shown: directorShown, researchAvailable } } : {}),
+    };
     const lastSeq = view.messages.at(-1)?.seq ?? 0;
     // Kilit/islem YOK: kira yalnizca bir satir isaretidir; model cagrisi DB'yi tutmaz.
     let modelAllowed = providerBudget.modelAllowed;
@@ -1068,20 +1876,265 @@ async function runPendingTurn(
       modelAllowed = false;
       blockedReason = "turn_limit";
     }
-    attempts = null;
-    const outcome = await timer.time("gemini", () =>
-      interpretTurn(input.interpreter, request, { modelAllowed, blockedReason }),
-    );
-    attempts = outcome.calls.length;
-    await settleBudget();
-    // Kural 9: ucret olustu; satirlar yanit yazimindan BAGIMSIZ ve hemen yazilir. Eskiden
-    // yanit islemiyle birlikte geri alinir, Redis sayaci kapanmis ama DB'de iz kalmazdi.
-    const usageId = await recordTurnUsage(db, input.userId, outcome.calls);
-    const failureLog = chatTurnFailureLog(outcome);
-    if (failureLog) console.error(failureLog);
+    // Karar 0233 (`CHAT_TURN_V3`): tur kaydi + checkpoint. Kayda ulasilamazsa eski yol aynen.
+    let turnLease: TurnLease | null = null;
+    let checkpointed: InterpretationOutcome | null = null;
+    let checkpointUsageId: number | null = null;
+    if (isChatTurnV3Enabled() && lastSeq > 0) {
+      try {
+        const turnRow = await ensureTurn(db, claimed.id, lastSeq);
+        checkpointed = outcomeFromCheckpoint(turnRow.intent);
+        checkpointUsageId = turnRow.intentUsageId;
+        if (!turnRow.finished) {
+          turnLease = await acquireTurnLease(db, turnRow.id, `turn:${process.pid}`, lease);
+          if (turnLease) await supersedeOlderTurns(db, claimed.id, lastSeq);
+        }
+      } catch (error) {
+        console.error(
+          "[sohbet] turn record unavailable",
+          error instanceof Error ? error.name : "unknown",
+        );
+        turnLease = null;
+        checkpointed = null;
+      }
+    }
+
+    let outcome: InterpretationOutcome;
+    let usageId: number | null;
+    if (checkpointed) {
+      // Model yaniti onceki denemede alinmis ve kaydedilmis: Gemini TEKRAR cagrilmaz.
+      attempts = 0;
+      await settleBudget();
+      outcome = checkpointed;
+      usageId = checkpointUsageId;
+    } else {
+      if (turnLease && modelAllowed) {
+        const begin = await beginModelCall(db, turnLease).catch(() => "ok" as const);
+        if (begin === "cap") {
+          // Checkpoint oncesi cokme tekrari tavana ulasti: deterministik yedek, yeni cagri yok.
+          modelAllowed = false;
+          blockedReason = "turn_limit";
+        }
+      }
+      attempts = null;
+      const interpreted = withAnswerReferences(
+        await timer.time("gemini", () =>
+          interpretTurn(input.interpreter, request, { modelAllowed, blockedReason }),
+        ),
+        answerReferences,
+      );
+      outcome = interpreted;
+      attempts = interpreted.calls.length;
+      await settleBudget();
+      // Kural 9: ucret olustu; satirlar yanit yazimindan BAGIMSIZ ve hemen yazilir. Checkpoint
+      // varsa ayni islemde (kira kaybedilse de maliyet yazilir).
+      const checkpoint = turnLease ? turnCheckpointOf(interpreted) : null;
+      if (turnLease && checkpoint) {
+        const saved = await checkpointIntent(
+          db,
+          turnLease,
+          checkpoint,
+          turnUsageRows(input.userId, interpreted.calls),
+          { kind: "stage", payload: { stage: "interpreted" } },
+        ).catch(() => null);
+        usageId = saved
+          ? saved.usageId
+          : await recordTurnUsage(db, input.userId, interpreted.calls);
+      } else {
+        usageId = await recordTurnUsage(db, input.userId, interpreted.calls);
+      }
+      const failureLog = chatTurnFailureLog(interpreted);
+      if (failureLog) console.error(failureLog);
+    }
+
+    // Netlestirme cevabindan (secenek/atlama) sonra sorgu cevaba indirgenip urun adi kaybolmasin.
+    if (
+      outcome.kind === "turn" &&
+      outcome.turn.action === "search" &&
+      view.currentIntent === null &&
+      (request.input.kind === "option" || request.input.kind === "skip") &&
+      outcome.turn.intent.query !== undefined
+    ) {
+      const topic = [...view.messages]
+        .reverse()
+        .find((m) => m.role === "user" && m.kind === "text");
+      if (topic && typeof topic.content === "string") {
+        const anchored = anchorQueryToTopic(outcome.turn.intent.query, topic.content);
+        if (anchored !== outcome.turn.intent.query) {
+          outcome = {
+            ...outcome,
+            turn: { ...outcome.turn, intent: { ...outcome.turn.intent, query: anchored } },
+          };
+        }
+      }
+    }
+
+    // Plan F2 netlestirme kapisi (`CHAT_CLARIFY_POLICY`): ek model cagrisi yok; hata olursa model turu aynen.
+    // Karar 0283: `CHAT_CLARIFY_V2=on` iken tek karar noktasi (`decideNextStep`) bu kapinin yerini
+    // alir; `shadow`da eski kapi calisir, yeni karar yalniz izlenir.
+    const v2Mode = clarifyV2ModeFor(input.userId);
+    const policyMode = v2Mode === "on" ? "off" : clarifyPolicyMode();
+    const ledger = v2Mode === "off" ? null : buildLedger(ledgerEventsFromMessages(view.messages));
+    if (policyMode !== "off" && outcome.kind === "turn") {
+      try {
+        const path =
+          request.input.kind === "text" ? (request.categoryOf?.(request.input.text) ?? null) : null;
+        const profile = await loadFacetProfile(db, path);
+        const gated = gateTurn({ turn: outcome.turn, request, profile, mode: policyMode });
+        console.info(clarifyGateLog(policyMode, outcome.turn, gated));
+        if (gated.turn !== outcome.turn)
+          outcome = { ...outcome, turn: gated.turn, source: "fallback" };
+      } catch (error) {
+        console.error(
+          "[sohbet] clarify policy unavailable",
+          error instanceof Error ? error.name : "unknown",
+        );
+      }
+    }
+
+    // Karar 0312: araştırma kararı Director `research` hamlesidir (yorumlayıcı çağrısı içinde).
+    let research: {
+      question: string;
+      floor: null;
+      /** Karar 0312: Director'ın kapsam kararı; motor yeniden karar vermez, yalnız planlar. */
+      decided: { depth: "light" | "full"; reason: string };
+    } | null = null;
+    let guidanceSegments: string[] = [];
+    // Karar 0308: rehber acikken engellemeyen (arama ile birlikte bekleyen) soru.
+    let softQuestion: ClarifyQuestion | null = null;
+    // Karar 0312: Director tek karar noktası. Hamleler sunucunun bildiğiyle sınanır; araştırma yalnız
+    // geçerli `research` hamlesiyle başlar (yönlendirici çağrısı yok: tur başına yorumlayıcı + Composer).
+    if (directorOn && outcome.kind === "turn" && outcome.turn.action !== "answer") {
+      const verdict = validateMoves(outcome.moves ?? [], {
+        researchAvailable,
+        action: outcome.turn.action,
+        shownCount: directorShown.length,
+        factsProvided: resultFacts.length > 0,
+      });
+      const rm = researchMove(verdict.moves);
+      console.info(
+        "[sohbet] route",
+        JSON.stringify({
+          router: "director",
+          moves: verdict.moves.map((m) => (m.depth ? `${m.move}:${m.depth}` : m.move)),
+          dropped: verdict.dropped,
+          reason: rm?.reason ?? verdict.moves[0]?.reason ?? null,
+          shown: directorShown.length,
+          intent: outcome.turn.action,
+          source: outcome.source,
+        }),
+      );
+      if (rm?.depth && isResearchable(researchText)) {
+        research = {
+          question: (rm.question && isResearchable(rm.question) ? rm.question : researchText).slice(
+            0,
+            1000,
+          ),
+          floor: null,
+          decided: { depth: rm.depth, reason: rm.reason },
+        };
+      }
+    }
+
+    // Karar 0283: tek karar noktasi. Arastirma karari verildiyse soru sorulmaz (bilgi yeterli).
+    if (ledger && !research && outcome.kind === "turn" && outcome.turn.action !== "answer") {
+      try {
+        const turn = outcome.turn;
+        const target =
+          turn.action === "search"
+            ? mergeSearchIntent(view.currentIntent, turn.intent)
+            : view.currentIntent;
+        const profile = target ? await loadIntentFacetProfile(db, target) : null;
+        const step = decideNextStep({ turn, request, profile, ledger });
+        console.info(nextStepLog(v2Mode, turn, step));
+        if (v2Mode === "on") {
+          const soft = isChatGuidanceEnabled(input.userId) ? softAsk(step, turn, request) : null;
+          if (soft) {
+            outcome = { ...outcome, turn: soft.turn, source: "fallback" };
+            softQuestion = soft.question;
+          } else if (step.turn !== turn) {
+            outcome = { ...outcome, turn: step.turn, source: "fallback" };
+          }
+        }
+      } catch (error) {
+        console.error(
+          "[sohbet] clarify v2 unavailable",
+          error instanceof Error ? error.name : "unknown",
+        );
+      }
+    }
+
+    // Karar 0272: adlari belli iki modelin karsilastirmasi icin soru sorulmaz, aranir.
+    // Eş belirsizse (tek model) modelin sorusu korunur: tahmin edilmez.
+    if (
+      ((comparing && comparing.length >= 2) || research) &&
+      outcome.kind === "turn" &&
+      outcome.turn.action !== "search"
+    ) {
+      const clarified = outcome.turn.action === "clarify";
+      if (clarified || research) {
+        outcome = {
+          ...outcome,
+          source: "fallback",
+          turn: {
+            action: "search",
+            message: "Aramanı güncelledim.",
+            // Yalnız sorgu değişir; kullanıcının fiyat, renk gibi koşulları korunur.
+            intent: {
+              reset: false,
+              clear: false,
+              remove: [],
+              query: (
+                comparing?.join(" ") ??
+                (research
+                  ? (parseComparison(research.question)?.join(" ") ?? research.question)
+                  : "")
+              ).slice(0, CHAT_LIMITS.queryChars),
+            },
+          },
+        };
+      }
+    }
+
+    const turnTokens = tokenTotals(outcome.calls);
+    setMetric({
+      turnId: turnLease?.turnId ?? null,
+      route:
+        request.resultFacts && request.resultFacts.length > 0 ? "product_question" : "free_text",
+      modelCalls: outcome.calls.length,
+      inputTokens: turnTokens.input,
+      outputTokens: turnTokens.output,
+    });
 
     try {
-      return await persistTurn();
+      // Cevaptan ONCE kuyruklanir: asistan mesaji gorundugunde kosu satiri hazirdir. Cevap
+      // yazilmazsa satir hic yurutulmez (yurutme yalniz cizilen mesajdan tetiklenir).
+      if (research && outcome.kind === "turn") {
+        await queueResearchRun(db, {
+          userId: input.userId,
+          conversationId: input.conversationId,
+          userSeq: lastSeq,
+          assistantSeq: lastSeq + 1,
+          ...research,
+        }).catch(() => console.error("[sohbet] research queue failed"));
+      }
+      // Karar 0308: rehber, yalniz kaydedildikten sonra gorunur; once sunucu bagimsiz denetler.
+      guidanceSegments = await resolveGuidance(
+        db,
+        outcome,
+        claimed.id,
+        view,
+        answerTab,
+        research,
+        (comparing?.length ?? 0) >= 2,
+      );
+      const result = await persistTurn();
+      if (turnLease) {
+        // Arastirma ve soru turunda urun on hesabi yok: gecici sonuc gosterilmez.
+        if (!research) await prefetchResults(turnLease, result);
+        await closeTurn(turnLease, result);
+      }
+      return result;
     } finally {
       // Tur sonucu basina tek hata olayi (karar 0099), `api_usage` satirina bagli. Yanit
       // yazimi basarisiz olsa da model hatasi gercektir; kayit sinirli sureli, asla
@@ -1152,6 +2205,79 @@ async function runPendingTurn(
       );
     }
 
+    /**
+     * Karar 0247 (aşamalı yanıt): arama turunda varsayılan sekmenin sonucu tur KAPANMADAN hesaplanır;
+     * akış "searching" ve "results" olaylarını gösterir, sayfa açıldığında snapshot hazırdır.
+     * Yalnız `CHAT_SSE=on` ve internet araması KAPALIYKEN: web internet aramasını yalnız snapshot'ı
+     * kendisi hesapladığında başlatır, ön hesap onu bastırmamalı. Hata turu etkilemez.
+     */
+    async function prefetchResults(lease: TurnLease, result: ProcessTurnResult): Promise<void> {
+      if (result.status !== "answered" || result.action !== "search") return;
+      if (!isChatSseEnabled() || isWebSearchEnabled()) return;
+      try {
+        await transitionTurn(
+          db,
+          lease,
+          { state: "searching" },
+          {
+            kind: "stage",
+            payload: { stage: "searching" },
+          },
+        );
+        const [row] = await db
+          .select({ intent: conversation.currentSearchIntent })
+          .from(conversation)
+          .where(eq(conversation.id, input.conversationId));
+        const intent = parseStoredIntent(row?.intent);
+        if (!intent) return;
+        const loaded = await loadTurnSearch(db, {
+          conversationId: input.conversationId,
+          assistantSeq: lastSeq + 1,
+          tab: "secilen",
+          intent,
+          sort: "balanced",
+          semanticShadow: true,
+        });
+        await transitionTurn(
+          db,
+          lease,
+          {},
+          {
+            kind: "results",
+            payload: { count: loaded.result.outcome.items.length },
+          },
+        );
+      } catch (error) {
+        console.error("[sohbet] prefetch failed", error instanceof Error ? error.name : "unknown");
+      }
+    }
+
+    /** Karar 0233: tur kaydini kapatir; hata kullanici yanitini etkilemez. */
+    async function closeTurn(turnLeaseValue: TurnLease, result: ProcessTurnResult): Promise<void> {
+      const answered = result.status === "answered";
+      const outcomeName: TurnOutcome = answered
+        ? result.action === "clarify"
+          ? "clarify"
+          : result.action === "answer"
+            ? "answered"
+            : "ok"
+        : "failed";
+      await transitionTurn(
+        db,
+        turnLeaseValue,
+        {
+          route:
+            request.resultFacts && request.resultFacts.length > 0
+              ? "product_question"
+              : "free_text",
+          state: answered ? "done" : "failed",
+          outcome: outcomeName,
+          ...(answered ? { assistantMessageSeq: lastSeq + 1 } : {}),
+        },
+        { kind: "done", payload: { outcome: outcomeName } },
+      ).catch(() => console.error("[sohbet] turn close failed"));
+    }
+
     function persistTurn(): Promise<ProcessTurnResult> {
       return timer.time("persist", () =>
         db.transaction(async (tx): Promise<ProcessTurnResult> => {
@@ -1174,12 +2300,13 @@ async function runPendingTurn(
 
           let turn = outcome.turn;
           let source = outcome.source;
+          const secondaryTerms = outcome.secondaryTerms;
           let merged: SearchIntent | null = null;
           if (turn.action === "search") {
             merged = mergeSearchIntent(view.currentIntent, turn.intent);
             if (merged === null) {
               // Dogrulayici bunu zaten yakalar; son savunma.
-              turn = fallbackTurn(request);
+              turn = fallbackTurnAfterNewTopic(request, turn.intent);
               source = "fallback";
               merged =
                 turn.action === "search"
@@ -1190,6 +2317,8 @@ async function runPendingTurn(
               await releaseLease(tx, row.id);
               return { status: "provider_error", code: "unknown" };
             }
+            // Karar 0305: son aramayi sunucu kurmus olsa da modelin alt tur sozcukleri korunur.
+            if (secondaryTerms) merged = { ...merged, secondaryTerms };
           }
 
           // Karar 0091: gorsel bu istege eklendiyse modelin urettigi ozet saklanir (kural 3).
@@ -1205,7 +2334,12 @@ async function runPendingTurn(
               role: "assistant",
               kind: "clarify",
               content: turn.message,
-              payload: { question: turn.question, source, ...summaryPayload },
+              payload: {
+                question: turn.question,
+                source,
+                ...(guidanceSegments.length > 0 ? { guidance: guidanceSegments } : {}),
+                ...summaryPayload,
+              },
             });
             await tx
               .update(conversation)
@@ -1221,6 +2355,37 @@ async function runPendingTurn(
             return { status: "answered", source, action: "clarify" };
           }
 
+          if (turn.action === "answer") {
+            // Karar 0203: sonuc cevabi. Arama bloğu/niyet DEGISMEZ (`current_search_intent` aynen kalir);
+            // cevap (dogrulanan paragraflar + alintilar ya da modelsiz ozet) sohbet mesajidir (kural 3).
+            await tx.insert(chatMessage).values({
+              conversationId: row.id,
+              seq,
+              role: "assistant",
+              kind: "notice",
+              content: turn.message.slice(0, 2000) || "-",
+              // Karar 0211: cevabin hangi sekmenin sirasina gore yazildigi (sekme degisince etiket).
+              payload: {
+                answer: turn.answer,
+                source,
+                answerTab,
+                ...(guidanceSegments.length > 0 ? { guidance: guidanceSegments } : {}),
+              },
+            });
+            await tx
+              .update(conversation)
+              .set({
+                pendingQuestion: null,
+                messageCount: seq,
+                processingUntil: null,
+                lastMessageAt: sql`now()`,
+                updatedAt: sql`now()`,
+              })
+              .where(eq(conversation.id, row.id));
+            setPreview({ seq, kind: "answer", content: turn.message });
+            return { status: "answered", source, action: "answer" };
+          }
+
           await tx.insert(chatMessage).values({
             conversationId: row.id,
             seq,
@@ -1231,6 +2396,8 @@ async function runPendingTurn(
               intent: merged,
               source,
               fallbackReason: outcome.fallbackReason,
+              ...(softQuestion ? { question: softQuestion } : {}),
+              ...(guidanceSegments.length > 0 ? { guidance: guidanceSegments } : {}),
               ...summaryPayload,
             },
           });
@@ -1238,14 +2405,15 @@ async function runPendingTurn(
             .update(conversation)
             .set({
               currentSearchIntent: merged as unknown as Record<string, unknown>,
-              pendingQuestion: null,
+              pendingQuestion: softQuestion as unknown as Record<string, unknown> | null,
               messageCount: seq,
               processingUntil: null,
               lastMessageAt: sql`now()`,
               updatedAt: sql`now()`,
             })
             .where(eq(conversation.id, row.id));
-          setPreview({ seq, kind: "search", content: turn.message });
+          // Arastirma turunda urun iskeleti gosterilmez: sonuc araştirmanin kendisidir.
+          setPreview({ seq, kind: research ? "answer" : "search", content: turn.message });
           return { status: "answered", source, action: "search" };
         }),
       );
@@ -1304,7 +2472,7 @@ export async function getTurnStatus(
       state: "answered",
       preview: {
         seq: row.seq,
-        kind: row.kind === "clarify" ? "clarify" : "search",
+        kind: row.kind === "clarify" ? "clarify" : row.kind === "notice" ? "answer" : "search",
         content: row.content ?? "",
       },
     };
@@ -1342,9 +2510,25 @@ export async function purgeExpiredConversations(
     `);
     const count = result.rowCount ?? 0;
     deleted += count;
-    if (count < batchSize) return { deleted, truncated: false };
+    if (count < batchSize) {
+      await purgeExpiredTurnMetrics(db, cutoff, batchSize);
+      return { deleted, truncated: false };
+    }
   }
   return { deleted, truncated: true };
+}
+
+/** Karar 0244: konusmasi duran ama suresi gecen metrik satirlari (turu silinmemis olsa da) gider. */
+async function purgeExpiredTurnMetrics(db: Database, cutoff: Date, batchSize: number) {
+  await db.execute(sql`
+    DELETE FROM chat_turn_metric
+     WHERE id IN (
+       SELECT id FROM chat_turn_metric
+        WHERE created_at < ${cutoff.toISOString()}::timestamptz
+        ORDER BY created_at
+        LIMIT ${batchSize}
+     )
+  `);
 }
 
 /** Gunluk temizlikte digerlerinden yalitilir; hata yalnizca sinif + SQL koduyla loglanir. */

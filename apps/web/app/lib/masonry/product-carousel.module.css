@@ -1,0 +1,100 @@
+/* Tek satırlı yatay ürün şeridi (karar 0262). Kart genişliği sabit aralıkta,
+   satır asla sarmaz; telefonda gutter'a kadar taşar (kenara değen kaydırma). */
+.carousel {
+  --carousel-gap: 14px;
+
+  position: relative;
+  min-width: 0;
+}
+
+.track {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: var(--carousel-gap);
+  margin-block: 0;
+  margin-inline: calc(-1 * var(--gutter));
+  padding-block: var(--space-1);
+  padding-inline: var(--gutter);
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--gutter);
+  scrollbar-width: none;
+}
+
+.track::-webkit-scrollbar {
+  display: none;
+}
+
+.track > li {
+  flex: 0 0 clamp(8.5rem, 42vw, 11rem);
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+@media (min-width: 640px) {
+  .track {
+    margin-inline: 0;
+    padding-inline: 0;
+    scroll-padding-inline: 0;
+  }
+
+  .track > li {
+    flex-basis: 11rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .track > li {
+    flex-basis: 12rem;
+  }
+}
+
+/* Önceki/sonraki: yalnız imleçli cihazlarda (dokunmatikte kaydırma yeter). */
+.nav {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 640px) {
+  .nav {
+    position: absolute;
+    z-index: 3;
+    inset-block-start: 38%;
+    display: grid;
+    width: 36px;
+    height: 36px;
+    place-items: center;
+    padding: 0;
+    border: var(--border-width) solid var(--line);
+    border-radius: var(--radius-pill);
+    background: var(--surface-raised);
+    box-shadow: var(--shadow-sm);
+    color: var(--ink);
+    cursor: pointer;
+    transform: translateY(-50%);
+  }
+
+  .prev {
+    inset-inline-start: calc(-1 * var(--space-3));
+  }
+
+  .next {
+    inset-inline-end: calc(-1 * var(--space-3));
+  }
+
+  .nav:hover:not(:disabled) {
+    background: var(--surface-hover);
+  }
+
+  .nav:disabled {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .nav:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+}

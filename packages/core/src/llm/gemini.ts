@@ -64,6 +64,9 @@ export interface GeminiClientOptions {
   sleep?: (ms: number) => Promise<void>;
   /** [0, 1); jitter icin. */
   random?: () => number;
+  /** Yalniz kod icinden (arastirma kosusu, karar 0273); ortamdan okunmaz. */
+  model?: string;
+  thinkingLevel?: "minimal" | "low" | "medium";
 }
 
 function defaultSleep(ms: number): Promise<void> {
@@ -205,12 +208,13 @@ export function buildGeminiInput(request: LlmJsonRequest): string | Record<strin
 }
 
 export class GeminiClient implements LlmClient {
-  readonly modelVersion = GEMINI_MODEL;
+  readonly modelVersion: string;
   private readonly fetchImpl: typeof fetch;
   private readonly timeoutMs: number;
   private readonly maxAttempts: number;
   private readonly sleep: (ms: number) => Promise<void>;
   private readonly random: () => number;
+  private readonly thinkingLevel: string;
 
   constructor(
     private readonly apiKey: string,
@@ -221,6 +225,8 @@ export class GeminiClient implements LlmClient {
     this.maxAttempts = Math.max(1, options.maxAttempts ?? GEMINI_MAX_ATTEMPTS);
     this.sleep = options.sleep ?? defaultSleep;
     this.random = options.random ?? Math.random;
+    this.modelVersion = options.model ?? GEMINI_MODEL;
+    this.thinkingLevel = options.thinkingLevel ?? GEMINI_THINKING_LEVEL;
   }
 
   async generateJson(
@@ -228,7 +234,7 @@ export class GeminiClient implements LlmClient {
     options: LlmCallOptions = {},
   ): Promise<LlmJsonResult> {
     const body = JSON.stringify({
-      model: GEMINI_MODEL,
+      model: this.modelVersion,
       system_instruction: request.systemInstruction,
       input: buildGeminiInput(request),
       response_format: {
@@ -238,7 +244,7 @@ export class GeminiClient implements LlmClient {
       },
       generation_config: {
         max_output_tokens: request.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
-        thinking_level: GEMINI_THINKING_LEVEL,
+        thinking_level: this.thinkingLevel,
       },
       store: false,
     });
@@ -254,7 +260,7 @@ export class GeminiClient implements LlmClient {
     return {
       value,
       usage: parseUsage(isRecord(payload) ? payload.usage : undefined),
-      modelVersion: GEMINI_MODEL,
+      modelVersion: this.modelVersion,
     };
   }
 
@@ -262,7 +268,7 @@ export class GeminiClient implements LlmClient {
   private report(onCall: LlmCallOptions["onCall"], call: Omit<LlmCall, "modelVersion">): void {
     if (!onCall) return;
     try {
-      onCall({ modelVersion: GEMINI_MODEL, ...call });
+      onCall({ modelVersion: this.modelVersion, ...call });
     } catch {
       // Muhasebe gozlemcisi hata verdi; saglayici sonucu degismez.
     }
@@ -272,6 +278,9 @@ export class GeminiClient implements LlmClient {
     for (let attempt = 1; ; attempt++) {
       let error: LlmError;
       let waitHint: number | null = null;
+      // Karar 0244 (0b): deneme basina sure; `api_usage.latency_ms`a yazilir.
+      const startedAt = performance.now();
+      const latencyMs = () => Math.round(performance.now() - startedAt);
       try {
         const response = await this.fetchImpl(GEMINI_INTERACTIONS_URL, {
           method: "POST",
@@ -287,24 +296,29 @@ export class GeminiClient implements LlmClient {
           try {
             payload = await response.json();
           } catch {
-            this.report(onCall, { httpStatus: response.status, usage: null });
+            this.report(onCall, {
+              httpStatus: response.status,
+              usage: null,
+              latencyMs: latencyMs(),
+            });
             throw new LlmError("malformed_response", response.status);
           }
           // Kullanim, cikti sonradan reddedilse (incomplete, gecersiz JSON) bile kaydedilir.
           this.report(onCall, {
             httpStatus: response.status,
             usage: isRecord(payload) && "usage" in payload ? parseUsage(payload.usage) : null,
+            latencyMs: latencyMs(),
           });
           return payload;
         }
-        this.report(onCall, { httpStatus: response.status, usage: null });
+        this.report(onCall, { httpStatus: response.status, usage: null, latencyMs: latencyMs() });
         waitHint = retryAfterMs(response.headers.get("retry-after"));
         const detail = response.status === 400 ? await clientErrorDetail(response) : null;
         await discard(response);
         error = errorForStatus(response.status, detail);
       } catch (caught) {
         if (caught instanceof LlmError) throw caught;
-        this.report(onCall, { httpStatus: null, usage: null });
+        this.report(onCall, { httpStatus: null, usage: null, latencyMs: latencyMs() });
         const name = (caught as { name?: unknown } | null)?.name;
         // Ham hata (adres, ic mesaj) tasinmaz; yalnizca sinifi.
         error = new LlmError(

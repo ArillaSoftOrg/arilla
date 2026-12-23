@@ -296,6 +296,13 @@
   text-decoration: none;
 }
 
+/* Genis cubukta baglanti zaten ustte gorunur; panelde yineleme yok. */
+@media (min-width: 900px) {
+  .mobileUtilityLink[data-in-bar="true"] {
+    display: none;
+  }
+}
+
 .mobileUtilityLink:hover {
   color: var(--ink);
   background: var(--surface);
@@ -408,18 +415,16 @@
   padding-block: var(--space-5);
 }
 
-/* Panel gezinme satirlari (ana + kisisel): kalici etkin-sayfa gorunumu YOK
-   (`aria-current` yalnizca anlamsal), zemin her zaman saydam. Imlec
-   ustundeyken yalnizca yazi rengi `--ink-muted` -> `--ink` koyulasir;
-   dokunmatikte yapiskan hover kalmasin diye `hover: hover` ile. Klavye odagi
-   ayri ve belirgin (asagidaki :focus-visible halkasi). */
+/* Panel gezinme satirlari (karar 0276): ana baglantilar tam yazi renginde, kisisel
+   olanlar bir kademe sakin. Bulunulan sayfa zemin + kalin yazi ile isaretlenir.
+   Hover dokunmatikte yapismasin diye `hover: hover` ile. */
 .mobileNavLink,
 .personalLink {
   display: flex;
   align-items: center;
   padding-inline: var(--space-3);
   border-radius: var(--radius-md);
-  color: var(--ink-muted);
+  color: var(--ink);
   font-weight: var(--font-weight-medium);
   text-decoration: none;
 }
@@ -433,7 +438,15 @@
   .mobileNavLink:hover,
   .personalLink:hover {
     color: var(--ink);
+    background: var(--surface);
   }
+}
+
+.mobileNavLink[aria-current="page"],
+.personalLink[aria-current="page"] {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: var(--font-weight-semibold);
 }
 
 /* Kisisel bolum (oturum acik): ana gezinmeden ince bir cizgiyle ayrilir,
@@ -458,6 +471,7 @@
 
 .personalLink {
   min-height: var(--size-touch-target);
+  color: var(--ink-secondary);
   font-size: var(--text-body);
 }
 
@@ -799,12 +813,14 @@
   }
 }
 
-/* Sohbet calisma alani: yapiskan, yalin cubuk (menu + marka). Olcek 1 -> 0.8;
-   dokunma hedefi (menu dugmesi) --size-touch-target'ta kalir. Z-endeksi
-   composer'in (--z-sticky) ustunde: menu paneli (fixed) onu da ortmeli. */
+/* Sohbet calisma alani (karar 0284): yapiskan, kompakt cubuk. Yukseklik 68 px (masaustu) / 64 px
+   (telefon); golge yok, yalniz ince alt cizgi. Sol: menu, marka, Trendler, Kesfet. Sag: Paylas,
+   Yeni arama, Kutuphane, profil. Duzen viewport'a degil cubugun OLCULEN genisligine bakar
+   (`data-width`, ResizeObserver): yan panel ya da kenar boslugu ne olursa olsun tasma olmaz.
+   Olcum gelene kadar (SSR) ayni esikler viewport ile uygulanir. Z-endeksi composer'in
+   (--z-sticky) ustunde: menu paneli (fixed) onu da ortmeli. */
 .header[data-variant="chat"] {
-  --chat-bar-height: 84px;
-  --chat-scale: 1;
+  --chat-bar-height: 68px;
   position: sticky;
   top: 0;
   z-index: var(--z-dropdown);
@@ -812,66 +828,228 @@
   border-block-end: var(--border-width) solid var(--line);
 }
 
-.header[data-variant="chat"][data-compact="true"] {
-  --chat-scale: 0.8;
-}
-
 .header[data-variant="chat"] .inner {
-  min-height: calc(var(--chat-bar-height) * var(--chat-scale));
-  padding-block: calc(var(--space-3) * var(--chat-scale));
+  gap: var(--space-2);
+  min-height: var(--chat-bar-height);
+  padding-block: var(--space-1);
+  padding-inline: var(--space-4);
 }
 
-.header[data-variant="chat"] .nav,
 .header[data-variant="chat"] .utility,
 .header[data-variant="chat"] .account,
 .header[data-variant="chat"] .accountAvatar {
   display: none;
 }
 
+/* Trendler / Kesfet: yalniz yeterli genislikte; dar cubukta yan menuden erisilir. */
+.header[data-variant="chat"] .nav {
+  display: none;
+  gap: var(--space-5);
+  margin-inline-start: var(--space-4);
+  overflow: visible;
+}
+
+.header[data-variant="chat"] .navLink {
+  font-size: var(--text-small);
+  min-height: 40px;
+}
+
 .header[data-variant="chat"] .brandLogo {
-  width: calc(2.25rem * var(--chat-scale));
-  height: calc(2.25rem * var(--chat-scale));
+  width: 2rem;
+  height: 2rem;
 }
 
 .header[data-variant="chat"] .brandText {
-  font-size: calc(clamp(1.75rem, 1.6rem + 0.65vw, 2.25rem) * var(--chat-scale));
+  font-size: 1.625rem;
 }
 
-@media (max-width: 899.98px) {
-  .header[data-variant="chat"] {
-    --chat-bar-height: 80px;
-  }
+.header[data-variant="chat"] .brand {
+  gap: var(--space-2);
+  flex: 0 1 auto;
+  min-width: 0;
+}
 
-  .header[data-variant="chat"] .brandText {
-    font-size: calc(clamp(1.55rem, 7vw, 2rem) * var(--chat-scale));
+.header[data-variant="chat"] .themeSlot {
+  display: none;
+}
+
+.header[data-variant="chat"] .chatActions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
+.chatAvatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: var(--radius-pill);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.chatAvatar:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.header[data-variant="chat"] .chatAvatar .accountAvatarImage {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+/* Genislik kovalari (`data-width`): wide >= 880, mid 640-879, compact 440-639, narrow 360-439,
+   tiny < 360. Trendler/Kesfet yalniz `wide`; dar cubukta yan menuden erisilir. */
+.header[data-variant="chat"][data-width="wide"] .nav {
+  display: flex;
+}
+
+@media (min-width: 880px) {
+  .header[data-variant="chat"]:not([data-width]) .nav {
+    display: flex;
   }
 }
 
-@media (max-width: 479px) {
-  .header[data-variant="chat"] {
-    --chat-bar-height: 64px;
-  }
+.header[data-variant="chat"][data-width="compact"],
+.header[data-variant="chat"][data-width="narrow"],
+.header[data-variant="chat"][data-width="tiny"] {
+  --chat-bar-height: 64px;
+}
 
-  .header[data-variant="chat"] .inner {
-    padding-block: calc(var(--space-2) * var(--chat-scale));
-  }
+.header[data-variant="chat"][data-width="narrow"] .brandStatus,
+.header[data-variant="chat"][data-width="tiny"] .brandStatus {
+  display: none;
+}
 
-  .header[data-variant="chat"] .brandText {
-    font-size: calc(1.375rem * var(--chat-scale));
+.header[data-variant="chat"][data-width="narrow"] .brandText,
+.header[data-variant="chat"][data-width="tiny"] .brandText {
+  font-size: 1.375rem;
+}
+
+.header[data-variant="chat"][data-width="narrow"] .chatActions,
+.header[data-variant="chat"][data-width="tiny"] .chatActions {
+  gap: var(--space-1);
+}
+
+.header[data-variant="chat"][data-width="tiny"] .brandText {
+  font-size: 1rem;
+}
+
+.header[data-variant="chat"][data-width="tiny"] .brand {
+  gap: 0;
+}
+
+.header[data-variant="chat"][data-width="tiny"] .menuButton {
+  width: 36px;
+  min-height: 36px;
+}
+
+.header[data-variant="chat"][data-width="tiny"] .chatAvatar {
+  min-width: 36px;
+  min-height: 36px;
+}
+
+.header[data-variant="chat"][data-width="tiny"] .chatAvatar .accountAvatarImage {
+  width: 2rem;
+  height: 2rem;
+}
+
+@media (max-width: 439.98px) {
+  .header[data-variant="chat"]:not([data-width]) .brandStatus {
+    display: none;
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .header[data-variant="chat"] .inner,
-  .header[data-variant="chat"] .brandLogo,
-  .header[data-variant="chat"] .brandText {
-    transition:
-      min-height var(--duration-base) var(--ease-standard),
-      padding-block var(--duration-base) var(--ease-standard),
-      width var(--duration-base) var(--ease-standard),
-      height var(--duration-base) var(--ease-standard),
-      font-size var(--duration-base) var(--ease-standard);
-  }
+/* Ana sayfa fotograf sahnesi: hero, masaustunde de ust cubugun arkasindan
+   baslar. Panel/drawer kendi tema yuzeylerini kullanmaya devam eder. */
+.header[data-variant="site"][data-appearance="mobileHeroOverlay"] {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: var(--z-dropdown);
+  width: 100%;
+  padding-block-start: env(safe-area-inset-top, 0px);
+  border: 0;
+  box-shadow: none;
+  /* Duz serit degil: ustte %60 koyu (beyaz fotografta da okunur), asagi dogru seffafa
+     inen gradyan; alt sinir yok. */
+  background: linear-gradient(
+    180deg,
+    var(--media-scrim-strong) 0%,
+    var(--media-scrim) 65%,
+    transparent 100%
+  );
+}
+
+.header[data-appearance="mobileHeroOverlay"] .menuButton,
+.header[data-appearance="mobileHeroOverlay"] .brand,
+.header[data-appearance="mobileHeroOverlay"] .navLink,
+.header[data-appearance="mobileHeroOverlay"] .utility {
+  color: var(--on-media);
+  text-shadow: 0 1px 14px var(--media-scrim);
+}
+
+.header[data-appearance="mobileHeroOverlay"] .menuButton:hover,
+.header[data-appearance="mobileHeroOverlay"] .navLink:hover,
+.header[data-appearance="mobileHeroOverlay"] .utility:hover {
+  color: var(--on-media);
+  background: color-mix(in srgb, var(--on-media) 14%, transparent);
+}
+
+.header[data-appearance="mobileHeroOverlay"] .menuButton:focus-visible,
+.header[data-appearance="mobileHeroOverlay"] .brand:focus-visible,
+.header[data-appearance="mobileHeroOverlay"] .navLink:focus-visible,
+.header[data-appearance="mobileHeroOverlay"] .utility:focus-visible,
+.header[data-appearance="mobileHeroOverlay"] .account:focus-visible,
+.header[data-appearance="mobileHeroOverlay"] .accountAvatar:focus-visible,
+.header[data-appearance="mobileHeroOverlay"] .themeSlot button:focus-visible {
+  outline: 2px solid var(--on-media);
+  outline-offset: 3px;
+}
+
+/* .nav yatay kaydirilabilir (overflow-x:auto) ve baglanti yuksekligi nav kadar:
+   dis halka kirpilir; bu yuzden nav baglantilarinda halka iceri cizilir. */
+.header[data-appearance="mobileHeroOverlay"] .navLink:focus-visible {
+  outline-offset: -3px;
+  border-radius: var(--radius-sm);
+}
+
+.header[data-appearance="mobileHeroOverlay"] .themeSlot button {
+  border-color: color-mix(in srgb, var(--on-media) 42%, transparent);
+  color: var(--on-media);
+}
+
+.header[data-appearance="mobileHeroOverlay"] .themeSlot button:hover {
+  background: color-mix(in srgb, var(--on-media) 18%, transparent);
+  color: var(--on-media);
+}
+
+.header[data-appearance="mobileHeroOverlay"] .brandStatus {
+  border-color: color-mix(in srgb, var(--on-media) 70%, transparent);
+  background: color-mix(in srgb, var(--on-media) 92%, transparent);
+  color: var(--save);
+  text-shadow: none;
+}
+
+.header[data-appearance="mobileHeroOverlay"] .account {
+  border-color: color-mix(in srgb, var(--on-media) 42%, transparent);
+  background: color-mix(in srgb, var(--on-media) 16%, transparent);
+  color: var(--on-media);
+  backdrop-filter: blur(12px);
+}
+
+.header[data-appearance="mobileHeroOverlay"] .account:hover {
+  background: color-mix(in srgb, var(--on-media) 24%, transparent);
+}
+
+.header[data-appearance="mobileHeroOverlay"] .accountAvatar {
+  border-color: color-mix(in srgb, var(--on-media) 65%, transparent);
+  background: color-mix(in srgb, var(--on-media) 12%, transparent);
+  box-shadow: 0 4px 18px color-mix(in srgb, var(--media-scrim) 52%, transparent);
 }
 
 /* Keep the complete brand and account action readable on narrow public pages. */
@@ -889,52 +1067,156 @@
 
   /* Ana sayfanin mobil fotograf hero'su: cubuk sahnenin ustunde tek satir.
      Menu cekmecesi kendi tema yuzeylerini kullanmaya devam eder. */
-  .header[data-variant="site"][data-appearance="mobileHeroOverlay"] {
-    position: absolute;
-    inset-block-start: 0;
-    inset-inline: 0;
-    z-index: var(--z-dropdown);
-    width: 100%;
-    padding-block-start: env(safe-area-inset-top, 0px);
-    background: transparent;
-  }
-
   .header[data-variant="site"][data-appearance="mobileHeroOverlay"] .inner {
     flex-wrap: nowrap;
     row-gap: 0;
   }
+}
 
-  .header[data-appearance="mobileHeroOverlay"] .menuButton,
-  .header[data-appearance="mobileHeroOverlay"] .brand {
-    color: var(--on-media);
-    text-shadow: 0 1px 14px var(--media-scrim);
+/* Karar 0217: Kutuphane menusu sagda toplanir; temayi, yardimci linki ve hesabi yanina alir. */
+.librarySlot {
+  display: inline-flex;
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+}
+
+.librarySlot ~ .themeSlot {
+  margin-inline-start: 0;
+}
+
+/* Tema dugmesi olmayan cubukta (ana sayfa) da Kutuphane sagda hesaba yaslanir. */
+.header .librarySlot ~ .utility,
+.header .librarySlot ~ .account,
+.header .librarySlot ~ .accountAvatar {
+  margin-inline-start: 0;
+}
+
+/* Sohbet cubugu (tum genislikler): arama - Kutuphane - profil. Tema duzeni
+   ve ikinci duzey baglantilar menu panelindedir. */
+/* Kutuphane dugmesi fotografin ustunde diger cubuk yazilariyla ayni renkte; acilan
+   panel kendi tema yuzeyini kullanir (yalniz tetikleyici hedeflenir). */
+.header[data-appearance="mobileHeroOverlay"] .librarySlot > div > button {
+  color: var(--on-media);
+  text-shadow: 0 1px 14px var(--media-scrim);
+}
+
+.header[data-appearance="mobileHeroOverlay"] .librarySlot > div > button:hover {
+  background: color-mix(in srgb, var(--on-media) 14%, transparent);
+}
+
+.header[data-appearance="mobileHeroOverlay"] .librarySlot > div > button:focus-visible {
+  outline: 2px solid var(--on-media);
+  outline-offset: 3px;
+}
+
+/* 320px: Kutuphane + hesap sigsin diye surum rozeti gizlenir (aksi halde hesap tasar). */
+@media (max-width: 359.98px) {
+  .header[data-variant="site"] .librarySlot {
+    margin-inline-start: auto;
   }
 
-  .header[data-appearance="mobileHeroOverlay"] .menuButton:hover {
-    background: color-mix(in srgb, var(--on-media) 14%, transparent);
+  .header[data-variant="site"] .inner:has(.librarySlot) .brandStatus {
+    display: none;
+  }
+}
+
+/* Karar 0300: mobil sohbet cubugu 56px; kuculen dugmelerde dokunma alani 44px kalir. */
+@media (max-width: 639.98px) {
+  .header[data-variant="chat"],
+  .header[data-variant="chat"][data-width] {
+    --chat-bar-height: 56px;
   }
 
-  .header[data-appearance="mobileHeroOverlay"] .brandStatus {
-    border-color: color-mix(in srgb, var(--on-media) 70%, transparent);
-    background: color-mix(in srgb, var(--on-media) 92%, transparent);
-    color: var(--save);
-    text-shadow: none;
+  .header[data-variant="chat"] .menuButton,
+  .header[data-variant="chat"] .chatAvatar {
+    position: relative;
   }
 
-  .header[data-appearance="mobileHeroOverlay"] .account {
-    border-color: color-mix(in srgb, var(--on-media) 42%, transparent);
-    background: color-mix(in srgb, var(--on-media) 16%, transparent);
-    color: var(--on-media);
-    backdrop-filter: blur(12px);
+  .header[data-variant="chat"] .menuButton::before,
+  .header[data-variant="chat"] .chatAvatar::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+  }
+}
+
+/* Karar 0303: mobil sohbet cubugu (< 640px): menu, logo, paylas, buyutec, "Kutuphane v", profil.
+   Daireler 34px gorsel (dokunma alani 44px), ince acik gri kenar, profil 32px, alt cizgi yok.
+   Masaustu cubugu degismez. */
+.newSearchLens {
+  display: none;
+}
+
+.newSearchPlus,
+.newSearchLens {
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 639.98px) {
+  .header[data-variant="chat"],
+  .header[data-variant="chat"][data-width] {
+    --chat-bar-height: 56px;
+    border-block-end-color: transparent;
   }
 
-  .header[data-appearance="mobileHeroOverlay"] .account:hover {
-    background: color-mix(in srgb, var(--on-media) 24%, transparent);
+  .header[data-variant="chat"] .inner {
+    gap: var(--space-1);
+    padding-block: 0;
+    padding-inline: var(--space-3);
   }
 
-  .header[data-appearance="mobileHeroOverlay"] .accountAvatar {
-    border-color: color-mix(in srgb, var(--on-media) 65%, transparent);
-    background: color-mix(in srgb, var(--on-media) 12%, transparent);
-    box-shadow: 0 4px 18px color-mix(in srgb, var(--media-scrim) 52%, transparent);
+  .newSearchPlus {
+    display: none;
+  }
+
+  .newSearchLens {
+    display: inline-flex;
+  }
+
+  .header[data-variant="chat"] .menuButton {
+    width: 36px;
+    min-height: 36px;
+  }
+
+  .header[data-variant="chat"] .brandLogo {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .header[data-variant="chat"] .brandText,
+  .header[data-variant="chat"][data-width] .brandText {
+    font-size: 1.125rem;
+  }
+
+  .header[data-variant="chat"][data-width="tiny"] .brandText {
+    font-size: 1rem;
+  }
+
+  .header[data-variant="chat"] .brandStatus {
+    display: none;
+  }
+
+  .header[data-variant="chat"] .brand {
+    gap: var(--space-1);
+    flex: 0 0 auto;
+  }
+
+  .header[data-variant="chat"] .chatActions {
+    gap: 6px;
+  }
+
+  .header[data-variant="chat"] .chatAvatar {
+    min-width: 32px;
+    min-height: 32px;
+  }
+
+  .header[data-variant="chat"] .chatAvatar .accountAvatarImage {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .header[data-variant="chat"] .chatAvatar::after {
+    inset: -6px;
   }
 }

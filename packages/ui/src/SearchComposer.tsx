@@ -40,6 +40,11 @@ export interface SearchComposerAttachment {
   onSubmit: (text: string) => boolean | Promise<boolean>;
   /** Gonderim suruyor: girdi, kaldirma ve gonder kapali. */
   pending?: boolean;
+  /**
+   * Ek henuz gonderilemez (orn. izin bekleniyor): yalniz gonder dugmesi pasif gorunur ve
+   * tiklanamaz; girdi ve kaldirma acik kalir. Enter yine `onSubmit`e gider (cagiran karar verir).
+   */
+  submitDisabled?: boolean;
 }
 
 /**
@@ -111,10 +116,18 @@ export interface SearchComposerProps {
   composerFooter?: ReactNode;
   /** Yalnizca ana arama bolgesinin duzeni; son bakilanlari kapsamaz. */
   searchClassName?: string;
+  /** Baslik ve formu ortak bir yerlesim/sticky katmaninda toplamak icin. */
+  searchContentClassName?: string;
   /** Arama ve durum mesajlarindan sonra, son bakilanlardan once istege bagli icerik. */
   afterSearch?: ReactNode;
   /** "Alışverişe devam et": son görüntülenen ürünler (aynı `ProductCard`, hesap sayfasıyla ortak). */
   recentProducts?: readonly SearchComposerRecentProduct[];
+  /**
+   * Verilirse "Alışverişe devam et" satırı yerine bu içerik çizilir (başlık ve
+   * `recentProducts` boşluk koşulu aynı kalır); çağıran uygulama kartları kendi
+   * ızgarasıyla (Keşfet masonry, karar 0254) sunar.
+   */
+  recentSlot?: (labelledBy: string | undefined) => ReactNode;
   /** Son bakilan urunun TL fiyati yoksa urun sayfasina yonelten kisa etiket. */
   recentPriceLabel?: string;
   chipsTitle?: string;
@@ -139,6 +152,12 @@ export interface SearchComposerProps {
    */
   leadingAction?: { label: string; onClick: () => void; disabled?: boolean; icon?: ReactNode };
   /**
+   * Istege bagli ek eylem dugmeleri (orn. ana sayfada "Ürün bağlantısı ekle"): kontrol satirinda,
+   * fotograf eyleminden ONCE cizilir; boylece gorsel ve Tab sirasi ayni kalir. Verilmezse cikti
+   * birebir ayni (diger kutular etkilenmez).
+   */
+  secondaryActions?: ReactNode;
+  /**
    * false: durum/hata metni gorunur ama canli bolge olarak duyurulmaz (ayni
    * metni duyuran baska bir kutu sayfadaysa cift duyuru olmasin). Varsayilan true.
    */
@@ -157,7 +176,7 @@ export interface SearchComposerProps {
  * girdi odaginda kutu `--focus-ring` tasir (girdinin kendi outline'i yok).
  */
 export function SearchComposer({
-  action = "/sohbet",
+  action = "/",
   name = "q",
   defaultValue,
   placeholder,
@@ -172,8 +191,10 @@ export function SearchComposer({
   beforeSearch,
   composerFooter,
   searchClassName,
+  searchContentClassName,
   afterSearch,
   recentProducts,
+  recentSlot,
   recentPriceLabel,
   chipsTitle,
   offerCountLabel,
@@ -184,6 +205,7 @@ export function SearchComposer({
   inputId,
   photoButtonId,
   leadingAction,
+  secondaryActions,
   announce = true,
 }: SearchComposerProps) {
   const formRef = useRef<HTMLFormElement>(null);
@@ -301,97 +323,101 @@ export function SearchComposer({
   return (
     <div className={styles.wrapper}>
       <search aria-label={landmarkLabel} className={searchClassName}>
-        {beforeSearch}
-        <form
-          ref={formRef}
-          action={action}
-          method={typeof action === "string" ? "get" : undefined}
-          onSubmit={handleSubmit}
-          className={variant === "mini" ? `${styles.box} ${styles.boxMini}` : styles.box}
-          data-variant={variant}
-          aria-busy={busyMessage || attachment?.pending ? true : undefined}
-        >
-          {attachment ? (
-            <div className={styles.attachment}>
-              <img
-                className={styles.attachmentImage}
-                src={attachment.previewUrl}
-                alt={attachment.alt}
-              />
-              <button
-                type="button"
-                className={styles.attachmentRemove}
-                aria-label={attachment.removeLabel}
-                disabled={attachment.pending}
-                onClick={attachment.onRemove}
-              >
-                <CloseIcon />
-              </button>
-            </div>
-          ) : null}
-          <textarea
-            ref={inputRef}
-            id={inputId}
-            rows={1}
-            name={name}
-            defaultValue={defaultValue}
-            placeholder={placeholder}
-            aria-label={inputLabel ?? placeholder}
-            autoComplete="off"
-            enterKeyHint={attachment ? "send" : "search"}
-            readOnly={attachment?.pending}
-            onKeyDown={handleKeyDown}
-            onInput={handleInput}
-            // biome-ignore lint/a11y/noAutofocus: opt-in prop, sadece ana sayfada true.
-            autoFocus={autoFocus}
-            className={styles.input}
-          />
-          {/* Alt satir: ek solda, gonder sagda (fotograf kapaliyken de sagda kalir). */}
-          <div className={styles.actions}>
-            {leadingAction ? (
-              <Button
-                id={photoButtonId}
-                type="button"
-                variant="ghost"
-                aria-label={leadingAction.label}
-                disabled={leadingAction.disabled}
-                onClick={leadingAction.onClick}
-                className={joinClassNames(
-                  styles.photoButton,
-                  showPhotoLabel && styles.photoButtonLabeled,
-                )}
-              >
-                {leadingAction.icon ?? <PlusIcon />}
-                {showPhotoLabel ? <span data-photo-label="">{leadingAction.label}</span> : null}
-              </Button>
-            ) : photo ? (
-              <PhotoUploadButton
-                id={photoButtonId}
-                iconOnly={!showPhotoLabel}
-                icon={photo.icon ?? <ImageIcon />}
-                label={photo.label}
-                onFileSelected={photo.onFileSelected}
-                disabled={photo.disabled || attachment?.pending}
-                variant="ghost"
-                className={joinClassNames(
-                  styles.photoButton,
-                  showPhotoLabel && styles.photoButtonLabeled,
-                )}
-              />
+        <div className={searchContentClassName ?? styles.searchContent}>
+          {beforeSearch}
+          <form
+            ref={formRef}
+            action={action}
+            method={typeof action === "string" ? "get" : undefined}
+            onSubmit={handleSubmit}
+            className={variant === "mini" ? `${styles.box} ${styles.boxMini}` : styles.box}
+            data-variant={variant}
+            aria-busy={busyMessage || attachment?.pending ? true : undefined}
+          >
+            {attachment ? (
+              <div className={styles.attachment}>
+                <img
+                  className={styles.attachmentImage}
+                  src={attachment.previewUrl}
+                  alt={attachment.alt}
+                />
+                <button
+                  type="button"
+                  className={styles.attachmentRemove}
+                  aria-label={attachment.removeLabel}
+                  disabled={attachment.pending}
+                  onClick={attachment.onRemove}
+                >
+                  <CloseIcon />
+                </button>
+              </div>
             ) : null}
-            <Button
-              type="submit"
-              variant="accent"
-              aria-label={submitLabel}
-              disabled={attachment?.pending}
-              className={styles.submit}
-            >
-              <span className={styles.submitLabel}>{submitLabel}</span>
-              <ArrowRightIcon />
-            </Button>
-          </div>
-          {composerFooter}
-        </form>
+            <textarea
+              data-clarity-mask="True"
+              ref={inputRef}
+              id={inputId}
+              rows={1}
+              name={name}
+              defaultValue={defaultValue}
+              placeholder={placeholder}
+              aria-label={inputLabel ?? placeholder}
+              autoComplete="off"
+              enterKeyHint={attachment ? "send" : "search"}
+              readOnly={attachment?.pending}
+              onKeyDown={handleKeyDown}
+              onInput={handleInput}
+              // biome-ignore lint/a11y/noAutofocus: opt-in prop, sadece ana sayfada true.
+              autoFocus={autoFocus}
+              className={styles.input}
+            />
+            {/* Alt satir: ek solda, gonder sagda (fotograf kapaliyken de sagda kalir). */}
+            <div className={styles.actions}>
+              {secondaryActions}
+              {leadingAction ? (
+                <Button
+                  id={photoButtonId}
+                  type="button"
+                  variant="ghost"
+                  aria-label={leadingAction.label}
+                  disabled={leadingAction.disabled}
+                  onClick={leadingAction.onClick}
+                  className={joinClassNames(
+                    styles.photoButton,
+                    showPhotoLabel && styles.photoButtonLabeled,
+                  )}
+                >
+                  {leadingAction.icon ?? <PlusIcon />}
+                  {showPhotoLabel ? <span data-photo-label="">{leadingAction.label}</span> : null}
+                </Button>
+              ) : photo ? (
+                <PhotoUploadButton
+                  id={photoButtonId}
+                  iconOnly={!showPhotoLabel}
+                  icon={photo.icon ?? <ImageIcon />}
+                  label={photo.label}
+                  onFileSelected={photo.onFileSelected}
+                  disabled={photo.disabled || attachment?.pending}
+                  variant="ghost"
+                  className={joinClassNames(
+                    styles.photoButton,
+                    showPhotoLabel && styles.photoButtonLabeled,
+                  )}
+                />
+              ) : null}
+              <Button
+                type="submit"
+                variant="accent"
+                aria-label={submitLabel}
+                disabled={attachment?.pending || attachment?.submitDisabled}
+                className={styles.submit}
+              >
+                <span className={styles.submitLabel}>{submitLabel}</span>
+                <ArrowRightIcon />
+              </Button>
+            </div>
+            {composerFooter}
+          </form>
+        </div>
       </search>
 
       {statusMessage ? (
@@ -414,26 +440,30 @@ export function SearchComposer({
               {chipsTitle}
             </p>
           ) : null}
-          <ul
-            // list-style:none WebKit'te liste rolunu dusurur; rol acikca verilir.
-            role={listRole("ul", undefined)}
-            aria-labelledby={chipsTitle ? chipsTitleId : undefined}
-            className={styles.recentRow}
-          >
-            {recentProducts.map((item) => (
-              <li key={item.productId} className={styles.recentItem}>
-                <ProductCard
-                  href={item.href}
-                  title={item.title}
-                  imageUrl={item.imageUrl}
-                  minPrice={item.minPrice}
-                  priceLabel={recentPriceLabel}
-                  offerCount={item.offerCount > 0 ? item.offerCount : undefined}
-                  offerCountLabel={offerCountLabel}
-                />
-              </li>
-            ))}
-          </ul>
+          {recentSlot ? (
+            recentSlot(chipsTitle ? chipsTitleId : undefined)
+          ) : (
+            <ul
+              // list-style:none WebKit'te liste rolunu dusurur; rol acikca verilir.
+              role={listRole("ul", undefined)}
+              aria-labelledby={chipsTitle ? chipsTitleId : undefined}
+              className={styles.recentRow}
+            >
+              {recentProducts.map((item) => (
+                <li key={item.productId} className={styles.recentItem}>
+                  <ProductCard
+                    href={item.href}
+                    title={item.title}
+                    imageUrl={item.imageUrl}
+                    minPrice={item.minPrice}
+                    priceLabel={recentPriceLabel}
+                    offerCount={item.offerCount > 0 ? item.offerCount : undefined}
+                    offerCountLabel={offerCountLabel}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       ) : null}
     </div>

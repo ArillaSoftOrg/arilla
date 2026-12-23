@@ -16,6 +16,7 @@ import type { QueryObject } from "../search/types.ts";
 import { searchByImageVector } from "../search/visual-search.ts";
 import { getTestDb, withOwnerClient } from "../test-db.ts";
 import { getProductUnverifiedForeignOffers } from "./freshness.ts";
+import { rebuildPriceUnverifiedFromRule } from "./freshness-test-support.ts";
 import { listFeedOffers } from "./list-feed-offers.ts";
 import { getProductForeignOffers } from "./product-foreign-offers.ts";
 
@@ -363,6 +364,8 @@ describe("teklif tazeliği (karar 0156)", () => {
         [o.taze, o.kayip, MODEL, `[${axis(41).join(",")}]`, `[${axis(42).join(",")}]`],
       );
     });
+    // Karar 0227: kural gece işinde hesaplanır; test, referans kuraldan ön hesap tablolarını doldurur.
+    await withOwnerClient((client) => rebuildPriceUnverifiedFromRule(client));
     await refreshProductAggregates(db, { productIds: products });
   });
 

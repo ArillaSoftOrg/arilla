@@ -1,4 +1,6 @@
 import type { TrendCategory, TrendType } from "@arilla/db";
+import type { TrendTermClassification } from "./public-taxonomy.ts";
+import type { TrendPhase, TrendScheduleNote } from "./schedule.ts";
 
 /**
  * Bir trendin /trendler'de ve adresinde gorunmesi icin gereken en az urun.
@@ -37,9 +39,27 @@ export interface TrendSummary {
   featured: boolean;
   /** Mevsimlik/kampanya trendi ve `active_from <= now < active_until` (bos uc = sinirsiz). */
   activeNow: boolean;
+  /** Takvim fazi (karar 0319); okuma katmani doldurur. */
+  phase?: TrendPhase;
+  /** Dogrudan URL indekslenebilir mi; `false` = noindex. Yalniz bayrak aciksa `false` olabilir. */
+  indexable?: boolean;
+  /** Dogrudan URL bilgilendirmesi (biten sezonluk/kampanya); yalniz bayrak aciksa dolu. */
+  scheduleNote?: TrendScheduleNote | null;
+  /** `scheduleNote = "upcoming"` iken baslangic gunu (Europe/Istanbul, `YYYY-MM-DD`); yoksa null. */
+  scheduleStartDay?: string | null;
   /** Cozulmus kapak: trend gorseli -> temsilci urun gorseli -> null (yer tutucu). */
   heroImageUrl: string | null;
   heroSource: TrendHeroSource;
+  /**
+   * Ozel kapagin odak noktasi (0-1; karar 0318). Yalniz `heroSource = 'trend'` iken dolu olabilir;
+   * yok/merkez = null. Duzen ve oran degismez, yalniz `object-position` etkilenir.
+   */
+  heroFocal?: { x: number; y: number } | null;
+  /**
+   * Yuklenmis ozel kapagin `srcset`i (480w/960w turevler + master; karar 0318). Yalniz `heroSource = 'trend'`
+   * ve master anahtari bilinen kapaklarda dolu; eski/dis adresli kapaklarda null (tek `heroImageUrl`).
+   */
+  heroSrcSet?: string | null;
   /**
    * Sirali kapak adaylari (`heroImageUrl` ilki). Kirik gorselde arayuz siradakini
    * dener; bos = yer tutucu. Bkz. `heroCandidateUrls`.
@@ -51,6 +71,8 @@ export interface TrendSummary {
   startingPrice: number | null;
   /** Onizleme havuzu (en cok `TREND_THUMBNAIL_POOL`), `sort_order` sirasinda. */
   thumbnails: TrendThumbnail[];
+  /** Gorunur kategori/tema uyeligi (karar 0317). Yalniz `/trendler` liste yolu doldurur. */
+  classification?: TrendTermClassification;
 }
 
 export interface TrendProductItem {

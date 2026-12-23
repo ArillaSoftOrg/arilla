@@ -173,6 +173,10 @@ export async function runCollection(env: CollectorEnv, options: RunOptions): Pro
       } else if (BLOCK_STATUSES.has(res.status)) {
         blocked = true;
         unit = status(query, page, "blocked", 0, 0, `http_${res.status}`, fetchedAt);
+      } else if (res.status === 404 && page > 1) {
+        // Karar 0238: onceki sayfasi okunmus sorguda 404 liste sonudur, engel degil.
+        unit = status(query, page, "empty", 0, 0, "http_404", fetchedAt);
+        checkpoint.finished[query] = "empty_page";
       } else if (res.status !== 200) {
         unit = status(query, page, "failed", 0, 0, `http_${res.status}`, fetchedAt);
         blocked = true; // beklenmeyen durumda da dur: yeniden deneme yok

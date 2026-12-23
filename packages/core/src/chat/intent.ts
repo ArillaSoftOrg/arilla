@@ -7,8 +7,10 @@
  * "siyah olsun", "Nike olsun", "2500 TL altı" onceki aramayi sifirlamaz.
  */
 import {
+  type CarryableField,
   CHAT_LIMITS,
   cleanText,
+  type IntentRelation,
   REMOVABLE_FIELDS,
   type RemovableField,
   type SearchIntent,
@@ -50,6 +52,48 @@ function clearField(intent: SearchIntent, field: RemovableField): void {
   }
 }
 
+/**
+ * Yamanin etkin iliskisi (karar 0199). `relation` yoksa eski sozlesme: `reset` bagimsiz yeni
+ * arama, aksi halde daraltma. `new_related` acikca verildiyse `reset` onu bagimsiza cevirmez.
+ */
+export function effectiveRelation(patch: SearchIntentPatch): IntentRelation {
+  if (patch.relation === "new_related") return "new_related";
+  if (patch.reset || patch.relation === "new_independent") return "new_independent";
+  return "refine";
+}
+
+function carryField(next: SearchIntent, from: SearchIntent, field: CarryableField): void {
+  switch (field) {
+    case "brand":
+    case "size":
+    case "priceMin":
+    case "priceMax":
+    case "sort":
+      next[field] = from[field] as never;
+      return;
+    case "excludeBrands":
+    case "colors":
+      next[field] = [...from[field]];
+      return;
+    case "attributes":
+      next.attributes = { ...from.attributes };
+      return;
+  }
+}
+
+/** Niyette bu alan dolu mu? (`carry` yalnizca dolu alanlari tasiyabilir.) */
+export function hasIntentField(intent: SearchIntent, field: CarryableField): boolean {
+  switch (field) {
+    case "excludeBrands":
+    case "colors":
+      return intent[field].length > 0;
+    case "attributes":
+      return Object.keys(intent.attributes).length > 0;
+    default:
+      return intent[field] !== null;
+  }
+}
+
 /** Alt sinir ust siniri asarsa yamanin DOKUNMADIGI taraf dusurulur (yeni beyan kazanir). */
 function reconcilePrices(intent: SearchIntent, patch: SearchIntentPatch): void {
   const { priceMin, priceMax } = intent;
@@ -67,7 +111,8 @@ export function mergeSearchIntent(
   current: SearchIntent | null,
   patch: SearchIntentPatch,
 ): SearchIntent | null {
-  const base = patch.reset || current === null ? null : current;
+  const relation = effectiveRelation(patch);
+  const base = relation !== "refine" || current === null ? null : current;
   const categoryChanged =
     base !== null &&
     patch.category !== undefined &&
@@ -85,6 +130,12 @@ export function mergeSearchIntent(
       }
     : emptyIntent(query);
   next.query = query;
+
+  // Karar 0199: iliskili yeni aramada yalnizca ACIKCA surdurulen (`carry`) eski kisitlar gelir;
+  // asagida yamadaki yeni degerler bunlarin USTUNE yazilir (acik yeni deger eskisinden oncelikli).
+  if (relation === "new_related" && current !== null) {
+    for (const field of patch.carry ?? []) carryField(next, current, field);
+  }
 
   // Kisit temizligi: `clear` hepsini, kategori degisimi yalnizca kategoriye bagli olanlari
   // (beden, nitelikler) siler. Marka, fiyat ve renk kullanicinin kendi tercihidir, kalir.
@@ -128,9 +179,72 @@ export function mergeSearchIntent(
     next.attributes = { ...next.attributes, ...patch.attributes };
   }
   if (patch.sort !== undefined) next.sort = patch.sort;
+  // Karar 0305: alt tur varsayimi sorguya baglidir; sorgu degisip yenisi gelmediyse tasinmaz.
+  if (patch.secondaryTerms !== undefined) next.secondaryTerms = patch.secondaryTerms;
+  else if (base && query !== base.query) delete next.secondaryTerms;
 
   reconcilePrices(next, patch);
   return next;
+}
+
+const TOPIC_STEM_CHARS = 5;
+
+/** Turkce harfleri katlayip ilk 5 karaktere indirgenmis sozcukler ("telefonlar" ~ "telefon"). */
+function foldTopic(text: string): string {
+  return text
+    .toLocaleLowerCase("tr-TR")
+    .replace(/ı/g, "i")
+    .replace(/ş/g, "s")
+    .replace(/ç/g, "c")
+    .replace(/ğ/g, "g")
+    .replace(/ö/g, "o")
+    .replace(/ü/g, "u");
+}
+
+/**
+ * Konu sozcukleri: sorgu + kategori, MARKA sozcukleri haric ("samsung telefon" ile "samsung
+ * tablet" ayni konu sayilmaz; marka konu degil kisittir).
+ */
+function topicTokens(intent: SearchIntent): Set<string> {
+  const brandStems = new Set(
+    foldTopic(intent.brand ?? "")
+      .split(/[^a-z0-9]+/)
+      .filter((word) => word.length >= 3)
+      .map((word) => word.slice(0, TOPIC_STEM_CHARS)),
+  );
+  const out = new Set<string>();
+  for (const word of foldTopic(`${intent.query} ${intent.category ?? ""}`).split(/[^a-z0-9]+/)) {
+    const stem = word.slice(0, TOPIC_STEM_CHARS);
+    if (word.length >= 3 && !brandStems.has(stem)) out.add(stem);
+  }
+  return out;
+}
+
+function sharesTopic(a: SearchIntent, b: SearchIntent): boolean {
+  const left = topicTokens(a);
+  for (const token of topicTokens(b)) if (left.has(token)) return true;
+  return false;
+}
+
+/**
+ * Konusmada ONCEKI konularin son niyetleri (en yeni ilk, en cok `max`): "onceki telefonlara don".
+ * Yalniz modele baglam olarak verilir; hicbir filtre bu fonksiyonun sonucuyla otomatik uygulanmaz.
+ * Sozcuk ortusmesi burada yalnizca ayni konunun surumlerini teke indirmek icindir.
+ */
+export function previousTopicIntents(
+  history: ReadonlyArray<SearchIntent | null>,
+  current: SearchIntent | null,
+  max = 3,
+): SearchIntent[] {
+  const out: SearchIntent[] = [];
+  for (let i = history.length - 1; i >= 0 && out.length < max; i--) {
+    const intent = history[i];
+    if (!intent) continue;
+    if (current && sharesTopic(intent, current)) continue;
+    if (out.some((kept) => sharesTopic(kept, intent))) continue;
+    out.push(intent);
+  }
+  return out;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -186,6 +300,7 @@ export function parseStoredIntent(raw: unknown): SearchIntent | null {
     priceMax: priceOrNull(raw.priceMax),
     attributes,
     sort: raw.sort === "cheapest" || raw.sort === "balanced" ? raw.sort : null,
+    ...(list(raw.secondaryTerms).length > 0 ? { secondaryTerms: list(raw.secondaryTerms) } : {}),
   };
 }
 
@@ -203,15 +318,22 @@ function formatTry(value: number): string {
  * Anlasilan niyetin arayuz cipleri. Metinler arayuz dilinde: ALL CAPS yok,
  * yasakli kelime yok ("ucuz" yerine "fiyata göre", docs/glossary.md).
  */
+/** Depolama/kapasite degeri ("128 gb") beden degildir; etiketi degeri taniyarak secilir. */
+const STORAGE_SIZE = /^\s*\d+(?:[.,]\d+)?\s*(?:gb|tb|mb)\s*$/i;
+
+export function sizeChipLabel(size: string): string {
+  if (STORAGE_SIZE.test(size)) return `Depolama: ${size.replace(/\s+/g, " ").trim().toUpperCase()}`;
+  return `Beden: ${size}`;
+}
+
 export function intentChips(intent: SearchIntent): IntentChip[] {
   const chips: IntentChip[] = [{ key: "query", label: intent.query }];
-  if (intent.category) chips.push({ key: "category", label: intent.category });
   if (intent.brand) chips.push({ key: "brand", label: `Marka: ${intent.brand}` });
   for (const brand of intent.excludeBrands) {
     chips.push({ key: `exclude:${brand}`, label: `${brand} hariç` });
   }
   if (intent.colors.length > 0) chips.push({ key: "colors", label: intent.colors.join(", ") });
-  if (intent.size) chips.push({ key: "size", label: `Beden: ${intent.size}` });
+  if (intent.size) chips.push({ key: "size", label: sizeChipLabel(intent.size) });
   if (intent.priceMin !== null && intent.priceMax !== null) {
     chips.push({
       key: "price",
@@ -227,4 +349,27 @@ export function intentChips(intent: SearchIntent): IntentChip[] {
   }
   if (intent.sort === "cheapest") chips.push({ key: "sort", label: "Fiyata göre" });
   return chips;
+}
+
+const foldWord = (text: string) =>
+  text.toLocaleLowerCase("tr").normalize("NFD").replace(/\p{M}/gu, "").replaceAll("ı", "i");
+
+const contentWords = (text: string): string[] =>
+  foldWord(text)
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((word) => word.length >= 4);
+
+/**
+ * Netleştirme cevabından (seçenek/atlama) sonra yorumlayıcı sorguyu cevabın kendisine ("oyuncu")
+ * indirgeyip aranan ürünü ("laptop soğutucu") kaybedebilir. Yeni sorgu ilk istekteki hiçbir içerik
+ * sözcüğünü (ilk 4 harf) taşımıyorsa istek metni sorgunun başına eklenir; ürün adı kaybolmaz.
+ * Saf; yeni model çağrısı yok.
+ */
+export function anchorQueryToTopic(query: string, topic: string): string {
+  const topicWords = contentWords(topic);
+  if (topicWords.length === 0) return query;
+  const kept = new Set(contentWords(query).map((word) => word.slice(0, 4)));
+  if (topicWords.some((word) => kept.has(word.slice(0, 4)))) return query;
+  const merged = cleanText(`${topic.trim()} ${query}`.trim(), CHAT_LIMITS.queryChars);
+  return merged ?? query;
 }

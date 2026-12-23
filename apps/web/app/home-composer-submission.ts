@@ -7,10 +7,11 @@ import {
   outcomeForNewChat,
   validateAttachmentFile,
 } from "./home-image-chat.ts";
+import { trackEvent } from "./lib/track-event.ts";
 import { startChatBootstrapAction } from "./sohbet/actions.ts";
 import { browserStorage } from "./sohbet/chat-bootstrap.ts";
 import { type BootstrapImageStore, browserImageStore } from "./sohbet/chat-bootstrap-image.ts";
-import { useChatImageConsentGate } from "./sohbet/chat-image-consent.tsx";
+import { type ConsentAnchor, useChatImageConsentGate } from "./sohbet/chat-image-consent.tsx";
 import { openChatInNewTab, openChatInNewTabWithImage } from "./sohbet/open-chat-tab.ts";
 
 export interface StagedImage {
@@ -25,6 +26,8 @@ export interface HomeComposerSubmissionOptions {
   imageChat: boolean;
   /** Karar 0101: gecerli acik riza zaten var mi. */
   imageConsent?: boolean;
+  /** Karar 0309: izin balonunun isaret edecegi oge (kutudaki bekleyen fotograf onizlemesi). */
+  consentAnchor?: ConsentAnchor;
 }
 
 export interface HomeComposerSubmission {
@@ -36,8 +39,14 @@ export interface HomeComposerSubmission {
   openLogin: () => void;
   closeLogin: () => void;
   stageFile: (file: File) => void;
-  /** Fotograf izni penceresi; `ReactNode` bilesen agacina eklenmelidir. */
+  /** Fotograf izni balonu; `ReactNode` bilesen agacina eklenmelidir. */
   consentDialog: ReactNode;
+  /** Riza bekleyen fotografin yerel onizlemesi (yalniz bellekte, gonderilemez); yoksa null. */
+  consentPreviewUrl: string | null;
+  /** Bekleyen fotografi ve izin balonunu kaldirir (kayit yazilmaz). */
+  cancelConsent: () => void;
+  /** Izin balonuna odak tasir. */
+  focusConsent: () => void;
   removeStaged: () => void;
   startInNewTab: (text: string) => boolean;
   startImageMessage: (text: string, image: StagedImage) => Promise<boolean>;
@@ -57,6 +66,7 @@ export function useHomeComposerSubmission({
   chatInNewTab,
   imageChat,
   imageConsent = false,
+  consentAnchor,
 }: HomeComposerSubmissionOptions): HomeComposerSubmission {
   const router = useRouter();
   const [chatError, setChatError] = useState<string | null>(null);
@@ -66,7 +76,7 @@ export function useHomeComposerSubmission({
   const sendingRef = useRef(false);
   const stagedUrlRef = useRef<string | null>(null);
   const imageStoreRef = useRef<BootstrapImageStore | null>(null);
-  const consent = useChatImageConsentGate(imageConsent);
+  const consent = useChatImageConsentGate(imageConsent, { anchor: consentAnchor });
 
   // Blob önizlemesi: değişince/kalkınca/unmount'ta serbest bırakılır.
   useEffect(() => {
@@ -125,6 +135,9 @@ export function useHomeComposerSubmission({
    */
   function startInNewTab(text: string): boolean {
     setChatError(null);
+    // Karar 0219: arama metni süzgeçten geçer (e-posta/telefon benzeri gitmez).
+    trackEvent("search", { search_term: text });
+    trackEvent("ai_chat_start", { interaction_type: "home_composer" });
     const ok = openChatInNewTab(text, {
       open: (href) => window.open(href, "_blank"),
       navigate: (href) => window.location.assign(href),
@@ -144,6 +157,7 @@ export function useHomeComposerSubmission({
     sendingRef.current = true;
     setSending(true);
     setChatError(null);
+    trackEvent("ai_chat_start", { interaction_type: "home_image" });
     try {
       const via = chatInNewTab
         ? await openChatInNewTabWithImage(
@@ -210,6 +224,9 @@ export function useHomeComposerSubmission({
     closeLogin: () => setLoginOpen(false),
     stageFile,
     consentDialog: consent.prompt,
+    consentPreviewUrl: consent.waitingPreviewUrl,
+    cancelConsent: consent.cancel,
+    focusConsent: consent.focusPrompt,
     removeStaged,
     startInNewTab,
     startImageMessage,
