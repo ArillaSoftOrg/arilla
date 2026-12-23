@@ -1,7 +1,5 @@
-import { canAccessProduct, EARLY_ACCESS_PATH, EARLY_ACCESS_SIGNUP_PATH } from "@arilla/core";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { verifySession } from "../lib/dal.ts";
 import { SITE_BRAND } from "../site-config.ts";
 import { HowItWorksDemo } from "./demo-client.tsx";
 import styles from "./page.module.css";
@@ -12,14 +10,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/nasil-calisir" },
 };
 
-export default async function HowItWorksPage() {
-  const user = await verifySession();
-  const productAccess = canAccessProduct(user);
-  const action = productAccess
-    ? { href: "/#anasayfa-baslik", label: "Kendi aramana başla" }
-    : user
-      ? { href: EARLY_ACCESS_PATH, label: "Erişim durumunu gör" }
-      : { href: EARLY_ACCESS_SIGNUP_PATH, label: "Erken erişime katıl" };
+export default function HowItWorksPage() {
+  const action = { href: "/#anasayfa-baslik", label: "Kendi aramana başla" };
 
   return (
     <article className={styles.page}>
@@ -37,11 +29,7 @@ export default async function HowItWorksPage() {
       </header>
       <HowItWorksDemo />
       <div className={styles.outro}>
-        <p className={styles.outroText}>
-          {productAccess
-            ? "Şimdi kendi aradığın üründen başlayabilirsin."
-            : `${SITE_BRAND}'yi kullanmak için erişim durumuna göz at.`}
-        </p>
+        <p className={styles.outroText}>Şimdi kendi aradığın üründen başlayabilirsin.</p>
         <Link href={action.href} className={styles.action}>
           {action.label} <span aria-hidden="true">→</span>
         </Link>

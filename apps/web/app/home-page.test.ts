@@ -25,9 +25,6 @@ vi.mock("@arilla/core", () => ({
 }));
 vi.mock("@arilla/db", () => ({ getDatabase: () => ({}) }));
 vi.mock("./lib/dal.ts", () => ({ verifySession: async () => null }));
-vi.mock("./lib/early-access-progress.ts", () => ({
-  loadCachedEarlyAccessProgress: async () => null,
-}));
 vi.mock("./home-search-composer-client.tsx", () => ({
   // Başlık kompozitörün içinde (sabit metin); sayfa yalnızca onu çerçeveler.
   HomeSearchComposer: ({ afterSearch }: { afterSearch?: ReactNode }) =>
@@ -45,9 +42,6 @@ vi.mock("./home-search-composer-client.tsx", () => ({
 }));
 vi.mock("./public-site-shell.tsx", () => ({
   PublicSiteShell: ({ children }: { children: ReactNode }) => createElement("main", null, children),
-}));
-vi.mock("./coming-soon-landing.tsx", () => ({
-  ComingSoonLanding: () => createElement("p", null, "Erken erişim"),
 }));
 vi.mock("./sohbet/actions.ts", () => ({ startConversationAction: async () => {} }));
 vi.mock("./trendler/trend-cards.tsx", () => ({
@@ -169,14 +163,5 @@ describe("urun acik ana sayfa bilgi mimarisi", () => {
     expect(html).toContain(HOME_COPY.kesfetEmptyTitle);
     expect(html).not.toContain('href="/urun/ornek"');
     expect(html.indexOf('id="trendler"')).toBeLessThan(html.indexOf('id="kesfet"'));
-  });
-
-  it("erken erisim dalina robot/CTA eklemez ve urun sorgularini calistirmaz", async () => {
-    state.access = false;
-    const html = renderToStaticMarkup(await HomePage());
-    expect(html).toBe("<p>Erken erişim</p>");
-    expect(state.discovery).not.toHaveBeenCalled();
-    expect(state.loadTrends).not.toHaveBeenCalled();
-    expect(state.catalog).not.toHaveBeenCalled();
   });
 });

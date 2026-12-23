@@ -146,13 +146,6 @@ describe("/trendler", () => {
     expect(html).toContain("<details");
     expect(html).not.toMatch(/başlayan/);
   });
-
-  it("urun kapaliyken (oturumsuz) erisim kapisina takilir", async () => {
-    vi.stubEnv("PRODUCT_ACCESS", "");
-    const { default: Page } = await import("./page.tsx");
-    const { outcome } = await call(() => Page());
-    expect(outcome).not.toBe("ok");
-  });
 });
 
 describe("/trendler/[slug]", () => {

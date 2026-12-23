@@ -2,7 +2,6 @@
  * Paylaşım önizlemesi - gerçek `generateMetadata` (ürün ve trend), gerçek yerel
  * Postgres; `next/*` taklit edilir. Uzak adres görülürse durur.
  *
- * - Ürün kapısı kapalıyken meta veri üretilmez (anonim → landing).
  * - Yayınlanmamış ürün ve yayınlanmamış/eşik altı trend hiçbir alan sızdırmaz.
  * - Yayındaki ürün/trend gerçek görseliyle, görselsiz olan site ikonuyla önizlenir.
  */
@@ -142,16 +141,6 @@ afterAll(async () => {
     await client.query("DELETE FROM merchant WHERE id = $1", [merchantId]);
   });
   await ownerPool?.end();
-});
-
-describe("ürün kapısı kapalıyken", () => {
-  it.each([
-    ["ürün", () => productMeta(`${PREFIX}-gorselli`)],
-    ["trend", () => trendMeta(`${PREFIX}-yayinda`)],
-  ])("%s meta verisi üretilmez; anonim landing'e yönlenir", async (_name, call) => {
-    vi.stubEnv("PRODUCT_ACCESS", "");
-    await expect(call()).rejects.toMatchObject({ to: "/" });
-  });
 });
 
 describe("ürün önizlemesi", () => {

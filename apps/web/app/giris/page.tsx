@@ -1,6 +1,4 @@
-import { authProviderAvailability, isProductOpen, safeRedirectPath } from "@arilla/core";
-import { COMING_SOON_COPY } from "../coming-soon-copy.ts";
-import { EARLY_ACCESS_COPY } from "../early-access-copy.ts";
+import { authProviderAvailability, safeRedirectPath } from "@arilla/core";
 import { SITE_BRAND } from "../site-config.ts";
 import { AuthBrand } from "./credential-shell.tsx";
 import { LoginFormClient } from "./login-form-client.tsx";
@@ -25,11 +23,6 @@ const ERROR_COPY: Record<string, string> = {
 
 const LOGIN_TITLE = "Tasarruflarını en üst düzeye çıkarmak için giriş yap.";
 
-/** "Admin Girişi" bağlantısı (`ADMIN_LOGIN_PATH`) - yalnızca başlık seçimi, yetki değil. */
-function isAdminNext(next: string): boolean {
-  return next === "/yonetim" || next.startsWith("/yonetim/") || next.startsWith("/yonetim?");
-}
-
 /** docs/routes.md `/giris`: Google ya da Apple ile giriş. Sağlayıcı ve eski `/giris/dogrula` başarısızlıkları buraya `?error=` ile döner. */
 export default async function GirisPage({
   searchParams,
@@ -49,12 +42,7 @@ export default async function GirisPage({
       </a>
       <section className={styles.panel} aria-labelledby="giris-baslik">
         <h1 id="giris-baslik" className={styles.title}>
-          {/* P2: lansman öncesi aynı form erken erişime katılma yoludur. */}
-          {isProductOpen()
-            ? LOGIN_TITLE
-            : isAdminNext(safeNext)
-              ? COMING_SOON_COPY.adminLoginTitle
-              : EARLY_ACCESS_COPY.loginTitle}
+          {LOGIN_TITLE}
         </h1>
         {errorText ? (
           <p role="alert" className={styles.notice}>

@@ -72,6 +72,8 @@ const nextConfig: NextConfig = {
       { source: "/cerez-politikasi", destination: "/cerez", permanent: true },
       // Karar 0176, 0204: arama turu ana sayfada (`/?q=`). Sorgu parametreleri (q, sort, sayfa, n,
       // yanit, uyari, url) Next yonlendirmesinde aynen tasinir.
+      // Karar 0321: erken erişim sayfası kaldırıldı; eski bağlantılar ana sayfaya gider.
+      { source: "/erken-erisim", destination: "/", permanent: true },
       { source: "/ara/gorsel", destination: "/", permanent: true },
       { source: "/ara/link", destination: "/sohbet/link", permanent: true },
       { source: "/ara", destination: "/", permanent: true },

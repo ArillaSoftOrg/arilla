@@ -1,6 +1,4 @@
-import { isProductOpen } from "@arilla/core";
 import type { Metadata } from "next";
-import { EARLY_ACCESS_COPY } from "./early-access-copy.ts";
 import { HOME_COPY } from "./home-copy.ts";
 import { NotFoundRecoveryActions } from "./not-found-recovery-actions-client.tsx";
 import { SubpageShell } from "./public-site-shell.tsx";
@@ -17,8 +15,6 @@ const NOT_FOUND_COPY = {
   hint: "İstersen ürünü yeniden arayabilir veya öne çıkanlara bakabilirsin.",
   technicalTitle: "Site bilgileri",
   technicalBody: "Site haritası ve tarama dosyaları teknik kontroller için burada.",
-  // Lansman öncesi (karar 0043): ürün bağlantısı ve arama önerisi yok.
-  closedBody: "Bağlantı değişmiş ya da taşınmış olabilir.", // error.not_found_body_closed
 } as const;
 
 export const metadata: Metadata = {
@@ -36,7 +32,6 @@ export const metadata: Metadata = {
  * arama ana sayfadan baslatilir.
  */
 export default function NotFound() {
-  const open = isProductOpen();
   return (
     <SubpageShell>
       <div className={styles.page}>
@@ -50,22 +45,18 @@ export default function NotFound() {
             <h1 id="not-found-title" className={styles.title}>
               {NOT_FOUND_COPY.title}
             </h1>
-            <p className={styles.body}>{open ? NOT_FOUND_COPY.body : NOT_FOUND_COPY.closedBody}</p>
+            <p className={styles.body}>{NOT_FOUND_COPY.body}</p>
           </div>
           <NotFoundRecoveryActions
             homeHref="/"
-            homeLabel={open ? NOT_FOUND_COPY.homeAction : EARLY_ACCESS_COPY.backHome}
+            homeLabel={NOT_FOUND_COPY.homeAction}
             backLabel={NOT_FOUND_COPY.backAction}
-            links={
-              open
-                ? [
-                    { href: "/trendler", label: HOME_COPY.navTrends },
-                    { href: "/kesfet", label: HOME_COPY.navDiscover },
-                  ]
-                : []
-            }
+            links={[
+              { href: "/trendler", label: HOME_COPY.navTrends },
+              { href: "/kesfet", label: HOME_COPY.navDiscover },
+            ]}
           />
-          {open ? <p className={styles.hint}>{NOT_FOUND_COPY.hint}</p> : null}
+          <p className={styles.hint}>{NOT_FOUND_COPY.hint}</p>
         </section>
         <section className={styles.technicalLinks} aria-labelledby="not-found-technical-title">
           <h2 id="not-found-technical-title" className={styles.technicalTitle}>

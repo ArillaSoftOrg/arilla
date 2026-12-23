@@ -38,9 +38,6 @@ vi.mock("next/navigation", () => ({
   },
 }));
 vi.mock("./lib/dal.ts", () => ({ verifySession: async () => state.user }));
-vi.mock("./lib/early-access-progress.ts", () => ({
-  loadCachedEarlyAccessProgress: async () => null,
-}));
 vi.mock("./home-search-composer-client.tsx", () => ({
   HomeSearchComposer: () => createElement("p", null, "HERO-KUTUSU"),
 }));
@@ -49,9 +46,6 @@ vi.mock("./public-site-shell.tsx", () => ({
     createElement("main", { "data-chrome": "site" }, children),
   SubpageShell: ({ children, chrome }: { children: ReactNode; chrome?: string }) =>
     createElement("main", { "data-chrome": chrome }, children),
-}));
-vi.mock("./coming-soon-landing.tsx", () => ({
-  ComingSoonLanding: () => createElement("p", null, "Erken erişim"),
 }));
 vi.mock("./sohbet/actions.ts", () => ({ startConversationAction: async () => {} }));
 vi.mock("./sohbet/conversation-view.tsx", () => ({
@@ -111,12 +105,6 @@ describe("ana sayfada sohbet ve arama turu (karar 0204)", () => {
     expect(html).toContain('data-chrome="chat"');
     expect(html).toContain("ARAMA");
     expect(html).not.toContain("HERO-KUTUSU");
-  });
-
-  it("urun kapaliyken ?s/?q landing'e duser (yonlendirme/sizinti yok)", async () => {
-    state.open = false;
-    expect(await render({ q: "terlik" })).toContain("Erken erişim");
-    expect(await render({ s: ID })).toContain("Erken erişim");
   });
 });
 

@@ -1,13 +1,9 @@
-import { canAccessProduct, EARLY_ACCESS_PATH, EARLY_ACCESS_SIGNUP_PATH } from "@arilla/core";
 import type { FooterGroup, HomeHeaderAppearance, HomeHeaderNavItem } from "@arilla/ui";
 import { Container, HomeHeader, LibraryMenu, SiteFooter, SkipLink } from "@arilla/ui";
 import type { ReactNode } from "react";
 import { logoutAction } from "./cikis-actions.ts";
-import { EARLY_ACCESS_COPY } from "./early-access-copy.ts";
 import { HOME_COPY } from "./home-copy.ts";
 import {
-  compactEarlyAccessFooterGroups,
-  earlyAccessFooterGroups,
   homeFooterGroups,
   legalFooterGroup,
   personalNavLinks,
@@ -59,7 +55,6 @@ export async function PublicSiteShell({
   fullBleed = false,
   chrome = "site",
   showFooterSocial = true,
-  compactFooter = false,
   footerVariant = "default",
   footerClassName,
   headerAppearance = "default",
@@ -79,8 +74,6 @@ export async function PublicSiteShell({
   chrome?: "site" | "chat";
   /** A page-level social section can replace the compact footer group. */
   showFooterSocial?: boolean;
-  /** Keeps the prelaunch landing footer concise without affecting other routes. */
-  compactFooter?: boolean;
   /** Yalnizca header davranisi (prelaunch: hesap/admin baglantisi menude). Footer her
    *  sayfada ayni standart SiteFooter'dir (karar 0193). */
   footerVariant?: "default" | "prelaunch";
@@ -94,30 +87,13 @@ export async function PublicSiteShell({
 }) {
   const isChat = chrome === "chat";
   const user = await verifySession();
-  // P2: lansman öncesi ürün kapalıyken (moderatör/yönetici hariç) ürün
-  // bağlantıları gösterilmez; giriş eylemi "Erken erişime katıl" olur,
-  // girişli normal kullanıcının hesap bağlantısı başarı ekranına gider.
-  // Yalnızca görünüm: asıl kapı her ürün sayfasında `requireProductAccess`.
-  const productAccess = canAccessProduct(user);
-  const accountHref = user ? (productAccess ? "/hesap" : EARLY_ACCESS_PATH) : null;
-  const accountLabel = productAccess ? HOME_COPY.navAccount : EARLY_ACCESS_COPY.navStatus;
-  const loginLabel = productAccess ? HOME_COPY.loginLabel : EARLY_ACCESS_COPY.cta;
-  const navItems: readonly HomeHeaderNavItem[] = productAccess
-    ? markCurrent(siteNavItems(links), currentPath)
+  const accountHref = user ? "/hesap" : null;
+  const navItems: readonly HomeHeaderNavItem[] = markCurrent(siteNavItems(links), currentPath);
+  // Menu panelinin kisisel bolumu: yalnizca oturumu acik kullaniciya.
+  const personalNavItems: readonly HomeHeaderNavItem[] = user
+    ? markCurrent(personalNavLinks(), currentPath)
     : [];
-  // Menu panelinin kisisel bolumu: yalnizca oturumu acik ve urune erisebilen
-  // kullaniciya (lansman oncesi normal kullanici bu sayfalara giremez).
-  const personalNavItems: readonly HomeHeaderNavItem[] =
-    user && productAccess ? markCurrent(personalNavLinks(), currentPath) : [];
-  // Lansman öncesi (karar 0043): anonim ziyaretçiye "Admin Girişi" bağlantısı
-  // gösterilmez; yönetim girişi doğrudan /giris?next=/yonetim adresindendir.
-  const footerSource = productAccess
-    ? homeFooterGroups(links)
-    : (compactFooter ? compactEarlyAccessFooterGroups : earlyAccessFooterGroups)(
-        user
-          ? [{ label: EARLY_ACCESS_COPY.navStatus, href: EARLY_ACCESS_PATH }]
-          : [{ label: EARLY_ACCESS_COPY.cta, href: EARLY_ACCESS_SIGNUP_PATH }],
-      );
+  const footerSource = homeFooterGroups(links);
   const footerGroups: readonly FooterGroup[] = footerSource.map((group) => ({
     ...group,
     links: markCurrent(group.links, currentPath),
@@ -132,7 +108,7 @@ export async function PublicSiteShell({
     href: social.href,
     icon: <SocialMediaIcon network={social.network} />,
   }));
-  const loginHref = productAccess ? "/giris" : EARLY_ACCESS_SIGNUP_PATH;
+  const loginHref = "/giris";
   const initialTheme = await readThemePreference();
 
   return (
@@ -147,20 +123,16 @@ export async function PublicSiteShell({
         appearance={headerAppearance}
         chatHeaderAction={isChat ? chatHeaderAction : undefined}
         accountHref={accountHref}
-        accountLabel={accountLabel}
+        accountLabel={HOME_COPY.navAccount}
         loginHref={loginHref}
-        loginLabel={loginLabel}
+        loginLabel={HOME_COPY.loginLabel}
         accountInMobileMenuOnly={footerVariant === "prelaunch" && !user}
         accountCurrent={currentPath === (accountHref ?? loginHref)}
         accountAvatarUrl={user?.avatarUrl ?? null}
         accountAvatarLabel={user?.displayName ?? user?.email ?? SITE_BRAND}
         // Rol doğrulanmış sunucu oturumundan gelir. Bağlantı görünürlüğü,
         // yönetim sayfalarındaki bağımsız yetki denetimlerinin yerine geçmez.
-        libraryControl={
-          user && productAccess ? (
-            <LibraryMenu copy={LIBRARY_COPY} triggerStyle="text" />
-          ) : undefined
-        }
+        libraryControl={user ? <LibraryMenu copy={LIBRARY_COPY} triggerStyle="text" /> : undefined}
         themeControl={
           // Ana sayfanin fotograf hero'sunda tema dugmesi yok; diger sayfalarda durur.
           headerAppearance === "mobileHeroOverlay" ? undefined : (
