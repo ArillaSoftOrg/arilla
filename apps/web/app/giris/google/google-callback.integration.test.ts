@@ -133,7 +133,7 @@ describe("Google callback", () => {
     });
     const tokenBody = new URLSearchParams(calls[0]?.body);
     expect(tokenBody.get("redirect_uri")).toBe(authorize.searchParams.get("redirect_uri"));
-    expect(to).toBe("/erken-erisim");
+    expect(to).toBe("/alarmlar");
     expect(state.cookies.has("session")).toBe(true);
     expect(state.cookies.has("google_oauth_state")).toBe(false);
     expect(errors).toEqual([]);

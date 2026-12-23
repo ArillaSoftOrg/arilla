@@ -362,9 +362,9 @@ describe("yönetim girişi ve next güvenliği", () => {
     expect(await loginWithEmail(`p3-admin-${suffix}@test.local`, "/yonetim/sozluk")).toBe(
       "/yonetim/sozluk",
     );
-    expect(await loginWithEmail(`p3-user-${suffix}@test.local`, "/yonetim")).toBe("/erken-erisim");
+    expect(await loginWithEmail(`p3-user-${suffix}@test.local`, "/yonetim")).toBe("/");
     // Normal /giris akışı değişmedi.
-    expect(await loginWithEmail(`p3-user-${suffix}@test.local`, "/")).toBe("/erken-erisim");
+    expect(await loginWithEmail(`p3-user-${suffix}@test.local`, "/")).toBe("/");
   });
 });
 

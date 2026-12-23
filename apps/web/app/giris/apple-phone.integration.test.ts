@@ -222,7 +222,7 @@ describe("Apple route'ları", () => {
       "http://localhost:3000/giris/apple/callback",
     );
     expect(response.status).toBe(303);
-    expect(location(response)).toBe("/erken-erisim");
+    expect(location(response)).toBe("/");
     expect(state.cookies.has("session")).toBe(true);
     expect(errors).toEqual([]);
   });
@@ -319,7 +319,7 @@ describe("telefon route'ları", () => {
     );
     const ok = await postPhone("dogrula", { code });
     // Normal kullanıcı: yönetim niyeti taşısa da başarı ekranına.
-    expect(location(ok)).toBe("/erken-erisim");
+    expect(location(ok)).toBe("/");
     expect(state.cookies.has("session")).toBe(true);
     // Tekrar kullanım: aynı kod ikinci kez geçmez.
     state.cookies.set("phone_login", `+90${p(3).slice(1)}`);

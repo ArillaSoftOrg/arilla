@@ -23,11 +23,6 @@ const ERROR_COPY: Record<string, string> = {
 
 const LOGIN_TITLE = "Tasarruflarını en üst düzeye çıkarmak için giriş yap.";
 
-/** "Admin Girişi" bağlantısı (`ADMIN_LOGIN_PATH`) - yalnızca başlık seçimi, yetki değil. */
-function isAdminNext(next: string): boolean {
-  return next === "/yonetim" || next.startsWith("/yonetim/") || next.startsWith("/yonetim?");
-}
-
 /** docs/routes.md `/giris`: Google ya da Apple ile giriş. Sağlayıcı ve eski `/giris/dogrula` başarısızlıkları buraya `?error=` ile döner. */
 export default async function GirisPage({
   searchParams,
