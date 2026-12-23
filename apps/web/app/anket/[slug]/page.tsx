@@ -115,7 +115,7 @@ export default async function SurveyPage({
           <StateCard
             title={COPY.earlyAccessTitle}
             body={COPY.earlyAccessBody}
-            action={{ href: "/erken-erisim", label: COPY.earlyAccessCta }}
+            action={{ href: "/", label: COPY.backHome }}
           />
         </Shell>
       );
@@ -137,7 +137,6 @@ export default async function SurveyPage({
         form.kind === "onboarding" &&
         user !== null &&
         (await needsOnboarding(getDatabase(), user.id));
-      const backToEarlyAccess = form.kind === "onboarding" && hint !== "account";
       return (
         <Shell slug={slug}>
           <header className={styles.intro}>
@@ -150,14 +149,8 @@ export default async function SurveyPage({
             hint={hint}
             questions={form.questions}
             newsletter={askNewsletter && user ? { email: user.email } : null}
-            successHref={hint === "account" ? "/hesap" : backToEarlyAccess ? "/erken-erisim" : "/"}
-            successLabel={
-              hint === "account"
-                ? "Hesabıma dön"
-                : backToEarlyAccess
-                  ? COPY.backEarlyAccess
-                  : COPY.backHome
-            }
+            successHref={hint === "account" ? "/hesap" : "/"}
+            successLabel={hint === "account" ? "Hesabıma dön" : COPY.backHome}
             skipAction={
               canSkip ? (
                 <form action={skipSurveyAction.bind(null, slug, hint)} className={styles.skipForm}>

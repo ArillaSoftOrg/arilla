@@ -1,6 +1,4 @@
-import { authProviderAvailability, isProductOpen, safeRedirectPath } from "@arilla/core";
-import { COMING_SOON_COPY } from "../coming-soon-copy.ts";
-import { EARLY_ACCESS_COPY } from "../early-access-copy.ts";
+import { authProviderAvailability, safeRedirectPath } from "@arilla/core";
 import { SITE_BRAND } from "../site-config.ts";
 import { AuthBrand } from "./credential-shell.tsx";
 import { LoginFormClient } from "./login-form-client.tsx";
@@ -49,12 +47,7 @@ export default async function GirisPage({
       </a>
       <section className={styles.panel} aria-labelledby="giris-baslik">
         <h1 id="giris-baslik" className={styles.title}>
-          {/* P2: lansman öncesi aynı form erken erişime katılma yoludur. */}
-          {isProductOpen()
-            ? LOGIN_TITLE
-            : isAdminNext(safeNext)
-              ? COMING_SOON_COPY.adminLoginTitle
-              : EARLY_ACCESS_COPY.loginTitle}
+          {LOGIN_TITLE}
         </h1>
         {errorText ? (
           <p role="alert" className={styles.notice}>

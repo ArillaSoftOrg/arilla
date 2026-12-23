@@ -133,34 +133,3 @@ export function legalFooterGroup(): FooterGroup {
     ],
   };
 }
-
-/**
- * Lansman öncesi (ürün kapalı, P2): ürün bağlantıları yerine tek erken
- * erişim bağlantısı + şirket/yardım grupları. Yasal liste ortak alt alandadır.
- */
-export function earlyAccessFooterGroups(
-  entries: readonly { label: string; href: string }[],
-): readonly FooterGroup[] {
-  return [
-    { title: HOME_COPY.footerAccountGroupTitle, links: entries },
-    companyFooterGroup(),
-    partnershipFooterGroup(),
-    helpFooterGroup(),
-  ];
-}
-
-/** Landing-only reduced footer; every retained link resolves to an existing route. */
-export function compactEarlyAccessFooterGroups(
-  entries: readonly { label: string; href: string }[],
-): readonly FooterGroup[] {
-  return [
-    { title: HOME_COPY.footerAccountGroupTitle, links: entries },
-    {
-      title: HOME_COPY.footerCompanyGroupTitle,
-      links: [
-        { label: HOME_COPY.navAbout, href: "/hakkinda" },
-        { label: HOME_COPY.navContact, href: "/iletisim" },
-      ],
-    },
-  ];
-}

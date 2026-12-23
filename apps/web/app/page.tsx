@@ -1,5 +1,4 @@
 import {
-  canAccessProduct,
   getPublicTrends,
   hasChatImageConsent,
   isChatDiscoveryEnabled,
@@ -14,8 +13,6 @@ import { ChevronDownIcon, Container, EmptyState, Section } from "@arilla/ui";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { parseChatUnavailable } from "./chat-unavailable.ts";
-import { COMING_SOON_COPY } from "./coming-soon-copy.ts";
-import { ComingSoonLanding } from "./coming-soon-landing.tsx";
 import { toDiscoveryItems } from "./discovery-adapter.ts";
 import styles from "./home.module.css";
 import {
@@ -33,7 +30,6 @@ import { HomeSearchComposer } from "./home-search-composer-client.tsx";
 import { HomeTrendsRail } from "./home-trends-rail.tsx";
 import { DiscoverGrid } from "./kesfet/discover-grid.tsx";
 import { verifySession } from "./lib/dal.ts";
-import { loadCachedEarlyAccessProgress } from "./lib/early-access-progress.ts";
 import { type AramaSearchParams, SearchPage } from "./lib/search/search-page.tsx";
 import { PublicSiteShell, SubpageShell } from "./public-site-shell.tsx";
 import { SITE_BRAND } from "./site-config.ts";
@@ -44,46 +40,25 @@ import { GuestChatView } from "./sohbet/guest-chat-view.tsx";
 import { CHAT_SHARE_COPY } from "./sohbet/share-copy.ts";
 import { EditorialTrendItems } from "./trendler/trend-cards.tsx";
 
-/**
- * Kök metadata yalnızca ürün bayrağına bağlıdır, oturuma değil: arama
- * motoru ve paylaşım önizlemesi her zaman aynı başlığı görür. Ürün
- * kapalıyken (karar 0043) marka sayfası "yakında"dır; açılınca kök
- * layout'un varsayılanları kendiliğinden geri gelir.
- */
+/** Kök metadata oturuma bağlı değildir; varsayılanlar kök layout'tan gelir. */
 export async function generateMetadata({
   searchParams = Promise.resolve({}),
 }: {
   searchParams?: Promise<HomeSearchParams>;
 } = {}): Promise<Metadata> {
-  if (isProductOpen()) {
-    // Karar 0204: `/?s=` (özel konuşma) ve `/?q=` (arama turu) dizinlenmez; kanonik adres her zaman `/`.
-    const metaParams = await searchParams;
-    if (
-      isPrivateHomeMode(homeMode(metaParams, isChatDiscoveryEnabled())) ||
-      parseChatUnavailable(metaParams)
-    ) {
-      return {
-        title: "Sohbet",
-        robots: { index: false, follow: false },
-        alternates: { canonical: "/" },
-      };
-    }
-    return { alternates: { canonical: "/" } };
+  // Karar 0204: `/?s=` (özel konuşma) ve `/?q=` (arama turu) dizinlenmez; kanonik adres her zaman `/`.
+  const metaParams = await searchParams;
+  if (
+    isPrivateHomeMode(homeMode(metaParams, isChatDiscoveryEnabled())) ||
+    parseChatUnavailable(metaParams)
+  ) {
+    return {
+      title: "Sohbet",
+      robots: { index: false, follow: false },
+      alternates: { canonical: "/" },
+    };
   }
-  return {
-    title: COMING_SOON_COPY.metaTitle,
-    description: COMING_SOON_COPY.metaDescription,
-    alternates: { canonical: "/" },
-    // openGraph iç içe birleşmez, yerine geçer: kökteki alanlar tekrar verilir.
-    openGraph: {
-      siteName: SITE_BRAND,
-      locale: "tr_TR",
-      type: "website",
-      title: COMING_SOON_COPY.metaTitle,
-      description: COMING_SOON_COPY.metaDescription,
-      url: "/",
-    },
-  };
+  return { alternates: { canonical: "/" } };
 }
 
 /**
@@ -139,17 +114,6 @@ export default async function HomePage({
   searchParams?: Promise<HomeSearchParams>;
 } = {}) {
   const user = await verifySession();
-  if (!canAccessProduct(user)) {
-    // Lansman öncesi (karar 0043): yalnızca tanıtım. Keşif sorgusu, arama
-    // kutusu ya da demo ürün görseli bu dala hiç girmez.
-    return (
-      <ComingSoonLanding
-        signedIn={user !== null}
-        progress={await loadCachedEarlyAccessProgress()}
-      />
-    );
-  }
-
   const chatEnabled = isChatDiscoveryEnabled();
   const params = await searchParams;
   const mode = homeMode(params, chatEnabled);
@@ -167,7 +131,7 @@ export default async function HomePage({
       <SubpageShell
         chrome="chat"
         chatHeaderAction={
-          isChatShareEnabled() && canAccessProduct(user) ? (
+          isChatShareEnabled() ? (
             <ChatShareButton
               conversationId={mode.conversationId}
               title={CHAT_SHARE_COPY.pageTitle}
