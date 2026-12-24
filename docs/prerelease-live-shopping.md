@@ -6,6 +6,12 @@ Hiçbiri otomatik geçmez; her madde yazılı onay ister.
 - [ ] SerpApi/Google/mağaza şartlarında ticari gösterim, ≤ 30 dk oturum önbelleği ve bağlantı yönlendirme için yazılı onay (`LIVE_SHOPPING_LEGAL_APPROVED`).
 - [x] CLAUDE.md kural 1 dar istisnası yazıldı (2026-12-19). [ ] Üretimde `CHAT_LIVE_ADVISOR` + `CHAT_ADVISOR_USERS` açılışı ayrıca onaylı; gerçek Gemini ile sohbet E2E tamamlanmadan açılmaz.
 - [ ] `docs/kvkk.md` ve gizlilik metni: `external_click`, ≤ 30 dk geçici veri, saklama süresi kararı.
+- [ ] SerpApi'den yazılı doğrulama (ticari gösterim, ≤ 30 dk önbellek, AI değerlendirmesi, Free plan): taslak mesaj `docs/legal-review/serpapi-canli-alisveris-taslak.md` bölüm 5.
+- [ ] SerpApi panelinde ödeme yöntemi tanımsız ve "Automatic Early Renewal" kapalı (elle teyit); Free planda kota dolunca davranış sayfada yazmıyor.
+- [ ] KVKK m.9 aktarım dayanağı (ABD, SerpApi) ve DPA/standart sözleşme.
+- [ ] `external_click` saklama süresi kararı ve silme işinin uygulanması (migration + günlük iş + test); kamuya açık metin ancak o zaman süre söyler.
+- [ ] Aydınlatma metni `apps/web/app/live-shopping-disclosure.tsx` hukukçu onaylı; gizlilik politikası tarihi güncellendi.
+- [ ] Ürün görseli gösterimi AYRI karar (üçüncü taraf alan adı + görsel hakkı); şu an yok.
 
 ## Migration ve numara çakışması
 - [ ] `ls packages/db/migrations` ve `git ls-tree origin/main` ile 0157 başka dalda alınmamış (2026-12-24 itibarıyla `origin/main` son = 0156, hiçbir uzak dalda 0157+ yok; ADR: `origin/main` son = 0321, bu çalışma 0322-0324).

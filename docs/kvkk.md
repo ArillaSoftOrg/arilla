@@ -525,3 +525,22 @@ Linkup kaynak metnini yalnız metin ve veri madenciliği için ve gerektiği kad
 
 **Durum:** proje sahibi yalnız kendi hesabında kontrollü testi onayladı. Bu bir hukuk görüşü değildir;
 yukarıdaki 1–5 yanıtlanmadan özellik başka kullanıcıya açılmaz.
+
+## Canlı internet ürün araması — SerpApi (karar 0322-0324) — hukuk onayı BEKLİYOR
+
+Kamuya açık metin `apps/web/app/live-shopping-disclosure.tsx` içindedir ve yalnız `LIVE_SHOPPING_LEGAL_APPROVED=true` iken gizlilik ve aydınlatma
+sayfalarında görünür (`research-disclosure.tsx` deseni). Tam değerlendirme, SerpApi koşullarından çıkan olgular ve hukukçuya sorular:
+`docs/legal-review/serpapi-canli-alisveris-taslak.md`.
+
+| Veri | Nerede | Hukuki sebep | Saklama |
+|---|---|---|---|
+| Ürün arama terimi (kişisel veri süzgecinden geçmiş) | SerpApi (ABD) | Hukukçu belirleyecek (sözleşmenin ifası / meşru menfaat) | SerpApi: 31 gün (kendi gizlilik politikası; Free planda ZeroTrace yok) |
+| Sonuç (başlık, fiyat, mağaza) | Redis, sohbete bağlı geçici oturum kaydı; veritabanına YAZILMAZ (kural 3, karar 0323) | Aynı | En çok 30 dk; sohbet/hesap silinince silinir |
+| Çıkış kaydı | `external_click` (kullanıcı, anonim oturum kimliği, mağaza ana makinesi, listedeki fiyat, zaman) | Meşru menfaat (ölçüm, kötüye kullanım); komisyon/dönüşüm DEĞİL | **KARAR BEKLİYOR** (öneri 12 ay; otomatik silme işi YOK). Hesap silinince `user_id` boşalır, satır kalır |
+
+**Gönderilmeyenler:** ad, e-posta, kullanıcı kimliği, IP, sohbet geçmişi, görsel. Sorgu `buildWebSearchQuery` süzgecinden geçmezse sağlayıcıya gidilmez (`ineligible`).
+**Görsel gösterilmez** (üçüncü taraf alan adı: IP aktarımı ve görsel hakkı sorusu; karar 0322 madde 9).
+
+**Onaydan önce proje sahibinin kararı gerekenler:** (1) SerpApi yazılı doğrulaması (ticari gösterim, ≤ 30 dk önbellek, AI değerlendirmesi, Free plan); (2) KVKK m.9
+aktarım dayanağı ve SerpApi DPA/standart sözleşme; (3) hukuki sebep; (4) `external_click` saklama süresi ve silme işinin uygulanması (migration + günlük iş);
+(5) aydınlatma metni ve politika tarihi. Bu belge hukuk görüşü değildir; yukarıdakiler yanıtlanmadan özellik başka kullanıcıya açılmaz.
