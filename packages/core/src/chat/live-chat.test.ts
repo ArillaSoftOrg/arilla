@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WebSearchFlight } from "../web-search/guard.ts";
 import { reserveLiveCredits, settleLiveCredits } from "../web-search/live-budget.ts";
+import { LIVE_LIMIT_CEILING, liveLimits } from "../web-search/live-config.ts";
 import type { PlanGate } from "../web-search/live-plan.ts";
 import { fakeLiveRedis } from "../web-search/live-test-helpers.ts";
 import { createSerpApiProvider } from "../web-search/serpapi/provider.ts";
@@ -10,8 +11,10 @@ import { emptyIntent } from "./intent.ts";
 import {
   asksLiveProductSearch,
   type ChatLivePayload,
+  fetchLiveChatImage,
   isChatLiveEnabled,
   isChatLiveEnabledFor,
+  isChatLiveImagesEnabled,
   isChatLiveOutboundEnabled,
   isChatLiveUserAllowed,
   LIVE_CHAT_CAPABILITIES,
@@ -528,6 +531,213 @@ describe("planLiveTurn / resolveLiveChatLink (sahte sağlayıcı, ağ yok)", () 
     );
     expect(exhausted?.live.status).toBe("plan_blocked");
     expect(exhausted?.content).toMatch(/kota/);
+  });
+
+  describe("kota dolduğunda katalog akışı (SerpApi tükendi = yalnız canlı arama durur)", () => {
+    const catalogMessages = ["kablosuz kulaklık öner", "3000 TL altı telefon", "daha ucuz göster"];
+
+    it("plan kapısı kapalı (SerpApi kotası bitti): canlı arama dürüstçe durur, sağlayıcıya gidilmez; katalog mesajları etkilenmez", async () => {
+      const blocked = deps({
+        planGate: { check: async () => ({ ok: false, reason: "monthly_exhausted" }) as never },
+      });
+      const live = await planLiveTurn(db, turn("internette ara", intent("ayakkabı")), blocked);
+      expect(live?.live.status).toBe("plan_blocked");
+      expect(live?.live.refs).toEqual([]);
+      expect(fetched.filter((k) => k === "search")).toEqual([]);
+      for (const text of catalogMessages) {
+        // Katalog akışı: canlı katman null döner, yani yorumlayıcı/katalog yolu aynen çalışır.
+        expect(await planLiveTurn(db, turn(text), blocked)).toBeNull();
+      }
+      expect(fetched.filter((k) => k === "search")).toEqual([]);
+    });
+
+    it("sistem aylık kredi tavanı doldu: ikinci arama 'limited', sağlayıcıya gidilmez; katalog mesajları null", async () => {
+      const env = { ...ENV, LIVE_SHOPPING_MONTHLY_CAP: "1" };
+      const first = await planLiveTurn(
+        db,
+        turn("internette ara", intent("kulaklık")),
+        deps({}, env),
+      );
+      expect(first?.live.status).toBe("ok");
+      const searches = fetched.filter((k) => k === "search").length;
+      const second = await planLiveTurn(
+        db,
+        { ...turn("internette ara", intent("telefon")), conversationId: OTHER_CONV },
+        deps({}, env),
+      );
+      expect(second?.live.status).toBe("limited");
+      expect(second?.live.refs).toEqual([]);
+      expect(fetched.filter((k) => k === "search").length).toBe(searches);
+      for (const text of catalogMessages) {
+        expect(await planLiveTurn(db, turn(text), deps({}, env))).toBeNull();
+      }
+    });
+
+    it("sağlayıcı 429 ile kota bitti derse: 'limited'; sonraki katalog mesajı etkilenmez", async () => {
+      const d = deps({ provider: createSerpApiProvider({ apiKey: KEY, fetch: serve(429) }) });
+      const live = await planLiveTurn(db, turn("internette ara", intent("telefon")), d);
+      expect(live?.live.status).toBe("limited");
+      expect(await planLiveTurn(db, turn("kablosuz kulaklık öner"), d)).toBeNull();
+    });
+  });
+
+  describe("herkese açık (CHAT_LIVE_USERS=*) kullanıcı limitleri", () => {
+    const env = { ...ENV, LIVE_SHOPPING_USER_SEARCH_HOUR: "1", CHAT_LIVE_USERS: "*" };
+    const as = (userId: number, conversationId: string, query: string) => ({
+      userId,
+      conversationId,
+      messages: [userMsg("internette ara")],
+      intent: intent(query),
+    });
+    const C3 = "33333333-3333-4333-8333-333333333333";
+
+    it("kullanıcı saatlik arama sınırı: aynı kullanıcının ikinci araması 'limited'; başka kullanıcı etkilenmez", async () => {
+      const a1 = await planLiveTurn(db, as(7, CONV, "kulaklık"), deps({}, env));
+      expect(a1?.live.status).toBe("ok");
+      const before = fetched.filter((k) => k === "search").length;
+      const a2 = await planLiveTurn(db, as(7, OTHER_CONV, "telefon"), deps({}, env));
+      expect(a2?.live.status).toBe("limited");
+      expect(fetched.filter((k) => k === "search").length).toBe(before);
+      const b1 = await planLiveTurn(db, as(8, C3, "ayakkabı"), deps({}, env));
+      expect(b1?.live.status).toBe("ok");
+    });
+
+    it("sistem günlük tavanı herkes için ortaktır: tavan dolunca yeni kullanıcı da 'limited' alır", async () => {
+      const shared = { ...env, LIVE_SHOPPING_USER_SEARCH_HOUR: "5", LIVE_SHOPPING_DAILY_CAP: "2" };
+      const results: (string | undefined)[] = [];
+      let n = 0;
+      for (const user of [11, 12, 13, 14]) {
+        const conv = `44444444-4444-4444-8444-44444444444${n++}`;
+        const plan = await planLiveTurn(db, as(user, conv, "kulaklık"), deps({}, shared));
+        results.push(plan?.live.status);
+      }
+      expect(results.filter((x) => x === "ok").length).toBe(2);
+      expect(results.slice(2).every((x) => x === "limited")).toBe(true);
+    });
+
+    it("ortam değişkeniyle sabit tavan yükseltilemez (tavanın üstü tavana iner)", () => {
+      const high = liveLimits({
+        LIVE_SHOPPING_MONTHLY_CAP: "99999",
+        LIVE_SHOPPING_DAILY_CAP: "99999",
+        LIVE_SHOPPING_USER_SEARCH_DAY: "99999",
+      });
+      expect(high.monthly).toBe(LIVE_LIMIT_CEILING.monthly);
+      expect(high.monthly).toBeLessThanOrEqual(200);
+      expect(high.daily).toBe(LIVE_LIMIT_CEILING.daily);
+      expect(high.userDay.search).toBe(LIVE_LIMIT_CEILING.userDay.search);
+    });
+  });
+
+  describe("ürün görseli (karar 0326): sunucu aktarımı, bayrakla, varsayılan kapalı", () => {
+    const LEGAL = { ...ENV, LIVE_SHOPPING_LEGAL_APPROVED: "true" };
+    const IMG_ON = { ...LEGAL, CHAT_LIVE_IMAGES: "on" };
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
+    const okFetch = async () => ({ status: 200, contentType: "image/png", body: png });
+
+    async function cardsFor(env: Record<string, string>) {
+      const plan = await planLiveTurn(db, turn("internette ara"), deps({}, env));
+      const loaded = await loadLiveChatCards(store, CONV, plan?.live.refs ?? []);
+      return loaded.state === "ok" ? loaded.cards : [];
+    }
+
+    it("bayrak yokken ya da hukuk bayrağı yokken görsel yolu YOK", async () => {
+      expect(isChatLiveImagesEnabled({ ...ENV, CHAT_LIVE_IMAGES: "on" })).toBe(false);
+      expect(isChatLiveImagesEnabled({ ...LEGAL })).toBe(false);
+      expect(isChatLiveImagesEnabled(IMG_ON)).toBe(true);
+      for (const env of [ENV, { ...ENV, CHAT_LIVE_IMAGES: "on" }, LEGAL]) {
+        const cards = await cardsFor(env);
+        expect(cards.length).toBeGreaterThan(0);
+        expect(cards.every((c) => c.imageSrc === undefined)).toBe(true);
+        mem = memoryLiveStore();
+      }
+    });
+
+    it("bayrak açıkken kart yalnız aynı kökenli yol taşır; sağlayıcı adresi karta sızmaz", async () => {
+      const cards = await cardsFor(IMG_ON);
+      const withImage = cards.filter((c) => c.imageSrc);
+      expect(withImage.length).toBeGreaterThan(0);
+      for (const c of withImage) {
+        expect(c.imageSrc).toMatch(/^\/api\/sohbet\/[0-9a-f-]{36}\/canli-gorsel\/lr_[0-9a-f]{20}$/);
+      }
+      expect(JSON.stringify(cards)).not.toMatch(/gstatic|https?:/);
+    });
+
+    it("aktarım: yalnız oturum kaydındaki gstatic adresi çekilir", async () => {
+      const cards = await cardsFor(IMG_ON);
+      const card = cards.find((c) => c.imageSrc);
+      const requested: string[] = [];
+      const out = await fetchLiveChatImage(
+        { userId: 7, conversationId: CONV, ref: card?.ref ?? "" },
+        {
+          env: IMG_ON,
+          store,
+          fetchImage: async (url) => {
+            requested.push(url);
+            return okFetch();
+          },
+        },
+      );
+      expect(out.status).toBe("ok");
+      if (out.status === "ok") expect(out.contentType).toBe("image/png");
+      expect(requested).toHaveLength(1);
+      expect(new URL(requested[0] ?? "").hostname).toMatch(/^encrypted-tbn\d\.gstatic\.com$/);
+    });
+
+    it("reddedilenler: bayrak kapalı, izinsiz kullanıcı, başka sohbet, biçimsiz ref, SVG/HTML, hata, dev gövde", async () => {
+      const cards = await cardsFor(IMG_ON);
+      const ref = cards.find((c) => c.imageSrc)?.ref ?? "";
+      const base = { userId: 7, conversationId: CONV, ref };
+      const call = (over: Partial<typeof base>, d: Record<string, unknown> = {}) =>
+        fetchLiveChatImage({ ...base, ...over }, { env: IMG_ON, store, fetchImage: okFetch, ...d });
+      expect((await call({}, { env: LEGAL })).status).toBe("disabled");
+      expect((await call({}, { env: { ...IMG_ON, CHAT_LIVE_USERS: "99" } })).status).toBe(
+        "disabled",
+      );
+      expect((await call({ conversationId: OTHER_CONV })).status).toBe("not_found");
+      expect((await call({ ref: "lr_zzzz" })).status).toBe("not_found");
+      expect((await call({ ref: "../../etc" })).status).toBe("not_found");
+      const bad = (contentType: string, status = 200, body = png) => ({
+        fetchImage: async () => ({ status, contentType, body }),
+      });
+      expect((await call({}, bad("image/svg+xml"))).status).toBe("unavailable");
+      expect((await call({}, bad("text/html"))).status).toBe("unavailable");
+      expect((await call({}, bad("image/png", 404))).status).toBe("unavailable");
+      expect((await call({}, bad("image/png", 200, Buffer.alloc(500_000)))).status).toBe(
+        "unavailable",
+      );
+      expect((await call({}, { fetchImage: async () => null })).status).toBe("unavailable");
+      expect((await call({}, { store: undefined })).status).toBe("not_found");
+    });
+
+    it("oturum kaydı bozulup gstatic dışı adres taşısa bile çekilmez (SSRF kilidi)", async () => {
+      const cards = await cardsFor(IMG_ON);
+      const ref = cards.find((c) => c.imageSrc)?.ref ?? "";
+      const key = `chatlive:${CONV}:${ref}:p`;
+      const raw = JSON.parse((await mem.get(key)) ?? "{}");
+      for (const evil of [
+        "https://evil.example.com/a.png",
+        "http://encrypted-tbn0.gstatic.com/a.png",
+        "https://169.254.169.254/latest",
+        "https://user:pw@encrypted-tbn0.gstatic.com/a.png",
+        "https://encrypted-tbn0.gstatic.com:8443/a.png",
+      ]) {
+        await mem.put(key, JSON.stringify({ ...raw, imageUrl: evil }), 600);
+        let called = false;
+        const out = await fetchLiveChatImage(
+          { userId: 7, conversationId: CONV, ref },
+          {
+            env: IMG_ON,
+            store,
+            fetchImage: async () => {
+              called = true;
+              return okFetch();
+            },
+          },
+        );
+        expect(out.status).toBe("not_found");
+        expect(called).toBe(false);
+      }
+    });
   });
 
   it("oturum deposu yoksa/yazılamıyorsa başarı taklit edilmez", async () => {

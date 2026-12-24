@@ -34,20 +34,20 @@ Tarih: 2026-12-24. Kaynaklar: SerpApi resmî sayfaları (`https://serpapi.com/le
 6. **Saklama süresi (`external_click`):** Aşağıda 3'teki öneri uygun mu?
 7. **Aydınlatma metni:** `apps/web/app/live-shopping-disclosure.tsx` metni ve gizlilik politikası güncelleme tarihi.
 
-## 3. `external_click` saklama süresi (KARAR GEREKİR)
+## 3. `external_click` saklama süresi (ÖNERİ: 90 GÜN, uygulandı; hukukçu teyidi gerekir)
 
 Mevcut durum: tablo yalnız ekleme (`arilla_app` DELETE edemez); hesap silinince `user_id` boşaltılır, satır kalır; **otomatik silme yok**.
 Alanlar: kullanıcı kimliği, anonim oturum kimliği (`session_id`), sağlayıcı, opak referans, bağlantı türü, mağaza **ana makine adı**, listedeki fiyat, yüzey, zaman.
 Adres, başlık, sorgu metni ve mağaza sayfası içeriği **yazılmaz**.
 
 `click` tablosundaki 5 yıl (mali mevzuat, komisyon ve dönüşüm) bu kayıtlara UYGULANMAZ: `external_click` affiliate/komisyon kaydı değildir ve
-mali kayıt zorunluluğu yoktur. Önerilen: **12 ay** (amaç: kötüye kullanım ve ölçüm; tüketici şikâyeti ve ürün kalitesi analizi için yeterli), sonra silme.
-Bunu uygulamak için ayrıca gerekir (bu PR'da YOK): migration (silme yetkisi dar bir `SECURITY DEFINER` işleviyle), günlük temizlik işi ve test. Kamuya açık metin
+mali kayıt zorunluluğu yoktur. Önerilen: **90 gün** (karar 0325; amaç: kötüye kullanım ve ölçüm; sohbet geçmişi, sorgu yorumu ve arama kalitesi özetiyle aynı süre; KVKK m.4 ölçülülük), sonra otomatik silme. Önceki 12 ay önerisi bırakıldı (gerekçe tablosu: karar 0325). Silme işi UYGULANDI (migration 0158, günlük `cleanup-auth`); hukukçunun yalnız süreyi ve gerekçeyi teyit etmesi beklenir.
+Uygulama: migration 0158 (dar `SECURITY DEFINER` işlevi, 90 gün işlevde sabit), günlük temizlik adımı ve entegrasyon testi mevcuttur. Kamuya açık metin
 saklama süresi sayısını yalnız bu iş uygulandıktan sonra söylemelidir; o zamana kadar metin yalnız mevcut davranışı anlatır (hesap silinince kimlik ilişkisi kalkar).
 
 ## 4. Yapılmayanlar (bilinçli)
 
-- **Ürün görseli gösterilmez.** Sağlayıcının görsel adresleri üçüncü taraf Google alan adlarındandır; göstermek kullanıcı IP'sini Google'a aktarır
+- **Ürün görseli varsayılan olarak gösterilmez.** (Karar 0326: sunucu aktarımı hazır ama `CHAT_LIVE_IMAGES` KAPALI; görsel hakkı yanıtlanmadan açılmaz.) Aşağıdaki gerekçe geçerlidir: Sağlayıcının görsel adresleri üçüncü taraf Google alan adlarındandır; göstermek kullanıcı IP'sini Google'a aktarır
   (CLAUDE.md "üçüncü taraf CDN yok" kuralı) ve görsel hakkı sorusunu açar. Karar 0322 madde 9: ayrı izin bayrağı, Faz A'da yok. Yazılı onay ve ayrı karar olmadan eklenmez.
 - **Otomatik SerpApi yönlendirmesi kapalı:** yalnız açık "internette de ara" talebi.
 - **SearchApi.io etkin değil;** gelecekte eklenebilir sağlayıcı olarak mimaride (`ExternalProductProvider`) korunur.

@@ -3,6 +3,7 @@ import {
   cronAuthFailureResponse,
   purgeExpiredActivity,
   purgeExpiredConversationsSafely,
+  purgeExpiredExternalClicksSafely,
   purgeExpiredFeedbackCommentsSafely,
   purgeExpiredLibrary,
   purgeExpiredLinkSourceEmbeddingsSafely,
@@ -41,6 +42,8 @@ import { getDatabase } from "@arilla/db";
  * 0090: süresi dolmuş, aktif sohbetle ilişkisiz fiyatsız link kaynağı
  * görsel izleri (`image_upload` + `query` embedding) da burada silinir
  * (`packages/core/src/discovery/link-source-retention.ts`). Yalıtılmış adım.
+ *
+ * 0325: `external_click` 90 günden sonra silinir (`packages/core/src/chat/live-click-retention.ts`). Yalıtılmış adım.
  */
 export async function GET(request: Request): Promise<Response> {
   // Sabit zamanli karsilastirma; CRON_SECRET tanimsiz/kisa ise 500 (uc acik
@@ -73,7 +76,10 @@ export async function GET(request: Request): Promise<Response> {
       const linkSources = await purgeExpiredLinkSourceEmbeddingsSafely(db);
       // Karar 0217: Kütüphane 180 gün saklanır (yalıtılmış adım).
       const library = await purgeExpiredLibrary(db).catch(() => ({ deleted: 0, truncated: true }));
+      // Karar 0325: external_click 90 gün saklanır (dar DEFINER işlevi; yalıtılmış adım).
+      const externalClicks = await purgeExpiredExternalClicksSafely(db);
       return {
+        externalClicks,
         library,
         ...result,
         conversations,
@@ -99,7 +105,9 @@ export async function GET(request: Request): Promise<Response> {
         r.feedbackComments.truncated ||
         r.feedbackComments.failed !== null ||
         r.linkSources.truncated ||
-        r.linkSources.failed !== null
+        r.linkSources.failed !== null ||
+        r.externalClicks.truncated ||
+        r.externalClicks.failed !== null
           ? "partial"
           : "success",
     }),

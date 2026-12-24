@@ -26,6 +26,7 @@ export * from "./link-turn.ts";
 export * from "./link-view.ts";
 export * from "./live-advisor.ts";
 export * from "./live-chat.ts";
+export * from "./live-click-retention.ts";
 export * from "./live-followup.ts";
 export * from "./live-followup-turn.ts";
 export * from "./research.ts";

@@ -43,6 +43,7 @@ import {
   LiveResolveHandle,
 } from "../web-search/live-types.ts";
 import { asciiFold, extractFeatures } from "../web-search/query.ts";
+import { safeGet } from "../web-search/safe-fetch.ts";
 import { looksLikeProductPage, toSafePublicUrl } from "../web-search/url-safety.ts";
 import type { SearchIntent } from "./contract.ts";
 import { intentSearchText } from "./search-adapter.ts";
@@ -69,6 +70,15 @@ export function isChatLiveEnabled(env: Env = process.env): boolean {
  */
 export function isChatLiveOutboundEnabled(env: Env = process.env): boolean {
   return env.CHAT_LIVE_OUTBOUND?.trim().toLowerCase() === "on";
+}
+
+/**
+ * Ürün görseli gösterimi (varsayılan KAPALI; karar 0326). Görsel hakkı ve üçüncü taraf alan adı AYRI karardır: bayrak yalnız
+ * `CHAT_LIVE_IMAGES=on` ve hukuk onayı bayrağı (`LIVE_SHOPPING_LEGAL_APPROVED`) birlikte doğruysa açılır; bu kod hukuk
+ * bayrağını ASLA değiştirmez. Görsel tarayıcıya sağlayıcı adresiyle DEĞİL, sunucu aktarımıyla (`fetchLiveChatImage`) gider.
+ */
+export function isChatLiveImagesEnabled(env: Env = process.env): boolean {
+  return env.CHAT_LIVE_IMAGES?.trim().toLowerCase() === "on" && isLiveShoppingDisclosed(env);
 }
 
 /** Aydınlatma metni özelliğin hukuk onayıyla birlikte yayımlanır (`research.ts` `isResearchDisclosed` deseni). */
@@ -392,6 +402,8 @@ export interface LiveChatCard {
   fit: LiveFitVerdict;
   /** Kullanıcıya gösterilecek kısa uyarı ("Tür doğrulanamadı"); yoksa `null`. */
   note: string | null;
+  /** Aynı kökenli görsel yolu (`/api/sohbet/<sohbet>/canli-gorsel/<ref>`); yalnız `CHAT_LIVE_IMAGES` açıkken (karar 0326). */
+  imageSrc?: string;
 }
 
 /** Sohbet mesajına yazılan yük: yalnız durum ve opak referanslar (içerik yok, ≤ 4096 B). */
@@ -747,6 +759,8 @@ interface StoredProduct {
   /** Mutlak bitiş (epoch ms): çözümleme yazımı bu süreyi UZATMAZ (üst sınır 30 dk). */
   exp: number;
   card: LiveChatCard;
+  /** Sağlayıcı küçük görseli (yalnız gstatic beyaz listesi); yalnız görsel bayrağı açıkken yazılır, kullanıcıya VERİLMEZ. */
+  imageUrl?: string;
   offers: StoredOffer[];
   /** Çözümlenmiş mağaza teklifleri (ikinci tıklamada kredi harcamamak için). */
   resolved?: StoredResolved;
@@ -940,11 +954,17 @@ export async function planLiveTurn(
       for (const { product, fit } of group) {
         const ref = liveChatRef(input.conversationId, product.id);
         const eligible = new Set(fit.eligibleOfferIds);
+        const card = cardOf(ref, product, fit.verdict, eligible);
+        const imageUrl = isChatLiveImagesEnabled(env) ? safeThumbnail(product.image) : null;
+        if (imageUrl) {
+          card.imageSrc = `/api/sohbet/${input.conversationId}/canli-gorsel/${ref}`;
+        }
         const stored: StoredProduct = {
           productId: product.id,
           provider: product.provider,
           exp: now().getTime() + ttl * 1000,
-          card: cardOf(ref, product, fit.verdict, eligible),
+          card,
+          ...(imageUrl ? { imageUrl } : {}),
           offers: offerBest(product, eligible).map(toStoredOffer),
         };
         await store.put(storeKey(input.conversationId, ref, "p"), JSON.stringify(stored), ttl);
@@ -1451,4 +1471,86 @@ export function liveEvidenceOf(card: LiveChatCard): LiveProductEvidence {
     priceTrust: card.priceTrust,
     fit: card.fit,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Ürün görseli aktarımı (karar 0326)
+// ---------------------------------------------------------------------------
+
+/** Yalnız Google küçük görsel kümesi; başka alan adı, yol ya da kimlik bilgisi asla kabul edilmez. */
+const THUMB_HOST = /^encrypted-tbn\d\.gstatic\.com$/;
+const IMAGE_MAX_BYTES = 400_000;
+const IMAGE_TYPE = /^image\/(?:jpeg|png|webp)\b/;
+
+function safeThumbnail(image: { url: string; source: string } | null): string | null {
+  if (!image || image.source !== "provider_thumbnail") return null;
+  try {
+    const url = new URL(image.url);
+    if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
+    return THUMB_HOST.test(url.hostname) ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+export type LiveImageResult =
+  | { status: "ok"; body: Buffer; contentType: string }
+  | { status: "not_found" | "disabled" | "unavailable" };
+
+export interface LiveImageDeps extends LiveTurnDeps {
+  /** Test için enjekte edilir; varsayılan SSRF-güvenli `safeGet`. */
+  fetchImage?: (
+    url: string,
+  ) => Promise<{ status: number; contentType: string; body: Buffer } | null>;
+}
+
+/**
+ * Kartın görselini SUNUCUDA indirip aktarır: kullanıcının IP'si/çerezi/Referer'ı Google'a gitmez (CLAUDE.md "üçüncü taraf
+ * CDN yok"). Hiçbir şey saklanmaz (önbellek yok); adres yalnız ≤ 30 dk oturum kaydından okunur, istemciden gelmez.
+ * Sahiplik (sohbet bu kullanıcının mı) ÇAĞIRANDA doğrulanır. Kredi harcamaz (SerpApi'ye gidilmez).
+ */
+export async function fetchLiveChatImage(
+  input: { userId: number; conversationId: string; ref: string },
+  deps: LiveImageDeps = {},
+): Promise<LiveImageResult> {
+  const env = liveEnv(deps);
+  if (!isChatLiveImagesEnabled(env) || !isChatLiveEnabledFor(input.userId, env)) {
+    return { status: "disabled" };
+  }
+  if (!isLiveChatRef(input.ref) || !deps.store) return { status: "not_found" };
+  let raw: string | null;
+  try {
+    raw = await deps.store.get(storeKey(input.conversationId, input.ref, "p"));
+  } catch {
+    return { status: "unavailable" };
+  }
+  const stored = raw ? parseStored(raw) : null;
+  if (!stored || !stored.imageUrl) return { status: "not_found" };
+  const url = safeThumbnail({ url: stored.imageUrl, source: "provider_thumbnail" });
+  if (!url) return { status: "not_found" };
+  const fetchImage =
+    deps.fetchImage ??
+    (async (target: string) => {
+      const res = await safeGet(target, {
+        maxBytes: IMAGE_MAX_BYTES,
+        accept: "image/jpeg,image/png,image/webp",
+        timeoutMs: 4_000,
+      });
+      return res ? { status: res.status, contentType: res.contentType, body: res.body } : null;
+    });
+  try {
+    const res = await fetchImage(url);
+    if (!res || res.status !== 200 || !IMAGE_TYPE.test(res.contentType)) {
+      return { status: "unavailable" };
+    }
+    if (res.body.length === 0 || res.body.length >= IMAGE_MAX_BYTES)
+      return { status: "unavailable" };
+    return {
+      status: "ok",
+      body: res.body,
+      contentType: res.contentType.split(";")[0] ?? "image/jpeg",
+    };
+  } catch {
+    return { status: "unavailable" };
+  }
 }
