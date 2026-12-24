@@ -95,11 +95,21 @@ tamamı anlamını yitirir.
      denetlenir (ürün kimliği, gösterilen başlıkla örtüşme, TL tutarı, açık tarih; modelin etiketi tek
      başına yetmez); yalnız doğrulanan parça kaydedilir ve gösterilir, SSE önizlemesi rehber taşımaz.
      Güncel/değişken ya da yüksek riskli işaretli parça doğrulayıcı olmadığından gösterilmez.
+   - Harici (canlı internet) ürün değerlendirmesi (karar 0324): `CHAT_LIVE_ADVISOR=on` + mevcut `CHAT_ADVISOR`
+     kapısı (`CHAT_ADVISOR_USERS`; varsayılan kapalı; `*` yalnız pilot sonrası onayla). YALNIZ kullanıcı açıkça değerlendirme ya da tavsiye
+     istediğinde ("hangisini almalıyım", "en mantıklı seçenek", "karşılaştır ve öner"); fiyat/bütçe/renk/olgusal karşılaştırma ve
+     süzgeç modelsizdir. Sohbet turu başına EN FAZLA bir çağrı (mevcut danışman altyapısı: strateji, katı şema, kanıt-iddia
+     doğrulayıcı, günlük + kullanıcı başına saatlik tavan, her deneme `api_usage`, 20 sn sınırı); danışmanlıkta SerpApi çağrısı yapılmaz.
+     Girdi yalnız mevcut kanıttır (başlık, mağaza, listedeki fiyat; katalog ürünü gerçek kimlikle); başlıklar güvenilmeyen veridir ve
+     talimat sayılmaz; model ürün/fiyat/kimlik/özellik/stok/renk üretmez. Çıktı veritabanına YAZILMAZ (kural 3, karar 0323): yalnız ≤ 30 dk
+     oturum kaydında; hata ya da doğrulanamayan çıktıda modelsiz olgu özeti kalır. Hukuki onay yerine geçmez.
    Başka hiçbir yerde istek anında LLM veya model çağrısı yapılmaz.
 2. **Benzerlik sorgu anında hesaplanmaz.** `similarity_edge` tablosu toplu işle
    doldurulur, istek yolu sadece okur.
 3. **Her AI çıktısı saklanır** (istisna: internet arama sonuçları katalog verisi
-   değildir, kalıcı saklanmaz; karar 0102). Yorum özeti, kategori tahmini, öznitelik
+   değildir, kalıcı saklanmaz; karar 0102. Canlı alışveriş sonuçları da veritabanına YAZILMAZ: yalnız ≤ 30 dk
+   ömürlü, sohbete bağlı Redis oturum kaydı olarak tutulur, sohbet/hesap silinince silinir; karar 0323. Bu teknik
+   kural ticari kullanım/önbellekleme hakkının hukuki onayı DEĞİLDİR). Yorum özeti, kategori tahmini, öznitelik
    çıkarımı bir kez üretilir ve veritabanına yazılır. Maliyet katalog
    büyüklüğüyle ölçeklenir, kullanıcı sayısıyla değil.
 4. **`price_point` değiştirilemez.** Sadece INSERT. UPDATE veya DELETE yazan
@@ -110,8 +120,10 @@ tamamı anlamını yitirir.
    `apps/api` ince istemcilerdir. Bir iş kuralını app klasörüne yazma.
 7. **Toplama işleri idempotent.** Aynı feed iki kez işlendiğinde sonuç
    değişmez. `(merchant_id, external_id)` üzerinde unique kısıt vardır.
-8. **Her dış çıkış `click` kaydı üretir.** Merchant'a giden hiçbir link
-   attribution kaydı olmadan oluşturulmaz.
+8. **Her dış çıkış bir tıklama kaydı üretir.** Merchant'a giden hiçbir link
+   attribution kaydı olmadan oluşturulmaz. Katalog teklifi için `click`; katalog dışı canlı alışveriş teklifi için
+   ayrı `external_click` (karar 0323): sahte `offer_id` üretilmez, çıkış yalnız `/git/x/...` yolundan olur, kayıt
+   yazılamazsa yönlendirme yapılmaz (fail-closed).
    İstisna (karar 0102): Google Search grounding sonuçlarının bağlantıları
    Google şartları gereği izlenemez ve araya yönlendirme/ara sayfa konamaz; bu
    yüzden internet arama sonuçları (katalogda `offer` olmayan, affiliate olmayan)

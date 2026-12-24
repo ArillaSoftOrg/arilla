@@ -1,0 +1,118 @@
+{
+  "_comment": "SENTETIK adres/token; basliklar ve fiyatlar 2026-12-22 gercek sohbet E2E'sinde 'iPhone 15' icin gorunen 8 urunden. Model/nesil/varyant ayrimi testleri icin.",
+  "search_metadata": {
+    "status": "Success",
+    "total_time_taken": 1.42
+  },
+  "search_parameters": {
+    "engine": "google_shopping",
+    "gl": "tr",
+    "hl": "tr"
+  },
+  "shopping_results": [
+    {
+      "position": 1,
+      "title": "APPLE iPhone 15",
+      "product_id": "2000000000000000001",
+      "product_link": "https://www.google.com.tr/search?ibp=oshop&q=sentetik&prds=catalogid:2000000000000000001&hl=tr&gl=tr",
+      "serpapi_immersive_product_api": "https://serpapi.com/search.json?engine=google_immersive_product&page_token=SYNTHTOKEN_IP15_0001",
+      "source": "n11",
+      "multiple_sources": false,
+      "price": "₺25.596,00",
+      "extracted_price": 25596,
+      "thumbnail": "https://encrypted-tbn0.gstatic.com/shopping?q=tbn:SYNTHETIC_IP15_0001",
+      "serpapi_thumbnail": "https://serpapi.com/images/url/SYNTHETIC_IP15_0001"
+    },
+    {
+      "position": 2,
+      "title": "Apple iPhone 15 Pro",
+      "product_id": "2000000000000000002",
+      "product_link": "https://www.google.com.tr/search?ibp=oshop&q=sentetik&prds=catalogid:2000000000000000002&hl=tr&gl=tr",
+      "serpapi_immersive_product_api": "https://serpapi.com/search.json?engine=google_immersive_product&page_token=SYNTHTOKEN_IP15_0002",
+      "source": "Getmobil",
+      "multiple_sources": false,
+      "price": "₺28.349,00",
+      "extracted_price": 28349,
+      "thumbnail": "https://encrypted-tbn0.gstatic.com/shopping?q=tbn:SYNTHETIC_IP15_0002",
+      "serpapi_thumbnail": "https://serpapi.com/images/url/SYNTHETIC_IP15_0002"
+    },
+    {
+      "position": 3,
+      "title": "Apple iPhone 16 Pro Max",
+      "product_id": "2000000000000000003",
+      "product_link": "https://www.google.com.tr/search?ibp=oshop&q=sentetik&prds=catalogid:2000000000000000003&hl=tr&gl=tr",
+      "serpapi_immersive_product_api": "https://serpapi.com/search.json?engine=google_immersive_product&page_token=SYNTHTOKEN_IP15_0003",
+      "source": "MediaMarkt Türkiye",
+      "multiple_sources": false,
+      "price": "₺73.977,00",
+      "extracted_price": 73977,
+      "thumbnail": "https://encrypted-tbn0.gstatic.com/shopping?q=tbn:SYNTHETIC_IP15_0003",
+      "serpapi_thumbnail": "https://serpapi.com/images/url/SYNTHETIC_IP15_0003"
+    },
+    {
+      "position": 4,
+      "title": "Apple iPhone 15 - Pembe / 128GB / Çevre dostu",
+      "product_id": "2000000000000000004",
+      "product_link": "https://www.google.com.tr/search?ibp=oshop&q=sentetik&prds=catalogid:2000000000000000004&hl=tr&gl=tr",
+      "serpapi_immersive_product_api": "https://serpapi.com/search.json?engine=google_immersive_product&page_token=SYNTHTOKEN_IP15_0004",
+      "source": "Myrefurbished",
+      "multiple_sources": false,
+      "price": "₺21.743,00",
+      "extracted_price": 21743,
+      "thumbnail": "https://encrypted-tbn0.gstatic.com/shopping?q=tbn:SYNTHETIC_IP15_0004",
+      "serpapi_thumbnail": "https://serpapi.com/images/url/SYNTHETIC_IP15_0004"
+    },
+    {
+      "position": 5,
+      "title": "Apple iPhone 15 Plus",
+      "product_id": "2000000000000000005",
+      "product_link": "https://www.google.com.tr/search?ibp=oshop&q=sentetik&prds=catalogid:2000000000000000005&hl=tr&gl=tr",
+      "serpapi_immersive_product_api": "https://serpapi.com/search.json?engine=google_immersive_product&page_token=SYNTHTOKEN_IP15_0005",
+      "source": "Getmobil",
+      "multiple_sources": false,
+      "price": "₺49.990,00",
+      "extracted_price": 49990,
+      "thumbnail": "https://encrypted-tbn0.gstatic.com/shopping?q=tbn:SYNTHETIC_IP15_0005",
+      "serpapi_thumbnail": "https://serpapi.com/images/url/SYNTHETIC_IP15_0005"
+    },
+    {
+      "position": 6,
+      "title": "Apple iPhone 15 Pro Max",
+      "product_id": "2000000000000000006",
+      "product_link": "https://www.google.com.tr/search?ibp=oshop&q=sentetik&prds=catalogid:2000000000000000006&hl=tr&gl=tr",
+      "serpapi_immersive_product_api": "https://serpapi.com/search.json?engine=google_immersive_product&page_token=SYNTHTOKEN_IP15_0006",
+      "source": "Teknosa",
+      "multiple_sources": false,
+      "price": "₺66.769,00",
+      "extracted_price": 66769,
+      "thumbnail": "https://encrypted-tbn0.gstatic.com/shopping?q=tbn:SYNTHETIC_IP15_0006",
+      "serpapi_thumbnail": "https://serpapi.com/images/url/SYNTHETIC_IP15_0006"
+    },
+    {
+      "position": 7,
+      "title": "Apple iPhone 15 Pro 1 TB Siyah Titanyum",
+      "product_id": "2000000000000000007",
+      "product_link": "https://www.google.com.tr/search?ibp=oshop&q=sentetik&prds=catalogid:2000000000000000007&hl=tr&gl=tr",
+      "serpapi_immersive_product_api": "https://serpapi.com/search.json?engine=google_immersive_product&page_token=SYNTHTOKEN_IP15_0007",
+      "source": "Getmobil",
+      "multiple_sources": false,
+      "price": "₺105.000,00",
+      "extracted_price": 105000,
+      "thumbnail": "https://encrypted-tbn0.gstatic.com/shopping?q=tbn:SYNTHETIC_IP15_0007",
+      "serpapi_thumbnail": "https://serpapi.com/images/url/SYNTHETIC_IP15_0007"
+    },
+    {
+      "position": 8,
+      "title": "Apple Yenilenmiş G1 iPhone 15 Pro 256 GB Akıllı Telefon Siyah Titanyum",
+      "product_id": "2000000000000000008",
+      "product_link": "https://www.google.com.tr/search?ibp=oshop&q=sentetik&prds=catalogid:2000000000000000008&hl=tr&gl=tr",
+      "serpapi_immersive_product_api": "https://serpapi.com/search.json?engine=google_immersive_product&page_token=SYNTHTOKEN_IP15_0008",
+      "source": "MediaMarkt Türkiye",
+      "multiple_sources": false,
+      "price": "₺81.999,00",
+      "extracted_price": 81999,
+      "thumbnail": "https://encrypted-tbn0.gstatic.com/shopping?q=tbn:SYNTHETIC_IP15_0008",
+      "serpapi_thumbnail": "https://serpapi.com/images/url/SYNTHETIC_IP15_0008"
+    }
+  ]
+}

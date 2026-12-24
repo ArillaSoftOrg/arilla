@@ -18,6 +18,7 @@ export const CHAT_TIMING_NAMES = [
   "lexicon",
   "gemini",
   "link_turn",
+  "live_turn",
   "persist",
   "search",
 ] as const;

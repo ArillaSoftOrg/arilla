@@ -12,6 +12,7 @@ import {
   createChatTimer,
   createConversation,
   createShareLink,
+  defaultLiveSessionStore,
   extendShareLink,
   getChatInterpreter,
   getChatLinkView,
@@ -20,12 +21,14 @@ import {
   isChatDiscoveryEnabled,
   isChatImageEnabled,
   isChatLinkEnabled,
+  isChatLiveEnabledFor,
   isChatShareEnabled,
   isChatTurnV3Enabled,
   isChatUxV2Enabled,
   isRedisUnavailableError,
   isUuid,
   isValidRequestKey,
+  type LiveLinkResult,
   loadConversation,
   logChatTimings,
   parseViewTab,
@@ -34,6 +37,7 @@ import {
   processPendingTurnDetailed,
   readSnapshotAnalysisForUser,
   recordChatImageConsent,
+  resolveLiveChatLink,
   restoreSearch,
   revokeShareLink,
   setExplanationFeedback,
@@ -774,4 +778,59 @@ export async function revokeChatShareAction(
   if (typeof conversationId !== "string" || !isUuid(conversationId)) return { status: "invalid" };
   await revokeShareLink(getDatabase(), { userId: user.id, conversationId });
   return { status: "revoked" };
+}
+
+/**
+ * Karar 0322 (Faz C-2): internetten gelen bir ürünün mağaza bağlantısını TIKLAMA ANINDA çözümler. Oturum, ürün
+ * erişimi, sohbet sahipliği ve bayrak burada denetlenir; sağlayıcı kapıları (bayrak, kota, bütçe) çekirdektedir.
+ * Referans yalnız bu sohbetin oturum deposunda aranır. Yanıt serileştirilebilir sabit durum + metin taşır.
+ */
+export async function resolveChatLiveLinkAction(
+  conversationId: string,
+  ref: string,
+): Promise<LiveLinkResult> {
+  const unavailable: LiveLinkResult = {
+    status: "disabled",
+    goPath: null,
+    seller: null,
+    currentPriceKurus: null,
+    priceChanged: false,
+    priceDeltaKurus: null,
+    campaignDiscountKurus: null,
+    outOfStock: false,
+    warnings: [],
+    alternatives: [],
+    otherColorCount: 0,
+    excludedCount: 0,
+    condition: null,
+    message: "İnternet araması şu an kullanılamıyor.",
+  };
+  const user = await verifySession();
+  if (
+    !user ||
+    !isChatDiscoveryEnabled() ||
+    !isChatLiveEnabledFor(user.id) ||
+    !canAccessProduct(user)
+  ) {
+    return unavailable;
+  }
+  if (typeof conversationId !== "string" || !isUuid(conversationId)) return unavailable;
+  if (typeof ref !== "string") return unavailable;
+  const db = getDatabase();
+  // Sahiplik: sohbet bu kullanıcıya ait değilse hiçbir şey okunmaz.
+  const view = await loadConversation(db, { userId: user.id, conversationId });
+  if (!view) return unavailable;
+  try {
+    return await resolveLiveChatLink(
+      db,
+      { userId: user.id, conversationId, ref },
+      { store: defaultLiveSessionStore() },
+    );
+  } catch {
+    return {
+      ...unavailable,
+      status: "error",
+      message: "Mağaza bağlantısı çözümlenemedi. Tekrar deneyebilirsin.",
+    };
+  }
 }

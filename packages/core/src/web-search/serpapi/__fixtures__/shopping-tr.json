@@ -1,0 +1,162 @@
+{
+  "_comment": "SENTETIK fixture: marka, mağaza, ürün kimliği, belirteç ve görsel adresleri uydurmadır; gerçek SerpApi/Google verisi içermez. Yalnızca alan şeklini taklit eder.",
+  "search_metadata": { "status": "Success", "total_time_taken": 1.42 },
+  "search_parameters": { "engine": "google_shopping", "gl": "tr", "hl": "tr" },
+  "shopping_results": [
+    {
+      "position": 1,
+      "title": "Ornek Marka X100 Kablosuz Kulaklık Siyah",
+      "product_id": "1000000000000000001",
+      "product_link": "https://www.google.com.tr/search?ibp=oshop&q=sentetik&prds=catalogid:1000000000000000001&hl=tr&gl=tr",
+      "serpapi_immersive_product_api": "https://serpapi.com/search.json?engine=google_immersive_product&page_token=SYNTHTOKEN_0001",
+      "source": "Ornek Magaza",
+      "multiple_sources": true,
+      "price": "₺1.949,00",
+      "extracted_price": 1949,
+      "old_price": "Genellikle ₺2.199",
+      "extracted_old_price": 2199,
+      "tag": "DÜŞÜK FİYAT",
+      "rating": 4.4,
+      "reviews": 120,
+      "thumbnail": "https://encrypted-tbn0.gstatic.com/shopping?q=tbn:SYNTHETIC_THUMB_0001",
+      "serpapi_thumbnail": "https://serpapi.com/images/url/SYNTHETIC_PROXY_0001"
+    },
+    {
+      "position": 2,
+      "title": "Ornek Marka Pro 15 Dizüstü Bilgisayar 512 GB",
+      "product_id": "1000000000000000002",
+      "product_link": "https://www.google.com.tr/search?ibp=oshop&q=sentetik&prds=catalogid:1000000000000000002",
+      "serpapi_immersive_product_api": "https://serpapi.com/search.json?engine=google_immersive_product&page_token=SYNTHTOKEN_0002",
+      "source": "Diger Magaza",
+      "price": "₺95.949,05",
+      "extracted_price": 95949.05,
+      "thumbnail": "https://encrypted-tbn2.gstatic.com/shopping?q=tbn:SYNTHETIC_THUMB_0002"
+    },
+    {
+      "position": 3,
+      "title": "Yerel Stok Ornek Kulaklık",
+      "product_id": "1000000000000000003",
+      "serpapi_immersive_product_api": "https://serpapi.com/search.json?engine=google_immersive_product&page_token=SYNTHTOKEN_0003",
+      "source": "Yakin Bayi",
+      "extensions": ["Yakındaki mağazada, 12 km"],
+      "thumbnail": "https://encrypted-tbn1.gstatic.com/shopping?q=tbn:SYNTHETIC_THUMB_0003"
+    },
+    {
+      "position": 4,
+      "title": "Yabanci Para Birimli Ornek Urun",
+      "product_id": "1000000000000000004",
+      "serpapi_immersive_product_api": "https://serpapi.com/search.json?engine=google_immersive_product&page_token=SYNTHTOKEN_0004",
+      "source": "Yurtdisi Magaza",
+      "price": "€160",
+      "extracted_price": 160,
+      "thumbnail": "https://encrypted-tbn3.gstatic.com/shopping?q=tbn:SYNTHETIC_THUMB_0004"
+    },
+    {
+      "position": 5,
+      "title": "Tutarsiz Fiyatli Ornek Urun",
+      "product_id": "1000000000000000005",
+      "serpapi_immersive_product_api": "https://serpapi.com/search.json?engine=google_immersive_product&page_token=SYNTHTOKEN_0005",
+      "source": "Ornek Magaza",
+      "price": "₺1.000,00",
+      "extracted_price": 2000,
+      "thumbnail": "https://encrypted-tbn0.gstatic.com/shopping?q=tbn:SYNTHETIC_THUMB_0005"
+    },
+    {
+      "position": 6,
+      "title": "Ornek Marka Telefon 128 GB",
+      "product_id": "1000000000000000006",
+      "serpapi_immersive_product_api": "https://serpapi.com/search.json?engine=google_immersive_product&page_token=SYNTHTOKEN_0006",
+      "source": "Yenileme Magaza",
+      "price": "₺12.499,00",
+      "extracted_price": 12499,
+      "second_hand_condition": "yenilenmiş",
+      "thumbnail": "https://encrypted-tbn0.gstatic.com/shopping?q=tbn:SYNTHETIC_THUMB_0006"
+    },
+    {
+      "position": 7,
+      "title": "<b>Ornek</b> Marka Z5 https://kotu.example/x Kulaklık",
+      "product_id": "1000000000000000007",
+      "serpapi_immersive_product_api": "https://serpapi.com/search.json?engine=google_immersive_product&page_token=SYNTHTOKEN_0007",
+      "source": "Ornek Magaza",
+      "price": "₺599,90",
+      "extracted_price": 599.9,
+      "thumbnail": "https://encrypted-tbn0.gstatic.com/shopping?q=tbn:SYNTHETIC_THUMB_0007"
+    },
+    {
+      "position": 8,
+      "title": "Ayni Urunun Ikinci Satiri",
+      "product_id": "1000000000000000001",
+      "serpapi_immersive_product_api": "https://serpapi.com/search.json?engine=google_immersive_product&page_token=SYNTHTOKEN_0008",
+      "source": "Baska Magaza",
+      "price": "₺2.000,00",
+      "extracted_price": 2000
+    },
+    {
+      "position": 9,
+      "product_id": "1000000000000000009",
+      "source": "Basliksiz Magaza",
+      "price": "₺10,00",
+      "extracted_price": 10
+    },
+    {
+      "position": 10,
+      "title": "Kimliksiz Ornek Urun",
+      "source": "Kimliksiz Magaza",
+      "price": "₺10,00",
+      "extracted_price": 10
+    },
+    {
+      "position": 11,
+      "title": "Belirtecsiz Ornek Urun",
+      "product_id": "1000000000000000011",
+      "source": "Ornek Magaza",
+      "price": "₺250,00",
+      "extracted_price": 250,
+      "thumbnail": "https://encrypted-tbn0.gstatic.com/shopping?q=tbn:SYNTHETIC_THUMB_0011"
+    },
+    {
+      "position": 12,
+      "title": "Sahte Tutamacli Ornek Urun",
+      "product_id": "1000000000000000012",
+      "product_link": "https://kotu.example/oshop",
+      "serpapi_immersive_product_api": "https://kotu.example/search.json?engine=google_immersive_product&page_token=SYNTHTOKEN_0012",
+      "source": "Ornek Magaza",
+      "price": "₺300,00",
+      "extracted_price": 300
+    },
+    {
+      "position": 13,
+      "title": "Yabanci Gorselli Ornek Urun",
+      "product_id": "1000000000000000013",
+      "serpapi_immersive_product_api": "https://serpapi.com/search.json?engine=google_immersive_product&page_token=SYNTHTOKEN_0013&api_key=SIZMAMALI&extra=1",
+      "source": "Ornek Magaza",
+      "price": "₺400,00",
+      "extracted_price": 400,
+      "thumbnail": "https://cdn.kotu.example/a.jpg"
+    },
+    {
+      "position": 14,
+      "title": "Ornek Marka X100 Kablosuz Kulaklık Siyah",
+      "product_id": "1000000000000000001",
+      "serpapi_immersive_product_api": "https://serpapi.com/search.json?engine=google_immersive_product&page_token=SYNTHTOKEN_0014",
+      "source": "Ornek Magaza",
+      "price": "₺1.949,00",
+      "extracted_price": 1949
+    }
+  ],
+  "categorized_shopping_results": [
+    {
+      "title": "Yakındaki mağazalarda",
+      "shopping_results": [
+        {
+          "position": 1,
+          "title": "Kategorili Bolumden Ornek Urun",
+          "product_id": "1000000000000000099",
+          "source": "Yakin Bayi",
+          "price": "₺5,00",
+          "extracted_price": 5
+        }
+      ]
+    }
+  ]
+}

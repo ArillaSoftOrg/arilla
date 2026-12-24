@@ -145,6 +145,18 @@ import {
 } from "./interpreter.ts";
 import { type ChatLinkPayload, parseChatLinkPayload } from "./link.ts";
 import { planLinkTurn } from "./link-turn.ts";
+import { type LiveAdvisorDeps, runLiveAdvisor } from "./live-advisor.ts";
+import {
+  type ChatLivePayload,
+  defaultLiveSessionStore,
+  isChatLiveEnabledFor,
+  type LiveTurnDeps,
+  parseChatLivePayload,
+  planLiveTurn,
+  purgeLiveSessions,
+} from "./live-chat.ts";
+import { catalogCompareSources } from "./live-followup.ts";
+import { planLiveFollowUp } from "./live-followup-turn.ts";
 import { recordTurnMetric, stageMsFromTimings, tokenTotals } from "./metrics.ts";
 import { decideNextStep, nextStepLog, softAsk } from "./next-step.ts";
 import {
@@ -154,7 +166,7 @@ import {
   researchRuntime,
 } from "./research.ts";
 import { searchByIntent } from "./search-adapter.ts";
-import { intentHash, loadTurnSearch } from "./snapshot.ts";
+import { intentHash, itemsFromSnapshot, loadTurnSearch } from "./snapshot.ts";
 import { type ChatTimings, createChatTimer, logChatTimings } from "./timing.ts";
 import {
   acquireTurnLease,
@@ -231,6 +243,8 @@ export type ChatMessageView =
       question?: ClarifyQuestion;
       /** Karar 0090: link mesajinin yuku (`payload.link`); yalnizca link `notice`larinda. */
       link?: ChatLinkPayload;
+      /** Karar 0322 (Faz C-2): canli internet arastirmasi yuku (`payload.live`); yalnizca referans ve durum. */
+      live?: ChatLivePayload;
       /** Karar 0211: sonuc cevabi (`notice`) hangi sekmenin siralamasindaki urunlere gore yazildi. */
       answerTab?: ChatViewTab;
       /** Karar 0270: dogrulanan cevabin dayandigi urunler (yalniz `notice`; eski cevaplarda yok). */
@@ -325,6 +339,7 @@ export function toView(
     };
   }
   const link = row.kind === "notice" ? parseChatLinkPayload(payload?.link) : null;
+  const live = row.kind === "notice" ? parseChatLivePayload(payload?.live) : null;
   const answerRefs = row.kind === "notice" ? parseAnswerReferences(payload?.answer) : null;
   return {
     id: row.id,
@@ -337,6 +352,7 @@ export function toView(
     helpful,
     ...(explanationHelpful === null ? {} : { explanationHelpful }),
     ...(link ? { link } : {}),
+    ...(live ? { live } : {}),
     ...(answerRefs ? { answerRefs } : {}),
     ...(row.kind === "notice" && parseViewTab(payload?.answerTab)
       ? { answerTab: parseViewTab(payload?.answerTab) as ChatViewTab }
@@ -1356,6 +1372,8 @@ export interface ProcessTurnInput {
   turnQuota?: QuotaConsumer;
   /** Testler icin; varsayilan ortam anahtarlariyla arastirma modelleri (karar 0275). */
   researchRuntime?: ResearchRuntime | null;
+  /** Testler icin (karar 0322): sahte saglayici, oturum deposu ve bayrak ortami. Uretimde verilmez. */
+  liveDeps?: LiveTurnDeps & { advisor?: Partial<LiveAdvisorDeps> };
 }
 
 /**
@@ -1757,6 +1775,68 @@ async function runPendingTurn(
       }
     }
 
+    // Karar 0322 (Faz C-2): kullanici ACIKCA internette urun aramasi istediyse (bayrak: CHAT_LIVE_SEARCH, varsayilan
+    // kapali) model cagrilmadan cevaplanir; katalog yetersizliginden otomatik tetikleme YOKTUR.
+    if (isChatLiveEnabledFor(input.userId, input.liveDeps?.env)) {
+      const lastMessage = view.messages.at(-1);
+      if (lastMessage?.role === "user") {
+        const liveMessages = view.messages.map((message) => ({
+          role: message.role,
+          content: message.content,
+          live:
+            message.role === "assistant" && message.kind === "notice"
+              ? (message.live ?? null)
+              : null,
+        }));
+        // Karar 0324: once harici sonuclarin TAKIBI ("ilk ikisini karsilastir", "siyah olanlari goster"); model ve
+        // saglayici YOK. Takip degilse null ve asagidaki yeni internet aramasina/normal akisa dusulur.
+        const followPlan = await timer.time("live_turn", () =>
+          planLiveFollowUp(
+            { userId: input.userId, conversationId: claimed.id, messages: liveMessages },
+            {
+              store: defaultLiveSessionStore(),
+              ...input.liveDeps,
+              // Karar 0324: "hangisini almalıyım" gibi isteklerde mevcut danışman (tur başına en çok 1 çağrı; kapalıysa modelsiz).
+              runAdvisor: (entryId) =>
+                runLiveAdvisor(
+                  db,
+                  { userId: input.userId, conversationId: claimed.id, entryId },
+                  {
+                    store: input.liveDeps?.store ?? defaultLiveSessionStore(),
+                    ...(input.liveDeps?.env ? { env: input.liveDeps.env } : {}),
+                    ...input.liveDeps?.advisor,
+                  },
+                ),
+              catalogSources: async () => {
+                const seen = await answerSnapshot(db, claimed.id, view, answerTab);
+                return seen ? catalogCompareSources(itemsFromSnapshot(seen)) : [];
+              },
+            },
+          ),
+        );
+        const livePlan =
+          followPlan ??
+          (await timer.time("live_turn", () =>
+            planLiveTurn(
+              db,
+              {
+                userId: input.userId,
+                conversationId: claimed.id,
+                messages: liveMessages,
+                intent: view.currentIntent,
+              },
+              { store: defaultLiveSessionStore(), ...input.liveDeps },
+            ),
+          ));
+        if (livePlan) {
+          // Model cagrilmadi: ayrilan saglayici butcesi tam iade.
+          attempts = 0;
+          await settleBudget();
+          return await persistLiveTurn(livePlan, lastMessage.seq);
+        }
+      }
+    }
+
     const decision = decideContextImage(view.messages, CHAT_CONTEXT_MESSAGES);
     const image = await loadContextImage(db, input.userId, decision);
     const maybeRequest = toInterpretRequest(view, decision, image);
@@ -2148,6 +2228,47 @@ async function runPendingTurn(
       });
     }
 
+    /** Canli arastirma turu (karar 0322): model yok; `api_usage` saglayici katmaninda yazilir. */
+    function persistLiveTurn(
+      plan: NonNullable<Awaited<ReturnType<typeof planLiveTurn>>>,
+      answeredSeq: number,
+    ): Promise<ProcessTurnResult> {
+      return timer.time("persist", () =>
+        db.transaction(async (tx): Promise<ProcessTurnResult> => {
+          const [row] = await tx
+            .select()
+            .from(conversation)
+            .where(eq(conversation.id, input.conversationId))
+            .for("update");
+          if (!row) return { status: "not_found" };
+          if (row.messageCount !== answeredSeq) {
+            await releaseLease(tx, row.id);
+            return { status: "idle" };
+          }
+          const seq = row.messageCount + 1;
+          await tx.insert(chatMessage).values({
+            conversationId: row.id,
+            seq,
+            role: "assistant",
+            kind: "notice",
+            content: plan.content,
+            payload: { live: plan.live },
+          });
+          await tx
+            .update(conversation)
+            .set({
+              messageCount: seq,
+              processingUntil: null,
+              lastMessageAt: sql`now()`,
+              updatedAt: sql`now()`,
+            })
+            .where(eq(conversation.id, row.id));
+          setPreview({ seq, kind: "search", content: plan.content });
+          return { status: "answered", source: "fallback", action: "search" };
+        }),
+      );
+    }
+
     /** Link turu: tek islem, model degil `api_usage` yalnizca Faz 5 cagrisi varsa. */
     function persistLinkTurn(
       plan: NonNullable<Awaited<ReturnType<typeof planLinkTurn>>>,
@@ -2507,7 +2628,10 @@ export async function purgeExpiredConversations(
           ORDER BY last_message_at
           LIMIT ${batchSize}
        )
+       RETURNING id
     `);
+    // Karar 0323: silinen sohbetlerin canli arama gecici kayitlari (normalde TTL ile cok once gider) de temizlenir.
+    await purgeLiveSessions((result.rows as { id: string }[]).map((row) => row.id));
     const count = result.rowCount ?? 0;
     deleted += count;
     if (count < batchSize) {

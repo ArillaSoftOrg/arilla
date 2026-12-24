@@ -14,6 +14,8 @@ import { GuidanceText } from "./chat-guidance.tsx";
 import type { ChatActionTarget } from "./chat-intent-controls.tsx";
 import { ChatLinkResults } from "./chat-link-results.tsx";
 import { ChatAssistantBody } from "./chat-live.tsx";
+import { ChatLiveFollow } from "./chat-live-follow.tsx";
+import { ChatLiveResults } from "./chat-live-results.tsx";
 import { ChatMarkdown } from "./chat-markdown.tsx";
 import { ChatInlineQuestion } from "./chat-question-slot.tsx";
 import { ChatResearch } from "./chat-research.tsx";
@@ -270,6 +272,16 @@ export function ChatThread({
                     />
                   </Suspense>
                 </SoftGate>
+              ) : null}
+              {message.kind === "notice" && message.live ? (
+                <Suspense fallback={null}>
+                  <ChatLiveFollow live={message.live} conversationId={conversationId} />
+                  <ChatLiveResults
+                    live={message.live}
+                    conversationId={conversationId}
+                    headingId={`${resultsId}-live`}
+                  />
+                </Suspense>
               ) : null}
               {message.kind === "notice" && message.link ? (
                 <ChatLinkResults

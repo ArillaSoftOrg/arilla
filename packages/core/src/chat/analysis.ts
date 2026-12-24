@@ -483,7 +483,8 @@ export async function advisorOrderedSnapshot<
   if (!view || view.state !== "ready") return snapshot;
   const ordered = reorderByPicks(
     snapshot.items,
-    view.advisor.picks.map((pick) => pick.productId),
+    // Harici (canlı) ürün seçimlerinin katalog kimliği yoktur: anlık görüntü sırasına girmez.
+    view.advisor.picks.map((pick) => pick.productId).filter((id): id is number => id !== null),
   );
   return { ...snapshot, items: ordered };
 }
