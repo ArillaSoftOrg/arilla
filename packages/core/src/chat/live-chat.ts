@@ -71,6 +71,11 @@ export function isChatLiveOutboundEnabled(env: Env = process.env): boolean {
   return env.CHAT_LIVE_OUTBOUND?.trim().toLowerCase() === "on";
 }
 
+/** Aydınlatma metni özelliğin hukuk onayıyla birlikte yayımlanır (`research.ts` `isResearchDisclosed` deseni). */
+export function isLiveShoppingDisclosed(env: Env = process.env): boolean {
+  return env.LIVE_SHOPPING_LEGAL_APPROVED?.trim() === "true";
+}
+
 /**
  * Kullanıcı izin listesi (`CHAT_LIVE_USERS`, virgülle ayrılmış kullanıcı kimlikleri; karar 0302'deki `CHAT_ADVISOR_USERS`
  * deseni). Liste yoksa/boşsa HİÇ KİMSE: bayrak tek başına kimseye açmaz (fail-closed). `*` = herkes; yalnız ekip pilotu

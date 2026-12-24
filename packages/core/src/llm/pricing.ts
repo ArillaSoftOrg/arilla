@@ -18,6 +18,48 @@
  */
 import type { LlmCall } from "./client.ts";
 
+/** TCMB hafta sonu ve resmi tatilde bulten yayimlamaz; `pricing/fx.ts` `MAX_RATE_AGE_DAYS` ile ayni (4 gun). */
+const MAX_FX_AGE_DAYS = 4;
+
+/**
+ * Kur kaynagi onceligi (yeni): (1) `LLM_COST_TRY_PER_USD` (yoneticinin ACIK kurusu; varsa kazanir), (2) veritabanindaki
+ * TARIHLI TCMB doviz satis kuru (`fx_rate`, ekleme-yalniz; `cost-fx.ts` surec basina onbellege alir) ve yalniz
+ * `MAX_FX_AGE_DAYS`'ten eskiyse DEGIL. Hicbiri yoksa `unpriced / missing_fx_rate`: kur uydurulmaz, sabit kur yoktur.
+ */
+let dbFx: { micros: number; effectiveDate: string } | null = null;
+
+/** TCMB kurunu (ondalik metin, en cok 8 basamak) TRY'nin milyonda birine cevirir; gecersizse null. */
+export function fxMicrosFromRate(rate: string): number | null {
+  const match = /^(\d{1,6})(?:\.(\d{1,8}))?$/.exec(rate.trim());
+  if (!match) return null;
+  const micros = Number(match[1]) * 1_000_000 + Number((match[2] ?? "").padEnd(6, "0").slice(0, 6));
+  return micros > 0 ? micros : null;
+}
+
+/** `cost-fx.ts` yazar; test icin `null` ile sifirlanir. */
+export function setLlmCostFxFromDb(value: { rate: string; effectiveDate: string } | null): void {
+  const micros = value ? fxMicrosFromRate(value.rate) : null;
+  dbFx = value && micros !== null ? { micros, effectiveDate: value.effectiveDate } : null;
+}
+
+export function llmCostFxSource(): { effectiveDate: string } | null {
+  return dbFx ? { effectiveDate: dbFx.effectiveDate } : null;
+}
+
+function resolveFxMicros(
+  env: Readonly<Record<string, string | undefined>>,
+  at: Date,
+): number | null {
+  const explicit = parseFxMicros(env[LLM_COST_FX_ENV]);
+  if (explicit !== null) return explicit;
+  if (!dbFx) return null;
+  const published = Date.parse(`${dbFx.effectiveDate}T00:00:00Z`);
+  if (Number.isNaN(published)) return null;
+  const today = Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate());
+  const ageDays = Math.floor((today - published) / 86_400_000);
+  return ageDays >= 0 && ageDays <= MAX_FX_AGE_DAYS ? dbFx.micros : null;
+}
+
 export interface LlmPriceRule {
   /** Kalici kimlik: `<model>@<yururluk tarihi>`. Degistirilmez, yeni surum eklenir. */
   id: string;
@@ -160,7 +202,7 @@ export function estimateGroundingCost(
       (r.effectiveUntil === null || time < r.effectiveUntil.getTime()),
   );
   if (!rule) return { kind: "unpriced", reason: "unknown_rule" };
-  const fx = parseFxMicros((options.env ?? process.env)[LLM_COST_FX_ENV]);
+  const fx = resolveFxMicros(options.env ?? process.env, options.at);
   if (fx === null) return { kind: "unpriced", reason: "missing_fx_rate" };
   const numerator = BigInt(queries) * BigInt(rule.usdMicrosPerQuery) * BigInt(fx);
   const denominator = 1_000_000n;
@@ -246,7 +288,7 @@ export function estimateLlmCallCost(
   if (!rule) return { kind: "unpriced", reason: "unknown_model" };
   const tokens = billableTokens(call);
   if (!tokens) return { kind: "unpriced", reason: "missing_usage" };
-  const fx = parseFxMicros((options.env ?? process.env)[LLM_COST_FX_ENV]);
+  const fx = resolveFxMicros(options.env ?? process.env, options.at);
   if (fx === null) return { kind: "unpriced", reason: "missing_fx_rate" };
 
   const usdTimesMillion =

@@ -3414,3 +3414,68 @@ sonuçları sürer. Web günlüğünde `[arastirma]` satırları yalnız hata s�
 2. Aydınlatma bölümünü de kaldırmak için `RESEARCH_LEGAL_APPROVED=` yap.
 3. Kodu geri almak gerekirse PR'ı revert et; `0140` tabloları zararsızdır, düşürülmez.
 
+
+## Canlı internet ürün araması (SerpApi, karar 0322-0324)
+
+Sohbette YALNIZ kullanıcı açıkça "internette de ara" dediğinde SerpApi Google Shopping çalışır. Katalog araması, filtre, karşılaştırma ve
+"alternatif modelleri göster" sağlayıcıya GİTMEZ (kredi harcamaz). Varsayılan KAPALI; açmak insan onayı ister.
+
+### Kapılar (hepsi gerekir)
+
+| Değişken (`/opt/arilla/env/web.env`) | Anlamı |
+|---|---|
+| `SERPAPI_API_KEY` | SIR. Yalnız `web.env`; günlüğe, `api_usage`'a, GitHub'a girmez. |
+| `LIVE_SHOPPING_ENABLED=true` | Sağlayıcı kapısı. |
+| `LIVE_SHOPPING_LEGAL_APPROVED=true` | Üretimde zorunlu; aydınlatma metnini de yayımlar. YALNIZ hukuk onayından sonra, proje sahibi açar (`docs/legal-review/serpapi-canli-alisveris-taslak.md`). |
+| `CHAT_LIVE_SEARCH=on` | Sohbet yönlendirmesi. |
+| `CHAT_LIVE_USERS=<kimlik,...>` | Kullanıcı izin listesi; boş = kimseye açık değil. `*` = herkes (yalnız ekip testi ve onaydan sonra, ayrı karar). |
+| `CHAT_LIVE_OUTBOUND=on` | Mağaza bağlantısı (`external_click` + `/git/x`). |
+| `CHAT_LIVE_ADVISOR=on` + `CHAT_ADVISOR=on` + `CHAT_ADVISOR_USERS` | İsteğe bağlı AI değerlendirmesi ("hangisini almalıyım"); Gemini çağrısıdır, ayrı onay ve `api_usage` ister. |
+
+Kredi tavanları (kod tavanını yalnız DÜŞÜRÜR): aylık 200, günlük 20, saatlik 40; kullanıcı başına arama 3/saat 8/gün, çözümleme 6/saat 16/gün.
+Boş bırakılan değişken bu varsayılanları verir. SerpApi plan kapısı yalnız `Free Plan`'da izin verir; ücretli plana otomatik geçiş kodda YOKTUR.
+
+Gemini maliyet kuru: `LLM_COST_TRY_PER_USD` tanımlıysa o kullanılır; boşsa veritabanındaki en güncel TCMB USD kuru (`fx_rate`, en çok 4 gün eski) otomatik
+kullanılır (`llm/cost-fx.ts`, sunucu açılışında ve 30 dk'da bir yenilenir). Kontrol: `select effective_date, rate from fx_rate where base='USD' and quote='TRY' order by effective_date desc limit 1;`
+
+### Açma (her adım ayrı onay)
+
+1. Hukuk soruları yanıtlandı, SerpApi yazılı doğrulaması alındı, KVKK/aydınlatma metni onaylandı, SerpApi panelinde ödeme yöntemi ve "Automatic Early Renewal" KAPALI (elle teyit).
+2. Anahtarı terminal geçmişine yazmadan ekle:
+   ```sh
+   sudo cp -p /opt/arilla/env/web.env /opt/arilla/env/web.env.bak-live
+   read -rs K; printf 'SERPAPI_API_KEY=%s\n' "$K" | sudo tee -a /opt/arilla/env/web.env >/dev/null; unset K   # anahtar komut satirina/ps ciktisina girmez
+   sudoedit /opt/arilla/env/web.env      # diger degiskenler (asagida), `SERPAPI_API_KEY` satirini ASLA yapistirma
+   #   LIVE_SHOPPING_ENABLED=true
+   #   LIVE_SHOPPING_LEGAL_APPROVED=true
+   #   CHAT_LIVE_SEARCH=on
+   #   CHAT_LIVE_USERS=<ekip kimlikleri>
+   #   CHAT_LIVE_OUTBOUND=on
+   sudo docker compose --env-file /opt/arilla/compose.env -f /opt/arilla/compose.prod.yml up -d web
+   ```
+   Kendi kimliğin: `sudo docker exec -it arilla-postgres-1 psql -U arilla -d arilla -c "select id from app_user where email = '<e-posta>'"`.
+3. Ekip testi (yalnız listedeki hesaplar): gerçek sohbette "İnternette iPhone 15 ara", "ilk iki ürünü karşılaştır", "30 bin TL altında olanları göster",
+   mağaza bağlantısını aç, aynı bağlantıya tekrar tıkla (kredi harcamaz), normal katalog araması. Her adımı CLAUDE.md "AI sohbet kabul testi" gibi raporla.
+4. Listede olmayan bir hesapta hiçbir şeyin değişmediğini doğrula (arama katalogda kalır, `/git/x` 404).
+5. Herkese açmak (`CHAT_LIVE_USERS=*`) ayrı, yazılı onay gerektirir; kredi tavanları (günlük 20) kullanıcı sayısı artınca hızlı dolar: dolunca özellik "kullanılamıyor" der, katalog sürer.
+
+### İzleme
+
+```sql
+select operation, count(*) n, sum(units) units, round(avg(latency_ms)) ms from api_usage
+ where operation like 'live_shopping%' and created_at > now() - interval '1 day' group by 1;
+select link_kind, seller_host, count(*) from external_click where created_at > now() - interval '1 day' group by 1, 2 order by 3 desc limit 10;
+select count(*) filter (where cost_micros = 0) as fiyatlanmamis, count(*) from api_usage
+ where model_version like 'gemini%' and created_at > now() - interval '1 day';
+```
+
+SerpApi bakiyesi (ücretsiz, arama sayılmaz): `curl -s "https://serpapi.com/account.json?api_key=$KEY"` (anahtarı ortamdan oku, çıktıda `total_searches_left` ve `this_month_usage`).
+Redis sayaçları: `live-shopping:sys:m:<YYYY-MM>:total`, `...:d:<tarih>:total`, `...:h:<tarih>T<saat>:total`. Bizim sayacımız SerpApi'den fazla sayabilir
+(SerpApi 1 saat içindeki aynı aramayı önbellekten verir ve saymaz); bu kasıtlı ve güvenli taraftır.
+
+### Geri alma (önce en hızlı)
+
+1. `CHAT_LIVE_SEARCH=` (boş) yap ve `up -d web`: canlı arama, takip, bağlantı çözümleme anında kapanır; katalog sohbeti değişmez.
+2. `CHAT_LIVE_USERS=` (boş): bayrak açık kalsa da kimseye açık değil. `CHAT_LIVE_OUTBOUND=` yalnız mağaza bağlantısını kapatır.
+3. Aydınlatma bölümünü kaldırmak için `LIVE_SHOPPING_LEGAL_APPROVED=` yap (özellik de üretimde kapanır).
+4. `web.env.bak-live` geri kopyalanabilir. Kodu geri almak gerekirse PR'ı revert et; `external_click` tablosu zararsızdır, düşürülmez.

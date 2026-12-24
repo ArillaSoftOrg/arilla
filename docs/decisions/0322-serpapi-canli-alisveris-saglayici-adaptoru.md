@@ -506,3 +506,16 @@ Numara notu: `origin/main` 0321'i (erken erişim sayfasının kaldırılması) a
 - **Ödeme yöntemi:** SerpApi panelinde ödeme yönteminin tanımlı OLMADIĞI elle teyit edilmedi (otomatik ücretli geçiş kodda yoktur).
 - **Maliyet:** `LLM_COST_TRY_PER_USD` tanımsız olduğu için Gemini çağrılarının `cost_micros` değeri 0 ("fiyatlanmamış") yazılır; gerçek sıfır
   değildir. SerpApi için ücretsiz planda artımlı maliyet 0 kabul edilir.
+
+## Ek (2026-12-24, ikinci): üretim etkinleştirme hazırlığı
+
+- **Gemini maliyet kuru:** `LLM_COST_TRY_PER_USD` tanımsızdı ve gerçek E2E'deki Gemini satırları `cost_micros=0` ("fiyatlanmamış") yazıldı. Mevcut kur altyapısı
+  (`fx_rate`, TCMB doviz satış, tarihli, ekleme-yalnız; karar 0113) kullanıldı: `llm/cost-fx.ts` en güncel USD kurunu sunucu açılışında (`instrumentation.ts`) ve
+  30 dk'da bir okur. Öncelik: (1) `LLM_COST_TRY_PER_USD` (açık yönetici değeri), (2) veritabanındaki TCMB kuru (en çok 4 gün eski), (3) yoksa yine "fiyatlanmamış"
+  (kur uydurulmaz, sabit kur yok). Geçmiş satırlar yeniden fiyatlanmaz.
+- **SerpApi koşulları** (resmî sayfalar, 2026-12-24) ve hukukçuya sorular: `docs/legal-review/serpapi-canli-alisveris-taslak.md`. Özet: ticari gösterim, müşteri tarafı önbellek ve AI
+  kullanımı için ne izin ne yasak yazılı; Free planda U.S. Legal Shield yok; arama verisi SerpApi'de 31 gün; ZeroTrace Free'de yok; kota dolunca Free plan davranışı belirsiz
+  (panelde "Automatic Early Renewal" ve ödeme yöntemi elle kapalı doğrulanmalı).
+- **Aydınlatma:** `live-shopping-disclosure.tsx` yalnız `LIVE_SHOPPING_LEGAL_APPROVED=true` iken görünür; saklama süresi için sayı yazmaz.
+- **`external_click` saklama süresi:** karar gerekir (öneri 12 ay) ve silme işi uygulanmalıdır (migration + günlük iş); bu çalışmada yapılmadı.
+- **Etkinleştirme ve geri alma:** `docs/ops.md` "Canlı internet ürün araması". Kredi tavanları kodda: aylık 200, günlük 20, saatlik 40; kullanıcı limitleri değişmedi.
