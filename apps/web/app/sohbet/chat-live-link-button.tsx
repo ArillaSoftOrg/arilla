@@ -7,7 +7,7 @@ import styles from "./chat-live.module.css";
 import { CHAT_LIVE_COPY, formatLiveKurus, liveLinkNotes } from "./chat-live-model.ts";
 
 /**
- * Tıklama anında mağaza bağlantısı çözümler (karar 0321). Bağlantı yoksa (çıkış kapalı, süre doldu, kota) sunucunun
+ * Tıklama anında mağaza bağlantısı çözümler (karar 0322). Bağlantı yoksa (çıkış kapalı, süre doldu, kota) sunucunun
  * dürüst iletisi gösterilir; sahte bağlantı üretilmez. Dış bağlantı yalnız sunucu `url` verdiyse çizilir.
  */
 export function ChatLiveLinkButton({
@@ -19,6 +19,20 @@ export function ChatLiveLinkButton({
 }) {
   const [result, setResult] = useState<LiveLinkResult | null>(null);
   const [pending, start] = useTransition();
+  /**
+   * Çıkış jetonu TEK KULLANIMLIKTIR: tıklanan bağlantı tüketilir. Tıklamadan sonra aynı bağlantıyı yeniden açmak
+   * ("tekrar tıklama") ölü bağlantı olmasın diye, sunucunun oturum önbelleğinden yeni jeton alınır. Sağlayıcıya GİDİLMEZ
+   * ve kredi harcanmaz (çözümlenmiş teklifler oturum kaydındadır); önbellek yoksa sessizce eski durum kalır.
+   */
+  const renewTokens = () => {
+    window.setTimeout(() => {
+      void resolveChatLiveLinkAction(conversationId, refId)
+        .then((next) => {
+          if (next.status === "ok") setResult(next);
+        })
+        .catch(() => undefined);
+    }, 1500);
+  };
   return (
     <div className={styles.linkBox}>
       <button
@@ -38,7 +52,7 @@ export function ChatLiveLinkButton({
           <p>{result.message}</p>
           {result.goPath ? (
             <p>
-              <a href={result.goPath} target="_blank" rel="nofollow noopener">
+              <a href={result.goPath} target="_blank" rel="nofollow noopener" onClick={renewTokens}>
                 {CHAT_LIVE_COPY.linkOpen}
                 {result.seller ? ` · ${result.seller}` : ""}
                 {result.currentPriceKurus !== null
@@ -56,7 +70,12 @@ export function ChatLiveLinkButton({
               <ul>
                 {result.alternatives.map((alt) => (
                   <li key={alt.goPath}>
-                    <a href={alt.goPath} target="_blank" rel="nofollow noopener">
+                    <a
+                      href={alt.goPath}
+                      target="_blank"
+                      rel="nofollow noopener"
+                      onClick={renewTokens}
+                    >
                       {alt.seller}
                       {alt.priceKurus !== null ? ` · ${formatLiveKurus(alt.priceKurus)}` : ""}
                     </a>

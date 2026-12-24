@@ -1,6 +1,6 @@
 /**
  * Harici (SerpApi) ürünleri ManiCepte ürün uygunluğu kurallarına bağlayan UYUM KATMANI
- * (docs/decisions/0321, Faz C-1). Saf: DB, ağ, model, ortam değişkeni yok.
+ * (docs/decisions/0322, Faz C-1). Saf: DB, ağ, model, ortam değişkeni yok.
  *
  * Karar katalogla AYNI kurallardan gelir (`live-title-fit.ts`: kural motoru + çok dilli parça/aksesuar ayrımı +
  * istenen sınıf), üstüne harici yüzeye özgü yalnız BÜTÇE denetimi eklenir. Ürünleri genel olarak yasaklamaz:
@@ -22,7 +22,7 @@ import type { LiveOfferId, LiveProduct } from "./live-types.ts";
  * `uncertain`: ürünün hedef tür olup olmadığı DOĞRULANAMIYOR (aksesuar sorgusunda istenen sınıf bilinmiyor).
  * Ana ürün sayılmaz ama kesinlikle ilgisiz de denmez: `fit` ile `demoted` arasında gösterilir.
  *
- * `alternative` (karar 0321 eki): ürün türü doğru ama sorgudaki MODEL/NESİL/VARYANTtan farklı (iPhone 15 isteyene 16,
+ * `alternative` (karar 0322 eki): ürün türü doğru ama sorgudaki MODEL/NESİL/VARYANTtan farklı (iPhone 15 isteyene 16,
  * 15 Pro, 15 Plus). Ana sonuçta GÖSTERİLMEZ ve elenmez: oturumda ayrı tutulur, kullanıcı isterse ayrıca değerlendirilir.
  */
 export type LiveFitVerdict = "fit" | "uncertain" | "demoted" | "alternative" | "rejected";
@@ -38,7 +38,8 @@ export type LiveFitReason =
   | "unverifiable_class"
   | "over_budget"
   | "under_budget"
-  | "price_unknown_with_budget";
+  | "price_unknown_with_budget"
+  | "price_outlier_low";
 
 export type OfferBudget = "no_budget" | "in" | "over" | "under" | "unpriced";
 
@@ -184,6 +185,62 @@ export interface LiveFitResult {
   };
 }
 
+/**
+ * Numaralı cihaz sorgusunda (iPhone 15, Galaxy S24...) başlığı cihaz gibi görünen ama fiyatı havuzun çok altında kalan
+ * ürünler kılıf/koruyucu/baskı gibi aksesuar sızıntısıdır (gerçek E2E: "Iphone 15 Plus" ₺529, havuz medyanı ≈ ₺50.000).
+ * Başlıktan ayırt edilemediği için YALNIZ fiyat aykırılığıyla yakalanır: ana sonuçtan ve alternatiflerden `demoted`a iner
+ * (ELENMEZ, ana ürünlerin altında "aksesuarı olabilir" notuyla görünür). Yalnız model numaralı sorguda ve havuzda en az
+ * `MIN_PRICED_FOR_OUTLIER` fiyatlı ürün varken çalışır; genel kategori sorgularında (geniş fiyat aralığı) uygulanmaz.
+ */
+const MIN_PRICED_FOR_OUTLIER = 4;
+const OUTLIER_RATIO = 0.15;
+
+function lowestEligibleKurus(product: LiveProduct, fit: LiveProductFit): number | null {
+  const eligible = new Set(fit.eligibleOfferIds);
+  const prices = product.offers
+    .filter((o) => eligible.size === 0 || eligible.has(o.id))
+    .map((o) => o.price.kurus)
+    .filter((k): k is number => k !== null && k > 0);
+  return prices.length > 0 ? Math.min(...prices) : null;
+}
+
+function demoLowPriceOutliers<T extends { product: LiveProduct; fit: LiveProductFit }>(
+  assessed: T[],
+  options: LiveFitOptions,
+): T[] {
+  if (wantedModels(options.queryText) === null) return assessed;
+  // Aksesuar sorgusunda ("iphone 15 kılıf") ucuz ürünler zaten istenen şeydir; kural yalnız ana ürün sorgusundadır.
+  if (assessed.some((a) => a.fit.offers.some((o) => o.titleFit.accessoryQuery))) return assessed;
+  const pool = assessed
+    .filter((a) => a.fit.verdict === "fit" || a.fit.verdict === "alternative")
+    .map((a) => ({ entry: a, kurus: lowestEligibleKurus(a.product, a.fit) }))
+    .filter((p): p is { entry: T; kurus: number } => p.kurus !== null);
+  if (pool.length < MIN_PRICED_FOR_OUTLIER) return assessed;
+  const sorted = pool.map((p) => p.kurus).sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  const median =
+    sorted.length % 2 === 1
+      ? (sorted[mid] as number)
+      : ((sorted[mid - 1] as number) + (sorted[mid] as number)) / 2;
+  const outliers = new Set(
+    pool.filter((p) => p.kurus < median * OUTLIER_RATIO).map((p) => p.entry),
+  );
+  if (outliers.size === 0) return assessed;
+  return assessed.map((a) =>
+    outliers.has(a)
+      ? {
+          ...a,
+          fit: {
+            ...a.fit,
+            verdict: "demoted" as const,
+            reasons: ["price_outlier_low" as const],
+            eligibleOfferIds: [],
+          },
+        }
+      : a,
+  );
+}
+
 /** Kural motorunun koşullu eleme eşiği (`minMainInPool`) yoksa varsayılan (karar 0225: 10). */
 const DEFAULT_MIN_MAIN_IN_POOL = 10;
 
@@ -195,7 +252,10 @@ export function fitLiveProducts(
   products: readonly LiveProduct[],
   options: LiveFitOptions,
 ): LiveFitResult {
-  const assessed = products.map((product) => ({ product, fit: assessLiveFit(product, options) }));
+  const assessed = demoLowPriceOutliers(
+    products.map((product) => ({ product, fit: assessLiveFit(product, options) })),
+    options,
+  );
   const fits = assessed.filter((a) => a.fit.verdict === "fit");
   const uncertain = assessed.filter((a) => a.fit.verdict === "uncertain");
   const demotedAll = assessed.filter((a) => a.fit.verdict === "demoted");

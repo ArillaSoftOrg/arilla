@@ -1,5 +1,5 @@
 /**
- * Harici mağaza çıkışı ve geçici oturum verisi (karar 0322) — gerçek YEREL Postgres + Redis, SAHTE sağlayıcı (fixture).
+ * Harici mağaza çıkışı ve geçici oturum verisi (karar 0323) — gerçek YEREL Postgres + Redis, SAHTE sağlayıcı (fixture).
  * Gerçek SerpApi'ye ve Gemini'ye istek ATILMAZ. Bu testler teknik davranışı doğrular; ticari kullanım/önbellekleme
  * hakkının hukuki onayı DEĞİLDİR.
  */
@@ -33,6 +33,7 @@ const ENV = {
   LIVE_SHOPPING_ENABLED: "true",
   SERPAPI_API_KEY: KEY,
   CHAT_LIVE_SEARCH: "on",
+  CHAT_LIVE_USERS: "*",
   CHAT_LIVE_OUTBOUND: "on",
   // Yalnız bu test sürecinin sahte sağlayıcı ortamı: kullanıcı başına saatlik sınır birden çok senaryoyu engellemesin.
   LIVE_SHOPPING_USER_SEARCH_HOUR: "50",
@@ -355,6 +356,88 @@ describe("kredi: aynı ürünün tekrar tıklanması ek kredi harcamaz", () => {
       { operation: "live_shopping_resolve", n: 1 },
       { operation: "live_shopping_search", n: 1 },
     ]);
+  });
+});
+
+describe("tekrar tıklama: tüketilmiş jeton yerine önbellekten yeni jeton (kredi harcanmaz)", () => {
+  it("1. jeton tek kullanımlık; çözümleme önbellekten yeni jeton üretir; her çıkış kendi external_click satırını yazar", async () => {
+    const user = await newUser();
+    const { conv, ref } = await seeded(user);
+    const input = { userId: user, conversationId: conv, ref };
+    const first = await resolveLiveChatLink(db, input, deps());
+    expect(first.status).toBe("ok");
+    const out1 = await consumeLiveExit(
+      db,
+      {
+        conversationId: conv,
+        token: tokenOf(first.goPath),
+        userId: user,
+        sessionId: `s-${run}-r1`,
+      },
+      deps(),
+    );
+    expect(out1.status).toBe("ok");
+    // aynı jetonla ikinci tıklama: yönlendirme YOK, satır YOK
+    const dead = await consumeLiveExit(
+      db,
+      {
+        conversationId: conv,
+        token: tokenOf(first.goPath),
+        userId: user,
+        sessionId: `s-${run}-r2`,
+      },
+      deps(),
+    );
+    expect(dead).toEqual({ status: "expired" });
+    // önbellekten yeni jeton: sağlayıcıya gidilmez
+    const fetchedBefore = fetched.length;
+    const renewed = await resolveLiveChatLink(db, input, deps());
+    expect(renewed.status).toBe("ok");
+    expect(renewed.goPath).not.toBe(first.goPath);
+    expect(fetched).toHaveLength(fetchedBefore);
+    const out2 = await consumeLiveExit(
+      db,
+      {
+        conversationId: conv,
+        token: tokenOf(renewed.goPath),
+        userId: user,
+        sessionId: `s-${run}-r3`,
+      },
+      deps(),
+    );
+    expect(out2.status).toBe("ok");
+    const clicks = await owner<{ n: number }>(
+      "SELECT count(*)::int AS n FROM external_click WHERE user_id = $1",
+      [user],
+    );
+    expect(clicks[0]?.n).toBe(2);
+    const usage = await owner<{ operation: string; n: number }>(
+      "SELECT operation, count(*)::int AS n FROM api_usage WHERE user_id = $1 AND operation LIKE 'live_shopping%' GROUP BY operation ORDER BY operation",
+      [user],
+    );
+    expect(usage).toEqual([
+      { operation: "live_shopping_resolve", n: 1 },
+      { operation: "live_shopping_search", n: 1 },
+    ]);
+  });
+
+  it("izin listesinde olmayan hesap çıkışı kullanamaz: yönlendirme ve satır yok", async () => {
+    const user = await newUser();
+    const { conv, ref } = await seeded(user);
+    const link = await resolveLiveChatLink(db, { userId: user, conversationId: conv, ref }, deps());
+    expect(link.status).toBe("ok");
+    const closed = { env: { ...ENV, CHAT_LIVE_USERS: "1" } };
+    const out = await consumeLiveExit(
+      db,
+      { conversationId: conv, token: tokenOf(link.goPath), userId: user, sessionId: `s-${run}-n1` },
+      deps(closed),
+    );
+    expect(out).toEqual({ status: "disabled" });
+    const clicks = await owner<{ n: number }>(
+      "SELECT count(*)::int AS n FROM external_click WHERE user_id = $1",
+      [user],
+    );
+    expect(clicks[0]?.n).toBe(0);
   });
 });
 

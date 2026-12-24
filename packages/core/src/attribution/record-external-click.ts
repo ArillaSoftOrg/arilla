@@ -1,5 +1,5 @@
 /**
- * Harici (katalog dışı) canlı alışveriş çıkış kaydı (karar 0322; CLAUDE.md kural 8). `click` ve `offer` DEĞİŞMEZ;
+ * Harici (katalog dışı) canlı alışveriş çıkış kaydı (karar 0323; CLAUDE.md kural 8). `click` ve `offer` DEĞİŞMEZ;
  * sahte `offer_id` üretilmez. Yalnız INSERT. Saklanmaz: tam URL, başlık, arama metni, sağlayıcı belirteci,
  * API anahtarı, ham ürün verisi, sohbet kimliği. Alanlar hem burada hem veritabanı CHECK'lerinde doğrulanır.
  */

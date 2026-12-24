@@ -1,5 +1,5 @@
 /**
- * Gerçek SerpApi ham yanıtlarıyla YEREL ve ÇEVRİMDIŞI doğrulama (karar 0321, Faz A).
+ * Gerçek SerpApi ham yanıtlarıyla YEREL ve ÇEVRİMDIŞI doğrulama (karar 0322, Faz A).
  *
  * Gerçek yanıtlar repoya GİRMEZ (Google/mağaza verisi; kullanım hakkı doğrulanmadı). Bu test yalnızca
  * `SERPAPI_RAW_DIR` ortam değişkeni, ham kayıtların bulunduğu klasörü gösterirse çalışır; yoksa atlanır

@@ -1,5 +1,5 @@
 /**
- * Sağlayıcı sözleşmesi (docs/decisions/0321): orkestrasyon (bayrak, plan kapısı, bütçe, kilit, `api_usage`), eşleştirici
+ * Sağlayıcı sözleşmesi (docs/decisions/0322): orkestrasyon (bayrak, plan kapısı, bütçe, kilit, `api_usage`), eşleştirici
  * ve varyant filtresi SerpApi'ye özgü kod OLMADAN, `ExternalProductProvider` arayüzünü uygulayan ikinci bir
  * sağlayıcıyla çalışmalıdır. Bu test SearchApi.io'yu ETKİNLEŞTİRMEZ: ağ, anahtar ve SearchApi istemcisi yoktur;
  * yalnız aynı arayüzü uygulayan sentetik bir sağlayıcı kullanılır.

@@ -389,3 +389,74 @@ describe("fitLiveProducts: model / nesil / varyant (gerçek E2E 2026-12-22)", ()
     ]);
   });
 });
+
+describe("aksesuar sızıntısı: model numaralı sorguda fiyat aykırılığı (gerçek E2E 2026-12-24)", () => {
+  // Gerçek görünüm: "Iphone 15 Plus" ₺529 (Tasarlabana: büyük olasılıkla kılıf), havuz medyanı ≈ ₺50.000.
+  const pool = [
+    one("APPLE iPhone 15", 25_596),
+    one("Apple iPhone 15 - Pembe / 128GB / Çevre dostu", 21_743),
+    one("Apple iPhone 15 Plus", 49_990),
+    one("Apple iPhone 15 Pro Max", 66_769),
+    one("Apple iPhone 16 Pro Max", 73_977),
+  ];
+  const leak = product({ title: "Iphone 15 Plus", seller: "Tasarlabana", tl: 529 });
+
+  it("cihaz gibi görünen ama havuzun çok altındaki ürün alternatiflerden ve ana sonuçtan aşağı iner", () => {
+    const out = fitLiveProducts([...pool, leak], opts("iphone 15"));
+    expect(out.alternatives.map((a) => a.product.title)).not.toContain("Iphone 15 Plus");
+    const last = out.shown.at(-1);
+    expect(last?.product.title).toBe("Iphone 15 Plus");
+    expect(last?.fit.verdict).toBe("demoted");
+    expect(last?.fit.reasons).toEqual(["price_outlier_low"]);
+    // Gerçek ana ürünler önde ve etkilenmez.
+    expect(out.shown.slice(0, 2).map((s) => s.fit.verdict)).toEqual(["fit", "fit"]);
+    expect(out.alternatives).toHaveLength(3);
+    expect(out.stats.demoted).toBe(1);
+  });
+
+  it("ELENMEZ: ürün hâlâ görünür (aksesuar da istenebilir), yalnız aşağı iner", () => {
+    const out = fitLiveProducts([...pool, leak], opts("iphone 15"));
+    expect(out.rejected).toHaveLength(0);
+    expect(out.shown.some((s) => s.product.title === "Iphone 15 Plus")).toBe(true);
+  });
+
+  it("yenilenmiş cihaz (~%40 ucuz) aykırı sayılmaz", () => {
+    const out = fitLiveProducts(
+      [...pool, one("Apple iPhone 15 128 GB Yenilenmiş", 18_000)],
+      opts("iphone 15"),
+    );
+    expect(out.stats.demoted).toBe(0);
+  });
+
+  it("aksesuar sorgusunda ucuz ürünler zaten istenendir: kural çalışmaz", () => {
+    const cases = [
+      one("iPhone 15 Şeffaf Silikon Kılıf", 300),
+      one("iPhone 15 Deri Kılıf", 450),
+      one("iPhone 15 Cüzdan Kılıf", 600),
+      one("iPhone 15 Ekran Koruyucu Kılıf Seti", 40),
+      one("iPhone 15 Zırh Kılıf", 900),
+    ];
+    const out = fitLiveProducts(cases, opts("iphone 15 kılıf"));
+    expect(out.stats.demoted).toBe(0);
+    expect(out.shown).toHaveLength(5);
+  });
+
+  it("model numarası olmayan geniş kategoride (kulaklık) uygulanmaz", () => {
+    const wide = [
+      one("Kablosuz Kulaklık A", 90),
+      one("Kablosuz Kulaklık B", 1_500),
+      one("Kablosuz Kulaklık C", 4_000),
+      one("Kablosuz Kulaklık D", 9_000),
+      one("Kablosuz Kulaklık E", 12_000),
+    ];
+    expect(fitLiveProducts(wide, opts("kablosuz kulaklık")).stats.demoted).toBe(0);
+  });
+
+  it("havuz küçükken (4'ten az fiyatlı ürün) medyan güvenilmez: kural çalışmaz", () => {
+    const out = fitLiveProducts(
+      [one("Apple iPhone 15", 25_596), one("Iphone 15", 529), one("Apple iPhone 15 Plus", 49_990)],
+      opts("iphone 15"),
+    );
+    expect(out.stats.demoted).toBe(0);
+  });
+});

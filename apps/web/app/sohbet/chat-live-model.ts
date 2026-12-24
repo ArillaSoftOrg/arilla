@@ -1,5 +1,5 @@
 /**
- * Sohbette canlı (harici) ürün kartlarının saf gösterim yardımcıları (karar 0321, Faz C-2).
+ * Sohbette canlı (harici) ürün kartlarının saf gösterim yardımcıları (karar 0322, Faz C-2).
  * Katalog kartından AYRI görünür: kaynak etiketi, "listedeki fiyat" notu ve eksik işlevler (karşılaştırma,
  * benzerleri) gösterilmez; çünkü bu işlevler harici ürünler için henüz yoktur.
  */
@@ -24,6 +24,13 @@ export const CHAT_LIVE_COPY = {
     `Mağazadaki güncel fiyat ${current} (listedekinden ${delta}).`,
   outOfStock: "Mağaza stokta yok görünüyor.",
   campaign: (discount: string) => `Kampanya: ${discount} indirimli.`,
+  conditionLabel: { refurbished: "Yenilenmiş", second_hand: "İkinci el" },
+  conditionNote: {
+    refurbished:
+      "Bu teklif yenilenmiş (yeni olmayan) bir ürün için; durumunu mağaza sayfasında doğrula.",
+    second_hand: "Bu teklif ikinci el bir ürün için; durumunu mağaza sayfasında doğrula.",
+  },
+  priceFrom: (seller: string) => `${seller} fiyatı`,
 } as const;
 
 const TRY = new Intl.NumberFormat("tr-TR", {
@@ -42,9 +49,25 @@ export function liveCardPrice(card: LiveChatCard): string {
   return price === null ? CHAT_LIVE_COPY.priceUnknown : price;
 }
 
+/** Kartın fiyat satırı: "₺25.626 · Myrefurbished fiyatı · listedeki fiyat" (fiyatı veren mağaza açıkça yazılır). */
+export function liveCardPriceLine(card: LiveChatCard): string {
+  const parts = [liveCardPrice(card)];
+  if (card.priceKurus !== null) {
+    if (card.priceSeller) parts.push(CHAT_LIVE_COPY.priceFrom(card.priceSeller));
+    parts.push(CHAT_LIVE_COPY.priceListed);
+  }
+  return parts.join(" · ");
+}
+
+/** Yenilenmiş / ikinci el etiketi; yeni ya da bilinmeyen durumda `null` (etiket uydurulmaz). */
+export function liveConditionLabel(condition: LiveChatCard["condition"]): string | null {
+  return condition ? CHAT_LIVE_COPY.conditionLabel[condition] : null;
+}
+
 /** Çözümleme sonucunun kullanıcıya gösterilecek ek satırları (boş olanlar yazılmaz). */
 export function liveLinkNotes(link: LiveLinkResult): string[] {
   const notes: string[] = [];
+  if (link.condition) notes.push(CHAT_LIVE_COPY.conditionNote[link.condition]);
   if (link.priceChanged && link.currentPriceKurus !== null && link.priceDeltaKurus !== null) {
     const delta = formatLiveKurus(Math.abs(link.priceDeltaKurus)) ?? "";
     notes.push(

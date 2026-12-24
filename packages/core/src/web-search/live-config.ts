@@ -1,5 +1,5 @@
 /**
- * Harici (SerpApi) canlı alışveriş araması yapılandırması (docs/decisions/0321, Faz B).
+ * Harici (SerpApi) canlı alışveriş araması yapılandırması (docs/decisions/0322, Faz B).
  *
  * Bayrak varsayılan KAPALI. Üretimde ek olarak hukuki onay bayrağı gerekir (`WEB_SEARCH_LEGAL_APPROVED`
  * ile aynı kural); hukuki onay verilmeden üretimde açılmaz. Bu dosya hiçbir yan etki üretmez ve hiçbir yerden

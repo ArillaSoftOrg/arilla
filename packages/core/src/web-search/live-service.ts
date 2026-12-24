@@ -1,5 +1,5 @@
 /**
- * Canlı (SerpApi) alışveriş araması orkestrasyonu (docs/decisions/0321, Faz B).
+ * Canlı (SerpApi) alışveriş araması orkestrasyonu (docs/decisions/0322, Faz B).
  *
  *   bayrak -> sorgu süzgeci (yalnız arama) -> plan kapısı -> [ortak koruma akışı: tek-uçuş kilidi ->
  *   çok pencereli kredi ayırma -> sağlayıcı -> kesinleştirme -> api_usage] -> sonuç

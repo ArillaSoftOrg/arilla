@@ -1,5 +1,5 @@
 /**
- * Katalog yeterliliği sinyallerinin GERÇEK arama çıktısındaki ölçümü (docs/decisions/0321, Faz C-1 ek).
+ * Katalog yeterliliği sinyallerinin GERÇEK arama çıktısındaki ölçümü (docs/decisions/0322, Faz C-1 ek).
  *
  * `search-gate.integration.test.ts` ile AYNI etiketli dondurulmuş kataloğu (306 ürün) ayrı, geçici bir yerel
  * veritabanına tohumlar ve sohbetin katalog yolunu (`searchByIntent`) çalıştırır; ama kapıdan farklı olarak

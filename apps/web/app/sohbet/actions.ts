@@ -21,7 +21,7 @@ import {
   isChatDiscoveryEnabled,
   isChatImageEnabled,
   isChatLinkEnabled,
-  isChatLiveEnabled,
+  isChatLiveEnabledFor,
   isChatShareEnabled,
   isChatTurnV3Enabled,
   isChatUxV2Enabled,
@@ -781,7 +781,7 @@ export async function revokeChatShareAction(
 }
 
 /**
- * Karar 0321 (Faz C-2): internetten gelen bir ürünün mağaza bağlantısını TIKLAMA ANINDA çözümler. Oturum, ürün
+ * Karar 0322 (Faz C-2): internetten gelen bir ürünün mağaza bağlantısını TIKLAMA ANINDA çözümler. Oturum, ürün
  * erişimi, sohbet sahipliği ve bayrak burada denetlenir; sağlayıcı kapıları (bayrak, kota, bütçe) çekirdektedir.
  * Referans yalnız bu sohbetin oturum deposunda aranır. Yanıt serileştirilebilir sabit durum + metin taşır.
  */
@@ -802,10 +802,16 @@ export async function resolveChatLiveLinkAction(
     alternatives: [],
     otherColorCount: 0,
     excludedCount: 0,
+    condition: null,
     message: "İnternet araması şu an kullanılamıyor.",
   };
   const user = await verifySession();
-  if (!user || !isChatDiscoveryEnabled() || !isChatLiveEnabled() || !canAccessProduct(user)) {
+  if (
+    !user ||
+    !isChatDiscoveryEnabled() ||
+    !isChatLiveEnabledFor(user.id) ||
+    !canAccessProduct(user)
+  ) {
     return unavailable;
   }
   if (typeof conversationId !== "string" || !isUuid(conversationId)) return unavailable;

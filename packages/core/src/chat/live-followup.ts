@@ -1,5 +1,5 @@
 /**
- * Harici (canlı internet) ürünlerle sohbet içi takip akışı (karar 0321/0323): SAF ve deterministik; DB, ağ ve MODEL YOK.
+ * Harici (canlı internet) ürünlerle sohbet içi takip akışı (karar 0322/0324): SAF ve deterministik; DB, ağ ve MODEL YOK.
  *
  * Kapsam: bir internet sonuç görünümü (`LiveChatCard[]`) üzerinde (1) takip mesajını sınıflama ("ilk ikisini karşılaştır",
  * "hangisini almalıyım", "siyah olanları göster", "3000 TL altında olsun"), (2) renk/bütçe süzgeci, (3) katalog-harici ve

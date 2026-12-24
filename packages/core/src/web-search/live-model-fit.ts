@@ -1,5 +1,5 @@
 /**
- * Harici (canlı internet) ürünlerde MODEL / NESİL / VARYANT uygunluğu (karar 0321 eki, gerçek E2E 2026-12-22).
+ * Harici (canlı internet) ürünlerde MODEL / NESİL / VARYANT uygunluğu (karar 0322 eki, gerçek E2E 2026-12-22).
  * Saf: DB, ağ, model, ortam yok. YALNIZ canlı alışveriş yolunda kullanılır; katalog araması bunu çağırmaz.
  *
  * Sorun: "iPhone 15" sorgusunda iPhone 16 Pro Max, 15 Pro 1 TB gibi başka nesil/varyantlar ana sonuçta görünüyordu.
@@ -47,10 +47,8 @@ const FAMILIES: readonly Family[] = [
   {
     // galaxy s24 ultra | galaxy a55 | galaxy z flip 5 | galaxy s24 fe | galaxy s24+
     family: (m) => `galaxy-${(m[1] ?? "").replace(/\s+/g, "-")}`,
-    pattern: new RegExp(
-      `(?<![a-z0-9])galaxy\\s*(s|a|m|z\\s*flip|z\\s*fold)\\s*(\\d{1,2})\\s*(ultra|plus|fe|edge|\\+)?(?![a-z0-9+])`,
-      "g",
-    ),
+    pattern:
+      /(?<![a-z0-9])galaxy\s*(s|a|m|z\s*flip|z\s*fold)\s*(\d{1,2})\s*(ultra|plus|fe|edge|\+)?(?![a-z0-9+])/g,
     generation: (m) => m[2] ?? null,
     tier: (m) => normalizeTier(m[3] ?? ""),
   },
@@ -62,10 +60,8 @@ const FAMILIES: readonly Family[] = [
   },
   {
     family: () => "redmi-note",
-    pattern: new RegExp(
-      `(?<![a-z0-9])redmi\\s*note\\s*(\\d{1,2})\\s*(pro\\s*(?:plus|\\+)|pro|plus|\\+)?(?![a-z0-9+])`,
-      "g",
-    ),
+    pattern:
+      /(?<![a-z0-9])redmi\s*note\s*(\d{1,2})\s*(pro\s*(?:plus|\+)|pro|plus|\+)?(?![a-z0-9+])/g,
     generation: (m) => m[1] ?? null,
     tier: (m) => normalizeTier(m[2] ?? ""),
   },

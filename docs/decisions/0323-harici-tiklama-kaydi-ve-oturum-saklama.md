@@ -1,4 +1,4 @@
-# 0322 — Harici (canlı) ürünlerde tıklama kaydı ve kısa ömürlü oturum saklama (ÖNERİ)
+# 0323 — Harici (canlı) ürünlerde tıklama kaydı ve kısa ömürlü oturum saklama (ÖNERİ)
 
 **Durum:** TEKNİK YAKLAŞIM ONAYLANDI (ürün sahibi, 2026-12-19) ve YEREL olarak uygulandı. **Bu onay HUKUKİ onay DEĞİLDİR:**
 harici ürün verisinin ticari gösterimi, SerpApi/Google sonuçlarının önbelleğe alınması ya da saklanması ve mağaza
@@ -6,9 +6,9 @@ bağlantılarının yönlendirilmesi için gereken sağlayıcı/mağaza/Google �
 KAPALI kalır: `CHAT_LIVE_SEARCH`, `CHAT_LIVE_OUTBOUND`, `LIVE_SHOPPING_ENABLED`; üretimde ayrıca yazılı hukuki onay
 olmadan `LIVE_SHOPPING_LEGAL_APPROVED` açılmaz. Teknik uygunluk (kayıt, TTL, temizlik, fail-closed) hukuki izin anlamına
 gelmez ve bu iki karar birbirinden bağımsız tutulur.
-**İlişkili:** 0321 (Faz C-2, "Karar bekleyenler" 1-2), 0102/0106 (internet ürün araması), CLAUDE.md kural 3, 8, 9, 10;
+**İlişkili:** 0322 (Faz C-2, "Karar bekleyenler" 1-2), 0102/0106 (internet ürün araması), CLAUDE.md kural 3, 8, 9, 10;
 `docs/kvkk.md`; `.claude/rules/web-ui.md` ("Merchant'a giden her link `click` attribution kaydından geçer").
-**Numara notu:** 0316 başka dalda alınmış, 0317-0319 paralel çalışmalar için boş bırakılmış; bu yüzden 0322.
+**Numara notu:** 0316 başka dalda alınmış, 0317-0319 paralel çalışmalar için boş bırakılmış; bu yüzden 0323.
 
 ## Sorun
 
@@ -20,7 +20,7 @@ vermek iki yerde mevcut kurallara çarpıyor:
    bağlantıları grounding sonucu DEĞİLDİR; bu istisna onları kapsamaz. `click.offer_id` `NOT NULL REFERENCES offer(id)` ve
    harici ürünün `offer` satırı yoktur. **Sahte `offer_id`/`offer` satırı üretilmeyecek**: kataloğu kirletir, kural 4/7'yi
    ve `price_point` bütünlüğünü bozar.
-2. **Kural 3 / 0102 / 0321 madde 10** "harici sonuç kaydedilmez, önbelleğe alınmaz; kalıcı katalog oluşturulmaz." Aynı sohbette
+2. **Kural 3 / 0102 / 0322 madde 10** "harici sonuç kaydedilmez, önbelleğe alınmaz; kalıcı katalog oluşturulmaz." Aynı sohbette
    yeniden kullanım ve tıklama anı çözümleme (çözümleme tutamacı) için içerik bir yerde tutulmak zorunda.
 
 ## Karar önerisi A: harici çıkış için ayrı, katalogdan bağımsız kayıt (`external_click`)
@@ -70,11 +70,11 @@ vermek iki yerde mevcut kurallara çarpıyor:
 - Hukuki: Google/SerpApi şartlarının "oturum önbelleği / sonuçların kısa süre saklanması"na izin verip vermediği DOĞRULANMADI.
   Doğrulanmadan üretimde açılmaz (`LIVE_SHOPPING_LEGAL_APPROVED`). Bu öneri o izni VARSAYMAZ.
 - CLAUDE.md kural 3 istisna metnine eklenecek: "Harici (canlı) arama sonuçları veritabanına yazılmaz; yalnız ≤ 60 dk oturum
-  kaydı olarak sohbete bağlı tutulur ve sohbet/hesap silinince silinir (karar 0322)."
+  kaydı olarak sohbete bağlı tutulur ve sohbet/hesap silinince silinir (karar 0323)."
 
 **Reddedilen alternatifler:**
 - Sonucu `chat_message.payload`/snapshot'a yazmak: kalıcı katalog dışı içerik; kural 3 ve 0102'ye doğrudan aykırı.
-- Tarayıcıda (istemcide) saklamak: tutamaç tarayıcıya gider (0321 madde 8), `localStorage` zorunlu akış kuralına da aykırı.
+- Tarayıcıda (istemcide) saklamak: tutamaç tarayıcıya gider (0322 madde 8), `localStorage` zorunlu akış kuralına da aykırı.
 - Hiç saklamamak: her gösterimde yeni arama (kredi), tıklamada çözümleme imkânsız.
 
 ## Kabul koşulları (öneri kabul edilirse)

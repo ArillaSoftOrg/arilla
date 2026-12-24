@@ -11,7 +11,9 @@ import {
   asksLiveProductSearch,
   type ChatLivePayload,
   isChatLiveEnabled,
+  isChatLiveEnabledFor,
   isChatLiveOutboundEnabled,
+  isChatLiveUserAllowed,
   LIVE_CHAT_CAPABILITIES,
   type LiveSessionStore,
   type LiveTurnDeps,
@@ -29,7 +31,12 @@ import { planLiveFollowUp } from "./live-followup-turn.ts";
 import { type MemoryLiveStore, memoryLiveStore } from "./live-test-store.ts";
 
 const KEY = "SENTETIKANAHTAR0123456789abcdef";
-const ENV = { LIVE_SHOPPING_ENABLED: "true", SERPAPI_API_KEY: KEY, CHAT_LIVE_SEARCH: "on" };
+const ENV = {
+  LIVE_SHOPPING_ENABLED: "true",
+  SERPAPI_API_KEY: KEY,
+  CHAT_LIVE_SEARCH: "on",
+  CHAT_LIVE_USERS: "*",
+};
 const CONV = "11111111-1111-4111-8111-111111111111";
 const OTHER_CONV = "22222222-2222-4222-8222-222222222222";
 const fixture = (name: string): string =>
@@ -77,6 +84,18 @@ describe("chat live bayrakları: varsayılan kapalı", () => {
     expect(isChatLiveEnabled({})).toBe(false);
     expect(isChatLiveOutboundEnabled({})).toBe(false);
     expect(isChatLiveEnabled({ CHAT_LIVE_SEARCH: "on" })).toBe(true);
+  });
+
+  it("kullanıcı izin listesi: bayrak tek başına kimseye açmaz (fail-closed); '*' yalnız açıkça", () => {
+    const on = { CHAT_LIVE_SEARCH: "on" };
+    expect(isChatLiveEnabledFor(7, on)).toBe(false);
+    expect(isChatLiveEnabledFor(7, { ...on, CHAT_LIVE_USERS: "" })).toBe(false);
+    expect(isChatLiveEnabledFor(7, { ...on, CHAT_LIVE_USERS: "70,17" })).toBe(false);
+    expect(isChatLiveEnabledFor(7, { ...on, CHAT_LIVE_USERS: "1, 7" })).toBe(true);
+    expect(isChatLiveEnabledFor(7, { ...on, CHAT_LIVE_USERS: "*" })).toBe(true);
+    // liste doğru olsa da sohbet bayrağı kapalıysa kapalı
+    expect(isChatLiveEnabledFor(7, { CHAT_LIVE_USERS: "7" })).toBe(false);
+    expect(isChatLiveUserAllowed(7, { CHAT_LIVE_USERS: "7" })).toBe(true);
   });
 });
 
@@ -218,7 +237,7 @@ describe("planLiveTurn / resolveLiveChatLink (sahte sağlayıcı, ağ yok)", () 
       expect(plan?.live.refs).toHaveLength(2);
       expect(plan?.live.alt).toHaveLength(6);
       expect(plan?.content).toContain("alternatif modelleri göster");
-      // Mesaja ürün adı/fiyat yazılmaz (karar 0322).
+      // Mesaja ürün adı/fiyat yazılmaz (karar 0323).
       expect(JSON.stringify(plan)).not.toMatch(/Pro Max|₺|Getmobil/);
 
       const main = await loadLiveChatCards(store, CONV, plan?.live.refs ?? []);
@@ -229,6 +248,25 @@ describe("planLiveTurn / resolveLiveChatLink (sahte sağlayıcı, ağ yok)", () 
       const alt = await loadLiveChatCards(store, CONV, plan?.live.alt ?? []);
       expect(alt.state === "ok" && alt.cards.every((c) => c.fit === "alternative")).toBe(true);
       expect(alt.state === "ok" && alt.cards.every((c) => c.note !== null)).toBe(true);
+    });
+
+    it("yenilenmiş ürünler kartta AÇIKÇA etiketlenir: Myrefurbished (mağaza adı) ve 'Yenilenmiş' (başlık); yeni ürün etiketsiz", async () => {
+      const plan = await planLiveTurn(
+        db,
+        turn("iPhone 15'i internette de ara", null as never),
+        iphoneDeps(),
+      );
+      const main = await loadLiveChatCards(store, CONV, plan?.live.refs ?? []);
+      const alt = await loadLiveChatCards(store, CONV, plan?.live.alt ?? []);
+      expect(main.state === "ok" && main.cards.map((c) => [c.priceSeller, c.condition])).toEqual([
+        ["n11", null],
+        ["Myrefurbished", "refurbished"],
+      ]);
+      const refurb = alt.state === "ok" ? alt.cards.find((c) => /Yenilenmiş/.test(c.title)) : null;
+      expect(refurb?.condition).toBe("refurbished");
+      const pro =
+        alt.state === "ok" ? alt.cards.find((c) => c.title === "Apple iPhone 15 Pro") : null;
+      expect(pro?.condition).toBeNull();
     });
 
     it('"alternatif modelleri göster": sağlayıcıya GİTMEZ; alternatifler ayrı görünümde, ana görünüm bozulmaz', async () => {
@@ -476,7 +514,7 @@ describe("planLiveTurn / resolveLiveChatLink (sahte sağlayıcı, ağ yok)", () 
     const off = await planLiveTurn(
       db,
       turn("internette ara"),
-      deps({}, { CHAT_LIVE_SEARCH: "on" }),
+      deps({}, { CHAT_LIVE_SEARCH: "on", CHAT_LIVE_USERS: "*" }),
     );
     expect(off?.live.status).toBe("disabled");
     expect(off?.content).toMatch(/kullanılamıyor/);
@@ -564,6 +602,65 @@ describe("planLiveTurn / resolveLiveChatLink (sahte sağlayıcı, ağ yok)", () 
       );
       expect(second.status).toBe("ok");
       expect(fetched.filter((k) => k === "immersive")).toHaveLength(1);
+    });
+
+    it("kart ile yönlendirilen teklif AYNI: fiyatı veren mağaza kartta ilk sırada ve çözümlenen mağazadır", async () => {
+      const { card } = await seeded();
+      const env = { ...ENV, CHAT_LIVE_OUTBOUND: "on" };
+      const link = await resolveLiveChatLink(
+        db,
+        { userId: 7, conversationId: CONV, ref: card?.ref ?? "" },
+        deps({}, env),
+      );
+      expect(link.status).toBe("ok");
+      expect(card?.priceSeller).toBe(link.seller);
+      expect(card?.sellers[0]).toBe(card?.priceSeller);
+      expect(card?.priceKurus).toBe(link.currentPriceKurus);
+    });
+
+    it("tekrar tıklama / sayfa yenileme: önbellekten YENİ jeton, sağlayıcıya gidilmez, ek api_usage yok", async () => {
+      const { card } = await seeded();
+      const env = { ...ENV, CHAT_LIVE_OUTBOUND: "on" };
+      const input = { userId: 7, conversationId: CONV, ref: card?.ref ?? "" };
+      const first = await resolveLiveChatLink(db, input, deps({}, env));
+      const usageAfterFirst = inserted.length;
+      const fetchedAfterFirst = fetched.length;
+      const again = await resolveLiveChatLink(db, input, deps({}, env));
+      const third = await resolveLiveChatLink(db, input, deps({}, env));
+      expect(first.status).toBe("ok");
+      expect(again.status).toBe("ok");
+      expect(third.status).toBe("ok");
+      // her çağrı kendi tek kullanımlık jetonunu üretir (tüketilmiş jetonun yerine geçer)
+      expect(new Set([first.goPath, again.goPath, third.goPath]).size).toBe(3);
+      expect(again.seller).toBe(first.seller);
+      expect(again.currentPriceKurus).toBe(first.currentPriceKurus);
+      // kredi harcanmaz: ne ağ ne `api_usage`
+      expect(fetched).toHaveLength(fetchedAfterFirst);
+      expect(inserted).toHaveLength(usageAfterFirst);
+      expect(fetched.filter((k) => k === "immersive")).toHaveLength(1);
+    });
+
+    it("kullanıcı izin listesi: listede olmayan hesap sağlayıcıya GİDEMEZ; listedeki gider", async () => {
+      const { card } = await seeded();
+      const input = { userId: 7, conversationId: CONV, ref: card?.ref ?? "" };
+      const before = fetched.length;
+      for (const users of [undefined, "", "1,2,3", "70"]) {
+        const env = {
+          ...ENV,
+          CHAT_LIVE_OUTBOUND: "on",
+          ...(users === undefined ? { CHAT_LIVE_USERS: "" } : { CHAT_LIVE_USERS: users }),
+        };
+        const out = await resolveLiveChatLink(db, input, deps({}, env));
+        expect(out.status, `liste=${String(users)}`).toBe("disabled");
+        expect(out.goPath).toBeNull();
+      }
+      expect(fetched).toHaveLength(before);
+      const ok = await resolveLiveChatLink(
+        db,
+        input,
+        deps({}, { ...ENV, CHAT_LIVE_OUTBOUND: "on", CHAT_LIVE_USERS: "3, 7 ,9" }),
+      );
+      expect(ok.status).toBe("ok");
     });
 
     it("başka sohbetin referansı ya da biçimsiz referans çözülmez", async () => {

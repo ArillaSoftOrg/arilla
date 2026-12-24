@@ -1,5 +1,5 @@
 /**
- * Katalog yeterliliği ve başlık uygunluğu eşiklerinin BENCHMARK VERİSİNDEN doğrulanması (docs/decisions/0321,
+ * Katalog yeterliliği ve başlık uygunluğu eşiklerinin BENCHMARK VERİSİNDEN doğrulanması (docs/decisions/0322,
  * Faz C-1). Veri: dondurulmuş kapı baseline'ı (`gate-baseline.json`: gerçek `searchByIntent` çıktısı + hakem
  * etiketi, 51 sorgu, 306 ürünlük katalog) ve etiketli katalog (`labeled-catalog.json`: ürün başına tür/kind,
  * `ai_preliminary` = insan onaylı DEĞİL). DB, ağ ve model YOK: dosyalar okunur.

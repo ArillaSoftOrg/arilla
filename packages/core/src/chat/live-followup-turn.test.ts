@@ -13,7 +13,7 @@ import { memoryLiveStore } from "./live-test-store.ts";
 
 const CONV = "11111111-1111-4111-8111-111111111111";
 const T0 = Date.parse("2026-12-19T10:00:00Z");
-const ENV = { CHAT_LIVE_SEARCH: "on" };
+const ENV = { CHAT_LIVE_SEARCH: "on", CHAT_LIVE_USERS: "*" };
 const ref = (n: number) => `lr_${String(n).padStart(20, "0")}`;
 const card = (n: number, title: string, priceKurus: number | null): LiveChatCard => ({
   ref: ref(n),
@@ -267,6 +267,7 @@ describe("canlı danışman (sahte model)", () => {
 
 const AI_ENV = {
   CHAT_LIVE_SEARCH: "on",
+  CHAT_LIVE_USERS: "*",
   CHAT_LIVE_ADVISOR: "on",
   CHAT_ADVISOR: "on",
   CHAT_ADVISOR_USERS: "7",
@@ -482,7 +483,7 @@ describe("tam danışman akışı (sahte model)", () => {
 
   it("bayrak kapalı, günlük tavan, saatlik tavan ve model hatası: çağrı yok / modelsiz özet", async () => {
     const off = advisorRig(goodOutput);
-    await planWith("hangisini almalıyım?", off, { CHAT_LIVE_SEARCH: "on" });
+    await planWith("hangisini almalıyım?", off, { CHAT_LIVE_SEARCH: "on", CHAT_LIVE_USERS: "*" });
     expect(off.calls.n).toBe(0);
 
     const cap = advisorRig(goodOutput, { allowed: false });

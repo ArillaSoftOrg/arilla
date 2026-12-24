@@ -1,5 +1,5 @@
 /**
- * Harici ürün ve mağaza teklifi eşleşmesi (docs/decisions/0321). Saf: ağ/DB/ortam/model yok.
+ * Harici ürün ve mağaza teklifi eşleşmesi (docs/decisions/0322). Saf: ağ/DB/ortam/model yok.
  *
  * Girdi: kullanıcının tıkladığı LİSTE TEKLİFİ (`LiveListedOffer`: ürünün bir satırı) + tıklama anında çözümlenen
  * satıcı teklifleri (`LiveOfferSet`).

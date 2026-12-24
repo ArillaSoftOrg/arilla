@@ -660,7 +660,7 @@ export type AiPricing =
   | "embedding_env"
   /** `llm/pricing.ts` `GROUNDING_PRICE_RULES` (sorgu basina) + kur (karar 0102). */
   | "grounding_rule"
-  /** Harici saglayici kredisi (SerpApi, karar 0321): ucretsiz planda artimli maliyet yok, "fiyatlanmamis" = 0. */
+  /** Harici saglayici kredisi (SerpApi, karar 0322): ucretsiz planda artimli maliyet yok, "fiyatlanmamis" = 0. */
   | "provider_credit";
 
 export interface AiOperationCoverage {
@@ -719,7 +719,7 @@ export const AI_OPERATIONS: Readonly<Record<string, AiOperationCoverage>> = {
     writer: "core",
     pricing: "grounding_rule",
   },
-  // Karar 0321 (Faz B): SerpApi canlı alışveriş. Arama (liste) ve ürün detayı (mağaza bağlantısı çözümleme) AYRI
+  // Karar 0322 (Faz B): SerpApi canlı alışveriş. Arama (liste) ve ürün detayı (mağaza bağlantısı çözümleme) AYRI
   // kredi; model çağrısı değildir. Ücretsiz planda maliyet 0 ("fiyatlanmamış"), ücretli plan için kural eklenir.
   live_shopping_search: {
     label: "Canlı alışveriş araması, liste (SerpApi)",

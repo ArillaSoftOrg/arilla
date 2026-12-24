@@ -1,5 +1,5 @@
 /**
- * Sohbette canlı internet araştırması (karar 0321, Faz C-2) — gerçek Postgres + Redis (YEREL, izole), SAHTE sağlayıcı
+ * Sohbette canlı internet araştırması (karar 0322, Faz C-2) — gerçek Postgres + Redis (YEREL, izole), SAHTE sağlayıcı
  * ve SAHTE model. Gerçek SerpApi'ye ve Gemini'ye istek ATILMAZ; fixture ile çalışır.
  */
 import { randomUUID } from "node:crypto";
@@ -109,6 +109,7 @@ const ENV = {
   LIVE_SHOPPING_ENABLED: "true",
   SERPAPI_API_KEY: KEY,
   CHAT_LIVE_SEARCH: "on",
+  CHAT_LIVE_USERS: "*",
   CHAT_LIVE_OUTBOUND: "on",
 };
 
@@ -217,6 +218,7 @@ beforeEach(() => {
   liveRedis = fakeLiveRedis();
   vi.stubEnv("CHAT_DISCOVERY_ENABLED", "true");
   vi.stubEnv("CHAT_LIVE_SEARCH", "on");
+  vi.stubEnv("CHAT_LIVE_USERS", "*");
   vi.spyOn(console, "warn").mockImplementation(() => undefined);
 });
 afterEach(() => {

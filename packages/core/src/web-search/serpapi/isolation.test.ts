@@ -1,5 +1,5 @@
 /**
- * Yalıtım denetimi (karar 0321).
+ * Yalıtım denetimi (karar 0322).
  *
  * 1) KALICI: harici SAĞLAYICI kodu (istemci, normalize, eşleşme, tipler) DB, Redis, kota, model, ortam
  *    değişkeni ya da `api_usage` bilmez. Sonuçların kalıcı kataloğa/veritabanına yazılmasının yolu yoktur.

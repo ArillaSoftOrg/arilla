@@ -4330,7 +4330,7 @@ CREATE INDEX source_product_description_version_idx
     ON source_product_description (source, normalizer_version);
 
 -- ---------------------------------------------------------------------------
--- 0157 (karar 0322): HARICI (KATALOG DISI) CANLI ALISVERIS CIKIS KAYDI
+-- 0157 (karar 0323): HARICI (KATALOG DISI) CANLI ALISVERIS CIKIS KAYDI
 -- ---------------------------------------------------------------------------
 -- Tam metin: migrations/0149_external_click.sql. `click` ve `offer` degismez; sahte offer_id uretilmez.
 -- Saklanmaz: tam URL, baslik, arama metni, saglayici belirteci, API anahtari, ham urun verisi.

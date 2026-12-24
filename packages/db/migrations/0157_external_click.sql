@@ -1,5 +1,5 @@
 -- kind: schema
--- 0157 — Harici (katalog disi) canli alisveris teklifleri icin cikis kaydi (karar 0322; CLAUDE.md kural 8)
+-- 0157 — Harici (katalog disi) canli alisveris teklifleri icin cikis kaydi (karar 0323; CLAUDE.md kural 8)
 --
 -- YALNIZCA EKLEME. Yeni tablo; `click`, `offer`, `product`, `price_point` DEGISMEZ. Harici teklifin `offer` satiri
 -- yoktur ve SAHTE `offer_id`/`offer` URETILMEZ: bu yuzden `click` degil bu tablo kullanilir.

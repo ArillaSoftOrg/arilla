@@ -1,10 +1,10 @@
 /**
- * Harici (canlı internet) sonuçlar için sohbet içi takip turu (karar 0321/0323): "ilk ikisini karşılaştır",
+ * Harici (canlı internet) sonuçlar için sohbet içi takip turu (karar 0322/0324): "ilk ikisini karşılaştır",
  * "hangisini almalıyım", "siyah olanları göster", "3000 TL altında olsun". Model ÇAĞRILMAZ ve sağlayıcıya (SerpApi)
  * HİÇ gidilmez: yalnız oturum deposundaki kartlar okunur. Veri yetersizse otomatik canlı arama BAŞLATILMAZ; kullanıcıya
  * yeniden aramayı kendisinin isteyebileceği söylenir.
  *
- * Saklama (karar 0322): sohbet mesajına (`chat_message.content/payload`) ürün başlığı, fiyat ya da mağaza YAZILMAZ; içerik
+ * Saklama (karar 0323): sohbet mesajına (`chat_message.content/payload`) ürün başlığı, fiyat ya da mağaza YAZILMAZ; içerik
  * (karşılaştırma satırları, fiyat özeti) oturum deposunda `chatlive:<sohbet>:e:<kimlik>` kaydındadır ve görünümün KALAN ömrüyle
  * yazılır (30 dk mutlak sınırı uzatmaz). Süre dolunca eski sonuçlar güncelmiş gibi kullanılmaz: dürüstçe "süresi doldu" denir.
  */
@@ -20,7 +20,7 @@ import type {
 } from "./live-chat.ts";
 import {
   type AdvisorInput,
-  isChatLiveEnabled,
+  isChatLiveEnabledFor,
   type LiveSessionStore,
   liveEvidenceOf,
   loadLiveChatCards,
@@ -257,7 +257,7 @@ export async function planLiveFollowUp(
   deps: LiveFollowDeps = {},
 ): Promise<LiveTurnPlan | null> {
   const env = deps.env ?? process.env;
-  if (!isChatLiveEnabled(env)) return null;
+  if (!isChatLiveEnabledFor(input.userId, env)) return null;
   const last = input.messages.at(-1);
   if (last?.role !== "user") return null;
   const follow = classifyLiveFollowUp(last.content);

@@ -1,5 +1,5 @@
 /**
- * Harici ürün varyant denetimi (docs/decisions/0321, Faz C-1 eki): model numarası, ürün hattı, kapasite, hacim,
+ * Harici ürün varyant denetimi (docs/decisions/0322, Faz C-1 eki): model numarası, ürün hattı, kapasite, hacim,
  * renk ve çok renkli başlık. Saf: DB, ağ, model ve ortam değişkeni yok; sağlayıcıdan bağımsızdır (yalnız başlık ve
  * isteğe bağlı mağaza adresi okur), bu yüzden SerpApi ve ileride eklenecek başka bir sağlayıcı aynı kuralı kullanır.
  *

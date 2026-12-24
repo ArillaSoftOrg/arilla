@@ -1,5 +1,5 @@
 /**
- * SerpApi plan kapısı (docs/decisions/0321, Faz B): yalnız ÜCRETSİZ plan ve kalan kota varken çağrı.
+ * SerpApi plan kapısı (docs/decisions/0322, Faz B): yalnız ÜCRETSİZ plan ve kalan kota varken çağrı.
  *
  * Ücretli plana otomatik geçiş yoktur ve bu kod plan değiştirmez/yükseltmez. SerpApi hesabı "Free Plan" dışında
  * bir şeye döndüyse (ya da plan doğrulanamıyorsa) yeni çağrı YAPILMAZ (fail-closed). Hesap ucu ücretsizdir ve

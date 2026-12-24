@@ -1,5 +1,5 @@
 /**
- * Harici (canlı) ürün sağlayıcı sözleşmesi ve tipleri (docs/decisions/0321, Faz A).
+ * Harici (canlı) ürün sağlayıcı sözleşmesi ve tipleri (docs/decisions/0322, Faz A).
  *
  * Bu dosya saf tiplerdir: DB, Redis, ortam değişkeni ve ağ YOKTUR. Sonuçlar KATALOG VERİSİ DEĞİLDİR
  * (CLAUDE.md kural 3, karar 0102): hiçbir tip kalıcı kayda dönüştürülmek için tasarlanmadı.
@@ -15,7 +15,7 @@ import { createHash } from "node:crypto";
 export const LIVE_PROVIDER_SERPAPI = "serpapi_google_shopping" as const;
 /**
  * Sağlayıcı kimliği. İkinci değer YALNIZ tiptir: SearchApi.io adaptörü, bayrağı ve istemcisi YOKTUR ve etkin
- * değildir (karar 0321: SerpApi seçildi, SearchApi.io ileride kullanılabilecek alternatif). Tip burada
+ * değildir (karar 0322: SerpApi seçildi, SearchApi.io ileride kullanılabilecek alternatif). Tip burada
  * olduğu için ileride eklenecek adaptör bu sözleşmeyi, orkestrasyonu ve eşleştiriciyi değiştirmeden uygular.
  */
 export type LiveProviderId = typeof LIVE_PROVIDER_SERPAPI | "searchapi_google_shopping";
@@ -231,7 +231,7 @@ export interface LiveRequestOptions {
 export interface ExternalProviderCapabilities {
   /** Fiyatın güven sınıfı: `listed` = sağlayıcı listesi; `verified` = sayfada doğrulanmış. */
   priceTrust: "listed" | "verified";
-  /** Görsel kaynağı; gösterim ayrı izin bayraklarına bağlıdır (karar 0321). */
+  /** Görsel kaynağı; gösterim ayrı izin bayraklarına bağlıdır (karar 0322). */
   images: "provider_thumbnail" | "none";
   /** Mağaza bağlantısı liste anında değil, ayrı çözümleme çağrısıyla gelir. */
   resolve: "on_demand" | "in_list";

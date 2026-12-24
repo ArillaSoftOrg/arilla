@@ -6,7 +6,7 @@
  *   adreslerini coz -> dogrula -> birlestir -> Search Suggestions kontrolu
  *
  * Koruma sirasi (kilit, butce, kisi limiti, kesinlestirme, kilit birakma) saglayicidan bagimsizdir ve
- * `guard.ts` icindedir (karar 0321 Faz B); bu dosya yalnizca Gemini'ye ozgu adimlari verir.
+ * `guard.ts` icindedir (karar 0322 Faz B); bu dosya yalnizca Gemini'ye ozgu adimlari verir.
  *
  * Google "Grounding with Google Search" kosullari geregi sonuclar ONBELLEKLENMEZ,
  * saklanmaz ve yalnizca istegi yapan kullaniciya, Search Suggestions ile birlikte

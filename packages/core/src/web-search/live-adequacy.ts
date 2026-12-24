@@ -1,5 +1,5 @@
 /**
- * Katalog yeterliliği (docs/decisions/0321, Faz C-1): katalog sonucu kullanıcının isteğini KARŞILIYOR mu?
+ * Katalog yeterliliği (docs/decisions/0322, Faz C-1): katalog sonucu kullanıcının isteğini KARŞILIYOR mu?
  * Saf: DB, ağ, model, ortam değişkeni, saat yok. Ham sonuç sayısı TEK kriter DEĞİLDİR.
  *
  * Girdi, mevcut aramanın çıktısıdır (`IntentSearchResult`: `outcome` + `droppedForPrice` + `relaxed`); yeni

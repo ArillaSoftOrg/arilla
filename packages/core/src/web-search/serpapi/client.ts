@@ -1,5 +1,5 @@
 /**
- * SerpApi HTTP istemcisi (docs/decisions/0321, Faz A). Yalnızca VERİ çeker.
+ * SerpApi HTTP istemcisi (docs/decisions/0322, Faz A). Yalnızca VERİ çeker.
  *
  * Bilinçli olarak YOKTUR: bayrak/ortam okuma, Redis, DB, çağrı sayacı, `api_usage`, bütçe, kişi limiti.
  * Bunlar orkestratörün (Faz B) işidir; bu istemci enjekte `fetch` ve açık `apiKey` ile çalışır, testler
@@ -23,7 +23,7 @@ export const SERPAPI_TR_PARAMS = {
 } as const;
 
 /**
- * İşlem başına süre sınırları (karar 0321 eki, gerçek E2E 2026-12-22). SerpApi'nin kendi süresi 0,5-3 sn; ama
+ * İşlem başına süre sınırları (karar 0322 eki, gerçek E2E 2026-12-22). SerpApi'nin kendi süresi 0,5-3 sn; ama
  * Windows geliştirme ortamında Node'un SOĞUK `fetch`'i (süreçteki ilk TLS bağlantısı) 1-8 sn sürdü ve 8 sn'lik tek sınır
  * iki gerçek çağrıyı (arama ve ürün çözümleme) kesti. Zaman aşımında istek yeniden DENENMEZ: kredi zaten sayılır.
  * Üst sınır, tek-uçuş kilidinin ömründen (`LIVE_FLIGHT_TTL_MS`) küçük kalmalıdır (testle kilitli).

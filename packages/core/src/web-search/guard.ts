@@ -1,5 +1,5 @@
 /**
- * Harici ürün arama sağlayıcıları için ORTAK koruma akışı (docs/decisions/0102; 0321 Faz B).
+ * Harici ürün arama sağlayıcıları için ORTAK koruma akışı (docs/decisions/0102; 0322 Faz B).
  *
  *   tek-uçuş kilidi -> bütçe ayırma -> kişi limiti -> sağlayıcı çağrısı -> kesinleştirme
  *   -> (kullanım kaydı) -> kilidi bırak

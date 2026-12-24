@@ -199,7 +199,7 @@ describe("assessTitleFit: sorgunun hedeflediği ürün türüne göre bağlamsal
   });
 });
 
-describe("düzeltme B ve C (karar 0321)", () => {
+describe("düzeltme B ve C (karar 0322)", () => {
   it("B: kutu içeriği (hediyeli aparat) ürünü parça yapmaz; gerçek aksesuar yine ayrılır", () => {
     expect(assessTitleFit("televizyon", 'Onvo 32" LED Tv Askı Aparatı Hediyeli').certainty).toBe(
       "main",

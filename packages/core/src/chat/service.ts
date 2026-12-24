@@ -149,7 +149,7 @@ import { type LiveAdvisorDeps, runLiveAdvisor } from "./live-advisor.ts";
 import {
   type ChatLivePayload,
   defaultLiveSessionStore,
-  isChatLiveEnabled,
+  isChatLiveEnabledFor,
   type LiveTurnDeps,
   parseChatLivePayload,
   planLiveTurn,
@@ -243,7 +243,7 @@ export type ChatMessageView =
       question?: ClarifyQuestion;
       /** Karar 0090: link mesajinin yuku (`payload.link`); yalnizca link `notice`larinda. */
       link?: ChatLinkPayload;
-      /** Karar 0321 (Faz C-2): canli internet arastirmasi yuku (`payload.live`); yalnizca referans ve durum. */
+      /** Karar 0322 (Faz C-2): canli internet arastirmasi yuku (`payload.live`); yalnizca referans ve durum. */
       live?: ChatLivePayload;
       /** Karar 0211: sonuc cevabi (`notice`) hangi sekmenin siralamasindaki urunlere gore yazildi. */
       answerTab?: ChatViewTab;
@@ -1372,7 +1372,7 @@ export interface ProcessTurnInput {
   turnQuota?: QuotaConsumer;
   /** Testler icin; varsayilan ortam anahtarlariyla arastirma modelleri (karar 0275). */
   researchRuntime?: ResearchRuntime | null;
-  /** Testler icin (karar 0321): sahte saglayici, oturum deposu ve bayrak ortami. Uretimde verilmez. */
+  /** Testler icin (karar 0322): sahte saglayici, oturum deposu ve bayrak ortami. Uretimde verilmez. */
   liveDeps?: LiveTurnDeps & { advisor?: Partial<LiveAdvisorDeps> };
 }
 
@@ -1775,9 +1775,9 @@ async function runPendingTurn(
       }
     }
 
-    // Karar 0321 (Faz C-2): kullanici ACIKCA internette urun aramasi istediyse (bayrak: CHAT_LIVE_SEARCH, varsayilan
+    // Karar 0322 (Faz C-2): kullanici ACIKCA internette urun aramasi istediyse (bayrak: CHAT_LIVE_SEARCH, varsayilan
     // kapali) model cagrilmadan cevaplanir; katalog yetersizliginden otomatik tetikleme YOKTUR.
-    if (isChatLiveEnabled(input.liveDeps?.env)) {
+    if (isChatLiveEnabledFor(input.userId, input.liveDeps?.env)) {
       const lastMessage = view.messages.at(-1);
       if (lastMessage?.role === "user") {
         const liveMessages = view.messages.map((message) => ({
@@ -1788,7 +1788,7 @@ async function runPendingTurn(
               ? (message.live ?? null)
               : null,
         }));
-        // Karar 0323: once harici sonuclarin TAKIBI ("ilk ikisini karsilastir", "siyah olanlari goster"); model ve
+        // Karar 0324: once harici sonuclarin TAKIBI ("ilk ikisini karsilastir", "siyah olanlari goster"); model ve
         // saglayici YOK. Takip degilse null ve asagidaki yeni internet aramasina/normal akisa dusulur.
         const followPlan = await timer.time("live_turn", () =>
           planLiveFollowUp(
@@ -1796,7 +1796,7 @@ async function runPendingTurn(
             {
               store: defaultLiveSessionStore(),
               ...input.liveDeps,
-              // Karar 0323: "hangisini almalıyım" gibi isteklerde mevcut danışman (tur başına en çok 1 çağrı; kapalıysa modelsiz).
+              // Karar 0324: "hangisini almalıyım" gibi isteklerde mevcut danışman (tur başına en çok 1 çağrı; kapalıysa modelsiz).
               runAdvisor: (entryId) =>
                 runLiveAdvisor(
                   db,
@@ -2228,7 +2228,7 @@ async function runPendingTurn(
       });
     }
 
-    /** Canli arastirma turu (karar 0321): model yok; `api_usage` saglayici katmaninda yazilir. */
+    /** Canli arastirma turu (karar 0322): model yok; `api_usage` saglayici katmaninda yazilir. */
     function persistLiveTurn(
       plan: NonNullable<Awaited<ReturnType<typeof planLiveTurn>>>,
       answeredSeq: number,
@@ -2630,7 +2630,7 @@ export async function purgeExpiredConversations(
        )
        RETURNING id
     `);
-    // Karar 0322: silinen sohbetlerin canli arama gecici kayitlari (normalde TTL ile cok once gider) de temizlenir.
+    // Karar 0323: silinen sohbetlerin canli arama gecici kayitlari (normalde TTL ile cok once gider) de temizlenir.
     await purgeLiveSessions((result.rows as { id: string }[]).map((row) => row.id));
     const count = result.rowCount ?? 0;
     deleted += count;

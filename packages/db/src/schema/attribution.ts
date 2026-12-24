@@ -31,7 +31,7 @@ export const click = pgTable("click", {
 });
 
 /**
- * Karar 0322: harici (katalog dışı) canlı alışveriş teklifleri için çıkış kaydı. `click` ve `offer` DEĞİŞMEZ; sahte
+ * Karar 0323: harici (katalog dışı) canlı alışveriş teklifleri için çıkış kaydı. `click` ve `offer` DEĞİŞMEZ; sahte
  * `offer_id` yoktur. Tam URL, başlık, arama metni, sağlayıcı belirteci ve ham ürün verisi SAKLANMAZ.
  */
 export const externalClick = pgTable("external_click", {

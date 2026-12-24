@@ -1,5 +1,5 @@
 /**
- * SerpApi ham yanıtı -> tipli harici ürün/teklif (docs/decisions/0321, Faz A). Saf: ağ/DB/ortam yok.
+ * SerpApi ham yanıtı -> tipli harici ürün/teklif (docs/decisions/0322, Faz A). Saf: ağ/DB/ortam yok.
  *
  * İlke: eksik ya da tutarsız alan DOLDURULMAZ, tahmin edilmez. Geçersiz alan `null`/`invalid` olur;
  * yalnızca kimliği (başlık, ürün kimliği) olmayan satır düşürülür. Yalnızca `shopping_results` okunur:

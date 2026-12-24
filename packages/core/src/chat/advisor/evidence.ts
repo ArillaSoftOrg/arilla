@@ -44,7 +44,7 @@ export interface EvidenceSpec {
 export interface ProductEvidence {
   id: string;
   /**
-   * Katalog ürün kimliği. Harici (canlı internet) ürünlerde `null`: sahte kimlik ÜRETİLMEZ (karar 0321/0322); harici
+   * Katalog ürün kimliği. Harici (canlı internet) ürünlerde `null`: sahte kimlik ÜRETİLMEZ (karar 0322/0323); harici
    * ürün `liveRef` (`lr_…`) ile adreslenir.
    */
   productId: number | null;
@@ -321,7 +321,7 @@ export function evidenceText(item: ProductEvidence, ref: string): string | null 
 export function evidenceForModel(context: EvidenceContext): Array<Record<string, unknown>> {
   return context.items.map((item) => ({
     id: item.id,
-    // Yalnız harici değerlendirmede (karar 0323): kaynak ayrımı. Katalog akışında `source` yoktur, çıktı değişmez.
+    // Yalnız harici değerlendirmede (karar 0324): kaynak ayrımı. Katalog akışında `source` yoktur, çıktı değişmez.
     ...(item.source ? { source: item.source } : {}),
     title: item.title,
     brand: item.brand,

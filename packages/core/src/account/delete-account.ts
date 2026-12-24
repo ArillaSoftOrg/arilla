@@ -76,7 +76,7 @@ export class StaffAccountDeletionError extends Error {
 }
 
 export async function deleteAccount(db: Database, userId: number): Promise<void> {
-  // Karar 0322: sohbet kayitlari FK ile silinir; canli arama gecici kayitlari (Redis) ayrica temizlenir.
+  // Karar 0323: sohbet kayitlari FK ile silinir; canli arama gecici kayitlari (Redis) ayrica temizlenir.
   const conversationIds = (
     await db
       .select({ id: conversation.id })

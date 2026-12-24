@@ -1,4 +1,4 @@
-# Canlı alışveriş: üretime geçiş öncesi kontrol listesi (0321-0323)
+# Canlı alışveriş: üretime geçiş öncesi kontrol listesi (0322-0324)
 
 Hiçbiri otomatik geçmez; her madde yazılı onay ister.
 
@@ -8,8 +8,8 @@ Hiçbiri otomatik geçmez; her madde yazılı onay ister.
 - [ ] `docs/kvkk.md` ve gizlilik metni: `external_click`, ≤ 30 dk geçici veri, saklama süresi kararı.
 
 ## Migration ve numara çakışması
-- [ ] `ls packages/db/migrations` ve `git ls-tree origin/main` ile 0157 başka dalda alınmamış (2026-12-19 itibarıyla `origin/main` son = 0148, hiçbir uzak dalda 0157+ yok).
-- [ ] `docs/decisions` numaraları: 0316 `claude/ambiguous-types` dalında kullanılıyor; 0322 ve 0323 bu çalışmada alındı, birleştirmeden önce yeniden doğrula.
+- [ ] `ls packages/db/migrations` ve `git ls-tree origin/main` ile 0157 başka dalda alınmamış (2026-12-24 itibarıyla `origin/main` son = 0156, hiçbir uzak dalda 0157+ yok; ADR: `origin/main` son = 0321, bu çalışma 0322-0324).
+- [ ] `docs/decisions` numaraları: `origin/main` son ADR = 0321 (erken erişim kaldırma), bu çalışma 0322-0324 aldı; migration 0157 (`origin/main` son = 0156). Birleştirmeden önce yeniden doğrula.
 - [ ] `pnpm db:lint-migrations`, geçici instance'ta migration (karar 0148 staging doğrulaması).
 
 ## Regresyon kontrolleri
@@ -20,3 +20,16 @@ Hiçbiri otomatik geçmez; her madde yazılı onay ister.
 ## Bayraklar (hepsi kapalı başlar)
 `CHAT_LIVE_SEARCH`, `CHAT_LIVE_OUTBOUND`, `CHAT_LIVE_ADVISOR`, `LIVE_SHOPPING_ENABLED`, `LIVE_SHOPPING_LEGAL_APPROVED`, `SERPAPI_API_KEY`.
 - [ ] Gerçek sohbet E2E (CLAUDE.md "AI sohbet kabul testi") ve gerçek sağlayıcı E2E, onaylı kotayla.
+
+## Ekip pilotu: etkinleştirme planı (2026-12-24)
+Hiçbir adım otomatik değildir; her adım yazılı onay ister. Dağıtımdan sonra özellik KAPALIDIR (bayraklar boş).
+1. PR birleşip dağıtıldıktan sonra migration 0157 (`external_click`) uygulandığını doğrula; bayrakların boş olduğunu doğrula.
+2. Hukuki onay (ticari kullanım) ve KVKK metin güncellemesi tamam olmadan 3. adıma geçilmez.
+3. VPS ortamı (yalnız sunucu): `SERPAPI_API_KEY` (sır), `LIVE_SHOPPING_ENABLED=true`, `LIVE_SHOPPING_LEGAL_APPROVED=true`, `CHAT_LIVE_SEARCH=on`,
+   `CHAT_LIVE_USERS=<ekip app_user.id listesi>` (`*` YOK), `CHAT_LIVE_OUTBOUND=on`, düşük kredi tavanları (örn. günlük 10, saatlik 10),
+   `LLM_COST_TRY_PER_USD=<tarihli kur>`. `CHAT_LIVE_ADVISOR` kapalı kalır.
+4. SerpApi panelinde ödeme yöntemi tanımlı olmadığını teyit et; hesap ucundan bakiyeyi oku.
+5. Ekip hesaplarıyla gerçek sohbet kabul testi (CLAUDE.md "AI sohbet kabul testi"): arama, alternatifler, bağlantı çözümleme, `/git/x`,
+   `external_click`, tekrar tıklama (kredi harcamaz), yenilenmiş etiketi.
+6. İzleme: `api_usage` (`live_shopping_search/_resolve`), Redis sayaçları, SerpApi hesap bakiyesi. Geri alma: `CHAT_LIVE_SEARCH` boşalt (anında kapanır).
+7. `CHAT_LIVE_USERS=*` yalnız pilot değerlendirmesi ve ayrı onay sonrası.

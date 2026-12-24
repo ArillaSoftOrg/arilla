@@ -1,5 +1,5 @@
 /**
- * SerpApi kredi bütçesi (docs/decisions/0321, Faz B): TEK atomik Redis betiğinde çok pencereli ayırma.
+ * SerpApi kredi bütçesi (docs/decisions/0322, Faz B): TEK atomik Redis betiğinde çok pencereli ayırma.
  *
  * Her çağrı 1 kredidir ve 8 sayaca birden yazılır; HEPSİ tavan altındaysa ayrılır, biri doluysa HİÇBİR ŞEY
  * yazılmaz (eş zamanlı çağrılarda tavan aşılamaz):

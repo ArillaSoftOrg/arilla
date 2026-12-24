@@ -3,7 +3,7 @@ import styles from "./chat-live.module.css";
 import { CHAT_LIVE_FOLLOW_COPY as C, formatLiveKurus } from "./chat-live-model.ts";
 
 /**
- * Harici ürünlerin takip blokları (karar 0323): karşılaştırma tablosu ve fiyat özeti. İçerik oturum deposundadır
+ * Harici ürünlerin takip blokları (karar 0324): karşılaştırma tablosu ve fiyat özeti. İçerik oturum deposundadır
  * (veritabanında değil); süre dolduysa dürüstçe söylenir. Teknik özellik, stok ya da varyant uydurulmaz: olmayan bilgi
  * "bilinmiyor" yazılır. Model çağrısı yoktur.
  */

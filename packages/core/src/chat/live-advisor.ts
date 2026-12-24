@@ -1,5 +1,5 @@
 /**
- * Harici (canlı internet) ürünlerin MEVCUT danışman sistemiyle değerlendirilmesi (karar 0323; CLAUDE.md kural 1 istisnası).
+ * Harici (canlı internet) ürünlerin MEVCUT danışman sistemiyle değerlendirilmesi (karar 0324; CLAUDE.md kural 1 istisnası).
  * Ayrı bir yapay zekâ sistemi YOKTUR: kanıt -> `ProductEvidence` -> mevcut `chooseStrategy`, `advisorRequestBody`,
  * `advisorSchema`/`advisorClaimsSchema`, `validateAdvisor` (kanıt-iddia doğrulayıcı), `usageRows` (api_usage) ve günlük/kullanıcı
  * başına tavanlar.
@@ -9,7 +9,7 @@
  * adları GÜVENİLMEYEN veridir: temizlenir, talimat benzeri kısım kesilir ve istem bunu açıkça söyler. Model ürün/fiyat/kimlik üretmez.
  *
  * Katalog ve harici ürünler birlikte değerlendirilebilir; kimlik uzayları ayrıdır (katalog gerçek `productId`, harici `productId: null`
- * + `liveRef`). Çıktı veritabanına YAZILMAZ (karar 0322): oturum kaydına görünümün KALAN ömrüyle yazılır.
+ * + `liveRef`). Çıktı veritabanına YAZILMAZ (karar 0323): oturum kaydına görünümün KALAN ömrüyle yazılır.
  * Danışmanlıkta SerpApi çağrılmaz; tur başına en fazla bir model çağrısı (`maxAttempts: 1`).
  */
 import { apiUsage, type Database } from "@arilla/db";

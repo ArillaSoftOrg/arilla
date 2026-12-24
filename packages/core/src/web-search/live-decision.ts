@@ -1,5 +1,5 @@
 /**
- * Canlı (SerpApi) kullanım kararı (docs/decisions/0321, Faz C-1). Saf ve deterministik: model, DB, ağ, ortam,
+ * Canlı (SerpApi) kullanım kararı (docs/decisions/0322, Faz C-1). Saf ve deterministik: model, DB, ağ, ortam,
  * saat yok. Kararı Gemini VERMEZ (karar 0275/0310: yorumlayıcıya araç seçtirilmez); katalog yeterliliği ve
  * orkestratörün verdiği durum bilgisi okunur.
  *

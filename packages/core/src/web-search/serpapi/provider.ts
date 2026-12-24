@@ -1,5 +1,5 @@
 /**
- * SerpApi Google Shopping sağlayıcısı (docs/decisions/0321, Faz A): istemci + normalizasyon.
+ * SerpApi Google Shopping sağlayıcısı (docs/decisions/0322, Faz A): istemci + normalizasyon.
  *
  * Henüz hiçbir yerden çağrılmaz (`index.ts`e eklenmedi); bayrak, sayaç, bütçe ve `api_usage`
  * orkestratörün (Faz B) işidir. Liste anında yalnız ürünler gelir; mağaza bağlantısı ayrı

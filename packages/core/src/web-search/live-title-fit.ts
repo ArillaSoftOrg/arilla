@@ -1,5 +1,5 @@
 /**
- * Başlık uygunluğu (docs/decisions/0321, Faz C-1): bir başlık, sorgunun HEDEFLEDİĞİ ürün türünün kendisi mi?
+ * Başlık uygunluğu (docs/decisions/0322, Faz C-1): bir başlık, sorgunun HEDEFLEDİĞİ ürün türünün kendisi mi?
  * Saf: DB, ağ, model, ortam değişkeni yok. Katalog yeterliliği (`live-adequacy.ts`) ve harici ürün uyumu
  * (`live-fit.ts`) AYNI kararı verir; ikinci bir kural seti yazılmaz.
  *
@@ -12,7 +12,7 @@
  * Ürünleri GENEL OLARAK YASAKLAMAZ: karar sorgunun türüne bağlıdır. "kulaklık kılıfı" arayan için kılıf ana ürün,
  * "kulaklık" arayan için kılıf ana ürün değildir. Kural motoru `on` kipinde çalışır (harici yüzey yenidir; eski
  * `off` kipi Türkçe aksesuarı hiç tanımaz: ölçüldü, `live-calibration.test.ts`). Bu bir ÜRÜN KARARIDIR
- * (ADR 0321): katalogda `SEARCH_RULES_MODE` ne olursa olsun harici ürünlere kural motoru uygulanır.
+ * (ADR 0322): katalogda `SEARCH_RULES_MODE` ne olursa olsun harici ürünlere kural motoru uygulanır.
  */
 import { isPartOrAccessory } from "../chat/accessory.ts";
 import { titleOutcome } from "../search/rules/classify.ts";

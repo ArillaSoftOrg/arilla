@@ -1,4 +1,4 @@
-# 0321 — SerpApi Google Shopping canlı ürün sağlayıcısı (Faz A: adaptör, Faz B: koruma ve kredi sınırları)
+# 0322 — SerpApi Google Shopping canlı ürün sağlayıcısı (Faz A: adaptör, Faz B: koruma ve kredi sınırları)
 
 **Durum:** TASLAK. Kabul edilmedi. **Hiçbir özellik etkin değil**: bayraklar boş gelir, modüller sohbete/arama
 sayfasına bağlı değil ve hiçbir yerden çağrılmıyor. **Ticari kullanım hakları doğrulanmadı** (aşağıda "Hukuki
@@ -395,7 +395,7 @@ davranışı ve katalog akışı değişmedi; bu tur model çağrısı yapmaz (k
 - `LiveProductEvidence` (danışman/karşılaştırma için kanıt sözleşmesi) tanımlı ve testli; TÜKETİCİSİ YOK.
   `LIVE_CHAT_CAPABILITIES`: `compare=false`, `similar=false`, `advisor=false` (arayüz bu eylemleri göstermez). Karşılaştırma
   ve danışman henüz çalışmıyor; çalışıyormuş gibi sunulmaz.
-- Görsel gösterimi yok (karar 0321 madde 9: ayrı izin bayrakları, bu aşamada kapalı).
+- Görsel gösterimi yok (karar 0322 madde 9: ayrı izin bayrakları, bu aşamada kapalı).
 - Analitik olayı eklenmedi (kural 13: `docs/events.md`'de tanımsız olay gönderilmez).
 
 ### KARAR BEKLEYENLER (kuralları kendiliğimizden gevşetmedik; bayraklar bu yüzden kapalı)
@@ -438,11 +438,11 @@ davranışı ve katalog akışı değişmedi; bu tur model çağrısı yapmaz (k
 - Bilinen sınır: ürün adı olabilecek sözcüklerin bir kısmı ("su", "et") bilerek ayıklanmaz; kenar durumlar gerçek sohbet E2E'de
   izlenmelidir. Canlı aramadan sonra gelen takip mesajları (ör. "siyah olsun") katalog yorumlayıcısına gider; canlı aramanın
   kendi niyet durumu (`currentSearchIntent`) güncellenmez.
-- Tıklama kaydı ve oturum saklama için karar önerisi: `0322-harici-tiklama-kaydi-ve-oturum-saklama.md` (ÖNERİ, kabul edilmedi).
+- Tıklama kaydı ve oturum saklama için karar önerisi: `0323-harici-tiklama-kaydi-ve-oturum-saklama.md` (ÖNERİ, kabul edilmedi).
 
 ### Faz C-2c: kayıtlı mağaza çıkışı ve geçici veri yönetimi (2026-12-19)
 
-- Karar 0322'in teknik yaklaşımı uygulandı (ayrıntı 0322 "Uygulama"). `LiveLinkResult.url` kaldırıldı; sonuç yalnız `goPath`
+- Karar 0323'in teknik yaklaşımı uygulandı (ayrıntı 0323 "Uygulama"). `LiveLinkResult.url` kaldırıldı; sonuç yalnız `goPath`
   (`/git/x/...`) taşır, mağaza adresi tarayıcıya hiç gitmez. Çıkış `external_click` yazmadan yönlendirmez.
 - Karar bekleyenler 1-2 (tıklama kaydı, oturum saklama) TEKNİK olarak karara bağlandı; **3. madde (ticari kullanım hakları) ve
   hukuki onay HÂLÂ AÇIK**. Teknik onay hukuki onay değildir; `CHAT_LIVE_OUTBOUND`, `CHAT_LIVE_SEARCH` ve `LIVE_SHOPPING_*` üretimde
@@ -450,7 +450,7 @@ davranışı ve katalog akışı değişmedi; bu tur model çağrısı yapmaz (k
 - Mevcut teknik borçlar (SearchApi.io bağımlılıkları, sayfalama) ve AI karşılaştırma/danışmanlık geliştirmesi aynen sürer.
 
 ### Faz C-3: harici ürünlerde takip, karşılaştırma ve danışman (2026-12-19)
-Ayrıntı: `0323-harici-urunlerde-takip-karsilastirma-danisman.md`. Takip ("ilk ikisini karşılaştır", süzgeç, fiyat özeti) modelsiz ve
+Ayrıntı: `0324-harici-urunlerde-takip-karsilastirma-danisman.md`. Takip ("ilk ikisini karşılaştır", süzgeç, fiyat özeti) modelsiz ve
 sağlayıcısız çalışır; kimlikler ayrı; süre dolunca eski sonuç kullanılmaz. Yapay zekâ değerlendirmesi kodda var ama bayrak kapalı ve
 akışa bağlı değil. Yayın öncesi liste: `docs/prerelease-live-shopping.md`.
 
@@ -461,6 +461,48 @@ Gerçek Gemini + SerpApi ile yapılan ilk sohbet E2E'si üç sorun gösterdi; ü
 
 1. **Süre sınırı.** Tek 8 sn sınırı, süreçteki ilk dış `fetch`'te (soğuk TLS bağlantısı; Windows geliştirme ortamında Node 1-8 sn, aynı sunucuya `curl` 0,24 sn) iki gerçek çağrıyı kesti. SerpApi'nin kendi süresi 0,5-3 sn'dir. İşlem başına sınırlar: arama 12 sn, ürün çözümleme 15 sn, hesap kontrolü 10 sn. Zaman aşımında İSTEK YENİDEN DENENMEZ (kredi zaten sayılır, çift harcama yok). Tek-uçuş kilidi (`LIVE_FLIGHT_TTL_MS`, 20 sn) en uzun sınırdan uzun kalır; test kilitler.
 2. **Türkçe ayrıştırma.** `iPhone 15'i internette de ara` → ürün `iphone 15` (önceki: `iphone 15 i`). Yalnız Türkçe çekim ekleri atılır; `L'Oréal`, `Levi's` gibi marka yazımları bozulmaz.
-3. **Model/nesil/varyant** (`live-model-fit.ts`; yalnız canlı yol). Sorgu numaralı bir aileyi (iPhone, Galaxy S/A/Z, Pixel, Redmi Note) ve nesli söylüyorsa ana sonuçta yalnız aynı nesil ve aynı varyant (baz / Plus / Pro / Pro Max / Ultra ...) görünür. Farklı nesil ya da varyant ELENMEZ: `alternative` kararıyla oturumda ayrı tutulur, ana mesaj sayıyı söyler, kullanıcı "alternatif modelleri göster" derse sağlayıcıya GİDİLMEDEN oturumdan gösterilir (karar 0323 takip akışı). Bütçe sert filtre olarak kalır. Başlık model söylemiyorsa ya da sorgu model söylemiyorsa kısıtlama yoktur. Yalnız alternatif bulunan arama aynı istekte ikinci krediyi harcamaz.
+3. **Model/nesil/varyant** (`live-model-fit.ts`; yalnız canlı yol). Sorgu numaralı bir aileyi (iPhone, Galaxy S/A/Z, Pixel, Redmi Note) ve nesli söylüyorsa ana sonuçta yalnız aynı nesil ve aynı varyant (baz / Plus / Pro / Pro Max / Ultra ...) görünür. Farklı nesil ya da varyant ELENMEZ: `alternative` kararıyla oturumda ayrı tutulur, ana mesaj sayıyı söyler, kullanıcı "alternatif modelleri göster" derse sağlayıcıya GİDİLMEDEN oturumdan gösterilir (karar 0324 takip akışı). Bütçe sert filtre olarak kalır. Başlık model söylemiyorsa ya da sorgu model söylemiyorsa kısıtlama yoktur. Yalnız alternatif bulunan arama aynı istekte ikinci krediyi harcamaz.
 
 Bilinen sınır: başlığı yalnız "17 Pro Max" gibi aile adı içermiyorsa model doğrulanamaz ve kısıtlanmaz (`unknown`).
+
+## Ek (2026-12-24): ikinci gerçek E2E, üretime hazırlık
+
+Numara notu: `origin/main` 0321'i (erken erişim sayfasının kaldırılması) aldı; bu çalışma 0322-0324 numaralarına taşındı. Migration
+0157 (`external_click`) `origin/main` son = 0156 üzerine boştur.
+
+İkinci gerçek sohbet E2E'si (yalıtık Postgres/Redis, gerçek SerpApi, Gemini YOK; izole tarayıcı profili) beş bulgu verdi; hepsi kapatıldı:
+
+1. **Kart ile yönlendirme aynı teklif.** Kart fiyatı en düşük fiyatlı teklifin fiyatıydı ama mağaza listesi sağlayıcı sırasındaydı; yönlendirme
+   ise (doğru biçimde) en düşük fiyatlı teklifin mağazasına gidiyordu ("Getmobil, idefix..." yazan kartta Myrefurbished açıldı). Kart artık
+   mağazaları fiyata göre artan sıralar, fiyatı veren mağazayı (`priceSeller`) açıkça yazar ("₺25.626 · Myrefurbished fiyatı · listedeki fiyat")
+   ve `resolveLiveChatLink` aynı teklifi çözer (testle kilitli).
+2. **Tekrar tıklama ve yenileme.** Çıkış jetonu tek kullanımlıktır (karar 0323: tüketilince 410 "süresi doldu"). Çözümlenmiş teklifler
+   oturum kaydında (≤ 30 dk) tutulduğundan "Mağaza bağlantısını getir" yeniden basıldığında ya da sayfa yenilendikten sonra sağlayıcıya
+   GİDİLMEDEN, kredi ve `api_usage` olmadan YENİ jeton üretilir. Arayüz, bir bağlantı tıklandıktan sonra aynı önbellekten sessizce yeni
+   jeton alır; bağlantı ölü kalmaz. Her çıkış kendi `external_click` satırını yazar.
+3. **Yenilenmiş / ikinci el etiketi** (`live-condition.ts`). Başlık ("Yenilenmiş", "İkinci El"), sağlayıcının `second_hand_condition` alanı,
+   mağaza sayfası ayrıntıları ve yenilenmiş cihaz satan mağaza adları ("Myrefurbished") kartta ve bağlantı sonucunda açıkça etiketlenir.
+   Etiket bir UYARIDIR, eleme değildir; hiçbir işaret yoksa etiket verilmez ve "yeni ürün" iddiası da yapılmaz.
+4. **Aksesuar sızıntısı.** Gerçek görünümde "Iphone 15 Plus" ₺529 (başlığı cihaz gibi, aslında büyük olasılıkla kılıf) alternatiflerde çıktı.
+   Başlıktan ayırt edilemediği için YALNIZ fiyat aykırılığıyla yakalanır (`live-fit.ts`, `price_outlier_low`): model numaralı ve aksesuar
+   OLMAYAN sorguda, havuzda en az 4 fiyatlı ürün varken, en düşük teklifi havuz medyanının %15'inin altında kalan ürün `demoted` olur
+   (ELENMEZ; ana ürünlerin altında "aksesuarı olabilir" notuyla görünür). Aksesuar sorgusunda ("iphone 15 kılıf"), model numarasız geniş
+   kategoride ve küçük havuzda çalışmaz. Yenilenmiş cihaz (~%40 ucuz) aykırı sayılmaz (testle kilitli). Bilinen sınır: aksesuar fiyatı
+   medyanın %15'inin üstündeyse (pahalı kılıf) yakalanmaz; başlık kuralları (karar 0225/0265) yine geçerlidir.
+5. **Kullanıcı izin listesi: `CHAT_LIVE_USERS`** (karar 0302'deki `CHAT_ADVISOR_USERS` deseni). Bayrak (`CHAT_LIVE_SEARCH`) tek başına kimseye
+   açmaz: liste boş/tanımsızsa canlı arama, takip, bağlantı çözümleme ve `/git/x` çıkışı kapalıdır (fail-closed; sağlayıcıya gidilmez).
+   İlk canlı test yalnız yetkili ekip hesaplarının kimlikleriyle açılır; `*` (herkes) yalnız ekip pilotu ve hukuki onaydan sonra, ayrı
+   onayla kullanılır.
+
+Üretimde mevcut kapılar GEVŞETİLMEDİ: `LIVE_SHOPPING_ENABLED`, `SERPAPI_API_KEY`, üretimde `LIVE_SHOPPING_LEGAL_APPROVED`, plan kapısı
+(yalnız `Free Plan`), kredi tavanları (aylık 200, saatlik 40; ortam yalnız düşürür), kişi limitleri, `CHAT_LIVE_OUTBOUND`.
+
+### Açık engeller (bu PR bunları KAPATMAZ)
+
+- **Ticari kullanım hakları:** SerpApi, Google ve mağaza şartlarında ticari gösterim, ≤ 30 dk oturum önbelleği ve bağlantı yönlendirme
+  için yazılı onay yoktur. Bu onay olmadan üretimde açılmaz (`LIVE_SHOPPING_LEGAL_APPROVED`).
+- **KVKK:** `external_click` (kullanıcı kimliği, mağaza ana makinesi, fiyat; hesap silinince kimliksizleşir ama satır kalır), ≤ 30 dk
+  geçici sohbet verisi ve saklama süresi kararı `docs/kvkk.md` ve gizlilik metnine henüz işlenmedi.
+- **Ödeme yöntemi:** SerpApi panelinde ödeme yönteminin tanımlı OLMADIĞI elle teyit edilmedi (otomatik ücretli geçiş kodda yoktur).
+- **Maliyet:** `LLM_COST_TRY_PER_USD` tanımsız olduğu için Gemini çağrılarının `cost_micros` değeri 0 ("fiyatlanmamış") yazılır; gerçek sıfır
+  değildir. SerpApi için ücretsiz planda artımlı maliyet 0 kabul edilir.

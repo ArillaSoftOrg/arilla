@@ -1,5 +1,5 @@
 /**
- * Sohbette internet ürün kartları (karar 0321, Faz C-2): çalışan yerel Next sunucusu + başsız Chrome (CDP).
+ * Sohbette internet ürün kartları (karar 0322, Faz C-2): çalışan yerel Next sunucusu + başsız Chrome (CDP).
  * GERÇEK SAĞLAYICI E2E DEĞİLDİR: sağlayıcı SAHTEDİR (fixture, bu test sürecinde); sunucuda SerpApi anahtarı YOKTUR,
  * yani sunucu tarafından yapılacak her gerçek sağlayıcı çağrısı "kullanılamıyor" döner. Gemini çağrılmaz (model sahte).
  *
@@ -135,6 +135,7 @@ async function liveDeps() {
       LIVE_SHOPPING_ENABLED: "true",
       SERPAPI_API_KEY: KEY,
       CHAT_LIVE_SEARCH: "on",
+      CHAT_LIVE_USERS: "*",
       CHAT_LIVE_OUTBOUND: "on",
       ...(advisorOn
         ? {

@@ -10,7 +10,7 @@ import { cookies } from "next/headers";
 import { requireProductAccess } from "../../../../lib/dal.ts";
 
 /**
- * Sohbetteki internet (katalog dışı) ürünlerin mağazaya KAYITLI çıkışı (karar 0322, CLAUDE.md kural 8).
+ * Sohbetteki internet (katalog dışı) ürünlerin mağazaya KAYITLI çıkışı (karar 0323, CLAUDE.md kural 8).
  *
  * - Adres tarayıcıya hiç verilmez: sohbet yalnız bu yolu (`/git/x/<sohbet>/<jeton>`) gösterir.
  * - Jeton tek kullanımlık ve kullanıcıya bağlıdır; adres burada yeniden doğrulanır.

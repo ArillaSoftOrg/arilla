@@ -1,8 +1,8 @@
-# 0323 — Harici (canlı internet) ürünlerde takip, karşılaştırma ve danışman (TASLAK)
+# 0324 — Harici (canlı internet) ürünlerde takip, karşılaştırma ve danışman (TASLAK)
 
 **Durum:** TASLAK, yerel olarak uygulandı; AI danışman bağlantısı (madde 7) ürün sahibi tarafından onaylandı (2026-12-19), CLAUDE.md kural 1 dar istisnası yazıldı. Üretim bayrakları KAPALI: `CHAT_LIVE_SEARCH`, `CHAT_LIVE_OUTBOUND`,
-`CHAT_LIVE_ADVISOR`, `LIVE_SHOPPING_*`. Hukuki onay (0322) yoktur ve varsayılmaz.
-**İlişkili:** 0321, 0322, 0302 (danışman), 0268/0272 (karşılaştırma), CLAUDE.md kural 1, 3, 9.
+`CHAT_LIVE_ADVISOR`, `LIVE_SHOPPING_*`. Hukuki onay (0323) yoktur ve varsayılmaz.
+**İlişkili:** 0322, 0323, 0302 (danışman), 0268/0272 (karşılaştırma), CLAUDE.md kural 1, 3, 9.
 
 ## Karar
 Ayrı bir yapay zekâ sistemi kurulmadı; mevcut altyapı genişletildi.
@@ -20,7 +20,7 @@ Ayrı bir yapay zekâ sistemi kurulmadı; mevcut altyapı genişletildi.
 5. **Uydurma yok.** Karşılaştırma olguları yalnız başlıktan çıkar (kapasite, hacim, renk, sınıf, model işareti); başlıkta olmayan
    "bilinmiyor" yazılır. Fiyat farkı sunucuda hesaplanır. Teknik özellik/stok/yorum yoktur ve notla söylenir; "en iyi" ilan edilmez.
    Katalog fiyatı (güncel kayıt) ile internet fiyatı (liste, doğrulanmamış) ayrı güvenle gösterilir.
-6. **Süre.** İçerik oturum kaydındadır (0322, mutlak 30 dk) ve görünümün KALAN ömrüyle yazılır. Süre dolunca "süresi doldu" denir;
+6. **Süre.** İçerik oturum kaydındadır (0323, mutlak 30 dk) ve görünümün KALAN ömrüyle yazılır. Süre dolunca "süresi doldu" denir;
    eski sonuçlar güncelmiş gibi kullanılmaz. Mesaj yükü (veritabanı) yalnız referans, tür ve durum taşır.
 7. **Yapay zekâ değerlendirmesi** (`live-advisor.ts`, sohbet akışına BAĞLI, bayrak KAPALI): modele yalnız kullanıcı değerlendirme/tavsiye
    istediğinde gidilir ("hangisini almalıyım", "en mantıklı seçenek", "karşılaştır ve öner", "katalogdakilerle birlikte").

@@ -1,6 +1,6 @@
 /**
- * Sohbette canlı (harici) ürün araştırması (docs/decisions/0321, Faz C-2). KULLANICI AÇIKÇA İSTEDİĞİNDE çalışır;
- * katalog yetersizliğinden otomatik tetikleme YOKTUR (ölçüm: `docs/decisions/0321`, "Faz C-1 tamamlama").
+ * Sohbette canlı (harici) ürün araştırması (docs/decisions/0322, Faz C-2). KULLANICI AÇIKÇA İSTEDİĞİNDE çalışır;
+ * katalog yetersizliğinden otomatik tetikleme YOKTUR (ölçüm: `docs/decisions/0322`, "Faz C-1 tamamlama").
  *
  * Bu modül yalnız ince bir yapıştırıcıdır; iş mantığı yeniden yazılmaz:
  * - sağlayıcı, kota koruması, bütçe, kilit, `api_usage`: `web-search/live-service.ts` (`searchLive`, `resolveLive`);
@@ -8,11 +8,11 @@
  * - kullanım kararı: `live-decision.ts` (`user_request`, sohbet başına tavan, aynı istek tekrarı).
  * Model ÇAĞRILMAZ: ne Gemini ne başka bir model (CLAUDE.md kural 1); niyet zaten sohbetin güncel niyetidir.
  *
- * Saklama (CLAUDE.md kural 3 istisnası, karar 0102, ADR 0321 madde 10): harici sonuç KATALOG VERİSİ DEĞİLDİR ve
+ * Saklama (CLAUDE.md kural 3 istisnası, karar 0102, ADR 0322 madde 10): harici sonuç KATALOG VERİSİ DEĞİLDİR ve
  * veritabanına YAZILMAZ. `chat_message.payload` yalnız opak referansları ve durumu taşır (içerik yok). Başlık, fiyat
  * ve çözümleme tutamacı yalnız kısa ömürlü OTURUM deposundadır (Redis, TTL; sohbet ve kullanıcıya bağlı). Süre
  * dolunca kartlar "süresi doldu" ile gösterilir, yeniden arama kullanıcı kararıdır. Oturum deposu karar bekliyor
- * (ADR 0321 "Faz C-2 karar bekleyenler"); bayrak kapalıyken hiçbir şey yazılmaz.
+ * (ADR 0322 "Faz C-2 karar bekleyenler"); bayrak kapalıyken hiçbir şey yazılmaz.
  *
  * Kimlik ayrımı: harici ürün referansı `lr_…`dır; katalog `productId` (sayı) ile karışamaz. Harici ürün kataloğa,
  * karşılaştırmaya (sayısal kimlik ister) ve danışmana GİRMEZ; `LIVE_CHAT_CAPABILITIES` bunu arayüze bildirir.
@@ -23,6 +23,7 @@ import { recordExternalClick } from "../attribution/record-external-click.ts";
 import { getRedis, isRedisUnavailableError } from "../redis/client.ts";
 import { normalizeQueryText } from "../search/normalize.ts";
 import { extractPricePatterns } from "../search/price-patterns.ts";
+import { type LiveCondition, liveCondition } from "../web-search/live-condition.ts";
 import { isLiveShoppingEnabled } from "../web-search/live-config.ts";
 import { decideLiveSearch } from "../web-search/live-decision.ts";
 import { fitLiveProducts, type LiveFitVerdict } from "../web-search/live-fit.ts";
@@ -70,6 +71,24 @@ export function isChatLiveOutboundEnabled(env: Env = process.env): boolean {
   return env.CHAT_LIVE_OUTBOUND?.trim().toLowerCase() === "on";
 }
 
+/**
+ * Kullanıcı izin listesi (`CHAT_LIVE_USERS`, virgülle ayrılmış kullanıcı kimlikleri; karar 0302'deki `CHAT_ADVISOR_USERS`
+ * deseni). Liste yoksa/boşsa HİÇ KİMSE: bayrak tek başına kimseye açmaz (fail-closed). `*` = herkes; yalnız ekip pilotu
+ * ve hukuki onaydan sonra, ayrı onayla kullanılır. İlk canlı test yalnız yetkili ekip hesaplarının kimlikleriyle açılır.
+ */
+export function isChatLiveUserAllowed(userId: number, env: Env = process.env): boolean {
+  const list = (env.CHAT_LIVE_USERS ?? "")
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  return list.includes("*") || list.includes(String(userId));
+}
+
+/** Sohbet bayrağı VE kullanıcı izni: canlı arama, takip ve mağaza çıkışının ortak kapısı. */
+export function isChatLiveEnabledFor(userId: number, env: Env = process.env): boolean {
+  return isChatLiveEnabled(env) && isChatLiveUserAllowed(userId, env);
+}
+
 /** Bu aşamada harici ürünle YAPILABİLENLER. Tamamlanmayan işlevler arayüzde çalışıyor gibi sunulmaz. */
 export const LIVE_CHAT_CAPABILITIES = {
   /**
@@ -85,7 +104,7 @@ export const LIVE_CHAT_CAPABILITIES = {
   similar: false,
   /**
    * Yapay zekâ değerlendirmesi (`live-advisor.ts`) çalışma zamanı bayrağına bağlıdır (`CHAT_LIVE_ADVISOR`, varsayılan
-   * KAPALI, karar 0323 önerisi); bu sabit statik yeteneği değil, kodun varlığını söyler: arayüz bayrağa bakar.
+   * KAPALI, karar 0324 önerisi); bu sabit statik yeteneği değil, kodun varlığını söyler: arayüz bayrağa bakar.
    */
   advisorAvailableByFlag: true,
   /** Mağaza bağlantısı tıklama anında çözülür. */
@@ -96,7 +115,7 @@ export const LIVE_CHAT_MAX_CARDS = 8;
 /** Bir sohbette en çok bu kadar canlı arama (kullanıcı istekli); `decideLiveSearch` tavanı. */
 export const LIVE_CHAT_CONVERSATION_CAP = 3;
 const DEFAULT_TTL_SECONDS = 30 * 60;
-/** Geçici ürün verisinin MUTLAK üst sınırı (karar 0322): oluşturulmadan 30 dk sonra hiçbir kayıt kalmaz. */
+/** Geçici ürün verisinin MUTLAK üst sınırı (karar 0323): oluşturulmadan 30 dk sonra hiçbir kayıt kalmaz. */
 const MAX_TTL_SECONDS = 30 * 60;
 /** Çıkış jetonu ömrü; ürün kaydının kalan ömründen uzun olamaz. */
 export const LIVE_EXIT_TTL_SECONDS = 10 * 60;
@@ -351,11 +370,18 @@ export interface LiveChatCard {
   ref: string;
   source: "live_web";
   title: string;
-  /** Uygun tekliflerin mağazaları (en çok 4). */
+  /** Uygun tekliflerin mağazaları (en çok 4), EN DÜŞÜK FİYATLI TEKLİFİN mağazası ilk sırada, sonra fiyata göre artan. */
   sellers: string[];
   offerCount: number;
   /** Uygun tekliflerin en düşüğü, kuruş. `null` = fiyat doğrulanamıyor. */
   priceKurus: number | null;
+  /**
+   * `priceKurus` fiyatını veren teklifin mağazası; "Mağaza bağlantısını getir" varsayılan olarak bu teklifi çözer, yani
+   * kartta gösterilen fiyat ve mağaza ile yönlendirilen teklif aynıdır. Mağaza adı yoksa `null`.
+   */
+  priceSeller?: string | null;
+  /** Fiyatı veren teklifin durumu: `refurbished` / `second_hand`; yeni ya da bilinmiyorsa `null` (karar 0322 eki). */
+  condition?: LiveCondition | null;
   /** Fiyat güveni: sağlayıcı listesi; mağaza sayfasında doğrulanmış DEĞİL. */
   priceTrust: "listed";
   fit: LiveFitVerdict;
@@ -383,7 +409,7 @@ export interface ChatLivePayload {
   /** Takip mesajı bloğu (karşılaştırma/değerlendirme/başarısız süzgeç): içerik oturum kaydındadır, burada yalnız referans. */
   follow?: ChatLiveFollow;
   /**
-   * Model/nesil/varyantı sorgudan farklı "alternatif" ürünlerin referansları (karar 0321 eki). Ana sonuçta gösterilmez;
+   * Model/nesil/varyantı sorgudan farklı "alternatif" ürünlerin referansları (karar 0322 eki). Ana sonuçta gösterilmez;
    * kullanıcı "alternatif modelleri göster" derse sağlayıcıya GİDİLMEDEN oturumdan okunur.
    */
   alt?: string[];
@@ -663,15 +689,31 @@ function cardOf(
   eligible: ReadonlySet<LiveOfferId>,
 ): LiveChatCard {
   const offers = offerBest(product, eligible);
-  const prices = offers.map((o) => o.price.kurus).filter((k): k is number => k !== null);
-  const sellers = [...new Set(offers.map((o) => o.seller).filter((s): s is string => s !== null))];
+  // Fiyata göre artan (fiyatsız en sonda; eşitlikte sağlayıcı sırası). Çözümleme de en düşük fiyatlı teklifi seçer
+  // (`resolveLiveChatLink`: `sorted[0]`), bu yüzden kart ile yönlendirme AYNI teklifi gösterir.
+  const byPrice = offers
+    .map((offer, index) => ({ offer, index }))
+    .sort(
+      (a, b) =>
+        (a.offer.price.kurus ?? Number.POSITIVE_INFINITY) -
+          (b.offer.price.kurus ?? Number.POSITIVE_INFINITY) || a.index - b.index,
+    )
+    .map((entry) => entry.offer);
+  const cheapest = byPrice.find((o) => o.price.kurus !== null) ?? null;
+  const sellers = [...new Set(byPrice.map((o) => o.seller).filter((s): s is string => s !== null))];
   return {
     ref,
     source: "live_web",
     title: product.title,
     sellers: sellers.slice(0, 4),
     offerCount: offers.length,
-    priceKurus: prices.length > 0 ? Math.min(...prices) : null,
+    priceKurus: cheapest?.price.kurus ?? null,
+    priceSeller: cheapest?.seller ?? null,
+    condition: liveCondition({
+      title: cheapest?.title ?? product.title,
+      secondHandCondition: cheapest?.secondHandCondition ?? null,
+      seller: cheapest?.seller ?? null,
+    }),
     priceTrust: "listed",
     fit,
     note:
@@ -797,7 +839,7 @@ export async function planLiveTurn(
     };
   };
 
-  // Karar 0321 (Faz C-2b): mesajda YENİ ürün varsa o ürün aranır ve önceki ürün/bütçe bağlamı KULLANILMAZ;
+  // Karar 0322 (Faz C-2b): mesajda YENİ ürün varsa o ürün aranır ve önceki ürün/bütçe bağlamı KULLANILMAZ;
   // ürün yoksa ("internette de ara") sohbetin güncel niyeti kullanılır.
   const parsed = parseLiveRequestText(last.content);
   let text: string;
@@ -984,7 +1026,7 @@ export interface LiveLinkResult {
   status: LiveLinkStatus;
   /**
    * Yalnız `ok` iken ve `CHAT_LIVE_OUTBOUND=on` iken: tek kullanımlık, kayıtlı çıkış yolu (`/git/x/<sohbet>/<jeton>`).
-   * Mağaza adresi doğrudan verilmez; yönlendirme yolu `external_click` yazar (karar 0322).
+   * Mağaza adresi doğrudan verilmez; yönlendirme yolu `external_click` yazar (karar 0323).
    */
   goPath: string | null;
   seller: string | null;
@@ -1000,10 +1042,13 @@ export interface LiveLinkResult {
   /** Yalnız rengi farklı / varyantı elenen teklif sayıları (kullanıcıya ayrı gösterilir). */
   otherColorCount: number;
   excludedCount: number;
+  /** Çözümlenen teklifin durumu (mağaza sayfası başlığı/ayrıntısı + karttaki durum); yeni ya da bilinmiyorsa `null`. */
+  condition: LiveCondition | null;
   message: string;
 }
 
 const EMPTY_LINK: Omit<LiveLinkResult, "status" | "message"> = {
+  condition: null,
   goPath: null,
   seller: null,
   currentPriceKurus: null,
@@ -1073,6 +1118,8 @@ export async function resolveLiveChatLink(
   if (!isLiveChatRef(input.ref)) return fail("not_found");
   // Bağlantı verilmeyecekse sağlayıcıya GİDİLMEZ (kredi harcanmaz).
   if (!isChatLiveOutboundEnabled(env)) return fail("link_disabled");
+  // Kullanıcı izin listesi (`CHAT_LIVE_USERS`): listede olmayan hesap sağlayıcıya GİDEMEZ (kredi harcanmaz).
+  if (!isChatLiveUserAllowed(input.userId, env)) return fail("disabled");
   const store = deps.store;
   if (!store) return fail("unavailable");
   let raw: string | null;
@@ -1215,6 +1262,14 @@ export async function resolveLiveChatLink(
   return {
     status: "ok",
     goPath,
+    condition:
+      liveCondition({
+        title: match.resolved.title,
+        seller: match.resolved.seller,
+        details: match.resolved.details,
+      }) ??
+      product.card.condition ??
+      null,
     seller: match.resolved.seller,
     currentPriceKurus: match.currentPriceKurus,
     priceChanged: match.status === "price_changed",
@@ -1232,7 +1287,7 @@ export async function resolveLiveChatLink(
 }
 
 // ---------------------------------------------------------------------------
-// Kayıtlı çıkış (karar 0322): jeton -> external_click -> yönlendirme
+// Kayıtlı çıkış (karar 0323): jeton -> external_click -> yönlendirme
 // ---------------------------------------------------------------------------
 
 interface StoredExit {
@@ -1303,6 +1358,7 @@ export async function consumeLiveExit(
   deps: LiveTurnDeps = {},
 ): Promise<LiveExitResult> {
   if (!isChatLiveOutboundEnabled(liveEnv(deps))) return { status: "disabled" };
+  if (!isChatLiveUserAllowed(input.userId, liveEnv(deps))) return { status: "disabled" };
   if (!UUID_RE.test(input.conversationId) || !EXIT_TOKEN_RE.test(input.token)) {
     return { status: "invalid" };
   }
