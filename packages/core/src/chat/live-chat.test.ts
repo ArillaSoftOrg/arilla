@@ -23,7 +23,9 @@ import {
   parseLiveRequestText,
   planLiveTurn,
   resolveLiveChatLink,
+  stripApostropheSuffixes,
 } from "./live-chat.ts";
+import { planLiveFollowUp } from "./live-followup-turn.ts";
 import { type MemoryLiveStore, memoryLiveStore } from "./live-test-store.ts";
 
 const KEY = "SENTETIKANAHTAR0123456789abcdef";
@@ -103,7 +105,7 @@ describe("planLiveTurn / resolveLiveChatLink (sahte sağlayıcı, ağ yok)", () 
     purge: (id) => mem.purge(id),
   };
 
-  function serve(status = 200) {
+  function serve(status = 200, searchFixture = "shopping-tr.json") {
     return (async (input: URL | string) => {
       const url = new URL(String(input));
       const kind =
@@ -119,7 +121,7 @@ describe("planLiveTurn / resolveLiveChatLink (sahte sağlayıcı, ağ yok)", () 
           ? fixture("account-free.json")
           : kind === "immersive"
             ? fixture("immersive-multi-store.json")
-            : fixture("shopping-tr.json");
+            : fixture(searchFixture);
       return new Response(body, { status: 200 });
     }) as unknown as typeof fetch;
   }
@@ -192,6 +194,122 @@ describe("planLiveTurn / resolveLiveChatLink (sahte sağlayıcı, ağ yok)", () 
     expect(plan?.live.status).toBe("ok");
     expect(plan?.live.query).toBe("iphone 17");
     expect(fetched).toEqual(["search"]);
+  });
+
+  describe("model / nesil / varyant (gerçek E2E 2026-12-22)", () => {
+    const iphoneDeps = () =>
+      deps({
+        provider: createSerpApiProvider({
+          apiKey: KEY,
+          fetch: serve(200, "shopping-iphone15-recorded.json"),
+        }),
+      });
+
+    it("\"iPhone 15'i internette de ara\": sorgu 'iphone 15'; ana sonuçta yalnız baz 15, 6 alternatif ayrı", async () => {
+      const plan = await planLiveTurn(
+        db,
+        turn("iPhone 15'i internette de ara", null as never),
+        iphoneDeps(),
+      );
+      expect(plan?.live.status).toBe("ok");
+      expect(plan?.live.query).toBe("iphone 15");
+      expect(fetched).toEqual(["search"]);
+      expect(plan?.live.shown).toBe(2);
+      expect(plan?.live.refs).toHaveLength(2);
+      expect(plan?.live.alt).toHaveLength(6);
+      expect(plan?.content).toContain("alternatif modelleri göster");
+      // Mesaja ürün adı/fiyat yazılmaz (karar 0322).
+      expect(JSON.stringify(plan)).not.toMatch(/Pro Max|₺|Getmobil/);
+
+      const main = await loadLiveChatCards(store, CONV, plan?.live.refs ?? []);
+      expect(main.state === "ok" && main.cards.map((c) => c.title)).toEqual([
+        "APPLE iPhone 15",
+        "Apple iPhone 15 - Pembe / 128GB / Çevre dostu",
+      ]);
+      const alt = await loadLiveChatCards(store, CONV, plan?.live.alt ?? []);
+      expect(alt.state === "ok" && alt.cards.every((c) => c.fit === "alternative")).toBe(true);
+      expect(alt.state === "ok" && alt.cards.every((c) => c.note !== null)).toBe(true);
+    });
+
+    it('"alternatif modelleri göster": sağlayıcıya GİTMEZ; alternatifler ayrı görünümde, ana görünüm bozulmaz', async () => {
+      const d = iphoneDeps();
+      const first = await planLiveTurn(db, turn("iPhone 15'i internette de ara", null as never), d);
+      const fetchedAfterSearch = fetched.length;
+      const messages: LiveTurnMessage[] = [
+        userMsg("iPhone 15'i internette de ara"),
+        { role: "assistant", content: first?.content ?? "", live: first?.live ?? null },
+        userMsg("alternatif modelleri göster"),
+      ];
+      const follow = await planLiveFollowUp(
+        { userId: 7, conversationId: CONV, messages },
+        { ...d },
+      );
+      expect(fetched).toHaveLength(fetchedAfterSearch);
+      expect(follow?.live.view).toBe("filtered");
+      expect(follow?.live.refs).toEqual(first?.live.alt);
+      expect(follow?.live.alt).toBeUndefined();
+      expect(follow?.content).toContain("alternatif");
+      const cards = await loadLiveChatCards(store, CONV, follow?.live.refs ?? []);
+      expect(cards.state).toBe("ok");
+      expect(cards.state === "ok" && cards.cards).toHaveLength(6);
+
+      // Alternatif görünümden sonra tekrar istenirse yine asıl aramanın alternatifleri gelir.
+      const again = await planLiveFollowUp(
+        {
+          userId: 7,
+          conversationId: CONV,
+          messages: [
+            ...messages,
+            { role: "assistant", content: follow?.content ?? "", live: follow?.live ?? null },
+            userMsg("diğer modelleri göster"),
+          ],
+        },
+        { ...d },
+      );
+      expect(again?.live.refs).toEqual(first?.live.alt);
+      expect(fetched).toHaveLength(fetchedAfterSearch);
+    });
+
+    it("model söylemeyen sorguda alternatif ayrılmaz; alternatif yoksa dürüst yanıt", async () => {
+      const d = iphoneDeps();
+      const first = await planLiveTurn(db, turn("internette iphone ara", null as never), d);
+      expect(first?.live.alt).toBeUndefined();
+      const follow = await planLiveFollowUp(
+        {
+          userId: 7,
+          conversationId: CONV,
+          messages: [
+            userMsg("internette iphone ara"),
+            { role: "assistant", content: first?.content ?? "", live: first?.live ?? null },
+            userMsg("alternatif modelleri göster"),
+          ],
+        },
+        { ...d },
+      );
+      expect(follow?.content).toContain("gösterecek alternatif yok");
+      expect(follow?.live.refs).toEqual([]);
+    });
+
+    it("yalnız alternatif bulunursa 'empty' + alt; aynı istek ikinci krediyi harcamaz", async () => {
+      const d = iphoneDeps();
+      const first = await planLiveTurn(db, turn("internette iphone 14 ara", null as never), d);
+      expect(first?.live.status).toBe("empty");
+      expect(first?.live.alt?.length).toBeGreaterThan(0);
+      expect(first?.content).toContain("aradığın modelde ürün bulamadım");
+      const searches = fetched.filter((f) => f === "search").length;
+      const second = await planLiveTurn(
+        db,
+        turn("internette iphone 14 ara", null as never, [
+          userMsg("internette iphone 14 ara"),
+          { role: "assistant", content: first?.content ?? "", live: first?.live ?? null },
+          userMsg("internette iphone 14 ara"),
+        ]),
+        d,
+      );
+      expect(second?.live.status).toBe("already_requested");
+      expect(second?.live.alt).toEqual(first?.live.alt);
+      expect(fetched.filter((f) => f === "search")).toHaveLength(searches);
+    });
   });
 
   it("'3000 TL altı kulaklık' mesajdan bütçe ve ürün çıkarır; bütçe dışı kart yok", async () => {
@@ -566,6 +684,16 @@ describe("parseLiveRequestText: mesajın kendisinden ürün ve bütçe", () => {
     ["internette 2000-3000 TL arası robot süpürge bul", "robot süpürge", "", 2000, 3000],
     ["Internette su ısıtıcısı ara", "su ısıtıcısı", "", null, null],
     ["internetten etek ara", "etek", "", null, null],
+    // Türkçe kesme işareti + çekim ekleri (gerçek E2E 2026-12-22: "iphone 15 i" çıkıyordu).
+    ["iPhone 15'i internette de ara", "iphone 15", "", null, null],
+    ["iPhone 15’i internette de ara", "iphone 15", "", null, null],
+    ["iPhone 15'in fiyatını internette ara", "iphone 15 fiyatını", "", null, null],
+    ["Galaxy S24'ü internetten bul", "galaxy s24", "", null, null],
+    ["iPhone'u internette ara", "iphone", "", null, null],
+    ["İnternette iPhone 15'e bak", "iphone 15", "", null, null],
+    ["iPhone 15'leri internette göster", "iphone 15", "", null, null],
+    ["iPhone 15'I internette ara", "iphone 15", "", null, null],
+    ["internette 3000 TL altı kulaklık'ı ara", "kulaklık", "", null, 3000],
   ];
   for (const [text, product, refinement, min, max] of cases) {
     it(text, () => {
@@ -577,6 +705,13 @@ describe("parseLiveRequestText: mesajın kendisinden ürün ve bütçe", () => {
       });
     });
   }
+
+  it("marka yazımındaki kesme işareti bozulmaz (yalnız Türkçe çekim ekleri atılır)", () => {
+    expect(stripApostropheSuffixes("L'Oréal ruj")).toBe("L'Oréal ruj");
+    expect(stripApostropheSuffixes("Levi's kot")).toBe("Levi's kot");
+    expect(stripApostropheSuffixes("iPhone 15'i")).toBe("iPhone 15");
+    expect(stripApostropheSuffixes("kesme işaretsiz iPhone 15")).toBe("kesme işaretsiz iPhone 15");
+  });
 
   it("açık talep tespiti araştır fiilini de tanır", () => {
     expect(asksLiveProductSearch("İnternetten 3000 TL altı kulaklık araştır")).toBe(true);

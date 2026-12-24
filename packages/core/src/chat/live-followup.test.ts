@@ -280,3 +280,20 @@ describe("buildLiveAdviceFacts (modelsiz)", () => {
     expect(facts.notes.some((n) => /2 ürünün fiyatı/.test(n))).toBe(true);
   });
 });
+
+describe("classifyLiveFollowUp: alternatif modeller", () => {
+  it.each([
+    "alternatif modelleri göster",
+    "Diğer modelleri de göster",
+    "başka nesil var mı",
+    "farklı varyantları göster",
+  ])("%s -> alternatives", (text) => {
+    expect(classifyLiveFollowUp(text)).toEqual({ kind: "alternatives" });
+  });
+
+  it("karşılaştırma ve değerlendirme istekleri alternatif sayılmaz", () => {
+    expect(classifyLiveFollowUp("alternatifleri karşılaştır")?.kind).toBe("compare");
+    expect(classifyLiveFollowUp("hangisini almalıyım")?.kind).toBe("advice");
+    expect(classifyLiveFollowUp("siyah olanları göster")?.kind).toBe("filter");
+  });
+});

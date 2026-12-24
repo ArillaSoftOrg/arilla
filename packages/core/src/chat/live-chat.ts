@@ -141,6 +141,70 @@ const NON_PRODUCT_TOKEN =
   /^(internet\p{L}*|web\p{L}*|baska|diger|magaza\p{L}*|katalog\p{L}*|disi|disinda|olmayan|ara|arar|arasana|arayin|arayabilir\p{L}*|aratir\p{L}*|arama|arastir\p{L}*|bak|bakar|bakabilir\p{L}*|bul|bulur|bulabilir\p{L}*|listele\p{L}*|goster\p{L}*|tara|tarar|tarayabilir\p{L}*|kontrol|eder|edebilir\p{L}*|de|da|tekrar|lutfen|bir|bana|bunu|sunu|urun|urunu|urunleri|urunler|icin|ve|mi|mu|misin|musun|yapar|yap)$/u;
 const REFINEMENT_FILLER = /^(olan|olani|olanlar|olanlari|olsun|olmali)$/u;
 
+/**
+ * Türkçe kesme işaretli çekim ekleri (katlanmış, küçük harf): "iPhone 15'i", "S24'ün", "iPhone'u", "15'e".
+ * Yalnız BU ekler atılır; "L'Oréal", "Levi's" gibi marka yazımları bozulmaz.
+ */
+const TURKISH_CASE_SUFFIXES: ReadonlySet<string> = new Set([
+  "i",
+  "u",
+  "in",
+  "un",
+  "nin",
+  "nun",
+  "ni",
+  "nu",
+  "yi",
+  "yu",
+  "e",
+  "a",
+  "ye",
+  "ya",
+  "de",
+  "da",
+  "te",
+  "ta",
+  "den",
+  "dan",
+  "ten",
+  "tan",
+  "le",
+  "la",
+  "yle",
+  "yla",
+  "ile",
+  "ler",
+  "lar",
+  "leri",
+  "lari",
+  "lerin",
+  "larin",
+  "lere",
+  "lara",
+  "lerde",
+  "larda",
+  "lerden",
+  "lardan",
+  "si",
+  "su",
+  "ki",
+  "li",
+  "lu",
+  "im",
+  "imiz",
+  "iniz",
+  "m",
+  "n",
+]);
+const APOSTROPHE_SUFFIX = /([\p{L}\p{N}])['’ʼ`´′‘]([\p{L}]+)/gu;
+
+/** "iPhone 15'i internette de ara" -> "iPhone 15 internette de ara" (kesme işareti + çekim eki atılır). */
+export function stripApostropheSuffixes(text: string): string {
+  return text.replace(APOSTROPHE_SUFFIX, (whole, before: string, suffix: string) =>
+    TURKISH_CASE_SUFFIXES.has(asciiFold(suffix).toLowerCase()) ? before : whole,
+  );
+}
+
 export interface LiveRequestText {
   /** Mesajdaki yeni ürün metni; boşsa ürün yoktur (bağlamdan alınır). */
   product: string;
@@ -156,7 +220,7 @@ export interface LiveRequestText {
  * kullanılır. Saf ve deterministik; modele gitmez.
  */
 export function parseLiveRequestText(text: string): LiveRequestText {
-  let norm = normalizeQueryText(text);
+  let norm = normalizeQueryText(stripApostropheSuffixes(text));
   let priceMinTl: number | null = null;
   let priceMaxTl: number | null = null;
   for (const match of [...extractPricePatterns(norm)].reverse()) {
@@ -318,6 +382,11 @@ export interface ChatLivePayload {
   filter?: ChatLiveFilter;
   /** Takip mesajı bloğu (karşılaştırma/değerlendirme/başarısız süzgeç): içerik oturum kaydındadır, burada yalnız referans. */
   follow?: ChatLiveFollow;
+  /**
+   * Model/nesil/varyantı sorgudan farklı "alternatif" ürünlerin referansları (karar 0321 eki). Ana sonuçta gösterilmez;
+   * kullanıcı "alternatif modelleri göster" derse sağlayıcıya GİDİLMEDEN oturumdan okunur.
+   */
+  alt?: string[];
 }
 
 export interface ChatLiveFilter {
@@ -398,6 +467,13 @@ export function parseChatLivePayload(raw: unknown): ChatLivePayload | null {
   const view = r.view === "filtered" || r.view === "results" ? r.view : undefined;
   const filter = parseLiveFilter(r.filter);
   const follow = parseLiveFollow(r.follow);
+  const alt =
+    Array.isArray(r.alt) &&
+    r.alt.length <= LIVE_CHAT_MAX_CARDS &&
+    r.alt.every((x): x is string => typeof x === "string" && REF_RE.test(x))
+      ? [...r.alt]
+      : null;
+  if (r.alt !== undefined && alt === null) return null;
   // Biçimsiz isteğe bağlı alan sessizce atılmaz: tüm yük geçersiz sayılır.
   if (r.view !== undefined && view === undefined) return null;
   if (r.filter !== undefined && filter === null) return null;
@@ -414,6 +490,7 @@ export function parseChatLivePayload(raw: unknown): ChatLivePayload | null {
     ...(view ? { view } : {}),
     ...(filter ? { filter } : {}),
     ...(follow ? { follow } : {}),
+    ...(alt && alt.length > 0 ? { alt } : {}),
   };
 }
 
@@ -485,6 +562,22 @@ export function liveRequestKey(
 // ---------------------------------------------------------------------------
 // Kullanıcıya dürüst metinler
 // ---------------------------------------------------------------------------
+
+/** Alternatif model notu (ürün adı/fiyat içermez; mesaj veritabanına yazılır). */
+export function alternativesNote(
+  status: LiveChatStatus,
+  alt: readonly string[] | undefined,
+): string {
+  const n = alt?.length ?? 0;
+  if (n === 0) return "";
+  if (status === "ok") {
+    return ` Aradığın modelden farklı ${n} model ya da varyant da buldum; ayrı tuttum. Görmek istersen "alternatif modelleri göster" yaz.`;
+  }
+  if (status === "empty") {
+    return ` Farklı ${n} model ya da varyant var; görmek istersen "alternatif modelleri göster" yaz.`;
+  }
+  return "";
+}
 
 export function liveChatCopy(status: LiveChatStatus, shown = 0, found = 0): string {
   switch (status) {
@@ -586,7 +679,9 @@ function cardOf(
         ? "Ürün türü doğrulanamadı"
         : fit === "demoted"
           ? "Aradığın ürünün aksesuarı ya da parçası olabilir"
-          : null,
+          : fit === "alternative"
+            ? "Aradığın modelden farklı model ya da varyant"
+            : null,
   };
 }
 
@@ -680,7 +775,7 @@ export async function planLiveTurn(
     status: LiveChatStatus,
     requestKey: string,
     query: string,
-    extra: Partial<Pick<ChatLivePayload, "refs" | "shown" | "found" | "expiresAt">> = {},
+    extra: Partial<Pick<ChatLivePayload, "refs" | "shown" | "found" | "expiresAt" | "alt">> = {},
   ): LiveTurnPlan => {
     const live: ChatLivePayload = {
       v: 1,
@@ -693,7 +788,13 @@ export async function planLiveTurn(
       expiresAt: null,
       ...extra,
     };
-    return { content: liveChatCopy(status, live.shown, live.found), live };
+    return {
+      content:
+        status === "empty" && (live.alt?.length ?? 0) > 0
+          ? `İnternette aradığın modelde ürün bulamadım.${alternativesNote(status, live.alt)}`
+          : liveChatCopy(status, live.shown, live.found) + alternativesNote(status, live.alt),
+      live,
+    };
   };
 
   // Karar 0321 (Faz C-2b): mesajda YENİ ürün varsa o ürün aranır ve önceki ürün/bütçe bağlamı KULLANILMAZ;
@@ -721,7 +822,12 @@ export async function planLiveTurn(
   const prior = input.messages.flatMap((m) =>
     m.live && m.live.view !== "filtered" && !m.live.follow ? [m.live] : [],
   );
-  const seen = prior.some((p) => p.requestKey === requestKey && p.status === "ok");
+  // Yalnız alternatif model bulunan arama da yapılmış sayılır (aynı istek ikinci krediyi harcamaz).
+  const seen = prior.some(
+    (p) =>
+      p.requestKey === requestKey &&
+      (p.status === "ok" || (p.status === "empty" && (p.alt?.length ?? 0) > 0)),
+  );
   const decision = decideLiveSearch({
     adequacy: null,
     trigger: "user_request",
@@ -744,7 +850,13 @@ export async function planLiveTurn(
       requestKey,
       text,
       reuse
-        ? { refs: reuse.refs, shown: reuse.shown, found: reuse.found, expiresAt: reuse.expiresAt }
+        ? {
+            refs: reuse.refs,
+            shown: reuse.shown,
+            found: reuse.found,
+            expiresAt: reuse.expiresAt,
+            ...(reuse.alt ? { alt: reuse.alt } : {}),
+          }
         : {},
     );
   }
@@ -763,25 +875,34 @@ export async function planLiveTurn(
   const products = outcome.page.products;
   const fitted = fitLiveProducts(products, { queryText: text, priceMinTl: min, priceMaxTl: max });
   const shown = fitted.shown.slice(0, LIVE_CHAT_MAX_CARDS);
-  if (shown.length === 0) return make("empty", requestKey, text, { found: products.length });
+  const alternatives = fitted.alternatives.slice(0, LIVE_CHAT_MAX_CARDS);
+  if (shown.length === 0 && alternatives.length === 0) {
+    return make("empty", requestKey, text, { found: products.length });
+  }
 
   const store = deps.store;
   if (!store) return make("unavailable", requestKey, text, { found: products.length });
   const ttl = liveChatTtlSeconds(env);
   const refs: string[] = [];
+  const altRefs: string[] = [];
   try {
-    for (const { product, fit } of shown) {
-      const ref = liveChatRef(input.conversationId, product.id);
-      const eligible = new Set(fit.eligibleOfferIds);
-      const stored: StoredProduct = {
-        productId: product.id,
-        provider: product.provider,
-        exp: now().getTime() + ttl * 1000,
-        card: cardOf(ref, product, fit.verdict, eligible),
-        offers: offerBest(product, eligible).map(toStoredOffer),
-      };
-      await store.put(storeKey(input.conversationId, ref, "p"), JSON.stringify(stored), ttl);
-      refs.push(ref);
+    for (const [group, out] of [
+      [shown, refs],
+      [alternatives, altRefs],
+    ] as const) {
+      for (const { product, fit } of group) {
+        const ref = liveChatRef(input.conversationId, product.id);
+        const eligible = new Set(fit.eligibleOfferIds);
+        const stored: StoredProduct = {
+          productId: product.id,
+          provider: product.provider,
+          exp: now().getTime() + ttl * 1000,
+          card: cardOf(ref, product, fit.verdict, eligible),
+          offers: offerBest(product, eligible).map(toStoredOffer),
+        };
+        await store.put(storeKey(input.conversationId, ref, "p"), JSON.stringify(stored), ttl);
+        out.push(ref);
+      }
     }
   } catch (error) {
     console.warn(
@@ -791,11 +912,12 @@ export async function planLiveTurn(
     return make("unavailable", requestKey, text, { found: products.length });
   }
   const expiresAt = new Date(now().getTime() + ttl * 1000).toISOString();
-  return make("ok", requestKey, text, {
+  return make(refs.length > 0 ? "ok" : "empty", requestKey, text, {
     refs,
     shown: refs.length,
     found: products.length,
     expiresAt,
+    ...(altRefs.length > 0 ? { alt: altRefs } : {}),
   });
 }
 

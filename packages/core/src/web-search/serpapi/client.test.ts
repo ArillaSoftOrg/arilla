@@ -1,10 +1,14 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
+import { LIVE_FLIGHT_TTL_MS } from "../live-config.ts";
 import { LiveResolveHandle } from "../live-types.ts";
 import {
   createSerpApiClient,
   immersiveParams,
+  SERPAPI_ACCOUNT_TIMEOUT_MS,
   SERPAPI_ACCOUNT_URL,
+  SERPAPI_RESOLVE_TIMEOUT_MS,
+  SERPAPI_SEARCH_TIMEOUT_MS,
   SERPAPI_SEARCH_URL,
   SerpApiError,
 } from "./client.ts";
@@ -287,5 +291,61 @@ describe("account", () => {
       fetch: fakeFetch(() => json({ error: "Invalid API key" }, 401)).impl,
     });
     expect(await codeOf(client.account())).toBe("auth");
+  });
+
+  describe("işlem başına süre sınırları (gerçek E2E: soğuk bağlantı 8 sn'i aştı)", () => {
+    it("arama 12 sn, ürün çözümleme 15 sn, hesap 10 sn; hepsi 15 sn'i aşmaz", () => {
+      expect(SERPAPI_SEARCH_TIMEOUT_MS).toBe(12_000);
+      expect(SERPAPI_RESOLVE_TIMEOUT_MS).toBe(15_000);
+      expect(SERPAPI_ACCOUNT_TIMEOUT_MS).toBe(10_000);
+      for (const ms of [
+        SERPAPI_SEARCH_TIMEOUT_MS,
+        SERPAPI_RESOLVE_TIMEOUT_MS,
+        SERPAPI_ACCOUNT_TIMEOUT_MS,
+      ]) {
+        expect(ms).toBeGreaterThan(8_000);
+        expect(ms).toBeLessThanOrEqual(15_000);
+      }
+    });
+
+    it("tek-uçuş kilidi en uzun sınırdan uzun yaşar (süre dolmadan ikinci çağrı başlamaz)", () => {
+      expect(LIVE_FLIGHT_TTL_MS).toBeGreaterThan(
+        Math.max(SERPAPI_SEARCH_TIMEOUT_MS, SERPAPI_RESOLVE_TIMEOUT_MS),
+      );
+    });
+
+    it("her işlem kendi sınırını AbortSignal'e verir", async () => {
+      const spy = vi.spyOn(AbortSignal, "timeout");
+      try {
+        const ok = (url: URL) =>
+          json(
+            JSON.parse(
+              fixture(url.pathname === "/account.json" ? "account-free.json" : "shopping-tr.json"),
+            ),
+          );
+        const c = createSerpApiClient({ apiKey: KEY, fetch: fakeFetch(ok).impl });
+        await c.search("kulaklık");
+        await c.immersive(handle());
+        await c.account();
+        expect(spy.mock.calls.map((call) => call[0])).toEqual([12_000, 15_000, 10_000]);
+      } finally {
+        spy.mockRestore();
+      }
+    });
+
+    it("zaman aşımında yeniden DENEMEZ (kredi tek çağrıyla sınırlı)", async () => {
+      const calls = vi.fn();
+      const hang = fakeFetch(
+        (_url, init) =>
+          new Promise<Response>((_resolve, reject) => {
+            calls();
+            init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+          }),
+      );
+      const client = createSerpApiClient({ apiKey: KEY, fetch: hang.impl, timeoutMs: 20 });
+      expect(await codeOf(client.search("kulaklık"))).toBe("timeout");
+      expect(await codeOf(client.immersive(handle()))).toBe("timeout");
+      expect(calls).toHaveBeenCalledTimes(2);
+    });
   });
 });

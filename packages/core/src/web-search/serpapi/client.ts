@@ -22,7 +22,17 @@ export const SERPAPI_TR_PARAMS = {
   location: "Istanbul, Istanbul, Turkey",
 } as const;
 
-export const SERPAPI_TIMEOUT_MS = 8_000;
+/**
+ * İşlem başına süre sınırları (karar 0321 eki, gerçek E2E 2026-12-22). SerpApi'nin kendi süresi 0,5-3 sn; ama
+ * Windows geliştirme ortamında Node'un SOĞUK `fetch`'i (süreçteki ilk TLS bağlantısı) 1-8 sn sürdü ve 8 sn'lik tek sınır
+ * iki gerçek çağrıyı (arama ve ürün çözümleme) kesti. Zaman aşımında istek yeniden DENENMEZ: kredi zaten sayılır.
+ * Üst sınır, tek-uçuş kilidinin ömründen (`LIVE_FLIGHT_TTL_MS`) küçük kalmalıdır (testle kilitli).
+ */
+export const SERPAPI_SEARCH_TIMEOUT_MS = 12_000;
+export const SERPAPI_RESOLVE_TIMEOUT_MS = 15_000;
+export const SERPAPI_ACCOUNT_TIMEOUT_MS = 10_000;
+/** @deprecated Yalnız geriye uyum; işlem başına sabitleri kullan. */
+export const SERPAPI_TIMEOUT_MS = SERPAPI_SEARCH_TIMEOUT_MS;
 /** Ölçülen yanıtlar 0,3-0,7 MB; bunun çok üstü beklenmeyen biçimdir. */
 export const SERPAPI_MAX_RESPONSE_CHARS = 4_000_000;
 export const SERPAPI_MAX_QUERY_CHARS = 200;
@@ -69,6 +79,7 @@ export interface SerpApiAccount {
 export interface SerpApiClientOptions {
   apiKey: string;
   fetch?: typeof fetch;
+  /** Verilirse üç işlemin de varsayılan sınırını geçersiz kılar (testler). */
   timeoutMs?: number;
   /** Testler için ölçüm saati. */
   now?: () => number;
@@ -110,13 +121,13 @@ export function createSerpApiClient(options: SerpApiClientOptions): SerpApiClien
   }
   const apiKey = options.apiKey;
   const doFetch = options.fetch ?? fetch;
-  const timeoutMs = options.timeoutMs ?? SERPAPI_TIMEOUT_MS;
   const now = options.now ?? (() => performance.now());
 
   async function request(
     endpoint: string,
     params: Readonly<Record<string, string>>,
     requestOptions: LiveRequestOptions | undefined,
+    timeoutMs: number,
   ): Promise<{ json: Record<string, unknown>; wallMs: number; status: number }> {
     const url = new URL(endpoint);
     for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value);
@@ -192,15 +203,26 @@ export function createSerpApiClient(options: SerpApiClientOptions): SerpApiClien
         SERPAPI_SEARCH_URL,
         { engine: "google_shopping", q, ...SERPAPI_TR_PARAMS },
         requestOptions,
+        options.timeoutMs ?? SERPAPI_SEARCH_TIMEOUT_MS,
       );
     },
 
     async immersive(handle, requestOptions) {
-      return request(SERPAPI_SEARCH_URL, immersiveParams(handle), requestOptions);
+      return request(
+        SERPAPI_SEARCH_URL,
+        immersiveParams(handle),
+        requestOptions,
+        options.timeoutMs ?? SERPAPI_RESOLVE_TIMEOUT_MS,
+      );
     },
 
     async account(requestOptions) {
-      const { json } = await request(SERPAPI_ACCOUNT_URL, {}, requestOptions);
+      const { json } = await request(
+        SERPAPI_ACCOUNT_URL,
+        {},
+        requestOptions,
+        options.timeoutMs ?? SERPAPI_ACCOUNT_TIMEOUT_MS,
+      );
       const left = finiteInt(json.total_searches_left) ?? finiteInt(json.plan_searches_left);
       return {
         planName: typeof json.plan_name === "string" ? json.plan_name.slice(0, 60) : null,

@@ -454,3 +454,13 @@ Ayrıntı: `0323-harici-urunlerde-takip-karsilastirma-danisman.md`. Takip ("ilk 
 sağlayıcısız çalışır; kimlikler ayrı; süre dolunca eski sonuç kullanılmaz. Yapay zekâ değerlendirmesi kodda var ama bayrak kapalı ve
 akışa bağlı değil. Yayın öncesi liste: `docs/prerelease-live-shopping.md`.
 
+
+## Ek (2026-12-22): gerçek sohbet E2E bulguları
+
+Gerçek Gemini + SerpApi ile yapılan ilk sohbet E2E'si üç sorun gösterdi; üçü de bu ekle kapatıldı. Katalog araması değişmedi.
+
+1. **Süre sınırı.** Tek 8 sn sınırı, süreçteki ilk dış `fetch`'te (soğuk TLS bağlantısı; Windows geliştirme ortamında Node 1-8 sn, aynı sunucuya `curl` 0,24 sn) iki gerçek çağrıyı kesti. SerpApi'nin kendi süresi 0,5-3 sn'dir. İşlem başına sınırlar: arama 12 sn, ürün çözümleme 15 sn, hesap kontrolü 10 sn. Zaman aşımında İSTEK YENİDEN DENENMEZ (kredi zaten sayılır, çift harcama yok). Tek-uçuş kilidi (`LIVE_FLIGHT_TTL_MS`, 20 sn) en uzun sınırdan uzun kalır; test kilitler.
+2. **Türkçe ayrıştırma.** `iPhone 15'i internette de ara` → ürün `iphone 15` (önceki: `iphone 15 i`). Yalnız Türkçe çekim ekleri atılır; `L'Oréal`, `Levi's` gibi marka yazımları bozulmaz.
+3. **Model/nesil/varyant** (`live-model-fit.ts`; yalnız canlı yol). Sorgu numaralı bir aileyi (iPhone, Galaxy S/A/Z, Pixel, Redmi Note) ve nesli söylüyorsa ana sonuçta yalnız aynı nesil ve aynı varyant (baz / Plus / Pro / Pro Max / Ultra ...) görünür. Farklı nesil ya da varyant ELENMEZ: `alternative` kararıyla oturumda ayrı tutulur, ana mesaj sayıyı söyler, kullanıcı "alternatif modelleri göster" derse sağlayıcıya GİDİLMEDEN oturumdan gösterilir (karar 0323 takip akışı). Bütçe sert filtre olarak kalır. Başlık model söylemiyorsa ya da sorgu model söylemiyorsa kısıtlama yoktur. Yalnız alternatif bulunan arama aynı istekte ikinci krediyi harcamaz.
+
+Bilinen sınır: başlığı yalnız "17 Pro Max" gibi aile adı içermiyorsa model doğrulanamaz ve kısıtlanmaz (`unknown`).

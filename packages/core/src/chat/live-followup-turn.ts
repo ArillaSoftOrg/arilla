@@ -124,7 +124,11 @@ export function findLiveViews(messages: readonly LiveTurnMessage[]): LiveViews |
     const live = message.live;
     if (!live) return null;
     if (live.follow) continue;
-    if (live.status !== "ok" || live.refs.length === 0) return null;
+    // Yalnız alternatif model bulunan arama (ana sonuç yok) da bağlamdır: "alternatif modelleri göster" için.
+    if (live.status !== "ok" && !(live.status === "empty" && (live.alt?.length ?? 0) > 0)) {
+      return null;
+    }
+    if (live.refs.length === 0 && (live.alt?.length ?? 0) === 0) return null;
     if (active === null) active = live;
     if (live.view !== "filtered") return { active, base: live };
   }
@@ -232,7 +236,7 @@ function plan(
 }
 
 const followBlock = (
-  kind: LiveFollowUp["kind"],
+  kind: ChatLiveFollow["kind"],
   outcome: LiveFollowOutcome,
   rest: Partial<Omit<ChatLiveFollow, "kind" | "outcome">> = {},
 ): ChatLiveFollow => ({
@@ -268,12 +272,39 @@ export async function planLiveFollowUp(
     plan(
       followCopy(follow.kind, "expired"),
       views.base,
-      { follow: followBlock(follow.kind, "expired") },
+      // "alternatives" süresi dolduğunda da asıl görünümün takip bloğu "süzgeç" türünde yazılır (ayrı tür gerekmez).
+      { follow: followBlock(follow.kind === "alternatives" ? "filter" : follow.kind, "expired") },
       requestKey,
     );
   if (Number.isNaN(expiresAt) || expiresAt <= now) return expiredPlan();
   const store = deps.store;
   if (!store) return expiredPlan();
+
+  // --- alternatif modeller: oturumdaki ayrı kartlar; yeni arama YOK, süzgeç/ana görünüm bozulmaz
+  if (follow.kind === "alternatives") {
+    const altRefs = views.base.alt ?? [];
+    if (altRefs.length === 0) {
+      return plan(
+        "Bu aramada ana sonuçtan farklı bir model ya da varyant ayırmadım; gösterecek alternatif yok.",
+        views.base,
+        {},
+        requestKey,
+      );
+    }
+    const altCards = await loadLiveChatCards(store, input.conversationId, altRefs);
+    if (altCards.state === "expired") return expiredPlan();
+    return plan(
+      `Aradığın modelden farklı ${altCards.cards.length} model ya da varyantı ayrıca gösteriyorum. Bunlar aradığın ürün değil, alternatiftir; fiyatlar mağaza listesinden alındı ve doğrulanmadı.`,
+      views.base,
+      {
+        view: "filtered",
+        filter: { colors: [], minTl: null, maxTl: null },
+        refs: altCards.cards.map((c) => c.ref),
+        shown: altCards.cards.length,
+      },
+      requestKey,
+    );
+  }
 
   const activeCards = await loadLiveChatCards(store, input.conversationId, views.active.refs);
   if (activeCards.state === "expired") return expiredPlan();

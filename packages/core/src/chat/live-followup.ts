@@ -42,7 +42,9 @@ export type LiveFollowUp =
       /** Mesaj katalogu da anıyor ("katalogdakilerle birlikte"): katalog ürünleri değerlendirmeye girer. */
       includeCatalog: boolean;
     }
-  | { kind: "filter"; colors: string[]; minTl: number | null; maxTl: number | null };
+  | { kind: "filter"; colors: string[]; minTl: number | null; maxTl: number | null }
+  /** "alternatif modelleri göster": ana sonuçtan ayrılan farklı model/nesil/varyantlar (oturumdan; sağlayıcıya gidilmez). */
+  | { kind: "alternatives" };
 
 const fold = (text: string): string => asciiFold(text).replace(/\s+/g, " ").trim();
 
@@ -143,6 +145,9 @@ function priceBounds(text: string): { minTl: number | null; maxTl: number | null
  * Takip mesajını sınıflar; harici sonuç görünümüyle ilgisi yoksa `null` (normal sohbet akışı sürer). Yeni ürün adı geçen
  * mesaj ("internette iPhone 17 ara", "samsung telefon") ASLA süzgeç sayılmaz.
  */
+const ALTERNATIVES =
+  /(?<![a-z0-9])(alternatif\p{L}*|diger model\p{L}*|baska model\p{L}*|farkli model\p{L}*|diger nesil\p{L}*|baska nesil\p{L}*|diger varyant\p{L}*|farkli varyant\p{L}*|diger versiyon\p{L}*)(?![a-z0-9])/u;
+
 export function classifyLiveFollowUp(text: string): LiveFollowUp | null {
   const folded = fold(text);
   if (folded.length < 2 || folded.length > 300) return null;
@@ -156,6 +161,7 @@ export function classifyLiveFollowUp(text: string): LiveFollowUp | null {
       evaluate: EVALUATE.test(folded),
     };
   }
+  if (ALTERNATIVES.test(folded)) return { kind: "alternatives" };
   const includeCatalog = WANTS_CATALOG.test(folded);
   if (PRICE_Q.test(folded)) return { kind: "advice", focus: "price", includeCatalog };
   if ((CHOICE.test(folded) || EVALUATE.test(folded)) && !COLOR_WORDS.test(folded)) {

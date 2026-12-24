@@ -14,20 +14,25 @@
  * Teklif bazında değerlendirilir: aynı ürünün bütçeye uyan başka mağaza teklifi ürünü ayakta tutar.
  */
 
+import { compareModel, type ModelFit, wantedModels } from "./live-model-fit.ts";
 import { assessTitleFit, type TitleFit, type TitleFitOptions } from "./live-title-fit.ts";
 import type { LiveOfferId, LiveProduct } from "./live-types.ts";
 
 /**
  * `uncertain`: ürünün hedef tür olup olmadığı DOĞRULANAMIYOR (aksesuar sorgusunda istenen sınıf bilinmiyor).
  * Ana ürün sayılmaz ama kesinlikle ilgisiz de denmez: `fit` ile `demoted` arasında gösterilir.
+ *
+ * `alternative` (karar 0321 eki): ürün türü doğru ama sorgudaki MODEL/NESİL/VARYANTtan farklı (iPhone 15 isteyene 16,
+ * 15 Pro, 15 Plus). Ana sonuçta GÖSTERİLMEZ ve elenmez: oturumda ayrı tutulur, kullanıcı isterse ayrıca değerlendirilir.
  */
-export type LiveFitVerdict = "fit" | "uncertain" | "demoted" | "rejected";
+export type LiveFitVerdict = "fit" | "uncertain" | "demoted" | "alternative" | "rejected";
 
 export type LiveFitReason =
   | "accessory_or_part"
   | "rule_demoted"
   | "rule_conditional"
   | "rule_excluded"
+  | "other_model"
   | "theme_word"
   | "requested_class_missing"
   | "unverifiable_class"
@@ -48,6 +53,8 @@ export interface LiveFitOptions extends TitleFitOptions {
 export interface LiveOfferFit {
   offerId: LiveOfferId;
   titleFit: TitleFit;
+  /** Başlığın sorgudaki model/nesil/varyanta göre durumu (`unknown` = kısıtlama yok). */
+  model: ModelFit;
   budget: OfferBudget;
   /** Başlık ana ürün VE bütçe uygun. */
   eligible: boolean;
@@ -90,9 +97,14 @@ const BUDGET_REASON: Partial<Record<OfferBudget, LiveFitReason>> = {
   unpriced: "price_unknown_with_budget",
 };
 
+const isOtherModel = (model: ModelFit): boolean =>
+  model === "other_generation" || model === "other_tier";
+
 export function assessLiveFit(product: LiveProduct, options: LiveFitOptions): LiveProductFit {
+  const wanted = wantedModels(options.queryText);
   const offers: LiveOfferFit[] = product.offers.map((offer) => {
     const titleFit = assessTitleFit(options.queryText, offer.title, options);
+    const model = compareModel(wanted, offer.title);
     const budget = budgetOf(offer.price.kurus, options);
     const reasons = titleReasons(titleFit);
     const budgetReason = BUDGET_REASON[budget];
@@ -100,14 +112,16 @@ export function assessLiveFit(product: LiveProduct, options: LiveFitOptions): Li
     return {
       offerId: offer.id,
       titleFit,
+      model,
       budget,
-      eligible: titleFit.isMain && (budget === "in" || budget === "no_budget"),
+      eligible:
+        titleFit.isMain && !isOtherModel(model) && (budget === "in" || budget === "no_budget"),
       reasons,
     };
   });
 
   const budgetOk = offers.filter((o) => o.budget === "in" || o.budget === "no_budget");
-  const eligible = budgetOk.filter((o) => o.titleFit.isMain);
+  const eligible = budgetOk.filter((o) => o.titleFit.isMain && !isOtherModel(o.model));
   if (eligible.length > 0) {
     return {
       verdict: "fit",
@@ -127,6 +141,16 @@ export function assessLiveFit(product: LiveProduct, options: LiveFitOptions): Li
     ];
     return { verdict: "rejected", reasons, offers, eligibleOfferIds: [] };
   }
+  // Ürün türü doğru, model/nesil/varyant farklı: ana sonuçtan ayrılır ("alternatif model"), elenmez.
+  const otherModel = budgetOk.filter((o) => o.titleFit.isMain && isOtherModel(o.model));
+  if (otherModel.length > 0) {
+    return {
+      verdict: "alternative",
+      reasons: ["other_model"],
+      offers,
+      eligibleOfferIds: otherModel.map((o) => o.offerId),
+    };
+  }
   // Bütçeye uyan teklifler var ama başlıkları ana ürün değil: yalnız açık olumsuzluk elenir.
   const survivors = budgetOk.filter((o) => o.titleFit.outcome !== "exclude");
   if (survivors.length === 0) {
@@ -145,11 +169,14 @@ export interface LiveFitResult {
   /** Sıra: `fit` (sağlayıcı sırası korunur), `uncertain`, `demoted`. `rejected` görünmez. */
   shown: { product: LiveProduct; fit: LiveProductFit }[];
   rejected: { product: LiveProduct; fit: LiveProductFit }[];
+  /** Model/nesil/varyantı sorgudan farklı ürünler (ana sonuçta yok; kullanıcı isterse gösterilir). */
+  alternatives: { product: LiveProduct; fit: LiveProductFit }[];
   stats: {
     total: number;
     fit: number;
     uncertain: number;
     demoted: number;
+    alternative: number;
     rejected: number;
     /** Koşullu elemeyle (havuzda yeterli ana ürün varken) elenen ürün sayısı. */
     conditionalDropped: number;
@@ -173,6 +200,7 @@ export function fitLiveProducts(
   const uncertain = assessed.filter((a) => a.fit.verdict === "uncertain");
   const demotedAll = assessed.filter((a) => a.fit.verdict === "demoted");
   const rejected = assessed.filter((a) => a.fit.verdict === "rejected");
+  const alternatives = assessed.filter((a) => a.fit.verdict === "alternative");
 
   const threshold =
     assessed
@@ -198,11 +226,13 @@ export function fitLiveProducts(
   return {
     shown: [...fits, ...uncertain, ...demoted],
     rejected,
+    alternatives,
     stats: {
       total: products.length,
       fit: fits.length,
       uncertain: uncertain.length,
       demoted: demoted.length,
+      alternative: alternatives.length,
       rejected: rejected.length,
       conditionalDropped,
       rejectedByBudget: rejected.filter((r) =>

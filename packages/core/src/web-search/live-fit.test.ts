@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { assessLiveFit, fitLiveProducts, type LiveFitOptions } from "./live-fit.ts";
 import {
@@ -301,5 +302,90 @@ describe("teklif bazlı uyum ve sağlamlık", () => {
       rejected: [],
       stats: { total: 0 },
     });
+  });
+});
+
+describe("fitLiveProducts: model / nesil / varyant (gerçek E2E 2026-12-22)", () => {
+  const recorded = JSON.parse(
+    readFileSync(
+      new URL("./serpapi/__fixtures__/recorded-model-titles.json", import.meta.url),
+      "utf8",
+    ),
+  ) as { iphone15: string[]; iphone17: string[] };
+
+  it("iPhone 15: ana sonuçta yalnız baz 15; 16 / Pro / Plus / Pro Max alternatif; hiçbiri elenmez", () => {
+    const products = recorded.iphone15.map((title, i) => one(title, 20_000 + i * 1000));
+    const out = fitLiveProducts(products, opts("iphone 15"));
+    expect(out.shown.map((s) => s.product.title)).toEqual([
+      "APPLE iPhone 15",
+      "Apple iPhone 15 - Pembe / 128GB / Çevre dostu",
+    ]);
+    expect(out.alternatives).toHaveLength(6);
+    expect(out.rejected).toHaveLength(0);
+    expect(out.stats).toMatchObject({ total: 8, fit: 2, alternative: 6, rejected: 0 });
+    expect(out.alternatives.every((a) => a.fit.reasons.includes("other_model"))).toBe(true);
+    // Alternatifin teklifleri de kullanılabilir kalır (kullanıcı isterse gösterilir).
+    expect(out.alternatives.every((a) => a.fit.eligibleOfferIds.length > 0)).toBe(true);
+  });
+
+  it("iPhone 17 (kayıtlı 27 ürün): 16 ve 18 nesilleri ana sonuçta yok, baz 17 var", () => {
+    const products = recorded.iphone17.map((title, i) => one(title, 50_000 + i));
+    const out = fitLiveProducts(products, opts("iphone 17"));
+    const shownTitles = out.shown.map((s) => s.product.title);
+    expect(shownTitles.some((t) => /iphone 1[68]\b/i.test(t))).toBe(false);
+    expect(shownTitles.some((t) => /iphone 17 (pro|plus)|iphone 17e/i.test(t))).toBe(false);
+    expect(shownTitles.filter((t) => /^apple iphone 17$/i.test(t))).toHaveLength(5);
+    expect(out.alternatives.some((a) => /iphone 18 pro max/i.test(a.product.title))).toBe(true);
+  });
+
+  it("Pro sorgusu: Pro ana sonuç, Pro Max ve baz alternatif", () => {
+    const out = fitLiveProducts(
+      [one("Apple iPhone 15 Pro"), one("Apple iPhone 15 Pro Max"), one("Apple iPhone 15")],
+      opts("iphone 15 pro"),
+    );
+    expect(out.shown.map((s) => s.product.title)).toEqual(["Apple iPhone 15 Pro"]);
+    expect(out.alternatives.map((a) => a.product.title).sort()).toEqual([
+      "Apple iPhone 15",
+      "Apple iPhone 15 Pro Max",
+    ]);
+  });
+
+  it("model söylemeyen sorguda hiçbir ürün alternatif sayılmaz", () => {
+    const out = fitLiveProducts(
+      [one("Apple iPhone 15"), one("Apple iPhone 16 Pro Max")],
+      opts("iphone"),
+    );
+    expect(out.alternatives).toHaveLength(0);
+    expect(out.shown).toHaveLength(2);
+  });
+
+  it("karışık ürün: bir teklif eşleşiyorsa ürün ana sonuçtadır ve yalnız eşleşen teklif uygundur", () => {
+    const mixed = product(
+      { title: "Apple iPhone 15", tl: 25_000 },
+      { title: "Apple iPhone 15 Pro", tl: 28_000 },
+    );
+    const fit = assessLiveFit(mixed, opts("iphone 15"));
+    expect(fit.verdict).toBe("fit");
+    expect(fit.eligibleOfferIds).toHaveLength(1);
+  });
+
+  it("bütçe sert filtre kalır: bütçe dışı alternatif de elenir", () => {
+    const out = fitLiveProducts(
+      [one("Apple iPhone 16 Pro Max", 90_000)],
+      opts("iphone 15", { priceMaxTl: 30_000 }),
+    );
+    expect(out.alternatives).toHaveLength(0);
+    expect(out.rejected).toHaveLength(1);
+  });
+
+  it("aksesuar kuralı bozulmaz: 'iphone 15 kılıf' için 15 kılıfı ana, 15 Pro Max kılıfı alternatif", () => {
+    const out = fitLiveProducts(
+      [one("iPhone 15 Şeffaf Silikon Kılıf", 200), one("iPhone 15 Pro Max Silikon Kılıf", 250)],
+      opts("iphone 15 kılıf"),
+    );
+    expect(out.shown.map((s) => s.product.title)).toEqual(["iPhone 15 Şeffaf Silikon Kılıf"]);
+    expect(out.alternatives.map((a) => a.product.title)).toEqual([
+      "iPhone 15 Pro Max Silikon Kılıf",
+    ]);
   });
 });
