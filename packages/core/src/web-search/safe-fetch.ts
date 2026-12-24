@@ -65,6 +65,12 @@ export interface SafeGetOptions {
   report?: (reason: string) => void;
   /** Yol ve sorgu AYNEN korunur (sondaki `/` silinmez); guvenlik denetimi aynidir. */
   keepPath?: boolean;
+  /**
+   * Verilirse ilk adres VE her yonlendirme hedefinin ana makine adi buna UYMALI (uymayan reddedilir, `bad_redirect`).
+   * Uyan ana makine, alisveris sayfasi engel listesini (`gstatic.com` gibi) atlar; https, kimliksiz, standart port ve
+   * baglanti aninda GENEL IP denetimi AYNEN gecerlidir. Yalniz sabit, dar bir desenle kullanilir.
+   */
+  onlyHost?: RegExp;
   /** Test icin: DNS cozumu. */
   lookup?: typeof dnsLookup;
 }
@@ -135,12 +141,29 @@ function once(
   });
 }
 
+/** `onlyHost` kipi: desene uyan, https, kimliksiz, standart portlu, IP olmayan adres AYNEN (yol/sorgu korunur). */
+function checkOnlyHost(candidate: string, pattern: RegExp): string | null {
+  let url: URL;
+  try {
+    url = new URL(candidate);
+  } catch {
+    return null;
+  }
+  if (candidate.length > 2048 || url.protocol !== "https:") return null;
+  if (url.username !== "" || url.password !== "") return null;
+  if (url.port !== "" && url.port !== "443") return null;
+  const host = url.hostname.toLowerCase();
+  if (isIP(host) !== 0 || !pattern.test(host)) return null;
+  return url.toString();
+}
+
 /** Guvenli GET; gecersiz adres/hedef/yonlendirme icin `null` doner (asla firlatmaz). */
 export async function safeGet(
   rawUrl: string,
   options: SafeGetOptions,
 ): Promise<SafeResponse | null> {
   const check = (candidate: string): string | null => {
+    if (options.onlyHost) return checkOnlyHost(candidate, options.onlyHost);
     const safe = toSafePublicUrl(candidate);
     if (!safe) return null;
     return options.keepPath ? new URL(candidate).toString() : safe.url;

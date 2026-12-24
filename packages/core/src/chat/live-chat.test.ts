@@ -631,7 +631,7 @@ describe("planLiveTurn / resolveLiveChatLink (sahte sağlayıcı, ağ yok)", () 
   describe("ürün görseli (karar 0326): sunucu aktarımı, bayrakla, varsayılan kapalı", () => {
     const LEGAL = { ...ENV, LIVE_SHOPPING_LEGAL_APPROVED: "true" };
     const IMG_ON = { ...LEGAL, CHAT_LIVE_IMAGES: "on" };
-    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
     const okFetch = async () => ({ status: 200, contentType: "image/png", body: png });
 
     async function cardsFor(env: Record<string, string>) {

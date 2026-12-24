@@ -1480,6 +1480,8 @@ export function liveEvidenceOf(card: LiveChatCard): LiveProductEvidence {
 /** Yalnız Google küçük görsel kümesi; başka alan adı, yol ya da kimlik bilgisi asla kabul edilmez. */
 const THUMB_HOST = /^encrypted-tbn\d\.gstatic\.com$/;
 const IMAGE_MAX_BYTES = 400_000;
+const IMAGE_IDLE_TIMEOUT_MS = 3_000;
+const IMAGE_TOTAL_TIMEOUT_MS = 5_000;
 const IMAGE_TYPE = /^image\/(?:jpeg|png|webp)\b/;
 
 function safeThumbnail(image: { url: string; source: string } | null): string | null {
@@ -1493,15 +1495,30 @@ function safeThumbnail(image: { url: string; source: string } | null): string | 
   }
 }
 
+function hasImageSignature(b: Buffer): boolean {
+  const jpeg = b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
+  const png =
+    b.length > 8 &&
+    b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  const webp =
+    b.length > 12 &&
+    b.subarray(0, 4).toString("latin1") === "RIFF" &&
+    b.subarray(8, 12).toString("latin1") === "WEBP";
+  return jpeg || png || webp;
+}
+
 export type LiveImageResult =
   | { status: "ok"; body: Buffer; contentType: string }
   | { status: "not_found" | "disabled" | "unavailable" };
 
 export interface LiveImageDeps extends LiveTurnDeps {
   /** Test için enjekte edilir; varsayılan SSRF-güvenli `safeGet`. */
-  fetchImage?: (
-    url: string,
-  ) => Promise<{ status: number; contentType: string; body: Buffer } | null>;
+  fetchImage?: (url: string) => Promise<{
+    status: number;
+    contentType: string;
+    body: Buffer;
+    contentLength?: number | null;
+  } | null>;
 }
 
 /**
@@ -1534,17 +1551,35 @@ export async function fetchLiveChatImage(
       const res = await safeGet(target, {
         maxBytes: IMAGE_MAX_BYTES,
         accept: "image/jpeg,image/png,image/webp",
-        timeoutMs: 4_000,
+        timeoutMs: IMAGE_IDLE_TIMEOUT_MS,
+        // Toplam süre sınırı (boşta kalma süresi yavaş sızdıran yanıtı kesmez) ve yalnız gstatic'e yönlendirme.
+        signal: AbortSignal.timeout(IMAGE_TOTAL_TIMEOUT_MS),
+        // Yalnız gstatic küçük görsel kümesi (ilk adres ve her yönlendirme); genel alışveriş engel listesi bu dar desen için atlanır.
+        onlyHost: THUMB_HOST,
       });
-      return res ? { status: res.status, contentType: res.contentType, body: res.body } : null;
+      return res
+        ? {
+            status: res.status,
+            contentType: res.contentType,
+            body: res.body,
+            contentLength: res.contentLength,
+          }
+        : null;
     });
   try {
     const res = await fetchImage(url);
     if (!res || res.status !== 200 || !IMAGE_TYPE.test(res.contentType)) {
       return { status: "unavailable" };
     }
-    if (res.body.length === 0 || res.body.length >= IMAGE_MAX_BYTES)
+    if (res.body.length === 0 || res.body.length >= IMAGE_MAX_BYTES) {
       return { status: "unavailable" };
+    }
+    // Bağlantı yarıda kesildiyse (bildirilen uzunluk ≠ gelen) eksik görsel iletilmez.
+    if (res.contentLength != null && res.contentLength !== res.body.length) {
+      return { status: "unavailable" };
+    }
+    // İçerik türüne güvenilmez: gövde gerçekten JPEG/PNG/WebP imzası taşımalı (SVG/HTML/betik aktarılmaz).
+    if (!hasImageSignature(res.body)) return { status: "unavailable" };
     return {
       status: "ok",
       body: res.body,
