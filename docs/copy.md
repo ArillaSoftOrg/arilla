@@ -493,9 +493,6 @@ giriş ekranı, üst çubuk ve `/erken-erisim` bu metinleri kullanır.
 | `early_access.join_body` | Listeye katıl, ManiCepte açıldığında haber verelim. |
 | `early_access.join_submit` | Listeye katıl |
 | `early_access.back_home` | Ana sayfaya dön |
-| `admin.early_access.title` | Erken erişim |
-| `admin.early_access.note` | Listeye katılan hesaplar. Yalnızca hesap kimliği gösterilir; ayrıntı için kimliği yukarıdaki aramaya yapıştır. |
-| `admin.early_access.empty` | Henüz listeye katılan yok. |
 
 `joined_*` katılımdan sonraki ilk dakikalarda, `returning_*` daha sonra
 dönen kullanıcıya gösterilir (`apps/web/app/erken-erisim/state.ts`).

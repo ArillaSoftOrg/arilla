@@ -38,7 +38,6 @@ const ADMIN_ONLY: Capability[] = [
   // Karar 0050: oturum kapatma yalnızca yöneticinin.
   "users.sessions.revoke",
   // Karar 0065: herkese görünen erken erişim sayısı yalnızca yöneticinin.
-  "early_access.manage",
   // Karar 0085: analitik merkez ekranları (AI, yolculuk, affiliate).
   "ai.read",
   "analytics.read",

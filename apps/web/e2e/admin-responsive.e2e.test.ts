@@ -80,7 +80,6 @@ function pages(): string[] {
     `/yonetim/ai-geri-bildirim/${fixture.feedbackMessageId}`,
     "/yonetim/kullanicilar",
     `/yonetim/kullanicilar/${fixture.adminPublicId}`,
-    "/yonetim/erken-erisim",
     "/yonetim/mesajlar",
     "/yonetim/formlar",
     "/yonetim/formlar/yeni",

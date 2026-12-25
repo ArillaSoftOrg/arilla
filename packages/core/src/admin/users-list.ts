@@ -2,7 +2,7 @@
  * Özet kullanıcı listesi (karar 0049 §1b). Yalnızca yönetici (`users.read`).
  *
  * - Kolonlar sabittir: kısa hesap kimliği, MASKELİ e-posta, kayıt yöntemi,
- *   rol, erken erişim, kayıt tarihi, son aktif, giriş sayısı, analitik
+ *   rol, kayıt tarihi, son aktif, giriş sayısı, analitik
  *   rızası ve (rızayla tutulan) analitik sayaçları. Tam e-posta, telefon,
  *   IP, user agent, ülke, arama metni ve tıklama verisi YOKTUR.
  * - Filtreler yalnızca enum ve tarih aralığıdır; değerler allowlist ile
@@ -10,7 +10,7 @@
  *   yoktur (kişi bulmak için `searchUsers`).
  * - Keyset sayfalama, sayfa başı 50 (en çok 100). Offset ve toplam sayım
  *   YOK; olay tablolarında COUNT YOK. Yalnızca `app_user`,
- *   `user_activity_summary`, `early_access` okunur; kayıt yöntemi ve
+ *   `user_activity_summary` okunur; kayıt yöntemi ve
  *   analitik rızası satır başına `LATERAL ... LIMIT 1` ile (sayfa boyutuyla
  *   sınırlı, N+1 sorgu yok).
  * - Sorgu `readOnly` içinde (5 sn). Ardından ayrı bir ifadeyle `users.list`
@@ -44,8 +44,6 @@ export type UserListProvider = (typeof USER_LIST_PROVIDERS)[number];
 export const USER_LIST_ROLES = ["user", "creator", "moderator", "admin"] as const;
 export type UserListRole = (typeof USER_LIST_ROLES)[number];
 
-export const USER_LIST_EARLY_ACCESS = ["yes", "no"] as const;
-
 /**
  * Analitik rızası (en son `cookie_analytics` satırı):
  * - `accepted`: son satır `true` (açık)
@@ -58,7 +56,6 @@ export type UserListAnalytics = (typeof USER_LIST_ANALYTICS)[number];
 export interface UserListFilters {
   provider?: UserListProvider;
   role?: UserListRole;
-  earlyAccess?: "yes" | "no";
   analytics?: UserListAnalytics;
   /** `YYYY-MM-DD`, Türkiye günü, dahil. */
   createdFrom?: string;
@@ -72,7 +69,6 @@ export type UserListFilterName = keyof UserListFilters;
 const FILTER_NAMES: readonly UserListFilterName[] = [
   "provider",
   "role",
-  "earlyAccess",
   "analytics",
   "createdFrom",
   "createdTo",
@@ -110,8 +106,6 @@ export function parseUserListFilters(raw: Partial<Record<string, unknown>>): Use
   if (provider) filters.provider = provider;
   const role = pick(USER_LIST_ROLES, raw.role);
   if (role) filters.role = role;
-  const earlyAccess = pick(USER_LIST_EARLY_ACCESS, raw.earlyAccess);
-  if (earlyAccess) filters.earlyAccess = earlyAccess;
   const analytics = pick(USER_LIST_ANALYTICS, raw.analytics);
   if (analytics) filters.analytics = analytics;
   for (const key of ["createdFrom", "createdTo", "lastActiveFrom", "lastActiveTo"] as const) {
@@ -159,7 +153,6 @@ export interface UserListRow {
   emailMasked: string | null;
   signupProvider: UserListProvider | null;
   role: string;
-  earlyAccess: { status: string; joinedAt: Date } | null;
   createdAt: Date;
   /** Özet yoksa ya da hiç aktif görülmemişse `null` (bilinmiyor). */
   lastActiveAt: Date | null;
@@ -210,8 +203,6 @@ type RawListRow = {
   created_at: string | Date;
   last_seen_at: string | Date | null;
   cursor_at: string;
-  ea_status: string | null;
-  ea_created_at: string | Date | null;
   has_summary: boolean;
   last_active_at: string | Date | null;
   last_sign_in_at: string | Date | null;
@@ -236,10 +227,6 @@ function toRow(row: RawListRow): UserListRow {
     emailMasked: maskEmail(row.email),
     signupProvider,
     role: row.role,
-    earlyAccess:
-      row.ea_status && row.ea_created_at
-        ? { status: row.ea_status, joinedAt: new Date(row.ea_created_at) }
-        : null,
     createdAt: new Date(row.created_at),
     lastActiveAt: toDate(row.last_active_at),
     lastSignInAt: row.has_summary ? toDate(row.last_sign_in_at) : toDate(row.last_seen_at),
@@ -288,8 +275,6 @@ export async function listUsers(
     where.push(sql`p.provider = ${filters.provider}`);
   }
   if (filters.role) where.push(sql`u.role = ${filters.role}`);
-  if (filters.earlyAccess === "yes") where.push(sql`ea.user_id IS NOT NULL`);
-  if (filters.earlyAccess === "no") where.push(sql`ea.user_id IS NULL`);
   if (filters.analytics === "accepted") where.push(sql`ca.granted IS TRUE`);
   if (filters.analytics === "declined") where.push(sql`ca.granted IS FALSE`);
   if (filters.analytics === "none") where.push(sql`ca.granted IS NULL`);
@@ -310,7 +295,6 @@ export async function listUsers(
     const result = await tx.execute(sql`
       SELECT u.id, u.public_id, u.email, u.role, u.created_at, u.last_seen_at,
              ${keysetAtSql(sortAt)} AS cursor_at,
-             ea.status AS ea_status, ea.created_at AS ea_created_at,
              (s.user_id IS NOT NULL) AS has_summary,
              s.last_active_at, s.last_sign_in_at, s.sign_in_count, s.service_counters_since,
              s.search_count, s.product_view_count, s.merchant_exit_count,
@@ -318,7 +302,6 @@ export async function listUsers(
              p.provider AS signup_provider,
              ca.granted AS analytics_granted
         FROM ${from}
-        LEFT JOIN early_access ea ON ea.user_id = u.id
         LEFT JOIN LATERAL (
           SELECT i.provider FROM user_identity i
            WHERE i.user_id = u.id

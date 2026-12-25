@@ -420,11 +420,6 @@ const PAGES: { name: string; admin: boolean; call: () => Promise<unknown> }[] = 
     admin: true,
     call: async () => (await import("./affiliate/page.tsx")).default(sp({})),
   },
-  {
-    name: "/yonetim/erken-erisim",
-    admin: true,
-    call: async () => (await import("./erken-erisim/page.tsx")).default(sp({})),
-  },
   // Karar 0086: yönetim özellikleri (yalnızca yönetici).
   {
     name: "/yonetim/trendler",
@@ -1206,17 +1201,6 @@ const ACTIONS: ActionCase[] = [
       (await import("./katalog/yayin/actions.ts")).saveCatalogPublishLimitAction(new FormData()),
   },
   {
-    module: "erken-erisim",
-    name: "setOffPlatformCountAction",
-    moderator: false,
-    call: async () => {
-      const form = new FormData();
-      form.set("count", "sayi-degil");
-      form.set("reason", "yetki matrisi denemesi");
-      return (await import("./erken-erisim/actions.ts")).setOffPlatformCountAction(form);
-    },
-  },
-  {
     module: "formlar",
     name: "createFormAction",
     moderator: false,
@@ -1359,7 +1343,6 @@ describe("server action matrisi - her action, her rol (karar 0082)", () => {
            (SELECT count(*) FROM marketing_campaign)::int AS campaigns,
            (SELECT row_to_json(c) FROM (SELECT status, title, content_version FROM marketing_campaign WHERE public_id = $2) c) AS fixture_campaign,
            (SELECT count(*) FROM lexicon WHERE surface LIKE $3)::int AS lexicon,
-           (SELECT row_to_json(e) FROM early_access_counter e) AS counter,
            (SELECT is_active FROM merchant WHERE id = $4) AS merchant_active,
            (SELECT count(*) FROM session WHERE user_id = ANY($5))::int AS sessions,
            (SELECT string_agg(id || ':' || status || ':' || featured || ':' || sort_order, ',' ORDER BY id) FROM trend) AS trends,

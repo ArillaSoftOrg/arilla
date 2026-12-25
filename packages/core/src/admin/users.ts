@@ -145,7 +145,6 @@ export interface UserSearchRow {
   phoneMasked: string | null;
   role: string;
   createdAt: Date;
-  earlyAccess: { status: string; joinedAt: Date } | null;
 }
 
 export interface UserSearchResult {
@@ -247,11 +246,9 @@ export async function searchUsers(
     await tx.execute(sql.raw(`SET LOCAL statement_timeout = ${USER_SEARCH_TIMEOUT_MS}`));
     const result = await tx.execute(sql`
       SELECT u.public_id, u.display_name, u.email, u.role, u.created_at,
-             ea.status AS ea_status, ea.created_at AS ea_created_at,
              (SELECT i.provider_subject FROM user_identity i
                WHERE i.user_id = u.id AND i.provider = 'phone' LIMIT 1) AS phone
         FROM app_user u
-        LEFT JOIN early_access ea ON ea.user_id = u.id
        WHERE ${where}
        ORDER BY u.created_at DESC, u.id DESC
        LIMIT ${USER_SEARCH_PAGE_SIZE + 1} OFFSET ${(page - 1) * USER_SEARCH_PAGE_SIZE}
@@ -262,8 +259,6 @@ export async function searchUsers(
       email: string | null;
       role: string;
       created_at: string | Date;
-      ea_status: string | null;
-      ea_created_at: string | Date | null;
       phone: string | null;
     }[];
     const rows = fetched.slice(0, USER_SEARCH_PAGE_SIZE).map((row) => ({
@@ -273,10 +268,6 @@ export async function searchUsers(
       phoneMasked: maskPhoneForAdmin(row.phone),
       role: row.role,
       createdAt: new Date(row.created_at),
-      earlyAccess:
-        row.ea_status && row.ea_created_at
-          ? { status: row.ea_status, joinedAt: new Date(row.ea_created_at) }
-          : null,
     }));
 
     await recordAdminEvent(tx, {
@@ -366,7 +357,6 @@ export interface UserDetail {
   creatorHandle: string | null;
   /** Her bilinen rıza türü, kayıt yoksa da (`latest: null`). */
   consents: ConsentView[];
-  earlyAccess: { status: string; joinedAt: Date; updatedAt: Date } | null;
   entitlement: UserEntitlementView;
   referral: UserReferralView;
 }
@@ -447,9 +437,6 @@ export async function getUserDetail(
       // Güncel durum = en son satır; eşitlikte `id DESC` (0049 §6).
       .orderBy(userConsent.kind, desc(userConsent.grantedAt), desc(userConsent.id));
 
-    const earlyAccessRows = await tx.execute(sql`
-      SELECT status, created_at, updated_at FROM early_access WHERE user_id = ${user.id}
-    `);
     const entitlementStatus = await getEntitlementStatus(tx, user.id);
     const ledgerTotals = await tx.execute(sql`
       SELECT reason, sum(delta)::int AS total, count(*)::int AS entries
@@ -492,9 +479,6 @@ export async function getUserDetail(
 
     const phone = identities.find((identity) => identity.provider === "phone")?.providerSubject;
     const latestConsent = new Map(consentRows.map((row) => [row.kind, row]));
-    const ea = earlyAccessRows.rows[0] as
-      | { status: string; created_at: string | Date; updated_at: string | Date }
-      | undefined;
     const referralRow = referralCounts.rows[0] as
       | { pending: number; qualified: number; rewards: number }
       | undefined;
@@ -521,13 +505,6 @@ export async function getUserDetail(
         const row = latestConsent.get(kind);
         return { kind, latest: row ? { granted: row.granted, at: row.at } : null };
       }),
-      earlyAccess: ea
-        ? {
-            status: ea.status,
-            joinedAt: new Date(ea.created_at),
-            updatedAt: new Date(ea.updated_at),
-          }
-        : null,
       entitlement: {
         status: entitlementStatus,
         ledgerTotals: ledgerTotals.rows as UserEntitlementView["ledgerTotals"],

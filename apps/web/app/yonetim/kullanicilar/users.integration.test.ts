@@ -6,7 +6,7 @@
  *   uyumluluğu; çok kısa sorgu, sonuçsuz sorgu, sınırlı sonuç ve sayfa
  * - arama terimi denetim kaydına sızmaz
  * - anonim/normal kullanıcı arayamaz ve ayrıntı göremez; yönetici görür
- * - ayrıntı: erken erişim, arama hakkı (motorun kendi okuması), defter,
+ * - ayrıntı: arama hakkı (motorun kendi okuması), defter,
  *   davet özeti, rıza üç durumu, boş telefonun gizlenmesi
  */
 import { generateRawToken, hashToken } from "@arilla/core";
@@ -234,7 +234,6 @@ describe("kullanıcı araması", () => {
     const [row] = result.rows;
     expect(row?.displayName).toBe(`Ayşe IŞIK ${TAG}`);
     expect(row?.emailMasked).toMatch(/^a\*\*\*@gmail-test\.local$/);
-    expect(row?.earlyAccess?.status).toBe("pending");
   });
 
   it("adda Türkçe karakter ve büyük/küçük harf duyarsız (ayse ışık ~ Ayşe IŞIK)", async () => {
@@ -345,11 +344,9 @@ describe("yetki", () => {
 });
 
 describe("hesap ayrıntısı", () => {
-  it("dolu hesap: ad, erken erişim, hak durumu, defter, davet, rıza", async () => {
+  it("dolu hesap: ad, hak durumu, defter, davet, rıza", async () => {
     const html = text(await detailHtml("rich"));
     expect(html).toContain(`Ayşe IŞIK ${TAG}`);
-    // Erken erişim
-    expect(html).toContain("Listede, açılış bekleniyor");
     // Hak motorunun okuması: günlük 9/10, bonus 12
     expect(html).toContain("Bugün kalan günlük hak 9 / 10");
     expect(html).toContain("Bonus bakiyesi 12");
@@ -375,7 +372,6 @@ describe("hesap ayrıntısı", () => {
 
   it("boş hesap: anlamlı boş durumlar, uydurma değer yok", async () => {
     const html = text(await detailHtml("bare"));
-    expect(html).toContain("Erken erişim listesinde değil");
     expect(html).toContain("Hak hareketi yok");
     expect(html).toContain("Henüz oluşturulmadı");
     expect(html).toContain("Davetle mi geldi Hayır");

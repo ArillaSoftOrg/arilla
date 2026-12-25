@@ -193,12 +193,6 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
         description: "Toplanan olaylar, anonim veri setleri, kalite raporu ve dahili dışa aktarım.",
       },
       {
-        href: "/yonetim/erken-erisim",
-        label: "Erken erişim",
-        capability: "early_access.manage",
-        description: "Başvuru listesi (salt okunur), sayaç ve platform dışı başvurular.",
-      },
-      {
         href: "/yonetim/mesajlar",
         label: "Gelen kutusu",
         capability: "messages.read",

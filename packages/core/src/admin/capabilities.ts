@@ -76,12 +76,6 @@ export type Capability =
    */
   | "users.sessions.revoke"
   /**
-   * `/yonetim/erken-erisim`: platform dışı gerçek başvuru sayısını güncelleme
-   * (karar 0065). Kamuya açık sayıyı değiştirir; yalnızca yönetici, gerekçe
-   * zorunlu, her değişiklik denetime yazılır.
-   */
-  | "early_access.manage"
-  /**
    * `/yonetim/ai` (karar 0085): model kullanımı, token, tahmini maliyet, kota ve
    * sağlayıcı tavanı — yalnızca toplamlar; kullanıcı başına AI maliyeti ve
    * sohbet içeriği bu yetenekle de görünmez. Yalnızca yönetici.
@@ -190,8 +184,6 @@ const ADMIN_CAPABILITIES: readonly Capability[] = [
   "users.contact.reveal",
   // Karar 0050: oturum kapatma yalnızca yöneticiden.
   "users.sessions.revoke",
-  // Karar 0065: herkese gorunen erken erisim sayisini yalnizca yonetici degistirir.
-  "early_access.manage",
   // Karar 0085: analitik merkez ekranlari (toplamlar) yalnizca yoneticinin.
   "ai.read",
   "analytics.read",

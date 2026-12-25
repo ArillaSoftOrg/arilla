@@ -4,7 +4,6 @@ import styles from "../../admin.module.css";
 import { KeyValues, Section, Tile } from "../../admin-ui.tsx";
 import {
   chargeStateLabel,
-  earlyAccessStatusLabel,
   formatCount,
   formatCounterSince,
   formatDateOrDash,
@@ -104,27 +103,6 @@ export function ProfileTab({ user, canReveal }: { user: UserProfile; canReveal: 
                 ["Alarm (aktif / toplam)", `${user.alerts.active} / ${user.alerts.total}`],
               ]}
             />
-          </Section>
-          <Section id="erken-erisim" title="Erken erişim">
-            {user.earlyAccess ? (
-              <KeyValues
-                items={[
-                  ["Durum", earlyAccessStatusLabel(user.earlyAccess.status)],
-                  ["Katıldı", formatDateTime(user.earlyAccess.joinedAt)],
-                  ...(user.earlyAccess.updatedAt.getTime() !== user.earlyAccess.joinedAt.getTime()
-                    ? ([["Son güncelleme", formatDateTime(user.earlyAccess.updatedAt)]] as [
-                        string,
-                        ReactNode,
-                      ][])
-                    : []),
-                ]}
-              />
-            ) : (
-              <p className={styles.muted}>
-                Erken erişim listesinde değil (yönetim hesapları ve ürün açıkken giriş yapanlar
-                listeye yazılmaz).
-              </p>
-            )}
           </Section>
         </div>
       </div>

@@ -382,15 +382,6 @@ export function roleLabel(role: string): string {
   return ROLE_LABELS[role] ?? role;
 }
 
-/** `early_access.status` (0031): bugün tek durum. */
-const EARLY_ACCESS_STATUS_LABELS: Record<string, string> = {
-  pending: "Listede, açılış bekleniyor",
-};
-
-export function earlyAccessStatusLabel(status: string): string {
-  return EARLY_ACCESS_STATUS_LABELS[status] ?? status;
-}
-
 /** `user_consent.kind` (CONSENT_KINDS). */
 const CONSENT_KIND_LABELS: Record<string, string> = {
   browsing_history: "Gezinme geçmişi",

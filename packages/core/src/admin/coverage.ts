@@ -422,10 +422,10 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
     id: "early_access",
     label: "Erken erişim",
     tables: ["early_access", "early_access_counter"],
-    status: "visible",
-    adminPaths: ["/yonetim/erken-erisim"],
+    status: "data_no_ui",
+    adminPaths: [],
     gaps: [],
-    note: "Başvuru durumu yalnızca 'pending' (CHECK); erişim verme akışı yok (karar 0086).",
+    note: "Lansman sonrası yönetim görünümü kaldırıldı (karar 0327); kayıtlar tabloda durur.",
   },
   {
     id: "inbox",
@@ -774,7 +774,6 @@ export const CAPABILITY_COVERAGE: Readonly<Record<Capability, CapabilityCoverage
   // Karar 0115: yalnizca Hepsiburada katalog toplama kosusu; urun duzenleme DEGIL.
   "catalog.write": { class: "manage", sensitive: false },
   "users.sessions.revoke": { class: "manage", sensitive: false },
-  "early_access.manage": { class: "manage", sensitive: false },
   "forms.manage": { class: "manage", sensitive: true },
   "marketing.manage": { class: "manage", sensitive: false },
   "audit.read": { class: "audit", sensitive: true },
