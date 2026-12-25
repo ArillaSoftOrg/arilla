@@ -9,9 +9,9 @@ Hiçbiri otomatik geçmez; her madde yazılı onay ister.
 - [ ] SerpApi'den yazılı doğrulama (ticari gösterim, ≤ 30 dk önbellek, AI değerlendirmesi, Free plan): taslak mesaj `docs/legal-review/serpapi-canli-alisveris-taslak.md` bölüm 5.
 - [ ] SerpApi panelinde ödeme yöntemi tanımsız ve "Automatic Early Renewal" kapalı (elle teyit); Free planda kota dolunca davranış sayfada yazmıyor.
 - [ ] KVKK m.9 aktarım dayanağı (ABD, SerpApi) ve DPA/standart sözleşme.
-- [ ] `external_click` saklama süresi kararı ve silme işinin uygulanması (migration + günlük iş + test); kamuya açık metin ancak o zaman süre söyler.
+- [x] `external_click` silme işi uygulandı: 90 gün, migration 0158 + günlük `cleanup-auth` adımı + test (karar 0325, 2026-12-25). [ ] Hukukçu 90 günü teyit eder; kamuya açık metin ancak o zaman süre söyler.
 - [ ] Aydınlatma metni `apps/web/app/live-shopping-disclosure.tsx` hukukçu onaylı; gizlilik politikası tarihi güncellendi.
-- [ ] Ürün görseli gösterimi AYRI karar (üçüncü taraf alan adı + görsel hakkı); şu an yok.
+- [ ] Ürün görseli gösterimi AYRI karar (üçüncü taraf alan adı + görsel hakkı). Teknik çözüm hazır ve KAPALI (karar 0326: sunucu aktarımı, `CHAT_LIVE_IMAGES` + hukuk bayrağı); hak sorusu yanıtlanmadan açılmaz.
 
 ## Migration ve numara çakışması
 - [ ] `ls packages/db/migrations` ve `git ls-tree origin/main` ile 0157 başka dalda alınmamış (2026-12-24 itibarıyla `origin/main` son = 0156, hiçbir uzak dalda 0157+ yok; ADR: `origin/main` son = 0321, bu çalışma 0322-0324).
@@ -39,3 +39,9 @@ Hiçbir adım otomatik değildir; her adım yazılı onay ister. Dağıtımdan s
    `external_click`, tekrar tıklama (kredi harcamaz), yenilenmiş etiketi.
 6. İzleme: `api_usage` (`live_shopping_search/_resolve`), Redis sayaçları, SerpApi hesap bakiyesi. Geri alma: `CHAT_LIVE_SEARCH` boşalt (anında kapanır).
 7. `CHAT_LIVE_USERS=*` yalnız pilot değerlendirmesi ve ayrı onay sonrası.
+
+## Ek (2026-12-25): kapsam kararları ve doğrulananlar
+- Ücretli SerpApi planına GEÇİLMEZ; aylık 200 kredi tavanı korunur (kod tavanı ortamla yükseltilemez; test: `live-chat.test.ts` "tavan yükseltilemez").
+- Kota dolunca (plan kapısı, sistem aylık/günlük/saatlik tavan, sağlayıcı 429) YALNIZ canlı arama "sınır/kota" der; katalog araması, filtre ve yorumlayıcı akışı etkilenmez (birim + `live-chat.integration.test.ts` senaryosu: aynı sohbette katalog sürer, sağlayıcıya gidilmez).
+- `CHAT_LIVE_USERS=*` altında kullanıcı başına sınırlar ve sistem ortak tavanı testle doğrulandı. Gerçekçi sonuç: günlük 20 kredi kullanıcı sayısı artınca hızla dolar; bu beklenen davranıştır (özellik "kullanılamıyor" der).
+- VPS komutları `docs/ops.md` "VPS komutları" bölümünde `compose.prod.yml`, `arilla-deploy` ve env örneklerinden türetildi; kapsayıcı adı tahmini yoktur. Üretimde henüz ÇALIŞTIRILMADI: dağıtımdan sonra 1-2 ve 6. adımlar doğrulanmalıdır.

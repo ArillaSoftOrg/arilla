@@ -41,6 +41,20 @@ export async function ChatLiveResults({
                 {liveConditionLabel(card.condition ?? null)}
               </span>
             ) : null}
+            {card.imageSrc ? (
+              // Aynı kökenli aktarım (karar 0326): tarayıcı sağlayıcıya/Google'a gitmez. Başlık hemen altında; süs görseli.
+              // biome-ignore lint/performance/noImgElement: aynı kökenli, kimlik doğrulamalı aktarım; next/image sunucuda önbellekler (karar 0326)
+              <img
+                className={styles.thumb}
+                src={card.imageSrc}
+                alt=""
+                width={96}
+                height={96}
+                loading="lazy"
+                decoding="async"
+                referrerPolicy="no-referrer"
+              />
+            ) : null}
             <p className={styles.title}>{card.title}</p>
             <p className={styles.price}>{liveCardPriceLine(card)}</p>
             {card.sellers.length > 0 ? (

@@ -4351,3 +4351,29 @@ CREATE TABLE external_click (
 CREATE INDEX external_click_session_idx ON external_click (session_id, created_at DESC);
 CREATE INDEX external_click_time_idx ON external_click (created_at DESC);
 CREATE INDEX external_click_user_idx ON external_click (user_id) WHERE user_id IS NOT NULL;
+
+-- 0158 (karar 0325): external_click 90 GUN SAKLAMA. Tam metin: migrations/0158_external_click_retention.sql.
+-- SECURITY DEFINER istisnasi (ADR 0021 kalibi): esik (90 gun) islevin ICINDE sabittir; EXECUTE yalniz arilla_app.
+CREATE OR REPLACE FUNCTION purge_external_click(p_limit integer) RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $$
+DECLARE
+    deleted integer;
+BEGIN
+    IF p_limit IS NULL OR p_limit < 1 OR p_limit > 10000 THEN
+        RAISE EXCEPTION 'purge_external_click: p_limit 1..10000 olmali' USING ERRCODE = '22023';
+    END IF;
+    WITH doomed AS (
+        SELECT id FROM public.external_click
+         WHERE created_at < now() - interval '90 days'
+         ORDER BY created_at LIMIT p_limit FOR UPDATE SKIP LOCKED
+    )
+    DELETE FROM public.external_click e USING doomed WHERE e.id = doomed.id;
+    GET DIAGNOSTICS deleted = ROW_COUNT;
+    RETURN deleted;
+END
+$$;
+REVOKE ALL ON FUNCTION purge_external_click(integer) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION purge_external_click(integer) TO arilla_app;

@@ -536,11 +536,11 @@ sayfalarında görünür (`research-disclosure.tsx` deseni). Tam değerlendirme,
 |---|---|---|---|
 | Ürün arama terimi (kişisel veri süzgecinden geçmiş) | SerpApi (ABD) | Hukukçu belirleyecek (sözleşmenin ifası / meşru menfaat) | SerpApi: 31 gün (kendi gizlilik politikası; Free planda ZeroTrace yok) |
 | Sonuç (başlık, fiyat, mağaza) | Redis, sohbete bağlı geçici oturum kaydı; veritabanına YAZILMAZ (kural 3, karar 0323) | Aynı | En çok 30 dk; sohbet/hesap silinince silinir |
-| Çıkış kaydı | `external_click` (kullanıcı, anonim oturum kimliği, mağaza ana makinesi, listedeki fiyat, zaman) | Meşru menfaat (ölçüm, kötüye kullanım); komisyon/dönüşüm DEĞİL | **KARAR BEKLİYOR** (öneri 12 ay; otomatik silme işi YOK). Hesap silinince `user_id` boşalır, satır kalır |
+| Çıkış kaydı | `external_click` (kullanıcı, anonim oturum kimliği, mağaza ana makinesi, listedeki fiyat, zaman) | Meşru menfaat (ölçüm, kötüye kullanım); komisyon/dönüşüm DEĞİL | **90 gün** (karar 0325; günlük `cleanup-auth` içinde dar DEFINER işleviyle otomatik silinir; hukukçu teyidi BEKLİYOR). Hesap silinince `user_id` boşalır, satır ≤ 90 gün sonra silinir |
 
 **Gönderilmeyenler:** ad, e-posta, kullanıcı kimliği, IP, sohbet geçmişi, görsel. Sorgu `buildWebSearchQuery` süzgecinden geçmezse sağlayıcıya gidilmez (`ineligible`).
-**Görsel gösterilmez** (üçüncü taraf alan adı: IP aktarımı ve görsel hakkı sorusu; karar 0322 madde 9).
+**Görsel varsayılan olarak gösterilmez** (üçüncü taraf alan adı: IP aktarımı ve görsel hakkı sorusu; karar 0322 madde 9). Karar 0326: görsel yalnız ayrı bayrak (`CHAT_LIVE_IMAGES`) + hukuk onayı bayrağıyla ve SUNUCU aktarımıyla gösterilebilir (tarayıcı Google'a gitmez, görsel saklanmaz); görsel hakkı kararı yine hukukçuya aittir.
 
 **Onaydan önce proje sahibinin kararı gerekenler:** (1) SerpApi yazılı doğrulaması (ticari gösterim, ≤ 30 dk önbellek, AI değerlendirmesi, Free plan); (2) KVKK m.9
-aktarım dayanağı ve SerpApi DPA/standart sözleşme; (3) hukuki sebep; (4) `external_click` saklama süresi ve silme işinin uygulanması (migration + günlük iş);
+aktarım dayanağı ve SerpApi DPA/standart sözleşme; (3) hukuki sebep; (4) `external_click` 90 gün saklama süresinin hukukçu teyidi (silme işi uygulandı, karar 0325);
 (5) aydınlatma metni ve politika tarihi. Bu belge hukuk görüşü değildir; yukarıdakiler yanıtlanmadan özellik başka kullanıcıya açılmaz.

@@ -297,6 +297,32 @@ describe("sohbette internet araştırması (yerel, sahte sağlayıcı, sahte mod
     expect(fetched).toEqual([]);
   });
 
+  it("SerpApi kredisi bitince: canlı arama dürüstçe 'sınır' der, sağlayıcıya gidilmez; AYNI sohbette katalog araması sorunsuz sürer", async () => {
+    extraEnv = { LIVE_SHOPPING_MONTHLY_CAP: "1" };
+    const user = await newUser();
+    const m = model([searchReply("kablosuz kulaklık"), searchReply("kablosuz kulaklık siyah")]);
+    const first = await say(user, null, "kablosuz kulaklık", m);
+    expect(first.last?.kind).toBe("search");
+    // 1. canlı arama tek krediyi harcar.
+    const live1 = await say(user, first.id, "kablosuz kulaklığı internette de ara", m);
+    const n1 = live1.last;
+    if (n1?.role !== "assistant" || n1.kind !== "notice") throw new Error("notice yok");
+    expect(n1.live?.status).toBe("ok");
+    const searchesAfterFirst = fetched.filter((k) => k === "search").length;
+    // 2. canlı arama (başka ürün): sistem aylık tavanı dolu.
+    const live2 = await say(user, first.id, "telefon internette ara", m);
+    const n2 = live2.last;
+    if (n2?.role !== "assistant" || n2.kind !== "notice") throw new Error("notice yok");
+    expect(n2.live?.status).toBe("limited");
+    expect(fetched.filter((k) => k === "search").length).toBe(searchesAfterFirst);
+    // Katalog akışı: normal mesaj yorumlayıcıya gider ve arama sonucu döner.
+    const callsBefore = m.calls;
+    const catalog = await say(user, first.id, "siyah olsun", m);
+    expect(m.calls).toBe(callsBefore + 1);
+    expect(catalog.last?.kind).toBe("search");
+    expect(fetched.filter((k) => k === "search").length).toBe(searchesAfterFirst);
+  });
+
   it("bayrak kapalıyken aynı mesaj yorumlayıcıya gider ve sağlayıcıya gidilmez", async () => {
     vi.stubEnv("CHAT_LIVE_SEARCH", "off");
     const user = await newUser();

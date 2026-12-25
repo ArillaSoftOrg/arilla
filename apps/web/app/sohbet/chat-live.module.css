@@ -96,3 +96,11 @@
   text-align: left;
   vertical-align: top;
 }
+
+.thumb {
+  background: var(--surface-raised);
+  border-radius: var(--radius-card, 12px);
+  height: 96px;
+  object-fit: contain;
+  width: 96px;
+}

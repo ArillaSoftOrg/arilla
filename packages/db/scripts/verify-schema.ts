@@ -270,6 +270,21 @@ await withClient(requireEnv("DATABASE_URL"), async (client) => {
       allowed: false,
       why: "DEFINER tetikleyici dogrudan cagrilamaz (0150, ADR 0021 kalibi)",
     },
+    {
+      statement: "DELETE FROM external_click WHERE false",
+      allowed: false,
+      why: "tabloya dogrudan silme yok; yalniz 90 gun islevi (0157, 0158)",
+    },
+    {
+      statement: "TRUNCATE external_click",
+      allowed: false,
+      why: "tablo bosaltilamaz (0157)",
+    },
+    {
+      statement: "SELECT purge_external_click(1)",
+      allowed: true,
+      why: "90 gunluk saklama islevi yalniz uygulama rolune acik (0158, karar 0325)",
+    },
   ];
   for (const { statement, allowed, why } of leastPrivilege) {
     try {
