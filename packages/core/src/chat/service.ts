@@ -23,6 +23,7 @@ import {
   type Database,
 } from "@arilla/db";
 import { and, asc, desc, eq, gte, isNull, lt, lte, or, sql } from "drizzle-orm";
+import { isFeatureUser } from "../access/feature-users.ts";
 import { buildLedger } from "../clarification/ledger.ts";
 import { ledgerEventsFromMessages } from "../clarification/ledger-events.ts";
 import {
@@ -1736,7 +1737,7 @@ async function runPendingTurn(
 
     // Karar 0090: bayrak aciksa baglanti iceren mesaj (ya da bir link referansinin
     // takibi) modele GITMEDEN burada cevaplanir; bayrak kapaliyken bu blok yoktur.
-    if (isChatLinkEnabled()) {
+    if (isChatLinkEnabled() && isFeatureUser("CHAT_LINK_USERS", input.userId)) {
       const lastMessage = view.messages.at(-1);
       if (lastMessage?.role === "user") {
         // Ayrilan butce, link turunun gercek model denemesine cekilir: hata olursa
@@ -2334,7 +2335,11 @@ async function runPendingTurn(
      */
     async function prefetchResults(lease: TurnLease, result: ProcessTurnResult): Promise<void> {
       if (result.status !== "answered" || result.action !== "search") return;
-      if (!isChatSseEnabled() || isWebSearchEnabled()) return;
+      if (
+        !isChatSseEnabled() ||
+        (isWebSearchEnabled() && isFeatureUser("WEB_SEARCH_USERS", input.userId))
+      )
+        return;
       try {
         await transitionTurn(
           db,

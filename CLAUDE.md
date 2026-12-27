@@ -60,9 +60,9 @@ tamamı anlamını yitirir.
      tek çağrıya girer, ayrı akış değildir; takip turlarında saklanan özet kullanılır.
    - Sohbette ürün linki (karar 0090): link modele ASLA gitmez, modelsiz link kuyruğuyla
      çözülür; yalnızca URL'si ayıklanmış tercih metni (`CHAT_LINK_ENABLED` +
-     `CHAT_LINK_INTERPRET_ENABLED`) modele gider. Üçüncü taraf sayfa metni/başlığı/görseli
+     `CHAT_LINK_INTERPRET_ENABLED`; hesap listesi `CHAT_LINK_USERS`, karar 0331) modele gider. Üçüncü taraf sayfa metni/başlığı/görseli
      modele gitmez.
-   - İnternet ürün araması (karar 0102, 0106): `WEB_SEARCH_ENABLED` (üretimde ayrıca
+   - İnternet ürün araması (karar 0102, 0106): `WEB_SEARCH_ENABLED` + hesap listesi `WEB_SEARCH_USERS` (karar 0331) (üretimde ayrıca
      `WEB_SEARCH_LEGAL_APPROVED`); sonuç sayfası başına en fazla bir Gemini çağrısı (Google Search
      grounding + URL Context), `GeminiWebGrounding` arkasında; kullanıcı görseli ve kişisel veri
      gitmez. Sonuçlar katalog verisi DEĞİLDİR: kaydedilmez, önbelleğe alınmaz; doğrulanamayan

@@ -207,7 +207,7 @@ function replyNotice(
  * bu segmentte sayfa düzeyinde `loading.tsx` yok.
  */
 export async function SearchPage({ searchParams }: { searchParams: Promise<AramaSearchParams> }) {
-  await requireProductAccess();
+  const viewer = await requireProductAccess();
   const { q, sort: sortParam, sayfa, n, yanit, uyari, kategori } = await searchParams;
   const requestedQuery = q?.trim() ?? "";
   const requestedSteps = toList(n);
@@ -274,7 +274,7 @@ export async function SearchPage({ searchParams }: { searchParams: Promise<Arama
   // varsayılan sıralamanın ilk sayfasında; sıralama sekmesi/sayfalama yeniden aramaz.
   const webSearch =
     page === 1 && requestedSort === "balanced"
-      ? startWebSearch({ kind: "text", text: query })
+      ? startWebSearch({ kind: "text", text: query }, viewer?.id)
       : null;
 
   function stepsHref(nextSteps: readonly string[]): string {

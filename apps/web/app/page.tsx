@@ -4,6 +4,7 @@ import {
   isChatDiscoveryEnabled,
   isChatImageEnabled,
   isChatShareEnabled,
+  isFeatureUser,
   isProductOpen,
   type TrendSummary,
 } from "@arilla/core";
@@ -131,7 +132,7 @@ export default async function HomePage({
       <SubpageShell
         chrome="chat"
         chatHeaderAction={
-          isChatShareEnabled() ? (
+          isChatShareEnabled() && isFeatureUser("CHAT_SHARE_USERS", user.id) ? (
             <ChatShareButton
               conversationId={mode.conversationId}
               title={CHAT_SHARE_COPY.pageTitle}

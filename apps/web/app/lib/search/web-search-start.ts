@@ -1,5 +1,6 @@
 import {
   emptyWebOutcome,
+  isFeatureUser,
   isWebSearchEnabled,
   loadCatalogHosts,
   searchWeb,
@@ -23,8 +24,12 @@ export interface WebSearchBundle {
  * Bayrak kapaliysa `null` doner ve hicbir sey calismaz (sistem davranisi
  * degismez). Asla reddetmez: her hata bir `error` sonucudur.
  */
-export function startWebSearch(source: WebQuerySource): Promise<WebSearchBundle> | null {
-  if (!isWebSearchEnabled()) return null;
+export function startWebSearch(
+  source: WebQuerySource,
+  viewerId: number | null | undefined,
+): Promise<WebSearchBundle> | null {
+  // Karar 0331: hesap listesi (`WEB_SEARCH_USERS`); listede olmayan için iskelet de çizilmez.
+  if (!isWebSearchEnabled() || !isFeatureUser("WEB_SEARCH_USERS", viewerId)) return null;
   return (async (): Promise<WebSearchBundle> => {
     try {
       const user = await verifySession();

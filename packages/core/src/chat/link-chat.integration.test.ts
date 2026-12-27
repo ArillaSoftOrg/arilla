@@ -220,6 +220,7 @@ beforeAll(async () => {
 beforeEach(() => {
   vi.stubEnv("CHAT_DISCOVERY_ENABLED", "true");
   vi.stubEnv("CHAT_LINK_ENABLED", "true");
+  vi.stubEnv("CHAT_LINK_USERS", "*");
 });
 
 afterEach(() => {

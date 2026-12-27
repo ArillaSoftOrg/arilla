@@ -458,7 +458,8 @@ export async function ChatResults({
   // gitmez). Yalnızca varsayılan sekmede; sekme değişimi yeniden aramaz. Eski blokta
   // internet araması yoktur (ek model çağrısı/maliyet).
   const wantsWebSearch = sort === "secilen" && !archived;
-  const startWeb = () => startWebSearch({ kind: "text", text: intentSearchText(intent) });
+  const viewerId = wantsWebSearch ? (await verifySession().catch(() => null))?.id : undefined;
+  const startWeb = () => startWebSearch({ kind: "text", text: intentSearchText(intent) }, viewerId);
   // Karar 0233 (`CHAT_TURN_V3`): sonuç turun snapshot'ından okunur; arama görünüm başına BİR kez
   // koşar ve sayfa yenilemesi aramayı (ve ücretli internet aramasını) yeniden başlatmaz.
   const turnV3 = isChatTurnV3Enabled();

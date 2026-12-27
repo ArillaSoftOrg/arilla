@@ -9,6 +9,7 @@ import {
 } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
 import { ProductImage, VisuallyHidden } from "@arilla/ui";
+import { verifySession } from "../lib/dal.ts";
 import { WebGridItems, WebOnlyResults } from "../lib/search/web-search-section.tsx";
 import { startWebSearch } from "../lib/search/web-search-start.ts";
 import { CHAT_LINK_COPY } from "./chat-copy.ts";
@@ -128,11 +129,10 @@ export async function ChatLinkResults({
     // Karar 0102: yalnızca çözümlenmiş ürünün başlığı/markası; yapıştırılan adres gitmez.
     const webSearch =
       !archived && linkState.source.title
-        ? startWebSearch({
-            kind: "link",
-            title: linkState.source.title,
-            brand: linkState.source.brand,
-          })
+        ? startWebSearch(
+            { kind: "link", title: linkState.source.title, brand: linkState.source.brand },
+            (await verifySession())?.id,
+          )
         : null;
     const emptyCopy = chatLinkFailureCopy("empty", { imageEnabled: isChatImageEnabled() });
     const emptyNote = (

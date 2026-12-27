@@ -116,6 +116,7 @@ describe("preference transparency notes", () => {
 
 describe("pollChatLinkAction", () => {
   beforeEach(() => {
+    vi.stubEnv("CHAT_LINK_USERS", "*");
     vi.clearAllMocks();
     mocks.linkEnabled.mockReturnValue(true);
     mocks.verifySession.mockResolvedValue({ id: 7 });

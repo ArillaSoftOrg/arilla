@@ -25,6 +25,7 @@ import {
   isChatShareEnabled,
   isChatTurnV3Enabled,
   isChatUxV2Enabled,
+  isFeatureUser,
   isRedisUnavailableError,
   isUuid,
   isValidRequestKey,
@@ -653,6 +654,7 @@ export async function pollChatLinkAction(
   if (!isChatDiscoveryEnabled() || !isChatLinkEnabled() || !user || !canAccessProduct(user)) {
     return { state: "unavailable" };
   }
+  if (!isFeatureUser("CHAT_LINK_USERS", user.id)) return { state: "unavailable" };
   if (typeof conversationId !== "string" || !isUuid(conversationId)) {
     return { state: "unavailable" };
   }
@@ -748,6 +750,7 @@ export async function createChatShareAction(
 > {
   const user = await verifySession();
   if (!isChatShareEnabled() || !user || !canAccessProduct(user)) return { status: "unavailable" };
+  if (!isFeatureUser("CHAT_SHARE_USERS", user.id)) return { status: "unavailable" };
   if (typeof conversationId !== "string" || !isUuid(conversationId)) return { status: "invalid" };
   const result = await createShareLink(getDatabase(), { userId: user.id, conversationId });
   if (result.status !== "ok") return { status: result.status };
@@ -765,6 +768,7 @@ export async function extendChatShareAction(
 ): Promise<{ status: "updated" | "unavailable" | "invalid" }> {
   const user = await verifySession();
   if (!isChatShareEnabled() || !user || !canAccessProduct(user)) return { status: "unavailable" };
+  if (!isFeatureUser("CHAT_SHARE_USERS", user.id)) return { status: "unavailable" };
   if (typeof conversationId !== "string" || !isUuid(conversationId)) return { status: "invalid" };
   const result = await extendShareLink(getDatabase(), { userId: user.id, conversationId });
   return { status: result.updated ? "updated" : "unavailable" };

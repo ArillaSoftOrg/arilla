@@ -115,7 +115,7 @@ export default async function LinkAramaPage({
 }: {
   searchParams: Promise<{ url?: string | string[] }>;
 }) {
-  await requireProductAccess();
+  const viewer = await requireProductAccess();
   // Kapalıyken (geri alma anahtarı): adres ne olursa olsun durum sorgusu, kuyruk ya da
   // bekleme ekranı yok; rota 404 vermeden "Yakında" gösterir.
   if (!LINK_SEARCH_PUBLIC) return <LinkSearchComingSoon />;
@@ -202,7 +202,10 @@ export default async function LinkAramaPage({
   // yalnızca çözümlenmiş ürünün başlığı/markası girer; kullanıcının yapıştırdığı
   // adres (ve parametreleri) asla gitmez. Bayrak kapalıysa `null`.
   const webSearch = state.source.title
-    ? startWebSearch({ kind: "link", title: state.source.title, brand: state.source.brand })
+    ? startWebSearch(
+        { kind: "link", title: state.source.title, brand: state.source.brand },
+        viewer?.id,
+      )
     : null;
   const results = await findLinkSearchResults(db, state);
   const total = results.same.length + results.similar.length;
