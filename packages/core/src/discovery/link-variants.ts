@@ -12,21 +12,45 @@ import { extractFeatures } from "../web-search/query.ts";
 /** Seçenek sözcükleri atıldıktan sonra kalan ad bu oranda örtüşmeli. */
 const MIN_OVERLAP = 0.6;
 
+/** Gramaj/hacim de seçenektir; internet aramasının kapasite kalıbı bunları okumaz. */
+const AMOUNT_RE = /(\d+(?:[.,]\d+)?)\s*(kg|gr|g|ml|lt|l)(?![\p{L}\p{N}])/gu;
+
+function amounts(title: string): Set<string> {
+  return new Set(
+    [...foldForMatch(title).matchAll(AMOUNT_RE)].map(
+      (m) => `${m[1]?.replace(",", ".")}${m[2] === "g" ? "gr" : m[2] === "l" ? "lt" : m[2]}`,
+    ),
+  );
+}
+
+/** İki tarafta da miktar var ve hiçbiri ortak değil. */
+function differentAmount(a: string, b: string): boolean {
+  const left = amounts(a);
+  const right = amounts(b);
+  return left.size > 0 && right.size > 0 && ![...left].some((value) => right.has(value));
+}
+
 function coreTokens(title: string): Set<string> {
   const features = extractFeatures(title);
   const options = new Set([...features.capacities, ...features.sizes]);
   const tokens = foldForMatch(title)
-    .replace(/(\d+)\s+(gb|tb|ml|lt|kg|gr|g)\b/g, "$1$2")
+    .replace(AMOUNT_RE, " ")
+    .replace(/(\d+)\s+(gb|tb)\b/g, "$1$2")
     .split(/[^\p{L}\p{N}]+/u)
     .filter((token) => token.length > 0 && !options.has(token))
     // Renk sözcüğü de seçenektir.
     .filter((token) => extractFeatures(token).colors.length === 0)
-    .filter((token) => !/^\d+(gb|tb|ml|lt|kg|gr|g)$/.test(token));
+    .filter((token) => !/^\d+(gb|tb)$/.test(token));
   return new Set(tokens);
 }
 
 function isVariantOf(source: string, candidate: string): boolean {
-  if (sameVariant(extractFeatures(source), extractFeatures(candidate))) return false;
+  if (
+    sameVariant(extractFeatures(source), extractFeatures(candidate)) &&
+    !differentAmount(source, candidate)
+  ) {
+    return false;
+  }
   const a = coreTokens(source);
   const b = coreTokens(candidate);
   const left = [...a].join(" ");

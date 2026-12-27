@@ -41,6 +41,11 @@ describe("splitVariants", () => {
       true,
     );
   });
+  it("farklı gramaj seçenektir; ortak gramajlı set değildir", () => {
+    const source = "Sudocrem Bebek Bakım Kremi 125 gr Hassas Ciltler";
+    expect(split(source, "Sudocrem Bebek Bakım Kremi 250 gr Hassas Ciltler")).toBe(true);
+    expect(split(source, "Sudocrem Bebek Bakım Kremi 400 gr ve 125 gr Hassas")).toBe(false);
+  });
   it("farklı model, seri ya da aynı seçenek seçenek sayılmaz", () => {
     expect(split("Apple iPhone 15 128 GB", "Apple iPhone 15 Pro 256 GB")).toBe(false);
     expect(split("Apple iPhone 15 128 GB", "Apple iPhone 14 256 GB")).toBe(false);
