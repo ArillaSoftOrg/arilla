@@ -265,6 +265,10 @@ olaylar gönderilir — arama metni, sorgu parametresi, token, kimlik, yönetim 
 - Google Tag Manager (karar 0219): `GTM_CONTAINER_ID`; Consent Mode v2 varsayılanı (hepsi `denied`,
   reklam sinyalleri kalıcı) GTM'den önce basılır, GA4 etiketi GTM içindedir (doğrudan gtag.js
   yok); yönetim alanında yüklenmez.
+- Google Ads ve Meta Pixel (karar 0337): `GOOGLE_ADS_ID`, `META_PIXEL_ID`; yalnızca ziyaretçi
+  **pazarlama (reklam) çerez rızası** verdiyse `ConsentGate` arkasında yüklenir. Gönderilen: sayfa
+  görüntüleme ve mağaza çıkışı; arama metni, sohbet kimliği, ürün/kullanıcı bilgisi gönderilmez.
+  Meta betiği yalnızca adres ve yönlendiren serbest metin taşımıyorsa çalışır; yönetim alanında yok.
 - Microsoft Clarity (karar 0219): `CLARITY_PROJECT_ID` + analitik çerez rızası; rıza yokken hiç
   yüklenmez. Olaylar yalnızca `docs/events.md` "GTM / dataLayer" tablosundadır.
 

@@ -1,3 +1,4 @@
+import { parseGoogleAdsId, parseMetaPixelId } from "@arilla/core/ad-tags";
 import { gtmLoadsBeforeConsent, parseClarityId, parseGtmId } from "@arilla/core/gtm";
 import { LegalPageLayout } from "@arilla/ui";
 import type { Metadata } from "next";
@@ -95,6 +96,9 @@ export default async function CerezPage() {
   // Google Tag Manager kapsayıcısında GA4 etiketi çalışır (karar 0219): GA4 metni geçerlidir.
   const ga4 = isGa4MeasurementActive() || gtm;
   const umami = isUmamiTrackerActive();
+  const googleAds = gtm && parseGoogleAdsId(process.env.GOOGLE_ADS_ID) !== null;
+  const metaPixel = parseMetaPixelId(process.env.META_PIXEL_ID) !== null;
+  const ads = googleAds || metaPixel;
 
   return (
     <LegalPageLayout title="Çerez Politikası" lastUpdatedLabel={LEGAL_EFFECTIVE_LABEL}>
@@ -107,7 +111,13 @@ export default async function CerezPage() {
 
       <section>
         <h2>1. Kısaca</h2>
-        {ga4 ? (
+        {ads ? (
+          <p>
+            ManiCepte sitenin çalışması için kesinlikle gerekli, birinci taraf çerezler kullanır.
+            Analitik ölçüm araçları yalnızca analitik izninizle, reklam ölçüm araçları yalnızca
+            reklam izninizle çalışır. İzin vermedikçe ikisi de çerez yazmaz.
+          </p>
+        ) : ga4 ? (
           <p>
             ManiCepte sitenin çalışması için kesinlikle gerekli, birinci taraf çerezler kullanır.
             Yalnızca izin verirseniz, sitenin nasıl kullanıldığını toplu olarak ölçmek için Google
@@ -137,7 +147,7 @@ export default async function CerezPage() {
             <p>
               <strong>Google Tag Manager / Google Analytics 4</strong> — analitik çerezler; yalnızca
               analitik izninizle çerez yazar ve ölçüm yapar. Reklam sinyalleri (reklam depolaması,
-              reklam kullanıcı verisi, reklam kişiselleştirme) kalıcı olarak kapalıdır.{" "}
+              reklam kullanıcı verisi, reklam kişiselleştirme) yalnızca reklam izninizle açılır.{" "}
               {gtmEarly
                 ? "Etiket yöneticisi sayfa açılırken, izniniz olmadan da yüklenir; bu durumda Google'a çerezsiz, kimlik içermeyen teknik bir istek gidebilir ve ölçüm izin verilene kadar kısıtlıdır."
                 : "Etiket yöneticisi izin vermezseniz hiç yüklenmez."}{" "}
@@ -185,7 +195,7 @@ export default async function CerezPage() {
             kaynağı, cihaz türü ve yaklaşık konum). Bu kategoride Google Analytics 4 kullanıyoruz;
             izin vermezseniz hiç yüklenmez, izni geri çekerseniz ölçüm hemen durur ve çerezleri
             silinir. Arama ifadeleri, adres satırındaki parametreler, hesap ve sohbet bilgileri
-            gönderilmez; Google sinyalleri ve reklam kişiselleştirmesi kapalıdır.
+            gönderilmez.
           </p>
         ) : umami ? (
           <p>
@@ -209,13 +219,21 @@ export default async function CerezPage() {
           </p>
         ) : null}
         <h3>Reklam / affiliate ölçüm</h3>
-        <p>
-          Reklam ve affiliate yönlendirmelerini cihazınızda ölçer. Şu an bu kategoride kullandığımız
-          bir çerez yok. Bir mağaza bağlantısının adresine yönlendirmenin ManiCepte&apos;den
-          geldiğini gösteren bir parametre eklenmesi ile cihazınıza çerez bırakılması aynı şey
-          değildir; cihazınızda çalışan bir ölçüm teknolojisi eklenirse yalnızca izninizle çalışır.
-          Yönlendirildiğiniz mağaza sitesi kendi çerezlerini kendi politikasına göre kullanır.
-        </p>
+        {ads ? (
+          <p>
+            Reklamlarımızın işe yarayıp yaramadığını ölçer: sayfa görüntüleme ve bir mağazaya geçiş.
+            {googleAds ? " Bu kategoride Google Ads kullanıyoruz (_gcl_ çerezleri, 90 gün)." : ""}
+            {metaPixel ? " Meta Pixel kullanıyoruz (_fbp ve _fbc çerezleri, 90 gün)." : ""} Veriler
+            Google ve Meta tarafından yurt dışında işlenebilir. Arama ifadeleri, sohbet bilgileri ve
+            ürün adları gönderilmez. İzin vermezseniz bu araçlar hiç yüklenmez.
+          </p>
+        ) : (
+          <p>
+            Reklam ve affiliate yönlendirmelerini cihazınızda ölçer. Şu an bu kategoride
+            kullandığımız bir çerez yok; eklenirse yalnızca izninizle çalışır.
+          </p>
+        )}
+        <p>Yönlendirildiğiniz mağaza sitesi kendi çerezlerini kendi politikasına göre kullanır.</p>
       </section>
 
       <section>

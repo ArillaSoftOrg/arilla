@@ -198,7 +198,6 @@ export function CookiePreferencesFields({
             name="marketing"
             title={CONSENT_COPY.marketingTitle}
             body={CONSENT_COPY.marketingBody}
-            note={CONSENT_COPY.categoryUnused}
             defaultChecked={isConsentAllowed(consent, "marketing")}
           />
         </>

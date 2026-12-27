@@ -76,6 +76,16 @@ telefon hiçbir alanda gönderilmez (`ga4-measurement.ts`, testli). GA4
 mülkündeki "gelişmiş ölçüm" kapalı tutulur (`docs/ops.md`). Yeni bir GA4
 olayı eklemek için önce bu tablo ve izin listesi güncellenir.
 
+## Reklam etiketleri (tarayıcı, karar 0337)
+
+Yalnızca pazarlama rızasıyla; parametre taşımaz.
+
+| Olay | Hedef | Tetikleyen |
+| --- | --- | --- |
+| `PageView` | Meta Pixel | serbest metin taşımayan adreste sayfa açılışı |
+| `Lead` | Meta Pixel | `/git/…` mağaza çıkışı tıklaması |
+| `conversion` | Google Ads | `/git/…` mağaza çıkışı tıklaması |
+
 ## GTM / dataLayer (tarayıcı, karar 0219)
 
 Tek giriş `apps/web/app/lib/track-event.ts` `trackEvent(ad, parametreler)`; süzgeç ve

@@ -1,3 +1,4 @@
+import { parseGoogleAdsId, parseMetaPixelId } from "@arilla/core/ad-tags";
 import { LegalPageLayout } from "@arilla/ui";
 import type { Metadata } from "next";
 import { LegalIdentityBlock, PRIVACY_NOTICE_UPDATED_LABEL } from "../legal-identity-block.tsx";
@@ -27,6 +28,9 @@ export default function GizlilikPage() {
   // Karar 0087: GA4 yalnızca etkinse ve rızayla; metin gerçek duruma göre.
   const ga4 = isGa4MeasurementActive();
   const umami = isUmamiTrackerActive();
+  const ads =
+    parseGoogleAdsId(process.env.GOOGLE_ADS_ID) !== null ||
+    parseMetaPixelId(process.env.META_PIXEL_ID) !== null;
   return (
     <LegalPageLayout title="Gizlilik Politikası" lastUpdatedLabel={PRIVACY_NOTICE_UPDATED_LABEL}>
       <section>
@@ -209,15 +213,13 @@ export default function GizlilikPage() {
           <p>
             Yalnızca açık izninizle (analitik çerezleri), sitenin nasıl kullanıldığını toplu olarak
             ölçmek için Google Analytics 4 kullanırız. İzninizi Çerez Tercihleri&apos;nden
-            istediğiniz zaman geri çekebilirsiniz; ölçüm hemen durur. Reklam veya pazarlama ölçümü
-            yapan bir araç kullanmıyoruz.
+            istediğiniz zaman geri çekebilirsiniz; ölçüm hemen durur.
           </p>
         ) : umami ? (
           <p>
             Yalnızca açık izninizle (analitik çerezleri), sitenin nasıl kullanıldığını toplu olarak
             ölçmek için kendi sunucumuzda çalışan Umami kullanırız. İzninizi Çerez
-            Tercihleri&apos;nden istediğiniz zaman geri çekebilirsiniz; ölçüm hemen durur. Reklam
-            veya pazarlama ölçümü yapan bir araç kullanmıyoruz.
+            Tercihleri&apos;nden istediğiniz zaman geri çekebilirsiniz; ölçüm hemen durur.
           </p>
         ) : (
           <p>
@@ -232,6 +234,16 @@ export default function GizlilikPage() {
             bilgileri gönderilmez.
           </p>
         ) : null}
+        {ads ? (
+          <p>
+            Yalnızca açık izninizle (reklam çerezleri), reklamlarımızın etkisini ölçmek için Google
+            Ads ve Meta araçlarını kullanırız. Sayfa görüntüleme ve mağazaya geçiş bilgisi ile
+            tarayıcınıza ait teknik veriler Google ve Meta&apos;ya, yurt dışına aktarılabilir. Arama
+            ifadeleri, sohbet ve hesap bilgileri gönderilmez.
+          </p>
+        ) : (
+          <p>Şu anda reklam veya pazarlama ölçümü yapan bir araç kullanmıyoruz.</p>
+        )}
       </section>
 
       <section>

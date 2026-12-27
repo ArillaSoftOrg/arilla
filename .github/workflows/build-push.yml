@@ -167,6 +167,9 @@ jobs:
           GTM_CONTAINER_ID: ${{ vars.GTM_CONTAINER_ID }}
           CLARITY_PROJECT_ID: ${{ vars.CLARITY_PROJECT_ID }}
           GTM_LOAD_BEFORE_CONSENT: ${{ vars.GTM_LOAD_BEFORE_CONSENT }}
+          GOOGLE_ADS_ID: ${{ vars.GOOGLE_ADS_ID }}
+          GOOGLE_ADS_CONVERSION_LABEL: ${{ vars.GOOGLE_ADS_CONVERSION_LABEL }}
+          META_PIXEL_ID: ${{ vars.META_PIXEL_ID }}
         run: |
           set -euo pipefail
           deployable=true
@@ -187,6 +190,9 @@ jobs:
               echo "GTM_CONTAINER_ID=$GTM_CONTAINER_ID"
               echo "CLARITY_PROJECT_ID=$CLARITY_PROJECT_ID"
               echo "GTM_LOAD_BEFORE_CONSENT=$GTM_LOAD_BEFORE_CONSENT"
+              echo "GOOGLE_ADS_ID=$GOOGLE_ADS_ID"
+              echo "GOOGLE_ADS_CONVERSION_LABEL=$GOOGLE_ADS_CONVERSION_LABEL"
+              echo "META_PIXEL_ID=$META_PIXEL_ID"
             fi
             echo 'ARGS_EOF'
           } >> "$GITHUB_OUTPUT"
@@ -309,6 +315,9 @@ jobs:
           GTM_CONTAINER_ID: ${{ vars.GTM_CONTAINER_ID }}
           CLARITY_PROJECT_ID: ${{ vars.CLARITY_PROJECT_ID }}
           GTM_LOAD_BEFORE_CONSENT: ${{ vars.GTM_LOAD_BEFORE_CONSENT }}
+          GOOGLE_ADS_ID: ${{ vars.GOOGLE_ADS_ID }}
+          GOOGLE_ADS_CONVERSION_LABEL: ${{ vars.GOOGLE_ADS_CONVERSION_LABEL }}
+          META_PIXEL_ID: ${{ vars.META_PIXEL_ID }}
         run: |
           set -euo pipefail
           publish=true
@@ -323,6 +332,9 @@ jobs:
               echo "GTM_CONTAINER_ID=$GTM_CONTAINER_ID"
               echo "CLARITY_PROJECT_ID=$CLARITY_PROJECT_ID"
               echo "GTM_LOAD_BEFORE_CONSENT=$GTM_LOAD_BEFORE_CONSENT"
+              echo "GOOGLE_ADS_ID=$GOOGLE_ADS_ID"
+              echo "GOOGLE_ADS_CONVERSION_LABEL=$GOOGLE_ADS_CONVERSION_LABEL"
+              echo "META_PIXEL_ID=$META_PIXEL_ID"
             fi
             echo 'ARGS_EOF'
           } >> "$GITHUB_OUTPUT"

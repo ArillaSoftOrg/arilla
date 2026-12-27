@@ -68,7 +68,15 @@ describe("güvenlik başlıkları", () => {
   it("HSTS DEPLOY_ENV=production ile gelir, stagingde gelmez", () => {
     expect(
       securityHeaderOptionsFromEnv({ NODE_ENV: "production", DEPLOY_ENV: "production" }),
-    ).toEqual({ ...PROD, ga4: false, gtm: false, clarity: false, umamiOrigin: null });
+    ).toEqual({
+      ...PROD,
+      ga4: false,
+      gtm: false,
+      clarity: false,
+      googleAds: false,
+      metaPixel: false,
+      umamiOrigin: null,
+    });
     expect(
       securityHeaderOptionsFromEnv({ NODE_ENV: "production", DEPLOY_ENV: "staging" }).production,
     ).toBe(false);

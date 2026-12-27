@@ -10,8 +10,9 @@
 /**
  * Kategori veya politika degisince artirilir; eski surumlu cerez yok sayilir ve banner yeniden cikar.
  * 2: analitik kategorisine GA4 (`_ga`, `_ga_<ID>`) eklendi (karar 0087).
+ * 3: pazarlama kategorisine Google Ads ve Meta Pixel eklendi (karar 0337).
  */
-export const CONSENT_VERSION = 2;
+export const CONSENT_VERSION = 3;
 
 export const CONSENT_COOKIE_NAME = "cookie_consent";
 
@@ -34,7 +35,7 @@ export type ConsentCategory = "necessary" | OptionalConsentCategory;
 export const OPTIONAL_COOKIES: Readonly<Record<OptionalConsentCategory, readonly string[]>> = {
   functional: [],
   analytics: ["_ga"],
-  marketing: [],
+  marketing: ["_fbp", "_fbc"],
 };
 
 /** Adi degisken cerezler icin onek (GA4: `_ga_<olcum kimligi>`). Geri cekmede silinir. */
@@ -43,7 +44,7 @@ export const OPTIONAL_COOKIE_PREFIXES: Readonly<
 > = {
   functional: [],
   analytics: ["_ga_"],
-  marketing: [],
+  marketing: ["_gcl_"],
 };
 
 /** Verilen cerez adi, rizasi kapali bir kategoriye mi ait (tam ad ya da onek). */
