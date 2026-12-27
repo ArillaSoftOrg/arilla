@@ -55,6 +55,8 @@ export interface NextStepInput {
   profile: FacetProfileView | null;
   ledger: Ledger;
   director?: DirectorAsk | null;
+  /** Karar 0335: fotografli istek; aranabiliyorsa soru aramayi engellemez. */
+  imageTurn?: boolean;
 }
 
 export type NextStep =
@@ -75,7 +77,13 @@ export type NextStep =
       best?: { facet: string; value: number; friction: number };
     };
 
-type StepReason = "passthrough" | "delegated" | "known_facet" | "no_candidate" | "not_applicable";
+type StepReason =
+  | "image_search"
+  | "passthrough"
+  | "delegated"
+  | "known_facet"
+  | "no_candidate"
+  | "not_applicable";
 
 const RELATION_VALUES: readonly string[] = [CARRY_FILTERS_VALUE, FRESH_SEARCH_VALUE];
 
@@ -190,6 +198,8 @@ export function decideNextStep(input: NextStepInput): NextStep {
   const { turn, request, profile, director } = input;
   const keep = (reason: StepReason): NextStep => ({ ask: false, reason, turn });
   if (turn.action === "answer") return keep("not_applicable");
+  // Karar 0335: fotografta urun secilebildiyse (model `search` dedi) once urunler gosterilir.
+  if (input.imageTurn && turn.action === "search") return keep("image_search");
   // Iliski sorusu (karar 0199) ve gorsel netlestirmesi bu motorun disindadir: oldugu gibi gecer.
   if (
     turn.action === "clarify" &&
@@ -200,7 +210,10 @@ export function decideNextStep(input: NextStepInput): NextStep {
     return keep("passthrough");
   }
 
+  // Karar 0335: secenek/atla cevabi onceki sorunun devamidir; model "yeni konu" dese de soru kaydi ve
+  // sayac SILINMEZ (yoksa atlanan soru tekrar sorulur).
   const newTopic =
+    request.input.kind === "text" &&
     turn.action === "search" &&
     (turn.intent.reset === true || turn.intent.relation === "new_independent");
   const ledger = newTopic ? emptyLedger() : input.ledger;
