@@ -60,7 +60,6 @@ describe("isFloatingVisible", () => {
     scrollShown: true,
     mainVisible: false,
     dismissed: false,
-    bannerVisible: false,
     focused: false,
   };
 
@@ -74,7 +73,6 @@ describe("isFloatingVisible", () => {
 
   it("kapatildiysa ya da cerez bandi varsa her durumda gizli (odakli olsa da)", () => {
     expect(isFloatingVisible({ ...base, dismissed: true, focused: true })).toBe(false);
-    expect(isFloatingVisible({ ...base, bannerVisible: true, focused: true })).toBe(false);
   });
 
   it("odak icerdeyken kaydirma ya da klavye gorunum degisikligi gizlemez", () => {

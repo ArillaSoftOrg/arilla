@@ -16,6 +16,7 @@ import { setSessionCookie } from "../../../lib/session-cookie.ts";
 import { syncConsentAfterSignIn } from "../../consent-sync.ts";
 import { takeAuthNext } from "../../next-cookie.ts";
 import { settleReferralAfterSignIn } from "../../referral-cookie.ts";
+import { settleSignupEmailChoice } from "../../signup-email-settle.ts";
 import { GOOGLE_STATE_COOKIE } from "../google-cookies.ts";
 
 /** Google'in callback'e koydugu `error` (`access_denied` gibi); guvenli degilse "other". */
@@ -71,6 +72,7 @@ export async function GET(request: Request) {
     });
     await setSessionCookie(signedIn.rawSessionToken);
     await settleReferralAfterSignIn(store, signedIn);
+    await settleSignupEmailChoice(store, signedIn);
     await syncConsentAfterSignIn(signedIn.user.id);
     destination = postAuthRedirect(signedIn.user, next);
   } catch (failure) {

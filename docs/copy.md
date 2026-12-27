@@ -826,6 +826,9 @@ Yasal sayfaların gövde metni (hitap "siz") sayfa dosyalarında durur:
 
 ## Çerez rızası (karar 0038)
 
+Karar 0330: çerez bandı kaldırıldı; `consent.banner_*` ve `consent.manage` artık gösterilmez.
+Kayıt panelinde işaretli gelen kutu: "{marka} güncellemeleri, teklifleri ve daha fazlasını e-posta yoluyla bana bildirin. İstediğiniz zaman aboneliğinizi iptal edebilirsiniz."
+
 Banner ve tercih paneli sitenin genel "sen" dilindedir. Üç düğme aynı görsel
 ağırlıktadır; hiçbiri vurgulanmaz.
 

@@ -171,6 +171,17 @@
   color: var(--ink-secondary);
 }
 
+.emailChoice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  max-width: 22rem;
+  margin: 0 auto;
+  color: var(--ink-secondary);
+  font-size: var(--text-small);
+  line-height: var(--line-height-body);
+}
+
 .legal {
   max-width: 22rem;
   margin: var(--space-5) auto 0;

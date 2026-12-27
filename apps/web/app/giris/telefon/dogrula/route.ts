@@ -16,6 +16,7 @@ import { setSessionCookie } from "../../../lib/session-cookie.ts";
 import { syncConsentAfterSignIn } from "../../consent-sync.ts";
 import { takeAuthNext } from "../../next-cookie.ts";
 import { settleReferralAfterSignIn } from "../../referral-cookie.ts";
+import { settleSignupEmailChoice } from "../../signup-email-settle.ts";
 import { PHONE_COOKIE, PHONE_COOKIE_PATH } from "../phone-cookie.ts";
 
 function seeOther(request: Request, path: string): NextResponse {
@@ -45,6 +46,7 @@ export async function POST(request: Request) {
     });
     await setSessionCookie(result.rawSessionToken);
     await settleReferralAfterSignIn(store, result);
+    await settleSignupEmailChoice(store, result);
     await syncConsentAfterSignIn(result.user.id);
     signedInUser = result.user;
   } catch (error) {

@@ -2,7 +2,6 @@
 
 import { CloseIcon, PlusIcon, SearchComposer, type SearchComposerAttachment } from "@arilla/ui";
 import { type FocusEvent, type RefObject, useEffect, useRef, useState } from "react";
-import { useConsentBannerVisible } from "./cookie-consent-client.tsx";
 import styles from "./floating-composer.module.css";
 import {
   initialScrollTrack,
@@ -51,7 +50,6 @@ export function FloatingHomeComposer({
   const [focused, setFocused] = useState(false);
   // Sayfa omru boyunca; yenileme/gezinme sifirlar (depolama yok).
   const [dismissed, setDismissed] = useState(false);
-  const bannerVisible = useConsentBannerVisible();
 
   // Ana kutu gorunur mu? Gorununce kaydirma durumu sifirlanir (tekrar asagi kaydirma gerekir).
   // Yalnizca kutunun kendisi (`<search>`) sayilir; altindaki "son bakilanlar" satiri degil.
@@ -100,7 +98,6 @@ export function FloatingHomeComposer({
     scrollShown,
     mainVisible,
     dismissed,
-    bannerVisible,
     focused,
   });
 

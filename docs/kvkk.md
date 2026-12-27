@@ -317,7 +317,7 @@ tutulmuştur.
 Zorunlu çerezler (oturum, güvenlik, tema tercihi) rıza gerektirmez. Analitik ve
 kişiselleştirme çerezleri gerektirir.
 
-Çerez bandı: kabul ve ret düğmeleri **eşit görsel ağırlıkta** olur. Reddetmeyi
+Çerez bandı yoktur (karar 0330); tercih `/cerez#tercihler` sayfasından verilir. Kabul ve ret düğmeleri **eşit görsel ağırlıkta** olur. Reddetmeyi
 zorlaştıran tasarım kabul edilmez.
 
 ### Google Analytics 4 (karar 0087)

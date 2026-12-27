@@ -74,8 +74,8 @@ export function CredentialShell({
 export function LegalNote() {
   return (
     <p className={styles.legal}>
-      Devam ederek {SITE_BRAND}'nin <a href="/kosullar">Hizmet Şartlarını</a> kabul etmiş ve{" "}
-      <a href="/gizlilik">Gizlilik Politikasını</a> okumuş olursun.
+      Devam ederek, {SITE_BRAND}'nin <a href="/kosullar">Hizmet Şartlarını</a> kabul etmiş ve{" "}
+      <a href="/gizlilik">Gizlilik Politikamızı</a> okuduğunuzu onaylamış olursunuz.
     </p>
   );
 }

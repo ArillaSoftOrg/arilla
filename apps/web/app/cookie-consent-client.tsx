@@ -4,15 +4,12 @@ import {
   type ConsentCategory,
   type CookieConsent,
   isConsentAllowed,
-  needsConsentPrompt,
 } from "@arilla/core/cookie-consent";
 import {
   ConsentDialog,
-  CookieBanner,
   CookieCategoryField,
   CookiePreferencesLayout,
   consentActionClassName,
-  consentActionGroupClassName,
 } from "@arilla/ui";
 import {
   createContext,
@@ -28,29 +25,21 @@ import {
   rejectAllCookiesAction,
   saveCookiePreferencesAction,
 } from "./consent-actions.ts";
-import { CONSENT_COPY, CONSENT_LINKS, COOKIE_PREFERENCES_HREF } from "./consent-copy.ts";
+import { CONSENT_COPY } from "./consent-copy.ts";
 
 interface ConsentContextValue {
   consent: CookieConsent | null;
   openPreferences: () => void;
-  /** Alt bant (banner) ekranda mi? Alta yapisan baska ogeler onunla cakismasin diye. */
-  bannerVisible: boolean;
 }
 
 const ConsentContext = createContext<ConsentContextValue>({
   consent: null,
   openPreferences: () => {},
-  bannerVisible: false,
 });
 
-/** Presentation-only consumers can wait until the initial banner is dismissed. */
-export function useNeedsConsentPrompt(): boolean {
-  return needsConsentPrompt(useContext(ConsentContext).consent);
-}
-
 /**
- * Karar 0038: kok layout sunucuda okudugu tercihi verir; banner ilk HTML'de
- * render edilir (yanip sonme yok). Server action cerezi yazinca Next rotayi
+ * Karar 0038/0330: kok layout sunucuda okudugu tercihi verir. Cerez bandi yoktur;
+ * tercih yalnizca /cerez sayfasindan degisir. Server action cerezi yazinca Next rotayi
  * yeniler ve `consent` yeni degerle gelir - istemci kendi kopyasini tutmaz.
  */
 export function ConsentProvider({
@@ -62,16 +51,11 @@ export function ConsentProvider({
 }) {
   const [panelOpen, setPanelOpen] = useState(false);
   const openPreferences = useCallback(() => setPanelOpen(true), []);
-  const bannerVisible = needsConsentPrompt(consent);
-  const value = useMemo(
-    () => ({ consent, openPreferences, bannerVisible }),
-    [consent, openPreferences, bannerVisible],
-  );
+  const value = useMemo(() => ({ consent, openPreferences }), [consent, openPreferences]);
 
   return (
     <ConsentContext.Provider value={value}>
       {children}
-      {bannerVisible ? <ConsentBannerClient onManage={openPreferences} /> : null}
       <ConsentDialog
         open={panelOpen}
         onClose={() => setPanelOpen(false)}
@@ -99,52 +83,6 @@ export function ConsentGate({
 }) {
   const { consent } = useContext(ConsentContext);
   return isConsentAllowed(consent, category) ? children : null;
-}
-
-/** Karar 0093: cerez bandi gorunurken alta yapisan hizli arama gizlenir (ust uste binmez). */
-export function useConsentBannerVisible(): boolean {
-  return useContext(ConsentContext).bannerVisible;
-}
-
-function ConsentBannerClient({ onManage }: { onManage: () => void }) {
-  return (
-    <CookieBanner
-      title={CONSENT_COPY.bannerTitle}
-      body={CONSENT_COPY.bannerBody}
-      links={CONSENT_LINKS}
-      linksLabel={CONSENT_COPY.linksLabel}
-      actions={
-        // Uc eylem ayni sinifta, esit agirlikta. Reddet/Kabul dogrudan server
-        // action - JS'siz de calisir; Yonet JS'siz /cerez#tercihler'e duser.
-        <form className={consentActionGroupClassName}>
-          <button
-            type="submit"
-            formAction={rejectAllCookiesAction}
-            className={consentActionClassName}
-          >
-            {CONSENT_COPY.rejectAll}
-          </button>
-          <a
-            href={COOKIE_PREFERENCES_HREF}
-            className={consentActionClassName}
-            onClick={(event) => {
-              event.preventDefault();
-              onManage();
-            }}
-          >
-            {CONSENT_COPY.manage}
-          </a>
-          <button
-            type="submit"
-            formAction={acceptAllCookiesAction}
-            className={consentActionClassName}
-          >
-            {CONSENT_COPY.acceptAll}
-          </button>
-        </form>
-      }
-    />
-  );
 }
 
 /**
