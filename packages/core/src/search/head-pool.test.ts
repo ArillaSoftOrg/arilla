@@ -5,6 +5,7 @@ import {
   headPoolCondition,
   headPoolKey,
   headPoolMode,
+  headPoolSelect,
   headPoolSoftAccessoryPattern,
   isHeadPoolFresh,
   resetHeadPoolFreshCache,
@@ -97,5 +98,16 @@ describe("head pool error summary (plan A)", () => {
       "Error 57014 canceling statement due to statement timeout",
     );
     expect(headPoolErrorSummary("x")).toBe("unknown");
+  });
+});
+
+describe("headPoolSelect", () => {
+  it("never orders by a bare integer (Postgres reads it as a column position)", () => {
+    // 1-2 harfli alternatifin kök regex'i yok; ürün türü/aksesuar deseni de yok.
+    for (const slot of [["tv"], ["kulaklik"]]) {
+      const { sql: text } = dialect.sqlToQuery(headPoolSelect(slot, undefined, 0, 10));
+      const order = text.slice(text.lastIndexOf("ORDER BY"));
+      expect(order).not.toMatch(/(ORDER BY|,)\s*\d+\s*,/);
+    }
   });
 });

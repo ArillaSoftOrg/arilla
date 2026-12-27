@@ -92,6 +92,19 @@ describe("merchantFindings", () => {
     );
   });
 
+  it("tarayıcıyla toplanan mağazanın eski verisi uyarı değil bilgidir (karar 0338)", () => {
+    const out = severities(
+      merchantFindings(
+        [
+          merchant({ merchantId: 1, merchantSlug: "n11", states: ["stale"] }),
+          merchant({ merchantId: 2, merchantSlug: "aliexpress", states: ["stale"] }),
+        ],
+        NOW,
+      ),
+    );
+    expect(out).toEqual({ "merchants.stale_browser": "info", "merchants.stale": "warning" });
+  });
+
   it("sorun yoksa tek sağlıklı bulgu", () => {
     expect(merchantFindings([], NOW).map((f) => f.severity)).toEqual(["healthy"]);
   });

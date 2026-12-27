@@ -15,6 +15,7 @@
  * durumdan yeniden türetilir.
  */
 import { collectionFreshnessFindings } from "../catalog-collection/schedule.ts";
+import { collectionSourceDef } from "../catalog-collection/sources.ts";
 import { MATCH_QUEUE_ALERT_THRESHOLD } from "./dashboard.ts";
 import { feedQuarantineFindings } from "./feed-quarantine.ts";
 import { type JobRunSummary, jobLabel, KNOWN_JOBS } from "./job-runs.ts";
@@ -407,7 +408,25 @@ export function merchantFindings(
     );
   }
 
-  const stale = by("stale");
+  // Karar 0338: tarayicidan toplanan magazalarin fiyat guncelligi su an uyari degildir.
+  const allStale = by("stale");
+  const stale = allStale.filter((i) => !collectionSourceDef(i.merchantSlug));
+  const staleBrowser = allStale.filter((i) => collectionSourceDef(i.merchantSlug));
+  if (staleBrowser.length > 0) {
+    out.push(
+      finding({
+        key: "merchants.stale_browser",
+        severity: "info",
+        title: `${count(staleBrowser.length)} tarayıcıyla toplanan mağazanın verisi eski`,
+        meaning: "Toplama yönetici tarayıcısında yapılır; güncellik şu an izlenen bir uyarı değil.",
+        evidence: names(staleBrowser),
+        action: "Güncel fiyat gerekirse toplama sayfasından koşu başlatın.",
+        href: "/yonetim/katalog/toplama",
+        capability: "merchant.read",
+        evidenceAt: now,
+      }),
+    );
+  }
   if (stale.length > 0) {
     out.push(
       finding({

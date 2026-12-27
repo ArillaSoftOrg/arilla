@@ -21,7 +21,7 @@ function assertLocal(): void {
   }
 }
 
-const JOBS = ["resolve", "similarity", "similarity_edges", "similarity_prices"];
+const JOBS = ["resolve", "similarity", "similarity_edges", "similarity_prices", "head_pool"];
 const TAG = `jo${Date.now().toString(36)}`;
 let db: Database;
 let adminId: number;
@@ -66,6 +66,10 @@ beforeAll(async () => {
     );
     adminId = Number(res.rows[0].id);
   });
+
+  // head_pool: sonuç alanı olmayan kayıtlar; en yenisi `partial`.
+  await insertRun("h_first", "head_pool", "partial", 500, { built: 1 });
+  await insertRun("h_latest", "head_pool", "partial", 2, { built: 1, failed: 1 });
 
   // resolve: eski biçim çıktılı → completed ama yalnızca kuyruk → başarısız → girdi yok →
   // yanlış türde sayaçlar → kilit nedeniyle atlandı (en yeni).
@@ -153,6 +157,10 @@ describe("readJobRunSummary — resolve", () => {
     expect(resolve?.lastRanAt).toEqual(fin("r_badtypes"));
     expect(resolve?.lastAttemptAt).toEqual(startedAt.get("r_badtypes"));
     expect(resolve?.failuresSinceGood).toBe(0);
+  });
+
+  it("sonuç alanı olmayan kısmi koşu son deneme sayılır", () => {
+    expect(byName("head_pool")?.lastAttemptAt).toEqual(startedAt.get("h_latest"));
   });
 
   it("son çıktı yalnızca doğrulanmış sayaçtan: kuyruk, metin/nesne sayaç ve atlanan koşu sayılmaz", () => {

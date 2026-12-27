@@ -491,7 +491,8 @@ export async function readJobRunSummary(db: Database): Promise<JobRunSummary> {
                ORDER BY r.started_at DESC LIMIT 1) AS last_ran_at,
              coalesce(
                (SELECT r.started_at FROM job_run r
-                 WHERE r.job = j.name AND NOT ${outcomeSql("r", ["skipped_locked"])}
+                 -- outcome anahtari olmayan kosuda karsilastirma NULL doner; NULL "atlandi" degildir.
+                 WHERE r.job = j.name AND NOT coalesce(${outcomeSql("r", ["skipped_locked"])}, false)
                  ORDER BY r.started_at DESC LIMIT 1),
                (SELECT min(r.started_at) FROM job_run r WHERE r.job = j.name)
              ) AS last_attempt_at,
