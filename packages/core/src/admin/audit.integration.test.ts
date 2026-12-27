@@ -103,7 +103,12 @@ describe("denetim kaydı - entegrasyon (gerçek Postgres)", () => {
     expect(typeof overview.pendingMatches).toBe("number");
     expect(typeof overview.merchants.total).toBe("number");
     expect(overview.merchants.active).toBeLessThanOrEqual(overview.merchants.total);
-    expect(overview.newUsers7d).toBeGreaterThanOrEqual(2);
+    expect(overview.users.new7d.count).toBeGreaterThanOrEqual(2);
+    expect(overview.users.total).toBeGreaterThanOrEqual(overview.users.new30d.count);
+    expect(overview.users.new30d.count).toBeGreaterThanOrEqual(overview.users.new7d.count);
+    expect(overview.users.new7d.since).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(overview.aiCaps).toBeNull();
+    expect(overview.inboxNew).toBeNull();
 
     await expect(
       getAdminOverview(db, { userId: moderator.userId, role: "user" }),

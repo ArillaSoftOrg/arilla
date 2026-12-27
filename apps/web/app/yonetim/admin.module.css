@@ -661,6 +661,11 @@ details > .navList {
 /* KPI kartları (Tile = KpiCard)                                        */
 /* ------------------------------------------------------------------ */
 
+.kpiColumn {
+  display: grid;
+  gap: var(--space-6);
+}
+
 .kpiGroup {
   display: grid;
   gap: var(--space-2);

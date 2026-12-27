@@ -1,5 +1,6 @@
 import {
   type AdminFinding,
+  AI_OPERATIONS,
   type Capability,
   capabilitiesFor,
   dashboardAttention,
@@ -10,6 +11,7 @@ import {
   hasCapability,
   MATCH_QUEUE_ALERT_THRESHOLD,
   type MerchantAttentionItem,
+  type SignupPeriod,
 } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
 import Link from "next/link";
@@ -52,6 +54,16 @@ function total(record: Record<string, number>): number {
 const ATTENTION_ROWS = 8;
 
 const PERCENT = new Intl.NumberFormat("tr-TR", { style: "percent", maximumFractionDigits: 1 });
+
+/** Tavanın bu oranından sonra kart uyarı rengine döner. */
+const CAP_WARNING_RATIO = 0.8;
+
+/** "Önceki 7 gün: 4 (+2)": fark yüzde değil adet; küçük sayılarda yüzde yanıltır. */
+function changeNote(period: SignupPeriod, previousLabel: string): string {
+  const diff = period.count - period.previous;
+  const signed = diff > 0 ? `+${formatCount(diff)}` : diff < 0 ? `−${formatCount(-diff)}` : "±0";
+  return `${previousLabel}: ${formatCount(period.previous)} (${signed})`;
+}
 
 /** Dikkat listesinin önem dağılımı: başlıktaki özet şeridi (yalnızca türetilmiş sayılar). */
 function AttentionSummary({ attention }: { attention: readonly AdminFinding[] }) {
@@ -103,7 +115,9 @@ export default async function AdminOverviewPage() {
     pipeline,
     pendingMatches: overview.pendingMatches,
     ops,
+    inboxNew: overview.inboxNew,
   });
+  const users = overview.users;
   const linkIf = (capability: Capability, href: string) => (can(capability) ? href : null);
 
   const failedRuns = overview.ingest.runsLast24h.failed ?? 0;
@@ -129,118 +143,214 @@ export default async function AdminOverviewPage() {
       />
 
       <div className={styles.overviewGrid} data-critical={hasCritical ? "true" : "false"}>
-        {/* Göstergeler önem sırasıyla: kuyruk ve akış sağlığı önce, sayımlar sonra. */}
-        <section className={styles.kpiGroup} aria-labelledby="gostergeler">
-          <h2 id="gostergeler" className={styles.kpiGroupTitle}>
-            Temel göstergeler
-          </h2>
-          <div className={styles.kpiGrid}>
-            <KpiCard
-              label="Bekleyen eşleştirme"
-              value={formatCount(overview.pendingMatches)}
-              tone={queueOverThreshold ? "warning" : "neutral"}
-              status={queueOverThreshold ? `${MATCH_QUEUE_ALERT_THRESHOLD} eşiğinin üstünde` : null}
-              basis="count"
-              href={linkIf("matching.review", "/yonetim/eslestirme")}
-            />
-            <KpiCard
-              label="Veri toplama koşuları (24 saat)"
-              value={formatCount(total(overview.ingest.runsLast24h))}
-              note={breakdown(overview.ingest.runsLast24h)}
-              tone={failedRuns > 0 ? "warning" : "neutral"}
-              status={failedRuns > 0 ? `${formatCount(failedRuns)} başarısız koşu` : null}
-              href={linkIf(
-                "ingest.read",
-                failedRuns > 0 ? "/yonetim/ingest?durum=failed" : "/yonetim/ingest",
-              )}
-            />
-            <KpiCard
-              label="Model maliyeti (24 saat)"
-              value={cost24h.value}
-              note={[cost24h.note, `7 gün: ${cost7d.value}`].filter(Boolean).join(" · ")}
-              tone={cost24h.note !== null ? "warning" : "neutral"}
-              basis="estimate"
-              href={linkIf("ai.read", "/yonetim/ai")}
-            />
-            <KpiCard
-              label="Metin araması (7 gün)"
-              value={formatCount(search.searches)}
-              note={
-                search.searches > 0
-                  ? `Sonuçsuz ${PERCENT.format(search.zeroResults / search.searches)} · yedek listeye düşen ${formatCount(search.fallbacks)}`
-                  : "Son 7 günde metin araması yok"
-              }
-              basis="count"
-              href={linkIf("dictionary.write", "/yonetim/sozluk?gun=7&sorun=zero")}
-            />
-            <KpiCard
-              label="Link araması (7 gün)"
-              value={formatCount(total(overview.linkRequests7d))}
-              note={breakdown(overview.linkRequests7d)}
-              tone={failedLinks > 0 ? "warning" : "neutral"}
-              basis="count"
-              href={linkIf(
-                "diagnostics.read",
-                failedLinks > 0 ? "/yonetim/arama/link?durum=failed" : "/yonetim/arama/link",
-              )}
-            />
-            <KpiCard
-              label="Görsel yükleme (7 gün)"
-              value={formatCount(total(overview.imageUploads7d))}
-              note={breakdown(overview.imageUploads7d)}
-              basis="count"
-              href={linkIf("diagnostics.read", "/yonetim/arama/gorsel")}
-            />
-            <KpiCard
-              label="Aktif mağaza"
-              value={`${formatCount(overview.merchants.active)} / ${formatCount(overview.merchants.total)}`}
-              note="Aktif / toplam"
-              basis="count"
-              href={linkIf("merchant.read", "/yonetim/magazalar?durum=aktif")}
-            />
-            <KpiCard
-              label="Eşleşmemiş aktif teklif"
-              value={
-                overview.unmatchedOffers === null
-                  ? "Hesaplanamadı"
-                  : `${overview.unmatchedOffers.approximate ? "≈ " : ""}${formatCount(overview.unmatchedOffers.n)}`
-              }
-              basis={overview.unmatchedOffers?.approximate === false ? "count" : "estimate"}
-              href={linkIf("catalog.read", "/yonetim/katalog/teklifler?durum=unmatched")}
-            />
-            <KpiCard
-              label="Yeni kullanıcı (7 gün)"
-              value={formatCount(overview.newUsers7d)}
-              basis="count"
-              href={linkIf("users.read", "/yonetim/kullanicilar")}
-            />
-            <KpiCard
-              label="Mağaza çıkışı (7 gün)"
-              value={overview.clicks7d === null ? "Hesaplanamadı" : formatCount(overview.clicks7d)}
-              note={
-                overview.clicks7d === null
-                  ? "Sayım zaman aşımına uğradı (click zaman indeksi yok)"
-                  : "Attribution kaydı; davranış analitiği değil"
-              }
-              tone={overview.clicks7d === null ? "warning" : "neutral"}
-              basis="count"
-              href={linkIf("affiliate.read", "/yonetim/affiliate")}
-            />
-            <KpiCard
-              label="Aktif sohbet (7 gün)"
-              value={formatCount(overview.activeConversations7d)}
-              note="Mesajı olan konuşma; içerik gösterilmez"
-              basis="count"
-              href={linkIf("ai.read", "/yonetim/ai#sohbet")}
-            />
-            <KpiCard
-              label="Aktif fiyat alarmı"
-              value={formatCount(overview.activePriceAlerts)}
-              basis="count"
-              href={linkIf("analytics.read", "/yonetim/yolculuk#alarmlar")}
-            />
-          </div>
-        </section>
+        <div className={styles.kpiColumn}>
+          <section className={styles.kpiGroup} aria-labelledby="kullanicilar">
+            <h2 id="kullanicilar" className={styles.kpiGroupTitle}>
+              Kullanıcılar
+            </h2>
+            <div className={styles.kpiGrid}>
+              <KpiCard
+                label="Toplam hesap"
+                value={formatCount(users.total)}
+                note="Yönetici ve test hesapları dahil"
+                basis="count"
+                href={linkIf("users.read", "/yonetim/kullanicilar")}
+              />
+              <KpiCard
+                label="Yeni kayıt (bugün)"
+                value={formatCount(users.newToday.count)}
+                note={changeNote(users.newToday, "Dün")}
+                basis="count"
+                href={linkIf(
+                  "users.read",
+                  `/yonetim/kullanicilar?kayit_bas=${users.newToday.since}`,
+                )}
+              />
+              <KpiCard
+                label="Yeni kayıt (7 gün)"
+                value={formatCount(users.new7d.count)}
+                note={changeNote(users.new7d, "Önceki 7 gün")}
+                basis="count"
+                href={linkIf("users.read", `/yonetim/kullanicilar?kayit_bas=${users.new7d.since}`)}
+              />
+              <KpiCard
+                label="Yeni kayıt (30 gün)"
+                value={formatCount(users.new30d.count)}
+                note={changeNote(users.new30d, "Önceki 30 gün")}
+                basis="count"
+                href={linkIf("users.read", `/yonetim/kullanicilar?kayit_bas=${users.new30d.since}`)}
+              />
+              <KpiCard
+                label="Aktif kullanıcı (bugün)"
+                value={formatCount(users.activeToday)}
+                note="Giriş yapmış kullanıcının son kullanımı"
+                basis="count"
+                href={linkIf(
+                  "users.read",
+                  `/yonetim/kullanicilar?sirala=last_active&aktif_bas=${users.newToday.since}`,
+                )}
+              />
+              <KpiCard
+                label="Aktif kullanıcı (7 gün)"
+                value={formatCount(users.active7d)}
+                note="Giriş yapmış kullanıcının son kullanımı"
+                basis="count"
+                href={linkIf(
+                  "users.read",
+                  `/yonetim/kullanicilar?sirala=last_active&aktif_bas=${users.new7d.since}`,
+                )}
+              />
+            </div>
+          </section>
+          <section className={styles.kpiGroup} aria-labelledby="kullanim">
+            <h2 id="kullanim" className={styles.kpiGroupTitle}>
+              Kullanım ve gelir
+            </h2>
+            <div className={styles.kpiGrid}>
+              <KpiCard
+                label="Metin araması (7 gün)"
+                value={formatCount(search.searches)}
+                note={
+                  search.searches > 0
+                    ? `Sonuçsuz ${PERCENT.format(search.zeroResults / search.searches)} · yedek listeye düşen ${formatCount(search.fallbacks)}`
+                    : "Son 7 günde metin araması yok"
+                }
+                basis="count"
+                href={linkIf("dictionary.write", "/yonetim/sozluk?gun=7&sorun=zero")}
+              />
+              <KpiCard
+                label="Aktif sohbet (7 gün)"
+                value={formatCount(overview.activeConversations7d)}
+                note="Mesajı olan konuşma; içerik gösterilmez"
+                basis="count"
+                href={linkIf("ai.read", "/yonetim/ai#sohbet")}
+              />
+              <KpiCard
+                label="Link araması (7 gün)"
+                value={formatCount(total(overview.linkRequests7d))}
+                note={breakdown(overview.linkRequests7d)}
+                tone={failedLinks > 0 ? "warning" : "neutral"}
+                basis="count"
+                href={linkIf(
+                  "diagnostics.read",
+                  failedLinks > 0 ? "/yonetim/arama/link?durum=failed" : "/yonetim/arama/link",
+                )}
+              />
+              <KpiCard
+                label="Görsel yükleme (7 gün)"
+                value={formatCount(total(overview.imageUploads7d))}
+                note={breakdown(overview.imageUploads7d)}
+                basis="count"
+                href={linkIf("diagnostics.read", "/yonetim/arama/gorsel")}
+              />
+              <KpiCard
+                label="Mağaza çıkışı (7 gün)"
+                value={
+                  overview.clicks7d === null ? "Hesaplanamadı" : formatCount(overview.clicks7d)
+                }
+                note={
+                  overview.clicks7d === null
+                    ? "Sayım zaman aşımına uğradı (click zaman indeksi yok)"
+                    : "Attribution kaydı; davranış analitiği değil"
+                }
+                tone={overview.clicks7d === null ? "warning" : "neutral"}
+                basis="count"
+                href={linkIf("affiliate.read", "/yonetim/affiliate")}
+              />
+              <KpiCard
+                label="Aktif fiyat alarmı"
+                value={formatCount(overview.activePriceAlerts)}
+                basis="count"
+                href={linkIf("analytics.read", "/yonetim/yolculuk#alarmlar")}
+              />
+            </div>
+          </section>
+          <section className={styles.kpiGroup} aria-labelledby="ai-tavanlari">
+            <h2 id="ai-tavanlari" className={styles.kpiGroupTitle}>
+              AI maliyeti ve günlük tavanlar
+            </h2>
+            <div className={styles.kpiGrid}>
+              <KpiCard
+                label="Model maliyeti (24 saat)"
+                value={cost24h.value}
+                note={[cost24h.note, `7 gün: ${cost7d.value}`].filter(Boolean).join(" · ")}
+                tone={cost24h.note !== null ? "warning" : "neutral"}
+                basis="estimate"
+                href={linkIf("ai.read", "/yonetim/ai")}
+              />
+              {overview.aiCaps?.caps.map((cap) => {
+                const full = cap.cap > 0 ? cap.callsToday / cap.cap : 0;
+                return (
+                  <KpiCard
+                    key={cap.operation}
+                    label={`${AI_OPERATIONS[cap.operation]?.label ?? cap.operation} (bugün)`}
+                    value={`${formatCount(cap.callsToday)} / ${formatCount(cap.cap)}`}
+                    note={`Günlük tavanın ${PERCENT.format(full)} kadarı dolu`}
+                    tone={
+                      full >= 1 ? "critical" : full >= CAP_WARNING_RATIO ? "warning" : "neutral"
+                    }
+                    basis="count"
+                    href="/yonetim/ai"
+                  />
+                );
+              })}
+              {overview.aiCaps ? (
+                <KpiCard
+                  label="Arama hakkı dolan kullanıcı (bugün)"
+                  value={formatCount(overview.aiCaps.usersAtDailyLimitToday)}
+                  note={`Bugün hak kullanan: ${formatCount(overview.aiCaps.usersToday)}`}
+                  basis="count"
+                  href="/yonetim/ai"
+                />
+              ) : null}
+            </div>
+          </section>
+          <section className={styles.kpiGroup} aria-labelledby="sistem">
+            <h2 id="sistem" className={styles.kpiGroupTitle}>
+              Katalog ve sistem
+            </h2>
+            <div className={styles.kpiGrid}>
+              <KpiCard
+                label="Bekleyen eşleştirme"
+                value={formatCount(overview.pendingMatches)}
+                tone={queueOverThreshold ? "warning" : "neutral"}
+                status={
+                  queueOverThreshold ? `${MATCH_QUEUE_ALERT_THRESHOLD} eşiğinin üstünde` : null
+                }
+                basis="count"
+                href={linkIf("matching.review", "/yonetim/eslestirme")}
+              />
+              <KpiCard
+                label="Veri toplama koşuları (24 saat)"
+                value={formatCount(total(overview.ingest.runsLast24h))}
+                note={breakdown(overview.ingest.runsLast24h)}
+                tone={failedRuns > 0 ? "warning" : "neutral"}
+                status={failedRuns > 0 ? `${formatCount(failedRuns)} başarısız koşu` : null}
+                href={linkIf(
+                  "ingest.read",
+                  failedRuns > 0 ? "/yonetim/ingest?durum=failed" : "/yonetim/ingest",
+                )}
+              />
+              <KpiCard
+                label="Aktif mağaza"
+                value={`${formatCount(overview.merchants.active)} / ${formatCount(overview.merchants.total)}`}
+                note="Aktif / toplam"
+                basis="count"
+                href={linkIf("merchant.read", "/yonetim/magazalar?durum=aktif")}
+              />
+              <KpiCard
+                label="Eşleşmemiş aktif teklif"
+                value={
+                  overview.unmatchedOffers === null
+                    ? "Hesaplanamadı"
+                    : `${overview.unmatchedOffers.approximate ? "≈ " : ""}${formatCount(overview.unmatchedOffers.n)}`
+                }
+                basis={overview.unmatchedOffers?.approximate === false ? "count" : "estimate"}
+                href={linkIf("catalog.read", "/yonetim/katalog/teklifler?durum=unmatched")}
+              />
+            </div>
+          </section>
+        </div>
 
         <div className={styles.overviewAlerts}>
           <Panel

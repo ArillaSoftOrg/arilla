@@ -724,6 +724,22 @@ export function matchingBacklogFinding(pending: number, now: Date): AdminFinding
   });
 }
 
+export function inboxFinding(pending: number, now: Date): AdminFinding {
+  return finding({
+    key: "inbox.new",
+    severity: pending > 0 ? "warning" : "healthy",
+    title:
+      pending > 0
+        ? `Gelen kutusunda ${count(pending)} yeni mesaj`
+        : "Gelen kutusunda yeni mesaj yok",
+    meaning: "İletişim ve geri bildirim gönderileri; durumu henüz “yeni” olanlar.",
+    action: pending > 0 ? "Mesajı yanıtlayın ya da durumunu güncelleyin." : "Bir şey gerekmiyor.",
+    href: "/yonetim/mesajlar?durum=new",
+    capability: "messages.read",
+    evidenceAt: now,
+  });
+}
+
 export function linkQueueFinding(check: Check<number>, now: Date): AdminFinding {
   const href = "/yonetim/arama/link";
   if (!check.ok) {
@@ -854,9 +870,13 @@ export function dashboardAttention(input: {
   pipeline: readonly PipelineStageView[];
   pendingMatches: number;
   ops?: OperationsOverview | null;
+  /** Yeni gelen kutusu mesajı; izleyici göremiyorsa null. */
+  inboxNew?: number | null;
 }): AdminFinding[] {
-  if (input.ops) return needsAttention(operationsFindings(input.ops));
+  const inbox = input.inboxNew == null ? [] : [inboxFinding(input.inboxNew, input.now)];
+  if (input.ops) return needsAttention([...operationsFindings(input.ops), ...inbox]);
   return needsAttention([
+    ...inbox,
     ...merchantFindings(input.merchants, input.now),
     ...pipelineFindings(input.pipeline, input.now),
     matchingBacklogFinding(input.pendingMatches, input.now),

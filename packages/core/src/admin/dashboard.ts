@@ -9,8 +9,8 @@
  */
 import {
   apiUsage,
-  appUser,
   type Database,
+  feedback,
   imageUpload,
   ingestRun,
   linkResolutionRequest,
@@ -19,8 +19,9 @@ import {
 } from "@arilla/db";
 import { count, eq, gte, sql, sum } from "drizzle-orm";
 import { SEARCH_QUALITY_TIME_ZONE } from "../search/quality.ts";
+import { type AiCapUsage, getAiCapUsage } from "./ai-operations.ts";
 import { readOnly } from "./bounds.ts";
-import { type AdminActor, assertCapability } from "./capabilities.ts";
+import { type AdminActor, assertCapability, hasCapability } from "./capabilities.ts";
 import type { CostSummary } from "./cost-truth.ts";
 import { listMerchantAttention, type MerchantAttentionItem } from "./merchant-attention.ts";
 
@@ -28,6 +29,66 @@ import { listMerchantAttention, type MerchantAttentionItem } from "./merchant-at
 export const MATCH_QUEUE_ALERT_THRESHOLD = 500;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Bir dönemin yeni kayıt sayısı, hemen önceki aynı uzunluktaki dönem ve dönemin ilk günü. */
+export interface SignupPeriod {
+  count: number;
+  previous: number;
+  /** `YYYY-MM-DD` (Europe/Istanbul); kullanıcı listesinin kayıt filtresiyle aynı gün. */
+  since: string;
+}
+
+/**
+ * Hesap sayıları (karar 0332). Dönemler Europe/Istanbul takvim günüdür ve bugünü içerir.
+ * Yönetici ve test hesapları dahildir; silinen hesap satırı kalmadığı için sayılmaz.
+ */
+export interface UserStats {
+  total: number;
+  newToday: SignupPeriod;
+  new7d: SignupPeriod;
+  new30d: SignupPeriod;
+  /** `user_activity_summary.last_active_at`; yalnızca SON aktiflik olduğu için önceki dönem yok. */
+  activeToday: number;
+  active7d: number;
+}
+
+async function getUserStats(db: Database, now: Date): Promise<UserStats> {
+  const today = sql`((${now.toISOString()}::timestamptz AT TIME ZONE ${SEARCH_QUALITY_TIME_ZONE})::date)`;
+  const day = (ago: number) => sql`(${today} - ${ago}::int)`;
+  const start = (ago: number) =>
+    sql`(${day(ago)}::timestamp AT TIME ZONE ${SEARCH_QUALITY_TIME_ZONE})`;
+  const result = await db.execute<Record<string, string | number>>(sql`
+    SELECT count(*)::int AS total,
+           count(*) FILTER (WHERE u.created_at >= ${start(0)})::int AS new_today,
+           count(*) FILTER (WHERE u.created_at >= ${start(1)} AND u.created_at < ${start(0)})::int AS prev_today,
+           count(*) FILTER (WHERE u.created_at >= ${start(6)})::int AS new_7d,
+           count(*) FILTER (WHERE u.created_at >= ${start(13)} AND u.created_at < ${start(6)})::int AS prev_7d,
+           count(*) FILTER (WHERE u.created_at >= ${start(29)})::int AS new_30d,
+           count(*) FILTER (WHERE u.created_at >= ${start(59)} AND u.created_at < ${start(29)})::int AS prev_30d,
+           count(*) FILTER (WHERE s.last_active_at >= ${start(0)})::int AS active_today,
+           count(*) FILTER (WHERE s.last_active_at >= ${start(6)})::int AS active_7d,
+           to_char(${day(0)}, 'YYYY-MM-DD') AS since_today,
+           to_char(${day(6)}, 'YYYY-MM-DD') AS since_7d,
+           to_char(${day(29)}, 'YYYY-MM-DD') AS since_30d
+      FROM app_user u
+      LEFT JOIN user_activity_summary s ON s.user_id = u.id
+  `);
+  const row = result.rows[0] ?? {};
+  const n = (key: string) => Number(row[key] ?? 0);
+  const period = (count: string, previous: string, since: string): SignupPeriod => ({
+    count: n(count),
+    previous: n(previous),
+    since: String(row[since] ?? ""),
+  });
+  return {
+    total: n("total"),
+    newToday: period("new_today", "prev_today", "since_today"),
+    new7d: period("new_7d", "prev_7d", "since_7d"),
+    new30d: period("new_30d", "prev_30d", "since_30d"),
+    activeToday: n("active_today"),
+    active7d: n("active_7d"),
+  };
+}
 
 export interface AdminOverview {
   generatedAt: Date;
@@ -52,7 +113,11 @@ export interface AdminOverview {
     last24h: CostSummary;
     last7d: CostSummary;
   };
-  newUsers7d: number;
+  users: UserStats;
+  /** Bugünkü model çağrısı tavanları; `ai.read` yoksa null. */
+  aiCaps: AiCapUsage | null;
+  /** Gelen kutusunda `new` durumundaki mesaj sayısı; `messages.read` yoksa null. */
+  inboxNew: number | null;
   /**
    * Bugün dahil son 7 takvim günü (Europe/Istanbul), `search_query_day`
    * toplamı. Kimlik yok; e-posta/telefon içeren sorgular hiç yazılmaz (0052).
@@ -160,6 +225,8 @@ export async function getAdminOverview(db: Database, actor: AdminActor): Promise
     searchDays,
     clicks7d,
     engagement,
+    aiCaps,
+    inbox,
   ] = await Promise.all([
     db.select({ n: count() }).from(matchCandidate).where(eq(matchCandidate.status, "pending")),
     boundedUnmatchedOffers(db),
@@ -188,7 +255,7 @@ export async function getAdminOverview(db: Database, actor: AdminActor): Promise
       .groupBy(imageUpload.status),
     db.select(COST_COLUMNS).from(apiUsage).where(gte(apiUsage.createdAt, since24h)),
     db.select(COST_COLUMNS).from(apiUsage).where(gte(apiUsage.createdAt, since7d)),
-    db.select({ n: count() }).from(appUser).where(gte(appUser.createdAt, since7d)),
+    getUserStats(db, now),
     // (day, query_norm) birincil anahtarının ön eki: 7 günlük aralık taraması.
     db.execute<{ searches: number; zero_results: number; fallbacks: number }>(sql`
       SELECT COALESCE(sum(searches), 0)::int AS searches,
@@ -203,6 +270,10 @@ export async function getAdminOverview(db: Database, actor: AdminActor): Promise
                WHERE last_message_at >= ${since7d.toISOString()}::timestamptz) AS conversations,
              (SELECT count(*)::int FROM alert WHERE is_active) AS alerts
     `),
+    hasCapability(actor.role, "ai.read") ? getAiCapUsage(db, now) : Promise.resolve(null),
+    hasCapability(actor.role, "messages.read")
+      ? db.select({ n: count() }).from(feedback).where(eq(feedback.status, "new"))
+      : Promise.resolve(null),
   ]);
   const searchRow = searchDays.rows[0];
 
@@ -224,7 +295,9 @@ export async function getAdminOverview(db: Database, actor: AdminActor): Promise
       last24h: toCost(usage24h[0]),
       last7d: toCost(usage7d[0]),
     },
-    newUsers7d: users[0]?.n ?? 0,
+    users,
+    aiCaps,
+    inboxNew: inbox === null ? null : (inbox[0]?.n ?? 0),
     textSearch7d: {
       searches: Number(searchRow?.searches ?? 0),
       zeroResults: Number(searchRow?.zero_results ?? 0),
