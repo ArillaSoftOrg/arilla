@@ -8,6 +8,7 @@ import { randomUUID } from "node:crypto";
 import type { Database } from "@arilla/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { deleteAccount } from "../account/delete-account.ts";
+import { findKnownOfferByUrl } from "../discovery/known-offer.ts";
 import { LINK_RESOLUTION_QUEUE_KEY } from "../discovery/link-resolution.ts";
 import { LlmError } from "../llm/client.ts";
 import type { ProviderBudgetHooks, ProviderBudgetReservation } from "../quota/provider-budget.ts";
@@ -993,6 +994,12 @@ describe("karar 0334: sayfa okunamadığında adresten arama", () => {
     expect(results?.same.map((item) => item.productId)).toContain(Number(row?.product_id));
     expect(results?.same[0]?.evidence).toBe("url");
     expect(results?.fromUrl?.site).toBe(domain);
+
+    const known = await findKnownOfferByUrl(db, link.normalizedUrl);
+    expect(known?.productSlug).toBe(`adres-${run}`);
+    expect(
+      await findKnownOfferByUrl(db, `https://www.trendyol.com/zq/yok-p-1${listingId}`),
+    ).toBeNull();
 
     for (const errorCode of ["blocked_destination", "no_rights", "invalid_url"]) {
       expect(await loadChatLinkResults(db, { ...link, errorCode })).toBeNull();

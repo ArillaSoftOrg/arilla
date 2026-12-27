@@ -11,9 +11,14 @@
  *    adresinin YOLU da karşılaştırılır (şema, `www.` ve sorgu hariç). 0035
  *    QA'sında bulundu: yalnızca `external_id` bakılınca katalogdaki bir
  *    ürünün linki bulunamıyor, yeniden getirilip kopya offer açılıyordu.
+ *
+ * İlan kimliği adresten okunabilen mağazalarda (Trendyol, Hepsiburada, Amazon;
+ * karar 0334) yol karşılaştırması YAPILMAZ: indeks kullanamaz, milyonlarca
+ * teklifli mağazada dakikalarca sürüp sayfayı kilitliyordu.
  */
 import { type Database, merchant, offer, product } from "@arilla/db";
-import { and, eq, or, sql } from "drizzle-orm";
+import { and, eq, inArray, or, sql } from "drizzle-orm";
+import { linkUrlHints } from "./link-url-hints.ts";
 import { normalizeUrl } from "./normalize-url.ts";
 
 export interface KnownOffer {
@@ -37,21 +42,21 @@ export async function findKnownOfferByUrl(
   // bölü düşer - `normalizeUrl` ile aynı kural.
   const offerPath = sql`coalesce(nullif(rtrim(split_part(split_part(regexp_replace(${offer.url}, '^[a-zA-Z]+://[^/]+', ''), '?', 1), '#', 1), '/'), ''), '/')`;
 
+  const listingId = linkUrlHints(normalized.url).listing?.listingId;
+  const identity = listingId
+    ? inArray(offer.externalId, [normalized.externalId, listingId])
+    : or(
+        eq(offer.externalId, normalized.externalId),
+        // Kök yol ("/") bir ürün değil, mağazanın ana sayfasıdır.
+        path === "/" ? sql`false` : sql`${offerPath} = ${path}`,
+      );
+
   const rows = await db
     .select({ slug: product.slug })
     .from(offer)
     .innerJoin(merchant, eq(merchant.id, offer.merchantId))
     .innerJoin(product, eq(product.id, offer.productId))
-    .where(
-      and(
-        eq(merchant.domain, normalized.domain),
-        or(
-          eq(offer.externalId, normalized.externalId),
-          // Kök yol ("/") bir ürün değil, mağazanın ana sayfasıdır.
-          path === "/" ? sql`false` : sql`${offerPath} = ${path}`,
-        ),
-      ),
-    )
+    .where(and(eq(merchant.domain, normalized.domain), identity))
     .orderBy(offer.id)
     .limit(1);
 
