@@ -27,6 +27,7 @@ import { syncConsentAfterSignIn } from "./consent-sync.ts";
 import { type CredentialFormState, credentialErrorCode } from "./credential-errors.ts";
 import { withNext } from "./credential-shell.tsx";
 import { settleReferralAfterSignIn } from "./referral-cookie.ts";
+import { settleSignupEmailChoice } from "./signup-email-settle.ts";
 
 /**
  * E-posta + şifre sunucu eylemleri (karar 0150). Server action olduğu için
@@ -48,6 +49,7 @@ function available(): boolean {
 async function finishSignIn(signedIn: PasswordSignInResult, next: string): Promise<never> {
   await setSessionCookie(signedIn.rawSessionToken);
   await settleReferralAfterSignIn(await cookies(), signedIn);
+  await settleSignupEmailChoice(await cookies(), signedIn);
   await syncConsentAfterSignIn(signedIn.user.id);
   // Ürüne erişemeyen (lansman öncesi normal kullanıcı) girişte başarı ekranına.
   redirect(postAuthRedirect(signedIn.user, next));

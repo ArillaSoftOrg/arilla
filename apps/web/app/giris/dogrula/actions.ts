@@ -17,6 +17,7 @@ import { clientIp } from "../../lib/client-ip.ts";
 import { setSessionCookie } from "../../lib/session-cookie.ts";
 import { syncConsentAfterSignIn } from "../consent-sync.ts";
 import { settleReferralAfterSignIn } from "../referral-cookie.ts";
+import { settleSignupEmailChoice } from "../signup-email-settle.ts";
 
 function loginErrorPath(error: "expired" | "used", next: string): string {
   const base = loginPathWithNext(next);
@@ -76,6 +77,7 @@ export async function confirmLoginAction(formData: FormData): Promise<void> {
 
   await setSessionCookie(outcome.rawSessionToken);
   await settleReferralAfterSignIn(await cookies(), outcome.signedIn);
+  await settleSignupEmailChoice(await cookies(), outcome.signedIn);
   await syncConsentAfterSignIn(outcome.signedIn.user.id);
   redirect(outcome.redirectTo);
 }

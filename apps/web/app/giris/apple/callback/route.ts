@@ -15,6 +15,7 @@ import { setSessionCookie } from "../../../lib/session-cookie.ts";
 import { syncConsentAfterSignIn } from "../../consent-sync.ts";
 import { takeAuthNext } from "../../next-cookie.ts";
 import { settleReferralAfterSignIn } from "../../referral-cookie.ts";
+import { settleSignupEmailChoice } from "../../signup-email-settle.ts";
 import { APPLE_COOKIE_PATH, NONCE_COOKIE, STATE_COOKIE } from "../apple-cookies.ts";
 
 /** POST'tan sonra GET'e: 303. (`redirect()` 307 verir, tarayici POST'u tekrarlar.) */
@@ -83,6 +84,7 @@ export async function POST(request: Request) {
     });
     await setSessionCookie(result.rawSessionToken);
     await settleReferralAfterSignIn(await cookies(), result);
+    await settleSignupEmailChoice(await cookies(), result);
     await syncConsentAfterSignIn(result.user.id);
     destination = postAuthRedirect(result.user, next);
   } catch (failure) {

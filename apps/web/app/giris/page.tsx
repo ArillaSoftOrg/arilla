@@ -1,8 +1,10 @@
 import { authProviderAvailability, safeRedirectPath } from "@arilla/core";
-import { SITE_BRAND } from "../site-config.ts";
-import { AuthBrand } from "./credential-shell.tsx";
+import { cookies } from "next/headers";
+import { AuthBrand, LegalNote } from "./credential-shell.tsx";
 import { LoginFormClient } from "./login-form-client.tsx";
 import styles from "./page.module.css";
+import { SignupEmailChoice } from "./signup-email-choice-client.tsx";
+import { SIGNUP_EMAIL_COOKIE } from "./signup-email-cookie.ts";
 
 interface GirisSearchParams {
   error?: string;
@@ -34,6 +36,8 @@ export default async function GirisPage({
   // Giriş sonrası dönüş yolu; güvensizse `/` (open redirect yok).
   const safeNext = safeRedirectPath(next);
 
+  const emailChecked = (await cookies()).get(SIGNUP_EMAIL_COOKIE)?.value !== "0";
+
   return (
     <div className={styles.page}>
       <AuthBrand />
@@ -54,10 +58,8 @@ export default async function GirisPage({
           availability={authProviderAvailability()}
           signup={kayit === "1"}
         />
-        <p className={styles.legal}>
-          Devam ederek {SITE_BRAND}'nin <a href="/kosullar">Hizmet Şartlarını</a> kabul etmiş ve{" "}
-          <a href="/gizlilik">Gizlilik Politikasını</a> okumuş olursun.
-        </p>
+        <SignupEmailChoice initialChecked={emailChecked} />
+        <LegalNote />
       </section>
     </div>
   );

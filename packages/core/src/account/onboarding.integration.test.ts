@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createSessionForUser } from "../auth/session.ts";
 import { getTestDb, withOwnerClient } from "../test-db.ts";
 import { getConsents, setConsent } from "./consent.ts";
-import { completeOnboarding, needsOnboarding } from "./onboarding.ts";
+import { completeOnboarding, needsOnboarding, recordSignupEmailChoice } from "./onboarding.ts";
 
 describe("onboarding ve yeni hesap rıza varsayılanları - entegrasyon (gerçek Postgres)", () => {
   let db: Database;
@@ -81,6 +81,14 @@ describe("onboarding ve yeni hesap rıza varsayılanları - entegrasyon (gerçek
     const userId = await createUser("optout");
     expect(await completeOnboarding(db, { userId, newsletter: false, ip: null })).toBe(true);
     expect((await getConsents(db, userId)).marketing_email).toBe(false);
+    expect(await needsOnboarding(db, userId)).toBe(false);
+  });
+
+  it("kayıttaki e-posta seçimi atlanan karşılama adımıyla ezilmez (karar 0330)", async () => {
+    const userId = await createUser("signup-email");
+    await recordSignupEmailChoice(db, { userId, granted: true });
+    expect(await completeOnboarding(db, { userId, newsletter: false, ip: null })).toBe(true);
+    expect((await getConsents(db, userId)).marketing_email).toBe(true);
     expect(await needsOnboarding(db, userId)).toBe(false);
   });
 
