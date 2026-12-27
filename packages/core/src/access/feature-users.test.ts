@@ -10,5 +10,6 @@ describe("isFeatureUser", () => {
     expect(isFeatureUser("CHAT_SHARE_USERS", 7, env)).toBe(false);
     expect(isFeatureUser("WEB_SEARCH_USERS", 7, { WEB_SEARCH_USERS: "" })).toBe(false);
     expect(isFeatureUser("WEB_SEARCH_USERS", 7, { WEB_SEARCH_USERS: "*" })).toBe(true);
+    expect(isFeatureUser("WEB_SEARCH_USERS", null, { WEB_SEARCH_USERS: "*" })).toBe(true);
   });
 });

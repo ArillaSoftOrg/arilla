@@ -17,3 +17,5 @@ Yalnız admin rolüne bağlamak: diğer özelliklerin kimlik listesi deseninden 
 ## Ek — 27 Aralık 2026: herkese açılış
 Ürün sahibi hukuki onayı bildirip dört listeyi de (`CHAT_LIVE_USERS`, `WEB_SEARCH_USERS`, `CHAT_LINK_USERS`,
 `CHAT_SHARE_USERS`) `*` yaptırdı; "herkese" = tüm hesaplar. Yüksek test kotası ve yönetim paneli değişmedi.
+Aynı gün: `*` girişsiz ziyaretçiyi de kapsar (internet araması; IP başına 8/saat, 30/gün, günde toplam 300).
+Link ve paylaşım zaten oturum ister.
