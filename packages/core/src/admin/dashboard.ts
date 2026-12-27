@@ -18,6 +18,7 @@ import {
   merchant,
 } from "@arilla/db";
 import { count, eq, gte, sql, sum } from "drizzle-orm";
+import { getRecipientPreview } from "../marketing/eligibility.ts";
 import { SEARCH_QUALITY_TIME_ZONE } from "../search/quality.ts";
 import { type AiCapUsage, getAiCapUsage } from "./ai-operations.ts";
 import { readOnly } from "./bounds.ts";
@@ -118,6 +119,11 @@ export interface AdminOverview {
   aiCaps: AiCapUsage | null;
   /** Gelen kutusunda `new` durumundaki mesaj sayısı; `messages.read` yoksa null. */
   inboxNew: number | null;
+  /**
+   * Kampanya gönderiminin alıcı kuralına (0048) göre e-posta alabilecek hesap sayısı;
+   * `marketing.manage` yoksa null.
+   */
+  marketingEligible: number | null;
   /**
    * Bugün dahil son 7 takvim günü (Europe/Istanbul), `search_query_day`
    * toplamı. Kimlik yok; e-posta/telefon içeren sorgular hiç yazılmaz (0052).
@@ -227,6 +233,7 @@ export async function getAdminOverview(db: Database, actor: AdminActor): Promise
     engagement,
     aiCaps,
     inbox,
+    recipients,
   ] = await Promise.all([
     db.select({ n: count() }).from(matchCandidate).where(eq(matchCandidate.status, "pending")),
     boundedUnmatchedOffers(db),
@@ -274,6 +281,9 @@ export async function getAdminOverview(db: Database, actor: AdminActor): Promise
     hasCapability(actor.role, "messages.read")
       ? db.select({ n: count() }).from(feedback).where(eq(feedback.status, "new"))
       : Promise.resolve(null),
+    hasCapability(actor.role, "marketing.manage")
+      ? getRecipientPreview(db, actor)
+      : Promise.resolve(null),
   ]);
   const searchRow = searchDays.rows[0];
 
@@ -297,6 +307,7 @@ export async function getAdminOverview(db: Database, actor: AdminActor): Promise
     },
     users,
     aiCaps,
+    marketingEligible: recipients?.eligible ?? null,
     inboxNew: inbox === null ? null : (inbox[0]?.n ?? 0),
     textSearch7d: {
       searches: Number(searchRow?.searches ?? 0),

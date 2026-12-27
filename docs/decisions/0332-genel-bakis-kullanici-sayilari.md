@@ -9,6 +9,9 @@
 - Durumu `new` olan gelen kutusu mesajları "Şimdi dikkat isteyenler"e girer (`messages.read`).
 - Günlük model çağrısı tavanlarının doluluğu gösterilir (`ai.read`); %80'de uyarı.
 
+- Kampanya alabilecek hesap sayısı gösterilir (`marketing.manage`); kampanya gönderiminin alıcı
+  kuralıyla (0048) aynı sayımdır, ayrı bir "izinli" tanımı yoktur.
+
 ## Gerekçe
 
 Kullanıcı sayısı panelin ilk bakışta cevaplaması gereken sorudur; bekleyen mesaj ve dolan tavan

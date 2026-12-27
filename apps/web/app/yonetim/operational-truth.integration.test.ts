@@ -168,6 +168,7 @@ describe("genel bakış", () => {
     expect(page).toContain("Model maliyeti (24 saat)");
     expect(page).toContain("Yeni kayıt (7 gün)");
     expect(page).toContain("Toplam hesap");
+    expect(page).not.toContain("Kampanya alabilecek kullanıcı");
     expect(page).toContain('href="/yonetim/eslestirme"');
     expect(page).toContain('href="/yonetim/magazalar?durum=aktif"');
     // Yalnızca yöneticinin açabildiği sayfalara bağlantı yok.

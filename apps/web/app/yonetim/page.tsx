@@ -200,6 +200,15 @@ export default async function AdminOverviewPage() {
                   `/yonetim/kullanicilar?sirala=last_active&aktif_bas=${users.new7d.since}`,
                 )}
               />
+              {overview.marketingEligible === null ? null : (
+                <KpiCard
+                  label="Kampanya alabilecek kullanıcı"
+                  value={formatCount(overview.marketingEligible)}
+                  note="E-posta izni açık ve adresi doğrulanmış"
+                  basis="count"
+                  href="/yonetim/kampanyalar"
+                />
+              )}
             </div>
           </section>
           <section className={styles.kpiGroup} aria-labelledby="kullanim">

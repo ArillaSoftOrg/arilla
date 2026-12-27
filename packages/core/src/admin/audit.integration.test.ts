@@ -109,6 +109,7 @@ describe("denetim kaydı - entegrasyon (gerçek Postgres)", () => {
     expect(overview.users.new7d.since).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(overview.aiCaps).toBeNull();
     expect(overview.inboxNew).toBeNull();
+    expect(overview.marketingEligible).toBeNull();
 
     await expect(
       getAdminOverview(db, { userId: moderator.userId, role: "user" }),
