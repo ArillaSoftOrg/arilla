@@ -129,6 +129,7 @@ import {
 } from "./image-context.ts";
 import {
   anchorQueryToTopic,
+  keepTopicOnAnswer,
   mergeSearchIntent,
   parseStoredIntent,
   previousTopicIntents,
@@ -2028,6 +2029,12 @@ async function runPendingTurn(
       if (failureLog) console.error(failureLog);
     }
 
+    // Karar 0335: atlama/secenek cevabi yeni konu acmaz.
+    if (outcome.kind === "turn") {
+      const kept = keepTopicOnAnswer(outcome.turn, request.input.kind, view.pendingQuestion);
+      if (kept !== outcome.turn) outcome = { ...outcome, turn: kept };
+    }
+
     // Netlestirme cevabindan (secenek/atlama) sonra sorgu cevaba indirgenip urun adi kaybolmasin.
     if (
       outcome.kind === "turn" &&
@@ -2038,7 +2045,8 @@ async function runPendingTurn(
     ) {
       const topic = [...view.messages]
         .reverse()
-        .find((m) => m.role === "user" && m.kind === "text");
+        // Yalniz gorsel gonderilen mesajin yer tutucu metni sorguya eklenmez (karar 0335).
+        .find((m) => m.role === "user" && m.kind === "text" && m.content !== IMAGE_ONLY_CONTENT);
       if (topic && typeof topic.content === "string") {
         const anchored = anchorQueryToTopic(outcome.turn.intent.query, topic.content);
         if (anchored !== outcome.turn.intent.query) {
