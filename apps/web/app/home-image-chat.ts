@@ -1,3 +1,4 @@
+import { classifyError, ERROR_CATALOG } from "@arilla/core/errors";
 import type { NewTabChatResult } from "./sohbet/actions.ts";
 
 /**
@@ -45,6 +46,16 @@ export const IMAGE_CHAT_ERROR_COPY: Record<ImageChatErrorKind, string> = {
     "Fotoğraf göndermek için iznin gerekiyor. Fotoğrafı kaldırıp yeniden eklersen izin sorulur.",
   error: "Bir şeyler ters gitti. Tekrar dener misin?",
 };
+
+/**
+ * Sunucu eylemi hata fırlattıysa gösterilecek metin. Dağıtımdan sonra açık kalan eski sayfa
+ * ("tekrar dene" işe yaramaz) kullanıcıya yenilemesi gerektiğini söyler.
+ */
+export function messageForThrownSend(thrown: unknown): string {
+  return classifyError(thrown, { client: true }) === "deployment_mismatch"
+    ? ERROR_CATALOG.deployment_mismatch.message
+    : IMAGE_CHAT_ERROR_COPY.error;
+}
 
 /** Seçilen dosya sunucuya gitmeden önce yakalanır; `null` = uygun. */
 export function validateAttachmentFile(file: {
