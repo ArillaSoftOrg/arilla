@@ -13,3 +13,7 @@ Bu üç özelliğin yalnız genel aç/kapa bayrağı vardı; tek hesapta denemek
 
 ## Reddedilen alternatif
 Yalnız admin rolüne bağlamak: diğer özelliklerin kimlik listesi deseninden ayrılır.
+
+## Ek — 27 Aralık 2026: herkese açılış
+Ürün sahibi hukuki onayı bildirip dört listeyi de (`CHAT_LIVE_USERS`, `WEB_SEARCH_USERS`, `CHAT_LINK_USERS`,
+`CHAT_SHARE_USERS`) `*` yaptırdı; "herkese" = tüm hesaplar. Yüksek test kotası ve yönetim paneli değişmedi.
