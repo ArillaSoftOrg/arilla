@@ -101,7 +101,7 @@ export function decideContextImage(
 }
 
 /**
- * Karar 0335: son kullanici ISTEGI fotografli mi? Secenek/atla cevaplari istegi degistirmez; yazili yeni
+ * Karar 0336: son kullanici ISTEGI fotografli mi? Secenek/atla cevaplari istegi degistirmez; yazili yeni
  * mesaj fotografsizsa tur artik metin turudur (metin sohbeti davranisi degismez).
  */
 export function isImageTurn(
@@ -115,7 +115,7 @@ export function isImageTurn(
   return false;
 }
 
-/** Karar 0335: aramayla gosterilen en fazla takip onerisi. */
+/** Karar 0336: aramayla gosterilen en fazla takip onerisi. */
 export const IMAGE_SUGGESTIONS_MAX = 4;
 
 /** Modelin soru onerisinin secenekleri -> sonuclarin altindaki takip onerileri ("fark etmez" haric). */

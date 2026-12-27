@@ -40,7 +40,7 @@ const request = (input: InterpretRequest["input"], clarifyCount = 0): InterpretR
   input,
 });
 
-describe("fotoğraflı tur (karar 0335)", () => {
+describe("fotoğraflı tur (karar 0336)", () => {
   it("aranabilen üründe soru aramayı engellemez", () => {
     const step = decideNextStep({
       turn: search,

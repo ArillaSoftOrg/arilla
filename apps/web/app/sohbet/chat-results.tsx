@@ -456,9 +456,9 @@ export async function ChatResults({
   earlierQueries?: readonly string[];
   /** Asistanın giriş metni; sayı satırının altında çizilir (karar 0306). */
   intro?: ReactNode;
-  /** Karar 0335: bu arama fotoğraflı bir istekten; genel rehber üretilmez. */
+  /** Karar 0336: bu arama fotoğraflı bir istekten; genel rehber üretilmez. */
   imageTurn?: boolean;
-  /** Karar 0335: sorulmayan sorunun seçenekleri; sonuçların altında takip önerisi. */
+  /** Karar 0336: sorulmayan sorunun seçenekleri; sonuçların altında takip önerisi. */
   suggestions?: readonly string[];
   /** Mesajın kaydedilmiş genel rehber metni (karar 0308): giriş metninden hemen sonra, tek kopya. */
   guidance?: readonly string[];

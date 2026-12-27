@@ -1,4 +1,4 @@
-# 0335 — Görsel turunda doğrudan arama
+# 0336 — Görsel turunda doğrudan arama
 
 ## Karar
 
@@ -7,10 +7,12 @@
 - Modelin önerdiği soru, sonuçların altında dokunulabilir öneri olarak gösterilir. Dokunmak metni
   yalnız mesaj kutusuna yazar; model çağrısı yapmaz.
 - Soru yalnız hedef tanınamadığında ya da fotoğrafta birden fazla hedef olduğunda sorulur.
+- 0335'in "görsel turunda soru isteğe bağlı kart olarak kalır" maddesinin yerine geçer: model aradıysa
+  soru, kritik işaretlense de, kart değil öneri olur.
 - Görsel turunda genel rehber (0308) istenmez ve üretilmez. Bu, 0308'deki "görsel sorusu engelleyici
   kalır" davranışının yerine geçer.
 - Fotoğrafla yazılan talimat (bütçe, renk, beden, marka, amaç) niyete girer.
-- "Atla" ve seçenek dokunuşu yeni konu sayılmaz; sorulmuş soru kaydı silinmez.
+- "Atla" döngüsü 0335 ile giderildi; bu karar ona dokunmaz.
 
 Metin sohbeti değişmez. Ek model çağrısı yoktur.
 

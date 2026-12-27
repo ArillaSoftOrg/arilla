@@ -164,7 +164,7 @@ export interface AnalysisRunInput {
   budget?: UserBudget | null;
   /** Karar 0308 ek 2: bu konuşmada kullanıcıya daha önce verilen rehber metinleri (tekrar önleme). */
   earlierGuidance?: readonly string[];
-  /** Karar 0335: fotografli aramada genel rehber istenmez (`false`); cagri sayisi degismez. */
+  /** Karar 0336: fotografli aramada genel rehber istenmez (`false`); cagri sayisi degismez. */
   guidance?: boolean;
 }
 

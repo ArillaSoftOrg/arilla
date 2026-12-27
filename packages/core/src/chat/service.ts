@@ -131,6 +131,7 @@ import {
 } from "./image-context.ts";
 import {
   anchorQueryToTopic,
+  keepTopicOnAnswer,
   mergeSearchIntent,
   parseStoredIntent,
   previousTopicIntents,
@@ -244,7 +245,7 @@ export type ChatMessageView =
       explanationHelpful?: boolean | null;
       /** Karar 0308: aramayla birlikte sorulan, engellemeyen netlestirme sorusu (eski kayitlarda yok). */
       question?: ClarifyQuestion;
-      /** Karar 0335: fotografli aramada sorulmayan sorunun secenekleri (takip onerisi). */
+      /** Karar 0336: fotografli aramada sorulmayan sorunun secenekleri (takip onerisi). */
       suggestions?: string[];
       /** Karar 0090: link mesajinin yuku (`payload.link`); yalnizca link `notice`larinda. */
       link?: ChatLinkPayload;
@@ -1867,7 +1868,7 @@ async function runPendingTurn(
         }
       : maybeRequest;
     // Karar 0308: genel rehber ayni model cagrisinda istenir (ek cagri yok); yalniz bayrak + izinli kullanici.
-    // Karar 0335: fotografli istekte genel rehber istenmez (ek cagri degil; ayni cagrinin ciktisi).
+    // Karar 0336: fotografli istekte genel rehber istenmez (ek cagri degil; ayni cagrinin ciktisi).
     const imageTurn = isImageTurn(view.messages);
     const guidanceOn = !imageTurn && isChatGuidanceEnabled(input.userId);
     // Karar 0312: modele daha önce verilen rehber de girer ("zaten verildi, tekrar etme").
@@ -2041,6 +2042,12 @@ async function runPendingTurn(
       if (failureLog) console.error(failureLog);
     }
 
+    // Karar 0335: atlama/secenek cevabi yeni konu acmaz.
+    if (outcome.kind === "turn") {
+      const kept = keepTopicOnAnswer(outcome.turn, request.input.kind, view.pendingQuestion);
+      if (kept !== outcome.turn) outcome = { ...outcome, turn: kept };
+    }
+
     // Netlestirme cevabindan (secenek/atlama) sonra sorgu cevaba indirgenip urun adi kaybolmasin.
     if (
       outcome.kind === "turn" &&
@@ -2051,7 +2058,8 @@ async function runPendingTurn(
     ) {
       const topic = [...view.messages]
         .reverse()
-        .find((m) => m.role === "user" && m.kind === "text");
+        // Yalniz gorsel gonderilen mesajin yer tutucu metni sorguya eklenmez (karar 0335).
+        .find((m) => m.role === "user" && m.kind === "text" && m.content !== IMAGE_ONLY_CONTENT);
       if (topic && typeof topic.content === "string") {
         const anchored = anchorQueryToTopic(outcome.turn.intent.query, topic.content);
         if (anchored !== outcome.turn.intent.query) {
@@ -2529,7 +2537,7 @@ async function runPendingTurn(
             return { status: "answered", source, action: "answer" };
           }
 
-          // Karar 0335: sorulmayan sorunun secenekleri sonuclarin altinda oneri olur.
+          // Karar 0336: sorulmayan sorunun secenekleri sonuclarin altinda oneri olur.
           const suggestions =
             imageTurn && turn.action === "search"
               ? imageSuggestions(turn.suggestedQuestion?.question.options)
