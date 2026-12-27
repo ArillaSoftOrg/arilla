@@ -27,7 +27,7 @@ Hesap e-postaları tek bir şablon sisteminden üretilir
   yansımaz; yalnızca hata kodu loglanır. Doğrulama/sıfırlama e-postaları eskisi gibi
   hatayı yüzeye çıkarır ve oran sınırı hakkını geri verir. Hoş geldin ve değişiklik
   bildirimi kendi başına yeni bir istek yolu açmaz (zaten sınırlı bir işlemin sonucudur).
-- **Hoş geldin yalnızca e-posta + şifre kaydı için** gider. Google/Apple ile ilk girişte
+- (Karar 0329 ile değişti) **Hoş geldin yalnızca e-posta + şifre kaydı için** gider. Google/Apple ile ilk girişte
   gönderilmez (ayrı bir tetikleyici ve iş akışı gerekir; bu kararın kapsamı dışında).
 - **İçerik kuralları:** şifre ya da ham token bildirim e-postalarında asla yer almaz;
   hoş geldin e-postası pazarlama içeriği/izin gerektiren öğe taşımaz, erken erişim

@@ -43,10 +43,7 @@ export function buildWelcomeEmail(url: string): RenderedMail {
     subject: `${EMAIL_BRAND}'ye hoş geldin`,
     preheader: "Hesabın hazır. ManiCepte ile neler yapabileceğine göz at.",
     title: `${EMAIL_BRAND}'ye hoş geldin`,
-    paragraphs: [
-      "E-posta adresin doğrulandı ve hesabın hazır.",
-      `${EMAIL_BRAND} şu an erken erişimde; özellikler açıldıkça hesabında görünür. Şimdilik şunları yapabilirsin:`,
-    ],
+    paragraphs: ["Hesabın hazır.", `${EMAIL_BRAND} ile şunları yapabilirsin:`],
     highlights: [
       "Fotoğraf, ürün bağlantısı ya da yazıyla ürün ara.",
       "Aynı ve benzer ürünleri farklı mağazalarda karşılaştır.",

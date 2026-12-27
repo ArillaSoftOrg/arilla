@@ -435,7 +435,6 @@ Fiyat geçmişi grafiği TL teklifi yoksa yurt dışı teklifin kendi para birim
 | `auth.phone_unavailable` | Telefonla giriş şu an kullanılamıyor. Başka bir yöntemle devam edebilirsin. |
 | `auth.phone_country_unsupported` | Şu an yalnızca Türkiye (+90) numaralarıyla giriş yapılabiliyor. |
 | `auth.credential_entry` | E-posta ile devam edin |
-| `auth.register_early_access_title` | Erken erişim için hesap oluştur (`/giris/kayit?next=%2Ferken-erisim`; diğer kayıtlarda "Hesap oluştur") |
 | `auth.credential_invalid` | E-posta adresi ya da şifre hatalı. |
 | `auth.credential_check_email_title` | E-postanı kontrol et |
 | `auth.credential_check_email_body` | Hesabını doğrulaman için e-posta adresine bir bağlantı gönderdik. Bağlantı 15 dakika geçerlidir. E-posta birkaç dakika içinde ulaşmazsa spam klasörünü kontrol edebilirsin. |
@@ -1131,7 +1130,7 @@ yayındaki marka "ManiCepte" (karar 0045 §9). Metinler
 | `feedback.priority.*` | Düşük · Orta · Yüksek |
 | `feedback.email_label` | E-posta (isteğe bağlı) |
 | `feedback.email_hint` | Yanıt almak isterseniz e-posta adresinizi bırakabilirsiniz. |
-| `feedback.auth_notice` | Erken erişim üyesi olarak gönderdiğiniz geri bildirim hesabınızla ilişkilendirilecektir. |
+| `feedback.auth_notice` | Giriş yaptığınız için geri bildiriminiz hesabınızla ilişkilendirilecektir. |
 | `feedback.privacy_note` | Kişisel verilerinizin nasıl işlendiğini Gizlilik Politikası'nda bulabilirsiniz. |
 | `feedback.submit` | Geri bildirim gönder |
 | `feedback.submitting` | Gönderiliyor… |

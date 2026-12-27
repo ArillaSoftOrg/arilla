@@ -4,7 +4,6 @@ import { CREDENTIAL_COPY as COPY } from "../credential-copy.ts";
 import { RegisterForm } from "../credential-forms-client.tsx";
 import { CredentialShell, LegalNote, withNext } from "../credential-shell.tsx";
 import styles from "../page.module.css";
-import { registerTitle } from "./register-title.ts";
 
 export const metadata: Metadata = {
   title: "Hesap oluştur",
@@ -25,7 +24,7 @@ export default async function KayitPage({
   return (
     <CredentialShell
       titleId="kayit-baslik"
-      title={registerTitle(safeNext)}
+      title={COPY.registerTitle}
       backHref={chooserHref}
       notice={available ? undefined : COPY.unavailableNotice}
       footer={

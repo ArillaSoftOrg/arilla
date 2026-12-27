@@ -10,6 +10,7 @@
 
 import { appUser, authToken, type Database } from "@arilla/db";
 import { and, eq, isNull } from "drizzle-orm";
+import { sendWelcomeEmailIfNewUser } from "./send-credential-email.ts";
 import { createSessionForUser } from "./session.ts";
 import { hashToken } from "./token.ts";
 import type { SessionUser, VerifyLoginTokenInput, VerifyLoginTokenResult } from "./types.ts";
@@ -44,7 +45,9 @@ export async function verifyLoginToken(
 
   // Ayni e-postayla esanli ilk giris: kaybeden islem (token tuketimi dahil)
   // geri alinir ve bir kez yeniden calisir (`unique-race.ts`).
-  return retryOnUniqueViolation(() => verifyInTransaction(db, tokenHash, input));
+  const result = await retryOnUniqueViolation(() => verifyInTransaction(db, tokenHash, input));
+  await sendWelcomeEmailIfNewUser(result);
+  return result;
 }
 
 function verifyInTransaction(

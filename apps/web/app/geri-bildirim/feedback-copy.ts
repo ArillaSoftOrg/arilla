@@ -25,8 +25,7 @@ export const FEEDBACK_COPY = {
   optional: "(isteğe bağlı)", // feedback.optional
   emailLabel: "E-posta", // feedback.email_label
   emailHint: "Yanıt almak isterseniz e-posta adresinizi bırakabilirsiniz.", // feedback.email_hint
-  authNotice:
-    "Erken erişim üyesi olarak gönderdiğiniz geri bildirim hesabınızla ilişkilendirilecektir.", // feedback.auth_notice
+  authNotice: "Giriş yaptığınız için geri bildiriminiz hesabınızla ilişkilendirilecektir.", // feedback.auth_notice
   privacyNote: "Kişisel verilerinizin nasıl işlendiğini", // feedback.privacy_note
   privacyLink: "Gizlilik Politikası'nda", // feedback.privacy_link
   privacyNoteEnd: "bulabilirsiniz.", // feedback.privacy_note_end

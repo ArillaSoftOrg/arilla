@@ -10,6 +10,7 @@
 import { appUser, type Database, type IdentityProvider, userIdentity } from "@arilla/db";
 import { and, eq } from "drizzle-orm";
 import type { RequestContext } from "../activity/request-context.ts";
+import { sendWelcomeEmailIfNewUser } from "./send-credential-email.ts";
 import { createSessionForUser } from "./session.ts";
 import type { SessionUser } from "./types.ts";
 import { retryOnUniqueViolation } from "./unique-race.ts";
@@ -40,7 +41,9 @@ export async function signInWithIdentity(
   const email = input.email?.trim().toLowerCase() || null;
 
   // Esanli ilk giris yarisi (`unique-race.ts`): kaybeden islem bir kez tekrar.
-  return retryOnUniqueViolation(() => signInWithIdentityOnce(db, input, email));
+  const result = await retryOnUniqueViolation(() => signInWithIdentityOnce(db, input, email));
+  await sendWelcomeEmailIfNewUser(result);
+  return result;
 }
 
 function signInWithIdentityOnce(
