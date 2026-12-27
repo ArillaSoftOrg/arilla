@@ -55,6 +55,8 @@ export interface NextStepInput {
   profile: FacetProfileView | null;
   ledger: Ledger;
   director?: DirectorAsk | null;
+  /** Karar 0336: fotografli istek; aranabiliyorsa soru aramayi engellemez. */
+  imageTurn?: boolean;
 }
 
 export type NextStep =
@@ -76,6 +78,7 @@ export type NextStep =
     };
 
 type StepReason =
+  | "image_search"
   | "passthrough"
   | "skipped"
   | "delegated"
@@ -201,6 +204,8 @@ export function decideNextStep(input: NextStepInput): NextStep {
     const fallback = turn.action === "clarify" ? suppressedQuestionTurn(request) : turn;
     return { ask: false, reason: "skipped", turn: fallback };
   }
+  // Karar 0336: fotografta urun secilebildiyse (model `search` dedi) once urunler gosterilir.
+  if (input.imageTurn && turn.action === "search") return keep("image_search");
   // Iliski sorusu (karar 0199) ve gorsel netlestirmesi bu motorun disindadir: oldugu gibi gecer.
   if (
     turn.action === "clarify" &&

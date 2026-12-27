@@ -212,9 +212,20 @@ export function AdvisorFollowUps({ exclude }: { exclude: readonly string[] }) {
   const advisor = useContext(AdvisorContext)?.advisor;
   const taken = new Set(exclude.map(fold));
   const texts = (advisor?.followUps ?? []).filter((text) => !taken.has(fold(text)));
+  return <SuggestionChips texts={texts} label={CHAT_COPY.advisorFollowUpsLabel} />;
+}
+
+/** Metin önerisi çipleri: tıklama metni mesaj kutusuna koyar, göndermez (model çağrısı yok). */
+export function SuggestionChips({
+  texts,
+  label = CHAT_COPY.followUpsLabel,
+}: {
+  texts: readonly string[];
+  label?: string;
+}) {
   if (texts.length === 0) return null;
   return (
-    <ul className={styles.followUpList} aria-label={CHAT_COPY.advisorFollowUpsLabel}>
+    <ul className={styles.followUpList} aria-label={label}>
       {texts.map((text) => (
         <li key={text}>
           <button type="button" className={styles.followUpChip} onClick={() => suggest(text)}>

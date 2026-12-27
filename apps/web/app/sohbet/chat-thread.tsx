@@ -1,6 +1,7 @@
 import {
   type ChatMessageView,
   COMPARISON_HISTORY,
+  isImageTurn,
   type ResearchRunView,
   type SearchResultItem,
 } from "@arilla/core";
@@ -246,6 +247,8 @@ export function ChatThread({
                   >
                     <ChatResults
                       intent={intent}
+                      imageTurn={isImageTurn(messages.filter((m) => m.seq < message.seq))}
+                      suggestions={message.kind === "search" ? message.suggestions : undefined}
                       headingId={resultsId}
                       retryHref={`/sohbet/${conversationId}`}
                       conversationId={conversationId}

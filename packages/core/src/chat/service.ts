@@ -126,6 +126,8 @@ import {
   CHAT_ATTACHMENTS_PER_CONVERSATION,
   decideContextImage,
   type ImageContextDecision,
+  imageSuggestions,
+  isImageTurn,
 } from "./image-context.ts";
 import {
   anchorQueryToTopic,
@@ -243,6 +245,8 @@ export type ChatMessageView =
       explanationHelpful?: boolean | null;
       /** Karar 0308: aramayla birlikte sorulan, engellemeyen netlestirme sorusu (eski kayitlarda yok). */
       question?: ClarifyQuestion;
+      /** Karar 0336: fotografli aramada sorulmayan sorunun secenekleri (takip onerisi). */
+      suggestions?: string[];
       /** Karar 0090: link mesajinin yuku (`payload.link`); yalnizca link `notice`larinda. */
       link?: ChatLinkPayload;
       /** Karar 0322 (Faz C-2): canli internet arastirmasi yuku (`payload.live`); yalnizca referans ve durum. */
@@ -360,11 +364,18 @@ export function toView(
       ? { answerTab: parseViewTab(payload?.answerTab) as ChatViewTab }
       : {}),
     ...guidanceOf(payload),
+    ...(row.kind === "search" && suggestionsOf(payload)),
     ...(row.kind === "search" && parseClarifyQuestion(payload?.question)
       ? { question: parseClarifyQuestion(payload?.question) as ClarifyQuestion }
       : {}),
     ...withSummary(payload),
   };
+}
+
+function suggestionsOf(payload: Record<string, unknown> | null): { suggestions?: string[] } {
+  const raw = payload?.suggestions;
+  const list = Array.isArray(raw) ? raw.filter((v): v is string => typeof v === "string") : [];
+  return list.length > 0 ? { suggestions: list } : {};
 }
 
 function buildView(
@@ -1857,7 +1868,9 @@ async function runPendingTurn(
         }
       : maybeRequest;
     // Karar 0308: genel rehber ayni model cagrisinda istenir (ek cagri yok); yalniz bayrak + izinli kullanici.
-    const guidanceOn = isChatGuidanceEnabled(input.userId);
+    // Karar 0336: fotografli istekte genel rehber istenmez (ek cagri degil; ayni cagrinin ciktisi).
+    const imageTurn = isImageTurn(view.messages);
+    const guidanceOn = !imageTurn && isChatGuidanceEnabled(input.userId);
     // Karar 0312: modele daha önce verilen rehber de girer ("zaten verildi, tekrar etme").
     const earlierGuidance = guidanceOn ? await loadEarlierGuidance(db, claimed.id) : [];
     const requestWithoutFacts: InterpretRequest = guidanceOn
@@ -2064,7 +2077,11 @@ async function runPendingTurn(
     const v2Mode = clarifyV2ModeFor(input.userId);
     const policyMode = v2Mode === "on" ? "off" : clarifyPolicyMode();
     const ledger = v2Mode === "off" ? null : buildLedger(ledgerEventsFromMessages(view.messages));
-    if (policyMode !== "off" && outcome.kind === "turn") {
+    if (
+      policyMode !== "off" &&
+      outcome.kind === "turn" &&
+      !(imageTurn && outcome.turn.action === "search")
+    ) {
       try {
         const path =
           request.input.kind === "text" ? (request.categoryOf?.(request.input.text) ?? null) : null;
@@ -2134,7 +2151,7 @@ async function runPendingTurn(
             ? mergeSearchIntent(view.currentIntent, turn.intent)
             : view.currentIntent;
         const profile = target ? await loadIntentFacetProfile(db, target) : null;
-        const step = decideNextStep({ turn, request, profile, ledger });
+        const step = decideNextStep({ turn, request, profile, ledger, imageTurn });
         console.info(nextStepLog(v2Mode, turn, step));
         if (v2Mode === "on") {
           const soft = isChatGuidanceEnabled(input.userId) ? softAsk(step, turn, request) : null;
@@ -2520,6 +2537,12 @@ async function runPendingTurn(
             return { status: "answered", source, action: "answer" };
           }
 
+          // Karar 0336: sorulmayan sorunun secenekleri sonuclarin altinda oneri olur.
+          const suggestions =
+            imageTurn && turn.action === "search"
+              ? imageSuggestions(turn.suggestedQuestion?.question.options)
+              : [];
+
           await tx.insert(chatMessage).values({
             conversationId: row.id,
             seq,
@@ -2531,6 +2554,7 @@ async function runPendingTurn(
               source,
               fallbackReason: outcome.fallbackReason,
               ...(softQuestion ? { question: softQuestion } : {}),
+              ...(suggestions.length > 0 ? { suggestions } : {}),
               ...(guidanceSegments.length > 0 ? { guidance: guidanceSegments } : {}),
               ...summaryPayload,
             },
