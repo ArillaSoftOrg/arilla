@@ -133,3 +133,20 @@
     line-height: var(--line-height-body);
   }
 }
+
+/* Okuma hızında görünme (chat-reveal.ts): yer baştan ayrılır, yalnız görünürlük değişir. */
+.reveal {
+  animation: revealIn 240ms ease-out both;
+}
+
+@keyframes revealIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    animation: none;
+  }
+}

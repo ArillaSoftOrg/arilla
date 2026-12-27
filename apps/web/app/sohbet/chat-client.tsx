@@ -38,7 +38,7 @@ import {
 import { CHAT_COPY, CHAT_ERROR_COPY, type ChatErrorKind, errorKindForStatus } from "./chat-copy.ts";
 import { useChatImageConsentGate } from "./chat-image-consent.tsx";
 import { LiveProvider } from "./chat-live.tsx";
-import { ChatMarkdown } from "./chat-markdown.tsx";
+import { ChatMarkdown, RevealTurn } from "./chat-markdown.tsx";
 import { chatMark } from "./chat-metrics.ts";
 import { panelHeading, toggleSelection } from "./chat-mobile.ts";
 import { chatProductBackend } from "./chat-product-backend.ts";
@@ -47,6 +47,7 @@ import toolStyles from "./chat-product-tools.module.css";
 import { ChatProductToolsProvider } from "./chat-product-tools.tsx";
 import { ChatQuestionDock } from "./chat-question-dock.tsx";
 import { QuestionSlotProvider } from "./chat-question-slot.tsx";
+import { markRevealTurn, revealTurnKey } from "./chat-reveal.ts";
 import {
   CHAT_MESSAGE_MAX,
   ChatComposer,
@@ -258,6 +259,7 @@ export function ChatInteractive({
 
   function showPreview(answer: AssistantPreview): void {
     chatMark("chat:assistant_visible");
+    markRevealTurn(revealTurnKey(conversationId, answer.seq));
     setPreview(answer);
   }
 
@@ -369,6 +371,7 @@ export function ChatInteractive({
               .map((value) => question?.options.find((o) => o.value === value)?.label ?? value)
               .join(", ");
     if (echo !== null) setPending({ text: echo, seq: lastSeq });
+    markRevealTurn(revealTurnKey(conversationId, lastSeq + 2));
     setLiveSeq(lastSeq + 2);
     await run(async () => {
       // Aynı yük yeniden gönderilirse (ağ hatası sonrası) aynı anahtar: sunucu bir kez kabul eder.
@@ -438,6 +441,7 @@ export function ChatInteractive({
   useEffect(() => {
     if (!awaitingReply || autoStartedRef.current) return;
     autoStartedRef.current = true;
+    markRevealTurn(revealTurnKey(conversationId, lastSeq + 1));
     setLiveSeq(lastSeq + 1);
     // Normal yol: ilk tur sunucuda zaten basladi, yalnizca beklenir. Baslamadiysa kurtarma.
     void run(waitForTurn);
@@ -614,7 +618,7 @@ export function ChatInteractive({
         className={styles.chat}
         {...(docked && heading?.hideMessage ? { "data-question-docked": "" } : {})}
       >
-        <LiveProvider seq={liveSeq}>
+        <LiveProvider seq={liveSeq} conversationId={conversationId}>
           <QuestionSlotProvider
             value={{
               seq: lastSeq,
@@ -635,7 +639,9 @@ export function ChatInteractive({
           <>
             <div className={`${styles.row} ${styles.rowAssistant}`}>
               <VisuallyHidden as="span">{CHAT_COPY.assistantLabel}: </VisuallyHidden>
-              <ChatMarkdown text={preview.content} />
+              <RevealTurn turn={revealTurnKey(conversationId, preview.seq)}>
+                <ChatMarkdown text={preview.content} />
+              </RevealTurn>
             </div>
             {preview.kind === "search" ? (
               <div className={styles.results} aria-busy="true">
