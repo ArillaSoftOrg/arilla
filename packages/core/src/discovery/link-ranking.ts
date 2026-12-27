@@ -11,7 +11,8 @@
  *   görselde; metin ve marka eşleşmesi sıralamayı düzeltir.
  */
 
-export type IdentityEvidence = "gtin" | "mpn";
+/** `url`: yapıştırılan mağaza ilanının kendisi katalogda (karar 0334). */
+export type IdentityEvidence = "url" | "gtin" | "mpn";
 
 export interface LinkCandidate {
   productId: number;
@@ -66,6 +67,7 @@ function strongerIdentity(
   a: IdentityEvidence | undefined,
   b: IdentityEvidence | undefined,
 ): IdentityEvidence | undefined {
+  if (a === "url" || b === "url") return "url";
   if (a === "gtin" || b === "gtin") return "gtin";
   return a ?? b;
 }

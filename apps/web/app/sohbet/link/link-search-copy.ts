@@ -12,6 +12,7 @@ export const LINK_SEARCH_COPY = {
   resultsTitle: "Bu ürüne benzer sonuçlar",
   sameTitle: "Bu ürün Arilla'da da var",
   sameEvidence: {
+    url: "Gönderdiğin mağaza ilanı katalogda var",
     gtin: "Barkod eşleşmesiyle bulundu",
     mpn: "Marka ve üretici kodu eşleşmesiyle bulundu",
   },

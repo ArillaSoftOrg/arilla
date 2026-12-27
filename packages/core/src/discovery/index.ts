@@ -6,4 +6,6 @@ export * from "./link-resolution.ts";
 export * from "./link-search.ts";
 export * from "./link-search-input.ts";
 export * from "./link-source-retention.ts";
+export * from "./link-url-hints.ts";
+export * from "./link-variants.ts";
 export * from "./normalize-url.ts";

@@ -106,7 +106,8 @@ export async function ChatLinkResults({
   /** Karar 0249: önceki bir link bloğu; internet araması yeniden yapılmaz. */
   archived?: boolean;
 }) {
-  if (link.requestId === null) return null;
+  // Kuyruğa yazılamayan linkte de adresten arama yapılır (karar 0334).
+  if (link.requestId === null && link.errorCode !== "queue_unavailable") return null;
   const db = getDatabase();
   try {
     const view = await getChatLinkView(db, link);
@@ -114,23 +115,39 @@ export async function ChatLinkResults({
     if (screen.kind === "pending") {
       return <ChatLinkWaitClient conversationId={conversationId} messageSeq={messageSeq} />;
     }
-    if (screen.kind === "failure") return <FailureBlock code={screen.code} />;
-    if (view.state !== "resolved") return null;
-
     const results = await loadChatLinkResults(db, link, view);
+    const linkState = view.state === "resolved" ? view.linkState : null;
+    if (screen.kind === "failure" && (!results || !hasLinkResults(results))) {
+      // Kuyruk hatasında metin mesajın kendisindedir: ikinci kez yazılmaz.
+      if (link.requestId === null) return null;
+      const hint = results?.fromUrl?.title;
+      const fallbackSearch =
+        !archived && hint
+          ? startWebSearch({ kind: "link", title: hint, brand: null }, (await verifySession())?.id)
+          : null;
+      return (
+        <>
+          <FailureBlock code={screen.code} />
+          {fallbackSearch ? (
+            <WebOnlyResults promise={fallbackSearch} variant="chat" catalog={[]} empty={null} />
+          ) : null}
+        </>
+      );
+    }
     if (!results) return null;
-    const { linkState } = view;
     const prefLines = describeLinkPreferences(link.preferences);
     const unapplied = unappliedNote(results.preferences);
     const dropped = droppedNote(results.preferences);
     const sameId = `${headingId}-ayni`;
     const similarId = `${headingId}-benzer`;
+    const variantId = `${headingId}-secenek`;
     const sourceId = `${headingId}-kaynak`;
     // Karar 0102: yalnızca çözümlenmiş ürünün başlığı/markası; yapıştırılan adres gitmez.
+    const webTitle = linkState?.source.title ?? results.fromUrl?.title ?? null;
     const webSearch =
-      !archived && linkState.source.title
+      !archived && webTitle
         ? startWebSearch(
-            { kind: "link", title: linkState.source.title, brand: linkState.source.brand },
+            { kind: "link", title: webTitle, brand: linkState?.source.brand ?? null },
             (await verifySession())?.id,
           )
         : null;
@@ -146,7 +163,7 @@ export async function ChatLinkResults({
       <WebGridItems
         promise={webSearch}
         variant="chat"
-        catalog={[...results.same, ...results.similar].map((item) => ({
+        catalog={[...results.same, ...results.variants, ...results.similar].map((item) => ({
           title: item.title,
           imageUrl: item.primaryImageUrl,
         }))}
@@ -158,12 +175,18 @@ export async function ChatLinkResults({
         <VisuallyHidden as="h3" id={headingId}>
           {CHAT_LINK_COPY.resultsRegion}
         </VisuallyHidden>
-        <ChatLinkSource
-          source={linkState.source}
-          offerId={linkState.offerId}
-          headingId={sourceId}
-        />
-        {screen.textOnly ? (
+        {linkState ? (
+          <ChatLinkSource
+            source={linkState.source}
+            offerId={linkState.offerId}
+            headingId={sourceId}
+          />
+        ) : (
+          <p className={styles.resultsNote} data-link-fallback="url">
+            {CHAT_LINK_COPY.fromUrlNote(results.fromUrl?.site ?? "")}
+          </p>
+        )}
+        {screen.kind === "resolved" && screen.textOnly ? (
           <p className={styles.resultsNote}>{CHAT_LINK_COPY.textOnlyNote}</p>
         ) : null}
         {prefLines.length > 0 ? (
@@ -188,6 +211,18 @@ export async function ChatLinkResults({
             <ChatResultGrid
               items={results.same}
               labelledBy={sameId}
+              extra={results.similar.length + results.variants.length === 0 ? webItems : null}
+            />
+          </>
+        ) : null}
+        {results.variants.length > 0 ? (
+          <>
+            <h4 id={variantId} className={styles.resultsHeading}>
+              {CHAT_LINK_COPY.variantTitle}
+            </h4>
+            <ChatResultGrid
+              items={results.variants}
+              labelledBy={variantId}
               extra={results.similar.length === 0 ? webItems : null}
             />
           </>
