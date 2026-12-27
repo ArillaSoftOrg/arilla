@@ -3,6 +3,7 @@ import {
   hasChatImageConsent,
   isChatDiscoveryEnabled,
   isChatImageEnabled,
+  isChatLinkEnabled,
   isChatShareEnabled,
   isFeatureUser,
   isProductOpen,
@@ -204,6 +205,12 @@ export default async function HomePage({
             imageChat={imageChat}
             imageEntryAvailable={imageEntryAvailable}
             imageConsent={imageConsent}
+            linkChat={
+              chatEnabled &&
+              user !== null &&
+              isChatLinkEnabled() &&
+              isFeatureUser("CHAT_LINK_USERS", user.id)
+            }
             searchClassName={styles.searchScreen}
             notice={parseChatUnavailable(params)}
           />

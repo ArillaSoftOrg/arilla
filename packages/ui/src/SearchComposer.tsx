@@ -136,6 +136,12 @@ export interface SearchComposerProps {
   /** true ise http(s) veya www. ile baslayan girdiler kok link cozumleme rotasina gider. */
   routeProductLinks?: boolean;
   /**
+   * Bu uzunluga kadarki baglantilar `routeProductLinks`e girmez, normal mesaj gibi gonderilir
+   * (karar 0334: sohbet linki acik hesapta tek basina link de sohbette acilir). Daha uzunu
+   * mesaj siniri yuzunden kesilecegi icin yine link rotasina gider.
+   */
+  inlineLinkMaxLength?: number;
+  /**
    * Karar 0093: `mini` = yuzen hizli arama (tek satir, kompakt). Gonderim
    * kurallari ve yonlendirme ana kutuyla AYNI (bu bilesen); yalnizca gorunum degisir.
    */
@@ -199,6 +205,7 @@ export function SearchComposer({
   chipsTitle,
   offerCountLabel,
   routeProductLinks = false,
+  inlineLinkMaxLength = 0,
   onSubmitText,
   variant = "default",
   landmarkLabel,
@@ -283,7 +290,7 @@ export function SearchComposer({
     }
     if (routeProductLinks) {
       const productLink = productLinkFromInput(inputRef.current?.value ?? "");
-      if (productLink) {
+      if (productLink && productLink.length > inlineLinkMaxLength) {
         event.preventDefault();
         window.location.assign(`/${encodeURIComponent(productLink)}`);
         return;

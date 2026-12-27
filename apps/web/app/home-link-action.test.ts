@@ -81,3 +81,26 @@ describe("ana sayfa baglanti dugmesi", () => {
     );
   });
 });
+
+describe("sohbet linki acik hesap (karar 0334)", () => {
+  function submit(value: string) {
+    act(() =>
+      root.render(createElement(HomeSearchComposer, { linkChat: true, startChat: () => {} })),
+    );
+    const assign = vi.fn();
+    vi.spyOn(window, "location", "get").mockReturnValue({ ...window.location, assign });
+    textarea().value = value;
+    const form = host.querySelector("form");
+    if (!form) throw new Error("form yok");
+    act(() => form.requestSubmit());
+    return assign;
+  }
+
+  it("tek basina link link sayfasina gitmez, sohbete gonderilir", () => {
+    expect(submit("https://www.trendyol.com/marka/urun-p-123")).not.toHaveBeenCalled();
+  });
+
+  it("mesaj sinirini asan link kesilmemesi icin link rotasina gider", () => {
+    expect(submit(`https://www.trendyol.com/${"a".repeat(600)}-p-123`)).toHaveBeenCalled();
+  });
+});

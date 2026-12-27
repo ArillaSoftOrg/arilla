@@ -18,6 +18,7 @@ vi.mock("@arilla/core", () => ({
   isProductOpen: () => state.open,
   isChatDiscoveryEnabled: () => state.chat,
   isChatImageEnabled: () => false,
+  isChatLinkEnabled: () => false,
   isChatShareEnabled: () => false,
   hasChatImageConsent: async () => false,
   getDiscoverySlots: async () => [],

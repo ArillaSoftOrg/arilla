@@ -30,3 +30,10 @@ Hepsiburada `robots_disallowed`, Amazon TR `HTTP 503`. Son ikisinde sohbet yaln�
 
 - Worker, katalogda zaten olan bir Trendyol ilanı için yol biçimli `external_id` ile ikinci bir
   teklif yazabiliyor (katalog teklifleri sayısal kimlik kullanıyor). Ayrı iş.
+
+## Ek 1 — Ana sayfada tek başına link
+
+Sohbet linki açık hesapta (`CHAT_LINK_ENABLED` + `CHAT_LINK_USERS`) ana kutuya yalnız link
+yapıştırmak da sohbet açar; diğerlerinde `/sohbet/link` davranışı sürer. 500 karakteri aşan link
+mesaj sınırında kesileceği için link sayfasına gider.
+
