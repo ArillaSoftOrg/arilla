@@ -49,14 +49,14 @@ export type MoveDrop =
   | "none_with_others"
   | "too_many";
 
-/** Bayrak: `CHAT_DIRECTOR=on` + `CHAT_DIRECTOR_USERS` listesi (genel açılış yok). */
+/** Bayrak: `CHAT_DIRECTOR=on` + `CHAT_DIRECTOR_USERS` listesi (`*` = herkes, karar 0328). */
 export function isDirectorEnabled(userId: number, env: Env = process.env): boolean {
   if (env.CHAT_DIRECTOR?.trim() !== "on") return false;
   const list = (env.CHAT_DIRECTOR_USERS ?? "")
     .split(",")
     .map((part) => part.trim())
     .filter(Boolean);
-  return list.includes(String(userId));
+  return list.includes("*") || list.includes(String(userId));
 }
 
 /** Kök alanı `moves` olan şema genişletmesi (guidance/secondaryTerms ile aynı desen). */

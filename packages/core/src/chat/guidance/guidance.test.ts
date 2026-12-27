@@ -155,7 +155,7 @@ describe("guidance: sinirlar ve parca bagimsizligi", () => {
     const base = { CHAT_GUIDANCE: "on", CHAT_GUIDANCE_USERS: "1, 7" };
     expect(isChatGuidanceEnabled(7, base)).toBe(true);
     expect(isChatGuidanceEnabled(2, base)).toBe(false);
-    expect(isChatGuidanceEnabled(2, { ...base, CHAT_GUIDANCE_USERS: "*" })).toBe(false);
+    expect(isChatGuidanceEnabled(2, { ...base, CHAT_GUIDANCE_USERS: "*" })).toBe(true);
     expect(isChatGuidanceEnabled(1, { CHAT_GUIDANCE_USERS: "1" })).toBe(false);
   });
 

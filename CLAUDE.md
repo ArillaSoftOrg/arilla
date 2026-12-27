@@ -78,7 +78,7 @@ tamamı anlamını yitirir.
      ürün sorgusu gider; üçüncü taraf sayfa metni modele YALNIZ bu koşuda, güvenilmeyen veri olarak
      gider ve saklanmaz; gösterilen her bilgi doğrulanmış kaynak alıntısına dayanır; model katalog
      ürünü/TL fiyatı üretmez. Karar 0312/0320: ayrı yönlendirici çağrısı YOKTUR; araştırma kararı,
-     bayrakla (`CHAT_DIRECTOR` + izin listesi, `*` yok) açılan yorumlayıcı çağrısının `research`
+     bayrakla (`CHAT_DIRECTOR` + `CHAT_DIRECTOR_USERS`; `*` = herkes, karar 0328) açılan yorumlayıcı çağrısının `research`
      hamlesidir (tur başına en fazla 2 mantıksal sohbet çağrısı); Director kapalıysa araştırma başlamaz.
    - Sohbet danışman değerlendirmesi (karar 0302; 0234'ün yerine): `CHAT_ADVISOR=on` + `CHAT_ADVISOR_USERS` (varsayılan
      kapalı); sonuçlar gösterildikten SONRA (`after()`, yanıtı bekletmez) turun ikinci ve son çağrısı
@@ -89,7 +89,7 @@ tamamı anlamını yitirir.
      Günlük ve kullanıcı başına saatlik tavan, her deneme `api_usage`, 20 sn sınırı; hata olursa
      yalnız modelsiz değerlendirme (0201) kalır.
    - Sohbette genel rehber (karar 0308): `CHAT_GUIDANCE=on` + `CHAT_GUIDANCE_USERS` (varsayılan kapalı;
-     `*` desteklenmez). Yeni çağrı DEĞİLDİR: niyet çağrısının çıktısına kök alan `guidance` eklenir
+     `*` = herkes, karar 0328). Yeni çağrı DEĞİLDİR: niyet çağrısının çıktısına kök alan `guidance` eklenir
      (çağrı sayısı, tavanlar, `api_usage` aynı; çıktı tavanı 768→1.600). Model yalnız genel alışveriş/teknik
      bilgi yazar; katalog ürünü/fiyatı/stoku üretmez. Parçalar kaydedilmeden ÖNCE sunucuda bağımsız
      denetlenir (ürün kimliği, gösterilen başlıkla örtüşme, TL tutarı, açık tarih; modelin etiketi tek
