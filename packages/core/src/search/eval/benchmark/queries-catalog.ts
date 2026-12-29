@@ -832,7 +832,7 @@ export const CATALOG_QUERIES: readonly BenchmarkQuery[] = [
       ],
     ],
   ),
-  // Karar 0350: urun turu denetimi (hammadde, oyuncak bebek, kitap; ve hammadde/parca istendigindeki tersi).
+  // Karar 0351: urun turu denetimi (hammadde, oyuncak bebek, kitap; ve hammadde/parca istendigindeki tersi).
   ...group(
     "bug-type-coat",
     "moda",

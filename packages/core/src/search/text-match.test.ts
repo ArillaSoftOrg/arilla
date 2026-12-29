@@ -73,7 +73,7 @@ describe("buildTextSlots", () => {
   });
 
   it("ignores non-synonym lexicon kinds (they are filters, not text)", () => {
-    // Karsilik sozlukten degil ortak renk tablosundan gelir (karar 0350).
+    // Karsilik sozlukten degil ortak renk tablosundan gelir (karar 0351).
     expect(buildTextSlots("siyah", LEXICON)).toEqual([["siyah", "black"]]);
   });
 

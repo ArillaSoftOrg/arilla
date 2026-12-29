@@ -99,7 +99,7 @@ describe("kural seti metin aramasi (SEARCH_RULES_MODE)", () => {
     });
   });
 
-  // Bu dosya kural setini tek basina olcer. Tur denetimi (karar 0350) "X Süpürge Uyumlu" urununu kademe
+  // Bu dosya kural setini tek basina olcer. Tur denetimi (karar 0351) "X Süpürge Uyumlu" urununu kademe
   // yerine tamamen eler; kendi testi `type-fit*.test.ts` icindedir.
   beforeEach(() => {
     vi.stubEnv("SEARCH_TYPE_FIT", "off");

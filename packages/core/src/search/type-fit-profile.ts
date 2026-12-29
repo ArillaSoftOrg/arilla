@@ -1,5 +1,5 @@
 /**
- * Tur uygunlugunun (karar 0350) veritabani tarafi: kategori agaci + `lexicon` surec ici onbellekten okunur,
+ * Tur uygunlugunun (karar 0351) veritabani tarafi: kategori agaci + `lexicon` surec ici onbellekten okunur,
  * istek basina ek model cagrisi yoktur. Geri alma: `SEARCH_TYPE_FIT=off`.
  */
 import type { Database } from "@arilla/db";

@@ -1,5 +1,5 @@
 /**
- * Karar 0350: `typeFitSql` ile `typeFit` ayni karari vermeli. SQL'in elediginin tamami JS'te `wrong`,
+ * Karar 0351: `typeFitSql` ile `typeFit` ayni karari vermeli. SQL'in elediginin tamami JS'te `wrong`,
  * SQL'in one koydugu her sey JS'te en azindan elenebilir/uygun olmali; aksi halde toplam ve sayfa kayar.
  */
 import type { Database } from "@arilla/db";

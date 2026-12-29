@@ -148,7 +148,7 @@ export function buildTextSlots(text: string, entries: readonly LexiconEntry[]): 
       slots.push([phrase, ...alternatives.filter((alt) => alt !== phrase)]);
       index += hit.words.length;
     } else {
-      // Karar 0350: renk sozlukte yoktur; ortak renk tablosu ayni slotu iki dilde karsilar ("gri" ~ "grey").
+      // Karar 0351: renk sozlukte yoktur; ortak renk tablosu ayni slotu iki dilde karsilar ("gri" ~ "grey").
       // Sozlukte olmayan "kabanlık kumaş": niteleyicideki amac eki cozulur ("coat fabric" de karsilar).
       const token = tokens[index] as string;
       const stem = index < tokens.length - 1 ? purposeStem(token) : null;

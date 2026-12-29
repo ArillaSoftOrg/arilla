@@ -1,5 +1,5 @@
 /**
- * Urun turu uygunlugu (karar 0350): adayin SATTIGI sey, aranan tur mu? Metin aramasi (tam, takma ad,
+ * Urun turu uygunlugu (karar 0351): adayin SATTIGI sey, aranan tur mu? Metin aramasi (tam, takma ad,
  * bulanik, gevsetme, genis) ve anlamsal adaylar ayni karari kullanir.
  *
  * Elle yazilmis tur ya da yasak kelime listesi YOKTUR. Tur bilgisi veritabanindan gelir:

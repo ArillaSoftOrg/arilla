@@ -1,5 +1,5 @@
 -- kind: data
--- 0159 — sozlukte karsiligi olmayan urun turu adlari (karar 0350, 0087/0106 kalibi)
+-- 0159 — sozlukte karsiligi olmayan urun turu adlari (karar 0351, 0087/0106 kalibi)
 --
 -- Uretimde (29 Aralik 2026) "yün kumaş" ve "ahşap kitaplık" tek dogru urun getirmedi, "gri yün palto"
 -- hic palto gostermedi: katalog basliklari cogunlukla Ingilizcedir ve bu adlarin karsiligi yoktu. Tur

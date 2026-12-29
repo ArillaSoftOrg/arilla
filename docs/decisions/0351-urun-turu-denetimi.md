@@ -1,4 +1,4 @@
-# 0350 — Ürün türü denetimi: aranan ürün, hammaddesi, aksesuarı ve parçası ayrılır
+# 0351 — Ürün türü denetimi: aranan ürün, hammaddesi, aksesuarı ve parçası ayrılır
 
 **Tarih:** 29 Aralık 2026 · **Durum:** kabul edildi · **Migration:** 0159 (yalnız sözlük verisi) ·
 **Geri alma:** `SEARCH_TYPE_FIT=off`

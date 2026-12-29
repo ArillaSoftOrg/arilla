@@ -401,7 +401,7 @@ export function textMatch(
   const rules = ruleSqlFor(query.text, query.product_role);
   // Karar 0262: aksesuar sorgusunda paket icerigi / baska urun hedefi basliklarin alakasi dusurulur.
   const fitPatterns = rules ? roleFitPatterns(rules.plan, currentRuleSnapshot()) : null;
-  // Karar 0350: renk karsiliklari ("siyah" ~ "black") milyonlarca basliga yayilir. 3+ slotta "bir eksik"
+  // Karar 0351: renk karsiliklari ("siyah" ~ "black") milyonlarca basliga yayilir. 3+ slotta "bir eksik"
   // dali rengi zaten atlar; karsilik yalniz kapida ve siralamada sayilir (aday taramasi 2-7 sn uzuyordu, olculdu).
   const candidateSlots =
     slots.length >= 3
@@ -517,7 +517,7 @@ export function scoredCtes(
       ? sql`GREATEST(${ruleRankExpr(rules)}, ${auditRank})`
       : ruleRankExpr(rules)
     : accessoryRankColumn(accessoryTitleDemotionPattern(query.text, query.product_role));
-  // Karar 0350: urun turu denetimi butun metin adimlarinda aynidir.
+  // Karar 0351: urun turu denetimi butun metin adimlarinda aynidir.
   const typeFit = typeProfile ? typeFitSql(typeProfile, sql`p.title`, sql`c.path`) : null;
   const typeRank = typeFit ? typeFit.rank : sql`0::int`;
   const typeGate = typeFit ? sql`AND NOT ${typeFit.drop}` : sql``;

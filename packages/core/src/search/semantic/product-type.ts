@@ -341,7 +341,7 @@ function headTypeMatch(
     // "sarjli" (sarjli = pilli/sarj edilebilir) sarj aleti degildir: -li/-lu/-siz/-suz sifat eki alan
     // govde eslesmesi urun turu sayilmaz (yalniz `headTypeToken`; zorunlu tur deseni degismez).
     const adjectival = options.skipAdjectival === true && ADJECTIVAL.test(token);
-    // "kabanlık kumaş": sondan onceki "-lık" ekli kelime amac bildirir; aranan sey kaban degildir (karar 0350).
+    // "kabanlık kumaş": sondan onceki "-lık" ekli kelime amac bildirir; aranan sey kaban degildir (karar 0351).
     const purposive =
       options.skipAdjectival === true && index < tokens.length - 1 && purposeStem(token) !== null;
     const type = TYPES.find(

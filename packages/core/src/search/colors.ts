@@ -1,6 +1,6 @@
 /**
  * Renklerin iki dildeki yuzeyleri. Anlamsal aday denetimi, acik kriter dogrulamasi (karar 0346) ve metin
- * kapisi (karar 0350) ayni listeyi kullanir; `lexicon`da renk satiri yoktur.
+ * kapisi (karar 0351) ayni listeyi kullanir; `lexicon`da renk satiri yoktur.
  */
 export const COLOR_GROUPS: readonly (readonly string[])[] = [
   ["kirmizi", "red", "crimson", "burgundy", "bordo", "wine red"],

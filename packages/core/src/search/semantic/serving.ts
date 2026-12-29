@@ -319,7 +319,7 @@ export async function applySemanticServing<T extends RankedSearchItem>(
     // Lexicon yalniz BGE birlestirmesinin aday temizligi icindir; okunamazsa bos sozluk (kural gevsemez:
     // teknik kod/olumsuzluk denetimi sozluksuz de calisir).
     const lexicon = await (deps.loadLexicon ?? ((d) => loadLexiconCached(d)))(db).catch(() => []);
-    // Karar 0350: anlamsal adayin metin kaniti yoktur; urun turu burada denetlenir (okunamazsa bugunku davranis).
+    // Karar 0351: anlamsal adayin metin kaniti yoktur; urun turu burada denetlenir (okunamazsa bugunku davranis).
     const fit = await (deps.loadTypeFit ?? queryTypeFit)(db, {
       text: input.queryText,
       unparsed: input.semanticText,
