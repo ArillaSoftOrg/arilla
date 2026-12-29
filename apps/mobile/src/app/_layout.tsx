@@ -89,11 +89,20 @@ function Navigator() {
           }}
         >
           <Stack.Screen name="(drawer)" options={{ headerShown: false }} />
-          <Stack.Screen name="chat/[id]" options={{ title: "Sohbet" }} />
           <Stack.Screen name="chat/guest" options={{ title: "Arama" }} />
           <Stack.Screen name="product/[slug]" options={{ title: "Ürün" }} />
           <Stack.Screen name="trends/[slug]" options={{ title: "Trend" }} />
           <Stack.Screen name="login" options={{ title: "Giriş yap", presentation: "modal" }} />
+          <Stack.Screen name="library" options={{ title: "Kütüphane" }} />
+          <Stack.Screen name="settings" options={{ title: "Ayarlar" }} />
+          <Stack.Screen
+            name="account"
+            options={{
+              headerShown: false,
+              presentation: "fullScreenModal",
+              animation: "slide_from_bottom",
+            }}
+          />
           <Stack.Screen name="auth" options={{ headerShown: false }} />
         </Stack>
       )}

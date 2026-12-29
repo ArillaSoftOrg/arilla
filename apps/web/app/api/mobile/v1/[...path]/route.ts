@@ -48,6 +48,8 @@ const PRIVATE: [string, RegExp, Handler][] = [
   ["GET", /^chats$/, (request, user) => chat.listChats(request, user)],
   ["POST", /^chats$/, (request, user) => chat.createChat(request, user)],
   ["GET", new RegExp(`^chats/${ID}$`), (_r, user, [id = ""]) => chat.readChat(user, id)],
+  ["PATCH", new RegExp(`^chats/${ID}$`), (r, u, [id = ""]) => chat.renameChat(r, u, id)],
+  ["DELETE", new RegExp(`^chats/${ID}$`), (_r, u, [id = ""]) => chat.deleteChat(u, id)],
   ["POST", new RegExp(`^chats/${ID}/messages$`), (r, u, [id = ""]) => chat.sendMessage(r, u, id)],
   ["POST", new RegExp(`^chats/${ID}/actions$`), (r, u, [id = ""]) => chat.sendAction(r, u, id)],
   ["GET", new RegExp(`^chats/${ID}/status$`), (_r, u, [id = ""]) => chat.turnStatus(u, id)],
@@ -97,4 +99,5 @@ async function handle(
 
 export const GET = handle;
 export const POST = handle;
+export const PATCH = handle;
 export const DELETE = handle;

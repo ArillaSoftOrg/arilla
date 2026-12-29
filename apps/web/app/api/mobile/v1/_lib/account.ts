@@ -41,6 +41,7 @@ export function config(): Response {
     image: isChatImageEnabled(),
     link: isChatLinkEnabled(),
     sse: isChatSseEnabled(),
+    chatManage: true,
   };
   return json(result);
 }

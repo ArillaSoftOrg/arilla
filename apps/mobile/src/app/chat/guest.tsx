@@ -64,7 +64,7 @@ export default function GuestSearch() {
           if (!(await ensureConsent(false))) return;
           id = await createChat({ text: next.message, photo: null }, newRequestKey());
         }
-        router.replace({ pathname: "/chat/[id]", params: { id } });
+        router.dismissTo({ pathname: "/chat/[id]", params: { id } });
       } catch (caught) {
         continued.current = false;
         setError(errorText(caught));
