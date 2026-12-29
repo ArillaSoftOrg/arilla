@@ -6,9 +6,10 @@
  * - `ok`: arama tamamlandi, sonuc var.
  * - `partial`: gecerli sonuc ELDE EDILDI ama bir asama kesildi (fallback butcesi).
  * - `no_results`: arama tamamlandi, gercek sifir.
- * - `timeout`: gecerli sonuc yok ve arama suresi doldu (karar 0206: kesilmis bos sonuc gercek
- *   sifir degildir). Timeout snapshot'i `ready` YAZILMAZ: talep `failed` olur, yeniden denenebilir.
- * - `failed`: hata; yine `ready` yazilmaz.
+ * - `timeout`: gecerli sonuc yok ve bir tarama kesildi (karar 0206: kesilmis bos sonuc gercek
+ *   sifir degildir). `ready` YAZILMAZ: talep nedeniyle `failed` olur (karar 0346: `incomplete` |
+ *   `search_timeout`) ve yalniz acik tekrar istegiyle, FARKLI bir stratejiyle yeniden aranir.
+ * - `failed`: hata (`service_error`); yine `ready` yazilmaz.
  */
 import type { Database } from "@arilla/db";
 import { sql } from "drizzle-orm";
@@ -27,11 +28,12 @@ import {
   intentNotes,
   searchByIntent,
 } from "./search-adapter.ts";
+import { nextStrategy, type SearchFailure, type SearchFailureReason } from "./search-recovery.ts";
 import {
-  claimViewSnapshot,
+  claimSearchView,
   completeViewSnapshot,
   ensureTurn,
-  failViewSnapshot,
+  failSearchView,
   newViewClaimToken,
   readSnapshot,
   type SnapshotCard,
@@ -160,8 +162,8 @@ export type ViewSnapshotResult =
   | { status: "ready"; snapshot: SnapshotRow; computed: boolean }
   /** Baska bir istek hesapliyor: arama KOSULMAZ, iskelet gosterilir. */
   | { status: "busy" }
-  | { status: "timeout" }
-  | { status: "failed" };
+  /** `computed`: bu istek aradi ve basarisiz oldu; false: onceki basarisizlik okundu, arama YOK. */
+  | { status: "failed"; failure: SearchFailure; computed: boolean };
 
 export interface ViewSnapshotInput {
   turnId: string;
@@ -177,8 +179,11 @@ export interface ViewSnapshotDeps {
   search?: typeof searchByIntent;
   rerank?: typeof rerankByImage;
   token?: () => number;
-  /** Talep bizde ve arama baslamak uzereyken (yalniz bir kez); paralel isler buradan baslar. */
-  onCompute?: () => void;
+  /**
+   * Talep bizde ve arama baslamak uzereyken. Ucretli paralel isler YALNIZ `attempt === 1` iken
+   * baslatilmalidir: tekrar deneme ikinci kez ucret odetmez (karar 0346).
+   */
+  onCompute?: (attempt: number) => void;
 }
 
 /** Turun kullanici mesaji ve oncekiler (en yeni once); yalniz arama hesaplanirken. */
@@ -204,14 +209,24 @@ export async function ensureViewSnapshot(
   const existing = await readSnapshot(db, input.turnId, input.viewKey);
   if (existing) return { status: "ready", snapshot: existing, computed: false };
   const token = (deps.token ?? newViewClaimToken)();
-  const claim = await claimViewSnapshot(db, input.turnId, input.viewKey, token);
-  if (claim === "busy") return { status: "busy" };
-  if (claim === "ready") {
+  const claim = await claimSearchView(db, input.turnId, input.viewKey, token);
+  if (claim.status === "busy") return { status: "busy" };
+  if (claim.status === "failed")
+    return { status: "failed", failure: claim.failure, computed: false };
+  if (claim.status === "ready") {
     const ready = await readSnapshot(db, input.turnId, input.viewKey);
     return ready ? { status: "ready", snapshot: ready, computed: false } : { status: "busy" };
   }
   const search = deps.search ?? searchByIntent;
-  deps.onCompute?.();
+  const failed = async (reason: SearchFailureReason): Promise<ViewSnapshotResult> => {
+    await failSearchView(db, input.turnId, input.viewKey, token, reason);
+    return {
+      status: "failed",
+      failure: { reason, attempt: claim.attempt, tried: claim.tried },
+      computed: true,
+    };
+  };
+  deps.onCompute?.(claim.attempt);
   let result: IntentSearchResult;
   try {
     const [message, ...earlier] = isSafeCompareEnabled()
@@ -223,6 +238,7 @@ export async function ensureViewSnapshot(
       pageSize: input.pageSize ?? CHAT_RESULT_LIMIT,
       ...(input.sort ? { sort: input.sort } : {}),
       ...(input.semanticShadow ? { semanticShadow: true } : {}),
+      ...(claim.strategy === "standard" ? {} : { strategy: claim.strategy }),
     });
     // Karar 0341: yalniz ilk sayfa ve dengeli sira; bayrak kapaliyken I/O yok.
     if ((input.page ?? 1) === 1 && (!input.sort || input.sort === "balanced")) {
@@ -233,13 +249,16 @@ export async function ensureViewSnapshot(
       });
     }
   } catch (error) {
-    await failViewSnapshot(db, input.turnId, input.viewKey, token);
-    return { status: error instanceof IntentSearchTimeoutError ? "timeout" : "failed" };
+    if (!(error instanceof IntentSearchTimeoutError))
+      console.error("[sohbet] view search", error instanceof Error ? error.name : "unknown");
+    return failed(error instanceof IntentSearchTimeoutError ? "search_timeout" : "service_error");
   }
   const data = snapshotFromSearch(result, input.intent, input.sort ?? null);
-  if (data.outcome === "timeout") {
-    await failViewSnapshot(db, input.turnId, input.viewKey, token);
-    return { status: "timeout" };
+  if (data.outcome === "timeout")
+    return failed(result.outcome.trace.exactCompleted === false ? "search_timeout" : "incomplete");
+  if (claim.attempt > 1) {
+    data.versions.attempt = claim.attempt;
+    data.versions.tried = claim.tried;
   }
   await completeViewSnapshot(db, input.turnId, input.viewKey, token, data);
   const saved = await readSnapshot(db, input.turnId, input.viewKey);
@@ -303,6 +322,9 @@ export function searchResultFromSnapshot(
   };
 }
 
+/** Suren arama en fazla bu kadar beklenir; arama ust sinirindan (45 sn) uzun olmali. */
+export const TURN_SEARCH_MAX_WAIT_MS = 55_000;
+
 export interface TurnSearchInput {
   conversationId: string;
   /** Sonuc blogunun asistan `search` mesajinin `seq` degeri; tur onceki kullanici mesajidir. */
@@ -315,6 +337,18 @@ export interface TurnSearchInput {
   semanticShadow?: boolean;
 }
 
+/** Sonuc blogunun gosterecegi basarisizlik (karar 0346); `still_running`: arama baska istekte suruyor. */
+export class TurnSearchError extends Error {
+  readonly reason: SearchFailureReason | "still_running";
+  readonly canRetry: boolean;
+  constructor(reason: SearchFailureReason | "still_running", canRetry: boolean) {
+    super(`turn search ${reason}`);
+    this.name = "TurnSearchError";
+    this.reason = reason;
+    this.canRetry = canRetry;
+  }
+}
+
 export interface TurnSearchOptions extends ViewSnapshotDeps {
   /** Baskasi hesaplarken en fazla bekleme (ms); arama KOSULMAZ, yalniz okunur. */
   maxWaitMs?: number;
@@ -325,8 +359,8 @@ export interface TurnSearchOptions extends ViewSnapshotDeps {
 /**
  * Sohbet sonuc blogunun verisi (karar 0233, `CHAT_TURN_V3`): turun gorunum snapshot'i hazirsa
  * okunur; degilse talep edilip BIR kez aranir. Baska istek hesapliyorsa arama yapilmaz, kisa
- * araliklarla hazir olmasi beklenir. Zaman asimi `IntentSearchTimeoutError` olarak firlatilir
- * (blok mevcut "zaman asimi" gorunumune duser); `computed` bu istegin aramayi kosup kosmadigidir.
+ * araliklarla hazir olmasi beklenir. Basarisizlik nedeniyle (`TurnSearchError`) firlatilir; onceden
+ * basarisiz olmus gorunum arama KOSMADAN ayni nedeni verir. `computed` bu istegin aramayi kosup kosmadigidir.
  */
 export async function loadTurnSearch(
   db: Database,
@@ -340,7 +374,7 @@ export async function loadTurnSearch(
   const viewKey = viewKeyOf(input.tab, input.page ?? 1);
   const startedAt = performance.now();
   const sleep = options.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)));
-  const deadline = Date.now() + Math.max(0, options.maxWaitMs ?? 20_000);
+  const deadline = Date.now() + Math.max(0, options.maxWaitMs ?? TURN_SEARCH_MAX_WAIT_MS);
   for (;;) {
     const res = await ensureViewSnapshot(
       db,
@@ -372,9 +406,20 @@ export async function loadTurnSearch(
         turnId: turn.id,
       };
     }
-    if (res.status === "timeout") throw new IntentSearchTimeoutError();
-    if (res.status === "failed") throw new Error("snapshot search failed");
-    if (Date.now() >= deadline) throw new IntentSearchTimeoutError();
+    if (res.status === "failed") {
+      if (res.computed) {
+        // Basarisizlik da olculur (once yalniz basarili aramalar yaziliyordu).
+        await recordTurnMetric(db, {
+          kind: "view",
+          turnId: turn.id,
+          route: input.tab,
+          outcome: res.failure.reason,
+          stageMs: { search: Math.round(performance.now() - startedAt) },
+        });
+      }
+      throw new TurnSearchError(res.failure.reason, nextStrategy(res.failure) !== null);
+    }
+    if (Date.now() >= deadline) throw new TurnSearchError("still_running", false);
     await sleep(Math.max(50, options.pollMs ?? 400));
   }
 }

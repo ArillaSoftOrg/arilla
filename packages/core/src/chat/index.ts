@@ -38,6 +38,7 @@ export * from "./result-summary.ts";
 export * from "./router.ts";
 export * from "./safe-compare.ts";
 export * from "./search-adapter.ts";
+export * from "./search-recovery.ts";
 export * from "./service.ts";
 export * from "./share.ts";
 export * from "./snapshot.ts";

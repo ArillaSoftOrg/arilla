@@ -118,6 +118,8 @@ function toSearchQuery(
     limit,
     offset,
     fuzzy: false,
+    // Karar 0346: zaman asimi geri dususunun kapsami saglayiciya kadar tasinir (once burada dusuyordu).
+    ...(parsed.candidate_scope ? { scope: parsed.candidate_scope } : {}),
   };
 }
 
@@ -162,6 +164,8 @@ export async function searchWithFallback(
   };
   const stagesTried: SearchStageId[] = [];
   let truncated = false;
+  let exactCompleted = true;
+  const cutStages: SearchStageId[] = [];
   const budget = options.timeBudgetMs ?? FALLBACK_TIME_BUDGET_MS;
   const stageBudget = options.stageBudgetMs ?? FALLBACK_STAGE_BUDGET_MS;
 
@@ -184,6 +188,8 @@ export async function searchWithFallback(
       relaxed: items[0]?.match.relaxed ?? [],
       latencyMs: Math.round(clock() - startedAt),
       truncated,
+      exactCompleted,
+      cutStages: [...cutStages],
     };
     try {
       options.onTrace?.(trace);
@@ -208,7 +214,11 @@ export async function searchWithFallback(
       : toSearchQuery(parsed, sort, pageSize, offset),
   );
   // Tam sorgu zaman asimina ugradi, yalniz fiyatli urunler geldi (karar 0216): sonuc eksik, toplam alt sinir.
-  if (first.partial) truncated = true;
+  if (first.partial || first.timedOut) {
+    truncated = true;
+    exactCompleted = false;
+    cutStages.push("exact");
+  }
 
   if (!verify && first.items.length > 0) {
     return finish(
@@ -318,7 +328,10 @@ export async function searchWithFallback(
     if (clock() - fallbackStartedAt > budget) {
       truncated = true;
       // Tur-dogru son care adimi, hic sonuc yokken butce dolsa da denenir (karar 0214); digerleri atlanir.
-      if (!(stage.essential && pool.size === 0)) continue;
+      if (!(stage.essential && pool.size === 0)) {
+        cutStages.push(stage.id);
+        continue;
+      }
     }
     stagesTried.push(stage.id);
     lastStage = stage.id;
@@ -326,7 +339,10 @@ export async function searchWithFallback(
       ...stage.query,
       ...(stageBudget > 0 ? { budgetMs: stageBudget } : {}),
     });
-    if (page.timedOut) truncated = true;
+    if (page.timedOut) {
+      truncated = true;
+      cutStages.push(stage.id);
+    }
     for (const item of page.items) consider(item, stage.id, stage.relaxed, stage.tokens);
 
     const exact = exactEntries();

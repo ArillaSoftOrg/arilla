@@ -31,7 +31,7 @@ function toQueryObject(query: SearchQuery): QueryObject {
     unparsed: query.slots.map((slot) => slot[0] ?? "").join(" "),
     confidence: 1,
     text_slots: query.slots,
-    ...(query.scope === "priced" ? { candidate_scope: "priced" as const } : {}),
+    ...(query.scope ? { candidate_scope: query.scope } : {}),
   };
 }
 

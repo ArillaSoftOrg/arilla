@@ -331,3 +331,42 @@ describe("searchWithFallback", () => {
     expect(outcome.totalCapped).toBe(true);
   });
 });
+
+describe("cut stages and scope (decision 0346)", () => {
+  const request = (scope?: "bounded" | "priced") => ({
+    parsed: { ...parsed("zzqq kelimesi", []), ...(scope ? { candidate_scope: scope } : {}) },
+    sort: "balanced" as const,
+    page: 1,
+    pageSize: 24,
+  });
+
+  it("passes the bounded scope to the provider (it used to be dropped)", async () => {
+    const provider = createFakeProvider();
+    await searchWithFallback(provider, request("bounded"));
+    expect(provider.calls[0]?.scope).toBe("bounded");
+    const plain = createFakeProvider();
+    await searchWithFallback(plain, request());
+    expect(plain.calls[0]?.scope).toBeUndefined();
+  });
+
+  it("reports a cut optional stage apart from a finished exact search", async () => {
+    const provider = {
+      name: "fake",
+      search: async (query: { budgetMs?: number | undefined }) =>
+        query.budgetMs === undefined
+          ? { items: [], total: 0 }
+          : { items: [], total: 0, timedOut: true },
+    };
+    const { mode, trace } = await searchWithFallback(provider, request());
+    expect(mode).toBe("empty");
+    expect(trace.truncated).toBe(true);
+    expect(trace.exactCompleted).toBe(true);
+    expect(trace.cutStages?.length).toBeGreaterThan(0);
+  });
+
+  it("a fully scanned zero is not marked as cut", async () => {
+    const provider = { name: "fake", search: async () => ({ items: [], total: 0 }) };
+    const { trace } = await searchWithFallback(provider, request());
+    expect(trace).toMatchObject({ truncated: false, exactCompleted: true, cutStages: [] });
+  });
+});

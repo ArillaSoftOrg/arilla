@@ -19,6 +19,13 @@
  */
 import { apiUsage, type Database } from "@arilla/db";
 import { sql } from "drizzle-orm";
+import {
+  failureFromVersions,
+  nextStrategy,
+  type SearchFailure,
+  type SearchFailureReason,
+  type SearchStrategy,
+} from "./search-recovery.ts";
 
 export const TURN_TERMINAL_STATES = ["done", "failed", "cancelled", "superseded"] as const;
 export type TurnState =
@@ -487,6 +494,146 @@ export async function claimViewSnapshot(
        WHERE turn_id = ${turnId}::uuid AND view_key = ${viewKey} AND state <> 'ready'
     `);
     return "claimed";
+  });
+}
+
+export type SearchViewClaim =
+  | { status: "claimed"; attempt: number; strategy: SearchStrategy; tried: SearchStrategy[] }
+  | { status: "ready" }
+  | { status: "busy" }
+  /** Karar 0346: basarisiz gorunum kendiliginden yeniden ARANMAZ; yalniz acik tekrar istegi acar. */
+  | { status: "failed"; failure: SearchFailure };
+
+/**
+ * Sonuc aramasinin talebi (karar 0346). `claimViewSnapshot`tan farki: `failed` satir kalicidir;
+ * sayfa yenileme, baska sekme ya da eski blok onu yeniden talep EDEMEZ. Talep yalniz (a) ilk aramada,
+ * (b) `requestSearchRetry` isaretinde, (c) yarida kalmis bayat talepte verilir. Satir kilidi altinda
+ * karar verildigi icin es zamanli isteklerden yalniz biri arar; deneme sayisi satirda tutulur.
+ */
+export async function claimSearchView(
+  db: Database,
+  turnId: string,
+  viewKey: string,
+  token: number,
+  staleAfterSeconds = VIEW_CLAIM_STALE_SECONDS,
+): Promise<SearchViewClaim> {
+  if (!VIEW_KEY.test(viewKey)) throw new Error("invalid view key");
+  return db.transaction(async (raw): Promise<SearchViewClaim> => {
+    const tx = raw as unknown as Tx;
+    const first = { attempt: 1, tried: ["standard"] };
+    const inserted = await tx.execute(sql`
+      INSERT INTO chat_turn_result (turn_id, view_key, state, computed_by_epoch, versions)
+      VALUES (${turnId}::uuid, ${viewKey}, 'computing', ${token}, ${JSON.stringify(first)}::jsonb)
+      ON CONFLICT (turn_id, view_key) DO NOTHING
+      RETURNING 1
+    `);
+    if (inserted.rows.length === 1)
+      return { status: "claimed", attempt: 1, strategy: "standard", tried: ["standard"] };
+    const existing = await tx.execute<{
+      state: string;
+      versions: Record<string, unknown> | null;
+      stale: boolean;
+    }>(sql`
+      SELECT state, versions,
+             claimed_at < now() - make_interval(secs => ${Math.max(1, staleAfterSeconds)}) AS stale
+        FROM chat_turn_result
+       WHERE turn_id = ${turnId}::uuid AND view_key = ${viewKey}
+       FOR UPDATE
+    `);
+    const row = existing.rows[0];
+    if (!row) return { status: "busy" };
+    if (row.state === "ready") return { status: "ready" };
+    const previous = failureFromVersions(row.versions);
+    if (row.state === "computing" && !row.stale) return { status: "busy" };
+    // Yarida kalan (surec coktu) arama servis hatasi sayilir ve deneme hakkindan duser.
+    const failure: SearchFailure =
+      row.state === "computing" ? { ...previous, reason: "service_error" } : previous;
+    const strategy =
+      row.state === "computing" || row.versions?.retry === true ? nextStrategy(failure) : null;
+    if (strategy === null) {
+      if (row.state === "computing") {
+        await tx.execute(sql`
+          UPDATE chat_turn_result
+             SET state = 'failed', outcome = 'failed', completed_at = now(),
+                 versions = versions || '{"failure":"service_error"}'::jsonb
+           WHERE turn_id = ${turnId}::uuid AND view_key = ${viewKey}
+        `);
+      }
+      return { status: "failed", failure };
+    }
+    const attempt = failure.attempt + 1;
+    const tried = [...failure.tried, strategy];
+    await tx.execute(sql`
+      UPDATE chat_turn_result
+         SET state = 'computing', computed_by_epoch = ${token}, claimed_at = now(),
+             versions = ${JSON.stringify({ attempt, tried })}::jsonb,
+             items = NULL, total = NULL, total_kind = NULL, store_count = NULL, outcome = NULL,
+             completed_at = NULL
+       WHERE turn_id = ${turnId}::uuid AND view_key = ${viewKey}
+    `);
+    return { status: "claimed", attempt, strategy, tried };
+  });
+}
+
+/** Arama talebini nedeniyle basarisiz isaretler; talep bu belirtecteyse true. Metin yazilmaz. */
+export async function failSearchView(
+  db: Database,
+  turnId: string,
+  viewKey: string,
+  token: number,
+  reason: SearchFailureReason,
+): Promise<boolean> {
+  const result = await db.execute(sql`
+    UPDATE chat_turn_result
+       SET state = 'failed', completed_at = now(),
+           outcome = ${reason === "service_error" ? "failed" : "timeout"},
+           versions = versions || ${JSON.stringify({ failure: reason })}::jsonb
+     WHERE turn_id = ${turnId}::uuid AND view_key = ${viewKey}
+       AND state = 'computing' AND computed_by_epoch = ${token}
+  `);
+  return (result.rowCount ?? 0) === 1;
+}
+
+export type SearchRetryStatus =
+  | "requested"
+  /** Tekrar zaten istendi, suruyor ya da sonuc hazir: ikinci tiklama yeni arama uretmez. */
+  | "already"
+  | "exhausted"
+  | "not_found";
+
+/**
+ * Kullanicinin "Tekrar dene" istegi. Sahiplik WHERE'dedir. Arama burada KOSMAZ: satir isaretlenir,
+ * sonraki render talep eder. Cift tiklama ve iki sekme ayni satir kilidinden gecer.
+ */
+export async function requestSearchRetry(
+  db: Database,
+  input: { userId: number; conversationId: string; messageSeq: number; tab: string },
+): Promise<SearchRetryStatus> {
+  const viewKey = viewKeyOf(input.tab, 1);
+  return db.transaction(async (raw): Promise<SearchRetryStatus> => {
+    const tx = raw as unknown as Tx;
+    const found = await tx.execute<{
+      turn_id: string;
+      state: string;
+      versions: Record<string, unknown> | null;
+    }>(sql`
+      SELECT r.turn_id, r.state, r.versions
+        FROM chat_turn_result r
+        JOIN chat_turn t ON t.id = r.turn_id
+        JOIN conversation c ON c.id = t.conversation_id
+       WHERE c.id = ${input.conversationId}::uuid AND c.user_id = ${input.userId}
+         AND t.user_message_seq = ${input.messageSeq - 1} AND r.view_key = ${viewKey}
+       FOR UPDATE OF r
+    `);
+    const row = found.rows[0];
+    if (!row) return "not_found";
+    if (row.state !== "failed" || row.versions?.retry === true) return "already";
+    if (nextStrategy(failureFromVersions(row.versions)) === null) return "exhausted";
+    await tx.execute(sql`
+      UPDATE chat_turn_result SET versions = versions || '{"retry":true}'::jsonb
+       WHERE turn_id = ${row.turn_id}::uuid AND view_key = ${viewKey}
+    `);
+    return "requested";
   });
 }
 

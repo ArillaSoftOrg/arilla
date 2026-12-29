@@ -13,10 +13,13 @@
 import type { Database } from "@arilla/db";
 import { sql } from "drizzle-orm";
 import { withCategoryHint } from "../search/category-source.ts";
+import { VARIANT_WORDS, wordsOf } from "../search/fallback/analyze.ts";
 import {
   createPostgresSearchProvider,
   createSeedAliasSource,
+  type FallbackSearchOptions,
   type FallbackSearchOutcome,
+  type RankedSearchItem,
   type Relaxation,
   searchWithFallback,
 } from "../search/fallback/index.ts";
@@ -35,9 +38,18 @@ import type { QueryFilters, QueryObject, SortMode } from "../search/types.ts";
 import { askedCondition } from "./compare-intent.ts";
 import { comparisonOptions, searchComparison } from "./compare-routing.ts";
 import type { SearchIntent } from "./contract.ts";
+import {
+  coreQuery,
+  type ExplicitCriterion,
+  explicitCriteria,
+  loadCriteriaFacts,
+  satisfiesAll,
+  titleHasStem,
+} from "./explicit-criteria.ts";
 import { orderByQueryWords, titleMatchesExact } from "./image-identity.ts";
 import { isChatContextV2Enabled } from "./interpreter.ts";
 import { dedupeListings, promoteSoft, splitPurposeWords } from "./result-quality.ts";
+import { isSearchRecoveryEnabled, type SearchStrategy } from "./search-recovery.ts";
 
 /**
  * Karar 0292: ana urun aramasinda hic ana urun yoksa aksesuarla doldurma. Kural paketi kapaliysa ya da
@@ -186,7 +198,22 @@ export interface IntentSearchOptions {
   comparisonEarlier?: readonly string[];
   /** `false`: anlamsal sunum atlanir (secenek aramalari ek sorgu vektoru uretmez). */
   semantic?: boolean;
+  /** Karar 0346: tekrar denemenin stratejisi; verilmezse bugunku arama. */
+  strategy?: SearchStrategy;
+  /** `false`: nitelik dogrulamali ek genis arama kosulmaz (secenek ve tam urun alt aramalari). */
+  recover?: boolean;
 }
+
+/** Karar 0346: sabirli denemede istege bagli adimlarin suresi (ilk denemede 4 / 6 sn). */
+const PATIENT_STAGE_BUDGET_MS = 12_000;
+const PATIENT_TIME_BUDGET_MS = 25_000;
+/** Dar denemede es anlamlisiz aramanin ve yalniz-fiyatli son carenin sureleri. */
+const NARROW_SEARCH_TIMEOUT_MS = 20_000;
+const PRICED_SEARCH_TIMEOUT_MS = 12_000;
+/** Nitelik dogrulamali genis arama: sure ve incelenen aday penceresi. */
+const VERIFIED_SEARCH_TIMEOUT_MS = 12_000;
+const VERIFIED_WINDOW = 96;
+const VERIFIED_WINDOW_PATIENT = 300;
 
 /** Karar 0340: tam urun aramasi ek bir sorgudur; kisa tutulur, asilirsa benzerler gosterilir. */
 const EXACT_SEARCH_TIMEOUT_MS = 8_000;
@@ -270,6 +297,7 @@ export async function searchByIntent(
           comparisonMessage: null,
           semantic: false,
           semanticShadow: false,
+          recover: false,
         }),
       options.pageSize ?? CHAT_RESULT_LIMIT,
       askedCondition(options.comparisonMessage ?? ""),
@@ -280,23 +308,32 @@ export async function searchByIntent(
     return { ...plain, compareMissing: compared.map((_, i) => i) };
   }
   // Karar 0190: metin kaynakli kesin kategori katalogda dogrulanir (yoksa ipucu); /ara ile ayni adim.
-  let parsed = await prepareSearchFilters(db, {
-    ...intentToQueryObject(intent, lexicon),
-    ...(options.sort ? { sort: options.sort } : {}),
-  });
-  // Plan F6 (karar 0248): saklanmis, dogrulanmis IntentV2 yorumu yalniz BOS filtre alanlarini
-  // doldurur (`applyIntentPlan`, H kipi). Model cagrilmaz (0234 cagri butcesi); hata aramayi etkilemez.
-  if (isChatContextV2Enabled() && intent.query.trim() !== "") {
-    const v2 = await applyIntentV2(db, intent.query, parsed, { storedOnly: true, lexicon }).catch(
-      () => null,
-    );
-    if (v2?.applied) parsed = v2.parsed;
-  }
-  // Karar 0172 (plan A3c): ana sayfayla ayni yazim duzeltmesi. Bayrak kapaliysa/golgedeyse `parsed`
-  // aynen doner; acikken duzeltme slota ALTERNATIF eklenir (onbellege yazilmaz), hata aramayi bozmaz.
-  parsed = await normalizeParsedForSearch(db, parsed);
+  const prepare = async (from: SearchIntent): Promise<QueryObject> => {
+    let query = await prepareSearchFilters(db, {
+      ...intentToQueryObject(from, lexicon),
+      ...(options.sort ? { sort: options.sort } : {}),
+    });
+    // Plan F6 (karar 0248): saklanmis, dogrulanmis IntentV2 yorumu yalniz BOS filtre alanlarini
+    // doldurur (`applyIntentPlan`, H kipi). Model cagrilmaz (0234 cagri butcesi); hata aramayi etkilemez.
+    if (isChatContextV2Enabled() && from.query.trim() !== "") {
+      const v2 = await applyIntentV2(db, from.query, query, { storedOnly: true, lexicon }).catch(
+        () => null,
+      );
+      if (v2?.applied) query = v2.parsed;
+    }
+    // Karar 0172 (plan A3c): ana sayfayla ayni yazim duzeltmesi. Bayrak kapaliysa/golgedeyse `parsed`
+    // aynen doner; acikken duzeltme slota ALTERNATIF eklenir (onbellege yazilmaz), hata aramayi bozmaz.
+    return normalizeParsedForSearch(db, query);
+  };
+  const parsed = await prepare(intent);
+  const strategy = options.strategy ?? "standard";
   const timeoutMs = Math.max(1, Math.floor(options.timeoutMs ?? INTENT_SEARCH_TIMEOUT_MS));
-  const attempt = (query: QueryObject, budgetMs: number) =>
+  const attempt = (
+    query: QueryObject,
+    budgetMs: number,
+    fallback: Pick<FallbackSearchOptions, "timeBudgetMs" | "stageBudgetMs"> = {},
+    window?: number,
+  ) =>
     db.transaction(async (tx) => {
       await tx.execute(sql`SELECT set_config('statement_timeout', ${String(budgetMs)}, true)`);
       return searchWithFallback(
@@ -304,10 +341,10 @@ export async function searchByIntent(
         {
           parsed: query,
           sort: query.sort,
-          page: options.page ?? 1,
-          pageSize: options.pageSize ?? CHAT_RESULT_LIMIT,
+          page: window === undefined ? (options.page ?? 1) : 1,
+          pageSize: window ?? options.pageSize ?? CHAT_RESULT_LIMIT,
         },
-        { aliases: createSeedAliasSource(), ...mainOnlyOption(query.text) },
+        { aliases: createSeedAliasSource(), ...mainOnlyOption(query.text), ...fallback },
       );
     });
   let outcome: FallbackSearchOutcome;
@@ -315,23 +352,54 @@ export async function searchByIntent(
   // ("orta" + "table" gibi indekste milyonlarca satira yayilan birlesimler) ve tavansiz tarama olmadan
   // bir kez daha denenir. Zamaninda biten sorgunun sonucu degismez. Pay 4/5: uretimde 34 sn'de
   // basariyla biten sorgular var (506 sorguluk olcum); 30 sn siniri onlari kotu yedege dusuruyordu.
-  const firstBudget = Math.max(1, Math.floor((timeoutMs * 4) / 5));
-  try {
-    outcome = await attempt(parsed, firstBudget);
-  } catch (error) {
-    if (!isTimeout(error)) throw error;
+  // Sabirli deneme (karar 0346) tam aramayi degil kesilen adimlari uzatir; toplam, talep suresinin altinda kalir.
+  const firstBudget =
+    strategy === "patient"
+      ? Math.min(timeoutMs, NARROW_SEARCH_TIMEOUT_MS)
+      : Math.max(1, Math.floor((timeoutMs * 4) / 5));
+  const narrowQuery = (scope: "bounded" | "priced"): QueryObject => ({
+    ...parsed,
+    text_slots: buildTextSlots(parsed.unparsed, []),
+    candidate_scope: scope,
+  });
+  if (strategy === "narrow") {
+    // Karar 0346: genis arama daha once bitmedi; ayni sorguyu ayni sureyle tekrarlamak yerine daralt.
     try {
       outcome = await attempt(
-        {
-          ...parsed,
-          text_slots: buildTextSlots(parsed.unparsed, []),
-          candidate_scope: "bounded",
-        },
-        Math.max(1, timeoutMs - firstBudget),
+        narrowQuery("bounded"),
+        Math.min(timeoutMs, NARROW_SEARCH_TIMEOUT_MS),
       );
-    } catch (retryError) {
-      if (isTimeout(retryError)) throw new IntentSearchTimeoutError();
-      throw retryError;
+    } catch (error) {
+      if (!isTimeout(error)) throw error;
+      try {
+        const priced = await attempt(narrowQuery("priced"), PRICED_SEARCH_TIMEOUT_MS);
+        // Yalniz fiyatli urunler tarandi: sonuc eksiktir, bos ise kesin "yok" degildir.
+        outcome = {
+          ...priced,
+          trace: { ...priced.trace, truncated: true, exactCompleted: false },
+        };
+      } catch (pricedError) {
+        if (isTimeout(pricedError)) throw new IntentSearchTimeoutError();
+        throw pricedError;
+      }
+    }
+  } else {
+    try {
+      outcome = await attempt(
+        parsed,
+        firstBudget,
+        strategy === "patient"
+          ? { stageBudgetMs: PATIENT_STAGE_BUDGET_MS, timeBudgetMs: PATIENT_TIME_BUDGET_MS }
+          : {},
+      );
+    } catch (error) {
+      if (!isTimeout(error)) throw error;
+      try {
+        outcome = await attempt(narrowQuery("bounded"), Math.max(1, timeoutMs - firstBudget));
+      } catch (retryError) {
+        if (isTimeout(retryError)) throw new IntentSearchTimeoutError();
+        throw retryError;
+      }
     }
   }
 
@@ -357,6 +425,24 @@ export async function searchByIntent(
     });
   }
 
+  const recovery = isSearchRecoveryEnabled();
+  if (recovery && outcome.mode !== "results" && (options.page ?? 1) === 1) {
+    outcome = await honourExplicitCriteria(db, intent, parsed, lexicon, outcome, {
+      broad:
+        options.recover === false
+          ? null
+          : async (broadIntent) =>
+              attempt(
+                await prepare(broadIntent),
+                VERIFIED_SEARCH_TIMEOUT_MS,
+                // Yalniz tam adim kullanilir; gevsetme adimlari kosulmaz.
+                { timeBudgetMs: -1 },
+                strategy === "patient" ? VERIFIED_WINDOW_PATIENT : VERIFIED_WINDOW,
+              ),
+      limit: options.pageSize ?? CHAT_RESULT_LIMIT,
+    });
+  }
+
   let ranked = quality ? dedupeListings(outcome.items) : outcome.items;
   // Karar 0305: anlamsal birlestirme sirayi degistirebilir; ikincil alt tur yine sonda kalir.
   ranked = [...demoteSecondary(ranked, parsed.secondary_terms)];
@@ -378,6 +464,111 @@ export async function searchByIntent(
     droppedForPrice,
     notes: intentNotes(intent, lexicon),
     relaxed: [...relaxed],
+  };
+}
+
+/**
+ * Yakin sonuc urun adini tasiyor mu. Urun turu eksikse ("saatci tezgahi" icin mum) urun alakasizdir;
+ * model/surum farki ("iPhone 17 Pro" icin 16 Pro) "en yakin" olarak gosterilmeye devam eder.
+ * Bas isim kosulu yalniz kullanici nitelik de soylediyse uygulanir: niteliksiz sorguda ("laptop fani")
+ * yabanci dilde yazilmis dogru urun da "eksik" gorunur ve kalite kapisi bu elemeyi reddetti.
+ */
+function namesTheProduct(item: RankedSearchItem, core: string, described: boolean): boolean {
+  const isWord = (word: string) => !/\d/.test(word) && !VARIANT_WORDS.has(word);
+  const missing = item.match.missing
+    .flatMap((token) => token.split(" "))
+    .filter((word) => isWord(word) && !titleHasStem(word, item.title));
+  if (missing.length === 0) return true;
+  if (item.match.tier === "related") return false;
+  if (!described) return true;
+  const head = wordsOf(core).at(-1);
+  return head === undefined || !missing.includes(head);
+}
+
+/**
+ * Karar 0346: tam eslesme yokken gosterilecek her urun, kullanicinin acikca soyledigi nitelikleri
+ * kanitlamak zorundadir. Once mevcut yakin sonuclar suzulur; hicbiri kalmazsa urun adi genis aranir ve
+ * nitelikler urun kaydinda dogrulanir. Kanitlayan urun yoksa liste BOS doner; kesilen tarama
+ * `truncated` kalir (kesin "yok" sayilmaz). Marka, butce, beden ve dislama SQL filtresinde kalir.
+ */
+async function honourExplicitCriteria(
+  db: Database,
+  intent: SearchIntent,
+  parsed: QueryObject,
+  lexicon: readonly LexiconEntry[],
+  outcome: FallbackSearchOutcome,
+  options: {
+    broad: ((intent: SearchIntent) => Promise<FallbackSearchOutcome>) | null;
+    limit: number;
+  },
+): Promise<FallbackSearchOutcome> {
+  // Renk cogu kez metinden filtreye cevrilir; niyette ayri alan olmasa da acik kriterdir.
+  const criteria: ExplicitCriterion[] = explicitCriteria(
+    {
+      attributes: intent.attributes,
+      colors: [...new Set([...intent.colors, ...(parsed.filters.color ?? [])])],
+    },
+    lexicon,
+  );
+  const core = coreQuery(intent.query, criteria);
+  const proven = async (items: readonly RankedSearchItem[]): Promise<RankedSearchItem[]> => {
+    if (criteria.length === 0 || items.length === 0) return [...items];
+    const facts = await loadCriteriaFacts(
+      db,
+      items.map((item) => item.productId),
+    );
+    return items.filter((item) =>
+      satisfiesAll(criteria, {
+        title: item.title,
+        brandName: item.brandName,
+        facts: facts.get(item.productId) ?? [],
+      }),
+    );
+  };
+  const size = intent.size ? wordsOf(intent.size) : [];
+  const near = (await proven(outcome.items)).filter(
+    (item) =>
+      namesTheProduct(item, core ?? intent.query, criteria.length > 0) &&
+      (!item.match.relaxed.includes("size") ||
+        (size.length > 0 && size.every((word) => wordsOf(item.title).includes(word)))),
+  );
+  if (near.length > 0) return { ...outcome, items: near, total: near.length };
+
+  const empty = (truncated: boolean): FallbackSearchOutcome => ({
+    ...outcome,
+    mode: "empty",
+    items: [],
+    total: 0,
+    trace: { ...outcome.trace, mode: "empty", resultCount: 0, relaxed: [], truncated },
+  });
+  const cut = outcome.trace.truncated;
+  if (!options.broad || core === null) return empty(cut);
+  let broad: FallbackSearchOutcome;
+  try {
+    broad = await options.broad({ ...intent, query: core, colors: [] });
+  } catch (error) {
+    if (!isTimeout(error)) throw error;
+    return empty(true);
+  }
+  const candidates = broad.mode === "results" ? broad.items : [];
+  const verified = await proven(candidates);
+  if (verified.length === 0) {
+    // Pencereye sigmayan aday incelenmedi: tarama eksiktir.
+    return empty(cut || (broad.mode === "results" && broad.total > candidates.length));
+  }
+  const items = verified.slice(0, options.limit);
+  return {
+    mode: "results",
+    items,
+    total: verified.length,
+    sort: outcome.sort,
+    trace: {
+      ...broad.trace,
+      mode: "results",
+      resultCount: verified.length,
+      relaxed: [],
+      truncated: broad.total > candidates.length,
+    },
   };
 }
 
@@ -410,6 +601,7 @@ async function searchExactFirst(
         comparisonMessage: null,
         semantic: false,
         semanticShadow: false,
+        recover: false,
         timeoutMs: Math.min(options.timeoutMs ?? EXACT_SEARCH_TIMEOUT_MS, EXACT_SEARCH_TIMEOUT_MS),
       },
     );
