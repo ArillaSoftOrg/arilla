@@ -1,4 +1,5 @@
 import { isMobileApiEnabled, isMobileChallenge, isMobileState } from "@arilla/core";
+import { Button } from "@arilla/ui";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { CredentialShell } from "../../giris/credential-shell.tsx";
@@ -40,13 +41,13 @@ export default async function MobileSignInPage({
         {SITE_BRAND} uygulamasında {user.email ?? user.displayName ?? "hesabınla"} olarak devam
         edeceksin. Bu isteği sen başlatmadıysan sayfayı kapat.
       </p>
-      <form method="post" action="/mobil/giris/tamam">
+      <form className={styles.form} method="post" action="/mobil/giris/tamam">
         <input type="hidden" name="challenge" value={challenge} />
         <input type="hidden" name="state" value={state} />
         <input type="hidden" name="p" value={provider} />
-        <button type="submit" className={styles.submit}>
+        <Button type="submit" variant="primary" size="lg" fullWidth>
           Uygulamada devam et
-        </button>
+        </Button>
       </form>
     </CredentialShell>
   );

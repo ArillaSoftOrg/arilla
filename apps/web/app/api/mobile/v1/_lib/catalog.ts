@@ -17,6 +17,7 @@ import {
   getTrendBySlug,
   hasLibraryConsent,
   listLibrary,
+  listSavedItems,
   type MobileDiscover,
   type MobileOffer,
   type MobileProductDetail,
@@ -25,6 +26,7 @@ import {
   recordActivity,
   recordClick,
   removeLibraryItem,
+  removeSavedItem,
   resolveProductSlug,
   type SessionUser,
   saveItem,
@@ -99,11 +101,13 @@ export async function trendDetail(slug: string): Promise<Response> {
 export async function library(request: Request, user: SessionUser): Promise<Response> {
   const cursor = new URL(request.url).searchParams.get("cursor");
   const db = getDatabase();
-  const [page, consent] = await Promise.all([
+  const [saved, page, consent] = await Promise.all([
+    cursor ? [] : listSavedItems(db, user.id),
     listLibrary(db, user.id, { cursor: cursor && cursor.length <= 64 ? cursor : null }),
     hasLibraryConsent(db, user.id),
   ]);
   return json({
+    saved: mobileProducts(saved),
     consent,
     nextCursor: page.nextCursor,
     products: mobileProducts(
@@ -115,7 +119,11 @@ export async function library(request: Request, user: SessionUser): Promise<Resp
 export async function removeFromLibrary(user: SessionUser, productId: string): Promise<Response> {
   const id = Number(productId);
   if (!Number.isInteger(id) || id < 1) return fail(400, "invalid_input");
-  await removeLibraryItem(getDatabase(), user.id, id);
+  const db = getDatabase();
+  await Promise.all([
+    removeSavedItem(db, { userId: user.id, productId: id }),
+    removeLibraryItem(db, user.id, id),
+  ]);
   return json({ status: "removed" });
 }
 

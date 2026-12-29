@@ -177,6 +177,8 @@ export interface MobileTrendDetail {
 }
 
 export interface MobileLibrary {
+  /** Kullanıcının elle kaydettikleri (web `/kaydettiklerim`); yalnız ilk sayfada dolu. */
+  saved: MobileProduct[];
   consent: boolean;
   nextCursor: string | null;
   products: MobileProduct[];

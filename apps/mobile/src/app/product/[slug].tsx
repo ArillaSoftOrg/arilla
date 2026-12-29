@@ -2,12 +2,13 @@ import type { MobileProductDetail } from "@contract";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Alert, ScrollView, useWindowDimensions, View } from "react-native";
+import { ScrollView, useWindowDimensions, View } from "react-native";
 import { api, errorText } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { openMerchant } from "../../lib/exit";
 import { useLoad } from "../../lib/useLoad";
 import { Button, T } from "../../ui/base";
+import { showDialog } from "../../ui/dialog";
 import { Loaded } from "../../ui/list";
 import { ProductRail } from "../../ui/products";
 import { useTheme } from "../../ui/theme";
@@ -27,7 +28,7 @@ export default function Product() {
       await api("library", { method: "POST", body: { productId } });
       setSaved(true);
     } catch (error) {
-      Alert.alert("Kaydedilemedi", errorText(error));
+      showDialog("Kaydedilemedi", errorText(error));
     }
   }
 

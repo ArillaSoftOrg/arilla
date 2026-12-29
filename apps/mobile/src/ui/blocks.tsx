@@ -2,10 +2,11 @@ import type { MobileBlock, MobileComparison, MobileLiveCard, MobileQuestion } fr
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { AccessibilityInfo, Alert, ScrollView, StyleSheet, View } from "react-native";
+import { AccessibilityInfo, ScrollView, StyleSheet, View } from "react-native";
 import { API_ROOT, api, apiHeaders, errorText } from "../lib/api";
 import { openMerchant } from "../lib/exit";
 import { Button, Chip, T } from "./base";
+import { showDialog } from "./dialog";
 import { Markdown } from "./markdown";
 import { ProductRail } from "./products";
 import { useTheme } from "./theme";
@@ -119,9 +120,9 @@ function LiveCard({ card, chatId }: { card: MobileLiveCard; chatId: string }) {
         { method: "POST", body: { ref: card.ref } },
       );
       if (result.goPath) await openMerchant({ goPath: result.goPath });
-      else Alert.alert("Mağaza bağlantısı", result.message);
+      else showDialog("Mağaza bağlantısı", result.message);
     } catch (error) {
-      Alert.alert("Mağaza bağlantısı", errorText(error));
+      showDialog("Mağaza bağlantısı", errorText(error));
     } finally {
       setBusy(false);
     }

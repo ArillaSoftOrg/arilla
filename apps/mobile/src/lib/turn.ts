@@ -45,10 +45,11 @@ export async function waitForAnswer(
   id: string,
   seq: number,
   options: { sse: boolean; signal: AbortSignal; onStage: (label: string) => void },
-): Promise<boolean> {
+): Promise<"answered" | "model_error" | "timeout"> {
   const stop = new AbortController();
   options.signal.addEventListener("abort", () => stop.abort());
   let done = false;
+  let failed = false;
   let wake = () => {};
   if (options.sse) {
     void listen(id, seq, stop.signal, options.onStage, () => {
@@ -64,15 +65,22 @@ export async function waitForAnswer(
         wake = resolve;
         setTimeout(resolve, 1200);
       });
-      if (done) return true;
+      if (done) return "answered";
+      if (failed) return "model_error";
       const status = await api<{ state: string }>(`chats/${id}/status`).catch(() => null);
-      if (status?.state === "answered") return true;
+      if (status?.state === "answered") return "answered";
       if (status?.state === "pending" && !ran && Date.now() - started > 4000) {
         ran = true;
-        void api(`chats/${id}/run`, { method: "POST", body: {} }).catch(() => {});
+        void api<{ status: string }>(`chats/${id}/run`, { method: "POST", body: {} })
+          .then((result) => {
+            if (result.status !== "provider_error") return;
+            failed = true;
+            wake();
+          })
+          .catch(() => {});
       }
     }
-    return false;
+    return "timeout";
   } finally {
     stop.abort();
   }

@@ -3,7 +3,6 @@ import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  Alert,
   KeyboardAvoidingView,
   ScrollView,
   type ScrollViewInstance,
@@ -19,6 +18,7 @@ import { waitForAnswer } from "../../lib/turn";
 import { Button, Loading, Notice, Sheet, T } from "../../ui/base";
 import { type BlockActions, Reply } from "../../ui/blocks";
 import { Composer } from "../../ui/composer";
+import { showDialog } from "../../ui/dialog";
 import { useTheme } from "../../ui/theme";
 
 const REASONS = [
@@ -39,7 +39,7 @@ export default function Chat() {
   const [view, setView] = useState<MobileConversation | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [waiting, setWaiting] = useState<string | null>(null);
-  const [stalled, setStalled] = useState(false);
+  const [stalled, setStalled] = useState<"model_error" | "timeout" | null>(null);
   const [report, setReport] = useState<number | null>(null);
   /** Bu sıradan sonraki yanıtlar yenidir ve okuma hızında açılır. */
   const animateFrom = useRef<number | null>(null);
@@ -47,6 +47,7 @@ export default function Chat() {
   const busy = useRef(false);
   const retryKey = useRef(newRequestKey());
   const scroll = useRef<ScrollViewInstance>(null);
+  const contentHeight = useRef(0);
   const sse = config?.sse ?? false;
 
   const load = useCallback(async () => {
@@ -61,17 +62,17 @@ export default function Chat() {
     async (current: MobileConversation) => {
       if (!current.awaitingReply || busy.current) return;
       busy.current = true;
-      setStalled(false);
+      setStalled(null);
       setWaiting("Yanıt hazırlanıyor…");
       try {
-        const answered = await waitForAnswer(id, lastSeqOf(current), {
+        const outcome = await waitForAnswer(id, lastSeqOf(current), {
           sse,
           signal: abort.current.signal,
           onStage: setWaiting,
         });
         if (abort.current.signal.aborted) return;
-        if (answered) await load();
-        else setStalled(true);
+        if (outcome === "answered") await load();
+        else setStalled(outcome);
       } catch (caught) {
         setError(errorText(caught));
       } finally {
@@ -126,7 +127,7 @@ export default function Chat() {
         .catch((caught) => setError(errorText(caught)));
       return true;
     } catch (caught) {
-      Alert.alert("Gönderilemedi", errorText(caught));
+      showDialog("Gönderilemedi", errorText(caught));
       return false;
     }
   }
@@ -144,7 +145,7 @@ export default function Chat() {
         body: { envelope, requestKey: newRequestKey() },
       })
         .then(load)
-        .catch((caught) => Alert.alert("Uygulanamadı", errorText(caught)));
+        .catch((caught) => showDialog("Uygulanamadı", errorText(caught)));
     },
   };
 
@@ -153,9 +154,9 @@ export default function Chat() {
     setReport(null);
     try {
       await api("reports", { method: "POST", body: { conversationId: id, messageSeq, reason } });
-      Alert.alert("Teşekkürler", "Bildirimin alındı ve incelenecek.");
+      showDialog("Teşekkürler", "Bildirimin alındı ve incelenecek.");
     } catch (caught) {
-      Alert.alert("Bildirilemedi", errorText(caught));
+      showDialog("Bildirilemedi", errorText(caught));
     }
   }
 
@@ -224,16 +225,22 @@ export default function Chat() {
         ref={scroll}
         contentContainerStyle={styles.body}
         keyboardShouldPersistTaps="handled"
-        onContentSizeChange={() => {
-          if (waiting) scroll.current?.scrollToEnd({ animated: true });
+        onContentSizeChange={(_width, height) => {
+          // Yalnız içerik büyüyünce: yeni mesaj, açılan metin, gelen kartlar.
+          if (height > contentHeight.current) scroll.current?.scrollToEnd({ animated: true });
+          contentHeight.current = height;
         }}
       >
         {view.messages.map(message)}
         {waiting ? <Loading label={waiting} /> : null}
         {stalled ? (
           <Notice
-            title="Yanıt gecikti"
-            description="Bağlantını kontrol edip tekrar dene."
+            title={stalled === "model_error" ? "Şu anda yanıt veremiyorum" : "Yanıt gecikti"}
+            description={
+              stalled === "model_error"
+                ? "Mesajın kaydedildi. Biraz sonra tekrar dene."
+                : "Bağlantını kontrol edip tekrar dene."
+            }
             action="Tekrar dene"
             onAction={() => void open()}
           />

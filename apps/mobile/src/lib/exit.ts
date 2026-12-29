@@ -1,4 +1,5 @@
-import { Alert, Linking } from "react-native";
+import { Linking } from "react-native";
+import { showDialog } from "../ui/dialog";
 import { api, errorText } from "./api";
 
 /** Mağazaya çıkış: adres yalnız sunucu tıklamayı kaydettikten sonra gelir (karar 0345). */
@@ -12,6 +13,6 @@ export async function openMerchant(body: {
     if (!/^https?:\/\//i.test(url)) throw new Error("scheme");
     await Linking.openURL(url);
   } catch (error) {
-    Alert.alert("Mağaza açılamadı", errorText(error));
+    showDialog("Mağaza açılamadı", errorText(error));
   }
 }

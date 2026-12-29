@@ -1,12 +1,13 @@
 import Constants from "expo-constants";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Alert, Linking, ScrollView, View } from "react-native";
+import { Linking, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { API_URL, api, errorText } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { prefs } from "../../lib/prefs";
 import { Button, Chip, T } from "../../ui/base";
+import { showDialog } from "../../ui/dialog";
 import { useTheme } from "../../ui/theme";
 
 const THEMES = [
@@ -34,19 +35,19 @@ export default function Settings() {
   }, []);
 
   function confirmDelete() {
-    Alert.alert(
+    showDialog(
       "Hesap silinsin mi?",
       "Sohbetlerin, kütüphanen ve tercihlerin kalıcı olarak silinir. Bu işlem geri alınamaz.",
       [
-        { text: "Vazgeç", style: "cancel" },
+        { text: "Vazgeç" },
         {
           text: "Hesabı sil",
-          style: "destructive",
+          destructive: true,
           onPress: () => {
             setDeleting(true);
             deleteAccount()
-              .then(() => Alert.alert("Hesabın silindi"))
-              .catch((error) => Alert.alert("Silinemedi", errorText(error)))
+              .then(() => showDialog("Hesabın silindi"))
+              .catch((error) => showDialog("Silinemedi", errorText(error)))
               .finally(() => setDeleting(false));
           },
         },
@@ -59,7 +60,7 @@ export default function Settings() {
       await api("me/chat-image-consent", { method: "POST", body: { granted: false } });
       await refresh();
     } catch (error) {
-      Alert.alert("Kaydedilemedi", errorText(error));
+      showDialog("Kaydedilemedi", errorText(error));
     }
   }
 

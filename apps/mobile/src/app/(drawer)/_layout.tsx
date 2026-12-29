@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
-import { router } from "expo-router";
+import { router, useNavigation } from "expo-router";
 import { Drawer } from "expo-router/drawer";
 import { Pressable, StyleSheet } from "react-native";
 import { useAuth } from "../../lib/auth";
@@ -14,6 +14,21 @@ const ITEMS = [
   ["history", "Sohbet geçmişi", "time-outline"],
   ["settings", "Ayarlar", "settings-outline"],
 ] as const;
+
+function MenuButton() {
+  const { colors } = useTheme();
+  const navigation = useNavigation();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Menüyü aç"
+      onPress={() => navigation.dispatch({ type: "OPEN_DRAWER" })}
+      style={styles.profile}
+    >
+      <Ionicons name="menu" size={26} color={colors.ink} />
+    </Pressable>
+  );
+}
 
 function Profile() {
   const { colors } = useTheme();
@@ -44,6 +59,7 @@ export default function DrawerLayout() {
     <Drawer
       screenOptions={{
         headerRight: () => <Profile />,
+        headerLeft: () => <MenuButton />,
         headerTitleStyle: { fontFamily: fonts.semibold },
         headerShadowVisible: false,
         drawerLabelStyle: { fontFamily: fonts.medium },

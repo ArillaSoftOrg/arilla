@@ -2,9 +2,10 @@ import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { useState } from "react";
-import { Alert, Linking, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Linking, Pressable, StyleSheet, TextInput, View } from "react-native";
 import type { Draft } from "../lib/send";
 import { Button, Sheet } from "./base";
+import { showDialog } from "./dialog";
 import { fonts, useTheme } from "./theme";
 
 const OPTIONS: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], quality: 0.7 };
@@ -35,8 +36,8 @@ export function Composer({
     if (source === "camera") {
       const permission = await ImagePicker.requestCameraPermissionsAsync();
       if (!permission.granted) {
-        Alert.alert("Kamera izni kapalı", "Fotoğraf çekmek için ayarlardan kamera iznini aç.", [
-          { text: "Vazgeç", style: "cancel" },
+        showDialog("Kamera izni kapalı", "Fotoğraf çekmek için ayarlardan kamera iznini aç.", [
+          { text: "Vazgeç" },
           { text: "Ayarları aç", onPress: () => void Linking.openSettings() },
         ]);
         return;

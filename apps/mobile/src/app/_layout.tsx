@@ -21,6 +21,7 @@ import { API_URL } from "../lib/api";
 import { AuthProvider, useAuth } from "../lib/auth";
 import { ConsentProvider } from "../lib/consent";
 import { Notice } from "../ui/base";
+import { DialogHost } from "../ui/dialog";
 import { fonts, ThemeProvider, useTheme } from "../ui/theme";
 
 void SplashScreen.preventAutoHideAsync();
@@ -38,6 +39,7 @@ export default function RootLayout() {
         <ThemeProvider>
           <AuthProvider>
             <ConsentProvider>{loaded ? <Navigator /> : null}</ConsentProvider>
+            <DialogHost />
           </AuthProvider>
         </ThemeProvider>
       </SafeAreaProvider>
