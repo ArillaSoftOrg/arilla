@@ -41,16 +41,27 @@ function poolMaxFromEnv(): number {
 export function createDatabase(connectionString: string) {
   // Test sürecinde uzak/üretim adresine bağlanma (fail-closed, bkz. test-isolation.ts).
   if (isTestRuntime()) assertIsolatedTestUrl("DATABASE_URL", connectionString);
-  return drizzle(
-    new Pool({
-      connectionString,
-      max: poolMaxFromEnv(),
-      idleTimeoutMillis: IDLE_TIMEOUT_MS,
-      connectionTimeoutMillis: 10_000,
-      application_name: process.env.DATABASE_APPLICATION_NAME ?? "arilla-app",
-    }),
-    { schema },
-  );
+  const pool = new Pool({
+    connectionString,
+    max: poolMaxFromEnv(),
+    idleTimeoutMillis: IDLE_TIMEOUT_MS,
+    connectionTimeoutMillis: 10_000,
+    application_name: process.env.DATABASE_APPLICATION_NAME ?? "arilla-app",
+  });
+  // Bosta bekleyen bir baglanti sunucu tarafinda koparsa (yeniden baslatma, yonetici sonlandirmasi,
+  // ag kesintisi) `pg` havuzu hatayi havuza `error` olayi olarak yayar; dinleyici yoksa Node bunu
+  // yakalanmamis istisnaya cevirir ve surec duser. Burada yalniz BOSTAKI baglanti hatasi karsilanir:
+  // etkin sorgu/baglanti hatalari cagiranin promise'inde reddedilmeye devam eder. Havuz kopan
+  // baglantiyi kendisi atar, sonraki sorgu yeni baglanti acar. Baglanti adresi/parola ve hata
+  // mesaji (host icerebilir) yazilmaz; yalniz hata kodu ya da adi.
+  pool.on("error", (error: unknown) => {
+    const code = (error as { code?: unknown } | null)?.code;
+    console.error(
+      "[veritabani] bosta baglanti hatasi",
+      typeof code === "string" ? code : error instanceof Error ? error.name : "unknown",
+    );
+  });
+  return drizzle(pool, { schema });
 }
 
 let cached: Database | undefined;
