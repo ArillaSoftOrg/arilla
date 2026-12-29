@@ -1,42 +1,42 @@
 "use client";
 
-import { createContext, type ReactNode, useContext, useMemo } from "react";
+import { createContext, type ReactNode, useContext, useLayoutEffect, useRef } from "react";
+import { watchEntrances } from "./chat-entrance.ts";
 import { RevealTurn } from "./chat-markdown.tsx";
 import { isRevealTurn, revealTurnKey } from "./chat-reveal.ts";
 import styles from "./sohbet.module.css";
 
 /**
- * Canlı yanıt işareti: bu tarayıcı oturumunda az önce gönderilen turun yanıtının sırası. Yalnız o
- * mesaj hafif giriş geçişiyle görünür; geçmiş sohbet, yenileme ve sekme değişimi animasyonsuzdur.
+ * Canlı yanıt: bu tarayıcı oturumunda gönderilen turlar `chat-reveal`de işaretlidir; yalnız onların
+ * metni ve bileşenleri geçişle görünür. Geçmiş sohbet, yenileme ve sekme değişimi animasyonsuzdur.
  * Gerçek model akışı DEĞİLDİR: yalnız gerçekten gelen bölümlerin sunumudur (hazır içerik bekletilmez).
  */
-const LiveContext = createContext<{ seq: number | null; conversationId: string }>({
-  seq: null,
-  conversationId: "",
-});
+const ConversationContext = createContext("");
 
 export function LiveProvider({
-  seq,
   conversationId,
   children,
 }: {
-  seq: number | null;
   conversationId: string;
   children: ReactNode;
 }) {
-  const value = useMemo(() => ({ seq, conversationId }), [seq, conversationId]);
-  return <LiveContext.Provider value={value}>{children}</LiveContext.Provider>;
+  return (
+    <ConversationContext.Provider value={conversationId}>{children}</ConversationContext.Provider>
+  );
 }
 
-/** Asistan mesajının gövdesi; canlıysa `data-live` ile CSS geçişi açılır. */
+/** Asistan mesajının gövdesi. */
 export function ChatAssistantBody({ seq, children }: { seq: number; children: ReactNode }) {
-  const context = useContext(LiveContext);
-  const live = context.seq === seq;
-  // Metnin okuma hızı geçiş işaretinden uzun yaşar: etkileşim ya da süre onu yarıda kesmez.
-  const turn = revealTurnKey(context.conversationId, seq);
+  const key = revealTurnKey(useContext(ConversationContext), seq);
+  const turn = isRevealTurn(key) ? key : null;
+  const body = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!turn || !body.current) return;
+    return watchEntrances(body.current, turn);
+  }, [turn]);
   return (
-    <div className={styles.assistantBody} {...(live ? { "data-live": "" } : {})}>
-      <RevealTurn turn={isRevealTurn(turn) ? turn : null}>{children}</RevealTurn>
+    <div ref={body} className={styles.assistantBody}>
+      <RevealTurn turn={turn}>{children}</RevealTurn>
     </div>
   );
 }

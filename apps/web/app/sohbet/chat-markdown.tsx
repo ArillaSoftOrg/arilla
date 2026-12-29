@@ -1,10 +1,13 @@
 "use client";
 
-import { createContext, type ReactNode, useContext, useMemo } from "react";
+import { createContext, type ReactNode, useContext, useLayoutEffect, useMemo, useRef } from "react";
 import Markdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import styles from "./chat-markdown.module.css";
-import { rehypeReveal, revealElapsed } from "./chat-reveal.ts";
+import { holdUntilDue, rehypeReveal, revealElapsed } from "./chat-reveal.ts";
+
+/** Sohbetin mobil kırılımı (`chat-markdown.module.css` ile aynı). */
+const NARROW = "(max-width: 639.98px)";
 
 const RevealContext = createContext<string | null>(null);
 
@@ -21,19 +24,20 @@ export function RevealTurn({ turn, children }: { turn: string | null; children?:
 const INTERNAL_HREF = /^(?:\/(?![/\\])|#)/;
 
 const COMPONENTS: Components = {
-  h1: ({ children }) => <h3>{children}</h3>,
-  h2: ({ children }) => <h3>{children}</h3>,
-  h3: ({ children }) => <h4>{children}</h4>,
-  h4: ({ children }) => <h4>{children}</h4>,
-  h5: ({ children }) => <h4>{children}</h4>,
-  h6: ({ children }) => <h4>{children}</h4>,
+  h1: ({ node: _, ...props }) => <h3 {...props} />,
+  h2: ({ node: _, ...props }) => <h3 {...props} />,
+  h3: ({ node: _, ...props }) => <h4 {...props} />,
+  h4: ({ node: _, ...props }) => <h4 {...props} />,
+  h5: ({ node: _, ...props }) => <h4 {...props} />,
+  h6: ({ node: _, ...props }) => <h4 {...props} />,
   a: ({ href, children }) =>
     href && INTERNAL_HREF.test(href) ? <a href={href}>{children}</a> : <span>{children}</span>,
   // Dar ekranda tablo sayfayı taşırmaz, kendi kutusunda kayar; klavyeyle de kaydırılır.
-  table: ({ children, className, style }) => (
+  table: ({ node, children, className, style }) => (
     <section
       className={[styles.tableScroll, className].filter(Boolean).join(" ")}
       style={style}
+      data-at={node?.properties?.dataAt as number | undefined}
       // biome-ignore lint/a11y/noNoninteractiveTabindex: kaydırılabilir bölge odaklanabilmeli.
       tabIndex={0}
       aria-label="Tablo"
@@ -50,8 +54,13 @@ export function ChatMarkdown({ text }: { text: string }) {
     () => (turn ? revealElapsed(turn, text, performance.now()) : null),
     [turn, text],
   );
+  const root = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (elapsed === null || !root.current || !window.matchMedia?.(NARROW).matches) return;
+    return holdUntilDue(root.current, elapsed);
+  }, [elapsed]);
   return (
-    <div className={styles.markdown}>
+    <div ref={root} className={styles.markdown} data-markdown="">
       <Markdown
         remarkPlugins={[[remarkGfm, { singleTilde: false }]]}
         components={COMPONENTS}

@@ -173,8 +173,6 @@ export function ChatInteractive({
     selected: [],
     open: null,
   });
-  // Bu oturumda gönderilen turun yanıt sırası (yalnız o yanıt giriş geçişi alır).
-  const [liveSeq, setLiveSeq] = useState<number | null>(null);
   const mobile = useIsMobile();
   const keyboardOpen = useKeyboardViewport();
   const dockRef = useRef<HTMLDivElement>(null);
@@ -372,7 +370,6 @@ export function ChatInteractive({
               .join(", ");
     if (echo !== null) setPending({ text: echo, seq: lastSeq });
     markRevealTurn(revealTurnKey(conversationId, lastSeq + 2));
-    setLiveSeq(lastSeq + 2);
     await run(async () => {
       // Aynı yük yeniden gönderilirse (ağ hatası sonrası) aynı anahtar: sunucu bir kez kabul eder.
       // Görselli mesajda aynı seçim aynı anahtarı taşır (karar 0091).
@@ -442,7 +439,6 @@ export function ChatInteractive({
     if (!awaitingReply || autoStartedRef.current) return;
     autoStartedRef.current = true;
     markRevealTurn(revealTurnKey(conversationId, lastSeq + 1));
-    setLiveSeq(lastSeq + 1);
     // Normal yol: ilk tur sunucuda zaten basladi, yalnizca beklenir. Baslamadiysa kurtarma.
     void run(waitForTurn);
   }, []);
@@ -470,27 +466,6 @@ export function ChatInteractive({
       root.style.removeProperty("--dock-h");
     };
   }, []);
-
-  // Giriş geçişi kısa sürer; etkileşimde (dokunma, tuş, kaydırma) hazır içerik hemen tamamlanır ve
-  // geçiş bir daha çalışmaz. Yanıt geldikten kısa süre sonra da işaret kalkar (sekme değişimi,
-  // yeniden çizim tekrar animasyon üretmez).
-  useEffect(() => {
-    if (liveSeq === null) return;
-    const done = () => setLiveSeq(null);
-    const options = { passive: true, once: true } as const;
-    window.addEventListener("pointerdown", done, options);
-    window.addEventListener("keydown", done, options);
-    window.addEventListener("wheel", done, options);
-    window.addEventListener("touchmove", done, options);
-    const timer = lastSeq >= liveSeq ? window.setTimeout(done, 3000) : undefined;
-    return () => {
-      window.removeEventListener("pointerdown", done);
-      window.removeEventListener("keydown", done);
-      window.removeEventListener("wheel", done);
-      window.removeEventListener("touchmove", done);
-      if (timer !== undefined) window.clearTimeout(timer);
-    };
-  }, [liveSeq, lastSeq]);
 
   // Sunucu yenilemesi geldi (kalici cevap + urunler): olcum isareti.
   useEffect(() => {
@@ -618,7 +593,7 @@ export function ChatInteractive({
         className={styles.chat}
         {...(docked && heading?.hideMessage ? { "data-question-docked": "" } : {})}
       >
-        <LiveProvider seq={liveSeq} conversationId={conversationId}>
+        <LiveProvider conversationId={conversationId}>
           <QuestionSlotProvider
             value={{
               seq: lastSeq,
