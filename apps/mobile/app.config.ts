@@ -7,6 +7,7 @@ import type { ExpoConfig } from "expo/config";
 const apiUrl = (process.env.EXPO_PUBLIC_API_URL ?? "https://manicepte.com").replace(/\/+$/, "");
 const insecure = apiUrl.startsWith("http://");
 const BUNDLE_ID = "com.manicepte.app";
+const MICROPHONE = "Mesajını sesle yazabilmen için mikrofona erişilir.";
 
 const config: ExpoConfig = {
   name: "ManiCepte",
@@ -38,10 +39,9 @@ const config: ExpoConfig = {
       foregroundImage: "./assets/adaptive-foreground.png",
       monochromeImage: "./assets/adaptive-monochrome.png",
     },
-    // Kamera yalnız kullanıldığı anda; galeri sistem seçicisiyle (izin yok).
-    permissions: ["CAMERA"],
+    // Kamera ve mikrofon yalnız kullanıldığı anda; galeri sistem seçicisiyle (izin yok).
+    permissions: ["CAMERA", "RECORD_AUDIO"],
     blockedPermissions: [
-      "android.permission.RECORD_AUDIO",
       "android.permission.READ_EXTERNAL_STORAGE",
       "android.permission.WRITE_EXTERNAL_STORAGE",
       "android.permission.READ_MEDIA_IMAGES",
@@ -58,7 +58,16 @@ const config: ExpoConfig = {
       {
         cameraPermission: "Aradığın ürünün fotoğrafını çekebilmen için kameraya erişilir.",
         photosPermission: "Aradığın ürünün fotoğrafını seçebilmen için fotoğraflarına erişilir.",
-        microphonePermission: false,
+        // `false` mikrofon iznini tümden engeller; sesle yazma aynı izni kullanır.
+        microphonePermission: MICROPHONE,
+      },
+    ],
+    [
+      "expo-speech-recognition",
+      {
+        microphonePermission: MICROPHONE,
+        speechRecognitionPermission:
+          "Söylediklerin, mesaj alanına yazılması için konuşma tanıma hizmetiyle metne dönüştürülür.",
       },
     ],
     [

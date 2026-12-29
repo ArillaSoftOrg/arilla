@@ -616,7 +616,8 @@ boşluk ve akış.
 Marka mavisi logo, pazarlama ve e-posta başlığında kullanılır; **ürün arayüzüne
 girmez.** Arayüzdeki tek dekoratif olmayan vurgu tasarruf tutarıdır
 (`--save`); `--accent` nötr birincil eylem rengidir (karar 0025), `--warning`
-ve `--alert` yalnızca durum bildirir. Detay: `docs/brand.md`.
+ve `--alert` yalnızca durum bildirir. Mobil uygulamada `--verified` mavisi "Yeni sohbet",
+açık anahtar ve kullanım çubuğunda da kullanılır (karar 0350). Detay: `docs/brand.md`.
 
 Font adayları ve onay testi de `docs/brand.md` içinde.
 

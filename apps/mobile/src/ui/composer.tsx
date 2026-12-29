@@ -1,38 +1,73 @@
+/** Ana ekran ve sohbetin ortak, ekranın altına sabit mesaj alanı (karar 0350). */
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
-import { useState } from "react";
-import { Linking, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
+import { Keyboard, Linking, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useAuth } from "../lib/auth";
+import { useDictation } from "../lib/dictation";
+import { prefs } from "../lib/prefs";
 import type { Draft } from "../lib/send";
-import { Button, Sheet } from "./base";
+import { Button, Sheet, T } from "./base";
 import { showDialog } from "./dialog";
+import { Row } from "./rows";
 import { fonts, useTheme } from "./theme";
 
 const OPTIONS: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], quality: 0.7 };
+const MAX_LENGTH = 500;
+const PLACEHOLDER = "Ne arıyorsun?";
+
+/** Yapıştırılan metinden bağlantı; şema yazılmamışsa https varsayılır. */
+function parseLink(raw: string): string | null {
+  const value = raw.trim();
+  if (!value || /\s/.test(value)) return null;
+  const full = /^https?:\/\//i.test(value) ? value : `https://${value}`;
+  return /^https?:\/\/[^/?#]+\.[^/?#]{2,}/i.test(full) ? full : null;
+}
 
 export function Composer({
   onSend,
-  placeholder,
   disabled,
-  photos = true,
-  initialText = "",
 }: {
   /** `false` dönerse taslak korunur. */
   onSend: (draft: Draft) => Promise<boolean>;
-  placeholder: string;
   disabled?: boolean;
-  photos?: boolean;
-  initialText?: string;
 }) {
   const { colors } = useTheme();
-  const [text, setText] = useState(initialText);
+  const { config } = useAuth();
+  const insets = useSafeAreaInsets();
+  const [text, setText] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
-  const [picking, setPicking] = useState(false);
+  const [sheet, setSheet] = useState<"add" | "link" | "voice" | null>(null);
+  const [link, setLink] = useState("");
   const [sending, setSending] = useState(false);
-  const empty = !text.trim() && !photo;
+  const [keyboard, setKeyboard] = useState(false);
+  const write = useCallback((value: string) => setText(value.slice(0, MAX_LENGTH)), []);
+  const { listening, start, stop, cancel } = useDictation(write);
+  const ready = (text.trim() !== "" || photo !== null) && !disabled && !sending;
+  const url = parseLink(link);
+
+  useEffect(() => {
+    const ios = Platform.OS === "ios";
+    const show = Keyboard.addListener(ios ? "keyboardWillShow" : "keyboardDidShow", () =>
+      setKeyboard(true),
+    );
+    const hide = Keyboard.addListener(ios ? "keyboardWillHide" : "keyboardDidHide", () =>
+      setKeyboard(false),
+    );
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+
+  // Çekmece ekranları bağlı kalır; başka ekrana geçince mikrofon açık kalmasın.
+  useFocusEffect(useCallback(() => cancel, [cancel]));
 
   async function pick(source: "camera" | "library") {
-    setPicking(false);
+    setSheet(null);
     if (source === "camera") {
       const permission = await ImagePicker.requestCameraPermissionsAsync();
       if (!permission.granted) {
@@ -50,8 +85,37 @@ export function Composer({
     if (!result.canceled) setPhoto(result.assets[0]?.uri ?? null);
   }
 
+  function addLink() {
+    if (!url) return;
+    const next = text.trim() ? `${text.trim()} ${url}` : url;
+    if (next.length > MAX_LENGTH) {
+      showDialog("Bağlantı çok uzun", "Bağlantıyı kısaltıp ya da metni azaltıp tekrar dene.");
+      return;
+    }
+    cancel();
+    setText(next);
+    setLink("");
+    setSheet(null);
+  }
+
+  async function toggleVoice() {
+    if (listening) return stop();
+    if (!(await prefs.voiceNotice())) {
+      Keyboard.dismiss();
+      return setSheet("voice");
+    }
+    await start(text);
+  }
+
+  async function acceptVoice() {
+    setSheet(null);
+    await prefs.setVoiceNotice();
+    await start(text);
+  }
+
   async function submit() {
-    if (empty || sending) return;
+    if (!ready) return;
+    cancel();
     setSending(true);
     try {
       if (await onSend({ text: text.trim(), photo })) {
@@ -64,87 +128,161 @@ export function Composer({
   }
 
   return (
-    <View
-      style={[
-        styles.box,
-        { backgroundColor: colors.surfaceRaised, borderColor: colors.lineStrong },
-      ]}
-    >
-      {photo ? (
-        <View style={styles.preview}>
-          <Image
-            source={{ uri: photo }}
-            style={styles.thumb}
-            accessibilityLabel="Eklenen fotoğraf"
+    <View style={[styles.dock, { paddingBottom: keyboard ? 8 : insets.bottom + 8 }]}>
+      <View
+        style={[
+          styles.box,
+          {
+            backgroundColor: colors.surfaceRaised,
+            borderColor: listening ? colors.ink : colors.lineStrong,
+          },
+        ]}
+      >
+        {photo ? (
+          <View style={styles.preview}>
+            <Image
+              source={{ uri: photo }}
+              style={styles.thumb}
+              accessibilityLabel="Eklenen fotoğraf"
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Fotoğrafı kaldır"
+              onPress={() => setPhoto(null)}
+              style={styles.icon}
+            >
+              <Ionicons name="close" size={22} color={colors.ink} />
+            </Pressable>
+          </View>
+        ) : null}
+        <View style={styles.row}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Ekle"
+            onPress={() => {
+              Keyboard.dismiss();
+              setSheet("add");
+            }}
+            style={styles.icon}
+          >
+            <Ionicons name="add" size={27} color={colors.ink} />
+          </Pressable>
+          <TextInput
+            accessibilityLabel={PLACEHOLDER}
+            placeholder={listening ? "Dinliyorum…" : PLACEHOLDER}
+            placeholderTextColor={colors.inkMuted}
+            value={text}
+            onChangeText={(value) => {
+              // Elle düzenleme sesin üstüne yazılmasın.
+              cancel();
+              setText(value);
+            }}
+            multiline
+            maxLength={MAX_LENGTH}
+            style={[styles.input, { color: colors.ink }]}
           />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Fotoğrafı kaldır"
-            onPress={() => setPhoto(null)}
-            style={styles.icon}
+            accessibilityLabel={listening ? "Dinlemeyi bitir" : "Sesle yaz"}
+            accessibilityState={{ selected: listening }}
+            onPress={() => void toggleVoice()}
+            style={[styles.icon, listening && { backgroundColor: colors.surfaceHover }]}
           >
-            <Ionicons name="close" size={22} color={colors.ink} />
+            <Ionicons name={listening ? "stop" : "mic-outline"} size={23} color={colors.ink} />
           </Pressable>
-        </View>
-      ) : null}
-      <TextInput
-        accessibilityLabel={placeholder}
-        placeholder={placeholder}
-        placeholderTextColor={colors.inkMuted}
-        value={text}
-        onChangeText={setText}
-        multiline
-        maxLength={500}
-        style={[styles.input, { color: colors.ink }]}
-      />
-      <View style={styles.row}>
-        {photos ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Fotoğraf ekle"
-            onPress={() => setPicking(true)}
-            style={styles.icon}
+            accessibilityLabel="Gönder"
+            accessibilityState={{ disabled: !ready }}
+            disabled={!ready}
+            onPress={() => void submit()}
+            style={[styles.icon, { backgroundColor: ready ? colors.brand : colors.surfaceHover }]}
           >
-            <Ionicons name="camera-outline" size={24} color={colors.ink} />
+            <Ionicons name="arrow-up" size={22} color={ready ? colors.onBrand : colors.inkMuted} />
           </Pressable>
-        ) : (
-          <View />
-        )}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Gönder"
-          accessibilityState={{ disabled: empty || disabled || sending }}
-          disabled={empty || disabled || sending}
-          onPress={() => void submit()}
-          style={[
-            styles.send,
-            { backgroundColor: colors.accent, opacity: empty || disabled || sending ? 0.4 : 1 },
-          ]}
-        >
-          <Ionicons name="arrow-up" size={22} color={colors.accentForeground} />
-        </Pressable>
+        </View>
       </View>
-      <Sheet visible={picking} onClose={() => setPicking(false)} title="Fotoğraf ekle">
-        <Button label="Fotoğraf çek" onPress={() => void pick("camera")} />
-        <Button label="Galeriden seç" kind="secondary" onPress={() => void pick("library")} />
+
+      <Sheet visible={sheet === "add"} onClose={() => setSheet(null)} title="Ekle">
+        <View style={styles.options}>
+          <Row
+            icon="camera-outline"
+            label="Kamera"
+            trailing="none"
+            onPress={() => void pick("camera")}
+          />
+          <Row
+            icon="image-outline"
+            label="Galeriden fotoğraf"
+            trailing="none"
+            onPress={() => void pick("library")}
+          />
+          {config?.link !== false ? (
+            <Row
+              icon="link-outline"
+              label="Bağlantı"
+              trailing="none"
+              onPress={() => setSheet("link")}
+            />
+          ) : null}
+        </View>
+      </Sheet>
+      <Sheet visible={sheet === "link"} onClose={() => setSheet(null)} title="Ürün bağlantısı">
+        <TextInput
+          accessibilityLabel="Ürün bağlantısı"
+          placeholder="https://…"
+          placeholderTextColor={colors.inkMuted}
+          value={link}
+          onChangeText={setLink}
+          autoFocus
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+          returnKeyType="done"
+          onSubmitEditing={addLink}
+          style={[styles.link, { borderColor: colors.lineStrong, color: colors.ink }]}
+        />
+        <Button label="Mesaja ekle" disabled={!url} onPress={addLink} />
+        <Button label="Vazgeç" kind="plain" onPress={() => setSheet(null)} />
+      </Sheet>
+      <Sheet visible={sheet === "voice"} onClose={() => setSheet(null)} title="Sesle yazma">
+        <T>
+          Konuşman, cihazının konuşma tanıma hizmetiyle (Google ya da Apple) metne dönüştürülür ve
+          bu hizmetin sunucularına gönderilebilir. ManiCepte sesini almaz ve saklamaz. Metni
+          göndermeden önce düzenleyebilirsin.
+        </T>
+        <Button label="Devam et" onPress={() => void acceptVoice()} />
+        <Button label="Vazgeç" kind="secondary" onPress={() => setSheet(null)} />
       </Sheet>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  box: { borderWidth: 1, borderRadius: 22, padding: 10, gap: 6 },
+  options: { marginHorizontal: -20 },
+  dock: { paddingHorizontal: 12, paddingTop: 8 },
+  box: { borderWidth: 1, borderRadius: 28, padding: 5 },
+  row: { flexDirection: "row", alignItems: "flex-end", gap: 2 },
   input: {
+    flex: 1,
     fontFamily: fonts.regular,
     fontSize: 16,
+    lineHeight: 22,
     minHeight: 44,
     maxHeight: 140,
-    paddingHorizontal: 6,
-    textAlignVertical: "top",
+    paddingHorizontal: 4,
+    paddingVertical: 11,
+    textAlignVertical: "center",
   },
-  row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  icon: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  send: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
-  preview: { flexDirection: "row", alignItems: "center", gap: 8 },
-  thumb: { width: 64, height: 64, borderRadius: 10 },
+  icon: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  preview: { flexDirection: "row", alignItems: "center", gap: 8, padding: 6 },
+  thumb: { width: 64, height: 64, borderRadius: 14 },
+  link: {
+    minHeight: 48,
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    fontFamily: fonts.regular,
+    fontSize: 16,
+  },
 });

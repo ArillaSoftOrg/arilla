@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Modal,
   Pressable,
   ScrollView,
@@ -173,23 +174,25 @@ export function Sheet({
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable
-        style={[base.scrim, { backgroundColor: colors.scrim }]}
-        onPress={onClose}
-        accessibilityLabel="Kapat"
-      />
-      <View
-        style={[
-          base.sheet,
-          { backgroundColor: colors.surfaceRaised, paddingBottom: insets.bottom + 16 },
-        ]}
-        accessibilityViewIsModal
-      >
-        <ScrollView contentContainerStyle={base.sheetBody} keyboardShouldPersistTaps="handled">
-          <T variant="heading">{title}</T>
-          {children}
-        </ScrollView>
-      </View>
+      <KeyboardAvoidingView style={base.fill} behavior="padding">
+        <Pressable
+          style={[base.scrim, { backgroundColor: colors.scrim }]}
+          onPress={onClose}
+          accessibilityLabel="Kapat"
+        />
+        <View
+          style={[
+            base.sheet,
+            { backgroundColor: colors.surfaceRaised, paddingBottom: insets.bottom + 16 },
+          ]}
+          accessibilityViewIsModal
+        >
+          <ScrollView contentContainerStyle={base.sheetBody} keyboardShouldPersistTaps="handled">
+            <T variant="heading">{title}</T>
+            {children}
+          </ScrollView>
+        </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -213,6 +216,7 @@ const base = StyleSheet.create({
   },
   center: { padding: 24, gap: 12, alignItems: "center", justifyContent: "center" },
   centered: { textAlign: "center" },
+  fill: { flex: 1 },
   scrim: { flex: 1 },
   sheet: { borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: "80%" },
   sheetBody: { padding: 20, gap: 12 },

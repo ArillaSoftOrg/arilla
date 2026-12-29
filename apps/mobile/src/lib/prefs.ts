@@ -18,6 +18,11 @@ export const prefs = {
     return value === "light" || value === "dark" ? value : "system";
   },
   setTheme: (value: ThemeChoice) => SecureStore.setItemAsync("theme", value),
+  welcomed: async () => (await SecureStore.getItemAsync("welcomed")) === "1",
+  setWelcomed: () => SecureStore.setItemAsync("welcomed", "1"),
+  /** Sesin cihaz hizmetine gidebileceği bilgisi bir kez gösterilir. */
+  voiceNotice: async () => (await SecureStore.getItemAsync("voiceNotice")) === "1",
+  setVoiceNotice: () => SecureStore.setItemAsync("voiceNotice", "1"),
   aiConsent: async () => (await SecureStore.getItemAsync("aiConsent")) === AI_CONSENT_VERSION,
   setAiConsent: (granted: boolean) =>
     granted

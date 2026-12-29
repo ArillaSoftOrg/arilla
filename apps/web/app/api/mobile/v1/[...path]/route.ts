@@ -8,6 +8,7 @@ import * as catalog from "../_lib/catalog.ts";
 import * as chat from "../_lib/chat.ts";
 import { guestContinue, guestSearch } from "../_lib/guest.ts";
 import { fail, notFound, sessionUser } from "../_lib/http.ts";
+import * as settings from "../_lib/settings.ts";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 90;
@@ -31,23 +32,36 @@ const PUBLIC: [string, RegExp, PublicHandler][] = [
   ["GET", /^discover$/, (_r, user) => catalog.discover(user)],
   ["GET", /^trends$/, () => catalog.trends()],
   ["GET", /^trends\/([a-z0-9-]{1,120})$/, (_r, _u, [slug = ""]) => catalog.trendDetail(slug)],
-  ["GET", /^products\/([a-z0-9-]{1,200})$/, (_r, _u, [slug = ""]) => catalog.productDetail(slug)],
+  [
+    "GET",
+    /^products\/([a-z0-9-]{1,200})$/,
+    (_r, user, [slug = ""]) => catalog.productDetail(slug, user),
+  ],
   ["POST", /^exits$/, (request, user) => catalog.exit(request, user)],
 ];
 
 const PRIVATE: [string, RegExp, Handler][] = [
   ["POST", /^auth\/sign-out$/, (request) => account.signOut(request)],
   ["GET", /^me$/, (_r, user) => account.me(user)],
+  ["PATCH", /^me$/, (request, user) => settings.saveProfile(request, user)],
   ["DELETE", /^me$/, (request, user) => account.removeAccount(request, user)],
+  ["GET", /^me\/settings$/, (_r, user) => settings.readSettings(user)],
+  ["POST", /^me\/consents$/, (request, user) => settings.saveConsent(request, user)],
+  ["DELETE", /^me\/history$/, (_r, user) => settings.removeHistory(user)],
+  ["DELETE", /^me\/alerts\/(\d{1,12})$/, (_r, user, [id = ""]) => settings.removeAlert(user, id)],
   ["POST", /^me\/chat-image-consent$/, (request, user) => account.imageConsent(request, user)],
   ["POST", /^reports$/, (request, user) => account.report(request, user)],
+  ["POST", /^problems$/, (request, user) => settings.reportProblem(request, user)],
   ["POST", /^guest\/continue$/, (request, user) => guestContinue(request, user)],
   ["GET", /^library$/, (request, user) => catalog.library(request, user)],
   ["POST", /^library$/, (request, user) => catalog.save(request, user)],
   ["DELETE", /^library\/(\d{1,12})$/, (_r, user, [id = ""]) => catalog.removeFromLibrary(user, id)],
   ["GET", /^chats$/, (request, user) => chat.listChats(request, user)],
   ["POST", /^chats$/, (request, user) => chat.createChat(request, user)],
+  ["DELETE", /^chats$/, (_r, user) => settings.removeAllChats(user)],
   ["GET", new RegExp(`^chats/${ID}$`), (_r, user, [id = ""]) => chat.readChat(user, id)],
+  ["PATCH", new RegExp(`^chats/${ID}$`), (r, u, [id = ""]) => chat.renameChat(r, u, id)],
+  ["DELETE", new RegExp(`^chats/${ID}$`), (_r, u, [id = ""]) => chat.deleteChat(u, id)],
   ["POST", new RegExp(`^chats/${ID}/messages$`), (r, u, [id = ""]) => chat.sendMessage(r, u, id)],
   ["POST", new RegExp(`^chats/${ID}/actions$`), (r, u, [id = ""]) => chat.sendAction(r, u, id)],
   ["GET", new RegExp(`^chats/${ID}/status$`), (_r, u, [id = ""]) => chat.turnStatus(u, id)],
@@ -97,4 +111,5 @@ async function handle(
 
 export const GET = handle;
 export const POST = handle;
+export const PATCH = handle;
 export const DELETE = handle;

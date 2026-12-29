@@ -117,6 +117,26 @@ export interface MobileConfig {
   image: boolean;
   link: boolean;
   sse: boolean;
+  /** Sohbet yeniden adlandırma ve silme uçları var (karar 0350). Eski sunucuda alan yoktur. */
+  chatManage?: boolean;
+  /** Hesap, izin, kullanım ve bildirim uçları var (karar 0350). Eski sunucuda alan yoktur. */
+  settings?: boolean;
+}
+
+export type MobileConsentKind = "personalization" | "publicDiscovery" | "marketingEmail";
+
+/** Ayar ekranlarının tek okuması (`me/settings`). */
+export interface MobileSettings {
+  consents: Record<MobileConsentKind, boolean>;
+  /** Önerileri belirleyen kategoriler; kişiselleştirme kapalıysa boş. */
+  interests: string[];
+  /** Sohbet mesajı hakkı; sayaç okunamazsa `null`. */
+  usage:
+    | { window: "hour" | "day" | "week" | "month"; used: number; limit: number; resetsAt: string }[]
+    | null;
+  /** Etkin fiyat ve stok alarmları (e-posta ile bir kez haber verir). */
+  alerts: { id: number; slug: string; title: string; detail: string }[];
+  account: { createdAt: string; methods: ("google" | "apple" | "phone" | "password")[] };
 }
 
 export interface MobileUser {

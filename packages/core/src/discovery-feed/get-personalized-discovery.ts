@@ -12,8 +12,8 @@
  * ürünleri tekrar göstermez.
  */
 
-import type { Database } from "@arilla/db";
-import { sql } from "drizzle-orm";
+import { category, type Database } from "@arilla/db";
+import { inArray, sql } from "drizzle-orm";
 import { offerVerifiedSql, productHasVerifiableOfferSql } from "../offers/freshness.ts";
 import { withStartingFrom } from "../product/get-price-comparison.ts";
 import type { HomepageProduct } from "./get-homepage-products.ts";
@@ -23,8 +23,20 @@ export const PERSONAL_SIGNAL_WINDOW_DAYS = 90;
 const RECENT_QUERY_LIMIT = 10;
 const PER_CATEGORY_CANDIDATES = 150;
 
+export interface PersonalSignalOptions {
+  /**
+   * Hesabın "Son baktıkların" kaydı da sinyal sayılır (karar 0350). Bu kayıt yalnız
+   * `browsing_history` rızasıyla yazılır; çağıran, rızanın hâlâ açık olduğunu denetler.
+   */
+  includeHistory?: boolean;
+}
+
 /** Kullanıcının en güçlü ilgi kategorileri (kimlikler). Sinyal yoksa boş. */
-export async function getInterestCategoryIds(db: Database, userId: number): Promise<number[]> {
+export async function getInterestCategoryIds(
+  db: Database,
+  userId: number,
+  options: PersonalSignalOptions = {},
+): Promise<number[]> {
   if (!Number.isInteger(userId)) return [];
   const result = await db.execute<{ cid: string }>(sql`
     WITH sig AS (
@@ -38,6 +50,17 @@ export async function getInterestCategoryIds(db: Database, userId: number): Prom
          AND e.created_at > now() - make_interval(days => ${PERSONAL_SIGNAL_WINDOW_DAYS})
          AND p.category_id IS NOT NULL
       UNION ALL
+      ${
+        options.includeHistory
+          ? sql`SELECT p.category_id AS cid, 1 AS w
+        FROM product_view v
+        JOIN product p ON p.id = v.product_id
+       WHERE v.user_id = ${userId}
+         AND v.viewed_at > now() - make_interval(days => ${PERSONAL_SIGNAL_WINDOW_DAYS})
+         AND p.category_id IS NOT NULL
+      UNION ALL`
+          : sql``
+      }
       SELECT c.id AS cid, 2 AS w
         FROM (
           SELECT DISTINCT query_norm FROM (
@@ -65,14 +88,31 @@ export async function getInterestCategoryIds(db: Database, userId: number): Prom
   return result.rows.map((row) => Number(row.cid));
 }
 
+/** İlgi kategorilerinin adları, güçlüden zayıfa. */
+export async function listInterestCategories(
+  db: Database,
+  userId: number,
+  options: PersonalSignalOptions = {},
+): Promise<string[]> {
+  const ids = await getInterestCategoryIds(db, userId, options);
+  if (ids.length === 0) return [];
+  const rows = await db
+    .select({ id: category.id, name: category.name })
+    .from(category)
+    .where(inArray(category.id, ids));
+  const names = new Map(rows.map((row) => [row.id, row.name]));
+  return ids.flatMap((id) => names.get(id) ?? []);
+}
+
 export async function getPersonalizedDiscovery(
   db: Database,
   userId: number,
   day: string,
   limit = 12,
+  options: PersonalSignalOptions = {},
 ): Promise<HomepageProduct[]> {
   const count = Math.max(1, Math.min(20, Math.floor(limit)));
-  const categoryIds = await getInterestCategoryIds(db, userId);
+  const categoryIds = await getInterestCategoryIds(db, userId, options);
   if (categoryIds.length === 0) return [];
   const categoryList = sql.join(
     categoryIds.map((id) => sql`${id}`),
@@ -105,6 +145,13 @@ export async function getPersonalizedDiscovery(
                   AND COALESCE(e.product_id, eo.product_id) = p.id
                   AND e.kind IN ('product_viewed', 'merchant_exit')
              )
+             ${
+               options.includeHistory
+                 ? sql`AND NOT EXISTS (
+               SELECT 1 FROM product_view v WHERE v.user_id = ${userId} AND v.product_id = p.id
+             )`
+                 : sql``
+}
              AND EXISTS (
                SELECT 1 FROM offer o JOIN merchant m ON m.id = o.merchant_id
                 WHERE o.product_id = p.id AND o.is_active AND m.is_active

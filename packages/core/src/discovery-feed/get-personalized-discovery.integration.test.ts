@@ -6,7 +6,11 @@ import type { Database } from "@arilla/db";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { expect, it } from "vitest";
 import { withOwnerClient } from "../test-db.ts";
-import { getInterestCategoryIds, getPersonalizedDiscovery } from "./get-personalized-discovery.ts";
+import {
+  getInterestCategoryIds,
+  getPersonalizedDiscovery,
+  listInterestCategories,
+} from "./get-personalized-discovery.ts";
 
 const DAY = "2026-12-07";
 
@@ -90,6 +94,21 @@ it("sinyal yoksa bos, bakilan/cikilan urun kategorisinden urun getirir, bakilani
       expect(ids).not.toContain(exitedB.id);
       expect(ids).not.toContain(hidden.id);
       expect(await getPersonalizedDiscovery(db, userId, DAY, 12)).toEqual(items); // ayni gun ayni sonuc
+
+      // Karar 0350: hesap gecmisi yalnizca istenince sinyaldir; bakilan urun tekrar onerilmez.
+      const other = await client.query(`INSERT INTO app_user (email) VALUES ($1) RETURNING id`, [
+        `${key}-2@test.invalid`,
+      ]);
+      const historyUser = Number(other.rows[0].id);
+      await client.query(
+        `INSERT INTO product_view (user_id, session_id, product_id) VALUES ($1,'account',$2)`,
+        [historyUser, viewedA.id],
+      );
+      const history = { includeHistory: true };
+      expect(await getPersonalizedDiscovery(db, historyUser, DAY, 12)).toEqual([]);
+      expect(await listInterestCategories(db, historyUser, history)).toEqual(["KpA"]);
+      const fromHistory = await getPersonalizedDiscovery(db, historyUser, DAY, 12, history);
+      expect(fromHistory.map((item) => item.productId)).toEqual([otherA.id]);
     } finally {
       await client.query("ROLLBACK");
     }

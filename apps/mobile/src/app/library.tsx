@@ -1,13 +1,13 @@
 import type { MobileLibrary, MobileProduct } from "@contract";
 import { router } from "expo-router";
 import { View } from "react-native";
-import { api, errorText } from "../../lib/api";
-import { useAuth } from "../../lib/auth";
-import { useLoad } from "../../lib/useLoad";
-import { Button, Notice, T } from "../../ui/base";
-import { showDialog } from "../../ui/dialog";
-import { Loaded } from "../../ui/list";
-import { ProductCard } from "../../ui/products";
+import { api, errorText } from "../lib/api";
+import { useAuth } from "../lib/auth";
+import { useLoad } from "../lib/useLoad";
+import { Button, Notice, T } from "../ui/base";
+import { showDialog } from "../ui/dialog";
+import { Loaded } from "../ui/list";
+import { ProductCard } from "../ui/products";
 
 export default function Library() {
   const { signedIn } = useAuth();
