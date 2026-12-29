@@ -34,7 +34,7 @@ export default function Home() {
       if (!(await ensureConsent(draft.photo !== null))) return false;
       const id = await createChat(draft, key);
       setKey(newRequestKey());
-      router.push({ pathname: "/chat/[id]", params: { id, fresh: "1" } });
+      router.navigate({ pathname: "/chat/[id]", params: { id, fresh: "1" } });
       return true;
     } catch (caught) {
       setError(errorText(caught));

@@ -117,6 +117,8 @@ export interface MobileConfig {
   image: boolean;
   link: boolean;
   sse: boolean;
+  /** Sohbet yeniden adlandırma ve silme uçları var (karar 0348). Eski sunucuda alan yoktur. */
+  chatManage?: boolean;
 }
 
 export interface MobileUser {
