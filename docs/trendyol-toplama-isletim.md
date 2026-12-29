@@ -45,6 +45,7 @@ yaşanan her takılma ve kalıcı önlemi aşağıdadır. Yeni bir takılma yaş
 | 11 | `?pi=2/3` sayfası kuyrukta öncekini ezebilir | Eklenti adresi sorgusuz kaydeder; aynı listenin sayfaları aynı anahtara düşer | Sayfalar arasında ≥3 sn bekle ve `Parti` = açılan sayfa sayısını doğrula |
 | 12 | Az ürünlü listede 2./3. sayfa boş | Liste 1 sayfadan kısa (Apple all-in-one: 33 ürün) | Sayfalı adresleri koşudan önce doğrula; boş sayfayı listeye alma (koşuyu durdurur) |
 | 13 | Panelde bir menüden/form kaydından sonra `Eklenti: bulunamadı` (tam yenileme gerekir) | Eklenti `hello`'yu yalnız tam sayfa yüklemesinde gönderir; yumuşak gezinmede sayfa yeniden kurulur ama içerik betiği çalışmaz | 0.3.1: sayfa kurulunca `ping` yollar, eklenti `hello` ile cevaplar. Eklenti güncellenmeden: sayfayı tam yenile |
+| 14 | Sayfalar okunuyor, `Durdu:` yok, koşu `completed` ama **0 ürün** (30 Aralık 2026) | Liste kartı biçimi değişti: `title`/`media`/`price.sanitizedPrice`; her kart sessizce eleniyordu | Ayrıştırıcı iki biçimi de okur (eklenti yeniden derlenip yenilenmeli). Koşu kapanınca `Benzersiz ürün` sayısını doğrula |
 
 Harcanan kota: koşu #7–#10 (4 hak). Kaydedilen: koşu #8, genel laptop listesi, 36 ürün.
 
