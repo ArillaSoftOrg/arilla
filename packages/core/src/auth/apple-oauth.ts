@@ -36,6 +36,7 @@ export const APPLE_ISSUER = "https://appleid.apple.com";
 export const APPLE_AUTHORIZE_URL = "https://appleid.apple.com/auth/authorize";
 const APPLE_TOKEN_URL = "https://appleid.apple.com/auth/token";
 const APPLE_KEYS_URL = "https://appleid.apple.com/auth/keys";
+const APPLE_REVOKE_URL = "https://appleid.apple.com/auth/revoke";
 
 /** Saat kaymasi toleransi. */
 const CLOCK_SKEW_SECONDS = 60;
@@ -441,6 +442,97 @@ export async function completeAppleSignIn(
     userAgent: input.userAgent,
     context: input.context,
   });
+}
+
+/**
+ * Uygulama ici (iOS) "Apple ile giris" (karar 0345). `aud` web Services ID'si degil uygulamanin
+ * bundle kimligidir (`APPLE_NATIVE_CLIENT_ID`); takim ve anahtar ayni.
+ */
+export function appleNativeConfigFromEnv(env: Env = process.env): AppleConfig {
+  return { ...appleConfigFromEnv(env), clientId: requireEnv(env, "APPLE_NATIVE_CLIENT_ID") };
+}
+
+export interface CompleteAppleNativeSignInInput {
+  identityToken: string;
+  /** Uygulama Apple'a `hashNonce(rawNonce)` verir; ham deger yalniz sunucuya gelir. */
+  rawNonce: string;
+  /** Apple adi yalnizca ilk giriste uygulamaya verir; imzasizdir, yalnizca ad icin. */
+  displayName: string | null;
+  ip: string | null;
+  userAgent: string | null;
+  context?: RequestContext;
+}
+
+export async function completeAppleNativeSignIn(
+  db: Database,
+  input: CompleteAppleNativeSignInInput,
+  deps: CompleteAppleSignInDeps = {},
+): Promise<SignInWithIdentityResult> {
+  const clientId = deps.config?.clientId ?? requireEnv(process.env, "APPLE_NATIVE_CLIENT_ID");
+  const fetchImpl = deps.fetchImpl ?? fetch;
+  const getKeys = deps.getKeys ?? ((force: boolean) => fetchAppleJwks({ force, fetchImpl }));
+  const verifyWith = (keys: readonly AppleJwk[]) =>
+    verifyAppleIdToken(input.identityToken, {
+      clientId,
+      expectedNonce: hashNonce(input.rawNonce),
+      keys,
+      now: deps.now,
+    });
+  let claims: AppleIdTokenClaims;
+  try {
+    claims = verifyWith(await getKeys(false));
+  } catch (error) {
+    if (!(error instanceof AppleIdTokenError) || error.reason !== "bilinmeyen kid") throw error;
+    claims = verifyWith(await getKeys(true));
+  }
+  return signInWithApple(db, {
+    claims,
+    displayName: input.displayName?.trim().slice(0, 120) || null,
+    ip: input.ip,
+    userAgent: input.userAgent,
+    context: input.context,
+  });
+}
+
+/**
+ * Hesap silinirken Apple'daki uygulama iznini iptal eder (App Store sarti). Refresh token
+ * saklanmaz: kullanicinin az once yeniden onaylayarak urettigi `code` burada degistirilir ve
+ * donen token hemen iptal edilir.
+ */
+export async function revokeAppleNativeAccess(
+  authorizationCode: string,
+  deps: { config?: AppleConfig; fetchImpl?: typeof fetch } = {},
+): Promise<void> {
+  const config = deps.config ?? appleNativeConfigFromEnv();
+  const fetchImpl = deps.fetchImpl ?? fetch;
+  const secret = createAppleClientSecret(config);
+  const headers = { "content-type": "application/x-www-form-urlencoded" };
+  const exchanged = await appleRequest(fetchImpl, "token", APPLE_TOKEN_URL, {
+    method: "POST",
+    headers,
+    body: new URLSearchParams({
+      client_id: config.clientId,
+      client_secret: secret,
+      code: authorizationCode,
+      grant_type: "authorization_code",
+    }),
+  });
+  const payload = await readJson(exchanged);
+  const token = payload?.refresh_token;
+  if (!exchanged.ok || typeof token !== "string") {
+    throw new AppleOAuthError(`token:http_${exchanged.status}:${safeProviderCode(payload?.error)}`);
+  }
+  const revoked = await appleRequest(fetchImpl, "token", APPLE_REVOKE_URL, {
+    method: "POST",
+    headers,
+    body: new URLSearchParams({
+      client_id: config.clientId,
+      client_secret: secret,
+      token,
+      token_type_hint: "refresh_token",
+    }),
+  });
+  if (!revoked.ok) throw new AppleOAuthError(`revoke:http_${revoked.status}`);
 }
 
 /** `AppleIdTokenError.reason` -> log dostu kisa ad ("bilinmeyen kid" -> "unknown_kid"). */

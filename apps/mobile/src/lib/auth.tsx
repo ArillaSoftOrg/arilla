@@ -1,0 +1,165 @@
+import type { MobileConfig, MobileMe } from "@contract";
+import * as AppleAuthentication from "expo-apple-authentication";
+import Constants from "expo-constants";
+import * as Crypto from "expo-crypto";
+import * as WebBrowser from "expo-web-browser";
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
+import { API_ROOT, api, setApiToken, setUnauthorizedHandler } from "./api";
+import { prefs } from "./prefs";
+
+interface Auth {
+  ready: boolean;
+  signedIn: boolean;
+  me: MobileMe | null;
+  config: MobileConfig | null;
+  updateRequired: boolean;
+  refresh: () => Promise<void>;
+  signInWithBrowser: (provider: "google" | "apple" | "email") => Promise<boolean>;
+  signInWithApple: () => Promise<boolean>;
+  signOut: () => Promise<void>;
+  deleteAccount: () => Promise<void>;
+}
+
+const Context = createContext<Auth | null>(null);
+
+export function useAuth(): Auth {
+  const value = useContext(Context);
+  if (!value) throw new Error("AuthProvider yok");
+  return value;
+}
+
+const BASE64URL = (value: string) =>
+  value.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const randomHex = () =>
+  Array.from(Crypto.getRandomBytes(32), (b) => b.toString(16).padStart(2, "0")).join("");
+const sha256 = (value: string, encoding: Crypto.CryptoEncoding) =>
+  Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, value, { encoding });
+
+function older(current: string, minimum: string): boolean {
+  const a = current.split(".").map(Number);
+  const b = minimum.split(".").map(Number);
+  for (let i = 0; i < 3; i++) {
+    if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) < (b[i] ?? 0);
+  }
+  return false;
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [ready, setReady] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+  const [me, setMe] = useState<MobileMe | null>(null);
+  const [config, setConfig] = useState<MobileConfig | null>(null);
+
+  const apply = useCallback(async (token: string | null) => {
+    setApiToken(token);
+    await prefs.setToken(token);
+    setSignedIn(token !== null);
+    setMe(token ? await api<MobileMe>("me").catch(() => null) : null);
+  }, []);
+
+  const refresh = useCallback(async () => {
+    const [nextConfig, token] = await Promise.all([
+      api<MobileConfig>("config").catch(() => null),
+      prefs.token(),
+    ]);
+    setConfig(nextConfig);
+    setApiToken(token);
+    setSignedIn(token !== null);
+    if (token) setMe(await api<MobileMe>("me").catch(() => null));
+  }, []);
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => void apply(null));
+    refresh().finally(() => setReady(true));
+  }, [apply, refresh]);
+
+  const signInWithBrowser = useCallback(
+    async (provider: "google" | "apple" | "email") => {
+      // PKCE: kod uygulamaya döndüğünde yalnız doğrulayıcıyı bilen değiştirebilir.
+      const verifier = randomHex();
+      const state = randomHex().slice(0, 32);
+      const challenge = BASE64URL(await sha256(verifier, Crypto.CryptoEncoding.BASE64));
+      const url = `${API_ROOT}/auth/start?${new URLSearchParams({ provider, challenge, state })}`;
+      const result = await WebBrowser.openAuthSessionAsync(url, "manicepte://auth", {
+        preferEphemeralSession: true,
+      });
+      if (result.type !== "success") return false;
+      const query = new URLSearchParams(result.url.split("?")[1] ?? "");
+      const code = query.get("code");
+      if (!code || query.get("state") !== state) return false;
+      const { token } = await api<{ token: string }>("auth/exchange", {
+        method: "POST",
+        body: { code, verifier },
+      });
+      await apply(token);
+      return true;
+    },
+    [apply],
+  );
+
+  const signInWithApple = useCallback(async () => {
+    const rawNonce = randomHex();
+    let credential: AppleAuthentication.AppleAuthenticationCredential;
+    try {
+      credential = await AppleAuthentication.signInAsync({
+        requestedScopes: [
+          AppleAuthentication.AppleAuthenticationScope.EMAIL,
+          AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+        ],
+        nonce: await sha256(rawNonce, Crypto.CryptoEncoding.HEX),
+      });
+    } catch {
+      return false;
+    }
+    if (!credential.identityToken) return false;
+    const displayName = [credential.fullName?.givenName, credential.fullName?.familyName]
+      .filter(Boolean)
+      .join(" ");
+    const { token } = await api<{ token: string }>("auth/apple", {
+      method: "POST",
+      body: { identityToken: credential.identityToken, rawNonce, displayName: displayName || null },
+    });
+    await apply(token);
+    return true;
+  }, [apply]);
+
+  const signOut = useCallback(async () => {
+    await api("auth/sign-out", { method: "POST", body: {} }).catch(() => {});
+    await apply(null);
+  }, [apply]);
+
+  const deleteAccount = useCallback(async () => {
+    let appleAuthorizationCode: string | undefined;
+    if (me?.appleLinked && (await AppleAuthentication.isAvailableAsync())) {
+      // Apple iznini iptal edebilmek için taze bir yetki kodu gerekir; vazgeçilirse silme durur.
+      const credential = await AppleAuthentication.signInAsync({ requestedScopes: [] });
+      appleAuthorizationCode = credential.authorizationCode ?? undefined;
+    }
+    await api("me", { method: "DELETE", body: { appleAuthorizationCode } });
+    await prefs.setAiConsent(false);
+    await apply(null);
+  }, [apply, me]);
+
+  const updateRequired = config
+    ? older(Constants.expoConfig?.version ?? "1.0.0", config.minVersion)
+    : false;
+
+  return (
+    <Context.Provider
+      value={{
+        ready,
+        signedIn,
+        me,
+        config,
+        updateRequired,
+        refresh,
+        signInWithBrowser,
+        signInWithApple,
+        signOut,
+        deleteAccount,
+      }}
+    >
+      {children}
+    </Context.Provider>
+  );
+}

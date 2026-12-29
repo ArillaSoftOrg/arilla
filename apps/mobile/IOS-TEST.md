@@ -1,0 +1,39 @@
+# iOS doğrulaması (Mac gerekir)
+
+iOS bu depoda **henüz doğrulanmadı**. Aşağıdaki adımlar Mac'te koşulur; sonuçlar işaretlenmeden
+iOS için "çalışıyor" denmez.
+
+## Hazırlık
+
+- Xcode 26 ya da üstü (App Store yükleme şartı), Node 24, CocoaPods.
+- Sunucu: mobil API açık bir ortam. Üretim açılmadan önce yerel sunucu kullanılır.
+
+```bash
+git fetch && git switch feat/mobile-app
+cd apps/mobile && npm ci
+# Simülatör + aynı Mac'teki yerel sunucu:
+EXPO_PUBLIC_API_URL=http://localhost:3000 npx expo run:ios
+# Üretim API'si ile iPhone:
+EXPO_PUBLIC_API_URL=https://manicepte.com npx expo run:ios --device
+```
+
+Xcode'da imzalama için Apple Team seçilir; App ID `com.manicepte.app` için "Sign in with Apple"
+yetkisi açılır.
+
+## Kontrol listesi
+
+- [ ] Ana ekran: açık ve koyu tema, çentik/ana ekran çubuğu boşlukları
+- [ ] Menü açılışı, kenardan kaydırarak geri
+- [ ] Klavye giriş alanını kapatmıyor (ana ekran ve sohbet)
+- [ ] Misafir araması → giriş önerisi kapatılabiliyor
+- [ ] E-posta, Google ve yerel Apple girişi; girişten sonra misafir araması sohbete taşınıyor
+- [ ] Yapay zekâ izni ilk mesajdan önce soruluyor; "Vazgeç" mesajı göndermiyor
+- [ ] Metin araması, takip sorusu, netleştirme seçeneği
+- [ ] Kamera (izin metni) ve galeri ile arama
+- [ ] Ürün bağlantısı yapıştırarak arama
+- [ ] Ürün sayfası → "Mağazaya git" (Safari ya da mağaza uygulaması açılıyor)
+- [ ] Web'de açılan sohbet uygulamada, uygulamadaki web'de görünüyor
+- [ ] Uçak kipi: hata + "Tekrar dene"
+- [ ] Yanıtı bildir
+- [ ] Çıkış; hesap silme (Apple ile girilen hesapta Apple doğrulaması istenir)
+- [ ] VoiceOver ile ana akış

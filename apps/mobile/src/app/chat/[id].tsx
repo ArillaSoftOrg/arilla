@@ -1,0 +1,286 @@
+import type { MobileConversation, MobileMessage, MobileQuestion } from "@contract";
+import { Image } from "expo-image";
+import { router, useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  KeyboardAvoidingView,
+  ScrollView,
+  type ScrollViewInstance,
+  StyleSheet,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { API_ROOT, api, apiHeaders, errorText } from "../../lib/api";
+import { useAuth } from "../../lib/auth";
+import { useConsent } from "../../lib/consent";
+import { type ChatRequest, type Draft, newRequestKey, sendMessage } from "../../lib/send";
+import { waitForAnswer } from "../../lib/turn";
+import { Button, Loading, Notice, Sheet, T } from "../../ui/base";
+import { type BlockActions, Reply } from "../../ui/blocks";
+import { Composer } from "../../ui/composer";
+import { showDialog } from "../../ui/dialog";
+import { useTheme } from "../../ui/theme";
+
+const REASONS = [
+  ["offensive", "Rahatsız edici ya da uygunsuz"],
+  ["wrong", "Yanlış ya da yanıltıcı"],
+  ["unsafe", "Tehlikeli"],
+  ["other", "Diğer"],
+] as const;
+
+const lastSeqOf = (view: MobileConversation) => view.messages.at(-1)?.seq ?? 0;
+
+export default function Chat() {
+  const { id, fresh } = useLocalSearchParams<{ id: string; fresh?: string }>();
+  const { config, signedIn } = useAuth();
+  const { colors } = useTheme();
+  const ensureConsent = useConsent();
+  const insets = useSafeAreaInsets();
+  const [view, setView] = useState<MobileConversation | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [waiting, setWaiting] = useState<string | null>(null);
+  const [stalled, setStalled] = useState<"model_error" | "timeout" | null>(null);
+  const [report, setReport] = useState<number | null>(null);
+  /** Bu sıradan sonraki yanıtlar yenidir ve okuma hızında açılır. */
+  const animateFrom = useRef<number | null>(null);
+  const abort = useRef(new AbortController());
+  const busy = useRef(false);
+  const retryKey = useRef(newRequestKey());
+  const scroll = useRef<ScrollViewInstance>(null);
+  const contentHeight = useRef(0);
+  const sse = config?.sse ?? false;
+
+  const load = useCallback(async () => {
+    const next = await api<MobileConversation>(`chats/${id}`);
+    animateFrom.current ??= fresh ? 0 : lastSeqOf(next);
+    setView(next);
+    setError(null);
+    return next;
+  }, [id, fresh]);
+
+  const follow = useCallback(
+    async (current: MobileConversation) => {
+      if (!current.awaitingReply || busy.current) return;
+      busy.current = true;
+      setStalled(null);
+      setWaiting("Yanıt hazırlanıyor…");
+      try {
+        const outcome = await waitForAnswer(id, lastSeqOf(current), {
+          sse,
+          signal: abort.current.signal,
+          onStage: setWaiting,
+        });
+        if (abort.current.signal.aborted) return;
+        if (outcome === "answered") await load();
+        else setStalled(outcome);
+      } catch (caught) {
+        setError(errorText(caught));
+      } finally {
+        busy.current = false;
+        setWaiting(null);
+      }
+    },
+    [id, sse, load],
+  );
+
+  const open = useCallback(async () => {
+    try {
+      await follow(await load());
+    } catch (caught) {
+      setError(errorText(caught));
+    }
+  }, [load, follow]);
+
+  useEffect(() => {
+    abort.current = new AbortController();
+    void open();
+    return () => abort.current.abort();
+  }, [open]);
+
+  // Bağlantı çözümü ve araştırma yanıttan sonra arka planda biter.
+  const last = view?.messages.at(-1);
+  const pending =
+    last?.role === "assistant" ? last.blocks.find((block) => block.type === "pending") : undefined;
+  useEffect(() => {
+    if (!pending || !last) return;
+    let count = 0;
+    const timer = setInterval(() => {
+      if (++count > 40) return clearInterval(timer);
+      const poll =
+        pending.type === "pending" && pending.reason === "research"
+          ? api(`chats/${id}/research?seq=${last.seq}`)
+          : Promise.resolve();
+      void poll.then(load).catch(() => {});
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [pending, last, id, load]);
+
+  async function submit(request: ChatRequest, photo: string | null = null): Promise<boolean> {
+    if (!view || busy.current) return false;
+    try {
+      if (!(await ensureConsent(photo !== null))) return false;
+      await sendMessage(id, request, retryKey.current, photo);
+      retryKey.current = newRequestKey();
+      animateFrom.current = lastSeqOf(view);
+      void load()
+        .then(follow)
+        .catch((caught) => setError(errorText(caught)));
+      return true;
+    } catch (caught) {
+      showDialog("Gönderilemedi", errorText(caught));
+      return false;
+    }
+  }
+
+  const actions: Omit<BlockActions, "active"> = {
+    chatId: id,
+    answer: (question: MobileQuestion, values: string[]) =>
+      void submit({ kind: "option", questionId: question.id, value: values[0] ?? "", values }),
+    skip: (question) => void submit({ kind: "skip", questionId: question.id }),
+    chip: (envelope) => {
+      if (!view || busy.current) return;
+      animateFrom.current = lastSeqOf(view);
+      void api(`chats/${id}/actions`, {
+        method: "POST",
+        body: { envelope, requestKey: newRequestKey() },
+      })
+        .then(load)
+        .catch((caught) => showDialog("Uygulanamadı", errorText(caught)));
+    },
+  };
+
+  async function sendReport(reason: string) {
+    const messageSeq = report;
+    setReport(null);
+    try {
+      await api("reports", { method: "POST", body: { conversationId: id, messageSeq, reason } });
+      showDialog("Teşekkürler", "Bildirimin alındı ve incelenecek.");
+    } catch (caught) {
+      showDialog("Bildirilemedi", errorText(caught));
+    }
+  }
+
+  function message(item: MobileMessage) {
+    if (item.role === "user") {
+      return (
+        <View key={item.id} style={[styles.bubble, { backgroundColor: colors.surface }]}>
+          {item.imagePath ? (
+            <Image
+              source={{ uri: `${API_ROOT}/${item.imagePath}`, headers: apiHeaders() }}
+              style={styles.photo}
+              accessibilityLabel="Gönderdiğin fotoğraf"
+            />
+          ) : null}
+          {item.text ? <T selectable>{item.text}</T> : null}
+        </View>
+      );
+    }
+    return (
+      <View key={item.id} style={styles.answer}>
+        <Reply
+          blocks={item.blocks}
+          animate={item.seq > (animateFrom.current ?? item.seq)}
+          actions={{ ...actions, active: item.seq === last?.seq && !waiting }}
+        />
+        <Button
+          label="Yanıtı bildir"
+          kind="plain"
+          style={styles.report}
+          onPress={() => setReport(item.seq)}
+        />
+      </View>
+    );
+  }
+
+  if (!signedIn) {
+    return (
+      <Notice
+        title="Giriş gerekli"
+        description="Bu sohbeti görmek için giriş yap."
+        action="Giriş yap"
+        onAction={() => router.push("/login")}
+      />
+    );
+  }
+  if (!view) {
+    return error ? (
+      <Notice
+        title="Sohbet açılamadı"
+        description={error}
+        action="Tekrar dene"
+        onAction={() => void open()}
+      />
+    ) : (
+      <Loading />
+    );
+  }
+
+  return (
+    <KeyboardAvoidingView
+      style={styles.flex}
+      behavior="padding"
+      keyboardVerticalOffset={insets.top + 56}
+    >
+      <ScrollView
+        ref={scroll}
+        contentContainerStyle={styles.body}
+        keyboardShouldPersistTaps="handled"
+        onContentSizeChange={(_width, height) => {
+          // Yalnız içerik büyüyünce: yeni mesaj, açılan metin, gelen kartlar.
+          if (height > contentHeight.current) scroll.current?.scrollToEnd({ animated: true });
+          contentHeight.current = height;
+        }}
+      >
+        {view.messages.map(message)}
+        {waiting ? <Loading label={waiting} /> : null}
+        {stalled ? (
+          <Notice
+            title={stalled === "model_error" ? "Şu anda yanıt veremiyorum" : "Yanıt gecikti"}
+            description={
+              stalled === "model_error"
+                ? "Mesajın kaydedildi. Biraz sonra tekrar dene."
+                : "Bağlantını kontrol edip tekrar dene."
+            }
+            action="Tekrar dene"
+            onAction={() => void open()}
+          />
+        ) : null}
+        {error ? (
+          <Notice
+            title="Bir sorun oluştu"
+            description={error}
+            action="Tekrar dene"
+            onAction={() => void open()}
+          />
+        ) : null}
+      </ScrollView>
+      <View style={[styles.composer, { paddingBottom: insets.bottom + 8 }]}>
+        <Composer
+          disabled={waiting !== null}
+          placeholder="Devam sorunu yaz…"
+          onSend={(draft: Draft) => submit({ kind: "text", text: draft.text }, draft.photo)}
+        />
+      </View>
+      <Sheet visible={report !== null} onClose={() => setReport(null)} title="Yanıtı bildir">
+        {REASONS.map(([value, label]) => (
+          <Button
+            key={value}
+            label={label}
+            kind="secondary"
+            onPress={() => void sendReport(value)}
+          />
+        ))}
+      </Sheet>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  body: { padding: 16, gap: 18 },
+  bubble: { alignSelf: "flex-end", maxWidth: "85%", padding: 12, borderRadius: 16, gap: 8 },
+  photo: { width: 180, height: 180, borderRadius: 10 },
+  answer: { gap: 4 },
+  report: { alignSelf: "flex-start", paddingHorizontal: 0 },
+  composer: { paddingHorizontal: 12, paddingTop: 8 },
+});

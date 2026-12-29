@@ -174,6 +174,7 @@ tamamı anlamını yitirir.
 /apps
   /web          Next.js — public site, SEO sayfaları, creator profilleri
   /mcp          MCP sunucusu — ChatGPT ve diğer MCP istemcileri
+  /mobile       Expo (Android + iOS); workspace dışı, yalnız `/api/mobile/v1` kullanır (karar 0345)
 /packages
   /core         iş mantığı: arama, alternatif bulma, attribution
   /db           şema, migration, tip üretimi. Şemanın tek sahibi.
