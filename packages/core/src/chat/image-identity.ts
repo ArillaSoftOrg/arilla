@@ -1,5 +1,5 @@
 /**
- * Fotograftan cikan urun kimligi (karar 0339). Niyet cagrisinin AYNI ciktisindan gelir; ek model
+ * Fotograftan cikan urun kimligi (karar 0340). Niyet cagrisinin AYNI ciktisindan gelir; ek model
  * cagrisi yoktur. Yalniz model yuksek guven bildirdiyse ve bir model/urun adi varsa "tam urun"
  * sorgusu uretilir. Benzerlik urun kimligi kaniti degildir: tam urun kademesine yalniz basligi
  * sorgunun TUM sozcuklerini tasiyan kayit girer.

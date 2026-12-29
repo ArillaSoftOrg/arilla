@@ -12,6 +12,7 @@
  * gönderen kimliği (6563 sayılı Kanun, docs/kvkk.md "Ticari elektronik ileti").
  */
 import { LEGAL_IDENTITY } from "../config/legal-identity.ts";
+import { MARKETING_EMAIL_PURPOSE } from "../consent/marketing-email-copy.ts";
 import { escapeHtml } from "../email/escape-html.ts";
 
 export const CAMPAIGN_TITLE_MAX = 120;
@@ -131,13 +132,13 @@ const TEST_NOTICE =
   "Bu bir test iletisidir. Gerçek alıcılara gönderilmedi; abonelikten çıkma bağlantısı test iletisinde çalışmaz.";
 
 export function renderMarketingEmail(input: RenderInput): RenderedEmail {
-  const accountUrl = `${input.appUrl}/hesap`;
+  const accountUrl = `${input.appUrl}/hesap/gizlilik`;
   const unsubscribeUrl = input.unsubscribeUrl ?? `${input.appUrl}/abonelik-iptali`;
   const subject = input.test ? `${TEST_SUBJECT_PREFIX}${input.subject}` : input.subject;
   const identity = senderIdentity(input.brand);
 
   // docs/copy.md `email.marketing_reason`, `email.unsubscribe`, `email.marketing_manage`.
-  const reason = `Bu e-postayı, ${input.brand} hesabında kampanya ve fırsat e-postalarına izin verdiğin için aldın.`;
+  const reason = `Bu e-postayı, ${input.brand} hesabında ${MARKETING_EMAIL_PURPOSE} için e-posta iznin açık olduğu için aldın.`;
   const unsubscribe = "Bu bildirimleri almak istemiyorsan buradan kapatabilirsin.";
   const manage = "İzinlerini hesabından da yönetebilirsin.";
 

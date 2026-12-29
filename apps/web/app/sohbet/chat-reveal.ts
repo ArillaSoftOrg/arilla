@@ -16,6 +16,8 @@ interface Turn {
   /** Sıradaki bloğun en erken başlayacağı an. */
   end: number;
   starts: Map<string, number>;
+  /** Giriş geçişini bir kez oynamış bileşenler. */
+  entered: Set<string>;
 }
 
 const turns = new Map<string, Turn>();
@@ -25,7 +27,7 @@ export function revealTurnKey(conversationId: string, seq: number): string {
 }
 
 export function markRevealTurn(key: string): void {
-  if (!turns.has(key)) turns.set(key, { end: 0, starts: new Map() });
+  if (!turns.has(key)) turns.set(key, { end: 0, starts: new Map(), entered: new Set() });
 }
 
 export function isRevealTurn(key: string): boolean {
@@ -50,6 +52,14 @@ export function revealElapsed(key: string, text: string, now: number): number | 
   return elapsed >= chunks * CHUNK_MS + FADE_MS ? null : elapsed;
 }
 
+/** Bileşen bu turda ilk kez mi görünüyor; yeniden bağlanma ve sekme değişimi tekrar oynatmaz. */
+export function claimEntrance(key: string, component: string): boolean {
+  const turn = turns.get(key);
+  if (!turn || turn.entered.has(component)) return false;
+  turn.entered.add(component);
+  return true;
+}
+
 function wordCount(text: string): number {
   return text.match(/\S+/g)?.length ?? 0;
 }
@@ -64,6 +74,8 @@ interface Node {
 
 /** Yalnız metni değil işaretini de (madde imi, tablo çizgisi) ilk kelimesiyle gösterilen öğeler. */
 const BLOCKS = new Set(["li", "table", "pre"]);
+/** Dar ekranda sırası gelene kadar yer kaplamayan öğeler (hücreler değil: sütunlar kaymasın). */
+const TIMED = new Set(["p", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "tr", "hr"]);
 /** Bu öğelerin doğrudan çocuğu `span` olamaz; aralarındaki boşluk olduğu gibi kalır. */
 const CHUNK_RE = new RegExp(`\\s*(?:\\S+\\s*){1,${WORDS_PER_CHUNK}}`, "g");
 
@@ -71,7 +83,8 @@ const CHUNK_RE = new RegExp(`\\s*(?:\\S+\\s*){1,${WORDS_PER_CHUNK}}`, "g");
 export function rehypeReveal({ elapsed, className }: { elapsed: number; className: string }) {
   return (tree: Node): void => {
     let index = 0;
-    const delay = (at: number) => `animation-delay:${Math.round(at * CHUNK_MS - elapsed)}ms`;
+    const at = (chunk: number) => Math.round(chunk * CHUNK_MS);
+    const delay = (chunk: number) => `animation-delay:${Math.round(chunk * CHUNK_MS - elapsed)}ms`;
     const walk = (node: Node): void => {
       if (!node.children) return;
       node.children = node.children.flatMap((child): Node[] => {
@@ -79,15 +92,16 @@ export function rehypeReveal({ elapsed, className }: { elapsed: number; classNam
           return (child.value.match(CHUNK_RE) ?? [child.value]).map((value) => ({
             type: "element",
             tagName: "span",
-            properties: { className: [className], style: delay(index++) },
+            properties: { className: [className], dataAt: at(index), style: delay(index++) },
             children: [{ type: "text", value }],
           }));
         }
-        if (child.type === "element" && BLOCKS.has(child.tagName ?? "")) {
+        if (child.type === "element") {
+          const tag = child.tagName ?? "";
           child.properties = {
             ...child.properties,
-            className: [className],
-            style: delay(index),
+            ...(TIMED.has(tag) || BLOCKS.has(tag) ? { dataAt: at(index) } : {}),
+            ...(BLOCKS.has(tag) ? { className: [className], style: delay(index) } : {}),
           };
         }
         walk(child);
@@ -95,5 +109,26 @@ export function rehypeReveal({ elapsed, className }: { elapsed: number; classNam
       });
     };
     walk(tree);
+  };
+}
+
+/**
+ * Dar ekran: sırası gelmeyen metin yer kaplamaz, alan içerik geldikçe büyür. `display` açılınca CSS
+ * geçişi baştan başladığı için gecikme sıfırlanır. Dönen işlev her şeyi görünür bırakır.
+ */
+export function holdUntilDue(root: HTMLElement, elapsed: number): () => void {
+  const held: HTMLElement[] = [];
+  const timers: ReturnType<typeof setTimeout>[] = [];
+  for (const element of [root, ...root.querySelectorAll<HTMLElement>("[data-at]")]) {
+    const wait = Number(element.dataset.at ?? 0) - elapsed;
+    if (wait <= 0) continue;
+    held.push(element);
+    element.style.display = "none";
+    element.style.animationDelay = "0ms";
+    timers.push(setTimeout(() => element.style.removeProperty("display"), wait));
+  }
+  return () => {
+    for (const timer of timers) clearTimeout(timer);
+    for (const element of held) element.style.removeProperty("display");
   };
 }

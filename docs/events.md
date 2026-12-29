@@ -95,7 +95,7 @@ interaction_type, compared_count`. GTM veri katmanı değer taşıdığı için 
 
 | Olay | Parametreler | Tetikleyen |
 | --- | --- | --- |
-| `search` | `search_term` | ana sayfa metin gönderimi (`home-composer-submission.ts`) |
+| `search` | yok (arama metni gönderilmez, karar 0339) | ana sayfa metin gönderimi (`home-composer-submission.ts`) |
 | `ai_chat_start` | `interaction_type` (`home_composer`, `home_image`) | ana sayfadan sohbet başlatma |
 | `ai_chat_message` | `interaction_type` (`user_message`, `suggestion_click`) | sohbette mesaj / öneri seçimi (`chat-client.tsx`) |
 | `view_item` | `item_id, item_name, store_name` | ürün sayfası (`product-analytics-client.tsx`) |
@@ -109,10 +109,11 @@ interaction_type, compared_count`. GTM veri katmanı değer taşıdığı için 
 
 Henüz yok: `sign_up`, `login` (giriş akışı netleşince ayrıca istenecek). `item_category` ürün sayfasında `category.name` ile gelir (kategorisiz üründe null). `store_redirect_click` yalnızca ürün sayfasında vardır; sohbet ürün kartları `/urun/…`'a gider (mağaza çıkışı ürün sayfasında), link-sonuç kartındaki `/git/` bağlantısında ürün kimliği yoktur (yalnızca teklif kimliği ve kaynak site adı) — bu yüzden orada olay gönderilmez.
 
-Kişisel veri kuralları: sohbet metni, e-posta, telefon, ad, kullanıcı kimliği, IP gönderilmez;
-`search_term` küçük harf, kırpılmış, ≤100 karakter, e-posta/telefon benzeri ise hiç gitmez;
-GA4'e `user_id` gönderilmez. Sayfa görüntüleme GTM'deki Google etiketindedir (otomatik
-`page_view`); 0087'deki yol arındırması BUNA uygulanmaz (bkz. karar 0219 "Bilinen risk").
+Kişisel veri kuralları: arama ve sohbet metni, e-posta, telefon, ad, kullanıcı kimliği, IP
+gönderilmez; `search_term` anahtarı her push'ta `null`dur. GA4'e `user_id` gönderilmez.
+Sayfa görüntüleme GTM'deki Google etiketindedir; adres, yönlendiren ve başlık GTM yüklenmeden
+önce ve her rota değişiminde `googlePageFields` ile arındırılıp `gtag('set', …)` edilir (karar 0339).
+GTM yalnızca analitik rızasıyla yüklenir.
 
 ## Umami (tarayıcı, karar 0116)
 

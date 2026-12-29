@@ -137,7 +137,7 @@ export function useHomeComposerSubmission({
   function startInNewTab(text: string): boolean {
     setChatError(null);
     // Karar 0219: arama metni süzgeçten geçer (e-posta/telefon benzeri gitmez).
-    trackEvent("search", { search_term: text });
+    trackEvent("search", {});
     trackEvent("ai_chat_start", { interaction_type: "home_composer" });
     const ok = openChatInNewTab(text, {
       open: (href) => window.open(href, "_blank"),

@@ -26,6 +26,13 @@ describe("ad tags", () => {
     expect(isSafeForPixel(`${O}/giris`, O)).toBe(false);
   });
 
+  it("allows the pixel on public product pages", () => {
+    expect(isSafeForPixel(`${O}/urun/zara-edp-60-ml-HB00001198K2`, O)).toBe(true);
+    expect(isSafeForPixel(`${O}/urun/oner-mini-elbise-1164759319?fbclid=abc`, O)).toBe(true);
+    expect(isSafeForPixel(`${O}/urun/beni-ara-05321234567`, O)).toBe(false);
+    expect(isSafeForPixel(`${O}/urun/zara-edp-60-ml-HB00001198K2?q=x`, O)).toBe(false);
+  });
+
   it("checks internal referrers with the same rule", () => {
     expect(isSafeReferrer("", O)).toBe(true);
     expect(isSafeReferrer("https://www.google.com/", O)).toBe(true);

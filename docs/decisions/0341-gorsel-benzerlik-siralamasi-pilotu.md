@@ -1,11 +1,11 @@
-# 0340 — Fotoğraf aramasında görsel benzerlik sırası (kategori pilotu)
+# 0341 — Fotoğraf aramasında görsel benzerlik sırası (kategori pilotu)
 
 ## Karar
 
 - Fotoğraflı turda metin aramasının adayları, katalogda toplu işle üretilmiş görsel vektörlerine
   (`jina-clip-v2`) göre yeniden sıralanır. Aday eklenmez, çıkarılmaz.
 - Eşiği (0,75) geçenler öne alınır; altındakiler ve vektörü olmayanlar eski sırasında kalır. Tam ürün
-  kademesi (0339) önce gelir. Fiyat sıralaması değişmez.
+  kademesi (0340) önce gelir. Fiyat sıralaması değişmez.
 - Kullanıcı fotoğrafının vektörü `EmbeddingService` arkasında, hash ile cache'li üretilir; her deneme
   `api_usage`'a yazılır. Tek deneme, 6 sn sınırı, günlük tavan (varsayılan 300). Adaylarda hiç vektör
   yoksa fotoğraf sağlayıcıya gitmez. Hata metin sırasına düşer.

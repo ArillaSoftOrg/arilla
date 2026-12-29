@@ -14,10 +14,10 @@ import type { ConsentKind } from "./types.ts";
 
 export const SIGNUP_DEFAULT_TEXT_VERSION = "signup-default-v1";
 /** Karşılama (anket son adımı) bülten kararının metin sürümü. */
-export const ONBOARDING_TEXT_VERSION = "onboarding-v1";
+export const ONBOARDING_TEXT_VERSION = "onboarding-v2";
 
 /** Karar 0330: kayıt panelindeki e-posta kutusunun metin sürümü. */
-export const SIGNUP_EMAIL_TEXT_VERSION = "signup-email-v1";
+export const SIGNUP_EMAIL_TEXT_VERSION = "signup-email-v2";
 
 /** Yeni hesapta varsayılan AÇIK olan izinler (eski `/hesap` kutusuyla aynı türler). */
 export const SIGNUP_DEFAULT_CONSENTS: readonly ConsentKind[] = [

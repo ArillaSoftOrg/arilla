@@ -130,3 +130,28 @@ Ortam: izole scratch DB, ayrı `next dev` (sahte depo kapalı), `manicepte-media
 - Temizlik: yalnız bu testin oluşturduğu üç nesne silindi (kova testten önce boştu, sonra boş). Secret değerleri hiçbir günlükte/kanıtta geçmedi.
 - Doğrulanmayanlar: özel alan adında CDN önbelleği (`cf-cache-status`), üretim kovası/alan adı, gerçek fotoğraf boyutları (test görseli düz renkli: nesneler yalnız 470 B / 1,4 KB / 3,4 KB), nesne üstverisinin S3 `HEAD` ile okunması (test aracı `HEAD`te hata verdi; HTTP başlıkları doğrulandı, `x-amz-meta-sha256` doğrulanmadı).
 - Üretim açılışı için kalan: medya kovasına bağlı yeni kovaya-sınırlı token, `web.env`'e dört değer ve `TREND_COVER_UPLOAD=on`; sonra gerçek ilk kapakla `media.manicepte.com` üzerinde başlık ve önbellek kontrolü.
+
+## Kapanış (üretim)
+
+- PR #672 (`accdb78`) birleşti, deploy #573 başarılı; migration 0156 uygulandı ve şema doğrulaması geçti.
+- Üretimde `manicepte-media` kovasına sınırlı, 90 gün TTL'li `Object Read & Write` Account API Token'ı tanımlı (VPS IPv4 çıkışına IP kısıtlı); `TREND_COVER_UPLOAD=on`; tüm servisler healthy.
+- İlk özgün AI kapağı (Kuru Ciltlere Son, trend 1) yönetim panelinden yüklendi, public Trendler sayfasında görsel olarak doğrulandı.
+
+### Üretim ölçümleri (salt okunur kabul, `r2-accept.sh`)
+
+Trend 1 (`kuru-ciltlere-son`), kaynak `ai_generated`, sağlayıcı OpenAI / ChatGPT Image Generation, `TREND_COVER_UPLOAD=on`.
+
+| Nesne | Boyut (px) | Bayt | HTTP | Tür | Cache-Control | CDN (1. / 2. istek) |
+|---|---|---|---|---|---|---|
+| master | 1536×1024 | 87052 | 200 | WebP | `public, max-age=31536000, immutable` | HIT / HIT |
+| `-480` | 480×320 | 13194 | 200 | WebP | aynı | MISS / HIT |
+| `-960` | 960×640 | 35422 | 200 | WebP | aynı | MISS / HIT |
+
+- Master görselin 1536×1024 çözünürlüğü ve 3:2 oranı korunarak WebP formatında yeniden kodlandı (1600 px üst sınırının altında olduğu için büyütme/küçültme yok); türevler de oranı korudu. `hero_media_width` master genişliğiyle uyumlu, `srcset` yalnız üretilen üç dosyayı listeler.
+- DB: metadata tutarsızlığı 0 (url–key uyumu, anahtar deseni, kısıtlar; tüm trendlerde yetim/eksik alan sayıları 0).
+- Denetim: `trends.cover_upload` olayı ID 413; `after.heroMediaKey` satırdaki anahtarla eşleşti.
+- Sağlık: web healthy, yeniden başlatma 0, `/api/health` 200, kapakla ilgili hata eşleşmesi 0; diğer tüm servisler healthy.
+- Kapatılan eski açık madde: özel alan adında CDN davranışı artık ölçüldü (master ilk istekte HIT; türevlerde ilk istek MISS, ikincisi HIT: beklenen soğuk başlangıç).
+- Hâlâ doğrulanmayan: `x-amz-meta-sha256` nesne üstverisinin S3 `HEAD` ile okunması; eski `web.env` yedeklerinin silinmesi (elle, listelenip onaylandıktan sonra).
+- Belirleyici kural değişmedi: eski nesneler değiştirmede silinmez; yetim nesne temizliği ayrı bir iştir (yeni karar gerekir).
+- Operasyon script'leri yeniden kullanılır: `r2-keys.sh` (`MODE=preflight|keys|flag-on|flag-off|rollback`; yalnız `web` yeniden oluşturulur, anahtarlar gizli girilir, SDK gerektirmeyen SigV4 yetki sınaması) ve `r2-accept.sh` (salt okunur kabul). Token yenileme hatırlatması **19 Şubat 2027**, son geçerlilik 19 Mart 2027; adımlar `docs/ops.md`'de.

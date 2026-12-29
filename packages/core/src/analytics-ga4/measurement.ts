@@ -88,6 +88,29 @@ const LONG_DIGITS = /\d{7,}/;
 const SLUG_MAX = 120;
 
 /**
+ * Ürün slug'ı mağaza kodu taşır (büyük harf, uzun rakam): harf içermeli, en az üç parçalı olmalı.
+ * Elle yazılmış telefon (tek başına ya da bir parça olarak) kabul edilmez.
+ */
+const PRODUCT_SLUG = /^(?=[A-Za-z0-9-]*[a-z])[A-Za-z0-9]+(?:-[A-Za-z0-9]+){2,}$/;
+const PRODUCT_SLUG_MAX = 200;
+const TR_MOBILE_SEGMENT = /^(?:90|0)?5\d{9}$/;
+
+/** Bitişik 7+ hane ya da tirelerle bölünmüş, yalnız rakamdan oluşan uzun dizi (telefon/kimlik). */
+function looksLikeNumber(tail: string): boolean {
+  return (
+    LONG_DIGITS.test(tail) || (/^[0-9-]+$/.test(tail) && LONG_DIGITS.test(tail.replaceAll("-", "")))
+  );
+}
+
+function isPublicProductSlug(tail: string): boolean {
+  return (
+    tail.length <= PRODUCT_SLUG_MAX &&
+    PRODUCT_SLUG.test(tail) &&
+    !tail.split("-").some((part) => TR_MOBILE_SEGMENT.test(part))
+  );
+}
+
+/**
  * Arındırılmış yol; ölçülmeyecekse `null`. Sondaki eğik çizgi atılır,
  * büyük/küçük harf korunmaz (rota tanımları küçük harftir).
  */
@@ -109,8 +132,9 @@ export function sanitizePagePath(rawPath: string): string | null {
     const [head, tail] = segments as [string, string];
     const prefix = `/${head}`;
     if (SLUG_ROUTES.includes(prefix)) {
+      if (prefix === "/urun" && isPublicProductSlug(tail)) return path;
       // 7+ haneli dizi telefon/kimlik olabilir (adres çubuğuna elle yazılmış).
-      return SLUG.test(tail) && tail.length <= SLUG_MAX && !LONG_DIGITS.test(tail)
+      return SLUG.test(tail) && tail.length <= SLUG_MAX && !looksLikeNumber(tail)
         ? path
         : `${prefix}/[slug]`;
     }
@@ -203,6 +227,33 @@ export function sanitizeReferrer(referrer: string, origin: string): string {
     return page ? `${url.origin}${page.path}` : "";
   }
   return url.origin;
+}
+
+/** Reklam tıklama kimlikleri: atıf için gerekli, kişisel metin taşımaz. */
+export const GOOGLE_CLICK_ID_PARAMS = ["gclid", "gbraid", "wbraid"] as const;
+
+/**
+ * Google etiketlerine verilen sayfa alanları (`gtag('set' | 'config')`): adres, yönlendiren ve
+ * başlık arındırılır; reklam tıklama kimlikleri atıf için korunur. Ölçülmeyen yolda `null`.
+ */
+export function googlePageFields(
+  href: string,
+  referrer: string,
+  origin: string,
+): { page_location: string; page_referrer: string; page_title: string } | null {
+  const page = sanitizePage(href, origin);
+  if (page === null) return null;
+  const location = new URL(page.location);
+  const current = new URL(href, origin).searchParams;
+  for (const key of GOOGLE_CLICK_ID_PARAMS) {
+    const value = current.get(key);
+    if (value && /^[A-Za-z0-9_.-]{1,512}$/.test(value)) location.searchParams.set(key, value);
+  }
+  return {
+    page_location: location.href,
+    page_referrer: sanitizeReferrer(referrer, origin),
+    page_title: page.title,
+  };
 }
 
 /**

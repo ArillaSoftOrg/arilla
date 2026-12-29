@@ -7,6 +7,7 @@ import {
   ga4ConfigParams,
   ga4CookieNames,
   ga4DisableKey,
+  googlePageFields,
   OTHER_PATH,
   parseMeasurementId,
   sanitizePage,
@@ -41,6 +42,33 @@ describe("sayfa yolu", () => {
       "/urun/peri-kozmetik-parfum-50-ml",
     );
     expect(sanitizePagePath("/blog/sonbahar-moda")).toBe("/blog/sonbahar-moda");
+  });
+
+  it("mağaza kodlu gerçek ürün slug'ı aynen kalır, telefon içeren kalmaz", () => {
+    for (const path of [
+      "/urun/zara-edp-60-ml-HB00001198K2",
+      "/urun/oner-kadin-siyah-mini-elbise-1164759319",
+    ]) {
+      expect(sanitizePagePath(path)).toBe(path);
+    }
+    expect(sanitizePagePath("/urun/beni-ara-05321234567")).toBe("/urun/[slug]");
+    expect(sanitizePagePath("/urun/0532-123-45-67")).toBe("/urun/[slug]");
+  });
+
+  it("Google etiketlerine arındırılmış alanlar gider, tıklama kimliği korunur", () => {
+    const origin = "https://manicepte.com";
+    expect(
+      googlePageFields(
+        `${origin}/?q=0532+123+45+67&gclid=abc123&utm_source=google`,
+        `${origin}/?s=8c1f0d2e-1234`,
+        origin,
+      ),
+    ).toEqual({
+      page_location: `${origin}/sohbet?utm_source=google&gclid=abc123`,
+      page_referrer: `${origin}/sohbet/[id]`,
+      page_title: "/sohbet",
+    });
+    expect(googlePageFields(`${origin}/giris/dogrula?token=x`, "", origin)).toBeNull();
   });
 
   it("yönetim, API, token ve auth alt yolları hiç ölçülmez", () => {

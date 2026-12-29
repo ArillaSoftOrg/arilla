@@ -2049,7 +2049,7 @@ async function runPendingTurn(
       if (kept !== outcome.turn) outcome = { ...outcome, turn: kept };
     }
 
-    // Karar 0339: fotograftan tahmin edilen (yazilmayan) renk sert filtre olmaz.
+    // Karar 0340: fotograftan tahmin edilen (yazilmayan) renk sert filtre olmaz.
     if (imageTurn && outcome.kind === "turn" && outcome.turn.action === "search") {
       const last = [...view.messages].reverse().find((m) => m.role === "user" && m.kind === "text");
       const intent = dropPhotoColors(outcome.turn.intent, last?.content ?? "");

@@ -15,8 +15,8 @@ export const metadata: Metadata = {
 /**
  * Rızanın geri çekilebildiği yer (karar 0060, docs/kvkk.md). Yeni hesaplarda
  * kişiselleştirme ve anonim keşif katkısı varsayılan açık başlar; `/hesap`
- * sade kalsın diye anahtarlar burada, ayrı bir sayfadadır. Haftalık özet
- * burada değildir: e-postadaki "abonelikten çık" bağlantısıyla kapanır.
+ * sade kalsın diye anahtarlar burada, ayrı bir sayfadadır. Pazarlama e-postası
+ * izni de buradadır (karar 0333).
  */
 export default async function GizlilikTercihleriPage() {
   const user = await requireUser();
@@ -35,12 +35,14 @@ export default async function GizlilikTercihleriPage() {
       </nav>
       <h1 className={styles.title}>Gizlilik tercihleri</h1>
       <p className={styles.text}>
-        Bu iki tercih yeni hesaplarda açık başlar. İstediğin zaman kapatabilirsin; kapatınca ilgili
-        veri kullanımı durur.
+        Kişiselleştirme ve anonim keşif yeni hesaplarda açık başlar. Tercihlerini istediğin zaman
+        değiştirebilirsin; kapatınca ilgili kullanım durur.
       </p>
       <PrivacyTogglesClient
         historyAndPersonalization={consents.browsing_history || consents.personalization}
         publicDiscovery={consents.public_discovery}
+        marketingEmail={consents.marketing_email}
+        hasEmail={Boolean(user.email)}
       />
       {chatImageGranted || isChatImageEnabled() ? (
         <ChatImageConsentWithdraw granted={chatImageGranted} />

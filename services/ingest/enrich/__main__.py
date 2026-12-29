@@ -57,7 +57,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--category",
         default=None,
-        help="yalniz gorsel: kategori yolu ve alt kategorileri (pilot, karar 0340)",
+        help="yalniz gorsel: kategori yolu ve alt kategorileri (pilot, karar 0341)",
     )
     parser.add_argument(
         "--fake-client",

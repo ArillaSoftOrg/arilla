@@ -15,7 +15,7 @@ const nike = {
   confidence: "high",
 };
 
-describe("fotograf urun kimligi (karar 0339)", () => {
+describe("fotograf urun kimligi (karar 0340)", () => {
   it("yuksek guvende marka + model sorgusu uretir", () => {
     expect(exactQueryOf(nike)).toBe("Nike Air Force 1 '07 LV8");
     expect(exactQueryOf({ ...nike, brand: null, model: null, visible_text: "Euro Truck 2" })).toBe(

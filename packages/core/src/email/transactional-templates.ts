@@ -49,7 +49,7 @@ export function buildWelcomeEmail(url: string): RenderedMail {
       "Aynı ve benzer ürünleri farklı mağazalarda karşılaştır.",
       "Beğendiklerini kaydet, fiyat alarmı kur.",
     ],
-    action: { label: `${EMAIL_BRAND}'i aç`, url },
+    action: { label: `${EMAIL_BRAND}'yi aç`, url },
     security: ["Bu hesabı sen açmadıysan bu e-postayı yanıtlayarak bize bildir; inceleyelim."],
   });
 }

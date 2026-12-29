@@ -391,3 +391,12 @@ dağılımıyla birebir: Moda 25, Güzellik 12, Ev & Yaşam 6 ana kategori; Öğ
 `arilla_app` yazısı sahiplenir, eski `category` yazısı yansır ama sahiplenmez, sahipli koleksiyonda ilişkileri ezmez.
 Kapsam farkları yukarıdaki listeyle aynıdır (tam staging değildir).
 
+
+## Kapanış notu
+
+- PR #671 birleşti ve dağıtıldı; `TRENDS_TERM_READ=on` üretimde açık, üretim denetimi (`trend-term-audit`) temiz.
+- Kapsam farkları yukarıdaki listeyle aynıdır (tam staging değildir).
+- **Görsel kabul (önceki oturumda yapıldı):** masaüstü açık tema, masaüstü koyu tema ve 400 px mobil koyu tema. Bu üçü bu notta bildirilen kayıttır; yeniden ölçülmedi.
+- **Doğrulanmayan, açık bırakılanlar:** mobil açık tema ve yönetim paneli kabulü (kategori/tema yönetimi). Gerçek tarayıcıda ayrıca yapılır; sonuç buraya eklenir.
+- Koyu tema medya yüzeyi çalışması bu kararın parçası değildir; ayrı dalda (`feat/trends-dark-media-surface`) bekler ve ayrıca değerlendirilir.
+- Kapak yükleme sözleşmesi karar 0318'dedir; kategori/tema sistemi kapak alanlarına dokunmaz.

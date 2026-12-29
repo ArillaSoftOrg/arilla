@@ -188,7 +188,7 @@ export interface IntentSearchOptions {
   semantic?: boolean;
 }
 
-/** Karar 0339: tam urun aramasi ek bir sorgudur; kisa tutulur, asilirsa benzerler gosterilir. */
+/** Karar 0340: tam urun aramasi ek bir sorgudur; kisa tutulur, asilirsa benzerler gosterilir. */
 const EXACT_SEARCH_TIMEOUT_MS = 8_000;
 
 export const INTENT_SEARCH_TIMEOUT_MS = 45_000; // karar 0226; 0251: kullanici bekler, tekrar denemek yerine uzun sure
@@ -382,7 +382,7 @@ export async function searchByIntent(
 }
 
 /**
- * Karar 0339: once tam urun, sonra benzerleri. Tam kademeye yalniz basligi kimligi dogrulayan
+ * Karar 0340: once tam urun, sonra benzerleri. Tam kademeye yalniz basligi kimligi dogrulayan
  * kayitlar girer; fiyat siralamasinda ve sonraki sayfalarda kademe uygulanmaz.
  */
 async function searchExactFirst(

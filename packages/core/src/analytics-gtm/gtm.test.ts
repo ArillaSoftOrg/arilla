@@ -4,10 +4,8 @@ import {
   consentBootstrapScript,
   consentModeState,
   GTM_PARAM_KEYS,
-  gtmLoadsBeforeConsent,
   parseClarityId,
   parseGtmId,
-  sanitizeSearchTerm,
 } from "./gtm.ts";
 
 describe("gtm ids", () => {
@@ -39,29 +37,6 @@ describe("consent mode", () => {
   });
 });
 
-describe("GTM_LOAD_BEFORE_CONSENT", () => {
-  it("defaults to true; only an explicit off value disables it", () => {
-    expect(gtmLoadsBeforeConsent(undefined)).toBe(true);
-    expect(gtmLoadsBeforeConsent("")).toBe(true);
-    expect(gtmLoadsBeforeConsent("true")).toBe(true);
-    expect(gtmLoadsBeforeConsent("false")).toBe(false);
-    expect(gtmLoadsBeforeConsent(" OFF ")).toBe(false);
-  });
-});
-
-describe("search_term", () => {
-  it("lowercases (tr), trims, caps at 100", () => {
-    expect(sanitizeSearchTerm("  IŞIK Lambası ")).toBe("ışık lambası");
-    expect(sanitizeSearchTerm("a".repeat(300))?.length).toBe(100);
-  });
-  it("drops email and phone-like terms", () => {
-    expect(sanitizeSearchTerm("ali@example.com")).toBeNull();
-    expect(sanitizeSearchTerm("0532 123 45 67")).toBeNull();
-    expect(sanitizeSearchTerm("+90 (532) 123-45-67")).toBeNull();
-    expect(sanitizeSearchTerm("iphone 15 128 gb")).toBe("iphone 15 128 gb");
-  });
-});
-
 describe("buildDataLayerPush", () => {
   it("always carries all 9 keys, unused ones null", () => {
     const push = buildDataLayerPush("select_category", { category_name: "Ayakkabı" });
@@ -71,13 +46,17 @@ describe("buildDataLayerPush", () => {
     expect(push?.category_name).toBe("Ayakkabı");
   });
   it("does not leak earlier params: the next push resets them", () => {
-    const a = buildDataLayerPush("search", { search_term: "Kulaklık" });
-    const b = buildDataLayerPush("sign_up", { method: "google" });
-    expect(a?.search_term).toBe("kulaklık");
-    expect(b?.search_term).toBeNull();
+    const a = buildDataLayerPush("sign_up", { method: "google" });
+    const b = buildDataLayerPush("select_category", { category_name: "Ayakkabı" });
+    expect(a?.method).toBe("google");
+    expect(b?.method).toBeNull();
   });
-  it("sends no event for a PII-looking search or a bad item id", () => {
-    expect(buildDataLayerPush("search", { search_term: "a@b.co" })).toBeNull();
+  it("never carries the search text, even if a caller passes it", () => {
+    const push = buildDataLayerPush("search", { search_term: "0532 123 45 67" } as never);
+    expect(push?.event).toBe("search");
+    expect(push?.search_term).toBeNull();
+  });
+  it("sends no event for a bad item id", () => {
     expect(buildDataLayerPush("view_item", { item_id: "bad id!" })).toBeNull();
   });
   it("drops params outside the event's allow-list", () => {
