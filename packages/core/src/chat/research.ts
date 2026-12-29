@@ -54,6 +54,10 @@ export function isResearchDisclosed(env: Env = process.env): boolean {
   return env.RESEARCH_LEGAL_APPROVED?.trim() === "true";
 }
 
+/** Kanıt araştırması istendi ama belirli bir model adı yok. */
+const isOpenEvidence = (decided: ResearchDecision): boolean =>
+  decided.focus === "evidence" && (decided.models?.length ?? 0) === 0;
+
 /** Turda verilen araştırma kararı (karar 0312, 0348): motor yeniden karar vermez. */
 export interface ResearchDecision {
   depth: "light" | "full";
@@ -488,7 +492,8 @@ export async function executeResearch(
         : await priorEvidence(db, input.conversationId, run.assistant_seq);
     const directive =
       run.plan?.directive ??
-      (decided && focus && !prior
+      // Karar 0344: adı geçen model yoksa soru bir teknoloji/olgu olabilir; konuyu motorun plan çağrısı belirler.
+      (decided && focus && !prior && !(decided.assessProducts && isOpenEvidence(decided))
         ? directiveFromMove({
             question: run.question,
             depth: decided.depth,
