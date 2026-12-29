@@ -69,7 +69,7 @@ const model = fake((request) => {
   if (system.includes("Katı bir doğrulayıcısın")) {
     return { results: [0, 1, 2, 3].map((index) => ({ index, supported: true })) };
   }
-  if (/Source model|model=|Sayfa/i.test(request.input)) {
+  if (system.includes("somut bilgileri çıkar")) {
     const entity = request.input.includes("S25 battery") ? "Galaxy S25" : "Galaxy S24";
     return {
       claims: [
@@ -84,10 +84,12 @@ const model = fake((request) => {
       ],
     };
   }
+  const claimIds = [...request.input.matchAll(/^(c\d+) \| Galaxy S24 \|/gm)].map((m) => m[1]);
   return {
-    verdict: [{ text: "Galaxy S24 pili 4000 mAh.", claimIds: ["c1"], inference: false }],
-    sections: [],
-    unknowns: [],
+    sentences: [
+      { text: "Galaxy S24 pili 4000 mAh.", claimIds, inference: false },
+      { text: "Galaxy S24 pili 9999 mAh.", claimIds, inference: false },
+    ],
   };
 });
 
@@ -153,6 +155,9 @@ describe("sohbet araştırması", () => {
     expect([status, run?.failure]).toEqual(["done", null]);
     expect(run?.intro).toBe("iki telefonun pilini");
     expect(run?.report?.sources.length).toBeGreaterThan(0);
+    // Karar 0344: gösterilen metin yayımlanan bölümlerdir; denetimden geçmeyen cümle hiçbir yerde yok.
+    expect(run?.texts).toEqual(["Galaxy S24 pili 4000 mAh."]);
+    expect(run?.report?.verdict.map((s) => s.text)).toEqual(run?.texts);
 
     const progress = await readResearchProgress(db, {
       userId: user,
@@ -222,6 +227,32 @@ describe("sohbet araştırması", () => {
     await running;
     const [run] = await loadResearchRuns(db, { userId: user, conversationId: id });
     expect([run?.status, run?.failure, run?.report]).toEqual(["cancelled", "user", null]);
+  });
+
+  it("süreç yayımlarken ölürse yayımlanan bölüm kalır", async () => {
+    const id = await conversation("Galaxy S24 pili nasıl, kesinti denemesi?");
+    await withOwnerClient((client) =>
+      client.query(
+        `WITH run AS (
+           UPDATE research_run SET status='running', last_event_seq=1,
+                  lease_until=now() - interval '1 second'
+            WHERE conversation_id=$1 RETURNING id)
+         INSERT INTO research_event (run_id, event_seq, kind, payload)
+         SELECT id, 1, 'text', '{"text":"Galaxy S24 pili 4000 mAh."}'::jsonb FROM run`,
+        [id],
+      ),
+    );
+    await readResearchProgress(db, {
+      userId: user,
+      conversationId: id,
+      assistantSeq: await latestSeq(id),
+    });
+    const [run] = await loadResearchRuns(db, { userId: user, conversationId: id });
+    expect([run?.status, run?.failure, run?.texts]).toEqual([
+      "failed",
+      "interrupted",
+      ["Galaxy S24 pili 4000 mAh."],
+    ]);
   });
 
   it("günlük tavan doluysa model çağrılmaz ve neden saklanır", async () => {

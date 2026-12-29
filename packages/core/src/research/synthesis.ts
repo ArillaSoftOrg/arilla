@@ -1,12 +1,12 @@
 /**
- * Cevabın yazılması ve denetlenmesi (karar 0273): sentez → kural denetimi → hakem → (reddedilen varsa
- * bir kez yeniden yazım) → akış onarımı. Yapı sabit değildir; yazar sorunun kapsamına göre kısa ya da
- * uzun yazar. Desteksiz cümle hiçbir yolla yayımlanmaz.
+ * Araştırma cevabının bölüm bölüm yazılması (karar 0273, 0348): bölüm yaz → kural denetimi → hakem →
+ * akış onarımı → yayımla. Cevap tek metindir; doğrulanan bölüm hazır olur olmaz sırayla yayımlanır ve
+ * bir daha değişmez. Desteksiz cümle hiçbir yolla yayımlanmaz.
  */
 import type { LlmJsonRequest } from "../llm/client.ts";
 import type { Aliases } from "./claims.ts";
 import { reconcile, validateSentence } from "./report.ts";
-import type { Claim, ReportSentence, ResearchReport, Source } from "./types.ts";
+import type { Claim, ReportSentence, Source } from "./types.ts";
 import { normalizeValue } from "./units.ts";
 
 export type Ask = (request: LlmJsonRequest) => Promise<Record<string, unknown>>;
@@ -19,57 +19,42 @@ const object = (properties: Record<string, unknown>) => ({
   required: Object.keys(properties),
 });
 
-export const SYNTHESIS_SYSTEM = `Türkiye'de deneyimli ve dürüst bir alışveriş danışmanısın. Arkadaşına anlatır gibi,
+export const PART_SYSTEM = `Türkiye'de deneyimli ve dürüst bir alışveriş danışmanısın. Arkadaşına anlatır gibi,
 "sen" diliyle, doğal ve akıcı Türkçe yaz; rapor ya da sistem günlüğü dili kullanma. YALNIZ verilen
-bilgilere dayan ve kullanıcının asıl sorusuna ilk cümlede cevap ver.
+bilgilere dayan.
 
-Uzunluk ve yapı sabit değil, soruya göre karar ver:
-- Dar bir soru (tek özellik, takip sorusu): kısa yaz; doğrudan cevap, nedeni, gerekiyorsa bir uyarı.
-  Bölüm açma ya da tek bölüm aç.
-- Karşılaştırma, seçim ya da ihtiyaca göre tavsiye: kapsamlı yaz. Kararı belirleyen farkları günlük
-  kullanımda ne hissettireceğiyle anlat; ödünleşimleri ve kime hangisinin uyacağını söyle. Kanıt
-  yetiyorsa gerekçeli bir öneriyle bitir; ölçütleri soruya ve ürün türüne göre sen seç (genel tercih,
-  belirli ihtiyaç, performans, kullanım kolaylığı gibi). Kanıt yetmiyorsa kazanan ilan etme, sıralama
-  uydurma; neyin belli olmadığını söyle. Eldeki inceleme ve kullanıcı görüşlerini de kullan.
-
-Biçim:
-- title: kapsamlı cevapta kısa, konuya özgü ana başlık; kısa cevapta boş. Sayı ve üstünlük iddiası yazma.
-- verdict: sorunun doğrudan cevabı (1-3 cümlelik açılış paragrafı).
-- sections: gerektiği kadar. title kısa ve konuya özgü (hazır kalıp başlık kullanma). sub=true:
-  bölüm bir önceki bölümün alt başlığıdır. list=true: cümleler madde madde gösterilir; avantaj,
-  dezavantaj ve "kime hangisi" gibi sıralanan bilgilerde kullan, anlatımda list=false. Teknik değeri
-  yazıp bırakma: o değerin kullanıcının gününde neyi değiştirdiğini açıkla. Aynı bilgiyi iki yerde
-  yazma; tabloda görünecek sayıları art arda sayma.
-- Karar için önemli yerleri **kalın** yap (belirleyici özellik, avantaj, dezavantaj, fark). Paragraf
-  başına en fazla birkaç sözcük grubu; başka biçim işareti, bağlantı ya da tablo yazma.
-- Satın alma kararını etkileyen bir belirsizlik varsa ilgili paragrafta tek doğal cümleyle söyle
-  (inference=true, ilgili ürünlerin bilgilerine atıfla). Ayrı bir "bilinmeyenler" bölümü açma.
-  "Verilen bilgiler", "veriler arasında yok", "kaynaklarda mevcut değil" gibi sistem sözü kullanma;
-  "bu konuda güvenilir bir bilgiye ulaşamadım" gibi kendi ağzınla söyle.
-- unknowns: yanıtlayamadığın noktaların kısa listesi (kullanıcıya gösterilmez).
+Tek ve bütün bir cevabın BİR PARAGRAFINI yazıyorsun. Cevabın planı, senin paragrafının görevi ve
+kullanıcının şu ana kadar okuduğu metin verilir.
+- Yalnız kendi görevini yaz; öteki paragrafların konusuna girme. Okunan metindeki bilgiyi tekrarlama,
+  onunla çelişme. İlk paragraf değilsen selamlama, giriş ya da soruyu yineleme yok; metin kaldığı
+  yerden sürüyormuş gibi başla.
+- Uzunluk: verilen sözcük sayısını aşma. Kanıt azsa kısa yaz; dolgu yazma.
+- Teknik değeri yazıp bırakma: kullanıcının gününde neyi değiştirdiğini açıkla.
+- Karar için önemli yerleri **kalın** yap (en fazla iki üç sözcük grubu). Başlık, madde işareti,
+  bağlantı ya da tablo yazma.
+- "Verilen bilgiler", "veriler arasında yok", "kaynaklarda mevcut değil" gibi sistem sözü kullanma.
+  Kararı etkileyen bir belirsizlik varsa kendi ağzınla tek cümleyle söyle (inference=true, ilgili
+  ürünün bilgisine atıfla).
 
 Cümle kuralları:
 - Her cümle dayandığı bilgi kimliklerini claimIds'te taşır. Andığın her ürün için o ürünün bilgisine
-  atıf ver.
+  atıf ver; bilgisi olmayan ürünü anma.
 - inference=false: kaynakta yazan olguyu aktaran cümle. Alıntıda olmayan nitelik, sayı ya da sebep ekleme.
-- inference=true: olgulardan senin çıkardığın yorum, günlük kullanım etkisi ya da tavsiye. Sağduyuya
-  dayalı sonuç çıkarabilirsin ("hazne küçük olduğu için büyük evde daha sık boşaltman gerekir") ama
-  yeni ürün özelliği, yeni sayı ya da kaynakta olmayan üstünlük uydurma.
-- Ürünün tam adını ilk anışta yaz; sonra model kodunu ve varsa sürüm ekini kullan ("V8 Absolute",
-  "AR4075") ya da hangisi olduğu açıksa doğal biçimde gönderme yap. Yalnız marka adı yetmez. Paragrafı
-  önceki cümleye muhtaç bir sözle ("Buna karşılık", "Ancak", "Bu") BAŞLATMA.
+- inference=true: olgulardan senin çıkardığın yorum, benzerlik, günlük kullanım etkisi ya da tavsiye.
+  Sağduyuya dayalı sonuç çıkarabilirsin ama yeni ürün özelliği, yeni sayı ya da kaynakta olmayan
+  üstünlük uydurma.
+- Ürünün tam adını ilk anışta yaz; sonra model adını kullan. Yalnız marka adı yetmez. Paragrafı önceki
+  cümleye muhtaç bir sözle ("Buna karşılık", "Ancak", "Bu") BAŞLATMA.
 - Farklı ölçüleri birbirine karıştırma: motor gücü (W), emiş gücü (AW) ve basınç (Pa) eşdeğer
   değildir, aralarında kıyas kurma. Bu kural her kategorideki farklı birimler için geçerlidir.
-- "Çelişkili" listesindeki değerleri gizleme: aralığı söyle, test koşulu farkı olabileceğini belirt ve
-  bu ölçümlerle kesin üstünlük ilan etme. Farklı kaynakların farklı yöntemle ölçtüğü sonuçlar için de öyle.
+- "Çelişkili" listesindeki değerleri gizleme: aralığı söyle ve bu ölçümlerle kesin üstünlük ilan etme.
 - Kullanıcı görüşünü genel gerçek gibi değil "incelemeye göre", "kullanıcılar" diye aktar.
 - Kaynak başlığı sorulandan daha özel bir sürümü gösteriyorsa cümlede o sürümü adıyla belirt.
-- Kullanıcının koşullarını gözet. Fiyat bilgisi verilmedi: bütçeye uyum, pahalılık ya da fiyat-performans
-  hakkında hüküm kurma.
+- Kullanıcının koşullarını gözet. Fiyat bilgisi verilmedi: fiyat, bütçeye uyum, pahalılık ya da
+  fiyat-performans, stok ve satıcı hakkında hiçbir şey yazma.
 - Metne kimlik, köşeli parantez ya da "kaynak" numarası yazma.
 - Değerleri verilen metrik ve Türkçe biçimiyle yaz (kg, L, dakika; ondalık virgül). Bir cümlede ikiden
-  fazla ölçümü art arda sıralama; ayrıntılı sayılar tabloda görünür. Türkçe yazım kurallarına uy.
-Fiyat, stok ve satıcı yazma.`;
+  fazla ölçümü art arda sıralama. Türkçe yazım kurallarına uy.`;
 
 /** Karar 0344: aynı yazım çağrısında, cevap ortaya çıktıktan sonra verilen ürün kararı (ek çağrı yok). */
 export const SHOW_PRODUCTS_SYSTEM = `
@@ -80,25 +65,12 @@ seçenek arıyorsa true. Yalnız bilgi öğrenmek istiyorsa (nasıl çalıştı�
 istemediğini söylediyse ya da zaten sahip olduğu ürünü soruyorsa false.`;
 
 const SENTENCE_SCHEMA = object({ text: str, claimIds: list(str), inference: { type: "boolean" } });
-export const SYNTHESIS_SCHEMA = object({
-  title: str,
-  verdict: list(SENTENCE_SCHEMA),
-  sections: list(
-    object({
-      title: str,
-      sub: { type: "boolean" },
-      list: { type: "boolean" },
-      sentences: list(SENTENCE_SCHEMA),
-    }),
-  ),
-  unknowns: list(str),
-});
+export const PART_SCHEMA = object({ sentences: list(SENTENCE_SCHEMA) });
 
-const ASSESSED_SCHEMA = {
-  ...SYNTHESIS_SCHEMA,
-  properties: { ...SYNTHESIS_SCHEMA.properties, showProducts: { type: "boolean" } },
-  required: [...SYNTHESIS_SCHEMA.required, "showProducts"],
-};
+const ASSESSED_SCHEMA = object({
+  sentences: list(SENTENCE_SCHEMA),
+  showProducts: { type: "boolean" },
+});
 
 export const JUDGE_SYSTEM = `Katı bir doğrulayıcısın, ama olguyu yorumdan ayırırsın. Cümleler sırayla tek bir
 cevabın parçasıdır; her cümleyi altında verilen alıntılara göre değerlendir.
@@ -123,19 +95,6 @@ export const JUDGE_SCHEMA = object({
 function tidy(value: string): string {
   const text = value.trim().replace(/^(?:#{1,6}|[-•]|\*(?!\*))\s+/u, "");
   return (text.match(/\*\*/g)?.length ?? 0) % 2 === 0 ? text : text.replaceAll("**", "");
-}
-
-const heading = (value: unknown): string =>
-  typeof value === "string" ? value.replace(/[*#`]/g, "").trim().slice(0, 80) : "";
-
-/** Ana başlık denetlenmeyen model metnidir: kanıtsız sayı ya da üstünlük taşıyamaz. */
-function mainTitle(value: unknown, entities: readonly string[]): string {
-  const title = heading(value);
-  const known = new Set(entities.flatMap((e) => e.match(/\d+/g) ?? []));
-  if ((title.match(/\d+/g) ?? []).some((n) => !known.has(n))) return "";
-  return /(?<!\p{L})en (iyi|ucuz|güçlü|hızlı|sessiz|hafif|uygun)(?!\p{L})/iu.test(title)
-    ? ""
-    : title;
 }
 
 const sentences = (value: unknown): ReportSentence[] =>
@@ -219,146 +178,149 @@ export function repairFlow(
   return out;
 }
 
-interface Group {
-  title: string;
-  sub?: boolean;
-  list?: boolean;
-  sentences: ReportSentence[];
+/** Modele giden kanıt satırları: uzlaştırılmış ölçümler, çelişen değerler ve dengeli görüşler. */
+function evidenceBrief(
+  claims: readonly Claim[],
+  sources: readonly Source[],
+  entities: readonly string[],
+): { lines: string; conflicts: string } {
+  const { best, conflicts, disputed } = reconcile(claims, sources);
+  const bySource = new Map(sources.map((s) => [s.id, s]));
+  // Görüşler model başına dengeli: ilk okunan kaynak diğer modeli bastırmasın.
+  const opinions = entities.flatMap((e) =>
+    claims.filter((c) => c.kind === "opinion" && c.entity === e).slice(0, 18),
+  );
+  const lines = [...best, ...disputed, ...opinions]
+    .map((c) => {
+      const source = bySource.get(c.sourceId);
+      return `${c.id} | ${c.entity} | ${c.attribute} | ${normalizeValue(c.value)} | ${source?.tier}: ${source?.title.slice(0, 70)} | "${c.quote.slice(0, 220)}"`;
+    })
+    .join("\n");
+  return { lines, conflicts: conflicts.join("; ") || "yok" };
 }
 
-const groupsOf = (draft: Record<string, unknown>): Group[] => [
-  { title: "", sentences: sentences(draft.verdict).slice(0, 4) },
-  ...(Array.isArray(draft.sections) ? draft.sections : [])
-    .slice(0, 8)
-    .map((s: Record<string, unknown>) => ({
-      title: heading(s?.title),
-      ...(s?.sub === true ? { sub: true } : {}),
-      ...(s?.list === true ? { list: true } : {}),
-      sentences: sentences(s?.sentences).slice(0, 7),
-    })),
-];
-
-export interface ComposeInput {
+export interface NarratorInput {
   question: string;
   /** Takip sorusunda önceki soru: cevap bağlamı bilerek yazılır. */
   previousQuestion?: string;
   /** Kullanıcının koşulları (tür, marka, bütçe, gereksinim). */
   conditions?: string;
-  criteria: readonly string[];
-  entities: readonly string[];
-  aliases: Aliases;
+  aliases: () => Aliases;
   claims: readonly Claim[];
   sources: readonly Source[];
   /** Karar 0344: ürün gösterme kararı da istenir. */
   assessProducts?: boolean;
   ask: Ask;
-  /** Yeniden yazım turu için kalan süre yeterli mi. */
-  canRevise: () => boolean;
+  /** Yayımlanan bölüm: sırası kesindir ve metni bir daha değişmez. */
+  publish: (text: string) => void;
+  onPlan?: (parts: number) => void;
 }
 
-export interface Composed {
-  title: string;
-  verdict: ResearchReport["verdict"];
-  sections: ResearchReport["sections"];
-  unknowns: string[];
-  showProducts?: boolean;
-  dropped: { sentence: ReportSentence; reason: string }[];
-  kept: number;
+export interface PartSpec {
+  /** Bu paragrafın görevi. */
+  aim: string;
+  /** Kanıtı verilecek ve anılabilecek ürünler. */
+  entities: readonly string[];
+  words: number;
 }
 
-export async function composeAnswer(input: ComposeInput): Promise<Composed> {
-  const { claims, sources, entities, aliases, ask } = input;
-  const { best, conflicts, disputed } = reconcile(claims, sources);
-  const bySource = new Map(sources.map((s) => [s.id, s]));
-  const byId = new Map(claims.map((c) => [c.id, c]));
-  // Görüşler model başına dengeli: ilk okunan kaynak diğer modeli bastırmasın.
-  const opinions = entities.flatMap((e) =>
-    claims.filter((c) => c.kind === "opinion" && c.entity === e).slice(0, 18),
-  );
-  const evidence = [...best, ...disputed, ...opinions]
-    .map(
-      (c) =>
-        `${c.id} | ${c.entity} | ${c.attribute} | ${normalizeValue(c.value)} | ${bySource.get(c.sourceId)?.tier}: ${bySource.get(c.sourceId)?.title.slice(0, 70)} | "${c.quote.slice(0, 220)}"`,
-    )
-    .join("\n");
-  const brief = [
-    ...(input.previousQuestion ? [`Önceki soru: ${input.previousQuestion}`] : []),
-    `Soru: ${input.question}`,
-    ...(input.conditions ? [`Kullanıcının koşulları: ${input.conditions}`] : []),
-    `Ölçütler: ${input.criteria.join("; ")}`,
-    `Çelişkili: ${conflicts.join("; ") || "yok"}`,
-    `Bilgiler:\n${evidence}`,
-  ].join("\n");
+/**
+ * Tek cevabın yazarı. Bölümler paralel yazılabilir; hazır olan bölüm, kendinden öncekiler bitmeden
+ * yayımlanmaz. `close` sonrasında (süre sınırı, durdurma) hiçbir şey yayımlanmaz.
+ */
+export function createNarrator(input: NarratorInput) {
+  const outline: string[] = [];
+  const ready = new Map<number, ReportSentence[]>();
+  const published: ReportSentence[][] = [];
+  const dropped: { sentence: ReportSentence; reason: string }[] = [];
+  let next = 0;
+  let closed = false;
+  let failed = 0;
+  let showProducts: boolean | undefined;
 
-  const write = async (extra: string) => {
-    const draft = await ask({
-      systemInstruction: input.assessProducts
-        ? SYNTHESIS_SYSTEM + SHOW_PRODUCTS_SYSTEM
-        : SYNTHESIS_SYSTEM,
-      input: `${brief}${extra}`,
-      schema: input.assessProducts ? ASSESSED_SCHEMA : SYNTHESIS_SCHEMA,
-      maxOutputTokens: 7000,
-    });
-    const groups = groupsOf(draft);
-    const dropped: Composed["dropped"] = [];
-    const candidates: ReportSentence[] = [];
-    for (const sentence of groups.flatMap((g) => g.sentences)) {
-      const problem = validateSentence(sentence, byId, entities, aliases);
-      if (problem) dropped.push({ sentence, reason: problem });
-      else candidates.push(sentence);
-    }
-    const supported = candidates.length
-      ? await judgeSentences(candidates, byId, ask)
-      : new Set<ReportSentence>();
-    for (const sentence of candidates) {
-      if (!supported.has(sentence)) {
-        const why = (supported as { reasons?: Map<ReportSentence, string> }).reasons?.get(sentence);
-        dropped.push({ sentence, reason: why ?? "not_supported" });
-      }
-    }
-    const unknowns = (Array.isArray(draft.unknowns) ? draft.unknowns : [])
-      .filter((u): u is string => typeof u === "string" && u.trim() !== "")
-      .slice(0, 5);
-    const showProducts =
-      input.assessProducts && typeof draft.showProducts === "boolean"
-        ? { showProducts: draft.showProducts }
-        : {};
-    return {
-      title: mainTitle(draft.title, entities),
-      groups,
-      supported,
-      dropped,
-      unknowns,
-      ...showProducts,
-    };
-  };
+  const textOf = (part: readonly ReportSentence[]) => part.map((s) => s.text).join(" ");
 
-  let result = await write("");
-  if (result.dropped.length > 0 && input.canRevise()) {
-    const notes = result.dropped
-      .slice(0, 8)
-      .map((d) => `- "${d.sentence.text}" → ${d.reason}`)
-      .join("\n");
-    const draft = result.groups
-      .flatMap((g) => [...(g.title ? [`## ${g.title}`] : []), ...g.sentences.map((s) => s.text)])
-      .join("\n");
-    const revised = await write(
-      `\n\nİlk taslağın:\n${draft}\n\nDenetimden geçmeyen cümleler ve nedenleri:\n${notes}\n\nCevabın TAMAMINI yeniden yaz. Bu cümleleri kanıta uyacak biçimde düzelt ya da çıkar; yorumsa inference=true yap ve ihtiyatlı ifade kullan. Geçen kısımları koru.`,
-    ).catch(() => null);
-    if (revised && revised.supported.size >= result.supported.size) result = revised;
+  function settle(slot: number, part: ReportSentence[]): void {
+    ready.set(slot, part);
+    while (!closed && ready.has(next)) {
+      const due = ready.get(next) as ReportSentence[];
+      next++;
+      if (due.length === 0) continue;
+      published.push(due);
+      input.publish(textOf(due));
+    }
   }
 
-  const repaired = result.groups.map((g) => ({
-    ...g,
-    sentences: repairFlow(g.sentences, result.supported),
-  }));
+  async function draft(slot: number, spec: PartSpec): Promise<ReportSentence[]> {
+    const claims = input.claims.filter((c) => spec.entities.includes(c.entity));
+    if (claims.length === 0) return [];
+    const { lines, conflicts } = evidenceBrief(claims, input.sources, spec.entities);
+    const read = published.map(textOf).join("\n\n");
+    // Karar 0344: ürün kararı, cevabın tamamını gören son bölümle birlikte istenir (ek çağrı yok).
+    const assess = input.assessProducts === true && slot === outline.length - 1;
+    const raw = await input.ask({
+      systemInstruction: assess ? PART_SYSTEM + SHOW_PRODUCTS_SYSTEM : PART_SYSTEM,
+      input: [
+        ...(input.previousQuestion ? [`Önceki soru: ${input.previousQuestion}`] : []),
+        `Soru: ${input.question}`,
+        ...(input.conditions ? [`Kullanıcının koşulları: ${input.conditions}`] : []),
+        `Cevabın planı:\n${outline.map((aim, i) => `${i + 1}. ${aim}`).join("\n")}`,
+        `Senin paragrafın: ${slot + 1}. ${spec.aim}`,
+        `En fazla ${spec.words} sözcük.`,
+        `Kullanıcının okuduğu metin: ${read || "yok (cevabın ilk paragrafı)"}`,
+        `Çelişkili: ${conflicts}`,
+        `Bilgiler:\n${lines}`,
+      ].join("\n"),
+      schema: assess ? ASSESSED_SCHEMA : PART_SCHEMA,
+      maxOutputTokens: 2500,
+    });
+    if (assess && typeof raw.showProducts === "boolean") showProducts = raw.showProducts;
+    const written = sentences(raw.sentences).slice(0, 7);
+    const byId = new Map(claims.map((c) => [c.id, c]));
+    const known = [...new Set(input.claims.map((c) => c.entity))];
+    const candidates = written.filter((sentence) => {
+      const problem = validateSentence(sentence, byId, known, input.aliases());
+      if (problem) dropped.push({ sentence, reason: problem });
+      return problem === null;
+    });
+    if (candidates.length === 0) return [];
+    const supported = await judgeSentences(candidates, byId, input.ask);
+    for (const sentence of candidates) {
+      if (!supported.has(sentence)) {
+        dropped.push({ sentence, reason: supported.reasons?.get(sentence) ?? "not_supported" });
+      }
+    }
+    return repairFlow(written, supported);
+  }
+
   return {
-    title: result.title,
-    verdict: repaired[0]?.sentences ?? [],
-    sections: repaired.slice(1).filter((g) => g.sentences.length > 0),
-    unknowns: result.unknowns,
-    ...(result.showProducts === undefined ? {} : { showProducts: result.showProducts }),
-    dropped: result.dropped,
-    kept: repaired.reduce((n, g) => n + g.sentences.length, 0),
+    /** Planı bildirir; dönen işlev o bölümü yazar. Yazılamayan bölüm sırayı tıkamaz. */
+    plan(aims: readonly string[]): ((spec: Omit<PartSpec, "aim">) => Promise<void>)[] {
+      const from = outline.length;
+      outline.push(...aims);
+      input.onPlan?.(aims.length);
+      return aims.map((aim, i) => async (spec) => {
+        const slot = from + i;
+        try {
+          settle(slot, await draft(slot, { ...spec, aim }));
+        } catch (error) {
+          if ((error as Error).message === "cancelled") throw error;
+          failed++;
+          settle(slot, []);
+        }
+      });
+    },
+    /** Modelsiz, sunucunun bildiği cümle (kapsam boşluğu). */
+    say(text: string): void {
+      if (!closed && text) input.publish(text);
+    },
+    close(): void {
+      closed = true;
+    },
+    published: published as readonly (readonly ReportSentence[])[],
+    dropped: dropped as readonly { sentence: ReportSentence; reason: string }[],
+    failed: () => failed,
+    /** Karar 0344; son bölüm yazılamadıysa bilinmez. */
+    showProducts: () => showProducts,
   };
 }

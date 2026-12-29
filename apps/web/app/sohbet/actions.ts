@@ -2,7 +2,6 @@
 
 import { createHash } from "node:crypto";
 import {
-  type AdvisorView,
   type AssistantPreview,
   type ChatAttachmentInput,
   type ChatInputRequest,
@@ -13,6 +12,7 @@ import {
   createConversation,
   createShareLink,
   defaultLiveSessionStore,
+  executeResearch,
   extendShareLink,
   getChatInterpreter,
   getChatLinkView,
@@ -36,7 +36,6 @@ import {
   prepareChatImage,
   processPendingTurn,
   processPendingTurnDetailed,
-  readSnapshotAnalysisForUser,
   recordChatImageConsent,
   requestSearchRetry,
   resolveLiveChatLink,
@@ -84,7 +83,9 @@ function scheduleInitialTurn(
     const interpreter = getChatInterpreter();
     after(async () => {
       // Asla firlatmaz; hata olursa kira birakilir ve kurtarma yolu calisir.
-      await processPendingTurn(db, { userId, conversationId, interpreter });
+      const result = await processPendingTurn(db, { userId, conversationId, interpreter });
+      // Karar 0348: arastirma turu kapanir kapanmaz baslar; sayfanin yoklamasini beklemez.
+      if (result.status === "answered") await executeResearch(db, { userId, conversationId });
     });
   } catch {
     // Kurtarma yolu devralir.
@@ -289,6 +290,9 @@ export async function runTurnAction(
     // Saglayici hata kodu turda zaten kaydedildi; bilinmiyorsa neden uydurulmaz.
     const error = errorFromLlmCode(result.code);
     return error ? { status: "provider_error", error } : { status: "provider_error" };
+  }
+  if (result.status === "answered") {
+    after(() => executeResearch(getDatabase(), { userId: user.id, conversationId }));
   }
   return preview ? { status: result.status, preview } : { status: result.status };
 }
@@ -748,33 +752,6 @@ export async function withdrawChatImageConsentAction(): Promise<{
     return { status: "unavailable" };
   }
   return { status: "saved" };
-}
-
-/** Karar 0302: danışman bloğunun yoklaması. Yalnız sahibine; doğrulanmış değerlendirme dışında hiçbir şey dönmez. */
-export async function loadChatAnalysisAction(
-  conversationId: string,
-  turnId: string,
-): Promise<{ state: "none" | "computing" | "failed" } | { state: "ready"; advisor: AdvisorView }> {
-  const user = await verifySession();
-  if (!user || !isChatDiscoveryEnabled() || !canAccessProduct(user)) return { state: "none" };
-  if (
-    typeof conversationId !== "string" ||
-    typeof turnId !== "string" ||
-    !isUuid(conversationId) ||
-    !isUuid(turnId)
-  ) {
-    return { state: "none" };
-  }
-  try {
-    const view = await readSnapshotAnalysisForUser(getDatabase(), {
-      userId: user.id,
-      conversationId,
-      turnId,
-    });
-    return view;
-  } catch {
-    return { state: "failed" };
-  }
 }
 
 /**

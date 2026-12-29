@@ -1,13 +1,14 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { ChatMarkdown, RevealTurn } from "./chat-markdown.tsx";
+import { AfterReveal, ChatMarkdown, RevealTurn } from "./chat-markdown.tsx";
 import {
   CHUNK_MS,
   FADE_MS,
   isRevealTurn,
   markRevealTurn,
   revealElapsed,
+  revealRemaining,
   WORDS_PER_SECOND,
 } from "./chat-reveal.ts";
 
@@ -59,6 +60,32 @@ describe("asistan metninin okuma hızı", () => {
     expect(html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ")).toContain("bir iki üç dört beş");
     expect(html).toMatch(/<li[^>]*animation-delay/);
     expect(html).toMatch(/<section[^>]*animation-delay/);
+  });
+
+  it("kalan süre metnin uzunluğundan hesaplanır; sonradan gelen bölüm süreyi uzatır, hızı değiştirmez", () => {
+    expect(revealRemaining("yok:1", 0)).toBe(0);
+    markRevealTurn("d:2");
+    expect(revealRemaining("d:2", 0)).toBe(0);
+    revealElapsed("d:2", words(180), 0);
+    expect(revealRemaining("d:2", 0)).toBeCloseTo(180_000 / WORDS_PER_SECOND + FADE_MS);
+    revealElapsed("d:2", words(18), 1000);
+    expect(revealRemaining("d:2", 1000)).toBeCloseTo(198_000 / WORDS_PER_SECOND + FADE_MS - 1000);
+    expect(revealRemaining("d:2", 60_000)).toBe(0);
+  });
+
+  it("ürün kartları metnin gösterimi bitmeden çizilmez; geçmiş sohbette hemen çizilir", () => {
+    const render = (turn: string | null) =>
+      renderToStaticMarkup(
+        createElement(
+          RevealTurn,
+          { turn },
+          createElement(ChatMarkdown, { text: words(40) }),
+          createElement(AfterReveal, null, createElement("article", null, "kart")),
+        ),
+      );
+    markRevealTurn("e:2");
+    expect(render("e:2")).not.toContain("<article>");
+    expect(render(null)).toContain("<article>kart</article>");
   });
 
   it("işaretsiz turda ek öğe üretilmez", () => {

@@ -1,10 +1,19 @@
 "use client";
 
-import { createContext, type ReactNode, useContext, useLayoutEffect, useMemo, useRef } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import Markdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import styles from "./chat-markdown.module.css";
-import { holdUntilDue, rehypeReveal, revealElapsed } from "./chat-reveal.ts";
+import { holdUntilDue, rehypeReveal, revealElapsed, revealRemaining } from "./chat-reveal.ts";
 
 /** Sohbetin mobil kırılımı (`chat-markdown.module.css` ile aynı). */
 const NARROW = "(max-width: 639.98px)";
@@ -14,6 +23,34 @@ const RevealContext = createContext<string | null>(null);
 /** İçindeki asistan metinleri okuma hızında görünür (`turn`); `null`: hemen. */
 export function RevealTurn({ turn, children }: { turn: string | null; children?: ReactNode }) {
   return <RevealContext.Provider value={turn}>{children}</RevealContext.Provider>;
+}
+
+/**
+ * Karar 0348: çocuklar, kendinden önceki metnin gösterimi bitmeden çizilmez ve yer kaplamaz (ürün
+ * kartları okunan metni bölmez). İşaretsiz turda (geçmiş, yenileme) ve azaltılmış harekette hemen
+ * çizilir. `step` değişince (araya yeni metin girince) yeniden beklenir.
+ */
+export function AfterReveal({ step = 0, children }: { step?: number; children: ReactNode }) {
+  const turn = useContext(RevealContext);
+  const [shown, setShown] = useState<number | null>(() =>
+    turn === null || revealRemaining(turn, performance.now()) === 0 ? step : null,
+  );
+  useEffect(() => {
+    if (turn === null || shown === step) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      setShown(step);
+      return;
+    }
+    let timer: ReturnType<typeof setTimeout>;
+    const check = () => {
+      const left = revealRemaining(turn, performance.now());
+      if (left === 0) setShown(step);
+      else timer = setTimeout(check, left);
+    };
+    check();
+    return () => clearTimeout(timer);
+  }, [turn, step, shown]);
+  return turn === null || shown === step ? <>{children}</> : null;
 }
 
 /**

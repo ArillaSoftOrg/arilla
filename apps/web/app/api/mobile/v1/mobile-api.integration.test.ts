@@ -117,6 +117,42 @@ describe("mobile API", () => {
     ).toBe(404);
   });
 
+  it("shows a finished research answer first, then the products it describes (decision 0348)", async () => {
+    const user = await newUser();
+    vi.stubEnv("CHAT_RESEARCH", "true");
+    vi.stubEnv("CHAT_RESEARCH_USERS", String(user.id));
+    const created = await call("POST", "chats", {
+      token: user.token,
+      body: { message: "Acme Court benzeri ayakkabılar", requestKey: crypto.randomUUID() },
+    });
+    const id = (created.data as { id: string }).id;
+    const { rows } = await owner.query("SELECT id::int AS id FROM product ORDER BY id LIMIT 1");
+    const intent = { query: "Acme Court", brand: null, category: null, colors: [] };
+    await owner.query(
+      `INSERT INTO chat_message (conversation_id, seq, role, kind, content, payload)
+       VALUES ($1, 2, 'assistant', 'search', 'geçici', $2)`,
+      [id, { intent }],
+    );
+    await owner.query(
+      `INSERT INTO research_run (conversation_id, user_id, user_message_seq, assistant_seq,
+                                 question, status, plan, finished_at, last_event_seq)
+       VALUES ($1, $2, 1, 2, 'soru', 'failed', $3, now(), 1)`,
+      [id, user.id, { products: { "Beta One": [rows[0].id] } }],
+    );
+    await owner.query(
+      `INSERT INTO research_event (run_id, event_seq, kind, payload)
+       SELECT id, 1, 'text', '{"text":"Beta One benzer bir taban kullanır."}'::jsonb
+         FROM research_run WHERE conversation_id = $1`,
+      [id],
+    );
+    const view = await call("GET", `chats/${id}`, { token: user.token });
+    const last = (view.data as { messages: { blocks: { type: string; markdown?: string }[] }[] })
+      .messages[1];
+    expect(last?.blocks.map((b) => b.type)).toEqual(["text", "products"]);
+    expect(last?.blocks[0]?.markdown).toContain("Beta One benzer bir taban kullanır.");
+    expect(last?.blocks[0]?.markdown).not.toContain("geçici");
+  });
+
   it("exchanges a sign-in code once, only with the matching verifier", async () => {
     const { id } = await newUser();
     const verifier = randomBytes(32).toString("hex");

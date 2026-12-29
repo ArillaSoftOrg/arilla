@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   DIRECTOR_MOVES_INSTRUCTIONS,
+  GOAL_KINDS,
   isDirectorEnabled,
-  MOVE_KINDS,
   parseMoves,
   researchMove,
   validateMoves,
+  wantsEvaluation,
   withMoves,
 } from "./moves.ts";
 
@@ -32,12 +33,16 @@ describe("director moves: şema ve istem", () => {
     const base = { type: "object", required: ["action"], properties: { action: {} } };
     const shaped = withMoves(base) as { required: string[]; properties: Record<string, unknown> };
     expect(shaped.required).toContain("moves");
-    expect(JSON.stringify(shaped.properties.moves)).toContain("research");
+    // Karar 0348: araştırma ve değerlendirme isteğe bağlı hamle değil, zorunlu amaçtan türer.
+    expect(shaped.required).toContain("goal");
+    expect(JSON.stringify(shaped.properties.moves)).not.toContain("research");
     expect(base.required).toEqual(["action"]);
   });
 
   it("istem yeni bir kelime/ürün/kategori listesi taşımaz; hamle adlarını sayar", () => {
-    for (const kind of MOVE_KINDS) expect(DIRECTOR_MOVES_INSTRUCTIONS).toContain(kind);
+    for (const kind of [...GOAL_KINDS, "ask", "search", "none"]) {
+      expect(DIRECTOR_MOVES_INSTRUCTIONS).toContain(kind);
+    }
     expect(DIRECTOR_MOVES_INSTRUCTIONS).not.toMatch(/powerbank|robot süpürge|televizyon/i);
   });
 });
@@ -81,6 +86,49 @@ describe("director moves: yapısal doğrulama (negatif regresyon)", () => {
   it("derinliksiz research düşer (kapsam uydurulmaz)", () => {
     const v = validateMoves(raw("research", null), CTX);
     expect(v.dropped).toEqual(["research_without_depth"]);
+  });
+
+  it("odak, kapsamı ve planı taşır; odak yalnız araştırmada kalır (karar 0348)", () => {
+    const move = {
+      depth: null,
+      reason: "t",
+      question: "Acme Court benzerleri",
+      focus: "alternatives",
+      reference: " Acme  Court ",
+      models: ["", 3],
+      criteria: ["a", "b", "c", "d"],
+      queries: ["q"],
+    };
+    const [research] = validateMoves(
+      parseMoves({ moves: [{ ...move, move: "research" }] }),
+      CTX,
+    ).moves;
+    expect(research).toMatchObject({
+      depth: "full",
+      focus: "alternatives",
+      reference: "Acme Court",
+      models: [],
+      criteria: ["a", "b", "c"],
+      queries: ["q"],
+    });
+    const evaluate = validateMoves(parseMoves({ moves: [{ ...move, move: "evaluate" }] }), CTX);
+    expect(evaluate.moves).toEqual([{ move: "evaluate", reason: "t" }]);
+    expect(wantsEvaluation(evaluate.moves)).toBe(true);
+  });
+
+  it.each([
+    ["similar", "research"],
+    ["compare", "research"],
+    ["evidence", "research"],
+    ["advice", "evaluate"],
+    ["find", undefined],
+    ["learn", undefined],
+    ["chat", undefined],
+  ])("amaç %s → %s", (kind, move) => {
+    const goal = { kind, reason: "t", depth: null, question: "", reference: "Acme Court" };
+    const [first] = parseMoves({ goal, moves: [] });
+    expect(first?.move).toBe(move);
+    if (move === "research") expect(first?.depth).toBe("full");
   });
 
   it("ürün gerçeği verilmeden answer_shown düşer", () => {

@@ -2,6 +2,9 @@
 
 export type ResearchDepth = "light" | "full";
 
+/** `alternatives`: örnek ürünün benzerleri; `compare`: adı belli modeller; `evidence`: inceleme/deneyim. */
+export type ResearchFocus = "alternatives" | "compare" | "evidence";
+
 export interface ResearchBrief {
   /** Kullanıcının sorusu (kişisel veri süzgecinden geçmiş). */
   question: string;
@@ -11,10 +14,14 @@ export interface ResearchBrief {
   floor?: ResearchDepth;
   /** Aynı sohbetteki bir önceki araştırmanın sorusu ve kanıtı (takip soruları). */
   prior?: Evidence & { question: string };
-  /** Turda verilen karar ve plan (karar 0275); yoksa motor kendisi planlar. */
+  /** Turda verilen karar ve plan (karar 0275, 0348); yoksa motor kendisi planlar. */
   directive?: Directive;
   /** Karar 0344: yazar, cevabın yanında satılan ürün gösterilip gösterilmeyeceğini de değerlendirir. */
   assessProducts?: boolean;
+  /** Karar 0348: araştırmanın odağı; yoksa kanıt araştırması. */
+  focus?: ResearchFocus;
+  /** `alternatives`: benzerleri aranan ürün. */
+  reference?: string;
 }
 
 /** Kullanıcının sohbet boyunca belirttiği koşullar. Bütçe TL. */
@@ -76,6 +83,8 @@ export interface ResearchPlan {
   /** "… araştırıyorum" cümlesinin nesnesi; ad ve hitap içermez. */
   intro: string;
   aliases: Record<string, string[]>;
+  /** Karar 0348: ürün adı → katalogdaki karşılıkları (kimlik); fiyat gösterimde okunur. */
+  products?: Record<string, number[]>;
 }
 
 export type SourceTier = "manufacturer" | "review" | "community" | "retailer" | "other";
@@ -135,14 +144,22 @@ export interface ResearchReport {
    * ürün aranmaz. Yoksa (eski koşular, bayrak kapalı) eskisi gibi aranır.
    */
   showProducts?: boolean;
+  /** Karar 0348: araştırma tamamlanamadan bitti; yayımlanan bölümler geçerlidir. */
+  partial?: boolean;
 }
 
 export type ResearchEvent =
-  | { type: "plan"; criteria: string[]; entities: string[]; intro: string }
+  | {
+      type: "plan";
+      criteria: string[];
+      entities: string[];
+      intro: string;
+      products?: Record<string, number[]>;
+    }
+  /** Karar 0348: denetimden geçmiş cevap bölümü; sırayla eklenir, değişmez. */
+  | { type: "text"; text: string }
   | { type: "query"; query: string }
   | { type: "source_read"; domain: string; title: string; tier: SourceTier }
   | { type: "source_skipped"; domain: string; reason: string }
   | { type: "claims"; entity: string; count: number }
-  | { type: "compare" }
-  | { type: "verify"; kept: number; dropped: number }
   | { type: "done" };

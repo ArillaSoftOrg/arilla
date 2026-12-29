@@ -26,6 +26,10 @@ kalıba bakılarak alışveriş aramasına gidiyordu. Model yanıt veremezse ham
 7. **Araştırma sonrası ürün kararı bağımsızdır:** araştırma yazarı aynı çağrıda `showProducts` döndürür; `false` ise
    katalogda ürün aranmaz ve kart çizilmez. Alan yoksa eski davranış sürer.
 
+8. **Konu araştırması:** ürün modeli içermeyen teknoloji/olgu soruları da araştırılır. Planlayıcı aynı çağrıda `topic`
+   ve diğer adlarını verir; konu, ürün modeli gibi alıntı doğrulamasından geçer. Önceden bu sorular `no_queries` ile
+   hiç aranmadan bitiyordu ve altındaki ürün listesi bunu gizliyordu.
+
 ## Reddedilenler
 
 - Yasak/izinli kelime listesi ve kategori istisnaları: her yeni konu için yeni kural ister, bağlamı anlamaz.

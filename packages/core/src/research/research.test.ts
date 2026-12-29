@@ -2,13 +2,14 @@ import { describe, expect, it } from "vitest";
 import type { LlmClient, LlmJsonRequest } from "../llm/client.ts";
 import { memoryLedger } from "./budget.ts";
 import { mentionsModel, numbersIn, sameIdentity, validateClaims } from "./claims.ts";
+import { directiveFromMove } from "./director.ts";
 import { isResearchable, runResearch, safeQueries } from "./engine.ts";
 import { groundEntities } from "./entities.ts";
 import { createPageReader, decodeBody, htmlToText } from "./page.ts";
 import { fixedUrlProvider, perplexityProvider } from "./providers.ts";
 import { validateSentence } from "./report.ts";
 import { selectSources, tierOf } from "./sources.ts";
-import type { ResearchEvent, Source } from "./types.ts";
+import type { Directive, ResearchEvent, Source } from "./types.ts";
 
 const source: Source = {
   id: "s1",
@@ -373,21 +374,15 @@ describe("tam koşu (sahte model ve arama)", () => {
       return { results: [{ index: 0, supported: true }] };
     }
     return {
-      verdict: [
+      sentences: [
         { text: "S25 bataryası biraz daha büyük.", claimIds: ["c1", "c2"], inference: false },
+        { text: "9999 mAh.", claimIds: ["c1"], inference: false },
       ],
-      sections: [
-        {
-          title: "Batarya",
-          sentences: [{ text: "9999 mAh.", claimIds: ["c1"], inference: false }],
-        },
-      ],
-      unknowns: ["kamera"],
     };
   });
 
   it("olaylar gerçek adımları izler; uydurma sayı rapora girmez; maliyet yazılır", async () => {
-    const events: ResearchEvent["type"][] = [];
+    const events: ResearchEvent[] = [];
     const ledger = memoryLedger();
     const result = await runResearch(
       { question: "Samsung S24 mü S25 mi?", depth: "light" },
@@ -400,7 +395,7 @@ describe("tam koşu (sahte model ve arama)", () => {
           text: url.includes("a.com") ? text(MODELS[0]!, "4000") : text(MODELS[1]!, "4100"),
         }),
         ledger,
-        onEvent: (e) => events.push(e.type),
+        onEvent: (e) => events.push(e),
       },
     );
     if (result.status !== "ok") throw new Error(JSON.stringify(result));
@@ -411,17 +406,13 @@ describe("tam koşu (sahte model ve arama)", () => {
       "4000 mAh",
       "4100 mAh",
     ]);
-    expect(events).toEqual(
-      expect.arrayContaining([
-        "plan",
-        "query",
-        "source_read",
-        "claims",
-        "compare",
-        "verify",
-        "done",
-      ]),
+    expect(events.map((e) => e.type)).toEqual(
+      expect.arrayContaining(["plan", "query", "source_read", "text", "claims", "done"]),
     );
+    // Kayıtlı rapor, akan metnin birebir kendisidir.
+    expect(events.flatMap((e) => (e.type === "text" ? [e.text] : []))).toEqual([
+      "S25 bataryası biraz daha büyük.",
+    ]);
     expect(result.stats.usdMicros).toBeGreaterThan(0);
     expect(ledger.spentToday()).toBe(result.stats.usdMicros);
   });
@@ -465,12 +456,19 @@ describe("tam koşu (sahte model ve arama)", () => {
         ? { models: ["Tefal X-Force 9", "Shark Stratos", "Dyson V15", "Shark Hayali 3000"] }
         : { claims: [] },
     );
+    const plans: string[][] = [];
     const result = await runResearch(
       { question: "Tefal mi Shark mı almalıyım dikey süpürge", depth: "auto" },
-      { ...deps(writer), reader, search: { ...fixedUrlProvider([]), search: async () => hits } },
+      {
+        ...deps(writer),
+        reader,
+        search: { ...fixedUrlProvider([]), search: async () => hits },
+        onEvent: (e) => e.type === "plan" && plans.push([...e.entities]),
+      },
     );
-    if (result.status !== "ok") throw new Error(JSON.stringify(result));
-    expect(result.plan.entities).toEqual(["Tefal X-Force 9", "Shark Stratos"]);
+    expect(plans.at(-1)).toEqual(["Tefal X-Force 9", "Shark Stratos"]);
+    // Doğrulanmış tek cümle yoksa araştırma tamamlanmış sayılmaz.
+    expect(result).toMatchObject({ status: "failed", reason: "no_answer" });
   });
 
   it("istenen markadan aday çıkmazsa o marka için ayrıca arar", async () => {
@@ -481,6 +479,7 @@ describe("tam koşu (sahte model ve arama)", () => {
       date: null,
     });
     const searched: string[] = [];
+    const plans: string[][] = [];
     const writer = fake(() => ({
       depth: "full",
       discover: true,
@@ -504,14 +503,17 @@ describe("tam koşu (sahte model ve arama)", () => {
           : [hit("https://a.com/x", "Philips L'or 9012")];
       },
     };
-    const result = await runResearch(
+    await runResearch(
       { question: "Philips mi Arçelik mi kahve makinesi", depth: "auto" },
-      { ...deps(writer), reader, search },
+      {
+        ...deps(writer),
+        reader,
+        search,
+        onEvent: (e) => e.type === "plan" && plans.push([...e.entities]),
+      },
     );
-    if (result.status !== "ok") throw new Error(JSON.stringify(result));
     expect(searched).toContain("Arçelik kahve makinesi modelleri");
-    expect(result.plan.entities).toEqual(["Philips L'or 9012", "Arçelik Telve 3300"]);
-    expect(result.report.gaps?.join(" ")).toContain("Arçelik");
+    expect(plans.at(-1)).toEqual(["Philips L'or 9012", "Arçelik Telve 3300"]);
   });
 
   it("takip sorusu önceki kanıttan cevaplanır, arama yapmaz", async () => {
@@ -532,9 +534,7 @@ describe("tam koşu (sahte model ve arama)", () => {
         return { results: [{ index: 0, supported: true }] };
       }
       return {
-        verdict: [{ text: "Pili 4000 mAh.", claimIds: ["c1"], inference: false }],
-        sections: [],
-        unknowns: [],
+        sentences: [{ text: "Pili 4000 mAh.", claimIds: ["c1"], inference: false }],
       };
     });
     const result = await runResearch(
@@ -633,5 +633,119 @@ describe("tam koşu (sahte model ve arama)", () => {
       },
     );
     expect(result).toEqual({ status: "skipped", reason: "budget" });
+  });
+
+  describe("benzerini arama (karar 0348)", () => {
+    const ask = "Acme Court benzeri ayakkabılar hangileri?";
+    const names = ["Bolt Retro", "Cord Street"];
+    const brief = {
+      question: ask,
+      depth: "full" as const,
+      focus: "alternatives" as const,
+      reference: "Acme Court",
+      directive: directiveFromMove({
+        question: ask,
+        depth: "full",
+        focus: "alternatives",
+        reference: "Acme Court",
+        models: [],
+        criteria: ["malzeme"],
+        queries: ["Acme Court benzeri ayakkabı"],
+        constraints: {
+          category: "ayakkabı",
+          brands: ["Acme"],
+          budgetMin: null,
+          budgetMax: null,
+          requirements: [],
+        },
+      }) as Directive,
+    };
+    const page = (name: string) => `${name} inceleme. ${name} üst yüzeyi deri malzeme. `.repeat(6);
+    const hits = ["Acme Court", ...names].map((name) => ({
+      url: `https://${name.split(" ")[0]?.toLowerCase()}.com/x`,
+      title: name,
+      snippet: page(name),
+      date: null,
+    }));
+    const reader = fake((request) => {
+      if (request.systemInstruction.includes("ürün modellerini seç")) {
+        return { models: ["Acme Court Low", ...names] };
+      }
+      const name = hits.find((h) => request.input.includes(`Başlık: ${h.title}`))?.title ?? "";
+      return {
+        claims: [
+          {
+            entity: name,
+            attribute: "malzeme",
+            value: "deri",
+            quote: `${name} üst yüzeyi deri malzeme`,
+            kind: "spec",
+          },
+        ],
+      };
+    });
+    const writer = fake((request) => {
+      if (request.systemInstruction.includes("Katı bir doğrulayıcısın")) {
+        return { results: [0, 1, 2].map((index) => ({ index, supported: true })) };
+      }
+      const known = [...request.input.matchAll(/^(c\d+) \| ([^|]+) \|/gm)];
+      return {
+        sentences: known.map((m) => ({
+          text: `${m[2]?.trim()} deri malzeme kullanıyor.`,
+          claimIds: [m[1]],
+          inference: false,
+        })),
+      };
+    });
+    const run = async (over: Record<string, unknown> = {}) => {
+      const events: ResearchEvent[] = [];
+      const result = await runResearch(brief, {
+        ...deps(writer),
+        reader,
+        search: { ...fixedUrlProvider([]), search: async () => hits },
+        onEvent: (e) => events.push(e),
+        ...over,
+      });
+      return { events, result };
+    };
+
+    it("örnek ürün aday değildir ama tanıtılır; ayrı plan çağrısı yapılmaz", async () => {
+      const { events, result } = await run();
+      if (result.status !== "ok") throw new Error(JSON.stringify(result));
+      expect(result.plan.entities).toEqual(names);
+      const texts = events.flatMap((e) => (e.type === "text" ? [e.text] : []));
+      expect(texts[0]).toBe("Acme Court deri malzeme kullanıyor.");
+      expect(texts).toEqual(
+        [result.report.verdict, ...result.report.sections.map((x) => x.sentences)].map((part) =>
+          part.map((x) => x.text).join(" "),
+        ),
+      );
+    });
+
+    it("katalogda karşılığı olan aday öne geçer, kimlikleri saklanır", async () => {
+      const { result } = await run({
+        matchCatalog: async (model: string) => (model === "Cord Street" ? [7] : []),
+      });
+      if (result.status !== "ok") throw new Error(JSON.stringify(result));
+      expect(result.plan.entities).toEqual(["Cord Street", "Bolt Retro"]);
+      expect(result.plan.products).toMatchObject({ "Cord Street": [7], "Bolt Retro": [] });
+    });
+
+    it("sonradan kesilse de yayımlanan bölüm geçerlidir ve eksik olduğu bilinir", async () => {
+      const { events, result } = await run({
+        reader: {
+          ...reader,
+          generateJson: async (request: LlmJsonRequest) => {
+            if (request.systemInstruction.includes("ürün modellerini seç")) {
+              throw new Error("timeout");
+            }
+            return reader.generateJson(request);
+          },
+        },
+      });
+      if (result.status !== "ok") throw new Error(JSON.stringify(result));
+      expect(events.filter((e) => e.type === "text")).toHaveLength(1);
+      expect(result.report.partial).toBe(true);
+    });
   });
 });

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { AfterReveal, ChatMarkdown } from "./chat-markdown.tsx";
 import { ChatPendingRow } from "./chat-shell-parts.tsx";
 import { RESEARCH_COPY } from "./research-copy.ts";
 import { ResearchSteps } from "./research-steps.tsx";
@@ -13,15 +14,27 @@ interface ResearchEventView {
   payload: Record<string, unknown>;
 }
 
-const POLL_MS = 1200;
+/** Doğrulanan bölüm hazır olur olmaz görünsün; bölümler sunucuda saklıdır, yoklama yalnız okur. */
+const POLL_MS = 500;
 const RETRY_MS = 4000;
 /** Bu kadar ardışık hata: kullanıcıya bağlantı sorunu söylenir, yoklama sürer. */
 const OFFLINE_AFTER = 3;
-/** Motorun kesin sınırı 45 sn; kuyruk ömrü 10 dakikadır. */
+/** Motorun kesin sınırı 70 sn; kuyruk ömrü 10 dakikadır. */
 const GIVE_UP_MS = 10 * 60_000;
 
-/** Süren araştırmanın canlı adımları; bitince sayfa tazelenir ve rapor sunucuda çizilir. */
-export function ResearchLive({ conversationId, seq }: { conversationId: string; seq: number }) {
+/**
+ * Süren araştırma (karar 0348): ilk bölüme kadar gerçek adımlar, sonra AYNI yanıt gövdesinde akan
+ * doğrulanmış bölümler. Bitince sayfa tazelenir; metin aynı kaldığı için gösterim kaldığı yerden sürer.
+ */
+export function ResearchLive({
+  conversationId,
+  seq,
+  initialTexts = [],
+}: {
+  conversationId: string;
+  seq: number;
+  initialTexts?: readonly string[];
+}) {
   const router = useRouter();
   const [events, setEvents] = useState<ResearchEventView[]>([]);
   const [failures, setFailures] = useState(0);
@@ -87,16 +100,31 @@ export function ResearchLive({ conversationId, seq }: { conversationId: string; 
         ]
       : [],
   );
-  const stage = events.some((e) => e.kind === "verify")
-    ? RESEARCH_COPY.checking
-    : events.some((e) => e.kind === "compare")
-      ? RESEARCH_COPY.comparing
-      : RESEARCH_COPY.working;
+  const streamed = events.flatMap((e) => (e.kind === "text" ? [value(e.payload.text)] : []));
+  const texts = streamed.length > initialTexts.length ? streamed : initialTexts;
   return (
     <div className={styles.research}>
-      {criteria ? <p className={styles.resultsNote}>{RESEARCH_COPY.criteria(criteria)}</p> : null}
-      <ResearchSteps queries={queries} sources={sources} />
-      <ChatPendingRow label={plan ? stage : RESEARCH_COPY.starting} />
+      {texts.length > 0 ? (
+        <>
+          <div className={styles.copySource} data-copy-source="">
+            {texts.map((text) => (
+              <ChatMarkdown key={text} text={text} />
+            ))}
+          </div>
+          {/* Okuma hazır metni yakaladı, araştırma sürüyor. */}
+          <AfterReveal step={texts.length}>
+            <ChatPendingRow label={RESEARCH_COPY.working} />
+          </AfterReveal>
+        </>
+      ) : (
+        <>
+          {criteria ? (
+            <p className={styles.resultsNote}>{RESEARCH_COPY.criteria(criteria)}</p>
+          ) : null}
+          <ResearchSteps queries={queries} sources={sources} />
+          <ChatPendingRow label={plan ? RESEARCH_COPY.working : RESEARCH_COPY.starting} />
+        </>
+      )}
       {failures >= OFFLINE_AFTER ? (
         <p className={styles.resultsNote} role="status">
           {RESEARCH_COPY.offline}

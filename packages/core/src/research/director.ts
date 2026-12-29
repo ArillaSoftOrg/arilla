@@ -12,6 +12,7 @@ import type {
   Evidence,
   ResearchConstraints,
   ResearchContext,
+  ResearchFocus,
   ResearchPlan,
 } from "./types.ts";
 
@@ -96,6 +97,25 @@ export const DIRECTOR_SCHEMA = object({
   intro: str,
   reuse: bool,
   reason: str,
+});
+
+/**
+ * Karar 0344: soru bir ürünle değil bir teknoloji, özellik ya da olguyla ilgiliyse araştırmanın konusu odur. Konu,
+ * ürün modeli gibi alıntı doğrulamasından geçer; uydurma ürün adayı aranmaz.
+ */
+export const TOPIC_SYSTEM = `
+
+- topic: soru ürün seçmek ya da belirli modelleri değerlendirmek değil de bir teknolojiyi, özelliği, malzemeyi ya da
+  olguyu öğrenmekse konunun kaynaklarda geçen en kısa ayırt edici adı (1-3 sözcük; sorudaki yazımla). Bu durumda
+  discover false, entities boş; queries konunun kendisini bağımsız test, uzman ve kullanıcı deneyimi kaynaklarında
+  arasın. Diğer durumlarda boş.
+- topicNames: topic doluysa aynı konunun kaynaklarda kullanılan diğer adları (İngilizcesi ve yaygın kısaltması dahil,
+  en fazla 4); farklı ya da yalnız ilişkili bir konuyu yazma. Yoksa boş liste.`;
+
+const TOPIC_SCHEMA = object({
+  ...DIRECTOR_SCHEMA.properties,
+  topic: str,
+  topicNames: list(str),
 });
 
 const strings = (value: unknown, max: number): string[] =>
@@ -210,37 +230,45 @@ export async function directResearch(
     question: string;
     context?: ResearchContext;
     prior?: Evidence & { question: string };
+    /** Karar 0344: ürün modeli olmayan (teknoloji/olgu) sorular da araştırılabilir. */
+    topics?: boolean;
   },
   ask: (request: LlmJsonRequest) => Promise<Record<string, unknown>>,
 ): Promise<Directive> {
   const { question, context, prior } = input;
   const raw = await ask({
-    systemInstruction: DIRECTOR_SYSTEM,
+    systemInstruction: input.topics ? DIRECTOR_SYSTEM + TOPIC_SYSTEM : DIRECTOR_SYSTEM,
     input: directorInput(question, context, prior),
-    schema: DIRECTOR_SCHEMA,
+    schema: input.topics ? TOPIC_SCHEMA : DIRECTOR_SCHEMA,
     maxOutputTokens: 2000,
   });
   const reuse = raw.reuse === true && (prior?.claims.length ?? 0) > 0;
-  const discover = !reuse && raw.discover === true;
+  const topic = input.topics && !reuse ? text(raw.topic, 60) : "";
+  const discover = !reuse && topic === "" && raw.discover === true;
   // Ürün adları sohbette ya da önceki araştırmada geçenlere bağlanır.
   const said = [
     question,
     ...(context?.messages.map((m) => m.text) ?? []),
     ...(prior?.entities ?? []),
   ].join(" ");
-  const entities = reuse
+  const models = reuse
     ? (prior?.entities ?? [])
     : discover
       ? []
       : groundEntities(strings(raw.entities, 4), said);
+  // Adı geçen model varsa o esastır; konu yalnız model yokken araştırmanın öznesidir.
+  const onTopic = topic !== "" && models.length === 0;
+  const entities = onTopic ? [topic] : models;
   const proposed = (Array.isArray(raw.aliases) ? raw.aliases : []) as Record<string, unknown>[];
   const aliases = Object.fromEntries(
     entities.map((entity) => [
       entity,
-      proposed
-        .flatMap((a) => strings(a?.names, 4))
-        .filter((name) => sameIdentity(entity, name))
-        .slice(0, 4),
+      onTopic
+        ? strings(raw.topicNames, 4)
+        : proposed
+            .flatMap((a) => strings(a?.names, 4))
+            .filter((name) => sameIdentity(entity, name))
+            .slice(0, 4),
     ]),
   );
   const standalone = text(raw.question, 400) || question;
@@ -280,5 +308,51 @@ export async function directResearch(
       newTopic,
     ),
     plan,
+  };
+}
+
+/**
+ * Karar 0348: sohbetin karar çağrısı araştırma planını da taşıyorsa ayrı plan çağrısı yapılmaz.
+ * `null`: plan eksik; motor bugünkü yönlendiriciyle planlar.
+ */
+export function directiveFromMove(input: {
+  question: string;
+  depth: "light" | "full";
+  focus: ResearchFocus;
+  reference: string;
+  models: readonly string[];
+  criteria: readonly string[];
+  queries: readonly string[];
+  constraints: ResearchConstraints;
+}): Directive | null {
+  const queries = safeQueries(input.queries);
+  if (queries.length === 0 || input.criteria.length === 0) return null;
+  const similar = input.focus === "alternatives";
+  if (similar && !input.reference) return null;
+  const entities = similar ? [] : input.models.slice(0, 4);
+  if (input.focus === "compare" && entities.length < 2) return null;
+  // Örnek ürünün markası, benzerlerinde aranan bir koşul değildir.
+  const reference = input.reference.toLocaleLowerCase("tr-TR");
+  const brands = similar
+    ? input.constraints.brands.filter((b) => !reference.includes(b.toLocaleLowerCase("tr-TR")))
+    : input.constraints.brands;
+  return {
+    action: "research",
+    clarify: "",
+    options: [],
+    depth: input.depth,
+    question: input.question,
+    reply: "",
+    reuse: false,
+    discover: entities.length === 0,
+    constraints: { ...input.constraints, brands },
+    plan: {
+      goal: "",
+      criteria: [...input.criteria],
+      entities,
+      queries,
+      intro: "",
+      aliases: Object.fromEntries(entities.map((e) => [e, []])),
+    },
   };
 }

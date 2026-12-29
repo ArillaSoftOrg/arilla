@@ -14,11 +14,13 @@ export const RESEARCH_COPY = {
   steps: (queries: number, sources: number) =>
     `Araştırma adımları · ${queries} arama, ${sources} kaynak`,
   working: "Araştırıyorum",
-  comparing: "Bilgileri karşılaştırıp cevabı yazıyorum",
-  checking: "Cevabı kaynaklarla denetliyorum",
   criteria: (list: string) => `Bakacaklarım: ${list}`,
   sources: "Kaynaklar",
   purchase: "Satın alma seçenekleri",
+  /** Karar 0348: araştırma tamamlanamadı; araştırma yapılmış gibi davranılmaz. */
+  catalogInstead: "İnternet araştırmasını tamamlayamadım; katalogdaki seçenekleri gösteriyorum.",
+  unlisted: "Bu modelleri katalogda bulamadım; aramana yakın seçenekler:",
+  rest: "Araştırmanın kalanını tamamlayamadım.",
   /** `names` boşsa söz edilen modellerin tamamıdır. */
   noOffer: (names: string | null, count: number) =>
     `${names ? `${names} için` : count > 1 ? "Bu modeller için" : "Bu model için"} şu anda doğrulanmış bir satış bağlantısı bulunmuyor.`,

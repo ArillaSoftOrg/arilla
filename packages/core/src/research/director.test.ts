@@ -24,6 +24,30 @@ describe("yönlendirici kararı", () => {
     expect(closed.options).toEqual(["Dikey", "Robot"]);
   });
 
+  it("model adı olmayan bilgi sorusunda konu araştırılır; yalnız `topics` açıkken (karar 0344)", async () => {
+    const raw = {
+      depth: "full",
+      discover: true,
+      entities: [],
+      queries: ["OLED burn-in test"],
+      topic: "ekran yanması",
+      topicNames: ["burn-in"],
+    };
+    const question = "OLED televizyonlarda ekran yanması yaygın mı?";
+    const on = await directResearch({ question, topics: true }, answer(raw));
+    expect(on.discover).toBe(false);
+    expect(on.plan.entities).toEqual(["ekran yanması"]);
+    expect(on.plan.aliases).toEqual({ "ekran yanması": ["burn-in"] });
+    const off = await directResearch({ question }, answer(raw));
+    expect([off.discover, off.plan.entities]).toEqual([true, []]);
+    // Adı geçen model her zaman esastır.
+    const model = await directResearch(
+      { question: "Sony WH-1000XM5 ekran", topics: true },
+      answer({ ...raw, discover: false, entities: ["Sony WH-1000XM5"] }),
+    );
+    expect(model.plan.entities).toEqual(["Sony WH-1000XM5"]);
+  });
+
   it("iki sorudan sonra ya da soru atlanınca bir daha sormaz", async () => {
     for (const over of [{ asked: 2 }, { skipped: true }]) {
       const result = await directResearch(

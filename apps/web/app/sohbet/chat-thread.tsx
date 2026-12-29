@@ -5,7 +5,7 @@ import {
   type ResearchRunView,
   type SearchResultItem,
 } from "@arilla/core";
-import { ProductCardSkeleton, VisuallyHidden } from "@arilla/ui";
+import { VisuallyHidden } from "@arilla/ui";
 import { type ReactNode, Suspense } from "react";
 import { ChatAnswerCards } from "./chat-answer-cards.tsx";
 import { CHAT_COPY } from "./chat-copy.ts";
@@ -23,9 +23,9 @@ import { ChatResearch } from "./chat-research.tsx";
 import { ChatResults } from "./chat-results.tsx";
 import { ChatPendingRow, ChatUserRow } from "./chat-shell-parts.tsx";
 import { SoftHiddenMark, SoftSupersededGate } from "./chat-soft-gate.tsx";
-import { type ChatSortKey, parseSortKey } from "./chat-sort.ts";
-import { ResultTabs } from "./chat-tabs.tsx";
+import { parseSortKey } from "./chat-sort.ts";
 import { GuestReplayResults } from "./guest-results.tsx";
+import { RESEARCH_COPY } from "./research-copy.ts";
 import styles from "./sohbet.module.css";
 
 /** Cevaplanmış yumuşak soru mesajının sonuçları: bu oturumda hiç gösterilmediyse çizilmez. */
@@ -48,15 +48,12 @@ function SoftGate({
   );
 }
 
+/** Karar 0348: metin akar; ürün iskeleti ve sekme metinden önce gösterilmez. */
 function ResultsFallback({
-  conversationId,
-  sort,
   uxV2 = false,
   intro,
   guidance = [],
 }: {
-  conversationId: string;
-  sort: ChatSortKey;
   uxV2?: boolean;
   /** Giriş metni aramayı beklemez (karar 0306). */
   intro: ReactNode;
@@ -72,13 +69,6 @@ function ResultsFallback({
       {intro}
       <GuidanceText texts={guidance} />
       <ChatPendingRow label={CHAT_COPY.resultsLoading} />
-      <ResultTabs conversationId={conversationId} active={sort} countLabel={null} uxV2={uxV2} />
-      <div className={styles.resultGrid} aria-hidden="true">
-        {Array.from({ length: 6 }, (_, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: sabit sayıda, sırasız iskelet kartı.
-          <ProductCardSkeleton key={i} />
-        ))}
-      </div>
     </div>
   );
 }
@@ -174,7 +164,10 @@ export function ChatThread({
         const run = research.find((r) => r.assistantSeq === message.seq);
         // Karar 0273/0275: araştırma mesajında eski arama/karşılaştırma bloğu çizilmez; sürerken
         // geçici ürün, başarısızlıkta alakasız genel sonuç gösterilmez.
-        const answering = run !== undefined && run.status !== "skipped";
+        // Karar 0348: hiç metin yayımlanamadan başarısız olan koşuda katalog araması, araştırmanın
+        // tamamlanamadığı söylenerek gösterilir.
+        const catalogInstead = run?.status === "failed" && run.texts.length === 0;
+        const answering = run !== undefined && run.status !== "skipped" && !catalogInstead;
         // Karar 0300: bekleyen netleştirme sorusu mobilde panelde gösterilir (kopyası gizlenebilir).
         const pendingQuestion = message.kind === "clarify" && message.seq === lastSeq && !run;
         // Karar 0308 (yumuşak soru): soru bekliyorsa yalnız giriş metni + panel; sonuçlar çizilmez
@@ -192,6 +185,47 @@ export function ChatThread({
             <ChatMarkdown text={message.content} />
           </div>
         );
+        /** Bu aramanın sonuç bloğu; `lead`: araştırmanın yerine ya da yanında çizilirken açıklaması. */
+        const results = (intro: ReactNode, lead: boolean) => {
+          if (!intent) return null;
+          const known = lead ? [] : guidance;
+          return (
+            <SoftGate state={softState} conversationId={conversationId} seq={message.seq}>
+              {/* `key` yok: sekme değişirken eski blok ekranda kalır, değerlendirme kaybolmaz. */}
+              <Suspense fallback={<ResultsFallback uxV2={uxV2} intro={intro} guidance={known} />}>
+                <ChatResults
+                  intent={intent}
+                  imageTurn={isImageTurn(messages.filter((m) => m.seq < message.seq))}
+                  suggestions={message.kind === "search" ? message.suggestions : undefined}
+                  headingId={resultsId}
+                  conversationId={conversationId}
+                  messageSeq={message.seq}
+                  sort={sort}
+                  archived={!latest}
+                  compact={lastUserSeq > message.seq}
+                  helpful={message.kind === "search" ? message.helpful : null}
+                  explanationHelpful={
+                    message.kind === "search" ? (message.explanationHelpful ?? null) : null
+                  }
+                  uxV2={uxV2}
+                  answerEnabled={answerEnabled && latest}
+                  followUpTarget={
+                    actionTarget && actionTarget.stateVersion === message.seq - 1
+                      ? actionTarget
+                      : null
+                  }
+                  timelineEnabled={timelineEnabled && latest && !lead}
+                  userQuery={questionBefore(messages, message.seq)}
+                  earlierQueries={questionsEarlier(messages, message.seq)}
+                  intro={intro}
+                  guidance={known}
+                  evaluate={lead ? false : message.kind === "search" ? message.evaluate : undefined}
+                />
+              </Suspense>
+            </SoftGate>
+          );
+        };
+        const note = (text: string) => <ChatMarkdown text={text} />;
         return (
           <li
             key={message.id}
@@ -233,6 +267,7 @@ export function ChatThread({
                   run={run}
                   conversationId={conversationId}
                   standalone={message.kind === "notice"}
+                  instead={results(note(RESEARCH_COPY.unlisted), true)}
                 />
               ) : null}
               {message.kind === "notice" && message.guestSearch ? (
@@ -243,50 +278,11 @@ export function ChatThread({
               {completed && !pendingQuestion && !softPending && !searchBlock ? (
                 <ChatCopyButton />
               ) : null}
-              {searchBlock && intent ? (
-                <SoftGate state={softState} conversationId={conversationId} seq={message.seq}>
-                  {/* `key` yok: sekme değişirken eski blok ekranda kalır, değerlendirme kaybolmaz. */}
-                  <Suspense
-                    fallback={
-                      <ResultsFallback
-                        conversationId={conversationId}
-                        sort={sort}
-                        uxV2={uxV2}
-                        intro={content}
-                        guidance={guidance}
-                      />
-                    }
-                  >
-                    <ChatResults
-                      intent={intent}
-                      imageTurn={isImageTurn(messages.filter((m) => m.seq < message.seq))}
-                      suggestions={message.kind === "search" ? message.suggestions : undefined}
-                      headingId={resultsId}
-                      conversationId={conversationId}
-                      messageSeq={message.seq}
-                      sort={sort}
-                      archived={!latest}
-                      compact={lastUserSeq > message.seq}
-                      helpful={message.kind === "search" ? message.helpful : null}
-                      explanationHelpful={
-                        message.kind === "search" ? (message.explanationHelpful ?? null) : null
-                      }
-                      uxV2={uxV2}
-                      answerEnabled={answerEnabled && latest}
-                      followUpTarget={
-                        actionTarget && actionTarget.stateVersion === message.seq - 1
-                          ? actionTarget
-                          : null
-                      }
-                      timelineEnabled={timelineEnabled && latest}
-                      userQuery={questionBefore(messages, message.seq)}
-                      earlierQueries={questionsEarlier(messages, message.seq)}
-                      intro={content}
-                      guidance={guidance}
-                    />
-                  </Suspense>
-                </SoftGate>
-              ) : null}
+              {searchBlock
+                ? catalogInstead
+                  ? results(note(RESEARCH_COPY.catalogInstead), true)
+                  : results(content, false)
+                : null}
               {message.kind === "notice" && message.live ? (
                 <Suspense fallback={null}>
                   <ChatLiveFollow live={message.live} conversationId={conversationId} />

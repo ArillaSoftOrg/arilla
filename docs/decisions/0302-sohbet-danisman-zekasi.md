@@ -1,5 +1,7 @@
 # 0302 — Sohbet danışman zekâsı: kanıtlı sonuç değerlendirmesi (9. görev)
 
+> Karar 0348 ile değişti: danışman ürünlerden sonra değil, cevabın parçası olarak önce gösterilir; süre sınırı 8 sn.
+
 **Tarih:** 13 Aralık 2026 · **Durum:** kabul edildi (kod); canlı açılış `CHAT_ADVISOR=on` VE `CHAT_ADVISOR_USERS` listesiyle, varsayılan KAPALI (eski `CHAT_ANALYSIS` bayrağı etkisizdir).
 **İlişkili:** 0203/0211 (sonuç cevabı), 0234 (analiz; bu karar onun yerine geçer), 0201 (modelsiz değerlendirme),
 0293/0297/0301 (Product Intelligence: özellik, kimlik, açıklama).

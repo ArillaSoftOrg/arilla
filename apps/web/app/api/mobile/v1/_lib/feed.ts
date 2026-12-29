@@ -28,6 +28,7 @@ import {
   loadConversation,
   loadIntentFacetProfile,
   loadLiveChatCards,
+  loadResearchProducts,
   loadResearchRuns,
   loadTurnSearch,
   type MobileBlock,
@@ -60,6 +61,7 @@ import {
 } from "../../../../sohbet/chat-live-model.ts";
 import { sortModeFor } from "../../../../sohbet/chat-sort.ts";
 import { resolveGuestSearch, searchGuestItems } from "../../../../sohbet/guest-search.ts";
+import { RESEARCH_COPY } from "../../../../sohbet/research-copy.ts";
 import { mobileProducts } from "./products.ts";
 
 type AssistantView = Extract<ChatMessageView, { role: "assistant" }>;
@@ -394,13 +396,14 @@ function researchBlocks(run: ResearchRunView): MobileBlock[] {
       sentences(report.verdict),
       ...report.sections.map(
         (section) =>
-          `### ${section.title}\n\n${
+          `${section.title ? `### ${section.title}\n\n` : ""}${
             section.list
               ? section.sentences.map((s) => `- ${s.text}`).join("\n")
               : sentences(section.sentences)
           }`,
       ),
       ...(report.gaps ?? []),
+      report.partial ? RESEARCH_COPY.rest : null,
       report.sources.length > 0
         ? `### Kaynaklar\n\n${report.sources.map((s) => `- [${s.title || s.domain}](${s.url})`).join("\n")}`
         : null,
@@ -408,11 +411,28 @@ function researchBlocks(run: ResearchRunView): MobileBlock[] {
     return [text(markdown.filter(Boolean).join("\n\n"))];
   }
   if (run.clarify) return [text(run.clarify)];
+  // Karar 0348: yarıda kalan koşuda yayımlanan bölümler kalır ve eksik olduğu söylenir.
+  if (run.texts.length > 0 && run.status !== "queued" && run.status !== "running") {
+    const end = run.status === "cancelled" ? RESEARCH_COPY.stopped : RESEARCH_COPY.rest;
+    return [text([...run.texts, end].join("\n\n"))];
+  }
   if (run.failure) return [{ type: "failed", title: run.failure, description: "" }];
   if (run.status === "queued" || run.status === "running") {
     return [{ type: "pending", reason: "research" }];
   }
   return [];
+}
+
+/** Karar 0348: biten araştırmanın anlattığı modellerin kartları; fiyat her gösterimde güncel okunur. */
+async function researchProductBlocks(db: Db, run: ResearchRunView): Promise<MobileBlock[]> {
+  const ids = [...new Set(Object.values(run.products).flat())];
+  if (ids.length === 0) return [];
+  const items = await loadResearchProducts(db, ids, run.constraints?.budgetMax ?? null).catch(
+    () => [],
+  );
+  return items.length > 0
+    ? [{ type: "products", heading: null, products: mobileProducts(items) }]
+    : [];
 }
 
 export async function loadMobileConversation(
@@ -460,7 +480,9 @@ export async function loadMobileConversation(
     }
     const blocks: MobileBlock[] = [];
     const run = research.find((r) => r.assistantSeq === message.seq);
-    const answering = run !== undefined && run.status !== "skipped";
+    // Karar 0348: metinsiz başarısız koşuda katalog araması, nedeni söylenerek gösterilir.
+    const catalogInstead = run?.status === "failed" && run.texts.length === 0;
+    const answering = run !== undefined && run.status !== "skipped" && !catalogInstead;
     const softPending = softQuestionState(message, lastSeq) === "pending" && !run;
     const guidance = message.guidance ?? [];
     if (!answering || run.reply) blocks.push(text(message.content), ...guidance.map(text));
@@ -474,9 +496,20 @@ export async function loadMobileConversation(
     } else if (softPending && view.pendingQuestion) {
       blocks.push({ type: "question", question: mobileQuestion(view.pendingQuestion) });
     }
-    if (run) blocks.push(...researchBlocks(run));
+    const intent = message.kind === "search" ? message.intent : null;
+    let instead: string | null = catalogInstead ? RESEARCH_COPY.catalogInstead : null;
+    if (run && !(catalogInstead && intent)) {
+      blocks.push(...researchBlocks(run));
+      const finished = run.status !== "queued" && run.status !== "running";
+      if (finished && run.texts.length > 0 && run.report?.showProducts !== false) {
+        const products = await researchProductBlocks(db, run);
+        blocks.push(...products);
+        if (products.length === 0) instead = RESEARCH_COPY.unlisted;
+      }
+    }
+    if (instead && intent) blocks.push(text(instead));
     if (message.kind !== "clarify") {
-      if (message.kind === "search" && message.intent && !answering && !softPending) {
+      if (message.kind === "search" && message.intent && (!answering || instead) && !softPending) {
         const userSeqs = messages.filter((m) => m.role === "user" && m.seq < message.seq - 1);
         blocks.push(
           ...(await searchBlocks(db, {
