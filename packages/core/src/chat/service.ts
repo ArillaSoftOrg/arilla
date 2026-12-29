@@ -2132,7 +2132,7 @@ async function runPendingTurn(
     if (outcome.kind === "turn") {
       const kept = keepTopicOnAnswer(outcome.turn, request.input.kind, view.pendingQuestion);
       if (kept !== outcome.turn) outcome = { ...outcome, turn: kept };
-      // Karar 0341: atlama turunda yer tutucu sorgu ("genel urunler") aranmaz.
+      // Karar 0349: atlama turunda yer tutucu sorgu ("genel urunler") aranmaz.
       const written = [...view.messages]
         .reverse()
         .find((m) => m.role === "user" && m.kind === "text" && m.content !== IMAGE_ONLY_CONTENT);

@@ -434,7 +434,7 @@ describe("skip and image questions (decision 0335)", () => {
   });
 });
 
-describe("placeholder query after skip (decision 0341)", () => {
+describe("placeholder query after skip (decision 0349)", () => {
   const pending: ClarifyQuestion = {
     ...question("type", "Giyim", "Ev Eşyası", "Diğer"),
     options: [

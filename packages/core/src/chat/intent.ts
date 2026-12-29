@@ -422,7 +422,7 @@ function describesProduct(text: string | null | undefined): text is string {
 }
 
 /**
- * Karar 0341: "Atla" turunda model yer tutucu bir sorgu ("genel urunler") yazabilir ya da yeniden
+ * Karar 0349: "Atla" turunda model yer tutucu bir sorgu ("genel urunler") yazabilir ya da yeniden
  * soru sorabilir (yalniz gorselde yedek tur da sorar). Sunucu sirasiyla onceki sorguyu,
  * kullanicinin yazdigi konuyu, atlanan sorunun en agirlikli secenegini arar.
  */

@@ -1,4 +1,4 @@
-# 0341: "Atla" turunda yer tutucu sorgu aranmaz
+# 0349: "Atla" turunda yer tutucu sorgu aranmaz
 
 ## Karar
 
