@@ -145,10 +145,15 @@ export function ClarityClient({ projectId }: { projectId: string }) {
       script.async = true;
       script.src = `${CLARITY_SCRIPT_ORIGIN}/tag/${encodeURIComponent(projectId)}`;
       document.head.appendChild(script);
+    } else {
+      // İzin yeniden verildi: geri çekmede durdurulan kayıt sürdürülür.
+      w.clarity("start");
     }
     w.clarity?.("consentv2", { ad_Storage: "denied", analytics_Storage: "granted" });
     return () => {
       w.clarity?.("consentv2", { ad_Storage: "denied", analytics_Storage: "denied" });
+      // Onay sinyali tek başına kaydı durdurmaz (çerezsiz sürer): betik de durdurulur.
+      w.clarity?.("stop");
     };
   }, [projectId]);
   return null;
