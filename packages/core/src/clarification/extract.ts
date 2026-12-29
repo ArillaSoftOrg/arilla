@@ -9,11 +9,11 @@
  * Tetikleyici eslemesi token duzeyindedir ve Turkce harfleri ASCII'ye katlar:
  * kullanici "kosu ayakkabisi" da yazar "koşu ayakkabısı" da.
  */
+
+import { parseBudget } from "../search/budget.ts";
 import type { LexiconEntry } from "../search/lexicon.ts";
 import { foldTurkish } from "../search/normalize.ts";
 import { parseQueryText } from "../search/parse-query.ts";
-import { extractPricePatterns } from "../search/price-patterns.ts";
-import { extractConversationalBudget } from "./price-language.ts";
 import type {
   ClarificationRegistry,
   DomainDefinition,
@@ -175,13 +175,6 @@ const PRICE_PREFERENCE_TRIGGERS: readonly string[] = [
   "bütçe dostu",
 ];
 
-/**
- * Mevcut `extractPricePatterns`'in kapsamadigi konusma kaliplari:
- * "1000 liraya", "500 tl'ye", "750 liralık", "2000 tl üstü".
- */
-const PRICE_AROUND_RE =
-  /(\d[\d.]*)\s*(?:tl|lira|₺)\s*'?(?:ya|ye|yı|yi|lık|lik|luk|lük)?(?=\s|$|[.,!?])/gu;
-const PRICE_ABOVE_RE = /(\d[\d.]*)\s*(?:tl|lira|₺)?\s*(?:üstü|üzeri|üzerinde|ve üzeri)/gu;
 const AGE_RE = /(\d{1,2})\s*ya[sş]\p{L}*/gu;
 
 export interface Token {
@@ -238,11 +231,6 @@ function tokenize(lower: string): Token[] {
     .map((word) => ({ lower: word, folded: foldForTrigger(word) }));
 }
 
-function parseTryAmount(raw: string): number | null {
-  const value = Number.parseInt(raw.replace(/\./g, ""), 10);
-  return Number.isFinite(value) && value > 0 ? value : null;
-}
-
 function blank(text: string, start: number, end: number): string {
   return text.slice(0, start) + " ".repeat(end - start) + text.slice(end);
 }
@@ -294,44 +282,13 @@ export interface ExtractOptions {
 }
 
 function extractBudget(lower: string): { budget: ExtractedBudget | null; rest: string } {
-  // Once konusma kaliplari ("5 bin lirayı geçmesin"); binler normalize edilir
-  // ve uzunluk korunur, asagidaki indeksler kaymaz.
-  const conversational = extractConversationalBudget(lower);
-  let rest = conversational.rest;
-  let minKurus: number | null = conversational.budget?.minKurus ?? null;
-  let maxKurus: number | null = conversational.budget?.maxKurus ?? null;
-  let found = conversational.budget !== null;
-
-  // Sonra mevcut arama kaliplari - ayni anlami tek yerde tutmak icin.
-  for (const match of extractPricePatterns(conversational.rest)) {
-    found = true;
-    if (match.priceMin !== undefined) minKurus = match.priceMin;
-    if (match.priceMax !== undefined) maxKurus = match.priceMax;
-    // `alt(?:ı|ında)` alternasyonu "altında"nin yalnizca "altı" kismini
-    // yakalar; kelimenin kalani ("nda") metin kapisina sizmasin.
-    let end = match.end;
-    while (end < rest.length && /\p{L}/u.test(rest[end] ?? "")) end += 1;
-    rest = blank(rest, match.start, end);
-  }
-
-  for (const m of rest.matchAll(PRICE_ABOVE_RE)) {
-    const amount = parseTryAmount(m[1] ?? "");
-    if (amount === null) continue;
-    found = true;
-    minKurus = amount * 100;
-    rest = blank(rest, m.index, m.index + m[0].length);
-  }
-
-  for (const m of rest.matchAll(PRICE_AROUND_RE)) {
-    const amount = parseTryAmount(m[1] ?? "");
-    if (amount === null) continue;
-    found = true;
-    // "1000 liraya" bir tavan olarak okunur; alt sinir uydurulmaz.
-    maxKurus = amount * 100;
-    rest = blank(rest, m.index, m.index + m[0].length);
-  }
-
-  return { budget: found ? { minKurus, maxKurus } : null, rest };
+  // Ortak bütçe ayrıştırıcı (`search/budget.ts`): konuşma dili + arama kalıpları (altında/üstünde/arası) ve netleştirme
+  // konuşmasına özgü çıplak "1000 liraya / 500 tl'ye / 750 liralık" -> tavan. Binler normalize edilir, uzunluk korunur.
+  const parsed = parseBudget(lower, { ceilingFromBareAmount: true });
+  return {
+    budget: parsed.found ? { minKurus: parsed.minKurus, maxKurus: parsed.maxKurus } : null,
+    rest: parsed.rest,
+  };
 }
 
 function extractAge(lower: string): { age: number | null; rest: string } {

@@ -4,7 +4,7 @@
  * elle yazilir, uretimde `loadLexicon(db)`'den gelir.
  */
 
-import { extractConversationalBudget } from "../clarification/price-language.ts";
+import { parseBudget } from "./budget.ts";
 import { findLexiconMatches, type LexiconEntry } from "./lexicon.ts";
 import {
   normalizeQueryText,
@@ -12,7 +12,6 @@ import {
   type Token,
   tokenizeWithOffsets,
 } from "./normalize.ts";
-import { extractPricePatterns } from "./price-patterns.ts";
 import { searchSoftTermsEnabled, softTermMask, verbFillerMask } from "./soft-terms.ts";
 import { buildTextSlots } from "./text-match.ts";
 import type { QueryFilters, QueryObject } from "./types.ts";
@@ -154,30 +153,13 @@ export function parseQueryText(
   // konusma dili ("10 bine kadar", "5-10 bin arası", "yaklaşık 20 bin"; binler
   // uzunluk korunarak normalize edilir), sonra mevcut arama kaliplari. Bu
   // ifadeler suzgece cevrilir ve metin kapisina sizmaz.
-  const conversational = extractConversationalBudget(normalized);
-  if (conversational.budget !== null) {
-    for (let i = 0; i < normalized.length; ) {
-      if (conversational.rest[i] === " " && normalized[i] !== " ") {
-        const start = i;
-        while (i < normalized.length && conversational.rest[i] === " ") i += 1;
-        const span: Span = { start, end: i };
-        consumedSpans.push(span);
-        markTokensConsumed(tokens, consumed, span);
-      } else {
-        i += 1;
-      }
-    }
-    if (conversational.budget.minKurus !== null) filters.price_min = conversational.budget.minKurus;
-    if (conversational.budget.maxKurus !== null) filters.price_max = conversational.budget.maxKurus;
-  }
-  for (const match of extractPricePatterns(conversational.rest)) {
-    const span: Span = { start: match.start, end: match.end };
-    if (overlapsAny(span, consumedSpans)) continue;
-    consumedSpans.push(span);
+  const budget = parseBudget(normalized);
+  for (const span of budget.spans) {
+    consumedSpans.push({ start: span.start, end: span.end });
     markTokensConsumed(tokens, consumed, span);
-    if (match.priceMin !== undefined) filters.price_min = match.priceMin;
-    if (match.priceMax !== undefined) filters.price_max = match.priceMax;
   }
+  if (budget.minKurus !== null) filters.price_min = budget.minKurus;
+  if (budget.maxKurus !== null) filters.price_max = budget.maxKurus;
 
   for (const m of normalized.matchAll(SIZE_NUMARA_RE)) {
     const span: Span = { start: m.index, end: m.index + m[0].length };

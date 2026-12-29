@@ -21,8 +21,8 @@ import { createHash, randomBytes } from "node:crypto";
 import type { Database } from "@arilla/db";
 import { recordExternalClick } from "../attribution/record-external-click.ts";
 import { getRedis, isRedisUnavailableError } from "../redis/client.ts";
+import { budgetBoundsTl, parseBudget } from "../search/budget.ts";
 import { normalizeQueryText } from "../search/normalize.ts";
-import { extractPricePatterns } from "../search/price-patterns.ts";
 import { type LiveCondition, liveCondition } from "../web-search/live-condition.ts";
 import { isLiveShoppingEnabled } from "../web-search/live-config.ts";
 import { decideLiveSearch } from "../web-search/live-decision.ts";
@@ -260,18 +260,14 @@ export interface LiveRequestText {
 
 /**
  * "İnternette iPhone 17 ara" -> ürün "iphone 17"; "İnternetten 3000 TL altı kulaklık araştır" -> ürün "kulaklık",
- * bütçe ≤ 3000; "internette de ara" -> ürün yok. Bütçe için mevcut fiyat kalıpları (`extractPricePatterns`) yeniden
- * kullanılır. Saf ve deterministik; modele gitmez.
+ * bütçe ≤ 3000; "internette de ara" -> ürün yok. Bütçe için tüm arama yollarının paylaştığı ortak ayrıştırıcı
+ * (`parseBudget`) kullanılır. Saf ve deterministik; modele gitmez.
  */
 export function parseLiveRequestText(text: string): LiveRequestText {
-  let norm = normalizeQueryText(stripApostropheSuffixes(text));
-  let priceMinTl: number | null = null;
-  let priceMaxTl: number | null = null;
-  for (const match of [...extractPricePatterns(norm)].reverse()) {
-    if (match.priceMin !== undefined) priceMinTl = Math.floor(match.priceMin / 100);
-    if (match.priceMax !== undefined) priceMaxTl = Math.floor(match.priceMax / 100);
-    norm = `${norm.slice(0, match.start)} ${norm.slice(match.end)}`;
-  }
+  // Ortak bütçe ayrıştırıcı (`search/budget.ts`): fiyat ifadesi eklerinin tamamıyla tüketilir, ürün adı bire bir kalır.
+  const budget = parseBudget(normalizeQueryText(stripApostropheSuffixes(text)));
+  const norm = budget.text;
+  const { minTl: priceMinTl, maxTl: priceMaxTl } = budgetBoundsTl(budget);
   const kept = norm
     .split(/[^\p{L}\p{N}]+/u)
     .filter((token) => token !== "" && !NON_PRODUCT_TOKEN.test(asciiFold(token)));
