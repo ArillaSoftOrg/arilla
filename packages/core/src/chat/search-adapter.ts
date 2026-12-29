@@ -38,6 +38,7 @@ import type { QueryFilters, QueryObject, SortMode } from "../search/types.ts";
 import { askedCondition } from "./compare-intent.ts";
 import { comparisonOptions, searchComparison } from "./compare-routing.ts";
 import type { SearchIntent } from "./contract.ts";
+import { findExactProducts } from "./exact-product-search.ts";
 import {
   brandCriterion,
   coreQuery,
@@ -47,7 +48,7 @@ import {
   satisfiesAll,
   titleHasStem,
 } from "./explicit-criteria.ts";
-import { orderByQueryWords, titleMatchesExact } from "./image-identity.ts";
+import { titleMatchesExact } from "./image-identity.ts";
 import { isChatContextV2Enabled } from "./interpreter.ts";
 import { dedupeListings, promoteSoft, splitPurposeWords } from "./result-quality.ts";
 import { isSearchRecoveryEnabled, type SearchStrategy } from "./search-recovery.ts";
@@ -215,9 +216,6 @@ const PRICED_SEARCH_TIMEOUT_MS = 12_000;
 const VERIFIED_SEARCH_TIMEOUT_MS = 12_000;
 const VERIFIED_WINDOW = 96;
 const VERIFIED_WINDOW_PATIENT = 300;
-
-/** Karar 0340: tam urun aramasi ek bir sorgudur; kisa tutulur, asilirsa benzerler gosterilir. */
-const EXACT_SEARCH_TIMEOUT_MS = 8_000;
 
 export const INTENT_SEARCH_TIMEOUT_MS = 45_000; // karar 0226; 0251: kullanici bekler, tekrar denemek yerine uzun sure
 
@@ -615,27 +613,31 @@ async function searchExactFirst(
   const sort = options.sort ?? intentSortMode(intent);
   if ((options.page ?? 1) !== 1 || sort !== "balanced")
     return searchByIntent(db, baseIntent, options);
-  // Iki arama birlikte kosar: kullanici toplam sureyi degil en yavasini bekler.
-  const [base, exact] = await Promise.all([
-    searchByIntent(db, baseIntent, options),
-    searchByIntent(
+  // Iki arama birlikte kosar. Tam urun yalniz basliktan bulunur; suzgec kullanicinin kosullaridir.
+  const exactItems = async (): Promise<RankedSearchItem[]> => {
+    const lexicon = options.lexicon ?? (await loadLexiconCached(db));
+    const { filters } = await prepareSearchFilters(
       db,
-      { ...similar, query: exactQuery, secondaryTerms: [] },
-      {
-        ...options,
-        comparisonMessage: null,
-        semantic: false,
-        semanticShadow: false,
-        recover: false,
-        timeoutMs: Math.min(options.timeoutMs ?? EXACT_SEARCH_TIMEOUT_MS, EXACT_SEARCH_TIMEOUT_MS),
-      },
-    ).catch(() => null),
+      intentToQueryObject({ ...similar, query: "" }, lexicon),
+    );
+    const cards = await findExactProducts(db, exactQuery, { rankQuery: similar.query, filters });
+    return cards
+      .filter(
+        (card) =>
+          withinPrice(card.minPrice, intent) && !titleNamesBrand(card.title, intent.excludeBrands),
+      )
+      .map((card) => ({
+        ...card,
+        match: { tier: "exact", score: 0, stage: "exact", relaxed: [], missing: [] },
+      }));
+  };
+  const [base, first] = await Promise.all([
+    searchByIntent(db, baseIntent, options),
+    exactItems().catch((error: unknown) => {
+      console.error("[sohbet] exact product search failed", isTimeout(error) ? "timeout" : "error");
+      return [];
+    }),
   ]);
-  if (exact === null) return base;
-  const first = orderByQueryWords(
-    exact.outcome.items.filter((item) => titleMatchesExact(item.title, exactQuery)),
-    similar.query,
-  );
   if (first.length === 0) return base;
   const seen = new Set(first.map((item) => item.productId));
   const items = [...first, ...base.outcome.items.filter((item) => !seen.has(item.productId))].slice(
@@ -651,6 +653,6 @@ async function searchExactFirst(
       // Taninan urun bulundu: "birebir eslesme yok" denmez.
       mode: "results",
     },
-    relaxed: exact.relaxed,
+    relaxed: [],
   };
 }

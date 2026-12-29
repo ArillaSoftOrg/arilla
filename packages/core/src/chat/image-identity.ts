@@ -31,7 +31,7 @@ function clean(value: unknown): string | null {
 }
 
 /** Katlanmis sozcukler; "'07" gibi yil ekleri basliklarda sik eksik oldugu icin atlanir. */
-function words(text: string): string[] {
+export function identityWords(text: string): string[] {
   return foldTurkish(text.replace(/['’]\d{2}\b/g, " "))
     .toLowerCase()
     .split(/[^a-z0-9]+/)
@@ -46,17 +46,19 @@ export function exactQueryOf(raw: unknown): string | undefined {
   const name = clean(identity.model) ?? clean(identity.visible_text);
   if (name === null) return undefined;
   const brand = clean(identity.brand);
-  const named = new Set(words(name));
+  const named = new Set(identityWords(name));
   const query =
-    brand !== null && !words(brand).every((word) => named.has(word)) ? `${brand} ${name}` : name;
+    brand !== null && !identityWords(brand).every((word) => named.has(word))
+      ? `${brand} ${name}`
+      : name;
   // Tek sozcuk ("Nike", "Classic") urunu belirlemez.
-  return words(query).length >= 2 ? query : undefined;
+  return identityWords(query).length >= 2 ? query : undefined;
 }
 
 /** Baslik, tam urun sorgusunun tum sozcuklerini tasiyor mu? */
 export function titleMatchesExact(title: string, exactQuery: string): boolean {
-  const have = new Set(words(title));
-  const wanted = words(exactQuery);
+  const have = new Set(identityWords(title));
+  const wanted = identityWords(exactQuery);
   return wanted.length > 0 && wanted.every((word) => have.has(word));
 }
 
@@ -80,10 +82,10 @@ export function relaxPhotoIntent<
   }
   if (next.brand !== undefined && !typed(next.brand)) delete next.brand;
   if (next.query !== undefined) {
-    const identity = new Set(words(patch.exactQuery));
+    const identity = new Set(identityWords(patch.exactQuery));
     const generic = next.query
       .split(/\s+/)
-      .filter((word) => !words(word).some((part) => identity.has(part) && !typed(part)));
+      .filter((word) => !identityWords(word).some((part) => identity.has(part) && !typed(part)));
     // Sorgu yalniz kimlikten olusuyorsa dokunulmaz (bos sorgu aranmaz).
     if (generic.length > 0) next.query = generic.join(" ");
   }
@@ -95,9 +97,9 @@ export function orderByQueryWords<T extends { title: string }>(
   items: readonly T[],
   query: string,
 ): T[] {
-  const wanted = words(query);
+  const wanted = identityWords(query);
   const hits = (title: string) => {
-    const have = new Set(words(title));
+    const have = new Set(identityWords(title));
     return wanted.filter((word) => have.has(word)).length;
   };
   return [...items].sort((a, b) => hits(b.title) - hits(a.title));
