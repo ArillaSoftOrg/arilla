@@ -228,7 +228,13 @@ export function ChatThread({
                   />
                 </Suspense>
               ) : null}
-              {run ? <ChatResearch run={run} conversationId={conversationId} /> : null}
+              {run ? (
+                <ChatResearch
+                  run={run}
+                  conversationId={conversationId}
+                  standalone={message.kind === "notice"}
+                />
+              ) : null}
               {message.kind === "notice" && message.guestSearch ? (
                 <Suspense fallback={null}>
                   <GuestReplayResults search={message.guestSearch} headingId={resultsId} />

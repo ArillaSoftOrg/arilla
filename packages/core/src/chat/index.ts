@@ -29,6 +29,8 @@ export * from "./live-chat.ts";
 export * from "./live-click-retention.ts";
 export * from "./live-followup.ts";
 export * from "./live-followup-turn.ts";
+export { chatCapabilities } from "./need/capabilities.ts";
+export { isNeedRoutingEnabled, isNeedRoutingPublic } from "./need/need.ts";
 export * from "./research.ts";
 export * from "./research-timeline.ts";
 export * from "./result-commentary.ts";

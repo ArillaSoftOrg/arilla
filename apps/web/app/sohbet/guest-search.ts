@@ -1,11 +1,13 @@
 import {
   type ClarificationInput,
+  chatCapabilities,
   compileQuery,
   createPostgresSearchProvider,
   createSeedAliasSource,
   DEFAULT_CLARIFICATION_REGISTRY,
   encodeInput,
   findDomain,
+  isNeedRoutingPublic,
   loadLexicon,
   type QueryObject,
   replayConversation,
@@ -23,6 +25,17 @@ export const GUEST_RESULT_LIMIT = 6;
 export const GUEST_FOUND_TEXT = "İsteğine uygun seçenekleri buldum.";
 export const GUEST_EMPTY_TEXT =
   "Bu tarifle birebir eşleşme bulamadım; birlikte biraz daha netleştirebiliriz.";
+
+/**
+ * Karar 0344: niyet yonlendirmesi genel yayindayken misafire de gercek yetenegi soylenir (model cagrisi yok,
+ * yalniz katalog aramasi). Pilot surerken metin degismez.
+ */
+export function guestEmptyText(): string {
+  if (!isNeedRoutingPublic() || chatCapabilities({ kind: "guest" }).includes("general_guidance")) {
+    return GUEST_EMPTY_TEXT;
+  }
+  return "Bu tarifle eşleşen ürün bulamadım. Giriş yapmadan yalnızca katalogdaki ürünlerde arama yapabiliyorum; soru sormak ya da araştırma yaptırmak için giriş yapabilirsin.";
+}
 
 function answerLabel(questionId: string, optionId: string): string | null {
   for (const domain of DEFAULT_CLARIFICATION_REGISTRY.domains) {

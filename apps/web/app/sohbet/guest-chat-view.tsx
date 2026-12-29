@@ -14,9 +14,9 @@ import { ChatPendingRow, ChatUserRow } from "./chat-shell-parts.tsx";
 import { continueGuestChat } from "./guest-handoff.ts";
 import { GuestResultsSection } from "./guest-results.tsx";
 import {
-  GUEST_EMPTY_TEXT,
   GUEST_FOUND_TEXT,
   guestAnswerRows,
+  guestEmptyText,
   resolveGuestSearch,
   searchGuestItems,
 } from "./guest-search.ts";
@@ -109,7 +109,7 @@ async function GuestResults({ parsed, next }: { parsed: QueryObject; next: strin
       <div className={`${styles.row} ${styles.rowAssistant}`}>
         <div className={styles.assistantBody}>
           <p className={`${styles.bubble} ${styles.bubbleAssistant}`}>
-            {items.length > 0 ? GUEST_FOUND_TEXT : GUEST_EMPTY_TEXT}
+            {items.length > 0 ? GUEST_FOUND_TEXT : guestEmptyText()}
           </p>
           <GuestResultsSection items={items} headingId="misafir-sonuclari" />
         </div>

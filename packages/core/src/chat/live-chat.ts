@@ -104,6 +104,11 @@ export function isChatLiveEnabledFor(userId: number, env: Env = process.env): bo
   return isChatLiveEnabled(env) && isChatLiveUserAllowed(userId, env);
 }
 
+/** Karar 0344: bu hesap internet ürün aramasını şu an GERÇEKTEN kullanabilir mi (sohbet kapısı + sağlayıcı kapısı). */
+export function canSearchLiveProducts(userId: number, env: Env = process.env): boolean {
+  return isChatLiveEnabledFor(userId, env) && isLiveShoppingEnabled(env);
+}
+
 /** Bu aşamada harici ürünle YAPILABİLENLER. Tamamlanmayan işlevler arayüzde çalışıyor gibi sunulmaz. */
 export const LIVE_CHAT_CAPABILITIES = {
   /**
@@ -685,6 +690,11 @@ export interface LiveTurnInput {
   messages: readonly LiveTurnMessage[];
   /** Sohbetin güncel arama niyeti; yoksa bağlam yok. */
   intent: SearchIntent | null;
+  /**
+   * Karar 0344: model bu turda bu aramanın istendiğini bildirdi. Kalıp aranmaz; kalıp mesajda yoksa ürün,
+   * modelin anladığı niyetten (`intent`) alınır.
+   */
+  requested?: boolean;
 }
 
 export interface LiveTurnPlan {
@@ -836,7 +846,9 @@ export async function planLiveTurn(
   const env = liveEnv(deps);
   if (!isChatLiveEnabled(env)) return null;
   const last = input.messages.at(-1);
-  if (last?.role !== "user" || !asksLiveProductSearch(last.content)) return null;
+  if (last?.role !== "user") return null;
+  const phrased = asksLiveProductSearch(last.content);
+  if (!phrased && !input.requested) return null;
 
   const now = deps.now ?? (() => new Date());
   const make = (
@@ -867,7 +879,9 @@ export async function planLiveTurn(
 
   // Karar 0322 (Faz C-2b): mesajda YENİ ürün varsa o ürün aranır ve önceki ürün/bütçe bağlamı KULLANILMAZ;
   // ürün yoksa ("internette de ara") sohbetin güncel niyeti kullanılır.
-  const parsed = parseLiveRequestText(last.content);
+  const parsed: LiveRequestText = phrased
+    ? parseLiveRequestText(last.content)
+    : { product: "", refinement: "", priceMinTl: null, priceMaxTl: null };
   let text: string;
   let min: number | null;
   let max: number | null;

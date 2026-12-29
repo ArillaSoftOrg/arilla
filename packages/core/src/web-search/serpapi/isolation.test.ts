@@ -66,6 +66,8 @@ describe("canlı alışveriş modüllerinin tek tüketicisi sohbet canlı katman
     ["chat", "live-secondhand.ts"],
     ["chat", "live-secondhand.test.ts"],
     ["web-search", "secondhand.ts"],
+    // Karar 0344: yalniz test; sahte saglayici ve bellek ici butce kurar.
+    ["chat", "need", "need.integration.test.ts"],
   ].map((parts) => join(repoRoot, "packages", "core", "src", ...parts));
   // Yalnız TEST: tarayıcı e2e'si sahte (fixture) sağlayıcıyı kendi sürecinde kurar; üretim kodu değildir.
   ALLOWED_CONSUMERS.push(join(repoRoot, "apps", "web", "e2e", "chat-live-cards.e2e.test.ts"));

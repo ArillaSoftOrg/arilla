@@ -106,6 +106,11 @@ tamamı anlamını yitirir.
      Girdi yalnız mevcut kanıttır (başlık, mağaza, listedeki fiyat; katalog ürünü gerçek kimlikle); başlıklar güvenilmeyen veridir ve
      talimat sayılmaz; model ürün/fiyat/kimlik/özellik/stok/renk üretmez. Çıktı veritabanına YAZILMAZ (kural 3, karar 0323): yalnız ≤ 30 dk
      oturum kaydında; hata ya da doğrulanamayan çıktıda modelsiz olgu özeti kalır. Hukuki onay yerine geçmez.
+   - Sohbette niyet ve yetenek kararı (karar 0344): `CHAT_NEED_ROUTING=on` + `CHAT_NEED_ROUTING_USERS` (varsayılan
+     kapalı; `*` = herkes, yalnız pilot sonrası onayla). Yeni çağrı DEĞİLDİR: yorumlayıcı çağrısının çıktısına `need`
+     alanı ve aramasız cevap eylemi `reply` eklenir. Ürün istemeyen niyette arama yapılmaz, önceki ürünler ve niyet
+     korunur; yetenek listesi hesabın gerçek bayraklarından kurulur. Canlı ürün ve ikinci el araması bu bayrakla model
+     kararından sonra koşar; model cevabı yoksa ham mesaj koşulsuz aranmaz. Kelime/kategori yasak listesi eklenmez.
    Başka hiçbir yerde istek anında LLM veya model çağrısı yapılmaz.
 2. **Benzerlik sorgu anında hesaplanmaz.** `similarity_edge` tablosu toplu işle
    doldurulur, istek yolu sadece okur.

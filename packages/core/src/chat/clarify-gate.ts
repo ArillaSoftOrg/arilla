@@ -166,7 +166,12 @@ export function gateTurn(input: {
   mode: ClarifyPolicyMode;
 }): GateResult {
   const { turn, request, profile, mode } = input;
-  if (mode === "off" || request.input.kind !== "text" || turn.action === "answer") {
+  if (
+    mode === "off" ||
+    request.input.kind !== "text" ||
+    turn.action === "answer" ||
+    turn.action === "reply"
+  ) {
     return { turn, action: "not_applicable", decision: null };
   }
   const signals = signalsFromTurn(request.input.text, turn);

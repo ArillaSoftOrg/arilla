@@ -71,6 +71,14 @@ Cümle kuralları:
   fazla ölçümü art arda sıralama; ayrıntılı sayılar tabloda görünür. Türkçe yazım kurallarına uy.
 Fiyat, stok ve satıcı yazma.`;
 
+/** Karar 0344: aynı yazım çağrısında, cevap ortaya çıktıktan sonra verilen ürün kararı (ek çağrı yok). */
+export const SHOW_PRODUCTS_SYSTEM = `
+
+showProducts: cevabını yazdıktan sonra, bu cevabın yanında adı geçen modellerin satılan ürün kartlarını göstermenin
+kullanıcının sorusuna gerçekten yarayıp yaramadığına karar ver. Kullanıcı ürün seçiyor, satın almayı düşünüyor ya da
+seçenek arıyorsa true. Yalnız bilgi öğrenmek istiyorsa (nasıl çalıştığı, neden, geçmişi, genel değerlendirme), ürün
+istemediğini söylediyse ya da zaten sahip olduğu ürünü soruyorsa false.`;
+
 const SENTENCE_SCHEMA = object({ text: str, claimIds: list(str), inference: { type: "boolean" } });
 export const SYNTHESIS_SCHEMA = object({
   title: str,
@@ -85,6 +93,12 @@ export const SYNTHESIS_SCHEMA = object({
   ),
   unknowns: list(str),
 });
+
+const ASSESSED_SCHEMA = {
+  ...SYNTHESIS_SCHEMA,
+  properties: { ...SYNTHESIS_SCHEMA.properties, showProducts: { type: "boolean" } },
+  required: [...SYNTHESIS_SCHEMA.required, "showProducts"],
+};
 
 export const JUDGE_SYSTEM = `Katı bir doğrulayıcısın, ama olguyu yorumdan ayırırsın. Cümleler sırayla tek bir
 cevabın parçasıdır; her cümleyi altında verilen alıntılara göre değerlendir.
@@ -235,6 +249,8 @@ export interface ComposeInput {
   aliases: Aliases;
   claims: readonly Claim[];
   sources: readonly Source[];
+  /** Karar 0344: ürün gösterme kararı da istenir. */
+  assessProducts?: boolean;
   ask: Ask;
   /** Yeniden yazım turu için kalan süre yeterli mi. */
   canRevise: () => boolean;
@@ -245,6 +261,7 @@ export interface Composed {
   verdict: ResearchReport["verdict"];
   sections: ResearchReport["sections"];
   unknowns: string[];
+  showProducts?: boolean;
   dropped: { sentence: ReportSentence; reason: string }[];
   kept: number;
 }
@@ -275,9 +292,11 @@ export async function composeAnswer(input: ComposeInput): Promise<Composed> {
 
   const write = async (extra: string) => {
     const draft = await ask({
-      systemInstruction: SYNTHESIS_SYSTEM,
+      systemInstruction: input.assessProducts
+        ? SYNTHESIS_SYSTEM + SHOW_PRODUCTS_SYSTEM
+        : SYNTHESIS_SYSTEM,
       input: `${brief}${extra}`,
-      schema: SYNTHESIS_SCHEMA,
+      schema: input.assessProducts ? ASSESSED_SCHEMA : SYNTHESIS_SCHEMA,
       maxOutputTokens: 7000,
     });
     const groups = groupsOf(draft);
@@ -300,7 +319,18 @@ export async function composeAnswer(input: ComposeInput): Promise<Composed> {
     const unknowns = (Array.isArray(draft.unknowns) ? draft.unknowns : [])
       .filter((u): u is string => typeof u === "string" && u.trim() !== "")
       .slice(0, 5);
-    return { title: mainTitle(draft.title, entities), groups, supported, dropped, unknowns };
+    const showProducts =
+      input.assessProducts && typeof draft.showProducts === "boolean"
+        ? { showProducts: draft.showProducts }
+        : {};
+    return {
+      title: mainTitle(draft.title, entities),
+      groups,
+      supported,
+      dropped,
+      unknowns,
+      ...showProducts,
+    };
   };
 
   let result = await write("");
@@ -327,6 +357,7 @@ export async function composeAnswer(input: ComposeInput): Promise<Composed> {
     verdict: repaired[0]?.sentences ?? [],
     sections: repaired.slice(1).filter((g) => g.sentences.length > 0),
     unknowns: result.unknowns,
+    ...(result.showProducts === undefined ? {} : { showProducts: result.showProducts }),
     dropped: result.dropped,
     kept: repaired.reduce((n, g) => n + g.sentences.length, 0),
   };
