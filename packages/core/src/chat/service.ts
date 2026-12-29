@@ -129,6 +129,7 @@ import {
   imageSuggestions,
   isImageTurn,
 } from "./image-context.ts";
+import { dropPhotoColors } from "./image-identity.ts";
 import {
   anchorQueryToTopic,
   keepTopicOnAnswer,
@@ -2046,6 +2047,14 @@ async function runPendingTurn(
     if (outcome.kind === "turn") {
       const kept = keepTopicOnAnswer(outcome.turn, request.input.kind, view.pendingQuestion);
       if (kept !== outcome.turn) outcome = { ...outcome, turn: kept };
+    }
+
+    // Karar 0339: fotograftan tahmin edilen (yazilmayan) renk sert filtre olmaz.
+    if (imageTurn && outcome.kind === "turn" && outcome.turn.action === "search") {
+      const last = [...view.messages].reverse().find((m) => m.role === "user" && m.kind === "text");
+      const intent = dropPhotoColors(outcome.turn.intent, last?.content ?? "");
+      if (intent !== outcome.turn.intent)
+        outcome = { ...outcome, turn: { ...outcome.turn, intent } };
     }
 
     // Netlestirme cevabindan (secenek/atlama) sonra sorgu cevaba indirgenip urun adi kaybolmasin.

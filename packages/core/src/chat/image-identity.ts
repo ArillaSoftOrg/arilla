@@ -59,3 +59,32 @@ export function titleMatchesExact(title: string, exactQuery: string): boolean {
   const wanted = words(exactQuery);
   return wanted.length > 0 && wanted.every((word) => have.has(word));
 }
+
+/**
+ * Urunu taninan fotograf turunda yalniz kullanicinin YAZDIGI renk sert filtre olur. Fotograftan
+ * tahmin edilen renk, basliginda renk yazmayan asil urunu elerdi; sorgu metninde kalip sirayi etkiler.
+ */
+export function dropPhotoColors<T extends { exactQuery?: string; colors?: string[] }>(
+  patch: T,
+  userText: string,
+): T {
+  if (patch.exactQuery === undefined || patch.colors === undefined) return patch;
+  const written = foldTurkish(userText).toLowerCase();
+  const colors = patch.colors.filter((color) => written.includes(foldTurkish(color).toLowerCase()));
+  if (colors.length === patch.colors.length) return patch;
+  const { colors: _colors, ...rest } = patch;
+  return (colors.length > 0 ? { ...rest, colors } : rest) as T;
+}
+
+/** Baslikta sorgu sozcuklerinden (renk, tur) daha cok tasiyan once; esitlikte eski sira. */
+export function orderByQueryWords<T extends { title: string }>(
+  items: readonly T[],
+  query: string,
+): T[] {
+  const wanted = words(query);
+  const hits = (title: string) => {
+    const have = new Set(words(title));
+    return wanted.filter((word) => have.has(word)).length;
+  };
+  return [...items].sort((a, b) => hits(b.title) - hits(a.title));
+}

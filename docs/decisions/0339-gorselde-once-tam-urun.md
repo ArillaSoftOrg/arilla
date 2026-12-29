@@ -10,6 +10,9 @@
 - Kademe yalnız dengeli sıralamada ve ilk sayfada uygulanır. Fiyat sıralaması değişmez.
 - Tam ürün sorgusu en çok 8 sn sürer; hata ya da zaman aşımında benzer sonuçlar aynen gösterilir.
 - Kullanıcının yazdığı koşullar (bütçe, renk, beden) iki aramaya da uygulanır.
+- Ürün tanınan fotoğraf turunda yalnız kullanıcının yazdığı renk sert filtre olur; fotoğraftan tahmin
+  edilen renk elemez (başlığında renk yazmayan asıl ürün eleniyordu), sorgu metninde kalır ve tam ürün
+  kademesinde adında o renk geçenler önce gelir.
 
 ## Gerekçe
 

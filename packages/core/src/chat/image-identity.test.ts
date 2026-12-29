@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { parseModelTurn } from "./contract.ts";
-import { exactQueryOf, titleMatchesExact } from "./image-identity.ts";
+import {
+  dropPhotoColors,
+  exactQueryOf,
+  orderByQueryWords,
+  titleMatchesExact,
+} from "./image-identity.ts";
 import { emptyIntent, mergeSearchIntent, parseStoredIntent } from "./intent.ts";
 
 const nike = {
@@ -59,5 +64,15 @@ describe("fotograf urun kimligi (karar 0339)", () => {
     });
     expect(other?.exactQuery).toBeUndefined();
     expect(emptyIntent("x").exactQuery).toBeUndefined();
+  });
+
+  it("yazilmayan renk filtre olmaz; yazilan kalir, renk sirayi etkiler", () => {
+    const patch = { exactQuery: "nike air force 1", colors: ["pembe", "yeşil"] };
+    expect(dropPhotoColors(patch, "").colors).toBeUndefined();
+    expect(dropPhotoColors(patch, "5000 TL altı olsun").colors).toBeUndefined();
+    expect(dropPhotoColors(patch, "Yeşil olsun").colors).toEqual(["yeşil"]);
+    expect(dropPhotoColors({ colors: ["pembe"] } as typeof patch, "").colors).toEqual(["pembe"]);
+    const items = [{ title: "Air Force 1 Siyah" }, { title: "Air Force 1 Pembe" }];
+    expect(orderByQueryWords(items, "pembe spor ayakkabı")[0]?.title).toBe("Air Force 1 Pembe");
   });
 });

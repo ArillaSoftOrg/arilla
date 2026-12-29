@@ -35,7 +35,7 @@ import type { QueryFilters, QueryObject, SortMode } from "../search/types.ts";
 import { askedCondition } from "./compare-intent.ts";
 import { comparisonOptions, searchComparison } from "./compare-routing.ts";
 import type { SearchIntent } from "./contract.ts";
-import { titleMatchesExact } from "./image-identity.ts";
+import { orderByQueryWords, titleMatchesExact } from "./image-identity.ts";
 import { isChatContextV2Enabled } from "./interpreter.ts";
 import { dedupeListings, promoteSoft, splitPurposeWords } from "./result-quality.ts";
 
@@ -391,7 +391,13 @@ async function searchExactFirst(
   options: IntentSearchOptions,
 ): Promise<IntentSearchResult> {
   const { exactQuery = "", ...similar } = intent;
-  const base = await searchByIntent(db, similar, options);
+  // Taninan urunun sozcukleri "geri itilecek alt tur" sayilmaz.
+  const kept = similar.secondaryTerms?.filter((term) => !titleMatchesExact(exactQuery, term));
+  const base = await searchByIntent(
+    db,
+    { ...similar, ...(kept ? { secondaryTerms: kept } : {}) },
+    options,
+  );
   const sort = options.sort ?? intentSortMode(intent);
   if ((options.page ?? 1) !== 1 || sort !== "balanced") return base;
   let exact: IntentSearchResult;
@@ -410,7 +416,10 @@ async function searchExactFirst(
   } catch {
     return base;
   }
-  const first = exact.outcome.items.filter((item) => titleMatchesExact(item.title, exactQuery));
+  const first = orderByQueryWords(
+    exact.outcome.items.filter((item) => titleMatchesExact(item.title, exactQuery)),
+    similar.query,
+  );
   if (first.length === 0) return base;
   const seen = new Set(first.map((item) => item.productId));
   const items = [...first, ...base.outcome.items.filter((item) => !seen.has(item.productId))].slice(
@@ -423,7 +432,9 @@ async function searchExactFirst(
       ...base.outcome,
       items,
       total: Math.max(base.outcome.total, items.length),
-      mode: base.outcome.mode === "empty" ? "results" : base.outcome.mode,
+      // Taninan urun bulundu: "birebir eslesme yok" denmez.
+      mode: "results",
     },
+    relaxed: exact.relaxed,
   };
 }
