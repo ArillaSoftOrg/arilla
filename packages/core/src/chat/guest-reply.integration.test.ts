@@ -1,5 +1,5 @@
 /**
- * Misafir aramasindan giris (karar 0342) — gercek Postgres. Sohbet, gorulen cevapla acilir;
+ * Misafir aramasindan giris (karar 0343) — gercek Postgres. Sohbet, gorulen cevapla acilir;
  * ilk tur cevaplanmis sayilir (model cagrisi yok) ve ayni anahtar ikinci sohbet acmaz.
  */
 import { randomUUID } from "node:crypto";

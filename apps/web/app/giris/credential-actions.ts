@@ -130,7 +130,7 @@ export async function forgotPasswordAction(
 
   const headerStore = await headers();
   try {
-    // Karar 0342: dönüş yolu sıfırlama bağlantısında taşınmaz; aynı tarayıcıda çerezden okunur.
+    // Karar 0343: dönüş yolu sıfırlama bağlantısında taşınmaz; aynı tarayıcıda çerezden okunur.
     rememberAuthNext(await cookies(), formData.get("next"));
     await requestPasswordReset(getDatabase(), { email, ip: clientIp(headerStore) });
   } catch (error) {

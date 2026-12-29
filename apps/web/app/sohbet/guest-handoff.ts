@@ -23,7 +23,7 @@ function fullMessage(query: string, steps: readonly ClarificationInput[]): strin
 }
 
 /**
- * Karar 0342: misafir aramasindan giris yapan kullanici. Sonuc gorduyse sohbet, gordugu cevapla
+ * Karar 0343: misafir aramasindan giris yapan kullanici. Sonuc gorduyse sohbet, gordugu cevapla
  * acilir (model cagrisi yok); gormediyse tam mesaj normal sohbet turuna gider. Her yol yonlendirir.
  * "use server" DEGIL: yalnizca sunucu bileseni cagirir.
  */

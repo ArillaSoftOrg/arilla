@@ -19,7 +19,7 @@ export const ONBOARDING_TEXT_VERSION = "onboarding-v2";
 /** Karar 0330: kayıt panelindeki e-posta kutusunun metin sürümü. */
 export const SIGNUP_EMAIL_TEXT_VERSION = "signup-email-v2";
 
-/** Karar 0342: giriş modalındaki (işaretsiz gelen) e-posta kutusunun metin sürümü. */
+/** Karar 0343: giriş modalındaki (işaretsiz gelen) e-posta kutusunun metin sürümü. */
 export const SIGNUP_EMAIL_MODAL_TEXT_VERSION = "signup-email-modal-v1";
 
 /** Yeni hesapta varsayılan AÇIK olan izinler (eski `/hesap` kutusuyla aynı türler). */

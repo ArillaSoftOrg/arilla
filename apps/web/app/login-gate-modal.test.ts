@@ -33,7 +33,7 @@ describe("giris kapisinin ilk yuklemesi", () => {
   });
 });
 
-describe("giris modali icerigi (karar 0342)", () => {
+describe("giris modali icerigi (karar 0343)", () => {
   const html = renderToStaticMarkup(
     createElement(LoginGateModal, { open: true, onClose: () => {}, next: "/?q=kask&g=1" }),
   );

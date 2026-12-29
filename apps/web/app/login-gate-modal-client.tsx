@@ -10,7 +10,7 @@ import { SignupEmailChoice } from "./giris/signup-email-choice-client.tsx";
 const subscribeNever = () => () => {};
 
 /**
- * Karar 0342: modalda e-posta her zaman sunulur; yapılandırma yoksa `/giris/eposta` bunu söyler
+ * Karar 0343: modalda e-posta her zaman sunulur; yapılandırma yoksa `/giris/eposta` bunu söyler
  * (`authProviderAvailability` yalnız sunucuda okunur).
  */
 const MODAL_PROVIDERS = { google: true, apple: true, email: true } as const;

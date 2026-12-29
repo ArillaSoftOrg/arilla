@@ -294,7 +294,7 @@ Kritik ayrım:
 
 Pazarlama e-postası ticari iletidir. Kayıt panelindeki onay kutusu karar 0330
 gereği **işaretli** gelir (hukuk onayı yoktur) ve girişin ön koşulu yapılamaz. Giriş modalındaki kutu
-ise **işaretsiz** gelir (karar 0342).
+ise **işaretsiz** gelir (karar 0343).
 İzin `/hesap/gizlilik`'ten her zaman geri alınabilir (karar 0333).
 
 Yönetimden gönderilen e-posta kampanyaları (karar 0048) ticari iletidir:

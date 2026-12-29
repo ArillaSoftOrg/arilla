@@ -47,7 +47,7 @@ describe("loginPathWithNext", () => {
   });
 });
 
-describe("misafir aramasi donus yolu (karar 0342)", () => {
+describe("misafir aramasi donus yolu (karar 0343)", () => {
   it("uzun /?q= yolu korunur; sinir ustu ve diger uzun yollar reddedilir", () => {
     const search = `/?q=${"%C4%B1".repeat(200)}&g=1`;
     expect(safeRedirectPath(search)).toBe(search);

@@ -138,7 +138,7 @@ export async function GuestChatView({
   const { decision, parsed } = await resolveGuestSearch(db, query, steps);
   const answerRows = guestAnswerRows(steps);
 
-  // Karar 0342: giriş yapan kullanıcı gördüğü aramayla sohbete devam eder (model çağrısı yok);
+  // Karar 0343: giriş yapan kullanıcı gördüğü aramayla sohbete devam eder (model çağrısı yok);
   // gösterilecek sonuç yoksa tam mesajı yapay zekâ sohbetine gider. İkisi de yönlendirir.
   if (signedIn) await continueGuestChat({ query, steps, parsed });
 

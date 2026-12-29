@@ -22,7 +22,7 @@ export function GuestResultsSection({
   );
 }
 
-/** Karar 0342: girişten önce görülen sonuçlar sohbet içinde aynı adımlardan yeniden kurulur. */
+/** Karar 0343: girişten önce görülen sonuçlar sohbet içinde aynı adımlardan yeniden kurulur. */
 export async function GuestReplayResults({
   search,
   headingId,

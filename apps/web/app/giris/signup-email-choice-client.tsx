@@ -11,7 +11,7 @@ import {
 } from "./signup-email-cookie.ts";
 
 /**
- * Karar 0330: kayıt panelinde işaretli gelen e-posta kutusu. Karar 0342: giriş modalında
+ * Karar 0330: kayıt panelinde işaretli gelen e-posta kutusu. Karar 0343: giriş modalında
  * (`inModal`) aynı izin, kendi metniyle ve işaretsiz gelir.
  */
 export function SignupEmailChoice({

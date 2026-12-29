@@ -16,7 +16,7 @@ import {
 import type { Database } from "@arilla/db";
 
 /**
- * Misafir aramasi (model cagrisi yok). Misafir ekrani ile giristen sonraki sohbet (karar 0342)
+ * Misafir aramasi (model cagrisi yok). Misafir ekrani ile giristen sonraki sohbet (karar 0343)
  * AYNI islevleri kullanir: ayni adimlar ayni sonuclari verir.
  */
 export const GUEST_RESULT_LIMIT = 6;

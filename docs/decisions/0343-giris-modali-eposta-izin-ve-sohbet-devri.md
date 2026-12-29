@@ -1,4 +1,4 @@
-# 0342 — Giriş modalı: e-posta seçeneği, pazarlama izni, yasal not ve misafir aramasının devri
+# 0343 — Giriş modalı: e-posta seçeneği, pazarlama izni, yasal not ve misafir aramasının devri
 
 **Tarih:** 29 Aralık 2026 · **Durum:** kabul edildi · Kısmen değiştirir: 0204 ("girişliyse konuşma başlatma").
 

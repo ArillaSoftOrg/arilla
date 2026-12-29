@@ -7,7 +7,7 @@ export const SIGNUP_EMAIL_COOKIE = "eposta_secimi";
 export const SIGNUP_EMAIL_COOKIE_PATH = "/giris";
 export const SIGNUP_EMAIL_COOKIE_MAX_AGE_SECONDS = 24 * 60 * 60;
 
-/** Karar 0342: giriş modalındaki kutu `m1`/`m0` yazar (ayrı metin sürümü). */
+/** Karar 0343: giriş modalındaki kutu `m1`/`m0` yazar (ayrı metin sürümü). */
 export function signupEmailChoice(value: string | undefined) {
   if (value === "1" || value === "0") return { granted: value === "1", fromModal: false };
   if (value === "m1" || value === "m0") return { granted: value === "m1", fromModal: true };
