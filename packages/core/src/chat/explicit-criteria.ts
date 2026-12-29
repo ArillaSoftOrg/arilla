@@ -113,7 +113,8 @@ export function brandCriterion(intent: {
 }): ExplicitCriterion | null {
   const words = intent.brand ? wordsOf(intent.brand) : [];
   // "Nike olmayan": dislanan marka asla zorunlu kilinmaz.
-  if (intent.excludeBrands?.some((name) => wordsOf(name).join(" ") === words.join(" "))) return null;
+  if (intent.excludeBrands?.some((name) => wordsOf(name).join(" ") === words.join(" ")))
+    return null;
   const said = new Set(wordsOf(intent.query));
   if (words.length === 0 || !words.every((word) => said.has(word))) return null;
   return { kind: "brand", value: intent.brand as string, alternatives: [words] };
