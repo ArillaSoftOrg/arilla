@@ -47,6 +47,7 @@ import toolStyles from "./chat-product-tools.module.css";
 import { ChatProductToolsProvider } from "./chat-product-tools.tsx";
 import { ChatQuestionDock } from "./chat-question-dock.tsx";
 import { QuestionSlotProvider } from "./chat-question-slot.tsx";
+import { type ChatErrorStage, chatRetryPlan } from "./chat-retry.ts";
 import { markRevealTurn, revealTurnKey } from "./chat-reveal.ts";
 import {
   CHAT_MESSAGE_MAX,
@@ -149,6 +150,9 @@ export function ChatInteractive({
   const [error, setErrorKind] = useState<ChatErrorKind | null>(null);
   // Dogrulanmis neden (karar 0104); yoksa `CHAT_ERROR_COPY` metni gosterilir.
   const [errorInfo, setErrorInfo] = useState<PublicError | null>(null);
+  // Hata mesajı kaydederken mi (`send`) yoksa kayıtlı mesaja yanıt üretirken mi (`reply`) oluştu.
+  const [errorStage, setErrorStage] = useState<ChatErrorStage>("reply");
+  const lastSendRef = useRef<{ request: SendRequest; image?: StagedImage } | null>(null);
   const [staged, setStaged] = useState<StagedImage | null>(null);
   const stagedUrlRef = useRef<string | null>(null);
   // Sunucu cevabi yazdi ama tam sayfa yenilemesi (urun sonuclari) henuz gelmedi:
@@ -212,19 +216,25 @@ export function ChatInteractive({
   );
 
   /** Hata durumunu yazar; `info` yoksa onceki ayrinti temizlenir. */
-  function setError(kind: ChatErrorKind | null, info: PublicError | null = null): void {
+  function setError(
+    kind: ChatErrorKind | null,
+    info: PublicError | null = null,
+    stage: ChatErrorStage = "reply",
+  ): void {
     setErrorKind(kind);
+    setErrorStage(stage);
     setErrorInfo(kind ? info : null);
   }
 
   /** Sunucu eylemi firlatti (ag, dagitim uyumsuzlugu, sunucu hatasi): nedeni istemcide siniflar. */
-  function failThrown(thrown: unknown): void {
+  function failThrown(thrown: unknown, stage: ChatErrorStage = "reply"): void {
     const code = classifyError(thrown, { client: true });
     const reference = (thrown as { digest?: unknown } | null)?.digest;
-    setError(code === "network" ? "network" : "provider", {
-      code,
-      ...(typeof reference === "string" && reference ? { reference } : {}),
-    });
+    setError(
+      code === "network" ? "network" : "provider",
+      { code, ...(typeof reference === "string" && reference ? { reference } : {}) },
+      stage,
+    );
   }
 
   function stageFile(file: File): void {
@@ -370,6 +380,7 @@ export function ChatInteractive({
               .join(", ");
     if (echo !== null) setPending({ text: echo, seq: lastSeq });
     markRevealTurn(revealTurnKey(conversationId, lastSeq + 2));
+    lastSendRef.current = { request, ...(image ? { image } : {}) };
     await run(async () => {
       // Aynı yük yeniden gönderilirse (ağ hatası sonrası) aynı anahtar: sunucu bir kez kabul eder.
       // Görselli mesajda aynı seçim aynı anahtarı taşır (karar 0091).
@@ -400,12 +411,12 @@ export function ChatInteractive({
         }
       } catch (thrown) {
         // Taslak ve gorsel yerinde kalir; ayni anahtarla yeniden gonderim guvenlidir.
-        failThrown(thrown);
+        failThrown(thrown, "send");
         return;
       }
       const kind = errorKindForStatus(status);
       if (kind) {
-        setError(kind, info ?? null);
+        setError(kind, info ?? null, "send");
         if (kind === "invalid_option") router.refresh();
         return;
       }
@@ -418,8 +429,11 @@ export function ChatInteractive({
       else if (request.kind === "option") {
         trackEvent("ai_chat_message", { interaction_type: "suggestion_click" });
       }
-      clearStaged();
-      setDraft("");
+      // Yalnız gönderilen temizlenir: yeniden gönderimden önce yazılan yeni taslak korunur.
+      if (image) clearStaged();
+      if (request.kind === "text") {
+        setDraft((current) => (current.trim() === request.text ? "" : current));
+      }
       router.refresh();
       await runTurn();
     });
@@ -427,10 +441,44 @@ export function ChatInteractive({
     return sent;
   }
 
-  async function retry(): Promise<void> {
-    await run(async () => {
-      await runTurn();
-    });
+  /**
+   * Önce sunucudaki gerçek durum okunur (model çağrısı yok). Yanıt yazıldıysa yalnız gösterilir,
+   * sürüyorsa beklenir. Yanıt yalnız `regenerate` isteğinde ve kimse üretmiyorken yeniden üretilir.
+   */
+  async function recover(plan: "regenerate" | "check", stage: ChatErrorStage): Promise<void> {
+    try {
+      const status = await getTurnStatusAction(conversationId);
+      if (status.state === "answered") {
+        if (status.preview) showPreview(status.preview);
+        router.refresh();
+      } else if (status.state === "not_found" || status.state === "unavailable") {
+        setError(status.state, status.error ?? null, stage);
+      } else if (status.state === "in_flight") {
+        setError("busy", null, stage);
+      } else if (plan === "regenerate") {
+        await runTurn();
+      } else {
+        setError("provider");
+        router.refresh();
+      }
+    } catch (thrown) {
+      failThrown(thrown, stage);
+    }
+  }
+
+  const retryPlan = error ? chatRetryPlan(error, errorStage, errorInfo !== null) : null;
+
+  function onRetry(): void {
+    if (retryPlan === "resend") {
+      // Aynı yük, aynı istek anahtarı: sunucu ikinci kez kaydetmez ve hak düşmez.
+      const last = lastSendRef.current;
+      if (last) void send(last.request, last.image);
+    } else if (retryPlan === "regenerate" || retryPlan === "check") {
+      void run(() => recover(retryPlan, errorStage));
+    } else if (retryPlan === "refresh") {
+      setError(null);
+      router.refresh();
+    }
   }
 
   // Sayfa yüklendiğinde cevaplanmamış mesaj varsa (ilk mesaj, yenileme) tur başlatılır.
@@ -450,6 +498,14 @@ export function ChatInteractive({
     awaitingReply,
     signal: `${error ?? ""}:${preview?.seq ?? ""}`,
   });
+
+  // Hata kartı yeni çıkınca görünür olmalı: düğmesi yapışkan giriş kutusunun altında kalmasın.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: yalnız hata değişince.
+  useEffect(() => {
+    if (!error) return;
+    const frame = requestAnimationFrame(() => scrollToBottom(false));
+    return () => cancelAnimationFrame(frame);
+  }, [error, errorInfo]);
 
   // Karar 0274: yapışkan alanın gerçek yüksekliği (çok satırlı girdi, fotoğraf, karşılaştırma
   // tepsisi) son içeriğin kaydırma boşluğu olur; alt çubuk son yanıtı kapatmaz.
@@ -647,7 +703,7 @@ export function ChatInteractive({
           <ErrorView
             error={errorInfo}
             disabled={working}
-            onRetry={() => void (awaitingReply ? retry() : router.refresh())}
+            {...(retryPlan ? { onRetry, retryLabel: CHAT_COPY.retryLabels[retryPlan] } : {})}
             extraActions={
               <>
                 {errorCopy.searchDirectly && lastUserText ? (
@@ -670,13 +726,9 @@ export function ChatInteractive({
           <div className={styles.error} role="alert">
             <p className={styles.errorMessage}>{errorCopy.message}</p>
             <div className={styles.errorActions}>
-              {errorCopy.retry ? (
-                <Button
-                  variant="accent"
-                  disabled={working}
-                  onClick={() => void (awaitingReply ? retry() : router.refresh())}
-                >
-                  {CHAT_COPY.retryLabel}
+              {retryPlan ? (
+                <Button variant="accent" disabled={working} onClick={onRetry}>
+                  {CHAT_COPY.retryLabels[retryPlan]}
                 </Button>
               ) : null}
               {errorCopy.searchDirectly && lastUserText ? (

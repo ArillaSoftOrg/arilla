@@ -64,7 +64,12 @@ import { ChatCardActions } from "./chat-product-cards.tsx";
 import { chatToolProduct } from "./chat-product-display.ts";
 import { ChatResultPreview } from "./chat-result-preview.tsx";
 import { ResultCount } from "./chat-result-summary.tsx";
-import { ChatSearchRetry, ChatSearchRunning, KeepWebResults } from "./chat-search-retry.tsx";
+import {
+  ChatResultsReload,
+  ChatSearchRetry,
+  ChatSearchRunning,
+  KeepWebResults,
+} from "./chat-search-retry.tsx";
 import { araSortParam, type ChatSortKey, sortModeFor } from "./chat-sort.ts";
 import { ResultTabs } from "./chat-tabs.tsx";
 import { ResearchTimeline } from "./research-timeline.tsx";
@@ -413,7 +418,6 @@ export function fullResultsHref(intent: SearchIntent, sort: ChatSortKey = "secil
 export async function ChatResults({
   intent,
   headingId,
-  retryHref,
   conversationId,
   messageSeq,
   sort,
@@ -434,8 +438,6 @@ export async function ChatResults({
 }: {
   intent: SearchIntent;
   headingId: string;
-  /** Arama başarısız olursa (zaman aşımı) aynı sohbeti yeniden yükleyen bağlantı; niyet saklıdır. */
-  retryHref: string;
   conversationId: string;
   messageSeq: number;
   sort: ChatSortKey;
@@ -556,9 +558,7 @@ export async function ChatResults({
             : null}
         </p>
         {failure === null ? (
-          <a className={styles.seeAll} href={retryHref}>
-            {CHAT_COPY.retryLabel}
-          </a>
+          <ChatResultsReload />
         ) : failure.reason === "still_running" ? (
           <ChatSearchRunning />
         ) : failure.canRetry ? (

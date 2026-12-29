@@ -53,6 +53,25 @@ export function ChatSearchRetry({
   );
 }
 
+/**
+ * Sonuçlar okunamadı: yalnız sunucu bölümü yeniden çizilir. Tam sayfa yenilemesi yapılmaz; taslak,
+ * fotoğraf, seçili sekme ve sohbet yerinde kalır.
+ */
+export function ChatResultsReload() {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  return (
+    <button
+      type="button"
+      className={styles.searchRetry}
+      disabled={pending}
+      onClick={() => startTransition(() => router.refresh())}
+    >
+      {pending ? CHAT_COPY.searchRetrying : CHAT_COPY.reloadResultsLabel}
+    </button>
+  );
+}
+
 /** Arama başka bir sekmede ya da istekte sürüyor: yeni arama başlatmadan sonucu bekler. */
 export function ChatSearchRunning() {
   const router = useRouter();

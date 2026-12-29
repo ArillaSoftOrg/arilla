@@ -155,10 +155,12 @@ describe("görsel gönderim durumları sohbet içinde anlaşılır hatalara çev
   });
 
   it("mesaj ve görsel korunur: tekrar dene düğmesi yok, kullanıcı düzeltip yeniden gönderir", () => {
-    for (const kind of ["invalid_type", "too_large", "unprocessable", "send_failed"] as const) {
+    for (const kind of ["invalid_type", "too_large", "unprocessable"] as const) {
       expect(CHAT_ERROR_COPY[kind].retry).toBe(false);
       expect(CHAT_ERROR_COPY[kind].searchDirectly).toBe(false);
     }
+    // Kayıt hatası düzeltilecek bir girdi değildir: aynı mesaj yeniden gönderilir.
+    expect(CHAT_ERROR_COPY.send_failed.retry).toBe(true);
     expect(CHAT_ERROR_COPY.image_limit.newChat).toBe(true);
   });
 
