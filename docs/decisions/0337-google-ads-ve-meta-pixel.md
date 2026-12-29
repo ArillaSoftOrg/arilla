@@ -25,3 +25,8 @@ denetlenemez ve depoda görünmez.
 
 Çerez bandı yok (0330): izin veren az olur, ölçüm eksik kalır. Yurt dışı aktarım ve aydınlatma metni
 hukukçu onayından geçmedi.
+
+## Kurulum (28 Aralık 2026)
+
+Meta veri seti `ManiCepte` (piksel `29338992949129312`, reklam hesabı "ArillaSoft Reklam") oluşturuldu.
+Panelde otomatik gelişmiş eşleştirme ve otomatik olaylar kapalıdır; Dönüşümler API'si bağlanmadı.
