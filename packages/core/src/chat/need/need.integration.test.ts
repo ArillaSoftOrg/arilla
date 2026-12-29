@@ -253,7 +253,8 @@ describe("niyet yönlendirmesi", () => {
       priceMax: 3000,
     });
     expect(m.calls).toBe(3);
-  });
+    // Uc gercek tur; yuklu makinede varsayilan 5 sn yetmeyebilir.
+  }, 20_000);
 
   it("bilgi cevabı rehberle gelir, ürün araması başlatmaz", async () => {
     const user = await newUser();
