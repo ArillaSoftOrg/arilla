@@ -1,0 +1,79 @@
+import type { ExpoConfig } from "expo/config";
+
+/**
+ * Uygulamada sunucu anahtarı yoktur; tek ortam ayarı API adresidir. `production` profili
+ * `eas.json`'da https adresi verir; yerel geliştirmede `adb reverse` ile localhost kullanılır.
+ */
+const apiUrl = (process.env.EXPO_PUBLIC_API_URL ?? "https://manicepte.com").replace(/\/+$/, "");
+const insecure = apiUrl.startsWith("http://");
+const BUNDLE_ID = "com.manicepte.app";
+
+const config: ExpoConfig = {
+  name: "ManiCepte",
+  slug: "manicepte",
+  scheme: "manicepte",
+  version: "1.0.0",
+  orientation: "portrait",
+  icon: "./assets/icon.png",
+  userInterfaceStyle: "automatic",
+  ios: {
+    bundleIdentifier: BUNDLE_ID,
+    supportsTablet: false,
+    usesAppleSignIn: true,
+    infoPlist: { ITSAppUsesNonExemptEncryption: false },
+    privacyManifests: {
+      NSPrivacyTracking: false,
+      NSPrivacyAccessedAPITypes: [
+        {
+          NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryUserDefaults",
+          NSPrivacyAccessedAPITypeReasons: ["CA92.1"],
+        },
+      ],
+    },
+  },
+  android: {
+    package: BUNDLE_ID,
+    adaptiveIcon: {
+      backgroundColor: "#0d0d0d",
+      foregroundImage: "./assets/adaptive-foreground.png",
+      monochromeImage: "./assets/adaptive-monochrome.png",
+    },
+    // Kamera yalnız kullanıldığı anda; galeri sistem seçicisiyle (izin yok).
+    permissions: ["CAMERA"],
+    blockedPermissions: [
+      "android.permission.RECORD_AUDIO",
+      "android.permission.READ_EXTERNAL_STORAGE",
+      "android.permission.WRITE_EXTERNAL_STORAGE",
+      "android.permission.READ_MEDIA_IMAGES",
+      "android.permission.SYSTEM_ALERT_WINDOW",
+    ],
+  },
+  plugins: [
+    "expo-router",
+    "expo-secure-store",
+    "expo-font",
+    "expo-apple-authentication",
+    [
+      "expo-image-picker",
+      {
+        cameraPermission: "Aradığın ürünün fotoğrafını çekebilmen için kameraya erişilir.",
+        photosPermission: "Aradığın ürünün fotoğrafını seçebilmen için fotoğraflarına erişilir.",
+        microphonePermission: false,
+      },
+    ],
+    [
+      "expo-splash-screen",
+      {
+        image: "./assets/splash.png",
+        imageWidth: 160,
+        backgroundColor: "#fcfcfc",
+        dark: { backgroundColor: "#0e0f11" },
+      },
+    ],
+    ["expo-build-properties", { android: { usesCleartextTraffic: insecure } }],
+  ],
+  extra: { apiUrl },
+  experiments: { typedRoutes: false },
+};
+
+export default config;

@@ -1,0 +1,531 @@
+/**
+ * Sohbetin mobil görünümü (karar 0345): `chat-thread.tsx` + `chat-results.tsx` ile AYNI okumalar,
+ * JSON bloklar olarak. Model çağrısı yoktur; danışman değerlendirmesi mobilde üretilmez
+ * (yanıt metni ve kartlardan sonra ayrı bir değerlendirme eklenmez).
+ */
+import {
+  buildComparisonView,
+  buildFollowUps,
+  CHAT_RESULT_LIMIT,
+  type ChatComparisonRow,
+  type ChatComparisonView,
+  type ChatMessageView,
+  chatLinkFailureCopy,
+  comparisonOptions,
+  decodeInputs,
+  defaultLiveSessionStore,
+  ensureTurn,
+  getChatLinkView,
+  IntentSearchTimeoutError,
+  isChatFollowUpsEnabled,
+  isChatImageEnabled,
+  isChatLiveImagesEnabled,
+  isChatResearchEnabled,
+  isChatTurnV3Enabled,
+  isSafeCompareEnabled,
+  loadAnswerProductCards,
+  loadChatLinkResults,
+  loadConversation,
+  loadIntentFacetProfile,
+  loadLiveChatCards,
+  loadResearchRuns,
+  loadTurnSearch,
+  type MobileBlock,
+  type MobileComparison,
+  type MobileConversation,
+  type MobileMessage,
+  type MobileQuestion,
+  planSafeComparison,
+  type ResearchRunView,
+  readLiveEntry,
+  type SessionUser,
+  searchByIntent,
+} from "@arilla/core";
+import { getDatabase } from "@arilla/db";
+import { formatTRY } from "@arilla/ui";
+import { CHAT_COPY, relaxationLabel, visibleCompareNotes } from "../../../../sohbet/chat-copy.ts";
+import { softQuestionState } from "../../../../sohbet/chat-flow.ts";
+import {
+  formatSourcePrice,
+  hasLinkResults,
+  linkScreenFor,
+} from "../../../../sohbet/chat-link-model.ts";
+import {
+  CHAT_LIVE_COPY,
+  CHAT_LIVE_FOLLOW_COPY,
+  formatLiveKurus,
+  LISTING_COPY,
+  liveCardPriceLine,
+  liveConditionLabel,
+} from "../../../../sohbet/chat-live-model.ts";
+import { sortModeFor } from "../../../../sohbet/chat-sort.ts";
+import { resolveGuestSearch, searchGuestItems } from "../../../../sohbet/guest-search.ts";
+import { mobileProducts } from "./products.ts";
+
+type AssistantView = Extract<ChatMessageView, { role: "assistant" }>;
+type ResultView = Extract<AssistantView, { kind: "search" | "notice" }>;
+type Db = ReturnType<typeof getDatabase>;
+
+const ROW_LABELS: Record<ChatComparisonRow["key"], string> = {
+  condition: "Durum (başlığa göre)",
+  brand: "Marka",
+  store: "Mağaza",
+  offers: "Teklif sayısı",
+  titleValues: "Başlıktaki değerler",
+};
+
+const text = (markdown: string): MobileBlock => ({ type: "text", markdown });
+
+export function mobileQuestion(question: {
+  id: string;
+  title: string;
+  options: readonly { label: string; value: string }[];
+  mode?: string;
+  allowCustomAnswer: boolean;
+  skippable: boolean;
+}): MobileQuestion {
+  return {
+    id: question.id,
+    title: question.title,
+    options: question.options.map((o) => ({ label: o.label, value: o.value })),
+    multi: question.mode === "multi",
+    allowCustomAnswer: question.allowCustomAnswer,
+    skippable: question.skippable,
+  };
+}
+
+function comparisonBlock(view: ChatComparisonView, notes: readonly string[]): MobileBlock {
+  const cards = mobileProducts(view.items);
+  const gap = view.priceGap;
+  const gapLine = view.conditionMismatch
+    ? CHAT_COPY.compareGapCondition
+    : !gap
+      ? CHAT_COPY.compareGapUnknown
+      : [
+          gap.amountTry === 0
+            ? CHAT_COPY.compareSamePrice
+            : CHAT_COPY.compareGap(formatTRY(gap.amountTry * 100), gap.percent),
+          ...(gap.approximate ? [CHAT_COPY.compareApproximate] : []),
+          ...(gap.startingPrices ? [CHAT_COPY.compareStartingPrices] : []),
+        ].join(" · ");
+  const comparison: MobileComparison = {
+    columns: cards.map((c) => ({ title: c.title, price: c.price, slug: c.slug })),
+    rows: view.rows.map((row) => ({
+      label: ROW_LABELS[row.key],
+      values: row.values.map(
+        (value) =>
+          value ??
+          (row.key === "titleValues" ? CHAT_COPY.compareNoDistinct : CHAT_COPY.compareUnknown),
+      ),
+    })),
+    notes: [gapLine, ...notes],
+  };
+  return { type: "comparison", comparison };
+}
+
+async function searchBlocks(
+  db: Db,
+  input: {
+    conversationId: string;
+    message: ResultView;
+    intent: NonNullable<ResultView["intent"]>;
+    latest: boolean;
+    userQuery: string | null;
+    earlierQueries: string[];
+    awaitingReply: boolean;
+  },
+): Promise<MobileBlock[]> {
+  const { conversationId, message, intent, latest, userQuery } = input;
+  let result: Awaited<ReturnType<typeof searchByIntent>>;
+  let turnId: string | null = null;
+  try {
+    if (isChatTurnV3Enabled()) {
+      const loaded = await loadTurnSearch(db, {
+        conversationId,
+        assistantSeq: message.seq,
+        tab: "secilen",
+        intent,
+        sort: sortModeFor("secilen", true),
+        semanticShadow: true,
+      });
+      result = loaded.result;
+      turnId = loaded.turnId;
+    } else {
+      result = await searchByIntent(db, intent, {
+        pageSize: CHAT_RESULT_LIMIT,
+        sort: sortModeFor("secilen", true),
+        comparisonMessage: userQuery,
+        comparisonEarlier: input.earlierQueries,
+        semanticShadow: true,
+      });
+    }
+  } catch (error) {
+    console.error("[mobil] search failed", error instanceof Error ? error.name : "unknown");
+    return [
+      {
+        type: "failed",
+        title:
+          error instanceof IntentSearchTimeoutError
+            ? CHAT_COPY.searchTimedOut
+            : CHAT_COPY.resultsUnavailable,
+        description: "",
+      },
+    ];
+  }
+
+  const { outcome, notes, relaxed } = result;
+  const blocks: MobileBlock[] = [];
+  const compared = comparisonOptions(userQuery, {
+    query: intent.query,
+    earlier: input.earlierQueries,
+  });
+  const lines = [
+    ...new Set(relaxed.map((r) => relaxationLabel(r)).filter((l): l is string => l !== null)),
+    ...notes.map((n) => CHAT_COPY.brandExcludeUnresolved(n.value)),
+    ...(result.compareMissing ?? []).flatMap((i) =>
+      compared?.[i] ? [CHAT_COPY.compareOptionMissing(compared[i])] : [],
+    ),
+  ];
+  if (lines.length > 0) blocks.push({ type: "notes", lines });
+  if (outcome.mode === "empty" || outcome.items.length === 0) {
+    blocks.push(text(`**${CHAT_COPY.noResultsTitle}**\n\n${CHAT_COPY.noResultsDescription}`));
+    return blocks;
+  }
+  blocks.push({ type: "products", heading: null, products: mobileProducts(outcome.items) });
+
+  const plan =
+    outcome.mode === "results" && (compared === null || compared.length >= 2)
+      ? planSafeComparison(userQuery, outcome.items, process.env, compared)
+      : null;
+  if (plan) {
+    const view = buildComparisonView(
+      plan.products.flatMap((p) => outcome.items.filter((i) => i.productId === p.productId)),
+      userQuery ?? "",
+    );
+    if (view) blocks.push(comparisonBlock(view, visibleCompareNotes(plan.notes)));
+  }
+
+  // Takip çipleri yalnız güncel, cevaplanmış turda (web'deki `followUpTarget` kuralı).
+  if (latest && !input.awaitingReply && isChatTurnV3Enabled()) {
+    const stateVersion = message.seq - 1;
+    const sourceTurnId = turnId ?? (await ensureTurn(db, conversationId, stateVersion)).id;
+    if (isChatFollowUpsEnabled()) {
+      const profile = await loadIntentFacetProfile(db, intent);
+      const chips = buildFollowUps(outcome.items, intent, profile)
+        .filter((f) => f.action.kind !== "compare")
+        .map((f) => ({
+          label: f.label,
+          envelope: {
+            action: f.action,
+            label: f.label,
+            source: "deterministic",
+            sourceTurnId,
+            stateVersion,
+          },
+        }));
+      if (chips.length > 0) blocks.push({ type: "chips", chips });
+    }
+  }
+  return blocks;
+}
+
+async function linkBlocks(db: Db, message: ResultView): Promise<MobileBlock[]> {
+  const link = message.link;
+  if (!link || (link.requestId === null && link.errorCode !== "queue_unavailable")) return [];
+  try {
+    const view = await getChatLinkView(db, link);
+    const screen = linkScreenFor(view);
+    if (screen.kind === "pending") return [{ type: "pending", reason: "link" }];
+    const results = await loadChatLinkResults(db, link, view);
+    if (screen.kind === "failure" && (!results || !hasLinkResults(results))) {
+      if (link.requestId === null) return [];
+      const copy = chatLinkFailureCopy(screen.code, { imageEnabled: isChatImageEnabled() });
+      return [{ type: "failed", title: copy.title, description: copy.description }];
+    }
+    if (!results) return [];
+    const blocks: MobileBlock[] = [];
+    const state = view.state === "resolved" ? view.linkState : null;
+    if (state) {
+      blocks.push({
+        type: "linkSource",
+        site: state.source.site,
+        title: state.source.title,
+        price: formatSourcePrice(state.source),
+        offerId: state.offerId,
+      });
+    }
+    for (const [heading, items] of [
+      ["Aynı ürün", results.same],
+      ["Diğer seçenekler", results.variants],
+      ["Benzer ürünler", results.similar],
+    ] as const) {
+      if (items.length > 0) {
+        blocks.push({ type: "products", heading, products: mobileProducts(items) });
+      }
+    }
+    if (!hasLinkResults(results)) {
+      const copy = chatLinkFailureCopy("empty", { imageEnabled: isChatImageEnabled() });
+      blocks.push({ type: "failed", title: copy.title, description: copy.description });
+    }
+    return blocks;
+  } catch (error) {
+    console.error("[mobil] link failed", error instanceof Error ? error.name : "unknown");
+    const copy = chatLinkFailureCopy("unexpected", { imageEnabled: isChatImageEnabled() });
+    return [{ type: "failed", title: copy.title, description: copy.description }];
+  }
+}
+
+interface LiveAdvice {
+  summary: string | null;
+  advice: string | null;
+  notes: string[];
+  picks: { title: string; label: string; reason: string; caveat: string | null }[];
+}
+
+async function liveBlocks(
+  conversationId: string,
+  live: NonNullable<ResultView["live"]>,
+): Promise<MobileBlock[]> {
+  const blocks: MobileBlock[] = [];
+  const store = defaultLiveSessionStore();
+  const follow = live.follow;
+  if (follow?.outcome === "ok" && follow.entry !== null) {
+    const entry = await readLiveEntry(store, conversationId, follow.entry);
+    if (entry === null) {
+      blocks.push({ type: "notes", lines: [CHAT_LIVE_FOLLOW_COPY.expired] });
+    } else {
+      const C = CHAT_LIVE_FOLLOW_COPY;
+      if (entry.kind === "compare") {
+        const { rows } = entry.comparison;
+        blocks.push({
+          type: "comparison",
+          comparison: {
+            columns: rows.map((r) => ({
+              title: r.title,
+              price: formatLiveKurus(r.priceKurus),
+              slug: null,
+            })),
+            rows: [
+              { label: C.sellers, values: rows.map((r) => r.sellers.join(", ") || C.unknown) },
+              ...(rows[0]?.facts ?? []).map((fact) => ({
+                label: fact.label,
+                values: rows.map(
+                  (r) => r.facts.find((f) => f.key === fact.key)?.value ?? C.unknown,
+                ),
+              })),
+            ],
+            notes: [...entry.comparison.unknowns, ...entry.comparison.notes],
+          },
+        });
+      } else {
+        const { facts } = entry;
+        const lines = [
+          facts.lowest
+            ? `${C.lowest}: ${formatLiveKurus(facts.lowest.priceKurus)} · ${facts.lowest.title}`
+            : null,
+          facts.highest
+            ? `${C.highest}: ${formatLiveKurus(facts.highest.priceKurus)} · ${facts.highest.title}`
+            : null,
+          ...facts.notes,
+        ].filter((l): l is string => l !== null);
+        blocks.push({ type: "notes", lines });
+      }
+      const ai = (entry.ai ?? null) as LiveAdvice | null;
+      if (ai) {
+        blocks.push(
+          text(
+            [
+              `_${C.aiTitle} · ${C.aiNote}_`,
+              ai.summary,
+              ...ai.picks.map(
+                (p) =>
+                  `- **${p.title}** (${p.label}): ${p.reason}${p.caveat ? ` ${p.caveat}` : ""}`,
+              ),
+              ai.advice,
+              ...ai.notes,
+            ]
+              .filter(Boolean)
+              .join("\n\n"),
+          ),
+        );
+      } else if (follow.ai === "unavailable") {
+        blocks.push({ type: "notes", lines: [C.aiUnavailable] });
+      }
+    }
+  }
+  if (live.status !== "ok" || live.refs.length === 0) return blocks;
+  const loaded = await loadLiveChatCards(store, conversationId, live.refs);
+  if (loaded.state === "expired") {
+    blocks.push({ type: "notes", lines: [CHAT_LIVE_COPY.expired] });
+    return blocks;
+  }
+  blocks.push({
+    type: "live",
+    note: live.kind === "secondhand" ? LISTING_COPY.sourceNote : CHAT_LIVE_COPY.sourceNote,
+    cards: loaded.cards.map((card) => ({
+      ref: card.ref,
+      title: card.title,
+      priceLine: liveCardPriceLine(card),
+      badge: card.listing ? LISTING_COPY.badge : CHAT_LIVE_COPY.sourceBadge,
+      condition: liveConditionLabel(card.condition ?? null),
+      sellers: card.listing
+        ? card.listing.platform
+        : card.sellers.length > 0
+          ? `${CHAT_LIVE_COPY.sellersFrom}: ${card.sellers.join(", ")} · ${CHAT_LIVE_COPY.offers(card.offerCount)}`
+          : "",
+      note: card.note ?? null,
+      imagePath:
+        card.imageSrc && isChatLiveImagesEnabled()
+          ? `/chats/${conversationId}/live-images/${card.ref}`
+          : null,
+      listing: card.listing !== undefined,
+    })),
+  });
+  return blocks;
+}
+
+function researchBlocks(run: ResearchRunView): MobileBlock[] {
+  if (run.status === "skipped") return [];
+  const report = run.report;
+  if (report) {
+    const sentences = (list: readonly { text: string }[]) => list.map((s) => s.text).join(" ");
+    const markdown = [
+      report.title ? `## ${report.title}` : null,
+      sentences(report.verdict),
+      ...report.sections.map(
+        (section) =>
+          `### ${section.title}\n\n${
+            section.list
+              ? section.sentences.map((s) => `- ${s.text}`).join("\n")
+              : sentences(section.sentences)
+          }`,
+      ),
+      ...(report.gaps ?? []),
+      report.sources.length > 0
+        ? `### Kaynaklar\n\n${report.sources.map((s) => `- [${s.title || s.domain}](${s.url})`).join("\n")}`
+        : null,
+    ];
+    return [text(markdown.filter(Boolean).join("\n\n"))];
+  }
+  if (run.clarify) return [text(run.clarify)];
+  if (run.failure) return [{ type: "failed", title: run.failure, description: "" }];
+  if (run.status === "queued" || run.status === "running") {
+    return [{ type: "pending", reason: "research" }];
+  }
+  return [];
+}
+
+export async function loadMobileConversation(
+  user: SessionUser,
+  conversationId: string,
+): Promise<MobileConversation | null> {
+  const db = getDatabase();
+  const view = await loadConversation(db, { userId: user.id, conversationId });
+  if (!view) return null;
+  const messages = view.messages;
+  const lastSeq = messages.at(-1)?.seq ?? 0;
+  const latestSearchSeq = messages
+    .filter((m) => m.role === "assistant" && m.kind === "search")
+    .at(-1)?.seq;
+  const research = isChatResearchEnabled(user.id)
+    ? await loadResearchRuns(db, { userId: user.id, conversationId: view.id }).catch(() => [])
+    : [];
+  const answers = messages.flatMap((m) =>
+    m.role === "assistant" && m.kind === "notice" && m.answerRefs
+      ? [{ seq: m.seq, references: m.answerRefs }]
+      : [],
+  );
+  const answerCards = answers.length
+    ? await loadAnswerProductCards(db, {
+        userId: user.id,
+        conversationId: view.id,
+        answers,
+      }).catch(() => new Map<number, never[]>())
+    : new Map<number, never[]>();
+  const queryAt = (seq: number) =>
+    messages.find((m) => m.role === "user" && m.seq === seq - 1)?.content ?? null;
+
+  const out: MobileMessage[] = [];
+  // Sırayla: her blok en çok birkaç okuma yapar, havuz tek sohbet için tüketilmez.
+  for (const message of messages) {
+    if (message.role === "user") {
+      out.push({
+        id: message.id,
+        seq: message.seq,
+        role: "user",
+        text: message.kind === "skip" ? CHAT_COPY.skippedAnswer : message.content,
+        imagePath: message.attachmentId ? `/attachments/${message.attachmentId}` : null,
+      });
+      continue;
+    }
+    const blocks: MobileBlock[] = [];
+    const run = research.find((r) => r.assistantSeq === message.seq);
+    const answering = run !== undefined && run.status !== "skipped";
+    const softPending = softQuestionState(message, lastSeq) === "pending" && !run;
+    const guidance = message.guidance ?? [];
+    if (!answering || run.reply) blocks.push(text(message.content), ...guidance.map(text));
+
+    if (message.kind === "clarify") {
+      if (message.seq === lastSeq && view.pendingQuestion && !run) {
+        blocks.push({ type: "question", question: mobileQuestion(view.pendingQuestion) });
+      } else if (message.question?.title && !message.content.includes(message.question.title)) {
+        blocks.push(text(message.question.title));
+      }
+    } else if (softPending && view.pendingQuestion) {
+      blocks.push({ type: "question", question: mobileQuestion(view.pendingQuestion) });
+    }
+    if (run) blocks.push(...researchBlocks(run));
+    if (message.kind !== "clarify") {
+      if (message.kind === "search" && message.intent && !answering && !softPending) {
+        const userSeqs = messages.filter((m) => m.role === "user" && m.seq < message.seq - 1);
+        blocks.push(
+          ...(await searchBlocks(db, {
+            conversationId: view.id,
+            message,
+            intent: message.intent,
+            latest: message.seq === latestSearchSeq,
+            userQuery: queryAt(message.seq),
+            earlierQueries: userSeqs
+              .map((m) => m.content)
+              .reverse()
+              .slice(0, 4),
+            awaitingReply: view.awaitingReply,
+          })),
+        );
+        if (message.suggestions?.length && message.seq === lastSeq) {
+          blocks.push({
+            type: "notes",
+            lines: [`İstersen şunlarla daraltabilirsin: ${message.suggestions.join(", ")}`],
+          });
+        }
+      }
+      const cards = answerCards.get(message.seq);
+      if (cards && cards.length > 0) {
+        blocks.push({
+          type: "products",
+          heading: CHAT_COPY.answerProducts,
+          products: mobileProducts(cards),
+        });
+        const comparison = isSafeCompareEnabled()
+          ? buildComparisonView(cards, queryAt(message.seq) ?? "")
+          : null;
+        if (comparison) blocks.push(comparisonBlock(comparison, []));
+      }
+      if (message.live) blocks.push(...(await liveBlocks(view.id, message.live)));
+      blocks.push(...(await linkBlocks(db, message)));
+      if (message.guestSearch) {
+        const { parsed } = await resolveGuestSearch(
+          db,
+          message.guestSearch.query,
+          decodeInputs(message.guestSearch.steps),
+        );
+        const items = parsed ? await searchGuestItems(db, parsed) : [];
+        if (items.length > 0) {
+          blocks.push({ type: "products", heading: null, products: mobileProducts(items) });
+        }
+      }
+    }
+    out.push({ id: message.id, seq: message.seq, role: "assistant", blocks });
+  }
+  return { id: view.id, title: view.title, awaitingReply: view.awaitingReply, messages: out };
+}

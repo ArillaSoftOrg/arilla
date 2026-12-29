@@ -1,6 +1,8 @@
 # services/ingest Python'dur, workspace uyesi degildir.
 packages:
   - "apps/*"
+  # apps/mobile kendi lockfile'i ile bagimsizdir (karar 0345).
+  - "!apps/mobile"
   - "packages/*"
 
 # drizzle-kit esbuild ile calisir; yerel ikili dosyasini kurmasi gerekir.

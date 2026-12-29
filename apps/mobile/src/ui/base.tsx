@@ -1,0 +1,219 @@
+import type { ReactNode } from "react";
+import {
+  ActivityIndicator,
+  Modal,
+  Pressable,
+  ScrollView,
+  type StyleProp,
+  StyleSheet,
+  Text,
+  type TextProps,
+  View,
+  type ViewStyle,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { fonts, useTheme } from "./theme";
+
+export function T({
+  variant = "body",
+  tone = "ink",
+  style,
+  ...props
+}: TextProps & {
+  variant?: "title" | "heading" | "body" | "small" | "strong";
+  tone?: "ink" | "muted" | "secondary" | "alert" | "save";
+}) {
+  const { colors } = useTheme();
+  const color = {
+    ink: colors.ink,
+    muted: colors.inkMuted,
+    secondary: colors.inkSecondary,
+    alert: colors.alert,
+    save: colors.save,
+  }[tone];
+  return <Text {...props} style={[text[variant], { color }, style]} />;
+}
+
+const text = StyleSheet.create({
+  title: { fontFamily: fonts.semibold, fontSize: 28, lineHeight: 34 },
+  heading: { fontFamily: fonts.semibold, fontSize: 18, lineHeight: 24 },
+  strong: { fontFamily: fonts.medium, fontSize: 16, lineHeight: 22 },
+  body: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 24 },
+  small: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 },
+});
+
+export function Button({
+  label,
+  onPress,
+  kind = "primary",
+  disabled,
+  busy,
+  style,
+}: {
+  label: string;
+  onPress: () => void;
+  kind?: "primary" | "secondary" | "plain" | "danger";
+  disabled?: boolean;
+  busy?: boolean;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const { colors } = useTheme();
+  const background = kind === "primary" ? colors.accent : "transparent";
+  const color =
+    kind === "primary" ? colors.accentForeground : kind === "danger" ? colors.alert : colors.ink;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: disabled || busy, busy }}
+      disabled={disabled || busy}
+      onPress={onPress}
+      style={({ pressed }) => [
+        base.button,
+        {
+          backgroundColor: background,
+          borderColor:
+            kind === "secondary" || kind === "danger" ? colors.lineStrong : "transparent",
+          opacity: disabled ? 0.5 : pressed ? 0.7 : 1,
+        },
+        style,
+      ]}
+    >
+      {busy ? (
+        <ActivityIndicator color={color} />
+      ) : (
+        <Text style={[text.strong, { color, textAlign: "center" }]}>{label}</Text>
+      )}
+    </Pressable>
+  );
+}
+
+export function Chip({
+  label,
+  selected,
+  onPress,
+  disabled,
+}: {
+  label: string;
+  selected?: boolean;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected, disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={[
+        base.chip,
+        {
+          borderColor: selected ? colors.ink : colors.line,
+          backgroundColor: selected ? colors.surfaceHover : colors.surfaceRaised,
+          opacity: disabled ? 0.5 : 1,
+        },
+      ]}
+    >
+      <T variant="small">{label}</T>
+    </Pressable>
+  );
+}
+
+export function Loading({ label = "Yükleniyor…" }: { label?: string }) {
+  const { colors } = useTheme();
+  return (
+    <View style={base.center} accessibilityLiveRegion="polite">
+      <ActivityIndicator color={colors.ink} />
+      <T variant="small" tone="muted">
+        {label}
+      </T>
+    </View>
+  );
+}
+
+export function Notice({
+  title,
+  description,
+  action,
+  onAction,
+}: {
+  title: string;
+  description?: string;
+  action?: string;
+  onAction?: () => void;
+}) {
+  return (
+    <View style={base.center} accessibilityLiveRegion="polite">
+      <T variant="heading" style={base.centered}>
+        {title}
+      </T>
+      {description ? (
+        <T tone="muted" style={base.centered}>
+          {description}
+        </T>
+      ) : null}
+      {action && onAction ? <Button label={action} kind="secondary" onPress={onAction} /> : null}
+    </View>
+  );
+}
+
+/** Alttan açılan sayfa; Android geri tuşu ve arka plana dokunma kapatır. */
+export function Sheet({
+  visible,
+  onClose,
+  title,
+  children,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  title: string;
+  children: ReactNode;
+}) {
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable
+        style={[base.scrim, { backgroundColor: colors.scrim }]}
+        onPress={onClose}
+        accessibilityLabel="Kapat"
+      />
+      <View
+        style={[
+          base.sheet,
+          { backgroundColor: colors.surfaceRaised, paddingBottom: insets.bottom + 16 },
+        ]}
+        accessibilityViewIsModal
+      >
+        <ScrollView contentContainerStyle={base.sheetBody} keyboardShouldPersistTaps="handled">
+          <T variant="heading">{title}</T>
+          {children}
+        </ScrollView>
+      </View>
+    </Modal>
+  );
+}
+
+const base = StyleSheet.create({
+  button: {
+    minHeight: 48,
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  chip: {
+    minHeight: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    justifyContent: "center",
+  },
+  center: { padding: 24, gap: 12, alignItems: "center", justifyContent: "center" },
+  centered: { textAlign: "center" },
+  scrim: { flex: 1 },
+  sheet: { borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: "80%" },
+  sheetBody: { padding: 20, gap: 12 },
+});
