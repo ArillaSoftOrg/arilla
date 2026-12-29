@@ -14,7 +14,7 @@ const scores = new Map([
 ]);
 const ids = (list: { productId: number }[]) => list.map((item) => item.productId);
 
-describe("gorsel benzerlik sirasi (karar 0340)", () => {
+describe("gorsel benzerlik sirasi (karar 0341)", () => {
   it("esigi gecenleri one alir; alttakiler ve vektorsuzler eski sirada kalir", () => {
     expect(ids(orderBySimilarity(items, scores, 0.75))).toEqual([2, 3, 1, 4]);
   });

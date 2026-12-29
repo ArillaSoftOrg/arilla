@@ -1,4 +1,4 @@
-# 0339 — Fotoğrafta önce tam ürün, sonra benzerleri
+# 0340 — Fotoğrafta önce tam ürün, sonra benzerleri
 
 ## Karar
 

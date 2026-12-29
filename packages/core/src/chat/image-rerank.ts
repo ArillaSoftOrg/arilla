@@ -1,5 +1,5 @@
 /**
- * Fotograf aramasinda gorsel benzerlik sirasi (karar 0340). Metin aramasinin adaylari, katalogda
+ * Fotograf aramasinda gorsel benzerlik sirasi (karar 0341). Metin aramasinin adaylari, katalogda
  * ONCEDEN uretilmis (toplu is) gorsel vektorleriyle karsilastirilir; aday eklenmez ya da cikarilmaz.
  * Kullanici fotografinin vektoru `EmbeddingService` arkasinda, gorsel hash'iyle cache'li uretilir ve
  * `api_usage`'a yazilir (CLAUDE.md kural 1 ve 9). Her hatada metin sirasi aynen kalir.
@@ -36,7 +36,7 @@ function numberFrom(raw: string | undefined, fallback: number): number {
 }
 
 /**
- * Saf: once tam urun kademesi (0339), sonra esigi gecenler benzerlik sirasiyla, sonra kalanlar
+ * Saf: once tam urun kademesi (0340), sonra esigi gecenler benzerlik sirasiyla, sonra kalanlar
  * eski sirasiyla. Vektoru olmayan urun cezalandirilmaz, yalnizca one alinmaz.
  */
 export function orderBySimilarity<T extends { productId: number; title: string }>(

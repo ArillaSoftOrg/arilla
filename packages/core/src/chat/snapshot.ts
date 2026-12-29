@@ -224,7 +224,7 @@ export async function ensureViewSnapshot(
       ...(input.sort ? { sort: input.sort } : {}),
       ...(input.semanticShadow ? { semanticShadow: true } : {}),
     });
-    // Karar 0340: yalniz ilk sayfa ve dengeli sira; bayrak kapaliyken I/O yok.
+    // Karar 0341: yalniz ilk sayfa ve dengeli sira; bayrak kapaliyken I/O yok.
     if ((input.page ?? 1) === 1 && (!input.sort || input.sort === "balanced")) {
       result = await (deps.rerank ?? rerankByImage)(db, {
         turnId: input.turnId,

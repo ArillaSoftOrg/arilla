@@ -186,7 +186,7 @@ export function mergeSearchIntent(
   // Karar 0305: alt tur varsayimi sorguya baglidir; sorgu degisip yenisi gelmediyse tasinmaz.
   if (patch.secondaryTerms !== undefined) next.secondaryTerms = patch.secondaryTerms;
   else if (base && query !== base.query) delete next.secondaryTerms;
-  // Karar 0339: tam urun kimligi yalniz o urunun aramasinda yasar.
+  // Karar 0340: tam urun kimligi yalniz o urunun aramasinda yasar.
   if (patch.exactQuery !== undefined) next.exactQuery = patch.exactQuery;
   else if (!base || query !== base.query || patch.brand !== undefined) delete next.exactQuery;
 

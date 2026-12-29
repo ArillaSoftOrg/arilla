@@ -87,7 +87,7 @@ export interface SearchIntent {
   sort: SortPreference | null;
   /** Karar 0305: kullanicinin buyuk olasilikla kastetmedigi alt tur sozcukleri (yalniz siralama). */
   secondaryTerms?: string[];
-  /** Karar 0339: fotografta taninan tam urun sorgusu (marka + model); once bu aranir. */
+  /** Karar 0340: fotografta taninan tam urun sorgusu (marka + model); once bu aranir. */
   exactQuery?: string;
 }
 

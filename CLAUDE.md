@@ -40,7 +40,7 @@ tamamı anlamını yitirir.
    niyet çıkarır ya da doğrulanmış gerçekleri özetler), kullanıcı girdisi önce
    metin/KVKK süzgecinden geçer. Ayrıntı ve bayrak adları ilgili kararda (`docs/decisions/`):
    - Yüklenen görselin embedding'i: `EmbeddingService` arkasında, görsel hash'i ile cache'li.
-   - Sohbet fotoğrafının görsel sırası (karar 0340): `CHAT_IMAGE_RERANK=on` + `CHAT_IMAGE_RERANK_LEGAL_APPROVED=true`
+   - Sohbet fotoğrafının görsel sırası (karar 0341): `CHAT_IMAGE_RERANK=on` + `CHAT_IMAGE_RERANK_LEGAL_APPROVED=true`
      (varsayılan kapalı); fotoğrafın vektörü `EmbeddingService` arkasında (Jina), yalnız adayların toplu işle
      üretilmiş görsel vektörü varsa; tek deneme + günlük tavan; yalnız sırayı değiştirir, hata metin sırasına düşer.
    - Arama turu anlık sorgu yorumu (ana sayfada `/?q=`; karar 0062, 0171, 0176, 0204):
