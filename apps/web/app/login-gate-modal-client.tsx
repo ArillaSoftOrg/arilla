@@ -1,8 +1,11 @@
 "use client";
 
 import { LoginModal } from "@arilla/ui";
-import { type RefObject, useEffect, useState } from "react";
+import { type RefObject, useEffect, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { LoginFormClient } from "./giris/login-form-client.tsx";
+
+const subscribeNever = () => () => {};
 
 export interface LoginGateModalProps {
   open: boolean;
@@ -40,7 +43,14 @@ export function LoginGateModal({
     }
   }, [open, next]);
   const resolvedNext = next ?? (open ? browserNext : undefined);
-  return (
+  // Modal `document.body`'ye tasinir: transform'lu bir ata (sohbet giris animasyonu) `position: fixed`
+  // ortuyu viewport yerine kendine baglar. Sunucu ve hydration render'i yerinde kalir (uyusmazlik yok).
+  const inBrowser = useSyncExternalStore(
+    subscribeNever,
+    () => true,
+    () => false,
+  );
+  const modal = (
     <LoginModal
       open={open}
       onClose={onClose}
@@ -53,4 +63,5 @@ export function LoginGateModal({
       <LoginFormClient next={resolvedNext} compact={compact} />
     </LoginModal>
   );
+  return inBrowser && typeof document !== "undefined" ? createPortal(modal, document.body) : modal;
 }
