@@ -174,3 +174,67 @@ describe("typeProfile", () => {
     expect(typeProfile({ text: "fabric for coat" }, taxonomy)?.head).toBe("fabric");
   });
 });
+
+describe("bolum sorgusu (karar 0353)", () => {
+  const nodes: CategoryNode[] = [
+    ...NODES,
+    { path: "giyim/ust-giyim", name: "Üst Giyim" },
+    { path: "giyim/ic-giyim", name: "İç Giyim" },
+    { path: "giyim/ic-giyim/sutyen", name: "Sütyen" },
+    { path: "moda/kadin-giyim/ust-giyim", name: "Kadın Üst Giyim" },
+    { path: "moda/ust-giyim", name: "Üst Giyim" },
+    { path: "moda/erkek-giyim", name: "Erkek Giyim" },
+    { path: "moda/erkek-giyim/ust-giyim", name: "Erkek Üst Giyim" },
+    { path: "oto", name: "Otomobil & Motosiklet" },
+    { path: "oto/motosiklet-giyim", name: "Motosiklet Giyim" },
+    { path: "oto/motosiklet-giyim/eldiven", name: "Motosiklet Eldiveni" },
+    { path: "ev-mobilya", name: "Ev & Mobilya" },
+    { path: "ev-mobilya/mobilya", name: "Mobilya" },
+    { path: "ev-mobilya/mobilya/koltuk", name: "Koltuk" },
+    { path: "ev-mobilya/temizlik", name: "Temizlik" },
+    { path: "kisisel", name: "Kozmetik & Kişisel Bakım" },
+    { path: "kisisel/krem", name: "Krem" },
+  ].map((node, i) => ({ ...node, id: i + 1 }));
+  const tree = buildTaxonomy(nodes, LEXICON);
+  const profileOf = (text: string) => {
+    const profile = typeProfile({ text }, tree);
+    if (!profile) throw new Error(`taninmadi: ${text}`);
+    return profile;
+  };
+
+  it("urun turu olan ust kategori bolum sayilmaz", () => {
+    expect(profileOf("ayakkabı").department).toBeUndefined();
+    expect(profileOf("elbise").department).toBeUndefined();
+    expect(typeProfile({ text: "koltuk" }, tree)?.department).toBeUndefined();
+  });
+
+  it("magaza ya da marka adindaki kelime kanit degildir, kategori kanittir", () => {
+    const giyim = profileOf("giyim");
+    expect(typeFit(giyim, "Şule Giyim Rosalie Abiye", null, tree)).toBe("unsure");
+    expect(typeFit(giyim, "Rosalie Abiye", "giyim/ust-giyim", tree)).toBe("fit");
+    // Ayni aileyi anlatan ikinci agac da bolumdur; akraba olmayan aile degildir.
+    expect(typeFit(giyim, "Triko", "moda/kadin-giyim/elbise", tree)).toBe("fit");
+    expect(typeFit(giyim, "Deri Eldiven", "oto/motosiklet-giyim/eldiven", tree)).toBe("unsure");
+  });
+
+  it("kok adin bir parcasi, daha belirgin dugum varken bolum degildir", () => {
+    const mobilya = profileOf("mobilya");
+    expect(typeFit(mobilya, "Islak Havlu", "ev-mobilya/temizlik", tree)).toBe("unsure");
+    expect(typeFit(mobilya, "Köşe Takımı", "ev-mobilya/mobilya/koltuk", tree)).toBe("fit");
+    expect(profileOf("kozmetik").department?.paths).toEqual(["kisisel"]);
+  });
+
+  it("kitle ayrimi yapmayan agacta ust bolum de uygundur; ayni dugum varsa eklenmez", () => {
+    expect(typeFit(profileOf("erkek giyim"), "Erkek Gömlek", "giyim/ust-giyim", tree)).toBe("fit");
+    expect(typeFit(profileOf("iç giyim"), "Bluz", "giyim/ust-giyim", tree)).toBe("unsure");
+    // Ust bolum yalniz siralamada sayilir: metin kapisini atlayan aday kumesine girmez.
+    const ids = profileOf("erkek giyim").department?.categoryIds ?? [];
+    expect(ids).not.toContain(nodes.find((n) => n.path === "giyim/ust-giyim")?.id);
+  });
+
+  it("anlamsal aday bolum disindaki bir kategorideyse elenir, kategorisi bossa elenmez", () => {
+    const giyim = profileOf("giyim");
+    expect(semanticTypeFit(giyim, "Kılıf", "elektronik/kulaklik", tree)).toBe("wrong");
+    expect(semanticTypeFit(giyim, "Floral Blouse", null, tree)).toBe("unsure");
+  });
+});

@@ -877,6 +877,31 @@ export const CATALOG_QUERIES: readonly BenchmarkQuery[] = [
     { type: r`(kartus|cartridge|toner)`, regression: true },
     [["spare_part", "yazıcı kartuşu"]],
   ),
+  // Karar 0353: bolum adi kelime olarak aranmaz ("Ev & Mobilya" kokundeki islak havlu, hasta bezi).
+  ...group(
+    "bug-department-furniture",
+    "mobilya",
+    {
+      type: r`(mobilya|masa|sandalye|koltuk|dolap|sehpa|kitaplik|yatak|komodin|raf|kanepe|sofa|table|chair|cabinet|furniture|shelf)`,
+      leak: r`(havlu|mendil|sabunluk|filtre|hurc)`,
+      regression: true,
+    },
+    [["short", "mobilya"]],
+  ),
+  ...group(
+    "bug-department-clothing",
+    "moda",
+    {
+      type: r`(elbise|abiye|bluz|gomlek|pantolon|\bjean|etek|kazak|hirka|ceket|mont|kaban|sweat|esofman|tisort|t-shirt|\btayt|pijama|takim|dress|shirt|pants|jacket|coat|hoodie|shorts|skirt|sweater|blouse|jeans|trousers|sutyen|boxer)`,
+      leak: r`(diaper|massager|\bdolls? clothes|shoes|sneakers)`,
+      regression: true,
+    },
+    [
+      ["short", "giyim"],
+      ["short", "kadın giyim"],
+      ["short", "erkek giyim"],
+    ],
+  ),
   ...group("bug-laptop", "elektronik", { regression: true }, [
     [
       "accessory",

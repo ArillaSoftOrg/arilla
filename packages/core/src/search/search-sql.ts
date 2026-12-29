@@ -61,7 +61,7 @@ import {
   tokenMatchGate,
   tokenMatchLateral,
 } from "./text-match.ts";
-import { type TypeProfile, typeFitSql } from "./type-fit.ts";
+import { type Department, type TypeProfile, typeFitSql } from "./type-fit.ts";
 import type { QueryFilters, QueryObject } from "./types.ts";
 
 /**
@@ -388,6 +388,7 @@ export function textMatch(
   candidateLimit?: number,
   bestDeal = false,
   lookups: readonly SlotLookup[] = [],
+  department: Department | null = null,
 ): {
   slots: string[][];
   ctes: SQL;
@@ -414,6 +415,7 @@ export function textMatch(
     ...(query.candidate_scope === "bounded" || rules ? { mainScanLimit: MAIN_SCAN_LIMIT } : {}),
     fuzzy,
     lookups,
+    departmentIds: department?.categoryIds,
     excludedTitlePattern: productTitleExclusionPattern(query.text),
     // Karar 0225: `SEARCH_RULES_MODE=on` iken kural seti (tur bagli, olumsuzluk, DE); degilse 0197 deseni.
     ...(rules
@@ -437,13 +439,21 @@ export function textMatch(
     return { slots, ctes, products, lateral: sql``, gate: sql`TRUE`, relevance: sql`1.0` };
   }
   const document = foldedDocumentExpr(sql`p.title`, sql`b.name`, sql`p.color`, sql`rc.name`);
+  const gate = tokenMatchGate(slots, tokenThreshold);
+  const relevance = fitPatterns ? sql`(tm.rel * ${roleFitExpr(fitPatterns)})` : sql`tm.rel`;
+  // Karar 0353: bolumdeki urun sorguyu kategorisiyle karsilar; basliginda "giyim" yazmasi gerekmez.
+  const member = department?.categoryIds.length
+    ? sql`COALESCE(p.category_id = ANY(${sql.param([...department.categoryIds])}::bigint[]), FALSE)`
+    : null;
   return {
     slots,
     ctes,
     products,
     lateral: sql`${rootCategoryJoin(sql`c.path`)} ${tokenMatchLateral(slots, document, tokenThreshold)}`,
-    gate: tokenMatchGate(slots, tokenThreshold),
-    relevance: fitPatterns ? sql`(tm.rel * ${roleFitExpr(fitPatterns)})` : sql`tm.rel`,
+    gate: member ? sql`(${member} OR ${gate})` : gate,
+    relevance: member
+      ? sql`(CASE WHEN ${member} THEN 1.0::double precision ELSE ${relevance} END)`
+      : relevance,
   };
 }
 
@@ -507,7 +517,14 @@ export function scoredCtes(
 ): SQL {
   const merchantIds = merchantIdsOf(query.filters);
   const inStockOnly = query.filters.in_stock_only ?? false;
-  const text = textMatch(query, tokenThreshold, candidateLimit, sort === "best_deal", lookups);
+  const text = textMatch(
+    query,
+    tokenThreshold,
+    candidateLimit,
+    sort === "best_deal",
+    lookups,
+    typeProfile?.department ?? null,
+  );
   // Karar 0197: ana urun sorgusunda aksesuar basligi siralamada ayri bir kademe olarak alta iner (fiyat/skor onu one cikarmaz).
   const rules = ruleSqlFor(query.text, query.product_role);
   // Karar 0261: cevrimdisi baslik turu denetimi (yalniz `TITLE_AUDIT_MODE=on`, tam cihaz sorgusu) kademe-2 ekler.
