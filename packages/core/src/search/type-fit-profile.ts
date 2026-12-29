@@ -23,10 +23,13 @@ export function isTypeFitEnabled(
 
 export async function loadTaxonomy(db: Database, now: () => number = Date.now): Promise<Taxonomy> {
   if (cached && now() - cached.at < TAXONOMY_TTL_MS) return cached.value;
-  const nodes = await db.execute<{ path: string; name: string }>(
-    sql`SELECT path, name FROM category`,
+  const nodes = await db.execute<{ id: string; path: string; name: string }>(
+    sql`SELECT id::text AS id, path, name FROM category`,
   );
-  const value = buildTaxonomy(nodes.rows, await loadLexiconCached(db));
+  const value = buildTaxonomy(
+    nodes.rows.map((row) => ({ ...row, id: Number(row.id) })),
+    await loadLexiconCached(db),
+  );
   // Bos agac (yeni kurulum) onbellege yazilmaz: kategoriler gelince hemen gorulur.
   if (nodes.rows.length > 0) cached = { at: now(), value };
   return value;

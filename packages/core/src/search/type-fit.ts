@@ -19,11 +19,14 @@ import type { LexiconEntry } from "./lexicon.ts";
 import { buildTextSlots, foldedTitleExpr, foldForMatch, matchTokens } from "./text-match.ts";
 
 export interface CategoryNode {
+  /** `category.id`; bolum aday dali (karar 0353) kimlikle sorgular. */
+  id?: number;
   path: string;
   name: string;
 }
 
 export interface Taxonomy {
+  nodes: readonly CategoryNode[];
   /** Tur sozu (tek ya da iki kelime, katlanmis; `lexicon` karsiliklari dahil) -> kategori yollari. */
   heads: ReadonlyMap<string, readonly string[]>;
   /** Ayni esleme, yalniz yaprak kategoriler: "Kamp", "Bahçe" gibi alan adlari urun turu sayilmaz. */
@@ -37,7 +40,19 @@ export interface Taxonomy {
   lexicon: readonly LexiconEntry[];
 }
 
+/**
+ * Bolum sorgusu (karar 0353): "giyim", "mobilya", "kadın giyim". Aranan sey bir urun turu degil kategori
+ * agacinin bir dugumudur; basliktaki ya da magaza/marka adindaki kelime ("Şule Giyim") kanit sayilmaz.
+ */
+export interface Department {
+  /** Bolumun kendi dugumleri: bu kategorideki urun, kelime gecmese de sorguyu karsilar. */
+  paths: readonly string[];
+  /** Ayni dugumler ve altlari, kimlik olarak (aday dali). */
+  categoryIds: readonly number[];
+}
+
 export interface TypeProfile {
+  department?: Department;
   /** Sorgudaki tur sozu (katlanmis). */
   head: string;
   /** Sorgunun diger sozleri ve karsiliklari ("deri" ~ "leather"): aranan malzeme baska tur sayilmaz. */
@@ -177,12 +192,76 @@ export function buildTaxonomy(
   const lists = (map: Map<string, Set<string>>) =>
     new Map([...map].map(([key, paths]) => [key, [...paths]]));
   return {
+    nodes,
     heads: lists(heads),
     products: lists(products),
     bridges,
     words: literal,
     generic,
     lexicon,
+  };
+}
+
+const nameParts = (name: string): string[] =>
+  name
+    .split(/[&,/+]|\sve\s/i)
+    .map((part) => matchTokens(part).join(" "))
+    .filter(Boolean);
+
+/** Adi (ya da "Ev & Mobilya"daki bir parcasi) tam olarak bu ifade olan dugumler; daha belirgin alt dugum varsa ust dugum duser. */
+function namedNodes(phrase: string, taxonomy: Taxonomy): string[] {
+  const exact = taxonomy.nodes
+    .filter(({ name }) => matchTokens(name).join(" ") === phrase)
+    .map(({ path }) => path);
+  const partial = taxonomy.nodes
+    .filter(({ name }) => nameParts(name).includes(phrase))
+    .map(({ path }) => path);
+  return [...new Set([...exact, ...partial])].filter(
+    (path) => exact.includes(path) || !exact.some((other) => within(other, path)),
+  );
+}
+
+/**
+ * Sorgunun tamami alt dallari olan bir kategori adiysa ve sozluk onu urun turu olarak tanimiyorsa bolum.
+ * "ayakkabı" ve "çanta" da ust kategoridir ama sozlukte turdur: basliktaki kelime orada gercek kanittir.
+ */
+function departmentProfile(phrase: string, taxonomy: Taxonomy): TypeProfile | null {
+  const named = namedNodes(phrase, taxonomy);
+  if (!named.some((path) => taxonomy.nodes.some((n) => n.path.startsWith(`${path}/`)))) return null;
+  const head = lastWord(phrase);
+  const known = new Set([phrase, ...knownForms(head, taxonomy)]);
+  for (const group of synonymGroups(taxonomy.lexicon).values())
+    if (group.some((surface) => known.has(surface))) return null;
+
+  // Ayni aileyi anlatan ikinci agac: "giyim" icin "moda/kadin-giyim". Akraba olmayan aile ("Motosiklet Giyim") girmez.
+  const roots = new Set(named.flatMap((p) => [...(taxonomy.bridges.get(rootOf(p)) ?? [])]));
+  const siblings = taxonomy.nodes
+    .filter(
+      ({ path, name }) =>
+        roots.has(rootOf(path)) && nameParts(name).some((part) => part.endsWith(` ${phrase}`)),
+    )
+    .map(({ path }) => path);
+  const paths = [...new Set([...named, ...siblings])];
+  // "kadın giyim": kitle ayrimi yapmayan agacta ("giyim") urun, niteleyiciyi metninde tasiyorsa uygundur
+  // (metin kapisi zaten arar). Dugum o agacta da varsa ("iç giyim") ust bolum eklenmez.
+  const parents =
+    head === phrase
+      ? []
+      : namedNodes(head, taxonomy).filter((parent) => !named.some((p) => within(p, parent)));
+  return {
+    department: {
+      paths,
+      categoryIds: taxonomy.nodes.flatMap((n) =>
+        n.id !== undefined && paths.some((p) => within(n.path, p)) ? [n.id] : [],
+      ),
+    },
+    head,
+    asked: [],
+    kin: [],
+    surfaces: `(${surfacePattern(phrase)})`,
+    paths: [...paths, ...parents],
+    foreignRoots: [],
+    bilingual: false,
   };
 }
 
@@ -196,6 +275,8 @@ export function typeProfile(
 ): TypeProfile | null {
   // "case for iphone 15": edattan sonrasi hedeftir, tur edattan oncedir.
   const asked = foldForMatch(query.text).split(/\s(?:for|with|without)\s/, 1)[0] as string;
+  const department = departmentProfile(matchTokens(asked).join(" "), taxonomy);
+  if (department) return department;
   // Bas isimden sonra yalin sayi model adidir ("New Balance 530"); kelime bir urun turu degildir.
   if (/\D \d{2,}$/.test(matchTokens(asked).join(" "))) return null;
   const slots = buildTextSlots(asked, taxonomy.lexicon);
@@ -352,6 +433,7 @@ export function typeFit(
   taxonomy: Taxonomy,
 ): TypeFit {
   if (path !== null && profile.paths.some((p) => within(path, p))) return "fit";
+  if (profile.department) return "unsure";
   const has = (text: string, end = " ") => new RegExp(` ${profile.surfaces}${end}`).test(text);
   const normalized = normalizeTitle(title);
   const untargeted = strip(normalized, targetPatterns(profile));
@@ -389,6 +471,8 @@ export function semanticTypeFit(
   taxonomy: Taxonomy,
 ): TypeFit {
   const fit = typeFit(profile, title, path, taxonomy);
+  // Bolum disindaki bir kategori: ne kelime ne kategori kaniti var.
+  if (profile.department) return fit === "unsure" && path !== null ? "wrong" : fit;
   if (fit !== "unsure" || new RegExp(` ${profile.surfaces}[ ~]`).test(normalizeTitle(title)))
     return fit;
   // Akraba tur adi ("bilgisayar" icin "laptop") varsa diger sozler ozelliktir ("... SSD, Çanta").
@@ -424,6 +508,8 @@ export function typeFitSql(profile: TypeProfile, title: SQL, path: SQL): { drop:
       ? sql`FALSE`
       : sql`COALESCE(${path} = ANY(${sql.param([...profile.paths])}::text[])
           OR ${path} LIKE ANY(${sql.param(profile.paths.map((p) => `${p}/%`))}::text[]), FALSE)`;
+  if (profile.department)
+    return { drop: sql`FALSE`, rank: sql`(CASE WHEN ${confirmed} THEN 0 ELSE 1 END)::int` };
   const conflicts =
     profile.foreignRoots.length === 0
       ? sql`FALSE`

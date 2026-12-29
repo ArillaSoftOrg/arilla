@@ -657,6 +657,8 @@ export function accessoryHeadMatch(pattern: string): SQL {
 }
 
 export interface CandidateOptions {
+  /** Karar 0353: bolum sorgusunda ("mobilya") bolumun kategorileri; kelime gecmeyen urunler de aday olur. */
+  departmentIds?: readonly number[];
   /**
    * Ana urun sorgusu: aksesuar basligi ana urun dalindan cikarilir ve kucuk ayri bir dalda
    * (`ACCESSORY_BRANCH_LIMIT`) toplanir. Sirasiz `LIMIT` yuzunden bol aksesuar ana urunu aday
@@ -875,7 +877,14 @@ export function candidateCtes(
   // ("bas isim VE herhangi biri" 337 bin "case" icinden kapidan gecemeyen 1000 aday
   // getiriyordu, olculdu.) Bas isim markada/kategorideyse niteleyicilerden biri yeter.
   const others = titles.slice(0, -1);
-  const headCap = n >= 3 ? Math.max(MIN_BRANCH_LIMIT, Math.ceil(limit / (n - 1))) : limit;
+  const departmentIds = options.departmentIds ?? [];
+  // Bolum sorgusunda adaylari kategori dali getirir; yalniz kelimeyle eslesenler (magaza/marka adi) az yer tutar.
+  const headCap =
+    n >= 3
+      ? Math.max(MIN_BRANCH_LIMIT, Math.ceil(limit / (n - 1)))
+      : departmentIds.length > 0
+        ? Math.min(limit, MIN_BRANCH_LIMIT)
+        : limit;
   const headConditions: { condition: SQL; cap: number }[] =
     n === 1
       ? [{ condition: slotMatch(head, lookups[0], "p"), cap: headCap }]
@@ -958,6 +967,10 @@ export function candidateCtes(
     if (n === 0) {
       branches.push(branch(headBranch, null));
       return;
+    }
+    if (departmentIds.length > 0) {
+      const inDepartment = sql`p.category_id = ANY(${sql.param([...departmentIds])}::bigint[])`;
+      branches.push(branch(n === 1 ? headBranch : strictBranch, inDepartment));
     }
     for (const { condition, cap } of strictConditions)
       branches.push(branch(strictBranch, condition, cap));
