@@ -1001,6 +1001,37 @@ describe("parseLiveRequestText: mesajın kendisinden ürün ve bütçe", () => {
     ["iPhone 15'leri internette göster", "iphone 15", "", null, null],
     ["iPhone 15'I internette ara", "iphone 15", "", null, null],
     ["internette 3000 TL altı kulaklık'ı ara", "kulaklık", "", null, 3000],
+    // Üretim regresyonu (2026-12-29): "altında" ürün adına "nda" bırakıyor, SerpApi'ye "nda termos" gidiyordu.
+    ["İnternette 600 TL altında termos ara", "termos", "", null, 600],
+    [
+      "İnternette 500 TL altında nemlendirici yüz kremi ara",
+      "nemlendirici yüz kremi",
+      "",
+      null,
+      500,
+    ],
+    ["İnternette 80.000 TL altında gaming laptop ara", "gaming laptop", "", null, 80000],
+    ["internette 600 tl altındaki termos ara", "termos", "", null, 600],
+    ["internette termos 600 TL altında ara", "termos", "", null, 600],
+    ["internette termos 600 TL'nin altında ara", "termos", "", null, 600],
+    // Diğer bütçe ifadeleri aynı ortak ayrıştırıcıdan gelir; ürün adı bozulmaz.
+    ["internette termos 600 TL üstünde ara", "termos", "", 600, null],
+    ["internette en fazla 600 TL termos ara", "termos", "", null, 600],
+    ["internette en az 600 TL termos ara", "termos", "", 600, null],
+    ["internette 55 inç tv 20000 TL'ye kadar ara", "55 inç tv", "", null, 20000],
+    ["internette 200 ile 600 TL arasında termos ara", "termos", "", 200, 600],
+    ["internette 5 bin TL altında laptop ara", "laptop", "", null, 5000],
+    // Fiyat olmayan sayılar ürün adında kalır.
+    ["internette 22 ayar altın bilezik ara", "22 ayar altın bilezik", "", null, null],
+    ["internette 3 altılı set ara", "3 altılı set", "", null, null],
+    ["internette en az 16 gb ram laptop ara", "en az 16 gb ram laptop", "", null, null],
+    [
+      "internette iPhone 15 Pro 256 GB 50000 TL altında ara",
+      "iphone 15 pro 256 gb",
+      "",
+      null,
+      50000,
+    ],
   ];
   for (const [text, product, refinement, min, max] of cases) {
     it(text, () => {

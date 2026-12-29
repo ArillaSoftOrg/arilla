@@ -12,8 +12,8 @@
  * - Veri yetersizse yeni arama BAŞLATILMAZ; kullanıcıya yeniden aramayı kendisi isteyebileceği söylenir.
  */
 
+import { budgetBoundsTl, parseBudget } from "../search/budget.ts";
 import { normalizeQueryText } from "../search/normalize.ts";
-import { extractPricePatterns } from "../search/price-patterns.ts";
 import { compareLiveVariant, extractLiveVariant } from "../web-search/live-variant.ts";
 import { asciiFold, extractFeatures } from "../web-search/query.ts";
 import { parseComparison } from "./compare-intent.ts";
@@ -122,23 +122,9 @@ export function parseRefSpecs(text: string): RefSpec[] {
   return specs.filter((s) => s.index !== 0);
 }
 
-/** "3000 TL altında" -> "3000 TL altı": mevcut fiyat kalıpları (`extractPricePatterns`) yalnız "altı" biçimini tanır. */
-const underForm = (text: string): string => text.replace(/alt[ıi]nda/giu, "altı");
-
+/** Süzgeç bütçesi: tüm arama yollarının paylaştığı ortak ayrıştırıcı (`search/budget.ts`). */
 function priceBounds(text: string): { minTl: number | null; maxTl: number | null } {
-  const norm = underForm(normalizeQueryText(text));
-  let minTl: number | null = null;
-  let maxTl: number | null = null;
-  for (const match of extractPricePatterns(norm)) {
-    if (match.priceMin !== undefined) minTl = Math.floor(match.priceMin / 100);
-    if (match.priceMax !== undefined) maxTl = Math.floor(match.priceMax / 100);
-  }
-  const above =
-    /(\d[\d.]*)\s*(?:tl|₺|try)?\s*(?:üst[üu](?:nde)?|üzer[iı]\p{L}*|ustu(?:nde)?|uzeri\p{L}*)/iu.exec(
-      norm,
-    );
-  if (above && minTl === null) minTl = Number.parseInt((above[1] ?? "").replace(/\./g, ""), 10);
-  return { minTl, maxTl };
+  return budgetBoundsTl(parseBudget(normalizeQueryText(text)));
 }
 
 /**
@@ -172,11 +158,7 @@ export function classifyLiveFollowUp(text: string): LiveFollowUp | null {
   const colors = [...new Set(extractFeatures(text).colors)];
   if (minTl === null && maxTl === null && colors.length === 0) return null;
   // Kalan sözcük yoksa süzgeçtir; varsa yeni ürün/başka niyet olabilir.
-  let rest = underForm(normalizeQueryText(text));
-  for (const match of [...extractPricePatterns(rest)].reverse()) {
-    rest = `${rest.slice(0, match.start)} ${rest.slice(match.end)}`;
-  }
-  rest = rest.replace(/\d[\d.]*\s*(?:tl|₺|try)?\s*(?:üst[üu](?:nde)?|üzer[iı]\p{L}*)/giu, " ");
+  const rest = parseBudget(normalizeQueryText(text)).text;
   const leftover = rest
     .split(/[^\p{L}\p{N}]+/u)
     .map((t) => asciiFold(t))

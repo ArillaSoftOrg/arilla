@@ -7,11 +7,10 @@
  * Tanınmayan anlamlı sözcükler `leftover` olarak döner; yalnızca bunlar (ve
  * yalnızca `CHAT_LINK_INTERPRET_ENABLED` açıkken) modele gidebilir.
  */
-import { extractConversationalBudget } from "../clarification/price-language.ts";
 import { hasLinkPreferences, type LinkPreferences } from "../discovery/index.ts";
+import { parseBudget } from "../search/budget.ts";
 import { findLexiconMatches, type LexiconEntry } from "../search/lexicon.ts";
 import { foldTurkish, normalizeQueryText } from "../search/normalize.ts";
-import { extractPricePatterns } from "../search/price-patterns.ts";
 import type { SearchIntentPatch } from "./contract.ts";
 import { REMOVE_PRICE_RE } from "./interpreter.ts";
 import { sanitizeLinkPreferences } from "./link.ts";
@@ -212,19 +211,10 @@ export function parseLinkPreferences(
   }
 
   // Fiyat: `parseQueryText` ile aynı sıra (konuşma dili, sonra mevcut kalıplar).
-  const conversational = extractConversationalBudget(rest);
-  rest = conversational.rest;
-  if (conversational.budget?.minKurus != null) {
-    preferences.priceMinKurus = conversational.budget.minKurus;
-  }
-  if (conversational.budget?.maxKurus != null) {
-    preferences.priceMaxKurus = conversational.budget.maxKurus;
-  }
-  for (const match of [...extractPricePatterns(rest)].reverse()) {
-    if (match.priceMin !== undefined) preferences.priceMinKurus = match.priceMin;
-    if (match.priceMax !== undefined) preferences.priceMaxKurus = match.priceMax;
-    rest = blank(rest, match.start, match.end);
-  }
+  const budget = parseBudget(rest);
+  rest = budget.rest;
+  if (budget.minKurus !== null) preferences.priceMinKurus = budget.minKurus;
+  if (budget.maxKurus !== null) preferences.priceMaxKurus = budget.maxKurus;
 
   const colors: string[] = [];
   const styles: string[] = [];

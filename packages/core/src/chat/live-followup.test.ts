@@ -297,3 +297,38 @@ describe("classifyLiveFollowUp: alternatif modeller", () => {
     expect(classifyLiveFollowUp("siyah olanları göster")?.kind).toBe("filter");
   });
 });
+
+describe("classifyLiveFollowUp: bütçe süzgeci (ortak bütçe ayrıştırıcı)", () => {
+  it.each([
+    ["3000 TL altında", null, 3000],
+    ["3000 TL altındaki olanlar", null, 3000],
+    ["3000 altı", null, 3000],
+    ["3000 TL üstünde", 3000, null],
+    ["3000 TL ve üzeri", 3000, null],
+    ["en fazla 4000 TL", null, 4000],
+    ["en az 2000 TL", 2000, null],
+    ["4000 TL'ye kadar", null, 4000],
+    ["2000-4000 TL arası", 2000, 4000],
+    ["2000 ile 4000 TL arasında", 2000, 4000],
+  ])("%s -> süzgeç", (text, minTl, maxTl) => {
+    expect(classifyLiveFollowUp(text)).toEqual({ kind: "filter", colors: [], minTl, maxTl });
+  });
+
+  it("renk ve bütçe birlikte", () => {
+    expect(classifyLiveFollowUp("siyah olanlar 3000 TL altında")).toMatchObject({
+      kind: "filter",
+      colors: ["siyah"],
+      maxTl: 3000,
+    });
+  });
+
+  it("ürün adı geçen mesaj süzgeç sayılmaz (yeni arama olabilir)", () => {
+    expect(classifyLiveFollowUp("kulaklık 3000 TL altında")).toBeNull();
+    expect(classifyLiveFollowUp("22 altın bilezik")).toBeNull();
+  });
+
+  it("fiyat olmayan sayılar süzgeç yapmaz", () => {
+    expect(classifyLiveFollowUp("en az 16 gb")).toBeNull();
+    expect(classifyLiveFollowUp("3 altılı")).toBeNull();
+  });
+});
