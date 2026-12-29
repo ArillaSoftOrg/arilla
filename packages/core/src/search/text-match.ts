@@ -964,13 +964,15 @@ export function candidateCtes(
         branches.push(branch(headBranch, sql`${word}::text <<% ${title}`, fuzzyCap));
       return;
     }
+    // Bolum dali metinsiz aramada da kurulur: "mobilya" netlestirmede alan filtresine donusur ve metin bosalir;
+    // dal olmazsa bolum urunleri genis kategorinin sirasiz aday kumesine girmez (karar 0353 eki).
+    if (departmentIds.length > 0) {
+      const inDepartment = sql`p.category_id = ANY(${sql.param([...departmentIds])}::bigint[])`;
+      branches.push(branch(n <= 1 ? headBranch : strictBranch, inDepartment));
+    }
     if (n === 0) {
       branches.push(branch(headBranch, null));
       return;
-    }
-    if (departmentIds.length > 0) {
-      const inDepartment = sql`p.category_id = ANY(${sql.param([...departmentIds])}::bigint[])`;
-      branches.push(branch(n === 1 ? headBranch : strictBranch, inDepartment));
     }
     for (const { condition, cap } of strictConditions)
       branches.push(branch(strictBranch, condition, cap));
