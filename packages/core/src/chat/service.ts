@@ -134,7 +134,7 @@ import {
   imageSuggestions,
   isImageTurn,
 } from "./image-context.ts";
-import { relaxPhotoIntent } from "./image-identity.ts";
+import { photoResearch, relaxPhotoIntent } from "./image-identity.ts";
 import {
   anchorQueryToTopic,
   groundSkipQuery,
@@ -2320,6 +2320,37 @@ async function runPendingTurn(
       } else if (scope && promised && outcome.turn.action === "reply") {
         // Kisisel veri suzgeci: arastirilmayacak bir soru icin "arastiriyorum" denmez.
         outcome = { ...outcome, turn: { ...outcome.turn, message: HONEST_TEXT.filtered } };
+      }
+    }
+
+    // Karar 0354: fotografli aramada karsilastirma/kanit karari yoksa arastirma fotograftan kurulur.
+    if (
+      !research &&
+      imageTurn &&
+      researchAvailable &&
+      outcome.kind === "turn" &&
+      outcome.source === "model" &&
+      outcome.turn.action === "search"
+    ) {
+      const written = [...view.messages]
+        .reverse()
+        .find((m) => m.role === "user" && m.kind === "text")?.content;
+      const text = typeof written === "string" && written !== IMAGE_ONLY_CONTENT ? written : "";
+      const intent = mergeSearchIntent(view.currentIntent, outcome.turn.intent);
+      const photo = intent ? photoResearch(intent, isResearchable(text) ? text : "") : null;
+      if (photo && isResearchable(photo.question)) {
+        const { question, ...focus } = photo;
+        research = {
+          question: question.slice(0, 1000),
+          floor: null,
+          decided: {
+            depth: "full",
+            reason: "photo",
+            ...focus,
+            constraints: constraintsOfIntent(intent),
+          },
+        };
+        evaluate = false;
       }
     }
 

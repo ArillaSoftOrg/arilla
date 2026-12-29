@@ -3,9 +3,29 @@ import { parseModelTurn } from "./contract.ts";
 import {
   exactQueryOf,
   orderByQueryWords,
+  photoResearch,
   relaxPhotoIntent,
   titleMatchesExact,
 } from "./image-identity.ts";
+
+describe("fotoğraf araştırması (karar 0354)", () => {
+  it("tanınan üründe benzerleri araştırılır", () => {
+    const out = photoResearch({ exactQuery: "Nike Court Vision", query: "beyaz sneaker" }, "");
+    expect(out).toMatchObject({ focus: "alternatives", reference: "Nike Court Vision" });
+  });
+
+  it("tanınmayan üründe görünen tür araştırılır, yazılan koşul soruya girer", () => {
+    const out = photoResearch({ query: "siyah deri omuz çantası" }, "2000 TL altı");
+    expect(out?.focus).toBeUndefined();
+    expect(out?.question).toContain("siyah deri omuz çantası");
+    expect(out?.question).toContain("2000 TL altı");
+  });
+
+  it("ürün metni yoksa araştırma yok", () => {
+    expect(photoResearch({}, "bul")).toBeNull();
+  });
+});
+
 import { emptyIntent, mergeSearchIntent, parseStoredIntent } from "./intent.ts";
 
 const nike = {

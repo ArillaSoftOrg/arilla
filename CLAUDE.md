@@ -86,7 +86,9 @@ tamamı anlamını yitirir.
      Karar 0348: karar çağrıdaki tek zorunlu amaç alanından (`goal`) türer; bir ürünün benzerini istemek ve model
      karşılaştırmak da araştırmadır (kelime listesi yok). Cevap tek metindir: yalnız denetimden geçen bölüm, hazır
      oldukça sırayla yayımlanır ve değişmez; ürün kartları metin bitince gelir. Hiç bölüm yayımlanamazsa katalog
-     araması, araştırmanın tamamlanamadığı söylenerek gösterilir.
+     araması, araştırmanın tamamlanamadığı söylenerek gösterilir. Karar 0354: ürün seçilebilen fotoğraflı arama turu,
+     araştırma açıkken `goal` ne olursa olsun araştırılır (tanınan üründe benzerleri, tanınmayanda öne çıkan modeller);
+     araştırmaya yalnız modelin çıkardığı ürün metni ve kullanıcının yazdığı koşul gider, görsel gitmez.
    - Sohbet danışman değerlendirmesi (karar 0302; 0234'ün yerine): `CHAT_ADVISOR=on` + `CHAT_ADVISOR_USERS` (varsayılan
      kapalı); turun ikinci ve son çağrısı (niyet + danışman ≤2). Karar 0348: yalnız kullanıcı seçim ya da öneri
      beklediğinde (`goal=advice`) çalışır, ürün listesi hazır olunca başlar ve cevabın parçası olarak ürün

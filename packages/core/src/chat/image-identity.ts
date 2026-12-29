@@ -92,6 +92,29 @@ export function relaxPhotoIntent<
   return next;
 }
 
+/**
+ * Karar 0354: urun secilebilen fotografli arama turu arastirilir. Arastirmaya gorsel GITMEZ; yalniz
+ * modelin cikardigi urun metni ve kullanicinin yazdigi kosul gider. Taninan urunde benzerleri,
+ * taninmayanda one cikan modeller anlatilir. Urun metni yoksa `null`.
+ */
+export function photoResearch(
+  intent: { exactQuery?: string; query?: string },
+  userText: string,
+): { question: string; focus?: "alternatives"; reference?: string } | null {
+  const exact = intent.exactQuery?.trim();
+  const subject = exact || intent.query?.trim();
+  if (!subject) return null;
+  const written = userText.trim();
+  const condition = written ? ` Kullanıcının isteği: ${written}` : "";
+  return exact
+    ? {
+        question: `${exact} benzeri alternatif modeller hangileri, farkları neler?${condition}`,
+        focus: "alternatives",
+        reference: exact,
+      }
+    : { question: `${subject} için öne çıkan modeller hangileri, nelere bakılmalı?${condition}` };
+}
+
 /** Baslikta sorgu sozcuklerinden (renk, tur) daha cok tasiyan once; esitlikte eski sira. */
 export function orderByQueryWords<T extends { title: string }>(
   items: readonly T[],
