@@ -341,10 +341,19 @@ function headTypeMatch(
     // "sarjli" (sarjli = pilli/sarj edilebilir) sarj aleti degildir: -li/-lu/-siz/-suz sifat eki alan
     // govde eslesmesi urun turu sayilmaz (yalniz `headTypeToken`; zorunlu tur deseni degismez).
     const adjectival = options.skipAdjectival === true && ADJECTIVAL.test(token);
+    // "kabanlık kumaş": sondan onceki "-lık" ekli kelime amac bildirir; aranan sey kaban degildir (karar 0351).
+    const purposive =
+      options.skipAdjectival === true && index < tokens.length - 1 && purposeStem(token) !== null;
     const type = TYPES.find(
       (t) =>
         t.words?.includes(token) ||
-        (!adjectival && t.stems?.some((stem) => token.startsWith(stem) && stem.length >= 4)),
+        (!adjectival &&
+          t.stems?.some(
+            (stem) =>
+              token.startsWith(stem) &&
+              stem.length >= 4 &&
+              !(purposive && stem.length <= token.length - 3),
+          )),
     );
     if (type) matches.push({ index, title: titlePattern(type.title, type.stems ?? []), token });
   });
@@ -372,6 +381,11 @@ export function requiredTypePattern(query: string): string | null {
  * bilinmiyorsa null. Gevsetme ve bas isim secimi son kelimeyi degil bunu kullanir: Turkcede bas isim
  * genellikle sondadir ama "dikey supurge hafif" gibi niteleyiciyle biten sorguda degildir.
  */
+/** Amac bildiren "-lık" ekinin govdesi: "perdelik" -> "perde". Ek yoksa `null`. */
+export function purposeStem(token: string): string | null {
+  return /^(.{4,})l[iu]k$/.exec(token)?.[1] ?? null;
+}
+
 export function headTypeToken(query: string): string | null {
   return headTypeMatch(query, { skipAdjectival: true })?.token ?? null;
 }

@@ -24,14 +24,16 @@
  * Esik tek bir sihirli sayi degil, olculmus bir secim:
  * `packages/core/src/search/eval/` degerlendirme seti ile ayarlandi.
  */
+
 import type { Database } from "@arilla/db";
 import { type SQL, sql } from "drizzle-orm";
 import { productHasVerifiableOfferSql } from "../offers/freshness.ts";
+import { colorSurfaces } from "./colors.ts";
 import type { LexiconEntry } from "./lexicon.ts";
 import { foldTurkish } from "./normalize.ts";
 import { isModelDetail } from "./query-shape.ts";
 import { BUILTIN_RULE_SNAPSHOT } from "./rules/builtin.ts";
-import { headTypeToken } from "./semantic/product-type.ts";
+import { headTypeToken, purposeStem } from "./semantic/product-type.ts";
 
 /**
  * Token eslesme esigi (strict_word_similarity). 0.5, Turkce ek ve unsuz
@@ -146,7 +148,13 @@ export function buildTextSlots(text: string, entries: readonly LexiconEntry[]): 
       slots.push([phrase, ...alternatives.filter((alt) => alt !== phrase)]);
       index += hit.words.length;
     } else {
-      slots.push([tokens[index] as string]);
+      // Karar 0351: renk sozlukte yoktur; ortak renk tablosu ayni slotu iki dilde karsilar ("gri" ~ "grey").
+      // Sozlukte olmayan "kabanlık kumaş": niteleyicideki amac eki cozulur ("coat fabric" de karsilar).
+      const token = tokens[index] as string;
+      const stem = index < tokens.length - 1 ? purposeStem(token) : null;
+      const purpose = surfaces.find(({ words }) => words.length === 1 && words[0] === stem);
+      const same = [...colorSurfaces(token), ...(purpose ? (groups.get(purpose.group) ?? []) : [])];
+      slots.push([token, ...new Set(same.filter((surface) => surface !== token))]);
       index += 1;
     }
   }
@@ -170,8 +178,11 @@ const ATTACHMENT_NOUNS: ReadonlySet<string> = new Set(
  */
 export function isCompoundHead(word: string, nouns: ReadonlySet<string> = new Set()): boolean {
   if (ATTACHMENT_NOUNS.has(word)) return true;
-  const stem = /^(.{3,}?)(?:s?[iu])$/.exec(word)?.[1];
-  return stem !== undefined && (ATTACHMENT_NOUNS.has(stem) || nouns.has(stem));
+  // "fani" -> "fan", "kumasi" -> "kumas" (ek "i") ya da "ortusu" -> "ortu" (ek "su").
+  return [/^(.{3,})[iu]$/, /^(.{3,})s[iu]$/].some((pattern) => {
+    const stem = pattern.exec(word)?.[1];
+    return stem !== undefined && (ATTACHMENT_NOUNS.has(stem) || nouns.has(stem));
+  });
 }
 
 /** Niteleyici slotlara (son belirtec degilse) baglamsal karsiliklari ekler. */

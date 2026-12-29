@@ -832,6 +832,51 @@ export const CATALOG_QUERIES: readonly BenchmarkQuery[] = [
       ],
     ],
   ),
+  // Karar 0351: urun turu denetimi (hammadde, oyuncak bebek, kitap; ve hammadde/parca istendigindeki tersi).
+  ...group(
+    "bug-type-coat",
+    "moda",
+    {
+      type: r`(\bmont\b|jacket|kaban|\bcoat|palto|parka|\bceket)`,
+      leak: r`(fabric|kumas|\bcloth\b|\bdolls?\b)`,
+      regression: true,
+    },
+    [
+      ["attribute", "gri yün kaban"],
+      ["attribute", "gri yün palto"],
+    ],
+  ),
+  ...group(
+    "bug-type-dress",
+    "moda",
+    { type: r`(elbise|dress)`, leak: r`(\bdolls?\b|plush|\btoys?\b)`, regression: true },
+    [["attribute", "beyaz pamuk elbise"]],
+  ),
+  ...group(
+    "bug-type-bookcase",
+    "mobilya",
+    {
+      type: r`(kitaplik|bookshel|bookcase|book rack)`,
+      leak: r`(novel|manga|comics)`,
+      regression: true,
+    },
+    [["attribute", "ahşap kitaplık"]],
+  ),
+  ...group(
+    "bug-type-fabric",
+    "mobilya",
+    { type: r`(kumas|fabric)`, leak: r`(figure|cosplay|plush doll)`, regression: true },
+    [
+      ["short", "yün kumaş"],
+      ["use_case", "kaban kumaşı"],
+    ],
+  ),
+  ...group(
+    "bug-type-cartridge",
+    "elektronik",
+    { type: r`(kartus|cartridge|toner)`, regression: true },
+    [["spare_part", "yazıcı kartuşu"]],
+  ),
   ...group("bug-laptop", "elektronik", { regression: true }, [
     [
       "accessory",

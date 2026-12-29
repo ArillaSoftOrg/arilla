@@ -6,6 +6,7 @@
  *
  * Dahili detay — `index.ts`'ten dışa açılmaz.
  */
+
 import type { Database } from "@arilla/db";
 import { type SQL, sql } from "drizzle-orm";
 import { offerVerifiedSql } from "../offers/freshness.ts";
@@ -16,6 +17,7 @@ import {
   MAX_RATE_AGE_DAYS,
 } from "../pricing/fx.ts";
 import { categoryConstraint } from "./category-source.ts";
+import { colorSurfaces } from "./colors.ts";
 import {
   productTitleExclusionPattern,
   productTitleRequiredPatterns,
@@ -59,6 +61,7 @@ import {
   tokenMatchGate,
   tokenMatchLateral,
 } from "./text-match.ts";
+import { type TypeProfile, typeFitSql } from "./type-fit.ts";
 import type { QueryFilters, QueryObject } from "./types.ts";
 
 /**
@@ -398,7 +401,13 @@ export function textMatch(
   const rules = ruleSqlFor(query.text, query.product_role);
   // Karar 0262: aksesuar sorgusunda paket icerigi / baska urun hedefi basliklarin alakasi dusurulur.
   const fitPatterns = rules ? roleFitPatterns(rules.plan, currentRuleSnapshot()) : null;
-  const ctes = candidateCtes(slots, query.filters, {
+  // Karar 0351: renk karsiliklari ("siyah" ~ "black") milyonlarca basliga yayilir. 3+ slotta "bir eksik"
+  // dali rengi zaten atlar; karsilik yalniz kapida ve siralamada sayilir (aday taramasi 2-7 sn uzuyordu, olculdu).
+  const candidateSlots =
+    slots.length >= 3
+      ? slots.map((slot) => (colorSurfaces(slot[0] ?? "").length > 0 ? slot.slice(0, 1) : slot))
+      : slots;
+  const ctes = candidateCtes(candidateSlots, query.filters, {
     limit: candidateLimit,
     bestDeal,
     pricedOnly: query.candidate_scope === "priced",
@@ -494,6 +503,7 @@ export function scoredCtes(
   tokenThreshold?: number,
   candidateLimit?: number,
   lookups: readonly SlotLookup[] = [],
+  typeProfile: TypeProfile | null = null,
 ): SQL {
   const merchantIds = merchantIdsOf(query.filters);
   const inStockOnly = query.filters.in_stock_only ?? false;
@@ -507,6 +517,10 @@ export function scoredCtes(
       ? sql`GREATEST(${ruleRankExpr(rules)}, ${auditRank})`
       : ruleRankExpr(rules)
     : accessoryRankColumn(accessoryTitleDemotionPattern(query.text, query.product_role));
+  // Karar 0351: urun turu denetimi butun metin adimlarinda aynidir.
+  const typeFit = typeProfile ? typeFitSql(typeProfile, sql`p.title`, sql`c.path`) : null;
+  const typeRank = typeFit ? typeFit.rank : sql`0::int`;
+  const typeGate = typeFit ? sql`AND NOT ${typeFit.drop}` : sql``;
   const secondary = secondaryPattern(query.secondary_terms);
   const intentRank =
     secondary === null
@@ -544,6 +558,7 @@ export function scoredCtes(
              ${BEST_OFFER_ORIGIN_COLUMNS},
              (100 - COALESCE(pps.current_percentile, 100))::double precision AS score,
              ${accessoryRank} AS accessory_rank,
+             ${typeRank} AS type_rank,
              ${intentRank} AS intent_rank${extra}
       FROM ${text.products}
       JOIN best_offer bo ON bo.product_id = p.id
@@ -555,6 +570,7 @@ export function scoredCtes(
       WHERE pps.list_price_inflated = FALSE AND NOT bo.is_foreign
         AND ${buildFilterClause(query.filters)}
         AND ${text.gate}
+        ${typeGate}
     )${conditionalTail}
   `;
   }
@@ -599,6 +615,7 @@ export function scoredCtes(
              (CASE WHEN bo.current_price > 0 THEN bo.current_price END) AS sort_price,
              (CASE WHEN ${text.relevance} >= ${LOWEST_PRICE_RELEVANCE_FLOOR} THEN 0 ELSE 1 END)::int AS rel_tier,
              ${accessoryRank} AS accessory_rank,
+             ${typeRank} AS type_rank,
              ${intentRank} AS intent_rank${extra}
       FROM ${text.products}
       JOIN best_offer bo ON bo.product_id = p.id
@@ -608,6 +625,7 @@ export function scoredCtes(
       ${text.lateral}
       WHERE ${buildFilterClause(query.filters)}
         AND ${text.gate}
+        ${typeGate}
     )${conditionalTail}
   `;
 }
@@ -622,15 +640,15 @@ function accessoryRankColumn(pattern: string | null): SQL {
 /** Son siralama; `row_number()` ile tanida da ayni ifade kullanilir. */
 export function finalOrder(sort: TextSort): SQL {
   if (sort === "best_deal") {
-    return sql`s.accessory_rank ASC, s.intent_rank ASC, s.current_percentile ASC NULLS LAST, s.id ASC`;
+    return sql`s.accessory_rank ASC, s.type_rank ASC, s.intent_rank ASC, s.current_percentile ASC NULLS LAST, s.id ASC`;
   }
   if (sort === "lowest_price") {
     // Karar 0202/0205: ana ürün kademesi, stokta olanlar önce, sonra kartta gösterilen en düşük TL
     // fiyatı (belirsiz fiyat sonda); aynı fiyatta kesin TRY teklifi yaklaşık çevrilmişin önünde, sonra skor.
     if (searchQualityV2()) {
-      return sql`s.accessory_rank ASC, s.intent_rank ASC, s.rel_tier ASC, (NOT s.in_stock) ASC, s.sort_price ASC NULLS LAST, s.is_foreign ASC NULLS LAST, s.score DESC, s.id ASC`;
+      return sql`s.accessory_rank ASC, s.type_rank ASC, s.intent_rank ASC, s.rel_tier ASC, (NOT s.in_stock) ASC, s.sort_price ASC NULLS LAST, s.is_foreign ASC NULLS LAST, s.score DESC, s.id ASC`;
     }
-    return sql`s.accessory_rank ASC, s.intent_rank ASC, (NOT s.in_stock) ASC, s.sort_price ASC NULLS LAST, s.is_foreign ASC NULLS LAST, s.score DESC, s.id ASC`;
+    return sql`s.accessory_rank ASC, s.type_rank ASC, s.intent_rank ASC, (NOT s.in_stock) ASC, s.sort_price ASC NULLS LAST, s.is_foreign ASC NULLS LAST, s.score DESC, s.id ASC`;
   }
-  return sql`s.accessory_rank ASC, s.intent_rank ASC, s.score DESC, s.id ASC`;
+  return sql`s.accessory_rank ASC, s.type_rank ASC, s.intent_rank ASC, s.score DESC, s.id ASC`;
 }
