@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { parseModelTurn } from "./contract.ts";
 import {
-  dropPhotoColors,
   exactQueryOf,
   orderByQueryWords,
+  relaxPhotoIntent,
   titleMatchesExact,
 } from "./image-identity.ts";
 import { emptyIntent, mergeSearchIntent, parseStoredIntent } from "./intent.ts";
@@ -66,12 +66,24 @@ describe("fotograf urun kimligi (karar 0340)", () => {
     expect(emptyIntent("x").exactQuery).toBeUndefined();
   });
 
-  it("yazilmayan renk filtre olmaz; yazilan kalir, renk sirayi etkiler", () => {
-    const patch = { exactQuery: "nike air force 1", colors: ["pembe", "yeşil"] };
-    expect(dropPhotoColors(patch, "").colors).toBeUndefined();
-    expect(dropPhotoColors(patch, "5000 TL altı olsun").colors).toBeUndefined();
-    expect(dropPhotoColors(patch, "Yeşil olsun").colors).toEqual(["yeşil"]);
-    expect(dropPhotoColors({ colors: ["pembe"] } as typeof patch, "").colors).toEqual(["pembe"]);
+  it("benzer aramasi genel kalir; yazilan marka ve renk filtre kalir", () => {
+    const patch = {
+      exactQuery: "Nike Air Force 1",
+      query: "pembe yeşil nike air force spor ayakkabı",
+      brand: "Nike",
+      colors: ["pembe", "yeşil"],
+    };
+    const photo = relaxPhotoIntent(patch, "");
+    expect(photo.query).toBe("pembe yeşil spor ayakkabı");
+    expect(photo.brand).toBeUndefined();
+    expect(photo.colors).toBeUndefined();
+    const typed = relaxPhotoIntent(patch, "Nike olsun, yeşil");
+    expect(typed.brand).toBe("Nike");
+    expect(typed.colors).toEqual(["yeşil"]);
+    expect(typed.query).toContain("nike");
+    expect(relaxPhotoIntent({ ...patch, query: "nike air force" }, "").query).toBe(
+      "nike air force",
+    );
     const items = [{ title: "Air Force 1 Siyah" }, { title: "Air Force 1 Pembe" }];
     expect(orderByQueryWords(items, "pembe spor ayakkabı")[0]?.title).toBe("Air Force 1 Pembe");
   });

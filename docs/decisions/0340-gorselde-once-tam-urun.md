@@ -5,6 +5,8 @@
 - Fotoğraflı turda niyet çağrısının çıktısına `image_identity` (marka, model, görünen ürün adı, güven)
   eklenir. Yeni çağrı yoktur.
 - Güven `high` ve en az iki sözcüklü bir ürün adı varsa niyete `exactQuery` yazılır.
+- Benzerler araması genel kalır: marka/model sözcükleri sorgudan sunucuda ayıklanır (kullanıcı
+  yazmadıysa). İki arama paralel koşar.
 - Arama önce `exactQuery` ile koşar; yalnız başlığı tüm sözcükleri taşıyan kayıtlar "tam ürün"
   kademesine girer, ardından bugünkü benzer sonuçlar gelir.
 - Kademe yalnız dengeli sıralamada ve ilk sayfada uygulanır. Fiyat sıralaması değişmez.
