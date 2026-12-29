@@ -1,6 +1,6 @@
 # 0326 — Canlı (internet) ürün görseli: sunucu aktarımı, ayrı bayrak, varsayılan KAPALI
 
-**Durum:** TEKNİK ÇÖZÜM HAZIR, ÜRETİMDE KAPALI (ürün sahibi yönlendirmesi, 2026-12-25). Görsel hakkı ve üçüncü taraf alan adı sorusu 0322 madde 9'daki gibi AYRI HUKUKİ karardır; bu çalışma onu vermez ve `LIVE_SHOPPING_LEGAL_APPROVED` bayrağını DEĞİŞTİRMEZ.
+**Durum:** ÜRETİMDE AÇIK (2026-12-29, ürün sahibi onayı; `CHAT_LIVE_IMAGES=on`). Görsel hakkı ve üçüncü taraf alan adı sorusu (0322 madde 9) hukuken yanıtlanmadı; ürün sahibi bu açık soruyla açtı. Geri alma: bayrağı boşaltıp web servisini yeniden oluşturmak. Ekranda görselli kartla doğrulama henüz yapılamadı. İkinci el ilan kartları (0342) bu yolu kullanmaz ve görselsizdir.
 **İlişkili:** 0322 (madde 9), 0323 (oturum saklama), 0102/0106 (`store-image.ts` hotlink emsali), CLAUDE.md "üçüncü taraf CDN yok", `.claude/rules/web-ui.md`.
 
 ## Mevcut görsel altyapısı (incelendi)
