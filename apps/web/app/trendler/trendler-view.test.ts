@@ -122,6 +122,24 @@ describe("/trendler editoryal görünüm (karar 0316)", () => {
     expect(html).not.toMatch(/role="tab"[^>]*>Öğrenci</);
   });
 
+  it("tek koleksiyonlu tema bölümü yatay editoryal kart olur; birden çoğunda izgara aynen kalır", () => {
+    const section = (html: string, key: string) =>
+      html.slice(html.indexOf(`id="trend-tema-${key}"`)).split("</section>")[0] ?? "";
+    const html = render();
+    const solo = section(html, "ogrenci");
+    expect(solo).toContain("data-solo");
+    expect(solo.match(/featureSolo/g)).toHaveLength(1);
+    expect(solo).toContain('href="/trendler/koleksiyon-4"');
+    // Başlık hiyerarşisi bozulmaz: bölüm başlığı h2, kart başlığı h3.
+    expect(solo).toMatch(/<h2[^>]*>Öğrenci/);
+    expect(solo).toMatch(/<h3[^>]*><a href="\/trendler\/koleksiyon-4"/);
+    // Sezonluk bölümünde iki koleksiyon var: izgara, düz kartlar.
+    const many = section(html, "sezonluk");
+    expect(many).not.toContain("data-solo");
+    expect(many).not.toMatch(/featureSolo/);
+    expect(many.match(/<article/g)).toHaveLength(2);
+  });
+
   it("tek h1; kapaklar dekoratif (alt boş), başlık bağlantısı adı taşır", () => {
     const html = render();
     expect(html.match(/<h1[ >]/g)).toHaveLength(1);

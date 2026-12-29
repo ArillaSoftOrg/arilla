@@ -71,6 +71,8 @@ function ThemeSection({
   labels: Readonly<Record<string, string>>;
 }) {
   const headingId = `trend-tema-${theme.key}-baslik`;
+  // Tek koleksiyon: iki sutunlu izgarada yarim bos kalmasin diye yatay editoryal kart (kapak solda).
+  const solo = theme.trends.length === 1;
   return (
     <Section
       spacing="none"
@@ -86,11 +88,24 @@ function ThemeSection({
           <p className={styles.sectionDescription}>{theme.description}</p>
         ) : null}
       </div>
-      {/* biome-ignore lint/a11y/noRedundantRoles: list-style:none WebKit'te liste rolunu dusurur. */}
-      <ul role="list" className={styles.themeRail} aria-labelledby={headingId}>
+      <ul
+        // biome-ignore lint/a11y/noRedundantRoles: list-style:none WebKit'te liste rolunu dusurur.
+        role="list"
+        className={styles.themeRail}
+        data-solo={solo ? "" : undefined}
+        aria-labelledby={headingId}
+      >
         {theme.trends.map((trend) => (
           <li key={trend.id} className={styles.themeItem}>
-            <TrendPlainCard trend={trend} eyebrow={trendEyebrow(trend, theme.key, labels)} />
+            {solo ? (
+              <TrendFeatureCard
+                trend={trend}
+                eyebrow={trendEyebrow(trend, theme.key, labels)}
+                solo
+              />
+            ) : (
+              <TrendPlainCard trend={trend} eyebrow={trendEyebrow(trend, theme.key, labels)} />
+            )}
           </li>
         ))}
       </ul>
