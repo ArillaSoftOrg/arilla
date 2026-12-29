@@ -14,6 +14,9 @@
   eklenerek bildirilir.
 - GA4 panelinde "kullanıcı tarafından sağlanan veriler" otomatik toplama kapalı olmalıdır.
 
+- Analitik rızası geri alınınca Clarity `stop` ile durdurulur.
+- Açık konu: Clarity sayfa adresini arındırılmadan alır (`?q=` dahil); ürün sahibi kararı bekliyor.
+
 ## Gerekçe
 
 Üretim ağ isteklerinde arama metni ve telefonun GA4'e gittiği, pikselin ürün sayfasında hiç

@@ -620,6 +620,13 @@ const BASE_QUERIES: readonly BenchmarkQuery[] = [
   }),
   q("use-cocuk-tablet", "use_case", "çocuklar için tablet", { type: TABLET, leak: LEAK_DEVICE }),
 
+  // Karar 0346: iki acik nitelik (renk + form); gevsetilmis kart dogru sayilmaz, bos sonuc yeglenir.
+  q("use-direnc-bandi-sari-loop", "use_case", "sarı direnç bandı loop", {
+    type: String.raw`(direnc (bandi|lastigi)|resistance (band|loop))`,
+    rel: [String.raw`(sari|yellow)`, String.raw`(loop|halka)`],
+    regression: true,
+  }),
+
   // --- yazim hatasi / ASCII klavye ---------------------------------------------------
   q("typo-laptp", "typo", "laptp", { type: LAPTOP, leak: LEAK_LAPTOP }),
   q("typo-bilgisyar", "typo", "bilgisyar", { type: PC, leak: LEAK_PC }),
@@ -652,7 +659,7 @@ const CATEGORY_PATTERNS: readonly [BenchmarkCategory, RegExp][] = [
   ["mobilya", /sandalye|masa\b|katlanir-masa/],
   ["beyaz-esya", /buzdolab|camasir/],
   ["kucuk-ev-aletleri", /supurge|airfryer|fryer|kahve|utu|blender|tost|fon|coffee|vacuum|dyson/],
-  ["spor", /bisiklet|cadir|termos|stanley|kamp|bike/],
+  ["spor", /bisiklet|cadir|termos|stanley|kamp|bike|direnc/],
   ["hirdavat", /matkap/],
   ["oyuncak", /lego|drone/],
   ["anne-bebek", /bebek|baby|cocuk|gece-lambasi/],

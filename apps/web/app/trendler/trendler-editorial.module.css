@@ -254,13 +254,14 @@
 }
 
 /* Urun kolaji: 4 urun 2x2; 3 urun bir buyuk + iki kucuk. Urun fotograflari beyaz zeminlidir;
-   `multiply` beyazi karo zeminine eritir (koyu tema: asagidaki ortak acik yuzey). */
+   `multiply` beyazi karo zeminine (`--media-mat`) eritir. Karo zemini ve araligi iki temada
+   da belirtecten gelir (karar 0347): koyu temada yumusak notr mat, ince acik ayirici. */
 .collage {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: repeat(2, minmax(0, 1fr));
   gap: 2px;
-  background: var(--surface-raised);
+  background: var(--media-mat-gap);
 }
 
 .collage[data-tiles="3"] .collageTile:first-child {
@@ -272,39 +273,13 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  background: var(--surface);
+  background: var(--media-mat);
 }
 
 .collagePlaceholder {
   width: 100%;
   height: 100%;
-  background: var(--surface);
-}
-
-/* Koyu tema: urun fotograflari beyaz zeminlidir. Kolaj, koyu kutular yerine ortak acik bir
-   "fotograf yuzeyi" uzerinde durur (iki temada da acik kalan `--feature-ink*` belirtecleri; parlamasin
-   diye hafif kisilir). `multiply` iki temada da fotografin beyazini bu yuzeye eritir: karolar
-   birbirinden kopuk beyaz kutular gibi gorunmez. */
-:global(:root[data-theme="dark"]) .collage {
-  background: var(--feature-ink-muted);
-  filter: brightness(0.9);
-}
-
-:global(:root[data-theme="dark"]) .collageTile,
-:global(:root[data-theme="dark"]) .collagePlaceholder {
-  background: var(--feature-ink);
-}
-
-@media (prefers-color-scheme: dark) {
-  :global(:root:not([data-theme="light"])) .collage {
-    background: var(--feature-ink-muted);
-    filter: brightness(0.9);
-  }
-
-  :global(:root:not([data-theme="light"])) .collageTile,
-  :global(:root:not([data-theme="light"])) .collagePlaceholder {
-    background: var(--feature-ink);
-  }
+  background: var(--media-mat);
 }
 
 .collageImage {

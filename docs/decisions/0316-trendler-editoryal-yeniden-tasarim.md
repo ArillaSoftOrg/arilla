@@ -58,7 +58,8 @@ diziliyordu; kartlar başlangıç fiyatı taşıyordu. `trend.category` CHECK il
   sütundur (yatay kaydırmalı şerit kaldırıldı).
 - Izgaranın son satırında tek kalan kart tam genişliğe yayılmaz; standart kart boyunda kalır.
 - Koyu temada ürün kolajı ortak açık "fotoğraf yüzeyi" üzerindedir (beyaz zeminli ürün fotoğrafları
-  koyu kutularda kopuk görünmez).
+  koyu kutularda kopuk görünmez). Yüzey değerleri karar 0347 ile `--media-mat` / `--media-mat-gap`
+  belirteçlerine taşındı ve koyu temada yumuşatıldı.
 - Sayfa açıklaması: "Stil, yaşam ve alışveriş ilhamı." (meta açıklaması değişmedi.)
 - "Tüm koleksiyonlar" sekme satırında sayılı bağlantıdır; bağlantı ve `#trend-all` adresi bölümü açar.
 - Geriye uyum: eski çapalar `#trend-moda` → Moda & Aksesuar, `#trend-guzellik` → Güzellik & Bakım,

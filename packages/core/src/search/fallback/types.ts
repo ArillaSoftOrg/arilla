@@ -32,8 +32,9 @@ export interface SearchQuery {
   /**
    * `"priced"`: yalniz fiyatli (teklifi olan) urunler aday olur. Yavas bir exact sorgunun zaman asimindan sonra
    * saglayici bunu kendisi dener; sonuc eksik kumedir (`partial`), bos sayfa degil (karar 0216).
+   * `"bounded"`: ana urun dali sinirli sayida satir inceler (karar 0305); cagiran istek duzeyinde secer.
    */
-  scope?: "priced" | undefined;
+  scope?: "priced" | "bounded" | undefined;
 }
 
 export interface ProviderPage {
@@ -110,6 +111,10 @@ export interface SearchTrace {
   latencyMs: number;
   /** Sure butcesi doldu: kalan gevsetme adimlari denenmedi. */
   truncated: boolean;
+  /** Karar 0346: ilk (tam) arama kesilmeden bitti mi. Yoksa bilinmiyor sayilir. */
+  exactCompleted?: boolean;
+  /** Karar 0346: sure yuzunden kesilen ya da hic denenmeyen adimlar. */
+  cutStages?: SearchStageId[];
 }
 
 export interface FallbackSearchOutcome {

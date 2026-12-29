@@ -14,6 +14,8 @@ import {
   isChatAdvisorEnabled,
   isChatFollowUpsEnabled,
   isChatTurnV3Enabled,
+  isFeatureUser,
+  isWebSearchEnabled,
   loadEarlierGuidance,
   loadIntentFacetProfile,
   loadTurn,
@@ -26,6 +28,7 @@ import {
   runSnapshotAnalysis,
   type SearchIntent,
   searchByIntent,
+  TurnSearchError,
 } from "@arilla/core";
 import { buildResearchTimeline } from "@arilla/core/research-timeline";
 import { getDatabase } from "@arilla/db";
@@ -61,6 +64,12 @@ import { ChatCardActions } from "./chat-product-cards.tsx";
 import { chatToolProduct } from "./chat-product-display.ts";
 import { ChatResultPreview } from "./chat-result-preview.tsx";
 import { ResultCount } from "./chat-result-summary.tsx";
+import {
+  ChatResultsReload,
+  ChatSearchRetry,
+  ChatSearchRunning,
+  KeepWebResults,
+} from "./chat-search-retry.tsx";
 import { araSortParam, type ChatSortKey, sortModeFor } from "./chat-sort.ts";
 import { ResultTabs } from "./chat-tabs.tsx";
 import { ResearchTimeline } from "./research-timeline.tsx";
@@ -409,7 +418,6 @@ export function fullResultsHref(intent: SearchIntent, sort: ChatSortKey = "secil
 export async function ChatResults({
   intent,
   headingId,
-  retryHref,
   conversationId,
   messageSeq,
   sort,
@@ -430,8 +438,6 @@ export async function ChatResults({
 }: {
   intent: SearchIntent;
   headingId: string;
-  /** Arama başarısız olursa (zaman aşımı) aynı sohbeti yeniden yükleyen bağlantı; niyet saklıdır. */
-  retryHref: string;
   conversationId: string;
   messageSeq: number;
   sort: ChatSortKey;
@@ -474,6 +480,16 @@ export async function ChatResults({
   // koşar ve sayfa yenilemesi aramayı (ve ücretli internet aramasını) yeniden başlatmaz.
   const turnV3 = isChatTurnV3Enabled();
   let webSearch = wantsWebSearch && !turnV3 ? startWeb() : null;
+  // Karar 0346: internet sonuçları saklanmaz (0102); yenilemede yeniden aranmaz, nedeni söylenir.
+  const webKey = `${conversationId}:${messageSeq}`;
+  const webNote = () =>
+    wantsWebSearch &&
+    turnV3 &&
+    !webSearch &&
+    isWebSearchEnabled() &&
+    isFeatureUser("WEB_SEARCH_USERS", viewerId)
+      ? CHAT_COPY.webResultsNotKept
+      : null;
   let result: Awaited<ReturnType<typeof searchByIntent>>;
   let turnId: string | null = null;
   const timer = createChatTimer();
@@ -491,9 +507,10 @@ export async function ChatResults({
             semanticShadow: sort === "secilen",
           },
           {
-            // İnternet araması yalnızca bu istek kataloğu aradığında, onunla paralel başlar.
-            onCompute: () => {
-              if (wantsWebSearch) webSearch = startWeb();
+            // İnternet araması yalnızca bu istek kataloğu İLK KEZ aradığında, onunla paralel başlar:
+            // tekrar deneme ve sayfa yenileme yeni ücretli çağrı üretmez (karar 0346).
+            onCompute: (attempt) => {
+              if (wantsWebSearch && attempt === 1) webSearch = startWeb();
             },
           },
         ),
@@ -517,17 +534,42 @@ export async function ChatResults({
   } catch (error) {
     // Yalnızca sınıf adı: hata mesajı arama metnini taşıyabilir.
     console.error("[sohbet] search failed", error instanceof Error ? error.name : "unknown");
-    const timedOut = error instanceof IntentSearchTimeoutError;
+    const failure = error instanceof TurnSearchError ? error : null;
+    const note =
+      failure?.reason === "incomplete"
+        ? CHAT_COPY.searchIncomplete
+        : failure?.reason === "still_running"
+          ? CHAT_COPY.searchStillRunning
+          : failure?.reason === "search_timeout" || error instanceof IntentSearchTimeoutError
+            ? CHAT_COPY.searchTimedOut
+            : CHAT_COPY.resultsUnavailable;
     return (
-      <div className={styles.results} data-search-mode="failed" role="alert">
+      <div
+        className={styles.results}
+        data-search-mode="failed"
+        data-search-failure={failure?.reason ?? "service_error"}
+      >
         {intro}
         <GuidanceText texts={guidance} />
-        <p className={styles.resultsNote}>
-          {timedOut ? CHAT_COPY.searchTimedOut : CHAT_COPY.resultsUnavailable}
+        <p className={styles.resultsNote} role="alert">
+          {note}
+          {failure && !failure.canRetry && failure.reason !== "still_running"
+            ? ` ${CHAT_COPY.searchRetryExhausted}`
+            : null}
         </p>
-        <a className={styles.seeAll} href={retryHref}>
-          {CHAT_COPY.retryLabel}
-        </a>
+        {failure === null ? (
+          <ChatResultsReload />
+        ) : failure.reason === "still_running" ? (
+          <ChatSearchRunning />
+        ) : failure.canRetry ? (
+          <ChatSearchRetry conversationId={conversationId} messageSeq={messageSeq} tab={sort} />
+        ) : null}
+        {/* Katalog bitmese de ödenmiş internet sonucu atılmaz. */}
+        <KeepWebResults id={webKey} note={webNote()}>
+          {webSearch ? (
+            <WebOnlyResults promise={webSearch} variant="chat" catalog={[]} empty={null} />
+          ) : null}
+        </KeepWebResults>
       </div>
     );
   }
@@ -697,6 +739,7 @@ export async function ChatResults({
         ) : (
           guided
         )}
+        {webPromise ? null : <KeepWebResults id={webKey} note={webNote()} />}
       </section>
     );
   }
@@ -804,6 +847,7 @@ export async function ChatResults({
       ) : (
         gridBlock
       )}
+      {webPromise || archived ? null : <KeepWebResults id={webKey} note={webNote()} />}
       {archived || previewOn ? null : (
         <ResultFeedback
           conversationId={conversationId}

@@ -116,12 +116,15 @@ function ReportView({ run, report }: { run: ResearchRunView; report: Report }) {
         <ReportText
           report={report}
           between={
-            <Suspense fallback={null}>
-              <CatalogMatches
-                entities={run.entities}
-                budgetMax={run.constraints?.budgetMax ?? null}
-              />
-            </Suspense>
+            // Karar 0344: araştırma, ürün göstermenin soruya yaramadığına karar verdiyse katalog aranmaz.
+            report.showProducts === false ? null : (
+              <Suspense fallback={null}>
+                <CatalogMatches
+                  entities={run.entities}
+                  budgetMax={run.constraints?.budgetMax ?? null}
+                />
+              </Suspense>
+            )
           }
         />
       </div>
@@ -175,9 +178,12 @@ function ReportView({ run, report }: { run: ResearchRunView; report: Report }) {
 export function ChatResearch({
   run,
   conversationId,
+  standalone = false,
 }: {
   run: ResearchRunView;
   conversationId: string;
+  /** Karar 0344: mesajın altında ürün araması yok; atlanan koşu sessiz kalmaz. */
+  standalone?: boolean;
 }) {
   if (run.status === "queued" || run.status === "running") {
     // Sonraki mesaj yazılmış olsa da koşu kendi yerinde tamamlanır.
@@ -194,7 +200,7 @@ export function ChatResearch({
   if (run.status === "skipped" && run.failure === "ineligible_question") {
     return <p className={styles.resultsNote}>{RESEARCH_COPY.privacySkipped}</p>;
   }
-  if (run.status === "failed") {
+  if (run.status === "failed" || (run.status === "skipped" && standalone)) {
     return (
       <p className={styles.resultsNote}>
         {RESEARCH_COPY.failures[run.failure ?? ""] ?? RESEARCH_COPY.failed}

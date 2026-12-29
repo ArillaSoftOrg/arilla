@@ -18,6 +18,7 @@ import {
   toListings,
 } from "../web-search/secondhand.ts";
 import {
+  canSearchLiveProducts,
   isChatLiveEnabled,
   isLiveChatRef,
   LIVE_CHAT_CONVERSATION_CAP,
@@ -36,6 +37,14 @@ import {
 } from "./live-chat.ts";
 import { intentSearchText } from "./search-adapter.ts";
 
+/** Karar 0344: ikinci el pilotu bu hesapta şu an gerçekten kullanılabilir mi. */
+export function canSearchSecondHand(
+  userId: number,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): boolean {
+  return canSearchLiveProducts(userId, env) && isSecondHandEnabledFor(userId, env);
+}
+
 export async function planSecondHandTurn(
   db: Database,
   input: LiveTurnInput,
@@ -44,10 +53,13 @@ export async function planSecondHandTurn(
   const env = deps.env ?? process.env;
   if (!isChatLiveEnabled(env) || !isSecondHandEnabledFor(input.userId, env)) return null;
   const last = input.messages.at(-1);
-  if (last?.role !== "user" || !asksSecondHand(last.content)) return null;
+  if (last?.role !== "user") return null;
+  // Karar 0344: kalıp mesajda yoksa ama model ikinci el istendiğini bildirdiyse ürün niyetten alınır.
+  const phrased = asksSecondHand(last.content);
+  if (!phrased && !input.requested) return null;
 
   const product =
-    secondHandProduct(last.content) ||
+    (phrased ? secondHandProduct(last.content) : "") ||
     secondHandProduct(input.intent ? intentSearchText(input.intent) : "");
   // Ürün yoksa normal sohbet sorsun ("ikinci el bir şeyler").
   if (product === "") return null;
@@ -92,20 +104,24 @@ export async function planSecondHandTurn(
   if (!store) return make("unavailable", liveChatCopy("unavailable", 0, 0));
 
   const platforms = platformsFor(listingCategory(product));
-  // Sırayla: her site 1 kredi; biri sınıra takılırsa kalanlar çağrılmaz.
+  // Paralel: her site 1 kredi; bütçe ayırma atomik olduğu için tavan aşılamaz.
+  const searched = await Promise.all(
+    platforms.map(async (platform) => ({
+      platform,
+      out: await searchListingRows(
+        db,
+        { site: LISTING_PLATFORMS[platform].site, product },
+        { userId: input.userId, ip: null },
+        deps,
+      ),
+    })),
+  );
   const groups = [];
   let failure: LiveChatStatus | null = null;
   let found = 0;
-  for (const platform of platforms) {
-    const out = await searchListingRows(
-      db,
-      { site: LISTING_PLATFORMS[platform].site, product },
-      { userId: input.userId, ip: null },
-      deps,
-    );
+  for (const { platform, out } of searched) {
     if (out.status !== "ok" || out.rows === null) {
       failure = out.status === "ok" || out.status === "ineligible" ? "error" : out.status;
-      if (out.status === "limited" || out.status === "plan_blocked") break;
       continue;
     }
     found += out.rows.length;

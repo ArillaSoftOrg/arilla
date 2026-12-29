@@ -155,8 +155,9 @@ export default async function CerezPage() {
             <p>
               <strong>Microsoft Clarity</strong> — yalnızca analitik izninizle yüklenir; sayfa
               kullanımının oturum kaydı ve ısı haritası biçiminde incelenmesi için kullanılır. Metin
-              alanları (arama kutusu, sohbet mesajı, giriş ve kayıt alanları) maskelenir; izni geri
-              çekerseniz Clarity çerezleri kapatılır.
+              alanları (arama kutusu, sohbet mesajı, giriş ve kayıt alanları) maskelenir. Sayfa
+              adresi olduğu gibi kaydedilir; arama sayfalarında adres, arama ifadenizi içerebilir.
+              İzni geri çekerseniz kayıt durur ve Clarity çerezleri kapatılır.
             </p>
           ) : null}
           <p>

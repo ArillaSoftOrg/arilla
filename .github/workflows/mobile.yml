@@ -1,0 +1,42 @@
+# Mobil uygulama denetimi (karar 0345). apps/mobile kök pnpm workspace'inde değildir; kendi
+# lockfile'ı ile kurulur. Secret okumaz, build göndermez, mağazaya bir şey yüklemez.
+name: mobile
+
+on:
+  pull_request:
+    paths:
+      - "apps/mobile/**"
+      - "packages/core/src/mobile/**"
+      - "packages/ui/src/tokens.css"
+      - ".github/workflows/mobile.yml"
+  push:
+    branches: [main]
+    paths:
+      - "apps/mobile/**"
+      - "packages/core/src/mobile/**"
+      - "packages/ui/src/tokens.css"
+      - ".github/workflows/mobile.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: mobile typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      # Tema belirteçleri web'in tokens.css'inden üretilir; elle sapma burada yakalanır.
+      - run: npm test
+      - run: npx expo export --platform android --platform ios --output-dir "$RUNNER_TEMP/export"

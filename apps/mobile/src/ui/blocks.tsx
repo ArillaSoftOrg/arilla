@@ -1,0 +1,300 @@
+import type { MobileBlock, MobileComparison, MobileLiveCard, MobileQuestion } from "@contract";
+import { Image } from "expo-image";
+import { router } from "expo-router";
+import { useEffect, useState } from "react";
+import { AccessibilityInfo, ScrollView, StyleSheet, View } from "react-native";
+import { API_ROOT, api, apiHeaders, errorText } from "../lib/api";
+import { openMerchant } from "../lib/exit";
+import { Button, Chip, T } from "./base";
+import { showDialog } from "./dialog";
+import { Markdown } from "./markdown";
+import { ProductRail } from "./products";
+import { useTheme } from "./theme";
+
+export interface BlockActions {
+  /** Yalnız son yanıtta seçilebilir. */
+  active: boolean;
+  chatId: string;
+  answer: (question: MobileQuestion, values: string[]) => void;
+  skip: (question: MobileQuestion) => void;
+  chip: (envelope: unknown) => void;
+}
+
+function Question({ question, actions }: { question: MobileQuestion; actions: BlockActions }) {
+  const [selected, setSelected] = useState<string[]>([]);
+  return (
+    <View style={styles.gap}>
+      <T variant="strong">{question.title}</T>
+      <View style={styles.wrap}>
+        {question.options.map((option) => (
+          <Chip
+            key={option.value}
+            label={option.label}
+            disabled={!actions.active}
+            selected={selected.includes(option.value)}
+            onPress={() =>
+              question.multi
+                ? setSelected((all) =>
+                    all.includes(option.value)
+                      ? all.filter((v) => v !== option.value)
+                      : [...all, option.value].slice(0, 6),
+                  )
+                : actions.answer(question, [option.value])
+            }
+          />
+        ))}
+      </View>
+      {actions.active && question.multi && selected.length > 0 ? (
+        <Button label="Seçimi gönder" onPress={() => actions.answer(question, selected)} />
+      ) : null}
+      {actions.active && question.skippable ? (
+        <Button label="Atla" kind="plain" onPress={() => actions.skip(question)} />
+      ) : null}
+    </View>
+  );
+}
+
+function Comparison({ comparison }: { comparison: MobileComparison }) {
+  const { colors } = useTheme();
+  const cell = [styles.cell, { borderColor: colors.line }];
+  return (
+    <View style={styles.gap}>
+      <ScrollView horizontal accessibilityLabel="Karşılaştırma tablosu">
+        <View>
+          <View style={styles.tableRow}>
+            <View style={[cell, styles.labelCell]} />
+            {comparison.columns.map((column) => (
+              <View key={column.title} style={cell}>
+                <T
+                  variant="small"
+                  numberOfLines={3}
+                  onPress={
+                    column.slug
+                      ? () =>
+                          router.push({
+                            pathname: "/product/[slug]",
+                            params: { slug: column.slug as string },
+                          })
+                      : undefined
+                  }
+                >
+                  {column.title}
+                </T>
+                {column.price ? <T variant="strong">{column.price}</T> : null}
+              </View>
+            ))}
+          </View>
+          {comparison.rows.map((row) => (
+            <View key={row.label} style={styles.tableRow}>
+              <View style={[cell, styles.labelCell]}>
+                <T variant="small" tone="muted">
+                  {row.label}
+                </T>
+              </View>
+              {row.values.map((value, index) => (
+                <View key={comparison.columns[index]?.title ?? index} style={cell}>
+                  <T variant="small">{value ?? "—"}</T>
+                </View>
+              ))}
+            </View>
+          ))}
+        </View>
+      </ScrollView>
+      {comparison.notes.map((note) => (
+        <T key={note} variant="small" tone="muted">
+          {note}
+        </T>
+      ))}
+    </View>
+  );
+}
+
+function LiveCard({ card, chatId }: { card: MobileLiveCard; chatId: string }) {
+  const { colors } = useTheme();
+  const [busy, setBusy] = useState(false);
+  async function open() {
+    setBusy(true);
+    try {
+      const result = await api<{ goPath: string | null; message: string }>(
+        `chats/${chatId}/live-links`,
+        { method: "POST", body: { ref: card.ref } },
+      );
+      if (result.goPath) await openMerchant({ goPath: result.goPath });
+      else showDialog("Mağaza bağlantısı", result.message);
+    } catch (error) {
+      showDialog("Mağaza bağlantısı", errorText(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <View
+      style={[styles.live, { borderColor: colors.line, backgroundColor: colors.surfaceRaised }]}
+    >
+      {card.imagePath ? (
+        <Image
+          source={{ uri: `${API_ROOT}/${card.imagePath}`, headers: apiHeaders() }}
+          style={styles.liveImage}
+          contentFit="contain"
+          accessible={false}
+        />
+      ) : null}
+      <View style={styles.flex}>
+        <T variant="small" tone="muted">
+          {card.badge}
+        </T>
+        <T numberOfLines={3}>{card.title}</T>
+        <T variant="strong">{card.priceLine}</T>
+        <T variant="small" tone="muted">
+          {[card.condition, card.sellers, card.note].filter(Boolean).join(" · ")}
+        </T>
+        <Button label="Mağazaya git" kind="secondary" busy={busy} onPress={() => void open()} />
+      </View>
+    </View>
+  );
+}
+
+export function Block({ block, actions }: { block: MobileBlock; actions: BlockActions }) {
+  switch (block.type) {
+    case "text":
+      return <Markdown source={block.markdown} />;
+    case "question":
+      return <Question question={block.question} actions={actions} />;
+    case "products":
+      return (
+        <View style={styles.gap}>
+          {block.heading ? <T variant="strong">{block.heading}</T> : null}
+          <ProductRail products={block.products} />
+        </View>
+      );
+    case "notes":
+      return (
+        <View>
+          {block.lines.map((line) => (
+            <T key={line} variant="small" tone="muted">
+              {line}
+            </T>
+          ))}
+        </View>
+      );
+    case "comparison":
+      return <Comparison comparison={block.comparison} />;
+    case "chips":
+      return actions.active ? (
+        <View style={styles.wrap}>
+          {block.chips.map((chip) => (
+            <Chip key={chip.label} label={chip.label} onPress={() => actions.chip(chip.envelope)} />
+          ))}
+        </View>
+      ) : null;
+    case "live":
+      return (
+        <View style={styles.gap}>
+          <T variant="small" tone="muted">
+            {block.note}
+          </T>
+          {block.cards.map((card) => (
+            <LiveCard key={card.ref} card={card} chatId={actions.chatId} />
+          ))}
+        </View>
+      );
+    case "linkSource": {
+      const offerId = block.offerId;
+      return (
+        <View style={styles.gap}>
+          <T variant="small" tone="muted">
+            {block.site}
+          </T>
+          {block.title ? <T variant="strong">{block.title}</T> : null}
+          {block.price ? <T>{block.price}</T> : null}
+          {offerId ? (
+            <Button
+              label="Mağazada gör"
+              kind="secondary"
+              onPress={() => void openMerchant({ offerId, surface: "search" })}
+            />
+          ) : null}
+        </View>
+      );
+    }
+    case "pending":
+      return (
+        <T variant="small" tone="muted">
+          {block.reason === "link" ? "Bağlantı inceleniyor…" : "Araştırma sürüyor…"}
+        </T>
+      );
+    case "failed":
+      return (
+        <View>
+          <T variant="strong">{block.title}</T>
+          <T tone="muted">{block.description}</T>
+        </View>
+      );
+    default:
+      return null;
+  }
+}
+
+/**
+ * Yanıt blokları. Yeni gelen yanıtta önce metin okuma hızında açılır, sonra kartlar ve geri
+ * kalanı gelir; hareket azaltma açıksa her şey bir anda görünür.
+ */
+export function Reply({
+  blocks,
+  animate,
+  actions,
+}: {
+  blocks: MobileBlock[];
+  animate: boolean;
+  actions: BlockActions;
+}) {
+  const first = blocks[0];
+  const text = first?.type === "text" ? first.markdown : "";
+  const [shown, setShown] = useState(animate ? 0 : text.length);
+
+  useEffect(() => {
+    if (!animate || !text) return;
+    let timer: ReturnType<typeof setInterval> | undefined;
+    void AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
+      if (reduce) return setShown(text.length);
+      timer = setInterval(() => {
+        setShown((n) => {
+          if (n >= text.length) {
+            clearInterval(timer);
+            return n;
+          }
+          const space = text.indexOf(" ", n + 6);
+          return space < 0 ? text.length : space;
+        });
+      }, 45);
+    });
+    return () => clearInterval(timer);
+  }, [animate, text]);
+
+  const done = shown >= text.length;
+  return (
+    <View style={styles.reply}>
+      {blocks.map((block, index) => {
+        if (index === 0 && block.type === "text") {
+          return <Markdown key="text" source={done ? block.markdown : text.slice(0, shown)} />;
+        }
+        return done ? (
+          // biome-ignore lint/suspicious/noArrayIndexKey: bloklar sunucu sırasında sabit
+          <Block key={index} block={block} actions={actions} />
+        ) : null;
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  reply: { gap: 14 },
+  gap: { gap: 8 },
+  wrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  tableRow: { flexDirection: "row" },
+  cell: { width: 148, padding: 8, borderBottomWidth: 1, gap: 4 },
+  labelCell: { width: 96 },
+  live: { borderWidth: 1, borderRadius: 14, padding: 12, flexDirection: "row", gap: 12 },
+  liveImage: { width: 80, height: 80 },
+  flex: { flex: 1, gap: 4 },
+});

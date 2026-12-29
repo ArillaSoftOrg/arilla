@@ -369,6 +369,7 @@ export async function runResearch(
         aliases: plan.aliases,
         claims,
         sources,
+        ...(brief.assessProducts ? { assessProducts: true } : {}),
         ask: (request) => ask(deps.writer, request),
         // Yeniden yazım + denetim için pay kalmalı.
         canRevise: () =>
@@ -379,6 +380,7 @@ export async function runResearch(
         if (stats.droppedSamples.length < 8) stats.droppedSamples.push(sentence);
       }
       if (answer.title) report.title = answer.title;
+      if (answer.showProducts !== undefined) report.showProducts = answer.showProducts;
       report.verdict = answer.verdict;
       report.sections = answer.sections;
       report.unknowns = answer.unknowns;

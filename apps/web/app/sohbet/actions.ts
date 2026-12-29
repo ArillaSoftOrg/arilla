@@ -38,9 +38,11 @@ import {
   processPendingTurnDetailed,
   readSnapshotAnalysisForUser,
   recordChatImageConsent,
+  requestSearchRetry,
   resolveLiveChatLink,
   restoreSearch,
   revokeShareLink,
+  type SearchRetryStatus,
   setExplanationFeedback,
   setResultFeedback,
   submitChatAction,
@@ -634,6 +636,44 @@ export async function sendChatActionAction(
   } catch (error) {
     if (isRedisUnavailableError(error)) return { status: "unavailable" };
     console.error("[sohbet] action failed", error instanceof Error ? error.name : "unknown");
+    return { status: "unavailable" };
+  }
+}
+
+/**
+ * "Tekrar dene" (karar 0346): arama burada koşmaz ve model çağrılmaz; başarısız görünüm yeniden
+ * aranabilir diye işaretlenir, sonraki render onu sıradaki farklı stratejiyle talep eder. Sahiplik,
+ * deneme tavanı ve çift tıklama çekirdekte, satır kilidi altında denetlenir.
+ */
+export async function retryChatSearchAction(
+  conversationId: string,
+  messageSeq: number,
+  tab: string,
+): Promise<{ status: SearchRetryStatus | "unavailable" }> {
+  const user = await verifySession();
+  if (!isChatDiscoveryEnabled() || !isChatTurnV3Enabled() || !user || !canAccessProduct(user)) {
+    return { status: "unavailable" };
+  }
+  if (
+    typeof conversationId !== "string" ||
+    !isUuid(conversationId) ||
+    !Number.isInteger(messageSeq) ||
+    messageSeq < 2 ||
+    typeof tab !== "string" ||
+    !/^[a-z_]{1,24}$/.test(tab)
+  ) {
+    return { status: "not_found" };
+  }
+  try {
+    const status = await requestSearchRetry(getDatabase(), {
+      userId: user.id,
+      conversationId,
+      messageSeq,
+      tab,
+    });
+    return { status };
+  } catch (error) {
+    console.error("[sohbet] retry failed", error instanceof Error ? error.name : "unknown");
     return { status: "unavailable" };
   }
 }

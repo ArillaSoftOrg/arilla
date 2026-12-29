@@ -127,7 +127,7 @@ export interface MoveContext {
   /** Sunucu araştırmaya izin veriyor mu (bayrak + izin listesi + yapılandırma). */
   researchAvailable: boolean;
   /** Modelin bu turdaki eylemi. */
-  action: "clarify" | "search" | "answer";
+  action: "clarify" | "search" | "answer" | "reply";
   /** Ekranda gösterilen (kayıtlı) ürün sayısı. */
   shownCount: number;
   /** `answer` eylemi için ürün gerçekleri verildi mi. */

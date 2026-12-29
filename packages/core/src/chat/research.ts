@@ -59,7 +59,7 @@ export async function queueResearchRun(
     question: string;
     floor: "full" | null;
     /** Karar 0312: Director'ın kapsam kararı (motor yeniden karar vermez). */
-    decided?: { depth: "light" | "full"; reason: string } | null;
+    decided?: { depth: "light" | "full"; reason: string; assessProducts?: boolean } | null;
   },
 ): Promise<void> {
   const plan = input.decided ? JSON.stringify({ decided: input.decided }) : null;
@@ -114,7 +114,7 @@ interface RunRow extends Record<string, unknown> {
     reply?: string;
     constraints?: ResearchConstraints;
     directive?: Directive;
-    decided?: { depth: "light" | "full"; reason: string };
+    decided?: { depth: "light" | "full"; reason: string; assessProducts?: boolean };
   } | null;
   claims: Claim[] | null;
   report: ResearchReport | null;
@@ -438,6 +438,7 @@ export async function executeResearch(
         question: run.question,
         // Karar 0312: Director kapsamı belirlediyse motor yeniden karar vermez (yalnız planlar).
         depth: run.plan?.decided?.depth ?? "auto",
+        ...(run.plan?.decided?.assessProducts ? { assessProducts: true } : {}),
         ...(run.floor ? { floor: run.floor } : {}),
         ...(prior ? { prior } : {}),
         ...(run.plan?.directive ? { directive: run.plan.directive } : {}),

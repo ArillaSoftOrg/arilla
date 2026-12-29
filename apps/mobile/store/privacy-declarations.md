@@ -1,0 +1,25 @@
+# Gizlilik beyanları (App Privacy / Data Safety) — taslak
+
+Göndermeden önce hukuk onayı gerekir. Uygulamada analitik, reklam ya da izleme SDK'sı yoktur
+(izleme: hayır; ATT istenmez).
+
+| Veri | Toplanıyor | Hesaba bağlı | Amaç | Üçüncü taraf |
+| --- | --- | --- | --- | --- |
+| E-posta, ad, profil görseli (URL) | Evet (girişte) | Evet | Hesap | Google / Apple (giriş) |
+| Kullanıcı kimliği | Evet | Evet | Hesap | — |
+| Sohbet mesajları ve arama metni | Evet | Evet (misafir araması: hayır) | Uygulama işlevi | Google Gemini (açık onayla) |
+| Fotoğraflar | Kullanıcı eklerse | Evet | Görselle arama | Google Gemini (açık onayla) |
+| Mağazaya yönlendirme kaydı | Evet | Girişliyse evet | İşlev, gelir ortaklığı | Mağaza / gelir ortaklığı ağı (yönlendirmede) |
+| IP, cihaz/tarayıcı sınıfı | Evet | Evet | Güvenlik, hız sınırı | — |
+
+- Aktarım sırasında şifreli: evet (HTTPS).
+- Silme: uygulamada Ayarlar → Hesabı sil; web: https://manicepte.com/hesap-silme
+- Sohbet ve ekli görsel en fazla 90 gün saklanır.
+
+## Gizlilik politikasına eklenecek mobil bölümü (taslak)
+
+> Mobil uygulamamız, hesabını cihazın güvenli depolamasında tutulan bir oturum anahtarıyla açar.
+> Kamera yalnızca sen fotoğraf çekmek istediğinde kullanılır; galeriden yalnız seçtiğin görsel
+> okunur. Yapay zekâ ile sohbet için mesajların ve eklediğin görsel, onayınla Google'ın Gemini
+> hizmetine gönderilir ve yurt dışında işlenebilir. Uygulamada reklam ya da analitik yazılımı
+> bulunmaz.

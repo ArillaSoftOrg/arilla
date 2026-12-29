@@ -103,7 +103,9 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   // Karar 0204: ana sayfada acilan sohbet/arama turu (`/?s=`, `/?q=`) bakim ilkesinde eski `/sohbet`
   // yuzeyi sayilir; parametresiz `/` degismez.
   const chatSurface = pathname === "/" && (searchParams.has("q") || searchParams.has("s"));
-  const policyPath = chatSurface ? "/sohbet" : pathname;
+  // Karar 0345: mobil sohbet uclari da sohbet yuzeyidir.
+  const mobileChat = pathname.startsWith("/api/mobile/v1/chats");
+  const policyPath = chatSurface || mobileChat ? "/sohbet" : pathname;
   if (!bypassMaintenance(pathname)) {
     const status = await readSystemStatus();
     if (status && isBlocked(status, policyPath)) {

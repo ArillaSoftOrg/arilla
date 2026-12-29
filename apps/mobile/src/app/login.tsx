@@ -1,0 +1,97 @@
+import * as AppleAuthentication from "expo-apple-authentication";
+import { router } from "expo-router";
+import { useEffect, useState } from "react";
+import { Linking, Platform, ScrollView, StyleSheet } from "react-native";
+import { API_URL, errorText } from "../lib/api";
+import { useAuth } from "../lib/auth";
+import { Button, T } from "../ui/base";
+import { useTheme } from "../ui/theme";
+
+export default function Login() {
+  const { signInWithBrowser, signInWithApple } = useAuth();
+  const { isDark } = useTheme();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [nativeApple, setNativeApple] = useState(false);
+
+  useEffect(() => {
+    if (Platform.OS === "ios") void AppleAuthentication.isAvailableAsync().then(setNativeApple);
+  }, []);
+
+  async function run(name: string, signIn: () => Promise<boolean>) {
+    setBusy(name);
+    setError(null);
+    try {
+      if (await signIn()) router.back();
+    } catch (caught) {
+      setError(errorText(caught));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <ScrollView contentContainerStyle={styles.body}>
+      <T tone="muted">
+        Giriş yaparak yapay zekâ ile sohbet edebilir, fotoğrafla arayabilir ve sohbetlerini web ile
+        eşitleyebilirsin.
+      </T>
+      {nativeApple ? (
+        <AppleAuthentication.AppleAuthenticationButton
+          buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+          buttonStyle={
+            isDark
+              ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE
+              : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK
+          }
+          cornerRadius={14}
+          style={styles.apple}
+          onPress={() => void run("apple", signInWithApple)}
+        />
+      ) : (
+        <Button
+          label="Apple ile devam et"
+          kind="secondary"
+          busy={busy === "apple"}
+          onPress={() => void run("apple", () => signInWithBrowser("apple"))}
+        />
+      )}
+      <Button
+        label="Google ile devam et"
+        kind="secondary"
+        busy={busy === "google"}
+        onPress={() => void run("google", () => signInWithBrowser("google"))}
+      />
+      <Button
+        label="E-posta ile devam et"
+        kind="secondary"
+        busy={busy === "email"}
+        onPress={() => void run("email", () => signInWithBrowser("email"))}
+      />
+      {error ? (
+        <T tone="alert" accessibilityLiveRegion="assertive">
+          {error}
+        </T>
+      ) : null}
+      <T variant="small" tone="muted">
+        Devam ederek Kullanım Koşulları'nı kabul etmiş ve Gizlilik Politikası'nı okuduğunu onaylamış
+        olursun.
+      </T>
+      <Button
+        label="Kullanım Koşulları"
+        kind="plain"
+        onPress={() => void Linking.openURL(`${API_URL}/kosullar`)}
+      />
+      <Button
+        label="Gizlilik Politikası"
+        kind="plain"
+        onPress={() => void Linking.openURL(`${API_URL}/gizlilik`)}
+      />
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  body: { padding: 20, gap: 12 },
+  apple: { height: 48 },
+});

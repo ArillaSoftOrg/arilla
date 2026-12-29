@@ -79,6 +79,8 @@ Mevcut adlar korunur; yeni roller için yeni ad eklenir. Tek kaynak
 | Kullanım kartı zeminleri | `--tint-aqua` / `--tint-mist` / `--tint-warm` | `#F6F6F6` / `#F2F2F2` / `#EFEFEF` | `#1B1E21` / `#212428` / `#262A2F` |
 | Görsel üstü örtü / işaret | `--media-scrim` / `--on-media` | `rgba(14,15,17,.38)` / `#FFFFFF` | aynı |
 | Fotoğraf üstü üst çubuk örtüsü | `--media-scrim-strong` | `rgba(14,15,17,.6)` | aynı |
+| Ürün fotoğrafı mat yüzeyi (0347) | `--media-mat` | `#F4F4F4` (`--surface`) | `#D7D9DA` |
+| Kolaj karoları arası ayırıcı (0347) | `--media-mat-gap` | `#FFFFFF` (`--surface-raised`) | `#C4C7C9` |
 | Ana eylem kutusu gölgesi | `--shadow-hero` / `--shadow-hero-focus` | yumuşak geniş yayılım | aynı |
 | Footer zemini | `--footer-canvas` | `#F4F4F4` | `#17191C` |
 | Footer kelime işareti | `--footer-wordmark-top` / `--footer-wordmark-bottom` / `--footer-wordmark-glow` | `rgba(134,204,92,.5)` → `#8FD13A`, parıltı `rgba(183,245,47,.22)` | `rgba(183,245,47,.45)` → `#B7F52F`, parıltı `rgba(183,245,47,.12)` |
@@ -277,6 +279,13 @@ odak göstergesi varsa yazılır. Odak rengi koda gömülmez — Faz 0'da
 
 Beyaz zeminli ürün fotoğrafı koyu arka planda yüzen bir dikdörtgen gibi
 durur. Kart zemini `--surface-raised` olur, fotoğraf o kartın içinde kalır.
+
+`/trendler` kolajları ve koleksiyon detayındaki ürün karoları bunun dışındadır (karar 0347):
+fotoğraf `mix-blend-mode: multiply` ile `--media-mat` yüzeyine erir, kolaj karoları arasında
+`--media-mat-gap` ince ayırıcı durur. Açık temada bu belirteçler eski değerlerin aynısıdır
+(`--surface`, `--surface-raised`); koyu temada yumuşak nötr mat (sayfa zeminine 13.54:1, ayırıcı
+11.29:1, mat/ayırıcı 1.20:1). Filtre, çerçeve, radyal gölge ve vinyet kullanılmaz; fotoğraf
+küçültülmez ya da kırpılmaz. Özel editoryal kapak bu yüzeyi kullanmaz.
 
 ## Boşluk
 

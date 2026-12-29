@@ -1,0 +1,162 @@
+/**
+ * Mobil API sınırı (karar 0345): bayrak, Bearer yetkisi, sahiplik, tek kullanımlık giriş kodu ve
+ * mağaza çıkışının tıklama kaydı. Gerçek yerel Postgres ve Redis; uzak adres görülürse test durur.
+ */
+import { createHash, randomBytes } from "node:crypto";
+import { createSessionForUser, issueMobileAuthCode } from "@arilla/core";
+import { createDatabase, getDatabase } from "@arilla/db";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { DELETE, GET, POST } from "./[...path]/route.ts";
+
+vi.mock("next/server", () => ({ after: () => {} }));
+
+function assertLocal(name: string): string {
+  const url = process.env[name];
+  if (!url) throw new Error(`${name} tanımlı değil`);
+  if (!["localhost", "127.0.0.1", "[::1]"].includes(new URL(url).hostname)) {
+    throw new Error(`${name} yerel değil; bu test yalnızca yerel veritabanında çalışır.`);
+  }
+  return url;
+}
+
+const HANDLERS = { GET, POST, DELETE };
+const AGENT = "ManiCepte/1.0.0 (android 36) Mobile";
+
+async function call(
+  method: keyof typeof HANDLERS,
+  path: string,
+  options: { token?: string; body?: unknown; agent?: string } = {},
+) {
+  const headers: Record<string, string> = { "user-agent": options.agent ?? AGENT };
+  if (options.token) headers.authorization = `Bearer ${options.token}`;
+  if (options.body !== undefined) headers["content-type"] = "application/json";
+  const response = await HANDLERS[method](
+    new Request(`http://localhost/api/mobile/v1/${path}`, {
+      method,
+      headers,
+      ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
+    }),
+    { params: Promise.resolve({ path: (path.split("?")[0] as string).split("/") }) },
+  );
+  return { status: response.status, data: await response.json().catch(() => null) };
+}
+
+describe("mobile API", () => {
+  let owner: ReturnType<typeof createDatabase>["$client"];
+  const users: number[] = [];
+  let alice = "";
+  let bob = "";
+
+  async function newUser(): Promise<{ id: number; token: string }> {
+    const email = `mobile-${randomBytes(6).toString("hex")}@example.test`;
+    const { rows } = await owner.query(
+      "INSERT INTO app_user (email) VALUES ($1) RETURNING id::int AS id",
+      [email],
+    );
+    const id = rows[0].id as number;
+    users.push(id);
+    const token = await getDatabase().transaction((tx) =>
+      createSessionForUser(tx, {
+        userId: id,
+        role: "user",
+        isNewUser: false,
+        provider: "email",
+        ip: null,
+        userAgent: AGENT,
+      }),
+    );
+    return { id, token };
+  }
+
+  beforeAll(async () => {
+    assertLocal("DATABASE_URL");
+    assertLocal("REDIS_URL");
+    owner = createDatabase(assertLocal("DATABASE_URL_OWNER")).$client;
+    vi.stubEnv("MOBILE_API_ENABLED", "true");
+    vi.stubEnv("CHAT_DISCOVERY_ENABLED", "true");
+    alice = (await newUser()).token;
+    bob = (await newUser()).token;
+  });
+
+  afterAll(async () => {
+    vi.unstubAllEnvs();
+    await owner.query("DELETE FROM app_user WHERE id = ANY($1)", [users]);
+    await owner.end();
+  });
+
+  it("answers 404 everywhere while the flag is off", async () => {
+    vi.stubEnv("MOBILE_API_ENABLED", "");
+    expect((await call("GET", "config")).status).toBe(404);
+    expect((await call("GET", "me", { token: alice })).status).toBe(404);
+    vi.stubEnv("MOBILE_API_ENABLED", "true");
+    expect((await call("GET", "config")).status).toBe(200);
+  });
+
+  it("requires a valid bearer token on private endpoints", async () => {
+    expect((await call("GET", "me")).status).toBe(401);
+    expect((await call("GET", "chats", { token: "x".repeat(40) })).status).toBe(401);
+    expect((await call("GET", "me", { token: alice })).status).toBe(200);
+  });
+
+  it("does not expose a conversation to another user", async () => {
+    const created = await call("POST", "chats", {
+      token: alice,
+      body: { message: "siyah spor ayakkabı", requestKey: crypto.randomUUID() },
+    });
+    expect(created.status).toBe(201);
+    const id = (created.data as { id: string }).id;
+    expect((await call("GET", `chats/${id}`, { token: alice })).status).toBe(200);
+    expect((await call("GET", `chats/${id}`, { token: bob })).status).toBe(404);
+    expect(
+      (
+        await call("POST", `chats/${id}/messages`, {
+          token: bob,
+          body: { request: { kind: "text", text: "selam" }, requestKey: crypto.randomUUID() },
+        })
+      ).status,
+    ).toBe(404);
+  });
+
+  it("exchanges a sign-in code once, only with the matching verifier", async () => {
+    const { id } = await newUser();
+    const verifier = randomBytes(32).toString("hex");
+    const challenge = createHash("sha256").update(verifier).digest("base64url");
+    const code = await issueMobileAuthCode({ userId: id, challenge, provider: "email" });
+    const first = await call("POST", "auth/exchange", { body: { code, verifier } });
+    expect(first.status).toBe(200);
+    const token = (first.data as { token: string }).token;
+    expect((await call("GET", "me", { token })).status).toBe(200);
+    expect((await call("POST", "auth/exchange", { body: { code, verifier } })).status).toBe(401);
+
+    const other = await issueMobileAuthCode({ userId: id, challenge, provider: "email" });
+    const wrong = await call("POST", "auth/exchange", {
+      body: { code: other, verifier: randomBytes(32).toString("hex") },
+    });
+    expect(wrong.status).toBe(401);
+
+    await call("POST", "auth/sign-out", { token, body: {} });
+    expect((await call("GET", "me", { token })).status).toBe(401);
+  });
+
+  it("returns a merchant address only after recording the click", async () => {
+    const { rows } = await owner.query("SELECT id::int AS id FROM offer ORDER BY id LIMIT 1");
+    const offerId = rows[0].id as number;
+    const count = async () =>
+      (await owner.query("SELECT count(*)::int AS n FROM click WHERE offer_id = $1", [offerId]))
+        .rows[0].n as number;
+    const before = await count();
+    const bot = await call("POST", "exits", { body: { offerId }, agent: "okhttp/4.12.0" });
+    expect(bot.status).toBe(400);
+    expect(await count()).toBe(before);
+    const exit = await call("POST", "exits", { body: { offerId, surface: "compare" } });
+    expect(exit.status).toBe(200);
+    expect((exit.data as { url: string }).url).toMatch(/^https?:\/\//);
+    expect(await count()).toBe(before + 1);
+  });
+
+  it("deletes the account and ends the session", async () => {
+    const { token } = await newUser();
+    expect((await call("DELETE", "me", { token, body: {} })).status).toBe(200);
+    expect((await call("GET", "me", { token })).status).toBe(401);
+  });
+});

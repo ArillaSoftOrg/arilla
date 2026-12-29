@@ -165,6 +165,8 @@ import { catalogCompareSources } from "./live-followup.ts";
 import { planLiveFollowUp } from "./live-followup-turn.ts";
 import { planSecondHandTurn } from "./live-secondhand.ts";
 import { recordTurnMetric, stageMsFromTimings, tokenTotals } from "./metrics.ts";
+import { chatCapabilities } from "./need/capabilities.ts";
+import { HONEST_TEXT, isNeedRoutingEnabled, type Need, parseNeed } from "./need/need.ts";
 import { decideNextStep, nextStepLog, softAsk } from "./next-step.ts";
 import {
   isChatResearchEnabled,
@@ -1670,6 +1672,7 @@ export function turnCheckpointOf(outcome: InterpretationOutcome): Record<string,
     source: outcome.source,
     fallbackReason: outcome.fallbackReason,
     modelVersion: outcome.modelVersion,
+    ...(outcome.need ? { need: outcome.need } : {}),
   };
   return Buffer.byteLength(JSON.stringify(payload), "utf8") <= CHECKPOINT_MAX_BYTES
     ? (payload as unknown as Record<string, unknown>)
@@ -1682,7 +1685,7 @@ export function outcomeFromCheckpoint(raw: unknown): InterpretationOutcome | nul
   const value = raw as Record<string, unknown>;
   if (value.checkpoint !== CHECKPOINT_VERSION) return null;
   const turn = value.turn as { action?: unknown } | undefined;
-  if (!turn || (turn.action !== "clarify" && turn.action !== "search" && turn.action !== "answer"))
+  if (!turn || !["clarify", "search", "answer", "reply"].includes(turn.action as string))
     return null;
   if (value.source !== "model" && value.source !== "fallback") return null;
   return {
@@ -1695,6 +1698,7 @@ export function outcomeFromCheckpoint(raw: unknown): InterpretationOutcome | nul
     >["fallbackReason"],
     calls: [],
     modelVersion: typeof value.modelVersion === "string" ? value.modelVersion : "unknown",
+    ...(parseNeed(value) ? { need: parseNeed(value) as Need } : {}),
   };
 }
 
@@ -1779,6 +1783,7 @@ async function runPendingTurn(
   };
 
   try {
+    const needRouting = isNeedRoutingEnabled(input.userId);
     // Birbirine bagimli degil, tek tur: mesajlar, gunluk tavan, sozluk isitma (aramadan once).
     const [rows, providerBudget, lexicon] = await Promise.all([
       timer.time("load_context", () => loadMessageRows(db, claimed.id)),
@@ -1843,18 +1848,21 @@ async function runPendingTurn(
               : null,
         }));
         // Karar 0342 (kapali pilot): ikinci el istegi ilan sitelerinde aranir; model yok.
-        const listingPlan = await timer.time("live_turn", () =>
-          planSecondHandTurn(
-            db,
-            {
-              userId: input.userId,
-              conversationId: claimed.id,
-              messages: liveMessages,
-              intent: view.currentIntent,
-            },
-            { store: defaultLiveSessionStore(), ...input.liveDeps },
-          ),
-        );
+        // Karar 0344: niyet yonlendirmesi acikken bu ve internet aramasi model niyeti onayladiktan SONRA kosar.
+        const listingPlan = needRouting
+          ? null
+          : await timer.time("live_turn", () =>
+              planSecondHandTurn(
+                db,
+                {
+                  userId: input.userId,
+                  conversationId: claimed.id,
+                  messages: liveMessages,
+                  intent: view.currentIntent,
+                },
+                { store: defaultLiveSessionStore(), ...input.liveDeps },
+              ),
+            );
         if (listingPlan) {
           attempts = 0;
           await settleBudget();
@@ -1895,18 +1903,20 @@ async function runPendingTurn(
         );
         const livePlan =
           followPlan ??
-          (await timer.time("live_turn", () =>
-            planLiveTurn(
-              db,
-              {
-                userId: input.userId,
-                conversationId: claimed.id,
-                messages: liveMessages,
-                intent: view.currentIntent,
-              },
-              { store: defaultLiveSessionStore(), ...input.liveDeps },
-            ),
-          ));
+          (needRouting
+            ? null
+            : await timer.time("live_turn", () =>
+                planLiveTurn(
+                  db,
+                  {
+                    userId: input.userId,
+                    conversationId: claimed.id,
+                    messages: liveMessages,
+                    intent: view.currentIntent,
+                  },
+                  { store: defaultLiveSessionStore(), ...input.liveDeps },
+                ),
+              ));
         if (livePlan) {
           // Model cagrilmadi: ayrilan saglayici butcesi tam iade.
           attempts = 0;
@@ -2028,6 +2038,16 @@ async function runPendingTurn(
     const request: InterpretRequest = {
       ...(resultFacts.length > 0 ? { ...requestWithoutFacts, resultFacts } : requestWithoutFacts),
       ...(directorOn ? { director: { shown: directorShown, researchAvailable } } : {}),
+      // Karar 0344: yetenekler her turda bu hesabin gercek erisiminden kurulur.
+      ...(needRouting
+        ? {
+            capabilities: chatCapabilities({
+              kind: "user",
+              userId: input.userId,
+              researchAvailable: directorOn && researchAvailable,
+            }),
+          }
+        : {}),
     };
     const lastSeq = view.messages.at(-1)?.seq ?? 0;
     // Kilit/islem YOK: kira yalnizca bir satir isaretidir; model cagrisi DB'yi tutmaz.
@@ -2157,6 +2177,36 @@ async function runPendingTurn(
       }
     }
 
+    // Karar 0344: ikinci el ilan ve internet aramasi, model urun istendigini soyledikten sonra (ek model cagrisi yok).
+    if (
+      needRouting &&
+      !imageTurn &&
+      outcome.kind === "turn" &&
+      outcome.turn.action === "search" &&
+      outcome.source === "model" &&
+      request.input.kind === "text" &&
+      isChatLiveEnabledFor(input.userId, input.liveDeps?.env)
+    ) {
+      const plan = await planUnderstoodLiveTurn(
+        outcome.need ?? null,
+        mergeSearchIntent(view.currentIntent, outcome.turn.intent),
+      );
+      if (plan) {
+        console.info("[sohbet] need", JSON.stringify({ need: outcome.need, action: "live" }));
+        const tokens = tokenTotals(outcome.calls);
+        setMetric({
+          turnId: turnLease?.turnId ?? null,
+          route: "free_text",
+          modelCalls: outcome.calls.length,
+          inputTokens: tokens.input,
+          outputTokens: tokens.output,
+        });
+        const result = await persistLiveTurn(plan, lastSeq);
+        if (turnLease) await closeTurn(turnLease, result);
+        return result;
+      }
+    }
+
     // Plan F2 netlestirme kapisi (`CHAT_CLARIFY_POLICY`): ek model cagrisi yok; hata olursa model turu aynen.
     // Karar 0283: `CHAT_CLARIFY_V2=on` iken tek karar noktasi (`decideNextStep`) bu kapinin yerini
     // alir; `shadow`da eski kapi calisir, yeni karar yalniz izlenir.
@@ -2189,7 +2239,7 @@ async function runPendingTurn(
       question: string;
       floor: null;
       /** Karar 0312: Director'ın kapsam kararı; motor yeniden karar vermez, yalnız planlar. */
-      decided: { depth: "light" | "full"; reason: string };
+      decided: { depth: "light" | "full"; reason: string; assessProducts?: boolean };
     } | null = null;
     let guidanceSegments: string[] = [];
     // Karar 0308: rehber acikken engellemeyen (arama ile birlikte bekleyen) soru.
@@ -2214,17 +2264,28 @@ async function runPendingTurn(
           shown: directorShown.length,
           intent: outcome.turn.action,
           source: outcome.source,
+          ...(needRouting ? { need: outcome.need ?? null } : {}),
         }),
       );
-      if (rm?.depth && isResearchable(researchText)) {
+      // Karar 0344: niyet arastirmaysa ve arastirma acik ama hamle eksikse soz bosa dusmez: hafif kapsam.
+      const promised = outcome.need === "web_research" && outcome.turn.action === "reply";
+      const scope = rm?.depth ?? (promised && researchAvailable ? "light" : undefined);
+      if (scope && isResearchable(researchText)) {
         research = {
-          question: (rm.question && isResearchable(rm.question) ? rm.question : researchText).slice(
-            0,
-            1000,
-          ),
+          question: (rm?.question && isResearchable(rm.question)
+            ? rm.question
+            : researchText
+          ).slice(0, 1000),
           floor: null,
-          decided: { depth: rm.depth, reason: rm.reason },
+          decided: {
+            depth: scope,
+            reason: rm?.reason ?? "web_research",
+            ...(needRouting ? { assessProducts: true } : {}),
+          },
         };
+      } else if (scope && promised && outcome.turn.action === "reply") {
+        // Kisisel veri suzgeci: arastirilmayacak bir soru icin "arastiriyorum" denmez.
+        outcome = { ...outcome, turn: { ...outcome.turn, message: HONEST_TEXT.filtered } };
       }
     }
 
@@ -2261,7 +2322,9 @@ async function runPendingTurn(
     if (
       ((comparing && comparing.length >= 2) || research) &&
       outcome.kind === "turn" &&
-      outcome.turn.action !== "search"
+      outcome.turn.action !== "search" &&
+      // Karar 0344: bilgi/arastirma cevabi urun aramasina cevrilmez.
+      outcome.turn.action !== "reply"
     ) {
       const clarified = outcome.turn.action === "clarify";
       if (clarified || research) {
@@ -2318,7 +2381,9 @@ async function runPendingTurn(
         view,
         answerTab,
         research,
-        (comparing?.length ?? 0) >= 2,
+        // Karar 0344: aramasiz cevapta karsilastirma blogu yoktur, rehber cevabin govdesidir.
+        (comparing?.length ?? 0) >= 2 &&
+          !(outcome.kind === "turn" && outcome.turn.action === "reply"),
       );
       const result = await persistTurn();
       if (turnLease) {
@@ -2338,6 +2403,31 @@ async function runPendingTurn(
         modelVersion: outcome.modelVersion,
         apiUsageId: usageId,
       });
+    }
+
+    /** Karar 0344: ikinci el ilan ya da internet aramasi, yalniz model bu niyeti bildirdiyse; degilse `null` (katalog). */
+    async function planUnderstoodLiveTurn(need: Need | null, intent: SearchIntent | null) {
+      const base = {
+        userId: input.userId,
+        conversationId: input.conversationId,
+        messages: view.messages.map((message) => ({
+          role: message.role,
+          content: message.content,
+          live:
+            message.role === "assistant" && message.kind === "notice"
+              ? (message.live ?? null)
+              : null,
+        })),
+        intent,
+      };
+      const deps = { store: defaultLiveSessionStore(), ...input.liveDeps };
+      if (need === "second_hand") {
+        return timer.time("live_turn", () =>
+          planSecondHandTurn(db, { ...base, requested: true }, deps),
+        );
+      }
+      if (need !== "web_product_search") return null;
+      return timer.time("live_turn", () => planLiveTurn(db, { ...base, requested: true }, deps));
     }
 
     /** Canli arastirma turu (karar 0322): model yok; `api_usage` saglayici katmaninda yazilir. */
@@ -2590,6 +2680,35 @@ async function runPendingTurn(
               .where(eq(conversation.id, row.id));
             setPreview({ seq, kind: "clarify", content: turn.message });
             return { status: "answered", source, action: "clarify" };
+          }
+
+          if (turn.action === "reply") {
+            // Karar 0344: aramasiz cevap. Onceki sonuclar ve `current_search_intent` aynen kalir.
+            await tx.insert(chatMessage).values({
+              conversationId: row.id,
+              seq,
+              role: "assistant",
+              kind: "notice",
+              content: turn.message,
+              payload: {
+                reply: { need: turn.need },
+                source,
+                ...(guidanceSegments.length > 0 ? { guidance: guidanceSegments } : {}),
+                ...summaryPayload,
+              },
+            });
+            await tx
+              .update(conversation)
+              .set({
+                pendingQuestion: null,
+                messageCount: seq,
+                processingUntil: null,
+                lastMessageAt: sql`now()`,
+                updatedAt: sql`now()`,
+              })
+              .where(eq(conversation.id, row.id));
+            setPreview({ seq, kind: "answer", content: turn.message });
+            return { status: "answered", source, action: "answer" };
           }
 
           if (turn.action === "answer") {

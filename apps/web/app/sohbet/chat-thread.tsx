@@ -228,7 +228,13 @@ export function ChatThread({
                   />
                 </Suspense>
               ) : null}
-              {run ? <ChatResearch run={run} conversationId={conversationId} /> : null}
+              {run ? (
+                <ChatResearch
+                  run={run}
+                  conversationId={conversationId}
+                  standalone={message.kind === "notice"}
+                />
+              ) : null}
               {message.kind === "notice" && message.guestSearch ? (
                 <Suspense fallback={null}>
                   <GuestReplayResults search={message.guestSearch} headingId={resultsId} />
@@ -256,7 +262,6 @@ export function ChatThread({
                       imageTurn={isImageTurn(messages.filter((m) => m.seq < message.seq))}
                       suggestions={message.kind === "search" ? message.suggestions : undefined}
                       headingId={resultsId}
-                      retryHref={`/sohbet/${conversationId}`}
                       conversationId={conversationId}
                       messageSeq={message.seq}
                       sort={sort}

@@ -198,7 +198,7 @@ function modelQuestion(turn: ModelTurn): ClarifyQuestion | null {
 export function decideNextStep(input: NextStepInput): NextStep {
   const { turn, request, profile, director } = input;
   const keep = (reason: StepReason): NextStep => ({ ask: false, reason, turn });
-  if (turn.action === "answer") return keep("not_applicable");
+  if (turn.action === "answer" || turn.action === "reply") return keep("not_applicable");
   // Karar 0335: "Atla" turunda hicbir soru sorulmaz; model ne derse desin arama surer.
   if (request.input.kind === "skip") {
     const fallback = turn.action === "clarify" ? suppressedQuestionTurn(request) : turn;

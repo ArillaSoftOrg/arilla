@@ -17,6 +17,7 @@
 
 import { cleanImageSummary, IMAGE_SUMMARY_MAX } from "./image-context.ts";
 import { exactQueryOf, IMAGE_IDENTITY_SCHEMA } from "./image-identity.ts";
+import type { Need } from "./need/need.ts";
 
 export const CHAT_LIMITS = {
   message: 400,
@@ -173,7 +174,9 @@ export type ModelTurn =
       suggestedQuestionRejected?: true;
     }
   /** Karar 0203: ham cevap; icerigi `validateAnswer` dogrular, o gecmeden kullaniciya gitmez. */
-  | { action: "answer"; message: string; answer: Record<string, unknown>; imageSummary?: string };
+  | { action: "answer"; message: string; answer: Record<string, unknown>; imageSummary?: string }
+  /** Karar 0344: aramasiz cevap (bilgi, sohbet, desteklenmeyen istek, arastirma girisi). */
+  | { action: "reply"; message: string; need: Need | null; imageSummary?: string };
 
 /** Karar 0283: "Farkli bir kategoriye geciyorum" gibi mekanik gecis cumleleri kullaniciya gosterilmez. */
 const TRANSITION_SENTENCE_RE =
@@ -467,6 +470,11 @@ export function parseModelTurn(raw: unknown): ParsedModelTurn {
       ok: true,
       turn: { action: "answer", message: message ?? "", answer: raw.answer, ...imageSummary },
     };
+  }
+  // Karar 0344: yalniz `withNeed` semasinda bulunur; niyet eslesmesini `interpretTurn` denetler.
+  if (raw.action === "reply") {
+    if (message === null) return { ok: false, reason: "bad_message" };
+    return { ok: true, turn: { action: "reply", message, need: null, ...imageSummary } };
   }
   return { ok: false, reason: "bad_action" };
 }

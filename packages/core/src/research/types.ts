@@ -13,6 +13,8 @@ export interface ResearchBrief {
   prior?: Evidence & { question: string };
   /** Turda verilen karar ve plan (karar 0275); yoksa motor kendisi planlar. */
   directive?: Directive;
+  /** Karar 0344: yazar, cevabın yanında satılan ürün gösterilip gösterilmeyeceğini de değerlendirir. */
+  assessProducts?: boolean;
 }
 
 /** Kullanıcının sohbet boyunca belirttiği koşullar. Bütçe TL. */
@@ -128,6 +130,11 @@ export interface ResearchReport {
     cells: { entity: string; value: string; claimId: string; alternatives?: string[] }[];
   }[];
   sources: Source[];
+  /**
+   * Karar 0344: araştırma bittikten sonra, eldeki kanıta ve soruya göre verilen bağımsız karar. `false` ise katalogda
+   * ürün aranmaz. Yoksa (eski koşular, bayrak kapalı) eskisi gibi aranır.
+   */
+  showProducts?: boolean;
 }
 
 export type ResearchEvent =

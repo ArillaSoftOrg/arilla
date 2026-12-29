@@ -317,7 +317,7 @@ export interface CaseRecord {
   routed: boolean;
   status: RecordStatus;
   providerCode: string | null;
-  action: "answer" | "search" | "clarify" | null;
+  action: "answer" | "search" | "clarify" | "reply" | null;
   source: "model" | "fallback" | null;
   fallbackReason: string | null;
   /** Yalniz `answer` eyleminde dolu. */

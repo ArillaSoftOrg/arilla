@@ -631,6 +631,27 @@ a.tabActive:hover {
   text-underline-offset: 0.2em;
 }
 
+.searchRetry {
+  align-self: flex-start;
+  min-height: var(--size-touch-target);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-small);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.searchRetry:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.searchRetry:focus-visible,
 .seeAll:focus-visible,
 .errorLink:focus-visible {
   outline: var(--focus-ring);

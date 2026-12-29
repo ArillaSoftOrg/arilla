@@ -453,10 +453,12 @@ export function groundSkipQuery(
     CHAT_LIMITS.queryChars,
   );
   if (grounded === null) return turn;
+  // Karar 0344: urun istemeyen niyette verilen aramasiz cevap, atlanan soru yuzunden aramaya cevrilmez.
+  if (turn.action === "reply" && turn.need !== null && turn.need !== "product_search") return turn;
   const note = option
     ? `Atladığın için önce "${option.label}" seçeneğine bakıyorum. Başka bir şey arıyorsan yazman yeterli.`
     : null;
-  if (turn.action === "clarify") {
+  if (turn.action === "clarify" || turn.action === "reply") {
     return {
       action: "search",
       message: note ?? "Tamam, elimdekilerle arıyorum.",

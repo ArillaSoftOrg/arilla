@@ -49,6 +49,7 @@ icon
 infra
 apps/live-search-*
 apps/mcp
+apps/mobile
 scripts
 *.md
 

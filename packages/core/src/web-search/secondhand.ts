@@ -114,6 +114,9 @@ export function titlePriceKurus(title: string): number | null {
 }
 
 const SUFFIXES = [
+  // Arama motorunun yarıda kestiği site sloganı ("- letgo'dan Sıfırından Uygun") ve liste eki.
+  /\s*[-|–]\s*(?:letgo'dan|Sıfırından)[^-|–]*$/iu,
+  /\s+Fiyatı\s*$/iu,
   /\s*[-|–]\s*İkinci El(?:\s+[\d.,]+\s*TL)?\s*$/iu,
   /\s*[-|–]\s*(?:letgo'dan\s+)?Sıfırından Uygun Fiyata Al\s*$/iu,
   /\s*sahibinden\.com(?:'da|da)?(?:\s*[-–]\s*\d+)?\s*$/iu,
@@ -139,6 +142,21 @@ const tokens = (text: string): string[] =>
     .split(/[^a-z0-9]+/)
     .filter(Boolean);
 
+const VARIANT = /^(pro|max|plus|mini|ultra|lite|fe|se)$/u;
+
+/**
+ * "iPhone 15" isterken "iPhone 15 Pro" başka modeldir: sorulan sayının HER geçişinin ardından sorulmamış bir model
+ * eki geliyorsa düşer.
+ */
+function otherModel(need: readonly string[], have: readonly string[]): boolean {
+  return need
+    .filter((token) => /^\d+$/.test(token))
+    .some((number) => {
+      const after = have.flatMap((word, i) => (word === number ? [have[i + 1] ?? ""] : []));
+      return after.length > 0 && after.every((next) => VARIANT.test(next) && !need.includes(next));
+    });
+}
+
 /** Ürünün her ayırt edici sözcüğü başlıkta geçmeli (Türkçe ekler için önek eşleşmesi); aksesuar/parça düşer. */
 export function listingMatches(product: string, title: string): boolean {
   const have = tokens(title);
@@ -149,7 +167,7 @@ export function listingMatches(product: string, title: string): boolean {
       want.length >= 3 && !/^\d+$/.test(want) ? word.startsWith(want) : word === want,
     ),
   );
-  if (!all) return false;
+  if (!all || otherModel(need, have)) return false;
   const fit = assessTitleFit(product, title);
   return fit.accessoryQuery || !fit.partOrAccessory;
 }
