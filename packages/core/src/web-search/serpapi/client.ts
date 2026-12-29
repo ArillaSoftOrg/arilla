@@ -87,6 +87,8 @@ export interface SerpApiClientOptions {
 
 export interface SerpApiClient {
   search(query: string, options?: LiveRequestOptions): Promise<SerpApiRawResponse>;
+  /** Organik Google araması (karar 0342: ikinci el ilanları). */
+  organic?(query: string, options?: LiveRequestOptions): Promise<SerpApiRawResponse>;
   /** Ürünün satıcı tekliflerini çözer (`google_immersive_product`). Tutamaç sağlayıcıdan gelir. */
   immersive(handle: LiveResolveHandle, options?: LiveRequestOptions): Promise<SerpApiRawResponse>;
   /** Ücretsiz hesap görünümü (arama olarak SAYILMAZ); plan ve kalan kota için. */
@@ -202,6 +204,20 @@ export function createSerpApiClient(options: SerpApiClientOptions): SerpApiClien
       return request(
         SERPAPI_SEARCH_URL,
         { engine: "google_shopping", q, ...SERPAPI_TR_PARAMS },
+        requestOptions,
+        options.timeoutMs ?? SERPAPI_SEARCH_TIMEOUT_MS,
+      );
+    },
+
+    async organic(query, requestOptions) {
+      const q = typeof query === "string" ? query.trim() : "";
+      if (q.length < 2 || q.length > SERPAPI_MAX_QUERY_CHARS || CONTROL_CHARS.test(q)) {
+        throw new SerpApiError("invalid_request");
+      }
+      const { location: _location, ...market } = SERPAPI_TR_PARAMS;
+      return request(
+        SERPAPI_SEARCH_URL,
+        { engine: "google", q, ...market },
         requestOptions,
         options.timeoutMs ?? SERPAPI_SEARCH_TIMEOUT_MS,
       );

@@ -151,6 +151,8 @@ async function runLive<R>(args: {
   runtime: Runtime;
   flightParts: readonly string[];
   call: (provider: ExternalProductProvider) => Promise<R>;
+  /** `api_usage.model_version` (varsayılan: alışveriş araması). */
+  modelVersion?: string;
 }): Promise<LiveOutcomeBase & { value: R | null }> {
   const { kind, db, actor, deps, limits, runtime } = args;
   const now = deps.now ?? (() => new Date());
@@ -235,8 +237,9 @@ async function runLive<R>(args: {
         sessionId: null,
         userId: actor.userId,
         operation: LIVE_USAGE_OPERATION[kind],
-        modelVersion:
-          runtime.provider.id === LIVE_PROVIDER_SERPAPI
+        modelVersion: args.modelVersion
+          ? args.modelVersion
+          : runtime.provider.id === LIVE_PROVIDER_SERPAPI
             ? LIVE_USAGE_MODEL_VERSION
             : runtime.provider.id,
         units: 1,
@@ -271,6 +274,51 @@ const isReady = (
   env: Env;
   limits: LiveLimits;
 } => "env" in value;
+
+/**
+ * İkinci el ilan araması (karar 0342): tek site için organik sonuç, 1 kredi. Sistem tavanları aynıdır; kişi penceresi
+ * site sayısı kadar (3) katlanır, böylece kişi başı arama sayısı alışveriş aramasıyla aynı kalır.
+ */
+export async function searchListingRows(
+  db: Database,
+  input: { site: string; product: string },
+  actor: WebSearchActor,
+  deps: LiveDeps = {},
+): Promise<LiveOutcomeBase & { rows: { title: string; link: string }[] | null }> {
+  try {
+    const ready = prepare(deps);
+    if (!isReady(ready)) return { ...ready, rows: null };
+    const built = buildWebSearchQuery({ kind: "text", text: input.product });
+    if (!built.ok) return { ...blank("ineligible"), rows: null };
+    const { limits } = ready;
+    const query = `site:${input.site} ${built.query}`;
+    const run = await runLive<{ title: string; link: string }[]>({
+      kind: "search",
+      db,
+      actor,
+      deps,
+      env: ready.env,
+      limits: {
+        ...limits,
+        userHour: { ...limits.userHour, search: limits.userHour.search * 3 },
+        userDay: { ...limits.userDay, search: limits.userDay.search * 3 },
+      },
+      runtime: runtimeFor(ready.env, limits, deps),
+      flightParts: [query],
+      modelVersion: "serpapi:google",
+      call: (provider) => {
+        if (!provider.organic) {
+          throw Object.assign(new Error("organic"), { code: "invalid_request" });
+        }
+        return provider.organic(query);
+      },
+    });
+    return { status: run.status, denial: run.denial, planReason: run.planReason, rows: run.value };
+  } catch (error) {
+    logFailure("listing search", error);
+    return { ...blank("error"), rows: null };
+  }
+}
 
 /** Liste araması: ürün başına teklifler, mağaza bağlantısı OLMADAN (bağlantı `resolveLive` ile). 1 kredi. */
 export async function searchLive(

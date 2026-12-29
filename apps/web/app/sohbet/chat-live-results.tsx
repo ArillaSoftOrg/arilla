@@ -6,7 +6,12 @@ import {
 } from "@arilla/core";
 import styles from "./chat-live.module.css";
 import { ChatLiveLinkButton } from "./chat-live-link-button.tsx";
-import { CHAT_LIVE_COPY, liveCardPriceLine, liveConditionLabel } from "./chat-live-model.ts";
+import {
+  CHAT_LIVE_COPY,
+  LISTING_COPY,
+  liveCardPriceLine,
+  liveConditionLabel,
+} from "./chat-live-model.ts";
 
 /**
  * Sohbette internetten gelen ürün kartları (karar 0322, Faz C-2). Katalog kartı DEĞİLDİR: ayrı etiket, katalog
@@ -30,12 +35,14 @@ export async function ChatLiveResults({
   return (
     <section className={styles.block} aria-labelledby={headingId}>
       <p className={styles.note} id={headingId}>
-        {CHAT_LIVE_COPY.sourceNote}
+        {live.kind === "secondhand" ? LISTING_COPY.sourceNote : CHAT_LIVE_COPY.sourceNote}
       </p>
       <ul className={styles.list}>
         {loaded.cards.map((card) => (
           <li key={card.ref} className={styles.card}>
-            <span className={styles.badge}>{CHAT_LIVE_COPY.sourceBadge}</span>
+            <span className={styles.badge}>
+              {card.listing ? LISTING_COPY.badge : CHAT_LIVE_COPY.sourceBadge}
+            </span>
             {liveConditionLabel(card.condition ?? null) ? (
               <span className={styles.badge} data-condition={card.condition}>
                 {liveConditionLabel(card.condition ?? null)}
@@ -57,7 +64,9 @@ export async function ChatLiveResults({
             ) : null}
             <p className={styles.title}>{card.title}</p>
             <p className={styles.price}>{liveCardPriceLine(card)}</p>
-            {card.sellers.length > 0 ? (
+            {card.listing ? (
+              <p className={styles.note}>{card.listing.platform}</p>
+            ) : card.sellers.length > 0 ? (
               <p className={styles.note}>
                 {CHAT_LIVE_COPY.sellersFrom}: {card.sellers.join(", ")} ·{" "}
                 {CHAT_LIVE_COPY.offers(card.offerCount)}
@@ -65,7 +74,11 @@ export async function ChatLiveResults({
             ) : null}
             {card.note ? <p className={styles.note}>{card.note}</p> : null}
             {LIVE_CHAT_CAPABILITIES.resolveOnClick ? (
-              <ChatLiveLinkButton conversationId={conversationId} refId={card.ref} />
+              <ChatLiveLinkButton
+                conversationId={conversationId}
+                refId={card.ref}
+                listing={card.listing !== undefined}
+              />
             ) : null}
           </li>
         ))}

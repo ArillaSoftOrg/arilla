@@ -4,7 +4,7 @@ import type { LiveLinkResult } from "@arilla/core";
 import { useState, useTransition } from "react";
 import { resolveChatLiveLinkAction } from "./actions.ts";
 import styles from "./chat-live.module.css";
-import { CHAT_LIVE_COPY, formatLiveKurus, liveLinkNotes } from "./chat-live-model.ts";
+import { CHAT_LIVE_COPY, formatLiveKurus, LISTING_COPY, liveLinkNotes } from "./chat-live-model.ts";
 
 /**
  * Tıklama anında mağaza bağlantısı çözümler (karar 0322). Bağlantı yoksa (çıkış kapalı, süre doldu, kota) sunucunun
@@ -13,9 +13,12 @@ import { CHAT_LIVE_COPY, formatLiveKurus, liveLinkNotes } from "./chat-live-mode
 export function ChatLiveLinkButton({
   conversationId,
   refId,
+  listing = false,
 }: {
   conversationId: string;
   refId: string;
+  /** İkinci el ilan kartı (karar 0342): yalnız metinler farklıdır. */
+  listing?: boolean;
 }) {
   const [result, setResult] = useState<LiveLinkResult | null>(null);
   const [pending, start] = useTransition();
@@ -45,7 +48,11 @@ export function ChatLiveLinkButton({
           })
         }
       >
-        {pending ? CHAT_LIVE_COPY.linkBusy : CHAT_LIVE_COPY.linkButton}
+        {pending
+          ? CHAT_LIVE_COPY.linkBusy
+          : listing
+            ? LISTING_COPY.linkButton
+            : CHAT_LIVE_COPY.linkButton}
       </button>
       {result ? (
         <div role="status" className={styles.linkResult}>
@@ -53,7 +60,7 @@ export function ChatLiveLinkButton({
           {result.goPath ? (
             <p>
               <a href={result.goPath} target="_blank" rel="nofollow noopener" onClick={renewTokens}>
-                {CHAT_LIVE_COPY.linkOpen}
+                {listing ? LISTING_COPY.linkOpen : CHAT_LIVE_COPY.linkOpen}
                 {result.seller ? ` · ${result.seller}` : ""}
                 {result.currentPriceKurus !== null
                   ? ` · ${formatLiveKurus(result.currentPriceKurus)}`

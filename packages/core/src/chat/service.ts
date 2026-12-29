@@ -162,6 +162,7 @@ import {
 } from "./live-chat.ts";
 import { catalogCompareSources } from "./live-followup.ts";
 import { planLiveFollowUp } from "./live-followup-turn.ts";
+import { planSecondHandTurn } from "./live-secondhand.ts";
 import { recordTurnMetric, stageMsFromTimings, tokenTotals } from "./metrics.ts";
 import { decideNextStep, nextStepLog, softAsk } from "./next-step.ts";
 import {
@@ -1840,11 +1841,36 @@ async function runPendingTurn(
               ? (message.live ?? null)
               : null,
         }));
+        // Karar 0342 (kapali pilot): ikinci el istegi ilan sitelerinde aranir; model yok.
+        const listingPlan = await timer.time("live_turn", () =>
+          planSecondHandTurn(
+            db,
+            {
+              userId: input.userId,
+              conversationId: claimed.id,
+              messages: liveMessages,
+              intent: view.currentIntent,
+            },
+            { store: defaultLiveSessionStore(), ...input.liveDeps },
+          ),
+        );
+        if (listingPlan) {
+          attempts = 0;
+          await settleBudget();
+          return await persistLiveTurn(listingPlan, lastMessage.seq);
+        }
         // Karar 0324: once harici sonuclarin TAKIBI ("ilk ikisini karsilastir", "siyah olanlari goster"); model ve
         // saglayici YOK. Takip degilse null ve asagidaki yeni internet aramasina/normal akisa dusulur.
         const followPlan = await timer.time("live_turn", () =>
           planLiveFollowUp(
-            { userId: input.userId, conversationId: claimed.id, messages: liveMessages },
+            {
+              userId: input.userId,
+              conversationId: claimed.id,
+              // Ilan kartlari karsilastirma/suzgec takibine girmez (karar 0342).
+              messages: liveMessages.map((m) =>
+                m.live?.kind === "secondhand" ? { ...m, live: null } : m,
+              ),
+            },
             {
               store: defaultLiveSessionStore(),
               ...input.liveDeps,
@@ -2087,7 +2113,7 @@ async function runPendingTurn(
       if (kept !== outcome.turn) outcome = { ...outcome, turn: kept };
     }
 
-    // Karar 0340: fotograftan tahmin edilen (yazilmayan) renk sert filtre olmaz.
+    // Karar 0342: fotograftan tahmin edilen (yazilmayan) renk sert filtre olmaz.
     if (imageTurn && outcome.kind === "turn" && outcome.turn.action === "search") {
       const last = [...view.messages].reverse().find((m) => m.role === "user" && m.kind === "text");
       const intent = dropPhotoColors(outcome.turn.intent, last?.content ?? "");
