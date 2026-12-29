@@ -464,6 +464,19 @@ describe("placeholder query after skip (decision 0341)", () => {
     expect(queryOf(groundSkipQuery(placeholder, "skip", pending, null, "bunu bul"))).toBe("Giyim");
   });
 
+  it("searches instead of asking again after a skip", () => {
+    const again: ModelTurn = { action: "clarify", message: "Yine soru", question: pending };
+    const result = groundSkipQuery(again, "skip", pending, null, null);
+    expect(result.action).toBe("search");
+    expect(queryOf(result)).toBe("Giyim");
+    expect(groundSkipQuery(again, "option", pending, null, null)).toBe(again);
+  });
+
+  it("drops placeholder words from the option label", () => {
+    const labelled = { ...pending, options: [{ label: "Giyim ürünleri", value: "a" }] };
+    expect(queryOf(groundSkipQuery(turn("ürünler"), "skip", labelled, null, null))).toBe("Giyim");
+  });
+
   it("leaves concrete turns and other inputs alone", () => {
     for (const concrete of [turn("siyah ürünler"), turn("genel ürünler", "giyim")]) {
       expect(groundSkipQuery(concrete, "skip", pending, null, null)).toBe(concrete);

@@ -411,17 +411,20 @@ const PLACEHOLDER_WORDS = new Set(
   ).split(" "),
 );
 
-function describesProduct(text: string | null | undefined): text is string {
+function productWords(text: string | null | undefined): string[] {
   return (text ?? "")
-    .toLocaleLowerCase("tr-TR")
     .split(/[^\p{L}\p{N}]+/u)
-    .some((word) => word !== "" && !PLACEHOLDER_WORDS.has(word));
+    .filter((word) => word !== "" && !PLACEHOLDER_WORDS.has(word.toLocaleLowerCase("tr-TR")));
+}
+
+function describesProduct(text: string | null | undefined): text is string {
+  return productWords(text).length > 0;
 }
 
 /**
- * Karar 0341: "Atla" turunda model yer tutucu bir sorgu ("genel urunler") yazabilir; arama bu
- * kelimeleri harfiyen arar ve alakasiz urun dondurur. Sorgu urun tarif etmiyorsa sirasiyla onceki
- * sorgu, kullanicinin yazdigi konu, atlanan sorunun en agirlikli secenegi kullanilir.
+ * Karar 0341: "Atla" turunda model yer tutucu bir sorgu ("genel urunler") yazabilir ya da yeniden
+ * soru sorabilir (yalniz gorselde yedek tur da sorar). Sunucu sirasiyla onceki sorguyu,
+ * kullanicinin yazdigi konuyu, atlanan sorunun en agirlikli secenegini arar.
  */
 export function groundSkipQuery(
   turn: ModelTurn,
@@ -430,25 +433,40 @@ export function groundSkipQuery(
   currentQuery: string | null,
   topic: string | null,
 ): ModelTurn {
-  if (inputKind !== "skip" || turn.action !== "search") return turn;
-  const { query, category, brand } = turn.intent;
-  if (category || brand || describesProduct(query)) return turn;
-  // Sorgu hic yazilmadiysa onceki arama aynen surer.
+  if (inputKind !== "skip" || turn.action === "answer") return turn;
   const previous = describesProduct(currentQuery) ? currentQuery : null;
-  if (query === undefined && previous) return turn;
+  if (turn.action === "search") {
+    const { query, category, brand } = turn.intent;
+    if (category || brand || describesProduct(query)) return turn;
+    // Sorgu hic yazilmadiysa onceki arama aynen surer.
+    if (query === undefined && previous) return turn;
+  }
   const known = previous ?? (describesProduct(topic) ? topic : null);
   const option = known
     ? undefined
     : pending?.options
         .filter((o) => !o.any && describesProduct(o.label))
         .sort((a, b) => (b.share ?? 0) - (a.share ?? 0))[0];
-  const grounded = cleanText(known ?? option?.label, CHAT_LIMITS.queryChars);
+  // "Giyim urunleri" -> "Giyim": yer tutucu sozcuk sorguya girmez.
+  const grounded = cleanText(
+    known ?? (option ? productWords(option.label).join(" ") : null),
+    CHAT_LIMITS.queryChars,
+  );
   if (grounded === null) return turn;
+  const note = option
+    ? `Atladığın için önce "${option.label}" seçeneğine bakıyorum. Başka bir şey arıyorsan yazman yeterli.`
+    : null;
+  if (turn.action === "clarify") {
+    return {
+      action: "search",
+      message: note ?? "Tamam, elimdekilerle arıyorum.",
+      intent: { reset: false, clear: false, remove: [], query: grounded },
+      ...(turn.imageSummary !== undefined ? { imageSummary: turn.imageSummary } : {}),
+    };
+  }
   return {
     ...turn,
-    message: option
-      ? `Atladığın için önce "${option.label}" seçeneğine bakıyorum. Başka bir şey arıyorsan yazman yeterli.`
-      : turn.message,
+    message: note ?? turn.message,
     intent: { ...turn.intent, query: grounded },
   };
 }

@@ -4,7 +4,8 @@
 
 Atlama turunda modelin sorgusu urun tarif etmiyorsa ("genel urunler") sunucu sirasiyla onceki
 sorguyu, kullanicinin yazdigi konuyu, atlanan sorunun en agirlikli secenegini kullanir
-(`groundSkipQuery`). Secenek kullanildiginda mesaj bunu soyler. Kategori ya da marka varsa dokunulmaz.
+(`groundSkipQuery`). Ayni koruma, model (ya da yalniz gorselde yedek tur) atlamaya ragmen yeniden soru
+sordugunda da gecerlidir: soru yerine arama yapilir. Secenek kullanildiginda mesaj bunu soyler. Kategori ya da marka varsa dokunulmaz.
 
 ## Gerekce
 
