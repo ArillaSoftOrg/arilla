@@ -223,7 +223,11 @@ export async function runResearch(
     const directive =
       brief.directive ??
       (await directResearch(
-        { question, ...(brief.prior ? { prior: brief.prior } : {}) },
+        {
+          question,
+          ...(brief.prior ? { prior: brief.prior } : {}),
+          ...(brief.assessProducts ? { topics: true } : {}),
+        },
         (request) => ask(deps.writer, request),
       ));
     const { reuse, discover, constraints, plan } = directive;

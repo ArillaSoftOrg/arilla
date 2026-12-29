@@ -51,6 +51,8 @@ interface Item {
   question: string;
   depth: ResearchDepth;
   urls?: string[];
+  /** Karar 0344: konu sorulari ve urun gosterme karari acik. */
+  assessProducts?: boolean;
 }
 const items = (JSON.parse(readFileSync(resolve(base, values.queries), "utf-8")) as Item[]).filter(
   (i) => !values.only || values.only.split(",").includes(i.id),
@@ -337,7 +339,11 @@ async function runOne(name: string, item: Item) {
   const started = Date.now();
   const pages = new Map<string, string>();
   const result = await runResearch(
-    { question: item.question, depth: item.depth },
+    {
+      question: item.question,
+      depth: item.depth,
+      ...(item.assessProducts ? { assessProducts: true } : {}),
+    },
     {
       writer,
       reader,
