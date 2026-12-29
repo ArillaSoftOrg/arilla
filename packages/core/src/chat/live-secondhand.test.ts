@@ -88,6 +88,10 @@ describe("second hand: pure rules", () => {
     expect(listingMatches("iPhone 15", "iPhone 14 Pro")).toBe(false);
     expect(listingMatches("iPhone 15", "iPhone 15 kılıfı")).toBe(false);
     expect(listingMatches("Zara kadın mont", "Zara şişme mont")).toBe(true);
+    expect(listingMatches("iPhone 15", "iPhone 15 Pro Max 512 GB")).toBe(false);
+    expect(listingMatches("iPhone 15 Pro", "iPhone 15 Pro 128 GB")).toBe(true);
+    expect(cleanListingTitle("iPhone 15 128 GB Beyaz Fiyatı")).toBe("iPhone 15 128 GB Beyaz");
+    expect(cleanListingTitle("2 adet koltuk - letgo'dan Sıfırından Uygun")).toBe("2 adet koltuk");
   });
 
   it("accepts only direct listing paths on the platform's own host", () => {

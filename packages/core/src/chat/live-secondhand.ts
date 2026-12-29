@@ -92,20 +92,24 @@ export async function planSecondHandTurn(
   if (!store) return make("unavailable", liveChatCopy("unavailable", 0, 0));
 
   const platforms = platformsFor(listingCategory(product));
-  // Sırayla: her site 1 kredi; biri sınıra takılırsa kalanlar çağrılmaz.
+  // Paralel: her site 1 kredi; bütçe ayırma atomik olduğu için tavan aşılamaz.
+  const searched = await Promise.all(
+    platforms.map(async (platform) => ({
+      platform,
+      out: await searchListingRows(
+        db,
+        { site: LISTING_PLATFORMS[platform].site, product },
+        { userId: input.userId, ip: null },
+        deps,
+      ),
+    })),
+  );
   const groups = [];
   let failure: LiveChatStatus | null = null;
   let found = 0;
-  for (const platform of platforms) {
-    const out = await searchListingRows(
-      db,
-      { site: LISTING_PLATFORMS[platform].site, product },
-      { userId: input.userId, ip: null },
-      deps,
-    );
+  for (const { platform, out } of searched) {
     if (out.status !== "ok" || out.rows === null) {
       failure = out.status === "ok" || out.status === "ineligible" ? "error" : out.status;
-      if (out.status === "limited" || out.status === "plan_blocked") break;
       continue;
     }
     found += out.rows.length;
