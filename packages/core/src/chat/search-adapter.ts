@@ -584,16 +584,14 @@ async function searchExactFirst(
   const { exactQuery = "", ...similar } = intent;
   // Taninan urunun sozcukleri "geri itilecek alt tur" sayilmaz.
   const kept = similar.secondaryTerms?.filter((term) => !titleMatchesExact(exactQuery, term));
-  const base = await searchByIntent(
-    db,
-    { ...similar, ...(kept ? { secondaryTerms: kept } : {}) },
-    options,
-  );
+  const baseIntent = { ...similar, ...(kept ? { secondaryTerms: kept } : {}) };
   const sort = options.sort ?? intentSortMode(intent);
-  if ((options.page ?? 1) !== 1 || sort !== "balanced") return base;
-  let exact: IntentSearchResult;
-  try {
-    exact = await searchByIntent(
+  if ((options.page ?? 1) !== 1 || sort !== "balanced")
+    return searchByIntent(db, baseIntent, options);
+  // Iki arama birlikte kosar: kullanici toplam sureyi degil en yavasini bekler.
+  const [base, exact] = await Promise.all([
+    searchByIntent(db, baseIntent, options),
+    searchByIntent(
       db,
       { ...similar, query: exactQuery, secondaryTerms: [] },
       {
@@ -604,10 +602,9 @@ async function searchExactFirst(
         recover: false,
         timeoutMs: Math.min(options.timeoutMs ?? EXACT_SEARCH_TIMEOUT_MS, EXACT_SEARCH_TIMEOUT_MS),
       },
-    );
-  } catch {
-    return base;
-  }
+    ).catch(() => null),
+  ]);
+  if (exact === null) return base;
   const first = orderByQueryWords(
     exact.outcome.items.filter((item) => titleMatchesExact(item.title, exactQuery)),
     similar.query,

@@ -61,19 +61,33 @@ export function titleMatchesExact(title: string, exactQuery: string): boolean {
 }
 
 /**
- * Urunu taninan fotograf turunda yalniz kullanicinin YAZDIGI renk sert filtre olur. Fotograftan
- * tahmin edilen renk, basliginda renk yazmayan asil urunu elerdi; sorgu metninde kalip sirayi etkiler.
+ * Urunu taninan fotograf turunda "benzerleri" aramasi GENEL kalir: model marka ve modeli sorguya da
+ * yazsa bunlar ayiklanir (dar sorgu bos asamalara dusup yavasliyordu; urun zaten `exactQuery` ile
+ * aranir). Yalniz kullanicinin YAZDIGI marka ve renk sert filtre olur: fotograftan tahmin edilen renk,
+ * basliginda renk yazmayan asil urunu elerdi; sorgu metninde kalip sirayi etkiler.
  */
-export function dropPhotoColors<T extends { exactQuery?: string; colors?: string[] }>(
-  patch: T,
-  userText: string,
-): T {
-  if (patch.exactQuery === undefined || patch.colors === undefined) return patch;
+export function relaxPhotoIntent<
+  T extends { exactQuery?: string; query?: string; brand?: string; colors?: string[] },
+>(patch: T, userText: string): T {
+  if (patch.exactQuery === undefined) return patch;
   const written = foldTurkish(userText).toLowerCase();
-  const colors = patch.colors.filter((color) => written.includes(foldTurkish(color).toLowerCase()));
-  if (colors.length === patch.colors.length) return patch;
-  const { colors: _colors, ...rest } = patch;
-  return (colors.length > 0 ? { ...rest, colors } : rest) as T;
+  const typed = (value: string) => written.includes(foldTurkish(value).toLowerCase());
+  const next: T = { ...patch };
+  if (next.colors !== undefined) {
+    const colors = next.colors.filter(typed);
+    if (colors.length > 0) next.colors = colors;
+    else delete next.colors;
+  }
+  if (next.brand !== undefined && !typed(next.brand)) delete next.brand;
+  if (next.query !== undefined) {
+    const identity = new Set(words(patch.exactQuery));
+    const generic = next.query
+      .split(/\s+/)
+      .filter((word) => !words(word).some((part) => identity.has(part) && !typed(part)));
+    // Sorgu yalniz kimlikten olusuyorsa dokunulmaz (bos sorgu aranmaz).
+    if (generic.length > 0) next.query = generic.join(" ");
+  }
+  return next;
 }
 
 /** Baslikta sorgu sozcuklerinden (renk, tur) daha cok tasiyan once; esitlikte eski sira. */

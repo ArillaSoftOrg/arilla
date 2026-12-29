@@ -229,6 +229,11 @@ afterAll(async () => {
   for (const id of users) await deleteAccount(db, id);
 });
 
+/** Rastgele kimlikler (`lr_…`, uuid parcalari) tesadufen "1949" icerebilir; icerik denetimi disidir. */
+function withoutRandomIds(value: unknown): string {
+  return JSON.stringify(value).replace(/lr_[0-9a-f]+|[0-9a-f]{8,}/g, "");
+}
+
 describe("sohbette internet araştırması (yerel, sahte sağlayıcı, sahte model)", () => {
   it("açık talep: model çağrılmaz, notice yalnız referans taşır, api_usage canlı arama yazar", async () => {
     const user = await newUser();
@@ -253,7 +258,7 @@ describe("sohbette internet araştırması (yerel, sahte sağlayıcı, sahte mod
       "SELECT payload FROM chat_message WHERE conversation_id = $1 AND role = 'assistant' ORDER BY seq DESC LIMIT 1",
       [first.id],
     );
-    expect(JSON.stringify(rows[0]?.payload)).not.toMatch(/Ornek|Magaza|1949|https?:/);
+    expect(withoutRandomIds(rows[0]?.payload)).not.toMatch(/Ornek|Magaza|1949|https?:/);
 
     const usage = await owner<{ operation: string; units: number }>(
       "SELECT operation, units FROM api_usage WHERE user_id = $1 AND operation LIKE 'live_shopping%'",
@@ -408,7 +413,7 @@ describe("sohbette internet araştırması (yerel, sahte sağlayıcı, sahte mod
       "SELECT payload FROM chat_message WHERE conversation_id = $1 AND role = 'assistant' ORDER BY seq",
       [first.id],
     );
-    expect(JSON.stringify(rows)).not.toMatch(/Ornek|Magaza|1949|https?:/);
+    expect(withoutRandomIds(rows)).not.toMatch(/Ornek|Magaza|1949|https?:/);
     const usage = await owner<{ n: number }>(
       "SELECT count(*)::int AS n FROM api_usage WHERE user_id = $1",
       [user],
@@ -458,7 +463,7 @@ describe("sohbette internet araştırması (yerel, sahte sağlayıcı, sahte mod
       "SELECT payload FROM chat_message WHERE conversation_id = $1 AND role = 'assistant' ORDER BY seq",
       [first.id],
     );
-    expect(JSON.stringify(rows)).not.toMatch(/Ornek|Magaza|Kablosuz|1949|https?:/);
+    expect(withoutRandomIds(rows)).not.toMatch(/Ornek|Magaza|Kablosuz|1949|https?:/);
 
     // basit fiyat sorusu modeli çağırmaz
     await say(user, first.id, "hangisi daha ucuz", m);
