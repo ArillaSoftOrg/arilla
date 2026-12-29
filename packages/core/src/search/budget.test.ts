@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { FOLLOW_UP_COPY } from "../chat/follow-ups.ts";
 import { parseLiveRequestText, stripApostropheSuffixes } from "../chat/live-chat.ts";
 import { classifyLiveFollowUp } from "../chat/live-followup.ts";
 import { extractFacts } from "../clarification/extract.ts";
@@ -426,5 +427,15 @@ describe("tüm arama yollarında aynı bütçe", () => {
       expect(filter, phrase.name).toMatchObject({ minTl: want.min, maxTl: want.max });
       expect(classifyLiveFollowUp(`kulaklık ${phrase.text("3000", 3000)}`), phrase.name).toBeNull();
     }
+  });
+});
+
+describe("ürünün kendi ürettiği bütçe metinleri geri okunur", () => {
+  it.each([99, 250, 1000, 31000, 125000])("takip önerisi etiketi: %i TL", (amount) => {
+    const label = normalizeQueryText(FOLLOW_UP_COPY.budget(amount));
+    const parsed = parseBudget(label);
+    expect(parsed.maxKurus).toBe(amount * 100);
+    expect(collapse(parsed.text)).toBe("göster");
+    expect(parseLiveRequestText(label).priceMaxTl).toBe(amount);
   });
 });

@@ -42,8 +42,12 @@ const START = String.raw`(?<![\p{L}\p{N}.,])`;
 const END = String.raw`(?![\p{L}\p{N}])`;
 /** Opsiyonel para birimi ve ekleri: "tl", "₺", "lira", "tl'nin". Yakalanan grup birimin VARLIGINI soyler. */
 const UNIT = String.raw`(\s*(?:tl|₺|try|lira)(?:['’]\p{L}{1,4})?)?`;
-const BELOW = "alt(?:[ıi]nda(?:ki)?|[ıi]na|[ıi])";
-const ABOVE = String.raw`(?:ve\s+)?(?:[üu]st[üu](?:nde|ne)?|[üu]zer[iı](?:nde|ne)?)`;
+/** "altındaki", "altındakiler", "altındakileri" (takip önerisi/kullanıcı cümlesi: "3000 TL altındakileri göster"). */
+const KI = "(?:ki(?:ler(?:i|e|in|de|den)?|lar)?)?";
+/** "altını" yalnız para birimiyle okunur ("31.000 TL altını göster"); birimsiz "100 altını" altın olabilir. */
+const BELOW_ACCUSATIVE = /alt[ıi]n[ıi]$/u;
+const BELOW = `alt(?:[ıi]nda${KI}|[ıi]na|[ıi]n[ıi]|[ıi])`;
+const ABOVE = `(?:ve\\s+)?(?:[üu]st[üu](?:nde${KI}|ne)?|[üu]zer[iı](?:nde${KI}|ne)?)`;
 const BETWEEN = "aras(?:[ıi]nda|[ıi])";
 
 /** Birimsiz tutar yeterince buyuk mu; birim varsa her tutar kabul. */
@@ -80,6 +84,7 @@ export function extractPricePatterns(text: string): PriceMatch[] {
   const belowRe = new RegExp(`${START}${NUM}${UNIT}\\s*${BELOW}${END}`, "gu");
   for (const m of text.matchAll(belowRe)) {
     if (!plausible(m[1] ?? "0", m[2])) continue;
+    if (BELOW_ACCUSATIVE.test(m[0]) && !m[2]) continue;
     addMatch({
       start: m.index,
       end: m.index + m[0].length,

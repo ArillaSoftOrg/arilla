@@ -90,4 +90,27 @@ describe("extractPricePatterns", () => {
     expect(extractPricePatterns("termos 50 tl altında")[0]).toMatchObject({ priceMax: 5000 });
     expect(extractPricePatterns("termos 100 altında")[0]).toMatchObject({ priceMax: 10000 });
   });
+
+  // Ürünün kendi takip önerisi metni ("31.000 TL altını göster", chat/follow-ups.ts) ve ekli biçimler okunmalı.
+  it.each([
+    ["31.000 tl altını göster", 3100000, "31.000 tl altını"],
+    ["3000 tl altındakileri göster", 300000, "3000 tl altındakileri"],
+    ["3000 tl altındakiler", 300000, "3000 tl altındakiler"],
+  ])("takip cümlesi ekleri tüketilir: %s", (text, kurus, consumed) => {
+    const [match] = extractPricePatterns(text);
+    expect(match).toMatchObject({ priceMax: kurus });
+    expect(text.slice(match?.start, match?.end)).toBe(consumed);
+  });
+
+  it("'üstündekiler/üzerindekileri' alt sınırdır", () => {
+    expect(extractPricePatterns("3000 tl üstündekileri göster")[0]).toMatchObject({
+      priceMin: 300000,
+    });
+    expect(extractPricePatterns("3000 tl üzerindekiler")[0]).toMatchObject({ priceMin: 300000 });
+  });
+
+  it("'altını' birimsiz fiyat değildir (altın olabilir)", () => {
+    expect(extractPricePatterns("100 altını")).toHaveLength(0);
+    expect(extractPricePatterns("22 altını")).toHaveLength(0);
+  });
 });
