@@ -402,3 +402,53 @@ export function keepTopicOnAnswer(
   if (turn.intent.reset !== true && turn.intent.relation !== "new_independent") return turn;
   return { ...turn, intent: { ...turn.intent, reset: false, relation: "refine" } };
 }
+
+/** Tek basina hicbir urunu tarif etmeyen kelimeler ("genel urunler", "bunu bul"). */
+const PLACEHOLDER_WORDS = new Set(
+  (
+    "genel ürün ürünü ürünler ürünleri urun urunler çeşit çeşitli karışık farklı diğer tüm her " +
+    "herhangi bir şey şeyler alışveriş bu bunu şunu bul ara arıyorum istiyorum lazım"
+  ).split(" "),
+);
+
+function describesProduct(text: string | null | undefined): text is string {
+  return (text ?? "")
+    .toLocaleLowerCase("tr-TR")
+    .split(/[^\p{L}\p{N}]+/u)
+    .some((word) => word !== "" && !PLACEHOLDER_WORDS.has(word));
+}
+
+/**
+ * Karar 0341: "Atla" turunda model yer tutucu bir sorgu ("genel urunler") yazabilir; arama bu
+ * kelimeleri harfiyen arar ve alakasiz urun dondurur. Sorgu urun tarif etmiyorsa sirasiyla onceki
+ * sorgu, kullanicinin yazdigi konu, atlanan sorunun en agirlikli secenegi kullanilir.
+ */
+export function groundSkipQuery(
+  turn: ModelTurn,
+  inputKind: "text" | "option" | "skip",
+  pending: ClarifyQuestion | null,
+  currentQuery: string | null,
+  topic: string | null,
+): ModelTurn {
+  if (inputKind !== "skip" || turn.action !== "search") return turn;
+  const { query, category, brand } = turn.intent;
+  if (category || brand || describesProduct(query)) return turn;
+  // Sorgu hic yazilmadiysa onceki arama aynen surer.
+  const previous = describesProduct(currentQuery) ? currentQuery : null;
+  if (query === undefined && previous) return turn;
+  const known = previous ?? (describesProduct(topic) ? topic : null);
+  const option = known
+    ? undefined
+    : pending?.options
+        .filter((o) => !o.any && describesProduct(o.label))
+        .sort((a, b) => (b.share ?? 0) - (a.share ?? 0))[0];
+  const grounded = cleanText(known ?? option?.label, CHAT_LIMITS.queryChars);
+  if (grounded === null) return turn;
+  return {
+    ...turn,
+    message: option
+      ? `Atladığın için önce "${option.label}" seçeneğine bakıyorum. Başka bir şey arıyorsan yazman yeterli.`
+      : turn.message,
+    intent: { ...turn.intent, query: grounded },
+  };
+}

@@ -132,6 +132,7 @@ import {
 import { dropPhotoColors } from "./image-identity.ts";
 import {
   anchorQueryToTopic,
+  groundSkipQuery,
   keepTopicOnAnswer,
   mergeSearchIntent,
   parseStoredIntent,
@@ -2073,6 +2074,18 @@ async function runPendingTurn(
     if (outcome.kind === "turn") {
       const kept = keepTopicOnAnswer(outcome.turn, request.input.kind, view.pendingQuestion);
       if (kept !== outcome.turn) outcome = { ...outcome, turn: kept };
+      // Karar 0341: atlama turunda yer tutucu sorgu ("genel urunler") aranmaz.
+      const written = [...view.messages]
+        .reverse()
+        .find((m) => m.role === "user" && m.kind === "text" && m.content !== IMAGE_ONLY_CONTENT);
+      const grounded = groundSkipQuery(
+        outcome.turn,
+        request.input.kind,
+        view.pendingQuestion,
+        view.currentIntent?.query ?? null,
+        written?.content ?? null,
+      );
+      if (grounded !== outcome.turn) outcome = { ...outcome, turn: grounded };
     }
 
     // Karar 0342: fotograftan tahmin edilen (yazilmayan) renk sert filtre olmaz.

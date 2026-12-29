@@ -9,7 +9,7 @@ import {
   FRESH_SEARCH_VALUE,
   type ModelTurn,
 } from "./contract.ts";
-import { keepTopicOnAnswer } from "./intent.ts";
+import { groundSkipQuery, keepTopicOnAnswer } from "./intent.ts";
 import type { InterpretRequest } from "./interpreter.ts";
 import { clarifyV2Mode, decideNextStep, softAsk } from "./next-step.ts";
 
@@ -431,5 +431,46 @@ describe("skip and image questions (decision 0335)", () => {
     expect(softAsk(step, suggested, image)?.turn.action).toBe("search");
     const clarify = { action: "clarify", message: "Soru", question: q } as ModelTurn;
     expect(softAsk(step, clarify, image)).toBeNull();
+  });
+});
+
+describe("placeholder query after skip (decision 0341)", () => {
+  const pending: ClarifyQuestion = {
+    ...question("type", "Giyim", "Ev Eşyası", "Diğer"),
+    options: [
+      { label: "Ev Eşyası", value: "home", share: 0.3 },
+      { label: "Giyim", value: "apparel", share: 0.5 },
+      { label: "Diğer", value: "other", share: 0.2, any: true },
+    ],
+  };
+  const turn = (query?: string, category?: string): ModelTurn =>
+    ({
+      action: "search",
+      message: "Model",
+      intent: { ...(query ? { query } : {}), ...(category ? { category } : {}) },
+    }) as ModelTurn;
+  const queryOf = (result: ModelTurn) => result.action === "search" && result.intent.query;
+
+  it("uses the heaviest option instead of a placeholder", () => {
+    const result = groundSkipQuery(turn("genel ürünler"), "skip", pending, null, null);
+    expect(queryOf(result)).toBe("Giyim");
+    expect(result.message).toContain("Giyim");
+  });
+
+  it("prefers the previous query, then what the user wrote", () => {
+    const placeholder = turn("Ürünler");
+    expect(queryOf(groundSkipQuery(placeholder, "skip", pending, "kazak", "hediye"))).toBe("kazak");
+    expect(queryOf(groundSkipQuery(placeholder, "skip", pending, null, "hediye"))).toBe("hediye");
+    expect(queryOf(groundSkipQuery(placeholder, "skip", pending, null, "bunu bul"))).toBe("Giyim");
+  });
+
+  it("leaves concrete turns and other inputs alone", () => {
+    for (const concrete of [turn("siyah ürünler"), turn("genel ürünler", "giyim")]) {
+      expect(groundSkipQuery(concrete, "skip", pending, null, null)).toBe(concrete);
+    }
+    const placeholder = turn("genel ürünler");
+    expect(groundSkipQuery(placeholder, "text", pending, null, null)).toBe(placeholder);
+    const unchanged = turn();
+    expect(groundSkipQuery(unchanged, "skip", pending, "kazak", null)).toBe(unchanged);
   });
 });
