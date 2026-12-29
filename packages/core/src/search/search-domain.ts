@@ -92,6 +92,7 @@ export async function serveSemantic(
     {
       semanticText,
       queryText: parsed.text,
+      textSlots: parsed.text_slots,
       filters: parsed.filters,
       items: outcome.items,
       mode: outcome.mode,

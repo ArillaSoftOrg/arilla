@@ -67,13 +67,14 @@ describe("buildTextSlots", () => {
 
   it("matches multi-word surfaces as a single slot, longest first", () => {
     expect(buildTextSlots("siyah spor ayakkabı", LEXICON)).toEqual([
-      ["siyah"],
+      ["siyah", "black"],
       ["spor ayakkabi", "sneaker"],
     ]);
   });
 
   it("ignores non-synonym lexicon kinds (they are filters, not text)", () => {
-    expect(buildTextSlots("siyah", LEXICON)).toEqual([["siyah"]]);
+    // Karsilik sozlukten degil ortak renk tablosundan gelir (karar 0350).
+    expect(buildTextSlots("siyah", LEXICON)).toEqual([["siyah", "black"]]);
   });
 
   it("returns no slots for empty text", () => {

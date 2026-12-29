@@ -42,6 +42,8 @@ import {
   summarizeSearchPlan,
   timeSearchStage,
 } from "./stage-trace.ts";
+import { typeFit } from "./type-fit.ts";
+import { queryTypeFit } from "./type-fit-profile.ts";
 import type { QueryObject } from "./types.ts";
 
 export interface SearchPagination {
@@ -137,9 +139,10 @@ async function searchByText(
       rulesMode === "on" ? "text" : "shadow",
     );
   }
+  const fit = await queryTypeFit(db, query);
   const result = await withCandidatePlan(db, query, async (tx, lookups) => {
     const statement = sql`
-    ${scoredCtes(query, sort, false, tokenThreshold, undefined, lookups)}
+    ${scoredCtes(query, sort, false, tokenThreshold, undefined, lookups, fit?.profile ?? null)}
     SELECT s.*, count(*) OVER()::text AS total_count,
            (SELECT capped FROM cand_meta) AS total_capped
     FROM (${distinctImage(sql`scored`)}) s
@@ -158,7 +161,25 @@ async function searchByText(
     return rows;
   });
   noteSearchCapped(result.rows[0]?.total_capped === true);
-  return toResult(result.rows, sort);
+  const page = toResult(result.rows, sort);
+  if (!fit) return page;
+  // SQL kesin yanlislari elemisti; kategori agaci gerektiren durumlar (baslik baska turu adlandiriyor ve
+  // kategorisi onu dogruluyor) burada elenir. Bunlar SQL sirasinda zaten sondadir.
+  const graded = page.items.map((item) => ({
+    item,
+    fit: typeFit(fit.profile, item.title, item.categoryPath, fit.taxonomy),
+  }));
+  const kept = graded.filter((entry) => entry.fit !== "wrong");
+  // Fiyat sekmelerinin sirasi degismez; alaka siralarinda tek isareti olumsuz urun sayfa sonuna iner.
+  const items = (
+    sort === "balanced" || sort === "best_match"
+      ? [
+          ...kept.filter((entry) => entry.fit === "fit"),
+          ...kept.filter((entry) => entry.fit === "unsure"),
+        ]
+      : kept
+  ).map((entry) => entry.item);
+  return { ...page, items, total: page.total - (page.items.length - items.length) };
 }
 
 async function searchByClosestMatch(

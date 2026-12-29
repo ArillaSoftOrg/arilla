@@ -8,9 +8,9 @@
  */
 import type { Database } from "@arilla/db";
 import { sql } from "drizzle-orm";
+import { colorSurfaces } from "../search/colors.ts";
 import { wordsOf } from "../search/fallback/analyze.ts";
 import type { LexiconEntry } from "../search/lexicon.ts";
-import { colorSurfaces } from "../search/semantic/accessory-guard.ts";
 import type { SearchIntent } from "./contract.ts";
 
 /** Bir kriter: `alternatives`in EN AZ BIRI (tum kelimeleriyle) urunde gecmeli. */

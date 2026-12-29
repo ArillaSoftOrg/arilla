@@ -25,7 +25,9 @@ import type { LexiconEntry } from "../lexicon.ts";
 import { loadLexiconCached } from "../lexicon-cache.ts";
 import { normalizeQueryText } from "../normalize.ts";
 import { cardsForProducts } from "../search.ts";
-import type { QueryFilters, SortMode } from "../types.ts";
+import { semanticTypeFit } from "../type-fit.ts";
+import { queryTypeFit } from "../type-fit-profile.ts";
+import type { QueryFilters, QueryObject, SortMode } from "../types.ts";
 import { type IndexResolution, resolveSemanticIndex, type SemanticIndex } from "./active-index.ts";
 import {
   SEMANTIC_QUERY_OPERATION,
@@ -78,6 +80,8 @@ export interface ServingInput<T extends RankedSearchItem> {
   semanticText: string;
   /** Baslik korumalari icin tam sorgu metni. */
   queryText: string;
+  /** Duzeltilmis slotlar ("nevrsim" ~ "nevresim"); tur denetimi yazim hatasinda da calissin diye. */
+  textSlots?: QueryObject["text_slots"];
   filters: QueryFilters;
   items: readonly T[];
   mode: SearchOutcomeMode;
@@ -108,6 +112,7 @@ export interface ServingDeps {
   ) => Promise<RankedSearchItem[]>;
   usedToday?: (db: Database) => Promise<number>;
   loadLexicon?: (db: Database) => Promise<LexiconEntry[]>;
+  loadTypeFit?: typeof queryTypeFit;
   log?: (event: ServingTelemetry) => void;
   clock?: () => number;
   now?: () => Date;
@@ -314,6 +319,12 @@ export async function applySemanticServing<T extends RankedSearchItem>(
     // Lexicon yalniz BGE birlestirmesinin aday temizligi icindir; okunamazsa bos sozluk (kural gevsemez:
     // teknik kod/olumsuzluk denetimi sozluksuz de calisir).
     const lexicon = await (deps.loadLexicon ?? ((d) => loadLexiconCached(d)))(db).catch(() => []);
+    // Karar 0350: anlamsal adayin metin kaniti yoktur; urun turu burada denetlenir (okunamazsa bugunku davranis).
+    const fit = await (deps.loadTypeFit ?? queryTypeFit)(db, {
+      text: input.queryText,
+      unparsed: input.semanticText,
+      text_slots: input.textSlots,
+    }).catch(() => null);
     const { entries: fused } = fuseForIndex(
       index.fusion,
       input.items,
@@ -327,7 +338,13 @@ export async function applySemanticServing<T extends RankedSearchItem>(
       .slice(0, SEMANTIC_SERVING_MAX_ADDED)
       .map((entry) => entry.productId);
     const cards = await (deps.hydrate ?? defaultHydrate)(db, semanticOnly, input.filters);
-    const cardById = new Map(cards.map((card) => [card.productId, card]));
+    const typed = fit
+      ? cards.filter(
+          (card) =>
+            semanticTypeFit(fit.profile, card.title, card.categoryPath, fit.taxonomy) !== "wrong",
+        )
+      : cards;
+    const cardById = new Map(typed.map((card) => [card.productId, card]));
     const textById = new Map(input.items.map((item) => [item.productId, item]));
     const out: (T | RankedSearchItem)[] = [];
     for (const entry of fused) {

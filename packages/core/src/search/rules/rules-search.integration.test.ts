@@ -5,7 +5,7 @@
  */
 import type { Database } from "@arilla/db";
 import { sql } from "drizzle-orm";
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getTestDb, withOwnerClient } from "../../test-db.ts";
 import { search } from "../search.ts";
 import type { QueryObject } from "../types.ts";
@@ -97,6 +97,19 @@ describe("kural seti metin aramasi (SEARCH_RULES_MODE)", () => {
       await client.query("DELETE FROM product WHERE id = ANY($1)", [ids]);
       await client.query("DELETE FROM merchant WHERE id = $1", [merchantId]);
     });
+  });
+
+  // Bu dosya kural setini tek basina olcer. Tur denetimi (karar 0350) "X Süpürge Uyumlu" urununu kademe
+  // yerine tamamen eler; kendi testi `type-fit*.test.ts` icindedir.
+  beforeEach(() => {
+    vi.stubEnv("SEARCH_TYPE_FIT", "off");
+  });
+
+  it("tur denetimi acikken yalniz hedefi supurge olan urun listeden cikar, asil urunler kalir", async () => {
+    vi.stubEnv("SEARCH_TYPE_FIT", "on");
+    const got = await order(`${tag} süpürge`, "balanced");
+    expect(got).toEqual(expect.arrayContaining(main));
+    expect(got).not.toContain(dustBag);
   });
 
   const order = async (text: string, sort: QueryObject["sort"]) =>

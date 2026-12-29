@@ -62,6 +62,13 @@ describe("headTypeToken (karar 0214)", () => {
     expect(requiredTypePattern("şarjlı")).not.toBeNull();
   });
 
+  it("amac ekli niteleyici tur sayilmaz: kabanlik kumas", () => {
+    expect(headTypeToken("yün kabanlık kumaş")).toBeNull();
+    expect(headTypeToken("perdelik keten")).toBeNull();
+    expect(headTypeToken("kulaklık siyah")).toBe("kulaklik");
+    expect(headTypeToken("gözlük siyah")).toBe(headTypeToken("siyah gözlük"));
+  });
+
   it("tur bilinmiyorsa ya da bos ise null", () => {
     expect(headTypeToken("zorbalux hafif")).toBeNull();
     expect(headTypeToken("")).toBeNull();

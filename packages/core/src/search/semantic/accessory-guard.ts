@@ -10,6 +10,7 @@
  * Saf fonksiyonlar; SQL/model yok. Pilot dalindaki Python etiketleme kurallari
  * (`services/ingest/semantic_pilot/real_queries.py`) ayni kalibi kullanir.
  */
+import { COLOR_GROUPS } from "../colors.ts";
 import { foldForMatch } from "../text-match.ts";
 
 const ACCESSORY_NOUN =
@@ -125,39 +126,6 @@ export function accessoryTitleDemotionPattern(
 ): string | null {
   if (queryWantsAccessory(query) || role === "accessory" || role === "part") return null;
   return foldForMatch(query).trim() === "" ? null : ACCESSORY_TITLE_PATTERN;
-}
-
-/** Acikca belirtilen renk (TR/EN) -> basliktaki esdeger yuzeyler. Anlamsal-yalniz aday bunlardan birini tasimali. */
-const COLOR_GROUPS: readonly (readonly string[])[] = [
-  ["kirmizi", "red", "crimson", "burgundy", "bordo", "wine red"],
-  ["siyah", "black"],
-  ["beyaz", "white"],
-  ["mavi", "blue", "navy", "lacivert"],
-  ["yesil", "green"],
-  ["pembe", "pink", "rose"],
-  ["gri", "grey", "gray"],
-  ["sari", "yellow"],
-  ["mor", "purple", "violet"],
-  ["kahverengi", "brown"],
-  ["turuncu", "orange"],
-  ["altin", "gold", "golden"],
-  ["gumus", "silver"],
-];
-
-/** Grubun icindeki ozel tonlar: "lacivert" isteyen "mavi"yi kabul etmis sayilmaz (tersi sayilir). */
-const SHADES: readonly (readonly string[])[] = [
-  ["bordo", "burgundy", "wine red"],
-  ["lacivert", "navy"],
-  ["crimson"],
-];
-
-/** Rengin iki dildeki yuzeyleri ("siyah" ~ "black"); renk degilse bos. Girdi katlanmis olmali. */
-export function colorSurfaces(folded: string): readonly string[] {
-  return (
-    SHADES.find((group) => group.includes(folded)) ??
-    COLOR_GROUPS.find((group) => group.includes(folded)) ??
-    []
-  );
 }
 
 /** Sorguda renk varsa, baslik katlanmis metne uygulanacak POSIX regex (yoksa null). */
