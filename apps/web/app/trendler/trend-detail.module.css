@@ -189,13 +189,14 @@
   text-decoration: none;
 }
 
-/* Tutarli gorsel alani: sabit 4:5; fotograf `contain` (yazilar kirpilmaz), kutunun %92'sini doldurur. */
+/* Tutarli gorsel alani: sabit 4:5; fotograf `contain` (yazilar kirpilmaz), kutunun %92'sini doldurur.
+   Zemin `--media-mat` (karar 0347): acik temada `--surface`, koyu temada yumusak notr mat; `filter` yok. */
 .tile {
   display: block;
   aspect-ratio: 4 / 5;
   overflow: hidden;
   border-radius: var(--radius-md);
-  background: var(--surface);
+  background: var(--media-mat);
 }
 
 .tile .image {
@@ -208,19 +209,6 @@
   background: transparent;
   object-fit: contain;
   mix-blend-mode: multiply;
-}
-
-/* Koyu tema: urun fotograflari beyaz zeminlidir; kutu, kolajla ayni acik "fotograf yuzeyi" olur. */
-:global(:root[data-theme="dark"]) .tile {
-  background: var(--feature-ink);
-  filter: brightness(0.92);
-}
-
-@media (prefers-color-scheme: dark) {
-  :global(:root:not([data-theme="light"])) .tile {
-    background: var(--feature-ink);
-    filter: brightness(0.92);
-  }
 }
 
 .cardBody {

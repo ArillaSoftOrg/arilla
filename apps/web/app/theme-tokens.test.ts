@@ -44,6 +44,18 @@ describe("tokens.css tema bloklari", () => {
     expect(light.get("--surface-raised")).toBe("#ffffff");
   });
 
+  it("urun fotografi mat yuzeyi: acik tema eski degerlerin aynisi, koyu tema yumusak notr mat (karar 0347)", () => {
+    // Acik tema degismez: eski `.tile`/`.collageTile` zemini `--surface`, kolaj arasi `--surface-raised`.
+    expect(light.get("--media-mat")).toBe("var(--surface)");
+    expect(light.get("--media-mat-gap")).toBe("var(--surface-raised)");
+    // Iki koyu blokta da ayni, saf beyaz degil.
+    for (const dark of [mediaDark, forcedDark]) {
+      expect(dark.get("--media-mat")).toBe("#d7d9da");
+      expect(dark.get("--media-mat-gap")).toBe("#c4c7c9");
+    }
+    expect(forcedDark.get("--media-mat")).not.toBe("#ffffff");
+  });
+
   it("elle secimde yerel kontroller de secilen temada cizilir", () => {
     expect(css).toMatch(/:root\[data-theme="light"\] \{\s*color-scheme: light;/);
     expect(css).toMatch(/:root\[data-theme="dark"\] \{\s*color-scheme: dark;/);

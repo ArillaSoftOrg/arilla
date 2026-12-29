@@ -68,6 +68,11 @@
      ortu + beyaz isaret; gorselin kendisi temaya gore degismez. */
   --media-scrim: rgba(14, 15, 17, 0.38);
   --media-scrim-strong: rgba(14, 15, 17, 0.6);
+  /* Karar 0347: beyaz zeminli urun fotografinin (`multiply`) durdugu "mat" yuzey ve
+     kolaj karolari arasindaki ince ayirici. Acik temada eskisiyle ayni degerler
+     (`--surface`, `--surface-raised`); koyu temada yumusak notr mat (saf beyaz degil). */
+  --media-mat: var(--surface);
+  --media-mat-gap: var(--surface-raised);
   --on-media: #ffffff;
   /* Acik zeminli urun gorseli ustundeki metin (karar 0262): iki temada da koyu. */
   --on-media-light: #0d0d0d;
@@ -236,6 +241,8 @@
     --tint-aqua: #1b1e21;
     --tint-mist: #212428;
     --tint-warm: #262a2f;
+    --media-mat: #d7d9da;
+    --media-mat-gap: #c4c7c9;
     --footer-canvas: #17191c;
     --footer-wordmark-top: rgba(183, 245, 47, 0.45);
     --footer-wordmark-bottom: #b7f52f;
@@ -273,6 +280,8 @@
   --tint-aqua: #1b1e21;
   --tint-mist: #212428;
   --tint-warm: #262a2f;
+  --media-mat: #d7d9da;
+  --media-mat-gap: #c4c7c9;
   --footer-canvas: #17191c;
   --footer-wordmark-top: rgba(183, 245, 47, 0.45);
   --footer-wordmark-bottom: #b7f52f;
