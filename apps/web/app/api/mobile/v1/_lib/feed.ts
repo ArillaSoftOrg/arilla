@@ -14,6 +14,7 @@ import {
   comparisonOptions,
   decodeInputs,
   defaultLiveSessionStore,
+  ensureLinkResearch,
   ensureTurn,
   getChatLinkView,
   IntentSearchTimeoutError,
@@ -447,6 +448,11 @@ export async function loadMobileConversation(
   const latestSearchSeq = messages
     .filter((m) => m.role === "assistant" && m.kind === "search")
     .at(-1)?.seq;
+  if (isChatResearchEnabled(user.id)) {
+    await ensureLinkResearch(db, { userId: user.id, conversationId: view.id, messages }).catch(() =>
+      console.error("[mobil] link research queue failed"),
+    );
+  }
   const research = isChatResearchEnabled(user.id)
     ? await loadResearchRuns(db, { userId: user.id, conversationId: view.id }).catch(() => [])
     : [];

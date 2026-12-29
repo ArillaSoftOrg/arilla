@@ -65,6 +65,9 @@ tamamı anlamını yitirir.
      çözülür; yalnızca URL'si ayıklanmış tercih metni (`CHAT_LINK_ENABLED` +
      `CHAT_LINK_INTERPRET_ENABLED`; hesap listesi `CHAT_LINK_USERS`, karar 0331) modele gider. Üçüncü taraf sayfa metni/başlığı/görseli
      modele gitmez.
+     Karar 0355 (yukarıdaki cümlenin istisnası): araştırma açıkken linkteki ürünün sayfa başlığı ve markası
+     (sayfa okunamadıysa adresten çıkan ürün adı) araştırmaya OLDUĞU GİBİ verilir; ek süzgeç ya da
+     "güvenilmeyen veri" işareti yoktur. Sayfa metni, görsel ve adresin kendisi gitmez.
    - İnternet ürün araması (karar 0102, 0106): `WEB_SEARCH_ENABLED` + hesap listesi `WEB_SEARCH_USERS` (karar 0331) (üretimde ayrıca
      `WEB_SEARCH_LEGAL_APPROVED`); sonuç sayfası başına en fazla bir Gemini çağrısı (Google Search
      grounding + URL Context), `GeminiWebGrounding` arkasında; kullanıcı görseli ve kişisel veri

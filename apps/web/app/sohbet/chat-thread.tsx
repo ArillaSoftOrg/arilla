@@ -293,8 +293,13 @@ export function ChatThread({
                   />
                 </Suspense>
               ) : null}
-              {message.kind === "notice" && message.link ? (
+              {/* Karar 0355: araştırma sürerken kartlar beklenir (önce metin, sonra ürünler). */}
+              {message.kind === "notice" &&
+              message.link &&
+              run?.status !== "queued" &&
+              run?.status !== "running" ? (
                 <ChatLinkResults
+                  researched={(run?.texts.length ?? 0) > 0}
                   link={message.link}
                   conversationId={conversationId}
                   messageSeq={message.seq}

@@ -23,6 +23,7 @@ export * from "./intent.ts";
 export * from "./interpreter.ts";
 export * from "./link.ts";
 export * from "./link-preference-text.ts";
+export * from "./link-research.ts";
 export * from "./link-turn.ts";
 export * from "./link-view.ts";
 export * from "./live-advisor.ts";

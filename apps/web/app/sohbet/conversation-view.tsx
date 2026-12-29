@@ -1,4 +1,5 @@
 import {
+  ensureLinkResearch,
   ensureTurn,
   hasChatImageConsent,
   isChatAnswerEnabled,
@@ -87,6 +88,14 @@ export async function ConversationView({
 
   // Karar 0273: bayrak kapalıyken ek sorgu yok.
   const researchOn = isChatResearchEnabled(userId);
+  // Karar 0355: link sayfası okunduysa (ya da adresten ad çıktıysa) araştırma bir kez kuyruklanır.
+  if (researchOn) {
+    await ensureLinkResearch(getDatabase(), {
+      userId,
+      conversationId: view.id,
+      messages: view.messages,
+    }).catch(() => console.error("[sohbet] link research queue failed"));
+  }
   const research = researchOn
     ? await loadResearchRuns(getDatabase(), { userId, conversationId: view.id }).catch(() => [])
     : [];

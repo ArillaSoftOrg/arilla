@@ -379,6 +379,8 @@ export const CHAT_LINK_COPY = {
   variantTitle: "Farklı seçenekler",
   fromUrlNote: (site: string) =>
     `${site} sayfasını okuyamadım. Aşağıdakiler bağlantı adresindeki ürün adına göre Arilla kataloğundan; fiyat ve özellikleri mağaza sayfasıyla karşılaştır.`,
+  researchedFromUrlNote:
+    "Sayfayı okuyamadım; yukarıdaki cevabı bağlantı adresindeki ürün adından araştırdım.",
   textOnlyNote: "Ürün görseli kullanılamadı, ürün adına ve markasına göre aradım.",
   preferencesLabel: "Tercihlerin",
   unappliedLead: "Şu tercihi uygulayamadım, katalog verisi yetersiz:",

@@ -98,6 +98,7 @@ export async function ChatLinkResults({
   messageSeq,
   headingId,
   archived = false,
+  researched = false,
 }: {
   link: ChatLinkPayload;
   conversationId: string;
@@ -105,6 +106,8 @@ export async function ChatLinkResults({
   headingId: string;
   /** Karar 0249: önceki bir link bloğu; internet araması yeniden yapılmaz. */
   archived?: boolean;
+  /** Karar 0355: cevap üstte araştırılıp yazıldı; okunamayan sayfa hata bloğu gösterilmez. */
+  researched?: boolean;
 }) {
   // Kuyruğa yazılamayan linkte de adresten arama yapılır (karar 0334).
   if (link.requestId === null && link.errorCode !== "queue_unavailable") return null;
@@ -127,7 +130,11 @@ export async function ChatLinkResults({
           : null;
       return (
         <>
-          <FailureBlock code={screen.code} />
+          {researched ? (
+            <p className={styles.resultsNote}>{CHAT_LINK_COPY.researchedFromUrlNote}</p>
+          ) : (
+            <FailureBlock code={screen.code} />
+          )}
           {fallbackSearch ? (
             <WebOnlyResults promise={fallbackSearch} variant="chat" catalog={[]} empty={null} />
           ) : null}
