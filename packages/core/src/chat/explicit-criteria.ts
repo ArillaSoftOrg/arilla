@@ -10,11 +10,12 @@ import type { Database } from "@arilla/db";
 import { sql } from "drizzle-orm";
 import { wordsOf } from "../search/fallback/analyze.ts";
 import type { LexiconEntry } from "../search/lexicon.ts";
+import { colorSurfaces } from "../search/semantic/accessory-guard.ts";
 import type { SearchIntent } from "./contract.ts";
 
 /** Bir kriter: `alternatives`in EN AZ BIRI (tum kelimeleriyle) urunde gecmeli. */
 export interface ExplicitCriterion {
-  kind: "attribute" | "color";
+  kind: "attribute" | "color" | "brand";
   /** Kullanicinin degeri (gosterim/test); eslesme `alternatives` uzerindendir. */
   value: string;
   alternatives: string[][];
@@ -36,15 +37,28 @@ const SUFFIXES: ReadonlySet<string> = new Set(
   "i u si su li lu lar ler lari leri den dan ten tan s".split(" "),
 );
 
-/** Ayni kavramin sozlukteki yuzeyleri ("sari" ~ "yellow"). */
+/**
+ * Kullanim amaci nitelik degildir ("use_case: gaming"): modelin cikarimidir ve baslikta yazmaz.
+ * Zorunlu kilmak dogru urunleri eler; amac arama metninde zaten durur.
+ */
+const PURPOSE_KEY = /^(use|usage|kullan|amac|performan|purpose|activity|aktivite)/;
+
+/**
+ * Ayni kavramin iki dildeki yuzeyleri ("sari" ~ "yellow", "deri" ~ "leather"). Renkler `lexicon`da
+ * yoktur (uretimde yalniz `synonym` satirlari var); onlar arama hattinin ortak renk listesinden gelir.
+ */
 function surfacesOf(value: string, lexicon: readonly LexiconEntry[]): string[][] {
   const words = wordsOf(value).filter((word) => !FILLER.has(word));
   if (words.length === 0) return [];
   const key = words.join(" ");
   const out = new Map([[key, words]]);
+  for (const color of colorSurfaces(key)) out.set(color, color.split(" "));
   const groups = new Set<string>();
   const facet = (entry: LexiconEntry) =>
-    entry.kind === "color" || entry.kind === "material" || entry.kind === "style";
+    entry.kind === "color" ||
+    entry.kind === "material" ||
+    entry.kind === "style" ||
+    entry.kind === "synonym";
   for (const entry of lexicon) {
     if (
       facet(entry) &&
@@ -64,22 +78,46 @@ function surfacesOf(value: string, lexicon: readonly LexiconEntry[]): string[][]
   return [...out.values()];
 }
 
-/** Niyetin acik nitelikleri. Marka, butce, beden ve dislama burada degil: onlar kesin SQL filtresidir. */
+/**
+ * Niyetin acik nitelikleri. `query` verilirse yalniz kullanicinin sozlerinde gecen nitelik alinir;
+ * modelin ekledigi deger ("office_daily") kriter olmaz. Butce, beden ve dislama kesin SQL filtresidir.
+ */
 export function explicitCriteria(
-  intent: Pick<SearchIntent, "attributes" | "colors">,
+  intent: Pick<SearchIntent, "attributes" | "colors"> & { query?: string },
   lexicon: readonly LexiconEntry[],
 ): ExplicitCriterion[] {
   const out: ExplicitCriterion[] = [];
   for (const [key, raw] of Object.entries(intent.attributes)) {
+    if (PURPOSE_KEY.test(wordsOf(key.replace(/_/g, " ")).join(" "))) continue;
     const value = AFFIRMATIVE.has(wordsOf(raw).join(" ")) ? key.replace(/_/g, " ") : raw;
     const alternatives = surfacesOf(value, lexicon);
-    if (alternatives.length > 0) out.push({ kind: "attribute", value, alternatives });
+    if (alternatives.length === 0) continue;
+    if (intent.query !== undefined) {
+      const said = new Set(wordsOf(intent.query));
+      if (!alternatives.some((words) => words.every((word) => hasWord(word, said)))) continue;
+    }
+    out.push({ kind: "attribute", value, alternatives });
   }
   // Birden cok renk secenektir ("siyah ya da lacivert"): biri yeter.
   const colors = intent.colors.flatMap((color) => surfacesOf(color, lexicon));
   if (colors.length > 0)
     out.push({ kind: "color", value: intent.colors.join(" / "), alternatives: colors });
   return out;
+}
+
+/** Kullanicinin soyledigi marka; modelin cikardigi ("iphone" -> Apple) kriter degildir. */
+export function brandCriterion(intent: {
+  brand: string | null;
+  query: string;
+  excludeBrands?: readonly string[];
+}): ExplicitCriterion | null {
+  const words = intent.brand ? wordsOf(intent.brand) : [];
+  // "Nike olmayan": dislanan marka asla zorunlu kilinmaz.
+  if (intent.excludeBrands?.some((name) => wordsOf(name).join(" ") === words.join(" ")))
+    return null;
+  const said = new Set(wordsOf(intent.query));
+  if (words.length === 0 || !words.every((word) => said.has(word))) return null;
+  return { kind: "brand", value: intent.brand as string, alternatives: [words] };
 }
 
 /** Sorgudaki cekimli kelime baslikta yalin gecebilir ("fani" ~ "Fan"). */

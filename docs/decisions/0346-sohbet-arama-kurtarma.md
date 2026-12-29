@@ -20,6 +20,11 @@ bütçeyle koşuyordu. Her sayfa yüklemesi başarısız aramayı ve ücretli in
 4. Açık nitelikler (renk, form, malzeme, ölçü) gevşetilmez. Tam eşleşme yokken nitelik sorgudan
    çıkarılıp ürün adıyla aranır, sonra her üründe başlık, katalog rengi ya da normalize özellikle
    kanıtlanır. Kanıtlanmayan ürün gösterilmez; mağaza açıklaması kanıt değildir.
+   Aynı kanıt "tam eşleşme" sonuçlarında da istenir: metin kapısı 3+ kelimede bir niteleyicinin eksik
+   olmasına izin verdiği için "siyah Nike koşu ayakkabısı" beyaz Nike ve markasız siyah ayakkabı da
+   getiriyordu. Kullanıcının adını yazdığı marka da kanıtlanır. Kullanım amacı ("oyun") ve modelin
+   sorguda olmayan çıkarımı kriter değildir. Renkler iki dilde ortak listeden, malzemeler sözlüğün
+   `synonym` satırlarından eşlenir; "lacivert" isteyene "mavi" gösterilmez.
 5. Ücretli internet araması yalnız ilk aramada başlar. Katalog başarısızsa sonucu yine gösterilir;
    yalnız açık sayfanın belleğinde kalır (0102). Yenilemede yeniden aranmaz ve nedeni söylenir.
 6. `candidate_scope: "bounded"` sağlayıcıya ulaşır (önceden yolda düşüyordu).

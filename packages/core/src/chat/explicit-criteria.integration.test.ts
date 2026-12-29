@@ -16,6 +16,9 @@ const PRODUCTS: { title: string; color: string | null; price: number }[] = [
   { title: "Vorxal Bandı Sarı", color: "yellow", price: 31_000 },
   { title: "Vorxal Bandı Halka Loop", color: "yellow", price: 35_000 },
   { title: "Vorxal Bandı Loop Premium", color: "yellow", price: 900_000 },
+  { title: "Zyrtal Runner Koşu Ayakkabısı Black", color: null, price: 200_000 },
+  { title: "Zyrtal Runner Koşu Ayakkabısı White", color: null, price: 200_000 },
+  { title: "Markasız Koşu Ayakkabısı Siyah", color: null, price: 100_000 },
   { title: "Tealight Mum 100 Adet", color: null, price: 5_000 },
 ];
 let db: Database;
@@ -80,6 +83,15 @@ describe("explicit criteria in the chat search (decision 0346)", () => {
     });
     // Butce korunur (Premium 9.000 TL), beyaz ve loop olmayan bantlar gosterilmez.
     expect(res.titles).toEqual(["Vorxal Bandı Halka Loop"]);
+  });
+
+  it("an exact-stage result must prove brand and color too, across languages", async () => {
+    const res = await titles({
+      query: "siyah Zyrtal koşu ayakkabısı",
+      brand: "Zyrtal",
+      colors: ["siyah"],
+    });
+    expect(res.titles).toEqual(["Zyrtal Runner Koşu Ayakkabısı Black"]);
   });
 
   it("shows nothing when no product proves the attribute", async () => {

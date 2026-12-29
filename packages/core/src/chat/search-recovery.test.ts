@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { LexiconEntry } from "../search/lexicon.ts";
 import {
+  brandCriterion,
   type CriteriaEvidence,
   coreQuery,
   explicitCriteria,
@@ -80,6 +81,43 @@ describe("explicit criteria (decision 0346)", () => {
     const either = explicitCriteria({ attributes: {}, colors: ["sarı", "mor"] }, LEXICON);
     expect(satisfiesAll(either, doc("Purple Lamp"))).toBe(true);
     expect(satisfiesAll(either, doc("Beyaz Lamba"))).toBe(false);
+  });
+  it("bridges colors and materials with the production lexicon (synonym rows only)", () => {
+    const synonyms: LexiconEntry[] = [
+      { kind: "synonym", surface: "deri", normalized: "deri", weight: 1 },
+      { kind: "synonym", surface: "leather", normalized: "deri", weight: 1 },
+    ];
+    const black = explicitCriteria(
+      { attributes: { malzeme: "deri" }, colors: ["siyah"], query: "siyah deri çanta" },
+      synonyms,
+    );
+    expect(satisfiesAll(black, doc("Leather Handbag Black"))).toBe(true);
+    expect(satisfiesAll(black, doc("Leather Handbag White"))).toBe(false);
+    expect(satisfiesAll(black, doc("Canvas Handbag Black"))).toBe(false);
+  });
+  it("a specific shade is not satisfied by the base color, the reverse is", () => {
+    const navy = explicitCriteria({ attributes: {}, colors: ["lacivert"] }, []);
+    expect(satisfiesAll(navy, doc("Mavi Gömlek"))).toBe(false);
+    expect(satisfiesAll(navy, doc("Navy Shirt"))).toBe(true);
+    const blue = explicitCriteria({ attributes: {}, colors: ["mavi"] }, []);
+    expect(satisfiesAll(blue, doc("Lacivert Gömlek"))).toBe(true);
+  });
+  it("purposes and values the model added are not criteria", () => {
+    const inferred = {
+      attributes: { use_case: "oyun", kullanım: "oyun", segment: "premium" },
+      colors: [],
+      query: "oyun laptopu",
+    };
+    expect(explicitCriteria(inferred, [])).toEqual([]);
+  });
+  it("only a brand the user named is required", () => {
+    expect(brandCriterion({ brand: "Apple", query: "iphone 15" })).toBeNull();
+    expect(
+      brandCriterion({ brand: "Nike", query: "Nike olmayan çanta", excludeBrands: ["nike"] }),
+    ).toBeNull();
+    const nike = brandCriterion({ brand: "Nike", query: "siyah Nike ayakkabı" });
+    expect(nike && satisfiesAll([nike], doc("2026 Sneakers Men Black"))).toBe(false);
+    expect(nike && satisfiesAll([nike], doc("NIKE Revolution 8"))).toBe(true);
   });
   it("does not search without a product name", () => {
     expect(coreQuery("sarı loop", band)).toBeNull();
