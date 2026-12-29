@@ -161,6 +161,9 @@ export async function planSecondHandTurn(
         fit: "fit",
         note: null,
         listing: { platform },
+        ...(listing.imageUrl
+          ? { imageSrc: `/api/sohbet/${input.conversationId}/canli-gorsel/${ref}` }
+          : {}),
       };
       const stored: StoredProduct = {
         productId: listing.url,
@@ -168,6 +171,7 @@ export async function planSecondHandTurn(
         exp: now + ttl * 1000,
         card,
         offers: [],
+        ...(listing.imageUrl ? { imageUrl: listing.imageUrl } : {}),
         listing: { url: listing.url, platform, priceKurus: listing.priceKurus },
       };
       await store.put(storeKey(input.conversationId, ref, "p"), JSON.stringify(stored), ttl);

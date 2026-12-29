@@ -99,7 +99,29 @@ export interface Listing {
   url: string;
   /** Yalnız ilan başlığında tek tutar varsa; yoksa `null` ("Fiyatı ilanda gör"). */
   priceKurus: number | null;
+  /** Arama sonucunun küçük görseli (yalnız beyaz listedeki adres); ilan sayfasından ALINMAZ. */
+  imageUrl: string | null;
 }
+
+const THUMB_HOSTS = /^(?:encrypted-tbn\d\.gstatic\.com|serpapi\.com)$/;
+
+/** Arama motorunun küçük görseli: Google önbelleği ya da SerpApi görsel yolu; başka hiçbir adres. */
+export function listingThumbnail(raw: string | undefined): string | null {
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
+    if (!THUMB_HOSTS.test(url.hostname)) return null;
+    if (url.hostname === "serpapi.com" && !/^\/searches\/[^/]+\/images\//.test(url.pathname)) {
+      return null;
+    }
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
+export const LISTING_THUMB_HOSTS = THUMB_HOSTS;
 
 const PRICE = /(\d{1,3}(?:\.\d{3})+|\d{2,7})(?:,(\d{2}))?\s*(?:TL(?![\p{L}])|₺)/giu;
 /** Tutar ilanın satış fiyatı olmayabilir. */
@@ -175,7 +197,7 @@ export function listingMatches(product: string, title: string): boolean {
 /** Organik satırları doğrulanmış ilanlara çevirir: yalnız ilgili sitenin doğrudan ilan yolu, sorgu dizesi atılır. */
 export function toListings(
   platform: ListingPlatform,
-  rows: readonly { title: string; link: string }[],
+  rows: readonly { title: string; link: string; thumbnail?: string }[],
   product: string,
 ): Listing[] {
   const rule = LISTING_PLATFORMS[platform];
@@ -200,6 +222,7 @@ export function toListings(
       title,
       url: `${url.origin}${url.pathname}`,
       priceKurus: titlePriceKurus(row.title),
+      imageUrl: listingThumbnail(row.thumbnail),
     });
   }
   return out;

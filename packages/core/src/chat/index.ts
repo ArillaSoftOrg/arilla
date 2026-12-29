@@ -1,3 +1,4 @@
+export { isSecondHandEnabledFor } from "../web-search/secondhand.ts";
 export * from "./actions.ts";
 export * from "./advisor/evidence.ts";
 export * from "./advisor/strategy.ts";

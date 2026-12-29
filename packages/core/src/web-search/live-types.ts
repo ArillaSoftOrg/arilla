@@ -246,7 +246,10 @@ export interface ExternalProviderCapabilities {
  */
 export interface ExternalProductProvider {
   /** Organik arama satırları (karar 0342); desteklemeyen sağlayıcıda yoktur. */
-  organic?(query: string, options?: LiveRequestOptions): Promise<{ title: string; link: string }[]>;
+  organic?(
+    query: string,
+    options?: LiveRequestOptions,
+  ): Promise<{ title: string; link: string; thumbnail?: string }[]>;
   readonly id: LiveProviderId;
   readonly capabilities: ExternalProviderCapabilities;
   search(query: string, options?: LiveRequestOptions): Promise<LiveSearchPage>;

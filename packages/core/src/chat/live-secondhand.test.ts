@@ -5,6 +5,7 @@ import {
   isSecondHandEnabledFor,
   listingCategory,
   listingMatches,
+  listingThumbnail,
   platformsFor,
   secondHandProduct,
   titlePriceKurus,
@@ -92,6 +93,23 @@ describe("second hand: pure rules", () => {
     expect(listingMatches("iPhone 15 Pro", "iPhone 15 Pro 128 GB")).toBe(true);
     expect(cleanListingTitle("iPhone 15 128 GB Beyaz Fiyatı")).toBe("iPhone 15 128 GB Beyaz");
     expect(cleanListingTitle("2 adet koltuk - letgo'dan Sıfırından Uygun")).toBe("2 adet koltuk");
+  });
+
+  it("accepts only search engine thumbnails as images", () => {
+    for (const url of [
+      "https://encrypted-tbn0.gstatic.com/images?q=tbn:abc",
+      "https://serpapi.com/searches/abc/images/def.jpeg",
+    ]) {
+      expect(listingThumbnail(url)).not.toBeNull();
+    }
+    for (const url of [
+      "https://i0.shbdn.com/photos/x.jpg",
+      "https://serpapi.com/account.json",
+      "http://encrypted-tbn0.gstatic.com/images?q=1",
+      "https://gstatic.com.example.org/x.jpg",
+    ]) {
+      expect(listingThumbnail(url)).toBeNull();
+    }
   });
 
   it("accepts only direct listing paths on the platform's own host", () => {

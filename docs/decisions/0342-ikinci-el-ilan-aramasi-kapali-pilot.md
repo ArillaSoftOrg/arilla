@@ -33,3 +33,13 @@ diğer 1/36). Yapılandırılmış fiyat yoktu. Güncellik ve satılma durumu do
 ## Reddedilen
 
 - İlan sitesine "orada ara" bağlantıları (ürün sahibi istemedi); ilan sayfalarını tarayıp fiyat/görsel almak.
+
+## Ek 1 (2026-12-30): izinler ve görsel
+
+- Ürün sahibinin bildirimi: Letgo, Dolap ve Sahibinden'den yazılı izin alındı; fotoğraf ve fiyat gösterimini kabul
+  ediyorlar; API vermiyorlar. İzin belgeleri depoda değildir.
+- İlan kartında arama sonucunun küçük görseli gösterilir (Google önbelleği ya da SerpApi görsel yolu), sunucu
+  aktarımıyla; ilan sayfası açılmaz. Arama sonucunda görsel yoksa kart görselsizdir.
+- Açıklama metninden fiyat yine alınmaz. Her ilanın gerçek fiyatı ve fotoğrafı için ilan sayfasının okunması gerekir;
+  bu ayrı karar ister (otomatik erişim izni ve sunucumuzun engellenmemesi).
+- Pilot kapalı kalır; herkese açma ayrı karar.

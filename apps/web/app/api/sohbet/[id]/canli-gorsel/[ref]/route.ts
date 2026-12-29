@@ -4,6 +4,7 @@ import {
   fetchLiveChatImage,
   isChatDiscoveryEnabled,
   isChatLiveImagesEnabled,
+  isSecondHandEnabledFor,
   isUuid,
   loadConversation,
 } from "@arilla/core";
@@ -30,11 +31,15 @@ export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string; ref: string }> },
 ): Promise<Response> {
-  if (!isChatDiscoveryEnabled() || !isChatLiveImagesEnabled()) {
+  if (!isChatDiscoveryEnabled()) {
     return new Response(null, { status: 404 });
   }
   const user = await verifySession();
   if (!user || !canAccessProduct(user)) return new Response(null, { status: 401 });
+  // Alışveriş görselleri bayrağa, ilan görselleri (karar 0342) pilot hesabına bağlıdır.
+  if (!isChatLiveImagesEnabled() && !isSecondHandEnabledFor(user.id)) {
+    return new Response(null, { status: 404 });
+  }
   const { id, ref } = await params;
   if (!isUuid(id)) return new Response(null, { status: 404 });
   // Sahiplik: sohbet bu kullanıcıya ait değilse hiçbir şey okunmaz.

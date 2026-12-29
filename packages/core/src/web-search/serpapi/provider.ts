@@ -50,11 +50,19 @@ export function createSerpApiProvider(
       if (!client.organic) throw Object.assign(new Error("organic"), { code: "invalid_request" });
       const raw = await client.organic(query, requestOptions);
       const list = Array.isArray(raw.json.organic_results) ? raw.json.organic_results : [];
-      // Yalnız başlık ve adres çıkar; açıklama metni bu sınırdan İÇERİ ALINMAZ (karar 0342).
+      // Yalnız başlık, adres ve küçük görsel çıkar; açıklama metni bu sınırdan İÇERİ ALINMAZ (karar 0342).
       return list.flatMap((row: unknown) => {
-        const r = row as { title?: unknown; link?: unknown } | null;
+        const r = row as { title?: unknown; link?: unknown; thumbnail?: unknown } | null;
         return typeof r?.title === "string" && typeof r.link === "string"
-          ? [{ title: r.title.slice(0, 300), link: r.link.slice(0, 600) }]
+          ? [
+              {
+                title: r.title.slice(0, 300),
+                link: r.link.slice(0, 600),
+                ...(typeof r.thumbnail === "string" && r.thumbnail.length <= 2000
+                  ? { thumbnail: r.thumbnail }
+                  : {}),
+              },
+            ]
           : [];
       });
     },

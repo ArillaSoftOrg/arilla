@@ -284,7 +284,9 @@ export async function searchListingRows(
   input: { site: string; product: string },
   actor: WebSearchActor,
   deps: LiveDeps = {},
-): Promise<LiveOutcomeBase & { rows: { title: string; link: string }[] | null }> {
+): Promise<
+  LiveOutcomeBase & { rows: { title: string; link: string; thumbnail?: string }[] | null }
+> {
   try {
     const ready = prepare(deps);
     if (!isReady(ready)) return { ...ready, rows: null };
@@ -292,7 +294,7 @@ export async function searchListingRows(
     if (!built.ok) return { ...blank("ineligible"), rows: null };
     const { limits } = ready;
     const query = `site:${input.site} ${built.query}`;
-    const run = await runLive<{ title: string; link: string }[]>({
+    const run = await runLive<{ title: string; link: string; thumbnail?: string }[]>({
       kind: "search",
       db,
       actor,

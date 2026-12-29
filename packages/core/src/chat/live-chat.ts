@@ -44,6 +44,11 @@ import {
 } from "../web-search/live-types.ts";
 import { asciiFold, extractFeatures } from "../web-search/query.ts";
 import { safeGet } from "../web-search/safe-fetch.ts";
+import {
+  isSecondHandEnabledFor,
+  LISTING_THUMB_HOSTS,
+  listingThumbnail,
+} from "../web-search/secondhand.ts";
 import { looksLikeProductPage, toSafePublicUrl } from "../web-search/url-safety.ts";
 import type { SearchIntent } from "./contract.ts";
 import { intentSearchText } from "./search-adapter.ts";
@@ -1584,7 +1589,10 @@ export async function fetchLiveChatImage(
   deps: LiveImageDeps = {},
 ): Promise<LiveImageResult> {
   const env = liveEnv(deps);
-  if (!isChatLiveImagesEnabled(env) || !isChatLiveEnabledFor(input.userId, env)) {
+  // İlan görselleri (karar 0342) kendi pilot kapısındadır; alışveriş görselleri CHAT_LIVE_IMAGES ister.
+  const images = isChatLiveImagesEnabled(env);
+  const listings = isSecondHandEnabledFor(input.userId, env);
+  if ((!images && !listings) || !isChatLiveEnabledFor(input.userId, env)) {
     return { status: "disabled" };
   }
   if (!isLiveChatRef(input.ref) || !deps.store) return { status: "not_found" };
@@ -1596,8 +1604,12 @@ export async function fetchLiveChatImage(
   }
   const stored = raw ? parseStored(raw) : null;
   if (!stored || !stored.imageUrl) return { status: "not_found" };
-  const url = safeThumbnail({ url: stored.imageUrl, source: "provider_thumbnail" });
+  if (stored.listing ? !listings : !images) return { status: "disabled" };
+  const url = stored.listing
+    ? listingThumbnail(stored.imageUrl)
+    : safeThumbnail({ url: stored.imageUrl, source: "provider_thumbnail" });
   if (!url) return { status: "not_found" };
+  const hosts = stored.listing ? LISTING_THUMB_HOSTS : THUMB_HOST;
   const fetchImage =
     deps.fetchImage ??
     (async (target: string) => {
@@ -1608,7 +1620,7 @@ export async function fetchLiveChatImage(
         // Toplam süre sınırı (boşta kalma süresi yavaş sızdıran yanıtı kesmez) ve yalnız gstatic'e yönlendirme.
         signal: AbortSignal.timeout(IMAGE_TOTAL_TIMEOUT_MS),
         // Yalnız gstatic küçük görsel kümesi (ilk adres ve her yönlendirme); genel alışveriş engel listesi bu dar desen için atlanır.
-        onlyHost: THUMB_HOST,
+        onlyHost: hosts,
       });
       return res
         ? {
