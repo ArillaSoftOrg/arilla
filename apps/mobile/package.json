@@ -44,5 +44,8 @@
     "tokens": "node scripts/tokens.mjs",
     "test": "node --test scripts/*.test.mjs && node scripts/tokens.mjs && git diff --exit-code src/ui/tokens.ts"
   },
-  "private": true
+  "private": true,
+  "overrides": {
+    "minimatch": "^11.0.8"
+  }
 }
