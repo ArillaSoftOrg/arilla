@@ -13,9 +13,9 @@ import {
 } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
 import {
-  GUEST_EMPTY_TEXT,
   GUEST_FOUND_TEXT,
   guestAnswerRows,
+  guestEmptyText,
   resolveGuestSearch,
   searchGuestItems,
 } from "../../../../sohbet/guest-search.ts";
@@ -55,7 +55,7 @@ export async function guestSearch(request: Request): Promise<Response> {
         }
       : null,
     answers: guestAnswerRows(input.steps).map((a) => a.text),
-    text: question ? null : items.length > 0 ? GUEST_FOUND_TEXT : GUEST_EMPTY_TEXT,
+    text: question ? null : items.length > 0 ? GUEST_FOUND_TEXT : guestEmptyText(),
     products: mobileProducts(items),
     steps: input.steps.map(encodeInput),
     skipStep: question ? encodeInput({ type: "skip", questionId: question.id }) : null,

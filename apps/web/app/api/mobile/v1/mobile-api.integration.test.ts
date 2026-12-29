@@ -56,7 +56,14 @@ describe("mobile API", () => {
     const id = rows[0].id as number;
     users.push(id);
     const token = await getDatabase().transaction((tx) =>
-      createSessionForUser(tx, { userId: id, provider: "email", ip: null, userAgent: AGENT }),
+      createSessionForUser(tx, {
+        userId: id,
+        role: "user",
+        isNewUser: false,
+        provider: "email",
+        ip: null,
+        userAgent: AGENT,
+      }),
     );
     return { id, token };
   }
