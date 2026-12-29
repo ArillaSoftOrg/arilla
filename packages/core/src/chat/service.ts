@@ -257,14 +257,14 @@ export type ChatMessageView =
       answerTab?: ChatViewTab;
       /** Karar 0270: dogrulanan cevabin dayandigi urunler (yalniz `notice`; eski cevaplarda yok). */
       answerRefs?: AnswerReferences;
-      /** Karar 0342: giristen once gorulen misafir aramasi (yalniz `notice`; sonuclar adimlardan yeniden kurulur). */
+      /** Karar 0343: giristen once gorulen misafir aramasi (yalniz `notice`; sonuclar adimlardan yeniden kurulur). */
       guestSearch?: GuestSearchRef;
       /** Karar 0308: dogrulanmis genel rehber parcalari (eski kayitlarda yok). */
       guidance?: string[];
       imageSummary?: StoredImageSummary | null;
     };
 
-/** Karar 0342: misafir aramasinin yeniden kurulmasi icin gereken URL durumu (`q` ve `n`). */
+/** Karar 0343: misafir aramasinin yeniden kurulmasi icin gereken URL durumu (`q` ve `n`). */
 export interface GuestSearchRef {
   query: string;
   steps: string[];
@@ -633,7 +633,7 @@ export async function createConversation(
     message: string;
     requestKey?: string;
     attachment?: ChatAttachmentInput;
-    /** Karar 0342: giristen once gosterilen misafir cevabi; yazilirsa ilk tur icin model cagrilmaz. */
+    /** Karar 0343: giristen once gosterilen misafir cevabi; yazilirsa ilk tur icin model cagrilmaz. */
     guestReply?: GuestReply;
   },
   quotaOptions: ChatQuotaOptions = {},
