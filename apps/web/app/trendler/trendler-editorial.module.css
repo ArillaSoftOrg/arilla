@@ -528,6 +528,35 @@
   }
 }
 
+/* Tek koleksiyonlu tema: izgara yerine tek yatay editoryal kart (`TrendFeatureCard solo`).
+   Kapak 3:2 (ozel kapak orani; kirpma yok), sabit 22 rem; kart en cok 52 rem, solda durur. Telefonda
+   kapak tam icerik genisliginde, bilgi altinda (`.feature` telefon kurali). Birden cok koleksiyonda
+   `data-solo` yoktur ve mevcut izgara aynen kalir. */
+.themeRail[data-solo] {
+  display: block;
+}
+
+.featureSolo .featureMedia {
+  height: auto;
+  aspect-ratio: 3 / 2;
+}
+
+@media (min-width: 768px) {
+  .featureSolo {
+    grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+    gap: var(--space-8);
+    max-width: 52rem;
+  }
+
+  .featureSolo .featureTitle {
+    font-size: clamp(1.75rem, 1.2rem + 1.4vw, 2.25rem);
+  }
+
+  .featureSolo .featureDescription {
+    font-size: var(--text-body);
+  }
+}
+
 /* --- Tum koleksiyonlar --- */
 .allSection {
   padding-block-start: var(--space-8);

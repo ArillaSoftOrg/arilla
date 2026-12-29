@@ -22,6 +22,8 @@ export const COVER_SIZES = {
   compact: "(min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw",
   // Detay hero: >=768 px iki sutunun solu (en cok ~%52), altinda tam genislik.
   hero: "(min-width: 768px) 52vw, 100vw",
+  // Tek koleksiyonlu tema bolumu: >=768 px sabit 22 rem (352 px) kapak, telefonda tam genislik.
+  solo: "(min-width: 768px) 352px, 100vw",
 } as const;
 
 export type TrendCoverKind = "cover" | "collage" | "product" | "placeholder";
@@ -123,18 +125,26 @@ export function TrendFeatureCard({
   eyebrow,
   headingLevel = 3,
   eager = false,
+  solo = false,
 }: {
   trend: TrendSummary;
   /** Ust satir etiketi (`trendEyebrow`); yoksa null. */
   eyebrow: string | null;
   headingLevel?: 2 | 3;
   eager?: boolean;
+  /** Tek koleksiyonlu tema bolumu: ayni kart, daha dar kapak ve olcekli baslik (yalniz CSS). */
+  solo?: boolean;
 }) {
   const Heading = headingLevel === 2 ? "h2" : "h3";
   return (
-    <article className={styles.feature}>
+    <article className={solo ? `${styles.feature} ${styles.featureSolo}` : styles.feature}>
       <div className={styles.featureMedia}>
-        <TrendCover trend={trend} eager={eager} highPriority={eager} sizes={COVER_SIZES.feature} />
+        <TrendCover
+          trend={trend}
+          eager={eager}
+          highPriority={eager}
+          sizes={solo ? COVER_SIZES.solo : COVER_SIZES.feature}
+        />
       </div>
       <div className={styles.featureBody}>
         {eyebrow ? <p className={styles.eyebrow}>{eyebrow}</p> : null}
