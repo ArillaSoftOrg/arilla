@@ -144,6 +144,22 @@ const COLOR_GROUPS: readonly (readonly string[])[] = [
   ["gumus", "silver"],
 ];
 
+/** Grubun icindeki ozel tonlar: "lacivert" isteyen "mavi"yi kabul etmis sayilmaz (tersi sayilir). */
+const SHADES: readonly (readonly string[])[] = [
+  ["bordo", "burgundy", "wine red"],
+  ["lacivert", "navy"],
+  ["crimson"],
+];
+
+/** Rengin iki dildeki yuzeyleri ("siyah" ~ "black"); renk degilse bos. Girdi katlanmis olmali. */
+export function colorSurfaces(folded: string): readonly string[] {
+  return (
+    SHADES.find((group) => group.includes(folded)) ??
+    COLOR_GROUPS.find((group) => group.includes(folded)) ??
+    []
+  );
+}
+
 /** Sorguda renk varsa, baslik katlanmis metne uygulanacak POSIX regex (yoksa null). */
 export function requiredColorPattern(query: string): string | null {
   const tokens = new Set(foldForMatch(query).split(/[^a-z0-9]+/));

@@ -39,6 +39,7 @@ import { askedCondition } from "./compare-intent.ts";
 import { comparisonOptions, searchComparison } from "./compare-routing.ts";
 import type { SearchIntent } from "./contract.ts";
 import {
+  brandCriterion,
   coreQuery,
   type ExplicitCriterion,
   explicitCriteria,
@@ -353,6 +354,16 @@ export async function searchByIntent(
   // bir kez daha denenir. Zamaninda biten sorgunun sonucu degismez. Pay 4/5: uretimde 34 sn'de
   // basariyla biten sorgular var (506 sorguluk olcum); 30 sn siniri onlari kotu yedege dusuruyordu.
   // Sabirli deneme (karar 0346) tam aramayi degil kesilen adimlari uzatir; toplam, talep suresinin altinda kalir.
+  const recovery = isSearchRecoveryEnabled();
+  const firstPage = (options.page ?? 1) === 1;
+  // Acik nitelik varsa daha genis pencere okunur: dogrulanamayanlar elenince liste gereksiz kisalmaz.
+  const verifyWindow =
+    recovery &&
+    firstPage &&
+    options.recover !== false &&
+    (brandCriterion(intent) !== null || explicitCriteria(intent, lexicon).length > 0)
+      ? VERIFIED_WINDOW
+      : undefined;
   const firstBudget =
     strategy === "patient"
       ? Math.min(timeoutMs, NARROW_SEARCH_TIMEOUT_MS)
@@ -391,6 +402,7 @@ export async function searchByIntent(
         strategy === "patient"
           ? { stageBudgetMs: PATIENT_STAGE_BUDGET_MS, timeBudgetMs: PATIENT_TIME_BUDGET_MS }
           : {},
+        verifyWindow,
       );
     } catch (error) {
       if (!isTimeout(error)) throw error;
@@ -425,8 +437,9 @@ export async function searchByIntent(
     });
   }
 
-  const recovery = isSearchRecoveryEnabled();
-  if (recovery && outcome.mode !== "results" && (options.page ?? 1) === 1) {
+  // Tam esleme de dogrulanir: metin kapisi 3+ kelimede bir niteleyicinin eksik olmasina izin verir
+  // ("siyah Nike kosu ayakkabisi" icin beyaz Nike ve markasiz siyah ayakkabi da kapidan gecer).
+  if (recovery && firstPage && (outcome.mode !== "results" || verifyWindow !== undefined)) {
     outcome = await honourExplicitCriteria(db, intent, parsed, lexicon, outcome, {
       broad:
         options.recover === false
@@ -505,20 +518,24 @@ async function honourExplicitCriteria(
   // Renk cogu kez metinden filtreye cevrilir; niyette ayri alan olmasa da acik kriterdir.
   const criteria: ExplicitCriterion[] = explicitCriteria(
     {
+      query: intent.query,
       attributes: intent.attributes,
       colors: [...new Set([...intent.colors, ...(parsed.filters.color ?? [])])],
     },
     lexicon,
   );
   const core = coreQuery(intent.query, criteria);
+  // Marka arama metninde KALIR (ayristirilan nitelik degildir) ama her urunde kanitlanir.
+  const brand = brandCriterion(intent);
+  const required = brand ? [...criteria, brand] : criteria;
   const proven = async (items: readonly RankedSearchItem[]): Promise<RankedSearchItem[]> => {
-    if (criteria.length === 0 || items.length === 0) return [...items];
+    if (required.length === 0 || items.length === 0) return [...items];
     const facts = await loadCriteriaFacts(
       db,
       items.map((item) => item.productId),
     );
     return items.filter((item) =>
-      satisfiesAll(criteria, {
+      satisfiesAll(required, {
         title: item.title,
         brandName: item.brandName,
         facts: facts.get(item.productId) ?? [],
@@ -528,11 +545,21 @@ async function honourExplicitCriteria(
   const size = intent.size ? wordsOf(intent.size) : [];
   const near = (await proven(outcome.items)).filter(
     (item) =>
-      namesTheProduct(item, core ?? intent.query, criteria.length > 0) &&
+      (outcome.mode === "results" ||
+        namesTheProduct(item, core ?? intent.query, criteria.length > 0)) &&
       (!item.match.relaxed.includes("size") ||
         (size.length > 0 && size.every((word) => wordsOf(item.title).includes(word)))),
   );
-  if (near.length > 0) return { ...outcome, items: near, total: near.length };
+  if (near.length > 0)
+    return {
+      ...outcome,
+      items: near.slice(0, options.limit),
+      // Hicbir urun elenmediyse katalog toplami gecerlidir.
+      total:
+        outcome.mode === "results" && near.length === outcome.items.length
+          ? outcome.total
+          : near.length,
+    };
 
   const empty = (truncated: boolean): FallbackSearchOutcome => ({
     ...outcome,
