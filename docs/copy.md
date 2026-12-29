@@ -1337,3 +1337,18 @@ Kaynak: `apps/web/app/kutuphane/library-copy.ts`. Sekme, "Tümünü temizle" ve 
 | `trend.detail.products_title` | Koleksiyondaki ürünler |
 | `trend.detail.continue_title` | Keşfetmeye devam et |
 | `trend.detail.continue_all` | Tüm koleksiyonlar |
+
+## Sohbette tamamlanmayan arama (karar 0346)
+
+Kaynak: `apps/web/app/sohbet/chat-copy.ts`. Her neden ayrı söylenir; kesilen tarama kesin "yok" diye
+sunulmaz. Düğme yalnız denenmemiş bir strateji kaldıysa görünür.
+
+| Anahtar | Metin |
+| --- | --- |
+| `chat.search_incomplete` | Bu ayrıntıların hepsini taşıyan bir ürün bulamadım. Taramanın bir bölümü tamamlanmadı, bu yüzden kesin olarak yok diyemem. |
+| `chat.search_timed_out` | Arama süresinde tamamlanamadı. Aramanı sakladım, daha dar bir taramayla yeniden deneyebilirim. |
+| `chat.search_still_running` | Arama hâlâ sürüyor. Bitince sonuçlar burada görünecek. |
+| `chat.search_retry_exhausted` | Bir ayrıntıyı değiştirip yazarsan yeniden ararım. |
+| `chat.search_retrying` | Yeniden arıyorum |
+| `chat.search_retry_failed` | Yeniden arama başlatılamadı. Biraz sonra dener misin? |
+| `chat.web_results_not_kept` | İnternetten gelen sonuçları saklamıyorum, bu yüzden sayfa yenilenince burada görünmezler. |

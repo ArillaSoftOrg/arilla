@@ -166,7 +166,17 @@ export const CHAT_COPY = {
     `${count.toLocaleString("tr-TR")} ürünün tüm sonuçlarını görüntüle`,
   compactCollapse: "Sonuçları küçült",
   seeAllCount: (count: number) => `Tüm ${count.toLocaleString("tr-TR")} sonucu görüntüle`,
-  searchTimedOut: "Arama beklenenden uzun sürdü. Aramanı sakladım, tekrar deneyebilirsin.",
+  // Karar 0346: her neden ayrı söylenir; kesilen tarama kesin "yok" diye sunulmaz.
+  searchIncomplete:
+    "Bu ayrıntıların hepsini taşıyan bir ürün bulamadım. Taramanın bir bölümü tamamlanmadı, bu yüzden kesin olarak yok diyemem.",
+  searchTimedOut:
+    "Arama süresinde tamamlanamadı. Aramanı sakladım, daha dar bir taramayla yeniden deneyebilirim.",
+  searchStillRunning: "Arama hâlâ sürüyor. Bitince sonuçlar burada görünecek.",
+  webResultsNotKept:
+    "İnternetten gelen sonuçları saklamıyorum, bu yüzden sayfa yenilenince burada görünmezler.",
+  searchRetryExhausted: "Bir ayrıntıyı değiştirip yazarsan yeniden ararım.",
+  searchRetrying: "Yeniden arıyorum",
+  searchRetryFailed: "Yeniden arama başlatılamadı. Biraz sonra dener misin?",
   relaxedLabel: "Aramada yaptığım değişiklikler",
   brandExcludeUnresolved: (brand: string) =>
     `“${brand}” markasını hariç tutamadım, katalogda bu adla bulamadım.`,
