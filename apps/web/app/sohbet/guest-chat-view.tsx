@@ -1,43 +1,30 @@
-import type { ClarificationInput, ClarificationQuestion, QueryObject } from "@arilla/core";
 import {
-  compileQuery,
-  createPostgresSearchProvider,
-  createSeedAliasSource,
-  DEFAULT_CLARIFICATION_REGISTRY,
+  type ClarificationInput,
+  type ClarificationQuestion,
   decodeInputs,
   encodeInput,
-  findDomain,
-  loadLexicon,
-  replayConversation,
-  resolveQuery,
-  searchWithFallback,
-  stripConversationalSearchFillers,
+  type QueryObject,
 } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
 import { Suspense } from "react";
 import { homeGuestHref } from "../home-chat-mode.ts";
 import { SearchWallGateClient } from "../lib/search/search-wall-gate-client.tsx";
-import { startConversationAction } from "./actions.ts";
 import { CHAT_COPY } from "./chat-copy.ts";
-import { ChatResultGrid } from "./chat-results.tsx";
 import { ChatPendingRow, ChatUserRow } from "./chat-shell-parts.tsx";
+import { continueGuestChat } from "./guest-handoff.ts";
+import { GuestResultsSection } from "./guest-results.tsx";
+import {
+  GUEST_EMPTY_TEXT,
+  GUEST_FOUND_TEXT,
+  guestAnswerRows,
+  resolveGuestSearch,
+  searchGuestItems,
+} from "./guest-search.ts";
 import { GuestComposer } from "./misafir/guest-composer-client.tsx";
 import styles from "./sohbet.module.css";
 
-const GUEST_RESULT_LIMIT = 6;
-
 function guestHref(query: string, steps: readonly ClarificationInput[]): string {
   return homeGuestHref(query, steps.map(encodeInput));
-}
-
-function answerLabel(questionId: string, optionId: string): string | null {
-  for (const domain of DEFAULT_CLARIFICATION_REGISTRY.domains) {
-    const option = domain.facets
-      .find((facet) => facet.id === questionId)
-      ?.options.find((candidate) => candidate.id === optionId);
-    if (option) return option.label;
-  }
-  return null;
 }
 
 function GuestQuestion({
@@ -116,32 +103,15 @@ function GuestQuestion({
 }
 
 async function GuestResults({ parsed, next }: { parsed: QueryObject; next: string }) {
-  const db = getDatabase();
-  const result = await searchWithFallback(
-    createPostgresSearchProvider(db),
-    { parsed: { ...parsed, sort: "balanced" }, sort: "balanced", page: 1, pageSize: 6 },
-    { aliases: createSeedAliasSource() },
-  );
-  const items = result.items.slice(0, GUEST_RESULT_LIMIT);
-  const headingId = "misafir-sonuclari";
-
+  const items = await searchGuestItems(getDatabase(), parsed);
   return (
     <>
       <div className={`${styles.row} ${styles.rowAssistant}`}>
         <div className={styles.assistantBody}>
           <p className={`${styles.bubble} ${styles.bubbleAssistant}`}>
-            {items.length > 0
-              ? "İsteğine uygun seçenekleri buldum."
-              : "Bu tarifle birebir eşleşme bulamadım; birlikte biraz daha netleştirebiliriz."}
+            {items.length > 0 ? GUEST_FOUND_TEXT : GUEST_EMPTY_TEXT}
           </p>
-          {items.length > 0 ? (
-            <section className={styles.results} aria-labelledby={headingId}>
-              <h2 id={headingId} className={styles.resultsHeading}>
-                Sana uygun seçenekler
-              </h2>
-              <ChatResultGrid items={items} labelledBy={headingId} />
-            </section>
-          ) : null}
+          <GuestResultsSection items={items} headingId="misafir-sonuclari" />
         </div>
       </div>
       <SearchWallGateClient show resultGate next={next} />
@@ -165,39 +135,12 @@ export async function GuestChatView({
 }) {
   const steps = decodeInputs(encodedSteps);
   const db = getDatabase();
-  const lexicon = await loadLexicon(db);
-  const { decision } = replayConversation([{ type: "text", text: query }, ...steps], {
-    registry: DEFAULT_CLARIFICATION_REGISTRY,
-    lexicon,
-  });
+  const { decision, parsed } = await resolveGuestSearch(db, query, steps);
+  const answerRows = guestAnswerRows(steps);
 
-  if (signedIn) {
-    const data = new FormData();
-    const compiled = compileQuery(decision.state, DEFAULT_CLARIFICATION_REGISTRY);
-    data.set("q", compiled.unparsed || query);
-    await startConversationAction(data);
-  }
-
-  const answerRows = steps.flatMap((step) => {
-    if (step.type === "answer") {
-      const label = answerLabel(step.questionId, step.optionId);
-      return label ? [{ key: encodeInput(step), text: label }] : [];
-    }
-    if (step.type === "skip") return [{ key: encodeInput(step), text: "Fark etmez" }];
-    if (step.type === "text") return [{ key: encodeInput(step), text: step.text }];
-    return [];
-  });
-
-  let parsed: QueryObject | null = null;
-  if (decision.action === "search") {
-    const domain = findDomain(DEFAULT_CLARIFICATION_REGISTRY, decision.state.domainId);
-    if (domain) {
-      parsed = compileQuery(decision.state, DEFAULT_CLARIFICATION_REGISTRY);
-    } else {
-      const catalogQuery = stripConversationalSearchFillers(query) || query;
-      ({ parsed } = await resolveQuery(db, catalogQuery));
-    }
-  }
+  // Karar 0343: giriş yapan kullanıcı gördüğü aramayla sohbete devam eder (model çağrısı yok);
+  // gösterilecek sonuç yoksa tam mesajı yapay zekâ sohbetine gider. İkisi de yönlendirir.
+  if (signedIn) await continueGuestChat({ query, steps, parsed });
 
   return (
     <div className={styles.chat}>

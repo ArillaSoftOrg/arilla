@@ -435,6 +435,9 @@ Fiyat geçmişi grafiği TL teklifi yoksa yurt dışı teklifin kendi para birim
 | `auth.phone_unavailable` | Telefonla giriş şu an kullanılamıyor. Başka bir yöntemle devam edebilirsin. |
 | `auth.phone_country_unsupported` | Şu an yalnızca Türkiye (+90) numaralarıyla giriş yapılabiliyor. |
 | `auth.credential_entry` | E-posta ile devam edin |
+| `auth.modal_email` | E-posta ile devam et |
+| `auth.modal_marketing_consent` | ManiCepte'nin yeni özelliklerinden, kampanyalarından ve fırsatlarından e-posta ile haberdar olmak istiyorum. Dilediğim zaman abonelikten çıkabilirim. |
+| `auth.legal_note` | Devam ederek, ManiCepte'nin Kullanım Koşulları'nı kabul etmiş ve Gizlilik Politikamızı okuduğunuzu onaylamış olursunuz. |
 | `auth.credential_invalid` | E-posta adresi ya da şifre hatalı. |
 | `auth.credential_check_email_title` | E-postanı kontrol et |
 | `auth.credential_check_email_body` | Hesabını doğrulaman için e-posta adresine bir bağlantı gönderdik. Bağlantı 15 dakika geçerlidir. E-posta birkaç dakika içinde ulaşmazsa spam klasörünü kontrol edebilirsin. |

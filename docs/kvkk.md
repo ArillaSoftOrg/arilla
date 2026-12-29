@@ -293,7 +293,8 @@ Kritik ayrım:
   kaydedilmiş açık izin gerekir, her iletide ret hakkı sunulmalıdır.
 
 Pazarlama e-postası ticari iletidir. Kayıt panelindeki onay kutusu karar 0330
-gereği **işaretli** gelir (hukuk onayı yoktur) ve girişin ön koşulu yapılamaz.
+gereği **işaretli** gelir (hukuk onayı yoktur) ve girişin ön koşulu yapılamaz. Giriş modalındaki kutu
+ise **işaretsiz** gelir (karar 0343).
 İzin `/hesap/gizlilik`'ten her zaman geri alınabilir (karar 0333).
 
 Yönetimden gönderilen e-posta kampanyaları (karar 0048) ticari iletidir:

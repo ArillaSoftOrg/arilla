@@ -14,6 +14,7 @@ import { redirect } from "next/navigation";
 import { clientIp } from "../../../lib/client-ip.ts";
 import { setSessionCookie } from "../../../lib/session-cookie.ts";
 import { syncConsentAfterSignIn } from "../../consent-sync.ts";
+import { withNext } from "../../credential-shell.tsx";
 import { takeAuthNext } from "../../next-cookie.ts";
 import { settleReferralAfterSignIn } from "../../referral-cookie.ts";
 import { settleSignupEmailChoice } from "../../signup-email-settle.ts";
@@ -54,7 +55,7 @@ export async function GET(request: Request) {
           : null;
   if (rejection || !code) {
     console.error(`[giris] google oauth rejected: ${rejection}`);
-    redirect("/giris?error=google");
+    redirect(withNext("/giris?error=google", next));
   }
 
   const headerStore = await headers();
@@ -77,7 +78,7 @@ export async function GET(request: Request) {
     destination = postAuthRedirect(signedIn.user, next);
   } catch (failure) {
     console.error(`[giris] google oauth failed: ${classifyGoogleFailure(failure)}`);
-    redirect("/giris?error=google");
+    redirect(withNext("/giris?error=google", next));
   }
 
   redirect(destination);

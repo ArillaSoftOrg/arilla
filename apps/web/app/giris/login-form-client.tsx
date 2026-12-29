@@ -116,6 +116,7 @@ export function LoginFormClient({
   googleOnly = false,
   compact = false,
   signup = false,
+  emailLabel = COPY.email,
 }: {
   next?: string;
   availability?: ProviderAvailability;
@@ -123,6 +124,7 @@ export function LoginFormClient({
   compact?: boolean;
   /** Kayıt niyeti (erken erişim): "E-posta ile devam edin" kayıt ekranına gider. Google/Apple aynı. */
   signup?: boolean;
+  emailLabel?: string;
 } = {}) {
   const withNext = (href: string) =>
     next && next !== "/" ? `${href}?next=${encodeURIComponent(next)}` : href;
@@ -150,7 +152,7 @@ export function LoginFormClient({
       {googleOnly ? null : provider("apple", "/giris/apple", COPY.apple, <AppleMark />)}
       {googleOnly || !availability?.email
         ? null
-        : provider("email", signup ? "/giris/kayit" : "/giris/eposta", COPY.email, <EmailMark />)}
+        : provider("email", signup ? "/giris/kayit" : "/giris/eposta", emailLabel, <EmailMark />)}
     </div>
   );
 }

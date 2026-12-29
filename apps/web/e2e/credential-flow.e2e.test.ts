@@ -154,7 +154,7 @@ describe.each(VIEWPORTS)("e-posta + şifre arayüzü ($name)", (vp) => {
 
     // Kayıt: sunucu doğrulaması (kısa şifre); geçerli kayıt "e-postanı kontrol et" gösterir.
     await page.goto(`${BASE}/giris/kayit`);
-    expect(await text()).toContain("Hizmet Şartlarını");
+    expect(await text()).toContain("Kullanım Koşulları");
     await checkLayout(vp, "kayit");
     await fill("email", email);
     await fill("password", "kisa");

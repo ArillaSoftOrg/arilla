@@ -46,3 +46,12 @@ describe("loginPathWithNext", () => {
     expect(loginPathWithNext("//evil.example")).toBe("/giris");
   });
 });
+
+describe("misafir aramasi donus yolu (karar 0343)", () => {
+  it("uzun /?q= yolu korunur; sinir ustu ve diger uzun yollar reddedilir", () => {
+    const search = `/?q=${"%C4%B1".repeat(200)}&g=1`;
+    expect(safeRedirectPath(search)).toBe(search);
+    expect(safeRedirectPath(`/?q=${"a".repeat(2100)}`)).toBe("/");
+    expect(safeRedirectPath(`/hesap?q=${"a".repeat(600)}`)).toBe("/");
+  });
+});

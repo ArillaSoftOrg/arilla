@@ -32,3 +32,23 @@ describe("giris kapisinin ilk yuklemesi", () => {
     ]);
   });
 });
+
+describe("giris modali icerigi (karar 0343)", () => {
+  const html = renderToStaticMarkup(
+    createElement(LoginGateModal, { open: true, onClose: () => {}, next: "/?q=kask&g=1" }),
+  );
+
+  it("e-posta secenegi donus yolunu tasir", () => {
+    expect(html).toContain(
+      `href="/giris/eposta?next=${encodeURIComponent("/?q=kask&g=1").replaceAll("&", "&amp;")}"`,
+    );
+    expect(html).toContain("E-posta ile devam et");
+  });
+
+  it("pazarlama kutusu isaretsiz gelir ve yasal baglantilar vardir", () => {
+    expect(html).toContain('type="checkbox"');
+    expect(html).not.toContain("checked=");
+    expect(html).toContain('href="/kosullar"');
+    expect(html).toContain('href="/gizlilik"');
+  });
+});
