@@ -618,7 +618,7 @@ sade biçimde belirir ve azaltılmış hareket tercihinde doğrudan görünür.
 | `email.support_line` | Sorun mu var? {adres} adresine yazabilirsin. |
 | `email.weekly_subject` | Kaydettiklerinden {n} tanesinin fiyatı düştü |
 | `email.unsubscribe` | Bu bildirimleri almak istemiyorsan buradan kapatabilirsin. |
-| `email.marketing_reason` | Bu e-postayı, {marka} hesabında kampanya ve fırsat e-postalarına izin verdiğin için aldın. |
+| `email.marketing_reason` | Bu e-postayı, {marka} hesabında {kapsam} için e-posta iznin açık olduğu için aldın. |
 | `email.marketing_manage` | İzinlerini hesabından da yönetebilirsin. |
 | `email.marketing_test_notice` | Bu bir test iletisidir. Gerçek alıcılara gönderilmedi; abonelikten çıkma bağlantısı test iletisinde çalışmaz. |
 | `email.team_contact_title` | Yeni iletişim mesajı |
@@ -634,10 +634,10 @@ sade biçimde belirir ve azaltılmış hareket tercihinde doğrudan görünür.
 | `email.visitor_feedback_followup` | Her geri bildirime tek tek yanıt veremeyebiliriz; ürünü geliştirirken hepsini dikkate alırız. |
 | `email.visitor_not_you` | Bunu sen göndermediysen bu e-postayı yok sayabilirsin; başka bir işlem gerekmez. |
 | `unsubscribe.title` | E-posta aboneliği |
-| `unsubscribe.body` | Kampanya ve fırsat e-postalarını artık almak istemiyorsan aşağıdaki düğmeye bas. |
+| `unsubscribe.body` | Şu konulardaki e-postaları almak istemiyorsan aşağıdaki düğmeye bas: {kapsam}. |
 | `unsubscribe.submit` | Abonelikten çık |
 | `unsubscribe.done_title` | Abonelikten çıktın |
-| `unsubscribe.done_body` | Artık kampanya ve fırsat e-postası almayacaksın. Giriş bağlantısı ve kurduğun fiyat alarmları gibi hesap iletileri gelmeye devam eder. |
+| `unsubscribe.done_body` | Artık {kapsam} için e-posta almayacaksın. Güvenlik iletileri ve kurduğun fiyat alarmları gibi hesap iletileri bundan etkilenmez. |
 | `unsubscribe.invalid_title` | Bağlantı geçersiz |
 | `unsubscribe.invalid_body` | Bu bağlantı geçersiz ya da artık kullanılamıyor. Test iletilerindeki bağlantı da çalışmaz. |
 
@@ -804,7 +804,7 @@ Europe/Istanbul günleridir; "son gün" dahildir.
 | `legal.sponsored_badge` | Sponsorlu |
 | `legal.price_disclaimer` | Fiyat ve stok bilgisi mağazalardan alınır, gecikmeli olabilir. |
 | `legal.consent_history` | Gezinme geçmişimi kaydet, bana daha iyi öneriler göster. |
-| `legal.consent_marketing` | Haftalık fırsat özetini e-posta ile gönder. |
+| `legal.consent_marketing` | E-posta ile {kapsam} gelsin. Güvenlik ve hesap e-postaları bundan etkilenmez. |
 | `legal.consent_discovery` | Bulduğum ürünler isimsiz olarak keşfet akışında görünebilsin. |
 | `legal.delete_warning` | Bu işlem geri alınamaz. |
 | `account.delete_staff_blocked` | Yönetim yetkisi olan bir hesap silinemez. Önce yetkinin kaldırılması için ekiple iletişime geç. |
@@ -827,7 +827,9 @@ Yasal sayfaların gövde metni (hitap "siz") sayfa dosyalarında durur:
 ## Çerez rızası (karar 0038)
 
 Karar 0330: çerez bandı kaldırıldı; `consent.banner_*` ve `consent.manage` artık gösterilmez.
-Kayıt panelinde işaretli gelen kutu: "{marka} güncellemeleri, teklifleri ve daha fazlasını e-posta yoluyla bana bildirin. İstediğiniz zaman aboneliğinizi iptal edebilirsiniz."
+Kayıt panelinde işaretli gelen kutu: "E-posta ile {marka} haberleri gönder: {kapsam}. İstediğin zaman kapatabilirsin."
+
+`{kapsam}` her yerde aynıdır (karar 0333): "ürün güncellemeleri, yeni özellikler, kampanya ve fırsatlar".
 
 Banner ve tercih paneli sitenin genel "sen" dilindedir. Üç düğme aynı görsel
 ağırlıktadır; hiçbiri vurgulanmaz.

@@ -290,8 +290,9 @@ Kritik ayrım:
 - **Ticari ileti** — haftalık özet, kampanya duyurusu, öneri e-postası. İYS'ye
   kaydedilmiş açık izin gerekir, her iletide ret hakkı sunulmalıdır.
 
-Haftalık özet e-postası ticari iletidir. Kayıt formundaki onay kutusu
-**işaretsiz** gelir ve girişin ön koşulu yapılamaz.
+Pazarlama e-postası ticari iletidir. Kayıt panelindeki onay kutusu karar 0330
+gereği **işaretli** gelir (hukuk onayı yoktur) ve girişin ön koşulu yapılamaz.
+İzin `/hesap/gizlilik`'ten her zaman geri alınabilir (karar 0333).
 
 Yönetimden gönderilen e-posta kampanyaları (karar 0048) ticari iletidir:
 yalnızca `user_consent`'te `marketing_email` izni güncel olarak açık ve adresi

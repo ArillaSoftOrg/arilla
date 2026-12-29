@@ -29,6 +29,7 @@ export type {
 export { decodeInputs, encodeInput } from "./clarification/url-state.ts";
 export * from "./config/index.ts";
 export * from "./consent/account-consent.ts";
+export * from "./consent/marketing-email-copy.ts";
 export * from "./conversational-search/index.ts";
 export * from "./cron/index.ts";
 export * from "./data-intelligence/index.ts";

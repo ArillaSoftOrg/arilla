@@ -90,11 +90,11 @@ describe("renderMarketingEmail", () => {
     const email = renderMarketingEmail(base);
     expect(email.subject).toBe("Yeni özellik");
     expect(email.html).toContain('href="https://manicepte.test/abonelik-iptali?t=abc"');
-    expect(email.html).toContain('href="https://manicepte.test/hesap"');
-    expect(email.html).toContain("izin verdiğin için aldın");
+    expect(email.html).toContain('href="https://manicepte.test/hesap/gizlilik"');
+    expect(email.html).toContain("e-posta iznin açık olduğu için aldın");
     expect(email.html).toContain("&lt;b&gt;dünya&lt;/b&gt;");
     expect(email.text).toContain("https://manicepte.test/abonelik-iptali?t=abc");
-    expect(email.text).toContain("https://manicepte.test/hesap");
+    expect(email.text).toContain("https://manicepte.test/hesap/gizlilik");
     expect(email.text).toContain("Merhaba <b>dünya</b>");
   });
 

@@ -1,4 +1,4 @@
-import { isUnsubscribeTokenShape } from "@arilla/core";
+import { isUnsubscribeTokenShape, MARKETING_EMAIL_PURPOSE } from "@arilla/core";
 import { Button, LegalPageLayout } from "@arilla/ui";
 import type { Metadata } from "next";
 import { unsubscribeAction } from "./actions.ts";
@@ -32,8 +32,8 @@ export default async function UnsubscribePage({
       <LegalPageLayout title="Abonelikten çıktın">
         <section>
           <p>
-            Artık kampanya ve fırsat e-postası almayacaksın. Giriş bağlantısı ve kurduğun fiyat
-            alarmları gibi hesap iletileri gelmeye devam eder.
+            Artık {MARKETING_EMAIL_PURPOSE} için e-posta almayacaksın. Güvenlik iletileri ve
+            kurduğun fiyat alarmları gibi hesap iletileri bundan etkilenmez.
           </p>
         </section>
       </LegalPageLayout>
@@ -56,7 +56,10 @@ export default async function UnsubscribePage({
   return (
     <LegalPageLayout title="E-posta aboneliği">
       <section>
-        <p>Kampanya ve fırsat e-postalarını artık almak istemiyorsan aşağıdaki düğmeye bas.</p>
+        <p>
+          Şu konulardaki e-postaları almak istemiyorsan aşağıdaki düğmeye bas:{" "}
+          {MARKETING_EMAIL_PURPOSE}.
+        </p>
         <form action={unsubscribeAction}>
           <input type="hidden" name="t" value={token} />
           <Button type="submit" variant="primary">

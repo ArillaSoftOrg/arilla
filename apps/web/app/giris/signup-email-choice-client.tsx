@@ -1,5 +1,6 @@
 "use client";
 
+import { MARKETING_EMAIL_PURPOSE } from "@arilla/core/marketing-email-copy";
 import { useEffect, useState } from "react";
 import { SITE_BRAND } from "../site-config.ts";
 import styles from "./page.module.css";
@@ -26,8 +27,8 @@ export function SignupEmailChoice({ initialChecked }: { initialChecked: boolean 
         onChange={(event) => setChecked(event.target.checked)}
       />
       <span>
-        {SITE_BRAND} güncellemeleri, teklifleri ve daha fazlasını e-posta yoluyla bana bildirin.
-        İstediğiniz zaman aboneliğinizi iptal edebilirsiniz.
+        E-posta ile {SITE_BRAND} haberleri gönder: {MARKETING_EMAIL_PURPOSE}. İstediğin zaman
+        kapatabilirsin.
       </span>
     </label>
   );

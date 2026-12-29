@@ -3,6 +3,8 @@
  * metniyle tutarlı; ürünün genel sesi). Form başlıkları ve sorular yönetimden
  * gelir, burada yalnızca sabit arayüz metinleri vardır.
  */
+import { MARKETING_EMAIL_PURPOSE } from "@arilla/core/marketing-email-copy";
+
 export const SURVEY_COPY = {
   metaFallbackTitle: "Anket", // survey.meta_title
   submit: "Gönder", // survey.submit
@@ -53,11 +55,10 @@ export const SURVEY_COPY = {
   network: "Bağlantı kurulamadı. İnternet bağlantını kontrol edip tekrar dene.", // survey.error_network
   // Onboarding'in son adımı (karar 0060): haftalık özet, varsayılan KAPALI
   newsletterTitle: "Gelişmelerden haberdar ol.", // survey.newsletter_title
-  newsletterBody:
-    "Haftalık ManiCepte fırsatlarını, önemli ürün güncellemelerini ve yeni özellik haberlerini e-postanla alabilirsin. İstediğin zaman abonelikten çıkabilirsin.", // survey.newsletter_body
+  newsletterBody: `ManiCepte ile ilgili ${MARKETING_EMAIL_PURPOSE} e-postana gelebilir. İstediğin zaman kapatabilirsin.`, // survey.newsletter_body
   newsletterEmailLabel: "E-posta", // survey.newsletter_email
-  newsletterNoEmail: "Hesabında e-posta adresi yok; haftalık özet gönderilemez.", // survey.newsletter_no_email
-  newsletterToggle: "Haftalık fırsat özetini bana e-posta ile gönder.", // survey.newsletter_toggle
+  newsletterNoEmail: "Hesabında e-posta adresi yok; e-posta gönderilemez.", // survey.newsletter_no_email
+  newsletterToggle: "Bunları bana e-posta ile gönder.", // survey.newsletter_toggle
   sessionExpired:
     "Oturumun sona ermiş. Yanıtın hesabınla ilişkilendirilmesi için tekrar giriş yap.", // survey.error_session_expired
 } as const;

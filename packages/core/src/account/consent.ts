@@ -10,6 +10,7 @@
 
 import { type Database, userConsent } from "@arilla/db";
 import { and, desc, eq } from "drizzle-orm";
+import { ACCOUNT_EMAIL_TEXT_VERSION } from "../consent/marketing-email-copy.ts";
 import type { ConsentKind } from "./types.ts";
 
 export const CONSENT_KINDS: readonly ConsentKind[] = [
@@ -89,5 +90,9 @@ export async function setConsent(
     granted: input.granted,
     ip: input.ip,
     source: input.source ?? null,
+    textVersion:
+      input.kind === "marketing_email" && input.source === "account_settings"
+        ? ACCOUNT_EMAIL_TEXT_VERSION
+        : null,
   });
 }
