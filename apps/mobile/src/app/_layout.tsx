@@ -13,18 +13,34 @@ import {
 } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Linking } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { API_URL } from "../lib/api";
 import { AuthProvider, useAuth } from "../lib/auth";
 import { ConsentProvider } from "../lib/consent";
+import { prefs } from "../lib/prefs";
 import { Notice } from "../ui/base";
 import { DialogHost } from "../ui/dialog";
 import { fonts, ThemeProvider, useTheme } from "../ui/theme";
+import { Welcome } from "../ui/welcome";
 
 void SplashScreen.preventAutoHideAsync();
+
+const SETTINGS = [
+  ["index", "Ayarlar"],
+  ["account", "Hesabı yönet"],
+  ["usage", "Kullanım sınırları"],
+  ["notifications", "Bildirimler"],
+  ["personal", "Kişisel Zekâ"],
+  ["history", "Sohbet geçmişi"],
+  ["privacy", "Gizlilik Yardım Merkezi"],
+  ["permissions", "Veri ve izin yönetimi"],
+  ["problem", "Sorun bildir"],
+  ["about", "Hakkında"],
+  ["updates", "Güncellemeler"],
+] as const;
 
 export default function RootLayout() {
   // Yazı tipi paketle gelir; çalışma anında üçüncü taraf sunucudan çekilmez (karar 0009).
@@ -50,10 +66,18 @@ export default function RootLayout() {
 function Navigator() {
   const { colors, isDark } = useTheme();
   const { ready, updateRequired } = useAuth();
+  /** Tanıtım yalnız ilk açılışta; okunamazsa uygulamayı bekletmez. */
+  const [welcomed, setWelcomed] = useState<boolean | null>(null);
 
   useEffect(() => {
-    if (ready) SplashScreen.hide();
-  }, [ready]);
+    prefs
+      .welcomed()
+      .catch(() => true)
+      .then(setWelcomed);
+  }, []);
+  useEffect(() => {
+    if (ready && welcomed !== null) SplashScreen.hide();
+  }, [ready, welcomed]);
   useEffect(() => {
     void SystemUI.setBackgroundColorAsync(colors.paper);
   }, [colors]);
@@ -81,11 +105,19 @@ function Navigator() {
           action="Siteyi aç"
           onAction={() => void Linking.openURL(API_URL)}
         />
+      ) : welcomed === false ? (
+        <Welcome
+          onDone={() => {
+            setWelcomed(true);
+            void prefs.setWelcomed();
+          }}
+        />
       ) : (
         <Stack
           screenOptions={{
             headerTitleStyle: { fontFamily: fonts.semibold },
             headerBackButtonDisplayMode: "minimal",
+            headerShadowVisible: false,
           }}
         >
           <Stack.Screen name="(drawer)" options={{ headerShown: false }} />
@@ -94,7 +126,9 @@ function Navigator() {
           <Stack.Screen name="trends/[slug]" options={{ title: "Trend" }} />
           <Stack.Screen name="login" options={{ title: "Giriş yap", presentation: "modal" }} />
           <Stack.Screen name="library" options={{ title: "Kütüphane" }} />
-          <Stack.Screen name="settings" options={{ title: "Ayarlar" }} />
+          {SETTINGS.map(([name, title]) => (
+            <Stack.Screen key={name} name={`settings/${name}`} options={{ title }} />
+          ))}
           <Stack.Screen
             name="account"
             options={{

@@ -1,5 +1,5 @@
 /**
- * Sohbeti yeniden adlandırma ve silme (karar 0348). Yalnız sahibi; bulunamayan ve başkasına ait
+ * Sohbeti yeniden adlandırma ve silme (karar 0350). Yalnız sahibi; bulunamayan ve başkasına ait
  * sohbet aynı sonucu verir.
  */
 import type { Database } from "@arilla/db";
@@ -48,4 +48,14 @@ export async function deleteConversation(db: Database, input: Target): Promise<b
   // Canlı arama geçici kayıtları sohbetle birlikte gider (karar 0323).
   await purgeLiveSessions(rows.map((row) => row.id));
   return true;
+}
+
+/** Kullanıcının bütün sohbetleri; silinen sayısını döner. */
+export async function deleteAllConversations(db: Database, userId: number): Promise<number> {
+  const rows = await db
+    .delete(conversation)
+    .where(eq(conversation.userId, userId))
+    .returning({ id: conversation.id });
+  await purgeLiveSessions(rows.map((row) => row.id));
+  return rows.length;
 }

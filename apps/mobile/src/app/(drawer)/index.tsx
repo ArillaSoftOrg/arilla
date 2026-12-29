@@ -11,7 +11,8 @@ import { T } from "../../ui/base";
 import { Composer } from "../../ui/composer";
 
 export default function Home() {
-  const { signedIn } = useAuth();
+  const { signedIn, me } = useAuth();
+  const name = me?.user.displayName?.trim().split(/\s+/)[0];
   const ensureConsent = useConsent();
   const insets = useSafeAreaInsets();
   const [error, setError] = useState<string | null>(null);
@@ -48,35 +49,30 @@ export default function Home() {
       behavior="padding"
       keyboardVerticalOffset={insets.top + 56}
     >
-      <ScrollView
-        contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 24 }]}
-        keyboardShouldPersistTaps="handled"
-      >
+      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <Image
           source={require("../../../assets/mark.png")}
           style={styles.mark}
           accessible={false}
         />
         <T variant="title" style={styles.center} accessibilityRole="header">
-          Bugün ne arıyorsun?
+          {name ? `Merhaba ${name}, bugün ne arıyorsun?` : "Bugün ne arıyorsun?"}
         </T>
-        <T tone="muted" style={styles.center}>
-          Bir ürün bul, aynısını veya benzerini farklı mağazalarda karşılaştır.
-        </T>
-        <Composer onSend={send} placeholder="Ne aradığını anlat veya bağlantı yapıştır…" />
-        {error ? (
-          <T tone="alert" style={styles.center} accessibilityLiveRegion="assertive">
-            {error}
-          </T>
-        ) : null}
       </ScrollView>
+      {error ? (
+        <T tone="alert" style={styles.error} accessibilityLiveRegion="assertive">
+          {error}
+        </T>
+      ) : null}
+      <Composer onSend={send} />
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  body: { flexGrow: 1, justifyContent: "center", padding: 20, gap: 16 },
-  mark: { width: 64, height: 64, alignSelf: "center" },
+  body: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 28, gap: 20 },
+  mark: { width: 72, height: 72, alignSelf: "center" },
   center: { textAlign: "center" },
+  error: { textAlign: "center", paddingHorizontal: 20 },
 });

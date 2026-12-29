@@ -1,18 +1,28 @@
 /**
- * Sol çekmece (karar 0348): Yeni sohbet, Trendler, Keşfet ve sunucudaki sohbetler (yeniden eskiye).
- * Liste her açılışta yenilenir; web'de açılan sohbetler de görünür.
+ * Tam ekran sol panel (karar 0350): Trendler, Keşfet, sunucudaki sohbetler (yeniden eskiye) ve
+ * sohbet araması; altta sabit Ayarlar ve Yeni sohbet. Liste her açılışta yenilenir; web'de açılan sohbetler de görünür.
  */
 import type { MobileChatSummary } from "@contract";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { type DrawerContentComponentProps, getDrawerStatusFromState } from "expo-router/drawer";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, TextInput, View } from "react-native";
+import {
+  ActivityIndicator,
+  BackHandler,
+  FlatList,
+  Keyboard,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api, errorText } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { Button, Sheet, T } from "./base";
 import { showDialog } from "./dialog";
+import { IconButton } from "./header";
 import { fonts, useTheme } from "./theme";
 
 interface Page {
@@ -22,7 +32,6 @@ interface Page {
 }
 
 const NAV = [
-  ["index", "/", "Yeni sohbet", "create-outline"],
   ["trends", "/trends", "Trendler", "trending-up-outline"],
   ["discover", "/discover", "Keşfet", "compass-outline"],
 ] as const;
@@ -43,6 +52,38 @@ export function DrawerContent({ state, navigation }: DrawerContentComponentProps
   const [selected, setSelected] = useState<MobileChatSummary | null>(null);
   const [renaming, setRenaming] = useState(false);
   const [title, setTitle] = useState("");
+  /** `null`: arama kapalı. */
+  const [search, setSearch] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const searching = search !== null;
+
+  useEffect(() => {
+    const timer = setTimeout(() => setQuery((search ?? "").trim()), search ? 300 : 0);
+    return () => clearTimeout(timer);
+  }, [search]);
+  useEffect(() => {
+    if (!open) {
+      Keyboard.dismiss();
+      setSearch(null);
+    }
+  }, [open]);
+  useEffect(() => {
+    if (!open || !searching) return;
+    const back = BackHandler.addEventListener("hardwareBackPress", () => {
+      setSearch(null);
+      return true;
+    });
+    return () => back.remove();
+  }, [open, searching]);
+
+  const page = useCallback(
+    (number: number) => api<Page>(`chats?${new URLSearchParams({ q: query, page: `${number}` })}`),
+    [query],
+  );
+  // Arama değişince önceki sayfalar geçersizdir.
+  useEffect(() => {
+    if (query !== null) pages.current.loaded = 1;
+  }, [query]);
 
   /** Yüklenmiş sayfaların tamamını yeniden okur; silinen ya da adı değişen satır güncellenir. */
   const reload = useCallback(async () => {
@@ -50,7 +91,7 @@ export function DrawerContent({ state, navigation }: DrawerContentComponentProps
     setStatus((current) => (current === "ready" ? current : "loading"));
     try {
       const results = await Promise.all(
-        Array.from({ length: pages.current.loaded }, (_, i) => api<Page>(`chats?page=${i + 1}`)),
+        Array.from({ length: pages.current.loaded }, (_, i) => page(i + 1)),
       );
       if (generation !== pages.current.generation) return;
       pages.current.total = results[0]?.pageCount ?? 1;
@@ -61,7 +102,7 @@ export function DrawerContent({ state, navigation }: DrawerContentComponentProps
     } finally {
       if (generation === pages.current.generation) setStatus("ready");
     }
-  }, []);
+  }, [page]);
 
   useEffect(() => {
     if (signedIn) return;
@@ -81,7 +122,7 @@ export function DrawerContent({ state, navigation }: DrawerContentComponentProps
     current.busy = true;
     const generation = current.generation;
     try {
-      const next = await api<Page>(`chats?page=${current.loaded + 1}`);
+      const next = await page(current.loaded + 1);
       if (generation !== pages.current.generation) return;
       current.loaded += 1;
       current.total = next.pageCount;
@@ -93,9 +134,10 @@ export function DrawerContent({ state, navigation }: DrawerContentComponentProps
     }
   }
 
-  function go(path: "/" | "/trends" | "/discover") {
+  function go(path: "/" | "/trends" | "/discover" | "/settings") {
     navigation.closeDrawer();
-    router.navigate(path);
+    if (path === "/settings") router.push(path);
+    else router.navigate(path);
   }
 
   function openChat(id: string) {
@@ -143,11 +185,8 @@ export function DrawerContent({ state, navigation }: DrawerContentComponentProps
 
   const manage = config?.chatManage === true;
 
-  const header = (
+  const header = searching ? undefined : (
     <View style={styles.top}>
-      <T variant="heading" accessibilityRole="header" style={styles.brand}>
-        ManiCepte
-      </T>
       {NAV.map(([name, path, label, icon]) => {
         const active = route?.name === name;
         return (
@@ -157,15 +196,10 @@ export function DrawerContent({ state, navigation }: DrawerContentComponentProps
             accessibilityLabel={label}
             accessibilityState={{ selected: active }}
             onPress={() => go(path)}
+            android_ripple={{ color: colors.surfaceHover }}
             style={[styles.nav, active && { backgroundColor: colors.surfaceHover }]}
           >
-            <View style={[styles.navIcon, name === "index" && { backgroundColor: colors.brand }]}>
-              <Ionicons
-                name={icon}
-                size={21}
-                color={name === "index" ? colors.onBrand : colors.ink}
-              />
-            </View>
+            <Ionicons name={icon} size={22} color={colors.ink} />
             <T variant="strong">{label}</T>
           </Pressable>
         );
@@ -190,7 +224,7 @@ export function DrawerContent({ state, navigation }: DrawerContentComponentProps
     </View>
   ) : error ? undefined : status === "ready" ? (
     <T tone="muted" style={styles.note}>
-      Henüz sohbet yok.
+      {query ? "Eşleşen sohbet yok." : "Henüz sohbet yok."}
     </T>
   ) : (
     <ActivityIndicator color={colors.ink} style={styles.note} />
@@ -198,7 +232,46 @@ export function DrawerContent({ state, navigation }: DrawerContentComponentProps
 
   return (
     <View style={[styles.flex, { paddingTop: insets.top }]}>
+      <View style={styles.bar}>
+        {searching ? (
+          <>
+            <TextInput
+              accessibilityLabel="Sohbetlerde ara"
+              placeholder="Sohbetlerde ara"
+              placeholderTextColor={colors.inkMuted}
+              value={search}
+              onChangeText={setSearch}
+              autoFocus
+              autoCorrect={false}
+              maxLength={100}
+              returnKeyType="search"
+              style={[styles.search, { backgroundColor: colors.surfaceHover, color: colors.ink }]}
+            />
+            <IconButton icon="close" label="Aramayı kapat" onPress={() => setSearch(null)} />
+          </>
+        ) : (
+          <>
+            <T variant="heading" accessibilityRole="header" style={styles.flex}>
+              ManiCepte
+            </T>
+            {signedIn ? (
+              <IconButton
+                icon="search-outline"
+                label="Sohbetlerde ara"
+                onPress={() => setSearch("")}
+              />
+            ) : null}
+            <IconButton
+              icon="close"
+              label="Menüyü kapat"
+              onPress={() => navigation.closeDrawer()}
+            />
+          </>
+        )}
+      </View>
       <FlatList
+        style={styles.flex}
+        keyboardShouldPersistTaps="handled"
         data={signedIn ? items : []}
         keyExtractor={(item) => item.id}
         extraData={activeChat}
@@ -214,7 +287,7 @@ export function DrawerContent({ state, navigation }: DrawerContentComponentProps
         }
         onEndReached={() => void loadMore()}
         onEndReachedThreshold={0.4}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}
+        contentContainerStyle={styles.list}
         renderItem={({ item }) => {
           const active = item.id === activeChat;
           return (
@@ -233,7 +306,6 @@ export function DrawerContent({ state, navigation }: DrawerContentComponentProps
               android_ripple={{ color: colors.surfaceHover }}
               style={[styles.chat, active && { backgroundColor: colors.surfaceHover }]}
             >
-              <View style={[styles.marker, active && { backgroundColor: colors.brand }]} />
               <T numberOfLines={1} style={styles.flex}>
                 {item.title}
               </T>
@@ -241,6 +313,23 @@ export function DrawerContent({ state, navigation }: DrawerContentComponentProps
           );
         }}
       />
+      <View style={[styles.dock, { paddingBottom: insets.bottom + 12 }]}>
+        <IconButton icon="settings-outline" label="Ayarlar" onPress={() => go("/settings")} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Yeni sohbet"
+          onPress={() => go("/")}
+          style={({ pressed }) => [
+            styles.create,
+            { backgroundColor: colors.verified, opacity: pressed ? 0.8 : 1 },
+          ]}
+        >
+          <Ionicons name="create-outline" size={20} color={colors.onSave} />
+          <T variant="strong" style={{ color: colors.onSave }}>
+            Yeni sohbet
+          </T>
+        </Pressable>
+      </View>
       <Sheet
         visible={selected !== null}
         onClose={closeSheet}
@@ -292,22 +381,47 @@ function unique(items: MobileChatSummary[]): MobileChatSummary[] {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  top: { paddingHorizontal: 12, paddingTop: 12, gap: 2 },
-  brand: { paddingHorizontal: 12, paddingBottom: 12 },
-  nav: {
-    minHeight: 52,
+  bar: {
+    minHeight: 56,
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    paddingHorizontal: 8,
-    borderRadius: 26,
+    paddingLeft: 24,
+    paddingRight: 8,
   },
-  navIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+  search: {
+    flex: 1,
+    minHeight: 44,
+    marginLeft: -8,
+    borderRadius: 22,
+    paddingHorizontal: 16,
+    fontFamily: fonts.regular,
+    fontSize: 16,
+  },
+  list: { paddingBottom: 16 },
+  dock: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingTop: 8,
+  },
+  create: {
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 20,
+    borderRadius: 24,
+  },
+  top: { paddingHorizontal: 12, paddingTop: 4, gap: 2 },
+  nav: {
+    minHeight: 50,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    paddingHorizontal: 12,
+    borderRadius: 25,
+    overflow: "hidden",
   },
   section: { paddingHorizontal: 12, paddingTop: 20, paddingBottom: 6 },
   note: { paddingHorizontal: 24, paddingVertical: 12, gap: 12 },
@@ -315,12 +429,11 @@ const styles = StyleSheet.create({
     minHeight: 48,
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
     marginHorizontal: 12,
-    paddingRight: 12,
+    paddingHorizontal: 12,
     borderRadius: 24,
+    overflow: "hidden",
   },
-  marker: { width: 4, height: 20, borderRadius: 2, marginLeft: 8 },
   input: {
     minHeight: 48,
     borderWidth: 1,

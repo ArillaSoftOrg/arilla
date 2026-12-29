@@ -271,13 +271,10 @@ function Chat({ id, fresh }: { id: string; fresh?: string }) {
           />
         ) : null}
       </ScrollView>
-      <View style={[styles.composer, { paddingBottom: insets.bottom + 8 }]}>
-        <Composer
-          disabled={waiting !== null}
-          placeholder="Devam sorunu yaz…"
-          onSend={(draft: Draft) => submit({ kind: "text", text: draft.text }, draft.photo)}
-        />
-      </View>
+      <Composer
+        disabled={waiting !== null}
+        onSend={(draft: Draft) => submit({ kind: "text", text: draft.text }, draft.photo)}
+      />
       <Sheet visible={report !== null} onClose={() => setReport(null)} title="Yanıtı bildir">
         {REASONS.map(([value, label]) => (
           <Button
@@ -299,5 +296,4 @@ const styles = StyleSheet.create({
   photo: { width: 180, height: 180, borderRadius: 10 },
   answer: { gap: 4 },
   report: { alignSelf: "flex-start", paddingHorizontal: 0 },
-  composer: { paddingHorizontal: 12, paddingTop: 8 },
 });

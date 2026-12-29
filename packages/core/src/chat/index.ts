@@ -46,4 +46,5 @@ export * from "./snapshot.ts";
 export * from "./submission.ts";
 export * from "./timing.ts";
 export * from "./turn-store.ts";
+export * from "./usage.ts";
 export * from "./view-tab.ts";

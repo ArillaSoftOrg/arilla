@@ -42,6 +42,7 @@ export function config(): Response {
     link: isChatLinkEnabled(),
     sse: isChatSseEnabled(),
     chatManage: true,
+    settings: true,
   };
   return json(result);
 }

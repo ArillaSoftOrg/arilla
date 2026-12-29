@@ -1,4 +1,4 @@
-/** Karar 0348 - sohbet adlandirma ve silme - gercek yerel Postgres, model yok. */
+/** Karar 0350 - sohbet adlandirma ve silme - gercek yerel Postgres, model yok. */
 import type { Database } from "@arilla/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { getTestDb, withOwnerClient } from "../test-db.ts";

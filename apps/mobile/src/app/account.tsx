@@ -1,17 +1,14 @@
-/** Tam ekran hesap menüsü (karar 0348). */
+/** Tam ekran hesap menüsü (karar 0350). */
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import * as WebBrowser from "expo-web-browser";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { API_URL } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { Button, T } from "../ui/base";
 import { Avatar, IconButton } from "../ui/header";
 import { Row, Section } from "../ui/rows";
+import { openWeb as open } from "../ui/settings";
 import { useTheme } from "../ui/theme";
-
-const open = (path: string) => void WebBrowser.openBrowserAsync(`${API_URL}${path}`);
 
 export default function Account() {
   const { colors } = useTheme();
@@ -39,7 +36,7 @@ export default function Account() {
             <Button
               label="Hesabını yönet"
               kind="secondary"
-              onPress={() => open("/hesap")}
+              onPress={() => router.push("/settings/account")}
               style={styles.manage}
             />
           </>

@@ -7,6 +7,7 @@ import {
   consumeLiveExit,
   defaultLiveSessionStore,
   findAlternatives,
+  getConsents,
   getDiscoverySlots,
   getHomepageProducts,
   getPersonalizedDiscovery,
@@ -25,6 +26,7 @@ import {
   OfferNotFoundError,
   recordActivity,
   recordClick,
+  recordProductView,
   removeLibraryItem,
   removeSavedItem,
   resolveProductSlug,
@@ -37,13 +39,24 @@ import { getDatabase } from "@arilla/db";
 import { formatTRY } from "@arilla/ui";
 import { fail, json, notFound, readJson } from "./http.ts";
 import { type CardInput, mobileProducts } from "./products.ts";
+import { isPersonalized } from "./settings.ts";
+
+/** "Kişiselleştirilmiş öneriler" kapalıysa bölüm hiç hesaplanmaz (karar 0350). */
+async function personalSection(userId: number, day: string) {
+  const db = getDatabase();
+  const consents = await getConsents(db, userId);
+  if (!isPersonalized(consents)) return [];
+  return getPersonalizedDiscovery(db, userId, day, 12, {
+    includeHistory: consents.browsing_history,
+  });
+}
 
 export async function discover(user: SessionUser | null): Promise<Response> {
   const db = getDatabase();
   const day = todaySlotDate();
   const [slots, personal] = await Promise.all([
     getDiscoverySlots(db, day),
-    user ? getPersonalizedDiscovery(db, user.id, day, 12) : Promise.resolve([]),
+    user ? personalSection(user.id, day) : [],
   ]);
   const curated = slots.filter((item) => item.source === "curated");
   const organic = slots.filter((item) => item.source === "organic");
@@ -134,10 +147,10 @@ export async function save(request: Request, user: SessionUser): Promise<Respons
   return json({ status: result.created ? "saved" : "already_exists" });
 }
 
-export async function productDetail(slug: string): Promise<Response> {
+export async function productDetail(slug: string, user: SessionUser | null): Promise<Response> {
   const db = getDatabase();
   const resolution = await resolveProductSlug(db, slug);
-  if (resolution.status === "redirect") return productDetail(resolution.canonicalSlug);
+  if (resolution.status === "redirect") return productDetail(resolution.canonicalSlug, user);
   if (resolution.status !== "found") return notFound();
   const product = resolution.product;
   const [{ merchantOffers }, foreign, alternatives, gallery] = await Promise.all([
@@ -145,6 +158,12 @@ export async function productDetail(slug: string): Promise<Response> {
     getProductForeignOffers(db, product.productId),
     findAlternatives(db, product.productId),
     getProductGallery(db, product.productId, product.primaryImageUrl),
+    // Web ürün sayfasıyla aynı: rıza core'da denetlenir, hata sayfayı bozmaz.
+    user
+      ? recordProductView(db, { userId: user.id, productId: product.productId }).catch((error) => {
+          console.error("[mobil] view failed", error instanceof Error ? error.name : "unknown");
+        })
+      : null,
   ]);
   const offers: MobileOffer[] = [
     ...merchantOffers.map((offer) => ({

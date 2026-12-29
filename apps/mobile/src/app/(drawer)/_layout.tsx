@@ -20,7 +20,7 @@ export default function DrawerLayout() {
         headerLeft: () => <MenuButton />,
         headerTitleStyle: { fontFamily: fonts.semibold },
         headerShadowVisible: false,
-        drawerStyle: { backgroundColor: colors.paper, width: "84%" },
+        drawerStyle: { backgroundColor: colors.paper, width: "100%" },
       }}
     >
       {SCREENS.map(([name, title]) => (
