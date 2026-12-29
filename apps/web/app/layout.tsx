@@ -6,17 +6,11 @@ import { isProductOpen, readAppUrl, serializeJsonLd } from "@arilla/core";
 import { parseGoogleAdsId, parseGoogleAdsLabel, parseMetaPixelId } from "@arilla/core/ad-tags";
 import { isConsentAllowed } from "@arilla/core/cookie-consent";
 import { parseMeasurementId } from "@arilla/core/ga4-measurement";
-import {
-  consentBootstrapScript,
-  gtmLoadsBeforeConsent,
-  gtmSnippet,
-  parseClarityId,
-  parseGtmId,
-} from "@arilla/core/gtm";
+import { consentBootstrapScript, parseClarityId, parseGtmId } from "@arilla/core/gtm";
 import { GoogleAdsClient, MetaPixelClient } from "./ad-tags-client.tsx";
 import { ConsentGate, ConsentProvider } from "./cookie-consent-client.tsx";
 import { Ga4Client } from "./ga4-client.tsx";
-import { ClarityClient, GtmConsentSync, GtmLateLoader } from "./gtm-client.tsx";
+import { ClarityClient, GtmConsentSync, GtmLoader } from "./gtm-client.tsx";
 import { readConsent } from "./lib/consent.ts";
 import { siteJsonLd } from "./lib/site-json-ld.ts";
 import { readThemePreference } from "./lib/theme-cookie.ts";
@@ -81,7 +75,6 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   // Karar 0219: GTM kapsayıcısı ve Clarity projesi çalışma anında sunucudan; geçersiz/yoksa hiç yok.
   const gtmId = parseGtmId(process.env.GTM_CONTAINER_ID);
   const clarityId = parseClarityId(process.env.CLARITY_PROJECT_ID);
-  const gtmEarly = gtmLoadsBeforeConsent(process.env.GTM_LOAD_BEFORE_CONSENT);
   const analyticsGranted = isConsentAllowed(consent, "analytics");
   // Karar 0337: reklam etiketleri yalnızca pazarlama rızasıyla. Google Ads, rıza
   // varsayılanını basan GTM olmadan yüklenmez.
@@ -107,27 +100,16 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     <html lang="tr" data-theme={theme ?? undefined}>
       {gtmId ? (
         <head>
-          {/* Karar 0219: Consent Mode v2 varsayılanı GTM'den ÖNCE; /yonetim'de GTM yok. */}
+          {/* Karar 0219: Consent Mode v2 varsayılanı etiketlerden ÖNCE basılır. */}
           <script
             // biome-ignore lint/security/noDangerouslySetInnerHtml: yalnızca sabit değerler ve doğrulanmış kimlik.
             dangerouslySetInnerHTML={{
-              __html: `${consentBootstrapScript(analyticsGranted, marketingGranted)}${gtmEarly ? `if(location.pathname.indexOf("/yonetim")!==0){${gtmSnippet(gtmId)}}` : ""}`,
+              __html: consentBootstrapScript(analyticsGranted, marketingGranted),
             }}
           />
         </head>
       ) : null}
       <body>
-        {gtmId && gtmEarly ? (
-          <noscript>
-            <iframe
-              title="Google Tag Manager"
-              src={`https://www.googletagmanager.com/ns.html?id=${gtmId}`}
-              height="0"
-              width="0"
-              style={{ display: "none", visibility: "hidden" }}
-            />
-          </noscript>
-        ) : null}
         {orgJsonLd ? (
           <script
             type="application/ld+json"
@@ -142,6 +124,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <GtmConsentSync
               analyticsGranted={analyticsGranted}
               marketingGranted={marketingGranted}
+              ga4Id={ga4Id}
             />
           ) : null}
           {googleAdsId ? (
@@ -154,9 +137,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               <MetaPixelClient pixelId={metaPixelId} />
             </ConsentGate>
           ) : null}
-          {gtmId && !gtmEarly ? (
+          {gtmId ? (
             <ConsentGate category="analytics">
-              <GtmLateLoader gtmId={gtmId} />
+              <GtmLoader gtmId={gtmId} ga4Id={ga4Id} />
             </ConsentGate>
           ) : null}
           {clarityId ? (

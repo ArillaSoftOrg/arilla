@@ -1,49 +1,124 @@
 "use client";
 
+import { isOptionalCookieOf } from "@arilla/core/cookie-consent";
+import { ga4DisableKey, googlePageFields } from "@arilla/core/ga4-measurement";
 import { CLARITY_SCRIPT_ORIGIN, consentModeState, GTM_SCRIPT_ORIGIN } from "@arilla/core/gtm";
 import { useEffect } from "react";
+import { expireCookies } from "./lib/expire-cookies.ts";
+
+type DataLayerWindow = { dataLayer?: unknown[] } & Record<string, unknown>;
+
+function dataLayer(): unknown[] {
+  const w = window as unknown as DataLayerWindow;
+  w.dataLayer = w.dataLayer ?? [];
+  return w.dataLayer;
+}
+
+/** Resmi gtag deseni: dataLayer'a dizi değil `arguments` nesnesi girer. */
+function gtagCommand(..._args: unknown[]): unknown {
+  // biome-ignore lint/complexity/noArguments: gtag/GTM `arguments` nesnesi bekler.
+  return arguments;
+}
+
+let analyticsAllowed = false;
+
+/** İzin yoksa ya da sayfa ölçülmüyorsa GA4 resmi bayrakla susturulur (hiç istek gitmez). */
+function setGa4Disabled(ga4Id: string | null, disabled: boolean) {
+  if (!ga4Id) return;
+  (window as unknown as DataLayerWindow)[ga4DisableKey(ga4Id)] = disabled;
+}
 
 /**
- * Consent Mode v2 senkronu (karar 0219). İlk varsayılan ve önceki tercih `<head>`
- * betiğiyle GTM'den ÖNCE uygulanır; bu bileşen rıza sonradan değişince
- * (banner, panel, /cerez) `consent update` gönderir. Reklam sinyalleri pazarlama rızasına bağlıdır (karar 0337).
+ * Consent Mode v2 senkronu (karar 0219, 0337). İlk tercih `<head>` betiğiyle uygulanır; bu bileşen
+ * rıza değişince `consent update` gönderir. Analitik izni yoksa GA4 kapatılır ve `_ga` çerezleri
+ * silinir. Reklam sinyalleri pazarlama rızasına bağlıdır; iki izin birbirinden bağımsızdır.
  */
 export function GtmConsentSync({
   analyticsGranted,
   marketingGranted,
+  ga4Id,
 }: {
   analyticsGranted: boolean;
   marketingGranted: boolean;
+  ga4Id: string | null;
 }) {
   useEffect(() => {
-    const w = window as unknown as { dataLayer?: unknown[] };
-    w.dataLayer = w.dataLayer ?? [];
-    // Resmi gtag deseni: `arguments` nesnesi push edilir (dizi değil).
-    (function gtag(..._args: unknown[]) {
-      // biome-ignore lint/complexity/noArguments: gtag/GTM `arguments` nesnesi bekler.
-      w.dataLayer?.push(arguments);
-    })("consent", "update", consentModeState(analyticsGranted, marketingGranted));
-  }, [analyticsGranted, marketingGranted]);
+    analyticsAllowed = analyticsGranted;
+    setGa4Disabled(ga4Id, !analyticsGranted);
+    dataLayer().push(
+      gtagCommand("consent", "update", consentModeState(analyticsGranted, marketingGranted)),
+    );
+    if (!analyticsGranted) expireCookies((name) => isOptionalCookieOf("analytics", name));
+  }, [analyticsGranted, marketingGranted, ga4Id]);
   return null;
 }
 
+let lastLocation: string | null = null;
+let gtmStarted = false;
+let historyWatched = false;
+
+/** Geçerli sayfanın arındırılmış alanları; GA4 adres çubuğunu kendisi okumasın diye `set` edilir. */
+function measuredPage(ga4Id: string | null) {
+  const page = googlePageFields(
+    window.location.href,
+    lastLocation ?? document.referrer,
+    window.location.origin,
+  );
+  const unmeasured = page === null || window.location.pathname.startsWith("/yonetim");
+  setGa4Disabled(ga4Id, !analyticsAllowed || unmeasured);
+  if (unmeasured || page === null) return null;
+  // Aynı sayfa içi `replaceState` yönlendireni bozmasın.
+  if (page.page_location === lastLocation) return { page_location: page.page_location };
+  lastLocation = page.page_location;
+  return page;
+}
+
+function startGtm(gtmId: string, ga4Id: string | null) {
+  const page = measuredPage(ga4Id);
+  if (page === null) return;
+  if (gtmStarted) {
+    dataLayer().push(gtagCommand("set", page));
+    return;
+  }
+  gtmStarted = true;
+  // Kuyrukta bekleyen olaylardan da ÖNCE uygulanmalı.
+  dataLayer().unshift(gtagCommand("set", page));
+  dataLayer().push({ "gtm.start": Date.now(), event: "gtm.js" });
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = `${GTM_SCRIPT_ORIGIN}/gtm.js?id=${encodeURIComponent(gtmId)}`;
+  document.head.appendChild(script);
+}
+
 /**
- * `GTM_LOAD_BEFORE_CONSENT=false` (karar 0219): GTM yalnızca analitik rızasından sonra,
- * `<ConsentGate>` içinde yüklenir. Yönetim alanında yüklenmez. Rıza geri alınırsa
- * `GtmConsentSync` denied gönderir; yüklenmiş kapsayıcı oturum sonuna kadar kalır.
+ * Rota değişiminde arındırılmış alanlar GTM'in kendi geçmiş dinleyicisinden ÖNCE yazılır: bu
+ * sarmalayıcı GTM yüklenmeden kurulduğu için GTM onu çağırdıktan sonra olayını üretir.
  */
-export function GtmLateLoader({ gtmId }: { gtmId: string }) {
+function watchHistory(gtmId: string, ga4Id: string | null) {
+  if (historyWatched) return;
+  historyWatched = true;
+  const update = () => startGtm(gtmId, ga4Id);
+  for (const method of ["pushState", "replaceState"] as const) {
+    const original = window.history[method].bind(window.history);
+    window.history[method] = (...args: Parameters<History["pushState"]>) => {
+      original(...args);
+      update();
+    };
+  }
+  window.addEventListener("popstate", update);
+}
+
+/**
+ * GTM (ve içindeki GA4) YALNIZCA analitik rızasıyla yüklenir: `<ConsentGate category="analytics">`
+ * içinde render edilir. Yönetim alanında ve ölçülmeyen yollarda yüklenmez. Rıza geri alınırsa
+ * yüklenmiş kapsayıcı kalır ama GA4 `ga-disable` ile susar (`GtmConsentSync`).
+ */
+export function GtmLoader({ gtmId, ga4Id }: { gtmId: string; ga4Id: string | null }) {
   useEffect(() => {
-    if (window.location.pathname.startsWith("/yonetim")) return;
-    if (document.querySelector('script[src*="googletagmanager.com/gtm.js"]')) return;
-    const w = window as unknown as { dataLayer?: unknown[] };
-    w.dataLayer = w.dataLayer ?? [];
-    w.dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });
-    const script = document.createElement("script");
-    script.async = true;
-    script.src = `${GTM_SCRIPT_ORIGIN}/gtm.js?id=${encodeURIComponent(gtmId)}`;
-    document.head.appendChild(script);
-  }, [gtmId]);
+    analyticsAllowed = true;
+    watchHistory(gtmId, ga4Id);
+    startGtm(gtmId, ga4Id);
+  }, [gtmId, ga4Id]);
   return null;
 }
 

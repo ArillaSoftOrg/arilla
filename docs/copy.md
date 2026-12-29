@@ -853,7 +853,7 @@ ağırlıktadır; hiçbiri vurgulanmaz.
 | `consent.analytics_body` | Sitenin nasıl kullanıldığını ve performansını ölçer. |
 | `consent.marketing_title` | Reklam / affiliate ölçüm |
 | `consent.marketing_body` | Google Ads ve Meta reklamlarının etkisini cihazında ölçer. |
-| `consent.category_unused` | Şu an bu kategoride kullandığımız bir teknoloji yok. |
+| `consent.category_unused` | Şu an bu kategoride kullandığımız bir teknoloji yok. (yalnız işlevsel kategoride) |
 | `consent.always_on` | Her zaman açık. |
 | `consent.links_label` | Politikalar |
 

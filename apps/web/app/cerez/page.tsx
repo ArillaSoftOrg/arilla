@@ -1,5 +1,5 @@
 import { parseGoogleAdsId, parseMetaPixelId } from "@arilla/core/ad-tags";
-import { gtmLoadsBeforeConsent, parseClarityId, parseGtmId } from "@arilla/core/gtm";
+import { parseClarityId, parseGtmId } from "@arilla/core/gtm";
 import { LegalPageLayout } from "@arilla/ui";
 import type { Metadata } from "next";
 import { CookiePreferencesPageForm } from "../cookie-consent-client.tsx";
@@ -92,7 +92,6 @@ export default async function CerezPage() {
   const consent = await readConsent();
   const gtm = parseGtmId(process.env.GTM_CONTAINER_ID) !== null;
   const clarity = parseClarityId(process.env.CLARITY_PROJECT_ID) !== null;
-  const gtmEarly = gtmLoadsBeforeConsent(process.env.GTM_LOAD_BEFORE_CONSENT);
   // Google Tag Manager kapsayıcısında GA4 etiketi çalışır (karar 0219): GA4 metni geçerlidir.
   const ga4 = isGa4MeasurementActive() || gtm;
   const umami = isUmamiTrackerActive();
@@ -145,14 +144,11 @@ export default async function CerezPage() {
           <h2>Ölçüm araçları (üçüncü taraf)</h2>
           {gtm ? (
             <p>
-              <strong>Google Tag Manager / Google Analytics 4</strong> — analitik çerezler; yalnızca
-              analitik izninizle çerez yazar ve ölçüm yapar. Reklam sinyalleri (reklam depolaması,
-              reklam kullanıcı verisi, reklam kişiselleştirme) yalnızca reklam izninizle açılır.{" "}
-              {gtmEarly
-                ? "Etiket yöneticisi sayfa açılırken, izniniz olmadan da yüklenir; bu durumda Google'a çerezsiz, kimlik içermeyen teknik bir istek gidebilir ve ölçüm izin verilene kadar kısıtlıdır."
-                : "Etiket yöneticisi izin vermezseniz hiç yüklenmez."}{" "}
-              Sayfa görüntülemeleri alan adı ve yol ile gönderilir; adres satırındaki parametreler
-              gönderilmez.
+              <strong>Google Tag Manager / Google Analytics 4</strong> — yalnızca analitik izninizle
+              yüklenir ve ölçüm yapar; izin vermezseniz Google Analytics&apos;e hiçbir istek
+              gönderilmez. Sayfa görüntülemeleri arındırılmış sayfa yolu ile gönderilir; arama
+              ifadesi, sohbet kimliği ve diğer adres parametreleri gönderilmez (yalnızca kampanya ve
+              reklam tıklama kimlikleri korunur).
             </p>
           ) : null}
           {clarity ? (
@@ -163,10 +159,6 @@ export default async function CerezPage() {
               çekerseniz Clarity çerezleri kapatılır.
             </p>
           ) : null}
-          <p>
-            <strong>Cloudflare Web Analytics</strong> — çerez kullanmayan, toplu trafik ölçümüdür;
-            tarayıcınıza çerez yazmaz.
-          </p>
           <p>
             <em>
               [Hukuki gözden geçirme gerekli: üçüncü taraf aktarımı, yurt dışına veri aktarımı ve
@@ -224,8 +216,9 @@ export default async function CerezPage() {
             Reklamlarımızın işe yarayıp yaramadığını ölçer: sayfa görüntüleme ve bir mağazaya geçiş.
             {googleAds ? " Bu kategoride Google Ads kullanıyoruz (_gcl_ çerezleri, 90 gün)." : ""}
             {metaPixel ? " Meta Pixel kullanıyoruz (_fbp ve _fbc çerezleri, 90 gün)." : ""} Veriler
-            Google ve Meta tarafından yurt dışında işlenebilir. Arama ifadeleri, sohbet bilgileri ve
-            ürün adları gönderilmez. İzin vermezseniz bu araçlar hiç yüklenmez.
+            Google ve Meta tarafından yurt dışında işlenebilir. Görüntülediğiniz ürün sayfasının
+            adresi ve başlığı gönderilebilir; arama ifadeleri ve sohbet bilgileri gönderilmez. İzin
+            vermezseniz bu araçlar hiç yüklenmez.
           </p>
         ) : (
           <p>
@@ -248,6 +241,20 @@ export default async function CerezPage() {
             </li>
           ))}
         </ul>
+        {clarity ? (
+          <>
+            <p>Analitik kategorisi, Microsoft Clarity (yalnızca izninizle):</p>
+            <ul>
+              <li>
+                <strong>_clck</strong> — oturum kaydında aynı tarayıcıyı ayırt eder. Süre: 1 yıl.
+              </li>
+              <li>
+                <strong>_clsk</strong> — aynı oturumdaki sayfa görüntülemelerini birleştirir. Süre:
+                1 gün.
+              </li>
+            </ul>
+          </>
+        ) : null}
         {ga4 ? (
           <>
             <p>Analitik kategorisi (yalnızca izninizle):</p>

@@ -6,10 +6,12 @@ import {
   isStoreExitLink,
   META_SCRIPT_ORIGIN,
 } from "@arilla/core/ad-tags";
-import { sanitizePage, sanitizeReferrer } from "@arilla/core/ga4-measurement";
+import { isOptionalCookieOf } from "@arilla/core/cookie-consent";
+import { googlePageFields, sanitizePage, sanitizeReferrer } from "@arilla/core/ga4-measurement";
 import { GTM_SCRIPT_ORIGIN } from "@arilla/core/gtm";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
+import { expireCookies } from "./lib/expire-cookies.ts";
 
 /**
  * Karar 0337: iki bileşen de YALNIZCA `<ConsentGate category="marketing">` içinde
@@ -42,39 +44,11 @@ function addScript(id: string, src: string) {
   document.head.appendChild(script);
 }
 
-/** Geri çekmede reklam çerezleri hem host'a hem üst alan adına göre silinir. */
-function expireCookies(prefixes: readonly string[]) {
-  const host = window.location.hostname;
-  const apex = host.split(".").slice(-2).join(".");
-  for (const pair of document.cookie.split(";")) {
-    const name = pair.split("=")[0]?.trim() ?? "";
-    if (!prefixes.some((prefix) => name.startsWith(prefix))) continue;
-    for (const domain of ["", `; domain=${host}`, `; domain=.${apex}`]) {
-      // biome-ignore lint/suspicious/noDocumentCookie: Cookie Store API her tarayıcıda yok.
-      document.cookie = `${name}=; Max-Age=0; path=/${domain}`;
-    }
-  }
-}
-
-/** Adres, başlık ve yönlendiren arındırılmış gönderilir; tıklama kimliği korunur. */
-function googlePage() {
-  const origin = window.location.origin;
-  const page = sanitizePage(window.location.href, origin);
-  if (page === null) return null;
-  const location = new URL(page.location);
-  const current = new URLSearchParams(window.location.search);
-  for (const key of ["gclid", "gbraid", "wbraid"]) {
-    const value = current.get(key);
-    if (value) location.searchParams.set(key, value);
-  }
-  return {
-    page_location: location.href,
-    page_title: page.title,
-    page_referrer: sanitizeReferrer(document.referrer, origin),
-  };
-}
-
 type DataLayerWindow = { dataLayer?: unknown[] };
+
+function googlePage() {
+  return googlePageFields(window.location.href, document.referrer, window.location.origin);
+}
 
 function gtag(..._args: unknown[]) {
   const w = window as unknown as DataLayerWindow;
@@ -104,7 +78,7 @@ export function GoogleAdsClient({ adsId, label }: { adsId: string; label: string
     configureGoogleAds(adsId);
   }, [adsId, pathname]);
 
-  useEffect(() => () => expireCookies(["_gcl_"]), []);
+  useEffect(() => () => expireCookies((name) => name.startsWith("_gcl_")), []);
 
   useStoreExit(() => {
     const page = googlePage();
@@ -152,9 +126,46 @@ function initMetaPixel(pixelId: string): Fbq {
   return w.fbq;
 }
 
+/**
+ * Meta betiği yönlendireni `document.referrer`'dan kendisi okur. Site içi yönlendiren arama
+ * metni ya da sohbet kimliği taşıyorsa betik görmeden ÖNCE arındırılmış hâliyle değiştirilir.
+ */
+function maskUnsafeReferrer(origin: string) {
+  if (isSafeReferrer(document.referrer, origin)) return;
+  const clean = sanitizeReferrer(document.referrer, origin);
+  Object.defineProperty(document, "referrer", { configurable: true, get: () => clean });
+}
+
 function pixelAllowedHere(): boolean {
   const origin = window.location.origin;
-  return isSafeForPixel(window.location.href, origin) && isSafeReferrer(document.referrer, origin);
+  if (!isSafeForPixel(window.location.href, origin)) return false;
+  maskUnsafeReferrer(origin);
+  return true;
+}
+
+function cookieValue(name: string): string | null {
+  const pair = document.cookie.split("; ").find((part) => part.startsWith(`${name}=`));
+  return pair ? pair.slice(name.length + 1) : null;
+}
+
+/**
+ * Arama/sohbet adresinde betik çalıştırılmaz (adresi okur); çıkış görsel isteğiyle bildirilir.
+ * Atıf için birinci taraf `_fbp`/`_fbc` ve arındırılmış sayfa adresi eklenir.
+ */
+function sendImageLead(pixelId: string) {
+  const params = new URLSearchParams({ id: pixelId, ev: "Lead", noscript: "1" });
+  const page = sanitizePage(window.location.href, window.location.origin);
+  if (page) params.set("dl", page.location);
+  for (const [key, name] of [
+    ["fbp", "_fbp"],
+    ["fbc", "_fbc"],
+  ] as const) {
+    const value = cookieValue(name);
+    if (value) params.set(key, value);
+  }
+  const image = new Image();
+  image.referrerPolicy = "origin";
+  image.src = `https://www.facebook.com/tr?${params.toString()}`;
 }
 
 export function MetaPixelClient({ pixelId }: { pixelId: string }) {
@@ -171,7 +182,7 @@ export function MetaPixelClient({ pixelId }: { pixelId: string }) {
   useEffect(
     () => () => {
       (window as unknown as { fbq?: Fbq }).fbq?.("consent", "revoke");
-      expireCookies(["_fbp", "_fbc"]);
+      expireCookies((name) => isOptionalCookieOf("marketing", name) && name.startsWith("_fb"));
     },
     [],
   );
@@ -181,10 +192,7 @@ export function MetaPixelClient({ pixelId }: { pixelId: string }) {
       initMetaPixel(pixelId)("track", "Lead");
       return;
     }
-    // Arama/sohbet adresi: betik adresi okuyacağı için yalnızca parametresiz görsel isteği.
-    const image = new Image();
-    image.referrerPolicy = "origin";
-    image.src = `https://www.facebook.com/tr?id=${encodeURIComponent(pixelId)}&ev=Lead&noscript=1`;
+    sendImageLead(pixelId);
   });
 
   return null;

@@ -191,7 +191,6 @@ export function CookiePreferencesFields({
             name="analytics"
             title={CONSENT_COPY.analyticsTitle}
             body={CONSENT_COPY.analyticsBody}
-            note={CONSENT_COPY.categoryUnused}
             defaultChecked={isConsentAllowed(consent, "analytics")}
           />
           <CookieCategoryField
