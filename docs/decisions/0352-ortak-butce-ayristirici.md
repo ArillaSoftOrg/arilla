@@ -1,4 +1,4 @@
-# 0350: Tüm arama yollarında tek (ortak) bütçe ayrıştırıcı
+# 0352: Tüm arama yollarında tek (ortak) bütçe ayrıştırıcı
 
 ## Karar
 
