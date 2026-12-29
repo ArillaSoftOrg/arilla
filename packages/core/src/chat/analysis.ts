@@ -164,6 +164,8 @@ export interface AnalysisRunInput {
   budget?: UserBudget | null;
   /** Karar 0308 ek 2: bu konuşmada kullanıcıya daha önce verilen rehber metinleri (tekrar önleme). */
   earlierGuidance?: readonly string[];
+  /** Karar 0336: fotografli aramada genel rehber istenmez (`false`); cagri sayisi degismez. */
+  guidance?: boolean;
 }
 
 export type AnalysisRunResult =
@@ -318,6 +320,9 @@ export async function runSnapshotAnalysis(
     ));
   const { context, strategy } = plan;
   if (!plan.run || !context || !strategy) return { status: "skipped" };
+  const wantsGuidance = input.guidance !== false;
+  // Yalniz rehber uretecek kosu, rehber istenmiyorsa hic acilmaz.
+  if (!wantsGuidance && strategy.mode === "guide") return { status: "skipped" };
 
   const token = newViewClaimToken();
   const claim = await claimViewSnapshot(db, input.turnId, ANALYSIS_VIEW_KEY, token);
@@ -366,11 +371,14 @@ export async function runSnapshotAnalysis(
       {
         systemInstruction: guideOnly
           ? GUIDE_ONLY_INSTRUCTIONS
-          : `${COMPOSER_GUIDANCE_INSTRUCTIONS}\n${claims ? ADVISOR_CLAIMS_INSTRUCTIONS : ADVISOR_INSTRUCTIONS}`,
+          : [
+              ...(wantsGuidance ? [COMPOSER_GUIDANCE_INSTRUCTIONS] : []),
+              claims ? ADVISOR_CLAIMS_INSTRUCTIONS : ADVISOR_INSTRUCTIONS,
+            ].join("\n"),
         input: advisorRequestBody(input.query, context, strategy, input.earlierGuidance ?? []),
         schema: guideOnly
           ? withGuidance({ type: "object", properties: {}, required: [] })
-          : withGuidance(
+          : (wantsGuidance ? withGuidance : (schema: Record<string, unknown>) => schema)(
               claims
                 ? advisorClaimsSchema(strategy.maxPicks, context)
                 : advisorSchema(strategy.maxPicks, context),
@@ -483,7 +491,8 @@ export async function advisorOrderedSnapshot<
   if (!view || view.state !== "ready") return snapshot;
   const ordered = reorderByPicks(
     snapshot.items,
-    view.advisor.picks.map((pick) => pick.productId),
+    // Harici (canlı) ürün seçimlerinin katalog kimliği yoktur: anlık görüntü sırasına girmez.
+    view.advisor.picks.map((pick) => pick.productId).filter((id): id is number => id !== null),
   );
   return { ...snapshot, items: ordered };
 }

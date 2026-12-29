@@ -65,7 +65,6 @@ describe("liste filtreleri", () => {
       parseUserListFilters({
         provider: "google",
         role: "superuser",
-        earlyAccess: "yes",
         analytics: "maybe",
         createdFrom: "2026-01-01",
         createdTo: "2026-13-01",
@@ -75,7 +74,6 @@ describe("liste filtreleri", () => {
       }),
     ).toEqual({
       provider: "google",
-      earlyAccess: "yes",
       createdFrom: "2026-01-01",
       lastActiveTo: "2026-02-28",
     });

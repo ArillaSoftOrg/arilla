@@ -121,7 +121,7 @@ export async function buildHeadPool(
                                 set_config('jit', 'off', true)`);
     await tx.execute(sql`
       INSERT INTO search_head_pool_key (key_hash, term, condition, built_at)
-      VALUES (${slot.key}, ${term.slice(0, 120)}, ${headPoolCondition(slot.slot, slot.lookup)}, now())
+      VALUES (${slot.key}, ${term.slice(0, 120)}, ${headPoolCondition(slot.slot, slot.lookup).slice(0, 2000)}, now())
       ON CONFLICT (key_hash) DO UPDATE SET term = EXCLUDED.term, condition = EXCLUDED.condition
     `);
     await tx.execute(sql`DELETE FROM search_head_pool WHERE key_hash = ${slot.key}`);

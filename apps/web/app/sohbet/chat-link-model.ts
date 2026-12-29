@@ -37,8 +37,10 @@ export function linkScreenFor(view: ChatLinkView): ChatLinkScreen {
   }
 }
 
-export function hasLinkResults(results: Pick<LinkSearchResults, "same" | "similar">): boolean {
-  return results.same.length + results.similar.length > 0;
+export function hasLinkResults(
+  results: Pick<LinkSearchResults, "same" | "similar"> & { variants?: readonly unknown[] },
+): boolean {
+  return results.same.length + results.similar.length + (results.variants?.length ?? 0) > 0;
 }
 
 /** Uygulanamayan tercihlerin şeffaflık notu; yoksa `null`. */

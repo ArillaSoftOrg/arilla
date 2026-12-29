@@ -357,19 +357,14 @@ describe("onboarding: erken erişim yönlendirmesi, geç, Hesabım", () => {
   }
 
   it("ilk katılımda forma yönlendirir; 'Şimdilik geç' sonrası yönlendirmez ve kaydı bozmaz", async () => {
-    const earlyAccess = await import("../erken-erisim/page.tsx");
     const survey = await import("./[slug]/actions.ts");
     await joinEarlyAccess(ids.u2 as number);
     state.token = tokens.u2;
 
-    expect(await outcome(() => earlyAccess.default())).toBe(`redirect:/anket/${ONBOARDING_SLUG}`);
-
-    // Anketten atlama: erken erişim sayfasına döner.
+    // Anketten atlama: ana sayfaya döner.
     expect(await outcome(() => survey.skipSurveyAction(ONBOARDING_SLUG, "link"))).toBe(
-      "redirect:/erken-erisim",
+      "redirect:/",
     );
-    // Tekrar otomatik yönlendirme yok; sayfa kullanıcıyı bloke etmez.
-    expect(await outcome(() => earlyAccess.default())).toBe("ok");
     const rows = await owner(async (c) => ({
       early: Number(
         (await c.query("SELECT count(*) n FROM early_access WHERE user_id = $1", [ids.u2])).rows[0]
@@ -426,22 +421,6 @@ describe("onboarding: erken erişim yönlendirmesi, geç, Hesabım", () => {
         ).rows[0].source,
     );
     expect(source).toBe("account");
-  });
-
-  it("tamamlanmış onboarding erken erişim sayfasında tekrar otomatik gösterilmez", async () => {
-    const earlyAccess = await import("../erken-erisim/page.tsx");
-    const user = ids.u3 as number;
-    await joinEarlyAccess(user);
-    state.token = tokens.u3;
-    expect(await outcome(() => earlyAccess.default())).toBe(`redirect:/anket/${ONBOARDING_SLUG}`);
-    const survey = await import("./[slug]/actions.ts");
-    const { fields } = await formFields(ONBOARDING_SLUG);
-    expect(
-      await survey.submitSurveyAction(ONBOARDING_SLUG, true, "onboarding", toFormData(fields)),
-    ).toEqual({
-      status: "ok",
-    });
-    expect(await outcome(() => earlyAccess.default())).toBe("ok");
   });
 
   it("onboarding'i yanıtlamamış, üye olmayan kullanıcı Hesabım'da görmez", async () => {

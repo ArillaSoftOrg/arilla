@@ -1,0 +1,58 @@
+{
+  "_comment": "SENTETIK fixture: mağaza, adres, fiyat ve belirteçler uydurmadır; gerçek SerpApi/Google verisi içermez.",
+  "search_metadata": { "status": "Success", "total_time_taken": 0.95 },
+  "product_results": {
+    "title": "Ornek Marka X100 Kablosuz Kulaklık Siyah",
+    "brand": "Ornek Marka",
+    "price_range": "₺1.800-₺2.100",
+    "stores": [
+      {
+        "name": "Ornek Magaza",
+        "link": "https://www.ornekmagaza.example/urun/ornek-marka-x100-siyah-1001?utm_source=google&utm_medium=cpc&srsltid=SYNTHCLICK&variant=77",
+        "title": "Ornek Marka X100 Kablosuz Kulaklık Siyah",
+        "rating": 4.5,
+        "reviews": 33,
+        "details_and_offers": ["Online stokta", "14 gün içinde iade"],
+        "price": "₺1.949,00",
+        "extracted_price": 1949,
+        "shipping": "Ücretsiz",
+        "total": "₺1.949,00",
+        "extracted_total": 1949
+      },
+      {
+        "name": "Diger Magaza",
+        "link": "https://www.digermagaza.example/ornek-marka-x100-siyah",
+        "title": "Ornek Marka X100 Kulaklık",
+        "details_and_offers": ["Online stokta"],
+        "price": "₺1.899,00",
+        "extracted_price": 1899,
+        "shipping": "₺49,90",
+        "total": "₺1.948,90",
+        "extracted_total": 1948.9
+      },
+      {
+        "name": "Pazar Yeri - Pazar Yeri – pazaryeri",
+        "link": "https://www.pazaryeri.example/dp/B0SYNTH01?tag=ref",
+        "title": "Ornek Marka X100 Bluetooth Kulaklık Siyah",
+        "price": "₺1.779,00",
+        "extracted_price": 1779
+      }
+    ],
+    "stores_next_page_token": "SYNTHNEXTPAGE",
+    "variants": [
+      {
+        "title": "Renk",
+        "items": [
+          {
+            "name": "Siyah",
+            "serpapi_link": "https://serpapi.com/search.json?engine=google_immersive_product&page_token=SYNTHVAR_SIYAH"
+          },
+          {
+            "name": "Beyaz",
+            "serpapi_link": "https://serpapi.com/search.json?engine=google_immersive_product&page_token=SYNTHVAR_BEYAZ"
+          }
+        ]
+      }
+    ]
+  }
+}

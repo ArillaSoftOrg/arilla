@@ -1,0 +1,91 @@
+{
+  "_comment": "SENTETIK fixture: bağlantı ve fiyat sınır durumları. Uydurmadır; gerçek veri içermez.",
+  "search_metadata": { "status": "Success", "total_time_taken": 0.7 },
+  "product_results": {
+    "title": "Ornek Marka X100 Kablosuz Kulaklık Siyah",
+    "stores": [
+      {
+        "name": "Google Linkli Magaza",
+        "link": "https://www.google.com.tr/shopping/product/1?q=sentetik",
+        "title": "Ornek Marka X100 Kulaklık",
+        "price": "₺100,00",
+        "extracted_price": 100
+      },
+      {
+        "name": "Kategori Magaza",
+        "link": "https://www.kategorimagaza.example/kategori/kulaklik",
+        "title": "Ornek Marka X100 Kulaklık",
+        "price": "₺101,00",
+        "extracted_price": 101
+      },
+      {
+        "name": "Arama Magaza",
+        "link": "https://www.aramamagaza.example/arama?q=ornek+marka",
+        "title": "Ornek Marka X100 Kulaklık",
+        "price": "₺102,00",
+        "extracted_price": 102
+      },
+      {
+        "name": "Kok Magaza",
+        "link": "https://www.kokmagaza.example/",
+        "title": "Ornek Marka X100 Kulaklık",
+        "price": "₺103,00",
+        "extracted_price": 103
+      },
+      {
+        "name": "Http Magaza",
+        "link": "http://www.httpmagaza.example/urun/x100",
+        "title": "Ornek Marka X100 Kulaklık",
+        "price": "₺104,00",
+        "extracted_price": 104
+      },
+      {
+        "name": "Kimlikli Magaza",
+        "link": "https://kullanici:sifre@www.kimlikli.example/urun/x100",
+        "title": "Ornek Marka X100 Kulaklık",
+        "price": "₺105,00",
+        "extracted_price": 105
+      },
+      {
+        "name": "Linksiz Magaza",
+        "title": "Ornek Marka X100 Kulaklık",
+        "price": "₺106,00",
+        "extracted_price": 106
+      },
+      {
+        "name": "Cift Varyant Magaza",
+        "link": "https://www.ciftvaryant.example/urun/x100-siyah",
+        "title": "Ornek Marka X100 Kulaklık Siyah",
+        "price": "₺107,00",
+        "extracted_price": 107
+      },
+      {
+        "name": "Cift Varyant Magaza",
+        "link": "https://www.ciftvaryant.example/urun/x100-beyaz",
+        "title": "Ornek Marka X100 Kulaklık Beyaz",
+        "price": "₺108,00",
+        "extracted_price": 108
+      },
+      {
+        "name": "Cift Varyant Magaza",
+        "link": "https://www.ciftvaryant.example/urun/x100-beyaz",
+        "title": "Ornek Marka X100 Kulaklık Beyaz",
+        "price": "₺108,00",
+        "extracted_price": 108
+      },
+      {
+        "name": "Dolar Magaza",
+        "link": "https://www.dolarmagaza.example/urun/x100",
+        "title": "Ornek Marka X100 Kulaklık",
+        "price": "$12",
+        "extracted_price": 12
+      },
+      {
+        "link": "https://www.adsizmagaza.example/urun/x100",
+        "title": "Adsiz",
+        "price": "₺1,00",
+        "extracted_price": 1
+      }
+    ]
+  }
+}

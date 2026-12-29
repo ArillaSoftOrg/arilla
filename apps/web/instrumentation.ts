@@ -20,3 +20,21 @@ export function onRequestError(
     ...(digest ? { digest } : {}),
   });
 }
+
+/**
+ * Sunucu acilisi (Node calisma zamani): Gemini maliyet kurunu veritabanindaki TARIHLI TCMB kurundan besler
+ * (`llm/cost-fx.ts`; `LLM_COST_TRY_PER_USD` tanimliysa o kazanir). Kur yardimcidir: hata acilisi ENGELLEMEZ ve kur
+ * bulunamazsa maliyet "fiyatlanmamis" kalir (kur uydurulmaz).
+ */
+export async function register(): Promise<void> {
+  if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  try {
+    const [{ startLlmCostFxRefresh }, { getDatabase }] = await Promise.all([
+      import("@arilla/core/llm-cost-fx"),
+      import("@arilla/db"),
+    ]);
+    startLlmCostFxRefresh(getDatabase());
+  } catch {
+    // Ortam (veritabani) hazir degilse sessizce atlanir; maliyet yazimi kendi yolunda "fiyatlanmamis" der.
+  }
+}

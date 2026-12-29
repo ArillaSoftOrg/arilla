@@ -124,7 +124,7 @@ merchant tablomuz zaten tekil.
 Karar 0158: trend detayları ayrı harita yerine `/sitemap-sayfalar.xml` içindedir (en fazla
 birkaç düzine adres). Haritaya `/trendler`de görünen her trend girer (yayında + en az 4
 gösterilebilir ürün, ürün açıkken). Yayın penceresi (`active_from/until`) bakılmaz: karar
-0077'ye göre editoryal tahmindir; mevsimlik sayfa yıl boyu indekslenebilir. Liste istek anında
+0077'ye göre editoryal tahmindir; mevsimlik sayfa yıl boyu indekslenebilir. İstisna (karar 0319, yalnız `TRENDS_SCHEDULE_POLICY=on`): yaklaşan koleksiyon ve biten kampanya haritada yoktur ve `noindex` alır; biten sezonluk kalır. Liste istek anında
 okunur (önbellek yok), yayından kalkan trend bir sonraki istekte çıkar. Sayfada `BreadcrumbList` + `ItemList` (yalnız ızgaradaki ürünler, sırasıyla;
 fiyat/marka yok).
 

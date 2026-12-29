@@ -15,6 +15,7 @@
  * durumdan yeniden türetilir.
  */
 import { collectionFreshnessFindings } from "../catalog-collection/schedule.ts";
+import { collectionSourceDef } from "../catalog-collection/sources.ts";
 import { MATCH_QUEUE_ALERT_THRESHOLD } from "./dashboard.ts";
 import { feedQuarantineFindings } from "./feed-quarantine.ts";
 import { type JobRunSummary, jobLabel, KNOWN_JOBS } from "./job-runs.ts";
@@ -407,7 +408,25 @@ export function merchantFindings(
     );
   }
 
-  const stale = by("stale");
+  // Karar 0338: tarayicidan toplanan magazalarin fiyat guncelligi su an uyari degildir.
+  const allStale = by("stale");
+  const stale = allStale.filter((i) => !collectionSourceDef(i.merchantSlug));
+  const staleBrowser = allStale.filter((i) => collectionSourceDef(i.merchantSlug));
+  if (staleBrowser.length > 0) {
+    out.push(
+      finding({
+        key: "merchants.stale_browser",
+        severity: "info",
+        title: `${count(staleBrowser.length)} tarayıcıyla toplanan mağazanın verisi eski`,
+        meaning: "Toplama yönetici tarayıcısında yapılır; güncellik şu an izlenen bir uyarı değil.",
+        evidence: names(staleBrowser),
+        action: "Güncel fiyat gerekirse toplama sayfasından koşu başlatın.",
+        href: "/yonetim/katalog/toplama",
+        capability: "merchant.read",
+        evidenceAt: now,
+      }),
+    );
+  }
   if (stale.length > 0) {
     out.push(
       finding({
@@ -724,6 +743,22 @@ export function matchingBacklogFinding(pending: number, now: Date): AdminFinding
   });
 }
 
+export function inboxFinding(pending: number, now: Date): AdminFinding {
+  return finding({
+    key: "inbox.new",
+    severity: pending > 0 ? "warning" : "healthy",
+    title:
+      pending > 0
+        ? `Gelen kutusunda ${count(pending)} yeni mesaj`
+        : "Gelen kutusunda yeni mesaj yok",
+    meaning: "İletişim ve geri bildirim gönderileri; durumu henüz “yeni” olanlar.",
+    action: pending > 0 ? "Mesajı yanıtlayın ya da durumunu güncelleyin." : "Bir şey gerekmiyor.",
+    href: "/yonetim/mesajlar?durum=new",
+    capability: "messages.read",
+    evidenceAt: now,
+  });
+}
+
 export function linkQueueFinding(check: Check<number>, now: Date): AdminFinding {
   const href = "/yonetim/arama/link";
   if (!check.ok) {
@@ -854,9 +889,13 @@ export function dashboardAttention(input: {
   pipeline: readonly PipelineStageView[];
   pendingMatches: number;
   ops?: OperationsOverview | null;
+  /** Yeni gelen kutusu mesajı; izleyici göremiyorsa null. */
+  inboxNew?: number | null;
 }): AdminFinding[] {
-  if (input.ops) return needsAttention(operationsFindings(input.ops));
+  const inbox = input.inboxNew == null ? [] : [inboxFinding(input.inboxNew, input.now)];
+  if (input.ops) return needsAttention([...operationsFindings(input.ops), ...inbox]);
   return needsAttention([
+    ...inbox,
     ...merchantFindings(input.merchants, input.now),
     ...pipelineFindings(input.pipeline, input.now),
     matchingBacklogFinding(input.pendingMatches, input.now),

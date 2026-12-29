@@ -55,6 +55,8 @@ export interface NextStepInput {
   profile: FacetProfileView | null;
   ledger: Ledger;
   director?: DirectorAsk | null;
+  /** Karar 0336: fotografli istek; aranabiliyorsa soru aramayi engellemez. */
+  imageTurn?: boolean;
 }
 
 export type NextStep =
@@ -75,7 +77,14 @@ export type NextStep =
       best?: { facet: string; value: number; friction: number };
     };
 
-type StepReason = "passthrough" | "delegated" | "known_facet" | "no_candidate" | "not_applicable";
+type StepReason =
+  | "image_search"
+  | "passthrough"
+  | "skipped"
+  | "delegated"
+  | "known_facet"
+  | "no_candidate"
+  | "not_applicable";
 
 const RELATION_VALUES: readonly string[] = [CARRY_FILTERS_VALUE, FRESH_SEARCH_VALUE];
 
@@ -190,6 +199,13 @@ export function decideNextStep(input: NextStepInput): NextStep {
   const { turn, request, profile, director } = input;
   const keep = (reason: StepReason): NextStep => ({ ask: false, reason, turn });
   if (turn.action === "answer") return keep("not_applicable");
+  // Karar 0335: "Atla" turunda hicbir soru sorulmaz; model ne derse desin arama surer.
+  if (request.input.kind === "skip") {
+    const fallback = turn.action === "clarify" ? suppressedQuestionTurn(request) : turn;
+    return { ask: false, reason: "skipped", turn: fallback };
+  }
+  // Karar 0336: fotografta urun secilebildiyse (model `search` dedi) once urunler gosterilir.
+  if (input.imageTurn && turn.action === "search") return keep("image_search");
   // Iliski sorusu (karar 0199) ve gorsel netlestirmesi bu motorun disindadir: oldugu gibi gecer.
   if (
     turn.action === "clarify" &&
@@ -365,7 +381,8 @@ export function decideNextStep(input: NextStepInput): NextStep {
 /**
  * Karar 0308: rehber acikken soru ARAMAYI ENGELLEMEZ. Motor soru sormaya karar verdiyse ama arama yapilabilir
  * ve modelin sorusu kritik degilse (`importance` < 0,9), tur arama olarak surer; soru yaninda bekleyen
- * (zorunlu olmayan) kart olarak kalir. Gorsel, secenek/atla cevabi, yonlendirici sorusu, seceneksiz soru ve
+ * (zorunlu olmayan) kart olarak kalir. Gorselli turda bu yalniz modelin KENDI turu aramaysa gecerlidir
+ * (karar 0335). Modelin gorsel icin sorusu, secenek/atla cevabi, yonlendirici sorusu, seceneksiz soru ve
  * modelin "kritik" dedigi soru ESKI gibi engelleyicidir.
  */
 export interface SoftAsk {
@@ -381,7 +398,8 @@ export function softAsk(
   if (!step.ask || step.source === "director" || step.turn.action !== "clarify") return null;
   const question = step.turn.question;
   if ((question.importance ?? 0) >= 0.9 || question.options.length === 0) return null;
-  if (request.image != null || request.input.kind !== "text") return null;
+  if (request.input.kind !== "text") return null;
+  if (request.image != null && turn.action !== "search") return null;
   const base = turn.action === "search" ? turn : suppressedQuestionTurn(request);
   if (base.action !== "search") return null;
   const query = base.intent.query ?? request.currentIntent?.query ?? "";

@@ -21,14 +21,16 @@ import {
   StatusBadge,
   Tabs,
 } from "../admin-ui.tsx";
+import { formatCount, hrefWith, trendCurationLabel, trendStatusLabel } from "../format.ts";
 import {
-  formatCount,
-  formatDateOrDash,
-  hrefWith,
-  trendCurationLabel,
-  trendStatusLabel,
-  trendWindowLabel,
-} from "../format.ts";
+  formatWindow,
+  hasLegacyBoundary,
+  matchesScheduleFilter,
+  PHASE_TONE,
+  phaseLabel,
+  SCHEDULE_FILTERS,
+  WARNING_TEXT,
+} from "./schedule-ui.ts";
 import { TrendActionsClient } from "./trend-actions-client.tsx";
 
 const PATH = "/yonetim/trendler";
@@ -58,7 +60,13 @@ const SOURCE_FILTERS = [
 export default async function TrendsAdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ durum?: string; sinif?: string; kaynak?: string; kapak?: string }>;
+  searchParams: Promise<{
+    durum?: string;
+    sinif?: string;
+    kaynak?: string;
+    kapak?: string;
+    takvim?: string;
+  }>;
 }) {
   const { actor } = await requireCapability("trends.manage");
   const params = await searchParams;
@@ -72,21 +80,34 @@ export default async function TrendsAdminPage({
   const cls = CLASS_FILTERS.find(([value]) => value === params.sinif)?.[0];
   const source = SOURCE_FILTERS.find(([value]) => value === params.kaynak)?.[0];
   const coverFilter = COVER_FILTERS.find(([value]) => value === params.kapak);
-  const matches = (row: AdminTrendRow, ignore?: "sinif" | "kaynak" | "kapak") => {
+  const scheduleFilter = SCHEDULE_FILTERS.find(([value]) => value === params.takvim)?.[0];
+  const matches = (row: AdminTrendRow, ignore?: "sinif" | "kaynak" | "kapak" | "takvim") => {
     const c = summaries.get(row.id);
     if (!c) return false;
     if (cls && ignore !== "sinif" && c.state !== cls) return false;
     if (source && ignore !== "kaynak" && c.owned !== (source === "editor")) return false;
     if (coverFilter && ignore !== "kapak" && row.coverState !== coverFilter[2]) return false;
+    if (scheduleFilter && ignore !== "takvim" && !matchesScheduleFilter(scheduleFilter, row)) {
+      return false;
+    }
     return true;
   };
   const allRows = list.rows;
   list.rows = allRows.filter((row) => matches(row));
   const cover = coverFilter?.[0];
-  const filtered = Boolean(status || cls || source || cover);
-  const keep = { durum: status, sinif: cls, kaynak: source, kapak: cover };
+  const filtered = Boolean(status || cls || source || cover || scheduleFilter);
+  const keep = {
+    durum: status,
+    sinif: cls,
+    kaynak: source,
+    kapak: cover,
+    takvim: scheduleFilter,
+  };
   const total = list.counts.reduce((sum, row) => sum + row.count, 0);
-  const visible = list.rows.filter((row) => row.visible).length;
+  const visible = list.rows.filter((row) => row.listedNow).length;
+  const hiddenAfterPolicy = list.rows.filter(
+    (row) => row.listedNow && !row.listedAfterPolicy,
+  ).length;
 
   return (
     <div className={styles.page}>
@@ -193,9 +214,39 @@ export default async function TrendsAdminPage({
       </Panel>
 
       <Panel
+        id="takvim-filtre"
+        title="Yayın takvimi"
+        description={
+          list.policyEnabled
+            ? "Takvim politikası AÇIK: yaklaşan ve biten koleksiyonlar public listelerde görünmez."
+            : `Takvim politikası KAPALI: faz bilgisi yalnız bilgilendirir, public görünürlük değişmez. Politika açılırsa şu an listelenen ${formatCount(hiddenAfterPolicy)} koleksiyon listeden çıkar.`
+        }
+      >
+        <Tabs
+          label="Takvim"
+          items={[
+            {
+              href: hrefWith(PATH, { ...keep, takvim: undefined }),
+              label: "Tümü",
+              active: !scheduleFilter,
+              count: allRows.filter((row) => matches(row, "takvim")).length,
+            },
+            ...SCHEDULE_FILTERS.map(([value, label]) => ({
+              href: hrefWith(PATH, { ...keep, takvim: value }),
+              label,
+              active: scheduleFilter === value,
+              count: allRows.filter(
+                (row) => matches(row, "takvim") && matchesScheduleFilter(value, row),
+              ).length,
+            })),
+          ]}
+        />
+      </Panel>
+
+      <Panel
         id="liste"
         title={status ? `${trendStatusLabel(status)} trendler` : "Tüm trendler"}
-        description={`Listede ${formatCount(list.rows.length)} trend; şu an görünür: ${formatCount(visible)}. Sıra: public sıralama (sort_order).`}
+        description={`Listede ${formatCount(list.rows.length)} trend; public listede görünen: ${formatCount(visible)}. Sıra: public sıralama (sort_order).`}
         actions={<DataBasis kind="count" />}
         flush={list.rows.length > 0}
       >
@@ -265,7 +316,7 @@ export default async function TrendsAdminPage({
             },
             {
               key: "status",
-              header: "Durum",
+              header: "Yayın durumu",
               cell: (row) => (
                 <StatusBadge tone={row.status === "published" ? "success" : "neutral"}>
                   {trendStatusLabel(row.status)}
@@ -274,15 +325,28 @@ export default async function TrendsAdminPage({
             },
             {
               key: "visible",
-              header: "Görünür",
-              cell: (row) =>
-                row.visible ? (
-                  <StatusBadge tone="success">Görünür</StatusBadge>
-                ) : row.status === "published" ? (
-                  <StatusBadge tone="warning">{`Eşik altı (${row.showableProducts}/${list.minProducts})`}</StatusBadge>
-                ) : (
-                  <span className={styles.meta}>—</span>
-                ),
+              header: "Public görünürlük",
+              cell: (row) => (
+                <span className={styles.list}>
+                  {row.listedNow ? (
+                    <StatusBadge tone="success">Listede</StatusBadge>
+                  ) : row.visible ? (
+                    <StatusBadge tone="warning">Listede değil (takvim)</StatusBadge>
+                  ) : row.status === "published" ? (
+                    <StatusBadge tone="warning">{`Eşik altı (${row.showableProducts}/${list.minProducts})`}</StatusBadge>
+                  ) : (
+                    <span className={styles.meta}>—</span>
+                  )}
+                  {row.visible && !row.listedNow ? (
+                    <span className={styles.meta}>
+                      Adres açık{row.indexableNow ? ", aranabilir" : ", noindex"}
+                    </span>
+                  ) : null}
+                  {!list.policyEnabled && row.listedNow && !row.listedAfterPolicy ? (
+                    <span className={styles.meta}>Politika açılınca listeden çıkar</span>
+                  ) : null}
+                </span>
+              ),
             },
             {
               key: "products",
@@ -298,15 +362,23 @@ export default async function TrendsAdminPage({
             },
             {
               key: "window",
-              header: "Yayın penceresi",
+              header: "Takvim",
               cell: (row) => (
                 <span className={styles.list}>
-                  <span>{trendWindowLabel(row.windowState)}</span>
-                  {row.windowState !== "none" ? (
+                  <StatusBadge tone={PHASE_TONE[row.phase]}>
+                    {phaseLabel(row.phase, row.trendType)}
+                  </StatusBadge>
+                  {row.phase !== "permanent" && (row.activeFrom || row.activeUntil) ? (
                     <span className={styles.meta}>
-                      {`${formatDateOrDash(row.activeFrom)} – ${formatDateOrDash(row.activeUntil)}`}
+                      {formatWindow(row.activeFrom, row.activeUntil)}
+                      {hasLegacyBoundary(row.activeFrom, row.activeUntil)
+                        ? " (eski saatli kayıt)"
+                        : ""}
                     </span>
                   ) : null}
+                  {row.warnings.map((code) => (
+                    <span key={code} className={styles.meta}>{`Uyarı: ${WARNING_TEXT[code]}`}</span>
+                  ))}
                 </span>
               ),
             },

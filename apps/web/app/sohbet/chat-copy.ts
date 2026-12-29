@@ -356,10 +356,14 @@ export const CHAT_LINK_COPY = {
   sourceOpen: "Mağazada aç",
   sameTitle: "Aynı ürün",
   sameEvidence: {
+    url: "Gönderdiğin mağaza ilanı katalogda var",
     gtin: "Barkod eşleşmesiyle bulundu",
     mpn: "Marka ve üretici kodu eşleşmesiyle bulundu",
   },
   similarTitle: "Benzer ürünler",
+  variantTitle: "Farklı seçenekler",
+  fromUrlNote: (site: string) =>
+    `${site} sayfasını okuyamadım. Aşağıdakiler bağlantı adresindeki ürün adına göre Arilla kataloğundan; fiyat ve özellikleri mağaza sayfasıyla karşılaştır.`,
   textOnlyNote: "Ürün görseli kullanılamadı, ürün adına ve markasına göre aradım.",
   preferencesLabel: "Tercihlerin",
   unappliedLead: "Şu tercihi uygulayamadım, katalog verisi yetersiz:",

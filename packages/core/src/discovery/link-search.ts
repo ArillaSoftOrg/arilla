@@ -34,6 +34,7 @@ import {
   rankLinkCandidates,
 } from "./link-ranking.ts";
 import { findReusableLinkRequest, IN_FLIGHT_TTL_MS } from "./link-resolution.ts";
+import type { ListingKey } from "./link-url-hints.ts";
 
 /** Sayfadan okunan kaynak ürün. Yalnızca bulunan alanlar dolu; hiçbiri tahmin değil. */
 export interface LinkSource {
@@ -305,6 +306,37 @@ async function identityCandidates(
   };
 }
 
+/** Yapıştırılan mağaza ilanı katalogdaysa onun ürünü (karar 0334). */
+async function listingCandidates(
+  db: Database,
+  listing: ListingKey | null,
+): Promise<{ candidates: LinkCandidate[]; rows: ProductRow[] }> {
+  if (!listing) return { candidates: [], rows: [] };
+  const result = await db.execute<ProductRow>(sql`
+    WITH c AS (
+      SELECT p.id, p.slug, p.title, p.primary_image_url, b.name AS brand_name, p.offer_count
+      FROM merchant sm
+      JOIN offer so ON so.merchant_id = sm.id AND so.external_id = ${listing.listingId}
+      JOIN product p ON p.id = so.product_id
+      LEFT JOIN brand b ON b.id = p.brand_id
+      WHERE sm.domain = ${listing.domain}
+        AND p.offer_count > 0 AND p.publication_state = 'published'
+      LIMIT 1
+    )
+    SELECT c.id, c.slug, c.title, c.primary_image_url, c.brand_name, bo.current_price, c.offer_count
+    FROM c
+    ${candidateBestOffer}
+  `);
+  return {
+    rows: result.rows,
+    candidates: result.rows.map((row) => ({
+      productId: Number(row.id),
+      brandMatch: true,
+      identity: "url",
+    })),
+  };
+}
+
 async function sourceVector(
   db: Database,
   embeddingId: number | null,
@@ -336,6 +368,7 @@ export async function findLinkSearchResults(
   db: Database,
   state: Extract<LinkSearchState, { kind: "resolved" }>,
   preferences?: LinkPreferences,
+  listing: ListingKey | null = null,
 ): Promise<LinkSearchResults> {
   const { source } = state;
   const withPreferences = hasLinkPreferences(preferences);
@@ -347,13 +380,15 @@ export async function findLinkSearchResults(
     sourceProductId(db, state.offerId),
   ]);
 
-  const [visualItems, text, identity] = await Promise.all([
+  const [visualItems, text, identity, listed] = await Promise.all([
     vector
       ? searchByImageVector(db, vector.vector, vector.modelVersion, { limit: pool })
       : Promise.resolve([]),
     source.title ? textCandidates(db, query, source.brand, pool) : Promise.resolve(null),
     identityCandidates(db, source),
+    listingCandidates(db, listing),
   ]);
+  const listedIds = new Set(listed.candidates.map((candidate) => candidate.productId));
 
   const visualKept = visualItems.filter((item) => item.similarityScore >= VISUAL_MIN_SIMILARITY);
   const visual: LinkCandidate[] = visualKept.map((item) => ({
@@ -365,12 +400,16 @@ export async function findLinkSearchResults(
   // yoksa ağırlıklar metin + markaya döner.
   const imageUsed = visual.length > 0;
 
-  const ranked = rankLinkCandidates([visual, text?.candidates ?? [], identity.candidates], {
-    hasImage: imageUsed,
-    // Tercih süzgeci sıralamadan SONRA çalışır: önce kesmek uygun adayı atardı.
-    limit: withPreferences ? Number.MAX_SAFE_INTEGER : RESULT_LIMIT,
-    excludeProductIds: excludedProductId !== null ? [excludedProductId] : [],
-  });
+  const ranked = rankLinkCandidates(
+    [visual, text?.candidates ?? [], identity.candidates, listed.candidates],
+    {
+      hasImage: imageUsed,
+      // Tercih süzgeci sıralamadan SONRA çalışır: önce kesmek uygun adayı atardı.
+      limit: withPreferences ? Number.MAX_SAFE_INTEGER : RESULT_LIMIT,
+      excludeProductIds:
+        excludedProductId !== null && !listedIds.has(excludedProductId) ? [excludedProductId] : [],
+    },
+  );
 
   // Kart verisi: görsel sonuçlar tipli nesne, metin/kimlik ham satır.
   const details = new Map<number, Omit<LinkResultItem, "score">>();
@@ -385,7 +424,7 @@ export async function findLinkSearchResults(
       brandName: null,
     });
   }
-  for (const row of [...(text?.rows ?? []), ...identity.rows]) {
+  for (const row of [...(text?.rows ?? []), ...identity.rows, ...listed.rows]) {
     const productId = Number(row.id);
     details.set(productId, {
       productId,
@@ -440,7 +479,7 @@ export async function findLinkSearchResults(
     signals: {
       image: imageUsed,
       text: (text?.candidates.length ?? 0) > 0,
-      identity: identity.candidates.length > 0,
+      identity: identity.candidates.length + listed.candidates.length > 0,
     },
     preferences: outcome,
   };

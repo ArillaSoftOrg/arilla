@@ -73,3 +73,6 @@ tekrar önleme yalnız Composer rehberindeydi. Düzeltme: sohbette ZATEN verilen
 `earlier_guidance` olarak girer ("tekrar etme, yeni noktaya özgü ol, katkı yoksa boş") ve sunucuda
 `dropRepeatedGuidance` Director rehberine de uygulanır. Sınır: örtüşme ölçüsü sözcük kümesi benzerliğidir; anlamca
 aynı ama sözcükçe farklı yinelemeyi yakalamayabilir.
+
+## Ek: eski yönlendirici yolu kaldırıldı
+Geri alma yolu olarak tutulan eski yönlendirici yolu 0320 ile kaldırıldı; "Director kapat" artık araştırmasız temel sohbettir.

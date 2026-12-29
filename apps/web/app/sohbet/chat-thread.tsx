@@ -1,6 +1,7 @@
 import {
   type ChatMessageView,
   COMPARISON_HISTORY,
+  isImageTurn,
   type ResearchRunView,
   type SearchResultItem,
 } from "@arilla/core";
@@ -14,6 +15,8 @@ import { GuidanceText } from "./chat-guidance.tsx";
 import type { ChatActionTarget } from "./chat-intent-controls.tsx";
 import { ChatLinkResults } from "./chat-link-results.tsx";
 import { ChatAssistantBody } from "./chat-live.tsx";
+import { ChatLiveFollow } from "./chat-live-follow.tsx";
+import { ChatLiveResults } from "./chat-live-results.tsx";
 import { ChatMarkdown } from "./chat-markdown.tsx";
 import { ChatInlineQuestion } from "./chat-question-slot.tsx";
 import { ChatResearch } from "./chat-research.tsx";
@@ -244,6 +247,8 @@ export function ChatThread({
                   >
                     <ChatResults
                       intent={intent}
+                      imageTurn={isImageTurn(messages.filter((m) => m.seq < message.seq))}
+                      suggestions={message.kind === "search" ? message.suggestions : undefined}
                       headingId={resultsId}
                       retryHref={`/sohbet/${conversationId}`}
                       conversationId={conversationId}
@@ -270,6 +275,16 @@ export function ChatThread({
                     />
                   </Suspense>
                 </SoftGate>
+              ) : null}
+              {message.kind === "notice" && message.live ? (
+                <Suspense fallback={null}>
+                  <ChatLiveFollow live={message.live} conversationId={conversationId} />
+                  <ChatLiveResults
+                    live={message.live}
+                    conversationId={conversationId}
+                    headingId={`${resultsId}-live`}
+                  />
+                </Suspense>
               ) : null}
               {message.kind === "notice" && message.link ? (
                 <ChatLinkResults

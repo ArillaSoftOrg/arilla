@@ -1133,14 +1133,14 @@ export function headPoolSelect(
   // Bluetooth ..." vs "... kulaklik icin kilif"). Eslesme marka/kategoriden geldiyse en sona.
   const position = combined
     ? sql`COALESCE(NULLIF(regexp_instr(${title}, ${combined}::text), 0), 100000)`
-    : sql`100000`;
+    : sql`100000::int`;
   const demoted = demotedPattern
     ? sql`(CASE WHEN ${accessoryHeadExpr()} ~ ${demotedPattern} THEN 1 ELSE 0 END)`
-    : sql`0`;
+    : sql`0::int`;
   const softPattern = demotedPattern ? headPoolSoftAccessoryPattern(slot) : null;
   const soft = softPattern
     ? sql`(CASE WHEN ${title} ~ ${softPattern}::text THEN 1 ELSE 0 END)`
-    : sql`0`;
+    : sql`0::int`;
   // Yurt disi bolumde teklif/stok sayaclari 0'dir; sira bu yuzden baslik sinyalinden gelir.
   return sql`SELECT p.id FROM (
       SELECT p.id, p.title, p.in_stock_count, p.offer_count, p.foreign_offer_count

@@ -1,9 +1,11 @@
 import type { Database } from "@arilla/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createSessionForUser } from "../auth/session.ts";
+import { getLatestConsents } from "../consent/account-consent.ts";
+import { ACCOUNT_EMAIL_TEXT_VERSION } from "../consent/marketing-email-copy.ts";
 import { getTestDb, withOwnerClient } from "../test-db.ts";
 import { getConsents, setConsent } from "./consent.ts";
-import { completeOnboarding, needsOnboarding } from "./onboarding.ts";
+import { completeOnboarding, needsOnboarding, recordSignupEmailChoice } from "./onboarding.ts";
 
 describe("onboarding ve yeni hesap rıza varsayılanları - entegrasyon (gerçek Postgres)", () => {
   let db: Database;
@@ -84,10 +86,34 @@ describe("onboarding ve yeni hesap rıza varsayılanları - entegrasyon (gerçek
     expect(await needsOnboarding(db, userId)).toBe(false);
   });
 
+  it("kayıttaki e-posta seçimi atlanan karşılama adımıyla ezilmez (karar 0330)", async () => {
+    const userId = await createUser("signup-email");
+    await recordSignupEmailChoice(db, { userId, granted: true });
+    expect(await completeOnboarding(db, { userId, newsletter: false, ip: null })).toBe(true);
+    expect((await getConsents(db, userId)).marketing_email).toBe(true);
+    expect(await needsOnboarding(db, userId)).toBe(false);
+  });
+
   it("tamamlanmış karşılama tekrar yazmaz: sonradan gelen karar ezilmez", async () => {
     const userId = await createUser("replay");
     await completeOnboarding(db, { userId, newsletter: false, ip: null });
     expect(await completeOnboarding(db, { userId, newsletter: true, ip: null })).toBe(false);
     expect((await getConsents(db, userId)).marketing_email).toBe(false);
+  });
+
+  it("hesap anahtarı izni açar ve kapatır, metin sürümünü yazar (karar 0333)", async () => {
+    const userId = await createUser("account-toggle");
+    for (const granted of [true, false]) {
+      await setConsent(db, {
+        userId,
+        kind: "marketing_email",
+        granted,
+        ip: null,
+        source: "account_settings",
+      });
+      expect((await getConsents(db, userId)).marketing_email).toBe(granted);
+    }
+    const latest = await getLatestConsents(db, userId, ["marketing_email"]);
+    expect(latest.get("marketing_email")?.textVersion).toBe(ACCOUNT_EMAIL_TEXT_VERSION);
   });
 });

@@ -21,6 +21,15 @@
  *   de rıza kapısından geçmeden yüklenmez. Yönetim alanı bu genişlemeyi
  *   almaz: `/yonetim` yanıtları GA4'süz CSP ile ezilir.
  */
+import {
+  GOOGLE_ADS_CONNECT_ORIGINS,
+  GOOGLE_ADS_FRAME_ORIGINS,
+  GOOGLE_ADS_SCRIPT_ORIGINS,
+  META_CONNECT_ORIGINS,
+  META_SCRIPT_ORIGIN,
+  parseGoogleAdsId,
+  parseMetaPixelId,
+} from "@arilla/core/ad-tags";
 import { isHttpsProductionDeploy } from "@arilla/core/deploy-env";
 import {
   GA4_CONNECT_ORIGINS,
@@ -58,6 +67,9 @@ export interface SecurityHeaderOptions {
   gtm?: boolean;
   /** Geçerli Clarity proje kimliği tanımlı mı (karar 0219). Betik yine rıza kapısındadır. */
   clarity?: boolean;
+  /** Geçerli Google Ads / Meta Pixel kimliği tanımlı mı (karar 0337). */
+  googleAds?: boolean;
+  metaPixel?: boolean;
   /** Umami kökeni (karar 0116); yalnızca izleyici etkinken. Betik yine rıza kapısındadır. */
   umamiOrigin?: string | null;
   /** Ek `connect-src` kokenleri; yalnızca katalog toplama sayfası (karar 0117). */
@@ -78,6 +90,8 @@ export function contentSecurityPolicy(options: SecurityHeaderOptions): string {
         ...(options.ga4 || options.gtm ? [GA4_SCRIPT_ORIGIN] : []),
         ...(options.gtm ? [GTM_SCRIPT_ORIGIN] : []),
         ...(options.clarity ? CLARITY_SCRIPT_ORIGINS : []),
+        ...(options.googleAds ? GOOGLE_ADS_SCRIPT_ORIGINS : []),
+        ...(options.metaPixel ? [META_SCRIPT_ORIGIN] : []),
         ...(options.umamiOrigin ? [options.umamiOrigin] : []),
       ],
     ],
@@ -92,11 +106,20 @@ export function contentSecurityPolicy(options: SecurityHeaderOptions): string {
         ...(options.ga4 ? GA4_CONNECT_ORIGINS : []),
         ...(options.gtm ? GTM_CONNECT_ORIGINS : []),
         ...(options.clarity ? CLARITY_CONNECT_ORIGINS : []),
+        ...(options.googleAds ? GOOGLE_ADS_CONNECT_ORIGINS : []),
+        ...(options.metaPixel ? META_CONNECT_ORIGINS : []),
         ...(options.umamiOrigin ? [options.umamiOrigin] : []),
         ...(options.extraConnectOrigins ?? []),
       ],
     ],
-    ["frame-src", ["'self'", ...(options.gtm ? [GTM_FRAME_ORIGIN] : [])]],
+    [
+      "frame-src",
+      [
+        "'self'",
+        ...(options.gtm ? [GTM_FRAME_ORIGIN] : []),
+        ...(options.googleAds ? GOOGLE_ADS_FRAME_ORIGINS : []),
+      ],
+    ],
     ["object-src", ["'none'"]],
     ["base-uri", ["'self'"]],
     ["form-action", ["'self'", ...OAUTH_FORM_TARGETS]],
@@ -154,7 +177,9 @@ export const TOKEN_URL_PATHS = [
 
 /** Yönetim: dizin dışı + GA4 kökenleri OLMAYAN CSP (yalnızca GA4 açıkken ezmek gerekir). */
 function adminHeaders(options: SecurityHeaderOptions): SecurityHeader[] {
-  if (!options.ga4 && !options.gtm && !options.clarity && !options.umamiOrigin) {
+  const thirdParty =
+    options.ga4 || options.gtm || options.clarity || options.googleAds || options.metaPixel;
+  if (!thirdParty && !options.umamiOrigin) {
     return ADMIN_EXTRA_HEADERS;
   }
   return [
@@ -166,6 +191,8 @@ function adminHeaders(options: SecurityHeaderOptions): SecurityHeader[] {
         ga4: false,
         gtm: false,
         clarity: false,
+        googleAds: false,
+        metaPixel: false,
         umamiOrigin: null,
       }),
     },
@@ -190,6 +217,8 @@ function collectionHeaders(options: SecurityHeaderOptions): SecurityHeader[] {
         ga4: false,
         gtm: false,
         clarity: false,
+        googleAds: false,
+        metaPixel: false,
         extraConnectOrigins: COLLECTION_CONNECT_ORIGINS,
       }),
     },
@@ -235,6 +264,8 @@ export function securityHeaderOptionsFromEnv(
     ga4: parseMeasurementId(env.GA4_MEASUREMENT_ID) !== null,
     gtm: parseGtmId(env.GTM_CONTAINER_ID) !== null,
     clarity: parseClarityId(env.CLARITY_PROJECT_ID) !== null,
+    googleAds: parseGoogleAdsId(env.GOOGLE_ADS_ID) !== null,
+    metaPixel: parseMetaPixelId(env.META_PIXEL_ID) !== null,
     umamiOrigin: umamiTrackerFromEnv(env)?.baseUrl ?? null,
   };
 }

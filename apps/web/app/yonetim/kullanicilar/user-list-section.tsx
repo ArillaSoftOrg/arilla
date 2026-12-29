@@ -8,7 +8,6 @@ import Link from "next/link";
 import styles from "../admin.module.css";
 import { Pager, Section } from "../admin-ui.tsx";
 import {
-  earlyAccessStatusLabel,
   formatCounterSince,
   formatDateOrDash,
   formatDateTime,
@@ -29,7 +28,6 @@ export const LIST_QUERY_KEYS = {
   cursor: "imlec",
   provider: "yontem",
   role: "rol",
-  earlyAccess: "erken",
   analytics: "analitik",
   createdFrom: "kayit_bas",
   createdTo: "kayit_bit",
@@ -57,7 +55,6 @@ export function UserListSection({ page }: { page: UserListPage }) {
     [LIST_QUERY_KEYS.sort]: sort === "created" ? undefined : sort,
     [LIST_QUERY_KEYS.provider]: filters.provider,
     [LIST_QUERY_KEYS.role]: filters.role,
-    [LIST_QUERY_KEYS.earlyAccess]: filters.earlyAccess,
     [LIST_QUERY_KEYS.analytics]: filters.analytics,
     [LIST_QUERY_KEYS.createdFrom]: filters.createdFrom,
     [LIST_QUERY_KEYS.createdTo]: filters.createdTo,
@@ -102,14 +99,6 @@ export function UserListSection({ page }: { page: UserListPage }) {
                 {roleLabel(value)}
               </option>
             ))}
-          </select>
-        </label>
-        <label className={styles.pageHeader}>
-          <span className={styles.meta}>Erken erişim</span>
-          <select name={LIST_QUERY_KEYS.earlyAccess} defaultValue={filters.earlyAccess ?? ""}>
-            <option value="">Tümü</option>
-            <option value="yes">Listede</option>
-            <option value="no">Listede değil</option>
           </select>
         </label>
         <label className={styles.pageHeader}>
@@ -170,7 +159,6 @@ export function UserListSection({ page }: { page: UserListPage }) {
                 <th scope="col">Hesap</th>
                 <th scope="col">Kayıt yöntemi</th>
                 <th scope="col">Rol</th>
-                <th scope="col">Erken erişim</th>
                 <th scope="col">Kayıt</th>
                 <th scope="col">Son aktif</th>
                 <th scope="col">Giriş sayısı</th>
@@ -188,9 +176,6 @@ export function UserListSection({ page }: { page: UserListPage }) {
                   </td>
                   <td>{signupProviderLabel(row.signupProvider)}</td>
                   <td>{roleLabel(row.role)}</td>
-                  <td>
-                    {row.earlyAccess ? earlyAccessStatusLabel(row.earlyAccess.status) : "Hayır"}
-                  </td>
                   <td>{formatDateTime(row.createdAt)}</td>
                   <td>
                     {row.lastActiveAt ? formatDateTime(row.lastActiveAt) : "Bilinmiyor"}

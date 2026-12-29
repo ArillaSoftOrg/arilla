@@ -6,7 +6,6 @@ import type { Database } from "@arilla/db";
 import { describe, expect, it } from "vitest";
 import { type AdminActor, AdminForbiddenError } from "./capabilities.ts";
 import { getConfigView } from "./config-view.ts";
-import { listEarlyAccessApplications } from "./early-access.ts";
 import {
   allowedInboxTransitions,
   INBOX_STATUSES,
@@ -72,7 +71,6 @@ describe("yetki reddi veritabanından önce (karar 0086)", () => {
       "setInboxMessagePriority",
       (a) => setInboxMessagePriority(untouchable, a, { messageId: 1, priority: "high" }),
     ],
-    ["listEarlyAccessApplications", (a) => listEarlyAccessApplications(untouchable, a)],
     ["getConfigView", (a) => getConfigView(a, {})],
   ];
   for (const [name, call] of calls) {

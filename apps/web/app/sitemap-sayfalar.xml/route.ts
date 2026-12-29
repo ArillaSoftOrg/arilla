@@ -38,7 +38,7 @@ const STATIC_PAGES = [
 
 /**
  * docs/sitemap.md trend sayfalari: `/trendler`in gosterdigi trendler (`listSitemapTrends`;
- * yayin penceresi bakilmaz, karar 0158). Adres sayfanin kanonik adresiyle birebir ayni; sayfanin kabul
+ * yayin penceresi `TRENDS_SCHEDULE_POLICY` kapaliyken bakilmaz, karar 0158; aciksa yaklasan ve biten kampanya haric, karar 0319). Adres sayfanin kanonik adresiyle birebir ayni; sayfanin kabul
  * etmedigi slug (404 olurdu) haritaya girmez. Sorgu hatasi haritanin geri kalanini
  * dusurmez: trendler o istekte atlanir, hata yalnizca adiyla loglanir.
  */

@@ -14,7 +14,10 @@ import type { ConsentKind } from "./types.ts";
 
 export const SIGNUP_DEFAULT_TEXT_VERSION = "signup-default-v1";
 /** Karşılama (anket son adımı) bülten kararının metin sürümü. */
-export const ONBOARDING_TEXT_VERSION = "onboarding-v1";
+export const ONBOARDING_TEXT_VERSION = "onboarding-v2";
+
+/** Karar 0330: kayıt panelindeki e-posta kutusunun metin sürümü. */
+export const SIGNUP_EMAIL_TEXT_VERSION = "signup-email-v2";
 
 /** Yeni hesapta varsayılan AÇIK olan izinler (eski `/hesap` kutusuyla aynı türler). */
 export const SIGNUP_DEFAULT_CONSENTS: readonly ConsentKind[] = [
@@ -37,6 +40,21 @@ export async function applySignupConsentDefaults(
       textVersion: SIGNUP_DEFAULT_TEXT_VERSION,
     })),
   );
+}
+
+/** Karar 0330: yeni hesap açılırken kayıt panelindeki e-posta seçimini yazar. */
+export async function recordSignupEmailChoice(
+  db: Pick<Database, "insert">,
+  input: { userId: number; granted: boolean },
+): Promise<void> {
+  await db.insert(userConsent).values({
+    userId: input.userId,
+    kind: "marketing_email",
+    granted: input.granted,
+    ip: null,
+    source: "sign_in",
+    textVersion: SIGNUP_EMAIL_TEXT_VERSION,
+  });
 }
 
 /** `onboarded_at` boşsa karşılama gösterilir. Hesap yoksa `false`. */
@@ -80,6 +98,16 @@ export async function completeOnboarding(
       .where(and(eq(appUser.id, input.userId), isNull(appUser.onboardedAt)))
       .returning({ id: appUser.id });
     if (updated.length === 0) return false;
+
+    // Karar 0330: atlanan/kapalı bırakılan karşılama adımı kayıtta verilen kararı ezmez.
+    if (!input.newsletter) {
+      const earlier = await tx
+        .select({ id: userConsent.id })
+        .from(userConsent)
+        .where(and(eq(userConsent.userId, input.userId), eq(userConsent.kind, "marketing_email")))
+        .limit(1);
+      if (earlier.length > 0) return true;
+    }
 
     await tx.insert(userConsent).values({
       userId: input.userId,

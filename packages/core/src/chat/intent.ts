@@ -7,10 +7,14 @@
  * "siyah olsun", "Nike olsun", "2500 TL altı" onceki aramayi sifirlamaz.
  */
 import {
+  CARRY_FILTERS_VALUE,
   type CarryableField,
   CHAT_LIMITS,
+  type ClarifyQuestion,
   cleanText,
+  FRESH_SEARCH_VALUE,
   type IntentRelation,
+  type ModelTurn,
   REMOVABLE_FIELDS,
   type RemovableField,
   type SearchIntent,
@@ -372,4 +376,23 @@ export function anchorQueryToTopic(query: string, topic: string): string {
   if (topicWords.some((word) => kept.has(word.slice(0, 4)))) return query;
   const merged = cleanText(`${topic.trim()} ${query}`.trim(), CHAT_LIMITS.queryChars);
   return merged ?? query;
+}
+
+/**
+ * Karar 0335: soruyu atlamak ya da secenekle cevaplamak ayni aramayi surdurur. Model turu "yeni
+ * konu" isaretlese de `refine` sayilir; yoksa soru defteri ve sayaci sifirlanip ayni soru yeniden
+ * sorulur. Iliski sorusu (karar 0199) haric: orada yeni konu gecerli bir sonuctur.
+ */
+export function keepTopicOnAnswer(
+  turn: ModelTurn,
+  inputKind: "text" | "option" | "skip",
+  pending: ClarifyQuestion | null,
+): ModelTurn {
+  if (inputKind === "text" || turn.action !== "search") return turn;
+  const relationAsked = pending?.options.some(
+    (option) => option.value === CARRY_FILTERS_VALUE || option.value === FRESH_SEARCH_VALUE,
+  );
+  if (relationAsked) return turn;
+  if (turn.intent.reset !== true && turn.intent.relation !== "new_independent") return turn;
+  return { ...turn, intent: { ...turn.intent, reset: false, relation: "refine" } };
 }

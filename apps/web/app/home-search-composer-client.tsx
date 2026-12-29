@@ -53,6 +53,9 @@ function HeroCapabilities() {
   );
 }
 
+/** `startConversationAction` mesajı bu uzunlukta keser. */
+const CHAT_MESSAGE_MAX_LENGTH = 500;
+
 /**
  * Ince istemci (CLAUDE.md kural 6): @arilla/ui'nin generic SearchComposer'ini
  * apps/web'e ozgu sohbet baslatma akisina baglar. Is mantigi tasimaz.
@@ -84,6 +87,7 @@ export function HomeSearchComposer({
   imageChat = false,
   imageEntryAvailable = false,
   imageConsent = false,
+  linkChat = false,
   searchClassName,
   afterSearch,
   notice = null,
@@ -116,6 +120,8 @@ export function HomeSearchComposer({
   imageEntryAvailable?: boolean;
   /** Karar 0101: gecerli acik riza var mi (yoksa dosya secilince bilgilendirme sorulur). */
   imageConsent?: boolean;
+  /** Karar 0334: sohbette link bu hesapta acik; tek basina link de sohbeti acar. */
+  linkChat?: boolean;
 }) {
   const photoButtonId = useId();
   const inputId = useId();
@@ -191,6 +197,7 @@ export function HomeSearchComposer({
           inputLabel={HOME_COPY.searchInputLabel}
           submitLabel={HOME_COPY.searchSubmitLabel}
           routeProductLinks
+          inlineLinkMaxLength={linkChat && startChat ? CHAT_MESSAGE_MAX_LENGTH : 0}
           beforeSearch={
             <div className={styles.heroIntro}>
               <h1 id="anasayfa-baslik" className={styles.heroTitle}>

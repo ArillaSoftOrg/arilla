@@ -9,21 +9,18 @@ import type { LlmCall } from "../llm/client.ts";
 import { GeminiClient } from "../llm/gemini.ts";
 import { LLM_COST_FX_ENV, llmCallCostMicros, parseFxMicros } from "../llm/pricing.ts";
 import { RESEARCH_DAILY_CAP_USD_MICROS, type SpendLedger } from "../research/budget.ts";
-import { directResearch } from "../research/director.ts";
-import { isResearchable, type ResearchDeps, runResearch } from "../research/engine.ts";
+import { type ResearchDeps, runResearch } from "../research/engine.ts";
 import { createPageReader } from "../research/page.ts";
 import { linkupProvider, perplexityProvider, type SearchProvider } from "../research/providers.ts";
 import type {
   Claim,
   Directive,
   ResearchConstraints,
-  ResearchContext,
   ResearchEvent,
   ResearchReport,
   Source,
 } from "../research/types.ts";
 import type { SearchResultItem } from "../search/result-types.ts";
-import { hasModel, parseComparison } from "./compare-intent.ts";
 import { emptyIntent } from "./intent.ts";
 import { rankResearchProducts } from "./research-match.ts";
 import { searchByIntent } from "./search-adapter.ts";
@@ -52,190 +49,6 @@ export function isResearchDisclosed(env: Env = process.env): boolean {
   return env.RESEARCH_LEGAL_APPROVED?.trim() === "true";
 }
 
-const fold = (text: string) =>
-  text.toLocaleLowerCase("tr").normalize("NFD").replace(/\p{M}/gu, "").replaceAll("ı", "i");
-
-// Soru eki, seçim/değerlendirme sözcükleri. Düz ürün araması ("siyah elbise") eşleşmez.
-const ASKS =
-  /(?<!\p{L})(mi|mu|miyim|midir|mudur|misin|hangi\p{L}*|karsilastir\p{L}*|kiyasla\p{L}*|fark\p{L}*|oner\p{L}*|tavsiye\p{L}*|nasil|vs|arastir\p{L}*|incele\p{L}*|artilari|eksileri|deger|alinir)(?!\p{L})/u;
-const FOLLOW_UP = /(?<!\p{L})(peki|neden|niye|bunun|bunlarin|ikisi\p{L}*)(?!\p{L})|\?\s*$/u;
-
-/** Ucuz ön süzgeç; asıl "gerekli mi" kararını plan modeli verir (`depth: none`). */
-export function looksLikeResearchQuestion(text: string, hasPrior = false): boolean {
-  const value = fold(text.trim());
-  if (value.length < 8 || /https?:\/\/|www\./.test(value)) return false;
-  return ASKS.test(value) || (hasPrior && FOLLOW_UP.test(value));
-}
-
-export interface ResearchCandidate {
-  /** Son mesajın metni (seçenek etiketi ya da atlama dahil). */
-  text: string;
-  floor: "full" | null;
-  /** Soru biçiminde ya da bekleyen bir araştırma sorusunun cevabı: başlık tabanlı cevap yazılmaz. */
-  direct: boolean;
-  /** Bekleyen bir araştırma sorusunun cevabı (seçenek/atlama dahil). */
-  answering: boolean;
-}
-
-/** Kullanıcı açıkça haricî kaynak (inceleme, yorum, araştırma) istiyor: gösterilen ürünlerden cevap yetmez. */
-const EXTERNAL_INFO =
-  /(?<!\p{L})(arastir\p{L}*|incele(me|meler\p{L}*)|yorum\p{L}*|review\p{L}*|kullanici deneyim\p{L}*|internet\p{L}*|haric\p{L}*|test\p{L}*)(?!\p{L})/u;
-
-export function asksExternalInfo(text: string): boolean {
-  return EXTERNAL_INFO.test(fold(text));
-}
-
-/**
- * Mesaj yönlendiriciye gidecek mi. Ucuz süzgeç: soru biçimi, bekleyen soru ya da süren bir araştırma
- * konusu. Ne yapılacağına (soru, araştırma, düz arama) süzgeç değil yönlendirici karar verir.
- */
-export async function planResearchTurn(
-  db: Executor,
-  input: {
-    userId: number;
-    conversationId: string;
-    text: string;
-    /** Son asistan mesajı bir soruydu. */
-    afterQuestion?: boolean;
-  },
-  env: Env = process.env,
-): Promise<ResearchCandidate | null> {
-  if (!isChatResearchEnabled(input.userId, env)) return null;
-  const { rows } = await db.execute<{ status: string; topic: boolean }>(sql`
-    SELECT status, true AS topic FROM research_run
-     WHERE conversation_id = ${input.conversationId}::uuid
-     ORDER BY assistant_seq DESC LIMIT 1
-  `);
-  const last = rows[0];
-  const text = input.text.trim();
-  const hasPrior = last !== undefined && ["done", "running", "queued"].includes(last.status);
-  const asks = looksLikeResearchQuestion(text, hasPrior);
-  const answering = last?.status === "clarify" || (await askedByResearch(db, input));
-  // Araştırma açılmış bir sohbette her mesaj yönlendiriciye gider ("dikey süpürge", "50 bin TL").
-  if (!asks && !answering && !hasPrior) return null;
-  const named = parseComparison(text);
-  return {
-    text: text.slice(0, 1000),
-    floor: named && named.length >= 2 && named.every(hasModel) ? "full" : null,
-    direct: asks || answering,
-    answering,
-  };
-}
-
-/** Son asistan mesajı yönlendiricinin sorusu mu (koşu henüz yok, konu açık). */
-async function askedByResearch(
-  db: Executor,
-  input: { conversationId: string; afterQuestion?: boolean },
-): Promise<boolean> {
-  if (input.afterQuestion === false) return false;
-  const { rows } = await db.execute(sql`
-    SELECT 1 FROM chat_message
-     WHERE conversation_id = ${input.conversationId}::uuid AND role = 'assistant'
-       AND kind = 'clarify' AND payload ->> 'research' = 'true'
-       AND seq = (SELECT max(seq) FROM chat_message
-                   WHERE conversation_id = ${input.conversationId}::uuid AND role = 'assistant')
-  `);
-  return rows.length > 0;
-}
-
-/** Yönlendirici turun içinde çalışır: yanıt bundan fazla bekletilmez. */
-const DIRECT_TIMEOUT_MS = 15_000;
-const DIRECT_RESERVE_USD_MICROS = 20_000;
-
-/**
- * Turun kararı (karar 0275): tüm sohbet bağlamıyla soru, araştırma ya da düz arama. Bütçe dolu,
- * yapılandırma eksik, metin süzgece takılıyor ya da model yanıt vermiyorsa `null` döner.
- */
-export async function directTurn(
-  db: Database,
-  input: {
-    userId: number;
-    conversationId: string;
-    text: string;
-    context: ResearchContext;
-  },
-  runtime: ResearchRuntime | null = researchRuntime(),
-  env: Env = process.env,
-): Promise<Directive | null> {
-  if (!runtime || !isResearchable(input.text)) return null;
-  const ledger = runtime.ledger ?? databaseLedger(db);
-  if (!(await ledger.reserve(DIRECT_RESERVE_USD_MICROS))) return null;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const fx = parseFxMicros(env[LLM_COST_FX_ENV]);
-  let spent = 0;
-  const pending: Promise<unknown>[] = [];
-  // Kural 9: her çağrı HEMEN yazılır; zaman aşımından sonra dönen çağrı da kaydedilir (eskiden kayboluyordu).
-  const record = (call: LlmCall) => {
-    const cost = llmCallCostMicros(call);
-    spent += fx ? Math.ceil((cost * 1_000_000) / fx) : DIRECT_RESERVE_USD_MICROS;
-    pending.push(
-      db
-        .insert(apiUsage)
-        .values({
-          sessionId: null,
-          userId: input.userId,
-          operation: RESEARCH_OPERATION,
-          modelVersion: call.modelVersion,
-          units: call.usage?.totalTokens ?? 0,
-          costMicros: cost,
-          cacheHit: false,
-        })
-        .catch(() => console.error("[arastirma] usage write failed")),
-    );
-  };
-  try {
-    // assistant_seq integer: en büyük değer "hepsinden önce" demektir.
-    const prior = await priorEvidence(db, input.conversationId, 2_147_483_647);
-    const previous = await lastConstraints(db, input.conversationId);
-    const running = await db.execute<{ question: string }>(sql`
-      SELECT question FROM research_run
-       WHERE conversation_id = ${input.conversationId}::uuid AND status IN ('queued','running')
-       ORDER BY assistant_seq DESC LIMIT 1
-    `);
-    const open = running.rows[0]?.question;
-    return await Promise.race([
-      directResearch(
-        {
-          question: input.text,
-          context: {
-            ...input.context,
-            ...(previous ? { previous } : {}),
-            ...(open ? { running: open } : {}),
-          },
-          ...(prior ? { prior } : {}),
-        },
-        async (request) => {
-          const result = await runtime.writer.generateJson(request, { onCall: record });
-          return result.value as Record<string, unknown>;
-        },
-      ),
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error("timeout")), DIRECT_TIMEOUT_MS);
-      }),
-    ]);
-  } catch (error) {
-    console.error("[arastirma] director failed", (error as Error).name);
-    return null;
-  } finally {
-    clearTimeout(timer);
-    await Promise.all(pending);
-    ledger.settle(DIRECT_RESERVE_USD_MICROS, spent);
-    await ledger.flushed?.();
-  }
-}
-
-async function lastConstraints(
-  db: Executor,
-  conversationId: string,
-): Promise<ResearchConstraints | undefined> {
-  const { rows } = await db.execute<{ constraints: ResearchConstraints | null }>(sql`
-    SELECT plan -> 'constraints' AS constraints FROM research_run
-     WHERE conversation_id = ${conversationId}::uuid AND plan ? 'constraints'
-     ORDER BY assistant_seq DESC LIMIT 1
-  `);
-  return rows[0]?.constraints ?? undefined;
-}
-
 export async function queueResearchRun(
   db: Executor,
   input: {
@@ -245,23 +58,11 @@ export async function queueResearchRun(
     assistantSeq: number;
     question: string;
     floor: "full" | null;
-    directive?: Directive | null;
     /** Karar 0312: Director'ın kapsam kararı (motor yeniden karar vermez). */
     decided?: { depth: "light" | "full"; reason: string } | null;
   },
 ): Promise<void> {
-  const plan = input.decided
-    ? JSON.stringify({ decided: input.decided })
-    : input.directive
-      ? JSON.stringify({
-          directive: input.directive,
-          constraints: input.directive.constraints,
-          reply: input.directive.reply,
-          intro: input.directive.plan.intro,
-          criteria: input.directive.plan.criteria,
-          entities: input.directive.plan.entities,
-        })
-      : null;
+  const plan = input.decided ? JSON.stringify({ decided: input.decided }) : null;
   await db.execute(sql`
     INSERT INTO research_run
       (conversation_id, user_id, user_message_seq, assistant_seq, question, floor, plan)

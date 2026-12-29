@@ -6,8 +6,6 @@
  */
 import type { Database } from "@arilla/db";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { AdminForbiddenError } from "../admin/capabilities.ts";
-import { earlyAccessOverview } from "../admin/early-access.ts";
 import { signInWithGoogle } from "../auth/google-oauth.ts";
 import { signInWithIdentity } from "../auth/identity-sign-in.ts";
 import { generateRawToken, hashToken } from "../auth/token.ts";
@@ -166,21 +164,5 @@ describe("erken erisim kaydi - entegrasyon", () => {
     vi.stubEnv("PRODUCT_ACCESS", "open");
     const result = await emailLogin(db, OPEN_EMAIL);
     expect(await rowsFor(result.user.id)).toHaveLength(0);
-  });
-
-  it("yonetim ozeti: yalnizca yonetici okur, kayitlar gorunur", async () => {
-    const overview = await earlyAccessOverview(db, { userId: 1, role: "admin" });
-    expect(overview.total).toBeGreaterThanOrEqual(3);
-    expect(overview.byStatus.map((row) => row.status)).toContain("pending");
-    expect(overview.recent.length).toBeGreaterThan(0);
-    expect(Object.keys(overview.recent[0] ?? {}).sort()).toEqual([
-      "createdAt",
-      "publicId",
-      "status",
-    ]);
-
-    await expect(earlyAccessOverview(db, { userId: 1, role: "moderator" })).rejects.toBeInstanceOf(
-      AdminForbiddenError,
-    );
   });
 });

@@ -75,7 +75,7 @@ describe("cerez rizasi", () => {
 
 describe("GA4 çerezleri (karar 0087)", () => {
   it("analitik kategorisine aittir; adı değişken _ga_<ID> önekle eşleşir", () => {
-    expect(CONSENT_VERSION).toBe(2);
+    expect(CONSENT_VERSION).toBe(3);
     expect(isOptionalCookieOf("analytics", "_ga")).toBe(true);
     expect(isOptionalCookieOf("analytics", "_ga_ABC123DEF4")).toBe(true);
     expect(isOptionalCookieOf("analytics", "session")).toBe(false);

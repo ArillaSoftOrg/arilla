@@ -179,7 +179,7 @@ describe("collectionFreshnessFindings", () => {
       { ...base, newestOfferSeenAt: new Date("2026-10-16T12:00:00Z") },
       NOW,
     );
-    expect(f?.severity).toBe("warning");
+    expect(f?.severity).toBe("info");
     expect(f?.key).toBe("collection.hepsiburada.freshness");
     expect(f?.evidence).toContain("40 gün önce");
     expect(f?.href).toBe("/yonetim/katalog/toplama");
@@ -196,7 +196,7 @@ describe("collectionFreshnessFindings", () => {
       NOW,
     );
     expect(stale).toMatchObject({
-      severity: "warning",
+      severity: "info",
       href: "/yonetim/katalog/toplama/trendyol",
     });
   });

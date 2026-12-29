@@ -3,7 +3,13 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildLedger } from "../clarification/ledger.ts";
 import type { FacetProfileView } from "../clarification/policy.ts";
-import type { ClarifyQuestion, ModelTurn } from "./contract.ts";
+import {
+  CARRY_FILTERS_VALUE,
+  type ClarifyQuestion,
+  FRESH_SEARCH_VALUE,
+  type ModelTurn,
+} from "./contract.ts";
+import { keepTopicOnAnswer } from "./intent.ts";
 import type { InterpretRequest } from "./interpreter.ts";
 import { clarifyV2Mode, decideNextStep, softAsk } from "./next-step.ts";
 
@@ -377,5 +383,53 @@ describe("softAsk (decision 0308)", () => {
     const model = search("robot supurge");
     const soft = softAsk(ask(q), model, request("robot supurge"));
     expect(soft?.turn).toEqual(model);
+  });
+});
+
+describe("skip and image questions (decision 0335)", () => {
+  const q = question("use_case", "Oyun", "Film");
+  const suggested = search("direksiyon seti", {
+    suggestedQuestion: { facet: "use_case", question: { ...q, importance: 0.8 } },
+  });
+
+  it("never asks on a skip turn, even when the model starts a new topic with a suggestion", () => {
+    const skip = request("x", { input: { kind: "skip", questionId: "use_case" } });
+    const step = decideNextStep({ turn: suggested, request: skip, profile, ledger: none });
+    expect(step.ask).toBe(false);
+    expect(step.turn).toBe(suggested);
+    const clarify = { action: "clarify", message: "Soru", question: q } as ModelTurn;
+    const asked = request("x", {
+      ...skip,
+      messages: [
+        { role: "user", kind: "text", text: "direksiyon seti" },
+        { role: "user", kind: "skip", text: "(soruyu atladı)" },
+      ],
+    });
+    const forced = decideNextStep({ turn: clarify, request: asked, profile, ledger: none });
+    expect(forced.ask).toBe(false);
+    expect(forced.turn.action).toBe("search");
+  });
+
+  it("does not let a skip or option answer open a new topic", () => {
+    for (const kind of ["skip", "option"] as const) {
+      const kept = keepTopicOnAnswer(suggested, kind, q);
+      expect(kept.action === "search" && kept.intent).toMatchObject({
+        reset: false,
+        relation: "refine",
+      });
+    }
+    expect(keepTopicOnAnswer(suggested, "text", q)).toBe(suggested);
+    const relation = question("relation", CARRY_FILTERS_VALUE, FRESH_SEARCH_VALUE);
+    const fresh = { ...relation, options: relation.options.map((o) => ({ ...o, value: o.label })) };
+    expect(keepTopicOnAnswer(suggested, "option", fresh)).toBe(suggested);
+  });
+
+  it("shows results for an image search and leaves the suggestion optional", () => {
+    const image = request("(görsel)", { image: { mimeType: "image/jpeg", dataBase64: "AA==" } });
+    const step = decideNextStep({ turn: suggested, request: image, profile: null, ledger: none });
+    expect(step.ask).toBe(true);
+    expect(softAsk(step, suggested, image)?.turn.action).toBe("search");
+    const clarify = { action: "clarify", message: "Soru", question: q } as ModelTurn;
+    expect(softAsk(step, clarify, image)).toBeNull();
   });
 });

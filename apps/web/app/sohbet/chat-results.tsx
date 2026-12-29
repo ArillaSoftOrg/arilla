@@ -43,6 +43,7 @@ import {
   AdvisorFollowUps,
   AdvisorSettled,
   ChatAdvisorProvider,
+  SuggestionChips,
 } from "./chat-advisor-context.tsx";
 import { compactTileCount } from "./chat-compact-results.ts";
 import { ChatCompactResults } from "./chat-compact-results.tsx";
@@ -305,7 +306,9 @@ async function advisorSetup({
   query,
   budget,
   start,
+  imageTurn,
 }: {
+  imageTurn: boolean;
   conversationId: string;
   turnId: string;
   items: ResultItems;
@@ -346,7 +349,7 @@ async function advisorSetup({
         freeText: true,
         budget,
       }).catch(() => null);
-      if (plan?.run) {
+      if (plan?.run && !(imageTurn && plan.strategy?.mode === "guide")) {
         started = true;
         // Karar 0308 ek 2: kullanıcıya zaten verilen rehber (tekrar önleme).
         const earlierGuidance = await loadEarlierGuidance(db, conversationId);
@@ -366,6 +369,7 @@ async function advisorSetup({
             plan,
             budget,
             earlierGuidance,
+            guidance: !imageTurn,
           }).catch((error) =>
             console.error(
               "[sohbet] advisor failed",
@@ -421,6 +425,8 @@ export async function ChatResults({
   earlierQueries = [],
   intro = null,
   guidance = [],
+  imageTurn = false,
+  suggestions = [],
 }: {
   intent: SearchIntent;
   headingId: string;
@@ -450,6 +456,10 @@ export async function ChatResults({
   earlierQueries?: readonly string[];
   /** Asistanın giriş metni; sayı satırının altında çizilir (karar 0306). */
   intro?: ReactNode;
+  /** Karar 0336: bu arama fotoğraflı bir istekten; genel rehber üretilmez. */
+  imageTurn?: boolean;
+  /** Karar 0336: sorulmayan sorunun seçenekleri; sonuçların altında takip önerisi. */
+  suggestions?: readonly string[];
   /** Mesajın kaydedilmiş genel rehber metni (karar 0308): giriş metninden hemen sonra, tek kopya. */
   guidance?: readonly string[];
 }) {
@@ -458,7 +468,8 @@ export async function ChatResults({
   // gitmez). Yalnızca varsayılan sekmede; sekme değişimi yeniden aramaz. Eski blokta
   // internet araması yoktur (ek model çağrısı/maliyet).
   const wantsWebSearch = sort === "secilen" && !archived;
-  const startWeb = () => startWebSearch({ kind: "text", text: intentSearchText(intent) });
+  const viewerId = wantsWebSearch ? (await verifySession().catch(() => null))?.id : undefined;
+  const startWeb = () => startWebSearch({ kind: "text", text: intentSearchText(intent) }, viewerId);
   // Karar 0233 (`CHAT_TURN_V3`): sonuç turun snapshot'ından okunur; arama görünüm başına BİR kez
   // koşar ve sayfa yenilemesi aramayı (ve ücretli internet aramasını) yeniden başlatmaz.
   const turnV3 = isChatTurnV3Enabled();
@@ -539,6 +550,7 @@ export async function ChatResults({
     turnId !== null &&
     ((primary.mode === "results" && primary.items.length > 0) || primary.mode === "empty")
       ? await advisorSetup({
+          imageTurn,
           conversationId,
           turnId,
           items: primary.items,
@@ -647,6 +659,7 @@ export async function ChatResults({
         <AdvisorEvaluation shownGuidance={guidance} />
         {followUpTarget ? <ChatCopyButton /> : null}
         {followUpBlock}
+        {archived ? null : <SuggestionChips texts={suggestions} />}
       </>
     );
     const guided =
@@ -801,6 +814,7 @@ export async function ChatResults({
       )}
       {/* Tek kompakt takip alanı: katalog önerileri ve danışman önerileri aynı sarmalanan satırda. */}
       <section className={styles.followUpGroup} aria-label={CHAT_COPY.followUpsLabel}>
+        {archived ? null : <SuggestionChips texts={suggestions} />}
         {isFallback ? null : followUpBlock}
         {followUpTarget && !archived ? (
           <AdvisorFollowUps exclude={followUps.map((followUp) => followUp.label)} />

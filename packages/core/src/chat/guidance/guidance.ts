@@ -23,8 +23,8 @@ export const GUIDANCE_MAX_OUTPUT_TOKENS = 2_400;
 type Env = Readonly<Record<string, string | undefined>>;
 
 /**
- * `CHAT_GUIDANCE=on` VE kullanici `CHAT_GUIDANCE_USERS` listesinde (`*` DESTEKLENMEZ: genel acilis
- * ayri karardir). Liste yoksa kapali.
+ * `CHAT_GUIDANCE=on` VE kullanici `CHAT_GUIDANCE_USERS` listesinde (`*` = herkes, karar 0328).
+ * Liste yoksa kapali.
  */
 export function isChatGuidanceEnabled(userId: number, env: Env = process.env): boolean {
   if (env.CHAT_GUIDANCE?.trim() !== "on") return false;
@@ -32,7 +32,7 @@ export function isChatGuidanceEnabled(userId: number, env: Env = process.env): b
     .split(",")
     .map((part) => part.trim())
     .filter(Boolean);
-  return list.includes(String(userId));
+  return list.includes("*") || list.includes(String(userId));
 }
 
 export const GUIDANCE_INSTRUCTIONS = [

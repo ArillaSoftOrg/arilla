@@ -209,13 +209,6 @@ describe("sitemap", () => {
     }
   });
 
-  it("ürün kapalıyken hiçbir trend (ve ürün sayfası) haritaya girmez", async () => {
-    vi.stubEnv("PRODUCT_ACCESS", "");
-    const locs = await sitemapLocs();
-    expect(locs.some((loc) => loc.includes("/trendler"))).toBe(false);
-    expect(locs).toContain(`${SITE}/`);
-  });
-
   it("harita adresi sayfanın kanonik adresiyle birebir aynı", async () => {
     for (const loc of await trendLocs()) {
       const key = loc.split(`/${PREFIX}-`)[1] ?? "";
@@ -266,18 +259,10 @@ describe("sayfa ve metadata", () => {
     await expect(render(key)).rejects.toBeInstanceOf(NotFoundSignal);
   });
 
-  it("robots.txt: ürün açıkken trendler taranabilir, kapalıyken kapalı", async () => {
+  it("robots.txt: trendler taranabilir", async () => {
     const { default: robots } = await import("../robots.ts");
     const disallow = () => [robots().rules].flat().flatMap((rule) => [rule?.disallow ?? []].flat());
     expect(disallow()).not.toContain("/trendler");
-    vi.stubEnv("PRODUCT_ACCESS", "");
-    expect(disallow()).toContain("/trendler");
-  });
-
-  it("ürün kapalıyken JSON-LD dahil hiçbir şey üretilmez", async () => {
-    vi.stubEnv("PRODUCT_ACCESS", "");
-    await expect(render("yayinda")).rejects.toMatchObject({ to: "/" });
-    await expect(meta("yayinda")).rejects.toMatchObject({ to: "/" });
   });
 });
 

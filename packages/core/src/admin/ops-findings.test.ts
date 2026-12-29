@@ -92,6 +92,19 @@ describe("merchantFindings", () => {
     );
   });
 
+  it("tarayıcıyla toplanan mağazanın eski verisi uyarı değil bilgidir (karar 0338)", () => {
+    const out = severities(
+      merchantFindings(
+        [
+          merchant({ merchantId: 1, merchantSlug: "n11", states: ["stale"] }),
+          merchant({ merchantId: 2, merchantSlug: "aliexpress", states: ["stale"] }),
+        ],
+        NOW,
+      ),
+    );
+    expect(out).toEqual({ "merchants.stale_browser": "info", "merchants.stale": "warning" });
+  });
+
   it("sorun yoksa tek sağlıklı bulgu", () => {
     expect(merchantFindings([], NOW).map((f) => f.severity)).toEqual(["healthy"]);
   });
@@ -524,6 +537,20 @@ describe("tekil denetimler", () => {
 });
 
 describe("dashboardAttention", () => {
+  it("yeni gelen kutusu mesajı listeye girer; sıfır ya da yetkisiz girmez", () => {
+    const keys = (inboxNew: number | null) =>
+      dashboardAttention({
+        now: NOW,
+        merchants: [],
+        pipeline: [],
+        pendingMatches: 0,
+        inboxNew,
+      }).map((f) => f.key);
+    expect(keys(2)).toEqual(["inbox.new"]);
+    expect(keys(0)).toEqual([]);
+    expect(keys(null)).toEqual([]);
+  });
+
   it("moderatör listesi yalnızca mağaza, boru hattı ve kuyruk; sağlıklı ve bilgi dahil değil", () => {
     const list = dashboardAttention({
       now: NOW,

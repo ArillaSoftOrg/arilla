@@ -1,10 +1,12 @@
 import { authProviderAvailability, safeRedirectPath } from "@arilla/core";
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { CREDENTIAL_COPY as COPY } from "../credential-copy.ts";
 import { RegisterForm } from "../credential-forms-client.tsx";
 import { CredentialShell, LegalNote, withNext } from "../credential-shell.tsx";
 import styles from "../page.module.css";
-import { registerTitle } from "./register-title.ts";
+import { SignupEmailChoice } from "../signup-email-choice-client.tsx";
+import { SIGNUP_EMAIL_COOKIE } from "../signup-email-cookie.ts";
 
 export const metadata: Metadata = {
   title: "Hesap oluştur",
@@ -22,10 +24,12 @@ export default async function KayitPage({
   // Kayıt niyeti geri dönüşte korunur: Google/Apple seçenekleri aynı `next` ile açılır.
   const chooserHref = withNext("/giris?kayit=1", safeNext);
 
+  const emailChecked = (await cookies()).get(SIGNUP_EMAIL_COOKIE)?.value !== "0";
+
   return (
     <CredentialShell
       titleId="kayit-baslik"
-      title={registerTitle(safeNext)}
+      title={COPY.registerTitle}
       backHref={chooserHref}
       notice={available ? undefined : COPY.unavailableNotice}
       footer={
@@ -35,6 +39,7 @@ export default async function KayitPage({
       }
     >
       {available ? <RegisterForm next={safeNext} /> : null}
+      {available ? <SignupEmailChoice initialChecked={emailChecked} /> : null}
       {available ? <LegalNote /> : null}
     </CredentialShell>
   );

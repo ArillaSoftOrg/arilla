@@ -6,6 +6,7 @@
  * olarak firlar. Tasiyici `../email/transport.ts` (giris baglantisiyla ayni
  * SMTP havuzu); gonderen `EMAIL_FROM`, yanit adresi `EMAIL_REPLY_TO`.
  */
+import { requireAppUrl } from "../config/app-url.ts";
 import { toEmailDeliveryError } from "../email/delivery-error.ts";
 import {
   buildTransactionalEmail,
@@ -62,4 +63,24 @@ export async function sendCredentialNoticeBestEffort(
     const code = error instanceof Error && "code" in error ? String(error.code) : "unknown";
     console.error(`[giris] ${input.kind} notice delivery failed: ${code}`);
   }
+}
+
+/**
+ * Hoş geldin e-postası (karar 0329): yeni hesap açan HER giriş yolu, işlem
+ * tamamlandıktan sonra çağırır. E-postası olmayan hesapta (telefon,
+ * doğrulanmamış adres) hiçbir şey gönderilmez. Asla fırlatmaz: giriş bozulmaz.
+ */
+export async function sendWelcomeEmailIfNewUser(result: {
+  isNewUser: boolean;
+  user: { email: string | null };
+}): Promise<void> {
+  if (!result.isNewUser || !result.user.email) return;
+  let url: string;
+  try {
+    url = requireAppUrl();
+  } catch {
+    console.error("[giris] welcome notice delivery failed: ECONFIG");
+    return;
+  }
+  await sendCredentialNoticeBestEffort({ kind: "welcome", email: result.user.email, url });
 }

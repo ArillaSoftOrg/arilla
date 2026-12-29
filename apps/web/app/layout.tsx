@@ -3,6 +3,7 @@ import { type ReactNode, Suspense } from "react";
 import { preload } from "react-dom";
 import "./globals.css";
 import { isProductOpen, readAppUrl, serializeJsonLd } from "@arilla/core";
+import { parseGoogleAdsId, parseGoogleAdsLabel, parseMetaPixelId } from "@arilla/core/ad-tags";
 import { isConsentAllowed } from "@arilla/core/cookie-consent";
 import { parseMeasurementId } from "@arilla/core/ga4-measurement";
 import {
@@ -12,6 +13,7 @@ import {
   parseClarityId,
   parseGtmId,
 } from "@arilla/core/gtm";
+import { GoogleAdsClient, MetaPixelClient } from "./ad-tags-client.tsx";
 import { ConsentGate, ConsentProvider } from "./cookie-consent-client.tsx";
 import { Ga4Client } from "./ga4-client.tsx";
 import { ClarityClient, GtmConsentSync, GtmLateLoader } from "./gtm-client.tsx";
@@ -81,6 +83,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const clarityId = parseClarityId(process.env.CLARITY_PROJECT_ID);
   const gtmEarly = gtmLoadsBeforeConsent(process.env.GTM_LOAD_BEFORE_CONSENT);
   const analyticsGranted = isConsentAllowed(consent, "analytics");
+  // Karar 0337: reklam etiketleri yalnızca pazarlama rızasıyla. Google Ads, rıza
+  // varsayılanını basan GTM olmadan yüklenmez.
+  const marketingGranted = isConsentAllowed(consent, "marketing");
+  const googleAdsId = gtmId ? parseGoogleAdsId(process.env.GOOGLE_ADS_ID) : null;
+  const googleAdsLabel = parseGoogleAdsLabel(process.env.GOOGLE_ADS_CONVERSION_LABEL);
+  const metaPixelId = parseMetaPixelId(process.env.META_PIXEL_ID);
   // GTM varsa GA4 etiketi GTM içindedir: doğrudan gtag yüklenmez (çift sayım yok).
   const directGa4Id = gtmId ? null : ga4Id;
   // Karar 0116: kök adres ve web sitesi kimliği çalışma anında sunucudan; yoksa Umami hiç yok.
@@ -103,7 +111,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <script
             // biome-ignore lint/security/noDangerouslySetInnerHtml: yalnızca sabit değerler ve doğrulanmış kimlik.
             dangerouslySetInnerHTML={{
-              __html: `${consentBootstrapScript(analyticsGranted)}${gtmEarly ? `if(location.pathname.indexOf("/yonetim")!==0){${gtmSnippet(gtmId)}}` : ""}`,
+              __html: `${consentBootstrapScript(analyticsGranted, marketingGranted)}${gtmEarly ? `if(location.pathname.indexOf("/yonetim")!==0){${gtmSnippet(gtmId)}}` : ""}`,
             }}
           />
         </head>
@@ -130,7 +138,22 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <ConsentProvider consent={consent}>
           <SystemStatusClient />
           {children}
-          {gtmId ? <GtmConsentSync analyticsGranted={analyticsGranted} /> : null}
+          {gtmId ? (
+            <GtmConsentSync
+              analyticsGranted={analyticsGranted}
+              marketingGranted={marketingGranted}
+            />
+          ) : null}
+          {googleAdsId ? (
+            <ConsentGate category="marketing">
+              <GoogleAdsClient adsId={googleAdsId} label={googleAdsLabel} />
+            </ConsentGate>
+          ) : null}
+          {metaPixelId ? (
+            <ConsentGate category="marketing">
+              <MetaPixelClient pixelId={metaPixelId} />
+            </ConsentGate>
+          ) : null}
           {gtmId && !gtmEarly ? (
             <ConsentGate category="analytics">
               <GtmLateLoader gtmId={gtmId} />

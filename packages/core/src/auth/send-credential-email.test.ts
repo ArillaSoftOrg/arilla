@@ -119,12 +119,12 @@ describe("buildCredentialEmail", () => {
     expect(html).toContain('lang="tr"');
   });
 
-  it("hoş geldin e-postası reklam/pazarlama dili taşımaz ve erken erişimi belirtir", () => {
+  it("hoş geldin e-postası reklam/pazarlama dili taşımaz ve erken erişimden söz etmez", () => {
     const { text } = buildCredentialEmail("welcome", URL_WITH_TOKEN);
     for (const phrase of ["kampanya", "indirim", "fırsat", "bülten", "abone"]) {
       expect(text.toLowerCase()).not.toContain(phrase);
     }
-    expect(text).toContain("erken erişim");
+    expect(text).not.toContain("erken erişim");
   });
 
   it("'hesabın zaten var' e-postası yeni hesap açılmadığını söyler ve doğrulama dili kullanmaz", () => {

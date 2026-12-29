@@ -20,7 +20,7 @@ export const CONSENT_COPY = {
   analyticsTitle: "Analitik / performans", // consent.analytics_title
   analyticsBody: "Sitenin nasıl kullanıldığını ve performansını ölçer.", // consent.analytics_body
   marketingTitle: "Reklam / affiliate ölçüm", // consent.marketing_title
-  marketingBody: "Reklam ve affiliate yönlendirmelerini cihazında ölçer.", // consent.marketing_body
+  marketingBody: "Google Ads ve Meta reklamlarının etkisini cihazında ölçer.", // consent.marketing_body
   categoryUnused: "Şu an bu kategoride kullandığımız bir teknoloji yok.", // consent.category_unused
   alwaysOn: "Her zaman açık.", // consent.always_on
   linksLabel: "Politikalar", // consent.links_label

@@ -15,8 +15,6 @@ export * from "./config-view.ts";
 export * from "./cost-truth.ts";
 export * from "./coverage.ts";
 export * from "./dashboard.ts";
-export * from "./early-access.ts";
-export * from "./early-access-counter.ts";
 export * from "./feed-quarantine.ts";
 export * from "./feeds.ts";
 export * from "./image-uploads.ts";

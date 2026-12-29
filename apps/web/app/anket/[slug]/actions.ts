@@ -97,7 +97,7 @@ export async function skipSurveyAction(slug: string, hint: string): Promise<void
         console.error("[forms] onboarding newsletter skip failed");
       }
     }
-    redirect(sourceHint(hint) === "account" ? "/hesap" : "/erken-erisim");
+    redirect(sourceHint(hint) === "account" ? "/hesap" : "/");
   }
   redirect(`/anket/${encodeURIComponent(typeof slug === "string" ? slug : "")}`);
 }

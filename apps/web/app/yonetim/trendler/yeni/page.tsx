@@ -1,4 +1,4 @@
-import { listTrendTerms } from "@arilla/core";
+import { isTrendSchedulePolicyEnabled, listTrendTerms } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
 import Link from "next/link";
 import { requireCapability } from "../../../lib/dal.ts";
@@ -23,6 +23,7 @@ export default async function NewTrendPage() {
       <Panel id="ayrintilar" title="Ayrıntılar">
         <TrendFormClient
           mode="create"
+          schedule={{ policyEnabled: isTrendSchedulePolicyEnabled() }}
           terms={terms.map((t) => ({
             id: t.id,
             kind: t.kind,

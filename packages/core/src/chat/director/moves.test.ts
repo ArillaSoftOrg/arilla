@@ -21,7 +21,7 @@ describe("director moves: bayrak", () => {
     expect(isDirectorEnabled(1, {})).toBe(false);
     expect(isDirectorEnabled(1, { CHAT_DIRECTOR: "on" })).toBe(false);
     expect(isDirectorEnabled(1, { CHAT_DIRECTOR: "on", CHAT_DIRECTOR_USERS: "2,3" })).toBe(false);
-    expect(isDirectorEnabled(1, { CHAT_DIRECTOR: "on", CHAT_DIRECTOR_USERS: "*" })).toBe(false);
+    expect(isDirectorEnabled(1, { CHAT_DIRECTOR: "on", CHAT_DIRECTOR_USERS: "*" })).toBe(true);
     expect(isDirectorEnabled(1, { CHAT_DIRECTOR: "on", CHAT_DIRECTOR_USERS: "1" })).toBe(true);
     expect(isDirectorEnabled(1, { CHAT_DIRECTOR: "shadow", CHAT_DIRECTOR_USERS: "1" })).toBe(false);
   });

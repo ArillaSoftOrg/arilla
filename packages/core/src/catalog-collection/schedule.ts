@@ -551,7 +551,7 @@ const MERGE_HINT: Record<string, string> = { hepsiburada: "feeds hb-merge" };
 
 /**
  * Saf: kaynak tazelik bulgusu. Aktif teklif yoksa (kaynak hic kullanilmadi) bulgu yok.
- * Teklifler tazelik sinirini astiysa `warning` (fiyatlar yenilenmiyor; veri kaybi yok); son
+ * Teklifler tazelik sinirini astiysa `info` (karar 0338; veri kaybi yok); son
  * kosu yarida kaldiysa ayrica belirtilir.
  */
 export function collectionFreshnessFindings(f: CollectionFreshness, now: Date): AdminFinding[] {
@@ -589,7 +589,8 @@ export function collectionFreshnessFindings(f: CollectionFreshness, now: Date): 
     {
       ...base,
       key,
-      severity: "warning",
+      // Karar 0338: eski fiyat su an uyari degildir.
+      severity: "info",
       title: `${label} fiyatları yenilenmiyor`,
       meaning: `Aktif tekliflerin hiçbiri son ${maxAge} günde görülmedi; yeni ürün kapıda bayat sayılır (karar 0220/0221).`,
       action: f.enabled

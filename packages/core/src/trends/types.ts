@@ -1,5 +1,6 @@
 import type { TrendCategory, TrendType } from "@arilla/db";
 import type { TrendTermClassification } from "./public-taxonomy.ts";
+import type { TrendPhase, TrendScheduleNote } from "./schedule.ts";
 
 /**
  * Bir trendin /trendler'de ve adresinde gorunmesi icin gereken en az urun.
@@ -38,6 +39,14 @@ export interface TrendSummary {
   featured: boolean;
   /** Mevsimlik/kampanya trendi ve `active_from <= now < active_until` (bos uc = sinirsiz). */
   activeNow: boolean;
+  /** Takvim fazi (karar 0319); okuma katmani doldurur. */
+  phase?: TrendPhase;
+  /** Dogrudan URL indekslenebilir mi; `false` = noindex. Yalniz bayrak aciksa `false` olabilir. */
+  indexable?: boolean;
+  /** Dogrudan URL bilgilendirmesi (biten sezonluk/kampanya); yalniz bayrak aciksa dolu. */
+  scheduleNote?: TrendScheduleNote | null;
+  /** `scheduleNote = "upcoming"` iken baslangic gunu (Europe/Istanbul, `YYYY-MM-DD`); yoksa null. */
+  scheduleStartDay?: string | null;
   /** Cozulmus kapak: trend gorseli -> temsilci urun gorseli -> null (yer tutucu). */
   heroImageUrl: string | null;
   heroSource: TrendHeroSource;

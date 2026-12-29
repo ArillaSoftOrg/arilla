@@ -63,8 +63,13 @@ export const PUBLIC_PRODUCT_PATH_PREFIXES = [
 
 type Env = Readonly<Record<string, string | undefined>>;
 
-export function isProductOpen(env: Env = process.env): boolean {
-  return env.PRODUCT_ACCESS?.trim().toLowerCase() === "open";
+/**
+ * Urun herkese aciktir (lansman yapildi, karar 0321). Erken erisim landing'i
+ * ve `PRODUCT_ACCESS` bayragi kaldirildi; fonksiyon, kapi dallari temizlenene
+ * kadar cagiranlar icin duruyor.
+ */
+export function isProductOpen(_env: Env = process.env): boolean {
+  return true;
 }
 
 export function canAccessProduct(

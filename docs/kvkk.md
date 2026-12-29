@@ -290,8 +290,9 @@ Kritik ayrım:
 - **Ticari ileti** — haftalık özet, kampanya duyurusu, öneri e-postası. İYS'ye
   kaydedilmiş açık izin gerekir, her iletide ret hakkı sunulmalıdır.
 
-Haftalık özet e-postası ticari iletidir. Kayıt formundaki onay kutusu
-**işaretsiz** gelir ve girişin ön koşulu yapılamaz.
+Pazarlama e-postası ticari iletidir. Kayıt panelindeki onay kutusu karar 0330
+gereği **işaretli** gelir (hukuk onayı yoktur) ve girişin ön koşulu yapılamaz.
+İzin `/hesap/gizlilik`'ten her zaman geri alınabilir (karar 0333).
 
 Yönetimden gönderilen e-posta kampanyaları (karar 0048) ticari iletidir:
 yalnızca `user_consent`'te `marketing_email` izni güncel olarak açık ve adresi
@@ -317,7 +318,7 @@ tutulmuştur.
 Zorunlu çerezler (oturum, güvenlik, tema tercihi) rıza gerektirmez. Analitik ve
 kişiselleştirme çerezleri gerektirir.
 
-Çerez bandı: kabul ve ret düğmeleri **eşit görsel ağırlıkta** olur. Reddetmeyi
+Çerez bandı yoktur (karar 0330); tercih `/cerez#tercihler` sayfasından verilir. Kabul ve ret düğmeleri **eşit görsel ağırlıkta** olur. Reddetmeyi
 zorlaştıran tasarım kabul edilmez.
 
 ### Google Analytics 4 (karar 0087)
@@ -504,7 +505,7 @@ Kamuya açık metin `apps/web/app/research-disclosure.tsx` içindedir ve yalnız
 5. Metnin kendisi ve gizlilik politikasının güncelleme tarihi.
 
 **Teknik güvenceler:** soru kişisel veri süzgecinden geçmezse araştırma başlamaz; süzgece takılan
-eski kullanıcı mesajı yönlendiriciye gitmez; arama sağlayıcısına yalnız süzgeçten geçen sorgular
+eski kullanıcı mesajı araştırma kararına (Director hamlesi) girmez; arama sağlayıcısına yalnız süzgeçten geçen sorgular
 gider; ad, e-posta, kimlik, IP ve görsel dosyası sağlayıcıya gitmez; sayfa metni saklanmaz; kayıtlar
 sohbetle birlikte silinir.
 
@@ -525,3 +526,22 @@ Linkup kaynak metnini yalnız metin ve veri madenciliği için ve gerektiği kad
 
 **Durum:** proje sahibi yalnız kendi hesabında kontrollü testi onayladı. Bu bir hukuk görüşü değildir;
 yukarıdaki 1–5 yanıtlanmadan özellik başka kullanıcıya açılmaz.
+
+## Canlı internet ürün araması — SerpApi (karar 0322-0324) — hukuk onayı BEKLİYOR
+
+Kamuya açık metin `apps/web/app/live-shopping-disclosure.tsx` içindedir ve yalnız `LIVE_SHOPPING_LEGAL_APPROVED=true` iken gizlilik ve aydınlatma
+sayfalarında görünür (`research-disclosure.tsx` deseni). Tam değerlendirme, SerpApi koşullarından çıkan olgular ve hukukçuya sorular:
+`docs/legal-review/serpapi-canli-alisveris-taslak.md`.
+
+| Veri | Nerede | Hukuki sebep | Saklama |
+|---|---|---|---|
+| Ürün arama terimi (kişisel veri süzgecinden geçmiş) | SerpApi (ABD) | Hukukçu belirleyecek (sözleşmenin ifası / meşru menfaat) | SerpApi: 31 gün (kendi gizlilik politikası; Free planda ZeroTrace yok) |
+| Sonuç (başlık, fiyat, mağaza) | Redis, sohbete bağlı geçici oturum kaydı; veritabanına YAZILMAZ (kural 3, karar 0323) | Aynı | En çok 30 dk; sohbet/hesap silinince silinir |
+| Çıkış kaydı | `external_click` (kullanıcı, anonim oturum kimliği, mağaza ana makinesi, listedeki fiyat, zaman) | Meşru menfaat (ölçüm, kötüye kullanım); komisyon/dönüşüm DEĞİL | **90 gün** (karar 0325; günlük `cleanup-auth` içinde dar DEFINER işleviyle otomatik silinir; hukukçu teyidi BEKLİYOR). Hesap silinince `user_id` boşalır, satır ≤ 90 gün sonra silinir |
+
+**Gönderilmeyenler:** ad, e-posta, kullanıcı kimliği, IP, sohbet geçmişi, görsel. Sorgu `buildWebSearchQuery` süzgecinden geçmezse sağlayıcıya gidilmez (`ineligible`).
+**Görsel varsayılan olarak gösterilmez** (üçüncü taraf alan adı: IP aktarımı ve görsel hakkı sorusu; karar 0322 madde 9). Karar 0326: görsel yalnız ayrı bayrak (`CHAT_LIVE_IMAGES`) + hukuk onayı bayrağıyla ve SUNUCU aktarımıyla gösterilebilir (tarayıcı Google'a gitmez, görsel saklanmaz); görsel hakkı kararı yine hukukçuya aittir.
+
+**Onaydan önce proje sahibinin kararı gerekenler:** (1) SerpApi yazılı doğrulaması (ticari gösterim, ≤ 30 dk önbellek, AI değerlendirmesi, Free plan); (2) KVKK m.9
+aktarım dayanağı ve SerpApi DPA/standart sözleşme; (3) hukuki sebep; (4) `external_click` 90 gün saklama süresinin hukukçu teyidi (silme işi uygulandı, karar 0325);
+(5) aydınlatma metni ve politika tarihi. Bu belge hukuk görüşü değildir; yukarıdakiler yanıtlanmadan özellik başka kullanıcıya açılmaz.

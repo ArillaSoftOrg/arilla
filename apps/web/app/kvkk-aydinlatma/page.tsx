@@ -2,6 +2,7 @@ import { LegalPageLayout } from "@arilla/ui";
 import type { Metadata } from "next";
 import { LegalIdentityBlock, PRIVACY_NOTICE_UPDATED_LABEL } from "../legal-identity-block.tsx";
 import { isGa4MeasurementActive } from "../lib/ga4.ts";
+import { LiveShoppingDisclosure } from "../live-shopping-disclosure.tsx";
 import { ResearchDisclosure } from "../research-disclosure.tsx";
 
 export const metadata: Metadata = {
@@ -161,6 +162,7 @@ export default function KvkkAydinlatmaPage() {
           anonim kabul edilmez.
         </p>
         <ResearchDisclosure />
+        <LiveShoppingDisclosure />
       </section>
 
       <section>

@@ -1,0 +1,5 @@
+{
+  "_comment": "SENTETIK fixture: sonuç bulunamadığında beklenen yanıt şekli. DOĞRULANMADI: canlı ölçülmedi (karar 0321 açık noktası).",
+  "error": "Google hasn't returned any results for this query.",
+  "search_metadata": { "status": "Success", "total_time_taken": 0.9 }
+}

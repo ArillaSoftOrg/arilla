@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
   IMAGE_CHAT_ERROR_COPY,
+  messageForThrownSend,
   outcomeForNewChat,
   validateAttachmentFile,
 } from "./home-image-chat.ts";
@@ -187,8 +188,8 @@ export function useHomeComposerSubmission({
       }
       if (via === "same_tab") return false; // sekme gezinti yapiyor: kilit acilmaz
       return await sendInThisTab(text, image);
-    } catch {
-      setChatError(IMAGE_CHAT_ERROR_COPY.error);
+    } catch (thrown) {
+      setChatError(messageForThrownSend(thrown));
     }
     sendingRef.current = false;
     setSending(false);

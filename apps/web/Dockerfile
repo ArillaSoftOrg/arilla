@@ -70,6 +70,10 @@ ARG UMAMI_TRACKER_SCRIPT_NAME=""
 ARG GTM_CONTAINER_ID=""
 ARG CLARITY_PROJECT_ID=""
 ARG GTM_LOAD_BEFORE_CONSENT=""
+# Karar 0337: reklam etiketleri (sir DEGIL; CSP derlemede uretilir). Bos = kapali.
+ARG GOOGLE_ADS_ID=""
+ARG GOOGLE_ADS_CONVERSION_LABEL=""
+ARG META_PIXEL_ID=""
 # Uretim imaji: APP_URL olmadan derleme baslamaz (yanlis canonical ile canliya
 # cikmaktan iyidir). `DEPLOY_ENV=production` derlemede de uretim kapilarini acar
 # (https zorunlu, localhost reddedilir; packages/core/src/config/app-url.ts).
@@ -84,7 +88,10 @@ ENV NODE_ENV=production \
     UMAMI_TRACKER_SCRIPT_NAME=${UMAMI_TRACKER_SCRIPT_NAME} \
     GTM_CONTAINER_ID=${GTM_CONTAINER_ID} \
     CLARITY_PROJECT_ID=${CLARITY_PROJECT_ID} \
-    GTM_LOAD_BEFORE_CONSENT=${GTM_LOAD_BEFORE_CONSENT}
+    GTM_LOAD_BEFORE_CONSENT=${GTM_LOAD_BEFORE_CONSENT} \
+    GOOGLE_ADS_ID=${GOOGLE_ADS_ID} \
+    GOOGLE_ADS_CONVERSION_LABEL=${GOOGLE_ADS_CONVERSION_LABEL} \
+    META_PIXEL_ID=${META_PIXEL_ID}
 COPY tsconfig.base.json ./
 COPY apps/web apps/web
 COPY packages packages

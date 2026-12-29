@@ -943,7 +943,13 @@ describe("yonetim ekrani kaydi: ayrintilar + siniflandirma tek islemde (saveTren
       await save(
         trendId,
         cur2,
-        { ...cur2, trendType: "campaign" },
+        {
+          ...cur2,
+          trendType: "campaign",
+          // Kampanyada iki gun zorunlu (karar 0319); Istanbul gun sinirlari.
+          activeFrom: "2026-10-31T21:00:00.000Z",
+          activeUntil: "2026-11-12T21:00:00.000Z",
+        },
         await currentShape(trendId),
         await currentShape(trendId),
       ),

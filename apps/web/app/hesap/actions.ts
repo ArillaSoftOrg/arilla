@@ -28,6 +28,7 @@ export async function updateConsentAction(kind: ConsentKind, granted: boolean): 
     source: "account_settings",
   });
   revalidatePath("/hesap");
+  revalidatePath("/hesap/gizlilik");
 }
 
 /** docs/pages.md "/hesap": "gezinme geçmişini sil" - `/gecmis`'in aynı çekirdek fonksiyonu, ayrı bir sayfadan. */

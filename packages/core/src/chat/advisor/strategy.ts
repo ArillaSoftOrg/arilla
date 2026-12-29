@@ -44,7 +44,8 @@ function modelCodeOf(query: string): string | null {
 
 export interface StrategyInput {
   query: string;
-  items: readonly AdvisorItem[];
+  /** Yalnız başlık ve sayı okunur: katalog kimliği gerekmez (harici ürünler `productId` taşımaz). */
+  items: readonly Pick<AdvisorItem, "title">[];
   tier: EvidenceTier;
   /** Yalnız serbest metin turunda (filtre/sıralama aksiyonu değerlendirme yazmaz). */
   freeText: boolean;

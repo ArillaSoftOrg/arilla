@@ -60,9 +60,9 @@ tamamı anlamını yitirir.
      tek çağrıya girer, ayrı akış değildir; takip turlarında saklanan özet kullanılır.
    - Sohbette ürün linki (karar 0090): link modele ASLA gitmez, modelsiz link kuyruğuyla
      çözülür; yalnızca URL'si ayıklanmış tercih metni (`CHAT_LINK_ENABLED` +
-     `CHAT_LINK_INTERPRET_ENABLED`) modele gider. Üçüncü taraf sayfa metni/başlığı/görseli
+     `CHAT_LINK_INTERPRET_ENABLED`; hesap listesi `CHAT_LINK_USERS`, karar 0331) modele gider. Üçüncü taraf sayfa metni/başlığı/görseli
      modele gitmez.
-   - İnternet ürün araması (karar 0102, 0106): `WEB_SEARCH_ENABLED` (üretimde ayrıca
+   - İnternet ürün araması (karar 0102, 0106): `WEB_SEARCH_ENABLED` + hesap listesi `WEB_SEARCH_USERS` (karar 0331) (üretimde ayrıca
      `WEB_SEARCH_LEGAL_APPROVED`); sonuç sayfası başına en fazla bir Gemini çağrısı (Google Search
      grounding + URL Context), `GeminiWebGrounding` arkasında; kullanıcı görseli ve kişisel veri
      gitmez. Sonuçlar katalog verisi DEĞİLDİR: kaydedilmez, önbelleğe alınmaz; doğrulanamayan
@@ -77,8 +77,9 @@ tamamı anlamını yitirir.
      ve 2 arama turu, günlük harcama tavanı. Arama servisine yalnız kişisel veri süzgecinden geçen
      ürün sorgusu gider; üçüncü taraf sayfa metni modele YALNIZ bu koşuda, güvenilmeyen veri olarak
      gider ve saklanmaz; gösterilen her bilgi doğrulanmış kaynak alıntısına dayanır; model katalog
-     ürünü/TL fiyatı üretmez. Karar 0275: aynı bayrakla yanıttan ÖNCE tek yönlendirici çağrısı
-     (soru/araştırma/düz arama kararı; ad ve kimlik gitmez; 15 sn sınırı); hata olursa eski yol.
+     ürünü/TL fiyatı üretmez. Karar 0312/0320: ayrı yönlendirici çağrısı YOKTUR; araştırma kararı,
+     bayrakla (`CHAT_DIRECTOR` + `CHAT_DIRECTOR_USERS`; `*` = herkes, karar 0328) açılan yorumlayıcı çağrısının `research`
+     hamlesidir (tur başına en fazla 2 mantıksal sohbet çağrısı); Director kapalıysa araştırma başlamaz.
    - Sohbet danışman değerlendirmesi (karar 0302; 0234'ün yerine): `CHAT_ADVISOR=on` + `CHAT_ADVISOR_USERS` (varsayılan
      kapalı); sonuçlar gösterildikten SONRA (`after()`, yanıtı bekletmez) turun ikinci ve son çağrısı
      (niyet + danışman ≤2). Girdi yalnız turun doğrulanmış ürün kanıtlarıdır (katalog kartı + varsa
@@ -88,17 +89,27 @@ tamamı anlamını yitirir.
      Günlük ve kullanıcı başına saatlik tavan, her deneme `api_usage`, 20 sn sınırı; hata olursa
      yalnız modelsiz değerlendirme (0201) kalır.
    - Sohbette genel rehber (karar 0308): `CHAT_GUIDANCE=on` + `CHAT_GUIDANCE_USERS` (varsayılan kapalı;
-     `*` desteklenmez). Yeni çağrı DEĞİLDİR: niyet çağrısının çıktısına kök alan `guidance` eklenir
+     `*` = herkes, karar 0328). Yeni çağrı DEĞİLDİR: niyet çağrısının çıktısına kök alan `guidance` eklenir
      (çağrı sayısı, tavanlar, `api_usage` aynı; çıktı tavanı 768→1.600). Model yalnız genel alışveriş/teknik
      bilgi yazar; katalog ürünü/fiyatı/stoku üretmez. Parçalar kaydedilmeden ÖNCE sunucuda bağımsız
      denetlenir (ürün kimliği, gösterilen başlıkla örtüşme, TL tutarı, açık tarih; modelin etiketi tek
      başına yetmez); yalnız doğrulanan parça kaydedilir ve gösterilir, SSE önizlemesi rehber taşımaz.
      Güncel/değişken ya da yüksek riskli işaretli parça doğrulayıcı olmadığından gösterilmez.
+   - Harici (canlı internet) ürün değerlendirmesi (karar 0324): `CHAT_LIVE_ADVISOR=on` + mevcut `CHAT_ADVISOR`
+     kapısı (`CHAT_ADVISOR_USERS`; varsayılan kapalı; `*` yalnız pilot sonrası onayla). YALNIZ kullanıcı açıkça değerlendirme ya da tavsiye
+     istediğinde ("hangisini almalıyım", "en mantıklı seçenek", "karşılaştır ve öner"); fiyat/bütçe/renk/olgusal karşılaştırma ve
+     süzgeç modelsizdir. Sohbet turu başına EN FAZLA bir çağrı (mevcut danışman altyapısı: strateji, katı şema, kanıt-iddia
+     doğrulayıcı, günlük + kullanıcı başına saatlik tavan, her deneme `api_usage`, 20 sn sınırı); danışmanlıkta SerpApi çağrısı yapılmaz.
+     Girdi yalnız mevcut kanıttır (başlık, mağaza, listedeki fiyat; katalog ürünü gerçek kimlikle); başlıklar güvenilmeyen veridir ve
+     talimat sayılmaz; model ürün/fiyat/kimlik/özellik/stok/renk üretmez. Çıktı veritabanına YAZILMAZ (kural 3, karar 0323): yalnız ≤ 30 dk
+     oturum kaydında; hata ya da doğrulanamayan çıktıda modelsiz olgu özeti kalır. Hukuki onay yerine geçmez.
    Başka hiçbir yerde istek anında LLM veya model çağrısı yapılmaz.
 2. **Benzerlik sorgu anında hesaplanmaz.** `similarity_edge` tablosu toplu işle
    doldurulur, istek yolu sadece okur.
 3. **Her AI çıktısı saklanır** (istisna: internet arama sonuçları katalog verisi
-   değildir, kalıcı saklanmaz; karar 0102). Yorum özeti, kategori tahmini, öznitelik
+   değildir, kalıcı saklanmaz; karar 0102. Canlı alışveriş sonuçları da veritabanına YAZILMAZ: yalnız ≤ 30 dk
+   ömürlü, sohbete bağlı Redis oturum kaydı olarak tutulur, sohbet/hesap silinince silinir; karar 0323. Bu teknik
+   kural ticari kullanım/önbellekleme hakkının hukuki onayı DEĞİLDİR). Yorum özeti, kategori tahmini, öznitelik
    çıkarımı bir kez üretilir ve veritabanına yazılır. Maliyet katalog
    büyüklüğüyle ölçeklenir, kullanıcı sayısıyla değil.
 4. **`price_point` değiştirilemez.** Sadece INSERT. UPDATE veya DELETE yazan
@@ -109,8 +120,10 @@ tamamı anlamını yitirir.
    `apps/api` ince istemcilerdir. Bir iş kuralını app klasörüne yazma.
 7. **Toplama işleri idempotent.** Aynı feed iki kez işlendiğinde sonuç
    değişmez. `(merchant_id, external_id)` üzerinde unique kısıt vardır.
-8. **Her dış çıkış `click` kaydı üretir.** Merchant'a giden hiçbir link
-   attribution kaydı olmadan oluşturulmaz.
+8. **Her dış çıkış bir tıklama kaydı üretir.** Merchant'a giden hiçbir link
+   attribution kaydı olmadan oluşturulmaz. Katalog teklifi için `click`; katalog dışı canlı alışveriş teklifi için
+   ayrı `external_click` (karar 0323): sahte `offer_id` üretilmez, çıkış yalnız `/git/x/...` yolundan olur, kayıt
+   yazılamazsa yönlendirme yapılmaz (fail-closed).
    İstisna (karar 0102): Google Search grounding sonuçlarının bağlantıları
    Google şartları gereği izlenemez ve araya yönlendirme/ara sayfa konamaz; bu
    yüzden internet arama sonuçları (katalogda `offer` olmayan, affiliate olmayan)
@@ -252,6 +265,10 @@ olaylar gönderilir — arama metni, sorgu parametresi, token, kimlik, yönetim 
 - Google Tag Manager (karar 0219): `GTM_CONTAINER_ID`; Consent Mode v2 varsayılanı (hepsi `denied`,
   reklam sinyalleri kalıcı) GTM'den önce basılır, GA4 etiketi GTM içindedir (doğrudan gtag.js
   yok); yönetim alanında yüklenmez.
+- Google Ads ve Meta Pixel (karar 0337): `GOOGLE_ADS_ID`, `META_PIXEL_ID`; yalnızca ziyaretçi
+  **pazarlama (reklam) çerez rızası** verdiyse `ConsentGate` arkasında yüklenir. Gönderilen: sayfa
+  görüntüleme ve mağaza çıkışı; arama metni, sohbet kimliği, ürün/kullanıcı bilgisi gönderilmez.
+  Meta betiği yalnızca adres ve yönlendiren serbest metin taşımıyorsa çalışır; yönetim alanında yok.
 - Microsoft Clarity (karar 0219): `CLARITY_PROJECT_ID` + analitik çerez rızası; rıza yokken hiç
   yüklenmez. Olaylar yalnızca `docs/events.md` "GTM / dataLayer" tablosundadır.
 

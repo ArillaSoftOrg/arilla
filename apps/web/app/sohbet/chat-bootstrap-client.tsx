@@ -1,5 +1,6 @@
 "use client";
 
+import { classifyError, ERROR_CATALOG } from "@arilla/core/errors";
 import { Button } from "@arilla/ui";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -88,8 +89,13 @@ export function ChatBootstrap() {
         // Metin mesajinda yalniz `error` gelir (varsayilan metin); gorselde anlasilir metin.
         fail(submission.image ? outcome.message : null, outcome.retry);
       }
-    } catch {
-      fail(null, true);
+    } catch (thrown) {
+      // Eski sayfa: yeniden gönderim hiç geçmez; ana sayfa bağlantısı tam yükleme yapar.
+      if (classifyError(thrown, { client: true }) === "deployment_mismatch") {
+        fail(ERROR_CATALOG.deployment_mismatch.message, false);
+      } else {
+        fail(null, true);
+      }
     } finally {
       inFlightRef.current = false;
     }

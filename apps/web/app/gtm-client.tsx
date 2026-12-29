@@ -6,9 +6,15 @@ import { useEffect } from "react";
 /**
  * Consent Mode v2 senkronu (karar 0219). İlk varsayılan ve önceki tercih `<head>`
  * betiğiyle GTM'den ÖNCE uygulanır; bu bileşen rıza sonradan değişince
- * (banner, panel, /cerez) `consent update` gönderir. Reklam sinyalleri kalıcı denied.
+ * (banner, panel, /cerez) `consent update` gönderir. Reklam sinyalleri pazarlama rızasına bağlıdır (karar 0337).
  */
-export function GtmConsentSync({ analyticsGranted }: { analyticsGranted: boolean }) {
+export function GtmConsentSync({
+  analyticsGranted,
+  marketingGranted,
+}: {
+  analyticsGranted: boolean;
+  marketingGranted: boolean;
+}) {
   useEffect(() => {
     const w = window as unknown as { dataLayer?: unknown[] };
     w.dataLayer = w.dataLayer ?? [];
@@ -16,8 +22,8 @@ export function GtmConsentSync({ analyticsGranted }: { analyticsGranted: boolean
     (function gtag(..._args: unknown[]) {
       // biome-ignore lint/complexity/noArguments: gtag/GTM `arguments` nesnesi bekler.
       w.dataLayer?.push(arguments);
-    })("consent", "update", consentModeState(analyticsGranted));
-  }, [analyticsGranted]);
+    })("consent", "update", consentModeState(analyticsGranted, marketingGranted));
+  }, [analyticsGranted, marketingGranted]);
   return null;
 }
 

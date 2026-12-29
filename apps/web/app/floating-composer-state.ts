@@ -53,13 +53,12 @@ export interface FloatingConditions {
   scrollShown: boolean;
   mainVisible: boolean;
   dismissed: boolean;
-  bannerVisible: boolean;
   /** Odak hizli arama kutusunun icinde (yazma suruyor). */
   focused: boolean;
 }
 
 export function isFloatingVisible(c: FloatingConditions): boolean {
-  if (c.dismissed || c.bannerVisible) return false;
+  if (c.dismissed) return false;
   if (c.focused) return true;
   return !c.mainVisible && c.scrollShown;
 }

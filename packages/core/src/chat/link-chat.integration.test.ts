@@ -8,6 +8,7 @@ import { randomUUID } from "node:crypto";
 import type { Database } from "@arilla/db";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { deleteAccount } from "../account/delete-account.ts";
+import { findKnownOfferByUrl } from "../discovery/known-offer.ts";
 import { LINK_RESOLUTION_QUEUE_KEY } from "../discovery/link-resolution.ts";
 import { LlmError } from "../llm/client.ts";
 import type { ProviderBudgetHooks, ProviderBudgetReservation } from "../quota/provider-budget.ts";
@@ -220,6 +221,7 @@ beforeAll(async () => {
 beforeEach(() => {
   vi.stubEnv("CHAT_DISCOVERY_ENABLED", "true");
   vi.stubEnv("CHAT_LINK_ENABLED", "true");
+  vi.stubEnv("CHAT_LINK_USERS", "*");
 });
 
 afterEach(() => {
@@ -951,5 +953,56 @@ describe("Faz 5: model yalnızca tanınmayan tercih için", () => {
       interpreter,
     );
     expect(next.last).toMatchObject({ kind: "search" });
+  });
+});
+
+describe("karar 0334: sayfa okunamadığında adresten arama", () => {
+  it("ilan katalogdaysa aynı ürün gösterilir; engelli adreste arama yapılmaz", async () => {
+    const domain = "trendyol.com";
+    await owner(
+      `INSERT INTO merchant (slug, name, domain, source_type, affiliate_status, is_active)
+       VALUES ('trendyol-com', 'trendyol.com', $1, 'user_discovered', 'none', TRUE)
+       ON CONFLICT (domain) DO NOTHING`,
+      [domain],
+    );
+    const listingId = String(Date.now());
+    const [row] = await owner<{ external_id: string; product_id: string }>(
+      `WITH p AS (
+         INSERT INTO product (slug, title, offer_count, publication_state)
+         VALUES ($1, $2, 1, 'published') RETURNING id
+       )
+       INSERT INTO offer (merchant_id, product_id, external_id, url, title_raw, current_price,
+                          currency, in_stock, is_active, discovery_source, last_seen_at)
+       SELECT m.id, p.id, $3, $4, $2, 10000, 'TRY', TRUE, TRUE, 'user_link', now()
+       FROM p, merchant m WHERE m.domain = $5
+       RETURNING external_id, product_id`,
+      [
+        `adres-${run}`,
+        `Zq${run} Seramik Kupa`,
+        listingId,
+        `https://www.trendyol.com/zq/kupa-p-${listingId}`,
+        domain,
+      ],
+    );
+    const link = {
+      requestId: null,
+      errorCode: "queue_unavailable",
+      preferences: {},
+      normalizedUrl: `https://www.trendyol.com/zq${run}/seramik-kupa-p-${listingId}`,
+    };
+    const results = await loadChatLinkResults(db, link);
+    expect(results?.same.map((item) => item.productId)).toContain(Number(row?.product_id));
+    expect(results?.same[0]?.evidence).toBe("url");
+    expect(results?.fromUrl?.site).toBe(domain);
+
+    const known = await findKnownOfferByUrl(db, link.normalizedUrl);
+    expect(known?.productSlug).toBe(`adres-${run}`);
+    expect(
+      await findKnownOfferByUrl(db, `https://www.trendyol.com/zq/yok-p-1${listingId}`),
+    ).toBeNull();
+
+    for (const errorCode of ["blocked_destination", "no_rights", "invalid_url"]) {
+      expect(await loadChatLinkResults(db, { ...link, errorCode })).toBeNull();
+    }
   });
 });

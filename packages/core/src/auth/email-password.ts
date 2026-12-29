@@ -58,6 +58,7 @@ import {
   RESET_PASSWORD_TTL_MINUTES,
   sendCredentialEmail,
   sendCredentialNoticeBestEffort,
+  sendWelcomeEmailIfNewUser,
   VERIFY_EMAIL_TTL_MINUTES,
 } from "./send-credential-email.ts";
 import { createSessionForUser } from "./session.ts";
@@ -367,13 +368,7 @@ export async function confirmEmailVerification(
 ): Promise<PasswordSignInResult> {
   const result = await confirmEmailVerificationTx(db, input);
   // Hesap olustu; hos geldin e-postasi bilgilendirmedir, hatasi kaydi bozmaz.
-  if (result.user.email) {
-    await sendCredentialNoticeBestEffort({
-      kind: "welcome",
-      email: result.user.email,
-      url: requireAppUrl(),
-    });
-  }
+  await sendWelcomeEmailIfNewUser(result);
   return result;
 }
 

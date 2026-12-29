@@ -166,7 +166,9 @@ describe("genel bakış", () => {
     const page = await html(dashboard());
     // Görünürlük değişmedi: maliyet ve yeni kullanıcı kartları moderatöre de görünür.
     expect(page).toContain("Model maliyeti (24 saat)");
-    expect(page).toContain("Yeni kullanıcı (7 gün)");
+    expect(page).toContain("Yeni kayıt (7 gün)");
+    expect(page).toContain("Toplam hesap");
+    expect(page).not.toContain("Kampanya alabilecek kullanıcı");
     expect(page).toContain('href="/yonetim/eslestirme"');
     expect(page).toContain('href="/yonetim/magazalar?durum=aktif"');
     // Yalnızca yöneticinin açabildiği sayfalara bağlantı yok.

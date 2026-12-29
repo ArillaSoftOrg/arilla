@@ -422,10 +422,10 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
     id: "early_access",
     label: "Erken erişim",
     tables: ["early_access", "early_access_counter"],
-    status: "visible",
-    adminPaths: ["/yonetim/erken-erisim"],
+    status: "data_no_ui",
+    adminPaths: [],
     gaps: [],
-    note: "Başvuru durumu yalnızca 'pending' (CHECK); erişim verme akışı yok (karar 0086).",
+    note: "Lansman sonrası yönetim görünümü kaldırıldı (karar 0327); kayıtlar tabloda durur.",
   },
   {
     id: "inbox",
@@ -470,7 +470,7 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
   {
     id: "affiliate_clicks",
     label: "Mağaza çıkışı (attribution)",
-    tables: ["click", "creator_affiliate_account"],
+    tables: ["click", "external_click", "creator_affiliate_account"],
     status: "visible",
     adminPaths: ["/yonetim/affiliate"],
     gaps: [{ signal: "Bot/şüpheli tıklama", status: "unmeasured" }],
@@ -659,7 +659,9 @@ export type AiPricing =
   /** `EMBEDDING_COST_MICROS_PER_1K_TOKENS` (TS ve Python aynı kural). */
   | "embedding_env"
   /** `llm/pricing.ts` `GROUNDING_PRICE_RULES` (sorgu basina) + kur (karar 0102). */
-  | "grounding_rule";
+  | "grounding_rule"
+  /** Harici saglayici kredisi (SerpApi, karar 0322): ucretsiz planda artimli maliyet yok, "fiyatlanmamis" = 0. */
+  | "provider_credit";
 
 export interface AiOperationCoverage {
   label: string;
@@ -717,6 +719,18 @@ export const AI_OPERATIONS: Readonly<Record<string, AiOperationCoverage>> = {
     writer: "core",
     pricing: "grounding_rule",
   },
+  // Karar 0322 (Faz B): SerpApi canlı alışveriş. Arama (liste) ve ürün detayı (mağaza bağlantısı çözümleme) AYRI
+  // kredi; model çağrısı değildir. Ücretsiz planda maliyet 0 ("fiyatlanmamış"), ücretli plan için kural eklenir.
+  live_shopping_search: {
+    label: "Canlı alışveriş araması, liste (SerpApi)",
+    writer: "core",
+    pricing: "provider_credit",
+  },
+  live_shopping_resolve: {
+    label: "Canlı alışveriş, mağaza bağlantısı çözümleme (SerpApi)",
+    writer: "core",
+    pricing: "provider_credit",
+  },
 };
 
 /** `apps/web/app/api/cron/<ad>` → yazdığı `job_run.job` (KNOWN_JOBS'ta olmalı). */
@@ -760,7 +774,6 @@ export const CAPABILITY_COVERAGE: Readonly<Record<Capability, CapabilityCoverage
   // Karar 0115: yalnizca Hepsiburada katalog toplama kosusu; urun duzenleme DEGIL.
   "catalog.write": { class: "manage", sensitive: false },
   "users.sessions.revoke": { class: "manage", sensitive: false },
-  "early_access.manage": { class: "manage", sensitive: false },
   "forms.manage": { class: "manage", sensitive: true },
   "marketing.manage": { class: "manage", sensitive: false },
   "audit.read": { class: "audit", sensitive: true },

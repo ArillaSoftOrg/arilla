@@ -307,7 +307,7 @@ describe("özet liste", () => {
     expect(bogus.rows.map((row) => row.publicId)).toEqual(first.rows.map((row) => row.publicId));
   });
 
-  it("filtreler: kayıt yöntemi, rol, erken erişim, analitik rızası", async () => {
+  it("filtreler: kayıt yöntemi, rol, analitik rızası", async () => {
     const keysOf = async (filters: UserListFilters) =>
       (await listUsers(db, admin, { filters: { ...RANGE, ...filters } })).rows
         .map((row) => Object.keys(publicIds).find((key) => publicIds[key] === row.publicId))
@@ -317,15 +317,12 @@ describe("özet liste", () => {
     expect(await keysOf({ provider: "phone" })).toEqual(["phone"]);
     expect((await keysOf({ provider: "email" })).length).toBe(9);
     expect(await keysOf({ role: "creator" })).toEqual(["apple"]);
-    expect(await keysOf({ earlyAccess: "yes" })).toEqual(["google", "rich"]);
-    expect((await keysOf({ earlyAccess: "no" })).length).toBe(10);
     expect(await keysOf({ analytics: "accepted" })).toEqual(["rich"]);
     expect(await keysOf({ analytics: "declined" })).toEqual(["revoked"]);
     expect((await keysOf({ analytics: "none" })).length).toBe(10);
-    expect(await keysOf({ lastActiveFrom: DAY, lastActiveTo: DAY, earlyAccess: "yes" })).toEqual([
-      "google",
-      "rich",
-    ]);
+    expect(await keysOf({ lastActiveFrom: DAY, lastActiveTo: DAY, analytics: "accepted" })).toEqual(
+      ["rich"],
+    );
   });
 
   it("satırlar: maskeli e-posta, eski hesapta bilinmiyor + türetilmiş son giriş", async () => {

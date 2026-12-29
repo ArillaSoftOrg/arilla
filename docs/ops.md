@@ -3423,3 +3423,131 @@ sonuçları sürer. Web günlüğünde `[arastirma]` satırları yalnız hata s�
 - **Geri alma:** `sudo MODE=rollback bash r2-keys.sh`; yalnız bayrak: `MODE=flag-off`.
 - **IP değişirse:** VPS çıkış IPv4'ü değişirse token kısıtı güncellenmeli; yoksa yükleme `HATA_403` verir. Egress ağında IPv6 kapalı kalmalıdır.
 - **Elde kalan geçici dosyalar:** `/opt/arilla/env/web.env.pre-r2-*` (eski anahtarlar), `web.env.before-rollback-*` varsa; hepsi `600`. Doğrulama sonrası listelenip onayla silinir; kalıcı depoya taşınmaz.
+
+## Canlı internet ürün araması (SerpApi, karar 0322-0324)
+
+Sohbette YALNIZ kullanıcı açıkça "internette de ara" dediğinde SerpApi Google Shopping çalışır. Katalog araması, filtre, karşılaştırma ve
+"alternatif modelleri göster" sağlayıcıya GİTMEZ (kredi harcamaz). Varsayılan KAPALI; açmak insan onayı ister.
+
+### Kapılar (hepsi gerekir)
+
+| Değişken (`/opt/arilla/env/web.env`) | Anlamı |
+|---|---|
+| `SERPAPI_API_KEY` | SIR. Yalnız `web.env`; günlüğe, `api_usage`'a, GitHub'a girmez. |
+| `LIVE_SHOPPING_ENABLED=true` | Sağlayıcı kapısı. |
+| `LIVE_SHOPPING_LEGAL_APPROVED=true` | Üretimde zorunlu; aydınlatma metnini de yayımlar. YALNIZ hukuk onayından sonra, proje sahibi açar (`docs/legal-review/serpapi-canli-alisveris-taslak.md`). |
+| `CHAT_LIVE_SEARCH=on` | Sohbet yönlendirmesi. |
+| `CHAT_LIVE_USERS=<kimlik,...>` | Kullanıcı izin listesi; boş = kimseye açık değil. `*` = herkes (yalnız ekip testi ve onaydan sonra, ayrı karar). |
+| `CHAT_LIVE_OUTBOUND=on` | Mağaza bağlantısı (`external_click` + `/git/x`). |
+| `CHAT_LIVE_IMAGES=on` | Ürün görseli (karar 0326): sunucu aktarımı; YALNIZ hukuk onayı bayrağıyla birlikte etkili, görsel hakkı ayrı onay ister. Varsayılan KAPALI. |
+| `CHAT_LIVE_ADVISOR=on` + `CHAT_ADVISOR=on` + `CHAT_ADVISOR_USERS` | İsteğe bağlı AI değerlendirmesi ("hangisini almalıyım"); Gemini çağrısıdır, ayrı onay ve `api_usage` ister. |
+
+Kredi tavanları (kod tavanını yalnız DÜŞÜRÜR): aylık 200, günlük 20, saatlik 40; kullanıcı başına arama 3/saat 8/gün, çözümleme 6/saat 16/gün.
+Boş bırakılan değişken bu varsayılanları verir. SerpApi plan kapısı yalnız `Free Plan`'da izin verir; ücretli plana otomatik geçiş kodda YOKTUR.
+
+Gemini maliyet kuru: `LLM_COST_TRY_PER_USD` tanımlıysa o kullanılır; boşsa veritabanındaki en güncel TCMB USD kuru (`fx_rate`, en çok 4 gün eski) otomatik
+kullanılır (`llm/cost-fx.ts`, sunucu açılışında ve 30 dk'da bir yenilenir). Kontrol: `select effective_date, rate from fx_rate where base='USD' and quote='TRY' order by effective_date desc limit 1;`
+
+### Açma (her adım ayrı onay)
+
+1. Hukuk soruları yanıtlandı, SerpApi yazılı doğrulaması alındı, KVKK/aydınlatma metni onaylandı, SerpApi panelinde ödeme yöntemi ve "Automatic Early Renewal" KAPALI (elle teyit).
+2. Anahtarı terminal geçmişine yazmadan ekle:
+   ```sh
+   sudo cp -p /opt/arilla/env/web.env /opt/arilla/env/web.env.bak-live
+   read -rs K; printf 'SERPAPI_API_KEY=%s\n' "$K" | sudo tee -a /opt/arilla/env/web.env >/dev/null; unset K   # anahtar komut satirina/ps ciktisina girmez
+   sudoedit /opt/arilla/env/web.env      # diger degiskenler (asagida), `SERPAPI_API_KEY` satirini ASLA yapistirma
+   #   LIVE_SHOPPING_ENABLED=true
+   #   LIVE_SHOPPING_LEGAL_APPROVED=true
+   #   CHAT_LIVE_SEARCH=on
+   #   CHAT_LIVE_USERS=<ekip kimlikleri>
+   #   CHAT_LIVE_OUTBOUND=on
+   sudo docker compose --env-file /opt/arilla/compose.env -f /opt/arilla/compose.prod.yml up -d web
+   ```
+   Kendi kimliğin ve diğer komutlar: aşağıdaki "VPS komutları" bölümü (`$C`, `$PSQL`; kapsayıcı adı tahmin edilmez).
+3. Ekip testi (yalnız listedeki hesaplar): gerçek sohbette "İnternette iPhone 15 ara", "ilk iki ürünü karşılaştır", "30 bin TL altında olanları göster",
+   mağaza bağlantısını aç, aynı bağlantıya tekrar tıkla (kredi harcamaz), normal katalog araması. Her adımı CLAUDE.md "AI sohbet kabul testi" gibi raporla.
+4. Listede olmayan bir hesapta hiçbir şeyin değişmediğini doğrula (arama katalogda kalır, `/git/x` 404).
+5. Herkese açmak (`CHAT_LIVE_USERS=*`) ayrı, yazılı onay gerektirir; kredi tavanları (günlük 20) kullanıcı sayısı artınca hızlı dolar: dolunca özellik "kullanılamıyor" der, katalog sürer.
+
+### VPS komutları (compose.prod.yml, arilla-deploy ve env örneklerinden doğrulandı)
+
+Kaynaklar: servis adları `web`, `postgres`, `redis`, `cron`, `migrate` (`infra/compose.prod.yml`; kapsayıcı adı DEĞİL, servis adı kullanılır); proje adı `arilla`;
+kök `/opt/arilla`, gizli dosyalar `/opt/arilla/env/*.env` (`web.env` uygulama, `redis.env` Redis parolası, `postgres.env` DB kullanıcı/adı), `compose.env` sır içermez;
+veritabanı kullanıcısı ve adı `arilla-deploy`'daki gibi `postgres.env` içinden okunur (varsayılan `arilla`/`arilla`).
+
+```sh
+C="sudo -n docker compose -f /opt/arilla/compose.prod.yml --project-directory /opt/arilla --env-file /opt/arilla/compose.env"
+PGU=$(sudo grep -E '^POSTGRES_USER=' /opt/arilla/env/postgres.env | cut -d= -f2-); PGU=${PGU:-arilla}
+PGD=$(sudo grep -E '^POSTGRES_DB='   /opt/arilla/env/postgres.env | cut -d= -f2-); PGD=${PGD:-arilla}
+PSQL="$C exec -T postgres psql -U $PGU -d $PGD -Atc"
+$C ps                                   # servisler ve sağlık; web/postgres/redis healthy olmalı
+```
+
+**1. Dağıtım ve migration doğrulaması** (0157 ve 0158 uygulandı mı, işlev doğru mu):
+```sh
+$PSQL "select filename from schema_migration where filename like '0157%' or filename like '0158%' order by 1"
+$PSQL "select to_regclass('public.external_click') is not null as tablo, (select count(*) from external_click) as satir"
+$PSQL "select prosecdef as definer, proowner::regrole as sahip, proconfig from pg_proc where proname='purge_external_click'"
+$PSQL "select has_function_privilege('public','purge_external_click(integer)','execute') as public_exec, has_function_privilege('arilla_app','purge_external_click(integer)','execute') as app_exec"
+# beklenen: definer=t, sahip=arilla, search_path sabit; public_exec=f, app_exec=t
+$PSQL "select has_table_privilege('arilla_app','external_click','DELETE') as app_delete"   # beklenen: f
+```
+
+**2. Bayraklar** (değerler basılmaz; SIR yalnız dolu/boş görünür):
+```sh
+sudo sed -nE 's/^(SERPAPI_API_KEY)=.+/\1=<dolu>/; /^(CHAT_LIVE_[A-Z_]+|LIVE_SHOPPING_[A-Z_]+|SERPAPI_API_KEY|LLM_COST_TRY_PER_USD)=/p' /opt/arilla/env/web.env
+```
+Çalışan kapsayıcının gerçekten gördüğü değerler (dosya değişip yeniden başlatılmadıysa fark edilir):
+```sh
+$C exec -T web node -e 'for (const k of Object.keys(process.env).filter(k=>/^(CHAT_LIVE_|LIVE_SHOPPING_)/.test(k)).sort()) console.log(k+"="+process.env[k]); console.log("SERPAPI_API_KEY="+(process.env.SERPAPI_API_KEY?"<dolu>":"<bos>"))'
+```
+
+**3. Bayrak değişikliği sonrası yeniden oluşturma** (`arilla-deploy` ortam dosyası değişikliğini OTOMATİK uygulamaz; elle):
+```sh
+sudo cp -p /opt/arilla/env/web.env /opt/arilla/env/web.env.bak-live-$(date +%Y%m%d%H%M)
+$C up -d --no-deps --force-recreate web && $C ps web
+```
+Geri alma (anında): `CHAT_LIVE_SEARCH=` boşalt ve aynı komut. Görsel yalnız: `CHAT_LIVE_IMAGES=` boşalt.
+
+**4. SerpApi kota/plan kontrolü** (hesap ucu arama SAYILMAZ; anahtar komut satırına girmez):
+```sh
+$C exec -T web node -e 'fetch("https://serpapi.com/account.json?api_key="+process.env.SERPAPI_API_KEY).then(r=>r.json()).then(a=>console.log(JSON.stringify({plan:a.plan_name,aylik:a.searches_per_month,kalan:a.total_searches_left,buAy:a.this_month_usage,buSaat:a.this_hour_searches,saatSiniri:a.account_rate_limit_per_hour})))'
+```
+Beklenen: `plan:"Free Plan"`, `aylik:250`. Plan başka ise kod çağrıyı zaten reddeder (`not_free_plan`); yine de ödeme yöntemi/"Automatic Early Renewal" panelden elle teyit edilir.
+
+**5. Redis kredi sayaçları** (`redis.env` parolası kapsayıcıda `REDIS_PASSWORD` olarak vardır; değer basılmaz):
+```sh
+$C exec -T redis sh -c 'for k in $(redis-cli -a "$REDIS_PASSWORD" --no-auth-warning --scan --pattern "live-shopping:sys:*:total"); do echo "$k $(redis-cli -a "$REDIS_PASSWORD" --no-auth-warning get "$k")"; done'
+```
+Aylık `total` 200'e, günlük 20'ye (varsayılan) yaklaşıyorsa özellik kendiliğinden "sınır" der; katalog aramasına etkisi YOKTUR.
+
+**6. Saklama işi** (`cleanup-auth` günlük 03:30 UTC; `external_click` 90 gün, karar 0325):
+```sh
+$PSQL "select started_at, status, detail->'externalClicks' from job_run where job='cleanup_auth' order by started_at desc limit 3"
+$PSQL "select count(*) filter (where created_at < now() - interval '90 days') as suresi_dolmus, count(*) as toplam, min(created_at) as en_eski from external_click"
+# beklenen: suresi_dolmus = 0 (ilk 90 gün boyunca zaten 0); status=success
+```
+Hemen tetiklemek gerekirse (CRON_SECRET'ı `cron` servisinin kendi ortamı kullanır; değer yazılmaz): `$C exec -T cron cron-call cleanup-auth`.
+
+**7. İzleme sorguları** (aşağıdaki "İzleme" bölümü aynı `$PSQL` ile çalışır).
+
+### İzleme
+
+```sql
+select operation, count(*) n, sum(units) units, round(avg(latency_ms)) ms from api_usage
+ where operation like 'live_shopping%' and created_at > now() - interval '1 day' group by 1;
+select link_kind, seller_host, count(*) from external_click where created_at > now() - interval '1 day' group by 1, 2 order by 3 desc limit 10;
+select count(*) filter (where cost_micros = 0) as fiyatlanmamis, count(*) from api_usage
+ where model_version like 'gemini%' and created_at > now() - interval '1 day';
+```
+
+SerpApi bakiyesi (ücretsiz, arama sayılmaz): `curl -s "https://serpapi.com/account.json?api_key=$KEY"` (anahtarı ortamdan oku, çıktıda `total_searches_left` ve `this_month_usage`).
+Redis sayaçları: `live-shopping:sys:m:<YYYY-MM>:total`, `...:d:<tarih>:total`, `...:h:<tarih>T<saat>:total`. Bizim sayacımız SerpApi'den fazla sayabilir
+(SerpApi 1 saat içindeki aynı aramayı önbellekten verir ve saymaz); bu kasıtlı ve güvenli taraftır.
+
+### Geri alma (önce en hızlı)
+
+1. `CHAT_LIVE_SEARCH=` (boş) yap ve `up -d web`: canlı arama, takip, bağlantı çözümleme anında kapanır; katalog sohbeti değişmez.
+2. `CHAT_LIVE_USERS=` (boş): bayrak açık kalsa da kimseye açık değil. `CHAT_LIVE_OUTBOUND=` yalnız mağaza bağlantısını kapatır.
+3. Aydınlatma bölümünü kaldırmak için `LIVE_SHOPPING_LEGAL_APPROVED=` yap (özellik de üretimde kapanır).
+4. `web.env.bak-live` geri kopyalanabilir. Kodu geri almak gerekirse PR'ı revert et; `external_click` tablosu zararsızdır, düşürülmez.

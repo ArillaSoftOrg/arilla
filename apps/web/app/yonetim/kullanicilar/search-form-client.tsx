@@ -4,7 +4,7 @@ import { Button } from "@arilla/ui";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import styles from "../admin.module.css";
-import { earlyAccessStatusLabel, formatDateTime, roleLabel } from "../format.ts";
+import { formatDateTime, roleLabel } from "../format.ts";
 import { type SearchState, searchUsersAction } from "./actions.ts";
 
 const INITIAL: SearchState = { status: "idle" };
@@ -69,7 +69,6 @@ export function SearchFormClient() {
                   <tr>
                     <th scope="col">Kullanıcı</th>
                     <th scope="col">Rol</th>
-                    <th scope="col">Erken erişim</th>
                     <th scope="col">Kayıt</th>
                   </tr>
                 </thead>
@@ -87,13 +86,6 @@ export function SearchFormClient() {
                         </div>
                       </td>
                       <td>{roleLabel(row.role)}</td>
-                      <td>
-                        {row.earlyAccess
-                          ? `${earlyAccessStatusLabel(row.earlyAccess.status)} · ${formatDateTime(
-                              row.earlyAccess.joinedAt,
-                            )}`
-                          : "Listede değil"}
-                      </td>
                       <td>{formatDateTime(row.createdAt)}</td>
                     </tr>
                   ))}

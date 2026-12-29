@@ -9,7 +9,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getTestDb, withOwnerClient } from "../test-db.ts";
 import { MIN_PUBLIC_TREND_PRODUCTS } from "../trends/types.ts";
 import type { AdminActor } from "./capabilities.ts";
-import { EARLY_ACCESS_PAGE_SIZE, listEarlyAccessApplications } from "./early-access.ts";
 import { listInboxMessages, setInboxMessagePriority, setInboxMessageStatus } from "./messages.ts";
 import { listTrendsForAdmin, moveTrend, setTrendFeatured, setTrendStatus } from "./trends-admin.ts";
 
@@ -25,7 +24,6 @@ describe("yönetim özellikleri - entegrasyon (karar 0086)", () => {
   const trendIds: number[] = [];
   let feedbackId = 0;
   const productIds: number[] = [];
-  const applicants: string[] = [];
 
   async function trendRow(id: number) {
     return withOwnerClient(async (client) => {
@@ -92,19 +90,6 @@ describe("yönetim özellikleri - entegrasyon (karar 0086)", () => {
         [secretEmail, `Konu ${tag}`, secretBody],
       );
       feedbackId = Number(f.rows[0].id);
-      // Aynı mikrosaniyede çok sayıda başvuru: imleç eşit zamanda satır atlamamalı.
-      for (let i = 0; i < EARLY_ACCESS_PAGE_SIZE + 2; i++) {
-        const u = await client.query(
-          "INSERT INTO app_user (email) VALUES ($1) RETURNING id, public_id",
-          [`${tag}-ea-${i}@test.local`],
-        );
-        userIds.push(Number(u.rows[0].id));
-        applicants.push(String(u.rows[0].public_id));
-        await client.query(
-          "INSERT INTO early_access (user_id, created_at) VALUES ($1, '2099-01-01T00:00:00.123456Z')",
-          [u.rows[0].id],
-        );
-      }
     });
   });
 
@@ -267,19 +252,5 @@ describe("yönetim özellikleri - entegrasyon (karar 0086)", () => {
       client.query("SELECT status FROM feedback WHERE id = $1", [feedbackId]),
     );
     expect(row.rows[0].status).toBe("reviewing");
-  });
-
-  it("erken erişim: imleçle tüm başvurular tam bir kez; e-posta yok", async () => {
-    const seen: string[] = [];
-    let cursor: number | null | undefined;
-    for (let pageNo = 0; pageNo < 3; pageNo++) {
-      const page = await listEarlyAccessApplications(db, admin, { cursor });
-      expect(page.rows.length).toBeLessThanOrEqual(EARLY_ACCESS_PAGE_SIZE);
-      expect(JSON.stringify(page)).not.toContain("@");
-      seen.push(...page.rows.map((r) => r.publicId).filter((id) => applicants.includes(id)));
-      cursor = page.nextCursor;
-      if (!cursor) break;
-    }
-    expect(seen.sort()).toEqual([...applicants].sort());
   });
 });

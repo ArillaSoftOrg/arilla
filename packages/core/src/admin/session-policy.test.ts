@@ -96,7 +96,7 @@ describe("postAuthRedirect with admin intent", () => {
   });
 
   it("a normal user coming from the admin login is not sent into the admin area", () => {
-    expect(postAuthRedirect({ role: "user" }, "/yonetim", CLOSED)).toBe("/erken-erisim");
+    expect(postAuthRedirect({ role: "user" }, "/yonetim", CLOSED)).toBe("/");
     expect(postAuthRedirect({ role: "user" }, "/yonetim/magazalar", OPEN)).toBe("/");
     expect(postAuthRedirect({ role: "creator" }, "/kaydettiklerim", OPEN)).toBe("/kaydettiklerim");
   });

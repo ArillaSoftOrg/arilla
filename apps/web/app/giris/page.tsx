@@ -1,10 +1,10 @@
-import { authProviderAvailability, isProductOpen, safeRedirectPath } from "@arilla/core";
-import { COMING_SOON_COPY } from "../coming-soon-copy.ts";
-import { EARLY_ACCESS_COPY } from "../early-access-copy.ts";
-import { SITE_BRAND } from "../site-config.ts";
-import { AuthBrand } from "./credential-shell.tsx";
+import { authProviderAvailability, safeRedirectPath } from "@arilla/core";
+import { cookies } from "next/headers";
+import { AuthBrand, LegalNote } from "./credential-shell.tsx";
 import { LoginFormClient } from "./login-form-client.tsx";
 import styles from "./page.module.css";
+import { SignupEmailChoice } from "./signup-email-choice-client.tsx";
+import { SIGNUP_EMAIL_COOKIE } from "./signup-email-cookie.ts";
 
 interface GirisSearchParams {
   error?: string;
@@ -25,11 +25,6 @@ const ERROR_COPY: Record<string, string> = {
 
 const LOGIN_TITLE = "Tasarruflarını en üst düzeye çıkarmak için giriş yap.";
 
-/** "Admin Girişi" bağlantısı (`ADMIN_LOGIN_PATH`) - yalnızca başlık seçimi, yetki değil. */
-function isAdminNext(next: string): boolean {
-  return next === "/yonetim" || next.startsWith("/yonetim/") || next.startsWith("/yonetim?");
-}
-
 /** docs/routes.md `/giris`: Google ya da Apple ile giriş. Sağlayıcı ve eski `/giris/dogrula` başarısızlıkları buraya `?error=` ile döner. */
 export default async function GirisPage({
   searchParams,
@@ -41,6 +36,8 @@ export default async function GirisPage({
   // Giriş sonrası dönüş yolu; güvensizse `/` (open redirect yok).
   const safeNext = safeRedirectPath(next);
 
+  const emailChecked = (await cookies()).get(SIGNUP_EMAIL_COOKIE)?.value !== "0";
+
   return (
     <div className={styles.page}>
       <AuthBrand />
@@ -49,12 +46,7 @@ export default async function GirisPage({
       </a>
       <section className={styles.panel} aria-labelledby="giris-baslik">
         <h1 id="giris-baslik" className={styles.title}>
-          {/* P2: lansman öncesi aynı form erken erişime katılma yoludur. */}
-          {isProductOpen()
-            ? LOGIN_TITLE
-            : isAdminNext(safeNext)
-              ? COMING_SOON_COPY.adminLoginTitle
-              : EARLY_ACCESS_COPY.loginTitle}
+          {LOGIN_TITLE}
         </h1>
         {errorText ? (
           <p role="alert" className={styles.notice}>
@@ -66,10 +58,8 @@ export default async function GirisPage({
           availability={authProviderAvailability()}
           signup={kayit === "1"}
         />
-        <p className={styles.legal}>
-          Devam ederek {SITE_BRAND}'nin <a href="/kosullar">Hizmet Şartlarını</a> kabul etmiş ve{" "}
-          <a href="/gizlilik">Gizlilik Politikasını</a> okumuş olursun.
-        </p>
+        <SignupEmailChoice initialChecked={emailChecked} />
+        <LegalNote />
       </section>
     </div>
   );

@@ -100,10 +100,14 @@ export function FeaturedPicks({
       data-copy-source=""
     >
       {picks.map((pick) => {
-        const product = products.get(pick.productId);
+        const product = pick.productId === null ? undefined : products.get(pick.productId);
         const note = product ? analyzedPriceNote(pick, product.minPrice) : null;
         return (
-          <li key={pick.item} className={styles.featuredItem} data-featured-card={pick.productId}>
+          <li
+            key={pick.item}
+            className={styles.featuredItem}
+            data-featured-card={pick.productId ?? undefined}
+          >
             {product ? (
               <ProductCard
                 href={`/urun/${product.slug}`}

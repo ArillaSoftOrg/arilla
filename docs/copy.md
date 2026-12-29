@@ -435,7 +435,6 @@ Fiyat geçmişi grafiği TL teklifi yoksa yurt dışı teklifin kendi para birim
 | `auth.phone_unavailable` | Telefonla giriş şu an kullanılamıyor. Başka bir yöntemle devam edebilirsin. |
 | `auth.phone_country_unsupported` | Şu an yalnızca Türkiye (+90) numaralarıyla giriş yapılabiliyor. |
 | `auth.credential_entry` | E-posta ile devam edin |
-| `auth.register_early_access_title` | Erken erişim için hesap oluştur (`/giris/kayit?next=%2Ferken-erisim`; diğer kayıtlarda "Hesap oluştur") |
 | `auth.credential_invalid` | E-posta adresi ya da şifre hatalı. |
 | `auth.credential_check_email_title` | E-postanı kontrol et |
 | `auth.credential_check_email_body` | Hesabını doğrulaman için e-posta adresine bir bağlantı gönderdik. Bağlantı 15 dakika geçerlidir. E-posta birkaç dakika içinde ulaşmazsa spam klasörünü kontrol edebilirsin. |
@@ -493,9 +492,6 @@ giriş ekranı, üst çubuk ve `/erken-erisim` bu metinleri kullanır.
 | `early_access.join_body` | Listeye katıl, ManiCepte açıldığında haber verelim. |
 | `early_access.join_submit` | Listeye katıl |
 | `early_access.back_home` | Ana sayfaya dön |
-| `admin.early_access.title` | Erken erişim |
-| `admin.early_access.note` | Listeye katılan hesaplar. Yalnızca hesap kimliği gösterilir; ayrıntı için kimliği yukarıdaki aramaya yapıştır. |
-| `admin.early_access.empty` | Henüz listeye katılan yok. |
 
 `joined_*` katılımdan sonraki ilk dakikalarda, `returning_*` daha sonra
 dönen kullanıcıya gösterilir (`apps/web/app/erken-erisim/state.ts`).
@@ -622,7 +618,7 @@ sade biçimde belirir ve azaltılmış hareket tercihinde doğrudan görünür.
 | `email.support_line` | Sorun mu var? {adres} adresine yazabilirsin. |
 | `email.weekly_subject` | Kaydettiklerinden {n} tanesinin fiyatı düştü |
 | `email.unsubscribe` | Bu bildirimleri almak istemiyorsan buradan kapatabilirsin. |
-| `email.marketing_reason` | Bu e-postayı, {marka} hesabında kampanya ve fırsat e-postalarına izin verdiğin için aldın. |
+| `email.marketing_reason` | Bu e-postayı, {marka} hesabında {kapsam} için e-posta iznin açık olduğu için aldın. |
 | `email.marketing_manage` | İzinlerini hesabından da yönetebilirsin. |
 | `email.marketing_test_notice` | Bu bir test iletisidir. Gerçek alıcılara gönderilmedi; abonelikten çıkma bağlantısı test iletisinde çalışmaz. |
 | `email.team_contact_title` | Yeni iletişim mesajı |
@@ -638,10 +634,10 @@ sade biçimde belirir ve azaltılmış hareket tercihinde doğrudan görünür.
 | `email.visitor_feedback_followup` | Her geri bildirime tek tek yanıt veremeyebiliriz; ürünü geliştirirken hepsini dikkate alırız. |
 | `email.visitor_not_you` | Bunu sen göndermediysen bu e-postayı yok sayabilirsin; başka bir işlem gerekmez. |
 | `unsubscribe.title` | E-posta aboneliği |
-| `unsubscribe.body` | Kampanya ve fırsat e-postalarını artık almak istemiyorsan aşağıdaki düğmeye bas. |
+| `unsubscribe.body` | Şu konulardaki e-postaları almak istemiyorsan aşağıdaki düğmeye bas: {kapsam}. |
 | `unsubscribe.submit` | Abonelikten çık |
 | `unsubscribe.done_title` | Abonelikten çıktın |
-| `unsubscribe.done_body` | Artık kampanya ve fırsat e-postası almayacaksın. Giriş bağlantısı ve kurduğun fiyat alarmları gibi hesap iletileri gelmeye devam eder. |
+| `unsubscribe.done_body` | Artık {kapsam} için e-posta almayacaksın. Güvenlik iletileri ve kurduğun fiyat alarmları gibi hesap iletileri bundan etkilenmez. |
 | `unsubscribe.invalid_title` | Bağlantı geçersiz |
 | `unsubscribe.invalid_body` | Bu bağlantı geçersiz ya da artık kullanılamıyor. Test iletilerindeki bağlantı da çalışmaz. |
 
@@ -765,6 +761,41 @@ mutasyonu aynı yeteneği tekrar denetler (docs/decisions/0039).
 | `admin.users.not_found` | Bu bilgiyle eşleşen hesap yok. |
 | `admin.users.input_invalid` | E-posta, telefon (+90…) ya da hesap kimliği gir. |
 
+## Trend yayın takvimi (karar 0319, `TRENDS_SCHEDULE_POLICY=on`)
+
+Public bilgi notları (`/trendler/<slug>`; yalnız politika açıkken) ve yönetim metinleri. Tarihler
+Europe/Istanbul günleridir; "son gün" dahildir.
+
+| Anahtar | Metin |
+| --- | --- |
+| `trend.schedule.season_ended` | Bu koleksiyonun sezonu sona erdi. Fiyatlar ve stok durumu güncel olmayabilir; ürün sayfalarında güncel fiyatları görebilirsin. |
+| `trend.schedule.campaign_ended` | Bu kampanya sona erdi. Fiyatlar ve stok durumu güncel olmayabilir; ürün sayfalarında güncel fiyatları görebilirsin. |
+| `trend.schedule.upcoming` | Bu koleksiyon {gün} tarihinde yayına girecek. ({gün} örn. 15 Nisan 2027) |
+| `trend.schedule.upcoming_fallback` | Bu koleksiyon yakında yayına girecek. |
+| `admin.trend.phase.permanent` | Kalıcı |
+| `admin.trend.phase.live` | Sezonda |
+| `admin.trend.phase.upcoming` | Yaklaşıyor |
+| `admin.trend.phase.ended` | Sezon dışı (kampanyada: Bitti) |
+| `admin.trend.phase.unscheduled` | Takvimsiz |
+| `admin.trend.warn.published_ended` | Yayında ama takvimi bitti. |
+| `admin.trend.warn.published_upcoming` | Yayında ama takvimi henüz başlamadı. |
+| `admin.trend.warn.featured_inactive` | Öne çıkan işaretli ama sezon dışı; öne çıkanlarda etkisiz. |
+| `admin.trend.warn.seasonal_unscheduled` | Sezonluk ama takvimi yok; her zaman listelenir. |
+| `admin.trend.warn.campaign_incomplete` | Kampanyada başlangıç ve bitiş günü ikisi de gerekli. |
+| `admin.trend.warn.draft_expired` | Taslak ama takvimi çoktan bitti; yeniden planla ya da arşivle. |
+| `admin.trend.warn.evergreen_window` | Kalıcı koleksiyonda tarih yok sayılır. |
+| `admin.trend.schedule.legend` | Yayın takvimi (Europe/Istanbul günleri) |
+| `admin.trend.schedule.first_day` | İlk gün (isteğe bağlı) |
+| `admin.trend.schedule.last_day` | Son gün, bu gün dahil (isteğe bağlı) |
+| `admin.trend.schedule.shift_year` | Tarihleri +1 yıl taşı (29 Şubat, hedef yıl artık değilse 28 Şubat olur) |
+| `admin.trend.schedule.legacy` | Kayıtlı tarih gün sınırında değil (eski saatli kayıt). Bu alanlara dokunmadığın sürece olduğu gibi korunur. |
+| `admin.trend.schedule.policy_off` | Takvim politikası KAPALI: bu tarihler şu an public listeleri etkilemez; yalnız açıldığında geçerli olur. |
+| `admin.trend.schedule.policy_on` | Takvim politikası açık: bu gün sınırları public listeleri belirler. |
+| `admin.trend.schedule.err_range` | Başlangıç günü bitiş gününden sonra olamaz. |
+| `admin.trend.schedule.err_campaign` | Kampanya için başlangıç ve bitiş günü zorunlu. |
+| `admin.trend.list.not_listed` | Listede değil (takvim) |
+| `admin.trend.list.leaves_on_policy` | Politika açılınca listeden çıkar |
+
 ## Hukuki
 
 | Anahtar | Metin |
@@ -773,7 +804,7 @@ mutasyonu aynı yeteneği tekrar denetler (docs/decisions/0039).
 | `legal.sponsored_badge` | Sponsorlu |
 | `legal.price_disclaimer` | Fiyat ve stok bilgisi mağazalardan alınır, gecikmeli olabilir. |
 | `legal.consent_history` | Gezinme geçmişimi kaydet, bana daha iyi öneriler göster. |
-| `legal.consent_marketing` | Haftalık fırsat özetini e-posta ile gönder. |
+| `legal.consent_marketing` | E-posta ile {kapsam} gelsin. Güvenlik ve hesap e-postaları bundan etkilenmez. |
 | `legal.consent_discovery` | Bulduğum ürünler isimsiz olarak keşfet akışında görünebilsin. |
 | `legal.delete_warning` | Bu işlem geri alınamaz. |
 | `account.delete_staff_blocked` | Yönetim yetkisi olan bir hesap silinemez. Önce yetkinin kaldırılması için ekiple iletişime geç. |
@@ -794,6 +825,11 @@ Yasal sayfaların gövde metni (hitap "siz") sayfa dosyalarında durur:
 | `legal.identity_pending` | Hizmeti işleten tüzel kişiliğin tescil bilgileri tamamlandığında bu sayfada yayımlanacaktır. |
 
 ## Çerez rızası (karar 0038)
+
+Karar 0330: çerez bandı kaldırıldı; `consent.banner_*` ve `consent.manage` artık gösterilmez.
+Kayıt panelinde işaretli gelen kutu: "E-posta ile {marka} haberleri gönder: {kapsam}. İstediğin zaman kapatabilirsin."
+
+`{kapsam}` her yerde aynıdır (karar 0333): "ürün güncellemeleri, yeni özellikler, kampanya ve fırsatlar".
 
 Banner ve tercih paneli sitenin genel "sen" dilindedir. Üç düğme aynı görsel
 ağırlıktadır; hiçbiri vurgulanmaz.
@@ -816,7 +852,7 @@ ağırlıktadır; hiçbiri vurgulanmaz.
 | `consent.analytics_title` | Analitik / performans |
 | `consent.analytics_body` | Sitenin nasıl kullanıldığını ve performansını ölçer. |
 | `consent.marketing_title` | Reklam / affiliate ölçüm |
-| `consent.marketing_body` | Reklam ve affiliate yönlendirmelerini cihazında ölçer. |
+| `consent.marketing_body` | Google Ads ve Meta reklamlarının etkisini cihazında ölçer. |
 | `consent.category_unused` | Şu an bu kategoride kullandığımız bir teknoloji yok. |
 | `consent.always_on` | Her zaman açık. |
 | `consent.links_label` | Politikalar |
@@ -1099,7 +1135,7 @@ yayındaki marka "ManiCepte" (karar 0045 §9). Metinler
 | `feedback.priority.*` | Düşük · Orta · Yüksek |
 | `feedback.email_label` | E-posta (isteğe bağlı) |
 | `feedback.email_hint` | Yanıt almak isterseniz e-posta adresinizi bırakabilirsiniz. |
-| `feedback.auth_notice` | Erken erişim üyesi olarak gönderdiğiniz geri bildirim hesabınızla ilişkilendirilecektir. |
+| `feedback.auth_notice` | Giriş yaptığınız için geri bildiriminiz hesabınızla ilişkilendirilecektir. |
 | `feedback.privacy_note` | Kişisel verilerinizin nasıl işlendiğini Gizlilik Politikası'nda bulabilirsiniz. |
 | `feedback.submit` | Geri bildirim gönder |
 | `feedback.submitting` | Gönderiliyor… |
@@ -1290,3 +1326,11 @@ Kaynak: `apps/web/app/kutuphane/library-copy.ts`. Sekme, "Tümünü temizle" ve 
 | `composerPlaceholderAnswer` | Veya cevabını yaz… |
 | `panelCollapse` / `panelExpand` | Seçenekleri küçült / Seçenekleri göster |
 | `copyLabel` / `copyDone` / `copyFailed` | Kopyala / Kopyalandı / Kopyalanamadı |
+
+## Koleksiyon detayı (`/trendler/<slug>`, editoryal tasarım)
+
+| Anahtar | Metin |
+| --- | --- |
+| `trend.detail.products_title` | Koleksiyondaki ürünler |
+| `trend.detail.continue_title` | Keşfetmeye devam et |
+| `trend.detail.continue_all` | Tüm koleksiyonlar |

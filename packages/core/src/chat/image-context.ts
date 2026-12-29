@@ -100,6 +100,35 @@ export function decideContextImage(
   };
 }
 
+/**
+ * Karar 0336: son kullanici ISTEGI fotografli mi? Secenek/atla cevaplari istegi degistirmez; yazili yeni
+ * mesaj fotografsizsa tur artik metin turudur (metin sohbeti davranisi degismez).
+ */
+export function isImageTurn(
+  messages: readonly { role: string; kind: string; attachmentId?: string | null }[],
+): boolean {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const message = messages[i];
+    if (message?.role !== "user" || message.kind === "option" || message.kind === "skip") continue;
+    return Boolean(message.attachmentId);
+  }
+  return false;
+}
+
+/** Karar 0336: aramayla gosterilen en fazla takip onerisi. */
+export const IMAGE_SUGGESTIONS_MAX = 4;
+
+/** Modelin soru onerisinin secenekleri -> sonuclarin altindaki takip onerileri ("fark etmez" haric). */
+export function imageSuggestions(
+  options: readonly { label: string; any?: boolean }[] | undefined,
+): string[] {
+  return (options ?? [])
+    .filter((option) => option.any !== true)
+    .map((option) => option.label.trim())
+    .filter((label) => label !== "" && !/fark etmez|farketmez/i.test(label))
+    .slice(0, IMAGE_SUGGESTIONS_MAX);
+}
+
 /** Modelin `image_summary` ciktisini temizler; gecersizse `undefined` (tur yine gecerli). */
 export function cleanImageSummary(raw: unknown): string | undefined {
   if (typeof raw !== "string") return undefined;

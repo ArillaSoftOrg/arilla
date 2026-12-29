@@ -53,20 +53,24 @@ export const CLARITY_SCRIPT_ORIGINS = [
 ] as const;
 export const CLARITY_CONNECT_ORIGINS = ["https://*.clarity.ms", "https://c.bing.com"] as const;
 
-/** Consent Mode v2: reklam sinyalleri kalıcı `denied`; yalnızca analitik değişir. */
+/** Consent Mode v2: analitik rızası ölçümü, pazarlama rızası reklam sinyallerini açar (karar 0337). */
 export type ConsentValue = "granted" | "denied";
 export interface ConsentModeState {
-  ad_storage: "denied";
-  ad_user_data: "denied";
-  ad_personalization: "denied";
+  ad_storage: ConsentValue;
+  ad_user_data: ConsentValue;
+  ad_personalization: ConsentValue;
   analytics_storage: ConsentValue;
 }
 
-export function consentModeState(analyticsGranted: boolean): ConsentModeState {
+export function consentModeState(
+  analyticsGranted: boolean,
+  marketingGranted = false,
+): ConsentModeState {
+  const ads: ConsentValue = marketingGranted ? "granted" : "denied";
   return {
-    ad_storage: "denied",
-    ad_user_data: "denied",
-    ad_personalization: "denied",
+    ad_storage: ads,
+    ad_user_data: ads,
+    ad_personalization: ads,
     analytics_storage: analyticsGranted ? "granted" : "denied",
   };
 }
@@ -78,14 +82,18 @@ export const CONSENT_WAIT_FOR_UPDATE_MS = 500;
  * sunucunun okuduğu önceki tercih (çerez) varsa GTM yüklenmeden güncellenir.
  * Yalnızca sabit değerler içerir (kullanıcı girdisi yok).
  */
-export function consentBootstrapScript(analyticsGranted: boolean): string {
+export function consentBootstrapScript(
+  analyticsGranted: boolean,
+  marketingGranted = false,
+): string {
   const defaults = JSON.stringify({
     ...consentModeState(false),
     wait_for_update: CONSENT_WAIT_FOR_UPDATE_MS,
   });
-  const update = analyticsGranted
-    ? `gtag("consent","update",${JSON.stringify(consentModeState(true))});`
-    : "";
+  const update =
+    analyticsGranted || marketingGranted
+      ? `gtag("consent","update",${JSON.stringify(consentModeState(analyticsGranted, marketingGranted))});`
+      : "";
   return (
     "window.dataLayer=window.dataLayer||[];" +
     "function gtag(){dataLayer.push(arguments);}" +
