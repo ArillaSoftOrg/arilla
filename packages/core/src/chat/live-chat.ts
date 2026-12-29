@@ -372,7 +372,7 @@ export async function purgeLiveSessions(
 /** Varsayılan oturum deposu: paylaşılan Redis bağlantısı (süreç başına tek). */
 export const defaultLiveSessionStore = (): LiveSessionStore => redisLiveSessionStore(getRedis);
 
-const storeKey = (conversationId: string, ref: string, suffix: string): string =>
+export const storeKey = (conversationId: string, ref: string, suffix: string): string =>
   `chatlive:${conversationId}:${ref}:${suffix}`;
 
 // ---------------------------------------------------------------------------
@@ -404,11 +404,15 @@ export interface LiveChatCard {
   note: string | null;
   /** Aynı kökenli görsel yolu (`/api/sohbet/<sohbet>/canli-gorsel/<ref>`); yalnız `CHAT_LIVE_IMAGES` açıkken (karar 0326). */
   imageSrc?: string;
+  /** İkinci el ilan kartı (karar 0342): ilan sitesi adı. */
+  listing?: { platform: string };
 }
 
 /** Sohbet mesajına yazılan yük: yalnız durum ve opak referanslar (içerik yok, ≤ 4096 B). */
 export interface ChatLivePayload {
   v: 1;
+  /** İkinci el ilan araması (karar 0342); yoksa alışveriş araması. */
+  kind?: "secondhand";
   requestKey: string;
   status: LiveChatStatus;
   /** Arama metni (kullanıcının zaten yazdığı niyet; ≤ 120). */
@@ -523,6 +527,7 @@ export function parseChatLivePayload(raw: unknown): ChatLivePayload | null {
   if (r.follow !== undefined && follow === null) return null;
   return {
     v: 1,
+    ...(r.kind === "secondhand" ? { kind: "secondhand" as const } : {}),
     requestKey: r.requestKey,
     status: r.status as LiveChatStatus,
     query: r.query,
@@ -752,7 +757,7 @@ interface StoredOffer {
   priceKurus: number | null;
   handle: Record<string, string> | null;
 }
-interface StoredProduct {
+export interface StoredProduct {
   productId: string;
   /** Sağlayıcı kimliği (`LiveProviderId`); çıkış kaydına yazılır. */
   provider: string;
@@ -764,6 +769,8 @@ interface StoredProduct {
   offers: StoredOffer[];
   /** Çözümlenmiş mağaza teklifleri (ikinci tıklamada kredi harcamamak için). */
   resolved?: StoredResolved;
+  /** İkinci el ilan (karar 0342): adres baştan bilinir, sağlayıcıya yeniden gidilmez. */
+  listing?: { url: string; platform: string; priceKurus: number | null };
 }
 interface StoredResolved {
   offers: {
@@ -881,7 +888,9 @@ export async function planLiveTurn(
 
   // Takip bloklarında (süzgeç görünümü, karşılaştırma, değerlendirme) sağlayıcıya GİDİLMEDİ: arama sayılmaz.
   const prior = input.messages.flatMap((m) =>
-    m.live && m.live.view !== "filtered" && !m.live.follow ? [m.live] : [],
+    m.live && m.live.kind !== "secondhand" && m.live.view !== "filtered" && !m.live.follow
+      ? [m.live]
+      : [],
   );
   // Yalnız alternatif model bulunan arama da yapılmış sayılır (aynı istek ikinci krediyi harcamaz).
   const seen = prior.some(
@@ -1159,6 +1168,36 @@ export async function resolveLiveChatLink(
   const clock = (deps.now ?? (() => new Date()))();
   const remainingSec = Math.floor((product.exp - clock.getTime()) / 1000);
   if (remainingSec <= 0) return fail("expired");
+
+  if (product.listing) {
+    let goPath: string | null = null;
+    try {
+      goPath = await mintExit(
+        store,
+        input.conversationId,
+        {
+          userId: input.userId,
+          ref: input.ref,
+          provider: product.provider,
+          seller: product.listing.platform,
+          priceKurus: product.listing.priceKurus,
+          kind: "listed_store",
+          url: product.listing.url,
+        },
+        Math.min(LIVE_EXIT_TTL_SECONDS, remainingSec),
+      );
+    } catch {
+      return fail("unavailable");
+    }
+    if (goPath === null) return fail("no_link");
+    return {
+      ...EMPTY_LINK,
+      status: "ok",
+      goPath,
+      seller: product.listing.platform,
+      message: "İlanın yayında olup olmadığını ve fiyatını ilan sayfasında kontrol et.",
+    };
+  }
 
   const sorted = [...product.offers].sort(
     (a, b) =>

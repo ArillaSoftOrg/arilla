@@ -245,6 +245,8 @@ export interface ExternalProviderCapabilities {
  * Gemini grounding bu arayüze ileride uyarlanır; tek orkestrasyon kalır.
  */
 export interface ExternalProductProvider {
+  /** Organik arama satırları (karar 0342); desteklemeyen sağlayıcıda yoktur. */
+  organic?(query: string, options?: LiveRequestOptions): Promise<{ title: string; link: string }[]>;
   readonly id: LiveProviderId;
   readonly capabilities: ExternalProviderCapabilities;
   search(query: string, options?: LiveRequestOptions): Promise<LiveSearchPage>;

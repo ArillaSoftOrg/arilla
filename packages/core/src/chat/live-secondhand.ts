@@ -1,0 +1,169 @@
+/**
+ * Sohbette ikinci el ilan araması, kapalı pilot (docs/decisions/0342). Model çağrılmaz. Sonuçlar katalog verisi
+ * DEĞİLDİR: veritabanına yazılmaz, yalnız ≤ 30 dk oturum kaydında tutulur (karar 0323 ile aynı desen); mesaj yükü
+ * opak referans taşır. Çıkış yalnız `/git/x/...` yolundandır ve `external_click` yazar.
+ */
+import type { Database } from "@arilla/db";
+import { isLiveShoppingEnabled } from "../web-search/live-config.ts";
+import { searchListingRows } from "../web-search/live-service.ts";
+import type { LiveProductId } from "../web-search/live-types.ts";
+import {
+  asksSecondHand,
+  interleave,
+  isSecondHandEnabledFor,
+  LISTING_PLATFORMS,
+  listingCategory,
+  platformsFor,
+  secondHandProduct,
+  toListings,
+} from "../web-search/secondhand.ts";
+import {
+  isChatLiveEnabled,
+  isLiveChatRef,
+  LIVE_CHAT_CONVERSATION_CAP,
+  LIVE_CHAT_MAX_CARDS,
+  type LiveChatCard,
+  type LiveChatStatus,
+  type LiveTurnDeps,
+  type LiveTurnInput,
+  type LiveTurnPlan,
+  liveChatCopy,
+  liveChatRef,
+  liveChatTtlSeconds,
+  liveRequestKey,
+  type StoredProduct,
+  storeKey,
+} from "./live-chat.ts";
+import { intentSearchText } from "./search-adapter.ts";
+
+export async function planSecondHandTurn(
+  db: Database,
+  input: LiveTurnInput,
+  deps: LiveTurnDeps = {},
+): Promise<LiveTurnPlan | null> {
+  const env = deps.env ?? process.env;
+  if (!isChatLiveEnabled(env) || !isSecondHandEnabledFor(input.userId, env)) return null;
+  const last = input.messages.at(-1);
+  if (last?.role !== "user" || !asksSecondHand(last.content)) return null;
+
+  const product =
+    secondHandProduct(last.content) ||
+    secondHandProduct(input.intent ? intentSearchText(input.intent) : "");
+  // Ürün yoksa normal sohbet sorsun ("ikinci el bir şeyler").
+  if (product === "") return null;
+  const requestKey = liveRequestKey(`secondhand ${product}`, null, null);
+
+  const make = (
+    status: LiveChatStatus,
+    content: string,
+    extra: Partial<LiveTurnPlan["live"]> = {},
+  ): LiveTurnPlan => ({
+    content,
+    live: {
+      v: 1,
+      kind: "secondhand",
+      requestKey,
+      status,
+      query: product.slice(0, 120),
+      refs: [],
+      shown: 0,
+      found: 0,
+      expiresAt: null,
+      ...extra,
+    },
+  });
+
+  if (!isLiveShoppingEnabled(env)) return make("disabled", liveChatCopy("disabled", 0, 0));
+  const prior = input.messages.flatMap((m) => (m.live?.kind === "secondhand" ? [m.live] : []));
+  const same = prior.find((p) => p.requestKey === requestKey && p.status === "ok");
+  if (same) {
+    return make("already_requested", "Bu ilan aramasını az önce yaptım; sonuçlar aşağıda.", {
+      refs: same.refs,
+      shown: same.shown,
+      found: same.found,
+      expiresAt: same.expiresAt,
+    });
+  }
+  const done = prior.filter((p) => p.status === "ok" || p.status === "empty").length;
+  if (done >= LIVE_CHAT_CONVERSATION_CAP) {
+    return make("conversation_cap", liveChatCopy("conversation_cap", 0, 0));
+  }
+  const store = deps.store;
+  if (!store) return make("unavailable", liveChatCopy("unavailable", 0, 0));
+
+  const platforms = platformsFor(listingCategory(product));
+  // Sırayla: her site 1 kredi; biri sınıra takılırsa kalanlar çağrılmaz.
+  const groups = [];
+  let failure: LiveChatStatus | null = null;
+  let found = 0;
+  for (const platform of platforms) {
+    const out = await searchListingRows(
+      db,
+      { site: LISTING_PLATFORMS[platform].site, product },
+      { userId: input.userId, ip: null },
+      deps,
+    );
+    if (out.status !== "ok" || out.rows === null) {
+      failure = out.status === "ok" || out.status === "ineligible" ? "error" : out.status;
+      if (out.status === "limited" || out.status === "plan_blocked") break;
+      continue;
+    }
+    found += out.rows.length;
+    groups.push(toListings(platform, out.rows, product));
+  }
+
+  const listings = interleave(groups, LIVE_CHAT_MAX_CARDS);
+  if (listings.length === 0) {
+    if (failure !== null && groups.length === 0) {
+      return make(failure, liveChatCopy(failure, 0, 0));
+    }
+    return make(
+      "empty",
+      `İlan sitelerinde "${product}" için doğrudan ilan bulamadım. Model adını biraz daha açık yazabilirsin.`,
+      { found },
+    );
+  }
+
+  const ttl = liveChatTtlSeconds(env);
+  const now = (deps.now ?? (() => new Date()))().getTime();
+  const refs: string[] = [];
+  try {
+    for (const listing of listings) {
+      const ref = liveChatRef(input.conversationId, listing.url as LiveProductId);
+      if (!isLiveChatRef(ref) || refs.includes(ref)) continue;
+      const platform = LISTING_PLATFORMS[listing.platform].label;
+      const card: LiveChatCard = {
+        ref,
+        source: "live_web",
+        title: listing.title,
+        sellers: [platform],
+        offerCount: 1,
+        priceKurus: listing.priceKurus,
+        priceSeller: null,
+        condition: null,
+        priceTrust: "listed",
+        fit: "fit",
+        note: null,
+        listing: { platform },
+      };
+      const stored: StoredProduct = {
+        productId: listing.url,
+        provider: "serpapi_google_shopping",
+        exp: now + ttl * 1000,
+        card,
+        offers: [],
+        listing: { url: listing.url, platform, priceKurus: listing.priceKurus },
+      };
+      await store.put(storeKey(input.conversationId, ref, "p"), JSON.stringify(stored), ttl);
+      refs.push(ref);
+    }
+  } catch {
+    return make("unavailable", liveChatCopy("unavailable", 0, 0), { found });
+  }
+  const partial = failure !== null ? " Bazı siteler şu an aranamadı." : "";
+  return make(
+    "ok",
+    `İlan sitelerinden ${refs.length} ilan buldum. İlanlar doğrulanmadı: yayında olup olmadığını ve fiyatını ilan sayfasında kontrol et.${partial}`,
+    { refs, shown: refs.length, found, expiresAt: new Date(now + ttl * 1000).toISOString() },
+  );
+}

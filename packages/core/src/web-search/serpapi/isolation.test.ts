@@ -62,6 +62,10 @@ describe("canlı alışveriş modüllerinin tek tüketicisi sohbet canlı katman
     ["chat", "live-chat.test.ts"],
     ["chat", "live-chat.integration.test.ts"],
     ["chat", "live-exit.integration.test.ts"],
+    // Karar 0342 (kapalı pilot): ikinci el ilan araması ve saf kuralları.
+    ["chat", "live-secondhand.ts"],
+    ["chat", "live-secondhand.test.ts"],
+    ["web-search", "secondhand.ts"],
   ].map((parts) => join(repoRoot, "packages", "core", "src", ...parts));
   // Yalnız TEST: tarayıcı e2e'si sahte (fixture) sağlayıcıyı kendi sürecinde kurar; üretim kodu değildir.
   ALLOWED_CONSUMERS.push(join(repoRoot, "apps", "web", "e2e", "chat-live-cards.e2e.test.ts"));
