@@ -17,6 +17,7 @@ import type { SearchResultItem } from "../search/result-types.ts";
 import type { SortMode } from "../search/types.ts";
 import { COMPARISON_HISTORY } from "./compare-context.ts";
 import type { SearchIntent } from "./contract.ts";
+import { rerankByImage } from "./image-rerank.ts";
 import { recordTurnMetric } from "./metrics.ts";
 import { isSafeCompareEnabled } from "./safe-compare.ts";
 import {
@@ -174,6 +175,7 @@ export interface ViewSnapshotInput {
 
 export interface ViewSnapshotDeps {
   search?: typeof searchByIntent;
+  rerank?: typeof rerankByImage;
   token?: () => number;
   /** Talep bizde ve arama baslamak uzereyken (yalniz bir kez); paralel isler buradan baslar. */
   onCompute?: () => void;
@@ -222,6 +224,14 @@ export async function ensureViewSnapshot(
       ...(input.sort ? { sort: input.sort } : {}),
       ...(input.semanticShadow ? { semanticShadow: true } : {}),
     });
+    // Karar 0340: yalniz ilk sayfa ve dengeli sira; bayrak kapaliyken I/O yok.
+    if ((input.page ?? 1) === 1 && (!input.sort || input.sort === "balanced")) {
+      result = await (deps.rerank ?? rerankByImage)(db, {
+        turnId: input.turnId,
+        intent: input.intent,
+        result,
+      });
+    }
   } catch (error) {
     await failViewSnapshot(db, input.turnId, input.viewKey, token);
     return { status: error instanceof IntentSearchTimeoutError ? "timeout" : "failed" };

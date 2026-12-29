@@ -55,6 +55,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--limit", type=int, default=1000, help="kind basina ust sinir")
     parser.add_argument("--merchant-id", type=int, default=None, help="tek merchant'a daralt")
     parser.add_argument(
+        "--category",
+        default=None,
+        help="yalniz gorsel: kategori yolu ve alt kategorileri (pilot, karar 0340)",
+    )
+    parser.add_argument(
         "--fake-client",
         action="store_true",
         help="deterministik sahte istemci; API anahtari gerektirmez",
@@ -84,7 +89,13 @@ def main(argv: list[str] | None = None) -> int:
     with tracking as run, connect() as conn:
         if args.kind in ("image", "both"):
             started = time.monotonic()
-            counts = embed_images(conn, client, limit=args.limit, merchant_id=args.merchant_id)
+            counts = embed_images(
+                conn,
+                client,
+                limit=args.limit,
+                merchant_id=args.merchant_id,
+                category=args.category,
+            )
             conn.commit()
             _report("gorsel", counts, time.monotonic() - started)
             failed = failed or bool(counts.failed) or counts.aborted

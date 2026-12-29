@@ -64,6 +64,12 @@ SELECT o.id, o.image_url, o.title_raw, o.brand_raw, o.category_raw
    -- Tek offer: link aramasi worker'i yapistirilan urunun gorselini hemen
    -- ister (docs/decisions/0035); toplu kosuyu beklemez, ayni yolu kullanir.
    AND (%(offer_id)s::bigint IS NULL OR o.id = %(offer_id)s)
+   -- Kategori pilotu (karar 0340): kategori yolu ve alt kategorileri.
+   AND (%(category)s::text IS NULL OR EXISTS (
+        SELECT 1 FROM product p JOIN category c ON c.id = p.category_id
+         WHERE p.id = o.product_id
+           AND (c.path = %(category)s OR starts_with(c.path, %(category)s || '/'))
+   ))
  ORDER BY o.id
  LIMIT %(limit)s
 """
@@ -129,6 +135,7 @@ def _pending(
     merchant_id: int | None,
     valid_from: datetime | None = None,
     offer_id: int | None = None,
+    category: str | None = None,
 ) -> list[tuple]:
     with conn.cursor() as cur:
         cur.execute(
@@ -140,6 +147,7 @@ def _pending(
                 "merchant_id": merchant_id,
                 "valid_from": valid_from,
                 "offer_id": offer_id,
+                "category": category,
                 "limit": limit,
             },
         )
@@ -181,10 +189,13 @@ def embed_images(
     http: httpx.Client | None = None,
     valid_from: datetime | None = IMAGE_VECTORS_VALID_FROM,
     offer_id: int | None = None,
+    category: str | None = None,
 ) -> EnrichCounts:
     counts = EnrichCounts()
     model_version = client.model_version
-    rows = _pending(conn, "image", model_version, limit, merchant_id, valid_from, offer_id)
+    rows = _pending(
+        conn, "image", model_version, limit, merchant_id, valid_from, offer_id, category
+    )
     # Okuma islemi ilk indirmeden once kapanir (ag beklerken acik islem yok).
     conn.commit()
     counts.considered = len(rows)

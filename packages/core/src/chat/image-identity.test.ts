@@ -1,0 +1,78 @@
+import { describe, expect, it } from "vitest";
+import { parseModelTurn } from "./contract.ts";
+import {
+  dropPhotoColors,
+  exactQueryOf,
+  orderByQueryWords,
+  titleMatchesExact,
+} from "./image-identity.ts";
+import { emptyIntent, mergeSearchIntent, parseStoredIntent } from "./intent.ts";
+
+const nike = {
+  brand: "Nike",
+  model: "Air Force 1 '07 LV8",
+  visible_text: null,
+  confidence: "high",
+};
+
+describe("fotograf urun kimligi (karar 0339)", () => {
+  it("yuksek guvende marka + model sorgusu uretir", () => {
+    expect(exactQueryOf(nike)).toBe("Nike Air Force 1 '07 LV8");
+    expect(exactQueryOf({ ...nike, brand: null, model: null, visible_text: "Euro Truck 2" })).toBe(
+      "Euro Truck 2",
+    );
+  });
+
+  it("dusuk guven, tek sozcuk ve kisisel veri reddedilir", () => {
+    expect(exactQueryOf({ ...nike, confidence: "medium" })).toBeUndefined();
+    expect(exactQueryOf({ ...nike, model: null })).toBeUndefined();
+    expect(exactQueryOf({ ...nike, brand: null, model: "Ali 0532 111 22 33" })).toBeUndefined();
+    expect(exactQueryOf(null)).toBeUndefined();
+  });
+
+  it("baslik tum sozcukleri tasimali; yil eki aranmaz", () => {
+    const query = "Nike Air Force 1 '07 LV8";
+    expect(titleMatchesExact("Nike Air Force 1 Lv8 Erkek Sneaker", query)).toBe(true);
+    expect(titleMatchesExact("Nike Air Force 1 '07 Unisex", query)).toBe(false);
+  });
+
+  it("model ciktisindan niyete girer, sorgu degisince duser", () => {
+    const parsed = parseModelTurn({
+      action: "search",
+      message: "Spor ayakkabıya bakıyorum.",
+      intent: { reset: true, clear: false, query: "pembe spor ayakkabı", remove: [] },
+      image_identity: nike,
+    });
+    if (!parsed.ok || parsed.turn.action !== "search") throw new Error("parse");
+    const first = mergeSearchIntent(null, parsed.turn.intent);
+    expect(first?.exactQuery).toBe("Nike Air Force 1 '07 LV8");
+    expect(parseStoredIntent(JSON.parse(JSON.stringify(first)))?.exactQuery).toBe(
+      first?.exactQuery,
+    );
+    const same = mergeSearchIntent(first, {
+      reset: false,
+      clear: false,
+      remove: [],
+      priceMax: 500,
+    });
+    expect(same?.exactQuery).toBe(first?.exactQuery);
+    const other = mergeSearchIntent(first, {
+      reset: false,
+      clear: false,
+      remove: [],
+      query: "masa lambası",
+    });
+    expect(other?.exactQuery).toBeUndefined();
+    expect(emptyIntent("x").exactQuery).toBeUndefined();
+  });
+
+  it("yazilmayan renk filtre olmaz; yazilan kalir, renk sirayi etkiler", () => {
+    const patch = { exactQuery: "nike air force 1", colors: ["pembe", "yeşil"] };
+    expect(dropPhotoColors(patch, "").colors).toBeUndefined();
+    expect(dropPhotoColors(patch, "5000 TL altı olsun").colors).toBeUndefined();
+    expect(dropPhotoColors(patch, "Yeşil olsun").colors).toEqual(["yeşil"]);
+    expect(dropPhotoColors({ colors: ["pembe"] } as typeof patch, "").colors).toEqual(["pembe"]);
+    const items = [{ title: "Air Force 1 Siyah" }, { title: "Air Force 1 Pembe" }];
+    expect(orderByQueryWords(items, "pembe spor ayakkabı")[0]?.title).toBe("Air Force 1 Pembe");
+  });
+});

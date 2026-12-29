@@ -35,6 +35,7 @@ import type { QueryFilters, QueryObject, SortMode } from "../search/types.ts";
 import { askedCondition } from "./compare-intent.ts";
 import { comparisonOptions, searchComparison } from "./compare-routing.ts";
 import type { SearchIntent } from "./contract.ts";
+import { orderByQueryWords, titleMatchesExact } from "./image-identity.ts";
 import { isChatContextV2Enabled } from "./interpreter.ts";
 import { dedupeListings, promoteSoft, splitPurposeWords } from "./result-quality.ts";
 
@@ -187,6 +188,9 @@ export interface IntentSearchOptions {
   semantic?: boolean;
 }
 
+/** Karar 0339: tam urun aramasi ek bir sorgudur; kisa tutulur, asilirsa benzerler gosterilir. */
+const EXACT_SEARCH_TIMEOUT_MS = 8_000;
+
 export const INTENT_SEARCH_TIMEOUT_MS = 45_000; // karar 0226; 0251: kullanici bekler, tekrar denemek yerine uzun sure
 
 export class IntentSearchTimeoutError extends Error {
@@ -233,6 +237,7 @@ export async function searchByIntent(
   options: IntentSearchOptions = {},
 ): Promise<IntentSearchResult> {
   const lexicon = options.lexicon ?? (await loadLexiconCached(db));
+  if (intent.exactQuery) return searchExactFirst(db, intent, { ...options, lexicon });
   // Karar 0299: tercih/kullanim amaci kelimeleri zorunlu baslik kelimesi olmaz (yumusak terim).
   const quality = process.env.SEARCH_QUALITY_V2?.trim().toLowerCase() === "on";
   let softWords: string[] = [];
@@ -373,5 +378,63 @@ export async function searchByIntent(
     droppedForPrice,
     notes: intentNotes(intent, lexicon),
     relaxed: [...relaxed],
+  };
+}
+
+/**
+ * Karar 0339: once tam urun, sonra benzerleri. Tam kademeye yalniz basligi kimligi dogrulayan
+ * kayitlar girer; fiyat siralamasinda ve sonraki sayfalarda kademe uygulanmaz.
+ */
+async function searchExactFirst(
+  db: Database,
+  intent: SearchIntent,
+  options: IntentSearchOptions,
+): Promise<IntentSearchResult> {
+  const { exactQuery = "", ...similar } = intent;
+  // Taninan urunun sozcukleri "geri itilecek alt tur" sayilmaz.
+  const kept = similar.secondaryTerms?.filter((term) => !titleMatchesExact(exactQuery, term));
+  const base = await searchByIntent(
+    db,
+    { ...similar, ...(kept ? { secondaryTerms: kept } : {}) },
+    options,
+  );
+  const sort = options.sort ?? intentSortMode(intent);
+  if ((options.page ?? 1) !== 1 || sort !== "balanced") return base;
+  let exact: IntentSearchResult;
+  try {
+    exact = await searchByIntent(
+      db,
+      { ...similar, query: exactQuery, secondaryTerms: [] },
+      {
+        ...options,
+        comparisonMessage: null,
+        semantic: false,
+        semanticShadow: false,
+        timeoutMs: Math.min(options.timeoutMs ?? EXACT_SEARCH_TIMEOUT_MS, EXACT_SEARCH_TIMEOUT_MS),
+      },
+    );
+  } catch {
+    return base;
+  }
+  const first = orderByQueryWords(
+    exact.outcome.items.filter((item) => titleMatchesExact(item.title, exactQuery)),
+    similar.query,
+  );
+  if (first.length === 0) return base;
+  const seen = new Set(first.map((item) => item.productId));
+  const items = [...first, ...base.outcome.items.filter((item) => !seen.has(item.productId))].slice(
+    0,
+    options.pageSize ?? CHAT_RESULT_LIMIT,
+  );
+  return {
+    ...base,
+    outcome: {
+      ...base.outcome,
+      items,
+      total: Math.max(base.outcome.total, items.length),
+      // Taninan urun bulundu: "birebir eslesme yok" denmez.
+      mode: "results",
+    },
+    relaxed: exact.relaxed,
   };
 }
