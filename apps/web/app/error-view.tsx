@@ -22,12 +22,15 @@ export const ERROR_VIEW_COPY = {
 export function ErrorView({
   error,
   onRetry,
+  retryLabel = ERROR_VIEW_COPY.retry,
   disabled = false,
   extraActions,
   className,
 }: {
   error: PublicError;
   onRetry?: () => void;
+  /** `onRetry` genel "Tekrar dene"den farklı bir iş yapıyorsa düğme bunu söyler. */
+  retryLabel?: string;
   disabled?: boolean;
   /** Birincil islemin yanina eklenen baglantilar (or. dogrudan ara). */
   extraActions?: React.ReactNode;
@@ -54,7 +57,7 @@ export function ErrorView({
   } else if (info.action === "retry" && onRetry) {
     primary = (
       <Button variant="accent" shape="pill" disabled={disabled} onClick={onRetry}>
-        {ERROR_VIEW_COPY.retry}
+        {retryLabel}
       </Button>
     );
   }

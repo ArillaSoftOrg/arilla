@@ -1352,3 +1352,16 @@ sunulmaz. Düğme yalnız denenmemiş bir strateji kaldıysa görünür.
 | `chat.search_retrying` | Yeniden arıyorum |
 | `chat.search_retry_failed` | Yeniden arama başlatılamadı. Biraz sonra dener misin? |
 | `chat.web_results_not_kept` | İnternetten gelen sonuçları saklamıyorum, bu yüzden sayfa yenilenince burada görünmezler. |
+
+## Sohbet hata kartı düğmeleri
+
+Kaynak: `apps/web/app/sohbet/chat-copy.ts`; hangi düğmenin çıkacağı `chat-retry.ts`. Kullanım hakkı
+dolduğunda ve tekrar denemenin işe yaramayacağı hatalarda düğme gösterilmez.
+
+| Anahtar | Metin | Durum |
+| --- | --- | --- |
+| `chat.retry.resend` | Yeniden gönder | Mesaj kaydedilemedi |
+| `chat.retry.regenerate` | Yanıtı yeniden üret | Mesaj kayıtlı, yanıt yok |
+| `chat.retry.check` | Durumu kontrol et | Tur sürüyor |
+| `chat.retry.refresh` | Yenile | Seçenek geçersizleşti |
+| `chat.results.reload` | Sonuçları yeniden yükle | Sonuçlar okunamadı |

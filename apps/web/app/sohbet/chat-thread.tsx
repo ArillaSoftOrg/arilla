@@ -262,7 +262,6 @@ export function ChatThread({
                       imageTurn={isImageTurn(messages.filter((m) => m.seq < message.seq))}
                       suggestions={message.kind === "search" ? message.suggestions : undefined}
                       headingId={resultsId}
-                      retryHref={`/sohbet/${conversationId}`}
                       conversationId={conversationId}
                       messageSeq={message.seq}
                       sort={sort}

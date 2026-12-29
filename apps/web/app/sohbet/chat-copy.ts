@@ -40,6 +40,13 @@ export const CHAT_COPY = {
   panelContinue: "Devam",
   panelOtherPlaceholder: "Başka bir cevap yaz",
   retryLabel: "Tekrar dene",
+  retryLabels: {
+    resend: "Yeniden gönder",
+    regenerate: "Yanıtı yeniden üret",
+    check: "Durumu kontrol et",
+    refresh: "Yenile",
+  },
+  reloadResultsLabel: "Sonuçları yeniden yükle",
   startFailed: "Sohbet başlatılamadı.",
   backHomeLabel: "Ana sayfaya dön",
   searchDirectlyLabel: "Doğrudan ara",
@@ -247,7 +254,7 @@ export const CHAT_ERROR_COPY: Record<ChatErrorKind, ChatErrorCopy> = {
   rate_limited: {
     message:
       "Şimdilik sohbet mesajı sınırına ulaştın. Aramayı doğrudan yapabilirsin; sınırın yenilenince sohbete devam edebilirsin.",
-    retry: true,
+    retry: false,
     searchDirectly: true,
     newChat: false,
   },
@@ -303,7 +310,7 @@ export const CHAT_ERROR_COPY: Record<ChatErrorKind, ChatErrorCopy> = {
   },
   send_failed: {
     message: "Mesajını gönderemedim. Mesajın ve fotoğrafın duruyor, tekrar gönderebilirsin.",
-    retry: false,
+    retry: true,
     searchDirectly: false,
     newChat: false,
   },
