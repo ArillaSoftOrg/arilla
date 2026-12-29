@@ -41,7 +41,7 @@
     "ios": "expo run:ios",
     "typecheck": "tsc --noEmit",
     "tokens": "node scripts/tokens.mjs",
-    "test": "node scripts/tokens.mjs && git diff --exit-code src/ui/tokens.ts"
+    "test": "node --test scripts/*.test.mjs && node scripts/tokens.mjs && git diff --exit-code src/ui/tokens.ts"
   },
   "private": true
 }
