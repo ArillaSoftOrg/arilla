@@ -70,11 +70,11 @@ export function CredentialShell({
   );
 }
 
-/** `/giris` ile aynı yasal not (Hizmet Şartları + Gizlilik); hesap açılan ekranlarda gösterilir. */
+/** `/giris` ile aynı yasal not (Kullanım Koşulları + Gizlilik); giriş modalı ve hesap açılan ekranlarda gösterilir. */
 export function LegalNote() {
   return (
     <p className={styles.legal}>
-      Devam ederek, {SITE_BRAND}'nin <a href="/kosullar">Hizmet Şartlarını</a> kabul etmiş ve{" "}
+      Devam ederek, {SITE_BRAND}'nin <a href="/kosullar">Kullanım Koşulları'nı</a> kabul etmiş ve{" "}
       <a href="/gizlilik">Gizlilik Politikamızı</a> okuduğunuzu onaylamış olursunuz.
     </p>
   );

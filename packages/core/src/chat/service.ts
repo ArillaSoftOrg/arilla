@@ -256,10 +256,33 @@ export type ChatMessageView =
       answerTab?: ChatViewTab;
       /** Karar 0270: dogrulanan cevabin dayandigi urunler (yalniz `notice`; eski cevaplarda yok). */
       answerRefs?: AnswerReferences;
+      /** Karar 0342: giristen once gorulen misafir aramasi (yalniz `notice`; sonuclar adimlardan yeniden kurulur). */
+      guestSearch?: GuestSearchRef;
       /** Karar 0308: dogrulanmis genel rehber parcalari (eski kayitlarda yok). */
       guidance?: string[];
       imageSummary?: StoredImageSummary | null;
     };
+
+/** Karar 0342: misafir aramasinin yeniden kurulmasi icin gereken URL durumu (`q` ve `n`). */
+export interface GuestSearchRef {
+  query: string;
+  steps: string[];
+}
+
+export interface GuestReply {
+  content: string;
+  search: GuestSearchRef;
+  /** Takip mesajinin baglami; sunucuda misafir aramasindan uretilir. */
+  intent: SearchIntent;
+}
+
+function guestSearchOf(payload: Record<string, unknown> | null): { guestSearch?: GuestSearchRef } {
+  const raw = payload?.guestSearch;
+  if (typeof raw !== "object" || raw === null) return {};
+  const { query, steps } = raw as Record<string, unknown>;
+  if (typeof query !== "string" || query.length === 0 || !Array.isArray(steps)) return {};
+  return { guestSearch: { query, steps: steps.filter((s): s is string => typeof s === "string") } };
+}
 
 export interface ConversationView {
   id: string;
@@ -361,6 +384,7 @@ export function toView(
     ...(link ? { link } : {}),
     ...(live ? { live } : {}),
     ...(answerRefs ? { answerRefs } : {}),
+    ...(row.kind === "notice" ? guestSearchOf(payload) : {}),
     ...(row.kind === "notice" && parseViewTab(payload?.answerTab)
       ? { answerTab: parseViewTab(payload?.answerTab) as ChatViewTab }
       : {}),
@@ -608,6 +632,8 @@ export async function createConversation(
     message: string;
     requestKey?: string;
     attachment?: ChatAttachmentInput;
+    /** Karar 0342: giristen once gosterilen misafir cevabi; yazilirsa ilk tur icin model cagrilmaz. */
+    guestReply?: GuestReply;
   },
   quotaOptions: ChatQuotaOptions = {},
 ): Promise<CreateConversationResult> {
@@ -645,7 +671,7 @@ export async function createConversation(
 
 function insertConversation(
   db: Database,
-  input: { userId: number },
+  input: { userId: number; guestReply?: GuestReply },
   text: string | null,
   requestKey: string | null,
   attachment: ChatAttachmentInput | undefined,
@@ -658,7 +684,9 @@ function insertConversation(
       .values({
         userId: input.userId,
         title: (text ?? IMAGE_ONLY_TITLE).slice(0, 80),
-        messageCount: 1,
+        messageCount: input.guestReply ? 2 : 1,
+        currentSearchIntent:
+          (input.guestReply?.intent as unknown as Record<string, unknown> | undefined) ?? null,
       })
       .returning({ id: conversation.id });
     if (!created) throw new Error("conversation insert returned no row");
@@ -689,6 +717,16 @@ function insertConversation(
       payload,
       clientRequestId: requestKey,
     });
+    if (input.guestReply) {
+      await tx.insert(chatMessage).values({
+        conversationId: created.id,
+        seq: 2,
+        role: "assistant",
+        kind: "notice",
+        content: input.guestReply.content,
+        payload: { guestSearch: input.guestReply.search },
+      });
+    }
     return { status: "created", conversationId: created.id } as const;
   });
 }

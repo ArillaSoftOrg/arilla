@@ -25,6 +25,7 @@ import { ChatPendingRow, ChatUserRow } from "./chat-shell-parts.tsx";
 import { SoftHiddenMark, SoftSupersededGate } from "./chat-soft-gate.tsx";
 import { type ChatSortKey, parseSortKey } from "./chat-sort.ts";
 import { ResultTabs } from "./chat-tabs.tsx";
+import { GuestReplayResults } from "./guest-results.tsx";
 import styles from "./sohbet.module.css";
 
 /** Cevaplanmış yumuşak soru mesajının sonuçları: bu oturumda hiç gösterilmediyse çizilmez. */
@@ -228,6 +229,11 @@ export function ChatThread({
                 </Suspense>
               ) : null}
               {run ? <ChatResearch run={run} conversationId={conversationId} /> : null}
+              {message.kind === "notice" && message.guestSearch ? (
+                <Suspense fallback={null}>
+                  <GuestReplayResults search={message.guestSearch} headingId={resultsId} />
+                </Suspense>
+              ) : null}
               {completed && !pendingQuestion && !softPending && !searchBlock ? (
                 <ChatCopyButton />
               ) : null}

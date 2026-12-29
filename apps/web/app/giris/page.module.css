@@ -176,7 +176,7 @@
   align-items: flex-start;
   gap: var(--space-3);
   max-width: 22rem;
-  margin: 0 auto;
+  margin: var(--space-4) auto 0;
   color: var(--ink-secondary);
   font-size: var(--text-small);
   line-height: var(--line-height-body);

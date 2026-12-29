@@ -12,11 +12,15 @@
  */
 export const DEFAULT_REDIRECT_PATH = "/";
 const MAX_REDIRECT_LENGTH = 512;
+/** `auth_next` cerezi yeniden kodlandiginda 4 KB sinirinin altinda kalir. */
+const MAX_HOME_SEARCH_REDIRECT_LENGTH = 2048;
 const PROBE_ORIGIN = "https://arilla.invalid";
 
 export function safeRedirectPath(raw: unknown): string {
   if (typeof raw !== "string") return DEFAULT_REDIRECT_PATH;
-  if (raw.length === 0 || raw.length > MAX_REDIRECT_LENGTH) return DEFAULT_REDIRECT_PATH;
+  // Karar 0342: misafir aramasi (`/?q=..`) Turkce metinle yuzde kodlaninca 512'yi asar.
+  const maxLength = raw.startsWith("/?") ? MAX_HOME_SEARCH_REDIRECT_LENGTH : MAX_REDIRECT_LENGTH;
+  if (raw.length === 0 || raw.length > maxLength) return DEFAULT_REDIRECT_PATH;
   if (!raw.startsWith("/") || raw.startsWith("//")) return DEFAULT_REDIRECT_PATH;
   // biome-ignore lint/suspicious/noControlCharactersInRegex: kontrol karakterleri bilerek reddedilir.
   if (/[\\\s\u0000-\u001f\u007f]/.test(raw)) return DEFAULT_REDIRECT_PATH;

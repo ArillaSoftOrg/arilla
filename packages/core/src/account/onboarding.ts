@@ -19,6 +19,9 @@ export const ONBOARDING_TEXT_VERSION = "onboarding-v2";
 /** Karar 0330: kayıt panelindeki e-posta kutusunun metin sürümü. */
 export const SIGNUP_EMAIL_TEXT_VERSION = "signup-email-v2";
 
+/** Karar 0342: giriş modalındaki (işaretsiz gelen) e-posta kutusunun metin sürümü. */
+export const SIGNUP_EMAIL_MODAL_TEXT_VERSION = "signup-email-modal-v1";
+
 /** Yeni hesapta varsayılan AÇIK olan izinler (eski `/hesap` kutusuyla aynı türler). */
 export const SIGNUP_DEFAULT_CONSENTS: readonly ConsentKind[] = [
   "browsing_history",
@@ -45,7 +48,7 @@ export async function applySignupConsentDefaults(
 /** Karar 0330: yeni hesap açılırken kayıt panelindeki e-posta seçimini yazar. */
 export async function recordSignupEmailChoice(
   db: Pick<Database, "insert">,
-  input: { userId: number; granted: boolean },
+  input: { userId: number; granted: boolean; textVersion?: string },
 ): Promise<void> {
   await db.insert(userConsent).values({
     userId: input.userId,
@@ -53,7 +56,7 @@ export async function recordSignupEmailChoice(
     granted: input.granted,
     ip: null,
     source: "sign_in",
-    textVersion: SIGNUP_EMAIL_TEXT_VERSION,
+    textVersion: input.textVersion ?? SIGNUP_EMAIL_TEXT_VERSION,
   });
 }
 

@@ -3,9 +3,18 @@
 import { LoginModal } from "@arilla/ui";
 import { type RefObject, useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import { LegalNote } from "./giris/credential-shell.tsx";
 import { LoginFormClient } from "./giris/login-form-client.tsx";
+import { SignupEmailChoice } from "./giris/signup-email-choice-client.tsx";
 
 const subscribeNever = () => () => {};
+
+/**
+ * Karar 0342: modalda e-posta her zaman sunulur; yapılandırma yoksa `/giris/eposta` bunu söyler
+ * (`authProviderAvailability` yalnız sunucuda okunur).
+ */
+const MODAL_PROVIDERS = { google: true, apple: true, email: true } as const;
+const EMAIL_LABEL = "E-posta ile devam et";
 
 export interface LoginGateModalProps {
   open: boolean;
@@ -60,7 +69,14 @@ export function LoginGateModal({
       description={description}
       closeLabel="Kapat"
     >
-      <LoginFormClient next={resolvedNext} compact={compact} />
+      <LoginFormClient
+        next={resolvedNext}
+        compact={compact}
+        availability={MODAL_PROVIDERS}
+        emailLabel={EMAIL_LABEL}
+      />
+      <SignupEmailChoice initialChecked={false} inModal />
+      <LegalNote />
     </LoginModal>
   );
   return inBrowser && typeof document !== "undefined" ? createPortal(modal, document.body) : modal;

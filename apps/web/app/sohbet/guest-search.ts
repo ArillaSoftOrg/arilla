@@ -1,0 +1,84 @@
+import {
+  type ClarificationInput,
+  compileQuery,
+  createPostgresSearchProvider,
+  createSeedAliasSource,
+  DEFAULT_CLARIFICATION_REGISTRY,
+  encodeInput,
+  findDomain,
+  loadLexicon,
+  type QueryObject,
+  replayConversation,
+  resolveQuery,
+  searchWithFallback,
+  stripConversationalSearchFillers,
+} from "@arilla/core";
+import type { Database } from "@arilla/db";
+
+/**
+ * Misafir aramasi (model cagrisi yok). Misafir ekrani ile giristen sonraki sohbet (karar 0342)
+ * AYNI islevleri kullanir: ayni adimlar ayni sonuclari verir.
+ */
+export const GUEST_RESULT_LIMIT = 6;
+export const GUEST_FOUND_TEXT = "İsteğine uygun seçenekleri buldum.";
+export const GUEST_EMPTY_TEXT =
+  "Bu tarifle birebir eşleşme bulamadım; birlikte biraz daha netleştirebiliriz.";
+
+function answerLabel(questionId: string, optionId: string): string | null {
+  for (const domain of DEFAULT_CLARIFICATION_REGISTRY.domains) {
+    const option = domain.facets
+      .find((facet) => facet.id === questionId)
+      ?.options.find((candidate) => candidate.id === optionId);
+    if (option) return option.label;
+  }
+  return null;
+}
+
+export function guestAnswerRows(steps: readonly ClarificationInput[]) {
+  return steps.flatMap((step) => {
+    if (step.type === "answer") {
+      const label = answerLabel(step.questionId, step.optionId);
+      return label ? [{ key: encodeInput(step), text: label }] : [];
+    }
+    if (step.type === "skip") return [{ key: encodeInput(step), text: "Fark etmez" }];
+    if (step.type === "text") return [{ key: encodeInput(step), text: step.text }];
+    return [];
+  });
+}
+
+export async function resolveGuestSearch(
+  db: Database,
+  query: string,
+  steps: readonly ClarificationInput[],
+) {
+  const lexicon = await loadLexicon(db);
+  const { decision } = replayConversation([{ type: "text", text: query }, ...steps], {
+    registry: DEFAULT_CLARIFICATION_REGISTRY,
+    lexicon,
+  });
+  let parsed: QueryObject | null = null;
+  if (decision.action === "search") {
+    const domain = findDomain(DEFAULT_CLARIFICATION_REGISTRY, decision.state.domainId);
+    if (domain) {
+      parsed = compileQuery(decision.state, DEFAULT_CLARIFICATION_REGISTRY);
+    } else {
+      const catalogQuery = stripConversationalSearchFillers(query) || query;
+      ({ parsed } = await resolveQuery(db, catalogQuery));
+    }
+  }
+  return { decision, parsed };
+}
+
+export async function searchGuestItems(db: Database, parsed: QueryObject) {
+  const result = await searchWithFallback(
+    createPostgresSearchProvider(db),
+    {
+      parsed: { ...parsed, sort: "balanced" },
+      sort: "balanced",
+      page: 1,
+      pageSize: GUEST_RESULT_LIMIT,
+    },
+    { aliases: createSeedAliasSource() },
+  );
+  return result.items.slice(0, GUEST_RESULT_LIMIT);
+}

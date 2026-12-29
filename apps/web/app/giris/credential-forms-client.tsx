@@ -184,7 +184,7 @@ export function RegisterForm({ next }: { next: string }) {
   );
 }
 
-export function ForgotPasswordForm() {
+export function ForgotPasswordForm({ next = "/" }: { next?: string }) {
   const [state, action] = useActionState(forgotPasswordAction, IDLE);
   if (state.status === "sent") {
     return (
@@ -193,6 +193,7 @@ export function ForgotPasswordForm() {
   }
   return (
     <form action={action} className={styles.form}>
+      <input type="hidden" name="next" value={next} />
       <FormNotice state={state} />
       <Input
         data-clarity-mask="True"

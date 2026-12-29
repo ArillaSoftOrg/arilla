@@ -10,14 +10,23 @@ import {
   SIGNUP_EMAIL_COOKIE_PATH,
 } from "./signup-email-cookie.ts";
 
-/** Karar 0330: kayıt panelinde işaretli gelen e-posta kutusu. */
-export function SignupEmailChoice({ initialChecked }: { initialChecked: boolean }) {
+/**
+ * Karar 0330: kayıt panelinde işaretli gelen e-posta kutusu. Karar 0342: giriş modalında
+ * (`inModal`) aynı izin, kendi metniyle ve işaretsiz gelir.
+ */
+export function SignupEmailChoice({
+  initialChecked,
+  inModal = false,
+}: {
+  initialChecked: boolean;
+  inModal?: boolean;
+}) {
   const [checked, setChecked] = useState(initialChecked);
 
   useEffect(() => {
     // biome-ignore lint/suspicious/noDocumentCookie: Cookie Store API her tarayicida yok.
-    document.cookie = `${SIGNUP_EMAIL_COOKIE}=${checked ? "1" : "0"}; Path=${SIGNUP_EMAIL_COOKIE_PATH}; Max-Age=${SIGNUP_EMAIL_COOKIE_MAX_AGE_SECONDS}; SameSite=None; Secure`;
-  }, [checked]);
+    document.cookie = `${SIGNUP_EMAIL_COOKIE}=${inModal ? "m" : ""}${checked ? "1" : "0"}; Path=${SIGNUP_EMAIL_COOKIE_PATH}; Max-Age=${SIGNUP_EMAIL_COOKIE_MAX_AGE_SECONDS}; SameSite=None; Secure`;
+  }, [checked, inModal]);
 
   return (
     <label className={styles.emailChoice}>
@@ -27,8 +36,17 @@ export function SignupEmailChoice({ initialChecked }: { initialChecked: boolean 
         onChange={(event) => setChecked(event.target.checked)}
       />
       <span>
-        E-posta ile {SITE_BRAND} haberleri gönder: {MARKETING_EMAIL_PURPOSE}. İstediğin zaman
-        kapatabilirsin.
+        {inModal ? (
+          <>
+            {SITE_BRAND}'nin yeni özelliklerinden, kampanyalarından ve fırsatlarından e-posta ile
+            haberdar olmak istiyorum. Dilediğim zaman abonelikten çıkabilirim.
+          </>
+        ) : (
+          <>
+            E-posta ile {SITE_BRAND} haberleri gönder: {MARKETING_EMAIL_PURPOSE}. İstediğin zaman
+            kapatabilirsin.
+          </>
+        )}
       </span>
     </label>
   );

@@ -4,7 +4,7 @@ import { AuthBrand, LegalNote } from "./credential-shell.tsx";
 import { LoginFormClient } from "./login-form-client.tsx";
 import styles from "./page.module.css";
 import { SignupEmailChoice } from "./signup-email-choice-client.tsx";
-import { SIGNUP_EMAIL_COOKIE } from "./signup-email-cookie.ts";
+import { SIGNUP_EMAIL_COOKIE, signupEmailChoice } from "./signup-email-cookie.ts";
 
 interface GirisSearchParams {
   error?: string;
@@ -36,7 +36,8 @@ export default async function GirisPage({
   // Giriş sonrası dönüş yolu; güvensizse `/` (open redirect yok).
   const safeNext = safeRedirectPath(next);
 
-  const emailChecked = (await cookies()).get(SIGNUP_EMAIL_COOKIE)?.value !== "0";
+  const emailChecked =
+    signupEmailChoice((await cookies()).get(SIGNUP_EMAIL_COOKIE)?.value)?.granted !== false;
 
   return (
     <div className={styles.page}>

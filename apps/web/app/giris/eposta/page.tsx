@@ -36,12 +36,13 @@ export default async function EpostaGirisPage({
       title={COPY.loginTitle}
       notice={notice}
       noticeRole={durum === "sifre_degisti" ? "status" : "alert"}
+      backHref={withNext("/giris", safeNext)}
       footer={
         <>
           <a className={styles.legal} href={withNext("/giris/kayit", safeNext)}>
             {COPY.registerLink}
           </a>
-          <a className={styles.legal} href="/giris/sifre-unuttum">
+          <a className={styles.legal} href={withNext("/giris/sifre-unuttum", safeNext)}>
             {COPY.forgotLink}
           </a>
         </>

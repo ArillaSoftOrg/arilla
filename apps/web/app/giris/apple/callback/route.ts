@@ -13,6 +13,7 @@ import { NextResponse } from "next/server";
 import { clientIp } from "../../../lib/client-ip.ts";
 import { setSessionCookie } from "../../../lib/session-cookie.ts";
 import { syncConsentAfterSignIn } from "../../consent-sync.ts";
+import { withNext } from "../../credential-shell.tsx";
 import { takeAuthNext } from "../../next-cookie.ts";
 import { settleReferralAfterSignIn } from "../../referral-cookie.ts";
 import { settleSignupEmailChoice } from "../../signup-email-settle.ts";
@@ -67,7 +68,7 @@ export async function POST(request: Request) {
               : null;
   if (rejection || typeof code !== "string" || !rawNonce) {
     console.error(`[giris] apple sign-in rejected: ${rejection}`);
-    return seeOther(request, "/giris?error=apple");
+    return seeOther(request, withNext("/giris?error=apple", next));
   }
 
   const headerStore = await headers();
@@ -89,7 +90,7 @@ export async function POST(request: Request) {
     destination = postAuthRedirect(result.user, next);
   } catch (failure) {
     console.error(`[giris] apple sign-in failed: ${classifyAppleFailure(failure)}`);
-    return seeOther(request, "/giris?error=apple");
+    return seeOther(request, withNext("/giris?error=apple", next));
   }
 
   return seeOther(request, destination);

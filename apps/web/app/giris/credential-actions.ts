@@ -26,6 +26,7 @@ import { setSessionCookie } from "../lib/session-cookie.ts";
 import { syncConsentAfterSignIn } from "./consent-sync.ts";
 import { type CredentialFormState, credentialErrorCode } from "./credential-errors.ts";
 import { withNext } from "./credential-shell.tsx";
+import { rememberAuthNext, takeAuthNext } from "./next-cookie.ts";
 import { settleReferralAfterSignIn } from "./referral-cookie.ts";
 import { settleSignupEmailChoice } from "./signup-email-settle.ts";
 
@@ -129,6 +130,8 @@ export async function forgotPasswordAction(
 
   const headerStore = await headers();
   try {
+    // Karar 0342: dönüş yolu sıfırlama bağlantısında taşınmaz; aynı tarayıcıda çerezden okunur.
+    rememberAuthNext(await cookies(), formData.get("next"));
     await requestPasswordReset(getDatabase(), { email, ip: clientIp(headerStore) });
   } catch (error) {
     return { status: "error", code: await credentialErrorCode(error), email };
@@ -151,7 +154,7 @@ export async function resetPasswordAction(
     return { status: "error", code: await credentialErrorCode(error) };
   }
   // Oturum açılmaz: kullanıcı yeni şifresiyle girer; eski oturumlar kapatıldı.
-  redirect("/giris/eposta?durum=sifre_degisti");
+  redirect(withNext("/giris/eposta?durum=sifre_degisti", takeAuthNext(await cookies())));
 }
 
 /**
