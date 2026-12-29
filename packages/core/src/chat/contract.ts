@@ -16,6 +16,7 @@
  */
 
 import { cleanImageSummary, IMAGE_SUMMARY_MAX } from "./image-context.ts";
+import { exactQueryOf, IMAGE_IDENTITY_SCHEMA } from "./image-identity.ts";
 
 export const CHAT_LIMITS = {
   message: 400,
@@ -86,6 +87,8 @@ export interface SearchIntent {
   sort: SortPreference | null;
   /** Karar 0305: kullanicinin buyuk olasilikla kastetmedigi alt tur sozcukleri (yalniz siralama). */
   secondaryTerms?: string[];
+  /** Karar 0339: fotografta taninan tam urun sorgusu (marka + model); once bu aranir. */
+  exactQuery?: string;
 }
 
 /** Modelin dondurdugu yama: yalnizca verilen alanlar degisir. */
@@ -105,6 +108,7 @@ export interface SearchIntentPatch {
   attributes?: Record<string, string>;
   sort?: SortPreference;
   secondaryTerms?: string[];
+  exactQuery?: string;
   remove: RemovableField[];
   /** Karar 0199. Yoksa eski davranis (geriye uyumluluk). */
   relation?: IntentRelation;
@@ -442,6 +446,8 @@ export function parseModelTurn(raw: unknown): ParsedModelTurn {
     if (message === null) return { ok: false, reason: "bad_message" };
     const intent = parseIntentPatch(raw.intent);
     if (intent === null) return { ok: false, reason: "bad_intent" };
+    const exactQuery = exactQueryOf(raw.image_identity);
+    if (exactQuery !== undefined) intent.exactQuery = exactQuery;
     // Gecersiz soru onerisi turu reddetmez: yalniz atilir ve sayilir.
     const suggested = parseSuggestedQuestion(raw.suggested_question);
     const extra =
@@ -579,7 +585,7 @@ function buildBaseModelTurnSchema(
     type: "object",
     additionalProperties: false,
     required: options.imageSummary
-      ? ["action", "message", "question", "intent", "image_summary"]
+      ? ["action", "message", "question", "intent", "image_identity", "image_summary"]
       : ["action", "message", "question", "intent"],
     properties: {
       action: { type: "string", enum: ["clarify", "search"] },
@@ -669,7 +675,12 @@ function buildBaseModelTurnSchema(
           carry: { type: "array", items: { type: "string", enum: [...CARRYABLE_FIELDS] } },
         },
       },
-      ...(options.imageSummary ? { image_summary: nullableString(IMAGE_SUMMARY_MAX) } : {}),
+      ...(options.imageSummary
+        ? {
+            image_identity: IMAGE_IDENTITY_SCHEMA,
+            image_summary: nullableString(IMAGE_SUMMARY_MAX),
+          }
+        : {}),
     },
   };
 }
