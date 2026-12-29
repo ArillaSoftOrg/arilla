@@ -9,6 +9,7 @@ import type { LlmCall } from "../llm/client.ts";
 import { GeminiClient } from "../llm/gemini.ts";
 import { LLM_COST_FX_ENV, llmCallCostMicros, parseFxMicros } from "../llm/pricing.ts";
 import { RESEARCH_DAILY_CAP_USD_MICROS, type SpendLedger } from "../research/budget.ts";
+import { directiveFromMove } from "../research/director.ts";
 import { type ResearchDeps, runResearch } from "../research/engine.ts";
 import { createPageReader } from "../research/page.ts";
 import { linkupProvider, perplexityProvider, type SearchProvider } from "../research/providers.ts";
@@ -17,12 +18,16 @@ import type {
   Directive,
   ResearchConstraints,
   ResearchEvent,
+  ResearchFocus,
   ResearchReport,
   Source,
 } from "../research/types.ts";
 import type { SearchResultItem } from "../search/result-types.ts";
+import { cardsForProducts } from "../search/search.ts";
+import type { SearchIntent } from "./contract.ts";
 import { emptyIntent } from "./intent.ts";
 import { rankResearchProducts } from "./research-match.ts";
+import { titleCondition } from "./safe-compare.ts";
 import { searchByIntent } from "./search-adapter.ts";
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -49,6 +54,38 @@ export function isResearchDisclosed(env: Env = process.env): boolean {
   return env.RESEARCH_LEGAL_APPROVED?.trim() === "true";
 }
 
+/** Turda verilen araştırma kararı (karar 0312, 0348): motor yeniden karar vermez. */
+export interface ResearchDecision {
+  depth: "light" | "full";
+  reason: string;
+  focus?: ResearchFocus;
+  reference?: string;
+  models?: string[];
+  criteria?: string[];
+  queries?: string[];
+  constraints?: ResearchConstraints;
+  /** Karar 0344: araştırma, ürün göstermenin soruya yarayıp yaramadığına da karar verir. */
+  assessProducts?: boolean;
+}
+
+/** Arama niyetindeki koşullar: araştırma ve ürün kartları aynı koşullara uyar. */
+export function constraintsOfIntent(intent: SearchIntent | null): ResearchConstraints {
+  return {
+    category: intent?.category ?? null,
+    brands: intent?.brand ? [intent.brand] : [],
+    budgetMin: intent?.priceMin ?? null,
+    budgetMax: intent?.priceMax ?? null,
+    requirements: intent
+      ? [
+          ...intent.colors,
+          ...(intent.size ? [`beden/numara ${intent.size}`] : []),
+          ...Object.values(intent.attributes),
+          ...intent.excludeBrands.map((brand) => `${brand} markası istemiyor`),
+        ]
+      : [],
+  };
+}
+
 export async function queueResearchRun(
   db: Executor,
   input: {
@@ -58,8 +95,7 @@ export async function queueResearchRun(
     assistantSeq: number;
     question: string;
     floor: "full" | null;
-    /** Karar 0312: Director'ın kapsam kararı (motor yeniden karar vermez). */
-    decided?: { depth: "light" | "full"; reason: string; assessProducts?: boolean } | null;
+    decided?: ResearchDecision | null;
   },
 ): Promise<void> {
   const plan = input.decided ? JSON.stringify({ decided: input.decided }) : null;
@@ -99,6 +135,10 @@ export interface ResearchRunView {
   failure: string | null;
   /** Gerçekten yapılan aramalar ve okunan kaynaklar (tamamlanınca da gösterilir). */
   steps: { queries: string[]; sources: { domain: string; title: string; tier: string }[] };
+  /** Karar 0348: yayımlanan cevap bölümleri, okunduğu sırayla ve birebir. Eski koşularda boş. */
+  texts: string[];
+  /** Karar 0348: ürün adı → katalog kimlikleri; adı olmayan ürüne henüz bakılmamıştır. */
+  products: Record<string, number[]>;
 }
 
 interface RunRow extends Record<string, unknown> {
@@ -114,7 +154,8 @@ interface RunRow extends Record<string, unknown> {
     reply?: string;
     constraints?: ResearchConstraints;
     directive?: Directive;
-    decided?: { depth: "light" | "full"; reason: string; assessProducts?: boolean };
+    decided?: ResearchDecision;
+    products?: Record<string, number[]>;
   } | null;
   claims: Claim[] | null;
   report: ResearchReport | null;
@@ -131,12 +172,14 @@ const view = (row: RunRow): ResearchRunView => ({
   criteria: row.plan?.criteria ?? [],
   entities: row.plan?.entities ?? [],
   reply: row.plan?.reply ?? "",
-  constraints: row.plan?.constraints ?? null,
+  constraints: row.plan?.constraints ?? row.plan?.decided?.constraints ?? null,
   report: row.report,
   claims: row.claims ?? [],
   clarify: row.clarify,
   failure: row.failure,
   steps: { queries: [], sources: [] },
+  texts: [],
+  products: row.plan?.products ?? {},
 });
 
 /** Sahiplik sorguda. Tablo henüz yoksa (kod migration'dan önce) boş döner. */
@@ -158,13 +201,14 @@ export async function loadResearchRuns(
     SELECT e.run_id, e.kind, e.payload FROM research_event e
       JOIN research_run r ON r.id = e.run_id
      WHERE r.conversation_id = ${input.conversationId}::uuid AND r.user_id = ${input.userId}
-       AND e.kind IN ('query', 'source_read')
+       AND e.kind IN ('query', 'source_read', 'text')
      ORDER BY e.run_id, e.event_seq
   `);
   return rows.map((row) => {
     const own = events.rows.filter((e) => e.run_id === row.id);
     return {
       ...view(row),
+      texts: own.flatMap((e) => (e.kind === "text" && e.payload.text ? [e.payload.text] : [])),
       steps: {
         queries: own.flatMap((e) => (e.kind === "query" ? [e.payload.query ?? ""] : [])),
         sources: own.flatMap((e) =>
@@ -296,7 +340,10 @@ export function researchSearchProvider(env: Env = process.env): SearchProvider |
   };
 }
 
-export type ResearchRuntime = Pick<ResearchDeps, "writer" | "reader" | "search" | "readPage"> & {
+export type ResearchRuntime = Pick<
+  ResearchDeps,
+  "writer" | "reader" | "search" | "readPage" | "matchCatalog"
+> & {
   ledger?: SpendLedger & { flushed?(): Promise<unknown> };
 };
 
@@ -432,18 +479,42 @@ export async function executeResearch(
   }, CANCEL_POLL_MS);
 
   try {
-    const prior = await priorEvidence(db, input.conversationId, run.assistant_seq);
+    const decided = run.plan?.decided;
+    const focus = decided?.focus;
+    // Benzer/karşılaştırma araştırması kendi kanıtını toplar; önceki kanıt yalnız takip sorusunundur.
+    const prior =
+      focus === "alternatives" || focus === "compare"
+        ? undefined
+        : await priorEvidence(db, input.conversationId, run.assistant_seq);
+    const directive =
+      run.plan?.directive ??
+      (decided && focus && !prior
+        ? directiveFromMove({
+            question: run.question,
+            depth: decided.depth,
+            focus,
+            reference: decided.reference ?? "",
+            models: decided.models ?? [],
+            criteria: decided.criteria ?? [],
+            queries: decided.queries ?? [],
+            constraints: decided.constraints ?? constraintsOfIntent(null),
+          })
+        : null);
     const result = await runResearch(
       {
         question: run.question,
         // Karar 0312: Director kapsamı belirlediyse motor yeniden karar vermez (yalnız planlar).
-        depth: run.plan?.decided?.depth ?? "auto",
-        ...(run.plan?.decided?.assessProducts ? { assessProducts: true } : {}),
+        depth: decided?.depth ?? "auto",
+        ...(decided?.assessProducts ? { assessProducts: true } : {}),
         ...(run.floor ? { floor: run.floor } : {}),
         ...(prior ? { prior } : {}),
-        ...(run.plan?.directive ? { directive: run.plan.directive } : {}),
+        ...(directive ? { directive } : {}),
+        ...(focus ? { focus } : {}),
+        ...(decided?.reference ? { reference: decided.reference } : {}),
       },
       {
+        matchCatalog: async (model, budgetMax) =>
+          (await findResearchProducts(db, model, 2, budgetMax)).map((item) => item.productId),
         ...runtime,
         ledger,
         cancelled: () => cancelled,
@@ -506,6 +577,20 @@ export async function executeResearch(
   } finally {
     clearInterval(poll);
   }
+}
+
+/** Koşuda bulunan ürünlerin güncel kartları; yayından kalkan ya da bütçeyi aşan düşer. */
+export async function loadResearchProducts(
+  db: Database,
+  productIds: readonly number[],
+  budgetMax: number | null = null,
+): Promise<(SearchResultItem & { condition: string | null })[]> {
+  const items = await cardsForProducts(
+    db,
+    productIds,
+    budgetMax === null ? {} : { price_max: budgetMax * 100 },
+  );
+  return items.map((item) => ({ ...item, condition: titleCondition(item.title) }));
 }
 
 /**

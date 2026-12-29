@@ -1,5 +1,7 @@
 # 0275 — Sohbette tek karar noktası
 
+> Karar 0348 ile değişti: araştırma cevabı artık bölüm bölüm yayımlanır.
+
 ## Sorun
 
 Canlı denemede ürünler listelenip ardından kalkıyor ve yerine soru geliyordu; bilinen kategori, marka ve

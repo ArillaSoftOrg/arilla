@@ -44,7 +44,7 @@ describe("araştırma zaman çizelgesi bileşeni", () => {
     const out = html(REAL);
     expect(out).toContain("<details");
     expect(out).not.toMatch(/<details[^>]*\sopen/);
-    expect(out).toContain("Araştırma tamamlandı · 4 adım");
+    expect(out).toContain("Arama tamamlandı · 4 adım");
     expect(out).toContain("24 ürün listelendi");
   });
   it("hata/zaman aşımı açık kalır; kesinti yazılır", () => {
@@ -54,8 +54,8 @@ describe("araştırma zaman çizelgesi bileşeni", () => {
     ]);
     expect(out).toMatch(/<details[^>]*\sopen/);
     expect(out).toContain("Arama süresi doldu");
-    expect(out).toContain("Araştırma tamamlanamadı");
-    expect(html([ev(1, "done", { outcome: "cancelled" })])).toContain("Araştırma yarıda kaldı");
+    expect(out).toContain("Arama tamamlanamadı");
+    expect(html([ev(1, "done", { outcome: "cancelled" })])).toContain("Arama yarıda kaldı");
   });
   it("durum yalnız renk/şekille değil metinle de verilir (ekran okuyucu)", () => {
     const out = html(REAL);
@@ -119,7 +119,7 @@ describe("metin: sayı anlamı ve yasaklı sözcükler", () => {
     }
   });
   it("özet satırı adım sayısını gerçek adımlardan alır", () => {
-    expect(timelineSummary(buildResearchTimeline(REAL))).toBe("Araştırma tamamlandı · 4 adım");
+    expect(timelineSummary(buildResearchTimeline(REAL))).toBe("Arama tamamlandı · 4 adım");
   });
 });
 

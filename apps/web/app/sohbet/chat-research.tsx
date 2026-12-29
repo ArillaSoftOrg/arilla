@@ -1,8 +1,14 @@
-import { displayTitleMap, findResearchProducts, type ResearchRunView } from "@arilla/core";
+import {
+  displayTitleMap,
+  findResearchProducts,
+  loadResearchProducts,
+  type ResearchRunView,
+} from "@arilla/core";
 import { getDatabase } from "@arilla/db";
 import { ProductCard } from "@arilla/ui";
-import { Suspense } from "react";
+import { type ReactNode, Suspense } from "react";
 import { cardPriceProps } from "../lib/search/search-results.tsx";
+import { AfterReveal, ChatMarkdown } from "./chat-markdown.tsx";
 import { RESEARCH_COPY } from "./research-copy.ts";
 import { ResearchLive } from "./research-live.tsx";
 import {
@@ -20,15 +26,24 @@ type Report = NonNullable<ResearchRunView["report"]>;
 async function CatalogMatches({
   entities,
   budgetMax,
+  products = {},
+  instead = null,
 }: {
   entities: readonly string[];
   budgetMax: number | null;
+  /** Karar 0348: koşuda eşleşen katalog kimlikleri; adı olmayan model burada aranır. */
+  products?: ResearchRunView["products"];
+  /** Hiçbir model katalogda yoksa gösterilecek içerik. */
+  instead?: ReactNode;
 }) {
   const matches = await Promise.all(
-    entities.map(async (entity) => ({
-      entity,
-      items: await findResearchProducts(getDatabase(), entity, 2, budgetMax).catch(() => []),
-    })),
+    entities.map(async (entity) => {
+      const known = products[entity];
+      const load = known
+        ? loadResearchProducts(getDatabase(), known, budgetMax)
+        : findResearchProducts(getDatabase(), entity, 2, budgetMax);
+      return { entity, items: await load.catch(() => []) };
+    }),
   );
   const items = [
     ...new Map(matches.flatMap((m) => m.items).map((item) => [item.productId, item])).values(),
@@ -49,6 +64,7 @@ async function CatalogMatches({
     empty.filter((m) => !m.overBudget).map((m) => m.entity),
     empty.filter((m) => m.overBudget).map((m) => m.entity),
   );
+  if (items.length === 0 && instead) return instead;
   if (items.length === 0 && notes.length === 0) return null;
   const titles = displayTitleMap(items);
   return (
@@ -99,19 +115,67 @@ function shortNames(entities: readonly string[]): string[] {
   return words.map((w) => w.slice(shared).join(" "));
 }
 
-function ReportView({ run, report }: { run: ResearchRunView; report: Report }) {
+function ResearchStepDetails({ run }: { run: ResearchRunView }) {
+  if (run.steps.sources.length === 0) return null;
+  return (
+    <details className={styles.researchDetails}>
+      <summary>{RESEARCH_COPY.steps(run.steps.queries.length, run.steps.sources.length)}</summary>
+      <ResearchSteps queries={run.steps.queries} sources={run.steps.sources} />
+    </details>
+  );
+}
+
+function ComparisonTable({ run, report }: { run: ResearchRunView; report: Report }) {
   const rows = comparisonRows(report.table, run.entities.length);
   const conflicting = rows.some((row) => row.cells.some((c) => c.alternatives?.length));
+  if (rows.length === 0) return null;
+  return (
+    <>
+      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: klavyeyle yatay kaydirma */}
+      <div className={styles.researchScroll} tabIndex={0}>
+        <table className={styles.researchTable}>
+          <thead>
+            <tr>
+              <td />
+              {shortNames(run.entities).map((entity, index) => (
+                <th key={run.entities[index]} scope="col">
+                  {entity}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.attribute}>
+                <th scope="row">{row.attribute}</th>
+                {run.entities.map((entity) => {
+                  const cell = row.cells.find((c) => c.entity === entity);
+                  return (
+                    <td key={entity}>
+                      {cell?.value ?? "—"}
+                      {cell?.alternatives?.length ? (
+                        <span className={styles.researchOther}>
+                          {RESEARCH_COPY.otherValue(cell.alternatives.join(", "))}
+                        </span>
+                      ) : null}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {conflicting ? <p className={styles.resultsNote}>{RESEARCH_COPY.conflictNote}</p> : null}
+    </>
+  );
+}
+
+/** Eski koşular (karar 0348 öncesi): bölümlü rapor. */
+function ReportView({ run, report }: { run: ResearchRunView; report: Report }) {
   return (
     <div className={styles.research}>
-      {run.steps.sources.length > 0 ? (
-        <details className={styles.researchDetails}>
-          <summary>
-            {RESEARCH_COPY.steps(run.steps.queries.length, run.steps.sources.length)}
-          </summary>
-          <ResearchSteps queries={run.steps.queries} sources={run.steps.sources} />
-        </details>
-      ) : null}
+      <ResearchStepDetails run={run} />
       <div className={styles.copySource} data-copy-source="">
         <ReportText
           report={report}
@@ -128,48 +192,57 @@ function ReportView({ run, report }: { run: ResearchRunView; report: Report }) {
           }
         />
       </div>
-      {rows.length > 0 ? (
+      {comparisonRows(report.table, run.entities.length).length > 0 ? (
         <section className={styles.researchSection} aria-label={RESEARCH_COPY.table}>
           <h4 className={styles.researchHeading}>{RESEARCH_COPY.table}</h4>
-          {/* biome-ignore lint/a11y/noNoninteractiveTabindex: klavyeyle yatay kaydirma */}
-          <div className={styles.researchScroll} tabIndex={0}>
-            <table className={styles.researchTable}>
-              <thead>
-                <tr>
-                  <td />
-                  {shortNames(run.entities).map((entity, index) => (
-                    <th key={run.entities[index]} scope="col">
-                      {entity}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.attribute}>
-                    <th scope="row">{row.attribute}</th>
-                    {run.entities.map((entity) => {
-                      const cell = row.cells.find((c) => c.entity === entity);
-                      return (
-                        <td key={entity}>
-                          {cell?.value ?? "—"}
-                          {cell?.alternatives?.length ? (
-                            <span className={styles.researchOther}>
-                              {RESEARCH_COPY.otherValue(cell.alternatives.join(", "))}
-                            </span>
-                          ) : null}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {conflicting ? <p className={styles.resultsNote}>{RESEARCH_COPY.conflictNote}</p> : null}
+          <ComparisonTable run={run} report={report} />
         </section>
       ) : null}
       <ResearchSources entries={sourceEntries(report, run.claims)} />
+    </div>
+  );
+}
+
+/**
+ * Karar 0348: tek yanıt. Metin, yayımlanan bölümlerin birebir kendisidir (süren görünümle aynı
+ * bileşen ve sıra; bitince değişmez, yeniden oynamaz). Kartlar metin bitince, ayrıntı en sonda.
+ */
+function ResearchAnswer({ run, instead }: { run: ResearchRunView; instead: ReactNode }) {
+  const report = run.report;
+  const stopped = run.status === "cancelled";
+  return (
+    <div className={styles.research}>
+      <div className={styles.copySource} data-copy-source="">
+        {run.texts.map((text) => (
+          <ChatMarkdown key={text} text={text} />
+        ))}
+        {stopped ? (
+          <ChatMarkdown text={RESEARCH_COPY.stopped} />
+        ) : run.status === "failed" || report?.partial ? (
+          <ChatMarkdown text={RESEARCH_COPY.rest} />
+        ) : null}
+      </div>
+      <AfterReveal>
+        {/* Karar 0344: araştırma, ürün göstermenin soruya yaramadığına karar verdiyse kart çizilmez. */}
+        {report?.showProducts === false ? null : (
+          <Suspense fallback={null}>
+            <CatalogMatches
+              entities={run.entities}
+              budgetMax={run.constraints?.budgetMax ?? null}
+              products={run.products}
+              instead={instead}
+            />
+          </Suspense>
+        )}
+        {report && comparisonRows(report.table, run.entities.length).length > 0 ? (
+          <details className={styles.researchDetails}>
+            <summary>{RESEARCH_COPY.table}</summary>
+            <ComparisonTable run={run} report={report} />
+          </details>
+        ) : null}
+        <ResearchStepDetails run={run} />
+        {report ? <ResearchSources entries={sourceEntries(report, run.claims)} /> : null}
+      </AfterReveal>
     </div>
   );
 }
@@ -179,16 +252,26 @@ export function ChatResearch({
   run,
   conversationId,
   standalone = false,
+  instead = null,
 }: {
   run: ResearchRunView;
   conversationId: string;
-  /** Karar 0344: mesajın altında ürün araması yok; atlanan koşu sessiz kalmaz. */
+  /** Karar 0344: mesajın altında ürün araması yok; atlanan ya da başarısız koşu sessiz kalmaz. */
   standalone?: boolean;
+  /** Araştırılan modellerin hiçbiri katalogda yoksa gösterilecek arama sonucu. */
+  instead?: ReactNode;
 }) {
   if (run.status === "queued" || run.status === "running") {
     // Sonraki mesaj yazılmış olsa da koşu kendi yerinde tamamlanır.
-    return <ResearchLive conversationId={conversationId} seq={run.assistantSeq} />;
+    return (
+      <ResearchLive
+        conversationId={conversationId}
+        seq={run.assistantSeq}
+        initialTexts={run.texts}
+      />
+    );
   }
+  if (run.texts.length > 0) return <ResearchAnswer run={run} instead={instead} />;
   // Yalnız eski koşular: soru artık sohbet mesajı olarak sorulur (karar 0275).
   if (run.status === "clarify" && run.clarify) {
     return <p className={styles.researchLead}>{run.clarify}</p>;
@@ -200,7 +283,8 @@ export function ChatResearch({
   if (run.status === "skipped" && run.failure === "ineligible_question") {
     return <p className={styles.resultsNote}>{RESEARCH_COPY.privacySkipped}</p>;
   }
-  if (run.status === "failed" || (run.status === "skipped" && standalone)) {
+  // Metinsiz başarısızlık: `chat-thread` katalog aramasını kendi açıklamasıyla çizer.
+  if (standalone && (run.status === "failed" || run.status === "skipped")) {
     return (
       <p className={styles.resultsNote}>
         {RESEARCH_COPY.failures[run.failure ?? ""] ?? RESEARCH_COPY.failed}

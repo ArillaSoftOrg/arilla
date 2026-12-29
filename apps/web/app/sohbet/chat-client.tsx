@@ -11,7 +11,6 @@ import {
   Button,
   ChevronDownIcon,
   isSubmitKey,
-  ProductCardSkeleton,
   resolveComposerSubmit,
   VisuallyHidden,
 } from "@arilla/ui";
@@ -56,6 +55,7 @@ import {
   ChatUserRow,
 } from "./chat-shell-parts.tsx";
 import { streamTurn } from "./chat-turn-stream.ts";
+import { RESEARCH_COPY } from "./research-copy.ts";
 import { ResearchTimeline } from "./research-timeline.tsx";
 import styles from "./sohbet.module.css";
 import { useAutosize } from "./use-autosize.ts";
@@ -666,7 +666,10 @@ export function ChatInteractive({
           </ol>
         ) : null}
 
-        {preview && preview.seq > lastSeq ? (
+        {preview && preview.seq > lastSeq && preview.kind === "research" ? (
+          // Karar 0348: geçici cümle gösterilmez; cevap araştırmanın doğrulanan metnidir.
+          <ChatPendingRow label={RESEARCH_COPY.starting} />
+        ) : preview && preview.seq > lastSeq ? (
           <>
             <div className={`${styles.row} ${styles.rowAssistant}`}>
               <VisuallyHidden as="span">{CHAT_COPY.assistantLabel}: </VisuallyHidden>
@@ -677,12 +680,6 @@ export function ChatInteractive({
             {preview.kind === "search" ? (
               <div className={styles.results} aria-busy="true">
                 <ChatPendingRow label={resultsStep ?? CHAT_COPY.resultsLoading} />
-                <div className={styles.resultGrid} aria-hidden="true">
-                  {Array.from({ length: 8 }, (_, i) => (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: sabit sayıda, sırasız iskelet kartı.
-                    <ProductCardSkeleton key={i} />
-                  ))}
-                </div>
               </div>
             ) : null}
           </>

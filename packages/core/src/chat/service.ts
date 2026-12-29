@@ -113,7 +113,12 @@ import {
   parseClarifyQuestion,
   type SearchIntent,
 } from "./contract.ts";
-import { isDirectorEnabled, researchMove, validateMoves } from "./director/moves.ts";
+import {
+  isDirectorEnabled,
+  researchMove,
+  validateMoves,
+  wantsEvaluation,
+} from "./director/moves.ts";
 import { validateChatFeedback } from "./feedback.ts";
 import {
   dropRepeatedGuidance,
@@ -169,8 +174,10 @@ import { chatCapabilities } from "./need/capabilities.ts";
 import { HONEST_TEXT, isNeedRoutingEnabled, type Need, parseNeed } from "./need/need.ts";
 import { decideNextStep, nextStepLog, softAsk } from "./next-step.ts";
 import {
+  constraintsOfIntent,
   isChatResearchEnabled,
   queueResearchRun,
+  type ResearchDecision,
   type ResearchRuntime,
   researchRuntime,
 } from "./research.ts";
@@ -250,6 +257,8 @@ export type ChatMessageView =
       explanationHelpful?: boolean | null;
       /** Karar 0308: aramayla birlikte sorulan, engellemeyen netlestirme sorusu (eski kayitlarda yok). */
       question?: ClarifyQuestion;
+      /** Karar 0348: danışman değerlendirmesi istendi mi; yoksa (eski kayıt, Director kapalı) eski davranış. */
+      evaluate?: boolean;
       /** Karar 0336: fotografli aramada sorulmayan sorunun secenekleri (takip onerisi). */
       suggestions?: string[];
       /** Karar 0090: link mesajinin yuku (`payload.link`); yalnizca link `notice`larinda. */
@@ -394,6 +403,9 @@ export function toView(
       : {}),
     ...guidanceOf(payload),
     ...(row.kind === "search" && suggestionsOf(payload)),
+    ...(row.kind === "search" && typeof payload?.evaluate === "boolean"
+      ? { evaluate: payload.evaluate }
+      : {}),
     ...(row.kind === "search" && parseClarifyQuestion(payload?.question)
       ? { question: parseClarifyQuestion(payload?.question) as ClarifyQuestion }
       : {}),
@@ -1590,7 +1602,8 @@ async function loadResultFacts(
 /** Yazilan cevabin istemcide hemen gosterilebilen on izlemesi (kalici kayit sunucudadir). */
 export interface AssistantPreview {
   seq: number;
-  kind: "clarify" | "search" | "answer";
+  /** `research` (karar 0348): cevap araştırmayla yazılacak; metin geçicidir, gösterilmez. */
+  kind: "clarify" | "search" | "answer" | "research";
   content: string;
 }
 
@@ -2238,15 +2251,21 @@ async function runPendingTurn(
     let research: {
       question: string;
       floor: null;
-      /** Karar 0312: Director'ın kapsam kararı; motor yeniden karar vermez, yalnız planlar. */
-      decided: { depth: "light" | "full"; reason: string; assessProducts?: boolean };
+      decided: ResearchDecision;
     } | null = null;
+    // Karar 0348: danışman yalnız Director istediğinde çalışır; yedek turda karar yoktur.
+    let evaluate: boolean | null = null;
     let guidanceSegments: string[] = [];
     // Karar 0308: rehber acikken engellemeyen (arama ile birlikte bekleyen) soru.
     let softQuestion: ClarifyQuestion | null = null;
     // Karar 0312: Director tek karar noktası. Hamleler sunucunun bildiğiyle sınanır; araştırma yalnız
     // geçerli `research` hamlesiyle başlar (yönlendirici çağrısı yok: tur başına yorumlayıcı + Composer).
-    if (directorOn && outcome.kind === "turn" && outcome.turn.action !== "answer") {
+    // Gösterilen ürünlerin karşılaştırması da araştırma olabilir (karar 0348): `answer` turunda yalnız o hamle.
+    if (
+      directorOn &&
+      outcome.kind === "turn" &&
+      (outcome.turn.action !== "answer" || researchMove(outcome.moves ?? []) !== null)
+    ) {
       const verdict = validateMoves(outcome.moves ?? [], {
         researchAvailable,
         action: outcome.turn.action,
@@ -2258,7 +2277,7 @@ async function runPendingTurn(
         "[sohbet] route",
         JSON.stringify({
           router: "director",
-          moves: verdict.moves.map((m) => (m.depth ? `${m.move}:${m.depth}` : m.move)),
+          moves: verdict.moves.map((m) => [m.move, m.depth, m.focus].filter(Boolean).join(":")),
           dropped: verdict.dropped,
           reason: rm?.reason ?? verdict.moves[0]?.reason ?? null,
           shown: directorShown.length,
@@ -2270,7 +2289,12 @@ async function runPendingTurn(
       // Karar 0344: niyet arastirmaysa ve arastirma acik ama hamle eksikse soz bosa dusmez: hafif kapsam.
       const promised = outcome.need === "web_research" && outcome.turn.action === "reply";
       const scope = rm?.depth ?? (promised && researchAvailable ? "light" : undefined);
+      if (outcome.source === "model") evaluate = wantsEvaluation(verdict.moves);
       if (scope && isResearchable(researchText)) {
+        const target =
+          outcome.turn.action === "search"
+            ? mergeSearchIntent(view.currentIntent, outcome.turn.intent)
+            : view.currentIntent;
         research = {
           question: (rm?.question && isResearchable(rm.question)
             ? rm.question
@@ -2281,6 +2305,16 @@ async function runPendingTurn(
             depth: scope,
             reason: rm?.reason ?? "web_research",
             ...(needRouting ? { assessProducts: true } : {}),
+            ...(rm?.focus
+              ? {
+                  focus: rm.focus,
+                  reference: rm.reference ?? "",
+                  models: rm.models ?? [],
+                  criteria: rm.criteria ?? [],
+                  queries: rm.queries ?? [],
+                }
+              : {}),
+            constraints: constraintsOfIntent(target),
           },
         };
       } else if (scope && promised && outcome.turn.action === "reply") {
@@ -2339,12 +2373,17 @@ async function runPendingTurn(
               reset: false,
               clear: false,
               remove: [],
-              query: (
-                comparing?.join(" ") ??
-                (research
-                  ? (parseComparison(research.question)?.join(" ") ?? research.question)
-                  : "")
-              ).slice(0, CHAT_LIMITS.queryChars),
+              // Araştırma turunda arama değişmez: önceki niyet, araştırma tamamlanamazsa gösterilir.
+              ...(research && view.currentIntent
+                ? {}
+                : {
+                    query: (
+                      comparing?.join(" ") ??
+                      (research
+                        ? (parseComparison(research.question)?.join(" ") ?? research.question)
+                        : "")
+                    ).slice(0, CHAT_LIMITS.queryChars),
+                  }),
             },
           },
         };
@@ -2758,6 +2797,7 @@ async function runPendingTurn(
               intent: merged,
               source,
               fallbackReason: outcome.fallbackReason,
+              ...(evaluate === null ? {} : { evaluate: evaluate && !research }),
               ...(softQuestion ? { question: softQuestion } : {}),
               ...(suggestions.length > 0 ? { suggestions } : {}),
               ...(guidanceSegments.length > 0 ? { guidance: guidanceSegments } : {}),
@@ -2776,7 +2816,7 @@ async function runPendingTurn(
             })
             .where(eq(conversation.id, row.id));
           // Arastirma turunda urun iskeleti gosterilmez: sonuc araştirmanin kendisidir.
-          setPreview({ seq, kind: research ? "answer" : "search", content: turn.message });
+          setPreview({ seq, kind: research ? "research" : "search", content: turn.message });
           return { status: "answered", source, action: "search" };
         }),
       );
@@ -2813,6 +2853,7 @@ interface TurnStatusRow {
   kind: string | null;
   content: string | null;
   seq: number | null;
+  researching: boolean;
 }
 
 /** Tek sorgu; sahiplik WHERE'de. Mesaj metni yalnizca sahibine doner. */
@@ -2823,7 +2864,9 @@ export async function getTurnStatus(
   if (!isUuid(input.conversationId)) return { state: "not_found" };
   const result = await db.execute(sql`
     SELECT (c.processing_until IS NOT NULL AND c.processing_until > now()) AS in_flight,
-           m.role, m.kind, m.content, m.seq
+           m.role, m.kind, m.content, m.seq,
+           EXISTS (SELECT 1 FROM research_run r
+                    WHERE r.conversation_id = c.id AND r.assistant_seq = m.seq) AS researching
       FROM conversation c
       LEFT JOIN chat_message m ON m.conversation_id = c.id AND m.seq = c.message_count
      WHERE c.id = ${input.conversationId} AND c.user_id = ${input.userId}
@@ -2835,7 +2878,13 @@ export async function getTurnStatus(
       state: "answered",
       preview: {
         seq: row.seq,
-        kind: row.kind === "clarify" ? "clarify" : row.kind === "notice" ? "answer" : "search",
+        kind: row.researching
+          ? "research"
+          : row.kind === "clarify"
+            ? "clarify"
+            : row.kind === "notice"
+              ? "answer"
+              : "search",
         content: row.content ?? "",
       },
     };

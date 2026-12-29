@@ -40,25 +40,19 @@ import { MasonryGrid } from "../lib/masonry/masonry-grid.tsx";
 import { cardPriceProps, resultCountLabel } from "../lib/search/search-results.tsx";
 import { WebGridItems, WebOnlyResults } from "../lib/search/web-search-section.tsx";
 import { startWebSearch } from "../lib/search/web-search-start.ts";
-import {
-  AdvisorEvaluation,
-  AdvisorFeatured,
-  AdvisorFollowUps,
-  AdvisorSettled,
-  ChatAdvisorProvider,
-  SuggestionChips,
-} from "./chat-advisor-context.tsx";
+import { AdvisorEvaluation, AdvisorFollowUps, SuggestionChips } from "./chat-advisor-context.tsx";
 import { compactTileCount } from "./chat-compact-results.ts";
 import { ChatCompactResults } from "./chat-compact-results.tsx";
 import { ChatComparisonBlock } from "./chat-comparison.tsx";
 import { CHAT_COPY, relaxationLabel, visibleCompareNotes } from "./chat-copy.ts";
 import { ChatCopyButton } from "./chat-copy-button.tsx";
 import { ExplanationFeedback } from "./chat-explanation-feedback.tsx";
-import type { FeaturedProduct } from "./chat-featured-picks.tsx";
+import { FeaturedPicks, type FeaturedProduct } from "./chat-featured-picks.tsx";
 import { ResultFeedback } from "./chat-feedback-client.tsx";
 import { ChatFollowUps } from "./chat-follow-ups.tsx";
 import { GuidanceText } from "./chat-guidance.tsx";
 import type { ChatActionTarget } from "./chat-intent-controls.tsx";
+import { AfterReveal } from "./chat-markdown.tsx";
 import { ALTERNATIVES_MAX, ALTERNATIVES_MIN, webCardLimit } from "./chat-open.ts";
 import { ChatCardActions } from "./chat-product-cards.tsx";
 import { chatToolProduct } from "./chat-product-display.ts";
@@ -297,18 +291,17 @@ function featuredProducts(items: readonly GridItem[]): FeaturedProduct[] {
 
 type ResultItems = Awaited<ReturnType<typeof searchByIntent>>["outcome"]["items"];
 
-interface AdvisorSetup {
-  initial: AdvisorView | null;
-  poll: boolean;
-  expectedPicks: number;
-}
+const ADVISOR_POLL_MS = 500;
+/** Başka bir çizimin yürüttüğü değerlendirme: model sınırı (8 sn) + yazma payı. */
+const ADVISOR_WAIT_MS = 9_000;
 
 /**
- * Turun değerlendirmesi (karar 0302, 0306): kayıtlıysa olduğu gibi okunur; yazılıyorsa yoklanır.
- * Yeni değerlendirme YALNIZ güncel serbest metin turunun varsayılan sekmesinde başlatılır (değişmedi);
- * eski turlarda model çağrısı yoktur. Kullanıcı danışmana açık değilse hiçbir şey yapılmaz.
+ * Turun değerlendirmesi (karar 0302, 0348): kayıtlıysa okunur, değilse burada yazılır ve BEKLENİR;
+ * metin ürün kartlarından önce gelir. Yeni değerlendirme YALNIZ güncel serbest metin turunun
+ * varsayılan sekmesinde başlatılır; süresi model istemcisinde sınırlıdır, yetişmeyen kapanır ve
+ * sonradan eklenmez. Kullanıcı danışmana açık değilse hiçbir şey yapılmaz.
  */
-async function advisorSetup({
+async function resolveAdvisor({
   conversationId,
   turnId,
   items,
@@ -325,7 +318,7 @@ async function advisorSetup({
   /** Arama niyetindeki açık bütçe (TL): danışmanın hesaplanan iddiaları kullanır. */
   budget: { minTry: number | null; maxTry: number | null } | null;
   start: boolean;
-}): Promise<AdvisorSetup | null> {
+}): Promise<AdvisorView | null> {
   const user = await verifySession().catch(() => null);
   if (!user || !isChatAdvisorEnabled(user.id)) return null;
   const db = getDatabase();
@@ -335,8 +328,9 @@ async function advisorSetup({
     turnId,
   }).catch(() => null);
   if (!stored || stored.state === "failed") return null;
-  if (stored.state === "ready") return { initial: stored.advisor, poll: false, expectedPicks: 0 };
-  let expectedPicks = 0;
+  if (stored.state === "ready") return stored.advisor;
+  const read = () =>
+    readSnapshotAnalysisForUser(db, { userId: user.id, conversationId, turnId }).catch(() => null);
   let started = false;
   if (start) {
     const turn = await loadTurn(db, turnId).catch(() => null);
@@ -362,36 +356,32 @@ async function advisorSetup({
         started = true;
         // Karar 0308 ek 2: kullanıcıya zaten verilen rehber (tekrar önleme).
         const earlierGuidance = await loadEarlierGuidance(db, conversationId);
-        // Yalnız başlık verisinde seçim çoğu kez doğrulanamaz: kart iskeleti ayrılmaz, yoksa
-        // boşalıp yerleşimi iki kez oynatır. Durum satırı her koşulda görünür.
-        expectedPicks =
-          plan.context?.tier === "title_only" || plan.strategy?.mode === "guide"
-            ? 0
-            : (plan.strategy?.maxPicks ?? 0);
-        after(() =>
-          runSnapshotAnalysis(db, {
-            userId: user.id,
-            turnId,
-            query,
-            items: advisorItems,
-            freeText: true,
-            plan,
-            budget,
-            earlierGuidance,
-            guidance: !imageTurn,
-          }).catch((error) =>
-            console.error(
-              "[sohbet] advisor failed",
-              error instanceof Error ? error.name : "unknown",
-            ),
-          ),
+        const job = runSnapshotAnalysis(db, {
+          userId: user.id,
+          turnId,
+          query,
+          items: advisorItems,
+          freeText: true,
+          plan,
+          budget,
+          earlierGuidance,
+          guidance: !imageTurn,
+        }).catch((error) =>
+          console.error("[sohbet] advisor failed", error instanceof Error ? error.name : "unknown"),
         );
+        // Kullanıcı sayfadan ayrılsa da değerlendirme tamamlanıp kaydedilir.
+        after(() => job);
+        await job;
       }
     }
   }
-  return started || stored.state === "computing"
-    ? { initial: null, poll: true, expectedPicks }
-    : null;
+  if (!started && stored.state !== "computing") return null;
+  for (const until = Date.now() + ADVISOR_WAIT_MS; ; ) {
+    const view = await read();
+    if (view?.state === "ready") return view.advisor;
+    if (view?.state !== "computing" || Date.now() > until) return null;
+    await new Promise((resolve) => setTimeout(resolve, ADVISOR_POLL_MS));
+  }
 }
 
 /** Tüm sonuçlar arama turunda (`/sohbet?q=`, karar 0176): niyetin metinsel hâli + fiyat kalıbı + sıralama (mevcut ayrıştırıcının anladığı biçim). */
@@ -433,6 +423,7 @@ export async function ChatResults({
   earlierQueries = [],
   intro = null,
   guidance = [],
+  evaluate,
   imageTurn = false,
   suggestions = [],
 }: {
@@ -462,6 +453,8 @@ export async function ChatResults({
   earlierQueries?: readonly string[];
   /** Asistanın giriş metni; sayı satırının altında çizilir (karar 0306). */
   intro?: ReactNode;
+  /** Karar 0348: danışman istendi mi (Director); `undefined`: eski kayıt, kapıya danışman planı karar verir. */
+  evaluate?: boolean | undefined;
   /** Karar 0336: bu arama fotoğraflı bir istekten; genel rehber üretilmez. */
   imageTurn?: boolean;
   /** Karar 0336: sorulmayan sorunun seçenekleri; sonuçların altında takip önerisi. */
@@ -591,14 +584,19 @@ export async function ChatResults({
     // Karar 0308 ek 2: sonuç yokken de (0 ürün) genel rehberlik sürer; ürün seçimi yoktur.
     turnId !== null &&
     ((primary.mode === "results" && primary.items.length > 0) || primary.mode === "empty")
-      ? await advisorSetup({
+      ? await resolveAdvisor({
           imageTurn,
           conversationId,
           turnId,
           items: primary.items,
           query: userQuery ?? intentSearchText(intent),
           budget: { minTry: intent.priceMin, maxTry: intent.priceMax },
-          start: followUpTarget !== null && !archived && sort === "secilen",
+          // Sonuç yokken genel rehberlik karardan bağımsız sürer (karar 0308 ek 2).
+          start:
+            followUpTarget !== null &&
+            !archived &&
+            sort === "secilen" &&
+            (evaluate !== false || primary.mode === "empty"),
         })
       : null;
   // Karar 0271: aramanin kullandigi secenekler (karsilastirma degilse `null`).
@@ -698,28 +696,11 @@ export async function ChatResults({
       <>
         {emptyBlock}
         {noteBlock}
-        <AdvisorEvaluation shownGuidance={guidance} />
         {followUpTarget ? <ChatCopyButton /> : null}
         {followUpBlock}
         {archived ? null : <SuggestionChips texts={suggestions} />}
       </>
     );
-    const guided =
-      advisor && turnId !== null ? (
-        <ChatAdvisorProvider
-          key={turnId}
-          conversationId={conversationId}
-          turnId={turnId}
-          initial={advisor.initial}
-          poll={advisor.poll}
-          expectedPicks={0}
-          products={[]}
-        >
-          {block}
-        </ChatAdvisorProvider>
-      ) : (
-        block
-      );
     // Karar 0106: katalog boşken internet aramasının sonucu beklenir; "ürün yok" yalnızca
     // bütün uygun kaynaklar tamamlandıktan sonra söylenir. Arama başarısızsa bu ayrıca belirtilir.
     const waitForWeb = webPromise !== null;
@@ -733,13 +714,16 @@ export async function ChatResults({
       >
         {intro}
         <GuidanceText texts={guidance} />
+        <AdvisorEvaluation advisor={advisor} shownGuidance={guidance} />
         {timelineBlock}
-        {waitForWeb ? (
-          <WebOnlyResults promise={webPromise} variant="chat" catalog={[]} empty={guided} />
-        ) : (
-          guided
-        )}
-        {webPromise ? null : <KeepWebResults id={webKey} note={webNote()} />}
+        <AfterReveal>
+          {waitForWeb ? (
+            <WebOnlyResults promise={webPromise} variant="chat" catalog={[]} empty={block} />
+          ) : (
+            block
+          )}
+          {webPromise ? null : <KeepWebResults id={webKey} note={webNote()} />}
+        </AfterReveal>
       </section>
     );
   }
@@ -747,8 +731,8 @@ export async function ChatResults({
   const isFallback = outcome.mode === "fallback";
   // Kart fiyatı filtre fiyatından ayrıştıysa elenen kartlar sayıyı bozar: sayı gizlenir.
   const countKnown = !isFallback && droppedForPrice === 0;
-  // Karar 0306: ürün sayısı + adımlar -> giriş metni -> öne çıkanlar -> değerlendirme ->
-  // aksiyonlar -> sıralama -> ızgara -> alternatifler -> takip önerileri.
+  // Karar 0348: ürün sayısı + adımlar -> tek metin (giriş, rehber, değerlendirme) -> metin bitince öne
+  // çıkanlar -> karşılaştırma -> aksiyonlar -> sıralama -> ızgara -> alternatifler -> takip önerileri.
   const previewOn = uxV2 && !isFallback;
   const columnsKey = `${conversationId}:${messageSeq}`;
   const gridBlock = empty ? null : (
@@ -796,6 +780,7 @@ export async function ChatResults({
     />
   ) : null;
   const shownCount = empty ? primary.items.length : outcome.items.length;
+  const pickedIds = new Set(advisor?.picks.map((pick) => pick.productId) ?? []);
   const body = (
     <>
       {!isFallback && uxV2 ? (
@@ -814,61 +799,74 @@ export async function ChatResults({
       )}
       {intro}
       <GuidanceText texts={guidance} />
-      {noteBlock}
-      <AdvisorFeatured />
-      {comparison && plan ? (
-        <ChatComparisonBlock
-          view={comparison}
-          notes={visibleCompareNotes(plan.notes)}
-          labelId={`sohbet-karsilastirma-${messageSeq}`}
-        />
-      ) : null}
-      <AdvisorEvaluation shownGuidance={guidance} />
-      <AdvisorSettled>{actions}</AdvisorSettled>
-      {isFallback || archived ? null : (
-        <ResultTabs
-          conversationId={conversationId}
-          active={sort}
-          countLabel={!uxV2 && countKnown ? resultCountLabel(outcome.items.length) : null}
-          uxV2={uxV2}
-        />
-      )}
-      {emptyBlock}
-      {compact && !empty ? (
-        <ChatCompactResults
-          tiles={outcome.items
-            .slice(0, compactTileCount(outcome.items.length))
-            .map((item) => ({ id: item.productId, imageUrl: item.primaryImageUrl }))}
-          total={outcome.items.length}
-          aliexpress={isAliExpressImageVariantsEnabled()}
-        >
-          {gridBlock}
-        </ChatCompactResults>
-      ) : (
-        gridBlock
-      )}
-      {webPromise || archived ? null : <KeepWebResults id={webKey} note={webNote()} />}
-      {archived || previewOn ? null : (
-        <ResultFeedback
-          conversationId={conversationId}
-          messageSeq={messageSeq}
-          initial={helpful}
-          question={uxV2 ? CHAT_COPY.resultsFeedbackQuestion : undefined}
-        />
-      )}
-      {/* Tek kompakt takip alanı: katalog önerileri ve danışman önerileri aynı sarmalanan satırda. */}
-      <section className={styles.followUpGroup} aria-label={CHAT_COPY.followUpsLabel}>
-        {archived ? null : <SuggestionChips texts={suggestions} />}
-        {isFallback ? null : followUpBlock}
-        {followUpTarget && !archived ? (
-          <AdvisorFollowUps exclude={followUps.map((followUp) => followUp.label)} />
+      <AdvisorEvaluation advisor={advisor} shownGuidance={guidance} />
+      <AfterReveal>
+        {noteBlock}
+        {advisor && advisor.picks.length > 0 ? (
+          <FeaturedPicks
+            picks={advisor.picks}
+            products={
+              new Map(
+                featuredProducts(primary.items.filter((item) => pickedIds.has(item.productId))).map(
+                  (product) => [product.productId, product],
+                ),
+              )
+            }
+          />
         ) : null}
-      </section>
+        {comparison && plan ? (
+          <ChatComparisonBlock
+            view={comparison}
+            notes={visibleCompareNotes(plan.notes)}
+            labelId={`sohbet-karsilastirma-${messageSeq}`}
+          />
+        ) : null}
+        {actions}
+        {isFallback || archived ? null : (
+          <ResultTabs
+            conversationId={conversationId}
+            active={sort}
+            countLabel={!uxV2 && countKnown ? resultCountLabel(outcome.items.length) : null}
+            uxV2={uxV2}
+          />
+        )}
+        {emptyBlock}
+        {compact && !empty ? (
+          <ChatCompactResults
+            tiles={outcome.items
+              .slice(0, compactTileCount(outcome.items.length))
+              .map((item) => ({ id: item.productId, imageUrl: item.primaryImageUrl }))}
+            total={outcome.items.length}
+            aliexpress={isAliExpressImageVariantsEnabled()}
+          >
+            {gridBlock}
+          </ChatCompactResults>
+        ) : (
+          gridBlock
+        )}
+        {webPromise || archived ? null : <KeepWebResults id={webKey} note={webNote()} />}
+        {archived || previewOn ? null : (
+          <ResultFeedback
+            conversationId={conversationId}
+            messageSeq={messageSeq}
+            initial={helpful}
+            question={uxV2 ? CHAT_COPY.resultsFeedbackQuestion : undefined}
+          />
+        )}
+        {/* Tek kompakt takip alanı: katalog önerileri ve danışman önerileri aynı sarmalanan satırda. */}
+        <section className={styles.followUpGroup} aria-label={CHAT_COPY.followUpsLabel}>
+          {archived ? null : <SuggestionChips texts={suggestions} />}
+          {isFallback ? null : followUpBlock}
+          {followUpTarget && !archived ? (
+            <AdvisorFollowUps
+              advisor={advisor}
+              exclude={followUps.map((followUp) => followUp.label)}
+            />
+          ) : null}
+        </section>
+      </AfterReveal>
     </>
   );
-  const picked = advisor?.initial
-    ? new Set(advisor.initial.picks.map((pick) => pick.productId))
-    : null;
   return (
     <section
       className={styles.results}
@@ -881,23 +879,7 @@ export async function ChatResults({
         </VisuallyHidden>
       )}
       {isFallback ? <p className={styles.resultsHeading}>{CHAT_COPY.closeMatchesHeading}</p> : null}
-      {advisor && turnId !== null ? (
-        <ChatAdvisorProvider
-          key={turnId}
-          conversationId={conversationId}
-          turnId={turnId}
-          initial={advisor.initial}
-          poll={advisor.poll}
-          expectedPicks={advisor.expectedPicks}
-          products={featuredProducts(
-            picked ? primary.items.filter((item) => picked.has(item.productId)) : primary.items,
-          )}
-        >
-          {body}
-        </ChatAdvisorProvider>
-      ) : (
-        body
-      )}
+      {body}
     </section>
   );
 }

@@ -5,7 +5,8 @@
  * hangi hamlelerin birlikte yapıldığını tipli olarak bildirir. Ayrı bir "araştırma yönlendiricisi"
  * çağrısı yoktur (bayrak açıkken). Hamleler yeni bir motor değildir: `search/ask/inform/answer_shown/
  * compare` mevcut eylem ve alanların (action, question, guidance, answer, karşılaştırma yolu) tipli
- * kaydıdır; yalnız `research` akışı değiştirir (araştırma koşusu kuyruğa alınır).
+ * kaydıdır; akışı yalnız `research` (araştırma koşusu kuyruğa alınır) ve `evaluate` (danışman
+ * değerlendirmesi yazılır, karar 0348) değiştirir.
  *
  * Doğrulama YAPISALDIR (kelime listesi yok): model ne dediğinden bağımsız olarak, sunucunun bildiği
  * kapasite ve kanıtla çelişen hamle düşürülür. Anlamsal doğruluk garantisi değildir.
@@ -19,11 +20,19 @@ export const MOVE_KINDS = [
   "compare",
   "answer_shown",
   "research",
+  "evaluate",
   "none",
 ] as const;
 export type MoveKind = (typeof MOVE_KINDS)[number];
 
 export type ResearchMoveDepth = "light" | "full";
+
+/**
+ * Karar 0348: araştırmanın odağı. `alternatives`: referans ürünün benzerleri; `compare`: adı belli
+ * modellerin karşılaştırması; `evidence`: inceleme, test ya da kullanıcı deneyimi.
+ */
+export const RESEARCH_FOCI = ["alternatives", "compare", "evidence"] as const;
+export type ResearchFocus = (typeof RESEARCH_FOCI)[number];
 
 export interface DirectorMove {
   move: MoveKind;
@@ -33,6 +42,12 @@ export interface DirectorMove {
   reason: string;
   /** Yalnız `research`: koşulları içeren, tek başına anlaşılır araştırma sorusu. */
   question?: string;
+  /** Yalnız `research` (karar 0348): motorun ayrı plan çağrısı yapmadan başlaması için. */
+  focus?: ResearchFocus;
+  reference?: string;
+  models?: string[];
+  criteria?: string[];
+  queries?: string[];
 }
 
 export const MOVES_MAX = 4;
@@ -59,26 +74,65 @@ export function isDirectorEnabled(userId: number, env: Env = process.env): boole
   return list.includes("*") || list.includes(String(userId));
 }
 
-/** Kök alanı `moves` olan şema genişletmesi (guidance/secondaryTerms ile aynı desen). */
+/** Modelin `moves` listesinde yazabildiği hamleler; `research` ve `evaluate` `goal`dan türetilir. */
+const LISTED_MOVES = MOVE_KINDS.filter((kind) => kind !== "research" && kind !== "evaluate");
+
+/**
+ * Karar 0348: kullanıcının amacı TEK ve zorunlu seçimdir. İsteğe bağlı hamle listesinde model
+ * araştırmayı bazen atlıyordu; amaç alanı atlanamaz ve hamle ondan türetilir.
+ */
+export const GOAL_KINDS = [
+  "find",
+  "similar",
+  "compare",
+  "evidence",
+  "advice",
+  "learn",
+  "chat",
+] as const;
+
+/** Kök alanları `goal` ve `moves` olan şema genişletmesi (guidance/secondaryTerms ile aynı desen). */
 export function withMoves<T extends object>(schema: T): T {
   const copy = structuredClone(schema) as {
     required?: string[];
     properties?: Record<string, unknown>;
   };
   if (copy.properties) {
-    copy.required = [...(copy.required ?? []), "moves"];
+    copy.required = [...(copy.required ?? []), "goal", "moves"];
+    copy.properties.goal = {
+      type: "object",
+      additionalProperties: false,
+      required: [
+        "reason",
+        "kind",
+        "depth",
+        "question",
+        "reference",
+        "models",
+        "criteria",
+        "queries",
+      ],
+      properties: {
+        reason: { type: "string", maxLength: MOVE_REASON_MAX + 40 },
+        kind: { type: "string", enum: [...GOAL_KINDS] },
+        depth: { type: ["string", "null"], enum: ["light", "full", null] },
+        question: { type: "string", maxLength: MOVE_QUESTION_MAX + 60 },
+        reference: { type: "string", maxLength: 100 },
+        models: { type: "array", maxItems: 4, items: { type: "string", maxLength: 80 } },
+        criteria: { type: "array", maxItems: 3, items: { type: "string", maxLength: 60 } },
+        queries: { type: "array", maxItems: 3, items: { type: "string", maxLength: 100 } },
+      },
+    };
     copy.properties.moves = {
       type: "array",
       maxItems: MOVES_MAX + 1,
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["move", "depth", "reason", "question"],
+        required: ["move", "reason"],
         properties: {
-          move: { type: "string", enum: [...MOVE_KINDS] },
-          depth: { type: ["string", "null"], enum: ["light", "full", null] },
+          move: { type: "string", enum: LISTED_MOVES },
           reason: { type: "string", maxLength: MOVE_REASON_MAX + 40 },
-          question: { type: "string", maxLength: MOVE_QUESTION_MAX + 60 },
         },
       },
     };
@@ -87,28 +141,67 @@ export function withMoves<T extends object>(schema: T): T {
 }
 
 export const DIRECTOR_MOVES_INSTRUCTIONS = [
-  "moves (çıktının kök alanı): bu turda yaptığın hamleler. Uyumlu birden fazla hamle seçebilirsin; hiçbiri zorunlu değildir. Hamleler action/question/guidance/answer alanlarınla TUTARLI olmalı: inform = guidance dolu; ask = action clarify ya da soru; search = action search; answer_shown = action answer (yalnız result_facts verildiyse); compare = gösterilen ya da adı geçen ürünleri karşılaştırıyorsun; research = haricî araştırma başlat; none = bu turda yalnız sohbet.",
-  "TEK karar sensin: kataloğun (shown_products: başlık, fiyat, mağaza) ve sohbet hafızasının yettiği yerde haricî araştırma başlatma. Listeleme/filtreleme, bütçe ya da tercih güncelleme, daha ucuz/farklı alternatif, gösterilen ürünler hakkında soru, katalog bilgisiyle yapılabilen karşılaştırma, genel teknik bilgi sorusu ve selamlaşma araştırma DEĞİLDİR. Başlıktaki ya da satıcı açıklamasındaki bilgi bağımsız ölçüm değildir: bunu bağımsız doğrulanmış performans gibi sunma, koşullu ve açık dille söyle.",
-  "research YALNIZ şu durumlarda (ve yalnız research_available true ise): kullanıcı haricî, güncel ya da bağımsız bilgi istiyor (inceleme, test sonucu, kullanıcı deneyimi, uzman görüşü); ya da soruyu cevaplamak için gereken kanıt katalogda ve sohbette yok ve genel bilgiyle de güvenle cevaplanamaz. depth: light = tek ürün hakkında tek soru; full = birden çok ürün ya da tavsiye için bağımsız kaynak. Aynı turda soru soruyorsan (ask) research ekleme: önce soruyu sor. research için message alanına kullanıcıya şimdi ne yapacağını söyleyen tek doğal cümle yaz.",
-  "reason: kararın tek kısa teknik gerekçesi (en fazla 120 karakter; kullanıcı mesajını yineleme). depth ve question yalnız research için dolu (question: koşulları, bütçeyi ve adı geçen ürünleri içeren tek başına anlaşılır araştırma sorusu, en fazla 300 karakter; kişisel bilgi yazma), diğer hamlelerde depth null, question boş.",
+  "moves (çıktının kök alanı): bu turda yaptığın hamleler. Uyumlu birden fazla hamle seçebilirsin; hiçbiri zorunlu değildir. Hamleler action/question/guidance/answer alanlarınla TUTARLI olmalı: inform = guidance dolu; ask = action clarify ya da soru; search = action search; answer_shown = action answer (yalnız result_facts verildiyse); compare = gösterilen ya da adı geçen ürünleri karşılaştırıyorsun; none = bu turda yalnız sohbet.",
+  "goal (çıktının kök alanı): kullanıcının bu mesajla NE ELDE ETMEK İSTEDİĞİ. TEK karar budur; sözcüklere değil amaca bak, aynı amaç çok farklı sözcüklerle söylenebilir. Önce reason'da amacı tek kısa cümleyle yaz, sonra kind seç:",
+  "- similar: kullanıcının aklında belirli bir ürün ya da model var ama ONUN KENDİSİNİ değil, ona benzeyen, onun yerine geçen ya da aynı işi veya havayı veren BAŞKA ürünleri istiyor. O ürün reference olur.",
+  "- compare: adı belli iki ya da daha çok modeli birbiriyle karşılaştırmak ya da aralarında karar vermek istiyor (gösterilen ürünler dahil).",
+  "- evidence: açıkça inceleme, test sonucu, kullanıcı deneyimi ya da çıkan modeller gibi güncel dış bilgi istiyor.",
+  "- advice: kendisi için seçim ya da öneri bekliyor: ne alması gerektiğini, hangisinin uyacağını soruyor ya da ihtiyacını, kullanım amacını anlatıp yol gösterilmesini istiyor (bütçe vermiş olabilir).",
+  "- find: ürünleri görmek istiyor: yalnız ürün, model, marka ya da tür adı yazmış; fiyat, bütçe, renk, beden ya da özellikle daraltıyor; listedekilerden daha uygun fiyatlısını istiyor. Belirli bir modelin yalnız adını yazmak find'dır, similar değildir.",
+  "- learn: bilgi istiyor: bir teknolojinin, malzemenin ya da kavramın ne olduğunu, iki teknolojinin farkını ya da gösterilen bir ürünün fiyatının nedenini soruyor. Bildiğini guidance ile anlat.",
+  "- chat: selamlaşma, teşekkür, sohbet.",
+  "similar, compare ve evidence haricî araştırma başlatır (research_available true ise); o turda soru sorma, message alanına tek kısa doğal cümle yaz ve şu alanları doldur. depth: light = tek ürün hakkında tek soru; full = diğerleri. question: koşulları, bütçeyi ve adı geçen ürünleri içeren, tek başına anlaşılır araştırma sorusu (en fazla 300 karakter; kişisel bilgi yazma). reference: similar için örnek ürünün tam adı (marka + model). models: compare ve evidence için araştırılacak modellerin tam adları (en fazla 4); kullanıcının ya da gösterilen listenin andığı adlar, uydurma. criteria: bu ürün türünde bu isteği belirleyen en fazla 3 kısa Türkçe ölçüt. queries: en fazla 3 arama sorgusu; en az biri İngilizce; similar için benzer modelleri ve başka markalardan alternatifleri aratır (yalnız ürün adı ve ölçüt; kişisel bilgi yok).",
+  "Diğer amaçlarda depth null, question ve reference boş, models, criteria ve queries boş listedir. reason alanları en fazla 120 karakterdir; kullanıcı mesajını yineleme.",
 ].join("\n");
+
+const GOAL_FOCUS: Partial<Record<string, ResearchFocus>> = {
+  similar: "alternatives",
+  compare: "compare",
+  evidence: "evidence",
+};
+
+/** Amaçtan türeyen hamle; araştırma ya da değerlendirme gerektirmeyen amaçta yok. */
+function goalMove(goal: unknown): Record<string, unknown>[] {
+  if (!isRecord(goal) || typeof goal.kind !== "string") return [];
+  if (goal.kind === "advice") return [{ move: "evaluate", reason: goal.reason }];
+  const focus = GOAL_FOCUS[goal.kind];
+  return focus ? [{ ...goal, move: "research", focus }] : [];
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+const texts = (value: unknown, count: number, length: number): string[] =>
+  Array.isArray(value)
+    ? value
+        .filter((v): v is string => typeof v === "string" && v.trim() !== "")
+        .map((v) => v.replace(/\s+/g, " ").trim().slice(0, length))
+        .slice(0, count)
+    : [];
+
 /** Model çıktısının kökünden ham hamleler; biçim bozuksa boş. Asla fırlatmaz. */
 export function parseMoves(raw: unknown): DirectorMove[] {
-  if (!isRecord(raw) || !Array.isArray(raw.moves)) return [];
+  if (!isRecord(raw)) return [];
+  const listed: unknown[] = Array.isArray(raw.moves) ? raw.moves : [];
   const out: DirectorMove[] = [];
-  for (const item of raw.moves.slice(0, MOVES_MAX + 1)) {
+  for (const item of [...goalMove(raw.goal), ...listed].slice(0, MOVES_MAX + 1)) {
     if (!isRecord(item)) continue;
     const move = (MOVE_KINDS as readonly string[]).includes(item.move as string)
       ? (item.move as MoveKind)
       : null;
     // Bilinmeyen hamle atılır (sessizce uydurulmaz).
     if (move === null) continue;
-    const depth = item.depth === "light" || item.depth === "full" ? item.depth : undefined;
+    const focus = RESEARCH_FOCI.find((value) => value === item.focus);
+    // Benzer ve karşılaştırma araştırması birden çok ürün demektir: kapsam odaktan bellidir.
+    const depth =
+      focus === "alternatives" || focus === "compare"
+        ? "full"
+        : item.depth === "light" || item.depth === "full"
+          ? item.depth
+          : focus
+            ? "full"
+            : undefined;
     const reason =
       typeof item.reason === "string" ? item.reason.trim().slice(0, MOVE_REASON_MAX) : "";
     const question =
@@ -118,6 +211,15 @@ export function parseMoves(raw: unknown): DirectorMove[] {
       ...(depth ? { depth } : {}),
       reason,
       ...(question ? { question } : {}),
+      ...(move === "research" && focus
+        ? {
+            focus,
+            reference: texts([item.reference], 1, 100)[0] ?? "",
+            models: texts(item.models, 4, 80),
+            criteria: texts(item.criteria, 3, 60),
+            queries: texts(item.queries, 3, 100),
+          }
+        : {}),
     });
   }
   return out;
@@ -187,4 +289,9 @@ export function validateMoves(raw: readonly DirectorMove[], ctx: MoveContext): M
 
 export function researchMove(moves: readonly DirectorMove[]): DirectorMove | null {
   return moves.find((m) => m.move === "research") ?? null;
+}
+
+/** Karar 0348: danışman değerlendirmesi istendi mi. */
+export function wantsEvaluation(moves: readonly DirectorMove[]): boolean {
+  return moves.some((m) => m.move === "evaluate");
 }

@@ -1,5 +1,7 @@
 # 0306 — Sohbette alışveriş yanıtının düzeni, öne çıkan kartlar ve adaptif ızgara
 
+> Karar 0348 ile değişti: öne çıkanlar ve değerlendirmenin sırası değişti: metin bitmeden kart çizilmez.
+
 Durum: kabul (yalnız arayüz; 0282, 0300 ve 0302'nin yerleşim maddelerini günceller)
 
 ## Karar

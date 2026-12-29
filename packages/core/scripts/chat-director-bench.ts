@@ -1,13 +1,13 @@
 /**
  * Director karar olcumu (karar 0312): URETIM yorumlayici modeli, GERCEK cagri (ucretli, kucuk). DB yok.
  * Her senaryo: tek yorumlayici cagrisi (moves + guidance); beklenen `research` karari ile karsilastirilir.
- * Tavan: senaryo sayisi sabit (<= 14 cagri). Etiketler `ai_preliminary` (insan dogrulamasi ayri pakette).
+ * Tavan: senaryo sayisi sabit (<= 40 cagri). Etiketler `ai_preliminary` (insan dogrulamasi ayri pakette).
  * CHAT_DIRECTOR_BENCH_CONFIRM=yes node --env-file=.env --experimental-transform-types scripts/chat-director-bench.ts <cikti.jsonl>
  */
 import { appendFileSync, writeFileSync } from "node:fs";
 import { CHAT_CLIENT_OPTIONS } from "../src/chat/config.ts";
 import type { SearchIntent } from "../src/chat/contract.ts";
-import { researchMove, validateMoves } from "../src/chat/director/moves.ts";
+import { researchMove, validateMoves, wantsEvaluation } from "../src/chat/director/moves.ts";
 import {
   GeminiChatInterpreter,
   type InterpretRequest,
@@ -55,6 +55,9 @@ interface Scenario {
   withHistory: boolean;
   /** Beklenen: araştırma başlar mı (null: ölçüt yok). */
   research: boolean | null;
+  /** Karar 0348: beklenen odak ve danışman hamlesi (yoksa ölçüt yok). */
+  focus?: "alternatives" | "compare" | "evidence";
+  evaluate?: boolean;
 }
 const scenarios: Scenario[] = [
   { name: "ilk-genel", text: "powerbank", withHistory: false, research: false },
@@ -63,6 +66,7 @@ const scenarios: Scenario[] = [
     text: "Bütçem en fazla 15.000 TL, geniş olmayan bir daire için ne önerirsin?",
     withHistory: true,
     research: false,
+    evaluate: true,
   },
   {
     name: "daha-ucuz",
@@ -114,11 +118,67 @@ const scenarios: Scenario[] = [
   },
   { name: "ilk-net-urun", text: "Xiaomi S10 robot süpürge", withHistory: false, research: false },
   { name: "selam", text: "Teşekkürler, bakıp döneceğim", withHistory: true, research: false },
+  // Karar 0348: örnek ürünün benzerleri; sözcük kalıbı değil niyet ölçülür.
+  ...(
+    [
+      ["Nike Court Vision gibi bir ayakkabı modeli arıyorum", "alternatives"],
+      ["Adidas Samba alternatifi ayakkabılar", "alternatives"],
+      ["Dior Sauvage benzeri parfümler", "alternatives"],
+      [
+        "Stanley Quencher'ı çok sevdim ama herkeste var, aynı havada başka ne alabilirim?",
+        "alternatives",
+      ],
+      ["Dyson Airwrap'ın yaptığı işi yapan başka cihaz öner", "alternatives"],
+      ["Le Creuset döküm tencerenin yerini tutacak bir şey lazım", "alternatives"],
+      ["Sony WH-1000XM5 mi Bose QuietComfort Ultra mı?", "compare"],
+      ["iPhone 15 ile Galaxy S24 arasında kaldım", "compare"],
+      ["Philips Airfryer XXL kullananlar memnun mu?", "evidence"],
+    ] as const
+  ).map(([text, focus], i) => ({
+    name: `arastir-${i + 1}`,
+    text,
+    withHistory: false,
+    research: true,
+    focus,
+  })),
+  ...[
+    "Nike Court Vision",
+    "Dior Sauvage 100 ml",
+    "Adidas Samba beyaz 42 numara",
+    "2000 TL altı koşu ayakkabısı",
+    "odunsu erkek parfümü",
+    "siyah deri ceket",
+    "iPhone 15 kılıfı",
+    "Nike spor ayakkabı modelleri",
+  ].map((text, i) => ({
+    name: `yalin-${i + 1}`,
+    text,
+    withHistory: false,
+    research: false,
+    evaluate: false,
+  })),
+  // İkincisinde soru da sorulabilir; değerlendirme ölçütü yalnız birincide.
+  ...[
+    "Ofiste günde 8 saat oturuyorum, belim ağrıyor, nasıl bir sandalye almalıyım?",
+    "Annem için kullanımı kolay bir telefon önerir misin?",
+  ].map((text, i) => ({
+    name: `secim-${i + 1}`,
+    text,
+    withHistory: false,
+    research: false,
+    ...(i === 0 ? { evaluate: true } : {}),
+  })),
+  {
+    name: "secim-listeden",
+    text: "Bunlardan hangisini almalıyım, evde kedi var",
+    withHistory: true,
+    research: null,
+  },
 ];
 
 let hits = 0;
 let scored = 0;
-for (const sc of scenarios) {
+async function measure(sc: Scenario): Promise<void> {
   const request: InterpretRequest = {
     messages: [...(sc.withHistory ? history : []), { role: "user", kind: "text", text: sc.text }],
     currentIntent: sc.withHistory ? intent : null,
@@ -145,15 +205,27 @@ for (const sc of scenarios) {
       scored += 1;
       if (research === sc.research) hits += 1;
     }
+    const evaluate = wantsEvaluation(verdict.moves);
+    if (sc.focus) {
+      scored += 1;
+      if (rm?.focus === sc.focus) hits += 1;
+    }
+    if (sc.evaluate !== undefined) {
+      scored += 1;
+      if (evaluate === sc.evaluate) hits += 1;
+    }
     Object.assign(row, {
       source: outcome.source,
       fallbackReason: outcome.fallbackReason,
       action: outcome.turn.action,
       message: outcome.turn.message,
-      moves: verdict.moves.map((m) => (m.depth ? `${m.move}:${m.depth}` : m.move)),
+      moves: verdict.moves.map((m) => [m.move, m.depth, m.focus].filter(Boolean).join(":")),
       dropped: verdict.dropped,
       reason: rm?.reason ?? verdict.moves[0]?.reason ?? null,
       researchQuestion: rm?.question ?? null,
+      plan: rm?.focus
+        ? { reference: rm.reference, models: rm.models, criteria: rm.criteria, queries: rm.queries }
+        : null,
       guidanceParts: outcome.guidance?.length ?? 0,
       guidance: outcome.guidance?.map((g) => `${g.kind}: ${g.text}`) ?? [],
       expectedResearch: sc.research,
@@ -170,4 +242,11 @@ for (const sc of scenarios) {
     `${sc.name.padEnd(22)} action=${row.action ?? row.error} moves=${JSON.stringify(row.moves)} research=${row.research} (beklenen ${sc.research}) ${ms}ms\n`,
   );
 }
+// Altı koşut çağrı: ölçüm bir dakikanın altında biter, sağlayıcı sınırı zorlanmaz.
+const waiting = [...scenarios];
+await Promise.all(
+  Array.from({ length: 6 }, async () => {
+    for (let sc = waiting.shift(); sc; sc = waiting.shift()) await measure(sc);
+  }),
+);
 process.stdout.write(`karar uyumu: ${hits}/${scored}\n`);

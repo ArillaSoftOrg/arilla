@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   verifySession: vi.fn(),
   createConversation: vi.fn(),
-  processPendingTurn: vi.fn(),
+  processPendingTurn: vi.fn(async () => ({ status: "answered" })),
+  executeResearch: vi.fn(async () => null),
   getChatInterpreter: vi.fn(),
   prepareChatImage: vi.fn(),
   submitUserMessage: vi.fn(),
@@ -37,6 +38,7 @@ vi.mock("@arilla/core", async () => {
     canAccessProduct: () => true,
     createConversation: mocks.createConversation,
     processPendingTurn: mocks.processPendingTurn,
+    executeResearch: mocks.executeResearch,
     getChatInterpreter: mocks.getChatInterpreter,
     prepareChatImage: mocks.prepareChatImage,
     submitUserMessage: mocks.submitUserMessage,
@@ -131,6 +133,8 @@ describe("startChatBootstrapAction: görsel normal mesajın ekidir (karar 0091)"
     const task = mocks.after.mock.calls[0]?.[0] as () => Promise<void>;
     await task();
     expect(mocks.processPendingTurn).toHaveBeenCalledTimes(1);
+    // Karar 0348: araştırma turu sayfanın yoklamasını beklemeden başlar.
+    expect(mocks.executeResearch).toHaveBeenCalledTimes(1);
   });
 
   it("metin 500 karaktere kırpılır", async () => {

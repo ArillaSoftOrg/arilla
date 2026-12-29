@@ -1,7 +1,7 @@
 /**
  * Asistan metninin okuma hızında görünmesi. Yanıt sunucudan tek parça gelir; burada yalnız SUNUM
- * zamanlanır: metin DOM'da eksiksizdir (kopyalama, ekran okuyucu) ve yeri baştan ayrılır, böylece
- * altındaki ürün kartları beklemez ve kaymaz. Zaman çizelgesi modülde tutulur: aynı yanıt ön
+ * zamanlanır: metin DOM'da eksiksizdir (kopyalama, ekran okuyucu) ve yeri baştan ayrılır. Hız sabittir;
+ * hiçbir koşulda hızlanmaz. Ürün kartları metnin gösterimi bitince çizilir (`AfterReveal`, karar 0348). Zaman çizelgesi modülde tutulur: aynı yanıt ön
  * izlemeden sunucu bloğuna geçerken (yeniden bağlanma) kaldığı yerden sürer, bittiyse tekrar
  * oynamaz. Yalnız bu tarayıcı oturumunda gönderilen turlar işaretlenir; geçmiş işaretsizdir.
  */
@@ -50,6 +50,13 @@ export function revealElapsed(key: string, text: string, now: number): number | 
   }
   const elapsed = now - start;
   return elapsed >= chunks * CHUNK_MS + FADE_MS ? null : elapsed;
+}
+
+/** Bu turda sıraya girmiş metnin görünmesine kalan süre (ms); 0 = hepsi göründü ya da işaretsiz tur. */
+export function revealRemaining(key: string, now: number): number {
+  const turn = turns.get(key);
+  if (!turn || turn.starts.size === 0) return 0;
+  return Math.max(0, turn.end + FADE_MS - now);
 }
 
 /** Bileşen bu turda ilk kez mi görünüyor; yeniden bağlanma ve sekme değişimi tekrar oynatmaz. */

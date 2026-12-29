@@ -417,11 +417,6 @@ a.tabActive:hover {
 }
 
 /* One cikan urunler: genel sonuc izgarasindan bagimsiz; tek oneri dev kart olmaz. */
-.featuredPending {
-  display: grid;
-  gap: var(--space-3);
-}
-
 .featuredList {
   display: grid;
   /* Ust sinir `1fr`: sabit ust sinir verilirse sutun sayisi ondan hesaplanir ve telefonda tek sutun cikar. */

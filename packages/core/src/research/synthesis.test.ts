@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { LlmJsonRequest } from "../llm/client.ts";
 import { buildTable, reconcile, validateSentence } from "./report.ts";
-import { composeAnswer, repairFlow } from "./synthesis.ts";
+import { createNarrator, repairFlow } from "./synthesis.ts";
 import type { Claim, ReportSentence, Source } from "./types.ts";
 import { normalizeValue } from "./units.ts";
 
@@ -99,45 +99,102 @@ describe("cevap akışı", () => {
     );
   });
 
-  it("reddedilen cümle gerekçesiyle bir kez yeniden yazdırılır, desteksiz olan yayımlanmaz", async () => {
-    const inputs: string[] = [];
-    let writes = 0;
-    const ask = async (request: LlmJsonRequest) => {
-      if (request.systemInstruction.startsWith("Katı bir doğrulayıcısın")) {
-        const bad = [...request.input.matchAll(/#(\d+)[^\n]*sorunsuz/g)].map((m) => Number(m[1]));
+  const JUDGE = "Katı bir doğrulayıcısın";
+  const later = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  const narrate = (reply: (request: LlmJsonRequest) => Promise<unknown> | unknown) => {
+    const texts: string[] = [];
+    const narrator = createNarrator({
+      question: "hangisi",
+      aliases: () => ({}),
+      claims: CLAIMS,
+      sources: [source],
+      publish: (text) => texts.push(text),
+      ask: async (request) => {
+        if (!request.systemInstruction.startsWith(JUDGE)) {
+          return (await reply(request)) as Record<string, unknown>;
+        }
+        const indexes = [...request.input.matchAll(/#(\d+)([^\n]*)/g)];
         return {
-          results: [0, 1, 2].map((index) => ({
-            index,
-            supported: !bad.includes(index),
+          results: indexes.map((m) => ({
+            index: Number(m[1]),
+            supported: !m[2]?.includes("sorunsuz"),
             reason: "kanıtsız mutlak iddia",
           })),
         };
-      }
-      inputs.push(request.input);
-      writes++;
-      return {
-        verdict: [
-          sentence(
-            writes === 1 ? "Dyson V12 hiç sorunsuz çalışır." : "Dyson V12 daha hafif görünüyor.",
-            ["c2"],
-            true,
-          ),
-        ],
-        sections: [],
-        unknowns: [],
-      };
-    };
-    const answer = await composeAnswer({
-      question: "hangisi",
-      criteria: ["ağırlık"],
-      entities: ENTITIES,
-      aliases: {},
+      },
+    });
+    return { narrator, texts };
+  };
+  const V12 = { entities: ["Dyson V12"], words: 40 };
+
+  it("ürün gösterme kararı yalnız son bölümde istenir ve o bölümün cevabı geçerlidir (karar 0344)", async () => {
+    const asked: boolean[] = [];
+    const narrator = createNarrator({
+      question: "nasıl çalışır",
+      aliases: () => ({}),
       claims: CLAIMS,
       sources: [source],
-      ask,
-      canRevise: () => true,
+      assessProducts: true,
+      publish: () => {},
+      ask: async (request) => {
+        asked.push(JSON.stringify(request.schema).includes("showProducts"));
+        return { sentences: [], showProducts: false };
+      },
     });
-    expect(inputs[1]).toContain("kanıtsız mutlak iddia");
-    expect(answer.verdict.map((s) => s.text)).toEqual(["Dyson V12 daha hafif görünüyor."]);
+    const [first, last] = narrator.plan(["ilk", "son"]);
+    await first?.(V12);
+    expect(narrator.showProducts()).toBeUndefined();
+    await last?.(V12);
+    expect(asked).toEqual([false, true]);
+    expect(narrator.showProducts()).toBe(false);
+  });
+
+  it("hakemden ya da kuraldan geçmeyen cümle hiçbir bölümde yayımlanmaz", async () => {
+    const { narrator, texts } = narrate(() => ({
+      sentences: [
+        sentence("Dyson V12 2,2 kg ağırlığında.", ["c2"]),
+        sentence("Dyson V12 hiç sorunsuz çalışır.", ["c2"], true),
+        sentence("Dyson V12 999 dakika çalışır.", ["c8"]),
+      ],
+    }));
+    const [part] = narrator.plan(["tek"]);
+    await part?.(V12);
+    expect(texts).toEqual(["Dyson V12 2,2 kg ağırlığında."]);
+    expect(narrator.dropped.map((d) => d.reason).sort()).toEqual([
+      "kanıtsız mutlak iddia",
+      "unevidenced_number",
+    ]);
+  });
+
+  it("bölümler ters sırada bitse de sırayla yayımlanır; yazılamayan bölüm sırayı tıkamaz", async () => {
+    const { narrator, texts } = narrate(async (request) => {
+      if (request.input.includes("paragrafın: 1.")) await later(30);
+      if (request.input.includes("paragrafın: 2.")) throw new Error("timeout");
+      return {
+        sentences: [
+          request.input.includes("paragrafın: 1.")
+            ? sentence("Dyson V12 2,2 kg ağırlığında.", ["c2"])
+            : sentence("Dyson V12 60 dakika çalışır.", ["c8"]),
+        ],
+      };
+    });
+    await Promise.all(narrator.plan(["bir", "iki", "üç"]).map((part) => part(V12)));
+    expect(texts).toEqual(["Dyson V12 2,2 kg ağırlığında.", "Dyson V12 60 dakika çalışır."]);
+    expect(narrator.failed()).toBe(1);
+  });
+
+  it("sonraki bölüm okunan metni görür; kapanınca hiçbir şey eklenmez", async () => {
+    const inputs: string[] = [];
+    const { narrator, texts } = narrate((request) => {
+      inputs.push(request.input);
+      return { sentences: [sentence("Dyson V12 2,2 kg ağırlığında.", ["c2"])] };
+    });
+    const [first, second] = narrator.plan(["bir", "iki"]);
+    await first?.(V12);
+    narrator.close();
+    await second?.(V12);
+    narrator.say("geç cümle");
+    expect(inputs[1]).toContain("okuduğu metin: Dyson V12 2,2 kg ağırlığında.");
+    expect(texts).toHaveLength(1);
   });
 });

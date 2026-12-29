@@ -6,13 +6,14 @@ import type { Timeline, TimelineStep } from "@arilla/core/research-timeline";
  * ürün sayısı olay akışında yoktur). "Satın al", "dupe", "ucuz" geçmez; ALL CAPS yok.
  */
 export const TIMELINE_COPY = {
-  region: "Araştırma adımları",
+  region: "Arama adımları",
   stateDone: "tamamlandı",
   stateActive: "devam ediyor",
   stateFailed: "tamamlanamadı",
-  summaryDone: (steps: number) => `Araştırma tamamlandı · ${steps} adım`,
-  summaryFailed: "Araştırma tamamlanamadı",
-  summaryInterrupted: "Araştırma yarıda kaldı",
+  // Karar 0348: bu çizelge katalog aramasınındır; internet araştırması yapılmış izlenimi vermez.
+  summaryDone: (steps: number) => `Arama tamamlandı · ${steps} adım`,
+  summaryFailed: "Arama tamamlanamadı",
+  summaryInterrupted: "Arama yarıda kaldı",
 } as const;
 
 /** Aşama etiketi; aktif/tamam ayrımı (ör. "aranıyor" / "arandı") gerçek duruma göre. */
@@ -44,9 +45,9 @@ export function stepLabel(step: TimelineStep): string {
     case "timeout":
       return "Arama süresi doldu";
     case "failed":
-      return "Araştırma tamamlanamadı";
+      return "Arama tamamlanamadı";
     case "interrupted":
-      return "Araştırma yarıda kesildi";
+      return "Arama yarıda kesildi";
     default:
       return step.key;
   }

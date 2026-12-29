@@ -76,6 +76,18 @@ async function turn(value: unknown, rt: ResearchRuntime | null = runtime) {
   return { ...model, runs: runs.rows, usage: usage.rows.map((r) => r.operation as string) };
 }
 
+/** Kullanıcının son asistan mesajının kaydı. */
+async function lastPayload(): Promise<Record<string, unknown>> {
+  const { rows } = await withOwnerClient((c) =>
+    c.query(
+      `SELECT m.payload FROM chat_message m JOIN conversation c ON c.id = m.conversation_id
+        WHERE c.user_id = $1 AND m.role = 'assistant' ORDER BY m.id DESC LIMIT 1`,
+      [user],
+    ),
+  );
+  return rows[0]?.payload ?? {};
+}
+
 beforeAll(async () => {
   db = getTestDb();
   user = await withOwnerClient(async (client) => {
@@ -135,6 +147,44 @@ describe("Director: tek karar noktası", () => {
     expect(out.runs).toHaveLength(0);
     expect(researchModelCalls).toBe(0);
     expect(out.usage).not.toContain("chat.research");
+  });
+
+  it("amaç `similar`: örnek ürün ve koşullar koşuya, `evaluate: false` mesaja yazılır (karar 0344)", async () => {
+    const goal = {
+      reason: "örnek ürünün benzeri isteniyor",
+      kind: "similar",
+      depth: null,
+      question: "Acme Court benzeri siyah ayakkabılar hangileri?",
+      reference: "Acme Court",
+      models: [],
+      criteria: ["malzeme"],
+      queries: ["Acme Court alternatives"],
+    };
+    const base = search([]);
+    const out = await turn({
+      ...base,
+      intent: { reset: false, clear: false, remove: [], query: "Acme Court", colors: ["siyah"] },
+      goal,
+    });
+    expect(out.runs).toHaveLength(1);
+    expect(out.runs[0]?.plan.decided).toMatchObject({
+      depth: "full",
+      focus: "alternatives",
+      reference: "Acme Court",
+      queries: ["Acme Court alternatives"],
+      constraints: { requirements: ["siyah"] },
+    });
+    expect(await lastPayload()).toMatchObject({ evaluate: false });
+  });
+
+  it("amaç `advice`: araştırma yok, danışman istendi; `find`: ikisi de yok", async () => {
+    const goal = { reason: "t", depth: null, question: "", reference: "" };
+    const advice = await turn({ ...search([]), goal: { ...goal, kind: "advice" } });
+    expect(advice.runs).toHaveLength(0);
+    expect(await lastPayload()).toMatchObject({ evaluate: true });
+    const find = await turn({ ...search([]), goal: { ...goal, kind: "find" } });
+    expect(find.runs).toHaveLength(0);
+    expect(await lastPayload()).toMatchObject({ evaluate: false });
   });
 
   it("aynı turda soru sorulurken research hamlesi düşer (önce soru)", async () => {

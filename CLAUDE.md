@@ -76,20 +76,25 @@ tamamı anlamını yitirir.
      metni saklanmaz). `on`: yalnızca hazır ve model uyumlu indeks varken sonuca karışır, metin sonucu
      düşmez, hata metin aramasına düşer. Benzerlik ürün kimliği kanıtı değildir.
    - Sohbet içi araştırma (karar 0273, 0275): `CHAT_RESEARCH` (üretimde ayrıca
-     `RESEARCH_LEGAL_APPROVED`); yanıttan sonra arka planda, koşu başına en fazla 18 Gemini çağrısı
+     `RESEARCH_LEGAL_APPROVED`); tur kapanınca arka planda, koşu başına en fazla 18 Gemini çağrısı
      ve 2 arama turu, günlük harcama tavanı. Arama servisine yalnız kişisel veri süzgecinden geçen
      ürün sorgusu gider; üçüncü taraf sayfa metni modele YALNIZ bu koşuda, güvenilmeyen veri olarak
      gider ve saklanmaz; gösterilen her bilgi doğrulanmış kaynak alıntısına dayanır; model katalog
      ürünü/TL fiyatı üretmez. Karar 0312/0320: ayrı yönlendirici çağrısı YOKTUR; araştırma kararı,
      bayrakla (`CHAT_DIRECTOR` + `CHAT_DIRECTOR_USERS`; `*` = herkes, karar 0328) açılan yorumlayıcı çağrısının `research`
      hamlesidir (tur başına en fazla 2 mantıksal sohbet çağrısı); Director kapalıysa araştırma başlamaz.
+     Karar 0348: karar çağrıdaki tek zorunlu amaç alanından (`goal`) türer; bir ürünün benzerini istemek ve model
+     karşılaştırmak da araştırmadır (kelime listesi yok). Cevap tek metindir: yalnız denetimden geçen bölüm, hazır
+     oldukça sırayla yayımlanır ve değişmez; ürün kartları metin bitince gelir. Hiç bölüm yayımlanamazsa katalog
+     araması, araştırmanın tamamlanamadığı söylenerek gösterilir.
    - Sohbet danışman değerlendirmesi (karar 0302; 0234'ün yerine): `CHAT_ADVISOR=on` + `CHAT_ADVISOR_USERS` (varsayılan
-     kapalı); sonuçlar gösterildikten SONRA (`after()`, yanıtı bekletmez) turun ikinci ve son çağrısı
-     (niyet + danışman ≤2). Girdi yalnız turun doğrulanmış ürün kanıtlarıdır (katalog kartı + varsa
+     kapalı); turun ikinci ve son çağrısı (niyet + danışman ≤2). Karar 0348: yalnız kullanıcı seçim ya da öneri
+     beklediğinde (`goal=advice`) çalışır, ürün listesi hazır olunca başlar ve cevabın parçası olarak ürün
+     kartlarından ÖNCE gösterilir; 8 sn'de yetişmezse kapanır, cevaba sonradan metin eklenmez. Girdi yalnız turun doğrulanmış ürün kanıtlarıdır (katalog kartı + varsa
      normalize özellik/açıklama/kimlik kayıtları); mağaza açıklaması güvenilmeyen veridir ve talimat
      sayılmaz. Çıktı katı şema + kanıt-iddia doğrulayıcıdan geçer (kanıtsız ürün iddiası, uydurma
      kimlik/fiyat, aday kümesini aşan üstünlük etiketi reddedilir); geçmeyen parça gösterilmez.
-     Günlük ve kullanıcı başına saatlik tavan, her deneme `api_usage`, 20 sn sınırı; hata olursa
+     Günlük ve kullanıcı başına saatlik tavan, her deneme `api_usage`, 8 sn sınırı; hata olursa
      yalnız modelsiz değerlendirme (0201) kalır.
    - Sohbette genel rehber (karar 0308): `CHAT_GUIDANCE=on` + `CHAT_GUIDANCE_USERS` (varsayılan kapalı;
      `*` = herkes, karar 0328). Yeni çağrı DEĞİLDİR: niyet çağrısının çıktısına kök alan `guidance` eklenir

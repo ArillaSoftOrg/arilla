@@ -12,6 +12,7 @@ import type {
   Evidence,
   ResearchConstraints,
   ResearchContext,
+  ResearchFocus,
   ResearchPlan,
 } from "./types.ts";
 
@@ -280,5 +281,51 @@ export async function directResearch(
       newTopic,
     ),
     plan,
+  };
+}
+
+/**
+ * Karar 0348: sohbetin karar çağrısı araştırma planını da taşıyorsa ayrı plan çağrısı yapılmaz.
+ * `null`: plan eksik; motor bugünkü yönlendiriciyle planlar.
+ */
+export function directiveFromMove(input: {
+  question: string;
+  depth: "light" | "full";
+  focus: ResearchFocus;
+  reference: string;
+  models: readonly string[];
+  criteria: readonly string[];
+  queries: readonly string[];
+  constraints: ResearchConstraints;
+}): Directive | null {
+  const queries = safeQueries(input.queries);
+  if (queries.length === 0 || input.criteria.length === 0) return null;
+  const similar = input.focus === "alternatives";
+  if (similar && !input.reference) return null;
+  const entities = similar ? [] : input.models.slice(0, 4);
+  if (input.focus === "compare" && entities.length < 2) return null;
+  // Örnek ürünün markası, benzerlerinde aranan bir koşul değildir.
+  const reference = input.reference.toLocaleLowerCase("tr-TR");
+  const brands = similar
+    ? input.constraints.brands.filter((b) => !reference.includes(b.toLocaleLowerCase("tr-TR")))
+    : input.constraints.brands;
+  return {
+    action: "research",
+    clarify: "",
+    options: [],
+    depth: input.depth,
+    question: input.question,
+    reply: "",
+    reuse: false,
+    discover: entities.length === 0,
+    constraints: { ...input.constraints, brands },
+    plan: {
+      goal: "",
+      criteria: [...input.criteria],
+      entities,
+      queries,
+      intro: "",
+      aliases: Object.fromEntries(entities.map((e) => [e, []])),
+    },
   };
 }

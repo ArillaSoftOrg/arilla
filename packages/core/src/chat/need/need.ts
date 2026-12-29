@@ -100,7 +100,7 @@ export function needInstructions(capabilities: readonly Capability[]): string {
       "reply iken message kullanıcıya verilen cevabın KENDİSİDİR: o mesaja özgü, doğal, sıcak ve kısa yaz; hazır kalıp kullanma, soruyu geri tekrarlama.",
       "- information: soruyu ilk cümlede doğrudan cevapla, derinliği guidance'a bırak.",
       research
-        ? "- web_research: moves içine research ekle; message'ta neye bakacağını tek cümleyle söyle."
+        ? "- web_research: goal.kind evidence seç (modelleri kıyaslıyorsa compare) ve alanlarını doldur; message'ta neye bakacağını tek cümleyle söyle."
         : "- web_research: şu an internette araştırma yapamadığını söyle, güvenle bildiğin genel bilgiyi ver.",
       "- conversation: konuşmaya karşılık ver; seçenek listesi sunma, ürün tavsiyesi ekleme.",
       "- unsupported: neyi yapamadığını bir cümleyle açıkça ve özür dilemeye boğmadan söyle, mümkünse bunun için gerçekte nereye bakılabileceğini belirt, sonra yalnız capabilities içinden bu durumda işine gerçekten yarayacak bir yardım varsa onu öner; yoksa zorlama. Neler yapabildiğini anlatırken kendini konuşulan son ürüne ya da konuya daraltma; ölçü capabilities'tir. Yapamadığın iş için ayrıntı sorma, guidance boş olsun.",

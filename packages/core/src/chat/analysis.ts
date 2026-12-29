@@ -1,7 +1,8 @@
 /**
  * Sohbet danışman değerlendirmesi (karar 0302; 0234'ün yerine). Turun İKİNCİ ve son model çağrısı.
  *
- * Akış (ürünler beklemez): sonuçlar gösterildikten SONRA (`after()`) tek çağrı. Girdi turun aday
+ * Akış (karar 0348): ürün listesi hazır olunca tek çağrı; metin cevabın parçasıdır ve ürün kartlarından
+ * önce gösterilir. Süre sınırını aşan değerlendirme kapanır, sonradan eklenmez. Girdi turun aday
  * ürünlerinin doğrulanmış KANITIDIR (`advisor/evidence.ts`: katalog kartı + varsa normalize özellik,
  * temizlenmiş açıklama ve kimlik kayıtları) ve kullanıcının sorgu metnidir; strateji (`advisor/strategy.ts`)
  * kanıt düzeyine göre derinliği belirler. Çıktı katı şemadan geçer ve `validateAdvisor` ile kanıt-iddia
@@ -48,6 +49,8 @@ export const CHAT_ANALYSIS_DAILY_CAP = 1500;
 export const CHAT_ANALYSIS_PER_USER_HOUR = 30;
 /** Tek deneme: danışman kritik yol değildir (`after()`), ama zengin çıktı uzun üretilir. */
 export const CHAT_ANALYSIS_CLIENT_OPTIONS = { timeoutMs: 20_000, maxAttempts: 1 } as const;
+/** Karar 0348: sohbette ürünler değerlendirmeyi bekler; ortanca 3,8 sn, bu sınırdan sonra vazgeçilir. */
+export const CHAT_ADVISOR_CLIENT_OPTIONS = { timeoutMs: 8_000, maxAttempts: 1 } as const;
 export const ADVISOR_MAX_OUTPUT_TOKENS = 2_400;
 
 /**
@@ -365,7 +368,7 @@ export async function runSnapshotAnalysis(
   let value: unknown = null;
   try {
     const claims = isAdvisorClaimsEnabled();
-    const client = deps.client ?? getLlmClient(process.env, CHAT_ANALYSIS_CLIENT_OPTIONS);
+    const client = deps.client ?? getLlmClient(process.env, CHAT_ADVISOR_CLIENT_OPTIONS);
     const guideOnly = strategy.mode === "guide";
     const result = await client.generateJson(
       {

@@ -1,5 +1,7 @@
 # 0312 — Director tek karar noktası, tipli `moves[]` ve ortak `segments[]` sözleşmesi
 
+> Karar 0348 ile değişti: `research` ve `evaluate` zorunlu `goal` alanından türer; benzerini istemek araştırmadır.
+
 Durum: uygulandı, bayrak arkasında (`CHAT_DIRECTOR=on` + `CHAT_DIRECTOR_USERS`; varsayılan KAPALI, genel açılış yok).
 Bağlı kararlar: 0275 (yönlendirici), 0283 (netleştirme), 0302/0307 (danışman, iddia türleri), 0308 (rehber), 0310 (tek sorumluluk), 0311.
 
