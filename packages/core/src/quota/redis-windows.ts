@@ -132,6 +132,23 @@ export async function releaseQuota(
   }
 }
 
+/** Dort pencerede harcanani okur; hicbir sayaci degistirmez. */
+export async function readQuotaUsage(
+  input: QuotaSubjectInput,
+  client?: Pick<Redis, "mget">,
+): Promise<Record<QuotaWindow, number>> {
+  const { keys } = keysAndTtls(input);
+  let values: (string | null)[];
+  try {
+    values = await (client ?? getRedis()).mget(keys);
+  } catch (error) {
+    throw new RedisUnavailableError("kota okuma", { cause: error });
+  }
+  return Object.fromEntries(
+    QUOTA_WINDOWS.map((window, index) => [window, Number(values[index] ?? 0) || 0]),
+  ) as Record<QuotaWindow, number>;
+}
+
 /** Testlerde ve cagiranlarda enjekte edilebilen harcayici. */
 export type QuotaConsumer = (
   input: QuotaSubjectInput & { limits?: Readonly<Record<QuotaWindow, number>> },

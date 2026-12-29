@@ -10,6 +10,7 @@ import {
   cleanSubmissionText,
   createConversation,
   defaultLiveSessionStore,
+  deleteConversation,
   executeResearch,
   fetchLiveChatImage,
   getChatInterpreter,
@@ -32,6 +33,7 @@ import {
   processPendingTurn,
   processPendingTurnDetailed,
   readResearchProgress,
+  renameConversation,
   resolveLiveChatLink,
   type SessionUser,
   submitChatAction,
@@ -82,6 +84,27 @@ export async function listChats(request: Request, user: SessionUser): Promise<Re
       imageUrl: item.imageUrl,
     })),
   });
+}
+
+export async function renameChat(
+  request: Request,
+  user: SessionUser,
+  conversationId: string,
+): Promise<Response> {
+  const title = (await readJson(request))?.title;
+  if (typeof title !== "string") return fail(400, "invalid_input");
+  const result = await renameConversation(getDatabase(), {
+    userId: user.id,
+    conversationId,
+    title,
+  });
+  if (result === "not_found") return notFound();
+  return result === "renamed" ? json({ status: "renamed" }) : fail(400, "invalid_input");
+}
+
+export async function deleteChat(user: SessionUser, conversationId: string): Promise<Response> {
+  const deleted = await deleteConversation(getDatabase(), { userId: user.id, conversationId });
+  return deleted ? json({ status: "deleted" }) : notFound();
 }
 
 export async function createChat(request: Request, user: SessionUser): Promise<Response> {

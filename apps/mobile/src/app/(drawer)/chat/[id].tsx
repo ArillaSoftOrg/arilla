@@ -1,6 +1,6 @@
 import type { MobileConversation, MobileMessage, MobileQuestion } from "@contract";
 import { Image } from "expo-image";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -10,16 +10,16 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { API_ROOT, api, apiHeaders, errorText } from "../../lib/api";
-import { useAuth } from "../../lib/auth";
-import { useConsent } from "../../lib/consent";
-import { type ChatRequest, type Draft, newRequestKey, sendMessage } from "../../lib/send";
-import { waitForAnswer } from "../../lib/turn";
-import { Button, Loading, Notice, Sheet, T } from "../../ui/base";
-import { type BlockActions, Reply } from "../../ui/blocks";
-import { Composer } from "../../ui/composer";
-import { showDialog } from "../../ui/dialog";
-import { useTheme } from "../../ui/theme";
+import { API_ROOT, ApiError, api, apiHeaders, errorText } from "../../../lib/api";
+import { useAuth } from "../../../lib/auth";
+import { useConsent } from "../../../lib/consent";
+import { type ChatRequest, type Draft, newRequestKey, sendMessage } from "../../../lib/send";
+import { waitForAnswer } from "../../../lib/turn";
+import { Button, Loading, Notice, Sheet, T } from "../../../ui/base";
+import { type BlockActions, Reply } from "../../../ui/blocks";
+import { Composer } from "../../../ui/composer";
+import { showDialog } from "../../../ui/dialog";
+import { useTheme } from "../../../ui/theme";
 
 const REASONS = [
   ["offensive", "Rahatsız edici ya da uygunsuz"],
@@ -30,9 +30,25 @@ const REASONS = [
 
 const lastSeqOf = (view: MobileConversation) => view.messages.at(-1)?.seq ?? 0;
 
-export default function Chat() {
+/** Çekmece ekranı bağlı kalır: her sohbet ve oturum kendi durumuyla başlar. */
+export default function ChatScreen() {
   const { id, fresh } = useLocalSearchParams<{ id: string; fresh?: string }>();
-  const { config, signedIn } = useAuth();
+  const { signedIn } = useAuth();
+  if (!signedIn) {
+    return (
+      <Notice
+        title="Giriş gerekli"
+        description="Bu sohbeti görmek için giriş yap."
+        action="Giriş yap"
+        onAction={() => router.push("/login")}
+      />
+    );
+  }
+  return <Chat key={id} id={id} fresh={fresh} />;
+}
+
+function Chat({ id, fresh }: { id: string; fresh?: string }) {
+  const { config } = useAuth();
   const { colors } = useTheme();
   const ensureConsent = useConsent();
   const insets = useSafeAreaInsets();
@@ -96,6 +112,17 @@ export default function Chat() {
     void open();
     return () => abort.current.abort();
   }, [open]);
+
+  // Ekrana dönünce güncelle: web'de süren ya da silinen sohbet eski haliyle kalmasın.
+  useFocusEffect(
+    useCallback(() => {
+      if (busy.current) return;
+      load().catch((caught) => {
+        if (caught instanceof ApiError && caught.status === 404) setView(null);
+        setError(errorText(caught));
+      });
+    }, [load]),
+  );
 
   // Bağlantı çözümü ve araştırma yanıttan sonra arka planda biter.
   const last = view?.messages.at(-1);
@@ -192,16 +219,6 @@ export default function Chat() {
     );
   }
 
-  if (!signedIn) {
-    return (
-      <Notice
-        title="Giriş gerekli"
-        description="Bu sohbeti görmek için giriş yap."
-        action="Giriş yap"
-        onAction={() => router.push("/login")}
-      />
-    );
-  }
   if (!view) {
     return error ? (
       <Notice
@@ -254,13 +271,10 @@ export default function Chat() {
           />
         ) : null}
       </ScrollView>
-      <View style={[styles.composer, { paddingBottom: insets.bottom + 8 }]}>
-        <Composer
-          disabled={waiting !== null}
-          placeholder="Devam sorunu yaz…"
-          onSend={(draft: Draft) => submit({ kind: "text", text: draft.text }, draft.photo)}
-        />
-      </View>
+      <Composer
+        disabled={waiting !== null}
+        onSend={(draft: Draft) => submit({ kind: "text", text: draft.text }, draft.photo)}
+      />
       <Sheet visible={report !== null} onClose={() => setReport(null)} title="Yanıtı bildir">
         {REASONS.map(([value, label]) => (
           <Button
@@ -282,5 +296,4 @@ const styles = StyleSheet.create({
   photo: { width: 180, height: 180, borderRadius: 10 },
   answer: { gap: 4 },
   report: { alignSelf: "flex-start", paddingHorizontal: 0 },
-  composer: { paddingHorizontal: 12, paddingTop: 8 },
 });

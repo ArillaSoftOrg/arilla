@@ -13,7 +13,8 @@ interface Auth {
   me: MobileMe | null;
   config: MobileConfig | null;
   updateRequired: boolean;
-  refresh: () => Promise<void>;
+  /** `false`: sunucuya ulaşılamadı. */
+  refresh: () => Promise<boolean>;
   signInWithBrowser: (provider: "google" | "apple" | "email") => Promise<boolean>;
   signInWithApple: () => Promise<boolean>;
   signOut: () => Promise<void>;
@@ -66,6 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setApiToken(token);
     setSignedIn(token !== null);
     if (token) setMe(await api<MobileMe>("me").catch(() => null));
+    return nextConfig !== null;
   }, []);
 
   useEffect(() => {

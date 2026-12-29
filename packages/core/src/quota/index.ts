@@ -26,6 +26,7 @@ export {
   type QuotaReleaser,
   type QuotaSubjectInput,
   quotaKey,
+  readQuotaUsage,
   releaseQuota,
 } from "./redis-windows.ts";
 export { QUOTA_TIME_ZONE, type QuotaPeriod, quotaPeriod } from "./windows.ts";

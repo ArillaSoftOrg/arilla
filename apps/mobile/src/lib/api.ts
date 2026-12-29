@@ -38,7 +38,7 @@ export function apiHeaders(): Record<string, string> {
 
 export async function api<T>(
   path: string,
-  options: { method?: "GET" | "POST" | "DELETE"; body?: unknown; form?: FormData } = {},
+  options: { method?: "GET" | "POST" | "PATCH" | "DELETE"; body?: unknown; form?: FormData } = {},
 ): Promise<T> {
   const sent = token;
   const controller = new AbortController();
@@ -82,6 +82,8 @@ const MESSAGES: Record<string, string> = {
   unprocessable: "Fotoğraf işlenemedi. Başka bir görsel dene.",
   unavailable: "Bu özellik şu anda kullanılamıyor.",
   stale: "Sohbet güncellendi. Yeni seçeneklerden birini kullan.",
+  no_email: "Hesabında e-posta adresi yok.",
+  invalid_name: "Bu ad kaydedilemedi. Başka bir ad dene.",
   not_found: "Aradığın içerik bulunamadı.",
 };
 

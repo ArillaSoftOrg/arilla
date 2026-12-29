@@ -3,10 +3,10 @@
  * mağaza çıkışının tıklama kaydı. Gerçek yerel Postgres ve Redis; uzak adres görülürse test durur.
  */
 import { createHash, randomBytes } from "node:crypto";
-import { createSessionForUser, issueMobileAuthCode } from "@arilla/core";
+import { createSessionForUser, issueMobileAuthCode, type MobileSettings } from "@arilla/core";
 import { createDatabase, getDatabase } from "@arilla/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { DELETE, GET, POST } from "./[...path]/route.ts";
+import { DELETE, GET, PATCH, POST } from "./[...path]/route.ts";
 
 vi.mock("next/server", () => ({ after: () => {} }));
 
@@ -19,7 +19,7 @@ function assertLocal(name: string): string {
   return url;
 }
 
-const HANDLERS = { GET, POST, DELETE };
+const HANDLERS = { GET, POST, PATCH, DELETE };
 const AGENT = "ManiCepte/1.0.0 (android 36) Mobile";
 
 async function call(
@@ -115,6 +115,104 @@ describe("mobile API", () => {
         })
       ).status,
     ).toBe(404);
+  });
+
+  it("keeps settings per user and really stores them (decision 0350)", async () => {
+    const user = await newUser();
+    const read = async (token = user.token) =>
+      (await call("GET", "me/settings", { token })).data as MobileSettings;
+    const consent = (kind: string, granted: unknown) =>
+      call("POST", "me/consents", { token: user.token, body: { kind, granted } });
+
+    expect((await read()).consents).toEqual({
+      personalization: false,
+      publicDiscovery: false,
+      marketingEmail: false,
+    });
+    for (const kind of ["personalization", "publicDiscovery", "marketingEmail"]) {
+      expect((await consent(kind, true)).status).toBe(200);
+    }
+    expect((await consent("cookie_analytics", true)).status).toBe(400);
+    expect((await consent("__proto__", true)).status).toBe(400);
+    expect((await consent("personalization", "yes")).status).toBe(400);
+    expect((await consent("publicDiscovery", false)).status).toBe(200);
+    expect((await read()).consents).toEqual({
+      personalization: true,
+      publicDiscovery: false,
+      marketingEmail: true,
+    });
+    const { rows } = await owner.query(
+      "SELECT kind, source FROM user_consent WHERE user_id = $1 AND kind = 'browsing_history'",
+      [user.id],
+    );
+    expect(rows).toEqual([{ kind: "browsing_history", source: "account_settings" }]);
+
+    const name = (displayName: unknown) =>
+      call("PATCH", "me", { token: user.token, body: { displayName } });
+    expect((await name("  Deniz \n Su ")).data).toEqual({ displayName: "Deniz Su" });
+    expect((await name("   ")).status).toBe(400);
+    expect((await call("GET", "me", { token: user.token })).data).toMatchObject({
+      user: { displayName: "Deniz Su" },
+    });
+
+    const product = await owner.query(
+      "SELECT id::int AS id, slug FROM product WHERE publication_state = 'published' LIMIT 1",
+    );
+    const productId = product.rows[0].id as number;
+    const alert = await owner.query(
+      "INSERT INTO alert (user_id, product_id, kind) VALUES ($1, $2, 'restock') RETURNING id::int AS id",
+      [user.id, productId],
+    );
+    const alertId = alert.rows[0].id as number;
+    expect((await read()).alerts).toMatchObject([{ id: alertId, detail: "Stoğa girince" }]);
+    expect((await call("DELETE", `me/alerts/${alertId}`, { token: alice })).status).toBe(404);
+    expect((await call("DELETE", `me/alerts/${alertId}`, { token: user.token })).status).toBe(200);
+    expect((await read()).alerts).toEqual([]);
+
+    // Bakılan ürün yalnız rıza açıkken yazılır ve silinebilir.
+    const views = async () =>
+      (await owner.query("SELECT 1 FROM product_view WHERE user_id = $1", [user.id])).rowCount;
+    const open = () => call("GET", `products/${product.rows[0].slug}`, { token: user.token });
+    expect((await open()).status).toBe(200);
+    expect(await views()).toBe(1);
+    expect((await call("DELETE", "me/history", { token: user.token })).status).toBe(200);
+    expect(await views()).toBe(0);
+    await consent("personalization", false);
+    await open();
+    expect(await views()).toBe(0);
+    expect((await read()).interests).toEqual([]);
+  });
+
+  it("counts chat messages and deletes only the caller's chats", async () => {
+    const [user, other] = [await newUser(), await newUser()];
+    for (const { token } of [user, other]) {
+      const body = { message: "kırmızı çanta", requestKey: crypto.randomUUID() };
+      expect((await call("POST", "chats", { token, body })).status).toBe(201);
+    }
+    const settings = (await call("GET", "me/settings", { token: user.token }))
+      .data as MobileSettings;
+    expect(settings.usage?.map((row) => [row.window, row.used])).toEqual([
+      ["hour", 1],
+      ["day", 1],
+      ["week", 1],
+      ["month", 1],
+    ]);
+    expect((await call("DELETE", "chats", { token: user.token })).data).toEqual({ deleted: 1 });
+    const left = async (token: string) =>
+      ((await call("GET", "chats", { token })).data as { items: unknown[] }).items.length;
+    expect(await left(user.token)).toBe(0);
+    expect(await left(other.token)).toBe(1);
+  });
+
+  it("accepts a problem report from a signed-in user only", async () => {
+    const user = await newUser();
+    const body = { message: "Klavye mesaj alanını kapatıyor." };
+    expect((await call("POST", "problems", { body })).status).toBe(401);
+    expect((await call("POST", "problems", { token: user.token, body })).status).toBe(200);
+    expect(
+      (await call("POST", "problems", { token: user.token, body: { message: "kısa" } })).status,
+    ).toBe(400);
+    await owner.query("DELETE FROM feedback WHERE user_id = $1", [user.id]);
   });
 
   it("shows a finished research answer first, then the products it describes (decision 0348)", async () => {
