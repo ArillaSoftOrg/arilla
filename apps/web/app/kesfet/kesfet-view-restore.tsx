@@ -8,26 +8,31 @@ const GRID_WAIT_MS = 1500;
 /** Geri yüklemeden sonra, kullanıcı girdisi gelene kadar konumun korunduğu süre. */
 const GUARD_MS = 1500;
 
-/** Görünür alan çevresindeki görsellerin yüklenmesini (kart oranları oturur) en çok bu kadar bekler. */
+/** İlk ekrandaki görsellerin yüklenmesini (kart oranları oturur) en çok bu kadar bekler. */
 const IMAGE_WAIT_MS = 900;
 
-/** Görünür alanın bir ekran üstünden iki ekran altına kadar olan, henüz yüklenmemiş görseller. */
-function pendingNearImages(): HTMLImageElement[] {
+/**
+ * Beklenen görseller: ilk ekran (LCP burada) ve konum geri veriliyorsa onun bir ekran üstü (üstteki kart
+ * yüksekliği değişirse görünür alan kayar). Daha aşağıdakiler yüklenirken kayma görünür alanın dışındadır;
+ * beklenseydi ilk boyama (LCP) gereksiz gecikirdi.
+ */
+function pendingNearImages(restoring: boolean): HTMLImageElement[] {
   const height = window.innerHeight;
+  const above = restoring ? height : 0;
   return [
     ...document.querySelectorAll<HTMLImageElement>("[data-kesfet-page] ul[role='list'] img"),
   ].filter((img) => {
     if (img.complete) return false;
     const rect = img.getBoundingClientRect();
-    return rect.bottom > -height && rect.top < height * 3;
+    return rect.bottom > -above && rect.top < height;
   });
 }
 
-function waitForNearImages(): Promise<void> {
+function waitForNearImages(restoring: boolean): Promise<void> {
   return new Promise((resolve) => {
     const timer = setTimeout(resolve, IMAGE_WAIT_MS);
     const check = () => {
-      const pending = pendingNearImages();
+      const pending = pendingNearImages(restoring);
       if (pending.length === 0) {
         clearTimeout(timer);
         resolve();
@@ -125,7 +130,7 @@ export function KesfetViewRestore() {
       await waitForGrids();
       if (cancelled) return;
       if (restoring) window.scrollTo(0, target);
-      await waitForNearImages();
+      await waitForNearImages(restoring);
       await frame();
       if (cancelled) return;
       if (restoring) settle();
