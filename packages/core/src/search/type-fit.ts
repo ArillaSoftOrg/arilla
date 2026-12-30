@@ -17,6 +17,7 @@
 import { type SQL, sql } from "drizzle-orm";
 import { colorSurfaces } from "./colors.ts";
 import type { LexiconEntry } from "./lexicon.ts";
+import { asksForPets, isPetProduct, PET_TITLE_PATTERNS } from "./pet-products.ts";
 import { buildTextSlots, foldedTitleExpr, foldForMatch, matchTokens } from "./text-match.ts";
 
 export interface CategoryNode {
@@ -71,6 +72,8 @@ export interface TypeProfile {
    * kanit degildir: "tencere kapağı" icin "Glass Lid for Pan" dogru urundur.
    */
   bilingual: boolean;
+  /** Sorgu evcil hayvandan soz ediyor mu? Etmiyorsa hayvan urunu geriye iner. */
+  pets: boolean;
 }
 
 export type TypeFit = "fit" | "unsure" | "wrong";
@@ -270,6 +273,7 @@ function departmentProfile(phrase: string, taxonomy: Taxonomy): TypeProfile | nu
     paths: [...paths, ...parents],
     foreignRoots: [],
     bilingual: false,
+    pets: asksForPets(phrase),
   };
 }
 
@@ -349,6 +353,7 @@ export function typeProfile(
     paths: paired.length > 0 ? [...new Set(paired)] : [...single],
     foreignRoots: [...taxonomy.bridges.keys()].filter((root) => !roots.has(root)),
     bilingual,
+    pets: asksForPets(foldForMatch(query.text)),
   };
 }
 
@@ -439,7 +444,21 @@ function listsUses(profile: TypeProfile, free: string, taxonomy: Taxonomy): bool
   return new Set(between).size >= 2;
 }
 
+/** Hayvan icin satilan urun, hayvan sorulmadiysa en iyi ihtimalle "unsure"dur. */
+function demotePets(profile: TypeProfile, title: string, fit: TypeFit): TypeFit {
+  return fit === "fit" && !profile.pets && isPetProduct(normalizeTitle(title)) ? "unsure" : fit;
+}
+
 export function typeFit(
+  profile: TypeProfile,
+  title: string,
+  path: string | null,
+  taxonomy: Taxonomy,
+): TypeFit {
+  return demotePets(profile, title, baseFit(profile, title, path, taxonomy));
+}
+
+function baseFit(
   profile: TypeProfile,
   title: string,
   path: string | null,
@@ -488,7 +507,16 @@ export function semanticTypeFit(
   path: string | null,
   taxonomy: Taxonomy,
 ): TypeFit {
-  const fit = typeFit(profile, title, path, taxonomy);
+  return demotePets(profile, title, semanticBaseFit(profile, title, path, taxonomy));
+}
+
+function semanticBaseFit(
+  profile: TypeProfile,
+  title: string,
+  path: string | null,
+  taxonomy: Taxonomy,
+): TypeFit {
+  const fit = baseFit(profile, title, path, taxonomy);
   // Bolum disindaki bir kategori: ne kelime ne kategori kaniti var.
   if (profile.department) return fit === "unsure" && path !== null ? "wrong" : fit;
   if (fit !== "unsure" || new RegExp(` ${profile.surfaces}[ ~]`).test(normalizeTitle(title)))
@@ -526,8 +554,14 @@ export function typeFitSql(profile: TypeProfile, title: SQL, path: SQL): { drop:
       ? sql`FALSE`
       : sql`COALESCE(${path} = ANY(${sql.param([...profile.paths])}::text[])
           OR ${path} LIKE ANY(${sql.param(profile.paths.map((p) => `${p}/%`))}::text[]), FALSE)`;
+  const pet = profile.pets
+    ? sql`FALSE`
+    : sql`(${normalized} ~ ${PET_TITLE_PATTERNS.map((p) => `(${p})`).join("|")})`;
   if (profile.department)
-    return { drop: sql`FALSE`, rank: sql`(CASE WHEN ${confirmed} THEN 0 ELSE 1 END)::int` };
+    return {
+      drop: sql`FALSE`,
+      rank: sql`(CASE WHEN ${confirmed} AND NOT ${pet} THEN 0 ELSE 1 END)::int`,
+    };
   const conflicts =
     profile.foreignRoots.length === 0
       ? sql`FALSE`
@@ -539,6 +573,7 @@ export function typeFitSql(profile: TypeProfile, title: SQL, path: SQL): { drop:
   return {
     drop: sql`(NOT ${confirmed} AND NOT ${has(free)} AND ((${conflicts} AND ${silence}) OR (${targetOnly} AND NOT ${hyphened}) OR ${lookalike}))`,
     rank: sql`(CASE
+      WHEN ${pet} THEN 1
       WHEN ${confirmed} THEN 0
       WHEN ${conflicts} THEN 1
       WHEN ${path} IS NOT NULL AND ${silence} AND NOT ${has(free)} AND NOT ${hyphened} THEN 1

@@ -267,3 +267,28 @@ describe("bolum sorgusu (karar 0353)", () => {
     expect(semanticTypeFit(giyim, "Floral Blouse", null, tree)).toBe("unsure");
   });
 });
+
+describe("evcil hayvan urunu", () => {
+  it.each<[string, string, string | null, TypeFit]>([
+    [
+      "kışlık mont",
+      "2026 New Winter Dog Cotton‑Padded Clothes, Thick Fleece Warm Pet Coat for Small Dogs",
+      null,
+      "unsure",
+    ],
+    [
+      "kışlık mont",
+      "Coolpet Yeni Sonbahar Kış Evcil Hayvan Ürünleri Köpek Giysileri Mont",
+      null,
+      "unsure",
+    ],
+    ["kaban", "Sıcak Köpek Montu Kaban", null, "unsure"],
+    ["kaban", "Waterproof Coat for Cats and Dogs", "giyim/kadin-giyim", "unsure"],
+    ["köpek montu", "Warm Pet Coat for Small Dogs", null, "fit"],
+    ["kaban", "Kedi Baskılı Kadın Kaban", null, "fit"],
+    ["kaban", "Snoopy Dog Print Women Coat", null, "fit"],
+    ["kaban", "Women Coat for Petite Ladies", null, "fit"],
+  ])("%s -> %s", (query, title, path, expected) => {
+    expect(judge(query, title, path)).toBe(expected);
+  });
+});

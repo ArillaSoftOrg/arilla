@@ -24,8 +24,9 @@ import { queryContentIneligibility } from "../interpretation-eligibility.ts";
 import type { LexiconEntry } from "../lexicon.ts";
 import { loadLexiconCached } from "../lexicon-cache.ts";
 import { normalizeQueryText } from "../normalize.ts";
+import { isPetProduct } from "../pet-products.ts";
 import { cardsForProducts } from "../search.ts";
-import { semanticTypeFit } from "../type-fit.ts";
+import { normalizeTitle, semanticTypeFit } from "../type-fit.ts";
 import { queryTypeFit } from "../type-fit-profile.ts";
 import type { QueryFilters, QueryObject, SortMode } from "../types.ts";
 import { type IndexResolution, resolveSemanticIndex, type SemanticIndex } from "./active-index.ts";
@@ -359,6 +360,10 @@ export async function applySemanticServing<T extends RankedSearchItem>(
     // Savunma: metin sonucu dusmus olamaz (fuzyon tur uyumsuzlugunu cikarabilir; o zaman ekle).
     for (const item of input.items) if (!out.includes(item)) out.push(item);
     const added = out.length - input.items.length;
+    // Fuzyon sirasi hayvan urununun metin tarafindaki geriye inisini bozar; burada yeniden uygulanir.
+    const pet = (item: RankedSearchItem) =>
+      fit !== null && !fit.profile.pets && isPetProduct(normalizeTitle(item.title));
+    out.sort((a, b) => Number(pet(a)) - Number(pet(b)));
     return done(
       telemetry("served", added > 0 ? "fused" : "no_new_candidates", {
         ...base,

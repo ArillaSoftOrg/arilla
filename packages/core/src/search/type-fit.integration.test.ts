@@ -51,6 +51,11 @@ const TITLES = [
   "Elbiseli Bebek",
   "Raftaki Kitap",
   "Rafting Botu",
+  "Warm Pet Coat for Small Dogs",
+  "Evcil Hayvan Köpek Giysileri Kaban",
+  "Sıcak Köpek Montu Kaban",
+  "Waterproof Coat for Cats and Dogs",
+  "Kedi Baskılı Kadın Kaban",
 ];
 const PATHS = [null, "moda", "moda/kaban", "moda/elbise", "hobi/kumas", "oyuncak"];
 
@@ -88,6 +93,26 @@ describe("typeFitSql", () => {
       }
     },
   );
+
+  it("hayvan urunu hayvan sorulmadiysa iki tarafta da geriye iner (karar 0351)", async () => {
+    const titles = TITLES.slice(-5);
+    for (const [text, pets] of [
+      ["gri kaban", false],
+      ["köpek kaban", true],
+    ] as const) {
+      const profile = typeProfile({ text }, taxonomy);
+      if (!profile) throw new Error("tur yok");
+      const { rank } = typeFitSql(profile, sql`v.title`, sql`v.path`);
+      for (const title of titles) {
+        const row = await db.execute<{ rank: number }>(
+          sql`SELECT ${rank} AS rank FROM (VALUES (${title}::text, ${"moda/kaban"}::text)) AS v(title, path)`,
+        );
+        const demoted = !pets && !title.startsWith("Kedi Bask");
+        expect(Number(row.rows[0]?.rank), `${text}: ${title}`).toBe(demoted ? 1 : 0);
+        expect(typeFit(profile, title, "moda/kaban", taxonomy)).toBe(demoted ? "unsure" : "fit");
+      }
+    }
+  });
 });
 
 /** Uretim hatasi (30 Aralik 2026): "termos" aramasi termostat ve sensor listeledi. */

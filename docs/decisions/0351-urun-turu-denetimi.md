@@ -69,3 +69,11 @@ uyumlu" hariç). "for" öncesi okunurken "with" başlığı kesmez.
 
 **Kalan:** Özellik listesinde yalın "Hepa Filtre" yazan süpürgeler, "for" içermeyen ölçüyle satılan kumaşlar.
 
+
+## Ek: evcil hayvan için satılan ürün
+
+"Pet Coat" mont adını taşır ve kategorisi boş olabilir; yukarıdaki iki işaret onu uygun sayar. Sorgu hayvandan
+söz etmiyorsa, başlığı hedefin hayvan olduğunu açıkça söyleyen ürün ("for dogs", "pet coat", "evcil hayvan",
+"köpek giysisi") elenmez, tek işareti olumsuz ürün gibi geriye iner (`search/pet-products.ts`). Tek başına
+"kedi"/"dog" baskı ya da desen olabildiği için sayılmaz. Bu kısa liste, kategoriye özel yasak listesi reddinin
+bilinçli ve dar bir istisnasıdır: kural bütün ürün türlerinde aynıdır ve yalnız sırayı değiştirir.
