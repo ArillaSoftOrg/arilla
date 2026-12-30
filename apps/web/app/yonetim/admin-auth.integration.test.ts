@@ -85,16 +85,18 @@ async function outcome(fn: () => Promise<unknown>): Promise<string> {
 
 const suffix = Date.now();
 type Role = "user" | "moderator" | "admin";
+/** Bir gün, dakika cinsinden. */
+const DAY = 24 * 60;
 const userIds = {} as Record<Role, number>;
 let merchantId = 0;
 const merchantSlug = `p3-merchant-${suffix}`;
 
-/** Yeni oturum: yaş ve boşta kalma süresi dakika cinsinden. */
+/** Yeni oturum: yaş ve yönetim hareketsizliği dakika cinsinden. */
 async function sessionFor(role: Role, ageMinutes = 5, idleMinutes = 1): Promise<string> {
   const raw = generateRawToken();
   await owner((client) =>
     client.query(
-      `INSERT INTO session (user_id, token_hash, expires_at, created_at, last_used_at)
+      `INSERT INTO session (user_id, token_hash, expires_at, created_at, admin_last_active_at)
        VALUES ($1, $2, now() + interval '30 days',
                now() - ($3 || ' minutes')::interval, now() - ($4 || ' minutes')::interval)`,
       [userIds[role], hashToken(raw), String(ageMinutes), String(idleMinutes)],
@@ -214,37 +216,94 @@ describe("güvenlik olayları denetimde (karar 0050)", () => {
     expect(JSON.stringify([...userRows, ...moderatorRows])).not.toMatch(/@|\/yonetim/);
   });
 
-  it("12 saat / 30 dakika kuralıyla sonlandırılan yönetim oturumu kaydedilir", async () => {
-    state.token = await sessionFor("admin", 13 * 60, 1);
+  it("süresi dolan yönetim oturumu oturum başına bir kez kaydedilir", async () => {
+    state.token = await sessionFor("admin", 8 * DAY, 1);
+    const before = (await securityRows("security.admin_session_ended", "admin")).length;
+    expect(await outcome(auditPage)).toContain("neden=sure");
     expect(await outcome(auditPage)).toContain("neden=sure");
     const rows = await securityRows("security.admin_session_ended", "admin");
-    expect(rows.at(-1)?.after).toEqual({ reason: "expired", outcome: "session_deleted" });
+    expect(rows.length - before).toBe(1);
+    expect(rows.at(-1)?.after).toMatchObject({ reason: "expired", outcome: "admin_access_ended" });
   });
 });
 
 describe("yönetim oturumu politikası", () => {
-  it("12 saati aşan oturum: yeniden giriş, oturum sunucuda silinir", async () => {
-    const raw = await sessionFor("admin", 13 * 60, 1);
+  it("7 günü aşan oturum: yönetim kapanır, site oturumu kalır", async () => {
+    const raw = await sessionFor("admin", 7 * DAY + 5, 1);
     state.token = raw;
     state.path = "/yonetim/denetim";
-    expect(await outcome(auditPage)).toBe("/yonetim/giris?next=%2Fyonetim%2Fdenetim&neden=sure");
-    expect(await sessionExists(raw)).toBe(false);
-    // Aynı çerezle ikinci istek artık anonimdir: yenileyerek aşılamaz.
-    expect(await outcome(auditPage)).toBe("/yonetim/giris?next=%2Fyonetim%2Fdenetim");
+    const login = "/yonetim/giris?next=%2Fyonetim%2Fdenetim&neden=sure";
+    expect(await outcome(auditPage)).toBe(login);
+    expect(await sessionExists(raw)).toBe(true);
+    // Yenilemek aşmaz; normal site oturumu geçerli kalır.
+    expect(await outcome(auditPage)).toBe(login);
+    const { verifySessionToken } = await import("@arilla/core");
+    expect(
+      await verifySessionToken(createDatabase(assertLocal("DATABASE_URL")), raw),
+    ).not.toBeNull();
   });
 
-  it("30 dakika boşta kalan oturum kapanır; 20 dakika kapanmaz", async () => {
-    const idle = await sessionFor("moderator", 60, 45);
-    state.token = idle;
+  it("24 saat boşta kalan yönetim kapanır; 23 saat kapanmaz", async () => {
+    state.token = await sessionFor("moderator", 3 * DAY, 25 * 60);
     expect(await outcome(lexiconPage)).toBe("/yonetim/giris?neden=bosta");
-    expect(await sessionExists(idle)).toBe(false);
 
-    state.token = await sessionFor("moderator", 60, 20);
+    state.token = await sessionFor("moderator", 3 * DAY, 23 * 60);
     expect(await outcome(lexiconPage)).toBe("ok");
   });
 
+  it("normal site istekleri ve sayfa çizimi yönetim hareketsizliğini sıfırlamaz", async () => {
+    const raw = await sessionFor("admin", 3 * DAY, 25 * 60);
+    const db = createDatabase(assertLocal("DATABASE_URL"));
+    const { renewSessionExpiry, verifySessionToken } = await import("@arilla/core");
+    await verifySessionToken(db, raw);
+    await renewSessionExpiry(db, raw);
+    state.token = raw;
+    expect(await outcome(adminHome)).toBe("/yonetim/giris?neden=bosta");
+    expect(await outcome(adminHome)).toBe("/yonetim/giris?neden=bosta");
+  });
+
+  const report = async (origin = "http://localhost:3000") => {
+    const { POST } = await import("../api/yonetim/etkinlik/route.ts");
+    return POST(
+      new Request("http://localhost:3000/api/yonetim/etkinlik", {
+        method: "POST",
+        headers: { origin, host: "localhost:3000" },
+      }),
+    );
+  };
+  const activeAt = (raw: string) =>
+    owner(async (c) => {
+      const res = await c.query("SELECT admin_last_active_at FROM session WHERE token_hash = $1", [
+        hashToken(raw),
+      ]);
+      return res.rows[0].admin_last_active_at as Date;
+    });
+
+  it("gerçek etkileşim saati ilerletir; süresi dolmuş oturumu canlandırmaz", async () => {
+    const live = await sessionFor("admin", 3 * DAY, 23 * 60);
+    state.token = live;
+    expect((await report()).status).toBe(204);
+    expect(Date.now() - (await activeAt(live)).getTime()).toBeLessThan(60_000);
+
+    for (const [age, idle] of [
+      [3 * DAY, 25 * 60],
+      [8 * DAY, 1],
+    ] as const) {
+      const dead = await sessionFor("admin", age, idle);
+      const previous = await activeAt(dead);
+      state.token = dead;
+      expect((await report()).status).toBe(401);
+      expect((await activeAt(dead)).getTime()).toBe(previous.getTime());
+    }
+
+    state.token = await sessionFor("user");
+    expect((await report()).status).toBe(404);
+    state.token = live;
+    expect((await report("https://evil.example")).status).toBe(404);
+  });
+
   it("normal kullanıcının eski oturumu yönetim kuralından etkilenmez", async () => {
-    const old = await sessionFor("user", 20 * 60, 120);
+    const old = await sessionFor("user", 30 * DAY, 30 * DAY);
     state.token = old;
     expect(await outcome(adminHome)).toBe("404");
     expect(await sessionExists(old)).toBe(true);

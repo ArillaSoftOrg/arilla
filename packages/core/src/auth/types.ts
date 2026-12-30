@@ -47,9 +47,10 @@ export interface SessionUser {
    * hassas işlemler taze oturum ister (docs/decisions/0041).
    */
   sessionCreatedAt?: Date;
+  sessionId?: string;
   /**
-   * Bu istekten ONCEKI son kullanım anı. Yalnızca `verifySessionToken`
-   * doldurur; yönetim alanı boşta kalma süresini bununla ölçer (P3).
+   * Yönetim konsolundaki son gerçek etkileşim (karar 0361); hiç yoksa `null`.
+   * Yönetim hareketsizliği bununla ölçülür, normal site istekleri yazmaz.
    */
-  sessionLastUsedAt?: Date;
+  sessionAdminActiveAt?: Date | null;
 }

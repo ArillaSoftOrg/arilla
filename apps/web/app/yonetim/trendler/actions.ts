@@ -21,20 +21,18 @@ import {
 } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
 import { revalidatePath } from "next/cache";
-import { requireCapability, requireFreshCapability } from "../../lib/dal.ts";
+import { requireCapability } from "../../lib/dal.ts";
 import { type TrendProductCardView, toCardView } from "./card-view.ts";
 import type { ClassificationValue } from "./classification-ui.ts";
 
 /**
  * `/yonetim/trendler` (karar 0086). İnce istemci: yetki (ikinci kez), doğrulama,
  * satır kilidi ve denetim kaydı core'da (`trends-admin.ts`). Her action
- * `trends.manage` + taze giriş ister: değişiklik kamuya açık `/trendler`'i etkiler.
+ * `trends.manage` ister. Rutin içerik/koleksiyon düzenlemesidir: taze giriş istenmez (karar 0361).
  */
 export type TrendActionResult =
   | { ok: true; changed: boolean }
   | { ok: false; message: string; reauthHref?: string };
-
-const STALE = "Güvenlik için bu işlemden önce yeniden giriş yap (son girişin 1 saatten eski).";
 
 function done(result: Awaited<ReturnType<typeof setTrendStatus>>): TrendActionResult {
   switch (result.status) {
@@ -67,8 +65,7 @@ export async function setTrendStatusAction(input: {
   expectedStatus: string;
   reason: string;
 }): Promise<TrendActionResult> {
-  const { actor, fresh, reauthHref } = await requireFreshCapability("trends.manage");
-  if (!fresh) return { ok: false, message: STALE, reauthHref };
+  const { actor } = await requireCapability("trends.manage");
   try {
     return done(
       await setTrendStatus(getDatabase(), actor, {
@@ -88,8 +85,7 @@ export async function setTrendFeaturedAction(input: {
   featured: boolean;
   reason: string;
 }): Promise<TrendActionResult> {
-  const { actor, fresh, reauthHref } = await requireFreshCapability("trends.manage");
-  if (!fresh) return { ok: false, message: STALE, reauthHref };
+  const { actor } = await requireCapability("trends.manage");
   try {
     return done(
       await setTrendFeatured(getDatabase(), actor, {
@@ -108,8 +104,7 @@ export async function moveTrendAction(input: {
   direction: "up" | "down";
   reason: string;
 }): Promise<TrendActionResult> {
-  const { actor, fresh, reauthHref } = await requireFreshCapability("trends.manage");
-  if (!fresh) return { ok: false, message: STALE, reauthHref };
+  const { actor } = await requireCapability("trends.manage");
   try {
     return done(
       await moveTrend(getDatabase(), actor, {
@@ -140,8 +135,7 @@ export async function createTrendAction(input: {
   featured: boolean;
   reason: string;
 }): Promise<TrendActionResult & { trendId?: number }> {
-  const { actor, fresh, reauthHref } = await requireFreshCapability("trends.manage");
-  if (!fresh) return { ok: false, message: STALE, reauthHref };
+  const { actor } = await requireCapability("trends.manage");
   try {
     const result = await createTrend(getDatabase(), actor, {
       slug: input?.slug,
@@ -177,8 +171,7 @@ export async function saveTrendEditorAction(input: {
   nextClassification: ClassificationValue;
   reason: string;
 }): Promise<TrendActionResult> {
-  const { actor, fresh, reauthHref } = await requireFreshCapability("trends.manage");
-  if (!fresh) return { ok: false, message: STALE, reauthHref };
+  const { actor } = await requireCapability("trends.manage");
   try {
     const result = await saveTrendEditor(getDatabase(), actor, {
       trendId: input?.trendId,
@@ -211,8 +204,7 @@ export async function setTrendCurationAction(input: {
   expected: string;
   reason: string;
 }): Promise<TrendActionResult> {
-  const { actor, fresh, reauthHref } = await requireFreshCapability("trends.manage");
-  if (!fresh) return { ok: false, message: STALE, reauthHref };
+  const { actor } = await requireCapability("trends.manage");
   try {
     const result = await setTrendCuration(getDatabase(), actor, {
       trendId: input?.trendId,
@@ -257,8 +249,7 @@ export async function setTrendProductsAction(input: {
   expectedProductIds: number[];
   reason: string;
 }): Promise<TrendActionResult> {
-  const { actor, fresh, reauthHref } = await requireFreshCapability("trends.manage");
-  if (!fresh) return { ok: false, message: STALE, reauthHref };
+  const { actor } = await requireCapability("trends.manage");
   try {
     const result = await setTrendProducts(getDatabase(), actor, {
       trendId: input?.trendId,
@@ -273,7 +264,7 @@ export async function setTrendProductsAction(input: {
   }
 }
 
-/** Salt okunur ürün araması (taze giriş gerekmez; yine `trends.manage` + `catalog.read`). */
+/** Salt okunur ürün araması (`trends.manage` + `catalog.read`). */
 export async function searchTrendProductsAction(input: {
   query: string;
   before?: number;
@@ -327,8 +318,7 @@ export async function createTrendTermAction(input: {
   description?: string;
   reason: string;
 }): Promise<TrendActionResult> {
-  const { actor, fresh, reauthHref } = await requireFreshCapability("trends.manage");
-  if (!fresh) return { ok: false, message: STALE, reauthHref };
+  const { actor } = await requireCapability("trends.manage");
   try {
     return termDone(
       await createTrendTerm(getDatabase(), actor, {
@@ -350,8 +340,7 @@ export async function renameTrendTermAction(input: {
   label: string;
   reason: string;
 }): Promise<TrendActionResult> {
-  const { actor, fresh, reauthHref } = await requireFreshCapability("trends.manage");
-  if (!fresh) return { ok: false, message: STALE, reauthHref };
+  const { actor } = await requireCapability("trends.manage");
   try {
     return termDone(
       await renameTrendTerm(getDatabase(), actor, {
@@ -372,8 +361,7 @@ export async function setTrendTermVisibilityAction(input: {
   visible: boolean;
   reason: string;
 }): Promise<TrendActionResult> {
-  const { actor, fresh, reauthHref } = await requireFreshCapability("trends.manage");
-  if (!fresh) return { ok: false, message: STALE, reauthHref };
+  const { actor } = await requireCapability("trends.manage");
   try {
     return termDone(
       await setTrendTermVisibility(getDatabase(), actor, {
@@ -394,8 +382,7 @@ export async function setTrendTermDescriptionAction(input: {
   description: string;
   reason: string;
 }): Promise<TrendActionResult> {
-  const { actor, fresh, reauthHref } = await requireFreshCapability("trends.manage");
-  if (!fresh) return { ok: false, message: STALE, reauthHref };
+  const { actor } = await requireCapability("trends.manage");
   try {
     return termDone(
       await setTrendTermDescription(getDatabase(), actor, {
@@ -416,8 +403,7 @@ export async function reorderTrendTermsAction(input: {
   expectedIds: number[];
   reason: string;
 }): Promise<TrendActionResult> {
-  const { actor, fresh, reauthHref } = await requireFreshCapability("trends.manage");
-  if (!fresh) return { ok: false, message: STALE, reauthHref };
+  const { actor } = await requireCapability("trends.manage");
   try {
     return termDone(
       await reorderTrendTerms(getDatabase(), actor, {
@@ -464,8 +450,7 @@ export async function setTrendCoverSettingsAction(input: {
   provenance?: CoverProvenanceInput;
   reason: string;
 }): Promise<TrendActionResult> {
-  const { actor, fresh, reauthHref } = await requireFreshCapability("trends.manage");
-  if (!fresh) return { ok: false, message: STALE, reauthHref };
+  const { actor } = await requireCapability("trends.manage");
   try {
     const result = await setTrendCoverSettings(getDatabase(), actor, {
       trendId: input?.trendId,
@@ -499,8 +484,7 @@ export async function clearTrendCoverAction(input: {
   expected: CoverExpected;
   reason: string;
 }): Promise<TrendActionResult> {
-  const { actor, fresh, reauthHref } = await requireFreshCapability("trends.manage");
-  if (!fresh) return { ok: false, message: STALE, reauthHref };
+  const { actor } = await requireCapability("trends.manage");
   try {
     const result = await clearTrendCover(getDatabase(), actor, {
       trendId: input?.trendId,

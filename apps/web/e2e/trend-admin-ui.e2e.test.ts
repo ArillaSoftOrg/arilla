@@ -58,6 +58,15 @@ async function shot(p: CdpPage, name: string) {
   mkdirSync(SHOTS, { recursive: true });
   writeFileSync(join(SHOTS, `${name}.png`), Buffer.from(await p.screenshot(true), "base64"));
 }
+/** Veritabanı durumu beklenen değere gelene kadar yoklar. */
+async function untilAsync(check: () => Promise<boolean>, ms = 15_000) {
+  const end = Date.now() + ms;
+  while (!(await check())) {
+    if (Date.now() > end) throw new Error("beklenen kayıt oluşmadı");
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+}
+
 async function until(p: CdpPage, expression: string, ms = 15_000) {
   const end = Date.now() + ms;
   while (Date.now() < end) {
@@ -652,7 +661,7 @@ describe.skipIf(skip)("yönetim: kategori ve tema ekranları (gerçek tarayıcı
     }
   });
 
-  it("taze olmayan yönetici oturumu: yazma reddedilir (yeniden giriş istenir), veri değişmez", async () => {
+  it("1 saatten eski girişle rutin koleksiyon düzenlemesi yeniden giriş istemeden kaydedilir", async () => {
     const p = await openAs(tokens.stale);
     const id = trendIds.moda as number;
     await p.goto(`${BASE}/yonetim/trendler/${id}`);
@@ -662,11 +671,13 @@ describe.skipIf(skip)("yönetim: kategori ve tema ekranları (gerçek tarayıcı
     await setLabeled(p, "Başlık", `${TAG} Bayat oturum`);
     await setLabeled(p, "Gerekçe", REASON);
     await clickButton(p, "Kaydet", FORM);
-    await until(p, "document.querySelector('[role=alert]')");
-    expect(await text(p)).toContain("yeniden giriş yap");
-    expect((await trendRow(id))?.title).toBe(title);
-    expect(await isOwned(id)).toBe(false);
-    await shot(p, "14-taze-degil");
+    await untilAsync(async () => (await trendRow(id))?.title === `${TAG} Bayat oturum`);
+    expect(await text(p)).not.toContain("yeniden giriş yap");
+    await setLabeled(p, "Başlık", title as string);
+    await setLabeled(p, "Gerekçe", REASON);
+    await clickButton(p, "Kaydet", FORM);
+    await untilAsync(async () => (await trendRow(id))?.title === title);
+    await shot(p, "14-rutin-duzenleme");
   });
 
   it("kamuya açık /trendler okuma yolu değişmedi: eski kategori alanı hâlâ kaynak", async () => {

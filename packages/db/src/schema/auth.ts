@@ -51,6 +51,8 @@ export const session = pgTable("session", {
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   lastUsedAt: timestamp("last_used_at", { withTimezone: true }).notNull().defaultNow(),
+  /** 0162: yönetim konsolundaki son gerçek etkileşim; normal site istekleri yazmaz. */
+  adminLastActiveAt: timestamp("admin_last_active_at", { withTimezone: true }),
   /** 0036: kaba istek bağlamı; yalnızca yeni oturumlarda dolar. */
   deviceClass: text("device_class").$type<DeviceClass>(),
   browserFamily: text("browser_family").$type<BrowserFamily>(),

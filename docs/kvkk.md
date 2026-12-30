@@ -16,7 +16,7 @@ edilmeli.
 | --- | --- | --- | --- |
 | E-posta adresi | `app_user` | Sözleşmenin ifası | Hesap silinene kadar |
 | Şifre özeti ve doğrulama/sıfırlama token'ları | `password_credential` (Argon2id özeti; düz metin şifre tutulmaz), `email_credential_token` (token HMAC özeti; kayıt doğrulamasında bekleyen şifre özeti) | Sözleşmenin ifası (hesap) ve meşru menfaat (güvenlik) | Token 60/30 dk, süresi dolan satır en geç 1 gün sonra silinir; şifre özeti hesap silinene kadar (0150) |
-| Oturum ve giriş kayıtları | `session`, `auth_token` | Meşru menfaat (güvenlik) | Token 15 dk, oturum 90 gün |
+| Oturum ve giriş kayıtları | `session`, `auth_token` | Meşru menfaat (güvenlik) | Token 15 dk; oturum son kullanımdan itibaren 90 gün, girişten itibaren en fazla 180 gün (karar 0361) |
 | Erken erişim kaydı | `early_access` | Sözleşmenin ifası (listeye katılma) | Hesap silinene kadar |
 | Arama hakları ve bonus defteri | `ai_quota_day`, `bonus_account`, `bonus_ledger`, `ai_search_charge` | Sözleşmenin ifası (hak hesabı) | Hesap silinene kadar (0047) |
 | Davet kaydı | `referral` | Sözleşmenin ifası (davet ödülü) | Hesap silinene kadar; silme sonrası kimlik özeti tutulmaz (0047) |

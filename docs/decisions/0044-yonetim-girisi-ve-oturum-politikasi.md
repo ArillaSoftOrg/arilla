@@ -1,7 +1,7 @@
 # 0044 — Yönetim girişi ve yönetim oturumu politikası
 
 **Tarih:** 28 Eylül 2026
-**Durum:** Kabul edildi
+**Durum:** Kabul edildi. Süreler, oturum silme ve taze giriş listesi **0361** ile değişti.
 
 0039'un yetki haritası (rol → yetenek, her sayfa ve action'da
 `requireCapability`) değişmez. Bu karar yönetim alanına ayrı giriş ekranı ve

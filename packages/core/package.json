@@ -10,6 +10,8 @@
     ".": "./src/index.ts",
     "./admin-host": "./src/admin/admin-host.ts",
     "./admin-session": "./src/admin/session-policy.ts",
+    "./session-lifetime": "./src/auth/session-lifetime.ts",
+    "./session": "./src/auth/session.ts",
     "./cost-truth": "./src/admin/cost-truth.ts",
     "./auth-redirect": "./src/auth/safe-redirect.ts",
     "./anonymous-session": "./src/auth/anonymous-session.ts",

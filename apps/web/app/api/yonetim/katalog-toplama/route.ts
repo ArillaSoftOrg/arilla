@@ -68,7 +68,7 @@ async function authenticate(
     return json({ error: "not_found" }, 404);
   const state = evaluateAdminSession({
     createdAt: user.sessionCreatedAt,
-    lastUsedAt: user.sessionLastUsedAt,
+    adminActiveAt: user.sessionAdminActiveAt,
   });
   if (state !== "ok") return json({ error: "session_expired" }, 401);
   return {

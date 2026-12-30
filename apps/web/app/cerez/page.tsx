@@ -37,7 +37,7 @@ const NECESSARY_COOKIES: readonly CookieRow[] = [
     name: "session",
     purpose:
       "Giriş yaptığınızda oturumunuzu tutar. Tarayıcıdaki betikler tarafından okunamaz (httpOnly).",
-    duration: "En fazla 90 gün",
+    duration: "Son kullanımdan itibaren 90 gün, girişten itibaren en fazla 180 gün",
   },
   {
     name: "session_id",
