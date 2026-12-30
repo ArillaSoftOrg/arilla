@@ -104,7 +104,7 @@ async function openAs(token: string): Promise<void> {
 
 const names = () =>
   page.evaluate<string[]>(
-    "[...document.querySelectorAll('main li h2')].map((h) => h.textContent.trim())",
+    "[...document.querySelectorAll('main li h3')].map((h) => h.textContent.trim())",
   );
 
 const click = (text: string, scope = "document") =>
@@ -160,7 +160,11 @@ describe.skipIf(!CHROME)("/hesap/oturumlar (gerçek Chrome)", () => {
     await openAs(current);
     const list = await names();
     expect(list).toHaveLength(3);
-    expect(list[0]).toContain("Bu cihaz");
+    // Karar 0378: mevcut oturum kendi başlıklı bölümünde ve ilk sırada.
+    const sections = await page.evaluate<string[]>(
+      "[...document.querySelectorAll('main li')].map((li) => li.closest('section')?.querySelector('h2')?.textContent.trim() ?? '')",
+    );
+    expect(sections).toEqual(["Mevcut oturum", "Diğer oturumlar (2)", "Diğer oturumlar (2)"]);
     expect(list).toContain("Safari · Telefon");
     expect(list.some((name) => name.startsWith("ManiCepte uygulaması"))).toBe(true);
     expect(list.join()).not.toContain("Firefox");
