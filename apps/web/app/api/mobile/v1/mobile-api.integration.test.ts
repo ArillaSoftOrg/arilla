@@ -183,6 +183,23 @@ describe("mobile API", () => {
     expect((await read()).interests).toEqual([]);
   });
 
+  it("opens a product whose slug carries an upper-case source id", async () => {
+    const slug = `mobile-slug-HBC${randomBytes(6).toString("hex").toUpperCase()}`;
+    await owner.query(
+      `INSERT INTO product (slug, title, publication_state)
+       VALUES ($1, 'Büyük harfli adres', 'published')`,
+      [slug],
+    );
+    try {
+      const { status, data } = await call("GET", `products/${slug}`);
+      expect(status).toBe(200);
+      expect(data).toMatchObject({ product: { slug }, webPath: `/urun/${slug}` });
+      expect((await call("GET", `products/${slug.toLowerCase()}`)).status).toBe(404);
+    } finally {
+      await owner.query("DELETE FROM product WHERE slug = $1", [slug]);
+    }
+  });
+
   it("counts chat messages and deletes only the caller's chats", async () => {
     const [user, other] = [await newUser(), await newUser()];
     for (const { token } of [user, other]) {

@@ -14,3 +14,4 @@ Sunucu tarafı ayarları: `MOBILE_API_ENABLED=true`, `APPLE_NATIVE_CLIENT_ID=com
 isteğe bağlı `MOBILE_MIN_VERSION`. Uygulamada sunucu anahtarı yoktur.
 
 Yayın: `store/CHECKLIST.md`. iOS doğrulaması: `IOS-TEST.md`.
+Ertelenen Trendler bulguları: `../../docs/mobile-trendler-backlog.md`.

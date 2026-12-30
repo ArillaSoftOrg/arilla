@@ -34,7 +34,8 @@ const PUBLIC: [string, RegExp, PublicHandler][] = [
   ["GET", /^trends\/([a-z0-9-]{1,120})$/, (_r, _u, [slug = ""]) => catalog.trendDetail(slug)],
   [
     "GET",
-    /^products\/([a-z0-9-]{1,200})$/,
+    // Ürün adresi kaynak kimliğiyle bitebilir ve büyük harf taşır (`…-HBC000011L65U`).
+    /^products\/([A-Za-z0-9-]{1,200})$/,
     (_r, user, [slug = ""]) => catalog.productDetail(slug, user),
   ],
   ["POST", /^exits$/, (request, user) => catalog.exit(request, user)],
