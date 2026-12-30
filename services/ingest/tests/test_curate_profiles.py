@@ -61,21 +61,22 @@ def test_every_seed_trend_has_exactly_one_profile():
 
 def test_profiles_without_core_explain_themselves():
     for profile in PROFILES:
-        if not profile.core:
+        if not profile.core and not profile.slots:
             assert profile.note, f"{profile.slug}: bos profilin gerekcesi yok"
 
 
 def test_terms_are_folded_ascii_lowercase():
     for profile in PROFILES:
-        for term in (*profile.core, *profile.boost, *profile.exclude):
-            plain = term.rstrip("$")
+        types = [t for slot in profile.slots for t in (*slot.types, *slot.not_types)]
+        for term in (*profile.core, *profile.boost, *profile.exclude, *types):
+            plain = term.rstrip("$*")
             assert plain == fold(plain), f"{profile.slug}: {term!r} katlanmamis"
             assert plain.isascii(), f"{profile.slug}: {term!r} ASCII degil"
 
 
 def test_every_profile_excludes_preorders():
     for profile in PROFILES:
-        if profile.core:
+        if profile.slots:
             assert "on siparis" in profile.exclude
 
 
@@ -133,7 +134,7 @@ def test_launch_drafts_are_unpublished_but_keep_title_and_profile():
     assert len(rows) == 50
     assert {slug for slug, (_f, status) in rows.items() if status == "draft"} == LAUNCH_DRAFTS
     for slug in LAUNCH_DRAFTS:
-        assert slug in BY_SLUG and BY_SLUG[slug].core  # profil silinmedi, yeniden yayinlanabilir
+        assert slug in BY_SLUG and BY_SLUG[slug].slots  # profil silinmedi, yeniden yayinlanabilir
         assert slug in {row[0] for row in seed()}  # baslik/satir silinmedi
 
 
@@ -147,3 +148,13 @@ def test_featured_is_exactly_the_launch_trio_and_never_a_draft():
 def test_featured_does_not_change_matching_profiles():
     # `featured` yalniz sunum karari: profil alanlarinda featured diye bir sey yok.
     assert not any(hasattr(profile, "featured") for profile in PROFILES)
+
+
+def test_every_active_profile_requires_a_product_type_and_subcategory():
+    """Baslikta kelime gecmesi tek basina yetmez: her profil tur + alt kategori ister."""
+    for profile in PROFILES:
+        if profile.note and not profile.core and not profile.slots:
+            continue
+        assert profile.slots, profile.slug
+        for slot in profile.slots:
+            assert slot.types and slot.categories, profile.slug

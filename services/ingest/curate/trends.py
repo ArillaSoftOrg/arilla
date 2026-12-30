@@ -14,6 +14,8 @@ satirlarini okur.
 
 from __future__ import annotations
 
+from collections import Counter
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from urllib.parse import urlparse
 
@@ -54,6 +56,9 @@ SELECT p.id, p.title, b.name, c.path, m.slug, p.min_price, p.offer_count
   ) m ON TRUE
  WHERE p.primary_image_url IS NOT NULL AND p.min_price > 0 AND p.in_stock_count > 0
    AND ({_FOLDED_TITLE} LIKE ANY(%(patterns)s))
+   AND (%(any_category)s OR c.path LIKE ANY(%(categories)s::text[])
+        OR c.path = ANY(%(ancestors)s::text[])
+        OR (c.path IS NULL AND %(uncategorized)s))
  ORDER BY p.id
  LIMIT {PREFILTER_LIMIT}
 """
@@ -88,12 +93,27 @@ class TrendResult:
         return "tamam"
 
 
+def category_filter(profile: Profile) -> dict[str, object]:
+    """SQL kategori on suzgeci (`slot_allows_category` ust kumesi); LIMIT'ten ONCE uygulanir."""
+    paths = {c for slot in profile.slots for c in slot.categories}
+    parts = {
+        path.rsplit("/", depth)[0] for path in paths for depth in range(1, path.count("/") + 1)
+    }
+    return {
+        "any_category": not profile.slots,
+        "categories": sorted(paths | {f"{path}/%" for path in paths}),
+        "ancestors": sorted(parts),
+        "uncategorized": any(slot.uncategorized or slot.strong for slot in profile.slots),
+    }
+
+
 def fetch_candidates(conn: psycopg.Connection, profile: Profile) -> list[Candidate]:
-    patterns = sorted({sql_pattern(term) for term in profile.core})
+    terms = [t for slot in profile.slots for t in slot.types] or list(profile.core)
+    patterns = sorted({sql_pattern(term) for term in terms})
     if not patterns:
         return []
     with conn.cursor() as cur:
-        cur.execute(CANDIDATES_SQL, {"patterns": patterns})
+        cur.execute(CANDIDATES_SQL, {"patterns": patterns, **category_filter(profile)})
         return [
             Candidate(
                 product_id=row[0],
@@ -108,15 +128,17 @@ def fetch_candidates(conn: psycopg.Connection, profile: Profile) -> list[Candida
         ]
 
 
-def curate_trend(conn: psycopg.Connection, slug: str, title: str) -> TrendResult:
+def curate_trend(
+    conn: psycopg.Connection, slug: str, title: str, used: Mapping[int, int] | None = None
+) -> TrendResult:
     profile = BY_SLUG.get(slug)
     if profile is None:
         return TrendResult(slug, title, 0, note="profil tanimli degil")
-    if not profile.core:
+    if not profile.core and not profile.slots:
         return TrendResult(slug, title, 0, note=profile.note)
     candidates = fetch_candidates(conn, profile)
     scored = [s for c in candidates if (s := score_candidate(profile, c)) is not None]
-    return TrendResult(slug, title, len(scored), select_diverse(profile, scored))
+    return TrendResult(slug, title, len(scored), select_diverse(profile, scored, used))
 
 
 def load_trends(conn: psycopg.Connection, slugs: list[str] | None) -> list[tuple[int, str, str]]:
@@ -133,7 +155,9 @@ def load_trends(conn: psycopg.Connection, slugs: list[str] | None) -> list[tuple
         cur.execute(
             "SELECT id, slug, title FROM trend WHERE status IN ('published', 'draft') "
             "AND curation = 'auto' "
-            "AND (%(all)s OR slug = ANY(%(slugs)s)) ORDER BY sort_order, id",
+            "AND (%(all)s OR slug = ANY(%(slugs)s)) "
+            #: Kalici koleksiyonlar once secer: tekrar cezasi mevsimlik olanlara duser.
+            "ORDER BY (trend_type <> 'evergreen'), sort_order, id",
             {"all": not slugs, "slugs": slugs or []},
         )
         return list(cur.fetchall())
@@ -177,9 +201,13 @@ def run(
         conn.rollback()
         conn.read_only = True
     results: list[TrendResult] = []
+    #: Urun -> bu kosuda kac koleksiyonda gorunecek (tekrar yalniz siralamada azaltilir).
+    used: Counter[int] = Counter()
     for trend_id, slug, title in load_trends(conn, slugs):
-        result = curate_trend(conn, slug, title)
+        result = curate_trend(conn, slug, title, used)
         results.append(result)
+        if result.count >= MIN_PUBLIC_PRODUCTS:
+            used.update(s.candidate.product_id for s in result.selected)
         if apply:
             if trend_id == 0:
                 raise RuntimeError("trend tablosu yok: --apply calistirilamaz (0056 uygulanmali)")
