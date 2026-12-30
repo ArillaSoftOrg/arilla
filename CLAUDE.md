@@ -113,7 +113,7 @@ tamamı anlamını yitirir.
      başına yetmez); yalnız doğrulanan parça kaydedilir ve gösterilir, SSE önizlemesi rehber taşımaz.
      Güncel/değişken ya da yüksek riskli işaretli parça doğrulayıcı olmadığından gösterilmez.
    - Harici (canlı internet) ürün değerlendirmesi (karar 0324): `CHAT_LIVE_ADVISOR=on` + mevcut `CHAT_ADVISOR`
-     kapısı (`CHAT_ADVISOR_USERS`; varsayılan kapalı; `*` yalnız pilot sonrası onayla). YALNIZ kullanıcı açıkça değerlendirme ya da tavsiye
+     kapısı (`CHAT_ADVISOR_USERS`; varsayılan kapalı; 30 Aralık 2026 kullanıcı hukuki onayıyla üretimde herkese açık). YALNIZ kullanıcı açıkça değerlendirme ya da tavsiye
      istediğinde ("hangisini almalıyım", "en mantıklı seçenek", "karşılaştır ve öner"); fiyat/bütçe/renk/olgusal karşılaştırma ve
      süzgeç modelsizdir. Sohbet turu başına EN FAZLA bir çağrı (mevcut danışman altyapısı: strateji, katı şema, kanıt-iddia
      doğrulayıcı, günlük + kullanıcı başına saatlik tavan, her deneme `api_usage`, 20 sn sınırı); danışmanlıkta SerpApi çağrısı yapılmaz.

@@ -41,3 +41,11 @@ Ayrı bir yapay zekâ sistemi kurulmadı; mevcut altyapı genişletildi.
 
 ## Reddedilen
 Harici ürüne sayısal/sahte kimlik vermek; takip için yeniden arama yapmak; süresi dolan sonucu önbellekten sürmek.
+
+## Ek: üretimde açılış (30 Aralık 2026)
+
+Kullanıcı hukuki onay verdi; `CHAT_LIVE_ADVISOR=on` üretim `web.env` dosyasına eklendi. `CHAT_ADVISOR_USERS=*`
+olduğu için ayrı pilot olmadan tüm hesaplara açıktır. 0324'ün diğer sınırları (yalnız açık tavsiye isteği,
+≤30 dk oturum kaydı, veritabanına yazım yok, tavanlar) değişmedi. Geri alma: satır silinir (yedek
+`web.env.bak-live-advisor`) ve `web` yeniden oluşturulur. Açılış sırasında canlı sonuçla gerçek sohbet testi
+yapılamadı (hesabın günlük canlı arama hakkı doluydu).
