@@ -26,6 +26,23 @@ export function shouldAutoScroll(input: { userJustSent: boolean; initial: boolea
   return input.userJustSent || input.initial;
 }
 
+/** İlk açılışta düzen bu kadar süre büyümediyse (ms) oturmuş sayılır; alta tutma biter. */
+export const INITIAL_SETTLE_QUIET_MS = 600;
+/** İlk açılışta alta tutmanın üst sınırı (ms): yavaş ağda bile sonsuza kadar sürmez. */
+export const INITIAL_SETTLE_MAX_MS = 4000;
+
+/**
+ * İlk açılışta düzen büyürken alta tutulsun mu? Tarayıcı geri/ileri ile sayfayı yeniden açtıysa ve
+ * kaydırma konumu geri yüklendiyse (`scrollY` > 0) o konum kullanıcınındır: zorla alta alınmaz.
+ */
+export function shouldFollowInitialLayout(input: {
+  navigationType: string | undefined;
+  scrollY: number;
+}): boolean {
+  if (input.navigationType === "back_forward") return false;
+  return input.scrollY < 4;
+}
+
 /**
  * Ekran klavyesinin kapladığı alt boşluk (px): klavye görsel görünümü küçültür ama düzen
  * görünümünü değil; yapışkan mesaj kutusu bu kadar yukarı alınır. Yakınlaştırma (`scale` > 1)
