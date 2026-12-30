@@ -1,5 +1,5 @@
 /**
- * Tematik vitrin yönetimi (karar 0358). Vitrin bir temadır: oluşturma, başlık, açıklama ve vitrinler
+ * Tematik vitrin yönetimi (karar 0359). Vitrin bir temadır: oluşturma, başlık, açıklama ve vitrinler
  * arası sıra mevcut terim servisindedir (`trend-terms.ts`). Burada yalnız yayın, takvim, arşiv,
  * koleksiyon üyeliği/sırası ve görünen vitrin sınırı vardır.
  *

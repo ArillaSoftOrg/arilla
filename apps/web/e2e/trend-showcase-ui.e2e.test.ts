@@ -1,5 +1,5 @@
 /**
- * Tematik vitrinler (karar 0358) — gerçek başsız Chrome (CDP), çalışan bir `next dev/start`'a.
+ * Tematik vitrinler (karar 0359) — gerçek başsız Chrome (CDP), çalışan bir `next dev/start`'a.
  * Sunucu ve test AYNI izole yerel veritabanını ve SESSION_SECRET'i kullanır; sunucuda
  * `TRENDS_TERM_READ=on`.
  *

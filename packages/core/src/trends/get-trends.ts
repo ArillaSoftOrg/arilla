@@ -312,7 +312,7 @@ export interface PublicTrendsPage {
   trends: TrendSummary[];
   taxonomy: PublicTrendTaxonomy;
   source: PublicTrendsSource;
-  /** Gösterilecek tematik vitrinler, sırasıyla (karar 0358). */
+  /** Gösterilecek tematik vitrinler, sırasıyla (karar 0359). */
   showcases: PublicShowcase[];
 }
 

@@ -11,7 +11,7 @@ import { LimitDialog, MoveShowcaseDialog } from "./showcase-client.tsx";
 
 const PATH = "/yonetim/trendler";
 
-/** Tematik vitrinler (karar 0358, `trends.manage`): sıra, durum, görünürlük ve sınır. */
+/** Tematik vitrinler (karar 0359, `trends.manage`): sıra, durum, görünürlük ve sınır. */
 export default async function TrendShowcasesPage() {
   const { actor } = await requireCapability("trends.manage");
   const { rows, limit } = await listTrendShowcases(getDatabase(), actor);

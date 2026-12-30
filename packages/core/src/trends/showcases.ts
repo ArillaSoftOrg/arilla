@@ -1,5 +1,5 @@
 /**
- * Tematik vitrinler (karar 0358). Vitrin yeni bir varlık değil, yayınlanmış bir temadır
+ * Tematik vitrinler (karar 0359). Vitrin yeni bir varlık değil, yayınlanmış bir temadır
  * (`trend_term(kind='theme')`); üyelik `trend_term_link`tedir. Koleksiyon kopyalanmaz: ana
  * kategorisinde, "Tüm koleksiyonlar"da ve birden çok vitrinde aynı anda görünebilir.
  */

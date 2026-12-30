@@ -40,7 +40,7 @@ export const trendTerm = pgTable(
     dedupeRank: integer("dedupe_rank").notNull().default(100),
     /** Tema açıklaması (0154): NULL = yok; 1–200 karakter, kırpılmış. Yalnız temalarda kullanılır. */
     description: text("description"),
-    /** Tematik vitrin (0160, karar 0358): yalnız temalarda; varsayılan taslak. */
+    /** Tematik vitrin (0160, karar 0359): yalnız temalarda; varsayılan taslak. */
     showcasePublished: boolean("showcase_published").notNull().default(false),
     showcaseFrom: timestamp("showcase_from", { withTimezone: true }),
     showcaseUntil: timestamp("showcase_until", { withTimezone: true }),

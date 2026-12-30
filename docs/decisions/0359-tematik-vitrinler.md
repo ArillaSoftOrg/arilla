@@ -1,6 +1,7 @@
-# 0358 — Trendler'de tematik vitrinler
+# 0359 — Trendler'de tematik vitrinler
 
 Durum: kabul (2026-12-30). 0316/0317'nin tema bölümü ve tekilleştirme kurallarının yerine geçer.
+Kart tipografisi 0358'dedir; vitrin ortak kartları kullanır, `ThemeSection` yerini `ShowcaseSection`a bırakır.
 
 ## Karar
 

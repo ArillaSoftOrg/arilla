@@ -1,5 +1,5 @@
 -- kind: data
--- 0161 — Mevcut "Sezonluk" ve "Öğrencilere Özel" bölümlerinin vitrine taşınması (karar 0358).
+-- 0161 — Mevcut "Sezonluk" ve "Öğrencilere Özel" bölümlerinin vitrine taşınması (karar 0359).
 --
 -- Yalnız bugün sayfada bölüm olarak görünen iki tema yayınlanır (sıra: sort_order 10, 20). Koleksiyon, ürün, ilişki, slug,
 -- kapak ve yayın durumu DEĞİŞMEZ. Yeniden çalıştırma editörü ezmez: temada herhangi bir vitrin denetim

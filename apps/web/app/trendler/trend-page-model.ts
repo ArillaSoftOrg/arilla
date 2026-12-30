@@ -26,7 +26,7 @@ export interface TrendThemeView {
 export interface TrendsPageModel {
   /** Sira: Öne Çıkanlar, sonra gorunur kategoriler `sort_order` sirasinda. Bos sekme yok. */
   tabs: TrendTabView[];
-  /** Tematik vitrinler (karar 0358): yayinda ve dolu olanlar, yonetimdeki sirayla. */
+  /** Tematik vitrinler (karar 0359): yayinda ve dolu olanlar, yonetimdeki sirayla. */
   themes: TrendThemeView[];
   /** Hepsi, `sort_order` sirasinda: kategorisiz/temasiz koleksiyonlar dahil hicbiri kaybolmaz. */
   all: TrendSummary[];
@@ -35,7 +35,7 @@ export interface TrendsPageModel {
 }
 
 /**
- * `/trendler` modeli (karar 0317, 0358; 0316 sunumu korunur). Girdi sirasi (`sort_order`) korunur;
+ * `/trendler` modeli (karar 0317, 0359; 0316 sunumu korunur). Girdi sirasi (`sort_order`) korunur;
  * model terim ADI bilmez: sekmeler taksonomiden, vitrinler yonetimden gelir. Bir koleksiyon hem
  * sekmelerde hem birden cok vitrinde gorunebilir. Kategori sekmesinde ana kategori uyeleri ONCE,
  * ikincil uyeler sonra. Yonetici sira vermemis vitrinde, ilk sekmede ya da onceki vitrinde zaten

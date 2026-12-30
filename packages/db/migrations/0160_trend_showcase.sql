@@ -1,5 +1,5 @@
 -- kind: schema
--- 0160 — Tematik vitrinler (karar 0358): vitrin = `trend_term(kind='theme')`, üyelik = `trend_term_link`.
+-- 0160 — Tematik vitrinler (karar 0359): vitrin = `trend_term(kind='theme')`, üyelik = `trend_term_link`.
 --
 -- YALNIZCA EKLEME. İkinci bir koleksiyon sistemi yoktur; koleksiyon ve ürün kopyalanmaz. Yeni kolonlar:
 -- yayın durumu, yayın penceresi, arşiv, vitrin içi sıra ve tek satırlık görünür-vitrin sınırı.
@@ -42,6 +42,6 @@ CREATE TABLE IF NOT EXISTS trend_showcase_setting (
     updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-COMMENT ON TABLE trend_showcase_setting IS 'Trendler sayfasında aynı anda gösterilen tematik vitrin sayısı. Karar 0358.';
+COMMENT ON TABLE trend_showcase_setting IS 'Trendler sayfasında aynı anda gösterilen tematik vitrin sayısı. Karar 0359.';
 
 REVOKE DELETE, TRUNCATE ON trend_showcase_setting FROM arilla_app;

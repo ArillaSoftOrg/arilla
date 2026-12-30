@@ -16,7 +16,7 @@ import { requireFreshCapability } from "../../../lib/dal.ts";
 import type { TrendActionResult } from "../actions.ts";
 
 /**
- * Tematik vitrin işlemleri (karar 0358). İnce istemci: yetki, doğrulama, kilit ve denetim core'da.
+ * Tematik vitrin işlemleri (karar 0359). İnce istemci: yetki, doğrulama, kilit ve denetim core'da.
  * Başlık, açıklama, oluşturma ve vitrin sırası terim action'larıyla (`../actions.ts`) yapılır.
  */
 type Actor = Awaited<ReturnType<typeof requireFreshCapability>>["actor"];

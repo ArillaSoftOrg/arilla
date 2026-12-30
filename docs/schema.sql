@@ -4378,8 +4378,8 @@ $$;
 REVOKE ALL ON FUNCTION purge_external_click(integer) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION purge_external_click(integer) TO arilla_app;
 
--- 0160 (karar 0358): tematik vitrinler. Tam metin: migrations/0160_trend_showcase.sql.
--- 0160 — Tematik vitrinler (karar 0358): vitrin = `trend_term(kind='theme')`, üyelik = `trend_term_link`.
+-- 0160 (karar 0359): tematik vitrinler. Tam metin: migrations/0160_trend_showcase.sql.
+-- 0160 — Tematik vitrinler (karar 0359): vitrin = `trend_term(kind='theme')`, üyelik = `trend_term_link`.
 --
 -- YALNIZCA EKLEME. İkinci bir koleksiyon sistemi yoktur; koleksiyon ve ürün kopyalanmaz. Yeni kolonlar:
 -- yayın durumu, yayın penceresi, arşiv, vitrin içi sıra ve tek satırlık görünür-vitrin sınırı.
@@ -4421,6 +4421,6 @@ CREATE TABLE IF NOT EXISTS trend_showcase_setting (
     updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-COMMENT ON TABLE trend_showcase_setting IS 'Trendler sayfasında aynı anda gösterilen tematik vitrin sayısı. Karar 0358.';
+COMMENT ON TABLE trend_showcase_setting IS 'Trendler sayfasında aynı anda gösterilen tematik vitrin sayısı. Karar 0359.';
 
 REVOKE DELETE, TRUNCATE ON trend_showcase_setting FROM arilla_app;

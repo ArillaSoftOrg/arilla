@@ -1,5 +1,5 @@
 /**
- * Tematik vitrin servisi ve kamuya açık okuma (karar 0358) — gerçek Postgres, kendi geçici veritabanı
+ * Tematik vitrin servisi ve kamuya açık okuma (karar 0359) — gerçek Postgres, kendi geçici veritabanı
  * (migration'lar + tohum 0151/0161).
  */
 import type { Database } from "@arilla/db";

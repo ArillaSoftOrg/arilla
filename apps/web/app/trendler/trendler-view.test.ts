@@ -138,8 +138,8 @@ describe("/trendler editoryal görünüm (karar 0316)", () => {
     const solo = section(html, "ogrenci");
     expect(html).toMatch(/id="trend-tema-ogrenci"[^>]*data-count="1"/);
     expect(solo).toContain('href="/trendler/koleksiyon-4"');
-    // Dar "solo" kart kullanılmaz; kart satırı doldurur.
-    expect(solo).not.toMatch(/featureSolo/);
+    // Tek kartlı vitrin bağlantı yazısını korur (karar 0358, tipografi).
+    expect(solo).toContain(TREND_COPY.exploreCollection);
     // Başlık hiyerarşisi bozulmaz: bölüm başlığı h2, kart başlığı h3.
     expect(solo).toMatch(/<h2[^>]*>Öğrencilere Özel/);
     expect(solo).toMatch(/<h3[^>]*><a href="\/trendler\/koleksiyon-4"/);

@@ -5,7 +5,7 @@ import { type TrendThemeView, trendEyebrow } from "./trend-page-model.ts";
 import styles from "./trendler-editorial.module.css";
 
 /**
- * Tematik vitrin (karar 0358). Yerleşim yalnız kart sayısına göre değişir: 1 = başlık solda, geniş
+ * Tematik vitrin (karar 0359). Yerleşim yalnız kart sayısına göre değişir: 1 = başlık solda, geniş
  * editoryal kart sağda (satır dolar); 2 = geniş/dar asimetrik ikili; 3 = bir büyük, iki küçük;
  * 4 = dörtlü ızgara. Başlık ve kart tipografisi sayfanın ortak stillerinden gelir.
  */
@@ -43,7 +43,11 @@ export function ShowcaseSection({
         {showcase.trends.map((trend) => (
           <li key={trend.id} className={layout.item}>
             {count === 1 ? (
-              <TrendFeatureCard trend={trend} eyebrow={trendEyebrow(trend, showcase.key, labels)} />
+              <TrendFeatureCard
+                cta
+                trend={trend}
+                eyebrow={trendEyebrow(trend, showcase.key, labels)}
+              />
             ) : (
               <TrendPlainCard trend={trend} eyebrow={trendEyebrow(trend, showcase.key, labels)} />
             )}

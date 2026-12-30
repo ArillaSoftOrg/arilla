@@ -29,7 +29,7 @@ import {
 
 const PATH = "/yonetim/trendler";
 
-/** Vitrin ayrıntısı (karar 0358): metin, yayın, tarih, koleksiyonlar ve yayın öncesi önizleme. */
+/** Vitrin ayrıntısı (karar 0359): metin, yayın, tarih, koleksiyonlar ve yayın öncesi önizleme. */
 export default async function TrendShowcasePage({ params }: { params: Promise<{ id: string }> }) {
   const { actor } = await requireCapability("trends.manage");
   const id = positiveInt((await params).id);

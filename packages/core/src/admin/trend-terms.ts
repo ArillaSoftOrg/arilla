@@ -608,7 +608,7 @@ export async function applyClassificationInTx(
     sql`UPDATE trend_term_link SET source = 'editor' WHERE trend_id = ${trendId} AND source <> 'editor'`,
   );
   if (!sameShape(now, next)) {
-    // Vitrin içi sıra (karar 0358) silip yeniden yazmada korunur.
+    // Vitrin içi sıra (karar 0359) silip yeniden yazmada korunur.
     const positions = await tx.execute<{ term_id: Num; showcase_position: number }>(sql`
       SELECT term_id, showcase_position FROM trend_term_link
        WHERE trend_id = ${trendId} AND showcase_position IS NOT NULL`);

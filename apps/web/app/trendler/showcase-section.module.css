@@ -1,4 +1,4 @@
-/* Tematik vitrin yerleşimi (karar 0358). Yalnız ızgara; renk ve tipografi burada tanımlanmaz. */
+/* Tematik vitrin yerleşimi (karar 0359). Yalnız ızgara; renk ve tipografi burada tanımlanmaz. */
 .grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
