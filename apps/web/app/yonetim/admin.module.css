@@ -1289,6 +1289,14 @@ form.filters,
   font-variant-numeric: tabular-nums;
 }
 
+/* Rozet `nowrap`tır; dar bir değer sütununda uzun metin hücreyi aşıp sayfayı yatay taşırırdı (issue #738).
+   Yalnız bu hücrede, rozet sütuna sığmayacaksa satır kırar; sığan rozetler aynen kalır. */
+.keyValues dd .status {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .twoColumns {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
