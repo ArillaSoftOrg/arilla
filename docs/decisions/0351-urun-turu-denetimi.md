@@ -58,3 +58,14 @@ gevşetme adımlarından önce uygulanır.
 
 **Reddedilen:** Renk kolunu tek koşulda birleştirmek (belirgin kazanç yok); rengi indekssiz süzmek
 ("mor perde" 14-17 sn).
+
+## Ek (30 Aralık 2026): özellik olarak sayılan tür ve "with ... for" kumaş başlıkları
+
+**Karar:** Türkçe "X ile" ve "X özellikli / özellikleriyle" de İngilizce "with X" gibi ürünün özelliği sayılır ("ile
+uyumlu" hariç). "for" öncesi okunurken "with" başlığı kesmez.
+
+**Ölçüm:** Üretimden salt okunur alınan 638 başlıkta 8 karar değişti, sekizi de doğru yönde (6 süpürge, 1 kumaş,
+1 hoparlör). Aynı katalog üzerinde `bench:search` isabet ölçümü yapılmadı.
+
+**Kalan:** Özellik listesinde yalın "Hepa Filtre" yazan süpürgeler, "for" içermeyen ölçüyle satılan kumaşlar.
+
