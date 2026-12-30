@@ -432,6 +432,26 @@ export const IDENTITY_SCENARIOS: readonly IdentityScenario[] = [
     catalog: [c("Xiaomi Redmi Note 13 128 GB Mavi", "Xiaomi")],
     expect: "exact",
   },
+  // Fotoğrafta birden çok ürün ayrı adlara bölünür (karar 0357); her ad kendi başına eşleşir.
+  {
+    id: "photo-multi-first-product-exact",
+    family: "klavye",
+    source: "photo",
+    request: "Logitech MX Keys Mini",
+    catalog: [c("Logitech MX Keys Mini Kablosuz Aydınlatmalı Klavye", "Logitech")],
+    expect: "exact",
+  },
+  {
+    id: "photo-multi-second-product-similar-only",
+    family: "mouse",
+    source: "photo",
+    request: "Logitech MX Anywhere 3",
+    catalog: [
+      c("Logitech MX Master 3S Kablosuz Mouse", "Logitech"),
+      c("Logitech MX Keys Mini Klavye", "Logitech"),
+    ],
+    expect: "similar_only",
+  },
   {
     id: "text-letter-digit-model-with-turkish-title",
     family: "ev aleti",

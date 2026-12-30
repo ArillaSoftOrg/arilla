@@ -423,7 +423,7 @@ function briefView(view: AdvisorView): AdvisorView {
 }
 
 const MODEL_MISSING_TEXT =
-  "İlan başlıklarında aradığın model adını birebir göremedim; aşağıdakiler aramana yakın sonuçlar.";
+  "Aradığın modeli bu listedeki başlıklarda birebir göremedim; aşağıdakiler aramana yakın sonuçlar.";
 
 export interface AdvisorCallInput {
   userId: number;

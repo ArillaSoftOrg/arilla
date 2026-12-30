@@ -18,7 +18,10 @@ export const RESEARCH_COPY = {
   sources: "Kaynaklar",
   purchase: "Satın alma seçenekleri",
   /** Karar 0348: araştırma tamamlanamadı; araştırma yapılmış gibi davranılmaz. */
-  catalogInstead: "İnternet araştırmasını tamamlayamadım; katalogdaki seçenekleri gösteriyorum.",
+  catalogInstead: "Kaynaklı araştırmayı tamamlayamadım; katalogdaki seçenekleri gösteriyorum.",
+  /** Karar 0357: araştırma tamamlanamadı ama otomatik internet ürün araması sonuç verdi. */
+  catalogInsteadWithWeb:
+    "Kaynaklı araştırmayı tamamlayamadım; katalogdaki ve internet aramasındaki ürünleri gösteriyorum.",
   unlisted: "Bu modelleri katalogda bulamadım; aramana yakın seçenekler:",
   rest: "Araştırmanın kalanını tamamlayamadım.",
   /** `names` boşsa söz edilen modellerin tamamıdır. */

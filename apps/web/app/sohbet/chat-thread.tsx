@@ -186,7 +186,7 @@ export function ChatThread({
           </div>
         );
         /** Bu aramanın sonuç bloğu; `lead`: araştırmanın yerine ya da yanında çizilirken açıklaması. */
-        const results = (intro: ReactNode, lead: boolean) => {
+        const results = (intro: ReactNode, lead: boolean, introWhenWeb?: ReactNode) => {
           if (!intent) return null;
           const known = lead ? [] : guidance;
           return (
@@ -218,6 +218,7 @@ export function ChatThread({
                   userQuery={questionBefore(messages, message.seq)}
                   earlierQueries={questionsEarlier(messages, message.seq)}
                   intro={intro}
+                  introWhenWeb={introWhenWeb}
                   guidance={known}
                 />
               </Suspense>
@@ -279,7 +280,11 @@ export function ChatThread({
               ) : null}
               {searchBlock
                 ? catalogInstead
-                  ? results(note(RESEARCH_COPY.catalogInstead), true)
+                  ? results(
+                      note(RESEARCH_COPY.catalogInstead),
+                      true,
+                      note(RESEARCH_COPY.catalogInsteadWithWeb),
+                    )
                   : results(content, false)
                 : null}
               {message.kind === "notice" && message.live ? (

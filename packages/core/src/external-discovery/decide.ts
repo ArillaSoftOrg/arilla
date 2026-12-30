@@ -53,6 +53,7 @@ export type DiscoveryReason =
   | "catalog_unknown"
   | "grounding_fallback"
   | "low_confidence_identity"
+  | "multiple_targets"
   | "no_trigger";
 
 /** Politika: ürün sahibi kararlarıyla değişir, kod kararı değil. */
@@ -84,6 +85,8 @@ export interface DiscoveryInput {
   identity: IdentityAssessment | null;
   /** Fotoğraf turu: modelin kimlik güveni (`ImageIdentityMeta`); bilinmiyorsa `null`/`undefined`. */
   imageConfidence?: "high" | "medium" | "low" | null;
+  /** Metin/link isteği birden çok ürün içeriyor: kimlik belirsiz, otomatik arama yok (karar 0357). */
+  multipleTargets?: boolean;
   /** Katalog yeterliliği (`assessCatalogAdequacy`); hesaplanamadıysa `null`. */
   adequacy: CatalogAdequacy | null;
   availability: {
@@ -156,7 +159,8 @@ export function decideExternalDiscovery(
     input.imageConfidence !== undefined &&
     input.imageConfidence !== null &&
     input.imageConfidence !== "high";
-  const identity = lowConfidencePhoto ? null : input.identity;
+  const multiple = input.multipleTargets === true;
+  const identity = lowConfidencePhoto || multiple ? null : input.identity;
 
   const identityMissing = identity !== null && !identity.found;
   const similarOnly =
@@ -205,7 +209,8 @@ export function decideExternalDiscovery(
     trigger = "catalog_inadequate";
     reasons.push("catalog_inadequate");
   } else {
-    if (lowConfidencePhoto) reasons.push("low_confidence_identity");
+    if (multiple) reasons.push("multiple_targets");
+    else if (lowConfidencePhoto) reasons.push("low_confidence_identity");
     else if (identity?.found) reasons.push("identity_found_in_catalog");
     else if (identity === null) reasons.push("no_identity_wanted");
     if (adequacy?.verdict === "adequate") reasons.push("catalog_adequate");

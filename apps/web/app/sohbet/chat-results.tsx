@@ -55,6 +55,7 @@ import { ResultFeedback } from "./chat-feedback-client.tsx";
 import { ChatFollowUps } from "./chat-follow-ups.tsx";
 import { GuidanceText } from "./chat-guidance.tsx";
 import type { ChatActionTarget } from "./chat-intent-controls.tsx";
+import { autoHasExact, autoHasProducts } from "./chat-live-model.ts";
 import { AfterReveal } from "./chat-markdown.tsx";
 import { ALTERNATIVES_MAX, ALTERNATIVES_MIN, webCardLimit } from "./chat-open.ts";
 import { ChatCardActions } from "./chat-product-cards.tsx";
@@ -351,6 +352,7 @@ export async function ChatResults({
   userQuery = null,
   earlierQueries = [],
   intro = null,
+  introWhenWeb = null,
   guidance = [],
   imageTurn = false,
   suggestions = [],
@@ -381,6 +383,8 @@ export async function ChatResults({
   earlierQueries?: readonly string[];
   /** Asistanın giriş metni; sayı satırının altında çizilir (karar 0306). */
   intro?: ReactNode;
+  /** Karar 0357: araştırma tamamlanamadı ama otomatik internet ürün araması sonuç verdi; giriş notunun yerine geçer. */
+  introWhenWeb?: ReactNode;
   /** Karar 0348: danışman istendi mi (Director); `undefined`: eski kayıt, kapıya danışman planı karar verir. */
   /** Karar 0336: bu arama fotoğraflı bir istekten; genel rehber üretilmez. */
   imageTurn?: boolean;
@@ -529,6 +533,7 @@ export async function ChatResults({
   // Shopping otomatik aranır. Bayrak kapalıyken hiçbir şey yapmaz. Aynı mesaj yenilenince YENİ çağrı yok: kayıtlı sonuç
   // okunur. Hata/kota/sağlayıcı sorunu katalog sonucunu ETKİLEMEZ.
   let autoBlock: ReactNode = null;
+  let autoPayload: Awaited<ReturnType<typeof readAutoShopping>> = null;
   if (wantsWebSearch && typeof viewerId === "number" && isExternalAutoEnabled(viewerId)) {
     try {
       let payload = null;
@@ -545,6 +550,7 @@ export async function ChatResults({
           result,
           need: signals?.need ?? null,
           imageConfidence: signals?.imageConfidence ?? null,
+          imageTargets: signals?.imageTargets ?? null,
           legacyGrounding: webSearch !== null,
         });
         payload = outcome.state === "shown" ? outcome.payload : null;
@@ -552,6 +558,7 @@ export async function ChatResults({
         payload = await readAutoShopping(conversationId, messageSeq);
       }
       if (payload) {
+        autoPayload = payload;
         autoBlock = (
           <ChatAutoLiveResults
             payload={payload}
@@ -564,6 +571,10 @@ export async function ChatResults({
       autoBlock = null;
     }
   }
+  const autoShown = autoPayload !== null && autoHasProducts(autoPayload);
+  // Aranan ürünün internetteki TAM karşılığı bulunduysa katalogdaki yakın sonuçların ALTINDA kaybolmaz: blok ızgaranın üstüne alınır.
+  const autoOnTop = autoPayload !== null && autoHasExact(autoPayload);
+  const introNode = autoShown && introWhenWeb ? introWhenWeb : intro;
   const { outcome, droppedForPrice, notes, relaxed } = result;
   // Karar 0306: değerlendirme, öne çıkanlar ve karşılaştırma turun "Seçtiklerimiz" sonucuna bağlıdır;
   // sekme değişince kaybolmaz. Anlık görüntü varken bu okuma yeni arama koşturmaz.
@@ -708,7 +719,7 @@ export async function ChatResults({
           ? { "aria-label": CHAT_COPY.resultsRegion }
           : { "aria-labelledby": headingId })}
       >
-        {intro}
+        {introNode}
         <GuidanceText texts={guidance} />
         <AdvisorEvaluation advisor={advisor} shownGuidance={guidance} />
         {timelineBlock}
@@ -793,11 +804,12 @@ export async function ChatResults({
       ) : (
         timelineBlock
       )}
-      {intro}
+      {introNode}
       <GuidanceText texts={guidance} />
       <AdvisorEvaluation advisor={advisor} shownGuidance={guidance} />
       <AfterReveal>
         {noteBlock}
+        {autoOnTop ? autoBlock : null}
         {advisor && advisor.picks.length > 0 ? (
           <FeaturedPicks
             picks={advisor.picks}
@@ -840,7 +852,7 @@ export async function ChatResults({
         ) : (
           gridBlock
         )}
-        {autoBlock}
+        {autoOnTop ? null : autoBlock}
         {webPromise || archived ? null : <KeepWebResults id={webKey} note={webNote()} />}
         {archived || previewOn ? null : (
           <ResultFeedback
