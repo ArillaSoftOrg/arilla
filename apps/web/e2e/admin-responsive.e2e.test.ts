@@ -116,6 +116,8 @@ function pages(): string[] {
     "/yonetim/olmayan-sayfa",
     "/yonetim/bakim",
     "/yonetim/eposta",
+    // Karar 0381: lig ve ManiPuan raporu.
+    "/yonetim/lig",
     "/yonetim/veri-zekasi",
     "/yonetim/ingest/beslemeler",
     "/yonetim/katalog/toplama",
