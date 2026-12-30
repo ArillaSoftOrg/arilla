@@ -6,6 +6,7 @@ import {
   isChatImageEnabled,
   type LinkSource,
   loadChatLinkResults,
+  runExternalShadow,
 } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
 import { ProductImage, VisuallyHidden } from "@arilla/ui";
@@ -158,6 +159,22 @@ export async function ChatLinkResults({
             (await verifySession())?.id,
           )
         : null;
+    // Karar 0356: merkezi dış keşif kararının GÖLGE hesabı (varsayılan kapalı; yalnız log, akışı değiştirmez).
+    if (!archived && process.env.CHAT_EXTERNAL_SHADOW) {
+      await runExternalShadow({
+        userId: (await verifySession().catch(() => null))?.id ?? null,
+        conversationId,
+        messageSeq,
+        source: "link",
+        intent: null,
+        link: {
+          same: results.same.length,
+          variants: results.variants.length,
+          similar: results.similar.length,
+        },
+        legacy: { grounding: webSearch !== null, shopping: false },
+      });
+    }
     const emptyCopy = chatLinkFailureCopy("empty", { imageEnabled: isChatImageEnabled() });
     const emptyNote = (
       <>

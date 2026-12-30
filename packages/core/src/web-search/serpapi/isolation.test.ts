@@ -68,6 +68,14 @@ describe("canlı alışveriş modüllerinin tek tüketicisi sohbet canlı katman
     ["web-search", "secondhand.ts"],
     // Karar 0344: yalniz test; sahte saglayici ve bellek ici butce kurar.
     ["chat", "need", "need.integration.test.ts"],
+    // Karar 0356 (gölge mod): yalnız SAF Faz C-1 modüllerini (`live-title-fit`, `live-adequacy`, `live-decision`)
+    // okur; sağlayıcıya, kotaya, kredi sayacına ve ağa dokunmaz. Sağlayıcı katmanı (serpapi/, live-service,
+    // live-budget, live-plan, live-config) bu dosyalardan içe aktarılamaz: test aşağıda bunu ayrıca doğrular.
+    ["external-discovery", "decide.ts"],
+    ["external-discovery", "decide.test.ts"],
+    ["external-discovery", "calibration.test.ts"],
+    ["external-discovery", "identity.ts"],
+    ["external-discovery", "shadow.ts"],
   ].map((parts) => join(repoRoot, "packages", "core", "src", ...parts));
   // Yalnız TEST: tarayıcı e2e'si sahte (fixture) sağlayıcıyı kendi sürecinde kurar; üretim kodu değildir.
   ALLOWED_CONSUMERS.push(join(repoRoot, "apps", "web", "e2e", "chat-live-cards.e2e.test.ts"));
@@ -115,6 +123,19 @@ describe("canlı alışveriş modüllerinin tek tüketicisi sohbet canlı katman
   it("web-search/index.ts bu modülleri dışa aktarmaz", () => {
     const index = read("index.ts");
     for (const name of INERT_NAMES) expect(index, name).not.toContain(name);
+  });
+
+  it("gölge mod (external-discovery) sağlayıcı/kota/kredi katmanını ASLA içe aktarmaz (karar 0356)", () => {
+    const forbidden =
+      /web-search\/(?:serpapi\/|live-service|live-budget|live-plan|live-config|live-test-helpers)/;
+    const dir = join(repoRoot, "packages", "core", "src", "external-discovery");
+    const files = readdirSync(dir).filter((name) => /\.ts$/.test(name));
+    expect(files.length).toBeGreaterThan(0);
+    for (const name of files) {
+      const source = stripComments(readFileSync(join(dir, name), "utf8"));
+      expect(forbidden.test(source), name).toBe(false);
+      expect(/\bfetch\(|safeGet|runGuarded|searchLive|searchWeb\(/.test(source), name).toBe(false);
+    }
   });
 
   it("sohbet canlı katmanı dışında bu modülleri içe aktaran dosya yok (arama sayfası, servis, uygulamalar dahil)", () => {

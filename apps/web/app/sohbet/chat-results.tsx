@@ -25,6 +25,8 @@ import {
   planSafeComparison,
   readSnapshotAnalysisForUser,
   readTurnEvents,
+  readTurnNeed,
+  runExternalShadow,
   runSnapshotAnalysis,
   type SearchIntent,
   searchByIntent,
@@ -485,6 +487,8 @@ export async function ChatResults({
       : null;
   let result: Awaited<ReturnType<typeof searchByIntent>>;
   let turnId: string | null = null;
+  // Karar 0356 (gölge mod): katalog sonucu BU istekte hesaplandıysa (yenileme/yeniden denemede değil) bir kez değerlendirilir.
+  let searchComputedNow = !turnV3;
   const timer = createChatTimer();
   try {
     if (turnV3) {
@@ -510,6 +514,7 @@ export async function ChatResults({
       );
       result = loaded.result;
       turnId = loaded.turnId;
+      searchComputedNow = loaded.computed;
     } else {
       result = await timer.time("search", () =>
         searchByIntent(getDatabase(), intent, {
@@ -564,6 +569,23 @@ export async function ChatResults({
           ) : null}
         </KeepWebResults>
       </div>
+    );
+  }
+  // Karar 0356: merkezi dış keşif kararının GÖLGE hesabı. Varsayılan kapalı (`CHAT_EXTERNAL_SHADOW`); açıkken yalnız
+  // sayı/sabit kod içeren tek log satırı yazar, sağlayıcı çağırmaz ve akışı/sonucu DEĞİŞTİRMEZ. Hata yutulur.
+  if (wantsWebSearch && searchComputedNow && sort === "secilen") {
+    await runExternalShadow(
+      {
+        userId: viewerId ?? null,
+        conversationId,
+        messageSeq,
+        source: imageTurn ? "photo" : "text",
+        intent,
+        userText: userQuery ?? null,
+        result,
+        legacy: { grounding: webSearch !== null, shopping: false },
+      },
+      turnId !== null ? { readNeed: () => readTurnNeed(getDatabase(), turnId as string) } : {},
     );
   }
   const { outcome, droppedForPrice, notes, relaxed } = result;
