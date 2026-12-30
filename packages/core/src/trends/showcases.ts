@@ -44,8 +44,8 @@ export interface PublicShowcase {
   description: string | null;
   /** Vitrin sırasıyla TÜM kamuya açık üyeler; kart sınırını sunum uygular. */
   trendIds: number[];
-  /** Yönetici sıra vermişse true: sunum sırayı değiştirmez. */
-  curated: boolean;
+  /** Baştan kaç üyenin sırası yönetici tarafından verildi; sunum bunların sırasını değiştirmez. */
+  pinned: number;
 }
 
 /**
@@ -77,13 +77,45 @@ export function selectShowcases(
   return [...candidates]
     .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id)
     .filter((c) => c.isVisible && showcasePhase(c, now) === "live")
-    .map((c) => ({
-      slug: c.slug,
-      label: c.label,
-      description: c.description,
-      trendIds: orderShowcaseMembers(c.members, listedIds),
-      curated: c.members.some((m) => m.position !== null),
-    }))
+    .map((c) => {
+      const trendIds = orderShowcaseMembers(c.members, listedIds);
+      const positioned = new Set(
+        c.members.filter((m) => m.position !== null).map((m) => m.trendId),
+      );
+      return {
+        slug: c.slug,
+        label: c.label,
+        description: c.description,
+        trendIds,
+        pinned: trendIds.filter((id) => positioned.has(id)).length,
+      };
+    })
     .filter((c) => c.trendIds.length > 0)
     .slice(0, Math.max(0, maxVisible));
+}
+
+/**
+ * Yönetim önizlemesi: hedef vitrin şu an yayında olsaydı sayfanın göreceği seçim. Aynı seçim
+ * fonksiyonundan geçer; öncesindeki vitrinler (tekrar ayrımını belirleyen) canlıdakiyle aynıdır.
+ * Sınır yüzünden sayfaya giremeyecek hedef, görünen vitrinlerin ardına konur.
+ */
+export function previewShowcaseSelection(
+  candidates: readonly ShowcaseCandidate[],
+  listedIds: readonly number[],
+  targetId: number,
+  maxVisible: number,
+  now: Date,
+): PublicShowcase[] {
+  const target = candidates.find((c) => c.id === targetId);
+  const forced = candidates.map((c) =>
+    c.id === targetId
+      ? { ...c, isVisible: true, published: true, from: null, until: null, archivedAt: null }
+      : c,
+  );
+  const all = selectShowcases(forced, listedIds, Number.POSITIVE_INFINITY, now);
+  const index = target ? all.findIndex((s) => s.slug === target.slug) : -1;
+  if (index < 0) return all.slice(0, Math.max(0, maxVisible));
+  const before = all.slice(0, Math.min(index, Math.max(0, maxVisible)));
+  const after = all.slice(index + 1).slice(0, Math.max(0, maxVisible - before.length - 1));
+  return [...before, ...all.slice(index, index + 1), ...after];
 }

@@ -357,7 +357,7 @@ export function legacyShowcases(trends: readonly TrendSummary[]): PublicShowcase
             label: theme.slug === "ogrenci" ? "Öğrencilere Özel" : theme.label,
             description: theme.description,
             trendIds,
-            curated: false,
+            pinned: 0,
           },
         ]
       : [];
