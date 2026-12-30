@@ -290,7 +290,8 @@ olaylar gönderilir — arama metni, sorgu parametresi, token, kimlik, yönetim 
   reklam sinyalleri pazarlama rızasıyla, karar 0337) önce basılır, GA4 etiketi GTM içindedir (doğrudan
   gtag.js yok); adres/yönlendiren/başlık arındırılmış verilir; yönetim alanında yüklenmez.
 - Microsoft Clarity (karar 0219): `CLARITY_PROJECT_ID` + analitik çerez rızası; rıza yokken hiç
-  yüklenmez. Olaylar yalnızca `docs/events.md` "GTM / dataLayer" tablosundadır.
+  yüklenmez. Arama ve sohbet sayfalarında, serbest metinli adreslerde kayıt yapılmaz (karar 0339).
+  Olaylar yalnızca `docs/events.md` "GTM / dataLayer" tablosundadır.
 
 ## Dil ve içerik
 

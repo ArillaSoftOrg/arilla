@@ -3551,3 +3551,34 @@ Redis sayaçları: `live-shopping:sys:m:<YYYY-MM>:total`, `...:d:<tarih>:total`,
 2. `CHAT_LIVE_USERS=` (boş): bayrak açık kalsa da kimseye açık değil. `CHAT_LIVE_OUTBOUND=` yalnız mağaza bağlantısını kapatır.
 3. Aydınlatma bölümünü kaldırmak için `LIVE_SHOPPING_LEGAL_APPROVED=` yap (özellik de üretimde kapanır).
 4. `web.env.bak-live` geri kopyalanabilir. Kodu geri almak gerekirse PR'ı revert et; `external_click` tablosu zararsızdır, düşürülmez.
+
+
+### Merkezi dış keşif kararı: gölge mod (karar 0357)
+
+Varsayılan kapalı. Hiçbir davranışı değiştirmez, sağlayıcı/model çağırmaz, DB'ye yazmaz; yalnız `[sohbet] external-shadow`
+log satırı üretir (sorgu/başlık/kimlik yok).
+
+```sh
+# Açma (web.env): CHAT_EXTERNAL_SHADOW=on  CHAT_EXTERNAL_SHADOW_USERS=<kimlikler>   ( * = herkes )
+# Geri alma: CHAT_EXTERNAL_SHADOW= (boş) ve $C up -d web
+$C logs --since 24h web 2>&1 | grep 'external-shadow' | tail -20 | cut -c1-400
+```
+
+Okuma: `decision.trigger` (kimlik kaçırma / bütçe imkânsız / yok), `decision.candidateProvider` (shopping|grounding|none),
+`delta.groundingReplacedByShopping`, `delta.groundingNotNeeded`, `delta.shoppingAdded`, `identity.kind`, `catalog.verdict`.
+Kredi ve kota gölge modda değerlendirilmez (`guardsEvaluated:false`).
+
+### Otomatik Google Shopping (karar 0357)
+
+Varsayılan kapalı. Ön koşul: canlı alışveriş zaten açık ve hesap `CHAT_LIVE_USERS` içinde (yukarıdaki bölüm). Önce gölge mod
+(`CHAT_EXTERNAL_SHADOW`) ile kararları izle; sonra yalnız test hesabında aç.
+
+```sh
+# web.env: CHAT_EXTERNAL_AUTO=on  CHAT_EXTERNAL_AUTO_USERS=<test hesabı kimliği>
+# Alt kota (yalnız DÜŞÜRÜLÜR): CHAT_EXTERNAL_AUTO_SYSTEM_MONTH (<=60) _SYSTEM_DAY (<=6) _USER_DAY (<=2) _CONVERSATION (<=2)
+# Geri alma: CHAT_EXTERNAL_AUTO= (boş) ve $C up -d web
+$C logs --since 24h web 2>&1 | grep 'external-auto' | tail -20 | cut -c1-300
+$PSQL "select operation, count(*), sum(units) from api_usage where operation like 'live_shopping%' and created_at > now() - interval '1 day' group by 1"
+```
+
+Hesapta açıkken ürün bulma için Gemini grounding bölümü başlatılmaz (tek sağlayıcı); yorum/inceleme/araştırma değişmez.
