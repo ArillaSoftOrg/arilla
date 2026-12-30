@@ -902,6 +902,17 @@ export const CATALOG_QUERIES: readonly BenchmarkQuery[] = [
       ["short", "erkek giyim"],
     ],
   ),
+  // Karar 0357: benzerlik kapisi "termos" icin "termostat"/"thermostat" gecirir.
+  ...group(
+    "bug-lookalike-flask",
+    "ev-yasam",
+    {
+      type: r`(termos(?!tat)|thermos(?!tat)|matara|tumbler|flask|vacuum bottle)`,
+      leak: r`(termostat|thermostat|sensor|sensör)`,
+      regression: true,
+    },
+    [["short", "termos"]],
+  ),
   ...group("bug-laptop", "elektronik", { regression: true }, [
     [
       "accessory",

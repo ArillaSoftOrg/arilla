@@ -9,7 +9,8 @@
  * Karar iki isaretten cikar: baslik (tur sozu urunun adi mi, yoksa "for coat" / "süpürge için" gibi yalniz
  * hedef mi) ve kategori (aranan turun ailesiyle uyumlu mu; urun kendi kategorisinin turunu mu adlandiriyor).
  * - `wrong`: elenir. (a) tur yalniz hedef olarak geciyor, (b) tur hic gecmiyor ve kategori celisiyor,
- *   (c) baslik BASKA bir turu adlandiriyor ve urunun kategorisi o turu dogruluyor.
+ *   (c) baslik BASKA bir turu adlandiriyor ve urunun kategorisi o turu dogruluyor, (d) tur sozu yalniz
+ *   daha uzun baska bir kelimenin basi ("termos" -> "termostat", karar 0357).
  * - `unsure`: tek isaret olumsuz. Elenmez, uygun urunlerin arkasina iner.
  * Kategorisi bos olan urun sirf bu yuzden ne elenir ne de sona iner. Saf modul: I/O ve model yok.
  */
@@ -80,6 +81,13 @@ const within = (path: string, parent: string): boolean =>
 
 /** Turkce iyelik/cogul ve Ingilizce cogul: "kitaplik" ~ "kitapligi", "coat" ~ "coats". Sifat eki (-li) yok. */
 const SUFFIX = "(s|es|i|u|si|su|yi|yu|lar|ler|lari|leri)?";
+
+/**
+ * Tur sozunun arkasina gelebilen Turkce cekim ve yapim ekleri ("termosu", "termoslarda", "kabanlik").
+ * Bunlarla aciklanamayan devam ("termos" + "tat") baska bir kelimedir.
+ */
+const INFLECTION =
+  "(lar|ler)?(i|u|si|su|yi|yu|in|un|nin|nun|a|e|ya|ye|na|ne|da|de|ta|te|dan|den|tan|ten|li|lu|lik|luk|ligi|lugu|la|le|ci|cu|siz|suz|m|n|im|um)*";
 
 function surfacePattern(surface: string): string {
   return surface.endsWith("k")
@@ -442,6 +450,9 @@ export function typeFit(
   // Tire ile baglanan tur sozu ("Dress-up Doll") niteleyicidir; celiski yoksa satici yazimi sayilir.
   const named = has(free) || (!conflicts && has(free, "~"));
   if (!named && has(normalized) && !has(untargeted)) return "wrong";
+  // "termos" aramasinda "termostat": tur sozu yalniz daha uzun BASKA bir kelimenin basi olarak geciyor.
+  // Metin kapisi benzerlikle gecirir; kategori turu dogrulamiyorsa urun aranan sey degildir.
+  if (!named && has(free, "[a-z0-9]") && !has(free, `${INFLECTION}[ ~]`)) return "wrong";
   if (named && !conflicts) {
     // "Wool Fabric for Autumn Jacket Suit Coat": tur yalniz edattan sonra; oncesi baska ailenin urunu.
     const lead = free.split(/ for /, 1)[0] as string;
@@ -517,8 +528,9 @@ export function typeFitSql(profile: TypeProfile, title: SQL, path: SQL): { drop:
   const silence = profile.bilingual ? sql`TRUE` : sql`(${title} ~ ${TURKISH_LETTER})`;
   const targetOnly = sql`(${has(normalized)} AND NOT ${has(untargeted)})`;
   const hyphened = has(free, ` ${profile.surfaces}~`);
+  const lookalike = sql`(${has(free, ` ${profile.surfaces}[a-z0-9]`)} AND NOT ${has(free, ` ${profile.surfaces}${INFLECTION}[ ~]`)})`;
   return {
-    drop: sql`(NOT ${confirmed} AND NOT ${has(free)} AND ((${conflicts} AND ${silence}) OR (${targetOnly} AND NOT ${hyphened})))`,
+    drop: sql`(NOT ${confirmed} AND NOT ${has(free)} AND ((${conflicts} AND ${silence}) OR (${targetOnly} AND NOT ${hyphened}) OR ${lookalike}))`,
     rank: sql`(CASE
       WHEN ${confirmed} THEN 0
       WHEN ${conflicts} THEN 1

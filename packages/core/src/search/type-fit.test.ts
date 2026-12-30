@@ -99,6 +99,18 @@ describe("typeFit", () => {
     expect(judge(query, title, path)).toBe("fit");
   });
 
+  it.each<[string, string, string | null, TypeFit]>([
+    ["kategorisiz benzer kelime", "Coating Spray", null, "wrong"],
+    ["baska aile benzer kelime", "Coatrack Metal", "ev/mobilya", "wrong"],
+    ["kategorisi turu dogrulayan", "Coatigan", "moda/kadin-giyim/dis-giyim/kaban", "fit"],
+    ["belirtme eki", "Kadın Kabanı", null, "fit"],
+    ["yapim eki", "Kabanlık Model", null, "fit"],
+    ["cogul ve bulunma eki", "Kabanlarda İndirim", null, "fit"],
+    ["tur ayrica kelime olarak geciyor", "Coating Protected Coat", null, "fit"],
+  ])("benzer gorunen kelime (karar 0357): %s", (_, title, path, expected) => {
+    expect(judge("kaban", title, path)).toBe(expected);
+  });
+
   it("cogul bas isim yalin turuyle denetlenir", () => {
     expect(judge("koltuklar", "Köşe Koltuk Takımı", "ev/mobilya")).toBe("fit");
   });
