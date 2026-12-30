@@ -508,6 +508,11 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
       "mp_member",
       "mp_ledger",
       "mp_achievement",
+      "mp_pause",
+      "mp_report",
+      "mp_feedback_award",
+      "mp_invite_block",
+      "mp_redemption",
     ],
     status: "data_no_ui",
     adminPaths: [],
@@ -820,6 +825,7 @@ export const CAPABILITY_COVERAGE: Readonly<Record<Capability, CapabilityCoverage
   // Karar 0086: yönetim (gerekçe + taze giriş + denetim) ve salt okunur yapılandırma.
   "trends.manage": { class: "manage", sensitive: false },
   "messages.triage": { class: "manage", sensitive: true },
+  "league.manage": { class: "manage", sensitive: true },
   "config.read": { class: "monitor", sensitive: false },
   // Karar 0087: GA4 toplamları; kişi düzeyi yok.
   "traffic.read": { class: "analyze", sensitive: false },
@@ -855,6 +861,8 @@ export const AUDIT_TARGET_SUBSYSTEM: Readonly<Record<AdminTargetType, string>> =
   data_build: "data_intelligence",
   data_export: "data_intelligence",
   tracking_link: "tracking_links",
+  referral: "Davet",
+  mp_report: "Sorun bildirimi",
   email_settings: "email_settings",
 };
 

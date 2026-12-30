@@ -199,6 +199,12 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
         description: "İletişim ve geri bildirim mesajları; durum ve öncelik.",
       },
       {
+        href: "/yonetim/lig",
+        label: "Lig ve ManiPuan",
+        capability: "league.manage",
+        description: "Lig dağılımı, puan raporu ve onay bekleyen katkılar.",
+      },
+      {
         href: "/yonetim/formlar",
         label: "Formlar ve anketler",
         capability: "forms.manage",

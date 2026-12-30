@@ -2,6 +2,7 @@ import {
   alertReferencePriceKurus,
   alertSizeNormForVariant,
   type ComparisonRow,
+  canReport,
   findCheaperAlternatives,
   foreignHeadlineOffer,
   foreignOfferTimeNotes,
@@ -71,6 +72,7 @@ import { ProductAnalytics } from "./product-analytics-client.tsx";
 import { ProductGalleryClient } from "./product-gallery-client.tsx";
 import { productJsonLd } from "./product-json-ld.ts";
 import styles from "./product-page.module.css";
+import { ReportProblemClient } from "./report-problem-client.tsx";
 import { SizeSelectorClient } from "./size-selector-client.tsx";
 import { VariantRestockClient } from "./variant-restock-client.tsx";
 
@@ -819,6 +821,10 @@ export default async function ProductPage({
               subject="product"
             />
           </ProductActionsClient>
+
+          {user && canReport(user.id) ? (
+            <ReportProblemClient productId={product.productId} />
+          ) : null}
 
           {/* 9. Renkler: seçili olan ve diğerleri */}
           <ColorSwatches

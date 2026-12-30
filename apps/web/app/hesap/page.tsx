@@ -15,8 +15,8 @@ import { deleteConversationAction } from "../sohbet/delete-action.ts";
 import account from "./account.module.css";
 import { ACCOUNT_SECTIONS, Avatar, accountIdentity } from "./account-sections.tsx";
 import { Icon, type IconName, IconTile, Section } from "./account-ui.tsx";
-import styles from "./page.module.css";
 import { LeagueCard } from "./ligim/league-card.tsx";
+import styles from "./page.module.css";
 import { ReferralLinkClient } from "./referral-link-client.tsx";
 import { ThemeSettingClient } from "./theme-setting-client.tsx";
 

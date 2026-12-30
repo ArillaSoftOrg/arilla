@@ -1,5 +1,5 @@
 /** ManiPuan bolumleri (karar 0375). Yalniz sunucunun kesinlestirdigi degerler gosterilir. */
-import type { MpEntry, MpOverview } from "@arilla/core";
+import { MP_INVITE, type MpEntry, type MpOverview } from "@arilla/core";
 import Link from "next/link";
 import styles from "./league.module.css";
 import { formatMoment } from "./league-copy.ts";
@@ -10,6 +10,9 @@ const CATEGORY_LABELS: Record<MpEntry["category"], string> = {
   streak: "Kullanım serisi",
   contribution: "Katkı",
   achievement: "Başarım",
+  invite: "Arkadaş daveti",
+  purchase: "Alışveriş",
+  spend: "Ödül kullanımı",
   reversal: "Düzeltme",
 };
 const FILTERS = ["daily", "streak", "one_time", "contribution", "achievement"] as const;
@@ -64,6 +67,28 @@ export function MpTasks({ points }: { points: MpOverview }) {
           </details>
         ) : null}
       </section>
+      {points.invite ? (
+        <section className={styles.block} aria-labelledby="mp-davet">
+          <h2 id="mp-davet" className={styles.heading}>
+            Arkadaş daveti
+          </h2>
+          <p className={styles.status}>
+            Bu ay {points.invite.invitees} / {points.invite.inviteeCap} davetliden{" "}
+            {points.invite.used} / {points.invite.cap} MP
+          </p>
+          <p className={styles.hint}>
+            Yeni üye olan davetlin ilk araştırmasını yapınca sana +{MP_INVITE.first}, ona +
+            {MP_INVITE.invitee} MP. 3 farklı günde +{MP_INVITE.days3}, 7 günde +{MP_INVITE.days7},
+            kayıttan sonraki {MP_INVITE.window} günde 15 aktif günde +{MP_INVITE.days15}, kesinleşen
+            ilk alışverişinde +{MP_INVITE.purchase} MP. Davetli başına en fazla{" "}
+            {MP_INVITE.perInvitee}, ayda en fazla {MP_INVITE.invitees} davetli ve{" "}
+            {MP_INVITE.perMonth} MP. Bağlantı paylaşmak ve üye olmak tek başına puan kazandırmaz.
+          </p>
+          <Link href="/hesap#hesap-davet" className={styles.link}>
+            Davet bağlantım
+          </Link>
+        </section>
+      ) : null}
       <section className={styles.block} aria-labelledby="mp-katki">
         <h2 id="mp-katki" className={styles.heading}>
           Katkılar
@@ -127,6 +152,14 @@ export function MpSection({ points, filter }: { points: MpOverview; filter?: str
           Kullanılabilir ManiPuan. Bugün günlük görevlerden {points.today.used} / {points.today.cap}{" "}
           MP, bu ay {points.month.used} / {points.month.cap} MP. ManiPuan haftalık sıfırlanmaz.
         </p>
+        {points.pendingPurchase ? (
+          <p className={styles.hint}>
+            Kesinleşmeyi bekleyen alışveriş puanı: {points.pendingPurchase} MP. Henüz kullanılamaz.
+          </p>
+        ) : null}
+        {points.badge.unlocked ? (
+          <p className={styles.hint}>ManiPuan rozeti açık ({points.badge.at} MP).</p>
+        ) : null}
         {points.earning ? null : (
           <p className={styles.status}>Yeni ManiPuan kazanımı şu an kapalı. Bakiyen korunuyor.</p>
         )}

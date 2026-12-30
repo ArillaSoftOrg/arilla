@@ -173,6 +173,9 @@ export interface UserDataExport {
     comparisons: Record<string, unknown>[];
     points: Record<string, unknown>[];
     achievements: Record<string, unknown>[];
+    reports: Record<string, unknown>[];
+    redemptions: Record<string, unknown>[];
+    pauses: Record<string, unknown>[];
   };
   /** Konuşmalı keşif (0054, karar 0074): sohbetler ve kullanıcının/asistanın mesajları. */
   conversations: Array<{
@@ -695,7 +698,26 @@ async function exportLeague(db: Database, userId: number): Promise<UserDataExpor
        WHERE user_id = ${userId} ORDER BY id`);
     const achievements = await read(sql`
       SELECT key, unlocked_at FROM mp_achievement WHERE user_id = ${userId} ORDER BY key`);
-    return { member: member[0] ?? null, events, weeks, badges, comparisons, points, achievements };
+    const reports = await read(sql`
+      SELECT kind, product_id, status, created_at, decided_at FROM mp_report
+       WHERE user_id = ${userId} ORDER BY id`);
+    const redemptions = await read(sql`
+      SELECT amount, status, created_at, updated_at FROM mp_redemption
+       WHERE user_id = ${userId} ORDER BY id`);
+    const pauses = await read(sql`
+      SELECT paused_from, paused_to FROM mp_pause WHERE user_id = ${userId} ORDER BY paused_from`);
+    return {
+      member: member[0] ?? null,
+      events,
+      weeks,
+      badges,
+      comparisons,
+      points,
+      achievements,
+      reports,
+      redemptions,
+      pauses,
+    };
   } catch (error) {
     const code =
       (error as { cause?: { code?: string } } | null)?.cause?.code ??
@@ -709,6 +731,9 @@ async function exportLeague(db: Database, userId: number): Promise<UserDataExpor
         comparisons: [],
         points: [],
         achievements: [],
+        reports: [],
+        redemptions: [],
+        pauses: [],
       };
     throw error;
   }

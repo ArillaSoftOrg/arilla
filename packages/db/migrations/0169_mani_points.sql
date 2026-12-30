@@ -22,12 +22,13 @@ CREATE TABLE IF NOT EXISTS mp_ledger (
     -- Ayni hak ikinci kez odenmez: or. `once:first_save`, `daily:2026-01-02:research_1`.
     award_key  TEXT        NOT NULL CHECK (char_length(award_key) BETWEEN 1 AND 120),
     category   TEXT        NOT NULL CHECK (category IN
-                   ('one_time', 'daily', 'streak', 'contribution', 'achievement', 'reversal')),
+                   ('one_time', 'daily', 'streak', 'contribution', 'achievement', 'invite', 'purchase',
+                    'spend', 'reversal')),
     amount     INTEGER     NOT NULL CHECK (amount <> 0),
     day        DATE        NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     CONSTRAINT mp_ledger_award UNIQUE (user_id, award_key),
-    CONSTRAINT mp_ledger_sign CHECK ((category = 'reversal') = (amount < 0))
+    CONSTRAINT mp_ledger_sign CHECK ((category IN ('spend', 'reversal')) = (amount < 0))
 );
 CREATE INDEX IF NOT EXISTS mp_ledger_user_day ON mp_ledger (user_id, day);
 

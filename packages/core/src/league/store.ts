@@ -12,7 +12,7 @@
  */
 import { type Database, type LeagueEventKind, type LeagueSlot, leagueMember } from "@arilla/db";
 import { sql } from "drizzle-orm";
-import { isLeagueEnabled, leagueExemptWeeks } from "./config.ts";
+import { isInviteMpEnabled, isLeagueEnabled, leagueExemptWeeks } from "./config.ts";
 import { syncMp } from "./mp-store.ts";
 import { evaluateWeek, rulesForWeek, tierOf } from "./rules.ts";
 import {
@@ -482,6 +482,16 @@ export async function recordLeagueSource(
     return writeEvent(tx, member, source);
   });
   await quietly("mp", () => syncMp(db, source.userId, { force: true, since: source.occurredAt }));
+  if (source.kind === "research" && isInviteMpEnabled()) {
+    // Davet eden, davetlinin adimini 5 dakikalik eslemeyi beklemeden gorur.
+    await quietly("mp-invite", async () => {
+      const found = await db.execute<{ inviter_user_id: string }>(sql`
+        SELECT inviter_user_id FROM referral
+         WHERE invitee_user_id = ${source.userId} AND inviter_user_id IS NOT NULL`);
+      const inviter = found.rows[0];
+      if (inviter) await syncMp(db, Number(inviter.inviter_user_id), { force: true });
+    });
+  }
   return outcome;
 }
 

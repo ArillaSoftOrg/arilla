@@ -34,3 +34,11 @@ export function mpStartedAt(env: Env = process.env): Date | null {
   const value = env.MP_STARTED_AT ? new Date(env.MP_STARTED_AT) : null;
   return value && !Number.isNaN(value.getTime()) ? value : null;
 }
+
+/** Asama 3 modulleri birbirinden bagimsiz, varsayilan kapali; hepsi ayrica MP'ye baglidir. */
+export const isInviteMpEnabled = (env: Env = process.env): boolean =>
+  env.INVITE_MP_ENABLED === "on";
+export const isPurchaseMpEnabled = (env: Env = process.env): boolean =>
+  env.PURCHASE_MP_ENABLED === "on";
+export const isReportEnabled = (env: Env = process.env): boolean => env.REPORT_ENABLED === "on";
+export const isRewardEnabled = (env: Env = process.env): boolean => env.REWARD_ENABLED === "on";
