@@ -37,6 +37,7 @@ export * from "./live-followup-turn.ts";
 export * from "./manage.ts";
 export { chatCapabilities } from "./need/capabilities.ts";
 export { isNeedRoutingEnabled, isNeedRoutingPublic } from "./need/need.ts";
+export * from "./opening.ts";
 export * from "./progress.ts";
 export * from "./progress-stages.ts";
 export * from "./research.ts";

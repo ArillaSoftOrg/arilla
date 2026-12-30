@@ -1,26 +1,43 @@
-.page {
+/* `/hesap/sifre` (Güvenlik). Sayfa düzeni `../account.module.css`'te; burada yalnız şifre formu. */
+.card {
+  padding: 0;
+}
+
+.cardBody {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   max-width: 28rem;
-  margin-inline: auto;
-  /* Yatay kenar boslugu ve <main> public site kabugundan (hesap/layout.tsx). */
-  padding-block: var(--section-space-compact) var(--section-space);
+  padding: var(--space-4);
 }
 
-.breadcrumb {
-  color: var(--ink-muted);
-  font-size: var(--text-small);
+.formColumn {
+  min-width: 0;
 }
 
-.link {
-  color: var(--ink-secondary);
+.aside {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: var(--space-3);
 }
 
-.title {
-  margin: 0;
-  color: var(--ink);
-  font-size: var(--text-h2);
-  font-weight: var(--font-weight-semibold);
+.wideOnly {
+  display: none;
+}
+
+/* Geniş ekranda kart dolar: solda ne olacağı, sağda form (karar 0378). */
+@media (min-width: 1024px) {
+  .cardBody {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+    gap: var(--space-8);
+    max-width: none;
+    padding: var(--space-6);
+  }
+
+  .wideOnly {
+    display: grid;
+  }
 }
 
 .text {

@@ -3,6 +3,7 @@
 import type { ConsentKind } from "@arilla/core";
 import { MARKETING_EMAIL_PURPOSE } from "@arilla/core/marketing-email-copy";
 import { useId, useState } from "react";
+import account from "../account.module.css";
 import { updateConsentAction } from "../actions.ts";
 import styles from "./page.module.css";
 
@@ -76,7 +77,7 @@ export function PrivacyTogglesClient({
   ] as const;
 
   return (
-    <div className={styles.list}>
+    <div className={account.panel}>
       {items.map((item) => (
         <label key={item.id} htmlFor={item.id} className={styles.item}>
           <span className={styles.copy}>

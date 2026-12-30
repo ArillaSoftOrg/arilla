@@ -71,6 +71,7 @@ import {
   parseNeed,
   withNeed,
 } from "./need/need.ts";
+import { OPENING_INSTRUCTIONS, parseOpening, withOpening } from "./opening.ts";
 
 /** Modele giden son mesaj sayisi; maliyet ve baglam siniri. */
 export const CHAT_CONTEXT_MESSAGES = 12;
@@ -141,6 +142,8 @@ export interface InterpretRequest {
   purpose?: "link_preference";
   /** Karar 0308: `CHAT_GUIDANCE` acik ve kullanici izinli; ayni cagrida genel rehber parcalari istenir. */
   guidance?: boolean;
+  /** Karar 0374 (`CHAT_PROGRESS_OPENING`): aynı çağrıdan geçici başlangıç cümlesi de istenir. */
+  opening?: boolean;
   /** Karar 0312: bu sohbette kullanıcıya ZATEN verilen genel rehber parçaları (tekrar önleme). */
   earlierGuidance?: readonly string[];
   /**
@@ -390,6 +393,7 @@ export class GeminiChatInterpreter implements ChatInterpreter {
       ...(suggest ? [MODEL_QUESTION_INSTRUCTIONS] : []),
       ...(v2 ? [CLARIFY_V2_INSTRUCTIONS] : []),
       ...(subtype ? [SUBTYPE_INTENT_INSTRUCTIONS] : []),
+      ...(!link && !hasFacts && request.opening ? [OPENING_INSTRUCTIONS] : []),
     ].join("\n");
     const schema = hasFacts
       ? this.answerSchema
@@ -414,12 +418,14 @@ export class GeminiChatInterpreter implements ChatInterpreter {
         ? withSecondaryTerms(schema)
         : schema;
     const withDirector = direct ? withMoves(shaped) : shaped;
+    const needed = routed ? withNeed(withDirector) : withDirector;
+    const wantsOpening = !link && !hasFacts && request.opening === true;
     return this.client.generateJson(
       {
         systemInstruction: link ? `${CHAT_INSTRUCTIONS}\n${LINK_PREFERENCE_INSTRUCTIONS}` : base,
         input: buildChatInput(request),
         ...(request.image ? { images: [request.image] } : {}),
-        schema: routed ? withNeed(withDirector) : withDirector,
+        schema: wantsOpening ? withOpening(needed) : needed,
         maxOutputTokens: guide
           ? GUIDANCE_MAX_OUTPUT_TOKENS
           : hasFacts
@@ -1072,6 +1078,8 @@ export type InterpretationOutcome =
       modelVersion: string;
       /** Karar 0305: modelin verdigi alt tur sozcukleri; tur yedege dusse de korunur. */
       secondaryTerms?: string[];
+      /** Karar 0374: modelin ham başlangıç cümlesi (DOĞRULANMAMIŞ; `validateOpening` ile geçer). */
+      opening?: string;
       /** Karar 0308: modelin ham rehber parcalari (DOGRULANMAMIS; `validateGuidance` ile gecer). */
       guidance?: RawGuidanceSegment[];
       /** Karar 0312: modelin ham hamleleri (DOGRULANMAMIS; `validateMoves` ile gecer). */
@@ -1268,6 +1276,7 @@ export async function interpretTurn(
   }
 
   secondaryTerms = parseSecondaryTerms(result.value);
+  const opening = request.opening === true ? parseOpening(result.value) : undefined;
   if (request.guidance === true) {
     const parts = parseGuidance(result.value);
     if (parts.length > 0) guidance = parts;
@@ -1339,6 +1348,7 @@ export async function interpretTurn(
     fallbackReason: null,
     calls,
     modelVersion: result.modelVersion,
+    ...(opening ? { opening } : {}),
     ...(secondaryTerms ? { secondaryTerms } : {}),
     ...(guidance ? { guidance } : {}),
     ...(moves ? { moves } : {}),

@@ -27,6 +27,14 @@ export function isChatProgressEnabled(
   return list.includes("*") || (typeof userId === "number" && list.includes(String(userId)));
 }
 
+/** Başlangıç cümlesi göstergeye ek, kendi bayrağıyla açılır (model istemi değişir). */
+export function isChatOpeningEnabled(
+  userId: number | null | undefined,
+  env: Env = process.env,
+): boolean {
+  return env.CHAT_PROGRESS_OPENING === "on" && isChatProgressEnabled(userId, env);
+}
+
 /** Kayıt bu süreden uzun yaşamaz (süreç çökse de). */
 const KEY_TTL_MS = 200_000;
 /** Silme yazımı kaybolursa iş bu süre sonunda yok sayılır (aşamanın kendi üst sınırının üstü). */
@@ -120,6 +128,33 @@ export async function withStage<T>(stage: ProgressStage, fn: () => Promise<T>): 
   }
 }
 
+/** Sunucu kararından sonra, doğrulanmış cümle yazılır. Beklenmez, hata fırlatmaz. */
+export function publishOpening(context: ProgressContext, text: string): void {
+  if (context.userMessageSeq === null) return;
+  if (!isChatProgressEnabled(context.userId, context.env)) return;
+  try {
+    const redis = context.redis ?? (getRedis() as unknown as ProgressRedis);
+    const key = progressKey(context.userId, context.conversationId, context.userMessageSeq);
+    void Promise.all([
+      redis.hset(key, "opening", JSON.stringify({ t: text, e: context.epoch })),
+      redis.pexpire(key, KEY_TTL_MS),
+    ]).catch(() => {});
+  } catch {
+    // Kayıt yoksa yalnız gösterge görünür.
+  }
+}
+
+/** Eski denemenin cümlesi okunmaz. */
+export function openingOf(hash: Record<string, string>): string | null {
+  try {
+    const value = JSON.parse(hash.opening ?? "null") as { t?: unknown; e: number | null } | null;
+    if (!value || typeof value.t !== "string") return null;
+    return value.e !== null && value.e < Number(hash.epoch ?? 0) ? null : value.t;
+  } catch {
+    return null;
+  }
+}
+
 /** Ham hash -> gösterilecek tek kod. Süresi dolan ve eski denemeye ait işler sayılmaz. */
 export function progressViewOf(
   hash: Record<string, string>,
@@ -141,15 +176,21 @@ export function progressViewOf(
   return pickProgressView(active);
 }
 
-export async function readProgressView(
+export interface ProgressSnapshot {
+  stage: ProgressView | null;
+  opening: string | null;
+}
+
+export async function readProgress(
   input: { userId: number; conversationId: string; userMessageSeq: number },
   redis: ProgressRedis = getRedis() as unknown as ProgressRedis,
-): Promise<ProgressView | null> {
+): Promise<ProgressSnapshot> {
   try {
-    return progressViewOf(
-      await redis.hgetall(progressKey(input.userId, input.conversationId, input.userMessageSeq)),
+    const hash = await redis.hgetall(
+      progressKey(input.userId, input.conversationId, input.userMessageSeq),
     );
+    return { stage: progressViewOf(hash), opening: openingOf(hash) };
   } catch {
-    return null;
+    return { stage: null, opening: null };
   }
 }

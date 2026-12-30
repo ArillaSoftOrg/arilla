@@ -45,7 +45,7 @@ export default function robots(): MetadataRoute.Robots {
         // Lansman öncesi ürün kapalı: ürün yolları taranmaz (P2).
         ...(isProductOpen()
           ? []
-          : ["/urun/", "/kesfet", "/firsatlar", "/trendler", "/erken-erisim"]),
+          : ["/urun/", "/kesfet", "/firsatlar", "/fiyati-dusenler", "/trendler", "/erken-erisim"]),
       ],
     },
     ...(appUrl ? { sitemap: `${appUrl}/sitemap.xml` } : {}),

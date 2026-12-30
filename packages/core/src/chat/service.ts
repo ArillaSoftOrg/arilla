@@ -175,10 +175,13 @@ import { recordTurnMetric, stageMsFromTimings, tokenTotals } from "./metrics.ts"
 import { chatCapabilities } from "./need/capabilities.ts";
 import { HONEST_TEXT, isNeedRoutingEnabled, type Need, parseNeed } from "./need/need.ts";
 import { decideNextStep, nextStepLog, softAsk } from "./next-step.ts";
+import { parseOpening, validateOpening } from "./opening.ts";
 import {
   beginStage,
+  isChatOpeningEnabled,
   type ProgressContext,
   progressContext,
+  publishOpening,
   runWithProgress,
   withStage,
 } from "./progress.ts";
@@ -1706,6 +1709,8 @@ export function turnCheckpointOf(outcome: InterpretationOutcome): Record<string,
   if (outcome.kind !== "turn") return null;
   const payload = {
     checkpoint: CHECKPOINT_VERSION,
+    // Karar 0374 / kural 3: model çıktısı tur kaydında durur; sohbet mesajına yazılmaz.
+    ...(outcome.opening ? { opening: outcome.opening } : {}),
     turn: outcome.turn,
     source: outcome.source,
     fallbackReason: outcome.fallbackReason,
@@ -1737,6 +1742,7 @@ export function outcomeFromCheckpoint(raw: unknown): InterpretationOutcome | nul
     calls: [],
     modelVersion: typeof value.modelVersion === "string" ? value.modelVersion : "unknown",
     ...(parseNeed(value) ? { need: parseNeed(value) as Need } : {}),
+    ...(parseOpening(value) ? { opening: parseOpening(value) as string } : {}),
   };
 }
 
@@ -2084,6 +2090,7 @@ async function runPendingTurn(
     const request: InterpretRequest = {
       ...(resultFacts.length > 0 ? { ...requestWithoutFacts, resultFacts } : requestWithoutFacts),
       ...(directorOn ? { director: { shown: directorShown, researchAvailable } } : {}),
+      ...(isChatOpeningEnabled(input.userId) ? { opening: true } : {}),
       // Karar 0344: yetenekler her turda bu hesabin gercek erisiminden kurulur.
       ...(needRouting
         ? {
@@ -2502,6 +2509,25 @@ async function runPendingTurn(
           },
         };
       }
+    }
+
+    // Karar 0374: cümle yalnız TÜM sunucu kapılarından sonra ve tur gerçekten aramaysa yayımlanır; soruya dönen
+    // ya da arama yanında soru soran turda gösterilmez.
+    if (
+      progress &&
+      outcome.kind === "turn" &&
+      outcome.source === "model" &&
+      outcome.turn.action === "search" &&
+      !softQuestion &&
+      outcome.opening
+    ) {
+      const intent = mergeSearchIntent(view.currentIntent, outcome.turn.intent);
+      const opening = validateOpening(outcome.opening, {
+        userTexts: view.messages.filter((m) => m.role === "user").map((m) => m.content),
+        numbers: [intent?.priceMin, intent?.priceMax],
+      });
+      console.info("[sohbet] opening", JSON.stringify({ shown: opening !== null }));
+      if (opening) publishOpening(progress, opening);
     }
 
     const turnTokens = tokenTotals(outcome.calls);

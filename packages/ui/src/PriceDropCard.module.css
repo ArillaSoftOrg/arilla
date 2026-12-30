@@ -1,0 +1,154 @@
+.card {
+  --drop-accent: var(--save);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  height: 100%;
+  box-sizing: border-box;
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-raised);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.card[data-tier="strong"] {
+  --drop-accent: var(--drop-strong);
+}
+
+.card[data-tier="mid"] {
+  --drop-accent: var(--warning);
+}
+
+.card:hover {
+  border-color: var(--drop-accent);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  font-size: 11px;
+}
+
+.position {
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.badge {
+  flex: none;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--drop-accent) 12%, transparent);
+  color: var(--drop-accent);
+  font-weight: var(--font-weight-semibold);
+}
+
+.media {
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--media-mat);
+}
+
+.media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  mix-blend-mode: multiply;
+}
+
+.meta {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--ink-muted);
+  font-size: 11px;
+}
+
+.title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  min-height: 2.6em;
+  font-size: var(--text-meta);
+  line-height: 1.3;
+}
+
+/* `margin-top: auto` keeps the price areas of a row on one line. */
+.priceBox {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: auto;
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Every line of the price box keeps one line of its own, so boxes in a row are equally tall. */
+.prices {
+  display: flex;
+  flex-direction: column;
+}
+
+.price {
+  font-size: var(--text-small);
+}
+
+.reference,
+.approx,
+.note {
+  color: var(--ink-muted);
+  font-size: 11px;
+}
+
+.bottom {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-1);
+  min-height: 2.8em;
+  font-size: 11px;
+}
+
+.savings {
+  color: var(--save);
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.spark {
+  flex: none;
+  max-width: 40%;
+}
+
+.spark polyline {
+  fill: none;
+  stroke: var(--drop-accent);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.spark circle {
+  fill: var(--drop-accent);
+}
+
+.approx,
+.note {
+  min-height: 1.4em;
+}
+
+.note {
+  line-height: 1.4;
+}

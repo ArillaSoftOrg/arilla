@@ -29,19 +29,19 @@ describe("progressStream", () => {
       "c1",
       async (input) => {
         seen.push(input);
-        return views[Math.min(call++, views.length - 1)] ?? null;
+        return { stage: views[Math.min(call++, views.length - 1)] ?? null, opening: null };
       },
       1,
     );
     expect(await readEvents(response, 2)).toEqual([
-      progressEvent(3, "catalog"),
-      progressEvent(3, "web"),
+      progressEvent(3, { stage: "catalog", opening: null }),
+      progressEvent(3, { stage: "web", opening: null }),
     ]);
     expect(seen[0]).toEqual({ userId: 7, conversationId: "c1", userMessageSeq: 3 });
   });
 
   it("geçersiz sıra 404; kullanıcı başına ikiden fazla akış 429, kapanınca yer açılır", async () => {
-    const read = async () => null;
+    const read = async () => ({ stage: null, opening: null });
     expect(progressStream(request("0"), { id: 8 }, "c1", read).status).toBe(404);
     const first = progressStream(request("1"), { id: 8 }, "c1", read, 1);
     const second = progressStream(request("1"), { id: 8 }, "c1", read, 1);

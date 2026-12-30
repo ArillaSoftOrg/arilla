@@ -1,0 +1,322 @@
+/* Karar 0378: hesap merkezi. Yalnız belirteçler; açık/koyu otomatik. Kabuk `<main>` ve yatay
+   boşluğu verir (layout.tsx). Masaüstü eşiği 900px. */
+.frame {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  max-width: 1080px;
+  margin-inline: auto;
+  padding-block: var(--space-4) var(--section-space);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.icon {
+  flex: none;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---- gezinme ---- */
+.back {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: var(--space-1);
+  min-height: var(--size-touch-target);
+  color: var(--ink);
+  font-size: var(--text-body);
+  text-decoration: none;
+}
+
+.nav {
+  display: none;
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: 0 var(--space-3) var(--space-5);
+}
+
+.identityText {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.identityName {
+  color: var(--ink);
+  font-weight: var(--font-weight-semibold);
+}
+
+.identityEmail {
+  color: var(--ink-muted);
+  font-size: var(--text-meta);
+}
+
+.avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--feature-accent);
+  background-position: center;
+  background-size: cover;
+  color: var(--feature-bg);
+  font-weight: var(--font-weight-semibold);
+}
+
+.avatarLarge {
+  width: 56px;
+  height: 56px;
+  font-size: var(--text-h3);
+}
+
+.navLink {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--size-touch-target);
+  padding-inline: var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink-secondary);
+  font: inherit;
+  font-size: var(--text-small);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.navLink:hover {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+/* Koyu temada etkin zemin sayfaya yakın; halka ve lime çubuk iki temada ayırır. */
+.navLink[aria-current="page"] {
+  box-shadow:
+    inset 3px 0 0 var(--feature-accent),
+    0 0 0 var(--border-width) var(--line-strong);
+  background: var(--feature-bg);
+  color: var(--feature-ink);
+  font-weight: var(--font-weight-semibold);
+}
+
+.navLink[aria-current="page"] svg {
+  color: var(--feature-accent);
+}
+
+.navFooter {
+  margin-block-start: var(--space-2);
+  padding-block-start: var(--space-2);
+  border-block-start: var(--border-width) solid var(--line);
+}
+
+/* ---- sayfa ---- */
+.header {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.title {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(1.5rem, 1.4rem + 0.4vw, 1.75rem);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-snug);
+  overflow-wrap: anywhere;
+}
+
+.lead {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--text-small);
+  line-height: var(--line-height-body);
+  overflow-wrap: anywhere;
+}
+
+.section {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.sectionTitle {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-heading);
+  letter-spacing: 0;
+}
+
+.dangerTitle {
+  color: var(--alert);
+}
+
+.headLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch-target);
+  margin-block: calc(-1 * var(--space-3));
+  color: var(--ink-secondary);
+  font-size: var(--text-small);
+}
+
+.panel {
+  display: grid;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  list-style: none;
+}
+
+.panel > * + * {
+  border-block-start: var(--border-width) solid var(--line);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 64px;
+  padding: var(--space-3) var(--space-4);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+a.row:hover {
+  background: var(--surface);
+}
+
+.row:focus-visible {
+  outline-offset: -3px;
+}
+
+.rowText {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rowTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-medium);
+}
+
+.rowMeta {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--line-height-body);
+}
+
+.tile {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink-secondary);
+}
+
+.tileHighlight {
+  background: var(--feature-accent);
+  color: var(--feature-bg);
+}
+
+.dangerPanel {
+  border-color: color-mix(in srgb, var(--alert) 45%, var(--line));
+}
+
+/* `Button` üstüne: yıkıcı eylem, dolgusuz. */
+.dangerButton.dangerButton {
+  border-color: var(--alert);
+  color: var(--alert);
+}
+
+/* Geri alınamaz eylemin onayı: dolu uyarı rengi. */
+.destructiveButton.destructiveButton {
+  border-color: var(--alert);
+  background: var(--alert);
+  color: var(--surface-raised);
+}
+
+.destructiveButton.destructiveButton:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--alert) 85%, var(--ink));
+}
+
+.compactButton {
+  flex: none;
+  font-size: var(--text-small);
+}
+
+@media (min-width: 900px) {
+  .frame {
+    grid-template-columns: 232px minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-12);
+    padding-block-start: var(--space-8);
+  }
+
+  .back {
+    display: none;
+  }
+
+  .nav {
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .mobileOnly.mobileOnly {
+    display: none;
+  }
+}

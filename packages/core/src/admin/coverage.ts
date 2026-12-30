@@ -134,6 +134,8 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
       "price_point_2026_10",
       "price_point_default",
       "product_price_stats",
+      // Karar 0379: gozlenen fiyat dususleri (turetilmis).
+      "price_drop",
       // Karar 0111: pazaryeri saticisi, kanonik varyant, kaynak kategori esleme.
       "seller",
       "canonical_variant",

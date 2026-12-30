@@ -369,3 +369,33 @@ export function PencilIcon(props: IconProps) {
     </Svg>
   );
 }
+
+export function TrendingDownIcon(props: IconProps) {
+  return (
+    <Svg {...props} defaultSize={18}>
+      <path d="M22 17l-8.5-8.5-5 5L2 7" />
+      <path d="M16 17h6v-6" />
+    </Svg>
+  );
+}
+
+const CATEGORY_PATHS: Record<string, string> = {
+  moda: "M9 3 4 6l2 4 2-1v12h8V9l2 1 2-4-5-3a3 3 0 0 1-6 0z",
+  elektronik: "M4 5h16v11H4zM2 20h20",
+  kozmetik: "M9 10h6v11H9zM10 10V6l4-3v7",
+  "ev-yasam": "M3 11l9-8 9 8M5 10v11h14V10",
+  "spor-outdoor": "M6 6v12M3 9v6M18 6v12M21 9v6M6 12h12",
+  "anne-bebek": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9 14c1.5 1.5 4.5 1.5 6 0M9 9h.01M15 9h.01",
+  otomotiv: "M3 17v-5l2-5h14l2 5v5zM3 12h18M7 17v2M17 17v2",
+  "yurt-disi":
+    "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18",
+};
+
+/** Section mark; keys without a drawing get a tag. */
+export function CategoryIcon({ name, ...props }: IconProps & { name: string }) {
+  return (
+    <Svg {...props} defaultSize={24}>
+      <path d={CATEGORY_PATHS[name] ?? "M3 12V3h9l9 9-9 9zM7.5 7.5h.01"} />
+    </Svg>
+  );
+}

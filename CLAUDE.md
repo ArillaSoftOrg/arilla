@@ -125,6 +125,10 @@ tamamı anlamını yitirir.
      alanı ve aramasız cevap eylemi `reply` eklenir. Ürün istemeyen niyette arama yapılmaz, önceki ürünler ve niyet
      korunur; yetenek listesi hesabın gerçek bayraklarından kurulur. Canlı ürün ve ikinci el araması bu bayrakla model
      kararından sonra koşar; model cevabı yoksa ham mesaj koşulsuz aranmaz. Kelime/kategori yasak listesi eklenmez.
+   - Sohbette geçici başlangıç cümlesi (karar 0374): `CHAT_PROGRESS_OPENING=on` (`CHAT_PROGRESS` + `CHAT_PROGRESS_USERS`
+     kapısı; varsayılan kapalı). Yeni çağrı DEĞİLDİR: yorumlayıcı çıktısına `opening` alanı eklenir. Cümle yalnız
+     kullanıcının söylediğini tekrar eder; sunucu kapılarından sonra tur gerçekten aramaysa ve denetimden geçerse
+     gösterilir. `chat_turn.intent` içinde durur, sohbet mesajına yazılmaz.
    Başka hiçbir yerde istek anında LLM veya model çağrısı yapılmaz.
 2. **Benzerlik sorgu anında hesaplanmaz.** `similarity_edge` tablosu toplu işle
    doldurulur, istek yolu sadece okur.
@@ -299,6 +303,7 @@ olaylar gönderilir — arama metni, sorgu parametresi, token, kimlik, yönetim 
 - Kullanıcıya görünen metinlerde ALL CAPS kullanma. Türkçede büyük harf
   dönüşümü i/ı ve I/İ nedeniyle bozulur.
 - "Satın al", "dupe" ve "ucuz" kelimeleri arayüzde geçmez. Karşılıkları
-  `docs/glossary.md` içinde.
+  `docs/glossary.md` içinde. Tek istisna (karar 0374): geçici başlangıç cümlesinde kullanıcının KENDİ yazdığı
+  "ucuz" sözcüğü tekrar edilebilir.
 - Para birimi TRY. Fiyatlar kuruş cinsinden tamsayı olarak saklanır, asla float.
 - Tüm zaman damgaları `timestamptz`, UTC.

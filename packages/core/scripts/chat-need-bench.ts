@@ -155,6 +155,7 @@ async function runJob({ sc, run }: (typeof jobs)[number]) {
     currentIntent: ctx ? intent : null,
     pendingQuestion: null,
     clarifyCount: 0,
+    ...(process.env.BENCH_OPENING === "on" ? { opening: true } : {}),
     input: { kind: "text", text: sc.text },
     guidance: true,
     director: { shown: ctx ? shown : [], researchAvailable: true },
