@@ -27,6 +27,7 @@ import { parseSortKey } from "./chat-sort.ts";
 import { GuestReplayResults } from "./guest-results.tsx";
 import { RESEARCH_COPY, researchNoteKind } from "./research-copy.ts";
 import styles from "./sohbet.module.css";
+import { HideWhileLive, TurnReady } from "./turn-progress.tsx";
 
 /** Cevaplanmış yumuşak soru mesajının sonuçları: bu oturumda hiç gösterilmediyse çizilmez. */
 function SoftGate({
@@ -193,7 +194,13 @@ export function ChatThread({
           return (
             <SoftGate state={softState} conversationId={conversationId} seq={message.seq}>
               {/* `key` yok: sekme değişirken eski blok ekranda kalır, değerlendirme kaybolmaz. */}
-              <Suspense fallback={<ResultsFallback uxV2={uxV2} intro={intro} guidance={known} />}>
+              <Suspense
+                fallback={
+                  <HideWhileLive seq={message.seq}>
+                    <ResultsFallback uxV2={uxV2} intro={intro} guidance={known} />
+                  </HideWhileLive>
+                }
+              >
                 <ChatResults
                   intent={intent}
                   imageTurn={isImageTurn(messages.filter((m) => m.seq < message.seq))}
@@ -222,6 +229,7 @@ export function ChatThread({
                   introWhenWeb={introWhenWeb}
                   guidance={known}
                 />
+                <TurnReady seq={message.seq} />
               </Suspense>
             </SoftGate>
           );
@@ -238,6 +246,7 @@ export function ChatThread({
             <ChatAssistantBody seq={message.seq}>
               {/* Eski koşularda mesaj metni yorumlayıcınındı; yenilerde araştırmanın cevabı. */}
               {(answering && !run.reply) || searchBlock ? null : content}
+              {searchBlock ? null : <TurnReady seq={message.seq} />}
               {/* Karar 0308: kaydedilmiş genel bilgi giriş metninin devamıdır (sabit başlık yok). Arama
                   bloğunda sonuçlarla birlikte (giriş metninden hemen sonra) çizilir. */}
               {!searchBlock && !(answering && !run.reply) ? (

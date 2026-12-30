@@ -1,5 +1,12 @@
-import { canAccessProduct, isChatDiscoveryEnabled, isChatSseEnabled, isUuid } from "@arilla/core";
+import {
+  canAccessProduct,
+  isChatDiscoveryEnabled,
+  isChatProgressEnabled,
+  isChatSseEnabled,
+  isUuid,
+} from "@arilla/core";
 import { verifySession } from "../../../../lib/dal.ts";
+import { progressStream } from "./progress-stream.ts";
 import { turnEventStream } from "./stream.ts";
 
 /**
@@ -15,10 +22,16 @@ export async function GET(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ): Promise<Response> {
-  if (!isChatSseEnabled() || !isChatDiscoveryEnabled()) return new Response(null, { status: 404 });
+  // Karar 0374: `?ilerleme=1` süren işin anlık durumu; kendi bayrağıyla (`CHAT_PROGRESS`) açılır.
+  const progress = new URL(request.url).searchParams.get("ilerleme") === "1";
+  if ((!progress && !isChatSseEnabled()) || !isChatDiscoveryEnabled()) {
+    return new Response(null, { status: 404 });
+  }
   const user = await verifySession();
   if (!user || !canAccessProduct(user)) return new Response(null, { status: 401 });
   const { id } = await context.params;
   if (!isUuid(id)) return new Response(null, { status: 404 });
-  return turnEventStream(request, user, id);
+  if (!progress) return turnEventStream(request, user, id);
+  if (!isChatProgressEnabled(user.id)) return new Response(null, { status: 404 });
+  return progressStream(request, user, id);
 }
