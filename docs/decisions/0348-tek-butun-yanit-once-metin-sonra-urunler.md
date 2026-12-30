@@ -53,3 +53,6 @@ bir metin ekleniyordu. Nedenleri:
 Canlıda kartlar ~45 sn gecikti: eşleştirmesi koşuda yetişmeyen tek model gösterimde yeniden aranıyor, hazır
 ürünler onu bekliyordu. Koşu en az bir ürün bulduysa kaydı olmayan model yeniden aranmaz ve hakkında
 "katalogda yok" denmez. Hiç ürün yoksa gösterim araması en çok 5 sn sürer.
+
+Aynı gün: model adı ürün türünü söylemez ("Air Jordan 1" adlı yapı seti ayakkabı kartı olmuştu). Katalog
+eşleştirmesi turun ürün türünü alır ve aramanın tür denetimini (0351) uygular; tür bilinmiyorsa değişmez.

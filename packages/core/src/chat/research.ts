@@ -25,6 +25,8 @@ import type {
 } from "../research/types.ts";
 import type { SearchResultItem } from "../search/result-types.ts";
 import { cardsForProducts } from "../search/search.ts";
+import { type TypeFit, typeFit } from "../search/type-fit.ts";
+import { queryTypeFit } from "../search/type-fit-profile.ts";
 import { advisorItemsOf } from "./advise-shown.ts";
 import { adviseList, advisorText, isChatAdvisorEnabled } from "./analysis.ts";
 import type { SearchIntent } from "./contract.ts";
@@ -569,7 +571,13 @@ export async function executeResearch(
     const itself = reference !== "" && decided?.focus !== "alternatives";
     // Fotoğrafta ürünün kendisi araştırıldıysa o ürünün ilanları değerlendirilir.
     if (itself && decided?.reason === "photo") {
-      const listed = await findResearchProducts(db, reference, ADVISED_LISTINGS, budgetMax);
+      const listed = await findResearchProducts(
+        db,
+        reference,
+        ADVISED_LISTINGS,
+        budgetMax,
+        decided.constraints?.category ?? null,
+      );
       if (listed.length > 0) {
         if (!entities.includes(reference)) entities.unshift(reference);
         products[reference] = listed.map((item) => item.productId);
@@ -620,7 +628,15 @@ export async function executeResearch(
       },
       {
         matchCatalog: async (model, budgetMax) =>
-          (await findResearchProducts(db, model, 2, budgetMax)).map((item) => item.productId),
+          (
+            await findResearchProducts(
+              db,
+              model,
+              2,
+              budgetMax,
+              decided?.constraints?.category ?? null,
+            )
+          ).map((item) => item.productId),
         ...runtime,
         ledger,
         cancelled: () => cancelled,
@@ -704,7 +720,21 @@ export async function findResearchProducts(
   limit = 2,
   /** Kullanıcının üst bütçesi (TL): aşan teklif kart olarak gösterilmez. */
   budgetMax: number | null = null,
+  /**
+   * Turun ürün türü ("ayakkabı"). Model adı türü söylemez: "Air Jordan 1" adlı yapı seti de tam ad
+   * eşleşmesidir. Aramanın tür denetimi (karar 0351) burada aynı kuralla uygulanır.
+   */
+  type: string | null = null,
 ): Promise<(SearchResultItem & { condition: string | null })[]> {
-  const result = await searchByIntent(db, { ...emptyIntent(entity), priceMax: budgetMax });
-  return rankResearchProducts(entity, result.outcome.items, limit);
+  const [result, check] = await Promise.all([
+    searchByIntent(db, { ...emptyIntent(entity), priceMax: budgetMax }),
+    type?.trim() ? queryTypeFit(db, { text: type, unparsed: "" }) : null,
+  ]);
+  const fits = (wanted: TypeFit) =>
+    result.outcome.items.filter(
+      (item) =>
+        check && typeFit(check.profile, item.title, item.categoryPath, check.taxonomy) === wanted,
+    );
+  const items = check ? [...fits("fit"), ...fits("unsure")] : result.outcome.items;
+  return rankResearchProducts(entity, items, limit);
 }

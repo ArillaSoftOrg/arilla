@@ -40,11 +40,14 @@ function withinLookup<T>(search: Promise<T>): Promise<T | null> {
 async function CatalogMatches({
   entities,
   budgetMax,
+  type,
   products = {},
   instead = null,
 }: {
   entities: readonly string[];
   budgetMax: number | null;
+  /** Turun ürün türü: aynı adı taşıyan başka tür ürün (oyuncak) kart olmaz. */
+  type: string | null;
   /** Karar 0348: koşuda eşleşen katalog kimlikleri (`catalogLookups`). */
   products?: ResearchRunView["products"];
   /** Hiçbir model katalogda yoksa gösterilecek içerik. */
@@ -55,7 +58,7 @@ async function CatalogMatches({
       entity,
       items: await (ids
         ? loadResearchProducts(getDatabase(), ids, budgetMax).catch(() => [])
-        : withinLookup(findResearchProducts(getDatabase(), entity, 2, budgetMax))),
+        : withinLookup(findResearchProducts(getDatabase(), entity, 2, budgetMax, type))),
     })),
   );
   // Yetişmeyen arama "katalogda yok" demek değildir; o model için bir şey söylenmez.
@@ -71,7 +74,8 @@ async function CatalogMatches({
         entity,
         overBudget:
           budgetMax !== null &&
-          ((await withinLookup(findResearchProducts(getDatabase(), entity, 1))) ?? []).length > 0,
+          ((await withinLookup(findResearchProducts(getDatabase(), entity, 1, null, type))) ?? [])
+            .length > 0,
       })),
   );
   const notes = purchaseNotes(
@@ -201,6 +205,7 @@ function ReportView({ run, report }: { run: ResearchRunView; report: Report }) {
                 <CatalogMatches
                   entities={run.entities}
                   budgetMax={run.constraints?.budgetMax ?? null}
+                  type={run.constraints?.category ?? null}
                 />
               </Suspense>
             )
@@ -244,6 +249,7 @@ function ResearchAnswer({ run, instead }: { run: ResearchRunView; instead: React
             <CatalogMatches
               entities={run.entities}
               budgetMax={run.constraints?.budgetMax ?? null}
+              type={run.constraints?.category ?? null}
               products={run.products}
               instead={instead}
             />
