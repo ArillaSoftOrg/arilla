@@ -7,7 +7,6 @@ import {
   evaluateAdminSession,
   hasCapability,
   isAdminRequestHost,
-  isFreshAuth,
   isTrendCoverUploadEnabled,
   TrendValidationError,
   uploadTrendCover,
@@ -24,7 +23,7 @@ import { readSessionCookie } from "../../../../../lib/session-cookie.ts";
  * Trend kapağı yükleme (karar 0318). İnce istemci: iş mantığı `packages/core/src/admin/trend-cover.ts`.
  *
  * Savunma: (0) bayrak `TREND_COVER_UPLOAD` kapalıysa 404; (1) yalnız yönetim ana makinesi; (2) aynı-kökenli istek;
- * (3) çerezli oturum + `trends.manage` + yönetim oturumu süresi + TAZE giriş; (4) gövde boyut sınırı akışta uygulanır
+ * (3) çerezli oturum + `trends.manage` + yönetim oturumu süresi (rutin içerik işlemi: taze giriş yok, karar 0361); (4) gövde boyut sınırı akışta uygulanır
  * (Caddy 6 MB'ın altında: dosya 5 MB); (5) core yeteneği ikinci kez denetler. Yetkisiz isteğe 404 (alanın varlığı
  * sezdirilmez). Yanıt gizli bilgi/yığın izi taşımaz; yalnız kod ve Türkçe doğrulama iletisi.
  */
@@ -66,12 +65,11 @@ export async function POST(
   if (
     evaluateAdminSession({
       createdAt: user.sessionCreatedAt,
-      lastUsedAt: user.sessionLastUsedAt,
+      adminActiveAt: user.sessionAdminActiveAt,
     }) !== "ok"
   ) {
     return json({ error: "session_expired" }, 401);
   }
-  if (!isFreshAuth(user.sessionCreatedAt)) return json({ error: "fresh_login_required" }, 403);
 
   const contentType = request.headers.get("content-type") ?? "";
   if (!contentType.toLowerCase().startsWith("multipart/form-data")) {

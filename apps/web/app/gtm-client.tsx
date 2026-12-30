@@ -1,10 +1,12 @@
 "use client";
 
+import { isSafeForReplay } from "@arilla/core/ad-tags";
 import { isOptionalCookieOf } from "@arilla/core/cookie-consent";
 import { ga4DisableKey, googlePageFields } from "@arilla/core/ga4-measurement";
 import { CLARITY_SCRIPT_ORIGIN, consentModeState, GTM_SCRIPT_ORIGIN } from "@arilla/core/gtm";
 import { useEffect } from "react";
 import { expireCookies } from "./lib/expire-cookies.ts";
+import { maskReferrer } from "./lib/mask-referrer.ts";
 
 type DataLayerWindow = { dataLayer?: unknown[] } & Record<string, unknown>;
 
@@ -124,36 +126,83 @@ export function GtmLoader({ gtmId, ga4Id }: { gtmId: string; ga4Id: string | nul
 
 type ClarityFn = (...args: unknown[]) => void;
 
+let replayAllowed = false;
+let replayRunning = false;
+let replayHistoryWatched = false;
+
+function clarity(...args: unknown[]) {
+  (window as unknown as { clarity?: ClarityFn }).clarity?.(...args);
+}
+
+function stopReplay() {
+  if (!replayRunning) return;
+  replayRunning = false;
+  clarity("stop");
+}
+
+/** İzin ve sayfaya göre kaydı başlatır, sürdürür ya da durdurur. */
+function syncReplay(projectId: string) {
+  const origin = window.location.origin;
+  if (!replayAllowed || !isSafeForReplay(window.location.href, origin)) {
+    stopReplay();
+    return;
+  }
+  if (replayRunning) return;
+  replayRunning = true;
+  const w = window as unknown as { clarity?: ClarityFn };
+  if (!w.clarity) {
+    maskReferrer(origin, (referrer) => isSafeForReplay(referrer, origin));
+    // Resmi snippet'in eşdeğeri (CSP `unsafe-eval` vermez): kuyruk + betik etiketi.
+    const queue: ClarityFn & { q?: unknown[] } = function clarityQueue(...args: unknown[]) {
+      queue.q = queue.q ?? [];
+      queue.q.push(args);
+    };
+    w.clarity = queue;
+    const script = document.createElement("script");
+    script.async = true;
+    script.src = `${CLARITY_SCRIPT_ORIGIN}/tag/${encodeURIComponent(projectId)}`;
+    document.head.appendChild(script);
+  } else {
+    clarity("start");
+  }
+  clarity("consentv2", { ad_Storage: "denied", analytics_Storage: "granted" });
+}
+
 /**
- * Microsoft Clarity (karar 0219). YALNIZCA `<ConsentGate category="analytics">` içinde
- * render edilir: bu bileşen var olduğu sürece analitik rızası vardır, onaydan önce betik
- * hiç yüklenmez. Clarity Consent API v2: rıza verilince `consentv2` granted; sökülünce
- * (rıza geri alındı) denied -> Clarity çerezlerini kapatır. Maskeleme (Katı) panelde;
- * kodda ayrıca `data-clarity-mask="True"` ile alan bazlı maskelenir.
+ * Kayıt, adres arama/sohbet sayfasına dönmeden ÖNCE durdurulur. Sarmalayıcı Clarity yüklenmeden
+ * kurulduğu için Clarity'nin kendi geçmiş dinleyicisinin içinde kalır.
+ */
+function watchReplayHistory(projectId: string) {
+  if (replayHistoryWatched) return;
+  replayHistoryWatched = true;
+  for (const method of ["pushState", "replaceState"] as const) {
+    const original = window.history[method].bind(window.history);
+    window.history[method] = (...args: Parameters<History["pushState"]>) => {
+      const target = new URL(args[2] ?? window.location.href, window.location.href);
+      if (!isSafeForReplay(target.href, window.location.origin)) stopReplay();
+      original(...args);
+      syncReplay(projectId);
+    };
+  }
+  window.addEventListener("popstate", () => syncReplay(projectId));
+}
+
+/**
+ * Microsoft Clarity (karar 0219, 0339). YALNIZCA `<ConsentGate category="analytics">` içinde
+ * render edilir: onaydan önce betik hiç yüklenmez. Arama ve sohbet sayfalarında kayıt yapılmaz.
+ * Rıza geri alınınca `consentv2` denied (çerezler kapanır) ve kayıt durdurulur. Maskeleme (Katı)
+ * panelde; kodda ayrıca `data-clarity-mask="True"` ile alan bazlı maskelenir.
  */
 export function ClarityClient({ projectId }: { projectId: string }) {
   useEffect(() => {
-    const w = window as unknown as { clarity?: ClarityFn };
-    if (!w.clarity) {
-      // Resmi snippet'in eşdeğeri (CSP `unsafe-eval` vermez): kuyruk + betik etiketi.
-      const queue: ClarityFn & { q?: unknown[] } = function clarityQueue(...args: unknown[]) {
-        queue.q = queue.q ?? [];
-        queue.q.push(args);
-      };
-      w.clarity = queue;
-      const script = document.createElement("script");
-      script.async = true;
-      script.src = `${CLARITY_SCRIPT_ORIGIN}/tag/${encodeURIComponent(projectId)}`;
-      document.head.appendChild(script);
-    } else {
-      // İzin yeniden verildi: geri çekmede durdurulan kayıt sürdürülür.
-      w.clarity("start");
-    }
-    w.clarity?.("consentv2", { ad_Storage: "denied", analytics_Storage: "granted" });
+    replayAllowed = true;
+    watchReplayHistory(projectId);
+    syncReplay(projectId);
     return () => {
-      w.clarity?.("consentv2", { ad_Storage: "denied", analytics_Storage: "denied" });
+      replayAllowed = false;
+      clarity("consentv2", { ad_Storage: "denied", analytics_Storage: "denied" });
       // Onay sinyali tek başına kaydı durdurmaz (çerezsiz sürer): betik de durdurulur.
-      w.clarity?.("stop");
+      stopReplay();
     };
   }, [projectId]);
   return null;

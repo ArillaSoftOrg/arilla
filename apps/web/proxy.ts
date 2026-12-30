@@ -17,9 +17,12 @@ import { bypassMaintenance, isBlocked } from "@arilla/core/maintenance";
 import { MAINTENANCE_HEADERS, maintenanceDocument } from "@arilla/core/maintenance-document";
 import { readSystemStatus } from "@arilla/core/maintenance-service";
 import { isProductOpen, isPublicProductPath } from "@arilla/core/product-access";
+import { renewSessionExpiry } from "@arilla/core/session";
+import { getDatabase } from "@arilla/db";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { ADMIN_PATH_HEADER } from "./app/lib/admin-path-header.ts";
+import { SESSION_COOKIE, sessionCookieOptions } from "./app/lib/session-cookie-options.ts";
 
 /** `/yonetim/giris` yönetim kabuğunun (ve yetki kapısının) DIŞINDA çizilir. */
 const ADMIN_LOGIN_PAGE = "/giris/yonetim";
@@ -56,6 +59,34 @@ const USER_ROUTE_PREFIXES = ["/hesap", "/kaydettiklerim", "/alarmlar", "/gecmis"
  *    tek yakınsama noktası burası.
  */
 export async function proxy(request: NextRequest): Promise<NextResponse> {
+  const response = await route(request);
+  await slideSession(request, response);
+  return response;
+}
+
+/**
+ * Kayan oturum süresi (karar 0361): sayfa gezinmesinde geçerli oturumun `expires_at` değeri en fazla
+ * günde bir ileri alınır ve çerez AYNI ana kadar yeniden yazılır. Server Component çerez yazamadığı
+ * için burada. Yalnız GET: giriş ve çıkış (POST) kendi `Set-Cookie`'sini yazar. `/api/*` (yoklama,
+ * arka plan) oturumu uzatmaz. Hata isteği bozmaz.
+ */
+async function slideSession(request: NextRequest, response: NextResponse): Promise<void> {
+  const token = request.cookies.get(SESSION_COOKIE)?.value;
+  if (!token || request.method !== "GET" || request.nextUrl.pathname.startsWith("/api/")) return;
+  try {
+    const expiresAt = await renewSessionExpiry(getDatabase(), token);
+    if (!expiresAt) return;
+    response.cookies.set(
+      SESSION_COOKIE,
+      token,
+      sessionCookieOptions(expiresAt.getTime() - Date.now()),
+    );
+  } catch {
+    console.error("[oturum] sure yenilenemedi");
+  }
+}
+
+async function route(request: NextRequest): Promise<NextResponse> {
   const { pathname, searchParams } = request.nextUrl;
 
   // 0. Yönetim ana makinesi. Yol yönlendirmesi kolaylıktır; server action'lar

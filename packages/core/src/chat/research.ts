@@ -29,6 +29,8 @@ import { advisorItemsOf } from "./advise-shown.ts";
 import { adviseList, advisorText, isChatAdvisorEnabled } from "./analysis.ts";
 import type { SearchIntent } from "./contract.ts";
 import { emptyIntent } from "./intent.ts";
+import type { ChatLinkPayload } from "./link.ts";
+import { type ChatLinkSearchResults, getChatLinkView, loadChatLinkResults } from "./link-view.ts";
 import { rankResearchProducts } from "./research-match.ts";
 import { titleCondition } from "./safe-compare.ts";
 import { searchByIntent } from "./search-adapter.ts";
@@ -398,6 +400,23 @@ const eventPayload = (event: ResearchEvent) => {
   return JSON.stringify(payload);
 };
 
+/** Link mesajının ekrandaki sonuç kartları; okunamazsa boş. */
+async function linkListings(db: Database, conversationId: string, seq: number) {
+  const empty: Pick<ChatLinkSearchResults, "same" | "variants" | "similar"> = {
+    same: [],
+    variants: [],
+    similar: [],
+  };
+  const { rows } = await db.execute<{ link: ChatLinkPayload | null }>(sql`
+    SELECT payload->'link' AS link FROM chat_message
+     WHERE conversation_id = ${conversationId}::uuid AND seq = ${seq}
+  `);
+  const link = rows[0]?.link;
+  if (!link) return empty;
+  const results = await loadChatLinkResults(db, link, await getChatLinkView(db, link));
+  return results ?? empty;
+}
+
 /** Ürünün kendisi araştırıldığında değerlendirilen en çok ilan. */
 const ADVISED_LISTINGS = 8;
 
@@ -517,16 +536,39 @@ export async function executeResearch(
   const advise = async (plan: { entities?: string[]; products?: Record<string, number[]> }) => {
     const decided = run.plan?.decided;
     const reference = decided?.reference?.trim() ?? "";
+    const budgetMax = decided?.constraints?.budgetMax ?? null;
+    const speak = async (
+      items: Parameters<typeof advisorItemsOf>[0],
+      modelQuery: string | null,
+    ) => {
+      const view = await adviseList(db, {
+        userId: input.userId,
+        query: run.question,
+        modelQuery,
+        items: advisorItemsOf(items),
+        budget: { minTry: null, maxTry: budgetMax },
+      });
+      if (!view) return false;
+      record({ type: "text", text: advisorText(view) });
+      return true;
+    };
+    // Link turunda kartlar link sonuçlarıdır; ürünün kendisi soruluyorsa değerlendirme onlardandır.
+    if (decided?.reason === "link") {
+      const listed = await linkListings(db, input.conversationId, run.assistant_seq);
+      const own = [...listed.same, ...listed.variants];
+      const items =
+        decided.focus !== "alternatives" && own.length > 0
+          ? own
+          : [...listed.variants, ...listed.similar, ...listed.same];
+      // `entities` boşaltılır: kartlar link sonuçlarında, araştırma ayrıca kart çizmez.
+      if (items.length > 0 && (await speak(items, null))) return { entities: [], products: {} };
+    }
     const entities = [...(plan.entities ?? [])];
     const products = { ...(plan.products ?? {}) };
-    const budgetMax = decided?.constraints?.budgetMax ?? null;
     let ids = entities.flatMap((entity) => products[entity] ?? []);
-    // Ürünün kendisi araştırıldıysa o ürünün ilanları değerlendirilir; link turunda başka kart yoktur.
     const itself = reference !== "" && decided?.focus !== "alternatives";
-    if (
-      (itself && (decided?.reason === "link" || decided?.reason === "photo")) ||
-      (ids.length === 0 && decided?.reason === "link")
-    ) {
+    // Fotoğrafta ürünün kendisi araştırıldıysa o ürünün ilanları değerlendirilir.
+    if (itself && decided?.reason === "photo") {
       const listed = await findResearchProducts(db, reference, ADVISED_LISTINGS, budgetMax);
       if (listed.length > 0) {
         if (!entities.includes(reference)) entities.unshift(reference);
@@ -536,15 +578,7 @@ export async function executeResearch(
     }
     if (ids.length === 0) return null;
     const items = await loadResearchProducts(db, [...new Set(ids)], budgetMax);
-    const view = await adviseList(db, {
-      userId: input.userId,
-      query: run.question,
-      modelQuery: itself ? reference : null,
-      items: advisorItemsOf(items),
-      budget: { minTry: null, maxTry: budgetMax },
-    });
-    if (!view) return null;
-    record({ type: "text", text: advisorText(view) });
+    if (!(await speak(items, itself ? reference : null))) return null;
     return { entities, products };
   };
 

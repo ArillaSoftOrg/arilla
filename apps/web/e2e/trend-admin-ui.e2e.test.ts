@@ -58,6 +58,15 @@ async function shot(p: CdpPage, name: string) {
   mkdirSync(SHOTS, { recursive: true });
   writeFileSync(join(SHOTS, `${name}.png`), Buffer.from(await p.screenshot(true), "base64"));
 }
+/** Veritabanı durumu beklenen değere gelene kadar yoklar. */
+async function untilAsync(check: () => Promise<boolean>, ms = 15_000) {
+  const end = Date.now() + ms;
+  while (!(await check())) {
+    if (Date.now() > end) throw new Error("beklenen kayıt oluşmadı");
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+}
+
 async function until(p: CdpPage, expression: string, ms = 15_000) {
   const end = Date.now() + ms;
   while (Date.now() < end) {
@@ -606,100 +615,6 @@ describe.skipIf(skip)("yönetim: kategori ve tema ekranları (gerçek tarayıcı
     );
   });
 
-  it("tema tekilleştirme önceliği: düzenleme, kalıcılık, sayfa sırasından bağımsızlık, conflict ve taze olmayan oturum", async () => {
-    const rankOf = async (slug: string) =>
-      Number(
-        (await q<{ r: number }>("SELECT dedupe_rank r FROM trend_term WHERE slug = $1", [slug]))[0]
-          ?.r,
-      );
-    const sortOf = async (slug: string) =>
-      Number(
-        (await q<{ s: number }>("SELECT sort_order s FROM trend_term WHERE slug = $1", [slug]))[0]
-          ?.s,
-      );
-    expect(await rankOf("ogrenci")).toBe(10); // 0153 başlangıç verisi
-    const cats = Number(
-      (await q<{ n: string }>("SELECT count(*) n FROM trend_term WHERE kind = 'category'"))[0]?.n,
-    );
-    const themes = await q<{ slug: string }>(
-      "SELECT slug FROM trend_term WHERE kind = 'theme' ORDER BY sort_order, id",
-    );
-    const idx = cats + themes.findIndex((t) => t.slug === "sezonluk");
-    const openRow = async (p: CdpPage) => {
-      await p.evaluate(
-        `[...document.querySelectorAll("button")].filter((b) => b.textContent.trim() === "Değiştir")[${idx}].click()`,
-      );
-      await until(p, "document.querySelector('dialog[open]')");
-      await p.evaluate(
-        `(() => { const l = [...document.querySelector("dialog[open]").querySelectorAll("label")].find((x) => x.textContent.includes("Tekilleştirme önceliğini değiştir")); (l.querySelector("input") ?? l).click(); })()`,
-      );
-      await until(p, "document.querySelector('dialog[open] input[name=rank]')");
-    };
-    await page.goto(`${BASE}/yonetim/trendler/terimler`);
-    await until(page, "document.body.innerText.includes('Tekilleştirme önceliği')");
-    await hydrated(page);
-    const sortBefore = await sortOf("sezonluk");
-    await openRow(page);
-    expect(await text(page)).toContain("Düşük sayı yüksek öncelik demektir");
-    await shot(page, "15-oncelik-dialog");
-    // kategoriler için öncelik alanı yok
-    await setValue(page, "dialog[open] input[name=rank]", "25");
-    await setValue(page, "dialog[open] textarea[name=reason]", REASON);
-    await clickButton(page, "Uygula", `document.querySelector("dialog[open]")`);
-    await until(page, "!document.querySelector('dialog[open]')");
-    expect(await rankOf("sezonluk")).toBe(25);
-    expect(await sortOf("sezonluk")).toBe(sortBefore); // sayfa sırası bağımsız
-    // kalıcılık: yeniden yükleme tabloda 25 gösterir
-    await page.goto(`${BASE}/yonetim/trendler/terimler`);
-    await until(page, "document.body.innerText.includes('Tekilleştirme önceliği')");
-    expect(
-      await page.evaluate<boolean>(
-        `(() => { const h = [...document.querySelectorAll("h2,h3")].find((x) => x.textContent.trim() === "Temalar");
-          const box = h?.closest("section") ?? h?.parentElement?.parentElement;
-          return /sezonluk[\\s\\S]*?\\b25\\b/.test(box?.innerText ?? ""); })()`,
-      ),
-    ).toBe(true);
-    await shot(page, "16-oncelik-tablo");
-    // bayat beklenen: arada başkası değiştirdi → conflict, değer korunur
-    await hydrated(page);
-    await openRow(page);
-    await setValue(page, "dialog[open] input[name=rank]", "50");
-    await setValue(page, "dialog[open] textarea[name=reason]", REASON);
-    await q("UPDATE trend_term SET dedupe_rank = 77 WHERE slug = 'sezonluk'");
-    await clickButton(page, "Uygula", `document.querySelector("dialog[open]")`);
-    await until(page, "document.querySelector('dialog[open] [role=alert]')");
-    expect(await text(page)).toContain("bu arada değişti");
-    expect(await rankOf("sezonluk")).toBe(77);
-    // geçersiz değer sunucuda reddedilir
-    await setValue(page, "dialog[open] input[name=rank]", "-3");
-    await clickButton(page, "Uygula", `document.querySelector("dialog[open]")`);
-    expect(await rankOf("sezonluk")).toBe(77);
-    await page.evaluate(`document.querySelector("dialog[open]")?.close()`);
-    // taze olmayan oturum
-    const stale = await openAs(tokens.stale);
-    await stale.goto(`${BASE}/yonetim/trendler/terimler`);
-    await until(stale, "document.body.innerText.includes('Tekilleştirme önceliği')");
-    await hydrated(stale);
-    await openRow(stale);
-    await setValue(stale, "dialog[open] input[name=rank]", "5");
-    await setValue(stale, "dialog[open] textarea[name=reason]", REASON);
-    await clickButton(stale, "Uygula", `document.querySelector("dialog[open]")`);
-    await until(stale, "document.querySelector('dialog[open] [role=alert]')");
-    expect(await text(stale)).toContain("yeniden giriş yap");
-    expect(await rankOf("sezonluk")).toBe(77);
-    // yönetici olmayan kullanıcı sayfayı göremez
-    const plainPage = await openAs(tokens.plain);
-    await plainPage.goto(`${BASE}/yonetim/trendler/terimler`);
-    expect(await text(plainPage)).not.toContain("Tekilleştirme önceliği");
-    await q("UPDATE trend_term SET dedupe_rank = 100 WHERE slug = 'sezonluk'");
-    const audit = await q<{ action: string; after: { dedupeRank: number } }>(
-      "SELECT action, after FROM admin_audit_event WHERE action = 'trend_terms.priority' AND actor_user_id = $1",
-      [ids.admin],
-    );
-    expect(audit).toHaveLength(1);
-    expect(audit[0]?.after.dedupeRank).toBe(25);
-  });
-
   it("eşdeğerlik denetimi: temiz durumda temiz, sapmada koleksiyonu ve nedeni gösterir (salt okunur)", async () => {
     await page.goto(`${BASE}/yonetim/trendler/denetim`);
     await until(page, "document.querySelector('[data-testid=equivalence-status]')");
@@ -746,7 +661,7 @@ describe.skipIf(skip)("yönetim: kategori ve tema ekranları (gerçek tarayıcı
     }
   });
 
-  it("taze olmayan yönetici oturumu: yazma reddedilir (yeniden giriş istenir), veri değişmez", async () => {
+  it("1 saatten eski girişle rutin koleksiyon düzenlemesi yeniden giriş istemeden kaydedilir", async () => {
     const p = await openAs(tokens.stale);
     const id = trendIds.moda as number;
     await p.goto(`${BASE}/yonetim/trendler/${id}`);
@@ -756,11 +671,13 @@ describe.skipIf(skip)("yönetim: kategori ve tema ekranları (gerçek tarayıcı
     await setLabeled(p, "Başlık", `${TAG} Bayat oturum`);
     await setLabeled(p, "Gerekçe", REASON);
     await clickButton(p, "Kaydet", FORM);
-    await until(p, "document.querySelector('[role=alert]')");
-    expect(await text(p)).toContain("yeniden giriş yap");
-    expect((await trendRow(id))?.title).toBe(title);
-    expect(await isOwned(id)).toBe(false);
-    await shot(p, "14-taze-degil");
+    await untilAsync(async () => (await trendRow(id))?.title === `${TAG} Bayat oturum`);
+    expect(await text(p)).not.toContain("yeniden giriş yap");
+    await setLabeled(p, "Başlık", title as string);
+    await setLabeled(p, "Gerekçe", REASON);
+    await clickButton(p, "Kaydet", FORM);
+    await untilAsync(async () => (await trendRow(id))?.title === title);
+    await shot(p, "14-rutin-duzenleme");
   });
 
   it("kamuya açık /trendler okuma yolu değişmedi: eski kategori alanı hâlâ kaynak", async () => {

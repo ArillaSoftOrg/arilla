@@ -5,6 +5,7 @@ export * from "./related.ts";
 export * from "./schedule.ts";
 export * from "./schema-guard.ts";
 export * from "./sections.ts";
+export * from "./showcases.ts";
 export * from "./trend-term-dedupe.ts";
 export * from "./trend-term-equivalence.ts";
 export * from "./trend-term-projection.ts";

@@ -22,14 +22,14 @@ export const metadata: Metadata = {
 /** docs/copy.md `admin.login.*`. */
 const COPY = {
   title: "Yönetim girişi",
-  intro: "Yönetim paneline yetkili hesabınla giriş yap. Yönetim oturumu en fazla 12 saat sürer.",
+  intro: "Yönetim paneline yetkili hesabınla giriş yap. Yönetim oturumu en fazla 7 gün sürer.",
   noAccess: "Bu hesabın yönetim yetkisi yok. Yetkili bir hesapla giriş yap.",
   back: "Siteye dön",
 } as const;
 
 const REASON_COPY: Record<AdminLoginReason, string> = {
-  sure: "Yönetim oturumun 12 saati doldurdu. Güvenlik için yeniden giriş yap.",
-  bosta: "30 dakikadır işlem yapılmadığı için yönetim oturumun kapandı. Yeniden giriş yap.",
+  sure: "Yönetim oturumun 7 günü doldurdu. Güvenlik için yeniden giriş yap.",
+  bosta: "24 saattir işlem yapılmadığı için yönetim oturumun kapandı. Yeniden giriş yap.",
   yeniden: "Bu işlem için yakın zamanda giriş yapmış olman gerekiyor. Yeniden giriş yap.",
 };
 

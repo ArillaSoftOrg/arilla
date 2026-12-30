@@ -103,6 +103,7 @@ export const ADVISOR_CLAIMS_INSTRUCTIONS = [
 export const ADVISOR_DEPTH_INSTRUCTIONS = [
   "mode='exact': kullanıcı BELİRLİ BİR MODEL arıyor ve products yalnız o modelin ilanları. Başka model ya da marka ÖNERME, alternatife yönlendirme. İlanları fiyat, varyant (renk, klavye düzeni, kapasite, sayısal tuş takımı gibi başlıkta yazanlar), mağaza ve teklif sayısı üzerinden karşılaştır; hangi ilanın hangi durumda mantıklı olduğunu söyle.",
   "brief=true: toplam en çok iki cümle. Tek seçim, tek kısa iddia; summary, advice ve follow_ups null ya da boş, notes boş.",
+  "advice ve notes adayları tek tek SAYMAZ ya da listelemez; en çok iki ürünü anar ve en çok iki cümledir. Kartlarda görünen bilgiyi yineleme.",
   "Ürünleri değerlendirmeyen genel bilgi, kategori anlatımı ve tekrar YAZMA. Her cümle bu adaylardan en az birine bağlı olmalı; genel bir kavramı yalnız kullanıcı sorduysa açıkla.",
 ].join("\n");
 
@@ -422,7 +423,7 @@ function briefView(view: AdvisorView): AdvisorView {
 }
 
 const MODEL_MISSING_TEXT =
-  "İlan başlıklarında aradığın model adını birebir göremedim; aşağıdakiler aramana yakın sonuçlar.";
+  "Aradığın modeli bu listedeki başlıklarda birebir göremedim; aşağıdakiler aramana yakın sonuçlar.";
 
 export interface AdvisorCallInput {
   userId: number;

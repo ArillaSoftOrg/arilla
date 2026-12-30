@@ -69,18 +69,33 @@ async function insertAccessDenied(
 
 export type AdminSessionEndReason = "expired" | "idle";
 
-/** Yönetim oturumu 12 saat / 30 dakika kuralıyla sunucuda sonlandırıldı. */
+/**
+ * Yönetim yetkisi 7 gün / 24 saat kuralıyla sona erdi (karar 0361). Site oturumu silinmediği için
+ * süresi dolmuş her istek buraya gelir: oturum + neden başına TEK satır yazılır.
+ */
 export async function recordAdminSessionEnded(
   db: Database,
-  user: { id: number; role: UserRole },
+  user: { id: number; role: UserRole; sessionId?: string },
   reason: AdminSessionEndReason,
 ): Promise<void> {
-  await recordAdminEvent(db, {
-    actor: { userId: user.id, role: user.role },
-    action: "security.admin_session_ended",
-    targetType: "app_user",
-    targetId: user.id,
-    after: { reason, outcome: "session_deleted" },
+  const sid = user.sessionId ?? "";
+  await db.transaction(async (tx) => {
+    await tx.execute(
+      sql`SELECT pg_advisory_xact_lock(hashtextextended(${`admin_ended:${sid}:${reason}`}, 0))`,
+    );
+    await tx.execute(sql`
+      INSERT INTO admin_audit_event
+        (actor_user_id, actor_role, action, target_type, target_id, after)
+      SELECT ${user.id}, ${user.role}, 'security.admin_session_ended', 'app_user', ${String(user.id)},
+             ${JSON.stringify({ reason, outcome: "admin_access_ended", sid })}::jsonb
+      WHERE NOT EXISTS (
+        SELECT 1 FROM admin_audit_event
+         WHERE actor_user_id = ${user.id}
+           AND action = 'security.admin_session_ended'
+           AND after->>'reason' = ${reason}
+           AND after->>'sid' = ${sid}
+      )
+    `);
   });
 }
 

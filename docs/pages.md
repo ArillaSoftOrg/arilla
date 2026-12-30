@@ -275,7 +275,7 @@ beri hata sayısı. Ayrıntıda izinli `feed_config` alanları (değerleri yaln�
 `currency`, `currency_verified`, `category_hint`, `bootstrap_source`; diğer
 anahtarların yalnızca adı), sorgu dizisiz feed adresi ve koşu geçmişi.
 Yönetici veri toplamayı açıp kapatabilir: gerekçe + kısa adı yazarak onay +
-taze oturum (12 saat); denetime yazılır. "Şimdi çalıştır" yok.
+taze giriş (1 saat, karar 0361); denetime yazılır. "Şimdi çalıştır" yok.
 
 ## `/yonetim/katalog/*`
 

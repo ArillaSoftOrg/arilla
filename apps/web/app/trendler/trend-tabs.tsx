@@ -2,6 +2,7 @@
 
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { resolveLegacyTrendAnchor } from "./trend-taxonomy.ts";
+import { replaceHash } from "./trend-view-state.ts";
 import styles from "./trendler-editorial.module.css";
 
 export interface TrendTabItem {
@@ -68,7 +69,7 @@ export function TrendTabs({
             ? legacy.id
             : "trend-all";
       if (legacyIndex >= 0) setSelected(legacyIndex);
-      window.history.replaceState(null, "", `#${targetId}`);
+      replaceHash(`#${targetId}`);
       requestAnimationFrame(() => document.getElementById(targetId)?.scrollIntoView());
     }
     applyHash();
@@ -86,8 +87,23 @@ export function TrendTabs({
   useEffect(() => {
     const list = listRef.current;
     if (!list) return;
+    const scroller = list.parentElement;
     function measure() {
       if (!list) return;
+      // Tasma, listenin KENDI genisligine gore degil, kabin tam genisligine gore olculur: tasma
+      // varken sagda ayrilan ok yeri listeyi daraltir; kendi genisligine bakmak sigan sekmelerde
+      // bile "tasiyor" sonucu verip oku sonsuza dek gosterirdi.
+      // Liste kabindan negatif kenar boslugu kadar tasabilir (masaustunde odak halkasi payi): bu pay
+      // kullanilabilir genislige eklenir, yoksa sigan sekmeler 8 px'lik bir bolgede "tasiyor" sayilirdi.
+      const style = getComputedStyle(list);
+      const available =
+        (scroller?.clientWidth ?? list.clientWidth) -
+        (Number.parseFloat(style.marginInlineStart) || 0) -
+        (Number.parseFloat(style.marginInlineEnd) || 0);
+      if (list.scrollWidth <= available + 1) {
+        setFade("none");
+        return;
+      }
       const max = list.scrollWidth - list.clientWidth;
       const start = list.scrollLeft > 1;
       const end = list.scrollLeft < max - 1;
@@ -95,8 +111,13 @@ export function TrendTabs({
     }
     measure();
     list.addEventListener("scroll", measure, { passive: true });
+    // Kap, liste VE her sekme izlenir: yazi tipi yuklenince ya da etiket degisince sekme genisler,
+    // liste kutusu ayni kalir (yalniz liste izlenseydi oklar bayat kalirdi).
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    if (scroller) observer?.observe(scroller);
     observer?.observe(list);
+    for (const child of Array.from(list.children)) observer?.observe(child);
+    if (document.fonts?.ready) void document.fonts.ready.then(measure);
     return () => {
       list.removeEventListener("scroll", measure);
       observer?.disconnect();
@@ -132,7 +153,7 @@ export function TrendTabs({
   function select(index: number, focus: boolean) {
     setSelected(index);
     const tab = tabs[index];
-    if (tab) window.history.replaceState(null, "", `#${trendPanelId(tab.key)}`);
+    if (tab) replaceHash(`#${trendPanelId(tab.key)}`);
     if (focus) tabRefs.current[index]?.focus();
   }
 

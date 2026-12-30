@@ -1856,7 +1856,7 @@ async function runPendingTurn(
     }
 
     // Karar 0322 (Faz C-2): kullanici ACIKCA internette urun aramasi istediyse (bayrak: CHAT_LIVE_SEARCH, varsayilan
-    // kapali) model cagrilmadan cevaplanir; katalog yetersizliginden otomatik tetikleme YOKTUR.
+    // kapali) model cagrilmadan cevaplanir; katalog yetersizliginden GENEL otomatik tetikleme YOKTUR (dar istisna: karar 0357, `live-auto.ts`).
     if (isChatLiveEnabledFor(input.userId, input.liveDeps?.env)) {
       const lastMessage = view.messages.at(-1);
       if (lastMessage?.role === "user") {
@@ -2375,7 +2375,12 @@ async function runPendingTurn(
         (outcome.turn.action === "search" &&
           sameSearch(view.currentIntent, outcome.turn.intent))) &&
       asksAboutShown({
-        wantsAdvice: evaluate === true,
+        // Cevap eyleminde yonetmen blogu atlanir; amac hamlelerden okunur. Dogrulanamayan liste
+        // cevabi genel metne dusmez, danismana gider.
+        wantsAdvice:
+          evaluate === true ||
+          wantsEvaluation(outcome.moves ?? []) ||
+          (outcome.turn.action === "answer" && outcome.turn.answer?.validated !== true),
         compare:
           research?.decided.focus === "compare" ? { models: research.decided.models ?? [] } : null,
         shown: directorShown,
@@ -2392,8 +2397,9 @@ async function runPendingTurn(
             snapshot,
           }).catch(() => null)
         : null;
+      console.info("[sohbet] advise_shown", JSON.stringify({ advised: advised !== null }));
       if (advised) {
-        outcome = { ...outcome, turn: { action: "answer", ...advised } };
+        outcome = { ...outcome, turn: { action: "answer", ...advised }, guidance: [] };
         research = null;
         evaluate = null;
       }

@@ -1,4 +1,9 @@
-import { LEGACY_TAXONOMY, legacyClassification, type TrendSummary } from "@arilla/core";
+import {
+  LEGACY_TAXONOMY,
+  legacyClassification,
+  legacyShowcases,
+  type TrendSummary,
+} from "@arilla/core";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -54,7 +59,11 @@ function render(trends: readonly TrendSummary[] = TRENDS): string {
   // Gecis oncesi (bayrak kapali) yol: eski sutunlardan turetilmis uyelik + eski taksonomi.
   const withClass = trends.map((item) => ({ ...item, classification: legacyClassification(item) }));
   return renderToStaticMarkup(
-    createElement(TrendlerView, { trends: withClass, taxonomy: LEGACY_TAXONOMY }),
+    createElement(TrendlerView, {
+      trends: withClass,
+      taxonomy: LEGACY_TAXONOMY,
+      showcases: legacyShowcases(trends),
+    }),
   );
 }
 
@@ -122,22 +131,33 @@ describe("/trendler editoryal görünüm (karar 0316)", () => {
     expect(html).not.toMatch(/role="tab"[^>]*>Öğrenci</);
   });
 
-  it("tek koleksiyonlu tema bölümü yatay editoryal kart olur; birden çoğunda izgara aynen kalır", () => {
+  it("vitrin yerleşimi kart sayısına göre: tek kart geniş editoryal, iki kart düz kart", () => {
     const section = (html: string, key: string) =>
       html.slice(html.indexOf(`id="trend-tema-${key}"`)).split("</section>")[0] ?? "";
     const html = render();
     const solo = section(html, "ogrenci");
-    expect(solo).toContain("data-solo");
-    expect(solo.match(/featureSolo/g)).toHaveLength(1);
+    expect(html).toMatch(/id="trend-tema-ogrenci"[^>]*data-count="1"/);
     expect(solo).toContain('href="/trendler/koleksiyon-4"');
+    // Tek kartlı vitrin bağlantı yazısını korur (karar 0358, tipografi).
+    expect(solo).toContain(TREND_COPY.exploreCollection);
     // Başlık hiyerarşisi bozulmaz: bölüm başlığı h2, kart başlığı h3.
-    expect(solo).toMatch(/<h2[^>]*>Öğrenci/);
+    expect(solo).toMatch(/<h2[^>]*>Öğrencilere Özel/);
     expect(solo).toMatch(/<h3[^>]*><a href="\/trendler\/koleksiyon-4"/);
-    // Sezonluk bölümünde iki koleksiyon var: izgara, düz kartlar.
     const many = section(html, "sezonluk");
-    expect(many).not.toContain("data-solo");
-    expect(many).not.toMatch(/featureSolo/);
+    expect(html).toMatch(/id="trend-tema-sezonluk"[^>]*data-count="2"/);
     expect(many.match(/<article/g)).toHaveLength(2);
+  });
+
+  it("vitrin yoksa bölüm çizilmez; koleksiyonlar Tüm koleksiyonlar'da kalır", () => {
+    const html = renderToStaticMarkup(
+      createElement(TrendlerView, {
+        trends: TRENDS.map((item) => ({ ...item, classification: legacyClassification(item) })),
+        taxonomy: LEGACY_TAXONOMY,
+        showcases: [],
+      }),
+    );
+    expect(html).not.toContain('id="trend-tema-');
+    expect(html).toContain('id="trend-all"');
   });
 
   it("tek h1; kapaklar dekoratif (alt boş), başlık bağlantısı adı taşır", () => {
@@ -185,10 +205,8 @@ describe("tema açıklaması", () => {
     renderToStaticMarkup(
       createElement(TrendlerView, {
         trends: TRENDS.map((item) => ({ ...item, classification: legacyClassification(item) })),
-        taxonomy: {
-          ...LEGACY_TAXONOMY,
-          themes: LEGACY_TAXONOMY.themes.map((t) => ({ ...t, description })),
-        },
+        taxonomy: LEGACY_TAXONOMY,
+        showcases: legacyShowcases(TRENDS).map((v) => ({ ...v, description })),
       }),
     );
 

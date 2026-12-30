@@ -70,6 +70,24 @@ export function isSafeReferrer(referrer: string, origin: string): boolean {
   return isSafeForPixel(referrer, origin);
 }
 
+/** Oturum kaydı yapılmayan sayfalar: arama ve sohbet (karar 0339). */
+const REPLAY_BLOCKED = ["/ara", "/sohbet", "/paylas/sohbet"];
+
+/**
+ * Oturum kaydı (Microsoft Clarity) adresi ve sayfa içeriğini KENDİSİ okur; arındırılmış adres
+ * verilemez. Arama ve sohbet sayfalarında, serbest metinli parametrede, yapıştırılan ürün
+ * linki yolunda ve ölçülmeyen yollarda hiç çalışmaz.
+ */
+export function isSafeForReplay(href: string, origin: string): boolean {
+  if (sanitizePage(href, origin) === null) return false;
+  const url = new URL(href, origin);
+  const path = url.pathname.toLowerCase();
+  if (REPLAY_BLOCKED.some((base) => path === base || path.startsWith(`${base}/`))) return false;
+  // Link araması: yolun kendisi kullanıcının yapıştırdığı adrestir.
+  if (/[.:@]|%3a|%40|%2e/.test(path)) return false;
+  return [...url.searchParams.keys()].every((key) => SAFE_PARAMS.has(key));
+}
+
 /** Mağaza çıkışı: aynı kökende `/git/...` bağlantısı (CLAUDE.md kural 8). */
 export function isStoreExitLink(href: string, origin: string): boolean {
   try {

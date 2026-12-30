@@ -265,8 +265,9 @@ export class Browser {
     private readonly profileDir: string,
   ) {}
 
-  static async launch(chromePath: string): Promise<Browser> {
-    const profileDir = mkdtempSync(join(tmpdir(), "arilla-cdp-"));
+  /** `profile` verilirse aynı profil yeniden açılabilir; silmek çağıranın işidir (bkz. `quit`). */
+  static async launch(chromePath: string, profile?: string): Promise<Browser> {
+    const profileDir = profile ?? mkdtempSync(join(tmpdir(), "arilla-cdp-"));
     const child = spawn(
       chromePath,
       [
@@ -331,6 +332,14 @@ export class Browser {
       flatten: true,
     });
     return CdpPage.attach(this.socket, sessionId);
+  }
+
+  /** Kullanıcının tarayıcıyı kapatması gibi: Chrome kendisi kapanır, çerezler diske yazılır. */
+  async quit(): Promise<void> {
+    const exited = new Promise((resolve) => this.process.once("exit", resolve));
+    this.socket.send(JSON.stringify({ id: 1, method: "Browser.close" }));
+    await exited;
+    this.socket.close();
   }
 
   async close(): Promise<void> {

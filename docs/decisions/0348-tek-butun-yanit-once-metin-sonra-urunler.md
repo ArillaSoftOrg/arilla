@@ -47,3 +47,9 @@ bir metin ekleniyordu. Nedenleri:
 - Seçim yardımında kartlar danışmanı ve metnin okunmasını bekler; önceki düzene göre daha geç görünür.
 - Günlük araştırma harcama tavanı değişmedi; benzerlik istekleri de ondan harcar.
 - Gösterilen bir ürünün fiyat nedenini sorma, ölçümde araştırma olarak sınıflandı.
+
+## Ek (30 Aralık 2026): kartlar yavaş model aramasını beklemez
+
+Canlıda kartlar ~45 sn gecikti: eşleştirmesi koşuda yetişmeyen tek model gösterimde yeniden aranıyor, hazır
+ürünler onu bekliyordu. Koşu en az bir ürün bulduysa kaydı olmayan model yeniden aranmaz ve hakkında
+"katalogda yok" denmez. Hiç ürün yoksa gösterim araması en çok 5 sn sürer.

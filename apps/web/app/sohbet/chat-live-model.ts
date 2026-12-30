@@ -102,6 +102,33 @@ export function liveLinkNotes(link: LiveLinkResult): string[] {
   return notes;
 }
 
+/** Karar 0357: kullanıcı istemeden yapılan otomatik internet aramasının metinleri (docs/copy.md `chat.live_auto.*`). */
+export const CHAT_LIVE_AUTO_COPY = {
+  intro: "Aradığın ürünü katalogda bulamadım, internette de baktım.",
+  exactTitle: "Aradığın ürünün internetteki karşılıkları",
+  noExact: "Aradığın ürünün tam karşılığını internette de bulamadım.",
+  similarTitle: "Benzer ürünler",
+  noneFound: "İnternette de baktım ama uygun ürün bulamadım.",
+  exactTitleFor: (name: string) => `${name}: internetteki karşılıkları`,
+  noExactFor: (name: string) => `${name} için tam karşılığı internette de bulamadım.`,
+  similarTitleFor: (name: string) => `${name}: benzer ürünler`,
+  noneFoundFor: (name: string) => `${name} için internette uygun ürün bulamadım.`,
+} as const;
+
+/** Otomatik internet aramasında tam karşılık bulundu mu (sonuç bloğu katalog ızgarasının ÜSTÜNE alınır). */
+export function autoHasExact(payload: {
+  groups: readonly { exactRefs: readonly string[] }[];
+}): boolean {
+  return payload.groups.some((group) => group.exactRefs.length > 0);
+}
+
+/** Otomatik internet aramasında gösterilecek ürün var mı. */
+export function autoHasProducts(payload: {
+  groups: readonly { live: { status: string; refs: readonly string[] } }[];
+}): boolean {
+  return payload.groups.some((group) => group.live.status === "ok" && group.live.refs.length > 0);
+}
+
 export const CHAT_LIVE_FOLLOW_COPY = {
   compareTitle: "Karşılaştırma",
   unknown: "bilinmiyor",

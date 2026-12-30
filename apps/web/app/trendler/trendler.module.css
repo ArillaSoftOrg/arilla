@@ -239,6 +239,10 @@
   min-width: 0;
 }
 
+.skeletonPage {
+  min-height: 100svh;
+}
+
 .skeletonBar {
   height: 28px;
   width: min(280px, 60%);

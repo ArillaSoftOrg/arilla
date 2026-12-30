@@ -52,7 +52,7 @@ async function session(key: string, ageMinutes = 1, idleMinutes = 0): Promise<st
   const raw = generateRawToken();
   await owner((client) =>
     client.query(
-      `INSERT INTO session (user_id, token_hash, expires_at, created_at, last_used_at)
+      `INSERT INTO session (user_id, token_hash, expires_at, created_at, admin_last_active_at)
        VALUES ($1, $2, now() + interval '1 day',
                now() - ($3 || ' minutes')::interval, now() - ($4 || ' minutes')::interval)`,
       [ids[key], hashToken(raw), String(ageMinutes), String(idleMinutes)],
@@ -239,18 +239,18 @@ describe("oturum bütünlüğü", () => {
     });
   });
 
-  it("12 saati aşan yönetim oturumu sunucuda silinir; yenileme aşamaz", async () => {
-    const token = await session("admin", 13 * 60, 1);
-    const first = await get("/yonetim/denetim", { token });
-    expect(location(first)).toBe("/yonetim/giris?next=%2Fyonetim%2Fdenetim&neden=sure");
-    expect(location(await get("/yonetim/denetim", { token }))).toBe(
-      "/yonetim/giris?next=%2Fyonetim%2Fdenetim",
-    );
+  it("7 günü aşan yönetim oturumu kapanır; site oturumu kalır", async () => {
+    const token = await session("admin", 8 * 24 * 60, 1);
+    const login = "/yonetim/giris?next=%2Fyonetim%2Fdenetim&neden=sure";
+    expect(location(await get("/yonetim/denetim", { token }))).toBe(login);
+    expect(location(await get("/yonetim/denetim", { token }))).toBe(login);
+    expect((await get("/hesap", { token })).status).toBe(200);
     expect(await auditCount("security.admin_session_ended", "admin")).toBeGreaterThanOrEqual(1);
   });
 
-  it("30 dakika boşta kalan yönetim oturumu kapanır", async () => {
-    const token = await session("moderator", 60, 45);
+  it("24 saat boşta kalan yönetim kapanır; sitede gezinmek süreyi sıfırlamaz", async () => {
+    const token = await session("moderator", 48 * 60, 25 * 60);
+    expect((await get("/hesap", { token })).status).toBe(200);
     expect(location(await get("/yonetim/sozluk", { token }))).toBe(
       "/yonetim/giris?next=%2Fyonetim%2Fsozluk&neden=bosta",
     );

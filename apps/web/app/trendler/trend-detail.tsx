@@ -4,8 +4,9 @@ import { offerCountLabel } from "../lib/search/search-results.tsx";
 import { ShareButtonClient } from "../share-button-client.tsx";
 import { COVER_SIZES, TrendCover } from "./editorial-cards.tsx";
 import { trendHref } from "./trend-cards.tsx";
-import { TREND_COPY, trendProductCountLabel, trendUpcomingNote } from "./trend-copy.ts";
+import { TREND_COPY, trendUpcomingNote } from "./trend-copy.ts";
 import styles from "./trend-detail.module.css";
+import { TrendMeta } from "./trend-meta.tsx";
 
 /** Ilk ekrandaki (mobilde ilk iki satir) urun gorselleri gecikmeden yuklenir. */
 const EAGER_PRODUCT_COUNT = 4;
@@ -14,7 +15,7 @@ const EAGER_PRODUCT_COUNT = 4;
 const PRODUCT_SIZES =
   "(min-width: 1024px) calc((min(100vw, 1280px) - 112px) / 4), (min-width: 640px) calc((100vw - 80px) / 3), calc((100vw - 44px) / 2)";
 
-/** Hero: solda 3:2 kapak, sagda kategori, serif baslik, aciklama, urun sayisi, sade paylasim. */
+/** Hero: solda 3:2 kapak, sagda baslik, "kategori · urun sayisi" satiri, aciklama, sade paylasim. */
 export function TrendDetailHero({
   trend,
   eyebrow,
@@ -31,12 +32,15 @@ export function TrendDetailHero({
         <TrendCover trend={trend} eager highPriority sizes={COVER_SIZES.hero} />
       </div>
       <div className={styles.heroBody}>
-        {eyebrow ? <p className={styles.eyebrow}>{eyebrow}</p> : null}
         <h1 id="trend-baslik" className={styles.title}>
           {trend.title}
         </h1>
+        <TrendMeta
+          category={eyebrow}
+          productCount={trend.productCount}
+          className={styles.heroMeta}
+        />
         <p className={styles.description}>{trend.description}</p>
-        <p className={styles.count}>{trendProductCountLabel(trend.productCount)}</p>
         {trend.scheduleNote ? (
           <p className={styles.note} role="note">
             {trend.scheduleNote === "season_ended"
@@ -119,20 +123,23 @@ function ProductList({ products }: { products: readonly TrendProductItem[] }) {
   );
 }
 
-/** Kucuk koleksiyon karti: kapak (3:2), ust satir, serif baslik, urun sayisi. */
+/** Kucuk koleksiyon karti: kapak (3:2), baslik, "kategori · urun sayisi" satiri. */
 function RelatedCard({ trend, eyebrow }: { trend: TrendSummary; eyebrow: string | null }) {
   return (
     <article className={styles.related}>
       <div className={styles.relatedMedia}>
         <TrendCover trend={trend} sizes={COVER_SIZES.compact} />
       </div>
-      {eyebrow ? <p className={styles.eyebrow}>{eyebrow}</p> : null}
       <h3 className={styles.relatedTitle}>
         <a href={trendHref(trend.slug)} className={styles.relatedLink}>
           {trend.title}
         </a>
       </h3>
-      <p className={styles.count}>{trendProductCountLabel(trend.productCount)}</p>
+      <TrendMeta
+        category={eyebrow}
+        productCount={trend.productCount}
+        className={styles.relatedMeta}
+      />
     </article>
   );
 }

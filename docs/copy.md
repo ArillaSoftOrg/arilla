@@ -664,10 +664,10 @@ mutasyonu aynı yeteneği tekrar denetler (docs/decisions/0039).
 | Anahtar | Metin |
 | --- | --- |
 | `admin.login.title` | Yönetim girişi |
-| `admin.login.intro` | Yönetim paneline yetkili hesabınla giriş yap. Yönetim oturumu en fazla 12 saat sürer. |
+| `admin.login.intro` | Yönetim paneline yetkili hesabınla giriş yap. Yönetim oturumu en fazla 7 gün sürer. |
 | `admin.login.no_access` | Bu hesabın yönetim yetkisi yok. Yetkili bir hesapla giriş yap. |
-| `admin.login.expired` | Yönetim oturumun 12 saati doldurdu. Güvenlik için yeniden giriş yap. |
-| `admin.login.idle` | 30 dakikadır işlem yapılmadığı için yönetim oturumun kapandı. Yeniden giriş yap. |
+| `admin.login.expired` | Yönetim oturumun 7 günü doldurdu. Güvenlik için yeniden giriş yap. |
+| `admin.login.idle` | 24 saattir işlem yapılmadığı için yönetim oturumun kapandı. Yeniden giriş yap. |
 | `admin.login.reauth` | Bu işlem için yakın zamanda giriş yapmış olman gerekiyor. Yeniden giriş yap. |
 | `admin.login.back` | Siteye dön |
 | `admin.reauth_link` | Yeniden giriş yap |
@@ -1352,6 +1352,11 @@ sunulmaz. Düğme yalnız denenmemiş bir strateji kaldıysa görünür.
 | `chat.search_retrying` | Yeniden arıyorum |
 | `chat.search_retry_failed` | Yeniden arama başlatılamadı. Biraz sonra dener misin? |
 | `chat.web_results_not_kept` | İnternetten gelen sonuçları saklamıyorum, bu yüzden sayfa yenilenince burada görünmezler. |
+| `chat.live_auto.intro` | Aradığın ürünü katalogda bulamadım, internette de baktım. |
+| `chat.live_auto.exact_title` | Aradığın ürünün internetteki karşılıkları |
+| `chat.live_auto.no_exact` | Aradığın ürünün tam karşılığını internette de bulamadım. |
+| `chat.live_auto.similar_title` | Benzer ürünler |
+| `chat.live_auto.none_found` | İnternette de baktım ama uygun ürün bulamadım. |
 
 ## Sohbet hata kartı düğmeleri
 

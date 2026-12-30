@@ -22,10 +22,13 @@ export async function ChatLiveResults({
   live,
   conversationId,
   headingId,
+  title,
 }: {
   live: ChatLivePayload;
   conversationId: string;
   headingId: string;
+  /** Karar 0357: otomatik aramada bölüm başlığı (tam karşılık / benzerler); yoksa yalnız kaynak notu. */
+  title?: string;
 }) {
   if (live.status !== "ok" || live.refs.length === 0) return null;
   const loaded = await loadLiveChatCards(defaultLiveSessionStore(), conversationId, live.refs);
@@ -34,6 +37,7 @@ export async function ChatLiveResults({
   }
   return (
     <section className={styles.block} aria-labelledby={headingId}>
+      {title ? <p className={styles.heading}>{title}</p> : null}
       <p className={styles.note} id={headingId}>
         {live.kind === "secondhand" ? LISTING_COPY.sourceNote : CHAT_LIVE_COPY.sourceNote}
       </p>

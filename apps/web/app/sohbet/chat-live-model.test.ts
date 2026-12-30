@@ -1,6 +1,8 @@
 import type { LiveChatCard, LiveLinkResult } from "@arilla/core";
 import { describe, expect, it } from "vitest";
 import {
+  autoHasExact,
+  autoHasProducts,
   CHAT_LIVE_COPY,
   formatLiveKurus,
   liveCardPriceLine,
@@ -105,5 +107,23 @@ describe("chat live gösterim modeli", () => {
       expect(text).not.toMatch(/satın al|dupe|ucuz/i);
       expect(/\b\p{Lu}{4,}\b/u.test(text)).toBe(false);
     }
+  });
+});
+
+// Karar 0357: internette bulunan birebir eşleşme katalogdaki benzerlerin altında kalmaz.
+describe("autoHasExact", () => {
+  const group = (exactRefs: string[]) => ({
+    exactRefs,
+    live: { status: "ok", refs: ["a"] },
+  });
+  it("yalnız benzer sonuç varsa blok altta kalır", () => {
+    expect(autoHasExact({ groups: [group([])] })).toBe(false);
+  });
+  it("ürünlerden biri birebir eşleştiyse blok ızgaranın üstüne alınır", () => {
+    expect(autoHasExact({ groups: [group([]), group(["a"])] })).toBe(true);
+  });
+  it("eşleşme yoksa ürün var ama üste alınmaz", () => {
+    expect(autoHasProducts({ groups: [group([])] })).toBe(true);
+    expect(autoHasExact({ groups: [] })).toBe(false);
   });
 });

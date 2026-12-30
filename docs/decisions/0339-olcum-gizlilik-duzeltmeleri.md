@@ -15,7 +15,9 @@
 - GA4 panelinde "kullanıcı tarafından sağlanan veriler" otomatik toplama kapalı olmalıdır.
 
 - Analitik rızası geri alınınca Clarity `stop` ile durdurulur.
-- Açık konu: Clarity sayfa adresini arındırılmadan alır (`?q=` dahil); ürün sahibi kararı bekliyor.
+- Clarity arama ve sohbet sayfalarında, serbest metinli adreslerde kayıt yapmaz (`isSafeForReplay`;
+  adres arındırılamadığı için). Bedeli: bu sayfaların oturum kaydı ve ısı haritası yoktur (ürün
+  sahibi onayı, 30 Aralık 2026).
 
 ## Gerekçe
 

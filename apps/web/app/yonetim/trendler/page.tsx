@@ -117,6 +117,7 @@ export default async function TrendsAdminPage({
         actions={
           <span className={styles.row}>
             <Link href={`${PATH}/yeni`}>Yeni koleksiyon</Link>
+            <Link href={`${PATH}/vitrinler`}>Tematik vitrinler</Link>
             <Link href={`${PATH}/terimler`}>Kategori ve temalar</Link>
             <Link href={`${PATH}/denetim`}>Eşdeğerlik denetimi</Link>
             <Tabs

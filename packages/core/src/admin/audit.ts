@@ -128,6 +128,12 @@ export type AdminAction =
   | "trend_terms.reorder"
   | "trend_terms.priority"
   | "trend_terms.description"
+  | "trend_showcases.publish"
+  | "trend_showcases.schedule"
+  | "trend_showcases.archive"
+  | "trend_showcases.members"
+  | "trend_showcases.order"
+  | "trend_showcases.limit"
   /** Karar 0086: gelen kutusu triyajı; içerik, ad, e-posta yazılmaz. */
   | "messages.status_change"
   | "messages.priority_change"

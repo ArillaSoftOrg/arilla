@@ -31,3 +31,10 @@ Karar 0351 ürün türlerini düzeltir ama bölüm adında başlıktaki kelimeyi
 - Yanlış kategorilenmiş ürün bölümün içinde kalır; bu karar kategori verisini düzeltmez.
 - "Giyim ürünleri", "erkek kıyafet" gibi ağaçta adı olmayan ifadeler bölüm sayılmaz.
 - Kategorisi boş, yalnız başlığıyla doğru olan ürün geriye iner.
+
+## Ek (30 Aralık 2026): boş arama metninde de bölüm dalı
+
+"mobilya" netleştirmede "Ev ve yaşam" alanını tetikler; sorgu `category_path = ev-yasam` süzgecine ve **boş**
+arama metnine dönüşür. Boş metinde bölüm aday dalı kurulmuyordu: bölümdeki ürünler (üretimde satışta 528)
+geniş kategorinin sırasız 1.000 adayına girmiyor, ilk sıralarda ıslak havlu kalıyordu. Bölüm dalı artık
+metinsiz aramada da kurulur. Netleştirme kuralı değişmedi.

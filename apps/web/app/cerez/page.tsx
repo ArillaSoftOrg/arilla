@@ -37,7 +37,7 @@ const NECESSARY_COOKIES: readonly CookieRow[] = [
     name: "session",
     purpose:
       "Giriş yaptığınızda oturumunuzu tutar. Tarayıcıdaki betikler tarafından okunamaz (httpOnly).",
-    duration: "En fazla 90 gün",
+    duration: "Son kullanımdan itibaren 90 gün, girişten itibaren en fazla 180 gün",
   },
   {
     name: "session_id",
@@ -155,9 +155,9 @@ export default async function CerezPage() {
             <p>
               <strong>Microsoft Clarity</strong> — yalnızca analitik izninizle yüklenir; sayfa
               kullanımının oturum kaydı ve ısı haritası biçiminde incelenmesi için kullanılır. Metin
-              alanları (arama kutusu, sohbet mesajı, giriş ve kayıt alanları) maskelenir. Sayfa
-              adresi olduğu gibi kaydedilir; arama sayfalarında adres, arama ifadenizi içerebilir.
-              İzni geri çekerseniz kayıt durur ve Clarity çerezleri kapatılır.
+              alanları (arama kutusu, sohbet mesajı, giriş ve kayıt alanları) maskelenir. Arama ve
+              sohbet sayfalarında kayıt yapılmaz. İzni geri çekerseniz kayıt durur ve Clarity
+              çerezleri kapatılır.
             </p>
           ) : null}
           <p>
