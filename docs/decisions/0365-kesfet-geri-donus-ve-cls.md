@@ -11,7 +11,7 @@
    dönüşte tarayıcı konumu kısa sayfada sıkıştırır, altbilgi ekrana girer; ızgara ölçülünce kartlar ve altbilgi
    sıçrar (ölçülen 0,33–1,18). Çözüm: dolu sayfa (`data-kesfet-page`) ve altbilgi, `data-settled` gelene kadar
    `visibility: hidden` (yer tutar, boyanmaz); bekleyen ızgara en az `100svh`. `data-settled`: ızgaralar ölçüldü,
-   konum verildi, görünür alan çevresindeki görseller yüklendi (en çok 0,9 sn). JS hiç çalışmazsa CSS 2 sn sonra
+   konum verildi, ilk ekrandaki (konum geri veriliyorsa bir ekran üstü dahil) görseller yüklendi (en çok 0,9 sn). JS hiç çalışmazsa CSS 2 sn sonra
    içeriği gösterir. Boş durum bu işareti taşımaz.
 
 ## Gerekçe
@@ -26,5 +26,7 @@
 - **Altbilgiyi her zaman ilk ekranın dışına itmek (`min-height` tek başına):** geri dönüşteki sıkıştırılmış
   konumda altbilgi yine ekrana girer; ölçümle doğrulandı.
 
-## Bilinen ödünleşim
-İlk boyama, hidrasyon + yakın görseller (en çok ~1 sn) kadar gecikir; LCP bu süreye uzayabilir.
+## Ölçülen ödünleşim
+İlk sürüm tüm yakın görselleri (−1…+3 ekran) bekliyordu: canlıda soğuk önbellekle mobilde LCP ≈ 0,35 sn → 1,4 sn
+(390 px), 768 px'te 0,54 → 1,33 sn. Bekleme yalnız ilk ekrana (geri dönüşte bir ekran üstü dahil) indirildi; yerel
+ölçüm (500 ms CDN gecikmesi, 390 px): LCP kapısız ≈ 0,56 sn, kapılı ≈ 0,59 sn; CLS 0,10–0,14 → 0.
