@@ -129,6 +129,8 @@ type ClarityFn = (...args: unknown[]) => void;
 let replayAllowed = false;
 let replayRunning = false;
 let replayHistoryWatched = false;
+/** Kaydın en son çalışabildiği adres. */
+let replaySafeHref: string | null = null;
 
 function clarity(...args: unknown[]) {
   (window as unknown as { clarity?: ClarityFn }).clarity?.(...args);
@@ -147,6 +149,7 @@ function syncReplay(projectId: string) {
     stopReplay();
     return;
   }
+  replaySafeHref = window.location.href;
   if (replayRunning) return;
   replayRunning = true;
   const w = window as unknown as { clarity?: ClarityFn };
@@ -169,6 +172,24 @@ function syncReplay(projectId: string) {
 }
 
 /**
+ * Geri/ileri tuşunda adres çoktan değişmiştir ve Clarity durdurulurken son paketi O ANKİ adresle
+ * yollar. Bu yüzden durdurma boyunca adres önceki güvenli adrese çevrilip hemen geri yazılır.
+ * Yerel `replaceState` kullanılır: yönlendirici ve diğer sarmalayıcılar görmez.
+ */
+function onReplayPopState(projectId: string) {
+  const { href, origin } = window.location;
+  if (replayRunning && replaySafeHref && !isSafeForReplay(href, origin)) {
+    const state = window.history.state;
+    const replace = (url: string) =>
+      History.prototype.replaceState.call(window.history, state, "", url);
+    replace(replaySafeHref);
+    stopReplay();
+    replace(href);
+  }
+  syncReplay(projectId);
+}
+
+/**
  * Kayıt, adres arama/sohbet sayfasına dönmeden ÖNCE durdurulur. Sarmalayıcı Clarity yüklenmeden
  * kurulduğu için Clarity'nin kendi geçmiş dinleyicisinin içinde kalır.
  */
@@ -185,7 +206,7 @@ function watchReplayHistory(projectId: string) {
     };
   }
   // Clarity `popstate`'i capture aşamasında dinler; ondan ÖNCE çalışmak için aynı aşama gerekir.
-  window.addEventListener("popstate", () => syncReplay(projectId), true);
+  window.addEventListener("popstate", () => onReplayPopState(projectId), true);
 }
 
 /**
