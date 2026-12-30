@@ -28,6 +28,9 @@ import type { LexiconEntry } from "../search/lexicon.ts";
 import { loadLexiconCached } from "../search/lexicon-cache.ts";
 import { foldTurkish } from "../search/normalize.ts";
 import { parseQueryText } from "../search/parse-query.ts";
+import { gateItems } from "../search/relevance/gate.ts";
+import { requirementFor } from "../search/relevance/load.ts";
+import { buildRequirement, relevanceMode } from "../search/relevance/relevance.ts";
 import { accessoryGuardFor } from "../search/rules/guard.ts";
 import { prepareSearchFilters, serveSemantic } from "../search/search-domain.ts";
 import { scheduleSemanticShadow } from "../search/semantic/shadow.ts";
@@ -454,6 +457,21 @@ export async function searchByIntent(
     });
   }
 
+  // Karar 0370: ekrandaki (ve danismanin okudugu) liste son kapidan gecer: ek genis arama niteligi
+  // sorgudan cikarmis olabilir.
+  const relevance = relevanceMode();
+  if (relevance !== "off") {
+    const items = gateItems(relevance, await requirementFor(db, parsed), outcome.items);
+    if (items.length !== outcome.items.length) {
+      outcome = {
+        ...outcome,
+        items,
+        total: Math.max(items.length, outcome.total - (outcome.items.length - items.length)),
+        ...(items.length === 0 ? { mode: "empty" as const, total: 0 } : {}),
+      };
+    }
+  }
+
   let ranked = quality ? dedupeListings(outcome.items) : outcome.items;
   // Karar 0305: anlamsal birlestirme sirayi degistirebilir; ikincil alt tur yine sonda kalir.
   ranked = [...demoteSecondary(ranked, parsed.secondary_terms)];
@@ -620,7 +638,17 @@ async function searchExactFirst(
       db,
       intentToQueryObject({ ...similar, query: "" }, lexicon),
     );
-    const cards = await findExactProducts(db, exactQuery, { rankQuery: similar.query, filters });
+    const found = await findExactProducts(db, exactQuery, { rankQuery: similar.query, filters });
+    const relevance = relevanceMode();
+    // Tam urunun turu kimliginden bellidir; renk, butce ve dislama yine zorunludur.
+    const cards =
+      relevance === "off"
+        ? found
+        : gateItems(
+            relevance,
+            buildRequirement({ text: intentSearchText(similar, lexicon), filters }, null),
+            found,
+          );
     return cards
       .filter(
         (card) =>

@@ -44,7 +44,7 @@ import {
 } from "./turn-store.ts";
 
 /** Snapshot surum damgasi; arama hatti anlamli degisirse artirilir. */
-export const SNAPSHOT_SEARCH_VERSION = "chat-search-1";
+export const SNAPSHOT_SEARCH_VERSION = "chat-search-2";
 
 export function cardOf(item: SearchResultItem): SnapshotCard {
   return {

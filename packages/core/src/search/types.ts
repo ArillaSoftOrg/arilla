@@ -47,6 +47,14 @@ export interface QueryFilters {
   merchant_ids?: number[] | null;
 }
 
+/** Uygunluk dogrulayicisinin girdisi (karar 0370): kullanicinin OZGUN sorgusu. */
+export interface SearchConstraints {
+  text: string;
+  unparsed?: string;
+  text_slots?: string[][];
+  filters: QueryFilters;
+}
+
 export interface QueryObject {
   intent: Intent;
   anchor: Anchor | null;
@@ -80,4 +88,9 @@ export interface QueryObject {
    * `accessory`/`part` ise ana urun aksesuar kademesi uygulanmaz.
    */
   product_role?: "main" | "accessory" | "part";
+  /**
+   * Karar 0370: gevsetilmis arama adimlari ozgun sorguyu tasir; zorunlu kriterler (tur, renk, butce)
+   * gevsetilen sorgudan degil bundan okunur. Onbellege yazilmaz.
+   */
+  origin?: SearchConstraints;
 }
