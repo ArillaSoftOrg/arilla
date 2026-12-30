@@ -8,6 +8,7 @@ import { ShowcaseSection } from "./showcase-section.tsx";
 import { TREND_COPY } from "./trend-copy.ts";
 import { buildTrendsPageModel, magazineLayout, trendEyebrow } from "./trend-page-model.ts";
 import { TrendTabs } from "./trend-tabs.tsx";
+import { TrendViewRestore } from "./trend-view-restore.tsx";
 import trendler from "./trendler.module.css";
 import styles from "./trendler-editorial.module.css";
 
@@ -38,6 +39,7 @@ function EditorialPanel({
           trend={lead}
           eyebrow={trendEyebrow(lead, tabKey, labels)}
           eager={eagerFirst}
+          cta
         />
       ) : null}
       {rest.length > 0 ? (
@@ -102,6 +104,7 @@ export function TrendlerView({
 
   return (
     <div className={styles.page}>
+      <TrendViewRestore />
       <div className={styles.top}>
         <Section spacing="none" aria-labelledby="trendler-baslik" className={styles.intro}>
           <h1 id="trendler-baslik" className={styles.pageTitle}>
