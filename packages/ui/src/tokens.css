@@ -36,6 +36,7 @@
   --on-save: #ffffff;
   --warning: #8a5300;
   --alert: #a8321f;
+  --drop-strong: #0e7490;
   /* Koyu vurgu bolumu (/ortakliklar "uc adim", karar 0192): iki temada da antrasit
      zemin + marka limonu vurgu; metin degerleri iki temada aynidir. */
   --feature-bg: #17191c;
@@ -237,6 +238,7 @@
     --on-save: #0e0f11;
     --warning: #e2a64a;
     --alert: #e5705c;
+    --drop-strong: #5fcfe3;
     --feature-bg: #1e2125;
     --tint-aqua: #1b1e21;
     --tint-mist: #212428;
@@ -276,6 +278,7 @@
   --on-save: #0e0f11;
   --warning: #e2a64a;
   --alert: #e5705c;
+  --drop-strong: #5fcfe3;
   --feature-bg: #1e2125;
   --tint-aqua: #1b1e21;
   --tint-mist: #212428;

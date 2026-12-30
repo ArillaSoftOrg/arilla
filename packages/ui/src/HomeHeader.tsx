@@ -5,12 +5,21 @@ import { Badge } from "./Badge.tsx";
 import { Container } from "./Container.tsx";
 import { HeaderPillLink } from "./HeaderPill.tsx";
 import styles from "./HomeHeader.module.css";
-import { ChevronRightIcon, CloseIcon, LogoutIcon, NewSearchIcon, SearchIcon } from "./icons.tsx";
+import {
+  ChevronRightIcon,
+  CloseIcon,
+  LogoutIcon,
+  NewSearchIcon,
+  SearchIcon,
+  TrendingDownIcon,
+} from "./icons.tsx";
 import { VisuallyHidden } from "./VisuallyHidden.tsx";
 
 export interface HomeHeaderNavItem {
   label: string;
   href: string;
+  /** Decorative mark before the label. */
+  icon?: "trendingDown" | undefined;
   /**
    * Bu oge su anki sayfaysa `true` - `aria-current="page"` ve gorsel etkin
    * durum. Cagiran taraf hesaplar (bilesen istemci JS'i veya URL okumaz);
@@ -308,6 +317,7 @@ export function HomeHeader({
                 className={styles.navLink}
                 aria-current={item.current ? "page" : undefined}
               >
+                {item.icon ? <TrendingDownIcon className={styles.navIcon} size={16} /> : null}
                 {item.label}
               </a>
             ))}
@@ -443,6 +453,7 @@ export function HomeHeader({
                     tabIndex={mobileMenuTabIndex}
                     onClick={() => setMenuOpen(false)}
                   >
+                    {item.icon ? <TrendingDownIcon className={styles.navIcon} size={18} /> : null}
                     {item.label}
                   </a>
                 ))}

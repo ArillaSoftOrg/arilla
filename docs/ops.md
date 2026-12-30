@@ -3638,3 +3638,10 @@ $PSQL "select operation, count(*), sum(units) from api_usage where operation lik
 ```
 
 Hesapta açıkken ürün bulma için Gemini grounding bölümü başlatılmaz (tek sağlayıcı); yorum/inceleme/araştırma değişmez.
+
+## Fiyatı Düşenler hesabı (karar 0379)
+
+`sudo /opt/arilla/vps/bin/price-drops-timers preflight` (yalnız okur), sonra
+`install --confirm`. `arilla-price-drops` saatlik (tarayıcı mağazaları), `arilla-price-drops-feed`
+günde bir (besleme mağazaları; `price_point` tarar, ilk koşuda süre ve disk I/O izlenir).
+Tablo türetilmiştir; boşaltılıp yeniden kurulabilir.

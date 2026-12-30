@@ -17,6 +17,8 @@ OPT_IN_UNITS = {
     "arilla-catalog-auto",
     "arilla-collection-import",
     "arilla-admin-stats",
+    "arilla-price-drops",
+    "arilla-price-drops-feed",
 }
 ALLOWED_MODULES = {"resolve", "similarity", "pricing", "affiliate", "facet_profile", "curate"}
 #: Web imajindaki ucretsiz araclar (karar 0236: bas isim havuzu).
@@ -114,6 +116,16 @@ class BatchTimersTest(unittest.TestCase):
         starts = [v for k, v in service if k == "ExecStart"]
         self.assertEqual(starts, [WEB_RUN_PREFIX + "/app/tools/admin-stats.mjs"])
         self.assertEqual(dict(service).get("OnFailure"), "arilla-alert@%n.service")
+
+    def test_price_drops_are_opt_in(self):
+        """Karar 0379: `batch-timers install` fiyat dususu zamanlayicilarini etkinlestiremez."""
+        self.assertNotIn("arilla-price-drops", script_timers())
+        text = (HERE / "price-drops-timers").read_text(encoding="utf-8")
+        self.assertIn('"${2:-}" != "--confirm"', text)
+        for unit, scope in (("arilla-price-drops", "collected"), ("arilla-price-drops-feed", "feed")):
+            service = directives(SYSTEMD / f"{unit}.service")
+            starts = [v for k, v in service if k == "ExecStart"]
+            self.assertEqual(starts, [RUN_PREFIX + f"deals --scope {scope}"])
 
     def test_feeds_daily_units(self):
         service = directives(SYSTEMD / "arilla-feeds-daily.service")

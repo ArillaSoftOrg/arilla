@@ -514,6 +514,15 @@ a.tabActive:hover {
   min-width: 0;
 }
 
+/* Karar 0374: süren işin tek satırı; yanıt metninden küçük ve soluk. */
+.progressLine {
+  min-height: calc(var(--text-small) * var(--line-height-normal));
+  padding-block: var(--space-1);
+  color: var(--ink-muted);
+  font-size: var(--text-small);
+  line-height: var(--line-height-normal);
+}
+
 .thinkingDetail {
   flex-basis: 100%;
   color: var(--ink-muted);

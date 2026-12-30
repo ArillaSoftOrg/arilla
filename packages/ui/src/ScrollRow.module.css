@@ -1,0 +1,98 @@
+.row {
+  position: relative;
+}
+
+/* About 2.2 cards on phones, 3.5 on tablets, 5.5 on desktop. */
+.list {
+  --per-view: 2.2;
+  display: flex;
+  gap: var(--space-3);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  margin: 0;
+  padding: var(--space-1) 0;
+  list-style: none;
+}
+
+.list::-webkit-scrollbar {
+  display: none;
+}
+
+.item {
+  flex: 0 0 calc((100% - var(--space-3) * 2) / var(--per-view));
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+@media (min-width: 640px) {
+  .list {
+    --per-view: 3.5;
+  }
+}
+
+@media (min-width: 1024px) {
+  .list {
+    --per-view: 5.5;
+  }
+
+  .item {
+    flex-basis: calc((100% - var(--space-3) * 5) / var(--per-view));
+  }
+}
+
+.row::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 48px;
+  background: linear-gradient(to right, transparent, var(--paper));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.row[data-more]::after {
+  opacity: 1;
+}
+
+.arrow {
+  display: none;
+  position: absolute;
+  top: 45%;
+  z-index: 1;
+  width: 36px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface-raised);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+
+.previous {
+  left: var(--space-1);
+}
+
+.previous svg {
+  transform: rotate(180deg);
+}
+
+.next {
+  right: var(--space-1);
+}
+
+@media (hover: hover) {
+  .arrow {
+    display: flex;
+    opacity: 0;
+  }
+
+  .row:hover .arrow,
+  .arrow:focus-visible {
+    opacity: 1;
+  }
+}

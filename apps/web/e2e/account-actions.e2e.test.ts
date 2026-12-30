@@ -196,9 +196,8 @@ describe.skipIf(!CHROME)("hesap işlemleri (tarayıcı)", () => {
   });
 
   it("hesap silme: hatada mesaj ve açık düğmeler, sonra yalnız kendi hesabı silinir", async () => {
-    await open("/hesap", a, 390);
+    await open("/hesap/sifre", a, 390);
     await blockDelete("app_user", a);
-    await press("Yönet");
     await press("Hesabı sil");
     await press("Evet, hesabımı sil");
     await dialogShows("Hesabın silinemedi");

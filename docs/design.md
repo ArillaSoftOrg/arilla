@@ -693,3 +693,8 @@ boyunca; depolama yok.
 640 px altında sohbet: ~56 px üst çubuk, ~54 px kapsul composer, netleştirme paneli composer'ın üstünde,
 sıralama sekmeleri tek satır (~34 px görsel, 44 px dokunma alanı), kart köşesi 16 px, kart boşluğu 12 px,
 asistan ve kullanıcı metni 16 px. Tüm değerler mevcut belirteçlerden; renk eklenmedi.
+
+## Fiyat düşüşü kartı (karar 0379)
+
+Rozet ve grafik rengi düşüşe göre: %40+ `--drop-strong` (açık #0e7490, koyu #5fcfe3), %25+
+`--warning`, altı `--save`. Satırda masaüstünde ~5,5, tablette ~3,5, telefonda ~2,2 kart.

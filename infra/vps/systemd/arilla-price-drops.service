@@ -1,0 +1,15 @@
+[Unit]
+Description=Arilla fiyat dususleri: tarayicidan toplanan magazalar (karar 0379)
+Requires=docker.service
+After=docker.service
+OnFailure=arilla-alert@%n.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/arilla
+# Yalniz `price-drops-timers install --confirm` ile kurulur. Yalniz price_drop ve job_run yazar;
+# model ya da ucretli cagri yok.
+ExecStart=/usr/bin/docker compose --env-file /opt/arilla/compose.env -f /opt/arilla/compose.prod.yml --profile feeds run --rm -e JOB_RUN_TRIGGER=cron feeds python -m deals --scope collected
+TimeoutStartSec=15min
+Nice=10
+IOSchedulingClass=idle

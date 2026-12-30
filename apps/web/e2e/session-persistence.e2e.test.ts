@@ -260,14 +260,10 @@ describe.skipIf(!CHROME)("oturum ömrü - gerçek tarayıcı", () => {
     const signedOut = (await sessionCookie())?.value ?? "";
     await page.goto(`${BASE}/hesap`);
     await new Promise((resolve) => setTimeout(resolve, 1000));
+    // Hesap gezinmesindeki "Çıkış yap" (dar görünümde gizli olsa da aynı form gönderilir).
     await page.evaluate(
-      "[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Yönet').click()",
+      "document.querySelector('nav[aria-label=\"Hesap ayarları\"] button[type=submit]').click()",
     );
-    await until(
-      () => page.evaluate<boolean>("!!document.querySelector('[role=menu] form button')"),
-      "hesap menüsü",
-    );
-    await page.click("[role=menu] form button");
     await until(async () => (await sessionCookie()) === undefined, "çıkış");
     await page.setCookie(BASE, "session", signedOut);
     await expectSignedOut();

@@ -41,6 +41,7 @@ export * from "./forms.ts";
 export * from "./marketing.ts";
 export * from "./ops.ts";
 export * from "./price.ts";
+export * from "./price-drop.ts";
 export * from "./pricing.ts";
 export * from "./product-attribute.ts";
 export * from "./search.ts";

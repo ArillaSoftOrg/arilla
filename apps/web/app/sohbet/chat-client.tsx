@@ -58,11 +58,13 @@ import { streamTurn } from "./chat-turn-stream.ts";
 import { RESEARCH_COPY } from "./research-copy.ts";
 import { ResearchTimeline } from "./research-timeline.tsx";
 import styles from "./sohbet.module.css";
+import { LiveTurnContext, TurnOpening, TurnProgressLine } from "./turn-progress.tsx";
 import { useAutosize } from "./use-autosize.ts";
 import { useChatScroll } from "./use-chat-scroll.ts";
 import { useIsMobile } from "./use-is-mobile.ts";
 import { useKeyboardViewport } from "./use-keyboard-viewport.ts";
 import { useProgressLabel } from "./use-progress-label.ts";
+import { useTurnProgress } from "./use-turn-progress.ts";
 
 type SendRequest =
   | { kind: "text"; text: string }
@@ -116,6 +118,8 @@ interface Props {
   streamEnabled?: boolean;
   /** Canlı araştırma çizelgesi (`CHAT_RESEARCH_TIMELINE`, varsayılan kapalı): akıştaki gerçek olaylardan; akış yoksa mevcut bekleme satırı. */
   timelineEnabled?: boolean;
+  /** Karar 0374 (`CHAT_PROGRESS`, varsayılan kapalı): tek satır gerçek işlem göstergesi. */
+  progressEnabled?: boolean;
   /** Sunucuda çizilen geçmiş (mesajlar ve ürün sonuçları). */
   children: ReactNode;
 }
@@ -142,6 +146,7 @@ export function ChatInteractive({
   children,
   streamEnabled = false,
   timelineEnabled = false,
+  progressEnabled = false,
 }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -160,6 +165,16 @@ export function ChatInteractive({
   const [preview, setPreview] = useState<AssistantPreview | null>(null);
   // Plan F5: tur aşaması (akıştan); yoksa varsayılan "düşünüyor" etiketi.
   const [stageLabel, setStageLabel] = useState<string | null>(null);
+  // Karar 0374: izlenen kullanıcı mesajı ve sonucu henüz çizilmemiş asistan mesajı.
+  const [progressSeq, setProgressSeq] = useState<number | null>(null);
+  const [liveSeq, setLiveSeq] = useState<number | null>(null);
+  const liveTurn = useMemo(
+    () => ({
+      liveSeq,
+      ready: (seq: number) => setLiveSeq((current) => (current === seq ? null : current)),
+    }),
+    [liveSeq],
+  );
   // Canlı araştırma çizelgesi: AYNI akıştan gelen gerçek olaylar (yinelenen seq birikmez); yoksa boş.
   const [timelineEvents, setTimelineEvents] = useState<TimelineEventInput[]>([]);
   // Gönderilen metin sunucu turu dönene kadar hemen görünsün (kullanıcı ne yazdığını görür).
@@ -268,6 +283,8 @@ export function ChatInteractive({
   function showPreview(answer: AssistantPreview): void {
     chatMark("chat:assistant_visible");
     markRevealTurn(revealTurnKey(conversationId, answer.seq));
+    // Karar 0374: arama turunda giriş metni nihai yanıtla birlikte görünür; o ana kadar gösterge sürer.
+    if (progressEnabled && answer.kind === "search") setLiveSeq(answer.seq);
     setPreview(answer);
   }
 
@@ -381,6 +398,7 @@ export function ChatInteractive({
     if (echo !== null) setPending({ text: echo, seq: lastSeq });
     markRevealTurn(revealTurnKey(conversationId, lastSeq + 2));
     lastSendRef.current = { request, ...(image ? { image } : {}) };
+    setProgressSeq(lastSeq + 1);
     await run(async () => {
       // Aynı yük yeniden gönderilirse (ağ hatası sonrası) aynı anahtar: sunucu bir kez kabul eder.
       // Görselli mesajda aynı seçim aynı anahtarı taşır (karar 0091).
@@ -487,6 +505,7 @@ export function ChatInteractive({
     if (!awaitingReply || autoStartedRef.current) return;
     autoStartedRef.current = true;
     markRevealTurn(revealTurnKey(conversationId, lastSeq + 1));
+    setProgressSeq(lastSeq);
     // Normal yol: ilk tur sunucuda zaten basladi, yalnizca beklenir. Baslamadiysa kurtarma.
     void run(waitForTurn);
   }, []);
@@ -588,6 +607,13 @@ export function ChatInteractive({
   // Klavye açıkken seçenekler kendiliğinden küçülür; kullanıcının seçimi her zaman önce gelir.
   const dockOpen = dockState.open ?? !keyboardOpen;
   const previewActive = preview !== null && preview.seq > lastSeq;
+  // Karar 0374: tur sürerken ve arama sonucu çizilene kadar tek gösterge.
+  const searchPreview = progressEnabled && preview?.kind === "search";
+  const progressActive =
+    progressEnabled &&
+    error === null &&
+    (liveSeq !== null || (showThinking && (!previewActive || searchPreview)));
+  const turnProgress = useTurnProgress(conversationId, progressActive ? progressSeq : null);
   const thinkingStep = useProgressLabel(showThinking && !previewActive, CHAT_COPY.thinkingSteps);
   const resultsStep = useProgressLabel(previewActive, CHAT_COPY.resultsSteps);
 
@@ -649,16 +675,18 @@ export function ChatInteractive({
         className={styles.chat}
         {...(docked && heading?.hideMessage ? { "data-question-docked": "" } : {})}
       >
-        <LiveProvider conversationId={conversationId}>
-          <QuestionSlotProvider
-            value={{
-              seq: lastSeq,
-              node: showQuestion && mobile !== true ? questionPanel("inline") : null,
-            }}
-          >
-            {children}
-          </QuestionSlotProvider>
-        </LiveProvider>
+        <LiveTurnContext.Provider value={liveTurn}>
+          <LiveProvider conversationId={conversationId}>
+            <QuestionSlotProvider
+              value={{
+                seq: lastSeq,
+                node: showQuestion && mobile !== true ? questionPanel("inline") : null,
+              }}
+            >
+              {children}
+            </QuestionSlotProvider>
+          </LiveProvider>
+        </LiveTurnContext.Provider>
 
         {pending && pending.seq === lastSeq ? (
           <ol className={styles.thread} aria-label={CHAT_COPY.threadLabel}>
@@ -666,7 +694,17 @@ export function ChatInteractive({
           </ol>
         ) : null}
 
-        {preview && preview.seq > lastSeq && preview.kind === "research" ? (
+        {progressActive && (searchPreview || !previewActive) ? (
+          <>
+            {turnProgress.opening ? (
+              <TurnOpening
+                turnKey={`${conversationId}:opening:${progressSeq}`}
+                text={turnProgress.opening}
+              />
+            ) : null}
+            <TurnProgressLine label={turnProgress.label} />
+          </>
+        ) : preview && preview.seq > lastSeq && preview.kind === "research" ? (
           // Karar 0348: geçici cümle gösterilmez; cevap araştırmanın doğrulanan metnidir.
           <ChatPendingRow label={RESEARCH_COPY.starting} />
         ) : preview && preview.seq > lastSeq ? (

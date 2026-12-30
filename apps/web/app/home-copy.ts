@@ -105,6 +105,7 @@ export const HOME_COPY = {
   privacyContactSuffix: "adresine yazabilirsin.", // privacy.contact_suffix
   navTrends: "Trendler", // nav.trends
   navDiscover: "Keşfet", // nav.discover
+  navPriceDrops: "Fiyatı Düşenler", // nav.price_drops
   navAccount: "Hesabım", // nav.account
   /** Karar 0092: tema dugmesinin erisilebilir adi; durum `aria-pressed` ile. */
   themeToggleLabel: "Koyu tema", // nav.theme_toggle

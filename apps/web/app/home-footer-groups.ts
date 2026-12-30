@@ -30,6 +30,7 @@ export function siteNavItems(links: SiteSectionLinks): readonly HomeHeaderNavIte
   return [
     { label: HOME_COPY.navTrends, href: links.trendsHref },
     { label: HOME_COPY.navDiscover, href: links.discoverHref },
+    { label: HOME_COPY.navPriceDrops, href: "/fiyati-dusenler", icon: "trendingDown" },
   ];
 }
 
@@ -76,6 +77,7 @@ export function homeFooterGroups(links: SiteSectionLinks): readonly FooterGroup[
         { label: HOME_COPY.navTrends, href: links.trendsHref },
         { label: HOME_COPY.navDiscover, href: links.discoverHref },
         { label: HOME_COPY.navDeals, href: "/firsatlar" },
+        { label: HOME_COPY.navPriceDrops, href: "/fiyati-dusenler" },
       ],
     },
     companyFooterGroup(),

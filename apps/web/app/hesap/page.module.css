@@ -1,284 +1,149 @@
-.page {
-  display: grid;
-  gap: var(--space-6);
-  max-width: var(--content-width-standard);
-  margin-inline: auto;
-  /* Yatay kenar boslugu ve <main> public site kabugundan (layout.tsx). */
-  padding-block: var(--section-space-compact) var(--section-space);
-}
-
-/* Alt not baglantisi ("Gizlilik tercihleri"). Konum satiri kaldirildi:
-   gezinme public site kabugunun ust cubugu ve menu panelindedir. */
-.footnoteLink {
-  color: var(--ink-secondary);
-  text-decoration: none;
-}
-
-.footnoteLink:hover {
-  text-decoration: underline;
-}
-
-/* Profil kartı: mobilde dikey, masaüstünde avatar | kimlik | eylemler. */
-.profileCard {
-  display: grid;
-  gap: var(--space-4);
-  padding: var(--space-6);
-  border: var(--border-width) solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--surface-raised);
-  box-shadow: var(--shadow-xs);
-}
-
-.avatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 72px;
-  height: 72px;
-  border-radius: var(--radius-pill);
-  background: var(--ink);
-  color: var(--paper);
-  font-size: var(--text-h2);
-  font-weight: var(--font-weight-semibold);
-  line-height: 1;
-  overflow: hidden;
-}
-
-.avatarPhoto {
-  display: block;
-  width: 100%;
-  height: 100%;
-  background-position: center;
-  background-size: cover;
-}
-
-.identity {
-  display: grid;
-  min-width: 0;
-  gap: var(--space-1);
-}
-
-.name {
-  margin: 0;
-  overflow-wrap: anywhere;
-  color: var(--ink);
-  font-size: var(--text-h2);
-  font-weight: var(--font-weight-semibold);
-  line-height: var(--line-height-snug);
-  letter-spacing: var(--letter-spacing-h1);
-}
-
-.email {
-  margin: 0;
-  overflow-wrap: anywhere;
-  color: var(--ink-secondary);
-  font-size: var(--text-body);
-}
-
-.profileActions {
+/* `/hesap` genel bakış (karar 0378) ve hesap silme satırı. Ortak parçalar `account.module.css`. */
+.profile {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--space-2);
+  align-items: center;
+  gap: var(--space-4);
 }
 
-.newSearch,
-.manageButton {
+.profileText {
+  display: grid;
+  flex: 1 1 12rem;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.newSearch {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  min-width: var(--size-touch-target);
   min-height: var(--size-touch-target);
-  padding-inline: var(--space-4);
-  border: var(--border-width) solid var(--line-strong);
+  padding-inline: var(--space-5);
   border-radius: var(--radius-pill);
-  background: var(--surface-raised);
-  color: var(--ink);
-  font: inherit;
+  background: var(--accent);
+  color: var(--accent-foreground);
   font-size: var(--text-small);
   font-weight: var(--font-weight-medium);
   text-decoration: none;
-  cursor: pointer;
 }
 
-.newSearch:hover,
-.manageButton:hover,
-.menuItem:hover {
-  background: var(--surface-hover);
+.newSearch:hover {
+  background: var(--accent-hover);
 }
 
-.newSearch:focus-visible,
-.manageButton:focus-visible,
-.menuItem:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
-}
-
-/* Mobilde "Yeni arama" yalnızca ikon (aria-label düğmede); metin masaüstünde. */
-.newSearchLabel {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
-.manage {
-  position: relative;
-}
-
-/* Menü görünüm alanında kalır: mobilde sola, masaüstünde sağa hizalı; en fazla görünür genişlik. */
-.menu {
-  position: absolute;
-  z-index: 10;
-  inset-block-start: calc(100% + var(--space-2));
-  inset-inline-start: 0;
+/* ---- alışveriş kısayolları ---- */
+.shortcuts {
   display: grid;
-  min-width: 11rem;
-  max-width: calc(100vw - 2 * var(--gutter));
-  padding: var(--space-1);
-  border: var(--border-width) solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--surface-raised);
-  box-shadow: var(--shadow-md);
-}
-
-.menu form {
-  display: contents;
-}
-
-.menuItem {
-  min-height: var(--size-touch-target);
-  padding: var(--space-2) var(--space-3);
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  font-size: var(--text-small);
-  text-align: start;
-  cursor: pointer;
-}
-
-.confirmPanel {
-  position: absolute;
-  z-index: 10;
-  inset-block-start: calc(100% + var(--space-2));
-  inset-inline-start: 0;
-  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
-  width: 20rem;
-  max-width: calc(100vw - 2 * var(--gutter));
-  padding: var(--space-4);
-  border: var(--border-width) solid var(--line-strong);
-  border-radius: var(--radius-md);
-  background: var(--surface-raised);
-  box-shadow: var(--shadow-md);
-}
-
-.confirmPanel:focus {
-  outline: none;
-}
-
-.confirmTitle {
   margin: 0;
-  color: var(--ink);
-  font-size: var(--text-body-lg);
-  font-weight: var(--font-weight-semibold);
+  padding: 0;
+  list-style: none;
 }
 
-.confirmActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.content {
+.shortcuts > li {
   display: grid;
-  gap: var(--space-6);
   min-width: 0;
 }
 
-.card {
+.shortcut,
+.libraryTrigger {
   display: grid;
   align-content: start;
+  justify-items: start;
   gap: var(--space-3);
+  width: 100%;
   min-width: 0;
-  padding: var(--space-6);
+  padding: var(--space-4);
   border: var(--border-width) solid var(--line);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--surface-raised);
-  box-shadow: var(--shadow-xs);
-}
-
-.cardTitle {
-  margin: 0;
   color: var(--ink);
-  font-size: var(--text-h3);
-  font-weight: var(--font-weight-semibold);
-  line-height: var(--line-height-heading);
-  letter-spacing: 0;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
 }
 
-.cardText {
-  margin: 0;
-  color: var(--ink-secondary);
+.shortcut:hover,
+.libraryTrigger:hover,
+.libraryTrigger[aria-expanded="true"] {
+  border-color: var(--line-strong);
+  background: var(--surface);
+}
+
+.shortcutTitle {
+  font-weight: var(--font-weight-semibold);
+}
+
+.shortcutHint {
+  display: block;
+  color: var(--ink-muted);
   font-size: var(--text-small);
+  font-weight: var(--font-weight-regular);
   line-height: var(--line-height-body);
 }
 
-.referral {
+.libraryRoot {
   display: grid;
-  gap: var(--space-3);
+  width: 100%;
+}
+
+.recents {
   min-width: 0;
 }
 
+/* ---- davet: ikincil, tek satır. `ReferralLinkClient` sınıfları. ---- */
 .referralCard {
   display: grid;
-  gap: var(--space-3);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
   min-width: 0;
-  padding: var(--space-5);
+  padding: var(--space-3) var(--space-4);
   border: var(--border-width) solid var(--line);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--surface-raised);
+}
+
+.referralCard > button {
+  grid-column: 2;
+  grid-row: 1 / span 2;
 }
 
 .referralLabel {
   margin: 0;
   color: var(--ink-muted);
   font-size: var(--text-small);
-  line-height: var(--line-height-body);
 }
 
 .referralUrl {
+  grid-column: 1;
   margin: 0;
-  color: var(--ink);
-  font-size: var(--text-body-lg);
-  font-weight: var(--font-weight-semibold);
-  line-height: var(--line-height-heading);
   overflow-wrap: anywhere;
+  color: var(--ink);
+  font-size: var(--text-small);
+  font-weight: var(--font-weight-medium);
   user-select: all;
+}
+
+/* Dar ekranda düğme alta iner; bağlantı satır ortasından bölünmez. */
+@media (max-width: 479.98px) {
+  .referralCard {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .referralCard > button {
+    grid-column: 1;
+    grid-row: auto;
+  }
 }
 
 .copiedLabel {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-}
-
-.recents {
-  display: grid;
-  align-content: start;
-  gap: var(--space-4);
-  min-width: 0;
-}
-
-.footnote {
-  margin: 0;
-  color: var(--ink-muted);
-  font-size: var(--text-small);
 }
 
 .srOnly {
@@ -290,62 +155,53 @@
   white-space: nowrap;
 }
 
-@media (min-width: 640px) {
-  .newSearchLabel {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip: auto;
-  }
-
-  .newSearch {
-    padding-inline: var(--space-4);
-  }
+/* ---- ayarlar: alışveriş alanlarından çizgiyle ayrılır ---- */
+.settings {
+  display: grid;
+  gap: var(--space-4);
+  padding-block-start: var(--space-6);
+  border-block-start: var(--border-width) solid var(--line);
 }
 
-/* Dar ekranda onay kutusu düğmeye bağlanınca sağdan taşıyordu: ekranın altına sabitlenir. */
-@media (max-width: 899.98px) {
-  .confirmPanel {
-    position: fixed;
-    inset-block: auto var(--gutter);
-    inset-inline: var(--gutter);
-    width: auto;
-    max-width: 20rem;
-    margin-inline: auto;
+.logout {
+  display: grid;
+}
+
+/* ---- hesap silme ---- */
+.dangerRow {
+  flex-wrap: wrap;
+}
+
+/* Metin ikonun yanında kalır; yalnız düğme alta iner. */
+.dangerRow > :nth-child(2) {
+  flex: 1 1 10rem;
+}
+
+.dangerAction {
+  display: grid;
+}
+
+@media (max-width: 479.98px) {
+  .dangerAction {
+    flex-basis: 100%;
   }
 }
 
 @media (min-width: 900px) {
-  .profileCard {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--space-6);
+  .shortcuts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
-  .profileActions {
-    flex-wrap: nowrap;
-    align-items: center;
+  /* Panel kısayolun altında açılır; görünümden taşmasın. */
+  .libraryRoot [role="dialog"] {
+    max-height: min(480px, 60dvh);
   }
+}
 
-  /* Menü sağ kenara hizalanır; kart dışına taşmaz. */
-  .menu,
-  .confirmPanel {
-    inset-inline-start: auto;
-    inset-inline-end: 0;
-  }
-
-  .content {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
-    grid-template-areas: "recents bonus";
-    align-items: start;
-  }
-
-  .card {
-    grid-area: bonus;
-  }
-
-  .recents {
-    grid-area: recents;
+/* Hesap merkezinde şerit okları 44px (karar 0378); ortak şeridin başka yerlerdeki ölçüsü aynı. */
+@media (min-width: 640px) {
+  .recents button[aria-label$="ürünler"] {
+    width: var(--size-touch-target);
+    height: var(--size-touch-target);
   }
 }

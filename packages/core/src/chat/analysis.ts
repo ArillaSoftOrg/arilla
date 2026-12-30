@@ -38,6 +38,7 @@ import {
 } from "./advisor/validate.ts";
 import { COMPOSER_GUIDANCE_INSTRUCTIONS, withGuidance } from "./guidance/guidance.ts";
 import { recordTurnMetric, tokenTotals } from "./metrics.ts";
+import { beginStage } from "./progress.ts";
 import { segmentKindCounts, segmentsFromAdvisor } from "./segments/segments.ts";
 import { claimViewSnapshot, failViewSnapshot, newViewClaimToken } from "./turn-store.ts";
 
@@ -484,11 +485,14 @@ export async function runAdvisorCall(
 
   const calls: LlmCall[] = [];
   let value: unknown = null;
+  let endStage = () => {};
   try {
     const claims = isAdvisorClaimsEnabled();
     const client = deps.client ?? getLlmClient(process.env, CHAT_ADVISOR_CLIENT_OPTIONS);
     // Genel rehber yalnız ürün yokken istenir (karar 0356).
     const guideOnly = strategy.mode === "guide";
+    // Karar 0374: ürünsüz rehber "değerlendirme" değildir; aşama yazılmaz.
+    if (!guideOnly) endStage = beginStage(strategy.mode === "compare" ? "compare" : "evaluate");
     const result = await client.generateJson(
       {
         systemInstruction: guideOnly
@@ -512,6 +516,7 @@ export async function runAdvisorCall(
   } catch {
     value = null;
   } finally {
+    endStage();
     await settle(reservation.reservation, calls.length).catch(() => {});
     // Kural 9: her deneme (başarısız dahil) `api_usage` satırı.
     if (calls.length > 0) {
