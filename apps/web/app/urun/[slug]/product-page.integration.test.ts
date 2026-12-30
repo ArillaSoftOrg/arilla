@@ -104,6 +104,7 @@ async function render(key: string): Promise<Document> {
       searchParams: Promise.resolve({}),
     })) as ReactElement,
   );
+  // @ts-expect-error jsdom tip bildirimi depoda yok; yalnız HTML okumak için kullanılır.
   const { JSDOM } = await import("jsdom");
   return new JSDOM(html).window.document;
 }
