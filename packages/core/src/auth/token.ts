@@ -26,6 +26,7 @@ function secret(): string {
 /** Her kullanim amaci ayri alan: ayni girdi farkli ozelliklerde farkli ozet verir. */
 export type PseudonymPurpose =
   | "auth"
+  | "session_ref"
   | "phone"
   | "feedback"
   | "forms"

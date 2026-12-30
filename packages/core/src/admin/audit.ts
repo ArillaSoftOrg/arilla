@@ -103,6 +103,8 @@ export type AdminAction =
   | "security.access_denied"
   | "security.admin_session_ended"
   | "sessions.revoke_all"
+  /** Karar 0370: personelin kendi tek ya da diğer oturumlarını kapatması; `after.count`, `after.scope`. */
+  | "sessions.revoke_own"
   /** Karar 0086: trend yönetimi (gerekçe zorunlu; önce/sonra yalnızca alan değerleri). */
   | "trends.publish"
   | "trends.unpublish"

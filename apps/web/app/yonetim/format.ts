@@ -216,6 +216,7 @@ const ACTION_LABELS: Record<AdminAction, string> = {
   "security.access_denied": "Yetkisiz yönetim erişimi reddedildi",
   "security.admin_session_ended": "Yönetim oturumu sonlandırıldı",
   "sessions.revoke_all": "Tüm oturumlar kapatıldı",
+  "sessions.revoke_own": "Kendi oturumunu kapatma",
   "trends.publish": "Trend yayınlandı",
   "trends.unpublish": "Trend yayından kaldırıldı",
   "trends.archive": "Trend arşivlendi",

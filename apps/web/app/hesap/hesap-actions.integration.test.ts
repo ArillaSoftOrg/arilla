@@ -5,7 +5,7 @@
  *   normal hesap silinir, oturumu bir sonraki istekte geçersizdir.
  * Yalnızca yerel veritabanında çalışır (uzak adres görülürse durur).
  */
-import { generateRawToken, hashToken, verifySessionToken } from "@arilla/core";
+import { generateRawToken, hashToken, listOwnSessions, verifySessionToken } from "@arilla/core";
 import { createDatabase, getDatabase } from "@arilla/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -134,6 +134,67 @@ describe("tüm cihazlardan çıkış", () => {
     expect(await verifySessionToken(getDatabase(), phone)).toBeNull();
     expect(state.deleted).toEqual([{ name: "session", path: "/" }]);
     expect((await verifySessionToken(getDatabase(), otherDevice))?.id).toBe(other);
+  });
+
+  it("1 saatten eski oturum yeniden doğrulama olmadan hiçbir oturumu kapatamaz", async () => {
+    const { logoutAllDevicesAction } = await import("./actions.ts");
+    const { revokeOtherSessionsAction, revokeSessionAction } = await import(
+      "./oturumlar/actions.ts"
+    );
+    const me = await createUser("stale");
+    const thisDevice = await addSession(me);
+    await addSession(me);
+    await owner((client) =>
+      client.query(
+        "UPDATE session SET created_at = now() - interval '2 hours' WHERE user_id = $1",
+        [me],
+      ),
+    );
+    state.token = thisDevice;
+    state.deleted = [];
+
+    expect(await logoutAllDevicesAction()).toEqual({ status: "reauth" });
+    expect(await revokeOtherSessionsAction()).toEqual({ status: "reauth" });
+    expect(await revokeSessionAction("herhangi")).toEqual({ status: "reauth" });
+    expect(await sessions(me)).toBe(2);
+    expect(state.deleted).toEqual([]);
+  });
+
+  it("taze oturum: tek ve diğerleri kapanır, bu cihaz kalır, başka hesabın ref'i işlemez", async () => {
+    const { revokeOtherSessionsAction, revokeSessionAction } = await import(
+      "./oturumlar/actions.ts"
+    );
+    const me = await createUser("own");
+    const stranger = await createUser("stranger");
+    const thisDevice = await addSession(me);
+    const phone = await addSession(me);
+    await addSession(me);
+    const foreign = await addSession(stranger);
+    const db = getDatabase();
+    const refOf = async (token: string) => {
+      const user = await verifySessionToken(db, token);
+      if (!user) throw new Error("oturum yok");
+      return (await listOwnSessions(db, user)).find((row) => row.current)?.ref ?? "";
+    };
+    state.token = thisDevice;
+
+    expect(await revokeSessionAction(await refOf(foreign))).toEqual({ status: "gone" });
+    expect(await revokeSessionAction(await refOf(thisDevice))).toEqual({ status: "gone" });
+    expect(await revokeSessionAction(await refOf(phone))).toEqual({ status: "revoked", count: 1 });
+    expect(await verifySessionToken(db, phone)).toBeNull();
+    expect(await revokeOtherSessionsAction()).toEqual({ status: "revoked", count: 1 });
+    expect(await sessions(me)).toBe(1);
+    expect((await verifySessionToken(db, thisDevice))?.id).toBe(me);
+    expect(await sessions(stranger)).toBe(1);
+  });
+
+  it("oturumsuz oturum eylemleri girişe gider", async () => {
+    const { revokeOtherSessionsAction, revokeSessionAction } = await import(
+      "./oturumlar/actions.ts"
+    );
+    state.token = undefined;
+    expect(await redirectOf(revokeOtherSessionsAction)).toBe("/giris");
+    expect(await redirectOf(() => revokeSessionAction("x"))).toBe("/giris");
   });
 
   it("oturumsuz çağrı girişe gider, hiçbir şey silmez", async () => {
