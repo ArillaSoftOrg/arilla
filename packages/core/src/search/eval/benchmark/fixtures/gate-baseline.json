@@ -10,8 +10,13 @@
       "sha256": "81bcada923cf630654d15009f7dcc7e55017043106962f728933446f00866f6c"
     },
     "rounds": 1,
-    "pageSize": { "home": 50, "chat": 30 },
-    "catalog": { "publishedProducts": 306 }
+    "pageSize": {
+      "home": 50,
+      "chat": 30
+    },
+    "catalog": {
+      "publishedProducts": 306
+    }
   },
   "rows": [
     {
@@ -3619,15 +3624,6 @@
           "title": "Kids Girls' Summer Dress Princess Dress 2025 New Style Children's Western-style Vest Dress Baby One Year Old Dress 80-130CM"
         },
         {
-          "productId": 300,
-          "grade": 0,
-          "typeOk": false,
-          "leak": false,
-          "tier": "irrelevant",
-          "excluded": false,
-          "title": "Toddler Baby Girls Halloween Theme Party Cosplay Costume Bows Lace Straps Spider Web Printed Bodice Tulle Puffy Princess Dress"
-        },
-        {
           "productId": 301,
           "grade": 2,
           "typeOk": true,
@@ -3637,13 +3633,13 @@
           "title": "Girls Dress 2026 Spring Summer New Children's Clothing Korean Style Girl Baby Sweet Sequin Cake Princess Dress with Veil"
         },
         {
-          "productId": 260,
+          "productId": 300,
           "grade": 0,
           "typeOk": false,
           "leak": false,
           "tier": "irrelevant",
           "excluded": false,
-          "title": "2 Layers Cosmetic Storage Rack Skin Care Product Shelf Acrylic Desktop Makeup Tools Display Rack Dressing Table Perfume Rack"
+          "title": "Toddler Baby Girls Halloween Theme Party Cosplay Costume Bows Lace Straps Spider Web Printed Bodice Tulle Puffy Princess Dress"
         }
       ]
     },

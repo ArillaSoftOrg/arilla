@@ -107,7 +107,7 @@ describe("typeFit", () => {
     ["yapim eki", "Kabanlık Model", null, "fit"],
     ["cogul ve bulunma eki", "Kabanlarda İndirim", null, "fit"],
     ["tur ayrica kelime olarak geciyor", "Coating Protected Coat", null, "fit"],
-  ])("benzer gorunen kelime (karar 0356): %s", (_, title, path, expected) => {
+  ])("benzer gorunen kelime (karar 0357): %s", (_, title, path, expected) => {
     expect(judge("kaban", title, path)).toBe(expected);
   });
 

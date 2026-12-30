@@ -10,7 +10,7 @@
  * hedef mi) ve kategori (aranan turun ailesiyle uyumlu mu; urun kendi kategorisinin turunu mu adlandiriyor).
  * - `wrong`: elenir. (a) tur yalniz hedef olarak geciyor, (b) tur hic gecmiyor ve kategori celisiyor,
  *   (c) baslik BASKA bir turu adlandiriyor ve urunun kategorisi o turu dogruluyor, (d) tur sozu yalniz
- *   daha uzun baska bir kelimenin basi ("termos" -> "termostat", karar 0356).
+ *   daha uzun baska bir kelimenin basi ("termos" -> "termostat", karar 0357).
  * - `unsure`: tek isaret olumsuz. Elenmez, uygun urunlerin arkasina iner.
  * Kategorisi bos olan urun sirf bu yuzden ne elenir ne de sona iner. Saf modul: I/O ve model yok.
  */

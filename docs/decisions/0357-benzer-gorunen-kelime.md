@@ -1,6 +1,6 @@
-# 0356 — Benzer görünen kelime: "termos" termostat değildir
+# 0357 — Benzer görünen kelime: "termos" termostat değildir
 
-**Tarih:** 30 Aralık 2026 · **Durum:** taslak, kalite kapısı ve üretim ölçümü bekliyor · **Migration:** yok ·
+**Tarih:** 30 Aralık 2026 · **Durum:** kabul edildi, dağıtım sonrası üretim ölçümü bekliyor · **Migration:** yok ·
 **Geri alma:** `SEARCH_TYPE_FIT=off` (karar 0351 ile ortak)
 
 ## Sorun
@@ -28,5 +28,5 @@ aynı kelime sayılır. `typeFit` ve `typeFitSql` birlikte uygular. Ürüne öze
 ## Ölçüm
 
 Dondurulmuş katalogda tek fark: "elbise" aramasından alakasız "Dressing Table" rafı çıkar. Kapı yine de
-`secondary10` gerilemesi bildirir, çünkü oran dönen sonuç sayısına bölünür (2/6 → 2/5). Taban yenilenmedi.
-Üretim kataloğunda `bench:search` yapılmadı.
+`secondary10` gerilemesi bildirdi, çünkü oran dönen sonuç sayısına bölünür (2/6 → 2/5). Kullanıcı onayıyla (30 Aralık) tabanın yalnız "elbise" satırı güncellendi.
+Üretimde "sonra" ölçümü dağıtımdan sonra alınacak.
