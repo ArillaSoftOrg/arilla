@@ -94,7 +94,16 @@ describe("triggerAlerts() - entegrasyon (gerçek Postgres + Mailpit)", () => {
       userId,
       productId: priceDropProductId,
       kind: "price_drop",
-      targetPrice: 10_000,
+      targetPrice: 8_000,
+    });
+    // Henüz hedefin üstünde: tetiklenmez (karar 0369). Sonra fiyat düşer.
+    await triggerAlerts(db);
+    await withOwnerClient(async (client) => {
+      const early = await client.query("SELECT is_active FROM alert WHERE id = $1", [alertId]);
+      expect(early.rows[0].is_active).toBe(true);
+      await client.query("UPDATE offer SET current_price = 7500 WHERE product_id = $1", [
+        priceDropProductId,
+      ]);
     });
 
     const result = await triggerAlerts(db);
@@ -116,6 +125,35 @@ describe("triggerAlerts() - entegrasyon (gerçek Postgres + Mailpit)", () => {
       client.query("SELECT notified_at FROM alert WHERE id = $1", [alertId]),
     );
     expect(stillOne.rows[0].notified_at).toEqual(row.rows[0].notified_at);
+  });
+
+  it("yurt disi teklifin cent tutarini TL hedefiyle karsilastirmaz", async () => {
+    await withOwnerClient((client) =>
+      client.query("UPDATE offer SET current_price = 9000 WHERE product_id = $1", [
+        priceDropProductId,
+      ]),
+    );
+    const { alertId } = await createAlert(db, {
+      userId,
+      productId: priceDropProductId,
+      kind: "price_drop",
+      targetPrice: 8_000,
+    });
+    // 30,00 USD = 3000 cent: kurus sanilirsa hedefin altinda gorunur.
+    await withOwnerClient((client) =>
+      client.query(
+        `INSERT INTO offer (merchant_id, product_id, external_id, url, title_raw, current_price,
+                            currency, in_stock)
+         VALUES ($1, $2, $3, 'https://e2-trigger.test/usd', 'USD', 3000, 'USD', TRUE)`,
+        [merchantId, priceDropProductId, `usd-${suffix}`],
+      ),
+    );
+
+    await triggerAlerts(db);
+    const row = await withOwnerClient((client) =>
+      client.query("SELECT is_active FROM alert WHERE id = $1", [alertId]),
+    );
+    expect(row.rows[0].is_active).toBe(true);
   });
 
   it("stokta olmayan urun icin restock alarmini tetiklemez, stoga girince tetikler", async () => {
