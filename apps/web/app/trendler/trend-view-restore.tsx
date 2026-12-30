@@ -29,12 +29,32 @@ export function TrendViewRestore() {
     window.addEventListener("pagehide", flush);
 
     let cancelled = false;
+    let guard: (() => void) | undefined;
+    const stopGuard = () => {
+      guard?.();
+      guard = undefined;
+      restoring = false;
+    };
     if (restoring) {
       // Sekme (adres capasi) ve acik bolum bu etki sirasinda uygulanir; yerlesim oturunca kaydir.
       const settle = () => {
         if (cancelled) return;
         window.scrollTo(0, target);
-        restoring = false;
+        // Adres capasi (`#trend-<sekme>`) sayfa yuklenirken tarayici/Next tarafindan GEC de olsa
+        // panele kaydirir ve konumu bozabilir. Kullanici girdisi gelene (ya da 1,5 sn dolana) kadar
+        // konum, kullanicidan gelmeyen kaymalarda geri verilir.
+        const reassert = () => {
+          if (Math.abs(window.scrollY - target) > 2) window.scrollTo(0, target);
+        };
+        const inputs = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
+        window.addEventListener("scroll", reassert, { passive: true });
+        for (const name of inputs) window.addEventListener(name, stopGuard, { passive: true });
+        const timeout = setTimeout(stopGuard, 1500);
+        guard = () => {
+          clearTimeout(timeout);
+          window.removeEventListener("scroll", reassert);
+          for (const name of inputs) window.removeEventListener(name, stopGuard);
+        };
       };
       const frames = () => requestAnimationFrame(() => requestAnimationFrame(settle));
       if (document.fonts?.ready) void document.fonts.ready.then(frames, frames);
@@ -43,6 +63,7 @@ export function TrendViewRestore() {
 
     return () => {
       cancelled = true;
+      guard?.();
       clearTimeout(timer);
       window.removeEventListener("scroll", onScroll);
       document.removeEventListener("click", flush, true);

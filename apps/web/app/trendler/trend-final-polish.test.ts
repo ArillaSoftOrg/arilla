@@ -52,6 +52,8 @@ describe("stil kurallari", () => {
     const page = read("./trendler.module.css");
     expect(rule(page, ".skeletonPage")).toContain("min-height: 100svh;");
     expect(read("./trend-skeleton.tsx")).toContain("styles.skeletonPage");
+    // Icerik de en az ayni yukseklikte: kisa icerik altbilgiyi ilk ekrana cekmez.
+    expect(rule(css, ".page")).toContain("min-height: 100svh;");
   });
 
   it("buyuk kart yazisi her sekmenin ilk kartinda gosterilir", () => {

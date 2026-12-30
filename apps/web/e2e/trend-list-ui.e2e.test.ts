@@ -344,6 +344,7 @@ describe.skipIf(!CHROME)("/trendler liste son düzeltmeleri", () => {
         }).observe({ type: "layout-shift", buffered: true });
         setTimeout(() => resolve(v), 300);
       })`);
+      console.info(`CLS ${width}px: ${cls.toFixed(4)}`);
       expect(cls).toBeLessThanOrEqual(0.1);
     }, 60_000);
   }

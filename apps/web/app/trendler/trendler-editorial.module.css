@@ -3,9 +3,13 @@
  * cercevesi/golgesi yok. Renkler yalniz tema belirteclerinden (acik/koyu ayni kurallar).
  * Detay sayfasi ve ana sayfa bu modulu kullanmaz (trendler.module.css / TrendCollectionCard).
  */
+/* En az bir ekran yuksekligi: akis iskeleti de ayni yukseklikte (`skeletonPage`); icerik kisa olsa
+   bile altbilgi ilk ekranin disinda kalir, iskeletten icerige gecerken kaymaz (CLS). */
 .page {
   display: grid;
+  align-content: start;
   gap: var(--space-12);
+  min-height: 100svh;
   padding-block-end: var(--space-12);
 }
 
