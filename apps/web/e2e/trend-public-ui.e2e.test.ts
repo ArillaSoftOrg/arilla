@@ -217,6 +217,8 @@ beforeAll(async () => {
   await mk("orphan", { category: "moda" });
   await q("DELETE FROM trend_term_link WHERE trend_id = $1", [trendIds.orphan]); // bilinçli kategorisiz
   await mk("target"); // yönetim ekranından atanacak
+  // 0161 yalnız Öğrenci'yi yayınlar; bu dosya iki bölümlü sayfayı sınar.
+  await q("UPDATE trend_term SET showcase_published = TRUE WHERE slug IN ('sezonluk', 'ogrenci')");
   browser = await Browser.launch(CHROME);
   page = await openAs(adminToken);
   pub = await openAs(adminToken);

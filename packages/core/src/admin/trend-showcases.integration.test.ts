@@ -103,10 +103,10 @@ describe("tematik vitrinler", () => {
   const [a, b, c, draft] = [0, 1, 2, 3];
   const id = (i: number) => trends[i] as number;
 
-  it("tohum: Sezonluk ve Öğrenci yayında, sınır 3; boş vitrin gösterilmez", async () => {
+  it("tohum: yalnız Öğrenci yayında, sınır 3; boş vitrin gösterilmez", async () => {
     const { limit, rows } = await listTrendShowcases(db, admin);
     expect(limit).toBe(3);
-    expect(rows.filter((r) => r.published).map((r) => r.slug)).toEqual(["sezonluk", "ogrenci"]);
+    expect(rows.filter((r) => r.published).map((r) => r.slug)).toEqual(["ogrenci"]);
     expect(await sections()).toEqual([]);
   });
 

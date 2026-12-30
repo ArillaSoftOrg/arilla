@@ -15,9 +15,9 @@ Kart tipografisi 0358'dedir; vitrin ortak kartları kullanır, `ThemeSection` ye
 - **Çoklu üyelik:** bir koleksiyon kategorisinde, "Tüm koleksiyonlar"da ve birden çok vitrinde görünür.
   Sıra verilmemiş vitrinde yukarıda zaten görünenler arkaya alınır, çıkarılmaz; sıra verilmiş vitrin
   aynen gösterilir.
-- **Geçiş (0161):** bugün bölüm olarak görünen `sezonluk` ve `ogrenci` temaları yayınlanır; `#trend-tema-*`
-  çapaları, koleksiyon adresleri, kapaklar ve ürün bağları değişmez. Editör sonradan kaldırdıysa
-  yeniden çalıştırma açmaz.
+- **Geçiş (0161):** bugün canlıda bölüm olarak görünen `ogrenci` teması yayınlanır; `sezonluk` dahil diğer
+  temalar taslak kalır ve yönetimden açılır. `#trend-tema-ogrenci` çapası, koleksiyon adresleri, kapaklar ve
+  ürün bağları değişmez. Editör sonradan kaldırdıysa yeniden çalıştırma açmaz.
 - **Kart etiketi:** tema adı yalnız yayındaki vitrinden gelir; taslak ya da arşiv vitrin adı kamuya sızmaz.
 - **Yönetim:** `/yonetim/trendler/vitrinler` (`trends.manage`, gerekçe, taze giriş, denetim kaydı).
   Üyelik, sınıflandırmanın tek yazım yolundan geçer (koleksiyon sahiplenilir, karar 0317).
@@ -25,7 +25,7 @@ Kart tipografisi 0358'dedir; vitrin ortak kartları kullanır, `ThemeSection` ye
 
 ## Gözle görülen davranış farkları
 
-- Ortak bir koleksiyon artık hem Sezonluk hem Öğrencilere Özel vitrininde görünebilir.
+- Ortak bir koleksiyon birden çok vitrinde görünebilir.
 - "Sezonda olan öne gelir" otomatik sırası kalktı; sıra yöneticinindir.
 - Tema tekilleştirme önceliği (`dedupe_rank`) kamu sayfasında kullanılmaz; yönetim alanından kaldırıldı,
   kolon duruyor.
@@ -40,4 +40,4 @@ Kart tipografisi 0358'dedir; vitrin ortak kartları kullanır, `ThemeSection` ye
 ## Geri alma
 
 Kod geri alınır; 0160 kolonları kullanılmadan kalır (kural 14). `TRENDS_TERM_READ` kapalıysa sayfa eski
-sütunlardan türeyen Sezonluk ve Öğrencilere Özel bölümlerini gösterir.
+sütunlardan türeyen Sezonluk ve Öğrencilere Özel bölümlerini gösterir (eski davranış).
