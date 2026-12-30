@@ -163,3 +163,65 @@ describe("benzer gorunen kelime", () => {
     expect(names).toEqual(["bareFlask", "flask", "thermos"]);
   });
 });
+
+/** Uretim hatasi (30 Aralik 2026): "kazak" aramasi "knitted" yazan sapka ve elbiseleri listeledi (karar 0364). */
+describe("orme kazak demek degildir", () => {
+  let db: Database;
+  const tag = `zxqknit${Date.now().toString(36)}`;
+  const products: number[] = [];
+  let merchantId = 0;
+  const ids: Record<string, number> = {};
+
+  beforeAll(async () => {
+    db = getTestDb();
+    await withOwnerClient(async (client) => {
+      const m = await client.query(
+        `INSERT INTO merchant (slug, name, domain, source_type)
+         VALUES ($1, 'Kazak Testi', $2, 'xml_feed') RETURNING id`,
+        [tag, `${tag}.example.test`],
+      );
+      merchantId = Number(m.rows[0].id);
+      const add = async (name: string, title: string) => {
+        const key = `${tag}-${name}`;
+        const p = await client.query(
+          `INSERT INTO product (slug, title, min_price, max_price, offer_count, in_stock_count)
+           VALUES ($1, $2, 20000, 20000, 1, 1) RETURNING id`,
+          [key, title],
+        );
+        const id = Number(p.rows[0].id);
+        products.push(id);
+        ids[name] = id;
+        await client.query(
+          `INSERT INTO offer (merchant_id, product_id, external_id, url, title_raw, current_price, is_active, in_stock)
+           VALUES ($1, $2, $3, $4, $5, 20000, TRUE, TRUE)`,
+          [merchantId, id, key, `https://${tag}.example.test/${key}`, title],
+        );
+      };
+      await add("kazak", "Zxqmarka Kazak");
+      await add("sweater", "Zxqmarka Knitted Sweater");
+      await add("hat", "Zxqmarka Knitted Hat");
+      await add("dress", "Zxqmarka Knitted Long Dress");
+    });
+    resetTaxonomyCache();
+    invalidateLexiconCache(db);
+  });
+
+  afterAll(async () => {
+    await withOwnerClient(async (client) => {
+      await client.query("DELETE FROM offer WHERE product_id = ANY($1)", [products]);
+      await client.query("DELETE FROM product WHERE id = ANY($1)", [products]);
+      await client.query("DELETE FROM merchant WHERE id = $1", [merchantId]);
+    });
+    resetTaxonomyCache();
+  });
+
+  it("orme sapka ve elbise kazak aramasina girmez", async () => {
+    const { outcome } = await searchByIntent(db, emptyIntent("zxqmarka kazak"), { pageSize: 20 });
+    const got = outcome.items.map((item) => item.productId);
+    const names = Object.entries(ids)
+      .filter(([, id]) => got.includes(id))
+      .map(([name]) => name)
+      .sort();
+    expect(names).toEqual(["kazak", "sweater"]);
+  });
+});

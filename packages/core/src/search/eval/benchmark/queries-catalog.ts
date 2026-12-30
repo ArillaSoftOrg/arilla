@@ -877,6 +877,17 @@ export const CATALOG_QUERIES: readonly BenchmarkQuery[] = [
     { type: r`(kartus|cartridge|toner)`, regression: true },
     [["spare_part", "yazıcı kartuşu"]],
   ),
+  // Karar 0364: "knitted" (orme) kazak degildir.
+  ...group(
+    "bug-type-sweater",
+    "moda",
+    {
+      type: r`(kazak|sweater|triko|pullover|jumper)`,
+      leak: r`(\bhats?\b|beanie|bonnet|sapka|\bbere\b|ornament)`,
+      regression: true,
+    },
+    [["attribute", "kırmızı kazak"]],
+  ),
   // Karar 0353: bolum adi kelime olarak aranmaz ("Ev & Mobilya" kokundeki islak havlu, hasta bezi).
   ...group(
     "bug-department-furniture",
