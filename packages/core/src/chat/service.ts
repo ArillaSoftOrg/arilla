@@ -156,7 +156,7 @@ import {
   type TranscriptMessage,
   type UserInput,
 } from "./interpreter.ts";
-import { type ChatLinkPayload, parseChatLinkPayload } from "./link.ts";
+import { type ChatLinkPayload, extractChatLink, parseChatLinkPayload } from "./link.ts";
 import { planLinkTurn } from "./link-turn.ts";
 import { type LiveAdvisorDeps, runLiveAdvisor } from "./live-advisor.ts";
 import {
@@ -175,6 +175,13 @@ import { recordTurnMetric, stageMsFromTimings, tokenTotals } from "./metrics.ts"
 import { chatCapabilities } from "./need/capabilities.ts";
 import { HONEST_TEXT, isNeedRoutingEnabled, type Need, parseNeed } from "./need/need.ts";
 import { decideNextStep, nextStepLog, softAsk } from "./next-step.ts";
+import {
+  beginStage,
+  type ProgressContext,
+  progressContext,
+  runWithProgress,
+  withStage,
+} from "./progress.ts";
 import {
   constraintsOfIntent,
   isChatResearchEnabled,
@@ -1635,16 +1642,26 @@ export async function processPendingTurnDetailed(
     preview: null,
     metric: null,
   };
-  const result = await runPendingTurn(
-    db,
-    input,
-    timer,
-    (value) => {
-      captured.preview = value;
-    },
-    (metric) => {
-      captured.metric = metric;
-    },
+  // Karar 0374: süren işlerin kısa ömürlü kaydı; kullanıcı mesajı okununca dolar.
+  const progress: ProgressContext = {
+    userId: input.userId,
+    conversationId: input.conversationId,
+    userMessageSeq: null,
+    epoch: null,
+    searchStage: "catalog",
+  };
+  const result = await runWithProgress(progress, () =>
+    runPendingTurn(
+      db,
+      input,
+      timer,
+      (value) => {
+        captured.preview = value;
+      },
+      (metric) => {
+        captured.metric = metric;
+      },
+    ),
   );
   const timings = timer.finish();
   logChatTimings("turn", result.status, timings);
@@ -1813,6 +1830,11 @@ async function runPendingTurn(
     ]);
     budget = providerBudget;
     const view = buildView(claimed, rows);
+    const progress = progressContext();
+    if (progress) {
+      progress.userMessageSeq =
+        [...view.messages].reverse().find((m) => m.role === "user")?.seq ?? null;
+    }
 
     // Karar 0090: bayrak aciksa baglanti iceren mesaj (ya da bir link referansinin
     // takibi) modele GITMEDEN burada cevaplanir; bayrak kapaliyken bu blok yoktur.
@@ -1822,23 +1844,26 @@ async function runPendingTurn(
         // Ayrilan butce, link turunun gercek model denemesine cekilir: hata olursa
         // bilinmiyor (`null`, ayirma oldugu gibi kalir); link degilse model yok (0).
         attempts = null;
-        const plan = await timer.time("link_turn", () =>
-          planLinkTurn(db, {
-            userId: input.userId,
-            conversationId: claimed.id,
-            messages: view.messages.map((message) => ({
-              role: message.role,
-              kind: message.kind,
-              content: message.content,
-              ...(message.role === "user"
-                ? { attachmentId: message.attachmentId ?? null }
-                : { link: message.kind === "notice" ? (message.link ?? null) : null }),
-            })),
-            lastSeq: lastMessage.seq,
-            modelAllowed: providerBudget.modelAllowed,
-            interpreter: input.interpreter,
-          }),
-        );
+        const endLink = extractChatLink(lastMessage.content).found ? beginStage("link") : () => {};
+        const plan = await timer
+          .time("link_turn", () =>
+            planLinkTurn(db, {
+              userId: input.userId,
+              conversationId: claimed.id,
+              messages: view.messages.map((message) => ({
+                role: message.role,
+                kind: message.kind,
+                content: message.content,
+                ...(message.role === "user"
+                  ? { attachmentId: message.attachmentId ?? null }
+                  : { link: message.kind === "notice" ? (message.link ?? null) : null }),
+              })),
+              lastSeq: lastMessage.seq,
+              modelAllowed: providerBudget.modelAllowed,
+              interpreter: input.interpreter,
+            }),
+          )
+          .finally(endLink);
         attempts = plan ? plan.calls.length : 0;
         if (plan) {
           const linkTokens = tokenTotals(plan.calls);
@@ -2089,6 +2114,7 @@ async function runPendingTurn(
         checkpointUsageId = turnRow.intentUsageId;
         if (!turnRow.finished) {
           turnLease = await acquireTurnLease(db, turnRow.id, `turn:${process.pid}`, lease);
+          if (turnLease && progress) progress.epoch = turnLease.epoch;
           if (turnLease) await supersedeOlderTurns(db, claimed.id, lastSeq);
         }
       } catch (error) {
@@ -2119,9 +2145,13 @@ async function runPendingTurn(
         }
       }
       attempts = null;
+      // Karar 0374: fotoğraflı turda katalog araması benzer ürün aramasıdır.
+      if (request.image && progress) progress.searchStage = "similar";
+      const call = () => interpretTurn(input.interpreter, request, { modelAllowed, blockedReason });
       const interpreted = withAnswerReferences(
         await timer.time("gemini", () =>
-          interpretTurn(input.interpreter, request, { modelAllowed, blockedReason }),
+          // Karar 0374: model çağrılmayacaksa aşama yazılmaz.
+          modelAllowed ? withStage(request.image ? "image" : "interpret", call) : call(),
         ),
         answerReferences,
       );

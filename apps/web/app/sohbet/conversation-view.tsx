@@ -6,6 +6,7 @@ import {
   isChatAnswerProductRefsEnabled,
   isChatDiscoveryEnabled,
   isChatImageEnabled,
+  isChatProgressEnabled,
   isChatResearchEnabled,
   isChatResearchTimelineEnabled,
   isChatSseEnabled,
@@ -115,6 +116,7 @@ export async function ConversationView({
       lastSeq={last?.seq ?? 0}
       streamEnabled={isChatSseEnabled()}
       timelineEnabled={isChatResearchTimelineEnabled()}
+      progressEnabled={isChatProgressEnabled(userId)}
     >
       <ChatThread
         messages={view.messages}

@@ -1,4 +1,5 @@
 @import "@arilla/ui/tokens.css";
+@import "@arilla/ui/semantic.css";
 
 /**
  * Karar 0009: IBM Plex Sans depodan servis edilir, CDN kullanilmaz.
