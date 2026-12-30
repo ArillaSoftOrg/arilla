@@ -7,6 +7,47 @@ Her görev için: hangi belgeler okunacak, ne yapılacak, ne zaman bitmiş sayı
 
 ---
 
+## Bekleyen: Trend kürasyonu doğrulaması (31 Aralık 2026)
+
+Karar 0363 (PR #713) 30 Aralık 2026'da dağıtıldı; listeler ilk kez 31 Aralık 05:34 UTC (08:34 TR)
+koşusunda yeni kurallarla yazılır. **Durum: bekliyor.** 08:45 TR'den sonra:
+
+1. `python3 ~/Desktop/manicepte-kurasyon/yenileme-dogrula.py` (salt okunur, herkese açık API).
+2. VPS'te `sudo journalctl -u arilla-trend-curate.service --since today`: iş hatasız bitmiş olmalı.
+3. Kahve Köşesi, Nişan ve Davet, Evi Daha Pahalı, Hafta Sonu Kaçamağı sayfaları gözle incelenir.
+
+**Beklenen:** yalnız "Az Parçayla Çok Kombin" gizlenir; sayılar birkaç ürün oynayabilir.
+
+**Geri alma** (başka koleksiyon gizlenirse ya da ilgisiz ürün belirirse): PR #713 `git revert` + dağıtım,
+ardından VPS'te `bash trend-yedek.sh geri < trend-oncesi.csv`. Yedek (787 satır), betik ve doğrulama
+betiği `~/Desktop/manicepte-kurasyon/` altındadır; doğrulama bitene kadar silinmez.
+
+## Teknik borç: `main`'de başarısız olan 10 core entegrasyon testi
+
+30 Aralık 2026, `main` `ea00fb15`, CI'ın ortam değişkenleriyle yerel koşu. Hem tam core entegrasyon
+koşusunda hem bu dosyalar tek başına çalıştırıldığında başarısız:
+
+| Dosya (`packages/core/src/`) | Test |
+|---|--:|
+| `access/early-access.integration.test.ts` | 3 |
+| `auth/apple-flow.integration.test.ts` | 2 |
+| `auth/google-flow.integration.test.ts` | 3 |
+| `auth/phone-flow.integration.test.ts` | 1 |
+| `auth/transactional-email.integration.test.ts` | 1 |
+
+CI bu dosyaları çalıştırmadığı için kırmızı görünmüyor. **Kök neden araştırılmadı.**
+**Bitti:** 10 test temiz veritabanında geçer; CI kapsamına alınıp alınmayacağına karar verilir.
+
+## Teknik borç: 2 Trendyol toplama testinde kararsızlık şüphesi
+
+`packages/core/src/catalog-collection/trendyol.integration.test.ts` içinde "sitemap kimligi =
+offer.external_id" ve "stok bilinmiyor" testleri 30 Aralık 2026'da en az iki tam koşuda başarısız oldu
+(TypeScript'i o günkü `main` ile aynı olan bir dalda; çıktıda `collection_quota_interval`). `main`
+`ea00fb15` üzerinde bir tam koşuda ve üç tek başına koşuda geçti. Sıra, zamanlama ya da kalan kota durumundan kaynaklanıyor **olabilir**; doğrulanmadı.
+**Bitti:** hata yeniden üretilir, neden belirlenir ya da tekrarlanan koşularda görülmediği kaydedilir.
+
+---
+
 ## Blok A — Temel (kod yazmadan önce)
 
 ### A1. Monorepo iskeleti
