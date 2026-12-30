@@ -1,9 +1,10 @@
-import { type InputHTMLAttributes, useId } from "react";
+import { type InputHTMLAttributes, type Ref, useId } from "react";
 import styles from "./Input.module.css";
 import { joinClassNames } from "./layout.ts";
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
+  ref?: Ref<HTMLInputElement>;
   error?: string;
   /** Opsiyonel yardim metni; etiketin altinda degil, girdinin altinda durur. */
   hint?: string;

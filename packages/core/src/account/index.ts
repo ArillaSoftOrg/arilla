@@ -9,5 +9,6 @@ export * from "./profile.ts";
 export * from "./saved-items.ts";
 export * from "./saved-price-change.ts";
 export * from "./send-alert-email.ts";
+export { alertReferencePriceKurus, type TargetPriceProblem } from "./target-price.ts";
 export * from "./trigger-alerts.ts";
 export * from "./types.ts";

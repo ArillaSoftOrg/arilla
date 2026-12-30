@@ -9,6 +9,7 @@ import {
   formatMinorWithCurrency,
   getProductForeignOffers,
   getProductPriceComparison,
+  InvalidAlertInputError,
   isChatDiscoveryEnabled,
   isUuid,
   listAlerts,
@@ -127,12 +128,18 @@ export async function setChatPriceAlarmAction(
     }
     const { merchantOffers } = await getProductPriceComparison(context.db, product.productId, null);
     if (merchantOffers.length === 0) return { status: "unsupported" };
-    await createAlert(context.db, {
-      userId: context.userId,
-      productId: product.productId,
-      kind: "price_drop",
-      targetPrice,
-    });
+    try {
+      await createAlert(context.db, {
+        userId: context.userId,
+        productId: product.productId,
+        kind: "price_drop",
+        targetPrice,
+      });
+    } catch (error) {
+      // Karar 0369: hedef güncel fiyatın altında değil. Arıza değil, geçersiz girdi.
+      if (error instanceof InvalidAlertInputError) return { status: "invalid" };
+      throw error;
+    }
     const alarm = (await priceAlarms(context)).find((item) => item.productId === product.productId);
     if (!alarm) return { status: "unavailable" };
     revalidatePath("/alarmlar");

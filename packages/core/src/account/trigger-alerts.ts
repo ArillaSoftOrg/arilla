@@ -68,6 +68,8 @@ async function qualifyingPriceDropAlerts(db: Database): Promise<QualifyingAlertR
               eq(offer.productId, alert.productId),
               eq(offer.isActive, true),
               eq(offer.inStock, true),
+              // Hedef TL kurusudur; yurt disi teklifin cent'i kurus gibi karsilastirilmaz.
+              eq(offer.currency, "TRY"),
               sql`${offer.currentPrice} <= ${alert.targetPrice}`,
             ),
           ),

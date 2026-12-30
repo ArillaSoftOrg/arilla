@@ -94,7 +94,16 @@ describe("triggerAlerts() - entegrasyon (gerçek Postgres + Mailpit)", () => {
       userId,
       productId: priceDropProductId,
       kind: "price_drop",
-      targetPrice: 10_000,
+      targetPrice: 8_000,
+    });
+    // Henüz hedefin üstünde: tetiklenmez (karar 0369). Sonra fiyat düşer.
+    await triggerAlerts(db);
+    await withOwnerClient(async (client) => {
+      const early = await client.query("SELECT is_active FROM alert WHERE id = $1", [alertId]);
+      expect(early.rows[0].is_active).toBe(true);
+      await client.query("UPDATE offer SET current_price = 7500 WHERE product_id = $1", [
+        priceDropProductId,
+      ]);
     });
 
     const result = await triggerAlerts(db);
@@ -116,6 +125,53 @@ describe("triggerAlerts() - entegrasyon (gerçek Postgres + Mailpit)", () => {
       client.query("SELECT notified_at FROM alert WHERE id = $1", [alertId]),
     );
     expect(stillOne.rows[0].notified_at).toEqual(row.rows[0].notified_at);
+  });
+
+  it("baska para birimindeki teklif TL hedefini tetiklemez; TL fiyat dusunce tetiklenir", async () => {
+    const setTryPrice = (price: number) =>
+      withOwnerClient((client) =>
+        client.query("UPDATE offer SET current_price = $2 WHERE external_id = $1", [
+          `price-${suffix}`,
+          price,
+        ]),
+      );
+    await setTryPrice(9000);
+    const { alertId } = await createAlert(db, {
+      userId,
+      productId: priceDropProductId,
+      kind: "price_drop",
+      targetPrice: 8_000,
+    });
+    // 30,00 birim = 3000 kucuk birim: kurus sanilirsa hedefin altinda gorunur.
+    for (const currency of ["USD", "EUR", "GBP"]) {
+      await withOwnerClient((client) =>
+        client.query(
+          `INSERT INTO offer (merchant_id, product_id, external_id, url, title_raw, current_price,
+                              currency, in_stock)
+           VALUES ($1, $2, $3, 'https://e2-trigger.test/foreign', 'Yurt disi', 3000, $4, TRUE)`,
+          [merchantId, priceDropProductId, `${currency}-${suffix}`, currency],
+        ),
+      );
+    }
+    const state = async () => {
+      const row = await withOwnerClient((client) =>
+        client.query("SELECT is_active, triggered_at, target_price FROM alert WHERE id = $1", [
+          alertId,
+        ]),
+      );
+      return row.rows[0];
+    };
+
+    await triggerAlerts(db);
+    expect(await state()).toMatchObject({
+      is_active: true,
+      triggered_at: null,
+      target_price: "8000",
+    });
+
+    await setTryPrice(7500);
+    await triggerAlerts(db);
+    expect((await state()).is_active).toBe(false);
   });
 
   it("stokta olmayan urun icin restock alarmini tetiklemez, stoga girince tetikler", async () => {

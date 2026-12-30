@@ -96,12 +96,12 @@ async function login(): Promise<string> {
   return token;
 }
 
-async function render(key: string): Promise<Document> {
+async function render(key: string, query: Record<string, string> = {}): Promise<Document> {
   const { default: Page } = await import("./page.tsx");
   const html = renderToStaticMarkup(
     (await Page({
       params: Promise.resolve({ slug: slugs[key]?.slug ?? "" }),
-      searchParams: Promise.resolve({}),
+      searchParams: Promise.resolve(query),
     })) as ReactElement,
   );
   // @ts-expect-error jsdom tip bildirimi depoda yok; yalnız HTML okumak için kullanılır.
@@ -139,6 +139,8 @@ beforeAll(async () => {
     { price: 10_000, inStock: false },
     { price: 12_000, inStock: false },
   ]);
+  await addProduct("nooffer", []);
+  await addProduct("confirm", [{ price: 10_000, inStock: true }]);
   // Daha pahalı bir benzer: "daha uygun" bölümü bu yüzden hiç çizilmemeli.
   await addProduct("pricier", [{ price: 90_000, inStock: true }]);
   await owner((client) =>
@@ -202,8 +204,41 @@ describe("ürün sayfası (karar 0366)", () => {
       for (let reload = 0; reload < 2; reload += 1) {
         const doc = await render("single");
         expect(buttons(doc)).toEqual(expect.arrayContaining(["Kaydedildi", "Alarm kuruldu"]));
-        expect(doc.body.textContent).toContain("90 TL altına düşünce haber vereceğiz.");
+        expect(doc.body.textContent).toContain("Fiyat 90 TL ya da altına düşünce haber vereceğiz.");
       }
     }
+  });
+
+  // Karar 0369
+  it("a target carried through sign-in is only prefilled for confirmation", async () => {
+    const productId = slugs.confirm?.id as number;
+    const alarms = () =>
+      owner(async (client) => {
+        const res = await client.query("SELECT 1 FROM alert WHERE product_id = $1", [productId]);
+        return res.rowCount;
+      });
+    const input = (doc: Document) => doc.querySelector<HTMLInputElement>('input[type="text"]');
+
+    state.token = undefined;
+    expect(input(await render("confirm", { alarm: "8990" }))).toBeNull();
+
+    state.token = await login();
+    const doc = await render("confirm", { alarm: "8990" });
+    expect(input(doc)?.value).toBe("89,90");
+    expect(buttons(doc)).toContain("Alarmı kur");
+    expect(await alarms()).toBe(0);
+
+    for (const bad of ["-5", "1.5", "abc", "0"]) {
+      expect(input(await render("confirm", { alarm: bad }))).toBeNull();
+    }
+  });
+
+  it("a product without any price offers no restock alarm in disguise", async () => {
+    state.token = undefined;
+    const doc = await render("nooffer");
+    expect(buttons(doc)).toContain("Fiyat alarmı kur");
+    expect(buttons(doc)).not.toContain("Stoğa gelince haber ver");
+    expect(doc.querySelector("#fiyat-gecmisi svg")).toBeNull();
+    expect(doc.body.textContent).toContain("Bu ürün için henüz fiyat gözlemi yok.");
   });
 });

@@ -69,7 +69,12 @@ export function VariantRestockClient({
             ? "Alarm şu an kurulamadı. Biraz sonra tekrar dener misin?"
             : null}
       </p>
-      <LoginGateModal open={loginModalOpen} onClose={() => setLoginModalOpen(false)} />
+      <LoginGateModal
+        open={loginModalOpen}
+        onClose={() => setLoginModalOpen(false)}
+        title="Stok bildirimi için giriş yap"
+        description="Girişten sonra bu sayfaya dönersin; bildirim düğmesine yeniden basman yeterli."
+      />
     </div>
   );
 }

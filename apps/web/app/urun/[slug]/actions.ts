@@ -5,7 +5,14 @@ import { getDatabase } from "@arilla/db";
 import { revalidatePath } from "next/cache";
 import { requireProductAccess } from "../../lib/dal.ts";
 
-export type ProductActionStatus = "ok" | "already_exists" | "unauthenticated" | "invalid";
+export type ProductActionStatus =
+  | "ok"
+  | "already_exists"
+  | "unauthenticated"
+  | "invalid"
+  /** Karar 0369: hedef güncel fiyatın altında değil / güncel fiyat bilinmiyor. */
+  | "not_below_current"
+  | "price_unknown";
 
 /**
  * Geri dönüşte eski "Kaydet"/"alarm kur" durumu görünmesin: istemci önbelleğindeki ürün
@@ -54,7 +61,11 @@ export async function createAlertAction(
     refreshProductPages();
     return result.created ? "ok" : "already_exists";
   } catch (error) {
-    if (error instanceof InvalidAlertInputError) return "invalid";
+    if (error instanceof InvalidAlertInputError) {
+      // Fiyat sayfa çizildikten sonra değişmiş olabilir: güncel referans yeniden gösterilir.
+      if (error.reason !== "invalid") refreshProductPages();
+      return error.reason;
+    }
     throw error;
   }
 }

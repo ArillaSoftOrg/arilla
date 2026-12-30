@@ -227,6 +227,17 @@ describe("Apple route'ları", () => {
     expect(errors).toEqual([]);
   });
 
+  // Karar 0369: misafirin hedef fiyatı `next` sorgusunda taşınır.
+  it("alarm hedefi taşıyan next yeni ve dönen Apple kullanıcısında korunur", async () => {
+    appleEnv();
+    const next = "/urun/deneme-urun?alarm=100000";
+    for (let visit = 0; visit < 2; visit += 1) {
+      state.cookies.clear();
+      const { response } = await appleRoundTrip({ sub: `web-apple-alarm-${suffix}` }, next);
+      expect(location(response)).toBe(next);
+    }
+  });
+
   it("yönetici Apple ile güvenli next'e (admin niyeti korunur)", async () => {
     appleEnv();
     const { response } = await appleRoundTrip(

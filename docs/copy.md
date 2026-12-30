@@ -332,6 +332,23 @@ sınırlar (ücretsiz arama sayısı vb.) yazılmaz.
 | `product.variant_restock` | Stok gelince haber ver |
 | `product.variant_restock_created` | {varyant} stoğa gelince haber vereceğiz. |
 | `product.variant_restock_unavailable` | Bu seçenek hiçbir mağazada listelenmediği için stok alarmı kurulamaz. |
+| `product.alert_current_price` | Güncel fiyat: {tutar} |
+| `product.alert_current_price_variants` | Güncel en düşük fiyat (tüm seçenekler): {tutar} |
+| `product.alert_target_label` | Hedef fiyat (TL) |
+| `product.alert_target_hint` | Güncel fiyatın altında bir tutar yaz. |
+| `product.alert_target_invalid` | Geçerli bir tutar yaz. Örneğin 1250 ya da 1.249,90. |
+| `product.alert_target_not_below` | Hedef fiyat güncel fiyatın ({tutar}) altında olmalı. |
+| `product.alert_price_changed` | Güncel fiyat değişti. Hedef fiyat güncel fiyatın altında olmalı. |
+| `product.alert_price_unknown_title` | Güncel fiyat bilinmiyor |
+| `product.alert_price_unknown` | Bu ürünün güncel fiyatını doğrulayamıyoruz, bu yüzden hedef fiyat alarmı şu an kurulamıyor. |
+| `product.alert_confirm` | Giriş yapmadan önce girdiğin hedef aşağıda. Kurmak için onayla. |
+| `product.alert_created` | Fiyat {tutar} ya da altına düşünce haber vereceğiz. |
+| `product.alert_exists` | Bu üründe zaten bir fiyat alarmın vardı; yeni tutar uygulanmadı. |
+| `product.alert_exists_pending` | Bu üründe zaten bir fiyat alarmın var; girdiğin {tutar} uygulanmadı. |
+| `product.alert_sold_out_pending` | Ürün şu an stokta görünmüyor; fiyat alarmı kurulmadı. |
+| `product.history_single` | Tek fiyat gözlemi var. Geçmiş, sonraki gözlemlerle birlikte burada oluşacak. |
+| `product.history_single_in_range` | Bu dönemde tek gözlem var. Değişimi görmek için daha uzun bir dönem seç. |
+| `product.history_empty_range` | Seçilen dönemde fiyat gözlemi yok. |
 | `product.size_label` | Beden |
 | `product.color_fallback` | Renk {n} |
 | `product.price_history_title` | Fiyat geçmişi |
@@ -418,6 +435,13 @@ Fiyat geçmişi grafiği TL teklifi yoksa yurt dışı teklifin kendi para birim
 | --- | --- |
 | `auth.modal_title` | Sonuçlarını kaydedelim mi? |
 | `auth.modal_body` | Hesabın yok mu? Ücretsiz kaydol, bu sonuçları senin için saklayalım. |
+| `auth.modal_save_title` | Ürünü kaydetmek için giriş yap |
+| `auth.modal_save_body` | Girişten sonra bu sayfaya dönersin; Kaydet'e yeniden basman yeterli. |
+| `auth.modal_price_alert_title` | Fiyat alarmı için giriş yap |
+| `auth.modal_price_alert_body` | {tutar} hedefin korunacak. Girişten sonra onayınla alarmı kurarız. |
+| `auth.modal_restock_title` | Stok bildirimi için giriş yap |
+| `auth.modal_restock_body` | Girişten sonra bu sayfaya dönersin; bildirim düğmesine yeniden basman yeterli. |
+| `auth.modal_size_restock_body` | Girişten sonra bu sayfaya dönersin; bedene yeniden basman yeterli. |
 | `auth.email_label` | E-posta adresin |
 | `auth.link_sent_title` | Bağlantıyı gönderdik |
 | `auth.link_sent_body` | E-postana bir giriş bağlantısı gönderdik. Bağlantı 15 dakika geçerli. |

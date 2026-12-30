@@ -220,7 +220,11 @@ function AlarmForm({ tools, product }: { tools: ChatProductTools; product: ChatT
     setError("");
     try {
       if (!(await tools.setAlarm(product, target)))
-        setError("Alarm değiştirilemedi. Tekrar deneyebilirsin.");
+        setError(
+          target === null
+            ? "Alarm değiştirilemedi. Tekrar deneyebilirsin."
+            : "Alarm kurulamadı. Hedef fiyat güncel fiyatın altında olmalı.",
+        );
     } finally {
       writing.current = false;
       setPending(false);

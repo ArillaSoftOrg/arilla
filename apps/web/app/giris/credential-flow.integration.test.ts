@@ -226,6 +226,22 @@ describe("e-posta + şifre web akışı", () => {
     ).toBe("/");
   });
 
+  // Karar 0369: misafirin hedef fiyatı kayıt doğrulaması ve girişten sonra da taşınır.
+  it("alarm hedefi taşıyan next kayıt doğrulamasında ve girişte korunur", async () => {
+    const email = freshEmail("alarm");
+    const next = "/urun/deneme-urun?alarm=100000";
+    const { token } = await registerAndVerify(email, next);
+    expect(await redirectOf(() => actions.confirmVerificationAction(form({ token, next })))).toBe(
+      next,
+    );
+    state.cookies.clear();
+    expect(
+      await redirectOf(() =>
+        actions.loginAction({ status: "idle" }, form({ email, password: PASSWORD, next })),
+      ),
+    ).toBe(next);
+  });
+
   it("var olmayan hesap ile yanlış şifre aynı yanıtı verir", async () => {
     const known = freshEmail("same-known");
     const { token } = await registerAndVerify(known);

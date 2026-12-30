@@ -92,7 +92,7 @@ Sıra kritik. Kullanıcı ilk ekranda karar verebilmeli.
 | 6 | Beden seçici + rozet | Beden profili varsa "senin bedenin" işaretli |
 | 7 | Mağaza listesi | Fiyat, kargo dahil toplam, stok, çıkış düğmesi. Yalnızca TRY teklifler |
 | 7b | Yurt dışı teklifi | TRY dışı teklif (ör. AliExpress): kendi para birimi, fiyatın kaydedildiği zaman, TCMB kuru varsa yaklaşık TL; fiyat sıralamasına girmez (karar 0121). Beslemede uzun süredir görülmeyen (doğrulanamayan) teklif listelenmez; hiçbir teklif gösterilemiyorsa "Güncel fiyat doğrulanamadı" notu çıkar, fiyat ve çıkış düğmesi yoktur (karar 0156) |
-| 8 | Kaydet / alarm kur | Giriş yoksa modal açılır |
+| 8 | Kaydet / alarm kur | Giriş yoksa modal açılır. Hedef güncel fiyatın altında olmalı; güncel fiyat bilinmiyorsa boş durum (karar 0369) |
 | 9 | Diğer renkler | `model_key` eşleşmesi varsa |
 | 10 | Alternatif şeridi | `similarity_edge`, 4-6 ürün, yatay kaydırma |
 | 11 | Fiyat geçmişi | Açık bölüm, etkileşimli grafik (karar 0168); fiyat altında özet + bağlantı |

@@ -1,4 +1,5 @@
 import {
+  alertReferencePriceKurus,
   alertSizeNormForVariant,
   type ComparisonRow,
   findCheaperAlternatives,
@@ -32,6 +33,7 @@ import {
   HISTORY_FETCH_DAYS,
   type HistoryObservation,
   istanbulToday,
+  validObservations,
 } from "@arilla/core/price-history-view";
 import { getDatabase } from "@arilla/db";
 import {
@@ -78,6 +80,11 @@ function unitPriceLabel(row: ComparisonRow): string | undefined {
 function readSelectedVariant(value: string | string[] | undefined): string | null {
   const raw = Array.isArray(value) ? value[0] : value;
   return raw?.trim() ? raw.trim() : null;
+}
+
+/** `?alarm=`: misafirin girişten önce yazdığı hedef (kuruş). Onaysız alarm kurmaz (0369). */
+function readPendingTarget(value: string | string[] | undefined): number | null {
+  return typeof value === "string" && /^[1-9]\d{0,11}$/.test(value) ? Number(value) : null;
 }
 
 /** Mağaza satırı ve birincil çıkışın ortak metinleri (docs/copy.md `product.*`). */
@@ -221,11 +228,12 @@ export default async function ProductPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ boyut?: string | string[] }>;
+  searchParams: Promise<{ boyut?: string | string[]; alarm?: string | string[] }>;
 }) {
   const user = await requireProductAccess();
   const { slug } = await params;
-  const requestedVariant = readSelectedVariant((await searchParams).boyut);
+  const query = await searchParams;
+  const requestedVariant = readSelectedVariant(query.boyut);
   const db = getDatabase();
 
   const resolution = await getResolution(slug);
@@ -330,10 +338,9 @@ export default async function ProductPage({
         : (foreignHistory?.points ?? []);
   // Geçmiş seri kendi para biriminde okunur: yurt dışı seri çevrilmez (karar 0121/0168).
   const historyCurrency = foreignHistory ? foreignHistory.currency : "TRY";
-  const historyObservations: HistoryObservation[] = priceHistory.map((point) => ({
-    date: point.date,
-    priceMinor: point.minPriceKurus,
-  }));
+  const historyObservations: HistoryObservation[] = validObservations(
+    priceHistory.map((point) => ({ date: point.date, priceMinor: point.minPriceKurus })),
+  );
   // Varyant geçmişi 90 günle sınırlıdır (variantLowestClaim ile aynı pencere); diğerleri 730.
   const historyHorizonDays = comparison.mode === "variants" ? 90 : HISTORY_FETCH_DAYS;
   const todayIso = istanbulToday(new Date());
@@ -413,7 +420,7 @@ export default async function ProductPage({
   // yaniltici olur, gizlenir (varyant bazli gecmis henuz yok).
   // Grafik en az iki GERCEK gunle cizilir; varyant modunda yalnizca secili
   // varyantin gecmisi (0037). Nokta sentezlenmez.
-  const showHistory = priceHistory.length >= 1;
+  const showHistory = historyObservations.length >= 1;
   const historyCoverageNote =
     variantHistory && !variantHistory.complete && variantHistory.compatibleOfferCount > 0
       ? `Geçmiş, bu boyutu satan ${variantHistory.compatibleOfferCount} mağazanın ${variantHistory.contributingOfferCount} tanesinin verisini içeriyor.`
@@ -711,22 +718,21 @@ export default async function ProductPage({
 
           {/* 8. Kaydet / alarm kur */}
           <ProductActionsClient
+            key={product.productId}
             productId={product.productId}
+            returnPath={`/urun/${product.slug}${
+              requestedVariant ? `?boyut=${encodeURIComponent(requestedVariant)}` : ""
+            }`}
             itemName={product.title}
             itemCategory={product.categoryName ?? null}
             storeName={primaryOffer?.merchantName ?? null}
-            isInStock={merchantOffers.some((offer) => offer.inStock || offer.stockUnknown)}
             soldOut={soldOut}
             initialSaved={userState?.saved ?? false}
             initialPriceDropTargetKurus={userState?.priceDropTargetKurus ?? null}
             initialRestockAlert={userState?.restockAlert ?? false}
-            currentPriceTRY={
-              variantMode
-                ? Math.floor((variantBest?.priceKurus ?? variantMode.startingPriceKurus) / 100)
-                : cheapest
-                  ? Math.floor(cheapest.currentPrice / 100)
-                  : null
-            }
+            currentPriceKurus={alertReferencePriceKurus(merchantOffers)}
+            variantPriced={variantMode !== null}
+            pendingTargetKurus={user ? readPendingTarget(query.alarm) : null}
           >
             {/* Paylaşım: kanonik adres (seçili beden, oturum ya da takip parametresi yok). */}
             <ShareButtonClient
