@@ -1,4 +1,4 @@
-# 0374 - Ana sayfada tıklamadan yaz
+# 0377 - Ana sayfada tıklamadan yaz
 
 **Karar.** Masaüstünde ana sayfa açıkken hiçbir alan odakta değilse, yazılan ilk karakter (ya da
 yapıştırılan metin) arama kutusuna gider. Yalnız `HomeSearchComposer` içindeki
@@ -28,6 +28,9 @@ iptal edip karakteri elle eklemek: IME, ölü tuş ve geri alma bozulur. (3) Uyg
 yakalayıcı: diğer sayfalarda ve kısayollarda yan etki; kural dışı. (4) Kutuyu görünüm dışında
 odaklamak: kullanıcı görmediği yere yazar ve sayfa kayar.
 
-**Sınır.** Gerçek IME (Japonca/Çince/Korece) bu karar için otomatik testte sürülemedi; `Process`/ölü
-tuş yalnız odak taşır, birleştirme yeni odaktaki kutuda sürer. Firefox bu makinede (macOS 27 + Playwright
-Firefox 162) açılmadı; Firefox'ta davranış denenmedi (WebKit ve Chromium'da doğrulandı).
+**Eksik doğrulama (açık iş).** (1) Firefox'ta davranış HİÇ denenmedi: geliştirme makinesinde
+(macOS 27 + Playwright Firefox 162) tarayıcı açılmadı. (2) Gerçek IME (Japonca/Çince/Korece) ve gerçek
+mobil cihaz klavyesi denenmedi; `Process`/ölü tuş yalnız odak taşır, birleştirme yeni odaktaki kutuda
+sürer varsayımı sentetik olayla sınandı. (3) Chromium dışındaki motorlarda Türkçe karakterli gerçek tuş
+olayı üretilemedi (Playwright ABD düzeni); mantık motordan bağımsız ve birim testli. Doğrulandı:
+Chromium ve WebKit masaüstü, Pixel 7 ve iPhone 13 dokunmatik emülasyonu.

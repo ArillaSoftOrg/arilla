@@ -79,7 +79,7 @@ const CHAT_MESSAGE_MAX_LENGTH = 500;
  * Sayfa boyunca gorunumu kaplayan ikinci bir fixed composer cizilmez.
  *
  * autoFocus YOK: ilk odak SkipLink'te kalir ve mobilde klavye kendiliginden
- * acilmaz. Masaustunde "tiklamadan yaz" (karar 0374) `useHomeTypeToSearch` ile saglanir:
+ * acilmaz. Masaustunde "tiklamadan yaz" (karar 0377) `useHomeTypeToSearch` ile saglanir:
  * odak yalniz kullanici bir karakter yazinca ya da yapistirinca kutuya gecer.
  */
 export function HomeSearchComposer({

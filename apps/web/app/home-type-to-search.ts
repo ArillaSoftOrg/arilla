@@ -1,5 +1,5 @@
 /**
- * Ana sayfada "tikla­madan yaz" (karar 0374): masaustunde hicbir alan odakta degilken yazilan
+ * Ana sayfada "tikla­madan yaz" (karar 0377): masaustunde hicbir alan odakta degilken yazilan
  * ilk karakter arama kutusuna gider. Bu dosya YALNIZ saf karar mantigini tutar (DOM'a
  * dokunmaz, birim testlidir); dinleyici `useHomeTypeToSearch` icindedir ve yalniz ana sayfa
  * kutusuyla birlikte monte edilir (genel bir klavye yakalayici degildir).

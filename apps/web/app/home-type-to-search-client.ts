@@ -7,7 +7,7 @@ import { isIdleFocus, isRectVisible, isTypingKey } from "./home-type-to-search.t
 const OPEN_MODAL = 'dialog[open], [aria-modal="true"]';
 
 /**
- * Karar 0374: masaustunde ana sayfada hicbir alan odakta degilken yazilan ilk karakter ve
+ * Karar 0377: masaustunde ana sayfada hicbir alan odakta degilken yazilan ilk karakter ve
  * yapistirilan metin, `inputId` kutusuna gider. Kutu YALNIZ odaklanir (`preventScroll`);
  * tus basisi iptal edilmez, tarayici karakteri yeni odaktaki kutuya kendisi yazar, boylece
  * ilk karakter ne kaybolur ne ikilenir ve IME/olu tus birlestirmesi kutuda surer.

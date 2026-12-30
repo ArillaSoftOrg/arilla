@@ -1,5 +1,5 @@
 /**
- * Ana sayfada "tiklamadan yaz" (karar 0374): gercek Chrome (CDP), YEREL sunucu.
+ * Ana sayfada "tiklamadan yaz" (karar 0377): gercek Chrome (CDP), YEREL sunucu.
  * Misafir kullanici yeterlidir; veritabani yazimi, model anahtari ya da giris gerekmez.
  *
  *   E2E_BASE_URL=http://localhost:3481 pnpm --filter @arilla/web test:e2e home-type-to-search
@@ -63,7 +63,7 @@ afterAll(async () => {
   await browser?.close();
 });
 
-describe.skipIf(!CHROME)("ana sayfa: tıklamadan yaz (karar 0374)", () => {
+describe.skipIf(!CHROME)("ana sayfa: tıklamadan yaz (karar 0377)", () => {
   it("ilk karakter kaybolmaz ya da ikilenmez; Türkçe karakterler eksiksiz", async () => {
     const first = await openHome();
     await first.typeText("ç");
