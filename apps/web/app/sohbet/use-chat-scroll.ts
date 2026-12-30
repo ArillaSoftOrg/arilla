@@ -143,7 +143,6 @@ export function useChatScroll({
   // belge büyür. Düzen sakinleşene (yeni büyüme yok) ya da üst sınıra kadar alt uç izlenir; kullanıcı
   // dokunur/tekerlek/tuşa basar/kaydırma çubuğunu tutarsa HEMEN bırakılır. Sonradan (sakinleşmeden
   // sonra) yüklenen görseller ve akan içerik kaydırmayı tetiklemez.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: yalnız açılışta bir kez kurulur.
   useEffect(() => {
     const nav = performance.getEntriesByType?.("navigation")?.[0] as
       | PerformanceNavigationTiming
@@ -160,8 +159,11 @@ export function useChatScroll({
       resize?.disconnect();
       for (const type of USER_INPUT_EVENTS) window.removeEventListener(type, stop, true);
     }
+    // `scrollIntoView` kullanılmaz: alt sentinelin `scroll-margin-bottom` değeri sabit alt panelin (soru
+    // paneli) yüksekliğidir ve panel yerleşince belge yüksekliği değişmeden güncellenir; erken bir
+    // çağrı mobilde panel yüksekliği kadar (≈270 px) kısa kalırdı. Belgenin sonu her zaman doğrudur.
     function toBottom() {
-      bottomRef.current?.scrollIntoView({ block: "end", behavior: "auto" });
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "auto" });
     }
     function onResize() {
       if (!active) return;
