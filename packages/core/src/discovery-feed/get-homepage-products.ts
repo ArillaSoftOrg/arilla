@@ -25,7 +25,7 @@ export async function getHomepageProducts(
   day: string,
   limit = 12,
 ): Promise<HomepageProduct[]> {
-  const count = Math.max(1, Math.min(20, Math.floor(limit)));
+  const count = Math.max(1, Math.min(40, Math.floor(limit)));
   const result = await db.execute<{
     id: string;
     slug: string;

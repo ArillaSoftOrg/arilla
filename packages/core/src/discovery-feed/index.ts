@@ -1,6 +1,7 @@
 export * from "./curated-pool.ts";
 export * from "./generate-discovery-slots.ts";
 export * from "./get-deals.ts";
+export * from "./get-discovery-reserve.ts";
 export * from "./get-discovery-slots.ts";
 export * from "./get-home-discover-feed.ts";
 export * from "./get-homepage-products.ts";
