@@ -121,7 +121,7 @@ kişiselleştirmede ve pazarlamada kullanılmaz.
 - IP, ham user agent, token ve sağlayıcı kimliği hiçbir yönetim ekranında
   gösterilmez.
 
-### Toplu kullanım istatistikleri (karar 0378)
+### Toplu kullanım istatistikleri (karar 0380)
 
 Sohbet ve arama özeti saklama süresi dolmadan önce yalnızca günlük, aylık ve birikimli **sayılar**
 (`report_metric_snapshot`) saklanır: hesap kimliği, e-posta, IP, arama ya da mesaj metni yoktur.

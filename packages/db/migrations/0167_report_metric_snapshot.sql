@@ -1,5 +1,5 @@
 -- kind: schema
--- 0167: aggregate usage statistics kept after raw rows expire (docs/decisions/0378).
+-- 0167: aggregate usage statistics kept after raw rows expire (docs/decisions/0380).
 --
 -- Conversations and the anonymous search summary are deleted after 90 days. The daily
 -- cleanup job writes one number per period, metric and segment here before it deletes.

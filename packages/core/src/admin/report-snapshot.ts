@@ -1,5 +1,5 @@
 /**
- * Aggregate usage statistics (decision 0378). Raw conversations and the anonymous search
+ * Aggregate usage statistics (decision 0380). Raw conversations and the anonymous search
  * summary are deleted after 90 days; this writes daily, monthly and since-first-record
  * (`total`) counts before that. Distinct accounts cannot be added up across periods.
  *

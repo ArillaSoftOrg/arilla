@@ -134,6 +134,8 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
       "price_point_2026_10",
       "price_point_default",
       "product_price_stats",
+      // Karar 0379: gozlenen fiyat dususleri (turetilmis).
+      "price_drop",
       // Karar 0111: pazaryeri saticisi, kanonik varyant, kaynak kategori esleme.
       "seller",
       "canonical_variant",
@@ -527,7 +529,7 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
     id: "jobs",
     label: "İş koşuları",
     // Karar 0368 (0164): admin_stat_snapshot'ı günlük toplu iş yazar, yönetim sayfaları okur.
-    // Karar 0378 (0167): report_metric_snapshot'ı günlük temizlik işi yazar; ekranı henüz yok.
+    // Karar 0380 (0167): report_metric_snapshot'ı günlük temizlik işi yazar; ekranı henüz yok.
     tables: ["job_run", "admin_stat_snapshot", "report_metric_snapshot"],
     status: "visible",
     adminPaths: ["/yonetim/islemler", "/yonetim/islemler/isler"],

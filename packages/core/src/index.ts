@@ -52,6 +52,7 @@ export type * from "./mobile/contract.ts";
 export * from "./mobile/session.ts";
 export * from "./offers/index.ts";
 export * from "./ops/index.ts";
+export * from "./price-drops/index.ts";
 export * from "./pricing/index.ts";
 export * from "./product/index.ts";
 export * from "./quota/index.ts";

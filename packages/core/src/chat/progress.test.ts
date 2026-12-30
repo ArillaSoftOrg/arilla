@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  openingOf,
   type ProgressContext,
   type ProgressRedis,
   progressKey,
   progressViewOf,
-  readProgressView,
+  readProgress,
   runWithProgress,
   withStage,
 } from "./progress.ts";
@@ -57,7 +58,9 @@ const context = (redis: ProgressRedis, over: Partial<ProgressContext> = {}): Pro
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 const view = (redis: ProgressRedis, seq = 1) =>
-  readProgressView({ userId: 1, conversationId: CONVERSATION, userMessageSeq: seq }, redis);
+  readProgress({ userId: 1, conversationId: CONVERSATION, userMessageSeq: seq }, redis).then(
+    (snapshot) => snapshot.stage,
+  );
 
 function gate() {
   let open = () => {};
@@ -158,5 +161,15 @@ describe("withStage", () => {
         withStage("web", () => Promise.reject(new Error("iş hatası"))),
       ),
     ).rejects.toThrow("iş hatası");
+  });
+});
+
+describe("openingOf", () => {
+  const stored = JSON.stringify({ t: "cümle", e: 1 });
+  it("eski denemenin cümlesi okunmaz", () => {
+    expect(openingOf({ opening: stored })).toBe("cümle");
+    expect(openingOf({ opening: stored, epoch: "2" })).toBeNull();
+    expect(openingOf({ opening: "bozuk" })).toBeNull();
+    expect(openingOf({})).toBeNull();
   });
 });

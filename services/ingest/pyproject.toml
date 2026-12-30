@@ -45,6 +45,7 @@ attributes = ["data/*.tsv"]
 packages = [
     "affiliate",
     "db",
+    "deals",
     "collect",
     "collect.sources",
     "collect.link",

@@ -1,5 +1,5 @@
 /**
- * Decision 0378: aggregate counts survive the 90-day deletion of their raw rows.
+ * Decision 0380: aggregate counts survive the 90-day deletion of their raw rows.
  * Uses a window in 2001 so that no other test data falls into the asserted periods.
  */
 import type { Database } from "@arilla/db";

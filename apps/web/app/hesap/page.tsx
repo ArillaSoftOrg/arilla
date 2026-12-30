@@ -1,16 +1,20 @@
 import { getReferralSummary, listHistory, readAppUrl } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
-import { EmptyState, SearchIcon } from "@arilla/ui";
+import { Button, EmptyState, LibraryMenu, SearchIcon } from "@arilla/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import { logoutAction } from "../cikis-actions.ts";
 import { HOME_COPY } from "../home-copy.ts";
 import { toRecentProducts } from "../home-recent-products.ts";
 import { DiscoverGrid } from "../kesfet/discover-grid.tsx";
+import { CHAT_DELETE_COPY, LIBRARY_COPY } from "../kutuphane/library-copy.ts";
 import { requireUser } from "../lib/dal.ts";
 import { readThemePreference } from "../lib/theme-cookie.ts";
 import { recentToDiscoveryItems } from "../recent-discovery-items.ts";
-import { ManageMenuClient } from "./manage-menu-client.tsx";
+import { deleteConversationAction } from "../sohbet/delete-action.ts";
+import account from "./account.module.css";
+import { ACCOUNT_SECTIONS, Avatar, accountIdentity } from "./account-sections.tsx";
+import { Icon, type IconName, IconTile, Section } from "./account-ui.tsx";
 import styles from "./page.module.css";
 import { ReferralLinkClient } from "./referral-link-client.tsx";
 import { ThemeSettingClient } from "./theme-setting-client.tsx";
@@ -24,11 +28,29 @@ export const metadata: Metadata = {
 const NEW_SEARCH_HREF = "/";
 const RECENTS_LIMIT = 8;
 
+const SHORTCUTS = [
+  { href: "/kaydettiklerim", label: "Kaydettiklerim", hint: "Sakladığın ürünler", icon: "heart" },
+  { href: "/alarmlar", label: "Alarmlarım", hint: "Fiyat alarmların", icon: "bell" },
+  { href: "/gecmis", label: "Geçmişim", hint: "Gezdiğin ürünler", icon: "clock" },
+] as const satisfies readonly { href: string; label: string; hint: string; icon: IconName }[];
+
+function ShortcutBody({ label, hint, icon }: { label: string; hint: string; icon: IconName }) {
+  return (
+    <>
+      <IconTile name={icon} highlight />
+      <span>
+        <span className={styles.shortcutTitle}>{label}</span>
+        <span className={styles.shortcutHint}>{hint}</span>
+      </span>
+    </>
+  );
+}
+
 /**
- * `/hesap` (karar 0060): sade profil sayfası. Profil kartı, davet bağlantısı
- * (ödül sayaçları ve metni arayüzde yok; mantık core'da durur) ve son gezilenler; altta görünüm (tema) seçimi (karar 0276). İzinler, veri indirme, geçmiş silme, arama hakkı
- * sayacı ve bülten tercihi bu sayfada YOKTUR; ilgili sunucu işlevleri yerinde
- * durur (veri indirme `/hesap/veri-indir`, geçmiş silme `/gecmis`).
+ * `/hesap` (karar 0060, 0378): kullanıcı merkezi. Sıra: kimlik, alışveriş kısayolları, (mobilde
+ * ayar menüsü), son bakılanlar, davet; görünüm ve mobil çıkış çizgiyle ayrılmış en altta. Puan/lig
+ * gibi gelecek bölümler kimlik ile kısayollar arasına kendi `Section`'ıyla eklenir; henüz olmayan
+ * özellik için yer tutucu çizilmez.
  */
 export default async function HesapPage() {
   const user = await requireUser();
@@ -43,85 +65,100 @@ export default async function HesapPage() {
   const inviteUrl = appUrl ? new URL(invitePath, appUrl).toString() : invitePath;
   // Gösterilen metinde şema yok ("manicepte.com/davet/YS-49577"); panoya tam URL gider.
   const inviteDisplay = inviteUrl.replace(/^https?:\/\//, "");
-
-  const accountLabel = user.email ?? "E-posta bağlı değil";
-  const displayLabel = user.displayName?.trim() || "ManiCepte kullanıcısı";
-  const avatarLabel = (displayLabel.charAt(0) || accountLabel.charAt(0) || "M").toLocaleUpperCase(
-    "tr-TR",
-  );
-  const avatarPhotoStyle = user.avatarUrl
-    ? ({ backgroundImage: `url(${JSON.stringify(user.avatarUrl)})` } satisfies CSSProperties)
-    : undefined;
+  const identity = accountIdentity(user);
 
   return (
-    <div className={styles.page}>
-      <header className={styles.profileCard}>
-        <span className={styles.avatar} aria-hidden="true">
-          {user.avatarUrl ? (
-            <span className={styles.avatarPhoto} style={avatarPhotoStyle} />
-          ) : (
-            avatarLabel
-          )}
-        </span>
-        <div className={styles.identity}>
-          <h1 className={styles.name}>{displayLabel}</h1>
-          {/* 0025: telefonla ya da e-postasız Apple ile giren kullanıcıda e-posta yok. */}
-          <p className={styles.email}>{accountLabel}</p>
+    <>
+      <header className={styles.profile}>
+        <Avatar identity={identity} large />
+        <div className={styles.profileText}>
+          <h1 className={account.title}>{identity.name}</h1>
+          <p className={account.lead}>{identity.email}</p>
         </div>
-        <div className={styles.profileActions}>
-          <Link href={NEW_SEARCH_HREF} className={styles.newSearch} aria-label="Yeni arama">
-            <SearchIcon size={18} />
-            <span className={styles.newSearchLabel}>Yeni arama</span>
-          </Link>
-          <ManageMenuClient />
-        </div>
+        <Link href={NEW_SEARCH_HREF} className={styles.newSearch}>
+          <SearchIcon size={18} />
+          Yeni arama
+        </Link>
       </header>
 
-      <div className={styles.content}>
-        <section id="davet" className={styles.referral} aria-labelledby="hesap-davet">
-          <h2 id="hesap-davet" className={styles.cardTitle}>
-            Arkadaşlarınıza tavsiye edin
-          </h2>
-          <ReferralLinkClient url={inviteUrl} display={inviteDisplay} />
-        </section>
-
-        <section className={styles.recents} aria-labelledby="hesap-son">
-          <h2 id="hesap-son" className={styles.cardTitle}>
-            Son baktıkların
-          </h2>
-          {recents.length === 0 ? (
-            <EmptyState title="Henüz bakılan ürün yok." />
-          ) : (
-            <DiscoverGrid
-              items={recentToDiscoveryItems(toRecentProducts(recents), HOME_COPY.recentPriceLabel)}
-              labelledBy="hesap-son"
-              variant="fluid"
-              priorityCount={0}
-              trackClicks={false}
+      <Section id="hesap-alisveris" title="Alışverişin">
+        <ul className={styles.shortcuts}>
+          {SHORTCUTS.map((item) => (
+            <li key={item.href}>
+              <Link href={item.href} className={styles.shortcut}>
+                <ShortcutBody {...item} />
+              </Link>
+            </li>
+          ))}
+          <li>
+            <LibraryMenu
+              copy={LIBRARY_COPY}
+              deletion={{ copy: CHAT_DELETE_COPY, action: deleteConversationAction }}
+              className={styles.libraryRoot}
+              triggerClassName={styles.libraryTrigger}
+              triggerContent={
+                <ShortcutBody label={LIBRARY_COPY.trigger} hint="Araştırmaların" icon="library" />
+              }
             />
-          )}
-        </section>
+          </li>
+        </ul>
+      </Section>
+
+      <div className={account.mobileOnly}>
+        <Section id="hesap-ayarlar" title="Ayarlar">
+          <ul className={account.panel}>
+            {ACCOUNT_SECTIONS.map((item) => (
+              <li key={item.href}>
+                <Link href={item.href} className={account.row}>
+                  <IconTile name={item.icon} />
+                  <span className={account.rowText}>
+                    <span className={account.rowTitle}>{item.label}</span>
+                    <span className={account.rowMeta}>{item.hint}</span>
+                  </span>
+                  <Icon name="chevron" size={18} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Section>
       </div>
 
-      <ThemeSettingClient initialTheme={await readThemePreference()} />
-
-      <p className={styles.footnote}>
-        <Link href="/hesap/gizlilik" className={styles.footnoteLink}>
-          Gizlilik tercihleri
-        </Link>
-        {" · "}
-        <Link href="/hesap/oturumlar" className={styles.footnoteLink}>
-          Oturumlar ve cihazlar
-        </Link>
-        {user.role === "moderator" || user.role === "admin" || !user.email ? null : (
-          <>
-            {" · "}
-            <Link href="/hesap/sifre" className={styles.footnoteLink}>
-              Şifre
+      <Section
+        id="hesap-son"
+        title="Son baktıkların"
+        className={styles.recents}
+        action={
+          recents.length === 0 ? null : (
+            <Link href="/gecmis" className={account.headLink}>
+              Tümünü gör
             </Link>
-          </>
+          )
+        }
+      >
+        {recents.length === 0 ? (
+          <EmptyState title="Henüz bakılan ürün yok." />
+        ) : (
+          <DiscoverGrid
+            items={recentToDiscoveryItems(toRecentProducts(recents), HOME_COPY.recentPriceLabel)}
+            labelledBy="hesap-son"
+            layout="carousel"
+            priorityCount={0}
+          />
         )}
-      </p>
-    </div>
+      </Section>
+
+      <Section id="hesap-davet" title="Arkadaşlarınıza tavsiye edin">
+        <ReferralLinkClient url={inviteUrl} display={inviteDisplay} />
+      </Section>
+
+      <div className={styles.settings}>
+        <ThemeSettingClient initialTheme={await readThemePreference()} />
+        <form action={logoutAction} className={`${styles.logout} ${account.mobileOnly}`}>
+          <Button type="submit" variant="secondary" shape="pill" fullWidth>
+            Çıkış yap
+          </Button>
+        </form>
+      </div>
+    </>
   );
 }

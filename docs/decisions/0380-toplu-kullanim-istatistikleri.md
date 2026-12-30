@@ -1,4 +1,4 @@
-# 0378 — Toplu kullanım istatistikleri silinmeden önce saklanır
+# 0380 — Toplu kullanım istatistikleri silinmeden önce saklanır
 
 ## Karar
 Günlük temizlik işi (`cleanup-auth`), silme adımlarından önce günlük, aylık ve ilk kayıttan düne kadar birikimli (`total`) sayıları

@@ -184,6 +184,7 @@ async function measure(sc: Scenario): Promise<void> {
     currentIntent: sc.withHistory ? intent : null,
     pendingQuestion: null,
     clarifyCount: 0,
+    ...(process.env.BENCH_OPENING === "on" ? { opening: true } : {}),
     input: { kind: "text", text: sc.text },
     guidance: true,
     director: { shown: sc.withHistory ? shown : [], researchAvailable: true },

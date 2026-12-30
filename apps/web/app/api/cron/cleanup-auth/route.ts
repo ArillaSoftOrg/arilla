@@ -48,7 +48,7 @@ import { getDatabase } from "@arilla/db";
  * 0367: sohbeti artık olmayan görsel türevleri (`image_upload` + `query` embedding) da burada silinir
  * (`packages/core/src/chat/derivatives.ts`). Yalıtılmış adım.
  *
- * 0378: silme adımlarından ÖNCE günlük/aylık toplu sayılar `report_metric_snapshot`'a yazılır
+ * 0380: silme adımlarından ÖNCE günlük/aylık toplu sayılar `report_metric_snapshot`'a yazılır
  * (`packages/core/src/admin/report-snapshot.ts`). Yalıtılmış adım: hata silmeleri durdurmaz.
  *
  * 0325: `external_click` 90 günden sonra silinir (`packages/core/src/chat/live-click-retention.ts`). Yalıtılmış adım.
@@ -68,7 +68,7 @@ export async function GET(request: Request): Promise<Response> {
     "cleanup_auth",
     "cron",
     async () => {
-      // Karar 0378: ham satırlar silinmeden önce toplu sayılar saklanır (yalıtılmış adım).
+      // Karar 0380: ham satırlar silinmeden önce toplu sayılar saklanır (yalıtılmış adım).
       const reportSnapshot = await snapshotReportMetricsSafely(db);
       const result = await cleanupExpiredAuthRecords(db);
       const searchCharges = await reconcileStaleCharges(db);

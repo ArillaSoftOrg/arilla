@@ -1564,7 +1564,7 @@ NULL'a çekilen satır sayılarını verir (kişisel veri yok).
 | İş | Kapsam | Durum |
 | --- | --- | --- |
 | `cleanup-auth` | `auth_token`, `phone_login_code`, `session` süresi dolanlar | çalışıyor |
-| `snapshotReportMetrics` | silmez: silme adımlarından önce toplu sayıları `report_metric_snapshot`'a yazar (0378); koşu ayrıntısı `reportSnapshot` | `cleanup-auth` içinde, yalıtılmış adım |
+| `snapshotReportMetrics` | silmez: silme adımlarından önce toplu sayıları `report_metric_snapshot`'a yazar (0380); koşu ayrıntısı `reportSnapshot` | `cleanup-auth` içinde, yalıtılmış adım |
 | `purgeExpiredActivity` | `user_activity_event` 180 gün, `query_norm` 90 gün, `auth_event` 1 yıl, `user_consent.ip` 1 yıl | çalışıyor: `cleanup-auth` içinde, ayrı cron yok (0049) |
 | `purgeExpiredLinkSourceEmbeddings` | süresi dolmuş, aktif sohbetle ilişkisiz fiyatsız link kaynağı `image_upload` + `query` embedding (30 gün) | çalışıyor: `cleanup-auth` içinde, yalıtılmış adım (0079) |
 
@@ -3639,3 +3639,10 @@ $PSQL "select operation, count(*), sum(units) from api_usage where operation lik
 ```
 
 Hesapta açıkken ürün bulma için Gemini grounding bölümü başlatılmaz (tek sağlayıcı); yorum/inceleme/araştırma değişmez.
+
+## Fiyatı Düşenler hesabı (karar 0379)
+
+`sudo /opt/arilla/vps/bin/price-drops-timers preflight` (yalnız okur), sonra
+`install --confirm`. `arilla-price-drops` saatlik (tarayıcı mağazaları), `arilla-price-drops-feed`
+günde bir (besleme mağazaları; `price_point` tarar, ilk koşuda süre ve disk I/O izlenir).
+Tablo türetilmiştir; boşaltılıp yeniden kurulabilir.
