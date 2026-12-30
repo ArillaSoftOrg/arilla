@@ -69,7 +69,7 @@ export const ERROR_CATALOG: Record<ErrorCode, ErrorDefinition> = {
   deployment_mismatch: {
     title: "Sayfa güncellenmiş",
     message:
-      "Arilla yeni bir sürüme geçti ve açık sayfan eski kaldı. Sayfayı yenilediğinde devam edebilirsin.",
+      "ManiCepte yeni bir sürüme geçti ve açık sayfan eski kaldı. Sayfayı yenilediğinde devam edebilirsin.",
     action: "reload",
     retryable: false,
     scope: "section",

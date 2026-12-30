@@ -229,7 +229,7 @@ export async function requestPhoneLoginCode(
   try {
     await sender.send({
       to: phone,
-      body: `Arilla giriş kodun: ${code}. Kod ${codeTtlMinutes()} dakika geçerli. Kimseyle paylaşma.`,
+      body: `ManiCepte giriş kodun: ${code}. Kod ${codeTtlMinutes()} dakika geçerli. Kimseyle paylaşma.`,
     });
   } catch (error) {
     // Gonderilmemis kod kullanilamaz kalsin; kullanicinin hakki geri verilir.

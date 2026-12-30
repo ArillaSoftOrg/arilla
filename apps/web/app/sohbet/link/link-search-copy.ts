@@ -10,7 +10,7 @@ export const LINK_SEARCH_COPY = {
   pendingDescription:
     "Sayfadaki ürün bilgilerini okuyup kataloğumuzda benzerlerini arıyoruz. Bu birkaç saniye sürebilir.",
   resultsTitle: "Bu ürüne benzer sonuçlar",
-  sameTitle: "Bu ürün Arilla'da da var",
+  sameTitle: "Bu ürün ManiCepte'de de var",
   sameEvidence: {
     url: "Gönderdiğin mağaza ilanı katalogda var",
     gtin: "Barkod eşleşmesiyle bulundu",
@@ -18,7 +18,7 @@ export const LINK_SEARCH_COPY = {
   },
   similarTitle: "Benzer ürünler",
   sourceLabel: "İncelediğin ürün",
-  sourceNote: "Bu ürün başka bir sitede. Aşağıdakiler Arilla kataloğundan.",
+  sourceNote: "Bu ürün başka bir sitede. Aşağıdakiler ManiCepte kataloğundan.",
   sourceOpen: "Mağazada aç",
   signalsImage: "Görsel ve ürün bilgisine göre sıralandı.",
   signalsText: "Ürün görseli okunamadı; ürün adına ve markasına göre sıralandı.",

@@ -38,10 +38,13 @@ export async function SearchRightsBadge() {
         {SEARCH_RIGHTS_BADGE_LABEL}: {searchRightsSummary(status)}
       </span>{" "}
       <span className={styles.rightsHint}>
-        {hint.text}{" "}
-        <Link href={SEARCH_RIGHTS_HREF}>
-          {earn ? SEARCH_RIGHTS_COPY.earnLink : "Arama hakların"}
-        </Link>
+        {hint.text}
+        {earn ? (
+          <>
+            {" "}
+            <Link href={SEARCH_RIGHTS_HREF}>{SEARCH_RIGHTS_COPY.earnLink}</Link>
+          </>
+        ) : null}
       </span>
     </p>
   );

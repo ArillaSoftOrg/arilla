@@ -78,7 +78,7 @@ export default async function HesapPage() {
       </header>
 
       <div className={styles.content}>
-        <section className={styles.referral} aria-labelledby="hesap-davet">
+        <section id="davet" className={styles.referral} aria-labelledby="hesap-davet">
           <h2 id="hesap-davet" className={styles.cardTitle}>
             Arkadaşlarınıza tavsiye edin
           </h2>

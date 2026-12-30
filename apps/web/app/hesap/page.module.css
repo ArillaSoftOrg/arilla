@@ -304,6 +304,18 @@
   }
 }
 
+/* Dar ekranda onay kutusu düğmeye bağlanınca sağdan taşıyordu: ekranın altına sabitlenir. */
+@media (max-width: 899.98px) {
+  .confirmPanel {
+    position: fixed;
+    inset-block: auto var(--gutter);
+    inset-inline: var(--gutter);
+    width: auto;
+    max-width: 20rem;
+    margin-inline: auto;
+  }
+}
+
 @media (min-width: 900px) {
   .profileCard {
     grid-template-columns: auto minmax(0, 1fr) auto;

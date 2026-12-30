@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { ERROR_VIEW_COPY, publicErrorFromBoundary } from "./error-view.tsx";
 import { HOME_COPY } from "./home-copy.ts";
 import actions from "./public-actions.module.css";
+import { SITE_BRAND } from "./site-config.ts";
 import styles from "./system-state.module.css";
 
 /** Metinler docs/copy.md `error.*` - anahtarlar yorumda. */
@@ -47,7 +48,7 @@ export default function RootError({
       <header className={styles.bareHeader}>
         <Container size="wide" className={styles.bareHeaderInner}>
           <a href="/" className={styles.bareBrand}>
-            Arilla
+            {SITE_BRAND}
           </a>
         </Container>
       </header>

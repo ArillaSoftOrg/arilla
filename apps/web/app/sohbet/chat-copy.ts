@@ -367,7 +367,7 @@ export const CHAT_LINK_COPY = {
   reloadLabel: "Sayfayı yenile",
   resultsRegion: "Bağlantıdaki ürüne göre sonuçlar",
   sourceLabel: "İncelediğin ürün",
-  sourceNote: "Bu ürün başka bir sitede. Aşağıdakiler Arilla kataloğundan.",
+  sourceNote: "Bu ürün başka bir sitede. Aşağıdakiler ManiCepte kataloğundan.",
   sourceOpen: "Mağazada aç",
   sameTitle: "Aynı ürün",
   sameEvidence: {
@@ -378,7 +378,7 @@ export const CHAT_LINK_COPY = {
   similarTitle: "Benzer ürünler",
   variantTitle: "Farklı seçenekler",
   fromUrlNote: (site: string) =>
-    `${site} sayfasını okuyamadım. Aşağıdakiler bağlantı adresindeki ürün adına göre Arilla kataloğundan; fiyat ve özellikleri mağaza sayfasıyla karşılaştır.`,
+    `${site} sayfasını okuyamadım. Aşağıdakiler bağlantı adresindeki ürün adına göre ManiCepte kataloğundan; fiyat ve özellikleri mağaza sayfasıyla karşılaştır.`,
   researchedFromUrlNote:
     "Sayfayı okuyamadım; yukarıdaki cevabı bağlantı adresindeki ürün adından araştırdım.",
   textOnlyNote: "Ürün görseli kullanılamadı, ürün adına ve markasına göre aradım.",
