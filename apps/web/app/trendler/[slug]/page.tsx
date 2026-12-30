@@ -64,7 +64,7 @@ export default async function TrendDetailPage({ params }: { params: Promise<{ sl
   // yeni oneri algoritmasi yok, bkz. `pickRelatedTrends`. Hata/bos durumda bolum cizilmez.
   const page = await getPublicTrendsPage(getDatabase()).catch(() => null);
   const labels: Record<string, string> = {};
-  for (const term of [...(page?.taxonomy.categories ?? []), ...(page?.taxonomy.themes ?? [])]) {
+  for (const term of [...(page?.taxonomy.categories ?? []), ...(page?.showcases ?? [])]) {
     labels[term.slug] = term.label;
   }
   const classified = page?.trends.find((item) => item.id === trend.id);

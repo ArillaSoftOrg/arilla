@@ -46,6 +46,20 @@ export * from "./trend-cover.ts";
 export * from "./trend-cover-input.ts";
 export * from "./trend-cover-state.ts";
 export {
+  getTrendShowcase,
+  listTrendShowcases,
+  reorderShowcaseMembers,
+  type ShowcaseAdminRow,
+  type ShowcaseDetail,
+  type ShowcaseMember,
+  type ShowcaseWriteResult,
+  setShowcaseArchived,
+  setShowcaseLimit,
+  setShowcaseMember,
+  setShowcasePublished,
+  setShowcaseSchedule,
+} from "./trend-showcases.ts";
+export {
   type ClassificationFilter,
   type ClassificationResult,
   createTrendTerm,

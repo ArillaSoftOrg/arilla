@@ -12,7 +12,7 @@ const PATH = "/yonetim/trendler";
 /**
  * Kategori ve tema terimleri (karar 0317, `trends.manage`): oluşturma, etiket, gizleme, sıra ve
  * kullanım sayıları. Terimler silinmez; gizlenir. Yeni atamada gizli terim sunulmaz, mevcut atamalar
- * korunur. Kamuya açık /trendler bu terimleri henüz OKUMAZ (F3).
+ * korunur.
  */
 export default async function TrendTermsPage() {
   const { actor } = await requireCapability("trends.manage");
@@ -29,8 +29,13 @@ export default async function TrendTermsPage() {
     <div className={styles.page}>
       <PageHeader
         title="Kategori ve temalar"
-        description="Koleksiyonların ana kategorisi, ikincil kategorileri ve temaları buradaki terimlerden seçilir. Sıra, sayfadaki sekme ve bölüm sırasıdır. Temalarda ayrıca tekilleştirme önceliği vardır (düşük sayı yüksek öncelik): birden çok temadaki koleksiyon en yüksek öncelikli temanın şeridinde görünür; sıra bundan bağımsızdır."
-        actions={<Link href={PATH}>Trendlere dön</Link>}
+        description="Koleksiyonların ana kategorisi, ikincil kategorileri ve temaları buradaki terimlerden seçilir. Sıra, sayfadaki sekme ve vitrin sırasıdır. Temaların yayını ve koleksiyonları Tematik vitrinler sayfasından yönetilir."
+        actions={
+          <span className={styles.row}>
+            <Link href={`${PATH}/vitrinler`}>Tematik vitrinler</Link>
+            <Link href={PATH}>Trendlere dön</Link>
+          </span>
+        }
       />
       {sections.map((section) => (
         <Panel
@@ -70,12 +75,6 @@ export default async function TrendTermsPage() {
               ...(section.kind === "theme"
                 ? [
                     {
-                      key: "rank",
-                      header: "Tekilleştirme önceliği (düşük = yüksek)",
-                      numeric: true,
-                      cell: (row: TrendTermRow) => row.dedupeRank,
-                    },
-                    {
                       key: "description",
                       header: "Açıklama",
                       cell: (row: TrendTermRow) =>
@@ -99,7 +98,6 @@ export default async function TrendTermsPage() {
                       kind: row.kind,
                       label: row.label,
                       isVisible: row.isVisible,
-                      dedupeRank: row.dedupeRank,
                       description: row.description,
                       kindOrder: section.rows.map((t) => t.id),
                       index: section.rows.indexOf(row),

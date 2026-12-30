@@ -230,6 +230,6 @@ describe("/trendler okuma yolu: ilişkilerden okuma (karar 0317, F3)", () => {
       c.query("UPDATE trend SET status = 'published' WHERE slug LIKE $1", [`${PREFIX}%`]),
     );
     expect(many).toBe(few);
-    expect(many).toBeLessThanOrEqual(4);
+    expect(many).toBeLessThanOrEqual(5); // vitrinler tek sorgu (karar 0358)
   });
 });

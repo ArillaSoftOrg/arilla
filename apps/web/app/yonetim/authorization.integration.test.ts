@@ -447,6 +447,25 @@ const PAGES: { name: string; admin: boolean; call: () => Promise<unknown> }[] = 
     call: async () => (await import("./trendler/terimler/page.tsx")).default(),
   },
   {
+    name: "/yonetim/trendler/vitrinler",
+    admin: true,
+    call: async () => (await import("./trendler/vitrinler/page.tsx")).default(),
+  },
+  {
+    name: "/yonetim/trendler/vitrinler/[id]",
+    admin: true,
+    // Tohum teması (0151): her veritabanında vardır.
+    call: async () => {
+      const id = await owner(async (client) => {
+        const res = await client.query("SELECT id FROM trend_term WHERE slug = 'ogrenci'");
+        return String(res.rows[0]?.id);
+      });
+      return (await import("./trendler/vitrinler/[id]/page.tsx")).default({
+        params: Promise.resolve({ id }),
+      });
+    },
+  },
+  {
     name: "/yonetim/trendler/denetim",
     admin: true,
     call: async () => (await import("./trendler/denetim/page.tsx")).default(),
@@ -976,14 +995,73 @@ const ACTIONS: ActionCase[] = [
       }),
   },
   {
-    module: "trendler",
-    name: "setTrendTermPriorityAction",
+    module: "trendler/vitrinler",
+    name: "setShowcasePublishedAction",
     moderator: false,
     call: async () =>
-      (await import("./trendler/actions.ts")).setTrendTermPriorityAction({
+      (await import("./trendler/vitrinler/actions.ts")).setShowcasePublishedAction({
         termId: -1,
-        expectedRank: 100,
-        rank: 10,
+        published: true,
+        reason: "yetki matrisi denemesi",
+      }),
+  },
+  {
+    module: "trendler/vitrinler",
+    name: "setShowcaseScheduleAction",
+    moderator: false,
+    call: async () =>
+      (await import("./trendler/vitrinler/actions.ts")).setShowcaseScheduleAction({
+        termId: -1,
+        expectedFirstDay: null,
+        expectedLastDay: null,
+        firstDay: null,
+        lastDay: null,
+        reason: "yetki matrisi denemesi",
+      }),
+  },
+  {
+    module: "trendler/vitrinler",
+    name: "setShowcaseArchivedAction",
+    moderator: false,
+    call: async () =>
+      (await import("./trendler/vitrinler/actions.ts")).setShowcaseArchivedAction({
+        termId: -1,
+        archived: true,
+        reason: "yetki matrisi denemesi",
+      }),
+  },
+  {
+    module: "trendler/vitrinler",
+    name: "setShowcaseMemberAction",
+    moderator: false,
+    call: async () =>
+      (await import("./trendler/vitrinler/actions.ts")).setShowcaseMemberAction({
+        termId: -1,
+        trendId: -1,
+        member: true,
+        reason: "yetki matrisi denemesi",
+      }),
+  },
+  {
+    module: "trendler/vitrinler",
+    name: "reorderShowcaseMembersAction",
+    moderator: false,
+    call: async () =>
+      (await import("./trendler/vitrinler/actions.ts")).reorderShowcaseMembersAction({
+        termId: -1,
+        orderedIds: [],
+        expectedIds: [],
+        reason: "yetki matrisi denemesi",
+      }),
+  },
+  {
+    module: "trendler/vitrinler",
+    name: "setShowcaseLimitAction",
+    moderator: false,
+    call: async () =>
+      (await import("./trendler/vitrinler/actions.ts")).setShowcaseLimitAction({
+        limit: -1,
+        expected: 3,
         reason: "yetki matrisi denemesi",
       }),
   },

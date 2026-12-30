@@ -1,10 +1,12 @@
-import { type PublicTrendTaxonomy, pickDedupeTheme, type TrendSummary } from "@arilla/core";
+import {
+  type PublicShowcase,
+  type PublicTrendTaxonomy,
+  SHOWCASE_CARD_LIMIT,
+  type TrendSummary,
+} from "@arilla/core";
 
 /** Sekme anahtari: `featured` ("Öne Çıkanlar") ya da bir kategori slug'i (karar 0317). */
 export type TrendTabKey = string;
-
-/** Tema seridinde en cok kac kart; fazlasi "Tüm koleksiyonlar"dadir. */
-export const THEME_CARD_LIMIT = 4;
 
 export interface TrendTabView {
   key: TrendTabKey;
@@ -24,7 +26,7 @@ export interface TrendThemeView {
 export interface TrendsPageModel {
   /** Sira: Öne Çıkanlar, sonra gorunur kategoriler `sort_order` sirasinda. Bos sekme yok. */
   tabs: TrendTabView[];
-  /** Tema seritleri `sort_order` sirasinda; gizli/bos tema yok, kart sayisi sinirli. */
+  /** Tematik vitrinler (karar 0358): yayinda ve dolu olanlar, yonetimdeki sirayla. */
   themes: TrendThemeView[];
   /** Hepsi, `sort_order` sirasinda: kategorisiz/temasiz koleksiyonlar dahil hicbiri kaybolmaz. */
   all: TrendSummary[];
@@ -33,15 +35,16 @@ export interface TrendsPageModel {
 }
 
 /**
- * `/trendler` modeli (karar 0317; 0316 sunumu korunur). Girdi sirasi (`sort_order`) her yerde korunur;
- * model terim ADI bilmez: sekmeler ve seritler taksonomiden gelir. Bir koleksiyon hem "Öne
- * Çıkanlar"da hem kategorilerinde hem temasinda gorunebilir. Kategori sekmesinde ana kategori uyeleri
- * ONCE, ikincil uyeler sonra (her grup kendi icinde girdi sirasinda). Kategorisiz ya da temasiz
- * koleksiyon eski `category`ya dusmez; yalniz "Tüm koleksiyonlar"dadir.
+ * `/trendler` modeli (karar 0317, 0358; 0316 sunumu korunur). Girdi sirasi (`sort_order`) korunur;
+ * model terim ADI bilmez: sekmeler taksonomiden, vitrinler yonetimden gelir. Bir koleksiyon hem
+ * sekmelerde hem birden cok vitrinde gorunebilir. Kategori sekmesinde ana kategori uyeleri ONCE,
+ * ikincil uyeler sonra. Yonetici sira vermemis vitrinde, ilk sekmede ya da onceki vitrinde zaten
+ * gorunenler ARKAYA alinir (cikarilmaz); sira verilmis vitrin aynen gosterilir.
  */
 export function buildTrendsPageModel(
   trends: readonly TrendSummary[],
   taxonomy: PublicTrendTaxonomy,
+  showcases: readonly PublicShowcase[],
 ): TrendsPageModel {
   const tabs: TrendTabView[] = [];
   const featured = trends.filter((trend) => trend.featured);
@@ -56,52 +59,28 @@ export function buildTrendsPageModel(
       tabs.push({ key: category.slug, label: category.label, trends: members });
   }
 
-  // Gereksiz tekrar yok: ilk acik sekmede zaten gorunen koleksiyon temada tekrar edilmez; bir
-  // koleksiyon en fazla bir temada gorunur (`dedupe_rank`, sonra `sort_order`, sonra `id`).
-  // Hicbiri kaybolmaz: hepsi "Tüm koleksiyonlar"dadir.
-  const shown = new Set((tabs[0]?.trends ?? []).map((trend) => trend.id));
-  const themeBySlug = new Map(
-    taxonomy.themes.map((theme, index) => [theme.slug, { theme, index }]),
-  );
-  const themeOf = new Map<number, string>();
-  for (const trend of trends) {
-    if (shown.has(trend.id)) continue;
-    const candidates = (trend.classification?.themes ?? []).flatMap((slug) => {
-      const entry = themeBySlug.get(slug);
-      return entry
-        ? [
-            {
-              id: entry.index,
-              dedupeRank: entry.theme.dedupeRank,
-              sortOrder: entry.theme.sortOrder,
-              slug,
-            },
-          ]
-        : [];
-    });
-    const winner = pickDedupeTheme(candidates);
-    if (winner) themeOf.set(trend.id, winner.slug);
-  }
+  const byId = new Map(trends.map((trend) => [trend.id, trend]));
+  const seen = new Set((tabs[0]?.trends ?? []).map((trend) => trend.id));
   const themes: TrendThemeView[] = [];
-  for (const theme of taxonomy.themes) {
-    const inTheme = trends.filter((trend) => themeOf.get(trend.id) === theme.slug);
-    // Sezonda olan (yayin penceresi icinde) koleksiyon one gelir; gerisi `sort_order` sirasinda.
-    const ordered = [
-      ...inTheme.filter((trend) => trend.activeNow),
-      ...inTheme.filter((trend) => !trend.activeNow),
-    ];
-    if (ordered.length > 0) {
-      themes.push({
-        key: theme.slug,
-        label: theme.label,
-        description: theme.description,
-        trends: ordered.slice(0, THEME_CARD_LIMIT),
-      });
-    }
+  for (const showcase of showcases) {
+    const members = showcase.trendIds.flatMap((id) => byId.get(id) ?? []);
+    const ordered = showcase.curated
+      ? members
+      : [...members.filter((t) => !seen.has(t.id)), ...members.filter((t) => seen.has(t.id))];
+    const shown = ordered.slice(0, SHOWCASE_CARD_LIMIT);
+    if (shown.length === 0) continue;
+    for (const trend of shown) seen.add(trend.id);
+    themes.push({
+      key: showcase.slug,
+      label: showcase.label,
+      description: showcase.description,
+      trends: shown,
+    });
   }
 
+  // Tema adi yalniz yayindaki vitrinden gelir: taslak/arsiv vitrin adi kartlarda gorunmez.
   const labels: Record<string, string> = {};
-  for (const term of [...taxonomy.categories, ...taxonomy.themes]) labels[term.slug] = term.label;
+  for (const term of [...taxonomy.categories, ...showcases]) labels[term.slug] = term.label;
   return { tabs, themes, all: [...trends], labels };
 }
 

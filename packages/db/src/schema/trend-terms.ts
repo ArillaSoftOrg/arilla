@@ -40,6 +40,11 @@ export const trendTerm = pgTable(
     dedupeRank: integer("dedupe_rank").notNull().default(100),
     /** Tema açıklaması (0154): NULL = yok; 1–200 karakter, kırpılmış. Yalnız temalarda kullanılır. */
     description: text("description"),
+    /** Tematik vitrin (0160, karar 0358): yalnız temalarda; varsayılan taslak. */
+    showcasePublished: boolean("showcase_published").notNull().default(false),
+    showcaseFrom: timestamp("showcase_from", { withTimezone: true }),
+    showcaseUntil: timestamp("showcase_until", { withTimezone: true }),
+    showcaseArchivedAt: timestamp("showcase_archived_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -58,6 +63,8 @@ export const trendTermLink = pgTable(
     role: text("role").$type<TrendTermLinkRole>().notNull(),
     sortOrder: integer("sort_order").notNull().default(0),
     source: text("source").$type<TrendTermLinkSource>().notNull().default("editor"),
+    /** Vitrin içi sıra (0160); NULL = genel koleksiyon sırası. */
+    showcasePosition: integer("showcase_position"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
@@ -90,3 +97,10 @@ export const trendClassification = pgView("trend_classification", {
   themeCount: integer("theme_count").notNull(),
   editorOwned: boolean("editor_owned").notNull(),
 }).existing();
+
+/** Öne çıkarılan vitrin sayısı (0160, tek satır). */
+export const trendShowcaseSetting = pgTable("trend_showcase_setting", {
+  id: boolean("id").primaryKey().default(true),
+  maxVisible: integer("max_visible").notNull().default(3),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

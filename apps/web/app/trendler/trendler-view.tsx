@@ -1,16 +1,12 @@
-import type { PublicTrendTaxonomy, TrendSummary } from "@arilla/core";
+import type { PublicShowcase, PublicTrendTaxonomy, TrendSummary } from "@arilla/core";
 import { EmptyState, Section } from "@arilla/ui";
 import { HomeSectionHeading } from "../home-section-heading.tsx";
 import actions from "../public-actions.module.css";
 import { AllCollections } from "./all-collections.tsx";
 import { TrendCompactCard, TrendFeatureCard, TrendPlainCard } from "./editorial-cards.tsx";
+import { ShowcaseSection } from "./showcase-section.tsx";
 import { TREND_COPY } from "./trend-copy.ts";
-import {
-  buildTrendsPageModel,
-  magazineLayout,
-  type TrendThemeView,
-  trendEyebrow,
-} from "./trend-page-model.ts";
+import { buildTrendsPageModel, magazineLayout, trendEyebrow } from "./trend-page-model.ts";
 import { TrendTabs } from "./trend-tabs.tsx";
 import trendler from "./trendler.module.css";
 import styles from "./trendler-editorial.module.css";
@@ -63,67 +59,19 @@ function EditorialPanel({
   );
 }
 
-function ThemeSection({
-  theme,
-  labels,
-}: {
-  theme: TrendThemeView;
-  labels: Readonly<Record<string, string>>;
-}) {
-  const headingId = `trend-tema-${theme.key}-baslik`;
-  // Tek koleksiyon: iki sutunlu izgarada yarim bos kalmasin diye yatay editoryal kart (kapak solda).
-  const solo = theme.trends.length === 1;
-  return (
-    <Section
-      spacing="none"
-      id={`trend-tema-${theme.key}`}
-      aria-labelledby={headingId}
-      className={styles.themeSection}
-    >
-      <div className={styles.sectionHead}>
-        <h2 id={headingId} className={styles.sectionTitle}>
-          {theme.label}
-        </h2>
-        {theme.description ? (
-          <p className={styles.sectionDescription}>{theme.description}</p>
-        ) : null}
-      </div>
-      <ul
-        // biome-ignore lint/a11y/noRedundantRoles: list-style:none WebKit'te liste rolunu dusurur.
-        role="list"
-        className={styles.themeRail}
-        data-solo={solo ? "" : undefined}
-        aria-labelledby={headingId}
-      >
-        {theme.trends.map((trend) => (
-          <li key={trend.id} className={styles.themeItem}>
-            {solo ? (
-              <TrendFeatureCard
-                trend={trend}
-                eyebrow={trendEyebrow(trend, theme.key, labels)}
-                solo
-              />
-            ) : (
-              <TrendPlainCard trend={trend} eyebrow={trendEyebrow(trend, theme.key, labels)} />
-            )}
-          </li>
-        ))}
-      </ul>
-    </Section>
-  );
-}
-
 /**
  * `/trendler` (karar 0077, 0316): editoryal kesif alani. Ust kisimda konu sekmeleri (Öne Çıkanlar +
- * icerigi olan konular), altinda tema seritleri ve TUM koleksiyonlar (konusuz/genel olanlar dahil;
+ * icerigi olan konular), altinda tematik vitrinler ve TUM koleksiyonlar (konusuz/genel olanlar dahil;
  * JS yokken de erisilebilir). Koleksiyon kartlarinda fiyat yok; urun fiyatlari detay sayfasinda.
  */
 export function TrendlerView({
   trends,
   taxonomy,
+  showcases,
 }: {
   trends: readonly TrendSummary[];
   taxonomy: PublicTrendTaxonomy;
+  showcases: readonly PublicShowcase[];
 }) {
   if (trends.length === 0) {
     return (
@@ -150,7 +98,7 @@ export function TrendlerView({
     );
   }
 
-  const model = buildTrendsPageModel(trends, taxonomy);
+  const model = buildTrendsPageModel(trends, taxonomy, showcases);
 
   return (
     <div className={styles.page}>
@@ -193,7 +141,7 @@ export function TrendlerView({
       </div>
 
       {model.themes.map((theme) => (
-        <ThemeSection key={theme.key} theme={theme} labels={model.labels} />
+        <ShowcaseSection key={theme.key} showcase={theme} labels={model.labels} />
       ))}
 
       <Section

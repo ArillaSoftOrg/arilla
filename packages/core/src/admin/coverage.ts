@@ -505,9 +505,21 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
   {
     id: "trends",
     label: "Trend koleksiyonları",
-    tables: ["trend", "trend_product", "trend_term", "trend_term_link", "trend_term_ownership"],
+    tables: [
+      "trend",
+      "trend_product",
+      "trend_term",
+      "trend_term_link",
+      "trend_term_ownership",
+      "trend_showcase_setting",
+    ],
     status: "visible",
-    adminPaths: ["/yonetim/trendler", "/yonetim/trendler/terimler", "/yonetim/trendler/denetim"],
+    adminPaths: [
+      "/yonetim/trendler",
+      "/yonetim/trendler/terimler",
+      "/yonetim/trendler/vitrinler",
+      "/yonetim/trendler/denetim",
+    ],
     // Karar 0086: durum, öne çıkarma, sıra yönetimde; ürün bağları curate işinde kalır.
     gaps: [{ signal: "Yayın penceresi ve kapak görseli düzenleme", status: "data_no_ui" }],
   },
