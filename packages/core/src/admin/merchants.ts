@@ -14,9 +14,10 @@ import { type Database, merchant } from "@arilla/db";
 import { eq, sql } from "drizzle-orm";
 import { refreshMerchantAggregates } from "../product/refresh-aggregates.ts";
 import { recordAdminEvent } from "./audit.ts";
-import { clampPage, containsPattern, readOnly } from "./bounds.ts";
+import { clampPage, containsPattern, type ReadRunner, readOnly } from "./bounds.ts";
 import { type AdminActor, assertCapability } from "./capabilities.ts";
 import { redactText, safeUrl } from "./redact.ts";
+import { type AdminStat, readAdminStat } from "./stat-snapshot.ts";
 
 export const MERCHANT_SOURCE_TYPES = [
   "xml_feed",
@@ -73,9 +74,10 @@ export interface MerchantListRow {
   refreshMinutes: number;
   currency: string | null;
   currencyVerified: boolean;
-  offersTotal: number;
-  offersActive: number;
-  offersUnmatched: number;
+  /** `null`: not computed (never shown as 0). */
+  offersTotal: number | null;
+  offersActive: number | null;
+  offersUnmatched: number | null;
   lastRun: { status: IngestStatus; startedAt: Date; finishedAt: Date | null } | null;
   lastSuccessAt: Date | null;
   /** Son başarılı koşudan bu yana `failed`/`partial` biten koşu sayısı. */
@@ -101,9 +103,6 @@ type MerchantSqlRow = {
   affiliate_status: string;
   refresh_minutes: number;
   feed_config: unknown;
-  offers_total: string;
-  offers_active: string;
-  offers_unmatched: string;
   last_status: IngestStatus | null;
   last_started_at: string | null;
   last_finished_at: string | null;
@@ -111,15 +110,51 @@ type MerchantSqlRow = {
   failures_since_success: string;
 };
 
+export interface MerchantOfferCounts {
+  total: number;
+  active: number;
+  unmatched: number;
+}
+/** Keyed by merchant id; every merchant existing at computation time has an entry (0 is real). */
+export type MerchantOfferStats = Record<string, MerchantOfferCounts>;
+
 /**
- * Mağaza başına sayımlar + son koşu. Teklif sayımları tek geçişte, `offer_merchant_state_idx`
- * (merchant_id, is_active, product_id) üzerinde indeks-yalnız taramayla yapılır (0071);
- * milyonlarca teklifte üç ayrı sayım zaman aşımına düşüyordu.
+ * Teklif sayımları her açılışta YAPILMAZ (karar 0368): 30 milyon teklifte 5 sn sınırını aşıyordu.
+ * Toplu iş mağaza başına `offer_merchant_state_idx` (0071) üzerinde indeks-yalnız tarama yapar.
  */
+export async function computeMerchantOfferStats(
+  db: Database,
+  options: { timeoutMs: number; read: ReadRunner },
+): Promise<MerchantOfferStats> {
+  const rows = await options.read(db, options.timeoutMs, async (tx) => {
+    const result = await tx.execute<{
+      id: string;
+      total: string;
+      active: string;
+      unmatched: string;
+    }>(sql`
+      SELECT m.id, oc.total, oc.active, oc.unmatched
+        FROM merchant m
+       CROSS JOIN LATERAL (
+         SELECT count(*) AS total,
+                count(*) FILTER (WHERE o.is_active) AS active,
+                count(*) FILTER (WHERE o.is_active AND o.product_id IS NULL) AS unmatched
+           FROM offer o WHERE o.merchant_id = m.id
+       ) oc
+    `);
+    return result.rows;
+  });
+  return Object.fromEntries(
+    rows.map((r) => [
+      String(r.id),
+      { total: Number(r.total), active: Number(r.active), unmatched: Number(r.unmatched) },
+    ]),
+  );
+}
+
 const MERCHANT_COLUMNS = sql`
   m.id, m.slug, m.name, m.domain, m.source_type, m.is_active, m.affiliate_status,
   m.refresh_minutes, m.feed_config,
-  oc.offers_total, oc.offers_active, oc.offers_unmatched,
   lr.status AS last_status, lr.started_at AS last_started_at, lr.finished_at AS last_finished_at,
   ls.started_at AS last_success_at,
   (SELECT count(*) FROM ingest_run r
@@ -128,12 +163,6 @@ const MERCHANT_COLUMNS = sql`
 `;
 
 const MERCHANT_JOINS = sql`
-  CROSS JOIN LATERAL (
-    SELECT count(*) AS offers_total,
-           count(*) FILTER (WHERE o.is_active) AS offers_active,
-           count(*) FILTER (WHERE o.is_active AND o.product_id IS NULL) AS offers_unmatched
-      FROM offer o WHERE o.merchant_id = m.id
-  ) oc
   LEFT JOIN LATERAL (
     SELECT r.status, r.started_at, r.finished_at FROM ingest_run r
      WHERE r.merchant_id = m.id ORDER BY r.started_at DESC LIMIT 1
@@ -148,7 +177,8 @@ function toDate(value: string | null): Date | null {
   return value === null ? null : new Date(value);
 }
 
-function toListRow(row: MerchantSqlRow): MerchantListRow {
+function toListRow(row: MerchantSqlRow, stat: AdminStat<MerchantOfferStats>): MerchantListRow {
+  const counts = stat.state === "ready" ? stat.data[String(row.id)] : undefined;
   const feed = feedConfigView(row.feed_config);
   return {
     id: Number(row.id),
@@ -161,9 +191,9 @@ function toListRow(row: MerchantSqlRow): MerchantListRow {
     refreshMinutes: row.refresh_minutes,
     currency: feed.currency,
     currencyVerified: feed.currencyVerified,
-    offersTotal: Number(row.offers_total),
-    offersActive: Number(row.offers_active),
-    offersUnmatched: Number(row.offers_unmatched),
+    offersTotal: counts?.total ?? null,
+    offersActive: counts?.active ?? null,
+    offersUnmatched: counts?.unmatched ?? null,
     lastRun:
       row.last_status && row.last_started_at
         ? {
@@ -181,7 +211,12 @@ export async function listMerchants(
   db: Database,
   actor: AdminActor,
   filter: MerchantFilter = {},
-): Promise<{ rows: MerchantListRow[]; hasNext: boolean; page: number }> {
+): Promise<{
+  rows: MerchantListRow[];
+  hasNext: boolean;
+  page: number;
+  offerStats: AdminStat<MerchantOfferStats>;
+}> {
   assertCapability(actor, "merchant.read");
   const page = clampPage(filter.page, 100);
   const conditions = [sql`true`];
@@ -207,14 +242,17 @@ export async function listMerchants(
     return result.rows;
   });
 
+  const offerStats = await readAdminStat<MerchantOfferStats>(db, "merchant_offers");
   return {
-    rows: rows.slice(0, MERCHANT_PAGE_SIZE).map(toListRow),
+    offerStats,
+    rows: rows.slice(0, MERCHANT_PAGE_SIZE).map((row) => toListRow(row, offerStats)),
     hasNext: rows.length > MERCHANT_PAGE_SIZE,
     page,
   };
 }
 
 export interface MerchantDetail extends MerchantListRow {
+  offerStats: AdminStat<MerchantOfferStats>;
   feed: FeedConfigView;
   /** `feed_url` sorgu dizisi ve kimlik bilgisi olmadan. */
   feedUrl: string | null;
@@ -254,9 +292,11 @@ export async function getMerchantDetail(
     return result.rows[0];
   });
   if (!row) return null;
+  const offerStats = await readAdminStat<MerchantOfferStats>(db, "merchant_offers");
 
   return {
-    ...toListRow(row),
+    ...toListRow(row, offerStats),
+    offerStats,
     feed: feedConfigView(row.feed_config),
     feedUrl: safeUrl(row.feed_url),
     hasDeeplinkTemplate: row.has_deeplink,

@@ -279,6 +279,13 @@ export const KNOWN_JOBS: Readonly<Record<string, KnownJob>> = {
     kind: "cron",
     overdueAfterMs: 30 * HOUR,
   },
+  // Karar 0368: yonetim ozet istatistikleri (infra/vps/systemd/arilla-admin-stats, onayli kurulum).
+  admin_stats: {
+    label: "Yönetim özet istatistikleri",
+    how: "node /app/tools/admin-stats.mjs (web imajı) · VPS zamanlayıcı (günlük 07:15 UTC, onaylı kurulum)",
+    kind: "cron",
+    overdueAfterMs: 36 * HOUR,
+  },
 };
 
 export function jobLabel(job: string): string {

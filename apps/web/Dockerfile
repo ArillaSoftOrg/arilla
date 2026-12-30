@@ -101,6 +101,8 @@ RUN pnpm --filter @arilla/core probe:bundle
 RUN pnpm --filter @arilla/core bench:bundle
 # Bas isim aday havuzu kurucusu (karar 0236): /app/tools/head-pool.mjs (yalniz havuz tablolarini yazar).
 RUN pnpm --filter @arilla/core pool:bundle
+# Yonetim ozet istatistikleri (karar 0368): /app/tools/admin-stats.mjs (yalniz admin_stat_snapshot yazar).
+RUN pnpm --filter @arilla/core stats:bundle
 
 # --- migrate-deps: yalnizca packages/db uretim bagimliliklari ----------------------
 FROM base AS migrate-deps
@@ -151,6 +153,7 @@ COPY --from=build --chown=node:node /app/apps/web/public ./apps/web/public
 COPY --from=build --chown=node:node /app/packages/core/dist/search-probe.mjs ./tools/search-probe.mjs
 COPY --from=build --chown=node:node /app/packages/core/dist/search-benchmark.mjs ./tools/search-benchmark.mjs
 COPY --from=build --chown=node:node /app/packages/core/dist/head-pool.mjs ./tools/head-pool.mjs
+COPY --from=build --chown=node:node /app/packages/core/dist/admin-stats.mjs ./tools/admin-stats.mjs
 # Next onbellegi (ISR/veri) calisma aninda yazilir; kok dosya sistemi salt-okunur
 # calistirilirsa bu yol bir volume/tmpfs olmali (infra/compose).
 RUN mkdir -p /app/apps/web/.next/cache && chown -R node:node /app/apps/web/.next/cache

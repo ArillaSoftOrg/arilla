@@ -18,10 +18,11 @@ import type { Database } from "@arilla/db";
 import { sql } from "drizzle-orm";
 import { SEARCH_QUALITY_TIME_ZONE } from "../search/quality.ts";
 import { type AnalyticsWindow, parseAnalyticsWindow } from "./ai-operations.ts";
-import { readOnly } from "./bounds.ts";
+import { type ReadRunner, readOnly } from "./bounds.ts";
 import { type AdminActor, assertCapability } from "./capabilities.ts";
 import { STALE_OFFER_DAYS } from "./catalog.ts";
 import { OFFER_SEEN_AT_JOINED, OFFER_SEEN_JOIN } from "./offer-seen.ts";
+import { type AdminStat, readAdminStat } from "./stat-snapshot.ts";
 
 type Num = string | number | null;
 const n = (value: Num | undefined): number => Number(value ?? 0);
@@ -181,16 +182,23 @@ export interface CatalogFreshness {
   activeOffersWithoutImage: number;
   inflatedListPrice: number;
   staleOfferDays: number;
+  /** `images` counts come from planner statistics (large table), not from a full count. */
+  imagesEstimated: boolean;
 }
+
+/** Above this many rows `offer_image` (153 M in production) is estimated, never scanned. */
+const IMAGE_EXACT_COUNT_MAX_ROWS = 1_000_000;
 
 export async function getCatalogFreshness(
   db: Database,
   actor: AdminActor,
   now: Date = new Date(),
+  options: { read?: ReadRunner; timeoutMs?: number } = {},
 ): Promise<CatalogFreshness> {
   assertCapability(actor, "catalog.read");
   const at = sql`${now.toISOString()}::timestamptz`;
-  return readOnly(db, 8_000, async (tx) => {
+  const read = options.read ?? readOnly;
+  return read(db, options.timeoutMs ?? 8_000, async (tx) => {
     const offers = await tx.execute<{
       active: Num;
       seen24h: Num;
@@ -213,9 +221,23 @@ export async function getCatalogFreshness(
         ${OFFER_SEEN_JOIN}
        WHERE o.is_active
     `);
-    const images = await tx.execute<{ status: string; count: Num }>(sql`
-      SELECT status, count(*) AS count FROM offer_image GROUP BY 1 ORDER BY 2 DESC
-    `);
+    const size = await tx.execute<{ rows: Num }>(
+      sql`SELECT reltuples::bigint AS rows FROM pg_class WHERE oid = 'offer_image'::regclass`,
+    );
+    const imagesEstimated = n(size.rows[0]?.rows) > IMAGE_EXACT_COUNT_MAX_ROWS;
+    const images = await tx.execute<{ status: string; count: Num }>(
+      imagesEstimated
+        ? sql`
+            SELECT v.status, round(c.reltuples * v.share)::bigint AS count
+              FROM pg_stats s
+              JOIN pg_class c ON c.oid = 'offer_image'::regclass
+             CROSS JOIN LATERAL unnest(s.most_common_vals::text::text[], s.most_common_freqs)
+                     AS v(status, share)
+             WHERE s.schemaname = 'public' AND s.tablename = 'offer_image' AND s.attname = 'status'
+             ORDER BY 2 DESC
+          `
+        : sql`SELECT status, count(*) AS count FROM offer_image GROUP BY 1 ORDER BY 2 DESC`,
+    );
     const inflated = await tx.execute<{ count: Num }>(sql`
       SELECT count(*) AS count FROM product_price_stats WHERE list_price_inflated
     `);
@@ -231,6 +253,16 @@ export async function getCatalogFreshness(
       activeOffersWithoutImage: n(row?.no_image),
       inflatedListPrice: n(inflated.rows[0]?.count),
       staleOfferDays: STALE_OFFER_DAYS,
+      imagesEstimated,
     };
   });
+}
+
+/** Request path of `/yonetim/katalog/kalite`: the precomputed freshness numbers (decision 0368). */
+export async function readCatalogFreshness(
+  db: Database,
+  actor: AdminActor,
+): Promise<AdminStat<CatalogFreshness>> {
+  assertCapability(actor, "catalog.read");
+  return readAdminStat<CatalogFreshness>(db, "catalog_freshness");
 }

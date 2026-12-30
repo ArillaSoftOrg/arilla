@@ -22,6 +22,8 @@ TIMERS="arilla-catalog-pipeline arilla-pricing-fx arilla-pricing-fx-live arilla-
 # Duraklatilan birimler (karar 0223): unit dosyalari depoda kalir, `install` bunlari KURMAZ.
 # Geri acmak: once karar, sonra bu listeden TIMERS'a tasi.
 PAUSED="arilla-pricing-enqueue arilla-pricing-verify"
+# Onayli etkinlestirme (karar 0368): buyuk tablolari tarar; `install` bunu KURMAZ.
+OPT_IN="arilla-admin-stats"
 
 case "${1:-}" in
   install)
@@ -35,14 +37,27 @@ case "${1:-}" in
     for name in $PAUSED; do systemctl disable --now "$name.timer" 2>/dev/null || true; done
     systemctl list-timers 'arilla-*' --no-pager
     ;;
+  admin-stats)
+    if [ "${2:-}" != "--confirm" ]; then
+      echo "admin-stats her gece offer/product tablolarini tarar; onay icin: batch-timers admin-stats --confirm" >&2
+      exit 64
+    fi
+    for name in $OPT_IN; do
+      install -m 0644 "$ROOT/vps/systemd/$name.service" "$ROOT/vps/systemd/$name.timer" /etc/systemd/system/
+    done
+    install -m 0644 "$ROOT/vps/systemd/arilla-alert@.service" /etc/systemd/system/
+    systemctl daemon-reload
+    for name in $OPT_IN; do systemctl enable --now "$name.timer"; done
+    systemctl list-timers 'arilla-*' --no-pager
+    ;;
   status)
     systemctl list-timers 'arilla-*' --no-pager
     ;;
   disable)
-    for name in $TIMERS; do systemctl disable --now "$name.timer" || true; done
+    for name in $TIMERS $OPT_IN; do systemctl disable --now "$name.timer" 2>/dev/null || true; done
     ;;
   *)
-    echo "kullanim: batch-timers install|status|disable" >&2
+    echo "kullanim: batch-timers install|admin-stats --confirm|status|disable" >&2
     exit 64
     ;;
 esac

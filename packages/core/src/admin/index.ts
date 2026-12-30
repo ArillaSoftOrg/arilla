@@ -40,6 +40,8 @@ export * from "./security.ts";
 export * from "./seo.ts";
 export * from "./session-policy.ts";
 export * from "./severity.ts";
+export * from "./stat-snapshot.ts";
+export * from "./stats-refresh.ts";
 export * from "./traffic.ts";
 export * from "./trend-collections.ts";
 export * from "./trend-cover.ts";

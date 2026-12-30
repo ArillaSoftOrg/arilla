@@ -6,8 +6,9 @@ import { notFound } from "next/navigation";
 import { requireCapability } from "../../../lib/dal.ts";
 import styles from "../../admin.module.css";
 import { KeyValues, PageHeader, Pager, Section, StatusText } from "../../admin-ui.tsx";
-import { formatCount, formatDateOrDash, hrefWith, positiveInt } from "../../format.ts";
+import { formatCount, formatDateOrDash, formatStat, hrefWith, positiveInt } from "../../format.ts";
 import { IngestRunsTable } from "../../ingest-runs-table.tsx";
+import { StatStamp } from "../../stat-stamp.tsx";
 import { MerchantToggleClient } from "../merchant-toggle-client.tsx";
 
 export default async function MerchantDetailPage({
@@ -72,10 +73,11 @@ export default async function MerchantDetailPage({
         </Section>
 
         <Section id="teklifler" title="Teklifler">
+          <StatStamp label="Teklif sayıları" stat={merchant.offerStats} />
           <KeyValues
             items={[
-              ["Toplam", formatCount(merchant.offersTotal)],
-              ["Aktif", formatCount(merchant.offersActive)],
+              ["Toplam", formatStat(merchant.offersTotal)],
+              ["Aktif", formatStat(merchant.offersActive)],
               [
                 "Eşleşmemiş aktif",
                 <Link
@@ -85,7 +87,7 @@ export default async function MerchantDetailPage({
                     magaza: merchant.id,
                   })}
                 >
-                  {formatCount(merchant.offersUnmatched)}
+                  {formatStat(merchant.offersUnmatched)}
                 </Link>,
               ],
             ]}

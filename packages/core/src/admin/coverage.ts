@@ -526,7 +526,8 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
   {
     id: "jobs",
     label: "İş koşuları",
-    tables: ["job_run"],
+    // Karar 0368 (0164): admin_stat_snapshot'ı günlük toplu iş yazar, yönetim sayfaları okur.
+    tables: ["job_run", "admin_stat_snapshot"],
     status: "visible",
     adminPaths: ["/yonetim/islemler", "/yonetim/islemler/isler"],
     gaps: [{ signal: "Uyarı geçmişi ve bildirim", status: "unmeasured" }],
