@@ -47,6 +47,7 @@ const PRIVATE: [string, RegExp, Handler][] = [
   ["PATCH", /^me$/, (request, user) => settings.saveProfile(request, user)],
   ["DELETE", /^me$/, (request, user) => account.removeAccount(request, user)],
   ["GET", /^me\/settings$/, (_r, user) => settings.readSettings(user)],
+  ["GET", /^me\/league$/, (_r, user) => account.league(user)],
   ["POST", /^me\/consents$/, (request, user) => settings.saveConsent(request, user)],
   ["DELETE", /^me\/history$/, (_r, user) => settings.removeHistory(user)],
   ["DELETE", /^me\/alerts\/(\d{1,12})$/, (_r, user, [id = ""]) => settings.removeAlert(user, id)],

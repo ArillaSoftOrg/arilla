@@ -16,6 +16,7 @@ import account from "./account.module.css";
 import { ACCOUNT_SECTIONS, Avatar, accountIdentity } from "./account-sections.tsx";
 import { Icon, type IconName, IconTile, Section } from "./account-ui.tsx";
 import styles from "./page.module.css";
+import { LeagueCard } from "./ligim/league-card.tsx";
 import { ReferralLinkClient } from "./referral-link-client.tsx";
 import { ThemeSettingClient } from "./theme-setting-client.tsx";
 
@@ -80,6 +81,8 @@ export default async function HesapPage() {
           Yeni arama
         </Link>
       </header>
+
+      <LeagueCard userId={user.id} />
 
       <Section id="hesap-alisveris" title="Alışverişin">
         <ul className={styles.shortcuts}>

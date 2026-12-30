@@ -497,6 +497,25 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
     gaps: [{ signal: "Creator/koleksiyon moderasyonu", status: "data_no_ui" }],
   },
   {
+    id: "league",
+    label: "Hesabım ligleri (karar 0381)",
+    tables: [
+      "league_member",
+      "league_comparison",
+      "league_event",
+      "league_week",
+      "league_badge",
+      "mp_member",
+      "mp_ledger",
+      "mp_achievement",
+    ],
+    status: "data_no_ui",
+    adminPaths: [],
+    gaps: [
+      { signal: "Lig dağılımı ve puan hareketi için salt okunur rapor", status: "data_no_ui" },
+    ],
+  },
+  {
     id: "discovery",
     label: "Keşfet, kullanıcı keşfi, sponsorlu trend",
     tables: ["discovery_slot", "public_find", "trend_snapshot"],
