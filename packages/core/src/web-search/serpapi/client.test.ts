@@ -7,6 +7,7 @@ import {
   immersiveParams,
   SERPAPI_ACCOUNT_TIMEOUT_MS,
   SERPAPI_ACCOUNT_URL,
+  SERPAPI_ORGANIC_TIMEOUT_MS,
   SERPAPI_RESOLVE_TIMEOUT_MS,
   SERPAPI_SEARCH_TIMEOUT_MS,
   SERPAPI_SEARCH_URL,
@@ -310,7 +311,7 @@ describe("account", () => {
 
     it("tek-uçuş kilidi en uzun sınırdan uzun yaşar (süre dolmadan ikinci çağrı başlamaz)", () => {
       expect(LIVE_FLIGHT_TTL_MS).toBeGreaterThan(
-        Math.max(SERPAPI_SEARCH_TIMEOUT_MS, SERPAPI_RESOLVE_TIMEOUT_MS),
+        Math.max(SERPAPI_SEARCH_TIMEOUT_MS, SERPAPI_RESOLVE_TIMEOUT_MS, SERPAPI_ORGANIC_TIMEOUT_MS),
       );
     });
 

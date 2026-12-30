@@ -27,13 +27,13 @@ export const LISTING_PLATFORMS: Record<
   dolap: { label: "Dolap", host: "dolap.com", site: "dolap.com/urun/", path: /^\/urun\/.+/ },
 };
 
-/** Kapalı pilot: bayrak VE açıkça yazılmış hesap. `*` BİLEREK kabul edilmez (herkese açma ayrı karar ister). */
+/** Bayrak VE hesap listesi; `*` = oturum açmış herkes (karar 0342, 30 Aralık eki). */
 export function isSecondHandEnabledFor(userId: number, env: Env = process.env): boolean {
   if (env.CHAT_SECONDHAND?.trim().toLowerCase() !== "on") return false;
   return (env.CHAT_SECONDHAND_USERS ?? "")
     .split(",")
     .map((part) => part.trim())
-    .includes(String(userId));
+    .some((part) => part === "*" || part === String(userId));
 }
 
 const fold = (text: string): string => asciiFold(text).toLowerCase().replace(/\s+/g, " ").trim();
