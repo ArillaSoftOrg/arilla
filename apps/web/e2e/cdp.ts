@@ -217,6 +217,26 @@ export class CdpPage {
     await this.send("Input.dispatchKeyEvent", { type: "keyUp", ...base });
   }
 
+  /**
+   * Gerçek klavye olayları: her karakter için `key` = karakter olan bir keyDown (+ keyUp). Türkçe
+   * karakterler dahil; `modifiers` CDP bit maskesidir (Alt 1, Ctrl 2, Meta 4, Shift 8).
+   * Tek bir `Input.insertText` DEĞİLDİR: sayfa keydown'ı görür.
+   */
+  async typeText(text: string, modifiers = 0): Promise<void> {
+    for (const char of text) {
+      const base = { key: char, modifiers };
+      // Ctrl/Cmd kısayolu karakter üretmez (rawKeyDown); AltGr (Ctrl+Alt = 3) karakter üretir.
+      const shortcut = (modifiers & 6) !== 0 && modifiers !== 3;
+      await this.send("Input.dispatchKeyEvent", {
+        type: shortcut ? "rawKeyDown" : "keyDown",
+        text: shortcut ? undefined : char,
+        unmodifiedText: shortcut ? undefined : char,
+        ...base,
+      });
+      await this.send("Input.dispatchKeyEvent", { type: "keyUp", ...base });
+    }
+  }
+
   /** Öğenin ortasına gerçek fare tıklaması (öykünülmüş olay değil). */
   async click(selector: string): Promise<void> {
     const box = await this.evaluate<{ x: number; y: number } | null>(`(() => {
