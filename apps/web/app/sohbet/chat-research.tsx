@@ -247,6 +247,12 @@ function ResearchAnswer({ run, instead }: { run: ResearchRunView; instead: React
   );
 }
 
+function hasConditions({ constraints }: ResearchRunView): boolean {
+  if (!constraints) return false;
+  const { budgetMin, budgetMax, brands, requirements } = constraints;
+  return budgetMin !== null || budgetMax !== null || brands.length > 0 || requirements.length > 0;
+}
+
 /** Bir asistan mesajının altındaki araştırma bloğu. */
 export function ChatResearch({
   run,
@@ -287,7 +293,9 @@ export function ChatResearch({
   if (standalone && (run.status === "failed" || run.status === "skipped")) {
     return (
       <p className={styles.resultsNote}>
-        {RESEARCH_COPY.failures[run.failure ?? ""] ?? RESEARCH_COPY.failed}
+        {run.failure === "no_models" && hasConditions(run)
+          ? RESEARCH_COPY.noModelsForConditions
+          : (RESEARCH_COPY.failures[run.failure ?? ""] ?? RESEARCH_COPY.failed)}
       </p>
     );
   }

@@ -31,11 +31,13 @@ export const RESEARCH_COPY = {
   privacySkipped:
     "Bu isteği kişisel veri içerebileceği için ayrıntılı araştırmaya gönderemedim. Telefon, kimlik, IBAN ya da seri numarası gibi bilgileri çıkarıp yalnızca ürün adlarıyla yeniden yazarsan bakarım.",
   failed: "Araştırmayı tamamlayamadım. İstersen sorunu yeniden yaz.",
+  /** Yalnız kullanıcı koşul vermişse (bütçe, marka, özellik). */
+  noModelsForConditions:
+    "Koşullarına uyan bir modeli kaynaklarda bulamadım. Koşulları biraz gevşetebilirsin.",
   /** Bilinen nedenler; diğerleri genel cümleyi alır. */
   failures: {
     budget: "Bugünkü araştırma sınırı doldu; yarın yeniden deneyebilirsin.",
-    no_models:
-      "Koşullarına uyan bir modeli kaynaklarda bulamadım. Koşulları biraz gevşetebilirsin.",
+    no_models: "Kaynaklarda bu ürünle ilgili yeterli bir model bulamadım.",
     no_sources: "Okuyabildiğim bir kaynak bulamadım. Birazdan yeniden deneyebilirsin.",
     interrupted: "Araştırma yarıda kesildi. Sorunu yeniden yazarsan baştan bakarım.",
     expired: "Araştırma hiç başlayamadı. Sorunu yeniden yazarsan bakarım.",

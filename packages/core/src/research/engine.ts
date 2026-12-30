@@ -388,14 +388,21 @@ export async function runResearch(
       return [...listed, ...candidates.filter((m) => !listed.includes(m))].slice(0, MAX_MODELS);
     };
 
+    // Karar 0356: öneriyi ortak danışman yazacaksa araştırma yalnız bilgi verir.
+    const advised = brief.advised === true;
+
     /** Örnek ürünün benzerleri: tanım aday aranırken, modeller kanıtları gelince yazılır. */
     const alternatives = async (reference: string) => {
       const [opening, first, second, closing] = narrator.plan([
         `${reference} ürününü tanımlayan ve benzerinde aranacak belirgin özellikler`,
         "Benzer modellerin ilk ikisi: örnek ürüne neden benziyorlar, nerede ayrılıyorlar",
         "Kalan benzer modeller: örnek ürüne neden benziyorlar, nerede ayrılıyorlar",
-        "Benzer modellerden hangisi kime uyar: kısa ve net öneri (örnek ürünün kendisini önerme)",
-      ]) as [Part, Part, Part, Part];
+        ...(advised
+          ? []
+          : [
+              "Benzer modellerden hangisi kime uyar: kısa ve net öneri (örnek ürünün kendisini önerme)",
+            ]),
+      ]) as [Part, Part, Part, Part | undefined];
       plan.aliases = { [reference]: [] };
       // Örnek ürünün kendi özellikleri her zaman aranır: benzerlik onlara göre kurulur.
       const own = safeQueries([`${reference} özellikleri ${plan.criteria[0] ?? ""} inceleme`]);
@@ -447,7 +454,7 @@ export async function runResearch(
           first(pair(backed.slice(0, 2))),
           backed.length > 2 ? second(pair(backed.slice(2))) : second({ entities: [], words: 0 }),
         ]);
-        await closing({ entities: [reference, ...backed], words: 45 });
+        await closing?.({ entities: [reference, ...backed], words: 45 });
       };
       const settled = await Promise.allSettled([introduce, compareModels()]);
       const failure = settled.find((s) => s.status === "rejected");
@@ -514,11 +521,11 @@ export async function runResearch(
       const [first, second, closing] = narrator.plan([
         `Sorunun doğrudan cevabı ve en belirleyici fark: ${plan.criteria.slice(0, half).join(", ")}`,
         `Kalan ölçütler: ${plan.criteria.slice(half).join(", ")}`,
-        "Kime hangisi uyar: ihtiyaca göre kısa ve net öneri",
-      ]) as [Part, Part, Part];
+        ...(advised ? [] : ["Kime hangisi uyar: ihtiyaca göre kısa ve net öneri"]),
+      ]) as [Part, Part, Part | undefined];
       const words = focus === "evidence" ? 90 : 70;
       await Promise.all([first({ ...all, words }), enrich().then(() => second({ ...all, words }))]);
-      await closing({ ...all, words: 50 });
+      await closing?.({ ...all, words: 50 });
     };
 
     const investigate = async (scope: ResearchDepth) => {

@@ -1,9 +1,10 @@
 /**
  * Sohbetin mobil görünümü (karar 0345): `chat-thread.tsx` + `chat-results.tsx` ile AYNI okumalar,
- * JSON bloklar olarak. Model çağrısı yoktur; danışman değerlendirmesi mobilde üretilmez
- * (yanıt metni ve kartlardan sonra ayrı bir değerlendirme eklenmez).
+ * JSON bloklar olarak. Tek model çağrısı güncel arama turunun danışman değerlendirmesidir (karar 0356;
+ * web ile aynı yol ve aynı saklanan sonuç); metin ürün kartlarından önce gelir.
  */
 import {
+  advisorText,
   buildComparisonView,
   buildFollowUps,
   CHAT_RESULT_LIMIT,
@@ -18,11 +19,13 @@ import {
   ensureTurn,
   getChatLinkView,
   IntentSearchTimeoutError,
+  intentSearchText,
   isChatFollowUpsEnabled,
   isChatImageEnabled,
   isChatLiveImagesEnabled,
   isChatResearchEnabled,
   isChatTurnV3Enabled,
+  isImageTurn,
   isSafeCompareEnabled,
   loadAnswerProductCards,
   loadChatLinkResults,
@@ -40,6 +43,8 @@ import {
   planSafeComparison,
   type ResearchRunView,
   readLiveEntry,
+  reorderByPicks,
+  resolveTurnAdvisor,
   type SessionUser,
   searchByIntent,
 } from "@arilla/core";
@@ -136,6 +141,8 @@ async function searchBlocks(
     userQuery: string | null;
     earlierQueries: string[];
     awaitingReply: boolean;
+    userId: number;
+    imageTurn: boolean;
   },
 ): Promise<MobileBlock[]> {
   const { conversationId, message, intent, latest, userQuery } = input;
@@ -194,7 +201,33 @@ async function searchBlocks(
     blocks.push(text(`**${CHAT_COPY.noResultsTitle}**\n\n${CHAT_COPY.noResultsDescription}`));
     return blocks;
   }
-  blocks.push({ type: "products", heading: null, products: mobileProducts(outcome.items) });
+  const advisor =
+    turnId !== null && input.userId !== undefined
+      ? await resolveTurnAdvisor(db, {
+          userId: input.userId,
+          conversationId,
+          turnId,
+          items: outcome.items,
+          query: userQuery ?? intentSearchText(intent),
+          modelQuery: intent.query ?? null,
+          budget: { minTry: intent.priceMin, maxTry: intent.priceMax },
+          start: latest && !input.awaitingReply,
+          imageTurn: input.imageTurn,
+        }).catch(() => null)
+      : null;
+  if (advisor) blocks.push(text(advisorText(advisor)));
+  blocks.push({
+    type: "products",
+    heading: null,
+    products: mobileProducts(
+      advisor
+        ? reorderByPicks(
+            outcome.items,
+            advisor.picks.flatMap((pick) => (pick.productId === null ? [] : [pick.productId])),
+          )
+        : outcome.items,
+    ),
+  });
 
   const plan =
     outcome.mode === "results" && (compared === null || compared.length >= 2)
@@ -390,6 +423,21 @@ async function liveBlocks(
 function researchBlocks(run: ResearchRunView): MobileBlock[] {
   if (run.status === "skipped") return [];
   const report = run.report;
+  // Karar 0348/0356: yayımlanan bölümler (danışman değerlendirmesi dahil) web ile aynı metindir.
+  if (report && run.texts.length > 0) {
+    const sources = report.sources.map((s) => `- [${s.title || s.domain}](${s.url})`).join("\n");
+    return [
+      text(
+        [
+          ...run.texts,
+          report.partial ? RESEARCH_COPY.rest : null,
+          sources ? `### Kaynaklar\n\n${sources}` : null,
+        ]
+          .filter(Boolean)
+          .join("\n\n"),
+      ),
+    ];
+  }
   if (report) {
     const sentences = (list: readonly { text: string }[]) => list.map((s) => s.text).join(" ");
     const markdown = [
@@ -529,6 +577,8 @@ export async function loadMobileConversation(
               .reverse()
               .slice(0, 4),
             awaitingReply: view.awaitingReply,
+            userId: user.id,
+            imageTurn: isImageTurn(messages.filter((m) => m.seq < message.seq)),
           })),
         );
         if (message.suggestions?.length && message.seq === lastSeq) {

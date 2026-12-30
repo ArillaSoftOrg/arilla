@@ -219,7 +219,6 @@ export function ChatThread({
                   earlierQueries={questionsEarlier(messages, message.seq)}
                   intro={intro}
                   guidance={known}
-                  evaluate={lead ? false : message.kind === "search" ? message.evaluate : undefined}
                 />
               </Suspense>
             </SoftGate>

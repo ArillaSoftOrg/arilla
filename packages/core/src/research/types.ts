@@ -18,6 +18,8 @@ export interface ResearchBrief {
   directive?: Directive;
   /** Karar 0344: yazar, cevabın yanında satılan ürün gösterilip gösterilmeyeceğini de değerlendirir. */
   assessProducts?: boolean;
+  /** Karar 0356: kapanış önerisi yazılmaz; ürün değerlendirmesini danışman yapar. */
+  advised?: boolean;
   /** Karar 0348: araştırmanın odağı; yoksa kanıt araştırması. */
   focus?: ResearchFocus;
   /** `alternatives`: benzerleri aranan ürün. */

@@ -13,7 +13,10 @@ import type { Database } from "@arilla/db";
 import { sql } from "drizzle-orm";
 
 /** Modele giden en çok ürün (kimlik uzayı `p1..pN`). */
-export const ADVISOR_ITEM_LIMIT = 8;
+export const ADVISOR_ITEM_LIMIT = 12;
+/** Sıralamada öndeki bu kadar aday her zaman girer (karar 0356). */
+const RANKED_SLOTS = 4;
+const RANKED_FILL = 8;
 /** Üründe modele verilen en çok özellik ve açıklama uzunluğu. */
 export const ADVISOR_SPEC_LIMIT = 14;
 export const ADVISOR_DESCRIPTION_CHARS = 700;
@@ -221,28 +224,66 @@ const hasDigit = (token: string) => /\p{N}/u.test(token);
 /** Aynı ilanın renk/yazım varyantı sayılacak başlık benzerliği (Jaccard). */
 const NEAR_DUPLICATE_TITLE = 0.8;
 
+/** Aynı modelin ilanları: marka + başlıktaki rakamlı sözcükler. Rakam yoksa grup yok. */
+function modelKey(item: AdvisorItem): string | null {
+  const numeric = [...titleTokens(item.title)].filter(hasDigit).sort().join("|");
+  return numeric ? `${item.brandName?.toLocaleLowerCase("tr") ?? ""}#${numeric}` : null;
+}
+
 /**
- * Modele giden adaylar: sıra korunur, başlığı daha önce alınan bir ürünle neredeyse aynı olan ilanlar
- * atılır (aynı ürünün renk/ilan çoğaltmaları sekiz adayın yarısını doldurup seçimi anlamsızlaştırır).
- * Rakam içeren sözcükler (model no, kapasite) farklıysa ürünler farklıdır: yalnız aynı sayısal
- * sözcüklere sahip başlıklar tekrar sayılır. Kullanıcının gördüğü liste ve `shown` özeti etkilenmez.
+ * Modele giden adaylar (karar 0356): gösterilen listenin TAMAMI taranır. Neredeyse aynı başlıklı ilanlar
+ * tek sayılır, ama daha düşük fiyatlı olan yerine geçer. Öndeki `RANKED_SLOTS` aday her zaman girer;
+ * sonra aynı modelin daha düşük fiyatlı ilanları ve listenin en düşük fiyatlısı, kalan yer sıralamayla.
+ * Çıktı gösterim sırasındadır; kullanıcının gördüğü liste ve `shown` özeti etkilenmez.
  */
 export function selectAdvisorCandidates(items: readonly AdvisorItem[]): AdvisorItem[] {
-  const kept: { item: AdvisorItem; tokens: Set<string> }[] = [];
-  for (const item of items) {
-    if (kept.length >= ADVISOR_ITEM_LIMIT) break;
+  const price = (item: AdvisorItem) =>
+    item.minPrice !== null && item.minPrice > 0 ? item.minPrice : Number.POSITIVE_INFINITY;
+  const unique: { item: AdvisorItem; tokens: Set<string>; at: number }[] = [];
+  items.forEach((item, at) => {
     const tokens = titleTokens(item.title);
     const numeric = [...tokens].filter(hasDigit).sort().join("|");
-    const duplicate = kept.some(({ tokens: other }) => {
+    const same = unique.find(({ tokens: other }) => {
       if ([...other].filter(hasDigit).sort().join("|") !== numeric) return false;
       let shared = 0;
       for (const token of tokens) if (other.has(token)) shared += 1;
       const union = tokens.size + other.size - shared;
       return union > 0 && shared / union >= NEAR_DUPLICATE_TITLE;
     });
-    if (!duplicate) kept.push({ item, tokens });
+    if (!same) unique.push({ item, tokens, at });
+    else if (price(item) < price(same.item)) same.item = item;
+  });
+
+  const picked = new Set(unique.slice(0, RANKED_SLOTS));
+  const lowest = new Map<string, number>();
+  for (const entry of picked) {
+    const key = modelKey(entry.item);
+    if (key)
+      lowest.set(key, Math.min(lowest.get(key) ?? Number.POSITIVE_INFINITY, price(entry.item)));
   }
-  return kept.map(({ item }) => item);
+  const add = (entry: (typeof unique)[number] | undefined) => {
+    if (entry && picked.size < ADVISOR_ITEM_LIMIT) picked.add(entry);
+  };
+  // Aynı modelin daha düşük fiyatlı ilanı: en çok kazandırandan başlayarak.
+  unique
+    .flatMap((entry) => {
+      const key = modelKey(entry.item);
+      const best = key ? lowest.get(key) : undefined;
+      return !picked.has(entry) && best !== undefined && price(entry.item) < best
+        ? [{ entry, saving: best - price(entry.item) }]
+        : [];
+    })
+    .sort((a, b) => b.saving - a.saving)
+    .forEach(({ entry }) => {
+      add(entry);
+    });
+  const cheapest = [...unique].sort((a, b) => price(a.item) - price(b.item))[0];
+  add(cheapest);
+  for (const entry of unique) {
+    if (picked.size >= RANKED_FILL) break;
+    picked.add(entry);
+  }
+  return [...picked].sort((a, b) => a.at - b.at).map(({ item }) => item);
 }
 
 /** Saf: sonuç kartları + (varsa) zenginleştirme -> kanıt bağlamı. Fiyat kartta gösterilenle AYNIDIR. */

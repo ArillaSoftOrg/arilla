@@ -12,32 +12,13 @@
  * + `liveRef`). Çıktı veritabanına YAZILMAZ (karar 0323): oturum kaydına görünümün KALAN ömrüyle yazılır.
  * Danışmanlıkta SerpApi çağrılmaz; tur başına en fazla bir model çağrısı (`maxAttempts: 1`).
  */
-import { apiUsage, type Database } from "@arilla/db";
-import type { LlmCall, LlmClient } from "../llm/client.ts";
-import { getLlmClient } from "../llm/gemini.ts";
-import { reserveProviderBudget, settleProviderBudget } from "../quota/provider-budget.ts";
-import { isRedisUnavailableError } from "../redis/client.ts";
+import type { Database } from "@arilla/db";
+import type { LlmClient } from "../llm/client.ts";
+import type { reserveProviderBudget, settleProviderBudget } from "../quota/provider-budget.ts";
 import type { EvidenceContext, ProductEvidence } from "./advisor/evidence.ts";
 import { chooseStrategy } from "./advisor/strategy.ts";
-import {
-  type AdvisorView,
-  advisorClaimsSchema,
-  advisorSchema,
-  validateAdvisor,
-} from "./advisor/validate.ts";
-import {
-  ADVISOR_CLAIMS_INSTRUCTIONS,
-  ADVISOR_INSTRUCTIONS,
-  ADVISOR_MAX_OUTPUT_TOKENS,
-  advisorRequestBody,
-  CHAT_ANALYSIS_CLIENT_OPTIONS,
-  CHAT_ANALYSIS_DAILY_CAP,
-  CHAT_ANALYSIS_PER_USER_HOUR,
-  isAdvisorClaimsEnabled,
-  isChatAdvisorEnabled,
-  usageRows,
-  userCallsLastHour,
-} from "./analysis.ts";
+import type { AdvisorView } from "./advisor/validate.ts";
+import { isChatAdvisorEnabled, runAdvisorCall } from "./analysis.ts";
 import type { AdvisorInput, LiveSessionStore } from "./live-chat.ts";
 import { readLiveEntry, writeLiveEntry } from "./live-followup-turn.ts";
 
@@ -188,64 +169,22 @@ export async function runLiveAdvisor(
   });
   if (!strategy.run || strategy.mode === "guide") return { status: "skipped" };
 
-  const callsLastHour = deps.callsLastHour ?? userCallsLastHour;
-  if ((await callsLastHour(db, input.userId)) >= CHAT_ANALYSIS_PER_USER_HOUR) {
-    return { status: "user_cap" };
-  }
-  const reserve = deps.budget?.reserve ?? reserveProviderBudget;
-  const settle = deps.budget?.settle ?? settleProviderBudget;
-  let reservation: Awaited<ReturnType<typeof reserveProviderBudget>>;
-  try {
-    reservation = await reserve({
-      operation: "chat_analysis",
-      amount: CHAT_ANALYSIS_CLIENT_OPTIONS.maxAttempts,
-      cap: CHAT_ANALYSIS_DAILY_CAP,
-    });
-  } catch (error) {
-    // Redis yoksa model çağrılmaz (tavansız çağrı açılmaz).
-    if (isRedisUnavailableError(error)) return { status: "provider_cap" };
-    throw error;
-  }
-  if (!reservation.allowed) return { status: "provider_cap" };
-
-  const calls: LlmCall[] = [];
-  let value: unknown = null;
-  try {
-    const claims = isAdvisorClaimsEnabled(env);
-    const client = deps.client ?? getLlmClient(process.env, CHAT_ANALYSIS_CLIENT_OPTIONS);
-    const result = await client.generateJson(
-      {
-        systemInstruction: `${claims ? ADVISOR_CLAIMS_INSTRUCTIONS : ADVISOR_INSTRUCTIONS}\n${LIVE_ADVISOR_EXTRA_INSTRUCTIONS}`,
-        input: advisorRequestBody(entry.query, context, strategy),
-        schema: claims
-          ? advisorClaimsSchema(strategy.maxPicks, context)
-          : advisorSchema(strategy.maxPicks, context),
-        maxOutputTokens: ADVISOR_MAX_OUTPUT_TOKENS,
-      },
-      { onCall: (call) => calls.push(call) },
-    );
-    value = result.value;
-  } catch {
-    value = null;
-  } finally {
-    await settle(reservation.reservation, calls.length).catch(() => undefined);
-    if (calls.length > 0) {
-      await db
-        .insert(apiUsage)
-        .values(usageRows(input.userId, calls))
-        .catch(() => console.error("[chat-live] advisor usage write failed"));
-    }
-  }
-  if (value === null) return { status: "error" };
-
-  const verdict = validateAdvisor(value, context, {
-    maxPicks: strategy.maxPicks,
-    query: entry.query,
-    earlierGuidance: [],
-  });
-  if (!verdict.view) return { status: "rejected", rejected: verdict.rejected.length };
+  const outcome = await runAdvisorCall(
+    db,
+    {
+      userId: input.userId,
+      query: entry.query,
+      context,
+      strategy,
+      extraInstructions: LIVE_ADVISOR_EXTRA_INSTRUCTIONS,
+    },
+    deps,
+  );
+  if ("blocked" in outcome) return { status: outcome.blocked };
+  if (outcome.value === null) return { status: "error" };
+  if (!outcome.view) return { status: "rejected", rejected: outcome.rejected.length };
   // Yalnız doğrulanan çıktı ve yalnız oturum kaydına, KALAN ömürle.
-  const view: AdvisorView = verdict.view;
+  const view: AdvisorView = outcome.view;
   const saved = await writeLiveEntry(
     deps.store,
     input.conversationId,
@@ -254,5 +193,5 @@ export async function runLiveAdvisor(
     now(),
   ).catch(() => false);
   if (!saved) return { status: "expired" };
-  return { status: "done", picks: view.picks.length, rejected: verdict.rejected.length };
+  return { status: "done", picks: view.picks.length, rejected: outcome.rejected.length };
 }
