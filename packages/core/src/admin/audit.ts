@@ -139,6 +139,10 @@ export type AdminAction =
   /** Karar 0086: gelen kutusu triyajı; içerik, ad, e-posta yazılmaz. */
   | "messages.status_change"
   | "messages.priority_change"
+  /** Karar 0382: ManiPuan onaylari; icerik ve kisisel veri yazilmaz. */
+  | "league.report_decision"
+  | "league.feedback_award"
+  | "league.invite_block"
   /**
    * Veri zekâsı (karar 0103). Satır içeriği ve kişi verisi YAZILMAZ; yalnızca veri
    * seti anahtarı, sürüm, dönem, durum ve sayılar. `data.export_download`: tek bir
@@ -188,6 +192,9 @@ export type AdminTargetType =
   | "form"
   /** Gelen kutusu (`feedback` tablosu; liste görüntüleme, hedef kimliği "-"). */
   | "feedback"
+  /** Karar 0382: sorun bildirimi ve davet kaydi. */
+  | "mp_report"
+  | "referral"
   /** Sohbet geri bildirimi (`chat_result_feedback`; liste hedefi "-", ayrinti mesaj kimligi). */
   | "chat_feedback"
   /** Erken erişim sayacı (tek satır, hedef kimliği "1"). */

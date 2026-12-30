@@ -180,6 +180,16 @@ await withClient(requireEnv("DATABASE_URL"), async (client) => {
       why: "90 gunluk saklama",
     },
     {
+      statement: "UPDATE report_metric_snapshot SET value = value WHERE false",
+      allowed: false,
+      why: "toplu istatistik degismez (0167)",
+    },
+    {
+      statement: "DELETE FROM report_metric_snapshot WHERE false",
+      allowed: false,
+      why: "toplu istatistik silinmez (0167)",
+    },
+    {
       statement: "DELETE FROM trend_term WHERE false",
       allowed: false,
       why: "terim silinmez, gizlenir (0149)",

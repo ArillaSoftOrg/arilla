@@ -6,6 +6,7 @@
 
 import { apiUsage, type Database } from "@arilla/db";
 import { sql } from "drizzle-orm";
+import { noteLeagueResearchRun } from "../league/store.ts";
 import type { LlmCall } from "../llm/client.ts";
 import { GeminiClient } from "../llm/gemini.ts";
 import { LLM_COST_FX_ENV, llmCallCostMicros, parseFxMicros } from "../llm/pricing.ts";
@@ -664,11 +665,13 @@ export async function executeResearch(
         advised && result.report.showProducts !== false
           ? await advise(result.plan).catch(() => null)
           : null;
-      return await finish("done", {
+      const finished = await finish("done", {
         plan: cards ? { ...result.plan, ...cards } : result.plan,
         claims: result.claims,
         report: result.report,
       });
+      await noteLeagueResearchRun(db, run.id, input.userId);
+      return finished;
     }
     if (result.status === "skipped") {
       // Bütçe dolması kullanıcıya söylenir; "gerek yok" sessizce gizlenir.

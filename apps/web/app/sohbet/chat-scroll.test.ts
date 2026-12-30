@@ -53,3 +53,28 @@ describe("replyAnchorDelta", () => {
     expect(delta).toBe(500 - 72);
   });
 });
+
+import {
+  INITIAL_SETTLE_MAX_MS,
+  INITIAL_SETTLE_QUIET_MS,
+  shouldFollowInitialLayout,
+} from "./chat-scroll.ts";
+
+describe("shouldFollowInitialLayout (karar 0201 §2, issue #737)", () => {
+  it("follows the growing layout on a fresh open or reload at the top", () => {
+    expect(shouldFollowInitialLayout({ navigationType: "navigate", scrollY: 0 })).toBe(true);
+    expect(shouldFollowInitialLayout({ navigationType: "reload", scrollY: 0 })).toBe(true);
+    expect(shouldFollowInitialLayout({ navigationType: undefined, scrollY: 0 })).toBe(true);
+  });
+  it("leaves the position to the browser on back/forward", () => {
+    expect(shouldFollowInitialLayout({ navigationType: "back_forward", scrollY: 0 })).toBe(false);
+    expect(shouldFollowInitialLayout({ navigationType: "back_forward", scrollY: 640 })).toBe(false);
+  });
+  it("does not fight a position that is already restored", () => {
+    expect(shouldFollowInitialLayout({ navigationType: "navigate", scrollY: 300 })).toBe(false);
+  });
+  it("is bounded: quiet window is shorter than the hard cap", () => {
+    expect(INITIAL_SETTLE_QUIET_MS).toBeGreaterThan(0);
+    expect(INITIAL_SETTLE_QUIET_MS).toBeLessThan(INITIAL_SETTLE_MAX_MS);
+  });
+});

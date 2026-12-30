@@ -8,6 +8,8 @@ import {
   createMobileSession,
   deleteAccount,
   deleteSession,
+  getLeagueOverview,
+  getMpOverview,
   hasAppleIdentity,
   hasChatImageConsent,
   isChatDiscoveryEnabled,
@@ -19,6 +21,7 @@ import {
   isUuid,
   loadConversation,
   type MobileConfig,
+  type MobileLeague,
   type MobileMe,
   mobileMinVersion,
   recordChatImageConsent,
@@ -43,6 +46,24 @@ export function config(): Response {
     sse: isChatSseEnabled(),
     chatManage: true,
     settings: true,
+  };
+  return json(result);
+}
+
+export async function league(user: SessionUser): Promise<Response> {
+  const view = await getLeagueOverview(getDatabase(), user.id);
+  const result: MobileLeague = {
+    league: view && {
+      name: view.league.name,
+      lp: view.lp,
+      targetLp: view.promoteLp ?? view.keepLp,
+      activeDays: view.activeDays,
+      targetDays: view.promoteDays,
+      status: view.status.message,
+      note: view.status.note,
+      weekEndsAt: view.weekEndsAt,
+    },
+    points: view ? ((await getMpOverview(getDatabase(), user.id))?.balance ?? null) : null,
   };
   return json(result);
 }

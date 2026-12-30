@@ -3,10 +3,16 @@
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import {
   distanceFromBottom,
+  INITIAL_SETTLE_MAX_MS,
+  INITIAL_SETTLE_QUIET_MS,
   NEAR_BOTTOM_PX,
   replyAnchorDelta,
   shouldAutoScroll,
+  shouldFollowInitialLayout,
 } from "./chat-scroll.ts";
+
+/** Kullanıcının kaydırmayı devraldığını gösteren olaylar: ilk açılış alta tutması hemen bırakılır. */
+const USER_INPUT_EVENTS = ["wheel", "touchstart", "touchmove", "keydown", "pointerdown"] as const;
 
 function fromBottom(): number {
   return distanceFromBottom(
@@ -97,6 +103,9 @@ export function useChatScroll({
     const userJustSent = working && !prevWorkingRef.current;
     prevWorkingRef.current = working;
     if (shouldAutoScroll({ userJustSent, initial })) {
+      // İlk açılış: sonuç ızgarası bu anda henüz yerleşmemiştir; alta tutma aşağıdaki
+      // `settle` etkisindedir (tek seferlik kaydırma düzen büyüyünce yerinde kalıyordu).
+      if (initial && !userJustSent) return;
       if (userJustSent) {
         sentAtSeqRef.current = lastSeq;
         userSeqRef.current = awaitingReply ? null : lastSeq + 1;
@@ -129,6 +138,50 @@ export function useChatScroll({
     });
     return () => cancelAnimationFrame(frame);
   }, [lastSeq, working, signal]);
+
+  // İlk açılış (karar 0201 §2): sayfa alta kaydırılır, ama sonuç ızgarası ve görseller yerleştikçe
+  // belge büyür. Düzen sakinleşene (yeni büyüme yok) ya da üst sınıra kadar alt uç izlenir; kullanıcı
+  // dokunur/tekerlek/tuşa basar/kaydırma çubuğunu tutarsa HEMEN bırakılır. Sonradan (sakinleşmeden
+  // sonra) yüklenen görseller ve akan içerik kaydırmayı tetiklemez.
+  useEffect(() => {
+    const nav = performance.getEntriesByType?.("navigation")?.[0] as
+      | PerformanceNavigationTiming
+      | undefined;
+    if (!shouldFollowInitialLayout({ navigationType: nav?.type, scrollY: window.scrollY })) return;
+    let active = true;
+    let quiet: ReturnType<typeof setTimeout> | undefined;
+    let lastHeight = -1;
+    function stop() {
+      if (!active) return;
+      active = false;
+      clearTimeout(quiet);
+      clearTimeout(cap);
+      resize?.disconnect();
+      for (const type of USER_INPUT_EVENTS) window.removeEventListener(type, stop, true);
+    }
+    // `scrollIntoView` kullanılmaz: alt sentinelin `scroll-margin-bottom` değeri sabit alt panelin (soru
+    // paneli) yüksekliğidir ve panel yerleşince belge yüksekliği değişmeden güncellenir; erken bir
+    // çağrı mobilde panel yüksekliği kadar (≈270 px) kısa kalırdı. Belgenin sonu her zaman doğrudur.
+    function toBottom() {
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "auto" });
+    }
+    function onResize() {
+      if (!active) return;
+      const height = document.documentElement.scrollHeight;
+      if (height === lastHeight) return;
+      lastHeight = height;
+      toBottom();
+      clearTimeout(quiet);
+      quiet = setTimeout(stop, INITIAL_SETTLE_QUIET_MS);
+    }
+    const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(onResize);
+    const cap = setTimeout(stop, INITIAL_SETTLE_MAX_MS);
+    for (const type of USER_INPUT_EVENTS)
+      window.addEventListener(type, stop, { capture: true, passive: true });
+    resize?.observe(document.body);
+    onResize();
+    return stop;
+  }, []);
 
   // WebKit `overflow-anchor` desteklemez: sonradan gelen blok (değerlendirme, öne çıkanlar, görsel)
   // görünümün ÜSTÜNDEKİ içeriği büyütünce okunan yer kayar. Yalnız bu durumda, görünümdeki ilk

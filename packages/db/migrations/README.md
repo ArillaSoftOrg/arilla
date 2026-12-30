@@ -238,3 +238,7 @@ DETACH edilir.
 | `0155_trend_term_description_seed.sql` | Trendler (karar 0317): Sezonluk/Ogrenci aciklamalari; yalniz NULL ve `trend_terms.description` denetim kaydi yoksa (editoru ezmez, kaldirmayi geri getirmez) |
 | `0163_lexicon_drop_knitted_synonym.sql` | `kind: data` (karar 0364): "knitted" -> "kazak" es anlam satiri silinir (orme sapka/elbise/sus kazak sayiliyordu). Sema degismez |
 | `0165_session_authenticated_at.sql` | `session.authenticated_at`: mobil giris devriyle acilan oturum gercek kimlik dogrulama anini devralir (karar 0370). Yalnizca ekleme. |
+| `0167_report_metric_snapshot.sql` | `report_metric_snapshot`: ham kayitlar silinmeden once saklanan gunluk/aylik/birikimli toplu sayilar; `arilla_app` yalniz SELECT + INSERT (karar 0380). Yalnizca ekleme. |
+| `0168_account_leagues.sql` | Hesabim ligleri (karar 0381): `league_member`, `league_event`, `league_comparison`, `league_week`, `league_badge`. Yalnizca ekleme; kaynak hareketi ve rozet uygulama rolunce degistirilemez. |
+| `0169_mani_points.sql` | ManiPuan (karar 0375): `league_event.flavor`, `mp_member`, `mp_ledger`, `mp_achievement`. Yalnizca ekleme; defter uygulama rolunce degistirilemez. |
+| `0170_mani_rewards.sql` | ManiPuan asama 3 (karar 0382): `mp_pause`, `mp_report`, `mp_feedback_award`, `mp_invite_block`, `mp_redemption`. Yalnizca ekleme. |
