@@ -20,6 +20,7 @@ import { COMPARISON_HISTORY } from "./compare-context.ts";
 import type { SearchIntent } from "./contract.ts";
 import { rerankByImage } from "./image-rerank.ts";
 import { recordTurnMetric } from "./metrics.ts";
+import { beginStage, progressContext } from "./progress.ts";
 import { isSafeCompareEnabled } from "./safe-compare.ts";
 import {
   CHAT_RESULT_LIMIT,
@@ -228,6 +229,8 @@ export async function ensureViewSnapshot(
   };
   deps.onCompute?.(claim.attempt);
   let result: IntentSearchResult;
+  // Karar 0374: yalnız gerçek hesaplamada görünür; hazır snapshot okumasında aşama yazılmaz.
+  const endStage = beginStage(progressContext()?.searchStage ?? "catalog");
   try {
     const [message, ...earlier] = isSafeCompareEnabled()
       ? await turnUserMessages(db, input.turnId).catch(() => [])
@@ -252,6 +255,8 @@ export async function ensureViewSnapshot(
     if (!(error instanceof IntentSearchTimeoutError))
       console.error("[sohbet] view search", error instanceof Error ? error.name : "unknown");
     return failed(error instanceof IntentSearchTimeoutError ? "search_timeout" : "service_error");
+  } finally {
+    endStage();
   }
   const data = snapshotFromSearch(result, input.intent, input.sort ?? null);
   if (data.outcome === "timeout")

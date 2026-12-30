@@ -1,10 +1,10 @@
 import { getConsents, hasChatImageConsent, isChatImageEnabled } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { requireUser } from "../../lib/dal.ts";
+import account from "../account.module.css";
+import { Icon, IconTile, PageHeader, Section } from "../account-ui.tsx";
 import { ChatImageConsentWithdraw } from "./chat-image-consent-client.tsx";
-import styles from "./page.module.css";
 import { PrivacyTogglesClient } from "./privacy-toggles-client.tsx";
 
 export const metadata: Metadata = {
@@ -26,37 +26,35 @@ export default async function GizlilikTercihleriPage() {
   const chatImageGranted = await hasChatImageConsent(getDatabase(), user.id);
 
   return (
-    <div className={styles.page}>
-      <nav className={styles.breadcrumb} aria-label="Konum">
-        <Link href="/hesap" className={styles.link}>
-          Hesabım
-        </Link>{" "}
-        › Gizlilik tercihleri
-      </nav>
-      <h1 className={styles.title}>Gizlilik tercihleri</h1>
-      <p className={styles.text}>
-        Kişiselleştirme ve anonim keşif yeni hesaplarda açık başlar. Tercihlerini istediğin zaman
-        değiştirebilirsin; kapatınca ilgili kullanım durur.
-      </p>
-      <PrivacyTogglesClient
-        historyAndPersonalization={consents.browsing_history || consents.personalization}
-        publicDiscovery={consents.public_discovery}
-        marketingEmail={consents.marketing_email}
-        hasEmail={Boolean(user.email)}
+    <>
+      <PageHeader
+        title="Gizlilik tercihleri"
+        lead="Kişiselleştirme ve anonim keşif yeni hesaplarda açık başlar. Tercihlerini istediğin zaman değiştirebilirsin; kapatınca ilgili kullanım durur."
       />
+      <Section id="gizlilik-tercihler" title="Tercihler">
+        <PrivacyTogglesClient
+          historyAndPersonalization={consents.browsing_history || consents.personalization}
+          publicDiscovery={consents.public_discovery}
+          marketingEmail={consents.marketing_email}
+          hasEmail={Boolean(user.email)}
+        />
+      </Section>
       {chatImageGranted || isChatImageEnabled() ? (
         <ChatImageConsentWithdraw granted={chatImageGranted} />
       ) : null}
-      <section className={styles.list} aria-labelledby="veri-indir-baslik">
-        <h2 id="veri-indir-baslik" className={styles.itemTitle}>
-          Verilerin
-        </h2>
-        <p className={styles.text}>Hesabındaki verileri JSON dosyası olarak indirebilirsin.</p>
-        {/* Düz `a`: indirme ucu sayfa değil; `Link` onu önceden getirmeye çalışırdı. */}
-        <a href="/hesap/veri-indir" download className={`${styles.link} ${styles.download}`}>
-          Verilerimi indir
-        </a>
-      </section>
-    </div>
+      <Section id="veri-indir-baslik" title="Verilerin">
+        <div className={account.panel}>
+          {/* Düz `a`: indirme ucu sayfa değil; `Link` onu önceden getirmeye çalışırdı. */}
+          <a href="/hesap/veri-indir" download className={account.row}>
+            <IconTile name="download" />
+            <span className={account.rowText}>
+              <span className={account.rowTitle}>Verilerimi indir</span>
+              <span className={account.rowMeta}>Hesabındaki veriler, JSON dosyası olarak.</span>
+            </span>
+            <Icon name="chevron" size={18} />
+          </a>
+        </div>
+      </Section>
+    </>
   );
 }

@@ -4,8 +4,11 @@ import type { SessionConfirmation } from "@arilla/core";
 import { Button, PasswordInput } from "@arilla/ui";
 import Link from "next/link";
 import { unstable_rethrow, useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import account from "../account.module.css";
+import { IconTile, Section } from "../account-ui.tsx";
 import { logoutAllDevicesAction } from "../actions.ts";
+import { ConfirmDialog, DialogError, DialogText } from "../confirm-dialog-client.tsx";
 import { revokeOtherSessionsAction, revokeSessionAction } from "./actions.ts";
 import styles from "./page.module.css";
 import type { SessionActionResult } from "./result.ts";
@@ -13,32 +16,49 @@ import type { SessionActionResult } from "./result.ts";
 export interface SessionRow {
   ref: string;
   current: boolean;
+  icon: "app" | "phone" | "laptop";
   name: string;
   lastUsed: string;
   signedIn: string;
 }
 
-type Target = { kind: "one"; row: SessionRow } | { kind: "others" } | { kind: "all" };
+type Target = { trigger: HTMLElement } & (
+  | { kind: "one"; row: SessionRow }
+  | { kind: "others"; count: number }
+  | { kind: "all"; count: number }
+);
 
 const RELOGIN_HREF = "/giris?next=%2Fhesap%2Foturumlar";
 
 const DIALOG_COPY = {
-  one: {
-    title: "Bu oturum sonlandırılsın mı?",
-    body: "O cihazda hesabından çıkış yapılır.",
-    confirm: "Oturumu sonlandır",
-  },
-  others: {
-    title: "Diğer tüm cihazlardan çıkış yapılsın mı?",
-    body: "Bu cihaz açık kalır; diğer bütün oturumlar sonlandırılır.",
-    confirm: "Diğerlerinden çıkış yap",
-  },
-  all: {
-    title: "Tüm oturumlar sonlandırılsın mı?",
-    body: "Bu cihaz da dahil her yerden çıkış yapılır. Devam etmek için yeniden giriş yapman gerekir.",
-    confirm: "Bu cihaz dahil çıkış yap",
-  },
+  one: { title: "Bu oturum sonlandırılsın mı?", confirm: "Oturumu sonlandır" },
+  others: { title: "Diğer tüm cihazlardan çıkış yapılsın mı?", confirm: "Diğerlerinden çıkış yap" },
+  all: { title: "Tüm oturumlar sonlandırılsın mı?", confirm: "Bu cihaz dahil çıkış yap" },
 } as const;
+
+function effectText(target: Target) {
+  if (target.kind === "one") {
+    return "O cihazda hesabından çıkış yapılır. Diğer oturumların ve şu an kullandığın oturum açık kalır.";
+  }
+  if (target.kind === "others") {
+    return `Diğer ${target.count} oturum sonlandırılır ve o cihazlarda hesabından çıkış yapılır. Şu an kullandığın oturum açık kalır.`;
+  }
+  return `Açık ${target.count} oturumun tamamı sonlandırılır; şu an kullandığın cihaz da dahil her yerden çıkış yapılır. Devam etmek için yeniden giriş yapman gerekir.`;
+}
+
+/** Zaman bilgisi: mobilde iki sütunlu küçük liste, genişte tek satır. */
+function Times({ lastUsed, signedIn }: { lastUsed: string; signedIn: string }) {
+  return (
+    <dl className={styles.times}>
+      <div>
+        <dt>Son etkinlik</dt> <dd>{lastUsed}</dd>
+      </div>
+      <div>
+        <dt>Giriş</dt> <dd>{signedIn}</dd>
+      </div>
+    </dl>
+  );
+}
 
 const ERROR_COPY = {
   wrong_password: "Şifre hatalı.",
@@ -63,7 +83,10 @@ export function SessionsClient({
 }) {
   const [target, setTarget] = useState<Target | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const hasOthers = sessions.some((row) => !row.current);
+  const current = sessions.filter((row) => row.current);
+  const others = sessions.filter((row) => !row.current);
+  const hasOthers = others.length > 0;
+  const noticeRef = useRef<HTMLParagraphElement>(null);
 
   function open(next: Target) {
     setNotice(null);
@@ -72,64 +95,109 @@ export function SessionsClient({
 
   return (
     <>
-      <p className={notice ? styles.notice : styles.noticeEmpty} role="status">
+      <p
+        ref={noticeRef}
+        tabIndex={-1}
+        className={notice ? styles.notice : styles.noticeEmpty}
+        role="status"
+      >
         {notice}
       </p>
-      <ul className={styles.list}>
-        {sessions.map((row) => (
-          <li key={row.ref} className={styles.item}>
-            <div className={styles.details}>
-              <h2 className={styles.name}>
-                {row.name}
-                {row.current ? <span className={styles.badge}>Bu cihaz</span> : null}
-              </h2>
-              <p className={styles.meta}>Son etkinlik: {row.current ? "şu an" : row.lastUsed}</p>
-              <p className={styles.meta}>Giriş: {row.signedIn}</p>
-            </div>
-            {row.current ? null : (
-              <Button
-                type="button"
-                variant="secondary"
-                shape="pill"
-                aria-label={`Sonlandır: ${row.name}, son etkinlik ${row.lastUsed}`}
-                onClick={() => open({ kind: "one", row })}
-              >
-                Sonlandır
-              </Button>
-            )}
-          </li>
-        ))}
-      </ul>
-      {hasOthers ? null : <p className={styles.text}>Başka açık oturumun yok.</p>}
-      <div className={styles.bulk}>
+      <Section id="oturum-mevcut" title="Mevcut oturum">
+        <ul className={`${account.panel} ${styles.currentPanel}`}>
+          {current.map((row) => (
+            <li key={row.ref} className={styles.session}>
+              <span className={styles.icon}>
+                <IconTile name={row.icon} highlight />
+              </span>
+              <h3 className={styles.sessionName}>{row.name}</h3>
+              <Times lastUsed="şu an" signedIn={row.signedIn} />
+            </li>
+          ))}
+        </ul>
+      </Section>
+      <Section
+        id="oturum-diger"
+        title={hasOthers ? `Diğer oturumlar (${others.length})` : "Diğer oturumlar"}
+        action={
+          hasOthers ? (
+            <Button
+              type="button"
+              variant="secondary"
+              shape="pill"
+              className={`${account.compactButton} ${styles.bulkOthers}`}
+              aria-haspopup="dialog"
+              onClick={(event) =>
+                open({ kind: "others", count: others.length, trigger: event.currentTarget })
+              }
+            >
+              Diğer tüm cihazlardan çıkış yap
+            </Button>
+          ) : null
+        }
+      >
         {hasOthers ? (
-          <Button
-            type="button"
-            variant="secondary"
-            shape="pill"
-            onClick={() => open({ kind: "others" })}
-          >
-            Diğer tüm cihazlardan çıkış yap
-          </Button>
-        ) : null}
-        <Button
-          type="button"
-          variant="secondary"
-          shape="pill"
-          onClick={() => open({ kind: "all" })}
-        >
-          Tüm oturumları sonlandır
-        </Button>
-        <p className={styles.meta}>Tüm oturumları sonlandırırsan bu cihazdan da çıkarsın.</p>
-      </div>
+          <ul className={account.panel}>
+            {others.map((row) => (
+              <li key={row.ref} className={styles.session}>
+                <span className={styles.icon}>
+                  <IconTile name={row.icon} />
+                </span>
+                <h3 className={styles.sessionName}>{row.name}</h3>
+                <Times lastUsed={row.lastUsed} signedIn={row.signedIn} />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  shape="pill"
+                  className={`${account.compactButton} ${styles.revoke}`}
+                  aria-label={`Sonlandır: ${row.name}, son etkinlik ${row.lastUsed}`}
+                  aria-haspopup="dialog"
+                  onClick={(event) => open({ kind: "one", row, trigger: event.currentTarget })}
+                >
+                  Sonlandır
+                </Button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className={styles.text}>Başka açık oturumun yok.</p>
+        )}
+      </Section>
+      <Section id="oturum-tehlikeli" title="Tehlikeli işlemler" danger>
+        <div className={`${account.panel} ${account.dangerPanel}`}>
+          <div className={`${account.row} ${styles.dangerRow}`}>
+            <IconTile name="out" />
+            <div className={account.rowText}>
+              <p className={account.rowTitle}>Her yerden çıkış yap</p>
+              <p className={account.rowMeta}>
+                Tüm oturumları sonlandırırsan bu cihazdan da çıkarsın.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="secondary"
+              shape="pill"
+              className={`${account.compactButton} ${account.dangerButton} ${styles.dangerAction}`}
+              aria-haspopup="dialog"
+              onClick={(event) =>
+                open({ kind: "all", count: sessions.length, trigger: event.currentTarget })
+              }
+            >
+              Tüm oturumları sonlandır
+            </Button>
+          </div>
+        </div>
+      </Section>
       {target ? (
-        <ConfirmDialog
+        <SessionConfirm
           target={target}
           confirmation={confirmation}
           onClose={() => setTarget(null)}
           onDone={(message) => {
             setTarget(null);
             setNotice(message);
+            // Tetikleyen düğme listeden kalkar; odak sonucu okuyan satıra gider.
+            requestAnimationFrame(() => noticeRef.current?.focus());
           }}
         />
       ) : null}
@@ -137,7 +205,7 @@ export function SessionsClient({
   );
 }
 
-function ConfirmDialog({
+function SessionConfirm({
   target,
   confirmation,
   onClose,
@@ -150,28 +218,14 @@ function ConfirmDialog({
 }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<keyof typeof ERROR_COPY | null>(null);
-  const ref = useRef<HTMLDialogElement>(null);
+  const form = useRef<HTMLFormElement>(null);
   const router = useRouter();
-  const titleId = useId();
-  const textId = useId();
   const copy = DIALOG_COPY[target.kind];
   // Sayfa açıkken 1 saatlik pencere dolabilir: sunucu reddederse yenilenen değer gelir.
   const relogin = confirmation === "reauth";
 
-  useEffect(() => {
-    const previous = document.activeElement;
-    if (!ref.current?.open) ref.current?.showModal();
-    return () => {
-      if (previous instanceof HTMLElement && previous.isConnected) {
-        previous.focus({ preventScroll: true });
-      }
-    };
-  }, []);
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (pending) return;
-    const value = new FormData(event.currentTarget).get("password");
+  async function submit() {
+    const value = form.current ? new FormData(form.current).get("password") : null;
     const password = typeof value === "string" ? value : undefined;
     setPending(true);
     setError(null);
@@ -198,53 +252,40 @@ function ConfirmDialog({
   }
 
   return (
-    <dialog
-      ref={ref}
-      role="alertdialog"
-      className={styles.dialog}
-      aria-labelledby={titleId}
-      aria-describedby={textId}
-      onCancel={(event) => {
-        event.preventDefault();
-        if (!pending) onClose();
-      }}
-    >
-      <form onSubmit={submit} className={styles.form}>
-        <h2 id={titleId} className={styles.dialogTitle}>
-          {copy.title}
-        </h2>
-        <div id={textId} className={styles.form}>
-          {target.kind === "one" ? <p className={styles.name}>{target.row.name}</p> : null}
-          <p className={styles.text}>{copy.body}</p>
-          {relogin ? (
-            <p className={styles.text}>
-              {ERROR_COPY.reauth} Yeniden girişten sonra bu cihazın eski oturumu da listede
-              görünebilir.
-            </p>
+    <ConfirmDialog
+      title={copy.title}
+      busy={pending}
+      returnFocusTo={target.trigger}
+      formRef={form}
+      onClose={onClose}
+      onSubmit={submit}
+      fields={
+        <>
+          {confirmation === "password" ? (
+            <PasswordInput
+              label="Devam etmek için mevcut şifreni gir"
+              name="password"
+              autoComplete="current-password"
+              required
+              showLabel="Şifreyi göster"
+              hideLabel="Şifreyi gizle"
+              data-autofocus
+            />
           ) : null}
-        </div>
-        {confirmation === "password" ? (
-          <PasswordInput
-            label="Devam etmek için mevcut şifreni gir"
-            name="password"
-            autoComplete="current-password"
-            required
-            showLabel="Şifreyi göster"
-            hideLabel="Şifreyi gizle"
-          />
-        ) : null}
-        {error && !(relogin && error === "reauth") ? (
-          <p className={styles.error} role="alert">
-            {ERROR_COPY[error]}
-          </p>
-        ) : null}
-        <div className={styles.actions}>
+          {error && !(relogin && error === "reauth") ? (
+            <DialogError>{ERROR_COPY[error]}</DialogError>
+          ) : null}
+        </>
+      }
+      actions={
+        <>
           <Button
             type="button"
             variant="secondary"
             shape="pill"
             disabled={pending}
             onClick={onClose}
+            data-autofocus={confirmation === "password" ? undefined : true}
           >
             Vazgeç
           </Button>
@@ -253,12 +294,28 @@ function ConfirmDialog({
               Yeniden giriş yap
             </Link>
           ) : (
-            <Button type="submit" variant="primary" shape="pill" disabled={pending}>
+            <Button type="submit" variant="accent" shape="pill" disabled={pending}>
               {pending ? "Sonlandırılıyor" : copy.confirm}
             </Button>
           )}
+        </>
+      }
+    >
+      {target.kind === "one" ? (
+        <div className={styles.device}>
+          <span className={styles.icon}>
+            <IconTile name={target.row.icon} />
+          </span>
+          <p className={styles.sessionName}>{target.row.name}</p>
+          <Times lastUsed={target.row.lastUsed} signedIn={target.row.signedIn} />
         </div>
-      </form>
-    </dialog>
+      ) : null}
+      <DialogText>{effectText(target)}</DialogText>
+      {relogin ? (
+        <DialogText>
+          {ERROR_COPY.reauth} Yeniden girişten sonra bu cihazın eski oturumu da listede görünebilir.
+        </DialogText>
+      ) : null}
+    </ConfirmDialog>
   );
 }

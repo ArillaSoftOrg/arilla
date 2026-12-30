@@ -15,6 +15,7 @@
  * ASLA fırlatmaz: her başarısızlık bir `status` olur. Günlük yalnız sabit kod taşır.
  */
 import { apiUsage, type Database } from "@arilla/db";
+import { withStage } from "../chat/progress.ts";
 import { isRedisUnavailableError } from "../redis/client.ts";
 import {
   type GuardDenial,
@@ -312,7 +313,8 @@ export async function searchListingRows(
         if (!provider.organic) {
           throw Object.assign(new Error("organic"), { code: "invalid_request" });
         }
-        return provider.organic(query);
+        const organic = provider.organic.bind(provider);
+        return withStage("secondhand", () => organic(query));
       },
     });
     return { status: run.status, denial: run.denial, planReason: run.planReason, rows: run.value };
@@ -347,7 +349,8 @@ export async function searchLive(
       limits: ready.limits,
       runtime: runtimeFor(ready.env, ready.limits, deps),
       flightParts: [built.query],
-      call: (provider) => provider.search(built.query),
+      // Karar 0374: aşama yalnız sağlayıcıya gerçekten gidilirken (kota/önbellek reddinde değil).
+      call: (provider) => withStage("web", () => provider.search(built.query)),
     });
     return { status: run.status, denial: run.denial, planReason: run.planReason, page: run.value };
   } catch (error) {
