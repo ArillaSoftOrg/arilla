@@ -58,7 +58,7 @@ import { streamTurn } from "./chat-turn-stream.ts";
 import { RESEARCH_COPY } from "./research-copy.ts";
 import { ResearchTimeline } from "./research-timeline.tsx";
 import styles from "./sohbet.module.css";
-import { LiveTurnContext, TurnProgressLine } from "./turn-progress.tsx";
+import { LiveTurnContext, TurnOpening, TurnProgressLine } from "./turn-progress.tsx";
 import { useAutosize } from "./use-autosize.ts";
 import { useChatScroll } from "./use-chat-scroll.ts";
 import { useIsMobile } from "./use-is-mobile.ts";
@@ -613,7 +613,7 @@ export function ChatInteractive({
     progressEnabled &&
     error === null &&
     (liveSeq !== null || (showThinking && (!previewActive || searchPreview)));
-  const progressLabel = useTurnProgress(conversationId, progressActive ? progressSeq : null);
+  const turnProgress = useTurnProgress(conversationId, progressActive ? progressSeq : null);
   const thinkingStep = useProgressLabel(showThinking && !previewActive, CHAT_COPY.thinkingSteps);
   const resultsStep = useProgressLabel(previewActive, CHAT_COPY.resultsSteps);
 
@@ -695,7 +695,15 @@ export function ChatInteractive({
         ) : null}
 
         {progressActive && (searchPreview || !previewActive) ? (
-          <TurnProgressLine label={progressLabel} />
+          <>
+            {turnProgress.opening ? (
+              <TurnOpening
+                turnKey={`${conversationId}:opening:${progressSeq}`}
+                text={turnProgress.opening}
+              />
+            ) : null}
+            <TurnProgressLine label={turnProgress.label} />
+          </>
         ) : preview && preview.seq > lastSeq && preview.kind === "research" ? (
           // Karar 0348: geçici cümle gösterilmez; cevap araştırmanın doğrulanan metnidir.
           <ChatPendingRow label={RESEARCH_COPY.starting} />

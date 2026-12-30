@@ -1,4 +1,4 @@
-import { type ProgressView, readProgressView } from "@arilla/core";
+import { type ProgressSnapshot, readProgress } from "@arilla/core";
 import { SSE_MAX_MS, StreamSlots } from "./sse.ts";
 
 /** Değişiklik yoksa da anlık durum bu aralıkla yinelenir: istemci sessizliği kopma sayar. */
@@ -7,9 +7,9 @@ const PROGRESS_POLL_MS = 300;
 
 const slots = new StreamSlots();
 
-export function progressEvent(seq: number, stage: ProgressView | null): string {
+export function progressEvent(seq: number, snapshot: ProgressSnapshot): string {
   // Olay `id`si YOK: tur olaylarının `Last-Event-ID` sırasıyla karışmaz.
-  return `event: progress\ndata: ${JSON.stringify({ seq, stage })}\n\n`;
+  return `event: progress\ndata: ${JSON.stringify({ seq, ...snapshot })}\n\n`;
 }
 
 /**
@@ -20,7 +20,7 @@ export function progressStream(
   request: Request,
   user: { id: number },
   conversationId: string,
-  read: typeof readProgressView = readProgressView,
+  read: typeof readProgress = readProgress,
   pollMs: number = PROGRESS_POLL_MS,
 ): Response {
   const seq = Number(new URL(request.url).searchParams.get("seq"));
@@ -41,19 +41,20 @@ export function progressStream(
     async start(controller) {
       const send = (text: string) => controller.enqueue(encoder.encode(text));
       send(": open\nretry: 1000\n\n");
-      let last: ProgressView | null | undefined;
+      let last = "";
       let sentAt = 0;
       try {
         while (!cancelled && !request.signal.aborted && Date.now() - started < SSE_MAX_MS) {
-          const view = await read({
+          const snapshot = await read({
             userId: user.id,
             conversationId,
             userMessageSeq: seq,
           });
           if (cancelled) break;
-          if (view !== last || Date.now() - sentAt >= PROGRESS_REPEAT_MS) {
-            send(progressEvent(seq, view));
-            last = view;
+          const event = progressEvent(seq, snapshot);
+          if (event !== last || Date.now() - sentAt >= PROGRESS_REPEAT_MS) {
+            send(event);
+            last = event;
             sentAt = Date.now();
           }
           await new Promise((resolve) => setTimeout(resolve, pollMs));

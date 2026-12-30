@@ -1,6 +1,8 @@
 "use client";
 
 import { createContext, type ReactNode, useContext, useLayoutEffect } from "react";
+import { ChatMarkdown, RevealTurn } from "./chat-markdown.tsx";
+import { markRevealTurn } from "./chat-reveal.ts";
 import styles from "./sohbet.module.css";
 
 /**
@@ -13,6 +15,21 @@ export function TurnProgressLine({ label }: { label: string }) {
       <div className={styles.progressLine} role="status" aria-atomic="true">
         {label}
       </div>
+    </div>
+  );
+}
+
+/**
+ * Geçici başlangıç cümlesi: asistan yanıtıyla aynı yazı biçiminde, aynı okuma hızında. Yanıt hazır olunca yazım
+ * yarıda olsa bile kaldırılır; sohbet geçmişine girmez.
+ */
+export function TurnOpening({ turnKey, text }: { turnKey: string; text: string }) {
+  markRevealTurn(turnKey);
+  return (
+    <div className={`${styles.row} ${styles.rowAssistant}`} data-turn-opening="">
+      <RevealTurn turn={turnKey}>
+        <ChatMarkdown text={text} />
+      </RevealTurn>
     </div>
   );
 }
