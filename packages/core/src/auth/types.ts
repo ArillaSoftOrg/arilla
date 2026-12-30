@@ -43,7 +43,7 @@ export interface SessionUser {
   avatarUrl: string | null;
   role: UserRole;
   /**
-   * Oturumun açıldığı an. Yalnızca `verifySessionToken` doldurur; yönetimde
+   * Kimliğin doğrulandığı an (mobil devirde kaynak oturumunki, karar 0370). Yalnızca `verifySessionToken` doldurur; yönetimde
    * hassas işlemler taze oturum ister (docs/decisions/0041).
    */
   sessionCreatedAt?: Date;

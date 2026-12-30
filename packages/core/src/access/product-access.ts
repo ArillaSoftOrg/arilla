@@ -134,8 +134,11 @@ export function postAuthRedirect(
   // Paylasilan anket baglantisi (karar 0058): lansman oncesi de giris sonrasi
   // ankete donulur. Yalnizca `/anket/<slug>` (sorgu yok) - serbest `next` degil.
   const safe = safeRedirectPath(next);
-  return SURVEY_PATH.test(safe) ? safe : EARLY_ACCESS_PATH;
+  // Oturum yonetimi icin yeniden giris (karar 0370): sayfa lansman kapisinin disindadir.
+  return SURVEY_PATH.test(safe) || safe === SESSIONS_PATH ? safe : EARLY_ACCESS_PATH;
 }
+
+const SESSIONS_PATH = "/hesap/oturumlar";
 
 const SURVEY_PATH = /^\/anket\/[a-z0-9]+(-[a-z0-9]+)*$/;
 

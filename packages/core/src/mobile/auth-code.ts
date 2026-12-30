@@ -45,7 +45,7 @@ export function mobileChallengeOf(verifier: string): string {
 const keyOf = (code: string) => `mobile:auth:${hashToken(code)}`;
 
 export async function issueMobileAuthCode(
-  input: { userId: number; challenge: string; provider: AuthEventProvider },
+  input: { userId: number; sessionId: string; challenge: string; provider: AuthEventProvider },
   store: MobileAuthCodeStore = redisStore,
 ): Promise<string> {
   const code = generateRawToken();
@@ -57,7 +57,7 @@ export async function issueMobileAuthCode(
 export async function redeemMobileAuthCode(
   input: { code: unknown; verifier: unknown },
   store: MobileAuthCodeStore = redisStore,
-): Promise<{ userId: number; provider: AuthEventProvider } | null> {
+): Promise<{ userId: number; sessionId: string; provider: AuthEventProvider } | null> {
   const { code, verifier } = input;
   if (typeof code !== "string" || code.length < 16 || code.length > 128) return null;
   if (typeof verifier !== "string" || !VERIFIER.test(verifier)) return null;
@@ -65,9 +65,10 @@ export async function redeemMobileAuthCode(
   if (!raw) return null;
   const record = JSON.parse(raw) as {
     userId: number;
+    sessionId?: string;
     challenge: string;
     provider: AuthEventProvider;
   };
-  if (record.challenge !== mobileChallengeOf(verifier)) return null;
-  return { userId: record.userId, provider: record.provider };
+  if (!record.sessionId || record.challenge !== mobileChallengeOf(verifier)) return null;
+  return { userId: record.userId, sessionId: record.sessionId, provider: record.provider };
 }

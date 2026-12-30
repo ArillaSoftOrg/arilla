@@ -738,7 +738,9 @@ CREATE TABLE session (
                                ('chrome','safari','firefox','edge','samsung','opera','other')),
     country_code   TEXT CHECK (country_code IS NULL OR country_code ~ '^[A-Z]{2}$'),
     -- 0162 (karar 0361): yonetim konsolundaki son gercek etkilesim.
-    admin_last_active_at TIMESTAMPTZ
+    admin_last_active_at TIMESTAMPTZ,
+    -- 0165 (karar 0370): yalniz mobil devirle acilan oturumda dolu; NULL = `created_at`.
+    authenticated_at TIMESTAMPTZ
 );
 CREATE INDEX session_user_idx ON session (user_id);
 CREATE INDEX session_expiry_idx ON session (expires_at);

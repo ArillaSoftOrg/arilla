@@ -272,14 +272,18 @@ describe("mobile API", () => {
     const { id } = await newUser();
     const verifier = randomBytes(32).toString("hex");
     const challenge = createHash("sha256").update(verifier).digest("base64url");
-    const code = await issueMobileAuthCode({ userId: id, challenge, provider: "email" });
+    const { rows } = await owner.query("SELECT id FROM session WHERE user_id = $1", [id]);
+    const sessionId = rows[0].id as string;
+    const issue = () =>
+      issueMobileAuthCode({ userId: id, sessionId, challenge, provider: "email" });
+    const code = await issue();
     const first = await call("POST", "auth/exchange", { body: { code, verifier } });
     expect(first.status).toBe(200);
     const token = (first.data as { token: string }).token;
     expect((await call("GET", "me", { token })).status).toBe(200);
     expect((await call("POST", "auth/exchange", { body: { code, verifier } })).status).toBe(401);
 
-    const other = await issueMobileAuthCode({ userId: id, challenge, provider: "email" });
+    const other = await issue();
     const wrong = await call("POST", "auth/exchange", {
       body: { code: other, verifier: randomBytes(32).toString("hex") },
     });

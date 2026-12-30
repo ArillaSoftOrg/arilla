@@ -238,6 +238,15 @@ describe("Apple route'ları", () => {
     }
   });
 
+  it("yeniden giriş oturum yönetimi sayfasına döner", async () => {
+    appleEnv();
+    const { response } = await appleRoundTrip(
+      { sub: `web-apple-sessions-${suffix}` },
+      "/hesap/oturumlar",
+    );
+    expect(location(response)).toBe("/hesap/oturumlar");
+  });
+
   it("yönetici Apple ile güvenli next'e (admin niyeti korunur)", async () => {
     appleEnv();
     const { response } = await appleRoundTrip(
@@ -308,6 +317,15 @@ describe("telefon route'ları", () => {
     expect(location(response)).toBe("/giris/telefon?hata=gonderilemedi");
     expect(errors).toEqual(["[giris] phone code not sent: sms:netgsm:30"]);
     expect(errors.join()).not.toContain(p(2).slice(1));
+  });
+
+  it("yeniden giriş oturum yönetimi sayfasına döner", async () => {
+    netgsmEnv();
+    const bodies = stubNetgsm("00");
+    await postPhone("kod-gonder", { phone: p(4), next: "/hesap/oturumlar" });
+    const sms = JSON.parse(bodies[0] ?? "{}") as { msg: string };
+    const code = /(\d{6})/.exec(sms.msg)?.[1] ?? "";
+    expect(location(await postPhone("dogrula", { code }))).toBe("/hesap/oturumlar");
   });
 
   it("başarılı akış: kod → tekrar gönderme beklemesi → yanlış kod → doğru kod → başarı ekranı", async () => {

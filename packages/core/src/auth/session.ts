@@ -34,6 +34,8 @@ export interface CreateSessionInput {
   provider: AuthEventProvider;
   /** 0049: hesap bu islemde mi acildi (`sign_up` olayi). */
   isNewUser: boolean;
+  /** 0370: yalniz mobil devir verir; kaynak oturumun kimlik dogrulama ani. */
+  authenticatedAt?: Date;
   /** 0049: kaba istek baglami; verilmezse bos. */
   context?: RequestContext;
 }
@@ -64,6 +66,7 @@ export async function createSessionForUser(
       userAgent: input.userAgent,
       ip: input.ip,
       expiresAt: sessionExpiresAt,
+      authenticatedAt: input.authenticatedAt,
       deviceClass: context.deviceClass,
       browserFamily: context.browserFamily,
       countryCode: context.countryCode,
@@ -100,6 +103,7 @@ export async function verifySessionToken(
       sessionId: session.id,
       expiresAt: session.expiresAt,
       sessionCreatedAt: session.createdAt,
+      sessionAuthenticatedAt: session.authenticatedAt,
       sessionLastUsedAt: session.lastUsedAt,
       sessionAdminActiveAt: session.adminLastActiveAt,
       userId: appUser.id,
@@ -141,7 +145,8 @@ export async function verifySessionToken(
     displayName: row.displayName,
     avatarUrl: row.avatarUrl,
     role: row.role,
-    sessionCreatedAt: row.sessionCreatedAt,
+    // 0370: taze giris ve yonetim penceresi dogrulama anindan sayilir; devir bunu yenilemez.
+    sessionCreatedAt: row.sessionAuthenticatedAt ?? row.sessionCreatedAt,
     sessionId: row.sessionId,
     // Yonetim hareketsizligi: yalniz konsoldaki gercek etkilesim yazar (karar 0361).
     sessionAdminActiveAt: row.sessionAdminActiveAt,
@@ -193,7 +198,7 @@ export async function touchAdminActivity(
     .where(
       and(
         eq(session.id, sessionId),
-        sql`${session.createdAt} >= ${at(now.getTime() - ADMIN_SESSION_MAX_AGE_MS)}`,
+        sql`COALESCE(${session.authenticatedAt}, ${session.createdAt}) >= ${at(now.getTime() - ADMIN_SESSION_MAX_AGE_MS)}`,
         sql`COALESCE(${session.adminLastActiveAt}, ${session.createdAt}) >= ${at(now.getTime() - ADMIN_IDLE_TIMEOUT_MS)}`,
       ),
     )
