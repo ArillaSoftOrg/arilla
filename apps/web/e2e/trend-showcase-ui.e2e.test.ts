@@ -101,7 +101,10 @@ async function dialog(
     page,
     `[...document.querySelectorAll("dialog[open] button[type=submit]")].some((b) => !b.disabled)`,
   );
-  await page.evaluate(`document.querySelector("dialog[open] button[type=submit]").click()`);
+  await page.evaluate(`(() => {
+    const b = document.querySelector("dialog[open] button[type=submit]");
+    if (b.textContent.trim() !== ${JSON.stringify(submit)}) throw new Error("beklenmeyen düğme: " + b.textContent);
+    b.click(); })()`);
   await until(page, `!document.querySelector("dialog[open]")`);
 }
 
