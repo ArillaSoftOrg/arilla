@@ -18,7 +18,9 @@ Yalnız `/trendler` listesi. **İlişkili:** 0358 (nihai tipografi), 0359 (temat
    ekranda sekmeler taşsa da yoktu; artık her genişlikte yalnız taşma varken görünür. (b) Taşma, ok yeri
    ayrıldıktan sonra daralan LİSTENİN genişliğine göre ölçülüyordu; sekmeler okla birlikte sığmayıp
    oksuz sığdığında ok sonsuza dek görünürdü (ör. 604-624 px). Ölçüm artık kabın tam genişliğine göre;
-   kap, liste ve her sekme `ResizeObserver` ile, yazı tipi yüklenince de yeniden ölçülür.
+   kap, liste ve her sekme `ResizeObserver` ile, yazı tipi yüklenince de yeniden ölçülür. Masaüstünde liste
+   kabından negatif kenar boşluğu (odak halkası payı) kadar taşar; bu pay kullanılabilir genişliğe eklenir,
+   aksi halde ok durumundan gelen ölçüm 8 px'lik bir bölgede takılı kalırdı.
 5. **Geri dönüşte durum.** Seçili sekme zaten adres çapasındadır. "Tüm koleksiyonlar" açık/kapalı durumu
    ve kaydırma konumu tarayıcı geçmiş kaydında (`history.state`, anahtar `trendlerView`) tutulur: kayıt
    sayfaya özeldir, geri dönüşte aynı kayıt gelir, yeni ziyarette yoktur. `localStorage`/`sessionStorage`
