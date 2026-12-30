@@ -1,6 +1,7 @@
 "use client";
 
 import type { SearchIntent } from "@arilla/core";
+import { formatHistoryDate } from "@arilla/core/price-history-view";
 import { Button, CloseIcon, formatTRY, Input, ProductImage } from "@arilla/ui";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { ComparisonTable } from "./chat-comparison-table.tsx";
@@ -223,7 +224,7 @@ function AlarmForm({ tools, product }: { tools: ChatProductTools; product: ChatT
         setError(
           target === null
             ? "Alarm değiştirilemedi. Tekrar deneyebilirsin."
-            : "Alarm kurulamadı. Hedef fiyat güncel fiyatın altında olmalı.",
+            : `Alarm kurulamadı. Hedef fiyat ${product.sighting ? "son görülen" : "güncel"} fiyatın altında olmalı.`,
         );
     } finally {
       writing.current = false;
@@ -252,7 +253,11 @@ function AlarmForm({ tools, product }: { tools: ChatProductTools; product: ChatT
     <div className={styles.form}>
       {!tools.demoNotice ? (
         <p>
-          Güncel fiyat: <strong>{product.displayPrice}</strong>
+          {product.sighting ? "Son görülen fiyat: " : "Güncel fiyat: "}
+          <strong>{product.displayPrice}</strong>
+          {product.sighting?.observedOn
+            ? ` · ${formatHistoryDate(product.sighting.observedOn)} tarihinde gözlendi`
+            : null}
         </p>
       ) : null}
       {alarm ? (

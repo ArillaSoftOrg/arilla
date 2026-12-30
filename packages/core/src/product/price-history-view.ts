@@ -66,6 +66,49 @@ export function formatHistoryDate(isoDate: string): string {
   return `${d}.${m}.${y}`;
 }
 
+/**
+ * Fiyat güncel olarak doğrulanamıyorsa arayüz onu "son görülen" diye sunar (karar 0372).
+ * Kural yeni değildir: grafiğin `stale` ölçütü (`STALE_AFTER_DAYS`) ya da kaynağın
+ * "güncel değil" işareti. Güncelse null; gözlem yoksa ve kaynak işareti de yoksa karar
+ * verilemez, yine null.
+ */
+export interface LastSighting {
+  /** Son gözlem günü ("YYYY-MM-DD"); gözlem kaydı yoksa null. */
+  observedOn: string | null;
+}
+
+export function unverifiedSighting(
+  points: readonly HistoryObservation[],
+  today: string,
+  sourceNotCurrent = false,
+): LastSighting | null {
+  const last = sortObservations(validObservations(points)).at(-1);
+  const old = last ? daysBetween(last.date, today) > STALE_AFTER_DAYS : false;
+  return sourceNotCurrent || old ? { observedOn: last?.date ?? null } : null;
+}
+
+/** "Son 90 günün en düşük fiyatı" iddiasının kapsadığı pencere. */
+const LOWEST_CLAIM_DAYS = 90;
+
+/**
+ * İddia yalnızca gözlemler destekliyorsa kurulur (karar 0372): fiyat güncel doğrulanabilir,
+ * gözlemler pencerenin başına kadar uzanıyor ve fiyat penceredeki en düşük gözlemden büyük
+ * değil. Aksi halde iddia yok.
+ */
+export function supportsLowestClaim(
+  points: readonly HistoryObservation[],
+  currentMinor: number,
+  today: string,
+): boolean {
+  if (unverifiedSighting(points, today)) return false;
+  const recent = sortObservations(validObservations(points)).filter(
+    (point) => daysBetween(point.date, today) <= LOWEST_CLAIM_DAYS,
+  );
+  const first = recent[0];
+  if (!first || daysBetween(first.date, today) < LOWEST_CLAIM_DAYS - 1) return false;
+  return currentMinor <= Math.min(...recent.map((point) => point.priceMinor));
+}
+
 export interface Extreme {
   priceMinor: number;
   date: string;

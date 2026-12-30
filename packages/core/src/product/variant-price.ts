@@ -17,6 +17,8 @@
  * Fiyat hic tahmin kaynagi degildir.
  */
 
+import { compareSizeNorm } from "./size-order.ts";
+
 export type QuantityUnit = "ml" | "g";
 
 export interface Quantity {
@@ -244,10 +246,7 @@ function optionOrder(a: VariantKeyInfo, b: VariantKeyInfo): number {
   }
   if (a.quantity) return -1;
   if (b.quantity) return 1;
-  const numA = Number(a.key.slice("beden:".length));
-  const numB = Number(b.key.slice("beden:".length));
-  if (Number.isFinite(numA) && Number.isFinite(numB)) return numA - numB;
-  return a.label.localeCompare(b.label, "tr");
+  return compareSizeNorm(a.key.slice("beden:".length), b.key.slice("beden:".length));
 }
 
 export function buildPriceComparison(

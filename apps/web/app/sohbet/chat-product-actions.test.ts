@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   verifySession: vi.fn(),
+  history: vi.fn(),
   enabled: vi.fn(),
   access: vi.fn(),
   load: vi.fn(),
@@ -38,6 +39,8 @@ vi.mock("@arilla/core", async (importOriginal) => ({
   deleteAlert: mocks.delete,
   getProductPriceComparison: mocks.comparison,
   getProductForeignOffers: mocks.foreign,
+  getPriceHistory: async () => mocks.history(),
+  getForeignPriceHistory: async () => ({ points: mocks.history() }),
   findAlternatives: mocks.alternatives,
 }));
 
@@ -72,6 +75,7 @@ const comparison = {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  mocks.history.mockReturnValue([]);
   mocks.enabled.mockReturnValue(true);
   mocks.access.mockReturnValue(true);
   mocks.verifySession.mockResolvedValue({ id: 7 });

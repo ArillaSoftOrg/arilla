@@ -2,27 +2,13 @@ import type { Database } from "@arilla/db";
 import { sql } from "drizzle-orm";
 import { offerVerifiedSql } from "../offers/freshness.ts";
 import type { SizeOption } from "./result-types.ts";
+import { compareSizeNorm } from "./size-order.ts";
 
 type RawRow = Record<string, unknown> & {
   size_norm: string;
   size_label: string | null;
   in_stock: boolean;
 };
-
-const LETTER_SIZE_RANK: Record<string, number> = { xs: 0, s: 1, m: 2, l: 3, xl: 4, xxl: 5 };
-
-function sortSizeOptions(options: readonly SizeOption[]): SizeOption[] {
-  const allNumeric = options.every((option) => Number.isFinite(Number(option.sizeNorm)));
-  if (allNumeric) {
-    return [...options].sort((a, b) => Number(a.sizeNorm) - Number(b.sizeNorm));
-  }
-  return [...options].sort((a, b) => {
-    const rankA = LETTER_SIZE_RANK[a.sizeNorm] ?? Number.POSITIVE_INFINITY;
-    const rankB = LETTER_SIZE_RANK[b.sizeNorm] ?? Number.POSITIVE_INFINITY;
-    if (rankA !== rankB) return rankA - rankB;
-    return a.sizeNorm.localeCompare(b.sizeNorm, "tr");
-  });
-}
 
 /**
  * docs/pages.md "Beden secici": beden `offer_variant`de, urun degil teklif
@@ -51,5 +37,5 @@ export async function getSizeOptions(db: Database, productId: number): Promise<S
     inStock: row.in_stock,
   }));
 
-  return sortSizeOptions(options);
+  return options.sort((a, b) => compareSizeNorm(a.sizeNorm, b.sizeNorm));
 }

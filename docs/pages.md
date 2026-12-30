@@ -84,19 +84,21 @@ Sıra kritik. Kullanıcı ilk ekranda karar verebilmeli.
 
 | Sıra | Bileşen | Koşul |
 | --- | --- | --- |
-| 1 | Ürün görseli | Galeri, ilk görsel `primary_image_url` |
+| 0 | Kategori izi | Düz metin; yalnız "Ana sayfa" bağlantıdır (karar 0372) |
+| 1 | Ürün görseli | Galeri, ilk görsel `primary_image_url`; parmakla kaydırılır, dokununca tam ekran açılır ve yakınlaştırılır (karar 0372) |
 | 2 | Başlık, marka | |
-| 3 | **Fiyat farkı bloğu** | En düşük teklif + varsa liste fiyatı farkı |
-| 4 | Fiyat konumu cümlesi | `product_price_stats` — "Son 90 günün en düşüğü" |
+| 3 | **Fiyat farkı bloğu** | En düşük teklif + varsa liste fiyatı farkı; güncel doğrulanamıyorsa "Son görülen fiyat" ve gözlem günü (karar 0372) |
+| 4 | Fiyat konumu cümlesi | "Son 90 günün en düşüğü" yalnız gözlemler destekliyorsa (karar 0372); düşüş sayısı `product_price_stats` |
 | 5 | Sahte indirim notu | `list_price_inflated` ise, nötr dille |
 | 6 | Beden seçici + rozet | Beden profili varsa "senin bedenin" işaretli |
 | 7 | Mağaza listesi | Fiyat, kargo dahil toplam, stok, çıkış düğmesi. Yalnızca TRY teklifler |
 | 7b | Yurt dışı teklifi | TRY dışı teklif (ör. AliExpress): kendi para birimi, fiyatın kaydedildiği zaman, TCMB kuru varsa yaklaşık TL; fiyat sıralamasına girmez (karar 0121). Beslemede uzun süredir görülmeyen (doğrulanamayan) teklif listelenmez; hiçbir teklif gösterilemiyorsa "Güncel fiyat doğrulanamadı" notu çıkar, fiyat ve çıkış düğmesi yoktur (karar 0156) |
 | 8 | Kaydet / alarm kur | Giriş yoksa modal açılır. Hedef güncel fiyatın altında olmalı; güncel fiyat bilinmiyorsa boş durum (karar 0369) |
-| 9 | Diğer renkler | `model_key` eşleşmesi varsa |
+| 9 | Renkler | `model_key` eşleşmesi varsa; seçili renk ve adlar görünür |
 | 10 | Alternatif şeridi | `similarity_edge`, 4-6 ürün, yatay kaydırma |
 | 11 | Fiyat geçmişi | Açık bölüm, etkileşimli grafik (karar 0168); fiyat altında özet + bağlantı |
-| 12 | Son güncelleme | "2 saat önce güncellendi" |
+| 12 | Son güncelleme | "2 saat önce güncellendi"; eski gözlemde gözlem günü |
+| 13 | Mobil fiyat çubuğu | 768 px altında: fiyat + birincil mağaza çıkışı, sayfa altına yapışık (karar 0372) |
 
 **Mağaza listesi sıralaması:** kargo dahil toplam fiyat. Komisyon oranı
 sıralamaya girmez.

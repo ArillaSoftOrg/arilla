@@ -110,8 +110,12 @@ async function render(key: string, query: Record<string, string> = {}): Promise<
 }
 
 const buttons = (doc: Document) => [...doc.querySelectorAll("button")].map((b) => b.textContent);
+const BAR = 'section[aria-label="Fiyat ve mağaza"]';
+/** Sayfa içi mağaza çıkışları; mobil sabit çubuk (karar 0372) ayrıca sınanır. */
 const exits = (doc: Document) =>
-  [...doc.querySelectorAll('a[href^="/git/"]')].map((a) => a.textContent);
+  [...doc.querySelectorAll('a[href^="/git/"]')]
+    .filter((a) => !a.closest(BAR))
+    .map((a) => a.textContent);
 
 beforeAll(async () => {
   vi.stubEnv("PRODUCT_ACCESS", "open");
@@ -159,9 +163,20 @@ afterAll(async () => {
     }
     await client.query("DELETE FROM user_activity_summary WHERE user_id = $1", [userId]);
     await client.query("DELETE FROM app_user WHERE id = $1", [userId]);
-    await client.query("DELETE FROM offer WHERE merchant_id = ANY($1)", [merchants]);
-    await client.query("DELETE FROM product WHERE id = ANY($1)", [products]);
-    await client.query("DELETE FROM merchant WHERE id = ANY($1)", [merchants]);
+    // Fiyat gözlemi olan teklif silinemez (kural 4: price_point değişmez); o kayıtlar kalır.
+    await client.query(
+      `DELETE FROM offer o WHERE o.merchant_id = ANY($1)
+          AND NOT EXISTS (SELECT 1 FROM price_point p WHERE p.offer_id = o.id)`,
+      [merchants],
+    );
+    await client.query(
+      "DELETE FROM product p WHERE p.id = ANY($1) AND NOT EXISTS (SELECT 1 FROM offer o WHERE o.product_id = p.id)",
+      [products],
+    );
+    await client.query(
+      "DELETE FROM merchant m WHERE m.id = ANY($1) AND NOT EXISTS (SELECT 1 FROM offer o WHERE o.merchant_id = m.id)",
+      [merchants],
+    );
     await client.end();
   });
   await getDatabase().$client.end();
@@ -240,5 +255,119 @@ describe("ürün sayfası (karar 0366)", () => {
     expect(buttons(doc)).not.toContain("Stoğa gelince haber ver");
     expect(doc.querySelector("#fiyat-gecmisi svg")).toBeNull();
     expect(doc.body.textContent).toContain("Bu ürün için henüz fiyat gözlemi yok.");
+  });
+});
+
+describe("ürün sayfası: fiyat, mobil çubuk, renk ve kategori (karar 0372)", () => {
+  const observe = (key: string, price: number, daysAgo: number) =>
+    owner((client) =>
+      client.query(
+        `INSERT INTO price_point (offer_id, price, in_stock, observed_at)
+         SELECT id, $2, TRUE, now() - make_interval(days => $3) FROM offer WHERE product_id = $1`,
+        [slugs[key]?.id, price, daysAgo],
+      ),
+    );
+
+  it("calls an old observation 'last seen' everywhere and dates it", async () => {
+    state.token = undefined;
+    await addProduct("stale", [{ price: 10_000, inStock: true }]);
+    await observe("stale", 10_000, 10);
+    const doc = await render("stale");
+    const text = doc.body.textContent ?? "";
+    expect(text).toContain("Son görülen fiyat");
+    expect(text).toContain("tarihinde gözlendi");
+    expect(text).not.toContain("önce güncellendi");
+    expect(text).not.toContain("En uygun teklif");
+    expect(text).not.toContain("En uygun fiyat");
+    expect(text).not.toContain("Son 90 günün en düşük fiyatı");
+    expect(doc.querySelector(BAR)?.textContent).toContain("Son görülen fiyat");
+  });
+
+  it("labels the cheapest stale row as last seen and claims 90 days only with coverage", async () => {
+    await addProduct("stalemulti", [
+      { price: 10_000, inStock: true },
+      { price: 12_000, inStock: true },
+    ]);
+    await observe("stalemulti", 10_000, 10);
+    const stale = (await render("stalemulti")).body.textContent ?? "";
+    expect(stale).toContain("Son görülen en düşük fiyat");
+    expect(stale).not.toContain("En uygun fiyat");
+
+    await addProduct("covered", [{ price: 10_000, inStock: true }]);
+    await observe("covered", 10_000, 0);
+    expect((await render("covered")).body.textContent).not.toContain("Son 90 günün");
+    await observe("covered", 11_000, 89);
+    expect((await render("covered")).body.textContent).toContain("Son 90 günün en düşük fiyatı");
+  });
+
+  it("keeps a fresh price as is", async () => {
+    await addProduct("fresh", [{ price: 10_000, inStock: true }]);
+    await observe("fresh", 10_000, 0);
+    const doc = await render("fresh");
+    expect(doc.body.textContent).not.toContain("Son görülen fiyat");
+    expect(doc.querySelector(BAR)?.textContent).toContain("En uygun teklif");
+  });
+
+  it("the mobile bar uses the same attributed exit; sold out stays secondary", async () => {
+    const single = await render("single");
+    const hrefs = [...single.querySelectorAll('a[href*="surface=product_primary"]')].map((a) =>
+      a.getAttribute("href"),
+    );
+    expect(hrefs).toHaveLength(2);
+    expect(new Set(hrefs).size).toBe(1);
+
+    const soldOut = (await render("soldout")).querySelector(BAR);
+    expect(soldOut?.textContent).toContain("Şu an stokta yok");
+    expect(soldOut?.querySelector("a")?.textContent).toBe("Alfa'da kontrol et");
+    expect(soldOut?.querySelector("a")?.className).toContain("checkCta");
+
+    expect((await render("nooffer")).querySelector(BAR)).toBeNull();
+  });
+
+  it("shows the category trail as text and marks the selected colour", async () => {
+    await addProduct("black", [{ price: 10_000, inStock: true }]);
+    await addProduct("grey", [{ price: 10_000, inStock: true }]);
+    const ids = await owner(async (client) => {
+      const insert = (slug: string, name: string, parent: number | null) =>
+        client.query(
+          "INSERT INTO category (slug, name, parent_id, path) VALUES ($1, $2, $3, $1) RETURNING id",
+          [`${slug}-${suffix}`, name, parent],
+        );
+      const root = Number((await insert("kok", "Kök", null)).rows[0].id);
+      const leaf = Number((await insert("yaprak", "Yaprak", root)).rows[0].id);
+      for (const [key, color] of [
+        ["black", "Siyah"],
+        ["grey", "Gri"],
+      ] as const) {
+        await client.query(
+          "UPDATE product SET category_id = $2, model_key = $3, color = $4 WHERE id = $1",
+          [slugs[key]?.id, leaf, suffix, color],
+        );
+      }
+      return [leaf, root];
+    });
+    try {
+      const doc = await render("black");
+      const trail = doc.querySelector('nav[aria-label="Kategori izi"]');
+      expect([...(trail?.querySelectorAll("li") ?? [])].map((li) => li.textContent)).toEqual([
+        "Ana sayfa",
+        "Kök",
+        "Yaprak",
+      ]);
+      expect([...(trail?.querySelectorAll("a") ?? [])].map((a) => a.getAttribute("href"))).toEqual([
+        "/",
+      ]);
+      expect(doc.querySelector('[aria-current="true"]')?.textContent).toContain("Siyah");
+      expect(doc.querySelector(`a[href="/urun/${slugs.grey?.slug}"]`)?.textContent).toContain(
+        "Gri",
+      );
+    } finally {
+      await owner(async (client) => {
+        await client.query("UPDATE product SET category_id = NULL WHERE category_id = ANY($1)", [
+          ids,
+        ]);
+        for (const id of ids) await client.query("DELETE FROM category WHERE id = $1", [id]);
+      });
+    }
   });
 });

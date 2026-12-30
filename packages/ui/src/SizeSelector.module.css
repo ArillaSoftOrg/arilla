@@ -25,6 +25,20 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Etkilesimsiz: kenarlik ve zemin yok; yukseklik komsu dugmelerle hizali. */
+.plain {
+  min-height: var(--size-touch-target);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: var(--space-2);
+  color: var(--ink);
+  font-size: var(--text-small);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-normal);
+  font-variant-numeric: tabular-nums;
+}
+
 .unavailable {
   background: var(--surface);
   color: var(--ink-muted);

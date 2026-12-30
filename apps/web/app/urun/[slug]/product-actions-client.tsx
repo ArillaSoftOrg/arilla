@@ -1,6 +1,7 @@
 "use client";
 
 import { classifyError, type PublicError } from "@arilla/core/errors";
+import { formatHistoryDate, type LastSighting } from "@arilla/core/price-history-view";
 import { parseTargetPrice, targetPriceProblem } from "@arilla/core/target-price";
 import { Button, formatTRY, Input } from "@arilla/ui";
 import { useEffect, useRef, useState } from "react";
@@ -26,6 +27,8 @@ export interface ProductActionsClientProps {
   initialRestockAlert?: boolean;
   /** Hedefin altında olması gereken güncel fiyat (karar 0369); bilinmiyorsa null. */
   currentPriceKurus: number | null;
+  /** Fiyat güncel olarak doğrulanamıyorsa: "son görülen fiyat" ve gözlem günü (karar 0372). */
+  sighting?: LastSighting | null;
   /** Fiyat seçeneğe göre değişiyor: güncel fiyat tüm seçeneklerin en düşüğüdür. */
   variantPriced?: boolean;
   /** Misafirken girilip girişten sonra geri gelen hedef; onaysız alarm kurulmaz. */
@@ -82,6 +85,7 @@ export function ProductActionsClient({
   initialPriceDropTargetKurus = null,
   initialRestockAlert = false,
   currentPriceKurus,
+  sighting = null,
   variantPriced = false,
   pendingTargetKurus = null,
   children,
@@ -203,10 +207,13 @@ export function ProductActionsClient({
     await submitAlert({ productId, kind: "restock" });
   }
 
+  // Doğrulanamayan fiyat "güncel" diye anılmaz; etiket ve hata metinleri aynı adı kullanır.
+  const ofPrice = sighting ? "son görülen fiyatın" : "güncel fiyatın";
+
   function problemText(problem: "invalid" | "price_unknown" | "not_below_current"): string {
     if (problem === "price_unknown") return PRICE_UNKNOWN_TEXT;
     if (problem === "not_below_current" && currentPriceKurus !== null) {
-      return `Hedef fiyat güncel fiyatın (${formatTRY(currentPriceKurus)}) altında olmalı.`;
+      return `Hedef fiyat ${ofPrice} (${formatTRY(currentPriceKurus)}) altında olmalı.`;
     }
     return "Geçerli bir tutar yaz. Örneğin 1250 ya da 1.249,90.";
   }
@@ -260,7 +267,7 @@ export function ProductActionsClient({
       if (input.kind === "price_drop") {
         setFieldError(
           status === "not_below_current"
-            ? "Güncel fiyat değişti. Hedef fiyat güncel fiyatın altında olmalı."
+            ? `Fiyat değişti. Hedef fiyat ${ofPrice} altında olmalı.`
             : problemText(status),
         );
         inputRef.current?.focus();
@@ -358,14 +365,23 @@ export function ProductActionsClient({
                 {confirming
                   ? "Giriş yapmadan önce girdiğin hedef aşağıda. Kurmak için onayla. "
                   : null}
-                {variantPriced ? "Güncel en düşük fiyat (tüm seçenekler): " : "Güncel fiyat: "}
+                {sighting
+                  ? variantPriced
+                    ? "Son görülen en düşük fiyat (tüm seçenekler): "
+                    : "Son görülen fiyat: "
+                  : variantPriced
+                    ? "Güncel en düşük fiyat (tüm seçenekler): "
+                    : "Güncel fiyat: "}
                 <strong className="tabular-nums">{formatTRY(currentPriceKurus)}</strong>
+                {sighting?.observedOn
+                  ? ` · ${formatHistoryDate(sighting.observedOn)} tarihinde gözlendi`
+                  : null}
               </p>
               <div className={styles.alertField}>
                 <Input
                   ref={inputRef}
                   label="Hedef fiyat (TL)"
-                  hint="Güncel fiyatın altında bir tutar yaz."
+                  hint={`${sighting ? "Son görülen" : "Güncel"} fiyatın altında bir tutar yaz.`}
                   error={fieldError ?? undefined}
                   type="text"
                   inputMode="decimal"

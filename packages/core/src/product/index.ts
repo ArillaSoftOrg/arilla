@@ -1,4 +1,5 @@
 export * from "./display-title.ts";
+export * from "./get-category-trail.ts";
 export * from "./get-color-variants.ts";
 export * from "./get-price-comparison.ts";
 export * from "./get-price-history.ts";

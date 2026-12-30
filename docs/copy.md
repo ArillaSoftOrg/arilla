@@ -299,7 +299,6 @@ sınırlar (ücretsiz arama sayısı vb.) yazılmaz.
 | `product.stock_unknown` | Stok durumu mağazada görülür (kaynak stok bildirmediğinde; "stokta yok" yazılmaz, karar 0130) |
 | `product.your_size` | Senin bedenin |
 | `product.size_unavailable` | Bu beden şu an yok |
-| `product.other_colors` | Diğer renkler |
 | `product.alternatives` | Daha uygun fiyatlı alternatifler |
 | `product.shipping_included` | Kargo dahil {tutar} |
 | `product.free_shipping` | Kargo bedava |
@@ -332,6 +331,15 @@ sınırlar (ücretsiz arama sayısı vb.) yazılmaz.
 | `product.variant_restock` | Stok gelince haber ver |
 | `product.variant_restock_created` | {varyant} stoğa gelince haber vereceğiz. |
 | `product.variant_restock_unavailable` | Bu seçenek hiçbir mağazada listelenmediği için stok alarmı kurulamaz. |
+| `product.last_seen_price` | Son görülen fiyat |
+| `product.last_seen_best_offer` | Son görülen en düşük fiyat |
+| `product.observed_on` | {tarih} tarihinde gözlendi |
+| `product.alert_last_seen_price` | Son görülen fiyat: {tutar} · {tarih} tarihinde gözlendi |
+| `product.colors` | Renk |
+| `product.buy_bar_notice` | Komisyon kazanabiliriz. |
+| `product.gallery_open` | Tam ekranda aç |
+| `product.gallery_controls` | Kapat · Önceki · Sonraki · Yakınlaştır · Uzaklaştır |
+| `product.breadcrumb` | Kategori izi (yalnızca ekran okuyucu) |
 | `product.alert_current_price` | Güncel fiyat: {tutar} |
 | `product.alert_current_price_variants` | Güncel en düşük fiyat (tüm seçenekler): {tutar} |
 | `product.alert_target_label` | Hedef fiyat (TL) |

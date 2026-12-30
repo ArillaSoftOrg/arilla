@@ -21,7 +21,7 @@ export interface SizeSelectorProps {
  * docs/pages.md "Beden seçici + rozet". Kisisellestirilmis "senin bedenin"
  * isareti burada yok - kullanici oturumu (E1/E2) henuz mevcut degil.
  *
- * Stoktaki beden bilgi amacli (etkilesimsiz, --line); olmayan beden
+ * Stoktaki beden bilgi amacli duz metindir (kutu yok: dugme sanilmaz, karar 0372); olmayan beden
  * `onNotifyMe` varsa dugmedir (--line-strong, WCAG 1.4.11). `title`
  * dokunmatik ve ekran okuyucuda guvenilir olmadigindan durum ayrica
  * `aria-label` ile de soylenir.
@@ -40,7 +40,7 @@ export function SizeSelector({
       {sizes.map((size) => {
         if (size.available) {
           return (
-            <li key={size.sizeNorm} className={styles.size}>
+            <li key={size.sizeNorm} className={styles.plain}>
               {size.label}
             </li>
           );
