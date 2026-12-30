@@ -196,6 +196,23 @@ describe.skipIf(!CHROME)("sohbet ilk açılışta alta kaydırma (gerçek Chrome
         expect(p.dist).toBeLessThanOrEqual(NEAR);
       });
 
+      it("sabit alt panel açılışta büyüyüp kaydırma boşluğunu geç güncellese de belgenin sonuna iner (#737, 266 px hatası)", async () => {
+        const id = await searchConversation();
+        await page.setViewport(vp);
+        await page.goto(`${BASE}/sohbet/${id}`);
+        await wait(350);
+        // Soru paneli gibi: sabit alanın yüksekliği büyür; `--dock-h` (kaydırma boşluğu) belge büyüdükten
+        // SONRA, panelin kendi ResizeObserver'ında güncellenir.
+        const grown = await page.evaluate<boolean>(
+          "(() => { const d = document.querySelector('[data-chat-dock]'); if (!d) return false; const x = document.createElement('div'); x.style.height = '300px'; d.appendChild(x); return true; })()",
+        );
+        expect(grown).toBe(true);
+        await wait(4000);
+        const p = await pos();
+        console.log(`[${vp.name}] panel büyüdü`, JSON.stringify(p));
+        expect(p.dist).toBeLessThanOrEqual(2);
+      });
+
       it("eski (çok turlu) sohbet açılışta sona kaydırılır", async () => {
         const id = await searchConversation(3);
         await page.setViewport(vp);
