@@ -13,7 +13,13 @@ import {
   specFromRow,
 } from "./evidence.ts";
 import { chooseStrategy, modelTermsOf, sameModelItems } from "./strategy.ts";
-import { advisorSchema, availableRefs, labelSupported, validateAdvisor } from "./validate.ts";
+import {
+  advisorSchema,
+  availableRefs,
+  humanizeIds,
+  labelSupported,
+  validateAdvisor,
+} from "./validate.ts";
 
 const item = (n: number, price: number | null, title: string, extra: Partial<AdvisorItem> = {}) =>
   ({
@@ -608,5 +614,18 @@ describe("Composer: az ürün ve genel rehber (karar 0308 ek 2)", () => {
     expect(
       validateAdvisor({ guidance: [] }, { items: [], tier: "title_only" }, { maxPicks: 0 }).view,
     ).toBeNull();
+  });
+});
+
+describe("advisor text polish", () => {
+  it("does not repeat the brand when an id follows it, and never cuts a label mid-word", () => {
+    const brand = rich.items[0]?.title.split(" ")[0] ?? "";
+    expect(humanizeIds(`${brand} p1 uygun.`, rich).split(`${brand} ${brand}`)).toHaveLength(1);
+    const verdict = validateAdvisor(
+      out([pick({ label: "Günlük kullanım için Apple Magic" })]),
+      rich,
+      { maxPicks: 2 },
+    );
+    expect(verdict.view?.picks[0]?.label).toBe("Günlük kullanım için Apple");
   });
 });

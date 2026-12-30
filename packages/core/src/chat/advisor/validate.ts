@@ -204,14 +204,28 @@ function maskIds(text: string): string {
   return text.replace(/\bp(\d{1,2})\b/gi, "ürün");
 }
 
+/** Sınırı aşan etiket sözcüğün ortasından kesilmez. */
+function wholeWords(value: unknown, max: number): string {
+  const full = cleanText(value, max * 3) ?? "";
+  if (full.length <= max) return full;
+  const cut = full.slice(0, max + 1);
+  return cut.slice(0, Math.max(0, cut.lastIndexOf(" "))).replace(/[\s,:;-]+(?:için|ve|ile)?$/u, "");
+}
+
 /** Metinde anılan iç kimlik (`p3`) kullanıcıya gösterilmez: ürünün kısa adıyla değiştirilir. */
 export function humanizeIds(text: string, context: EvidenceContext): string {
-  return text.replace(/\bp(\d{1,2})\b/gi, (match, n: string) => {
-    const item = context.items.find((candidate) => candidate.id === `p${Number(n)}`);
-    if (!item) return match;
-    const words = item.title.split(/\s+/).slice(0, 4).join(" ");
-    return words.length > 40 ? `${words.slice(0, 40).trimEnd()}…` : words;
-  });
+  return text.replace(
+    /(?:(?<![\p{L}\p{N}])([\p{L}\p{N}]+) )?\bp(\d{1,2})\b/giu,
+    (match, before: string | undefined, n: string) => {
+      const item = context.items.find((candidate) => candidate.id === `p${Number(n)}`);
+      if (!item) return match;
+      const words = item.title.split(/\s+/).slice(0, 4).join(" ");
+      const name = words.length > 40 ? `${words.slice(0, 40).trimEnd()}…` : words;
+      // "Ugreen p2" -> ürün adı zaten markayla başlıyorsa marka yinelenmez.
+      if (before === undefined) return name;
+      return fold(before) === fold(name.split(" ")[0] ?? "") ? name : `${before} ${name}`;
+    },
+  );
 }
 
 /** Alıntı, kanıt metninde BİREBİR (katlanmış) geçmelidir; fiyat/teklifte yalnız rakamlar. */
@@ -551,7 +565,7 @@ export function validateAdvisor(
       }
       let caveat = cleanText(entry.caveat, ADVISOR_CAVEAT_MAX);
       if (caveat && claimProblem(caveat, own.length > 0 ? own : refs)) caveat = null;
-      let label = cleanText(entry.label, ADVISOR_LABEL_MAX) ?? "";
+      let label = wholeWords(entry.label, ADVISOR_LABEL_MAX);
       const citedRefs = [...own.map((r) => r.ref), ...claimRefs];
       if (
         !label ||
