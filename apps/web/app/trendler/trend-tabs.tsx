@@ -1,6 +1,6 @@
 "use client";
 
-import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { resolveLegacyTrendAnchor } from "./trend-taxonomy.ts";
 import styles from "./trendler-editorial.module.css";
 
@@ -27,6 +27,8 @@ function tabId(key: string): string {
  * ve `aria-selected` ile belirtilir. Eski bolum capalari (`#trend-moda`, `#trend-seasonal` ...)
  * yeni sekmeye ya da tema bolumune yonlenir; adres yeni capaya duzeltilir (geriye uyum).
  * `aside`: sekme satirinin sonundaki sabit baglanti ("Tüm koleksiyonlar"); sekme degildir.
+ * Telefonda sekmeler tasarsa kenar solmasina ek olarak bir ok butonu cizilir (`tabHint`):
+ * adli buton (aria-label), klavyeyle erisilebilir; tasma yoksa ya da masaustunde gorunmez.
  */
 export function TrendTabs({
   label,
@@ -40,6 +42,7 @@ export function TrendTabs({
   const [selected, setSelected] = useState(0);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const listRef = useRef<HTMLDivElement>(null);
+  const tablistId = useId();
   // Kaydirma ipucu: yalniz tasma OLAN yonde kenar solmasi (kisa listede ve uc konumda yok).
   const [fade, setFade] = useState<"none" | "start" | "end" | "both">("none");
 
@@ -100,6 +103,32 @@ export function TrendTabs({
     };
   }, [tabs]);
 
+  // Kaydirma oklari gercek, adli butonlardir (Tab ile odaklanir, Enter/Bosluk ile calisir); yalniz
+  // gorunur olduklari yonde DOM'da erisilebilirdir (gizliyken display/visibility ile cikar). Ok
+  // gorselini CSS cizer (erisilebilir agacta yok). Odaktaki ok kaydirmayla kaybolursa odak secili sekmeye gecer.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `fade` oklarin gorunurlugunu degistirir; odak buna gore yeniden degerlendirilir.
+  useEffect(() => {
+    const active = document.activeElement;
+    if (
+      active instanceof HTMLElement &&
+      active.dataset.dir &&
+      listRef.current?.parentElement?.contains(active) &&
+      !active.hasAttribute("data-show")
+    ) {
+      tabRefs.current[selected]?.focus({ preventScroll: true });
+    }
+  }, [fade, selected]);
+
+  function scrollList(direction: 1 | -1) {
+    const list = listRef.current;
+    if (!list) return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    list.scrollBy({
+      left: direction * list.clientWidth * 0.7,
+      behavior: reduce ? "auto" : "smooth",
+    });
+  }
+
   function select(index: number, focus: boolean) {
     setSelected(index);
     const tab = tabs[index];
@@ -131,33 +160,54 @@ export function TrendTabs({
   return (
     <div className={styles.tabsRoot}>
       <div className={styles.tabBar}>
-        <div
-          ref={listRef}
-          role="tablist"
-          aria-label={label}
-          className={styles.tabList}
-          data-fade={fade}
-        >
-          {tabs.map((tab, index) => (
-            <button
-              key={tab.key}
-              ref={(element) => {
-                tabRefs.current[index] = element;
-              }}
-              type="button"
-              role="tab"
-              id={tabId(tab.key)}
-              aria-selected={index === selected}
-              aria-controls={trendPanelId(tab.key)}
-              tabIndex={index === selected ? 0 : -1}
-              className={styles.tab}
-              data-label={tab.label}
-              onClick={() => select(index, false)}
-              onKeyDown={(event) => onKeyDown(event, index)}
-            >
-              {tab.label}
-            </button>
-          ))}
+        <div className={styles.tabScroller} data-overflow={fade === "none" ? undefined : ""}>
+          <div
+            ref={listRef}
+            id={tablistId}
+            role="tablist"
+            aria-label={label}
+            className={styles.tabList}
+            data-fade={fade}
+          >
+            {tabs.map((tab, index) => (
+              <button
+                key={tab.key}
+                ref={(element) => {
+                  tabRefs.current[index] = element;
+                }}
+                type="button"
+                role="tab"
+                id={tabId(tab.key)}
+                aria-selected={index === selected}
+                aria-controls={trendPanelId(tab.key)}
+                tabIndex={index === selected ? 0 : -1}
+                className={styles.tab}
+                data-label={tab.label}
+                onClick={() => select(index, false)}
+                onKeyDown={(event) => onKeyDown(event, index)}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            aria-label="Önceki kategorilere kaydır"
+            aria-controls={tablistId}
+            className={styles.tabHint}
+            data-dir="start"
+            data-show={fade === "start" || fade === "both" ? "" : undefined}
+            onClick={() => scrollList(-1)}
+          />
+          <button
+            type="button"
+            aria-label="Sonraki kategorilere kaydır"
+            aria-controls={tablistId}
+            className={styles.tabHint}
+            data-dir="end"
+            data-show={fade === "end" || fade === "both" ? "" : undefined}
+            onClick={() => scrollList(1)}
+          />
         </div>
         {aside}
       </div>

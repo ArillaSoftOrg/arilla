@@ -136,6 +136,59 @@ describe("TrendTabs", () => {
       expect(list().dataset.fade).toBe("end");
     });
 
+    it("oklar adli butondur (aria-hidden degil), yalniz tasma yonunde gorunur", () => {
+      mount();
+      const hints = () => [...host.querySelectorAll<HTMLButtonElement>("button[data-dir]")];
+      expect(hints().map((h) => h.getAttribute("aria-label"))).toEqual([
+        "Önceki kategorilere kaydır",
+        "Sonraki kategorilere kaydır",
+      ]);
+      for (const hint of hints()) {
+        expect(hint.hasAttribute("aria-hidden")).toBe(false);
+        expect(hint.getAttribute("aria-controls")).toBe(list().id);
+        expect(hint.type).toBe("button");
+      }
+      const shown = () =>
+        hints()
+          .filter((h) => h.hasAttribute("data-show"))
+          .map((h) => h.dataset.dir);
+      layout(1000, 300, 0);
+      expect(shown()).toEqual(["end"]);
+      layout(1000, 300, 200);
+      expect(shown()).toEqual(["start", "end"]);
+      layout(1000, 300, 700);
+      expect(shown()).toEqual(["start"]);
+      layout(300, 300, 0);
+      expect(shown()).toEqual([]);
+      expect(tabs()).toHaveLength(3);
+    });
+
+    it("ok tiklaninca liste kayar; azaltilmis harekette animasyonsuz", () => {
+      mount();
+      layout(1000, 300, 0);
+      const calls: ScrollToOptions[] = [];
+      list().scrollBy = ((o: ScrollToOptions) => {
+        calls.push(o);
+      }) as HTMLElement["scrollBy"];
+      const end = host.querySelector<HTMLButtonElement>(
+        'button[data-dir="end"]',
+      ) as HTMLButtonElement;
+      window.matchMedia = ((q: string) => ({
+        matches: false,
+        media: q,
+      })) as typeof window.matchMedia;
+      act(() => end.click());
+      window.matchMedia = ((q: string) => ({
+        matches: true,
+        media: q,
+      })) as typeof window.matchMedia;
+      act(() => end.click());
+      expect(calls).toEqual([
+        { left: 210, behavior: "smooth" },
+        { left: 210, behavior: "auto" },
+      ]);
+    });
+
     it("isaret odaga ve erisilebilirlige dokunmaz: tum sekmeler DOM'da, ARIA ayni", () => {
       mount();
       layout(1000, 300, 0);
