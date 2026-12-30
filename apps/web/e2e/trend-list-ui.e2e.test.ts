@@ -227,13 +227,16 @@ describe.skipIf(!CHROME)("/trendler liste son düzeltmeleri", () => {
       1280,
       1440,
       1920,
-      // Sekmeler tam sığacakken ok yeri nedeniyle taşmış sayılma bölgesi (eşik .. eşik + 120).
+      // Sekmeler tam sığacakken ok yeri nedeniyle taşmış sayılma bölgesi (telefon düzeni).
       ...Array.from({ length: 16 }, (_, i) => Math.round(total) - 40 + i * 8),
+      // Masaüstünde geçiş eşiği: genişleyerek ve daralarak (durum geçmişi oku takılı bırakabilir).
+      ...Array.from({ length: 93 }, (_, i) => 1024 + i * 8),
+      ...Array.from({ length: 93 }, (_, i) => 1760 - i * 8),
     ].filter((w) => w >= 320);
     const bad: unknown[] = [];
     for (const w of widths) {
       await page.setViewport({ width: w, height: 900 });
-      await sleep(250);
+      await sleep(120);
       const r = await page.evaluate<{
         real: boolean;
         marked: boolean;
@@ -243,7 +246,10 @@ describe.skipIf(!CHROME)("/trendler liste son düzeltmeleri", () => {
         const l = document.querySelector('[role=tablist]');
         const sc = l.parentElement;
         const vis = (d) => { const b = sc.querySelector('[data-dir=' + d + ']'); const c = getComputedStyle(b); return c.display !== "none" && c.visibility !== "hidden" ? "on" : "off"; };
-        return { real: l.scrollWidth > sc.clientWidth + 1, marked: sc.hasAttribute("data-overflow"), end: vis("end"), start: vis("start") };
+        const cs = getComputedStyle(l);
+        // Liste kabindan negatif kenar boşluğu kadar taşabilir (masaüstünde odak halkası payı).
+        const avail = sc.clientWidth - (parseFloat(cs.marginInlineStart) || 0) - (parseFloat(cs.marginInlineEnd) || 0);
+        return { real: l.scrollWidth > avail + 1, marked: sc.hasAttribute("data-overflow"), end: vis("end"), start: vis("start") };
       })()`);
       // Taşma yoksa hiçbir ok görünmez; taşma varsa (başta) sağ ok görünür, sol ok yok.
       if (r.real !== r.marked || (!r.real && (r.end === "on" || r.start === "on"))) {
@@ -252,7 +258,7 @@ describe.skipIf(!CHROME)("/trendler liste son düzeltmeleri", () => {
       if (r.real && (r.end !== "on" || r.start !== "off")) bad.push({ w, ...r, edge: true });
     }
     expect(bad).toEqual([]);
-  }, 90_000);
+  }, 180_000);
 
   it("kaydırılmış listede sol ok belirir, uçta sağ ok kaybolur; ok düğmeleri adlıdır", async () => {
     await open("/trendler", 390);

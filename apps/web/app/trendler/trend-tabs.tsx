@@ -93,7 +93,13 @@ export function TrendTabs({
       // Tasma, listenin KENDI genisligine gore degil, kabin tam genisligine gore olculur: tasma
       // varken sagda ayrilan ok yeri listeyi daraltir; kendi genisligine bakmak sigan sekmelerde
       // bile "tasiyor" sonucu verip oku sonsuza dek gosterirdi.
-      const available = scroller?.clientWidth ?? list.clientWidth;
+      // Liste kabindan negatif kenar boslugu kadar tasabilir (masaustunde odak halkasi payi): bu pay
+      // kullanilabilir genislige eklenir, yoksa sigan sekmeler 8 px'lik bir bolgede "tasiyor" sayilirdi.
+      const style = getComputedStyle(list);
+      const available =
+        (scroller?.clientWidth ?? list.clientWidth) -
+        (Number.parseFloat(style.marginInlineStart) || 0) -
+        (Number.parseFloat(style.marginInlineEnd) || 0);
       if (list.scrollWidth <= available + 1) {
         setFade("none");
         return;
