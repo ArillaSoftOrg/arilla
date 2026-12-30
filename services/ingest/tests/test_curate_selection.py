@@ -46,13 +46,61 @@ def test_fold_matches_sql_translate():
 def test_sql_pattern_is_folded_and_escaped():
     assert sql_pattern("Güneş") == "%gunes%"
     assert sql_pattern("bot$") == "%bot%"
+    assert sql_pattern("hyaluron*") == "%hyaluron%"
     assert sql_pattern("100%") == "%100\\%%"
 
 
-def test_plain_term_is_word_prefix():
+def test_plain_term_is_whole_word_with_inflection():
     assert matches("kazak", fold("Oversize Kazaklar"))
     assert matches("kazak", fold("Triko Kazak Vizon"))
     assert not matches("kazak", fold("Pazakazak"))  # kelime ortasi degil
+    assert not matches("polar", fold("Polarize Güneş Gözlüğü"))  # kelime devami degil
+
+
+@pytest.mark.parametrize(
+    ("term", "title"),
+    [
+        ("kazak", "Kadın Kazağı"),
+        ("gomlek", "Erkek Gömleği"),
+        ("etek", "Midi Kalem Eteği"),
+        ("canta", "Deri Omuz Çantası"),
+        ("elbise", "Abiye Elbisesi"),
+        ("sort", "Erkek Deniz Şortu"),
+        ("bot", "Botları"),
+        ("hali", "Salon Halıları"),
+        ("krem", "Nemlendirici Kremi"),
+        ("kazak", "Triko Kazaklarından"),
+        ("kitap", "Kitabı"),
+        ("kahve makinesi", "Filtre Kahve Makinesi"),
+    ],
+)
+def test_turkish_inflection_and_compounds_are_not_lost(term: str, title: str):
+    assert matches(term, fold(title))
+
+
+@pytest.mark.parametrize(
+    ("term", "title"),
+    [
+        ("havlu", "Havlupan Radyatör"),
+        ("eldiven", "Eldivenli Elbise"),  # -li turetme eki
+        ("nisan", "Nişantaşı Shoes"),
+        ("tul", "Kadın Tulum"),
+        ("v60", "Asus V600 Bilgisayar"),
+        ("kot", "Kotlu"),
+    ],
+)
+def test_derivations_and_longer_words_do_not_match(term: str, title: str):
+    assert not matches(term, fold(title))
+
+
+def test_star_term_is_a_deliberate_stem():
+    assert matches("hyaluron*", fold("Hyaluronik Asit Serumu"))
+    assert not matches("hyaluron", fold("Hyaluronik Asit Serumu"))
+
+
+def test_sql_pattern_is_a_superset_for_softened_stems():
+    assert sql_pattern("kazak") == "%kaza%"  # "kazagi" SQL on suzgecinden dusmesin
+    assert sql_pattern("canta") == "%canta%"
 
 
 def test_dollar_term_is_whole_word_with_turkish_suffix():
@@ -259,7 +307,9 @@ REGRESSION: list[tuple[str, str, str | None, bool]] = [
         "saglik-kozmetik/kozmetik",
         False,
     ),
-    ("bordo-geri-dondu", "Kadın Bordo Örgülü Süet Omuz Çantası", "moda/ayakkabi", True),
+    ("bordo-geri-dondu", "Kadın Bordo Örgülü Süet Omuz Çantası", "moda/canta/omuz-cantasi", True),
+    # tur ile alt kategori celisirse (yanlis siniflama) urun alinmaz: bilinen sinir
+    ("bordo-geri-dondu", "Kadın Bordo Örgülü Süet Omuz Çantası", "moda/ayakkabi", False),
     ("bordo-geri-dondu", "Bordo Ruj", "saglik-kozmetik/kozmetik", False),  # moda disi
     ("bordo-geri-dondu", "Çocuk Bordo Tişört", "moda", False),
     ("kazak-mevsimi-basladi", "Grafik Desenli Oversize Triko Kazak Vizon", "moda", True),

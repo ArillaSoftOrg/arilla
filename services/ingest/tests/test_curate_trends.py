@@ -11,7 +11,7 @@ import psycopg
 import pytest
 
 import curate.trends as trends_mod
-from curate.selection import MIN_PUBLIC_PRODUCTS, Profile
+from curate.selection import MIN_PUBLIC_PRODUCTS, Profile, Slot
 from curate.trends import is_local_url, run
 from db.connection import database_url
 
@@ -180,7 +180,7 @@ def test_dry_run_is_server_side_read_only(conn: psycopg.Connection, monkeypatch)
     seen: list[bool] = []
     real = trends_mod.curate_trend
 
-    def spy(c, slug, title):
+    def spy(c, slug, title, *args):
         with c.cursor() as cur:
             cur.execute("SHOW transaction_read_only")
             seen.append(cur.fetchone()[0] == "on")
@@ -188,7 +188,7 @@ def test_dry_run_is_server_side_read_only(conn: psycopg.Connection, monkeypatch)
                 cur.execute("DELETE FROM trend_product")
             c.rollback()
             c.read_only = True
-        return real(c, slug, title)
+        return real(c, slug, title, *args)
 
     monkeypatch.setattr(trends_mod, "curate_trend", spy)
     run(conn, apply=False, slugs=[SLUG])
@@ -313,3 +313,33 @@ def test_trend_deleted_after_load_is_skipped(conn: psycopg.Connection, monkeypat
         )
         assert cur.fetchone()[0] == 0
     assert links(conn, SLUG_MANUAL) == MANUAL_PICKS
+
+
+def test_slot_category_prefilter_runs_in_sql(conn: psycopg.Connection):
+    """Tur + alt kategori profili: kategori suzgeci LIMIT'ten once SQL'de uygulanir."""
+    paths = {
+        "p0": "moda/kadin-giyim/ust-giyim",  # alt kategori
+        "p1": "moda",  # kaba siniflama
+        "p2": "moda/kadin-giyim/alt-giyim",  # kardes dal: elenir
+        "p3": "spor-outdoor/kamp-outdoor",
+    }
+    with conn.cursor() as cur:
+        for product, path in paths.items():
+            cur.execute(
+                "UPDATE product SET category_id = (SELECT id FROM category WHERE path = %s) "
+                "WHERE slug = %s",
+                (path, f"{PREFIX}-{product}"),
+            )
+            assert cur.rowcount == 1
+    conn.commit()
+    slot = Slot(("kazak",), ("moda/kadin-giyim/ust-giyim",))
+    profile = Profile(SLUG, slots=(slot,))
+
+    def own(p: Profile) -> set[str]:  # tohum verisindeki kazaklar sayilmaz
+        rows = trends_mod.fetch_candidates(conn, p)
+        return {c.title.split()[2] for c in rows if c.merchant == f"{PREFIX}-m"}
+
+    found = own(profile)
+    assert found == {"modela", "modelb"}
+    unsorted = Profile(SLUG, slots=(Slot(("kazak",), ("moda",), uncategorized=True),))
+    assert len(own(unsorted)) == 5  # p3 disarida; p4, p5 kategorisiz
