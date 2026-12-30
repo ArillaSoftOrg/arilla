@@ -6,7 +6,31 @@
 
 .page {
   min-width: 0;
+  /* Izgara ölçülene kadar sayfa en az bir ekran: altbilgi ilk ekranın dışında kalır, içerik gelince
+     aşağı kaymaz (karar 0360 ile aynı kök neden). */
+  min-height: 100svh;
   color: var(--ink);
+}
+
+/* Sayfa, ızgaralar ölçülüp konum ve çevredeki görseller oturana kadar (`data-settled`, kesfet-view-restore.tsx)
+   yer tutar ama boyanmaz: sunucudaki doğal akış (görseller yüklenmeden kısa), ölçülmüş yerleşim, görsel
+   oranı değişimi ve geri dönüşte tarayıcının sıkıştırdığı konum arasındaki sıçrama görünür kayma
+   üretmez (ölçülen 0,1-1,2). Izgara en az bir ekran yer ayırır. JS hiç çalışmazsa 2 sn sonra akış
+   yerleşimi görünür olur. Boş durum bu işareti taşımaz, etkilenmez. */
+.page[data-kesfet-page]:not([data-settled]) ul[role="list"] {
+  min-height: 100svh;
+}
+
+.page[data-kesfet-page]:not([data-settled]),
+:global(body):has(.page[data-kesfet-page]:not([data-settled])) :global(footer) {
+  visibility: hidden;
+  animation: kesfet-reveal 0s linear 2s forwards;
+}
+
+@keyframes kesfet-reveal {
+  to {
+    visibility: visible;
+  }
 }
 .page h1 {
   max-width: 22ch;

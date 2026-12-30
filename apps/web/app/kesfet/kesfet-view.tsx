@@ -5,6 +5,7 @@ import actions from "../public-actions.module.css";
 import { dedupeDiscoveryItems } from "./dedupe-discovery.ts";
 import { DiscoverGrid } from "./discover-grid.tsx";
 import styles from "./kesfet.module.css";
+import { KesfetViewRestore } from "./kesfet-view-restore.tsx";
 
 export function KesfetView({
   personal = [],
@@ -46,7 +47,7 @@ export function KesfetView({
   }
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-kesfet-page="">
       {personal.length > 0 ? (
         <Section aria-labelledby="kesfet-kisisel-baslik">
           <HomeSectionHeading
@@ -78,6 +79,8 @@ export function KesfetView({
           <DiscoverGrid items={organic} labelledBy="kesfet-organik-baslik" />
         </Section>
       ) : null}
+      {/* En sonda: ızgaraların yerleşim efektlerinden sonra çalışır (bkz. bileşen). */}
+      <KesfetViewRestore />
     </div>
   );
 }
