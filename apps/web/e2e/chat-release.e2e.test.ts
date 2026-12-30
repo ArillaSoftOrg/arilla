@@ -175,6 +175,17 @@ const clickText = (text: string) =>
     return Boolean(el);
   })()`);
 
+/** Karar 0291: ardından yeni kullanıcı mesajı gelen ürün ızgarası kompakt başlar; tam ızgara açılır. */
+async function expandEarlierResults(): Promise<void> {
+  const opened = await page.evaluate<boolean>(`(() => {
+    const trigger = document.querySelector('[data-compact-trigger]');
+    trigger?.click();
+    return Boolean(trigger);
+  })()`);
+  expect(opened).toBe(true);
+  await wait(1500);
+}
+
 async function shot(name: string, selector: string): Promise<void> {
   if (!SHOTS) return;
   mkdirSync(SHOTS, { recursive: true });
@@ -282,18 +293,23 @@ describe.skipIf(!CHROME || !ON)("sohbet ürün deneyimi v1 (özellikler birlikte
     expect(on.gaps).toEqual(["Fiyat farkı: 10.000 TL (yüksek fiyata göre %20)"]);
     expect(on.tables[0]).toEqual(["Fiyat", "Mağaza", "Teklif sayısı", "Başlıktaki değerler"]);
     expect(on.text).not.toMatch(/kazanan|en iyi seçenek|öneriyorum/i);
-    expect(on.timeline).toContain("Araştırma tamamlandı");
+    expect(on.timeline).toContain("Arama tamamlandı");
     expect(on.gridHrefs).toEqual(off.gridHrefs);
     expect(on.overflow).toBeLessThanOrEqual(0);
     await shot("release-compare-desktop", "[data-chat-comparison]");
   });
 
-  it("modal karşılaştırma: satır içi düğme 2 ürün, takip önerisi 3 ürün açar", async () => {
+  it("modal karşılaştırma: satır içi düğme 2 ürün açar", async () => {
     await open(ON, conversationId);
     expect(await clickText("Ayrıntılı karşılaştır")).toBe(true);
     await wait(1500);
     expect(await dialogColumns()).toBe(2);
     await shot("release-compare-modal-desktop", "dialog[open]");
+  });
+
+  // AÇIK ÜRÜN SORUSU: PR #622 bu öneriyi kaldırdı, ama karar 0246 hâlâ listeliyor. Karar belgesi
+  // güncellenene kadar beklenti bilerek korunur (test kırmızıdır).
+  it("modal karşılaştırma: takip önerisi 3 ürün açar", async () => {
     await open(ON, await newConversation(`${TAG} telefon`));
     expect(await clickText("İlk 3 ürünü karşılaştır")).toBe(true);
     await wait(1500);
@@ -310,10 +326,11 @@ describe.skipIf(!CHROME || !ON)("sohbet ürün deneyimi v1 (özellikler birlikte
     if (sent.status !== "queued") throw new Error(sent.status);
     await process_(conversationId, answering);
     await open(ON, conversationId);
+    await expandEarlierResults();
     const on = await read();
     expect(on.answerHrefs).toHaveLength(2);
     expect(on.answerHrefs).toEqual(on.gridHrefs.slice(0, 2));
-    expect(on.tables).toHaveLength(2); // arama bloğu (eski mesaj açık kalır) + cevap
+    expect(on.tables).toHaveLength(2); // arama bloğunun karşılaştırması (kompakt ızgaranın dışında) + cevap
     expect(on.comparison).toBe(1);
     await shot("release-answer-desktop", 'ul[aria-labelledby^="sohbet-cevap-urunleri-"]');
 
@@ -454,6 +471,7 @@ describe.skipIf(!CHROME || !ON)("sohbet ürün deneyimi v1 (özellikler birlikte
 
   it("bayraklar kapalı: aynı sohbet eski görünümüyle (cevap kaydında atıf olsa bile)", async () => {
     await open(OFF, conversationId);
+    await expandEarlierResults();
     const off = await read();
     expect(off.comparison).toBe(0);
     expect(off.answerHrefs).toEqual([]);

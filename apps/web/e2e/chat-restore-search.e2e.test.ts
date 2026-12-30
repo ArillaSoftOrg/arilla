@@ -5,6 +5,8 @@
  *   E2E_BASE_URL=http://localhost:3331 DATABASE_URL_OWNER=<yerel> \
  *     pnpm --filter @arilla/web test:e2e chat-restore-search
  *
+ * Arayüz düğmesi karar 0251 ile kaldırıldı; burada yokluğu ve çekirdek işlevin yetki sınırı denetlenir.
+ *
  * Sunucu `CHAT_DISCOVERY_ENABLED=true PRODUCT_ACCESS=open` ile açılmalıdır.
  */
 import {
@@ -110,22 +112,6 @@ const buttonCount = () =>
   page.evaluate<number>(
     `[...document.querySelectorAll('button')].filter((b) => b.textContent?.trim() === ${JSON.stringify(RESTORE_LABEL)}).length`,
   );
-const clickRestore = () =>
-  page.evaluate<boolean>(`(() => {
-    const el = [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === ${JSON.stringify(RESTORE_LABEL)});
-    if (!el) return false;
-    el.click();
-    return true;
-  })()`);
-async function until(check: () => Promise<boolean>, what: string, ms = 20_000): Promise<void> {
-  const end = Date.now() + ms;
-  while (Date.now() < end) {
-    if (await check()) return;
-    await wait(200);
-  }
-  const tail = await page.evaluate<string>("document.body.innerText.slice(-400)");
-  throw new Error(`zaman aşımı: ${what} :: ${tail}`);
-}
 async function openChat(): Promise<void> {
   await page.goto(`${BASE}/sohbet/${conversationId}`);
   await wait(3000); // hidrasyon
@@ -163,62 +149,23 @@ describe.skipIf(!CHROME)("Bu aramaya dön (gerçek Chrome)", () => {
     { name: "masaüstü", width: 1280, height: 900 },
     { name: "mobil", width: 390, height: 800 },
   ]) {
-    it(`${viewport.name}: eski blokta düğme var, tıklayınca önceki arama yeni tur olur, eski mesajlar korunur`, async () => {
+    it(`${viewport.name}: eski blokta "Bu aramaya dön" düğmesi yok, eski mesajlar okunur (karar 0251)`, async () => {
       conversationId = await seedConversation();
       await page.setViewport({ width: viewport.width, height: viewport.height });
       const before = await messages(conversationId);
       expect(before.map((m) => m.seq)).toEqual([1, 2, 3, 4]);
 
       await openChat();
-      // Yalnız ESKİ (telefon) blokta düğme; son (lamba) blokta yok.
-      expect(await buttonCount()).toBe(1);
-      // Düğme görünümde, yatayda taşmıyor.
-      const rect = await page.evaluate<{ left: number; right: number; w: number }>(`(() => {
-        const el = [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === ${JSON.stringify(RESTORE_LABEL)});
-        const r = el.getBoundingClientRect();
-        return { left: r.left, right: r.right, w: window.innerWidth };
-      })()`);
-      expect(rect.left).toBeGreaterThanOrEqual(0);
-      expect(rect.right).toBeLessThanOrEqual(rect.w);
-      const noHScroll = await page.evaluate<boolean>(
-        "document.documentElement.scrollWidth <= window.innerWidth + 1",
-      );
-      expect(noHScroll).toBe(true);
-
-      // Çift tıklama: aynı bileşen anahtarı, yalnız bir tur yazılmalı.
-      await clickRestore();
-      await clickRestore();
-      await until(async () => (await messages(conversationId)).length >= 6, "yeni tur yazıldı");
-      await wait(1500);
-
-      const after = await messages(conversationId);
-      expect(after.length).toBe(6); // yalnız +2
-      expect(after.slice(0, 4)).toEqual(before); // eski mesajlar birebir
-      expect(after[4]).toMatchObject({ role: "user", kind: "text" });
-      expect(after[4]?.content).toContain("samsung telefon");
-      expect(after[5]).toMatchObject({ role: "assistant", kind: "search" });
-
-      const conv = await q<{
-        current_search_intent: { query: string; brand: string; priceMax: number };
-      }>("SELECT current_search_intent FROM conversation WHERE id = $1", [conversationId]);
-      expect(conv[0]?.current_search_intent).toMatchObject({
-        query: `${TAG} samsung telefon`,
-        brand: "Samsung",
-        priceMax: 15000,
-      });
-
-      // Sayfa yeni durumu gösteriyor: yeni asistan metni + eski mesajlar hâlâ okunur.
-      await until(
-        async () =>
-          page.evaluate<boolean>(
-            "document.body.innerText.includes('Önceki aramana döndüm') && document.body.innerText.includes('Marka: Samsung')",
-          ),
-        "yeni tur ekranda",
-      );
       const body = await page.evaluate<string>("document.body.innerText");
-      expect(body).toContain(`${TAG} masa lambası`); // eski kullanıcı mesajı korunuyor
-      // Şimdi lamba bloğu eskide kaldı: tek düğme (onda), telefon bloğunda artık yok.
-      await until(async () => (await buttonCount()) === 1, "tek düğme");
+      expect(body).toContain(`${TAG} samsung telefon`);
+      expect(body).toContain(`${TAG} masa lambası`);
+      expect(await buttonCount()).toBe(0);
+      expect(
+        await page.evaluate<boolean>(
+          "document.documentElement.scrollWidth <= window.innerWidth + 1",
+        ),
+      ).toBe(true);
+      expect(await messages(conversationId)).toEqual(before);
     });
   }
 

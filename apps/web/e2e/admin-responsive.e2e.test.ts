@@ -7,6 +7,9 @@
  *   E2E_BASE_URL=http://127.0.0.1:3312 SESSION_SECRET=<sunucuyla aynı> \
  *     pnpm --filter @arilla/web test:e2e
  *
+ * Sunucu `TRENDYOL_COLLECTION_ENABLED=true` ile açılmalıdır; kapalıyken Trendyol toplama yolu 404'tür
+ * (karar 0118) ve sayfa listesi denetlenemez.
+ *
  * Denetlenenler: 360/390/768/1024/1440px'te belge yatay taşmıyor; 1024 altında
  * yan menü gizli ve "Menü" düğmesi görünür (üstünde tersi); çekmece odak
  * tuzağı, Esc, odağın düğmeye dönmesi ve kaydırma kilidi; çekmecede menü
@@ -54,6 +57,9 @@ const fixture = {
   formId: 0,
   campaignPublicId: "",
   feedbackMessageId: 0,
+  trendId: 0,
+  showcaseId: 0,
+  linkId: 0,
 };
 let browser: Browser | undefined;
 let page: CdpPage;
@@ -105,6 +111,25 @@ function pages(): string[] {
     // Karar 0087 (GA4 yapılandırılmamışsa "bağlı değil" durumu çizilir)
     "/yonetim/trafik",
     "/yonetim/trafik?gun=90&dilim=hafta&olcu=sessions",
+    "/yonetim/analitik",
+    // Karar 0373: eşleşmeyen yönetim yolu, kabuk içinde "bulunamadı" sayfası çizer.
+    "/yonetim/olmayan-sayfa",
+    "/yonetim/bakim",
+    "/yonetim/eposta",
+    "/yonetim/veri-zekasi",
+    "/yonetim/ingest/beslemeler",
+    "/yonetim/katalog/toplama",
+    "/yonetim/katalog/toplama/trendyol",
+    "/yonetim/katalog/yayin",
+    "/yonetim/sozluk/kurallar",
+    "/yonetim/takip-baglantilari",
+    `/yonetim/takip-baglantilari/${fixture.linkId}`,
+    "/yonetim/trendler/yeni",
+    `/yonetim/trendler/${fixture.trendId}`,
+    "/yonetim/trendler/denetim",
+    "/yonetim/trendler/terimler",
+    "/yonetim/trendler/vitrinler",
+    `/yonetim/trendler/vitrinler/${fixture.showcaseId}`,
   ];
 }
 
@@ -160,11 +185,26 @@ beforeAll(async () => {
   );
 
   // Karar 0086: taslak trend (public'i etkilemez, sıranın sonunda) ve triyaj için mesaj.
-  await db.query(
+  const trend = await db.query(
     `INSERT INTO trend (slug, title, description, category, status, sort_order)
-     VALUES ($1, 'Duyarlılık trendi', 'Duyarlılık açıklaması', 'genel', 'draft', 2000000000)`,
+     VALUES ($1, 'Duyarlılık trendi', 'Duyarlılık açıklaması', 'genel', 'draft', 2000000000)
+     RETURNING id`,
     [`${TAG}-trend`],
   );
+  fixture.trendId = Number(trend.rows[0].id);
+  // Karar 0359: vitrin = yayınlanmamış tema terimi (kamu sayfasını etkilemez).
+  const theme = await db.query(
+    `INSERT INTO trend_term (kind, slug, label) VALUES ('theme', $1, 'Duyarlılık vitrini')
+     RETURNING id`,
+    [`${TAG}-vitrin`],
+  );
+  fixture.showcaseId = Number(theme.rows[0].id);
+  const link = await db.query(
+    `INSERT INTO tracking_link (name, slug, target_url)
+     VALUES ('Duyarlılık bağlantısı', $1, '/kesfet') RETURNING id`,
+    [`${TAG}-link`],
+  );
+  fixture.linkId = Number(link.rows[0].id);
   const inboxRow = await db.query(
     `INSERT INTO feedback (kind, category, title, message, source)
      VALUES ('feedback', 'other', 'Duyarlılık mesajı', 'Duyarlılık gövdesi', 'public') RETURNING id`,
@@ -189,6 +229,8 @@ afterAll(async () => {
   );
   await db.query("DELETE FROM marketing_campaign WHERE public_id = $1", [fixture.campaignPublicId]);
   await db.query("DELETE FROM trend WHERE slug = $1", [`${TAG}-trend`]);
+  await db.query("DELETE FROM trend_term WHERE id = $1", [fixture.showcaseId]);
+  await db.query("DELETE FROM tracking_link WHERE id = $1", [fixture.linkId]);
   await db.query("DELETE FROM feedback WHERE id = $1", [fixture.inboxId]);
   await db.query("DELETE FROM form WHERE id = $1", [fixture.formId]);
   await db.query("DELETE FROM product WHERE id = $1", [fixture.productId]);
@@ -217,6 +259,8 @@ const TARGET_PROBE = `(() => {
     if (r0.width === 0 || s.visibility === "hidden" || el.closest("dialog:not([open])")) continue;
     let target = el;
     if ((el.type === "checkbox" || el.type === "radio") && el.closest("label")) target = el.closest("label");
+    // Görsel olarak gizli dosya girdisi: dokunulan hedef etiketidir (aynı 44px kuralı etikete uygulanır).
+    if (el.type === "file" && r0.height <= 1) target = document.querySelector('label[for="' + el.id + '"]') ?? el;
     const r = target.getBoundingClientRect();
     const isLink = el.tagName === "A";
     if (isLink && el.closest("p, dd") && s.display === "inline") continue;
@@ -266,7 +310,11 @@ describe("sayfa listesi eksiksiz (karar 0085)", () => {
           .replace(/\/kullanicilar\/[^/]+$/, "/kullanicilar/[publicId]")
           .replace(/\/formlar\/(?!yeni)[^/]+/, "/formlar/[id]")
           .replace(/\/kampanyalar\/[^/]+$/, "/kampanyalar/[publicId]")
-          .replace(/\/ai-geri-bildirim\/[^/]+$/, "/ai-geri-bildirim/[messageId]"),
+          .replace(/\/ai-geri-bildirim\/[^/]+$/, "/ai-geri-bildirim/[messageId]")
+          .replace(/\/takip-baglantilari\/[^/]+$/, "/takip-baglantilari/[id]")
+          .replace(/\/olmayan-sayfa$/, "/[...rest]")
+          .replace(/\/trendler\/vitrinler\/[^/]+$/, "/trendler/vitrinler/[id]")
+          .replace(/\/trendler\/(?!yeni$|denetim$|terimler$|vitrinler)[^/]+$/, "/trendler/[id]"),
       ),
     );
     expect(routes.filter((route) => !listed.has(route)).sort()).toEqual([]);
@@ -399,21 +447,56 @@ describe.skipIf(!CHROME)("yönetim arayüzü - duyarlılık (gerçek Chrome)", (
   it("genel bakış: uyarılar kısa satır; her birinin ayrıntısında önerilen adım var", async () => {
     await page.setViewport({ width: 1440, height: 900 });
     await page.goto(`${BASE}/yonetim`);
-    const alerts = await page.evaluate<{
+    const overview = await page.evaluate<{
       items: number;
       withAction: number;
-      kpis: number;
+      groups: Record<string, string[]>;
     }>(`(() => {
       const panel = document.getElementById("simdi-dikkat").closest("section");
       const items = [...panel.querySelectorAll("li")];
+      const groups = {};
+      for (const section of document.querySelectorAll("section[aria-labelledby]")) {
+        const id = section.getAttribute("aria-labelledby");
+        if (!["kullanicilar", "kullanim", "ai-tavanlari", "sistem"].includes(id)) continue;
+        const grid = section.querySelector(":scope > h2 + div");
+        groups[id] = [...grid.children].map((card) => card.innerText.split("\\n")[0].trim());
+      }
       return {
         items: items.length,
         withAction: items.filter((li) => li.querySelector("details")?.textContent?.includes("Ne yapmalı:")).length,
-        kpis: document.querySelector("[aria-labelledby=gostergeler] div").children.length,
+        groups,
       };
     })()`);
-    expect(alerts.withAction).toBe(alerts.items);
-    expect(alerts.kpis).toBe(12);
+    expect(overview.withAction).toBe(overview.items);
+    // Karar 0332: dört grup; yönetici bütün göstergeleri görür.
+    expect(overview.groups.kullanicilar).toEqual([
+      "Toplam hesap",
+      "Yeni kayıt (bugün)",
+      "Yeni kayıt (7 gün)",
+      "Yeni kayıt (30 gün)",
+      "Aktif kullanıcı (bugün)",
+      "Aktif kullanıcı (7 gün)",
+      "Kampanya alabilecek kullanıcı",
+    ]);
+    expect(overview.groups.kullanim).toEqual([
+      "Metin araması (7 gün)",
+      "Aktif sohbet (7 gün)",
+      "Link araması (7 gün)",
+      "Görsel yükleme (7 gün)",
+      "Mağaza çıkışı (7 gün)",
+      "Aktif fiyat alarmı",
+    ]);
+    const caps = overview.groups["ai-tavanlari"] ?? [];
+    expect(caps[0]).toBe("Model maliyeti (24 saat)");
+    expect(caps.at(-1)).toBe("Arama hakkı dolan kullanıcı (bugün)");
+    expect(caps.slice(1, -1).length).toBeGreaterThan(0);
+    expect(caps.slice(1, -1).every((label) => label.endsWith("(bugün)"))).toBe(true);
+    expect(overview.groups.sistem).toEqual([
+      "Bekleyen eşleştirme",
+      "Veri toplama koşuları (24 saat)",
+      "Aktif mağaza",
+      "Eşleşmemiş aktif teklif",
+    ]);
   }, 60_000);
 
   for (const scheme of ["light", "dark"] as const) {
