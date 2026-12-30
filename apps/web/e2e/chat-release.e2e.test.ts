@@ -307,13 +307,15 @@ describe.skipIf(!CHROME || !ON)("sohbet ürün deneyimi v1 (özellikler birlikte
     await shot("release-compare-modal-desktop", "dialog[open]");
   });
 
-  // AÇIK ÜRÜN SORUSU: PR #622 bu öneriyi kaldırdı, ama karar 0246 hâlâ listeliyor. Karar belgesi
-  // güncellenene kadar beklenti bilerek korunur (test kırmızıdır).
-  it("modal karşılaştırma: takip önerisi 3 ürün açar", async () => {
+  // PR #622 (karar 0246 güncellemesi): karşılaştırma artık takip önerisi olarak sunulmaz.
+  it("takip önerilerinde karşılaştırma önerisi yoktur", async () => {
     await open(ON, await newConversation(`${TAG} telefon`));
-    expect(await clickText("İlk 3 ürünü karşılaştır")).toBe(true);
-    await wait(1500);
-    expect(await dialogColumns()).toBe(3);
+    const suggestions = await page.evaluate<string[]>(
+      "[...document.querySelectorAll(\"ul[aria-label='Sonraki adımlar'] li\")].map((li) => li.textContent.trim())",
+    );
+    // Olumlu denetim: liste gerçekten çizildi (yalnız yokluğu aramak boş sayfada da geçerdi).
+    expect(suggestions).toContain("Daha uygun fiyatlıları göster");
+    expect(suggestions.join(" | ")).not.toMatch(/karşılaştır/i);
   });
 
   it("takip sorusu: cevap kartları + karşılaştırma; model çağrısı yalnız tur başına bir", async () => {

@@ -1,6 +1,8 @@
 /**
  * Editoryal kapak yönetimi (karar 0318) — gerçek başsız Chrome (CDP) + izole yerel DB + SAHTE nesne deposu.
  * Sunucu: `next dev` (üretim değil), `TREND_COVER_UPLOAD=on`, `TREND_COVER_FAKE_STORAGE_DIR=$E2E_FAKE_DIR`,
+ * Temiz çalışma klasörü gerekir: önce `apps/web/.next` silinir. Üretim derlemesinin (`next build`) çıktısı
+ * dururken `next dev` açılırsa yükleme paneli testleri zaman aşımına uğrar.
  * test ile AYNI DATABASE_URL/DATABASE_URL_OWNER ve SESSION_SECRET. Gerçek R2 anahtarı kullanılmaz;
  * `https://fake-media.test/*` istekleri tarayıcıda ağ katmanında sahte dizinden karşılanır.
  *
