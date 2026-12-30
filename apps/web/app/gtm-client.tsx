@@ -184,7 +184,8 @@ function watchReplayHistory(projectId: string) {
       syncReplay(projectId);
     };
   }
-  window.addEventListener("popstate", () => syncReplay(projectId));
+  // Clarity `popstate`'i capture aşamasında dinler; ondan ÖNCE çalışmak için aynı aşama gerekir.
+  window.addEventListener("popstate", () => syncReplay(projectId), true);
 }
 
 /**
