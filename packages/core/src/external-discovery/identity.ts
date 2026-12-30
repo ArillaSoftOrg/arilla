@@ -24,6 +24,12 @@ export interface WantedIdentity {
   origin: IdentityOrigin;
   /** Başlıkta TAMAMI bulunması gereken katlanmış çekirdek sözcükler (marka-model-hat). */
   words: readonly string[];
+  /**
+   * Başlıkta BİTİŞİK ve aynı SIRADA geçmesi gereken model birimleri ("anywhere 3", "iphone 15"). Sade sayılı model
+   * işareti kendi sözcüğüyle tek birimdir: "Anywhere 2 ... Master 3" listesi "anywhere 3" kimliğini doğrulamaz
+   * (karar 0357, canlı bulgu 2).
+   */
+  phrases: readonly (readonly string[])[];
   /** Varyant ve aksesuar denetimi için kimliğin metin hâli. */
   text: string;
   brand: string | null;
@@ -144,8 +150,17 @@ const hasDigit = (w: string) => /\d/.test(w);
  * sözcükleri ("256gb", "55 inç", "2 kişilik", "205/55r16") model sayılmaz.
  */
 export function modelTokens(text: string, brandKnown: boolean): string[] {
+  return modelUnits(text, brandKnown).tokens;
+}
+
+/** `modelTokens` + sade sayılı işaretin kendi sözcüğüyle birlikte oluşturduğu bitişik birimler. */
+export function modelUnits(
+  text: string,
+  brandKnown: boolean,
+): { tokens: string[]; phrases: string[][] } {
   const tokens = tokenize(text);
   const out: string[] = [];
+  const phrases: string[][] = [];
   tokens.forEach((token, i) => {
     if (hasLetter(token) && hasDigit(token)) {
       if (
@@ -166,8 +181,9 @@ export function modelTokens(text: string, brandKnown: boolean): string[] {
     if (next !== undefined && QUANTITY_WORDS.has(next)) return;
     // Sade sayı tek başına kimlik değildir ("13"): öndeki sözcükle birlikte ("iphone 15") kimlik olur.
     out.push(prev, token);
+    phrases.push([prev, token]);
   });
-  return out;
+  return { tokens: out, phrases };
 }
 
 /** Renk sözcükleri kimlik çekirdeğine girmez: renk bir VARYANTtır (`compareLiveVariant` ayrıca denetler). */
@@ -176,11 +192,11 @@ function withoutColors(words: readonly string[], text: string): string[] {
   return words.filter((w) => !colorTokens.has(w));
 }
 
-function coreWords(text: string, brand: string | null): string[] {
-  const models = modelTokens(text, brand !== null);
-  if (models.length === 0) return [];
+function coreWords(text: string, brand: string | null): { words: string[]; phrases: string[][] } {
+  const { tokens: models, phrases } = modelUnits(text, brand !== null);
+  if (models.length === 0) return { words: [], phrases: [] };
   const tiers = tokenize(text).filter((w) => TIER_WORDS.has(w));
-  return [...new Set([...models, ...tiers])];
+  return { words: [...new Set([...models, ...tiers])], phrases };
 }
 
 /** Barkodlar GTIN-14'e eşitlenir (EAN-13/UPC-12 başına sıfır; karar 0035). */
@@ -209,18 +225,19 @@ export function deriveWantedIdentity(input: WantedIdentityInput): WantedIdentity
     const text = input.exactQuery?.trim() ?? "";
     const words = withoutColors(tokenize(text), text);
     if (words.length < 2) return null;
-    return { origin: "photo", words, text, brand, gtin: null };
+    const { phrases } = modelUnits(text, brand !== null);
+    return { origin: "photo", words, phrases, text, brand, gtin: null };
   }
   if (input.origin === "text") {
-    const words = coreWords(input.query, brand);
+    const { words, phrases } = coreWords(input.query, brand);
     if (words.length === 0) return null;
-    return { origin: "text", words, text: input.query, brand, gtin: null };
+    return { origin: "text", words, phrases, text: input.query, brand, gtin: null };
   }
   const title = input.title?.trim() ?? "";
   const gtin = normalizeGtin(input.gtin);
-  const words = coreWords(title, brand);
+  const { words, phrases } = coreWords(title, brand);
   if (words.length === 0 && gtin === null) return null;
-  return { origin: "link", words, text: title, brand, gtin };
+  return { origin: "link", words, phrases, text: title, brand, gtin };
 }
 
 const brandOverlap = (brand: string, item: IdentityItem): boolean => {
@@ -232,15 +249,47 @@ const brandOverlap = (brand: string, item: IdentityItem): boolean => {
 /** Paket/hediye işareti: "... + Kılıf Hediyeli" başlığında asıl ürün satılandır, aksesuar değil. */
 const BUNDLE_MARKER = /(?:\+|hediye|\bwith\b|\bset\b|birlikte)/;
 
+/**
+ * Uyumluluk işaretleri: bu sözcüklerden SONRA anılan model, satılan ürün değil hedeftir ("For Logitech MX ... Case",
+ * "... için", "compatible with"). Kategori sözlüğü değil yapı işaretidir: parça adı sözlüğünde olmayan her yeni parça
+ * türü ("battery", "dock", "switch") aynı kalıpla yakalanır.
+ */
+const COMPAT_MARKERS = new Set([
+  "for",
+  "icin",
+  "uyumlu",
+  "compatible",
+  "compatibility",
+  "fits",
+  "suitable",
+  "replacement",
+  "para",
+  "pour",
+  "fur",
+  "dla",
+]);
+
+/** `phrase` dizisinin `tokens` içindeki ilk bitişik konumu; yoksa -1. */
+function indexOfPhrase(tokens: readonly string[], phrase: readonly string[]): number {
+  for (let i = 0; i + phrase.length <= tokens.length; i++) {
+    if (phrase.every((w, j) => tokens[i + j] === w)) return i;
+  }
+  return -1;
+}
+
 /** Tek ürünün istenen kimliğe göre hükmü. */
 export function judgeItemIdentity(wanted: WantedIdentity, item: IdentityItem): ItemIdentity {
   const itemGtin = normalizeGtin(item.gtin);
   if (wanted.gtin !== null && itemGtin !== null) {
     return wanted.gtin === itemGtin ? "exact" : "unrelated";
   }
+  const titleTokens = tokenize(item.title);
   const have = new Set(tokenize(`${item.title} ${item.brandName ?? ""}`));
   const present = wanted.words.filter((w) => have.has(w));
-  const all = wanted.words.length > 0 && present.length === wanted.words.length;
+  const phraseAt = wanted.phrases.map((phrase) => indexOfPhrase(titleTokens, phrase));
+  // Sözcüklerin hepsi var ama model birimi bitişik değil ("Anywhere 2 ... Master 3"): kimlik doğrulanmaz.
+  const phrasesOk = phraseAt.every((at) => at >= 0);
+  const all = wanted.words.length > 0 && present.length === wanted.words.length && phrasesOk;
   // Marka: belirtilen marka başlıkta/ürün markasında geçiyor ya da ürünün markası istenen kimliğin içinde geçiyor.
   const itemBrand = tokenize(item.brandName ?? "");
   const brandHit =
@@ -250,6 +299,18 @@ export function judgeItemIdentity(wanted: WantedIdentity, item: IdentityItem): I
     const coverage = wanted.words.length === 0 ? 0 : present.length / wanted.words.length;
     return coverage >= 0.5 || brandHit ? "similar" : "unrelated";
   }
+  // Model, uyumluluk işaretinden SONRA anılıyorsa başlık o modele satılan başka bir üründür.
+  const anchors = wanted.phrases.length > 0 ? phraseAt : [];
+  const modelWordAt = wanted.words
+    .map((w) => titleTokens.indexOf(w))
+    .filter(
+      (at) =>
+        at >= 0 &&
+        !(wanted.brand !== null && tokenize(wanted.brand).includes(titleTokens[at] ?? "")),
+    );
+  const anchor = Math.min(...(anchors.length > 0 ? anchors : modelWordAt));
+  if (Number.isFinite(anchor) && titleTokens.slice(0, anchor).some((w) => COMPAT_MARKERS.has(w)))
+    return "accessory";
   // Marka belirtilmiş ve ürünün markası farklıysa aynı model kodu başka üründür.
   if (wanted.brand !== null && item.brandName && !brandHit) return "similar";
   const fit = assessTitleFit(wanted.text, item.title);
