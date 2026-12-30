@@ -12,27 +12,23 @@
 import type { Database } from "@arilla/db";
 import { sql } from "drizzle-orm";
 import { isFeatureUser } from "../access/feature-users.ts";
-import type { SearchIntent } from "../chat/contract.ts";
-import { asksLiveProductSearch, canSearchLiveProducts } from "../chat/live-chat.ts";
+import type { ImageIdentityConfidence } from "../chat/image-identity.ts";
 import { type Need, parseNeed } from "../chat/need/need.ts";
-import { type IntentSearchResult, intentSearchText } from "../chat/search-adapter.ts";
 import { getRedis } from "../redis/client.ts";
-import { isWebSearchEnabled } from "../web-search/config.ts";
-import { assessCatalogAdequacy, type CatalogAdequacy } from "../web-search/live-adequacy.ts";
+import type { CatalogAdequacy } from "../web-search/live-adequacy.ts";
 import {
   DEFAULT_DISCOVERY_POLICY,
   type DiscoveryDecision,
   type DiscoveryPolicy,
   type DiscoverySource,
-  decideExternalDiscovery,
 } from "./decide.ts";
 import {
-  assessIdentity,
-  assessLinkIdentity,
-  deriveWantedIdentity,
-  type IdentityAssessment,
-  type IdentityOrigin,
-} from "./identity.ts";
+  type DiscoveryEvaluation,
+  type EvaluationInput,
+  type EvaluationLinkLists,
+  evaluateExternalDiscovery,
+} from "./evaluate.ts";
+import type { IdentityAssessment, IdentityOrigin } from "./identity.ts";
 
 type Env = Readonly<Record<string, string | undefined>>;
 
@@ -52,27 +48,30 @@ export function isExternalShadowEnabled(
 }
 
 /** Link sonuç listelerinin boyutları (kimlik kanıtı çözümleme katmanından gelir, karar 0035). */
-export interface ShadowLinkLists {
-  same: number;
-  variants: number;
-  similar: number;
-}
+export type ShadowLinkLists = EvaluationLinkLists;
 
 export interface ExternalShadowInput {
   userId: number | null;
   conversationId: string;
   messageSeq: number;
   source: DiscoverySource;
-  intent: SearchIntent | null;
+  intent: EvaluationInput["intent"];
   /** Ham kullanıcı mesajı (yalnız açık talep tespiti ve model işareti için okunur, KAYDA GİRMEZ). */
   userText?: string | null;
   /** Katalog sonucu (metin ve fotoğraf turları). */
-  result?: IntentSearchResult | null;
-  /** Link turu: çözümlenmiş kaynağın başlığı/markası ve sonuç listeleri. */
+  result?: EvaluationInput["result"];
+  /** Link turu: sonuç listelerinin boyutları. */
   link?: ShadowLinkLists | null;
   need?: Need | null;
+  imageConfidence?: ImageIdentityConfidence | null;
   /** Bugünkü sistemin bu tur için ZATEN yaptığı dış çağrılar. */
   legacy: { grounding: boolean; shopping: boolean };
+}
+
+/** Turun kaydedilmiş sinyalleri (`chat_turn.intent`): niyet ve fotoğraf kimliği güveni. */
+export interface TurnSignals {
+  need: Need | null;
+  imageConfidence: ImageIdentityConfidence | null;
 }
 
 export interface ExternalShadowDeps {
@@ -80,14 +79,15 @@ export interface ExternalShadowDeps {
   log?: (tag: string, line: string) => void;
   /** `true` dönerse bu mesaj için ilk kayıt; `false`/hata: yazma. */
   once?: (key: string) => Promise<boolean>;
-  /** Turun kaydedilmiş `need` değeri (yalnız `input.need` yoksa). */
-  readNeed?: () => Promise<Need | null>;
+  /** Turun kaydedilmiş sinyalleri (yalnız `input` bunları taşımıyorsa istenir). */
+  readSignals?: () => Promise<TurnSignals>;
 }
 
 export interface ExternalShadowRecord {
   v: 1;
   source: DiscoverySource;
   need: Need | null;
+  imageConfidence: ImageIdentityConfidence | null;
   explicit: boolean;
   identity: {
     wanted: boolean;
@@ -117,111 +117,67 @@ export interface ExternalShadowRecord {
     doubleCallToday: boolean;
   };
   availability: { shopping: boolean; grounding: boolean };
-  /** Kredi/kota/sohbet tavanı gölge modda DEĞERLENDİRİLMEZ (gerçek bağlamada değerlendirilecek). */
+  /** Kredi/kota/sohbet tavanı gölge modda DEĞERLENDİRİLMEZ (gerçek bağlamda değerlendirilir). */
   guardsEvaluated: false;
 }
 
 function catalogSummary(
-  adequacy: CatalogAdequacy | null,
-  result: IntentSearchResult | null | undefined,
+  evaluation: DiscoveryEvaluation,
+  resultTotal: number,
+  mode: string | null,
 ): ExternalShadowRecord["catalog"] {
+  const adequacy = evaluation.adequacy;
   return {
     verdict: adequacy?.verdict ?? null,
     reasons: adequacy?.reasons ?? [],
-    total: adequacy?.metrics.total ?? result?.outcome.items.length ?? 0,
+    total: adequacy?.metrics.total ?? resultTotal,
     qualifying: adequacy?.metrics.qualifying ?? 0,
     strong: adequacy?.metrics.strongQualifying ?? 0,
-    mode: result?.outcome.mode ?? null,
+    mode,
   };
 }
 
 /** Saf: girdilerden gölge kaydını kurar (log ve depolama yok). */
 export function buildExternalShadowRecord(
   input: ExternalShadowInput,
-  need: Need | null,
+  signals: TurnSignals,
   env: Env,
   policy: DiscoveryPolicy = SHADOW_POLICY,
 ): ExternalShadowRecord {
-  const intent = input.intent;
-  const result = input.result ?? null;
-  const explicit =
-    need === "web_product_search" ||
-    (typeof input.userText === "string" && asksLiveProductSearch(input.userText));
-
-  let adequacy: CatalogAdequacy | null = null;
-  if (intent !== null && result !== null) {
-    adequacy = assessCatalogAdequacy({
-      queryText: intentSearchText(intent),
-      priceMinTl: intent.priceMin,
-      priceMaxTl: intent.priceMax,
-      outcome: result.outcome,
-      droppedForPrice: result.droppedForPrice,
-    });
-  }
-
-  let identity: IdentityAssessment | null = null;
-  let origin: ExternalShadowRecord["identity"]["origin"] = null;
-  if (input.source === "link" && input.link) {
-    identity = assessLinkIdentity(input.link);
-    origin = "link_lists";
-  } else if (intent !== null && result !== null) {
-    const wanted =
-      input.source === "photo"
-        ? deriveWantedIdentity({
-            origin: "photo",
-            exactQuery: intent.exactQuery,
-            brand: intent.brand,
-          })
-        : deriveWantedIdentity({
-            origin: "text",
-            query: input.userText?.trim() || intent.query,
-            brand: intent.brand,
-          });
-    if (wanted !== null) {
-      origin = wanted.origin;
-      identity = assessIdentity(
-        wanted,
-        result.outcome.items.map((item) => ({ title: item.title, brandName: item.brandName })),
-      );
-    }
-  }
-
-  const availability = {
-    shopping: input.userId !== null && canSearchLiveProducts(input.userId, env),
-    grounding: isWebSearchEnabled(env) && isFeatureUser("WEB_SEARCH_USERS", input.userId, env),
-  };
-  const decision = decideExternalDiscovery(
+  const evaluation = evaluateExternalDiscovery(
     {
+      userId: input.userId,
       source: input.source,
-      need,
-      explicitWebRequest: explicit,
-      identity,
-      adequacy,
-      availability: { ...availability, autoQuota: null },
-      guards: {
-        turnAlreadyDecided: false,
-        requestKeySeen: false,
-        conversationCalls: 0,
-        conversationCap: Number.MAX_SAFE_INTEGER,
-      },
+      intent: input.intent,
+      userText: input.userText ?? null,
+      result: input.result ?? null,
+      link: input.link ?? null,
+      need: signals.need,
+      imageConfidence: signals.imageConfidence,
     },
+    env,
     policy,
   );
-
+  const { decision, identity } = evaluation;
   const productPurpose = decision.purpose === "product";
   return {
     v: 1,
     source: input.source,
-    need,
-    explicit,
+    need: signals.need,
+    imageConfidence: signals.imageConfidence,
+    explicit: evaluation.explicit,
     identity: {
       wanted: identity !== null,
-      origin,
+      origin: evaluation.identityOrigin,
       kind: identity?.kind ?? null,
       found: identity?.found ?? null,
       counts: identity?.counts ?? null,
     },
-    catalog: catalogSummary(adequacy, result),
+    catalog: catalogSummary(
+      evaluation,
+      input.result?.outcome.items.length ?? 0,
+      input.result?.outcome.mode ?? null,
+    ),
     decision: { ...decision, reasons: [...decision.reasons] },
     legacy: input.legacy,
     delta: {
@@ -234,7 +190,7 @@ export function buildExternalShadowRecord(
         decision.trigger !== "user_request",
       doubleCallToday: input.legacy.grounding && input.legacy.shopping,
     },
-    availability,
+    availability: evaluation.availability,
     guardsEvaluated: false,
   };
 }
@@ -259,8 +215,13 @@ export async function runExternalShadow(
       `extshadow:v1:${input.conversationId}:${input.messageSeq}`,
     );
     if (!first) return null;
-    const need = input.need ?? (deps.readNeed ? await deps.readNeed() : null);
-    const record = buildExternalShadowRecord(input, need, env);
+    const known = input.need !== undefined && input.imageConfidence !== undefined;
+    const read = known || !deps.readSignals ? null : await deps.readSignals();
+    const signals: TurnSignals = {
+      need: input.need ?? read?.need ?? null,
+      imageConfidence: input.imageConfidence ?? read?.imageConfidence ?? null,
+    };
+    const record = buildExternalShadowRecord(input, signals, env);
     (deps.log ?? ((tag, line) => console.info(tag, line)))(
       EXTERNAL_SHADOW_LOG_TAG,
       JSON.stringify(record),
@@ -275,10 +236,15 @@ export async function runExternalShadow(
   }
 }
 
-/** Turun kaydedilmiş `need` değeri (niyet yönlendirmesi kapalıyken kayıtta yoktur: `null`). Yalnız okur. */
-export async function readTurnNeed(db: Database, turnId: string): Promise<Need | null> {
-  const res = await db.execute<{ need: string | null }>(
-    sql`SELECT intent->>'need' AS need FROM chat_turn WHERE id = ${turnId}::uuid`,
+const CONFIDENCES = ["high", "medium", "low"] as const;
+
+/** Turun kaydedilmiş sinyalleri (niyet ve fotoğraf kimliği güveni). Yalnız okur; yoksa `null` alanlar. */
+export async function readTurnSignals(db: Database, turnId: string): Promise<TurnSignals> {
+  const res = await db.execute<{ need: string | null; confidence: string | null }>(
+    sql`SELECT intent->>'need' AS need, intent#>>'{turn,imageIdentity,confidence}' AS confidence
+          FROM chat_turn WHERE id = ${turnId}::uuid`,
   );
-  return parseNeed({ need: res.rows[0]?.need ?? null });
+  const row = res.rows[0];
+  const confidence = CONFIDENCES.find((c) => c === row?.confidence) ?? null;
+  return { need: parseNeed({ need: row?.need ?? null }), imageConfidence: confidence };
 }

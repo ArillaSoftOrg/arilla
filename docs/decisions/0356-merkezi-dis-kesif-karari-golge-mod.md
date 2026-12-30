@@ -1,6 +1,8 @@
 # 0356: Merkezi dış keşif kararı: gölge mod ve çevrimdışı kalibrasyon
 
-Durum: kabul (yalnız gölge mod). Üretimde HİÇBİR davranış değişmez; otomatik dış arama bu kararla AÇILMAZ.
+Durum: kabul. İki bayrak, ikisi de varsayılan KAPALI: gölge mod (`CHAT_EXTERNAL_SHADOW`, yalnız log) ve dar kapsamlı
+otomatik Google Shopping (`CHAT_EXTERNAL_AUTO`, aşağıda "Otomatik Shopping"). Bayraklar kapalıyken üretimde HİÇBİR davranış
+değişmez. Genel "katalog yetersiz" tetiği bu kararla AÇILMAZ.
 
 ## Karar
 
@@ -68,6 +70,38 @@ Veri: dondurulmuş 51 sorgu, 306 ürünlük katalog, `ai_preliminary` etiketler;
 - Kimlik için kategoriye özel kural ya da kelime listesi: model işareti (harf+rakam), varyant ve aksesuar denetimi genel.
 - Gölge kaydına sorgu/başlık eklemek: karar 0323 ve CLAUDE.md kural 3.
 
+## Otomatik Shopping (`CHAT_EXTERNAL_AUTO`)
+
+Kullanıcı "internette ara" demeden, YALNIZ şu durumlarda Google Shopping aranır (aynı ortak karar: `evaluate.ts`):
+(1) istenen ürün güvenilir biçimde tanımlandı (fotoğrafta YÜKSEK güvenli marka+model, metinde model kodu, linkte
+çözümlenmiş kaynak) ama katalogda aynı model olarak bulunamadı (yalnız benzer/aksesuar/başka varyant var); (2) bütçeye uyan
+ürün hiç yok. Genel "katalog yetersiz" tetiği KAPALI (C-1: güvenilir değil).
+
+- **Bayrak:** `CHAT_EXTERNAL_AUTO=on` + `CHAT_EXTERNAL_AUTO_USERS` (`*` = herkes; varsayılan kapalı) ve mevcut canlı
+  alışveriş kapılarının tümü (`CHAT_LIVE_SEARCH`, `CHAT_LIVE_USERS`, `LIVE_SHOPPING_ENABLED`, hukuki onay).
+- **Güven:** düşük/orta güvenli fotoğraf kimliği kesin ürün kimliği sayılmaz (`exactQuery` zaten yalnız yüksek güvende
+  üretilir; güven düzeyi ayrıca `turn.imageIdentity` olarak saklanır: marka/model metni yok).
+- **Çift çağrı yok:** (a) sonuç sayfası yenilenince/yeniden denenince yeni çağrı yok: mesaj başına kilit + ≤ 30 dk kayıtlı
+  sonuç; (b) aynı sohbette aynı istek tekrar aranmaz (`liveSearchRequestKey`); (c) hesapta otomatik Shopping açıkken
+  ürün bulma için her turda koşan Gemini grounding ürün bölümü BAŞLATILMAZ (tek sağlayıcı). Shopping kapalı hesaplarda
+  grounding bugünkü gibi sürer. Gemini grounding'in yorum/inceleme/bilgi görevleri ve araştırma servisleri değişmedi.
+- **Açık talep korunur:** açık talep mevcut canlı arama turundan geçer (`planLiveTurn`), bu yol ona dokunmaz; ortak karar
+  fonksiyonu açık talepte `decideLiveSearch` ile aynı sıralamayı verir (testli).
+- **Kredi:** asıl koruma zinciri aynen çalışır (`searchLive` -> `runGuarded`: tek-uçuş kilidi, aylık 200/günlük 20/saatlik 40,
+  kişi limitleri, plan kapısı, `api_usage`). Üstüne otomatik alt kota: sistem ay 60, sistem gün 6, kişi gün 2, sohbet 2.
+  Env yalnız DÜŞÜRÜR; kalan 140 aylık ve 14 günlük kredi açık talebe aittir. Sağlayıcıya gidilmediyse alt kota iade edilir.
+  Kota/Redis okunamazsa Shopping ÇAĞRILMAZ ve katalog sonucu gösterilir.
+- **Gösterim:** katalog sonucunun altında ayrı blok: "Aradığın ürünün internetteki karşılıkları" (başlığı kimlikle
+  eşleşenler) ve "Benzer ürünler". Kartlar, mağaza bağlantısı çözümleme (+1 kredi, tıklamada) ve tıklama kaydı mevcut canlı
+  kart bileşenindendir. Sonuç veritabanına YAZILMAZ (karar 0323).
+- **Log:** `[sohbet] external-auto` yalnız sabit kod ve sayı içerir (sorgu/başlık yok).
+
+Yeni genel kurallar (kategoriden bağımsız): Türkçe harfler sözcüğü bölmez (`identityWords` düzeltildi: 0340 tam ürün
+kademesi de etkilenir); renk sözcüğü kimlik çekirdeğinden çıkarılıp varyant olarak denetlenir; sade sayılı model
+("iphone 15") öndeki sözcükle birlikte kimliktir; başlığın tamamında aksesuar/parça işareti varsa (paket/hediye işareti
+yoksa) başka ürün sayılır; kapasite belirtilmemişse her kapasite aynı modeldir, belirtilmişse farklı kapasite benzerdir.
+
 ## Geri alma
 
-`CHAT_EXTERNAL_SHADOW=` boş: kancalar hiçbir şey yapmaz. Kod geri alınırsa kalıcı veri yoktur.
+`CHAT_EXTERNAL_AUTO=` boş: otomatik arama kapanır, grounding ürün bölümü bugünkü gibi çalışır. `CHAT_EXTERNAL_SHADOW=` boş:
+gölge kancaları hiçbir şey yapmaz. Kalıcı veri yoktur (kayıtlı sonuçlar ≤ 30 dk Redis).

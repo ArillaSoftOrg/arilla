@@ -1,6 +1,7 @@
 /**
  * Sohbette canlı (harici) ürün araştırması (docs/decisions/0322, Faz C-2). KULLANICI AÇIKÇA İSTEDİĞİNDE çalışır;
- * katalog yetersizliğinden otomatik tetikleme YOKTUR (ölçüm: `docs/decisions/0322`, "Faz C-1 tamamlama").
+ * katalog yetersizliğinden genel otomatik tetikleme YOKTUR (ölçüm: `docs/decisions/0322`, "Faz C-1 tamamlama"). Dar istisna: karar 0356
+ * (`live-auto.ts`, `CHAT_EXTERNAL_AUTO`): yalnız güvenilir biçimde tanımlanmış ürün katalogda bulunamadığında.
  *
  * Bu modül yalnız ince bir yapıştırıcıdır; iş mantığı yeniden yazılmaz:
  * - sağlayıcı, kota koruması, bütçe, kilit, `api_usage`: `web-search/live-service.ts` (`searchLive`, `resolveLive`);
@@ -834,6 +835,12 @@ function priceBounds(intent: SearchIntent): { min: number | null; max: number | 
 }
 
 const clip = (text: string, max: number): string => text.replace(/\s+/g, " ").trim().slice(0, max);
+
+/** Niyetten (modelin anladığı ürün) aranacak isteğin anahtarı: `planLiveTurn` ile AYNI metin ve bütçe (karar 0356). */
+export function liveSearchRequestKey(intent: SearchIntent): string {
+  const base = priceBounds(intent);
+  return liveRequestKey(clip(intentSearchText(intent), 200), base.min, base.max);
+}
 
 /**
  * Mesaj açık bir internet ürün araması isteğiyse planı üretir ve aramayı koşturur; değilse (ya da sohbet bayrağı

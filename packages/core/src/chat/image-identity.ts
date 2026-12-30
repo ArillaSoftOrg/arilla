@@ -5,6 +5,7 @@
  * sorgunun TUM sozcuklerini tasiyan kayit girer.
  */
 import { foldTurkish } from "../search/normalize.ts";
+import { foldForMatch } from "../search/text-match.ts";
 
 export const IMAGE_IDENTITY_MAX = 60;
 
@@ -30,12 +31,37 @@ function clean(value: unknown): string | null {
   return text;
 }
 
-/** Katlanmis sozcukler; "'07" gibi yil ekleri basliklarda sik eksik oldugu icin atlanir. */
+/**
+ * Katlanmis sozcukler (Turkce harfler ASCII: "kisilik", "Seffaf" bolunmez); "'07" gibi yil ekleri basliklarda sik
+ * eksik oldugu icin atlanir.
+ */
 export function identityWords(text: string): string[] {
-  return foldTurkish(text.replace(/['’]\d{2}\b/g, " "))
-    .toLowerCase()
+  return foldForMatch(text.replace(/['’]\d{2}\b/g, " "))
     .split(/[^a-z0-9]+/)
     .filter(Boolean);
+}
+
+export type ImageIdentityConfidence = "high" | "medium" | "low";
+
+/**
+ * Fotograftan cikan kimligin DENETIM kaydi (karar 0356): guven duzeyi ve bir model/urun adi okunup okunmadigi.
+ * Marka, model ve gorunen yazi SAKLANMAZ (yalniz `exactQuery`, o da yalniz yuksek guvende ve zaten saklaniyordu);
+ * boylece "exactQuery yok" durumunun nedeni (dusuk guven mi, model yazilmadi mi) sonradan ayirt edilebilir.
+ */
+export interface ImageIdentityMeta {
+  confidence: ImageIdentityConfidence;
+  named: boolean;
+}
+
+export function imageIdentityMetaOf(raw: unknown): ImageIdentityMeta | undefined {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return undefined;
+  const identity = raw as Record<string, unknown>;
+  const confidence = identity.confidence;
+  if (confidence !== "high" && confidence !== "medium" && confidence !== "low") return undefined;
+  return {
+    confidence,
+    named: (clean(identity.model) ?? clean(identity.visible_text)) !== null,
+  };
 }
 
 /** `image_identity` -> tam urun sorgusu; guven dusukse ya da urun adi yoksa `undefined`. */

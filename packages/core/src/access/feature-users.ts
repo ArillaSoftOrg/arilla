@@ -6,7 +6,8 @@ export type FeatureUserListKey =
   | "WEB_SEARCH_USERS"
   | "CHAT_LINK_USERS"
   | "CHAT_SHARE_USERS"
-  | "CHAT_EXTERNAL_SHADOW_USERS";
+  | "CHAT_EXTERNAL_SHADOW_USERS"
+  | "CHAT_EXTERNAL_AUTO_USERS";
 
 export function isFeatureUser(
   key: FeatureUserListKey,

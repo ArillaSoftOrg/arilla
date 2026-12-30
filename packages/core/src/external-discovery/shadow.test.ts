@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { SearchIntent } from "../chat/contract.ts";
+import type { Need } from "../chat/need/need.ts";
 import type { IntentSearchResult } from "../chat/search-adapter.ts";
 import {
   buildExternalShadowRecord,
@@ -59,6 +60,14 @@ function result(titles: { title: string; brandName?: string | null }[]): IntentS
   } as unknown as IntentSearchResult;
 }
 
+const sig = (
+  need: Need | null = null,
+  imageConfidence: "high" | "medium" | "low" | null = null,
+) => ({
+  need,
+  imageConfidence,
+});
+
 const base = (over: Partial<ExternalShadowInput> = {}): ExternalShadowInput => ({
   userId: 7,
   conversationId: "c-1",
@@ -103,7 +112,7 @@ describe("gölge kaydı", () => {
   it("genel katalog sorgusu: dış arama gerekmez, bugünkü grounding gereksiz sayılır", () => {
     const record = buildExternalShadowRecord(
       base({ result: result(FIVE_KEYBOARDS) }),
-      "product_search",
+      sig("product_search"),
       ENV,
     );
     expect(record.identity).toMatchObject({ wanted: false, kind: null });
@@ -129,7 +138,7 @@ describe("gölge kaydı", () => {
           { title: "Logitech MK270 Klavye Mouse Seti", brandName: "Logitech" },
         ]),
       }),
-      "product_search",
+      sig("product_search"),
       ENV,
     );
     expect(record.identity).toMatchObject({
@@ -155,7 +164,7 @@ describe("gölge kaydı", () => {
         userText: null,
         result: result([{ title: "Logitech MX Keys S Kablosuz Klavye", brandName: "Logitech" }]),
       }),
-      "product_search",
+      sig("product_search"),
       ENV,
     );
     expect(record.identity).toMatchObject({ origin: "photo", kind: "exact", found: true });
@@ -165,7 +174,7 @@ describe("gölge kaydı", () => {
   it("fotoğraf: kimlik yok (düşük güven) → genel kural, kimlik kaçırma iddia edilmez", () => {
     const record = buildExternalShadowRecord(
       base({ source: "photo", intent: intent(), userText: null, result: result(FIVE_KEYBOARDS) }),
-      "product_search",
+      sig("product_search"),
       ENV,
     );
     expect(record.identity.wanted).toBe(false);
@@ -180,7 +189,7 @@ describe("gölge kaydı", () => {
         result: null,
         link: { same: 0, variants: 0, similar: 6 },
       }),
-      null,
+      sig(),
       ENV,
     );
     expect(miss.identity).toMatchObject({ origin: "link_lists", kind: "similar_only" });
@@ -192,7 +201,7 @@ describe("gölge kaydı", () => {
         result: null,
         link: { same: 1, variants: 0, similar: 6 },
       }),
-      null,
+      sig(),
       ENV,
     );
     expect(hit.decision.trigger).toBe("none");
@@ -205,7 +214,7 @@ describe("gölge kaydı", () => {
         result: result(FIVE_KEYBOARDS),
         legacy: { grounding: true, shopping: true },
       }),
-      "web_product_search",
+      sig("web_product_search"),
       ENV,
     );
     expect(record.explicit).toBe(true);
@@ -216,7 +225,7 @@ describe("gölge kaydı", () => {
   it("araştırma niyeti grounding'de kalır", () => {
     const record = buildExternalShadowRecord(
       base({ userText: "k380 yorumları nasıl", result: result(FIVE_KEYBOARDS) }),
-      "web_research",
+      sig("web_research"),
       ENV,
     );
     expect(record.decision).toMatchObject({ purpose: "research", provider: "grounding" });
@@ -224,7 +233,7 @@ describe("gölge kaydı", () => {
   });
 
   it("kapalı Shopping hesabında sağlayıcı kullanılabilirliği doğru yansır", () => {
-    const record = buildExternalShadowRecord(base({ result: result(FIVE_KEYBOARDS) }), null, {
+    const record = buildExternalShadowRecord(base({ result: result(FIVE_KEYBOARDS) }), sig(), {
       ...ENV,
       LIVE_SHOPPING_ENABLED: "false",
     });
@@ -298,27 +307,28 @@ describe("gizlilik ve güvenlik", () => {
   });
 
   it("modelden okunan `need` yalnız girdide yoksa istenir", async () => {
-    const readNeed = vi.fn(async () => "web_research" as const);
+    const readSignals = vi.fn(async () => sig("web_research", "medium"));
     const withNeed = await runExternalShadow(
-      base({ need: "product_search", result: result(FIVE_KEYBOARDS) }),
+      base({ need: "product_search", imageConfidence: null, result: result(FIVE_KEYBOARDS) }),
       {
         env: ENV,
         log: vi.fn(),
         once: async () => true,
-        readNeed,
+        readSignals,
       },
     );
     expect(withNeed?.need).toBe("product_search");
-    expect(readNeed).not.toHaveBeenCalled();
+    expect(readSignals).not.toHaveBeenCalled();
     const without = await runExternalShadow(
       base({ conversationId: "c-2", result: result(FIVE_KEYBOARDS) }),
       {
         env: ENV,
         log: vi.fn(),
         once: async () => true,
-        readNeed,
+        readSignals,
       },
     );
     expect(without?.need).toBe("web_research");
+    expect(without?.imageConfidence).toBe("medium");
   });
 });

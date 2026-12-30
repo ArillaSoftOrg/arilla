@@ -3,6 +3,7 @@ import {
   buildComparisonView,
   buildFollowUps,
   CHAT_RESULT_LIMIT,
+  canSearchLiveProducts,
   comparisonOptions,
   createChatTimer,
   displayTitleMap,
@@ -14,6 +15,7 @@ import {
   isChatAdvisorEnabled,
   isChatFollowUpsEnabled,
   isChatTurnV3Enabled,
+  isExternalAutoEnabled,
   isFeatureUser,
   isWebSearchEnabled,
   loadEarlierGuidance,
@@ -23,9 +25,11 @@ import {
   logChatTimings,
   planAdvisor,
   planSafeComparison,
+  readAutoShopping,
   readSnapshotAnalysisForUser,
   readTurnEvents,
-  readTurnNeed,
+  readTurnSignals,
+  runAutoShopping,
   runExternalShadow,
   runSnapshotAnalysis,
   type SearchIntent,
@@ -43,6 +47,7 @@ import { cardPriceProps, resultCountLabel } from "../lib/search/search-results.t
 import { WebGridItems, WebOnlyResults } from "../lib/search/web-search-section.tsx";
 import { startWebSearch } from "../lib/search/web-search-start.ts";
 import { AdvisorEvaluation, AdvisorFollowUps, SuggestionChips } from "./chat-advisor-context.tsx";
+import { ChatAutoLiveResults } from "./chat-auto-live.tsx";
 import { compactTileCount } from "./chat-compact-results.ts";
 import { ChatCompactResults } from "./chat-compact-results.tsx";
 import { ChatComparisonBlock } from "./chat-comparison.tsx";
@@ -470,7 +475,16 @@ export async function ChatResults({
   // internet araması yoktur (ek model çağrısı/maliyet).
   const wantsWebSearch = sort === "secilen" && !archived;
   const viewerId = wantsWebSearch ? (await verifySession().catch(() => null))?.id : undefined;
-  const startWeb = () => startWebSearch({ kind: "text", text: intentSearchText(intent) }, viewerId);
+  // Karar 0356: otomatik Google Shopping bu hesapta açıksa ürün bulma TEK sağlayıcıdadır; katalog sonucu bilinmeden
+  // her turda koşan Gemini grounding ürün bölümü başlatılmaz (çift ücretli arama yok). Shopping kapalı hesaplarda
+  // bugünkü davranış aynen sürer; yorum/inceleme/bilgi araştırması (Director/araştırma) bu yoldan bağımsızdır.
+  const autoRouting =
+    wantsWebSearch &&
+    typeof viewerId === "number" &&
+    isExternalAutoEnabled(viewerId) &&
+    canSearchLiveProducts(viewerId);
+  const startWeb = () =>
+    autoRouting ? null : startWebSearch({ kind: "text", text: intentSearchText(intent) }, viewerId);
   // Karar 0233 (`CHAT_TURN_V3`): sonuç turun snapshot'ından okunur; arama görünüm başına BİR kez
   // koşar ve sayfa yenilemesi aramayı (ve ücretli internet aramasını) yeniden başlatmaz.
   const turnV3 = isChatTurnV3Enabled();
@@ -479,6 +493,7 @@ export async function ChatResults({
   const webKey = `${conversationId}:${messageSeq}`;
   const webNote = () =>
     wantsWebSearch &&
+    !autoRouting &&
     turnV3 &&
     !webSearch &&
     isWebSearchEnabled() &&
@@ -585,8 +600,49 @@ export async function ChatResults({
         result,
         legacy: { grounding: webSearch !== null, shopping: false },
       },
-      turnId !== null ? { readNeed: () => readTurnNeed(getDatabase(), turnId as string) } : {},
+      turnId !== null
+        ? { readSignals: () => readTurnSignals(getDatabase(), turnId as string) }
+        : {},
     );
+  }
+  // Karar 0356: belirli ürün güvenilir biçimde tanımlandı ama katalogda yoksa (ya da bütçeye uyan ürün yoksa) Google
+  // Shopping otomatik aranır. Bayrak kapalıyken hiçbir şey yapmaz. Aynı mesaj yenilenince YENİ çağrı yok: kayıtlı sonuç
+  // okunur. Hata/kota/sağlayıcı sorunu katalog sonucunu ETKİLEMEZ.
+  let autoBlock: ReactNode = null;
+  if (wantsWebSearch && typeof viewerId === "number" && isExternalAutoEnabled(viewerId)) {
+    try {
+      let payload = null;
+      if (searchComputedNow) {
+        const signals =
+          turnId !== null ? await readTurnSignals(getDatabase(), turnId).catch(() => null) : null;
+        const outcome = await runAutoShopping(getDatabase(), {
+          userId: viewerId,
+          conversationId,
+          messageSeq,
+          source: imageTurn ? "photo" : "text",
+          intent,
+          userText: userQuery ?? null,
+          result,
+          need: signals?.need ?? null,
+          imageConfidence: signals?.imageConfidence ?? null,
+          legacyGrounding: webSearch !== null,
+        });
+        payload = outcome.state === "shown" ? outcome.payload : null;
+      } else {
+        payload = await readAutoShopping(conversationId, messageSeq);
+      }
+      if (payload) {
+        autoBlock = (
+          <ChatAutoLiveResults
+            payload={payload}
+            conversationId={conversationId}
+            headingId={`${headingId}-otomatik`}
+          />
+        );
+      }
+    } catch {
+      autoBlock = null;
+    }
   }
   const { outcome, droppedForPrice, notes, relaxed } = result;
   // Karar 0306: değerlendirme, öne çıkanlar ve karşılaştırma turun "Seçtiklerimiz" sonucuna bağlıdır;
@@ -718,6 +774,7 @@ export async function ChatResults({
       <>
         {emptyBlock}
         {noteBlock}
+        {autoBlock}
         {followUpTarget ? <ChatCopyButton /> : null}
         {followUpBlock}
         {archived ? null : <SuggestionChips texts={suggestions} />}
@@ -866,6 +923,7 @@ export async function ChatResults({
         ) : (
           gridBlock
         )}
+        {autoBlock}
         {webPromise || archived ? null : <KeepWebResults id={webKey} note={webNote()} />}
         {archived || previewOn ? null : (
           <ResultFeedback

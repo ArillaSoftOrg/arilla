@@ -52,6 +52,7 @@ export type DiscoveryReason =
   | "catalog_thin"
   | "catalog_unknown"
   | "grounding_fallback"
+  | "low_confidence_identity"
   | "no_trigger";
 
 /** Politika: ürün sahibi kararlarıyla değişir, kod kararı değil. */
@@ -81,6 +82,8 @@ export interface DiscoveryInput {
   explicitWebRequest: boolean;
   /** İstenen kimlik yoksa `null` (genel ürün isteği). */
   identity: IdentityAssessment | null;
+  /** Fotoğraf turu: modelin kimlik güveni (`ImageIdentityMeta`); bilinmiyorsa `null`/`undefined`. */
+  imageConfidence?: "high" | "medium" | "low" | null;
   /** Katalog yeterliliği (`assessCatalogAdequacy`); hesaplanamadıysa `null`. */
   adequacy: CatalogAdequacy | null;
   availability: {
@@ -147,14 +150,22 @@ export function decideExternalDiscovery(
     };
   }
 
-  const identityMissing = input.identity !== null && !input.identity.found;
+  // Düşük/orta güvenli fotoğraf kimliği KESİN ürün kimliği olarak kullanılmaz (karar 0356).
+  const lowConfidencePhoto =
+    input.source === "photo" &&
+    input.imageConfidence !== undefined &&
+    input.imageConfidence !== null &&
+    input.imageConfidence !== "high";
+  const identity = lowConfidencePhoto ? null : input.identity;
+
+  const identityMissing = identity !== null && !identity.found;
   const similarOnly =
     identityMissing &&
-    input.identity !== null &&
-    (input.identity.kind === "similar_only" ||
-      input.identity.kind === "variant_conflict_only" ||
-      input.identity.kind === "accessory_only") &&
-    input.identity.counts.total > 0;
+    identity !== null &&
+    (identity.kind === "similar_only" ||
+      identity.kind === "variant_conflict_only" ||
+      identity.kind === "accessory_only") &&
+    identity.counts.total > 0;
   const adequacy = input.adequacy;
   const broadWouldTrigger = adequacy?.verdict === "inadequate";
   const budgetImpossible =
@@ -194,8 +205,9 @@ export function decideExternalDiscovery(
     trigger = "catalog_inadequate";
     reasons.push("catalog_inadequate");
   } else {
-    if (input.identity?.found) reasons.push("identity_found_in_catalog");
-    else if (input.identity === null) reasons.push("no_identity_wanted");
+    if (lowConfidencePhoto) reasons.push("low_confidence_identity");
+    else if (identity?.found) reasons.push("identity_found_in_catalog");
+    else if (identity === null) reasons.push("no_identity_wanted");
     if (adequacy?.verdict === "adequate") reasons.push("catalog_adequate");
     else if (adequacy?.verdict === "thin") reasons.push("catalog_thin");
     else if (adequacy?.verdict === "unknown") reasons.push("catalog_unknown");

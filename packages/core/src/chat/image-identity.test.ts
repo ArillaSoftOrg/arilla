@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { parseModelTurn } from "./contract.ts";
 import {
   exactQueryOf,
+  identityWords,
   orderByQueryWords,
   photoResearch,
   relaxPhotoIntent,
@@ -48,6 +49,29 @@ describe("fotograf urun kimligi (karar 0340)", () => {
     expect(exactQueryOf({ ...nike, model: null })).toBeUndefined();
     expect(exactQueryOf({ ...nike, brand: null, model: "Ali 0532 111 22 33" })).toBeUndefined();
     expect(exactQueryOf(null)).toBeUndefined();
+  });
+
+  it("guven duzeyi ve 'adlandirildi' bilgisi turda saklanir; marka/model metni saklanmaz (karar 0356)", () => {
+    const turn = (identity: unknown) => {
+      const parsed = parseModelTurn({
+        action: "search",
+        message: "Spor ayakkabıya bakıyorum.",
+        intent: { reset: true, clear: false, query: "spor ayakkabı", remove: [] },
+        image_identity: identity,
+      });
+      if (!parsed.ok || parsed.turn.action !== "search") throw new Error("parse");
+      return parsed.turn;
+    };
+    expect(turn(nike).imageIdentity).toEqual({ confidence: "high", named: true });
+    expect(turn({ ...nike, confidence: "medium" }).imageIdentity).toEqual({
+      confidence: "medium",
+      named: true,
+    });
+    expect(
+      turn({ ...nike, confidence: "low", model: null, visible_text: null }).imageIdentity,
+    ).toEqual({ confidence: "low", named: false });
+    expect(turn(null).imageIdentity).toBeUndefined();
+    expect(JSON.stringify(turn(nike).imageIdentity)).not.toContain("Nike");
   });
 
   it("baslik tum sozcukleri tasimali; yil eki aranmaz", () => {
@@ -106,5 +130,23 @@ describe("fotograf urun kimligi (karar 0340)", () => {
     );
     const items = [{ title: "Air Force 1 Siyah" }, { title: "Air Force 1 Pembe" }];
     expect(orderByQueryWords(items, "pembe spor ayakkabı")[0]?.title).toBe("Air Force 1 Pembe");
+  });
+
+  // Türkçe harfler sözcüğü BÖLMEZ ve ASCII karşılığıyla eşleşir (karar 0356: "kişilik" -> "ki","ilik" hatası).
+  it("identityWords Türkçe harfleri katlar, sözcüğü bölmez", () => {
+    expect(identityWords("2 Kişilik Çadır Şeffaf Öğüt")).toEqual([
+      "2",
+      "kisilik",
+      "cadir",
+      "seffaf",
+      "ogut",
+    ]);
+    expect(identityWords("Işık İstanbul")).toEqual(["isik", "istanbul"]);
+  });
+
+  it("titleMatchesExact aksanlı ve aksansız başlığı aynı sayar", () => {
+    expect(titleMatchesExact("Çelik Şişe Termos 500 ml", "Celik Sise Termos")).toBe(true);
+    expect(titleMatchesExact("Celik Sise Termos 500 ml", "Çelik Şişe Termos")).toBe(true);
+    expect(titleMatchesExact("Çelik Termos", "Çelik Şişe Termos")).toBe(false);
   });
 });

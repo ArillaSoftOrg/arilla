@@ -74,6 +74,7 @@ describe("canlı alışveriş modüllerinin tek tüketicisi sohbet canlı katman
     ["external-discovery", "decide.ts"],
     ["external-discovery", "decide.test.ts"],
     ["external-discovery", "calibration.test.ts"],
+    ["external-discovery", "evaluate.ts"],
     ["external-discovery", "identity.ts"],
     ["external-discovery", "shadow.ts"],
   ].map((parts) => join(repoRoot, "packages", "core", "src", ...parts));

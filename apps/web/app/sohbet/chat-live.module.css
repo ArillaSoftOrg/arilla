@@ -10,6 +10,13 @@
   margin: 0;
 }
 
+.heading {
+  color: var(--ink-primary, inherit);
+  font-size: var(--text-body, inherit);
+  font-weight: 600;
+  margin: 0;
+}
+
 .list {
   display: grid;
   gap: var(--space-3, 12px);
