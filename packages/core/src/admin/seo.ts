@@ -40,6 +40,8 @@ export interface SeoDiagnostics {
     noOffers: number;
   };
   samples: { missingImage: SeoSample[]; missingBrand: SeoSample[]; missingPrice: SeoSample[] };
+  /** Snapshot only: set when `sitemap` is kept from an earlier run because the last count failed. */
+  sitemapCarriedFrom?: string;
   sitemap: {
     maxProductId: number;
     shardSize: number;

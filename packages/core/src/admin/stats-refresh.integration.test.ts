@@ -9,13 +9,19 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getTestDb, withOwnerClient } from "../test-db.ts";
 import { readOnly } from "./bounds.ts";
 import { type AdminActor, AdminForbiddenError } from "./capabilities.ts";
-import { readCatalogQualityReport } from "./catalog-quality.ts";
+import { type CatalogQualityFinding, readCatalogQualityReport } from "./catalog-quality.ts";
 import { feedsOverview } from "./feeds.ts";
 import { getMerchantDetail, listMerchants } from "./merchants.ts";
 import { readCatalogFreshness } from "./quality-insights.ts";
-import { readSeoDiagnostics } from "./seo.ts";
+import { readSeoDiagnostics, type SeoDiagnostics } from "./seo.ts";
 import { ADMIN_STAT_KEYS, readAdminStat } from "./stat-snapshot.ts";
-import { ADMIN_STATS_JOB, refreshAdminStats } from "./stats-refresh.ts";
+import {
+  ADMIN_STATS_JOB,
+  ADMIN_STATS_LOCK,
+  keepLastGoodFindings,
+  keepLastGoodSitemap,
+  refreshAdminStats,
+} from "./stats-refresh.ts";
 
 describe("admin statistics snapshots (real Postgres)", () => {
   let db: Database;
@@ -80,7 +86,7 @@ describe("admin statistics snapshots (real Postgres)", () => {
   });
 
   it("computes every section and records the run", async () => {
-    const results = await refreshAdminStats(db, "manual");
+    const results = (await refreshAdminStats(db, "manual")).sections;
     expect(results.map((r) => [r.key, r.ok])).toEqual(ADMIN_STAT_KEYS.map((key) => [key, true]));
 
     const { stat, row } = await listed();
@@ -134,7 +140,7 @@ describe("admin statistics snapshots (real Postgres)", () => {
     const first = await readAdminStat(db, "merchant_offers");
 
     // A 1 ms budget makes the database cancel the heavy statements.
-    const results = await withOwnerClient(async (client) => {
+    const run1 = await withOwnerClient(async (client) => {
       await client.query("BEGIN");
       await client.query("LOCK TABLE offer IN ACCESS EXCLUSIVE MODE");
       try {
@@ -146,6 +152,7 @@ describe("admin statistics snapshots (real Postgres)", () => {
         await client.query("ROLLBACK");
       }
     });
+    const results = run1.sections;
     expect(results.map((r) => r.ok)).toEqual([false, true]);
     expect(results[0]?.error).toContain("57014");
     expect(await readAdminStat(db, "merchant_offers")).toEqual(first);
@@ -156,6 +163,75 @@ describe("admin statistics snapshots (real Postgres)", () => {
     );
     expect(run.rows[0]?.status).toBe("partial");
     expect(run.rows[0]?.error_summary).toContain("merchant_offers");
+  });
+
+  it("only one run at a time: a second one is skipped and recorded as such", async () => {
+    await refreshAdminStats(db, "manual", { sections: ["merchant_offers"] });
+    const before = await readAdminStat(db, "merchant_offers");
+
+    const held = await withOwnerClient(async (client) => {
+      await client.query("SELECT pg_advisory_lock(hashtext($1))", [ADMIN_STATS_LOCK]);
+      try {
+        return await refreshAdminStats(db, "manual", { sections: ["merchant_offers"] });
+      } finally {
+        await client.query("SELECT pg_advisory_unlock(hashtext($1))", [ADMIN_STATS_LOCK]);
+      }
+    });
+    expect(held).toEqual({ skipped: true, sections: [] });
+    expect(await readAdminStat(db, "merchant_offers")).toEqual(before);
+    const run = await db.execute<{ status: string; outcome: string }>(
+      sql`SELECT status, detail->>'outcome' AS outcome FROM job_run WHERE job = ${ADMIN_STATS_JOB}
+           ORDER BY id DESC LIMIT 1`,
+    );
+    expect(run.rows[0]).toEqual({ status: "partial", outcome: "skipped_locked" });
+
+    // The lock is released after a run, so the next one works.
+    const next = await refreshAdminStats(db, "manual", { sections: ["merchant_offers"] });
+    expect(next.skipped).toBe(false);
+  });
+
+  it("two concurrent runs never both compute", async () => {
+    const runs = await Promise.all([
+      refreshAdminStats(db, "manual"),
+      refreshAdminStats(db, "manual"),
+    ]);
+    expect(runs.filter((r) => r.skipped)).toHaveLength(1);
+  });
+
+  it("a failed quality check or sitemap count keeps the last good value and its time", () => {
+    const finding = (key: string, severity: "warning" | "unknown", count: number | null) =>
+      ({ key, severity, count }) as unknown as CatalogQualityFinding;
+    const first = {
+      checkedAt: new Date("2026-01-01T00:00:00Z"),
+      findings: [finding("a", "warning", 7), finding("b", "warning", 3)],
+    };
+    const second = keepLastGoodFindings(
+      {
+        checkedAt: new Date("2026-01-02T00:00:00Z"),
+        findings: [finding("a", "unknown", null), finding("b", "warning", 4)],
+      },
+      first,
+    );
+    expect(second.findings.map((f) => f.count)).toEqual([7, 4]);
+    expect(second.carriedFrom).toEqual({ a: "2026-01-01T00:00:00.000Z" });
+    // Failing again keeps the original time, not the time of the run that only copied it.
+    const third = keepLastGoodFindings(
+      { checkedAt: new Date("2026-01-03T00:00:00Z"), findings: [finding("a", "unknown", null)] },
+      second,
+    );
+    expect(third.carriedFrom).toEqual({ a: "2026-01-01T00:00:00.000Z" });
+    expect(third.findings[0]?.count).toBe(7);
+
+    const seo = (at: string, sitemap: SeoDiagnostics["sitemap"]) =>
+      ({ generatedAt: new Date(at), sitemap }) as unknown as SeoDiagnostics;
+    const sitemap = { eligibleTotal: 5 } as unknown as SeoDiagnostics["sitemap"];
+    const kept = keepLastGoodSitemap(
+      seo("2026-01-02T00:00:00Z", null),
+      seo("2026-01-01T00:00:00Z", sitemap),
+    );
+    expect(kept.sitemap).toEqual(sitemap);
+    expect(kept.sitemapCarriedFrom).toBe("2026-01-01T00:00:00.000Z");
+    expect(keepLastGoodSitemap(seo("2026-01-02T00:00:00Z", null), null).sitemap).toBeNull();
   });
 
   it("an unreadable snapshot is an error state, not a thrown page or a zero", async () => {

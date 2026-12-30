@@ -61,6 +61,8 @@ export interface CatalogQualityFinding extends AdminFinding {
 export interface CatalogQualityReport {
   findings: CatalogQualityFinding[];
   checkedAt: Date;
+  /** Snapshot only: finding keys kept from an earlier run because the last one failed, with its time. */
+  carriedFrom?: Record<string, string>;
 }
 
 // ---------------------------------------------------------------------------
@@ -992,5 +994,8 @@ export async function readCatalogQualityReport(
     ...f,
     evidenceAt: f.evidenceAt ? new Date(f.evidenceAt) : null,
   }));
-  return { ...stored, data: { findings, checkedAt: new Date(stored.data.checkedAt) } };
+  return {
+    ...stored,
+    data: { ...stored.data, findings, checkedAt: new Date(stored.data.checkedAt) },
+  };
 }

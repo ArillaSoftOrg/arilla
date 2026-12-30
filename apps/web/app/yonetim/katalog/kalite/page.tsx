@@ -19,7 +19,7 @@ import {
   Section,
   SeverityBadge,
 } from "../../admin-ui.tsx";
-import { formatCount, formatPercent, imageStatusLabel } from "../../format.ts";
+import { formatCount, formatDateTime, formatPercent, imageStatusLabel } from "../../format.ts";
 import { StatStamp } from "../../stat-stamp.tsx";
 
 /**
@@ -148,6 +148,7 @@ function Findings({
   return (
     <>
       <StatStamp label="Kalite denetimleri" stat={stat} />
+      <CarriedNotice report={report} />
       <Section id="bulgular" title="Bulgular">
         <FindingList
           findings={report.findings.filter((f) => f.severity !== "healthy")}
@@ -200,5 +201,20 @@ function Findings({
         </ul>
       </Section>
     </>
+  );
+}
+
+/** Checks that failed in the last run show their earlier result; say which and from when. */
+function CarriedNotice({ report }: { report: CatalogQualityReport }) {
+  const carried = Object.entries(report.carriedFrom ?? {});
+  if (carried.length === 0) return null;
+  const titles = carried.map(([key, at]) => {
+    const title = report.findings.find((f) => f.key === key)?.title ?? key;
+    return `${title} (${formatDateTime(new Date(at))})`;
+  });
+  return (
+    <p className={styles.statusWarn}>
+      {`Son koşuda hesaplanamayan denetimlerde önceki sonuç gösteriliyor: ${titles.join("; ")}.`}
+    </p>
   );
 }

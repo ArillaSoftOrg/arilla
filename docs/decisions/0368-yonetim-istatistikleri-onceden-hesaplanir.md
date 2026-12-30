@@ -9,7 +9,9 @@
   bölümler tek tek, `job_run` işi `admin_stats`). Zamanlayıcı onayla kurulur:
   `batch-timers admin-stats --confirm`. `install` onu kurmaz.
 - Her bölümde son hesaplanma zamanı görünür. Hesaplanmamış ya da okunamayan değer "—" olur, sıfır
-  olmaz. Başarısız bölüm önceki sonucunu eski zamanıyla korur.
+  olmaz. Başarısız bölüm önceki sonucunu eski zamanıyla korur. Bölüm içinde başarısız olan kalite
+  denetimi ya da sitemap sayımı da son iyi değerini ve zamanını korur.
+- Aynı anda tek koşu: oturum düzeyi danışma kilidi; ikinci koşu `skipped_locked` yazıp çıkar.
 - 1 milyondan büyük `offer_image` için galeri durum sayıları planlayıcı istatistiğinden gelir ve
   "yaklaşık" diye etiketlenir.
 - `readOnly` sınırı (en çok 30 sn) değişmez; uzun süre yalnız toplu işe özel `batchReadOnly` ile

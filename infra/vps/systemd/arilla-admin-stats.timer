@@ -1,8 +1,10 @@
 [Unit]
-Description=Yonetim ozet istatistikleri (her gun 07:15 UTC)
+Description=Yonetim ozet istatistikleri (her gun 15:05 UTC)
 
 [Timer]
-OnCalendar=*-*-* 07:15:00 UTC
+# Pencere gerekcesi: docs/ops.md "Yonetim ozet istatistikleri" (catalog-auto, feeds-daily, yedek,
+# bakim ve kurasyon pencerelerinin disinda).
+OnCalendar=*-*-* 15:05:00 UTC
 Persistent=true
 RandomizedDelaySec=300
 

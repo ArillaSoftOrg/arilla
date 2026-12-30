@@ -4,7 +4,7 @@ import Link from "next/link";
 import { requireCapability } from "../../lib/dal.ts";
 import styles from "../admin.module.css";
 import { ErrorNotice, KeyValues, Notice, PageHeader, Section, Tile } from "../admin-ui.tsx";
-import { formatCount, formatDateOrDash, hrefWith } from "../format.ts";
+import { formatCount, formatDateOrDash, formatDateTime, hrefWith } from "../format.ts";
 import { StatStamp } from "../stat-stamp.tsx";
 
 function Samples({ items, quality }: { items: SeoSample[]; quality: string }) {
@@ -83,6 +83,11 @@ export default async function SeoPage() {
       </section>
 
       <Section id="sitemap" title="Ürün sitemap'i">
+        {seo.sitemapCarriedFrom ? (
+          <p className={styles.statusWarn}>
+            {`Son koşuda hesaplanamadı; ${formatDateTime(new Date(seo.sitemapCarriedFrom))} tarihli sonuç gösteriliyor.`}
+          </p>
+        ) : null}
         {seo.sitemap ? (
           <>
             <KeyValues

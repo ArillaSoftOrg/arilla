@@ -32,10 +32,11 @@ async function main(): Promise<number> {
   }
   const minutes = Number(process.env.ADMIN_STATS_TIMEOUT_MIN?.trim() || 15);
   process.env.DATABASE_APPLICATION_NAME = "arilla-admin-stats";
-  process.env.DATABASE_POOL_MAX = "1";
+  // One connection holds the run lock, the other one works.
+  process.env.DATABASE_POOL_MAX = "2";
   const db = createDatabase(url);
 
-  const results = await refreshAdminStats(
+  const run = await refreshAdminStats(
     db,
     process.env.JOB_RUN_TRIGGER === "cron" ? "cron" : "manual",
     {
@@ -43,12 +44,15 @@ async function main(): Promise<number> {
       ...(Number.isFinite(minutes) && minutes > 0 ? { timeoutMs: minutes * 60_000 } : {}),
     },
   );
-  for (const r of results) {
-    console.log(
-      `${r.ok ? "tamam" : "HATA "} ${r.key} ${r.durationMs} ms${r.error ? ` ${r.error}` : ""}`,
-    );
+  if (run.skipped) {
+    console.log("atlandi: baska bir admin_stats kosusu suruyor");
+    return 0;
   }
-  return results.every((r) => r.ok) ? 0 : 1;
+  for (const r of run.sections) {
+    const note = r.error ?? r.incomplete;
+    console.log(`${r.ok ? "tamam" : "HATA "} ${r.key} ${r.durationMs} ms${note ? ` ${note}` : ""}`);
+  }
+  return run.sections.every((r) => r.ok) ? 0 : 1;
 }
 
 const entry = process.argv[1] ?? "";
