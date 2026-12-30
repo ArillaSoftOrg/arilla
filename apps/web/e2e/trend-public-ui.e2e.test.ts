@@ -217,6 +217,8 @@ beforeAll(async () => {
   await mk("orphan", { category: "moda" });
   await q("DELETE FROM trend_term_link WHERE trend_id = $1", [trendIds.orphan]); // bilinçli kategorisiz
   await mk("target"); // yönetim ekranından atanacak
+  // 0161 yalnız Öğrenci'yi yayınlar; bu dosya iki bölümlü sayfayı sınar.
+  await q("UPDATE trend_term SET showcase_published = TRUE WHERE slug IN ('sezonluk', 'ogrenci')");
   browser = await Browser.launch(CHROME);
   page = await openAs(adminToken);
   pub = await openAs(adminToken);
@@ -244,17 +246,17 @@ const label = (slug: string) =>
   );
 
 describe.skipIf(!CHROME)("/trendler dinamik okuma (gerçek tarayıcı)", () => {
-  it("başlangıç: Öne Çıkanlar + 12 kategori sekmesi sort_order sırasında; temalar sort_order, tekilleştirme dedupe_rank", async () => {
+  it("başlangıç: Öne Çıkanlar + 12 kategori sekmesi sort_order sırasında; vitrinler sort_order sırasında, çoklu üyelik", async () => {
     const v = await readPublic(pub);
     const cats = await q<{ label: string }>(
       "SELECT label FROM trend_term WHERE kind='category' ORDER BY sort_order, id",
     );
     expect(v.tabs).toEqual(["Öne Çıkanlar", ...cats.map((c) => c.label)]);
     expect(v.selected).toBe("Öne Çıkanlar");
-    // Bölüm sırası sort_order (Sezonluk 10 < Öğrenci 20); Öğrenci+Sezonluk üyesi koleksiyon dedupe_rank ile Öğrenci'de
+    // Vitrin sırası sort_order (Sezonluk 10 < Öğrenci 20); iki temadaki koleksiyon ikisinde de görünür
     expect(v.sections).toEqual(["trend-tema-sezonluk", "trend-tema-ogrenci"]);
     expect(v.rails["trend-tema-ogrenci"]).toContain(`${TAG}-student`);
-    expect(v.rails["trend-tema-sezonluk"]).not.toContain(`${TAG}-student`);
+    expect(v.rails["trend-tema-sezonluk"]).toContain(`${TAG}-student`);
     expect(v.rails["trend-tema-sezonluk"]).toContain(`${TAG}-seasonal`);
     // bilinçli kategorisiz: hiçbir sekmede yok (eski category = moda'ya düşmez), Tüm koleksiyonlar'da var
     for (const hrefs of Object.values(v.tabHrefs)) expect(hrefs).not.toContain(`${TAG}-orphan`);
@@ -312,6 +314,9 @@ describe.skipIf(!CHROME)("/trendler dinamik okuma (gerçek tarayıcı)", () => {
         break;
       await new Promise((r) => setTimeout(r, 150));
     }
+    // yeni tema taslak vitrindir: yayınlanana kadar bölüm yok
+    expect((await readPublic(pub)).sections).not.toContain(`trend-tema-${TAG}-yeni-tema`);
+    await q("UPDATE trend_term SET showcase_published = TRUE WHERE id = $1", [theme]);
     v = await readPublic(pub);
     expect(v.tabs).toContain(`${TAG} Yeni Kat`);
     expect(v.tabHrefs[`${TAG} Yeni Kat`]).toEqual([`${TAG}-target`]);
@@ -358,17 +363,6 @@ describe.skipIf(!CHROME)("/trendler dinamik okuma (gerçek tarayıcı)", () => {
     await applyDialog(page);
     v = await readPublic(pub);
     expect(v.sections).not.toContain(`trend-tema-${TAG}-yeni-tema`);
-    // Öncelik (dedupe_rank) yönetimden: Sezonluk 5 olunca Öğrenci+Sezonluk üyesi Sezonluk'a geçer, bölüm sırası aynı
-    await page.goto(`${BASE}/yonetim/trendler/terimler`);
-    await until(page, "document.body.innerText.includes('Temalar')");
-    await hydrated(page);
-    await rowOp(page, "sezonluk", "Tekilleştirme önceliğini değiştir");
-    await setValue(page, "dialog[open] input[name=rank]", "5");
-    await applyDialog(page);
-    v = await readPublic(pub);
-    // Öğrenci şeridinin tek üyesi Sezonluk'a geçti: boş tema artık çizilmez
-    expect(v.sections).toEqual(["trend-tema-sezonluk"]);
-    expect(v.rails["trend-tema-sezonluk"]).toContain(`${TAG}-student`);
   });
 
   it("tema açıklaması: yönetimden düzenle/kaldır herkese açık şeride yansır; sayaç, conflict, yoksa alan yok", async () => {

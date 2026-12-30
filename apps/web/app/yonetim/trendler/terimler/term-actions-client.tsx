@@ -10,7 +10,6 @@ import {
   renameTrendTermAction,
   reorderTrendTermsAction,
   setTrendTermDescriptionAction,
-  setTrendTermPriorityAction,
   setTrendTermVisibilityAction,
   type TrendActionResult,
 } from "../actions.ts";
@@ -20,8 +19,6 @@ export interface TermRowControls {
   kind: "category" | "theme";
   label: string;
   isVisible: boolean;
-  /** Tekilleştirme önceliği (yalnız temalar için düzenlenir). */
-  dedupeRank: number;
   /** Tema açıklaması (yalnız temalar için düzenlenir); yok = null. */
   description: string | null;
   /** Türdeki tüm terim kimlikleri, mevcut sırayla (gizliler dahil): sıra işlemi tam listeyi yazar. */
@@ -32,13 +29,11 @@ export interface TermRowControls {
 type Operation =
   | { kind: "rename" }
   | { kind: "visibility"; visible: boolean }
-  | { kind: "priority" }
   | { kind: "description" }
   | { kind: "move"; direction: "up" | "down" };
 
 function label(op: Operation): string {
   if (op.kind === "rename") return "Etiketi değiştir";
-  if (op.kind === "priority") return "Tekilleştirme önceliğini değiştir";
   if (op.kind === "description") return "Açıklamayı değiştir";
   if (op.kind === "visibility") return op.visible ? "Göster" : "Gizle (atamalar korunur)";
   return op.direction === "up" ? "Sırada yukarı taşı" : "Sırada aşağı taşı";
@@ -70,13 +65,10 @@ export function TermActionsClient({ row }: { row: TermRowControls }) {
     ...(row.index < row.kindOrder.length - 1
       ? [{ kind: "move" as const, direction: "down" as const }]
       : []),
-    ...(row.kind === "theme"
-      ? [{ kind: "priority" as const }, { kind: "description" as const }]
-      : []),
+    ...(row.kind === "theme" ? [{ kind: "description" as const }] : []),
   ];
   const [selected, setSelected] = useState(0);
   const [newLabel, setNewLabel] = useState(row.label);
-  const [newRank, setNewRank] = useState(String(row.dedupeRank));
   const [newDescription, setNewDescription] = useState(row.description ?? "");
   const [reason, setReason] = useState("");
   const op = operations[selected] ?? operations[0];
@@ -97,13 +89,6 @@ export function TermActionsClient({ row }: { row: TermRowControls }) {
           termId: row.id,
           expectedDescription: row.description,
           description: newDescription,
-          reason,
-        });
-      } else if (op.kind === "priority") {
-        response = await setTrendTermPriorityAction({
-          termId: row.id,
-          expectedRank: row.dedupeRank,
-          rank: newRank.trim() === "" ? Number.NaN : Number(newRank),
           reason,
         });
       } else if (op.kind === "visibility") {
@@ -177,25 +162,6 @@ export function TermActionsClient({ row }: { row: TermRowControls }) {
           {op?.kind === "description" ? (
             <DescriptionField value={newDescription} onChange={setNewDescription} />
           ) : null}
-          {op?.kind === "priority" ? (
-            <label>
-              <span className={styles.filterLabel}>Tekilleştirme önceliği (0–9999)</span>
-              <input
-                name="rank"
-                type="number"
-                min={0}
-                max={9999}
-                step={1}
-                value={newRank}
-                onChange={(event) => setNewRank(event.target.value)}
-              />
-              <span className={styles.meta}>
-                Düşük sayı yüksek öncelik demektir: birden çok temadaki koleksiyon, en düşük sayılı
-                temanın şeridinde görünür. Eşitlikte sayfa sırası, sonra kimlik belirler. Sayfa
-                sırasını (sıra) değiştirmez.
-              </span>
-            </label>
-          ) : null}
           <label htmlFor={reasonId}>
             <span className={styles.filterLabel}>Gerekçe (zorunlu, 5–500 karakter)</span>
             <textarea
@@ -250,7 +216,14 @@ function DescriptionField({ value, onChange }: { value: string; onChange: (v: st
   );
 }
 
-export function TermCreateClient({ kind }: { kind: "category" | "theme" }) {
+export function TermCreateClient({
+  kind,
+  noun = kind === "category" ? "kategori" : "tema",
+}: {
+  kind: "category" | "theme";
+  /** Düğme ve başlıktaki ad (vitrin sayfası: "vitrin"). */
+  noun?: string;
+}) {
   const router = useRouter();
   const reasonId = useId();
   const [pending, startTransition] = useTransition();
@@ -261,8 +234,8 @@ export function TermCreateClient({ kind }: { kind: "category" | "theme" }) {
   const [reason, setReason] = useState("");
   return (
     <AdminDialog
-      triggerLabel={kind === "category" ? "Yeni kategori" : "Yeni tema"}
-      title={kind === "category" ? "Yeni kategori" : "Yeni tema"}
+      triggerLabel={`Yeni ${noun}`}
+      title={`Yeni ${noun}`}
       description="Sıranın sonuna eklenir. Slug değişmez (sayfa adresleri ve bağlantılar bozulmasın)."
     >
       {(close) => (

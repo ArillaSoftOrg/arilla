@@ -608,6 +608,10 @@ export async function applyClassificationInTx(
     sql`UPDATE trend_term_link SET source = 'editor' WHERE trend_id = ${trendId} AND source <> 'editor'`,
   );
   if (!sameShape(now, next)) {
+    // Vitrin içi sıra (karar 0359) silip yeniden yazmada korunur.
+    const positions = await tx.execute<{ term_id: Num; showcase_position: number }>(sql`
+      SELECT term_id, showcase_position FROM trend_term_link
+       WHERE trend_id = ${trendId} AND showcase_position IS NOT NULL`);
     await tx.execute(sql`DELETE FROM trend_term_link WHERE trend_id = ${trendId}`);
     const rows: { id: number; kind: TrendTermKind; role: string; ord: number }[] = [];
     if (next.primaryTermId)
@@ -623,6 +627,11 @@ export async function applyClassificationInTx(
         INSERT INTO trend_term_link (trend_id, term_id, kind, role, sort_order, source)
         VALUES (${trendId}, ${r.id}, ${r.kind}, ${r.role}, ${r.ord}, 'editor')
       `);
+    }
+    for (const kept of positions.rows) {
+      await tx.execute(sql`
+        UPDATE trend_term_link SET showcase_position = ${kept.showcase_position}
+         WHERE trend_id = ${trendId} AND term_id = ${Number(kept.term_id)} AND kind = 'theme'`);
     }
   }
   await tx.execute(

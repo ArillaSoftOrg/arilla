@@ -46,6 +46,7 @@ describe("mükerrer görsel adresi (karar 0316 kolaj)", () => {
           createElement(TrendlerView, {
             trends: [trend(1, true), trend(2, false)],
             taxonomy: LEGACY_TAXONOMY,
+            showcases: [],
           }),
         ),
       );

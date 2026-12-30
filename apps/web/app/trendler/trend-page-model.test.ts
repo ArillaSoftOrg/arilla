@@ -1,11 +1,12 @@
-import type { PublicTrendTaxonomy, TrendSummary, TrendTermClassification } from "@arilla/core";
-import { describe, expect, it } from "vitest";
 import {
-  buildTrendsPageModel,
-  magazineLayout,
-  THEME_CARD_LIMIT,
-  trendEyebrow,
-} from "./trend-page-model.ts";
+  type PublicShowcase,
+  type PublicTrendTaxonomy,
+  SHOWCASE_CARD_LIMIT,
+  type TrendSummary,
+  type TrendTermClassification,
+} from "@arilla/core";
+import { describe, expect, it } from "vitest";
+import { buildTrendsPageModel, magazineLayout, trendEyebrow } from "./trend-page-model.ts";
 import { isTrendSlug } from "./trend-slug.ts";
 import { resolveLegacyTrendAnchor } from "./trend-taxonomy.ts";
 
@@ -62,6 +63,14 @@ function trend(
   };
 }
 
+const showcase = (slug: string, trendIds: number[], curated = false): PublicShowcase => ({
+  slug,
+  label: slug,
+  description: null,
+  trendIds,
+  curated,
+});
+
 describe("buildTrendsPageModel (dinamik taksonomi, karar 0317)", () => {
   it("sekmeler: Öne Çıkanlar sonra gorunur kategoriler sort_order sirasinda; bos kategori yok", () => {
     const model = buildTrendsPageModel(
@@ -70,6 +79,7 @@ describe("buildTrendsPageModel (dinamik taksonomi, karar 0317)", () => {
         trend(2, { primary: "zeta-kategori" }, { featured: true }),
       ],
       TAXONOMY,
+      [],
     );
     expect(model.tabs.map((tab) => tab.key)).toEqual([
       "featured",
@@ -88,6 +98,7 @@ describe("buildTrendsPageModel (dinamik taksonomi, karar 0317)", () => {
         trend(4, { secondary: ["zeta-kategori"] }),
       ],
       TAXONOMY,
+      [],
     );
     const zeta = model.tabs.find((tab) => tab.key === "zeta-kategori");
     expect(zeta?.trends.map((t) => t.id)).toEqual([2, 1, 3, 4]); // ana: 2; ikincil: 1, 3, 4
@@ -98,74 +109,75 @@ describe("buildTrendsPageModel (dinamik taksonomi, karar 0317)", () => {
 
   it("konusuz koleksiyon: eski category'ye dusmez, sekmede yok, Tüm koleksiyonlar'da var", () => {
     const orphan = trend(1, {}, { category: "moda" });
-    const model = buildTrendsPageModel([orphan, trend(2, { primary: "alfa-kategori" })], TAXONOMY);
+    const model = buildTrendsPageModel(
+      [orphan, trend(2, { primary: "alfa-kategori" })],
+      TAXONOMY,
+      [],
+    );
     expect(model.tabs.flatMap((tab) => tab.trends.map((t) => t.id))).toEqual([2]);
     expect(model.themes).toEqual([]);
     expect(model.all.map((t) => t.id)).toEqual([1, 2]);
   });
 
-  it("gizli (taksonomide olmayan) terimler ve bos temalar cizilmez", () => {
+  it("gizli (taksonomide olmayan) kategoriler cizilmez", () => {
     const model = buildTrendsPageModel(
       [trend(1, { primary: "gizli-kategori", themes: ["gizli-tema"] })],
       TAXONOMY,
+      [],
     );
     expect(model.tabs).toEqual([]);
     expect(model.themes).toEqual([]);
     expect(model.all).toHaveLength(1);
   });
 
-  it("tema bolum sirasi sort_order; tekilleştirme dedupe_rank (sayfa sirasindan bagimsiz)", () => {
-    const model = buildTrendsPageModel(
-      [
-        trend(1, { themes: ["tema-a", "tema-b"] }), // ikisinde de: dedupe_rank dusuk olan tema-b kazanir
-        trend(2, { themes: ["tema-a"] }),
-      ],
-      TAXONOMY,
-    );
-    expect(model.themes.map((t) => t.key)).toEqual(["tema-a", "tema-b"]); // sort_order
-    expect(model.themes.find((t) => t.key === "tema-a")?.trends.map((t) => t.id)).toEqual([2]);
-    expect(model.themes.find((t) => t.key === "tema-b")?.trends.map((t) => t.id)).toEqual([1]);
+  it("vitrinler yonetim sirasiyla; ayni koleksiyon birden cok vitrinde yer alir", () => {
+    const model = buildTrendsPageModel([trend(1), trend(2)], TAXONOMY, [
+      showcase("b", [1], true),
+      showcase("a", [1, 2], true),
+    ]);
+    expect(model.themes.map((t) => t.key)).toEqual(["b", "a"]);
+    expect(model.themes.map((t) => t.trends.map((x) => x.id))).toEqual([[1], [1, 2]]);
   });
 
-  it("dedupe_rank esitse sort_order, o da esitse id; terim adi onemsiz", () => {
-    const tax: PublicTrendTaxonomy = {
-      categories: [],
-      themes: [term("sezonluk", "Sezonluk", 10), term("ogrenci", "Öğrenci", 20)],
-    };
-    const m = buildTrendsPageModel([trend(1, { themes: ["ogrenci", "sezonluk"] })], tax);
-    // esit rank: sort_order 10 olan (sezonluk) kazanir; "ogrenci" icin ozel kural yoktur
-    expect(m.themes.find((t) => t.key === "sezonluk")?.trends.map((t) => t.id)).toEqual([1]);
-    expect(m.themes.find((t) => t.key === "ogrenci")).toBeUndefined();
+  it("vitrin en cok SHOWCASE_CARD_LIMIT kart; bilinmeyen kimlik ve bos vitrin cizilmez", () => {
+    const items = Array.from({ length: 6 }, (_, i) => trend(i + 1));
+    const model = buildTrendsPageModel(items, TAXONOMY, [
+      showcase("a", [6, 5, 4, 3, 2, 1], true),
+      showcase("yok", [99]),
+    ]);
+    expect(model.themes.map((t) => t.key)).toEqual(["a"]);
+    expect(model.themes[0]?.trends).toHaveLength(SHOWCASE_CARD_LIMIT);
+    expect(model.themes[0]?.trends.map((t) => t.id)).toEqual([6, 5, 4, 3]);
   });
 
-  it("tema seridi sinirli; sezonda olan koleksiyon one gelir, sira korunur", () => {
-    const items = Array.from({ length: 6 }, (_, i) =>
-      trend(i + 1, { themes: ["tema-a"] }, { activeNow: i === 4 }),
-    );
-    const theme = buildTrendsPageModel(items, TAXONOMY).themes.find((t) => t.key === "tema-a");
-    expect(theme?.trends).toHaveLength(THEME_CARD_LIMIT);
-    expect(theme?.trends.map((t) => t.id)).toEqual([5, 1, 2, 3]);
+  it("kart etiketleri: yayinda olmayan temanin adi disari sizmaz", () => {
+    const items = [trend(1, { themes: ["tema-a", "tema-b"] })];
+    const model = buildTrendsPageModel(items, TAXONOMY, [showcase("tema-b", [1])]);
+    expect(model.labels["tema-a"]).toBeUndefined();
+    expect(model.labels["tema-b"]).toBe("tema-b");
   });
 
-  it("tekrar azaltma: ilk sekmedeki koleksiyon temada tekrarlanmaz; hicbiri kaybolmaz", () => {
-    const items = [
-      trend(1, { themes: ["tema-a"] }, { featured: true }),
-      trend(2, { themes: ["tema-a", "tema-b"] }),
-      trend(3, { themes: ["tema-a"] }),
-    ];
-    const model = buildTrendsPageModel(items, TAXONOMY);
-    expect(model.tabs[0]?.key).toBe("featured");
-    expect(model.themes.flatMap((t) => t.trends.map((x) => x.id)).sort()).toEqual([2, 3]);
-    expect(model.all.map((t) => t.id)).toEqual([1, 2, 3]);
+  it("sira verilmemis vitrinde gorulenler arkaya alinir, cikarilmaz; sira verilmisse aynen", () => {
+    const items = [trend(1, {}, { featured: true }), trend(2), trend(3)];
+    const auto = buildTrendsPageModel(items, TAXONOMY, [
+      showcase("a", [1, 2]),
+      showcase("b", [1, 2, 3]),
+    ]);
+    expect(auto.themes.map((t) => t.trends.map((x) => x.id))).toEqual([
+      [2, 1],
+      [3, 1, 2],
+    ]);
+    const curated = buildTrendsPageModel(items, TAXONOMY, [showcase("a", [1, 2], true)]);
+    expect(curated.themes[0]?.trends.map((t) => t.id)).toEqual([1, 2]);
   });
 
   it("Öne Çıkanlar bagimsiz: kategoriye bagli degil", () => {
-    const model = buildTrendsPageModel([trend(1, {}, { featured: true })], TAXONOMY);
+    const model = buildTrendsPageModel([trend(1, {}, { featured: true })], TAXONOMY, []);
     expect(model.tabs.map((t) => t.key)).toEqual(["featured"]);
   });
 
   it("hic trend yoksa sekme ve tema yok", () => {
-    const model = buildTrendsPageModel([], TAXONOMY);
+    const model = buildTrendsPageModel([], TAXONOMY, []);
     expect([model.tabs, model.themes, model.all]).toEqual([[], [], []]);
   });
 

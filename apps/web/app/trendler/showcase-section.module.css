@@ -1,0 +1,82 @@
+/* Tematik vitrin yerleşimi (karar 0359). Yalnız ızgara; renk ve tipografi burada tanımlanmaz. */
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  min-width: 0;
+  --card-ratio: 4 / 3;
+}
+
+/* Telefon: 3 ve 4 kartta iki sütun; 3 kartın ilki tam genişlik. */
+.showcase[data-count="3"] .grid,
+.showcase[data-count="4"] .grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.showcase[data-count="3"] .item:not(:first-child),
+.showcase[data-count="4"] .item {
+  --card-ratio: 4 / 5;
+}
+
+.showcase[data-count="3"] .item:first-child {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 640px) {
+  .grid {
+    gap: var(--space-8) var(--space-6);
+  }
+}
+
+/* İkili: geniş/dar; oranlar iki kapağın yüksekliğini eşitler. */
+@media (min-width: 768px) {
+  .showcase[data-count="2"] .grid {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+
+  .showcase[data-count="2"] .item:first-child {
+    --card-ratio: 7 / 5;
+  }
+
+  .showcase[data-count="2"] .item:last-child {
+    --card-ratio: 1 / 1;
+  }
+}
+
+@media (min-width: 1024px) {
+  /* Tek kart: başlık sütunu + satırın kalanını dolduran editoryal kart. */
+  .showcase[data-count="1"] {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+    align-items: center;
+    column-gap: var(--space-8);
+  }
+
+  .showcase[data-count="1"] > * {
+    margin-block-end: 0;
+  }
+
+  .showcase[data-count="3"] .grid {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 3fr) minmax(0, 3fr);
+    column-gap: var(--space-8);
+  }
+
+  .showcase[data-count="3"] .item:first-child {
+    grid-column: auto;
+    --card-ratio: 3 / 2;
+  }
+
+  .showcase[data-count="3"] .item:not(:first-child) {
+    --card-ratio: 3 / 4;
+  }
+
+  .showcase[data-count="4"] .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

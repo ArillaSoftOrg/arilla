@@ -507,7 +507,7 @@
   }
 }
 
-/* --- Tema seritleri --- */
+/* --- Tematik vitrin basligi (izgara: showcase-section.module.css) --- */
 .sectionHead {
   display: grid;
   gap: var(--space-2);
@@ -533,62 +533,6 @@
 .themeSection {
   padding-block-start: var(--space-10);
   border-block-start: var(--border-width) solid var(--line);
-}
-
-/* Telefon ve tablet 2, masaustu 4 sutun (kolay tarama; yatay kaydirma yok). */
-.themeRail {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-8) var(--space-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.themeItem {
-  min-width: 0;
-  --card-ratio: 4 / 5;
-}
-
-@media (min-width: 640px) {
-  .themeRail {
-    gap: var(--space-8) var(--space-6);
-  }
-}
-
-@media (min-width: 1024px) {
-  .themeRail {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-/* Tek koleksiyonlu tema: izgara yerine tek yatay editoryal kart (`TrendFeatureCard solo`).
-   Kapak 3:2 (ozel kapak orani; kirpma yok), sabit 22 rem; kart en cok 52 rem, solda durur. Telefonda
-   kapak tam icerik genisliginde, bilgi altinda (`.feature` telefon kurali). Birden cok koleksiyonda
-   `data-solo` yoktur ve mevcut izgara aynen kalir. */
-.themeRail[data-solo] {
-  display: block;
-}
-
-.featureSolo .featureMedia {
-  height: auto;
-  aspect-ratio: 3 / 2;
-}
-
-@media (min-width: 768px) {
-  .featureSolo {
-    grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
-    gap: var(--space-8);
-    max-width: 52rem;
-  }
-
-  .featureSolo .featureTitle {
-    font-size: clamp(1.75rem, 1.2rem + 1.4vw, 2.25rem);
-  }
-
-  .featureSolo .featureDescription {
-    font-size: var(--text-body);
-  }
 }
 
 /* --- Tum koleksiyonlar --- */

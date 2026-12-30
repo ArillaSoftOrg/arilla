@@ -33,6 +33,12 @@ import {
 import { isTrendSchemaMissing, warnTrendSchemaMissing } from "./schema-guard.ts";
 import { isTrendActiveNow } from "./sections.ts";
 import {
+  type PublicShowcase,
+  SHOWCASE_DEFAULT_MAX_VISIBLE,
+  type ShowcaseCandidate,
+  selectShowcases,
+} from "./showcases.ts";
+import {
   MIN_PUBLIC_TREND_PRODUCTS,
   type SitemapTrend,
   TREND_THUMBNAIL_POOL,
@@ -306,6 +312,101 @@ export interface PublicTrendsPage {
   trends: TrendSummary[];
   taxonomy: PublicTrendTaxonomy;
   source: PublicTrendsSource;
+  /** Gösterilecek tematik vitrinler, sırasıyla (karar 0359). */
+  showcases: PublicShowcase[];
+}
+
+interface ShowcaseRow {
+  id: string | number;
+  slug: string;
+  label: string;
+  description: string | null;
+  sort_order: number;
+  is_visible: boolean;
+  showcase_published: boolean;
+  showcase_from: Date | string | null;
+  showcase_until: Date | string | null;
+  showcase_archived_at: Date | string | null;
+  trend_id: string | number | null;
+  showcase_position: number | null;
+  max_visible: number | null;
+}
+
+/** 0160 öncesi şema (kolon ya da ayar tablosu yok): geçiş süresince sabit Öğrenci bölümü korunur. */
+function isShowcaseSchemaMissing(error: unknown): boolean {
+  let current: unknown = error;
+  for (let depth = 0; depth < 5 && current instanceof Error; depth++) {
+    const code = (current as { code?: unknown }).code;
+    if (code === "42703") return /showcase_/.test(current.message);
+    if (code === "42P01") return /trend_showcase_setting/.test(current.message);
+    current = (current as { cause?: unknown }).cause;
+  }
+  return false;
+}
+
+/** Terim okuması kapalıyken (geri alma yolu): eski sütunlardan türeyen Sezonluk ve Öğrenci bölümleri. */
+export function legacyShowcases(trends: readonly TrendSummary[]): PublicShowcase[] {
+  return LEGACY_TAXONOMY.themes.flatMap((theme) => {
+    const trendIds = trends
+      .filter((t) => legacyClassification(t).themes.includes(theme.slug))
+      .map((t) => t.id);
+    return trendIds.length > 0
+      ? [
+          {
+            slug: theme.slug,
+            label: theme.slug === "ogrenci" ? "Öğrencilere Özel" : theme.label,
+            description: theme.description,
+            trendIds,
+            curated: false,
+          },
+        ]
+      : [];
+  });
+}
+
+/** Yayında işaretli vitrinler ve üyeleri (TEK sorgu) + görünür sayısı sınırı. */
+async function loadShowcases(
+  db: Database,
+  trends: readonly TrendSummary[],
+  now: Date,
+): Promise<PublicShowcase[]> {
+  const rows = (
+    await db.execute(sql`
+      SELECT t.id, t.slug, t.label, t.description, t.sort_order, t.is_visible,
+             t.showcase_published, t.showcase_from, t.showcase_until, t.showcase_archived_at,
+             l.trend_id, l.showcase_position,
+             (SELECT max_visible FROM trend_showcase_setting) AS max_visible
+        FROM trend_term t
+        LEFT JOIN trend_term_link l ON l.term_id = t.id
+       WHERE t.kind = 'theme' AND t.showcase_published AND t.showcase_archived_at IS NULL`)
+  ).rows as unknown as ShowcaseRow[];
+  const byId = new Map<number, ShowcaseCandidate>();
+  for (const row of rows) {
+    const id = Number(row.id);
+    const entry = byId.get(id) ?? {
+      id,
+      slug: row.slug,
+      label: row.label,
+      description: row.description,
+      sortOrder: Number(row.sort_order),
+      isVisible: row.is_visible,
+      published: row.showcase_published,
+      from: toDate(row.showcase_from),
+      until: toDate(row.showcase_until),
+      archivedAt: toDate(row.showcase_archived_at),
+      members: [],
+    };
+    if (row.trend_id !== null) {
+      entry.members.push({ trendId: Number(row.trend_id), position: row.showcase_position });
+    }
+    byId.set(id, entry);
+  }
+  return selectShowcases(
+    [...byId.values()],
+    trends.map((t) => t.id),
+    rows[0]?.max_visible ?? SHOWCASE_DEFAULT_MAX_VISIBLE,
+    now,
+  );
 }
 
 /**
@@ -395,7 +496,13 @@ export async function getPublicTrendsPage(
   if (isTrendTermReadEnabled(env)) {
     try {
       const loaded = await loadTermClassification(db, trends);
-      return { ...loaded, source: "terms" };
+      try {
+        return { ...loaded, source: "terms", showcases: await loadShowcases(db, trends, now) };
+      } catch (error) {
+        if (!isShowcaseSchemaMissing(error)) throw error;
+        console.warn("[trendler] vitrin şeması yok; sabit Öğrenci bölümü gösteriliyor");
+        return { ...loaded, source: "terms", showcases: legacyShowcases(trends) };
+      }
     } catch (error) {
       if (!isTermSchemaMissing(error)) throw error;
       console.warn("[trendler] trend_term tablolari yok; eski okuma yoluna dusuluyor");
@@ -405,6 +512,7 @@ export async function getPublicTrendsPage(
     source: "legacy",
     taxonomy: LEGACY_TAXONOMY,
     trends: trends.map((item) => ({ ...item, classification: legacyClassification(item) })),
+    showcases: legacyShowcases(trends),
   };
 }
 
