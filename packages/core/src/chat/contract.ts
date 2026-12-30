@@ -16,7 +16,12 @@
  */
 
 import { cleanImageSummary, IMAGE_SUMMARY_MAX } from "./image-context.ts";
-import { exactQueryOf, IMAGE_IDENTITY_SCHEMA } from "./image-identity.ts";
+import {
+  exactQueryOf,
+  IMAGE_IDENTITY_SCHEMA,
+  type ImageIdentityMeta,
+  imageIdentityMetaOf,
+} from "./image-identity.ts";
 import type { Need } from "./need/need.ts";
 
 export const CHAT_LIMITS = {
@@ -168,6 +173,8 @@ export type ModelTurn =
       message: string;
       intent: SearchIntentPatch;
       imageSummary?: string;
+      /** Karar 0357: fotograftan cikan kimligin guven duzeyi (metin yok; denetim ve dis kesif karari icin). */
+      imageIdentity?: ImageIdentityMeta;
       /** Plan F2 (C), `CHAT_MODEL_QUESTION=on`: istege bagli soru onerisi. */
       suggestedQuestion?: SuggestedQuestion;
       /** Oneri vardi ama gecersizdi (yalniz sayilir; tur reddedilmez). */
@@ -459,7 +466,12 @@ export function parseModelTurn(raw: unknown): ParsedModelTurn {
         : suggested === null
           ? { suggestedQuestionRejected: true as const }
           : { suggestedQuestion: suggested };
-    return { ok: true, turn: { action: "search", message, intent, ...imageSummary, ...extra } };
+    const identityMeta = imageIdentityMetaOf(raw.image_identity);
+    const imageIdentity = identityMeta === undefined ? {} : { imageIdentity: identityMeta };
+    return {
+      ok: true,
+      turn: { action: "search", message, intent, ...imageSummary, ...imageIdentity, ...extra },
+    };
   }
   // Karar 0203: sonuc cevabi. Ham `answer` burada yalnizca bicim olarak gecer; icerigi
   // `validateAnswer` (answer.ts) urun gerceklerine karsi dogrular. Gerceksiz tur kabul edilmez

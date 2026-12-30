@@ -1,0 +1,43 @@
+/*
+ * Koleksiyon bilgi satiri (kategori · urun sayisi). Iki parca da bolunmez: uzun kategori adi kendi
+ * icinde satir kirar (kesilmez, kucultulmez), urun sayisi satira sigmazsa tamamen alt satira iner.
+ * Ayirici nokta urun sayisinin onundeki bosluga cizilir; urun sayisi satir basina inince nokta
+ * kapsayicinin SOLUNA taser ve `overflow: clip` ile gorunmez olur (ayirici yalniz yan yanayken var).
+ */
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-4);
+  row-gap: 0;
+  margin: 0;
+  overflow: clip;
+  font-size: var(--meta-size, var(--text-small));
+  line-height: var(--line-height-normal);
+  min-width: 0;
+}
+
+.category {
+  min-width: 0;
+  color: var(--ink-secondary);
+  font-weight: var(--font-weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.count {
+  position: relative;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.category + .count::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: calc(-1 * var(--space-4) / 2 - 1px);
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: var(--ink-muted);
+  transform: translateY(-50%);
+}

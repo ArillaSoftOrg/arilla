@@ -3,6 +3,7 @@ import { FallbackImage } from "@arilla/ui";
 import type { CSSProperties } from "react";
 import { trendHref } from "./trend-cards.tsx";
 import { TREND_COPY, trendProductCountLabel } from "./trend-copy.ts";
+import { TrendMeta } from "./trend-meta.tsx";
 import styles from "./trendler-editorial.module.css";
 
 /** Kolaj en az bu kadar urun gorseliyle kurulur; azsa tek urun gorseli kullanilir. */
@@ -147,19 +148,22 @@ export function TrendFeatureCard({
         />
       </div>
       <div className={styles.featureBody}>
-        {eyebrow ? <p className={styles.eyebrow}>{eyebrow}</p> : null}
         <Heading className={styles.featureTitle}>
           <a href={trendHref(trend.slug)} className={styles.cardLink}>
             {trend.title}
           </a>
         </Heading>
+        <TrendMeta
+          category={eyebrow}
+          productCount={trend.productCount}
+          className={styles.featureMeta}
+        />
         <p className={styles.featureDescription}>{trend.description}</p>
-        <p className={styles.featureMeta}>
-          <span>{trendProductCountLabel(trend.productCount)}</span>
-          <span className={styles.featureCta} aria-hidden="true">
+        {solo ? (
+          <p className={styles.featureCta} aria-hidden="true">
             {TREND_COPY.exploreCollection} <span className={styles.arrow}>→</span>
-          </span>
-        </p>
+          </p>
+        ) : null}
       </div>
     </article>
   );
@@ -181,14 +185,17 @@ export function TrendPlainCard({
       <div className={styles.plainMedia}>
         <TrendCover trend={trend} eager={eager} sizes={COVER_SIZES.plain} />
       </div>
-      {eyebrow ? <p className={styles.eyebrow}>{eyebrow}</p> : null}
       <h3 className={styles.plainTitle}>
         <a href={trendHref(trend.slug)} className={styles.cardLink}>
           {trend.title}
         </a>
       </h3>
+      <TrendMeta
+        category={eyebrow}
+        productCount={trend.productCount}
+        className={styles.plainMeta}
+      />
       <p className={styles.plainDescription}>{trend.description}</p>
-      <p className={styles.plainMeta}>{trendProductCountLabel(trend.productCount)}</p>
     </article>
   );
 }
@@ -205,7 +212,7 @@ export function TrendCompactCard({ trend }: { trend: TrendSummary }) {
           {trend.title}
         </a>
       </h3>
-      <p className={styles.plainMeta}>{trendProductCountLabel(trend.productCount)}</p>
+      <p className={styles.compactMeta}>{trendProductCountLabel(trend.productCount)}</p>
     </article>
   );
 }
