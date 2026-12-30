@@ -3,7 +3,13 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ProductGalleryClient } from "./product-gallery-client.tsx";
-import { clampIndex, mainImageAlt, nextIndex, thumbLabel } from "./product-gallery-state.ts";
+import {
+  clampIndex,
+  indexFromScroll,
+  mainImageAlt,
+  nextIndex,
+  thumbLabel,
+} from "./product-gallery-state.ts";
 
 const img = (n: number) => ({ url: `https://cdn.example/${n}.jpg`, width: 800, height: 800 });
 const html = (count: number) =>
@@ -23,26 +29,28 @@ describe("ProductGalleryClient markup", () => {
     expect(markup).toContain('aria-hidden="true"');
   });
 
-  it("1 image keeps today's look: one <img>, no thumbnails, plain product alt", () => {
+  it("1 image: one <img> that opens full screen, no thumbnails, plain product alt", () => {
     const markup = html(1);
     expect(imgTags(markup)).toBe(1);
-    expect(buttons(markup)).toBe(0);
+    expect(buttons(markup)).toBe(1);
+    expect(markup).toContain('aria-label="Tam ekranda aç: Defne Elbise"');
     expect(markup).toContain('alt="Defne Elbise"');
     expect(markup).toContain('loading="eager"');
   });
 
-  it.each([2, 3])("%i images render a main image plus that many thumbnails", (count) => {
+  it.each([2, 3])("%i images render that many swipeable slides and thumbnails", (count) => {
     const markup = html(count);
-    expect(buttons(markup)).toBe(count);
-    expect(imgTags(markup)).toBe(count + 1);
+    expect(buttons(markup)).toBe(count * 2);
+    expect(imgTags(markup)).toBe(count * 2);
     expect(markup).toContain(`alt="Defne Elbise – görsel 1 / ${count}"`);
   });
 
   it("first thumbnail is selected, others are out of the tab order (roving tabindex)", () => {
     const markup = html(3);
     expect(markup.match(/aria-pressed="true"/g)?.length).toBe(1);
-    expect(markup.match(/tabindex="0"/g)?.length).toBe(1);
-    expect(markup.match(/tabindex="-1"/g)?.length).toBe(2);
+    // Bir odak duragi seride, biri kucuk resimlere.
+    expect(markup.match(/tabindex="0"/g)?.length).toBe(2);
+    expect(markup.match(/tabindex="-1"/g)?.length).toBe(4);
   });
 
   it("thumbnails are labelled for assistive tech and their images are decorative", () => {
@@ -55,10 +63,10 @@ describe("ProductGalleryClient markup", () => {
     expect(html(3)).toContain('width="800"');
   });
 
-  it("the first image is high priority, thumbnails after it are lazy", () => {
+  it("only the first image is high priority; later slides and thumbnails are lazy", () => {
     const markup = html(3);
-    expect(markup).toContain('fetchPriority="high"');
-    expect(markup.match(/loading="lazy"/g)?.length).toBe(2);
+    expect(markup.match(/<img [^>]*fetchPriority="high"/g)?.length).toBe(1);
+    expect(markup.match(/loading="lazy"/g)?.length).toBe(4);
   });
 });
 
@@ -86,6 +94,16 @@ describe("gallery selection state", () => {
     expect(mainImageAlt("Elbise", 1, 3)).toBe("Elbise – görsel 2 / 3");
     expect(mainImageAlt("Elbise", 0, 1)).toBe("Elbise");
     expect(thumbLabel("Elbise", 2, 3)).toBe("Elbise: görsel 3 / 3");
+  });
+});
+
+describe("swipe position (decision 0372)", () => {
+  it("maps the scroll offset to the visible slide and stays in range", () => {
+    expect(indexFromScroll(0, 390, 3)).toBe(0);
+    expect(indexFromScroll(200, 390, 3)).toBe(1);
+    expect(indexFromScroll(780, 390, 3)).toBe(2);
+    expect(indexFromScroll(9_000, 390, 3)).toBe(2);
+    expect(indexFromScroll(100, 0, 3)).toBe(0);
   });
 });
 

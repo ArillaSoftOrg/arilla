@@ -17,6 +17,8 @@ export interface ChatToolDetail extends ChatToolProduct {
   variants: string[];
   priceKurus: number | null;
   priceAlarmAvailable: boolean;
+  /** Fiyat güncel olarak doğrulanamıyorsa (karar 0372); güncelse null. */
+  sighting?: { observedOn: string | null } | null;
 }
 
 export interface ChatPriceAlarm {

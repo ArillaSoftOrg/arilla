@@ -6,6 +6,7 @@ import {
   foreignHeadlineOffer,
   foreignOfferTimeNotes,
   formatMinorWithCurrency,
+  getCategoryTrail,
   getColorVariants,
   getForeignPriceHistory,
   getPriceHistory,
@@ -30,9 +31,11 @@ import {
   variantLowestClaim,
 } from "@arilla/core";
 import {
+  formatHistoryDate,
   HISTORY_FETCH_DAYS,
   type HistoryObservation,
   istanbulToday,
+  unverifiedSighting,
   validObservations,
 } from "@arilla/core/price-history-view";
 import { getDatabase } from "@arilla/db";
@@ -49,6 +52,7 @@ import {
   withLocativeSuffix,
 } from "@arilla/ui";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
 import { HOME_COPY } from "../../home-copy.ts";
@@ -287,6 +291,7 @@ export default async function ProductPage({
     gallery,
     colorVariants,
     foreignOffers,
+    categoryTrail,
   ] = await Promise.all([
     getProductPriceComparison(db, product.productId, requestedVariant),
     findCheaperAlternatives(db, product.productId),
@@ -299,6 +304,7 @@ export default async function ProductPage({
       : Promise.resolve([]),
     // Karar 0121: TRY dışı teklifler kendi para birimiyle, fiyat zamanıyla (0113/0114).
     getProductForeignOffers(db, product.productId),
+    getCategoryTrail(db, product.productId),
   ]);
   await tracking;
   // Kaydet ve alarm düğmeleri sunucudaki gerçek durumla çizilir (karar 0366).
@@ -426,6 +432,23 @@ export default async function ProductPage({
       ? `Geçmiş, bu boyutu satan ${variantHistory.compatibleOfferCount} mağazanın ${variantHistory.contributingOfferCount} tanesinin verisini içeriyor.`
       : null;
   const variantBest = variantMode?.best ?? null;
+  // Karar 0372: güncel olarak doğrulanamayan fiyat "son görülen" diye sunulur. Varyantta seçili
+  // boyutun gözlemi yoksa (ya da seçim yoksa) ürünün son gözlemi esas alınır.
+  const sightingPoints =
+    variantMode && historyObservations.length === 0
+      ? (await getPriceHistory(db, product.productId, HISTORY_FETCH_DAYS)).map((point) => ({
+          date: point.date,
+          priceMinor: point.minPriceKurus,
+        }))
+      : historyObservations;
+  const sighting = unverifiedSighting(
+    sightingPoints,
+    todayIso,
+    foreignHeadline?.sourceStatus === "not_current",
+  );
+  const seenOn = sighting?.observedOn
+    ? `${formatHistoryDate(sighting.observedOn)} tarihinde gözlendi`
+    : null;
   const variantFieldLabel = variantMode?.options.every((option) => option.key.startsWith("beden:"))
     ? "Beden"
     : "Boyut";
@@ -436,6 +459,28 @@ export default async function ProductPage({
   const soldOut = merchantOffers.length > 0 && merchantOffers.every(isKnownOutOfStock);
   const sizeOptionLabel = (sizeNorm: string) =>
     sizeOptions.find((size) => size.sizeNorm === sizeNorm)?.sizeLabel ?? sizeNorm;
+
+  // Mobil sabit çubuk (karar 0372): sayfadaki birincil çıkışla aynı teklif, adres ve görünüm.
+  const barOffer = variantMode ? variantBest : primaryOffer;
+  const bar = barOffer
+    ? {
+        label: sighting ? "Son görülen fiyat" : "En uygun teklif",
+        price: formatTRY("priceKurus" in barOffer ? barOffer.priceKurus : barOffer.currentPrice),
+        href: `/git/${barOffer.offerId}?surface=product_primary`,
+        rel: "noopener noreferrer",
+        text: exitLabel(barOffer),
+        soldOut: isKnownOutOfStock(barOffer),
+      }
+    : foreignHeadline
+      ? {
+          label: sighting ? "Son görülen fiyat" : "Yurt dışı teklifi",
+          price: formatMinorWithCurrency(foreignHeadline.priceMinor, foreignHeadline.currency),
+          href: `/git/${foreignHeadline.offerId}?surface=product_primary`,
+          rel: "nofollow sponsored noopener",
+          text: `${foreignHeadline.merchantName} sayfasında aç`,
+          soldOut: false,
+        }
+      : null;
 
   return (
     <div className={styles.page}>
@@ -453,6 +498,20 @@ export default async function ProductPage({
         itemCategory={product.categoryName ?? null}
         storeName={primaryOffer?.merchantName ?? null}
       />
+
+      {categoryTrail.length > 0 ? (
+        // Kategori sayfası yok: adlar düz metin, yalnızca ana sayfa bağlantıdır.
+        <nav className={styles.trail} aria-label="Kategori izi">
+          <ol>
+            <li>
+              <a href="/">Ana sayfa</a>
+            </li>
+            {categoryTrail.map((name) => (
+              <li key={name}>{name}</li>
+            ))}
+          </ol>
+        </nav>
+      ) : null}
 
       <div className={styles.hero}>
         {/* 1. Ürün görseli (galeri; karar 0073) */}
@@ -475,12 +534,15 @@ export default async function ProductPage({
             {variantMode ? (
               variantBest && selectedOption ? (
                 <>
+                  {sighting ? <p className={styles.seenLabel}>Son görülen fiyat</p> : null}
                   <PriceDiffBlock
                     currentPriceKurus={variantBest.priceKurus}
                     listPriceKurus={variantBest.listPriceKurus}
                     savingLabel={(saving) => `${formatTRY(saving)} tasarruf`}
                     listPriceLabel="Liste fiyatı"
-                    currentPriceLabel={`En uygun teklif, ${selectedOption.label}`}
+                    {...(sighting
+                      ? {}
+                      : { currentPriceLabel: `En uygun teklif, ${selectedOption.label}` })}
                   />
                   {unitPriceLabel(variantBest) ? (
                     <p className={styles.variantHint}>{unitPriceLabel(variantBest)}</p>
@@ -488,7 +550,9 @@ export default async function ProductPage({
                 </>
               ) : (
                 <div className={styles.startingPrice}>
-                  <p className={styles.startingLabel}>Başlangıç fiyatı</p>
+                  <p className={styles.startingLabel}>
+                    {sighting ? "Son görülen fiyat" : "Başlangıç fiyatı"}
+                  </p>
                   <p className={styles.startingValue}>
                     {formatTRY(variantMode.startingPriceKurus)}
                   </p>
@@ -500,16 +564,21 @@ export default async function ProductPage({
                 </div>
               )
             ) : cheapest ? (
-              <PriceDiffBlock
-                currentPriceKurus={cheapest.currentPrice}
-                listPriceKurus={cheapest.listPrice}
-                savingLabel={(saving) => `${formatTRY(saving)} tasarruf`}
-                listPriceLabel="Liste fiyatı"
-                currentPriceLabel="En uygun teklif"
-              />
+              <>
+                {sighting ? <p className={styles.seenLabel}>Son görülen fiyat</p> : null}
+                <PriceDiffBlock
+                  currentPriceKurus={cheapest.currentPrice}
+                  listPriceKurus={cheapest.listPrice}
+                  savingLabel={(saving) => `${formatTRY(saving)} tasarruf`}
+                  listPriceLabel="Liste fiyatı"
+                  {...(sighting ? {} : { currentPriceLabel: "En uygun teklif" })}
+                />
+              </>
             ) : foreignHeadline ? (
               <div className={styles.startingPrice}>
-                <p className={styles.startingLabel}>Yurt dışı teklifi</p>
+                <p className={styles.startingLabel}>
+                  {sighting ? "Yurt dışı teklifi · Son görülen fiyat" : "Yurt dışı teklifi"}
+                </p>
                 <p className={styles.startingValue}>
                   {formatMinorWithCurrency(foreignHeadline.priceMinor, foreignHeadline.currency)}
                 </p>
@@ -546,6 +615,10 @@ export default async function ProductPage({
                     <UpdatedAt key={note} text={note} />
                   ))}
                 </>
+              ) : sighting ? (
+                <UpdatedAt
+                  text={[primaryOffer?.merchantName, seenOn].filter(Boolean).join(" · ")}
+                />
               ) : product.priceUpdatedAt ? (
                 <UpdatedAt
                   text={`${primaryOffer ? `${primaryOffer.merchantName} · ` : ""}${formatSure(product.priceUpdatedAt, now)} önce güncellendi`}
@@ -579,7 +652,7 @@ export default async function ProductPage({
               Mağaza listesi tek teklifte gizlendiği için (pages.md) görünen çıkış budur. */}
           {/* Varyant modu: seçim + birincil çıkış yalnızca uyumlu teklife. */}
           {variantMode ? (
-            <div className={styles.fieldGroup}>
+            <div className={styles.fieldGroup} id="secenekler">
               <p id="varyant-baslik" className={styles.fieldLabel}>
                 {variantFieldLabel}
               </p>
@@ -587,8 +660,11 @@ export default async function ProductPage({
               <ul className={styles.variantList} role="list" aria-labelledby="varyant-baslik">
                 {variantMode.options.map((option) => (
                   <li key={option.key}>
-                    <a
+                    {/* Kaydırma konumu korunur; ön yükleme yok (sunucu bakma kaydı yazar). */}
+                    <Link
                       href={`/urun/${product.slug}?boyut=${encodeURIComponent(option.key)}`}
+                      scroll={false}
+                      prefetch={false}
                       className={styles.variantOption}
                       aria-current={option.key === variantMode.selectedKey ? "true" : undefined}
                       rel="nofollow"
@@ -605,7 +681,7 @@ export default async function ProductPage({
                           ? `${formatTRY(option.minPriceKurus)}'den`
                           : "Şu an stokta yok"}
                       </span>
-                    </a>
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -731,6 +807,7 @@ export default async function ProductPage({
             initialPriceDropTargetKurus={userState?.priceDropTargetKurus ?? null}
             initialRestockAlert={userState?.restockAlert ?? false}
             currentPriceKurus={alertReferencePriceKurus(merchantOffers)}
+            sighting={sighting}
             variantPriced={variantMode !== null}
             pendingTargetKurus={user ? readPendingTarget(query.alarm) : null}
           >
@@ -742,14 +819,15 @@ export default async function ProductPage({
             />
           </ProductActionsClient>
 
-          {/* 9. Diğer renkler */}
+          {/* 9. Renkler: seçili olan ve diğerleri */}
           <ColorSwatches
-            variants={colorVariants.map((variant, index) => ({
+            current={{ color: product.color, imageUrl: product.primaryImageUrl }}
+            variants={colorVariants.map((variant) => ({
               href: `/urun/${variant.slug}`,
-              color: variant.color ?? `Renk ${index + 1}`,
+              color: variant.color,
               imageUrl: variant.primaryImageUrl,
             }))}
-            label="Diğer renkler"
+            label="Renk"
             labelAs="h2"
           />
         </div>
@@ -950,6 +1028,43 @@ export default async function ProductPage({
             ))}
           </ul>
         </Section>
+      ) : null}
+
+      {/* Son çocuk ve `sticky`: akışta yer tutar, altbilginin üstüne binmez. */}
+      {bar ? (
+        <section className={styles.buyBar} aria-label="Fiyat ve mağaza">
+          <div className={styles.buyBarInfo}>
+            <span className={styles.buyBarLabel}>
+              {bar.soldOut ? "Şu an stokta yok" : bar.label}
+            </span>
+            <span className={`${styles.buyBarPrice} tabular-nums`}>{bar.price}</span>
+          </div>
+          <a
+            href={bar.href}
+            target="_blank"
+            rel={bar.rel}
+            className={bar.soldOut ? styles.checkCta : styles.primaryCta}
+          >
+            {bar.text}
+          </a>
+          <p className={styles.buyBarNotice}>
+            {[seenOn, "Komisyon kazanabiliriz."].filter(Boolean).join(" · ")}
+          </p>
+        </section>
+      ) : variantMode ? (
+        <section className={styles.buyBar} aria-label="Fiyat ve mağaza">
+          <div className={styles.buyBarInfo}>
+            <span className={styles.buyBarLabel}>
+              {sighting ? "Son görülen fiyat" : "Başlangıç fiyatı"}
+            </span>
+            <span className={`${styles.buyBarPrice} tabular-nums`}>
+              {formatTRY(variantMode.startingPriceKurus)}
+            </span>
+          </div>
+          <a href="#secenekler" className={styles.checkCta}>
+            Seçenek seç
+          </a>
+        </section>
       ) : null}
     </div>
   );

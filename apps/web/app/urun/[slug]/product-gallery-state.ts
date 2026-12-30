@@ -39,3 +39,8 @@ export function mainImageAlt(title: string, index: number, count: number): strin
 export function thumbLabel(title: string, index: number, count: number): string {
   return `${title}: görsel ${index + 1} / ${count}`;
 }
+
+/** Yatay kaydirilan seritte gorunen karenin sirasi; olculemiyorsa 0. */
+export function indexFromScroll(scrollLeft: number, width: number, count: number): number {
+  return width > 0 ? clampIndex(Math.round(scrollLeft / width), count) : 0;
+}

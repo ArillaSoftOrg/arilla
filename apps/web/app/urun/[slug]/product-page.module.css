@@ -26,6 +26,7 @@
   /* Gorsel alani gereginden buyumez: genis ekranda da ilk ekrana sigar. */
   width: 100%;
   max-width: 34rem;
+  margin-inline: auto;
 }
 
 /* design.md "Ürün fotoğrafı ve koyu tema": fotograf --surface-raised
@@ -35,9 +36,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  aspect-ratio: 1 / 1;
-  /* Kare cerceve sabit: yukleme ve gorsel degisimi yerlesimi kaydirmaz. */
-  max-height: min(36vh, 18rem);
+  /* Mobilde sutunun TAM genisligi; yukseklik ekrana gore sinirli (kare zorunlu degil).
+     Yukseklik sabit: yukleme ve gorsel degisimi yerlesimi kaydirmaz. */
+  width: 100%;
+  height: clamp(14rem, 44vh, 22rem);
   --media-inset: var(--space-3);
   padding: var(--media-inset);
   border: var(--border-width) solid var(--line);
@@ -398,7 +400,8 @@
 .actionButtons {
   display: flex;
   flex-wrap: wrap;
-  align-items: stretch;
+  /* Paylas sarmalayicisindaki bos durum satiri komsu dugmeleri uzatmasin: hepsi ayni boy. */
+  align-items: flex-start;
   gap: var(--space-2);
 }
 
@@ -548,6 +551,8 @@
 
 @media (min-width: 768px) {
   .mediaFrame {
+    height: auto;
+    aspect-ratio: 1 / 1;
     max-height: min(70vh, 34rem);
     --media-inset: var(--space-4);
   }
@@ -690,4 +695,217 @@
   font-size: var(--text-small);
   text-decoration: underline;
   text-underline-offset: 0.15em;
+}
+
+/* ---------- Kategori izi (karar 0372) ---------- */
+
+.trail ol {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-2);
+  row-gap: var(--space-1);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+  color: var(--ink-muted);
+  font-size: var(--text-meta);
+  line-height: var(--line-height-normal);
+}
+
+.trail li + li::before {
+  content: "›";
+  margin-right: var(--space-2);
+}
+
+.trail a {
+  color: var(--ink-secondary);
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+}
+
+.seenLabel {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: var(--text-small);
+  line-height: var(--line-height-normal);
+}
+
+/* ---------- Mobil sabit fiyat ve magaza cubugu (karar 0372) ---------- */
+
+/* Sayfa kapsayicisinin son cocugu: kaydirirken ekranin altina yapisir, sayfa sonunda kendi
+   yerine oturur (altbilgiyi ve son icerigi kapatmaz). */
+.buyBar {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--z-raised);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  align-items: center;
+  column-gap: var(--space-3);
+  margin-top: var(--space-6);
+  margin-inline: calc(var(--gutter) * -1);
+  padding: var(--space-3) max(var(--gutter), env(safe-area-inset-right))
+    max(var(--space-3), env(safe-area-inset-bottom)) max(var(--gutter), env(safe-area-inset-left));
+  border-top: var(--border-width) solid var(--line-strong);
+  background: var(--surface-raised);
+}
+
+.buyBarInfo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.buyBarLabel {
+  color: var(--ink-secondary);
+  font-size: var(--text-meta);
+  line-height: var(--line-height-normal);
+}
+
+.buyBarPrice {
+  color: var(--ink);
+  font-size: var(--text-body-lg);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-heading);
+  overflow-wrap: anywhere;
+}
+
+.buyBarNotice {
+  grid-column: 1 / -1;
+  margin: var(--space-1) 0 0;
+  color: var(--ink-muted);
+  font-size: var(--text-meta);
+  line-height: var(--line-height-normal);
+}
+
+/* Klavye odagi cubugun arkasinda kalmasin. */
+:global(html):has(.buyBar) {
+  scroll-padding-bottom: var(--space-32);
+}
+
+@media (min-width: 768px) {
+  .buyBar {
+    display: none;
+  }
+
+  :global(html):has(.buyBar) {
+    scroll-padding-bottom: 0;
+  }
+}
+
+/* ---------- Galeri seridi ve tam ekran (karar 0372) ---------- */
+
+.track {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.track::-webkit-scrollbar {
+  display: none;
+}
+
+.slide {
+  position: relative;
+  flex: 0 0 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.slide:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: calc(var(--focus-ring-offset) * -2);
+}
+
+.counter {
+  position: absolute;
+  right: var(--space-2);
+  bottom: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  color: var(--ink-secondary);
+  font-size: var(--text-meta);
+  line-height: var(--line-height-heading);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.viewer {
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  border: 0;
+  background: var(--surface-raised);
+  color: var(--ink);
+  overscroll-behavior: contain;
+}
+
+.viewer[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.viewerBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.stageZoomed {
+  overflow: auto;
+}
+
+.zoomTarget {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
+.stageZoomed .zoomTarget {
+  width: 250%;
+  height: 250%;
+  cursor: zoom-out;
+}
+
+.zoomTarget:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: calc(var(--focus-ring-offset) * -2);
+}
+
+.viewerImage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: transparent;
 }

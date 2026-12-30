@@ -7,6 +7,8 @@ import {
   findAlternatives,
   foreignHeadlineOffer,
   formatMinorWithCurrency,
+  getForeignPriceHistory,
+  getPriceHistory,
   getProductForeignOffers,
   getProductPriceComparison,
   InvalidAlertInputError,
@@ -19,6 +21,11 @@ import {
   resolveProductSlug,
   saveItem,
 } from "@arilla/core";
+import {
+  HISTORY_FETCH_DAYS,
+  istanbulToday,
+  unverifiedSighting,
+} from "@arilla/core/price-history-view";
 import { getDatabase } from "@arilla/db";
 import { formatStartingPrice, formatTRY } from "@arilla/ui";
 import { revalidatePath } from "next/cache";
@@ -181,7 +188,24 @@ export async function loadChatProductDetailsAction(
         comparison.mode === "variants"
           ? comparison.startingPriceKurus
           : (primary?.currentPrice ?? null);
+      // Ürün sayfasıyla aynı ölçüt: son gözlem eskiyse fiyat "son görülen"dir.
+      const history = foreign
+        ? (
+            await getForeignPriceHistory(
+              context.db,
+              product.productId,
+              foreign.currency,
+              HISTORY_FETCH_DAYS,
+            )
+          ).points
+        : await getPriceHistory(context.db, product.productId, HISTORY_FETCH_DAYS);
+      const sighting = unverifiedSighting(
+        history.map((point) => ({ date: point.date, priceMinor: point.minPriceKurus })),
+        istanbulToday(new Date()),
+        foreign?.sourceStatus === "not_current",
+      );
       products.push({
+        sighting,
         productId: product.productId,
         slug: product.slug,
         title: product.title,

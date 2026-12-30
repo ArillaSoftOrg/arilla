@@ -66,6 +66,27 @@ export function formatHistoryDate(isoDate: string): string {
   return `${d}.${m}.${y}`;
 }
 
+/**
+ * Fiyat güncel olarak doğrulanamıyorsa arayüz onu "son görülen" diye sunar (karar 0372).
+ * Kural yeni değildir: grafiğin `stale` ölçütü (`STALE_AFTER_DAYS`) ya da kaynağın
+ * "güncel değil" işareti. Güncelse null; gözlem yoksa ve kaynak işareti de yoksa karar
+ * verilemez, yine null.
+ */
+export interface LastSighting {
+  /** Son gözlem günü ("YYYY-MM-DD"); gözlem kaydı yoksa null. */
+  observedOn: string | null;
+}
+
+export function unverifiedSighting(
+  points: readonly HistoryObservation[],
+  today: string,
+  sourceNotCurrent = false,
+): LastSighting | null {
+  const last = sortObservations(validObservations(points)).at(-1);
+  const old = last ? daysBetween(last.date, today) > STALE_AFTER_DAYS : false;
+  return sourceNotCurrent || old ? { observedOn: last?.date ?? null } : null;
+}
+
 export interface Extreme {
   priceMinor: number;
   date: string;
