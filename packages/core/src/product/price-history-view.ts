@@ -151,7 +151,16 @@ export function buildChange(points: readonly HistoryObservation[]): HistoryChang
   };
 }
 
-/** İlk gözlemi kapsayan en küçük dönem (en çok 90 gün): açılışta boş görünen dönem seçilmez. */
+/** Sıfır ya da bozuk tutar gözlem sayılmaz (0 TL'lik eksen ve sahte "düşüş" çizilmez). */
+export function validObservations(points: readonly HistoryObservation[]): HistoryObservation[] {
+  return points.filter((p) => Number.isFinite(p.priceMinor) && p.priceMinor > 0);
+}
+
+/**
+ * İlk gözlemi kapsayan en küçük dönem (en çok 90 gün). O dönemde ikiden az gözlem kalıyor ama
+ * seride daha fazlası varsa dönem genişletilir: açılışta boş ya da tek noktalı dönem seçilmez
+ * (karar 0369).
+ */
 export function defaultRange(
   points: readonly HistoryObservation[],
   today: string,
@@ -160,11 +169,16 @@ export function defaultRange(
   const first = sortObservations(points)[0];
   if (!first) return "90d";
   const span = daysBetween(first.date, today);
-  for (const range of HISTORY_RANGES) {
-    if (range.days === null || range.days > 90 || range.days > horizonDays) continue;
-    if (span <= range.days) return range.key;
-  }
-  return "90d";
+  const chosen =
+    HISTORY_RANGES.find(
+      (range) =>
+        range.days !== null && range.days <= Math.min(90, horizonDays) && span <= range.days,
+    )?.key ?? "90d";
+  const wanted = Math.min(2, points.length);
+  const enough = (key: HistoryRangeKey) =>
+    buildHistoryView(points, key, today).points.length >= wanted;
+  if (enough(chosen)) return chosen;
+  return availableRanges(horizonDays).find((range) => enough(range.key))?.key ?? "all";
 }
 
 /** Sorgu ufkunu (gün) aşmayan dönemler; `all` her zaman vardır. */
@@ -177,7 +191,7 @@ export function buildHistoryView(
   range: HistoryRangeKey,
   today: string,
 ): HistoryView {
-  const sorted = sortObservations(all);
+  const sorted = sortObservations(validObservations(all));
   const def = HISTORY_RANGES.find((r) => r.key === range);
   const days = def?.days ?? null;
   const windowStart =

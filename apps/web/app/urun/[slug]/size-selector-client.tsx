@@ -62,7 +62,12 @@ export function SizeSelectorClient({
           ? `${notified.join(", ")} ${notified.length > 1 ? "bedenleri" : "bedeni"} gelince haber vereceğiz.`
           : null}
       </p>
-      <LoginGateModal open={loginModalOpen} onClose={() => setLoginModalOpen(false)} />
+      <LoginGateModal
+        open={loginModalOpen}
+        onClose={() => setLoginModalOpen(false)}
+        title="Stok bildirimi için giriş yap"
+        description="Girişten sonra bu sayfaya dönersin; bedene yeniden basman yeterli."
+      />
     </div>
   );
 }

@@ -14,12 +14,21 @@
 
 import { alert, type Database, product } from "@arilla/db";
 import { and, desc, eq, isNull } from "drizzle-orm";
+import { compareMerchants } from "../search/compare-merchants.ts";
+import {
+  alertReferencePriceKurus,
+  type TargetPriceProblem,
+  targetPriceProblem,
+} from "./target-price.ts";
 import type { AlertView, CreateAlertInput } from "./types.ts";
 
 export class InvalidAlertInputError extends Error {
-  constructor(message: string) {
+  readonly reason: TargetPriceProblem;
+
+  constructor(message: string, reason: TargetPriceProblem = "invalid") {
     super(message);
     this.name = "InvalidAlertInputError";
+    this.reason = reason;
   }
 }
 
@@ -33,7 +42,11 @@ export async function createAlert(
   db: Database,
   input: CreateAlertInput,
 ): Promise<CreateAlertResult> {
-  if (input.kind === "price_drop" && !(input.targetPrice && input.targetPrice > 0)) {
+  // Bicim denetimi once: bozuk girdi icin veritabanina gidilmez. Referans fiyat asagida.
+  if (
+    input.kind === "price_drop" &&
+    targetPriceProblem(input.targetPrice, Number.POSITIVE_INFINITY) !== null
+  ) {
     throw new InvalidAlertInputError("price_drop icin gecerli bir targetPrice zorunlu");
   }
   if (input.kind === "size_restock" && !input.sizeNorm) {
@@ -59,6 +72,16 @@ export async function createAlert(
   const existingRow = existing[0];
   if (existingRow) {
     return { alertId: existingRow.id, created: false };
+  }
+
+  // Karar 0369: hedef guncel fiyatin altinda olmali, yoksa alarm ilk kosuda tetiklenir.
+  // Referans istemciden alinmaz, burada veritabanindan okunur.
+  if (input.kind === "price_drop") {
+    const current = alertReferencePriceKurus(await compareMerchants(db, input.productId));
+    const problem = targetPriceProblem(input.targetPrice, current);
+    if (problem) {
+      throw new InvalidAlertInputError(`hedef fiyat reddedildi: ${problem}`, problem);
+    }
   }
 
   const inserted = await db

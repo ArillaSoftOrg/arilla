@@ -43,6 +43,7 @@ const suffix = Date.now();
 let attackerId = 0;
 let victimId = 0;
 let productId = 0;
+let merchantId = 0;
 let attackerToken = "";
 
 async function alertOwners(): Promise<number[]> {
@@ -76,13 +77,26 @@ beforeAll(async () => {
       [`alert-idor-${suffix}`],
     );
     productId = Number(product.rows[0].id);
+    const merchant = await client.query(
+      `INSERT INTO merchant (slug, name, domain, source_type)
+         VALUES ($1, 'Alarm Test Magaza', $2, 'xml_feed') RETURNING id`,
+      [`alert-idor-${suffix}`, `alert-idor-${suffix}.test`],
+    );
+    merchantId = Number(merchant.rows[0].id);
+    await client.query(
+      `INSERT INTO offer (merchant_id, product_id, external_id, url, title_raw, current_price, in_stock)
+         VALUES ($1, $2, $3, 'https://example.test/x', 'Teklif', 5000, TRUE)`,
+      [merchantId, productId, `alert-idor-${suffix}`],
+    );
   });
 });
 
 afterAll(async () => {
   await owner(async (client) => {
     await client.query("DELETE FROM alert WHERE product_id = $1", [productId]);
+    await client.query("DELETE FROM offer WHERE merchant_id = $1", [merchantId]);
     await client.query("DELETE FROM product WHERE id = $1", [productId]);
+    await client.query("DELETE FROM merchant WHERE id = $1", [merchantId]);
     await client.query("DELETE FROM app_user WHERE id = ANY($1)", [[attackerId, victimId]]);
   });
   await ownerPool?.end();
@@ -132,5 +146,17 @@ describe("createAlertAction", () => {
     state.token = attackerToken;
     expect(await createAlertAction({ productId, kind: "restock" })).toBe("already_exists");
     expect(await createAlertAction({ productId, kind: "price_drop" })).toBe("invalid");
+  });
+
+  it("hedef güncel fiyatın altında değilse sunucuda reddeder (karar 0369)", async () => {
+    state.token = attackerToken;
+    const attempt = (targetPrice: number) =>
+      createAlertAction({ productId, kind: "price_drop", targetPrice });
+    expect(await attempt(5000)).toBe("already_exists");
+    await owner((client) => client.query("DELETE FROM alert WHERE product_id = $1", [productId]));
+    expect(await attempt(5000)).toBe("not_below_current");
+    expect(await attempt(-1)).toBe("invalid");
+    expect(await alertOwners()).toEqual([]);
+    expect(await attempt(4999)).toBe("ok");
   });
 });

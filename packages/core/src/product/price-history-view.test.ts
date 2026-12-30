@@ -87,7 +87,8 @@ describe("gaps and ranges", () => {
   it("default range covers the first observation, capped at 90d", () => {
     expect(defaultRange([obs("2026-10-25", 1)], "2026-10-28")).toBe("7d");
     expect(defaultRange([obs("2026-10-15", 1)], "2026-10-28")).toBe("30d");
-    expect(defaultRange([obs("2025-01-01", 1)], "2026-10-28")).toBe("90d");
+    // Karar 0369: veri içermeyen dönem açılmaz.
+    expect(defaultRange([obs("2025-01-01", 1)], "2026-10-28")).toBe("all");
   });
 
   it("hides ranges beyond the fetched horizon", () => {
@@ -112,5 +113,26 @@ describe("yDomain", () => {
     expect(lo).toBeGreaterThanOrEqual(0);
     expect(hi).toBeGreaterThan(5000);
     expect(yDomain(10, 20)[0]).toBe(0);
+  });
+});
+
+describe("seyrek ve bozuk seriler (karar 0369)", () => {
+  it("opens on a range that holds at least two observations", () => {
+    const series = [obs("2026-05-01", 900), obs("2026-06-01", 950), obs("2026-10-27", 1000)];
+    expect(defaultRange(series, "2026-10-28")).toBe("365d");
+  });
+
+  it("keeps the range within the queried horizon", () => {
+    expect(defaultRange([obs("2026-05-01", 900)], "2026-10-28", 90)).toBe("all");
+  });
+
+  it("drops zero and invalid amounts instead of charting them", () => {
+    const view = buildHistoryView(
+      [obs("2026-10-26", 0), obs("2026-10-27", Number.NaN), obs("2026-10-28", 1099)],
+      "7d",
+      "2026-10-28",
+    );
+    expect(view.points).toEqual([obs("2026-10-28", 1099)]);
+    expect(view.change).toBeNull();
   });
 });
