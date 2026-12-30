@@ -1,5 +1,5 @@
 /**
- * Merkezi dış keşif kararının GÖLGE modu (karar 0356). Sohbet akışını YÖNLENDİRMEZ: kararı hesaplar ve yalnız
+ * Merkezi dış keşif kararının GÖLGE modu (karar 0357). Sohbet akışını YÖNLENDİRMEZ: kararı hesaplar ve yalnız
  * sayı/sabit kod içeren tek bir yapısal log satırı yazar. Ağ, model ve ücretli sağlayıcı çağrısı yoktur; DB'ye
  * yazılmaz; hata hiçbir zaman çağıranı etkilemez.
  *

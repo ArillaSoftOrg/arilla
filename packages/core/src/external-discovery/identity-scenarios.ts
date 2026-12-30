@@ -1,5 +1,5 @@
 /**
- * Kimlik eşleşmesi senaryoları (karar 0356). Başlıklar SENTETİKTİR (üretim verisi değil): her satır bir kullanıcı
+ * Kimlik eşleşmesi senaryoları (karar 0357). Başlıklar SENTETİKTİR (üretim verisi değil): her satır bir kullanıcı
  * isteğini ve katalogda dönebilecek başlıkları anlatır. Kurallar kategoriye özel değildir; senaryolar farklı ürün
  * ailelerinde AYNI mantığın çalıştığını gösterir: aynı model → bulundu; benzer model, başka hat/kapasite, aksesuar,
  * başka marka → bulunamadı.

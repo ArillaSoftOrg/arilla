@@ -47,4 +47,28 @@ describe("selectAdvisorCandidates", () => {
     ]);
     expect(picked.map((i) => i.productId)).toEqual([1, 2, 3, 4]);
   });
+
+  it("keeps a cheaper listing of a top model found far down the shown list (decision 0356)", () => {
+    const filler = Array.from({ length: 20 }, (_, i) =>
+      item(100 + i, `Marka${i} Klavye Q${i + 10} Kablosuz`, 150_000 + i * 1000),
+    );
+    const list = [
+      item(1, "Logitech K270 Kablosuz Klavye", 109_900),
+      ...filler.slice(0, 12),
+      item(2, "Logitech K270 Klavye Siyah Türkçe Q", 96_000),
+      ...filler.slice(12),
+    ];
+    const picked = selectAdvisorCandidates(list).map((i) => i.productId);
+    expect(picked).toContain(2);
+    expect(picked.length).toBeLessThanOrEqual(12);
+    expect(picked.slice(0, 4)).toEqual([1, 100, 101, 102]);
+  });
+
+  it("keeps the lower priced copy of a near-identical listing", () => {
+    const picked = selectAdvisorCandidates([
+      item(1, "Acme Klavye X100 Siyah", 120_000),
+      item(2, "Acme Klavye X100 Siyah", 90_000),
+    ]);
+    expect(picked.map((i) => i.productId)).toEqual([2]);
+  });
 });

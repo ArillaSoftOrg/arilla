@@ -159,7 +159,7 @@ export async function ChatLinkResults({
             (await verifySession())?.id,
           )
         : null;
-    // Karar 0356: merkezi dış keşif kararının GÖLGE hesabı (varsayılan kapalı; yalnız log, akışı değiştirmez).
+    // Karar 0357: merkezi dış keşif kararının GÖLGE hesabı (varsayılan kapalı; yalnız log, akışı değiştirmez).
     if (!archived && process.env.CHAT_EXTERNAL_SHADOW) {
       await runExternalShadow({
         userId: (await verifySession().catch(() => null))?.id ?? null,

@@ -1,5 +1,5 @@
 /**
- * Merkezi dış keşif değerlendirmesi (karar 0356): katalog sonucu + istenen kimlik + erişilebilirlik -> karar.
+ * Merkezi dış keşif değerlendirmesi (karar 0357): katalog sonucu + istenen kimlik + erişilebilirlik -> karar.
  * Gölge kayıt (`shadow.ts`) ve otomatik Shopping (`chat/live-auto.ts`) AYNI fonksiyonu kullanır: iki yolun kararı
  * ayrışamaz. Saf: DB, Redis, ağ, model yok.
  */

@@ -4,7 +4,7 @@ import { CHAT_LIVE_AUTO_COPY } from "./chat-live-model.ts";
 import { ChatLiveResults } from "./chat-live-results.tsx";
 
 /**
- * Karar 0356: katalogda bulunamayan, güvenilir biçimde tanımlanmış ürün için kullanıcı istemeden yapılan Google Shopping
+ * Karar 0357: katalogda bulunamayan, güvenilir biçimde tanımlanmış ürün için kullanıcı istemeden yapılan Google Shopping
  * aramasının sonucu. Tam karşılıklar ve benzerler AYRI bölümlerde; kartlar, "Mağaza bağlantısını getir" ve tıklama
  * kaydı mevcut canlı kart bileşenindendir (`ChatLiveResults`). Veri ≤ 30 dk oturum kaydıdır, veritabanında tutulmaz.
  */

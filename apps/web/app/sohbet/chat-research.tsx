@@ -12,6 +12,7 @@ import { AfterReveal, ChatMarkdown } from "./chat-markdown.tsx";
 import { RESEARCH_COPY } from "./research-copy.ts";
 import { ResearchLive } from "./research-live.tsx";
 import {
+  catalogLookups,
   comparisonRows,
   purchaseNotes,
   ReportText,
@@ -22,6 +23,19 @@ import { ResearchSteps } from "./research-steps.tsx";
 import styles from "./sohbet.module.css";
 
 type Report = NonNullable<ResearchRunView["report"]>;
+
+/** Gösterim anındaki model araması kartları en çok bu kadar bekletir. */
+const LOOKUP_MS = 5_000;
+
+/** Yetişmeyen ya da hata veren arama `null` döner. */
+function withinLookup<T>(search: Promise<T>): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout>;
+  const limit = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), LOOKUP_MS);
+  });
+  return Promise.race([search.catch(() => null), limit]).finally(() => clearTimeout(timer));
+}
+
 /** Fiyat ve ürün yalnız katalogdan; her gösterimde güncel okunur. */
 async function CatalogMatches({
   entities,
@@ -31,20 +45,21 @@ async function CatalogMatches({
 }: {
   entities: readonly string[];
   budgetMax: number | null;
-  /** Karar 0348: koşuda eşleşen katalog kimlikleri; adı olmayan model burada aranır. */
+  /** Karar 0348: koşuda eşleşen katalog kimlikleri (`catalogLookups`). */
   products?: ResearchRunView["products"];
   /** Hiçbir model katalogda yoksa gösterilecek içerik. */
   instead?: ReactNode;
 }) {
-  const matches = await Promise.all(
-    entities.map(async (entity) => {
-      const known = products[entity];
-      const load = known
-        ? loadResearchProducts(getDatabase(), known, budgetMax)
-        : findResearchProducts(getDatabase(), entity, 2, budgetMax);
-      return { entity, items: await load.catch(() => []) };
-    }),
+  const lookups = await Promise.all(
+    catalogLookups(entities, products).map(async ({ entity, ids }) => ({
+      entity,
+      items: await (ids
+        ? loadResearchProducts(getDatabase(), ids, budgetMax).catch(() => [])
+        : withinLookup(findResearchProducts(getDatabase(), entity, 2, budgetMax))),
+    })),
   );
+  // Yetişmeyen arama "katalogda yok" demek değildir; o model için bir şey söylenmez.
+  const matches = lookups.flatMap(({ entity, items }) => (items ? [{ entity, items }] : []));
   const items = [
     ...new Map(matches.flatMap((m) => m.items).map((item) => [item.productId, item])).values(),
   ];
@@ -56,7 +71,7 @@ async function CatalogMatches({
         entity,
         overBudget:
           budgetMax !== null &&
-          (await findResearchProducts(getDatabase(), entity, 1).catch(() => [])).length > 0,
+          ((await withinLookup(findResearchProducts(getDatabase(), entity, 1))) ?? []).length > 0,
       })),
   );
   const notes = purchaseNotes(
@@ -247,6 +262,12 @@ function ResearchAnswer({ run, instead }: { run: ResearchRunView; instead: React
   );
 }
 
+function hasConditions({ constraints }: ResearchRunView): boolean {
+  if (!constraints) return false;
+  const { budgetMin, budgetMax, brands, requirements } = constraints;
+  return budgetMin !== null || budgetMax !== null || brands.length > 0 || requirements.length > 0;
+}
+
 /** Bir asistan mesajının altındaki araştırma bloğu. */
 export function ChatResearch({
   run,
@@ -287,7 +308,9 @@ export function ChatResearch({
   if (standalone && (run.status === "failed" || run.status === "skipped")) {
     return (
       <p className={styles.resultsNote}>
-        {RESEARCH_COPY.failures[run.failure ?? ""] ?? RESEARCH_COPY.failed}
+        {run.failure === "no_models" && hasConditions(run)
+          ? RESEARCH_COPY.noModelsForConditions
+          : (RESEARCH_COPY.failures[run.failure ?? ""] ?? RESEARCH_COPY.failed)}
       </p>
     );
   }

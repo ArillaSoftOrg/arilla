@@ -43,3 +43,18 @@ hiç yoktur ve hiçbir adım ürünün ne olduğunu sormuyordu.
 - Edat kullanmayan ve kategorisi boş hammadde ilanı ("Wool Fabric Suit Trousers Coat DIY") geriye iner, çıkmaz.
 - Ağaçta ve sözlükte adı olmayan türlerde denetim yoktur.
 - "Perdelik kumaş" artık boş dönmez ama isabeti düşüktür: sözlükteki "blind" karşılığı "blind box" ürünlerini de getirir.
+
+## Ek (30 Aralık 2026): renk eşdeğerleri yalnız sonuç az kalınca
+
+**Karar:** Metin araması önce yazılan renk kelimesiyle koşar. Toplam 24'ün altında kalırsa aynı arama renk
+eşdeğerleriyle ("gri" ~ "grey") bir kez daha koşar; daha çok sonuç veren kalır. Kural Postgres sağlayıcısındadır,
+gevşetme adımlarından önce uygulanır.
+
+**Gerekçe:** Eşdeğerler her aramada aday toplamayı katlıyordu. Üretimde salt okunur ölçüm (aday sorgusu, sıcak
+önbellek): "kırmızı kazak" 51 ms -> 1,4 sn, "siyah elbise" 16 ms -> 278 ms.
+
+**Bedeli:** Türkçe kelimeyle yeterli sonuç varsa yalnız yabancı dilde rengi yazan ürünler metin aramasına girmez
+(anlamsal adaylar etkilenmez). Sonuç az olduğunda süre iki aramanın toplamıdır.
+
+**Reddedilen:** Renk kolunu tek koşulda birleştirmek (belirgin kazanç yok); rengi indekssiz süzmek
+("mor perde" 14-17 sn).

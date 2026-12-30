@@ -10,9 +10,21 @@ import {
 } from "./image-identity.ts";
 
 describe("fotoğraf araştırması (karar 0354)", () => {
-  it("tanınan üründe benzerleri araştırılır", () => {
-    const out = photoResearch({ exactQuery: "Nike Court Vision", query: "beyaz sneaker" }, "");
-    expect(out).toMatchObject({ focus: "alternatives", reference: "Nike Court Vision" });
+  const nikeShoe = { exactQuery: "Nike Court Vision", query: "beyaz sneaker" };
+
+  it("yalın fotoğrafta tanınan ürünün kendisi araştırılır (karar 0356)", () => {
+    expect(photoResearch(nikeShoe, "")).toMatchObject({
+      depth: "light",
+      focus: "evidence",
+      reference: "Nike Court Vision",
+      models: ["Nike Court Vision"],
+    });
+  });
+
+  it("benzeri istenirse alternatifler araştırılır", () => {
+    for (const text of ["bunun benzerleri", "alternatif öner", "buna muadil bir şey"]) {
+      expect(photoResearch(nikeShoe, text)).toMatchObject({ depth: "full", focus: "alternatives" });
+    }
   });
 
   it("tanınmayan üründe görünen tür araştırılır, yazılan koşul soruya girer", () => {
@@ -51,7 +63,7 @@ describe("fotograf urun kimligi (karar 0340)", () => {
     expect(exactQueryOf(null)).toBeUndefined();
   });
 
-  it("guven duzeyi ve 'adlandirildi' bilgisi turda saklanir; marka/model metni saklanmaz (karar 0356)", () => {
+  it("guven duzeyi ve 'adlandirildi' bilgisi turda saklanir; marka/model metni saklanmaz (karar 0357)", () => {
     const turn = (identity: unknown) => {
       const parsed = parseModelTurn({
         action: "search",
@@ -132,7 +144,7 @@ describe("fotograf urun kimligi (karar 0340)", () => {
     expect(orderByQueryWords(items, "pembe spor ayakkabı")[0]?.title).toBe("Air Force 1 Pembe");
   });
 
-  // Türkçe harfler sözcüğü BÖLMEZ ve ASCII karşılığıyla eşleşir (karar 0356: "kişilik" -> "ki","ilik" hatası).
+  // Türkçe harfler sözcüğü BÖLMEZ ve ASCII karşılığıyla eşleşir (karar 0357: "kişilik" -> "ki","ilik" hatası).
   it("identityWords Türkçe harfleri katlar, sözcüğü bölmez", () => {
     expect(identityWords("2 Kişilik Çadır Şeffaf Öğüt")).toEqual([
       "2",

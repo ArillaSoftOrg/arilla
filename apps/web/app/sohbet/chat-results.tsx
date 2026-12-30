@@ -12,26 +12,22 @@ import {
   IntentSearchTimeoutError,
   intentSearchText,
   isAliExpressImageVariantsEnabled,
-  isChatAdvisorEnabled,
   isChatFollowUpsEnabled,
   isChatTurnV3Enabled,
   isExternalAutoEnabled,
   isFeatureUser,
   isWebSearchEnabled,
-  loadEarlierGuidance,
   loadIntentFacetProfile,
   loadTurn,
   loadTurnSearch,
   logChatTimings,
-  planAdvisor,
   planSafeComparison,
   readAutoShopping,
-  readSnapshotAnalysisForUser,
   readTurnEvents,
   readTurnSignals,
+  resolveTurnAdvisor,
   runAutoShopping,
   runExternalShadow,
-  runSnapshotAnalysis,
   type SearchIntent,
   searchByIntent,
   TurnSearchError,
@@ -298,97 +294,23 @@ function featuredProducts(items: readonly GridItem[]): FeaturedProduct[] {
 
 type ResultItems = Awaited<ReturnType<typeof searchByIntent>>["outcome"]["items"];
 
-const ADVISOR_POLL_MS = 500;
-/** Başka bir çizimin yürüttüğü değerlendirme: model sınırı (8 sn) + yazma payı. */
-const ADVISOR_WAIT_MS = 9_000;
-
 /**
  * Turun değerlendirmesi (karar 0302, 0348): kayıtlıysa okunur, değilse burada yazılır ve BEKLENİR;
  * metin ürün kartlarından önce gelir. Yeni değerlendirme YALNIZ güncel serbest metin turunun
  * varsayılan sekmesinde başlatılır; süresi model istemcisinde sınırlıdır, yetişmeyen kapanır ve
  * sonradan eklenmez. Kullanıcı danışmana açık değilse hiçbir şey yapılmaz.
  */
-async function resolveAdvisor({
-  conversationId,
-  turnId,
-  items,
-  query,
-  budget,
-  start,
-  imageTurn,
-}: {
-  imageTurn: boolean;
-  conversationId: string;
-  turnId: string;
-  items: ResultItems;
-  query: string;
-  /** Arama niyetindeki açık bütçe (TL): danışmanın hesaplanan iddiaları kullanır. */
-  budget: { minTry: number | null; maxTry: number | null } | null;
-  start: boolean;
-}): Promise<AdvisorView | null> {
+async function resolveAdvisor(
+  input: Omit<Parameters<typeof resolveTurnAdvisor>[1], "userId" | "defer">,
+): Promise<AdvisorView | null> {
   const user = await verifySession().catch(() => null);
-  if (!user || !isChatAdvisorEnabled(user.id)) return null;
-  const db = getDatabase();
-  const stored = await readSnapshotAnalysisForUser(db, {
+  if (!user) return null;
+  // Kullanıcı sayfadan ayrılsa da değerlendirme tamamlanıp kaydedilir.
+  return resolveTurnAdvisor(getDatabase(), {
+    ...input,
     userId: user.id,
-    conversationId,
-    turnId,
-  }).catch(() => null);
-  if (!stored || stored.state === "failed") return null;
-  if (stored.state === "ready") return stored.advisor;
-  const read = () =>
-    readSnapshotAnalysisForUser(db, { userId: user.id, conversationId, turnId }).catch(() => null);
-  let started = false;
-  if (start) {
-    const turn = await loadTurn(db, turnId).catch(() => null);
-    if (turn?.route === "free_text") {
-      const advisorItems = items.map((item) => ({
-        productId: item.productId,
-        slug: item.slug,
-        title: item.title,
-        brandName: item.brandName,
-        merchantName: item.merchantName ?? null,
-        minPrice: item.minPrice,
-        offerCount: item.offerCount,
-        foreignPrice: item.foreignPrice ? { fxDate: item.foreignPrice.fxDate } : null,
-      }));
-      const plan = await planAdvisor(db, {
-        userId: user.id,
-        query,
-        items: advisorItems,
-        freeText: true,
-        budget,
-      }).catch(() => null);
-      if (plan?.run && !(imageTurn && plan.strategy?.mode === "guide")) {
-        started = true;
-        // Karar 0308 ek 2: kullanıcıya zaten verilen rehber (tekrar önleme).
-        const earlierGuidance = await loadEarlierGuidance(db, conversationId);
-        const job = runSnapshotAnalysis(db, {
-          userId: user.id,
-          turnId,
-          query,
-          items: advisorItems,
-          freeText: true,
-          plan,
-          budget,
-          earlierGuidance,
-          guidance: !imageTurn,
-        }).catch((error) =>
-          console.error("[sohbet] advisor failed", error instanceof Error ? error.name : "unknown"),
-        );
-        // Kullanıcı sayfadan ayrılsa da değerlendirme tamamlanıp kaydedilir.
-        after(() => job);
-        await job;
-      }
-    }
-  }
-  if (!started && stored.state !== "computing") return null;
-  for (const until = Date.now() + ADVISOR_WAIT_MS; ; ) {
-    const view = await read();
-    if (view?.state === "ready") return view.advisor;
-    if (view?.state !== "computing" || Date.now() > until) return null;
-    await new Promise((resolve) => setTimeout(resolve, ADVISOR_POLL_MS));
-  }
+    defer: (job) => after(() => job),
+  });
 }
 
 /** Tüm sonuçlar arama turunda (`/sohbet?q=`, karar 0176): niyetin metinsel hâli + fiyat kalıbı + sıralama (mevcut ayrıştırıcının anladığı biçim). */
@@ -430,7 +352,6 @@ export async function ChatResults({
   earlierQueries = [],
   intro = null,
   guidance = [],
-  evaluate,
   imageTurn = false,
   suggestions = [],
 }: {
@@ -461,7 +382,6 @@ export async function ChatResults({
   /** Asistanın giriş metni; sayı satırının altında çizilir (karar 0306). */
   intro?: ReactNode;
   /** Karar 0348: danışman istendi mi (Director); `undefined`: eski kayıt, kapıya danışman planı karar verir. */
-  evaluate?: boolean | undefined;
   /** Karar 0336: bu arama fotoğraflı bir istekten; genel rehber üretilmez. */
   imageTurn?: boolean;
   /** Karar 0336: sorulmayan sorunun seçenekleri; sonuçların altında takip önerisi. */
@@ -475,7 +395,7 @@ export async function ChatResults({
   // internet araması yoktur (ek model çağrısı/maliyet).
   const wantsWebSearch = sort === "secilen" && !archived;
   const viewerId = wantsWebSearch ? (await verifySession().catch(() => null))?.id : undefined;
-  // Karar 0356: otomatik Google Shopping bu hesapta açıksa ürün bulma TEK sağlayıcıdadır; katalog sonucu bilinmeden
+  // Karar 0357: otomatik Google Shopping bu hesapta açıksa ürün bulma TEK sağlayıcıdadır; katalog sonucu bilinmeden
   // her turda koşan Gemini grounding ürün bölümü başlatılmaz (çift ücretli arama yok). Shopping kapalı hesaplarda
   // bugünkü davranış aynen sürer; yorum/inceleme/bilgi araştırması (Director/araştırma) bu yoldan bağımsızdır.
   const autoRouting =
@@ -502,7 +422,7 @@ export async function ChatResults({
       : null;
   let result: Awaited<ReturnType<typeof searchByIntent>>;
   let turnId: string | null = null;
-  // Karar 0356 (gölge mod): katalog sonucu BU istekte hesaplandıysa (yenileme/yeniden denemede değil) bir kez değerlendirilir.
+  // Karar 0357 (gölge mod): katalog sonucu BU istekte hesaplandıysa (yenileme/yeniden denemede değil) bir kez değerlendirilir.
   let searchComputedNow = !turnV3;
   const timer = createChatTimer();
   try {
@@ -586,7 +506,7 @@ export async function ChatResults({
       </div>
     );
   }
-  // Karar 0356: merkezi dış keşif kararının GÖLGE hesabı. Varsayılan kapalı (`CHAT_EXTERNAL_SHADOW`); açıkken yalnız
+  // Karar 0357: merkezi dış keşif kararının GÖLGE hesabı. Varsayılan kapalı (`CHAT_EXTERNAL_SHADOW`); açıkken yalnız
   // sayı/sabit kod içeren tek log satırı yazar, sağlayıcı çağırmaz ve akışı/sonucu DEĞİŞTİRMEZ. Hata yutulur.
   if (wantsWebSearch && searchComputedNow && sort === "secilen") {
     await runExternalShadow(
@@ -605,7 +525,7 @@ export async function ChatResults({
         : {},
     );
   }
-  // Karar 0356: belirli ürün güvenilir biçimde tanımlandı ama katalogda yoksa (ya da bütçeye uyan ürün yoksa) Google
+  // Karar 0357: belirli ürün güvenilir biçimde tanımlandı ama katalogda yoksa (ya da bütçeye uyan ürün yoksa) Google
   // Shopping otomatik aranır. Bayrak kapalıyken hiçbir şey yapmaz. Aynı mesaj yenilenince YENİ çağrı yok: kayıtlı sonuç
   // okunur. Hata/kota/sağlayıcı sorunu katalog sonucunu ETKİLEMEZ.
   let autoBlock: ReactNode = null;
@@ -669,12 +589,9 @@ export async function ChatResults({
           items: primary.items,
           query: userQuery ?? intentSearchText(intent),
           budget: { minTry: intent.priceMin, maxTry: intent.priceMax },
-          // Sonuç yokken genel rehberlik karardan bağımsız sürer (karar 0308 ek 2).
-          start:
-            followUpTarget !== null &&
-            !archived &&
-            sort === "secilen" &&
-            (evaluate !== false || primary.mode === "empty"),
+          // Karar 0356: ürün olan her turda çalışır; niyet yalnız derinliği belirler.
+          start: followUpTarget !== null && !archived && sort === "secilen",
+          modelQuery: intent.query ?? null,
         })
       : null;
   // Karar 0271: aramanin kullandigi secenekler (karsilastirma degilse `null`).

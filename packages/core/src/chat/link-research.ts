@@ -7,6 +7,7 @@ import type { Database } from "@arilla/db";
 import { sql } from "drizzle-orm";
 import { isResearchable } from "../research/engine.ts";
 import { isDirectorEnabled } from "./director/moves.ts";
+import { productResearch, wantsAlternatives } from "./image-identity.ts";
 import type { ChatLinkPayload } from "./link.ts";
 import { getChatLinkView, loadChatLinkResults } from "./link-view.ts";
 import { isChatResearchEnabled } from "./research.ts";
@@ -74,12 +75,21 @@ export async function ensureLinkResearch(
   }
   const subject = linkResearchSubject(title, brand);
   if (!subject) return;
-  const question = `${subject} nasıl bir ürün, benzeri alternatif modeller hangileri?`;
+  // Kullanicinin linkle birlikte yazdigi istek (adres cikarilir); "benzeri" demediyse urunun kendisi.
+  const asked = await db.execute<{ content: string }>(sql`
+    SELECT content FROM chat_message
+     WHERE conversation_id = ${input.conversationId}::uuid AND seq = ${latest.seq - 1}
+       AND role = 'user'
+  `);
+  const written = (asked.rows[0]?.content ?? "").replace(/https?:\/\/\S+/g, " ");
+  const { question: text, ...focus } = productResearch(
+    subject,
+    wantsAlternatives(written) ? "benzer" : "",
+  );
+  const question = text.slice(0, 1000);
   if (!isResearchable(question)) return;
 
-  const plan = JSON.stringify({
-    decided: { depth: "full", reason: "link", focus: "alternatives", reference: subject },
-  });
+  const plan = JSON.stringify({ decided: { reason: "link", ...focus } });
   await db.execute(sql`
     INSERT INTO research_run
       (conversation_id, user_id, user_message_seq, assistant_seq, question, floor, plan)

@@ -6,14 +6,16 @@
  */
 import type { AdvisorItem, EvidenceTier } from "./evidence.ts";
 
-/** `guide`: sonuç yok ya da çok az; ürün seçimi yok, yalnız genel rehberlik (karar 0308 ek 2). */
-export type AdvisorMode = "advise" | "compare" | "guide";
+/** `guide`: sonuç yok; `exact`: kullanıcı belirli bir modeli arıyor, yalnız onun ilanları (karar 0356). */
+export type AdvisorMode = "advise" | "compare" | "guide" | "exact";
 
 export interface AdvisorStrategy {
   run: boolean;
   mode: AdvisorMode;
   /** Öne çıkarılabilecek en çok ürün. */
   maxPicks: number;
+  /** Kullanıcı kısa cevap istedi: danışman çalışır, yalnız kısa yazar (karar 0356). */
+  brief?: boolean;
   /** İzleme için kısa gerekçe (metin saklanmaz). */
   reason: string;
 }
@@ -34,13 +36,62 @@ function foldWord(text: string): string {
     .replace(/ü/g, "u");
 }
 
-/** Sorgudaki model kodu benzeri jeton (harf+rakam, ≥5): aynı kodlu ilanlar birbirinin tekrarıdır. */
-function modelCodeOf(query: string): string | null {
-  for (const token of foldWord(query).split(/[^a-z0-9]+/)) {
-    if (token.length >= 5 && /[a-z]/.test(token) && /\d/.test(token)) return token;
-  }
-  return null;
+/** Sayı + birim (16gb, 27inc, 144hz): model adı değildir. */
+const UNIT_TOKEN = /^\d+(?:gb|tb|mb|hz|inc|inch|mm|cm|ml|lt|l|g|kg|w|mah|k|li|lu|lik|luk|tl)$/;
+/** Sayıdan hemen sonra gelirse ayrı bir model demektir ("15 Pro", "S24 Ultra"). */
+const VARIANT_WORDS = new Set(["pro", "max", "plus", "mini", "ultra", "lite", "fe", "se", "air"]);
+
+const tokensOf = (text: string): string[] =>
+  foldWord(text)
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+
+/**
+ * Sorguda belirli bir model adı var mı? "k270", "ps5" ya da "iphone 15" gibi: harf+rakam jetonu ya da
+ * bir sözcükten sonra gelen sayı. Birimler ve uzun cümleler model sayılmaz. Yoksa `null`.
+ */
+export function modelTermsOf(query: string): string[] | null {
+  const tokens = tokensOf(query);
+  if (tokens.length === 0 || tokens.length > 8) return null;
+  const terms = new Set<string>();
+  tokens.forEach((token, index) => {
+    if (!/\d/.test(token) || UNIT_TOKEN.test(token)) return;
+    const previous = tokens[index - 1];
+    if (/[a-z]/.test(token)) {
+      if (token.length >= 2) terms.add(token);
+    } else if (previous && /^[a-z]{2,}$/.test(previous) && !/^(tl|en|az)$/.test(previous)) {
+      const next = tokens[index + 1];
+      if (next && /^(tl|alt|alti|altinda|ust|ustu|civari|adet|numara|beden)$/.test(next)) return;
+      terms.add(previous);
+      terms.add(token);
+    }
+  });
+  if (terms.size === 0) return null;
+  // Sorguda istenen varyant ("15 pro") ilanda da olmalı.
+  for (const token of tokens) if (VARIANT_WORDS.has(token)) terms.add(token);
+  return [...terms];
 }
+
+/** Aranan modelin ilanları: tüm model jetonlarını taşır ve farklı bir varyant sözcüğüyle devam etmez. */
+export function sameModelItems<T extends { title: string }>(
+  query: string,
+  items: readonly T[],
+): T[] | null {
+  const terms = modelTermsOf(query);
+  if (!terms) return null;
+  const asked = new Set(tokensOf(query));
+  return items.filter((item) => {
+    const tokens = tokensOf(item.title);
+    return terms.every((term) => {
+      const at = tokens.indexOf(term);
+      if (at < 0) return false;
+      const next = tokens[at + 1];
+      return !(/\d/.test(term) && next && VARIANT_WORDS.has(next) && !asked.has(next));
+    });
+  });
+}
+
+export const wantsBrief = (query: string): boolean => BREVITY_RE.test(query);
 
 export interface StrategyInput {
   query: string;
@@ -49,41 +100,29 @@ export interface StrategyInput {
   tier: EvidenceTier;
   /** Yalnız serbest metin turunda (filtre/sıralama aksiyonu değerlendirme yazmaz). */
   freeText: boolean;
+  /** Adaylar zaten yalnız aranan modelin ilanları. */
+  exact?: boolean;
 }
 
 export function chooseStrategy(input: StrategyInput): AdvisorStrategy {
-  const none = (reason: string): AdvisorStrategy => ({
-    run: false,
-    mode: "advise",
-    maxPicks: 0,
-    reason,
-  });
-  if (!input.freeText) return none("not_free_text");
-  // Karar 0308 ek 2: ürün sayısı az diye danışmanlık kesilmez. 0 ürün: yalnız genel rehber; 1-2 ürün: o kadar seçim.
+  if (!input.freeText) {
+    return { run: false, mode: "advise", maxPicks: 0, reason: "not_free_text" };
+  }
+  // Karar 0308 ek 2: ürün sayısı az diye danışmanlık kesilmez. 0 ürün: yalnız genel rehber.
   if (input.items.length === 0) {
     return { run: true, mode: "guide", maxPicks: 0, reason: "guide_no_results" };
   }
-  if (BREVITY_RE.test(input.query)) return none("brevity_requested");
-  const code = modelCodeOf(input.query);
-  if (code) {
-    const same = input.items.filter((item) => foldWord(item.title).includes(code)).length;
-    if (same / input.items.length >= 0.7) return none("exact_model_listing");
-  }
-  const mode: AdvisorMode = COMPARE_RE.test(input.query) ? "compare" : "advise";
+  // Karar 0356: tam model araması ve "kısa söyle" danışmanı kapatmaz; derinliği belirler.
+  const brief = wantsBrief(input.query);
+  const compare = COMPARE_RE.test(input.query);
+  const mode: AdvisorMode = input.exact ? "exact" : compare ? "compare" : "advise";
   const tierPicks = input.tier === "rich" ? 4 : input.tier === "partial" ? 3 : 2;
-  const maxPicks = Math.min(tierPicks, input.items.length);
-  if (input.items.length < 3) {
-    return {
-      run: true,
-      mode: "advise",
-      maxPicks,
-      reason: `few_${input.items.length}_${input.tier}`,
-    };
-  }
+  const wanted = brief ? 1 : mode === "compare" ? tierPicks + 1 : mode === "exact" ? 3 : 2;
   return {
     run: true,
     mode,
-    maxPicks: mode === "compare" ? Math.min(maxPicks + 1, 4) : maxPicks,
-    reason: `${mode}_${input.tier}`,
+    maxPicks: Math.min(wanted, 4, input.items.length),
+    ...(brief ? { brief: true } : {}),
+    reason: `${mode}${brief ? "_brief" : ""}_${input.tier}`,
   };
 }

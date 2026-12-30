@@ -7,11 +7,12 @@ import {
   META_SCRIPT_ORIGIN,
 } from "@arilla/core/ad-tags";
 import { isOptionalCookieOf } from "@arilla/core/cookie-consent";
-import { googlePageFields, sanitizePage, sanitizeReferrer } from "@arilla/core/ga4-measurement";
+import { googlePageFields, sanitizePage } from "@arilla/core/ga4-measurement";
 import { GTM_SCRIPT_ORIGIN } from "@arilla/core/gtm";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { expireCookies } from "./lib/expire-cookies.ts";
+import { maskReferrer } from "./lib/mask-referrer.ts";
 
 /**
  * Karar 0337: iki bileşen de YALNIZCA `<ConsentGate category="marketing">` içinde
@@ -126,20 +127,10 @@ function initMetaPixel(pixelId: string): Fbq {
   return w.fbq;
 }
 
-/**
- * Meta betiği yönlendireni `document.referrer`'dan kendisi okur. Site içi yönlendiren arama
- * metni ya da sohbet kimliği taşıyorsa betik görmeden ÖNCE arındırılmış hâliyle değiştirilir.
- */
-function maskUnsafeReferrer(origin: string) {
-  if (isSafeReferrer(document.referrer, origin)) return;
-  const clean = sanitizeReferrer(document.referrer, origin);
-  Object.defineProperty(document, "referrer", { configurable: true, get: () => clean });
-}
-
 function pixelAllowedHere(): boolean {
   const origin = window.location.origin;
   if (!isSafeForPixel(window.location.href, origin)) return false;
-  maskUnsafeReferrer(origin);
+  maskReferrer(origin, (referrer) => isSafeReferrer(referrer, origin));
   return true;
 }
 

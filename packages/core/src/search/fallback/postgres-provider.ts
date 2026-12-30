@@ -7,6 +7,7 @@
  */
 import type { Database } from "@arilla/db";
 import { sql } from "drizzle-orm";
+import { withoutColorEquivalents } from "../colors.ts";
 import { search } from "../search.ts";
 import type { QueryObject } from "../types.ts";
 import type { ProviderPage, SearchProvider, SearchQuery } from "./types.ts";
@@ -90,6 +91,12 @@ async function searchWithinBudget(
   }
 }
 
+/**
+ * Yazilan renk kelimesiyle bu kadar sonuc varsa dil esdegerleri ("kirmizi" ~ "red") aranmaz: esdegerler
+ * aday toplamayi katliyordu (uretimde "kirmizi kazak" 51 ms -> 1,4 sn, karar 0351 eki).
+ */
+export const COLOR_EQUIVALENT_MIN_RESULTS = 24;
+
 export interface PostgresSearchProviderOptions {
   /** Verilirse her adim kendi isleminde `statement_timeout` ile sinirlanir. */
   statementTimeoutMs?: number;
@@ -135,30 +142,39 @@ export function createPostgresSearchProvider(
       return { items: result.items, total: result.total, totalCapped: result.totalCapped };
     });
   }
+  async function searchSlots(query: SearchQuery): Promise<ProviderPage> {
+    try {
+      return await run(query, toQueryObject(query), timeoutMs);
+    } catch (error) {
+      // Yavas exact sorgusu (3 slot, cok yaygin bas isim): hata sayfasi yerine yalniz fiyatli urunleri kisa
+      // bir sinirla dene (karar 0216). Bulanik, butceli ve metinsiz sorgular kendi yolunda kalir.
+      if (
+        !isTimeout(error) ||
+        timeoutMs === null ||
+        query.fuzzy ||
+        query.scope !== undefined ||
+        query.slots.length === 0
+      )
+        throw error;
+      const retry: SearchQuery = { ...query, scope: "priced" };
+      const page = await run(
+        retry,
+        toQueryObject(retry),
+        Math.min(timeoutMs, PRICED_RETRY_TIMEOUT_MS),
+      );
+      return { ...page, partial: true };
+    }
+  }
   return {
     name: "postgres",
     async search(query: SearchQuery): Promise<ProviderPage> {
-      try {
-        return await run(query, toQueryObject(query), timeoutMs);
-      } catch (error) {
-        // Yavas exact sorgusu (3 slot, cok yaygin bas isim): hata sayfasi yerine yalniz fiyatli urunleri kisa
-        // bir sinirla dene (karar 0216). Bulanik, butceli ve metinsiz sorgular kendi yolunda kalir.
-        if (
-          !isTimeout(error) ||
-          timeoutMs === null ||
-          query.fuzzy ||
-          query.scope !== undefined ||
-          query.slots.length === 0
-        )
-          throw error;
-        const retry: SearchQuery = { ...query, scope: "priced" };
-        const page = await run(
-          retry,
-          toQueryObject(retry),
-          Math.min(timeoutMs, PRICED_RETRY_TIMEOUT_MS),
-        );
-        return { ...page, partial: true };
-      }
+      const narrow = withoutColorEquivalents(query.slots);
+      if (!narrow) return searchSlots(query);
+      const first = await searchSlots({ ...query, slots: narrow });
+      if (first.total >= COLOR_EQUIVALENT_MIN_RESULTS) return first;
+      const wide = await searchSlots(query);
+      // Genis deneme butcesini asti ya da bir sey eklemedi: ilk sonuc kalir.
+      return !wide.timedOut && wide.total > first.total ? wide : first;
     },
   };
 }

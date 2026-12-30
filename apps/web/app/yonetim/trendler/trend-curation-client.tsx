@@ -9,7 +9,7 @@ import { trendCurationLabel } from "../format.ts";
 import { setTrendCurationAction, type TrendActionResult } from "./actions.ts";
 
 /**
- * Koleksiyon türü (karar 0147/0149): elle seçilmiş ↔ otomatik. Bağlar bu işlemde değişmez.
+ * Ürün seçimi yöntemi (karar 0147/0149; "Koleksiyon türü" Kalıcı/Sezonluk/Kampanya içindir): elle seçilmiş ↔ otomatik. Bağlar bu işlemde değişmez.
  * Otomatiğe geçişte bir sonraki `curate --apply` ürünleri kendi seçimiyle yeniden yazar.
  */
 export function TrendCurationClient({ trendId, curation }: { trendId: number; curation: string }) {
@@ -23,7 +23,7 @@ export function TrendCurationClient({ trendId, curation }: { trendId: number; cu
   return (
     <AdminDialog
       triggerLabel={`${trendCurationLabel(next)} yap`}
-      title={`Koleksiyon türü: ${trendCurationLabel(next)}`}
+      title={`Ürün seçimi: ${trendCurationLabel(next)}`}
       description={
         next === "auto"
           ? "Otomatik küratör bir sonraki çalıştırmada ürünleri kendi seçimiyle yeniden yazar; elle yapılan seçim kaybolur."

@@ -3553,7 +3553,7 @@ Redis sayaçları: `live-shopping:sys:m:<YYYY-MM>:total`, `...:d:<tarih>:total`,
 4. `web.env.bak-live` geri kopyalanabilir. Kodu geri almak gerekirse PR'ı revert et; `external_click` tablosu zararsızdır, düşürülmez.
 
 
-### Merkezi dış keşif kararı: gölge mod (karar 0356)
+### Merkezi dış keşif kararı: gölge mod (karar 0357)
 
 Varsayılan kapalı. Hiçbir davranışı değiştirmez, sağlayıcı/model çağırmaz, DB'ye yazmaz; yalnız `[sohbet] external-shadow`
 log satırı üretir (sorgu/başlık/kimlik yok).
@@ -3568,7 +3568,7 @@ Okuma: `decision.trigger` (kimlik kaçırma / bütçe imkânsız / yok), `decisi
 `delta.groundingReplacedByShopping`, `delta.groundingNotNeeded`, `delta.shoppingAdded`, `identity.kind`, `catalog.verdict`.
 Kredi ve kota gölge modda değerlendirilmez (`guardsEvaluated:false`).
 
-### Otomatik Google Shopping (karar 0356)
+### Otomatik Google Shopping (karar 0357)
 
 Varsayılan kapalı. Ön koşul: canlı alışveriş zaten açık ve hesap `CHAT_LIVE_USERS` içinde (yukarıdaki bölüm). Önce gölge mod
 (`CHAT_EXTERNAL_SHADOW`) ile kararları izle; sonra yalnız test hesabında aç.

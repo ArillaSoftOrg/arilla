@@ -68,7 +68,7 @@ describe("canlı alışveriş modüllerinin tek tüketicisi sohbet canlı katman
     ["web-search", "secondhand.ts"],
     // Karar 0344: yalniz test; sahte saglayici ve bellek ici butce kurar.
     ["chat", "need", "need.integration.test.ts"],
-    // Karar 0356 (gölge mod): yalnız SAF Faz C-1 modüllerini (`live-title-fit`, `live-adequacy`, `live-decision`)
+    // Karar 0357 (gölge mod): yalnız SAF Faz C-1 modüllerini (`live-title-fit`, `live-adequacy`, `live-decision`)
     // okur; sağlayıcıya, kotaya, kredi sayacına ve ağa dokunmaz. Sağlayıcı katmanı (serpapi/, live-service,
     // live-budget, live-plan, live-config) bu dosyalardan içe aktarılamaz: test aşağıda bunu ayrıca doğrular.
     ["external-discovery", "decide.ts"],
@@ -126,7 +126,7 @@ describe("canlı alışveriş modüllerinin tek tüketicisi sohbet canlı katman
     for (const name of INERT_NAMES) expect(index, name).not.toContain(name);
   });
 
-  it("gölge mod (external-discovery) sağlayıcı/kota/kredi katmanını ASLA içe aktarmaz (karar 0356)", () => {
+  it("gölge mod (external-discovery) sağlayıcı/kota/kredi katmanını ASLA içe aktarmaz (karar 0357)", () => {
     const forbidden =
       /web-search\/(?:serpapi\/|live-service|live-budget|live-plan|live-config|live-test-helpers)/;
     const dir = join(repoRoot, "packages", "core", "src", "external-discovery");

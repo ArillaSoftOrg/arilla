@@ -120,6 +120,22 @@ export function comparisonRows(table: Report["table"], entities: number): Report
   });
 }
 
+/**
+ * Karar 0348: kartlar koşunun bulduğu ürünlerden çizilir. Koşu en az bir ürün bulduysa eşleştirmesi
+ * yetişmeyen model yeniden aranmaz: tek yavaş arama hazır kartları bekletir. Hiç ürün yoksa kaydı
+ * olmayan modeller (`ids: null`) aranır.
+ */
+export function catalogLookups(
+  entities: readonly string[],
+  products: Readonly<Record<string, readonly number[]>>,
+): { entity: string; ids: readonly number[] | null }[] {
+  const found = entities.some((entity) => products[entity]?.length);
+  return entities.flatMap((entity) => {
+    const ids = products[entity] ?? null;
+    return ids === null && found ? [] : [{ entity, ids }];
+  });
+}
+
 /** Satış bağlantısı olmayan modeller için en fazla iki kısa cümle; bütçe ile yokluk ayrıdır. */
 export function purchaseNotes(
   entities: readonly string[],

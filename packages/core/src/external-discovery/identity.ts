@@ -1,5 +1,5 @@
 /**
- * Katalogda ürün KİMLİĞİ eşleşmesi (karar 0356). Saf: DB, ağ, model, ortam, saat yok.
+ * Katalogda ürün KİMLİĞİ eşleşmesi (karar 0357). Saf: DB, ağ, model, ortam, saat yok.
  *
  * Neden ayrı: arama motorunun `match.tier = exact` değeri metin eşleşmesidir ("klavye" sorgusunda her klavye
  * `exact`). Kullanıcı belirli bir ürün istediğinde (fotoğraftaki model, yazdığı model kodu, yapıştırdığı link)

@@ -3,6 +3,7 @@
  * satırı olarak kuyruklanır, web süreci `executeResearch` ile yürütür, adımlar `research_event`e yazılır.
  * Motor `../research/` içindedir; burada yalnız tetikleme, kayıt, bütçe ve maliyet izi vardır.
  */
+
 import { apiUsage, type Database } from "@arilla/db";
 import { sql } from "drizzle-orm";
 import type { LlmCall } from "../llm/client.ts";
@@ -24,8 +25,12 @@ import type {
 } from "../research/types.ts";
 import type { SearchResultItem } from "../search/result-types.ts";
 import { cardsForProducts } from "../search/search.ts";
+import { advisorItemsOf } from "./advise-shown.ts";
+import { adviseList, advisorText, isChatAdvisorEnabled } from "./analysis.ts";
 import type { SearchIntent } from "./contract.ts";
 import { emptyIntent } from "./intent.ts";
+import type { ChatLinkPayload } from "./link.ts";
+import { type ChatLinkSearchResults, getChatLinkView, loadChatLinkResults } from "./link-view.ts";
 import { rankResearchProducts } from "./research-match.ts";
 import { titleCondition } from "./safe-compare.ts";
 import { searchByIntent } from "./search-adapter.ts";
@@ -395,6 +400,26 @@ const eventPayload = (event: ResearchEvent) => {
   return JSON.stringify(payload);
 };
 
+/** Link mesajının ekrandaki sonuç kartları; okunamazsa boş. */
+async function linkListings(db: Database, conversationId: string, seq: number) {
+  const empty: Pick<ChatLinkSearchResults, "same" | "variants" | "similar"> = {
+    same: [],
+    variants: [],
+    similar: [],
+  };
+  const { rows } = await db.execute<{ link: ChatLinkPayload | null }>(sql`
+    SELECT payload->'link' AS link FROM chat_message
+     WHERE conversation_id = ${conversationId}::uuid AND seq = ${seq}
+  `);
+  const link = rows[0]?.link;
+  if (!link) return empty;
+  const results = await loadChatLinkResults(db, link, await getChatLinkView(db, link));
+  return results ?? empty;
+}
+
+/** Ürünün kendisi araştırıldığında değerlendirilen en çok ilan. */
+const ADVISED_LISTINGS = 8;
+
 /**
  * Sohbetteki kuyruktaki koşuyu yürütür. Tekrar çağrılması güvenlidir: koşu atomik alınır ve
  * kullanıcı başına aynı anda tek koşu çalışır. Hata fırlatmaz.
@@ -482,6 +507,81 @@ export async function executeResearch(
       .catch(() => {});
   }, CANCEL_POLL_MS);
 
+  const advised = isChatAdvisorEnabled(input.userId, env);
+  let published = false;
+  const record = (event: ResearchEvent) => {
+    if (event.type === "text") published = true;
+    write(() =>
+      db.execute(sql`
+        WITH next AS (
+          UPDATE research_run SET last_event_seq = last_event_seq + 1
+                 ${
+                   event.type === "plan"
+                     ? sql`, plan = COALESCE(plan, '{}'::jsonb) || ${eventPayload(event)}::jsonb`
+                     : sql``
+}
+           WHERE id = ${run.id}::uuid
+          RETURNING last_event_seq
+        )
+        INSERT INTO research_event (run_id, event_seq, kind, payload)
+        SELECT ${run.id}::uuid, last_event_seq, ${event.type}, ${eventPayload(event)}::jsonb
+          FROM next
+      `),
+    );
+  };
+  /**
+   * Karar 0356: araştırmanın kartlarını ortak danışman değerlendirir; metin cevabın son parçasıdır.
+   * Dönen `entities`/`products` kartların tam olarak o kümeden çizilmesini sağlar.
+   */
+  const advise = async (plan: { entities?: string[]; products?: Record<string, number[]> }) => {
+    const decided = run.plan?.decided;
+    const reference = decided?.reference?.trim() ?? "";
+    const budgetMax = decided?.constraints?.budgetMax ?? null;
+    const speak = async (
+      items: Parameters<typeof advisorItemsOf>[0],
+      modelQuery: string | null,
+    ) => {
+      const view = await adviseList(db, {
+        userId: input.userId,
+        query: run.question,
+        modelQuery,
+        items: advisorItemsOf(items),
+        budget: { minTry: null, maxTry: budgetMax },
+      });
+      if (!view) return false;
+      record({ type: "text", text: advisorText(view) });
+      return true;
+    };
+    // Link turunda kartlar link sonuçlarıdır; ürünün kendisi soruluyorsa değerlendirme onlardandır.
+    if (decided?.reason === "link") {
+      const listed = await linkListings(db, input.conversationId, run.assistant_seq);
+      const own = [...listed.same, ...listed.variants];
+      const items =
+        decided.focus !== "alternatives" && own.length > 0
+          ? own
+          : [...listed.variants, ...listed.similar, ...listed.same];
+      // `entities` boşaltılır: kartlar link sonuçlarında, araştırma ayrıca kart çizmez.
+      if (items.length > 0 && (await speak(items, null))) return { entities: [], products: {} };
+    }
+    const entities = [...(plan.entities ?? [])];
+    const products = { ...(plan.products ?? {}) };
+    let ids = entities.flatMap((entity) => products[entity] ?? []);
+    const itself = reference !== "" && decided?.focus !== "alternatives";
+    // Fotoğrafta ürünün kendisi araştırıldıysa o ürünün ilanları değerlendirilir.
+    if (itself && decided?.reason === "photo") {
+      const listed = await findResearchProducts(db, reference, ADVISED_LISTINGS, budgetMax);
+      if (listed.length > 0) {
+        if (!entities.includes(reference)) entities.unshift(reference);
+        products[reference] = listed.map((item) => item.productId);
+        ids = [...products[reference], ...ids];
+      }
+    }
+    if (ids.length === 0) return null;
+    const items = await loadResearchProducts(db, [...new Set(ids)], budgetMax);
+    if (!(await speak(items, itself ? reference : null))) return null;
+    return { entities, products };
+  };
+
   try {
     const decided = run.plan?.decided;
     const focus = decided?.focus;
@@ -511,6 +611,7 @@ export async function executeResearch(
         // Karar 0312: Director kapsamı belirlediyse motor yeniden karar vermez (yalnız planlar).
         depth: decided?.depth ?? "auto",
         ...(decided?.assessProducts ? { assessProducts: true } : {}),
+        ...(advised ? { advised: true } : {}),
         ...(run.floor ? { floor: run.floor } : {}),
         ...(prior ? { prior } : {}),
         ...(directive ? { directive } : {}),
@@ -537,32 +638,18 @@ export async function executeResearch(
             units: requests,
             cost: fx === null ? 0 : Math.round((usdMicros * fx) / 1_000_000),
           }),
-        onEvent: (event) => {
-          write(() =>
-            db.execute(sql`
-              WITH next AS (
-                UPDATE research_run SET last_event_seq = last_event_seq + 1
-                       ${
-                         event.type === "plan"
-                           ? sql`, plan = COALESCE(plan, '{}'::jsonb) || ${eventPayload(event)}::jsonb`
-                           : sql``
-}
-                 WHERE id = ${run.id}::uuid
-                RETURNING last_event_seq
-              )
-              INSERT INTO research_event (run_id, event_seq, kind, payload)
-              SELECT ${run.id}::uuid, last_event_seq, ${event.type}, ${eventPayload(event)}::jsonb
-                FROM next
-            `),
-          );
-        },
+        onEvent: record,
       },
     );
     await ledger.flushed?.();
     if (cancelled) return await finish("cancelled");
     if (result.status === "ok") {
+      const cards =
+        advised && result.report.showProducts !== false
+          ? await advise(result.plan).catch(() => null)
+          : null;
       return await finish("done", {
-        plan: result.plan,
+        plan: cards ? { ...result.plan, ...cards } : result.plan,
         claims: result.claims,
         report: result.report,
       });
@@ -575,7 +662,16 @@ export async function executeResearch(
     }
     // Gerçek neden kaydedilir ve loglanır (metin ve kimlik taşımaz).
     console.error("[arastirma] run failed", result.reason.slice(0, 100));
-    return await finish("failed", { failure: result.reason.slice(0, 100) });
+    // Araştırma tamamlanmasa da değerlendirme verilir. Metinsiz arama turunda arayüz arama sonucunu
+    // (kendi değerlendirmesiyle) gösterir; link turunda ya da kısmi metinde burada yazılır.
+    const cards =
+      advised && (published || decided?.reason === "link")
+        ? await advise({}).catch(() => null)
+        : null;
+    return await finish("failed", {
+      failure: result.reason.slice(0, 100),
+      ...(cards ? { plan: cards } : {}),
+    });
   } catch (error) {
     console.error("[arastirma] run failed", (error as Error).name);
     return await finish("failed", { failure: "unknown" }).catch(() => "failed" as const);

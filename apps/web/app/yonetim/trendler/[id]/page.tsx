@@ -100,7 +100,7 @@ export default async function TrendDetailPage({ params }: { params: Promise<{ id
                 {trendStatusLabel(editor.status)}
               </StatusBadge>,
             ],
-            ["Tür", trendCurationLabel(editor.curation)],
+            ["Ürün seçimi", trendCurationLabel(editor.curation)],
             [
               "Ana kategori",
               classification.primaryTermId ? labelOf(classification.primaryTermId) : "Yok",

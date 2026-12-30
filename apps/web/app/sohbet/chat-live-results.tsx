@@ -27,7 +27,7 @@ export async function ChatLiveResults({
   live: ChatLivePayload;
   conversationId: string;
   headingId: string;
-  /** Karar 0356: otomatik aramada bölüm başlığı (tam karşılık / benzerler); yoksa yalnız kaynak notu. */
+  /** Karar 0357: otomatik aramada bölüm başlığı (tam karşılık / benzerler); yoksa yalnız kaynak notu. */
   title?: string;
 }) {
   if (live.status !== "ok" || live.refs.length === 0) return null;

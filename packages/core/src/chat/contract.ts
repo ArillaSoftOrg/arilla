@@ -173,7 +173,7 @@ export type ModelTurn =
       message: string;
       intent: SearchIntentPatch;
       imageSummary?: string;
-      /** Karar 0356: fotograftan cikan kimligin guven duzeyi (metin yok; denetim ve dis kesif karari icin). */
+      /** Karar 0357: fotograftan cikan kimligin guven duzeyi (metin yok; denetim ve dis kesif karari icin). */
       imageIdentity?: ImageIdentityMeta;
       /** Plan F2 (C), `CHAT_MODEL_QUESTION=on`: istege bagli soru onerisi. */
       suggestedQuestion?: SuggestedQuestion;

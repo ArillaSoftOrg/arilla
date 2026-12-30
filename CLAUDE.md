@@ -92,10 +92,14 @@ tamamı anlamını yitirir.
      araması, araştırmanın tamamlanamadığı söylenerek gösterilir. Karar 0354: ürün seçilebilen fotoğraflı arama turu,
      araştırma açıkken `goal` ne olursa olsun araştırılır (tanınan üründe benzerleri, tanınmayanda öne çıkan modeller);
      araştırmaya yalnız modelin çıkardığı ürün metni ve kullanıcının yazdığı koşul gider, görsel gitmez.
+     Karar 0356: tanınan üründe (fotoğraf ya da link) kullanıcı benzeri/alternatif istemediyse ürünün kendisi
+     araştırılır ve onun ilanları değerlendirilir.
    - Sohbet danışman değerlendirmesi (karar 0302; 0234'ün yerine): `CHAT_ADVISOR=on` + `CHAT_ADVISOR_USERS` (varsayılan
-     kapalı); turun ikinci ve son çağrısı (niyet + danışman ≤2). Karar 0348: yalnız kullanıcı seçim ya da öneri
-     beklediğinde (`goal=advice`) çalışır, ürün listesi hazır olunca başlar ve cevabın parçası olarak ürün
-     kartlarından ÖNCE gösterilir; 8 sn'de yetişmezse kapanır, cevaba sonradan metin eklenmez. Girdi yalnız turun doğrulanmış ürün kanıtlarıdır (katalog kartı + varsa
+     kapalı); turun ikinci ve son sohbet çağrısı (niyet + danışman ≤2). Karar 0356: ürün olan HER turda (metin,
+     fotoğraf, link, benzeri, devam sorusu) aynı çekirdek çalışır; niyet yalnız derinliği belirler, tam model
+     aramasında yalnız o modelin ilanları değerlendirilir, adaylar (≤12) gösterilen listenin tamamından sunucuda
+     seçilir; liste hakkındaki devam sorusu yeni aramaya dönüşmez; araştırmalı turda kapanış önerisinin yerini
+     danışman alır. Ürün kartlarından ÖNCE gösterilir; 8 sn'de yetişmezse kapanır, cevaba sonradan metin eklenmez. Girdi yalnız turun doğrulanmış ürün kanıtlarıdır (katalog kartı + varsa
      normalize özellik/açıklama/kimlik kayıtları); mağaza açıklaması güvenilmeyen veridir ve talimat
      sayılmaz. Çıktı katı şema + kanıt-iddia doğrulayıcıdan geçer (kanıtsız ürün iddiası, uydurma
      kimlik/fiyat, aday kümesini aşan üstünlük etiketi reddedilir); geçmeyen parça gösterilmez.
@@ -286,7 +290,8 @@ olaylar gönderilir — arama metni, sorgu parametresi, token, kimlik, yönetim 
   reklam sinyalleri pazarlama rızasıyla, karar 0337) önce basılır, GA4 etiketi GTM içindedir (doğrudan
   gtag.js yok); adres/yönlendiren/başlık arındırılmış verilir; yönetim alanında yüklenmez.
 - Microsoft Clarity (karar 0219): `CLARITY_PROJECT_ID` + analitik çerez rızası; rıza yokken hiç
-  yüklenmez. Olaylar yalnızca `docs/events.md` "GTM / dataLayer" tablosundadır.
+  yüklenmez. Arama ve sohbet sayfalarında, serbest metinli adreslerde kayıt yapılmaz (karar 0339).
+  Olaylar yalnızca `docs/events.md` "GTM / dataLayer" tablosundadır.
 
 ## Dil ve içerik
 

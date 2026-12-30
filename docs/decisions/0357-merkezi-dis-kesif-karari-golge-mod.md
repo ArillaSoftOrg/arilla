@@ -1,4 +1,4 @@
-# 0356: Merkezi dış keşif kararı: gölge mod ve çevrimdışı kalibrasyon
+# 0357: Merkezi dış keşif kararı: gölge mod ve çevrimdışı kalibrasyon
 
 Durum: kabul. İki bayrak, ikisi de varsayılan KAPALI: gölge mod (`CHAT_EXTERNAL_SHADOW`, yalnız log) ve dar kapsamlı
 otomatik Google Shopping (`CHAT_EXTERNAL_AUTO`, aşağıda "Otomatik Shopping"). Bayraklar kapalıyken üretimde HİÇBİR davranış

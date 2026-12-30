@@ -1,5 +1,5 @@
 /**
- * Merkezi dış keşif kararı (karar 0356). Saf: DB, ağ, model, ortam, saat yok.
+ * Merkezi dış keşif kararı (karar 0357). Saf: DB, ağ, model, ortam, saat yok.
  *
  * Katalog, Google Shopping (SerpApi) ve Gemini grounding'in rolleri:
  * - Ürün BULMA ihtiyacında Google Shopping önceliklidir (yapılandırılmış fiyat/mağaza, deterministik uygunluk).
@@ -150,7 +150,7 @@ export function decideExternalDiscovery(
     };
   }
 
-  // Düşük/orta güvenli fotoğraf kimliği KESİN ürün kimliği olarak kullanılmaz (karar 0356).
+  // Düşük/orta güvenli fotoğraf kimliği KESİN ürün kimliği olarak kullanılmaz (karar 0357).
   const lowConfidencePhoto =
     input.source === "photo" &&
     input.imageConfidence !== undefined &&

@@ -1,6 +1,6 @@
 /**
  * Faz C-1 ölçümünün (karar 0322) güncel `main` kodu ve kayıtlı veriyle YENİDEN DEĞERLENDİRMESİ + merkezi karar
- * (karar 0356) için çevrimdışı kalibrasyon. Veri: dondurulmuş kapı baseline'ı (51 sorgu, 306 ürünlük katalog,
+ * (karar 0357) için çevrimdışı kalibrasyon. Veri: dondurulmuş kapı baseline'ı (51 sorgu, 306 ürünlük katalog,
  * `ai_preliminary` etiketler = insan onaylı DEĞİL). DB, ağ ve model YOK.
  *
  * SINIRLAR (dürüstçe): kayıtlı kartlar `match.tier`, `relaxed`, sonuç kipi ve `truncated` taşımaz; bu yüzden tüm

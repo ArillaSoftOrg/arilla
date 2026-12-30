@@ -1,5 +1,6 @@
 export { isSecondHandEnabledFor } from "../web-search/secondhand.ts";
 export * from "./actions.ts";
+export { advisorItemsOf } from "./advise-shown.ts";
 export * from "./advisor/evidence.ts";
 export * from "./advisor/strategy.ts";
 export * from "./advisor/validate.ts";
@@ -48,6 +49,7 @@ export * from "./share.ts";
 export * from "./snapshot.ts";
 export * from "./submission.ts";
 export * from "./timing.ts";
+export { resolveTurnAdvisor } from "./turn-advisor.ts";
 export * from "./turn-store.ts";
 export * from "./usage.ts";
 export * from "./view-tab.ts";

@@ -102,7 +102,7 @@ export function liveLinkNotes(link: LiveLinkResult): string[] {
   return notes;
 }
 
-/** Karar 0356: kullanıcı istemeden yapılan otomatik internet aramasının metinleri (docs/copy.md `chat.live_auto.*`). */
+/** Karar 0357: kullanıcı istemeden yapılan otomatik internet aramasının metinleri (docs/copy.md `chat.live_auto.*`). */
 export const CHAT_LIVE_AUTO_COPY = {
   intro: "Aradığın ürünü katalogda bulamadım, internette de baktım.",
   exactTitle: "Aradığın ürünün internetteki karşılıkları",

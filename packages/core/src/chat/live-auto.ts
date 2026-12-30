@@ -1,5 +1,5 @@
 /**
- * Otomatik Google Shopping (karar 0356): kullanıcı "internette ara" demeden, YALNIZ güvenilir biçimde tanımlanmış
+ * Otomatik Google Shopping (karar 0357): kullanıcı "internette ara" demeden, YALNIZ güvenilir biçimde tanımlanmış
  * belirli bir ürün katalogda bulunamadığında (ya da bütçeye uyan ürün hiç yokken) Shopping aranır.
  *
  * Karar `external-discovery/` içindeki ortak değerlendirmedir (gölge modla aynı fonksiyon). Bu dosya yalnız

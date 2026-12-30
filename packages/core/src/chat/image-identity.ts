@@ -44,7 +44,7 @@ export function identityWords(text: string): string[] {
 export type ImageIdentityConfidence = "high" | "medium" | "low";
 
 /**
- * Fotograftan cikan kimligin DENETIM kaydi (karar 0356): guven duzeyi ve bir model/urun adi okunup okunmadigi.
+ * Fotograftan cikan kimligin DENETIM kaydi (karar 0357): guven duzeyi ve bir model/urun adi okunup okunmadigi.
  * Marka, model ve gorunen yazi SAKLANMAZ (yalniz `exactQuery`, o da yalniz yuksek guvende ve zaten saklaniyordu);
  * boylece "exactQuery yok" durumunun nedeni (dusuk guven mi, model yazilmadi mi) sonradan ayirt edilebilir.
  */
@@ -118,27 +118,64 @@ export function relaxPhotoIntent<
   return next;
 }
 
+/** Kullanici acikca baska urun istiyor mu (karar 0356). */
+const ALTERNATIVE_RE =
+  /(?<![\p{L}\d])(?:benzer\p{L}*|alternatif\p{L}*|muadil\p{L}*|yerine|tarz\p{L}*|gibi)(?![\p{L}\d])/iu;
+export const wantsAlternatives = (text: string): boolean => ALTERNATIVE_RE.test(text);
+
+export interface ProductResearch {
+  question: string;
+  depth: "light" | "full";
+  focus?: "alternatives" | "evidence";
+  reference?: string;
+  models?: string[];
+  criteria?: string[];
+  queries?: string[];
+}
+
 /**
- * Karar 0354: urun secilebilen fotografli arama turu arastirilir. Arastirmaya gorsel GITMEZ; yalniz
- * modelin cikardigi urun metni ve kullanicinin yazdigi kosul gider. Taninan urunde benzerleri,
- * taninmayanda one cikan modeller anlatilir. Urun metni yoksa `null`.
+ * Karar 0356: adi belli urun. Kullanici benzerini istediyse alternatifler, istemediyse urunun KENDISI
+ * arastirilir ve ilanlari degerlendirilir.
+ */
+export function productResearch(subject: string, userText: string): ProductResearch {
+  const written = userText.trim();
+  const condition = written ? ` Kullanıcının isteği: ${written}` : "";
+  return wantsAlternatives(written)
+    ? {
+        question: `${subject} benzeri alternatif modeller hangileri, farkları neler?${condition}`,
+        depth: "full",
+        focus: "alternatives",
+        reference: subject,
+      }
+    : {
+        question: `${subject} nasıl bir ürün, öne çıkan özellikleri ve dikkat edilecekler neler?${condition}`,
+        depth: "light",
+        focus: "evidence",
+        reference: subject,
+        models: [subject],
+        criteria: ["öne çıkan özellikler", "kullanıcı deneyimi"],
+        queries: [`${subject} özellikleri`, `${subject} inceleme`],
+      };
+}
+
+/**
+ * Karar 0354/0356: urun secilebilen fotografli arama turu arastirilir. Arastirmaya gorsel GITMEZ;
+ * yalniz modelin cikardigi urun metni ve kullanicinin yazdigi kosul gider. Urun metni yoksa `null`.
  */
 export function photoResearch(
   intent: { exactQuery?: string; query?: string },
   userText: string,
-): { question: string; focus?: "alternatives"; reference?: string } | null {
+): ProductResearch | null {
   const exact = intent.exactQuery?.trim();
-  const subject = exact || intent.query?.trim();
+  if (exact) return productResearch(exact, userText);
+  const subject = intent.query?.trim();
   if (!subject) return null;
   const written = userText.trim();
   const condition = written ? ` Kullanıcının isteği: ${written}` : "";
-  return exact
-    ? {
-        question: `${exact} benzeri alternatif modeller hangileri, farkları neler?${condition}`,
-        focus: "alternatives",
-        reference: exact,
-      }
-    : { question: `${subject} için öne çıkan modeller hangileri, nelere bakılmalı?${condition}` };
+  return {
+    question: `${subject} için öne çıkan modeller hangileri, nelere bakılmalı?${condition}`,
+    depth: "full",
+  };
 }
 
 /** Baslikta sorgu sozcuklerinden (renk, tur) daha cok tasiyan once; esitlikte eski sira. */

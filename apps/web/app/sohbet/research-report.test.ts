@@ -3,6 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
+  catalogLookups,
   comparisonRows,
   paragraphs,
   purchaseNotes,
@@ -113,5 +114,26 @@ describe("araştırma görünümü (karar 0277)", () => {
       "B için bulduğum satış seçenekleri bütçenin üzerinde.",
     ]);
     expect(purchaseNotes(["A"], [], [])).toEqual([]);
+  });
+});
+
+describe("catalogLookups (karar 0348)", () => {
+  it("hazır kartlar, eşleştirmesi yetişmeyen modelin yeni aramasını beklemez", () => {
+    expect(
+      catalogLookups(["Puma CA Pro", "Nike Dunk", "Nike Killshot"], {
+        "Nike Dunk": [1, 2],
+        "Nike Killshot": [],
+      }),
+    ).toEqual([
+      { entity: "Nike Dunk", ids: [1, 2] },
+      { entity: "Nike Killshot", ids: [] },
+    ]);
+  });
+
+  it("koşuda hiç ürün bulunmadıysa yalnız bakılmamış modeller aranır", () => {
+    expect(catalogLookups(["A", "B"], { A: [] })).toEqual([
+      { entity: "A", ids: [] },
+      { entity: "B", ids: null },
+    ]);
   });
 });
