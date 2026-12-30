@@ -13,15 +13,22 @@ Kart tipografisi 0358'dedir; vitrin ortak kartları kullanır, `ThemeSection` ye
 - **Görünme koşulu:** yayında + Europe/Istanbul gün penceresi içinde + tema görünür + en az bir kamuya
   açık koleksiyon. Sıra `trend_term.sort_order`; ilk N vitrin, vitrinde ilk 4 koleksiyon.
 - **Çoklu üyelik:** bir koleksiyon kategorisinde, "Tüm koleksiyonlar"da ve birden çok vitrinde görünür.
-  Sıra verilmemiş vitrinde yukarıda zaten görünenler arkaya alınır, çıkarılmaz; sıra verilmiş vitrin
-  aynen gösterilir.
+  Yöneticinin sıra verdiği üyeler aynen başta kalır; sırasız olanlardan yukarıda zaten görünenler arkaya
+  alınır, çıkarılmaz. Vitrini doldurmak için bağlı olmayan koleksiyon eklenmez.
 - **Geçiş (0161):** bugün canlıda bölüm olarak görünen `ogrenci` teması yayınlanır; `sezonluk` dahil diğer
   temalar taslak kalır ve yönetimden açılır. `#trend-tema-ogrenci` çapası, koleksiyon adresleri, kapaklar ve
   ürün bağları değişmez. Editör sonradan kaldırdıysa yeniden çalıştırma açmaz.
 - **Kart etiketi:** tema adı yalnız yayındaki vitrinden gelir; taslak ya da arşiv vitrin adı kamuya sızmaz.
 - **Yönetim:** `/yonetim/trendler/vitrinler` (`trends.manage`, gerekçe, taze giriş, denetim kaydı).
   Üyelik, sınıflandırmanın tek yazım yolundan geçer (koleksiyon sahiplenilir, karar 0317).
-- **Yerleşim:** 1 kart = başlık solda, geniş editoryal kart; 2 = geniş/dar; 3 = büyük + iki küçük; 4 = dörtlü.
+- **Yerleşim (masaüstü):** 1 kart = başlık solda, geniş editoryal kart; 2 = geniş/dar; 3 = büyük + iki küçük;
+  4 = dörtlü.
+- **Yerleşim (telefon):** 1 = tam genişlik; 2 = iki eşit sütun; 3 = bir büyük, iki küçük; 4 = geniş/dar ve
+  dar/geniş iki satır (tablette de).
+- **Neden 4 kart:** yerleşimler 1–4 kart için tasarlandı ve en fazla 3 vitrinle sayfa uzunluğu sınırlı kalır;
+  fazlası "Tüm koleksiyonlar"dadır. Sınır koddadır (`SHOWCASE_CARD_LIMIT`), yönetilebilir değildir.
+- **Önizleme:** kamu sayfasının verisi ve modeliyle kurulur; yalnız önizlenen vitrin yayında sayılır.
+  Yönetim, gösterilmeyen her üyenin nedenini yazar (yayında değil, uygun ürün yetersiz, takvim, kart sınırı).
 
 ## Gözle görülen davranış farkları
 

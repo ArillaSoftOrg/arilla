@@ -1,9 +1,15 @@
-import { getTrendShowcase, SHOWCASE_CARD_LIMIT, type ShowcaseMember } from "@arilla/core";
+import {
+  getPublicTrendsPage,
+  getTrendShowcase,
+  SHOWCASE_CARD_LIMIT,
+  type ShowcaseMember,
+} from "@arilla/core";
 import { getDatabase } from "@arilla/db";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireCapability } from "../../../../lib/dal.ts";
 import { ShowcaseSection } from "../../../../trendler/showcase-section.tsx";
+import { buildTrendsPageModel } from "../../../../trendler/trend-page-model.ts";
 import styles from "../../../admin.module.css";
 import {
   DataTable,
@@ -15,7 +21,7 @@ import {
   StatusBadge,
 } from "../../../admin-ui.tsx";
 import { positiveInt, trendStatusLabel } from "../../../format.ts";
-import { SHOWCASE_PHASE, showcaseWindow } from "../phase.ts";
+import { memberNote, SHOWCASE_PHASE, showcaseAbsence, showcaseWindow } from "../phase.ts";
 import {
   AddMemberDialog,
   ArchiveDialog,
@@ -34,11 +40,18 @@ export default async function TrendShowcasePage({ params }: { params: Promise<{ 
   const { actor } = await requireCapability("trends.manage");
   const id = positiveInt((await params).id);
   if (!id) notFound();
-  const found = await getTrendShowcase(getDatabase(), actor, id);
+  const database = getDatabase();
+  const found = await getTrendShowcase(database, actor, id);
   if (!found) notFound();
   const { showcase, preview } = found;
   const archived = showcase.phase === "archived";
   const ids = showcase.members.map((m) => m.trendId);
+  // Önizleme canlı sayfayla aynı veriden ve aynı modelden kurulur; yalnız bu vitrin yayında sayılır.
+  const page = await getPublicTrendsPage(database);
+  const model = buildTrendsPageModel(page.trends, page.taxonomy, preview);
+  const drawn = model.themes.find((theme) => theme.key === showcase.slug);
+  const drawnIds = new Set(drawn?.trends.map((t) => t.id));
+  const absence = showcaseAbsence(showcase);
   return (
     <div className={styles.page}>
       <PageHeader
@@ -76,7 +89,7 @@ export default async function TrendShowcasePage({ params }: { params: Promise<{ 
               </StatusBadge>,
             ],
             ["Tarih", showcaseWindow(showcase.firstDay, showcase.lastDay)],
-            ["Sayfada", showcase.shown ? "Görünüyor" : "Görünmüyor"],
+            ["Sayfada", absence ? `Görünmüyor: ${absence}` : "Görünüyor"],
             ["Adres", `/trendler#trend-tema-${showcase.slug}`],
           ]}
         />
@@ -90,7 +103,7 @@ export default async function TrendShowcasePage({ params }: { params: Promise<{ 
       <Panel
         id="koleksiyonlar"
         title="Koleksiyonlar"
-        description={`Sayfada ilk ${SHOWCASE_CARD_LIMIT} yayındaki koleksiyon gösterilir. Sıra verilmemişse, sayfada daha yukarıda görünenler arkaya alınır.`}
+        description={`Sayfada en çok ${SHOWCASE_CARD_LIMIT} koleksiyon gösterilir; kalanlar "Tüm koleksiyonlar"dadır. Sıra verdiklerin aynen kalır; sırasız olanlardan sayfada daha yukarıda görünenler arkaya alınır.`}
         actions={
           archived ? undefined : (
             <AddMemberDialog termId={showcase.id} candidates={showcase.candidates} />
@@ -115,7 +128,7 @@ export default async function TrendShowcasePage({ params }: { params: Promise<{ 
               cell: (row) => (
                 <span className={styles.list}>
                   <span>{trendStatusLabel(row.status)}</span>
-                  {row.listed ? null : <span className={styles.meta}>Sayfada gösterilmez</span>}
+                  <span className={styles.meta}>{memberNote(row, drawnIds.has(row.trendId))}</span>
                 </span>
               ),
             },
@@ -149,16 +162,13 @@ export default async function TrendShowcasePage({ params }: { params: Promise<{ 
         />
       </Panel>
       <Panel id="onizleme" title="Önizleme">
-        {preview.length > 0 ? (
-          <ShowcaseSection
-            showcase={{
-              key: showcase.slug,
-              label: showcase.label,
-              description: showcase.description,
-              trends: preview.slice(0, SHOWCASE_CARD_LIMIT),
-            }}
-            labels={{}}
-          />
+        {page.source === "legacy" ? (
+          <Notice tone="warning" title="Sayfa vitrinleri okumuyor">
+            Bu ortamda terim okuması kapalı; önizleme yayınlandığında görülecek hali gösterir.
+          </Notice>
+        ) : null}
+        {drawn ? (
+          <ShowcaseSection showcase={drawn} labels={model.labels} />
         ) : (
           <EmptyPanel title="Gösterilecek koleksiyon yok; vitrin sayfada çizilmez." />
         )}

@@ -137,11 +137,11 @@ describe("tematik vitrinler", () => {
     );
     expect(Number(count?.n)).toBe(4);
     const preview = await getTrendShowcase(db, admin, ev);
-    expect(preview?.preview.map((t) => t.id)).toEqual([id(a), id(b)]);
-    expect(preview?.showcase.members.map((m) => [m.trendId, m.listed])).toEqual([
-      [id(a), true],
-      [id(b), true],
-      [id(draft), false],
+    expect(preview?.preview.find((s) => s.slug === "yeni-ev")?.trendIds).toEqual([id(a), id(b)]);
+    expect(preview?.showcase.members.map((m) => [m.trendId, m.hidden])).toEqual([
+      [id(a), null],
+      [id(b), null],
+      [id(draft), { kind: "status" }],
     ]);
   });
 

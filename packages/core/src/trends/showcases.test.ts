@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   orderShowcaseMembers,
+  previewShowcaseSelection,
   type ShowcaseCandidate,
   selectShowcases,
   showcasePhase,
@@ -64,7 +65,7 @@ describe("selectShowcases", () => {
     expect(shown.map((s) => s.trendIds)).toEqual([[1], [1]]);
   });
 
-  it("konumu olanlar önce, kalanlar genel sırada; sıra verilmişse curated", () => {
+  it("konumu olanlar önce, kalanlar genel sırada; sabit üye sayısı", () => {
     const members = [
       { trendId: 1, position: null },
       { trendId: 2, position: 1 },
@@ -74,7 +75,38 @@ describe("selectShowcases", () => {
     ];
     expect(orderShowcaseMembers(members, [5, 4, 3, 2, 1])).toEqual([3, 2, 5, 4, 1]);
     const [only, plain] = selectShowcases([make(1, { members }), make(2)], [1, 2, 3, 4, 5], 3, NOW);
-    expect(only).toMatchObject({ curated: true, trendIds: [3, 2, 1, 4, 5] });
-    expect(plain?.curated).toBe(false);
+    expect(only).toMatchObject({ pinned: 2, trendIds: [3, 2, 1, 4, 5] });
+    expect(plain?.pinned).toBe(0);
+  });
+});
+
+describe("previewShowcaseSelection", () => {
+  const list = [make(1), make(2, { published: false }), make(3), make(4)];
+  const slugs = (targetId: number, limit: number) =>
+    previewShowcaseSelection(list, [1], targetId, limit, NOW).map((s) => s.slug);
+
+  it("taslak hedef canlı sırasındaki yerine girer", () => {
+    expect(slugs(2, 3)).toEqual(["v1", "v2", "v3"]);
+  });
+
+  it("sınır dışındaki hedef görünen vitrinlerin ardına konur", () => {
+    expect(slugs(4, 1)).toEqual(["v1", "v4"]);
+  });
+
+  it("gösterilebilir koleksiyonu olmayan hedef eklenmez", () => {
+    expect(previewShowcaseSelection(list, [], 2, 3, NOW)).toEqual([]);
+  });
+});
+
+describe("pinned", () => {
+  it("yalnız konum verilmiş ve kamuya açık üyeler sayılır", () => {
+    const members = [
+      { trendId: 1, position: null },
+      { trendId: 2, position: 0 },
+      { trendId: 9, position: 1 },
+    ];
+    const [shown] = selectShowcases([make(1, { members })], [1, 2], 3, NOW);
+    expect(shown?.trendIds).toEqual([2, 1]);
+    expect(shown?.pinned).toBe(1);
   });
 });

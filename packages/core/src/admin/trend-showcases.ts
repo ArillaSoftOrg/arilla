@@ -7,18 +7,21 @@
  * koleksiyon sınıflandırmasının tek yazım yolundan (`applyClassificationInTx`) geçer: sahiplenme ve
  * eski `category` türetimi ayrı bir kuralla tekrarlanmaz. Koleksiyon ya da ürün silinmez.
  */
-import type { Database } from "@arilla/db";
+import type { Database, TrendType } from "@arilla/db";
 import { sql } from "drizzle-orm";
-import { getPublicTrends } from "../trends/get-trends.ts";
-import { istanbulDaysFromWindow, istanbulWindowFromDays } from "../trends/schedule.ts";
+import { getPublicTrends, TREND_SHOWABLE_PRODUCT_SQL } from "../trends/get-trends.ts";
+import { istanbulDaysFromWindow, istanbulWindowFromDays, trendPhase } from "../trends/schedule.ts";
 import {
   orderShowcaseMembers,
+  type PublicShowcase,
+  previewShowcaseSelection,
   SHOWCASE_DEFAULT_MAX_VISIBLE,
   SHOWCASE_MAX_VISIBLE_CEILING,
+  type ShowcaseCandidate,
   type ShowcasePhase,
   showcasePhase,
 } from "../trends/showcases.ts";
-import type { TrendSummary } from "../trends/types.ts";
+import { MIN_PUBLIC_TREND_PRODUCTS } from "../trends/types.ts";
 import { type AuditValue, recordAdminEvent } from "./audit.ts";
 import { type AdminActor, assertCapability } from "./capabilities.ts";
 import { redactText } from "./redact.ts";
@@ -53,9 +56,14 @@ export interface ShowcaseMember {
   slug: string;
   title: string;
   status: string;
-  /** Kamuya açık mı; değilse vitrinde gösterilmez. */
-  listed: boolean;
+  /** Kamuya açık değilse neden; `null` = sayfaya aday. */
+  hidden: ShowcaseHiddenReason | null;
 }
+
+export type ShowcaseHiddenReason =
+  | { kind: "status" }
+  | { kind: "products"; showable: number; linked: number; required: number }
+  | { kind: "schedule"; phase: "upcoming" | "ended" };
 
 export interface ShowcaseDetail extends ShowcaseAdminRow {
   members: ShowcaseMember[];
@@ -139,15 +147,20 @@ async function loadRows(db: Database, now: Date) {
       .map((l) => ({ trendId: Number(l.trend_id), position: l.showcase_position }));
     const from = toDate(t.showcase_from);
     const until = toDate(t.showcase_until);
-    const phase = showcasePhase(
-      {
-        published: t.showcase_published,
-        from,
-        until,
-        archivedAt: toDate(t.showcase_archived_at),
-      },
-      now,
-    );
+    const candidate: ShowcaseCandidate = {
+      id: Number(t.id),
+      slug: t.slug,
+      label: t.label,
+      description: t.description,
+      sortOrder: Number(t.sort_order),
+      isVisible: t.is_visible,
+      published: t.showcase_published,
+      from,
+      until,
+      archivedAt: toDate(t.showcase_archived_at),
+      members,
+    };
+    const phase = showcasePhase(candidate, now);
     const liveMemberCount = orderShowcaseMembers(members, listedIds).length;
     const eligible = t.is_visible && phase === "live" && liveMemberCount > 0;
     const shown = eligible && shownCount < limit;
@@ -168,9 +181,9 @@ async function loadRows(db: Database, now: Date) {
       liveMemberCount,
       shown,
     };
-    return { row, members };
+    return { row, members, candidate };
   });
-  return { rows, listed, limit };
+  return { rows, listed, limit, listedIds };
 }
 
 export async function listTrendShowcases(
@@ -183,21 +196,28 @@ export async function listTrendShowcases(
   return { limit, rows: rows.map((r) => r.row) };
 }
 
-/** Vitrin ayrıntısı + yayın öncesi önizleme (taslakta da üretilir; yalnız kamuya açık koleksiyonlar). */
+/** Vitrin ayrıntısı + yayın öncesi önizleme seçimi (taslakta da üretilir). */
 export async function getTrendShowcase(
   db: Database,
   actor: AdminActor,
   termId: unknown,
   now: Date = new Date(),
-): Promise<{ showcase: ShowcaseDetail; preview: TrendSummary[] } | null> {
+): Promise<{ showcase: ShowcaseDetail; preview: PublicShowcase[] } | null> {
   assertCapability(actor, "trends.manage");
   const id = requireId(termId);
-  const { rows, listed } = await loadRows(db, now);
+  const { rows, listed, limit, listedIds: publicIds } = await loadRows(db, now);
   const found = rows.find((r) => r.row.id === id);
   if (!found) return null;
   const trends = (
-    await db.execute(sql`SELECT id, slug, title, status FROM trend ORDER BY sort_order, id`)
-  ).rows as unknown as { id: Num; slug: string; title: string; status: string }[];
+    await db.execute(sql`
+      SELECT t.id, t.slug, t.title, t.status, t.trend_type, t.active_from, t.active_until,
+             count(tp.product_id) AS linked, count(p.id) AS showable
+        FROM trend t
+        LEFT JOIN trend_product tp ON tp.trend_id = t.id
+        LEFT JOIN product p ON p.id = tp.product_id AND ${TREND_SHOWABLE_PRODUCT_SQL}
+       GROUP BY t.id
+       ORDER BY t.sort_order, t.id`)
+  ).rows as unknown as MemberRow[];
   const listedIds = new Set(listed.map((t) => t.id));
   const byId = new Map(trends.map((t) => [Number(t.id), t]));
   // Yönetim sırası: konumu olanlar önce, kalanlar genel sırada (kamuya kapalı üyeler dahil).
@@ -214,7 +234,7 @@ export async function getTrendShowcase(
             slug: t.slug,
             title: t.title,
             status: t.status,
-            listed: listedIds.has(trendId),
+            hidden: listedIds.has(trendId) ? null : hiddenReason(t, now),
           },
         ]
       : [];
@@ -223,12 +243,50 @@ export async function getTrendShowcase(
   const candidates = trends
     .filter((t) => !inShowcase.has(Number(t.id)) && t.status !== "archived")
     .map((t) => ({ trendId: Number(t.id), title: t.title, status: t.status }));
-  const summaryById = new Map(listed.map((t) => [t.id, t]));
-  const preview = members.flatMap((m) => {
-    const summary = summaryById.get(m.trendId);
-    return summary ? [summary] : [];
-  });
+  const preview = previewShowcaseSelection(
+    rows.map((r) => r.candidate),
+    publicIds,
+    id,
+    limit,
+    now,
+  );
   return { showcase: { ...found.row, members, candidates }, preview };
+}
+
+interface MemberRow {
+  id: Num;
+  slug: string;
+  title: string;
+  status: string;
+  trend_type: string;
+  active_from: Stamp;
+  active_until: Stamp;
+  linked: Num;
+  showable: Num;
+}
+
+/** Kamuya açık listede olmayan üyenin nedeni; sıra `getPublicTrends` koşullarının sırasıdır. */
+function hiddenReason(t: MemberRow, now: Date): ShowcaseHiddenReason {
+  if (t.status !== "published") return { kind: "status" };
+  const showable = Number(t.showable);
+  if (showable < MIN_PUBLIC_TREND_PRODUCTS) {
+    return {
+      kind: "products",
+      showable,
+      linked: Number(t.linked),
+      required: MIN_PUBLIC_TREND_PRODUCTS,
+    };
+  }
+  // Yayında ve yeterli ürünlü olup listede yoksa geriye yalnız takvim politikası kalır (karar 0319).
+  const phase = trendPhase(
+    {
+      trendType: t.trend_type as TrendType,
+      activeFrom: toDate(t.active_from),
+      activeUntil: toDate(t.active_until),
+    },
+    now,
+  );
+  return { kind: "schedule", phase: phase === "upcoming" ? "upcoming" : "ended" };
 }
 
 /** Tema satırını kilitler; kategori terimi vitrin değildir. */
