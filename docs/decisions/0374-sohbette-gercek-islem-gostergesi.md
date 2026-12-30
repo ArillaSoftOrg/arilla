@@ -27,4 +27,18 @@ Uzun işlerin çoğu tur kapandıktan sonra, sayfa çizilirken koşar; `chat_tur
 
 ## Kapsam dışı (sonraki aşamalar)
 
-Bağlama özel başlangıç cümlesi, araştırma ve link yoklamalarında aynı görünüm, misafir etiketi, mobil.
+Araştırma ve link yoklamalarında aynı görünüm, misafir etiketi, mobil.
+
+## Aşama 2 — geçici başlangıç cümlesi
+
+Bayrak `CHAT_PROGRESS_OPENING=on` (ayrıca `CHAT_PROGRESS`); varsayılan kapalı. Kapalıyken model istemi ve şeması
+değişmez.
+
+- Cümle aynı yorumlayıcı çağrısının `opening` alanıdır. Akış kullanılmadığı için sunucu kararından sonra yayımlanır:
+  tur soruya dönerse, yanında soru sorarsa ya da model aramaya karar vermediyse gösterilmez.
+- Denetim (`chat/opening.ts`): 6-20 kelime, tek cümle; sonuç/bulunurluk iddiası, kaynak/yöntem, kullanıcının
+  vermediği sayı, marka ya da model, soru, "satın al" ve "dupe" reddedilir. "ucuz" yalnız kullanıcı yazdıysa.
+- Bilinen sınır: cümlenin İLK sözcüğü büyük harfle başladığı için marka denetiminden geçmez.
+- Yanıt hazır olunca yazım yarıda olsa da cümle kaldırılır.
+- Açılış koşulu: istem değiştiği için `chat-need-bench` ve `chat-director-bench` aynı sette `BENCH_OPENING` kapalı ve
+  açık koşulur; gerileme varsa bayrak açılmaz. Bu ölçüm HENÜZ yapılmadı.
