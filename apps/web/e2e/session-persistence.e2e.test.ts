@@ -90,10 +90,7 @@ async function fill(selector: string, value: string): Promise<void> {
 async function signIn(address: string): Promise<void> {
   await page.goto(`${BASE}/giris/eposta`);
   // Hidrasyondan önce yazılan değer kaybolabilir.
-  await until(
-    () => page.evaluate<boolean>("document.readyState === 'complete'"),
-    "giriş sayfası",
-  );
+  await until(() => page.evaluate<boolean>("document.readyState === 'complete'"), "giriş sayfası");
   await new Promise((resolve) => setTimeout(resolve, 500));
   await fill("input[name=email]", address);
   await fill("input[name=password]", PASSWORD);
