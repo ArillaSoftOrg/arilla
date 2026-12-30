@@ -21,6 +21,7 @@ import { useHomeComposerSubmission } from "./home-composer-submission.ts";
 import { HOME_COPY } from "./home-copy.ts";
 import { IMAGE_CHAT_COPY } from "./home-image-chat.ts";
 import styles from "./home-search-composer.module.css";
+import { useHomeTypeToSearch } from "./home-type-to-search-client.ts";
 import { LoginGateModal } from "./login-gate-modal-client.tsx";
 
 /**
@@ -78,8 +79,8 @@ const CHAT_MESSAGE_MAX_LENGTH = 500;
  * Sayfa boyunca gorunumu kaplayan ikinci bir fixed composer cizilmez.
  *
  * autoFocus YOK: ilk odak SkipLink'te kalir ve mobilde klavye kendiliginden
- * acilmaz (docs/pages.md "Otomatik odaklanır" maddesi erisilebilirlik
- * lehine birakildi).
+ * acilmaz. Masaustunde "tiklamadan yaz" (karar 0374) `useHomeTypeToSearch` ile saglanir:
+ * odak yalniz kullanici bir karakter yazinca ya da yapistirinca kutuya gecer.
  */
 export function HomeSearchComposer({
   startChat,
@@ -125,6 +126,7 @@ export function HomeSearchComposer({
 }) {
   const photoButtonId = useId();
   const inputId = useId();
+  useHomeTypeToSearch(inputId);
   const submission = useHomeComposerSubmission({
     chatInNewTab,
     imageChat,
