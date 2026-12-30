@@ -1,4 +1,4 @@
-/** Karar 0366: silinen sohbetin görsel hash/vektör türevleri; ortak veri ve maliyet kaydı korunur. */
+/** Karar 0367: silinen sohbetin görsel hash/vektör türevleri; ortak veri ve maliyet kaydı korunur. */
 import type { Database } from "@arilla/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { getTestDb, withOwnerClient } from "../test-db.ts";

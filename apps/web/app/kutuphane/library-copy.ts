@@ -25,7 +25,7 @@ export const LIBRARY_COPY = {
   pageLabel: "Sayfa",
 } as const;
 
-/** Sohbet silme onayı (karar 0366); Kütüphane satırı ve açık sohbet çubuğu aynı metni kullanır. */
+/** Sohbet silme onayı (karar 0367); Kütüphane satırı ve açık sohbet çubuğu aynı metni kullanır. */
 export const CHAT_DELETE_COPY = {
   open: "Sohbeti sil",
   title: "Sohbet silinsin mi?",

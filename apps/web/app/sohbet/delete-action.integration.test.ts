@@ -1,5 +1,5 @@
 /**
- * Web sohbet silme eylemi (karar 0366): oturum ve sahiplik, gerçek yerel veritabanında.
+ * Web sohbet silme eylemi (karar 0367): oturum ve sahiplik, gerçek yerel veritabanında.
  * Yalnızca yerel veritabanında çalışır (uzak adres görülürse durur).
  */
 import { generateRawToken, hashToken } from "@arilla/core";

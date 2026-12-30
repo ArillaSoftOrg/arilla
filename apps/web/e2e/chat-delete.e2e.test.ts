@@ -1,5 +1,5 @@
 /**
- * Sohbet silme (karar 0366), gerçek başsız Chrome (CDP): Kütüphane satırı ve açık sohbet, sahiplik,
+ * Sohbet silme (karar 0367), gerçek başsız Chrome (CDP): Kütüphane satırı ve açık sohbet, sahiplik,
  * oturum ve veritabanı hataları; telefon/masaüstü, açık/koyu tema. Yalnızca izole yerel veritabanı.
  *
  *   E2E_BASE_URL=http://localhost:3459 pnpm --filter @arilla/web test:e2e chat-delete

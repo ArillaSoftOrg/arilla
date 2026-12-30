@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Karar 0366: sohbet silme onayı. Onaysız silinmez; hata anlaşılır mesajla gösterilir; açık sohbet
+ * Karar 0367: sohbet silme onayı. Onaysız silinmez; hata anlaşılır mesajla gösterilir; açık sohbet
  * silinince ana sayfaya dönülür; Kütüphane paneli onay sırasında kapanmaz.
  */
 import { LibraryMenu } from "@arilla/ui";

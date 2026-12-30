@@ -943,7 +943,7 @@
   gap: 0;
 }
 
-/* Karar 0366: 360px altinda "Sohbeti sil" varken "Yeni arama" sigmaz; marka baglantisi ayni yere gider. */
+/* Karar 0367: 360px altinda "Sohbeti sil" varken "Yeni arama" sigmaz; marka baglantisi ayni yere gider. */
 .header[data-variant="chat"][data-width="tiny"]:has([data-chat-delete]) .chatActions > a[href="/"] {
   display: none;
 }

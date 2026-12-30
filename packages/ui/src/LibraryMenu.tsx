@@ -59,7 +59,7 @@ export interface LibraryMenuProps {
   triggerStyle?: "default" | "text";
   /** Sohbet satırının bağlantısı (örn. `/?s=<id>`); kimlik sunucudan gelir. */
   historyHref?: (conversationId: string) => string;
-  /** Verilirse her satırda silme düğmesi çizilir (karar 0366). */
+  /** Verilirse her satırda silme düğmesi çizilir (karar 0367). */
   deletion?: { copy: DeleteChatCopy; action: DeleteChatAction };
 }
 

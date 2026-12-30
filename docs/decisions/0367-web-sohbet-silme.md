@@ -1,4 +1,4 @@
-# 0366 — Web'de sohbet silme
+# 0367 — Web'de sohbet silme
 
 **Tarih:** 30 Aralık 2026
 **Durum:** Önerildi (PR incelemesinde).

@@ -1245,7 +1245,7 @@ onboarding formu `0043_forms.sql`). Sabit arayüz metinleri
 | `library.error` | Kütüphane şu an yüklenemedi. |
 | `library.retry` | Tekrar dene |
 
-## Sohbet silme (karar 0366)
+## Sohbet silme (karar 0367)
 
 Metinler `apps/web/app/kutuphane/library-copy.ts` içinde `CHAT_DELETE_COPY`.
 

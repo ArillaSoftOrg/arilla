@@ -44,7 +44,7 @@ import { getDatabase } from "@arilla/db";
  * görsel izleri (`image_upload` + `query` embedding) da burada silinir
  * (`packages/core/src/discovery/link-source-retention.ts`). Yalıtılmış adım.
  *
- * 0366: sohbeti artık olmayan görsel türevleri (`image_upload` + `query` embedding) da burada silinir
+ * 0367: sohbeti artık olmayan görsel türevleri (`image_upload` + `query` embedding) da burada silinir
  * (`packages/core/src/chat/derivatives.ts`). Yalıtılmış adım.
  *
  * 0325: `external_click` 90 günden sonra silinir (`packages/core/src/chat/live-click-retention.ts`). Yalıtılmış adım.
@@ -78,7 +78,7 @@ export async function GET(request: Request): Promise<Response> {
       const feedbackComments = await purgeExpiredFeedbackCommentsSafely(db);
       // Karar 0090: süresi dolmuş link kaynağı görsel izi (yalıtılmış adım).
       const linkSources = await purgeExpiredLinkSourceEmbeddingsSafely(db);
-      // Karar 0366: sohbeti kalmamış görsel türevleri (saklama, hesap silme, geç yazan işçi).
+      // Karar 0367: sohbeti kalmamış görsel türevleri (saklama, hesap silme, geç yazan işçi).
       const chatDerivatives = await purgeChatImageDerivativesSafely(db);
       // Karar 0217: Kütüphane 180 gün saklanır (yalıtılmış adım).
       const library = await purgeExpiredLibrary(db).catch(() => ({ deleted: 0, truncated: true }));

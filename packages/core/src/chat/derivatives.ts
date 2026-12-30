@@ -1,5 +1,5 @@
 /**
- * Silinen sohbetin görsel türevleri (karar 0366): `image_upload` (hash) + `query` embedding'i (vektör).
+ * Silinen sohbetin görsel türevleri (karar 0367): `image_upload` (hash) + `query` embedding'i (vektör).
  * İki üretici var, ikisi de `session_id = 'chat:<id>'` yazar: görsel sırası (karar 0341) ve link
  * işçisinin kaynak görseli (karar 0035). Bunların `conversation`a yabancı anahtarı yoktur.
  *

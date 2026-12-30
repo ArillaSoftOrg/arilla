@@ -76,7 +76,7 @@ describe("sohbet yonetimi", () => {
   });
 });
 
-/** Karar 0366: web ve mobil silmenin veri bütünlüğü güvencesi. */
+/** Karar 0367: web ve mobil silmenin veri bütünlüğü güvencesi. */
 describe("sohbet silme: bagli veriler", () => {
   const CHILD_COUNTS = `
     SELECT (SELECT count(*) FROM chat_message WHERE conversation_id = $1)::int AS message,

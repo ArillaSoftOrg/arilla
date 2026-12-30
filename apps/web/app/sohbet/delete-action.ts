@@ -5,7 +5,7 @@ import { getDatabase } from "@arilla/db";
 import { verifySession } from "../lib/dal.ts";
 
 /**
- * Web'den sohbet silme (karar 0366). `user_id` YALNIZCA oturumdan gelir; sahiplik çekirdekte
+ * Web'den sohbet silme (karar 0367). `user_id` YALNIZCA oturumdan gelir; sahiplik çekirdekte
  * aynı sorguda denetlenir. Başkasının sohbeti ile olmayan sohbet aynı sonucu verir.
  * `actions.ts`ten ayrıdır: her sayfanın kabuğu bunu içe aktarır.
  */

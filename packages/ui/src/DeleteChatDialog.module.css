@@ -1,4 +1,4 @@
-/* Karar 0366: sohbet silme onayi. Yalniz belirteclerle; acik/koyu tema otomatik. */
+/* Karar 0367: sohbet silme onayi. Yalniz belirteclerle; acik/koyu tema otomatik. */
 .dialog {
   box-sizing: border-box;
   width: min(26rem, calc(100vw - 2 * var(--space-4)));

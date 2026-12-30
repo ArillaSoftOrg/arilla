@@ -605,7 +605,7 @@
   }
 }
 
-/* Karar 0366: acik sohbette "Sohbeti sil" de cubuktayken dar cubukta yazi ekran okuyucuya kalir. */
+/* Karar 0367: acik sohbette "Sohbeti sil" de cubuktayken dar cubukta yazi ekran okuyucuya kalir. */
 @media (max-width: 639.98px) {
   :global(header[data-variant="chat"][data-width="narrow"]:has([data-chat-delete]))
     .triggerText.triggerText,

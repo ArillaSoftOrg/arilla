@@ -5,7 +5,7 @@ import { useState } from "react";
 import { CHAT_DELETE_COPY } from "../kutuphane/library-copy.ts";
 import { deleteConversationAction } from "./delete-action.ts";
 
-/** Açık sohbetin çubuğundaki "Sohbeti sil" (karar 0366). Silinince ana sayfaya döner. */
+/** Açık sohbetin çubuğundaki "Sohbeti sil" (karar 0367). Silinince ana sayfaya döner. */
 export function ChatDeleteButton({ conversationId }: { conversationId: string }) {
   const [open, setOpen] = useState(false);
   // Tam yükleme: `replace` silinen sohbeti geçmişte bırakmaz, istemci yoklamaları da durur.

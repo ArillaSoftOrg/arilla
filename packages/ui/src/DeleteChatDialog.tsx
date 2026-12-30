@@ -40,7 +40,7 @@ export interface DeleteChatDialogProps {
 type State = "confirm" | "pending" | "failed" | "signedOut" | "missing";
 
 /**
- * Sohbet silme onayı (karar 0366). Yerel modal `<dialog>`: üst katmanda durur (açan panel ya da
+ * Sohbet silme onayı (karar 0367). Yerel modal `<dialog>`: üst katmanda durur (açan panel ya da
  * başlık kırpamaz), odak tuzağını ve Escape'i tarayıcı verir. İlk odak "Vazgeç"tedir.
  * Bileşen açıkken çizilir; kapanınca çağıran onu kaldırır.
  */

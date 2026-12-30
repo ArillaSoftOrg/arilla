@@ -1,4 +1,4 @@
-/** Karar 0366: sohbet silinince Redis'teki canlı arama VE otomatik dış arama kayıtları gider. */
+/** Karar 0367: sohbet silinince Redis'teki canlı arama VE otomatik dış arama kayıtları gider. */
 import { describe, expect, it } from "vitest";
 import { redisLiveSessionStore } from "./live-chat.ts";
 
