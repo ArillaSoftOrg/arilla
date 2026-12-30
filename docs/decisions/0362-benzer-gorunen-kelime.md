@@ -1,4 +1,4 @@
-# 0357 — Benzer görünen kelime: "termos" termostat değildir
+# 0362 — Benzer görünen kelime: "termos" termostat değildir
 
 **Tarih:** 30 Aralık 2026 · **Durum:** kabul edildi, dağıtım sonrası üretim ölçümü bekliyor · **Migration:** yok ·
 **Geri alma:** `SEARCH_TYPE_FIT=off` (karar 0351 ile ortak)
