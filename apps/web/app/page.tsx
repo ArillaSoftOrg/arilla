@@ -36,6 +36,7 @@ import { type AramaSearchParams, SearchPage } from "./lib/search/search-page.tsx
 import { PublicSiteShell, SubpageShell } from "./public-site-shell.tsx";
 import { SITE_BRAND } from "./site-config.ts";
 import { startConversationAction } from "./sohbet/actions.ts";
+import { ChatDeleteButton } from "./sohbet/chat-delete-button.tsx";
 import { ChatShareButton } from "./sohbet/chat-share-button.tsx";
 import { ConversationView } from "./sohbet/conversation-view.tsx";
 import { GuestChatView } from "./sohbet/guest-chat-view.tsx";
@@ -133,12 +134,15 @@ export default async function HomePage({
       <SubpageShell
         chrome="chat"
         chatHeaderAction={
-          isChatShareEnabled() && isFeatureUser("CHAT_SHARE_USERS", user.id) ? (
-            <ChatShareButton
-              conversationId={mode.conversationId}
-              title={CHAT_SHARE_COPY.pageTitle}
-            />
-          ) : undefined
+          <>
+            {isChatShareEnabled() && isFeatureUser("CHAT_SHARE_USERS", user.id) ? (
+              <ChatShareButton
+                conversationId={mode.conversationId}
+                title={CHAT_SHARE_COPY.pageTitle}
+              />
+            ) : null}
+            <ChatDeleteButton conversationId={mode.conversationId} />
+          </>
         }
       >
         <div className={transition.enter}>

@@ -1245,6 +1245,23 @@ onboarding formu `0043_forms.sql`). Sabit arayüz metinleri
 | `library.error` | Kütüphane şu an yüklenemedi. |
 | `library.retry` | Tekrar dene |
 
+## Sohbet silme (karar 0367)
+
+Metinler `apps/web/app/kutuphane/library-copy.ts` içinde `CHAT_DELETE_COPY`.
+
+| Anahtar | Metin |
+| --- | --- |
+| `chat_delete.open` | Sohbeti sil |
+| `chat_delete.title` | Sohbet silinsin mi? |
+| `chat_delete.description` | Mesajlar, eklediğin fotoğraflar ve varsa paylaşım bağlantısı silinir. Bu işlem geri alınamaz. |
+| `chat_delete.confirm` | Evet, sil |
+| `chat_delete.pending` | Siliniyor |
+| `chat_delete.cancel` | Vazgeç |
+| `chat_delete.close` | Kapat |
+| `chat_delete.failed` | Sohbet silinemedi. Bağlantını kontrol edip tekrar dene. |
+| `chat_delete.signed_out` | Oturumun sona ermiş. Giriş yapıp tekrar dene. |
+| `chat_delete.missing` | Bu sohbet bulunamadı. Daha önce silinmiş olabilir. |
+
 ## Canlı araştırma çizelgesi (karar 0266 önerisi, `CHAT_RESEARCH_TIMELINE=on`)
 Metinler `apps/web/app/sohbet/research-timeline-copy.ts` içindedir ve yalnız gerçekleşen olayı anlatır.
 | Aşama | Aktif | Tamam |

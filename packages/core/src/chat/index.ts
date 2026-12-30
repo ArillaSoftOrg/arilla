@@ -14,6 +14,7 @@ export * from "./compare-routing.ts";
 export * from "./compare-view.ts";
 export * from "./config.ts";
 export * from "./contract.ts";
+export * from "./derivatives.ts";
 export * from "./explanation-feedback.ts";
 export * from "./feedback.ts";
 export * from "./follow-ups.ts";

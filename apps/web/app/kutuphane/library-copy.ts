@@ -24,3 +24,18 @@ export const LIBRARY_COPY = {
   nextPage: "Sonraki sayfa",
   pageLabel: "Sayfa",
 } as const;
+
+/** Sohbet silme onayı (karar 0367); Kütüphane satırı ve açık sohbet çubuğu aynı metni kullanır. */
+export const CHAT_DELETE_COPY = {
+  open: "Sohbeti sil",
+  title: "Sohbet silinsin mi?",
+  description:
+    "Mesajlar, eklediğin fotoğraflar ve varsa paylaşım bağlantısı silinir. Bu işlem geri alınamaz.",
+  confirm: "Evet, sil",
+  pending: "Siliniyor",
+  cancel: "Vazgeç",
+  close: "Kapat",
+  failed: "Sohbet silinemedi. Bağlantını kontrol edip tekrar dene.",
+  signedOut: "Oturumun sona ermiş. Giriş yapıp tekrar dene.",
+  missing: "Bu sohbet bulunamadı. Daha önce silinmiş olabilir.",
+} as const;
