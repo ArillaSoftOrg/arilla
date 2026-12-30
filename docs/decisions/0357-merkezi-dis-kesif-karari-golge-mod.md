@@ -101,6 +101,34 @@ kademesi de etkilenir); renk sözcüğü kimlik çekirdeğinden çıkarılıp va
 ("iphone 15") öndeki sözcükle birlikte kimliktir; başlığın tamamında aksesuar/parça işareti varsa (paket/hediye işareti
 yoksa) başka ürün sayılır; kapasite belirtilmemişse her kapasite aynı modeldir, belirtilmişse farklı kapasite benzerdir.
 
+## Ek (30 Aralık canlı fotoğraf testi): çok ürünlü kimlik, araştırma durumu, sıralama
+
+Canlı testte Gemini `exactQuery` olarak "Logitech MX Keys Mini ve MX Anywhere 3" üretti; birleşik ad hiçbir başlıkla
+tam eşleşmediği için gelen tüm sonuçlar "benzer" sayıldı.
+
+- **Çok ürünlü kimlik (genel kural):** `splitProductNames` bir ad satırını ayrı ürün adlarına böler ("ve", "and", "ile",
+  " & ", " + ", " / ", ";", ","). BÖLMEZ: parçalardan biri ürün adı gibi görünmüyorsa, hiçbir parçada rakamlı model işareti
+  yoksa ya da parça yalnız ölçüdür ("Çay ve Kahve Seti", "Black & Decker BDCDD12", "iPhone 15, 128 GB"). Marka ortaksa
+  ikinci ada de verilir. En çok 2 ürün. `exactQuery` İLK üründür (0340 tam ürün kademesi tek ürün bekler); tüm adlar
+  `turn.imageIdentity.targets` içinde saklanır (`exactQuery` ile aynı nitelikte metin).
+- **Eşleştirme ve arama:** her ürün ayrı değerlendirilir; katalogda bulunamayan HER ürün ayrı aranır (ayrı istek anahtarı,
+  ayrı otomatik kota); birleşik sorgu kurulmaz. Kota yalnız birine yetiyorsa ilki aranır, kalanı aranmaz. Yenileme yeni çağrı
+  üretmez. Metin/linkte birden çok model ("k380 ve k480", her parçada rakamlı işaret şartı) belirsiz sayılır, otomatik arama
+  yapılmaz (`multiple_targets`).
+- **Araştırma durumu:** `catalogInstead` metni araştırma (kaynaklı inceleme) başarısızlığını anlatır, ürün aramasını değil.
+  "İnternet araştırmasını tamamlayamadım" → "Kaynaklı araştırmayı tamamlayamadım". Otomatik Shopping sonuç verdiyse not
+  "…katalogdaki ve internet aramasındaki ürünleri gösteriyorum" olur (`introWhenWeb`).
+- **Sıralama ve danışman:** internette aranan ürünün TAM karşılığı bulunduysa blok katalog ızgarasının ÜSTÜNE alınır
+  (yakın katalog sonuçlarının altında kaybolmaz); bulunmadıysa altta kalır. Danışmanın "model bulunamadı" cümlesi artık
+  yalnız listeyle ilgilidir ("bu listedeki başlıklarda"); web sonucuna bağlı bir iddia kaydedilmez (danışman çıktısı kalıcıdır,
+  web sonucu ≤ 30 dk). Canlı kartlar danışmana verilmez (0324 sınırı değişmedi).
+
+- **Son kontroller:** "Kaynaklı araştırmayı tamamlayamadım" notu yalnız gerçekten başlamış ve metin yayımlayamadan
+  başarısız olan koşuda gösterilir (`researchNoteKind`). `skipped`, `cancelled`, hiç başlamayan (`not_configured`,
+  `expired`) koşuda uyarı yoktur; günlük sınır (`budget`) kendi sınır metniyle söylenir. Ürün SETİ/paketi ("combo", "set",
+  "bundle", "kit", "takım", "paket") ayrı ürünlere bölünmez; tek kimliktir. Ayrı ürünlerin eşleştirilmesi ile set eşleştirmesi
+  karışmaz. İnternette birebir eşleşme bulunduysa blok katalogdaki benzerlerin üstünde sunulur.
+
 ## Geri alma
 
 `CHAT_EXTERNAL_AUTO=` boş: otomatik arama kapanır, grounding ürün bölümü bugünkü gibi çalışır. `CHAT_EXTERNAL_SHADOW=` boş:

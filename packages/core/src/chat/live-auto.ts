@@ -19,13 +19,14 @@ import type { Database } from "@arilla/db";
 import { isFeatureUser } from "../access/feature-users.ts";
 import { DEFAULT_DISCOVERY_POLICY } from "../external-discovery/decide.ts";
 import {
-  type DiscoveryEvaluation,
   type EvaluationInput,
   evaluateExternalDiscovery,
+  type TargetEvaluation,
 } from "../external-discovery/evaluate.ts";
 import { judgeItemIdentity, type WantedIdentity } from "../external-discovery/identity.ts";
 import { getRedis } from "../redis/client.ts";
 import type { SearchIntent } from "./contract.ts";
+import { MAX_IDENTITY_TARGETS } from "./image-identity.ts";
 import {
   type ChatLivePayload,
   defaultLiveSessionStore,
@@ -208,13 +209,20 @@ async function refund(counters: AutoCounters, reserved: Reserved): Promise<void>
 /** Sağlayıcıya gidilmiş olabilen durumlar (kredi harcanmış sayılır); diğerlerinde otomatik sayaç iade edilir. */
 const ATTEMPTED: readonly LiveChatStatus[] = ["ok", "empty", "error"];
 
-export interface AutoLivePayload {
-  v: 1;
+/** Bir aranan ürün için internet sonucu (fotoğrafta birden çok ürün varsa her biri ayrı grup). */
+export interface AutoLiveGroup {
+  /** Aranan ürün adı (yalnız birden çok grup varsa başlıkta gösterilir); ≤ 30 dk oturum kaydıdır. */
+  target: string | null;
   /** `planLiveTurn` yükü; kartlar ≤ 30 dk oturum deposundan okunur (karar 0323). */
   live: ChatLivePayload;
   /** Aranan kimliğin internetteki karşılıkları (başlık kimlikle eşleşti) ve benzerleri. */
   exactRefs: string[];
   similarRefs: string[];
+}
+
+export interface AutoLivePayload {
+  v: 2;
+  groups: AutoLiveGroup[];
 }
 
 export type AutoShoppingOutcome =
@@ -237,6 +245,8 @@ export interface AutoShoppingInput {
   linkSource?: { title: string; brand: string | null } | null;
   need: EvaluationInput["need"];
   imageConfidence?: EvaluationInput["imageConfidence"];
+  /** Fotoğrafta birden çok ürün okunduysa ürün adları (karar 0357). */
+  imageTargets?: EvaluationInput["imageTargets"];
   /** Bugünkü sistemin bu tur için ZATEN başlattığı grounding (çift çağrı denetimi için). */
   legacyGrounding?: boolean;
 }
@@ -254,10 +264,13 @@ export interface AutoShoppingDeps {
   live?: Parameters<typeof planLiveTurn>[2];
 }
 
-/** Shopping sorgusu için niyet: fotoğrafta kimlik metni, linkte kaynak başlığı; bütçe korunur. */
+/**
+ * Shopping sorgusu için niyet: aranan ürünün adı (fotoğrafta her ürün ayrı), linkte kaynak başlığı; bütçe korunur.
+ * Fotoğrafta tahmin edilen renk/marka sorguya girmez.
+ */
 export function autoSearchIntent(
   input: AutoShoppingInput,
-  evaluation: DiscoveryEvaluation,
+  target: TargetEvaluation | null,
 ): SearchIntent | null {
   const base = input.intent;
   if (input.source === "link") {
@@ -278,10 +291,10 @@ export function autoSearchIntent(
   }
   if (base === null) return null;
   const { exactQuery: _drop, secondaryTerms: _terms, ...rest } = base;
-  if (input.source === "photo" && evaluation.wanted !== null) {
+  if (input.source === "photo" && target !== null) {
     return {
       ...rest,
-      query: evaluation.wanted.text,
+      query: target.text,
       brand: null,
       colors: [],
       size: null,
@@ -300,7 +313,7 @@ function parsePayload(raw: string | null): AutoLivePayload | null {
   if (raw === null) return null;
   try {
     const value = JSON.parse(raw) as AutoLivePayload;
-    if (value?.v !== 1 || !value.live || !Array.isArray(value.exactRefs)) return null;
+    if (value?.v !== 2 || !Array.isArray(value.groups)) return null;
     return value;
   } catch {
     return null;
@@ -331,6 +344,9 @@ const defaultLog = (tag: string, line: string): void => console.info(tag, line);
 /**
  * Katalog sonucu bilindikten sonra çağrılır. Aynı mesaj için tekrar çağrılması yeni çağrı üretmez: ilk çağrının
  * sonucu (≤ 30 dk) okunur. ASLA fırlatmaz; her hatada `none`/`failed` döner ve katalog sonucu etkilenmez.
+ *
+ * Fotoğrafta birden çok ürün okunduysa (en çok `MAX_IDENTITY_TARGETS`) katalogda bulunamayan HER ürün ayrı aranır
+ * (ayrı istek anahtarı, ayrı kota); birleşik bir sorgu kurulmaz. Kota bir ürüne yetmezse kalanlar aranmaz.
  */
 export async function runAutoShopping(
   db: Database,
@@ -369,6 +385,7 @@ export async function runAutoShopping(
         link: input.link ?? null,
         need: input.need,
         imageConfidence: input.imageConfidence ?? null,
+        imageTargets: input.imageTargets ?? null,
       },
       env,
       AUTO_POLICY,
@@ -382,94 +399,111 @@ export async function runAutoShopping(
       return { state: "none", reasons: decision.reasons, blockedBy: decision.blockedBy };
     }
 
-    const searchIntent = autoSearchIntent(input, evaluation);
-    if (searchIntent === null || searchIntent.query.trim() === "") {
-      return { state: "none", reasons: ["no_query"], blockedBy: [] };
-    }
+    // 4) Aranacak ürünler: katalogda bulunamayan her kimlik; kimlik tetikli değilse (bütçe imkânsız, link) tek arama.
+    const wantedTargets: (TargetEvaluation | null)[] =
+      decision.trigger === "identity_miss" && evaluation.missingTargets.length > 0
+        ? evaluation.missingTargets.slice(0, MAX_IDENTITY_TARGETS)
+        : [null];
 
-    // 4) Aynı sohbette aynı istek ikinci kez aranmaz.
-    const requestKey = liveSearchRequestKey(searchIntent);
-    const firstRequest = await state.setNx(
-      requestLockKey(input.conversationId, requestKey),
-      "1",
-      ttl,
-    );
-    if (!firstRequest) {
-      return { state: "none", reasons: ["already_requested"], blockedBy: ["already_requested"] };
-    }
-
-    // 5) Otomatik alt kota (açık talebin kredisini korur). Hata/aşım: Shopping ÇAĞRILMAZ.
     const limits = autoLimits(env);
-    const quota = await reserveAutoQuota(counters, limits, {
-      userId: input.userId,
-      conversationId: input.conversationId,
-      now: now(),
-    });
-    if (!quota.ok) {
-      log(
-        EXTERNAL_AUTO_LOG_TAG,
-        JSON.stringify({ v: 1, state: "blocked", blockedBy: [`auto_quota_${quota.denied}`] }),
+    const groups: AutoLiveGroup[] = [];
+    let lastStatus: LiveChatStatus | null = null;
+    let blockedBy: string[] = [];
+    for (const target of wantedTargets) {
+      const searchIntent = autoSearchIntent(input, target);
+      if (searchIntent === null || searchIntent.query.trim() === "") {
+        blockedBy = ["no_query"];
+        continue;
+      }
+      // Aynı sohbette aynı istek ikinci kez aranmaz.
+      const requestKey = liveSearchRequestKey(searchIntent);
+      const firstRequest = await state.setNx(
+        requestLockKey(input.conversationId, requestKey),
+        "1",
+        ttl,
       );
-      return {
-        state: "none",
-        reasons: decision.reasons,
-        blockedBy: [`auto_quota_${quota.denied}`],
-      };
-    }
-    reserved = quota.reserved;
-
-    // 6) Asıl çağrı: mevcut koruma zinciri (tek-uçuş, bütçe, kişi limiti, plan kapısı, api_usage) aynen çalışır.
-    const plan = await (deps.plan ?? planLiveTurn)(
-      db,
-      {
+      if (!firstRequest) {
+        blockedBy = ["already_requested"];
+        continue;
+      }
+      // Otomatik alt kota (açık talebin kredisini korur). Hata/aşım: Shopping ÇAĞRILMAZ.
+      const quota = await reserveAutoQuota(counters, limits, {
         userId: input.userId,
         conversationId: input.conversationId,
-        messages: [{ role: "user", content: "", live: null }],
-        intent: searchIntent,
-        requested: true,
-      },
-      { store, env, ...deps.live },
-    );
-    if (plan === null) {
-      await refund(counters, reserved);
-      return { state: "none", reasons: decision.reasons, blockedBy: ["live_unavailable"] };
-    }
-    const status = plan.live.status;
-    if (!ATTEMPTED.includes(status)) {
-      await refund(counters, reserved);
+        now: now(),
+      });
+      if (!quota.ok) {
+        blockedBy = [`auto_quota_${quota.denied}`];
+        log(EXTERNAL_AUTO_LOG_TAG, JSON.stringify({ v: 1, state: "blocked", blockedBy }));
+        break;
+      }
+      reserved = quota.reserved;
+
+      // Asıl çağrı: mevcut koruma zinciri (tek-uçuş, bütçe, kişi limiti, plan kapısı, api_usage) aynen çalışır.
+      const plan = await (deps.plan ?? planLiveTurn)(
+        db,
+        {
+          userId: input.userId,
+          conversationId: input.conversationId,
+          messages: [{ role: "user", content: "", live: null }],
+          intent: searchIntent,
+          requested: true,
+        },
+        { store, env, ...deps.live },
+      );
+      const status = plan?.live.status ?? "disabled";
+      lastStatus = status;
+      if (plan === null || !ATTEMPTED.includes(status)) {
+        await refund(counters, reserved);
+        reserved = null;
+        log(
+          EXTERNAL_AUTO_LOG_TAG,
+          JSON.stringify({ v: 1, state: "not_attempted", status, trigger: decision.trigger }),
+        );
+        blockedBy = ["live_unavailable"];
+        continue;
+      }
+      reserved = null;
+      const split =
+        status === "ok"
+          ? await splitByIdentity(
+              store,
+              input.conversationId,
+              target?.wanted ?? evaluation.wanted,
+              plan.live.refs,
+            )
+          : { exactRefs: [], similarRefs: [] };
+      groups.push({ target: target?.text ?? null, live: plan.live, ...split });
       log(
         EXTERNAL_AUTO_LOG_TAG,
-        JSON.stringify({ v: 1, state: "not_attempted", status, trigger: decision.trigger }),
+        JSON.stringify({
+          v: 1,
+          state: "searched",
+          source: input.source,
+          trigger: decision.trigger,
+          reasons: decision.reasons,
+          similarOnly: decision.similarOnly,
+          targets: wantedTargets.length,
+          status,
+          shown: plan.live.shown,
+          found: plan.live.found,
+          exact: split.exactRefs.length,
+          similar: split.similarRefs.length,
+          legacyGroundingSkipped: input.legacyGrounding === false,
+        }),
       );
-      return { state: "failed", status };
     }
 
-    const split =
-      status === "ok"
-        ? await splitByIdentity(store, input.conversationId, evaluation.wanted, plan.live.refs)
-        : { exactRefs: [], similarRefs: [] };
-    const payload: AutoLivePayload = { v: 1, live: plan.live, ...split };
+    if (groups.length === 0) {
+      return lastStatus !== null && blockedBy.includes("live_unavailable")
+        ? { state: "failed", status: lastStatus }
+        : { state: "none", reasons: decision.reasons, blockedBy };
+    }
+    const payload: AutoLivePayload = { v: 2, groups };
     await state.set(
       payloadKey(input.conversationId, input.messageSeq),
       JSON.stringify(payload),
       ttl,
-    );
-    log(
-      EXTERNAL_AUTO_LOG_TAG,
-      JSON.stringify({
-        v: 1,
-        state: "searched",
-        source: input.source,
-        trigger: decision.trigger,
-        reasons: decision.reasons,
-        similarOnly: decision.similarOnly,
-        status,
-        shown: plan.live.shown,
-        found: plan.live.found,
-        exact: split.exactRefs.length,
-        similar: split.similarRefs.length,
-        legacyGroundingSkipped: input.legacyGrounding === false,
-      }),
     );
     return { state: "shown", payload, fresh: true };
   } catch (error) {

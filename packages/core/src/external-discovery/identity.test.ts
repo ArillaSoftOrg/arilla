@@ -98,4 +98,19 @@ describe("tek ürün hükmü", () => {
     expect(deriveWantedIdentity({ origin: "photo", exactQuery: "Nike" })).toBeNull();
     expect(deriveWantedIdentity({ origin: "photo", exactQuery: null })).toBeNull();
   });
+
+  // Canlı fotoğraf testi (30 Aralık): exactQuery "Logitech MX Keys Mini ve MX Anywhere 3" birleşik aranınca hiçbir başlık
+  // tüm sözcükleri taşımadığı için gelen MX Keys Mini klavyelerinin TAMAMI "benzer" sınıfında kalıyordu.
+  it("birleşik iki ürün adı hiçbir başlıkla tam eşleşmez; ayrı adlar eşleşir (bölme gerekçesi)", () => {
+    const title = "Logitech MX Keys Mini Kablosuz Aydınlatmalı Klavye";
+    const combined = deriveWantedIdentity({
+      origin: "photo",
+      exactQuery: "Logitech MX Keys Mini ve MX Anywhere 3",
+    });
+    expect(combined && judgeItemIdentity(combined, { title, brandName: "Logitech" })).toBe(
+      "similar",
+    );
+    const first = deriveWantedIdentity({ origin: "photo", exactQuery: "Logitech MX Keys Mini" });
+    expect(first && judgeItemIdentity(first, { title, brandName: "Logitech" })).toBe("exact");
+  });
 });

@@ -63,9 +63,11 @@ function result(titles: { title: string; brandName?: string | null }[]): IntentS
 const sig = (
   need: Need | null = null,
   imageConfidence: "high" | "medium" | "low" | null = null,
+  imageTargets: string[] = [],
 ) => ({
   need,
   imageConfidence,
+  imageTargets,
 });
 
 const base = (over: Partial<ExternalShadowInput> = {}): ExternalShadowInput => ({

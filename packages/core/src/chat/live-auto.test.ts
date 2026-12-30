@@ -325,6 +325,114 @@ describe("fotoğraf", () => {
   });
 });
 
+describe("fotoğrafta birden çok ürün (karar 0357)", () => {
+  const TARGETS = ["Logitech MX Keys Mini", "Logitech MX Anywhere 3"];
+  const multi = (over: Partial<AutoShoppingInput> = {}) =>
+    base({
+      source: "photo",
+      intent: intent({ query: "klavye", exactQuery: TARGETS[0], brand: "Logitech" }),
+      userText: null,
+      imageConfidence: "high",
+      imageTargets: TARGETS,
+      result: result([{ title: "Logitech K480 Bluetooth Klavye", brandName: "Logitech" }]),
+      ...over,
+    });
+  const queriesOf = (h: ReturnType<typeof harness>) =>
+    h.plan.mock.calls.map(
+      (call) => ((call as unknown[])[1] as { intent: SearchIntent }).intent.query,
+    );
+
+  it("katalogda ikisi de yok: HER ÜRÜN ayrı aranır, birleşik sorgu kurulmaz", async () => {
+    const h = harness();
+    const out = await runAutoShopping(DB, multi(), h.deps);
+    expect(queriesOf(h)).toEqual(TARGETS);
+    if (out.state !== "shown") throw new Error("shown");
+    expect(out.payload.groups.map((g) => g.target)).toEqual(TARGETS);
+    for (const query of queriesOf(h)) expect(query).not.toMatch(/\bve\b/i);
+  });
+
+  it("biri katalogda var: yalnız eksik olan aranır", async () => {
+    const h = harness();
+    await runAutoShopping(
+      DB,
+      multi({
+        result: result([
+          { title: "Logitech MX Keys Mini Kablosuz Klavye", brandName: "Logitech" },
+          { title: "Logitech K480 Klavye", brandName: "Logitech" },
+        ]),
+      }),
+      h.deps,
+    );
+    expect(queriesOf(h)).toEqual(["Logitech MX Anywhere 3"]);
+  });
+
+  it("ikisi de katalogda var: dış çağrı yok", async () => {
+    const h = harness();
+    const out = await runAutoShopping(
+      DB,
+      multi({
+        result: result([
+          { title: "Logitech MX Keys Mini Klavye", brandName: "Logitech" },
+          { title: "Logitech MX Anywhere 3 Kablosuz Mouse", brandName: "Logitech" },
+        ]),
+      }),
+      h.deps,
+    );
+    expect(out.state).toBe("none");
+    expect(h.plan).not.toHaveBeenCalled();
+  });
+
+  it("kota yalnız birine yetiyorsa ilk ürün aranır, kalanı aranmaz; sayaç aşılmaz", async () => {
+    const h = harness();
+    const out = await runAutoShopping(DB, multi(), {
+      ...h.deps,
+      env: { ...ENV, CHAT_EXTERNAL_AUTO_USER_DAY: "1" },
+    });
+    expect(queriesOf(h)).toEqual([TARGETS[0]]);
+    if (out.state !== "shown") throw new Error("shown");
+    expect(out.payload.groups).toHaveLength(1);
+    const userKey = [...h.counters.data.keys()].find((k) => k.includes(":u:7:"));
+    expect(h.counters.data.get(userKey as string)).toBe(1);
+  });
+
+  it("yenileme ikinci kez aramaz (iki ürün de tek mesajın sonucudur)", async () => {
+    const h = harness();
+    await runAutoShopping(DB, multi(), h.deps);
+    const again = await runAutoShopping(DB, multi(), h.deps);
+    expect(again).toMatchObject({ state: "shown", fresh: false });
+    expect(h.plan).toHaveBeenCalledTimes(2);
+  });
+
+  it("metinde birden çok model ('k380 ve k480') belirsizdir: birleşik arama yapılmaz", async () => {
+    const h = harness();
+    const out = await runAutoShopping(
+      DB,
+      base({
+        intent: intent({ query: "logitech k380 ve k480 klavye", brand: "Logitech" }),
+        userText: "logitech k380 ve k480 klavye",
+      }),
+      h.deps,
+    );
+    expect(out).toMatchObject({ state: "none" });
+    expect((out as { reasons: string[] }).reasons).toContain("multiple_targets");
+    expect(h.plan).not.toHaveBeenCalled();
+  });
+
+  it("tek ürün adındaki 've' birden çok ürün sayılmaz", async () => {
+    const h = harness();
+    await runAutoShopping(
+      DB,
+      base({
+        intent: intent({ query: "bosch gsb 13 re darbeli matkap", brand: "Bosch" }),
+        userText: "bosch gsb 13 re darbeli ve vidalama matkap",
+        result: result([{ title: "Bosch GSB 18V Matkap", brandName: "Bosch" }]),
+      }),
+      h.deps,
+    );
+    expect(h.plan).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("link", () => {
   it("aynı ürün katalogda yok → kaynak başlığıyla aranır; aynı ürün varsa aranmaz", async () => {
     const miss = harness();
@@ -498,8 +606,8 @@ describe("tam eşleşme ve benzerlerin ayrılması", () => {
       }),
     });
     if (out.state !== "shown") throw new Error("shown");
-    expect(out.payload.exactRefs).toEqual([exactRef]);
-    expect(out.payload.similarRefs).toEqual([similarRef]);
+    expect(out.payload.groups[0]?.exactRefs).toEqual([exactRef]);
+    expect(out.payload.groups[0]?.similarRefs).toEqual([similarRef]);
   });
 });
 

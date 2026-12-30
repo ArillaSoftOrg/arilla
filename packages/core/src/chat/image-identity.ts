@@ -43,14 +43,101 @@ export function identityWords(text: string): string[] {
 
 export type ImageIdentityConfidence = "high" | "medium" | "low";
 
+/** Olcu/adet sozcukleri: tek basina urun adi degildir ("128 GB", "500 ml"). */
+const UNIT_WORDS = new Set([
+  "gb",
+  "tb",
+  "mb",
+  "ml",
+  "l",
+  "lt",
+  "kg",
+  "gr",
+  "g",
+  "cm",
+  "mm",
+  "inc",
+  "inch",
+  "w",
+  "v",
+  "hz",
+  "mah",
+  "adet",
+  "paket",
+]);
+
+/** En cok bu kadar urun adi ayristirilir; fazlasi aranmaz (kredi ve belirsizlik). */
+export const MAX_IDENTITY_TARGETS = 2;
+
 /**
- * Fotograftan cikan kimligin DENETIM kaydi (karar 0357): guven duzeyi ve bir model/urun adi okunup okunmadigi.
- * Marka, model ve gorunen yazi SAKLANMAZ (yalniz `exactQuery`, o da yalniz yuksek guvende ve zaten saklaniyordu);
- * boylece "exactQuery yok" durumunun nedeni (dusuk guven mi, model yazilmadi mi) sonradan ayirt edilebilir.
+ * Tek bir ad satirinda birden cok urun varsa ("A ve B", "A + B", "A, B", "A / B") ayri adlara boler (karar 0357).
+ * Genel kural, kategoriye ozel degil. BOLMEZ: her parca bir urun adi gibi gorunmuyorsa (en az iki sozcuk ya da
+ * rakamli bir model isareti; en az bir olcu olmayan harf sozcugu) ya da hicbir parcada model isareti (rakam) yoksa
+ * ("Cay ve Kahve Seti", "Black & Decker BDCDD12", "iPhone 15, 128 GB" bolunmez).
+ */
+/** Ad tek bir paketi/seti anlatiyorsa ("MX Keys Mini Combo", "Kahve Seti") parcalara BOLUNMEZ: gercek urun setidir. */
+const SET_WORDS = new Set([
+  "combo",
+  "set",
+  "seti",
+  "bundle",
+  "kit",
+  "takim",
+  "takimi",
+  "paket",
+  "paketi",
+  "pack",
+]);
+
+export function splitProductNames(text: string, options: { strict?: boolean } = {}): string[] {
+  const whole = text.trim();
+  if (identityWords(whole).some((word) => SET_WORDS.has(word))) return [whole];
+  const parts = whole
+    .split(/\s+(?:ve|and|ile)\s+|\s+[&+/]\s+|\s*[;,]\s*/i)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (parts.length < 2 || parts.length > 3) return [whole];
+  const tokens = parts.map((part) => identityWords(part));
+  const looksLikeProduct = tokens.every(
+    (words) =>
+      (words.length >= 2 || words.some((w) => /\d/.test(w))) &&
+      words.some((w) => /[a-z]/.test(w) && !UNIT_WORDS.has(w)),
+  );
+  const marks = tokens.map((words) => words.some((w) => /\d/.test(w)));
+  // Sıkı kip (kullanıcı metni: küçük harf, büyük harf ipucu yok): HER parça rakamlı model işareti taşımalı.
+  const hasModelMark = options.strict ? marks.every(Boolean) : marks.some(Boolean);
+  return looksLikeProduct && hasModelMark ? parts : [whole];
+}
+
+/**
+ * Fotograftan cikan kimligin DENETIM kaydi (karar 0357): guven duzeyi, bir model/urun adi okunup okunmadigi ve
+ * birden cok urun okunduysa urun adlari (`exactQuery` ile ayni nitelikte metin; marka/gorunen yazi ayrica SAKLANMAZ).
  */
 export interface ImageIdentityMeta {
   confidence: ImageIdentityConfidence;
   named: boolean;
+  /** Fotografta birden cok urun okunduysa her urunun adi (en az 2, en cok `MAX_IDENTITY_TARGETS`). */
+  targets?: string[];
+}
+
+/** `image_identity` -> urun adlari (yuksek guvende; her biri en az iki sozcuk). Birden cok urun ayri adlardir. */
+export function identityTargetsOf(raw: unknown): string[] {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return [];
+  const identity = raw as Record<string, unknown>;
+  if (identity.confidence !== "high") return [];
+  const name = clean(identity.model) ?? clean(identity.visible_text);
+  if (name === null) return [];
+  const brand = clean(identity.brand);
+  const brandWords = brand === null ? [] : identityWords(brand);
+  const targets: string[] = [];
+  for (const part of splitProductNames(name)) {
+    const have = new Set(identityWords(part));
+    const query =
+      brand !== null && !brandWords.every((word) => have.has(word)) ? `${brand} ${part}` : part;
+    // Tek sozcuk ("Nike", "Classic") urunu belirlemez.
+    if (identityWords(query).length >= 2) targets.push(query);
+  }
+  return targets.slice(0, MAX_IDENTITY_TARGETS);
 }
 
 export function imageIdentityMetaOf(raw: unknown): ImageIdentityMeta | undefined {
@@ -58,27 +145,17 @@ export function imageIdentityMetaOf(raw: unknown): ImageIdentityMeta | undefined
   const identity = raw as Record<string, unknown>;
   const confidence = identity.confidence;
   if (confidence !== "high" && confidence !== "medium" && confidence !== "low") return undefined;
+  const targets = identityTargetsOf(raw);
   return {
     confidence,
     named: (clean(identity.model) ?? clean(identity.visible_text)) !== null,
+    ...(targets.length > 1 ? { targets } : {}),
   };
 }
 
-/** `image_identity` -> tam urun sorgusu; guven dusukse ya da urun adi yoksa `undefined`. */
+/** `image_identity` -> tam urun sorgusu (birden cok urunde ILK urun); guven dusukse ya da urun adi yoksa `undefined`. */
 export function exactQueryOf(raw: unknown): string | undefined {
-  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return undefined;
-  const identity = raw as Record<string, unknown>;
-  if (identity.confidence !== "high") return undefined;
-  const name = clean(identity.model) ?? clean(identity.visible_text);
-  if (name === null) return undefined;
-  const brand = clean(identity.brand);
-  const named = new Set(identityWords(name));
-  const query =
-    brand !== null && !identityWords(brand).every((word) => named.has(word))
-      ? `${brand} ${name}`
-      : name;
-  // Tek sozcuk ("Nike", "Classic") urunu belirlemez.
-  return identityWords(query).length >= 2 ? query : undefined;
+  return identityTargetsOf(raw)[0];
 }
 
 /** Baslik, tam urun sorgusunun tum sozcuklerini tasiyor mu? */

@@ -64,6 +64,7 @@ export interface ExternalShadowInput {
   link?: ShadowLinkLists | null;
   need?: Need | null;
   imageConfidence?: ImageIdentityConfidence | null;
+  imageTargets?: readonly string[] | null;
   /** Bugünkü sistemin bu tur için ZATEN yaptığı dış çağrılar. */
   legacy: { grounding: boolean; shopping: boolean };
 }
@@ -72,6 +73,8 @@ export interface ExternalShadowInput {
 export interface TurnSignals {
   need: Need | null;
   imageConfidence: ImageIdentityConfidence | null;
+  /** Fotoğrafta birden çok ürün okunduysa ürün adları (karar 0357); yoksa boş. */
+  imageTargets: string[];
 }
 
 export interface ExternalShadowDeps {
@@ -95,6 +98,9 @@ export interface ExternalShadowRecord {
     kind: IdentityAssessment["kind"] | null;
     found: boolean | null;
     counts: IdentityAssessment["counts"] | null;
+    /** Aranan ürün sayısı ve katalogda bulunamayanlar (fotoğrafta birden çok ürün olabilir). */
+    targets: { total: number; missing: number };
+    multipleTargets: boolean;
   };
   catalog: {
     verdict: CatalogAdequacy["verdict"] | null;
@@ -154,6 +160,7 @@ export function buildExternalShadowRecord(
       link: input.link ?? null,
       need: signals.need,
       imageConfidence: signals.imageConfidence,
+      imageTargets: signals.imageTargets,
     },
     env,
     policy,
@@ -172,6 +179,8 @@ export function buildExternalShadowRecord(
       kind: identity?.kind ?? null,
       found: identity?.found ?? null,
       counts: identity?.counts ?? null,
+      targets: { total: evaluation.targets.length, missing: evaluation.missingTargets.length },
+      multipleTargets: evaluation.multipleTargets,
     },
     catalog: catalogSummary(
       evaluation,
@@ -220,6 +229,7 @@ export async function runExternalShadow(
     const signals: TurnSignals = {
       need: input.need ?? read?.need ?? null,
       imageConfidence: input.imageConfidence ?? read?.imageConfidence ?? null,
+      imageTargets: [...(input.imageTargets ?? read?.imageTargets ?? [])],
     };
     const record = buildExternalShadowRecord(input, signals, env);
     (deps.log ?? ((tag, line) => console.info(tag, line)))(
@@ -240,11 +250,23 @@ const CONFIDENCES = ["high", "medium", "low"] as const;
 
 /** Turun kaydedilmiş sinyalleri (niyet ve fotoğraf kimliği güveni). Yalnız okur; yoksa `null` alanlar. */
 export async function readTurnSignals(db: Database, turnId: string): Promise<TurnSignals> {
-  const res = await db.execute<{ need: string | null; confidence: string | null }>(
-    sql`SELECT intent->>'need' AS need, intent#>>'{turn,imageIdentity,confidence}' AS confidence
+  const res = await db.execute<{
+    need: string | null;
+    confidence: string | null;
+    targets: unknown;
+  }>(
+    sql`SELECT intent->>'need' AS need, intent#>>'{turn,imageIdentity,confidence}' AS confidence,
+               intent#>'{turn,imageIdentity,targets}' AS targets
           FROM chat_turn WHERE id = ${turnId}::uuid`,
   );
   const row = res.rows[0];
   const confidence = CONFIDENCES.find((c) => c === row?.confidence) ?? null;
-  return { need: parseNeed({ need: row?.need ?? null }), imageConfidence: confidence };
+  const targets = Array.isArray(row?.targets)
+    ? row.targets.filter((t): t is string => typeof t === "string").slice(0, 3)
+    : [];
+  return {
+    need: parseNeed({ need: row?.need ?? null }),
+    imageConfidence: confidence,
+    imageTargets: targets,
+  };
 }
