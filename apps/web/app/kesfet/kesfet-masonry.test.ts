@@ -31,7 +31,7 @@ describe("Keşfet masonry sözleşmesi", () => {
     expect(grid).toMatch(/grid-template-columns: repeat\(5/);
   });
 
-  it("yedek kartlar gizli gelir, yalnız Keşfet ızgarası dengeleme kipini açar (karar 0368)", () => {
+  it("yedek kartlar gizli gelir, yalnız Keşfet ızgarası dengeleme kipini açar (karar 0371)", () => {
     const grid = read("discover-grid.tsx");
     expect(grid).toContain("balance={reserve.length > 0}");
     expect(grid).toMatch(/reserve\.map[\s\S]*pooled/);

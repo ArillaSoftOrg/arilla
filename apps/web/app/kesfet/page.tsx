@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/kesfet" },
 };
 
-/** Kişisel bölümün görünür ürün sayısı; fazlası gizli yedek olarak gelir (karar 0368). */
+/** Kişisel bölümün görünür ürün sayısı; fazlası gizli yedek olarak gelir (karar 0371). */
 const PERSONAL_SHOWN = 12;
 /** Soğuk başlangıç vitrininin görünür ürün sayısı. */
 const FALLBACK_SHOWN = 20;
@@ -42,7 +42,7 @@ export default async function KesfetPage() {
   const day = todaySlotDate();
   const [items, personalRows, reserve] = await Promise.all([
     getDiscoverySlots(db, day),
-    // Yalnizca girisli kullanicinin kendi rizali etkinliginden; sinyal yoksa bos. Fazlasi yedek (karar 0368).
+    // Yalnizca girisli kullanicinin kendi rizali etkinliginden; sinyal yoksa bos. Fazlasi yedek (karar 0371).
     user
       ? getPersonalizedDiscovery(db, user.id, day, PERSONAL_SHOWN + DISCOVERY_RESERVE_LIMIT)
       : Promise.resolve([]),

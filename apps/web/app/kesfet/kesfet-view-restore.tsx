@@ -53,7 +53,7 @@ function waitForNearImages(restoring: boolean): Promise<void> {
   });
 }
 
-/** Karar 0368: yedek kartlarla uç dengelemesi bekleyen (görselleri oturan) ızgarayı bekler; en çok bu kadar. */
+/** Karar 0371: yedek kartlarla uç dengelemesi bekleyen (görselleri oturan) ızgarayı bekler; en çok bu kadar. */
 const BALANCE_WAIT_MS = 500;
 
 /**

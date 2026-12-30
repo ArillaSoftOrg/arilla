@@ -35,7 +35,7 @@ export function DiscoverGrid({
    */
   fill?: boolean;
   /**
-   * Karar 0368: bölümün gerçek ürün listesinin ARKASINA gizli (görseli indirilmez) yedek kartlar eklenir;
+   * Karar 0371: bölümün gerçek ürün listesinin ARKASINA gizli (görseli indirilmez) yedek kartlar eklenir;
    * ızgara bunlardan yalnız sütun uçlarını eşitlemek için gerektiği kadarını açar. Yedekler `items` ile
    * aynı kaynaktan ve aynı uygunluk kurallarıyla gelir, `items` ile tekrar etmez (`KesfetView`).
    */

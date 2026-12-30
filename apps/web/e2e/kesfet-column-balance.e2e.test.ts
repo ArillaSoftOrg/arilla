@@ -1,5 +1,5 @@
 /**
- * `/kesfet` bölüm sonlarındaki sütun boşlukları (karar 0368) — gerçek başsız Chrome (CDP, geçici profil;
+ * `/kesfet` bölüm sonlarındaki sütun boşlukları (karar 0371) — gerçek başsız Chrome (CDP, geçici profil;
  * kullanıcının Chrome sekmelerine dokunmaz), gerçek sunucu. Sunucu `PRODUCT_ACCESS=open` ile, test AYNI
  * izole yerel DB'yle çalışmalıdır; uzak adres görülürse test durur. Test bugünün `discovery_slot` ve
  * kendi eklediği `public_find` satırlarını yazar, sonunda temizler/geri yükler.

@@ -24,7 +24,7 @@ export function DiscoverMasonry({
   trackClicks?: boolean;
   /** Karar 0264: gizli havuz kartlarını boşluk doldurmak için aç. */
   fill?: boolean;
-  /** Karar 0368: gizli yedek kartları yalnız sütun uçlarını eşitlemek için aç. */
+  /** Karar 0371: gizli yedek kartları yalnız sütun uçlarını eşitlemek için aç. */
   balance?: boolean;
 }) {
   return (

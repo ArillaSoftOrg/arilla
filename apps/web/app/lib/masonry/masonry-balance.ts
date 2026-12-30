@@ -1,5 +1,5 @@
 /**
- * Masonry uç dengeleme (karar 0368): bir ızgaranın en uzun ve en kısa sütunu arasındaki farkı,
+ * Masonry uç dengeleme (karar 0371): bir ızgaranın en uzun ve en kısa sütunu arasındaki farkı,
  * hazır "yedek" kartlardan seçtiği küçük bir altküme ile azaltır. Saf algoritma; DOM'a dokunmaz.
  *
  * `masonry-fill.ts` (karar 0264) ızgarayı hedef yüksekliğe KADAR BÜYÜTÜR; burada büyüme sınırlıdır:

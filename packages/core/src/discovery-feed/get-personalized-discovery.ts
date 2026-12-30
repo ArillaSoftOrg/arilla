@@ -22,7 +22,7 @@ export const PERSONAL_INTEREST_CATEGORY_LIMIT = 4;
 export const PERSONAL_SIGNAL_WINDOW_DAYS = 90;
 const RECENT_QUERY_LIMIT = 10;
 const PER_CATEGORY_CANDIDATES = 150;
-/** Kişisel akış en çok bu kadar ürün döndürür (karar 0368: Keşfet ızgarasının yedekleri dahil). */
+/** Kişisel akış en çok bu kadar ürün döndürür (karar 0371: Keşfet ızgarasının yedekleri dahil). */
 const MAX_LIMIT = 40;
 
 export interface PersonalSignalOptions {

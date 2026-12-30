@@ -29,14 +29,17 @@ const SHAPE_MIN_KNOWN = 3;
 const NARROW_CARD_PX = 130;
 /** Kartın iki yanındaki aksiyon payı. */
 const ACTION_INSETS = 16;
-/** Karar 0368: uç dengelemede kabul edilen sütun farkı, en uzun sütunun aşılabileceği asgari pay ve geçiş başına üst sınır. */
+/** Karar 0371: uç dengelemede kabul edilen sütun farkı, en uzun sütunun aşılabileceği asgari pay ve geçiş başına üst sınır. */
 const BALANCE_TOLERANCE = 40;
 const BALANCE_MIN_SLACK = 32;
 /** Dengelemede en uzun sütunun aşılabileceği pay: ortalama kart yüksekliğinin bu katı. */
 const BALANCE_GROWTH = 1.6;
 const BALANCE_MAX_ADD = 10;
 /** Gösterilmiş sayfada ızgara sonu, ekran yüksekliğinin bu katından yakınsa dengelenir. */
-const BALANCE_APPROACH = 3;
+const BALANCE_APPROACH = 2.5;
+/** Yedek görselleri bu kadarlık gruplarla yüklenir; fark `BALANCE_GOOD` altına inmezse grup büyür (gereksiz indirme azalır). */
+const BALANCE_BATCH = 4;
+const BALANCE_GOOD = 60;
 /** Keşfet sayfası (`kesfet-view-restore.tsx`) gösterilene kadar gizlidir: o aralıkta eklenen kart kayma sayılmaz. */
 const HIDDEN_PAGE_SELECTOR = "[data-kesfet-page]:not([data-settled])";
 /** Sekme değişiminde sütun sıçramasın: karar sonuç grubu başına saklanır (yalnız bellekte). */
@@ -175,7 +178,7 @@ export function MasonryGrid({
    */
   fill?: boolean;
   /**
-   * Karar 0368: `data-pool` işaretli gizli YEDEK kartlar yalnız en kısa ve en uzun sütun arasındaki farkı
+   * Karar 0371: `data-pool` işaretli gizli YEDEK kartlar yalnız en kısa ve en uzun sütun arasındaki farkı
    * azaltmak için açılır (ızgara büyümez; `masonry-balance.ts`). Yalnız görünür kartların görselleri
    * oturduktan sonra ve ızgaranın sonu ekranın dışındayken (ya da sayfa henüz gösterilmemişken) çalışır;
    * ekrandaki içerik kaymaz.
@@ -278,7 +281,7 @@ export function MasonryGrid({
   );
 
   /**
-   * Karar 0368: yedeklerden yalnız sütun uçlarını eşitleyen küçük bir altküme açılır. Kart yüksekliği
+   * Karar 0371: yedeklerden yalnız sütun uçlarını eşitleyen küçük bir altküme açılır. Kart yüksekliği
    * görselin oranına bağlı olduğundan (veride boyut yok), karar öncesinde en çok `MAX_CANDIDATES`
    * yedeğin görseli gizliyken (düşük öncelikle) yüklenir ve çerçevelenir; seçim gerçek yüksekliklerle
    * yapılır, açılan kart sonradan boyut değiştirmez. Yüklenemeyen görselli yedek hiç gösterilmez.
@@ -289,7 +292,7 @@ export function MasonryGrid({
    * bekleniyor), `done` (bu yerleşim için yapılacak bir şey yok).
    */
   const balancePool = useCallback(
-    (list: HTMLElement, first: { heights: number[]; columns: number }) => {
+    function self(list: HTMLElement, first: { heights: number[]; columns: number }): void {
       // Yalnız en son açılan karttan SONRAKİ yedekler aday olur: açılanlar böylece hep sütun uçlarına
       // eklenir (yerleşim "en kısa sütun önce" benzetimiyle birebir tutar, mevcut kartlar kaymaz).
       const children = [...list.children] as HTMLElement[];
@@ -305,6 +308,14 @@ export function MasonryGrid({
         return;
       }
       if (Math.max(...first.heights) - Math.min(...first.heights) <= BALANCE_TOLERANCE) {
+        list.dataset.balance = "done";
+        return;
+      }
+      // Yedek görselleri kullanılmayabilir: veri tasarrufu ya da yavaş bağlantıda indirilmez.
+      const connection = (
+        navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }
+      ).connection;
+      if (connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType ?? "")) {
         list.dataset.balance = "done";
         return;
       }
@@ -330,8 +341,9 @@ export function MasonryGrid({
       // Yedek görselleri yükle; kırık olanları ele.
       const windowed: HTMLElement[] = [];
       let waiting = false;
+      const limit = Math.min(MAX_CANDIDATES, Number(list.dataset.balanceWindow) || BALANCE_BATCH);
       for (const li of reserve) {
-        if (windowed.length >= MAX_CANDIDATES) break;
+        if (windowed.length >= limit) break;
         const img = li.querySelector("img");
         if (img?.loading === "lazy") {
           img.setAttribute("fetchpriority", "low");
@@ -369,6 +381,17 @@ export function MasonryGrid({
         slack: Math.max(BALANCE_MIN_SLACK, average * BALANCE_GROWTH),
         maxAdd: BALANCE_MAX_ADD,
       });
+      if (
+        (result.indices.length === 0 || result.spreadAfter > BALANCE_GOOD) &&
+        limit < MAX_CANDIDATES &&
+        reserve.length > windowed.length
+      ) {
+        // Bu grupla yeterince iyi bir sonuç yok: sonraki grubun görselleri de yüklenip yeniden denenir.
+        list.dataset.balanceWindow = String(limit + BALANCE_BATCH);
+        list.dataset.balance = "pending";
+        self(list, first);
+        return;
+      }
       list.dataset.balance = "done";
       if (result.indices.length === 0) return;
       for (const index of result.indices) {
@@ -405,7 +428,7 @@ export function MasonryGrid({
     return () => window.clearTimeout(timer);
   }, [adaptive, layout]);
 
-  // Karar 0368: ızgara sonuna yaklaşılınca (görsel yüklemesi olmasa da) dengeleme sırası gelir.
+  // Karar 0371: ızgara sonuna yaklaşılınca (görsel yüklemesi olmasa da) dengeleme sırası gelir.
   useEffect(() => {
     if (!balance) return;
     let frame = 0;

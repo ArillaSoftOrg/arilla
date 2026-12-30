@@ -1,5 +1,5 @@
 /**
- * `/kesfet` yedek ürünleri (karar 0368). Günlük `discovery_slot` bölümleri sabit sayıda (12/20) ürün
+ * `/kesfet` yedek ürünleri (karar 0371). Günlük `discovery_slot` bölümleri sabit sayıda (12/20) ürün
  * getirir; masonry ızgarasının sütun uçları farklı yükseklikte biter. Yedekler, ızgaranın bu farkı
  * azaltmak için GEREKTİĞİ KADARINI açabilmesi içindir (istemci tarafı, görseli indirilmez); okuma
  * yolunda yalnızca okur (kural 2), model çağrısı yok (kural 1).

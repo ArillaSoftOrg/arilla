@@ -1,4 +1,4 @@
-# 0368 — Keşfet: bölüm sonu sütun boşluklarını yedek ürünlerle kapatma
+# 0371 — Keşfet: bölüm sonu sütun boşluklarını yedek ürünlerle kapatma
 
 **Karar.** `/kesfet` bölümleri (Senin için, Bugün öne çıkanlar, Kullanıcıların bulduğu) artık yalnız 12/20 ürünle
 sınırlı değildir. Her bölüme, KENDİ kaynağından en çok 14 gizli yedek ürün eklenir (`getDiscoveryReserve`;

@@ -19,7 +19,7 @@ export function KesfetView({
   curated: readonly DiscoveryItem[];
   organic: readonly DiscoveryItem[];
   /**
-   * Karar 0368: bölüm sonundaki sütun boşluğunu kapatmak için ızgaraya gizli eklenen, bölümle aynı
+   * Karar 0371: bölüm sonundaki sütun boşluğunu kapatmak için ızgaraya gizli eklenen, bölümle aynı
    * kaynaktan yedek ürünler. Hiçbiri görünen ürünle ya da başka bir yedekle tekrar etmez.
    */
   personalReserve?: readonly DiscoveryItem[];
