@@ -30,6 +30,8 @@ export const SERPAPI_TR_PARAMS = {
  */
 export const SERPAPI_SEARCH_TIMEOUT_MS = 12_000;
 export const SERPAPI_RESOLVE_TIMEOUT_MS = 15_000;
+/** `site:` organik araması üretimde 12 sn'i aştı (30 Aralık, Sahibinden); ayrı ve daha uzun sınır. */
+export const SERPAPI_ORGANIC_TIMEOUT_MS = 18_000;
 export const SERPAPI_ACCOUNT_TIMEOUT_MS = 10_000;
 /** @deprecated Yalnız geriye uyum; işlem başına sabitleri kullan. */
 export const SERPAPI_TIMEOUT_MS = SERPAPI_SEARCH_TIMEOUT_MS;
@@ -219,7 +221,7 @@ export function createSerpApiClient(options: SerpApiClientOptions): SerpApiClien
         SERPAPI_SEARCH_URL,
         { engine: "google", q, ...market },
         requestOptions,
-        options.timeoutMs ?? SERPAPI_SEARCH_TIMEOUT_MS,
+        options.timeoutMs ?? SERPAPI_ORGANIC_TIMEOUT_MS,
       );
     },
 

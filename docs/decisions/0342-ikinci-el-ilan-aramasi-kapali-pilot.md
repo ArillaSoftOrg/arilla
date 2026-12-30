@@ -43,3 +43,12 @@ diğer 1/36). Yapılandırılmış fiyat yoktu. Güncellik ve satılma durumu do
 - Açıklama metninden fiyat yine alınmaz. Her ilanın gerçek fiyatı ve fotoğrafı için ilan sayfasının okunması gerekir;
   bu ayrı karar ister (otomatik erişim izni ve sunucumuzun engellenmemesi).
 - Pilot kapalı kalır; herkese açma ayrı karar.
+
+## Ek (30 Aralık 2026): herkese açılış
+
+- Karar: özellik oturum açmış tüm hesaplara açılır (`CHAT_SECONDHAND_USERS=*`). `*` artık kabul edilir.
+- Gerekçe: ürün sahibi Sahibinden, Letgo ve Dolap'tan yazılı izin aldığını bildirdi (API yok). İzin metni depoda değildir.
+- Kapsam değişmedi: ilan sayfası okunmaz; fotoğraf ve fiyat yalnız arama sonucunda varsa gösterilir.
+- Organik aramanın zaman aşımı 12 sn'den 18 sn'ye çıktı (Sahibinden çağrıları 12 sn'de kesiliyordu).
+- Bilinen risk: SerpApi günlük sistem tavanı canlı alışverişle ortaktır; tavanlar gevşetilmedi.
+- Geri alma: `CHAT_SECONDHAND_USERS=1` ya da `CHAT_SECONDHAND=off` ve web servisini yeniden oluşturmak.

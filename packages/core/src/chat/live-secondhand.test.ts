@@ -40,11 +40,12 @@ const turn = (content: string, userId = 1) => ({
 });
 
 describe("second hand: pure rules", () => {
-  it("is closed by default and never opens to everyone", () => {
+  it("is closed by default and opens to the listed accounts or to everyone", () => {
     expect(isSecondHandEnabledFor(1, {})).toBe(false);
     expect(isSecondHandEnabledFor(1, { CHAT_SECONDHAND: "on", CHAT_SECONDHAND_USERS: "*" })).toBe(
-      false,
+      true,
     );
+    expect(isSecondHandEnabledFor(1, { CHAT_SECONDHAND_USERS: "*" })).toBe(false);
     expect(isSecondHandEnabledFor(2, ENV)).toBe(false);
     expect(isSecondHandEnabledFor(1, ENV)).toBe(true);
   });
