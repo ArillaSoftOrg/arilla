@@ -73,6 +73,9 @@ describe("chat live gösterim modeli", () => {
       CHAT_LIVE_COPY.priceUnknown,
     );
     expect(liveCardPriceLine({ ...card, priceSeller: undefined })).not.toContain("fiyatı ·");
+    expect(liveCardPriceLine({ ...card, priceKurus: null, listing: { platform: "Letgo" } })).toBe(
+      "",
+    );
   });
 
   it("yenilenmiş / ikinci el etiketi: yeni ya da bilinmeyen durumda etiket uydurulmaz", () => {

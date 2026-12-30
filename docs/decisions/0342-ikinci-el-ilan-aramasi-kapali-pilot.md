@@ -52,3 +52,4 @@ diğer 1/36). Yapılandırılmış fiyat yoktu. Güncellik ve satılma durumu do
 - Organik aramanın zaman aşımı 12 sn'den 18 sn'ye çıktı (Sahibinden çağrıları 12 sn'de kesiliyordu).
 - Bilinen risk: SerpApi günlük sistem tavanı canlı alışverişle ortaktır; tavanlar gevşetilmedi.
 - Geri alma: `CHAT_SECONDHAND_USERS=1` ya da `CHAT_SECONDHAND=off` ve web servisini yeniden oluşturmak.
+- Fiyat bilinmiyorsa "Fiyatı ilanda gör" yazılmaz; fiyat satırı boş kalır (ürün sahibi isteği, 30 Aralık).
