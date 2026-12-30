@@ -12,9 +12,10 @@ import {
   newAnonymousSessionId,
   validAnonymousSessionId,
 } from "@arilla/core/anonymous-session";
+import { notFoundResponse } from "@arilla/core/not-found-document";
 import { getDatabase } from "@arilla/db";
 import { cookies } from "next/headers";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { readConsent } from "../../lib/consent.ts";
 import { requireProductAccess } from "../../lib/dal.ts";
 
@@ -39,8 +40,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ offe
   const user = await requireProductAccess();
   const { offerId } = await params;
   const offerIdNum = Number(offerId);
+  // Route Handler'da `notFound()` gövdeyi çizmez (#717): görünür 404 belgesi döner.
   if (!Number.isInteger(offerIdNum)) {
-    notFound();
+    return notFoundResponse(request.method);
   }
 
   // Onyukleme, HEAD ve botlar gercek tiklama degildir: click satiri, cerez ve
@@ -77,7 +79,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ offe
     }));
   } catch (error) {
     if (error instanceof OfferNotFoundError) {
-      notFound();
+      return notFoundResponse(request.method);
     }
     throw error;
   }

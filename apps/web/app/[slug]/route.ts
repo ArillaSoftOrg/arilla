@@ -7,8 +7,9 @@ import {
   urlFromPrefixSegments,
   withinClickRateLimit,
 } from "@arilla/core";
+import { notFoundResponse } from "@arilla/core/not-found-document";
 import { getDatabase } from "@arilla/db";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { clientIp } from "../lib/client-ip.ts";
 import { requireProductAccess } from "../lib/dal.ts";
 
@@ -16,7 +17,8 @@ import { requireProductAccess } from "../lib/dal.ts";
  * `/<slug>` takip bağlantısı (docs/decisions/0115): tek parçalı, sistem rotası
  * olmayan yollar. Önce yönetimden tanımlı kısa bağlantı aranır; bulunamazsa
  * kök catch-all'un (`[...link]`, karar 0035) davranışı AYNEN uygulanır, hiçbiri
- * değilse 404. Çok parçalı yollar (`/https:/...`) bu rotaya hiç düşmez.
+ * değilse 404. 404 gövdesi Route Handler'da `notFound()` ile ÇİZİLEMEZ (boş kalır, #717);
+ * bu yüzden bağımsız 404 belgesi döner (`@arilla/core/not-found-document`). Çok parçalı yollar (`/https:/...`) bu rotaya hiç düşmez.
  *
  * - 302 + `no-store`: hedef sonradan değişebilir ya da pasife alınabilir.
  * - HEAD, ön yükleme ve botlar yönlendirilir ama SAYILMAZ; sayaç yazımı ve
@@ -68,11 +70,11 @@ async function handle(request: Request, params: Promise<{ slug: string }>): Prom
   try {
     segments = [decodeURIComponent(slug)];
   } catch {
-    notFound();
+    return notFoundResponse(request.method);
   }
   const query = new URL(request.url).searchParams.toString();
   const rawUrl = urlFromPrefixSegments(segments, query);
-  if (!rawUrl) notFound();
+  if (!rawUrl) return notFoundResponse(request.method);
   await requireProductAccess();
   redirect(linkSearchHref(rawUrl));
 }
