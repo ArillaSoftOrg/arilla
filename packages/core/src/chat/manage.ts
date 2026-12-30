@@ -5,6 +5,7 @@
 import type { Database } from "@arilla/db";
 import { conversation } from "@arilla/db";
 import { and, eq } from "drizzle-orm";
+import { purgeChatImageDerivativesSafely } from "./derivatives.ts";
 import { purgeLiveSessions } from "./live-chat.ts";
 import { isUuid } from "./service.ts";
 
@@ -50,6 +51,10 @@ export async function deleteConversation(db: Database, input: Target): Promise<b
   if (rows.length === 0) return false;
   // Canlı arama geçici kayıtları sohbetle birlikte gider (karar 0323).
   await purgeLiveSessions(rows.map((row) => row.id));
+  await purgeChatImageDerivativesSafely(
+    db,
+    rows.map((row) => row.id),
+  );
   return true;
 }
 
@@ -59,6 +64,8 @@ export async function deleteAllConversations(db: Database, userId: number): Prom
     .delete(conversation)
     .where(eq(conversation.userId, userId))
     .returning({ id: conversation.id });
-  await purgeLiveSessions(rows.map((row) => row.id));
+  const ids = rows.map((row) => row.id);
+  await purgeLiveSessions(ids);
+  await purgeChatImageDerivativesSafely(db, ids);
   return rows.length;
 }

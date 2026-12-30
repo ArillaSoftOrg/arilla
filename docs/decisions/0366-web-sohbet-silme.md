@@ -23,12 +23,28 @@ koşuları, paylaşım bağlantısı. Bir test yeni bir yabancı anahtarın CASC
 Redis'te canlı arama kayıtlarına (`chatlive:`) ek olarak otomatik dış aramanın sonuç ve kilit kayıtları
 (`extauto:p|l|k:`) da artık hemen silinir; önceden en geç 30 dakikalık ömürleriyle gidiyorlardı.
 
+## Görsel türevleri
+
+Görsel sırası (karar 0341) ve link işçisi (karar 0035) `session_id = 'chat:<id>'` ile `image_upload` (hash) ve
+`query` embedding'i (vektör) yazar. Bunlar sohbetle birlikte silinir (`chat/derivatives.ts`). Korunanlar:
+
+- başka bir yüklemenin paylaştığı vektör (sahipliği kalan yüklemeye geçer);
+- link isteğini yaşayan bir sohbet anıyorsa o görselin satırları (o sohbet de gidince süpürülür);
+- katalog (`offer`) vektörleri.
+
+Gece temizliği (`cleanup-auth`) sohbeti kalmamış bütün sohbet türevlerini süpürür: 90 günlük saklama, hesap
+silme ve silmeden sonra yazan işçi buradan temizlenir (en geç bir gün). İlk koşuda geçmişte silinmiş
+sohbetlerden kalan artıklar da gider.
+
+## Link kuyruğu
+
+`link_resolution_request` satırı kalır. İşçi `conversation` ya da `chat_message` yazmaz; silinmiş sohbete mesaj
+eklenmesini yabancı anahtar engeller. Kuyrukta bekleyen istek sohbeti geri getiremez.
+
 ## Neler kalır
 
 - `api_usage` ve günlük araştırma harcaması: maliyet kaydı, mesaj metni yok.
-- `link_resolution_request`: sohbetten bağımsız link çözümleme kuyruğu.
-- Görsel sırası açıksa (karar 0341, varsayılan kapalı) fotoğraftan üretilen `image_upload` + sorgu vektörü:
-  ham görsel içermez (`docs/kvkk.md`, kural 10).
+- `link_resolution_request`: adres ve oturum kimliğiyle kuyruk kaydı (görsel sinyali düşürülür).
 
 ## Reddedilen alternatif
 

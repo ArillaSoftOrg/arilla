@@ -224,7 +224,7 @@ describe.skipIf(!CHROME)("sohbet silme (tarayıcı)", () => {
 
   it("başlık çubuğu ara genişliklerde de taşmaz", async () => {
     const id = await seedChat(a, "Genişlik");
-    for (const width of [360, 375, 414, 440, 640, 768]) {
+    for (const width of [320, 360, 375, 390, 414, 440, 640, 768]) {
       await open(`/?s=${id}`, a, width);
       await until(() => page.evaluate<boolean>(`!!${headerDelete}`), "başlık");
       await new Promise((resolve) => setTimeout(resolve, 300));
@@ -232,6 +232,16 @@ describe.skipIf(!CHROME)("sohbet silme (tarayıcı)", () => {
         await page.evaluate<number>("document.documentElement.scrollWidth"),
         `${width}px`,
       ).toBeLessThanOrEqual(width);
+      // Çubuktaki her görünür düğme ve bağlantı ekranın içinde kalır.
+      const outside = await page.evaluate<string[]>(
+        `[...document.querySelectorAll("header a, header button")].filter((el) => {
+           const r = el.getBoundingClientRect();
+           return el.checkVisibility({ visibilityProperty: true }) && r.width > 1 && r.top < 70 &&
+                  r.right > 0 && r.left < ${width} && r.right > ${width} + 0.5 &&
+                  !el.closest("[inert], [aria-hidden='true']");
+         }).map((el) => el.textContent.trim() || el.getAttribute("aria-label"))`,
+      );
+      expect(outside, `${width}px`).toEqual([]);
     }
   });
 
