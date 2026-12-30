@@ -129,6 +129,31 @@ tam eşleşmediği için gelen tüm sonuçlar "benzer" sayıldı.
   "bundle", "kit", "takım", "paket") ayrı ürünlere bölünmez; tek kimliktir. Ayrı ürünlerin eşleştirilmesi ile set eşleştirmesi
   karışmaz. İnternette birebir eşleşme bulunduysa blok katalogdaki benzerlerin üstünde sunulur.
 
+## Ek (30 Aralık canlı kabul testi): "bulundu" yalnız doğrulanmış ana ürünle
+
+Canlı metin turunda ("Logitech MX Anywhere 3 mouse") katalogdaki 29 ürünün TAMAMI aksesuar/uyumlu parçaydı; gölge kayıt
+yine de `exact: 8, identity.found: true, catalog: thin` dedi ve otomatik Shopping hiç çağrılmadı. Kayıtlı başlıklarla
+yeniden üretildi (`identity-recorded.test.ts`); sekiz "exact"ın tamamı pil/parça ilanıydı.
+
+- **Kök neden 1, bitişiklik:** metin kimliği "anywhere"+"3" çekirdeğine iniyordu ve iki sözcüğün başlıkta HERHANGİ bir yerde
+  geçmesi yetiyordu ("MX Anywhere 2 ... Master 3"). Sade sayılı model işareti artık kendi sözcüğüyle bitişik ve aynı sırada
+  bulunmak zorundadır (`WantedIdentity.phrases`); sözcükler var ama birim bitişik değilse hüküm `similar`dır.
+- **Kök neden 2, uyumluluk işareti:** parça adı sözlüğü ("battery", "dock", "switch" yok) her yeni parça türünü kaçırıyordu.
+  Sözlük genişletilmedi (başka yüzeyleri etkiler); yapı işareti eklendi: model, "for / için / uyumlu / compatible / fits /
+  suitable / replacement / para / pour / fur / dla" sözcüğünden SONRA anılıyorsa başlık o modele satılan ürün sayılır
+  (`accessory`). Kategori kuralı değildir.
+- **Sonuç:** kimlik bulunmadıysa (`found=false`) karar `identity_miss` olur ve politika/kota/koruma izin verirse Shopping
+  çalışır. Genel katalog yetersizliği tetiği (`broadAuto`) AÇILMADI; `thin`/`weak_evidence_only` tek başına tetik değildir.
+  Yabancı fiyatlı (USD) gerçek ürünler "zayıf kanıt" sayılsa da kimliği doğrular; ikinci bir "kimlik+yeterlilik" karşılaştırması
+  eklenmedi (ölçülen örnekte yeterlilik motoru da pilleri ana ürün saymıştı, ek kapı işe yaramazdı).
+- **Bilinen sınır:** model, uyumluluk işaretinden sonra geçen meşru ana ürün başlıklarında ("Mac için ... Logitech MX
+  Anywhere 3") yanlış `accessory` sayılabilir; bu hata yönü yalnız fazladan (kotayla sınırlı) Shopping aramasıdır, ürün gizlenmez.
+- **Belirsiz fotoğraf (inceleme, değişiklik yok):** netleştirme modelin kararıdır (`interpreter.ts` istemi: aranacak tek ürün
+  seçilebiliyorsa `search`; ürün seçilemiyor ya da hangisinin arandığı belli olmayan birden çok ürün varsa `clarify`) ve
+  `CHAT_CLARIFY_V2` paneli bayrak arkasındadır. Düşük güven tek başına soru gerekçesi değildir: markasız ürünlerin çoğu
+  `low` döner. Çok ürünlü masa fotoğrafında modelin tek ürün (laptop standı) seçmesi istem davranışıdır; sunucu tarafında
+  güvenilir bir "birden çok ürün" sinyali yoktur. İstem değişikliği canlı değerlendirme ister, bu PR'a alınmadı.
+
 ## Geri alma
 
 `CHAT_EXTERNAL_AUTO=` boş: otomatik arama kapanır, grounding ürün bölümü bugünkü gibi çalışır. `CHAT_EXTERNAL_SHADOW=` boş:
