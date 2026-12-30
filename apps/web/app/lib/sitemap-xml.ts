@@ -5,7 +5,8 @@
 
 export interface SitemapUrlEntry {
   loc: string;
-  lastModified?: Date;
+  /** Metin de gelebilir: `unstable_cache` değeri JSON olarak saklar, önbellekten okunan `Date` ISO metnidir. */
+  lastModified?: Date | string;
 }
 
 function escapeXml(value: string): string {
@@ -21,7 +22,7 @@ export function buildUrlSetXml(entries: readonly SitemapUrlEntry[]): string {
   const items = entries
     .map((entry) => {
       const lastmod = entry.lastModified
-        ? `<lastmod>${entry.lastModified.toISOString()}</lastmod>`
+        ? `<lastmod>${new Date(entry.lastModified).toISOString()}</lastmod>`
         : "";
       return `<url><loc>${escapeXml(entry.loc)}</loc>${lastmod}</url>`;
     })
