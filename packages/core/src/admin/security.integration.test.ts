@@ -260,10 +260,17 @@ describe("reddedilen yönetim erişimi", () => {
 
   it("yönetim oturumu sonlandırması denetime yazılır", async () => {
     const admin = await createUser("ended", "admin");
-    await recordAdminSessionEnded(db, { id: admin.id, role: "admin" }, "idle");
+    const user = { id: admin.id, role: "admin" as const, sessionId: `${TAG}-sid` };
+    // Site oturumu silinmediği için aynı süresi dolmuş istek tekrar gelir: tek satır.
+    await recordAdminSessionEnded(db, user, "idle");
+    await recordAdminSessionEnded(db, user, "idle");
     const rows = await auditRows("security.admin_session_ended", admin.id);
     expect(rows).toHaveLength(1);
-    expect(rows[0]?.after).toEqual({ reason: "idle", outcome: "session_deleted" });
+    expect(rows[0]?.after).toEqual({
+      reason: "idle",
+      outcome: "admin_access_ended",
+      sid: `${TAG}-sid`,
+    });
   });
 });
 

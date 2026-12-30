@@ -18,25 +18,35 @@ const HOUR = 60 * MINUTE;
 
 describe("evaluateAdminSession", () => {
   it("accepts a recent, active session", () => {
-    expect(evaluateAdminSession({ createdAt: ago(HOUR), lastUsedAt: ago(MINUTE) }, now)).toBe("ok");
-  });
-
-  it("expires after 12 hours even when active", () => {
-    expect(ADMIN_SESSION_MAX_AGE_MS).toBe(12 * HOUR);
-    expect(
-      evaluateAdminSession({ createdAt: ago(12 * HOUR + 1), lastUsedAt: ago(MINUTE) }, now),
-    ).toBe("expired");
-    expect(evaluateAdminSession({ createdAt: ago(12 * HOUR), lastUsedAt: ago(MINUTE) }, now)).toBe(
+    expect(evaluateAdminSession({ createdAt: ago(HOUR), adminActiveAt: ago(MINUTE) }, now)).toBe(
       "ok",
     );
   });
 
-  it("ends after 30 idle minutes", () => {
-    expect(ADMIN_IDLE_TIMEOUT_MS).toBe(30 * MINUTE);
-    expect(evaluateAdminSession({ createdAt: ago(HOUR), lastUsedAt: ago(31 * MINUTE) }, now)).toBe(
+  it("expires 7 days after authentication even when active", () => {
+    expect(ADMIN_SESSION_MAX_AGE_MS).toBe(7 * 24 * HOUR);
+    expect(
+      evaluateAdminSession({ createdAt: ago(7 * 24 * HOUR + 1), adminActiveAt: ago(MINUTE) }, now),
+    ).toBe("expired");
+    expect(
+      evaluateAdminSession({ createdAt: ago(7 * 24 * HOUR), adminActiveAt: ago(MINUTE) }, now),
+    ).toBe("ok");
+  });
+
+  it("ends after 24 idle hours", () => {
+    expect(ADMIN_IDLE_TIMEOUT_MS).toBe(24 * HOUR);
+    const createdAt = ago(72 * HOUR);
+    expect(evaluateAdminSession({ createdAt, adminActiveAt: ago(24 * HOUR + 1) }, now)).toBe(
       "idle",
     );
-    expect(evaluateAdminSession({ createdAt: ago(HOUR), lastUsedAt: ago(29 * MINUTE) }, now)).toBe(
+    expect(evaluateAdminSession({ createdAt, adminActiveAt: ago(23 * HOUR) }, now)).toBe("ok");
+  });
+
+  it("measures idleness from authentication while there was no console interaction", () => {
+    expect(evaluateAdminSession({ createdAt: ago(25 * HOUR), adminActiveAt: null }, now)).toBe(
+      "idle",
+    );
+    expect(evaluateAdminSession({ createdAt: ago(23 * HOUR), adminActiveAt: null }, now)).toBe(
       "ok",
     );
   });

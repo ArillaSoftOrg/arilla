@@ -736,7 +736,9 @@ CREATE TABLE session (
     device_class   TEXT CHECK (device_class IS NULL OR device_class IN ('mobile','tablet','desktop','other')),
     browser_family TEXT CHECK (browser_family IS NULL OR browser_family IN
                                ('chrome','safari','firefox','edge','samsung','opera','other')),
-    country_code   TEXT CHECK (country_code IS NULL OR country_code ~ '^[A-Z]{2}$')
+    country_code   TEXT CHECK (country_code IS NULL OR country_code ~ '^[A-Z]{2}$'),
+    -- 0162 (karar 0361): yonetim konsolundaki son gercek etkilesim.
+    admin_last_active_at TIMESTAMPTZ
 );
 CREATE INDEX session_user_idx ON session (user_id);
 CREATE INDEX session_expiry_idx ON session (expires_at);

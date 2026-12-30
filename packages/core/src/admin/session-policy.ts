@@ -1,23 +1,19 @@
 /**
- * Yonetim oturumu politikasi (P3, docs/decisions/0044). Normal kullanici
- * oturumu (90 gun) DEGISMEZ; ayni `session` satiri yonetim alaninda daha
- * siki kurallarla degerlendirilir:
+ * Yonetim oturumu politikasi (karar 0044; sureler ve ayrim karar 0361). Yonetim yetkisi normal
+ * oturumun ustunde ayri bir penceredir; sona ermesi site oturumunu SILMEZ:
  *
- * - En uzun omur: giristen itibaren 12 saat (`ADMIN_SESSION_MAX_AGE_MS`).
- * - Bosta kalma: son istekten itibaren 30 dakika (`ADMIN_IDLE_TIMEOUT_MS`).
- *   `last_used_at` dogrulanmis istekte en fazla dakikada bir guncellenir
- *   (`SESSION_TOUCH_INTERVAL_MS`); karar ONCEKI deger uzerinden verilir.
- * - Taze giris: yuksek etkili mutasyonlar giristen itibaren 1 saat
- *   (`FRESH_AUTH_MAX_AGE_MS`) icinde yapilmali.
+ * - En uzun omur: son kimlik dogrulamasindan itibaren 7 gun.
+ * - Hareketsizlik: konsoldaki son gercek etkilesimden itibaren 24 saat
+ *   (`session.admin_last_active_at`, yoksa giris ani). Normal site istekleri ve arka plan
+ *   istekleri bu saati ILERLETMEZ.
+ * - Taze giris: kritik mutasyonlar giristen itibaren 1 saat icinde.
  *
- * Rol her istekte veritabanindan okunur (`verifySessionToken`); rolu dusurulen
- * kisi bir sonraki yonetim isteginde erisimi kaybeder. Bu dosya saf
- * fonksiyonlardan ibarettir; yonlendirme `apps/web/app/lib/dal.ts`'te.
+ * Rol her istekte veritabanindan okunur. Bu dosya saf fonksiyonlardan ibarettir.
  */
 import { safeRedirectPath } from "../auth/safe-redirect.ts";
 
-export const ADMIN_SESSION_MAX_AGE_MS = 12 * 60 * 60 * 1000;
-export const ADMIN_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
+export const ADMIN_SESSION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+export const ADMIN_IDLE_TIMEOUT_MS = 24 * 60 * 60 * 1000;
 export const FRESH_AUTH_MAX_AGE_MS = 60 * 60 * 1000;
 
 export const ADMIN_HOME_PATH = "/yonetim";
@@ -30,15 +26,14 @@ export const ADMIN_LOGIN_PAGE_PATH = "/yonetim/giris";
 export type AdminSessionState = "ok" | "expired" | "idle";
 
 export function evaluateAdminSession(
-  session: { createdAt?: Date; lastUsedAt?: Date },
+  session: { createdAt?: Date; adminActiveAt?: Date | null },
   now: Date = new Date(),
 ): AdminSessionState {
   // Zaman bilgisi olmayan oturum guvenli tarafta kalir: yeniden giris.
   if (!session.createdAt) return "expired";
   if (now.getTime() - session.createdAt.getTime() > ADMIN_SESSION_MAX_AGE_MS) return "expired";
-  if (session.lastUsedAt && now.getTime() - session.lastUsedAt.getTime() > ADMIN_IDLE_TIMEOUT_MS) {
-    return "idle";
-  }
+  const activeAt = session.adminActiveAt ?? session.createdAt;
+  if (now.getTime() - activeAt.getTime() > ADMIN_IDLE_TIMEOUT_MS) return "idle";
   return "ok";
 }
 

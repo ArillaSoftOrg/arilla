@@ -9,13 +9,19 @@
  */
 
 import { type AuthEventProvider, appUser, type Database, session } from "@arilla/db";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { ensureEarlyAccess } from "../access/early-access.ts";
 import { shouldJoinEarlyAccess } from "../access/product-access.ts";
 import { applySignupConsentDefaults } from "../account/onboarding.ts";
 import { recordSessionEnd, recordSignIn, type SessionEndKind } from "../activity/auth-events.ts";
 import { EMPTY_REQUEST_CONTEXT, type RequestContext } from "../activity/request-context.ts";
 import { touchLastActive } from "../activity/summary.ts";
+import { ADMIN_IDLE_TIMEOUT_MS, ADMIN_SESSION_MAX_AGE_MS } from "../admin/session-policy.ts";
+import {
+  SESSION_ABSOLUTE_MAX_MS,
+  SESSION_RENEW_INTERVAL_MS,
+  sessionWindowMs,
+} from "./session-lifetime.ts";
 import { generateRawToken, hashToken } from "./token.ts";
 import type { SessionUser, UserRole } from "./types.ts";
 
@@ -48,8 +54,7 @@ export async function createSessionForUser(
 
   const context = input.context ?? EMPTY_REQUEST_CONTEXT;
   const rawSessionToken = generateRawToken();
-  const sessionTtlDays = Number(process.env.SESSION_TTL_DAYS ?? 90);
-  const sessionExpiresAt = new Date(Date.now() + sessionTtlDays * 24 * 60 * 60 * 1000);
+  const sessionExpiresAt = new Date(Date.now() + sessionWindowMs());
 
   const inserted = await db
     .insert(session)
@@ -96,6 +101,7 @@ export async function verifySessionToken(
       expiresAt: session.expiresAt,
       sessionCreatedAt: session.createdAt,
       sessionLastUsedAt: session.lastUsedAt,
+      sessionAdminActiveAt: session.adminLastActiveAt,
       userId: appUser.id,
       publicId: appUser.publicId,
       email: appUser.email,
@@ -109,7 +115,11 @@ export async function verifySessionToken(
     .limit(1);
 
   const row = rows[0];
-  if (!row || row.expiresAt.getTime() < Date.now()) {
+  if (
+    !row ||
+    row.expiresAt.getTime() < Date.now() ||
+    row.sessionCreatedAt.getTime() + SESSION_ABSOLUTE_MAX_MS < Date.now()
+  ) {
     return null;
   }
 
@@ -132,9 +142,63 @@ export async function verifySessionToken(
     avatarUrl: row.avatarUrl,
     role: row.role,
     sessionCreatedAt: row.sessionCreatedAt,
-    // Guncellemeden ONCEKI deger: yonetim bosta kalma kontrolu bunu kullanir.
-    sessionLastUsedAt: row.sessionLastUsedAt,
+    sessionId: row.sessionId,
+    // Yonetim hareketsizligi: yalniz konsoldaki gercek etkilesim yazar (karar 0361).
+    sessionAdminActiveAt: row.sessionAdminActiveAt,
   };
+}
+
+/**
+ * Kayan sure (karar 0361): gecerli oturumun sonunu `simdi + pencere`ye tasir, giristen itibaren
+ * mutlak tavani asmaz. Tek kosullu UPDATE: silinmis, suresi dolmus ya da son gun icinde yenilenmis
+ * oturumda satir donmez. Donen deger yeni `expires_at`; cagiran cerezi ayni ana kadar yazar.
+ */
+export async function renewSessionExpiry(
+  db: Database,
+  rawToken: string,
+  now: Date = new Date(),
+): Promise<Date | null> {
+  const nowSql = sql`${now.toISOString()}::timestamptz`;
+  const target = sql`LEAST(
+    ${new Date(now.getTime() + sessionWindowMs()).toISOString()}::timestamptz,
+    ${session.createdAt} + make_interval(secs => ${SESSION_ABSOLUTE_MAX_MS / 1000})
+  )`;
+  const rows = await db
+    .update(session)
+    .set({ expiresAt: target })
+    .where(
+      and(
+        eq(session.tokenHash, hashToken(rawToken)),
+        sql`${session.expiresAt} > ${nowSql}`,
+        sql`${target} > ${session.expiresAt} + make_interval(secs => ${SESSION_RENEW_INTERVAL_MS / 1000})`,
+      ),
+    )
+    .returning({ expiresAt: session.expiresAt });
+  return rows[0]?.expiresAt ?? null;
+}
+
+/**
+ * Yonetim konsolunda gercek kullanici etkilesimi. Suresi dolmus yonetim oturumunu CANLANDIRMAZ:
+ * kosul ayni UPDATE icindedir. `false`: yonetim yetkisi bu oturumda sona ermis.
+ */
+export async function touchAdminActivity(
+  db: Database,
+  sessionId: string,
+  now: Date = new Date(),
+): Promise<boolean> {
+  const at = (ms: number) => sql`${new Date(ms).toISOString()}::timestamptz`;
+  const rows = await db
+    .update(session)
+    .set({ adminLastActiveAt: now })
+    .where(
+      and(
+        eq(session.id, sessionId),
+        sql`${session.createdAt} >= ${at(now.getTime() - ADMIN_SESSION_MAX_AGE_MS)}`,
+        sql`COALESCE(${session.adminLastActiveAt}, ${session.createdAt}) >= ${at(now.getTime() - ADMIN_IDLE_TIMEOUT_MS)}`,
+      ),
+    )
+    .returning({ id: session.id });
+  return rows.length > 0;
 }
 
 /**

@@ -2487,8 +2487,8 @@ pnpm db:set-role -- --email kisi@ornek.com --role user  --reason "yetki geri al�
   ve gerekçeyi verir (`actor_role = 'cli'`). `/yonetim/denetim`'de "Rol
   değiştirildi" olarak görünür. Tetikleyici yoksa betik durur.
 - Rol her istekte veritabanından okunur: açık oturum bir sonraki istekte yeni
-  rolle değerlendirilir. Yönetim alanı ayrıca 12 saat / 30 dakika oturum
-  kuralını uygular (karar 0044).
+  rolle değerlendirilir. Yönetim alanı ayrıca 7 gün / 24 saat yönetim
+  oturumu kuralını uygular (karar 0361); süre dolunca site oturumu silinmez.
 
 **Üretim** - betik bilerek çalışmaz. Onaylı bir işlemde, sahip rolüyle, tek
 transaction'da elle. Denetim satırını tetikleyici yazar (karar 0050); elle

@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { requireCapability } from "../lib/dal.ts";
 import { SITE_BRAND } from "../site-config.ts";
 import styles from "./admin.module.css";
+import { AdminActivity } from "./admin-activity-client.tsx";
 import { ADMIN_NAV } from "./admin-nav.ts";
 import { AdminBreadcrumbs, AdminMobileNav, AdminNavClient } from "./admin-nav-client.tsx";
 
@@ -43,6 +44,7 @@ export default async function YonetimLayout({ children }: { children: ReactNode 
   return (
     <div className={styles.shell}>
       <SkipLink>İçeriğe geç</SkipLink>
+      <AdminActivity />
       <aside className={styles.sidebar} aria-label="Yönetim menüsü">
         <div className={styles.brand}>
           <a href="/yonetim" className={styles.brandLink}>

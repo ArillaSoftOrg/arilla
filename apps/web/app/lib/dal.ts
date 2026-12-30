@@ -13,7 +13,6 @@ import {
   adminLoginPath,
   type Capability,
   canAccessProduct,
-  deleteSession,
   evaluateAdminSession,
   hasCapability,
   isAdminRequestHost,
@@ -72,8 +71,8 @@ async function recordSecurityEvent(name: string, write: () => Promise<void>): Pr
  * - Anonim → `/yonetim/giris` (dönüş yoluyla).
  * - Girişli ama yetkisiz → 404: yönetim alanının varlığı doğrulanmaz;
  *   deneme denetim kaydına `security.access_denied` olarak yazılır.
- * - Yetkili ama yönetim oturumu dolmuş (12 saat) ya da boşta kalmış
- *   (30 dk) → `/yonetim/giris?neden=...`. Normal site oturumu etkilenmez.
+ * - Yetkili ama yönetim oturumu dolmuş (7 gün) ya da boşta kalmış
+ *   (24 saat) → `/yonetim/giris?neden=...`. Normal site oturumu SİLİNMEZ (karar 0361).
  *
  * Dönen `actor` core mutasyonlarına verilir; core aynı yeteneği ikinci kez
  * denetler.
@@ -98,17 +97,14 @@ export async function requireCapability(
   }
   const state = evaluateAdminSession({
     createdAt: user.sessionCreatedAt,
-    lastUsedAt: user.sessionLastUsedAt,
+    adminActiveAt: user.sessionAdminActiveAt,
   });
   if (state !== "ok") {
-    // Oturum sunucuda sonlandırılır: `last_used_at` bu istekte zaten
-    // güncellendi; silinmezse sayfayı yenilemek boşta kalma kuralını
-    // atlatırdı. Yalnızca yönetim yetkili hesaplar buraya gelir.
+    // Yalnız yönetim yetkisi düşer. Hareketsizlik saatini yalnız `touchAdminActivity` ilerletir ve
+    // süresi dolmuş oturumu canlandırmaz, bu yüzden oturumu silmek gerekmez (karar 0361).
     await recordSecurityEvent("admin_session_ended", () =>
       recordAdminSessionEnded(getDatabase(), user, state),
     );
-    const rawToken = await readSessionCookie();
-    if (rawToken) await deleteSession(getDatabase(), rawToken, "session_revoked");
     redirect(adminLoginPath(await currentAdminPath(), state === "idle" ? "bosta" : "sure"));
   }
   return { user, actor: { userId: user.id, role: user.role } };

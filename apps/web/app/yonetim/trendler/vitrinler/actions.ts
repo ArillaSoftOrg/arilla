@@ -12,14 +12,15 @@ import {
 } from "@arilla/core";
 import { type Database, getDatabase } from "@arilla/db";
 import { revalidatePath } from "next/cache";
-import { requireFreshCapability } from "../../../lib/dal.ts";
+import { requireCapability } from "../../../lib/dal.ts";
 import type { TrendActionResult } from "../actions.ts";
 
 /**
- * Tematik vitrin işlemleri (karar 0359). İnce istemci: yetki, doğrulama, kilit ve denetim core'da.
+ * Tematik vitrin işlemleri (karar 0359). Rutin koleksiyon düzenlemesidir, taze giriş istenmez
+ * (karar 0361). İnce istemci: yetki, doğrulama, kilit ve denetim core'da.
  * Başlık, açıklama, oluşturma ve vitrin sırası terim action'larıyla (`../actions.ts`) yapılır.
  */
-type Actor = Awaited<ReturnType<typeof requireFreshCapability>>["actor"];
+type Actor = Awaited<ReturnType<typeof requireCapability>>["actor"];
 
 const FAILURES: Record<Exclude<ShowcaseWriteResult["status"], "updated" | "unchanged">, string> = {
   not_found: "Vitrin ya da koleksiyon bulunamadı.",
@@ -31,14 +32,7 @@ const FAILURES: Record<Exclude<ShowcaseWriteResult["status"], "updated" | "uncha
 async function run(
   write: (db: Database, actor: Actor) => Promise<ShowcaseWriteResult>,
 ): Promise<TrendActionResult> {
-  const { actor, fresh, reauthHref } = await requireFreshCapability("trends.manage");
-  if (!fresh) {
-    return {
-      ok: false,
-      message: "Güvenlik için bu işlemden önce yeniden giriş yap (son girişin 1 saatten eski).",
-      reauthHref,
-    };
-  }
+  const { actor } = await requireCapability("trends.manage");
   try {
     const result = await write(getDatabase(), actor);
     if (result.status === "unchanged") return { ok: true, changed: false };

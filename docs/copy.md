@@ -664,10 +664,10 @@ mutasyonu aynı yeteneği tekrar denetler (docs/decisions/0039).
 | Anahtar | Metin |
 | --- | --- |
 | `admin.login.title` | Yönetim girişi |
-| `admin.login.intro` | Yönetim paneline yetkili hesabınla giriş yap. Yönetim oturumu en fazla 12 saat sürer. |
+| `admin.login.intro` | Yönetim paneline yetkili hesabınla giriş yap. Yönetim oturumu en fazla 7 gün sürer. |
 | `admin.login.no_access` | Bu hesabın yönetim yetkisi yok. Yetkili bir hesapla giriş yap. |
-| `admin.login.expired` | Yönetim oturumun 12 saati doldurdu. Güvenlik için yeniden giriş yap. |
-| `admin.login.idle` | 30 dakikadır işlem yapılmadığı için yönetim oturumun kapandı. Yeniden giriş yap. |
+| `admin.login.expired` | Yönetim oturumun 7 günü doldurdu. Güvenlik için yeniden giriş yap. |
+| `admin.login.idle` | 24 saattir işlem yapılmadığı için yönetim oturumun kapandı. Yeniden giriş yap. |
 | `admin.login.reauth` | Bu işlem için yakın zamanda giriş yapmış olman gerekiyor. Yeniden giriş yap. |
 | `admin.login.back` | Siteye dön |
 | `admin.reauth_link` | Yeniden giriş yap |

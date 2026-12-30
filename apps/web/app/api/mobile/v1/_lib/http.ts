@@ -2,7 +2,12 @@
  * Mobil API ortak parçaları (karar 0345). Kimlik YALNIZ `Authorization: Bearer`; çerez okunmaz,
  * bu yüzden siteler arası istek sahteciliği yüzeyi yoktur.
  */
-import { canAccessProduct, type SessionUser, verifySessionToken } from "@arilla/core";
+import {
+  canAccessProduct,
+  renewSessionExpiry,
+  type SessionUser,
+  verifySessionToken,
+} from "@arilla/core";
 import { getDatabase } from "@arilla/db";
 import { readBodyLimited } from "../../../../lib/limited-body.ts";
 
@@ -31,7 +36,10 @@ export async function sessionUser(request: Request): Promise<SessionUser | null>
   const token = bearerToken(request);
   if (!token) return null;
   const user = await verifySessionToken(getDatabase(), token);
-  return user && canAccessProduct(user) ? user : null;
+  if (!user) return null;
+  // Karar 0361: uygulama kullanıldıkça oturum uzar (cihazda süre tutulmaz, çerez yok).
+  await renewSessionExpiry(getDatabase(), token);
+  return canAccessProduct(user) ? user : null;
 }
 
 const JSON_LIMIT = 16 * 1024;

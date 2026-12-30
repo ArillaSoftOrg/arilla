@@ -5,7 +5,7 @@ const state = vi.hoisted(() => ({
     id: number;
     role: string;
     sessionCreatedAt: Date;
-    sessionLastUsedAt: Date;
+    sessionAdminActiveAt: Date;
   },
   upload: vi.fn(),
 }));
@@ -55,7 +55,7 @@ const freshAdmin = () => ({
   id: 1,
   role: "admin",
   sessionCreatedAt: new Date(),
-  sessionLastUsedAt: new Date(),
+  sessionAdminActiveAt: new Date(),
 });
 
 beforeEach(() => {
@@ -83,11 +83,27 @@ describe("POST /api/yonetim/trendler/[id]/kapak", () => {
     expect((await POST(await req(multipart()), ctx)).status).toBe(404);
     expect(state.upload).not.toHaveBeenCalled();
   });
-  it("taze olmayan giriş 403", async () => {
+  it("rutin içerik işlemi: 1 saatten eski giriş reddedilmez (karar 0361)", async () => {
     state.user = { ...freshAdmin(), sessionCreatedAt: new Date(Date.now() - 2 * 3_600_000) };
+    state.upload.mockResolvedValue({ status: "not_found" });
     const r = await POST(await req(multipart()), ctx);
-    expect(r.status).toBe(403);
-    expect(await r.json()).toEqual({ error: "fresh_login_required" });
+    expect(r.status).not.toBe(403);
+    expect(state.upload).toHaveBeenCalledOnce();
+  });
+  it("yönetim hareketsizliği ya da azami süre dolmuşsa 401", async () => {
+    for (const [ageHours, idleHours] of [
+      [48, 25],
+      [8 * 24, 0],
+    ] as const) {
+      state.user = {
+        ...freshAdmin(),
+        sessionCreatedAt: new Date(Date.now() - ageHours * 3_600_000),
+        sessionAdminActiveAt: new Date(Date.now() - idleHours * 3_600_000),
+      };
+      const r = await POST(await req(multipart()), ctx);
+      expect(r.status).toBe(401);
+      expect(await r.json()).toEqual({ error: "session_expired" });
+    }
     expect(state.upload).not.toHaveBeenCalled();
   });
   it("multipart olmayan istek 400; aşırı büyük gövde 413 (core çağrılmaz)", async () => {
