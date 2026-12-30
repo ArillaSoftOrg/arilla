@@ -1352,6 +1352,11 @@ sunulmaz. Düğme yalnız denenmemiş bir strateji kaldıysa görünür.
 | `chat.search_retrying` | Yeniden arıyorum |
 | `chat.search_retry_failed` | Yeniden arama başlatılamadı. Biraz sonra dener misin? |
 | `chat.web_results_not_kept` | İnternetten gelen sonuçları saklamıyorum, bu yüzden sayfa yenilenince burada görünmezler. |
+| `chat.live_auto.intro` | Aradığın ürünü katalogda bulamadım, internette de baktım. |
+| `chat.live_auto.exact_title` | Aradığın ürünün internetteki karşılıkları |
+| `chat.live_auto.no_exact` | Aradığın ürünün tam karşılığını internette de bulamadım. |
+| `chat.live_auto.similar_title` | Benzer ürünler |
+| `chat.live_auto.none_found` | İnternette de baktım ama uygun ürün bulamadım. |
 
 ## Sohbet hata kartı düğmeleri
 

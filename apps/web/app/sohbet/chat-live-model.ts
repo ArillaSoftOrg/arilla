@@ -102,6 +102,15 @@ export function liveLinkNotes(link: LiveLinkResult): string[] {
   return notes;
 }
 
+/** Karar 0357: kullanıcı istemeden yapılan otomatik internet aramasının metinleri (docs/copy.md `chat.live_auto.*`). */
+export const CHAT_LIVE_AUTO_COPY = {
+  intro: "Aradığın ürünü katalogda bulamadım, internette de baktım.",
+  exactTitle: "Aradığın ürünün internetteki karşılıkları",
+  noExact: "Aradığın ürünün tam karşılığını internette de bulamadım.",
+  similarTitle: "Benzer ürünler",
+  noneFound: "İnternette de baktım ama uygun ürün bulamadım.",
+} as const;
+
 export const CHAT_LIVE_FOLLOW_COPY = {
   compareTitle: "Karşılaştırma",
   unknown: "bilinmiyor",

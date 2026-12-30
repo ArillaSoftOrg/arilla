@@ -28,6 +28,7 @@ export * from "./link-research.ts";
 export * from "./link-turn.ts";
 export * from "./link-view.ts";
 export * from "./live-advisor.ts";
+export * from "./live-auto.ts";
 export * from "./live-chat.ts";
 export * from "./live-click-retention.ts";
 export * from "./live-followup.ts";
