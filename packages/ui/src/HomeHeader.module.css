@@ -189,6 +189,9 @@
   height: 2.75rem;
   overflow: hidden;
   border-radius: var(--radius-pill);
+  /* Harf rengi zeminle birlikte tanimlanir; kapsayicidan miras alinirsa (sohbet ust bari)
+     --ink zemin uzerinde --ink harf gorunmez olur. */
+  color: var(--paper);
   background:
     radial-gradient(
       circle at 30% 20%,
