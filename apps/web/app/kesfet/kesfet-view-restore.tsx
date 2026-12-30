@@ -53,6 +53,27 @@ function waitForNearImages(restoring: boolean): Promise<void> {
   });
 }
 
+/** Karar 0368: yedek kartlarla uç dengelemesi bekleyen (görselleri oturan) ızgarayı bekler; en çok bu kadar. */
+const BALANCE_WAIT_MS = 500;
+
+/**
+ * Sonu ekranda (ya da geri yüklenen konumda ekranın bir ekran üstüne kadar) biten ve dengelemesi sürenler:
+ * sayfa gösterildikten sonra bu ızgaraya kart eklemek altındaki içeriği kaydırırdı, bu yüzden gösterimden
+ * ÖNCE tamamlanması beklenir. Sonu ekranın altında kalan ızgaralar sonradan, kayma üretmeden dengelenir.
+ */
+function balancePending(restoring: boolean): boolean {
+  const height = window.innerHeight;
+  const above = restoring ? height : 0;
+  return [
+    ...document.querySelectorAll<HTMLElement>(
+      "[data-kesfet-page] ul[role='list'][data-balance='pending']",
+    ),
+  ].some((list) => {
+    const rect = list.getBoundingClientRect();
+    return rect.bottom > -above && rect.bottom <= height + 24;
+  });
+}
+
 function gridsReady(): boolean {
   const grids = [...document.querySelectorAll<HTMLElement>('ul[role="list"]')].filter((list) =>
     list.querySelector("img"),
@@ -131,6 +152,10 @@ export function KesfetViewRestore() {
       if (cancelled) return;
       if (restoring) window.scrollTo(0, target);
       await waitForNearImages(restoring);
+      const balanceStarted = performance.now();
+      while (balancePending(restoring) && performance.now() - balanceStarted < BALANCE_WAIT_MS) {
+        await frame();
+      }
       await frame();
       if (cancelled) return;
       if (restoring) settle();

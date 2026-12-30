@@ -14,6 +14,7 @@ export function DiscoverMasonry({
   variant = "page",
   trackClicks = true,
   fill = false,
+  balance = false,
 }: {
   children: ReactNode;
   labelledBy: string;
@@ -23,12 +24,15 @@ export function DiscoverMasonry({
   trackClicks?: boolean;
   /** Karar 0264: gizli havuz kartlarını boşluk doldurmak için aç. */
   fill?: boolean;
+  /** Karar 0368: gizli yedek kartları yalnız sütun uçlarını eşitlemek için aç. */
+  balance?: boolean;
 }) {
   return (
     <MasonryGrid
       labelledBy={labelledBy}
       variant={variant}
       fill={fill}
+      balance={balance}
       {...(trackClicks
         ? {
             onClick: (event: MouseEvent<HTMLUListElement>) => {

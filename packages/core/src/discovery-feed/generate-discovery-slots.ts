@@ -13,7 +13,7 @@
 import { type Database, discoverySlot, publicFind } from "@arilla/db";
 import { desc, eq, sql } from "drizzle-orm";
 
-const SLOTS_PER_DAY = 20;
+export const SLOTS_PER_DAY = 20;
 
 export interface GenerateDiscoverySlotsResult {
   /** false: o tarih icin slot zaten vardi, tekrar uretilmedi (idempotent). */
@@ -22,7 +22,7 @@ export interface GenerateDiscoverySlotsResult {
 }
 
 /** UTC gün sayısı - `slotDate` bazlı deterministik rotasyon ofseti için. */
-function dayNumber(slotDate: string): number {
+export function dayNumber(slotDate: string): number {
   return Math.floor(new Date(`${slotDate}T00:00:00Z`).getTime() / 86_400_000);
 }
 

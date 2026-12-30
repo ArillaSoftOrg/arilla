@@ -20,6 +20,7 @@ export function DiscoverGrid({
   trackClicks = true,
   layout = "masonry",
   fill = false,
+  reserve = [],
 }: {
   items: readonly DiscoveryItem[];
   labelledBy: string;
@@ -33,6 +34,12 @@ export function DiscoverGrid({
    * (sabit limit yok, havuz sınırı aşılmaz).
    */
   fill?: boolean;
+  /**
+   * Karar 0368: bölümün gerçek ürün listesinin ARKASINA gizli (görseli indirilmez) yedek kartlar eklenir;
+   * ızgara bunlardan yalnız sütun uçlarını eşitlemek için gerektiği kadarını açar. Yedekler `items` ile
+   * aynı kaynaktan ve aynı uygunluk kurallarıyla gelir, `items` ile tekrar etmez (`KesfetView`).
+   */
+  reserve?: readonly DiscoveryItem[];
 }) {
   if (layout === "carousel") {
     return (
@@ -54,6 +61,7 @@ export function DiscoverGrid({
       variant={variant}
       trackClicks={trackClicks}
       fill={fill}
+      balance={reserve.length > 0}
     >
       {items.map((item, index) => (
         <DiscoverCard
@@ -62,6 +70,9 @@ export function DiscoverGrid({
           priority={index < priorityCount}
           pooled={fill && index >= INITIAL_VISIBLE}
         />
+      ))}
+      {reserve.map((item) => (
+        <DiscoverCard key={item.id} item={item} priority={false} pooled />
       ))}
     </DiscoverMasonry>
   );

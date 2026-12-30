@@ -8,6 +8,7 @@ import {
   useLayoutEffect,
   useRef,
 } from "react";
+import { MAX_CANDIDATES, selectBalance } from "./masonry-balance.ts";
 import { chooseColumns, median } from "./masonry-columns.ts";
 import { runFill } from "./masonry-fill.ts";
 import styles from "./masonry-grid.module.css";
@@ -28,6 +29,16 @@ const SHAPE_MIN_KNOWN = 3;
 const NARROW_CARD_PX = 130;
 /** Kartın iki yanındaki aksiyon payı. */
 const ACTION_INSETS = 16;
+/** Karar 0368: uç dengelemede kabul edilen sütun farkı, en uzun sütunun aşılabileceği asgari pay ve geçiş başına üst sınır. */
+const BALANCE_TOLERANCE = 40;
+const BALANCE_MIN_SLACK = 32;
+/** Dengelemede en uzun sütunun aşılabileceği pay: ortalama kart yüksekliğinin bu katı. */
+const BALANCE_GROWTH = 1.6;
+const BALANCE_MAX_ADD = 10;
+/** Gösterilmiş sayfada ızgara sonu, ekran yüksekliğinin bu katından yakınsa dengelenir. */
+const BALANCE_APPROACH = 3;
+/** Keşfet sayfası (`kesfet-view-restore.tsx`) gösterilene kadar gizlidir: o aralıkta eklenen kart kayma sayılmaz. */
+const HIDDEN_PAGE_SELECTOR = "[data-kesfet-page]:not([data-settled])";
 /** Sekme değişiminde sütun sıçramasın: karar sonuç grubu başına saklanır (yalnız bellekte). */
 const decidedShapes = new Map<string, number | null>();
 
@@ -144,6 +155,7 @@ export function MasonryGrid({
   id,
   variant = "page",
   fill = false,
+  balance = false,
   onClick,
   columnsKey,
 }: {
@@ -162,6 +174,13 @@ export function MasonryGrid({
    * ulaşana ve uçları dengelenene kadar sırayla açılır (`masonry-fill.ts`).
    */
   fill?: boolean;
+  /**
+   * Karar 0368: `data-pool` işaretli gizli YEDEK kartlar yalnız en kısa ve en uzun sütun arasındaki farkı
+   * azaltmak için açılır (ızgara büyümez; `masonry-balance.ts`). Yalnız görünür kartların görselleri
+   * oturduktan sonra ve ızgaranın sonu ekranın dışındayken (ya da sayfa henüz gösterilmemişken) çalışır;
+   * ekrandaki içerik kaymaz.
+   */
+  balance?: boolean;
   onClick?: MouseEventHandler<HTMLUListElement>;
   /** `chat`: sonuç grubunun kimliği; sütun kararı yeniden çizimde korunur. */
   columnsKey?: string;
@@ -220,18 +239,16 @@ export function MasonryGrid({
 
   const fillRef = useRef(fill);
   fillRef.current = fill;
+  const balanceRef = useRef(balance);
+  balanceRef.current = balance;
   const filling = useRef(false);
 
-  const layout = useCallback(() => {
-    const first = place();
-    const list = listRef.current;
-    if (!first || !list || !fillRef.current || filling.current) return;
-    const pool = ([...list.children] as HTMLElement[]).filter(
-      (li) => li.hidden && li.dataset.pool === "",
-    );
-    if (pool.length === 0) return;
-    filling.current = true;
-    try {
+  const growPool = useCallback(
+    (list: HTMLElement, first: { heights: number[]; columns: number }) => {
+      const pool = ([...list.children] as HTMLElement[]).filter(
+        (li) => li.hidden && li.dataset.pool === "",
+      );
+      if (pool.length === 0) return;
       const visible = [...list.children].filter((li) => !(li as HTMLElement).hidden).length;
       const avg =
         visible > 0 ? Math.max(...first.heights) / Math.max(1, visible / first.columns) : 300;
@@ -256,10 +273,126 @@ export function MasonryGrid({
       });
       for (const index of result.accepted) (pool[index] as HTMLElement).dataset.pool = "open";
       if (result.accepted.length > 0) place();
+    },
+    [place],
+  );
+
+  /**
+   * Karar 0368: yedeklerden yalnız sütun uçlarını eşitleyen küçük bir altküme açılır. Kart yüksekliği
+   * görselin oranına bağlı olduğundan (veride boyut yok), karar öncesinde en çok `MAX_CANDIDATES`
+   * yedeğin görseli gizliyken (düşük öncelikle) yüklenir ve çerçevelenir; seçim gerçek yüksekliklerle
+   * yapılır, açılan kart sonradan boyut değiştirmez. Yüklenemeyen görselli yedek hiç gösterilmez.
+   *
+   * Zamanlama (ekrandaki içerik asla kaymaz): sayfa gösterilmeden önce yalnız sonu ilk ekrana sığan
+   * ızgaralar; sayfa gösterildikten sonra yalnız sonu ekranın dışında ve `BALANCE_APPROACH` ekran
+   * yüksekliği içinde olanlar. Durumlar (`data-balance`): `idle` (sırası gelmedi), `pending` (görseller
+   * bekleniyor), `done` (bu yerleşim için yapılacak bir şey yok).
+   */
+  const balancePool = useCallback(
+    (list: HTMLElement, first: { heights: number[]; columns: number }) => {
+      // Yalnız en son açılan karttan SONRAKİ yedekler aday olur: açılanlar böylece hep sütun uçlarına
+      // eklenir (yerleşim "en kısa sütun önce" benzetimiyle birebir tutar, mevcut kartlar kaymaz).
+      const children = [...list.children] as HTMLElement[];
+      let lastShown = -1;
+      children.forEach((li, index) => {
+        if (!li.hidden) lastShown = index;
+      });
+      const reserve = children.filter(
+        (li, index) => index > lastShown && li.hidden && li.dataset.pool === "",
+      );
+      if (reserve.length === 0 || first.columns < 2) {
+        list.dataset.balance = "done";
+        return;
+      }
+      if (Math.max(...first.heights) - Math.min(...first.heights) <= BALANCE_TOLERANCE) {
+        list.dataset.balance = "done";
+        return;
+      }
+      const bottom = list.getBoundingClientRect().bottom;
+      const viewport = window.innerHeight;
+      const hiddenPage = list.closest(HIDDEN_PAGE_SELECTOR) !== null;
+      const endOnScreen = bottom <= viewport + 24;
+      // Gösterilmemiş sayfada yalnız ilk ekrana sığan ızgara (sonra eklemek altını kaydırırdı); gösterilmiş
+      // sayfada yalnız sonu henüz ekranın dışında ve yakın olan ızgara.
+      const allowed = hiddenPage
+        ? endOnScreen
+        : !endOnScreen && bottom < viewport * BALANCE_APPROACH;
+      if (!allowed) {
+        list.dataset.balance = "idle";
+        return;
+      }
+      // Yükseklikler görseller oturunca kesinleşir; öncesinde yapılan seçim sonradan uyumsuz kalabilir.
+      const visible = ([...list.children] as HTMLElement[]).filter((li) => !li.hidden);
+      if (!visible.every(isMediaSettled)) {
+        list.dataset.balance = "pending";
+        return;
+      }
+      // Yedek görselleri yükle; kırık olanları ele.
+      const windowed: HTMLElement[] = [];
+      let waiting = false;
+      for (const li of reserve) {
+        if (windowed.length >= MAX_CANDIDATES) break;
+        const img = li.querySelector("img");
+        if (img?.loading === "lazy") {
+          img.setAttribute("fetchpriority", "low");
+          img.loading = "eager";
+        }
+        if (img?.complete && img.naturalWidth === 0) {
+          li.dataset.pool = "rejected";
+          continue;
+        }
+        if (img && !(img.complete && isShapeSettled(li))) waiting = true;
+        windowed.push(li);
+      }
+      if (waiting) {
+        list.dataset.balance = "pending";
+        return;
+      }
+      if (windowed.length === 0) {
+        list.dataset.balance = "done";
+        return;
+      }
+      const gap =
+        Number.parseFloat(getComputedStyle(windowed[0] as HTMLElement).paddingBlockEnd) || 0;
+      for (const li of windowed) li.hidden = false;
+      const heights = windowed.map((li) => {
+        const media = li.querySelector<HTMLElement>(MEDIA_SELECTOR);
+        if (media) evaluateInfo(media);
+        return (li.firstElementChild?.getBoundingClientRect().height ?? 0) + gap;
+      });
+      for (const li of windowed) li.hidden = true;
+      const average = heights.reduce((sum, h) => sum + h, 0) / heights.length;
+      const result = selectBalance({
+        columnHeights: first.heights,
+        candidateHeights: heights,
+        tolerance: BALANCE_TOLERANCE,
+        slack: Math.max(BALANCE_MIN_SLACK, average * BALANCE_GROWTH),
+        maxAdd: BALANCE_MAX_ADD,
+      });
+      list.dataset.balance = "done";
+      if (result.indices.length === 0) return;
+      for (const index of result.indices) {
+        const li = windowed[index] as HTMLElement;
+        li.hidden = false;
+        li.dataset.pool = "open";
+      }
+      place();
+    },
+    [place],
+  );
+
+  const layout = useCallback(() => {
+    const first = place();
+    const list = listRef.current;
+    if (!first || !list || filling.current) return;
+    filling.current = true;
+    try {
+      if (fillRef.current) growPool(list, first);
+      else if (balanceRef.current) balancePool(list, first);
     } finally {
       filling.current = false;
     }
-  }, [place]);
+  }, [place, growPool, balancePool]);
 
   const onLoadCapture = useSmartMedia(listRef, FRAME_OPTIONS, layout);
 
@@ -271,6 +404,33 @@ export function MasonryGrid({
     }, SHAPE_TIMEOUT_MS);
     return () => window.clearTimeout(timer);
   }, [adaptive, layout]);
+
+  // Karar 0368: ızgara sonuna yaklaşılınca (görsel yüklemesi olmasa da) dengeleme sırası gelir.
+  useEffect(() => {
+    if (!balance) return;
+    let frame = 0;
+    const onScroll = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        const list = listRef.current;
+        if (list && list.dataset.balance !== "done") layout();
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    // Sayfa gösterildiği an (`data-settled`) kaydırma beklemeden sıra gelen ızgaralar değerlendirilir.
+    const page = listRef.current?.closest("[data-kesfet-page]");
+    const settled =
+      page && typeof MutationObserver !== "undefined" ? new MutationObserver(onScroll) : null;
+    if (page) settled?.observe(page, { attributes: true, attributeFilter: ["data-settled"] });
+    return () => {
+      settled?.disconnect();
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [balance, layout]);
 
   // İlk yerleşim boyamadan önce: varsayılan sütun sayısı bir an görünüp değişmesin.
   useLayoutEffect(() => {
