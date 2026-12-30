@@ -131,7 +131,7 @@ export function TrendFeatureCard({
   eyebrow: string | null;
   headingLevel?: 2 | 3;
   eager?: boolean;
-  /** Tek koleksiyonlu vitrin: "Koleksiyonu keşfet" bağlantı yazısı da gösterilir. */
+  /** Büyük kartın altında "Koleksiyonu keşfet →" yazısı (dekoratif; bağlantı başlıktadır). */
   cta?: boolean;
 }) {
   const Heading = headingLevel === 2 ? "h2" : "h3";

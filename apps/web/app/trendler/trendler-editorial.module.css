@@ -97,6 +97,28 @@
   transform: rotate(-135deg);
 }
 
+/* Kaydirma oklari her genislikte YALNIZ gercek tasmada gorunur (kapta `data-overflow`). Tasma
+   varken sagda yer ayrilmis ok (konum degistirmez: yalniz gorunurluk); solda, kaydirilmis listede
+   kenara oturan ok. Sekmelerin kendisi ve sirasi degismez. */
+.tabScroller[data-overflow] .tabHint[data-dir="end"] {
+  display: grid;
+  visibility: hidden;
+}
+
+.tabScroller[data-overflow] .tabHint[data-dir="end"][data-show] {
+  visibility: visible;
+}
+
+.tabScroller[data-overflow] .tabHint[data-dir="start"][data-show] {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  display: grid;
+  width: var(--size-touch-target);
+  justify-items: start;
+  padding-inline-start: var(--space-2);
+}
+
 .tabList {
   display: flex;
   flex: 1 1 auto;
@@ -280,6 +302,13 @@
   object-position: var(--cover-focal, 50% 50%);
 }
 
+/* Buyuk yatay kart: kapak gorseli (3:2) kutuya gore dikeyde kirpilir; varsayilan merkez kisilerin
+   basini keserdi. Odak noktasi tanimsizsa ust bolum (%18) esas alinir; yonetimde verilen odak noktasi
+   (`--cover-focal`) her zaman onceliklidir. Kapak dosyalari degismez. */
+.featureMedia .coverImage {
+  object-position: var(--cover-focal, 50% 18%);
+}
+
 .cover[data-kind="product"] .coverImage {
   padding: 8%;
   object-fit: contain;
@@ -416,7 +445,11 @@
 }
 
 .plainTitle {
+  display: -webkit-box;
   margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
   color: var(--ink);
   font-size: var(--text-h3);
   font-weight: var(--font-weight-medium);
@@ -642,7 +675,11 @@
 }
 
 .compactTitle {
+  display: -webkit-box;
   margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
   color: var(--ink);
   font-size: var(--text-small);
   font-weight: var(--font-weight-medium);
@@ -699,27 +736,6 @@
     padding-inline: calc(var(--gutter) - var(--space-2));
     /* Secili sekme kaydirilinca sagdaki ok/solma alaninin altinda kalmaz. */
     scroll-padding-inline: var(--gutter) var(--space-8);
-  }
-
-  /* Tasma varken sagda yer ayrilmis ok (konum degistirmez: yalniz gorunurluk); solda, kaydirilmis
-     listede kenara oturan ok. Sekmelerin kendisi ve sirasi degismez. */
-  .tabScroller[data-overflow] .tabHint[data-dir="end"] {
-    display: grid;
-    visibility: hidden;
-  }
-
-  .tabScroller[data-overflow] .tabHint[data-dir="end"][data-show] {
-    visibility: visible;
-  }
-
-  .tabScroller[data-overflow] .tabHint[data-dir="start"][data-show] {
-    position: absolute;
-    inset-block: 0;
-    inset-inline-start: 0;
-    display: grid;
-    width: var(--size-touch-target);
-    justify-items: start;
-    padding-inline-start: var(--space-2);
   }
 }
 
