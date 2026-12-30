@@ -48,6 +48,37 @@ offer.external_id" ve "stok bilinmiyor" testleri 30 Aralık 2026'da en az iki ta
 
 ---
 
+## Ürün sayfası: inceleme bulguları (30 Aralık 2026)
+
+Yüksek öncelikli beş bulgu karar 0366 ile giderildi (PR #720). Kalanlar, önem sırasıyla:
+
+**Orta**
+
+- [ ] Fiyat alarmı güncel fiyatın üstünde hedef kabul ediyor (20.216 TL'lik üründe 999.999 TL); form odaklanmıyor.
+- [ ] Fiyat geçmişi çoğunlukla boş ya da tek noktalı (incelenen 228 sayfanın 211'inde tek gözlem); boş aralık 0–0,01 TL ekseni çiziyor.
+- [ ] Özellik, açıklama, kategori ve gezinme izi (breadcrumb) yok.
+- [ ] İncelenen 228 canlı sayfanın hiçbirinde benzer ürün görünmedi; nedeni araştırılmadı.
+- [ ] Mobilde galeri 288 px'te sola yaslı, mağaza düğmesi ilk ekranın altında; sabit düğme ve yakınlaştırma yok.
+- [ ] Beden/seçenek değişince sayfa yeniden yüklenip başa dönüyor; liste uzun.
+- [ ] Giriş penceresi metni kaydetme/alarma uymuyor; misafirin girdiği hedef fiyat girişte kayboluyor (koddan; giriş akışı tamamlanmadı).
+
+**Düşük**
+
+- [ ] 404 ve hata sayfalarında "Arilla" adı ve geliştirici metni görünüyor.
+- [ ] Fiyatı olmayan üründe yapılabilecek bir şey yok.
+- [ ] Kırık görselde yer tutucu çöküyor; renk seçiciler kırık simge gösteriyor (galeri değişikliğinden sonra yeniden bakılmadı).
+- [ ] Masaüstünde "Paylaş" düğmesi diğerlerinden alçak ve hizasız (44 px / 52 px).
+- [ ] Cloudflare Insights betiği CSP'ye takılıp her sayfada konsol hatası veriyor.
+
+## Sohbet ve mobil API: alternatiflerde fiyat süzgeci yok
+
+`findAlternatives` fiyata göre süzmüyor. Karar 0366 süzgeci (`findCheaperAlternatives`) yalnız web
+ürün sayfasında. Sohbet (`chat-results.tsx`, `chat-product-actions.ts`) ve mobil API
+(`apps/web/app/api/mobile/v1/_lib/catalog.ts`, iOS tüketiyor) daha pahalı ya da karşılaştırılamaz
+ürün döndürebilir.
+
+- [ ] Bu yüzeylerdeki "daha uygun" iddiası ve etiketleri incelenecek; gerekiyorsa aynı süzgeç uygulanacak.
+
 ## Blok A — Temel (kod yazmadan önce)
 
 ### A1. Monorepo iskeleti

@@ -288,10 +288,14 @@ sınırlar (ücretsiz arama sayısı vb.) yazılmaz.
 | --- | --- |
 | `product.saving` | {tutar} tasarruf |
 | `product.price_lowest_90d` | Son 90 günün en düşük fiyatı |
-| `product.price_dropped_count` | Son 3 ayda {n} kez daha uygun fiyatlıydı |
+| `product.price_dropped_count` | Son 90 günde fiyat {n} kez düştü |
+| `product.price_dropped_count_multi` | Son 90 günde bir mağazada fiyat {n} kez düştü |
 | `product.list_price_note` | Liste fiyatı {gün} gün önce {tutar} idi. |
 | `product.updated_at` | {süre} önce güncellendi |
 | `product.out_of_stock` | Şu an stokta yok |
+| `product.out_of_stock_note` | Bu bilgi son kontrole ait; mağazada durum değişmiş olabilir. |
+| `product.check_at_merchant` | {mağaza}'da kontrol et |
+| `product.notify_restock` | Stoğa gelince haber ver |
 | `product.stock_unknown` | Stok durumu mağazada görülür (kaynak stok bildirmediğinde; "stokta yok" yazılmaz, karar 0130) |
 | `product.your_size` | Senin bedenin |
 | `product.size_unavailable` | Bu beden şu an yok |
@@ -607,6 +611,7 @@ sade biçimde belirir ve azaltılmış hareket tercihinde doğrudan görünür.
 | `alert.price_created` | {tutar} altına düşünce haber vereceğiz. |
 | `alert.restock_created` | Stoğa girince haber vereceğiz. |
 | `alert.size_created` | {beden} bedeni gelince haber vereceğiz. |
+| `alert.sizes_created` | {bedenler} bedenleri gelince haber vereceğiz. |
 | `email.login_subject` | Giriş bağlantın |
 | `email.login_title` | Giriş bağlantın hazır |
 | `email.login_action` | Giriş yap |

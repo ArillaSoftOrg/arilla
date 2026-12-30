@@ -31,13 +31,15 @@
 /* design.md "Ürün fotoğrafı ve koyu tema": fotograf --surface-raised
    panelin icinde kalir; beyaz zeminli gorsel koyu temada yuzmez. */
 .mediaFrame {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   aspect-ratio: 1 / 1;
   /* Kare cerceve sabit: yukleme ve gorsel degisimi yerlesimi kaydirmaz. */
   max-height: min(36vh, 18rem);
-  padding: var(--space-3);
+  --media-inset: var(--space-3);
+  padding: var(--media-inset);
   border: var(--border-width) solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface-raised);
@@ -47,11 +49,16 @@
 .image {
   display: block;
   /* Kirpma yok (contain) ve buyutme yok: kucuk gorsel dogal boyutunu asmaz;
-     dikey, yatay ve kare gorsel cerceveye orantili oturur. */
+     dikey, yatay ve kare gorsel cerceveye orantili oturur. Akis icinde yuzde
+     max-height WebKit'te cozulmez (cerceve yuksekligi aspect-ratio'dan gelir) ve dikey
+     gorsel kirpilirdi; mutlak konumda ust sinir her motorda cercevenin kutusudur. */
+  position: absolute;
+  inset: 0;
+  margin: auto;
   width: auto;
   height: auto;
-  max-width: 100%;
-  max-height: 100%;
+  max-width: calc(100% - 2 * var(--media-inset));
+  max-height: calc(100% - 2 * var(--media-inset));
   object-fit: contain;
   border-radius: var(--radius-md);
   /* ProductImage varsayilan --surface zemini contain'de gorselin yanlarinda
@@ -242,7 +249,8 @@
   background: var(--accent-hover);
 }
 
-.primaryCta:focus-visible {
+.primaryCta:focus-visible,
+.checkCta:focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
@@ -253,6 +261,53 @@
       background-color var(--duration-fast) var(--ease-standard),
       border-color var(--duration-fast) var(--ease-standard);
   }
+}
+
+/* Karar 0366: stok disi teklifin cikisi birincil eylem gibi gorunmez. */
+.checkCta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: var(--size-touch-target);
+  padding: var(--space-3) var(--space-6);
+  border: var(--border-width) solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--text-small);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-normal);
+  text-align: center;
+  text-decoration: none;
+}
+
+.checkCta:hover {
+  border-color: var(--ink);
+}
+
+.soldOut {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--alert);
+  border-radius: var(--radius-md);
+}
+
+.soldOutTitle {
+  margin: 0;
+  color: var(--alert);
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-normal);
+}
+
+.soldOutNote {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: var(--text-small);
+  line-height: var(--line-height-normal);
 }
 
 .primaryMeta {
@@ -467,7 +522,7 @@
 @media (min-width: 768px) {
   .mediaFrame {
     max-height: min(70vh, 34rem);
-    padding: var(--space-4);
+    --media-inset: var(--space-4);
   }
 
   .hero {
@@ -492,7 +547,7 @@
   }
 
   .mediaFrame {
-    padding: var(--space-6);
+    --media-inset: var(--space-6);
   }
 
   .altList {

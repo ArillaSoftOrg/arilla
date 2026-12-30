@@ -18,6 +18,9 @@ vi.mock("next/headers", () => ({
   }),
 }));
 
+// `revalidatePath` istek bağlamı ister; sayfa önbelleği bu testin konusu değil.
+vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
+
 function assertLocal(name: string): string {
   const url = process.env[name];
   if (!url) throw new Error(`${name} tanımlı değil`);

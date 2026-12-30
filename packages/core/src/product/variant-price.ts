@@ -91,6 +91,18 @@ function formatAmount(amount: number): string {
     : amount.toLocaleString("tr-TR", { maximumFractionDigits: 3 });
 }
 
+/**
+ * İki FARKLI ürünün fiyatı yan yana konabilir mi (karar 0366): başlıktaki ticari miktar
+ * (hacim/ağırlık + paket) ya da yalnız paket adedi aynı olmalı. "3'lü paket" tekli ürünün,
+ * 30 ml şişe 100 ml şişenin "daha uygun" alternatifi değildir.
+ */
+export function packagingKey(title: string): string {
+  const quantity = parseQuantity(title);
+  if (quantity) return quantityKey(quantity);
+  const pack = PACK_WORD.exec(title);
+  return `adet:${pack ? Number(pack[1]) : 1}`;
+}
+
 export function quantityKey(quantity: Quantity): string {
   return `${quantity.pack > 1 ? `${quantity.pack}x` : ""}${formatAmount(quantity.amount).replace(",", ".")}${quantity.unit}`;
 }
