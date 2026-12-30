@@ -66,6 +66,7 @@ async function redirectOf(fn: () => Promise<unknown>): Promise<string> {
 const suffix = Date.now();
 const USER_EMAIL = `gcb-user-${suffix}@example.test`;
 const ADMIN_EMAIL = `gcb-admin-${suffix}@example.test`;
+const ALARM_EMAIL = `gcb-alarm-${suffix}@example.test`;
 const SECRET = "test-client-secret-value";
 let errors: string[] = [];
 
@@ -120,7 +121,9 @@ afterAll(async () => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   await owner(async (client) => {
-    await client.query("DELETE FROM app_user WHERE email = ANY($1)", [[USER_EMAIL, ADMIN_EMAIL]]);
+    await client.query("DELETE FROM app_user WHERE email = ANY($1)", [
+      [USER_EMAIL, ADMIN_EMAIL, ALARM_EMAIL],
+    ]);
   });
   await ownerPool?.end();
 });
@@ -137,6 +140,26 @@ describe("Google callback", () => {
     expect(state.cookies.has("session")).toBe(true);
     expect(state.cookies.has("google_oauth_state")).toBe(false);
     expect(errors).toEqual([]);
+  });
+
+  // Karar 0369: misafirin hedef fiyatı `next` sorgusunda taşınır.
+  it("alarm hedefi taşıyan next yeni ve dönen kullanıcıda korunur; iptalde de kaybolmaz", async () => {
+    const next = "/urun/deneme-urun?boyut=100ml&alarm=100000";
+    const profile = { sub: `gcb-sub-alarm-${suffix}`, email: ALARM_EMAIL };
+    expect((await startThenCallback(next, profile)).to).toBe(next);
+    state.cookies.clear();
+    expect((await startThenCallback(next, profile)).to).toBe(next);
+
+    state.cookies.clear();
+    const { GET: start } = await import("./route.ts");
+    await redirectOf(() =>
+      start(new Request(`http://localhost:3000/giris/google?next=${encodeURIComponent(next)}`)),
+    );
+    const { GET: callback } = await import("./callback/route.ts");
+    const cancelled = await redirectOf(() =>
+      callback(new Request("http://localhost:3000/giris/google/callback?error=access_denied")),
+    );
+    expect(new URL(cancelled, "http://localhost:3000").searchParams.get("next")).toBe(next);
   });
 
   it("yönetici güvenli next'e döner; dış adres next'i düşer", async () => {
