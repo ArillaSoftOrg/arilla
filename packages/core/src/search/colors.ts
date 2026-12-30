@@ -33,3 +33,20 @@ export function colorSurfaces(folded: string): readonly string[] {
     []
   );
 }
+
+/**
+ * Renk slotlarindan esdegerleri cikarir: kullanicinin yazdigi kelime kalir. Cikarilacak bir sey yoksa `null`.
+ * Arama once bu dar slotlarla kosulur; esdegerler yalniz sonuc az kalinca devreye girer (karar 0351 eki).
+ */
+export function withoutColorEquivalents(slots: readonly (readonly string[])[]): string[][] | null {
+  let removed = false;
+  const narrow = slots.map((slot) => {
+    const [word, ...rest] = slot;
+    if (word === undefined) return [];
+    const colors = colorSurfaces(word);
+    const kept = rest.filter((alt) => !colors.includes(alt));
+    if (kept.length !== rest.length) removed = true;
+    return [word, ...kept];
+  });
+  return removed ? narrow : null;
+}
