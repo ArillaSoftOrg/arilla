@@ -97,7 +97,7 @@ export interface Listing {
   platform: ListingPlatform;
   title: string;
   url: string;
-  /** Yalnız ilan başlığında tek tutar varsa; yoksa `null` ("Fiyatı ilanda gör"). */
+  /** Yalnız ilan başlığında tek tutar varsa; yoksa `null` (fiyat yeri boş kalır). */
   priceKurus: number | null;
   /** Arama sonucunun küçük görseli (yalnız beyaz listedeki adres); ilan sayfasından ALINMAZ. */
   imageUrl: string | null;

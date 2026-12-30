@@ -51,10 +51,10 @@ export function liveCardPrice(card: LiveChatCard): string {
 
 /** Kartın fiyat satırı: "₺25.626 · Myrefurbished fiyatı · listedeki fiyat" (fiyatı veren mağaza açıkça yazılır). */
 export function liveCardPriceLine(card: LiveChatCard): string {
-  // İlan kartı (karar 0342): fiyat yalnız başlıkta yazıyorsa; doğrulanmış değildir.
+  // İlan kartı (karar 0342): fiyat yalnız başlıkta yazıyorsa (doğrulanmış değildir); yoksa satır boş.
   if (card.listing) {
     return card.priceKurus === null
-      ? LISTING_COPY.priceUnknown
+      ? ""
       : `${formatLiveKurus(card.priceKurus)} · ${LISTING_COPY.priceInTitle}`;
   }
   const parts = [liveCardPrice(card)];
@@ -69,7 +69,6 @@ export const LISTING_COPY = {
   sourceNote:
     "Bu ilanlar katalogda yok; ilan sitelerine ait arama motoru sonuçlarıdır ve doğrulanmadı.",
   badge: "İlan",
-  priceUnknown: "Fiyatı ilanda gör",
   priceInTitle: "ilan başlığında yazan fiyat",
   linkButton: "İlan bağlantısını getir",
   linkOpen: "İlana git",
