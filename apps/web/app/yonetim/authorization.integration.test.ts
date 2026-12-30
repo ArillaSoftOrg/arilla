@@ -357,6 +357,12 @@ const PAGES: {
     admin: true,
     call: async () => (await import("./kullanicilar/page.tsx")).default(),
   },
+  // Karar 0382: lig raporu ve onaylar (yalnizca yonetici).
+  {
+    name: "/yonetim/lig",
+    admin: true,
+    call: async () => (await import("./lig/page.tsx")).default(),
+  },
   {
     name: "/yonetim/mesajlar",
     admin: true,
@@ -1124,6 +1130,27 @@ const ACTIONS: ActionCase[] = [
     moderator: false,
     call: async () =>
       (await import("./trendler/actions.ts")).searchTrendProductsAction({ query: "a" }),
+  },
+  {
+    module: "lig",
+    name: "decideReportAction",
+    moderator: false,
+    // Bos form: yetkili rolde de kayit bulunamaz, veri degismez.
+    call: async () => (await import("./lig/actions.ts")).decideReportAction(new FormData()),
+  },
+  {
+    module: "lig",
+    name: "awardFeedbackAction",
+    moderator: false,
+    // Bos form: yetkili rolde de kayit bulunamaz, veri degismez.
+    call: async () => (await import("./lig/actions.ts")).awardFeedbackAction(new FormData()),
+  },
+  {
+    module: "lig",
+    name: "blockInviteAction",
+    moderator: false,
+    // Bos form: yetkili rolde de kayit bulunamaz, veri degismez.
+    call: async () => (await import("./lig/actions.ts")).blockInviteAction(new FormData()),
   },
   {
     module: "mesajlar",
