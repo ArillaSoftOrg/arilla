@@ -236,3 +236,4 @@ DETACH edilir.
 | `0153_trend_term_dedupe_rank_seed.sql` | Trendler (karar 0317): baslangic verisi `ogrenci`=10; yeniden calismada editor degisikligini ezmez (denetimde `trend_terms.priority` yoksa ve deger hala 100 ise) |
 | `0154_trend_term_description.sql` | Trendler (karar 0317): `trend_term.description TEXT NULL` (1–200 karakter, kirpilmis; bos metin NULL) + `arilla_app` icin UPDATE (description) |
 | `0155_trend_term_description_seed.sql` | Trendler (karar 0317): Sezonluk/Ogrenci aciklamalari; yalniz NULL ve `trend_terms.description` denetim kaydi yoksa (editoru ezmez, kaldirmayi geri getirmez) |
+| `0163_lexicon_drop_knitted_synonym.sql` | `kind: data` (karar 0364): "knitted" -> "kazak" es anlam satiri silinir (orme sapka/elbise/sus kazak sayiliyordu). Sema degismez |
