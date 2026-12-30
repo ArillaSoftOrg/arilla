@@ -4439,3 +4439,24 @@ CREATE TABLE IF NOT EXISTS admin_stat_snapshot (
     CONSTRAINT admin_stat_snapshot_key_check CHECK (key ~ '^[a-z_]{1,40}$'),
     CONSTRAINT admin_stat_snapshot_duration_check CHECK (duration_ms >= 0)
 );
+
+-- TOPLU KULLANIM ISTATISTIKLERI (0167, karar 0378)
+CREATE TABLE IF NOT EXISTS report_metric_snapshot (
+    period_kind        TEXT        NOT NULL,
+    -- Europe/Istanbul calendar day; first day of the month; for 'total' the last day included
+    -- in a count that starts at the first record.
+    period_start       DATE        NOT NULL,
+    metric             TEXT        NOT NULL,
+    -- 'all'; by account role at computation time: 'external' (user) or 'staff'; 'guest' (no account).
+    segment            TEXT        NOT NULL,
+    value              BIGINT      NOT NULL,
+    definition_version SMALLINT    NOT NULL,
+    computed_at        TIMESTAMPTZ NOT NULL,
+    PRIMARY KEY (period_kind, period_start, metric, segment, definition_version),
+    CONSTRAINT report_metric_snapshot_period_check CHECK (period_kind IN ('day', 'month', 'total')),
+    CONSTRAINT report_metric_snapshot_metric_check CHECK (metric ~ '^[a-z_]{1,48}$'),
+    CONSTRAINT report_metric_snapshot_segment_check CHECK (segment IN ('all', 'external', 'staff', 'guest')),
+    CONSTRAINT report_metric_snapshot_value_check CHECK (value >= 0)
+);
+
+REVOKE UPDATE, DELETE, TRUNCATE ON report_metric_snapshot FROM arilla_app;

@@ -1564,6 +1564,7 @@ NULL'a çekilen satır sayılarını verir (kişisel veri yok).
 | İş | Kapsam | Durum |
 | --- | --- | --- |
 | `cleanup-auth` | `auth_token`, `phone_login_code`, `session` süresi dolanlar | çalışıyor |
+| `snapshotReportMetrics` | silmez: silme adımlarından önce toplu sayıları `report_metric_snapshot`'a yazar (0378); koşu ayrıntısı `reportSnapshot` | `cleanup-auth` içinde, yalıtılmış adım |
 | `purgeExpiredActivity` | `user_activity_event` 180 gün, `query_norm` 90 gün, `auth_event` 1 yıl, `user_consent.ip` 1 yıl | çalışıyor: `cleanup-auth` içinde, ayrı cron yok (0049) |
 | `purgeExpiredLinkSourceEmbeddings` | süresi dolmuş, aktif sohbetle ilişkisiz fiyatsız link kaynağı `image_upload` + `query` embedding (30 gün) | çalışıyor: `cleanup-auth` içinde, yalıtılmış adım (0079) |
 
