@@ -1,7 +1,7 @@
 import {
   alertSizeNormForVariant,
   type ComparisonRow,
-  findAlternatives,
+  findCheaperAlternatives,
   foreignHeadlineOffer,
   foreignOfferTimeNotes,
   formatMinorWithCurrency,
@@ -13,11 +13,14 @@ import {
   getProductGallery,
   getProductPriceComparison,
   getProductUnverifiedForeignOffers,
+  getProductUserState,
   getSizeOptions,
   getVariantPriceHistory,
   isAliExpressImageVariantsEnabled,
+  isKnownOutOfStock,
   isProductSitemapEligible,
   type ProductForeignOffer,
+  priceDropLine,
   readAppUrl,
   recordActivity,
   recordProductView,
@@ -101,6 +104,31 @@ function offerTotalLabel(offer: OfferLike): string {
   return offer.effectiveShipping === 0
     ? "Kargo bedava"
     : `Kargo dahil ${formatTRY(offer.effectiveTotal)}`;
+}
+
+/** docs/copy.md `product.check_at_merchant`: stok dışı teklifin çıkışı (karar 0366). */
+function checkAtMerchantLabel(offer: OfferLike): string {
+  return `${withLocativeSuffix(offer.merchantName)} kontrol et`;
+}
+
+/** Mağaza satırının çıkış metni: stokta olmayan teklif "aç" değil "kontrol et" der. */
+function exitLabel(offer: OfferLike & { inStock: boolean; stockUnknown?: boolean }): string {
+  return isKnownOutOfStock(offer) ? checkAtMerchantLabel(offer) : openAtMerchantLabel(offer);
+}
+
+/**
+ * Stok dışı birincil teklif (karar 0366): durum düğmeden ÖNCE ve belirgin söylenir, çıkış
+ * ikincil görünümdedir. Katalog geriden gelebileceği için mağaza yine açılabilir.
+ */
+function SoldOutNotice() {
+  return (
+    <div className={styles.soldOut}>
+      <p className={styles.soldOutTitle}>Şu an stokta yok</p>
+      <p className={styles.soldOutNote}>
+        Bu bilgi son kontrole ait; mağazada durum değişmiş olabilir.
+      </p>
+    </div>
+  );
 }
 
 /** docs/copy.md `product.price_lowest_90d`: yalnizca gercekten dusukse gosterilir. */
@@ -253,7 +281,7 @@ export default async function ProductPage({
     foreignOffers,
   ] = await Promise.all([
     getProductPriceComparison(db, product.productId, requestedVariant),
-    findAlternatives(db, product.productId),
+    findCheaperAlternatives(db, product.productId),
     getSizeOptions(db, product.productId),
     getPriceStats(db, product.productId),
     // Karar 0073: offer_image galerisi; kayit yoksa primary_image_url yedegi.
@@ -265,6 +293,10 @@ export default async function ProductPage({
     getProductForeignOffers(db, product.productId),
   ]);
   await tracking;
+  // Kaydet ve alarm düğmeleri sunucudaki gerçek durumla çizilir (karar 0366).
+  const userState = user
+    ? await getProductUserState(db, { userId: user.id, productId: product.productId })
+    : null;
 
   // Karar 0156: hiç teklifi gösterilemiyorsa nedeni söylenir. Beslemede uzun süredir
   // görülmeyen teklifin fiyatı gösterilmez; "mağaza fiyatı yok" demek de yanlış olurdu.
@@ -339,14 +371,10 @@ export default async function ProductPage({
   ) {
     positionLines.push("Son 90 günün en düşük fiyatı");
   }
-  if (
-    !variantMode &&
-    priceStats &&
-    priceStats.dropCount90d !== null &&
-    priceStats.dropCount90d > 0
-  ) {
-    positionLines.push(`Son 3 ayda ${priceStats.dropCount90d} kez daha uygun fiyatlıydı`);
-  }
+  const dropLine = variantMode
+    ? null
+    : priceDropLine(priceStats?.dropCount90d ?? null, merchantOffers.length);
+  if (dropLine) positionLines.push(dropLine);
 
   const now = new Date();
   if (
@@ -397,6 +425,10 @@ export default async function ProductPage({
   const selectedOption = variantMode?.options.find((o) => o.key === variantMode.selectedKey);
   const variantRows = variantMode?.rows ?? [];
   const variantOfferCount = new Set(variantRows.map((row) => row.offerId)).size;
+  // Teklif var ama hiçbiri satılmıyor (stok bilinmiyorsa "yok" sayılmaz; karar 0130).
+  const soldOut = merchantOffers.length > 0 && merchantOffers.every(isKnownOutOfStock);
+  const sizeOptionLabel = (sizeNorm: string) =>
+    sizeOptions.find((size) => size.sizeNorm === sizeNorm)?.sizeLabel ?? sizeNorm;
 
   return (
     <div className={styles.page}>
@@ -576,21 +608,20 @@ export default async function ProductPage({
           {variantMode ? (
             variantBest ? (
               <div className={styles.primaryOffer}>
+                {isKnownOutOfStock(variantBest) ? <SoldOutNotice /> : null}
                 <a
                   href={`/git/${variantBest.offerId}?surface=product_primary`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={styles.primaryCta}
+                  className={isKnownOutOfStock(variantBest) ? styles.checkCta : styles.primaryCta}
                 >
-                  {openAtMerchantLabel(variantBest)}
+                  {exitLabel(variantBest)}
                 </a>
                 <p className={styles.primaryMeta}>
                   <span>{offerTotalLabel(variantBest)}</span>
-                  {variantBest.inStock ? null : variantBest.stockUnknown ? (
+                  {variantBest.stockUnknown && !variantBest.inStock ? (
                     <span className={styles.stockUnknown}>{STOCK_UNKNOWN_LABEL}</span>
-                  ) : (
-                    <span className={styles.outOfStock}>Şu an stokta yok</span>
-                  )}
+                  ) : null}
                 </p>
                 {variantOfferCount > 1 ? (
                   <a href="#magazalar" className={styles.compareLink}>
@@ -602,22 +633,21 @@ export default async function ProductPage({
             ) : null
           ) : primaryOffer ? (
             <div className={styles.primaryOffer}>
+              {isKnownOutOfStock(primaryOffer) ? <SoldOutNotice /> : null}
               {/* attribution: CLAUDE.md kural 8 - dogrudan offer.url'e degil, /git uzerinden. */}
               <a
                 href={`/git/${primaryOffer.offerId}?surface=product_primary`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={styles.primaryCta}
+                className={isKnownOutOfStock(primaryOffer) ? styles.checkCta : styles.primaryCta}
               >
-                {openAtMerchantLabel(primaryOffer)}
+                {exitLabel(primaryOffer)}
               </a>
               <p className={styles.primaryMeta}>
                 <span>{offerTotalLabel(primaryOffer)}</span>
-                {primaryOffer.inStock ? null : primaryOffer.stockUnknown ? (
+                {primaryOffer.stockUnknown && !primaryOffer.inStock ? (
                   <span className={styles.stockUnknown}>{STOCK_UNKNOWN_LABEL}</span>
-                ) : (
-                  <span className={styles.outOfStock}>Şu an stokta yok</span>
-                )}
+                ) : null}
               </p>
               {showOffers ? (
                 <a href="#magazalar" className={styles.compareLink}>
@@ -648,9 +678,13 @@ export default async function ProductPage({
           !selectedOption.inStock &&
           !selectedOption.stockUnknown ? (
             <VariantRestockClient
+              key={selectedOption.key}
               productId={product.productId}
               sizeNorm={alertSizeNormForVariant(selectedOption.key)}
               label={selectedOption.label}
+              initialCreated={
+                userState?.sizeAlerts.includes(alertSizeNormForVariant(selectedOption.key)) ?? false
+              }
             />
           ) : null}
           {variantMode?.selectedMissing ? (
@@ -668,6 +702,10 @@ export default async function ProductPage({
                 label: size.sizeLabel ?? size.sizeNorm,
                 available: size.inStock,
               }))}
+              alertedSizes={(userState?.sizeAlerts ?? []).map((sizeNorm) => ({
+                sizeNorm,
+                label: sizeOptionLabel(sizeNorm),
+              }))}
             />
           )}
 
@@ -678,6 +716,10 @@ export default async function ProductPage({
             itemCategory={product.categoryName ?? null}
             storeName={primaryOffer?.merchantName ?? null}
             isInStock={merchantOffers.some((offer) => offer.inStock || offer.stockUnknown)}
+            soldOut={soldOut}
+            initialSaved={userState?.saved ?? false}
+            initialPriceDropTargetKurus={userState?.priceDropTargetKurus ?? null}
+            initialRestockAlert={userState?.restockAlert ?? false}
             currentPriceTRY={
               variantMode
                 ? Math.floor((variantBest?.priceKurus ?? variantMode.startingPriceKurus) / 100)
@@ -741,13 +783,13 @@ export default async function ProductPage({
                 inStock: row.inStock,
                 stockUnknown: row.stockUnknown,
                 exitHref: `/git/${row.offerId}?surface=compare&pos=${index + 1}`,
-                exitLabel: openAtMerchantLabel(row),
+                exitLabel: exitLabel(row),
               };
             })}
             outOfStockLabel="Şu an stokta yok"
             inStockLabel="Stokta"
             unknownStockLabel={STOCK_UNKNOWN_LABEL}
-            {...(variantBest
+            {...(variantBest && !isKnownOutOfStock(variantBest)
               ? { bestOfferLabel: "En uygun fiyat", bestOfferId: variantBest.offerId }
               : {})}
           />
@@ -789,13 +831,14 @@ export default async function ProductPage({
               inStock: offer.inStock,
               stockUnknown: offer.stockUnknown ?? false,
               exitHref: `/git/${offer.offerId}?surface=compare&pos=${index + 1}`,
-              exitLabel: openAtMerchantLabel(offer),
+              exitLabel: exitLabel(offer),
             }))}
             outOfStockLabel="Şu an stokta yok"
             inStockLabel="Stokta"
             unknownStockLabel={STOCK_UNKNOWN_LABEL}
-            bestOfferLabel="En uygun fiyat"
-            bestOfferId={primaryOffer?.offerId}
+            {...(soldOut
+              ? {}
+              : { bestOfferLabel: "En uygun fiyat", bestOfferId: primaryOffer?.offerId ?? 0 })}
           />
           <p className={styles.disclaimer}>
             {`Fiyatlar kargo dahil toplamdır, en uygundan sıralanır. ${HOME_COPY.priceDisclaimer} ${HOME_COPY.affiliateNotice}`}

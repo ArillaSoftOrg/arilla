@@ -4,6 +4,7 @@ export * from "./delete-account.ts";
 export * from "./export-user-data.ts";
 export * from "./history.ts";
 export * from "./onboarding.ts";
+export * from "./product-state.ts";
 export * from "./profile.ts";
 export * from "./saved-items.ts";
 export * from "./saved-price-change.ts";

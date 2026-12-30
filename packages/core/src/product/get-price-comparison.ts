@@ -13,7 +13,7 @@ import { sql } from "drizzle-orm";
 import { offerVerifiedSql } from "../offers/freshness.ts";
 import { compareMerchants } from "../search/compare-merchants.ts";
 import type { MerchantOffer } from "../search/result-types.ts";
-import { offerStockState } from "./stock-state.ts";
+import { isKnownOutOfStock, offerStockState } from "./stock-state.ts";
 import {
   buildPriceComparison,
   type OfferInput,
@@ -130,6 +130,7 @@ type BatchRow = OfferVariantRow & {
   shipping_cost: string | null;
   free_shipping_threshold: string | null;
   offer_in_stock: boolean;
+  currency: string;
   stock_state: string | null;
 };
 
@@ -137,7 +138,7 @@ async function loadBatch(db: Database, productIds: readonly number[]) {
   if (productIds.length === 0) return new Map<number, BatchRow[]>();
   const result = await db.execute<BatchRow>(sql`
     SELECT o.product_id, o.id AS offer_id, o.merchant_id, m.name AS merchant_name, m.trust_score,
-           o.current_price, o.list_price, o.shipping_cost, o.free_shipping_threshold,
+           o.current_price, o.currency, o.list_price, o.shipping_cost, o.free_shipping_threshold,
            o.in_stock AS offer_in_stock, o.title_raw,
            o.attributes_raw ->> 'stock_state' AS stock_state,
            ov.id AS variant_id, ov.size_label, ov.size_norm, ov.in_stock, ov.price_override
@@ -235,4 +236,49 @@ export async function withStartingFrom<T extends { productId: number }>(
     items.map((item) => item.productId),
   );
   return items.map((item) => ({ ...item, priceFromVariants: flagged.has(item.productId) }));
+}
+
+export interface ComparablePrice {
+  /** Sayfada görünebilecek en düşük ürün fiyatı (stok dışı teklifler dahil). */
+  lowestPriceKurus: number;
+  /** Kargo dahil en düşük toplam (stok dışı teklifler dahil). */
+  lowestTotalKurus: number;
+  /** Stokta olmadığı bilinmeyen en düşük toplamlı teklif; yoksa null. */
+  purchasable: { priceKurus: number; totalKurus: number; merchantName: string } | null;
+  /** Fiyat bedene/boyuta göre değişiyor: tek bir sayıyla karşılaştırılamaz (0033). */
+  variantPriced: boolean;
+}
+
+/** Karar 0366: ürünler arası fiyat karşılaştırmasının girdisi. Yalnız doğrulanmış TRY teklifleri. */
+export async function getComparablePrices(
+  db: Database,
+  productIds: readonly number[],
+): Promise<Map<number, ComparablePrice>> {
+  const byProduct = await loadBatch(db, productIds);
+  const result = new Map<number, ComparablePrice>();
+  for (const [productId, rows] of byProduct) {
+    const tryRows = rows.filter((row) => row.currency === "TRY");
+    if (tryRows.length === 0) continue;
+    const offers = offerInputsFromBatch(tryRows).map((offer) => {
+      const free =
+        offer.freeShippingThreshold !== null && offer.currentPrice >= offer.freeShippingThreshold;
+      return { ...offer, total: offer.currentPrice + (free ? 0 : (offer.shippingCost ?? 0)) };
+    });
+    const best = offers
+      .filter((offer) => !isKnownOutOfStock(offer))
+      .sort((a, b) => a.total - b.total || b.merchantTrustScore - a.merchantTrustScore)[0];
+    result.set(productId, {
+      lowestPriceKurus: Math.min(...offers.map((offer) => offer.currentPrice)),
+      lowestTotalKurus: Math.min(...offers.map((offer) => offer.total)),
+      purchasable: best
+        ? {
+            priceKurus: best.currentPrice,
+            totalKurus: best.total,
+            merchantName: best.merchantName,
+          }
+        : null,
+      variantPriced: buildPriceComparison(offers, null).mode === "variants",
+    });
+  }
+  return result;
 }

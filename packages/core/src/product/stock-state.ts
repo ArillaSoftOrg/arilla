@@ -12,6 +12,11 @@
  */
 export type StockState = "available" | "unavailable" | "unknown";
 
+/** Stokta OLMADIĞI bilinen teklif; bilinmeyen stok "yok" sayılmaz (karar 0130). */
+export function isKnownOutOfStock(offer: { inStock: boolean; stockUnknown?: boolean }): boolean {
+  return !offer.inStock && !offer.stockUnknown;
+}
+
 export function offerStockState(inStock: boolean, declared: string | null | undefined): StockState {
   if (declared === "unknown") return "unknown";
   return inStock ? "available" : "unavailable";

@@ -1,7 +1,7 @@
 "use client";
 
 import { classifyError, type PublicError } from "@arilla/core/errors";
-import { Button, Input } from "@arilla/ui";
+import { Button, formatTRY, Input } from "@arilla/ui";
 import { useRef, useState } from "react";
 import { ErrorView } from "../../error-view.tsx";
 import { trackEvent } from "../../lib/track-event.ts";
@@ -16,6 +16,12 @@ export interface ProductActionsClientProps {
   itemCategory?: string | null;
   storeName?: string | null;
   isInStock: boolean;
+  /** Teklif var ama hiçbiri stokta değil: alarm düğmesi stok alarmını adıyla söyler. */
+  soldOut?: boolean;
+  /** Sunucudaki gerçek durum (karar 0366); misafirde hepsi boştur. */
+  initialSaved?: boolean;
+  initialPriceDropTargetKurus?: number | null;
+  initialRestockAlert?: boolean;
   /** Girdi alanının ön dolgusu için, TL cinsinden (tam sayı). */
   currentPriceTRY: number | null;
   /** Eylem satırının sonuna eklenen düğme (Paylaş); kaydet/alarm ile aynı satırda durur. */
@@ -41,10 +47,16 @@ export function ProductActionsClient({
   storeName,
   isInStock,
   currentPriceTRY,
+  soldOut = false,
+  initialSaved = false,
+  initialPriceDropTargetKurus = null,
+  initialRestockAlert = false,
   children,
 }: ProductActionsClientProps) {
-  const [saveState, setSaveState] = useState<SaveState>("idle");
-  const [alertState, setAlertState] = useState<AlertState>("idle");
+  // Stokta olan üründe düğme fiyat alarmını, olmayan üründe stok alarmını temsil eder.
+  const serverAlert = isInStock ? initialPriceDropTargetKurus !== null : initialRestockAlert;
+  const [saveState, setSaveState] = useState<SaveState>(initialSaved ? "saved" : "idle");
+  const [alertState, setAlertState] = useState<AlertState>(serverAlert ? "created" : "idle");
   const [showPriceForm, setShowPriceForm] = useState(false);
   const [targetPrice, setTargetPrice] = useState(
     currentPriceTRY !== null ? String(currentPriceTRY) : "",
@@ -55,6 +67,15 @@ export function ProductActionsClient({
   // Istek sirasinda dugme `disabled` olur ve tarayici odagi <body>'ye tasir;
   // modal kapaninca odagin donecegi dugme burada tutulur.
   const modalTriggerRef = useRef<HTMLElement | null>(null);
+
+  // Sunucu yeni durum gönderdiğinde (yeniden doğrulama, geri dönüş, silme) istemci ona uyar.
+  const serverState = `${initialSaved}:${serverAlert}:${initialPriceDropTargetKurus}`;
+  const [seenServerState, setSeenServerState] = useState(serverState);
+  if (seenServerState !== serverState) {
+    setSeenServerState(serverState);
+    setSaveState(initialSaved ? "saved" : "idle");
+    setAlertState(serverAlert ? "created" : "idle");
+  }
 
   function reportFailure(thrown: unknown, retry: () => void) {
     const digest = (thrown as { digest?: unknown } | null)?.digest;
@@ -146,12 +167,16 @@ export function ProductActionsClient({
         </Button>
         <Button
           type="button"
-          variant="secondary"
+          variant={soldOut ? "accent" : "secondary"}
           disabled={alertState !== "idle"}
           onClick={handleAlertButtonClick}
           className={styles.actionButton}
         >
-          {alertState === "created" ? "Alarm kuruldu" : "Fiyat alarmı kur"}
+          {alertState === "created"
+            ? "Alarm kuruldu"
+            : soldOut
+              ? "Stoğa gelince haber ver"
+              : "Fiyat alarmı kur"}
         </Button>
         {children ? <div className={styles.actionShare}>{children}</div> : null}
       </div>
@@ -160,7 +185,11 @@ export function ProductActionsClient({
       <p role="status" className={styles.statusText}>
         {alertState === "created"
           ? isInStock
-            ? `${targetPrice} TL altına düşünce haber vereceğiz.`
+            ? `${
+                initialPriceDropTargetKurus !== null
+                  ? formatTRY(initialPriceDropTargetKurus)
+                  : `${targetPrice} TL`
+              } altına düşünce haber vereceğiz.`
             : "Stoğa girince haber vereceğiz."
           : null}
       </p>

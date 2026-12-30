@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@arilla/ui";
 import { useState } from "react";
 import { LoginGateModal } from "../../login-gate-modal-client.tsx";
 import { createAlertAction } from "./actions.ts";
@@ -14,6 +15,8 @@ export interface VariantRestockClientProps {
   sizeNorm: string;
   /** Kullaniciya gorunen etiket ("100 ml"). */
   label: string;
+  /** Bu seçenek için sunucuda aktif alarm var mı (karar 0366). */
+  initialCreated?: boolean;
 }
 
 /**
@@ -21,8 +24,20 @@ export interface VariantRestockClientProps {
  * degilken gorunur. Ikinci bir boyut secici YOKTUR; secim sayfadaki
  * `?boyut=` durumudur.
  */
-export function VariantRestockClient({ productId, sizeNorm, label }: VariantRestockClientProps) {
-  const [status, setStatus] = useState<"idle" | "created" | "error">("idle");
+export function VariantRestockClient({
+  productId,
+  sizeNorm,
+  label,
+  initialCreated = false,
+}: VariantRestockClientProps) {
+  const [status, setStatus] = useState<"idle" | "created" | "error">(
+    initialCreated ? "created" : "idle",
+  );
+  const [seenInitial, setSeenInitial] = useState(initialCreated);
+  if (seenInitial !== initialCreated) {
+    setSeenInitial(initialCreated);
+    setStatus(initialCreated ? "created" : "idle");
+  }
   const [loginModalOpen, setLoginModalOpen] = useState(false);
 
   async function handleClick() {
@@ -38,14 +53,14 @@ export function VariantRestockClient({ productId, sizeNorm, label }: VariantRest
 
   return (
     <div className={styles.fieldGroup}>
-      <button
+      <Button
         type="button"
-        className={styles.compareLink}
+        variant="accent"
         onClick={handleClick}
         aria-pressed={status === "created"}
       >
-        {status === "created" ? `${label} için alarm kuruldu` : "Stok gelince haber ver"}
-      </button>
+        {status === "created" ? `${label} için alarm kuruldu` : "Stoğa gelince haber ver"}
+      </Button>
       {/* Canli bolge once bos olarak var olmali ki sonradan gelen metin okunsun. */}
       <p role="status" className={styles.statusText}>
         {status === "created"
