@@ -84,6 +84,33 @@
   line-height: var(--line-height-body);
 }
 
+.status {
+  margin: 0;
+  color: var(--ink);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-body);
+}
+
+.facts {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 40rem;
+  margin: 0;
+}
+
+.factTitle {
+  color: var(--ink);
+  font-size: var(--text-small);
+  font-weight: var(--font-weight-semibold);
+}
+
+.fact {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: var(--text-small);
+  line-height: var(--line-height-body);
+}
+
 .textLink {
   display: inline-flex;
   align-items: center;

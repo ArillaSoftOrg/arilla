@@ -3,6 +3,7 @@ import { getDatabase } from "@arilla/db";
 import type { Metadata } from "next";
 import { requireUser } from "../../lib/dal.ts";
 import { PageHeader } from "../account-ui.tsx";
+import { numberSameNames } from "./session-names.ts";
 import { type SessionRow, SessionsClient } from "./sessions-client.tsx";
 
 export const metadata: Metadata = {
@@ -70,7 +71,10 @@ export default async function OturumlarPage() {
         title="Oturumlar ve cihazlar"
         lead="Hesabının açık olduğu cihaz ve tarayıcılar. Tanımadığın bir oturum görürsen sonlandır."
       />
-      <SessionsClient sessions={sessions.map(toRow)} confirmation={confirmation} />
+      <SessionsClient
+        sessions={numberSameNames(sessions.map(toRow), sessions)}
+        confirmation={confirmation}
+      />
     </>
   );
 }

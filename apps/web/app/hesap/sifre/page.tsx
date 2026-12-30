@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * docs/routes.md `/hesap/sifre` (karar 0150, 0374): Güvenlik. Şifresi olan hesap şifresini
+ * docs/routes.md `/hesap/sifre` (karar 0150, 0378): Güvenlik. Şifresi olan hesap şifresini
  * değiştirir (bu oturum dışındaki oturumlar kapanır); şifresi olmayan hesap (yalnız Google/Apple)
  * kendi adresine şifre belirleme bağlantısı ister. Personel hesapları ve e-postasız hesaplar şifre
  * kullanmaz: onlarda şifre bölümü çizilmez, oturum bağlantısı ve hesap silme kalır.
@@ -37,8 +37,17 @@ export default async function GuvenlikPage() {
         <Section id="guvenlik-sifre" title={hasPassword ? COPY.changeTitle : COPY.setupTitle}>
           <div className={`${account.panel} ${styles.card}`}>
             <div className={styles.cardBody}>
-              {hasPassword ? null : <p className={styles.text}>{COPY.setupBody}</p>}
-              {hasPassword ? <ChangePasswordForm /> : <SetupPasswordForm />}
+              <div className={hasPassword ? `${styles.aside} ${styles.wideOnly}` : styles.aside}>
+                <IconTile name="lock" />
+                <p className={styles.text}>
+                  {hasPassword
+                    ? "Şifreni değiştirdiğinde bu cihaz açık kalır, diğer oturumların kapatılır."
+                    : COPY.setupBody}
+                </p>
+              </div>
+              <div className={styles.formColumn}>
+                {hasPassword ? <ChangePasswordForm /> : <SetupPasswordForm />}
+              </div>
             </div>
           </div>
         </Section>

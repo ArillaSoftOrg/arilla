@@ -69,7 +69,7 @@ export interface LibraryMenuProps {
   historyHref?: (conversationId: string) => string;
   /** Verilirse her satırda silme düğmesi çizilir (karar 0367). */
   deletion?: { copy: DeleteChatCopy; action: DeleteChatAction };
-  /** Kök ve tetik için sayfaya özgü görünüm (karar 0374: `/hesap` kısayolu). Panel aynıdır. */
+  /** Kök ve tetik için sayfaya özgü görünüm (karar 0378: `/hesap` kısayolu). Panel aynıdır. */
   className?: string;
   triggerClassName?: string;
   triggerContent?: ReactNode;

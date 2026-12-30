@@ -47,8 +47,8 @@ function ShortcutBody({ label, hint, icon }: { label: string; hint: string; icon
 }
 
 /**
- * `/hesap` (karar 0060, 0374): kullanıcı merkezi. Sıra: kimlik, alışveriş kısayolları, son
- * bakılanlar, davet; ayarlar (görünüm ve mobilde ayar menüsü) çizgiyle ayrılmış en altta. Puan/lig
+ * `/hesap` (karar 0060, 0378): kullanıcı merkezi. Sıra: kimlik, alışveriş kısayolları, (mobilde
+ * ayar menüsü), son bakılanlar, davet; görünüm ve mobil çıkış çizgiyle ayrılmış en altta. Puan/lig
  * gibi gelecek bölümler kimlik ile kısayollar arasına kendi `Section`'ıyla eklenir; henüz olmayan
  * özellik için yer tutucu çizilmez.
  */
@@ -104,6 +104,25 @@ export default async function HesapPage() {
         </ul>
       </Section>
 
+      <div className={account.mobileOnly}>
+        <Section id="hesap-ayarlar" title="Ayarlar">
+          <ul className={account.panel}>
+            {ACCOUNT_SECTIONS.map((item) => (
+              <li key={item.href}>
+                <Link href={item.href} className={account.row}>
+                  <IconTile name={item.icon} />
+                  <span className={account.rowText}>
+                    <span className={account.rowTitle}>{item.label}</span>
+                    <span className={account.rowMeta}>{item.hint}</span>
+                  </span>
+                  <Icon name="chevron" size={18} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      </div>
+
       <Section
         id="hesap-son"
         title="Son baktıkların"
@@ -133,24 +152,6 @@ export default async function HesapPage() {
       </Section>
 
       <div className={styles.settings}>
-        <div className={account.mobileOnly}>
-          <Section id="hesap-ayarlar" title="Ayarlar">
-            <ul className={account.panel}>
-              {ACCOUNT_SECTIONS.map((item) => (
-                <li key={item.href}>
-                  <Link href={item.href} className={account.row}>
-                    <IconTile name={item.icon} />
-                    <span className={account.rowText}>
-                      <span className={account.rowTitle}>{item.label}</span>
-                      <span className={account.rowMeta}>{item.hint}</span>
-                    </span>
-                    <Icon name="chevron" size={18} />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </Section>
-        </div>
         <ThemeSettingClient initialTheme={await readThemePreference()} />
         <form action={logoutAction} className={`${styles.logout} ${account.mobileOnly}`}>
           <Button type="submit" variant="secondary" shape="pill" fullWidth>

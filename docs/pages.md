@@ -219,7 +219,7 @@ tıklaması gezinmez; erişilebilir adı "Kaydettiklerimden kaldır: {ürün}");
 
 ## `/hesap`
 
-Karar 0060, 0374: kullanıcı merkezi. `/hesap/*` ortak gezinme kullanır: masaüstünde (≥900px) sol sütun
+Karar 0060, 0378: kullanıcı merkezi. `/hesap/*` ortak gezinme kullanır: masaüstünde (≥900px) sol sütun
 (Hesabım, Güvenlik, Oturumlar ve cihazlar, Gizlilik, Çıkış yap); mobilde menü `/hesap` sayfasındadır,
 alt sayfalarda "Hesabım" geri bağlantısı vardır.
 
@@ -229,7 +229,7 @@ alt sayfalarda "Hesabım" geri bağlantısı vardır.
 | Alışverişin | Kaydettiklerim, Alarmlarım, Geçmişim (bağlantı) ve Kütüphane (başlıktaki panelin aynısı) |
 | Son baktıkların | `product_view` (`browsing_history` rızasıyla ürün sayfasında yazılır, ürün başına tek satır, en yeni başta); ortak ürün kartlı yatay şerit, "Tümünü gör" (`/gecmis`); boşsa boş durum |
 | Arkadaşlarınıza tavsiye edin | İkincil, tek satır: davet linki (`manicepte.com/davet/YS-49577`), "Panoya kopyala". Ödül metni ve sayaç yok (0067) |
-| Ayarlar | Çizgiyle ayrılır: "Görünüm" (Otomatik / Açık / Koyu, 0276); mobilde ayrıca ayar menüsü ve "Çıkış yap" |
+| Ayarlar | Mobilde ayar menüsü "Alışverişin" ile "Son baktıkların" arasındadır. En altta çizgiyle ayrılır: "Görünüm" (Otomatik / Açık / Koyu, 0276) ve mobilde "Çıkış yap" |
 
 Henüz geliştirilmemiş özellik (puan, lig) için yer tutucu gösterilmez; eklenince kimlik ile
 "Alışverişin" arasına kendi bölümüyle girer.

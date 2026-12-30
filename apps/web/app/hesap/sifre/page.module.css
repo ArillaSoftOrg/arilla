@@ -5,9 +5,39 @@
 
 .cardBody {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   max-width: 28rem;
   padding: var(--space-4);
+}
+
+.formColumn {
+  min-width: 0;
+}
+
+.aside {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: var(--space-3);
+}
+
+.wideOnly {
+  display: none;
+}
+
+/* Geniş ekranda kart dolar: solda ne olacağı, sağda form (karar 0378). */
+@media (min-width: 1024px) {
+  .cardBody {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+    gap: var(--space-8);
+    max-width: none;
+    padding: var(--space-6);
+  }
+
+  .wideOnly {
+    display: grid;
+  }
 }
 
 .text {

@@ -6,7 +6,7 @@ import { AccountNavClient } from "./account-nav-client.tsx";
 import { accountIdentity } from "./account-sections.tsx";
 
 /**
- * Public site kabugu (header + menu paneli + footer) ve hesap merkezi gezinmesi (karar 0374).
+ * Public site kabugu (header + menu paneli + footer) ve hesap merkezi gezinmesi (karar 0378).
  * Oturum kapisi sayfada; oturum yoksa sayfa yonlendirir, gezinme cizilmez.
  */
 export default async function Layout({ children }: { children: ReactNode }) {

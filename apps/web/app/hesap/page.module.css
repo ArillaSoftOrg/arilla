@@ -1,4 +1,4 @@
-/* `/hesap` genel bakış (karar 0374) ve hesap silme onayı. Ortak parçalar `account.module.css`. */
+/* `/hesap` genel bakış (karar 0378) ve hesap silme satırı. Ortak parçalar `account.module.css`. */
 .profile {
   display: flex;
   flex-wrap: wrap;
@@ -181,56 +181,9 @@
   display: grid;
 }
 
-.confirmPanel {
-  display: grid;
-  gap: var(--space-3);
-  max-width: 24rem;
-  padding: var(--space-4);
-  border: var(--border-width) solid var(--line-strong);
-  border-radius: var(--radius-md);
-  background: var(--surface-raised);
-}
-
-.confirmPanel:focus {
-  outline: none;
-}
-
-.confirmTitle {
-  margin: 0;
-  color: var(--ink);
-  font-size: var(--text-body-lg);
-  font-weight: var(--font-weight-semibold);
-}
-
-.cardText {
-  margin: 0;
-  color: var(--ink-secondary);
-  font-size: var(--text-small);
-  line-height: var(--line-height-body);
-}
-
-.confirmActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
 @media (max-width: 479.98px) {
   .dangerAction {
     flex-basis: 100%;
-  }
-}
-
-/* Dar ekranda onay kutusu ekranın altına sabitlenir; uzun sayfada görünüm dışında kalmaz. */
-@media (max-width: 899.98px) {
-  .confirmPanel {
-    position: fixed;
-    z-index: 10;
-    inset-block: auto var(--gutter);
-    inset-inline: var(--gutter);
-    max-width: 20rem;
-    margin-inline: auto;
-    box-shadow: var(--shadow-md);
   }
 }
 
@@ -242,5 +195,13 @@
   /* Panel kısayolun altında açılır; görünümden taşmasın. */
   .libraryRoot [role="dialog"] {
     max-height: min(480px, 60dvh);
+  }
+}
+
+/* Hesap merkezinde şerit okları 44px (karar 0378); ortak şeridin başka yerlerdeki ölçüsü aynı. */
+@media (min-width: 640px) {
+  .recents button[aria-label$="ürünler"] {
+    width: var(--size-touch-target);
+    height: var(--size-touch-target);
   }
 }

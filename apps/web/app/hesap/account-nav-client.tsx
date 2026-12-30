@@ -10,7 +10,7 @@ import { Icon } from "./account-ui.tsx";
 const HUB = "/hesap";
 
 /**
- * Hesap merkezi gezinmesi (karar 0374): masaüstünde sol sütun, mobilde alt sayfalarda "Hesabım"
+ * Hesap merkezi gezinmesi (karar 0378): masaüstünde sol sütun, mobilde alt sayfalarda "Hesabım"
  * geri bağlantısı (mobil menü `/hesap` sayfasının kendisindedir). Genel bakışta kimlik sayfanın
  * başlığındadır; sütunda tekrar edilmez.
  */

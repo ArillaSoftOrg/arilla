@@ -56,6 +56,11 @@ const click = async (label: string) => {
   await act(async () => button(label).click());
 };
 
+// jsdom modal <dialog> uygulamaz.
+HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+  this.open = true;
+};
+
 describe("Geçmişi sil", () => {
   beforeEach(() => act(() => root.render(createElement(ClearHistoryButtonClient))));
 

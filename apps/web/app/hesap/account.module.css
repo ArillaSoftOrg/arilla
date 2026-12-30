@@ -1,4 +1,4 @@
-/* Karar 0374: hesap merkezi. Yalnız belirteçler; açık/koyu otomatik. Kabuk `<main>` ve yatay
+/* Karar 0378: hesap merkezi. Yalnız belirteçler; açık/koyu otomatik. Kabuk `<main>` ve yatay
    boşluğu verir (layout.tsx). Masaüstü eşiği 900px. */
 .frame {
   display: grid;
@@ -55,6 +55,7 @@
 
 .identityText {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -114,7 +115,11 @@
   color: var(--ink);
 }
 
+/* Koyu temada etkin zemin sayfaya yakın; halka ve lime çubuk iki temada ayırır. */
 .navLink[aria-current="page"] {
+  box-shadow:
+    inset 3px 0 0 var(--feature-accent),
+    0 0 0 var(--border-width) var(--line-strong);
   background: var(--feature-bg);
   color: var(--feature-ink);
   font-weight: var(--font-weight-semibold);
@@ -150,6 +155,7 @@
   color: var(--ink-muted);
   font-size: var(--text-small);
   line-height: var(--line-height-body);
+  overflow-wrap: anywhere;
 }
 
 .section {
@@ -257,7 +263,7 @@ a.row:hover {
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--ink-secondary);
 }
@@ -275,6 +281,17 @@ a.row:hover {
 .dangerButton.dangerButton {
   border-color: var(--alert);
   color: var(--alert);
+}
+
+/* Geri alınamaz eylemin onayı: dolu uyarı rengi. */
+.destructiveButton.destructiveButton {
+  border-color: var(--alert);
+  background: var(--alert);
+  color: var(--surface-raised);
+}
+
+.destructiveButton.destructiveButton:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--alert) 85%, var(--ink));
 }
 
 .compactButton {

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import styles from "./account.module.css";
 
 /**
- * Hesap merkezinin ortak sunum parçaları (karar 0374). Yalnız görünüm: veri, yetki ve eylem
+ * Hesap merkezinin ortak sunum parçaları (karar 0378). Yalnız görünüm: veri, yetki ve eylem
  * sayfalarda kalır. İkonlar satır içidir (üçüncü taraf ikon dosyası çekilmez).
  */
 const PATHS = {
