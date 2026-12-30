@@ -57,6 +57,46 @@
   border-block-end: var(--border-width) solid var(--line);
 }
 
+/* Sekme listesi + kaydirma oklari kabi; tasma yoksa kabin davranisi listeyle ayni (eski gorunum). */
+.tabScroller {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Kaydirma oku: dekoratif ipucu, yalniz telefonda (asagidaki kural) ve tasma varken gorunur. */
+.tabHint {
+  display: none;
+  flex: 0 0 auto;
+  width: var(--size-touch-target);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  place-items: center;
+}
+
+.tabHint:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: calc(-1 * var(--focus-ring-width));
+  border-radius: var(--radius-md);
+}
+
+.tabHint::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-block-start: 2px solid currentColor;
+  border-inline-end: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.tabHint[data-dir="start"]::before {
+  transform: rotate(-135deg);
+}
+
 .tabList {
   display: flex;
   flex: 1 1 auto;
@@ -464,12 +504,87 @@
 
   .magazineItem[data-slot="pair-wide"] {
     grid-column: span 7;
-    --card-ratio: 7 / 5;
   }
 
   .magazineItem[data-slot="pair-narrow"] {
     grid-column: span 5;
-    --card-ratio: 1 / 1;
+  }
+
+  /* Ikili satirda iki kapak AYNI yukseklikte: dar kartin kare yuksekligi (5 sutun + 4 bosluk) ortak
+     olcudur; boylece ust satir etiketi ve baslik iki kartta ayni cizgide durur. Genislik oranlari
+     (7:5) ve asimetri aynen kalir; kapak yalniz yatayda kirpilir. */
+  .magazine {
+    container-type: inline-size;
+    --pair-media-height: calc((100cqw - 11 * var(--space-8)) * 5 / 12 + 4 * var(--space-8));
+  }
+
+  .magazineItem[data-slot^="pair"] .plainMedia {
+    aspect-ratio: auto;
+    height: var(--pair-media-height);
+  }
+}
+
+/* Satir ici hiza (subgrid): bir satirdaki kartlar kapak / etiket / baslik / aciklama / sayi
+   cizgilerini ORTAK izlerde paylasir. Etiketi olan ve olmayan kartta baslik ayni cizgide durur; satirda
+   hic etiket yoksa etiket izi 0 yukseklikte kalir (bos satir ya da uydurma etiket yok). Subgrid
+   desteklenmiyorsa onceki akis duzeni gecerlidir. Bosluklar kart ici `margin` ile verilir. */
+@supports (grid-template-rows: subgrid) {
+  .magazine {
+    --magazine-row-gap: var(--space-8);
+    row-gap: 0;
+    margin-block-end: calc(-1 * var(--magazine-row-gap));
+  }
+
+  .magazineItem {
+    display: grid;
+    grid-row: span 5;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+    margin-block-end: var(--magazine-row-gap);
+  }
+
+  .magazineItem > .plain {
+    grid-row: 1 / -1;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+
+  .magazineItem > .plain > .plainMedia {
+    grid-row: 1;
+  }
+
+  .magazineItem > .plain > .eyebrow {
+    grid-row: 2;
+    margin-block-start: var(--space-2);
+  }
+
+  .magazineItem > .plain > .plainTitle {
+    grid-row: 3;
+    margin-block-start: var(--space-2);
+  }
+
+  .magazineItem > .plain > .plainDescription {
+    grid-row: 4;
+    margin-block-start: var(--space-2);
+  }
+
+  .magazineItem > .plain > .plainMeta {
+    grid-row: 5;
+    margin-block-start: var(--space-2);
+  }
+}
+
+@supports (grid-template-rows: subgrid) {
+  @media (min-width: 640px) {
+    .magazine {
+      --magazine-row-gap: var(--space-10);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .magazine {
+      --magazine-row-gap: var(--space-12);
+    }
   }
 }
 
@@ -697,17 +812,48 @@
     font-size: var(--text-body);
   }
 
-  /* Telefon: baglanti sekmelerin ustunde kendi satirinda (sekmeler tam genislikte kayar). */
-  .tabBar {
-    flex-direction: column-reverse;
-    gap: var(--space-1);
+  /* Telefon: sekmeler ekran kenarina tasar (kabin tamami), liste ve oklar kabin icinde. */
+  .tabScroller {
+    margin-inline: calc(-1 * var(--gutter));
   }
 
   .tabList {
     gap: var(--space-2);
-    margin-inline: calc(-1 * var(--gutter));
+    margin-inline: 0;
     padding-inline: calc(var(--gutter) - var(--space-2));
-    scroll-padding-inline: var(--gutter);
+    /* Secili sekme kaydirilinca sagdaki ok/solma alaninin altinda kalmaz. */
+    scroll-padding-inline: var(--gutter) var(--space-8);
+  }
+
+  /* Tasma varken sagda yer ayrilmis ok (konum degistirmez: yalniz gorunurluk); solda, kaydirilmis
+     listede kenara oturan ok. Sekmelerin kendisi ve sirasi degismez. */
+  .tabScroller[data-overflow] .tabHint[data-dir="end"] {
+    display: grid;
+    visibility: hidden;
+  }
+
+  .tabScroller[data-overflow] .tabHint[data-dir="end"][data-show] {
+    visibility: visible;
+  }
+
+  .tabScroller[data-overflow] .tabHint[data-dir="start"][data-show] {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    display: grid;
+    width: var(--size-touch-target);
+    justify-items: start;
+    padding-inline-start: var(--space-2);
+  }
+}
+
+/* Telefon ve tablet (< 1024 px): "Tüm koleksiyonlar" sekmelerin ustunde kendi satirinda; sekmeler
+   tam genislikte. Yan yana yalniz >= 1024 px'te yeterli yer var (768-1023 px'te baglanti sekmelere
+   yapisiyordu). */
+@media (max-width: 1023.98px) {
+  .tabBar {
+    flex-direction: column-reverse;
+    gap: var(--space-1);
   }
 
   .allLink {

@@ -311,7 +311,7 @@ export default async function TrendsAdminPage({
             },
             {
               key: "curation",
-              header: "Tür",
+              header: "Ürün seçimi",
               cell: (row) => trendCurationLabel(row.curation),
             },
             {
