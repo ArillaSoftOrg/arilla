@@ -25,7 +25,7 @@ import { ChatPendingRow, ChatUserRow } from "./chat-shell-parts.tsx";
 import { SoftHiddenMark, SoftSupersededGate } from "./chat-soft-gate.tsx";
 import { parseSortKey } from "./chat-sort.ts";
 import { GuestReplayResults } from "./guest-results.tsx";
-import { RESEARCH_COPY } from "./research-copy.ts";
+import { RESEARCH_COPY, researchNoteKind } from "./research-copy.ts";
 import styles from "./sohbet.module.css";
 
 /** Cevaplanmış yumuşak soru mesajının sonuçları: bu oturumda hiç gösterilmediyse çizilmez. */
@@ -166,6 +166,7 @@ export function ChatThread({
         // geçici ürün, başarısızlıkta alakasız genel sonuç gösterilmez.
         // Karar 0348: hiç metin yayımlanamadan başarısız olan koşuda katalog araması, araştırmanın
         // tamamlanamadığı söylenerek gösterilir.
+        const noteKind = run ? researchNoteKind(run) : "none";
         const catalogInstead = run?.status === "failed" && run.texts.length === 0;
         const answering = run !== undefined && run.status !== "skipped" && !catalogInstead;
         // Karar 0300: bekleyen netleştirme sorusu mobilde panelde gösterilir (kopyası gizlenebilir).
@@ -279,13 +280,15 @@ export function ChatThread({
                 <ChatCopyButton />
               ) : null}
               {searchBlock
-                ? catalogInstead
+                ? catalogInstead && noteKind === "started"
                   ? results(
                       note(RESEARCH_COPY.catalogInstead),
                       true,
                       note(RESEARCH_COPY.catalogInsteadWithWeb),
                     )
-                  : results(content, false)
+                  : catalogInstead && noteKind === "budget"
+                    ? results(note(RESEARCH_COPY.failures.budget ?? ""), true)
+                    : results(content, false)
                 : null}
               {message.kind === "notice" && message.live ? (
                 <Suspense fallback={null}>

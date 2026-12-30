@@ -75,8 +75,23 @@ export const MAX_IDENTITY_TARGETS = 2;
  * rakamli bir model isareti; en az bir olcu olmayan harf sozcugu) ya da hicbir parcada model isareti (rakam) yoksa
  * ("Cay ve Kahve Seti", "Black & Decker BDCDD12", "iPhone 15, 128 GB" bolunmez).
  */
+/** Ad tek bir paketi/seti anlatiyorsa ("MX Keys Mini Combo", "Kahve Seti") parcalara BOLUNMEZ: gercek urun setidir. */
+const SET_WORDS = new Set([
+  "combo",
+  "set",
+  "seti",
+  "bundle",
+  "kit",
+  "takim",
+  "takimi",
+  "paket",
+  "paketi",
+  "pack",
+]);
+
 export function splitProductNames(text: string, options: { strict?: boolean } = {}): string[] {
   const whole = text.trim();
+  if (identityWords(whole).some((word) => SET_WORDS.has(word))) return [whole];
   const parts = whole
     .split(/\s+(?:ve|and|ile)\s+|\s+[&+/]\s+|\s*[;,]\s*/i)
     .map((part) => part.trim())

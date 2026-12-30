@@ -123,6 +123,12 @@ tam eşleşmediği için gelen tüm sonuçlar "benzer" sayıldı.
   yalnız listeyle ilgilidir ("bu listedeki başlıklarda"); web sonucuna bağlı bir iddia kaydedilmez (danışman çıktısı kalıcıdır,
   web sonucu ≤ 30 dk). Canlı kartlar danışmana verilmez (0324 sınırı değişmedi).
 
+- **Son kontroller:** "Kaynaklı araştırmayı tamamlayamadım" notu yalnız gerçekten başlamış ve metin yayımlayamadan
+  başarısız olan koşuda gösterilir (`researchNoteKind`). `skipped`, `cancelled`, hiç başlamayan (`not_configured`,
+  `expired`) koşuda uyarı yoktur; günlük sınır (`budget`) kendi sınır metniyle söylenir. Ürün SETİ/paketi ("combo", "set",
+  "bundle", "kit", "takım", "paket") ayrı ürünlere bölünmez; tek kimliktir. Ayrı ürünlerin eşleştirilmesi ile set eşleştirmesi
+  karışmaz. İnternette birebir eşleşme bulunduysa blok katalogdaki benzerlerin üstünde sunulur.
+
 ## Geri alma
 
 `CHAT_EXTERNAL_AUTO=` boş: otomatik arama kapanır, grounding ürün bölümü bugünkü gibi çalışır. `CHAT_EXTERNAL_SHADOW=` boş:

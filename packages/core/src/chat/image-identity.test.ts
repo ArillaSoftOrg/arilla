@@ -123,6 +123,10 @@ describe("fotograf urun kimligi (karar 0340)", () => {
     "iPhone 15, 128 GB",
     "Samsung Galaxy S24 Ultra 256 GB",
     "Philips HD9650/90 Airfryer",
+    // Gercek urun seti/paketi: ayri urunler degil, tek urun kimligi.
+    "Logitech MX Keys Mini + MX Anywhere 3 Combo",
+    "Logitech MX Keys Mini ve MX Anywhere 3 Set",
+    "Philips HD9650 ve HD9252 Bundle",
   ])("tek ürün bölünmez: %s", (name) => {
     expect(splitProductNames(name)).toEqual([name]);
     const raw = { brand: null, model: name, visible_text: null, confidence: "high" };
