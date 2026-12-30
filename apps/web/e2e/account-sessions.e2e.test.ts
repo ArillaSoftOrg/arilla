@@ -299,10 +299,13 @@ describe.skipIf(!CHROME)("/hesap/oturumlar (gerçek Chrome)", () => {
         "document.documentElement.scrollWidth - document.documentElement.clientWidth",
       ),
     ).toBeLessThanOrEqual(0);
+    // Hiç çizilmeyen düğmeler (mobilde gizlenen hesap menüsü) dokunma hedefi değildir; çizilenlerin
+    // sayısı sabittir ki bir düğme kaybolursa test bunu da görsün.
     const heights = await page.evaluate<number[]>(
-      "[...document.querySelectorAll('main button')].map((b) => Math.round(b.getBoundingClientRect().height))",
+      "[...document.querySelectorAll('main button')].filter((b) => b.getClientRects().length > 0).map((b) => Math.round(b.getBoundingClientRect().height))",
     );
-    expect(heights.length).toBeGreaterThan(0);
+    // "Diğer tüm cihazlardan çıkış yap", "Sonlandır", "Tüm oturumları sonlandır".
+    expect(heights).toHaveLength(3);
     expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
   });
 });
