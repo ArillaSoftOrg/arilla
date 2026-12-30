@@ -202,16 +202,15 @@ describe("advisor evaluation (decision 0302)", () => {
     expect(await usageRows()).toHaveLength(1);
   });
 
-  it("skips (no model call, no usage) when the strategy says brief", async () => {
+  it("still evaluates when a brief answer is asked, keeping a single pick (decision 0356)", async () => {
     const turnId = await newTurn(1);
     const brief = await runSnapshotAnalysis(
       db,
       { userId, turnId, query: "laptop kısa", items },
       { client: clientReturning(GOOD), budget },
     );
-    expect(brief.status).toBe("skipped");
-    expect(await modelCalls(turnId)).toBe(1);
-    expect((await readSnapshotAnalysis(db, turnId)).state).toBe("none");
+    expect(brief).toMatchObject({ status: "done", picks: 1 });
+    expect(await modelCalls(turnId)).toBe(2);
   });
 
   it("few items (1-2) no longer skip: advice continues with fewer picks (decision 0308 ek 2)", async () => {

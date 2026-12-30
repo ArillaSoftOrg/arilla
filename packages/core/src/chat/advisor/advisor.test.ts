@@ -12,7 +12,7 @@ import {
   sanitizeDescription,
   specFromRow,
 } from "./evidence.ts";
-import { chooseStrategy } from "./strategy.ts";
+import { chooseStrategy, modelTermsOf, sameModelItems } from "./strategy.ts";
 import { advisorSchema, availableRefs, labelSupported, validateAdvisor } from "./validate.ts";
 
 const item = (n: number, price: number | null, title: string, extra: Partial<AdvisorItem> = {}) =>
@@ -151,23 +151,59 @@ describe("strategy", () => {
       tier: "rich",
       freeText: true,
     });
-    expect(deep.maxPicks).toBe(4);
+    // Karar 0356: genel aramada en çok iki öne çıkan seçim; karşılaştırmada ödünleşim için daha fazlası.
+    expect(deep.maxPicks).toBe(2);
     expect(
       chooseStrategy({ query: "hangisi daha iyi", items: laptops, tier: "partial", freeText: true })
         .mode,
     ).toBe("compare");
   });
 
-  it("skips filter actions, brevity requests and exact-model listings", () => {
+  it("skips only filter actions; brevity and exact models change depth, not whether it runs", () => {
     const base = { items: laptops, tier: "partial" as const };
     expect(chooseStrategy({ ...base, query: "laptop", freeText: false }).run).toBe(false);
-    expect(chooseStrategy({ ...base, query: "laptop kısaca", freeText: true }).reason).toBe(
-      "brevity_requested",
-    );
+    expect(chooseStrategy({ ...base, query: "laptop kısaca", freeText: true })).toMatchObject({
+      run: true,
+      brief: true,
+      maxPicks: 1,
+    });
     const same = [1, 2, 3].map((n) => item(n, 10_000 + n, "Acme ABC1234X laptop"));
     expect(
-      chooseStrategy({ items: same, tier: "title_only", query: "abc1234x", freeText: true }).reason,
-    ).toBe("exact_model_listing");
+      chooseStrategy({
+        items: same,
+        tier: "title_only",
+        query: "abc1234x",
+        freeText: true,
+        exact: true,
+      }),
+    ).toMatchObject({ run: true, mode: "exact", maxPicks: 3 });
+  });
+});
+
+describe("exact model candidates (decision 0356)", () => {
+  const titled = (titles: string[]) => titles.map((title) => ({ title }));
+
+  it("finds model terms and ignores units, budgets and plain queries", () => {
+    expect(modelTermsOf("Logitech K270 klavye")).toEqual(["k270"]);
+    expect(modelTermsOf("iphone 15")).toEqual(["iphone", "15"]);
+    expect(modelTermsOf("3000 TL altında kablosuz klavye")).toBeNull();
+    expect(modelTermsOf("16 gb ram laptop")).toBeNull();
+    expect(modelTermsOf("kablosuz klavye")).toBeNull();
+  });
+
+  it("keeps only the asked model, not its sibling variants", () => {
+    const listings = titled([
+      "Apple iPhone 15 128 GB Siyah",
+      "Apple iPhone 15 Pro 128 GB",
+      "Apple iPhone 14 128 GB",
+      "iPhone 15 256 GB Mavi",
+    ]);
+    expect(sameModelItems("iphone 15", listings)?.map((i) => i.title)).toEqual([
+      "Apple iPhone 15 128 GB Siyah",
+      "iPhone 15 256 GB Mavi",
+    ]);
+    expect(sameModelItems("iphone 15 pro", listings)).toHaveLength(1);
+    expect(sameModelItems("kablosuz klavye", listings)).toBeNull();
   });
 });
 

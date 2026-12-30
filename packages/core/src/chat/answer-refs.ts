@@ -22,7 +22,8 @@ import type { ChatViewTab } from "./view-tab.ts";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const VIEW_KEY_RE = /^[a-z_]{1,24}:[0-9]{1,4}$/;
-const REF_RE = /^p([1-9])$/;
+/** Danışman atıfları listenin herhangi bir sırasını gösterebilir (karar 0356). */
+const REF_RE = /^p([1-9]\d{0,2})$/;
 
 export interface AnswerSnapshotSource {
   turnId: string;
@@ -101,7 +102,7 @@ export function parseAnswerReferences(answer: unknown): AnswerReferences | null 
     ),
   );
   const out: AnswerProductRef[] = [];
-  for (const entry of refs.slice(0, RESULT_FACT_LIMIT)) {
+  for (const entry of refs.slice(0, 12)) {
     if (!isRecord(entry)) continue;
     const { ref, productId, rank } = entry;
     if (typeof ref !== "string" || !REF_RE.test(ref) || !cited.has(ref)) continue;

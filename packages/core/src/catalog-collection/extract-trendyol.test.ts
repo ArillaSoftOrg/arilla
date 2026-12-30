@@ -355,3 +355,68 @@ describe("kategori yolu ve ozellikler (karar 0232)", () => {
     expect(empty.ok && empty.record.attributes).toBeNull();
   });
 });
+
+describe("liste karti: sanitizedPrice bicimi", () => {
+  const card = (contentId: number, sanitizedPrice: unknown) => ({
+    contentId,
+    title: { name: "Kablosuz Klavye", brand: "gameagle" },
+    media: { image: "https://cdn.dsmcdn.com/a.jpg", images: [] },
+    variants: { isOneSize: true },
+    url: `/gameagle/kablosuz-klavye-p-${contentId}`,
+    price: { sanitizedPrice },
+  });
+  const tl = (value: number) => ({ value });
+  const extract = (products: unknown[]) =>
+    extractTrendyolPage({
+      url: "https://www.trendyol.com/klavye-x-c103671",
+      observedAt: "2026-12-30T00:00:00Z",
+      scriptTexts: [
+        `window["__single-search-result__PROPS"]=${JSON.stringify({ data: { products } })}`,
+      ],
+      jsonLdTexts: [],
+    });
+
+  it("sepet promosyonunda satis fiyati ustu cizili, sepet fiyati `finalPrice`", () => {
+    const [item] = extract([
+      card(1, {
+        type: "basket_promotion",
+        finalPrice: tl(2329),
+        strikeThroughPrice: tl(2587.78),
+        currency: "TL",
+      }),
+    ]).items;
+    expect(item).toMatchObject({
+      title: "gameagle Kablosuz Klavye",
+      priceMinor: 258_778,
+      listPriceMinor: null,
+      basketPriceMinor: 232_900,
+      variantExternalId: null,
+    });
+    expect(item?.imageUrl).not.toBeNull();
+  });
+
+  it("normal ve en dusuk fiyat kartinda satis fiyati `finalPrice`", () => {
+    const { items } = extract([
+      card(2, { type: "default", finalPrice: tl(849), currency: "TL" }),
+      card(3, {
+        type: "lowest_price",
+        finalPrice: tl(1489),
+        strikeThroughPrice: tl(4000),
+        currency: "TL",
+      }),
+    ]);
+    expect(items.map((i) => [i.priceMinor, i.listPriceMinor, i.basketPriceMinor])).toEqual([
+      [84_900, null, null],
+      [148_900, 400_000, null],
+    ]);
+  });
+
+  it("taninmayan tur ve ustu cizilisiz sepet promosyonu okunmaz", () => {
+    const page = extract([
+      card(4, { type: "something_new", finalPrice: tl(100), currency: "TL" }),
+      card(5, { type: "basket_promotion", finalPrice: tl(100), currency: "TL" }),
+    ]);
+    expect(page.items).toHaveLength(0);
+    expect(page.dropped).toEqual({ price_unverified: 2 });
+  });
+});

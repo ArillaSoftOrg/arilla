@@ -59,7 +59,8 @@ import {
   parseActionEnvelope,
   validateAction,
 } from "./actions.ts";
-import { advisorOrderedSnapshot, loadEarlierGuidance } from "./analysis.ts";
+import { adviseShown, asksAboutShown } from "./advise-shown.ts";
+import { advisorOrderedSnapshot, isChatAdvisorEnabled, loadEarlierGuidance } from "./analysis.ts";
 import {
   type AnswerParagraph,
   looksLikeResultQuestion,
@@ -112,6 +113,7 @@ import {
   type ModelTurn,
   parseClarifyQuestion,
   type SearchIntent,
+  type SearchIntentPatch,
 } from "./contract.ts";
 import {
   isDirectorEnabled,
@@ -1498,6 +1500,12 @@ async function chatProviderBudget(
   }
 }
 
+/** Takip mesaji aramayi degistirmiyor mu (ayni sorgu ve kosullar). */
+function sameSearch(current: SearchIntent, update: SearchIntentPatch): boolean {
+  const merged = mergeSearchIntent(current, update);
+  return merged !== null && intentHash(merged) === intentHash(current);
+}
+
 /**
  * Karar 0270: sorunun soruldugu sonuc blogunun snapshot'i (son `search` mesajinin turu + aktif
  * sekme). Niyet o bloktan beri degistiyse, snapshot yoksa ya da okunamazsa `null` (canli yol).
@@ -2344,13 +2352,50 @@ async function runPendingTurn(
           question: question.slice(0, 1000),
           floor: null,
           decided: {
-            depth: "full",
             reason: "photo",
             ...focus,
             constraints: constraintsOfIntent(intent),
           },
         };
         evaluate = false;
+      }
+    }
+
+    // Karar 0356: gosterilen listeden secim isteyen devam sorusu yeni aramaya donusmez; liste ortak
+    // danismana gider. Listede olmayan model aniliyorsa arastirma yolu aynen kalir.
+    if (
+      directorOn &&
+      outcome.kind === "turn" &&
+      outcome.source === "model" &&
+      request.input.kind === "text" &&
+      view.currentIntent &&
+      isChatAdvisorEnabled(input.userId) &&
+      (outcome.turn.action === "answer" ||
+        outcome.turn.action === "reply" ||
+        (outcome.turn.action === "search" &&
+          sameSearch(view.currentIntent, outcome.turn.intent))) &&
+      asksAboutShown({
+        wantsAdvice: evaluate === true,
+        compare:
+          research?.decided.focus === "compare" ? { models: research.decided.models ?? [] } : null,
+        shown: directorShown,
+      })
+    ) {
+      const snapshot = isChatTurnV3Enabled()
+        ? await answerSnapshot(db, claimed.id, view, answerTab)
+        : null;
+      const advised = snapshot
+        ? await adviseShown(db, {
+            userId: input.userId,
+            text: request.input.text,
+            intent: view.currentIntent,
+            snapshot,
+          }).catch(() => null)
+        : null;
+      if (advised) {
+        outcome = { ...outcome, turn: { action: "answer", ...advised } };
+        research = null;
+        evaluate = null;
       }
     }
 
@@ -2389,7 +2434,9 @@ async function runPendingTurn(
       outcome.kind === "turn" &&
       outcome.turn.action !== "search" &&
       // Karar 0344: bilgi/arastirma cevabi urun aramasina cevrilmez.
-      outcome.turn.action !== "reply"
+      outcome.turn.action !== "reply" &&
+      // Karar 0356: modelin verdigi cevap atilip arama yapilmaz.
+      outcome.turn.action !== "answer"
     ) {
       const clarified = outcome.turn.action === "clarify";
       if (clarified || research) {
@@ -2455,6 +2502,14 @@ async function runPendingTurn(
         (comparing?.length ?? 0) >= 2 &&
           !(outcome.kind === "turn" && outcome.turn.action === "reply"),
       );
+      // Karar 0356: urunleri danisman degerlendirirken ayrica genel bilgi paragrafi yazilmaz.
+      if (
+        outcome.kind === "turn" &&
+        outcome.turn.action === "search" &&
+        isChatAdvisorEnabled(input.userId)
+      ) {
+        guidanceSegments = [];
+      }
       const result = await persistTurn();
       if (turnLease) {
         // Arastirma ve soru turunda urun on hesabi yok: gecici sonuc gosterilmez.

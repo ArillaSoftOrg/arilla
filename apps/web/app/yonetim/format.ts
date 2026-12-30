@@ -220,7 +220,7 @@ const ACTION_LABELS: Record<AdminAction, string> = {
   "trends.reorder": "Trend sırası değişti",
   "trends.create": "Koleksiyon oluşturuldu",
   "trends.update": "Koleksiyon ayrıntıları düzenlendi",
-  "trends.curation": "Koleksiyon türü değişti (elle/otomatik)",
+  "trends.curation": "Ürün seçimi yöntemi değişti (elle/otomatik)",
   "trends.products": "Koleksiyon ürünleri değişti",
   "trends.classify": "Koleksiyon kategori/temaları değişti",
   "trends.cover_upload": "Koleksiyon kapağı yüklendi",

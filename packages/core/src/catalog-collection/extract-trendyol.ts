@@ -10,7 +10,7 @@
  *  - Liste sayfasi: `window["__single-search-result__PROPS"].data.products` (ilk ~36 kart).
  *
  * FIYAT KURALI (sepet indirimi satis fiyatiyla KARISTIRILMAZ):
- *  - `priceMinor` = SATIS fiyati: urun sayfasinda `winnerVariant.price.sellingPrice`, listede `price.current`.
+ *  - `priceMinor` = SATIS fiyati: urun sayfasinda `winnerVariant.price.sellingPrice`, listede `price.current` ya da `price.sanitizedPrice`.
  *  - `basketPriceMinor` = sepette uygulanan KOSULLU fiyat (`discountedPrice`), yalniz satis fiyatindan
  *    dusukse ve (listede) `binaryPrice.discountType === "basketPromotion"` ise. Bilgi amaclidir.
  *  - `listPriceMinor` = ustu cizili fiyat, yalniz satis fiyatindan yuksekse.
@@ -399,6 +399,50 @@ function extractProductPage(input: TrendyolPageInputs, shared: Json): TrendyolEx
   );
 }
 
+/**
+ * Liste kartinin iki bilinen bicimi tek bicime indirilir. Yeni bicim (30 Aralik 2026): ad/marka
+ * `title`, gorseller `media`, varyant `variants`, fiyat `price.sanitizedPrice`.
+ */
+function listingCard(c: Json) {
+  const title = obj(c.title);
+  const media = obj(c.media);
+  const variants = obj(c.variants);
+  const price = obj(c.price);
+  const sanitized = obj(price?.sanitizedPrice);
+  const card = {
+    name: title ? title.name : c.name,
+    brand: title ? title.brand : c.brand,
+    images: media ?? c,
+    oneSize: (variants ? variants.isOneSize : c.isOneSize) === true,
+    variantLabel: variants ? obj(variants.size)?.selectedLabel : c.variantValue,
+  };
+  if (!sanitized) {
+    return {
+      ...card,
+      currency: price?.currency,
+      pricing: pricing(
+        money(price?.current),
+        money(price?.originalPrice),
+        money(price?.discountedPrice),
+        obj(c.binaryPrice)?.discountType === "basketPromotion",
+      ),
+    };
+  }
+  const final = money(sanitized.finalPrice);
+  const strike = money(sanitized.strikeThroughPrice);
+  // Sepet promosyonunda `finalPrice` kosullu sepet fiyatidir, satis fiyati ustu cizili olandir.
+  // Taninmayan tur okunmaz: kosullu bir fiyat satis fiyati sayilmasin.
+  const p =
+    sanitized.type === "basket_promotion"
+      ? final != null && strike != null && final < strike
+        ? pricing(strike, null, final, true)
+        : null
+      : sanitized.type === "default" || sanitized.type === "lowest_price"
+        ? pricing(final, strike, null, false)
+        : null;
+  return { ...card, currency: sanitized.currency, pricing: p };
+}
+
 function extractListingPage(input: TrendyolPageInputs, props: Json): TrendyolExtractedPage {
   const dropped: Partial<Record<DropReason, number>> = {};
   const products = obj(props.data)?.products;
@@ -426,32 +470,26 @@ function extractListingPage(input: TrendyolPageInputs, props: Json): TrendyolExt
       bump(dropped, "no_content_id");
       continue;
     }
-    const brand = text(c.brand, 200);
-    const name = text(c.name, 400);
+    const card = listingCard(c);
+    const brand = text(card.brand, 200);
+    const name = text(card.name, 400);
     if (!name) {
       bump(dropped, "no_title");
       continue;
     }
-    const price = obj(c.price);
-    if (price?.currency != null && !currencyOk(price.currency)) {
+    if (card.currency != null && !currencyOk(card.currency)) {
       bump(dropped, "not_try");
       continue;
     }
-    const basket = obj(c.binaryPrice)?.discountType === "basketPromotion";
-    const p = pricing(
-      money(price?.current),
-      money(price?.originalPrice),
-      money(price?.discountedPrice),
-      basket,
-    );
+    const p = card.pricing;
     if (!p) {
       bump(dropped, "price_unverified");
       continue;
     }
     if (seen.has(contentId)) continue;
     seen.add(contentId);
-    const images = imagesOf([c.image, ...(Array.isArray(c.images) ? c.images : [])]);
-    const variant = text(c.variantValue, 100);
+    const { image, images: gallery } = card.images;
+    const images = imagesOf([image, ...(Array.isArray(gallery) ? gallery : [])]);
     items.push({
       externalId: contentId,
       title: [brand, name].filter(Boolean).join(" "),
@@ -469,8 +507,8 @@ function extractListingPage(input: TrendyolPageInputs, props: Json): TrendyolExt
       // Liste karti satici adini tasimaz; uydurulmaz.
       sellerName: null,
       groupExternalId: digits(c.groupId),
-      variantExternalId: c.isOneSize === true ? null : digits(c.itemNumber),
-      variantLabel: c.isOneSize === true ? null : variant,
+      variantExternalId: card.oneSize ? null : digits(c.itemNumber),
+      variantLabel: card.oneSize ? null : text(card.variantLabel, 100),
       sourcePage: "listing_page",
       sourceObservedAt: input.observedAt,
       rich: null,

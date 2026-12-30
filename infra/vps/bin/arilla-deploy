@@ -352,7 +352,8 @@ deploy_flow() { # deploy_flow <manifest> <kaynak-modu: git|tar> <tar-yolu-veya-b
     CURRENT_DUMP=$dump
     "$PY" "$pmd" --root "$ROOT" begin --dump "$dump" --deploy-id "$STAMP" --sha "$SHA" \
       --migrations-file "$WORK/pending-migrations.txt" || die "dokum metadatasi yazilamadi; migration BASLATILMADI"
-    compose exec -T postgres pg_dump -U "$pguser" -Fc "$pgdb" >"$dump" || die "pg_dump basarisiz; migration BASLATILMADI"
+    # zstd:3: varsayilan gzip tek cekirdekte darbogazdi (karar 0187 eki); bicim ve dogrulama ayni.
+    compose exec -T postgres pg_dump -U "$pguser" -Fc --compress=zstd:3 "$pgdb" >"$dump" || die "pg_dump basarisiz; migration BASLATILMADI"
     "$PY" "$pmd" --root "$ROOT" finish --dump "$dump" || die "dokum dogrulanamadi (TOC/SHA-256); migration BASLATILMADI"
     log "migration oncesi yedek: $dump ($(wc -c <"$dump" | tr -d ' ') bayt; SHA-256 ve icindekiler metadatada)"
     compose run -T --rm --no-deps migrate

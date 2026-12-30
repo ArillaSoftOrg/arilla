@@ -61,6 +61,7 @@ describe("link araştırması kuyruğu (karar 0355)", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].assistant_seq).toBe(2);
     expect(rows[0].question).toMatch(/omuz/i);
-    expect(rows[0].plan.decided.focus).toBe("alternatives");
+    // Karar 0356: benzeri istenmediyse ürünün kendisi araştırılır.
+    expect(rows[0].plan.decided.focus).toBe("evidence");
   });
 });

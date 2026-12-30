@@ -70,3 +70,16 @@ içerir (root:0600).
 | Yaşa göre silme | En yeni ikisini silebilir; olay tabanlı saklama daha doğru |
 | Tablo sayısı azalınca bozuk saymak | Meşru şema değişikliğini engeller |
 | Dökümü R2'ye taşımak | pgBackRest zaten R2'de; ikinci kopya maliyet ve PII riski, kapsam dışı |
+
+## Ek (30 Aralık 2026): döküm sıkıştırması zstd:3
+
+**Karar:** Migration öncesi `pg_dump`, `--compress=zstd:3` ile alınır. Biçim (`-Fc`), doğrulama (TOC + SHA-256)
+ve saklama kuralları değişmez.
+
+**Gerekçe:** 183 GB veritabanında döküm ~39 dakika sürüyor, küçük bir migration bile dağıtımı o kadar bekletiyordu.
+Üretimde 485 MB'lık bir tabloda salt okunur ölçüm: gzip 132 sn / 810 MB, zstd:3 14 sn / 593 MB.
+Tüm veritabanı için süre ilk migration'lı dağıtımda ölçülecek.
+
+**Reddedilen:** Dökümü atlayıp yalnız pgBackRest PITR'a güvenmek (geri dönüş güvencesini değiştirir); `-Fd -j`
+(dizin biçimi, doğrulama ve temizlik araçlarını yeniden yazmayı gerektirir).
+
