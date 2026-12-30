@@ -127,6 +127,44 @@ describe("bolum sorgusu", () => {
     },
   );
 
+  // Uretim hatasi (30 Aralik 2026): "mobilya" netlestirmede alan filtresine donusur ve arama metni bosalir;
+  // bolum urunleri genis kategorinin rastgele aday kumesine girmiyordu.
+  it("bos arama metninde de bolum urunu adaylarda ve ondedir", async () => {
+    const late = await withOwnerClient(async (client) => {
+      const fill = await client.query(
+        `WITH p AS (
+           INSERT INTO product (slug, title, category_id, min_price, max_price, offer_count, in_stock_count)
+           SELECT $1 || '-dolgu-' || g, 'Dolgu ' || g, $2, 10000, 10000, 1, 1
+             FROM generate_series(1, 1200) g RETURNING id, slug)
+         INSERT INTO offer (merchant_id, product_id, external_id, url, title_raw, current_price, is_active, in_stock)
+         SELECT $3, p.id, p.slug, 'https://dolgu.example.test/' || p.slug, 'Dolgu', 10000, TRUE, TRUE FROM p
+         RETURNING product_id`,
+        [tag, categories.at(0), merchantId],
+      );
+      products.push(...fill.rows.map((row) => Number(row.product_id)));
+      const p = await client.query(
+        `INSERT INTO product (slug, title, category_id, min_price, max_price, offer_count, in_stock_count)
+         VALUES ($1, 'Sonradan Eklenen', $2, 10000, 10000, 1, 1) RETURNING id`,
+        [`${tag}-son`, categories.at(2)],
+      );
+      const id = Number(p.rows[0].id);
+      products.push(id);
+      await client.query(
+        `INSERT INTO offer (merchant_id, product_id, external_id, url, title_raw, current_price, is_active, in_stock)
+         VALUES ($1, $2, $3, $4, 'Sonradan Eklenen', 10000, TRUE, TRUE)`,
+        [merchantId, id, `${tag}-son`, `https://dolgu.example.test/${tag}-son`],
+      );
+      return id;
+    });
+    const result = await search(
+      db,
+      { ...query(tag), unparsed: "", filters: { category_path: tag } },
+      { limit: 20 },
+    );
+    const got = result.items.map((item) => item.productId);
+    expect(got.slice(0, 2).sort()).toEqual([inside, late].sort());
+  });
+
   it("SEARCH_TYPE_FIT=off eski davranisa doner", async () => {
     vi.stubEnv("SEARCH_TYPE_FIT", "off");
     const got = await order();
