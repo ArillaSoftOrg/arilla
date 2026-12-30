@@ -4475,3 +4475,25 @@ CREATE INDEX IF NOT EXISTS price_drop_currency_idx
     ON price_drop (currency, drop_bp DESC, offer_id);
 -- One card per product and currency.
 CREATE UNIQUE INDEX IF NOT EXISTS price_drop_product_idx ON price_drop (product_id, currency);
+
+-- ---------------------------------------------------------------------------
+-- TOPLU KULLANIM ISTATISTIKLERI (0167, karar 0380)
+CREATE TABLE IF NOT EXISTS report_metric_snapshot (
+    period_kind        TEXT        NOT NULL,
+    -- Europe/Istanbul calendar day; first day of the month; for 'total' the last day included
+    -- in a count that starts at the first record.
+    period_start       DATE        NOT NULL,
+    metric             TEXT        NOT NULL,
+    -- 'all'; by account role at computation time: 'external' (user) or 'staff'; 'guest' (no account).
+    segment            TEXT        NOT NULL,
+    value              BIGINT      NOT NULL,
+    definition_version SMALLINT    NOT NULL,
+    computed_at        TIMESTAMPTZ NOT NULL,
+    PRIMARY KEY (period_kind, period_start, metric, segment, definition_version),
+    CONSTRAINT report_metric_snapshot_period_check CHECK (period_kind IN ('day', 'month', 'total')),
+    CONSTRAINT report_metric_snapshot_metric_check CHECK (metric ~ '^[a-z_]{1,48}$'),
+    CONSTRAINT report_metric_snapshot_segment_check CHECK (segment IN ('all', 'external', 'staff', 'guest')),
+    CONSTRAINT report_metric_snapshot_value_check CHECK (value >= 0)
+);
+
+REVOKE UPDATE, DELETE, TRUNCATE ON report_metric_snapshot FROM arilla_app;

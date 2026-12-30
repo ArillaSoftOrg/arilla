@@ -33,6 +33,7 @@ export * from "./ops-findings.ts";
 export * from "./pipeline-evidence.ts";
 export * from "./quality-insights.ts";
 export * from "./redact.ts";
+export * from "./report-snapshot.ts";
 export * from "./search-diagnostics.ts";
 export * from "./search-quality.ts";
 export * from "./search-rules.ts";
