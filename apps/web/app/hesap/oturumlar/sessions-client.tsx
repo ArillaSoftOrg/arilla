@@ -5,6 +5,8 @@ import { Button, PasswordInput } from "@arilla/ui";
 import Link from "next/link";
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import account from "../account.module.css";
+import { IconTile, Section } from "../account-ui.tsx";
 import { logoutAllDevicesAction } from "../actions.ts";
 import { revokeOtherSessionsAction, revokeSessionAction } from "./actions.ts";
 import styles from "./page.module.css";
@@ -13,6 +15,7 @@ import type { SessionActionResult } from "./result.ts";
 export interface SessionRow {
   ref: string;
   current: boolean;
+  icon: "app" | "phone" | "laptop";
   name: string;
   lastUsed: string;
   signedIn: string;
@@ -63,7 +66,9 @@ export function SessionsClient({
 }) {
   const [target, setTarget] = useState<Target | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const hasOthers = sessions.some((row) => !row.current);
+  const current = sessions.filter((row) => row.current);
+  const others = sessions.filter((row) => !row.current);
+  const hasOthers = others.length > 0;
 
   function open(next: Target) {
     setNotice(null);
@@ -75,53 +80,99 @@ export function SessionsClient({
       <p className={notice ? styles.notice : styles.noticeEmpty} role="status">
         {notice}
       </p>
-      <ul className={styles.list}>
-        {sessions.map((row) => (
-          <li key={row.ref} className={styles.item}>
-            <div className={styles.details}>
-              <h2 className={styles.name}>
-                {row.name}
-                {row.current ? <span className={styles.badge}>Bu cihaz</span> : null}
-              </h2>
-              <p className={styles.meta}>Son etkinlik: {row.current ? "şu an" : row.lastUsed}</p>
-              <p className={styles.meta}>Giriş: {row.signedIn}</p>
-            </div>
-            {row.current ? null : (
-              <Button
-                type="button"
-                variant="secondary"
-                shape="pill"
-                aria-label={`Sonlandır: ${row.name}, son etkinlik ${row.lastUsed}`}
-                onClick={() => open({ kind: "one", row })}
-              >
-                Sonlandır
-              </Button>
-            )}
-          </li>
-        ))}
-      </ul>
-      {hasOthers ? null : <p className={styles.text}>Başka açık oturumun yok.</p>}
-      <div className={styles.bulk}>
+      <Section id="oturum-mevcut" title="Mevcut oturum" hideTitle>
+        <ul className={`${account.panel} ${styles.currentPanel}`}>
+          {current.map((row) => (
+            <li key={row.ref} className={account.row}>
+              <IconTile name={row.icon} highlight />
+              <div className={account.rowText}>
+                <h3 className={account.rowTitle}>
+                  {row.name}
+                  <span className={styles.badge}>Mevcut oturum</span>
+                </h3>
+                <p className={account.rowMeta}>
+                  <span className={styles.metaPart}>Son etkinlik: şu an</span>
+                  <span className={styles.metaPart}>
+                    Giriş: <span className={styles.date}>{row.signedIn}</span>
+                  </span>
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </Section>
+      <Section
+        id="oturum-diger"
+        title={hasOthers ? `Diğer oturumlar (${others.length})` : "Diğer oturumlar"}
+        action={
+          hasOthers ? (
+            <Button
+              type="button"
+              variant="secondary"
+              shape="pill"
+              className={`${account.compactButton} ${styles.bulkOthers}`}
+              onClick={() => open({ kind: "others" })}
+            >
+              Diğer tüm cihazlardan çıkış yap
+            </Button>
+          ) : null
+        }
+      >
         {hasOthers ? (
-          <Button
-            type="button"
-            variant="secondary"
-            shape="pill"
-            onClick={() => open({ kind: "others" })}
-          >
-            Diğer tüm cihazlardan çıkış yap
-          </Button>
-        ) : null}
-        <Button
-          type="button"
-          variant="secondary"
-          shape="pill"
-          onClick={() => open({ kind: "all" })}
-        >
-          Tüm oturumları sonlandır
-        </Button>
-        <p className={styles.meta}>Tüm oturumları sonlandırırsan bu cihazdan da çıkarsın.</p>
-      </div>
+          <ul className={account.panel}>
+            {others.map((row) => (
+              <li key={row.ref} className={account.row}>
+                <IconTile name={row.icon} />
+                <div className={account.rowText}>
+                  <h3 className={account.rowTitle}>{row.name}</h3>
+                  <p className={account.rowMeta}>
+                    <span className={styles.metaPart}>
+                      Son etkinlik: <span className={styles.date}>{row.lastUsed}</span>
+                    </span>
+                    <span className={styles.metaPart}>
+                      Giriş: <span className={styles.date}>{row.signedIn}</span>
+                    </span>
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  shape="pill"
+                  className={account.compactButton}
+                  aria-label={`Sonlandır: ${row.name}, son etkinlik ${row.lastUsed}`}
+                  onClick={() => open({ kind: "one", row })}
+                >
+                  Sonlandır
+                </Button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className={styles.text}>Başka açık oturumun yok.</p>
+        )}
+      </Section>
+      <Section id="oturum-tehlikeli" title="Tehlikeli işlemler" danger>
+        <div className={`${account.panel} ${account.dangerPanel}`}>
+          <div className={`${account.row} ${styles.dangerRow}`}>
+            <IconTile name="out" />
+            <div className={account.rowText}>
+              <p className={account.rowTitle}>Her yerden çıkış yap</p>
+              <p className={account.rowMeta}>
+                Tüm oturumları sonlandırırsan bu cihazdan da çıkarsın.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="secondary"
+              shape="pill"
+              className={`${account.compactButton} ${account.dangerButton} ${styles.dangerAction}`}
+              onClick={() => open({ kind: "all" })}
+            >
+              Tüm oturumları sonlandır
+            </Button>
+          </div>
+        </div>
+      </Section>
       {target ? (
         <ConfirmDialog
           target={target}
@@ -253,7 +304,7 @@ function ConfirmDialog({
               Yeniden giriş yap
             </Link>
           ) : (
-            <Button type="submit" variant="primary" shape="pill" disabled={pending}>
+            <Button type="submit" variant="accent" shape="pill" disabled={pending}>
               {pending ? "Sonlandırılıyor" : copy.confirm}
             </Button>
           )}

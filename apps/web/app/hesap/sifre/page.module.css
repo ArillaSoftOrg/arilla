@@ -1,26 +1,13 @@
-.page {
+/* `/hesap/sifre` (Güvenlik). Sayfa düzeni `../account.module.css`'te; burada yalnız şifre formu. */
+.card {
+  padding: 0;
+}
+
+.cardBody {
   display: grid;
   gap: var(--space-4);
   max-width: 28rem;
-  margin-inline: auto;
-  /* Yatay kenar boslugu ve <main> public site kabugundan (hesap/layout.tsx). */
-  padding-block: var(--section-space-compact) var(--section-space);
-}
-
-.breadcrumb {
-  color: var(--ink-muted);
-  font-size: var(--text-small);
-}
-
-.link {
-  color: var(--ink-secondary);
-}
-
-.title {
-  margin: 0;
-  color: var(--ink);
-  font-size: var(--text-h2);
-  font-weight: var(--font-weight-semibold);
+  padding: var(--space-4);
 }
 
 .text {

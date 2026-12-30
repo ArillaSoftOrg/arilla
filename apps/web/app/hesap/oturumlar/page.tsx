@@ -1,9 +1,8 @@
 import { listOwnSessions, type OwnSession, sessionConfirmationFor } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { requireUser } from "../../lib/dal.ts";
-import styles from "./page.module.css";
+import { PageHeader } from "../account-ui.tsx";
 import { type SessionRow, SessionsClient } from "./sessions-client.tsx";
 
 export const metadata: Metadata = {
@@ -29,7 +28,7 @@ const DEVICES = {
 } as const;
 
 const DATE = new Intl.DateTimeFormat("tr-TR", {
-  dateStyle: "long",
+  dateStyle: "medium",
   timeStyle: "short",
   timeZone: "Europe/Istanbul",
 });
@@ -41,6 +40,11 @@ function toRow(item: OwnSession): SessionRow {
   const device = item.deviceClass && DEVICES[item.deviceClass];
   return {
     ref: item.ref,
+    icon: item.mobileApp
+      ? "app"
+      : item.deviceClass === "mobile" || item.deviceClass === "tablet"
+        ? "phone"
+        : "laptop",
     current: item.current,
     name: [browser, device].filter(Boolean).join(" · ") || "Bilinmeyen cihaz",
     lastUsed: DATE.format(item.lastUsedAt),
@@ -61,18 +65,12 @@ export default async function OturumlarPage() {
   ]);
 
   return (
-    <div className={styles.page}>
-      <nav className={styles.breadcrumb} aria-label="Konum">
-        <Link href="/hesap" className={styles.link}>
-          Hesabım
-        </Link>{" "}
-        › Oturumlar ve cihazlar
-      </nav>
-      <h1 className={styles.title}>Oturumlar ve cihazlar</h1>
-      <p className={styles.text}>
-        Hesabının açık olduğu cihaz ve tarayıcılar. Tanımadığın bir oturum görürsen sonlandır.
-      </p>
+    <>
+      <PageHeader
+        title="Oturumlar ve cihazlar"
+        lead="Hesabının açık olduğu cihaz ve tarayıcılar. Tanımadığın bir oturum görürsen sonlandır."
+      />
       <SessionsClient sessions={sessions.map(toRow)} confirmation={confirmation} />
-    </div>
+    </>
   );
 }

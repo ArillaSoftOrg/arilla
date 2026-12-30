@@ -8,7 +8,7 @@ import styles from "./page.module.css";
 
 /**
  * docs/pages.md: "Onay adımı vardır ama geri alınamaz olduğu açıkça yazılır."
- * (docs/copy.md `legal.delete_warning`). "Yönet" menüsünden açılır; asıl
+ * (docs/copy.md `legal.delete_warning`). Güvenlik sayfasından açılır (karar 0374); asıl
  * silme `deleteAccountAction` (karar 0050) - bu bileşen yalnızca onay adımı.
  */
 export function DeleteAccountConfirmClient({ onCancel }: { onCancel: () => void }) {

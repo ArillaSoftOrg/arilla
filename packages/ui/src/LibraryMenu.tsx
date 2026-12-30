@@ -1,6 +1,14 @@
 "use client";
 
-import { type SyntheticEvent, useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  type ReactNode,
+  type SyntheticEvent,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import {
   type DeleteChatAction,
   type DeleteChatCopy,
@@ -61,6 +69,10 @@ export interface LibraryMenuProps {
   historyHref?: (conversationId: string) => string;
   /** Verilirse her satırda silme düğmesi çizilir (karar 0367). */
   deletion?: { copy: DeleteChatCopy; action: DeleteChatAction };
+  /** Kök ve tetik için sayfaya özgü görünüm (karar 0374: `/hesap` kısayolu). Panel aynıdır. */
+  className?: string;
+  triggerClassName?: string;
+  triggerContent?: ReactNode;
 }
 
 interface ChatRow {
@@ -95,6 +107,9 @@ export function LibraryMenu({
   triggerStyle = "default",
   historyHref = (id) => `/?s=${id}`,
   deletion,
+  className,
+  triggerClassName,
+  triggerContent,
 }: LibraryMenuProps) {
   const [open, setOpen] = useState(false);
   const [chats, setChats] = useState<ChatRow[]>([]);
@@ -296,31 +311,36 @@ export function LibraryMenu({
   const empty = status === "idle" && chats.length === 0;
 
   return (
-    <div className={styles.root} ref={rootRef}>
+    <div className={className ? `${styles.root} ${className}` : styles.root} ref={rootRef}>
       <button
         ref={triggerRef}
         type="button"
         className={
-          triggerStyle === "text" ? `${styles.trigger} ${styles.triggerText}` : styles.trigger
+          triggerClassName ??
+          (triggerStyle === "text" ? `${styles.trigger} ${styles.triggerText}` : styles.trigger)
         }
         aria-expanded={open}
         aria-controls={panelId}
         aria-haspopup="dialog"
         onClick={() => setOpen((value) => !value)}
       >
-        {triggerStyle === "text" ? (
-          <ImageIcon size={20} className={styles.triggerIcon} />
-        ) : (
-          <ImageIcon size={18} />
+        {triggerContent ?? (
+          <>
+            {triggerStyle === "text" ? (
+              <ImageIcon size={20} className={styles.triggerIcon} />
+            ) : (
+              <ImageIcon size={18} />
+            )}
+            <span className={styles.triggerLabel}>{copy.trigger}</span>
+            {triggerStyle === "text" ? (
+              open ? (
+                <ChevronUpIcon size={16} />
+              ) : (
+                <ChevronDownIcon size={16} />
+              )
+            ) : null}
+          </>
         )}
-        <span className={styles.triggerLabel}>{copy.trigger}</span>
-        {triggerStyle === "text" ? (
-          open ? (
-            <ChevronUpIcon size={16} />
-          ) : (
-            <ChevronDownIcon size={16} />
-          )
-        ) : null}
       </button>
 
       {open ? (
