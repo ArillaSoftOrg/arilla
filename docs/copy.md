@@ -332,6 +332,7 @@ sınırlar (ücretsiz arama sayısı vb.) yazılmaz.
 | `product.variant_restock_created` | {varyant} stoğa gelince haber vereceğiz. |
 | `product.variant_restock_unavailable` | Bu seçenek hiçbir mağazada listelenmediği için stok alarmı kurulamaz. |
 | `product.last_seen_price` | Son görülen fiyat |
+| `product.last_seen_best_offer` | Son görülen en düşük fiyat |
 | `product.observed_on` | {tarih} tarihinde gözlendi |
 | `product.alert_last_seen_price` | Son görülen fiyat: {tutar} · {tarih} tarihinde gözlendi |
 | `product.colors` | Renk |

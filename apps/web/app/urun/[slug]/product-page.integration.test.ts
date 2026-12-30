@@ -278,7 +278,26 @@ describe("ürün sayfası: fiyat, mobil çubuk, renk ve kategori (karar 0372)", 
     expect(text).toContain("tarihinde gözlendi");
     expect(text).not.toContain("önce güncellendi");
     expect(text).not.toContain("En uygun teklif");
+    expect(text).not.toContain("En uygun fiyat");
+    expect(text).not.toContain("Son 90 günün en düşük fiyatı");
     expect(doc.querySelector(BAR)?.textContent).toContain("Son görülen fiyat");
+  });
+
+  it("labels the cheapest stale row as last seen and claims 90 days only with coverage", async () => {
+    await addProduct("stalemulti", [
+      { price: 10_000, inStock: true },
+      { price: 12_000, inStock: true },
+    ]);
+    await observe("stalemulti", 10_000, 10);
+    const stale = (await render("stalemulti")).body.textContent ?? "";
+    expect(stale).toContain("Son görülen en düşük fiyat");
+    expect(stale).not.toContain("En uygun fiyat");
+
+    await addProduct("covered", [{ price: 10_000, inStock: true }]);
+    await observe("covered", 10_000, 0);
+    expect((await render("covered")).body.textContent).not.toContain("Son 90 günün");
+    await observe("covered", 11_000, 89);
+    expect((await render("covered")).body.textContent).toContain("Son 90 günün en düşük fiyatı");
   });
 
   it("keeps a fresh price as is", async () => {

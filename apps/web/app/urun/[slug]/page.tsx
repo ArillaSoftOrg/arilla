@@ -35,6 +35,7 @@ import {
   HISTORY_FETCH_DAYS,
   type HistoryObservation,
   istanbulToday,
+  supportsLowestClaim,
   unverifiedSighting,
   validObservations,
 } from "@arilla/core/price-history-view";
@@ -141,9 +142,6 @@ function SoldOutNotice() {
     </div>
   );
 }
-
-/** docs/copy.md `product.price_lowest_90d`: yalnizca gercekten dusukse gosterilir. */
-const LOWEST_PERCENTILE_THRESHOLD = 5;
 
 /**
  * docs/copy.md `product.stock_unknown` (karar 0130): kaynak stok bildirmediginde
@@ -376,11 +374,11 @@ export default async function ProductPage({
   const positionLines: string[] = [];
   // Urun duzeyi fiyat istatistigi boyutlari karistirir; varyant modunda
   // "son 90 gunun en dusugu" iddiasi hangi boyut icin oldugunu bilmez.
+  // docs/copy.md `product.price_lowest_90d`: gece hesaplanan yüzdelik değil, gözlemlerin kendisi.
   if (
     !variantMode &&
-    priceStats &&
-    priceStats.currentPercentile !== null &&
-    priceStats.currentPercentile <= LOWEST_PERCENTILE_THRESHOLD
+    cheapest &&
+    supportsLowestClaim(historyObservations, cheapest.currentPrice, todayIso)
   ) {
     positionLines.push("Son 90 günün en düşük fiyatı");
   }
@@ -393,7 +391,8 @@ export default async function ProductPage({
   if (
     variantMode?.best &&
     variantHistory &&
-    variantLowestClaim(variantHistory, variantMode.best.priceKurus, now)
+    variantLowestClaim(variantHistory, variantMode.best.priceKurus, now) &&
+    supportsLowestClaim(historyObservations, variantMode.best.priceKurus, todayIso)
   ) {
     positionLines.push("Son 90 günün en düşük fiyatı");
   }
@@ -446,6 +445,8 @@ export default async function ProductPage({
     todayIso,
     foreignHeadline?.sourceStatus === "not_current",
   );
+  // Doğrulanamayan fiyat "en uygun" diye sunulmaz: rozet yalnızca gözlenen sırayı anlatır.
+  const bestOfferLabel = sighting ? "Son görülen en düşük fiyat" : "En uygun fiyat";
   const seenOn = sighting?.observedOn
     ? `${formatHistoryDate(sighting.observedOn)} tarihinde gözlendi`
     : null;
@@ -874,7 +875,7 @@ export default async function ProductPage({
             inStockLabel="Stokta"
             unknownStockLabel={STOCK_UNKNOWN_LABEL}
             {...(variantBest && !isKnownOutOfStock(variantBest)
-              ? { bestOfferLabel: "En uygun fiyat", bestOfferId: variantBest.offerId }
+              ? { bestOfferLabel, bestOfferId: variantBest.offerId }
               : {})}
           />
           <p className={styles.disclaimer}>
@@ -920,9 +921,7 @@ export default async function ProductPage({
             outOfStockLabel="Şu an stokta yok"
             inStockLabel="Stokta"
             unknownStockLabel={STOCK_UNKNOWN_LABEL}
-            {...(soldOut
-              ? {}
-              : { bestOfferLabel: "En uygun fiyat", bestOfferId: primaryOffer?.offerId ?? 0 })}
+            {...(soldOut ? {} : { bestOfferLabel, bestOfferId: primaryOffer?.offerId ?? 0 })}
           />
           <p className={styles.disclaimer}>
             {`Fiyatlar kargo dahil toplamdır, en uygundan sıralanır. ${HOME_COPY.priceDisclaimer} ${HOME_COPY.affiliateNotice}`}

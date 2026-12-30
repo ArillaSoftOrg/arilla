@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { unverifiedSighting } from "./price-history-view.ts";
+import { supportsLowestClaim, unverifiedSighting } from "./price-history-view.ts";
 import { compareSizeNorm } from "./size-order.ts";
 
 const points = [
@@ -20,6 +20,33 @@ describe("unverifiedSighting (decision 0372)", () => {
     expect(unverifiedSighting(points, "2026-12-20", true)).toEqual({ observedOn: "2026-12-20" });
     expect(unverifiedSighting([], "2026-12-20", true)).toEqual({ observedOn: null });
     expect(unverifiedSighting([], "2026-12-20")).toBeNull();
+  });
+});
+
+describe("supportsLowestClaim (decision 0372)", () => {
+  const today = "2026-12-30";
+  const covering = [
+    { date: "2026-10-01", priceMinor: 120 },
+    { date: "2026-12-29", priceMinor: 100 },
+  ];
+
+  it("holds only when the price is at or below every observation of a covered window", () => {
+    expect(supportsLowestClaim(covering, 100, today)).toBe(true);
+    expect(supportsLowestClaim(covering, 110, today)).toBe(false);
+  });
+
+  it("makes no claim when history is shorter than the window", () => {
+    expect(supportsLowestClaim(covering.slice(1), 100, today)).toBe(false);
+  });
+
+  it("makes no claim for an unverified price", () => {
+    const stale = [covering[0], { date: "2026-12-01", priceMinor: 100 }] as typeof covering;
+    expect(supportsLowestClaim(stale, 100, today)).toBe(false);
+  });
+
+  it("ignores observations older than the window", () => {
+    const older = [{ date: "2026-01-01", priceMinor: 10 }, ...covering];
+    expect(supportsLowestClaim(older, 100, today)).toBe(true);
   });
 });
 

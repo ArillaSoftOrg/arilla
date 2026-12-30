@@ -88,7 +88,7 @@ Sıra kritik. Kullanıcı ilk ekranda karar verebilmeli.
 | 1 | Ürün görseli | Galeri, ilk görsel `primary_image_url`; parmakla kaydırılır, dokununca tam ekran açılır ve yakınlaştırılır (karar 0372) |
 | 2 | Başlık, marka | |
 | 3 | **Fiyat farkı bloğu** | En düşük teklif + varsa liste fiyatı farkı; güncel doğrulanamıyorsa "Son görülen fiyat" ve gözlem günü (karar 0372) |
-| 4 | Fiyat konumu cümlesi | `product_price_stats` — "Son 90 günün en düşüğü" |
+| 4 | Fiyat konumu cümlesi | "Son 90 günün en düşüğü" yalnız gözlemler destekliyorsa (karar 0372); düşüş sayısı `product_price_stats` |
 | 5 | Sahte indirim notu | `list_price_inflated` ise, nötr dille |
 | 6 | Beden seçici + rozet | Beden profili varsa "senin bedenin" işaretli |
 | 7 | Mağaza listesi | Fiyat, kargo dahil toplam, stok, çıkış düğmesi. Yalnızca TRY teklifler |

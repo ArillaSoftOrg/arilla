@@ -87,6 +87,28 @@ export function unverifiedSighting(
   return sourceNotCurrent || old ? { observedOn: last?.date ?? null } : null;
 }
 
+/** "Son 90 günün en düşük fiyatı" iddiasının kapsadığı pencere. */
+const LOWEST_CLAIM_DAYS = 90;
+
+/**
+ * İddia yalnızca gözlemler destekliyorsa kurulur (karar 0372): fiyat güncel doğrulanabilir,
+ * gözlemler pencerenin başına kadar uzanıyor ve fiyat penceredeki en düşük gözlemden büyük
+ * değil. Aksi halde iddia yok.
+ */
+export function supportsLowestClaim(
+  points: readonly HistoryObservation[],
+  currentMinor: number,
+  today: string,
+): boolean {
+  if (unverifiedSighting(points, today)) return false;
+  const recent = sortObservations(validObservations(points)).filter(
+    (point) => daysBetween(point.date, today) <= LOWEST_CLAIM_DAYS,
+  );
+  const first = recent[0];
+  if (!first || daysBetween(first.date, today) < LOWEST_CLAIM_DAYS - 1) return false;
+  return currentMinor <= Math.min(...recent.map((point) => point.priceMinor));
+}
+
 export interface Extreme {
   priceMinor: number;
   date: string;
