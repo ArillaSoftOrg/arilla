@@ -11,6 +11,8 @@ export async function GET(): Promise<Response> {
     headers: {
       "Content-Type": "application/json",
       "Content-Disposition": "attachment; filename=verilerim.json",
+      // Kişisel veri: tarayıcı ya da ara katman saklamasın.
+      "Cache-Control": "private, no-store",
     },
   });
 }

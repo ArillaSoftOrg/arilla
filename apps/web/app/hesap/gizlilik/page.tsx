@@ -47,6 +47,16 @@ export default async function GizlilikTercihleriPage() {
       {chatImageGranted || isChatImageEnabled() ? (
         <ChatImageConsentWithdraw granted={chatImageGranted} />
       ) : null}
+      <section className={styles.list} aria-labelledby="veri-indir-baslik">
+        <h2 id="veri-indir-baslik" className={styles.itemTitle}>
+          Verilerin
+        </h2>
+        <p className={styles.text}>Hesabındaki verileri JSON dosyası olarak indirebilirsin.</p>
+        {/* Düz `a`: indirme ucu sayfa değil; `Link` onu önceden getirmeye çalışırdı. */}
+        <a href="/hesap/veri-indir" download className={`${styles.link} ${styles.download}`}>
+          Verilerimi indir
+        </a>
+      </section>
     </div>
   );
 }

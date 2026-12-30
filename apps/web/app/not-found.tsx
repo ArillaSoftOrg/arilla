@@ -9,12 +9,10 @@ import styles from "./system-state.module.css";
 const NOT_FOUND_COPY = {
   eyebrow: "Sayfa bulunamadı",
   title: "Burada aradığın sayfayı bulamadık.", // error.not_found
-  body: "Bağlantı değişmiş, taşınmış ya da henüz yayına alınmamış olabilir. Arilla'da aramaya devam etmek için aşağıdaki yollardan birini deneyebilirsin.", // error.not_found_body
+  body: "Bağlantı değişmiş, taşınmış ya da henüz yayına alınmamış olabilir. ManiCepte'de aramaya devam etmek için aşağıdaki yollardan birini deneyebilirsin.", // error.not_found_body
   homeAction: "Aramaya dön", // error.home_action
   backAction: "Önceki sayfaya dön",
   hint: "İstersen ürünü yeniden arayabilir veya öne çıkanlara bakabilirsin.",
-  technicalTitle: "Site bilgileri",
-  technicalBody: "Site haritası ve tarama dosyaları teknik kontroller için burada.",
 } as const;
 
 export const metadata: Metadata = {
@@ -57,17 +55,6 @@ export default function NotFound() {
             ]}
           />
           <p className={styles.hint}>{NOT_FOUND_COPY.hint}</p>
-        </section>
-        <section className={styles.technicalLinks} aria-labelledby="not-found-technical-title">
-          <h2 id="not-found-technical-title" className={styles.technicalTitle}>
-            {NOT_FOUND_COPY.technicalTitle}
-          </h2>
-          <p className={styles.technicalBody}>{NOT_FOUND_COPY.technicalBody}</p>
-          <div className={styles.inlineLinks}>
-            <a href="/sitemap.xml">Sitemap</a>
-            <a href="/sitemap-sayfalar.xml">Sayfa haritası</a>
-            <a href="/robots.txt">robots.txt</a>
-          </div>
         </section>
       </div>
     </SubpageShell>

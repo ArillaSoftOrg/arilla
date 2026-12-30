@@ -5,7 +5,7 @@
 import { LINK_SEARCH_PUBLIC } from "@arilla/core/link-input";
 import type { QuotaWindow } from "@arilla/core/quota-policy";
 
-export const SEARCH_RIGHTS_HREF = "/hesap#arama-haklari";
+export const SEARCH_RIGHTS_HREF = "/hesap#davet";
 
 /**
  * Hak rozetinin etiketi (docs/copy.md `rights.summary`). Link araması geçici

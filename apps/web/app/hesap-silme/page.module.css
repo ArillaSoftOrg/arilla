@@ -1,0 +1,5 @@
+/* Metin içi bağlantılar: diğer public sayfalar gibi metin rengi, tarayıcı mavisi değil. */
+.links a {
+  color: var(--ink);
+  text-underline-offset: 0.3em;
+}

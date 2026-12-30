@@ -810,6 +810,10 @@ Europe/Istanbul günleridir; "son gün" dahildir.
 | `legal.consent_marketing` | E-posta ile {kapsam} gelsin. Güvenlik ve hesap e-postaları bundan etkilenmez. |
 | `legal.consent_discovery` | Bulduğum ürünler isimsiz olarak keşfet akışında görünebilsin. |
 | `legal.delete_warning` | Bu işlem geri alınamaz. |
+| `account.delete_failed` | Hesabın silinemedi. Biraz sonra tekrar dene. |
+| `history.clear_confirm` | Gezinme geçmişini silmek istiyor musun? |
+| `history.clear_failed` | Geçmişin silinemedi. Biraz sonra tekrar dene. |
+| `account.data_download` | Verilerimi indir |
 | `account.delete_staff_blocked` | Yönetim yetkisi olan bir hesap silinemez. Önce yetkinin kaldırılması için ekiple iletişime geç. |
 | `account.logout_all` | Tüm cihazlardan çıkış yap |
 | `admin.users.revoke_sessions` | Tüm oturumları kapat |
@@ -921,9 +925,9 @@ ifadesini göstermez.
 | --- | --- |
 | `link_search.pending_title` | Ürün inceleniyor… |
 | `link_search.results_title` | Bu ürüne benzer sonuçlar |
-| `link_search.same_title` | Bu ürün Arilla'da da var |
+| `link_search.same_title` | Bu ürün ManiCepte'de de var |
 | `link_search.source_label` | İncelediğin ürün |
-| `link_search.source_note` | Bu ürün başka bir sitede. Aşağıdakiler Arilla kataloğundan. |
+| `link_search.source_note` | Bu ürün başka bir sitede. Aşağıdakiler ManiCepte kataloğundan. |
 | `link_search.empty_title` | Bu ürüne benzeyen bir şey bulamadık. |
 | `link_search.timeout_title` | İnceleme beklenenden uzun sürüyor. |
 | `link_search.robots_disallowed` | Bu site ürün sayfasının okunmasına izin vermiyor. |
@@ -1172,7 +1176,7 @@ yayındaki marka "ManiCepte" (karar 0045 §9). Metinler
 | `error.not_found_body` | Bağlantı eskimiş ya da sayfa taşınmış olabilir. Aramaya ana sayfadan yeniden başlayabilir veya keşfedilen ürünlere göz atabilirsin. |
 | `error.home_action` | Ana sayfaya dön |
 | `error.generic_title` | Bu sayfa şu an açılamadı. |
-| `error.global_title` | Arilla şu an açılamadı. |
+| `error.global_title` | ManiCepte şu an açılamadı. |
 | `error.document_title` | Bir hata oluştu – ManiCepte |
 | `action.retry` | Tekrar dene |
 | `error.rate_limited` | Çok hızlı gidiyorsun. Biraz bekleyip tekrar dene. |

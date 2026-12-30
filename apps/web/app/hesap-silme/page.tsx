@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import styles from "../iletisim/page.module.css";
 import { PUBLIC_CONTACT_EMAIL, SITE_BRAND } from "../site-config.ts";
+import local from "./page.module.css";
 
 export const metadata: Metadata = {
   title: `Hesap silme – ${SITE_BRAND}`,
@@ -12,8 +13,9 @@ export const metadata: Metadata = {
 /** Mağaza şartı (karar 0345): uygulamayı kurmadan ulaşılabilen hesap silme açıklaması. */
 export default function HesapSilmePage() {
   return (
-    <div className={styles.page}>
-      <section className={styles.panel} aria-labelledby="hesap-silme-baslik">
+    <div className={`${styles.page} ${local.links}`}>
+      {/* `.panel` iletişim formunun iki sütunlu ızgarası; burada tek sütun yeter. */}
+      <section aria-labelledby="hesap-silme-baslik">
         <header className={styles.intro}>
           <h1 id="hesap-silme-baslik" className={styles.title}>
             Hesabını silme
@@ -31,6 +33,9 @@ export default function HesapSilmePage() {
           <p className={styles.description}>
             Giriş yapamıyorsan <a href={`mailto:${PUBLIC_CONTACT_EMAIL}`}>{PUBLIC_CONTACT_EMAIL}</a>{" "}
             adresine hesabının e-postasından yaz.
+          </p>
+          <p className={styles.description}>
+            <Link href="/">Ana sayfaya dön</Link>
           </p>
         </header>
       </section>

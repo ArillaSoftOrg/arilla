@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@arilla/ui";
+import { unstable_rethrow } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { deleteAccountAction } from "./actions.ts";
 import styles from "./page.module.css";
@@ -50,10 +51,18 @@ export function DeleteAccountConfirmClient({ onCancel }: { onCancel: () => void 
           disabled={pending}
           onClick={async () => {
             setPending(true);
-            // Başarıda yönlendirme olur; dönen değer yalnızca reddedilen durum.
-            const result = await deleteAccountAction();
-            setMessage(result.message);
-            setPending(false);
+            setMessage(null);
+            try {
+              // Başarıda yönlendirme olur; dönen değer yalnızca reddedilen durum.
+              const result = await deleteAccountAction();
+              setMessage(result.message);
+              setPending(false);
+            } catch (error) {
+              // Yönlendirme de hata olarak gelir; onu yutma.
+              unstable_rethrow(error);
+              setMessage("Hesabın silinemedi. Biraz sonra tekrar dene.");
+              setPending(false);
+            }
           }}
         >
           Evet, hesabımı sil
