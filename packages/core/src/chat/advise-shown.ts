@@ -66,7 +66,13 @@ export function shownAnswer(
 }
 
 /** Arama kartı -> danışman girdisi (tüm yüzeyler aynı alanları verir). */
-export function advisorItemsOf(items: readonly SearchResultItem[]): AdvisorItem[] {
+type AdvisorSource = Pick<
+  SearchResultItem,
+  "productId" | "slug" | "title" | "brandName" | "minPrice" | "offerCount"
+> &
+  Partial<Pick<SearchResultItem, "merchantName" | "foreignPrice">>;
+
+export function advisorItemsOf(items: readonly AdvisorSource[]): AdvisorItem[] {
   return items.map((item) => ({
     productId: item.productId,
     slug: item.slug,
