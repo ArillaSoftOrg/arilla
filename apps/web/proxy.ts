@@ -16,6 +16,7 @@ import {
 import { bypassMaintenance, isBlocked } from "@arilla/core/maintenance";
 import { MAINTENANCE_HEADERS, maintenanceDocument } from "@arilla/core/maintenance-document";
 import { readSystemStatus } from "@arilla/core/maintenance-service";
+import { NOT_FOUND_HEADERS, notFoundDocument } from "@arilla/core/not-found-document";
 import { isProductOpen, isPublicProductPath } from "@arilla/core/product-access";
 import { renewSessionExpiry } from "@arilla/core/session";
 import { getDatabase } from "@arilla/db";
@@ -107,7 +108,12 @@ async function route(request: NextRequest): Promise<NextResponse> {
     });
   }
   if (hostRoute.action === "not_found") {
-    return new NextResponse(null, { status: 404 });
+    // API uçları makine okur: gövdesiz 404. Sayfa yolları insan görür: 404 belgesi (#717).
+    if (pathname.startsWith("/api/")) return new NextResponse(null, { status: 404 });
+    return new NextResponse(request.method === "HEAD" ? null : notFoundDocument(), {
+      status: 404,
+      headers: NOT_FOUND_HEADERS,
+    });
   }
 
   // Yönetim alanı (P3, docs/decisions/0044):

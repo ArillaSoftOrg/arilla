@@ -197,13 +197,25 @@ afterAll(async () => {
   await ownerPool?.end();
 });
 
-const PAGES: { name: string; admin: boolean; call: () => Promise<unknown> }[] = [
+const PAGES: {
+  name: string;
+  admin: boolean;
+  /** Yetkili rolün göreceği sonuç; varsayılan "ok". Eşleşmeyen yol sayfası yetkiliye de 404 verir. */
+  authorized?: Outcome;
+  call: () => Promise<unknown>;
+}[] = [
   {
     name: "/yonetim/bakim",
     admin: true,
     call: async () => (await import("./bakim/page.tsx")).default(),
   },
   { name: "/yonetim", admin: false, call: async () => (await import("./page.tsx")).default() },
+  {
+    name: "/yonetim/[...rest]",
+    admin: false,
+    authorized: "404",
+    call: async () => (await import("./[...rest]/page.tsx")).default(),
+  },
   {
     name: "/yonetim/eslestirme",
     admin: false,
@@ -542,7 +554,12 @@ describe("yönetim sayfaları - yetki matrisi", () => {
       state.token = role === "anonymous" ? undefined : tokens[role];
       const results: Record<string, Outcome> = {};
       for (const page of PAGES) results[page.name] = await outcome(page.call);
-      const want = Object.fromEntries(PAGES.map((p) => [p.name, expected(role, p.admin)]));
+      const want = Object.fromEntries(
+        PAGES.map((p) => {
+          const outcome = expected(role, p.admin);
+          return [p.name, outcome === "ok" ? (p.authorized ?? "ok") : outcome];
+        }),
+      );
       expect(results).toEqual(want);
     });
   }

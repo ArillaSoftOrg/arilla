@@ -12,17 +12,9 @@ class RedirectSignal extends Error {
     super(`redirect:${to}`);
   }
 }
-class NotFoundSignal extends Error {
-  constructor() {
-    super("notFound");
-  }
-}
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
     throw new RedirectSignal(to);
-  },
-  notFound: () => {
-    throw new NotFoundSignal();
   },
 }));
 vi.mock("../lib/dal.ts", () => ({ requireProductAccess: async () => null }));
@@ -50,7 +42,7 @@ const owner = <T>(fn: (c: OwnerClient) => Promise<T>) => {
 type Result =
   | { kind: "response"; status: number; headers: Headers }
   | { kind: "redirect"; to: string }
-  | { kind: "notFound" };
+  | { kind: "notFound"; status: number; contentType: string | null; body: string };
 
 describe("/[slug] takip bağlantısı", () => {
   const suffix = Date.now().toString(36);
@@ -99,10 +91,18 @@ describe("/[slug] takip bağlantısı", () => {
     );
     try {
       const res = await handler(request, { params: Promise.resolve({ slug }) });
+      // #717: Route Handler'da `notFound()` gövdeyi çizmez; 404 görünür belgeyle dönmeli.
+      if (res.status === 404) {
+        return {
+          kind: "notFound",
+          status: res.status,
+          contentType: res.headers.get("content-type"),
+          body: await res.text(),
+        };
+      }
       return { kind: "response", status: res.status, headers: res.headers };
     } catch (error) {
       if (error instanceof RedirectSignal) return { kind: "redirect", to: error.to };
-      if (error instanceof NotFoundSignal) return { kind: "notFound" };
       throw error;
     }
   }
@@ -188,6 +188,18 @@ describe("/[slug] takip bağlantısı", () => {
       "notFound",
     );
     expect(await clicks(slugs.off)).toBe(0);
+  });
+
+  it("404 yanıtı BOŞ değil: görünür ManiCepte 404 belgesi, dizine girmez (#717)", async () => {
+    const result = await hit(`yok${suffix}`, { headers: { "user-agent": CHROME } });
+    expect(result.kind).toBe("notFound");
+    if (result.kind !== "notFound") return;
+    expect(result.status).toBe(404);
+    expect(result.contentType).toContain("text/html");
+    expect(result.body).toContain("Burada aradığın sayfayı bulamadık.");
+    expect(result.body).toContain('href="/"');
+    const head = await hit(`yok${suffix}`, { method: "HEAD", headers: { "user-agent": CHROME } });
+    expect(head.kind === "notFound" && head.body).toBe("");
   });
 
   it("tarama trafiği ve bozuk girdi 404 (veritabanı hatası yok)", async () => {

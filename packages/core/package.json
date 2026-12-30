@@ -6,6 +6,8 @@
   "exports": {
     "./maintenance": "./src/maintenance/policy.ts",
     "./maintenance-document": "./src/maintenance/document.ts",
+    "./not-found-document": "./src/not-found/document.ts",
+    "./not-found-copy": "./src/not-found/copy.ts",
     "./maintenance-service": "./src/maintenance/service.ts",
     ".": "./src/index.ts",
     "./admin-host": "./src/admin/admin-host.ts",

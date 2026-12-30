@@ -1,19 +1,10 @@
+import { NOT_FOUND_COPY } from "@arilla/core/not-found-copy";
 import type { Metadata } from "next";
 import { HOME_COPY } from "./home-copy.ts";
 import { NotFoundRecoveryActions } from "./not-found-recovery-actions-client.tsx";
 import { SubpageShell } from "./public-site-shell.tsx";
 import { SITE_BRAND } from "./site-config.ts";
 import styles from "./system-state.module.css";
-
-/** Metinler docs/copy.md `error.*` - anahtarlar yorumda. */
-const NOT_FOUND_COPY = {
-  eyebrow: "Sayfa bulunamadı",
-  title: "Burada aradığın sayfayı bulamadık.", // error.not_found
-  body: "Bağlantı değişmiş, taşınmış ya da henüz yayına alınmamış olabilir. ManiCepte'de aramaya devam etmek için aşağıdaki yollardan birini deneyebilirsin.", // error.not_found_body
-  homeAction: "Aramaya dön", // error.home_action
-  backAction: "Önceki sayfaya dön",
-  hint: "İstersen ürünü yeniden arayabilir veya öne çıkanlara bakabilirsin.",
-} as const;
 
 export const metadata: Metadata = {
   title: `Sayfa bulunamadı – ${SITE_BRAND}`,
