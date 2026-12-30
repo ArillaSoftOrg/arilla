@@ -401,7 +401,9 @@ run(`trend detay sayfası (${PHASE})`, () => {
             fits: string[];
             related: string[];
             relatedBeforeFooter: boolean;
-            serif: string;
+            h1Font: string;
+            h1Style: string;
+            sectionFont: string;
             cls: number;
             misaligned: number;
           }>(`(() => {
