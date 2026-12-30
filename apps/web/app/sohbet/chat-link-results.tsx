@@ -6,6 +6,7 @@ import {
   isChatImageEnabled,
   type LinkSource,
   loadChatLinkResults,
+  noteLeagueLinkResult,
   runExternalShadow,
 } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
@@ -143,6 +144,18 @@ export async function ChatLinkResults({
       );
     }
     if (!results) return null;
+    // Karar 0381: baglanti arastirmasi urun karti uretti (kanca firlatmaz, eski sohbet puan vermez).
+    const viewer = archived ? null : await verifySession().catch(() => null);
+    if (viewer) {
+      await noteLeagueLinkResult(db, {
+        userId: viewer.id,
+        conversationId,
+        messageSeq,
+        productIds: [...results.same, ...results.variants, ...results.similar].map(
+          (item) => item.productId,
+        ),
+      });
+    }
     const prefLines = describeLinkPreferences(link.preferences);
     const unapplied = unappliedNote(results.preferences);
     const dropped = droppedNote(results.preferences);

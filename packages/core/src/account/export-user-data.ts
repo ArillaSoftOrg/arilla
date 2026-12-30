@@ -164,6 +164,19 @@ export interface UserDataExport {
     status: string;
     createdAt: Date;
   }>;
+  /** Hesabım ligleri (karar 0381): üyelik, puan hareketleri, hafta sonuçları, rozetler. */
+  league: {
+    member: Record<string, unknown> | null;
+    events: Record<string, unknown>[];
+    weeks: Record<string, unknown>[];
+    badges: Record<string, unknown>[];
+    comparisons: Record<string, unknown>[];
+    points: Record<string, unknown>[];
+    achievements: Record<string, unknown>[];
+    reports: Record<string, unknown>[];
+    redemptions: Record<string, unknown>[];
+    pauses: Record<string, unknown>[];
+  };
   /** Konuşmalı keşif (0054, karar 0074): sohbetler ve kullanıcının/asistanın mesajları. */
   conversations: Array<{
     publicId: string;
@@ -496,6 +509,7 @@ export async function exportUserData(db: Database, userId: number): Promise<User
     marketingEmails: marketingRows,
     surveyResponses,
     feedback: feedbackRows,
+    league: await exportLeague(db, userId),
     conversations: await exportConversationsSafely(db, userId),
   };
 }
@@ -661,4 +675,66 @@ async function exportAttachments(
     dataBase64: Buffer.from(attachment.data).toString("base64"),
     summary: summaries.get(attachment.id) ?? null,
   }));
+}
+
+/** 0168 henüz uygulanmadıysa (42P01) lig verisi de yoktur; başka her hata yukarı çıkar. */
+async function exportLeague(db: Database, userId: number): Promise<UserDataExport["league"]> {
+  const read = async (query: ReturnType<typeof sql>) => (await db.execute(query)).rows;
+  try {
+    const member = await read(sql`
+      SELECT joined_at, league, best_league FROM league_member WHERE user_id = ${userId}`);
+    const events = await read(sql`
+      SELECT kind, lp, counted, product_ids, occurred_at, week_start::text AS week_start
+        FROM league_event WHERE user_id = ${userId} ORDER BY occurred_at, id`);
+    const weeks = await read(sql`
+      SELECT week_start::text AS week_start, league_before, league_after, lp, active_days, outcome
+        FROM league_week WHERE user_id = ${userId} ORDER BY week_start`);
+    const badges = await read(sql`
+      SELECT league, reached_at FROM league_badge WHERE user_id = ${userId} ORDER BY league`);
+    const comparisons = await read(sql`
+      SELECT product_ids, created_at FROM league_comparison WHERE user_id = ${userId} ORDER BY id`);
+    const points = await read(sql`
+      SELECT award_key, category, amount, created_at FROM mp_ledger
+       WHERE user_id = ${userId} ORDER BY id`);
+    const achievements = await read(sql`
+      SELECT key, unlocked_at FROM mp_achievement WHERE user_id = ${userId} ORDER BY key`);
+    const reports = await read(sql`
+      SELECT kind, product_id, status, created_at, decided_at FROM mp_report
+       WHERE user_id = ${userId} ORDER BY id`);
+    const redemptions = await read(sql`
+      SELECT amount, status, created_at, updated_at FROM mp_redemption
+       WHERE user_id = ${userId} ORDER BY id`);
+    const pauses = await read(sql`
+      SELECT paused_from, paused_to FROM mp_pause WHERE user_id = ${userId} ORDER BY paused_from`);
+    return {
+      member: member[0] ?? null,
+      events,
+      weeks,
+      badges,
+      comparisons,
+      points,
+      achievements,
+      reports,
+      redemptions,
+      pauses,
+    };
+  } catch (error) {
+    const code =
+      (error as { cause?: { code?: string } } | null)?.cause?.code ??
+      (error as { code?: string } | null)?.code;
+    if (code === "42P01")
+      return {
+        member: null,
+        events: [],
+        weeks: [],
+        badges: [],
+        comparisons: [],
+        points: [],
+        achievements: [],
+        reports: [],
+        redemptions: [],
+        pauses: [],
+      };
+    throw error;
+  }
 }

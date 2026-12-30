@@ -6,6 +6,7 @@
 
 import { type Database, product, savedItem } from "@arilla/db";
 import { and, desc, eq } from "drizzle-orm";
+import { noteLeagueProductAction } from "../league/store.ts";
 import type { SavedItemView } from "./types.ts";
 
 export interface SaveItemInput {
@@ -30,6 +31,15 @@ export async function saveItem(db: Database, input: SaveItemInput): Promise<Save
     .onConflictDoNothing({ target: [savedItem.userId, savedItem.productId] })
     .returning({ id: savedItem.id });
 
+  const row = inserted[0];
+  if (row) {
+    await noteLeagueProductAction(db, {
+      userId: input.userId,
+      kind: "save",
+      rowId: row.id,
+      productId: input.productId,
+    });
+  }
   return { created: inserted.length > 0 };
 }
 

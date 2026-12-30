@@ -169,6 +169,7 @@ platform sorununu hafifletir.
 /giris/sifre-sifirla?token=...   Yeni şifre formu (GET token'ı tüketmez, yalnız geçerliliğine bakar). Tek kullanımlık, 30 dk. Tüm oturumlar kapanır; oturum açılmaz. `no-referrer`.
 /hesap/oturumlar           Açık oturumlar: tek tek, diğerleri ya da tümü (bu cihaz dahil) sonlandırılır. Kritik işlem son 1 saatte giriş ya da mevcut şifre ister (karar 0370). noindex.
 /hesap/sifre               Güvenlik (karar 0378): oturum bağlantısı, hesap silme ve şifreni değiştir (bu oturum dışındakiler kapanır) ya da, şifresi olmayan hesap için, e-postaya şifre belirleme bağlantısı iste. Personel ve e-postasız hesaplarda şifre bölümü yoktur.
+/hesap/ligim               Lig, görevler, başarımlar ve ManiPuan (karar 0381, 0375, 0382). Bayrak kapalıyken 404. noindex.
 ```
 
 `/hesap` altında gezinme geçmişini ve hesabı silme seçenekleri gerçekten
@@ -204,6 +205,7 @@ platform sorununu hafifletir.
 /yonetim/kullanicilar/<id> Hesap ayrıntısı, sekmeler ?sekme=profil|aktivite|izinler|oturumlar|aramalar|affiliate|denetim; tıkla-göster iletişim (taze giriş)
 /yonetim/denetim           admin_audit_event, salt okunur (yalnızca admin)
 /yonetim/mesajlar          Gelen kutusu: iletişim ve geri bildirim mesajları; durum/öncelik filtresi ve triyajı (denetlenir), görüntüleme denetlenir (yalnızca admin, 0061, 0086)
+/yonetim/lig               Lig ve ManiPuan raporu; sorun bildirimi ve geri bildirim onayı, davet durdurma (yalnız admin, 0382)
 /yonetim/ai-geri-bildirim  AI geri bildirimleri: sohbet oyları, nedenler, yorumlar, eğilim; sohbet metni yok, görüntüleme denetlenir (yalnızca admin, 0079)
 /yonetim/ai-geri-bildirim/[messageId]  Tek oy ayrıntısı (yalnızca admin, 0079)
 /yonetim/erken-erisim      Erken erişim: başvuru listesi (salt okunur, imleçli) ve sayaç; platform dışı sayı gerekçeyle, denetlenir (yalnızca admin, 0065, 0086)

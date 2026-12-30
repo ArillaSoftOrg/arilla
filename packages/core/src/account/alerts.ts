@@ -14,6 +14,7 @@
 
 import { alert, type Database, product } from "@arilla/db";
 import { and, desc, eq, isNull } from "drizzle-orm";
+import { noteLeagueProductAction } from "../league/store.ts";
 import { compareMerchants } from "../search/compare-merchants.ts";
 import {
   alertReferencePriceKurus,
@@ -98,6 +99,14 @@ export async function createAlert(
   const row = inserted[0];
   if (!row) {
     throw new Error("alert insert bos sonuc dondurdu");
+  }
+  if (input.kind === "price_drop") {
+    await noteLeagueProductAction(db, {
+      userId: input.userId,
+      kind: "alert",
+      rowId: row.id,
+      productId: input.productId,
+    });
   }
   return { alertId: row.id, created: true };
 }

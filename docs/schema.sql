@@ -4497,3 +4497,182 @@ CREATE TABLE IF NOT EXISTS report_metric_snapshot (
 );
 
 REVOKE UPDATE, DELETE, TRUNCATE ON report_metric_snapshot FROM arilla_app;
+
+-- HESABIM LIGLERI (0168, karar 0381)
+CREATE TABLE IF NOT EXISTS league_member (
+    user_id      BIGINT      PRIMARY KEY REFERENCES app_user(id) ON DELETE CASCADE,
+    joined_at    TIMESTAMPTZ NOT NULL,
+    league       SMALLINT    NOT NULL DEFAULT 0 CHECK (league BETWEEN 0 AND 6),
+    best_league  SMALLINT    NOT NULL DEFAULT 0 CHECK (best_league BETWEEN 0 AND 6),
+    -- Son gosterilen haftalik sonuc; ayni mesaj ikinci kez gosterilmez.
+    seen_week    DATE,
+    -- Son uzlastirma ani ve haftalarin hangi hafta/kural icin kapatildigi (gereksiz tarama yapilmaz).
+    reconciled_at TIMESTAMPTZ,
+    settled_key   TEXT,
+    updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS league_event (
+    id            BIGINT      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id       BIGINT      NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+    kind          TEXT        NOT NULL CHECK (kind IN ('research', 'save', 'alert', 'compare')),
+    -- Kaynak olayin opak kimligi (or. `turn:<uuid>:<seq>`); ayni kaynak ikinci kez yazilmaz.
+    source_key    TEXT        NOT NULL CHECK (char_length(source_key) BETWEEN 1 AND 120),
+    -- Arastirmada niyet imzasinin ozeti, urun isleminde urun kimligi/ikilisi.
+    dedupe_key    TEXT        NOT NULL CHECK (char_length(dedupe_key) BETWEEN 1 AND 600),
+    product_ids   BIGINT[]    NOT NULL DEFAULT '{}',
+    -- FALSE: ayni amacin ayni gun tekrari (aktif gun/sayac ve LP disinda).
+    counted       BOOLEAN     NOT NULL DEFAULT TRUE,
+    -- Gunluk LP hakki; tekil indeks gunluk ust siniri veritabaninda zorlar.
+    slot          TEXT        CHECK (slot IN ('research_1', 'research_2', 'action')),
+    lp            SMALLINT    NOT NULL CHECK (lp BETWEEN 0 AND 10),
+    occurred_at   TIMESTAMPTZ NOT NULL,
+    day           DATE        NOT NULL,
+    week_start    DATE        NOT NULL,
+    rules_version SMALLINT    NOT NULL,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT league_event_source UNIQUE (user_id, source_key),
+    CONSTRAINT league_event_slot_lp CHECK ((slot IS NULL) = (lp = 0))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS league_event_day_slot
+    ON league_event (user_id, day, slot) WHERE slot IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS league_event_day_research
+    ON league_event (user_id, day, dedupe_key) WHERE kind = 'research' AND counted;
+-- Ayni urun (ya da ikili) omur boyu bir kez hak uretir.
+CREATE UNIQUE INDEX IF NOT EXISTS league_event_action_once
+    ON league_event (user_id, kind, dedupe_key) WHERE kind <> 'research';
+CREATE INDEX IF NOT EXISTS league_event_week_idx ON league_event (user_id, week_start);
+
+-- Karsilastirmanin kalici kaynagi: puan yazimi basarisiz olursa uzlastirma buradan telafi eder.
+CREATE TABLE IF NOT EXISTS league_comparison (
+    id          BIGINT      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id     BIGINT      NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+    product_ids BIGINT[]    NOT NULL CHECK (cardinality(product_ids) BETWEEN 2 AND 3),
+    day         DATE        NOT NULL,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT league_comparison_once UNIQUE (user_id, day, product_ids)
+);
+CREATE INDEX IF NOT EXISTS league_comparison_recent ON league_comparison (user_id, created_at);
+
+CREATE TABLE IF NOT EXISTS league_week (
+    user_id       BIGINT      NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+    week_start    DATE        NOT NULL,
+    league_before SMALLINT    NOT NULL CHECK (league_before BETWEEN 0 AND 6),
+    league_after  SMALLINT    NOT NULL CHECK (league_after BETWEEN 0 AND 6),
+    lp            SMALLINT    NOT NULL CHECK (lp BETWEEN 0 AND 70),
+    active_days   SMALLINT    NOT NULL CHECK (active_days BETWEEN 0 AND 7),
+    keep_lp       SMALLINT    NOT NULL,
+    promote_lp    SMALLINT,
+    promote_days  SMALLINT,
+    outcome       TEXT        NOT NULL CHECK (outcome IN ('promoted', 'held', 'demoted', 'exempt')),
+    peak          BOOLEAN     NOT NULL DEFAULT FALSE,
+    rules_version SMALLINT    NOT NULL,
+    -- Gec gelen kaynakla yeniden hesaplanirsa artar.
+    revision      INTEGER     NOT NULL DEFAULT 1,
+    settled_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id, week_start)
+);
+
+CREATE TABLE IF NOT EXISTS league_badge (
+    user_id    BIGINT      NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+    league     SMALLINT    NOT NULL CHECK (league BETWEEN 0 AND 6),
+    reached_at TIMESTAMPTZ NOT NULL,
+    PRIMARY KEY (user_id, league)
+);
+
+-- Kaynak hareketi ve rozet eklenir, uygulama rolu degistiremez/silemez.
+REVOKE UPDATE, DELETE, TRUNCATE ON league_event FROM arilla_app;
+REVOKE UPDATE, DELETE, TRUNCATE ON league_badge FROM arilla_app;
+
+-- MANIPUAN (0169, karar 0375)
+ALTER TABLE league_event ADD COLUMN IF NOT EXISTS flavor TEXT
+    CHECK (flavor IN ('text', 'image', 'link'));
+
+CREATE TABLE IF NOT EXISTS mp_member (
+    user_id     BIGINT      PRIMARY KEY REFERENCES app_user(id) ON DELETE CASCADE,
+    joined_at   TIMESTAMPTZ NOT NULL,
+    synced_at   TIMESTAMPTZ,
+    -- Kapatilan son bildirimin defter kimligi.
+    seen_ledger BIGINT      NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS mp_ledger (
+    id         BIGINT      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id    BIGINT      NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+    -- Ayni hak ikinci kez odenmez: or. `once:first_save`, `daily:2026-01-02:research_1`.
+    award_key  TEXT        NOT NULL CHECK (char_length(award_key) BETWEEN 1 AND 120),
+    category   TEXT        NOT NULL CHECK (category IN
+                   ('one_time', 'daily', 'streak', 'contribution', 'achievement', 'invite', 'purchase',
+                    'spend', 'reversal')),
+    amount     INTEGER     NOT NULL CHECK (amount <> 0),
+    day        DATE        NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT mp_ledger_award UNIQUE (user_id, award_key),
+    CONSTRAINT mp_ledger_sign CHECK ((category IN ('spend', 'reversal')) = (amount < 0))
+);
+CREATE INDEX IF NOT EXISTS mp_ledger_user_day ON mp_ledger (user_id, day);
+
+CREATE TABLE IF NOT EXISTS mp_achievement (
+    user_id     BIGINT      NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+    key         TEXT        NOT NULL,
+    unlocked_at TIMESTAMPTZ NOT NULL,
+    PRIMARY KEY (user_id, key)
+);
+
+REVOKE UPDATE, DELETE, TRUNCATE ON mp_ledger FROM arilla_app;
+REVOKE UPDATE, DELETE, TRUNCATE ON mp_achievement FROM arilla_app;
+
+-- MANIPUAN ASAMA 3 (0170, karar 0382)
+-- Kullanicinin kazanamadigi aralik (MP kapali ya da salt okunur): bu araliktaki islem odenmez.
+CREATE TABLE IF NOT EXISTS mp_pause (
+    user_id     BIGINT      NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+    paused_from TIMESTAMPTZ NOT NULL,
+    paused_to   TIMESTAMPTZ,
+    PRIMARY KEY (user_id, paused_from)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS mp_pause_open ON mp_pause (user_id) WHERE paused_to IS NULL;
+
+CREATE TABLE IF NOT EXISTS mp_report (
+    id         BIGINT      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id    BIGINT      NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+    kind       TEXT        NOT NULL CHECK (kind IN ('match', 'price', 'link')),
+    product_id BIGINT      NOT NULL REFERENCES product(id) ON DELETE CASCADE,
+    status     TEXT        NOT NULL DEFAULT 'pending'
+                   CHECK (status IN ('pending', 'approved', 'duplicate', 'rejected')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    decided_at TIMESTAMPTZ,
+    decided_by BIGINT      REFERENCES app_user(id) ON DELETE SET NULL,
+    CONSTRAINT mp_report_once UNIQUE (user_id, kind, product_id),
+    CONSTRAINT mp_report_decision CHECK ((status = 'pending') = (decided_at IS NULL))
+);
+CREATE INDEX IF NOT EXISTS mp_report_status ON mp_report (status, created_at);
+
+CREATE TABLE IF NOT EXISTS mp_feedback_award (
+    feedback_id BIGINT      PRIMARY KEY REFERENCES feedback(id) ON DELETE CASCADE,
+    kind        TEXT        NOT NULL CHECK (kind IN ('detailed', 'feature', 'bug')),
+    decided_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    decided_by  BIGINT      REFERENCES app_user(id) ON DELETE SET NULL
+);
+
+-- Yonetimin durdurdugu davet: yeni adim odenmez, odenenler karsi kayitla geri alinir.
+CREATE TABLE IF NOT EXISTS mp_invite_block (
+    referral_id BIGINT      PRIMARY KEY REFERENCES referral(id) ON DELETE CASCADE,
+    status      TEXT        NOT NULL CHECK (status IN ('review', 'cancelled')),
+    reason      TEXT        NOT NULL CHECK (char_length(btrim(reason)) BETWEEN 3 AND 300),
+    decided_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    decided_by  BIGINT      REFERENCES app_user(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS mp_redemption (
+    id           BIGINT      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id      BIGINT      NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+    amount       INTEGER     NOT NULL CHECK (amount > 0),
+    status       TEXT        NOT NULL DEFAULT 'reserved'
+                     CHECK (status IN ('reserved', 'fulfilled', 'released', 'unknown')),
+    request_key  TEXT        NOT NULL CHECK (char_length(request_key) BETWEEN 8 AND 80),
+    -- Saglayicidaki islem referansi; kod ya da hediye ceki numarasi TUTULMAZ.
+    provider_ref TEXT,
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT mp_redemption_request UNIQUE (user_id, request_key)
+);

@@ -104,6 +104,8 @@ export type Capability =
    * / `priority` kolonları; geçişler sınırlı, her değişiklik denetime.
    */
   | "messages.triage"
+  /** `/yonetim/lig` (karar 0382): rapor, bildirim ve geri bildirim onayi, davet durdurma. */
+  | "league.manage"
   /** `/yonetim/ayarlar` (karar 0086): etkin bayrak ve limitler, SALT OKUNUR; sır gösterilmez. */
   | "config.read"
   /**
@@ -191,6 +193,7 @@ const ADMIN_CAPABILITIES: readonly Capability[] = [
   // Karar 0086: trend yönetimi, gelen kutusu triyajı, yapılandırma görünümü.
   "trends.manage",
   "messages.triage",
+  "league.manage",
   "config.read",
   // Karar 0087: GA4 trafik raporları.
   "traffic.read",

@@ -224,3 +224,20 @@ export interface MobileError {
   error: string;
   message?: string;
 }
+
+/** Hesabım lig kartı (`me/league`, karar 0381). Kapalıysa `league: null`. */
+export interface MobileLeague {
+  league: {
+    name: string;
+    lp: number;
+    /** Yükselme eşiği; en üst ligde koruma eşiği. */
+    targetLp: number;
+    activeDays: number;
+    targetDays: number | null;
+    status: string;
+    note: string | null;
+    weekEndsAt: string;
+  } | null;
+  /** ManiPuan bakiyesi; kapalıysa `null`. */
+  points?: number | null;
+}

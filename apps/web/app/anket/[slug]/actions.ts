@@ -5,6 +5,7 @@ import {
   type SubmitFormResult,
   skipForm,
   submitForm,
+  syncMp,
 } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
 import { headers } from "next/headers";
@@ -64,6 +65,9 @@ export async function submitSurveyAction(
         newsletter: formData.get(NEWSLETTER_OPT_IN_FIELD) === "1",
         ip,
       });
+    }
+    if (result.status === "ok" && user) {
+      await syncMp(getDatabase(), user.id, { force: true }).catch(() => {});
     }
     return result;
   } catch {
