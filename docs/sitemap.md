@@ -27,6 +27,9 @@ ama `/sitemap.xml` ona bağlanmaz (bkz. `apps/web/app/sitemaps/urun/shards.ts`).
   üretip `Content-Encoding: gzip` veriyoruz).
 - Parça numarası ürün ID aralığına göre sabittir, yeniden numaralandırılmaz.
   Aksi halde her yeniden üretimde tüm parçalar değişmiş görünür.
+- Index yalnız **dolu** parçaları listeler. Dolu parçalar istek anında sayılmaz; günlük `admin_stats`
+  işinin `seo` özetinden okunur (karar 0368). Özet yoksa, okunamıyorsa ya da 7 günden eskiyse bütün
+  parçalar listelenir. Listede olmayan parçanın adresi çalışmaya devam eder.
 - `lastmod` **gerçek** değişiklik zamanıdır. Her gece tüm sayfalara bugünün
   tarihini yazmak sinyali işe yaramaz hale getirir ve güven kaybettirir.
 
