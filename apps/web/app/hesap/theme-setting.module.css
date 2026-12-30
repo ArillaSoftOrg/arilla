@@ -9,7 +9,7 @@
   margin-block-end: var(--space-3);
   padding: 0;
   color: var(--ink);
-  font-size: var(--text-h3);
+  font-size: var(--text-body);
   font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-heading);
 }

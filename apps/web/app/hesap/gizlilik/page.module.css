@@ -1,62 +1,23 @@
-.page {
-  display: grid;
-  gap: var(--space-4);
-  max-width: 40rem;
-  margin-inline: auto;
-  /* Yatay kenar boslugu ve <main> public site kabugundan (layout.tsx). */
-  padding-block: var(--section-space-compact) var(--section-space);
-}
-
-.breadcrumb {
-  color: var(--ink-muted);
-  font-size: var(--text-small);
-}
-
-.link {
-  color: var(--ink-secondary);
-}
-
-.title {
-  margin: 0;
-  color: var(--ink);
-  font-size: var(--text-h2);
-  font-weight: var(--font-weight-semibold);
-}
-
-.text {
-  margin: 0;
-  color: var(--ink-secondary);
-  font-size: var(--text-small);
-  line-height: var(--line-height-body);
-}
-
-.list {
-  display: grid;
-  gap: var(--space-3);
-}
-
+/* `/hesap/gizlilik`. Sayfa düzeni `../account.module.css`'te; burada anahtarlar ve izin paneli. */
 .item {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
-  min-height: var(--size-touch-target);
-  padding: var(--space-4);
-  border: var(--border-width) solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--surface-raised);
+  min-height: 64px;
+  padding: var(--space-3) var(--space-4);
   cursor: pointer;
 }
 
 .item:focus-within {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
+  outline: var(--focus-ring);
+  outline-offset: -3px;
 }
 
 .copy {
   display: grid;
+  gap: 2px;
   min-width: 0;
-  gap: var(--space-1);
 }
 
 .itemTitle {
@@ -67,18 +28,99 @@
 .itemDescription {
   color: var(--ink-muted);
   font-size: var(--text-small);
+  line-height: var(--line-height-body);
 }
 
+/* Yerel `checkbox role="switch"`; görünüm anahtar. Açık durum iki temada koyu zemin + lime. */
 .switch {
-  flex: 0 0 auto;
-  width: 1.5rem;
-  height: 1.5rem;
-  accent-color: var(--ink);
+  position: relative;
+  flex: none;
+  appearance: none;
+  width: 46px;
+  height: 28px;
+  margin: 0;
+  border: var(--border-width) solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--line-strong);
+  cursor: pointer;
 }
 
-.download {
+.switch::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-start: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--surface-raised);
+}
+
+.switch:checked {
+  background: var(--feature-bg);
+}
+
+.switch:checked::after {
+  inset-inline-start: 21px;
+  background: var(--feature-accent);
+}
+
+.switch:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.panelBody {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  padding: var(--space-4);
+}
+
+.text {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: var(--text-small);
+  line-height: var(--line-height-body);
+}
+
+.status {
+  margin: 0;
+  color: var(--ink);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-body);
+}
+
+.facts {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 40rem;
+  margin: 0;
+}
+
+.factTitle {
+  color: var(--ink);
+  font-size: var(--text-small);
+  font-weight: var(--font-weight-semibold);
+}
+
+.fact {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: var(--text-small);
+  line-height: var(--line-height-body);
+}
+
+.textLink {
   display: inline-flex;
   align-items: center;
-  justify-self: start;
   min-height: var(--size-touch-target);
+  margin-block: calc(-1 * var(--space-3));
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .switch::after {
+    transition: inset-inline-start var(--duration-fast, 120ms) var(--ease-standard);
+  }
 }
