@@ -1,0 +1,10 @@
+[Unit]
+Description=Arilla fiyat dususleri: tarayicidan toplanan magazalar (karar 0379)
+
+[Timer]
+OnCalendar=*-*-* *:20:00 UTC
+RandomizedDelaySec=120
+Persistent=false
+
+[Install]
+WantedBy=timers.target

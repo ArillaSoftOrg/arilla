@@ -1428,3 +1428,8 @@ dolduğunda ve tekrar denemenin işe yaramayacağı hatalarda düğme gösterilm
 | `chat.retry.check` | Durumu kontrol et | Tur sürüyor |
 | `chat.retry.refresh` | Yenile | Seçenek geçersizleşti |
 | `chat.results.reload` | Sonuçları yeniden yükle | Sonuçlar okunamadı |
+
+## price_drops
+
+Metinlerin tek kaynağı `apps/web/app/fiyati-dusenler/copy.ts` (`price_drops.*`); menü adı
+`nav.price_drops` = "Fiyatı Düşenler". Kısa geçmişli üründe "Önceki gözleme göre".

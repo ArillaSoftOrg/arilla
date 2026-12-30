@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
  * bu dizi büyür.
  */
 /** Ürün sayfaları: yalnızca ürün açıkken (`PRODUCT_ACCESS=open`) haritaya girer. */
-const PRODUCT_PAGES = ["/kesfet", "/firsatlar", "/trendler"];
+const PRODUCT_PAGES = ["/kesfet", "/firsatlar", "/fiyati-dusenler", "/trendler"];
 
 const STATIC_PAGES = [
   "/",

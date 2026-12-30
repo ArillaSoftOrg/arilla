@@ -369,3 +369,10 @@ Negatif eşleşme kural seti (karar 0225). Yetki `dictionary.write`.
 - **Adaylar:** Python madencilik işinin önerileri; kabul taslağa `mined` yüzey ve yumuşak kural ekler.
 - **Sayaçlar:** son 7 gün kural başına uygulanma, plan kipi, olumsuzluk/özellik/istek; sorgu metni yok.
 - Her yazım `admin_audit_event`e yazılır.
+
+## /fiyati-dusenler
+
+Bizim gözlemlediğimiz fiyat düşüşleri (karar 0379). Kategori başına yatay kart satırı; en sonda
+ayrı "Yurt Dışı Fırsatları". `/fiyati-dusenler/[kategori]`: ızgara, marka/mağaza/fiyat/düşüş
+süzgeçleri ve sıralama adres parametreleriyle. Misafire açık, giriş penceresi yok. Boş bölüm
+çizilmez. `/firsatlar` değişmedi.
