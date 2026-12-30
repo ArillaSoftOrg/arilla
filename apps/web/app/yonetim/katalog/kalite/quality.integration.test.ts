@@ -7,7 +7,7 @@
  * - adaysız teklif durumu teklif listesinde açıklamasıyla görünür
  * - eşleştirme kuyruğu kanıtı (skor ölçeği, neden, kardeş teklif) çizilir
  */
-import { generateRawToken, hashToken } from "@arilla/core";
+import { generateRawToken, hashToken, refreshAdminStats } from "@arilla/core";
 import { createDatabase } from "@arilla/db";
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -158,6 +158,13 @@ beforeAll(async () => {
       ],
     );
     ids.candidate = Number(c.rows[0].id);
+  });
+});
+
+// Karar 0368: sayfa özetten okur; fikstürlerden sonra toplu iş bir kez koşar.
+beforeAll(async () => {
+  await refreshAdminStats(createDatabase(process.env.DATABASE_URL as string), "manual", {
+    sections: ["catalog_freshness", "catalog_quality"],
   });
 });
 

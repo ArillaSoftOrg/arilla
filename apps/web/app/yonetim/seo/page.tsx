@@ -1,10 +1,11 @@
-import { getSeoDiagnostics, type SeoSample } from "@arilla/core";
+import { readSeoDiagnostics, type SeoSample } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
 import Link from "next/link";
 import { requireCapability } from "../../lib/dal.ts";
 import styles from "../admin.module.css";
 import { ErrorNotice, KeyValues, Notice, PageHeader, Section, Tile } from "../admin-ui.tsx";
-import { formatCount, formatDateOrDash, hrefWith } from "../format.ts";
+import { formatCount, formatDateOrDash, formatDateTime, hrefWith } from "../format.ts";
+import { StatStamp } from "../stat-stamp.tsx";
 
 function Samples({ items, quality }: { items: SeoSample[]; quality: string }) {
   if (items.length === 0) return <p className={styles.muted}>Yok.</p>;
@@ -22,23 +23,40 @@ function Samples({ items, quality }: { items: SeoSample[]; quality: string }) {
   );
 }
 
+function SeoHeader() {
+  return (
+    <PageHeader title="SEO tanısı">
+      <p className={styles.muted}>
+        Arilla'nın kendi katalog ve sitemap verisinden üretilir. Search Console verisi değildir:
+        tarama, dizine ekleme, gösterim ya da tıklama sayısı burada yok.
+      </p>
+    </PageHeader>
+  );
+}
+
 /**
  * İç SEO tanısı (Faz 7). Yalnızca Arilla'nın kendi verisi ve sitemap kuralı;
  * Google Search Console verisi DEĞİLDİR.
  */
 export default async function SeoPage() {
   const { actor } = await requireCapability("catalog.read");
-  const seo = await getSeoDiagnostics(getDatabase(), actor);
+  // Karar 0368: ürün tablosu sayfa açılışında taranmaz; toplu işin özeti okunur.
+  const stat = await readSeoDiagnostics(getDatabase(), actor);
+  if (stat.state !== "ready") {
+    return (
+      <div className={styles.page}>
+        <SeoHeader />
+        <StatStamp label="SEO tanısı" stat={stat} />
+      </div>
+    );
+  }
+  const seo = stat.data;
   const p = seo.products;
 
   return (
     <div className={styles.page}>
-      <PageHeader title="SEO tanısı">
-        <p className={styles.muted}>
-          Arilla'nın kendi katalog ve sitemap verisinden üretilir. Search Console verisi değildir:
-          tarama, dizine ekleme, gösterim ya da tıklama sayısı burada yok.
-        </p>
-      </PageHeader>
+      <SeoHeader />
+      <StatStamp label="SEO tanısı" stat={stat} />
 
       <section className={styles.tiles} aria-label="Ürün sayfası sinyalleri">
         <Tile label="Toplam ürün" value={formatCount(p.total)} />
@@ -65,6 +83,11 @@ export default async function SeoPage() {
       </section>
 
       <Section id="sitemap" title="Ürün sitemap'i">
+        {seo.sitemapCarriedFrom ? (
+          <p className={styles.statusWarn}>
+            {`Son koşuda hesaplanamadı; ${formatDateTime(new Date(seo.sitemapCarriedFrom))} tarihli sonuç gösteriliyor.`}
+          </p>
+        ) : null}
         {seo.sitemap ? (
           <>
             <KeyValues
@@ -103,7 +126,7 @@ export default async function SeoPage() {
             ) : null}
           </>
         ) : (
-          <ErrorNotice>Sitemap uygunluk sayımı zaman aşımına uğradı (10 sn).</ErrorNotice>
+          <ErrorNotice>Sitemap uygunluk sayımı hesaplanamadı.</ErrorNotice>
         )}
       </Section>
 

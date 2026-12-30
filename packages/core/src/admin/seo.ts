@@ -13,8 +13,9 @@ import {
   SITEMAP_PRODUCT_SHARD_SIZE,
   type SitemapShardEligibility,
 } from "../product/sitemap-eligibility.ts";
-import { readOnly } from "./bounds.ts";
+import { type ReadRunner, readOnly } from "./bounds.ts";
 import { type AdminActor, assertCapability } from "./capabilities.ts";
+import { type AdminStat, readAdminStat } from "./stat-snapshot.ts";
 
 const SAMPLE_SIZE = 10;
 
@@ -39,6 +40,8 @@ export interface SeoDiagnostics {
     noOffers: number;
   };
   samples: { missingImage: SeoSample[]; missingBrand: SeoSample[]; missingPrice: SeoSample[] };
+  /** Snapshot only: set when `sitemap` is kept from an earlier run because the last count failed. */
+  sitemapCarriedFrom?: string;
   sitemap: {
     maxProductId: number;
     shardSize: number;
@@ -56,10 +59,15 @@ export interface SeoDiagnostics {
 
 type SampleRow = { id: string; slug: string; title: string };
 
-export async function getSeoDiagnostics(db: Database, actor: AdminActor): Promise<SeoDiagnostics> {
+export async function getSeoDiagnostics(
+  db: Database,
+  actor: AdminActor,
+  options: { read?: ReadRunner; timeoutMs?: number } = {},
+): Promise<SeoDiagnostics> {
   assertCapability(actor, "catalog.read");
+  const read = options.read ?? readOnly;
 
-  const base = await readOnly(db, 5_000, async (tx) => {
+  const base = await read(db, options.timeoutMs ?? 5_000, async (tx) => {
     const counts = await tx.execute<Record<string, string>>(sql`
       SELECT count(*) AS total,
              count(*) FILTER (WHERE p.primary_image_url IS NULL) AS missing_image,
@@ -106,7 +114,7 @@ export async function getSeoDiagnostics(db: Database, actor: AdminActor): Promis
   // daha uzun sınırlı işlemde; zaman aşımında sitemap bölümü boş döner.
   let shards: SitemapShardEligibility[] | null = null;
   try {
-    shards = await readOnly(db, 10_000, (tx) =>
+    shards = await read(db, options.timeoutMs ?? 10_000, (tx) =>
       countSitemapEligibleByShard(tx as unknown as Database),
     );
   } catch {
@@ -146,6 +154,30 @@ export async function getSeoDiagnostics(db: Database, actor: AdminActor): Promis
         productId: Number(row.product_id),
         createdAt: new Date(row.created_at),
       })),
+    },
+  };
+}
+
+/** Request path of `/yonetim/seo` (decision 0368): precomputed, never scans the product table. */
+export async function readSeoDiagnostics(
+  db: Database,
+  actor: AdminActor,
+): Promise<AdminStat<SeoDiagnostics>> {
+  assertCapability(actor, "catalog.read");
+  const stored = await readAdminStat<SeoDiagnostics>(db, "seo");
+  if (stored.state !== "ready") return stored;
+  return {
+    ...stored,
+    data: {
+      ...stored.data,
+      generatedAt: new Date(stored.data.generatedAt),
+      slugHistory: {
+        ...stored.data.slugHistory,
+        recent: stored.data.slugHistory.recent.map((row) => ({
+          ...row,
+          createdAt: new Date(row.createdAt),
+        })),
+      },
     },
   };
 }

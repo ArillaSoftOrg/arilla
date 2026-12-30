@@ -44,6 +44,24 @@ export async function readOnly<T>(
   });
 }
 
+/** Read-only transaction runner; batch jobs swap in `batchReadOnly`. */
+export type ReadRunner = typeof readOnly;
+
+const BATCH_TIMEOUT_MAX_MS = 30 * 60 * 1000;
+
+/**
+ * `readOnly` for scheduled batch jobs ONLY (decision 0368): same READ ONLY guarantee, but a timeout
+ * measured in minutes. Request paths keep using `readOnly`, whose 30 s ceiling stays.
+ */
+export const batchReadOnly: ReadRunner = (db, timeoutMs, fn) => {
+  const ms = Math.min(Math.max(100, Math.trunc(timeoutMs)), BATCH_TIMEOUT_MAX_MS);
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`SET TRANSACTION READ ONLY`);
+    await tx.execute(sql.raw(`SET LOCAL statement_timeout = ${ms}`));
+    return fn(tx);
+  });
+};
+
 /**
  * `ILIKE` için arama terimi: `%`, `_` ve ters bölü joker değil düz karakter
  * olur (Postgres'in varsayılan kaçış karakteri ters bölüdür). Terim ayrıca

@@ -357,6 +357,7 @@ indirme, disk/WAL yükü) bilerek elle kalır.
 | Her gün 03:15 | `arilla-facet-profile` | `facet_profile build --confirm` (kategori özeti, netleştirme politikası) |
 | Her gün 05:30 | `arilla-trend-curate` | `curate --apply --allow-remote` (trend-ürün bağları, yalnız `curation=auto`; karar 0258) |
 | Her gün 04:15 | `arilla-head-pool` | web imajı `node /app/tools/head-pool.mjs` (baş isim havuzu, karar 0236; `SEARCH_HEAD_POOL=on` iken okunur, 72 saatten eskisi kullanılmaz) |
+| Her gün 15:05 (onayla) | `arilla-admin-stats` | web imajı `node /app/tools/admin-stats.mjs` (yönetim özet istatistikleri, karar 0368; `batch-timers install` kurmaz) |
 
 Fiyat doğrulama zamanlayıcıları karar 0223 ile kapalıdır: unit dosyaları durur, `batch-timers install`
 onları kurmaz (ve açıksa kapatır). Geri açmak yeni karar gerektirir.
@@ -583,6 +584,61 @@ kapıyı ve sudoers'i değiştiremez, docker grubunda değildir.
 
 **VPS'e geçmeden önce** (hâlâ yapılmadı): bkz. PR açıklaması / `docs/decisions/0109`
 "Faz 2 sonrası kontrol listesi".
+
+## Yönetim özet istatistikleri (karar 0368)
+
+Mağazalar, Beslemeler, Katalog kalitesi ve SEO tanısı sayılarını `admin_stat_snapshot` tablosundan
+okur. Tablo boşken sayfalar açılır ve "henüz hesaplanmadı" der.
+
+**Uyarı:** hesaplama `offer`, `product` ve `feed_source_offer` üzerinde tam tarama yapar. Üretimde
+ilk koşu onayla ve yoğun olmayan saatte başlatılır. Toplama koşusu sürerken başlatma.
+
+Sırayla, sunucuda:
+
+```bash
+C="sudo docker compose -f /opt/arilla/compose.prod.yml --project-directory /opt/arilla --env-file /opt/arilla/compose.env"
+# 1) Ucuz iki bölümle dene (offer_merchant_state_idx ve feed_source_offer birincil anahtarı).
+$C run --rm -T --no-deps -e ADMIN_STATS_SECTIONS=merchant_offers,feed_members --entrypoint node web /app/tools/admin-stats.mjs
+# 2) Kalan bölümler; her biri süresini yazdırır.
+$C run --rm -T --no-deps -e ADMIN_STATS_SECTIONS=seo,catalog_freshness,catalog_quality --entrypoint node web /app/tools/admin-stats.mjs
+# 3) Süreler kabul edilebilirse günlük zamanlayıcı.
+sudo /opt/arilla/vps/bin/batch-timers admin-stats --confirm
+```
+
+**Zamanlama planı (UTC).** Günlük saat 15:05. Kaçınılan pencereler: yedek 01:20–02:05, gece hattı
+02:30 (en çok 3 sa), `catalog-auto` 03:00 ve 12:15 (en çok 2,5 sa; 14:45'te biter), bakım 04:00–05:30,
+kürasyon 05:30 (en çok 30 dk), `feeds-daily` 06:30 (en çok 6 sa) ve 21:30. Kalan örtüşme: 16:00'daki
+`collection-import` (iki saatte bir; aktarılacak koşu yoksa kısa). İlk koşu 55 dakikayı aşarsa ya da
+işler uzuyorsa saat yeniden seçilir. Zamanlama örtüşmeyi garanti etmez: başka işleri denetleyen bir
+kapı yoktur; yalnız iki istatistik koşusunun aynı anda çalışması engellidir (veritabanı danışma
+kilidi, `skipped_locked`).
+
+**İzleme** (salt okunur):
+
+```bash
+$C exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f -' <<'SQL'
+select pid, now() - query_start as sure, wait_event_type, wait_event, left(query, 80)
+  from pg_stat_activity where application_name = 'arilla-admin-stats';
+select key, computed_at, duration_ms from admin_stat_snapshot order by key;
+SQL
+sudo docker stats --no-stream; df -h
+```
+
+**Durdurma.** Önce aracın konteyneri, sonra veritabanında kalan sorgu (istemci ölse de sorgu sürebilir):
+
+```bash
+sudo docker ps --no-trunc --filter label=com.docker.compose.service=web --format '{{.ID}} {{.Command}}' | grep admin-stats
+sudo docker kill <yukarıdaki kimlik>
+$C exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f -' <<'SQL'
+select pg_terminate_backend(pid) from pg_stat_activity where application_name = 'arilla-admin-stats';
+SQL
+```
+
+Kesilen koşu `job_run`'da `running` kalır; önceki sonuçlar değişmez.
+
+Ortam: `ADMIN_STATS_SECTIONS` (virgülle bölüm adları), `ADMIN_STATS_TIMEOUT_MIN` (sorgu başına,
+varsayılan 15, en çok 30). Başarısız bölüm önceki sonucunu korur; sonuç `/yonetim/islemler/isler`
+altında `admin_stats` işinde görünür. Durdurma: `sudo systemctl disable --now arilla-admin-stats.timer`.
 
 ## Sağlayıcı bağımsızlığı
 

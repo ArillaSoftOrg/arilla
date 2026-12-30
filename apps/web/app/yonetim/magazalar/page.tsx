@@ -5,7 +5,8 @@ import Link from "next/link";
 import { requireCapability } from "../../lib/dal.ts";
 import styles from "../admin.module.css";
 import { PageHeader, Pager, StatusText } from "../admin-ui.tsx";
-import { formatCount, formatDateOrDash, hrefWith, positiveInt } from "../format.ts";
+import { formatDateOrDash, formatStat, hrefWith, positiveInt } from "../format.ts";
+import { StatStamp } from "../stat-stamp.tsx";
 
 interface MagazalarSearchParams {
   durum?: string;
@@ -69,6 +70,8 @@ export default async function MerchantsPage({
         ) : null}
       </form>
 
+      <StatStamp label="Teklif sayıları" stat={result.offerStats} />
+
       {result.rows.length === 0 ? (
         <EmptyState title="Mağaza yok." description="Bu filtreye uyan mağaza bulunamadı." />
       ) : (
@@ -117,9 +120,9 @@ export default async function MerchantsPage({
                     ) : null}
                   </td>
                   <td className={styles.num}>
-                    {`${formatCount(row.offersActive)} / ${formatCount(row.offersTotal)}`}
+                    {`${formatStat(row.offersActive)} / ${formatStat(row.offersTotal)}`}
                   </td>
-                  <td className={styles.num}>{formatCount(row.offersUnmatched)}</td>
+                  <td className={styles.num}>{formatStat(row.offersUnmatched)}</td>
                   <td>
                     {row.lastRun ? (
                       <>

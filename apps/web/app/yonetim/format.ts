@@ -20,6 +20,11 @@ const DATE_TIME = new Intl.DateTimeFormat("tr-TR", {
   timeZone: "Europe/Istanbul",
 });
 
+/** A statistic that may not be computed: "—", never 0. */
+export function formatStat(value: number | null | undefined): string {
+  return value === null || value === undefined ? "—" : formatCount(value);
+}
+
 export function formatDateTime(value: Date): string {
   return DATE_TIME.format(value);
 }

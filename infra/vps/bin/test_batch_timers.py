@@ -12,10 +12,15 @@ COMPOSE = HERE.parent.parent / "compose.prod.yml"
 # Gunluk besleme tazeleme (karar 0145) AYRI bir zamanlayicidir: `feeds-timers`, onayli etkinlestirme.
 #: Otomatik katalog hatti (karar 0164) urun yayinlar: `catalog-auto-timers`, onayli etkinlestirme.
 #: Toplama kosusu aktarimi (karar 0228) urun yayinlar: `collection-import-timers`, onayli etkinlestirme.
-OPT_IN_UNITS = {"arilla-feeds-daily", "arilla-catalog-auto", "arilla-collection-import"}
+OPT_IN_UNITS = {
+    "arilla-feeds-daily",
+    "arilla-catalog-auto",
+    "arilla-collection-import",
+    "arilla-admin-stats",
+}
 ALLOWED_MODULES = {"resolve", "similarity", "pricing", "affiliate", "facet_profile", "curate"}
 #: Web imajindaki ucretsiz araclar (karar 0236: bas isim havuzu).
-ALLOWED_WEB_TOOLS = {"/app/tools/head-pool.mjs"}
+ALLOWED_WEB_TOOLS = {"/app/tools/head-pool.mjs", "/app/tools/admin-stats.mjs"}
 RUN_PREFIX = (
     "/usr/bin/docker compose --env-file /opt/arilla/compose.env -f /opt/arilla/compose.prod.yml "
     "--profile feeds run --rm -e JOB_RUN_TRIGGER=cron feeds python -m "
@@ -98,6 +103,17 @@ class BatchTimersTest(unittest.TestCase):
         self.assertIn("--confirm", text)
         self.assertIn('UNIT=arilla-feeds-daily', text)
         self.assertIn("preflight", text)
+
+    def test_admin_stats_is_opt_in(self):
+        """Karar 0368: agir tarama isi `install` ile SESSIZCE etkinlesemez."""
+        self.assertNotIn("arilla-admin-stats", script_timers())
+        text = (HERE / "batch-timers").read_text(encoding="utf-8")
+        self.assertIn('OPT_IN="arilla-admin-stats"', text)
+        self.assertIn('"${2:-}" != "--confirm"', text)
+        service = directives(SYSTEMD / "arilla-admin-stats.service")
+        starts = [v for k, v in service if k == "ExecStart"]
+        self.assertEqual(starts, [WEB_RUN_PREFIX + "/app/tools/admin-stats.mjs"])
+        self.assertEqual(dict(service).get("OnFailure"), "arilla-alert@%n.service")
 
     def test_feeds_daily_units(self):
         service = directives(SYSTEMD / "arilla-feeds-daily.service")

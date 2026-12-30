@@ -19,11 +19,12 @@
 
 import type { Database } from "@arilla/db";
 import { type SQL, sql } from "drizzle-orm";
-import { readOnly } from "./bounds.ts";
+import { type ReadRunner, readOnly } from "./bounds.ts";
 import { type AdminActor, assertCapability, type Capability } from "./capabilities.ts";
 import { STALE_OFFER_DAYS, validGtinSql } from "./catalog.ts";
 import { offerNotSeenSince } from "./offer-seen.ts";
 import { type AdminFinding, type Severity, sortFindings } from "./severity.ts";
+import { type AdminStat, readAdminStat } from "./stat-snapshot.ts";
 
 export const QUALITY_SAMPLE_LIMIT = 10;
 /** Tek denetimin zaman aşımı. */
@@ -60,6 +61,8 @@ export interface CatalogQualityFinding extends AdminFinding {
 export interface CatalogQualityReport {
   findings: CatalogQualityFinding[];
   checkedAt: Date;
+  /** Snapshot only: finding keys kept from an earlier run because the last one failed, with its time. */
+  carriedFrom?: Record<string, string>;
 }
 
 // ---------------------------------------------------------------------------
@@ -936,13 +939,21 @@ function unknownFindings(check: QualityCheck, at: Date): CatalogQualityFinding[]
 export async function getCatalogQualityReport(
   db: Database,
   actor: AdminActor,
-  options: { checks?: readonly QualityCheck[]; timeoutMs?: number; budgetMs?: number } = {},
+  options: {
+    checks?: readonly QualityCheck[];
+    timeoutMs?: number;
+    budgetMs?: number;
+    read?: ReadRunner;
+    concurrency?: number;
+  } = {},
 ): Promise<CatalogQualityReport> {
   assertCapability(actor, "catalog.read");
   const checks = options.checks ?? CATALOG_QUALITY_CHECKS;
   const timeoutMs = options.timeoutMs ?? QUALITY_CHECK_TIMEOUT_MS;
   const budgetMs = options.budgetMs ?? QUALITY_REPORT_BUDGET_MS;
   const started = Date.now();
+  const read = options.read ?? readOnly;
+  const concurrency = options.concurrency ?? QUALITY_CONCURRENCY;
   const checkedAt = new Date();
   const results: CatalogQualityFinding[][] = new Array(checks.length);
 
@@ -957,13 +968,34 @@ export async function getCatalogQualityReport(
         continue;
       }
       try {
-        results[index] = await readOnly(db, timeoutMs, (tx) => check.run(tx));
+        results[index] = await read(db, timeoutMs, (tx) => check.run(tx));
       } catch {
         results[index] = unknownFindings(check, checkedAt);
       }
     }
   }
-  await Promise.all(Array.from({ length: Math.min(QUALITY_CONCURRENCY, checks.length) }, worker));
+  await Promise.all(Array.from({ length: Math.min(concurrency, checks.length) }, worker));
 
   return { findings: sortFindings(results.flat()), checkedAt };
+}
+
+/**
+ * Request path of `/yonetim/katalog/kalite` (decision 0368): the report computed by the batch job.
+ * Checks that failed stay "unknown" with `count: null`.
+ */
+export async function readCatalogQualityReport(
+  db: Database,
+  actor: AdminActor,
+): Promise<AdminStat<CatalogQualityReport>> {
+  assertCapability(actor, "catalog.read");
+  const stored = await readAdminStat<CatalogQualityReport>(db, "catalog_quality");
+  if (stored.state !== "ready") return stored;
+  const findings = stored.data.findings.map((f) => ({
+    ...f,
+    evidenceAt: f.evidenceAt ? new Date(f.evidenceAt) : null,
+  }));
+  return {
+    ...stored,
+    data: { ...stored.data, findings, checkedAt: new Date(stored.data.checkedAt) },
+  };
 }

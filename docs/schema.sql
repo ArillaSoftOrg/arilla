@@ -4426,3 +4426,14 @@ CREATE TABLE IF NOT EXISTS trend_showcase_setting (
 COMMENT ON TABLE trend_showcase_setting IS 'Trendler sayfasında aynı anda gösterilen tematik vitrin sayısı. Karar 0359.';
 
 REVOKE DELETE, TRUNCATE ON trend_showcase_setting FROM arilla_app;
+
+-- YONETIM OZET ISTATISTIKLERI (0164, karar 0368)
+CREATE TABLE IF NOT EXISTS admin_stat_snapshot (
+    key         TEXT        PRIMARY KEY,
+    payload     JSONB       NOT NULL,
+    -- Start of the computation: relative windows ("last 24 hours") refer to this moment.
+    computed_at TIMESTAMPTZ NOT NULL,
+    duration_ms INTEGER     NOT NULL,
+    CONSTRAINT admin_stat_snapshot_key_check CHECK (key ~ '^[a-z_]{1,40}$'),
+    CONSTRAINT admin_stat_snapshot_duration_check CHECK (duration_ms >= 0)
+);

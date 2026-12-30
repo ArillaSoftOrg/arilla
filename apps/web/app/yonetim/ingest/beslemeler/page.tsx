@@ -10,9 +10,11 @@ import {
   formatDateOrDash,
   formatDateTime,
   formatKurus,
+  formatStat,
   positiveInt,
   statusLabel,
 } from "../../format.ts";
+import { StatStamp } from "../../stat-stamp.tsx";
 
 /**
  * Besleme kaynaklari ve senkronizasyon (karar 0111-0113). Salt okunur:
@@ -44,17 +46,17 @@ export default async function FeedSourcesPage({
 
       <Section id="dogrulama" title="Fiyat doğrulama ve kur">
         <KpiGroup>
-          <KpiCard label="Eşleşen (7 gün)" value={formatCount(v.byResult.match ?? 0)} />
+          <KpiCard label="Eşleşen (7 gün)" value={formatStat(v && (v.byResult.match ?? 0))} />
           <KpiCard
             label="Farklı fiyat (7 gün)"
-            value={formatCount(v.byResult.mismatch ?? 0)}
-            tone={(v.byResult.mismatch ?? 0) > 0 ? "warning" : "neutral"}
+            value={formatStat(v && (v.byResult.mismatch ?? 0))}
+            tone={(v?.byResult.mismatch ?? 0) > 0 ? "warning" : "neutral"}
           />
-          <KpiCard label="Satışta değil" value={formatCount(v.byResult.unavailable ?? 0)} />
-          <KpiCard label="Bekleyen istek" value={formatCount(v.pending)} />
+          <KpiCard label="Satışta değil" value={formatStat(v && (v.byResult.unavailable ?? 0))} />
+          <KpiCard label="Bekleyen istek" value={formatStat(v?.pending)} />
           <KpiCard
             label="Doğrulama kaynağı yok"
-            value={formatCount(v.unsupported)}
+            value={formatStat(v?.unsupported)}
             note="İzinli canlı kaynak yoksa sonuç üretilmez."
           />
           <KpiCard
@@ -68,13 +70,18 @@ export default async function FeedSourcesPage({
             tone={quote && overview.usdExample !== null ? "neutral" : "warning"}
           />
         </KpiGroup>
-        <p className={styles.meta}>
-          Son doğrulama: {formatDateOrDash(v.lastVerifiedAt)}. Başarısız istek:{" "}
-          {formatCount(v.failed)}.
-        </p>
+        {v ? (
+          <p className={styles.meta}>
+            Son doğrulama: {formatDateOrDash(v.lastVerifiedAt)}. Başarısız istek:{" "}
+            {formatCount(v.failed)}.
+          </p>
+        ) : (
+          <p className={styles.statusWarn}>Doğrulama sayıları şu an hesaplanamadı.</p>
+        )}
       </Section>
 
       <Section id="kaynaklar" title="Kaynaklar">
+        <StatStamp label="Teklif sütunu" stat={overview.memberStats} />
         {overview.feeds.length === 0 ? (
           <EmptyState title="Besleme yok." description="Henüz keşif çalıştırılmadı." />
         ) : (
@@ -148,7 +155,7 @@ export default async function FeedSourcesPage({
                       {feed.run ? formatCount(feed.run.deactivated) : "—"}
                     </td>
                     <td className={styles.num}>{formatCount(feed.openErrors)}</td>
-                    <td className={styles.num}>{formatCount(feed.memberOffers)}</td>
+                    <td className={styles.num}>{formatStat(feed.memberOffers)}</td>
                   </tr>
                 ))}
               </tbody>

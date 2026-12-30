@@ -10,6 +10,7 @@ import {
   MerchantValidationError,
   setMerchantActive,
 } from "./merchants.ts";
+import { refreshAdminStats } from "./stats-refresh.ts";
 
 describe("mağaza, koşu ve link tanısı - entegrasyon (gerçek Postgres)", () => {
   let db: Database;
@@ -129,6 +130,8 @@ describe("mağaza, koşu ve link tanısı - entegrasyon (gerçek Postgres)", () 
   });
 
   it("listMerchants: sayımlar, son koşu, son başarı, ardışık hata", async () => {
+    // Karar 0368: teklif sayımları toplu işin özetinden okunur.
+    await refreshAdminStats(db, "manual", { sections: ["merchant_offers"] });
     const { rows } = await listMerchants(db, moderator, { search: slug });
     expect(rows).toHaveLength(1);
     const row = rows[0];

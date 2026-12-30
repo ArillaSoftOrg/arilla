@@ -1,0 +1,13 @@
+[Unit]
+Description=Arilla yonetim ozet istatistikleri (karar 0368)
+Requires=docker.service
+After=docker.service
+OnFailure=arilla-alert@%n.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/arilla
+# Web imajindaki arac; yalniz admin_stat_snapshot ve job_run yazar, gerisi salt okunur. Model/ucretli
+# cagri yok. offer/product uzerinde tam tarama yapar: onayli etkinlestirme (batch-timers admin-stats).
+ExecStart=/usr/bin/docker compose --env-file /opt/arilla/compose.env -f /opt/arilla/compose.prod.yml run --rm -T --no-deps -e JOB_RUN_TRIGGER=cron --entrypoint node web /app/tools/admin-stats.mjs
+TimeoutStartSec=3h

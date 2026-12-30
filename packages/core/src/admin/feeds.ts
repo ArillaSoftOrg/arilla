@@ -11,9 +11,10 @@
 import type { Database } from "@arilla/db";
 import { sql } from "drizzle-orm";
 import { approximateTry, type FxQuote, latestFxQuote } from "../pricing/fx.ts";
-import { isPositiveId, readOnly } from "./bounds.ts";
+import { isPositiveId, type ReadRunner, readOnly } from "./bounds.ts";
 import { type AdminActor, assertCapability } from "./capabilities.ts";
 import { redactText } from "./redact.ts";
+import { type AdminStat, readAdminStat } from "./stat-snapshot.ts";
 
 export interface FeedSourceRow {
   id: number;
@@ -48,7 +49,8 @@ export interface FeedSourceRow {
     deactivated: number;
     rejected: number;
   } | null;
-  memberOffers: number;
+  /** `null`: not computed (never shown as 0). */
+  memberOffers: number | null;
   openErrors: number;
 }
 
@@ -63,7 +65,10 @@ export interface PriceVerificationSummary {
 
 export interface FeedsOverview {
   feeds: FeedSourceRow[];
-  verification: PriceVerificationSummary;
+  /** `null`: the statistics query failed; the source list is still shown. */
+  verification: PriceVerificationSummary | null;
+  /** When `memberOffers` was computed. */
+  memberStats: AdminStat<FeedMemberStats>;
   usdQuote: FxQuote | null;
   /** Ornek: 10 USD'nin yaklasik TRY karsiligi (kur yoksa null). */
   usdExample: number | null;
@@ -98,15 +103,70 @@ type FeedDbRow = {
   run_unchanged: number | null;
   run_deactivated: number | null;
   run_rejected: number | null;
-  member_offers: string;
   open_errors: string;
 };
 
+/** Keyed by feed source id. */
+export type FeedMemberStats = Record<string, number>;
+
+/** 36 million membership rows: counted by the batch job, never on page open (decision 0368). */
+export async function computeFeedMemberStats(
+  db: Database,
+  options: { timeoutMs: number; read: ReadRunner },
+): Promise<FeedMemberStats> {
+  const rows = await options.read(db, options.timeoutMs, async (tx) => {
+    const result = await tx.execute<{ id: string; n: string }>(sql`
+      SELECT f.id,
+             (SELECT count(*) FROM feed_source_offer fo WHERE fo.feed_source_id = f.id) AS n
+        FROM feed_source f
+    `);
+    return result.rows;
+  });
+  return Object.fromEntries(rows.map((r) => [String(r.id), Number(r.n)]));
+}
+
 const date = (value: string | null): Date | null => (value ? new Date(value) : null);
+
+async function verificationSummary(db: Database): Promise<PriceVerificationSummary | null> {
+  try {
+    const { summary, queueRows } = await readOnly(db, 3_000, async (tx) => {
+      const summaryResult = await tx.execute<{
+        result: string;
+        n: string;
+        last: string | null;
+      }>(sql`
+        SELECT result, count(*) AS n, max(verified_at) AS last FROM price_verification
+         WHERE verified_at > now() - interval '7 days' GROUP BY result
+      `);
+      const queueResult = await tx.execute<{ status: string; n: string }>(sql`
+        SELECT status, count(*) AS n FROM price_verification_request
+         WHERE status IN ('pending', 'running', 'unsupported', 'failed') GROUP BY status
+      `);
+      return { summary: summaryResult.rows, queueRows: queueResult.rows };
+    });
+    const byResult: Record<string, number> = {};
+    let lastVerifiedAt: Date | null = null;
+    for (const row of summary) {
+      byResult[row.result] = Number(row.n);
+      const last = date(row.last);
+      if (last && (!lastVerifiedAt || last > lastVerifiedAt)) lastVerifiedAt = last;
+    }
+    const queue = Object.fromEntries(queueRows.map((r) => [r.status, Number(r.n)]));
+    return {
+      byResult,
+      pending: (queue.pending ?? 0) + (queue.running ?? 0),
+      unsupported: queue.unsupported ?? 0,
+      failed: queue.failed ?? 0,
+      lastVerifiedAt,
+    };
+  } catch {
+    return null;
+  }
+}
 
 export async function feedsOverview(db: Database, actor: AdminActor): Promise<FeedsOverview> {
   assertCapability(actor, "ingest.read");
-  const { rows, verification } = await readOnly(db, 5_000, async (tx) => {
+  const rows = await readOnly(db, 5_000, async (tx) => {
     const feeds = await tx.execute<FeedDbRow>(sql`
       SELECT f.id, f.network, f.external_id, f.name, f.program_name, f.status,
              m.slug AS merchant_slug, m.is_active AS merchant_active, f.currency,
@@ -118,7 +178,6 @@ export async function feedsOverview(db: Database, actor: AdminActor): Promise<Fe
              r.offers_seen AS run_seen, r.offers_created AS run_created,
              r.offers_updated AS run_changed, r.offers_unchanged AS run_unchanged,
              r.offers_deactivated AS run_deactivated, r.records_rejected AS run_rejected,
-             (SELECT count(*) FROM feed_source_offer fo WHERE fo.feed_source_id = f.id) AS member_offers,
              (SELECT count(*) FROM ingest_error e
                WHERE e.feed_source_id = f.id AND e.status IN ('open', 'retrying')) AS open_errors
         FROM feed_source f
@@ -132,26 +191,12 @@ export async function feedsOverview(db: Database, actor: AdminActor): Promise<Fe
        ORDER BY (f.status = 'active') DESC, f.network, f.id
        LIMIT 500
     `);
-    const summary = await tx.execute<{ result: string; n: string; last: string | null }>(sql`
-      SELECT result, count(*) AS n, max(verified_at) AS last FROM price_verification
-       WHERE verified_at > now() - interval '7 days' GROUP BY result
-    `);
-    const queue = await tx.execute<{ status: string; n: string }>(sql`
-      SELECT status, count(*) AS n FROM price_verification_request
-       WHERE status IN ('pending', 'running', 'unsupported', 'failed') GROUP BY status
-    `);
-    return { rows: feeds.rows, verification: { summary: summary.rows, queue: queue.rows } };
+    return feeds.rows;
   });
 
-  const byResult: Record<string, number> = {};
-  let lastVerifiedAt: Date | null = null;
-  for (const row of verification.summary) {
-    byResult[row.result] = Number(row.n);
-    const last = date(row.last);
-    if (last && (!lastVerifiedAt || last > lastVerifiedAt)) lastVerifiedAt = last;
-  }
-  const queue = Object.fromEntries(verification.queue.map((r) => [r.status, Number(r.n)]));
-  const usdQuote = await latestFxQuote(db, "USD");
+  const verification = await verificationSummary(db);
+  const memberStats = await readAdminStat<FeedMemberStats>(db, "feed_members");
+  const usdQuote = await latestFxQuote(db, "USD").catch(() => null);
 
   return {
     feeds: rows.map(
@@ -193,17 +238,13 @@ export async function feedsOverview(db: Database, actor: AdminActor): Promise<Fe
                 rejected: row.run_rejected ?? 0,
               }
             : null,
-        memberOffers: Number(row.member_offers),
+        memberOffers:
+          memberStats.state === "ready" ? (memberStats.data[String(row.id)] ?? null) : null,
         openErrors: Number(row.open_errors),
       }),
     ),
-    verification: {
-      byResult,
-      pending: (queue.pending ?? 0) + (queue.running ?? 0),
-      unsupported: queue.unsupported ?? 0,
-      failed: queue.failed ?? 0,
-      lastVerifiedAt,
-    },
+    verification,
+    memberStats,
     usdQuote,
     usdExample: approximateTry(1000, "USD", usdQuote)?.approxTryMinor ?? null,
   };
