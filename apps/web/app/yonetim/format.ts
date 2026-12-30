@@ -246,6 +246,9 @@ const ACTION_LABELS: Record<AdminAction, string> = {
   "trend_showcases.limit": "Görünen vitrin sınırı değişti",
   "messages.status_change": "Mesaj durumu değişti",
   "messages.priority_change": "Mesaj önceliği değişti",
+  "league.report_decision": "Sorun bildirimi karara bağlandı",
+  "league.feedback_award": "Geri bildirime puan verildi",
+  "league.invite_block": "Davet durduruldu",
   "data.build": "Veri seti üretildi",
   "data.export": "Veri seti dışa aktarımı",
   "data.export_cancel": "Veri seti dışa aktarımı iptal edildi",
@@ -286,6 +289,8 @@ export const TARGET_TYPE_LABELS: Record<AdminTargetType, string> = {
   tracking_link: "Takip bağlantısı",
   email_settings: "E-posta ayarları",
   collection_template: "Toplama şablonu",
+  mp_report: "Sorun bildirimi",
+  referral: "Davet",
 };
 
 export function targetTypeLabel(targetType: string): string {

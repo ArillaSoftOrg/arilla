@@ -17,6 +17,7 @@ import {
   listAlerts,
   listSavedItems,
   loadConversation,
+  noteLeagueComparison,
   removeSavedItem,
   resolveProductSlug,
   saveItem,
@@ -167,9 +168,11 @@ export async function loadChatProductDetailsAction(
     )
       return { status: "invalid" };
     const products: ChatToolDetail[] = [];
+    const productIds: number[] = [];
     for (const slug of slugs) {
       const product = await publishedProduct(context, slug);
       if (!product) return { status: "not_found" };
+      productIds.push(product.productId);
       const { merchantOffers, comparison } = await getProductPriceComparison(
         context.db,
         product.productId,
@@ -232,6 +235,10 @@ export async function loadChatProductDetailsAction(
         priceKurus: price,
         priceAlarmAvailable: merchantOffers.length > 0,
       });
+    }
+    // Karar 0381: iki farkli gercek urunun karsilastirmasi (kanca firlatmaz).
+    if (productIds.length > 1) {
+      await noteLeagueComparison(context.db, { userId: context.userId, productIds });
     }
     return { status: "ok", products };
   });

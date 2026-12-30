@@ -37,4 +37,14 @@ export async function register(): Promise<void> {
   } catch {
     // Ortam (veritabani) hazir degilse sessizce atlanir; maliyet yazimi kendi yolunda "fiyatlanmamis" der.
   }
+  try {
+    const [{ recordMpPauses }, { getDatabase }] = await Promise.all([
+      import("@arilla/core"),
+      import("@arilla/db"),
+    ]);
+    // ManiPuan bayraklari yalniz yeniden baslatmayla degisir: kazanim disi aralik burada isaretlenir.
+    await recordMpPauses(getDatabase());
+  } catch {
+    // Tablo ya da veritabani hazir degilse acilis engellenmez; uye yoksa isaretlenecek aralik da yoktur.
+  }
 }

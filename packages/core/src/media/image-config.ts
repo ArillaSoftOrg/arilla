@@ -1,5 +1,5 @@
 /**
- * Gorsel varyanti bayraklari (karar 0167). Ortamdan YALNIZCA sunucuda okunur;
+ * Gorsel varyanti bayraklari (karar 0166). Ortamdan YALNIZCA sunucuda okunur;
  * `NEXT_PUBLIC_` degildir, bu yuzden derleme zamaninda gomulmez: degeri degistirmek
  * yeni imaj gerektirmez, yalnizca sunucu surecinin yeniden baslatilmasini ister.
  *

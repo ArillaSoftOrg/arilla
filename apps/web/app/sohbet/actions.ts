@@ -46,6 +46,7 @@ import {
   setResultFeedback,
   submitChatAction,
   submitUserMessage,
+  syncMp,
 } from "@arilla/core";
 import type { PublicError } from "@arilla/core/errors";
 import { getDatabase } from "@arilla/db";
@@ -476,16 +477,17 @@ export async function submitResultFeedbackAction(
     if (isRedisUnavailableError(error)) return { status: "unavailable" };
     throw error;
   }
-  return {
-    status: await setResultFeedback(getDatabase(), {
-      userId: user.id,
-      conversationId,
-      messageSeq: Number(messageSeq),
-      helpful,
-      reasons: details?.reasons,
-      comment: details?.comment,
-    }),
-  };
+  const status = await setResultFeedback(getDatabase(), {
+    userId: user.id,
+    conversationId,
+    messageSeq: Number(messageSeq),
+    helpful,
+    reasons: details?.reasons,
+    comment: details?.comment,
+  });
+  // Puan 5 dakikalik eslemeyi beklemez; puan hatasi oyu bozmaz.
+  if (status === "saved") await syncMp(getDatabase(), user.id, { force: true }).catch(() => {});
+  return { status };
 }
 
 /**

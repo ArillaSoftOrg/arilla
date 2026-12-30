@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../lib/auth";
 import { Button, T } from "../ui/base";
 import { Avatar, IconButton } from "../ui/header";
+import { LeagueCard } from "../ui/league-card";
 import { Row, Section } from "../ui/rows";
 import { openWeb as open } from "../ui/settings";
 import { useTheme } from "../ui/theme";
@@ -57,6 +58,8 @@ export default function Account() {
           </>
         )}
       </View>
+
+      {signedIn ? <LeagueCard /> : null}
 
       <Section>
         <Row icon="settings-outline" label="Ayarlar" onPress={() => router.push("/settings")} />

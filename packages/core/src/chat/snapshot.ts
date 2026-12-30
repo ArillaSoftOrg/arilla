@@ -13,6 +13,7 @@
  */
 import type { Database } from "@arilla/db";
 import { sql } from "drizzle-orm";
+import { noteLeagueTurnResult } from "../league/store.ts";
 import { loadLexiconCached } from "../search/lexicon-cache.ts";
 import type { SearchResultItem } from "../search/result-types.ts";
 import type { SortMode } from "../search/types.ts";
@@ -265,7 +266,11 @@ export async function ensureViewSnapshot(
     data.versions.attempt = claim.attempt;
     data.versions.tried = claim.tried;
   }
-  await completeViewSnapshot(db, input.turnId, input.viewKey, token, data);
+  const completed = await completeViewSnapshot(db, input.turnId, input.viewKey, token, data);
+  // Karar 0381: yalniz ilk sayfanin urunlu sonucu lig hareketi sayilabilir (kanca firlatmaz).
+  if (completed && input.viewKey === viewKeyOf("secilen", 1) && data.items.length > 0) {
+    await noteLeagueTurnResult(db, input.turnId);
+  }
   const saved = await readSnapshot(db, input.turnId, input.viewKey);
   return saved ? { status: "ready", snapshot: saved, computed: true } : { status: "busy" };
 }

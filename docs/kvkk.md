@@ -121,6 +121,13 @@ kişiselleştirmede ve pazarlamada kullanılmaz.
 - IP, ham user agent, token ve sağlayıcı kimliği hiçbir yönetim ekranında
   gösterilmez.
 
+### Toplu kullanım istatistikleri (karar 0380)
+
+Sohbet ve arama özeti saklama süresi dolmadan önce yalnızca günlük, aylık ve birikimli **sayılar**
+(`report_metric_snapshot`) saklanır: hesap kimliği, e-posta, IP, arama ya da mesaj metni yoktur.
+Sayılar süre sınırı olmadan tutulur; küçük dönemlerde tek bir hesabın davranışını yansıtabileceği için
+dışarıya verilen raporlarda bu göz önünde bulundurulur.
+
 ## Yüklenen görseller — en riskli alan
 
 Kullanıcı görsel arama için herhangi bir fotoğraf yükleyebilir. Pratikte
