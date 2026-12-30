@@ -38,8 +38,8 @@ export interface TrendsPageModel {
  * `/trendler` modeli (karar 0317, 0359; 0316 sunumu korunur). Girdi sirasi (`sort_order`) korunur;
  * model terim ADI bilmez: sekmeler taksonomiden, vitrinler yonetimden gelir. Bir koleksiyon hem
  * sekmelerde hem birden cok vitrinde gorunebilir. Kategori sekmesinde ana kategori uyeleri ONCE,
- * ikincil uyeler sonra. Yonetici sira vermemis vitrinde, ilk sekmede ya da onceki vitrinde zaten
- * gorunenler ARKAYA alinir (cikarilmaz); sira verilmis vitrin aynen gosterilir.
+ * ikincil uyeler sonra. Vitrinde yoneticinin sira verdigi uyeler aynen basta kalir; sirasizlardan
+ * ilk sekmede ya da onceki vitrinde zaten gorunenler ARKAYA alinir (cikarilmaz).
  */
 export function buildTrendsPageModel(
   trends: readonly TrendSummary[],
@@ -64,9 +64,14 @@ export function buildTrendsPageModel(
   const themes: TrendThemeView[] = [];
   for (const showcase of showcases) {
     const members = showcase.trendIds.flatMap((id) => byId.get(id) ?? []);
-    const ordered = showcase.curated
-      ? members
-      : [...members.filter((t) => !seen.has(t.id)), ...members.filter((t) => seen.has(t.id))];
+    // `pinned` listedeki uyeleri sayar; `members` ayni listeden turedigi icin bas taraf korunur.
+    const pinned = members.slice(0, showcase.pinned);
+    const rest = members.slice(showcase.pinned);
+    const ordered = [
+      ...pinned,
+      ...rest.filter((t) => !seen.has(t.id)),
+      ...rest.filter((t) => seen.has(t.id)),
+    ];
     const shown = ordered.slice(0, SHOWCASE_CARD_LIMIT);
     if (shown.length === 0) continue;
     for (const trend of shown) seen.add(trend.id);

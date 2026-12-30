@@ -13,14 +13,12 @@
   --card-ratio: 4 / 3;
 }
 
-/* Telefon: 3 ve 4 kartta iki sütun; 3 kartın ilki tam genişlik. */
-.showcase[data-count="3"] .grid,
-.showcase[data-count="4"] .grid {
+/* Telefon: 3 kartta iki sütun, ilki tam genişlik. */
+.showcase[data-count="3"] .grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.showcase[data-count="3"] .item:not(:first-child),
-.showcase[data-count="4"] .item {
+.showcase[data-count="3"] .item:not(:first-child) {
   --card-ratio: 4 / 5;
 }
 
@@ -31,6 +29,35 @@
 @media (min-width: 640px) {
   .grid {
     gap: var(--space-8) var(--space-6);
+  }
+}
+
+/* Telefon: iki kart yan yana. */
+@media (max-width: 767.98px) {
+  .showcase[data-count="2"] .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .showcase[data-count="2"] .item {
+    --card-ratio: 4 / 5;
+  }
+}
+
+/* Dört kart, telefon ve tablet: geniş/dar satır, ardından dar/geniş (5-2-5 sütun). */
+@media (max-width: 1023.98px) {
+  .showcase[data-count="4"] .grid {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 2fr) minmax(0, 5fr);
+  }
+
+  .showcase[data-count="4"] .item:first-child,
+  .showcase[data-count="4"] .item:last-child {
+    grid-column: span 2;
+    --card-ratio: 1 / 1;
+  }
+
+  .showcase[data-count="4"] .item:nth-child(2),
+  .showcase[data-count="4"] .item:nth-child(3) {
+    --card-ratio: 2 / 3;
   }
 }
 
@@ -78,5 +105,9 @@
 
   .showcase[data-count="4"] .grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .showcase[data-count="4"] .item {
+    --card-ratio: 4 / 5;
   }
 }

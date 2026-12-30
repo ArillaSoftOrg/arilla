@@ -51,6 +51,7 @@ export {
   reorderShowcaseMembers,
   type ShowcaseAdminRow,
   type ShowcaseDetail,
+  type ShowcaseHiddenReason,
   type ShowcaseMember,
   type ShowcaseWriteResult,
   setShowcaseArchived,

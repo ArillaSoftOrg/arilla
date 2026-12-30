@@ -129,6 +129,34 @@ async function sections(): Promise<PublicSection[]> {
     hrefs: [...s.querySelectorAll("h3 a")].map((a) => a.getAttribute("href").split("/").pop()),
   }))`);
 }
+/** 390 px: kart sayısına göre satır düzeni ve korunan sayfa kenar boşluğu. */
+async function expectPhoneLayout() {
+  const layouts = await pub.evaluate<{ count: number; rows: number[][]; inset: number[] }[]>(
+    `[...document.querySelectorAll('section[id^="trend-tema-${TAG}"]')].map((s) => {
+      const rects = [...s.querySelectorAll("article")].map((a) => a.getBoundingClientRect());
+      const tops = [...new Set(rects.map((r) => Math.round(r.top)))];
+      const box = s.getBoundingClientRect();
+      return {
+        count: rects.length,
+        rows: tops.map((top) => rects.filter((r) => Math.round(r.top) === top).map((r) => Math.round(r.width))),
+        inset: [Math.round(box.left), Math.round(document.documentElement.clientWidth - box.right)],
+      };
+    })`,
+  );
+  for (const { count, rows, inset } of layouts) {
+    expect(inset).toEqual([16, 16]);
+    expect(rows.map((r) => r.length)).toEqual(
+      { 1: [1], 2: [2], 3: [1, 2], 4: [2, 2] }[count as 1 | 2 | 3 | 4],
+    );
+    if (count === 2) expect(rows[0]?.[0]).toBe(rows[0]?.[1]);
+    if (count === 4) {
+      // Asimetrik: ilk satır geniş + dar, ikinci satır dar + geniş.
+      const [first, second] = rows as [number[], number[]];
+      expect(first[0] as number).toBeGreaterThan((first[1] as number) * 1.3);
+      expect(second[1] as number).toBeGreaterThan((second[0] as number) * 1.3);
+    }
+  }
+}
 const mine = async () => (await sections()).filter((s) => s.id.startsWith(TAG));
 const slugOf = (i: number) => `${TAG}-${i}`;
 
@@ -328,6 +356,7 @@ describe.skipIf(!CHROME)("tematik vitrinler (gerçek tarayıcı)", () => {
             "document.documentElement.scrollWidth - document.documentElement.clientWidth",
           ),
         ).toBeLessThanOrEqual(0);
+        if (width === 390) await expectPhoneLayout();
         await shot(pub, `vitrin-${width}-${scheme}`);
       }
     }
@@ -357,6 +386,46 @@ describe.skipIf(!CHROME)("tematik vitrinler (gerçek tarayıcı)", () => {
     );
     await shot(page, "yonetim-vitrin-liste");
   }, 180_000);
+
+  it("önizleme canlıyla aynı sıra, metin ve tipografiyi kullanır; gösterilmeyenin nedeni yazar", async () => {
+    await pub.setViewport({ width: 1440, height: 900 });
+    await page.setViewport({ width: 1440, height: 900 });
+    await q(
+      "INSERT INTO trend_term_link (trend_id, term_id, kind, role) VALUES ($1, $2, 'theme', 'member')",
+      [trends[4], vitrine],
+    );
+    await q("UPDATE trend SET status = 'draft' WHERE id = $1", [trends[4]]);
+    const cards = (root: string) => `(() => {
+      const font = (el) => { const c = getComputedStyle(el); return [c.fontFamily, c.fontSize, c.fontWeight, c.fontStyle].join("|"); };
+      const s = document.querySelector('${root}');
+      return {
+        heading: font(s.querySelector("h2")),
+        cards: [...s.querySelectorAll("article")].map((a) => ({
+          text: a.textContent,
+          title: font(a.querySelector("h3")),
+          body: font(a.querySelector("h3 ~ p:last-of-type")),
+        })),
+      };
+    })()`;
+    await sections();
+    const live = await pub.evaluate<unknown>(cards(`#trend-tema-${TAG}-ev`));
+    await open(`/yonetim/trendler/vitrinler/${vitrine}`);
+    await until(
+      page,
+      "document.querySelector('[aria-labelledby=onizleme] article')?.getBoundingClientRect().width > 0",
+    );
+    expect(
+      await page.evaluate<unknown>(cards(`[aria-labelledby=onizleme] #trend-tema-${TAG}-ev`)),
+    ).toEqual(live);
+    const text = await page.evaluate<string>("document.body.innerText");
+    expect(text).toContain("Kartı gösterilir");
+    expect(text).toContain("Gösterilmez: koleksiyon yayında değil");
+    await q("UPDATE trend SET status = 'published' WHERE id = $1", [trends[4]]);
+    await q("DELETE FROM trend_term_link WHERE trend_id = $1 AND term_id = $2", [
+      trends[4],
+      vitrine,
+    ]);
+  }, 120_000);
 
   it("çıkarma, yayından kaldırma ve arşiv: koleksiyonlar silinmez", async () => {
     await open(`/yonetim/trendler/vitrinler/${vitrine}`);

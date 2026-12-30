@@ -63,12 +63,12 @@ function trend(
   };
 }
 
-const showcase = (slug: string, trendIds: number[], curated = false): PublicShowcase => ({
+const showcase = (slug: string, trendIds: number[], pinned = 0): PublicShowcase => ({
   slug,
   label: slug,
   description: null,
   trendIds,
-  curated,
+  pinned,
 });
 
 describe("buildTrendsPageModel (dinamik taksonomi, karar 0317)", () => {
@@ -132,8 +132,8 @@ describe("buildTrendsPageModel (dinamik taksonomi, karar 0317)", () => {
 
   it("vitrinler yonetim sirasiyla; ayni koleksiyon birden cok vitrinde yer alir", () => {
     const model = buildTrendsPageModel([trend(1), trend(2)], TAXONOMY, [
-      showcase("b", [1], true),
-      showcase("a", [1, 2], true),
+      showcase("b", [1], 1),
+      showcase("a", [1, 2], 2),
     ]);
     expect(model.themes.map((t) => t.key)).toEqual(["b", "a"]);
     expect(model.themes.map((t) => t.trends.map((x) => x.id))).toEqual([[1], [1, 2]]);
@@ -142,7 +142,7 @@ describe("buildTrendsPageModel (dinamik taksonomi, karar 0317)", () => {
   it("vitrin en cok SHOWCASE_CARD_LIMIT kart; bilinmeyen kimlik ve bos vitrin cizilmez", () => {
     const items = Array.from({ length: 6 }, (_, i) => trend(i + 1));
     const model = buildTrendsPageModel(items, TAXONOMY, [
-      showcase("a", [6, 5, 4, 3, 2, 1], true),
+      showcase("a", [6, 5, 4, 3, 2, 1], 6),
       showcase("yok", [99]),
     ]);
     expect(model.themes.map((t) => t.key)).toEqual(["a"]);
@@ -167,8 +167,14 @@ describe("buildTrendsPageModel (dinamik taksonomi, karar 0317)", () => {
       [2, 1],
       [3, 1, 2],
     ]);
-    const curated = buildTrendsPageModel(items, TAXONOMY, [showcase("a", [1, 2], true)]);
+    const curated = buildTrendsPageModel(items, TAXONOMY, [showcase("a", [1, 2], 2)]);
     expect(curated.themes[0]?.trends.map((t) => t.id)).toEqual([1, 2]);
+  });
+
+  it("sabitlenen uye yerinde kalir; sirasizlardan gorulen arkaya alinir", () => {
+    const items = [trend(1, {}, { featured: true }), trend(2, {}, { featured: true }), trend(3)];
+    const model = buildTrendsPageModel(items, TAXONOMY, [showcase("a", [1, 2, 3], 1)]);
+    expect(model.themes[0]?.trends.map((t) => t.id)).toEqual([1, 3, 2]);
   });
 
   it("Öne Çıkanlar bagimsiz: kategoriye bagli degil", () => {
