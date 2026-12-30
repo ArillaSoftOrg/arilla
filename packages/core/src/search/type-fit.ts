@@ -366,9 +366,14 @@ export function targetPatterns(profile: TypeProfile): readonly string[] {
   ];
 }
 
-/** Tur sozunun yaninda verilen parca oldugu yapilar ("pouch with belt", "kordon hediyeli"). */
+/** Tur sozunun yaninda verilen parca ya da ozellik oldugu yapilar ("pouch with belt", "filtre ozellikli"). */
 export function extraPatterns(profile: TypeProfile): readonly string[] {
-  return [` (with|without)( ${profile.surfaces})+(?=[ ~])`, ` ${profile.surfaces} hediyeli(?= )`];
+  return [
+    ` (with|without)( ${profile.surfaces})+(?=[ ~])`,
+    ` ${profile.surfaces} hediyeli(?= )`,
+    // Turkce "with X": "Hepa Filtre ile ...", "Filtre Ozellikli". "ile uyumlu" hedeftir, parca degil.
+    ` ${profile.surfaces} (ile(?! uyumlu)|ozellikli|ozelligi|ozellikleriyle)(?= )`,
+  ];
 }
 
 const strip = (text: string, patterns: readonly string[]): string =>
@@ -458,7 +463,9 @@ export function typeFit(
     const lead = free.split(/ for /, 1)[0] as string;
     const leadOnly = lead !== free && !has(`${lead} `);
     if (path !== null && !leadOnly) return "fit";
-    if (leadOnly) return otherTypes(profile, lead, taxonomy, true).length > 0 ? "wrong" : "fit";
+    // "Grey With Sequin Tweed Fabric for Coat": "for"dan onceki bolumun tamami okunur, "with" kesmez.
+    const before = lead.replace(/ with(out)? /g, " ");
+    if (leadOnly) return otherTypes(profile, before, taxonomy, true).length > 0 ? "wrong" : "fit";
     return listsUses(profile, free, taxonomy) ? "unsure" : "fit";
   }
   if (!named && !judgesSilence(profile, title)) return conflicts ? "unsure" : "fit";

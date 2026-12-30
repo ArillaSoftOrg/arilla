@@ -173,6 +173,23 @@ it("alt tur adi baska tur sayilmaz", () => {
   );
 });
 
+describe("ozellik olarak sayilan tur (Turkce 'ile', 'ozellikli')", () => {
+  it.each<[string, string, string | null, TypeFit]>([
+    ["filtre ile gelen supurge", "Dikey Süpürge HEPA Filtre ile Güçlü Temizlik", null, "unsure"],
+    ["filtre ozellikli supurge", "Kablosuz Süpürge 250 Watt Hepa Filtre Özellikli", null, "unsure"],
+    ["ile uyumlu hedeftir, ozellik degil", "Yedek Filtre ile Uyumlu Süpürge Parçası", null, "fit"],
+    ["asil filtre", "Robot Süpürge Uyumlu Yedek Filtre", null, "fit"],
+  ])("%s", (_name, title, path, expected) => {
+    expect(judge("süpürge filtresi", title, path)).toBe(expected);
+  });
+
+  it("'with' gecen kumas basligi 'for' oncesinin tamamiyla degerlendirilir", () => {
+    expect(judge("gri yün kaban", "Grey With Sequin Tweed Fabric For Autumn Coat", null)).toBe(
+      "wrong",
+    );
+  });
+});
+
 describe("typeProfile", () => {
   it("taninmayan ya da turu olmayan sorguda denetim yoktur", () => {
     expect(typeProfile({ text: "iphone 15" }, taxonomy)).toBeNull();

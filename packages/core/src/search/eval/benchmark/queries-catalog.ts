@@ -853,6 +853,16 @@ export const CATALOG_QUERIES: readonly BenchmarkQuery[] = [
     [["attribute", "beyaz pamuk elbise"]],
   ),
   ...group(
+    "bug-type-filter",
+    "elektronik",
+    {
+      type: r`(filtre|filter)`,
+      leak: r`(dikey supurge|sarjli supurge)`,
+      regression: true,
+    },
+    [["spare_part", "robot süpürge filtresi"]],
+  ),
+  ...group(
     "bug-type-bookcase",
     "mobilya",
     {
