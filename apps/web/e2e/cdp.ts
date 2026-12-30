@@ -77,7 +77,10 @@ export class CdpPage {
       return;
     }
     if (message.method === "Fetch.requestPaused" && this.hostServer) {
-      void this.fulfillPaused(message.params as { requestId: string; request: { url: string } });
+      // Gezinme/iptal yüzünden istek çoktan düşmüş olabilir ("Invalid InterceptionId"): zararsız.
+      void this.fulfillPaused(
+        message.params as { requestId: string; request: { url: string } },
+      ).catch(() => undefined);
       return;
     }
     if (message.method === "Network.requestWillBeSent") {
@@ -103,6 +106,7 @@ export class CdpPage {
   }
 
   private hostServer: ((url: string) => { body: Buffer; type: string } | null) | null = null;
+  private hostDelayMs = 0;
 
   /**
    * Bir ana makineye giden istekleri ağ katmanında yerel dosyalardan karşılar (sahte nesne deposu:
@@ -111,8 +115,10 @@ export class CdpPage {
   async serveHost(
     host: string,
     resolve: (url: string) => { body: Buffer; type: string } | null,
+    delayMs = 0,
   ): Promise<void> {
     this.hostServer = resolve;
+    this.hostDelayMs = delayMs;
     await this.send("Fetch.enable", { patterns: [{ urlPattern: `https://${host}/*` }] });
   }
 
@@ -121,6 +127,8 @@ export class CdpPage {
     request: { url: string };
   }): Promise<void> {
     const hit = this.hostServer?.(params.request.url) ?? null;
+    // Gerçek CDN gecikmesini taklit eder (görsel oranı yüklenince değişen sayfalar için).
+    if (this.hostDelayMs > 0) await new Promise((r) => setTimeout(r, this.hostDelayMs));
     if (!hit) {
       await this.send("Fetch.fulfillRequest", {
         requestId: params.requestId,
