@@ -69,26 +69,19 @@ export function authStart(request: Request): Response {
   });
 }
 
-async function sessionResponse(
-  request: Request,
-  userId: number,
-  provider: "google" | "apple" | "email" | "phone",
-) {
+export async function authExchange(request: Request): Promise<Response> {
+  const body = await readJson(request);
+  const redeemed = await redeemMobileAuthCode({ code: body?.code, verifier: body?.verifier });
+  if (!redeemed) return fail(401, "invalid_code");
   const token = await createMobileSession(getDatabase(), {
-    userId,
-    provider,
+    userId: redeemed.userId,
+    sourceSessionId: redeemed.sessionId,
+    provider: redeemed.provider,
     ip: clientIp(request.headers),
     userAgent: request.headers.get("user-agent"),
     context: requestContextFromHeaders(request.headers),
   });
   return token ? json({ token }) : fail(401, "invalid_code");
-}
-
-export async function authExchange(request: Request): Promise<Response> {
-  const body = await readJson(request);
-  const redeemed = await redeemMobileAuthCode({ code: body?.code, verifier: body?.verifier });
-  if (!redeemed) return fail(401, "invalid_code");
-  return sessionResponse(request, redeemed.userId, redeemed.provider);
 }
 
 export async function authApple(request: Request): Promise<Response> {

@@ -34,9 +34,13 @@ describe("mobil giriş kodu", () => {
 
   it("doğru verifier ile bir kez çözülür", async () => {
     const store = memoryStore();
-    const code = await issueMobileAuthCode({ userId: 7, challenge, provider: "google" }, store);
+    const code = await issueMobileAuthCode(
+      { userId: 7, sessionId: "s-1", challenge, provider: "google" },
+      store,
+    );
     expect(await redeemMobileAuthCode({ code, verifier }, store)).toEqual({
       userId: 7,
+      sessionId: "s-1",
       provider: "google",
     });
     expect(await redeemMobileAuthCode({ code, verifier }, store)).toBeNull();
@@ -44,7 +48,10 @@ describe("mobil giriş kodu", () => {
 
   it("yanlış verifier oturum açmaz ve kodu tüketir", async () => {
     const store = memoryStore();
-    const code = await issueMobileAuthCode({ userId: 7, challenge, provider: "apple" }, store);
+    const code = await issueMobileAuthCode(
+      { userId: 7, sessionId: "s-1", challenge, provider: "apple" },
+      store,
+    );
     expect(await redeemMobileAuthCode({ code, verifier: "x".repeat(43) }, store)).toBeNull();
     expect(await redeemMobileAuthCode({ code, verifier }, store)).toBeNull();
   });

@@ -109,6 +109,10 @@ export default async function HesapPage() {
         <Link href="/hesap/gizlilik" className={styles.footnoteLink}>
           Gizlilik tercihleri
         </Link>
+        {" · "}
+        <Link href="/hesap/oturumlar" className={styles.footnoteLink}>
+          Oturumlar ve cihazlar
+        </Link>
         {user.role === "moderator" || user.role === "admin" || !user.email ? null : (
           <>
             {" · "}

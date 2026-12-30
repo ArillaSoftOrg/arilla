@@ -167,6 +167,7 @@ platform sorununu hafifletir.
 /giris/eposta-dogrula?token=...  Doğrulama onay sayfası (GET yan etkisiz). Token formun POST'unda tüketilir; hesap + oturum burada açılır. Tek kullanımlık, 15 dk. `no-referrer`.
 /giris/sifre-unuttum       Şifre belirleme/sıfırlama bağlantısı iste. Yanıt hesabın varlığını belli etmez.
 /giris/sifre-sifirla?token=...   Yeni şifre formu (GET token'ı tüketmez, yalnız geçerliliğine bakar). Tek kullanımlık, 30 dk. Tüm oturumlar kapanır; oturum açılmaz. `no-referrer`.
+/hesap/oturumlar           Açık oturumlar: tek tek, diğerleri ya da tümü (bu cihaz dahil) sonlandırılır. Kritik işlem son 1 saatte giriş ya da mevcut şifre ister (karar 0370). noindex.
 /hesap/sifre               Şifreni değiştir (bu oturum dışındakiler kapanır) ya da, şifresi olmayan hesap için, e-postaya şifre belirleme bağlantısı iste. Personel hesapları kullanmaz.
 ```
 

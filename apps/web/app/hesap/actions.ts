@@ -3,6 +3,7 @@
 import type { ConsentKind } from "@arilla/core";
 import {
   clearHistory,
+  confirmSessionAction,
   deleteAccount,
   revokeOwnSessions,
   StaffAccountDeletionError,
@@ -15,6 +16,7 @@ import { redirect } from "next/navigation";
 import { clientIp } from "../lib/client-ip.ts";
 import { requireUser } from "../lib/dal.ts";
 import { clearSessionCookie } from "../lib/session-cookie.ts";
+import { type SessionActionResult, sessionActionFailure } from "./oturumlar/result.ts";
 
 export async function updateConsentAction(kind: ConsentKind, granted: boolean): Promise<void> {
   const user = await requireUser();
@@ -67,13 +69,20 @@ export async function deleteAccountAction(): Promise<DeleteAccountResult> {
 }
 
 /**
- * "Tüm cihazlardan çıkış" (karar 0050): bu cihaz dahil bütün oturumlar
+ * "Tüm cihazlardan çıkış" (karar 0050, 0370): bu cihaz dahil bütün oturumlar
  * sunucuda silinir. Şüpheli giriş sonrası kullanıcının kendi acil
- * düğmesi. Server action: yalnızca POST, Origin denetimi Next'te.
+ * düğmesi. Son 1 saatte giriş ya da mevcut şifre ister. Server action:
+ * yalnızca POST, Origin denetimi Next'te. Başarıda `/giris`'e yönlendirir.
  */
-export async function logoutAllDevicesAction(): Promise<void> {
+export async function logoutAllDevicesAction(password?: string): Promise<SessionActionResult> {
   const user = await requireUser();
-  await revokeOwnSessions(getDatabase(), user);
+  const db = getDatabase();
+  try {
+    await confirmSessionAction(db, user, password);
+    await revokeOwnSessions(db, user);
+  } catch (error) {
+    return sessionActionFailure(error);
+  }
   await clearSessionCookie();
   redirect("/giris");
 }

@@ -18,7 +18,7 @@ export async function POST(request: Request): Promise<Response> {
   if (!isMobileApiEnabled()) return new Response(null, { status: 404 });
   if (!isSameOriginPost(request)) return new Response(null, { status: 403 });
   const user = await verifySession();
-  if (!user) return new Response(null, { status: 401 });
+  if (!user?.sessionId) return new Response(null, { status: 401 });
   const form = await request.formData();
   const challenge = form.get("challenge");
   const state = form.get("state");
@@ -28,6 +28,7 @@ export async function POST(request: Request): Promise<Response> {
   }
   const code = await issueMobileAuthCode({
     userId: user.id,
+    sessionId: user.sessionId,
     challenge,
     provider: p === "apple" || p === "email" ? p : "google",
   });

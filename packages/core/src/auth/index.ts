@@ -20,6 +20,7 @@ export * from "./send-credential-email.ts";
 export * from "./send-login-email.ts";
 export * from "./session.ts";
 export * from "./session-lifetime.ts";
+export * from "./session-management.ts";
 export * from "./sms.ts";
 export * from "./sms-netgsm.ts";
 export * from "./token.ts";

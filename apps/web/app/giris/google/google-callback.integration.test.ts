@@ -162,6 +162,12 @@ describe("Google callback", () => {
     expect(new URL(cancelled, "http://localhost:3000").searchParams.get("next")).toBe(next);
   });
 
+  // Karar 0370: oturum işlemi için yeniden giriş sayfaya döner, lansman kapısı kapalıyken de.
+  it("yeniden giriş oturum yönetimi sayfasına döner", async () => {
+    const profile = { sub: `gcb-sub-user-${suffix}`, email: USER_EMAIL };
+    expect((await startThenCallback("/hesap/oturumlar", profile)).to).toBe("/hesap/oturumlar");
+  });
+
   it("yönetici güvenli next'e döner; dış adres next'i düşer", async () => {
     const safe = await startThenCallback("/yonetim/magazalar", {
       sub: `gcb-sub-admin-${suffix}`,
