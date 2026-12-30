@@ -233,7 +233,8 @@ describe.skipIf(!CHROME)("sohbet ilk açılışta alta kaydırma (gerçek Chrome
         await wait(3000);
         const p = await pos();
         console.log(`[${vp.name}] kullanıcı yukarı`, JSON.stringify(p));
-        expect(p.y).toBeLessThan(40);
+        // İki yönlü: ne aşağı çekilmiş (y büyür) ne de başka yere atlamış olmalı; kullanıcı y=0'da bıraktı.
+        expect(Math.abs(p.y - 0)).toBeLessThanOrEqual(2);
       });
 
       it("yerleştikten sonra gelen içerik (geç görsel) kaydırmayı oynatmaz", async () => {
@@ -265,7 +266,8 @@ describe.skipIf(!CHROME)("sohbet ilk açılışta alta kaydırma (gerçek Chrome
         await wait(4500);
         const p = await pos();
         console.log(`[${vp.name}] geri dönüş`, JSON.stringify(p));
-        expect(p.dist).toBeGreaterThan(NEAR);
+        // İki yönlü: bırakılan konum (250) korunur; alta çekilme de yukarı atlama da yakalanır.
+        expect(Math.abs(p.y - 250)).toBeLessThanOrEqual(24);
       });
     });
   }
