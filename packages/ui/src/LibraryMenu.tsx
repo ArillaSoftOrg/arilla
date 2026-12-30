@@ -2,6 +2,11 @@
 
 import { type SyntheticEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 import {
+  type DeleteChatAction,
+  type DeleteChatCopy,
+  DeleteChatDialog,
+} from "./DeleteChatDialog.tsx";
+import {
   ChatBubbleIcon,
   ChevronDownIcon,
   ChevronLeftIcon,
@@ -9,6 +14,7 @@ import {
   ChevronUpIcon,
   ImageIcon,
   SearchIcon,
+  TrashIcon,
 } from "./icons.tsx";
 import styles from "./LibraryMenu.module.css";
 import { relativeTimeLabel } from "./relative-time.ts";
@@ -53,6 +59,8 @@ export interface LibraryMenuProps {
   triggerStyle?: "default" | "text";
   /** Sohbet satırının bağlantısı (örn. `/?s=<id>`); kimlik sunucudan gelir. */
   historyHref?: (conversationId: string) => string;
+  /** Verilirse her satırda silme düğmesi çizilir (karar 0366). */
+  deletion?: { copy: DeleteChatCopy; action: DeleteChatAction };
 }
 
 interface ChatRow {
@@ -86,6 +94,7 @@ export function LibraryMenu({
   endpoint = "/api/sohbetler",
   triggerStyle = "default",
   historyHref = (id) => `/?s=${id}`,
+  deletion,
 }: LibraryMenuProps) {
   const [open, setOpen] = useState(false);
   const [chats, setChats] = useState<ChatRow[]>([]);
@@ -100,6 +109,9 @@ export function LibraryMenu({
   const [debounced, setDebounced] = useState("");
   const [status, setStatus] = useState<Status>("idle");
   const [broken, setBroken] = useState<ReadonlySet<string>>(new Set());
+  const [deleting, setDeleting] = useState<ChatRow | null>(null);
+  const deletingRef = useRef(false);
+  deletingRef.current = deleting !== null;
   const panelId = useId();
   const titleId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -166,6 +178,8 @@ export function LibraryMenu({
       triggerRef.current?.focus({ preventScroll: true });
     }
     function onKeyDown(event: KeyboardEvent) {
+      // Silme onayı açıkken Escape ve Tab diyaloğundur; panel kapanmaz.
+      if (deletingRef.current) return;
       if (event.key === "Escape") {
         event.preventDefault();
         close();
@@ -259,6 +273,24 @@ export function LibraryMenu({
     tipFlipRef.current = flip;
   }
   const hideTip = useCallback(() => setTip(null), []);
+
+  /** Silinen ya da artık olmayan sohbet: açık ekransa ana sayfaya dön, değilse listeyi tazele. */
+  function removed(id: string) {
+    setDeleting(null);
+    const target = new URL(historyHref(id), window.location.origin);
+    const current = new URL(window.location.href);
+    if (
+      current.pathname === target.pathname &&
+      current.searchParams.get("s") === target.searchParams.get("s")
+    ) {
+      window.location.replace("/");
+      return;
+    }
+    setChats((value) => value.filter((chat) => chat.id !== id));
+    hideTip();
+    panelRef.current?.focus({ preventScroll: true });
+    void load();
+  }
 
   const filtered = category !== "all" || debounced !== "";
   const empty = status === "idle" && chats.length === 0;
@@ -374,8 +406,23 @@ export function LibraryMenu({
                           </span>
                           <span className={styles.meta}>{relativeTimeLabel(chat.at)}</span>
                         </span>
-                        <ChevronRightIcon size={16} className={styles.chevron} />
+                        {deletion ? null : (
+                          <ChevronRightIcon size={16} className={styles.chevron} />
+                        )}
                       </a>
+                      {deletion ? (
+                        <button
+                          type="button"
+                          className={`${styles.iconButton} ${styles.delete}`}
+                          aria-label={`${deletion.copy.open}: ${chat.title}`}
+                          onClick={() => {
+                            hideTip();
+                            setDeleting(chat);
+                          }}
+                        >
+                          <TrashIcon />
+                        </button>
+                      ) : null}
                     </li>
                   ))}
                 </ul>
@@ -469,6 +516,17 @@ export function LibraryMenu({
             </div>
           </div>
         </>
+      ) : null}
+
+      {open && deletion && deleting ? (
+        <DeleteChatDialog
+          copy={deletion.copy}
+          action={deletion.action}
+          conversationId={deleting.id}
+          chatTitle={deleting.title}
+          onDeleted={() => removed(deleting.id)}
+          onDismiss={(gone) => (gone ? removed(deleting.id) : setDeleting(null))}
+        />
       ) : null}
     </div>
   );

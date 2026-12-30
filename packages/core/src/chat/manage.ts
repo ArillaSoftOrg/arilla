@@ -6,6 +6,7 @@ import type { Database } from "@arilla/db";
 import { conversation } from "@arilla/db";
 import { and, eq } from "drizzle-orm";
 import { purgeLiveSessions } from "./live-chat.ts";
+import { isUuid } from "./service.ts";
 
 export const CONVERSATION_TITLE_MAX = 80;
 
@@ -43,6 +44,8 @@ export async function renameConversation(
 
 /** Mesajlar, turlar, ekler ve paylaşımlar veritabanında birlikte silinir (ON DELETE CASCADE). */
 export async function deleteConversation(db: Database, input: Target): Promise<boolean> {
+  // UUID olmayan kimlik sorguya gitmez (PostgreSQL hata verirdi); bulunamayanla aynı sonuç.
+  if (!isUuid(input.conversationId)) return false;
   const rows = await db.delete(conversation).where(owned(input)).returning({ id: conversation.id });
   if (rows.length === 0) return false;
   // Canlı arama geçici kayıtları sohbetle birlikte gider (karar 0323).

@@ -336,19 +336,17 @@ export function redisLiveSessionStore(
       // UUID dışı değer anahtar deseni olarak kullanılmaz (genişletme/enjeksiyon yok).
       if (!UUID_RE.test(conversationId)) return 0;
       const redis = client();
-      let cursor = "0";
       let removed = 0;
-      do {
-        const [next, keys] = await redis.scan(
-          cursor,
-          "MATCH",
-          `chatlive:${conversationId}:*`,
-          "COUNT",
-          200,
-        );
-        cursor = next;
-        if (keys.length > 0) removed += await redis.del(...keys);
-      } while (cursor !== "0");
+      // `extauto:p|l|k` = otomatik dış aramanın sonuç, mesaj kilidi ve istek kilidi kayıtları
+      // (`live-auto.ts`). Sayaçlar (`extauto:cnt:*`) içerik taşımaz ve kota için kalır.
+      for (const pattern of [`chatlive:${conversationId}:*`, `extauto:[plk]:${conversationId}:*`]) {
+        let cursor = "0";
+        do {
+          const [next, keys] = await redis.scan(cursor, "MATCH", pattern, "COUNT", 200);
+          cursor = next;
+          if (keys.length > 0) removed += await redis.del(...keys);
+        } while (cursor !== "0");
+      }
       return removed;
     },
   };

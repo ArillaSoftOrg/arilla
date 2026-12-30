@@ -201,11 +201,15 @@
 }
 
 .item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
   min-width: 0;
 }
 
 .link {
   display: flex;
+  flex: 1 1 auto;
   align-items: center;
   gap: 12px;
   min-width: 0;
@@ -335,6 +339,12 @@
 .iconButton:hover {
   background: var(--surface);
   color: var(--ink);
+}
+
+.delete {
+  width: var(--size-touch-target);
+  height: var(--size-touch-target);
+  color: var(--ink-muted);
 }
 
 .pager {
@@ -587,6 +597,44 @@
   }
 
   :global(header[data-variant="chat"]) .triggerText .triggerLabel.triggerLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* Karar 0366: acik sohbette "Sohbeti sil" de cubuktayken dar cubukta yazi ekran okuyucuya kalir. */
+@media (max-width: 639.98px) {
+  :global(header[data-variant="chat"][data-width="narrow"]:has([data-chat-delete]))
+    .triggerText.triggerText,
+  :global(header[data-variant="chat"][data-width="tiny"]:has([data-chat-delete]))
+    .triggerText.triggerText {
+    min-width: 34px;
+    padding-inline: 0;
+    border-color: var(--line);
+  }
+
+  :global(header[data-variant="chat"][data-width="narrow"]:has([data-chat-delete]))
+    .triggerText
+    .triggerLabel.triggerLabel,
+  :global(header[data-variant="chat"][data-width="tiny"]:has([data-chat-delete]))
+    .triggerText
+    .triggerLabel.triggerLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* Olcum gelmeden (SSR) ayni kural viewport ile. */
+@media (max-width: 439.98px) {
+  :global(header[data-variant="chat"]:not([data-width]):has([data-chat-delete]))
+    .triggerText
+    .triggerLabel.triggerLabel {
     position: absolute;
     width: 1px;
     height: 1px;

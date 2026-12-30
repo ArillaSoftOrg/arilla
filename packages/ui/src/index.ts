@@ -18,6 +18,7 @@ export * from "./Container.tsx";
 export * from "./ContinueShoppingChips.tsx";
 export * from "./CookieConsent.tsx";
 export * from "./composer-submit.ts";
+export * from "./DeleteChatDialog.tsx";
 export * from "./DiscoveryCard.tsx";
 export * from "./DiscoveryGrid.tsx";
 export * from "./EmptyState.tsx";

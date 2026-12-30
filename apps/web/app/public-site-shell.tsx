@@ -11,12 +11,13 @@ import {
   SUBPAGE_SECTION_LINKS,
   siteNavItems,
 } from "./home-footer-groups.ts";
-import { LIBRARY_COPY } from "./kutuphane/library-copy.ts";
+import { CHAT_DELETE_COPY, LIBRARY_COPY } from "./kutuphane/library-copy.ts";
 import { verifySession } from "./lib/dal.ts";
 import { readThemePreference } from "./lib/theme-cookie.ts";
 import styles from "./public-site-shell.module.css";
 import { configuredSocialLinks, SITE_BRAND } from "./site-config.ts";
 import { SocialMediaIcon } from "./social-media-icon.tsx";
+import { deleteConversationAction } from "./sohbet/delete-action.ts";
 import { ThemeToggleControl } from "./theme-toggle-client.tsx";
 
 /** docs/design.md "Kalite tabanı": SkipLink'in hedefi, sayfada tek. */
@@ -132,7 +133,15 @@ export async function PublicSiteShell({
         accountAvatarLabel={user?.displayName ?? user?.email ?? SITE_BRAND}
         // Rol doğrulanmış sunucu oturumundan gelir. Bağlantı görünürlüğü,
         // yönetim sayfalarındaki bağımsız yetki denetimlerinin yerine geçmez.
-        libraryControl={user ? <LibraryMenu copy={LIBRARY_COPY} triggerStyle="text" /> : undefined}
+        libraryControl={
+          user ? (
+            <LibraryMenu
+              copy={LIBRARY_COPY}
+              triggerStyle="text"
+              deletion={{ copy: CHAT_DELETE_COPY, action: deleteConversationAction }}
+            />
+          ) : undefined
+        }
         themeControl={
           // Ana sayfanin fotograf hero'sunda tema dugmesi yok; diger sayfalarda durur.
           headerAppearance === "mobileHeroOverlay" ? undefined : (

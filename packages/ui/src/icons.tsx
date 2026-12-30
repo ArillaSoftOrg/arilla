@@ -221,6 +221,16 @@ export function ShareIcon(props: IconProps) {
   );
 }
 
+/** Silme eylemi (cop kutusu). */
+export function TrashIcon(props: IconProps) {
+  return (
+    <Svg {...props} defaultSize={18}>
+      <path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+      <path d="M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M10 11v5M14 11v5" />
+    </Svg>
+  );
+}
+
 /** Yeni sekmede/magazada acilan dis baglanti. */
 export function ExternalLinkIcon(props: IconProps) {
   return (
