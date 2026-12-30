@@ -1,5 +1,6 @@
 import {
   type AdvisorView,
+  beginStage,
   buildComparisonView,
   buildFollowUps,
   CHAT_RESULT_LIMIT,
@@ -21,6 +22,7 @@ import {
   loadTurn,
   loadTurnSearch,
   logChatTimings,
+  type ProgressContext,
   planSafeComparison,
   readAutoShopping,
   readTurnEvents,
@@ -28,6 +30,7 @@ import {
   resolveTurnAdvisor,
   runAutoShopping,
   runExternalShadow,
+  runWithProgress,
   type SearchIntent,
   searchByIntent,
   TurnSearchError,
@@ -408,10 +411,30 @@ export async function ChatResults({
     isExternalAutoEnabled(viewerId) &&
     canSearchLiveProducts(viewerId);
   const startWeb = () =>
-    autoRouting ? null : startWebSearch({ kind: "text", text: intentSearchText(intent) }, viewerId);
+    autoRouting
+      ? null
+      : tracked(() => {
+          const end = beginStage("web");
+          const search = startWebSearch({ kind: "text", text: intentSearchText(intent) }, viewerId);
+          if (search) void search.then(end, end);
+          else end();
+          return search;
+        });
   // Karar 0233 (`CHAT_TURN_V3`): sonuç turun snapshot'ından okunur; arama görünüm başına BİR kez
   // koşar ve sayfa yenilemesi aramayı (ve ücretli internet aramasını) yeniden başlatmaz.
   const turnV3 = isChatTurnV3Enabled();
+  // Karar 0374: güncel aramanın süren işleri (katalog, internet, değerlendirme) göstergeye yazılır.
+  const progress: ProgressContext | null =
+    typeof viewerId === "number" && messageSeq >= 2
+      ? {
+          userId: viewerId,
+          conversationId,
+          userMessageSeq: messageSeq - 1,
+          epoch: null,
+          searchStage: imageTurn ? "similar" : "catalog",
+        }
+      : null;
+  const tracked = <T,>(fn: () => T): T => (progress ? runWithProgress(progress, fn) : fn());
   let webSearch = wantsWebSearch && !turnV3 ? startWeb() : null;
   // Karar 0346: internet sonuçları saklanmaz (0102); yenilemede yeniden aranmaz, nedeni söylenir.
   const webKey = `${conversationId}:${messageSeq}`;
@@ -432,23 +455,25 @@ export async function ChatResults({
   try {
     if (turnV3) {
       const loaded = await timer.time("search", () =>
-        loadTurnSearch(
-          getDatabase(),
-          {
-            conversationId,
-            assistantSeq: messageSeq,
-            tab: sort,
-            intent,
-            sort: sortModeFor(sort, uxV2),
-            semanticShadow: sort === "secilen",
-          },
-          {
-            // İnternet araması yalnızca bu istek kataloğu İLK KEZ aradığında, onunla paralel başlar:
-            // tekrar deneme ve sayfa yenileme yeni ücretli çağrı üretmez (karar 0346).
-            onCompute: (attempt) => {
-              if (wantsWebSearch && attempt === 1) webSearch = startWeb();
+        tracked(() =>
+          loadTurnSearch(
+            getDatabase(),
+            {
+              conversationId,
+              assistantSeq: messageSeq,
+              tab: sort,
+              intent,
+              sort: sortModeFor(sort, uxV2),
+              semanticShadow: sort === "secilen",
             },
-          },
+            {
+              // İnternet araması yalnızca bu istek kataloğu İLK KEZ aradığında, onunla paralel başlar:
+              // tekrar deneme ve sayfa yenileme yeni ücretli çağrı üretmez (karar 0346).
+              onCompute: (attempt) => {
+                if (wantsWebSearch && attempt === 1) webSearch = startWeb();
+              },
+            },
+          ),
         ),
       );
       result = loaded.result;
@@ -540,19 +565,21 @@ export async function ChatResults({
       if (searchComputedNow) {
         const signals =
           turnId !== null ? await readTurnSignals(getDatabase(), turnId).catch(() => null) : null;
-        const outcome = await runAutoShopping(getDatabase(), {
-          userId: viewerId,
-          conversationId,
-          messageSeq,
-          source: imageTurn ? "photo" : "text",
-          intent,
-          userText: userQuery ?? null,
-          result,
-          need: signals?.need ?? null,
-          imageConfidence: signals?.imageConfidence ?? null,
-          imageTargets: signals?.imageTargets ?? null,
-          legacyGrounding: webSearch !== null,
-        });
+        const outcome = await tracked(() =>
+          runAutoShopping(getDatabase(), {
+            userId: viewerId,
+            conversationId,
+            messageSeq,
+            source: imageTurn ? "photo" : "text",
+            intent,
+            userText: userQuery ?? null,
+            result,
+            need: signals?.need ?? null,
+            imageConfidence: signals?.imageConfidence ?? null,
+            imageTargets: signals?.imageTargets ?? null,
+            legacyGrounding: webSearch !== null,
+          }),
+        );
         payload = outcome.state === "shown" ? outcome.payload : null;
       } else {
         payload = await readAutoShopping(conversationId, messageSeq);
@@ -593,17 +620,19 @@ export async function ChatResults({
     // Karar 0308 ek 2: sonuç yokken de (0 ürün) genel rehberlik sürer; ürün seçimi yoktur.
     turnId !== null &&
     ((primary.mode === "results" && primary.items.length > 0) || primary.mode === "empty")
-      ? await resolveAdvisor({
-          imageTurn,
-          conversationId,
-          turnId,
-          items: primary.items,
-          query: userQuery ?? intentSearchText(intent),
-          budget: { minTry: intent.priceMin, maxTry: intent.priceMax },
-          // Karar 0356: ürün olan her turda çalışır; niyet yalnız derinliği belirler.
-          start: followUpTarget !== null && !archived && sort === "secilen",
-          modelQuery: intent.query ?? null,
-        })
+      ? await tracked(() =>
+          resolveAdvisor({
+            imageTurn,
+            conversationId,
+            turnId,
+            items: primary.items,
+            query: userQuery ?? intentSearchText(intent),
+            budget: { minTry: intent.priceMin, maxTry: intent.priceMax },
+            // Karar 0356: ürün olan her turda çalışır; niyet yalnız derinliği belirler.
+            start: followUpTarget !== null && !archived && sort === "secilen",
+            modelQuery: intent.query ?? null,
+          }),
+        )
       : null;
   // Karar 0271: aramanin kullandigi secenekler (karsilastirma degilse `null`).
   const compared = comparisonOptions(userQuery, { query: intent.query, earlier: earlierQueries });

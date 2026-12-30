@@ -40,6 +40,7 @@
     "./errors": "./src/errors/index.ts",
     "./llm-cost-fx": "./src/llm/cost-fx.ts",
     "./research-timeline": "./src/chat/research-timeline.ts",
+    "./chat-progress": "./src/chat/progress-stages.ts",
     "./price-history-view": "./src/product/price-history-view.ts",
     "./umami-tracker": "./src/analytics-umami/config.ts",
     "./umami-events": "./src/analytics-umami/events.ts",
