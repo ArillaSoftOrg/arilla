@@ -1,0 +1,25 @@
+/* Design System 2.0 temelleri (karar 0376): ROL adlari. Her biri tokens.css belirtecine
+   takma addir; yeni renk tanimlamaz, tema blogu gerektirmez (var() :root'ta temaya gore
+   cozulur). Yalnizca web yukler: mobil renkleri tokens.css'ten uretilir ve bu dosyayi okumaz. */
+
+:root {
+  /* Kullanicinin birincil eylemi: acik temada siyah zemin/beyaz metin, koyuda tersi. */
+  --action-bg: var(--accent);
+  --action-ink: var(--accent-foreground);
+  --action-bg-hover: var(--accent-hover);
+
+  /* ManiCepte'nin yaptigi is (yapay zeka) ve secili durumun ek isareti. Zemin olarak
+     kullanilir; acik temada metin ya da tek basina cizgi olmaz. */
+  --ai-bg: var(--brand);
+  --ai-ink: var(--on-brand);
+  --ai-tint: color-mix(in srgb, var(--brand) 12%, var(--surface-raised));
+
+  /* Yalnizca gercek tasarruf metni. */
+  --savings-ink: var(--save);
+
+  --avatar-bg: var(--ink);
+  --avatar-ink: var(--paper);
+
+  --control-height: var(--size-touch-target);
+  --control-height-lg: calc(var(--size-touch-target) + var(--space-2));
+}

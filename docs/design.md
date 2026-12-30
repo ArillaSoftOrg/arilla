@@ -139,7 +139,22 @@ hesaplanmadan eklenmez.
 Kaçınılanlar: krem zemin + terracotta vurgu, kategori başına ayrı renk, marka
 rengi olarak gradyan.
 
-`--save` **sadece** tasarruf tutarında ve birincil eylemde kullanılır.
+`--save` yalnızca gerçek tasarruf içindir (karar 0376). `Button variant="primary"` geçiş
+tamamlanana kadar yeşil kalır; yeni kodda birincil eylem `accent` kullanır.
+
+### Rol belirteçleri (karar 0376)
+
+`packages/ui/src/semantic.css` mevcut belirteçlere rol adı verir; yeni renk tanımlamaz ve yalnızca
+web'de yüklenir. Yeni kod rol adını kullanır, mevcut kod aşamalı taşınır.
+
+| Rol | Belirteç | Karşılığı |
+| --- | --- | --- |
+| Birincil eylem | `--action-bg`, `--action-ink`, `--action-bg-hover` | `--accent` ailesi |
+| Yapay zekâ ve seçili durum işareti | `--ai-bg`, `--ai-ink` | `--brand`, `--on-brand` |
+| Sohbette sakin marka tonu | `--ai-tint` | `--brand` %12, `--surface-raised` |
+| Tasarruf metni | `--savings-ink` | `--save` |
+| Profil harfi | `--avatar-bg`, `--avatar-ink` | `--ink`, `--paper` |
+| Kontrol yüksekliği | `--control-height`, `--control-height-lg` | 44px, 52px |
 
 ## Tipografi
 
@@ -158,7 +173,8 @@ Fiyatlar:  font-variant-numeric: tabular-nums — istisnasız
 Satır uz.: 70 karakteri geçmez
 ```
 
-Başlık için ikinci aile kullanılmaz. Kişilik ağırlık, boyut ve boşlukla
+Başlık için ikinci aile kullanılmaz; tek istisna editoryal Trendler başlıklarındaki Instrument
+Serif Italic'tir (karar 0263). Kişilik ağırlık, boyut ve boşlukla
 kurulur. Font bu fazda değişmez; depodaki değişken dosya 100–700 aralığını
 zaten taşıdığı için 600 ek dosya gerektirmez.
 
@@ -439,7 +455,7 @@ yalnızca `prefers-reduced-motion: no-preference` içinde. Hover'da
 
 | `variant` | Kullanım | Dinlenme | Hover |
 | --- | --- | --- | --- |
-| `primary` | Olumlu birincil eylem (giriş bağlantısı gönder, alarm kur, onayla) | `--save` / `--on-save` | `--save` ile `--ink` karışımı (%12) — açıkta koyulaşır, koyuda açılır |
+| `primary` | Geçiş sürecindeki yeşil birincil eylem ve yönetim paneli; yeni public kodda kullanılmaz (karar 0376) | `--save` / `--on-save` | `--save` ile `--ink` karışımı (%12) — açıkta koyulaşır, koyuda açılır |
 | `secondary` (varsayılan) | İkincil eylem | `--surface-raised`, `--line-strong` kenarlık | `--surface-hover` |
 | `accent` | Nötr birincil eylem (karar 0025): arama, keşfet | `--accent` / `--accent-foreground` | `--accent-hover` |
 | `ghost` | Üçüncül eylem, ikon düğmesi, "Tümünü gör" | Zeminsiz, kenarlıksız | `--surface-hover` |
@@ -630,6 +646,10 @@ kullanılmaz (beyaz üzerinde ~1.3:1).
 tek başına çizgi ya da durum rengi değildir. Dekor katmanları `aria-hidden`,
 tıklanmaz, `forced-colors` ve baskıda gizlidir; altlarındaki metin kontrastı
 ≥ 4.5:1 kalır.
+
+**Yapay zekâ ve seçili durum (karar 0376):** yukarıdaki yasağın istisnası. Limon, yapay zekâ
+eyleminde ve göstergesinde zemin olarak (`--ai-bg` / `--ai-ink`), seçili durumda ise yalnız ek
+işaret olarak kullanılabilir; durumu koyu ve kalın yazı taşır. Açık temada limon metin yoktur.
 
 **Markalı footer:** `SiteFooter`, header ile aynı gerçek uygulama ikonunu ve
 ManiCepte marka adını taşır. Nötr yüzey, kısa limon vurgu çizgisi, bağlantı
