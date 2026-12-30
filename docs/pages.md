@@ -15,7 +15,7 @@ Bileşen adları `design.md` envanteriyle aynıdır. Metinler `copy.md` içinded
 | Sıra | Bileşen | Not |
 | --- | --- | --- |
 | 1 | Logo ve üst çubuk | Ortak `HomeHeader`; Trendler, Keşfet, tema ve oturuma uygun hesap bağlantıları. Mobil gezinme menüde. |
-| 2 | İlk ekran | Robot, tek başlık ve `SearchComposer`. Mobil ve masaüstünde ilk ekranı doldurur; aşağıdaki ürünler ilk açılışta görünmez. Klavye kendiliğinden açılmaz. Fotoğraf düğmesi özellik açıkken görünür, misafiri mevcut giriş akışına götürür. |
+| 2 | İlk ekran | Robot, tek başlık ve `SearchComposer`. Mobil ve masaüstünde ilk ekranı doldurur; aşağıdaki ürünler ilk açılışta görünmez. Klavye kendiliğinden açılmaz; masaüstünde odak boşken yazılan karakter ya da yapıştırılan metin kutuya gider (karar 0377). Fotoğraf düğmesi özellik açıkken görünür, misafiri mevcut giriş akışına götürür. |
 | 3 | Kısa yardım şeridi | İlk ekranın altında. Nasıl çalışır sayfası gerçek sohbet görüntüleriyle hazırlanacak; şimdilik bağlantısız `Yakında` durumu. |
 | 4 | Örnek aramalar | Yardım şeridinden sonra. Düğme girdiyi doldurur; mobilde yatay kayar, kendiliğinden arama göndermez. |
 | 5 | Trendler (editoryal başlık, `#trendler`) | `#trendler`. İlk üç gerçek koleksiyon; veri yoksa örnek koleksiyon yerine kısa ve dar bir boş durum. |
