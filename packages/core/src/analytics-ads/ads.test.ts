@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   isSafeForPixel,
+  isSafeForReplay,
   isSafeReferrer,
   isStoreExitLink,
   parseGoogleAdsId,
@@ -31,6 +32,34 @@ describe("ad tags", () => {
     expect(isSafeForPixel(`${O}/urun/oner-mini-elbise-1164759319?fbclid=abc`, O)).toBe(true);
     expect(isSafeForPixel(`${O}/urun/beni-ara-05321234567`, O)).toBe(false);
     expect(isSafeForPixel(`${O}/urun/zara-edp-60-ml-HB00001198K2?q=x`, O)).toBe(false);
+  });
+
+  it("never records search or chat pages", () => {
+    for (const path of [
+      "/",
+      "/trendler",
+      "/hesap",
+      "/urun/zara-edp-60-ml-HB00001198K2",
+      "/giris",
+    ]) {
+      expect(isSafeForReplay(`${O}${path}`, O)).toBe(true);
+    }
+    for (const path of [
+      "/?q=ayakkabi",
+      "/?s=123",
+      "/ara",
+      "/ara/gorsel",
+      "/ara/link?url=x",
+      "/sohbet",
+      "/Sohbet/123",
+      "/paylas/sohbet/AbCd",
+      "/giris?next=%2F%3Fq%3Dx",
+      "/https://www.trendyol.com/x-p-1",
+      "/www.trendyol.com/x-p-1",
+      "/yonetim",
+    ]) {
+      expect(isSafeForReplay(`${O}${path}`, O)).toBe(false);
+    }
   });
 
   it("checks internal referrers with the same rule", () => {
