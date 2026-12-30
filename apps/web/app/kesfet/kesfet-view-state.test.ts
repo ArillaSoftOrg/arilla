@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import { readScrollY, writeScrollY } from "./kesfet-view-state.ts";
 
-/** /kesfet geri dönüş konumu ve CLS (karar 0362). */
+/** /kesfet geri dönüş konumu ve CLS (karar 0365). */
 const read = (name: string) => readFileSync(new URL(name, import.meta.url), "utf8");
 
 afterEach(() => window.history.replaceState(null, ""));

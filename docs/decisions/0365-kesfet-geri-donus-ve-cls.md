@@ -1,4 +1,4 @@
-# 0362 — Keşfet: geri dönüşte konum ve yerleşim kayması
+# 0365 — Keşfet: geri dönüşte konum ve yerleşim kayması
 
 **Karar.** `/kesfet` iki sorunu karar 0360'taki (`/trendler`) mekanizmalarla giderir; ortak ürün kartı,
 `MasonryGrid`, arama ve Trendler koduna dokunulmaz.
