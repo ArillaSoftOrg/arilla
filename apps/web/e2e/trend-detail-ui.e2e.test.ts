@@ -421,7 +421,9 @@ run(`trend detay sayfası (${PHASE})`, () => {
               fits: [...grid.querySelectorAll("img")].map((i) => getComputedStyle(i).objectFit),
               related: rel.map((a) => a.getAttribute("href")),
               relatedBeforeFooter: !footer || section.getBoundingClientRect().bottom <= footer.getBoundingClientRect().top + 1,
-              serif: getComputedStyle(document.querySelector("h1")).fontFamily,
+              h1Font: getComputedStyle(document.querySelector("h1")).fontFamily,
+              h1Style: getComputedStyle(document.querySelector("h1")).fontStyle,
+              sectionFont: getComputedStyle(document.querySelector("#trend-urunler-baslik")).fontFamily,
               cls: window.__cls ?? 0,
               // Ayni satirdaki kartlarda baslik/fiyat/magaza satirlari ayni yukseklikte olmali (markasiz urun dahil).
               misaligned: (() => {
@@ -448,7 +450,10 @@ run(`trend detay sayfası (${PHASE})`, () => {
             "ürün görseli kırpılmaz",
           ).toBe(true);
           expect(m.misaligned, "satır hizası (marka/başlık/fiyat)").toBe(0);
-          expect(m.serif).toContain("Instrument Serif");
+          // Koleksiyon başlığı sans ve italik değil; italik serif yalnız ana bölüm başlığında kalır.
+          expect(m.h1Font).not.toContain("Instrument Serif");
+          expect(m.h1Style).toBe("normal");
+          expect(m.sectionFont).toContain("Instrument Serif");
           expect(m.related.length).toBeGreaterThanOrEqual(3);
           expect(m.related.length).toBeLessThanOrEqual(4);
           expect(m.related).not.toContain(`/trendler/${slugOf(key)}`);

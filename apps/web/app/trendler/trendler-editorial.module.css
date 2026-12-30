@@ -261,14 +261,6 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-.eyebrow {
-  margin: 0;
-  color: var(--ink-muted);
-  font-size: var(--text-meta);
-  font-weight: var(--font-weight-medium);
-  letter-spacing: 0.02em;
-}
-
 .cover,
 .coverPlaceholder,
 .collage {
@@ -334,19 +326,15 @@
   mix-blend-mode: multiply;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .coverImage,
-  .collage {
-    transition: transform var(--duration-base) var(--ease-standard);
-  }
-
-  .feature:hover .coverImage,
-  .plain:hover .coverImage,
-  .compact:hover .coverImage,
-  .feature:hover .collage,
-  .plain:hover .collage,
-  .compact:hover .collage {
-    transform: scale(1.02);
+/* Sade hover: yalniz baslik alti cizilir (kapak buyumez, golge/animasyon yok). Odak halkasi
+   `.cardLink:focus-visible::after` ile kartin cevresinde. */
+@media (hover: hover) {
+  .feature:hover .cardLink,
+  .plain:hover .cardLink,
+  .compact:hover .cardLink {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
   }
 }
 
@@ -369,38 +357,43 @@
   display: grid;
   gap: var(--space-3);
   align-content: center;
+  min-width: 0;
 }
 
+/* Tipografi (D): ayni sans ailesi (IBM Plex Sans), orta kalinlik, italik yok. Buyuk kart en guclu
+   basamak; kucuk kartlar ayni aileyi daha kucuk boyutla kullanir. */
 .featureTitle {
   margin: 0;
   color: var(--ink);
-  font-family: "Instrument Serif", Georgia, serif;
-  font-size: clamp(2rem, 1.4rem + 2vw, 3.25rem);
-  font-style: italic;
-  font-weight: 400;
-  line-height: 1.05;
+  font-size: clamp(1.75rem, 1.2rem + 1.9vw, 2.625rem);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
   text-wrap: balance;
 }
 
+.featureMeta {
+  --meta-size: var(--text-body);
+}
+
 .featureDescription {
+  display: -webkit-box;
+  max-width: 52ch;
   margin: 0;
+  overflow: hidden;
   color: var(--ink-secondary);
   font-size: var(--text-body-lg);
   line-height: var(--line-height-body);
-}
-
-.featureMeta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-5);
-  margin: var(--space-2) 0 0;
-  color: var(--ink-muted);
-  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
 }
 
 .featureCta {
+  margin: var(--space-2) 0 0;
   color: var(--ink);
+  font-size: var(--text-small);
   font-weight: var(--font-weight-semibold);
 }
 
@@ -408,22 +401,11 @@
   display: inline-block;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .arrow {
-    transition: transform var(--duration-fast) var(--ease-standard);
-  }
-
-  .feature:hover .arrow {
-    transform: translateX(3px);
-  }
-}
-
-/* --- Cercevesiz koleksiyon karti --- */
 .plain {
   position: relative;
   display: grid;
   align-content: start;
-  gap: var(--space-2);
+  gap: var(--space-1);
   min-width: 0;
 }
 
@@ -437,26 +419,27 @@
   margin: 0;
   color: var(--ink);
   font-size: var(--text-h3);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   line-height: var(--line-height-heading);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
   text-wrap: balance;
+}
+
+.plainMeta {
+  --meta-size: var(--text-small);
 }
 
 .plainDescription {
   display: -webkit-box;
-  margin: 0;
+  margin: var(--space-1) 0 0;
   overflow: hidden;
   color: var(--ink-secondary);
   font-size: var(--text-small);
   line-height: var(--line-height-normal);
+  overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.plainMeta {
-  margin: 0;
-  color: var(--ink-muted);
-  font-size: var(--text-meta);
+  -webkit-line-clamp: 3;
 }
 
 /* --- Asimetrik dergi izgarasi ---
@@ -521,70 +504,6 @@
   .magazineItem[data-slot^="pair"] .plainMedia {
     aspect-ratio: auto;
     height: var(--pair-media-height);
-  }
-}
-
-/* Satir ici hiza (subgrid): bir satirdaki kartlar kapak / etiket / baslik / aciklama / sayi
-   cizgilerini ORTAK izlerde paylasir. Etiketi olan ve olmayan kartta baslik ayni cizgide durur; satirda
-   hic etiket yoksa etiket izi 0 yukseklikte kalir (bos satir ya da uydurma etiket yok). Subgrid
-   desteklenmiyorsa onceki akis duzeni gecerlidir. Bosluklar kart ici `margin` ile verilir. */
-@supports (grid-template-rows: subgrid) {
-  .magazine {
-    --magazine-row-gap: var(--space-8);
-    row-gap: 0;
-    margin-block-end: calc(-1 * var(--magazine-row-gap));
-  }
-
-  .magazineItem {
-    display: grid;
-    grid-row: span 5;
-    grid-template-rows: subgrid;
-    row-gap: 0;
-    margin-block-end: var(--magazine-row-gap);
-  }
-
-  .magazineItem > .plain {
-    grid-row: 1 / -1;
-    grid-template-rows: subgrid;
-    row-gap: 0;
-  }
-
-  .magazineItem > .plain > .plainMedia {
-    grid-row: 1;
-  }
-
-  .magazineItem > .plain > .eyebrow {
-    grid-row: 2;
-    margin-block-start: var(--space-2);
-  }
-
-  .magazineItem > .plain > .plainTitle {
-    grid-row: 3;
-    margin-block-start: var(--space-2);
-  }
-
-  .magazineItem > .plain > .plainDescription {
-    grid-row: 4;
-    margin-block-start: var(--space-2);
-  }
-
-  .magazineItem > .plain > .plainMeta {
-    grid-row: 5;
-    margin-block-start: var(--space-2);
-  }
-}
-
-@supports (grid-template-rows: subgrid) {
-  @media (min-width: 640px) {
-    .magazine {
-      --magazine-row-gap: var(--space-10);
-    }
-  }
-
-  @media (min-width: 1024px) {
-    .magazine {
-      --magazine-row-gap: var(--space-12);
-    }
   }
 }
 
@@ -746,8 +665,8 @@
 .allGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-6) var(--space-4);
-  margin: var(--space-6) 0 0;
+  gap: var(--space-5) var(--space-4);
+  margin: var(--space-4) 0 0;
   padding: 0;
   list-style: none;
 }
@@ -767,21 +686,31 @@
 .compact {
   position: relative;
   display: grid;
-  gap: var(--space-2);
+  align-content: start;
+  gap: var(--space-1);
   min-width: 0;
 }
 
 .compactMedia {
   aspect-ratio: 1 / 1;
   min-width: 0;
+  margin-block-end: var(--space-1);
 }
 
 .compactTitle {
   margin: 0;
   color: var(--ink);
   font-size: var(--text-small);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   line-height: var(--line-height-normal);
+  overflow-wrap: anywhere;
+}
+
+.compactMeta {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--text-meta);
+  font-variant-numeric: tabular-nums;
 }
 
 /* --- Telefon: one cikan kart alt alta, tam genislik --- */
@@ -790,12 +719,14 @@
     gap: var(--space-10);
   }
 
+  /* Telefon: baslik, aciklama, "Tüm koleksiyonlar" ve sekmeler arasi dikey bosluk sikilastirildi. */
   .top {
-    gap: var(--space-8);
+    gap: var(--space-3);
   }
 
   .intro {
-    padding-block-start: var(--space-6);
+    gap: var(--space-2);
+    padding-block-start: var(--space-4);
   }
 
   .featureMedia {
@@ -805,11 +736,12 @@
 
   .feature {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-5);
+    gap: var(--space-4);
   }
 
   .featureDescription {
     font-size: var(--text-body);
+    -webkit-line-clamp: 3;
   }
 
   /* Telefon: sekmeler ekran kenarina tasar (kabin tamami), liste ve oklar kabin icinde. */
@@ -853,7 +785,7 @@
 @media (max-width: 1023.98px) {
   .tabBar {
     flex-direction: column-reverse;
-    gap: var(--space-1);
+    gap: 0;
   }
 
   .allLink {
@@ -863,14 +795,29 @@
   }
 }
 
+/* Tablet ve masaustu: kucuk kartlar da okunur boyutta (basligin ustunde buyuk karttan bir basamak). */
+@media (min-width: 768px) {
+  .plainTitle {
+    font-size: 1.375rem;
+  }
+
+  .plainDescription {
+    font-size: var(--text-body);
+  }
+}
+
 /* --- Dar telefon (2 sutunlu kartlar okunur kalsin) --- */
 @media (max-width: 639.98px) {
   .plainTitle {
     font-size: var(--text-body);
   }
 
+  .plainMeta {
+    --meta-size: var(--text-meta);
+  }
+
   .plainDescription {
-    font-size: var(--text-meta);
+    font-size: var(--text-small);
   }
 
   .plainMedia {

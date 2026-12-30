@@ -1,6 +1,6 @@
 /*
- * /trendler/<slug> editoryal detay (dergi estetigi, /trendler ile ayni dil): serif baslik, cercevesiz
- * kartlar, golge/gradient/rozet yok. Renkler yalniz tema belirteclerinden (acik/koyu ayni kurallar).
+ * /trendler/<slug> editoryal detay (dergi estetigi, /trendler ile ayni dil): sans koleksiyon basligi
+ * (italik serif yalniz bolum basliklarinda), cercevesiz kartlar, golge/gradient/rozet yok. Renkler yalniz tema belirteclerinden (acik/koyu ayni kurallar).
  * Urun karti YALNIZ bu sayfaya aittir; paylasilan `ProductCard` degismez.
  */
 .page {
@@ -63,31 +63,25 @@
   min-width: 0;
 }
 
-.eyebrow {
-  margin: 0;
-  color: var(--ink-secondary);
-  font-size: var(--text-small);
-  font-weight: var(--font-weight-medium);
-  letter-spacing: 0.02em;
-}
-
-/* Kart ust satirlari (ilgili koleksiyonlar) daha kucuk ve soluk kalir. */
-.related .eyebrow {
-  color: var(--ink-muted);
-  font-size: var(--text-meta);
-}
-
+/* Koleksiyon basligi: liste kartlariyla ayni sans ailesi (IBM Plex Sans), orta kalinlik, italik yok.
+   Italik serif yalniz sayfa ve ana bolum basliklarinda kalir. */
 .title {
   margin: 0;
   color: var(--ink);
-  font-family: "Instrument Serif", Georgia, serif;
-  font-size: clamp(2.25rem, 1.6rem + 2.6vw, 3.75rem);
-  font-style: italic;
-  font-weight: 400;
-  line-height: 1.02;
-  letter-spacing: -0.01em;
+  font-size: clamp(2rem, 1.4rem + 2.4vw, 3.25rem);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
   text-wrap: balance;
+}
+
+.heroMeta {
+  --meta-size: var(--text-body);
+}
+
+.relatedMeta {
+  --meta-size: var(--text-small);
 }
 
 .description {
@@ -97,17 +91,6 @@
   font-size: var(--text-body-lg);
   line-height: var(--line-height-body);
   overflow-wrap: anywhere;
-}
-
-.count {
-  margin: 0;
-  color: var(--ink-secondary);
-  font-size: var(--text-small);
-  font-variant-numeric: tabular-nums;
-}
-
-.related .count {
-  color: var(--ink-muted);
 }
 
 .note {
@@ -328,7 +311,7 @@
   position: relative;
   display: grid;
   align-content: start;
-  gap: var(--space-2);
+  gap: var(--space-1);
   min-width: 0;
 }
 
@@ -341,11 +324,10 @@
 .relatedTitle {
   margin: 0;
   color: var(--ink);
-  font-family: "Instrument Serif", Georgia, serif;
   font-size: var(--text-h3);
-  font-style: italic;
-  font-weight: 400;
-  line-height: 1.15;
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-heading);
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
