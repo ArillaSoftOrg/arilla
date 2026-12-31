@@ -23,8 +23,8 @@ import { GET } from "./[...path]/route.ts";
 const session = vi.hoisted(() => ({ token: "" }));
 /** Sağlayıcı çağrılmaz: ortak adımın döndürdüğü sonuç sabitlenir, iki sunumun onu dizişi sınanır. */
 const auto = vi.hoisted(() => ({ payload: null as unknown, calls: [] as { computed: boolean }[] }));
-vi.mock("@arilla/core", async (original) => ({
-  ...(await original<typeof import("@arilla/core")>()),
+vi.mock("../../../../../../packages/core/src/chat/live-auto.ts", async (original) => ({
+  ...(await original<object>()),
   ensureAutoShopping: async (_db: unknown, input: { computed: boolean }) => {
     auto.calls.push({ computed: input.computed });
     return auto.payload;

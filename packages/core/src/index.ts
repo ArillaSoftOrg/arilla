@@ -18,6 +18,7 @@ export * from "./auth/index.ts";
 export * from "./catalog-collection/index.ts";
 export * from "./catalog-publish/index.ts";
 export * from "./chat/index.ts";
+export * from "./chat/turn/compose-search.ts";
 export * from "./chat/turn/shared-work.ts";
 export { compileQuery } from "./clarification/compile.ts";
 export { replayConversation } from "./clarification/engine.ts";
