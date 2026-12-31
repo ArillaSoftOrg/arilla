@@ -227,3 +227,34 @@ describe("tema açıklaması", () => {
     expect(section).toContain("Sezonluk</h2></div>");
   });
 });
+
+describe("LCP kapak onceligi", () => {
+  const imgs = (html: string) => html.match(/<img[^>]+>/g) ?? [];
+  const eager = (html: string) => imgs(html).filter((tag) => tag.includes('loading="eager"'));
+  const firstPanel = (featured: number) => {
+    const items = Array.from({ length: featured }, (_, i) =>
+      trend(i + 1, {
+        featured: true,
+        category: "genel",
+        heroSource: "trend",
+        heroImageUrl: `https://media.example/kapak-${i}.webp`,
+        heroCandidates: [`https://media.example/kapak-${i}.webp`],
+        thumbnails: [],
+      }),
+    );
+    return render(items);
+  };
+
+  it("iki koleksiyonlu ilk sekmede iki kapak eager, yalniz ilki yuksek oncelikli", () => {
+    const html = firstPanel(2);
+    expect(eager(html)).toHaveLength(2);
+    expect(eager(html).filter((tag) => tag.includes('fetchPriority="high"'))).toHaveLength(1);
+    expect(eager(html)[0]).toContain('fetchPriority="high"');
+  });
+
+  it("buyuk kartli ilk sekmede yalniz buyuk kapak eager ve yuksek oncelikli", () => {
+    const html = firstPanel(3);
+    expect(eager(html)).toHaveLength(1);
+    expect(eager(html)[0]).toContain('fetchPriority="high"');
+  });
+});

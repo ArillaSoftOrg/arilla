@@ -11,6 +11,24 @@ export function trendHref(slug: string): string {
 /** Ilk ekrandaki (ilk satir) kapaklar gecikmeden yuklenir. */
 const EAGER_COVER_COUNT = 3;
 
+/**
+ * Ana sayfa seridinde kart genisligi (`home-trends-rail.module.css` + `Container` wide):
+ * telefonda `min(82vw, 22rem)`, >=768 px uc esit kart, 1280 px icerikte en cok 411 px.
+ */
+const EDITORIAL_COVER_SIZES =
+  "(min-width: 1344px) 411px, (min-width: 1024px) calc((100vw - 112px) / 3), (min-width: 768px) calc((100vw - 96px) / 3), (min-width: 430px) 352px, 82vw";
+
+/**
+ * 480 px turevi seritte kullanilmaz: DPR 1 ekranda 411 px'lik kapakta ince dokular gozle gorulur
+ * bicimde yumusuyordu. En kucuk aday 960 px'tir.
+ */
+function editorialSrcSet(srcSet: string | null | undefined): string | undefined {
+  return srcSet
+    ?.split(", ")
+    .filter((candidate) => !candidate.endsWith(" 480w"))
+    .join(", ");
+}
+
 function TrendCardItem({
   trend,
   eager,
@@ -31,6 +49,8 @@ function TrendCardItem({
         href={trendHref(trend.slug)}
         heroImageUrl={trend.heroImageUrl}
         heroImageCandidates={trend.heroCandidates}
+        heroImageSrcSet={variant === "editorial" ? editorialSrcSet(trend.heroSrcSet) : undefined}
+        heroImageSizes={variant === "editorial" ? EDITORIAL_COVER_SIZES : undefined}
         // Baslik baglantisi zaten adi tasir; kapak dekoratif.
         heroImageAlt=""
         heroImageLoading={eager ? "eager" : "lazy"}
@@ -84,20 +104,17 @@ export function TrendCardGrid({
   );
 }
 
-/** Ana sayfa editoryal şeridinin kartları (karar 0263): `<li>` listesi, kapsayıcı `HomeTrendsRail`. */
-export function EditorialTrendItems({
-  trends,
-  eagerFirst = false,
-}: {
-  trends: readonly TrendSummary[];
-  eagerFirst?: boolean;
-}) {
-  return trends.map((trend, index) => (
+/**
+ * Ana sayfa editoryal şeridinin kartları (karar 0263): `<li>` listesi, kapsayıcı `HomeTrendsRail`.
+ * Serit tam ekran hero'nun altindadir: hicbir kapak eager ya da yuksek oncelikli istenmez.
+ */
+export function EditorialTrendItems({ trends }: { trends: readonly TrendSummary[] }) {
+  return trends.map((trend) => (
     <TrendCardItem
       key={trend.id}
       trend={trend}
-      eager={eagerFirst && index < EAGER_COVER_COUNT}
-      highPriority={eagerFirst && index === 0}
+      eager={false}
+      highPriority={false}
       variant="editorial"
     />
   ));
