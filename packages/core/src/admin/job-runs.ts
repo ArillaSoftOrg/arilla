@@ -51,6 +51,14 @@ export const KNOWN_JOBS: Readonly<Record<string, KnownJob>> = {
     overdueAfterMs: null,
   },
   // Karar 0112: besleme keşfi ve artımlı senkronizasyon (zamanlama aktivasyonla gelir).
+  // Karar 0389: sunucu magaza toplayicisi. Zamanlayici ayri ve onayli adimla kurulur, bu yuzden
+  // gecikme esigi yok; kurulunca on dakikada bir kosar.
+  store_crawl: {
+    label: "Mağaza toplayıcısı",
+    how: "python -m collect.stores run · VPS zamanlayıcı (kurulursa 10 dakikada bir)",
+    kind: "cron",
+    overdueAfterMs: null,
+  },
   feed_discover: {
     label: "Besleme keşfi (affiliate ağları)",
     how: "python -m feeds discover",
