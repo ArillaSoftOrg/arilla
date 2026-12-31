@@ -13,6 +13,7 @@ import {
   processPendingTurn,
 } from "@arilla/core";
 import { CHAT_LIVE_AUTO_COPY } from "@arilla/core/chat-auto-sections";
+import { SEARCH_TURN_COPY } from "@arilla/core/chat-turn-copy";
 import { createDatabase, getDatabase } from "@arilla/db";
 import { createElement } from "react";
 import { renderToReadableStream } from "react-dom/server";
@@ -30,6 +31,21 @@ vi.mock("../../../../../../packages/core/src/chat/live-auto.ts", async (original
     return auto.payload;
   },
 }));
+/** Kurucunun sonucu bir senaryoda değiştirilir: iki sunumun aynı kararı çizdiği sınanır. */
+const composed = vi.hoisted(() => ({ change: null as null | ((turn: object) => object) }));
+vi.mock("../../../../../../packages/core/src/chat/turn/compose-search.ts", async (original) => {
+  const real =
+    await original<
+      typeof import("../../../../../../packages/core/src/chat/turn/compose-search.ts")
+    >();
+  return {
+    ...real,
+    composeSearchTurn: async (...args: Parameters<typeof real.composeSearchTurn>) => {
+      const turn = await real.composeSearchTurn(...args);
+      return composed.change ? (composed.change(turn) as typeof turn) : turn;
+    },
+  };
+});
 vi.mock("next/server", () => ({ after: () => {} }));
 vi.mock("next/headers", () => ({
   cookies: async () => ({
@@ -233,6 +249,57 @@ describe("web and mobile chat parity (decision 0386)", () => {
     } finally {
       auto.payload = null;
       auto.calls.length = 0;
+    }
+  });
+
+  it("says the same about an unfinished search and its guidance on both platforms", async () => {
+    const user = await newUser();
+    session.token = user.token;
+    const created = await createConversation(getDatabase(), {
+      userId: user.id,
+      message: "zzqx bulunmayan nesne",
+    });
+    if (created.status !== "created") throw new Error(created.status);
+    await processPendingTurn(getDatabase(), {
+      userId: user.id,
+      conversationId: created.conversationId,
+      interpreter: interpreterFor("zzqx bulunmayan nesne"),
+    });
+    const partner = SEARCH_TURN_COPY.comparePartnerUnknown("Model A");
+    composed.change = (turn) => ({
+      ...turn,
+      incomplete: true,
+      compared: ["Model A"],
+      noteLines: [partner],
+      advisor: {
+        summary: "Genel olarak kumaşa bakmak işine yarar.",
+        picks: [],
+        notes: [],
+        advice: null,
+        followUps: [],
+        tier: "title",
+        scope: 0,
+      },
+    });
+    const expected = [
+      partner,
+      "Genel olarak kumaşa bakmak işine yarar.",
+      SEARCH_TURN_COPY.incompleteTitle,
+    ];
+    try {
+      const web = await renderWeb(user.id, created.conversationId);
+      const mobile = JSON.stringify(await mobileView(user.token, created.conversationId));
+      for (const line of expected) {
+        expect(web.html).toContain(line);
+        expect(mobile).toContain(line);
+      }
+      vi.stubEnv("MOBILE_COMPOSER", "legacy");
+      const before = JSON.stringify(await mobileView(user.token, created.conversationId));
+      for (const line of expected) expect(before).not.toContain(line);
+      expect(before).toContain(SEARCH_TURN_COPY.noResultsTitle);
+    } finally {
+      composed.change = null;
+      vi.stubEnv("MOBILE_COMPOSER", "");
     }
   });
 
