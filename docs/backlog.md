@@ -9,14 +9,22 @@ Her görev için: hangi belgeler okunacak, ne yapılacak, ne zaman bitmiş sayı
 
 ## Design System 2.0: ürün detay sayfası (karar 0396)
 
-31 Aralık 2026: hibrit tasarım onaylandı, PR açıldı; merge ve dağıtım onay bekliyor. Kalanlar:
+Durum: **tamamlandı** (PR #776; merge ve dağıtım 1 Ocak 2027'de onaylandı).
+
+Teknik borç:
+
+- Gerçek iOS cihazda test edilmedi: sabit mağaza çubuğu, güvenli alan ve galeride dokunarak kaydırma
+  (dokunma yalnız Chromium'da taklit edildi).
+- Tam ekran galeride klavye odağı: Tab bir adım pencerenin dışına (`body`) düşüp geri geliyor. PR
+  #776'dan önce de böyleydi.
+
+Kalanlar:
 
 - Alternatif kartları PR 9 (A · Sade Raf) birleşince yeni kart standardını `ProductCard` üzerinden alır;
   sonrasında ürün sayfasında gözle kontrol edilir.
 - Aynı üretici model kodlu ilanlar ayrı ürün sayfalarında duruyor (backend eşleştirme işi); çözülmeden
   karşılaştırma tablosu canlıda nadiren görünür.
 - Mağaza başına gözlem tarihi sütunu teklif sorgusuna alan eklemeyi gerektirir (backend işi).
-- Gerçek iOS cihazda sabit çubuk ve güvenli alan denenecek.
 
 ---
 
