@@ -1142,6 +1142,10 @@ Varsayılan yol **yan instance**'tır: veri oradan çıkarılır, üretime ileri
 `HEALTHCHECK_PING_URL` tanımlıysa her turda ping atılır (kritikte `/fail`). VPS düşerse ping
 kesilir ve dış servis alarm verir. İkisi de boşsa alarmlar yalnız journald'dadır. **Bu yetersizdir.**
 
+`web:query-timeouts` (WARN): `/teklifler` liste sorgusu veritabanı süre sınırını aştığında
+sayfa 200 döner; kontrol son 60 dk'nın web günlüğünü sayar. WARN yalnız `ALERT_WEBHOOK_URL`
+ya da elle çalıştırmada görünür (ölü adam ping'i yalnız kritikte `/fail` olur).
+
 ## İzleme
 
 Veritabanından okunabilen eşikler `/yonetim/islemler` ekranındadır (yalnızca

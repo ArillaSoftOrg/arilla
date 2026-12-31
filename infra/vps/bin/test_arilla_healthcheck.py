@@ -63,6 +63,18 @@ class EvaluateTest(unittest.TestCase):
         c = dict(HEALTHY, backup="healthy", web="unhealthy")
         self.assertEqual(levels(hc.evaluate(facts(containers=c), NOW))["containers"], hc.CRIT)
 
+    def test_web_query_timeouts(self):
+        ok = levels(hc.evaluate(facts(web_query_timeouts=0), NOW))
+        self.assertEqual(ok["web:query-timeouts"], hc.OK)
+        for value in (3, None):
+            checks = hc.evaluate(facts(web_query_timeouts=value), NOW)
+            self.assertEqual(levels(checks)["web:query-timeouts"], hc.WARN)
+            self.assertEqual(hc.overall(checks), hc.WARN)
+
+    def test_web_timeout_marker_matches_web_code(self):
+        source = Path(__file__).resolve().parents[3] / "packages/core/src/offers/list-feed-offers.ts"
+        self.assertIn(hc.WEB_TIMEOUT_MARKER, source.read_text(encoding="utf-8"))
+
     def test_postgres_unreachable(self):
         self.assertEqual(levels(hc.evaluate(facts(pg=None), NOW))["postgres"], hc.CRIT)
 

@@ -96,6 +96,11 @@ INVOCATION_SKEW_S = 5
 #: bu yuzden tetiklenmez); seviye `job_run` kaydindan belirlenir.
 FEEDS_UNIT = "arilla-feeds-daily.service"
 FEEDS_JOB = "feed_daily"
+#: Web'in sure sinirini asan liste sorgusunda yazdigi satir (packages/core list-feed-offers.ts;
+#: test_arilla_healthcheck esitligi denetler). Sayfa 200 dondugu icin HTTP izlemesi bunu gormez.
+WEB_TIMEOUT_MARKER = "[teklifler] liste sorgusu sure sinirini asti"
+#: Geriye bakis; 5 dk'lik kosudan genis tutulur ki tek ziyaret alarmi acip kapatip durmasin.
+WEB_TIMEOUT_WINDOW = "60m"
 #: Sonucu `job_run`'dan siniflandirilan tum birimler.
 CLASSIFIED_UNITS = (*PIPELINE_JOBS, FEEDS_UNIT)
 
@@ -241,6 +246,8 @@ class Collector:
         rc, out = self.run(self.compose("ps", "--format", "{{.Service}}={{.Health}}"), 30)
         facts["containers"] = dict(line.split("=", 1) for line in out.splitlines() if "=" in line) if rc == 0 else None
         facts["backup_configured"] = (self.root / "backup" / "pg" / "archive.conf").exists()
+        rc, out = self.run(self.compose("logs", "--since", WEB_TIMEOUT_WINDOW, "--no-log-prefix", "web"), 30)
+        facts["web_query_timeouts"] = out.count(WEB_TIMEOUT_MARKER) if rc == 0 else None
 
         rc, out = self.psql(
             "select current_setting('archive_mode'), "
@@ -715,6 +722,14 @@ def evaluate(facts: dict, now: datetime, t: dict = THRESHOLDS) -> list[Check]:
     else:
         bad = [f"{s}={containers.get(s, 'yok') or 'saglik-yok'}" for s in CORE_SERVICES if containers.get(s) != "healthy"]
         out.append(Check("containers", CRIT if bad else OK, "sagliksiz: " + ", ".join(bad) if bad else "hepsi healthy"))
+
+    if "web_query_timeouts" in facts:
+        timeouts = facts["web_query_timeouts"]
+        if timeouts is None:
+            out.append(Check("web:query-timeouts", WARN, "web gunlugu okunamadi"))
+        else:
+            out.append(Check("web:query-timeouts", WARN if timeouts else OK,
+                             f"/teklifler: son {WEB_TIMEOUT_WINDOW} icinde {timeouts} sorgu zaman asimi"))
 
     pg = facts.get("pg")
     configured = bool(facts.get("backup_configured"))
