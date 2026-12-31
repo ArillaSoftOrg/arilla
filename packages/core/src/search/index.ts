@@ -2,6 +2,7 @@ export * from "./category-source.ts";
 export * from "./cheaper-alternatives.ts";
 export * from "./clarification.ts";
 export * from "./compare-merchants.ts";
+export * from "./demand.ts";
 export * from "./fallback/index.ts";
 export * from "./find-alternatives.ts";
 export { applyIntentV2, type IntentV2Applied, intentV2Mode } from "./intent-v2-realtime.ts";

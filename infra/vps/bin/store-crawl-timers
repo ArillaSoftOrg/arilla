@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Magaza toplayicisi zamanlayicisi (karar 0389). Etkinlestirme bilincli ve onaylidir. ROOT ile, ELLE:
+#
+#   sudo /opt/arilla/vps/bin/store-crawl-timers status             # magaza durumu + son kosular
+#   sudo /opt/arilla/vps/bin/store-crawl-timers install --confirm  # kopyala + etkinlestir
+#   sudo /opt/arilla/vps/bin/store-crawl-timers disable            # durdur (dosyalar kalir)
+set -euo pipefail
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+export LC_ALL=C
+
+ROOT=${ARILLA_ROOT:-/opt/arilla}
+UNIT=arilla-store-crawl
+
+case "${1:-}" in
+  install)
+    if [ "${2:-}" != "--confirm" ]; then
+      echo "Zamanlayici magazalardan sayfa okur ve urun aktarim kuyruguna yazar." >&2
+      echo "Once: env/crawler.env (CRAWL_STORES) ve collection_source.enabled; docs/decisions/0389." >&2
+      exit 64
+    fi
+    install -m 0644 "$ROOT/vps/systemd/$UNIT.service" "$ROOT/vps/systemd/$UNIT.timer" /etc/systemd/system/
+    install -m 0644 "$ROOT/vps/systemd/arilla-alert@.service" /etc/systemd/system/
+    systemctl daemon-reload
+    systemctl enable --now "$UNIT.timer"
+    systemctl list-timers "$UNIT.timer" --no-pager
+    ;;
+  status)
+    docker compose --env-file "$ROOT/compose.env" -f "$ROOT/compose.prod.yml" --profile crawl \
+      run --rm crawler python -m collect.stores status
+    systemctl list-timers "$UNIT.timer" --no-pager
+    ;;
+  disable)
+    systemctl disable --now "$UNIT.timer" || true
+    systemctl daemon-reload
+    echo "Durduruldu. Calisan tur varsa: systemctl stop $UNIT.service"
+    ;;
+  *)
+    echo "kullanim: store-crawl-timers status|install --confirm|disable" >&2
+    exit 64
+    ;;
+esac
