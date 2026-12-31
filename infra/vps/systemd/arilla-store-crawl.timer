@@ -1,0 +1,11 @@
+[Unit]
+Description=Magaza toplayicisi: on dakikada bir tur (karar 0389)
+
+[Timer]
+# Onceki tur surerken yeni tetik bekler. Gunluk tavan veritabanindadir (collection_source).
+OnCalendar=*-*-* *:00/10:00 UTC
+AccuracySec=30s
+Persistent=false
+
+[Install]
+WantedBy=timers.target

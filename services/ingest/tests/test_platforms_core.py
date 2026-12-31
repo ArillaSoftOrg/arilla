@@ -142,7 +142,7 @@ def test_price_history_cutoff_unbounded_by_default() -> None:
 
 
 def test_catalog_policies_are_derived_from_registry() -> None:
-    assert set(POLICIES) == {
+    expected = {
         "aliexpress",
         "hepsiburada",
         "n11",
@@ -151,22 +151,16 @@ def test_catalog_policies_are_derived_from_registry() -> None:
         "rossmann",
         "pttavm",
         "trendyol",
+        # Sunucu toplayicisi (karar 0389).
+        "koton",
+        "beymen",
+        "dermoeczanem",
+        "damattween",
+        "king",
+        "fakir",
     }
-    assert (
-        frozenset(
-            {
-                "aliexpress",
-                "hepsiburada",
-                "n11",
-                "pazarama",
-                "gratis",
-                "rossmann",
-                "pttavm",
-                "trendyol",
-            }
-        )
-        == SOURCE_LISTING_MERCHANTS
-    )
+    assert set(POLICIES) == expected
+    assert frozenset(expected) == SOURCE_LISTING_MERCHANTS
     ali = POLICIES["aliexpress"]
     assert ali.id_pattern.match("1005001234567890")
     assert ali.discovery_source is None

@@ -1,0 +1,15 @@
+[Unit]
+Description=Arilla magaza toplayicisi: site haritasi ve urun sayfasi turu (karar 0389)
+Requires=docker.service
+After=docker.service
+OnFailure=arilla-alert@%n.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/arilla
+# 40 GB altinda bos disk kalirsa tur atlanir (cikis 1 = atla).
+ExecCondition=/bin/sh -c 'test "$(df -BG --output=avail /opt/arilla | tail -1 | tr -dc 0-9)" -ge 40'
+ExecStart=/usr/bin/docker compose --env-file /opt/arilla/compose.env -f /opt/arilla/compose.prod.yml --profile crawl run --rm -e JOB_RUN_TRIGGER=cron crawler
+TimeoutStartSec=1h
+Nice=10
+IOSchedulingClass=idle
