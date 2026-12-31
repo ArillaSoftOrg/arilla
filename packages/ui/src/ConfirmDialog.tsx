@@ -1,7 +1,7 @@
 "use client";
 
 import { type FormEvent, type ReactNode, useEffect, useId, useRef } from "react";
-import styles from "./confirm-dialog.module.css";
+import styles from "./ConfirmDialog.module.css";
 
 export interface ConfirmDialogProps {
   title: string;
@@ -22,9 +22,10 @@ export interface ConfirmDialogProps {
 }
 
 /**
- * Hesap merkezinin tek onay penceresi (karar 0378): yerel modal `<dialog>` (üst katman, odak
- * tuzağı), Escape, kaydırma kilidi, odağın geri verilmesi ve görünür alana (mobil klavye) göre
- * yükseklik. İlk odak `data-autofocus` taşıyan öğededir. Açıkken çizilir; kapanınca çağıran kaldırır.
+ * Tek onay penceresi (karar 0378, 0395): yerel modal `<dialog>` (üst katman, odak tuzağı),
+ * Escape, kaydırma kilidi, odağın geri verilmesi ve görünür alana (mobil klavye) göre yükseklik.
+ * İlk odak `data-autofocus` taşıyan güvenli düğmededir (Vazgeç). Düğme sırası: solda Vazgeç,
+ * sağda işlem; sığmazsa alt alta. Açıkken çizilir; kapanınca çağıran kaldırır.
  */
 export function ConfirmDialog({
   title,
@@ -41,6 +42,7 @@ export function ConfirmDialog({
   const titleId = useId();
   const textId = useId();
   const returnRef = useRef(returnFocusTo);
+  const wasBusy = useRef(false);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -74,6 +76,17 @@ export function ConfirmDialog({
     };
   }, []);
 
+  // İşlem sürerken düğmeler devre dışı kalır ve odak gövdeye düşer: o durumda Escape pencereye
+  // ulaşmaz, tarayıcı pencereyi kendi kapatabilir. Odak pencerede tutulur, sonra geri verilir.
+  useEffect(() => {
+    const dialog = ref.current;
+    if (busy) dialog?.focus();
+    else if (wasBusy.current && document.activeElement === dialog) {
+      dialog?.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+    }
+    wasBusy.current = busy;
+  }, [busy]);
+
   function dismiss() {
     if (!busy) onClose();
   }
@@ -88,6 +101,7 @@ export function ConfirmDialog({
       ref={ref}
       role="alertdialog"
       className={styles.dialog}
+      tabIndex={-1}
       aria-labelledby={titleId}
       aria-describedby={textId}
       onCancel={(event) => {
@@ -96,6 +110,7 @@ export function ConfirmDialog({
       }}
       onKeyDown={(event) => {
         // Chromium art arda ikinci Escape'te `cancel` göndermeden kapatır; tuş burada karşılanır.
+        // `preventDefault` alttaki yüzeye (Kütüphane menüsü) tuşun kullanıldığını da söyler.
         if (event.key !== "Escape") return;
         event.preventDefault();
         dismiss();
@@ -115,6 +130,11 @@ export function ConfirmDialog({
       </form>
     </dialog>
   );
+}
+
+/** Neyin etkileneceği: sohbet adı gibi. */
+export function DialogSubject({ children }: { children: ReactNode }) {
+  return <p className={styles.subject}>{children}</p>;
 }
 
 export function DialogText({ children }: { children: ReactNode }) {

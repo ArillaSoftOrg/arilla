@@ -18,6 +18,8 @@ Karar 0376'daki "seçili durum limona bağlı kalmaz, koyu ve kalın yazı taş�
 1. Belirteçler, ortak bileşenler ve web ekranları: tek PR, iki adım.
 2. Fiyatı Düşenler'de uygulanan filtre göstergesi: **tamamlandı** (PR #757, 31.12.2026). Yalnız
    uygulanmış ve varsayılan dışı değerler işaretlenir; taslak değer nötr kalır; "Uygula" siyah/beyaz.
+3. Yükleniyor, boş ve hata durumları (PR 5): **tamamlandı** (PR #771, 31.12.2026, karar 0393).
+4. Onay pencereleri (PR 8): PR açık, merge onayı bekliyor (karar 0395).
 
 ## Gerekçe
 

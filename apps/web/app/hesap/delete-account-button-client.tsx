@@ -1,11 +1,9 @@
 "use client";
 
-import { Button } from "@arilla/ui";
+import { Button, ConfirmDialog, DialogError, DialogText } from "@arilla/ui";
 import { unstable_rethrow } from "next/navigation";
 import { useState } from "react";
-import account from "./account.module.css";
 import { deleteAccountAction } from "./actions.ts";
-import { ConfirmDialog, DialogError, DialogText } from "./confirm-dialog-client.tsx";
 
 /**
  * docs/pages.md: "Onay adımı vardır ama geri alınamaz olduğu açıkça yazılır."
@@ -40,7 +38,7 @@ export function DeleteAccountConfirmClient({
 
   return (
     <ConfirmDialog
-      title="Hesabını silmek istiyor musun?"
+      title="Hesabın silinsin mi?"
       busy={pending}
       returnFocusTo={returnFocusTo}
       onClose={onCancel}
@@ -59,12 +57,12 @@ export function DeleteAccountConfirmClient({
           </Button>
           <Button
             type="submit"
-            variant="secondary"
+            variant="danger"
             shape="pill"
-            className={account.destructiveButton}
             disabled={pending}
+            aria-busy={pending}
           >
-            Evet, hesabımı sil
+            {pending ? "Siliniyor" : "Hesabımı sil"}
           </Button>
         </>
       }

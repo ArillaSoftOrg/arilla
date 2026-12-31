@@ -92,6 +92,18 @@
   border-color: var(--brand-action-bg-hover);
 }
 
+/* Karar 0395: geri alinamaz silmenin onayi. */
+.danger {
+  background: var(--alert);
+  color: var(--surface-raised);
+  border-color: var(--alert);
+}
+
+.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--alert) 85%, var(--ink));
+  border-color: color-mix(in srgb, var(--alert) 85%, var(--ink));
+}
+
 /* Ucuncul eylem: tek basina kontrol siniri tasimaz, bulunabilirligi metin
    veya ikonla saglanir; hover'da yuzey tonu alir. */
 .ghost {
