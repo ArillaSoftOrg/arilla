@@ -173,3 +173,36 @@ export function resolveThumbnailVariants(url: string | null | undefined): ImageV
   }
   return null;
 }
+
+/**
+ * Akilli kirpmanin okudugu SABIT dosya (karar 0388). Ekranda secilen aday `sizes` ve DPR'ye gore
+ * degisir; analiz onu okursa ayni urunun kart cercevesi cihazdan cihaza degisir. Analiz 96 px'lik
+ * tuvalde yapildigi icin 120 px yeter (AliExpress'te dogrulanmis en kucuk basamak 220).
+ */
+const HEPSIBURADA_ANALYSIS_WIDTH = 120;
+const ALIEXPRESS_VARIANT_SUFFIX = /_\d{2,4}x\d{2,4}\.jpg$/;
+
+/**
+ * `src`: `<img>`in `src` ozniteligi (tek aday degil, sabit varsayilan). Varyanti olmayan kaynakta
+ * `null`: ekrandaki dosya zaten her cihazda aynidir.
+ */
+export function resolveAnalysisImageUrl(src: string | null | undefined): string | null {
+  if (typeof src !== "string" || src.length === 0 || src.length > 2048) return null;
+
+  const hb = HEPSIBURADA_URL.exec(src);
+  if (hb) {
+    const [, shard, rawWidth, rawHeight, id, ext] = hb;
+    if (!(shard && id && ext)) return null;
+    // Varyant uretilmeyen buyuk kaynak tek dosyadir; oldugu gibi okunur.
+    if (Number(rawWidth) >= HEPSIBURADA_MAX_UPGRADE_FROM) return null;
+    const ratio = Number(rawHeight) / Number(rawWidth);
+    if (!(ratio >= HEPSIBURADA_MIN_RATIO && ratio <= HEPSIBURADA_MAX_RATIO)) return null;
+    return hepsiburadaVariantUrl(shard, HEPSIBURADA_ANALYSIS_WIDTH, ratio, id, ext);
+  }
+
+  const original = src.replace(ALIEXPRESS_VARIANT_SUFFIX, "");
+  if (original !== src && ALIEXPRESS_URL.test(original)) {
+    return aliexpressVariantUrl(original, ALIEXPRESS_WIDTHS[0]);
+  }
+  return null;
+}
