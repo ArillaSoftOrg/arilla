@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "./Button.tsx";
-import styles from "./DeleteChatDialog.module.css";
+import { ConfirmDialog, DialogError, DialogSubject, DialogText } from "./ConfirmDialog.tsx";
 
 export interface DeleteChatCopy {
   /** Tetikleyicinin adı ("Sohbeti sil"). */
@@ -40,8 +40,7 @@ export interface DeleteChatDialogProps {
 type State = "confirm" | "pending" | "failed" | "signedOut" | "missing";
 
 /**
- * Sohbet silme onayı (karar 0367). Yerel modal `<dialog>`: üst katmanda durur (açan panel ya da
- * başlık kırpamaz), odak tuzağını ve Escape'i tarayıcı verir. İlk odak "Vazgeç"tedir.
+ * Sohbet silme onayı (karar 0367); pencere davranışı ortak `ConfirmDialog`'dadır (karar 0395).
  * Bileşen açıkken çizilir; kapanınca çağıran onu kaldırır.
  */
 export function DeleteChatDialog({
@@ -53,24 +52,7 @@ export function DeleteChatDialog({
   onDismiss,
 }: DeleteChatDialogProps) {
   const [state, setState] = useState<State>("confirm");
-  const ref = useRef<HTMLDialogElement>(null);
   const busyRef = useRef(false);
-  const titleId = useId();
-  const textId = useId();
-
-  useEffect(() => {
-    const previous = document.activeElement;
-    if (!ref.current?.open) ref.current?.showModal();
-    return () => {
-      if (previous instanceof HTMLElement && previous.isConnected) {
-        previous.focus({ preventScroll: true });
-      }
-    };
-  }, []);
-
-  function dismiss() {
-    if (!busyRef.current) onDismiss(state === "missing");
-  }
 
   async function confirm() {
     if (busyRef.current) return;
@@ -101,45 +83,42 @@ export function DeleteChatDialog({
           ? copy.missing
           : null;
 
+  const pending = state === "pending";
+
   return (
-    <dialog
-      ref={ref}
-      role="alertdialog"
-      className={styles.dialog}
-      aria-labelledby={titleId}
-      aria-describedby={textId}
-      onCancel={(event) => {
-        event.preventDefault();
-        dismiss();
-      }}
-    >
-      <h2 id={titleId} className={styles.title}>
-        {copy.title}
-      </h2>
-      {chatTitle ? <p className={styles.chatTitle}>{chatTitle}</p> : null}
-      <p id={textId} className={styles.text}>
-        {copy.description}
-      </p>
-      {error ? (
-        <p className={styles.error} role="alert">
-          {error}
-        </p>
-      ) : null}
-      <div className={styles.actions}>
-        <Button variant="secondary" shape="pill" disabled={state === "pending"} onClick={dismiss}>
-          {state === "missing" ? copy.close : copy.cancel}
-        </Button>
-        {state === "missing" ? null : (
+    <ConfirmDialog
+      title={copy.title}
+      busy={pending}
+      onClose={() => onDismiss(state === "missing")}
+      onSubmit={confirm}
+      actions={
+        <>
           <Button
             variant="secondary"
             shape="pill"
-            disabled={state === "pending"}
-            onClick={() => void confirm()}
+            disabled={pending}
+            onClick={() => onDismiss(state === "missing")}
+            data-autofocus
           >
-            {state === "pending" ? copy.pending : copy.confirm}
+            {state === "missing" ? copy.close : copy.cancel}
           </Button>
-        )}
-      </div>
-    </dialog>
+          {state === "missing" ? null : (
+            <Button
+              type="submit"
+              variant="danger"
+              shape="pill"
+              disabled={pending}
+              aria-busy={pending}
+            >
+              {pending ? copy.pending : copy.confirm}
+            </Button>
+          )}
+        </>
+      }
+    >
+      {chatTitle ? <DialogSubject>{chatTitle}</DialogSubject> : null}
+      <DialogText>{copy.description}</DialogText>
+      {error ? <DialogError>{error}</DialogError> : null}
+    </ConfirmDialog>
   );
 }

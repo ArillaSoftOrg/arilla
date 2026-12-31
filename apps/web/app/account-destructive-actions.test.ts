@@ -45,6 +45,8 @@ afterEach(() => {
 });
 
 const dialog = () => host.querySelector('[role="alertdialog"]');
+/** Onay düğmesi tetikleyiciyle aynı adı taşır: pencerenin içinde aranır. */
+const confirmButton = () => dialog()?.querySelector<HTMLButtonElement>('button[type="submit"]');
 const alertText = () => host.querySelector('[role="alert"]')?.textContent ?? "";
 
 function button(label: string): HTMLButtonElement {
@@ -80,7 +82,7 @@ describe("Geçmişi sil", () => {
   it("onay siler ve listeyi yeniler", async () => {
     actions.clearHistory.mockResolvedValue(undefined);
     await click("Geçmişi sil");
-    await click("Evet, geçmişi sil");
+    await act(async () => confirmButton()?.click());
     expect(actions.clearHistory).toHaveBeenCalledTimes(1);
     expect(nav.refresh).toHaveBeenCalledTimes(1);
     expect(dialog()).toBeNull();
@@ -89,9 +91,10 @@ describe("Geçmişi sil", () => {
   it("başarısız işlem mesaj gösterir ve yeniden denenebilir", async () => {
     actions.clearHistory.mockRejectedValue(new Error("db"));
     await click("Geçmişi sil");
-    await click("Evet, geçmişi sil");
+    await act(async () => confirmButton()?.click());
     expect(alertText()).toContain("Geçmişin silinemedi");
-    expect(button("Evet, geçmişi sil").disabled).toBe(false);
+    expect(confirmButton()?.textContent).toBe("Geçmişi sil");
+    expect(confirmButton()?.disabled).toBe(false);
     expect(button("Vazgeç").disabled).toBe(false);
     expect(nav.refresh).not.toHaveBeenCalled();
   });
@@ -104,9 +107,9 @@ describe("Hesabı sil onayı", () => {
 
   it("beklenmeyen hatada mesaj gösterir, düğmeler kilitli kalmaz", async () => {
     actions.deleteAccount.mockRejectedValue(new Error("db"));
-    await click("Evet, hesabımı sil");
+    await click("Hesabımı sil");
     expect(alertText()).toContain("Hesabın silinemedi");
-    expect(button("Evet, hesabımı sil").disabled).toBe(false);
+    expect(button("Hesabımı sil").disabled).toBe(false);
     expect(button("Vazgeç").disabled).toBe(false);
   });
 
@@ -115,7 +118,7 @@ describe("Hesabı sil onayı", () => {
     // React, olay işleyicisinden kaçan yönlendirmeyi süreç düzeyinde bildirir.
     const swallow = () => {};
     process.on("unhandledRejection", swallow);
-    await click("Evet, hesabımı sil");
+    await click("Hesabımı sil");
     await new Promise((resolve) => setTimeout(resolve, 0));
     process.off("unhandledRejection", swallow);
     expect(nav.rethrown).toHaveLength(1);
