@@ -86,8 +86,3 @@
 }
 
 /* Bos durum: yarim kalmis sayfa gibi durmasin diye sakin bir panel. */
-.emptyPanel {
-  border: var(--border-width) solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-}

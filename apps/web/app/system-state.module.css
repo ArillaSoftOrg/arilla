@@ -121,6 +121,8 @@
 
 .bareHeaderInner {
   display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-8);
   align-items: center;
   padding-block: var(--space-2);
 }
@@ -132,9 +134,37 @@
   font-size: var(--text-h3);
   font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-heading);
-  letter-spacing: var(--letter-spacing-h1);
+  font-style: italic;
+  letter-spacing: 0;
   color: var(--ink);
   text-decoration: none;
+}
+
+.bareNav {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-5);
+}
+
+.bareNavLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch-target);
+  color: var(--ink);
+  font-size: var(--text-small);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+}
+
+.bareNavLink:hover {
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+}
+
+.bareNavLink:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+  border-radius: var(--radius-sm);
 }
 
 .bareBrand:focus-visible {
@@ -152,7 +182,7 @@
   outline: none;
 }
 
-/* global-error: ust cubuk yok, blok kenar boslugu `--gutter`'dan. */
+/* global-error gövdesi: blok kenar boslugu `--gutter`'dan. */
 .gutter {
   padding-inline: var(--gutter);
 }
