@@ -271,6 +271,9 @@ CREATE INDEX offer_feed_source_idx ON offer (feed_source_id) WHERE feed_source_i
 -- 0067/0069: eslesmemis teklif sayfasi (/teklifler); 0069 trigram yerine tam metin.
 CREATE INDEX offer_unmatched_recent_idx ON offer (last_seen_at DESC, id DESC)
     WHERE product_id IS NULL AND is_active;
+-- 0175 (karar 0391): yurt ici sekmesi; yurt disi satirlari elemeden TRY teklifler.
+CREATE INDEX offer_unmatched_try_recent_idx ON offer (last_seen_at DESC, id DESC)
+    WHERE product_id IS NULL AND is_active AND currency = 'TRY';
 CREATE INDEX offer_unmatched_title_fts ON offer USING gin (to_tsvector('simple', title_raw))
     WHERE product_id IS NULL AND is_active;
 

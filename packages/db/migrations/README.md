@@ -244,3 +244,4 @@ DETACH edilir.
 | `0170_mani_rewards.sql` | ManiPuan asama 3 (karar 0382): `mp_pause`, `mp_report`, `mp_feedback_award`, `mp_invite_block`, `mp_redemption`. Yalnizca ekleme. |
 | `0171_market_price.sql` | Piyasa verisi pilotu (karar 0385): `market_product`, `market_offer`, `market_price_day`; `price_point` degildir. Yalnizca ekleme. |
 | `0172_admin_report.sql` | `admin_report`: numarali kullanim raporlari (belge, CSV, SHA-256); `arilla_app` yalniz SELECT + INSERT (karar 0386). Yalnizca ekleme. |
+| `0175_offer_unmatched_try_recent_idx.sql` | `kind: concurrent` (karar 0391): `offer_unmatched_try_recent_idx` kismi indeksi (eslesmemis, etkin TRY teklifler; `last_seen_at DESC, id DESC`). `/teklifler` yurt ici sekmesi yurt disi satirlarini tek tek elemez. Yalnizca ekleme; geri alma `DROP INDEX CONCURRENTLY`. |
