@@ -243,7 +243,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  min-block-size: 44px;
+  min-block-size: var(--size-touch-target);
   padding: 0 var(--space-6);
   border: var(--border-width) solid var(--line);
   border-radius: var(--radius-pill);
@@ -292,7 +292,6 @@
 
 @media (max-width: 639.98px) {
   .discoverMore {
-    min-block-size: 40px;
     padding: 0 var(--space-5);
   }
 }

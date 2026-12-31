@@ -35,7 +35,9 @@ export default function HesapSilmePage() {
             adresine hesabının e-postasından yaz.
           </p>
           <p className={styles.description}>
-            <Link href="/">Ana sayfaya dön</Link>
+            <Link href="/" className={local.homeLink}>
+              Ana sayfaya dön
+            </Link>
           </p>
         </header>
       </section>
