@@ -3,9 +3,7 @@ import { decodeHtmlEntities } from "./decode-entities.ts";
 import styles from "./discover.module.css";
 
 /** Oran bilinmeden önce ayrılan yer (4:5): CLS'i azaltır; yüklenince gerçek oran uygulanır. */
-/** Masonry kartinin gercek genisligi: 2/3/4 sutun, 1440 px ustunde 5 sutun ve sabit kap. */
-const IMAGE_SIZES =
-  "(min-width: 1440px) 243px, (min-width: 1024px) calc((100vw - 112px) / 4), (min-width: 640px) calc((100vw - 82px) / 3), calc((100vw - 50px) / 2)";
+const IMAGE_SIZES = "(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw";
 const CAROUSEL_IMAGE_SIZES = "(min-width: 1024px) 13rem, (min-width: 640px) 11rem, 42vw";
 
 /**

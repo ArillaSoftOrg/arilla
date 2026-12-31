@@ -19,27 +19,13 @@
 
 - Trend küçük resimleri (36/44 px) büyütülmüş varyant yerine küçültülmüş aday ister: Hepsiburada
   110/165 px, Trendyol `mnresize` 128/192 px.
-- Keşfet `sizes` değeri masonry'nin gerçek sütun genişliğidir.
-- Keşfet'in akıllı kırpması ve doğal oran, ekranda seçilen adaydan değil **sabit küçük dosyadan**
-  okunur (Hepsiburada 120 px, AliExpress 220 px; varyantsız kaynakta ekrandaki dosya zaten tektir).
 
-**Neden.** Analiz görseli 96 px'lik tuvale indirir; büyük dosyada örnekleme pikselleri atlar, ürün
-sınırı kayar ve eşiğe yakın kartta kırpma kararı döner. Canlıdan alınan 128 görselde 450w ile 1000w
-dosyaları 21 kartta 1 px'ten fazla (en çok 152 px) farklı yükseklik veriyordu; kart çerçevesi `sizes`
-ve DPR'ye bağlıydı.
+## Ayrı çalışmaya bırakılan
 
-## Sonucu
-
-- Aynı ürünün kart çerçevesi aynı genişlikte her DPR'de aynıdır. Seçilen 120 px dosya, önceki 1440 px
-  DPR 1 (450w) sonucunu 128 görselin 124'ünde verir. Önceden 680w/1000w analiz edilen ekranlarda eşiğe
-  yakın birkaç kartın çerçevesi bir kez değişir.
-- Ekrandaki dosya 120 px değilse kart başına bir küçük istek daha yapılır (yaklaşık 4 KB).
-- `localStorage` kayıtları artık sabit dosya adresiyle anahtarlanır; eski kayıtlar kullanılmaz.
+- Keşfet `sizes` değeri ve akıllı kırpmanın cihazdan bağımsızlaştırılması
+  (`perf/kesfet-image-sizes` dalı): sabit analiz dosyası kaydırma CLS'ini ya da mobil LCP'yi kötüleştirdi.
+- `/trendler` iki koleksiyonlu düzende kapak netliği (#767): LCP'yi iki katına çıkarıyordu.
 
 ## Reddedilen
 
-- `/trendler` iki kartlı düzende daha büyük kapak: netlik artıyor ama kısıtlı ağda LCP iki katını
-  aşıyor; ayrı kayıtta izleniyor.
-- Analiz için 450w dosyası: önceki DPR 1 sonucunu birebir verir ama kart başına yaklaşık 25 KB ekler.
-- Kart oranlarını sunucuda hesaplayıp saklamak: şema ve toplama işi gerektirir.
 - `next/font`: tek aileye `unicode-range` ile bölünmüş iki dosya vermeyi desteklemiyor.

@@ -1,6 +1,5 @@
 "use client";
 
-import { resolveAnalysisImageUrl } from "@arilla/ui";
 import { type RefObject, useCallback, useEffect } from "react";
 import {
   type Frame,
@@ -18,9 +17,6 @@ import { analyzeImage, getCachedEntry } from "./smart-image-probe.ts";
  * `data-smart-media` işaretli kutudaki `<img>` yüklenince doğal oran uygulanır,
  * ardından (CORS izin verirse) ürün sınırı analiz edilip kontrollü kırpma + bilgi
  * katmanı kipi seçilir. Analiz olmazsa orijinal görsel ve `separated` kalır.
- *
- * Karar 0388: boyut varyantı olan kaynakta analiz ve doğal oran ekranda seçilen adaydan değil
- * SABİT küçük dosyadan okunur; kart çerçevesi `sizes` ve DPR'ye bağlı değildir.
  */
 export const MEDIA_SELECTOR = "[data-smart-media]";
 const INFO_SELECTOR = "[data-smart-info]";
@@ -83,13 +79,8 @@ export function isMediaSettled(li: Element): boolean {
   return img.complete && media.dataset.pending !== "1";
 }
 
-/** Sabit analiz dosyası; yoksa `null` (ekrandaki dosya zaten her cihazda aynı). */
-function probeOf(img: HTMLImageElement): string | null {
-  return resolveAnalysisImageUrl(img.getAttribute("src"));
-}
-
 function cacheKeyOf(img: HTMLImageElement): string {
-  return probeOf(img) ?? img.getAttribute("src") ?? img.currentSrc;
+  return img.getAttribute("src") ?? img.currentSrc;
 }
 
 /**
@@ -114,19 +105,15 @@ export function useSmartMedia(
         ...(padding !== undefined ? { padding } : {}),
         ...(reserveBottom !== undefined ? { reserveBottom } : {}),
       };
-      const probe = probeOf(img);
       const key = cacheKeyOf(img);
       const cached = key ? getCachedEntry(key) : undefined;
-      // `srcset` adayında doğal boyut yoğunluğa göre yuvarlanır: sabit dosyanın oranı varsa o kullanılır.
-      const shownRatio =
+      const naturalRatio =
         img.naturalWidth > 0 && img.naturalHeight > 0
           ? img.naturalWidth / img.naturalHeight
-          : undefined;
-      const naturalRatio = (probe ? cached?.ratio : undefined) ?? shownRatio ?? cached?.ratio;
+          : cached?.ratio;
       if (!naturalRatio) return;
 
       const show = (entry: NonNullable<typeof cached> | undefined) => {
-        const ratio = (probe ? entry?.ratio : undefined) ?? naturalRatio;
         const frame = entry
           ? planFrame(
               entry.box
@@ -137,10 +124,10 @@ export function useSmartMedia(
                     backgroundLuminance: entry.lum ?? 1,
                   }
                 : null,
-              ratio,
+              naturalRatio,
               opts,
             )
-          : fallbackFrame(ratio, opts);
+          : fallbackFrame(naturalRatio, opts);
         applyFrame(media, img, frame);
         const product = entry?.box
           ? { x: entry.box[0], y: entry.box[1], w: entry.box[2], h: entry.box[3] }
@@ -157,12 +144,7 @@ export function useSmartMedia(
       show(cached);
       if (cached || !img.complete || img.naturalWidth === 0) return;
       media.dataset.pending = "1";
-      const shown = img.currentSrc || img.src;
-      const analysis = probe
-        ? // Sabit dosya okunamazsa ekrandaki dosyaya düşülür (bugünkü davranış).
-          analyzeImage(key, probe).then((entry) => entry ?? analyzeImage(shown, shown))
-        : analyzeImage(key, shown);
-      void analysis.then((entry) => {
+      void analyzeImage(key, img.currentSrc || img.src).then((entry) => {
         delete media.dataset.pending;
         if (entry && img.isConnected) show(entry);
         else onChange();
