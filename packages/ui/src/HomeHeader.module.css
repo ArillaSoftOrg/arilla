@@ -115,11 +115,13 @@
 }
 
 .nav {
+  /* Secili hap ic boslugu aradan ve soldan dusulur: etiketlerin yeri degismez (karar 0384). */
+  --nav-pad: var(--space-3);
   display: flex;
   align-items: center;
-  gap: var(--space-8);
+  gap: calc(var(--space-8) - 2 * var(--nav-pad));
   min-width: 0;
-  margin-inline-start: var(--space-8);
+  margin-inline-start: calc(var(--space-8) - var(--nav-pad));
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -130,6 +132,8 @@
 
 .navLink {
   flex-shrink: 0;
+  padding-inline: var(--nav-pad);
+  border-radius: var(--radius-pill);
   font-size: var(--text-body-lg);
   font-weight: var(--font-weight-medium);
   color: var(--ink);
@@ -141,11 +145,6 @@
 
 .navLink:hover {
   color: var(--ink-secondary);
-}
-
-.navLink[aria-current="page"] {
-  color: var(--ink);
-  text-decoration-color: currentColor;
 }
 
 .account {
@@ -446,9 +445,10 @@
 }
 
 .mobileNavLink[aria-current="page"],
-.personalLink[aria-current="page"] {
-  background: var(--surface);
-  color: var(--ink);
+.personalLink[aria-current="page"],
+.drawerAccountLink[aria-current="page"] {
+  background: var(--selected-bg);
+  color: var(--selected-ink);
   font-weight: var(--font-weight-semibold);
 }
 
@@ -846,9 +846,10 @@
 
 /* Trendler / Kesfet: yalniz yeterli genislikte; dar cubukta yan menuden erisilir. */
 .header[data-variant="chat"] .nav {
+  --nav-pad: calc(var(--space-5) / 2);
   display: none;
-  gap: var(--space-5);
-  margin-inline-start: var(--space-4);
+  gap: 0;
+  margin-inline-start: calc(var(--space-4) - var(--nav-pad));
   overflow: visible;
 }
 
@@ -1222,4 +1223,26 @@
   flex: none;
   margin-right: var(--space-1);
   vertical-align: -3px;
+}
+
+/* Aktif gezinme (karar 0384). Ozgulluk hover ve fotograf ustu kurallarinin ustunde; sondadir. */
+.header .nav .navLink[aria-current="page"],
+.header .nav .navLink[aria-current="page"]:hover {
+  background: var(--selected-bg);
+  color: var(--selected-ink);
+  font-weight: var(--font-weight-semibold);
+  text-shadow: none;
+}
+
+.header .nav .navLink[aria-current="page"]:hover,
+.header .mobileNavLink[aria-current="page"]:hover,
+.header .personalLink[aria-current="page"]:hover,
+.header .drawerAccountLink[aria-current="page"]:hover {
+  background: var(--selected-bg-hover);
+  color: var(--selected-ink);
+}
+
+.header .mobileNavLink [data-reserve-label],
+.header .personalLink [data-reserve-label] {
+  align-items: flex-start;
 }
