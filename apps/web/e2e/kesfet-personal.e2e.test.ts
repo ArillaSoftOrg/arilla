@@ -1,8 +1,9 @@
 /**
  * `/kesfet` "Senin için" + seçilmiş + organik bölümler, girişli test kullanıcısıyla (karar 0371) — gerçek başsız
- * Chrome (CDP, geçici profil), gerçek sunucu, GERÇEK yerel katalog ürünleri ve görselleri. Sunucu ve test AYNI
- * izole yerel DB'yle çalışmalıdır; uzak adres görülürse test durur. Test kendi kullanıcısını, slotlarını ve
- * `public_find` satırlarını ekler, sonunda siler/geri yükler.
+ * Chrome (CDP, geçici profil) ve gerçek sunucu. Sunucu ve test AYNI izole yerel DB'yle çalışmalıdır; uzak adres
+ * görülürse test durur. Yerel katalog verisine BAĞLI DEĞİLDİR: kendi kategorilerini, mağazasını, ürünlerini,
+ * tekliflerini, kullanıcısını, slotlarını ve `public_find` satırlarını ekler, sonunda siler/geri yükler. Görseller
+ * ağ katmanında üretilir.
  *
  *   E2E_BASE_URL=http://127.0.0.1:3517 E2E_SHOT_DIR=/yol pnpm --filter @arilla/web test:e2e kesfet-personal
  *
@@ -31,6 +32,8 @@ const CHROME = findChrome();
 const SHOTS = process.env.E2E_SHOT_DIR;
 const TAG = `kp${Date.now().toString(36)}`;
 const WIDTHS = [390, 1024, 1440] as const;
+const CATEGORY_COUNT = 8;
+const PRODUCTS_PER_CATEGORY = 30;
 const owner = createDatabase(requireLocal("DATABASE_URL_OWNER")).$client;
 const q = async <T = Record<string, unknown>>(text: string, params: unknown[] = []) =>
   (await owner.query(text, params)).rows as T[];
@@ -39,6 +42,8 @@ const today = new Date().toISOString().slice(0, 10);
 let browser: Browser;
 let page: CdpPage;
 let userId = 0;
+let merchantId = 0;
+const categoryIds: number[] = [];
 let token = "";
 let backup: { slot_date: string; position: number; product_id: string; source: string }[] = [];
 const publicFindIds: string[] = [];
@@ -116,27 +121,57 @@ const MEASURE = `(() => [...document.querySelectorAll('[data-kesfet-page] ul[rol
 
 beforeAll(async () => {
   if (!CHROME) return;
-  const pick = async (categories: number[], perCategory: number, skip: number[] = []) => {
+  const merchant = await q<{ id: string }>(
+    `INSERT INTO merchant (slug, name, domain, source_type)
+     VALUES ($1, 'Keşfet test mağazası', $2, 'xml_feed') RETURNING id::text`,
+    [`${TAG}-m`, `${TAG}.test`],
+  );
+  merchantId = Number(merchant[0]?.id);
+  for (let c = 0; c < CATEGORY_COUNT; c++) {
+    const row = await q<{ id: string }>(
+      "INSERT INTO category (slug, name, path) VALUES ($1, $2, $1) RETURNING id::text",
+      [`${TAG}-c${c}`, `Test kategorisi ${c}`],
+    );
+    categoryIds.push(Number(row[0]?.id));
+  }
+  // Kategori başına sabit sayıda ürün, her biri doğrulanabilir tek TRY teklifiyle.
+  await q(
+    `INSERT INTO product (slug, title, category_id, min_price, primary_image_url, offer_count,
+                          in_stock_count, publication_state)
+     SELECT $1 || '-p' || c.id || '-' || i, 'Test ürünü ' || c.id || '-' || i, c.id, 10000 + i * 100,
+            'https://img.test/' || $1 || '/' || c.id || '-' || i || '.jpg', 1, 1, 'published'
+       FROM unnest($2::bigint[]) AS c(id), generate_series(1, $3::int) AS i`,
+    [TAG, categoryIds, PRODUCTS_PER_CATEGORY],
+  );
+  await q(
+    `INSERT INTO offer (merchant_id, product_id, external_id, url, title_raw, current_price, in_stock)
+     SELECT $1, id, slug, 'https://' || $2 || '.test/' || slug, title, min_price, TRUE
+       FROM product WHERE category_id = ANY($3::bigint[])`,
+    [merchantId, TAG, categoryIds],
+  );
+  const pick = async (indexes: number[], perCategory: number, skip: string[] = []) => {
     const out: string[] = [];
-    for (const c of categories) {
+    for (const c of indexes) {
       const rows = await q<{ id: string }>(
-        `SELECT id::text FROM product
-          WHERE category_id = $1 AND publication_state = 'published' AND primary_image_url IS NOT NULL
-            AND min_price > 0 AND in_stock_count > 0 AND NOT (id = ANY($3::bigint[]))
+        `SELECT id::text FROM product WHERE category_id = $1 AND NOT (id = ANY($3::bigint[]))
           ORDER BY id LIMIT $2`,
-        [c, perCategory, skip],
+        [categoryIds[c], perCategory, skip],
       );
       out.push(...rows.map((r) => r.id));
     }
     return out;
   };
-  // Kullanıcı: dört kategoriden birer ürün görüntülemiş (kişisel sinyal).
-  const viewed = (await Promise.all([10, 5, 2, 6].map((c) => pick([c], 1)))).flat();
-  // Seçilmiş slotlar KİŞİSEL adaylarla bilerek örtüşür (10 ve 5 kategorileri): bölümler arası tekrar sınanır.
-  const curatedShown = await pick([10, 5, 8, 13, 11, 3], 4, viewed.map(Number));
-  const organicShown = await pick([2, 6], 3, viewed.map(Number));
-  const taken = [...viewed, ...curatedShown, ...organicShown].map(Number);
-  const curatedReserve = await pick([10, 5, 8, 13, 11, 3, 2, 6], 3, taken);
+  // Kullanıcı: ilk dört kategoriden birer ürün görüntülemiş (kişisel sinyal).
+  const viewed = await pick([0, 1, 2, 3], 1);
+  // Seçilmiş slotlar KİŞİSEL adaylarla bilerek örtüşür (0 ve 1): bölümler arası tekrar sınanır.
+  const curatedShown = await pick([0, 1, 4, 5, 6, 7], 4, viewed);
+  // Organik ürünler ilgi DIŞI kategorilerden: kişisel bölüm onları yutamaz, üç bölüm her gün vardır.
+  const organicShown = await pick([4, 5], 3, curatedShown);
+  const curatedReserve = await pick([0, 1, 4, 5, 6, 7], 3, [
+    ...viewed,
+    ...curatedShown,
+    ...organicShown,
+  ]);
   backup = await q(
     "SELECT slot_date::text, position, product_id::text, source FROM discovery_slot WHERE slot_date = $1",
     [today],
@@ -188,7 +223,7 @@ beforeAll(async () => {
   browser = await Browser.launch(CHROME);
   page = await browser.newPage();
   await page.setCookie(BASE, "session", token);
-  // Yerel katalogdaki görseller erişilemez: tüm dış görseller ağ katmanında, gerçekçi oranla ve ~30 KB
+  // Test görselleri gerçek bir adreste yoktur: tüm dış görseller ağ katmanında, gerçekçi oranla ve ~30 KB
   // boyutla karşılanır; her adresin gönderdiği bayt sayılır (kullanılmayan yedek yükü için).
   await page.serveHost(
     "*",
@@ -226,6 +261,15 @@ afterAll(async () => {
     await q("DELETE FROM user_activity_event WHERE user_id = $1", [userId]);
     await q("DELETE FROM app_user WHERE id = $1", [userId]);
   }
+  if (categoryIds.length > 0) {
+    await q(
+      "DELETE FROM offer WHERE product_id IN (SELECT id FROM product WHERE category_id = ANY($1))",
+      [categoryIds],
+    );
+    await q("DELETE FROM product WHERE category_id = ANY($1)", [categoryIds]);
+    await q("DELETE FROM category WHERE id = ANY($1)", [categoryIds]);
+  }
+  if (merchantId) await q("DELETE FROM merchant WHERE id = $1", [merchantId]);
   await owner.end();
 }, 60_000);
 

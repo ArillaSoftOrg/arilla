@@ -41,8 +41,8 @@ const TAG = `imgc${Date.now().toString(36)}`;
 const db = createDatabase(requireLocal("DATABASE_URL_OWNER"));
 const client = db.$client;
 
-const ACCEPT_LABEL = "Fotoğrafımın bu şekilde kullanılmasını kabul ediyorum";
-const DECLINE_LABEL = "Kabul etmiyorum";
+const ACCEPT_LABEL = "İzin ver ve fotoğrafı ekle";
+const DECLINE_LABEL = "Vazgeç";
 const WITHDRAW_LABEL = "İznimi geri çek";
 
 /** 96x96 duz renkli, gecerli PNG (bagimlilik yok). */
@@ -109,7 +109,7 @@ async function until(check: () => Promise<boolean>, what: string, ms = 15_000): 
     await wait(150);
   }
   const state = await page.evaluate<string>(
-    "JSON.stringify({open: document.querySelectorAll('dialog[open]').length, dialogs: document.querySelectorAll('dialog').length, url: location.href, files: document.querySelector('input[type=file]')?.files?.length, alert: document.querySelector('[role=alert]')?.innerText, tail: document.body.innerText.slice(-300)})",
+    "JSON.stringify({prompt: document.querySelectorAll('section[aria-modal=false]').length, url: location.href, files: document.querySelector('input[type=file]')?.files?.length, alert: document.querySelector('[role=alert]')?.innerText, tail: document.body.innerText.slice(-300)})",
   );
   throw new Error(`zaman aşımı: ${what} ${state}`);
 }
@@ -118,7 +118,11 @@ async function openChat(): Promise<void> {
   await page.goto(`${BASE}/sohbet/${conversationId}`);
   await wait(2500);
 }
-const dialogOpen = () => page.evaluate<boolean>("Boolean(document.querySelector('dialog[open]'))");
+/** Karar 0309: izin, fotoğrafa bağlı modal olmayan balonda (dar ekranda alt panel) sorulur. */
+const PROMPT = "section[aria-modal='false']";
+/** Sohbet kutusunun formu (sayfada geri bildirim için başka `textarea` formları da vardır). */
+const COMPOSER_SEND = `document.querySelector('input[type=file]').closest('form').querySelector('button[type=submit]')`;
+const dialogOpen = () => page.evaluate<boolean>(`Boolean(document.querySelector("${PROMPT}"))`);
 const hasPreview = () =>
   page.evaluate<boolean>("Boolean(document.querySelector('img[src^=\"blob:\"]'))");
 const clickByText = (text: string) =>
@@ -196,15 +200,19 @@ describe.skipIf(!CHROME)("sohbet fotoğrafı: açık rıza akışı (gerçek Chr
     ).toBe(true);
     await page.setFileInput("input[type=file]", png);
     await until(dialogOpen, "rıza penceresi");
-    const text = await page.evaluate<string>("document.querySelector('dialog[open]').innerText");
+    const text = await page.evaluate<string>(`document.querySelector("${PROMPT}").innerText`);
     expect(text).toContain("Gemini");
     expect(text).toContain("90 gün");
     expect(
       await page.evaluate<number>(
-        "document.querySelectorAll('dialog[open] input[type=checkbox]').length",
+        `document.querySelectorAll("${PROMPT} input[type=checkbox]").length`,
       ),
     ).toBe(0);
-    expect(await hasPreview()).toBe(false);
+    // Karar 0309: izinden önce yalnız yerel önizleme vardır ve gönderilemez.
+    expect(await hasPreview()).toBe(true);
+    await page.evaluate(`${COMPOSER_SEND}.click()`);
+    await wait(1000);
+    expect(await dialogOpen()).toBe(true);
     expect(await consentRows()).toHaveLength(0);
     expect(await attachmentCount()).toBe(0);
   });
@@ -231,7 +239,8 @@ describe.skipIf(!CHROME)("sohbet fotoğrafı: açık rıza akışı (gerçek Chr
     await page.setFileInput("input[type=file]", png);
     await until(dialogOpen, "rıza penceresi");
     expect(await clickByText(ACCEPT_LABEL)).toBe(true);
-    await until(hasPreview, "önizleme");
+    await until(async () => !(await dialogOpen()), "balon kapanışı");
+    expect(await hasPreview()).toBe(true);
     const rows = await consentRows();
     expect(rows).toHaveLength(1);
     expect(rows[0]?.granted).toBe(true);
@@ -245,9 +254,7 @@ describe.skipIf(!CHROME)("sohbet fotoğrafı: açık rıza akışı (gerçek Chr
   });
 
   it("görsel-only gönderim: ek saklanır, geçmişte görünür, yalnız sahibine sunulur", async () => {
-    await page.evaluate(
-      "document.querySelector('textarea').form.querySelector('button[type=submit]').click()",
-    );
+    await page.evaluate(`${COMPOSER_SEND}.click()`);
     await until(async () => (await attachmentCount()) === 1, "ek kaydı");
     await until(
       () =>
