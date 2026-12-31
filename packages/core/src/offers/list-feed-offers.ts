@@ -30,11 +30,15 @@ const MAX_QUERY = 100;
  * tahmin eder ve "en yeni" indeksini sirayla gezer; eslesmeyen kelimede tum tablo
  * taranir (2,19M teklifte 102 sn). Bu yuzden once tam metin indeksinden en fazla
  * SEARCH_CANDIDATE_CAP aday alinir ve yalnizca onlar siralanir. Aday sayisi siniri
- * asarsa kelime yogundur; o zaman sirali indeks hizla 24 sonuc bulur. Her iki yol da
- * SEARCH_TIMEOUT ile sinirlidir.
+ * asarsa kelime yogundur; o zaman sirali indeks hizla 24 sonuc bulur.
  */
 const SEARCH_CANDIDATE_CAP = 5_000;
-const SEARCH_TIMEOUT = "4s";
+/**
+ * Her liste sorgusunun (aramali ya da aramasiz) veritabani sure siniri. Sinir olmadiginda
+ * istemci vazgecse de sorgu calismaya devam edip havuz baglantisini tutuyordu. Web'in
+ * on katmani 15 sn'de vazgectigi icin havuz beklemesi (10 sn) + bu sinir altinda kalmalidir.
+ */
+const LIST_TIMEOUT_MS = 4_000;
 
 export interface FeedOfferCard {
   offerId: number;
@@ -57,7 +61,7 @@ export interface FeedOfferPage {
   hasMore: boolean;
   /** Kullanilan kurlar (para birimi -> kur); kur yoksa listede yok. */
   quotes: Record<string, FxQuote>;
-  /** Arama zaman asimina ugradi; sonuc yok sayilir, kullanicidan daha belirgin arama istenir. */
+  /** Sorgu sure sinirini asti: `items` bos olsa da "teklif yok" DEMEK DEGILDIR. */
   timedOut: boolean;
 }
 
@@ -92,6 +96,8 @@ export async function listFeedOffers(
   now: Date = new Date(),
   /** Yalnizca test: aday siniri (yogun kelime yolunu kucuk veriyle sinamak icin). */
   candidateCap: number = SEARCH_CANDIDATE_CAP,
+  /** Yalnizca test: sure siniri (ms). */
+  timeoutMs: number = LIST_TIMEOUT_MS,
 ): Promise<FeedOfferPage> {
   const kind = input.kind;
   const sort: FeedOfferSort = kind === "domestic" && input.sort === "price" ? "price" : "recent";
@@ -129,39 +135,45 @@ export async function listFeedOffers(
 
   let found: Row[];
   let timedOut = false;
-  if (!tsQuery) {
-    found = (await db.execute<Row>(select(filter))).rows;
-  } else {
-    try {
-      found = await db.transaction(async (tx) => {
-        await tx.execute(sql.raw(`SET LOCAL statement_timeout = '${SEARCH_TIMEOUT}'`));
-        // Aday asamasi yalnizca tam metin (bitmap) indeksini kullanabilsin.
-        await tx.execute(sql`SET LOCAL enable_seqscan = off`);
-        await tx.execute(sql`SET LOCAL enable_indexscan = off`);
-        const hits = await tx.execute<{ n: string }>(sql`
-          SELECT count(*) AS n FROM (
-            SELECT 1 FROM offer o WHERE ${filter} LIMIT ${candidateCap + 1}
-          ) h
-        `);
-        const dense = Number(hits.rows[0]?.n ?? 0) > candidateCap;
-        if (!dense) {
-          return (
-            await tx.execute<Row>(
-              select(sql`o.id IN (
-                SELECT o.id FROM offer o WHERE ${filter} LIMIT ${candidateCap + 1}
-              )`),
-            )
-          ).rows;
-        }
-        await tx.execute(sql`SET LOCAL enable_seqscan = on`);
-        await tx.execute(sql`SET LOCAL enable_indexscan = on`);
-        return (await tx.execute<Row>(select(filter))).rows;
-      });
-    } catch (error) {
-      if (pgCode(error) !== "57014") throw error;
-      found = [];
-      timedOut = true;
-    }
+  try {
+    // SET LOCAL yalniz bu isleme aittir: baglanti havuza sinirsiz haliyle doner.
+    found = await db.transaction(async (tx) => {
+      await tx.execute(sql.raw(`SET LOCAL statement_timeout = ${Math.trunc(timeoutMs)}`));
+      if (!tsQuery) return (await tx.execute<Row>(select(filter))).rows;
+
+      // Aday asamasi yalnizca tam metin (bitmap) indeksini kullanabilsin.
+      await tx.execute(sql`SET LOCAL enable_seqscan = off`);
+      await tx.execute(sql`SET LOCAL enable_indexscan = off`);
+      const hits = await tx.execute<{ n: string }>(sql`
+        SELECT count(*) AS n FROM (
+          SELECT 1 FROM offer o WHERE ${filter} LIMIT ${candidateCap + 1}
+        ) h
+      `);
+      const dense = Number(hits.rows[0]?.n ?? 0) > candidateCap;
+      if (!dense) {
+        return (
+          await tx.execute<Row>(
+            select(sql`o.id IN (
+              SELECT o.id FROM offer o WHERE ${filter} LIMIT ${candidateCap + 1}
+            )`),
+          )
+        ).rows;
+      }
+      await tx.execute(sql`SET LOCAL enable_seqscan = on`);
+      await tx.execute(sql`SET LOCAL enable_indexscan = on`);
+      return (await tx.execute<Row>(select(filter))).rows;
+    });
+  } catch (error) {
+    if (pgCode(error) !== "57014") throw error;
+    found = [];
+    timedOut = true;
+    // Sayfa 200 dondugu icin tek iz burasi. Arama metni (kisisel veri olabilir) yazilmaz.
+    console.error("[teklifler] liste sorgusu sure sinirini asti", {
+      kind,
+      sort,
+      page,
+      search: tsQuery !== null,
+    });
   }
 
   const rows = found.slice(0, FEED_OFFER_PAGE_SIZE);

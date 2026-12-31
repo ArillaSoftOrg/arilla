@@ -398,6 +398,11 @@ sınırlar (ücretsiz arama sayısı vb.) yazılmaz.
 | `offers.shipping_unknown` | Kargo ve vergi belirsiz |
 | `offers.source_international` | Yurt dışı |
 | `offers.sort_price` | En uygun fiyat |
+| `offers.timed_out_title` | Teklifler şu an yüklenemedi. |
+| `offers.timed_out_body` | Liste zamanında hazırlanamadı. Biraz sonra tekrar dene. |
+| `offers.timed_out_search_title` | Arama tamamlanamadı. |
+| `offers.timed_out_search_body` | Daha belirgin kelimelerle ya da biraz sonra tekrar dene. |
+| `offers.retry` | Tekrar dene |
 
 ## Doğrulanamayan fiyat (karar 0156)
 

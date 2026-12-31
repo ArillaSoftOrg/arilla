@@ -5,10 +5,11 @@ import {
   listFeedOffers,
 } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
-import { EmptyState, formatTRY, ProductCard } from "@arilla/ui";
+import { EmptyState, ErrorNotice, formatTRY, ProductCard } from "@arilla/ui";
 import type { Metadata } from "next";
 import { requireProductAccess } from "../lib/dal.ts";
 import { FxCredit, fxRateNote } from "../lib/fx-display.tsx";
+import actions from "../public-actions.module.css";
 import { SITE_BRAND } from "../site-config.ts";
 import styles from "./page.module.css";
 
@@ -39,8 +40,11 @@ const OFFERS_COPY = {
   sourceInternational: "Yurt dışı",
   emptyTitle: "Bu aramaya uyan teklif yok.",
   emptyBody: "Farklı bir kelimeyle aramayı dene ya da diğer sekmeye bak.",
-  timedOutTitle: "Arama tamamlanamadı.",
-  timedOutBody: "Daha belirgin kelimelerle tekrar dene.",
+  timedOutTitle: "Teklifler şu an yüklenemedi.",
+  timedOutBody: "Liste zamanında hazırlanamadı. Biraz sonra tekrar dene.",
+  timedOutSearchTitle: "Arama tamamlanamadı.",
+  timedOutSearchBody: "Daha belirgin kelimelerle ya da biraz sonra tekrar dene.",
+  retry: "Tekrar dene",
   next: "Sonraki sayfa",
   prev: "Önceki sayfa",
 } as const;
@@ -180,12 +184,26 @@ export default async function OffersPage({
         <button type="submit">{OFFERS_COPY.submit}</button>
       </form>
 
-      {result.items.length === 0 ? (
+      {result.timedOut ? (
+        // Boş sonuç DEĞİL: hata olarak gösterilir, aynı adres yeniden istenebilir (JS'siz).
+        <ErrorNotice
+          title={q ? OFFERS_COPY.timedOutSearchTitle : OFFERS_COPY.timedOutTitle}
+          message={q ? OFFERS_COPY.timedOutSearchBody : OFFERS_COPY.timedOutBody}
+          actions={
+            <a
+              className={actions.primary}
+              href={href({ tur: kind, q, sirala: sortParam, sayfa: result.page })}
+            >
+              {OFFERS_COPY.retry}
+            </a>
+          }
+        />
+      ) : result.items.length === 0 ? (
         <EmptyState
           className={styles.emptyPanel}
           headingLevel={2}
-          title={result.timedOut ? OFFERS_COPY.timedOutTitle : OFFERS_COPY.emptyTitle}
-          description={result.timedOut ? OFFERS_COPY.timedOutBody : OFFERS_COPY.emptyBody}
+          title={OFFERS_COPY.emptyTitle}
+          description={OFFERS_COPY.emptyBody}
         />
       ) : (
         // biome-ignore lint/a11y/noRedundantRoles: `list-style: none` Safari/VoiceOver'da liste rolunu dusurur.
