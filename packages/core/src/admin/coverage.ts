@@ -114,6 +114,20 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
     gaps: [],
   },
   {
+    // Karar 0389: sunucu toplayicisi; yonetim ekrani henuz yok.
+    id: "store_crawl",
+    label: "Sunucu mağaza toplayıcısı ve karşılanamayan aramalar",
+    tables: ["crawl_url", "crawl_store", "product_demand"],
+    status: "data_no_ui",
+    adminPaths: [],
+    gaps: [
+      { signal: "Hangi aramalar karşılanamadı, kaç kez istendi?", status: "data_no_ui" },
+      { signal: "Hangi mağaza duraklatıldı, neden?", status: "data_no_ui" },
+    ],
+    privacy:
+      "product_demand yalnız süzgeçten geçen ürün metnini tutar; kullanıcı, oturum ya da IP yok.",
+  },
+  {
     id: "catalog",
     label: "Katalog: ürün, teklif, varyant, fiyat",
     tables: [
@@ -557,8 +571,7 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
     id: "jobs",
     label: "İş koşuları",
     // Karar 0368 (0164): admin_stat_snapshot'ı günlük toplu iş yazar, yönetim sayfaları okur.
-    // Karar 0380 (0167): report_metric_snapshot'ı günlük temizlik işi yazar; ekranı henüz yok.
-    tables: ["job_run", "admin_stat_snapshot", "report_metric_snapshot"],
+    tables: ["job_run", "admin_stat_snapshot"],
     status: "visible",
     adminPaths: ["/yonetim/islemler", "/yonetim/islemler/isler"],
     gaps: [{ signal: "Uyarı geçmişi ve bildirim", status: "unmeasured" }],
@@ -676,6 +689,15 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
       "Yalnızca rızalı, arındırılmış sayfa yolu ve güvenli utm_*; satır düzeyi ziyaretçi verisi gösterilmez, 5 altı hücreler Diğer'e katılır.",
   },
   {
+    id: "reports",
+    label: "Kullanım raporları",
+    tables: ["admin_report", "report_metric_snapshot"],
+    status: "visible",
+    adminPaths: ["/yonetim/raporlar"],
+    gaps: [{ signal: "GA4 ve geçerli (bot ayıklanmış) tıklama sayısı", status: "unmeasured" }],
+    privacy: "Yalnızca toplam sayılar; hesap kimliği, e-posta, IP ya da arama metni yok.",
+  },
+  {
     id: "configuration",
     label: "Özellik bayrakları ve tavanlar",
     tables: [],
@@ -783,6 +805,7 @@ export const CRON_ROUTES: Readonly<Record<string, { job: string }>> = {
   "generate-discovery-slots": { job: "discovery_slots" },
   "interpret-queries": { job: "query_interpretation" },
   "marketing-campaigns": { job: "marketing_campaigns" },
+  "recover-turns": { job: "chat_turn_recovery" },
   "refresh-product-aggregates": { job: "product_aggregates" },
   "trigger-alerts": { job: "trigger_alerts" },
 };
@@ -837,6 +860,9 @@ export const CAPABILITY_COVERAGE: Readonly<Record<Capability, CapabilityCoverage
   "data.read": { class: "analyze", sensitive: false },
   "data.build": { class: "manage", sensitive: true },
   "data.export": { class: "manage", sensitive: true },
+  // Karar 0386: yalnızca toplam sayılar.
+  "reports.read": { class: "analyze", sensitive: false },
+  "reports.generate": { class: "manage", sensitive: false },
   // Karar 0115: yalnızca sayaç; kişi tanımlayıcısı yok.
   "links.read": { class: "analyze", sensitive: false },
   "links.manage": { class: "manage", sensitive: false },
@@ -857,6 +883,7 @@ export const AUDIT_TARGET_SUBSYSTEM: Readonly<Record<AdminTargetType, string>> =
   feedback: "inbox",
   chat_feedback: "chat_feedback",
   trend: "trends",
+  admin_report: "reports",
   trend_term: "trends",
   early_access_counter: "early_access",
   collection_run: "merchants_ingest",

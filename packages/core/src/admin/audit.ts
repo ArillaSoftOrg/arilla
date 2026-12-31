@@ -148,6 +148,9 @@ export type AdminAction =
    * seti anahtarı, sürüm, dönem, durum ve sayılar. `data.export_download`: tek bir
    * dosyanın indirilmesi (dosya adı ve sağlama toplamı).
    */
+  /** Karar 0386: kullanım raporu üretimi ve CSV indirme; numara, dönem ve sağlama toplamı. */
+  | "reports.generate"
+  | "reports.download"
   | "data.build"
   | "data.export"
   | "data.export_cancel"
@@ -209,6 +212,8 @@ export type AdminTargetType =
   /** Karar 0103: veri seti sürümü (`di_dataset_build`) ve dışa aktarım kaydı (`di_export`). */
   | "data_build"
   | "data_export"
+  /** Karar 0386: `admin_report` satırı (hedef: rapor numarası). */
+  | "admin_report"
   /** Karar 0115: `tracking_link` satırı. */
   | "tracking_link"
   /** Karar 0222: `email_setting` tek satırı (hedef kimliği "1"). */
@@ -235,6 +240,7 @@ export const AUDIT_TARGET_TYPES: readonly AdminTargetType[] = [
   "trend_term",
   "data_build",
   "data_export",
+  "admin_report",
   "tracking_link",
   "email_settings",
   "collection_template",

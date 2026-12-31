@@ -102,17 +102,7 @@ export function liveLinkNotes(link: LiveLinkResult): string[] {
 }
 
 /** Karar 0357: kullanıcı istemeden yapılan otomatik internet aramasının metinleri (docs/copy.md `chat.live_auto.*`). */
-export const CHAT_LIVE_AUTO_COPY = {
-  intro: "Aradığın ürünü katalogda bulamadım, internette de baktım.",
-  exactTitle: "Aradığın ürünün internetteki karşılıkları",
-  noExact: "Aradığın ürünün tam karşılığını internette de bulamadım.",
-  similarTitle: "Benzer ürünler",
-  noneFound: "İnternette de baktım ama uygun ürün bulamadım.",
-  exactTitleFor: (name: string) => `${name}: internetteki karşılıkları`,
-  noExactFor: (name: string) => `${name} için tam karşılığı internette de bulamadım.`,
-  similarTitleFor: (name: string) => `${name}: benzer ürünler`,
-  noneFoundFor: (name: string) => `${name} için internette uygun ürün bulamadım.`,
-} as const;
+export { CHAT_LIVE_AUTO_COPY } from "@arilla/core/chat-auto-sections";
 
 /** Otomatik internet aramasında tam karşılık bulundu mu (sonuç bloğu katalog ızgarasının ÜSTÜNE alınır). */
 export function autoHasExact(payload: {

@@ -23,6 +23,8 @@ export interface BlockActions {
   chip: (envelope: unknown) => void;
   /** Süren araştırma bitti ya da durduruldu: sohbet yeniden okunur. */
   refresh: () => void;
+  /** Tamamlanamayan katalog araması yeniden denenir. */
+  retrySearch: (seq: number) => void;
 }
 
 function Question({ question, actions }: { question: MobileQuestion; actions: BlockActions }) {
@@ -276,9 +278,18 @@ export function Block({
         <View>
           <T variant="strong">{block.title}</T>
           <T tone="muted">{block.description}</T>
+          {block.retry ? (
+            <Button
+              label="Tekrar dene"
+              kind="secondary"
+              onPress={() => actions.retrySearch(block.retry?.seq ?? 0)}
+            />
+          ) : null}
         </View>
       );
     default:
+      // Karar 0390: sözleşmeye eklenen tür burada çizilmeden derlenmez; eski sunucu/yeni istemci için boş.
+      block satisfies never;
       return null;
   }
 }

@@ -187,6 +187,34 @@ services:
     pids_limit: 128
     stop_grace_period: 60s
 
+  # --- Magaza toplayicisi (karar 0389) -------------------------------------------
+  # Saglayici anahtari ALMAZ: yalniz veritabani. CRAWL_STORES bos ise hicbir istek atmaz.
+  crawler:
+    <<: *service
+    profiles: ["crawl"]
+    restart: "no"
+    image: ${ARILLA_INGEST_IMAGE:-ghcr.io/arillasoftorg/arilla-ingest}:${ARILLA_TAG:?ARILLA_TAG gerekli}${ARILLA_INGEST_DIGEST:+@}${ARILLA_INGEST_DIGEST:-}
+    command: ["python", "-m", "collect.stores", "run"]
+    env_file:
+      - path: ${ARILLA_ENV_DIR:-/opt/arilla/env}/crawler.env
+        required: false
+    environment:
+      JOB_RUN_TRIGGER: manual
+    networks: [data, egress]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: ["/tmp:size=64m"]
+    mem_limit: 768m
+    memswap_limit: 768m
+    cpus: 1.0
+    pids_limit: 128
+    stop_grace_period: 60s
+
   # --- Zamanlayici (yalniz HTTP + CRON_SECRET) -----------------------------------
   cron:
     <<: *service
