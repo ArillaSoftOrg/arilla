@@ -1,36 +1,71 @@
-import type { MobileProductDetail } from "@contract";
+import type { MobileLibrary, MobileProductDetail } from "@contract";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ScrollView, useWindowDimensions, View } from "react-native";
 import { api, errorText } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { openMerchant } from "../../lib/exit";
+import { feedback } from "../../lib/feedback";
 import { useLoad } from "../../lib/useLoad";
 import { Button, T } from "../../ui/base";
 import { showDialog } from "../../ui/dialog";
+import { FavoriteHeart } from "../../ui/favorite-heart";
 import { Loaded } from "../../ui/list";
 import { ProductRail } from "../../ui/products";
 import { useTheme } from "../../ui/theme";
 
+/**
+ * Favori (kütüphaneye kaydet) kalbi. Durum kütüphane listesinden okunur; geri bildirim (ses + haptik) YALNIZ
+ * başarılı durum değişikliğinde çalar: eklendi → ses + haptik, çıkarıldı → yalnız haptik, "zaten var" → sessiz eşitleme.
+ */
+function ProductFavorite({ productId }: { productId: number }) {
+  const { signedIn } = useAuth();
+  const library = useLoad<MobileLibrary>(signedIn ? "library" : null);
+  const [override, setOverride] = useState<boolean | null>(null);
+  const busy = useRef(false);
+  const saved =
+    override ?? library.data?.saved.some((item) => item.productId === productId) ?? false;
+
+  async function toggle() {
+    if (!signedIn) return router.push("/login");
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      if (saved) {
+        await api(`library/${productId}`, { method: "DELETE" });
+        setOverride(false);
+        feedback.favoriteRemoved();
+      } else {
+        const result = await api<{ status: string }>("library", {
+          method: "POST",
+          body: { productId },
+        });
+        setOverride(true);
+        if (result.status === "saved") feedback.favoriteAdded();
+      }
+    } catch (error) {
+      showDialog(saved ? "Kaldırılamadı" : "Kaydedilemedi", errorText(error));
+    } finally {
+      busy.current = false;
+    }
+  }
+
+  return (
+    <FavoriteHeart
+      saved={saved}
+      onPress={() => void toggle()}
+      label={saved ? "Kütüphaneden kaldır" : "Kütüphaneye kaydet"}
+    />
+  );
+}
+
 export default function Product() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const state = useLoad<MobileProductDetail>(`products/${encodeURIComponent(slug)}`);
-  const { signedIn } = useAuth();
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
-  const [saved, setSaved] = useState(false);
   const imageWidth = width - 32;
-
-  async function save(productId: number) {
-    if (!signedIn) return router.push("/login");
-    try {
-      await api("library", { method: "POST", body: { productId } });
-      setSaved(true);
-    } catch (error) {
-      showDialog("Kaydedilemedi", errorText(error));
-    }
-  }
 
   return (
     <Loaded state={state}>
@@ -47,19 +82,16 @@ export default function Product() {
               />
             ))}
           </ScrollView>
-          <View style={{ gap: 4 }}>
-            {data.product.brand ? <T tone="muted">{data.product.brand}</T> : null}
-            <T variant="heading" accessibilityRole="header">
-              {data.product.title}
-            </T>
-            <T variant="title">{data.product.price}</T>
+          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
+            <View style={{ flex: 1, gap: 4 }}>
+              {data.product.brand ? <T tone="muted">{data.product.brand}</T> : null}
+              <T variant="heading" accessibilityRole="header">
+                {data.product.title}
+              </T>
+              <T variant="title">{data.product.price}</T>
+            </View>
+            <ProductFavorite productId={data.product.productId} />
           </View>
-          <Button
-            label={saved ? "Kütüphaneye eklendi" : "Kütüphaneye kaydet"}
-            kind="secondary"
-            disabled={saved}
-            onPress={() => void save(data.product.productId)}
-          />
           <View style={{ gap: 8 }}>
             <T variant="heading" accessibilityRole="header">
               Mağazalar

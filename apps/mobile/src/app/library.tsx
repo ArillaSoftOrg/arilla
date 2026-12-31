@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { View } from "react-native";
 import { api, errorText } from "../lib/api";
 import { useAuth } from "../lib/auth";
+import { feedback } from "../lib/feedback";
 import { useLoad } from "../lib/useLoad";
 import { Button, Notice, T } from "../ui/base";
 import { showDialog } from "../ui/dialog";
@@ -25,6 +26,7 @@ export default function Library() {
   async function remove(productId: number) {
     try {
       await api(`library/${productId}`, { method: "DELETE" });
+      feedback.favoriteRemoved();
       await state.reload();
     } catch (error) {
       showDialog("Kaldırılamadı", errorText(error));

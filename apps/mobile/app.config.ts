@@ -73,12 +73,13 @@ const config: ExpoConfig = {
     [
       "expo-splash-screen",
       {
-        image: "./assets/splash.png",
-        imageWidth: 160,
+        // Logo yerel ekranda değil, JS intro'sunda (src/ui/intro.tsx) belirir: yalnız arka plan rengi.
         backgroundColor: "#fcfcfc",
         dark: { backgroundColor: "#0e0f11" },
       },
     ],
+    // Uygulama sesleri için; kayıt gerekmediğinden mikrofon izni eklenmez (konuşma tanıma kendi iznini ister).
+    ["expo-audio", { microphonePermission: false }],
     ["expo-build-properties", { android: { usesCleartextTraffic: insecure } }],
   ],
   extra: { apiUrl },
