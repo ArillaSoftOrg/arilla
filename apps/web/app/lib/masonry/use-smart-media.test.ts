@@ -79,9 +79,31 @@ describe("useSmartMedia", () => {
     ];
     expect(new Set(ratios).size).toBe(1);
     expect(Number.parseFloat(ratios[0] as string)).toBe(0.75);
-    expect(probe.analyze.mock.calls).toEqual([
-      [PROBE, PROBE],
-      [PROBE, PROBE],
-    ]);
+    // Her istek (erken ve yukleme) ayni sabit dosyayi ister; gercek `analyzeImage` birlestirir.
+    for (const call of probe.analyze.mock.calls) expect(call).toEqual([PROBE, PROBE]);
+  });
+
+  it("cerceve gorsel yuklenmeden uygulanir", async () => {
+    probe.analyze.mockImplementation(async () => {
+      probe.cached.mockReturnValue({ ratio: 0.75, box: null });
+      return { ratio: 0.75, box: null };
+    });
+    function Grid() {
+      const ref = useRef<HTMLDivElement>(null);
+      useSmartMedia(ref, {}, () => {});
+      return createElement(
+        "div",
+        { ref },
+        createElement("div", { "data-smart-media": true }, createElement("img", { src: SRC })),
+      );
+    }
+    const host = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(host);
+    await act(async () => root.render(createElement(Grid)));
+    const media = host.querySelector("[data-smart-media]") as HTMLElement;
+    expect(Number.parseFloat(media.style.aspectRatio)).toBe(0.75);
+    expect(probe.analyze.mock.calls).toEqual([[PROBE, PROBE]]);
+    act(() => root.unmount());
+    host.remove();
   });
 });

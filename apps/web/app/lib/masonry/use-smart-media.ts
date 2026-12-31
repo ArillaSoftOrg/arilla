@@ -174,6 +174,15 @@ export function useSmartMedia(
   useEffect(() => {
     const root = containerRef.current;
     if (!root) return;
+    // Karar 0388: sabit dosya ekrandaki görseli beklemeden istenir; çerçeve (kart yüksekliği)
+    // görsel boyanmadan uygulanır, yavaş ağda sonradan kayma olmaz.
+    const frameEarly = (img: HTMLImageElement) => {
+      const probe = probeOf(img);
+      if (!probe) return;
+      void analyzeImage(probe, probe).then((entry) => {
+        if (entry && img.isConnected && img.dataset.smartSeen !== "1") process(img);
+      });
+    };
     const scan = () => {
       // Hidrasyondan önce yüklenmiş görseller `load` olayını kaçırmış olabilir; önbellekli olanlar hemen çerçevelenir.
       for (const img of root.querySelectorAll<HTMLImageElement>(`${MEDIA_SELECTOR} img`)) {
@@ -183,6 +192,8 @@ export function useSmartMedia(
           process(img);
         } else if (getCachedEntry(cacheKeyOf(img))) {
           process(img);
+        } else {
+          frameEarly(img);
         }
       }
     };
