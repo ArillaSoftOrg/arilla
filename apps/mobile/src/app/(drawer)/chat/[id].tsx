@@ -39,6 +39,7 @@ export default function ChatScreen() {
         title="Giriş gerekli"
         description="Bu sohbeti görmek için giriş yap."
         action="Giriş yap"
+        actionKind="brand"
         onAction={() => router.push("/login")}
       />
     );

@@ -122,11 +122,18 @@ export function render(light, dark) {
   return `// ÜRETİLDİ: npm run tokens. Elle düzenleme; kaynak packages/ui/src/tokens.css.\nexport const light = {\n${body(light)}} as const;\nexport const dark: Record<keyof typeof light, string> = {\n${body(dark)}};\n`;
 }
 
-/** tokens.css metninden (yorumlar atılır) üretilen tokens.ts içeriği. */
-export function generate(cssText) {
-  const css = cssText.replace(/\/\*[\s\S]*?\*\//g, "");
-  const lightRaw = declarations(block(css, ":root {"));
-  const darkRaw = declarations(block(css, ':root[data-theme="dark"]'));
+/**
+ * CSS metinlerinden (yorumlar atılır) üretilen tokens.ts içeriği: tokens.css ve rol adlarını
+ * taşıyan semantic.css. Sonraki dosya öncekinin belirteçlerine başvurabilir.
+ */
+export function generate(...cssTexts) {
+  const lightRaw = {};
+  const darkRaw = {};
+  for (const text of cssTexts) {
+    const css = text.replace(/\/\*[\s\S]*?\*\//g, "");
+    Object.assign(lightRaw, declarations(block(css, ":root {")));
+    Object.assign(darkRaw, declarations(block(css, ':root[data-theme="dark"]')));
+  }
   const { light, dark, skipped } = buildThemes(lightRaw, darkRaw);
   return { text: render(light, dark), light, dark, skipped };
 }

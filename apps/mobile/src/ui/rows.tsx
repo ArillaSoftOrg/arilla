@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import type { ReactNode } from "react";
 import { Modal, Pressable, StyleSheet, Switch, useWindowDimensions, View } from "react-native";
 import { T } from "./base";
-import { useTheme } from "./theme";
+import { fonts, useTheme } from "./theme";
 
 type Icon = keyof typeof Ionicons.glyphMap;
 
@@ -108,8 +108,9 @@ export function SwitchRow({
         <Switch
           value={value}
           disabled={disabled}
-          trackColor={{ false: colors.lineStrong, true: colors.verified }}
-          thumbColor={colors.surfaceRaised}
+          // Web'deki anahtar (hesap/gizlilik): açıkken koyu yol, lime düğme.
+          trackColor={{ false: colors.lineStrong, true: colors.featureBg }}
+          thumbColor={value ? colors.featureAccent : colors.surfaceRaised}
           ios_backgroundColor={colors.lineStrong}
         />
       </View>
@@ -150,26 +151,30 @@ export function ChoiceMenu<V extends string>({
             },
           ]}
         >
-          {options.map(([value, label, icon]) => (
-            <Pressable
-              key={value}
-              accessibilityRole="radio"
-              accessibilityLabel={label}
-              accessibilityState={{ checked: value === selected }}
-              android_ripple={{ color: colors.surfaceHover }}
-              onPress={() => {
-                onSelect(value);
-                onClose();
-              }}
-              style={styles.option}
-            >
-              <Ionicons name={icon} size={19} color={colors.ink} />
-              <T style={styles.label}>{label}</T>
-              {value === selected ? (
-                <Ionicons name="checkmark" size={19} color={colors.verified} />
-              ) : null}
-            </Pressable>
-          ))}
+          {options.map(([value, label, icon]) => {
+            const active = value === selected;
+            const color = active ? colors.selectedInk : colors.ink;
+            return (
+              <Pressable
+                key={value}
+                accessibilityRole="radio"
+                accessibilityLabel={label}
+                accessibilityState={{ checked: active }}
+                android_ripple={{ color: colors.surfaceHover }}
+                onPress={() => {
+                  onSelect(value);
+                  onClose();
+                }}
+                style={[styles.option, active && { backgroundColor: colors.selectedBg }]}
+              >
+                <Ionicons name={icon} size={19} color={color} />
+                <T style={[styles.label, { color }, active && { fontFamily: fonts.semibold }]}>
+                  {label}
+                </T>
+                {active ? <Ionicons name="checkmark" size={19} color={color} /> : null}
+              </Pressable>
+            );
+          })}
         </View>
       </Pressable>
     </Modal>

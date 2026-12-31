@@ -115,7 +115,11 @@ export default function GuestSearch() {
           {result.text ? <T>{result.text}</T> : null}
           <ProductGrid products={result.products} />
           {!signedIn ? (
-            <Button label="Giriş yap ve sohbete devam et" onPress={() => router.push("/login")} />
+            <Button
+              label="Giriş yap ve sohbete devam et"
+              kind="brand"
+              onPress={() => router.push("/login")}
+            />
           ) : null}
         </View>
       )}
@@ -123,6 +127,7 @@ export default function GuestSearch() {
         <T>Giriş yaparsan bu arama sohbetine taşınır ve sorularını sorabilirsin.</T>
         <Button
           label="Giriş yap"
+          kind="brand"
           onPress={() => {
             setPrompt(false);
             router.push("/login");
