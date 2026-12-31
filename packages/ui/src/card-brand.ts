@@ -1,4 +1,4 @@
-/** Veride marka yerine duran yer tutucular (karar 0394): kartta marka satiri olarak yazilmaz. */
+/** Veride marka yerine duran yer tutucular (karar 0396): kartta marka satiri olarak yazilmaz. */
 const PLACEHOLDER_BRAND =
   /^(diğer|diger|other|generic|genel markalar|markasız|unbranded|no brand|yok)$/i;
 

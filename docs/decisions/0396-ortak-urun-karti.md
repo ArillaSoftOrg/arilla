@@ -1,4 +1,4 @@
-# 0394 — Ortak ürün kartı: "Sade Raf" (Design System 2.0, PR 9)
+# 0396 — Ortak ürün kartı: "Sade Raf" (Design System 2.0, PR 9)
 
 ## Karar
 

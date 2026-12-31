@@ -8,7 +8,7 @@ const base = { href: "/urun/x", title: "Acme Pantolon", imageUrl: null, minPrice
 const card = (props: Record<string, unknown>) =>
   renderToStaticMarkup(createElement(ProductCard, { ...base, quiet: true, ...props }));
 
-describe("ortak ürün kartı (karar 0394)", () => {
+describe("ortak ürün kartı (karar 0396)", () => {
   it("sırası: marka, ad, fiyat, mağaza", () => {
     const html = card({
       brand: "Acme",
