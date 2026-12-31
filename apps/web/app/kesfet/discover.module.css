@@ -125,7 +125,7 @@ a.link:focus-visible {
   text-decoration: underline;
 }
 
-/* Fiyat birincil (karar 0396); mağaza sayısı ikincil, altında. */
+/* Fiyat birincil (karar 0399); mağaza sayısı ikincil, altında. */
 .price {
   margin: 0;
   font-size: 1.0625rem;

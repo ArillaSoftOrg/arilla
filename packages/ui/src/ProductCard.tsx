@@ -46,7 +46,7 @@ export interface ProductCardProps {
    */
   action?: ReactNode;
   /**
-   * Istege bagli ikincil eylem (yalniz `quiet`, karar 0396): marka satirinin saginda durur
+   * Istege bagli ikincil eylem (yalniz `quiet`, karar 0399): marka satirinin saginda durur
    * (orn. sohbet "Ürün işlemleri"). Baglantinin kardesidir.
    */
   menu?: ReactNode;
@@ -71,7 +71,7 @@ export interface ProductCardProps {
    * urun sinirina gore kontrollu kirpmayi uygular. Izgara disinda etkisizdir.
    */
   smartMedia?: boolean;
-  /** Sade kart (karar 0274, 0396): kenarliksiz govde, belirgin fiyat; ortak kart standardi. Varsayilan kapali. */
+  /** Sade kart (karar 0274, 0399): kenarliksiz govde, belirgin fiyat; ortak kart standardi. Varsayilan kapali. */
   quiet?: boolean;
   /**
    * Kisa gosterim basligi (karar 0282, yalniz `quiet`): kartta en cok iki satir gorunur, tam baslik

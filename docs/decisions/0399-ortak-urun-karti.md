@@ -1,9 +1,10 @@
-# 0396 — Ortak ürün kartı: "Sade Raf" (Design System 2.0, PR 9)
+# 0399 — Ortak ürün kartı: "Sade Raf" (Design System 2.0, PR 9)
 
 ## Karar
 
-Keşfet, arama, sohbet, Fiyatı Düşenler, Kaydettiklerim ve Alarmlarım aynı kart düzenini kullanır
-(görsel onay: 31.12.2026, A alternatifi):
+Keşfet, arama, sohbet, Fiyatı Düşenler ve Kaydettiklerim aynı kart düzenini kullanır (görsel onay:
+A alternatifi). Alarmlarım liste düzenini korur (kart ızgarası reddedildi): kutusuz satır, mat
+küçük görsel, en çok iki satır ad, güncel fiyat, alarm koşulu ve durumu, "Kaldır".
 
 - Kutu ve kenarlık yok; görsel `--radius-lg` köşeli, mevcut mat zemini üzerinde (karar 0347).
 - Sıra: görsel, marka, en çok iki satır ad, belirgin fiyat (17 px, 700), mağaza ya da "N mağaza".
@@ -14,6 +15,8 @@ Keşfet, arama, sohbet, Fiyatı Düşenler, Kaydettiklerim ve Alarmlarım aynı 
 - Marka, mağaza, favori ve indirim yalnız o yüzeyin mevcut verisinde varsa gösterilir. Yer tutucu
   markalar ("Diğer", "Markasız", "Genel Markalar") yazılmaz. Renk bilgisi hiçbir kart verisinde
   yoktur, gösterilmez.
+- Görselsiz üründe mat yerine temaya uyan nötr `--surface` yer tutucu; fotoğraflarda mat değişmez.
+- Fiyatı Düşenler'de fiyat, eski fiyat ve "↓ %N" alt alta, sola hizalı.
 - Sütun sayıları, masonry, görsel oranları ve görsel yükleme değişmez.
 
 `ProductCard`'ın `quiet` varyantı bu standarttır; `quiet` olmayan yüzeyler (trend, ürün sayfası

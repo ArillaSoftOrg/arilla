@@ -1,4 +1,4 @@
-/* Fiyat dususu karti (karar 0379, 0396): kutusuz ortak kart; indirim yalniz `--save`. */
+/* Fiyat dususu karti (karar 0379, 0399): kutusuz ortak kart; indirim yalniz `--save`. */
 .card {
   display: flex;
   flex-direction: column;
@@ -27,6 +27,10 @@
   overflow: hidden;
   border-radius: var(--radius-lg);
   background: var(--media-mat);
+}
+
+.media:not(:has(img)) {
+  background: var(--surface);
 }
 
 .media img {
@@ -60,11 +64,11 @@
   line-height: 1.35;
 }
 
+/* Fiyat, eski fiyat ve yuzde her genislikte ayni sirada, alt alta: kisa/uzun tutarda hiza degismez. */
 .prices {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: var(--space-2);
+  flex-direction: column;
+  align-items: flex-start;
   font-variant-numeric: tabular-nums;
 }
 

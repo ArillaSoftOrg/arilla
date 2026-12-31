@@ -19,13 +19,13 @@
   cursor: pointer;
 }
 
-/* Karar 0396: kartta favori notr; kayitli durum dolu kalple anlatilir (renk tek basina degil). */
+/* Karar 0399: kartta favori notr; kayitli durum dolu kalple anlatilir (renk tek basina degil). */
 .cardActions .iconButton[aria-pressed="true"] {
   border-color: var(--line);
   color: var(--ink);
 }
 
-/* Karar 0396: kartin marka satirindaki islem dugmesi; kutusuz, gorunur 32px, dokunma hedefi 44px. */
+/* Karar 0399: kartin marka satirindaki islem dugmesi; kutusuz, gorunur 32px, dokunma hedefi 44px. */
 .menuButton {
   position: relative;
   display: inline-flex;

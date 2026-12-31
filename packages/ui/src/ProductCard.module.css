@@ -140,7 +140,7 @@
   min-height: 7rem;
 }
 
-/* Sade kart (karar 0274, 0282, 0396 "Sade Raf"): kutu ve kenarlik yok. Sira: gorsel, marka (+ikincil
+/* Sade kart (karar 0274, 0282, 0399 "Sade Raf"): kutu ve kenarlik yok. Sira: gorsel, marka (+ikincil
    eylem), en cok iki satir ad, belirgin fiyat, magaza. Zemin ve karisim karar 0347'deki gibi. */
 .quiet {
   overflow: visible;
@@ -152,6 +152,11 @@
   overflow: hidden;
   border-radius: var(--radius-lg);
   background: var(--media-mat);
+}
+
+/* Gorselsiz urun: acik mat yerine temaya uyan notr yuzey (acik temada ayni renk). */
+.quiet .media:not(:has(img)) {
+  background: var(--surface);
 }
 
 .quiet .image {
