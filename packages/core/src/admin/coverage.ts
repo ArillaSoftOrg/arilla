@@ -136,6 +136,10 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
       "product_price_stats",
       // Karar 0379: gozlenen fiyat dususleri (turetilmis).
       "price_drop",
+      // Karar 0385: izinli karsilastirma kaynagindan piyasa verisi (pilot).
+      "market_product",
+      "market_offer",
+      "market_price_day",
       // Karar 0111: pazaryeri saticisi, kanonik varyant, kaynak kategori esleme.
       "seller",
       "canonical_variant",

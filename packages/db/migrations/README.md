@@ -242,3 +242,4 @@ DETACH edilir.
 | `0168_account_leagues.sql` | Hesabim ligleri (karar 0381): `league_member`, `league_event`, `league_comparison`, `league_week`, `league_badge`. Yalnizca ekleme; kaynak hareketi ve rozet uygulama rolunce degistirilemez. |
 | `0169_mani_points.sql` | ManiPuan (karar 0375): `league_event.flavor`, `mp_member`, `mp_ledger`, `mp_achievement`. Yalnizca ekleme; defter uygulama rolunce degistirilemez. |
 | `0170_mani_rewards.sql` | ManiPuan asama 3 (karar 0382): `mp_pause`, `mp_report`, `mp_feedback_award`, `mp_invite_block`, `mp_redemption`. Yalnizca ekleme. |
+| `0171_market_price.sql` | Piyasa verisi pilotu (karar 0385): `market_product`, `market_offer`, `market_price_day`; `price_point` degildir. Yalnizca ekleme. |

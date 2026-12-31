@@ -46,6 +46,7 @@ packages = [
     "affiliate",
     "db",
     "deals",
+    "market",
     "collect",
     "collect.sources",
     "collect.link",

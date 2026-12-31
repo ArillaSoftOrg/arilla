@@ -37,6 +37,7 @@
     "./catalog-collection-sites": "./src/catalog-collection/site-adapter.ts",
     "./catalog-collection-description": "./src/catalog-collection/trendyol-description.ts",
     "./catalog-discovery-extract": "./src/catalog-collection/discovery-extract.ts",
+    "./catalog-collection-cimri": "./src/catalog-collection/cimri.ts",
     "./errors": "./src/errors/index.ts",
     "./llm-cost-fx": "./src/llm/cost-fx.ts",
     "./research-timeline": "./src/chat/research-timeline.ts",

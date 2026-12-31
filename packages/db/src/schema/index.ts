@@ -39,6 +39,7 @@ export * from "./feed.ts";
 export * from "./feedback.ts";
 export * from "./forms.ts";
 export * from "./league.ts";
+export * from "./market-price.ts";
 export * from "./marketing.ts";
 export * from "./ops.ts";
 export * from "./price.ts";
