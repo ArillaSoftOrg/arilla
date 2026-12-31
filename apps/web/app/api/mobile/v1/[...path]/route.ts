@@ -24,7 +24,7 @@ const ID = "([0-9a-fA-F-]{36})";
 
 /** Oturumsuz çağrılabilen uçlar (misafir ve giriş). */
 const PUBLIC: [string, RegExp, PublicHandler][] = [
-  ["GET", /^config$/, () => account.config()],
+  ["GET", /^config$/, (request) => account.config(request)],
   ["GET", /^auth\/start$/, (request) => account.authStart(request)],
   ["POST", /^auth\/exchange$/, (request) => account.authExchange(request)],
   ["POST", /^auth\/apple$/, (request) => account.authApple(request)],

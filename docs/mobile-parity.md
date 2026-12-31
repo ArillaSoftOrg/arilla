@@ -22,7 +22,21 @@ doğrulanmadı.
 | Fiyat alarmı kurma (mobilde yalnız listele/sil) | `core/account/alerts.ts` |
 | Push bildirimi | hiçbir platformda yok |
 
-## Kapanacak farklar (F1–F3'te)
+## Henüz tek yerde kurulmayan sunumlar
 
-Otomatik Shopping, link sonucunun lig kaydı, bütçeyle kesilen arama mesajı, boş sonuçta danışman
-rehberi, karşılaştırma ortağı notu, araştırmanın sunucuda başlaması, arama "tekrar dene".
+Arama turu (`composeSearchTurn`) ve mesajda neyin gösterileceği (`planAssistantMessage`) ortaktır.
+Link sonucu, canlı/ikinci el kartları, araştırma cevabı ve misafir araması aynı çekirdek verisini
+okur ama web ve mobilde ayrı dizilir. Bilinen küçük farklar:
+
+- Karşılaştırma takip çipi mobilde yok (ürün seçme paneli web'e özgü).
+- Sorulmayan sorunun seçenekleri web'de çip, mobilde tek satır metin.
+
+## Geri alma
+
+| Bayrak | Etkisi |
+|---|---|
+| `TURN_WORK=legacy` | Mobilde otomatik Shopping, araştırmayı sunucuda başlatma, link lig kaydı ve cron kurtarma kapanır |
+| `MOBILE_COMPOSER=legacy` | Mobilde web ile eşitlenen metin ve sıra kuralları eski haline döner |
+| `FEATURE_PLATFORM_OFF=image:ios` | Bir özelliğin arayüzünü tek platformda kapatır (sunucu uçları açık kalır) |
+
+Web'in ortak kurucuya geçişinin bayrağı yoktur; geri alma commit'i geri almaktır.

@@ -197,6 +197,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm db:migrate && pnpm db:bootstrap-role && pnpm db:partitions && pnpm seed
       - run: pnpm --filter @arilla/web exec vitest run -c vitest.integration.config.ts app/api/mobile
+      - run: pnpm --filter @arilla/core exec vitest run -c vitest.integration.config.ts src/chat/turn
 
   build:
     name: web build

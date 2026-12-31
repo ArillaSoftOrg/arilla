@@ -5,16 +5,13 @@ import {
   isChatAnswerEnabled,
   isChatAnswerProductRefsEnabled,
   isChatDiscoveryEnabled,
-  isChatImageEnabled,
-  isChatProgressEnabled,
   isChatResearchEnabled,
-  isChatResearchTimelineEnabled,
-  isChatSseEnabled,
   isChatTurnV3Enabled,
   isChatUxV2Enabled,
   loadAnswerProductCards,
   loadConversation,
   loadResearchRuns,
+  resolveFeatures,
 } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
 import { notFound } from "next/navigation";
@@ -101,7 +98,9 @@ export async function ConversationView({
     ? await loadResearchRuns(getDatabase(), { userId, conversationId: view.id }).catch(() => [])
     : [];
 
-  const imageEnabled = isChatImageEnabled();
+  // Karar 0386: görünür özellikler mobil `config` ile aynı kayıttan.
+  const features = resolveFeatures({ userId, platform: "web" });
+  const imageEnabled = features.image;
   const imageConsent = imageEnabled && (await hasChatImageConsent(getDatabase(), userId));
 
   return (
@@ -114,9 +113,9 @@ export async function ConversationView({
       questionMessage={question ? (last?.content ?? "") : ""}
       lastUserText={lastUser?.content ?? view.title}
       lastSeq={last?.seq ?? 0}
-      streamEnabled={isChatSseEnabled()}
-      timelineEnabled={isChatResearchTimelineEnabled()}
-      progressEnabled={isChatProgressEnabled(userId)}
+      streamEnabled={features.sse}
+      timelineEnabled={features.researchTimeline}
+      progressEnabled={features.progress}
     >
       <ChatThread
         messages={view.messages}
@@ -126,7 +125,7 @@ export async function ConversationView({
         answerEnabled={isChatAnswerEnabled(userId)}
         actionTarget={actionTarget}
         answerCards={answerCards}
-        timelineEnabled={isChatResearchTimelineEnabled()}
+        timelineEnabled={features.researchTimeline}
         research={research}
       />
     </ChatInteractive>

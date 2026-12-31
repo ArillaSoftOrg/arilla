@@ -31,6 +31,7 @@ export type {
   ClarificationQuestion,
 } from "./clarification/types.ts";
 export { decodeInputs, encodeInput } from "./clarification/url-state.ts";
+export * from "./config/features.ts";
 export * from "./config/index.ts";
 export * from "./consent/account-consent.ts";
 export * from "./consent/marketing-email-copy.ts";

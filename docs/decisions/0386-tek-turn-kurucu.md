@@ -6,7 +6,11 @@
   yazılmaz; istemciler yalnız platforma özgü sunumu yönetir.
 - Sohbet turunun yan etkili işi (arama kaynağı, ücretli çağrı, kayıt, puan) ile cevabın okunup
   dizilmesi ayrılır: iş `packages/core/src/chat/turn` içinde bir kez yapılır; okuma yan etkisizdir.
-  Sayfa çizimi ve istemci kodu ücretli çağrı başlatmaz, kayıt yazmaz. Geçiş aşamalıdır (F1–F3).
+  Sayfa çizimi ve istemci kodu ücretli çağrı başlatmaz, kayıt yazmaz. Ortak işlevler:
+  `composeSearchTurn` (arama turunun bütün kararları), `planAssistantMessage` (mesajda ne gösterilir),
+  `ensureAutoShopping`, `recoverPendingTurns`. Görünür bayraklar `core/config/features.ts`'tedir.
+  `composeSearchTurn` tam yan etkisiz DEĞİLDİR: ilk okuyan istek aramayı, Shopping'i ve
+  değerlendirmeyi mevcut kilit ve kayıtlarla bir kez üretir, sonrakiler okur.
 - Bir platformda bilinçli olarak desteklenmeyen özellik `docs/mobile-parity.md`'ye gerekçesiyle
   yazılır. Yazılmamış fark hatadır.
 - İstemci `X-ManiCepte-Client: <platform>; <sürüm>; blocks=…` gönderir. Bu bilgi **hiçbir zaman
