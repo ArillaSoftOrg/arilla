@@ -3,7 +3,7 @@ import { FallbackImage, TrendThumbnails } from "@arilla/ui";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { TrendCardGrid, trendHref } from "./trend-cards.tsx";
+import { EditorialTrendItems, TrendCardGrid, trendHref } from "./trend-cards.tsx";
 import { moreProductsLabel, TREND_COPY } from "./trend-copy.ts";
 
 function trend(overrides: Partial<TrendSummary> = {}): TrendSummary {
@@ -148,5 +148,27 @@ describe("TrendCardGrid", () => {
     const copy = JSON.stringify(TREND_COPY) + html;
     expect(copy.toLocaleLowerCase("tr-TR")).not.toMatch(/satın al|dupe|ucuz/);
     expect(TREND_COPY.featured).not.toBe(TREND_COPY.featured.toUpperCase());
+  });
+});
+
+describe("EditorialTrendItems (ana sayfa seridi)", () => {
+  it("kapaklari lazy, onceliksiz ve turevleriyle ister", () => {
+    const srcSet =
+      "https://media.example/k-480.webp 480w, https://media.example/k-960.webp 960w, https://media.example/k.webp 1536w";
+    const items = [1, 2, 3].map((id) =>
+      trend({
+        id,
+        slug: `t-${id}`,
+        heroCandidates: ["https://media.example/k.webp"],
+        heroSrcSet: srcSet,
+      }),
+    );
+    const html = renderToStaticMarkup(createElement(EditorialTrendItems, { trends: items }));
+    expect(html).not.toContain('loading="eager"');
+    expect(html).not.toContain('fetchPriority="high"');
+    expect(html.match(/srcSet="/g)).toHaveLength(3);
+    expect(html).toContain("k-960.webp 960w");
+    expect(html).not.toContain("k-480.webp");
+    expect(html).toContain("(min-width: 1344px) 411px");
   });
 });
