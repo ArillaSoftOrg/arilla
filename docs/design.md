@@ -684,6 +684,13 @@ metin `VisuallyHidden` ile yazılır.
 Dokunma hedefi belirteci `--size-touch-target` (44px); `44px` koda yeni
 yazılmaz, mevcut kullanımlar bileşen taşındıkça belirtece geçer.
 
+**Dokunma alanı (PR 10b):** telefonda tek başına duran her bağlantı ve düğme 44px'tir (alt bilgi,
+başlıktaki "Giriş yap", giriş sayfası bağlantıları, "Tüm kategoriler", çerez kategorisi etiketi).
+Metin içindeki bağlantılar bu kuralın dışındadır.
+
+**Ana sayfa arama kutusu odağı:** fare ve dokunmada yalnız kenarlık koyulaşır; kutuya Tab ile
+gelindiğinde ayrıca `--focus-ring` çizilir (`useKeyboardFocusRing`).
+
 **Public site kabuğu (Faz 1B, `apps/web/app/public-site-shell.tsx`):** her
 public sayfa `SkipLink` ("İçeriğe geç", ilk odaklanabilir öğe) → üst çubuk →
 `<main id="icerik">` → altbilgi yapısını bu kabuktan alır. `<main>` ve
