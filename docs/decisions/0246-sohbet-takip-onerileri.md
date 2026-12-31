@@ -34,3 +34,13 @@ katmanı bu PR'da eklenmedi; model analizi (F4, karar 0234) blok olarak oraya ba
 ## Reddedilen
 
 - **Önerileri model üretsin:** ek çağrı ve uydurma fiyat riski; veriler zaten elde.
+
+## Güncelleme (30 Aralık 2026)
+
+PR #622 (13 Aralık 2026) her zaman görünen "İlk N ürünü karşılaştır" takip önerisini ve öneri listesinin
+başlığını ("Keşfetmeye devam etmek ister misin?") kaldırdı; `docs/copy.md` o PR'da güncellendi. Bu kayıt
+karar belgesini koda uydurur, yeni bir davranış getirmez.
+
+- Geçerli öneri sırası: gevşetme > bütçe > facet daraltma (0252) > daha uygun fiyatlılar. En fazla dört.
+- Karşılaştırma takip önerisi **değildir**; ürün panelindeki karşılaştırma seçimi ve karşılaştırma bloğu üzerinden açılır.
+- Yukarıdaki "Karar" bölümündeki karşılaştırma maddesi geçersizdir.

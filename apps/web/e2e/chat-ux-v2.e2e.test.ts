@@ -143,6 +143,19 @@ const cardCount = () =>
   page.evaluate<number>(
     `new Set([...document.querySelectorAll('a[href^="/urun/"]')].map((a) => a.getAttribute('href'))).size`,
   );
+/** Sonuç ızgarasının önizleme durumu (karar 0282). */
+const previewState = () =>
+  page.evaluate<{ total: number; inert: number; firstInert: boolean; buttons: string[] }>(`(() => {
+    const cards = [...document.querySelectorAll('li[data-result-card]')];
+    return {
+      total: cards.length,
+      inert: cards.filter((li) => li.inert).length,
+      firstInert: cards[0]?.inert ?? true,
+      buttons: [...document.querySelectorAll('button[aria-expanded]')]
+        .map((b) => b.textContent.trim())
+        .filter((t) => t.includes('sonucu gör')),
+    };
+  })()`);
 const textOf = (selector: string) =>
   page.evaluate<string>(`document.querySelector(${JSON.stringify(selector)})?.innerText ?? ''`);
 const buttonByText = (text: string) =>
@@ -204,7 +217,7 @@ describe.skipIf(!CHROME)("sohbet blok düzeni v2 (gerçek Chrome)", () => {
     { name: "masaüstü", width: 1280, height: 900 },
     { name: "mobil", width: 390, height: 800 },
   ]) {
-    it(`${viewport.name}: özet satırı, ilk 6 kart, 'Tüm N sonucu gör' ile 30'a kadar yerinde açılır`, async () => {
+    it(`${viewport.name}: özet satırı, tek ızgarada 30 kart, kompakt önizleme 'Tüm 30 sonucu gör' ile yerinde açılır`, async () => {
       const id = await oneSearchConversation();
       await page.setViewport({ width: viewport.width, height: viewport.height });
       await open(`/sohbet/${id}`);
@@ -214,53 +227,58 @@ describe.skipIf(!CHROME)("sohbet blok düzeni v2 (gerçek Chrome)", () => {
       expect(summary).toContain("30 ürün");
       expect(summary).not.toContain("mağazadan");
 
-      // Karar 0201: ilk 4 kartın hemen altında modelsiz, olgusal değerlendirme (TL aralığı, mağaza).
-      const commentary = await textOf("section[aria-label='Değerlendirme']");
-      expect(commentary).toMatch(/TL/);
-      expect(commentary).toMatch(/3 (farklı )?mağaza/);
-      expect(commentary).not.toMatch(/ucuz|satın al|dupe/i);
-      const headCount = await page.evaluate<number>(
-        "document.querySelector(\"section[aria-label='Değerlendirme']\").previousElementSibling.querySelectorAll(':scope > li').length",
-      );
-      expect(headCount).toBe(4);
+      // Karar 0251 §6: olgusal değerlendirme metni gösterilmez.
+      expect(await textOf("section[aria-label='Değerlendirme']")).toBe("");
 
-      // Karar 0201: sayfa açılışında alta kaydırılmış, "Yeni yanıt" düğmesi yok, klavye boşluğu 0.
-      const scroll = await page.evaluate<{ dist: number; y: number; kb: string }>(
-        "({ y: window.scrollY, dist: document.documentElement.scrollHeight - (window.scrollY + window.innerHeight), kb: getComputedStyle(document.documentElement).getPropertyValue('--kb-inset').trim() })",
+      // Karar 0201: "Yeni yanıt" düğmesi yok, klavye boşluğu 0 (açılış kaydırması ayrı testte).
+      const kb = await page.evaluate<string>(
+        "getComputedStyle(document.documentElement).getPropertyValue('--kb-inset').trim()",
       );
-      // Sayfa açılışında alta kaydırılır (içerik akıtıldıkça kalan boşluk kadar altta kalabilir).
-      expect(scroll.dist <= 150 || scroll.y > 0).toBe(true);
-      expect(["", "0px"]).toContain(scroll.kb);
+      expect(["", "0px"]).toContain(kb);
       expect(
         await page.evaluate<boolean>(
           "[...document.querySelectorAll('button')].some((b) => b.textContent.includes('Yeni yanıt'))",
         ),
       ).toBe(false);
 
-      // Kademeli gösterim: ilk 6 kart + düğme, tüm sayı düğmede.
-      expect(await cardCount()).toBe(6);
-      const labelOf = () =>
-        page.evaluate<string>(
-          "[...document.querySelectorAll('button[aria-expanded]')].map((b) => b.textContent.trim()).join('|')",
-        );
-      expect(await labelOf()).toContain("Tüm 30 sonucu gör");
+      // Karar 0282/0306: tek ızgara; 30 kartın hepsi DOM'da, görünmeyenler erişime kapalı (inert).
+      const before = await previewState();
+      expect(before.total).toBe(30);
+      expect(before.inert).toBeGreaterThan(0);
+      expect(before.inert).toBeLessThan(30);
+      expect(before.firstInert).toBe(false);
+      expect(before.buttons).toEqual(["Tüm 30 sonucu gör"]);
 
-      // Düğme açınca aynı sayfada 30 kart; en fazla 30 (40 ürün olsa da).
-      const before = await page.evaluate<string>("location.href");
+      // Düğme açınca aynı sayfada kırpma kalkar; en fazla 30 (40 ürün olsa da), küçültme düğmesi yok.
+      const url = await page.evaluate<string>("location.href");
       expect(await buttonByText("Tüm 30 sonucu gör")).toBe(true);
-      await until(async () => (await cardCount()) === 30, "30 kart");
-      expect(await page.evaluate<string>("location.href")).toBe(before); // sayfa değişmedi
-      expect(await labelOf()).toContain("Daha az göster");
-      expect(await cardCount()).toBeLessThanOrEqual(30);
-
-      // Tekrar kapat.
-      expect(await buttonByText("Daha az göster")).toBe(true);
-      await until(async () => (await cardCount()) === 6, "6 karta dönüş");
+      await until(async () => (await previewState()).inert === 0, "önizleme açıldı");
+      expect(await page.evaluate<string>("location.href")).toBe(url); // sayfa değişmedi
+      const after = await previewState();
+      expect(after.total).toBe(30);
+      expect(after.buttons).toEqual([]);
+      expect(await cardCount()).toBe(30);
 
       const noHScroll = await page.evaluate<boolean>(
         "document.documentElement.scrollWidth <= window.innerWidth + 1",
       );
       expect(noHScroll).toBe(true);
+    });
+  }
+
+  for (const viewport of [
+    { name: "masaüstü", width: 1280, height: 900 },
+    { name: "mobil", width: 390, height: 800 },
+  ]) {
+    it(`${viewport.name}: sayfa yeni açıldığında sohbetin sonuna kaydırılır (karar 0201)`, async () => {
+      const id = await oneSearchConversation();
+      await page.setViewport({ width: viewport.width, height: viewport.height });
+      await open(`/sohbet/${id}`);
+      const scroll = await page.evaluate<{ dist: number; y: number }>(
+        "({ y: window.scrollY, dist: document.documentElement.scrollHeight - (window.scrollY + window.innerHeight) })",
+      );
+      // İçerik akıtıldıkça kalan boşluk kadar altta kalabilir.
+      expect(scroll.dist <= 150 || scroll.y > 0).toBe(true);
     });
   }
 
@@ -274,9 +292,10 @@ describe.skipIf(!CHROME)("sohbet blok düzeni v2 (gerçek Chrome)", () => {
     expect(
       await page.evaluate<boolean>("document.querySelector('[data-compact-trigger]') !== null"),
     ).toBe(true);
-    // Açınca eski blok tam ızgara (ilk 6 kart, devamı düğmeyle); küçültünce kompakt döner.
+    // Açınca eski blok aynı önizleme ızgarası (30 kart, devamı düğmeyle); küçültünce kompakt döner.
     await page.evaluate("document.querySelector('[data-compact-trigger]').click()");
-    await until(async () => (await cardCount()) === 6, "eski blok açıldı");
+    await until(async () => (await previewState()).total === 30, "eski blok açıldı");
+    expect((await previewState()).buttons).toEqual(["Tüm 30 sonucu gör"]);
     expect(await buttonByText("Sonuçları küçült")).toBe(true);
     await until(
       async () =>

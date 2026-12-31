@@ -20,6 +20,7 @@ import { generateRawToken, hashToken } from "@arilla/core";
 import { fromSelection, rejectAll, serializeConsent } from "@arilla/core/cookie-consent";
 import { createDatabase } from "@arilla/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { CONSENT_COPY } from "../app/consent-copy.ts";
 import { Browser, type CdpPage, findChrome } from "./cdp.ts";
 
 function requireLocal(name: string): string {
@@ -313,7 +314,7 @@ describe.skipIf(!COLLECTION)("GA4 toplama - rıza kapısı (gerçek Chrome)", ()
 
     const clicked = await page.evaluate<boolean>(`(() => {
       const button = [...document.querySelectorAll("#tercihler button")]
-        .find((b) => b.textContent.trim() === "Tümünü Reddet");
+        .find((b) => b.textContent.trim() === ${JSON.stringify(CONSENT_COPY.rejectAll)});
       if (!button) return false;
       button.click();
       return true;
