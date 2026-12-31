@@ -114,6 +114,20 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
     gaps: [],
   },
   {
+    // Karar 0389: sunucu toplayicisi; yonetim ekrani henuz yok.
+    id: "store_crawl",
+    label: "Sunucu mağaza toplayıcısı ve karşılanamayan aramalar",
+    tables: ["crawl_url", "crawl_store", "product_demand"],
+    status: "data_no_ui",
+    adminPaths: [],
+    gaps: [
+      { signal: "Hangi aramalar karşılanamadı, kaç kez istendi?", status: "data_no_ui" },
+      { signal: "Hangi mağaza duraklatıldı, neden?", status: "data_no_ui" },
+    ],
+    privacy:
+      "product_demand yalnız süzgeçten geçen ürün metnini tutar; kullanıcı, oturum ya da IP yok.",
+  },
+  {
     id: "catalog",
     label: "Katalog: ürün, teklif, varyant, fiyat",
     tables: [
