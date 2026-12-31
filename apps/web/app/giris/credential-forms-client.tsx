@@ -27,7 +27,7 @@ function SubmitButton({ label, pending }: { label: string; pending: string }) {
   return (
     <Button
       type="submit"
-      variant="primary"
+      variant="accent"
       size="lg"
       fullWidth
       disabled={status.pending}

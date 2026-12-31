@@ -396,7 +396,7 @@ export function ProductActionsClient({
               </div>
               <Button
                 type="submit"
-                variant="primary"
+                variant="accent"
                 disabled={alertState === "pending"}
                 className={styles.alertSubmit}
               >

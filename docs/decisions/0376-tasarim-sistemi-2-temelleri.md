@@ -25,3 +25,9 @@ anlamı taşıyordu; limonun herkese açık arayüzde yazılı bir rolü yoktu.
 - Rol adlarını `tokens.css` içine yazmak: mobil renkleri o dosyadan üretilir, üretilen dosya da
   değişirdi.
 - Yeni stil ya da tema kütüphanesi: CSS değişkenleri yeterli.
+
+## Güncelleme: public birincil düğmeler
+
+Giriş, kayıt, şifre, doğrulama ve telefon formları, ürün linki araması, fiyat alarmı onayı ve
+abonelik iptali `variant="accent"` kullanır. `Button` bileşeni ve belirteçler değişmedi.
+`/mobil/giris` ve yönetim paneli bu geçişin dışında; `--save` zeminli `primary` orada kalır.

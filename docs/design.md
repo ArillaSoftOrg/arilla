@@ -139,8 +139,9 @@ hesaplanmadan eklenmez.
 Kaçınılanlar: krem zemin + terracotta vurgu, kategori başına ayrı renk, marka
 rengi olarak gradyan.
 
-`--save` yalnızca gerçek tasarruf içindir (karar 0376). `Button variant="primary"` geçiş
-tamamlanana kadar yeşil kalır; yeni kodda birincil eylem `accent` kullanır.
+`--save` yalnızca gerçek tasarruf içindir (karar 0376). Public sayfalarda birincil eylem
+`accent` kullanır; yeşil `Button variant="primary"` yalnız yönetim panelinde ve
+`/mobil/giris` sayfasında kalır.
 
 ### Rol belirteçleri (karar 0376)
 
@@ -455,7 +456,7 @@ yalnızca `prefers-reduced-motion: no-preference` içinde. Hover'da
 
 | `variant` | Kullanım | Dinlenme | Hover |
 | --- | --- | --- | --- |
-| `primary` | Geçiş sürecindeki yeşil birincil eylem ve yönetim paneli; yeni public kodda kullanılmaz (karar 0376) | `--save` / `--on-save` | `--save` ile `--ink` karışımı (%12) — açıkta koyulaşır, koyuda açılır |
+| `primary` | Yeşil birincil eylem: yönetim paneli ve `/mobil/giris`; public kodda kullanılmaz (karar 0376) | `--save` / `--on-save` | `--save` ile `--ink` karışımı (%12) — açıkta koyulaşır, koyuda açılır |
 | `secondary` (varsayılan) | İkincil eylem | `--surface-raised`, `--line-strong` kenarlık | `--surface-hover` |
 | `accent` | Nötr birincil eylem (karar 0025): arama, keşfet | `--accent` / `--accent-foreground` | `--accent-hover` |
 | `ghost` | Üçüncül eylem, ikon düğmesi, "Tümünü gör" | Zeminsiz, kenarlıksız | `--surface-hover` |
