@@ -32,6 +32,19 @@ kendiliğinden yapılmaz.
 `CLAUDE.md` "AI sohbet kabul testi" standardı geçerlidir: mesaj sohbet kutusuna yazılır ve gönder
 düğmesine basılır; misafir araması test sayılmaz.
 
+### Test hesabı
+
+- Kişisel hesap kullanılmaz. Ürün sahibi yalnız bu iş için ayrı bir e-posta adresiyle hesap açar;
+  şifre ya da bağlantı kimseyle paylaşılmaz, telefonda ürün sahibi girer.
+- Hesapta gerçek ad, adres ve kişisel fotoğraf kullanılmaz. Fotoğraf turunda yalnız ürün görünür.
+- Test bitince sohbetler Ayarlar > Sohbet geçmişi'nden silinir; hesap silme akışı en son denenir.
+
+### Sınır
+
+En fazla 9 gönderim (aşağıdaki 1. ve 2. adım). Tur başına en fazla 2 sohbet çağrısı; araştırma açılırsa o turda en fazla 18
+çağrı daha (`CLAUDE.md` kural 1). En kötü üst sınır 180 çağrıdır, beklenen çok daha azdır. Saatlik
+tavana gelinirse beklenir; sınır gevşetilmez. Ürün sahibinin açık onayı olmadan başlanmaz.
+
 1. Aynı sohbette: `iphone` → `iPhone 15 serisi` → `bilgisayar` → `Oyun` → `bilgisayar` → `telefon`.
 2. Yeni sohbetlerde: bir giyim metin araması, bir fotoğraflı arama, bir ürün linki.
 3. Her turda klavye açıkken ve yanıt akarken: son mesaj ve kartlar yazma alanının altında kalmıyor mu;
