@@ -154,6 +154,7 @@ export function ChatShareButton({
                   </label>
                   <input
                     id={fieldId}
+                    data-control=""
                     className={styles.field}
                     type="text"
                     readOnly

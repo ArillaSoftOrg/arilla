@@ -16,9 +16,9 @@ function Submit({ label, pending }: { label: string; pending: string }) {
   const status = useFormStatus();
   return (
     <Button
+      shape="pill"
       type="submit"
       variant="accent"
-      shape="pill"
       disabled={status.pending}
       aria-busy={status.pending}
     >

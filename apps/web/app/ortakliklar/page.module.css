@@ -350,31 +350,10 @@
 .field {
   display: grid;
   gap: var(--space-2);
-  font-size: var(--text-body);
+  font-size: var(--text-small);
   font-weight: var(--font-weight-medium);
 }
 
-.field input,
-.field select {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 48px;
-  padding: 0 var(--space-6);
-  border: var(--border-width) solid var(--line-strong);
-  border-radius: var(--radius-pill);
-  background: var(--surface-raised);
-  color: var(--ink);
-  font: inherit;
-  font-weight: var(--font-weight-regular);
-}
-
-.field input::placeholder {
-  color: var(--ink-muted);
-  opacity: 1;
-}
-
-.field input:focus-visible,
-.field select:focus-visible,
 .radios input:focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
@@ -405,9 +384,10 @@
 }
 
 .radios input {
-  width: 20px;
-  height: 20px;
+  width: var(--space-5);
+  height: var(--space-5);
   margin: 0;
+  accent-color: var(--accent);
 }
 
 .rule {
@@ -417,7 +397,7 @@
   border-top: var(--border-width) solid var(--line);
 }
 
-.formCard .cta {
+.formCard .formAction {
   justify-self: start;
 }
 
@@ -479,12 +459,6 @@
 }
 .field {
   min-width: 0;
-}
-.field input,
-.field select {
-  min-width: 0;
-  padding-inline: var(--space-4);
-  border-radius: var(--radius-md);
 }
 .mailLink {
   align-items: center;
