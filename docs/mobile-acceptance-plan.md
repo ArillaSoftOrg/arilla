@@ -39,25 +39,26 @@ düğmesine basılır; misafir araması test sayılmaz.
 - Hesapta gerçek ad, adres ve kişisel fotoğraf kullanılmaz. Fotoğraf turunda yalnız ürün görünür.
 - Test bitince sohbetler Ayarlar > Sohbet geçmişi'nden silinir; hesap silme akışı en son denenir.
 
-### Onay bekleyen küçük tur (en fazla 2 gönderim)
+### Küçük tur (en fazla 2 gönderim, simülatör)
 
-Ürün sahibi 9 gönderimlik planı onaylamadı (1 Ocak 2027). Aşağıdaki tur da ayrıca onay olmadan koşulmaz.
+9 gönderimlik plan onaylanmadı. Bu tur iPhone simülatöründe, yönetici olmayan ayrı bir test
+hesabıyla koşulur; hesabı ürün sahibi açar ve girişi kendisi yapar.
 
-| Gönderim | Mesaj | Beklenen çağrı |
-|---|---|---|
-| 1 | Yeni sohbette `bilgisayar` | 1 (niyet; netleştirme sorusu beklenir) |
-| 2 | Yalnız soru geldiyse seçeneklerden `Oyun` | 1 ya da 2 (niyet, danışman) |
+1. Tek, basit bir ürün araması: yeni sohbette `siyah kadın sırt çantası`.
+2. İkinci gönderim yalnız gerekliyse (netleştirme sorusu gelirse bir seçenek).
 
-- Beklenen toplam: 2–3 çağrı, 0,05 USD altı.
-- Üst sınır: gönderim başına 2 sohbet çağrısı; model araştırma başlatırsa en fazla 18 çağrı daha. İki
-  gönderimde en kötü 40 çağrı ve yaklaşık 0,65 USD (sohbet ≈ 0,02 USD/gönderim, çağrı başına en çok
-  20 bin girdi belirteci varsayımıyla; araştırma koşusu için kodun ayırdığı tavan 0,30 USD).
-- Durdurma: araştırma adımları görünürse hemen "Durdur" ve test biter. Soru yerine ürün gelirse 2.
-  gönderim yapılmaz. Hata alınırsa yeniden denenmez.
-- İstemci araştırmayı önceden kapatamaz; üst sınır bu yüzden araştırmayı içerir.
-- Ön koşul: "Mesajların işlenmesi" izni kapalı; ilk gönderimde çıkan izni ürün sahibi verir.
-- Rapor: `CLAUDE.md` "AI sohbet kabul testi" maddeleri. Çağrı sayısı yönetim panelindeki `api_usage`
-  kaydından ürün sahibince doğrulanır.
+Kurallar:
+
+- Elle tekrar ve toplu test yok. Hata alınırsa test biter.
+- Araştırma başlarsa hemen durdurulur ve test biter; böylece en fazla bir araştırma koşusu başlayabilir.
+- Üst sınır: 0,65 USD. Sohbet tarafı gönderim başına en fazla 2 mantıksal çağrı (≈ 0,02 USD; sağlayıcı
+  istemcisi zaman aşımında bir kez kendisi yeniden dener ve her deneme `api_usage`'a yazılır).
+  Araştırma için kodun ayırdığı 0,30 USD bir tahmindir, sert tavan değildir; sert tavan günlük
+  5 USD'dir. Sınırı koruyan şey durdurma kuralıdır.
+- Uygulama 4 sn içinde yanıt görmezse turu kendisi bir kez tetikler (`chats/{id}/run`); kira aynı turda
+  ikinci model çağrısını engeller.
+- Kayıt: çağrı sayısı ve maliyet (`api_usage`), yanıt süresi (gönderimden cevaba), ürün sonuçları ve
+  `CLAUDE.md` "AI sohbet kabul testi" maddeleri.
 
 ### Elle yapılacak cihaz adımları
 

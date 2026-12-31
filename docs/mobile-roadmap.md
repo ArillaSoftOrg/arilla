@@ -28,7 +28,7 @@ parçası değildir.
 
 ## Açık doğrulamalar
 
-- Aşama 1 (1 Ocak 2027): iPhone 16'da modelsiz ekranlar iki temada ve sistem temasında (koyu) gezildi;
+- Aşama 1 (1 Ocak 2027): fiziksel iPhone'da modelsiz ekranlar iki temada ve sistem temasında (koyu) gezildi;
   kaydet/kaldır, yenileme, en alta kaydırma, klavye ve tema kalıcılığı çalıştı. Elle yapılacak adımlar
   (`mobile-acceptance-plan.md`) ve gerçek sohbet bekliyor.
 - Büyük yazı (simülatör): 1,35 ölçekte sorun yok; 1,79'da uzun fiyat, 2,14'te bütün fiyatlar "TL"den
