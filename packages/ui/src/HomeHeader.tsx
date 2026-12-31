@@ -318,7 +318,7 @@ export function HomeHeader({
                 aria-current={item.current ? "page" : undefined}
               >
                 {item.icon ? <TrendingDownIcon className={styles.navIcon} size={16} /> : null}
-                {item.label}
+                <span data-reserve-label={item.label}>{item.label}</span>
               </a>
             ))}
           </nav>
@@ -454,7 +454,7 @@ export function HomeHeader({
                     onClick={() => setMenuOpen(false)}
                   >
                     {item.icon ? <TrendingDownIcon className={styles.navIcon} size={18} /> : null}
-                    {item.label}
+                    <span data-reserve-label={item.label}>{item.label}</span>
                   </a>
                 ))}
               </nav>
@@ -476,7 +476,7 @@ export function HomeHeader({
                     tabIndex={mobileMenuTabIndex}
                     onClick={() => setMenuOpen(false)}
                   >
-                    {item.label}
+                    <span data-reserve-label={item.label}>{item.label}</span>
                   </a>
                 ))}
               </nav>

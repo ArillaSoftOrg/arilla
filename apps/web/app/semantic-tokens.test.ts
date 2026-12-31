@@ -21,7 +21,8 @@ function declarations(css: string, selector: string): Map<string, string> {
 }
 
 const tokens = strip(read("../../../packages/ui/src/tokens.css"));
-const semantic = declarations(strip(read("../../../packages/ui/src/semantic.css")), ":root");
+const semanticCss = strip(read("../../../packages/ui/src/semantic.css"));
+const semantic = declarations(semanticCss, ":root");
 const light = declarations(tokens, ":root");
 const themes = {
   acik: light,
@@ -69,8 +70,9 @@ describe("semantic.css", () => {
     expect([...semantic.keys()].filter((name) => light.has(name))).toEqual([]);
   });
 
-  it("yeni renk degeri icermez ve basvurdugu belirtecler vardir", () => {
-    for (const value of semantic.values()) {
+  it("secili durum disinda yeni renk degeri icermez ve basvurdugu belirtecler vardir", () => {
+    for (const [name, value] of semantic) {
+      if (name.startsWith("--selected-")) continue;
       expect(value).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i);
       for (const [, ref] of value.matchAll(/var\((--[\w-]+)/g)) {
         expect(light.has(ref as string), ref).toBe(true);
@@ -103,6 +105,29 @@ describe("semantic.css", () => {
       expect(contrast(hex(theme, ink), hex(theme, ground))).toBeGreaterThanOrEqual(4.5);
     }
   });
+
+  it("secili durum belirtecleri iki temada karar 0384 degerleridir", () => {
+    const read3 = (map: Map<string, string>) =>
+      ["--selected-bg", "--selected-bg-hover", "--selected-ink"].map((name) => map.get(name));
+    expect(read3(semantic)).toEqual(["#ebfcc5", "#e2f9ad", "#101010"]);
+    const dark = ["#252f19", "#2f3c1f", "#b5f522"];
+    expect(read3(declarations(semanticCss, ':root[data-theme="dark"]'))).toEqual(dark);
+    expect(read3(declarations(semanticCss, ':root:not([data-theme="light"])'))).toEqual(dark);
+  });
+
+  it.each(["--selected-bg", "--selected-bg-hover"])(
+    "secili yazi %s uzerinde iki temada da en az 4.5:1",
+    (ground) => {
+      const darkTheme = new Map([
+        ...semantic,
+        ...declarations(semanticCss, ':root[data-theme="dark"]'),
+      ]);
+      for (const theme of [semantic, darkTheme]) {
+        const ratio = contrast(theme.get("--selected-ink") ?? "", theme.get(ground) ?? "");
+        expect(ratio).toBeGreaterThanOrEqual(4.5);
+      }
+    },
+  );
 
   it("web global stiline tokens.css'ten sonra eklenir", () => {
     expect(read("./globals.css")).toContain(

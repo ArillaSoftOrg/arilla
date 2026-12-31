@@ -22,6 +22,7 @@ import { Button, Loading, Notice, Sheet, T } from "../../../ui/base";
 import { type BlockActions, Reply } from "../../../ui/blocks";
 import { Composer } from "../../../ui/composer";
 import { showDialog } from "../../../ui/dialog";
+import { keepScroll } from "../../../ui/disclosure";
 import { Markdown } from "../../../ui/markdown";
 import { useTheme } from "../../../ui/theme";
 import { ThinkingRow } from "../../../ui/thinking";
@@ -299,7 +300,9 @@ function Chat({ id, fresh }: { id: string; fresh?: string }) {
         keyboardShouldPersistTaps="handled"
         onContentSizeChange={(_width, height) => {
           // Yalnız içerik büyüyünce: yeni mesaj, açılan metin, gelen kartlar.
-          if (height > contentHeight.current) scroll.current?.scrollToEnd({ animated: true });
+          const grew = height > contentHeight.current;
+          if (grew && !keepScroll.next) scroll.current?.scrollToEnd({ animated: true });
+          keepScroll.next = false;
           contentHeight.current = height;
         }}
       >

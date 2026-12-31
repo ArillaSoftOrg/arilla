@@ -130,11 +130,15 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-.rangeActive,
+.rangeActive {
+  border-color: transparent;
+  background: var(--selected-bg);
+  color: var(--selected-ink);
+  font-weight: var(--font-weight-semibold);
+}
+
 .rangeActive:hover {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-foreground);
+  background: var(--selected-bg-hover);
 }
 
 .stats {

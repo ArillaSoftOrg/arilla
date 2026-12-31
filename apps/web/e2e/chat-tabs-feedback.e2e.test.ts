@@ -177,7 +177,7 @@ describe.skipIf(!CHROME)(
     it("sekmeler kullanıcının adlarıyla; 'En İyi Fırsatlar' ilk kartları gerçekten en ucuzdan başlatır", async () => {
       await open(`/sohbet/${conversationId}`);
       const tabs = await page.evaluate<string>(
-        "[...document.querySelectorAll(\"nav[aria-label='Sonuç sıralaması'] a, nav[aria-label='Sonuç sıralaması'] span\")].map((a) => a.textContent.trim()).join('|')",
+        "[...document.querySelectorAll(\"nav[aria-label='Sonuç sıralaması'] a, nav[aria-label='Sonuç sıralaması'] span:not([data-reserve-label])\")].map((a) => a.textContent.trim()).join('|')",
       );
       expect(tabs).toBe("Seçtiklerimiz|En İyi Fırsatlar|En İyi Eşleşmeler");
       // "En İyi Eşleşmeler" artık pasif değil (bağlantı).

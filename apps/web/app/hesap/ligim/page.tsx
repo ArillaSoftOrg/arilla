@@ -75,7 +75,9 @@ export default async function LigimPage({
             aria-current={key === section ? "page" : undefined}
             replace
           >
-            {key === "puanlar" && points ? "ManiPuan" : label}
+            <span data-reserve-label={key === "puanlar" && points ? "ManiPuan" : label}>
+              {key === "puanlar" && points ? "ManiPuan" : label}
+            </span>
           </Link>
         ))}
       </nav>

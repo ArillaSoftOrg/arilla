@@ -140,9 +140,19 @@
   cursor: pointer;
 }
 
-.option:active:not(:disabled),
-.option[aria-checked="true"] {
+.option:active:not(:disabled) {
   background: var(--surface-hover);
+}
+
+.option[aria-checked="true"] {
+  background: var(--selected-bg);
+  color: var(--selected-ink);
+  font-weight: var(--font-weight-semibold);
+}
+
+.option[aria-checked="true"]:hover:not(:disabled),
+.option[aria-checked="true"]:active:not(:disabled) {
+  background: var(--selected-bg-hover);
 }
 
 .marker {
@@ -160,8 +170,8 @@
 }
 
 .option[aria-checked="true"] .marker {
-  background: var(--accent);
-  color: var(--accent-foreground);
+  background: var(--selected-ink);
+  color: var(--selected-bg);
 }
 
 .text {
@@ -177,6 +187,7 @@
 }
 
 .description {
+  font-weight: var(--font-weight-regular);
   color: var(--ink-muted);
   font-size: var(--text-meta);
   line-height: var(--line-height-normal);

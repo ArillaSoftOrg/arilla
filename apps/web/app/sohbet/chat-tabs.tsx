@@ -63,7 +63,7 @@ export function ResultTabs({
                   prefetch={false}
                   aria-current={isActive ? "true" : undefined}
                 >
-                  {tab.label}
+                  <span data-reserve-label={tab.label}>{tab.label}</span>
                 </Link>
               </li>
             );

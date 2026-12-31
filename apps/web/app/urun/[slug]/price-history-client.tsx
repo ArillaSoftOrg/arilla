@@ -222,7 +222,7 @@ export function PriceHistoryClient({
               aria-pressed={r.key === range}
               onClick={() => setRange(r.key)}
             >
-              {r.label}
+              <span data-reserve-label={r.label}>{r.label}</span>
             </button>
           ))}
         </div>

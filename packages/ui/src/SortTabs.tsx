@@ -42,7 +42,7 @@ export function SortTabs({ tabs }: { tabs: readonly SortTab[] }) {
                 className={tab.active ? `${styles.tab} ${styles.active}` : styles.tab}
                 aria-current={tab.active ? "page" : undefined}
               >
-                {tab.label}
+                <span data-reserve-label={tab.label}>{tab.label}</span>
               </a>
             )}
           </li>

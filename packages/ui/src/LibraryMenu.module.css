@@ -47,7 +47,7 @@
 .textButton:focus-visible,
 .pagerButton:focus-visible,
 .search input:focus-visible {
-  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
 
@@ -167,8 +167,13 @@
 }
 
 .cat[aria-pressed="true"] {
-  background: var(--surface-hover);
-  color: var(--ink);
+  background: var(--selected-bg);
+  color: var(--selected-ink);
+  font-weight: var(--font-weight-semibold);
+}
+
+.cat[aria-pressed="true"]:hover {
+  background: var(--selected-bg-hover);
 }
 
 .body {
@@ -415,7 +420,7 @@
 }
 
 .search:focus-within {
-  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
 

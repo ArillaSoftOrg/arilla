@@ -136,6 +136,11 @@ function comparisonBlock(view: ChatComparisonView, notes: readonly string[]): Mo
   return { type: "comparison", comparison };
 }
 
+function sameSentence(content: string, title: string | undefined): boolean {
+  const fold = (value: string) => value.toLocaleLowerCase("tr-TR").replace(/\s+/g, " ").trim();
+  return title !== undefined && fold(content) === fold(title);
+}
+
 /** Web'deki biten tur çizelgesi (`CompletedResearchTimeline`): telefonda satır ürün sayısını söyler. */
 async function completedTimeline(
   db: Db,
@@ -615,8 +620,16 @@ export async function loadMobileConversation(
     const replaced = aligned ? plan.replacedIntro : null;
     const guidance = message.guidance ?? [];
     const introAt = blocks.length;
-    if ((!answering || run?.reply) && !replaced)
-      blocks.push(text(message.content), ...guidance.map(text));
+    // Bekleyen sorunun kartı metni zaten söyler; aynı cümle ayrıca yazılmaz (web: mobil panel).
+    const asked =
+      message.kind === "clarify" &&
+      message.seq === lastSeq &&
+      !run &&
+      sameSentence(message.content, view.pendingQuestion?.title);
+    if ((!answering || run?.reply) && !replaced) {
+      if (!asked) blocks.push(text(message.content));
+      blocks.push(...guidance.map(text));
+    }
 
     if (message.kind === "clarify") {
       if (message.seq === lastSeq && view.pendingQuestion && !run) {

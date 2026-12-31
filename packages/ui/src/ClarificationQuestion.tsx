@@ -83,7 +83,7 @@ export function ClarificationQuestion({
                   ✓
                 </span>
               ) : null}
-              {option.label}
+              <span data-reserve-label={option.label}>{option.label}</span>
               {option.selected ? <VisuallyHidden> (seçili)</VisuallyHidden> : null}
             </a>
           </li>
