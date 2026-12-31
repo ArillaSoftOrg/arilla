@@ -557,8 +557,7 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
     id: "jobs",
     label: "İş koşuları",
     // Karar 0368 (0164): admin_stat_snapshot'ı günlük toplu iş yazar, yönetim sayfaları okur.
-    // Karar 0380 (0167): report_metric_snapshot'ı günlük temizlik işi yazar; ekranı henüz yok.
-    tables: ["job_run", "admin_stat_snapshot", "report_metric_snapshot"],
+    tables: ["job_run", "admin_stat_snapshot"],
     status: "visible",
     adminPaths: ["/yonetim/islemler", "/yonetim/islemler/isler"],
     gaps: [{ signal: "Uyarı geçmişi ve bildirim", status: "unmeasured" }],
@@ -674,6 +673,15 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
     ],
     privacy:
       "Yalnızca rızalı, arındırılmış sayfa yolu ve güvenli utm_*; satır düzeyi ziyaretçi verisi gösterilmez, 5 altı hücreler Diğer'e katılır.",
+  },
+  {
+    id: "reports",
+    label: "Kullanım raporları",
+    tables: ["admin_report", "report_metric_snapshot"],
+    status: "visible",
+    adminPaths: ["/yonetim/raporlar"],
+    gaps: [{ signal: "GA4 ve geçerli (bot ayıklanmış) tıklama sayısı", status: "unmeasured" }],
+    privacy: "Yalnızca toplam sayılar; hesap kimliği, e-posta, IP ya da arama metni yok.",
   },
   {
     id: "configuration",
@@ -838,6 +846,9 @@ export const CAPABILITY_COVERAGE: Readonly<Record<Capability, CapabilityCoverage
   "data.read": { class: "analyze", sensitive: false },
   "data.build": { class: "manage", sensitive: true },
   "data.export": { class: "manage", sensitive: true },
+  // Karar 0386: yalnızca toplam sayılar.
+  "reports.read": { class: "analyze", sensitive: false },
+  "reports.generate": { class: "manage", sensitive: false },
   // Karar 0115: yalnızca sayaç; kişi tanımlayıcısı yok.
   "links.read": { class: "analyze", sensitive: false },
   "links.manage": { class: "manage", sensitive: false },
@@ -858,6 +869,7 @@ export const AUDIT_TARGET_SUBSYSTEM: Readonly<Record<AdminTargetType, string>> =
   feedback: "inbox",
   chat_feedback: "chat_feedback",
   trend: "trends",
+  admin_report: "reports",
   trend_term: "trends",
   early_access_counter: "early_access",
   collection_run: "merchants_ingest",

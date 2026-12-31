@@ -23,7 +23,7 @@ export const REPORT_DEFINITION_VERSION = 1;
  * `since`: first day the source has records in production. `retentionDays`: shortest
  * deletion period among the sources of the metric; `null` when nothing deletes them by age.
  */
-const METRICS = [
+export const REPORT_METRICS = [
   { name: "accounts_created", since: "2026-10-13", retentionDays: null, segments: "identity" },
   { name: "sign_ups", since: "2026-10-13", retentionDays: 365, segments: "identity" },
   { name: "sign_ins", since: "2026-10-13", retentionDays: 365, segments: "identity" },
@@ -44,7 +44,7 @@ const METRICS = [
   { name: "model_calls", since: "2026-10-13", retentionDays: null, segments: "all" },
 ] as const;
 
-export type ReportMetric = (typeof METRICS)[number]["name"];
+export type ReportMetric = (typeof REPORT_METRICS)[number]["name"];
 
 const SEGMENTS = {
   all: ["all"],
@@ -58,30 +58,7 @@ export interface ReportSnapshotOptions {
   since?: string;
 }
 
-export async function snapshotReportMetrics(
-  db: Pick<Database, "execute">,
-  options: ReportSnapshotOptions = {},
-): Promise<{ inserted: number }> {
-  const now = (options.now ?? new Date()).toISOString();
-  const tz = SEARCH_QUALITY_TIME_ZONE;
-  const definitions = sql.join(
-    METRICS.flatMap((metric) =>
-      SEGMENTS[metric.segments].map(
-        (segment) =>
-          sql`(${metric.name}::text, ${segment}::text, ${options.since ?? metric.since}::date, ${metric.retentionDays}::int)`,
-      ),
-    ),
-    sql`, `,
-  );
-  const distinct = sql`('active_accounts', 'chat_accounts')`;
-
-  const result = await db.execute(sql`
-    WITH def(metric, segment, since, retention_days) AS (VALUES ${definitions}),
-    clock AS (
-      SELECT ${now}::timestamptz AS now, (${now}::timestamptz AT TIME ZONE ${tz})::date AS today
-    ),
-    first_day AS (SELECT min(since) AS d FROM def),
-    period(kind, key, start, stop) AS (
+const CLOSED_PERIODS = sql`
       SELECT 'day', g::date, g::date, (g + interval '1 day')::date
         FROM first_day, clock,
              generate_series(first_day.d::timestamp, clock.today - 1, interval '1 day') g
@@ -92,22 +69,56 @@ export async function snapshotReportMetrics(
                              date_trunc('month', clock.today::timestamp) - interval '1 month',
                              interval '1 month') g
       UNION ALL
-      SELECT 'total', clock.today - 1, first_day.d, clock.today FROM first_day, clock
+      SELECT 'total', clock.today - 1, first_day.d, clock.today FROM first_day, clock`;
+
+/**
+ * One definition for both uses: without `range` it inserts every closed period that is not
+ * stored yet; with `range` it only selects the counts of that date range (today included).
+ */
+function metricQuery(now: string, since?: string, range?: { from: string; to: string }) {
+  const tz = SEARCH_QUALITY_TIME_ZONE;
+  const definitions = sql.join(
+    REPORT_METRICS.flatMap((metric) =>
+      SEGMENTS[metric.segments].map(
+        (segment) =>
+          sql`(${metric.name}::text, ${segment}::text, ${since ?? metric.since}::date, ${metric.retentionDays}::int)`,
+      ),
+    ),
+    sql`, `,
+  );
+  const distinct = sql`('active_accounts', 'chat_accounts')`;
+
+  return sql`
+    WITH def(metric, segment, since, retention_days) AS (VALUES ${definitions}),
+    clock AS (
+      SELECT ${now}::timestamptz AS now, (${now}::timestamptz AT TIME ZONE ${tz})::date AS today
+    ),
+    first_day AS (SELECT min(since) AS d FROM def),
+    period(kind, key, start, stop) AS (
+      ${
+        range
+          ? sql`SELECT 'range', ${range.from}::date, ${range.from}::date, ${range.to}::date + 1`
+          : CLOSED_PERIODS
+      }
     ),
     wanted AS (
       SELECT p.kind, p.key, d.metric, d.segment,
              (p.start::timestamp AT TIME ZONE ${tz}) AS from_at,
              (p.stop::timestamp AT TIME ZONE ${tz}) AS to_at
         FROM period p CROSS JOIN def d CROSS JOIN clock c
-       WHERE p.stop > d.since AND p.stop <= c.today
+       WHERE p.stop > d.since AND p.stop <= c.today + ${range ? 1 : 0}::int
          AND (d.retention_days IS NULL
               OR (GREATEST(p.start, d.since)::timestamp AT TIME ZONE ${tz})
                  >= c.now - make_interval(days => d.retention_days))
-         AND NOT EXISTS (
+         ${
+           range
+             ? sql``
+             : sql`AND NOT EXISTS (
            SELECT 1 FROM report_metric_snapshot s
             WHERE s.period_kind = p.kind AND s.period_start = p.key
               AND s.metric = d.metric AND s.segment = d.segment
-              AND s.definition_version = ${REPORT_DEFINITION_VERSION})
+              AND s.definition_version = ${REPORT_DEFINITION_VERSION})`
+}
     ),
     bound AS (SELECT min(from_at) AS from_at FROM wanted),
     chat AS (
@@ -155,8 +166,12 @@ export async function snapshotReportMetrics(
                   ELSE 'staff' END AS segment
         FROM event e LEFT JOIN app_user u ON u.id = e.user_id
     )
-    INSERT INTO report_metric_snapshot
-           (period_kind, period_start, metric, segment, value, definition_version, computed_at)
+    ${
+      range
+        ? sql``
+        : sql`INSERT INTO report_metric_snapshot
+           (period_kind, period_start, metric, segment, value, definition_version, computed_at)`
+    }
     SELECT w.kind, w.key, w.metric, w.segment,
            CASE WHEN w.metric = 'chat_repeat_accounts' THEN (
                   SELECT count(*) FROM (
@@ -166,16 +181,38 @@ export async function snapshotReportMetrics(
                      GROUP BY r.user_id
                     HAVING count(DISTINCT (r.at AT TIME ZONE ${tz})::date) >= 2) repeated)
                 WHEN w.metric IN ${distinct} THEN count(DISTINCT t.user_id)
-                ELSE COALESCE(sum(t.amount), 0) END,
-           ${REPORT_DEFINITION_VERSION}, c.now
+                ELSE COALESCE(sum(t.amount), 0) END
+           ${range ? sql`AS value` : sql`, ${REPORT_DEFINITION_VERSION}, c.now`}
       FROM wanted w
      CROSS JOIN clock c
       LEFT JOIN tagged t
         ON t.metric = w.metric AND t.at >= w.from_at AND t.at < w.to_at
        AND (w.segment = 'all' OR t.segment = w.segment)
      GROUP BY w.kind, w.key, w.metric, w.segment, w.from_at, w.to_at, c.now
-    ON CONFLICT DO NOTHING
-  `);
+    ${range ? sql`` : sql`ON CONFLICT DO NOTHING`}
+  `;
+}
+
+/** Counts of an arbitrary date range from the raw rows that still exist. */
+export async function measureReportRange(
+  db: Pick<Database, "execute">,
+  range: { from: string; to: string },
+  now: Date,
+): Promise<{ metric: string; segment: string; value: number }[]> {
+  const result = await db.execute(metricQuery(now.toISOString(), undefined, range));
+  return result.rows.map((row) => ({
+    metric: String(row.metric),
+    segment: String(row.segment),
+    value: Number(row.value),
+  }));
+}
+
+export async function snapshotReportMetrics(
+  db: Pick<Database, "execute">,
+  options: ReportSnapshotOptions = {},
+): Promise<{ inserted: number }> {
+  const now = (options.now ?? new Date()).toISOString();
+  const result = await db.execute(metricQuery(now, options.since));
   return { inserted: result.rowCount ?? 0 };
 }
 
