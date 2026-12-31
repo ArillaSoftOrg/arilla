@@ -1,4 +1,9 @@
-import { ProductCard, ProductImage, resolveImageVariants } from "@arilla/ui";
+import {
+  ProductCard,
+  ProductImage,
+  resolveImageVariants,
+  resolveThumbnailVariants,
+} from "@arilla/ui";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -102,5 +107,43 @@ describe("ProductCard (AI yaniti ve arama sonuclari ayni bilesen)", () => {
     const ae = renderToStaticMarkup(createElement(ProductCard, { ...base, imageUrl: AE }));
     expect(ae).toContain(AE);
     expect(ae).not.toContain("srcSet");
+  });
+});
+
+describe("kucuk onizleme varyantlari (karar 0388)", () => {
+  const TY = "https://cdn.dsmcdn.com/mnresize/400/-/ty1/prod/a/1_org_zoom.jpg";
+
+  it("Hepsiburada: oran korunur, kaynak buyuk olsa da kucultulur", () => {
+    for (const source of ["300-400", "1500-2000"]) {
+      const v = resolveThumbnailVariants(
+        `https://productimages.hepsiburada.net/s/777/${source}/1.jpg`,
+      );
+      expect(v?.srcSet).toBe(
+        "https://productimages.hepsiburada.net/s/777/110-147/1.jpg 110w, https://productimages.hepsiburada.net/s/777/165-220/1.jpg 165w",
+      );
+    }
+  });
+
+  it("Trendyol: mnresize genisligi kucultulur; zaten kucuk adres degismez", () => {
+    const v = resolveThumbnailVariants(TY);
+    expect(v?.original).toBe(TY);
+    expect(v?.src).toContain("/mnresize/128/-/ty1/");
+    expect(v?.srcSet).toContain("/mnresize/192/-/ty1/prod/a/1_org_zoom.jpg 192w");
+    expect(resolveThumbnailVariants(TY.replace("/400/", "/128/"))).toBeNull();
+  });
+
+  it("taninmayan ya da bozuk adres orijinal kalir", () => {
+    for (const url of [AE, "https://cdn.dsmcdn.com.evil.example/mnresize/400/-/a.jpg", "", null]) {
+      expect(resolveThumbnailVariants(url)).toBeNull();
+    }
+  });
+
+  it("ProductImage thumbnail: srcset ve sizes yazilir, 450 px varyant istenmez", () => {
+    const html = renderToStaticMarkup(
+      createElement(ProductImage, { src: HB, alt: "", thumbnail: true, sizes: "36px" }),
+    );
+    expect(html).toContain('sizes="36px"');
+    expect(html).toContain("/110-110/");
+    expect(html).not.toContain("/450-450/");
   });
 });

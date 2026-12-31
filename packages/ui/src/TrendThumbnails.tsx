@@ -12,19 +12,43 @@ export interface TrendThumbnailProduct {
   imageUrl: string;
 }
 
-function Thumb({ product, onBroken }: { product: TrendThumbnailProduct; onBroken: () => void }) {
+function Thumb({
+  product,
+  sizes,
+  onBroken,
+}: {
+  product: TrendThumbnailProduct;
+  sizes: string;
+  onBroken: () => void;
+}) {
   const wrapper = useRef<HTMLLIElement>(null);
 
   // Hidrasyondan ONCE hata veren gorselde `onError` kacar: baglanti sonrasi denetlenir.
   useEffect(() => {
     const img = wrapper.current?.querySelector("img");
-    if (img?.complete && img.naturalWidth === 0) onBroken();
-  }, [onBroken]);
+    if (img?.complete && img.naturalWidth === 0 && img.getAttribute("src") === product.imageUrl) {
+      onBroken();
+    }
+  }, [onBroken, product.imageUrl]);
 
   return (
-    <li ref={wrapper} className={styles.productItem} onErrorCapture={onBroken}>
+    <li
+      ref={wrapper}
+      className={styles.productItem}
+      // Kucuk varyant yuklenemezse `VariantImage` once orijinali dener; yalniz o da kirilirsa cikar.
+      onErrorCapture={(event) => {
+        if ((event.target as Element).getAttribute("src") === product.imageUrl) onBroken();
+      }}
+    >
       {/* Ad hemen yaninda (gizli metin) - gorsel dekoratif, alt="". */}
-      <ProductImage src={product.imageUrl} alt="" className={styles.productImage} fit="contain" />
+      <ProductImage
+        src={product.imageUrl}
+        alt=""
+        className={styles.productImage}
+        fit="contain"
+        thumbnail
+        sizes={sizes}
+      />
       <VisuallyHidden>
         {product.brand ? `${product.brand} ${product.title}` : product.title}
       </VisuallyHidden>
@@ -62,6 +86,8 @@ export function TrendThumbnails({
         <Thumb
           key={product.id}
           product={product}
+          // `TrendCollectionCard.module.css`: `.productImage` 44 px, `.stacked` 36 px.
+          sizes={stacked ? "36px" : "44px"}
           onBroken={() => setBroken((current) => new Set(current).add(product.id))}
         />
       ))}
