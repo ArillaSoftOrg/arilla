@@ -40,14 +40,18 @@ export function isTypingKey(event: TypingKeyEvent, isMac: boolean): boolean {
   return isSingleCharacter(event.key);
 }
 
-/** Odak "bos" mu: hicbir sey odakta degil (govde) ya da yalniz sayfa kokunde. */
+/**
+ * Odak "bos" mu: hicbir sey odakta degil (govde), yalniz sayfa kokunde ya da ana icerikte.
+ * `<main tabIndex={-1}>` (SkipLink hedefi) icindeki bos alana tiklayinca odagi alir; yazi
+ * alani degildir, bu yuzden bos sayilir.
+ */
 export function isIdleFocus(
   active: { tagName: string } | null,
   body: { tagName: string } | null,
 ): boolean {
   if (active === null) return true;
   if (active === body) return true;
-  return active.tagName === "BODY" || active.tagName === "HTML";
+  return ["BODY", "HTML", "MAIN"].includes(active.tagName);
 }
 
 /** Kutu en az kismen gorunur mu (gorunmeyen kutuya yazdirip kaydirma yaptirmayiz). */

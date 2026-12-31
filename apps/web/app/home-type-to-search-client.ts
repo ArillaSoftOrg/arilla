@@ -35,11 +35,10 @@ export function useHomeTypeToSearch(inputId: string): void {
 
     function focusAtEnd(input: HTMLTextAreaElement) {
       input.focus({ preventScroll: true });
-      // Taslak (tekrar deneme) varken imlec basta kalmasin; kullanicinin sectigi aralik korunur.
-      if (input.selectionStart === input.selectionEnd) {
-        const end = input.value.length;
-        input.setSelectionRange(end, end);
-      }
+      // Taslak korunur: imlec sona alinir. Odak disindayken kalan (gorunmeyen) secim, ilk tusla
+      // taslagin uzerine yazilmasina yol acmasin.
+      const end = input.value.length;
+      input.setSelectionRange(end, end);
     }
 
     function onKeyDown(event: KeyboardEvent) {
