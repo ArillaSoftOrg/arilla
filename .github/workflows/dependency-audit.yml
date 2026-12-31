@@ -1,4 +1,4 @@
-# Uretim bagimliliklarinin guvenlik denetimi (docs/decisions/0387).
+# Uretim bagimliliklarinin guvenlik denetimi (docs/decisions/0392).
 # Bilerek `ci` disinda ve zorunlu kontrol DEGIL: yeni yayimlanan bir duyuru, ilgisiz bir
 # duzeltmenin imaj yayinini ya da dagitimini durdurmaz. Registry hatasi BASARI sayilmaz
 # (`--ignore-registry-errors` kullanilmaz).

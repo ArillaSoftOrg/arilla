@@ -1,4 +1,4 @@
-# 0387 — Üretim bağımlılıkları için ayrı güvenlik denetimi
+# 0392 — Üretim bağımlılıkları için ayrı güvenlik denetimi
 
 **Karar.** `dependency-audit` workflow'u her PR'da, her gün ve elle koşar; pnpm workspace'inin ve
 `apps/mobile`'ın üretim bağımlılıklarını yüksek ve kritik açıklar için denetler. Zorunlu kontrol
