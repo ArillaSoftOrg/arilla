@@ -190,6 +190,16 @@ await withClient(requireEnv("DATABASE_URL"), async (client) => {
       why: "toplu istatistik silinmez (0167)",
     },
     {
+      statement: "UPDATE admin_report SET version = version WHERE false",
+      allowed: false,
+      why: "rapor degismez (0172)",
+    },
+    {
+      statement: "DELETE FROM admin_report WHERE false",
+      allowed: false,
+      why: "rapor silinmez (0172)",
+    },
+    {
       statement: "DELETE FROM trend_term WHERE false",
       allowed: false,
       why: "terim silinmez, gizlenir (0149)",

@@ -96,6 +96,7 @@ let formId = 0;
 let campaignPublicId = "";
 let feedbackMessageId = 0;
 let trackingLinkId = 0;
+const reportNumber = `MC-RPR-1999-${String(Date.now()).slice(-6)}`;
 let trendId = 0;
 /** Var olmayan kampanya: gönderim/iptal yolları hiçbir şeye dokunmadan döner. */
 const missingCampaign = "00000000-0000-4000-8000-000000000000";
@@ -161,6 +162,26 @@ beforeAll(async () => {
       [`Authz bağlantı`, `authz-${suffix.toString(36)}`],
     );
     trackingLinkId = Number(link.rows[0].id);
+    // Karar 0386: rapor ayrıntı sayfası için saklanmış boş rapor.
+    await client.query(
+      `INSERT INTO admin_report (number, period_from, period_to, version, definition_version,
+                                 generated_at, generated_by, document, csv, sha256)
+       VALUES ($1, '1999-01-01', '1999-01-01', $2, 1, now(), 0, $3, '', repeat('0', 64))`,
+      [
+        reportNumber,
+        Number(String(suffix).slice(-9)),
+        JSON.stringify({
+          number: reportNumber,
+          version: 1,
+          from: "1999-01-01",
+          to: "1999-01-01",
+          generatedAt: new Date().toISOString(),
+          definitionVersion: 1,
+          incomplete: false,
+          rows: [],
+        }),
+      ],
+    );
     // Karar 0149: koleksiyon ayrıntı sayfası için taslak, elle seçilmiş trend.
     const trendRow = await client.query(
       `INSERT INTO trend (slug, title, description, category, status, curation)
@@ -188,6 +209,7 @@ afterAll(async () => {
     await client.query("DELETE FROM tracking_link_click_hour WHERE link_id = $1", [trackingLinkId]);
     await client.query("DELETE FROM tracking_link WHERE id = $1", [trackingLinkId]);
     await client.query("DELETE FROM trend WHERE id = $1", [trendId]);
+    await client.query("DELETE FROM admin_report WHERE number = $1", [reportNumber]);
     await client.query("DELETE FROM form WHERE id = $1", [formId]);
     await client.query("DELETE FROM marketing_campaign WHERE public_id = $1", [campaignPublicId]);
     await client.query("DELETE FROM product WHERE id = $1", [productId]);
@@ -381,6 +403,20 @@ const PAGES: {
       (await import("./takip-baglantilari/[id]/page.tsx")).default({
         params: Promise.resolve({ id: String(trackingLinkId) }),
         searchParams: Promise.resolve({}),
+      }),
+  },
+  // Karar 0386: kullanım raporları (yalnızca yönetici).
+  {
+    name: "/yonetim/raporlar",
+    admin: true,
+    call: async () => (await import("./raporlar/page.tsx")).default(sp({})),
+  },
+  {
+    name: "/yonetim/raporlar/[number]",
+    admin: true,
+    call: async () =>
+      (await import("./raporlar/[number]/page.tsx")).default({
+        params: Promise.resolve({ number: reportNumber }),
       }),
   },
   {
@@ -835,6 +871,13 @@ const lexiconEntry = () => ({
 });
 
 const ACTIONS: ActionCase[] = [
+  // Karar 0386: geçersiz dönem, kapıyı geçen rolde bile rapor üretmez.
+  {
+    module: "raporlar",
+    name: "generateReportAction",
+    moderator: false,
+    call: async () => (await import("./raporlar/actions.ts")).generateReportAction(new FormData()),
+  },
   {
     module: "bakim",
     name: "saveMaintenance",

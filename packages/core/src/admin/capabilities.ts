@@ -131,6 +131,13 @@ export type Capability =
    */
   | "data.export"
   /**
+   * `/yonetim/raporlar` (karar 0386): kullanım raporlarını görme ve CSV indirme.
+   * Yalnızca toplam sayılar; yalnızca yönetici, her indirme denetime yazılır.
+   */
+  | "reports.read"
+  /** Yeni rapor üretme (karar 0386): numaralı, değiştirilemez kayıt. */
+  | "reports.generate"
+  /**
    * `/yonetim/takip-baglantilari` (karar 0115): bağlantı listesi ve tıklama
    * istatistikleri (yalnızca sayaç; kişi tanımlayıcısı yok). Yalnızca yönetici.
    */
@@ -201,6 +208,9 @@ const ADMIN_CAPABILITIES: readonly Capability[] = [
   "data.read",
   "data.build",
   "data.export",
+  // Karar 0386: kullanım raporları yalnızca yöneticinin.
+  "reports.read",
+  "reports.generate",
   // Karar 0115: takip bağlantıları (kamuya açık kısa adresler) yalnızca yöneticinin.
   "links.read",
   "links.manage",
