@@ -28,12 +28,14 @@ parçası değildir.
 
 ## Açık doğrulamalar
 
-- Aşama 1 (1 Ocak 2027): geliştirme derlemesi iPhone 16'ya yüklendi. Cihaz üzerindeki adımlar, giriş,
-  kamera, galeri, mikrofon ve gerçek sohbet henüz koşulmadı. Misafir ekranları iPhone 16
-  simülatöründe açık ve koyu temada gezildi.
-- Büyük yazı boyutunda ızgara fiyatı iki satıra bölünüyor ("439,99 / TL"); yazma alanında yer tutucu
-  sarıyor ve simgeler hizasız kalıyor.
-
+- Aşama 1 (1 Ocak 2027): iPhone 16'da modelsiz ekranlar iki temada ve sistem temasında (koyu) gezildi;
+  kaydet/kaldır, yenileme, en alta kaydırma, klavye ve tema kalıcılığı çalıştı. Elle yapılacak adımlar
+  (`mobile-acceptance-plan.md`) ve gerçek sohbet bekliyor.
+- Büyük yazı (simülatör): 1,35 ölçekte sorun yok; 1,79'da uzun fiyat, 2,14'te bütün fiyatlar "TL"den
+  bölünüyor, yazma alanı "Ne" diye kesiliyor. Denenen ve uygulanmayan öneri: fiyata bölünmez boşluk +
+  tek satırda küçülme, yazma alanına `maxFontSizeMultiplier={1.4}` (yer tutucunun alt uzantıları yine
+  hafif kesiliyor).
+- Çok satırlı yazıda ilk satır kutunun üst kenarına yapışıyor (düşük).
 - Android hiç çalıştırılmadı (SDK ve emülatör yok).
 - Mağaza tekliflerinde web ile iki stok farkı: `mobile-backend-handoff.md`.
 - Seçili çip gerçek sohbet sorusunda görülmedi; kullanım çubuğunun dolu hâli görülmedi.

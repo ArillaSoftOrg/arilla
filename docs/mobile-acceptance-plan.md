@@ -39,20 +39,37 @@ düğmesine basılır; misafir araması test sayılmaz.
 - Hesapta gerçek ad, adres ve kişisel fotoğraf kullanılmaz. Fotoğraf turunda yalnız ürün görünür.
 - Test bitince sohbetler Ayarlar > Sohbet geçmişi'nden silinir; hesap silme akışı en son denenir.
 
-### Sınır
+### Onay bekleyen küçük tur (en fazla 2 gönderim)
 
-En fazla 9 gönderim (aşağıdaki 1. ve 2. adım). Tur başına en fazla 2 sohbet çağrısı; araştırma açılırsa o turda en fazla 18
-çağrı daha (`CLAUDE.md` kural 1). En kötü üst sınır 180 çağrıdır, beklenen çok daha azdır. Saatlik
-tavana gelinirse beklenir; sınır gevşetilmez. Ürün sahibinin açık onayı olmadan başlanmaz.
+Ürün sahibi 9 gönderimlik planı onaylamadı (1 Ocak 2027). Aşağıdaki tur da ayrıca onay olmadan koşulmaz.
 
-1. Aynı sohbette: `iphone` → `iPhone 15 serisi` → `bilgisayar` → `Oyun` → `bilgisayar` → `telefon`.
-2. Yeni sohbetlerde: bir giyim metin araması, bir fotoğraflı arama, bir ürün linki.
-3. Her turda klavye açıkken ve yanıt akarken: son mesaj ve kartlar yazma alanının altında kalmıyor mu;
-   uzun yanıtta kaydırma konumu korunuyor mu.
-4. Aynı sohbeti web'de aç: mesajlar ve ürünler aynı mı.
+| Gönderim | Mesaj | Beklenen çağrı |
+|---|---|---|
+| 1 | Yeni sohbette `bilgisayar` | 1 (niyet; netleştirme sorusu beklenir) |
+| 2 | Yalnız soru geldiyse seçeneklerden `Oyun` | 1 ya da 2 (niyet, danışman) |
 
-Rapor: her tur için mesaj, yanıt, netleştirme soruları, listelenen ürünler ve mağaza dağılımı, ekran
-görüntüsü.
+- Beklenen toplam: 2–3 çağrı, 0,05 USD altı.
+- Üst sınır: gönderim başına 2 sohbet çağrısı; model araştırma başlatırsa en fazla 18 çağrı daha. İki
+  gönderimde en kötü 40 çağrı ve yaklaşık 0,65 USD (sohbet ≈ 0,02 USD/gönderim, çağrı başına en çok
+  20 bin girdi belirteci varsayımıyla; araştırma koşusu için kodun ayırdığı tavan 0,30 USD).
+- Durdurma: araştırma adımları görünürse hemen "Durdur" ve test biter. Soru yerine ürün gelirse 2.
+  gönderim yapılmaz. Hata alınırsa yeniden denenmez.
+- İstemci araştırmayı önceden kapatamaz; üst sınır bu yüzden araştırmayı içerir.
+- Ön koşul: "Mesajların işlenmesi" izni kapalı; ilk gönderimde çıkan izni ürün sahibi verir.
+- Rapor: `CLAUDE.md` "AI sohbet kabul testi" maddeleri. Çağrı sayısı yönetim panelindeki `api_usage`
+  kaydından ürün sahibince doğrulanır.
+
+### Elle yapılacak cihaz adımları
+
+Başka uygulama, sistem sayfası ya da kişisel içerik açtıkları için uzaktan sürülmez: Apple, Google ve
+e-posta ile giriş ve kayıt; galeriden görsel ekleme; kamera ve mikrofon izni (ver, reddet); sesle
+yazma; "Mağazaya git"; uçak modunda hata ve yeniden deneme; kenardan geri kaydırma; sistem temasını ve
+yazı boyutunu değiştirme; VoiceOver.
+
+### Tam kabul turu (ertelendi)
+
+Küçük tur sonrasında ve ayrıca onayla: `CLAUDE.md`'deki geçiş senaryosu, fotoğraf ve link aramaları,
+klavye açıkken akış, aynı sohbetin web'de görünmesi.
 
 ## Android
 
