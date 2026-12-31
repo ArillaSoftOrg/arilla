@@ -55,7 +55,6 @@ function EditorialPanel({
               <TrendPlainCard
                 trend={trend}
                 eyebrow={trendEyebrow(trend, tabKey, labels)}
-                duo={!lead && rest.length === 2}
                 // Buyuk kart yoksa (iki koleksiyonlu sekme) LCP adayi bu yan yana iki kapaktir.
                 eager={eagerFirst && !lead}
                 highPriority={eagerFirst && !lead && index === 0}

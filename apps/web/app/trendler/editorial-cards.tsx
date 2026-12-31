@@ -21,26 +21,9 @@ export const COVER_SIZES = {
   plain: "(min-width: 1024px) 33vw, 50vw",
   // 2 / 3 / 5 sutun.
   compact: "(min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw",
-  // Iki koleksiyonlu sekme (ikili satir, `cover` kirpmasi, 3:2 kaynak): gereken genislik kutunun
-  // yuksekligi x 1,5. >=1344 px 515 px yukseklik -> 773 px; altinda kap daraldikca kuculur.
-  // Iki sutunda (<1024 px) 4:5 kutu: sutun x 1,875 (= 93,75vw eksi bosluklar).
-  duo: "(min-width: 1344px) 773px, (min-width: 1024px) calc(62.5vw - 67px), (min-width: 640px) calc(93.75vw - 67px), calc(93.75vw - 45px)",
   // Detay hero: >=768 px iki sutunun solu (en cok ~%52), altinda tam genislik.
   hero: "(min-width: 768px) 52vw, 100vw",
 } as const;
-
-/** Ikili duzende en buyuk kapak adayi: tam boyut (1536+) dosya indirilmez (karar 0388). */
-export const DUO_MAX_COVER_WIDTH = 960;
-
-/** `srcset`ten `maxWidth`ten genis adaylari atar; hicbiri kalmazsa liste oldugu gibi kalir. */
-function capSrcSet(srcSet: string | null | undefined, maxWidth?: number): string | undefined {
-  if (!srcSet) return undefined;
-  if (maxWidth === undefined) return srcSet;
-  const kept = srcSet
-    .split(", ")
-    .filter((candidate) => Number.parseInt(candidate.split(" ").at(-1) ?? "", 10) <= maxWidth);
-  return kept.length > 0 ? kept.join(", ") : srcSet;
-}
 
 export type TrendCoverKind = "cover" | "collage" | "product" | "placeholder";
 
@@ -73,15 +56,12 @@ export function TrendCover({
   eager = false,
   highPriority = false,
   sizes,
-  maxCoverWidth,
 }: {
   trend: TrendSummary;
   eager?: boolean;
   highPriority?: boolean;
   /** Kartin gercek yerlesim genisligi (`COVER_SIZES`); yalniz yuklenmis ozel kapakta kullanilir. */
   sizes?: string;
-  /** Verilirse bundan genis `srcset` adaylari (tam boyut kapak) sunulmaz. */
-  maxCoverWidth?: number | undefined;
 }) {
   const kind = trendCoverKind(trend);
   const loading = eager ? "eager" : "lazy";
@@ -122,7 +102,7 @@ export function TrendCover({
     <div className={styles.cover} data-kind={kind} style={coverFocalStyle(trend, kind)}>
       <FallbackImage
         srcs={trend.heroCandidates}
-        srcSet={kind === "cover" ? capSrcSet(trend.heroSrcSet, maxCoverWidth) : undefined}
+        srcSet={kind === "cover" ? (trend.heroSrcSet ?? undefined) : undefined}
         sizes={kind === "cover" ? sizes : undefined}
         alt=""
         fit={kind === "product" ? "contain" : "cover"}
@@ -188,7 +168,6 @@ export function TrendPlainCard({
   eyebrow,
   eager = false,
   highPriority = false,
-  duo = false,
 }: {
   trend: TrendSummary;
   /** Ust satir etiketi (`trendEyebrow`); yoksa null. */
@@ -196,8 +175,6 @@ export function TrendPlainCard({
   eager?: boolean;
   /** Yalniz sayfanin LCP adayi olan kapak (ekranda tek). */
   highPriority?: boolean;
-  /** Iki koleksiyonlu sekmenin yan yana karti: `sizes` kirpmaya gore, en buyuk aday 960 px. */
-  duo?: boolean;
 }) {
   return (
     <article className={styles.plain}>
@@ -206,8 +183,7 @@ export function TrendPlainCard({
           trend={trend}
           eager={eager}
           highPriority={highPriority}
-          sizes={duo ? COVER_SIZES.duo : COVER_SIZES.plain}
-          maxCoverWidth={duo ? DUO_MAX_COVER_WIDTH : undefined}
+          sizes={COVER_SIZES.plain}
         />
       </div>
       <h3 className={styles.plainTitle}>
