@@ -52,7 +52,11 @@ function Question({ question, actions }: { question: MobileQuestion; actions: Bl
         ))}
       </View>
       {actions.active && question.multi && selected.length > 0 ? (
-        <Button label="Seçimi gönder" onPress={() => actions.answer(question, selected)} />
+        <Button
+          label="Seçimi gönder"
+          kind="brand"
+          onPress={() => actions.answer(question, selected)}
+        />
       ) : null}
       {actions.active && question.skippable ? (
         <Button label="Atla" kind="plain" onPress={() => actions.skip(question)} />

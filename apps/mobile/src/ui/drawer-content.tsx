@@ -197,10 +197,15 @@ export function DrawerContent({ state, navigation }: DrawerContentComponentProps
             accessibilityState={{ selected: active }}
             onPress={() => go(path)}
             android_ripple={{ color: colors.surfaceHover }}
-            style={[styles.nav, active && { backgroundColor: colors.surfaceHover }]}
+            style={[styles.nav, active && { backgroundColor: colors.selectedBg }]}
           >
-            <Ionicons name={icon} size={22} color={colors.ink} />
-            <T variant="strong">{label}</T>
+            <Ionicons name={icon} size={22} color={active ? colors.selectedInk : colors.ink} />
+            <T
+              variant="strong"
+              style={active && { color: colors.selectedInk, fontFamily: fonts.semibold }}
+            >
+              {label}
+            </T>
           </Pressable>
         );
       })}
@@ -215,7 +220,7 @@ export function DrawerContent({ state, navigation }: DrawerContentComponentProps
       <T tone="muted">Sohbetlerini burada görmek için giriş yap.</T>
       <Button
         label="Giriş yap"
-        kind="secondary"
+        kind="brand"
         onPress={() => {
           navigation.closeDrawer();
           router.push("/login");
@@ -304,9 +309,15 @@ export function DrawerContent({ state, navigation }: DrawerContentComponentProps
               onPress={() => openChat(item.id)}
               onLongPress={manage ? () => setSelected(item) : undefined}
               android_ripple={{ color: colors.surfaceHover }}
-              style={[styles.chat, active && { backgroundColor: colors.surfaceHover }]}
+              style={[styles.chat, active && { backgroundColor: colors.selectedBg }]}
             >
-              <T numberOfLines={1} style={styles.flex}>
+              <T
+                numberOfLines={1}
+                style={[
+                  styles.flex,
+                  active && { color: colors.selectedInk, fontFamily: fonts.semibold },
+                ]}
+              >
                 {item.title}
               </T>
             </Pressable>
@@ -321,11 +332,11 @@ export function DrawerContent({ state, navigation }: DrawerContentComponentProps
           onPress={() => go("/")}
           style={({ pressed }) => [
             styles.create,
-            { backgroundColor: colors.verified, opacity: pressed ? 0.8 : 1 },
+            { backgroundColor: colors.actionBg, opacity: pressed ? 0.8 : 1 },
           ]}
         >
-          <Ionicons name="create-outline" size={20} color={colors.onSave} />
-          <T variant="strong" style={{ color: colors.onSave }}>
+          <Ionicons name="create-outline" size={20} color={colors.actionInk} />
+          <T variant="strong" style={{ color: colors.actionInk }}>
             Yeni sohbet
           </T>
         </Pressable>
@@ -347,7 +358,12 @@ export function DrawerContent({ state, navigation }: DrawerContentComponentProps
               onSubmitEditing={() => void rename()}
               style={[styles.input, { borderColor: colors.lineStrong, color: colors.ink }]}
             />
-            <Button label="Kaydet" disabled={!title.trim()} onPress={() => void rename()} />
+            <Button
+              label="Kaydet"
+              kind="secondary"
+              disabled={!title.trim()}
+              onPress={() => void rename()}
+            />
             <Button label="Vazgeç" kind="plain" onPress={closeSheet} />
           </>
         ) : (

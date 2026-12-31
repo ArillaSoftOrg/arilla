@@ -8,6 +8,7 @@ on:
       - "apps/mobile/**"
       - "packages/core/src/mobile/**"
       - "packages/ui/src/tokens.css"
+      - "packages/ui/src/semantic.css"
       - ".github/workflows/mobile.yml"
   push:
     branches: [main]
@@ -15,6 +16,7 @@ on:
       - "apps/mobile/**"
       - "packages/core/src/mobile/**"
       - "packages/ui/src/tokens.css"
+      - "packages/ui/src/semantic.css"
       - ".github/workflows/mobile.yml"
 
 permissions:
@@ -37,6 +39,6 @@ jobs:
           cache-dependency-path: apps/mobile/package-lock.json
       - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
-      # Tema belirteçleri web'in tokens.css'inden üretilir; elle sapma burada yakalanır.
+      # Tema belirteçleri web'in tokens.css ve semantic.css dosyalarından üretilir; elle sapma burada yakalanır.
       - run: npm test
       - run: npx expo export --platform android --platform ios --output-dir "$RUNNER_TEMP/export"

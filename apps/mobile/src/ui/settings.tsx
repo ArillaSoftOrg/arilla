@@ -28,7 +28,12 @@ export function WithSettings({
   const { data, error, reload } = useLoad<MobileSettings>(signedIn ? "me/settings" : null);
   if (!signedIn) {
     return (
-      <Notice title="Giriş yapmalısın" action="Giriş yap" onAction={() => router.push("/login")} />
+      <Notice
+        title="Giriş yapmalısın"
+        action="Giriş yap"
+        actionKind="brand"
+        onAction={() => router.push("/login")}
+      />
     );
   }
   if (data) return <SettingsPage>{children(data, reload)}</SettingsPage>;
