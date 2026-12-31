@@ -4,7 +4,7 @@ import { cardPriceProps } from "../lib/search/search-results.tsx";
 import { ChatCompareOpen } from "./chat-compare-open.tsx";
 import { ComparisonTable } from "./chat-comparison-table.tsx";
 import { CHAT_COPY } from "./chat-copy.ts";
-import { ChatCardActions } from "./chat-product-cards.tsx";
+import { ChatCardMenu, ChatCardSave } from "./chat-product-cards.tsx";
 import { chatToolProduct } from "./chat-product-display.ts";
 import styles from "./sohbet.module.css";
 
@@ -104,7 +104,8 @@ export function ChatComparisonBlock({
                 imageUrl={item.primaryImageUrl}
                 imageSizes={CARD_IMAGE_SIZES}
                 quiet
-                action={<ChatCardActions product={chatToolProduct(item)} />}
+                action={<ChatCardSave product={chatToolProduct(item)} />}
+                menu={<ChatCardMenu product={chatToolProduct(item)} />}
                 {...price}
                 {...(price.minPrice === null && !price.priceLabel
                   ? { priceLabel: CHAT_COPY.priceMissing }

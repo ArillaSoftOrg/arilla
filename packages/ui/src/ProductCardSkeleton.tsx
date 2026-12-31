@@ -6,9 +6,9 @@ import styles from "./ProductCardSkeleton.module.css";
  * Dekoratiftir (`aria-hidden`); yukleme durumunu cagiran sayfa ekran
  * okuyucuya ayrica bildirir.
  */
-export function ProductCardSkeleton() {
+export function ProductCardSkeleton({ quiet = false }: { quiet?: boolean }) {
   return (
-    <div className={styles.card} aria-hidden="true">
+    <div className={quiet ? `${styles.card} ${styles.quiet}` : styles.card} aria-hidden="true">
       <div className={`${styles.block} ${styles.media}`} />
       <div className={styles.body}>
         <div className={`${styles.block} ${styles.line}`} />

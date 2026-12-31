@@ -5,7 +5,7 @@ import { formatTRY, ProductCard } from "@arilla/ui";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { CHAT_COPY } from "./chat-copy.ts";
-import { ChatCardActions } from "./chat-product-cards.tsx";
+import { ChatCardMenu, ChatCardSave } from "./chat-product-cards.tsx";
 import type { ChatToolProduct } from "./chat-product-model.ts";
 import styles from "./sohbet.module.css";
 
@@ -123,7 +123,8 @@ export function FeaturedPicks({
                 priceFrom={product.priceFrom}
                 {...(product.priceLabel ? { priceLabel: product.priceLabel } : {})}
                 {...(product.seller ? { sourceLabel: product.seller } : {})}
-                action={<ChatCardActions product={product.tool} />}
+                action={<ChatCardSave product={product.tool} />}
+                menu={<ChatCardMenu product={product.tool} />}
               />
             ) : (
               <div className={styles.featuredFallback}>
