@@ -28,4 +28,59 @@
 
   --control-height: var(--size-touch-target);
   --control-height-lg: calc(var(--size-touch-target) + var(--space-2));
+
+  /* Aktif gezinme ve secili durum (karar 0384). Tek yeni renk grubu: acik temada yumusak lime
+     zemin ve koyu yazi, koyu temada derin lime zemin ve parlak lime yazi. --ai-tint'ten ayridir. */
+  --selected-bg: #ebfcc5;
+  --selected-bg-hover: #e2f9ad;
+  --selected-ink: #101010;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --selected-bg: #252f19;
+    --selected-bg-hover: #2f3c1f;
+    --selected-ink: #b5f522;
+  }
+}
+
+:root[data-theme="dark"] {
+  --selected-bg: #252f19;
+  --selected-bg-hover: #2f3c1f;
+  --selected-ink: #b5f522;
+}
+
+/* Secilebilir ogenin etiketi: 600 agirligin genisligi onceden ayrilir, secim degisince komsular
+   kaymaz. Gizli kopya erisilebilirlik agacina girmez. */
+[data-reserve-label] {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+[data-reserve-label]::after {
+  content: attr(data-reserve-label);
+  height: 0;
+  overflow: hidden;
+  font-weight: var(--font-weight-semibold);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Zorlanmis renklerde zemin kaybolur: secili oge alt cizgiyle de ayrilir. */
+@media (forced-colors: active) {
+  :is(
+      [aria-current="page"],
+      [aria-current="true"],
+      [aria-selected="true"],
+      [aria-pressed="true"],
+      [aria-checked="true"],
+      input:checked + *
+    )
+    [data-reserve-label],
+  input:checked + [data-reserve-label] {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+  }
 }

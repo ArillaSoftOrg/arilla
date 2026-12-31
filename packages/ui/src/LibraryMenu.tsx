@@ -381,7 +381,7 @@ export function LibraryMenu({
                     aria-pressed={category === key}
                     onClick={() => setCategory(key)}
                   >
-                    {copy.categories[key]}
+                    <span data-reserve-label={copy.categories[key]}>{copy.categories[key]}</span>
                   </button>
                 ))}
               </div>

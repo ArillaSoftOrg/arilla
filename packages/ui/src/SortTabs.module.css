@@ -41,11 +41,22 @@ a.tab:hover {
   outline-offset: var(--focus-ring-offset);
 }
 
-.active,
+.active {
+  border-color: transparent;
+  background: var(--selected-bg);
+  color: var(--selected-ink);
+  font-weight: var(--font-weight-semibold);
+}
+
 a.active:hover {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-foreground);
+  background: var(--selected-bg-hover);
+}
+
+/* 320px: ayrilan kalin yazi genisligi ikinci sekmeyi alt satira itmesin. */
+@media (max-width: 359.98px) {
+  .tab {
+    padding-inline: var(--space-3);
+  }
 }
 
 /* Tiklanamaz: ince dekoratif kenar + soluk metin; imlec degismez. Devre disi

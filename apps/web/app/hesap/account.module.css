@@ -115,18 +115,14 @@
   color: var(--ink);
 }
 
-/* Koyu temada etkin zemin sayfaya yakın; halka ve lime çubuk iki temada ayırır. */
 .navLink[aria-current="page"] {
-  box-shadow:
-    inset 3px 0 0 var(--feature-accent),
-    0 0 0 var(--border-width) var(--line-strong);
-  background: var(--feature-bg);
-  color: var(--feature-ink);
+  background: var(--selected-bg);
+  color: var(--selected-ink);
   font-weight: var(--font-weight-semibold);
 }
 
-.navLink[aria-current="page"] svg {
-  color: var(--feature-accent);
+.navLink[aria-current="page"]:hover {
+  background: var(--selected-bg-hover);
 }
 
 .navFooter {
@@ -319,4 +315,8 @@ a.row:hover {
   .mobileOnly.mobileOnly {
     display: none;
   }
+}
+
+.navLink [data-reserve-label] {
+  align-items: flex-start;
 }

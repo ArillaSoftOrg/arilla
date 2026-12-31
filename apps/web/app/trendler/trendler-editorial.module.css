@@ -162,6 +162,7 @@
 
 .tab {
   position: relative;
+  isolation: isolate;
   display: inline-flex;
   flex: 0 0 auto;
   flex-direction: column;
@@ -189,12 +190,13 @@
   visibility: hidden;
 }
 
+/* Secili hap etiketin arkasina boyanir; sekmenin olcusu degismez (karar 0384). */
 .tab::after {
   content: "";
   position: absolute;
-  inset-inline: var(--space-2);
-  inset-block-end: calc(-1 * var(--border-width));
-  height: 3px;
+  z-index: -1;
+  inset-block: 2px 6px;
+  inset-inline: calc(-1 * var(--space-1));
   border-radius: var(--radius-pill);
   background: transparent;
 }
@@ -204,16 +206,20 @@
 }
 
 .tab[aria-selected="true"] {
-  color: var(--ink);
+  color: var(--selected-ink);
   font-weight: var(--font-weight-semibold);
 }
 
 .tab[aria-selected="true"]::after {
-  background: var(--brand);
+  background: var(--selected-bg);
+}
+
+.tab[aria-selected="true"]:hover::after {
+  background: var(--selected-bg-hover);
 }
 
 /* Klavye odagi: ince, yuvarlak, metni sarmalayan halka + hafif zemin (fare tiklamasinda yok).
-   Alt cizgiyle cakismaz; renk `--focus-ring-color` (iki temada yeterli kontrast). */
+   Secili hapla cakismaz; renk `--focus-ring-color` (iki temada yeterli kontrast). */
 .tab:focus-visible {
   outline: var(--focus-ring-width) solid var(--focus-ring-color);
   outline-offset: calc(-1 * var(--focus-ring-width));

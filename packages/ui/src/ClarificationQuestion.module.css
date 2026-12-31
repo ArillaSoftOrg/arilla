@@ -63,8 +63,14 @@
 
 /* Secili: renk tek isaret degil - onay isareti ve kalin yazi da var. */
 .selected {
-  border-color: var(--accent);
+  border-color: transparent;
+  background: var(--selected-bg);
+  color: var(--selected-ink);
   font-weight: var(--font-weight-semibold);
+}
+
+.selected:hover {
+  background: var(--selected-bg-hover);
 }
 
 .check {

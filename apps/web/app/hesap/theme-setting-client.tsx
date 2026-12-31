@@ -54,7 +54,9 @@ export function ThemeSettingClient({ initialTheme }: { initialTheme: Theme | nul
               onChange={() => apply(option.value)}
               className={styles.input}
             />
-            <span className={styles.label}>{option.label}</span>
+            <span className={styles.label}>
+              <span data-reserve-label={option.label}>{option.label}</span>
+            </span>
           </label>
         ))}
       </div>

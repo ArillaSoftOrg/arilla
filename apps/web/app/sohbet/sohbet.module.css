@@ -378,14 +378,14 @@ a.tab:focus-visible {
 
 /* Etkin sekme: dolu zemin + kalin yazi + aria-current (renk tek isaret degil). */
 .tabActive {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-foreground);
+  border-color: transparent;
+  background: var(--selected-bg);
+  color: var(--selected-ink);
   font-weight: var(--font-weight-semibold);
 }
 
 a.tabActive:hover {
-  background: var(--accent-hover);
+  background: var(--selected-bg-hover);
 }
 
 /* Kullanilamayan sekme: kesik cizgi (renk tek isaret degil). */

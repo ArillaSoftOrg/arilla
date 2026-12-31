@@ -1,0 +1,31 @@
+# 0384 — Aktif gezinme ve seçili durum: lime tonlu standart
+
+Ürün sahibi onayı: 31.12.2026. Koyu tema rengi onay sırasında revize edildi.
+
+## Karar
+
+- Renk anlamı: dolu lime ana eylem; lime tonlu seçili zemin aktif gezinme ve seçili öğe; siyah/beyaz
+  ve nötr yardımcı işlemler; yeşil tasarruf, fiyat düşüşü ve başarı; kırmızı hata ve yıkıcı işlem.
+- Açık tema: zemin `#EBFCC5`, yazı `#101010`. Koyu tema: zemin `#252F19`, yazı `#B5F522`.
+- Belirteçler, durumlar ve etiket kuralı `docs/design.md` "Aktif gezinme ve seçili durum".
+- Kapsam herkese açık web. Panel, native mobil uygulama ve backend dışarıda. Yerleşim, gezinme
+  yapısı ve işlev değişmez.
+
+Karar 0376'daki "seçili durum limona bağlı kalmaz, koyu ve kalın yazı taşır" cümlesinin yerini alır.
+
+## Yol haritası
+
+1. Belirteçler, ortak bileşenler ve web ekranları: tek PR, iki adım.
+2. Fiyatı Düşenler'de uygulanan filtre göstergesi: onaylı, ayrı PR, henüz başlanmadı. Yalnız
+   uygulanmış ve varsayılan dışı değerler işaretlenir; taslak değer nötr kalır; "Uygula" siyah/beyaz.
+
+## Gerekçe
+
+Seçili durum siyah dolgu, gri zemin, ince çizgi ve lime alt çizgi olarak farklı biçimlerde
+görünüyordu. Siyah dolgu ana eylemle yarışıyordu; Trendler'in lime alt çizgisi açık temada ~1,3:1 idi.
+
+## Reddedilen
+
+- Koyu temada `#495C28` zeytin zemin (ilk öneri): ürün sahibi daha derin zemin ve lime yazı istedi.
+- `--ai-tint`: yapay zekâ tonu ile seçili durum ayrı anlamlardır.
+- Belirteçleri `tokens.css`'e yazmak: mobil renkleri o dosyadan üretilir.

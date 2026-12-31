@@ -55,11 +55,16 @@
 }
 
 .input:checked + .label {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--selected-bg);
+  color: var(--selected-ink);
+  font-weight: var(--font-weight-semibold);
 }
 
 .input:focus-visible + .label {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
+}
+
+.option:hover .input:checked + .label {
+  background: var(--selected-bg-hover);
 }
