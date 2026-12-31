@@ -279,17 +279,6 @@ a.row:hover {
   color: var(--alert);
 }
 
-/* Geri alınamaz eylemin onayı: dolu uyarı rengi. */
-.destructiveButton.destructiveButton {
-  border-color: var(--alert);
-  background: var(--alert);
-  color: var(--surface-raised);
-}
-
-.destructiveButton.destructiveButton:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--alert) 85%, var(--ink));
-}
-
 .compactButton {
   flex: none;
   font-size: var(--text-small);

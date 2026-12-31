@@ -155,6 +155,38 @@ zemine karşı ~1.3:1). Yeni bir lime eylem bu tabloya eklenmeden kullanılmaz. 
 `brand` düğmesi yüklenirken (`aria-busy`) yarı saydamlaşmaz: koyu lime tonunda tam opak kalır ve
 etiketi okunur (~11:1). Diğer varyantların devre dışı görünümü değişmedi.
 
+### Onay pencereleri (karar 0395)
+
+Tek bileşen `ConfirmDialog` (`packages/ui`): yerel modal `<dialog>`, `alertdialog` rolü, başlık ve
+açıklama bağlı. İçerik sırası: başlık, etkilenen öğe, açıklama, alanlar, hata, düğmeler. Solda
+"Vazgeç" (`secondary`), sağda işlem; ikisi de oval ve en az 44 px. 480 px altında sığıyorsa yan yana,
+sığmıyorsa alt alta ("Vazgeç" üstte). İlk odak her zaman "Vazgeç"tedir. Escape kapatır, işlem
+sürerken kapatmaz; arka sayfa kaydırılmaz; kapanınca odak açan düğmeye döner.
+
+| Onay | Düğme |
+| --- | --- |
+| Kalıcı silme (sohbet, geçmiş, hesap) | `Button variant="danger"`: dolu `--alert` |
+| Diğer onaylar (oturum sonlandırma) | `accent`: siyah/beyaz |
+
+Onay penceresinde lime kullanılmaz.
+
+### Açılır yüzeyler (karar 0397)
+
+Kütüphane paneli ve paylaşım kartı; ürün işlemleri penceresi ikinci aşamadadır.
+
+| Konu | Standart |
+| --- | --- |
+| Yüzey | `--surface-raised`, 1 px `--line`, `--shadow-md`, köşe `--radius-lg` |
+| Genişlik | Kart 320 px, liste paneli 400 px; ikisi de en çok ekran eksi 32 px |
+| Satır | En az 44 px (işlem satırı 48), köşe `--radius-md`, iç boşluk `--space-2` |
+| İkon ve metin | 20 px ikon, `--space-3` ara, sola hizalı |
+| Hover, odak, seçili | `--surface-hover`; `--focus-ring` (kırpan listede içe); `--selected-bg` |
+| Kalıcı silme | Çöp simgesi varsayılan nötr; fare üzerinde ve klavye odağında `--alert`; dokunmatikte nötr |
+| Kapanış | Escape ve dışarı tıklama; odak yüzeyin içindeyse açan düğmeye döner |
+
+Yeni lime yoktur; içerik bağlantı ve düğme olduğu için `role="menu"` eklenmez. Olmayan menü
+standart için oluşturulmaz.
+
 ### Rol belirteçleri (karar 0376)
 
 `packages/ui/src/semantic.css` mevcut belirteçlere rol adı verir; yeni renk tanımlamaz ve yalnızca

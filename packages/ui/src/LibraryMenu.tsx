@@ -194,7 +194,8 @@ export function LibraryMenu({
     }
     function onKeyDown(event: KeyboardEvent) {
       // Silme onayı açıkken Escape ve Tab diyaloğundur; panel kapanmaz.
-      if (deletingRef.current) return;
+      // `defaultPrevented`: pencere bu Escape ile kapandıysa `deleting` çoktan boşalmış olabilir.
+      if (deletingRef.current || event.defaultPrevented) return;
       if (event.key === "Escape") {
         event.preventDefault();
         close();
@@ -417,7 +418,7 @@ export function LibraryMenu({
                               onError={() => setBroken((prev) => new Set(prev).add(chat.id))}
                             />
                           ) : (
-                            <ChatBubbleIcon size={18} className={styles.placeholder} />
+                            <ChatBubbleIcon size={20} className={styles.placeholder} />
                           )}
                         </span>
                         <span className={styles.copy}>
@@ -427,7 +428,7 @@ export function LibraryMenu({
                           <span className={styles.meta}>{relativeTimeLabel(chat.at)}</span>
                         </span>
                         {deletion ? null : (
-                          <ChevronRightIcon size={16} className={styles.chevron} />
+                          <ChevronRightIcon size={20} className={styles.chevron} />
                         )}
                       </a>
                       {deletion ? (
@@ -440,7 +441,7 @@ export function LibraryMenu({
                             setDeleting(chat);
                           }}
                         >
-                          <TrashIcon />
+                          <TrashIcon size={20} />
                         </button>
                       ) : null}
                     </li>
@@ -483,7 +484,7 @@ export function LibraryMenu({
             <div className={styles.foot}>
               {searching ? (
                 <label className={styles.search}>
-                  <SearchIcon size={18} />
+                  <SearchIcon size={20} />
                   <span className={styles.srOnly}>{copy.searchLabel}</span>
                   <input
                     ref={searchRef}
@@ -505,7 +506,7 @@ export function LibraryMenu({
                   aria-label={copy.searchOpen}
                   onClick={() => setSearching(true)}
                 >
-                  <SearchIcon size={18} />
+                  <SearchIcon size={20} />
                 </button>
               )}
               {pageCount > 1 ? (
@@ -517,7 +518,7 @@ export function LibraryMenu({
                     disabled={page <= 1 || status === "loading"}
                     onClick={() => setPage((value) => Math.max(1, value - 1))}
                   >
-                    <ChevronLeftIcon size={16} />
+                    <ChevronLeftIcon size={20} />
                   </button>
                   <span className={styles.pagerLabel} aria-live="polite">
                     {page} / {pageCount}
@@ -529,7 +530,7 @@ export function LibraryMenu({
                     disabled={page >= pageCount || status === "loading"}
                     onClick={() => setPage((value) => value + 1)}
                   >
-                    <ChevronRightIcon size={16} />
+                    <ChevronRightIcon size={20} />
                   </button>
                 </nav>
               ) : null}
