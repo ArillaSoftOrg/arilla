@@ -1,14 +1,6 @@
 import { fetch } from "expo/fetch";
 import { API_ROOT, api, apiHeaders } from "./api";
 
-/** Web'deki arama çizelgesinin metinleri (`research-timeline-copy.ts`). */
-const STAGES: Record<string, { active: string; done: string[] }> = {
-  interpreted: { active: "Katalogda arıyorum", done: ["İsteğini anladım"] },
-  interpret: { active: "İsteğini anlıyorum", done: [] },
-  search: { active: "Katalogda arıyorum", done: ["İsteğini anladım"] },
-  searching: { active: "Katalogda arıyorum", done: ["İsteğini anladım"] },
-};
-
 export interface TurnProgress {
   label: string;
   done: string[];
@@ -17,7 +9,10 @@ export interface TurnProgress {
 
 export const PROGRESS_DEFAULT: TurnProgress = { label: "Düşünüyor...", done: [], opening: null };
 
-/** Olay akışı yalnız ilerleme taşır (metin taşımaz); kopsa da yoklama sonucu getirir. */
+/**
+ * Olay akışı yalnız ilerleme taşır (metin taşımaz). Bağlantı koparsa son olaydan devam eder;
+ * sunucu akışı reddederse (404/429) vazgeçilir, yoklama sonucu getirir.
+ */
 async function listen(
   id: string,
   seq: number,
@@ -25,24 +20,36 @@ async function listen(
   query: string,
   onEvent: (name: string, data: string) => void,
 ): Promise<void> {
-  const response = await fetch(`${API_ROOT}/chats/${id}/events?${query}seq=${seq}`, {
-    headers: { ...apiHeaders(), Accept: "text/event-stream" },
-    signal,
-  });
-  const reader = response.ok ? response.body?.getReader() : null;
-  if (!reader) return;
-  const decoder = new TextDecoder();
-  let buffer = "";
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) return;
-    buffer += decoder.decode(value, { stream: true });
-    const events = buffer.split("\n\n");
-    buffer = events.pop() ?? "";
-    for (const event of events) {
-      const name = /^event: (\w+)$/m.exec(event)?.[1];
-      const data = /^data: (.*)$/m.exec(event)?.[1];
-      if (name) onEvent(name, data ?? "{}");
+  let lastEventId = 0;
+  for (let attempt = 0; attempt < 4 && !signal.aborted; attempt++) {
+    if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 1500));
+    try {
+      const after = lastEventId > 0 ? `&after=${lastEventId}` : "";
+      const response = await fetch(`${API_ROOT}/chats/${id}/events?${query}seq=${seq}${after}`, {
+        headers: { ...apiHeaders(), Accept: "text/event-stream" },
+        signal,
+      });
+      const reader = response.ok ? response.body?.getReader() : null;
+      if (!reader) return;
+      const decoder = new TextDecoder();
+      let buffer = "";
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const events = buffer.split("\n\n");
+        buffer = events.pop() ?? "";
+        for (const event of events) {
+          const name = /^event: (\w+)$/m.exec(event)?.[1];
+          const data = /^data: (.*)$/m.exec(event)?.[1];
+          const eventId = Number(/^id: (\d+)$/m.exec(event)?.[1] ?? 0);
+          if (eventId > lastEventId) lastEventId = eventId;
+          if (name) onEvent(name, data ?? "{}");
+          if (name === "done") return;
+        }
+      }
+    } catch {
+      // Kopan bağlantı: sıradaki denemede kaldığı yerden.
     }
   }
 }
@@ -78,10 +85,10 @@ export async function waitForAnswer(
         wake();
         return;
       }
-      const stage = /"stage":"(\w+)"/.exec(data)?.[1];
-      const step = stage ? STAGES[stage] : undefined;
-      if (!live && step) {
-        options.onProgress({ label: step.active, done: step.done, opening: null });
+      // Aşama metni yalnız sunucudan gelir (karar 0386).
+      const step = JSON.parse(data) as { label?: string; done?: string[] };
+      if (!live && step.label) {
+        options.onProgress({ label: step.label, done: step.done ?? [], opening: null });
       }
     }).catch(() => {});
   }

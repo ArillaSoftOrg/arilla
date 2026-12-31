@@ -19,7 +19,7 @@ import { createElement } from "react";
 import { renderToReadableStream } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { ConversationView } from "../../../sohbet/conversation-view.tsx";
-import { GET } from "./[...path]/route.ts";
+import { GET, POST } from "./[...path]/route.ts";
 
 const session = vi.hoisted(() => ({ token: "" }));
 /** Sağlayıcı çağrılmaz: ortak adımın döndürdüğü sonuç sabitlenir, iki sunumun onu dizişi sınanır. */
@@ -301,6 +301,39 @@ describe("web and mobile chat parity (decision 0386)", () => {
       composed.change = null;
       vi.stubEnv("MOBILE_COMPOSER", "");
     }
+  });
+
+  it("lets only the owner retry a search, and never calls the model", async () => {
+    const owningUser = await newUser();
+    const stranger = await newUser();
+    const created = await createConversation(getDatabase(), {
+      userId: owningUser.id,
+      message: "deri ceket",
+    });
+    if (created.status !== "created") throw new Error(created.status);
+    await processPendingTurn(getDatabase(), {
+      userId: owningUser.id,
+      conversationId: created.conversationId,
+      interpreter: interpreterFor("deri ceket"),
+    });
+    await mobileView(owningUser.token, created.conversationId);
+    const calls = modelCalls;
+    const retry = async (token: string) => {
+      const path = `chats/${created.conversationId}/searches/2/retry`;
+      const response = await POST(
+        new Request(`http://localhost/api/mobile/v1/${path}`, {
+          method: "POST",
+          headers: { authorization: `Bearer ${token}`, "user-agent": AGENT },
+          body: "{}",
+        }),
+        { params: Promise.resolve({ path: path.split("/") }) },
+      );
+      return (await response.json()) as { status: string };
+    };
+    expect((await retry(stranger.token)).status).toBe("not_found");
+    // Başarılı arama yeniden denenmez.
+    expect((await retry(owningUser.token)).status).not.toBe("accepted");
+    expect(modelCalls).toBe(calls);
   });
 
   it.each(SCENARIOS)(

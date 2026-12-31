@@ -68,6 +68,11 @@ const PRIVATE: [string, RegExp, Handler][] = [
   ["POST", new RegExp(`^chats/${ID}/actions$`), (r, u, [id = ""]) => chat.sendAction(r, u, id)],
   ["GET", new RegExp(`^chats/${ID}/status$`), (_r, u, [id = ""]) => chat.turnStatus(u, id)],
   ["POST", new RegExp(`^chats/${ID}/run$`), (_r, u, [id = ""]) => chat.runTurn(u, id)],
+  [
+    "POST",
+    new RegExp(`^chats/${ID}/searches/(\\d{1,6})/retry$`),
+    (_r, u, [id = "", seq = ""]) => chat.retrySearch(u, id, Number(seq)),
+  ],
   ["GET", new RegExp(`^chats/${ID}/events$`), (r, u, [id = ""]) => chat.chatEvents(r, u, id)],
   ["GET", new RegExp(`^chats/${ID}/research$`), (r, u, [id = ""]) => chat.research(r, u, id)],
   ["DELETE", new RegExp(`^chats/${ID}/research$`), (r, u, [id = ""]) => chat.research(r, u, id)],

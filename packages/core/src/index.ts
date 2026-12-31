@@ -19,6 +19,7 @@ export * from "./catalog-collection/index.ts";
 export * from "./catalog-publish/index.ts";
 export * from "./chat/index.ts";
 export * from "./chat/turn/compose-search.ts";
+export { turnStageLabel } from "./chat/turn/copy.ts";
 export * from "./chat/turn/message-plan.ts";
 export * from "./chat/turn/shared-work.ts";
 export { compileQuery } from "./clarification/compile.ts";

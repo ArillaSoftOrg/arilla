@@ -150,6 +150,14 @@ function Chat({ id, fresh }: { id: string; fresh?: string }) {
     }, [load]),
   );
 
+  // Uygulama ön plana dönünce: iş sunucuda sürmüştür, güncel durum okunur.
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active" && focused.current && !busy.current) void open();
+    });
+    return () => subscription.remove();
+  }, [open]);
+
   // Bağlantı çözümü yanıttan sonra arka planda biter (araştırmayı `ResearchLive` yoklar).
   const last = view?.messages.at(-1);
   const pending =
@@ -213,6 +221,10 @@ function Chat({ id, fresh }: { id: string; fresh?: string }) {
         .catch((caught) => showDialog("Uygulanamadı", errorText(caught)));
     },
     refresh: () => void load().catch(() => {}),
+    retrySearch: (seq) =>
+      void api(`chats/${id}/searches/${seq}/retry`, { method: "POST", body: {} })
+        .then(load)
+        .catch((caught) => showDialog("Uygulanamadı", errorText(caught))),
   };
 
   async function sendReport(reason: string) {

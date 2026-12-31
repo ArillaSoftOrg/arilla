@@ -8,6 +8,7 @@ import {
   type ChatAttachmentInput,
   type ChatInputRequest,
   CLIENT_HEADER,
+  canAccessProduct,
   cancelResearch,
   cleanSubmissionText,
   createConversation,
@@ -40,10 +41,12 @@ import {
   processTurnAndResearch,
   readResearchProgress,
   renameConversation,
+  requestSearchRetry,
   resolveLiveChatLink,
   type SessionUser,
   submitChatAction,
   submitUserMessage,
+  turnStageLabel,
 } from "@arilla/core";
 import { progressLabelOf } from "@arilla/core/chat-progress";
 import { getDatabase } from "@arilla/db";
@@ -276,11 +279,34 @@ export async function chatEvents(
   // Karar 0374: `?ilerleme=1` süren işin anlık durumu (web ile aynı kapı ve akış).
   const progress = new URL(request.url).searchParams.get("ilerleme") === "1";
   if ((!progress && !isChatSseEnabled()) || !isChatDiscoveryEnabled()) return notFound();
-  if (!progress) return turnEventStream(request, user, id);
+  if (!progress) {
+    return turnEventStream(request, user, id, (_kind, payload) => ({
+      ...turnStageLabel(payload.stage),
+    }));
+  }
   if (!isUuid(id) || !isChatProgressEnabled(user.id)) return notFound();
   return progressStream(request, user, id, undefined, undefined, (seq, snapshot) =>
     progressEvent(seq, { ...snapshot, label: progressLabelOf(snapshot.stage) } as typeof snapshot),
   );
+}
+
+/** Web'deki "Tekrar dene" (karar 0346): arama burada koşmaz; görünüm yeniden aranabilir işaretlenir. */
+export async function retrySearch(
+  user: SessionUser,
+  id: string,
+  messageSeq: number,
+): Promise<Response> {
+  if (!isChatDiscoveryEnabled() || !isChatTurnV3Enabled() || !canAccessProduct(user)) {
+    return notFound();
+  }
+  if (!isUuid(id) || messageSeq < 2) return notFound();
+  const status = await requestSearchRetry(getDatabase(), {
+    userId: user.id,
+    conversationId: id,
+    messageSeq,
+    tab: "secilen",
+  });
+  return json({ status });
 }
 
 export async function research(request: Request, user: SessionUser, id: string): Promise<Response> {

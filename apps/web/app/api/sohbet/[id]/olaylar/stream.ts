@@ -16,6 +16,7 @@ export async function turnEventStream(
   request: Request,
   user: { id: number },
   id: string,
+  describe?: (kind: string, payload: Record<string, unknown>) => Record<string, unknown>,
 ): Promise<Response> {
   const db = getDatabase();
   const url = new URL(request.url);
@@ -57,7 +58,12 @@ export async function turnEventStream(
           let done = false;
           for (const event of events) {
             after = event.eventSeq;
-            const line = sseEvent(event.eventSeq, event.kind, event.payload);
+            const line = sseEvent(
+              event.eventSeq,
+              event.kind,
+              event.payload,
+              describe?.(event.kind, event.payload),
+            );
             if (line) send(line);
             if (event.kind === "done") done = true;
           }

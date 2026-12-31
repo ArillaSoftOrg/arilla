@@ -195,7 +195,16 @@ async function searchBlocks(
     current,
   });
   if (turn.kind === "failed") {
-    return [{ type: "failed", title: turn.note, description: "" }];
+    // Web'deki `ChatSearchRetry` kuralı: hakkı kalan hata yeniden denenebilir.
+    const retry = turn.canRetry && turn.reason !== "still_running";
+    return [
+      {
+        type: "failed",
+        title: turn.note,
+        description: "",
+        ...(retry ? { retry: { seq: message.seq } } : {}),
+      },
+    ];
   }
 
   const { result, auto, advisor, noteLines, comparison, empty } = turn;
