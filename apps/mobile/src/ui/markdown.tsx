@@ -3,7 +3,9 @@ import { T } from "./base";
 import { fonts } from "./theme";
 
 /** Sunucu yanıtındaki küçük alt küme: paragraf, başlık, madde ve **kalın**. Bağlantı işlenmez. */
-function inline(line: string) {
+function inline(source: string) {
+  // Bağlantı işlenmez: `[ad](adres)` yalnız ada iner.
+  const line = source.replace(/\[([^\]]*)\]\([^)\s]*\)/g, "$1");
   return line.split(/(\*\*[^*]+\*\*)/g).map((part, index) =>
     part.startsWith("**") && part.endsWith("**") ? (
       // biome-ignore lint/suspicious/noArrayIndexKey: metin parçaları sıralı ve sabit

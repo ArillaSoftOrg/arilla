@@ -1,15 +1,18 @@
 import type { MobileBlock, MobileComparison, MobileLiveCard, MobileQuestion } from "@contract";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, ScrollView, StyleSheet, View } from "react-native";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { AccessibilityInfo, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { API_ROOT, api, apiHeaders, errorText } from "../lib/api";
 import { openMerchant } from "../lib/exit";
 import { Button, Chip, T } from "./base";
 import { showDialog } from "./dialog";
+import { Disclosure } from "./disclosure";
 import { Markdown } from "./markdown";
-import { ProductRail } from "./products";
+import { ProductCompact, ProductGrid, ProductPreview } from "./products";
+import { ResearchLive } from "./research-live";
 import { useTheme } from "./theme";
+import { ThinkingRow } from "./thinking";
 
 export interface BlockActions {
   /** Yalnız son yanıtta seçilebilir. */
@@ -18,6 +21,8 @@ export interface BlockActions {
   answer: (question: MobileQuestion, values: string[]) => void;
   skip: (question: MobileQuestion) => void;
   chip: (envelope: unknown) => void;
+  /** Süren araştırma bitti ya da durduruldu: sohbet yeniden okunur. */
+  refresh: () => void;
 }
 
 function Question({ question, actions }: { question: MobileQuestion; actions: BlockActions }) {
@@ -154,7 +159,15 @@ function LiveCard({ card, chatId }: { card: MobileLiveCard; chatId: string }) {
   );
 }
 
-export function Block({ block, actions }: { block: MobileBlock; actions: BlockActions }) {
+export function Block({
+  block,
+  actions,
+  seq,
+}: {
+  block: MobileBlock;
+  actions: BlockActions;
+  seq: number;
+}) {
   switch (block.type) {
     case "text":
       return <Markdown source={block.markdown} />;
@@ -164,7 +177,13 @@ export function Block({ block, actions }: { block: MobileBlock; actions: BlockAc
       return (
         <View style={styles.gap}>
           {block.heading ? <T variant="strong">{block.heading}</T> : null}
-          <ProductRail products={block.products} />
+          {block.layout === "preview" ? (
+            <ProductPreview products={block.products} />
+          ) : block.layout === "compact" ? (
+            <ProductCompact products={block.products} />
+          ) : (
+            <ProductGrid products={block.products} />
+          )}
         </View>
       );
     case "notes":
@@ -218,10 +237,39 @@ export function Block({ block, actions }: { block: MobileBlock; actions: BlockAc
       );
     }
     case "pending":
+      return block.reason === "link" ? (
+        <ThinkingRow label="Bağlantıyı inceliyor..." />
+      ) : (
+        <ResearchLive chatId={actions.chatId} seq={seq} onDone={actions.refresh} />
+      );
+    case "timeline":
       return (
-        <T variant="small" tone="muted">
-          {block.reason === "link" ? "Bağlantı inceleniyor…" : "Araştırma sürüyor…"}
-        </T>
+        <Disclosure summary={block.summary}>
+          {block.steps.map((step) => (
+            <T key={step.label} variant="small" tone={step.failed ? "alert" : "secondary"}>
+              {step.failed ? "!" : "✓"} {step.label}
+            </T>
+          ))}
+        </Disclosure>
+      );
+    case "sources":
+      return (
+        <Disclosure summary={`Kaynaklar · ${block.sources.length}`}>
+          {block.sources.map((source) => (
+            <Pressable
+              key={source.url}
+              accessibilityRole="link"
+              onPress={() => void Linking.openURL(source.url)}
+            >
+              <T variant="small" tone="muted">
+                {source.publisher}
+              </T>
+              <T variant="small" numberOfLines={2} style={styles.sourceTitle}>
+                {source.title}
+              </T>
+            </Pressable>
+          ))}
+        </Disclosure>
       );
     case "failed":
       return (
@@ -244,14 +292,22 @@ export function Reply({
   animate,
   actions,
   onRevealed,
+  seq,
+  footer,
 }: {
   blocks: MobileBlock[];
+  seq: number;
+  /** Yalnız yanıt tamamen göründükten ve süren iş kalmadıktan sonra çizilir. */
+  footer?: ReactNode;
   animate: boolean;
   actions: BlockActions;
   /** Yanıt tamamen göründüğünde (metin açıldı, kartlar geldi) bir kez çağrılır; geçmiş yanıtlarda hemen. */
   onRevealed?: () => void;
 }) {
-  const first = blocks[0];
+  // Açılan metin ilk metin bloğudur; önündeki adım satırı hemen görünür (web düzeni).
+  const textAt = blocks.findIndex((block) => block.type === "text");
+  const lead = textAt >= 0 && blocks.slice(0, textAt).every((b) => b.type === "timeline");
+  const first = lead ? blocks[textAt] : undefined;
   const text = first?.type === "text" ? first.markdown : "";
   const [shown, setShown] = useState(animate ? 0 : text.length);
 
@@ -284,14 +340,15 @@ export function Reply({
   return (
     <View style={styles.reply}>
       {blocks.map((block, index) => {
-        if (index === 0 && block.type === "text") {
+        if (lead && index === textAt && block.type === "text") {
           return <Markdown key="text" source={done ? block.markdown : text.slice(0, shown)} />;
         }
-        return done ? (
+        return done || (lead && index < textAt) ? (
           // biome-ignore lint/suspicious/noArrayIndexKey: bloklar sunucu sırasında sabit
-          <Block key={index} block={block} actions={actions} />
+          <Block key={index} block={block} actions={actions} seq={seq} />
         ) : null;
       })}
+      {done && !blocks.some((block) => block.type === "pending") ? footer : null}
     </View>
   );
 }
@@ -306,4 +363,5 @@ const styles = StyleSheet.create({
   live: { borderWidth: 1, borderRadius: 14, padding: 12, flexDirection: "row", gap: 12 },
   liveImage: { width: 80, height: 80 },
   flex: { flex: 1, gap: 4 },
+  sourceTitle: { textDecorationLine: "underline" },
 });

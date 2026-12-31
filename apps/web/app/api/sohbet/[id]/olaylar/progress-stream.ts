@@ -22,6 +22,8 @@ export function progressStream(
   conversationId: string,
   read: typeof readProgress = readProgress,
   pollMs: number = PROGRESS_POLL_MS,
+  /** Mobil istemci aşama metnini sunucudan alır (metinler uygulamada kopyalanmaz). */
+  format: typeof progressEvent = progressEvent,
 ): Response {
   const seq = Number(new URL(request.url).searchParams.get("seq"));
   if (!Number.isInteger(seq) || seq < 1) return new Response(null, { status: 404 });
@@ -51,7 +53,7 @@ export function progressStream(
             userMessageSeq: seq,
           });
           if (cancelled) break;
-          const event = progressEvent(seq, snapshot);
+          const event = format(seq, snapshot);
           if (event !== last || Date.now() - sentAt >= PROGRESS_REPEAT_MS) {
             send(event);
             last = event;

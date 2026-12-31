@@ -43,11 +43,16 @@ import {
   planSafeComparison,
   type ResearchRunView,
   readLiveEntry,
+  readTurnEvents,
   reorderByPicks,
   resolveTurnAdvisor,
   type SessionUser,
   searchByIntent,
 } from "@arilla/core";
+import {
+  buildResearchTimeline,
+  isChatResearchTimelineEnabled,
+} from "@arilla/core/research-timeline";
 import { getDatabase } from "@arilla/db";
 import { formatTRY } from "@arilla/ui";
 import { CHAT_COPY, relaxationLabel, visibleCompareNotes } from "../../../../sohbet/chat-copy.ts";
@@ -68,6 +73,8 @@ import {
 import { sortModeFor } from "../../../../sohbet/chat-sort.ts";
 import { resolveGuestSearch, searchGuestItems } from "../../../../sohbet/guest-search.ts";
 import { RESEARCH_COPY } from "../../../../sohbet/research-copy.ts";
+import { sourceEntries } from "../../../../sohbet/research-sources.ts";
+import { stepLabel, timelineSummary } from "../../../../sohbet/research-timeline-copy.ts";
 import { mobileProducts } from "./products.ts";
 
 type AssistantView = Extract<ChatMessageView, { role: "assistant" }>;
@@ -131,6 +138,30 @@ function comparisonBlock(view: ChatComparisonView, notes: readonly string[]): Mo
   return { type: "comparison", comparison };
 }
 
+/** Web'deki biten tur çizelgesi (`CompletedResearchTimeline`): telefonda satır ürün sayısını söyler. */
+async function completedTimeline(
+  db: Db,
+  turnId: string,
+  count: number,
+): Promise<MobileBlock | null> {
+  const events = await readTurnEvents(db, turnId, 0).catch(() => []);
+  const timeline = buildResearchTimeline(
+    events.map((e) => ({ seq: e.eventSeq, kind: e.kind, payload: e.payload })),
+  );
+  if (timeline.status === "waiting" || timeline.status === "running") return null;
+  return {
+    type: "timeline",
+    summary:
+      timeline.status === "completed" && count > 0
+        ? CHAT_COPY.summary(count)
+        : timelineSummary(timeline),
+    steps: timeline.steps.map((step) => ({
+      label: stepLabel(step),
+      failed: step.state === "failed",
+    })),
+  };
+}
+
 async function searchBlocks(
   db: Db,
   input: {
@@ -143,6 +174,8 @@ async function searchBlocks(
     awaitingReply: boolean;
     userId: number;
     imageTurn: boolean;
+    /** Karar 0291: sonrasında yeni kullanıcı mesajı var. */
+    archived: boolean;
   },
 ): Promise<MobileBlock[]> {
   const { conversationId, message, intent, latest, userQuery } = input;
@@ -197,6 +230,10 @@ async function searchBlocks(
     ),
   ];
   if (lines.length > 0) blocks.push({ type: "notes", lines });
+  if (turnId !== null && latest && !input.awaitingReply && isChatResearchTimelineEnabled()) {
+    const timeline = await completedTimeline(db, turnId, outcome.items.length);
+    if (timeline) blocks.push(timeline);
+  }
   if (outcome.mode === "empty" || outcome.items.length === 0) {
     blocks.push(text(`**${CHAT_COPY.noResultsTitle}**\n\n${CHAT_COPY.noResultsDescription}`));
     return blocks;
@@ -216,9 +253,11 @@ async function searchBlocks(
         }).catch(() => null)
       : null;
   if (advisor) blocks.push(text(advisorText(advisor)));
+  // Web düzeni: güncel turda ürünler önizlemeli, sonrasında yeni mesaj olan aramada kompakt.
   blocks.push({
     type: "products",
     heading: null,
+    layout: input.archived ? "compact" : "preview",
     products: mobileProducts(
       advisor
         ? reorderByPicks(
@@ -420,22 +459,44 @@ async function liveBlocks(
   return blocks;
 }
 
+/** Web'deki kapalı "Araştırma adımları" satırı. */
+function researchStepsBlock(run: ResearchRunView): MobileBlock[] {
+  const { queries, sources } = run.steps;
+  if (sources.length === 0) return [];
+  return [
+    {
+      type: "timeline",
+      summary: RESEARCH_COPY.steps(queries.length, sources.length),
+      steps: [...queries, ...new Set(sources.map((s) => s.domain))].map((label) => ({
+        label,
+        failed: false,
+      })),
+    },
+  ];
+}
+
+/** Web'deki kapalı "Kaynaklar" paneli (aynı tekilleştirme). */
+function sourcesBlock(run: ResearchRunView): MobileBlock[] {
+  if (!run.report) return [];
+  const sources = sourceEntries(run.report, run.claims).map((entry) => ({
+    publisher: entry.publisher,
+    title: entry.title,
+    url: entry.url,
+  }));
+  return sources.length > 0 ? [{ type: "sources", sources }] : [];
+}
+
 function researchBlocks(run: ResearchRunView): MobileBlock[] {
   if (run.status === "skipped") return [];
+  // Web'deki `ResearchLive`: süren koşu kendi adımlarını ve bölümlerini yoklayarak gösterir.
+  if (run.status === "queued" || run.status === "running") {
+    return [{ type: "pending", reason: "research" }];
+  }
   const report = run.report;
   // Karar 0348/0356: yayımlanan bölümler (danışman değerlendirmesi dahil) web ile aynı metindir.
   if (report && run.texts.length > 0) {
-    const sources = report.sources.map((s) => `- [${s.title || s.domain}](${s.url})`).join("\n");
     return [
-      text(
-        [
-          ...run.texts,
-          report.partial ? RESEARCH_COPY.rest : null,
-          sources ? `### Kaynaklar\n\n${sources}` : null,
-        ]
-          .filter(Boolean)
-          .join("\n\n"),
-      ),
+      text([...run.texts, report.partial ? RESEARCH_COPY.rest : null].filter(Boolean).join("\n\n")),
     ];
   }
   if (report) {
@@ -453,22 +514,16 @@ function researchBlocks(run: ResearchRunView): MobileBlock[] {
       ),
       ...(report.gaps ?? []),
       report.partial ? RESEARCH_COPY.rest : null,
-      report.sources.length > 0
-        ? `### Kaynaklar\n\n${report.sources.map((s) => `- [${s.title || s.domain}](${s.url})`).join("\n")}`
-        : null,
     ];
     return [text(markdown.filter(Boolean).join("\n\n"))];
   }
   if (run.clarify) return [text(run.clarify)];
   // Karar 0348: yarıda kalan koşuda yayımlanan bölümler kalır ve eksik olduğu söylenir.
-  if (run.texts.length > 0 && run.status !== "queued" && run.status !== "running") {
+  if (run.texts.length > 0) {
     const end = run.status === "cancelled" ? RESEARCH_COPY.stopped : RESEARCH_COPY.rest;
     return [text([...run.texts, end].join("\n\n"))];
   }
   if (run.failure) return [{ type: "failed", title: run.failure, description: "" }];
-  if (run.status === "queued" || run.status === "running") {
-    return [{ type: "pending", reason: "research" }];
-  }
   return [];
 }
 
@@ -539,6 +594,7 @@ export async function loadMobileConversation(
     const answering = run !== undefined && run.status !== "skipped" && !catalogInstead;
     const softPending = softQuestionState(message, lastSeq) === "pending" && !run;
     const guidance = message.guidance ?? [];
+    const introAt = blocks.length;
     if (!answering || run.reply) blocks.push(text(message.content), ...guidance.map(text));
 
     if (message.kind === "clarify") {
@@ -560,6 +616,7 @@ export async function loadMobileConversation(
         blocks.push(...products);
         if (products.length === 0) instead = RESEARCH_COPY.unlisted;
       }
+      if (finished) blocks.push(...researchStepsBlock(run), ...sourcesBlock(run));
     }
     if (instead && intent) blocks.push(text(instead));
     if (message.kind !== "clarify") {
@@ -579,8 +636,11 @@ export async function loadMobileConversation(
             awaitingReply: view.awaitingReply,
             userId: user.id,
             imageTurn: isImageTurn(messages.filter((m) => m.seq < message.seq)),
+            archived: messages.some((m) => m.role === "user" && m.seq > message.seq),
           })),
         );
+        const row = blocks.findIndex((block) => block.type === "timeline");
+        if (row > introAt) blocks.splice(introAt, 0, ...blocks.splice(row, 1));
         if (message.suggestions?.length && message.seq === lastSeq) {
           blocks.push({
             type: "notes",

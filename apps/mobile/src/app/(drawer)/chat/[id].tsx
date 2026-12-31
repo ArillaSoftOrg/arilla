@@ -17,12 +17,14 @@ import { API_ROOT, ApiError, api, apiHeaders, errorText } from "../../../lib/api
 import { useAuth } from "../../../lib/auth";
 import { useConsent } from "../../../lib/consent";
 import { type ChatRequest, type Draft, newRequestKey, sendMessage } from "../../../lib/send";
-import { waitForAnswer } from "../../../lib/turn";
+import { PROGRESS_DEFAULT, type TurnProgress, waitForAnswer } from "../../../lib/turn";
 import { Button, Loading, Notice, Sheet, T } from "../../../ui/base";
 import { type BlockActions, Reply } from "../../../ui/blocks";
 import { Composer } from "../../../ui/composer";
 import { showDialog } from "../../../ui/dialog";
+import { Markdown } from "../../../ui/markdown";
 import { useTheme } from "../../../ui/theme";
+import { ThinkingRow } from "../../../ui/thinking";
 
 const REASONS = [
   ["offensive", "Rahatsız edici ya da uygunsuz"],
@@ -57,7 +59,7 @@ function Chat({ id, fresh }: { id: string; fresh?: string }) {
   const insets = useSafeAreaInsets();
   const [view, setView] = useState<MobileConversation | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [waiting, setWaiting] = useState<string | null>(null);
+  const [waiting, setWaiting] = useState<TurnProgress | null>(null);
   const [stalled, setStalled] = useState<"model_error" | "timeout" | null>(null);
   const [report, setReport] = useState<number | null>(null);
   /** Bu sıradan sonraki yanıtlar yenidir ve okuma hızında açılır. */
@@ -90,12 +92,12 @@ function Chat({ id, fresh }: { id: string; fresh?: string }) {
       busy.current = true;
       chimeAfter.current = lastSeqOf(current);
       setStalled(null);
-      setWaiting("Yanıt hazırlanıyor…");
+      setWaiting(PROGRESS_DEFAULT);
       try {
         const outcome = await waitForAnswer(id, lastSeqOf(current), {
           sse,
           signal: abort.current.signal,
-          onStage: setWaiting,
+          onProgress: setWaiting,
         });
         if (abort.current.signal.aborted) return;
         if (outcome === "answered") await load();
@@ -148,23 +150,19 @@ function Chat({ id, fresh }: { id: string; fresh?: string }) {
     }, [load]),
   );
 
-  // Bağlantı çözümü ve araştırma yanıttan sonra arka planda biter.
+  // Bağlantı çözümü yanıttan sonra arka planda biter (araştırmayı `ResearchLive` yoklar).
   const last = view?.messages.at(-1);
   const pending =
     last?.role === "assistant" ? last.blocks.find((block) => block.type === "pending") : undefined;
   useEffect(() => {
-    if (!pending || !last) return;
+    if (pending?.type !== "pending" || pending.reason !== "link") return;
     let count = 0;
     const timer = setInterval(() => {
       if (++count > 40) return clearInterval(timer);
-      const poll =
-        pending.type === "pending" && pending.reason === "research"
-          ? api(`chats/${id}/research?seq=${last.seq}`)
-          : Promise.resolve();
-      void poll.then(load).catch(() => {});
+      void load().catch(() => {});
     }, 3000);
     return () => clearInterval(timer);
-  }, [pending, last, id, load]);
+  }, [pending, load]);
 
   /** Yanıt tamamen göründü: beklenen tazeyse tamamlanma sesi bir kez çalar. */
   function revealed(seq: number) {
@@ -214,6 +212,7 @@ function Chat({ id, fresh }: { id: string; fresh?: string }) {
         .then(load)
         .catch((caught) => showDialog("Uygulanamadı", errorText(caught)));
     },
+    refresh: () => void load().catch(() => {}),
   };
 
   async function sendReport(reason: string) {
@@ -249,12 +248,15 @@ function Chat({ id, fresh }: { id: string; fresh?: string }) {
           animate={item.seq > (animateFrom.current ?? item.seq)}
           actions={{ ...actions, active: item.seq === last?.seq && !waiting }}
           onRevealed={() => revealed(item.seq)}
-        />
-        <Button
-          label="Yanıtı bildir"
-          kind="plain"
-          style={styles.report}
-          onPress={() => setReport(item.seq)}
+          seq={item.seq}
+          footer={
+            <Button
+              label="Yanıtı bildir"
+              kind="plain"
+              style={styles.report}
+              onPress={() => setReport(item.seq)}
+            />
+          }
         />
       </View>
     );
@@ -290,7 +292,8 @@ function Chat({ id, fresh }: { id: string; fresh?: string }) {
         }}
       >
         {view.messages.map(message)}
-        {waiting ? <Loading label={waiting} /> : null}
+        {waiting?.opening ? <Markdown source={waiting.opening} /> : null}
+        {waiting ? <ThinkingRow label={waiting.label} done={waiting.done} /> : null}
         {stalled ? (
           <Notice
             title={stalled === "model_error" ? "Şu anda yanıt veremiyorum" : "Yanıt gecikti"}

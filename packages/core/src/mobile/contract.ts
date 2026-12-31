@@ -70,7 +70,11 @@ export type MobileBlock =
       type: "products";
       heading: string | null;
       products: MobileProduct[];
+      /** Web'deki sonuç görünümü: güncel arama `preview`, sonrasında mesaj olan arama `compact`; yoksa ızgara. */
+      layout?: "preview" | "compact";
     }
+  | { type: "timeline"; summary: string; steps: { label: string; failed: boolean }[] }
+  | { type: "sources"; sources: { publisher: string; title: string; url: string }[] }
   | { type: "notes"; lines: string[] }
   | { type: "comparison"; comparison: MobileComparison }
   | { type: "chips"; chips: MobileChip[] }

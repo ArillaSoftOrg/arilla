@@ -20,6 +20,7 @@ import {
   isChatImageEnabled,
   isChatLiveEnabledFor,
   isChatLiveImagesEnabled,
+  isChatProgressEnabled,
   isChatResearchEnabled,
   isChatSseEnabled,
   isChatTurnV3Enabled,
@@ -39,8 +40,10 @@ import {
   submitChatAction,
   submitUserMessage,
 } from "@arilla/core";
+import { progressLabelOf } from "@arilla/core/chat-progress";
 import { getDatabase } from "@arilla/db";
 import { after } from "next/server";
+import { progressEvent, progressStream } from "../../../sohbet/[id]/olaylar/progress-stream.ts";
 import { turnEventStream } from "../../../sohbet/[id]/olaylar/stream.ts";
 import { loadMobileConversation } from "./feed.ts";
 import { fail, json, notFound, readJson, readSubmission } from "./http.ts";
@@ -255,8 +258,14 @@ export async function chatEvents(
   user: SessionUser,
   id: string,
 ): Promise<Response> {
-  if (!isChatSseEnabled() || !isChatDiscoveryEnabled()) return notFound();
-  return turnEventStream(request, user, id);
+  // Karar 0374: `?ilerleme=1` süren işin anlık durumu (web ile aynı kapı ve akış).
+  const progress = new URL(request.url).searchParams.get("ilerleme") === "1";
+  if ((!progress && !isChatSseEnabled()) || !isChatDiscoveryEnabled()) return notFound();
+  if (!progress) return turnEventStream(request, user, id);
+  if (!isUuid(id) || !isChatProgressEnabled(user.id)) return notFound();
+  return progressStream(request, user, id, undefined, undefined, (seq, snapshot) =>
+    progressEvent(seq, { ...snapshot, label: progressLabelOf(snapshot.stage) } as typeof snapshot),
+  );
 }
 
 export async function research(request: Request, user: SessionUser, id: string): Promise<Response> {
@@ -272,7 +281,10 @@ export async function research(request: Request, user: SessionUser, id: string):
   const progress = await readResearchProgress(db, input);
   if (!progress) return notFound();
   if (progress.status === "queued") after(() => executeResearch(db, input));
-  return json({ status: progress.status });
+  return json({
+    status: progress.status,
+    events: progress.events.map((e) => ({ kind: e.kind, payload: e.payload })),
+  });
 }
 
 export async function attachment(user: SessionUser, attachmentId: string): Promise<Response> {
