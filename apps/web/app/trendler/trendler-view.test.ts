@@ -258,3 +258,33 @@ describe("LCP kapak onceligi", () => {
     expect(eager(html)[0]).toContain('fetchPriority="high"');
   });
 });
+
+describe("iki koleksiyonlu duzende kapak adayi (karar 0388)", () => {
+  const cover = (id: number) =>
+    trend(id, {
+      featured: true,
+      category: "genel",
+      heroSource: "trend",
+      heroImageUrl: "https://media.example/k.webp",
+      heroCandidates: ["https://media.example/k.webp"],
+      heroSrcSet:
+        "https://media.example/k-480.webp 480w, https://media.example/k-960.webp 960w, https://media.example/k.webp 1536w",
+      thumbnails: [],
+    });
+  const covers = (count: number) =>
+    (
+      render(Array.from({ length: count }, (_, i) => cover(i + 1))).match(/<img[^>]+>/g) ?? []
+    ).filter((tag) => tag.includes('loading="eager"'));
+
+  it("ikili duzen: kirpmaya gore sizes, 960w ustu aday yok", () => {
+    for (const tag of covers(2)) {
+      expect(tag).toContain("773px");
+      expect(tag).toContain("960w");
+      expect(tag).not.toContain("1536w");
+    }
+  });
+
+  it("buyuk kartli duzen degismez: tam boyut aday kalir", () => {
+    expect(covers(3)[0]).toContain("1536w");
+  });
+});
