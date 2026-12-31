@@ -187,6 +187,12 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
         description: "Umami: ziyaretçi, kaynak, kampanya, ülke, cihaz, tarayıcı (rızalı örneklem).",
       },
       {
+        href: "/yonetim/raporlar",
+        label: "Raporlar",
+        capability: "reports.read",
+        description: "Dönemlik kullanım raporu: numaralı kayıt, PDF ve CSV.",
+      },
+      {
         href: "/yonetim/veri-zekasi",
         label: "Veri zekâsı",
         capability: "data.read",

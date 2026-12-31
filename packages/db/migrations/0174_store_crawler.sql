@@ -1,5 +1,5 @@
 -- kind: schema
--- 0173: server-side store crawler (docs/decisions/0389).
+-- 0174: server-side store crawler (docs/decisions/0389).
 --
 -- Additive only. New tables, six DISABLED source policy rows and one wider permission basis.
 -- `terms_silent_accepted` = no prohibiting clause was found in the store's published terms and

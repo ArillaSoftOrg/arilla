@@ -51,7 +51,7 @@ bir okur, ayrı bir bağlantı ve kaybolabilir ikinci bir durum gerekmez. Kullan
 
 ## Açma sırası (her adım ayrı onay)
 
-1. Dağıtım (migration 0173).
+1. Dağıtım (migration 0174).
 2. `env/crawler.env` (`CRAWL_STORES`) ve `collection_source.enabled = TRUE`.
 3. `docker compose --profile crawl run --rm crawler python -m collect.stores index`, sonra tek mağazayla `run`.
 4. `store-crawl-timers install --confirm`.
