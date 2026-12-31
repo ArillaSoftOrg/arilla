@@ -12,6 +12,7 @@ import {
   createSessionForUser,
   processPendingTurn,
 } from "@arilla/core";
+import { CHAT_LIVE_AUTO_COPY } from "@arilla/core/chat-auto-sections";
 import { createDatabase, getDatabase } from "@arilla/db";
 import { createElement } from "react";
 import { renderToReadableStream } from "react-dom/server";
@@ -20,6 +21,15 @@ import { ConversationView } from "../../../sohbet/conversation-view.tsx";
 import { GET } from "./[...path]/route.ts";
 
 const session = vi.hoisted(() => ({ token: "" }));
+/** Sağlayıcı çağrılmaz: ortak adımın döndürdüğü sonuç sabitlenir, iki sunumun onu dizişi sınanır. */
+const auto = vi.hoisted(() => ({ payload: null as unknown, calls: [] as { computed: boolean }[] }));
+vi.mock("@arilla/core", async (original) => ({
+  ...(await original<typeof import("@arilla/core")>()),
+  ensureAutoShopping: async (_db: unknown, input: { computed: boolean }) => {
+    auto.calls.push({ computed: input.computed });
+    return auto.payload;
+  },
+}));
 vi.mock("next/server", () => ({ after: () => {} }));
 vi.mock("next/headers", () => ({
   cookies: async () => ({
@@ -186,6 +196,45 @@ describe("web and mobile chat parity (decision 0386)", () => {
     );
     return { id, token };
   }
+
+  it("shows the automatic internet search on both platforms (decision 0357)", async () => {
+    const user = await newUser();
+    session.token = user.token;
+    const created = await createConversation(getDatabase(), {
+      userId: user.id,
+      message: "zzqx bulunmayan nesne",
+    });
+    if (created.status !== "created") throw new Error(created.status);
+    await processPendingTurn(getDatabase(), {
+      userId: user.id,
+      conversationId: created.conversationId,
+      interpreter: interpreterFor("zzqx bulunmayan nesne"),
+    });
+    auto.payload = {
+      v: 2,
+      groups: [
+        {
+          target: null,
+          live: { status: "empty", refs: [], shown: 0, found: 0 },
+          exactRefs: [],
+          similarRefs: [],
+        },
+      ],
+    };
+    try {
+      const web = await renderWeb(user.id, created.conversationId);
+      const mobile = JSON.stringify(await mobileView(user.token, created.conversationId));
+      for (const line of [CHAT_LIVE_AUTO_COPY.intro, CHAT_LIVE_AUTO_COPY.noneFound]) {
+        expect(web.html).toContain(line);
+        expect(mobile).toContain(line);
+      }
+      // Arama ilk okuyanda hesaplanır; ikinci platform yalnız kayıtlı sonucu okur.
+      expect(auto.calls.map((c) => c.computed)).toEqual([true, false]);
+    } finally {
+      auto.payload = null;
+      auto.calls.length = 0;
+    }
+  });
 
   it.each(SCENARIOS)(
     "shows the same products in the same order: $name",

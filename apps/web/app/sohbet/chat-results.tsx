@@ -8,6 +8,7 @@ import {
   comparisonOptions,
   createChatTimer,
   displayTitleMap,
+  ensureAutoShopping,
   type ForeignPrice,
   findAlternatives,
   IntentSearchTimeoutError,
@@ -24,11 +25,9 @@ import {
   logChatTimings,
   type ProgressContext,
   planSafeComparison,
-  readAutoShopping,
   readTurnEvents,
   readTurnSignals,
   resolveTurnAdvisor,
-  runAutoShopping,
   runExternalShadow,
   runWithProgress,
   type SearchIntent,
@@ -558,44 +557,30 @@ export async function ChatResults({
   // Shopping otomatik aranır. Bayrak kapalıyken hiçbir şey yapmaz. Aynı mesaj yenilenince YENİ çağrı yok: kayıtlı sonuç
   // okunur. Hata/kota/sağlayıcı sorunu katalog sonucunu ETKİLEMEZ.
   let autoBlock: ReactNode = null;
-  let autoPayload: Awaited<ReturnType<typeof readAutoShopping>> = null;
-  if (wantsWebSearch && typeof viewerId === "number" && isExternalAutoEnabled(viewerId)) {
-    try {
-      let payload = null;
-      if (searchComputedNow) {
-        const signals =
-          turnId !== null ? await readTurnSignals(getDatabase(), turnId).catch(() => null) : null;
-        const outcome = await tracked(() =>
-          runAutoShopping(getDatabase(), {
-            userId: viewerId,
-            conversationId,
-            messageSeq,
-            source: imageTurn ? "photo" : "text",
-            intent,
-            userText: userQuery ?? null,
-            result,
-            need: signals?.need ?? null,
-            imageConfidence: signals?.imageConfidence ?? null,
-            imageTargets: signals?.imageTargets ?? null,
-            legacyGrounding: webSearch !== null,
-          }),
-        );
-        payload = outcome.state === "shown" ? outcome.payload : null;
-      } else {
-        payload = await readAutoShopping(conversationId, messageSeq);
-      }
-      if (payload) {
-        autoPayload = payload;
-        autoBlock = (
-          <ChatAutoLiveResults
-            payload={payload}
-            conversationId={conversationId}
-            headingId={`${headingId}-otomatik`}
-          />
-        );
-      }
-    } catch {
-      autoBlock = null;
+  let autoPayload: Awaited<ReturnType<typeof ensureAutoShopping>> = null;
+  if (wantsWebSearch && typeof viewerId === "number") {
+    autoPayload = await tracked(() =>
+      ensureAutoShopping(getDatabase(), {
+        userId: viewerId,
+        conversationId,
+        messageSeq,
+        source: imageTurn ? "photo" : "text",
+        intent,
+        userText: userQuery ?? null,
+        result,
+        legacyGrounding: webSearch !== null,
+        turnId,
+        computed: searchComputedNow,
+      }),
+    );
+    if (autoPayload) {
+      autoBlock = (
+        <ChatAutoLiveResults
+          payload={autoPayload}
+          conversationId={conversationId}
+          headingId={`${headingId}-otomatik`}
+        />
+      );
     }
   }
   const autoShown = autoPayload !== null && autoHasProducts(autoPayload);

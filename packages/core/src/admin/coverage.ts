@@ -783,6 +783,7 @@ export const CRON_ROUTES: Readonly<Record<string, { job: string }>> = {
   "generate-discovery-slots": { job: "discovery_slots" },
   "interpret-queries": { job: "query_interpretation" },
   "marketing-campaigns": { job: "marketing_campaigns" },
+  "recover-turns": { job: "chat_turn_recovery" },
   "refresh-product-aggregates": { job: "product_aggregates" },
   "trigger-alerts": { job: "trigger_alerts" },
 };

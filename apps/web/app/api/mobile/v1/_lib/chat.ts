@@ -27,6 +27,7 @@ import {
   isChatSseEnabled,
   isChatTurnV3Enabled,
   isRedisUnavailableError,
+  isSharedTurnWorkEnabled,
   isUuid,
   isValidRequestKey,
   listChatHistory,
@@ -36,6 +37,7 @@ import {
   prepareChatImage,
   processPendingTurn,
   processPendingTurnDetailed,
+  processTurnAndResearch,
   readResearchProgress,
   renameConversation,
   resolveLiveChatLink,
@@ -55,7 +57,12 @@ function scheduleTurn(userId: number, conversationId: string): void {
   try {
     const interpreter = getChatInterpreter();
     after(async () => {
-      await processPendingTurn(getDatabase(), { userId, conversationId, interpreter });
+      const input = { userId, conversationId, interpreter };
+      // Karar 0386: web gibi, araştırma da sunucuda başlar.
+      await (isSharedTurnWorkEnabled() ? processTurnAndResearch : processPendingTurn)(
+        getDatabase(),
+        input,
+      );
     });
   } catch {
     // Kurtarma yolu (`run`) devralır.
@@ -227,6 +234,9 @@ export async function runTurn(user: SessionUser, id: string): Promise<Response> 
     conversationId: id,
     interpreter,
   });
+  if (result.status === "answered" && isSharedTurnWorkEnabled()) {
+    after(() => executeResearch(getDatabase(), { userId: user.id, conversationId: id }));
+  }
   return json({ status: result.status });
 }
 

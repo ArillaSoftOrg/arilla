@@ -259,6 +259,12 @@ export const KNOWN_JOBS: Readonly<Record<string, KnownJob>> = {
     kind: "cron",
     overdueAfterMs: 2 * HOUR,
   },
+  chat_turn_recovery: {
+    label: "Yarım kalan sohbet turları",
+    how: "VPS cron (dakikada bir)",
+    kind: "cron",
+    overdueAfterMs: HOUR,
+  },
   marketing_campaigns: {
     label: "Pazarlama e-postası teslimi",
     how: "VPS cron (15 dk)",

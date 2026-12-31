@@ -10,6 +10,7 @@
     "./not-found-copy": "./src/not-found/copy.ts",
     "./maintenance-service": "./src/maintenance/service.ts",
     ".": "./src/index.ts",
+    "./chat-auto-sections": "./src/chat/turn/auto-sections.ts",
     "./admin-host": "./src/admin/admin-host.ts",
     "./admin-session": "./src/admin/session-policy.ts",
     "./session-lifetime": "./src/auth/session-lifetime.ts",

@@ -4,6 +4,7 @@
  * web ile aynı yol ve aynı saklanan sonuç); metin ürün kartlarından önce gelir.
  */
 import {
+  type AutoLivePayload,
   advisorText,
   buildComparisonView,
   buildFollowUps,
@@ -15,6 +16,7 @@ import {
   comparisonOptions,
   decodeInputs,
   defaultLiveSessionStore,
+  ensureAutoShopping,
   ensureLinkResearch,
   ensureTurn,
   getChatLinkView,
@@ -27,6 +29,7 @@ import {
   isChatTurnV3Enabled,
   isImageTurn,
   isSafeCompareEnabled,
+  isSharedTurnWorkEnabled,
   loadAnswerProductCards,
   loadChatLinkResults,
   loadConversation,
@@ -40,6 +43,7 @@ import {
   type MobileConversation,
   type MobileMessage,
   type MobileQuestion,
+  noteLeagueLinkResult,
   planSafeComparison,
   type ResearchRunView,
   readLiveEntry,
@@ -49,6 +53,7 @@ import {
   type SessionUser,
   searchByIntent,
 } from "@arilla/core";
+import { autoLiveSections, CHAT_LIVE_AUTO_COPY } from "@arilla/core/chat-auto-sections";
 import {
   buildResearchTimeline,
   isChatResearchTimelineEnabled,
@@ -181,6 +186,7 @@ async function searchBlocks(
   const { conversationId, message, intent, latest, userQuery } = input;
   let result: Awaited<ReturnType<typeof searchByIntent>>;
   let turnId: string | null = null;
+  let computed = !isChatTurnV3Enabled();
   try {
     if (isChatTurnV3Enabled()) {
       const loaded = await loadTurnSearch(db, {
@@ -193,6 +199,7 @@ async function searchBlocks(
       });
       result = loaded.result;
       turnId = loaded.turnId;
+      computed = loaded.computed;
     } else {
       result = await searchByIntent(db, intent, {
         pageSize: CHAT_RESULT_LIMIT,
@@ -234,8 +241,28 @@ async function searchBlocks(
     const timeline = await completedTimeline(db, turnId, outcome.items.length);
     if (timeline) blocks.push(timeline);
   }
+  // Karar 0386: web ile aynı otomatik internet araması; yalnız güncel arama turunda.
+  const auto =
+    latest && isSharedTurnWorkEnabled()
+      ? await ensureAutoShopping(db, {
+          userId: input.userId,
+          conversationId,
+          messageSeq: message.seq,
+          source: input.imageTurn ? "photo" : "text",
+          intent,
+          userText: userQuery,
+          result,
+          legacyGrounding: false,
+          turnId,
+          computed,
+        })
+      : null;
+  const autoShown = auto ? await autoBlocks(conversationId, auto) : [];
+  // Tam karşılık bulunduysa katalog sonuçlarının ÜSTÜNDE (web ile aynı).
+  const autoOnTop = auto?.groups.some((g) => g.exactRefs.length > 0) ?? false;
   if (outcome.mode === "empty" || outcome.items.length === 0) {
     blocks.push(text(`**${CHAT_COPY.noResultsTitle}**\n\n${CHAT_COPY.noResultsDescription}`));
+    blocks.push(...autoShown);
     return blocks;
   }
   const advisor =
@@ -253,6 +280,7 @@ async function searchBlocks(
         }).catch(() => null)
       : null;
   if (advisor) blocks.push(text(advisorText(advisor)));
+  if (autoOnTop) blocks.push(...autoShown);
   // Web düzeni: güncel turda ürünler önizlemeli, sonrasında yeni mesaj olan aramada kompakt.
   blocks.push({
     type: "products",
@@ -280,6 +308,8 @@ async function searchBlocks(
     if (view) blocks.push(comparisonBlock(view, visibleCompareNotes(plan.notes)));
   }
 
+  if (!autoOnTop) blocks.push(...autoShown);
+
   // Takip çipleri yalnız güncel, cevaplanmış turda (web'deki `followUpTarget` kuralı).
   if (latest && !input.awaitingReply && isChatTurnV3Enabled()) {
     const stateVersion = message.seq - 1;
@@ -304,7 +334,13 @@ async function searchBlocks(
   return blocks;
 }
 
-async function linkBlocks(db: Db, message: ResultView): Promise<MobileBlock[]> {
+async function linkBlocks(
+  db: Db,
+  conversationId: string,
+  message: ResultView,
+  /** Yalnız güncel link bloğunda; eski blokta `null` (lig kaydı yazılmaz). */
+  viewerId: number | null,
+): Promise<MobileBlock[]> {
   const link = message.link;
   if (!link || (link.requestId === null && link.errorCode !== "queue_unavailable")) return [];
   try {
@@ -318,6 +354,17 @@ async function linkBlocks(db: Db, message: ResultView): Promise<MobileBlock[]> {
       return [{ type: "failed", title: copy.title, description: copy.description }];
     }
     if (!results) return [];
+    // Karar 0381/0386: web ile aynı lig kaydı (yalnız güncel link bloğu; kanca fırlatmaz).
+    if (viewerId !== null && isSharedTurnWorkEnabled()) {
+      await noteLeagueLinkResult(db, {
+        userId: viewerId,
+        conversationId,
+        messageSeq: message.seq,
+        productIds: [...results.same, ...results.variants, ...results.similar].map(
+          (item) => item.productId,
+        ),
+      });
+    }
     const blocks: MobileBlock[] = [];
     const state = view.state === "resolved" ? view.linkState : null;
     if (state) {
@@ -460,6 +507,21 @@ async function liveBlocks(
 }
 
 /** Web'deki kapalı "Araştırma adımları" satırı. */
+async function autoBlocks(
+  conversationId: string,
+  payload: AutoLivePayload,
+): Promise<MobileBlock[]> {
+  const blocks: MobileBlock[] = [text(CHAT_LIVE_AUTO_COPY.intro)];
+  for (const section of autoLiveSections(payload)) {
+    if (section.kind === "note") {
+      blocks.push(text(section.text));
+      continue;
+    }
+    blocks.push(text(`### ${section.title}`), ...(await liveBlocks(conversationId, section.live)));
+  }
+  return blocks;
+}
+
 function researchStepsBlock(run: ResearchRunView): MobileBlock[] {
   const { queries, sources } = run.steps;
   if (sources.length === 0) return [];
@@ -550,6 +612,9 @@ export async function loadMobileConversation(
   const lastSeq = messages.at(-1)?.seq ?? 0;
   const latestSearchSeq = messages
     .filter((m) => m.role === "assistant" && m.kind === "search")
+    .at(-1)?.seq;
+  const latestLinkSeq = messages
+    .filter((m) => m.role === "assistant" && m.kind === "notice" && m.link)
     .at(-1)?.seq;
   if (isChatResearchEnabled(user.id)) {
     await ensureLinkResearch(db, { userId: user.id, conversationId: view.id, messages }).catch(() =>
@@ -661,7 +726,8 @@ export async function loadMobileConversation(
         if (comparison) blocks.push(comparisonBlock(comparison, []));
       }
       if (message.live) blocks.push(...(await liveBlocks(view.id, message.live)));
-      blocks.push(...(await linkBlocks(db, message)));
+      const viewerId = message.seq === latestLinkSeq ? user.id : null;
+      blocks.push(...(await linkBlocks(db, view.id, message, viewerId)));
       if (message.guestSearch) {
         const { parsed } = await resolveGuestSearch(
           db,
