@@ -22,3 +22,33 @@ export function overlaysFor(index: number, total: number): CompactOverlay[] {
 
 /** Çizilecek hücre sayısı. */
 export const compactTileCount = (total: number): number => Math.min(total, COMPACT_MAX_TILES);
+
+/**
+ * Önceki sonuç ızgarasının görünümü (karar 0291, 0383):
+ * - `full`: tam ızgara (en son blok);
+ * - `hold`: blok kompakt OLMALI ama kullanıcı onu okuyor; tam ızgara görünümden ayrılana kadar tutulur;
+ * - `compact`: kompakt önizleme (tıklayınca açılır).
+ */
+export type CompactPhase = "full" | "hold" | "compact";
+
+/** Kullanıcı kaydırmayı bıraktıktan sonra tutulan blok bu kadar ms sonra kompakta döner. */
+export const HOLD_RELEASE_IDLE_MS = 150;
+
+/**
+ * Sunucudan gelen `compact` değeri değişince yeni görünüm. Yalnız OTURUM İÇİNDE `false -> true` geçişi
+ * (kullanıcı yeni mesaj gönderdi) görünümde okunan bloğu tutar; sayfa açılırken zaten kompakt olan
+ * bloklar hemen kompakt çizilir. Odak bloğun içindeyse de tutulur (odaklı öğe DOM'dan kalkmasın).
+ */
+export function phaseOnCompactChange(input: {
+  compact: boolean;
+  inView: boolean;
+  focusWithin: boolean;
+}): CompactPhase {
+  if (!input.compact) return "full";
+  return input.inView || input.focusWithin ? "hold" : "compact";
+}
+
+/** Tutulan blok ne zaman bırakılır: görünümden çıktı ve odak içinde değil. */
+export function shouldReleaseHold(input: { inView: boolean; focusWithin: boolean }): boolean {
+  return !input.inView && !input.focusWithin;
+}

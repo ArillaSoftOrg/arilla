@@ -868,18 +868,21 @@ export async function ChatResults({
           />
         )}
         {emptyBlock}
-        {compact && !empty ? (
+        {empty ? null : (
           <ChatCompactResults
-            tiles={outcome.items
-              .slice(0, compactTileCount(outcome.items.length))
-              .map((item) => ({ id: item.productId, imageUrl: item.primaryImageUrl }))}
+            compact={compact}
+            tiles={
+              compact
+                ? outcome.items
+                    .slice(0, compactTileCount(outcome.items.length))
+                    .map((item) => ({ id: item.productId, imageUrl: item.primaryImageUrl }))
+                : []
+            }
             total={outcome.items.length}
             aliexpress={isAliExpressImageVariantsEnabled()}
           >
             {gridBlock}
           </ChatCompactResults>
-        ) : (
-          gridBlock
         )}
         {autoOnTop ? null : autoBlock}
         {webPromise || archived ? null : <KeepWebResults id={webKey} note={webNote()} />}
