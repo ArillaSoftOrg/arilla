@@ -79,7 +79,12 @@ export default async function YonetimGirisPage({
       <a className={styles.brand} href={siteHref} aria-label="Ana sayfa">
         ManiCepte
       </a>
-      <section className={styles.panel} aria-labelledby="yonetim-giris-baslik">
+      <main
+        id="icerik"
+        tabIndex={-1}
+        className={styles.panel}
+        aria-labelledby="yonetim-giris-baslik"
+      >
         <h1 id="yonetim-giris-baslik" className={styles.title}>
           {COPY.title}
         </h1>
@@ -98,7 +103,7 @@ export default async function YonetimGirisPage({
         <a className={styles.legal} href={siteHref}>
           {COPY.back}
         </a>
-      </section>
+      </main>
     </div>
   );
 }

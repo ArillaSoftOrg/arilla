@@ -9,6 +9,7 @@ import {
   PASSWORD_FIELD_ERRORS,
 } from "../../giris/credential-copy.ts";
 import { NewPasswordFields } from "../../giris/new-password-fields.tsx";
+import { useFormResultFocus } from "../../lib/form-result-focus.ts";
 import { changePasswordAction, requestPasswordSetupAction } from "./actions.ts";
 import styles from "./page.module.css";
 
@@ -31,16 +32,17 @@ export function ChangePasswordForm() {
   const [state, action] = useActionState(changePasswordAction, { status: "idle" });
   const error = state.status === "error" ? state : undefined;
   const fieldError = error && PASSWORD_FIELD_ERRORS.has(error.code) ? error.code : undefined;
+  const formRef = useFormResultFocus<HTMLFormElement>(state);
 
   return (
-    <form action={action} className={styles.form}>
+    <form ref={formRef} action={action} className={styles.form}>
       {state.status === "changed" ? (
-        <p role="status" className={styles.notice}>
+        <p role="status" className={styles.notice} data-form-result="" tabIndex={-1}>
           {COPY.changeDone}
         </p>
       ) : null}
       {error && !fieldError && error.code !== "wrong_current" ? (
-        <p role="alert" className={styles.notice}>
+        <p role="alert" className={styles.notice} data-form-result="" tabIndex={-1}>
           {credentialErrorText(error.code)}
         </p>
       ) : null}
@@ -65,15 +67,16 @@ export function ChangePasswordForm() {
 
 export function SetupPasswordForm() {
   const [state, action] = useActionState(requestPasswordSetupAction, { status: "idle" });
+  const formRef = useFormResultFocus<HTMLFormElement>(state);
   return (
-    <form action={action} className={styles.form}>
+    <form ref={formRef} action={action} className={styles.form}>
       {state.status === "sent" ? (
-        <p role="status" className={styles.notice}>
+        <p role="status" className={styles.notice} data-form-result="" tabIndex={-1}>
           {COPY.setupDone}
         </p>
       ) : null}
       {state.status === "error" ? (
-        <p role="alert" className={styles.notice}>
+        <p role="alert" className={styles.notice} data-form-result="" tabIndex={-1}>
           {credentialErrorText(state.code)}
         </p>
       ) : null}

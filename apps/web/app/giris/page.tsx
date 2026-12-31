@@ -45,7 +45,7 @@ export default async function GirisPage({
       <a className={styles.close} href="/" aria-label="Giriş ekranını kapat">
         ×
       </a>
-      <section className={styles.panel} aria-labelledby="giris-baslik">
+      <main id="icerik" tabIndex={-1} className={styles.panel} aria-labelledby="giris-baslik">
         <h1 id="giris-baslik" className={styles.title}>
           {LOGIN_TITLE}
         </h1>
@@ -61,7 +61,7 @@ export default async function GirisPage({
         />
         <SignupEmailChoice initialChecked={emailChecked} />
         <LegalNote />
-      </section>
+      </main>
     </div>
   );
 }
