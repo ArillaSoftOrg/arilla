@@ -3,3 +3,9 @@
   color: var(--ink);
   text-underline-offset: 0.3em;
 }
+
+.homeLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch-target);
+}
