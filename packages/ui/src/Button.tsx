@@ -7,9 +7,10 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
    * - `primary`: onay/kaydetme gibi olumlu birincil eylem (`--save` zemini).
    * - `secondary`: varsayilan, ikincil eylem (`--line-strong` sinirli).
    * - `accent`: notr birincil eylem (`--accent`, karar 0025).
+   * - `brand`: dolu lime marka eylemi; yalniz karar 0376'daki listede.
    * - `ghost`: kenarliksiz, zeminsiz ucuncul eylem (ikon dugmesi, "Tumunu gor").
    */
-  variant?: "primary" | "secondary" | "accent" | "ghost";
+  variant?: "primary" | "secondary" | "accent" | "brand" | "ghost";
   /** `md` (varsayilan, 44px) veya `lg` (hero/form ana eylemi, 52px). */
   size?: "md" | "lg";
   /** Hap bicimi (`--radius-pill`); varsayilan `--radius-md`. */

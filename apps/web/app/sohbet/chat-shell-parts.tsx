@@ -160,7 +160,7 @@ export function ChatComposer({
       </label>
       <Button
         type="submit"
-        variant="accent"
+        variant="brand"
         className={styles.send}
         aria-label={busy ? CHAT_COPY.sending : CHAT_COPY.sendLabel}
         disabled={

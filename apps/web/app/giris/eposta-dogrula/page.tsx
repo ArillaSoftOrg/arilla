@@ -39,7 +39,7 @@ export default async function EpostaDogrulaPage({
         <form action={confirmVerificationAction} className={styles.form}>
           <input type="hidden" name="token" value={token} />
           <input type="hidden" name="next" value={safeRedirectPath(next)} />
-          <Button type="submit" variant="primary" size="lg" fullWidth>
+          <Button type="submit" variant="accent" size="lg" fullWidth>
             {COPY.verifySubmit}
           </Button>
         </form>

@@ -62,7 +62,7 @@ export default async function UnsubscribePage({
         </p>
         <form action={unsubscribeAction}>
           <input type="hidden" name="t" value={token} />
-          <Button type="submit" variant="primary">
+          <Button type="submit" variant="accent">
             Abonelikten çık
           </Button>
         </form>

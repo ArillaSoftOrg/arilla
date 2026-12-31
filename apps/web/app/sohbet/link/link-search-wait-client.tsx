@@ -129,13 +129,13 @@ export function LinkSearchWaitClient({ url, site }: { url: string; site: string 
           marker="!"
           action={
             phase.errorCode === "login_required" ? (
-              <Button type="button" variant="primary" onClick={() => setLoginOpen(true)}>
+              <Button type="button" variant="accent" onClick={() => setLoginOpen(true)}>
                 Giriş yap
               </Button>
             ) : linkNoRightsEarnable(phase.errorCode) ? (
               <a href={SEARCH_RIGHTS_HREF}>{SEARCH_RIGHTS_COPY.earnLink}</a>
             ) : retryable ? (
-              <Button type="button" variant="primary" onClick={retry}>
+              <Button type="button" variant="accent" onClick={retry}>
                 {LINK_SEARCH_COPY.retry}
               </Button>
             ) : undefined
@@ -153,7 +153,7 @@ export function LinkSearchWaitClient({ url, site }: { url: string; site: string 
         description={LINK_SEARCH_COPY.timeoutDescription}
         marker="!"
         action={
-          <Button type="button" variant="primary" onClick={retry}>
+          <Button type="button" variant="accent" onClick={retry}>
             {LINK_SEARCH_COPY.retry}
           </Button>
         }

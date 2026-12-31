@@ -48,7 +48,7 @@ export default async function DogrulaPage({
         <form action={confirmLoginAction} className={styles.form}>
           <input type="hidden" name="token" value={token} />
           <input type="hidden" name="next" value={safeRedirectPath(next)} />
-          <Button type="submit" variant="primary" size="lg" fullWidth>
+          <Button type="submit" variant="accent" size="lg" fullWidth>
             {COPY.submit}
           </Button>
         </form>

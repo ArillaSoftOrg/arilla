@@ -92,6 +92,8 @@ describe("semantic.css", () => {
   it.each([
     ["--action-ink", "--action-bg"],
     ["--action-ink", "--action-bg-hover"],
+    ["--brand-action-ink", "--brand-action-bg"],
+    ["--brand-action-ink", "--brand-action-bg-hover"],
     ["--ai-ink", "--ai-bg"],
     ["--ink", "--ai-tint"],
     ["--savings-ink", "--paper"],

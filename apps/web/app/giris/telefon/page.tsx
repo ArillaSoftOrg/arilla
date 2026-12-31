@@ -91,7 +91,7 @@ export default async function TelefonGirisPage({
                 maxLength={6}
                 required
               />
-              <Button type="submit" variant="primary" size="lg" fullWidth>
+              <Button type="submit" variant="accent" size="lg" fullWidth>
                 {COPY.verify}
               </Button>
             </form>
@@ -119,7 +119,7 @@ export default async function TelefonGirisPage({
               required
               error={hata === "numara" || hata === "ulke" ? ERROR_COPY[hata] : undefined}
             />
-            <Button type="submit" variant="primary" size="lg" fullWidth>
+            <Button type="submit" variant="accent" size="lg" fullWidth>
               {COPY.sendCode}
             </Button>
           </form>
