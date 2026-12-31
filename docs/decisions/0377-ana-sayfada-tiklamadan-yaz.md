@@ -12,6 +12,11 @@ ikilenmez; Türkçe karakter, büyük harf, ölü tuş ve IME birleştirmesi yer
 Yapıştırma `paste` olayında yakalanır, `execCommand("insertText")` ile eklenir (geri alma yığını ve
 `input` olayı korunur; kutu satır sonlarını eskisi gibi düzler). Kutu zaten odaktaysa hiçbir şey değişmez.
 
+**Boş alana tıklama.** Kamu kabuğunun `<main tabIndex={-1}>` öğesi (SkipLink hedefi) içindeki boş
+alana tıklanınca odağı alır; bu yüzden `main` odağı `body` gibi boş sayılır (SkipLink'ten sonra yazmak
+da kutuya gider). Kutu yeniden odaklanırken imleç taslağın sonuna alınır; kutuda kalan seçim
+korunmaz, yoksa ilk tuş taslağı silerdi.
+
 **Yakalanmayan durumlar.** Dokunmatik/kaba imleç (`(hover: hover) and (pointer: fine)` değilse;
 mobilde klavye kendiliğinden açılmaz); odakta başka bir öğe (alan, düğme, bağlantı); açık `dialog`
 ya da `aria-modal`; kutu pasif/salt okunur ya da görünüm dışı (kaydırma konumu değişmez); Ctrl/Cmd

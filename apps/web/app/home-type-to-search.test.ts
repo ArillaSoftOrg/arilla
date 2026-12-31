@@ -96,6 +96,9 @@ describe("isIdleFocus", () => {
     expect(isIdleFocus(body, body)).toBe(true);
     expect(isIdleFocus({ tagName: "HTML" }, body)).toBe(true);
   });
+  it("ana icerik (bos alana tiklayinca odagi alan main) bostur", () => {
+    expect(isIdleFocus({ tagName: "MAIN" }, body)).toBe(true);
+  });
   it("alan, dugme, baglanti ya da dialog odaktaysa bos degildir", () => {
     for (const tagName of ["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A", "DIV", "DIALOG"]) {
       expect(isIdleFocus({ tagName }, body)).toBe(false);
