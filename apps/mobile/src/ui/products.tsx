@@ -7,6 +7,7 @@ import { T } from "./base";
 import { keepScroll } from "./disclosure";
 import { ProductImage } from "./media";
 import { useTheme } from "./theme";
+import { useTypeScale } from "./type-scale";
 
 export function ProductCard({
   product,
@@ -19,6 +20,7 @@ export function ProductCard({
   fill?: boolean;
 }) {
   const { colors } = useTheme();
+  const { large, fontScale, width } = useTypeScale();
   return (
     <Pressable
       accessibilityRole="button"
@@ -26,7 +28,9 @@ export function ProductCard({
       onPress={() => router.push({ pathname: "/product/[slug]", params: { slug: product.slug } })}
       style={[
         styles.card,
-        narrow ? styles.narrow : fill ? null : styles.wide,
+        narrow ? styles.narrow : fill ? null : large ? styles.full : styles.wide,
+        // Şeritte kart yazıyla genişler; sonraki kartın kenarı yine görünür.
+        narrow && large ? { width: Math.min(styles.narrow.width * fontScale, width * 0.8) } : null,
         { backgroundColor: colors.surfaceRaised, borderColor: colors.line },
       ]}
     >
@@ -44,7 +48,8 @@ export function ProductCard({
         <T variant="small" numberOfLines={2}>
           {product.title}
         </T>
-        <T variant="strong">{product.price}</T>
+        {/* Tutar ile para birimi ayrı satıra düşmez. */}
+        <T variant="strong">{product.price.replace(/ /g, "\u00a0")}</T>
         <T variant="small" tone="muted" numberOfLines={1}>
           {[product.source, product.meta].filter(Boolean).join(" · ")}
         </T>
@@ -76,11 +81,12 @@ export function ProductGrid({
   /** Kartın altına ürün başına ek eylem. */
   action?: (product: MobileProduct) => ReactNode;
 }) {
+  const { large } = useTypeScale();
   return (
     <View style={styles.grid}>
       {products.map((product) =>
         action ? (
-          <View key={product.productId} style={styles.cell}>
+          <View key={product.productId} style={[styles.cell, large && styles.full]}>
             <ProductCard product={product} fill />
             {action(product)}
           </View>
@@ -234,6 +240,7 @@ const styles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: 14, overflow: "hidden" },
   narrow: { width: 168 },
   wide: { width: "48%" },
+  full: { width: "100%" },
   cell: { width: "48%", gap: 4 },
   rail: { gap: 10 },
   image: { width: "100%", aspectRatio: 1 },
