@@ -60,12 +60,8 @@ export function PasswordInput({
           {...rest}
           id={inputId}
           type={shown ? "text" : "password"}
-          className={joinClassNames(
-            styles.input,
-            styles.passwordInput,
-            error && styles.error,
-            className,
-          )}
+          data-control=""
+          className={joinClassNames(styles.passwordInput, className)}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedByIds}
           autoCapitalize="none"

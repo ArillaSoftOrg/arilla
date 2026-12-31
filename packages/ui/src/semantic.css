@@ -84,3 +84,90 @@
     text-underline-offset: 0.2em;
   }
 }
+
+/* Form kontrolleri (karar 0391): tek satirlik girdi, secim kutusu ve cok satirli alan.
+   Ogeye `data-control` yazilir; bilesen modulu yalniz yerlesimi belirler. Bir modul buradaki
+   bir degeri degistirecekse `[data-control]` ile yazar (`.x[data-control]`), dosya sirasina
+   guvenmez. Arama ve sohbet yazma alanlari kendi kurallarini tasir. */
+[data-control] {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-4);
+  border: var(--border-width) solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-raised);
+  color: var(--ink);
+  font-family: inherit;
+  /* 16px: iOS Safari daha kucuk girdide odakta sayfayi yakinlastirir. */
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-normal);
+}
+
+textarea[data-control] {
+  padding-block: var(--space-3);
+  line-height: var(--line-height-body);
+}
+
+[data-control]::placeholder {
+  color: var(--ink-muted);
+  opacity: 1;
+}
+
+[data-control]:where(:hover:not(:disabled, :focus)) {
+  border-color: var(--ink-secondary);
+}
+
+[data-control]:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+[data-control][aria-invalid="true"] {
+  border-color: var(--alert);
+}
+
+[data-control]:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+input[data-control]:read-only {
+  background-color: var(--surface);
+}
+
+/* Ok isareti metin rengiyle cizilir: secili (uygulanmis) zeminde de okunur, renk gomulmez. */
+select[data-control] {
+  appearance: none;
+  padding-inline-end: var(--space-10);
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    right calc(var(--space-4) + 5px) center,
+    right var(--space-4) center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+
+select[data-control] option {
+  background: var(--surface-raised);
+  color: var(--ink);
+  font-weight: var(--font-weight-regular);
+}
+
+/* Zorlanmis renklerde yerel secim kutusu (kendi oku ve cercevesiyle) geri gelir. */
+@media (forced-colors: active) {
+  select[data-control] {
+    appearance: auto;
+    background-image: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-control] {
+    transition: border-color var(--duration-fast) var(--ease-standard);
+  }
+}
