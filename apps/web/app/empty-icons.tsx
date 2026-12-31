@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-/** Boş durum ikonları (karar 0392): dekoratif, çizgi stil; `EmptyState` `aria-hidden` ile sarar. */
+/** Boş durum ikonları (karar 0393): dekoratif, çizgi stil; `EmptyState` `aria-hidden` ile sarar. */
 function Icon({ children }: { children: ReactNode }) {
   return (
     <svg

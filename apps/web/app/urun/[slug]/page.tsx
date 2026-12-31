@@ -51,13 +51,12 @@ import {
   ProductCard,
   Section,
   UpdatedAt,
-  VisuallyHidden,
   withLocativeSuffix,
 } from "@arilla/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
-import { cache, Suspense } from "react";
+import { cache } from "react";
 import { HOME_COPY } from "../../home-copy.ts";
 import { readConsent } from "../../lib/consent.ts";
 import { requireProductAccess } from "../../lib/dal.ts";
@@ -284,48 +283,6 @@ export default async function ProductPage({
       ])
     : null;
 
-  // Karar 0083/0392: 404 ve 308 kararı yukarıda, akıştan önce verildi; yavaş okumalar aşağıda,
-  // sayfa içi `<Suspense>` içinde. Bu rotaya `loading.tsx` EKLENMEZ (404 yerine 200 döner).
-  const categoryTrail = await getCategoryTrail(db, product.productId);
-
-  return (
-    <Suspense
-      fallback={
-        <ProductSkeleton
-          title={product.title}
-          brandName={product.brandName}
-          categoryTrail={categoryTrail}
-        />
-      }
-    >
-      <ProductContent
-        user={user}
-        product={product}
-        requestedVariant={requestedVariant}
-        alarm={query.alarm}
-        tracking={tracking}
-        categoryTrail={categoryTrail}
-      />
-    </Suspense>
-  );
-}
-
-async function ProductContent({
-  user,
-  product,
-  requestedVariant,
-  alarm,
-  tracking,
-  categoryTrail,
-}: {
-  user: Awaited<ReturnType<typeof requireProductAccess>>;
-  product: Extract<Awaited<ReturnType<typeof getResolution>>, { status: "found" }>["product"];
-  requestedVariant: ReturnType<typeof readSelectedVariant>;
-  alarm: string | string[] | undefined;
-  tracking: Promise<unknown> | null;
-  categoryTrail: Awaited<ReturnType<typeof getCategoryTrail>>;
-}) {
-  const db = getDatabase();
   const [
     { merchantOffers, comparison },
     alternatives,
@@ -334,6 +291,7 @@ async function ProductContent({
     gallery,
     colorVariants,
     foreignOffers,
+    categoryTrail,
   ] = await Promise.all([
     getProductPriceComparison(db, product.productId, requestedVariant),
     findCheaperAlternatives(db, product.productId),
@@ -346,6 +304,7 @@ async function ProductContent({
       : Promise.resolve([]),
     // Karar 0121: TRY dışı teklifler kendi para birimiyle, fiyat zamanıyla (0113/0114).
     getProductForeignOffers(db, product.productId),
+    getCategoryTrail(db, product.productId),
   ]);
   await tracking;
   // Kaydet ve alarm düğmeleri sunucudaki gerçek durumla çizilir (karar 0366).
@@ -543,7 +502,19 @@ async function ProductContent({
         storeName={primaryOffer?.merchantName ?? null}
       />
 
-      <CategoryTrail names={categoryTrail} />
+      {categoryTrail.length > 0 ? (
+        // Kategori sayfası yok: adlar düz metin, yalnızca ana sayfa bağlantıdır.
+        <nav className={styles.trail} aria-label="Kategori izi">
+          <ol>
+            <li>
+              <a href="/">Ana sayfa</a>
+            </li>
+            {categoryTrail.map((name) => (
+              <li key={name}>{name}</li>
+            ))}
+          </ol>
+        </nav>
+      ) : null}
 
       <div className={styles.hero}>
         {/* 1. Ürün görseli (galeri; karar 0073) */}
@@ -841,7 +812,7 @@ async function ProductContent({
             currentPriceKurus={alertReferencePriceKurus(merchantOffers)}
             sighting={sighting}
             variantPriced={variantMode !== null}
-            pendingTargetKurus={user ? readPendingTarget(alarm) : null}
+            pendingTargetKurus={user ? readPendingTarget(query.alarm) : null}
           >
             {/* Paylaşım: kanonik adres (seçili beden, oturum ya da takip parametresi yok). */}
             <ShareButtonClient
@@ -1100,62 +1071,6 @@ async function ProductContent({
           </a>
         </section>
       ) : null}
-    </div>
-  );
-}
-
-function CategoryTrail({ names }: { names: readonly string[] }) {
-  if (names.length === 0) return null;
-  return (
-    // Kategori sayfası yok: adlar düz metin, yalnızca ana sayfa bağlantıdır.
-    <nav className={styles.trail} aria-label="Kategori izi">
-      <ol>
-        <li>
-          <a href="/">Ana sayfa</a>
-        </li>
-        {names.map((name) => (
-          <li key={name}>{name}</li>
-        ))}
-      </ol>
-    </nav>
-  );
-}
-
-/**
- * Yükleniyor görünümü (karar 0392): sayfayla aynı kutular (iz, galeri çerçevesi, marka, başlık,
- * fiyat, birincil eylem), böylece içerik gelince yerleşim kaymaz.
- */
-function ProductSkeleton({
-  title,
-  brandName,
-  categoryTrail,
-}: {
-  title: string;
-  brandName: string | null;
-  categoryTrail: readonly string[];
-}) {
-  return (
-    <div className={styles.page} aria-busy="true">
-      <CategoryTrail names={categoryTrail} />
-      <div className={styles.hero}>
-        <div className={styles.media}>
-          <div className={styles.mediaFrame}>
-            <div className={styles.mediaPlaceholder} aria-hidden="true" />
-          </div>
-        </div>
-        <div className={styles.summary}>
-          <div className={styles.titleBlock}>
-            {brandName ? <p className={styles.brand}>{brandName}</p> : null}
-            <ExpandableTitle title={title} />
-          </div>
-          <VisuallyHidden>Fiyatlar yükleniyor</VisuallyHidden>
-          <div className={styles.priceBlock} aria-hidden="true">
-            <div className={`${styles.skeletonBlock} ${styles.skeletonPrice}`} />
-            <div className={`${styles.skeletonBlock} ${styles.skeletonLine}`} />
-          </div>
-          <div className={`${styles.skeletonBlock} ${styles.skeletonButton}`} aria-hidden="true" />
-        </div>
-      </div>
     </div>
   );
 }

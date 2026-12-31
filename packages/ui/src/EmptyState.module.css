@@ -20,7 +20,7 @@
   height: var(--size-touch-target);
   margin-bottom: var(--space-2);
   border-radius: var(--radius-pill);
-  /* Yumuşak lime (karar 0392): yalnız dekoratif ikon zemini; eylem rengi değil. */
+  /* Yumuşak lime (karar 0393): yalnız dekoratif ikon zemini; eylem rengi değil. */
   background: var(--selected-bg);
   color: var(--selected-ink);
 }

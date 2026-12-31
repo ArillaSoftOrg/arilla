@@ -1,5 +1,5 @@
 /**
- * Boş, hata, yavaş bağlantı ve bulunamayan ürün durumları (karar 0392) — gerçek başsız Chrome (CDP),
+ * Boş, hata, yavaş bağlantı, JavaScript'siz ürün sayfası ve bulunamayan ürün durumları (karar 0393) — gerçek başsız Chrome (CDP),
  * gerçek sunucu, izole yerel DB. Yavaşlık tablo kilidiyle, hata tablo adının geçici değişmesiyle
  * üretilir; bu yüzden yalnız atılabilir bir veritabanında çalıştır.
  *
@@ -65,6 +65,18 @@ const noOverflow = () =>
   page.evaluate<boolean>(
     "document.documentElement.scrollWidth <= document.documentElement.clientWidth",
   );
+
+/** Altbilginin görünürlüğü ve sayfa kutusunun altıyla arasındaki boşluk. */
+const footer = () =>
+  page.evaluate<{ visible: boolean; gap: number; minHeight: string }>(`(() => {
+    const foot = document.querySelector("footer");
+    const box = document.querySelector("main h1")?.closest('[class*="page"]');
+    return {
+      visible: !!foot && getComputedStyle(foot).visibility === "visible",
+      gap: foot && box ? foot.getBoundingClientRect().top - box.getBoundingClientRect().bottom : -1,
+      minHeight: box ? getComputedStyle(box).minHeight : "",
+    };
+  })()`);
 
 /** Yükleme boyunca biriken toplam yerleşim kayması (kullanıcı girdisi yok). */
 const layoutShift = () =>
@@ -164,6 +176,43 @@ describe.skipIf(!CHROME)("view states", () => {
     }
   });
 
+  it("serves the product page complete without JavaScript", async () => {
+    const path = `/urun/${TAG}`;
+    for (const agent of ["Mozilla/5.0", "Googlebot/2.1 (+http://www.google.com/bot.html)"]) {
+      const response = await fetch(`${BASE}${path}`, { headers: { "user-agent": agent } });
+      expect(response.status).toBe(200);
+      const html = await response.text();
+      // Akışta bekleyen ya da sonradan yerine taşınan parça yok.
+      expect(html, agent).not.toMatch(/<template id="B:|<div hidden id="S:/);
+      expect(html, agent).toMatch(/<title>[^<]*Deneme kablosuz/);
+      expect(html, agent).toMatch(/<meta name="description" content="[^"]+/);
+      const ld = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map(
+        (m) => JSON.parse(m[1] ?? "null"),
+      );
+      const product = ld.find((entry) => entry?.["@type"] === "Product");
+      expect(product?.name, agent).toContain("Deneme kablosuz");
+      expect(JSON.stringify(product?.offers), agent).toContain("800");
+    }
+
+    await page.setViewport({ width: 390, height: 844, touch: true });
+    await page.setColorScheme("light");
+    await page.setCookie(BASE, "session", token);
+    await page.send("Emulation.setScriptExecutionDisabled", { value: true });
+    try {
+      await page.goto(`${BASE}${path}`);
+      const text = await page.evaluate<string>("document.body.innerText");
+      expect(text).toContain("Deneme kablosuz");
+      expect(text).toMatch(/800/);
+      expect(text).toContain(TAG);
+      expect(await page.evaluate<boolean>(`!!document.querySelector('a[href^="/git/"]')`)).toBe(
+        true,
+      );
+      await shot("urun-js-kapali-light-390");
+    } finally {
+      await page.send("Emulation.setScriptExecutionDisabled", { value: false });
+    }
+  });
+
   for (const scheme of SCHEMES) {
     for (const viewport of VIEWPORTS) {
       const at = `${scheme}-${viewport.width}`;
@@ -190,6 +239,12 @@ describe.skipIf(!CHROME)("view states", () => {
             scheme === "light" ? "rgb(235, 252, 197)" : "rgb(37, 47, 25)",
           );
           expect(await noOverflow(), name).toBe(true);
+          if (name !== "arama") {
+            // Yapay boşluk yok: ana içerik kendi yüksekliğinde, altbilgi hemen ardından.
+            const { gap, minHeight } = await footer();
+            expect(minHeight, name).toBe("0px");
+            expect(gap, name).toBeLessThan(120);
+          }
           await shot(`bos-${name}-${at}`);
         }
       });
@@ -202,7 +257,6 @@ describe.skipIf(!CHROME)("view states", () => {
           ["gecmis", "/gecmis", "product_view"],
           ["alarmlar", "/alarmlar", "alert"],
           ["kaydettiklerim", "/kaydettiklerim", "saved_item"],
-          ["urun", `/urun/${TAG}`, "offer"],
           ["kesfet", "/kesfet", "discovery_slot"],
         ] as const;
         for (const [name, path, table] of cases) {
@@ -215,6 +269,7 @@ describe.skipIf(!CHROME)("view states", () => {
             await until(`!!document.querySelector('main [aria-busy="true"]')`, `${name} iskelet`);
             await sleep(400);
             expect(await noOverflow(), name).toBe(true);
+            if (name !== "kesfet") expect(await footer(), name).toMatchObject({ visible: false });
             await shot(`yukleniyor-${name}-${at}`);
           } finally {
             await lock.query("ROLLBACK");
@@ -225,6 +280,8 @@ describe.skipIf(!CHROME)("view states", () => {
             `${name} içerik`,
           );
           await sleep(800);
+          // Altbilgi yalnız yükleme sürerken gizli; yüklenince görünür ve içeriğe bitişik.
+          expect(await footer(), name).toMatchObject({ visible: true });
           const shift = await layoutShift();
           console.log(`[cls] ${name} ${at} ${shift.toFixed(4)}`);
           expect(shift, `${name} CLS`).toBeLessThan(0.1);

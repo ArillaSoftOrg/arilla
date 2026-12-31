@@ -10,29 +10,6 @@
   display: flex;
   flex-direction: column;
   padding-top: var(--space-6);
-  /* İskelet -> içerik geçişinde altbilgi ilk ekranın dışında kalır (karar 0392). */
-  min-height: 100svh;
-}
-
-/* ---------- Yukleniyor iskeleti (karar 0392) ---------- */
-.skeletonBlock {
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-}
-
-.skeletonPrice {
-  width: 45%;
-  height: var(--space-12);
-}
-
-.skeletonLine {
-  width: 70%;
-  height: var(--space-4);
-}
-
-.skeletonButton {
-  height: var(--size-touch-target);
-  border-radius: var(--radius-pill);
 }
 
 /* ---------- Ust bolum: gorsel + ozet ---------- */

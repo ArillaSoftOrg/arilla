@@ -1,4 +1,4 @@
-/* Kütüphane sayfalarının yükleniyor iskeleti (karar 0392): gerçek sayfayla aynı sınıflar;
+/* Kütüphane sayfalarının yükleniyor iskeleti (karar 0393): gerçek sayfayla aynı sınıflar;
    burada yalnız yer tutucu bloklar var. Animasyon yok. */
 .block {
   border-radius: var(--radius-sm);
@@ -34,4 +34,17 @@
 .thumb {
   width: 100%;
   height: 100%;
+}
+
+/* Yükleme sürerken altbilgi boyanmaz: içerik gelince yeri değişse de görünür kayma olmaz ve yüklenmiş
+   sayfaya yapay boşluk (min-height) eklenmez. Akış hiç tamamlanmazsa 10 sn sonra görünür. */
+:global(body):has(.loading) :global(footer) {
+  visibility: hidden;
+  animation: reveal-footer 0s linear 10s forwards;
+}
+
+@keyframes reveal-footer {
+  to {
+    visibility: visible;
+  }
 }

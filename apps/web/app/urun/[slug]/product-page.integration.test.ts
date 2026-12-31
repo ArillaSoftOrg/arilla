@@ -5,7 +5,7 @@
 import { createAlert, generateRawToken, hashToken, saveItem } from "@arilla/core";
 import { createDatabase, getDatabase } from "@arilla/db";
 import type { ReactElement } from "react";
-import { prerender } from "react-dom/static";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ token: undefined as string | undefined }));
@@ -96,15 +96,9 @@ async function login(): Promise<string> {
   return token;
 }
 
-/** `<Suspense>` içeriği dahil tamamlanmış HTML (karar 0392). */
-async function renderAll(node: ReactElement): Promise<string> {
-  const { prelude } = await prerender(node, { progressiveChunkSize: Number.POSITIVE_INFINITY });
-  return new Response(prelude).text();
-}
-
 async function render(key: string, query: Record<string, string> = {}): Promise<Document> {
   const { default: Page } = await import("./page.tsx");
-  const html = await renderAll(
+  const html = renderToStaticMarkup(
     (await Page({
       params: Promise.resolve({ slug: slugs[key]?.slug ?? "" }),
       searchParams: Promise.resolve(query),

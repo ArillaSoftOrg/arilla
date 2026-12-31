@@ -69,7 +69,7 @@ const ids = {
 };
 const tokens: Record<"a" | "b", string> = { a: "", b: "" };
 
-/** `<Suspense>` içeriği dahil tamamlanmış HTML (karar 0392). */
+/** `<Suspense>` içeriği dahil tamamlanmış HTML (karar 0393). */
 async function renderAll(node: ReactElement): Promise<string> {
   const { prelude } = await prerender(node, { progressiveChunkSize: Number.POSITIVE_INFINITY });
   return new Response(prelude).text();

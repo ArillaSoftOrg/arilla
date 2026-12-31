@@ -6,7 +6,7 @@ import { SAVED_COPY } from "./kaydettiklerim/saved-copy.ts";
 import masonry from "./lib/masonry/masonry-grid.module.css";
 
 /**
- * Kütüphane sayfalarının `<Suspense>` yedekleri (karar 0392). Rota `loading.tsx`'i DEĞİL: oturum
+ * Kütüphane sayfalarının `<Suspense>` yedekleri (karar 0393). Rota `loading.tsx`'i DEĞİL: oturum
  * denetimi (yönlendirme) sayfada, akıştan önce kalır (karar 0083).
  */
 const SLOTS = ["a", "b", "c", "d", "e", "f", "g", "h"] as const;
@@ -14,7 +14,7 @@ const LOADING = "Yükleniyor";
 
 export function SavedSkeleton() {
   return (
-    <div className={saved.page} aria-busy="true">
+    <div className={`${saved.page} ${own.loading}`} aria-busy="true">
       <header className={saved.header}>
         <h1 className={saved.title}>{SAVED_COPY.title}</h1>
         <VisuallyHidden>{LOADING}</VisuallyHidden>
@@ -34,7 +34,7 @@ export function SavedSkeleton() {
 
 export function HistorySkeleton() {
   return (
-    <div className={list.page} aria-busy="true">
+    <div className={`${list.page} ${own.loading}`} aria-busy="true">
       <div className={list.header}>
         <h1 className={list.title}>Geçmişim</h1>
         <VisuallyHidden>{LOADING}</VisuallyHidden>
@@ -58,7 +58,7 @@ export function HistorySkeleton() {
 
 export function AlertsSkeleton() {
   return (
-    <div className={list.page} aria-busy="true">
+    <div className={`${list.page} ${own.loading}`} aria-busy="true">
       <h1 className={list.title}>Alarmlarım</h1>
       <VisuallyHidden>{LOADING}</VisuallyHidden>
       <ul className={list.alertList} aria-hidden="true">
