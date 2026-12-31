@@ -1,4 +1,4 @@
-# 0386 — "parka" ve "puffer" mont grubunda
+# 0387 — "parka" ve "puffer" mont grubunda
 
 Tarih: 2026-12-31
 
@@ -9,7 +9,7 @@ jacket = coat; "parka" ve "puffer" yoktu, İngilizce başlıklı gerçek montlar
 
 ## Karar
 
-İki yüzey `ceket` eş anlam grubuna eklenir (0172). Ölçü: `bench:search`, `use-erkek-mont` ve
+İki yüzey `ceket` eş anlam grubuna eklenir (0173). Ölçü: `bench:search`, `use-erkek-mont` ve
 `use-siyah-erkek-mont` (`regression`), dağıtımdan önce ve sonra.
 
 ## Sınırlar
