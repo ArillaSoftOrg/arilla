@@ -32,7 +32,9 @@ okur ama web ve mobilde ayrı dizilir. Bilinen küçük farklar:
 - Sorulmayan sorunun seçenekleri web'de çip, mobilde tek satır metin.
 - Mobilde ürün fotoğrafları her ekranda mat yüzeyle çizilir (`--media-mat` + `multiply`, `ui/media.tsx`); web bunu
   yalnız Trendler'de uygular (karar 0347).
-- Renk rolleri web ile aynıdır (karar 0394). Mobile özgü lime eylemler: "Yeni sohbet" ve "Başla".
+- Renk rolleri web ile aynıdır (karar 0394). Mobile özgü lime eylem: karşılama ekranındaki "Başla".
+- Mobil API stok durumunu yalnız var/yok verir: stoğu bilinmeyen teklif web'de öncelikli ve lime
+  olabilirken (karar 0130) mobilde "Stokta yok" görünür ve lime olmaz.
 
 ## Geri alma
 

@@ -8,8 +8,9 @@ genişletir; 0350'deki mobil mavi vurgunun yerini alır.
 - Mobil, web'in rol belirteçlerini kullanır: `npm run tokens` artık `tokens.css` ile birlikte
   `semantic.css` dosyasını da okur. Renk değeri koda yazılmaz.
 - Dolu lime: giriş, ana mağaza yönlendirmesi (ilk stoktaki teklif), sohbet gönder ve seçim gönder,
-  "Yeni sohbet", karşılama ekranındaki "Başla".
-- Siyah/beyaz: işlevsel onaylar (izin verme, sesle yazmaya devam, bağlantı ekleme, sorun gönderme).
+  karşılama ekranındaki "Başla".
+- Siyah/beyaz: "Yeni sohbet" ve işlevsel onaylar (izin verme, sesle yazmaya devam, bağlantı ekleme,
+  sorun gönderme).
 - Nötr: sağlayıcı girişleri, Kaydet, Vazgeç, diğer mağaza düğmeleri, oturum kapatma.
 - Seçili (çip, sol panel, tema menüsü): `--selected-bg` / `--selected-ink`, 600.
 - Anahtar web'deki gibidir (`--feature-bg` yol, `--feature-accent` düğme). Profil harfi

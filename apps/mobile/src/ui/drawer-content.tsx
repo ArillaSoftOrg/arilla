@@ -332,11 +332,11 @@ export function DrawerContent({ state, navigation }: DrawerContentComponentProps
           onPress={() => go("/")}
           style={({ pressed }) => [
             styles.create,
-            { backgroundColor: colors.brandActionBg, opacity: pressed ? 0.8 : 1 },
+            { backgroundColor: colors.actionBg, opacity: pressed ? 0.8 : 1 },
           ]}
         >
-          <Ionicons name="create-outline" size={20} color={colors.brandActionInk} />
-          <T variant="strong" style={{ color: colors.brandActionInk }}>
+          <Ionicons name="create-outline" size={20} color={colors.actionInk} />
+          <T variant="strong" style={{ color: colors.actionInk }}>
             Yeni sohbet
           </T>
         </Pressable>
