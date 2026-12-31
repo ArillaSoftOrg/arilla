@@ -32,7 +32,7 @@ Yalnız siyah/beyaz birincil eylemlerle arayüz fazla tek renkli kaldı. Marka l
 zekâya ek olarak belirli alışveriş ve hesap eylemlerinde de kullanılır. Yukarıdaki "birincil eylem
 siyah/beyaz" kuralının yerini şu dağılım alır (tablo: `docs/design.md` "Eylem renkleri"):
 
-- Dolu lime, siyah metin: üst bardaki ve formdaki "Giriş yap", "Hesap oluştur", ürün detayında
+- Dolu lime, siyah metin: üst bardaki, mobil menüdeki ve formdaki "Giriş yap", "Hesap oluştur", ürün detayında
   mağazaya yönlendirme, arama ve sohbet gönder. Düğmelerde `Button variant="brand"`, bağlantılarda
   `--brand-action-*`.
 - Siyah/beyaz: işlevsel onaylar (şifre, doğrulama, kod gönderme, "Kur").
@@ -46,3 +46,6 @@ Reddedilen: lime çerçeveli ikincil düğme (açık temada ~1.3:1, neredeyse g�
 varyantını topluca limona çevirmek (işlevsel onaylar da değişirdi).
 
 `/mobil/giris`, yönetim paneli ve mobil uygulama bu geçişin dışındadır.
+
+Yüklenen `brand` düğmesi koyu lime tonunda tam opak kalır (etiket ~11:1; yarı saydam hâlde
+açık temada ~3:1 idi). Kural yalnız bu varyanta aittir.

@@ -79,6 +79,15 @@
   border-color: var(--brand-action-bg-hover);
 }
 
+/* Yukleniyor (aria-busy): etiket bilgi tasir, yari saydam devre disi gorunumu
+   okunakligi dusururdu. Koyu lime tonu + tam opaklik (siyah metin ~11:1). */
+.brand[aria-busy="true"]:disabled {
+  background: var(--brand-action-bg-hover);
+  border-color: var(--brand-action-bg-hover);
+  cursor: progress;
+  opacity: 1;
+}
+
 /* Ucuncul eylem: tek basina kontrol siniri tasimaz, bulunabilirligi metin
    veya ikonla saglanir; hover'da yuzey tonu alir. */
 .ghost {

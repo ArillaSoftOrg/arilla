@@ -608,15 +608,15 @@
   min-height: 48px;
   padding-inline: var(--space-5);
   border-radius: var(--radius-pill);
-  background: var(--accent);
-  color: var(--accent-foreground);
+  background: var(--brand-action-bg);
+  color: var(--brand-action-ink);
   font-size: var(--text-body);
   font-weight: var(--font-weight-semibold);
   text-decoration: none;
 }
 
 .drawerLogin:hover {
-  background: var(--accent-hover);
+  background: var(--brand-action-bg-hover);
 }
 
 .mobileMenuLayer[data-open="true"] .mobileMenuScrim {

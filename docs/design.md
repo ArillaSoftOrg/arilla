@@ -143,7 +143,7 @@ rengi olarak gradyan.
 
 | Renk | Eylemler |
 | --- | --- |
-| Dolu lime, siyah metin | Üst bardaki ve e-posta formundaki "Giriş yap", "Hesap oluştur", ürün detayında mağazaya yönlendirme (ana ve mobil sabit düğme), ana sayfa arama ve sohbet gönder |
+| Dolu lime, siyah metin | Üst bardaki, mobil menüdeki ve e-posta formundaki "Giriş yap", "Hesap oluştur", ürün detayında mağazaya yönlendirme (ana ve mobil sabit düğme), ana sayfa arama ve sohbet gönder |
 | Siyah/beyaz (`accent`) | Şifre sıfırlama ve kaydetme, e-posta ve telefon doğrulama, kod gönderme, fiyat alarmı onayı "Kur", diğer işlevsel onaylar |
 | Nötr (`secondary`) | Google, Apple ve e-posta giriş seçenekleri, Kaydet, Paylaş, Vazgeç, "Fiyat alarmı kur", mağaza listesi düğmeleri |
 | Yeşil (`--save`) | Gerçek tasarruf ve fiyat düşüşü, başarılı işlem durumları. Public sayfalarda düğme zemini değildir |
@@ -151,6 +151,9 @@ rengi olarak gradyan.
 Lime yalnız zemindir: çerçeve, metin ya da tek başına çizgi olarak eylem işaretlemez (açık temada
 zemine karşı ~1.3:1). Yeni bir lime eylem bu tabloya eklenmeden kullanılmaz. Yeşil
 `Button variant="primary"` yalnız yönetim panelinde ve `/mobil/giris` sayfasında kalır.
+
+`brand` düğmesi yüklenirken (`aria-busy`) yarı saydamlaşmaz: koyu lime tonunda tam opak kalır ve
+etiketi okunur (~11:1). Diğer varyantların devre dışı görünümü değişmedi.
 
 ### Rol belirteçleri (karar 0376)
 
