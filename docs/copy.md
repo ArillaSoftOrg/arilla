@@ -303,11 +303,13 @@ sınırlar (ücretsiz arama sayısı vb.) yazılmaz.
 | `product.shipping_included` | Kargo dahil {tutar} |
 | `product.free_shipping` | Kargo bedava |
 | `product.merchant_error` | Bu mağazadan fiyat alamadık. Ürünü mağazada açabilirsin. |
-| `product.offer_count_suffix` | mağaza (ör. "3 mağaza") |
+| `product.offer_count_suffix` | mağaza ilanı (ör. "3 mağaza ilanı"; aynı mağazanın iki ilanı iki sayılır, karar 0396) |
 | `product.sr_list_price` | Liste fiyatı (yalnızca ekran okuyucu) |
 | `product.sr_current_price` | En uygun teklif (yalnızca ekran okuyucu) |
 | `product.no_offers` | Şu an bu ürün için mağaza fiyatı yok. |
-| `product.compare_offers_link` | {n} mağazanın fiyatını karşılaştır |
+| `product.compare_offers_link` | {n} mağaza ilanını karşılaştır |
+| `product.offer_columns` | Mağaza · Kargo ve stok · Fark · Toplam |
+| `product.offer_difference` | +{tutar} / −{tutar} / Aynı tutar (ekran okuyucuda "Fark: …") |
 | `product.offers_title` | Mağaza fiyatları |
 | `product.offers_sorted_note` | Fiyatlar kargo dahil toplamdır, en uygundan sıralanır. |
 | `product.shipping_cost` | {tutar} kargo |
