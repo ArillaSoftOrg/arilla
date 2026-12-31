@@ -190,7 +190,8 @@ def from_json_ld(blocks: list[str], *, allow_reference: bool = False) -> Extract
     reference: ExtractedProduct | None = None
     for block in blocks:
         try:
-            payload = json.loads(block)
+            # strict=False: magaza metinleri ham satir sonu tasiyabilir.
+            payload = json.loads(block, strict=False)
         except json.JSONDecodeError:
             logger.debug("JSON-LD blogu ayristirilamadi, sonrakine geciliyor")
             continue

@@ -50,6 +50,7 @@ packages = [
     "collect",
     "collect.sources",
     "collect.link",
+    "collect.stores",
     "curate",
     "enrich",
     "feeds",

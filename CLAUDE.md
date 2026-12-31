@@ -176,8 +176,9 @@ tamamı anlamını yitirir.
 
 ## Kesinlikle yapılmayacaklar
 
-- Scraping'i birincil veri kaynağı yapmak. Feed, API ve affiliate ağı kullanılır. Tek istisna (karar 0385):
-  yazılı izinli Cimri verisi; erişim reddi ya da bot doğrulaması aşılmaz.
+- Scraping'i birincil veri kaynağı yapmak. Feed, API ve affiliate ağı kullanılır. İki istisna: yazılı izinli Cimri
+  verisi (karar 0385) ve karar 0389'da adı geçen mağazaların site haritası + ürün sayfası okuması (robots.txt'e
+  uyulur, şartlarında yasak bulunan mağaza yazılı izinsiz eklenmez). Erişim reddi ya da bot doğrulaması aşılmaz.
 - Ayrı vektör veritabanı eklemek. pgvector yeterli; sınıra gelindiğinde ayrıca konuşulur.
 - Mikroservis bölmek, Kubernetes, Kafka, event bus, GraphQL, CQRS eklemek.
 - `localStorage` veya `sessionStorage` kullanımı olmadan çalışamayan bir akış kurmak.

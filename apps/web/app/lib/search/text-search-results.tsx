@@ -11,6 +11,7 @@ import {
   type QueryObject,
   recordActivity,
   recordLibraryCandidates,
+  recordProductDemand,
   recordSearchAndCheckWall,
   recordTextSearchQuality,
   resolveQuery,
@@ -236,6 +237,15 @@ export async function TextSearchResults({
       after(() => recordTextSearchQuality(db, quality));
     } catch {
       console.error("[ara] search quality skipped");
+    }
+  }
+
+  // Karar 0389: bulunamayan arama, kullanıcıya söz vermeden toplayıcıya not edilir (bayrak kapalıyken I/O yok).
+  if (outcome.mode === "empty" && isNewSearch && page === 1) {
+    try {
+      after(() => recordProductDemand(db, query));
+    } catch {
+      console.error("[ara] product demand skipped");
     }
   }
 
