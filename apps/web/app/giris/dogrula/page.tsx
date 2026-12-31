@@ -40,7 +40,7 @@ export default async function DogrulaPage({
   return (
     <div className={styles.page}>
       <AuthBrand />
-      <section className={styles.panel} aria-labelledby="dogrula-baslik">
+      <main id="icerik" tabIndex={-1} className={styles.panel} aria-labelledby="dogrula-baslik">
         <h1 id="dogrula-baslik" className={styles.title}>
           {COPY.title}
         </h1>
@@ -52,7 +52,7 @@ export default async function DogrulaPage({
             {COPY.submit}
           </Button>
         </form>
-      </section>
+      </main>
     </div>
   );
 }
