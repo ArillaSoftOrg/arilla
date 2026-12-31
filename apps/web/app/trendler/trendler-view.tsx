@@ -52,7 +52,13 @@ function EditorialPanel({
               data-slot={slots[index]?.slot}
               data-row-start={slots[index]?.rowStart ? "" : undefined}
             >
-              <TrendPlainCard trend={trend} eyebrow={trendEyebrow(trend, tabKey, labels)} />
+              <TrendPlainCard
+                trend={trend}
+                eyebrow={trendEyebrow(trend, tabKey, labels)}
+                // Buyuk kart yoksa (iki koleksiyonlu sekme) LCP adayi bu yan yana iki kapaktir.
+                eager={eagerFirst && !lead}
+                highPriority={eagerFirst && !lead && index === 0}
+              />
             </li>
           ))}
         </ul>

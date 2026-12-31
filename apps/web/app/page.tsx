@@ -246,7 +246,7 @@ export default async function HomePage({
                 pageLabel={HOME_COPY.trendsPage}
                 nextLabel={HOME_COPY.trendsNext}
               >
-                <EditorialTrendItems trends={homeTrends} eagerFirst />
+                <EditorialTrendItems trends={homeTrends} />
               </HomeTrendsRail>
             </Container>
           </Section>

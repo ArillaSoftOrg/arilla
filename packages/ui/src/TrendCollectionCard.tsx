@@ -24,6 +24,9 @@ export interface TrendCollection {
    * hepsi kirikse yer tutucu cizilir. Verilmezse `heroImageUrl` tek basina kullanilir.
    */
   heroImageCandidates?: readonly string[];
+  /** Ilk adayin duyarli turevleri ve kapagin ekrandaki genisligi (`sizes`); bkz. `FallbackImage`. */
+  heroImageSrcSet?: string | undefined;
+  heroImageSizes?: string | undefined;
   /**
    * Onizleme havuzu. `productsVisible`dan fazla verilirse kirik gorselin yerine
    * sonraki urun gelir (`TrendThumbnails`); verilmezse hepsi gosterilir.
@@ -70,6 +73,8 @@ export function TrendCollectionCard({
   heroImageUrl,
   heroImageAlt,
   heroImageCandidates,
+  heroImageSrcSet,
+  heroImageSizes,
   products,
   productsVisible,
   href,
@@ -91,6 +96,8 @@ export function TrendCollectionCard({
         {heroImageCandidates && heroImageCandidates.length > 0 ? (
           <FallbackImage
             srcs={heroImageCandidates}
+            srcSet={heroImageSrcSet}
+            sizes={heroImageSizes}
             alt={heroImageAlt}
             className={styles.heroImage}
             placeholderClassName={styles.heroPlaceholder}

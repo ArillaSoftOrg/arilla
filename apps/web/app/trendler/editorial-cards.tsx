@@ -167,16 +167,24 @@ export function TrendPlainCard({
   trend,
   eyebrow,
   eager = false,
+  highPriority = false,
 }: {
   trend: TrendSummary;
   /** Ust satir etiketi (`trendEyebrow`); yoksa null. */
   eyebrow: string | null;
   eager?: boolean;
+  /** Yalniz sayfanin LCP adayi olan kapak (ekranda tek). */
+  highPriority?: boolean;
 }) {
   return (
     <article className={styles.plain}>
       <div className={styles.plainMedia}>
-        <TrendCover trend={trend} eager={eager} sizes={COVER_SIZES.plain} />
+        <TrendCover
+          trend={trend}
+          eager={eager}
+          highPriority={highPriority}
+          sizes={COVER_SIZES.plain}
+        />
       </div>
       <h3 className={styles.plainTitle}>
         <a href={trendHref(trend.slug)} className={styles.cardLink}>
