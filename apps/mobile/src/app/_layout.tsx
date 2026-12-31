@@ -13,7 +13,7 @@ import {
 } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Linking } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -21,8 +21,10 @@ import { API_URL } from "../lib/api";
 import { AuthProvider, useAuth } from "../lib/auth";
 import { ConsentProvider } from "../lib/consent";
 import { prefs } from "../lib/prefs";
+import { preloadSounds } from "../lib/sound";
 import { Notice } from "../ui/base";
 import { DialogHost } from "../ui/dialog";
+import { Intro } from "../ui/intro";
 import { fonts, ThemeProvider, useTheme } from "../ui/theme";
 import { Welcome } from "../ui/welcome";
 
@@ -43,6 +45,10 @@ const SETTINGS = [
 ] as const;
 
 export default function RootLayout() {
+  // Uygulama sesleri önceden yüklenir; çalma anında dosya okunmaz.
+  useEffect(() => {
+    void preloadSounds();
+  }, []);
   // Yazı tipi paketle gelir; çalışma anında üçüncü taraf sunucudan çekilmez (karar 0009).
   const [loaded] = useFonts({
     IBMPlexSans_400Regular,
@@ -75,9 +81,17 @@ function Navigator() {
       .catch(() => true)
       .then(setWelcomed);
   }, []);
+  /** Açılış animasyonu yalnız bu süreçte bir kez oynar; arka plandan dönüş yeniden oynatmaz. */
+  const [introPlaying, setIntroPlaying] = useState(true);
+  const [introShown, setIntroShown] = useState(false);
+  const splashHidden = useRef(false);
+  const appReady = ready && welcomed !== null;
   useEffect(() => {
-    if (ready && welcomed !== null) SplashScreen.hide();
-  }, [ready, welcomed]);
+    // Intro ilk karesini çizince ya da intro hiç oynamıyorsa (Hareketi azalt) uygulama hazır olunca.
+    if (splashHidden.current || !(introShown || (!introPlaying && appReady))) return;
+    splashHidden.current = true;
+    SplashScreen.hide();
+  }, [introShown, introPlaying, appReady]);
   useEffect(() => {
     void SystemUI.setBackgroundColorAsync(colors.paper);
   }, [colors]);
@@ -140,6 +154,15 @@ function Navigator() {
           <Stack.Screen name="auth" options={{ headerShown: false }} />
         </Stack>
       )}
+      {introPlaying ? (
+        // Seçilen açılış: B Küçülen Logo, 600 ms, Sine (Intro'nun varsayılan süre/eğrisi).
+        <Intro
+          variant="shrink"
+          ready={appReady}
+          onShown={() => setIntroShown(true)}
+          onDone={() => setIntroPlaying(false)}
+        />
+      ) : null}
     </NavTheme>
   );
 }

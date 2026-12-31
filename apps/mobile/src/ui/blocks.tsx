@@ -1,7 +1,7 @@
 import type { MobileBlock, MobileComparison, MobileLiveCard, MobileQuestion } from "@contract";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, ScrollView, StyleSheet, View } from "react-native";
 import { API_ROOT, api, apiHeaders, errorText } from "../lib/api";
 import { openMerchant } from "../lib/exit";
@@ -243,10 +243,13 @@ export function Reply({
   blocks,
   animate,
   actions,
+  onRevealed,
 }: {
   blocks: MobileBlock[];
   animate: boolean;
   actions: BlockActions;
+  /** Yanıt tamamen göründüğünde (metin açıldı, kartlar geldi) bir kez çağrılır; geçmiş yanıtlarda hemen. */
+  onRevealed?: () => void;
 }) {
   const first = blocks[0];
   const text = first?.type === "text" ? first.markdown : "";
@@ -272,6 +275,12 @@ export function Reply({
   }, [animate, text]);
 
   const done = shown >= text.length;
+  const reported = useRef(false);
+  useEffect(() => {
+    if (!done || reported.current) return;
+    reported.current = true;
+    onRevealed?.();
+  }, [done, onRevealed]);
   return (
     <View style={styles.reply}>
       {blocks.map((block, index) => {

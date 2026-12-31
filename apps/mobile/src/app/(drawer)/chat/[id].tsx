@@ -3,6 +3,7 @@ import { Image } from "expo-image";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  AppState,
   KeyboardAvoidingView,
   ScrollView,
   type ScrollViewInstance,
@@ -10,6 +11,8 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { playAiDone } from "../../../lib/ai-done-sound";
+import { shouldPlayAnswerSound } from "../../../lib/answer-sound";
 import { API_ROOT, ApiError, api, apiHeaders, errorText } from "../../../lib/api";
 import { useAuth } from "../../../lib/auth";
 import { useConsent } from "../../../lib/consent";
@@ -61,6 +64,13 @@ function Chat({ id, fresh }: { id: string; fresh?: string }) {
   const animateFrom = useRef<number | null>(null);
   const abort = useRef(new AbortController());
   const busy = useRef(false);
+  /** Sohbet ekranı şu an odakta mı (tamamlanma sesi yalnız odaktayken çalar). */
+  const focused = useRef(false);
+  /**
+   * Tamamlanma sesi bekleyen tur: bu sıradan SONRA gelen ilk asistan yanıtı tamamen göründüğünde ses bir kez çalar.
+   * Yalnız bu oturumda beklenen bir yanıt için kurulur; geçmişi açma, yenileme ve yeniden çizim kurmaz.
+   */
+  const chimeAfter = useRef<number | null>(null);
   const retryKey = useRef(newRequestKey());
   const scroll = useRef<ScrollViewInstance>(null);
   const contentHeight = useRef(0);
@@ -78,6 +88,7 @@ function Chat({ id, fresh }: { id: string; fresh?: string }) {
     async (current: MobileConversation) => {
       if (!current.awaitingReply || busy.current) return;
       busy.current = true;
+      chimeAfter.current = lastSeqOf(current);
       setStalled(null);
       setWaiting("Yanıt hazırlanıyor…");
       try {
@@ -88,8 +99,12 @@ function Chat({ id, fresh }: { id: string; fresh?: string }) {
         });
         if (abort.current.signal.aborted) return;
         if (outcome === "answered") await load();
-        else setStalled(outcome);
+        else {
+          chimeAfter.current = null;
+          setStalled(outcome);
+        }
       } catch (caught) {
+        chimeAfter.current = null;
         setError(errorText(caught));
       } finally {
         busy.current = false;
@@ -112,6 +127,15 @@ function Chat({ id, fresh }: { id: string; fresh?: string }) {
     void open();
     return () => abort.current.abort();
   }, [open]);
+
+  useFocusEffect(
+    useCallback(() => {
+      focused.current = true;
+      return () => {
+        focused.current = false;
+      };
+    }, []),
+  );
 
   // Ekrana dönünce güncelle: web'de süren ya da silinen sohbet eski haliyle kalmasın.
   useFocusEffect(
@@ -141,6 +165,22 @@ function Chat({ id, fresh }: { id: string; fresh?: string }) {
     }, 3000);
     return () => clearInterval(timer);
   }, [pending, last, id, load]);
+
+  /** Yanıt tamamen göründü: beklenen tazeyse tamamlanma sesi bir kez çalar. */
+  function revealed(seq: number) {
+    const after = chimeAfter.current;
+    if (after === null || seq <= after) return;
+    chimeAfter.current = null;
+    if (
+      shouldPlayAnswerSound({
+        outcome: "answered",
+        aborted: abort.current.signal.aborted,
+        focused: focused.current,
+        appState: AppState.currentState ?? "",
+      })
+    )
+      playAiDone();
+  }
 
   async function submit(request: ChatRequest, photo: string | null = null): Promise<boolean> {
     if (!view || busy.current) return false;
@@ -208,6 +248,7 @@ function Chat({ id, fresh }: { id: string; fresh?: string }) {
           blocks={item.blocks}
           animate={item.seq > (animateFrom.current ?? item.seq)}
           actions={{ ...actions, active: item.seq === last?.seq && !waiting }}
+          onRevealed={() => revealed(item.seq)}
         />
         <Button
           label="Yanıtı bildir"
