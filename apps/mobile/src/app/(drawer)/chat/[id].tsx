@@ -2,15 +2,7 @@ import type { MobileConversation, MobileMessage, MobileQuestion } from "@contrac
 import { Image } from "expo-image";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  AppState,
-  KeyboardAvoidingView,
-  ScrollView,
-  type ScrollViewInstance,
-  StyleSheet,
-  View,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { AppState, ScrollView, type ScrollViewInstance, StyleSheet, View } from "react-native";
 import { playAiDone } from "../../../lib/ai-done-sound";
 import { shouldPlayAnswerSound } from "../../../lib/answer-sound";
 import { API_ROOT, ApiError, api, apiHeaders, errorText } from "../../../lib/api";
@@ -24,6 +16,7 @@ import { Composer } from "../../../ui/composer";
 import { showDialog } from "../../../ui/dialog";
 import { keepScroll } from "../../../ui/disclosure";
 import { Markdown } from "../../../ui/markdown";
+import { ComposerScreen } from "../../../ui/screen";
 import { useTheme } from "../../../ui/theme";
 import { ThinkingRow } from "../../../ui/thinking";
 
@@ -57,7 +50,6 @@ function Chat({ id, fresh }: { id: string; fresh?: string }) {
   const { config } = useAuth();
   const { colors } = useTheme();
   const ensureConsent = useConsent();
-  const insets = useSafeAreaInsets();
   const [view, setView] = useState<MobileConversation | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [waiting, setWaiting] = useState<TurnProgress | null>(null);
@@ -289,11 +281,7 @@ function Chat({ id, fresh }: { id: string; fresh?: string }) {
   }
 
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior="padding"
-      keyboardVerticalOffset={insets.top + 56}
-    >
+    <ComposerScreen>
       <ScrollView
         ref={scroll}
         contentContainerStyle={styles.body}
@@ -344,7 +332,7 @@ function Chat({ id, fresh }: { id: string; fresh?: string }) {
           />
         ))}
       </Sheet>
-    </KeyboardAvoidingView>
+    </ComposerScreen>
   );
 }
 

@@ -1,4 +1,5 @@
 import { type DiscoveryItem, EmptyState, Section } from "@arilla/ui";
+import { CompassIcon } from "../empty-icons.tsx";
 import { HOME_COPY } from "../home-copy.ts";
 import { HomeSectionHeading } from "../home-section-heading.tsx";
 import actions from "../public-actions.module.css";
@@ -52,6 +53,8 @@ export function KesfetView({
           description={HOME_COPY.kesfetDescription}
         />
         <EmptyState
+          icon={<CompassIcon />}
+          headingLevel={2}
           title={HOME_COPY.kesfetEmptyTitle}
           description={HOME_COPY.kesfetEmptyDescription}
           action={
@@ -61,7 +64,6 @@ export function KesfetView({
               </a>
             </div>
           }
-          className={styles.empty}
         />
       </Section>
     );

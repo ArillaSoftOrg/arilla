@@ -1,14 +1,23 @@
 import type { MobileProduct } from "@contract";
 import { Ionicons } from "@expo/vector-icons";
-import { Image } from "expo-image";
 import { router } from "expo-router";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { T } from "./base";
 import { keepScroll } from "./disclosure";
+import { ProductImage } from "./media";
 import { useTheme } from "./theme";
 
-export function ProductCard({ product, narrow }: { product: MobileProduct; narrow?: boolean }) {
+export function ProductCard({
+  product,
+  narrow,
+  fill,
+}: {
+  product: MobileProduct;
+  narrow?: boolean;
+  /** Genişliği saran hücre belirler. */
+  fill?: boolean;
+}) {
   const { colors } = useTheme();
   return (
     <Pressable
@@ -17,14 +26,13 @@ export function ProductCard({ product, narrow }: { product: MobileProduct; narro
       onPress={() => router.push({ pathname: "/product/[slug]", params: { slug: product.slug } })}
       style={[
         styles.card,
-        narrow ? styles.narrow : styles.wide,
+        narrow ? styles.narrow : fill ? null : styles.wide,
         { backgroundColor: colors.surfaceRaised, borderColor: colors.line },
       ]}
     >
-      <Image
+      <ProductImage
         source={product.imageUrl ? { uri: product.imageUrl } : null}
-        style={[styles.image, { backgroundColor: colors.tintMist }]}
-        contentFit="contain"
+        style={styles.image}
         accessible={false}
       />
       <View style={styles.body}>
@@ -60,12 +68,26 @@ export function ProductRail({ products }: { products: MobileProduct[] }) {
   );
 }
 
-export function ProductGrid({ products }: { products: MobileProduct[] }) {
+export function ProductGrid({
+  products,
+  action,
+}: {
+  products: MobileProduct[];
+  /** Kartın altına ürün başına ek eylem. */
+  action?: (product: MobileProduct) => ReactNode;
+}) {
   return (
     <View style={styles.grid}>
-      {products.map((product) => (
-        <ProductCard key={product.productId} product={product} />
-      ))}
+      {products.map((product) =>
+        action ? (
+          <View key={product.productId} style={styles.cell}>
+            <ProductCard product={product} fill />
+            {action(product)}
+          </View>
+        ) : (
+          <ProductCard key={product.productId} product={product} />
+        ),
+      )}
     </View>
   );
 }
@@ -161,14 +183,10 @@ export function ProductCompact({ products }: { products: MobileProduct[] }) {
               const product = products[index];
               if (!product) return <View key={index} style={styles.flex} />;
               return (
-                <View
-                  key={product.productId}
-                  style={[styles.tile, { backgroundColor: colors.tintMist }]}
-                >
-                  <Image
+                <View key={product.productId} style={styles.tile}>
+                  <ProductImage
                     source={product.imageUrl ? { uri: product.imageUrl } : null}
                     style={styles.fill}
-                    contentFit="contain"
                     accessible={false}
                   />
                   {index === TILES - 1 && products.length > TILES ? (
@@ -217,6 +235,7 @@ const styles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: 14, overflow: "hidden" },
   narrow: { width: 168 },
   wide: { width: "48%" },
+  cell: { width: "48%", gap: 4 },
   rail: { gap: 10 },
   image: { width: "100%", aspectRatio: 1 },
   body: { padding: 10, gap: 2 },

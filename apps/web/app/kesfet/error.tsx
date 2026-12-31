@@ -33,6 +33,7 @@ export default function KesfetError({
         <ErrorView
           error={publicErrorFromBoundary(error)}
           onRetry={() => retry()}
+          page
           className={styles.errorBox}
         />
       </Section>

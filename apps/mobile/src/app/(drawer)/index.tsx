@@ -1,9 +1,8 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useState } from "react";
-import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { errorText } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { useConsent } from "../../lib/consent";
@@ -11,12 +10,12 @@ import { createChat, type Draft, newRequestKey } from "../../lib/send";
 import { T } from "../../ui/base";
 import { useAnchor } from "../../ui/brand-anchor";
 import { Composer } from "../../ui/composer";
+import { ComposerScreen } from "../../ui/screen";
 
 export default function Home() {
   const { signedIn, me } = useAuth();
   const name = me?.user.displayName?.trim().split(/\s+/)[0];
   const ensureConsent = useConsent();
-  const insets = useSafeAreaInsets();
   const markAnchor = useAnchor("mark");
   const [error, setError] = useState<string | null>(null);
   // Aynı taslağın tekrar denemesi aynı anahtarı kullanır.
@@ -47,11 +46,7 @@ export default function Home() {
   }
 
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior="padding"
-      keyboardVerticalOffset={insets.top + 56}
-    >
+    <ComposerScreen>
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         {/* Açılış animasyonunun görünürlüğünü yönettiği gerçek logo (bkz. ui/brand-anchor.tsx). */}
         <View ref={markAnchor.ref} collapsable={false} style={styles.mark}>
@@ -73,7 +68,7 @@ export default function Home() {
         </T>
       ) : null}
       <Composer onSend={send} />
-    </KeyboardAvoidingView>
+    </ComposerScreen>
   );
 }
 

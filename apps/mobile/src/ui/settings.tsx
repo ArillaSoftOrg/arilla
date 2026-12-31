@@ -3,30 +3,19 @@ import type { MobileConsentKind, MobileSettings } from "@contract";
 import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { type ReactNode, useEffect, useState } from "react";
-import { ScrollView, StyleSheet } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { StyleSheet } from "react-native";
 import { API_URL, api, errorText } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useLoad } from "../lib/useLoad";
 import { Loading, Notice } from "./base";
 import { showDialog } from "./dialog";
 import { SwitchRow } from "./rows";
-import { useTheme } from "./theme";
+import { ScreenScroll } from "./screen";
 
 export const openWeb = (path: string) => void WebBrowser.openBrowserAsync(`${API_URL}${path}`);
 
 export function SettingsPage({ children }: { children: ReactNode }) {
-  const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
-  return (
-    <ScrollView
-      style={{ backgroundColor: colors.paper }}
-      contentContainerStyle={[styles.page, { paddingBottom: insets.bottom + 24 }]}
-      keyboardShouldPersistTaps="handled"
-    >
-      {children}
-    </ScrollView>
-  );
+  return <ScreenScroll contentStyle={styles.page}>{children}</ScreenScroll>;
 }
 
 /** Hesaptaki güncel ayarlarla çizilen ekran; giriş, yükleme ve hata durumları burada. */

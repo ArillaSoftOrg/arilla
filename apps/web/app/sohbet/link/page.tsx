@@ -11,12 +11,14 @@ import { getDatabase } from "@arilla/db";
 import { EmptyState, formatTRY, ProductImage, SearchForm } from "@arilla/ui";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { LinkIcon, SearchIcon } from "../../empty-icons.tsx";
 import { HOME_COPY } from "../../home-copy.ts";
 import { requireProductAccess } from "../../lib/dal.ts";
 import styles from "../../lib/search/search.module.css";
 import { ResultGrid, resultCountLabel } from "../../lib/search/search-results.tsx";
 import { WebGridItems, WebOnlyResults } from "../../lib/search/web-search-section.tsx";
 import { startWebSearch } from "../../lib/search/web-search-start.ts";
+import { ReloadButton } from "../../reload-button-client.tsx";
 import linkStyles from "./link-search.module.css";
 import { LinkSearchComingSoon } from "./link-search-coming-soon.tsx";
 import { LINK_SEARCH_COPY, linkFailureCopy } from "./link-search-copy.ts";
@@ -131,7 +133,7 @@ export default async function LinkAramaPage({
     return (
       <div className={styles.page}>
         <EmptyState
-          className={styles.emptyPanel}
+          icon={<LinkIcon />}
           title={copy.title}
           description={copy.description}
           headingLevel={1}
@@ -163,10 +165,11 @@ export default async function LinkAramaPage({
     return (
       <div className={styles.page}>
         <EmptyState
-          className={styles.emptyPanel}
+          icon={<LinkIcon />}
           title={copy.title}
           description={copy.description}
           headingLevel={1}
+          action={<ReloadButton />}
         />
         <NewSearch />
       </div>
@@ -179,7 +182,7 @@ export default async function LinkAramaPage({
     return (
       <div className={styles.page}>
         <EmptyState
-          className={styles.emptyPanel}
+          icon={<LinkIcon />}
           title={copy.title}
           description={copy.description}
           headingLevel={1}
@@ -221,7 +224,7 @@ export default async function LinkAramaPage({
   ) : null;
   const emptyState = (
     <EmptyState
-      className={styles.emptyPanel}
+      icon={<SearchIcon />}
       title={LINK_SEARCH_COPY.emptyTitle}
       description={LINK_SEARCH_COPY.emptyDescription}
       headingLevel={2}

@@ -11,6 +11,8 @@
 }
 
 .header {
+  /* "Geçmişi temizle" düğmesi gelince satır yüksekliği değişmesin. */
+  min-height: var(--size-touch-target);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
