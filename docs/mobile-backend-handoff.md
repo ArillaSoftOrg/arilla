@@ -36,3 +36,16 @@ kendiliğinden değiştirmez; her madde ayrı onayla ele alınır. API yalnız e
 
 Arama `apps/web/app/sohbet/guest-search.ts` üzerinden web misafir sohbetiyle ortaktır. Web ekranında
 ayrıca denenmedi. Arama kalitesi işi `CLAUDE.md` "Arama kalitesi standardı"na tabidir.
+
+## 4. Sohbet aramasında ürün isabeti zayıf
+
+1 Ocak 2027, üretim, giriş yapmış normal hesap, mobil sohbet, tek gönderim:
+`siyah kadın sırt çantası`. 5 ürün (Hepsiburada 2, Trendyol 1, AliExpress 2), 8,4 sn.
+
+- İlk sonuç "Laptop Sırt Çantası ... Üniversite Öğrenci Çantası"; "kadın" niteliği yok.
+- İkinci sonuç ayakkabı bölmeli spor/seyahat çantası.
+- Bir AliExpress sonucunun görselinde kırmızı çanta, bir diğerinde çantayı takan bir erkek var.
+
+Tek sorgu, tek ölçüm; genel başarı hakkında sonuç çıkarılmaz. Düzeltme `CLAUDE.md` "Arama kalitesi
+standardı"na tabidir.
+
