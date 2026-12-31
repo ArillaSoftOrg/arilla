@@ -36,6 +36,7 @@ import {
   type MobileMessage,
   type MobileQuestion,
   noteLeagueLinkResult,
+  planAssistantMessage,
   type ResearchRunView,
   readLiveEntry,
   readTurnEvents,
@@ -48,8 +49,7 @@ import {
 } from "@arilla/core/research-timeline";
 import { getDatabase } from "@arilla/db";
 import { formatTRY } from "@arilla/ui";
-import { CHAT_COPY } from "../../../../sohbet/chat-copy.ts";
-import { softQuestionState } from "../../../../sohbet/chat-flow.ts";
+import { CHAT_COPY, CHAT_LINK_COPY } from "../../../../sohbet/chat-copy.ts";
 import {
   formatSourcePrice,
   hasLinkResults,
@@ -57,6 +57,7 @@ import {
 } from "../../../../sohbet/chat-link-model.ts";
 import {
   autoHasExact,
+  autoHasProducts,
   CHAT_LIVE_COPY,
   CHAT_LIVE_FOLLOW_COPY,
   formatLiveKurus,
@@ -83,6 +84,10 @@ const ROW_LABELS: Record<ChatComparisonRow["key"], string> = {
 };
 
 const text = (markdown: string): MobileBlock => ({ type: "text", markdown });
+
+/** `MOBILE_COMPOSER=legacy`: web ile kapatılan farklar eski haline döner (geri alma). */
+const isMobileComposerAligned = () =>
+  process.env.MOBILE_COMPOSER?.trim().toLowerCase() !== "legacy";
 
 export function mobileQuestion(question: {
   id: string;
@@ -169,11 +174,12 @@ async function searchBlocks(
     imageTurn: boolean;
     /** Karar 0291: sonrasında yeni kullanıcı mesajı var. */
     archived: boolean;
+    /** Araştırma başlayamadı/yarıda kaldı: giriş metninin yerine geçen not (web ile aynı). */
+    replaced: "started" | "budget" | null;
   },
 ): Promise<MobileBlock[]> {
   const { conversationId, message, intent, latest, userQuery } = input;
-  // `MOBILE_COMPOSER=legacy`: web ile kapatılan üç fark eski haline döner (geri alma).
-  const aligned = process.env.MOBILE_COMPOSER?.trim().toLowerCase() !== "legacy";
+  const aligned = isMobileComposerAligned();
   const current = latest && !input.awaitingReply && isChatTurnV3Enabled();
   const turn = await composeSearchTurn(db, {
     userId: input.userId,
@@ -204,6 +210,17 @@ async function searchBlocks(
   if (turn.turnId !== null && latest && !input.awaitingReply && isChatResearchTimelineEnabled()) {
     const timeline = await completedTimeline(db, turn.turnId, outcome.items.length);
     if (timeline) blocks.push(timeline);
+  }
+  if (input.replaced) {
+    blocks.unshift(
+      text(
+        input.replaced === "budget"
+          ? (RESEARCH_COPY.failures.budget ?? "")
+          : auto && autoHasProducts(auto)
+            ? RESEARCH_COPY.catalogInsteadWithWeb
+            : RESEARCH_COPY.catalogInstead,
+      ),
+    );
   }
   const autoShown = auto ? await autoBlocks(conversationId, auto) : [];
   // Tam karşılık bulunduysa katalog sonuçlarının ÜSTÜNDE (web ile aynı).
@@ -260,6 +277,8 @@ async function linkBlocks(
   message: ResultView,
   /** Yalnız güncel link bloğunda; eski blokta `null` (lig kaydı yazılmaz). */
   viewerId: number | null,
+  /** Araştırma cevabı yayımlandıysa hata bloğunun yerine kısa not (web ile aynı). */
+  researched: boolean,
 ): Promise<MobileBlock[]> {
   const link = message.link;
   if (!link || (link.requestId === null && link.errorCode !== "queue_unavailable")) return [];
@@ -270,6 +289,7 @@ async function linkBlocks(
     const results = await loadChatLinkResults(db, link, view);
     if (screen.kind === "failure" && (!results || !hasLinkResults(results))) {
       if (link.requestId === null) return [];
+      if (researched) return [text(CHAT_LINK_COPY.researchedFromUrlNote)];
       const copy = chatLinkFailureCopy(screen.code, { imageEnabled: isChatImageEnabled() });
       return [{ type: "failed", title: copy.title, description: copy.description }];
     }
@@ -559,6 +579,7 @@ export async function loadMobileConversation(
   const queryAt = (seq: number) =>
     messages.find((m) => m.role === "user" && m.seq === seq - 1)?.content ?? null;
 
+  const aligned = isMobileComposerAligned();
   const out: MobileMessage[] = [];
   // Sırayla: her blok en çok birkaç okuma yapar, havuz tek sohbet için tüketilmez.
   for (const message of messages) {
@@ -574,13 +595,19 @@ export async function loadMobileConversation(
     }
     const blocks: MobileBlock[] = [];
     const run = research.find((r) => r.assistantSeq === message.seq);
-    // Karar 0348: metinsiz başarısız koşuda katalog araması, nedeni söylenerek gösterilir.
-    const catalogInstead = run?.status === "failed" && run.texts.length === 0;
-    const answering = run !== undefined && run.status !== "skipped" && !catalogInstead;
-    const softPending = softQuestionState(message, lastSeq) === "pending" && !run;
+    // Karar 0386: neyin gösterileceği web ile aynı kuraldan gelir.
+    const plan = planAssistantMessage({
+      message,
+      lastSeq,
+      searching: message.kind === "search" && message.intent !== null,
+      run,
+    });
+    const { catalogInstead, answering, softPending } = plan;
+    const replaced = aligned ? plan.replacedIntro : null;
     const guidance = message.guidance ?? [];
     const introAt = blocks.length;
-    if (!answering || run.reply) blocks.push(text(message.content), ...guidance.map(text));
+    if ((!answering || run?.reply) && !replaced)
+      blocks.push(text(message.content), ...guidance.map(text));
 
     if (message.kind === "clarify") {
       if (message.seq === lastSeq && view.pendingQuestion && !run) {
@@ -592,7 +619,7 @@ export async function loadMobileConversation(
       blocks.push({ type: "question", question: mobileQuestion(view.pendingQuestion) });
     }
     const intent = message.kind === "search" ? message.intent : null;
-    let instead: string | null = catalogInstead ? RESEARCH_COPY.catalogInstead : null;
+    let instead: string | null = catalogInstead && !aligned ? RESEARCH_COPY.catalogInstead : null;
     if (run && !(catalogInstead && intent)) {
       blocks.push(...researchBlocks(run));
       const finished = run.status !== "queued" && run.status !== "running";
@@ -609,6 +636,7 @@ export async function loadMobileConversation(
         const userSeqs = messages.filter((m) => m.role === "user" && m.seq < message.seq - 1);
         blocks.push(
           ...(await searchBlocks(db, {
+            replaced,
             conversationId: view.id,
             message,
             intent: message.intent,
@@ -646,8 +674,11 @@ export async function loadMobileConversation(
         if (comparison) blocks.push(comparisonBlock(comparison, []));
       }
       if (message.live) blocks.push(...(await liveBlocks(view.id, message.live)));
-      const viewerId = message.seq === latestLinkSeq ? user.id : null;
-      blocks.push(...(await linkBlocks(db, view.id, message, viewerId)));
+      if (plan.linkVisible || !aligned) {
+        const viewerId = message.seq === latestLinkSeq ? user.id : null;
+        const researched = aligned && plan.linkResearched;
+        blocks.push(...(await linkBlocks(db, view.id, message, viewerId, researched)));
+      }
       if (message.guestSearch) {
         const { parsed } = await resolveGuestSearch(
           db,

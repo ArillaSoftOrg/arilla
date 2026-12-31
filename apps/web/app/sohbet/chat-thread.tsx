@@ -2,6 +2,7 @@ import {
   type ChatMessageView,
   COMPARISON_HISTORY,
   isImageTurn,
+  planAssistantMessage,
   type ResearchRunView,
   type SearchResultItem,
 } from "@arilla/core";
@@ -10,7 +11,7 @@ import { type ReactNode, Suspense } from "react";
 import { ChatAnswerCards } from "./chat-answer-cards.tsx";
 import { CHAT_COPY } from "./chat-copy.ts";
 import { ChatCopyButton } from "./chat-copy-button.tsx";
-import { hasPendingQuestion, softQuestionState } from "./chat-flow.ts";
+import { hasPendingQuestion } from "./chat-flow.ts";
 import { GuidanceText } from "./chat-guidance.tsx";
 import type { ChatActionTarget } from "./chat-intent-controls.tsx";
 import { ChatLinkResults } from "./chat-link-results.tsx";
@@ -25,7 +26,7 @@ import { ChatPendingRow, ChatUserRow } from "./chat-shell-parts.tsx";
 import { SoftHiddenMark, SoftSupersededGate } from "./chat-soft-gate.tsx";
 import { parseSortKey } from "./chat-sort.ts";
 import { GuestReplayResults } from "./guest-results.tsx";
-import { RESEARCH_COPY, researchNoteKind } from "./research-copy.ts";
+import { RESEARCH_COPY } from "./research-copy.ts";
 import styles from "./sohbet.module.css";
 import { HideWhileLive, TurnReady } from "./turn-progress.tsx";
 
@@ -163,24 +164,14 @@ export function ChatThread({
         const latest = message.seq === latestSearch?.seq;
         const sort = intent && latest ? parseSortKey(sortParam, intent, uxV2) : "secilen";
         const run = research.find((r) => r.assistantSeq === message.seq);
-        // Karar 0273/0275: araştırma mesajında eski arama/karşılaştırma bloğu çizilmez; sürerken
-        // geçici ürün, başarısızlıkta alakasız genel sonuç gösterilmez.
-        // Karar 0348: hiç metin yayımlanamadan başarısız olan koşuda katalog araması, araştırmanın
-        // tamamlanamadığı söylenerek gösterilir.
-        const noteKind = run ? researchNoteKind(run) : "none";
-        const catalogInstead = run?.status === "failed" && run.texts.length === 0;
-        const answering = run !== undefined && run.status !== "skipped" && !catalogInstead;
+        // Karar 0386: neyin gösterileceği web ve mobil için aynı kuraldan gelir.
+        const plan = planAssistantMessage({ message, lastSeq, searching: intent !== null, run });
+        const { answering, softState, softPending, searchBlock, replacedIntro } = plan;
         // Karar 0300: bekleyen netleştirme sorusu mobilde panelde gösterilir (kopyası gizlenebilir).
         const pendingQuestion = message.kind === "clarify" && message.seq === lastSeq && !run;
-        // Karar 0308 (yumuşak soru): soru bekliyorsa yalnız giriş metni + panel; sonuçlar çizilmez
-        // (veritabanından silinmez). Cevaptan sonra bu oturumda hiç gösterilmemiş sonuçlar çıkmaz.
-        const softState = softQuestionState(message, lastSeq);
-        const softPending = softState === "pending" && !run;
         const questionHere = !run && hasPendingQuestion(message, lastSeq);
         // Kopyalama: tamamlanmış metinler. Güncel arama bloğunda düğme değerlendirme satırındadır.
         const completed = run === undefined || run.status === "done" || run.status === "skipped";
-        // Arama bloğu giriş metnini, değerlendirmeyi ve kopyalamayı kendi sırasıyla çizer (karar 0306).
-        const searchBlock = intent !== null && !answering && !softPending;
         const guidance = message.role === "assistant" ? (message.guidance ?? []) : [];
         const content = (
           <div data-copy-source="">
@@ -245,11 +236,11 @@ export function ChatThread({
             <VisuallyHidden as="span">{CHAT_COPY.assistantLabel}: </VisuallyHidden>
             <ChatAssistantBody seq={message.seq}>
               {/* Eski koşularda mesaj metni yorumlayıcınındı; yenilerde araştırmanın cevabı. */}
-              {(answering && !run.reply) || searchBlock ? null : content}
+              {(answering && !run?.reply) || searchBlock ? null : content}
               {searchBlock ? null : <TurnReady seq={message.seq} />}
               {/* Karar 0308: kaydedilmiş genel bilgi giriş metninin devamıdır (sabit başlık yok). Arama
                   bloğunda sonuçlarla birlikte (giriş metninden hemen sonra) çizilir. */}
-              {!searchBlock && !(answering && !run.reply) ? (
+              {!searchBlock && !(answering && !run?.reply) ? (
                 <GuidanceText texts={guidance} />
               ) : null}
               {softPending ? (
@@ -289,13 +280,13 @@ export function ChatThread({
                 <ChatCopyButton />
               ) : null}
               {searchBlock
-                ? catalogInstead && noteKind === "started"
+                ? replacedIntro === "started"
                   ? results(
                       note(RESEARCH_COPY.catalogInstead),
                       true,
                       note(RESEARCH_COPY.catalogInsteadWithWeb),
                     )
-                  : catalogInstead && noteKind === "budget"
+                  : replacedIntro === "budget"
                     ? results(note(RESEARCH_COPY.failures.budget ?? ""), true)
                     : results(content, false)
                 : null}
@@ -310,12 +301,9 @@ export function ChatThread({
                 </Suspense>
               ) : null}
               {/* Karar 0355: araştırma sürerken kartlar beklenir (önce metin, sonra ürünler). */}
-              {message.kind === "notice" &&
-              message.link &&
-              run?.status !== "queued" &&
-              run?.status !== "running" ? (
+              {message.kind === "notice" && message.link && plan.linkVisible ? (
                 <ChatLinkResults
-                  researched={(run?.texts.length ?? 0) > 0}
+                  researched={plan.linkResearched}
                   link={message.link}
                   conversationId={conversationId}
                   messageSeq={message.seq}

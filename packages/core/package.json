@@ -10,6 +10,7 @@
     "./not-found-copy": "./src/not-found/copy.ts",
     "./maintenance-service": "./src/maintenance/service.ts",
     ".": "./src/index.ts",
+    "./chat-message-plan": "./src/chat/turn/message-plan.ts",
     "./chat-turn-copy": "./src/chat/turn/copy.ts",
     "./chat-auto-sections": "./src/chat/turn/auto-sections.ts",
     "./admin-host": "./src/admin/admin-host.ts",
