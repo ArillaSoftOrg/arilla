@@ -143,14 +143,14 @@ rengi olarak gradyan.
 
 | Renk | Eylemler |
 | --- | --- |
-| Dolu lime, siyah metin | Üst bardaki, mobil menüdeki ve e-posta formundaki "Giriş yap", "Hesap oluştur", ürün detayında mağazaya yönlendirme (ana ve mobil sabit düğme), ana sayfa arama ve sohbet gönder |
+| Dolu lime, siyah metin | Üst bardaki, mobil menüdeki ve e-posta formundaki "Giriş yap", "Hesap oluştur", ürün detayında mağazaya yönlendirme (ana ve mobil sabit düğme), ana sayfa arama ve sohbet gönder, `/mobil/giris` "Uygulamada devam et" (karar 0398) |
 | Siyah/beyaz (`accent`) | Şifre sıfırlama ve kaydetme, e-posta ve telefon doğrulama, kod gönderme, fiyat alarmı onayı "Kur", diğer işlevsel onaylar |
 | Nötr (`secondary`) | Google, Apple ve e-posta giriş seçenekleri, Kaydet, Paylaş, Vazgeç, "Fiyat alarmı kur", mağaza listesi düğmeleri |
 | Yeşil (`--save`) | Gerçek tasarruf ve fiyat düşüşü, başarılı işlem durumları. Public sayfalarda düğme zemini değildir |
 
 Lime yalnız zemindir: çerçeve, metin ya da tek başına çizgi olarak eylem işaretlemez (açık temada
 zemine karşı ~1.3:1). Yeni bir lime eylem bu tabloya eklenmeden kullanılmaz. Yeşil
-`Button variant="primary"` yalnız yönetim panelinde ve `/mobil/giris` sayfasında kalır.
+`Button variant="primary"` yalnız yönetim panelinde kalır.
 
 `brand` düğmesi yüklenirken (`aria-busy`) yarı saydamlaşmaz: koyu lime tonunda tam opak kalır ve
 etiketi okunur (~11:1). Diğer varyantların devre dışı görünümü değişmedi.
@@ -566,7 +566,7 @@ yalnızca `prefers-reduced-motion: no-preference` içinde. Hover'da
 
 | `variant` | Kullanım | Dinlenme | Hover |
 | --- | --- | --- | --- |
-| `primary` | Yeşil birincil eylem: yönetim paneli ve `/mobil/giris`; public kodda kullanılmaz (karar 0376) | `--save` / `--on-save` | `--save` ile `--ink` karışımı (%12) — açıkta koyulaşır, koyuda açılır |
+| `primary` | Yeşil birincil eylem: yönetim paneli; public kodda kullanılmaz (karar 0376) | `--save` / `--on-save` | `--save` ile `--ink` karışımı (%12) — açıkta koyulaşır, koyuda açılır |
 | `secondary` (varsayılan) | İkincil eylem | `--surface-raised`, `--line-strong` kenarlık | `--surface-hover` |
 | `accent` | İşlevsel onay ve nötr birincil eylem (karar 0025, 0376) | `--accent` / `--accent-foreground` | `--accent-hover` |
 | `brand` | Marka eylemi; yalnız "Eylem renkleri" tablosundaki yerler | `--brand-action-bg` / `--brand-action-ink` | `--brand-action-bg-hover` |

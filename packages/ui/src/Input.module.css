@@ -35,6 +35,30 @@
   padding-inline-end: var(--size-touch-target);
 }
 
+/* Caps Lock gostergesi goz dugmesinin solunda; tiklamayi girdiye birakir. */
+.passwordWrap .passwordInput.withCapsLock {
+  padding-inline-end: calc(var(--size-touch-target) + var(--space-6));
+}
+
+.capsLock {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: var(--size-touch-target);
+  display: inline-flex;
+  align-items: center;
+  color: var(--ink-secondary);
+  pointer-events: none;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .passwordToggle {
   position: absolute;
   inset-block: 0;
