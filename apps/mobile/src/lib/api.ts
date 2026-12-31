@@ -1,3 +1,4 @@
+import type { MobileBlock } from "@contract";
 import { fetch } from "expo/fetch";
 import Constants from "expo-constants";
 import { Platform } from "react-native";
@@ -7,6 +8,23 @@ export const API_ROOT = `${API_URL}/api/mobile/v1`;
 
 // okhttp'nin varsayılan kimliği sunucuda bot sayılır; mağaza çıkışı için uygulama kendini tanıtır.
 export const USER_AGENT = `ManiCepte/${Constants.expoConfig?.version ?? "1"} (${Platform.OS} ${Platform.Version}) Mobile`;
+
+// Karar 0386: bu sürümün çizebildiği bloklar; yeni tür eklenince burada da yazılmadan derlenmez.
+const BLOCKS: Record<MobileBlock["type"], true> = {
+  text: true,
+  question: true,
+  products: true,
+  notes: true,
+  comparison: true,
+  chips: true,
+  live: true,
+  linkSource: true,
+  pending: true,
+  timeline: true,
+  sources: true,
+  failed: true,
+};
+const CLIENT = `${Platform.OS}; ${Constants.expoConfig?.version ?? "1.0.0"}; blocks=${Object.keys(BLOCKS).join(",")}`;
 
 export class ApiError extends Error {
   constructor(
@@ -32,6 +50,7 @@ export function apiHeaders(): Record<string, string> {
   return {
     Accept: "application/json",
     "User-Agent": USER_AGENT,
+    "X-ManiCepte-Client": CLIENT,
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
 }

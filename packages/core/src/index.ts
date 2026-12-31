@@ -48,6 +48,7 @@ export * from "./library/index.ts";
 export * from "./marketing/index.ts";
 export * from "./media/index.ts";
 export * from "./mobile/auth-code.ts";
+export * from "./mobile/client.ts";
 export * from "./mobile/config.ts";
 export type * from "./mobile/contract.ts";
 export * from "./mobile/session.ts";

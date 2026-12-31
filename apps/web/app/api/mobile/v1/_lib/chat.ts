@@ -4,8 +4,10 @@
  */
 import { createHash } from "node:crypto";
 import {
+  adaptConversation,
   type ChatAttachmentInput,
   type ChatInputRequest,
+  CLIENT_HEADER,
   cancelResearch,
   cleanSubmissionText,
   createConversation,
@@ -30,6 +32,7 @@ import {
   listChatHistory,
   loadChatAttachment,
   loadConversation,
+  parseMobileClient,
   prepareChatImage,
   processPendingTurn,
   processPendingTurnDetailed,
@@ -139,9 +142,11 @@ export async function createChat(request: Request, user: SessionUser): Promise<R
   return json({ id: created.conversationId }, 201);
 }
 
-export async function readChat(user: SessionUser, id: string): Promise<Response> {
+export async function readChat(request: Request, user: SessionUser, id: string): Promise<Response> {
   const view = await loadMobileConversation(user, id);
-  return view ? json(view) : notFound();
+  if (!view) return notFound();
+  // Karar 0386: yalnız sunum uyarlanır; yetki ve içerik kararı başlığa bakmaz.
+  return json(adaptConversation(view, parseMobileClient(request.headers.get(CLIENT_HEADER))));
 }
 
 function parseInput(raw: unknown): ChatInputRequest | null {

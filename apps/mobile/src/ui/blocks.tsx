@@ -279,6 +279,8 @@ export function Block({
         </View>
       );
     default:
+      // Karar 0386: sözleşmeye eklenen tür burada çizilmeden derlenmez; eski sunucu/yeni istemci için boş.
+      block satisfies never;
       return null;
   }
 }

@@ -161,6 +161,43 @@ jobs:
       # bazi testler `from tests.test_... import` kullanir, duz `pytest` bulamaz.
       - run: python -m pytest -m "not integration"
 
+  # Karar 0386: web ve mobil aynı sunucu davranışını vermeli. Yalnız parite ve mobil sözleşme
+  # testleri koşar (tüm entegrasyon paketi değil); veritabanı ve Redis bu işe özeldir.
+  parity:
+    name: web ve mobil parite
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: arilla
+          POSTGRES_PASSWORD: ci_only_owner
+          POSTGRES_DB: arilla
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U arilla" --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+    env:
+      DATABASE_URL_OWNER: postgresql://arilla:ci_only_owner@127.0.0.1:5432/arilla
+      APP_DB_PASSWORD: ci_only_app
+      DATABASE_URL: postgresql://arilla_app:ci_only_app@127.0.0.1:5432/arilla
+      REDIS_URL: redis://127.0.0.1:6379
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:migrate && pnpm db:bootstrap-role && pnpm db:partitions && pnpm seed
+      - run: pnpm --filter @arilla/web exec vitest run -c vitest.integration.config.ts app/api/mobile
+
   build:
     name: web build
     needs: changes

@@ -61,7 +61,7 @@ const PRIVATE: [string, RegExp, Handler][] = [
   ["GET", /^chats$/, (request, user) => chat.listChats(request, user)],
   ["POST", /^chats$/, (request, user) => chat.createChat(request, user)],
   ["DELETE", /^chats$/, (_r, user) => settings.removeAllChats(user)],
-  ["GET", new RegExp(`^chats/${ID}$`), (_r, user, [id = ""]) => chat.readChat(user, id)],
+  ["GET", new RegExp(`^chats/${ID}$`), (r, user, [id = ""]) => chat.readChat(r, user, id)],
   ["PATCH", new RegExp(`^chats/${ID}$`), (r, u, [id = ""]) => chat.renameChat(r, u, id)],
   ["DELETE", new RegExp(`^chats/${ID}$`), (_r, u, [id = ""]) => chat.deleteChat(u, id)],
   ["POST", new RegExp(`^chats/${ID}/messages$`), (r, u, [id = ""]) => chat.sendMessage(r, u, id)],

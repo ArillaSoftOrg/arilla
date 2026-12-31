@@ -31,6 +31,16 @@ iletişim kanalı PostgreSQL ve kuyruktur (Redis kuyruğu; karar 0107, 0281).
 Bu kural bozulursa iki servis arası senkron bağımlılık oluşur ve mimarinin
 tamamı anlamını yitirir.
 
+## Web ve mobil tek altyapı (karar 0386)
+
+- Ortak özellik önce sunucuda (`packages/core`) uygulanır; iş mantığı web ve mobilde ayrı yazılmaz.
+- Render ya da istemci kodu ücretli çağrı başlatmaz, iş kaydı yazmaz (mevcut istisnalar karar 0386
+  geçişiyle kaldırılıyor; yenisi eklenmez).
+- Ortak bir özellik web'de ve mobilde gösterilmeden ve parite testi eklenmeden bitmiş sayılmaz.
+  Bilinçli platform istisnası gerekçesiyle `docs/mobile-parity.md`'ye yazılır.
+- İstemcinin bildirdiği sürüm ve yetenek **hiçbir zaman yetki vermez**; yalnız sunumu uyarlar.
+- `/api/mobile/v1` yalnız eklemeyle değişir; dağıtılmış eski uygulama çalışmaya devam etmelidir.
+
 ## Değişmez kurallar
 
 1. **İstek yolunda model çağrısı yok.** Yalnızca aşağıdaki istisnalar vardır.
