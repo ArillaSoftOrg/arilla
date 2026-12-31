@@ -52,7 +52,9 @@ const LAMP = String.raw`(lamba|\blamp\b|fener|lantern|\blight\b|aydinlatma)`;
 const CHAIR = String.raw`(sandalye|\bchair\b|koltuk)`;
 const TABLE = String.raw`(\bmasa\b|\btable\b|\bdesk\b)`;
 const SCALE = String.raw`(tarti|\bscale\b|terazi)`;
-const JACKET = String.raw`(\bmont\b|jacket|kaban|\bcoat\b|parka)`;
+const JACKET = String.raw`(\bmont\b|jacket|kaban|\bcoat\b|parka|puffer)`;
+// "mont" arayana yelek, takim / blazer ceketi ve bebek figuru giysisi sizintidir.
+const LEAK_JACKET = String.raw`(\bvests?\b|yelek|\bsuits?\b|takim elbise|blazer|\b1/(6|12)\b)`;
 const BLANKET = String.raw`(battaniye|blanket)`;
 const TSHIRT = String.raw`(tisort|t-?shirt|\btee\b)`;
 const DRYER = String.raw`(sac kurutma|hair ?dryer|fon makine)`;
@@ -624,6 +626,20 @@ const BASE_QUERIES: readonly BenchmarkQuery[] = [
   q("use-direnc-bandi-sari-loop", "use_case", "sarı direnç bandı loop", {
     type: String.raw`(direnc (bandi|lastigi)|resistance (band|loop))`,
     rel: [String.raw`(sari|yellow)`, String.raw`(loop|halka)`],
+    regression: true,
+  }),
+
+  // "Parka" ve "puffer" mont sozlugunde yoktu: Ingilizce baslikli gercek montlar geride kaliyordu.
+  q("use-erkek-mont", "use_case", "erkek mont", {
+    type: JACKET,
+    rel: [String.raw`(erkek|\bmen\b|\bmens\b|\bmale\b)`],
+    leak: LEAK_JACKET,
+    regression: true,
+  }),
+  q("use-siyah-erkek-mont", "use_case", "siyah erkek mont", {
+    type: JACKET,
+    rel: [String.raw`(siyah|black)`, String.raw`(erkek|\bmen\b|\bmens\b|\bmale\b)`],
+    leak: LEAK_JACKET,
     regression: true,
   }),
 
