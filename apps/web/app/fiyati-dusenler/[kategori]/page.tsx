@@ -14,6 +14,7 @@ import { notFound } from "next/navigation";
 import { requireProductAccess } from "../../lib/dal.ts";
 import actions from "../../public-actions.module.css";
 import { SITE_BRAND } from "../../site-config.ts";
+import { AppliedFilterForm } from "../applied-filter-form.tsx";
 import { DropCard } from "../cards.tsx";
 import { PRICE_DROP_COPY } from "../copy.ts";
 import styles from "../page.module.css";
@@ -54,10 +55,12 @@ function Select({
   value: number | undefined;
   options: readonly PriceDropFacet[];
 }) {
+  // A value the list does not offer shows as "Tümü", so it is not marked as applied.
+  const applied = options.some((option) => option.id === value) ? value : undefined;
   return (
     <label className={styles.field}>
       <span>{label}</span>
-      <select name={name} defaultValue={value ?? ""}>
+      <select name={name} defaultValue={value ?? ""} data-applied={applied}>
         <option value="">{PRICE_DROP_COPY.all}</option>
         {options.map((option) => (
           <option key={option.id} value={option.id}>
@@ -129,7 +132,7 @@ export default async function PriceDropCategoryPage({
         ) : null}
       </header>
 
-      <form
+      <AppliedFilterForm
         method="get"
         action={path}
         className={styles.filters}
@@ -144,15 +147,33 @@ export default async function PriceDropCategoryPage({
         />
         <label className={styles.field}>
           <span>{PRICE_DROP_COPY.minPrice(unit)}</span>
-          <input name="en_az" type="number" min="1" inputMode="numeric" defaultValue={minTyped} />
+          <input
+            name="en_az"
+            type="number"
+            min="1"
+            inputMode="numeric"
+            defaultValue={minTyped}
+            data-applied={minTyped}
+          />
         </label>
         <label className={styles.field}>
           <span>{PRICE_DROP_COPY.maxPrice(unit)}</span>
-          <input name="en_cok" type="number" min="1" inputMode="numeric" defaultValue={maxTyped} />
+          <input
+            name="en_cok"
+            type="number"
+            min="1"
+            inputMode="numeric"
+            defaultValue={maxTyped}
+            data-applied={maxTyped}
+          />
         </label>
         <label className={styles.field}>
           <span>{PRICE_DROP_COPY.minDrop}</span>
-          <select name="dusus" defaultValue={minDropPercent ?? ""}>
+          <select
+            name="dusus"
+            defaultValue={minDropPercent ?? ""}
+            data-applied={DROP_STEPS.find((step) => step === minDropPercent)}
+          >
             <option value="">{PRICE_DROP_COPY.all}</option>
             {DROP_STEPS.map((step) => (
               <option key={step} value={step}>
@@ -163,7 +184,11 @@ export default async function PriceDropCategoryPage({
         </label>
         <label className={styles.field}>
           <span>{PRICE_DROP_COPY.sort}</span>
-          <select name="sirala" defaultValue={sort}>
+          <select
+            name="sirala"
+            defaultValue={sort}
+            data-applied={sort === "dusus" ? undefined : sort}
+          >
             {PRICE_DROP_SORTS.map((option) => (
               <option key={option} value={option}>
                 {PRICE_DROP_COPY.sortOptions[option]}
@@ -174,7 +199,7 @@ export default async function PriceDropCategoryPage({
         <button type="submit" className={actions.primary}>
           {PRICE_DROP_COPY.apply}
         </button>
-      </form>
+      </AppliedFilterForm>
 
       {list.items.length === 0 ? (
         <EmptyState
