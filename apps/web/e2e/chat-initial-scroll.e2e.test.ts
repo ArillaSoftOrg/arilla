@@ -145,6 +145,20 @@ async function open(path: string, settleMs = 3500): Promise<void> {
 }
 const NEAR = 150;
 
+/**
+ * Sayfayı açar ve uygulamanın ilk kaydırmayı tamamladığı ana (belgenin sonuna inildiği an) kadar
+ * bekler (#747). `load` olayı beklenmez: görseller yüzünden alta tutma penceresi
+ * (`INITIAL_SETTLE_QUIET_MS`) kapandıktan sonra gelebiliyor. O an hiç gelmezse süre dolunca devam
+ * edilir ve kararı testin kendi beklentisi verir.
+ */
+async function openUntilFirstScroll(id: string): Promise<void> {
+  await page.send("Page.navigate", { url: `${BASE}/sohbet/${id}` });
+  const atEnd = `location.href.includes(${JSON.stringify(id)}) && !!document.querySelector('[data-chat-dock]') && window.scrollY > 0 && document.documentElement.scrollHeight - (window.scrollY + window.innerHeight) <= 2`;
+  for (const end = Date.now() + 5000; Date.now() < end; await wait(10)) {
+    if (await page.evaluate<boolean>(atEnd).catch(() => false)) return;
+  }
+}
+
 beforeAll(async () => {
   if (!CHROME) return;
   const user = await q<{ id: string }>(
@@ -199,8 +213,7 @@ describe.skipIf(!CHROME)("sohbet ilk açılışta alta kaydırma (gerçek Chrome
       it("sabit alt panel açılışta büyüyüp kaydırma boşluğunu geç güncellese de belgenin sonuna iner (#737, 266 px hatası)", async () => {
         const id = await searchConversation();
         await page.setViewport(vp);
-        await page.goto(`${BASE}/sohbet/${id}`);
-        await wait(350);
+        await openUntilFirstScroll(id);
         // Soru paneli gibi: sabit alanın yüksekliği büyür; `--dock-h` (kaydırma boşluğu) belge büyüdükten
         // SONRA, panelin kendi ResizeObserver'ında güncellenir.
         const grown = await page.evaluate<boolean>(

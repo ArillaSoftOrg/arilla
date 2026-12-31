@@ -45,7 +45,7 @@ const TAG = `rtl${Date.now().toString(36)}`;
 const PRODUCT_COUNT = 12;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const usage = { inputTokens: 5, outputTokens: 5, thoughtTokens: 0, totalTokens: 10 };
-const TIMELINE = 'section[aria-label="Araştırma adımları"]';
+const TIMELINE = 'section[aria-label="Arama adımları"]';
 
 /** SSE'yi sayan ve koparabilen yerel vekil (yalnız bu test). */
 class SseProxy {
@@ -314,7 +314,7 @@ describe.skipIf(!CHROME || !ON)("canlı araştırma çizelgesi (gerçek Next + C
     }
     await turn.done;
     await until(
-      async () => (await timelines("thread")).join().includes("Araştırma tamamlandı"),
+      async () => (await timelines("thread")).join().includes("Arama tamamlandı"),
       "tamamlanmış çizelge",
     );
     await until(async () => (await cards()) > 0, "ürün kartları");
@@ -343,7 +343,7 @@ describe.skipIf(!CHROME || !ON)("canlı araştırma çizelgesi (gerçek Next + C
     on.sseRequests = [];
     await visit(on, completedId);
     await until(
-      async () => (await timelines("thread")).join().includes("Araştırma tamamlandı"),
+      async () => (await timelines("thread")).join().includes("Arama tamamlandı"),
       "kalıcı çizelge",
     );
     expect(on.sseRequests).toHaveLength(0);
@@ -439,7 +439,7 @@ describe.skipIf(!CHROME || !ON)("canlı araştırma çizelgesi (gerçek Next + C
     const events = await eventsOf(turn.conversationId);
     expect(events.at(-1)).toMatchObject({ kind: "done", payload: { outcome: "failed" } });
     await until(
-      async () => (await timelines("live")).join().includes("Araştırma tamamlanamadı"),
+      async () => (await timelines("live")).join().includes("Arama tamamlanamadı"),
       "başarısız çizelge",
       10_000,
     );
@@ -479,7 +479,7 @@ describe.skipIf(!CHROME || !ON)("canlı araştırma çizelgesi (gerçek Next + C
     }
     await turn.done;
     await until(
-      async () => (await timelines("thread")).join().includes("Araştırma tamamlandı"),
+      async () => (await timelines("thread")).join().includes("Arama tamamlandı"),
       "yoklama sonrası tamamlanmış çizelge",
     );
     expect((await timelines()).join()).toContain(`${PRODUCT_COUNT} ürün listelendi`);

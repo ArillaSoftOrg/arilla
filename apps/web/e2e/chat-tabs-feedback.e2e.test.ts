@@ -221,11 +221,11 @@ describe.skipIf(!CHROME)(
       expect(main.some((slug) => slug.startsWith(`${TAG}-a`))).toBe(false);
     });
 
-    it("iki ayrı geri bildirim: açıklama ve ürün oyu bağımsız kaydedilir", async () => {
+    it("sonuç bloğunda tek geri bildirim sorusu: açıklama oyu kaydedilir (karar 0251 §5)", async () => {
       await open(`/sohbet/${conversationId}`);
       const bodyText = await page.evaluate<string>("document.body.innerText");
       expect(bodyText).toContain("Bu değerlendirme yardımcı oldu mu?");
-      expect(bodyText).toContain("Bu ürünler ihtiyacına uygun mu?");
+      expect(bodyText).not.toContain("Bu ürünler ihtiyacına uygun mu?");
 
       // Açıklama: Beğenmedim -> Yanlış bilgi
       expect(await clickByLabel("Beğenmedim")).toBe(true);
@@ -245,32 +245,67 @@ describe.skipIf(!CHROME)(
         return rows[0]?.reasons?.[0] === "inaccurate";
       }, "neden yazıldı");
 
-      // Ürün oyu: Evet, yardımcı oldu (👍), açıklama oyunu etkilemez.
-      expect(await clickByLabel("Evet, yardımcı oldu")).toBe(true);
-      await until(async () => {
-        const rows = await q(
-          "SELECT helpful FROM chat_result_feedback WHERE conversation_id = $1",
-          [conversationId],
-        );
-        return rows.length === 1;
-      }, "ürün oyu yazıldı");
-      const explanation = await q<{ helpful: boolean; reasons: string[] }>(
-        "SELECT helpful, reasons FROM chat_explanation_feedback WHERE conversation_id = $1",
-        [conversationId],
-      );
-      const result = await q<{ helpful: boolean }>(
-        "SELECT helpful FROM chat_result_feedback WHERE conversation_id = $1",
-        [conversationId],
-      );
-      expect(explanation).toEqual([{ helpful: false, reasons: ["inaccurate"] }]);
-      expect(result).toEqual([{ helpful: true }]);
+      expect(
+        await q("SELECT 1 FROM chat_result_feedback WHERE conversation_id = $1", [conversationId]),
+      ).toEqual([]);
 
-      // Yenilemede iki oy da korunur (aria-pressed).
+      // Yenilemede oy korunur (aria-pressed).
       await open(`/sohbet/${conversationId}`);
       const pressed = await page.evaluate<string>(
         "[...document.querySelectorAll('button[aria-pressed=\"true\"]')].map((b) => b.getAttribute('aria-label') ?? b.textContent.trim()).join('|')",
       );
       expect(pressed).toContain("Beğenmedim");
+    });
+
+    it("yakın sonuçlarda ürün sorusu da sorulur; iki oy bağımsız kaydedilir (karar 0251 §5)", async () => {
+      // Sözcüklerden biri hiçbir üründe yok: yakın sonuç listesi. Sorguya rastgele TAG konmaz (sonuç kipi
+      // TAG’in harf/rakam bileşimine göre değişiyordu).
+      const created = await createConversation(db, { userId, message: `lamba kristal` });
+      if (created.status !== "created") throw new Error(created.status);
+      const id = created.conversationId;
+      const answered = await processPendingTurn(db, {
+        userId,
+        conversationId: id,
+        interpreter: {
+          modelVersion: "e2e-fake",
+          async interpret() {
+            return {
+              value: {
+                action: "search",
+                message: "Aşağıda arıyorum.",
+                question: null,
+                intent: { reset: false, clear: false, remove: [], query: `lamba kristal` },
+              },
+              usage,
+              modelVersion: "e2e-fake",
+            };
+          },
+        },
+      });
+      if (answered.status !== "answered") throw new Error(answered.status);
+      await open(`/sohbet/${id}`);
+      const bodyText = await page.evaluate<string>("document.body.innerText");
+      expect(bodyText).toContain("Bu ürünler ihtiyacına uygun mu?");
+
+      expect(await clickByLabel("Evet, yardımcı oldu")).toBe(true);
+      await until(async () => {
+        const rows = await q(
+          "SELECT helpful FROM chat_result_feedback WHERE conversation_id = $1",
+          [id],
+        );
+        return rows.length === 1;
+      }, "ürün oyu yazıldı");
+      expect(
+        await q("SELECT helpful FROM chat_result_feedback WHERE conversation_id = $1", [id]),
+      ).toEqual([{ helpful: true }]);
+      expect(
+        await q("SELECT 1 FROM chat_explanation_feedback WHERE conversation_id = $1", [id]),
+      ).toEqual([]);
+
+      await open(`/sohbet/${id}`);
+      const pressed = await page.evaluate<string>(
+        "[...document.querySelectorAll('button[aria-pressed=\"true\"]')].map((b) => b.getAttribute('aria-label') ?? b.textContent.trim()).join('|')",
+      );
       expect(pressed).toContain("Evet, yardımcı oldu");
     });
   },
