@@ -2,8 +2,9 @@
  * /urun/[slug] - docs/pages.md "Ürün sayfası", docs/design.md "Ana ekranlar".
  * Kabuk genis Container'i (yatay --gutter) ve <main>'i verir; burada yalnizca
  * ic duzen var. Mobilde tek sutun (gorsel -> baslik -> fiyat -> cikis),
- * 1024px'ten itibaren gorsel solda, ozet sagda. Altta magaza listesi,
- * alternatifler ve fiyat gecmisi bolumleri.
+ * 768px'ten itibaren iki sutun, 1024px'ten itibaren genis galeri (dikey kucuk
+ * resimler) ve dar karar sutunu (karar 0395). Altta magaza tablosu, fiyat
+ * gecmisi ve alternatifler bolumleri.
  */
 
 .page {
@@ -39,8 +40,8 @@
   /* Mobilde sutunun TAM genisligi; yukseklik ekrana gore sinirli (kare zorunlu degil).
      Yukseklik sabit: yukleme ve gorsel degisimi yerlesimi kaydirmaz. */
   width: 100%;
-  height: clamp(14rem, 44vh, 22rem);
-  --media-inset: var(--space-3);
+  height: clamp(14rem, 36vh, 20rem);
+  --media-inset: var(--space-2);
   padding: var(--media-inset);
   border: var(--border-width) solid var(--line);
   border-radius: var(--radius-lg);
@@ -499,7 +500,6 @@
 }
 
 .offers {
-  max-width: var(--content-width-standard);
   scroll-margin-top: var(--space-24);
 }
 
@@ -549,12 +549,24 @@
   }
 }
 
+/* Karar 0395: dar ekranda kucuk resim seridi yok; kaydirma, sayac ve tam ekran (Onceki/Sonraki)
+   kalir, fiyat ilk ekrana girer. */
+@media (max-width: 767.98px) {
+  .thumbs {
+    display: none;
+  }
+
+  .summary {
+    gap: var(--space-4);
+  }
+}
+
 @media (min-width: 768px) {
   .mediaFrame {
     height: auto;
     aspect-ratio: 1 / 1;
-    max-height: min(70vh, 34rem);
-    --media-inset: var(--space-4);
+    max-height: min(72vh, 40rem);
+    --media-inset: var(--space-3);
   }
 
   .hero {
@@ -574,12 +586,30 @@
   }
 
   .hero {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    grid-template-columns: minmax(0, 1fr) 27.5rem;
     gap: var(--space-12);
   }
 
-  .mediaFrame {
-    --media-inset: var(--space-6);
+  .media {
+    max-width: none;
+  }
+
+  /* Birden cok gorselde kucuk resimler solda dikey durur. */
+  .media:has(.thumbs) {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    column-gap: var(--space-3);
+    align-items: start;
+  }
+
+  .media:has(.thumbs) .mediaFrame {
+    grid-area: 1 / 2;
+  }
+
+  .thumbs {
+    grid-area: 1 / 1;
+    flex-direction: column;
+    margin: 0;
   }
 
   .altList {
@@ -790,6 +820,11 @@
   scroll-padding-bottom: var(--space-32);
 }
 
+/* Karar 0395: sayfadaki cikis tam gorunurken cubuk ayni dugmeyi tekrarlamaz. */
+.buyBar[data-visible="false"] {
+  visibility: hidden;
+}
+
 @media (min-width: 768px) {
   .buyBar {
     display: none;
@@ -919,4 +954,27 @@
 
 .variantOption [data-reserve-label] {
   align-items: flex-start;
+}
+
+/* Koyu temada beyaz zeminli urun fotografi notr mata erir (karar 0347, 0395); kirpma, filtre yok. */
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme="light"])) .mediaFrame,
+  :global(:root:not([data-theme="light"])) .thumb {
+    background: var(--media-mat);
+  }
+
+  :global(:root:not([data-theme="light"])) .image,
+  :global(:root:not([data-theme="light"])) .thumbImage {
+    mix-blend-mode: multiply;
+  }
+}
+
+:global(:root[data-theme="dark"]) .mediaFrame,
+:global(:root[data-theme="dark"]) .thumb {
+  background: var(--media-mat);
+}
+
+:global(:root[data-theme="dark"]) .image,
+:global(:root[data-theme="dark"]) .thumbImage {
+  mix-blend-mode: multiply;
 }

@@ -7,6 +7,19 @@ Her görev için: hangi belgeler okunacak, ne yapılacak, ne zaman bitmiş sayı
 
 ---
 
+## Design System 2.0: ürün detay sayfası (karar 0395)
+
+31 Aralık 2026: hibrit tasarım onaylandı, PR açıldı; merge ve dağıtım onay bekliyor. Kalanlar:
+
+- Alternatif kartları PR 9 (A · Sade Raf) birleşince yeni kart standardını `ProductCard` üzerinden alır;
+  sonrasında ürün sayfasında gözle kontrol edilir.
+- Aynı üretici model kodlu ilanlar ayrı ürün sayfalarında duruyor (backend eşleştirme işi); çözülmeden
+  karşılaştırma tablosu canlıda nadiren görünür.
+- Mağaza başına gözlem tarihi sütunu teklif sorgusuna alan eklemeyi gerektirir (backend işi).
+- Gerçek iOS cihazda sabit çubuk ve güvenli alan denenecek.
+
+---
+
 ## Bekleyen: Trend kürasyonu doğrulaması (31 Aralık 2026)
 
 Karar 0363 (PR #713) 30 Aralık 2026'da dağıtıldı; listeler ilk kez 31 Aralık 05:34 UTC (08:34 TR)

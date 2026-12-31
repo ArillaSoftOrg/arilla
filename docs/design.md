@@ -614,9 +614,15 @@ form öğeleri fontu miras alır; `:focus-visible` güvenlik ağı olarak
 **Arama sonucu.** Netleştirme çubuğu (gerekiyorsa) → sekmeler → sonuçlar.
 Netleştirme sonuçları asla bekletmez.
 
-**Ürün sayfası.** Fotoğraf → fiyat farkı → fiyat konumu cümlesi → mağaza
-listesi → alternatifler → fiyat grafiği. Kullanıcı ilk ekranda karar
-verebilmeli.
+**Ürün sayfası (karar 0395).** Kullanıcı ilk ekranda karar verebilmeli.
+
+- 1024 px ve üzerinde geniş galeri (küçük resimler solda dikey) ve 27,5rem karar sütunu:
+  marka, başlık, fiyat, mağaza çıkışı, kaydet/alarm/paylaş, renk.
+- Altında sırayla: mağaza karşılaştırması (yalnız iki ve üzeri ilanda), yurt dışı teklifi,
+  fiyat geçmişi, daha uygun fiyatlı alternatifler.
+- Fotoğraf kırpılmaz, oranı bozulmaz, büyütülmez. Koyu temada `--media-mat` üzerine `multiply`
+  ile oturur; tam ekran görüntüleyici bunun dışındadır.
+- Alternatif kartları paylaşılan `ProductCard`'dır; kart standardı değişirse sayfa onu izler.
 
 **Creator vitrini.** Fotoğraf ızgarası hakim, metin minimum. Creator'ın kimliği
 öne çıkar, platformun kimliği geri çekilir. Her kartta "daha uygununu bul"
