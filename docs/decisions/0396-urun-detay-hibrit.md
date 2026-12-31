@@ -1,4 +1,4 @@
-# 0395 — Ürün detay sayfası: hibrit düzen
+# 0396 — Ürün detay sayfası: hibrit düzen
 
 **Tarih:** 31 Aralık 2026. **Durum:** Tasarım kullanıcı onaylı; yayın onayı ayrı.
 

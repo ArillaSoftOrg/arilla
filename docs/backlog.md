@@ -7,7 +7,7 @@ Her görev için: hangi belgeler okunacak, ne yapılacak, ne zaman bitmiş sayı
 
 ---
 
-## Design System 2.0: ürün detay sayfası (karar 0395)
+## Design System 2.0: ürün detay sayfası (karar 0396)
 
 31 Aralık 2026: hibrit tasarım onaylandı, PR açıldı; merge ve dağıtım onay bekliyor. Kalanlar:
 

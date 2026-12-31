@@ -84,7 +84,7 @@ function unitPriceLabel(row: ComparisonRow): string | undefined {
     : undefined;
 }
 
-/** Mobil sabit çubuk bu öğe ekranda tam görünürken gizlenir (karar 0395). */
+/** Mobil sabit çubuk bu öğe ekranda tam görünürken gizlenir (karar 0396). */
 const PRIMARY_EXIT_ID = "birincil-cikis";
 
 /** docs/copy.md `product.offer_columns`: karşılaştırma tablosunun sütun başlıkları. */

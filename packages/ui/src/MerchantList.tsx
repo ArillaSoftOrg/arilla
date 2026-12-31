@@ -44,7 +44,7 @@ export interface MerchantListProps {
   /** Isaretlenecek teklif (orn. stokta olan en uygun teklif). */
   bestOfferId?: number | string;
   /**
-   * Verilirse 768px'ten itibaren satırlar bu başlıklarla tablo gibi hizalanır (karar 0395). Başlık
+   * Verilirse 768px'ten itibaren satırlar bu başlıklarla tablo gibi hizalanır (karar 0396). Başlık
    * satırı yalnız görseldir: fark hücresi ekran okuyucuda kendi adıyla okunur.
    */
   columns?: { merchant: string; detail: string; difference: string; total: string };

@@ -3,7 +3,7 @@
  * Kabuk genis Container'i (yatay --gutter) ve <main>'i verir; burada yalnizca
  * ic duzen var. Mobilde tek sutun (gorsel -> baslik -> fiyat -> cikis),
  * 768px'ten itibaren iki sutun, 1024px'ten itibaren genis galeri (dikey kucuk
- * resimler) ve dar karar sutunu (karar 0395). Altta magaza tablosu, fiyat
+ * resimler) ve dar karar sutunu (karar 0396). Altta magaza tablosu, fiyat
  * gecmisi ve alternatifler bolumleri.
  */
 
@@ -549,7 +549,7 @@
   }
 }
 
-/* Karar 0395: dar ekranda kucuk resim seridi yok; kaydirma, sayac ve tam ekran (Onceki/Sonraki)
+/* Karar 0396: dar ekranda kucuk resim seridi yok; kaydirma, sayac ve tam ekran (Onceki/Sonraki)
    kalir, fiyat ilk ekrana girer. */
 @media (max-width: 767.98px) {
   .thumbs {
@@ -820,7 +820,7 @@
   scroll-padding-bottom: var(--space-32);
 }
 
-/* Karar 0395: sayfadaki cikis tam gorunurken cubuk ayni dugmeyi tekrarlamaz. */
+/* Karar 0396: sayfadaki cikis tam gorunurken cubuk ayni dugmeyi tekrarlamaz. */
 .buyBar[data-visible="false"] {
   visibility: hidden;
 }
@@ -956,7 +956,7 @@
   align-items: flex-start;
 }
 
-/* Koyu temada beyaz zeminli urun fotografi notr mata erir (karar 0347, 0395); kirpma, filtre yok. */
+/* Koyu temada beyaz zeminli urun fotografi notr mata erir (karar 0347, 0396); kirpma, filtre yok. */
 @media (prefers-color-scheme: dark) {
   :global(:root:not([data-theme="light"])) .mediaFrame,
   :global(:root:not([data-theme="light"])) .thumb {

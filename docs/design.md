@@ -614,7 +614,7 @@ form öğeleri fontu miras alır; `:focus-visible` güvenlik ağı olarak
 **Arama sonucu.** Netleştirme çubuğu (gerekiyorsa) → sekmeler → sonuçlar.
 Netleştirme sonuçları asla bekletmez.
 
-**Ürün sayfası (karar 0395).** Kullanıcı ilk ekranda karar verebilmeli.
+**Ürün sayfası (karar 0396).** Kullanıcı ilk ekranda karar verebilmeli.
 
 - 1024 px ve üzerinde geniş galeri (küçük resimler solda dikey) ve 27,5rem karar sütunu:
   marka, başlık, fiyat, mağaza çıkışı, kaydet/alarm/paylaş, renk.

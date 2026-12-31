@@ -151,7 +151,7 @@
   }
 }
 
-/* Karar 0395: ayni sutun olculeri basliga ve satirlara verilir, boylece satirlar hizalanir. */
+/* Karar 0396: ayni sutun olculeri basliga ve satirlara verilir, boylece satirlar hizalanir. */
 @media (min-width: 768px) {
   .table .head,
   .table .row {

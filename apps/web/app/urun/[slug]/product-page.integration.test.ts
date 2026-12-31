@@ -197,7 +197,7 @@ describe("ürün sayfası (karar 0366)", () => {
     expect(doc.body.textContent).toContain("En uygun fiyat");
   });
 
-  // Karar 0395
+  // Karar 0396
   it("comparison table only with two or more listings; difference is against the marked offer", async () => {
     state.token = undefined;
     const single = await render("single");
