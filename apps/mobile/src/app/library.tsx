@@ -1,6 +1,5 @@
 import type { MobileLibrary, MobileProduct } from "@contract";
 import { router } from "expo-router";
-import { View } from "react-native";
 import { api, errorText } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { feedback } from "../lib/feedback";
@@ -8,7 +7,7 @@ import { useLoad } from "../lib/useLoad";
 import { Button, Notice, T } from "../ui/base";
 import { showDialog } from "../ui/dialog";
 import { Loaded } from "../ui/list";
-import { ProductCard } from "../ui/products";
+import { ProductGrid } from "../ui/products";
 
 export default function Library() {
   const { signedIn } = useAuth();
@@ -33,23 +32,12 @@ export default function Library() {
     }
   }
   const grid = (products: MobileProduct[]) => (
-    <View
-      style={{
-        flexDirection: "row",
-        flexWrap: "wrap",
-        justifyContent: "space-between",
-        rowGap: 12,
-      }}
-    >
-      {products.map((product) => (
-        <View key={product.productId} style={{ width: "48%", gap: 4 }}>
-          <View style={{ flexDirection: "row" }}>
-            <ProductCard product={product} />
-          </View>
-          <Button label="Kaldır" kind="plain" onPress={() => void remove(product.productId)} />
-        </View>
-      ))}
-    </View>
+    <ProductGrid
+      products={products}
+      action={(product) => (
+        <Button label="Kaldır" kind="plain" onPress={() => void remove(product.productId)} />
+      )}
+    />
   );
   return (
     <Loaded

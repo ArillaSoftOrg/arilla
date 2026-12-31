@@ -1,10 +1,11 @@
 import * as AppleAuthentication from "expo-apple-authentication";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Linking, Platform, ScrollView, StyleSheet } from "react-native";
+import { Linking, Platform, StyleSheet } from "react-native";
 import { API_URL, errorText } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { Button, T } from "../ui/base";
+import { ScreenScroll } from "../ui/screen";
 import { useTheme } from "../ui/theme";
 
 export default function Login() {
@@ -31,7 +32,7 @@ export default function Login() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.body}>
+    <ScreenScroll contentStyle={styles.body}>
       <T tone="muted">
         Giriş yaparak yapay zekâ ile sohbet edebilir, fotoğrafla arayabilir ve sohbetlerini web ile
         eşitleyebilirsin.
@@ -87,7 +88,7 @@ export default function Login() {
         kind="plain"
         onPress={() => void Linking.openURL(`${API_URL}/gizlilik`)}
       />
-    </ScrollView>
+    </ScreenScroll>
   );
 }
 

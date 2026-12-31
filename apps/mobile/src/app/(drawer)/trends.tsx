@@ -1,15 +1,13 @@
 import type { MobileTrend } from "@contract";
-import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Pressable } from "react-native";
 import { useLoad } from "../../lib/useLoad";
 import { T } from "../../ui/base";
 import { Loaded } from "../../ui/list";
-import { useTheme } from "../../ui/theme";
+import { ProductImage } from "../../ui/media";
 
 export default function Trends() {
   const state = useLoad<{ trends: MobileTrend[] }>("trends");
-  const { colors } = useTheme();
   return (
     <Loaded
       state={state}
@@ -33,14 +31,10 @@ export default function Trends() {
             style={{ gap: 6 }}
           >
             {trend.imageUrl ? (
-              <Image
+              <ProductImage
                 source={{ uri: trend.imageUrl }}
-                style={{
-                  width: "100%",
-                  aspectRatio: 1.6,
-                  borderRadius: 14,
-                  backgroundColor: colors.tintMist,
-                }}
+                contentFit="cover"
+                style={{ width: "100%", aspectRatio: 1.6, borderRadius: 14 }}
                 accessible={false}
               />
             ) : null}

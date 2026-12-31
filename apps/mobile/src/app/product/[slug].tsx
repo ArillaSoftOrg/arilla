@@ -1,5 +1,4 @@
 import type { MobileLibrary, MobileProductDetail } from "@contract";
-import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import { ScrollView, useWindowDimensions, View } from "react-native";
@@ -12,6 +11,7 @@ import { Button, T } from "../../ui/base";
 import { showDialog } from "../../ui/dialog";
 import { FavoriteHeart } from "../../ui/favorite-heart";
 import { Loaded } from "../../ui/list";
+import { ProductImage } from "../../ui/media";
 import { ProductRail } from "../../ui/products";
 import { useTheme } from "../../ui/theme";
 
@@ -73,11 +73,10 @@ export default function Product() {
         <>
           <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
             {data.images.map((uri) => (
-              <Image
+              <ProductImage
                 key={uri}
                 source={{ uri }}
-                style={{ width: imageWidth, height: imageWidth, backgroundColor: colors.tintMist }}
-                contentFit="contain"
+                style={{ width: imageWidth, height: imageWidth }}
                 accessibilityLabel={data.product.title}
               />
             ))}
