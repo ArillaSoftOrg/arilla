@@ -1362,6 +1362,11 @@ a.tabActive:hover {
   text-decoration: underline;
 }
 
+/* Karar 0383: sarmalayıcı yerleşime katılmaz; ızgara düğümü aynı kalır. */
+.compactHold {
+  display: contents;
+}
+
 .compactOpen {
   display: flex;
   flex-direction: column;
