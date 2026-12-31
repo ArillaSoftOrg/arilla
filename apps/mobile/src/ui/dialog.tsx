@@ -8,6 +8,8 @@ import { Button, Sheet, T } from "./base";
 export interface DialogAction {
   text: string;
   destructive?: boolean;
+  /** Vurgusuz eylem (ör. oturum kapatma). */
+  neutral?: boolean;
   onPress?: () => void;
 }
 
@@ -35,7 +37,9 @@ export function DialogHost() {
         <Button
           key={action.text}
           label={action.text}
-          kind={action.destructive ? "danger" : index === 0 ? "secondary" : "primary"}
+          kind={
+            action.destructive ? "danger" : action.neutral || index === 0 ? "secondary" : "primary"
+          }
           onPress={() => {
             setDialog(null);
             action.onPress?.();

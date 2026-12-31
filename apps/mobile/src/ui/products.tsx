@@ -191,7 +191,7 @@ export function ProductCompact({ products }: { products: MobileProduct[] }) {
                   />
                   {index === TILES - 1 && products.length > TILES ? (
                     <View style={[styles.fill, styles.more, { backgroundColor: colors.scrim }]}>
-                      <T variant="strong" style={styles.moreText}>
+                      <T variant="strong" style={{ color: colors.onMedia }}>
                         +{(products.length - (TILES - 1)).toLocaleString("tr-TR")}
                       </T>
                     </View>
@@ -231,7 +231,6 @@ const styles = StyleSheet.create({
   tileRow: { flexDirection: "row", gap: 7 },
   tile: { flex: 1, aspectRatio: 1, borderRadius: 13, overflow: "hidden" },
   more: { alignItems: "center", justifyContent: "center" },
-  moreText: { color: "#fff" },
   card: { borderWidth: 1, borderRadius: 14, overflow: "hidden" },
   narrow: { width: 168 },
   wide: { width: "48%" },

@@ -209,7 +209,8 @@ Seçilebilir etiket `<span data-reserve-label={etiket}>` ile sarılır: kalın y
 ayrılır, seçim değişince komşular kaymaz. Trendler sekmeleri aynı işi kendi `data-label` kuralıyla
 yapar. `--ai-tint` seçili durumda kullanılmaz. Açık temada parlak lime çizgi, çerçeve ya da metin
 olmaz; koyu temada seçili yazı lime'dır. `aria-current`, `aria-selected`, `aria-pressed`,
-`aria-checked` korunur. Yönetim paneli ve mobil uygulama kapsam dışıdır.
+`aria-checked` korunur. Yönetim paneli kapsam dışıdır; mobil uygulama aynı belirteçleri kullanır
+(karar 0394).
 
 Fiyatı Düşenler süzgeç formunda yalnız uygulanmış ve varsayılan dışı alan (marka, mağaza, en düşük ve
 en yüksek fiyat, düşüş oranı, "Düşüş oranı" dışındaki sıralama) seçili görünümü alır. Değiştirilip

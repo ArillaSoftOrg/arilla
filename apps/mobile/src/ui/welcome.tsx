@@ -39,7 +39,7 @@ export function Welcome({ onDone }: { onDone: () => void }) {
           ))}
         </View>
       </View>
-      <Button label="Başla" onPress={onDone} />
+      <Button label="Başla" kind="brand" onPress={onDone} />
     </ScrollView>
   );
 }

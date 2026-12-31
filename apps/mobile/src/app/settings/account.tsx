@@ -30,7 +30,12 @@ export default function ManageAccount() {
 
   if (!signedIn) {
     return (
-      <Notice title="Giriş yapmalısın" action="Giriş yap" onAction={() => router.push("/login")} />
+      <Notice
+        title="Giriş yapmalısın"
+        action="Giriş yap"
+        actionKind="brand"
+        onAction={() => router.push("/login")}
+      />
     );
   }
 
@@ -49,7 +54,11 @@ export default function ManageAccount() {
   function confirmSignOut() {
     showDialog("Çıkış yapılsın mı?", undefined, [
       { text: "Vazgeç" },
-      { text: "Çıkış yap", onPress: () => void signOut().then(() => router.dismissTo("/")) },
+      {
+        text: "Çıkış yap",
+        neutral: true,
+        onPress: () => void signOut().then(() => router.dismissTo("/")),
+      },
     ]);
   }
 
@@ -135,7 +144,12 @@ export default function ManageAccount() {
           onSubmitEditing={() => void saveName()}
           style={[styles.input, { borderColor: colors.lineStrong, color: colors.ink }]}
         />
-        <Button label="Kaydet" disabled={!name?.trim()} onPress={() => void saveName()} />
+        <Button
+          label="Kaydet"
+          kind="secondary"
+          disabled={!name?.trim()}
+          onPress={() => void saveName()}
+        />
         <Button label="Vazgeç" kind="plain" onPress={() => setName(null)} />
       </Sheet>
     </SettingsPage>
