@@ -384,6 +384,66 @@ export function extraPatterns(profile: TypeProfile): readonly string[] {
 const strip = (text: string, patterns: readonly string[]): string =>
   patterns.reduce((out, pattern) => out.replace(new RegExp(pattern, "g"), " "), text);
 
+/** Kategori aranan turun kendi dugumlerinden biri mi? */
+export function confirmsType(profile: TypeProfile, path: string | null): boolean {
+  return path !== null && profile.paths.some((p) => within(path, p));
+}
+
+/** Basligin sonunda urun adi sayilmayan sozler: beden, olcu, sayi, seri ve dolgu. */
+const TRAILING =
+  /^(\d+[a-z]{0,3}|xs|s|m|l|xl|xxl|xxxl|std|standart|beden|numara|adet|model|modeli|seri|serisi)$/;
+/** `colorSurfaces`te olmayan ama baslik sonunda renk olarak yazilan sozler. */
+const SHADE_WORDS =
+  /^(krem|kahve|vizon|bej|ekru|haki|antrasit|fume|lacivert|bordo|turkuaz|renk|renkli)$/;
+/** Set/kombin: aranan tur paketin icinde olabilir; bas isim kurali uygulanmaz. */
+const BUNDLE = /^(set|seti|takim|takimi|kombin|kombini|paket|paketi|bundle|kit|combo)$/;
+
+/**
+ * Basligin bas ismi (son anlamli soz) aranan turden BASKA bir yaprak tur mu ("Kazak Elbise",
+ * "Kazak Orgu Bere", "Laptop Standi")? Turkcede ve Ingilizcede bas isim sondadir. Pazar yeri basliklari
+ * anahtar kelime yiginidir; bu yuzden yalniz aranan tur son sozun hemen yaninda (en cok bir soz uzakta)
+ * ya da ayni ikili daha once gecmisse ("Laptop Cooler ... Cooler") karar verilir. Verilen: o bas isim.
+ * Aranan tur hic gecmiyorsa karar `typeFit`indir.
+ */
+export function otherHeadNoun(
+  profile: TypeProfile,
+  title: string,
+  taxonomy: Taxonomy,
+): string | null {
+  // "Bilgisayar + Monitor", "Termos, Bardak": liste ya da paket; tek bas isim yoktur.
+  if (/[+,/&]/.test(title)) return null;
+  const words = leadWords(title);
+  if (words.some((word) => BUNDLE.test(word))) return null;
+  while (words.length > 0) {
+    const tail = words.at(-1) as string;
+    if (!TRAILING.test(tail) && !SHADE_WORDS.test(tail) && colorSurfaces(tail).length === 0) break;
+    words.pop();
+  }
+  const last = words.pop();
+  if (last === undefined) return null;
+  const surface = new RegExp(` ${profile.surfaces} `);
+  const asked = (word: string) => surface.test(` ${word} `);
+  if (asked(last) || profile.asked.includes(last)) return null;
+  // "Kedi Mamasi": cok sozlu aranan ad basligin sonundaysa bas isim aranan turdur.
+  if (new RegExp(`(^| )${profile.surfaces}$`).test([...words, last].join(" "))) return null;
+  // "Car Phone Holder ... Phone Holder Stand": aranan ad (niteleyici + bas isim) baslikta yineleniyor
+  // ve son soz eksizse o soz urunun baska bir adidir.
+  const repeated = words.filter(
+    (word, i) => profile.asked.includes(word) && asked(words[i + 1] ?? ""),
+  ).length;
+  if (repeated > 1 && !/[iu]$/.test(last)) return null;
+  const near = words.slice(-2).some(asked);
+  const paired = words.some((word, i) => asked(word) && words[i + 1] === last);
+  if (!near && !paired) return null;
+  const forms = knownForms(last, taxonomy);
+  if (forms.some((form) => profile.asked.includes(form))) return null;
+  return forms.some(
+    (form) => !taxonomy.generic.has(form) && otherTypes(profile, form, taxonomy).length > 0,
+  )
+    ? last
+    : null;
+}
+
 /** Urunun kategorisi aranan turun ailesiyle celisiyor mu? Bos kategori celiski degildir. */
 export function categoryConflicts(profile: TypeProfile, path: string | null): boolean {
   return path !== null && profile.foreignRoots.includes(rootOf(path));

@@ -5,6 +5,7 @@
  * başlık ve doğrudan ilan adresi alınır. Açıklama metni (snippet) HİÇ kullanılmaz: kişisel veri ve başka ürüne ait
  * fiyat taşıyabilir. Fiyat yalnız ilanın kendi başlığında TEK bir tutar varsa gösterilir.
  */
+import { contradictsColor, relevanceMode } from "../search/relevance/relevance.ts";
 import { assessTitleFit } from "./live-title-fit.ts";
 import { asciiFold } from "./query.ts";
 
@@ -190,6 +191,8 @@ export function listingMatches(product: string, title: string): boolean {
     ),
   );
   if (!all || otherModel(need, have)) return false;
+  // Karar 0370: istenen renkten baska renk yazan ilan gosterilmez.
+  if (relevanceMode() === "on" && contradictsColor(product, title)) return false;
   const fit = assessTitleFit(product, title);
   return fit.accessoryQuery || !fit.partOrAccessory;
 }

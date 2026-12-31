@@ -23,6 +23,16 @@ importers:
         specifier: ^4.1.12
         version: 4.1.12(@types/node@24.13.3)(jsdom@26.1.0)(vite@7.3.8(@types/node@24.13.3)(tsx@4.23.13))
 
+  apps/cimri-collector-extension:
+    dependencies:
+      '@arilla/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+    devDependencies:
+      esbuild:
+        specifier: 0.25.12
+        version: 0.25.12
+
   apps/trendyol-collector-extension:
     dependencies:
       '@arilla/core':

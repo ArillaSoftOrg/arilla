@@ -8,6 +8,7 @@
 import type { Database } from "@arilla/db";
 import { sql } from "drizzle-orm";
 import { withoutColorEquivalents } from "../colors.ts";
+import type { SearchResult } from "../result-types.ts";
 import { search } from "../search.ts";
 import type { QueryObject } from "../types.ts";
 import type { ProviderPage, SearchProvider, SearchQuery } from "./types.ts";
@@ -32,6 +33,7 @@ function toQueryObject(query: SearchQuery): QueryObject {
     unparsed: query.slots.map((slot) => slot[0] ?? "").join(" "),
     confidence: 1,
     text_slots: query.slots,
+    ...(query.origin ? { origin: query.origin } : {}),
     ...(query.scope ? { candidate_scope: query.scope } : {}),
   };
 }
@@ -53,6 +55,15 @@ function isTimeout(error: unknown): boolean {
   return code === "57014";
 }
 
+function providerPage(result: SearchResult): ProviderPage {
+  return {
+    items: result.items,
+    total: result.total,
+    totalCapped: result.totalCapped,
+    ...(result.nextCursor === undefined ? {} : { nextCursor: result.nextCursor }),
+  };
+}
+
 /**
  * Adim butcesi (karar 0206): adim kendi savepoint'inde `statement_timeout = budgetMs` ile calisir.
  * Asilirsa savepoint geri alinir (dis islem saglam kalir, onceki sinir geri gelir) ve bos sayfa doner;
@@ -63,7 +74,7 @@ async function searchWithinBudget(
   db: Database,
   query: SearchQuery,
   queryObject: QueryObject,
-  page: { limit: number; offset: number },
+  page: { limit: number; offset: number; cursor?: number },
 ): Promise<ProviderPage> {
   const budget = String(Math.max(1, Math.floor(query.budgetMs ?? 1)));
   try {
@@ -83,7 +94,7 @@ async function searchWithinBudget(
       });
       const prior = previous.rows[0]?.v ?? "0";
       await tx.execute(sql`SELECT set_config('statement_timeout', ${prior}, true)`);
-      return { items: result.items, total: result.total, totalCapped: result.totalCapped };
+      return providerPage(result);
     });
   } catch (error) {
     if (isTimeout(error)) return { items: [], total: 0, timedOut: true };
@@ -115,11 +126,14 @@ export function createPostgresSearchProvider(
     queryObject: QueryObject,
     limitMs: number | null,
   ): Promise<ProviderPage> {
-    const page = { limit: query.limit, offset: query.offset };
+    const page = {
+      limit: query.limit,
+      offset: query.offset,
+      ...(query.cursor === undefined ? {} : { cursor: query.cursor }),
+    };
     if (query.budgetMs !== undefined) return searchWithinBudget(db, query, queryObject, page);
     if (!query.fuzzy && limitMs === null) {
-      const result = await search(db, queryObject, page);
-      return { items: result.items, total: result.total, totalCapped: result.totalCapped };
+      return providerPage(await search(db, queryObject, page));
     }
     // GUC'lar yalnizca bu islem icin degisir (`is_local`), havuzdaki baglanti
     // temiz doner. `<<%` indeks on filtresi `pg_trgm.strict_word_similarity_threshold`a
@@ -129,8 +143,7 @@ export function createPostgresSearchProvider(
         await tx.execute(sql`SELECT set_config('statement_timeout', ${String(limitMs)}, true)`);
       }
       if (!query.fuzzy) {
-        const result = await search(tx as unknown as Database, queryObject, page);
-        return { items: result.items, total: result.total, totalCapped: result.totalCapped };
+        return providerPage(await search(tx as unknown as Database, queryObject, page));
       }
       await tx.execute(
         sql`SELECT set_config('pg_trgm.strict_word_similarity_threshold', ${String(FUZZY_TOKEN_THRESHOLD)}, true)`,
@@ -139,7 +152,7 @@ export function createPostgresSearchProvider(
         ...page,
         tokenThreshold: FUZZY_TOKEN_THRESHOLD,
       });
-      return { items: result.items, total: result.total, totalCapped: result.totalCapped };
+      return providerPage(result);
     });
   }
   async function searchSlots(query: SearchQuery): Promise<ProviderPage> {

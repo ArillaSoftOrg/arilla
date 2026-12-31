@@ -1,11 +1,14 @@
 import type { MobileProduct } from "@contract";
+import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { router } from "expo-router";
+import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { T } from "./base";
+import { keepScroll } from "./disclosure";
 import { useTheme } from "./theme";
 
-export function ProductCard({ product, wide }: { product: MobileProduct; wide?: boolean }) {
+export function ProductCard({ product, narrow }: { product: MobileProduct; narrow?: boolean }) {
   const { colors } = useTheme();
   return (
     <Pressable
@@ -14,7 +17,7 @@ export function ProductCard({ product, wide }: { product: MobileProduct; wide?: 
       onPress={() => router.push({ pathname: "/product/[slug]", params: { slug: product.slug } })}
       style={[
         styles.card,
-        wide ? styles.wide : styles.narrow,
+        narrow ? styles.narrow : styles.wide,
         { backgroundColor: colors.surfaceRaised, borderColor: colors.line },
       ]}
     >
@@ -42,6 +45,7 @@ export function ProductCard({ product, wide }: { product: MobileProduct; wide?: 
   );
 }
 
+/** Ürün sayfasındaki benzer ürün şeridi (sohbet ızgara kullanır). */
 export function ProductRail({ products }: { products: MobileProduct[] }) {
   return (
     <ScrollView
@@ -50,7 +54,7 @@ export function ProductRail({ products }: { products: MobileProduct[] }) {
       contentContainerStyle={styles.rail}
     >
       {products.map((product) => (
-        <ProductCard key={product.productId} product={product} />
+        <ProductCard key={product.productId} product={product} narrow />
       ))}
     </ScrollView>
   );
@@ -60,18 +64,161 @@ export function ProductGrid({ products }: { products: MobileProduct[] }) {
   return (
     <View style={styles.grid}>
       {products.map((product) => (
-        <ProductCard key={product.productId} product={product} wide />
+        <ProductCard key={product.productId} product={product} />
       ))}
     </View>
   );
 }
 
+/** Telefonda tamamen görünen kart sayısı (web `PREVIEW_VISIBLE_COUNT_MOBILE`, karar 0300). */
+const PREVIEW_VISIBLE = 6;
+/** Sonraki kartların görünen üst bölümü (px). */
+const PEEK = 130;
+
+/** Web'deki sonuç önizlemesi (karar 0282): ilk kartlar, solan devam ve "Tüm N sonucu gör". */
+export function ProductPreview({ products }: { products: MobileProduct[] }) {
+  const { colors } = useTheme();
+  const [open, setOpen] = useState(false);
+  if (open || products.length <= PREVIEW_VISIBLE) return <ProductGrid products={products} />;
+  return (
+    <View>
+      <ProductGrid products={products.slice(0, PREVIEW_VISIBLE)} />
+      <View style={styles.peek} importantForAccessibility="no-hide-descendants" aria-hidden>
+        <View pointerEvents="none">
+          <ProductGrid products={products.slice(PREVIEW_VISIBLE, PREVIEW_VISIBLE + 2)} />
+        </View>
+        <View
+          pointerEvents="none"
+          style={[
+            styles.fade,
+            // Sayfa zeminine pürüzsüz solma (RN yerleşik degrade; ek kütüphane yok).
+            {
+              experimental_backgroundImage: `linear-gradient(to bottom, ${colors.paper}00, ${colors.paper} 92%)`,
+            },
+          ]}
+        />
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => {
+          keepScroll.next = true;
+          setOpen(true);
+        }}
+        style={[
+          styles.showAll,
+          { backgroundColor: colors.surfaceRaised, borderColor: colors.lineStrong },
+        ]}
+      >
+        <T variant="strong">Tüm {products.length.toLocaleString("tr-TR")} sonucu gör</T>
+        <Ionicons name="chevron-down" size={16} color={colors.ink} />
+      </Pressable>
+    </View>
+  );
+}
+
+/** Web'deki kompakt önizleme (karar 0291): 4×2 küçük görsel, "+N"; dokununca tam ızgara açılır. */
+const TILES = 8;
+const COLUMNS = 4;
+
+export function ProductCompact({ products }: { products: MobileProduct[] }) {
+  const { colors } = useTheme();
+  const [open, setOpen] = useState(false);
+  const count = products.length.toLocaleString("tr-TR");
+  const expand = () => {
+    keepScroll.next = true;
+    setOpen(true);
+  };
+  if (open) {
+    return (
+      <View style={styles.gap}>
+        <ProductGrid products={products} />
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            keepScroll.next = true;
+            setOpen(false);
+          }}
+          style={styles.link}
+        >
+          <T variant="small">Sonuçları küçült</T>
+        </Pressable>
+      </View>
+    );
+  }
+  return (
+    <View style={styles.gap}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${count} ürünün tüm sonuçlarını görüntüle`}
+        onPress={expand}
+        style={styles.tiles}
+      >
+        {/* Satır + `flex`: yüzde genişlik ile en-boy oranı Android'de yer ayırıp çizmiyordu. */}
+        {[0, COLUMNS].map((start) => (
+          <View key={start} style={styles.tileRow}>
+            {Array.from({ length: COLUMNS }, (_, column) => {
+              const index = start + column;
+              const product = products[index];
+              if (!product) return <View key={index} style={styles.flex} />;
+              return (
+                <View
+                  key={product.productId}
+                  style={[styles.tile, { backgroundColor: colors.tintMist }]}
+                >
+                  <Image
+                    source={product.imageUrl ? { uri: product.imageUrl } : null}
+                    style={styles.fill}
+                    contentFit="contain"
+                    accessible={false}
+                  />
+                  {index === TILES - 1 && products.length > TILES ? (
+                    <View style={[styles.fill, styles.more, { backgroundColor: colors.scrim }]}>
+                      <T variant="strong" style={styles.moreText}>
+                        +{(products.length - (TILES - 1)).toLocaleString("tr-TR")}
+                      </T>
+                    </View>
+                  ) : null}
+                </View>
+              );
+            })}
+          </View>
+        ))}
+      </Pressable>
+      <Pressable accessibilityRole="button" onPress={expand} style={styles.link}>
+        <T variant="small">Tüm {count} ürünü görüntüle</T>
+      </Pressable>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  gap: { gap: 8 },
+  fill: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
+  peek: { height: PEEK, overflow: "hidden", marginTop: 12 },
+  fade: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
+  showAll: {
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    minHeight: 44,
+    marginTop: -52,
+    paddingHorizontal: 18,
+    borderRadius: 22,
+    borderWidth: 1,
+  },
+  link: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center" },
+  flex: { flex: 1 },
+  tiles: { gap: 7 },
+  tileRow: { flexDirection: "row", gap: 7 },
+  tile: { flex: 1, aspectRatio: 1, borderRadius: 13, overflow: "hidden" },
+  more: { alignItems: "center", justifyContent: "center" },
+  moreText: { color: "#fff" },
   card: { borderWidth: 1, borderRadius: 14, overflow: "hidden" },
   narrow: { width: 168 },
   wide: { width: "48%" },
+  rail: { gap: 10 },
   image: { width: "100%", aspectRatio: 1 },
   body: { padding: 10, gap: 2 },
-  rail: { gap: 10 },
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 12 },
 });

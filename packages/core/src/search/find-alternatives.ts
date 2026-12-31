@@ -14,6 +14,7 @@ import { sql } from "drizzle-orm";
 import { visibleWithoutBestOfferSql } from "../offers/freshness.ts";
 import { withStartingFrom } from "../product/get-price-comparison.ts";
 import { arrayParam } from "./ranking.ts";
+import { relevanceMode } from "./relevance/relevance.ts";
 import type { AlternativeProduct } from "./result-types.ts";
 import {
   BEST_OFFER_ORIGIN_COLUMNS,
@@ -21,6 +22,7 @@ import {
   foreignPriceOf,
   type OriginColumns,
 } from "./search-sql.ts";
+import { loadTaxonomy } from "./type-fit-profile.ts";
 
 export interface FindAlternativesOptions {
   /** Varsayilan ["visual","semantic"] - "same" ve "substitute" tohum veride bos. */
@@ -38,6 +40,8 @@ type RawRow = Record<string, unknown> &
     primary_image_url: string | null;
     brand_name: string | null;
     current_price: string | null;
+    category_path: string | null;
+    anchor_path: string | null;
     score: number;
     kind: "same" | "visual" | "semantic" | "substitute";
   };
@@ -49,6 +53,8 @@ export async function findAlternatives(
 ): Promise<AlternativeProduct[]> {
   const kinds = options.kinds ?? ["visual", "semantic"];
   const limit = options.limit ?? 6;
+  // Karar 0370: "benzer urunler" capanin urun ailesiyle celisemez.
+  const relevance = relevanceMode();
 
   const result = await db.execute<RawRow>(sql`
     WITH edges AS (
@@ -62,19 +68,38 @@ export async function findAlternatives(
     ),
     ${bestOfferCte(false, null, null, sql`o.product_id IN (SELECT other_id FROM edges)`)}
     SELECT p.id, p.public_id, p.slug, p.title, p.primary_image_url,
-           b.name AS brand_name, bo.current_price, e.score, e.kind, ${BEST_OFFER_ORIGIN_COLUMNS}
+           b.name AS brand_name, bo.current_price, e.score, e.kind, ${BEST_OFFER_ORIGIN_COLUMNS},
+           c.path AS category_path,
+           (SELECT ac.path FROM product ap JOIN category ac ON ac.id = ap.category_id
+             WHERE ap.id = ${anchorProductId}) AS anchor_path
     FROM product p
     JOIN edges e ON e.other_id = p.id
     LEFT JOIN best_offer bo ON bo.product_id = p.id
     LEFT JOIN brand b ON b.id = p.brand_id
+    LEFT JOIN category c ON c.id = p.category_id
     WHERE p.id <> ${anchorProductId} AND (p.offer_count > 0 OR p.foreign_offer_count > 0)
       AND p.publication_state = 'published'
       AND ${visibleWithoutBestOfferSql("p", "bo")}
     ORDER BY e.score DESC, p.id ASC
-    LIMIT ${limit}
+    LIMIT ${relevance === "on" ? limit * 3 : limit}
   `);
 
-  const items = result.rows.map((row) => {
+  let rows = result.rows;
+  if (relevance === "on") {
+    const { bridges } = await loadTaxonomy(db);
+    const root = (path: string) => path.split("/", 1)[0] as string;
+    rows = rows
+      .filter((row) => {
+        if (!row.anchor_path || !row.category_path) return true;
+        const family = bridges.get(root(row.anchor_path));
+        return (
+          !family || !bridges.has(root(row.category_path)) || family.has(root(row.category_path))
+        );
+      })
+      .slice(0, limit);
+  }
+
+  const items = rows.map((row) => {
     const foreignPrice = foreignPriceOf(row);
     return {
       productId: Number(row.id),

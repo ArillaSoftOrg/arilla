@@ -13,6 +13,14 @@ import { sql } from "drizzle-orm";
 import { visibleWithoutBestOfferSql } from "../offers/freshness.ts";
 import { withStartingFrom } from "../product/get-price-comparison.ts";
 import { arrayParam } from "./ranking.ts";
+import { candidateOf, gateItems, logRelevance } from "./relevance/gate.ts";
+import { requirementFor } from "./relevance/load.ts";
+import {
+  judge,
+  type RelevanceReason,
+  type Requirement,
+  relevanceMode,
+} from "./relevance/relevance.ts";
 import {
   type SearchResult,
   type SearchResultItem,
@@ -56,6 +64,10 @@ export interface SearchPagination {
    * `pg_trgm.strict_word_similarity_threshold`u ayni degere ceker.
    */
   tokenThreshold?: number;
+  /**
+   * Karar 0370: onceki sayfanin `nextCursor`u (ham aday konumu). Verilirse `offset` yerine kullanilir.
+   */
+  cursor?: number;
 }
 
 /** intent -> similarity_edge.kind (docs/search.md, "intent" tablosu). */
@@ -117,6 +129,14 @@ function toResult(rows: RawRow[], sort: QueryObject["sort"]): SearchResult {
   };
 }
 
+/** Dogrulayici bir sayfayi doldururken okudugu ham aday penceresi. */
+export const RELEVANCE_WINDOW = 96;
+/**
+ * Istek basina pencere butcesi. Kalici bir erisim siniri DEGILDIR: butce dolarsa sayfa eksik doner ve
+ * `nextCursor` kaldigi yerden surer.
+ */
+export const RELEVANCE_MAX_WINDOWS = 5;
+
 /**
  * Metin sekmeleri: kapidan gecen urunler (`scoredCtes`), ayni gorselden tek
  * kart (`distinctImage`), sekmenin siralamasi. Yapi taslari `search-sql.ts`'te;
@@ -129,6 +149,7 @@ async function searchByText(
   limit: number,
   offset: number,
   tokenThreshold?: number,
+  cursor?: number,
 ): Promise<SearchResult> {
   // Karar 0225: kural seti acikken etkin surum (en fazla 30 sn'de bir tek satir) ve plan sayaci.
   const rulesMode = searchRulesMode();
@@ -140,6 +161,14 @@ async function searchByText(
     );
   }
   const fit = await queryTypeFit(db, query);
+  const relevance = relevanceMode();
+  const requirement = relevance === "off" ? null : await requirementFor(db, query.origin ?? query);
+  if (requirement && relevance === "on") {
+    return searchRelevant(db, query, sort, limit, offset, tokenThreshold, cursor, {
+      requirement,
+      fit,
+    });
+  }
   const result = await withCandidatePlan(db, query, async (tx, lookups) => {
     const statement = sql`
     ${scoredCtes(query, sort, false, tokenThreshold, undefined, lookups, fit?.profile ?? null)}
@@ -162,6 +191,8 @@ async function searchByText(
   });
   noteSearchCapped(result.rows[0]?.total_capped === true);
   const page = toResult(result.rows, sort);
+  // `shadow`: yalniz olcum; liste degismez.
+  if (requirement) gateItems(relevance, requirement, page.items);
   if (!fit) return page;
   // SQL kesin yanlislari elemisti; kategori agaci gerektiren durumlar (baslik baska turu adlandiriyor ve
   // kategorisi onu dogruluyor) burada elenir. Bunlar SQL sirasinda zaten sondadir.
@@ -180,6 +211,91 @@ async function searchByText(
       : kept
   ).map((entry) => entry.item);
   return { ...page, items, total: page.total - (page.items.length - items.length) };
+}
+
+/**
+ * Karar 0370 (`SEARCH_RELEVANCE=on`): kesin celiskiler SQL'de, kategori agaci gerektirenler satirlar
+ * okunduktan sonra elenir. Elenenin yerine ayni siradan sonraki adaylar gelir; sira degismez (imlec
+ * tutarli kalsin). `offset` DOGRULANMIS urun sayisidir, `cursor` ham aday konumu.
+ */
+async function searchRelevant(
+  db: Database,
+  query: QueryObject,
+  sort: TextSort,
+  limit: number,
+  offset: number,
+  tokenThreshold: number | undefined,
+  cursor: number | undefined,
+  context: { requirement: Requirement; fit: Awaited<ReturnType<typeof queryTypeFit>> },
+): Promise<SearchResult> {
+  const start = cursor ?? 0;
+  const window = Math.max(RELEVANCE_WINDOW, limit);
+  const maxWindows = RELEVANCE_MAX_WINDOWS + Math.ceil(offset / window);
+  const items: SearchResultItem[] = [];
+  const removed = new Map<RelevanceReason, number>();
+  let skip = cursor === undefined ? offset : 0;
+  let skipped = 0;
+  let scanned = 0;
+  let position = start;
+  let sqlTotal = 0;
+  let sqlCapped = false;
+  let exhausted = false;
+
+  for (let w = 0; w < maxWindows && items.length < limit && !exhausted; w++) {
+    const at = position;
+    const result = await withCandidatePlan(db, query, async (tx, lookups) => {
+      const statement = sql`
+      ${scoredCtes(query, sort, false, tokenThreshold, undefined, lookups, context.fit?.profile ?? null, context.requirement)}
+      SELECT s.*, count(*) OVER()::text AS total_count,
+             (SELECT capped FROM cand_meta) AS total_capped
+      FROM (${distinctImage(sql`scored`)}) s
+      ORDER BY ${finalOrder(sort)}
+      LIMIT ${window} OFFSET ${at}
+    `;
+      return timeSearchStage("statement", () => tx.execute<RawRow>(statement));
+    });
+    const page = toResult(result.rows, sort);
+    noteSearchCapped(page.totalCapped === true);
+    if (result.rows.length > 0) {
+      sqlTotal = page.total;
+      sqlCapped = page.totalCapped === true;
+    }
+    let consumed = 0;
+    for (const item of page.items) {
+      if (items.length >= limit) break;
+      consumed++;
+      scanned++;
+      const { verdict, reason } = judge(context.requirement, candidateOf(item));
+      if (verdict === "wrong" && reason !== null) {
+        removed.set(reason, (removed.get(reason) ?? 0) + 1);
+        continue;
+      }
+      if (skip > 0) {
+        skip--;
+        skipped++;
+        continue;
+      }
+      items.push(item);
+    }
+    position += consumed;
+    exhausted = page.items.length < window && consumed === page.items.length;
+  }
+
+  logRelevance("on", scanned, removed);
+  const removedCount = [...removed.values()].reduce((sum, n) => sum + n, 0);
+  // Dogrulanmis toplam yalniz liste bastan sona tarandiysa kesindir; aksi halde gorulen alt sinirdir.
+  const complete = exhausted && start === 0;
+  // Imlecle gelen sayfada onceki sayfalarin dogrulanmis urunleri `offset` kadardir.
+  const verified = (cursor === undefined ? skipped : offset) + items.length;
+  const total = !complete && removedCount === 0 ? sqlTotal : verified;
+  const capped = complete ? false : removedCount > 0 ? !exhausted : sqlCapped;
+  return {
+    items,
+    total,
+    ...(capped ? { totalCapped: true } : {}),
+    sort,
+    nextCursor: exhausted ? null : position,
+  };
 }
 
 async function searchByClosestMatch(
@@ -279,14 +395,35 @@ export async function search(
       throw new UnsupportedSortForIntentError(query.intent, query.sort);
     }
     result = await searchByClosestMatch(db, query, query.anchor.id, kinds, limit, offset);
+    const relevance = relevanceMode();
+    if (relevance !== "off") {
+      const requirement = await requirementFor(db, query.origin ?? query);
+      result = { ...result, items: gateItems(relevance, requirement, result.items) };
+    }
   } else if (
     query.sort === "best_deal" ||
     query.sort === "lowest_price" ||
     query.sort === "best_match"
   ) {
-    result = await searchByText(db, query, query.sort, limit, offset, pagination.tokenThreshold);
+    result = await searchByText(
+      db,
+      query,
+      query.sort,
+      limit,
+      offset,
+      pagination.tokenThreshold,
+      pagination.cursor,
+    );
   } else {
-    result = await searchByText(db, query, "balanced", limit, offset, pagination.tokenThreshold);
+    result = await searchByText(
+      db,
+      query,
+      "balanced",
+      limit,
+      offset,
+      pagination.tokenThreshold,
+      pagination.cursor,
+    );
   }
   // 0037: kart fiyati varyantlar arasi baslangic fiyatiysa isaretlenir.
   return {

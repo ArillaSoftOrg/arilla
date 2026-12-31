@@ -68,6 +68,8 @@ export interface AramaSearchParams {
   q?: string;
   sort?: string;
   sayfa?: string;
+  /** Karar 0370: onceki sayfanin biraktigi ham aday konumu; yalniz "sonraki" baglantisinda. */
+  imlec?: string;
   /** Konusma adimlari (docs/decisions/0030, `CONVERSATION_PARAM`). */
   n?: string | string[];
   /**
@@ -98,6 +100,7 @@ function aramaHref({
   notice,
   focus,
   category,
+  cursor,
 }: {
   query: string;
   steps: readonly string[];
@@ -106,12 +109,14 @@ function aramaHref({
   notice?: "fiyat";
   focus?: boolean;
   category?: string | null;
+  cursor?: number | undefined;
 }): string {
   const params = new URLSearchParams({ q: query });
   for (const step of steps) params.append("n", step);
   if (category) params.set("kategori", category);
   if (sort && sort !== "balanced") params.set("sort", sort);
   if (page && page > 1) params.set("sayfa", String(page));
+  if (page && page > 1 && cursor) params.set("imlec", String(cursor));
   if (notice) params.set("uyari", notice);
   return `/?${params.toString()}${focus ? FOCUS_FRAGMENT : ""}`;
 }
@@ -208,7 +213,7 @@ function replyNotice(
  */
 export async function SearchPage({ searchParams }: { searchParams: Promise<AramaSearchParams> }) {
   const viewer = await requireProductAccess();
-  const { q, sort: sortParam, sayfa, n, yanit, uyari, kategori } = await searchParams;
+  const { q, sort: sortParam, sayfa, n, yanit, uyari, kategori, imlec } = await searchParams;
   const requestedQuery = q?.trim() ?? "";
   const requestedSteps = toList(n);
   const replyText = yanit?.trim() || null;
@@ -267,6 +272,9 @@ export async function SearchPage({ searchParams }: { searchParams: Promise<Arama
   }
 
   const page = Math.max(1, Number.parseInt(sayfa ?? "1", 10) || 1);
+
+  const parsedCursor = page > 1 ? Number.parseInt(imlec ?? "", 10) : Number.NaN;
+  const cursor = Number.isSafeInteger(parsedCursor) && parsedCursor > 0 ? parsedCursor : undefined;
 
   // Karar 0102: internet araması veritabanı aramasıyla PARALEL başlar, sonuç
   // beklenmeden akar. Bayrak kapalıysa `null`: hiçbir şey çalışmaz.
@@ -414,8 +422,9 @@ export async function SearchPage({ searchParams }: { searchParams: Promise<Arama
           isNewSearch={steps.length === 0 && replyText === null}
           requestedSort={requestedSort}
           page={page}
-          hrefFor={({ sort, page: target }) =>
-            aramaHref({ query, steps, sort, page: target, category: uiCategory })
+          cursor={cursor}
+          hrefFor={({ sort, page: target, cursor: next }) =>
+            aramaHref({ query, steps, sort, page: target, category: uiCategory, cursor: next })
           }
           uiCategory={uiCategory}
           clarificationAsked={question !== null}

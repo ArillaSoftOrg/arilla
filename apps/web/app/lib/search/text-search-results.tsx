@@ -53,6 +53,7 @@ export async function TextSearchResults({
   isNewSearch,
   requestedSort,
   page,
+  cursor,
   hrefFor,
   clarificationAsked = false,
   summaryIntent = null,
@@ -66,7 +67,9 @@ export async function TextSearchResults({
   isNewSearch: boolean;
   requestedSort: SortMode;
   page: number;
-  hrefFor: (target: { sort: SortMode; page?: number }) => string;
+  /** Karar 0370: onceki sayfanin biraktigi ham aday konumu (`imlec`). */
+  cursor?: number | undefined;
+  hrefFor: (target: { sort: SortMode; page?: number; cursor?: number }) => string;
   /** Konuşma planı bu aramada netleştirme sorusu sordu (arama kalitesi sayacı). */
   clarificationAsked?: boolean;
   /**
@@ -152,6 +155,7 @@ export async function TextSearchResults({
       sort: effectiveSort,
       page,
       pageSize: PAGE_SIZE,
+      ...(cursor === undefined ? {} : { cursor }),
     },
     {
       aliases: createSeedAliasSource(),
@@ -258,7 +262,10 @@ export async function TextSearchResults({
     },
   ];
 
-  const totalPages = Math.ceil(resultTotal / PAGE_SIZE);
+  // Karar 0370: dogrulama acikken toplam alt sinir olabilir; "sonraki"yi imlec belirler.
+  const hasNext =
+    outcome.nextCursor === undefined ? page * PAGE_SIZE < resultTotal : outcome.nextCursor !== null;
+  const totalPages = Math.max(Math.ceil(resultTotal / PAGE_SIZE), page + (hasNext ? 1 : 0));
   // Ikinci model cagrisi yok: ozet ayni yorumdan ve gercek sonuc sayisindan
   // (karar 0063). Asamali arama (0066) hic sonuc gostermiyorsa (`empty`) ozet
   // de gosterilmez: "en yakin sonuclar" demek yanlis olurdu.
@@ -335,7 +342,7 @@ export async function TextSearchResults({
         <ResultGrid items={items} extra={webItems} />
       )}
 
-      {outcome.mode === "results" && resultTotal > PAGE_SIZE ? (
+      {outcome.mode === "results" && (page > 1 || hasNext) ? (
         <nav className={styles.pagination} aria-label="Sayfalama">
           {page > 1 ? (
             <a
@@ -349,10 +356,15 @@ export async function TextSearchResults({
           ) : null}
           <p className={styles.pageStatus}>
             Sayfa {page} / {totalPages}
+            {outcome.totalCapped === true ? "+" : ""}
           </p>
-          {page * PAGE_SIZE < resultTotal ? (
+          {hasNext ? (
             <a
-              href={hrefFor({ sort: effectiveSort, page: page + 1 })}
+              href={hrefFor({
+                sort: effectiveSort,
+                page: page + 1,
+                ...(outcome.nextCursor == null ? {} : { cursor: outcome.nextCursor }),
+              })}
               rel="next"
               className={styles.pageLink}
               aria-label="Sonraki sayfa"

@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "ManiCepte Cimri toplayici (yonetici)",
+  "version": "0.1.0",
+  "description": "Yonetici baslattiginda Cimri urunlerini yavas hizda okur ve dosya olarak indirir (karar 0385).",
+  "permissions": ["storage", "unlimitedStorage"],
+  "content_scripts": [
+    {
+      "matches": ["https://www.cimri.com/indirimli-urunler*"],
+      "js": ["collect.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
