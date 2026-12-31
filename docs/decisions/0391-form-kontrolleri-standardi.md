@@ -8,13 +8,14 @@ Girdi, seçim kutusu ve çok satırlı alan görünümünü tek yerden alır: ö
 kural `packages/ui/src/semantic.css` içindedir. `Input` ve `PasswordInput` aynı kuralı kullanır.
 Değerler ve durumlar `docs/design.md` "Form kontrolleri" bölümündedir.
 
-Formun metinli düğmeleri `Button` bileşenidir: 44 px (formun ana eylemi 52 px), `--radius-md`,
-16 px (büyük boyda 18 px). Gönderim sürerken `disabled` + `aria-busy` alır.
+Formun metinli düğmeleri `Button` bileşenidir: 44 px (büyük boyda 52 px), 16 px (büyük boyda 18 px).
+Köşe biçimi korunur: oval işlem düğmeleri oval (`shape="pill"`), giriş ve kayıt formlarının tam
+genişlikteki düğmeleri `--radius-md` kalır (2026-12-31 kullanıcı kararı). Gönderim sürerken `disabled` + `aria-busy` alır.
 
 ## Gerekçe
 
-Aynı kutu modeli en az yedi modülde ayrı ayrı yazılmıştı ve ayrışmıştı: 40–48 px yükseklik, 10 px,
-12 px ve hap köşe, üç farklı devre dışı görünümü.
+Aynı kutu modeli en az yedi modülde ayrı ayrı yazılmıştı ve ayrışmıştı: 40–48 px yükseklik, 10 px
+ve 12 px alan köşesi, üç farklı devre dışı görünümü.
 
 ## Reddedilen alternatif
 

@@ -282,6 +282,7 @@ export function FeedbackFormClient({ signedIn }: { signedIn: boolean }) {
       ) : null}
 
       <Button
+        shape="pill"
         type="submit"
         variant="accent"
         size="lg"

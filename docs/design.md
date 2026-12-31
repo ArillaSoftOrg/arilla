@@ -303,8 +303,8 @@ sayfa modülü yalnız yerleşimi (genişlik, çok satırlı alanın yüksekliğ
 
 | Özellik | Değer |
 | --- | --- |
-| Yükseklik | en az `--control-height` (44px); formun ana düğmesi `--control-height-lg` (52px) |
-| Köşe | `--radius-md`; hap yalnız seçenek çiplerinde |
+| Yükseklik | en az `--control-height` (44px); büyük düğme `--control-height-lg` (52px) |
+| Köşe | alanlarda `--radius-md`; düğmeler için aşağıdaki kural |
 | İç boşluk | `--space-2` / `--space-4`; çok satırlıda dikey `--space-3` |
 | Yazı | `--text-body` (16px); etiket `--text-small` orta ağırlık; yardım ve hata `--text-meta` |
 | Çerçeve | `--border-width` `--line-strong` |
@@ -318,6 +318,13 @@ sayfa modülü yalnız yerleşimi (genişlik, çok satırlı alanın yüksekliğ
 | Devre dışı | %50 opaklık, `not-allowed` |
 | Hata | `aria-invalid="true"`, çerçeve `--alert`, altta `aria-describedby` ile bağlı metin |
 | Yükleniyor | düğme `disabled` + `aria-busy`, etiket eylemi söyler, tam opaklık, `progress` imleci |
+
+Düğme biçimi korunur, biçimler birbirine çevrilmez:
+
+- Oval işlem düğmeleri (iletişim, geri bildirim, anket, ortaklık önizlemesi, hesap şifresi, süzgeç
+  "Uygula", sohbet geri bildirim penceresi) `shape="pill"` ile oval kalır.
+- Giriş ve kayıt formlarının tam genişlikteki düğmeleri ve ürün fiyat alarmı düğmeleri `--radius-md`
+  taşır.
 
 Seçim kutusunun oku metin rengiyle çizilir; zorlanmış renklerde yerel kontrole döner. Onay kutusu ve
 radyo 20px (`--space-5`), `accent-color: var(--accent)`; dokunma hedefi etiketiyle en az 44px'tir.
@@ -519,7 +526,7 @@ stillemez, yalnızca yerleşim sınıfı verir. Tüm renkler, köşeler, boşluk
 odak ve süreler belirteçtir; iki koyu tema yolu yalnızca belirteçlerle
 çalışır.
 
-**Button.** Hepsi `--radius-md`, `min-height: var(--size-touch-target)`,
+**Button.** Varsayılan köşe `--radius-md`, `min-height: var(--size-touch-target)`,
 odakta `--focus-ring`; renk geçişleri `--duration-fast` / `--ease-standard`,
 yalnızca `prefers-reduced-motion: no-preference` içinde. Hover'da
 `filter` kullanılmaz, zemin belirteci değişir.
@@ -533,7 +540,7 @@ yalnızca `prefers-reduced-motion: no-preference` içinde. Hover'da
 | `ghost` | Üçüncül eylem, ikon düğmesi, "Tümünü gör" | Zeminsiz, kenarlıksız | `--surface-hover` |
 
 Ek, isteğe bağlı prop'lar: `size="lg"` (hero/form ana eylemi; 44px + 8px,
-`--text-body-lg`), `shape="pill"` (`--radius-pill`, chip benzeri eylem),
+`--text-body-lg`), `shape="pill"` (`--radius-pill`, oval işlem düğmesi ve chip benzeri eylem),
 `fullWidth` (mobil form eylemi). `ghost` tek başına kontrol sınırı
 taşımadığı için yalnızca metni veya ikonu kendini açıkça belli eden yerde
 kullanılır (ikon düğmesinde `aria-label` zorunlu).

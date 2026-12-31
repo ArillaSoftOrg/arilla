@@ -280,6 +280,7 @@ export function ContactFormClient({
       ) : null}
 
       <Button
+        shape="pill"
         type="submit"
         variant="accent"
         size="lg"

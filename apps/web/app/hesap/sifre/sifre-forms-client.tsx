@@ -15,7 +15,13 @@ import styles from "./page.module.css";
 function Submit({ label, pending }: { label: string; pending: string }) {
   const status = useFormStatus();
   return (
-    <Button type="submit" variant="accent" disabled={status.pending} aria-busy={status.pending}>
+    <Button
+      shape="pill"
+      type="submit"
+      variant="accent"
+      disabled={status.pending}
+      aria-busy={status.pending}
+    >
       {status.pending ? pending : label}
     </Button>
   );

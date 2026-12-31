@@ -264,7 +264,7 @@
   min-height: var(--size-touch-target);
   padding: var(--space-2) var(--space-5);
   border: var(--border-width) solid transparent;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-pill);
   font-size: var(--text-small);
   font-weight: var(--font-weight-medium);
   line-height: var(--line-height-normal);

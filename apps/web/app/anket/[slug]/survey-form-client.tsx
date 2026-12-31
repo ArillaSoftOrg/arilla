@@ -548,6 +548,7 @@ export function SurveyFormClient({
         <div className={styles.wizardActions}>
           {step > 0 ? (
             <Button
+              shape="pill"
               key="back"
               type="button"
               variant="secondary"
@@ -568,6 +569,7 @@ export function SurveyFormClient({
         */}
           {last ? (
             <Button
+              shape="pill"
               key="finish"
               type="submit"
               variant="accent"
@@ -578,7 +580,14 @@ export function SurveyFormClient({
               {pending ? COPY.submitting : COPY.finish}
             </Button>
           ) : (
-            <Button key="next" type="button" variant="accent" size="lg" onClick={goNext}>
+            <Button
+              shape="pill"
+              key="next"
+              type="button"
+              variant="accent"
+              size="lg"
+              onClick={goNext}
+            >
               {COPY.next}
             </Button>
           )}

@@ -116,10 +116,11 @@ export function FeedbackDialog({
           </p>
         ) : null}
         <div className={styles.feedbackActions}>
-          <Button variant="secondary" disabled={pending} onClick={onCancel}>
+          <Button shape="pill" variant="secondary" disabled={pending} onClick={onCancel}>
             {CHAT_COPY.feedbackCancel}
           </Button>
           <Button
+            shape="pill"
             type="submit"
             variant="accent"
             disabled={pending}

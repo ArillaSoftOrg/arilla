@@ -200,7 +200,7 @@ export default async function PriceDropCategoryPage({
             ))}
           </select>
         </label>
-        <Button type="submit" variant="accent">
+        <Button shape="pill" type="submit" variant="accent">
           {PRICE_DROP_COPY.apply}
         </Button>
       </AppliedFilterForm>

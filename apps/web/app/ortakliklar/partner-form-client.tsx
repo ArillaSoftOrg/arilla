@@ -25,6 +25,7 @@ export function PartnerFormClient() {
           Program açıldığında bu form üzerinden başvurabileceksiniz.
         </p>
         <Button
+          shape="pill"
           variant="accent"
           size="lg"
           className={styles.formAction}
@@ -146,7 +147,7 @@ export function PartnerFormClient() {
 
       <hr className={styles.rule} />
 
-      <Button type="submit" variant="accent" size="lg" className={styles.formAction}>
+      <Button shape="pill" type="submit" variant="accent" size="lg" className={styles.formAction}>
         Önizlemeyi tamamla <span aria-hidden="true">→</span>
       </Button>
     </form>
