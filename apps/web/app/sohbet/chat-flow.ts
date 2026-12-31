@@ -1,3 +1,4 @@
+import { carriesSoftQuestion } from "@arilla/core/chat-message-plan";
 /**
  * Sohbet akışı yardımcıları: saf fonksiyonlar, DOM yok (karar 0308 yumuşak soru sunumu).
  *
@@ -14,28 +15,7 @@ export interface FlowMessage {
   question?: unknown;
 }
 
-/** Soru taşıyan arama mesajı mı (yumuşak soru)? */
-export function carriesSoftQuestion(message: FlowMessage): boolean {
-  return (
-    message.role === "assistant" &&
-    message.kind === "search" &&
-    message.question !== undefined &&
-    message.question !== null
-  );
-}
-
-/**
- * - `pending`: soru hâlâ bu mesajda bekliyor (mesaj konuşmanın sonu); sonuçlar gizlenir.
- * - `superseded`: soru bu mesajdan sonra cevaplandı ya da yeni mesaj geldi.
- * - `null`: yumuşak soru yok.
- */
-export function softQuestionState(
-  message: FlowMessage,
-  lastSeq: number,
-): "pending" | "superseded" | null {
-  if (!carriesSoftQuestion(message)) return null;
-  return message.seq === lastSeq ? "pending" : "superseded";
-}
+export { carriesSoftQuestion, softQuestionState } from "@arilla/core/chat-message-plan";
 
 /** Bekleyen herhangi bir soru (engelleyici ya da yumuşak) bu mesajda mı? */
 export function hasPendingQuestion(message: FlowMessage, lastSeq: number): boolean {

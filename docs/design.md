@@ -196,6 +196,11 @@ yapar. `--ai-tint` seçili durumda kullanılmaz. Açık temada parlak lime çizg
 olmaz; koyu temada seçili yazı lime'dır. `aria-current`, `aria-selected`, `aria-pressed`,
 `aria-checked` korunur. Yönetim paneli ve mobil uygulama kapsam dışıdır.
 
+Fiyatı Düşenler süzgeç formunda yalnız uygulanmış ve varsayılan dışı alan (marka, mağaza, en düşük ve
+en yüksek fiyat, düşüş oranı, "Düşüş oranı" dışındaki sıralama) seçili görünümü alır. Değiştirilip
+henüz uygulanmamış değer nötrdür; "Uygula" siyah/beyaz kalır. `forced-colors`'ta bu alanlar alt çizgi
+yerine kalın çerçeveyle ayrılır.
+
 ## Tipografi
 
 İki zorunlu kısıt:

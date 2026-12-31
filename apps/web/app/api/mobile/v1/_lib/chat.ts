@@ -4,8 +4,11 @@
  */
 import { createHash } from "node:crypto";
 import {
+  adaptConversation,
   type ChatAttachmentInput,
   type ChatInputRequest,
+  CLIENT_HEADER,
+  canAccessProduct,
   cancelResearch,
   cleanSubmissionText,
   createConversation,
@@ -25,20 +28,25 @@ import {
   isChatSseEnabled,
   isChatTurnV3Enabled,
   isRedisUnavailableError,
+  isSharedTurnWorkEnabled,
   isUuid,
   isValidRequestKey,
   listChatHistory,
   loadChatAttachment,
   loadConversation,
+  parseMobileClient,
   prepareChatImage,
   processPendingTurn,
   processPendingTurnDetailed,
+  processTurnAndResearch,
   readResearchProgress,
   renameConversation,
+  requestSearchRetry,
   resolveLiveChatLink,
   type SessionUser,
   submitChatAction,
   submitUserMessage,
+  turnStageLabel,
 } from "@arilla/core";
 import { progressLabelOf } from "@arilla/core/chat-progress";
 import { getDatabase } from "@arilla/db";
@@ -52,7 +60,12 @@ function scheduleTurn(userId: number, conversationId: string): void {
   try {
     const interpreter = getChatInterpreter();
     after(async () => {
-      await processPendingTurn(getDatabase(), { userId, conversationId, interpreter });
+      const input = { userId, conversationId, interpreter };
+      // Karar 0390: web gibi, araştırma da sunucuda başlar.
+      await (isSharedTurnWorkEnabled() ? processTurnAndResearch : processPendingTurn)(
+        getDatabase(),
+        input,
+      );
     });
   } catch {
     // Kurtarma yolu (`run`) devralır.
@@ -139,9 +152,11 @@ export async function createChat(request: Request, user: SessionUser): Promise<R
   return json({ id: created.conversationId }, 201);
 }
 
-export async function readChat(user: SessionUser, id: string): Promise<Response> {
+export async function readChat(request: Request, user: SessionUser, id: string): Promise<Response> {
   const view = await loadMobileConversation(user, id);
-  return view ? json(view) : notFound();
+  if (!view) return notFound();
+  // Karar 0390: yalnız sunum uyarlanır; yetki ve içerik kararı başlığa bakmaz.
+  return json(adaptConversation(view, parseMobileClient(request.headers.get(CLIENT_HEADER))));
 }
 
 function parseInput(raw: unknown): ChatInputRequest | null {
@@ -222,6 +237,9 @@ export async function runTurn(user: SessionUser, id: string): Promise<Response> 
     conversationId: id,
     interpreter,
   });
+  if (result.status === "answered" && isSharedTurnWorkEnabled()) {
+    after(() => executeResearch(getDatabase(), { userId: user.id, conversationId: id }));
+  }
   return json({ status: result.status });
 }
 
@@ -261,11 +279,34 @@ export async function chatEvents(
   // Karar 0374: `?ilerleme=1` süren işin anlık durumu (web ile aynı kapı ve akış).
   const progress = new URL(request.url).searchParams.get("ilerleme") === "1";
   if ((!progress && !isChatSseEnabled()) || !isChatDiscoveryEnabled()) return notFound();
-  if (!progress) return turnEventStream(request, user, id);
+  if (!progress) {
+    return turnEventStream(request, user, id, (_kind, payload) => ({
+      ...turnStageLabel(payload.stage),
+    }));
+  }
   if (!isUuid(id) || !isChatProgressEnabled(user.id)) return notFound();
   return progressStream(request, user, id, undefined, undefined, (seq, snapshot) =>
     progressEvent(seq, { ...snapshot, label: progressLabelOf(snapshot.stage) } as typeof snapshot),
   );
+}
+
+/** Web'deki "Tekrar dene" (karar 0346): arama burada koşmaz; görünüm yeniden aranabilir işaretlenir. */
+export async function retrySearch(
+  user: SessionUser,
+  id: string,
+  messageSeq: number,
+): Promise<Response> {
+  if (!isChatDiscoveryEnabled() || !isChatTurnV3Enabled() || !canAccessProduct(user)) {
+    return notFound();
+  }
+  if (!isUuid(id) || messageSeq < 2) return notFound();
+  const status = await requestSearchRetry(getDatabase(), {
+    userId: user.id,
+    conversationId: id,
+    messageSeq,
+    tab: "secilen",
+  });
+  return json({ status });
 }
 
 export async function research(request: Request, user: SessionUser, id: string): Promise<Response> {

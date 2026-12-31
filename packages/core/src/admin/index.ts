@@ -34,6 +34,16 @@ export * from "./pipeline-evidence.ts";
 export * from "./quality-insights.ts";
 export * from "./redact.ts";
 export * from "./report-snapshot.ts";
+export {
+  generateReport,
+  getReport,
+  getReportCsv,
+  listReports,
+  type ReportDocument,
+  ReportRangeError,
+  type ReportRow,
+  type ReportSummary,
+} from "./reports.ts";
 export * from "./search-diagnostics.ts";
 export * from "./search-quality.ts";
 export * from "./search-rules.ts";

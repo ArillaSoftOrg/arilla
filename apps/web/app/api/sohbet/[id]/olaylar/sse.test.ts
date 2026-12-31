@@ -15,6 +15,12 @@ describe("chat turn event stream (plan F5, decision 0247)", () => {
     );
   });
 
+  it("adds server-made display fields next to the whitelisted payload", () => {
+    expect(sseEvent(7, "stage", { stage: "interpret" }, { label: "İsteğini anlıyorum" })).toBe(
+      'id: 7\nevent: stage\ndata: {"stage":"interpret","label":"İsteğini anlıyorum"}\n\n',
+    );
+  });
+
   it("parses Last-Event-ID defensively", () => {
     expect(parseLastEventId("12")).toBe(12);
     expect(parseLastEventId(null)).toBe(0);

@@ -44,6 +44,7 @@ def db(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
             "pazarama": [],
             "gratis": [],
             "rossmann": [],
+            **{s: [] for s in ("koton", "beymen", "dermoeczanem", "damattween", "king", "fakir")},
         },
     }
     monkeypatch.setattr(ai, "pending_merges", lambda conn, sources, limit: state["pending"][:limit])

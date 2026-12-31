@@ -3,6 +3,7 @@ import {
   adminHostPolicy,
   appleNativeConfigFromEnv,
   authOriginForHost,
+  CLIENT_HEADER,
   classifyAppleFailure,
   completeAppleNativeSignIn,
   createMobileSession,
@@ -12,10 +13,7 @@ import {
   getMpOverview,
   hasAppleIdentity,
   hasChatImageConsent,
-  isChatDiscoveryEnabled,
   isChatImageEnabled,
-  isChatLinkEnabled,
-  isChatSseEnabled,
   isMobileChallenge,
   isMobileState,
   isUuid,
@@ -24,10 +22,12 @@ import {
   type MobileLeague,
   type MobileMe,
   mobileMinVersion,
+  parseMobileClient,
   recordChatImageConsent,
   redeemMobileAuthCode,
   requestContextFromHeaders,
   requireAppUrl,
+  resolveFeatures,
   revokeAppleNativeAccess,
   type SessionUser,
   StaffAccountDeletionError,
@@ -37,13 +37,16 @@ import { getDatabase } from "@arilla/db";
 import { clientIp } from "../../../../lib/client-ip.ts";
 import { bearerToken, fail, json, notFound, readJson } from "./http.ts";
 
-export function config(): Response {
+export function config(request: Request): Response {
+  // Karar 0390: web ile aynı kayıt. Platform bildirimi yalnız arayüzü daraltabilir.
+  const { platform } = parseMobileClient(request.headers.get(CLIENT_HEADER));
+  const features = resolveFeatures({ userId: null, platform });
   const result: MobileConfig = {
     minVersion: mobileMinVersion(),
-    chat: isChatDiscoveryEnabled(),
-    image: isChatImageEnabled(),
-    link: isChatLinkEnabled(),
-    sse: isChatSseEnabled(),
+    chat: features.chat,
+    image: features.image,
+    link: features.link,
+    sse: features.sse,
     chatManage: true,
     settings: true,
   };

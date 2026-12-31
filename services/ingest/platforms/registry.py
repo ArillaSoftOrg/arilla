@@ -558,6 +558,85 @@ ROSSMANN = register(
     )
 )
 
+
+def _direct_store(slug: str, name: str, domain: str, url_pattern: str, id_pattern: str) -> None:
+    """Magazanin kendi sitesinden sunucu toplayicisiyla okunan kaynak (karar 0389)."""
+    register(
+        SourceDefinition(
+            slug=slug,
+            kind="json",
+            status="verified",
+            listing_only=True,
+            currency="TRY",
+            category_system=slug,
+            merchant=MerchantInfo(name=name, domain=domain, source_type="user_discovered"),
+            identity=IdentityRule(
+                id_pattern=re.compile(id_pattern), url_pattern=re.compile(url_pattern)
+            ),
+            constraints=SourceConstraints(
+                rights=UsageRights(
+                    data_license="operator_collected",
+                    may_store_prices=True,
+                    may_display_prices=True,
+                    may_hotlink_images=True,
+                    may_track_clicks=True,
+                ),
+                update=UpdateLimits(
+                    min_refresh_interval=timedelta(hours=24),
+                    max_price_age=timedelta(days=8),
+                    requests_per_minute=15,
+                    max_concurrency=1,
+                    batch_size=500,
+                ),
+            ),
+            notes="Sunucu toplayicisi; magaza izni yok, sartlarda yasak bulunmadi (karar 0389).",
+        )
+    )
+
+
+_direct_store(
+    "koton",
+    "Koton",
+    "koton.com",
+    r"^https://www\.koton\.com/[a-z0-9-]+-([0-9]{6,9}(?:-[0-9]{1,3})?)/$",
+    r"^[0-9]{6,9}(-[0-9]{1,3})?$",
+)
+_direct_store(
+    "beymen",
+    "Beymen",
+    "beymen.com",
+    r"^https://www\.beymen\.com/tr/p_[^/?#\s]+_([0-9]{4,12})$",
+    r"^[0-9]{4,12}$",
+)
+_direct_store(
+    "dermoeczanem",
+    "Dermoeczanem",
+    "dermoeczanem.com",
+    r"^https://www\.dermoeczanem\.com/([a-z0-9-]{3,200})$",
+    r"^[a-z0-9-]{3,200}$",
+)
+_direct_store(
+    "damattween",
+    "D'S Damat",
+    "damattween.com",
+    r"^https://www\.damattween\.com/[a-z0-9-]+-([0-9]{13})/$",
+    r"^[0-9]{13}$",
+)
+_direct_store(
+    "king",
+    "King",
+    "king.com.tr",
+    r"^https://www\.king\.com\.tr/products/([A-Za-z0-9%._-]{3,200})$",
+    r"^[A-Za-z0-9%._-]{3,200}$",
+)
+_direct_store(
+    "fakir",
+    "Fakir",
+    "fakir.com.tr",
+    r"^https://www\.fakir\.com\.tr/([a-z0-9-]{3,200})$",
+    r"^[a-z0-9-]{3,200}$",
+)
+
 #: Canli gorunum (kayit sirasinda guncellenir): `registry.ALL[slug]`.
 ALL = _REGISTRY
 
