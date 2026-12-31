@@ -124,7 +124,8 @@ export const ADMIN_SUBSYSTEMS: readonly SubsystemCoverage[] = [
       { signal: "Hangi aramalar karşılanamadı, kaç kez istendi?", status: "data_no_ui" },
       { signal: "Hangi mağaza duraklatıldı, neden?", status: "data_no_ui" },
     ],
-    privacy: "product_demand yalnız süzgeçten geçen ürün metnini tutar; kullanıcı, oturum ya da IP yok.",
+    privacy:
+      "product_demand yalnız süzgeçten geçen ürün metnini tutar; kullanıcı, oturum ya da IP yok.",
   },
   {
     id: "catalog",
