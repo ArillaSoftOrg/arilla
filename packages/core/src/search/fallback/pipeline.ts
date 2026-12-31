@@ -68,6 +68,8 @@ export interface FallbackSearchRequest {
   sort: SortMode;
   page: number;
   pageSize: number;
+  /** Karar 0370: onceki sayfanin `nextCursor`u; verilirse sayfa numarasi yerine konum kullanilir. */
+  cursor?: number | undefined;
 }
 
 export interface FallbackSearchOptions {
@@ -118,6 +120,8 @@ function toSearchQuery(
     limit,
     offset,
     fuzzy: false,
+    // Karar 0370: gevsetme adimlari `parsed`in kopyasini daraltir; kriterler ozgun sorgudan okunur.
+    origin: parsed,
     // Karar 0346: zaman asimi geri dususunun kapsami saglayiciya kadar tasinir (once burada dusuyordu).
     ...(parsed.candidate_scope ? { scope: parsed.candidate_scope } : {}),
   };
@@ -176,6 +180,7 @@ export async function searchWithFallback(
     stage: SearchStageId,
     reason: FallbackReason | null,
     totalCapped = false,
+    nextCursor: number | null | undefined = undefined,
   ): FallbackSearchOutcome => {
     const trace: SearchTrace = {
       queryNorm: analysis.normalized || parsed.text.trim().toLowerCase(),
@@ -196,7 +201,15 @@ export async function searchWithFallback(
     } catch {
       // Gozlem aramayi asla bozmaz.
     }
-    return { mode, items, total, ...(totalCapped ? { totalCapped: true } : {}), sort, trace };
+    return {
+      mode,
+      items,
+      total,
+      ...(totalCapped ? { totalCapped: true } : {}),
+      sort,
+      trace,
+      ...(nextCursor === undefined ? {} : { nextCursor }),
+    };
   };
 
   const asExact = (items: SearchQueryItems, stage: SearchStageId, relaxed: Relaxation[] = []) =>
@@ -211,7 +224,10 @@ export async function searchWithFallback(
   const first = await searchMain(
     verify
       ? toSearchQuery(parsed, sort, VERIFY_WINDOW, 0)
-      : toSearchQuery(parsed, sort, pageSize, offset),
+      : {
+          ...toSearchQuery(parsed, sort, pageSize, offset),
+          ...(request.cursor === undefined ? {} : { cursor: request.cursor }),
+        },
   );
   // Tam sorgu zaman asimina ugradi, yalniz fiyatli urunler geldi (karar 0216): sonuc eksik, toplam alt sinir.
   if (first.partial || first.timedOut) {
@@ -228,11 +244,12 @@ export async function searchWithFallback(
       "exact",
       null,
       first.totalCapped === true || first.partial === true,
+      first.nextCursor,
     );
   }
   // Sayfa sinirinin otesi: "sonuc yok" degil, fallback gostermeyiz.
-  if (offset > 0 && first.items.length === 0) {
-    return finish("empty", [], 0, "exact", "no_candidates");
+  if ((offset > 0 || request.cursor !== undefined) && first.items.length === 0) {
+    return finish("empty", [], 0, "exact", "no_candidates", false, first.nextCursor);
   }
 
   const pool = new Map<number, PoolEntry>();

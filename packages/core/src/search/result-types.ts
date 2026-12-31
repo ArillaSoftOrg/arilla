@@ -66,6 +66,11 @@ export interface SearchResult {
    */
   totalCapped?: boolean;
   sort: SortMode;
+  /**
+   * Karar 0370: dogrulayici acikken sonraki sayfanin ham aday konumu; `null`: aday kalmadi.
+   * Dogrulayici kapaliyken alan yoktur.
+   */
+  nextCursor?: number | null;
 }
 
 export class UnsupportedSortForIntentError extends Error {

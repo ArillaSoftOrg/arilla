@@ -25,6 +25,8 @@ import type { LexiconEntry } from "../lexicon.ts";
 import { loadLexiconCached } from "../lexicon-cache.ts";
 import { normalizeQueryText } from "../normalize.ts";
 import { isPetProduct } from "../pet-products.ts";
+import { gateItems } from "../relevance/gate.ts";
+import { buildRequirement, relevanceMode } from "../relevance/relevance.ts";
 import { cardsForProducts } from "../search.ts";
 import { normalizeTitle, semanticTypeFit } from "../type-fit.ts";
 import { queryTypeFit } from "../type-fit-profile.ts";
@@ -345,7 +347,25 @@ export async function applySemanticServing<T extends RankedSearchItem>(
             semanticTypeFit(fit.profile, card.title, card.categoryPath, fit.taxonomy) !== "wrong",
         )
       : cards;
-    const cardById = new Map(typed.map((card) => [card.productId, card]));
+    // Karar 0370: anlamsal ekler de metin sonuclariyla ayni zorunlu kriterlerden gecer.
+    const relevance = relevanceMode(deps.env);
+    const relevant =
+      relevance === "off"
+        ? typed
+        : gateItems(
+            relevance,
+            buildRequirement(
+              {
+                text: input.queryText,
+                unparsed: input.semanticText,
+                text_slots: input.textSlots,
+                filters: input.filters,
+              },
+              fit,
+            ),
+            typed,
+          );
+    const cardById = new Map(relevant.map((card) => [card.productId, card]));
     const textById = new Map(input.items.map((item) => [item.productId, item]));
     const out: (T | RankedSearchItem)[] = [];
     for (const entry of fused) {

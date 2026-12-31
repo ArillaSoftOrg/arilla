@@ -29,6 +29,7 @@ import {
   categoryHintFactor,
   relevanceScoreExpr,
 } from "./ranking.ts";
+import { type Requirement, relevanceSql } from "./relevance/relevance.ts";
 import type { ForeignPrice } from "./result-types.ts";
 import {
   currentRuleSnapshot,
@@ -514,6 +515,8 @@ export function scoredCtes(
   candidateLimit?: number,
   lookups: readonly SlotLookup[] = [],
   typeProfile: TypeProfile | null = null,
+  /** Karar 0370: verilirse kesin celiskiler (kategori, renk) satirlar siralanmadan once elenir. */
+  requirement: Requirement | null = null,
 ): SQL {
   const merchantIds = merchantIdsOf(query.filters);
   const inStockOnly = query.filters.in_stock_only ?? false;
@@ -536,8 +539,13 @@ export function scoredCtes(
     : accessoryRankColumn(accessoryTitleDemotionPattern(query.text, query.product_role));
   // Karar 0351: urun turu denetimi butun metin adimlarinda aynidir.
   const typeFit = typeProfile ? typeFitSql(typeProfile, sql`p.title`, sql`c.path`) : null;
-  const typeRank = typeFit ? typeFit.rank : sql`0::int`;
-  const typeGate = typeFit ? sql`AND NOT ${typeFit.drop}` : sql``;
+  const relevant = requirement
+    ? relevanceSql(requirement, { title: sql`p.title`, path: sql`c.path`, brand: sql`b.name` })
+    : null;
+  const baseRank = typeFit ? typeFit.rank : sql`0::int`;
+  const typeRank = relevant ? sql`GREATEST(${baseRank}, ${relevant.rank})` : baseRank;
+  const baseGate = typeFit ? sql`AND NOT ${typeFit.drop}` : sql``;
+  const typeGate = relevant ? sql`${baseGate} AND NOT ${relevant.drop}` : baseGate;
   const secondary = secondaryPattern(query.secondary_terms);
   const intentRank =
     secondary === null

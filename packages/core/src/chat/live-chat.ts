@@ -24,6 +24,7 @@ import { recordExternalClick } from "../attribution/record-external-click.ts";
 import { getRedis, isRedisUnavailableError } from "../redis/client.ts";
 import { budgetBoundsTl, parseBudget } from "../search/budget.ts";
 import { normalizeQueryText } from "../search/normalize.ts";
+import { contradictsColor, relevanceMode } from "../search/relevance/relevance.ts";
 import { type LiveCondition, liveCondition } from "../web-search/live-condition.ts";
 import { isLiveShoppingEnabled } from "../web-search/live-config.ts";
 import { decideLiveSearch } from "../web-search/live-decision.ts";
@@ -962,7 +963,16 @@ export async function planLiveTurn(
     return make(status, requestKey, text);
   }
 
-  const products = outcome.page.products;
+  // Karar 0370: istenen renkten baska renk yazan teklif gosterilmez.
+  const products =
+    relevanceMode(env) === "on"
+      ? outcome.page.products
+          .map((product) => ({
+            ...product,
+            offers: product.offers.filter((offer) => !contradictsColor(text, offer.title)),
+          }))
+          .filter((product) => product.offers.length > 0)
+      : outcome.page.products;
   const fitted = fitLiveProducts(products, { queryText: text, priceMinTl: min, priceMaxTl: max });
   const shown = fitted.shown.slice(0, LIVE_CHAT_MAX_CARDS);
   const alternatives = fitted.alternatives.slice(0, LIVE_CHAT_MAX_CARDS);

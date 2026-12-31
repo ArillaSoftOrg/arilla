@@ -8,7 +8,7 @@
  * degismez.
  */
 import type { SearchResultItem } from "../result-types.ts";
-import type { QueryFilters, SortMode } from "../types.ts";
+import type { QueryFilters, SearchConstraints, SortMode } from "../types.ts";
 
 /**
  * Saglayicinin anlamasi gereken sorgu. `slots` metin kapisidir: her slot bir
@@ -35,6 +35,10 @@ export interface SearchQuery {
    * `"bounded"`: ana urun dali sinirli sayida satir inceler (karar 0305); cagiran istek duzeyinde secer.
    */
   scope?: "priced" | "bounded" | undefined;
+  /** Karar 0370: ozgun sorgunun zorunlu kriterleri; gevsetilen adimlar bunlari degistirmez. */
+  origin?: SearchConstraints | undefined;
+  /** Karar 0370: onceki sayfanin `nextCursor`u. */
+  cursor?: number | undefined;
 }
 
 export interface ProviderPage {
@@ -47,6 +51,8 @@ export interface ProviderPage {
   total: number;
   /** Karar 0129: `total` bir alt sinirdir (aday kumesi sinira ulasti). */
   totalCapped?: boolean;
+  /** Karar 0370: sonraki sayfanin ham aday konumu. */
+  nextCursor?: number | null;
 }
 
 export interface SearchProvider {
@@ -126,4 +132,6 @@ export interface FallbackSearchOutcome {
   totalCapped?: boolean;
   sort: SortMode;
   trace: SearchTrace;
+  /** Karar 0370: sonraki sayfanin ham aday konumu; `null`: aday kalmadi. */
+  nextCursor?: number | null;
 }
