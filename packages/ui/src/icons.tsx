@@ -166,6 +166,18 @@ export function LinkIcon(props: IconProps) {
   );
 }
 
+/** Paylaşım bağlantısını kapatma (karar 0397). */
+export function LinkOffIcon(props: IconProps) {
+  return (
+    <Svg {...props} defaultSize={22}>
+      <path d="M9.5 14.5 14.5 9.5" />
+      <path d="M11 6.5 12.5 5a3.5 3.5 0 0 1 5 5L16 11.5" />
+      <path d="M13 17.5 11.5 19a3.5 3.5 0 0 1-5-5L8 12.5" />
+      <path d="M4 4l16 16" />
+    </Svg>
+  );
+}
+
 /** Kapatma (modal, panel, temizle). */
 export function CloseIcon(props: IconProps) {
   return (

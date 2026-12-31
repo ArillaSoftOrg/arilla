@@ -170,6 +170,23 @@ sürerken kapatmaz; arka sayfa kaydırılmaz; kapanınca odak açan düğmeye d�
 
 Onay penceresinde lime kullanılmaz.
 
+### Açılır yüzeyler (karar 0397)
+
+Kütüphane paneli ve paylaşım kartı; ürün işlemleri penceresi ikinci aşamadadır.
+
+| Konu | Standart |
+| --- | --- |
+| Yüzey | `--surface-raised`, 1 px `--line`, `--shadow-md`, köşe `--radius-lg` |
+| Genişlik | Kart 320 px, liste paneli 400 px; ikisi de en çok ekran eksi 32 px |
+| Satır | En az 44 px (işlem satırı 48), köşe `--radius-md`, iç boşluk `--space-2` |
+| İkon ve metin | 20 px ikon, `--space-3` ara, sola hizalı |
+| Hover, odak, seçili | `--surface-hover`; `--focus-ring` (kırpan listede içe); `--selected-bg` |
+| Kalıcı silme | Çöp simgesi varsayılan nötr; fare üzerinde ve klavye odağında `--alert`; dokunmatikte nötr |
+| Kapanış | Escape ve dışarı tıklama; odak yüzeyin içindeyse açan düğmeye döner |
+
+Yeni lime yoktur; içerik bağlantı ve düğme olduğu için `role="menu"` eklenmez. Olmayan menü
+standart için oluşturulmaz.
+
 ### Rol belirteçleri (karar 0376)
 
 `packages/ui/src/semantic.css` mevcut belirteçlere rol adı verir; yeni renk tanımlamaz ve yalnızca

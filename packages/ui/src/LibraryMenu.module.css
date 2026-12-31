@@ -1,4 +1,4 @@
-/* Karar 0217, 0284, 0285: Kutuphane paneli. Yalniz belirteclerle; acik/koyu tema otomatik. */
+/* Karar 0397: ortak acilir yuzey standardi. Karar 0217, 0284, 0285: Kutuphane paneli. Yalniz belirteclerle; acik/koyu tema otomatik. */
 .root {
   position: relative;
   display: inline-flex;
@@ -68,8 +68,8 @@
   width: min(400px, calc(100vw - 2 * var(--space-4)));
   max-height: min(690px, calc(100dvh - 96px));
   border: var(--border-width) solid var(--line);
-  border-radius: 20px;
-  background: var(--paper);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
   color: var(--ink);
   box-shadow: var(--shadow-md);
   overflow: hidden;
@@ -90,7 +90,7 @@
   height: 12px;
   border-block-start: var(--border-width) solid var(--line);
   border-inline-start: var(--border-width) solid var(--line);
-  background: var(--paper);
+  background: var(--surface-raised);
   transform: translateX(50%) rotate(45deg);
   pointer-events: none;
 }
@@ -116,12 +116,12 @@
 
 .catsWrap::before {
   inset-inline-start: 0;
-  background: linear-gradient(to right, var(--paper), transparent);
+  background: linear-gradient(to right, var(--surface-raised), transparent);
 }
 
 .catsWrap::after {
   inset-inline-end: 0;
-  background: linear-gradient(to left, var(--paper), transparent);
+  background: linear-gradient(to left, var(--surface-raised), transparent);
 }
 
 .catsWrap[data-fade-start]::before,
@@ -178,7 +178,7 @@
 
 .body {
   min-height: 0;
-  padding: 6px;
+  padding: var(--space-2);
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -220,13 +220,19 @@
   min-width: 0;
   min-height: 56px;
   padding: 7px 8px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   color: inherit;
   text-decoration: none;
 }
 
 .link:hover {
-  background: var(--surface);
+  background: var(--surface-hover);
+}
+
+/* Liste kirpar (`.body`): odak halkasi satirin icine cizilir. */
+.link:focus-visible,
+.iconButton.delete:focus-visible {
+  outline-offset: calc(-1 * var(--focus-ring-offset));
 }
 
 .thumb {
@@ -236,7 +242,7 @@
   width: 42px;
   height: 42px;
   border-radius: 9px;
-  background: var(--surface-hover);
+  background: var(--surface);
   overflow: hidden;
 }
 
@@ -342,14 +348,32 @@
 }
 
 .iconButton:hover {
-  background: var(--surface);
+  background: var(--surface-hover);
   color: var(--ink);
 }
 
 .delete {
   width: var(--size-touch-target);
   height: var(--size-touch-target);
+}
+
+/* Kalici silme (karar 0397): varsayilan notr; yalniz fareyle uzerinde ya da klavye odaginda
+   uyari rengi. Dokunmatikte `hover` yapiskan kalir: orada notr. */
+.iconButton.delete,
+.iconButton.delete:hover {
   color: var(--ink-muted);
+}
+
+.iconButton.delete:focus-visible {
+  background: color-mix(in srgb, var(--alert) 12%, transparent);
+  color: var(--alert);
+}
+
+@media (hover: hover) {
+  .iconButton.delete:hover {
+    background: color-mix(in srgb, var(--alert) 12%, transparent);
+    color: var(--alert);
+  }
 }
 
 .pager {
@@ -382,7 +406,7 @@
 }
 
 .pagerButton:hover:not(:disabled) {
-  background: var(--surface);
+  background: var(--surface-hover);
 }
 
 .pagerButton:disabled {
