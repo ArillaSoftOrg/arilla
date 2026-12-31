@@ -8,9 +8,14 @@
   max-width: var(--content-width-standard);
   margin-inline: auto;
   padding-block: var(--space-8) var(--section-space-compact);
+  /* İskelet -> içerik geçişinde altbilgi ilk ekranın dışında kalır, zıplamaz (karar 0392). */
+  align-content: start;
+  min-height: 100svh;
 }
 
 .header {
+  /* "Geçmişi temizle" düğmesi gelince satır yüksekliği değişmesin. */
+  min-height: var(--size-touch-target);
   display: flex;
   flex-wrap: wrap;
   align-items: center;

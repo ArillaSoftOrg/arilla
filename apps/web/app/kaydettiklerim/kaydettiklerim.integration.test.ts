@@ -5,7 +5,7 @@
 import { generateRawToken, hashToken } from "@arilla/core";
 import { createDatabase } from "@arilla/db";
 import type { ReactElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { prerender } from "react-dom/static";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ token: undefined as string | undefined }));
@@ -69,9 +69,15 @@ const ids = {
 };
 const tokens: Record<"a" | "b", string> = { a: "", b: "" };
 
+/** `<Suspense>` içeriği dahil tamamlanmış HTML (karar 0392). */
+async function renderAll(node: ReactElement): Promise<string> {
+  const { prelude } = await prerender(node, { progressiveChunkSize: Number.POSITIVE_INFINITY });
+  return new Response(prelude).text();
+}
+
 async function render(): Promise<string> {
   const { default: Page } = await import("./page.tsx");
-  return renderToStaticMarkup((await Page()) as ReactElement);
+  return renderAll((await Page()) as ReactElement);
 }
 
 beforeAll(async () => {

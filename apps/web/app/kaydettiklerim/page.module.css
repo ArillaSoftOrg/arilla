@@ -8,6 +8,9 @@
   max-width: 1160px;
   margin-inline: auto;
   padding-block: var(--space-8) var(--section-space-compact);
+  /* İskelet -> içerik geçişinde altbilgi ilk ekranın dışında kalır, zıplamaz (karar 0392). */
+  align-content: start;
+  min-height: 100svh;
 }
 
 .header {

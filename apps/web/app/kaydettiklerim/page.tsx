@@ -1,7 +1,9 @@
 import { getSavedPriceChanges, listSavedItems } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
-import { EmptyState } from "@arilla/ui";
+import { EmptyState, HeartIcon } from "@arilla/ui";
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { SavedSkeleton } from "../account-skeletons.tsx";
 import { requireProductUser } from "../lib/dal.ts";
 import styles from "./page.module.css";
 import { SAVED_COPY } from "./saved-copy.ts";
@@ -18,11 +20,19 @@ export const metadata: Metadata = {
  */
 export default async function KaydettiklerimPage() {
   const user = await requireProductUser();
+  return (
+    <Suspense fallback={<SavedSkeleton />}>
+      <SavedContent userId={user.id} />
+    </Suspense>
+  );
+}
+
+async function SavedContent({ userId }: { userId: number }) {
   const db = getDatabase();
   // Karar 0159: kayit anindan beri fiyat degisimi; kullanicinin kayitlari icin tek toplu okuma.
   const [saved, priceChanges] = await Promise.all([
-    listSavedItems(db, user.id),
-    getSavedPriceChanges(db, user.id),
+    listSavedItems(db, userId),
+    getSavedPriceChanges(db, userId),
   ]);
   const items = saved.map((item) => ({
     ...item,
@@ -37,6 +47,8 @@ export default async function KaydettiklerimPage() {
       </header>
       {items.length === 0 ? (
         <EmptyState
+          icon={<HeartIcon size={20} />}
+          headingLevel={2}
           title={SAVED_COPY.emptyTitle}
           description={SAVED_COPY.emptyDescription}
           action={
