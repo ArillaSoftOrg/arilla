@@ -295,3 +295,11 @@
 .passwordStatus:empty {
   display: none;
 }
+
+.emailChoice input {
+  flex: none;
+  width: var(--space-5);
+  height: var(--space-5);
+  margin: 0;
+  accent-color: var(--accent);
+}

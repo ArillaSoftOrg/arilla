@@ -36,19 +36,6 @@
   font-size: var(--text-small);
 }
 
-.field {
-  width: 100%;
-  min-height: var(--size-touch-target);
-  padding-inline: var(--space-3);
-  border: var(--border-width) solid var(--line-strong);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-  /* iOS: 16px altinda odaklaninca sayfa yakinlasir. */
-  font-size: max(1rem, 16px);
-}
-
 .actions {
   display: flex;
   justify-content: space-between;
@@ -71,8 +58,7 @@
   color: var(--ink);
 }
 
-.textButton:focus-visible,
-.field:focus-visible {
+.textButton:focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
