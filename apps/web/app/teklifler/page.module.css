@@ -54,9 +54,19 @@
   text-decoration: none;
 }
 
+.tab:hover {
+  background: var(--surface-hover);
+}
+
 .tabActive {
-  border-color: var(--ink);
-  font-weight: var(--font-weight-medium);
+  border-color: transparent;
+  background: var(--selected-bg);
+  color: var(--selected-ink);
+  font-weight: var(--font-weight-semibold);
+}
+
+.tabActive:hover {
+  background: var(--selected-bg-hover);
 }
 
 .filters {

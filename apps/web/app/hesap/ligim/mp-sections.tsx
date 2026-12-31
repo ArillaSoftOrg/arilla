@@ -178,7 +178,9 @@ export function MpSection({ points, filter }: { points: MpOverview; filter?: str
               replace
               scroll={false}
             >
-              {key ? CATEGORY_LABELS[key] : "Tümü"}
+              <span data-reserve-label={key ? CATEGORY_LABELS[key] : "Tümü"}>
+                {key ? CATEGORY_LABELS[key] : "Tümü"}
+              </span>
             </Link>
           ))}
         </nav>

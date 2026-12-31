@@ -672,7 +672,7 @@ export default async function ProductPage({
                       aria-current={option.key === variantMode.selectedKey ? "true" : undefined}
                       rel="nofollow"
                     >
-                      <span>{option.label}</span>
+                      <span data-reserve-label={option.label}>{option.label}</span>
                       <span
                         className={
                           option.inStock || option.stockUnknown

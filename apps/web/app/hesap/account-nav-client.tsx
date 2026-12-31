@@ -44,7 +44,7 @@ export function AccountNavClient({ identity }: { identity: AccountIdentity }) {
               aria-current={pathname === item.href ? "page" : undefined}
             >
               <Icon name={item.icon} size={18} />
-              {item.label}
+              <span data-reserve-label={item.label}>{item.label}</span>
             </Link>
           ),
         )}

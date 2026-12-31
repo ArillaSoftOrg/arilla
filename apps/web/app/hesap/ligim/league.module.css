@@ -190,12 +190,21 @@
   text-decoration: none;
 }
 
+.tab:hover {
+  background: var(--surface-hover);
+}
+
 .tab[aria-current="page"],
 .tab[aria-current="true"] {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-foreground);
+  border-color: transparent;
+  background: var(--selected-bg);
+  color: var(--selected-ink);
   font-weight: var(--font-weight-semibold);
+}
+
+.tab[aria-current="page"]:hover,
+.tab[aria-current="true"]:hover {
+  background: var(--selected-bg-hover);
 }
 
 .list,

@@ -133,7 +133,13 @@ export default async function OffersPage({
                 className={tab === kind ? styles.tabActive : styles.tab}
                 aria-current={tab === kind ? "page" : undefined}
               >
-                {tab === "international" ? OFFERS_COPY.tabInternational : OFFERS_COPY.tabDomestic}
+                <span
+                  data-reserve-label={
+                    tab === "international" ? OFFERS_COPY.tabInternational : OFFERS_COPY.tabDomestic
+                  }
+                >
+                  {tab === "international" ? OFFERS_COPY.tabInternational : OFFERS_COPY.tabDomestic}
+                </span>
               </a>
             </li>
           ))}

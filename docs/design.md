@@ -170,27 +170,31 @@ web'de yüklenir. Yeni kod rol adını kullanır, mevcut kod aşamalı taşını
 | Profil harfi | `--avatar-bg`, `--avatar-ink` | `--ink`, `--paper` |
 | Kontrol yüksekliği | `--control-height`, `--control-height-lg` | 44px, 52px |
 
-### Aktif gezinme ve seçili durum (karar 0384, öneri: onay bekliyor, kodda yok)
+### Aktif gezinme ve seçili durum (karar 0384)
 
-Aktif gezinme ve seçili öğe yumuşak lime zemin, `--ink` metin ve 600 ağırlık taşır; pasif öğe nötrdür.
+Aktif gezinme ve seçili öğe lime tonlu zemin, `--selected-ink` metin ve 600 ağırlık taşır; pasif öğe
+ve hover nötrdür. Belirteçler `packages/ui/src/semantic.css` içindedir ve yalnız web'de yüklenir.
 
-| Belirteç | Değer |
-| --- | --- |
-| `--selected-bg` | `--brand` %28 + `--surface-raised` (açık `#ebfcc5`, koyu `#495c28`) |
-| `--selected-bg-hover` | `--brand` %40 + `--surface-raised` |
-| `--selected-ink` | `--ink` |
+| Belirteç | Açık | Koyu |
+| --- | --- | --- |
+| `--selected-bg` | `#EBFCC5` | `#252F19` |
+| `--selected-bg-hover` | `#E2F9AD` | `#2F3C1F` |
+| `--selected-ink` | `#101010` | `#B5F522` |
 
 | Durum | Görünüm |
 | --- | --- |
-| Hover (pasif) | `--surface-hover` |
+| Hover (pasif) | Bileşenin nötr hover'ı |
 | Seçili | `--selected-bg`, `--selected-ink`, 600 |
 | Seçili + hover ya da basılı | `--selected-bg-hover` |
-| Klavye odağı | `--focus-ring`, seçiliden bağımsız |
-| `forced-colors` | seçiliye 2px sistem çizgisi |
+| Klavye odağı | Mevcut odak halkası; seçiliden bağımsız |
+| Devre dışı | Mevcut soluk metin; seçili rengi almaz |
+| `forced-colors` | Seçili etiket 2px alt çizgi alır |
 
-Metin kontrastı açık 17,8:1, koyu 6,6:1. Açık temada zeminin sayfaya karşı kontrastı ~1,06:1 olduğu
-için durum yalnız zemine bırakılmaz; kalın yazı zorunludur. `--ai-tint` seçili durumda kullanılmaz.
-Parlak lime çizgi, çerçeve ya da metin olmaz. `aria-current`, `aria-selected`, `aria-pressed` korunur.
+Seçilebilir etiket `<span data-reserve-label={etiket}>` ile sarılır: kalın yazının genişliği önceden
+ayrılır, seçim değişince komşular kaymaz. Trendler sekmeleri aynı işi kendi `data-label` kuralıyla
+yapar. `--ai-tint` seçili durumda kullanılmaz. Açık temada parlak lime çizgi, çerçeve ya da metin
+olmaz; koyu temada seçili yazı lime'dır. `aria-current`, `aria-selected`, `aria-pressed`,
+`aria-checked` korunur. Yönetim paneli ve mobil uygulama kapsam dışıdır.
 
 ## Tipografi
 
@@ -685,8 +689,8 @@ tıklanmaz, `forced-colors` ve baskıda gizlidir; altlarındaki metin kontrastı
 ≥ 4.5:1 kalır.
 
 **Yapay zekâ ve seçili durum (karar 0376):** yukarıdaki yasağın istisnası. Limon, yapay zekâ
-eyleminde ve göstergesinde zemin olarak (`--ai-bg` / `--ai-ink`), seçili durumda ise yalnız ek
-işaret olarak kullanılabilir; durumu koyu ve kalın yazı taşır. Açık temada limon metin yoktur.
+eyleminde ve göstergesinde zemin olarak (`--ai-bg` / `--ai-ink`) kullanılır; seçili durum kendi
+`--selected-*` belirteçlerini kullanır (karar 0384). Açık temada limon metin yoktur.
 
 **Markalı footer:** `SiteFooter`, header ile aynı gerçek uygulama ikonunu ve
 ManiCepte marka adını taşır. Nötr yüzey, kısa limon vurgu çizgisi, bağlantı

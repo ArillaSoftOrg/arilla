@@ -629,8 +629,15 @@
 }
 
 .variantOption[aria-current="true"] {
-  border-color: var(--ink);
-  box-shadow: inset 0 0 0 var(--border-width) var(--ink);
+  border-color: var(--selected-ink);
+  box-shadow: inset 0 0 0 var(--border-width) var(--selected-ink);
+  background: var(--selected-bg);
+  color: var(--selected-ink);
+  font-weight: var(--font-weight-semibold);
+}
+
+.variantOption[aria-current="true"]:hover {
+  background: var(--selected-bg-hover);
 }
 
 .variantMeta {
@@ -908,4 +915,8 @@
   height: 100%;
   object-fit: contain;
   background: transparent;
+}
+
+.variantOption [data-reserve-label] {
+  align-items: flex-start;
 }
