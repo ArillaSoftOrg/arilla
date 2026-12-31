@@ -1,5 +1,5 @@
 import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
-import { useColorScheme } from "react-native";
+import { Appearance, useColorScheme } from "react-native";
 import { prefs, type ThemeChoice } from "../lib/prefs";
 import { dark, light } from "./tokens";
 
@@ -26,6 +26,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void prefs.theme().then(setState);
   }, []);
+  // Klavye ve sistem sayfaları da uygulamadaki tema seçimini izlesin.
+  useEffect(() => {
+    Appearance.setColorScheme(choice === "system" ? "unspecified" : choice);
+  }, [choice]);
   const isDark = choice === "dark" || (choice === "system" && system === "dark");
   const setChoice = (value: ThemeChoice) => {
     setState(value);

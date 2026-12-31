@@ -96,7 +96,7 @@ export default function Product() {
               Mağazalar
             </T>
             {data.offers.length === 0 ? <T tone="muted">Şu anda satışta teklif yok.</T> : null}
-            {data.offers.map((offer) => (
+            {data.offers.map((offer, index) => (
               <View
                 key={offer.offerId}
                 style={{
@@ -114,6 +114,8 @@ export default function Product() {
                 </T>
                 <Button
                   label="Mağazaya git"
+                  // Ana yönlendirme lime (ilk stoktaki teklif), diğerleri nötr (karar 0376).
+                  kind={index === data.offers.findIndex((o) => o.inStock) ? "brand" : "secondary"}
                   onPress={() => void openMerchant({ offerId: offer.offerId, surface: "compare" })}
                 />
               </View>

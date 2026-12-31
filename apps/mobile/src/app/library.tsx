@@ -18,6 +18,7 @@ export default function Library() {
         title="Kütüphanen hesabında"
         description="Kaydettiğin ürünleri görmek için giriş yap."
         action="Giriş yap"
+        actionKind="brand"
         onAction={() => router.push("/login")}
       />
     );

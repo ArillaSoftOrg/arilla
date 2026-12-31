@@ -12,6 +12,7 @@ import {
 } from "./tokens-lib.mjs";
 
 const cssPath = new URL("../../../packages/ui/src/tokens.css", import.meta.url);
+const semanticPath = new URL("../../../packages/ui/src/semantic.css", import.meta.url);
 const tokensTsPath = new URL("../src/ui/tokens.ts", import.meta.url);
 
 test("renk değerleri aynen geçer, camelCase anahtara döner", () => {
@@ -130,10 +131,23 @@ test("gerçek tokens.css: takma ad olan --media-mat belirteçleri iki temada da 
 });
 
 test("src/ui/tokens.ts, tokens.css'ten üretilenle birebir aynıdır (elle düzenlenmez)", () => {
-  assert.equal(readFileSync(tokensTsPath, "utf8"), generate(readFileSync(cssPath, "utf8")).text);
+  const sources = [cssPath, semanticPath].map((path) => readFileSync(path, "utf8"));
+  assert.equal(readFileSync(tokensTsPath, "utf8"), generate(...sources).text);
 });
 
 test("bileşik değerler (var() sonrası ek içerik) takma ad sayılmaz", () => {
   const ctx = { a: "#111111", b: "var(--a) solid", c: "var(--a) var(--a)", d: "var(--a))" };
   assert.deepEqual(resolveAll(ctx), { a: "#111111" });
+});
+
+test("seçili durum ve eylem rolleri web'in semantic.css değerleridir (karar 0384, 0394)", () => {
+  const sources = [cssPath, semanticPath].map((path) => readFileSync(path, "utf8"));
+  const { light, dark } = generate(...sources);
+  assert.deepEqual([light.selectedBg, light.selectedInk], ["#ebfcc5", "#101010"]);
+  assert.deepEqual([dark.selectedBg, dark.selectedInk], ["#252f19", "#b5f522"]);
+  for (const theme of [light, dark]) {
+    assert.equal(theme.brandActionBg, theme.brand);
+    assert.equal(theme.brandActionInk, theme.onBrand);
+    assert.equal(theme.actionBg, theme.accent);
+  }
 });

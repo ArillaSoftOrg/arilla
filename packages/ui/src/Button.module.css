@@ -26,6 +26,13 @@
   opacity: 0.5;
 }
 
+/* Yukleniyor (aria-busy): etiket bilgi tasir, yari saydam devre disi gorunumu okunakligi
+   dusururdu. Tam opaklik + bekleme imleci (karar 0391). */
+.button[aria-busy="true"]:disabled {
+  cursor: progress;
+  opacity: 1;
+}
+
 .button:focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
@@ -79,13 +86,10 @@
   border-color: var(--brand-action-bg-hover);
 }
 
-/* Yukleniyor (aria-busy): etiket bilgi tasir, yari saydam devre disi gorunumu
-   okunakligi dusururdu. Koyu lime tonu + tam opaklik (siyah metin ~11:1). */
+/* Lime eylemin bekleme tonu koyudur (siyah metin ~11:1). */
 .brand[aria-busy="true"]:disabled {
   background: var(--brand-action-bg-hover);
   border-color: var(--brand-action-bg-hover);
-  cursor: progress;
-  opacity: 1;
 }
 
 /* Ucuncul eylem: tek basina kontrol siniri tasimaz, bulunabilirligi metin
