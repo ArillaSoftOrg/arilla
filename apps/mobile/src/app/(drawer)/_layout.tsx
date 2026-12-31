@@ -1,6 +1,6 @@
 import { Drawer } from "expo-router/drawer";
 import { DrawerContent } from "../../ui/drawer-content";
-import { HeaderActions, MenuButton } from "../../ui/header";
+import { HeaderActions, HeaderBrand, MenuButton } from "../../ui/header";
 import { fonts, useTheme } from "../../ui/theme";
 
 const SCREENS = [
@@ -24,7 +24,15 @@ export default function DrawerLayout() {
       }}
     >
       {SCREENS.map(([name, title]) => (
-        <Drawer.Screen key={name} name={name} options={{ title }} />
+        <Drawer.Screen
+          key={name}
+          name={name}
+          options={{
+            title,
+            // Yalnız ana ekranın başlığı açılış animasyonunun inebileceği gerçek öğedir.
+            headerTitle: name === "index" ? (props) => <HeaderBrand {...props} /> : undefined,
+          }}
+        />
       ))}
     </Drawer>
   );

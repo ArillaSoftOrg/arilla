@@ -1,13 +1,15 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useState } from "react";
-import { KeyboardAvoidingView, ScrollView, StyleSheet } from "react-native";
+import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { errorText } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { useConsent } from "../../lib/consent";
 import { createChat, type Draft, newRequestKey } from "../../lib/send";
 import { T } from "../../ui/base";
+import { useAnchor } from "../../ui/brand-anchor";
 import { Composer } from "../../ui/composer";
 
 export default function Home() {
@@ -15,6 +17,7 @@ export default function Home() {
   const name = me?.user.displayName?.trim().split(/\s+/)[0];
   const ensureConsent = useConsent();
   const insets = useSafeAreaInsets();
+  const markAnchor = useAnchor("mark");
   const [error, setError] = useState<string | null>(null);
   // Aynı taslağın tekrar denemesi aynı anahtarı kullanır.
   const [key, setKey] = useState(newRequestKey);
@@ -50,11 +53,16 @@ export default function Home() {
       keyboardVerticalOffset={insets.top + 56}
     >
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        <Image
-          source={require("../../../assets/mark.png")}
-          style={styles.mark}
-          accessible={false}
-        />
+        {/* Açılış animasyonunun görünürlüğünü yönettiği gerçek logo (bkz. ui/brand-anchor.tsx). */}
+        <View ref={markAnchor.ref} collapsable={false} style={styles.mark}>
+          <Animated.View style={markAnchor.style}>
+            <Image
+              source={require("../../../assets/mark.png")}
+              style={styles.markImage}
+              accessible={false}
+            />
+          </Animated.View>
+        </View>
         <T variant="title" style={styles.center} accessibilityRole="header">
           {name ? `Merhaba ${name}, bugün ne arıyorsun?` : "Bugün ne arıyorsun?"}
         </T>
@@ -73,6 +81,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   body: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 28, gap: 20 },
   mark: { width: 72, height: 72, alignSelf: "center" },
+  markImage: { width: 72, height: 72 },
   center: { textAlign: "center" },
   error: { textAlign: "center", paddingHorizontal: 20 },
 });
