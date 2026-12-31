@@ -1,0 +1,66 @@
+import { PriceDropCard, ProductCard } from "@arilla/ui";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { cardTitles } from "./lib/card-titles.ts";
+
+const base = { href: "/urun/x", title: "Acme Pantolon", imageUrl: null, minPrice: 1000 };
+const card = (props: Record<string, unknown>) =>
+  renderToStaticMarkup(createElement(ProductCard, { ...base, quiet: true, ...props }));
+
+describe("ortak ürün kartı (karar 0394)", () => {
+  it("sırası: marka, ad, fiyat, mağaza", () => {
+    const html = card({
+      brand: "Acme",
+      offerCount: 3,
+      offerCountLabel: (n: number) => `${n} mağaza`,
+    });
+    const at = ["Acme<", "data-card-title", "data-card-price", "3 mağaza"].map((s) =>
+      html.indexOf(s),
+    );
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+    expect(at[0]).toBeGreaterThan(-1);
+  });
+
+  it("veride olmayan ya da yer tutucu marka satır üretmez", () => {
+    for (const brand of [null, "", "Diğer", "Markasız", "Genel Markalar"]) {
+      const html = card({ brand });
+      expect(html).not.toContain("brandRow");
+      if (brand) expect(html).not.toContain(brand);
+    }
+  });
+
+  it("menü bağlantının dışında durur; verilmezse düğme çizilmez", () => {
+    const menu = createElement("button", { type: "button" }, "⋯");
+    const html = card({ menu });
+    expect(html.indexOf("<button")).toBeGreaterThan(html.indexOf("</a>"));
+    expect(card({})).not.toContain("<button");
+  });
+
+  it("markalı kartın kısa başlığı markayı başa eklemez", () => {
+    const titles = cardTitles([{ productId: 1, title: "yüksek bel jean pantolon" }]);
+    expect(titles.get(1)).toBe("yüksek bel jean pantolon");
+  });
+
+  it("fiyat düşüşü kartı sıra numarası göstermez, markasız veride mağazayı tekrar etmez", () => {
+    const html = renderToStaticMarkup(
+      createElement(PriceDropCard, {
+        href: "/urun/x",
+        title: "Pantolon",
+        brand: null,
+        store: "Trendyol",
+        imageUrl: null,
+        currency: "TRY",
+        currentPrice: 1000,
+        referencePrice: 2000,
+        savings: 1000,
+        dropPercent: 50,
+        spark: [],
+        savingsLabel: (amount: string) => `${amount} tasarruf`,
+      }),
+    );
+    expect(html.match(/Trendyol/g)).toHaveLength(1);
+    expect(html).not.toContain("001");
+    expect(html).toContain("%50");
+  });
+});

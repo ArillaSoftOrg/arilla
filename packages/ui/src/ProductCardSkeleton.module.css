@@ -46,6 +46,20 @@
   border-radius: var(--radius-sm);
 }
 
+/* Sade kart iskeleti (karar 0394): gercek kartla ayni kutusuz yapi. */
+.quiet {
+  border: 0;
+  background: transparent;
+}
+
+.quiet .media {
+  border-radius: var(--radius-lg);
+}
+
+.quiet .body {
+  padding: var(--space-2) 2px 0;
+}
+
 /* Sakin bir parilti; yalnizca hareket tercihi olmayanlarda. Sure belirtecten
    turer: reduced-motion altinda belirtec 0'a cekilir, animasyon da durur. */
 @media (prefers-reduced-motion: no-preference) {

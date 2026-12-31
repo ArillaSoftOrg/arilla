@@ -533,7 +533,7 @@ bulundur.
 | Arama girdisi | ana sayfa, üst çubuk | Fotoğraf yükleme aynı girdide |
 | Netleştirme çubuğu | `/ara` | Sonuçların üstünde, sonuçları beklemez |
 | Sonuç sekmeleri | `/ara` | Üç sekme, tanımları `search.md` içinde |
-| Ürün kartı | her yerde | Fotoğraf, başlık, fiyat, mağaza sayısı |
+| Ürün kartı | her yerde | Fotoğraf, marka (varsa), başlık, fiyat, mağaza ya da mağaza sayısı (karar 0394) |
 | Fiyat farkı | ürün sayfası | Yukarıdaki blok |
 | Beden rozeti | ürün kartı ve sayfası | "Senin bedenin var" |
 | Mağaza satırı | ürün sayfası | Logo, fiyat, kargo dahil toplam, stok, çıkış |
@@ -821,7 +821,14 @@ boyunca; depolama yok.
 sıralama sekmeleri tek satır (~34 px görsel, 44 px dokunma alanı), kart köşesi 16 px, kart boşluğu 12 px,
 asistan ve kullanıcı metni 16 px. Tüm değerler mevcut belirteçlerden; renk eklenmedi.
 
-## Fiyat düşüşü kartı (karar 0379)
+## Ortak ürün kartı (karar 0394)
 
-Rozet ve grafik rengi düşüşe göre: %40+ `--drop-strong` (açık #0e7490, koyu #5fcfe3), %25+
-`--warning`, altı `--save`. Satırda masaüstünde ~5,5, tablette ~3,5, telefonda ~2,2 kart.
+Keşfet, arama, sohbet, Fiyatı Düşenler, Kaydettiklerim ve Alarmlarım: kutusuz kart, `--radius-lg`
+görsel; marka, en çok iki satır ad, 17 px / 700 fiyat, mağaza. Favori görselin sağ üstünde ve
+nötr, "⋯" marka satırında. İndirim yalnız `--save`; yeni lime kullanılmaz. Veride olmayan bilgi
+(marka, mağaza, renk) için yer açılmaz ya da uydurulmaz. Sütun sayıları ve masonry değişmez.
+
+## Fiyat düşüşü kartı (karar 0379, 0394)
+
+Ortak kart üzerine üstü çizili referans fiyat, "↓ %N", tasarruf tutarı ve küçük fiyat çizgisi;
+hepsi `--save`. Satırda masaüstünde ~5,5, tablette ~3,5, telefonda ~2,2 kart.

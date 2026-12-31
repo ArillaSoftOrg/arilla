@@ -1,16 +1,19 @@
 "use client";
 
-import { Badge, Button, formatTRY, ProductImage } from "@arilla/ui";
+import { Badge, Button, formatTRY, ProductCard } from "@arilla/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import styles from "../account-list-page.module.css";
+import grid from "../kaydettiklerim/page.module.css";
 import { deleteAlertAction } from "./actions.ts";
+import styles from "./alerts.module.css";
 
 export interface AlertsListClientItem {
   alertId: number;
   slug: string;
   title: string;
   primaryImageUrl: string | null;
+  /** Urunun guncel en dusuk fiyati (kurus); yoksa "—". */
+  minPrice: number | null;
   kind: "price_drop" | "any_drop" | "restock" | "size_restock";
   targetPrice: number | null;
   sizeNorm: string | null;
@@ -50,35 +53,30 @@ export function AlertsListClient({ items }: { items: AlertsListClientItem[] }) {
 
   return (
     // biome-ignore lint/a11y/noRedundantRoles: `list-style: none` Safari/VoiceOver'da liste rolunu dusurur.
-    <ul role="list" className={styles.alertList}>
+    <ul role="list" className={grid.grid}>
       {items.map((item) => {
         const detail = detailText(item);
         return (
-          <li key={item.alertId} className={styles.alertRow}>
-            <span className={styles.alertThumb} aria-hidden="true">
-              {item.primaryImageUrl ? (
-                <ProductImage
-                  src={item.primaryImageUrl}
-                  alt=""
-                  fit="contain"
-                  className={styles.alertThumbImage}
-                />
-              ) : null}
-            </span>
-            <div className={styles.alertBody}>
-              <a href={`/urun/${item.slug}`} className={styles.alertTitle}>
-                {item.title}
-              </a>
-              <div className={styles.alertMeta}>
-                <Badge>{KIND_LABEL[item.kind]}</Badge>
-                {!item.isActive ? <Badge>Gönderildi</Badge> : null}
-                {detail ? <span className={styles.alertDetail}>{detail}</span> : null}
-              </div>
+          <li key={item.alertId} className={grid.item}>
+            <div className={grid.cardSlot}>
+              <ProductCard
+                quiet
+                href={`/urun/${item.slug}`}
+                title={item.title}
+                imageUrl={item.primaryImageUrl}
+                minPrice={item.minPrice}
+              />
+            </div>
+            <div className={styles.meta}>
+              <Badge>{KIND_LABEL[item.kind]}</Badge>
+              {!item.isActive ? <Badge>Gönderildi</Badge> : null}
+              {detail ? <span className={styles.detail}>{detail}</span> : null}
             </div>
             <Button
               type="button"
               variant="secondary"
-              className={styles.alertAction}
+              className={styles.remove}
+              aria-label={`Alarmı kaldır: ${item.title}`}
               disabled={pendingId === item.alertId}
               onClick={() => handleDelete(item.alertId)}
             >

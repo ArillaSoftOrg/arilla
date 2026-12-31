@@ -1,12 +1,8 @@
-import {
-  displayTitleMap,
-  findResearchProducts,
-  loadResearchProducts,
-  type ResearchRunView,
-} from "@arilla/core";
+import { findResearchProducts, loadResearchProducts, type ResearchRunView } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
 import { ProductCard } from "@arilla/ui";
 import { type ReactNode, Suspense } from "react";
+import { cardTitles } from "../lib/card-titles.ts";
 import { cardPriceProps } from "../lib/search/search-results.tsx";
 import { AfterReveal, ChatMarkdown } from "./chat-markdown.tsx";
 import { RESEARCH_COPY } from "./research-copy.ts";
@@ -85,7 +81,7 @@ async function CatalogMatches({
   );
   if (items.length === 0 && instead) return instead;
   if (items.length === 0 && notes.length === 0) return null;
-  const titles = displayTitleMap(items);
+  const titles = cardTitles(items);
   return (
     <section className={styles.researchSection}>
       {items.length > 0 ? (
