@@ -1,3 +1,7 @@
+manicepte-sans-v1-*.woff2 ("ManiCepte Sans") is a Modified Version of IBM Plex Sans Variable:
+width axis removed, weights limited to 400-700, split into two character subsets and renamed,
+because "Plex" is a Reserved Font Name. See scripts/build-fonts.py. The licence below applies.
+
 Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.

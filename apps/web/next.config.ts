@@ -95,6 +95,12 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      // Karar 0388: surum adi tasiyan font dosyalari hic degismez. Ustteki kuraldan SONRA
+      // gelmelidir (ayni basligi ezer).
+      {
+        source: "/fonts/:file(manicepte-sans-v\\d+-.*)",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
     ];
   },
   // Karar 0219: hero (LCP) PNG'leri AVIF/WebP olarak, boyuta uygun servis edilir.
