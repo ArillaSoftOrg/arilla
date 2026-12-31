@@ -119,7 +119,7 @@ describe("mobile API", () => {
     ).toBe(404);
   });
 
-  it("never treats the client capability header as authorization (decision 0386)", async () => {
+  it("never treats the client capability header as authorization (decision 0389)", async () => {
     const client = "ios; 99.0.0; blocks=timeline,sources,admin";
     const created = await call("POST", "chats", {
       token: alice,
@@ -283,7 +283,7 @@ describe("mobile API", () => {
     expect(last?.blocks.map((b) => b.type)).toEqual(["text", "products"]);
     expect(last?.blocks[0]?.markdown).toContain("Beta One benzer bir taban kullanır.");
     expect(last?.blocks[0]?.markdown).not.toContain("geçici");
-    // Karar 0386: başlıksız (yayınlanmış 1.0.0) istemci yalnız bildiği blokları alır.
+    // Karar 0389: başlıksız (yayınlanmış 1.0.0) istemci yalnız bildiği blokları alır.
     expect(legacyViolations(view.data)).toEqual([]);
   });
 

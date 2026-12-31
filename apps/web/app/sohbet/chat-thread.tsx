@@ -164,7 +164,7 @@ export function ChatThread({
         const latest = message.seq === latestSearch?.seq;
         const sort = intent && latest ? parseSortKey(sortParam, intent, uxV2) : "secilen";
         const run = research.find((r) => r.assistantSeq === message.seq);
-        // Karar 0386: neyin gösterileceği web ve mobil için aynı kuraldan gelir.
+        // Karar 0389: neyin gösterileceği web ve mobil için aynı kuraldan gelir.
         const plan = planAssistantMessage({ message, lastSeq, searching: intent !== null, run });
         const { answering, softState, softPending, searchBlock, replacedIntro } = plan;
         // Karar 0300: bekleyen netleştirme sorusu mobilde panelde gösterilir (kopyası gizlenebilir).

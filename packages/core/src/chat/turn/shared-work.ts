@@ -1,5 +1,5 @@
 /**
- * Web ve mobilin ortak tur işi (karar 0386). İki platform ve kurtarma işi AYNI işlevleri çağırır;
+ * Web ve mobilin ortak tur işi (karar 0389). İki platform ve kurtarma işi AYNI işlevleri çağırır;
  * tekillik mevcut tur kirası, `model_calls` sayacı ve araştırma kirasıyla sağlanır.
  * `TURN_WORK=legacy`: mobilde yeni davranışlar ve kurtarma kapanır (geri alma).
  */

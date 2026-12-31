@@ -6,7 +6,7 @@ import {
 } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
 
-/** Yarım kalan sohbet turlarını bitirir (karar 0386); iş mantığı `core/chat/turn` içindedir. */
+/** Yarım kalan sohbet turlarını bitirir (karar 0389); iş mantığı `core/chat/turn` içindedir. */
 export const maxDuration = 90;
 
 export async function GET(request: Request): Promise<Response> {

@@ -9,7 +9,7 @@ export const API_ROOT = `${API_URL}/api/mobile/v1`;
 // okhttp'nin varsayılan kimliği sunucuda bot sayılır; mağaza çıkışı için uygulama kendini tanıtır.
 export const USER_AGENT = `ManiCepte/${Constants.expoConfig?.version ?? "1"} (${Platform.OS} ${Platform.Version}) Mobile`;
 
-// Karar 0386: bu sürümün çizebildiği bloklar; yeni tür eklenince burada da yazılmadan derlenmez.
+// Karar 0389: bu sürümün çizebildiği bloklar; yeni tür eklenince burada da yazılmadan derlenmez.
 const BLOCKS: Record<MobileBlock["type"], true> = {
   text: true,
   question: true,

@@ -1,5 +1,5 @@
 /**
- * Yayınlanmış ilk uygulamanın (1.0.0, 645d3119) sohbet yanıtından beklediği alanlar (karar 0386).
+ * Yayınlanmış ilk uygulamanın (1.0.0, 645d3119) sohbet yanıtından beklediği alanlar (karar 0389).
  * DONDURULMUŞTUR: sunucu değişince burası güncellenmez; kırılıyorsa eski uygulama da kırılır.
  * Yalnız testler kullanır.
  */

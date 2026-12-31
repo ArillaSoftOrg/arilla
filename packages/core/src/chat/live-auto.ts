@@ -530,7 +530,7 @@ export async function readAutoShopping(
 }
 
 /**
- * Web ve mobilin ortak otomatik Shopping adımı (karar 0386): arama BU istekte hesaplandıysa karar
+ * Web ve mobilin ortak otomatik Shopping adımı (karar 0389): arama BU istekte hesaplandıysa karar
  * verilir, değilse kayıtlı sonuç okunur (yeni çağrı yok). Hata katalog sonucunu etkilemez.
  */
 export async function ensureAutoShopping(

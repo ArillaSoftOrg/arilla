@@ -1,4 +1,4 @@
-# Google internet sonuçlarının mobilde gösterimi (karar 0386)
+# Google internet sonuçlarının mobilde gösterimi (karar 0389)
 
 31 Aralık 2026. Hukuki görüş değildir. Sonuç: **mobilde kapalı kalır.**
 

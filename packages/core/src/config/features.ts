@@ -1,5 +1,5 @@
 /**
- * İstemcide görünen özelliklerin tek kaydı (karar 0386): web sayfası ve mobil `config` ucu aynı
+ * İstemcide görünen özelliklerin tek kaydı (karar 0389): web sayfası ve mobil `config` ucu aynı
  * çözümlemeyi okur. Ortam değişkeni adları ve anlamları değişmez.
  *
  * `FEATURE_PLATFORM_OFF=image:ios,sse:android`: bir platformda arayüzü acil kapatır (boşsa etkisiz).

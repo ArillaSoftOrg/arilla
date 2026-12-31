@@ -161,7 +161,7 @@ jobs:
       # bazi testler `from tests.test_... import` kullanir, duz `pytest` bulamaz.
       - run: python -m pytest -m "not integration"
 
-  # Karar 0386: web ve mobil aynı sunucu davranışını vermeli. Yalnız parite ve mobil sözleşme
+  # Karar 0389: web ve mobil aynı sunucu davranışını vermeli. Yalnız parite ve mobil sözleşme
   # testleri koşar (tüm entegrasyon paketi değil); veritabanı ve Redis bu işe özeldir.
   parity:
     name: web ve mobil parite

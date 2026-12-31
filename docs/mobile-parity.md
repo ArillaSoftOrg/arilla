@@ -1,4 +1,4 @@
-# Web ve mobil farkları (karar 0386)
+# Web ve mobil farkları (karar 0389)
 
 Burada yazmayan bir davranış farkı hatadır. Android ve iOS aynı koddur (`apps/mobile`); iOS cihazda
 doğrulanmadı.

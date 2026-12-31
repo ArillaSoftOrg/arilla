@@ -1,6 +1,6 @@
 /**
  * Otomatik internet aramasının (karar 0357) bölüm dizilişi ve metinleri; web ve mobil aynısını
- * kullanır (karar 0386). Saf dosya: import yok.
+ * kullanır (karar 0389). Saf dosya: import yok.
  */
 export const CHAT_LIVE_AUTO_COPY = {
   intro: "Aradığın ürünü katalogda bulamadım, internette de baktım.",

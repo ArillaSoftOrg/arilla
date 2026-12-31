@@ -85,7 +85,7 @@ export async function waitForAnswer(
         wake();
         return;
       }
-      // Aşama metni yalnız sunucudan gelir (karar 0386).
+      // Aşama metni yalnız sunucudan gelir (karar 0389).
       const step = JSON.parse(data) as { label?: string; done?: string[] };
       if (!live && step.label) {
         options.onProgress({ label: step.label, done: step.done ?? [], opening: null });

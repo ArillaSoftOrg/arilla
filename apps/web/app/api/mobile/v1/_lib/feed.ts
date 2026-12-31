@@ -308,7 +308,7 @@ async function linkBlocks(
       return [{ type: "failed", title: copy.title, description: copy.description }];
     }
     if (!results) return [];
-    // Karar 0381/0386: web ile aynı lig kaydı (yalnız güncel link bloğu; kanca fırlatmaz).
+    // Karar 0381/0389: web ile aynı lig kaydı (yalnız güncel link bloğu; kanca fırlatmaz).
     if (viewerId !== null && isSharedTurnWorkEnabled()) {
       await noteLeagueLinkResult(db, {
         userId: viewerId,
@@ -609,7 +609,7 @@ export async function loadMobileConversation(
     }
     const blocks: MobileBlock[] = [];
     const run = research.find((r) => r.assistantSeq === message.seq);
-    // Karar 0386: neyin gösterileceği web ile aynı kuraldan gelir.
+    // Karar 0389: neyin gösterileceği web ile aynı kuraldan gelir.
     const plan = planAssistantMessage({
       message,
       lastSeq,

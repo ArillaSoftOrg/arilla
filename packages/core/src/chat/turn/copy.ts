@@ -1,5 +1,5 @@
 /**
- * Arama turunun kullanıcıya görünen metinleri; web ve mobil AYNI metni kullanır (karar 0386).
+ * Arama turunun kullanıcıya görünen metinleri; web ve mobil AYNI metni kullanır (karar 0389).
  * Saf dosya: import yok, istemci paketine girebilir.
  */
 export const SEARCH_TURN_COPY = {
@@ -39,7 +39,7 @@ export function visibleCompareNotes(notes: readonly string[]): string[] {
   return notes.filter((note) => !/^İncelenen \d+ sonuç içinde, yalnızca /.test(note));
 }
 
-/** Tur olayı aşamalarının telefonda gösterilen metni (karar 0386): istemci kendi kopyasını tutmaz. */
+/** Tur olayı aşamalarının telefonda gösterilen metni (karar 0389): istemci kendi kopyasını tutmaz. */
 export function turnStageLabel(stage: unknown): { label: string; done: string[] } | null {
   if (stage === "interpret") return { label: "İsteğini anlıyorum", done: [] };
   if (stage === "interpreted" || stage === "search" || stage === "searching") {

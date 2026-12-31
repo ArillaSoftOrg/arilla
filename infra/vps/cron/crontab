@@ -1,5 +1,5 @@
 # Zamanlayici (UTC). Cron isleri icin tek kaynak bu dosyadir (karar 0281): 4
-# gunluk is, 15 dk'lik iki is ve dakikalik sohbet kurtarma (0386). Tablonun beklenen islerle uyumu
+# gunluk is, 15 dk'lik iki is ve dakikalik sohbet kurtarma (0389). Tablonun beklenen islerle uyumu
 # infra/vps/bin/smoke-local.sh tarafindan denetlenir.
 #
 # dk saat gun ay haftagunu  komut
