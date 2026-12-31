@@ -1,8 +1,9 @@
 "use client";
 
 import { Button, Input, PasswordInput } from "@arilla/ui";
-import { type ReactNode, useActionState } from "react";
+import { type ReactNode, type Ref, useActionState } from "react";
 import { useFormStatus } from "react-dom";
+import { useFormResultFocus } from "../lib/form-result-focus.ts";
 import {
   forgotPasswordAction,
   loginAction,
@@ -47,11 +48,13 @@ function SubmitButton({
   );
 }
 
-/** Şifre alanının altında gösterilemeyen hatalar form başında uyarı olur. */
+/** Bir alanın altında gösterilemeyen hatalar form başında uyarı olur (iki kez okunmasın). */
 function FormNotice({ state }: { state: CredentialFormState }) {
-  if (state.status !== "error" || PASSWORD_FIELD_ERRORS.has(state.code)) return null;
+  if (state.status !== "error" || PASSWORD_FIELD_ERRORS.has(state.code) || emailError(state)) {
+    return null;
+  }
   return (
-    <p role="alert" className={styles.notice}>
+    <p role="alert" className={styles.notice} data-form-result="" tabIndex={-1}>
       {credentialErrorText(state.code)}
     </p>
   );
@@ -78,14 +81,16 @@ function SentPanel({
   body,
   email,
   children,
+  ref,
 }: {
+  ref?: Ref<HTMLDivElement>;
   title: string;
   body: string;
   email: string;
   children?: ReactNode;
 }) {
   return (
-    <div className={styles.form} role="status">
+    <div ref={ref} className={styles.form} role="status" data-form-result="" tabIndex={-1}>
       <h2 className={styles.sentTitle}>{title}</h2>
       <p className={styles.sentBody}>
         <strong>{email}</strong>
@@ -107,8 +112,9 @@ export function ResendVerificationForm({
 }) {
   const [state, action] = useActionState(resendVerificationAction, IDLE);
   const sentTo = state.status === "sent" ? state.email : undefined;
+  const formRef = useFormResultFocus<HTMLFormElement>(state);
   return (
-    <form action={action} className={styles.form}>
+    <form ref={formRef} action={action} className={styles.form}>
       {heading ? <p className={styles.sentBody}>{COPY.resendHeading}</p> : null}
       <input type="hidden" name="next" value={next} />
       <Input
@@ -124,7 +130,7 @@ export function ResendVerificationForm({
       />
       <FormNotice state={state} />
       {sentTo ? (
-        <p role="status" className={styles.notice}>
+        <p role="status" className={styles.notice} data-form-result="" tabIndex={-1}>
           {COPY.resentBody}
         </p>
       ) : null}
@@ -135,8 +141,9 @@ export function ResendVerificationForm({
 
 export function LoginForm({ next }: { next: string }) {
   const [state, action] = useActionState(loginAction, IDLE);
+  const formRef = useFormResultFocus<HTMLFormElement>(state);
   return (
-    <form action={action} className={styles.form}>
+    <form ref={formRef} action={action} className={styles.form}>
       <input type="hidden" name="next" value={next} />
       <FormNotice state={state} />
       <Input
@@ -165,15 +172,22 @@ export function LoginForm({ next }: { next: string }) {
 
 export function RegisterForm({ next }: { next: string }) {
   const [state, action] = useActionState(registerAction, IDLE);
+  const formRef = useFormResultFocus<HTMLFormElement>(state);
+  const panelRef = useFormResultFocus<HTMLDivElement>(state);
   if (state.status === "sent") {
     return (
-      <SentPanel title={COPY.checkEmailTitle} body={COPY.checkEmailBody} email={state.email}>
+      <SentPanel
+        ref={panelRef}
+        title={COPY.checkEmailTitle}
+        body={COPY.checkEmailBody}
+        email={state.email}
+      >
         <ResendVerificationForm email={state.email} next={next} heading />
       </SentPanel>
     );
   }
   return (
-    <form action={action} className={styles.form}>
+    <form ref={formRef} action={action} className={styles.form}>
       <input type="hidden" name="next" value={next} />
       <FormNotice state={state} />
       <Input
@@ -195,13 +209,20 @@ export function RegisterForm({ next }: { next: string }) {
 
 export function ForgotPasswordForm({ next = "/" }: { next?: string }) {
   const [state, action] = useActionState(forgotPasswordAction, IDLE);
+  const formRef = useFormResultFocus<HTMLFormElement>(state);
+  const panelRef = useFormResultFocus<HTMLDivElement>(state);
   if (state.status === "sent") {
     return (
-      <SentPanel title={COPY.forgotSentTitle} body={COPY.forgotSentBody} email={state.email} />
+      <SentPanel
+        ref={panelRef}
+        title={COPY.forgotSentTitle}
+        body={COPY.forgotSentBody}
+        email={state.email}
+      />
     );
   }
   return (
-    <form action={action} className={styles.form}>
+    <form ref={formRef} action={action} className={styles.form}>
       <input type="hidden" name="next" value={next} />
       <FormNotice state={state} />
       <Input
@@ -223,8 +244,9 @@ export function ForgotPasswordForm({ next = "/" }: { next?: string }) {
 export function ResetPasswordForm({ token }: { token: string }) {
   const [state, action] = useActionState(resetPasswordAction, IDLE);
   const code = errorCode(state);
+  const formRef = useFormResultFocus<HTMLFormElement>(state);
   return (
-    <form action={action} className={styles.form}>
+    <form ref={formRef} action={action} className={styles.form}>
       <input type="hidden" name="token" value={token} />
       <FormNotice state={state} />
       {code === "token_expired" || code === "token_used" ? (
