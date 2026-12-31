@@ -1,5 +1,5 @@
 /**
- * Bir arama turunun bütün kararları (karar 0389): kaynaklar, sıra, notlar, boş/kesilmiş sonuç,
+ * Bir arama turunun bütün kararları (karar 0390): kaynaklar, sıra, notlar, boş/kesilmiş sonuç,
  * değerlendirme, karşılaştırma ve takip önerileri. Web ve mobil AYNI sonucu yalnız çizer.
  * Yeni bir arama davranışı buraya yazılır, istemciye değil.
  */

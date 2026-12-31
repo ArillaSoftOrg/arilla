@@ -1,4 +1,4 @@
-# 0389 — Web ve mobil için tek sohbet turu: tek iş, tek kurucu
+# 0390 — Web ve mobil için tek sohbet turu: tek iş, tek kurucu
 
 ## Karar
 

@@ -1,5 +1,5 @@
 /**
- * Bir asistan mesajında neyin gösterileceği (karar 0389): web ve mobil aynı kuralı kullanır.
+ * Bir asistan mesajında neyin gösterileceği (karar 0390): web ve mobil aynı kuralı kullanır.
  * Saf dosya: import yok.
  */
 interface QuestionMessage {

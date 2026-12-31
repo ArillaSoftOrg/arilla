@@ -1,5 +1,5 @@
 /**
- * Mobil istemcinin bildirdiği sürüm ve blok yeteneği (karar 0389).
+ * Mobil istemcinin bildirdiği sürüm ve blok yeteneği (karar 0390).
  *
  * Bu bilgi YETKİ DEĞİLDİR: istemci istediğini yazabilir. Yalnız aynı kullanıcının zaten göreceği
  * içeriğin SUNUMUNU uyarlar; hiçbir erişim, bayrak, kota ya da veri kararı buna bakmaz.

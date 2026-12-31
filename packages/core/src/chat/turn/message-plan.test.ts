@@ -10,7 +10,7 @@ const run = (status: string, texts: string[] = [], failure: string | null = null
 const plan = (r: ReturnType<typeof run> | undefined, message = search) =>
   planAssistantMessage({ message, lastSeq: 2, searching: true, run: r });
 
-describe("planAssistantMessage (decision 0389)", () => {
+describe("planAssistantMessage (decision 0390)", () => {
   it("shows the catalog search when there is no research", () => {
     expect(plan(undefined)).toMatchObject({
       searchBlock: true,

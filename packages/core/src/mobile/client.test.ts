@@ -21,7 +21,7 @@ const newBlocks: MobileBlock[] = [
 const types = (c: MobileConversation) =>
   c.messages.flatMap((m) => (m.role === "assistant" ? m.blocks.map((b) => b.type) : []));
 
-describe("mobile client capabilities (decision 0389)", () => {
+describe("mobile client capabilities (decision 0390)", () => {
   it("treats a missing or unreadable header as the first released app", () => {
     for (const header of [null, "", "garbage", "x;y;z"]) {
       expect([...parseMobileClient(header).blocks]).toEqual([...BASE_BLOCKS]);

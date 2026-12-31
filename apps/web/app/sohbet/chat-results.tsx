@@ -406,7 +406,7 @@ export async function ChatResults({
     isFeatureUser("WEB_SEARCH_USERS", viewerId)
       ? CHAT_COPY.webResultsNotKept
       : null;
-  // Karar 0389: kaynak, sıra, not ve değerlendirme kararları web ve mobil için TEK yerde.
+  // Karar 0390: kaynak, sıra, not ve değerlendirme kararları web ve mobil için TEK yerde.
   const turn = await composeSearchTurn(getDatabase(), {
     ...turnInput,
     intent,

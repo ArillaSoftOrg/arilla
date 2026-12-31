@@ -98,7 +98,7 @@ export async function ConversationView({
     ? await loadResearchRuns(getDatabase(), { userId, conversationId: view.id }).catch(() => [])
     : [];
 
-  // Karar 0389: görünür özellikler mobil `config` ile aynı kayıttan.
+  // Karar 0390: görünür özellikler mobil `config` ile aynı kayıttan.
   const features = resolveFeatures({ userId, platform: "web" });
   const imageEnabled = features.image;
   const imageConsent = imageEnabled && (await hasChatImageConsent(getDatabase(), userId));

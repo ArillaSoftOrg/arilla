@@ -38,7 +38,7 @@ import { clientIp } from "../../../../lib/client-ip.ts";
 import { bearerToken, fail, json, notFound, readJson } from "./http.ts";
 
 export function config(request: Request): Response {
-  // Karar 0389: web ile aynı kayıt. Platform bildirimi yalnız arayüzü daraltabilir.
+  // Karar 0390: web ile aynı kayıt. Platform bildirimi yalnız arayüzü daraltabilir.
   const { platform } = parseMobileClient(request.headers.get(CLIENT_HEADER));
   const features = resolveFeatures({ userId: null, platform });
   const result: MobileConfig = {

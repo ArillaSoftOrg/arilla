@@ -1,5 +1,5 @@
 /**
- * Yarım kalan turların kurtarılması (karar 0389) — gerçek yerel Postgres, sahte model.
+ * Yarım kalan turların kurtarılması (karar 0390) — gerçek yerel Postgres, sahte model.
  * Senaryolar: süreç ölmeden önce hiç çağrı yok; çağrıdan sonra kesinti; eşzamanlı işleme.
  */
 import type { Database } from "@arilla/db";
@@ -86,7 +86,7 @@ afterAll(async () => {
   });
 });
 
-describe("shared turn recovery (decision 0389)", () => {
+describe("shared turn recovery (decision 0390)", () => {
   it("finishes a turn nobody ran, exactly once", async () => {
     const id = await pendingConversation(120);
     const { interpreter, calls } = counting();

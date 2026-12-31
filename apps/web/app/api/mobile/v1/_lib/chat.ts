@@ -61,7 +61,7 @@ function scheduleTurn(userId: number, conversationId: string): void {
     const interpreter = getChatInterpreter();
     after(async () => {
       const input = { userId, conversationId, interpreter };
-      // Karar 0389: web gibi, araştırma da sunucuda başlar.
+      // Karar 0390: web gibi, araştırma da sunucuda başlar.
       await (isSharedTurnWorkEnabled() ? processTurnAndResearch : processPendingTurn)(
         getDatabase(),
         input,
@@ -155,7 +155,7 @@ export async function createChat(request: Request, user: SessionUser): Promise<R
 export async function readChat(request: Request, user: SessionUser, id: string): Promise<Response> {
   const view = await loadMobileConversation(user, id);
   if (!view) return notFound();
-  // Karar 0389: yalnız sunum uyarlanır; yetki ve içerik kararı başlığa bakmaz.
+  // Karar 0390: yalnız sunum uyarlanır; yetki ve içerik kararı başlığa bakmaz.
   return json(adaptConversation(view, parseMobileClient(request.headers.get(CLIENT_HEADER))));
 }
 

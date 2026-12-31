@@ -26,7 +26,7 @@ const sources = (dir: string): string[] =>
     return path.endsWith(".ts") && !path.endsWith(".test.ts") ? [path] : [];
   });
 
-describe("feature registry (decision 0389)", () => {
+describe("feature registry (decision 0390)", () => {
   it("forces every new flag to be registered or marked server only", () => {
     const flags = sources(join(import.meta.dirname, "..")).flatMap((file) =>
       [

@@ -91,7 +91,7 @@ export type MobileBlock =
       type: "failed";
       title: string;
       description: string;
-      /** Yeniden aranabilen katalog araması (karar 0389): aramayı taşıyan mesajın sırası. */
+      /** Yeniden aranabilen katalog araması (karar 0390): aramayı taşıyan mesajın sırası. */
       retry?: { seq: number };
     };
 

@@ -1,5 +1,5 @@
 /**
- * Web ve mobil parite testi (karar 0389): aynı kullanıcı, aynı tur, aynı veri; web sayfası sunucuda
+ * Web ve mobil parite testi (karar 0390): aynı kullanıcı, aynı tur, aynı veri; web sayfası sunucuda
  * gerçekten çizilir, mobil uç çağrılır. Sahte yorumlayıcı, gerçek yerel Postgres ve Redis.
  *
  * `PERF_RUNS=30` ile aynı senaryolar ölçülür ve p50/p95 tablosu basılır (yalnız yerel karşılaştırma
@@ -159,7 +159,7 @@ const percentile = (values: number[], p: number) => {
   return Math.round(sorted[Math.min(sorted.length - 1, Math.ceil(p * sorted.length) - 1)] ?? 0);
 };
 
-describe("web and mobile chat parity (decision 0389)", () => {
+describe("web and mobile chat parity (decision 0390)", () => {
   let owner: ReturnType<typeof createDatabase>["$client"];
   const users: number[] = [];
 
