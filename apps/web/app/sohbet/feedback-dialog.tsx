@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@arilla/ui";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { CHAT_COPY } from "./chat-copy.ts";
 import styles from "./sohbet.module.css";
@@ -80,7 +81,7 @@ export function FeedbackDialog({
         </label>
         <select
           id={reasonId}
-          className={styles.feedbackField}
+          data-control=""
           value={reason}
           disabled={pending}
           onChange={(event) => setReason(event.target.value as FeedbackReasonCode | "")}
@@ -97,7 +98,7 @@ export function FeedbackDialog({
         </label>
         <textarea
           id={commentId}
-          className={styles.feedbackField}
+          data-control=""
           rows={4}
           maxLength={FEEDBACK_COMMENT_MAX}
           value={comment}
@@ -115,17 +116,17 @@ export function FeedbackDialog({
           </p>
         ) : null}
         <div className={styles.feedbackActions}>
-          <button
-            type="button"
-            className={styles.feedbackSecondary}
-            disabled={pending}
-            onClick={onCancel}
-          >
+          <Button variant="secondary" disabled={pending} onClick={onCancel}>
             {CHAT_COPY.feedbackCancel}
-          </button>
-          <button type="submit" className={styles.feedbackPrimary} disabled={pending}>
+          </Button>
+          <Button
+            type="submit"
+            variant="accent"
+            disabled={pending}
+            aria-busy={pending || undefined}
+          >
             {pending ? CHAT_COPY.feedbackSubmitting : CHAT_COPY.feedbackSubmit}
-          </button>
+          </Button>
         </div>
       </form>
     </dialog>

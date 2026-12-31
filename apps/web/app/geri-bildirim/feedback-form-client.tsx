@@ -192,7 +192,7 @@ export function FeedbackFormClient({ signedIn }: { signedIn: boolean }) {
           name="category"
           required
           defaultValue={values.category ?? ""}
-          className={styles.select}
+          data-control=""
           aria-invalid={categoryError ? true : undefined}
           aria-describedby={categoryError ? ids.categoryError : undefined}
         >
@@ -237,6 +237,7 @@ export function FeedbackFormClient({ signedIn }: { signedIn: boolean }) {
           maxLength={MESSAGE_MAX}
           rows={3}
           defaultValue={values.message ?? ""}
+          data-control=""
           className={styles.textarea}
           aria-invalid={messageError ? true : undefined}
           aria-describedby={messageError ? ids.messageError : undefined}
@@ -280,7 +281,13 @@ export function FeedbackFormClient({ signedIn }: { signedIn: boolean }) {
         </p>
       ) : null}
 
-      <Button type="submit" variant="accent" size="lg" shape="pill" disabled={pending || !complete}>
+      <Button
+        type="submit"
+        variant="accent"
+        size="lg"
+        disabled={pending || !complete}
+        aria-busy={pending || undefined}
+      >
         {pending ? COPY.submitting : COPY.submit}
       </Button>
 

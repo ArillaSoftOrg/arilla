@@ -244,6 +244,7 @@ export function ContactFormClient({
           maxLength={MESSAGE_MAX}
           rows={6}
           defaultValue={values.message ?? ""}
+          data-control=""
           className={styles.textarea}
           aria-invalid={messageError ? true : undefined}
           aria-describedby={[ids.messageHint, messageError ? ids.messageError : null]
@@ -278,7 +279,13 @@ export function ContactFormClient({
         </p>
       ) : null}
 
-      <Button type="submit" variant="accent" size="lg" shape="pill" disabled={pending}>
+      <Button
+        type="submit"
+        variant="accent"
+        size="lg"
+        disabled={pending}
+        aria-busy={pending || undefined}
+      >
         {pending ? COPY.submitting : COPY.submit}
       </Button>
 

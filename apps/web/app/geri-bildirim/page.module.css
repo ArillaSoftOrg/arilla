@@ -117,14 +117,18 @@
   font-weight: var(--font-weight-medium);
 }
 
+.choice:has(.choiceInput[aria-invalid="true"]) {
+  border-color: var(--alert);
+}
+
 .choice:has(.choiceInput:focus-visible) {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
 
 .choiceInput {
-  width: 1rem;
-  height: 1rem;
+  width: var(--space-5);
+  height: var(--space-5);
   margin: 0;
   accent-color: var(--accent);
 }
@@ -145,35 +149,11 @@
   min-width: 0;
 }
 
-/* @arilla/ui Input ile ayni kutu modeli. */
-.textarea {
-  width: 100%;
-  min-width: 0;
+.textarea[data-control] {
   min-height: 5.5rem;
   max-height: 24rem;
   field-sizing: content;
-  padding: var(--space-3) var(--space-4);
-  border: var(--border-width) solid var(--line-strong);
-  border-radius: var(--radius-md);
-  background: var(--surface-raised);
-  color: var(--ink);
-  font-family: inherit;
-  font-size: var(--text-body);
-  line-height: var(--line-height-body);
   resize: none;
-}
-
-.textarea:hover:not(:focus) {
-  border-color: var(--ink-secondary);
-}
-
-.textarea:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
-
-.textarea[aria-invalid="true"] {
-  border-color: var(--alert);
 }
 
 .hint {
@@ -284,7 +264,7 @@
   min-height: var(--size-touch-target);
   padding: var(--space-2) var(--space-5);
   border: var(--border-width) solid transparent;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-md);
   font-size: var(--text-small);
   font-weight: var(--font-weight-medium);
   line-height: var(--line-height-normal);
@@ -337,38 +317,10 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .choice,
-  .textarea,
   .primaryAction,
   .secondaryAction {
     transition:
       background-color var(--duration-fast) var(--ease-standard),
       border-color var(--duration-fast) var(--ease-standard);
   }
-}
-
-.select {
-  width: 100%;
-  min-width: 0;
-  min-height: var(--size-touch-target);
-  padding: var(--space-2) var(--space-4);
-  border: var(--border-width) solid var(--line-strong);
-  border-radius: var(--radius-md);
-  background: var(--surface-raised);
-  color: var(--ink);
-  font-family: inherit;
-  font-size: var(--text-body);
-  line-height: var(--line-height-body);
-}
-
-.select:hover:not(:focus) {
-  border-color: var(--ink-secondary);
-}
-
-.select:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
-
-.select[aria-invalid="true"] {
-  border-color: var(--alert);
 }

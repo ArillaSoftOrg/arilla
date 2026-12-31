@@ -296,6 +296,32 @@ sayfaya özgü bileşenler kendi fazlarında taşınır.
 
 İç içe yüzeylerde iç köşe dıştakinden küçük veya eşittir.
 
+### Form kontrolleri (karar 0391)
+
+`<input>`, `<select>` ve `<textarea>` görünümü `data-control` ile `semantic.css` kuralından alır;
+sayfa modülü yalnız yerleşimi (genişlik, çok satırlı alanın yüksekliği) yazar.
+
+| Özellik | Değer |
+| --- | --- |
+| Yükseklik | en az `--control-height` (44px); formun ana düğmesi `--control-height-lg` (52px) |
+| Köşe | `--radius-md`; hap yalnız seçenek çiplerinde |
+| İç boşluk | `--space-2` / `--space-4`; çok satırlıda dikey `--space-3` |
+| Yazı | `--text-body` (16px); etiket `--text-small` orta ağırlık; yardım ve hata `--text-meta` |
+| Çerçeve | `--border-width` `--line-strong` |
+| Etiket–alan aralığı | `--space-2` |
+
+| Durum | Görünüm |
+| --- | --- |
+| Normal | `--surface-raised` zemin; yalnız okunur alan `--surface` |
+| Hover | çerçeve `--ink-secondary` (hatalı alanda çerçeve `--alert` kalır) |
+| Odak | `--focus-ring`, `--focus-ring-offset` |
+| Devre dışı | %50 opaklık, `not-allowed` |
+| Hata | `aria-invalid="true"`, çerçeve `--alert`, altta `aria-describedby` ile bağlı metin |
+| Yükleniyor | düğme `disabled` + `aria-busy`, etiket eylemi söyler, tam opaklık, `progress` imleci |
+
+Seçim kutusunun oku metin rengiyle çizilir; zorlanmış renklerde yerel kontrole döner. Onay kutusu ve
+radyo 20px (`--space-5`), `accent-color: var(--accent)`; dokunma hedefi etiketiyle en az 44px'tir.
+
 ### Kenarlık
 
 - `--border-width` = 1px. Kalın kenarlık yok.

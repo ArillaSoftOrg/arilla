@@ -455,6 +455,7 @@ export function SurveyFormClient({
                       .filter(Boolean)
                       .join(" ") || undefined
                   }
+                  data-control=""
                   className={styles.textarea}
                 />
                 {error ? (
@@ -551,8 +552,8 @@ export function SurveyFormClient({
               type="button"
               variant="secondary"
               size="lg"
-              shape="pill"
               disabled={pending}
+              aria-busy={pending || undefined}
               onClick={() => goTo(step - 1)}
             >
               {COPY.back}
@@ -571,20 +572,13 @@ export function SurveyFormClient({
               type="submit"
               variant="accent"
               size="lg"
-              shape="pill"
               disabled={pending}
+              aria-busy={pending || undefined}
             >
               {pending ? COPY.submitting : COPY.finish}
             </Button>
           ) : (
-            <Button
-              key="next"
-              type="button"
-              variant="accent"
-              size="lg"
-              shape="pill"
-              onClick={goNext}
-            >
+            <Button key="next" type="button" variant="accent" size="lg" onClick={goNext}>
               {COPY.next}
             </Button>
           )}

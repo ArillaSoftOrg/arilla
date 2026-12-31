@@ -282,7 +282,12 @@ function AlarmForm({ tools, product }: { tools: ChatProductTools; product: ChatT
             disabled={pending}
             required
           />
-          <Button type="submit" variant="accent" disabled={pending}>
+          <Button
+            type="submit"
+            variant="accent"
+            disabled={pending}
+            aria-busy={pending || undefined}
+          >
             {pending ? "Kuruluyor…" : "Fiyat alarmı kur"}
           </Button>
         </form>
