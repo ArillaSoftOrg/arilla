@@ -1,5 +1,4 @@
 import {
-  displayTitleMap,
   type ForeignPrice,
   formatMinorWithCurrency,
   isAliExpressImageVariantsEnabled,
@@ -12,6 +11,7 @@ import {
   VisuallyHidden,
 } from "@arilla/ui";
 import type { ReactNode } from "react";
+import { cardTitles } from "../card-titles.ts";
 import { FX_NOT_STORE_PRICE, FxCredit, fxRateNote } from "../fx-display.tsx";
 import styles from "./search.module.css";
 
@@ -140,7 +140,7 @@ export function ResultGrid({
 }) {
   // Karar 0167: bayrak istek başına sunucuda okunur (varsayılan kapalı).
   const aliexpressVariants = isAliExpressImageVariantsEnabled();
-  const titles = displayTitleMap(items);
+  const titles = cardTitles(items);
   const showFxCredit = items.some((item) => item.foreignPrice?.fxSource === "exchangerate_dev");
   return (
     <>
@@ -194,7 +194,7 @@ export function ResultsRegionSkeleton({ statusLabel }: { statusLabel: string }) 
       <div className={styles.grid} aria-hidden="true">
         {Array.from({ length: 8 }, (_, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: sabit sayıda, sırasız iskelet kartı.
-          <ProductCardSkeleton key={i} />
+          <ProductCardSkeleton key={i} quiet />
         ))}
       </div>
     </>
@@ -232,7 +232,7 @@ export function ResultsSkeleton({
       <div className={styles.grid} aria-hidden="true">
         {Array.from({ length: SKELETON_COUNT }, (_, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: sabit sayıda, sırasız iskelet kartı.
-          <ProductCardSkeleton key={i} />
+          <ProductCardSkeleton key={i} quiet />
         ))}
       </div>
     </div>

@@ -91,14 +91,14 @@ Sıra kritik. Kullanıcı ilk ekranda karar verebilmeli.
 | 4 | Fiyat konumu cümlesi | "Son 90 günün en düşüğü" yalnız gözlemler destekliyorsa (karar 0372); düşüş sayısı `product_price_stats` |
 | 5 | Sahte indirim notu | `list_price_inflated` ise, nötr dille |
 | 6 | Beden seçici + rozet | Beden profili varsa "senin bedenin" işaretli |
-| 7 | Mağaza listesi | Fiyat, kargo dahil toplam, stok, çıkış düğmesi. Yalnızca TRY teklifler |
+| 7 | Mağaza karşılaştırması | Yalnız iki ve üzeri TRY ilanda. 768 px ve üzerinde tablo: mağaza, kargo/stok, fark, kargo dahil toplam, çıkış; altında satır blokları (karar 0396) |
 | 7b | Yurt dışı teklifi | TRY dışı teklif (ör. AliExpress): kendi para birimi, fiyatın kaydedildiği zaman, TCMB kuru varsa yaklaşık TL; fiyat sıralamasına girmez (karar 0121). Beslemede uzun süredir görülmeyen (doğrulanamayan) teklif listelenmez; hiçbir teklif gösterilemiyorsa "Güncel fiyat doğrulanamadı" notu çıkar, fiyat ve çıkış düğmesi yoktur (karar 0156) |
 | 8 | Kaydet / alarm kur | Giriş yoksa modal açılır. Hedef güncel fiyatın altında olmalı; güncel fiyat bilinmiyorsa boş durum (karar 0369) |
 | 9 | Renkler | `model_key` eşleşmesi varsa; seçili renk ve adlar görünür |
 | 10 | Alternatif şeridi | `similarity_edge`, 4-6 ürün, yatay kaydırma |
 | 11 | Fiyat geçmişi | Açık bölüm, etkileşimli grafik (karar 0168); fiyat altında özet + bağlantı |
 | 12 | Son güncelleme | "2 saat önce güncellendi"; eski gözlemde gözlem günü |
-| 13 | Mobil fiyat çubuğu | 768 px altında: fiyat + birincil mağaza çıkışı, sayfa altına yapışık (karar 0372) |
+| 13 | Mobil fiyat çubuğu | 768 px altında: fiyat + birincil mağaza çıkışı, sayfa altına yapışık (karar 0372). Sayfadaki çıkış ekranda tam görünürken gizlenir; betik kapalıysa hep görünür (karar 0396) |
 
 **Mağaza listesi sıralaması:** kargo dahil toplam fiyat. Komisyon oranı
 sıralamaya girmez.

@@ -1,15 +1,15 @@
 import {
   buildComparisonView,
-  displayTitleMap,
   isAliExpressImageVariantsEnabled,
   isSafeCompareEnabled,
   type SearchResultItem,
 } from "@arilla/core";
 import { ProductCard } from "@arilla/ui";
+import { cardTitles } from "../lib/card-titles.ts";
 import { cardPriceProps } from "../lib/search/search-results.tsx";
 import { ChatComparisonDetails } from "./chat-comparison.tsx";
 import { CHAT_COPY } from "./chat-copy.ts";
-import { ChatCardActions } from "./chat-product-cards.tsx";
+import { ChatCardMenu, ChatCardSave } from "./chat-product-cards.tsx";
 import { chatToolProduct } from "./chat-product-display.ts";
 import styles from "./sohbet.module.css";
 
@@ -34,7 +34,7 @@ export async function ChatAnswerCards({
   if (!items || items.length === 0) return null;
   const labelId = `sohbet-cevap-urunleri-${seq}`;
   const aliexpressVariants = isAliExpressImageVariantsEnabled();
-  const titles = displayTitleMap(items);
+  const titles = cardTitles(items);
   // Karar 0268: cevap 2–3 ürüne dayanıyorsa aynı snapshot'tan karşılaştırma ayrıntısı eklenir.
   const comparison = isSafeCompareEnabled() ? buildComparisonView(items, question ?? "") : null;
   return (
@@ -56,7 +56,8 @@ export async function ChatAnswerCards({
                 imageSizes={ANSWER_CARD_IMAGE_SIZES}
                 aliexpressVariants={aliexpressVariants}
                 quiet
-                action={<ChatCardActions product={chatToolProduct(item)} />}
+                action={<ChatCardSave product={chatToolProduct(item)} />}
+                menu={<ChatCardMenu product={chatToolProduct(item)} />}
                 {...price}
                 {...(price.minPrice === null && !price.priceLabel
                   ? { priceLabel: CHAT_COPY.priceMissing }

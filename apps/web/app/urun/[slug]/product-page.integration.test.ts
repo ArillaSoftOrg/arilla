@@ -197,6 +197,24 @@ describe("ürün sayfası (karar 0366)", () => {
     expect(doc.body.textContent).toContain("En uygun fiyat");
   });
 
+  // Karar 0396
+  it("comparison table only with two or more listings; difference is against the marked offer", async () => {
+    state.token = undefined;
+    const single = await render("single");
+    expect(single.querySelector("#magazalar")).toBeNull();
+
+    const multi = await render("multi");
+    const rows = [...multi.querySelectorAll("#magazalar li")].map((li) => li.textContent ?? "");
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toContain("Fark: −20 TL");
+    expect(rows[1]).toContain("En uygun fiyat");
+    expect(rows[1]).not.toContain("Fark:");
+    expect(multi.querySelector("#magazalar")?.textContent).toContain("2 mağaza ilanı");
+    expect(multi.querySelector("#birincil-cikis")?.textContent).toBe("Beta'da aç");
+    // Sunucu çizimi ve betiksiz durum: çubuk görünür; gizleme yalnız istemcide.
+    expect(multi.querySelector(BAR)?.getAttribute("data-visible")).toBe("true");
+  });
+
   it("sold out: status is prominent, no 'best price' and the alert is a restock alert", async () => {
     const doc = await render("soldout");
     expect(exits(doc)).toEqual(["Alfa'da kontrol et", "Alfa'da kontrol et", "Beta'da kontrol et"]);
