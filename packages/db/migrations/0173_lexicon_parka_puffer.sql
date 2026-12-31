@@ -1,5 +1,5 @@
 -- kind: data
--- 0172 — "parka" ve "puffer" mont / ceket grubuna eklenir (karar 0386)
+-- 0173 — "parka" ve "puffer" mont / ceket grubuna eklenir (karar 0387)
 --
 -- "mont" aramasi sozlukte "ceket, kaban, jacket, coat" ile genisliyordu; Ingilizce baslikli parka ve puffer
 -- montlar hicbirine uymadigi icin geride kaliyor, one takim ceketleri geliyordu. Yalniz ekleme; katalog
