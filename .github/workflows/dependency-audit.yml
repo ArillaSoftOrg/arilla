@@ -1,0 +1,44 @@
+# Uretim bagimliliklarinin guvenlik denetimi (docs/decisions/0392).
+# Bilerek `ci` disinda ve zorunlu kontrol DEGIL: yeni yayimlanan bir duyuru, ilgisiz bir
+# duzeltmenin imaj yayinini ya da dagitimini durdurmaz. Registry hatasi BASARI sayilmaz
+# (`--ignore-registry-errors` kullanilmaz).
+name: dependency-audit
+
+on:
+  pull_request:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-audit-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  workspace:
+    name: audit production dependencies (workspace)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # Kilit dosyasini okur; kurulum gerekmez.
+      - run: pnpm audit --prod --audit-level=high
+
+  mobile:
+    name: audit production dependencies (mobile)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm audit --omit=dev --audit-level=high --package-lock-only
+        working-directory: apps/mobile
