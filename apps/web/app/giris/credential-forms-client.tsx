@@ -22,12 +22,21 @@ import styles from "./page.module.css";
 
 const IDLE: CredentialFormState = { status: "idle" };
 
-function SubmitButton({ label, pending }: { label: string; pending: string }) {
+function SubmitButton({
+  label,
+  pending,
+  variant = "accent",
+}: {
+  label: string;
+  pending: string;
+  /** `brand` yalniz giris ve hesap olusturma (karar 0376). */
+  variant?: "accent" | "brand";
+}) {
   const status = useFormStatus();
   return (
     <Button
       type="submit"
-      variant="accent"
+      variant={variant}
       size="lg"
       fullWidth
       disabled={status.pending}
@@ -149,7 +158,7 @@ export function LoginForm({ next }: { next: string }) {
         showLabel={COPY.showPassword}
         hideLabel={COPY.hidePassword}
       />
-      <SubmitButton label={COPY.loginSubmit} pending={COPY.loginPending} />
+      <SubmitButton label={COPY.loginSubmit} pending={COPY.loginPending} variant="brand" />
     </form>
   );
 }
@@ -179,7 +188,7 @@ export function RegisterForm({ next }: { next: string }) {
         error={emailError(state)}
       />
       <NewPasswordFields label={COPY.passwordLabel} error={passwordError(state)} />
-      <SubmitButton label={COPY.registerSubmit} pending={COPY.registerPending} />
+      <SubmitButton label={COPY.registerSubmit} pending={COPY.registerPending} variant="brand" />
     </form>
   );
 }

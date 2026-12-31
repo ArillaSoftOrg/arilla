@@ -225,8 +225,8 @@
   gap: var(--space-3);
 }
 
-/* Karar 0025: notr birincil eylem --accent. Tek teklifte de gorunen cikis
-   bu; href her zaman /git uzerinden (CLAUDE.md kural 8). */
+/* Karar 0376: magazaya yonlendirme marka eylemidir. Tek teklifte de gorunen
+   cikis bu; href her zaman /git uzerinden (CLAUDE.md kural 8). */
 .primaryCta {
   display: inline-flex;
   align-items: center;
@@ -234,10 +234,10 @@
   width: 100%;
   min-height: calc(var(--size-touch-target) + var(--space-2));
   padding: var(--space-3) var(--space-6);
-  border: var(--border-width) solid var(--accent);
+  border: var(--border-width) solid var(--brand-action-bg);
   border-radius: var(--radius-md);
-  background: var(--accent);
-  color: var(--accent-foreground);
+  background: var(--brand-action-bg);
+  color: var(--brand-action-ink);
   font-size: var(--text-body);
   font-weight: var(--font-weight-medium);
   line-height: var(--line-height-normal);
@@ -247,8 +247,8 @@
 }
 
 .primaryCta:hover {
-  border-color: var(--accent-hover);
-  background: var(--accent-hover);
+  border-color: var(--brand-action-bg-hover);
+  background: var(--brand-action-bg-hover);
 }
 
 .primaryCta:focus-visible,

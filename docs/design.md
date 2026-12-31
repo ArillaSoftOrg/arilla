@@ -139,9 +139,18 @@ hesaplanmadan eklenmez.
 Kaçınılanlar: krem zemin + terracotta vurgu, kategori başına ayrı renk, marka
 rengi olarak gradyan.
 
-`--save` yalnızca gerçek tasarruf içindir (karar 0376). Public sayfalarda birincil eylem
-`accent` kullanır; yeşil `Button variant="primary"` yalnız yönetim panelinde ve
-`/mobil/giris` sayfasında kalır.
+### Eylem renkleri (karar 0376)
+
+| Renk | Eylemler |
+| --- | --- |
+| Dolu lime, siyah metin | Üst bardaki ve e-posta formundaki "Giriş yap", "Hesap oluştur", ürün detayında mağazaya yönlendirme (ana ve mobil sabit düğme), ana sayfa arama ve sohbet gönder |
+| Siyah/beyaz (`accent`) | Şifre sıfırlama ve kaydetme, e-posta ve telefon doğrulama, kod gönderme, fiyat alarmı onayı "Kur", diğer işlevsel onaylar |
+| Nötr (`secondary`) | Google, Apple ve e-posta giriş seçenekleri, Kaydet, Paylaş, Vazgeç, "Fiyat alarmı kur", mağaza listesi düğmeleri |
+| Yeşil (`--save`) | Gerçek tasarruf ve fiyat düşüşü, başarılı işlem durumları. Public sayfalarda düğme zemini değildir |
+
+Lime yalnız zemindir: çerçeve, metin ya da tek başına çizgi olarak eylem işaretlemez (açık temada
+zemine karşı ~1.3:1). Yeni bir lime eylem bu tabloya eklenmeden kullanılmaz. Yeşil
+`Button variant="primary"` yalnız yönetim panelinde ve `/mobil/giris` sayfasında kalır.
 
 ### Rol belirteçleri (karar 0376)
 
@@ -151,6 +160,7 @@ web'de yüklenir. Yeni kod rol adını kullanır, mevcut kod aşamalı taşını
 | Rol | Belirteç | Karşılığı |
 | --- | --- | --- |
 | Birincil eylem | `--action-bg`, `--action-ink`, `--action-bg-hover` | `--accent` ailesi |
+| Marka eylemi | `--brand-action-bg`, `--brand-action-ink`, `--brand-action-bg-hover` | `--brand`, `--on-brand`, %86 karışım |
 | Yapay zekâ ve seçili durum işareti | `--ai-bg`, `--ai-ink` | `--brand`, `--on-brand` |
 | Sohbette sakin marka tonu | `--ai-tint` | `--brand` %12, `--surface-raised` |
 | Tasarruf metni | `--savings-ink` | `--save` |
@@ -458,7 +468,8 @@ yalnızca `prefers-reduced-motion: no-preference` içinde. Hover'da
 | --- | --- | --- | --- |
 | `primary` | Yeşil birincil eylem: yönetim paneli ve `/mobil/giris`; public kodda kullanılmaz (karar 0376) | `--save` / `--on-save` | `--save` ile `--ink` karışımı (%12) — açıkta koyulaşır, koyuda açılır |
 | `secondary` (varsayılan) | İkincil eylem | `--surface-raised`, `--line-strong` kenarlık | `--surface-hover` |
-| `accent` | Nötr birincil eylem (karar 0025): arama, keşfet | `--accent` / `--accent-foreground` | `--accent-hover` |
+| `accent` | İşlevsel onay ve nötr birincil eylem (karar 0025, 0376) | `--accent` / `--accent-foreground` | `--accent-hover` |
+| `brand` | Marka eylemi; yalnız "Eylem renkleri" tablosundaki yerler | `--brand-action-bg` / `--brand-action-ink` | `--brand-action-bg-hover` |
 | `ghost` | Üçüncül eylem, ikon düğmesi, "Tümünü gör" | Zeminsiz, kenarlıksız | `--surface-hover` |
 
 Ek, isteğe bağlı prop'lar: `size="lg"` (hero/form ana eylemi; 44px + 8px,

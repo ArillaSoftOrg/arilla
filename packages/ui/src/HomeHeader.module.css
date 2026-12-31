@@ -153,14 +153,14 @@
   padding-inline: var(--space-5);
   border: var(--border-width) solid transparent;
   border-radius: var(--radius-pill);
-  background: var(--surface);
+  background: var(--brand-action-bg);
   font-size: var(--text-body);
   font-weight: var(--font-weight-semibold);
-  color: var(--ink);
+  color: var(--brand-action-ink);
 }
 
 .account:hover {
-  background: var(--surface-hover);
+  background: var(--brand-action-bg-hover);
 }
 
 .accountAvatar {
@@ -1041,17 +1041,6 @@
   background: color-mix(in srgb, var(--on-media) 92%, transparent);
   color: var(--save);
   text-shadow: none;
-}
-
-.header[data-appearance="mobileHeroOverlay"] .account {
-  border-color: color-mix(in srgb, var(--on-media) 42%, transparent);
-  background: color-mix(in srgb, var(--on-media) 16%, transparent);
-  color: var(--on-media);
-  backdrop-filter: blur(12px);
-}
-
-.header[data-appearance="mobileHeroOverlay"] .account:hover {
-  background: color-mix(in srgb, var(--on-media) 24%, transparent);
 }
 
 .header[data-appearance="mobileHeroOverlay"] .accountAvatar {

@@ -26,8 +26,23 @@ anlamı taşıyordu; limonun herkese açık arayüzde yazılı bir rolü yoktu.
   değişirdi.
 - Yeni stil ya da tema kütüphanesi: CSS değişkenleri yeterli.
 
-## Güncelleme: public birincil düğmeler
+## Güncelleme: eylem renk politikası (31.12.2026)
 
-Giriş, kayıt, şifre, doğrulama ve telefon formları, ürün linki araması, fiyat alarmı onayı ve
-abonelik iptali `variant="accent"` kullanır. `Button` bileşeni ve belirteçler değişmedi.
-`/mobil/giris` ve yönetim paneli bu geçişin dışında; `--save` zeminli `primary` orada kalır.
+Yalnız siyah/beyaz birincil eylemlerle arayüz fazla tek renkli kaldı. Marka limonu artık yapay
+zekâya ek olarak belirli alışveriş ve hesap eylemlerinde de kullanılır. Yukarıdaki "birincil eylem
+siyah/beyaz" kuralının yerini şu dağılım alır (tablo: `docs/design.md` "Eylem renkleri"):
+
+- Dolu lime, siyah metin: üst bardaki ve formdaki "Giriş yap", "Hesap oluştur", ürün detayında
+  mağazaya yönlendirme, arama ve sohbet gönder. Düğmelerde `Button variant="brand"`, bağlantılarda
+  `--brand-action-*`.
+- Siyah/beyaz: işlevsel onaylar (şifre, doğrulama, kod gönderme, "Kur").
+- Nötr: sağlayıcı giriş seçenekleri, Kaydet, Paylaş, Vazgeç, "Fiyat alarmı kur", mağaza listesi.
+- Yeşil: tasarruf, fiyat düşüşü, başarılı işlem. Başarı ekranlarının bugün yeşil olmayanları ve
+  sohbetteki "kaydedildi" durumu ayrı aşamada taşınır.
+
+Sohbet gönder düğmesi (planda ayrı bir aşamaydı) bu işte taşındı; yeniden yapılmaz.
+
+Reddedilen: lime çerçeveli ikincil düğme (açık temada ~1.3:1, neredeyse görünmüyor); `accent`
+varyantını topluca limona çevirmek (işlevsel onaylar da değişirdi).
+
+`/mobil/giris`, yönetim paneli ve mobil uygulama bu geçişin dışındadır.

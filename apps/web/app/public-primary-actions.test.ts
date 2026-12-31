@@ -23,4 +23,15 @@ describe("public birincil eylemler", () => {
     );
     expect(green).toEqual([]);
   });
+
+  // Marka eylemi (dolu lime) secilmis bir listedir; yeni kullanim karar 0376'ya islenir.
+  it("brand dugmeyi yalniz karardaki yerlerde kullanir", () => {
+    const brand = sources.filter((file) =>
+      /variant=(["']brand["']|\{[^}]*["']brand["'])/.test(readFileSync(join(root, file), "utf8")),
+    );
+    expect(brand.sort()).toEqual([
+      "giris/credential-forms-client.tsx",
+      "sohbet/chat-shell-parts.tsx",
+    ]);
+  });
 });
