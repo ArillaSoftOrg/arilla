@@ -5,6 +5,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { T } from "./base";
+import { keepScroll } from "./disclosure";
 import { useTheme } from "./theme";
 
 export function ProductCard({ product, narrow }: { product: MobileProduct; narrow?: boolean }) {
@@ -71,8 +72,6 @@ export function ProductGrid({ products }: { products: MobileProduct[] }) {
 
 /** Telefonda tamamen görünen kart sayısı (web `PREVIEW_VISIBLE_COUNT_MOBILE`, karar 0300). */
 const PREVIEW_VISIBLE = 6;
-/** Geçiş şeridi: yeni kütüphane eklemeden sayfa zeminine solma. */
-const FADE_STEPS = [0.1, 0.25, 0.45, 0.65, 0.8, 0.92, 1, 1];
 /** Sonraki kartların görünen üst bölümü (px). */
 const PEEK = 130;
 
@@ -88,19 +87,23 @@ export function ProductPreview({ products }: { products: MobileProduct[] }) {
         <View pointerEvents="none">
           <ProductGrid products={products.slice(PREVIEW_VISIBLE, PREVIEW_VISIBLE + 2)} />
         </View>
-        <View style={styles.fade} pointerEvents="none">
-          {FADE_STEPS.map((opacity, index) => (
-            <View
-              // biome-ignore lint/suspicious/noArrayIndexKey: sabit şeritler
-              key={index}
-              style={[styles.flex, { backgroundColor: colors.surface, opacity }]}
-            />
-          ))}
-        </View>
+        <View
+          pointerEvents="none"
+          style={[
+            styles.fade,
+            // Sayfa zeminine pürüzsüz solma (RN yerleşik degrade; ek kütüphane yok).
+            {
+              experimental_backgroundImage: `linear-gradient(to bottom, ${colors.paper}00, ${colors.paper} 92%)`,
+            },
+          ]}
+        />
       </View>
       <Pressable
         accessibilityRole="button"
-        onPress={() => setOpen(true)}
+        onPress={() => {
+          keepScroll.next = true;
+          setOpen(true);
+        }}
         style={[
           styles.showAll,
           { backgroundColor: colors.surfaceRaised, borderColor: colors.lineStrong },
@@ -115,16 +118,28 @@ export function ProductPreview({ products }: { products: MobileProduct[] }) {
 
 /** Web'deki kompakt önizleme (karar 0291): 4×2 küçük görsel, "+N"; dokununca tam ızgara açılır. */
 const TILES = 8;
+const COLUMNS = 4;
 
 export function ProductCompact({ products }: { products: MobileProduct[] }) {
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
   const count = products.length.toLocaleString("tr-TR");
+  const expand = () => {
+    keepScroll.next = true;
+    setOpen(true);
+  };
   if (open) {
     return (
       <View style={styles.gap}>
         <ProductGrid products={products} />
-        <Pressable accessibilityRole="button" onPress={() => setOpen(false)} style={styles.link}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            keepScroll.next = true;
+            setOpen(false);
+          }}
+          style={styles.link}
+        >
           <T variant="small">Sonuçları küçült</T>
         </Pressable>
       </View>
@@ -135,28 +150,41 @@ export function ProductCompact({ products }: { products: MobileProduct[] }) {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${count} ürünün tüm sonuçlarını görüntüle`}
-        onPress={() => setOpen(true)}
+        onPress={expand}
         style={styles.tiles}
       >
-        {products.slice(0, TILES).map((product, index) => (
-          <View key={product.productId} style={[styles.tile, { backgroundColor: colors.tintMist }]}>
-            <Image
-              source={product.imageUrl ? { uri: product.imageUrl } : null}
-              style={styles.fill}
-              contentFit="contain"
-              accessible={false}
-            />
-            {index === TILES - 1 && products.length > TILES ? (
-              <View style={[styles.fill, styles.more, { backgroundColor: colors.scrim }]}>
-                <T variant="strong" style={styles.moreText}>
-                  +{(products.length - (TILES - 1)).toLocaleString("tr-TR")}
-                </T>
-              </View>
-            ) : null}
+        {/* Satır + `flex`: yüzde genişlik ile en-boy oranı Android'de yer ayırıp çizmiyordu. */}
+        {[0, COLUMNS].map((start) => (
+          <View key={start} style={styles.tileRow}>
+            {Array.from({ length: COLUMNS }, (_, column) => {
+              const index = start + column;
+              const product = products[index];
+              if (!product) return <View key={index} style={styles.flex} />;
+              return (
+                <View
+                  key={product.productId}
+                  style={[styles.tile, { backgroundColor: colors.tintMist }]}
+                >
+                  <Image
+                    source={product.imageUrl ? { uri: product.imageUrl } : null}
+                    style={styles.fill}
+                    contentFit="contain"
+                    accessible={false}
+                  />
+                  {index === TILES - 1 && products.length > TILES ? (
+                    <View style={[styles.fill, styles.more, { backgroundColor: colors.scrim }]}>
+                      <T variant="strong" style={styles.moreText}>
+                        +{(products.length - (TILES - 1)).toLocaleString("tr-TR")}
+                      </T>
+                    </View>
+                  ) : null}
+                </View>
+              );
+            })}
           </View>
         ))}
       </Pressable>
-      <Pressable accessibilityRole="button" onPress={() => setOpen(true)} style={styles.link}>
+      <Pressable accessibilityRole="button" onPress={expand} style={styles.link}>
         <T variant="small">Tüm {count} ürünü görüntüle</T>
       </Pressable>
     </View>
@@ -165,7 +193,6 @@ export function ProductCompact({ products }: { products: MobileProduct[] }) {
 
 const styles = StyleSheet.create({
   gap: { gap: 8 },
-  flex: { flex: 1 },
   fill: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
   peek: { height: PEEK, overflow: "hidden", marginTop: 12 },
   fade: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
@@ -181,8 +208,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   link: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center" },
-  tiles: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 7 },
-  tile: { width: "23.5%", aspectRatio: 1, borderRadius: 13, overflow: "hidden" },
+  flex: { flex: 1 },
+  tiles: { gap: 7 },
+  tileRow: { flexDirection: "row", gap: 7 },
+  tile: { flex: 1, aspectRatio: 1, borderRadius: 13, overflow: "hidden" },
   more: { alignItems: "center", justifyContent: "center" },
   moreText: { color: "#fff" },
   card: { borderWidth: 1, borderRadius: 14, overflow: "hidden" },

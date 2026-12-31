@@ -4,6 +4,12 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { T } from "./base";
 import { useTheme } from "./theme";
 
+/**
+ * Kullanıcı bir bölümü açtığında sohbet en alta atlamasın (web'de okunan yer korunur): açan
+ * bileşen işaretler, sohbet ekranı bir sonraki boy değişiminde kaydırmaz.
+ */
+export const keepScroll = { next: false };
+
 /** Web'deki kapalı `<details>` satırı: başlık ve ok; dokununca açılır. */
 export function Disclosure({ summary, children }: { summary: string; children: ReactNode }) {
   const { colors } = useTheme();
@@ -13,7 +19,10 @@ export function Disclosure({ summary, children }: { summary: string; children: R
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        onPress={() => setOpen(!open)}
+        onPress={() => {
+          keepScroll.next = true;
+          setOpen(!open);
+        }}
         style={styles.summary}
       >
         <Ionicons
