@@ -1,5 +1,6 @@
 import { Section, VisuallyHidden } from "@arilla/ui";
 import { HOME_COPY } from "../home-copy.ts";
+import { HomeSectionHeading } from "../home-section-heading.tsx";
 import styles from "./discover.module.css";
 import kesfet from "./kesfet.module.css";
 
@@ -11,6 +12,12 @@ export default function KesfetLoading() {
   return (
     <div className={kesfet.page}>
       <Section aria-busy="true" aria-label={HOME_COPY.kesfetLoading}>
+        <HomeSectionHeading
+          level={1}
+          id="kesfet-baslik"
+          title={HOME_COPY.kesfetCuratedTitle}
+          description={HOME_COPY.kesfetDescription}
+        />
         <VisuallyHidden>{HOME_COPY.kesfetLoading}</VisuallyHidden>
         <ul className={styles.skeletonGrid} aria-hidden="true">
           {RATIOS.map((ratio, index) => (

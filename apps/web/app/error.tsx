@@ -3,16 +3,14 @@
 import { describeError } from "@arilla/core/errors";
 import { Button, Container, SkipLink } from "@arilla/ui";
 import { useEffect } from "react";
+import { BareHeader } from "./bare-header.tsx";
 import { ERROR_VIEW_COPY, publicErrorFromBoundary } from "./error-view.tsx";
 import { HOME_COPY } from "./home-copy.ts";
 import actions from "./public-actions.module.css";
-import { SITE_BRAND } from "./site-config.ts";
 import styles from "./system-state.module.css";
 
 /** Metinler docs/copy.md `error.*` - anahtarlar yorumda. */
 const ERROR_COPY = {
-  title: "Bu sayfa şu an açılamadı.", // error.generic_title
-  body: "Bir şeyler ters gitti. Tekrar dener misin?", // error.generic
   retry: "Tekrar dene", // action.retry
   homeAction: "Ana sayfaya dön", // error.home_action
 } as const;
@@ -45,19 +43,13 @@ export default function RootError({
   return (
     <div className={styles.bareShell}>
       <SkipLink targetId={MAIN_ID}>{HOME_COPY.skipToContent}</SkipLink>
-      <header className={styles.bareHeader}>
-        <Container size="wide" className={styles.bareHeaderInner}>
-          <a href="/" className={styles.bareBrand}>
-            {SITE_BRAND}
-          </a>
-        </Container>
-      </header>
+      <BareHeader />
       <main id={MAIN_ID} tabIndex={-1} className={styles.bareMain}>
         <Container size="wide">
           <div className={styles.page}>
             <div className={styles.text}>
-              <h1 className={styles.title}>{known ? info.title : ERROR_COPY.title}</h1>
-              <p className={styles.body}>{known ? info.message : ERROR_COPY.body}</p>
+              <h1 className={styles.title}>{known ? info.title : ERROR_VIEW_COPY.pageTitle}</h1>
+              <p className={styles.body}>{known ? info.message : ERROR_VIEW_COPY.pageBody}</p>
               {info.reference ? (
                 <p className={styles.body}>
                   {ERROR_VIEW_COPY.referenceLabel} {info.reference}

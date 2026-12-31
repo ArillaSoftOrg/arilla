@@ -1,7 +1,7 @@
-import type { ReactNode } from "react";
-import { RefreshControl, ScrollView, StyleSheet } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { type ReactNode, useState } from "react";
+import { RefreshControl, StyleSheet } from "react-native";
 import { Loading, Notice } from "./base";
+import { ScreenScroll } from "./screen";
 
 /** Okuma ekranlarının ortak yükleme, hata, boş ve yenileme durumları. */
 export function Loaded<T>({
@@ -9,12 +9,18 @@ export function Loaded<T>({
   empty,
   children,
 }: {
-  state: { data: T | null; error: string | null; loading: boolean; reload: () => Promise<void> };
+  state: { data: T | null; error: string | null; reload: () => Promise<void> };
   empty?: (data: T) => { title: string; description: string } | null;
   children: (data: T) => ReactNode;
 }) {
-  const insets = useSafeAreaInsets();
-  const { data, error, loading, reload } = state;
+  const { data, error, reload } = state;
+  // Gösterge yalnız kullanıcı çekince döner: ekran açılırken açık gelirse iOS üstte boşluk bırakır.
+  const [pulling, setPulling] = useState(false);
+  const pull = async () => {
+    setPulling(true);
+    await reload();
+    setPulling(false);
+  };
   if (!data) {
     return error ? (
       <Notice
@@ -29,13 +35,13 @@ export function Loaded<T>({
   }
   const nothing = empty?.(data);
   return (
-    <ScrollView
-      contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 24 }]}
-      refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void reload()} />}
+    <ScreenScroll
+      contentStyle={styles.body}
+      refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => void pull()} />}
     >
       {error ? <Notice title="Yenilenemedi" description={error} /> : null}
       {nothing ? <Notice {...nothing} /> : children(data)}
-    </ScrollView>
+    </ScreenScroll>
   );
 }
 
