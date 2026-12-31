@@ -1,14 +1,13 @@
 "use client";
 
 import type { SessionConfirmation } from "@arilla/core";
-import { Button, PasswordInput } from "@arilla/ui";
+import { Button, ConfirmDialog, DialogError, DialogText, PasswordInput } from "@arilla/ui";
 import Link from "next/link";
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import account from "../account.module.css";
 import { IconTile, Section } from "../account-ui.tsx";
 import { logoutAllDevicesAction } from "../actions.ts";
-import { ConfirmDialog, DialogError, DialogText } from "../confirm-dialog-client.tsx";
 import { revokeOtherSessionsAction, revokeSessionAction } from "./actions.ts";
 import styles from "./page.module.css";
 import type { SessionActionResult } from "./result.ts";
@@ -177,7 +176,7 @@ export function SessionsClient({
               type="button"
               variant="secondary"
               shape="pill"
-              className={`${account.compactButton} ${account.dangerButton} ${styles.dangerAction}`}
+              className={`${account.compactButton} ${styles.dangerAction}`}
               aria-haspopup="dialog"
               onClick={(event) =>
                 open({ kind: "all", count: sessions.length, trigger: event.currentTarget })
@@ -269,7 +268,6 @@ function SessionConfirm({
               required
               showLabel="Şifreyi göster"
               hideLabel="Şifreyi gizle"
-              data-autofocus
             />
           ) : null}
           {error && !(relogin && error === "reauth") ? (
@@ -285,7 +283,7 @@ function SessionConfirm({
             shape="pill"
             disabled={pending}
             onClick={onClose}
-            data-autofocus={confirmation === "password" ? undefined : true}
+            data-autofocus
           >
             Vazgeç
           </Button>
@@ -294,7 +292,13 @@ function SessionConfirm({
               Yeniden giriş yap
             </Link>
           ) : (
-            <Button type="submit" variant="accent" shape="pill" disabled={pending}>
+            <Button
+              type="submit"
+              variant="accent"
+              shape="pill"
+              disabled={pending}
+              aria-busy={pending}
+            >
               {pending ? "Sonlandırılıyor" : copy.confirm}
             </Button>
           )}

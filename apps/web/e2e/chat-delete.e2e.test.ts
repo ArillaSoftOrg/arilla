@@ -109,8 +109,7 @@ async function press(find: string): Promise<void> {
   );
   await page.evaluate(`${find}.click()`);
 }
-const byText = (label: string) =>
-  `[...document.querySelectorAll("button")].find((el) => el.textContent.trim() === ${JSON.stringify(label)})`;
+const confirmDelete = `document.querySelector('dialog[open] button[type="submit"]')`;
 const rowDelete = (title: string) =>
   `document.querySelector('button[aria-label=${JSON.stringify(`Sohbeti sil: ${title}`)}]')`;
 const headerDelete = `[...document.querySelectorAll("header button")].find((el) => el.textContent.trim() === "Sohbeti sil")`;
@@ -193,7 +192,7 @@ describe.skipIf(!CHROME)("sohbet silme (tarayıcı)", () => {
         expect(await rows(gone)).toBe(4);
 
         await press(rowDelete(`Silinecek sohbet ${key}`));
-        await press(byText("Evet, sil"));
+        await press(confirmDelete);
         await until(
           () => page.evaluate<boolean>(`!${rowDelete(`Silinecek sohbet ${key}`)}`),
           "satır gider",
@@ -215,7 +214,7 @@ describe.skipIf(!CHROME)("sohbet silme (tarayıcı)", () => {
         await dialogShows("Bu işlem geri alınamaz.");
         await expectFits();
         await shot(`sohbet-onay-${key}`);
-        await press(byText("Evet, sil"));
+        await press(confirmDelete);
         await until(async () => (await here()) === "/", "ana sayfa");
         expect(await rows(id)).toBe(0);
       });
@@ -251,7 +250,7 @@ describe.skipIf(!CHROME)("sohbet silme (tarayıcı)", () => {
     await press(headerDelete);
     // Onay açıkken tarayıcıdaki oturum B'ye geçer: sunucu sahipliği yeniden denetler.
     await page.setCookie(BASE, "session", b.token);
-    await press(byText("Evet, sil"));
+    await press(confirmDelete);
     await dialogShows("Bu sohbet bulunamadı");
     expect(await rows(id)).toBe(4);
   });
@@ -263,7 +262,7 @@ describe.skipIf(!CHROME)("sohbet silme (tarayıcı)", () => {
     await open(`/?s=${mine}`, c);
     await press(headerDelete);
     await owner.query("DELETE FROM session WHERE user_id = $1", [c.id]);
-    await press(byText("Evet, sil"));
+    await press(confirmDelete);
     await dialogShows("Oturumun sona ermiş");
     expect(await rows(mine)).toBe(4);
     expect(await rows(id)).toBe(4);
@@ -274,7 +273,7 @@ describe.skipIf(!CHROME)("sohbet silme (tarayıcı)", () => {
     await open(`/?s=${id}`, a);
     await press(headerDelete);
     await page.send("Network.clearBrowserCookies");
-    await press(byText("Evet, sil"));
+    await press(confirmDelete);
     // `proxy.ts` korumalı adrese çerezsiz isteği girişe çevirir; sohbet yerinde kalır.
     await until(async () => (await here()).startsWith("/giris?next="), "giriş sayfası");
     expect(await rows(id)).toBe(4);
@@ -292,14 +291,14 @@ describe.skipIf(!CHROME)("sohbet silme (tarayıcı)", () => {
     );
     await open(`/?s=${id}`, a, 390, "dark");
     await press(headerDelete);
-    await press(byText("Evet, sil"));
+    await press(confirmDelete);
     await dialogShows("Sohbet silinemedi");
     await expectFits();
     await shot("sohbet-hata-390-dark");
     expect(await rows(id)).toBe(4);
 
     await owner.query("DROP TRIGGER e2e_block_chat_delete ON conversation");
-    await press(byText("Evet, sil"));
+    await press(confirmDelete);
     await until(async () => (await here()) === "/", "ana sayfa");
     expect(await rows(id)).toBe(0);
   });

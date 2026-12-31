@@ -194,7 +194,8 @@ export function LibraryMenu({
     }
     function onKeyDown(event: KeyboardEvent) {
       // Silme onayı açıkken Escape ve Tab diyaloğundur; panel kapanmaz.
-      if (deletingRef.current) return;
+      // `defaultPrevented`: pencere bu Escape ile kapandıysa `deleting` çoktan boşalmış olabilir.
+      if (deletingRef.current || event.defaultPrevented) return;
       if (event.key === "Escape") {
         event.preventDefault();
         close();
