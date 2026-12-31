@@ -132,6 +132,8 @@ function Navigator() {
             headerTitleStyle: { fontFamily: fonts.semibold },
             headerBackButtonDisplayMode: "minimal",
             headerShadowVisible: false,
+            // iOS 26+: başlık belirtilmezse saydam sayılır ve içerik altında kalır.
+            headerTransparent: false,
           }}
         >
           <Stack.Screen name="(drawer)" options={{ headerShown: false }} />

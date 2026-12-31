@@ -30,6 +30,8 @@ okur ama web ve mobilde ayrı dizilir. Bilinen küçük farklar:
 
 - Karşılaştırma takip çipi mobilde yok (ürün seçme paneli web'e özgü).
 - Sorulmayan sorunun seçenekleri web'de çip, mobilde tek satır metin.
+- Mobilde ürün fotoğrafları her ekranda mat yüzeyle çizilir (`--media-mat` + `multiply`, `ui/media.tsx`); web bunu
+  yalnız Trendler'de uygular (karar 0347).
 
 ## Geri alma
 

@@ -1,5 +1,4 @@
 import type { MobileBlock, MobileComparison, MobileLiveCard, MobileQuestion } from "@contract";
-import { Image } from "expo-image";
 import { router } from "expo-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -9,6 +8,7 @@ import { Button, Chip, T } from "./base";
 import { showDialog } from "./dialog";
 import { Disclosure } from "./disclosure";
 import { Markdown } from "./markdown";
+import { ProductImage } from "./media";
 import { ProductCompact, ProductGrid, ProductPreview } from "./products";
 import { ResearchLive } from "./research-live";
 import { useTheme } from "./theme";
@@ -139,10 +139,9 @@ function LiveCard({ card, chatId }: { card: MobileLiveCard; chatId: string }) {
       style={[styles.live, { borderColor: colors.line, backgroundColor: colors.surfaceRaised }]}
     >
       {card.imagePath ? (
-        <Image
+        <ProductImage
           source={{ uri: `${API_ROOT}/${card.imagePath}`, headers: apiHeaders() }}
           style={styles.liveImage}
-          contentFit="contain"
           accessible={false}
         />
       ) : null}
