@@ -56,6 +56,13 @@ const pasteOnBody = (page: CdpPage, text: string) =>
     return event.defaultPrevented;
   })()`);
 
+/** Verilen noktaya gerçek fare tıklaması (sayfanın boş alanı). */
+async function clickAt(page: CdpPage, x: number, y: number): Promise<void> {
+  for (const type of ["mousePressed", "mouseReleased"]) {
+    await page.send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
+  }
+}
+
 beforeAll(async () => {
   if (CHROME) browser = await Browser.launch(CHROME);
 });
@@ -135,6 +142,41 @@ describe.skipIf(!CHROME)("ana sayfa: tıklamadan yaz (karar 0377)", () => {
     const page = await openHome();
     await page.click("textarea");
     expect(await pasteOnBody(page, "zzz")).toBe(false);
+  });
+
+  it("boş alana tıkladıktan sonra yazmaya devam: taslak korunur, ilk harf bir kez yazılır", async () => {
+    const page = await openHome();
+    await page.typeText("merhaba");
+    await clickAt(page, 20, 400);
+    // Kamu kabuğunda boş alan tıklaması odağı `main#icerik`e verir (tabIndex -1).
+    expect(await state(page)).toMatchObject({ tag: "MAIN", value: "merhaba" });
+    await page.typeText(" çğ");
+    // Boşluk kısayol/kaydırma tuşudur, yakalanmaz; ilk harf odağı taşır.
+    expect(await state(page)).toMatchObject({ tag: "TEXTAREA", value: "merhabaçğ", y: 0 });
+    expect(await page.evaluate<string>("location.search")).toBe("");
+  });
+
+  it("boş alana tıkladıktan sonra yapıştırma taslağın sonuna eklenir", async () => {
+    const page = await openHome();
+    await page.typeText("merhaba ");
+    await clickAt(page, 20, 400);
+    await page.evaluate(`(() => {
+      const data = new DataTransfer();
+      data.setData('text/plain', 'dünya');
+      document.activeElement.dispatchEvent(
+        new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
+      );
+    })()`);
+    expect(await state(page)).toMatchObject({ tag: "TEXTAREA", value: "merhaba dünya" });
+  });
+
+  it("kutuda seçili kalan taslak, boş alandan dönüşte silinmez", async () => {
+    const page = await openHome();
+    await page.typeText("merhaba");
+    await page.evaluate("document.querySelector('textarea').select()");
+    await clickAt(page, 20, 400);
+    await page.typeText("x");
+    expect((await state(page)).value).toBe("merhabax");
   });
 
   it("Enter gönderimi değişmez", async () => {
