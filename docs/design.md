@@ -170,6 +170,28 @@ web'de yüklenir. Yeni kod rol adını kullanır, mevcut kod aşamalı taşını
 | Profil harfi | `--avatar-bg`, `--avatar-ink` | `--ink`, `--paper` |
 | Kontrol yüksekliği | `--control-height`, `--control-height-lg` | 44px, 52px |
 
+### Aktif gezinme ve seçili durum (karar 0384, öneri: onay bekliyor, kodda yok)
+
+Aktif gezinme ve seçili öğe yumuşak lime zemin, `--ink` metin ve 600 ağırlık taşır; pasif öğe nötrdür.
+
+| Belirteç | Değer |
+| --- | --- |
+| `--selected-bg` | `--brand` %28 + `--surface-raised` (açık `#ebfcc5`, koyu `#495c28`) |
+| `--selected-bg-hover` | `--brand` %40 + `--surface-raised` |
+| `--selected-ink` | `--ink` |
+
+| Durum | Görünüm |
+| --- | --- |
+| Hover (pasif) | `--surface-hover` |
+| Seçili | `--selected-bg`, `--selected-ink`, 600 |
+| Seçili + hover ya da basılı | `--selected-bg-hover` |
+| Klavye odağı | `--focus-ring`, seçiliden bağımsız |
+| `forced-colors` | seçiliye 2px sistem çizgisi |
+
+Metin kontrastı açık 17,8:1, koyu 6,6:1. Açık temada zeminin sayfaya karşı kontrastı ~1,06:1 olduğu
+için durum yalnız zemine bırakılmaz; kalın yazı zorunludur. `--ai-tint` seçili durumda kullanılmaz.
+Parlak lime çizgi, çerçeve ya da metin olmaz. `aria-current`, `aria-selected`, `aria-pressed` korunur.
+
 ## Tipografi
 
 İki zorunlu kısıt:
