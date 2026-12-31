@@ -1,5 +1,5 @@
 import type { PublicShowcase, PublicTrendTaxonomy, TrendSummary } from "@arilla/core";
-import { EmptyState, Section } from "@arilla/ui";
+import { EmptyState, Section, VisuallyHidden } from "@arilla/ui";
 import { HomeSectionHeading } from "../home-section-heading.tsx";
 import actions from "../public-actions.module.css";
 import { AllCollections } from "./all-collections.tsx";
@@ -18,11 +18,14 @@ import styles from "./trendler-editorial.module.css";
  */
 function EditorialPanel({
   tabKey,
+  heading,
   trends,
   labels,
   eagerFirst,
 }: {
   tabKey: string;
+  /** Sekmenin adı; kart başlıkları h3 olduğu için panel h2 taşır. */
+  heading: string;
   trends: readonly TrendSummary[];
   labels: Readonly<Record<string, string>>;
   eagerFirst: boolean;
@@ -34,6 +37,7 @@ function EditorialPanel({
   const slots = magazineLayout(rest.length);
   return (
     <div className={styles.panelBody}>
+      <VisuallyHidden as="h2">{heading}</VisuallyHidden>
       {lead ? (
         <TrendFeatureCard
           trend={lead}
@@ -138,6 +142,7 @@ export function TrendlerView({
                 panel: (
                   <EditorialPanel
                     tabKey={tab.key}
+                    heading={tab.label ?? TREND_COPY.featured}
                     trends={tab.trends}
                     labels={model.labels}
                     eagerFirst={index === 0}

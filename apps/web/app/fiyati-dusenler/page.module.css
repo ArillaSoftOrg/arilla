@@ -76,6 +76,9 @@
 }
 
 .viewAll {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch-target);
   color: var(--ink-secondary);
   font-size: var(--text-meta);
   text-decoration: none;

@@ -31,7 +31,12 @@ export default async function EpostaDogrulaPage({
   return (
     <div className={styles.page}>
       <AuthBrand />
-      <section className={styles.panel} aria-labelledby="eposta-dogrula-baslik">
+      <main
+        id="icerik"
+        tabIndex={-1}
+        className={styles.panel}
+        aria-labelledby="eposta-dogrula-baslik"
+      >
         <h1 id="eposta-dogrula-baslik" className={styles.title}>
           {COPY.verifyTitle}
         </h1>
@@ -44,7 +49,7 @@ export default async function EpostaDogrulaPage({
           </Button>
         </form>
         <LegalNote />
-      </section>
+      </main>
     </div>
   );
 }

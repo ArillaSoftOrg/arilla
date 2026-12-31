@@ -1,4 +1,4 @@
-import { type DiscoveryItem, EmptyState, Section } from "@arilla/ui";
+import { type DiscoveryItem, EmptyState, Section, VisuallyHidden } from "@arilla/ui";
 import { CompassIcon } from "../empty-icons.tsx";
 import { HOME_COPY } from "../home-copy.ts";
 import { HomeSectionHeading } from "../home-section-heading.tsx";
@@ -79,6 +79,8 @@ export function KesfetView({
             title={HOME_COPY.kesfetPersonalTitle}
             description={HOME_COPY.kesfetPersonalDescription}
           />
+          {/* Kart başlıkları h3: h1'den doğrudan atlamasın. */}
+          <VisuallyHidden as="h2">{HOME_COPY.kesfetGridHeading}</VisuallyHidden>
           <DiscoverGrid
             items={personal}
             reserve={personalExtra}
@@ -96,6 +98,9 @@ export function KesfetView({
             title={curated.length > 0 ? HOME_COPY.kesfetCuratedTitle : HOME_COPY.navDiscover}
             description={HOME_COPY.kesfetDescription}
           />
+          {curated.length > 0 && personal.length === 0 ? (
+            <VisuallyHidden as="h2">{HOME_COPY.kesfetGridHeading}</VisuallyHidden>
+          ) : null}
           {curated.length > 0 ? (
             <DiscoverGrid items={curated} reserve={curatedExtra} labelledBy="kesfet-baslik" />
           ) : null}

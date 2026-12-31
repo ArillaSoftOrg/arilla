@@ -110,6 +110,13 @@ async function press(label: string): Promise<void> {
   await page.evaluate(`${find}.click()`);
 }
 
+/** Onay düğmesi tetikleyiciyle aynı adı taşıyabilir: pencerenin gönder düğmesine basılır. */
+async function confirmDialog(): Promise<void> {
+  const find = `document.querySelector('[role="alertdialog"] button[type="submit"]')`;
+  await until(() => page.evaluate<boolean>(`!!${find} && !${find}.disabled`), "onay düğmesi");
+  await page.evaluate(`${find}.click()`);
+}
+
 async function shot(name: string): Promise<void> {
   if (!SHOTS) return;
   mkdirSync(SHOTS, { recursive: true });
@@ -183,13 +190,13 @@ describe.skipIf(!CHROME)("hesap işlemleri (tarayıcı)", () => {
 
     await blockDelete("product_view", a);
     await press("Geçmişi sil");
-    await press("Evet, geçmişi sil");
+    await confirmDialog();
     await dialogShows("Geçmişin silinemedi");
     await shot("gecmis-hata");
     expect(await views(a)).toBe(2);
     await unblock("product_view");
 
-    await press("Evet, geçmişi sil");
+    await confirmDialog();
     await until(async () => (await bodyText()).includes("Henüz gezindiğin ürün yok."), "boş liste");
     expect(await views(a)).toBe(0);
     expect(await views(b)).toBe(2);
@@ -199,7 +206,7 @@ describe.skipIf(!CHROME)("hesap işlemleri (tarayıcı)", () => {
     await open("/hesap/sifre", a, 390);
     await blockDelete("app_user", a);
     await press("Hesabı sil");
-    await press("Evet, hesabımı sil");
+    await press("Hesabımı sil");
     await dialogShows("Hesabın silinemedi");
     await shot("hesap-silme-hata");
     expect(await inDialog(`[...d.querySelectorAll("button")].every((b) => !b.disabled)`)).toBe(
@@ -214,7 +221,7 @@ describe.skipIf(!CHROME)("hesap işlemleri (tarayıcı)", () => {
     expect(await accounts(a)).toBe(1);
     await unblock("app_user");
 
-    await press("Evet, hesabımı sil");
+    await press("Hesabımı sil");
     await until(async () => (await here()) === "/", "ana sayfaya yönlenir");
     expect(await accounts(a)).toBe(0);
     expect(await accounts(b)).toBe(1);

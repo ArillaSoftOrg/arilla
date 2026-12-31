@@ -14,7 +14,7 @@
    çizilmez.
 4. Mevcut oturum görünür "Mevcut oturum" başlığı altında ayrı durur; satırda ayrıca rozet yoktur. Aynı adlı
    oturumlar giriş sırasına göre numaralanır.
-8. İki onay (oturum sonlandırma, hesap silme) tek pencereyi kullanır (`hesap/confirm-dialog-client.tsx`):
+8. İki onay (oturum sonlandırma, hesap silme) tek pencereyi kullanır (karar 0395 ile `packages/ui/src/ConfirmDialog.tsx`):
    yerel modal `<dialog>`, Escape, kaydırma kilidi, odağın geri verilmesi, görünür alana göre yükseklik.
    Hesap silme onay düğmesi dolu uyarı rengindedir. Silme ve yeniden doğrulama koşulları değişmedi.
 5. Kütüphane'nin ayrı rotası yoktur; `LibraryMenu` sayfaya özgü tetik görünümü alır, panel aynıdır.
