@@ -136,6 +136,29 @@ SOURCES: dict[str, IntakeSource] = {
     ),
 }
 
+#: Sunucu toplayicisinin magazalari (karar 0389): Trendyol ile ayni birlestirme kurallari.
+#: Gratis burada yoktur: sunucu kayitlari mevcut `gratis` kaynagina ve beslemesine yazilir.
+CRAWL_STORES: dict[str, str] = {
+    "koton": "koton.com",
+    "beymen": "beymen.com",
+    "dermoeczanem": "dermoeczanem.com",
+    "damattween": "damattween.com",
+    "king": "king.com.tr",
+    "fakir": "fakir.com.tr",
+}
+SOURCES.update(
+    {
+        slug: IntakeSource(
+            "crawl",
+            slug,
+            slug,
+            f"{slug} sunucu toplamasi",
+            {**TRENDYOL_FEED_CONFIG, "url_hosts": [domain]},
+        )
+        for slug, domain in CRAWL_STORES.items()
+    }
+)
+
 # Ilk 17 sutun 0070 ile ayni sirada; 0079 (Trendyol) alanlari SONA eklenir.
 PENDING = """
 SELECT id, external_id, title, url, price_minor, list_price_minor, currency, in_stock,

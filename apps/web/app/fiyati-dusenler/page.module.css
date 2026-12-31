@@ -117,6 +117,31 @@
   font-size: var(--font-size-base);
 }
 
+/* Applied, non-default filters (decision 0384). An edited, not yet applied value stays neutral. */
+.field [data-applied]:not([data-draft]) {
+  background: var(--selected-bg);
+  color: var(--selected-ink);
+  font-weight: var(--font-weight-semibold);
+}
+
+.field [data-applied]:not([data-draft]):hover {
+  background: var(--selected-bg-hover);
+}
+
+/* The open option list must not take the colours of the closed control. */
+.field option {
+  background: var(--surface-raised);
+  color: var(--ink);
+  font-weight: var(--font-weight-regular);
+}
+
+/* Forced colors drop the background: a thicker border keeps the applied state visible. */
+@media (forced-colors: active) {
+  .field [data-applied]:not([data-draft]) {
+    border-width: 3px;
+  }
+}
+
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

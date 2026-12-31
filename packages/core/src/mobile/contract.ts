@@ -87,7 +87,13 @@ export type MobileBlock =
       offerId: number | null;
     }
   | { type: "pending"; reason: "link" | "research" }
-  | { type: "failed"; title: string; description: string };
+  | {
+      type: "failed";
+      title: string;
+      description: string;
+      /** Yeniden aranabilen katalog araması (karar 0390): aramayı taşıyan mesajın sırası. */
+      retry?: { seq: number };
+    };
 
 export type MobileMessage =
   | {

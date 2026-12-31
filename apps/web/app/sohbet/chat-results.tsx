@@ -1,39 +1,20 @@
 import {
-  type AdvisorView,
   beginStage,
-  buildComparisonView,
-  buildFollowUps,
-  CHAT_RESULT_LIMIT,
   canSearchLiveProducts,
-  comparisonOptions,
-  createChatTimer,
+  composeSearchTurn,
   displayTitleMap,
   type ForeignPrice,
   findAlternatives,
-  IntentSearchTimeoutError,
   intentSearchText,
   isAliExpressImageVariantsEnabled,
-  isChatFollowUpsEnabled,
   isChatTurnV3Enabled,
   isExternalAutoEnabled,
   isFeatureUser,
   isWebSearchEnabled,
-  loadIntentFacetProfile,
-  loadTurn,
-  loadTurnSearch,
-  logChatTimings,
-  type ProgressContext,
-  planSafeComparison,
-  readAutoShopping,
   readTurnEvents,
-  readTurnSignals,
-  resolveTurnAdvisor,
-  runAutoShopping,
-  runExternalShadow,
   runWithProgress,
   type SearchIntent,
-  searchByIntent,
-  TurnSearchError,
+  searchTurnProgress,
 } from "@arilla/core";
 import { buildResearchTimeline } from "@arilla/core/research-timeline";
 import { getDatabase } from "@arilla/db";
@@ -50,7 +31,7 @@ import { ChatAutoLiveResults } from "./chat-auto-live.tsx";
 import { compactTileCount } from "./chat-compact-results.ts";
 import { ChatCompactResults } from "./chat-compact-results.tsx";
 import { ChatComparisonBlock } from "./chat-comparison.tsx";
-import { CHAT_COPY, relaxationLabel, visibleCompareNotes } from "./chat-copy.ts";
+import { CHAT_COPY } from "./chat-copy.ts";
 import { ChatCopyButton } from "./chat-copy-button.tsx";
 import { ExplanationFeedback } from "./chat-explanation-feedback.tsx";
 import { FeaturedPicks, type FeaturedProduct } from "./chat-featured-picks.tsx";
@@ -71,7 +52,7 @@ import {
   ChatSearchRunning,
   KeepWebResults,
 } from "./chat-search-retry.tsx";
-import { araSortParam, type ChatSortKey, sortModeFor } from "./chat-sort.ts";
+import { araSortParam, type ChatSortKey } from "./chat-sort.ts";
 import { ResultTabs } from "./chat-tabs.tsx";
 import { ResearchTimeline } from "./research-timeline.tsx";
 import styles from "./sohbet.module.css";
@@ -296,27 +277,6 @@ function featuredProducts(items: readonly GridItem[]): FeaturedProduct[] {
   });
 }
 
-type ResultItems = Awaited<ReturnType<typeof searchByIntent>>["outcome"]["items"];
-
-/**
- * Turun değerlendirmesi (karar 0302, 0348): kayıtlıysa okunur, değilse burada yazılır ve BEKLENİR;
- * metin ürün kartlarından önce gelir. Yeni değerlendirme YALNIZ güncel serbest metin turunun
- * varsayılan sekmesinde başlatılır; süresi model istemcisinde sınırlıdır, yetişmeyen kapanır ve
- * sonradan eklenmez. Kullanıcı danışmana açık değilse hiçbir şey yapılmaz.
- */
-async function resolveAdvisor(
-  input: Omit<Parameters<typeof resolveTurnAdvisor>[1], "userId" | "defer">,
-): Promise<AdvisorView | null> {
-  const user = await verifySession().catch(() => null);
-  if (!user) return null;
-  // Kullanıcı sayfadan ayrılsa da değerlendirme tamamlanıp kaydedilir.
-  return resolveTurnAdvisor(getDatabase(), {
-    ...input,
-    userId: user.id,
-    defer: (job) => after(() => job),
-  });
-}
-
 /** Tüm sonuçlar arama turunda (`/sohbet?q=`, karar 0176): niyetin metinsel hâli + fiyat kalıbı + sıralama (mevcut ayrıştırıcının anladığı biçim). */
 export function fullResultsHref(intent: SearchIntent, sort: ChatSortKey = "secilen"): string {
   let text = intentSearchText(intent);
@@ -423,17 +383,16 @@ export async function ChatResults({
   // Karar 0233 (`CHAT_TURN_V3`): sonuç turun snapshot'ından okunur; arama görünüm başına BİR kez
   // koşar ve sayfa yenilemesi aramayı (ve ücretli internet aramasını) yeniden başlatmaz.
   const turnV3 = isChatTurnV3Enabled();
-  // Karar 0374: güncel aramanın süren işleri (katalog, internet, değerlendirme) göstergeye yazılır.
-  const progress: ProgressContext | null =
-    typeof viewerId === "number" && messageSeq >= 2
-      ? {
-          userId: viewerId,
-          conversationId,
-          userMessageSeq: messageSeq - 1,
-          epoch: null,
-          searchStage: imageTurn ? "similar" : "catalog",
-        }
-      : null;
+  const userId = (await verifySession().catch(() => null))?.id ?? null;
+  const turnInput = {
+    userId,
+    conversationId,
+    messageSeq,
+    imageTurn,
+    live: wantsWebSearch,
+  };
+  // Karar 0374: paralel internet araması da göstergeye yazılır.
+  const progress = searchTurnProgress(turnInput);
   const tracked = <T,>(fn: () => T): T => (progress ? runWithProgress(progress, fn) : fn());
   let webSearch = wantsWebSearch && !turnV3 ? startWeb() : null;
   // Karar 0346: internet sonuçları saklanmaz (0102); yenilemede yeniden aranmaz, nedeni söylenir.
@@ -447,83 +406,45 @@ export async function ChatResults({
     isFeatureUser("WEB_SEARCH_USERS", viewerId)
       ? CHAT_COPY.webResultsNotKept
       : null;
-  let result: Awaited<ReturnType<typeof searchByIntent>>;
-  let turnId: string | null = null;
-  // Karar 0357 (gölge mod): katalog sonucu BU istekte hesaplandıysa (yenileme/yeniden denemede değil) bir kez değerlendirilir.
-  let searchComputedNow = !turnV3;
-  const timer = createChatTimer();
-  try {
-    if (turnV3) {
-      const loaded = await timer.time("search", () =>
-        tracked(() =>
-          loadTurnSearch(
-            getDatabase(),
-            {
-              conversationId,
-              assistantSeq: messageSeq,
-              tab: sort,
-              intent,
-              sort: sortModeFor(sort, uxV2),
-              semanticShadow: sort === "secilen",
-            },
-            {
-              // İnternet araması yalnızca bu istek kataloğu İLK KEZ aradığında, onunla paralel başlar:
-              // tekrar deneme ve sayfa yenileme yeni ücretli çağrı üretmez (karar 0346).
-              onCompute: (attempt) => {
-                if (wantsWebSearch && attempt === 1) webSearch = startWeb();
-              },
-            },
-          ),
-        ),
-      );
-      result = loaded.result;
-      turnId = loaded.turnId;
-      searchComputedNow = loaded.computed;
-    } else {
-      result = await timer.time("search", () =>
-        searchByIntent(getDatabase(), intent, {
-          pageSize: CHAT_RESULT_LIMIT,
-          sort: sortModeFor(sort, uxV2),
-          comparisonMessage: userQuery,
-          comparisonEarlier: earlierQueries,
-          // Karar 0178: gölge olcum yalniz varsayilan sekmede (sekme degisimi ikinci kez olcmez).
-          semanticShadow: sort === "secilen",
-        }),
-      );
-    }
-    // Yalnizca sure (metin/sorgu yok); `CHAT_TIMING_LOG=true` ile yazilir.
-    logChatTimings("search", "ok", timer.finish());
-  } catch (error) {
-    // Yalnızca sınıf adı: hata mesajı arama metnini taşıyabilir.
-    console.error("[sohbet] search failed", error instanceof Error ? error.name : "unknown");
-    const failure = error instanceof TurnSearchError ? error : null;
-    const note =
-      failure?.reason === "incomplete"
-        ? CHAT_COPY.searchIncomplete
-        : failure?.reason === "still_running"
-          ? CHAT_COPY.searchStillRunning
-          : failure?.reason === "search_timeout" || error instanceof IntentSearchTimeoutError
-            ? CHAT_COPY.searchTimedOut
-            : CHAT_COPY.resultsUnavailable;
+  // Karar 0390: kaynak, sıra, not ve değerlendirme kararları web ve mobil için TEK yerde.
+  const turn = await composeSearchTurn(getDatabase(), {
+    ...turnInput,
+    intent,
+    tab: sort,
+    uxV2,
+    userQuery: userQuery ?? null,
+    earlierQueries,
+    // Plan F3 (karar 0246): takip hedefi yalnız güncel turda vardır.
+    current: followUpTarget !== null && !archived,
+    // Kullanıcı sayfadan ayrılsa da değerlendirme tamamlanıp kaydedilir.
+    defer: (job) => after(() => job),
+    // İnternet araması yalnızca bu istek kataloğu İLK KEZ aradığında, onunla paralel başlar:
+    // tekrar deneme ve sayfa yenileme yeni ücretli çağrı üretmez (karar 0346).
+    onCompute: (attempt) => {
+      if (wantsWebSearch && attempt === 1) webSearch = tracked(startWeb);
+    },
+    groundingStarted: () => webSearch !== null,
+  });
+  if (turn.kind === "failed") {
     return (
       <div
         className={styles.results}
         data-search-mode="failed"
-        data-search-failure={failure?.reason ?? "service_error"}
+        data-search-failure={turn.reason ?? "service_error"}
       >
         {intro}
         <GuidanceText texts={guidance} />
         <p className={styles.resultsNote} role="alert">
-          {note}
-          {failure && !failure.canRetry && failure.reason !== "still_running"
+          {turn.note}
+          {turn.reason !== null && !turn.canRetry && turn.reason !== "still_running"
             ? ` ${CHAT_COPY.searchRetryExhausted}`
             : null}
         </p>
-        {failure === null ? (
+        {turn.reason === null ? (
           <ChatResultsReload />
-        ) : failure.reason === "still_running" ? (
+        ) : turn.reason === "still_running" ? (
           <ChatSearchRunning />
-        ) : failure.canRetry ? (
+        ) : turn.canRetry ? (
           <ChatSearchRetry conversationId={conversationId} messageSeq={messageSeq} tab={sort} />
         ) : null}
         {/* Katalog bitmese de ödenmiş internet sonucu atılmaz. */}
@@ -535,107 +456,20 @@ export async function ChatResults({
       </div>
     );
   }
-  // Karar 0357: merkezi dış keşif kararının GÖLGE hesabı. Varsayılan kapalı (`CHAT_EXTERNAL_SHADOW`); açıkken yalnız
-  // sayı/sabit kod içeren tek log satırı yazar, sağlayıcı çağırmaz ve akışı/sonucu DEĞİŞTİRMEZ. Hata yutulur.
-  if (wantsWebSearch && searchComputedNow && sort === "secilen") {
-    await runExternalShadow(
-      {
-        userId: viewerId ?? null,
-        conversationId,
-        messageSeq,
-        source: imageTurn ? "photo" : "text",
-        intent,
-        userText: userQuery ?? null,
-        result,
-        legacy: { grounding: webSearch !== null, shopping: false },
-      },
-      turnId !== null
-        ? { readSignals: () => readTurnSignals(getDatabase(), turnId as string) }
-        : {},
-    );
-  }
-  // Karar 0357: belirli ürün güvenilir biçimde tanımlandı ama katalogda yoksa (ya da bütçeye uyan ürün yoksa) Google
-  // Shopping otomatik aranır. Bayrak kapalıyken hiçbir şey yapmaz. Aynı mesaj yenilenince YENİ çağrı yok: kayıtlı sonuç
-  // okunur. Hata/kota/sağlayıcı sorunu katalog sonucunu ETKİLEMEZ.
-  let autoBlock: ReactNode = null;
-  let autoPayload: Awaited<ReturnType<typeof readAutoShopping>> = null;
-  if (wantsWebSearch && typeof viewerId === "number" && isExternalAutoEnabled(viewerId)) {
-    try {
-      let payload = null;
-      if (searchComputedNow) {
-        const signals =
-          turnId !== null ? await readTurnSignals(getDatabase(), turnId).catch(() => null) : null;
-        const outcome = await tracked(() =>
-          runAutoShopping(getDatabase(), {
-            userId: viewerId,
-            conversationId,
-            messageSeq,
-            source: imageTurn ? "photo" : "text",
-            intent,
-            userText: userQuery ?? null,
-            result,
-            need: signals?.need ?? null,
-            imageConfidence: signals?.imageConfidence ?? null,
-            imageTargets: signals?.imageTargets ?? null,
-            legacyGrounding: webSearch !== null,
-          }),
-        );
-        payload = outcome.state === "shown" ? outcome.payload : null;
-      } else {
-        payload = await readAutoShopping(conversationId, messageSeq);
-      }
-      if (payload) {
-        autoPayload = payload;
-        autoBlock = (
-          <ChatAutoLiveResults
-            payload={payload}
-            conversationId={conversationId}
-            headingId={`${headingId}-otomatik`}
-          />
-        );
-      }
-    } catch {
-      autoBlock = null;
-    }
-  }
+  const { result, primary, advisor, followUps, empty, incomplete } = turn;
+  const autoPayload = turn.auto;
+  const autoBlock: ReactNode = autoPayload ? (
+    <ChatAutoLiveResults
+      payload={autoPayload}
+      conversationId={conversationId}
+      headingId={`${headingId}-otomatik`}
+    />
+  ) : null;
   const autoShown = autoPayload !== null && autoHasProducts(autoPayload);
   // Aranan ürünün internetteki TAM karşılığı bulunduysa katalogdaki yakın sonuçların ALTINDA kaybolmaz: blok ızgaranın üstüne alınır.
   const autoOnTop = autoPayload !== null && autoHasExact(autoPayload);
   const introNode = autoShown && introWhenWeb ? introWhenWeb : intro;
-  const { outcome, droppedForPrice, notes, relaxed } = result;
-  // Karar 0306: değerlendirme, öne çıkanlar ve karşılaştırma turun "Seçtiklerimiz" sonucuna bağlıdır;
-  // sekme değişince kaybolmaz. Anlık görüntü varken bu okuma yeni arama koşturmaz.
-  let primary = result.outcome;
-  if (sort !== "secilen" && turnId !== null) {
-    const selected = await loadTurnSearch(getDatabase(), {
-      conversationId,
-      assistantSeq: messageSeq,
-      tab: "secilen",
-      intent,
-      sort: sortModeFor("secilen", uxV2),
-    }).catch(() => null);
-    if (selected) primary = selected.result.outcome;
-  }
-  const advisor =
-    // Karar 0308 ek 2: sonuç yokken de (0 ürün) genel rehberlik sürer; ürün seçimi yoktur.
-    turnId !== null &&
-    ((primary.mode === "results" && primary.items.length > 0) || primary.mode === "empty")
-      ? await tracked(() =>
-          resolveAdvisor({
-            imageTurn,
-            conversationId,
-            turnId,
-            items: primary.items,
-            query: userQuery ?? intentSearchText(intent),
-            budget: { minTry: intent.priceMin, maxTry: intent.priceMax },
-            // Karar 0356: ürün olan her turda çalışır; niyet yalnız derinliği belirler.
-            start: followUpTarget !== null && !archived && sort === "secilen",
-            modelQuery: intent.query ?? null,
-          }),
-        )
-      : null;
-  // Karar 0271: aramanin kullandigi secenekler (karsilastirma degilse `null`).
-  const compared = comparisonOptions(userQuery, { query: intent.query, earlier: earlierQueries });
+  const { outcome, droppedForPrice } = result;
   // Canlı araştırma çizelgesi (kalıcı olaylardan): `Suspense` içinde ayrı async bileşen; ürün kartlarını BEKLETMEZ.
   const timelineTurnId =
     timelineEnabled && followUpTarget !== null && !archived && sort === "secilen"
@@ -646,12 +480,6 @@ export async function ChatResults({
       <CompletedResearchTimeline turnId={timelineTurnId} />
     </Suspense>
   ) : null;
-  // Plan F3 (karar 0246): yalnız güncel turda, varsayılan sekmede ve bayrak açıkken.
-  const followUpsOn =
-    followUpTarget !== null && !archived && sort === "secilen" && isChatFollowUpsEnabled();
-  // Karar 0252: facet daraltma yalniz kategorinin profilindeki dolu degerlerden.
-  const facetProfile = followUpsOn ? await loadIntentFacetProfile(getDatabase(), intent) : null;
-  const followUps = followUpsOn ? buildFollowUps(outcome.items, intent, facetProfile) : [];
   const followUpBlock =
     followUpTarget && followUps.length > 0 ? (
       <ChatFollowUps
@@ -666,27 +494,8 @@ export async function ChatResults({
           .map(chatToolProduct)}
       />
     ) : null;
-  // Karar 0268 (`CHAT_COMPARE_SAFE`, varsayılan KAPALI): karşılaştırma isteğinde, gösterilen
-  // ürünlerden görsel karşılaştırma. Saf ve senkron (ek sorgu/model yok); ürün sırası değişmez.
-  const plan =
-    primary.mode === "results" && (compared === null || compared.length >= 2)
-      ? planSafeComparison(userQuery, primary.items, process.env, compared)
-      : null;
-  const comparison = plan
-    ? buildComparisonView(
-        plan.products.flatMap((p) => primary.items.filter((i) => i.productId === p.productId)),
-        userQuery ?? "",
-      )
-    : null;
   const webPromise = webSearch;
-  const relaxationLines = [
-    ...new Set(relaxed.map((r) => relaxationLabel(r)).filter((l): l is string => l !== null)),
-    ...notes.map((n) => CHAT_COPY.brandExcludeUnresolved(n.value)),
-    ...(result.compareMissing ?? []).flatMap((i) =>
-      compared?.[i] ? [CHAT_COPY.compareOptionMissing(compared[i])] : [],
-    ),
-    ...(compared?.length === 1 ? [CHAT_COPY.comparePartnerUnknown(compared[0] as string)] : []),
-  ];
+  const relaxationLines = turn.noteLines;
   const noteBlock =
     relaxationLines.length > 0 ? (
       <ul className={styles.relaxed} aria-label={CHAT_COPY.relaxedLabel}>
@@ -698,12 +507,9 @@ export async function ChatResults({
       </ul>
     ) : null;
 
-  const empty = outcome.mode === "empty" || outcome.items.length === 0;
   // Seçtiklerimiz dışındaki bir sekme boşsa (örn. fırsat sıralaması fiyat istatistiği ister)
   // sekmeler kalır ve neden söylenir; sonuç "yok" denmez.
   const otherTab = sort !== "secilen";
-  // Karar 0206: bütçeyle kesilen arama "yok" denmez.
-  const incomplete = empty && outcome.trace.truncated && !otherTab;
   const emptyBlock = empty ? (
     <>
       <h3 id={headingId} className={styles.resultsHeading}>
@@ -851,10 +657,10 @@ export async function ChatResults({
             }
           />
         ) : null}
-        {comparison && plan ? (
+        {turn.comparison ? (
           <ChatComparisonBlock
-            view={comparison}
-            notes={visibleCompareNotes(plan.notes)}
+            view={turn.comparison.view}
+            notes={turn.comparison.notes}
             labelId={`sohbet-karsilastirma-${messageSeq}`}
           />
         ) : null}
