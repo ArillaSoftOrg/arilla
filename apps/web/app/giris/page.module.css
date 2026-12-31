@@ -49,6 +49,11 @@
   gap: var(--space-6);
 }
 
+/* "İçeriğe geç" odağı buraya taşır; kapsayıcıda halka çizilmez. */
+.panel:focus {
+  outline: none;
+}
+
 .title {
   margin: 0;
   font-size: clamp(2rem, 4vw, 2.45rem);

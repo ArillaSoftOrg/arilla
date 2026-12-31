@@ -679,6 +679,14 @@ gutter iki kez uygulanırdı). Kabuk dışındaki sayfalar (giriş gerektiren
 hesap sayfaları, `/yonetim`, `[...link]` bekleme ekranı) kendi `<main>`'ini
 taşır; bunlar Faz 1B kapsamı dışında, atla bağlantısı henüz yok.
 
+**Giriş sayfaları (`/giris/*`, PR 10a):** `SkipLink` `giris/layout.tsx`'ten, `<main id="icerik">`
+her sayfanın panelinden gelir.
+
+**Form sonucu:** sunucu eylemi hata döndürünce odak ilk hatalı alana, alan hatası yoksa uyarıya
+taşınır (`useFormResultFocus`); hata metni alana `aria-describedby` ile bağlıdır.
+
+**Başlık sırası:** seviye atlanmaz; görünür bir ara başlık yoksa `VisuallyHidden as="h2"` yazılır.
+
 ## Düzen ilkeleri (packages/ui)
 
 Faz 1A'da eklenen düzen ilkeleri; sayfa ve bileşenler satır içi `style`
