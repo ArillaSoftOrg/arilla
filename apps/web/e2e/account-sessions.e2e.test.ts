@@ -236,6 +236,8 @@ describe.skipIf(!CHROME)("/hesap/oturumlar (gerçek Chrome)", () => {
 
     expect(await click("Diğer tüm cihazlardan çıkış yap")).toBe(true);
     await until(dialogOpen, "onay penceresi");
+    // Karar 0395: şifre istense de ilk odak güvenli düğmededir.
+    expect(await page.evaluate<string>("document.activeElement.textContent.trim()")).toBe("Vazgeç");
     await typePassword(`${PASSWORD}-yanlis`);
     expect(await click("Diğerlerinden çıkış yap", DIALOG)).toBe(true);
     await until(`${dialogOpen}?.querySelector('[role=alert]')`, "hata metni");

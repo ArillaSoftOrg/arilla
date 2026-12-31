@@ -155,6 +155,21 @@ zemine karşı ~1.3:1). Yeni bir lime eylem bu tabloya eklenmeden kullanılmaz. 
 `brand` düğmesi yüklenirken (`aria-busy`) yarı saydamlaşmaz: koyu lime tonunda tam opak kalır ve
 etiketi okunur (~11:1). Diğer varyantların devre dışı görünümü değişmedi.
 
+### Onay pencereleri (karar 0395)
+
+Tek bileşen `ConfirmDialog` (`packages/ui`): yerel modal `<dialog>`, `alertdialog` rolü, başlık ve
+açıklama bağlı. İçerik sırası: başlık, etkilenen öğe, açıklama, alanlar, hata, düğmeler. Solda
+"Vazgeç" (`secondary`), sağda işlem; ikisi de oval ve en az 44 px. 480 px altında sığıyorsa yan yana,
+sığmıyorsa alt alta ("Vazgeç" üstte). İlk odak her zaman "Vazgeç"tedir. Escape kapatır, işlem
+sürerken kapatmaz; arka sayfa kaydırılmaz; kapanınca odak açan düğmeye döner.
+
+| Onay | Düğme |
+| --- | --- |
+| Kalıcı silme (sohbet, geçmiş, hesap) | `Button variant="danger"`: dolu `--alert` |
+| Diğer onaylar (oturum sonlandırma) | `accent`: siyah/beyaz |
+
+Onay penceresinde lime kullanılmaz.
+
 ### Rol belirteçleri (karar 0376)
 
 `packages/ui/src/semantic.css` mevcut belirteçlere rol adı verir; yeni renk tanımlamaz ve yalnızca

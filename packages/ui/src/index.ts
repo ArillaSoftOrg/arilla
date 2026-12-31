@@ -14,6 +14,7 @@ export * from "./ClarificationBar.tsx";
 export * from "./ClarificationQuestion.tsx";
 export * from "./Cluster.tsx";
 export * from "./ColorSwatches.tsx";
+export * from "./ConfirmDialog.tsx";
 export * from "./Container.tsx";
 export * from "./ContinueShoppingChips.tsx";
 export * from "./CookieConsent.tsx";
