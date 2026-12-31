@@ -1,4 +1,4 @@
-# 0388 — Arayüz fontu alt kümeleri ve görsel boyut seçimi
+# 0388 — Arayüz fontu alt kümeleri
 
 **Tarih:** 2026-12-31 · **Durum:** kabul edildi · 0009'u günceller
 
@@ -15,16 +15,12 @@
 - Dosya adı sürümlüdür (`-v1-`) ve `immutable` önbelleklenir. İçerik değişirse sürüm artırılır.
 - Üretim: `scripts/build-fonts.py` (elle çalışır; derlemeye ya da bağımlılıklara eklenmez).
 
-**Görseller.**
+## Ayrı çalışmalar
 
-- Trend küçük resimleri (36/44 px) büyütülmüş varyant yerine küçültülmüş aday ister: Hepsiburada
-  110/165 px, Trendyol `mnresize` 128/192 px.
-
-## Ayrı çalışmaya bırakılan
-
-- Keşfet `sizes` değeri ve akıllı kırpmanın cihazdan bağımsızlaştırılması
-  (`perf/kesfet-image-sizes` dalı): sabit analiz dosyası kaydırma CLS'ini ya da mobil LCP'yi kötüleştirdi.
-- `/trendler` iki koleksiyonlu düzende kapak netliği (#767): LCP'yi iki katına çıkarıyordu.
+- Ana sayfa trend küçük resimleri (#786, `perf/trend-thumbnail-sizes`).
+- Keşfet `sizes` ve akıllı kırpma (`perf/kesfet-image-sizes`); `/trendler` kapak netliği (#767).
+- Kısıtlı ağda ana sayfa kaydırma CLS'i ve Keşfet mobil LCP gerilemesi teknik borçtur (#787).
+  Ölçümler font ve küçük resim birlikteyken alındı; font tek başına ölçülmedi.
 
 ## Reddedilen
 

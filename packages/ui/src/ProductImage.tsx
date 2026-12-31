@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { resolveImageVariants, resolveThumbnailVariants } from "./image-variants.ts";
+import { resolveImageVariants } from "./image-variants.ts";
 import { joinClassNames } from "./layout.ts";
 import styles from "./ProductImage.module.css";
 import { VariantImage } from "./VariantImage.tsx";
@@ -37,8 +37,6 @@ export interface ProductImageProps {
    * degiskeni okunamaz, bu yuzden dogrudan prop). Hepsiburada bundan etkilenmez.
    */
   aliexpress?: boolean;
-  /** Kucuk onizleme: buyuk varyant yerine `sizes`e gore kucultulmus aday (karar 0388). */
-  thumbnail?: boolean;
 }
 
 /**
@@ -66,7 +64,6 @@ export function ProductImage({
   referrerPolicy,
   sizes,
   aliexpress = false,
-  thumbnail = false,
 }: ProductImageProps) {
   const mergedStyle: CSSProperties | undefined =
     aspectRatio !== undefined ? { aspectRatio, ...style } : style;
@@ -75,9 +72,7 @@ export function ProductImage({
   // Karar 0166: kucuk resim olarak kayitli bilinen CDN gorselleri icin dogrulanmis
   // buyuk varyant + `srcset`; yuklenemezse orijinal URL'ye duser. Taninmayan kaynak
   // (AliExpress, Shopify vb.) asagidaki degismemis yolu izler.
-  const variants = thumbnail
-    ? resolveThumbnailVariants(src)
-    : resolveImageVariants(src, { aliexpress });
+  const variants = resolveImageVariants(src, { aliexpress });
   if (variants) {
     return (
       <VariantImage
