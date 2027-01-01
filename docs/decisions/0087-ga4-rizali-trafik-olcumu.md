@@ -87,3 +87,39 @@ sinyalleri kapalı; reklam bağlantıları yok. Ayrıntılı adımlar:
   uç noktalık REST + `node:crypto` JWT yeterli.
 - **Grafik kütüphanesi:** sunucuda üretilen SVG, CSP ve paket boyutunu
   değiştirmez.
+
+## Güncelleme (1 Ocak 2027): CSP kök adresleri ve panel durumu
+
+Aşağıdaki durum 1 Ocak 2027, 14:04 UTC itibarıyladır.
+
+### Doğrulanan
+
+- **CSP (#790, `9d2cdf2f`; dağıtıldı):** `connect-src` listesine `https://analytics.google.com` (GA4 ve GTM) ve
+  `https://ad.doubleclick.net` (Google Ads) eklendi. Ana makine jokeri kök adı kapsamadığından
+  `*.analytics.google.com` tek başına yetmiyordu. Yeni joker ve `unsafe-eval` yoktur. Canlı başlık ve rıza
+  senaryoları gerçek tarayıcıda denendi; ölçüm istekleri tarayıcıdan çıkmadan yakalandı.
+- **GTM sürüm 5 (canlı kapsayıcı dosyasından okundu):** otomatik kişisel veri algılama kapalı;
+  `spa_page_view` tetikleyicisi ve ona bağlı `page_view` etiketi var.
+- **#792 (`61c8a657`):** `main`'e birleştirildi, CI geçti. Sohbet başlangıcı, `search` ve site içi `page_view`
+  düzeltmeleri bu PR'dadır.
+
+### Bildirilen, bu kayıtta doğrulanmayan (ürün sahibi)
+
+- GA4 Google sinyalleri kapalı; GA4 kullanıcı tarafından sağlanan veri toplama kapalı.
+- Reklam kişiselleştirmesi reklam iznine bağlı olarak açık kalacak (bu kararın "kapalı" maddesi GTM yolu için
+  geçerli değildir, bkz. karar 0337).
+- `ai_chat_start` birincil; `store_redirect_click`, `save_item`, `compare_products` ikincil dönüşümdür.
+
+### Henüz doğrulanmayan
+
+- #792'nin üretim dağıtımı ve canlıda gerçek Gemini ile sohbet kabul testi, `page_view`'ın tam bir kez gittiği,
+  Google Ads dönüşüm sinyali.
+- Ölçüm verisinin GA4 ve Ads raporlarına ulaştığı.
+- Google Ads panelinde birincil/ikincil dönüşüm ayarları ve olası çift sayım (GA4'ten aktarılan dönüşüm ile
+  Ads etiketi).
+
+### Açık işler (ayrı onay ister)
+
+- GTM Özel JavaScript değişkeni sürüm 5'te de durur ve CSP'de `eval` engeli üretir.
+- Gizlilik, KVKK ve çerez metinlerinin hukuki incelemesi.
+- Cloudflare Web Analytics betiği (CSP engelliyor; ayar değiştirilmedi).
