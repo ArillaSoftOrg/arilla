@@ -36,6 +36,8 @@ const TOKEN = `lumb${run}`;
 let db: Database;
 let userA = 0;
 let userB = 0;
+// Kart ici cevap testleri kendi kullanicisini kullanir: userA'nin saatlik mesaj kotasini bosaltmasin.
+let userC = 0;
 const productIds: number[] = [];
 let merchantId = 0;
 let brandId = 0;
@@ -114,6 +116,10 @@ beforeAll(async () => {
     ]);
     userA = Number(a.rows[0].id);
     userB = Number(b.rows[0].id);
+    const c = await client.query("INSERT INTO app_user (email) VALUES ($1) RETURNING id", [
+      `chat-c-${run}@test.invalid`,
+    ]);
+    userC = Number(c.rows[0].id);
 
     const m = await client.query(
       `INSERT INTO merchant (slug, name, domain, source_type, trust_score)
@@ -164,8 +170,8 @@ afterEach(() => {
 
 afterAll(async () => {
   await withOwnerClient(async (client) => {
-    await client.query("DELETE FROM api_usage WHERE user_id = ANY($1)", [[userA, userB]]);
-    await client.query("DELETE FROM app_user WHERE id = ANY($1)", [[userA, userB]]);
+    await client.query("DELETE FROM api_usage WHERE user_id = ANY($1)", [[userA, userB, userC]]);
+    await client.query("DELETE FROM app_user WHERE id = ANY($1)", [[userA, userB, userC]]);
     if (productIds.length > 0) {
       await client.query("DELETE FROM offer WHERE product_id = ANY($1)", [productIds]);
       await client.query("DELETE FROM product WHERE id = ANY($1)", [productIds]);
@@ -341,6 +347,87 @@ describe("clarify -> option -> search flow", () => {
         request: { kind: "skip", questionId: "shoe_type" },
       }),
     ).toEqual({ status: "invalid_option" });
+  });
+
+  describe("in-card custom answer carries the question id (decision 0412)", () => {
+    const answer = (id: string, questionId: string | undefined, requestKey?: string) =>
+      submitUserMessage(db, {
+        userId: userC,
+        conversationId: id,
+        request: { kind: "text", text: "trekking ayakkabi", ...(questionId ? { questionId } : {}) },
+        ...(requestKey ? { requestKey } : {}),
+      });
+    const openQuestion = async () => {
+      const id = await newConversation(userC, `${TOKEN}`);
+      const model = scripted([clarify(), search({ query: `${TOKEN} trekking` })]);
+      await processPendingTurn(db, { userId: userC, conversationId: id, interpreter: model });
+      return { id, model };
+    };
+    const messageCount = async (id: string) =>
+      (await loadConversation(db, { userId: userC, conversationId: id }))?.messages.length;
+
+    it("binds the text to the question it names and the server still validates it", async () => {
+      const { id } = await openQuestion();
+      expect(await answer(id, "shoe_type")).toMatchObject({ status: "queued" });
+      const row = await withOwnerClient((c) =>
+        c.query("SELECT kind, payload FROM chat_message WHERE conversation_id = $1 AND seq = 3", [
+          id,
+        ]),
+      );
+      expect(row.rows[0].kind).toBe("text");
+      expect(row.rows[0].payload).toEqual({ answersQuestion: "shoe_type" });
+    });
+
+    it("rejects a card for another question and writes nothing", async () => {
+      const { id } = await openQuestion();
+      const before = await messageCount(id);
+      expect(await answer(id, "some_other_question")).toEqual({ status: "invalid_option" });
+      expect(await messageCount(id)).toBe(before);
+    });
+
+    it("stale card: after the question is closed the text is NOT stored as a normal message", async () => {
+      const { id, model } = await openQuestion();
+      expect(await answer(id, "shoe_type")).toMatchObject({ status: "queued" });
+      await processPendingTurn(db, { userId: userC, conversationId: id, interpreter: model });
+      const before = await messageCount(id);
+      expect(await answer(id, "shoe_type")).toEqual({ status: "invalid_option" });
+      expect(await messageCount(id)).toBe(before);
+      // Alt kutu (questionId yok) ayni metni normal mesaj olarak gonderebilir: davranis degismedi.
+      expect(await answer(id, undefined)).toMatchObject({ status: "queued" });
+    });
+
+    it("two tabs: the tab with the old card cannot answer after the other tab skipped", async () => {
+      const { id, model } = await openQuestion();
+      expect(
+        await submitUserMessage(db, {
+          userId: userC,
+          conversationId: id,
+          request: { kind: "skip", questionId: "shoe_type" },
+        }),
+      ).toMatchObject({ status: "queued" });
+      // Tur henuz isleniyor: eski sekme "busy" alir, yazilmaz.
+      expect(await answer(id, "shoe_type")).toEqual({ status: "busy" });
+      await processPendingTurn(db, { userId: userC, conversationId: id, interpreter: model });
+      expect(await answer(id, "shoe_type")).toEqual({ status: "invalid_option" });
+    });
+
+    it("card text and composer text submitted together: exactly one is queued", async () => {
+      const { id } = await openQuestion();
+      const results = await Promise.all([
+        answer(id, "shoe_type", `${run}-card-xxxxxxxx`),
+        answer(id, undefined, `${run}-composer-xxxx`),
+      ]);
+      expect(results.filter((r) => r.status === "queued")).toHaveLength(1);
+      expect(results.filter((r) => r.status === "busy")).toHaveLength(1);
+    });
+
+    it("retry with the same request key is a duplicate, not a second message", async () => {
+      const { id } = await openQuestion();
+      const key = `${run}-retry-xxxxxxxx`;
+      expect(await answer(id, "shoe_type", key)).toMatchObject({ status: "queued" });
+      expect(await answer(id, "shoe_type", key)).toEqual({ status: "duplicate" });
+      expect(await messageCount(id)).toBe(3);
+    });
   });
 });
 

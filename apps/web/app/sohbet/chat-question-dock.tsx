@@ -1,11 +1,19 @@
 "use client";
 
 import type { ClarifyQuestion } from "@arilla/core";
-import { Button, ChevronDownIcon, PencilIcon } from "@arilla/ui";
-import { type KeyboardEvent, type MouseEvent, type ReactNode, useId } from "react";
+import {
+  ArrowUpIcon,
+  Button,
+  ChevronDownIcon,
+  isSubmitKey,
+  PencilIcon,
+  resolveComposerSubmit,
+} from "@arilla/ui";
+import { type FormEvent, type KeyboardEvent, type MouseEvent, type ReactNode, useId } from "react";
 import { CHAT_COPY } from "./chat-copy.ts";
 import { AfterReveal } from "./chat-markdown.tsx";
 import styles from "./chat-question-dock.module.css";
+import { CHAT_MESSAGE_MAX } from "./chat-shell-parts.tsx";
 
 /** Düğmeye dokunmak mesaj kutusunun odağını (ve açık klavyeyi) kapatmasın: tık kaymaz. */
 function keepFocus(event: MouseEvent) {
@@ -16,8 +24,10 @@ function keepFocus(event: MouseEvent) {
  * Netleştirme paneli (karar 0300): mobilde composer'ın hemen üstünde, geniş ekranda bekleyen mesajın
  * altında AYNI bileşen (tek görsel, tek etkileşim). Yalnız sunumdur;
  * netleştirme kararından ve `CHAT_CLARIFY_V2` bayrağından bağımsız, sorunun alanlarından çizilir.
- * Serbest cevap mesaj kutusundan yazılır ("Başka bir şey" oraya odaklar). Küçültülse de
- * cevaplama (mesaj kutusu), yeniden açma ve atlama erişilebilir kalır.
+ * Serbest cevap kartın kendi giriş alanından yazılır ("Başka bir şey…" alanı açar ve odaklar, karar
+ * 0412); taslak üst bileşende durur (gönderim sırasında kart kalkar, hata olursa metin kaybolmaz) ve
+ * alt mesaj kutusunun taslağından bağımsızdır. Küçültülse de cevaplama, yeniden açma ve atlama
+ * erişilebilir kalır.
  */
 export function ChatQuestionDock({
   question,
@@ -29,7 +39,9 @@ export function ChatQuestionDock({
   onToggleOpen,
   onPick,
   onConfirm,
-  onOther,
+  custom,
+  onCustomChange,
+  onCustomSubmit,
   onSkip,
 }: {
   question: ClarifyQuestion;
@@ -42,7 +54,10 @@ export function ChatQuestionDock({
   onToggleOpen: () => void;
   onPick: (value: string) => void;
   onConfirm: () => void;
-  onOther: () => void;
+  /** Kart içi serbest cevap taslağı; `null` = alan kapalı. */
+  custom: string | null;
+  onCustomChange: (value: string | null) => void;
+  onCustomSubmit: (text: string) => void;
   onSkip: () => void;
 }) {
   const titleId = useId();
@@ -50,7 +65,40 @@ export function ChatQuestionDock({
   const multi = question.mode === "multi";
   const options = question.mode === "open" ? [] : question.options;
 
+  const customOpen = custom !== null;
+  const canCustom = question.allowCustomAnswer || options.length === 0;
+
+  function submitCustom(event?: FormEvent) {
+    event?.preventDefault();
+    if (custom === null) return;
+    if (resolveComposerSubmit({ text: custom, hasImage: false, busy: disabled }) === "noop") return;
+    onCustomSubmit(custom.trim());
+  }
+
+  function onCustomKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      onCustomChange(null);
+      return;
+    }
+    // Enter gönderir; IME birleştirmesini onaylayan Enter göndermez ve formu da tetiklemez.
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    if (
+      isSubmitKey({
+        key: event.key,
+        shiftKey: event.shiftKey,
+        isComposing: event.nativeEvent.isComposing,
+        keyCode: event.keyCode,
+      })
+    ) {
+      submitCustom();
+    }
+  }
+
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
+    // Giriş alanına yazılan rakam seçenek seçmesin.
+    if (event.target instanceof HTMLInputElement) return;
     if (disabled || event.metaKey || event.ctrlKey || event.altKey) return;
     const option = options[Number(event.key) - 1];
     if (option) {
@@ -125,11 +173,46 @@ export function ChatQuestionDock({
         ) : null}
 
         <div className={styles.footer}>
-          {question.allowCustomAnswer || options.length === 0 ? (
-            <button type="button" className={styles.other} disabled={disabled} onClick={onOther}>
+          {canCustom && !customOpen ? (
+            <button
+              type="button"
+              className={styles.other}
+              disabled={disabled}
+              aria-expanded={false}
+              onClick={() => onCustomChange("")}
+            >
               <PencilIcon size={15} />
               {CHAT_COPY.otherLabel}
             </button>
+          ) : null}
+          {canCustom && customOpen ? (
+            <form className={styles.custom} onSubmit={submitCustom} data-custom-answer="">
+              <input
+                // biome-ignore lint/a11y/noAutofocus: kullanıcı "Başka bir şey…" dedi; klavye hemen açılır.
+                autoFocus
+                type="text"
+                className={styles.customInput}
+                value={custom}
+                maxLength={CHAT_MESSAGE_MAX}
+                placeholder={CHAT_COPY.customPlaceholder}
+                aria-label={CHAT_COPY.customLabel}
+                enterKeyHint="send"
+                autoComplete="off"
+                disabled={disabled}
+                onChange={(event) => onCustomChange(event.target.value)}
+                onKeyDown={onCustomKeyDown}
+              />
+              <Button
+                type="submit"
+                variant="accent"
+                className={styles.customSend}
+                aria-label={disabled ? CHAT_COPY.sending : CHAT_COPY.sendLabel}
+                disabled={disabled || custom.trim() === ""}
+                onMouseDown={keepFocus}
+              >
+                <ArrowUpIcon />
+              </Button>
+            </form>
           ) : null}
           <span className={styles.footerEnd}>
             {multi && selected.length > 0 ? (

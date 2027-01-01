@@ -109,6 +109,8 @@ export interface MobileQuestion {
   title: string;
   options: MobileOption[];
   multi: boolean;
+  /** Eklemeli alan (karar 0412): eski sunucuda yoktur; `open` = seçenek yok, serbest metin. */
+  mode?: "single" | "multi" | "open";
   allowCustomAnswer: boolean;
   skippable: boolean;
 }
