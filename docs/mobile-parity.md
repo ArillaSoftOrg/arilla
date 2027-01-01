@@ -21,6 +21,7 @@ Kanıt kod incelemesidir (web sayfaları ve `/api/mobile/v1` uçları); her sat�
 | Stoğu bilinmeyen ve yurt dışı teklif | Karar 0127, 0130 | Farklı düğme vurgusu (`mobile-backend-handoff.md`) | Gerekir |
 | Ürün sayfası: mağaza tablosu, fiyat farkı, kargo | Hibrit düzen (karar 0396) | Mağaza, fiyat, stok satırları | Gerekir |
 | Ürün sayfası: fiyat geçmişi ve konumu | Var | Yok (ilk sürüm hedefi) | Gerekir |
+| Ürün sayfası: beden/boyut seçimi | Yalnız aynı boyut kıyaslanır (karar 0033) | Seçim yok; farklı boyutların teklifleri tek listede | Gerekir |
 
 ### P2: İlk kararlı sürüm için; sohbet ve keşif eşitliği (yol haritası 2 ve 3)
 
