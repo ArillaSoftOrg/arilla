@@ -1656,7 +1656,7 @@ CREATE TABLE user_consent (
                 CONSTRAINT user_consent_kind_check CHECK (kind IN (
                     'browsing_history','marketing_email','personalization','public_discovery',
                     'cookie_functional','cookie_analytics','cookie_marketing',
-                    'privacy_notice','chat_image','adult_declaration')), -- 0063, 0173
+                    'privacy_notice','chat_image','adult_declaration','ai_chat')), -- 0063, 0173
     granted     BOOLEAN     NOT NULL,
     granted_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
     ip          INET,        -- yalnızca hesap izinleri; 1 yıl sonra NULL (0049)

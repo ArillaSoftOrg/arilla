@@ -1,6 +1,7 @@
 /** Kimlik, hesap, izinler ve yapay zekâ yanıtı bildirimi (karar 0345). */
 import {
   adminHostPolicy,
+  allowMobileRequest,
   appleNativeConfigFromEnv,
   authOriginForHost,
   classifyAppleFailure,
@@ -12,6 +13,7 @@ import {
   getMpOverview,
   hasAppleIdentity,
   hasChatImageConsent,
+  hasMobileAiConsent,
   isChatDiscoveryEnabled,
   isChatImageEnabled,
   isChatLinkEnabled,
@@ -20,6 +22,7 @@ import {
   isMobileState,
   isUuid,
   loadConversation,
+  type MobileBlock,
   type MobileConfig,
   type MobileLeague,
   type MobileMe,
@@ -35,6 +38,7 @@ import {
 } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
 import { clientIp } from "../../../../lib/client-ip.ts";
+import { loadMobileConversation } from "./feed.ts";
 import { bearerToken, fail, json, notFound, readJson } from "./http.ts";
 
 export function config(): Response {
@@ -93,6 +97,9 @@ export function authStart(request: Request): Response {
 }
 
 export async function authExchange(request: Request): Promise<Response> {
+  if (!(await allowMobileRequest("sign_in", clientIp(request.headers), 20))) {
+    return fail(429, "rate_limited");
+  }
   const body = await readJson(request);
   const redeemed = await redeemMobileAuthCode({ code: body?.code, verifier: body?.verifier });
   if (!redeemed) return fail(401, "invalid_code");
@@ -108,6 +115,9 @@ export async function authExchange(request: Request): Promise<Response> {
 }
 
 export async function authApple(request: Request): Promise<Response> {
+  if (!(await allowMobileRequest("sign_in", clientIp(request.headers), 20))) {
+    return fail(429, "rate_limited");
+  }
   const body = await readJson(request);
   if (typeof body?.identityToken !== "string" || typeof body.rawNonce !== "string") {
     return fail(400, "invalid_input");
@@ -142,8 +152,9 @@ export async function signOut(request: Request): Promise<Response> {
 
 export async function me(user: SessionUser): Promise<Response> {
   const db = getDatabase();
-  const [chatImageConsent, appleLinked] = await Promise.all([
+  const [chatImageConsent, aiConsent, appleLinked] = await Promise.all([
     hasChatImageConsent(db, user.id),
+    hasMobileAiConsent(db, user.id),
     hasAppleIdentity(db, user.id),
   ]);
   const result: MobileMe = {
@@ -154,6 +165,7 @@ export async function me(user: SessionUser): Promise<Response> {
       avatarUrl: user.avatarUrl,
     },
     chatImageConsent,
+    aiConsent,
     appleLinked,
   };
   return json(result);
@@ -200,6 +212,25 @@ const REPORT_REASONS: Record<string, string> = {
   other: "Diğer",
 };
 
+/** Kullanıcının gördüğü yanıtın metni: yalnız düz metin değil, kartlar ve listeler de (karar 0387). */
+function shownText(blocks: readonly MobileBlock[]): string {
+  return blocks
+    .flatMap((block) => {
+      if (block.type === "text") return [block.markdown];
+      if (block.type === "products")
+        return block.products.map((p) => `Ürün: ${p.title} ${p.price}`);
+      if (block.type === "live") return block.cards.map((c) => `Kart: ${c.title} ${c.priceLine}`);
+      if (block.type === "notes") return block.lines;
+      if (block.type === "sources") return block.sources.map((s) => `Kaynak: ${s.url}`);
+      if (block.type === "comparison") {
+        return block.comparison.rows.map((r) => `${r.label}: ${r.values.join(" | ")}`);
+      }
+      if (block.type === "question") return [block.question.title];
+      return [];
+    })
+    .join("\n");
+}
+
 /** Yapay zekâ yanıtını bildirme: mevcut geri bildirim kaydına düşer (yönetim panelinde görünür). */
 export async function report(request: Request, user: SessionUser): Promise<Response> {
   const body = await readJson(request);
@@ -212,6 +243,11 @@ export async function report(request: Request, user: SessionUser): Promise<Respo
   const view = await loadConversation(getDatabase(), { userId: user.id, conversationId });
   const message = view?.messages.find((m) => m.seq === seq && m.role === "assistant");
   if (!message) return notFound();
+  const shown = (await loadMobileConversation(user, conversationId))?.messages.find(
+    (m) => m.seq === seq && m.role === "assistant",
+  );
+  const content =
+    shown?.role === "assistant" ? shownText(shown.blocks) || message.content : message.content;
   const comment = typeof body?.comment === "string" ? body.comment.slice(0, 1000) : "";
   const result = await submitFeedback(getDatabase(), {
     fields: [
@@ -219,7 +255,7 @@ export async function report(request: Request, user: SessionUser): Promise<Respo
       ["title", "Yapay zekâ yanıtı bildirimi (mobil)"],
       [
         "message",
-        `Neden: ${reason}\nSohbet: ${conversationId} #${seq}\n${comment}\n\nYanıt: ${message.content.slice(0, 2000)}`,
+        `Neden: ${reason}\nSohbet: ${conversationId} #${seq}\n${comment}\n\nYanıt: ${content.slice(0, 2000)}`,
       ],
       ["priority", "high"],
     ],

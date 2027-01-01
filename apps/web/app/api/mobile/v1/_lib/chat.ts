@@ -16,6 +16,7 @@ import {
   getChatInterpreter,
   getTurnStatus,
   hasChatImageConsent,
+  hasMobileAiConsent,
   isChatDiscoveryEnabled,
   isChatImageEnabled,
   isChatLiveEnabledFor,
@@ -57,6 +58,11 @@ function scheduleTurn(userId: number, conversationId: string): void {
   } catch {
     // Kurtarma yolu (`run`) devralır.
   }
+}
+
+/** Model çağrısı başlatan her uç önce sunucuda kayıtlı izni arar (karar 0387). */
+async function consentMissing(userId: number): Promise<Response | null> {
+  return (await hasMobileAiConsent(getDatabase(), userId)) ? null : fail(409, "consent_required");
 }
 
 /** Fotoğraf: web ile aynı sıra — bayrak, açık rıza, sonra ön işleme. */
@@ -112,6 +118,8 @@ export async function deleteChat(user: SessionUser, conversationId: string): Pro
 
 export async function createChat(request: Request, user: SessionUser): Promise<Response> {
   if (!isChatDiscoveryEnabled()) return fail(409, "unavailable");
+  const blocked = await consentMissing(user.id);
+  if (blocked) return blocked;
   const submission = await readSubmission(request);
   if (!submission) return fail(400, "invalid_input");
   const message = cleanSubmissionText(submission.fields.message);
@@ -177,6 +185,8 @@ export async function sendMessage(
   id: string,
 ): Promise<Response> {
   if (!isChatDiscoveryEnabled()) return fail(409, "unavailable");
+  const blocked = await consentMissing(user.id);
+  if (blocked) return blocked;
   const submission = await readSubmission(request);
   const parsed = parseInput(submission?.fields.request);
   const key = submission?.fields.requestKey;
@@ -211,6 +221,8 @@ export async function turnStatus(user: SessionUser, id: string): Promise<Respons
 /** Kurtarma yolu: `after()` turu başlamadıysa istemci burayı çağırır (kira tekrar çağrıyı engeller). */
 export async function runTurn(user: SessionUser, id: string): Promise<Response> {
   if (!isChatDiscoveryEnabled()) return fail(409, "unavailable");
+  const blocked = await consentMissing(user.id);
+  if (blocked) return blocked;
   let interpreter: ReturnType<typeof getChatInterpreter>;
   try {
     interpreter = getChatInterpreter();
@@ -231,6 +243,8 @@ export async function sendAction(
   id: string,
 ): Promise<Response> {
   if (!isChatDiscoveryEnabled() || !isChatTurnV3Enabled()) return fail(409, "unavailable");
+  const blocked = await consentMissing(user.id);
+  if (blocked) return blocked;
   const body = await readJson(request);
   const key = body?.requestKey;
   if (!body || typeof key !== "string" || !isValidRequestKey(key)) return fail(400, "rejected");

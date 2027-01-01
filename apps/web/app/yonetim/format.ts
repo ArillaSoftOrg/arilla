@@ -411,6 +411,7 @@ const CONSENT_KIND_LABELS: Record<string, string> = {
   cookie_marketing: "Pazarlama çerezleri",
   privacy_notice: "Aydınlatma metni gösterildi",
   adult_declaration: "18 yaş üstü beyanı",
+  ai_chat: "Mobil yapay zekâ izni",
 };
 
 export function consentKindLabel(kind: string): string {

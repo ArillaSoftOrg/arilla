@@ -131,11 +131,12 @@ export type MobileConsentKind =
   | "personalization"
   | "publicDiscovery"
   | "marketingEmail"
-  | "adultDeclaration";
+  | "adultDeclaration"
+  | "aiChat";
 
 /** Ayar ekranlarının tek okuması (`me/settings`). */
 export interface MobileSettings {
-  consents: Record<Exclude<MobileConsentKind, "adultDeclaration">, boolean>;
+  consents: Record<Exclude<MobileConsentKind, "adultDeclaration" | "aiChat">, boolean>;
   /** Önerileri belirleyen kategoriler; kişiselleştirme kapalıysa boş. */
   interests: string[];
   /** Sohbet mesajı hakkı; sayaç okunamazsa `null`. */
@@ -157,6 +158,8 @@ export interface MobileUser {
 export interface MobileMe {
   user: MobileUser;
   chatImageConsent: boolean;
+  /** Güncel metin sürümüne verilmiş yapay zekâ izni (karar 0387). */
+  aiConsent: boolean;
   /** Hesapta Apple kimliği var: silerken Apple token iptali istenir. */
   appleLinked: boolean;
 }
