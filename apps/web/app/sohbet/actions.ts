@@ -55,6 +55,7 @@ import { after } from "next/server";
 import { type ChatUnavailableReason, chatUnavailableHref } from "../chat-unavailable.ts";
 import { homeConversationHref, homeGuestHref } from "../home-chat-mode.ts";
 import { actionError, errorFromLlmCode, SESSION_EXPIRED } from "../lib/action-error.ts";
+import { withChatStart } from "../lib/chat-start-flag.ts";
 import { verifySession } from "../lib/dal.ts";
 
 /**
@@ -141,7 +142,9 @@ export async function startConversationAction(formData: FormData): Promise<void>
     redirect(chatUnavailableHref(text, unavailableReason(created)));
   }
   scheduleInitialTurn(db, user.id, created.conversationId);
-  redirect(homeConversationHref(created.conversationId));
+  const href = homeConversationHref(created.conversationId);
+  const kind = formData.get("from") === "guest" ? "guest_handoff" : "home_composer";
+  redirect(created.reused ? href : withChatStart(href, kind));
 }
 
 export type SendMessageStatus =
@@ -449,7 +452,12 @@ export async function startChatBootstrapAction(input: unknown): Promise<NewTabCh
   }
   const { conversationId } = created;
   scheduleInitialTurn(db, user.id, conversationId);
-  return { status: "created", href: homeConversationHref(conversationId) };
+  const href = homeConversationHref(conversationId);
+  if (created.reused) return { status: "created", href };
+  return {
+    status: "created",
+    href: withChatStart(href, attachment ? "home_image" : "home_composer"),
+  };
 }
 
 /**

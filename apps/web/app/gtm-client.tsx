@@ -2,7 +2,7 @@
 
 import { isSafeForReplay } from "@arilla/core/ad-tags";
 import { isOptionalCookieOf } from "@arilla/core/cookie-consent";
-import { ga4DisableKey, googlePageFields } from "@arilla/core/ga4-measurement";
+import { ga4DisableKey, googlePageFields, pageViewKey } from "@arilla/core/ga4-measurement";
 import { CLARITY_SCRIPT_ORIGIN, consentModeState, GTM_SCRIPT_ORIGIN } from "@arilla/core/gtm";
 import { useEffect } from "react";
 import { expireCookies } from "./lib/expire-cookies.ts";
@@ -56,6 +56,8 @@ export function GtmConsentSync({
 }
 
 let lastLocation: string | null = null;
+/** Son sayılan sayfa; yalnız bellekte (sohbet kimliği içerebilir). */
+let lastPageKey: string | null = null;
 let gtmStarted = false;
 let historyWatched = false;
 
@@ -83,6 +85,8 @@ function startGtm(gtmId: string, ga4Id: string | null) {
     return;
   }
   gtmStarted = true;
+  // İlk sayfanın `page_view`ı Google etiketindendir; burada yalnız kimliği tutulur.
+  lastPageKey = pageViewKey(window.location.href, window.location.origin);
   // Kuyrukta bekleyen olaylardan da ÖNCE uygulanmalı.
   dataLayer().unshift(gtagCommand("set", page));
   dataLayer().push({ "gtm.start": Date.now(), event: "gtm.js" });
@@ -93,13 +97,36 @@ function startGtm(gtmId: string, ga4Id: string | null) {
 }
 
 /**
+ * Uygulama içi geçiş: sayfa gerçekten değiştiyse `spa_page_view` (GTM'de `page_view` olayı).
+ * GA4'ün otomatik geçmiş ölçümü kapalıdır; tek kaynak budur.
+ */
+function onRouteChange(gtmId: string, ga4Id: string | null) {
+  const wasStarted = gtmStarted;
+  const referrer = lastLocation ?? "";
+  startGtm(gtmId, ga4Id);
+  if (!wasStarted) return;
+  const key = pageViewKey(window.location.href, window.location.origin);
+  if (key === lastPageKey) return;
+  lastPageKey = key;
+  if (key === null || !analyticsAllowed) return;
+  const page = googlePageFields(window.location.href, referrer, window.location.origin);
+  if (page === null) return;
+  dataLayer().push({
+    event: "spa_page_view",
+    page_location_safe: page.page_location,
+    page_referrer_safe: page.page_referrer,
+    page_title_safe: page.page_title,
+  });
+}
+
+/**
  * Rota değişiminde arındırılmış alanlar GTM'in kendi geçmiş dinleyicisinden ÖNCE yazılır: bu
  * sarmalayıcı GTM yüklenmeden kurulduğu için GTM onu çağırdıktan sonra olayını üretir.
  */
 function watchHistory(gtmId: string, ga4Id: string | null) {
   if (historyWatched) return;
   historyWatched = true;
-  const update = () => startGtm(gtmId, ga4Id);
+  const update = () => onRouteChange(gtmId, ga4Id);
   for (const method of ["pushState", "replaceState"] as const) {
     const original = window.history[method].bind(window.history);
     window.history[method] = (...args: Parameters<History["pushState"]>) => {

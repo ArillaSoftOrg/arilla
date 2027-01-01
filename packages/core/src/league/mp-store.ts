@@ -6,6 +6,7 @@
  */
 import type { Database } from "@arilla/db";
 import { sql } from "drizzle-orm";
+import { adultDeclaredAt } from "./adult.ts";
 import {
   isInviteMpEnabled,
   isMpEarning,
@@ -76,6 +77,10 @@ export interface MpMemberRow {
   syncedAt: Date | null;
   seenLedger: number;
 }
+
+/** Haklarin sayildigi baslangic: katilim ile 18+ beyaninin sonuncusu. */
+export const countsFrom = (joinedAt: Date, declaredAt: Date): Date =>
+  declaredAt > joinedAt ? declaredAt : joinedAt;
 
 export async function readMpMember(db: Database, userId: number): Promise<MpMemberRow | null> {
   const result = await db.execute<{
@@ -219,6 +224,8 @@ async function inviteCandidates(
     if (start && createdAt < start) continue;
     const id = Number(row.id);
     const inviteeId = Number(row.invitee_user_id);
+    // 18+ beyani olmayan davetlinin adimi davet edene puan sayilmaz (karar 0403).
+    if (inviteeId !== userId && !(await adultDeclaredAt(tx, inviteeId))) continue;
     const days = await inviteeDays(tx, inviteeId, createdAt);
     const add = (key: string, amount: number, at: Date | undefined) => {
       if (at && open(at)) out.push({ key, category: "invite", amount, day: istanbulDay(at), at });
@@ -436,6 +443,9 @@ export async function syncMp(
   const now = options.now ?? new Date();
   const env = options.env ?? process.env;
   if (!isMpEarning(userId, env)) return;
+  // Butun kazanim yollari buradan gecer: 18+ beyani yoksa hicbir sey yazilmaz (karar 0403).
+  const declaredAt = await adultDeclaredAt(db, userId);
+  if (!declaredAt) return;
   const current = await readMpMember(db, userId);
   if (
     !options.force &&
@@ -454,8 +464,10 @@ export async function syncMp(
       ON CONFLICT DO NOTHING`);
     const member = await readMpMember(tx, userId);
     if (!member) return;
-    const open = await readOpen(tx, userId, member.joinedAt);
-    const facts = await loadMpFacts(tx, userId, member.joinedAt, open);
+    // Beyandan onceki hareket odenmez.
+    const since = countsFrom(member.joinedAt, declaredAt);
+    const open = await readOpen(tx, userId, since);
+    const facts = await loadMpFacts(tx, userId, since, open);
     const stored = await tx.execute<{
       award_key: string;
       category: string;
@@ -482,7 +494,15 @@ export async function syncMp(
       paid.add(candidate.key);
       ledger.push({ ...candidate, amount });
     };
-    for (const candidate of await candidates(tx, userId, member, facts, open, now, env)) {
+    for (const candidate of await candidates(
+      tx,
+      userId,
+      { ...member, joinedAt: since },
+      facts,
+      open,
+      now,
+      env,
+    )) {
       await pay(candidate);
     }
     const progress = mpProgress(facts);

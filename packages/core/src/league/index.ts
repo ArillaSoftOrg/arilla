@@ -1,4 +1,5 @@
 export { getLeagueAdminReport, type LeagueAdminReport } from "./admin-report.ts";
+export { ADULT_DECLARATION_VERSION, adultDeclaredAt, setAdultDeclaration } from "./adult.ts";
 export {
   isInviteMpEnabled,
   isLeagueEnabled,

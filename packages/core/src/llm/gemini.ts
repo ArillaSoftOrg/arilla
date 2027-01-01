@@ -32,6 +32,18 @@ import { GEMINI_MODEL } from "./model.ts";
 /** Incelenen kod sabiti (`model.ts`); kullanici ya da ortam degistiremez. */
 export { GEMINI_MODEL };
 
+/**
+ * Karar 0403: 13+ kullanici kitlesi icin acik filtre (2.5+ modellerde varsayilan kapali). Alisveris
+ * sorgulari (bicak, ic giyim vb.) bosuna engellenmesin diye yalniz cinsel icerik orta esiktedir.
+ * Engellenen istek HTTP 400 doner ve mevcut hata yoluyla modelsiz sonuca duser.
+ */
+export const GEMINI_SAFETY_SETTINGS = [
+  { type: "sexually_explicit", threshold: "block_medium_and_above" },
+  { type: "hate_speech", threshold: "block_only_high" },
+  { type: "harassment", threshold: "block_only_high" },
+  { type: "dangerous_content", threshold: "block_only_high" },
+] as const;
+
 export const GEMINI_INTERACTIONS_URL = "https://generativelanguage.googleapis.com/v1/interactions";
 /** Yorum kucuk bir siniflandirma; en dusuk belgelenmis dusunme seviyesi. */
 export const GEMINI_THINKING_LEVEL = "minimal";
@@ -246,6 +258,7 @@ export class GeminiClient implements LlmClient {
         max_output_tokens: request.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
         thinking_level: this.thinkingLevel,
       },
+      safety_settings: GEMINI_SAFETY_SETTINGS,
       store: false,
     });
 

@@ -3,7 +3,12 @@
  * mağaza çıkışının tıklama kaydı. Gerçek yerel Postgres ve Redis; uzak adres görülürse test durur.
  */
 import { createHash, randomBytes } from "node:crypto";
-import { createSessionForUser, issueMobileAuthCode, type MobileSettings } from "@arilla/core";
+import {
+  createSessionForUser,
+  issueMobileAuthCode,
+  type MobileSettings,
+  setMobileAiConsent,
+} from "@arilla/core";
 import { createDatabase, getDatabase } from "@arilla/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { legacyViolations } from "./_lib/legacy-contract.ts";
@@ -67,6 +72,8 @@ describe("mobile API", () => {
         userAgent: AGENT,
       }),
     );
+    // Yapay zekâ izni verilmiş hesap; izinsiz durum ayrı testte.
+    await setMobileAiConsent(getDatabase(), id, true);
     return { id, token };
   }
 
@@ -98,6 +105,24 @@ describe("mobile API", () => {
     expect((await call("GET", "me")).status).toBe(401);
     expect((await call("GET", "chats", { token: "x".repeat(40) })).status).toBe(401);
     expect((await call("GET", "me", { token: alice })).status).toBe(200);
+  });
+
+  it("starts no model turn without the recorded AI consent (decision 0403)", async () => {
+    const user = await newUser();
+    await call("POST", "me/consents", {
+      token: user.token,
+      body: { kind: "aiChat", granted: false },
+    });
+    const body = { message: "kask arıyorum", requestKey: randomBytes(16).toString("hex") };
+    const refused = await call("POST", "chats", { token: user.token, body });
+    expect(refused).toMatchObject({ status: 409, data: { error: "consent_required" } });
+    await call("POST", "me/consents", {
+      token: user.token,
+      body: { kind: "aiChat", granted: true },
+    });
+    expect((await call("GET", "me", { token: user.token })).data).toMatchObject({
+      aiConsent: true,
+    });
   });
 
   it("does not expose a conversation to another user", async () => {

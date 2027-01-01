@@ -4,6 +4,7 @@ import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AdminActor } from "../admin/capabilities.ts";
 import { getTestDb, withOwnerClient } from "../test-db.ts";
+import { setAdultDeclaration } from "./adult.ts";
 import { getMpOverview } from "./mp-overview.ts";
 import { availableMp, recordMpPauses, syncMp } from "./mp-store.ts";
 import { requestRedemption, settleRedemption } from "./redemption.ts";
@@ -36,6 +37,8 @@ async function newUser(tag: string, ageDays = 0): Promise<number> {
             now() - make_interval(days => ${ageDays})) RETURNING id`);
   const id = Number(result.rows[0]?.id);
   users.push(id);
+  // 18+ beyani katilimdan cok once: mevcut kurallar oldugu gibi sinanir (karar 0403).
+  await setAdultDeclaration(db, id, true, new Date(Date.now() - 400 * 86_400_000));
   return id;
 }
 
@@ -147,6 +150,16 @@ describe("invite", () => {
     await join(invitee, 19);
     return { invitee, referral: Number(row.rows[0]?.id) };
   }
+
+  it("beyanı olmayan davetlinin adımı davet edene puan getirmez", async () => {
+    const inviter = await newUser("inviter-yas");
+    await join(inviter, 25);
+    const { invitee } = await invite(inviter);
+    await setAdultDeclaration(db, invitee, false);
+    for (let day = 15; day >= 1; day--) await research(invitee, day);
+    await sync(inviter);
+    expect(await sumOf(inviter, "invite:")).toBe(0);
+  });
 
   it("pays stages from invitee research days, once", async () => {
     const inviter = await newUser("inviter");

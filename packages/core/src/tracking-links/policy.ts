@@ -43,6 +43,7 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   "geri-bildirim",
   "giris",
   "hesap-silme",
+  "destek",
   "mobil",
   "git",
   "gizlilik",

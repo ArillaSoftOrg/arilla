@@ -4,6 +4,7 @@ import {
   GEMINI_INTERACTIONS_URL,
   GEMINI_MAX_ATTEMPTS,
   GEMINI_MODEL,
+  GEMINI_SAFETY_SETTINGS,
   GeminiClient,
   getLlmClient,
 } from "./gemini.ts";
@@ -110,6 +111,7 @@ describe("istek bicimi", () => {
       input: PROMPT,
       response_format: { type: "text", mime_type: "application/json", schema: SCHEMA },
       generation_config: { max_output_tokens: 256, thinking_level: "minimal" },
+      safety_settings: GEMINI_SAFETY_SETTINGS,
       store: false,
     });
     expect(call?.init.signal).toBeInstanceOf(AbortSignal);

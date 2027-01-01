@@ -9,7 +9,7 @@ iOS için "çalışıyor" denmez.
 - Sunucu: mobil API açık bir ortam. Üretim açılmadan önce yerel sunucu kullanılır.
 
 ```bash
-git fetch && git switch feat/mobile-navigation
+git switch main && git pull
 cd apps/mobile && npm ci
 # Simülatör + aynı Mac'teki yerel sunucu:
 EXPO_PUBLIC_API_URL=http://localhost:3000 npx expo run:ios
@@ -42,3 +42,18 @@ yetkisi açılır.
 - [ ] Hesabı yönet: ad değişikliği; sorun bildirme
 - [ ] Çıkış; hesap silme (Apple ile girilen hesapta Apple doğrulaması istenir)
 - [ ] VoiceOver ile ana akış
+- [ ] Üretilen `Info.plist`: `UIBackgroundModes` ve Face ID metni yok; izin metinleri Türkçe
+- [ ] Giriş ve ilk açılışta yaş cümlesi; ManiPuan 18+ beyanı verilip geri alınabiliyor
+- [ ] Üst üste açılan pencereler (izin, ses, ekleme) takılmıyor; Apple girişinden vazgeçmek sessiz,
+      gerçek hata mesaj gösteriyor
+- [ ] iPad'de açılıyor ve kullanılabiliyor
+
+## TestFlight
+
+```bash
+EXPO_PUBLIC_API_URL=https://manicepte.com npx expo prebuild --platform ios --clean
+open ios/*.xcworkspace
+```
+
+Xcode → hedef "Any iOS Device" → Product → Archive → Distribute App → App Store Connect.
+Her yüklemede yapı numarası artar.

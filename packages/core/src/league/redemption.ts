@@ -4,6 +4,7 @@
  */
 import type { Database } from "@arilla/db";
 import { sql } from "drizzle-orm";
+import { adultDeclaredAt } from "./adult.ts";
 import { isMpEarning, isRewardEnabled } from "./config.ts";
 import { MP_REDEEM_OPTIONS, MP_REDEEM_RULES } from "./mp-rules.ts";
 import { availableMp } from "./mp-store.ts";
@@ -15,6 +16,7 @@ const DAY_MS = 86_400_000;
 export type RedemptionRefusal =
   | "unavailable"
   | "option"
+  | "age"
   | "account_age"
   | "active_days"
   | "phone"
@@ -36,6 +38,7 @@ export async function requestRedemption(
   const refuse = (reason: RedemptionRefusal): RedemptionResult => ({ status: "refused", reason });
   if (!isRewardEnabled(env) || !isMpEarning(userId, env)) return refuse("unavailable");
   if (!(MP_REDEEM_OPTIONS as readonly number[]).includes(input.amount)) return refuse("option");
+  if (!(await adultDeclaredAt(db, userId))) return refuse("age");
   return db.transaction(async (raw) => {
     const tx = raw as unknown as Database;
     // Kazanimla ayni kilit: ayni bakiye iki talepte kullanilamaz.

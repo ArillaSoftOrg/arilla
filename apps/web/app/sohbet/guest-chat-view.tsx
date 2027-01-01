@@ -9,6 +9,7 @@ import { getDatabase } from "@arilla/db";
 import { Suspense } from "react";
 import { homeGuestHref } from "../home-chat-mode.ts";
 import { SearchWallGateClient } from "../lib/search/search-wall-gate-client.tsx";
+import { SearchSignal } from "../search-signal.tsx";
 import { CHAT_COPY } from "./chat-copy.ts";
 import { ChatPendingRow, ChatUserRow } from "./chat-shell-parts.tsx";
 import { continueGuestChat } from "./guest-handoff.ts";
@@ -144,6 +145,7 @@ export async function GuestChatView({
 
   return (
     <div className={styles.chat}>
+      <SearchSignal query={query} />
       <ol className={styles.thread} aria-label={CHAT_COPY.threadLabel}>
         <ChatUserRow text={query} />
         {answerRows.map((answer) => (

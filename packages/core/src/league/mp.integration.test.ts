@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { deleteAccount } from "../account/delete-account.ts";
 import { removeSavedItem, saveItem } from "../account/saved-items.ts";
 import { getTestDb, withOwnerClient } from "../test-db.ts";
+import { setAdultDeclaration } from "./adult.ts";
 import { getMpOverview, markMpSeen } from "./mp-overview.ts";
 import { syncMp } from "./mp-store.ts";
 import { recordLeagueSource, syncLeague } from "./store.ts";
@@ -20,6 +21,8 @@ async function newUser(tag: string): Promise<number> {
     INSERT INTO app_user (email) VALUES (${`mp-${tag}-${Date.now()}@example.test`}) RETURNING id`);
   const id = Number(result.rows[0]?.id);
   users.push(id);
+  // 18+ beyani katilimdan cok once: mevcut kurallar oldugu gibi sinanir (karar 0403).
+  await setAdultDeclaration(db, id, true, new Date(Date.now() - 400 * 86_400_000));
   return id;
 }
 

@@ -512,7 +512,7 @@ export function isUuid(value: string): boolean {
 // ---------------------------------------------------------------------------
 
 export type CreateConversationResult =
-  | { status: "created"; conversationId: string }
+  | { status: "created"; conversationId: string; reused?: true }
   | { status: "invalid_input" }
   | { status: "rate_limited"; window?: QuotaWindow };
 
@@ -673,7 +673,7 @@ export async function createConversation(
   const createOnce = async (executor: Executor): Promise<CreateConversationResult> => {
     if (requestKey !== null) {
       const existing = await findConversationByRequestKey(executor, input.userId, requestKey);
-      if (existing) return { status: "created", conversationId: existing };
+      if (existing) return { status: "created", conversationId: existing, reused: true };
     }
     const quota = await consumeChatMessageQuota(executor, input.userId, quotaOptions);
     if (!quota.allowed) return rateLimited(quota.window);
