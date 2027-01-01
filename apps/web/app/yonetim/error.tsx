@@ -39,7 +39,7 @@ export default function YonetimError({
         ) : null}
       </Notice>
       <div className={styles.row}>
-        <Button type="button" variant="primary" onClick={() => retry()}>
+        <Button type="button" variant="accent" onClick={() => retry()}>
           Tekrar dene
         </Button>
         <a href="/yonetim">Genel bakışa dön</a>

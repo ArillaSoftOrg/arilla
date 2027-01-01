@@ -39,7 +39,7 @@ export function Button({
     className,
   );
   return (
-    <button type="button" {...rest} className={classes}>
+    <button type="button" data-variant={variant} {...rest} className={classes}>
       {children}
     </button>
   );

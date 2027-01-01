@@ -4,7 +4,7 @@ import { EmptyState } from "@arilla/ui";
 import Link from "next/link";
 import { requireCapability } from "../../../lib/dal.ts";
 import styles from "../../admin.module.css";
-import { KpiCard, KpiGroup, PageHeader, Section } from "../../admin-ui.tsx";
+import { KpiCard, KpiGroup, Notice, PageHeader, Section } from "../../admin-ui.tsx";
 import {
   formatCount,
   formatDateOrDash,
@@ -77,7 +77,7 @@ export default async function FeedSourcesPage({
             {formatCount(v.failed)}.
           </p>
         ) : (
-          <p className={styles.statusWarn}>Doğrulama sayıları şu an hesaplanamadı.</p>
+          <Notice tone="warning">Doğrulama sayıları şu an hesaplanamadı.</Notice>
         )}
       </Section>
 

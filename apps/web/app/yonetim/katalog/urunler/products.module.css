@@ -122,10 +122,16 @@ a.metric:hover {
   color: var(--ink);
 }
 
+@media (pointer: coarse) {
+  .chip {
+    min-height: var(--size-touch-target);
+  }
+}
+
 .chipActive {
   border-color: var(--ink);
-  background: var(--admin-active-bg);
-  color: var(--ink);
+  background: var(--selected-bg);
+  color: var(--selected-ink);
 }
 
 .chipWarn {

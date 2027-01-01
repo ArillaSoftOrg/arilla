@@ -1,7 +1,7 @@
 import type { UserProfile } from "@arilla/core";
 import type { ReactNode } from "react";
 import styles from "../../admin.module.css";
-import { KeyValues, Section, Tile } from "../../admin-ui.tsx";
+import { KeyValues, Notice, Section, Tile } from "../../admin-ui.tsx";
 import {
   chargeStateLabel,
   formatCount,
@@ -153,11 +153,11 @@ export function ProfileTab({ user, canReveal }: { user: UserProfile; canReveal: 
           ]}
         />
         {status.exhausted ? (
-          <p className={styles.statusWarn}>
+          <Notice tone="warning">
             {status.windows.hour.remaining === 0
               ? "Bu saatlik arama sınırı doldu."
               : `${WINDOW_LABEL[status.limitingWindow]} hakkı ve bonus bakiyesi kalmadı.`}
-          </p>
+          </Notice>
         ) : null}
         {ledgerTotals.length > 0 ? (
           <KeyValues

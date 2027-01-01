@@ -75,7 +75,7 @@ export function TrendCurationClient({ trendId, curation }: { trendId: number; cu
             <Button type="button" variant="secondary" onClick={close}>
               Vazgeç
             </Button>
-            <Button type="submit" variant="primary" disabled={pending || reason.trim().length < 5}>
+            <Button type="submit" variant="accent" disabled={pending || reason.trim().length < 5}>
               {pending ? "Uygulanıyor…" : "Uygula"}
             </Button>
           </DialogActions>

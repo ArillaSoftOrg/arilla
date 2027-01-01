@@ -97,7 +97,7 @@ function ReasonDialog({
             </Button>
             <Button
               type="submit"
-              variant="primary"
+              variant="accent"
               disabled={disabled || pending || reason.trim().length < 5}
             >
               {pending ? "Uygulanıyor…" : submit}

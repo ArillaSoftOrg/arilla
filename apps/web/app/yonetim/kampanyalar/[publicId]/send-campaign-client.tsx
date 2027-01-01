@@ -87,7 +87,7 @@ export function SendCampaignClient({
       <div className={styles.row}>
         <Button
           type="button"
-          variant="primary"
+          variant="accent"
           disabled={disabledReason !== null}
           onClick={() => {
             setMessage(null);
@@ -139,7 +139,7 @@ export function SendCampaignClient({
             >
               Vazgeç
             </Button>
-            <Button type="submit" variant="primary" disabled={pending || !confirmed}>
+            <Button type="submit" variant="accent" disabled={pending || !confirmed}>
               Gönder
             </Button>
           </div>

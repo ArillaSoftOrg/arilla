@@ -181,7 +181,7 @@ export function TermActionsClient({ row }: { row: TermRowControls }) {
             <Button type="button" variant="secondary" onClick={close}>
               Vazgeç
             </Button>
-            <Button type="submit" variant="primary" disabled={pending || reason.trim().length < 5}>
+            <Button type="submit" variant="accent" disabled={pending || reason.trim().length < 5}>
               {pending ? "Uygulanıyor…" : "Uygula"}
             </Button>
           </DialogActions>
@@ -307,7 +307,7 @@ export function TermCreateClient({
             <Button type="button" variant="secondary" onClick={close}>
               Vazgeç
             </Button>
-            <Button type="submit" variant="primary" disabled={pending || reason.trim().length < 5}>
+            <Button type="submit" variant="accent" disabled={pending || reason.trim().length < 5}>
               {pending ? "Oluşturuluyor…" : "Oluştur"}
             </Button>
           </DialogActions>

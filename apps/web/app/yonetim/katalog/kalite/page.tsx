@@ -14,6 +14,7 @@ import {
   FindingList,
   KeyValues,
   KpiCard,
+  Notice,
   PageHeader,
   Panel,
   Section,
@@ -213,8 +214,8 @@ function CarriedNotice({ report }: { report: CatalogQualityReport }) {
     return `${title} (${formatDateTime(new Date(at))})`;
   });
   return (
-    <p className={styles.statusWarn}>
+    <Notice tone="warning">
       {`Son koşuda hesaplanamayan denetimlerde önceki sonuç gösteriliyor: ${titles.join("; ")}.`}
-    </p>
+    </Notice>
   );
 }
