@@ -3,7 +3,7 @@
 import { classifyError, type PublicError } from "@arilla/core/errors";
 import { formatHistoryDate, type LastSighting } from "@arilla/core/price-history-view";
 import { parseTargetPrice, targetPriceProblem } from "@arilla/core/target-price";
-import { Button, CheckIcon, formatTRY, Input } from "@arilla/ui";
+import { BellIcon, BookmarkIcon, Button, CheckIcon, formatTRY, Input } from "@arilla/ui";
 import { useEffect, useRef, useState } from "react";
 import { ErrorView } from "../../error-view.tsx";
 import { trackEvent } from "../../lib/track-event.ts";
@@ -307,7 +307,11 @@ export function ProductActionsClient({
           className={styles.actionButton}
           data-done={saveState === "saved" ? "true" : undefined}
         >
-          {saveState === "saved" ? <CheckIcon className={styles.doneIcon} size={16} /> : null}
+          {saveState === "saved" ? (
+            <CheckIcon className={styles.doneIcon} size={18} />
+          ) : (
+            <BookmarkIcon size={18} />
+          )}
           {saveState === "saved" ? "Kaydedildi" : "Kaydet"}
         </Button>
         <Button
@@ -320,8 +324,10 @@ export function ProductActionsClient({
         >
           {/* Stok alarminda dugme siyah/beyazdir; isaret durum satirinda durur. */}
           {alertState === "created" && !soldOut ? (
-            <CheckIcon className={styles.doneIcon} size={16} />
-          ) : null}
+            <CheckIcon className={styles.doneIcon} size={18} />
+          ) : (
+            <BellIcon size={18} />
+          )}
           {alertState === "created"
             ? "Alarm kuruldu"
             : soldOut

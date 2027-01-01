@@ -26,6 +26,13 @@ Kalanlar:
   karşılaştırma tablosu canlıda nadiren görünür.
 - Mağaza başına gözlem tarihi sütunu teklif sorgusuna alan eklemeyi gerektirir (backend işi).
 
+## Veri kalitesi: aynı mağaza aynı ürün için iki ilan (2 Ocak 2027)
+
+`/urun/seiko-5-ssk044k-erkek-kol-satti-c2517333628` sayfasında "Armada Saat" iki ayrı satır: ikisi de
+9.300 TL, kargo bedava, stokta; sayfa "2 mağaza ilanı" diyor ve karşılaştırılacak ikinci fiyat yok.
+Bakılacak: iki `offer` kaydının `external_id` ve adresleri (toplu işte tekilleştirme mi eksik, mağazada
+gerçekten iki ilan mı). Arayüz bu satırları gizlemez. Aynı başlıkta "Kol Satti" yazımı da kaynaktan geliyor.
+
 ---
 
 ## Bekleyen: Trend kürasyonu doğrulaması (31 Aralık 2026)

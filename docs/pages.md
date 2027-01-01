@@ -91,7 +91,7 @@ Sıra kritik. Kullanıcı ilk ekranda karar verebilmeli.
 | 4 | Fiyat konumu cümlesi | "Son 90 günün en düşüğü" yalnız gözlemler destekliyorsa (karar 0372); düşüş sayısı `product_price_stats` |
 | 5 | Sahte indirim notu | `list_price_inflated` ise, nötr dille |
 | 6 | Beden seçici + rozet | Beden profili varsa "senin bedenin" işaretli |
-| 7 | Mağaza karşılaştırması | Yalnız iki ve üzeri TRY ilanda. 768 px ve üzerinde tablo: mağaza, kargo/stok, fark, kargo dahil toplam, çıkış; altında satır blokları (karar 0396) |
+| 7 | Mağaza karşılaştırması | Yalnız iki ve üzeri TRY ilanda. 768 px ve üzerinde tablo: mağaza, kargo dahil toplam, fark, kargo/stok, çıkış; altında satır blokları (karar 0396) |
 | 7b | Yurt dışı teklifi | TRY dışı teklif (ör. AliExpress): kendi para birimi, fiyatın kaydedildiği zaman, TCMB kuru varsa yaklaşık TL; fiyat sıralamasına girmez (karar 0121). Beslemede uzun süredir görülmeyen (doğrulanamayan) teklif listelenmez; hiçbir teklif gösterilemiyorsa "Güncel fiyat doğrulanamadı" notu çıkar, fiyat ve çıkış düğmesi yoktur (karar 0156) |
 | 8 | Kaydet / alarm kur | Giriş yoksa modal açılır. Hedef güncel fiyatın altında olmalı; güncel fiyat bilinmiyorsa boş durum (karar 0369) |
 | 9 | Renkler | `model_key` eşleşmesi varsa; seçili renk ve adlar görünür |

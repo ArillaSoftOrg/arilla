@@ -10,7 +10,7 @@
 .page {
   display: flex;
   flex-direction: column;
-  padding-top: var(--space-6);
+  padding-top: var(--space-1);
 }
 
 /* ---------- Ust bolum: gorsel + ozet ---------- */
@@ -18,7 +18,7 @@
 .hero {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-8);
+  gap: var(--space-4);
   align-items: start;
 }
 
@@ -40,8 +40,8 @@
   /* Mobilde sutunun TAM genisligi; yukseklik ekrana gore sinirli (kare zorunlu degil).
      Yukseklik sabit: yukleme ve gorsel degisimi yerlesimi kaydirmaz. */
   width: 100%;
-  height: clamp(14rem, 36vh, 20rem);
-  --media-inset: var(--space-2);
+  height: 18.25rem;
+  --media-inset: var(--space-3);
   padding: var(--media-inset);
   border: var(--border-width) solid var(--line);
   border-radius: var(--radius-lg);
@@ -131,14 +131,14 @@
 .summary {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-3);
   min-width: 0;
 }
 
 .titleBlock {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-1);
 }
 
 .brand {
@@ -153,7 +153,7 @@
    basliklari (AliExpress) ilk ekrani yemesin diye bir kademe kucuk. */
 .title {
   margin: 0;
-  font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.625rem);
+  font-size: 1.375rem;
   font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-heading);
   letter-spacing: var(--letter-spacing-h2);
@@ -190,25 +190,52 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-/* Kaynak adi / guncelleme / uyari satirlari: fiyatin altinda sessiz meta. */
-.priceMeta {
+/* Magaza, gozlem ve kargo fiyatin hemen altinda tek satirda (onayli maket); sigmazsa sarar.
+   Yurt disi teklifinin birden cok kaynak satiri alt alta kalir. */
+.priceMetaStack {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
 }
 
 .priceMeta > p {
+  display: inline;
+}
+
+.priceMeta > p,
+.priceMetaStack > p {
   margin: 0;
+}
+
+.priceMeta > p + p::before {
+  content: "·";
+  margin-inline: var(--space-1) var(--space-2);
+  color: var(--ink-muted);
+}
+
+.priceMeta > .shipping,
+.priceMetaStack > .shipping,
+.priceMeta > .stockUnknown,
+.priceMetaStack > .stockUnknown {
+  font-size: var(--text-meta);
+  line-height: var(--line-height-normal);
+  color: var(--ink-muted);
 }
 
 .priceBlock {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-1);
 }
 
 .priceBlock > p {
   margin: 0;
+}
+
+/* Maket: fiyat 2.25rem, kalin. Ortak bilesenin olcusu yalniz bu sayfada buyur. */
+.priceBlock [data-price="current"] {
+  font-size: 2.25rem;
+  font-weight: var(--font-weight-semibold);
 }
 
 .noOffers {
@@ -223,7 +250,7 @@
 .primaryOffer {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-2);
 }
 
 /* Karar 0376: magazaya yonlendirme marka eylemidir. Tek teklifte de gorunen
@@ -293,14 +320,14 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  padding: var(--space-3) var(--space-4);
-  border: var(--border-width) solid var(--alert);
+  padding: var(--space-3);
   border-radius: var(--radius-md);
+  background: var(--surface);
 }
 
 .soldOutTitle {
   margin: 0;
-  color: var(--alert);
+  color: var(--warning);
   font-size: var(--text-body);
   font-weight: var(--font-weight-medium);
   line-height: var(--line-height-normal);
@@ -309,20 +336,8 @@
 .soldOutNote {
   margin: 0;
   color: var(--ink-secondary);
-  font-size: var(--text-small);
+  font-size: var(--text-meta);
   line-height: var(--line-height-normal);
-}
-
-.primaryMeta {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: var(--space-3);
-  row-gap: var(--space-1);
-  margin: 0;
-  font-size: var(--text-small);
-  line-height: var(--line-height-normal);
-  color: var(--ink-secondary);
-  font-variant-numeric: tabular-nums;
 }
 
 /* Karar 0130: stok bilinmiyor; uyari rengi kullanilmaz. */
@@ -363,6 +378,18 @@
   color: var(--ink-muted);
 }
 
+/* Karar 0396: karar sutunundaki maket olculeri. */
+.primaryOffer .compareLink {
+  align-self: center;
+}
+
+/* Maket: stok disi cikis ikincil ama tam boy dugmedir. */
+.primaryOffer .checkCta {
+  min-height: calc(var(--size-touch-target) + var(--space-2));
+  background: var(--surface-raised);
+  font-size: var(--text-body);
+}
+
 /* ---------- Beden, kaydet / alarm (istemci bilesenleri) ---------- */
 
 .fieldGroup {
@@ -398,31 +425,48 @@
   gap: var(--space-3);
 }
 
+/* Onayli maket: uc esit yukseklikte kutu (1 : 1.5 : 1), simge ustte. Buyuk yazi
+   boyutunda kutular alt satira sarar, sayfa tasmaz. */
 .actionButtons {
   display: flex;
   flex-wrap: wrap;
-  /* Paylas sarmalayicisindaki bos durum satiri komsu dugmeleri uzatmasin: hepsi ayni boy. */
-  align-items: flex-start;
+  align-items: stretch;
   gap: var(--space-2);
 }
 
-/* Paylas dugmesi eylem satirinda: durum metni satiri bozmasin. */
+.actionButton,
 .actionShare {
-  flex: 1 1 auto;
+  flex: 1 1 5.5rem;
+  min-width: 0;
+}
+
+.actionButton + .actionButton {
+  flex: 1.5 1 8rem;
+}
+
+.actionButtons button {
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 3.75rem;
+  padding: var(--space-2);
+  font-size: var(--text-meta);
+  text-align: center;
+}
+
+/* Paylas sarmalayicisi: bos durum satiri dugmenin boyunu degistirmez. */
+.actionShare {
   display: flex;
 }
 
 .actionShare > div {
   width: 100%;
+  gap: 0;
 }
 
 .actionShare button {
   width: 100%;
-  justify-content: center;
-}
-
-.actionButton {
-  flex: 1 1 auto;
+  flex: 1 0 auto;
 }
 
 /* Basarili islem: dugme notr kalir, yalniz onay isareti yesildir (karar 0376). Devre disi
@@ -430,12 +474,6 @@
 .actionButton[data-done="true"]:disabled {
   cursor: default;
   opacity: 1;
-}
-
-/* Isaret (16px) + ara (4px) kadar ic bosluk daralir: dugme genisligi ve satir kirilimi degismez. */
-.actionButton[data-done="true"]:has(.doneIcon) {
-  gap: var(--space-1);
-  padding-inline: calc(var(--space-5) / 2);
 }
 
 .doneIcon {
@@ -503,12 +541,12 @@
   justify-content: space-between;
   column-gap: var(--space-4);
   row-gap: var(--space-1);
-  margin-bottom: var(--space-6);
+  margin-bottom: var(--space-3);
 }
 
 .sectionTitle {
   margin: 0;
-  font-size: var(--text-h2);
+  font-size: var(--text-h3);
   font-weight: var(--font-weight-medium);
   line-height: var(--line-height-heading);
   letter-spacing: var(--letter-spacing-h2);
@@ -534,7 +572,7 @@
 }
 
 .history {
-  max-width: var(--content-width-comparison);
+  max-width: 47.5rem;
   scroll-margin-top: var(--space-24);
 }
 
@@ -551,8 +589,8 @@
 .altList {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: calc((100% - var(--space-4)) / 2.2);
-  gap: var(--space-4);
+  grid-auto-columns: 44%;
+  gap: var(--space-3);
   margin: 0;
   padding: 0 0 var(--space-2);
   list-style: none;
@@ -568,7 +606,10 @@
 
 @media (min-width: 640px) {
   .altList {
-    grid-auto-columns: calc((100% - 2 * var(--space-4)) / 3.2);
+    grid-auto-flow: row;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    overflow-x: visible;
+    padding-bottom: 0;
   }
 }
 
@@ -577,10 +618,6 @@
 @media (max-width: 767.98px) {
   .thumbs {
     display: none;
-  }
-
-  .summary {
-    gap: var(--space-4);
   }
 }
 
@@ -635,11 +672,12 @@
     margin: 0;
   }
 
-  .altList {
-    grid-auto-flow: row;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    overflow-x: visible;
-    padding-bottom: 0;
+  .title {
+    font-size: 1.75rem;
+  }
+
+  .summary {
+    gap: 0.875rem;
   }
 }
 
@@ -894,17 +932,47 @@
 
 .counter {
   position: absolute;
-  right: var(--space-2);
-  bottom: var(--space-2);
-  padding: var(--space-1) var(--space-2);
-  border: var(--border-width) solid var(--line);
+  right: var(--space-3);
+  bottom: var(--space-3);
+  padding: 0.125rem 0.625rem;
   border-radius: var(--radius-pill);
-  background: var(--surface-raised);
-  color: var(--ink-secondary);
+  background: var(--media-scrim-strong);
+  color: var(--on-media);
   font-size: var(--text-meta);
-  line-height: var(--line-height-heading);
+  line-height: var(--line-height-normal);
   font-variant-numeric: tabular-nums;
   pointer-events: none;
+}
+
+.dots {
+  position: absolute;
+  right: 0;
+  left: 0;
+  bottom: var(--space-4);
+  display: flex;
+  justify-content: center;
+  gap: 0.375rem;
+  pointer-events: none;
+}
+
+.dot,
+.dotActive {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: var(--radius-pill);
+  background: var(--media-scrim);
+}
+
+.dotActive {
+  width: 1.125rem;
+  background: var(--media-scrim-strong);
+}
+
+/* 768px ve uzerinde kucuk resimler gorunur (karar 0396); nokta tekrar etmez. */
+@media (min-width: 768px) {
+  .dots {
+    display: none;
+  }
 }
 
 .viewer {

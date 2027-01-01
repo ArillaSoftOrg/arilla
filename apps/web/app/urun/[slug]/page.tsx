@@ -371,10 +371,19 @@ export default async function ProductPage({
             )}
 
             {/* 12. Kaynak + son güncelleme - design.md: "Fiyatın yanında güncellenme zamanı yazılır". */}
-            <div className={styles.priceMeta}>
+            <div
+              className={
+                presented.sourceLines.length > 1 ? styles.priceMetaStack : styles.priceMeta
+              }
+            >
               {presented.sourceLines.map((line) => (
                 <UpdatedAt key={line} text={line} />
               ))}
+              {/* Onaylı maket: kargo ve stok notu mağaza satırında, düğmeden önce. */}
+              {primary?.totalLabel ? <p className={styles.shipping}>{primary.totalLabel}</p> : null}
+              {primary?.totalLabel && primary.stockNote ? (
+                <p className={styles.stockUnknown}>{primary.stockNote}</p>
+              ) : null}
             </div>
 
             {/* Karar 0168: fiyat geçmişi özeti fiyatın hemen altında, tek tıkla bölüme gider. */}
@@ -449,14 +458,6 @@ export default async function ProductPage({
               >
                 {primary.label}
               </a>
-              {primary.totalLabel ? (
-                <p className={styles.primaryMeta}>
-                  <span>{primary.totalLabel}</span>
-                  {primary.stockNote ? (
-                    <span className={styles.stockUnknown}>{primary.stockNote}</span>
-                  ) : null}
-                </p>
-              ) : null}
               {primary.compareLabel ? (
                 <a href="#magazalar" className={styles.compareLink}>
                   {primary.compareLabel}

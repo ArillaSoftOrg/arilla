@@ -47,6 +47,11 @@ export function ColorSwatches({
     <div className={styles.group}>
       <LabelTag id={labelId} className={styles.label}>
         {label}
+        {current?.color ? (
+          <span aria-hidden="true" className={styles.current}>
+            {current.color}
+          </span>
+        ) : null}
       </LabelTag>
       {/* biome-ignore lint/a11y/noRedundantRoles: list-style: none WebKit/VoiceOver'da liste rolunu dusurur. */}
       <ul className={styles.list} role="list" aria-labelledby={labelId}>
