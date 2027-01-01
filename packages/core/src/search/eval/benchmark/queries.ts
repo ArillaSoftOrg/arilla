@@ -75,6 +75,8 @@ const PARTS = String.raw`yedek|replacement|\bspare\b|\bparts?\b|\bparca`;
 const LEAK_LAPTOP = String.raw`(canta(?!li)|alt kasa|ust kasa|kasa kapak|bottom case|palm ?rest|\bbags?\b|sleeve|kilif|\bcase\b|\bstand\b|sogutucu|cooler|cooling pad|adaptor|adapter|charger|sarj aleti|batarya|\bbattery (for|replacement)|laptop battery|keyboard (for|replacement)|klavye(si)? (icin|uyumlu)|keycap|\blcd\b|screen (panel|display|replacement|for)|ekran (paneli|koruyucu)|hinge|mentese|anakart|motherboard|mainboard|(cpu |cooling )?fan for|vida|screw|sticker|\bskin\b|cikartma|koruyucu|protector|mouse ?pad|docking|\bhub\b|\bfor (lenovo|hp|dell|asus|acer|apple|macbook|msi|huawei|samsung|toshiba)\b|uyumlu|compatible|${PARTS})`;
 const LEAK_PC = String.raw`(${LEAK_LAPTOP.slice(1, -1)}|\bboards?\b|\becu\b|connector|\bplug\b|soket|socket|kasa fani|power supply|\bpsu\b|\bdvd\b|optical drive|organizer|duzenleyici|bilgisayar masasi|computer desk)`;
 // Kulakligin kendi basliginda "charging case", "sarj kutulu", "kablosuz" gecer: sizinti degil.
+// Canta aranirken bilgisayarin kendisi (islemci + GB imzasi) ya da "Laptop + Canta" paketi sizintidir.
+const LEAK_COMPUTER_BUNDLE = String.raw`(^${PC_SPEC}|(bilgisayar|laptop|notebook) ?\+ ?(canta|mouse))`;
 const LEAK_AUDIO = String.raw`(kilif|(protective|silicone|silikon|hard|carrying) case|\bcase (for|cover)\b|\bcover\b|ear ?tips?|kulak ucu|sunger|ear ?pads?|cushion|\bstand\b|\baski\b|hanger|holder|\bkablo(su|lari)?\b|\bcables? for\b|charger for|sarj (aleti|kablosu)|sticker|adaptor|adapter|${PARTS})`;
 const LEAK_WATCH = String.raw`(kordon|\bstrap|\bband\b|kayis|charger|sarj|koruyucu|protector|film|\bcase\b|kilif|bumper|${PARTS})`;
 const LEAK_DEVICE = String.raw`(kilif|\bcase\b|\bcover\b|kalem|\bpen\b|stylus|ekran koruyucu|screen protector|tempered|film|stand|holder|tutucu|klavye|keyboard|bkablo(su|lari)?b|bcables?b|charger|sarj|${PARTS})`;
@@ -420,9 +422,18 @@ const BASE_QUERIES: readonly BenchmarkQuery[] = [
   }),
 
   // --- aksesuar isteyen (aksesuar ilgilidir, sizinti yok) ----------------------------
+  // Karar 0265: "Dizustu Bilgisayar & Canta" paketi canta DEGILDIR (rol uyumu kapaliyken ilk 10'un yarisiydi).
   q("acc-laptop-canta", "accessory", "laptop çantası", {
     type: BAG,
     rel: [String.raw`(laptop|notebook|dizustu|macbook)`],
+    leak: LEAK_COMPUTER_BUNDLE,
+    regression: true,
+  }),
+  q("acc-laptop-bag", "accessory", "laptop bag", {
+    type: BAG,
+    rel: [String.raw`(laptop|notebook|dizustu|macbook)`],
+    leak: LEAK_COMPUTER_BUNDLE,
+    regression: true,
   }),
   q("acc-laptop-stand", "accessory", "laptop standı", {
     type: String.raw`(stand|yukseltici|holder|tutucu|riser)`,

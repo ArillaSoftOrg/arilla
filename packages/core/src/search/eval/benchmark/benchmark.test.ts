@@ -126,6 +126,21 @@ describe("compileJudge", () => {
     expect(judge({ title: "15.6 inç Laptop Çantası Su Geçirmez" }).grade).toBe(2);
   });
 
+  it("canta sorgusunda bilgisayar paketi sizintidir, canta degil", () => {
+    for (const id of ["acc-laptop-canta", "acc-laptop-bag"]) {
+      const judge = judgeOf(id);
+      for (const title of [
+        'Dell Pro 15 Intel Core 3 100U 16GB 512GB SSD 15.6" Dizüstü Bilgisayar & Çanta',
+        "MSI Cyborg 15 i7 13620H 16GB 512GB SSD RTX4050 Gaming Laptop",
+        "Dizüstü Bilgisayar + Çanta",
+      ]) {
+        expect(judge({ title })).toMatchObject({ grade: 0, leak: true });
+      }
+      expect(judge({ title: "Women Laptop Backpack with USB Charging Port Bag" }).grade).toBe(2);
+      expect(judge({ title: "Laptop & Tablet Çantası 15.6 inç" }).grade).toBe(2);
+    }
+  });
+
   it("absent sorgu hicbir karti ilgili saymaz", () => {
     expect(judgeOf("absent-qzx")({ title: "anything" }).grade).toBe(0);
   });
