@@ -97,6 +97,7 @@ function messageOf(
 function CollectionTable({ rows }: { rows: CollectionAuditRow[] }) {
   return (
     <DataTable
+      label="Toplama denetimi"
       stack
       rows={rows}
       rowKey={(r) => r.key}
@@ -332,7 +333,7 @@ function BuildDetailPanel({
       {canExport ? (
         <form action={requestExportAction}>
           <input type="hidden" name="buildId" value={detail.id} />
-          <Button type="submit" variant="primary" disabled={!detail.exportEligibleTechnically}>
+          <Button type="submit" variant="accent" disabled={!detail.exportEligibleTechnically}>
             Dahili dışa aktarım iste
           </Button>
         </form>
@@ -384,6 +385,7 @@ export default async function DataIntelligencePage({
 
       <Panel id="datasets" title="Üretilebilir veri setleri" flush>
         <DataTable
+          label="Üretilebilir veri setleri"
           stack
           rows={overview.datasets}
           rowKey={(d) => d.key}
@@ -445,6 +447,7 @@ export default async function DataIntelligencePage({
 
       <Panel id="history" title="Veri seti geçmişi" flush>
         <DataTable
+          label="Veri seti geçmişi"
           stack
           rows={overview.history}
           rowKey={(h) => h.id}
@@ -480,6 +483,7 @@ export default async function DataIntelligencePage({
         flush
       >
         <DataTable
+          label="Dahili dışa aktarımlar"
           stack
           rows={overview.exports}
           rowKey={(e) => e.id}
@@ -535,6 +539,7 @@ export default async function DataIntelligencePage({
 
       <Panel id="volumes" title="Olay hacmi (son 14 gün, rızalı olaylar)" flush>
         <DataTable
+          label="Olay hacmi, son 14 gün"
           stack
           rows={volumes}
           rowKey={(v) => v.day}

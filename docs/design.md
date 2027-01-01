@@ -853,9 +853,10 @@ asistan ve kullanıcı metni 16 px. Tüm değerler mevcut belirteçlerden; renk 
 
 ## Ortak ürün kartı (karar 0399)
 
-Keşfet, arama, sohbet, Fiyatı Düşenler ve Kaydettiklerim: kutusuz kart, `--radius-lg`
+Bütün ürün gösterim yüzeylerinin standardı (`ProductCard` varsayılanı; geçiş aşamalı,
+karar 0399 "Kapsam genişlemesi"): kutusuz kart, `--radius-lg`
 görsel; marka, en çok iki satır ad, 17 px / 700 fiyat, mağaza. Favori görselin sağ üstünde ve
-nötr, "⋯" marka satırında. İndirim yalnız `--save`; yeni lime kullanılmaz. Veride olmayan bilgi
+nötr, "⋯" marka satırında (marka yoksa satır açılmaz, adın sağında). İndirim yalnız `--save`; yeni lime kullanılmaz. Veride olmayan bilgi
 (marka, mağaza, renk) için yer açılmaz ya da uydurulmaz. Sütun sayıları ve masonry değişmez.
 Görselsiz üründe yer tutucu `--surface`. Alarmlarım liste düzenindedir: kutusuz satır, güncel
 fiyat, alarm koşulu ve durumu, "Kaldır".

@@ -9,20 +9,18 @@ function fold(text: string): string {
 }
 
 /**
- * Panel başlığı ile sohbetteki asistan metni aynı soruyu iki kez göstermesin:
- * metin yalnız sorunun kendisiyse panel başlığı gösterilir ve sohbetteki kopya gizlenir; metin
- * soruyu (ya da kendi sorusunu) zaten içeriyorsa sohbet metni kalır, panel kısa genel başlık alır.
+ * Netleştirme turunun sohbette görünen metni: soru yalnız panelde (cevaplanınca başlık olarak
+ * sohbette) durur. İlk soru cümlesinden (ya da başlığın kendisinden) önceki giriş cümleleri kalır;
+ * metin yalnız soruysa boş döner.
  */
-export function panelHeading(
-  content: string,
-  title: string,
-  generic: string,
-): { heading: string; hideMessage: boolean } {
-  const c = fold(content).replaceAll("?", "");
-  const t = fold(title).replaceAll("?", "");
-  if (c === "" || c === t) return { heading: title, hideMessage: c !== "" };
-  if (c.includes(t) || content.includes("?")) return { heading: generic, hideMessage: false };
-  return { heading: title, hideMessage: false };
+export function questionIntro(content: string, title: string): string {
+  const target = fold(title).replaceAll("?", "");
+  const intro: string[] = [];
+  for (const sentence of content.split(/(?<=[.!?])\s+|\n+/)) {
+    if (sentence.includes("?") || fold(sentence) === target) break;
+    intro.push(sentence);
+  }
+  return intro.join(" ").trim();
 }
 
 /** Çoklu seçim (karar 0283): "Fark etmez" (`any`) ile diğer seçenekler birbirini dışlar. */

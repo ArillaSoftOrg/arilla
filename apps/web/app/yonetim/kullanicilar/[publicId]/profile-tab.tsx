@@ -1,7 +1,7 @@
 import type { UserProfile } from "@arilla/core";
 import type { ReactNode } from "react";
 import styles from "../../admin.module.css";
-import { KeyValues, Section, Tile } from "../../admin-ui.tsx";
+import { KeyValues, KpiCard, Notice, Section } from "../../admin-ui.tsx";
 import {
   chargeStateLabel,
   formatCount,
@@ -16,6 +16,7 @@ import {
   searchOperationLabel,
   signupProviderLabel,
 } from "../../format.ts";
+import { TableScroll } from "../../table-scroll-client.tsx";
 import { RevealContactClient } from "../reveal-contact-client.tsx";
 
 /** Arama hakkinin dolan penceresi (`quota/policy.ts`). */
@@ -109,30 +110,30 @@ export function ProfileTab({ user, canReveal }: { user: UserProfile; canReveal: 
 
       <Section id="arama-haklari" title="Arama hakları">
         <section className={styles.tiles} aria-label="Bugünkü hak durumu">
-          <Tile
+          <KpiCard
             label="Bugün kalan günlük hak"
             value={`${formatCount(status.dailyRemaining)} / ${formatCount(status.dailyLimit)}`}
             note={`Kullanılan: ${formatCount(status.dailyUsed)} · yenilenme ${formatDateTime(
               status.nextResetAt,
             )}`}
           />
-          <Tile
+          <KpiCard
             label="Bonus bakiyesi"
             value={formatCount(status.bonus)}
             note={
               bonusEarned > 0 ? `Toplam kazanılan bonus: ${formatCount(bonusEarned)}` : undefined
             }
           />
-          <Tile
+          <KpiCard
             label="Kullanılan arama"
             value={formatCount(settled?.count ?? 0)}
             note={`${formatCount(settled?.cost ?? 0)} hak harcandı`}
           />
-          <Tile
+          <KpiCard
             label="İade edilen arama"
             value={formatCount(refunded?.count ?? 0)}
             note={reserved?.count ? `${formatCount(reserved.count)} arama sürüyor` : undefined}
-            warning={(reserved?.count ?? 0) > 0}
+            tone={(reserved?.count ?? 0) > 0 ? "warning" : "neutral"}
           />
         </section>
         <KeyValues
@@ -152,11 +153,11 @@ export function ProfileTab({ user, canReveal }: { user: UserProfile; canReveal: 
           ]}
         />
         {status.exhausted ? (
-          <p className={styles.statusWarn}>
+          <Notice tone="warning">
             {status.windows.hour.remaining === 0
               ? "Bu saatlik arama sınırı doldu."
               : `${WINDOW_LABEL[status.limitingWindow]} hakkı ve bonus bakiyesi kalmadı.`}
-          </p>
+          </Notice>
         ) : null}
         {ledgerTotals.length > 0 ? (
           <KeyValues
@@ -204,7 +205,7 @@ export function ProfileTab({ user, canReveal }: { user: UserProfile; canReveal: 
           </p>
         ) : null}
         {recentCharges.length > 0 ? (
-          <div className={styles.tableWrap}>
+          <TableScroll>
             <table className={styles.table}>
               <caption className={styles.meta}>Son pahalı aramalar</caption>
               <thead>
@@ -240,10 +241,10 @@ export function ProfileTab({ user, canReveal }: { user: UserProfile; canReveal: 
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : null}
         {recentLedger.length > 0 ? (
-          <div className={styles.tableWrap}>
+          <TableScroll>
             <table className={styles.table}>
               <caption className={styles.meta}>Bonus defteri (son kayıtlar)</caption>
               <thead>
@@ -269,7 +270,7 @@ export function ProfileTab({ user, canReveal }: { user: UserProfile; canReveal: 
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : null}
       </Section>
 
@@ -277,8 +278,9 @@ export function ProfileTab({ user, canReveal }: { user: UserProfile; canReveal: 
         {user.identities.length === 0 ? (
           <p className={styles.muted}>Bağlı giriş sağlayıcısı yok (eski e-posta bağlantısı).</p>
         ) : (
-          <div className={styles.tableWrap}>
+          <TableScroll>
             <table className={styles.table}>
+              <caption className={styles.srOnly}>Giriş yöntemleri</caption>
               <thead>
                 <tr>
                   <th scope="col">Sağlayıcı</th>
@@ -298,7 +300,7 @@ export function ProfileTab({ user, canReveal }: { user: UserProfile; canReveal: 
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </Section>
     </>

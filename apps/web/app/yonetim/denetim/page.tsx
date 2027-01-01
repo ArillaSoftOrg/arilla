@@ -12,6 +12,7 @@ import {
   positiveInt,
   targetTypeLabel,
 } from "../format.ts";
+import { TableScroll } from "../table-scroll-client.tsx";
 
 interface DenetimSearchParams {
   eylem?: string;
@@ -112,8 +113,9 @@ export default async function AuditLogPage({
       {page.rows.length === 0 ? (
         <EmptyState title="Kayıt yok." description="Bu filtreye uyan bir değişiklik yapılmamış." />
       ) : (
-        <div className={styles.tableWrap}>
+        <TableScroll>
           <table className={styles.table}>
+            <caption className={styles.srOnly}>Denetim kayıtları</caption>
             <thead>
               <tr>
                 <th scope="col">Zaman</th>
@@ -169,7 +171,7 @@ export default async function AuditLogPage({
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
 
       <nav className={styles.pager} aria-label="Sayfalar">

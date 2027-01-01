@@ -14,6 +14,7 @@ import {
   positiveInt,
   statusLabel,
 } from "../../format.ts";
+import { TableScroll } from "../../table-scroll-client.tsx";
 
 const JOB_PARAM = /^[a-z][a-z0-9_]{1,39}$/;
 
@@ -76,8 +77,9 @@ export default async function JobRunsPage({
       {runs.rows.length === 0 ? (
         <EmptyState title="Koşu yok." description="Bu filtreye uyan iş koşusu kaydı yok." />
       ) : (
-        <div className={styles.tableWrap}>
+        <TableScroll>
           <table className={styles.table}>
+            <caption className={styles.srOnly}>İş koşuları</caption>
             <thead>
               <tr>
                 <th scope="col">İş</th>
@@ -113,7 +115,7 @@ export default async function JobRunsPage({
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
 
       <Pager

@@ -6,6 +6,7 @@ import { useState } from "react";
 import styles from "../admin.module.css";
 import { ConfirmButton } from "../confirm-button-client.tsx";
 import { lexiconKindLabel } from "../format.ts";
+import { TableScroll } from "../table-scroll-client.tsx";
 import {
   deleteLexiconEntryAction,
   type LexiconActionResult,
@@ -168,7 +169,7 @@ function LexiconRowView({ row }: { row: LexiconRow }) {
             <EditableFields draft={draft} onChange={setDraft} />
             <ErrorText message={error} />
             <div style={{ display: "flex", gap: 8 }}>
-              <Button type="button" variant="primary" disabled={pending} onClick={handleSave}>
+              <Button type="button" variant="accent" disabled={pending} onClick={handleSave}>
                 Kaydet
               </Button>
               <Button
@@ -274,7 +275,7 @@ function NewLexiconRow({
   if (!open) {
     return (
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
-        <Button type="button" variant="primary" onClick={() => setOpen(true)}>
+        <Button type="button" variant="accent" onClick={() => setOpen(true)}>
           Yeni satır ekle
         </Button>
         {savedOnce && verifyHref ? (
@@ -291,7 +292,7 @@ function NewLexiconRow({
       <EditableFields draft={draft} onChange={setDraft} />
       <ErrorText message={error} />
       <div style={{ display: "flex", gap: 8 }}>
-        <Button type="button" variant="primary" disabled={pending} onClick={handleSave}>
+        <Button type="button" variant="accent" disabled={pending} onClick={handleSave}>
           Kaydet
         </Button>
         <Button type="button" variant="secondary" disabled={pending} onClick={() => setOpen(false)}>
@@ -315,8 +316,9 @@ export function LexiconTableClient({
     <div style={{ display: "grid", gap: 16 }}>
       <NewLexiconRow prefillSurface={prefillSurface} verifyHref={verifyHref} />
       {/* Dar ekranda tablo sayfayı taşırmasın: kendi içinde yatay kayar (ortak tablo görünümü). */}
-      <div className={styles.tableWrap}>
+      <TableScroll>
         <table className={styles.table}>
+          <caption className={styles.srOnly}>Sözlük satırları</caption>
           <thead>
             <tr>
               <th scope="col">Tür</th>
@@ -336,7 +338,7 @@ export function LexiconTableClient({
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </div>
   );
 }

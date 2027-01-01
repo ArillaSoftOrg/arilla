@@ -1,0 +1,91 @@
+import type { ReactNode } from "react";
+import styles from "./admin.module.css";
+import { formatCount } from "./format.ts";
+
+const WIDTH = 100;
+const HEIGHT = 40;
+
+/** Değerleri çizim alanının noktalarına çevirir; tek değer ortada durur. */
+export function chartPoints(values: readonly number[], max: number): string {
+  if (values.length === 0) return "";
+  const step = values.length > 1 ? WIDTH / (values.length - 1) : 0;
+  return values
+    .map((value, index) => {
+      const x = values.length > 1 ? index * step : WIDTH / 2;
+      const y = HEIGHT - (max > 0 ? (value / max) * HEIGHT : 0);
+      return `${x.toFixed(2)},${y.toFixed(2)}`;
+    })
+    .join(" ");
+}
+
+/**
+ * Yönetim çizgi grafiği: sunucuda SVG, istemci betiği ve bağımlılık yok. Görsel
+ * özet `label`'da; tam değerler `children` ile verilen açılır tabloda (renk tek
+ * başına bilgi taşımaz).
+ */
+export function LineChart({
+  label,
+  values,
+  previous,
+  axis,
+  legend,
+  children,
+}: {
+  label: string;
+  values: readonly number[];
+  /** Karşılaştırma dönemi; yoksa çizilmez. */
+  previous?: readonly number[];
+  axis: readonly string[];
+  legend?: ReactNode;
+  /** Açılır "Veri tablosu" içeriği. */
+  children: ReactNode;
+}) {
+  const max = Math.max(1, ...values, ...(previous ?? []));
+  const line = chartPoints(values, max);
+  const area = line ? `0,${HEIGHT} ${line} ${WIDTH},${HEIGHT}` : "";
+  const previousLine = previous ? chartPoints(previous, max) : "";
+
+  return (
+    <figure className={styles.chart}>
+      <div className={styles.chartFrame}>
+        <svg
+          className={styles.chartSvg}
+          viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+          preserveAspectRatio="none"
+          role="img"
+          aria-label={label}
+        >
+          {[0.25, 0.5, 0.75].map((ratio) => (
+            <line
+              key={ratio}
+              className={styles.chartGridLine}
+              x1={0}
+              x2={WIDTH}
+              y1={HEIGHT * ratio}
+              y2={HEIGHT * ratio}
+            />
+          ))}
+          {area ? <polygon className={styles.chartArea} points={area} /> : null}
+          {previousLine ? (
+            <polyline className={styles.chartPrevious} points={previousLine} />
+          ) : null}
+          {line ? <polyline className={styles.chartLine} points={line} /> : null}
+        </svg>
+        <span className={styles.chartMax}>{formatCount(max)}</span>
+      </div>
+      {axis.length > 0 ? (
+        <div className={styles.chartAxis} aria-hidden="true">
+          {axis.map((text, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: sabit sıralı 2-3 eksen etiketi.
+            <span key={index}>{text}</span>
+          ))}
+        </div>
+      ) : null}
+      {legend}
+      <details className={styles.dataDetails}>
+        <summary className={styles.dataSummary}>Veri tablosu</summary>
+        {children}
+      </details>
+    </figure>
+  );
+}

@@ -11,7 +11,7 @@ import { EmptyState } from "@arilla/ui";
 import Link from "next/link";
 import { requireCapability } from "../../../lib/dal.ts";
 import styles from "../../admin.module.css";
-import { PageHeader, Pager, StatusText, Tile } from "../../admin-ui.tsx";
+import { KpiCard, PageHeader, Pager, StatusText } from "../../admin-ui.tsx";
 import {
   formatCount,
   formatDateTime,
@@ -19,6 +19,7 @@ import {
   hrefWith,
   statusLabel,
 } from "../../format.ts";
+import { TableScroll } from "../../table-scroll-client.tsx";
 
 interface LinkSearchParams {
   durum?: string;
@@ -60,8 +61,8 @@ export default async function LinkRequestsPage({
       </PageHeader>
 
       <section className={styles.tiles} aria-label="Son 7 gün">
-        <Tile label="İstek (7 gün)" value={formatCount(summary.total)} />
-        <Tile
+        <KpiCard label="İstek (7 gün)" value={formatCount(summary.total)} />
+        <KpiCard
           label="Çözülen"
           value={formatCount(resolved)}
           note={
@@ -70,8 +71,8 @@ export default async function LinkRequestsPage({
               : undefined
           }
         />
-        <Tile label="Başarısız" value={formatCount(summary.byStatus.failed ?? 0)} />
-        <Tile
+        <KpiCard label="Başarısız" value={formatCount(summary.byStatus.failed ?? 0)} />
+        <KpiCard
           label="En sık hata"
           value={topErrors[0]?.[0] ?? "—"}
           note={topErrors.map(([code, n]) => `${code} ${formatCount(n)}`).join(" · ") || undefined}
@@ -112,8 +113,9 @@ export default async function LinkRequestsPage({
       {page.rows.length === 0 ? (
         <EmptyState title="İstek yok." description="Bu filtreye uyan link araması yok." />
       ) : (
-        <div className={styles.tableWrap}>
+        <TableScroll>
           <table className={styles.table}>
+            <caption className={styles.srOnly}>Link istekleri</caption>
             <thead>
               <tr>
                 <th scope="col">Zaman</th>
@@ -179,7 +181,7 @@ export default async function LinkRequestsPage({
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
 
       <Pager

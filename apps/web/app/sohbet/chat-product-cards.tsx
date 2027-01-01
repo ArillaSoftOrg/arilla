@@ -55,6 +55,7 @@ export function ChatCardActions({ product }: { product: ChatToolProduct }) {
 export function ChatToolCard({ product }: { product: ChatToolProduct }) {
   return (
     <ProductCard
+      quiet={false}
       href={`/urun/${product.slug}`}
       title={product.title}
       imageUrl={product.imageUrl}

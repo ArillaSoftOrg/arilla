@@ -196,6 +196,9 @@ function Chat({ id, fresh }: { id: string; fresh?: string }) {
       return true;
     } catch (caught) {
       showDialog("Gönderilemedi", errorText(caught));
+      // Kart artık güncel değil (ör. başka cihazda yanıtlandı): sohbet yeniden okunur.
+      if (caught instanceof ApiError && caught.code === "invalid_option")
+        void load().catch(() => {});
       return false;
     }
   }
@@ -205,6 +208,11 @@ function Chat({ id, fresh }: { id: string; fresh?: string }) {
     answer: (question: MobileQuestion, values: string[]) =>
       void submit({ kind: "option", questionId: question.id, value: values[0] ?? "", values }),
     skip: (question) => void submit({ kind: "skip", questionId: question.id }),
+    custom: (question, text) => submit({ kind: "text", text, questionId: question.id }),
+    reveal: () => {
+      // Klavye açılırken kart son öğedir: animasyon bitince sona kaydır.
+      setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 250);
+    },
     chip: (envelope) => {
       if (!view || busy.current) return;
       animateFrom.current = lastSeqOf(view);

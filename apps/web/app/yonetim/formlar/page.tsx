@@ -6,6 +6,7 @@ import { requireCapability } from "../../lib/dal.ts";
 import styles from "../admin.module.css";
 import { PageHeader, Pager, StatusText } from "../admin-ui.tsx";
 import { formatCount, formatDateTime, positiveInt } from "../format.ts";
+import { TableScroll } from "../table-scroll-client.tsx";
 
 const KIND_LABELS = { survey: "Anket", onboarding: "Onboarding" } as const;
 const AUDIENCE_LABELS = {
@@ -40,8 +41,9 @@ export default async function FormsPage({
       {rows.length === 0 ? (
         <EmptyState title="Henüz form yok." description="İlk formu oluştur." />
       ) : (
-        <div className={styles.tableWrap}>
+        <TableScroll>
           <table className={styles.table}>
+            <caption className={styles.srOnly}>Formlar</caption>
             <thead>
               <tr>
                 <th scope="col">Başlık</th>
@@ -81,7 +83,7 @@ export default async function FormsPage({
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
       <Pager
         prev={page > 1 ? `/yonetim/formlar?sayfa=${page - 1}` : null}

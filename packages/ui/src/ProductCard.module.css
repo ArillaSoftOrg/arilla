@@ -177,9 +177,10 @@
   min-height: 1.35rem;
 }
 
-/* Ikincil eylem (menu) marka satirinin sagina biner; metin altina girmez. Satir dugme kadar buyumez:
-   marka yoksa bos yukseklik ve sohbette yerlesim kaymasi (#759) artmasin. */
-.brandRow[data-menu] {
+/* Ikincil eylem (menu) marka satirinin sagina biner; metin altina girmez. Satir dugme kadar buyumez.
+   Marka yoksa satir yoktur, ayni pay ada verilir. */
+.brandRow[data-menu],
+.quiet .title[data-menu] {
   padding-inline-end: 2.25rem;
 }
 
@@ -255,8 +256,13 @@
   grid-area: 2 / 1;
   align-self: start;
   justify-self: end;
-  /* 2rem dugme, 6px ust boslukla baslayan 1.35rem marka satirina dikeyde ortalanir. */
-  margin-top: 0.05rem;
+  /* 32px dugme, 6px ust boslukla baslayan 1.35rem marka satirina dikeyde ortalanir. */
+  margin-top: calc(0.675rem - 10px);
+}
+
+/* Markasiz kart: dugme adin ilk satirina (13px x 1.35) ortalanir. */
+.withMenu[data-brandless] .menu {
+  margin-top: -1.2px;
 }
 
 /* Oneri rozeti (karar 0306, yumusatildi): marka limonunun acik tonu, antrasit metin. Sag ustteki eylemlere pay birakir. */

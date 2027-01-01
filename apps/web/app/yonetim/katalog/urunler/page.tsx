@@ -39,6 +39,7 @@ import {
   formatPercent,
   hrefWith,
 } from "../../format.ts";
+import { TableScroll } from "../../table-scroll-client.tsx";
 import { catalogCounts } from "./catalog-counts.ts";
 import {
   CLASSIFICATION_FILTER_LABELS,
@@ -587,8 +588,9 @@ async function ProductResults({
         </span>
         <span>Toplam sayılmaz (milyonlarca satırda her sayfada sayım pahalıdır).</span>
       </div>
-      <div className={local.tableScroll}>
+      <TableScroll className={local.tableScroll}>
         <table className={local.table}>
+          <caption className={styles.srOnly}>Ürünler</caption>
           <thead>
             <tr>
               <th scope="col" className={local.thumbCell}>
@@ -709,7 +711,7 @@ async function ProductResults({
             })}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
       <Pager
         first={result.hasPrev ? listHref(state) : null}
         prev={
@@ -727,8 +729,9 @@ async function ProductResults({
 
 function TableSkeleton() {
   return (
-    <div className={local.tableScroll} aria-busy="true">
+    <TableScroll className={local.tableScroll} busy>
       <table className={local.table}>
+        <caption className={styles.srOnly}>Ürünler yükleniyor</caption>
         <tbody>
           {[0, 1, 2, 3, 4, 5].map((i) => (
             <tr key={i}>
@@ -749,7 +752,7 @@ function TableSkeleton() {
           ))}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   );
 }
 

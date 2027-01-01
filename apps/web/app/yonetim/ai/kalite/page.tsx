@@ -175,6 +175,7 @@ export default async function AiQualityPage({
           ) : (
             <>
               <DataTable<MetricView>
+                label="Kalite metrikleri"
                 rows={quality.metrics}
                 rowKey={(row) => row.key}
                 stack
@@ -236,6 +237,7 @@ export default async function AiQualityPage({
           flush={overview.errors.byKind.length > 0}
         >
           <DataTable<ErrorDistributionRow>
+            label="AI hata türleri"
             rows={overview.errors.byKind}
             rowKey={(row) => `${row.provider}|${row.errorClass}`}
             empty={
@@ -282,6 +284,7 @@ export default async function AiQualityPage({
         flush={overview.history.length > 0}
       >
         <DataTable<QualityRun>
+          label="Değerlendirme geçmişi"
           rows={overview.history}
           rowKey={(row) => String(row.id)}
           stack

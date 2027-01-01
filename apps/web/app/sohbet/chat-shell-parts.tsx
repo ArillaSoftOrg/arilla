@@ -72,7 +72,7 @@ export function ChatPendingRow({
   );
 }
 
-export const CHAT_MESSAGE_MAX = 500;
+export const CHAT_MESSAGE_MAX = 1000;
 
 /**
  * Karar 0091: mesaja eklenecek (henuz gonderilmemis) fotograf. Secmek gondermez; onizleme olur.

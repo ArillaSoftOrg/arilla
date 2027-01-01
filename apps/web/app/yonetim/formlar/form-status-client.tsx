@@ -54,7 +54,7 @@ export function FormStatusClient({
       ) : (
         <Button
           type="button"
-          variant="primary"
+          variant="accent"
           disabled={pending}
           onClick={() => void change("published")}
         >

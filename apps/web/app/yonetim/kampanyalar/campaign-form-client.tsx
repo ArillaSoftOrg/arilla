@@ -116,7 +116,7 @@ export function CampaignFormClient(
         </p>
       ) : null}
       <div className={styles.row}>
-        <Button type="submit" variant="primary" disabled={pending}>
+        <Button type="submit" variant="accent" disabled={pending}>
           {editing ? "Taslağı kaydet" : "Taslak oluştur"}
         </Button>
       </div>

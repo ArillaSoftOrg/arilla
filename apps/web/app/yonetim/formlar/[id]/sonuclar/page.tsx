@@ -7,6 +7,7 @@ import { requireCapability } from "../../../../lib/dal.ts";
 import styles from "../../../admin.module.css";
 import { Notice, PageHeader, Section, StatusText } from "../../../admin-ui.tsx";
 import { formatCount, formatDateTime, positiveInt } from "../../../format.ts";
+import { TableScroll } from "../../../table-scroll-client.tsx";
 
 /**
  * Form sonuçları (docs/decisions/0058): özet sayılar, seçenek dağılımı ve
@@ -30,8 +31,9 @@ export default async function FormResultsPage({ params }: { params: Promise<{ id
         </p>
       </PageHeader>
 
-      <div className={styles.tableWrap}>
+      <TableScroll>
         <table className={styles.table}>
+          <caption className={styles.srOnly}>Yanıt sayıları</caption>
           <tbody>
             <tr>
               <th scope="row">Toplam yanıt</th>
@@ -53,7 +55,7 @@ export default async function FormResultsPage({ params }: { params: Promise<{ id
             ) : null}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
       <Notice>
         Yalnızca gönderilen (tamamlanan) yanıtlar kaydedilir; yarım bırakılan formlar sayılmaz.
       </Notice>
@@ -70,8 +72,9 @@ export default async function FormResultsPage({ params }: { params: Promise<{ id
         >
           <p className={styles.meta}>{formatCount(question.answered)} yanıt</p>
           {"options" in question ? (
-            <div className={styles.tableWrap}>
+            <TableScroll>
               <table className={styles.table}>
+                <caption className={styles.srOnly}>{question.label}</caption>
                 <thead>
                   <tr>
                     <th scope="col">Seçenek</th>
@@ -93,7 +96,7 @@ export default async function FormResultsPage({ params }: { params: Promise<{ id
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           ) : (
             <>
               {question.answers.length === 0 ? (

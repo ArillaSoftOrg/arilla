@@ -101,6 +101,6 @@ describe("sohbet linki acik hesap (karar 0334)", () => {
   });
 
   it("mesaj sinirini asan link kesilmemesi icin link rotasina gider", () => {
-    expect(submit(`https://www.trendyol.com/${"a".repeat(600)}-p-123`)).toHaveBeenCalled();
+    expect(submit(`https://www.trendyol.com/${"a".repeat(1100)}-p-123`)).toHaveBeenCalled();
   });
 });

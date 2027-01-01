@@ -217,7 +217,12 @@ import {
 import { type ChatViewTab, factSortFor, parseViewTab, resolveViewTab } from "./view-tab.ts";
 
 export type ChatInputRequest =
-  | { kind: "text"; text: string }
+  /**
+   * `questionId`: yalniz soru kartinin ICINDEN yazilan serbest cevapta (karar 0412). Varsa sunucu
+   * islem icinde bekleyen sorunun bu soru oldugunu dogrular; eski kartin metni yeni soruya baglanmaz.
+   * Alt mesaj kutusu ve eski istemciler alani gondermez: davranis degismez.
+   */
+  | { kind: "text"; text: string; questionId?: string }
   /** `values`: karar 0283, yalniz `mode: "multi"` sorusunda birden fazla secim (>= 2). */
   | { kind: "option"; questionId: string; value: string; values?: readonly string[] }
   | { kind: "skip"; questionId: string };
@@ -892,6 +897,9 @@ async function submitInTx(
   if (request.kind === "text") {
     const text = cleanUserText(request.text);
     if (text === null && !attachment) return { status: "invalid_input" };
+    if (request.questionId !== undefined && (!pending || pending.id !== request.questionId)) {
+      return { status: "invalid_option" };
+    }
     kind = "text";
     content = text ?? IMAGE_ONLY_CONTENT;
     imageOnly = text === null;
@@ -1629,6 +1637,8 @@ export interface AssistantPreview {
   /** `research` (karar 0348): cevap araştırmayla yazılacak; metin geçicidir, gösterilmez. */
   kind: "clarify" | "search" | "answer" | "research";
   content: string;
+  /** `clarify`: sorulan sorunun başlığı; istemci metindeki kopyasını göstermez. */
+  questionTitle?: string;
 }
 
 export interface DetailedTurnResult {
@@ -2936,7 +2946,12 @@ async function runPendingTurn(
                 updatedAt: sql`now()`,
               })
               .where(eq(conversation.id, row.id));
-            setPreview({ seq, kind: "clarify", content: turn.message });
+            setPreview({
+              seq,
+              kind: "clarify",
+              content: turn.message,
+              ...(turn.question ? { questionTitle: turn.question.title } : {}),
+            });
             return { status: "answered", source, action: "clarify" };
           }
 

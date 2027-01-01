@@ -56,3 +56,8 @@ Canlıda kartlar ~45 sn gecikti: eşleştirmesi koşuda yetişmeyen tek model g�
 
 Aynı gün: model adı ürün türünü söylemez ("Air Jordan 1" adlı yapı seti ayakkabı kartı olmuştu). Katalog
 eşleştirmesi turun ürün türünü alır ve aramanın tür denetimini (0351) uygular; tür bilinmiyorsa değişmez.
+
+## Ek (2 Ocak 2027): soru paneli de metni bekler
+
+Netleştirme paneli asistan metni bitmeden açık görünmez: başlık metinden sonra aynı okuma hızında yazılır,
+seçenekler başlığı bekler. Geçmiş sohbette, yenilemede ve azaltılmış harekette hemen görünür.

@@ -363,7 +363,7 @@ export function FormEditorClient(
         </p>
       ) : null}
       <div className={styles.row}>
-        <Button type="submit" variant="primary" disabled={pending}>
+        <Button type="submit" variant="accent" disabled={pending}>
           {editing ? "Değişiklikleri kaydet" : "Taslak oluştur"}
         </Button>
       </div>

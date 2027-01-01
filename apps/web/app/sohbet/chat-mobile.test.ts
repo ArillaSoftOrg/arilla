@@ -2,7 +2,7 @@ import type { ClarifyQuestion } from "@arilla/core";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { dedupeFollowUps, panelHeading, toggleSelection } from "./chat-mobile.ts";
+import { dedupeFollowUps, questionIntro, toggleSelection } from "./chat-mobile.ts";
 import { ChatQuestionDock } from "./chat-question-dock.tsx";
 import { PREVIEW_VISIBLE_COUNT_MOBILE, planPreview } from "./chat-result-preview.ts";
 import { keyboardInsetPx } from "./chat-scroll.ts";
@@ -19,26 +19,18 @@ const question: ClarifyQuestion = {
   skippable: true,
 };
 
-describe("panelHeading: the question is never shown twice (decision 0300)", () => {
-  it("hides the chat copy when the message is only the question", () => {
-    expect(panelHeading("Bütçen ne kadar?", question.title, "Seç")).toEqual({
-      heading: question.title,
-      hideMessage: true,
-    });
-  });
-  it("keeps the message and uses a generic heading when it already asks", () => {
-    for (const content of ["Harika. Bütçen ne kadar?", "Kaça kadar bakalım?"]) {
-      expect(panelHeading(content, question.title, "Seç")).toEqual({
-        heading: "Seç",
-        hideMessage: false,
-      });
+describe("questionIntro: the question is never shown twice (decision 0300)", () => {
+  it("drops the message when it is only the question", () => {
+    for (const content of ["Bütçen ne kadar?", "Bütçen ne kadar", "Kaça kadar bakalım?"]) {
+      expect(questionIntro(content, question.title)).toBe("");
     }
   });
-  it("keeps an introductory sentence next to the titled panel", () => {
-    expect(panelHeading("Sana yardımcı olayım.", question.title, "Seç")).toEqual({
-      heading: question.title,
-      hideMessage: false,
-    });
+  it("keeps the introduction and drops the question and what follows it", () => {
+    expect(questionIntro("Harika. Bütçen ne kadar?", question.title)).toBe("Harika.");
+    expect(questionIntro("Kaça kadar bakalım? Sana göre ayırırım.", question.title)).toBe("");
+  });
+  it("keeps a message that does not ask", () => {
+    expect(questionIntro("Sana yardımcı olayım.", question.title)).toBe("Sana yardımcı olayım.");
   });
 });
 
@@ -88,7 +80,9 @@ describe("ChatQuestionDock", () => {
         onToggleOpen: () => {},
         onPick: () => {},
         onConfirm: () => {},
-        onOther: () => {},
+        custom: null,
+        onCustomChange: () => {},
+        onCustomSubmit: () => {},
         onSkip: () => {},
       }),
     );

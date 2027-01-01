@@ -137,10 +137,10 @@ describe("startChatBootstrapAction: görsel normal mesajın ekidir (karar 0091)"
     expect(mocks.executeResearch).toHaveBeenCalledTimes(1);
   });
 
-  it("metin 500 karaktere kırpılır", async () => {
-    await startChatBootstrapAction(form({ text: "a".repeat(900) }));
+  it("metin 1000 karaktere kırpılır", async () => {
+    await startChatBootstrapAction(form({ text: "a".repeat(1500) }));
     const call = mocks.createConversation.mock.calls[0]?.[1] as { message: string };
-    expect(call.message).toHaveLength(500);
+    expect(call.message).toHaveLength(1000);
   });
 
   it("bayrak kapalıyken hiçbir şey okunmaz/yazılır ve ESKİ ARAMAYA DÜŞÜLMEZ", async () => {

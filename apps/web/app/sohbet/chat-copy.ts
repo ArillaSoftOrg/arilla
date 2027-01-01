@@ -28,6 +28,8 @@ export const CHAT_COPY = {
   thinking: "Birlikte bakalım…",
   skipLabel: "Atla",
   otherLabel: "Başka bir şey…",
+  customPlaceholder: "Cevabını yaz…",
+  customLabel: "Kendi cevabın",
   // Karar 0300: mobil netleştirme paneli, mesaj kutusu ve kopyalama.
   panelCollapse: "Seçenekleri küçült",
   panelExpand: "Seçenekleri göster",

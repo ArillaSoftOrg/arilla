@@ -36,7 +36,7 @@ export function ConfirmButton({
           </Button>
           <Button
             type="button"
-            variant="primary"
+            variant="accent"
             onClick={() => {
               close();
               onConfirm();

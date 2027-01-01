@@ -280,6 +280,7 @@ function DemoScene({
             {DEMO_CARDS.map((product) => (
               <li key={product.productId}>
                 <ProductCard
+                  quiet={false}
                   href="#ornek-sohbet"
                   title={product.title}
                   brand={product.brand}

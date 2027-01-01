@@ -666,7 +666,7 @@ export function TrendCoverClient({
         <div className={styles.row}>
           <Button
             type="button"
-            variant="primary"
+            variant="accent"
             disabled={!canSubmit}
             onClick={() => void submit()}
           >

@@ -39,7 +39,7 @@ import { useChatImageConsentGate } from "./chat-image-consent.tsx";
 import { LiveProvider } from "./chat-live.tsx";
 import { ChatMarkdown, RevealTurn } from "./chat-markdown.tsx";
 import { chatMark } from "./chat-metrics.ts";
-import { panelHeading, toggleSelection } from "./chat-mobile.ts";
+import { questionIntro, toggleSelection } from "./chat-mobile.ts";
 import { chatProductBackend } from "./chat-product-backend.ts";
 import { ChatCompareTray } from "./chat-product-cards.tsx";
 import toolStyles from "./chat-product-tools.module.css";
@@ -47,7 +47,7 @@ import { ChatProductToolsProvider } from "./chat-product-tools.tsx";
 import { ChatQuestionDock } from "./chat-question-dock.tsx";
 import { QuestionSlotProvider } from "./chat-question-slot.tsx";
 import { type ChatErrorStage, chatRetryPlan } from "./chat-retry.ts";
-import { markRevealTurn, revealTurnKey } from "./chat-reveal.ts";
+import { isRevealTurn, markRevealTurn, revealTurnKey } from "./chat-reveal.ts";
 import {
   CHAT_MESSAGE_MAX,
   ChatComposer,
@@ -67,7 +67,7 @@ import { useProgressLabel } from "./use-progress-label.ts";
 import { useTurnProgress } from "./use-turn-progress.ts";
 
 type SendRequest =
-  | { kind: "text"; text: string }
+  | { kind: "text"; text: string; questionId?: string }
   | { kind: "option"; questionId: string; value: string; values?: string[] }
   | { kind: "skip"; questionId: string };
 
@@ -108,8 +108,6 @@ interface Props {
   awaitingReply: boolean;
   /** Açık netlestirme sorusu; yalnızca son mesaj o soruysa dolu. */
   question: ClarifyQuestion | null;
-  /** Soruyu taşıyan asistan mesajının metni (karar 0300: mobil panelde tekrar gösterilmez). */
-  questionMessage?: string;
   /** Hata durumunda `Doğrudan ara` bağlantısı için son kullanıcı metni. */
   lastUserText: string | null;
   /** Son mesajın sırası; yeni mesaj gelince aşağı kaydırmak için. */
@@ -142,7 +140,6 @@ export function ChatInteractive({
   imageConsent,
   awaitingReply,
   question,
-  questionMessage = "",
   lastUserText,
   lastSeq,
   children,
@@ -191,10 +188,18 @@ export function ChatInteractive({
   // Karar 0300: cevaplanan soru, sunucu yenilemesi gecikse de yeniden açılmaz.
   const [answeredSeq, setAnsweredSeq] = useState<number | null>(null);
   // Mobil panelin durumu soruya bağlıdır; gönderim hata verirse seçim ve açıklık korunur.
-  const [dock, setDock] = useState<{ seq: number; selected: string[]; open: boolean | null }>({
+  // `custom`: kart içi serbest cevap taslağı (null = kapalı). Gönderim sırasında kart kalkar; taslak
+  // burada durduğu için hata olursa kaybolmaz. Alt mesaj kutusunun taslağından (`draft`) bağımsızdır.
+  const [dock, setDock] = useState<{
+    seq: number;
+    selected: string[];
+    open: boolean | null;
+    custom: string | null;
+  }>({
     seq: -1,
     selected: [],
     open: null,
+    custom: null,
   });
   const mobile = useIsMobile();
   const keyboardOpen = useKeyboardViewport();
@@ -439,7 +444,14 @@ export function ChatInteractive({
       const kind = errorKindForStatus(status);
       if (kind) {
         setError(kind, info ?? null, "send");
-        if (kind === "invalid_option") router.refresh();
+        if (kind === "invalid_option") {
+          // Kart artık güncel değil: kart içi cevap kaybolmasın, alt kutuya taşınır (boşsa).
+          if (request.kind === "text" && request.questionId) {
+            const lost = request.text;
+            setDraft((current) => (current.trim() === "" ? lost : current));
+          }
+          router.refresh();
+        }
         return;
       }
       keyRef.current = null;
@@ -461,7 +473,7 @@ export function ChatInteractive({
       }
       // Yalnız gönderilen temizlenir: yeniden gönderimden önce yazılan yeni taslak korunur.
       if (image) clearStaged();
-      if (request.kind === "text") {
+      if (request.kind === "text" && !request.questionId) {
         setDraft((current) => (current.trim() === request.text ? "" : current));
       }
       router.refresh();
@@ -609,13 +621,14 @@ export function ChatInteractive({
   // Yanıt beklerken (ya da hata sonrası bekleyen mesaj varken) yeni mesaj yazılamaz.
   const composerLocked = working || awaitingReply;
   const showThinking = working || (awaitingReply && error === null);
-  const showQuestion = question !== null && !awaitingReply && !working && answeredSeq !== lastSeq;
+  // `liveSeq`: arama turunda giriş metni henüz çizilmediyse soru paneli de beklesin.
+  const showQuestion =
+    question !== null && !awaitingReply && !working && answeredSeq !== lastSeq && liveSeq === null;
   const docked = mobile === true && showQuestion;
-  const heading = question
-    ? panelHeading(questionMessage, question.title, CHAT_COPY.panelGenericHeading)
-    : null;
   const dockState =
-    dock.seq === lastSeq ? dock : { seq: lastSeq, selected: [] as string[], open: null };
+    dock.seq === lastSeq
+      ? dock
+      : { seq: lastSeq, selected: [] as string[], open: null, custom: null };
   // Klavye açıkken seçenekler kendiliğinden küçülür; kullanıcının seçimi her zaman önce gelir.
   const dockOpen = dockState.open ?? !keyboardOpen;
   const previewActive = preview !== null && preview.seq > lastSeq;
@@ -639,29 +652,41 @@ export function ChatInteractive({
 
   /** Mobilde dock, geniş ekranda bekleyen mesajın altında satır içi: AYNI bileşen ve durum. */
   function questionPanel(variant: "dock" | "inline"): ReactNode {
-    if (!question || !heading) return null;
+    if (!question) return null;
+    const turnKey = revealTurnKey(conversationId, lastSeq);
+    // Başlık, asistan metninden sonra aynı okuma hızında yazılır; seçenekler onu bekler.
     return (
-      <ChatQuestionDock
-        key={question.id}
-        question={question}
-        heading={heading.heading}
-        variant={variant}
-        open={dockOpen}
-        selected={dockState.selected}
-        disabled={working}
-        onToggleOpen={() => setDock({ ...dockState, open: !dockOpen })}
-        onPick={(value) => {
-          if (question.mode !== "multi") answer([value]);
-          else
-            setDock({
-              ...dockState,
-              selected: toggleSelection(question, dockState.selected, value),
-            });
-        }}
-        onConfirm={() => answer([...dockState.selected])}
-        onOther={() => composerInput.current?.focus()}
-        onSkip={() => void send({ kind: "skip", questionId: question.id })}
-      />
+      <RevealTurn key={question.id} turn={isRevealTurn(turnKey) ? turnKey : null}>
+        <ChatQuestionDock
+          question={question}
+          heading={<ChatMarkdown text={question.title} />}
+          variant={variant}
+          open={dockOpen}
+          selected={dockState.selected}
+          disabled={working}
+          onToggleOpen={() => setDock({ ...dockState, open: !dockOpen })}
+          onPick={(value) => {
+            if (question.mode !== "multi") answer([value]);
+            else
+              setDock({
+                ...dockState,
+                selected: toggleSelection(question, dockState.selected, value),
+              });
+          }}
+          onConfirm={() => answer([...dockState.selected])}
+          custom={dockState.custom}
+          onCustomChange={(value) =>
+            setDock((current) => ({
+              ...(current.seq === lastSeq
+                ? current
+                : { seq: lastSeq, selected: [] as string[], open: null }),
+              custom: value,
+            }))
+          }
+          onCustomSubmit={(text) => void send({ kind: "text", text, questionId: question.id })}
+          onSkip={() => void send({ kind: "skip", questionId: question.id })}
+        />
+      </RevealTurn>
     );
   }
 
@@ -683,16 +708,20 @@ export function ChatInteractive({
       busy={composerLocked}
       prepareMessage={prepareToolMessage}
     >
-      <div
-        className={styles.chat}
-        {...(docked && heading?.hideMessage ? { "data-question-docked": "" } : {})}
-      >
+      <div className={styles.chat}>
         <LiveTurnContext.Provider value={liveTurn}>
           <LiveProvider conversationId={conversationId}>
             <QuestionSlotProvider
               value={{
                 seq: lastSeq,
-                node: showQuestion && mobile !== true ? questionPanel("inline") : null,
+                // Cevaplanınca panel kapanır, yerine soru başlığı gelir (yenilemeyi beklemez).
+                node: showQuestion ? (
+                  mobile !== true ? (
+                    questionPanel("inline")
+                  ) : null
+                ) : question !== null && answeredSeq === lastSeq ? (
+                  <ChatMarkdown text={question.title} />
+                ) : null,
               }}
             >
               {children}
@@ -724,7 +753,13 @@ export function ChatInteractive({
             <div className={`${styles.row} ${styles.rowAssistant}`}>
               <VisuallyHidden as="span">{CHAT_COPY.assistantLabel}: </VisuallyHidden>
               <RevealTurn turn={revealTurnKey(conversationId, preview.seq)}>
-                <ChatMarkdown text={preview.content} />
+                <ChatMarkdown
+                  text={
+                    preview.questionTitle
+                      ? questionIntro(preview.content, preview.questionTitle)
+                      : preview.content
+                  }
+                />
               </RevealTurn>
             </div>
             {preview.kind === "search" ? (

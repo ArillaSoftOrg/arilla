@@ -112,6 +112,7 @@ export default async function TrendShowcasePage({ params }: { params: Promise<{ 
         flush={showcase.members.length > 0}
       >
         <DataTable<ShowcaseMember>
+          label="Vitrin koleksiyonları"
           rows={showcase.members}
           rowKey={(row) => row.trendId}
           stack

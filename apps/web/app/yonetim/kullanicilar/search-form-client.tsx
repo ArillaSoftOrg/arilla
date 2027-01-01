@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import styles from "../admin.module.css";
 import { formatDateTime, roleLabel } from "../format.ts";
+import { TableScroll } from "../table-scroll-client.tsx";
 import { type SearchState, searchUsersAction } from "./actions.ts";
 
 const INITIAL: SearchState = { status: "idle" };
@@ -42,7 +43,7 @@ export function SearchFormClient() {
           />
         </label>
         <input type="hidden" name="sayfa" value="1" />
-        <Button type="submit" variant="primary" disabled={pending}>
+        <Button type="submit" variant="accent" disabled={pending}>
           {pending ? "Aranıyor…" : "Ara"}
         </Button>
       </form>
@@ -63,8 +64,9 @@ export function SearchFormClient() {
                 }.`}
           </p>
           {state.rows.length > 0 ? (
-            <div className={styles.tableWrap}>
+            <TableScroll>
               <table className={styles.table}>
+                <caption className={styles.srOnly}>Arama sonucu kullanıcılar</caption>
                 <thead>
                   <tr>
                     <th scope="col">Kullanıcı</th>
@@ -91,7 +93,7 @@ export function SearchFormClient() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           ) : null}
           {page > 1 || state.hasNext ? (
             <div className={styles.row}>

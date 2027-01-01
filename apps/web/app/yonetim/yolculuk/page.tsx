@@ -115,6 +115,7 @@ export default async function UserJourneyPage({
           flush={journey.signupsByDay.length > 0}
         >
           <DataTable
+            label="Kayıt ve giriş"
             rows={journey.signupsByDay}
             rowKey={(row) => row.day}
             empty={<EmptyPanel title="Bu aralıkta kayıt ya da giriş yok" />}
@@ -163,6 +164,7 @@ export default async function UserJourneyPage({
         flush
       >
         <DataTable
+          label="Rıza oranları"
           rows={journey.consent}
           rowKey={(row) => row.kind}
           stack
@@ -205,6 +207,7 @@ export default async function UserJourneyPage({
           flush={journey.searchByDay.length > 0}
         >
           <DataTable
+            label="Arama etkinliği"
             rows={journey.searchByDay}
             rowKey={(row) => row.day}
             empty={<EmptyPanel title="Bu aralıkta metin araması yok" />}
@@ -240,6 +243,7 @@ export default async function UserJourneyPage({
           flush
         >
           <DataTable
+            label="Rızalı huni örneklemi"
             rows={journey.sample}
             rowKey={(row) => row.kind}
             columns={[

@@ -11,8 +11,9 @@ import Link from "next/link";
 import { requireCapability } from "../../lib/dal.ts";
 import { CHAT_COPY } from "../../sohbet/chat-copy.ts";
 import styles from "../admin.module.css";
-import { ErrorNotice, PageHeader, Section, Tile } from "../admin-ui.tsx";
+import { ErrorNotice, KpiCard, PageHeader, Section } from "../admin-ui.tsx";
 import { formatCount, formatDateTime, hrefWith, positiveInt } from "../format.ts";
+import { TableScroll } from "../table-scroll-client.tsx";
 import { percent, reasonLabel } from "./labels.ts";
 
 interface SearchParams {
@@ -129,16 +130,16 @@ export default async function ChatFeedbackPage({
 
       <Section id="ozet" title={`Özet (${summary.range.from} – ${summary.range.to})`}>
         <div className={styles.tiles}>
-          <Tile label="Toplam değerlendirme" value={formatCount(totals.total)} />
-          <Tile label="Olumlu" value={formatCount(totals.positive)} />
-          <Tile label="Olumsuz" value={formatCount(totals.negative)} />
-          <Tile label="Olumlu oran" value={percent(totals.positiveRate)} />
-          <Tile
+          <KpiCard label="Toplam değerlendirme" value={formatCount(totals.total)} />
+          <KpiCard label="Olumlu" value={formatCount(totals.positive)} />
+          <KpiCard label="Olumsuz" value={formatCount(totals.negative)} />
+          <KpiCard label="Olumlu oran" value={percent(totals.positiveRate)} />
+          <KpiCard
             label="Katılım oranı"
             value={percent(participation.rate)}
             note={`${formatCount(participation.voted)} oy / ${formatCount(participation.votable)} yanıt. Oy yalnızca son sonuç bloklarında sorulduğu için alt sınır göstergesidir.`}
           />
-          <Tile label="Yorumlu oy" value={formatCount(totals.withComment)} />
+          <KpiCard label="Yorumlu oy" value={formatCount(totals.withComment)} />
         </div>
         <p className={styles.muted}>
           Özet tarih aralığına göre hesaplanır; oy yönü, neden ve yorum filtreleri yalnızca
@@ -148,18 +149,18 @@ export default async function ChatFeedbackPage({
 
       <Section id="egilim" title="Eğilim (bugüne göre)">
         <div className={styles.tiles}>
-          <Tile
+          <KpiCard
             label="Son 7 gün"
             value={formatCount(last7.total)}
             note={`Olumlu oran ${percent(last7.positiveRate)}`}
           />
-          <Tile
+          <KpiCard
             label="Son 30 gün"
             value={formatCount(last30.total)}
             note={`Olumlu oran ${percent(last30.positiveRate)}`}
           />
         </div>
-        <div className={styles.tableWrap}>
+        <TableScroll>
           <table className={styles.table}>
             <caption className={styles.meta}>Günlük değerlendirme sayısı, son 30 gün</caption>
             <thead>
@@ -179,15 +180,16 @@ export default async function ChatFeedbackPage({
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </Section>
 
       <Section id="nedenler" title="Olumsuzluk nedenleri">
         {summary.reasons.length === 0 ? (
           <p className={styles.muted}>Bu aralıkta olumsuz oy yok.</p>
         ) : (
-          <div className={styles.tableWrap}>
+          <TableScroll>
             <table className={styles.table}>
+              <caption className={styles.srOnly}>Olumsuzluk nedenleri</caption>
               <thead>
                 <tr>
                   <th scope="col">Neden</th>
@@ -205,7 +207,7 @@ export default async function ChatFeedbackPage({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </Section>
 
@@ -217,8 +219,9 @@ export default async function ChatFeedbackPage({
         {summary.models.length === 0 ? (
           <p className={styles.muted}>Veri yok.</p>
         ) : (
-          <div className={styles.tableWrap}>
+          <TableScroll>
             <table className={styles.table}>
+              <caption className={styles.srOnly}>Model sürümüne göre değerlendirme</caption>
               <thead>
                 <tr>
                   <th scope="col">Model</th>
@@ -236,7 +239,7 @@ export default async function ChatFeedbackPage({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </Section>
 
@@ -244,8 +247,9 @@ export default async function ChatFeedbackPage({
         {page.rows.length === 0 ? (
           <EmptyState title="Kayıt yok." description="Bu filtreye uyan bir değerlendirme yok." />
         ) : (
-          <div className={styles.tableWrap}>
+          <TableScroll>
             <table className={styles.table}>
+              <caption className={styles.srOnly}>Geri bildirim kayıtları</caption>
               <thead>
                 <tr>
                   <th scope="col">Tarih</th>
@@ -271,7 +275,7 @@ export default async function ChatFeedbackPage({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         <nav className={styles.pager} aria-label="Sayfalar">
           {beforeId ? <Link href={hrefWith(PATH, base)}>En yeniye dön</Link> : null}

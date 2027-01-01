@@ -464,7 +464,7 @@ export function TrendFormClient(
         </p>
       ) : null}
       <div className={styles.row}>
-        <Button type="submit" variant="primary" disabled={pending || reason.trim().length < 5}>
+        <Button type="submit" variant="accent" disabled={pending || reason.trim().length < 5}>
           {pending ? "Kaydediliyor…" : props.mode === "create" ? "Taslak oluştur" : "Kaydet"}
         </Button>
       </div>

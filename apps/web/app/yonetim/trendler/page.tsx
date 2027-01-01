@@ -252,6 +252,7 @@ export default async function TrendsAdminPage({
         flush={list.rows.length > 0}
       >
         <DataTable<AdminTrendRow>
+          label="Trendler"
           rows={list.rows}
           rowKey={(row) => row.id}
           stack

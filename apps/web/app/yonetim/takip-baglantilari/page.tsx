@@ -100,6 +100,7 @@ export default async function TrackingLinksPage({
         flush={rows.length > 0}
       >
         <DataTable<TrackingLinkRow>
+          label="Takip bağlantıları"
           rows={rows}
           rowKey={(row) => row.id}
           stack

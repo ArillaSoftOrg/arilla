@@ -319,6 +319,7 @@ function BreakdownTable({
   const max = maxOf(breakdown.rows, (row) => row.primary);
   return (
     <DataTable<TrafficBreakdownRow>
+      label={`${firstHeader}: ${primaryHeader}`}
       rows={breakdown.rows}
       rowKey={(row) => `${row.label}|${row.detail ?? ""}`}
       stack

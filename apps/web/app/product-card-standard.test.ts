@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 import { PriceDropCard, ProductCard } from "@arilla/ui";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -6,7 +9,7 @@ import { cardTitles } from "./lib/card-titles.ts";
 
 const base = { href: "/urun/x", title: "Acme Pantolon", imageUrl: null, minPrice: 1000 };
 const card = (props: Record<string, unknown>) =>
-  renderToStaticMarkup(createElement(ProductCard, { ...base, quiet: true, ...props }));
+  renderToStaticMarkup(createElement(ProductCard, { ...base, ...props }));
 
 describe("ortak ürün kartı (karar 0399)", () => {
   it("sırası: marka, ad, fiyat, mağaza", () => {
@@ -62,5 +65,55 @@ describe("ortak ürün kartı (karar 0399)", () => {
     expect(html.match(/Trendyol/g)).toHaveLength(1);
     expect(html).not.toContain("001");
     expect(html).toContain("%50");
+  });
+
+  it("varsayılan görünüm ortak karttır", () => {
+    expect(card({})).toContain('data-product-card="quiet"');
+    expect(card({ quiet: false })).toContain('data-product-card="legacy"');
+  });
+
+  it("markasız menülü kart boş satır açmaz; menü adıyla erişilebilir kalır", () => {
+    const menu = createElement("button", { type: "button", "aria-label": "Ürün işlemleri" }, "⋯");
+    const html = card({ menu, brand: "Diğer" });
+    expect(html).not.toContain("brandRow");
+    expect(html).toContain("data-brandless");
+    expect(html).toContain('data-card-title="" data-menu=""');
+    expect(html).toContain('aria-label="Ürün işlemleri"');
+    expect(card({ menu, brand: "Acme" })).not.toContain("data-brandless");
+  });
+});
+
+/**
+ * Eski düzene çıkış (`quiet={false}`) yalnız henüz taşınmamış yüzeylerde durur. Yüzey taşındıkça
+ * listeden silinir; liste boşalınca eski düzen kaldırılır. Listeye ekleme yapılmaz.
+ */
+const LEGACY_CALLERS = [
+  "apps/web/app/firsatlar/page.tsx",
+  "apps/web/app/lib/search/web-grid-item.tsx",
+  "apps/web/app/lib/search/web-search-view.tsx",
+  "apps/web/app/nasil-calisir/demo-client.tsx",
+  "apps/web/app/sohbet/chat-product-cards.tsx",
+  "apps/web/app/urun/[slug]/page.tsx",
+  "packages/ui/src/SearchComposer.tsx",
+];
+
+const root = fileURLToPath(new URL("../../../", import.meta.url));
+
+function sources(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return sources(path);
+    return /(?<!\.test)\.tsx$/.test(entry.name) ? [path] : [];
+  });
+}
+
+describe("eski kart düzeni kullanımı", () => {
+  it("yalnız listelenen dosyalarda kalır", () => {
+    const found = ["apps/web/app", "packages/ui/src"]
+      .flatMap((dir) => sources(join(root, dir)))
+      .filter((path) => readFileSync(path, "utf8").includes("quiet={false}"))
+      .map((path) => relative(root, path))
+      .sort();
+    expect(found).toEqual(LEGACY_CALLERS);
   });
 });

@@ -102,6 +102,9 @@ export function mobileQuestion(question: {
     title: question.title,
     options: question.options.map((o) => ({ label: o.label, value: o.value })),
     multi: question.mode === "multi",
+    ...(question.mode === "single" || question.mode === "multi" || question.mode === "open"
+      ? { mode: question.mode }
+      : {}),
     allowCustomAnswer: question.allowCustomAnswer,
     skippable: question.skippable,
   };

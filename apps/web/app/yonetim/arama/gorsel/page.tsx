@@ -9,7 +9,7 @@ import { EmptyState } from "@arilla/ui";
 import Link from "next/link";
 import { requireCapability } from "../../../lib/dal.ts";
 import styles from "../../admin.module.css";
-import { ErrorNotice, PageHeader, Pager, StatusText, Tile } from "../../admin-ui.tsx";
+import { ErrorNotice, KpiCard, PageHeader, Pager, StatusText } from "../../admin-ui.tsx";
 import {
   formatCost,
   formatCount,
@@ -19,6 +19,7 @@ import {
   positiveInt,
   statusLabel,
 } from "../../format.ts";
+import { TableScroll } from "../../table-scroll-client.tsx";
 
 /**
  * Görsel arama tanısı (Faz 4). Görsel gösterilmez, nesne anahtarı ve yükleyen
@@ -58,7 +59,7 @@ export default async function ImageUploadsPage({
       ) : null}
 
       <section className={styles.tiles} aria-label="Son 7 gün">
-        <Tile
+        <KpiCard
           label="Yükleme (7 gün)"
           value={formatCount(total7d)}
           note={
@@ -67,16 +68,16 @@ export default async function ImageUploadsPage({
               .join(" · ") || undefined
           }
         />
-        <Tile
+        <KpiCard
           label="Embedding çağrısı (7 gün)"
           value={formatCount(summary.embedUsage7d.calls)}
           note={formatUsage(summary.embedUsage7d)}
         />
-        <Tile
+        <KpiCard
           label="Maliyet (7 gün)"
           value={embedCost.value}
           note={embedCost.note}
-          warning={embedCost.note !== null}
+          tone={embedCost.note !== null ? "warning" : "neutral"}
         />
       </section>
 
@@ -99,8 +100,9 @@ export default async function ImageUploadsPage({
       {page.rows.length === 0 ? (
         <EmptyState title="Yükleme yok." description="Bu filtreye uyan görsel yüklemesi yok." />
       ) : (
-        <div className={styles.tableWrap}>
+        <TableScroll>
           <table className={styles.table}>
+            <caption className={styles.srOnly}>Görsel yüklemeleri</caption>
             <thead>
               <tr>
                 <th scope="col">Zaman</th>
@@ -142,7 +144,7 @@ export default async function ImageUploadsPage({
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
 
       <Pager

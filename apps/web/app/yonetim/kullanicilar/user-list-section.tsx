@@ -16,6 +16,7 @@ import {
   roleLabel,
   signupProviderLabel,
 } from "../format.ts";
+import { TableScroll } from "../table-scroll-client.tsx";
 
 const BASE = "/yonetim/kullanicilar";
 
@@ -152,8 +153,9 @@ export function UserListSection({ page }: { page: UserListPage }) {
       {page.rows.length === 0 ? (
         <p className={styles.muted}>Bu filtreye uyan hesap yok.</p>
       ) : (
-        <div className={styles.tableWrap}>
+        <TableScroll>
           <table className={styles.table}>
+            <caption className={styles.srOnly}>Kullanıcı listesi</caption>
             <thead>
               <tr>
                 <th scope="col">Hesap</th>
@@ -194,7 +196,7 @@ export function UserListSection({ page }: { page: UserListPage }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
       <Pager
         first={page.prevCursor ? hrefWith(BASE, state) : null}

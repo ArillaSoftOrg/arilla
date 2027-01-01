@@ -4,7 +4,7 @@ import { EmptyState } from "@arilla/ui";
 import Link from "next/link";
 import { requireCapability } from "../../../lib/dal.ts";
 import styles from "../../admin.module.css";
-import { KpiCard, KpiGroup, PageHeader, Section } from "../../admin-ui.tsx";
+import { KpiCard, KpiGroup, Notice, PageHeader, Section } from "../../admin-ui.tsx";
 import {
   formatCount,
   formatDateOrDash,
@@ -15,6 +15,7 @@ import {
   statusLabel,
 } from "../../format.ts";
 import { StatStamp } from "../../stat-stamp.tsx";
+import { TableScroll } from "../../table-scroll-client.tsx";
 
 /**
  * Besleme kaynaklari ve senkronizasyon (karar 0111-0113). Salt okunur:
@@ -76,7 +77,7 @@ export default async function FeedSourcesPage({
             {formatCount(v.failed)}.
           </p>
         ) : (
-          <p className={styles.statusWarn}>Doğrulama sayıları şu an hesaplanamadı.</p>
+          <Notice tone="warning">Doğrulama sayıları şu an hesaplanamadı.</Notice>
         )}
       </Section>
 
@@ -85,21 +86,32 @@ export default async function FeedSourcesPage({
         {overview.feeds.length === 0 ? (
           <EmptyState title="Besleme yok." description="Henüz keşif çalıştırılmadı." />
         ) : (
-          <div className={styles.tableWrap}>
+          <TableScroll>
             <table className={styles.table}>
+              <caption className={styles.srOnly}>Beslemeler</caption>
               <thead>
                 <tr>
-                  <th>Besleme</th>
-                  <th>Durum</th>
-                  <th>Mağaza</th>
-                  <th>Para birimi</th>
-                  <th>Son başarılı</th>
-                  <th>Son sürüm</th>
-                  <th className={styles.num}>Kayıt</th>
-                  <th className={styles.num}>Yeni / değişen</th>
-                  <th className={styles.num}>Pasifleşen</th>
-                  <th className={styles.num}>Hatalı</th>
-                  <th className={styles.num}>Teklif</th>
+                  <th scope="col">Besleme</th>
+                  <th scope="col">Durum</th>
+                  <th scope="col">Mağaza</th>
+                  <th scope="col">Para birimi</th>
+                  <th scope="col">Son başarılı</th>
+                  <th scope="col">Son sürüm</th>
+                  <th scope="col" className={styles.num}>
+                    Kayıt
+                  </th>
+                  <th scope="col" className={styles.num}>
+                    Yeni / değişen
+                  </th>
+                  <th scope="col" className={styles.num}>
+                    Pasifleşen
+                  </th>
+                  <th scope="col" className={styles.num}>
+                    Hatalı
+                  </th>
+                  <th scope="col" className={styles.num}>
+                    Teklif
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -160,7 +172,7 @@ export default async function FeedSourcesPage({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </Section>
 
@@ -169,16 +181,17 @@ export default async function FeedSourcesPage({
           {errors.length === 0 ? (
             <EmptyState title="Hata kaydı yok." description="Bu beslemede reddedilen kayıt yok." />
           ) : (
-            <div className={styles.tableWrap}>
+            <TableScroll>
               <table className={styles.table}>
+                <caption className={styles.srOnly}>Besleme hata kayıtları</caption>
                 <thead>
                   <tr>
-                    <th>Zaman</th>
-                    <th>Kod</th>
-                    <th>Kayıt</th>
-                    <th>Kaynak kimliği</th>
-                    <th>Ayrıntı</th>
-                    <th>Durum</th>
+                    <th scope="col">Zaman</th>
+                    <th scope="col">Kod</th>
+                    <th scope="col">Kayıt</th>
+                    <th scope="col">Kaynak kimliği</th>
+                    <th scope="col">Ayrıntı</th>
+                    <th scope="col">Durum</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -194,7 +207,7 @@ export default async function FeedSourcesPage({
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           )}
         </Section>
       ) : null}
