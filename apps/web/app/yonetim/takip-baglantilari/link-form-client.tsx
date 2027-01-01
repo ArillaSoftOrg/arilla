@@ -147,7 +147,7 @@ export function LinkFormClient(
         </p>
       ) : null}
       <div className={styles.row}>
-        <Button type="submit" variant="primary" disabled={pending}>
+        <Button type="submit" variant="accent" disabled={pending}>
           {editing ? "Değişiklikleri kaydet" : "Bağlantı oluştur"}
         </Button>
       </div>

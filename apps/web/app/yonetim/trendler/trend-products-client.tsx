@@ -253,7 +253,7 @@ export function TrendProductsClient({
           <div className={styles.row}>
             <Button
               type="button"
-              variant="primary"
+              variant="accent"
               disabled={saving || !dirty || reason.trim().length < 5}
               onClick={save}
             >

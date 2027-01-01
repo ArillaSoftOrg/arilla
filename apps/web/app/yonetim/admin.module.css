@@ -66,6 +66,19 @@
   outline-offset: var(--focus-ring-offset);
 }
 
+/* Tek düğme ölçeği (Y2): ortak `Button` da yoğun denetim ölçüsünü alır; dokunmatikte 44 px. */
+.shell button[data-variant] {
+  min-height: var(--admin-control-height);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
+}
+
+/* Onay kutusu ve radyo işareti temanın mürekkebiyle (lime dolgu açık temada seçilemez). */
+.shell :where(input[type="checkbox"], input[type="radio"]) {
+  accent-color: var(--ink);
+}
+
 .shell ::selection {
   background: var(--brand);
   color: var(--on-brand);
@@ -75,6 +88,30 @@
   .shell {
     --admin-control-height: var(--size-touch-target);
     --admin-row-height: var(--size-touch-target);
+  }
+
+  /* Satırın ya da kartın tek eylemi olan bağlantılar; metin içi bağlantılar değişmez. */
+  .shell :where(th, td) a,
+  .shell :where(.s2Actions, .pager) > a,
+  .shell :where(.pageHeadActions, .filterActions, .pageHead, .pageHeader, .row, .list) > a,
+  .shell :where(.pageHeader, .pageHead) > p > a,
+  .shell
+    :where(
+      .summaryStrip,
+      .alertTitle,
+      .chip,
+      .title,
+      .previewLink,
+      .previewLinkActive,
+      .findingTitle
+    ) {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-touch-target);
+  }
+  /* Tabloda metin diğer sütunlarla aynı hizada kalır; isabet alanı aşağı doğru büyür. */
+  .shell :where(th, td) a {
+    align-items: flex-start;
   }
 }
 
@@ -282,8 +319,8 @@ details > .navList {
 /* Etkin sayfa: marka tonu zemin + kalın metin + limon işaret (renk tek başına değil). */
 .navLinkActive,
 .navLinkActive:hover {
-  background: var(--admin-active-bg);
-  color: var(--ink);
+  background: var(--selected-bg);
+  color: var(--selected-ink);
   font-weight: var(--font-weight-semibold);
 }
 
@@ -531,14 +568,16 @@ details > .navList {
   font-size: var(--font-size-sm);
 }
 
-.main a:not([class]) {
+.main a:not([class]),
+.main a.mono {
   color: var(--ink);
   text-decoration: underline;
   text-decoration-color: var(--line-strong);
   text-underline-offset: 3px;
 }
 
-.main a:not([class]):hover {
+.main a:not([class]):hover,
+.main a.mono:hover {
   text-decoration-color: currentColor;
 }
 
@@ -1144,7 +1183,8 @@ form.filters,
 
 .tabActive,
 .tabActive:hover {
-  color: var(--ink);
+  background: var(--selected-bg);
+  color: var(--selected-ink);
   font-weight: var(--font-weight-semibold);
   box-shadow: inset 0 -2px 0 var(--admin-indicator);
 }
@@ -1467,8 +1507,8 @@ label.row > input {
 }
 
 .previewLinkActive {
-  background: var(--surface);
-  color: var(--ink);
+  background: var(--selected-bg);
+  color: var(--selected-ink);
   font-weight: var(--font-weight-semibold);
   box-shadow: inset 2px 0 0 var(--admin-indicator);
 }

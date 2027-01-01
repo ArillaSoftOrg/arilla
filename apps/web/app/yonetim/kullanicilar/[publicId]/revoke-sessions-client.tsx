@@ -115,7 +115,7 @@ export function RevokeSessionsClient({
             >
               Vazgeç
             </Button>
-            <Button type="submit" variant="primary" disabled={pending || reason.trim().length < 5}>
+            <Button type="submit" variant="accent" disabled={pending || reason.trim().length < 5}>
               Kapat
             </Button>
           </div>

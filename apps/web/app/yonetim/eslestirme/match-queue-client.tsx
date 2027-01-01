@@ -553,7 +553,7 @@ export function MatchQueueClient({ items }: { items: MatchQueueClientItem[] }) {
         <div style={{ display: "flex", gap: 8 }}>
           <Button
             type="button"
-            variant="primary"
+            variant="accent"
             disabled={pending}
             onClick={() => decide("approve")}
           >

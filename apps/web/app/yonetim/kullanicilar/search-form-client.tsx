@@ -43,7 +43,7 @@ export function SearchFormClient() {
           />
         </label>
         <input type="hidden" name="sayfa" value="1" />
-        <Button type="submit" variant="primary" disabled={pending}>
+        <Button type="submit" variant="accent" disabled={pending}>
           {pending ? "Aranıyor…" : "Ara"}
         </Button>
       </form>
