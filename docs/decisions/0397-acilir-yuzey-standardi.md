@@ -22,3 +22,9 @@ kategori hapları menü satırı değildir; dokunma ölçüleri erişilebilirlik
 
 - Çöp simgesini her zaman kırmızı göstermek: on satırda on kırmızı simge listeyi uyarıya çevirir.
 - `role="menu"` ve ok tuşu gezinmesi: içerik bağlantı, arama ve sayfalama taşır.
+
+## 2. aşama: ürün işlemleri penceresi
+
+Karttaki "⋯" penceresi aynı yüzeyi kullanır: 320 px, ikonlu 48 px satırlar, dışarı tıklayınca kapanma.
+Pencere modal, işlemler ve telefondaki alt sayfa aynıdır. Alarm, benzer ürün, karşılaştırma ve süzgeç
+görünümleri değişmedi. Kart üstü kalp düğmelerinin dokunma alanı 42 px'ten 44 px'e çıktı.

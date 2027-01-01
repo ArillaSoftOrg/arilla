@@ -172,7 +172,8 @@ Onay penceresinde lime kullanılmaz.
 
 ### Açılır yüzeyler (karar 0397)
 
-Kütüphane paneli ve paylaşım kartı; ürün işlemleri penceresi ikinci aşamadadır.
+Kütüphane paneli, paylaşım kartı ve ürün işlemleri penceresi. Ürün penceresi modal kalır (telefonda alt
+sayfa); yalnız menü görünümü dışarı tıklayınca kapanır, form görünümleri yazılan kaybolmasın diye kapanmaz.
 
 | Konu | Standart |
 | --- | --- |
