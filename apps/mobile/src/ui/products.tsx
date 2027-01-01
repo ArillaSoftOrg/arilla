@@ -3,7 +3,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { type ReactNode, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { cardBrand } from "../lib/card-brand";
+import { cardBrand, cardSellerLines } from "../lib/card-brand";
 import { T } from "./base";
 import { keepScroll } from "./disclosure";
 import { ProductImage } from "./media";
@@ -24,7 +24,7 @@ export function ProductCard({
   const { colors } = useTheme();
   const { large, fontScale, width } = useTypeScale();
   const brand = cardBrand(product.brand);
-  const seller = product.source ?? product.meta;
+  const [seller, rateNote] = cardSellerLines(product.source, product.meta);
   // Tutar ile para birimi ayrı satıra düşmez; yurt dışı fiyat yalnız " · " yerinden bölünür.
   const price = product.price
     .split(" · ")
@@ -63,6 +63,12 @@ export function ProductCard({
         {seller ? (
           <T variant="small" tone="muted" numberOfLines={1}>
             {seller}
+          </T>
+        ) : null}
+        {/* Kur notu kesilmez: tarih ve kargo/vergi bilgisi tam okunur. */}
+        {rateNote ? (
+          <T variant="small" tone="muted">
+            {rateNote}
           </T>
         ) : null}
       </View>
