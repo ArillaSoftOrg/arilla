@@ -36,7 +36,8 @@ const PUBLIC: [string, RegExp, PublicHandler][] = [
     "GET",
     // Ürün adresi kaynak kimliğiyle bitebilir ve büyük harf taşır (`…-HBC000011L65U`).
     /^products\/([A-Za-z0-9-]{1,200})$/,
-    (_r, user, [slug = ""]) => catalog.productDetail(slug, user),
+    (request, user, [slug = ""]) =>
+      catalog.productDetail(slug, user, new URL(request.url).searchParams.get("boyut")),
   ],
   ["POST", /^exits$/, (request, user) => catalog.exit(request, user)],
 ];

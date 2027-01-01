@@ -18,10 +18,10 @@ Kanıt kod incelemesidir (web sayfaları ve `/api/mobile/v1` uçları); her sat�
 
 | Alan | Web | Mobil | API |
 |---|---|---|---|
-| Stoğu bilinmeyen ve yurt dışı teklif | Karar 0127, 0130 | Farklı düğme vurgusu (`mobile-backend-handoff.md`) | Gerekir |
-| Ürün sayfası: mağaza tablosu, fiyat farkı, kargo | Hibrit düzen (karar 0396) | Mağaza, fiyat, stok satırları | Gerekir |
+| Stoğu bilinmeyen ve yurt dışı teklif | Karar 0127, 0130 | Farklı düğme vurgusu (`mobile-backend-handoff.md`) | Hazır (`offerView`, karar 0405); mobil ekran bekliyor |
+| Ürün sayfası: mağaza tablosu, fiyat farkı, kargo | Hibrit düzen (karar 0396) | Mağaza, fiyat, stok satırları | Hazır (`offerView`, karar 0405); mobil ekran bekliyor |
 | Ürün sayfası: fiyat geçmişi ve konumu | Var | Yok (ilk sürüm hedefi) | Gerekir |
-| Ürün sayfası: beden/boyut seçimi | Yalnız aynı boyut kıyaslanır (karar 0033) | Seçim yok; farklı boyutların teklifleri tek listede | Gerekir |
+| Ürün sayfası: beden/boyut seçimi | Yalnız aynı boyut kıyaslanır (karar 0033) | Seçim yok; farklı boyutların teklifleri tek listede | Hazır (`offerView`, karar 0405); mobil ekran bekliyor |
 
 ### P2: İlk kararlı sürüm için; sohbet ve keşif eşitliği (yol haritası 2 ve 3)
 
@@ -65,10 +65,11 @@ okur ama web ve mobilde ayrı dizilir. Bilinen küçük farklar:
 - Ürün kartı web ile aynı düzendir (karar 0399, 0400). Web trend ve ürün sayfası alternatiflerinde
   eski kartı kullanır; mobil her yüzeyde yeni kartı çizer.
 - Yurt dışı teklifte mobil kart kur notunu gösterir (web kartı göstermez, web ürün sayfasında kur
-  bilgisi vardır). Mobil ürün sayfasında kur bilgisi yoktur: API alanı gerekir (P1).
+  bilgisi vardır). Mobil ürün sayfası henüz çizmez; API `offerView`'da gönderir (karar 0405).
 - Renk rolleri web ile aynıdır (karar 0394). Mobile özgü lime eylem: karşılama ekranındaki "Başla".
-- Mobil API stok durumunu yalnız var/yok verir: stoğu bilinmeyen teklif web'de öncelikli ve lime
-  olabilirken (karar 0130) mobilde "Stokta yok" görünür ve lime olmaz.
+- Mobil API stok durumunu `offerView`'da üç durumlu verir (karar 0405). Dağıtılmış uygulama bunu
+  okumaz: bilinmeyen stok orada stokta sayılır, TL teklifleri tükenmişse yurt dışı teklif lime
+  olabilir.
 
 ## Geri alma
 
