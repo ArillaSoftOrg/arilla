@@ -21,6 +21,17 @@ export function isProductDemandEnabled(env: NodeJS.ProcessEnv = process.env): bo
   return env.PRODUCT_DEMAND?.trim().toLowerCase() === "on";
 }
 
+/**
+ * The catalog did not have what was asked: nothing at all, or only near matches ("Birebir eşleşme
+ * yok"). A search cut short by a timeout says nothing about the catalog.
+ */
+export function isUnanswered(outcome: {
+  mode: "results" | "fallback" | "empty";
+  trace: { truncated?: boolean };
+}): boolean {
+  return outcome.mode !== "results" && !outcome.trace.truncated;
+}
+
 /** The stored form of a search, or null when it must not be kept. */
 export function demandKey(query: string): string | null {
   const key = normalizeQueryText(query);

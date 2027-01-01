@@ -6,6 +6,7 @@ import {
   createSeedAliasSource,
   formatTraceForLog,
   isRedisUnavailableError,
+  isUnanswered,
   normalizeParsedForSearch,
   prepareSearchFilters,
   type QueryObject,
@@ -241,7 +242,7 @@ export async function TextSearchResults({
   }
 
   // Karar 0389: bulunamayan arama, kullanıcıya söz vermeden toplayıcıya not edilir (bayrak kapalıyken I/O yok).
-  if (outcome.mode === "empty" && isNewSearch && page === 1) {
+  if (isUnanswered(outcome) && isNewSearch && page === 1) {
     try {
       after(() => recordProductDemand(db, query));
     } catch {
