@@ -349,7 +349,9 @@ sayfaya özgü bileşenler kendi fazlarında taşınır.
 
 **Ölçek dışında kalan sabit değerler (PR 7).** Görünümü ya da bileşen ölçüsünü değiştireceği için
 taşınmadı; yeni kodda örnek alınmaz: yazı 11, 12, 12,5, 15, 17 (kart fiyatı, karar 0399), 22, 26 ve
-40 px; köşe 9, 16, 24, 28 ve 37 px.
+40 px; köşe 9, 16, 24, 28 ve 37 px. `rem` ile yazılmış 13, 14, 16 ve 18 px
+karşılığı yazılar da kalır: eş belirteçleri px birimlidir ve tarayıcının varsayılan yazı boyutu
+ayarını izlemez.
 
 ### Form kontrolleri (karar 0391)
 

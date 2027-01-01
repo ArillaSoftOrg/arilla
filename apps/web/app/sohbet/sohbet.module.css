@@ -140,7 +140,7 @@
 .summary {
   margin: 0 0 calc(-1 * var(--space-1));
   color: var(--ink-secondary);
-  font-size: var(--text-small);
+  font-size: 0.875rem;
   font-weight: var(--font-weight-medium);
   line-height: var(--line-height-normal);
 }

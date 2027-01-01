@@ -939,7 +939,7 @@
 }
 
 .header[data-variant="chat"][data-width="tiny"] .brandText {
-  font-size: var(--text-body);
+  font-size: 1rem;
 }
 
 .header[data-variant="chat"][data-width="tiny"] .brand {
@@ -1183,11 +1183,11 @@
 
   .header[data-variant="chat"] .brandText,
   .header[data-variant="chat"][data-width] .brandText {
-    font-size: var(--text-body-lg);
+    font-size: 1.125rem;
   }
 
   .header[data-variant="chat"][data-width="tiny"] .brandText {
-    font-size: var(--text-body);
+    font-size: 1rem;
   }
 
   .header[data-variant="chat"] .brandStatus {
