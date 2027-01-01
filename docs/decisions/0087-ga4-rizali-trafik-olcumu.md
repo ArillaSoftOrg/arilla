@@ -88,38 +88,54 @@ sinyalleri kapalı; reklam bağlantıları yok. Ayrıntılı adımlar:
 - **Grafik kütüphanesi:** sunucuda üretilen SVG, CSP ve paket boyutunu
   değiştirmez.
 
-## Güncelleme (1 Ocak 2027): CSP kök adresleri ve panel durumu
+## Güncelleme (1 Ocak 2027): CSP, ölçüm doğruluğu ve panel durumu
 
-Aşağıdaki durum 1 Ocak 2027, 14:04 UTC itibarıyladır.
+### Dağıtılan
+
+- **#790 (`9d2cdf2f`):** `connect-src` listesine `https://analytics.google.com` (GA4 ve GTM) ve
+  `https://ad.doubleclick.net` (Google Ads) eklendi. Ana makine jokeri kök adı kapsamadığından
+  `*.analytics.google.com` tek başına yetmiyordu. Yeni joker ve `unsafe-eval` yoktur.
+- **#792 (`61c8a657`, 14:38 UTC):** sohbet başlangıcı, `search` ve site içi `page_view` ölçümü düzeltildi
+  (`spa_page_view`; `docs/events.md`).
+- **GTM sürüm 6 (yayımlanan `gtm.js` dosyasından okundu):** Özel JavaScript değişkeni ve Google etiketindeki
+  `page_location` ayarı kaldırıldı; `spa_page_view` tetikleyicisi veri katmanı değişkenleriyle GA4 `page_view`
+  gönderir; otomatik kişisel veri algılama kapalı.
 
 ### Doğrulanan
 
-- **CSP (#790, `9d2cdf2f`; dağıtıldı):** `connect-src` listesine `https://analytics.google.com` (GA4 ve GTM) ve
-  `https://ad.doubleclick.net` (Google Ads) eklendi. Ana makine jokeri kök adı kapsamadığından
-  `*.analytics.google.com` tek başına yetmiyordu. Yeni joker ve `unsafe-eval` yoktur. Canlı başlık ve rıza
-  senaryoları gerçek tarayıcıda denendi; ölçüm istekleri tarayıcıdan çıkmadan yakalandı.
-- **GTM sürüm 5 (canlı kapsayıcı dosyasından okundu):** otomatik kişisel veri algılama kapalı;
-  `spa_page_view` tetikleyicisi ve ona bağlı `page_view` etiketi var.
-- **#792 (`61c8a657`):** `main`'e birleştirildi, CI geçti. Sohbet başlangıcı, `search` ve site içi `page_view`
-  düzeltmeleri bu PR'dadır.
+CSP: #790 sonrası canlı başlık ve rıza senaryoları (ölçüm istekleri tarayıcıdan çıkmadan yakalandı).
+
+Analitik denetimi, canlıda (misafir: istekler yakalanan başsız tarayıcı, GTM sürüm 5 ve 6; girişli: istekleri
+gerçekten gönderilen Chrome):
+
+- Yükleme ve site içi geçiş başına bir `page_view`; yalnız sıralama, süzgeç ya da sorgu değişiminde yok. Sohbet
+  adresi `/sohbet/[id]` olarak maskeli.
+- Misafir aramasında bir `search`, yeni yapay zekâ sohbetinde bir `ai_chat_start`; misafirden devralmanın iki yolu
+  da sayılır (modelsiz yanıtta ilk iletide, model yolunda açılışta).
+- `chat_action_click`, `view_item`, `store_redirect_click`, `save_item`, `remove_saved_item` birer kez
+  (`save_item`, `remove_saved_item` ve `ai_chat_start` sürüm 6'da yeniden denendi).
+- Yakalanan isteklerde sohbet kimliği, yazılan metin ve e-posta yok; ilk yüklemede UTM ve `gclid` korunuyor.
+- Rıza yokken Google'a istek yok; reklam kişiselleştirmesi pazarlama rızasını izliyor (bu kararın "kapalı"
+  maddesi GTM yolu için geçerli değildir, bkz. karar 0337).
+- Google isteklerinde CSP engeli ve sürüm 6'da `eval` ihlali yok.
+- Mağaza tıklaması yapılandırılmış kimlik ve etiketle Ads dönüşüm isteği üretiyor (istek yakalandı, Ads'e ulaşmadı).
 
 ### Bildirilen, bu kayıtta doğrulanmayan (ürün sahibi)
 
-- GA4 Google sinyalleri kapalı; GA4 kullanıcı tarafından sağlanan veri toplama kapalı.
-- Reklam kişiselleştirmesi reklam iznine bağlı olarak açık kalacak (bu kararın "kapalı" maddesi GTM yolu için
-  geçerli değildir, bkz. karar 0337).
-- `ai_chat_start` birincil; `store_redirect_click`, `save_item`, `compare_products` ikincil dönüşümdür.
+- Tag Assistant önizlemesi (sürüm 6): konsol hatası yok, tek `page_view`.
+- Panelde Google sinyalleri kapalı; kullanıcı tarafından sağlanan veri toplama kapalı.
+- Ads hedefleri: `ai_chat_start` birincil; `store_redirect_click`, `save_item`, `compare_products` ikincil.
 
 ### Henüz doğrulanmayan
 
-- #792'nin üretim dağıtımı ve canlıda gerçek Gemini ile sohbet kabul testi, `page_view`'ın tam bir kez gittiği,
-  Google Ads dönüşüm sinyali.
-- Ölçüm verisinin GA4 ve Ads raporlarına ulaştığı.
-- Google Ads panelinde birincil/ikincil dönüşüm ayarları ve olası çift sayım (GA4'ten aktarılan dönüşüm ile
-  Ads etiketi).
+- Verinin GA4 raporlarına ulaşması ve gerçek, atfedilmiş bir Ads dönüşümü.
+- GA4'ten aktarılan dönüşüm ile Ads etiketi arasında çift sayım.
+- Canlıda görselli ve bağlantılı sohbet (yalnız yerelde denendi), #792 sonrası `compare_products`, rıza geri alma
+  (#792 sonrası).
 
 ### Açık işler (ayrı onay ister)
 
-- GTM Özel JavaScript değişkeni sürüm 5'te de durur ve CSP'de `eval` engeli üretir.
-- Gizlilik, KVKK ve çerez metinlerinin hukuki incelemesi.
-- Cloudflare Web Analytics betiği (CSP engelliyor; ayar değiştirilmedi).
+- `report_metric_snapshot` satırları, yaklaşık 11 Ocak 2027 temizliğinden önce ele alınmalı.
+- Cloudflare Web Analytics betiği CSP'de engelli (ayar değiştirilmedi).
+- `/cerez` sayfasındaki hukuki inceleme notları ile gizlilik ve KVKK metinleri (Clarity ikisinde de, Google Ads ve
+  Meta KVKK aydınlatmasında yok).
