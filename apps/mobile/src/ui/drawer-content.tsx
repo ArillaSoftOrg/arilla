@@ -336,7 +336,7 @@ export function DrawerContent({ state, navigation }: DrawerContentComponentProps
           ]}
         >
           <Ionicons name="create-outline" size={20} color={colors.actionInk} />
-          <T variant="strong" style={{ color: colors.actionInk }}>
+          <T variant="strong" style={[styles.createLabel, { color: colors.actionInk }]}>
             Yeni sohbet
           </T>
         </Pressable>
@@ -428,7 +428,10 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 20,
     borderRadius: 24,
+    // Büyük yazıda düğme panelden taşmaz, metin sarar.
+    flexShrink: 1,
   },
+  createLabel: { flexShrink: 1 },
   top: { paddingHorizontal: 12, paddingTop: 4, gap: 2 },
   nav: {
     minHeight: 50,
