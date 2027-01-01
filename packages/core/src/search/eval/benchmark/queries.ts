@@ -145,6 +145,8 @@ const BASE_QUERIES: readonly BenchmarkQuery[] = [
   q("short-matkap", "short", "matkap", {
     type: DRILL,
     leak: String.raw`(\buc(u|lari)?\b|\bbits?\b|mandren|chuck|batarya|battery|charger|sarj)`,
+    // Karar 0370: kategori agaci ikilendigi icin gercek matkaplar eleniyordu.
+    regression: true,
   }),
   q("short-utu", "short", "ütü", {
     type: IRON,
@@ -637,6 +639,23 @@ const BASE_QUERIES: readonly BenchmarkQuery[] = [
   q("use-direnc-bandi-sari-loop", "use_case", "sarı direnç bandı loop", {
     type: String.raw`(direnc (bandi|lastigi)|resistance (band|loop))`,
     rel: [String.raw`(sari|yellow)`, String.raw`(loop|halka)`],
+    regression: true,
+  }),
+
+  // Karar 0370: kategorisi baska agacta duran gercek urun eleniyordu; "olmayan" dislama sayilmiyordu.
+  q("bug-relevance-category-biberon", "brand_model", "philips avent biberon", {
+    type: String.raw`(biberon|feeding bottle|baby bottle)`,
+    rel: [String.raw`avent`],
+    regression: true,
+  }),
+  q("bug-relevance-exclusion-siyah-olmayan-kulaklik", "exclusion", "siyah olmayan kulaklık", {
+    type: AUDIO,
+    exclude: String.raw`(\bsiyah\b|\bblack\b)`,
+    regression: true,
+  }),
+  q("bug-relevance-exclusion-altin-olmayan-bileklik", "exclusion", "altın olmayan bileklik", {
+    type: String.raw`(bileklik|bilezik|bracelet)`,
+    exclude: String.raw`(\baltin\b|\bgold\b)`,
     regression: true,
   }),
 

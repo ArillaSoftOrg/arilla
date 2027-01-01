@@ -22,6 +22,8 @@ import { foldedTitleExpr, foldForMatch } from "../text-match.ts";
 import {
   categoryConflicts,
   confirmsType,
+  namesType,
+  namesTypeSql,
   otherHeadNoun,
   type Taxonomy,
   type TypeProfile,
@@ -86,7 +88,14 @@ const FAMILY_OF = new Map(
 const MULTI = ["renkli", "renk secenekli", "renk secenegi", "multicolor", "multi color", "renkler"];
 
 /** Bir sozun ardindan gelirse o renk istenmiyor, dislaniyor demektir. */
-const NEGATION: ReadonlySet<string> = new Set(["olmasin", "haric", "disinda", "degil"]);
+const NEGATION: ReadonlySet<string> = new Set([
+  "olmasin",
+  "olmayan",
+  "olmadan",
+  "haric",
+  "disinda",
+  "degil",
+]);
 
 const wordsOfText = (text: string): string[] =>
   foldForMatch(text)
@@ -106,7 +115,10 @@ function colorRequirement(
   const words = wordsOfText(constraints.text);
   words.forEach((word, i) => {
     const family = familyOfWord(word);
-    if (family) (NEGATION.has(words[i + 1] ?? "") ? excluded : wanted).add(family);
+    if (!family) return;
+    // "siyah renk olmayan": olumsuzluk "renk" sozunun arkasindan gelir.
+    const next = words[i + 1] === "renk" || words[i + 1] === "renkli" ? words[i + 2] : words[i + 1];
+    (NEGATION.has(next ?? "") ? excluded : wanted).add(family);
   });
   for (const color of constraints.filters.color ?? []) {
     const family = FAMILY_OF.get(colorSurfaces(foldForMatch(color))[0] ?? foldForMatch(color));
@@ -179,7 +191,9 @@ function judgeType(type: NonNullable<Requirement["type"]>, item: Candidate): Jud
   if (confirmsType(profile, item.categoryPath)) return { verdict: "fit", reason: null };
   // Bolum sorgusunda ("giyim") kanit yalniz kategoridir; basliktaki kelime celiski degildir.
   if (profile.department) return { verdict: "unknown", reason: "type_unsure" };
-  if (categoryConflicts(profile, item.categoryPath)) return WRONG("category");
+  // Kategori tek basina yetmez: agacta ayni tur birden cok ailede durabilir (karar 0370).
+  if (categoryConflicts(profile, item.categoryPath) && !namesType(profile, item.title))
+    return WRONG("category");
   const head = otherHeadNoun(profile, item.title, taxonomy);
   if (head !== null && !sharedPartName(head, item.title)) return WRONG("head_noun");
   return fit === "fit"
@@ -208,7 +222,9 @@ function judgeColor(requirement: Requirement, item: Candidate): Judgement {
     if ([...wanted].some((family) => named.has(family))) return { verdict: "fit", reason: null };
     return strong.size > 0 && !multi ? WRONG("color") : unknown;
   }
-  return strong.size > 0 && !multi && [...strong].every((family) => excluded.has(family))
+  // Dislanan renkte zayif soz de kanittir: "altin olmayan" icin "Gold Plated" altindir.
+  const evidence = new Set([...strong, ...[...named].filter((family) => excluded.has(family))]);
+  return evidence.size > 0 && !multi && [...evidence].every((family) => excluded.has(family))
     ? WRONG("color")
     : { verdict: "fit", reason: null };
 }
@@ -263,7 +279,8 @@ export function relevanceSql(
         : sql`COALESCE(${columns.path} = ANY(${sql.param([...profile.paths])}::text[])
             OR ${columns.path} LIKE ANY(${sql.param(profile.paths.map((p) => `${p}/%`))}::text[]), FALSE)`;
     drops.push(
-      sql`(NOT ${confirmed} AND COALESCE(split_part(${columns.path}, '/', 1) = ANY(${sql.param([...profile.foreignRoots])}::text[]), FALSE))`,
+      sql`(NOT ${confirmed} AND COALESCE(split_part(${columns.path}, '/', 1) = ANY(${sql.param([...profile.foreignRoots])}::text[]), FALSE)
+        AND NOT ${namesTypeSql(profile, columns.title)})`,
     );
   }
   const { wanted, excluded } = requirement;
@@ -286,7 +303,7 @@ export function relevanceSql(
       );
       rank = sql`(CASE WHEN ${asked} THEN 0 ELSE 1 END)::int`;
     } else {
-      const banned = strongAll.filter((word) => excluded.has(FAMILY_OF.get(word) as string));
+      const banned = all.filter((word) => excluded.has(FAMILY_OF.get(word) as string));
       drops.push(
         sql`(${title} ~ ${pattern(banned)} AND NOT ${title} ~ ${pattern(strong)} AND NOT ${multi} AND NOT ${branded})`,
       );

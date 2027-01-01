@@ -50,7 +50,7 @@ const verdict = (query: string, candidate: Candidate, filters?: QueryFilters) =>
 
 describe("tur", () => {
   it.each([
-    ["kırmızı kazak", "Kırmızı Kazak", "kitap/roman"],
+    ["kırmızı kazak", "Kırmızı Roman", "kitap/roman"],
     ["kırmızı kazak", "Kırmızı Kazak Örgü Bere", null],
     ["kırmızı kazak", "Kırmızı Kazak Örgü Bere", "moda/bere"],
     ["kırmızı kazak", "Kırmızı Kazak Elbise", "moda/elbise"],
@@ -68,6 +68,8 @@ describe("tur", () => {
   it.each([
     ["kırmızı kazak", "Kırmızı Triko Kazak", "moda/kazak"],
     ["kırmızı kazak", "Kırmızı Elbise Üstü Kazak", null],
+    // Baslik turu adlandiriyorsa baska ailedeki kategori tek basina elemez.
+    ["kırmızı kazak", "Kırmızı Kazak", "kitap/roman"],
     // Kategori aranan turu dogruluyorsa bas isim kurali uygulanmaz.
     ["kulaklık", "Bluetooth Kulaklık Stand", "elektronik/kulaklik"],
     // Set: aranan tur paketin icinde.
@@ -120,6 +122,14 @@ describe("renk", () => {
   it("dislanan renk elenir", () => {
     expect(verdict("siyah olmasın kazak", item("Siyah Kazak", "moda/kazak"))).toBe("wrong");
     expect(verdict("siyah olmasın kazak", item("Mavi Kazak", "moda/kazak"))).toBe("fit");
+  });
+
+  it.each(["olmayan", "olmadan", "renk olmayan"])("'altın %s' dislamadir", (marker) => {
+    const query = `altın ${marker} küpe`;
+    expect(verdict(query, item("Altın Küpe"))).toBe("wrong");
+    expect(verdict(query, item("Gold Plated Earring"))).toBe("wrong");
+    expect(verdict(query, item("Rose Gold Küpe"))).toBe("wrong");
+    expect(verdict(query, item("Gümüş Küpe"))).toBe("fit");
   });
 
   it("katalog disi ilanlarda da ayni kural", () => {

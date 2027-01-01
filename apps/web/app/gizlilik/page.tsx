@@ -80,7 +80,8 @@ export default function GizlilikPage() {
           <li>
             <strong>Metin aramaları:</strong> sonuç üretmek için işlenir. Aramanın normalize edilmiş
             hali, sonuçları hızlandırmak amacıyla sizinle ilişkilendirilmeden genel bir önbellekte
-            tutulabilir. Kullanıcıya bağlı bir arama geçmişi tutmayız.
+            tutulabilir. Arama kutusundaki tek seferlik aramalar için kullanıcıya bağlı bir geçmiş
+            tutmayız; yapay zekâ sohbetleri ise aşağıda anlatıldığı gibi hesabınızda saklanır.
           </li>
           <li>
             <strong>Yapay zekâ destekli arama yorumu:</strong> Süzgeçlerden geçen arama ifadeniz,
@@ -98,6 +99,19 @@ export default function GizlilikPage() {
             gösterilen ürünler, fiyatlar ve mağazalar ManiCepte&apos;nin kendi kataloğundan gelir.
             Dönen yorum yalnızca kategori, bütçe ve filtre seçimi olarak saklanır ve aynı arama için
             yeniden kullanılabilir.
+          </li>
+          <li>
+            <strong>Yapay zekâ sohbeti (web ve mobil):</strong> yazdığınız mesajlar ve verilen
+            yanıtlar, devam edebilmeniz için hesabınıza bağlı olarak en fazla 90 gün saklanır. Yanıt
+            üretmek için mesajlarınız ve sohbetin ilgili bölümü Google&apos;ın Gemini hizmetine
+            gönderilir. Ürün araştırması, internette ürün araması ve ikinci el ilan aramasında
+            mesajınızdan çıkarılan kısa arama sorguları Perplexity, Linkup, SerpApi ve Google Arama
+            hizmetlerine; eşleştirme için metin ve görsel Jina AI hizmetine gönderilebilir. Yanıtlar
+            hata içerebilir.
+          </li>
+          <li>
+            <strong>Yanıt bildirme:</strong> bir yapay zekâ yanıtını bildirdiğinizde o yanıtta
+            gördüğünüz içerik ve yazdığınız açıklama inceleme için kaydedilir.
           </li>
           <li>
             <strong>Ürün bağlantısıyla arama:</strong> yapıştırdığınız bağlantı, anonim oturum
@@ -136,7 +150,23 @@ export default function GizlilikPage() {
           </li>
         </ul>
 
-        <h3>2.3. Teknik ve güvenlik bilgileri</h3>
+        <h3>2.3. Mobil uygulama</h3>
+        <p>
+          Mobil uygulama oturum anahtarınızı ve rastgele bir cihaz oturum kimliğini cihazın güvenli
+          deposunda tutar. Kamera yalnızca fotoğraf çekmek istediğinizde kullanılır; galeriden
+          yalnız seçtiğiniz görsel okunur. Mikrofon yalnızca sesle yazmayı başlattığınızda
+          kullanılır; konuşmanız cihazınızın konuşma tanıma hizmetiyle (Google ya da Apple) metne
+          dönüştürülür ve bu hizmetin sunucularına gönderilebilir; ManiCepte sesinizi almaz ve
+          saklamaz. Uygulamada reklam ya da analitik yazılımı yoktur.
+        </p>
+
+        <h3>2.4. ManiPuan ve lig</h3>
+        <p>
+          ManiPuan&apos;a katılırsanız 18 yaş üstü beyanınız, puan hareketleriniz, ödül
+          kullanımlarınız ve davet ilişkiniz hesabınıza bağlı olarak tutulur.
+        </p>
+
+        <h3>2.5. Teknik ve güvenlik bilgileri</h3>
         <ul>
           <li>
             Giriş yaptığınızda oturum kaydına IP adresiniz ve tarayıcı bilginiz eklenir. Giriş
@@ -153,7 +183,7 @@ export default function GizlilikPage() {
           <li>Hata kayıtlarına e-posta, telefon numarası veya giriş anahtarı yazılmaz.</li>
         </ul>
 
-        <h3>2.4. Destek yazışmaları</h3>
+        <h3>2.6. Destek yazışmaları</h3>
         <p>Bize e-posta ile yazdığınızda mesajınız ve e-posta adresiniz işlenir.</p>
         <p>
           Geri bildirim formunu kullandığınızda seçtiğiniz tür, başlık, açıklama ve önem seviyesi
@@ -170,7 +200,7 @@ export default function GizlilikPage() {
           hesabınızla gönderdiğiniz mesajlar da silinir.
         </p>
 
-        <h3>2.5. Anket ve form yanıtları</h3>
+        <h3>2.7. Anket ve form yanıtları</h3>
         <p>
           Yayınladığımız anket ve formlara (örneğin erken erişim sonrası “Seni biraz daha tanıyalım”
           formu) verdiğiniz yanıtlar işlenir: seçtiğiniz seçenekler ve yazdığınız metin cevapları.
@@ -276,15 +306,21 @@ export default function GizlilikPage() {
             barındırılması.
           </li>
           <li>
-            <strong>Cloudflare (R2)</strong> — dosya ve veritabanı yedeği depolama.
+            <strong>Cloudflare</strong> — sitenin ağ trafiğinin iletilmesi ve korunması; dosya ve
+            veritabanı yedeği depolama (R2).
           </li>
           <li>
             <strong>Önbellek ve kuyruk (Redis) hizmet sağlayıcısı</strong> — oturum ve limit
             sayaçları.
           </li>
           <li>
-            <strong>Jina AI GmbH</strong> — fotoğrafla aramada yüklediğiniz görselin sayısal
+            <strong>Jina AI GmbH</strong> — arama metninin ve yüklediğiniz görselin sayısal
             temsilinin üretilmesi.
+          </li>
+          <li>
+            <strong>Perplexity, Linkup, SerpApi ve Google Arama</strong> — ürün araştırması ve
+            internette arama özelliklerinde, mesajınızdan çıkarılan kısa arama sorguları. Adınız,
+            e-posta adresiniz, kullanıcı kimliğiniz ve görsel dosyanız gönderilmez.
           </li>
           <li>
             <strong>Google ve Apple</strong> — yalnızca bu yöntemlerle giriş yapmayı seçtiğinizde,
@@ -335,8 +371,14 @@ export default function GizlilikPage() {
         <p>
           Yukarıdaki hizmet sağlayıcıların bir kısmının sunucuları Türkiye dışındadır; bu nedenle
           kişisel verileriniz yurt dışına aktarılabilir. Örneğin fotoğrafla aramada görseliniz
-          Almanya merkezli Jina AI GmbH&apos;ye gönderilir. Aktarımlar yalnızca 6698 sayılı
-          Kanun&apos;da öngörülen aktarım mekanizmalarına dayanılarak yapılır.
+          Almanya merkezli Jina AI GmbH&apos;ye gönderilir. Aktarımlar 6698 sayılı Kanun&apos;da
+          öngörülen aktarım mekanizmalarına dayanılarak yapılır; aşağıdaki istisna saklıdır.
+        </p>
+        <p>
+          Arama hizmeti sağlayıcıları Perplexity, Linkup ve SerpApi ile KVKK&apos;nın 9. maddesi
+          kapsamında bir aktarım sözleşmesi henüz imzalanmamıştır. Bu sağlayıcılar sorguları kendi
+          koşullarına göre saklayabilir; Linkup&apos;ın koşulları sorguları hizmetini geliştirmek ve
+          model eğitmek için kullanmasına izin verir. Aramalarınıza kişisel veri yazmayın.
         </p>
         <p>
           Arama ifadelerinin yapay zekâ ile kategori yorumu için Google&apos;a gönderilen veriler,
@@ -429,7 +471,12 @@ export default function GizlilikPage() {
 
       <section>
         <h2>11. Çocukların gizliliği</h2>
-        <p>ManiCepte çocuklara yönelik tasarlanmış bir hizmet değildir.</p>
+        <p>
+          ManiCepte 13 yaş ve üzeri içindir. 13–17 yaşındaysanız hizmeti veli veya vasinizin izniyle
+          kullanabilirsiniz. ManiPuan 18 yaş ve üzeri içindir. 13 yaşından küçüklerin verisini
+          bilerek işlemeyiz. Yaş doğrulaması yapmayız. Veli veya vasiler, çocuğa ait hesap ve
+          verilerin silinmesini aşağıdaki gizlilik adresinden isteyebilir.
+        </p>
       </section>
 
       <section>
