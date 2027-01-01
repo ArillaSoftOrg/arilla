@@ -4,7 +4,7 @@ import Constants from "expo-constants";
 import * as Crypto from "expo-crypto";
 import * as WebBrowser from "expo-web-browser";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
-import { API_ROOT, api, setApiToken, setUnauthorizedHandler } from "./api";
+import { API_ROOT, api, setApiToken, setSessionId, setUnauthorizedHandler } from "./api";
 import { prefs } from "./prefs";
 
 interface Auth {
@@ -59,21 +59,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const refresh = useCallback(async () => {
-    const [nextConfig, token] = await Promise.all([
-      api<MobileConfig>("config").catch(() => null),
-      prefs.token(),
-    ]);
-    setConfig(nextConfig);
+    const token = await prefs.token();
+    setSessionId(await prefs.sessionId());
     setApiToken(token);
     setSignedIn(token !== null);
-    if (token) setMe(await api<MobileMe>("me").catch(() => null));
+    // Arayüz ağı beklemez: yavaş bağlantıda ekran hemen açılır, değerler gelince dolar.
+    setReady(true);
+    const [nextConfig, nextMe] = await Promise.all([
+      api<MobileConfig>("config").catch(() => null),
+      token ? api<MobileMe>("me").catch(() => null) : null,
+    ]);
+    if (nextConfig) setConfig(nextConfig);
+    setMe(nextMe);
     return nextConfig !== null;
   }, []);
 
   useEffect(() => {
     setUnauthorizedHandler(() => void apply(null));
-    refresh().finally(() => setReady(true));
+    refresh().catch(() => setReady(true));
   }, [apply, refresh]);
+
+  // Açılışta sunucuya ulaşılamadıysa ayarlar gelene kadar yeniden denenir.
+  useEffect(() => {
+    if (config || !ready) return;
+    const timer = setInterval(() => void refresh().catch(() => {}), 10_000);
+    return () => clearInterval(timer);
+  }, [config, ready, refresh]);
 
   const signInWithBrowser = useCallback(
     async (provider: "google" | "apple" | "email") => {
@@ -110,8 +121,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         ],
         nonce: await sha256(rawNonce, Crypto.CryptoEncoding.HEX),
       });
-    } catch {
-      return false;
+    } catch (error) {
+      // Vazgeçmek sessizdir; gerçek hata giriş ekranında gösterilir.
+      if ((error as { code?: string }).code === "ERR_REQUEST_CANCELED") return false;
+      throw error;
     }
     if (!credential.identityToken) return false;
     const displayName = [credential.fullName?.givenName, credential.fullName?.familyName]
@@ -138,7 +151,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       appleAuthorizationCode = credential.authorizationCode ?? undefined;
     }
     await api("me", { method: "DELETE", body: { appleAuthorizationCode } });
-    await prefs.setAiConsent(false);
     await apply(null);
   }, [apply, me]);
 

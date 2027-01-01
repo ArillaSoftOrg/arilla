@@ -1,5 +1,5 @@
 /** Ayar ekranlarının ortak parçaları (karar 0350). */
-import type { MobileConsentKind, MobileSettings } from "@contract";
+import type { MobileSettings } from "@contract";
 import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { type ReactNode, useEffect, useState } from "react";
@@ -62,7 +62,7 @@ export function ConsentSwitch({
   reload,
   ...row
 }: {
-  kind: MobileConsentKind;
+  kind: keyof MobileSettings["consents"];
   settings: MobileSettings;
   reload: () => Promise<void>;
   icon?: Parameters<typeof SwitchRow>[0]["icon"];

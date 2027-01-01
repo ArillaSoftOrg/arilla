@@ -2,6 +2,7 @@ import * as AppleAuthentication from "expo-apple-authentication";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Linking, Platform, ScrollView, StyleSheet } from "react-native";
+import { AGE_NOTICE } from "../lib/age";
 import { API_URL, errorText } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { Button, T } from "../ui/base";
@@ -76,6 +77,9 @@ export default function Login() {
       <T variant="small" tone="muted">
         Devam ederek Kullanım Koşulları'nı kabul etmiş ve Gizlilik Politikası'nı okuduğunu onaylamış
         olursun.
+      </T>
+      <T variant="small" tone="muted">
+        {AGE_NOTICE}
       </T>
       <Button
         label="Kullanım Koşulları"

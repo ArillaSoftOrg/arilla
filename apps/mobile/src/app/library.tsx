@@ -1,5 +1,6 @@
 import type { MobileLibrary, MobileProduct } from "@contract";
 import { router } from "expo-router";
+import { useState } from "react";
 import { View } from "react-native";
 import { api, errorText } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -13,6 +14,26 @@ import { ProductCard } from "../ui/products";
 export default function Library() {
   const { signedIn } = useAuth();
   const state = useLoad<MobileLibrary>(signedIn ? "library" : null);
+  // İlk sayfa her odakta yenilenir; sonraki sayfalar istenince eklenir.
+  const [more, setMore] = useState<{ products: MobileProduct[]; cursor: string | null } | null>(
+    null,
+  );
+  const [loadingMore, setLoadingMore] = useState(false);
+
+  async function loadMore(cursor: string) {
+    setLoadingMore(true);
+    try {
+      const page = await api<MobileLibrary>(`library?cursor=${encodeURIComponent(cursor)}`);
+      setMore((prev) => ({
+        products: [...(prev?.products ?? []), ...page.products],
+        cursor: page.nextCursor,
+      }));
+    } catch (error) {
+      showDialog("Yüklenemedi", errorText(error));
+    } finally {
+      setLoadingMore(false);
+    }
+  }
   if (!signedIn) {
     return (
       <Notice
@@ -27,6 +48,7 @@ export default function Library() {
     try {
       await api(`library/${productId}`, { method: "DELETE" });
       feedback.favoriteRemoved();
+      setMore(null);
       await state.reload();
     } catch (error) {
       showDialog("Kaldırılamadı", errorText(error));
@@ -75,7 +97,15 @@ export default function Library() {
               <T variant="heading" accessibilityRole="header">
                 Araştırmalarım
               </T>
-              {grid(data.products)}
+              {grid([...data.products, ...(more?.products ?? [])])}
+              {(more ? more.cursor : data.nextCursor) ? (
+                <Button
+                  label="Daha fazla göster"
+                  kind="secondary"
+                  busy={loadingMore}
+                  onPress={() => void loadMore((more ? more.cursor : data.nextCursor) as string)}
+                />
+              ) : null}
             </>
           ) : null}
         </>

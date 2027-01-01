@@ -3,7 +3,6 @@ import { Linking } from "react-native";
 import { Button, Sheet, T } from "../ui/base";
 import { API_URL, api } from "./api";
 import { useAuth } from "./auth";
-import { prefs } from "./prefs";
 
 type Kind = "ai" | "photo";
 
@@ -32,9 +31,11 @@ export function ConsentProvider({ children }: { children: ReactNode }) {
 
   const ensure = useCallback(
     async (needPhoto: boolean) => {
-      if (!(await prefs.aiConsent())) {
+      // İzin hesaba kayıtlıdır (karar 0387): cihazdaki başka bir hesaba miras kalmaz.
+      if (!me?.aiConsent) {
         if (!(await ask("ai"))) return false;
-        await prefs.setAiConsent(true);
+        await api("me/consents", { method: "POST", body: { kind: "aiChat", granted: true } });
+        await refresh();
       }
       if (needPhoto && !me?.chatImageConsent) {
         if (!(await ask("photo"))) return false;
@@ -57,7 +58,7 @@ export function ConsentProvider({ children }: { children: ReactNode }) {
         <T>
           {kind === "photo"
             ? "Eklediğin fotoğraf küçültülüp konum bilgisi silinerek Google Gemini'ye gönderilir. Fotoğraf sohbetle birlikte en fazla 90 gün yalnızca sana görünür tutulur; sohbeti silince gider."
-            : "Sana yanıt verebilmemiz için yazdığın mesajlar Google'ın yapay zekâ hizmeti Gemini'ye gönderilir ve yurt dışında işlenebilir. Mesajlarına kişisel bilgi (ad, telefon, adres, sağlık bilgisi) yazma."}
+            : "Sana yanıt verebilmemiz için yazdığın mesajlar Google'ın yapay zekâ hizmeti Gemini'ye gönderilir. Ürün araştırmasında ve internette aramada, mesajından çıkarılan kısa arama sorguları Perplexity, Linkup, SerpApi ve Google Arama hizmetlerine de gönderilebilir. Bu veriler yurt dışında işlenebilir. Mesajlarına kişisel bilgi (ad, telefon, adres, sağlık bilgisi) yazma. Yapay zekâ hata yapabilir."}
         </T>
         <Button
           label="Gizlilik politikasını oku"
