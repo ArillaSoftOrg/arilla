@@ -347,6 +347,10 @@ sayfaya özgü bileşenler kendi fazlarında taşınır.
 
 İç içe yüzeylerde iç köşe dıştakinden küçük veya eşittir.
 
+**Ölçek dışında kalan sabit değerler (PR 7).** Görünümü ya da bileşen ölçüsünü değiştireceği için
+taşınmadı; yeni kodda örnek alınmaz: yazı 11, 12, 12,5, 15, 17 (kart fiyatı, karar 0399), 22, 26 ve
+40 px; köşe 9, 16, 24, 28 ve 37 px.
+
 ### Form kontrolleri (karar 0391)
 
 `<input>`, `<select>` ve `<textarea>` görünümü `data-control` ile `semantic.css` kuralından alır;

@@ -140,7 +140,7 @@
 .summary {
   margin: 0 0 calc(-1 * var(--space-1));
   color: var(--ink-secondary);
-  font-size: 0.875rem;
+  font-size: var(--text-small);
   font-weight: var(--font-weight-medium);
   line-height: var(--line-height-normal);
 }
@@ -1275,7 +1275,7 @@ a.tabActive:hover {
   display: block;
   aspect-ratio: 1;
   overflow: hidden;
-  border-radius: 13px;
+  border-radius: var(--radius-md);
   background: var(--surface);
 }
 
