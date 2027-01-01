@@ -20,8 +20,11 @@ için geçerli değildir: gevşetme aday üretir, son sözü doğrulayıcı söy
 
 - Baş isim: başlık, aranan türün hemen ardından başka bir ürünün adıyla bitiyorsa ("Kazak Elbise",
   "Kulaklık Standı"). Kategori aranan türü doğruluyorsa uygulanmaz.
-- Kategori: başka ailede ve başlık türü desteklemiyor.
-- Renk: başlık yalnız başka renk söylüyor. Marka adındaki renk ve "gold/rose/violet/orange" hüküm vermez.
+- Kategori: başka ailede ve başlık türü desteklemiyor. Başlık türü adlandırıyorsa (hedef ya da yan parça
+  olarak değil) kategori tek başına elemez: ağaçta aynı tür birden çok ailede durabiliyor.
+- Renk: başlık yalnız başka renk söylüyor. Marka adındaki renk ve "gold/rose/violet/orange" hüküm vermez;
+  dışlanan rengin kendi sözü ise ("altın olmayan" için "gold") kanıttır. Dışlama işaretleri: olmasın,
+  olmayan, olmadan, hariç, dışında, değil.
 - Bütçe ve dışlanan marka: gösterilen değer aralık dışında.
 - Katalog dışı canlı ve ikinci el ilanlarda yalnız renk çelişkisi (sonuç saklanmaz, 0323).
   Google grounding sonuçlarına dokunulmaz (0102).

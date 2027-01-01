@@ -116,8 +116,16 @@ describe("uygunluk dogrulamasi: metin aramasi", () => {
       ["Mavi Renk Seçenekli Kazak", null, null],
       ["Kırmızı Kazak", "kitap/roman", null],
       ["Kazak, Mavi/Lacivert", null, null],
+      ["Gold Kazak", null, null],
+      ["Kırmızı Roman", "kitap/roman", null],
+      ["Cover for Kazak", "kitap/roman", null],
     ];
-    for (const text of ["kırmızı kazak", "lacivert kazak", "siyah olmasın kazak"]) {
+    for (const text of [
+      "kırmızı kazak",
+      "lacivert kazak",
+      "siyah olmasın kazak",
+      "altın olmayan kazak",
+    ]) {
       const profile = typeProfile({ text }, taxonomy);
       const requirement = buildRequirement(
         { text, filters: {} },
