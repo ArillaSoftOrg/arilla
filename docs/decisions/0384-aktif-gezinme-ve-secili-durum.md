@@ -23,6 +23,7 @@ Karar 0376'daki "seçili durum limona bağlı kalmaz, koyu ve kalın yazı taş�
 5. Açılır menüler, 1. aşama (Kütüphane paneli, paylaşım kartı): **tamamlandı** (PR #779, 01.01.2027, karar 0397). 320 px'te sohbet silme sonrası ara sıra taşma: issue #782.
 6. Açılır menüler, 2. aşama (ürün işlemleri penceresi): tamamlandı (PR #788; karar 0397). Aynı PR ürün
    kartlarındaki 42 px dokunma alanını 44 px'e çıkardı.
+7. Fiyat ve başarı rolleri (PR 6): tamamlandı (karar 0376, 31.12.2026 güncellemesi).
 
 ## Gerekçe
 

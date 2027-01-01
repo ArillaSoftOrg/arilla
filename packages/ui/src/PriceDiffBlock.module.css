@@ -32,6 +32,6 @@
   font-size: var(--text-small);
   font-weight: var(--font-weight-medium);
   line-height: var(--line-height-normal);
-  color: var(--save);
+  color: var(--savings-ink);
   font-variant-numeric: tabular-nums;
 }

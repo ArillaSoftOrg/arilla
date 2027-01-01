@@ -425,6 +425,23 @@
   flex: 1 1 auto;
 }
 
+/* Basarili islem: dugme notr kalir, yalniz onay isareti yesildir (karar 0376). Devre disi
+   soluklugu basari metnini ve isareti okunmaz yapardi. */
+.actionButton[data-done="true"]:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.doneIcon {
+  flex: none;
+  color: var(--savings-ink);
+}
+
+.statusText .doneIcon {
+  margin-inline-end: var(--space-1);
+  vertical-align: text-bottom;
+}
+
 .alertPanel {
   display: flex;
   flex-direction: column;
