@@ -19,6 +19,86 @@ export interface MobileProduct {
   meta: string;
 }
 
+export type MobileStockState = "available" | "unavailable" | "unknown";
+
+/** Web ürün sayfasındaki fiyat alanı; metinler hazır gelir, istemci hesap yapmaz. */
+export type MobileOfferHeadline =
+  | {
+      style: "price";
+      /** Görünür "Son görülen fiyat"; güncel fiyatta null. */
+      seenLabel: string | null;
+      /** Güncel fiyatta ekran okuyucu etiketi. */
+      srLabel: string | null;
+      price: string;
+      /** Üstü çizili liste fiyatı; indirim yoksa null. */
+      listPrice: string | null;
+      saving: string | null;
+      unitPrice: string | null;
+    }
+  | { style: "block"; label: string; price: string; hint: string }
+  | { style: "none"; message: string };
+
+export interface MobileOfferRow {
+  key: string;
+  offerId: number;
+  merchantName: string;
+  /** Seçim yokken satırın kendi boyutu. */
+  variantLabel: string | null;
+  note: string | null;
+  total: string;
+  shipping: string;
+  stock: MobileStockState;
+  stockLabel: string;
+  difference: string | null;
+  exitLabel: string;
+  /** `POST /exits` gövdesindeki `surface`. */
+  surface: string;
+}
+
+/**
+ * Web ürün sayfasının teklif görünümü (karar 0405): aynı core kuralları, aynı cümleler.
+ * Bölüm `null` ise web de göstermez; istemci kendi eşiğini ya da sırasını kurmaz.
+ */
+export interface MobileOfferView {
+  headline: MobileOfferHeadline;
+  sourceLines: string[];
+  positionLines: string[];
+  listPriceNote: string | null;
+  /** Kur sağlayıcısının istediği kaynak bağlantısı; gösterilen TL karşılığı o kurdansa dolu. */
+  fxCredit: { label: string; url: string } | null;
+  variantPicker: {
+    label: string;
+    /** `key` aynen `?boyut=` olarak gönderilir. */
+    options: { key: string; label: string; meta: string; available: boolean; selected: boolean }[];
+  } | null;
+  primary: {
+    offerId: number;
+    label: string;
+    /** `check`: stokta olmayan teklif; ikincil görünüm. */
+    look: "primary" | "check";
+    surface: string;
+    soldOut: { title: string; note: string } | null;
+    totalLabel: string | null;
+    stockNote: string | null;
+    compareLabel: string | null;
+  } | null;
+  offers: {
+    title: string;
+    countLabel: string;
+    rows: MobileOfferRow[];
+    bestOfferId: number | null;
+    bestOfferLabel: string;
+    disclaimer: string;
+  } | null;
+  /** TL listesine ve sıralamaya girmez (karar 0121). */
+  foreign: {
+    title: string;
+    rows: { offerId: number; price: string; meta: string; exitLabel: string; surface: string }[];
+    disclaimer: string;
+  } | null;
+  affiliateNotice: string;
+}
+
 export interface MobileOption {
   label: string;
   value: string;
@@ -235,6 +315,8 @@ export interface MobileProductDetail {
   updatedAt: string | null;
   alternatives: MobileProduct[];
   webPath: string;
+  /** Karar 0405. Eski sunucuda yoktur; eski istemci yok sayar (`offers` aynen durur). */
+  offerView?: MobileOfferView;
 }
 
 export interface MobileError {

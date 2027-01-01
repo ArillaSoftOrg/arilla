@@ -40,10 +40,12 @@ export function fxRateNote(input: {
 export const FX_NOT_STORE_PRICE = "TL tutarı mağazanın kesin satış fiyatı değildir.";
 
 /** Canli kur gosterilen sayfada gorunur atif baglantisi. */
+export const FX_CREDIT_LABEL = "Rates by Exchangerate.dev";
+
 export function FxCredit({ className }: { className?: string }) {
   return (
     <a className={className} href={FX_CREDIT_URL} rel="noopener noreferrer" target="_blank">
-      Rates by Exchangerate.dev
+      {FX_CREDIT_LABEL}
     </a>
   );
 }

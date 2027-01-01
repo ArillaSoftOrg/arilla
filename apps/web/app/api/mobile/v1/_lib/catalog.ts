@@ -3,20 +3,22 @@
  * okumaları; yeni sıralama ya da öneri kuralı yoktur.
  */
 import {
+  buildProductOfferView,
   classifyClickRequest,
   consumeLiveExit,
   defaultLiveSessionStore,
   findAlternatives,
+  formatMinorWithCurrency,
   getConsents,
   getDiscoverySlots,
   getHomepageProducts,
   getPersonalizedDiscovery,
-  getProductForeignOffers,
   getProductGallery,
-  getProductPriceComparison,
+  getProductOfferData,
   getPublicTrendsPage,
   getTrendBySlug,
   hasLibraryConsent,
+  isKnownOutOfStock,
   listLibrary,
   listSavedItems,
   type MobileDiscover,
@@ -37,7 +39,9 @@ import {
 import { newAnonymousSessionId, validAnonymousSessionId } from "@arilla/core/anonymous-session";
 import { getDatabase } from "@arilla/db";
 import { formatTRY } from "@arilla/ui";
+import { presentOffers, readSelectedVariant } from "../../../../lib/offer-presentation.ts";
 import { fail, json, notFound, readJson } from "./http.ts";
+import { toMobileOfferView } from "./offer-view.ts";
 import { type CardInput, mobileProducts } from "./products.ts";
 import { isPersonalized } from "./settings.ts";
 
@@ -147,15 +151,22 @@ export async function save(request: Request, user: SessionUser): Promise<Respons
   return json({ status: result.created ? "saved" : "already_exists" });
 }
 
-export async function productDetail(slug: string, user: SessionUser | null): Promise<Response> {
+export async function productDetail(
+  slug: string,
+  user: SessionUser | null,
+  boyut: string | null = null,
+): Promise<Response> {
+  const requestedVariant = readSelectedVariant(boyut);
   const db = getDatabase();
   const resolution = await resolveProductSlug(db, slug);
-  if (resolution.status === "redirect") return productDetail(resolution.canonicalSlug, user);
+  if (resolution.status === "redirect") {
+    return productDetail(resolution.canonicalSlug, user, requestedVariant);
+  }
   if (resolution.status !== "found") return notFound();
   const product = resolution.product;
-  const [{ merchantOffers }, foreign, alternatives, gallery] = await Promise.all([
-    getProductPriceComparison(db, product.productId, null),
-    getProductForeignOffers(db, product.productId),
+  // Teklif, fiyat, stok, kargo, kur ve varyant: web ürün sayfasıyla aynı okuma ve kurallar.
+  const [offerData, alternatives, gallery] = await Promise.all([
+    getProductOfferData(db, product.productId, requestedVariant),
     findAlternatives(db, product.productId),
     getProductGallery(db, product.productId, product.primaryImageUrl),
     // Web ürün sayfasıyla aynı: rıza core'da denetlenir, hata sayfayı bozmaz.
@@ -165,18 +176,26 @@ export async function productDetail(slug: string, user: SessionUser | null): Pro
         })
       : null,
   ]);
+  const now = new Date();
+  const presented = presentOffers(offerData, buildProductOfferView(offerData, now), {
+    priceUpdatedAt: product.priceUpdatedAt,
+    now,
+  });
+  const { merchantOffers, foreignOffers } = offerData;
+  // `offers` dağıtılmış eski uygulama içindir (yalnız ekleme, karar 0390).
   const offers: MobileOffer[] = [
     ...merchantOffers.map((offer) => ({
       offerId: offer.offerId,
       merchant: offer.merchantName,
       price: formatTRY(offer.effectiveTotal),
-      inStock: offer.inStock,
+      // Bilinmeyen stok "Stokta yok" diye gösterilmez (karar 0130).
+      inStock: !isKnownOutOfStock(offer),
     })),
-    ...foreign.map((offer) => ({
+    ...foreignOffers.map((offer) => ({
       offerId: offer.offerId,
       merchant: offer.merchantName,
       // Karar 0121: yurt dışı teklif kendi para birimiyle gösterilir.
-      price: `${(offer.priceMinor / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2 })} ${offer.currency}`,
+      price: formatMinorWithCurrency(offer.priceMinor, offer.currency),
       inStock: true,
     })),
   ];
@@ -192,13 +211,23 @@ export async function productDetail(slug: string, user: SessionUser | null): Pro
     },
   ]);
   if (!card) return notFound();
+  const { headline } = presented;
+  // Başlıktaki fiyat web sayfasının başlık fiyatıdır; kart kuralı yalnız fiyat yoksa kalır.
+  // Boyut seçilmemişken eski uygulama etiket göstermez: tutar "…'den" diye verilir.
+  const headerPrice =
+    headline.style === "none"
+      ? card.price
+      : headline.style === "block" && presented.variantPicker
+        ? `${headline.price}'den`
+        : headline.price;
   const result: MobileProductDetail = {
-    product: card,
+    product: { ...card, price: headerPrice },
     images: gallery.images.map((image) => image.url),
     offers,
     updatedAt: null,
     alternatives: mobileProducts(alternatives.slice(0, 8) as unknown as CardInput[]),
     webPath: `/urun/${product.slug}`,
+    offerView: toMobileOfferView(presented),
   };
   return json(result);
 }

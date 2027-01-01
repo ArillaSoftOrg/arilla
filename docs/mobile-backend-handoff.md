@@ -4,7 +4,11 @@ Mobil işi sırasında bulunan, `/api/mobile/v1` değişikliği gerektiren farkl
 kendiliğinden değiştirmez; her madde ayrı onayla ele alınır. API yalnız eklemeyle değişir (karar 0390).
 
 > 1 Ocak 2027: teklif, fiyat, stok, kur ve varyant kuralları `packages/core`'a taşındı
-> (karar 0404). 1 ve 2. maddeler mobil P1'in API aşamasında bu görünümden kapatılacak.
+> (karar 0404).
+>
+> 1 Ocak 2027: `productDetail` web'in teklif görünümünü `offerView` olarak döndürüyor (karar 0405).
+> 1, 2 ve 5. maddelerin API tarafı kapandı; ekranda görünmeleri mobil 3. aşamayı bekliyor. Dağıtılmış
+> uygulamada düzelenler: bilinmeyen stok "Stokta yok" yazmaz, başlık fiyatı web ile aynıdır.
 
 ## 1. Stoğu bilinmeyen teklif mobilde "Stokta yok" görünüyor
 
