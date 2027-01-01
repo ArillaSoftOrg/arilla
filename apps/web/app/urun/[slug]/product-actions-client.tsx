@@ -316,7 +316,7 @@ export function ProductActionsClient({
           disabled={alertState !== "idle"}
           onClick={handleAlertButtonClick}
           className={styles.actionButton}
-          data-done={alertState === "created" ? "true" : undefined}
+          data-done={alertState === "created" && !soldOut ? "true" : undefined}
         >
           {/* Stok alarminda dugme siyah/beyazdir; isaret durum satirinda durur. */}
           {alertState === "created" && !soldOut ? (
