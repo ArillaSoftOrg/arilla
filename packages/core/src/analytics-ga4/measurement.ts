@@ -291,5 +291,7 @@ export const GA4_SCRIPT_ORIGIN = "https://www.googletagmanager.com";
 export const GA4_CONNECT_ORIGINS = [
   "https://*.google-analytics.com",
   "https://*.analytics.google.com",
+  // CSP jokeri kök adı kapsamaz; GA4 reklam sinyalleri açıkken ölçümü kök ada gönderir.
+  "https://analytics.google.com",
   "https://www.googletagmanager.com",
 ] as const;

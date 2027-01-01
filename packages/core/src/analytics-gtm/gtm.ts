@@ -28,6 +28,8 @@ export const GTM_CONNECT_ORIGINS = [
   "https://www.googletagmanager.com",
   "https://*.google-analytics.com",
   "https://*.analytics.google.com",
+  // CSP jokeri kök adı kapsamaz; GA4 reklam sinyalleri açıkken ölçümü kök ada gönderir.
+  "https://analytics.google.com",
   "https://*.g.doubleclick.net",
 ] as const;
 export const GTM_FRAME_ORIGIN = "https://www.googletagmanager.com";
