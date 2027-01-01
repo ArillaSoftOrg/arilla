@@ -24,6 +24,8 @@ Karar 0376'daki "seçili durum limona bağlı kalmaz, koyu ve kalın yazı taş�
 6. Açılır menüler, 2. aşama (ürün işlemleri penceresi): tamamlandı (PR #788; karar 0397). Aynı PR ürün
    kartlarındaki 42 px dokunma alanını 44 px'e çıkardı.
 7. Fiyat ve başarı rolleri (PR 6): tamamlandı (karar 0376, 31.12.2026 güncellemesi).
+8. Sabit yazı boyutu ve köşe değerleri (PR 7): mevcut belirtece birebir ya da en fazla 2 px köşe
+   farkıyla uyanlar taşındı; ölçekte karşılığı olmayanlar `docs/design.md`'de listelidir.
 
 ## Gerekçe
 

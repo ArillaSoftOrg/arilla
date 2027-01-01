@@ -296,7 +296,7 @@
   max-width: calc(100% - 16px);
   padding: 6px 10px;
   border: var(--border-width) solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--paper);
   color: var(--ink);
   box-shadow: var(--shadow-md);
