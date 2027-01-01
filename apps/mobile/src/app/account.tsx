@@ -80,7 +80,7 @@ export default function Account() {
 
       <View style={styles.legal}>
         <Button label="Gizlilik Politikası" kind="plain" onPress={() => open("/gizlilik")} />
-        <Button label="Hizmet Şartları" kind="plain" onPress={() => open("/kosullar")} />
+        <Button label="Kullanım Koşulları" kind="plain" onPress={() => open("/kosullar")} />
       </View>
     </ScrollView>
   );

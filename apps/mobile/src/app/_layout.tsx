@@ -43,6 +43,7 @@ const SETTINGS = [
   ["problem", "Sorun bildir"],
   ["about", "Hakkında"],
   ["updates", "Güncellemeler"],
+  ["licenses", "Açık kaynak lisansları"],
 ] as const;
 
 export default function RootLayout() {

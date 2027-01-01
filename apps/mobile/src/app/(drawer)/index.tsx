@@ -6,6 +6,7 @@ import Animated from "react-native-reanimated";
 import { errorText } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { useConsent } from "../../lib/consent";
+import { requestKeys } from "../../lib/request-key";
 import { createChat, type Draft, newRequestKey } from "../../lib/send";
 import { T } from "../../ui/base";
 import { useAnchor } from "../../ui/brand-anchor";
@@ -19,7 +20,7 @@ export default function Home() {
   const markAnchor = useAnchor("mark");
   const [error, setError] = useState<string | null>(null);
   // Aynı taslağın tekrar denemesi aynı anahtarı kullanır.
-  const [key, setKey] = useState(newRequestKey);
+  const [keys] = useState(() => requestKeys(newRequestKey));
 
   async function send(draft: Draft): Promise<boolean> {
     setError(null);
@@ -35,8 +36,8 @@ export default function Home() {
     }
     try {
       if (!(await ensureConsent(draft.photo !== null))) return false;
-      const id = await createChat(draft, key);
-      setKey(newRequestKey());
+      const id = await createChat(draft, keys.for(draft));
+      keys.reset();
       router.navigate({ pathname: "/chat/[id]", params: { id, fresh: "1" } });
       return true;
     } catch (caught) {
