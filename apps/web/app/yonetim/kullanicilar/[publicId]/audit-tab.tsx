@@ -2,6 +2,7 @@ import type { UserAuditView } from "@arilla/core";
 import styles from "../../admin.module.css";
 import { Pager, Section } from "../../admin-ui.tsx";
 import { actionLabel, formatDateTime } from "../../format.ts";
+import { TableScroll } from "../../table-scroll-client.tsx";
 
 function changeText(value: unknown): string {
   return value === null || value === undefined ? "—" : JSON.stringify(value);
@@ -25,8 +26,9 @@ export function AuditTab({
       {view.events.rows.length === 0 ? (
         <p className={styles.muted}>Kayıt yok.</p>
       ) : (
-        <div className={styles.tableWrap}>
+        <TableScroll>
           <table className={styles.table}>
+            <caption className={styles.srOnly}>Bu hesapla ilgili yönetim kayıtları</caption>
             <thead>
               <tr>
                 <th scope="col">Zaman</th>
@@ -46,7 +48,7 @@ export function AuditTab({
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
       <Pager first={first} next={next(view.events.nextBeforeId)} nextLabel="Daha eski kayıtlar" />
     </Section>

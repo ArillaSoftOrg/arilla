@@ -19,6 +19,7 @@ import {
   hrefWith,
   statusLabel,
 } from "../../format.ts";
+import { TableScroll } from "../../table-scroll-client.tsx";
 
 interface LinkSearchParams {
   durum?: string;
@@ -112,8 +113,9 @@ export default async function LinkRequestsPage({
       {page.rows.length === 0 ? (
         <EmptyState title="İstek yok." description="Bu filtreye uyan link araması yok." />
       ) : (
-        <div className={styles.tableWrap}>
+        <TableScroll>
           <table className={styles.table}>
+            <caption className={styles.srOnly}>Link istekleri</caption>
             <thead>
               <tr>
                 <th scope="col">Zaman</th>
@@ -179,7 +181,7 @@ export default async function LinkRequestsPage({
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
 
       <Pager

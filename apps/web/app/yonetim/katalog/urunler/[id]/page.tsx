@@ -13,6 +13,7 @@ import {
   positiveInt,
   reviewReasonLabel,
 } from "../../../format.ts";
+import { TableScroll } from "../../../table-scroll-client.tsx";
 
 function attributeText(value: unknown): string {
   if (value === null || value === undefined) return "—";
@@ -108,8 +109,9 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
       </Section>
 
       <Section id="teklifler" title="Teklifler">
-        <div className={styles.tableWrap}>
+        <TableScroll>
           <table className={styles.table}>
+            <caption className={styles.srOnly}>Teklifler</caption>
             <thead>
               <tr>
                 <th scope="col">Mağaza</th>
@@ -156,7 +158,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         {detail.offersTruncated ? (
           <p className={styles.muted}>İlk 100 teklif gösteriliyor.</p>
         ) : null}
@@ -166,8 +168,9 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
         {detail.variants.length === 0 ? (
           <p className={styles.muted}>Varyant kaydı yok.</p>
         ) : (
-          <div className={styles.tableWrap}>
+          <TableScroll>
             <table className={styles.table}>
+              <caption className={styles.srOnly}>Varyantlar ve barkodlar</caption>
               <thead>
                 <tr>
                   <th scope="col">Teklif</th>
@@ -195,7 +198,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         {detail.variantsTruncated ? (
           <p className={styles.muted}>İlk 300 varyant gösteriliyor.</p>
@@ -206,8 +209,9 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
         {detail.candidates.length === 0 ? (
           <p className={styles.muted}>Aday yok.</p>
         ) : (
-          <div className={styles.tableWrap}>
+          <TableScroll>
             <table className={styles.table}>
+              <caption className={styles.srOnly}>Eşleştirme adayları</caption>
               <thead>
                 <tr>
                   <th scope="col">Aday</th>
@@ -232,7 +236,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </Section>
 

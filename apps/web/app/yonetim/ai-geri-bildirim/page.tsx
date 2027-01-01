@@ -13,6 +13,7 @@ import { CHAT_COPY } from "../../sohbet/chat-copy.ts";
 import styles from "../admin.module.css";
 import { ErrorNotice, PageHeader, Section, Tile } from "../admin-ui.tsx";
 import { formatCount, formatDateTime, hrefWith, positiveInt } from "../format.ts";
+import { TableScroll } from "../table-scroll-client.tsx";
 import { percent, reasonLabel } from "./labels.ts";
 
 interface SearchParams {
@@ -159,7 +160,7 @@ export default async function ChatFeedbackPage({
             note={`Olumlu oran ${percent(last30.positiveRate)}`}
           />
         </div>
-        <div className={styles.tableWrap}>
+        <TableScroll>
           <table className={styles.table}>
             <caption className={styles.meta}>Günlük değerlendirme sayısı, son 30 gün</caption>
             <thead>
@@ -179,15 +180,16 @@ export default async function ChatFeedbackPage({
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </Section>
 
       <Section id="nedenler" title="Olumsuzluk nedenleri">
         {summary.reasons.length === 0 ? (
           <p className={styles.muted}>Bu aralıkta olumsuz oy yok.</p>
         ) : (
-          <div className={styles.tableWrap}>
+          <TableScroll>
             <table className={styles.table}>
+              <caption className={styles.srOnly}>Olumsuzluk nedenleri</caption>
               <thead>
                 <tr>
                   <th scope="col">Neden</th>
@@ -205,7 +207,7 @@ export default async function ChatFeedbackPage({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </Section>
 
@@ -217,8 +219,9 @@ export default async function ChatFeedbackPage({
         {summary.models.length === 0 ? (
           <p className={styles.muted}>Veri yok.</p>
         ) : (
-          <div className={styles.tableWrap}>
+          <TableScroll>
             <table className={styles.table}>
+              <caption className={styles.srOnly}>Model sürümüne göre değerlendirme</caption>
               <thead>
                 <tr>
                   <th scope="col">Model</th>
@@ -236,7 +239,7 @@ export default async function ChatFeedbackPage({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </Section>
 
@@ -244,8 +247,9 @@ export default async function ChatFeedbackPage({
         {page.rows.length === 0 ? (
           <EmptyState title="Kayıt yok." description="Bu filtreye uyan bir değerlendirme yok." />
         ) : (
-          <div className={styles.tableWrap}>
+          <TableScroll>
             <table className={styles.table}>
+              <caption className={styles.srOnly}>Geri bildirim kayıtları</caption>
               <thead>
                 <tr>
                   <th scope="col">Tarih</th>
@@ -271,7 +275,7 @@ export default async function ChatFeedbackPage({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         <nav className={styles.pager} aria-label="Sayfalar">
           {beforeId ? <Link href={hrefWith(PATH, base)}>En yeniye dön</Link> : null}

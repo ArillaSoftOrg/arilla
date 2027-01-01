@@ -42,6 +42,7 @@ export default async function RaporlarPage({ searchParams }: { searchParams: Sea
       </Panel>
       <Panel id="liste" title="Oluşturulan raporlar" flush>
         <DataTable
+          label="Oluşturulan raporlar"
           stack
           rows={reports}
           rowKey={(row) => row.number}

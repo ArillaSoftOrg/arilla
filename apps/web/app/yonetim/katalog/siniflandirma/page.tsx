@@ -181,6 +181,7 @@ export default async function ClassificationMonitorPage() {
         flush
       >
         <DataTable
+          label="Açık kanıt satırları"
           rows={monitor.open}
           rowKey={(row) => `${row.state}:${row.detail ?? ""}`}
           empty={<EmptyPanel title="Açık satır yok" />}
@@ -214,6 +215,7 @@ export default async function ClassificationMonitorPage() {
 
       <Panel id="kontrol" title="Kontrol noktaları" flush>
         <DataTable
+          label="Kontrol noktaları"
           rows={monitor.checkpoints}
           rowKey={(row) => `${row.ruleVersion}:${row.scope}`}
           empty={<EmptyPanel title="Kontrol noktası yok" />}
@@ -262,6 +264,7 @@ export default async function ClassificationMonitorPage() {
 
       <Panel id="kosular" title={`Son koşular · ${jobLabel("classify_products")}`} flush>
         <DataTable
+          label="Son sınıflandırma koşuları"
           rows={monitor.runs}
           rowKey={(row) => row.id}
           empty={<EmptyPanel title="Koşu kaydı yok" />}

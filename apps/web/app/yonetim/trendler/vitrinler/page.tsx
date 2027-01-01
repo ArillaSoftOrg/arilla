@@ -36,6 +36,7 @@ export default async function TrendShowcasesPage() {
         flush={rows.length > 0}
       >
         <DataTable<ShowcaseAdminRow>
+          label="Vitrinler"
           rows={rows}
           rowKey={(row) => row.id}
           stack

@@ -30,17 +30,21 @@ import {
   lexiconKindLabel,
   searchFilterLabel,
 } from "../../format.ts";
+import { TableScroll } from "../../table-scroll-client.tsx";
 
 function ResultsTable({
   items,
   showFactors,
+  label,
 }: {
+  label: string;
   items: DiagnosticResultItem[];
   showFactors: "balanced" | "best_deal" | null;
 }) {
   return (
-    <div className={styles.tableWrap}>
+    <TableScroll>
       <table className={styles.table}>
+        <caption className={styles.srOnly}>{label}</caption>
         <thead>
           <tr>
             <th scope="col" className={styles.num}>
@@ -110,7 +114,7 @@ function ResultsTable({
           ))}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   );
 }
 
@@ -259,7 +263,7 @@ function Pipeline({ d }: { d: SearchDiagnostics }) {
             : "Bizim seçtiklerimiz: skor = metin alakası × (güven/100) × stok çarpanı × (1 − yüzdelik/100). Çarpanlar sıralamanın kendi SQL ifadelerinden okunur."}
         </p>
         {d.results.length > 0 ? (
-          <ResultsTable items={d.results} showFactors={showFactors} />
+          <ResultsTable label="Arama sonuçları" items={d.results} showFactors={showFactors} />
         ) : (
           <p className={styles.muted}>Sıralanacak aday yok.</p>
         )}
@@ -290,7 +294,7 @@ function Pipeline({ d }: { d: SearchDiagnostics }) {
               Sonuç yok. /ara bu durumda filtreleri kaldırıp aşağıdaki yedek sonuçları gösterir.
             </Notice>
             {d.fallback && d.fallback.length > 0 ? (
-              <ResultsTable items={d.fallback} showFactors={null} />
+              <ResultsTable label="Yedek sonuçlar" items={d.fallback} showFactors={null} />
             ) : (
               <p className={styles.muted}>Yedek sonuç da yok.</p>
             )}

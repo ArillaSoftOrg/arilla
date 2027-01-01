@@ -23,6 +23,7 @@ import {
   searchOperationLabel,
   signupProviderLabel,
 } from "../../format.ts";
+import { TableScroll } from "../../table-scroll-client.tsx";
 
 /**
  * Hassas sekmeler (`users.activity.read`, karar 0049 §3). Her görüntüleme
@@ -63,8 +64,9 @@ export function ActivityTab({ view, paging }: { view: UserActivityView; paging: 
         {view.events.length === 0 ? (
           <p className={styles.muted}>Kayıtlı analitik olayı yok.</p>
         ) : (
-          <div className={styles.tableWrap}>
+          <TableScroll>
             <table className={styles.table}>
+              <caption className={styles.srOnly}>Son olaylar</caption>
               <thead>
                 <tr>
                   <th scope="col">Zaman</th>
@@ -94,7 +96,7 @@ export function ActivityTab({ view, paging }: { view: UserActivityView; paging: 
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         <Pager
           first={paging.first}
@@ -117,8 +119,9 @@ export function SessionsTab({ view, paging }: { view: UserSessionsView; paging: 
         {view.activeSessions.length === 0 ? (
           <p className={styles.muted}>Aktif oturum yok.</p>
         ) : (
-          <div className={styles.tableWrap}>
+          <TableScroll>
             <table className={styles.table}>
+              <caption className={styles.srOnly}>Aktif oturumlar</caption>
               <thead>
                 <tr>
                   <th scope="col">Cihaz</th>
@@ -140,7 +143,7 @@ export function SessionsTab({ view, paging }: { view: UserSessionsView; paging: 
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </Section>
       <Section id="giris-gecmisi" title="Giriş ve çıkış geçmişi">
@@ -149,8 +152,9 @@ export function SessionsTab({ view, paging }: { view: UserSessionsView; paging: 
             Kayıt yok. Giriş geçmişi bu özellik açıldıktan sonra tutulmaya başladı.
           </p>
         ) : (
-          <div className={styles.tableWrap}>
+          <TableScroll>
             <table className={styles.table}>
+              <caption className={styles.srOnly}>Giriş ve çıkış geçmişi</caption>
               <thead>
                 <tr>
                   <th scope="col">Zaman</th>
@@ -170,7 +174,7 @@ export function SessionsTab({ view, paging }: { view: UserSessionsView; paging: 
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         <Pager
           first={paging.first}
@@ -193,8 +197,9 @@ export function SearchesTab({ view, paging }: { view: UserSearchesView; paging: 
         {view.charges.length === 0 ? (
           <p className={styles.muted}>Kayıt yok.</p>
         ) : (
-          <div className={styles.tableWrap}>
+          <TableScroll>
             <table className={styles.table}>
+              <caption className={styles.srOnly}>Fotoğrafla ve linkle aramalar</caption>
               <thead>
                 <tr>
                   <th scope="col">Tarih</th>
@@ -221,7 +226,7 @@ export function SearchesTab({ view, paging }: { view: UserSearchesView; paging: 
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </Section>
       <Section id="metin-aramalari" title="Metin aramaları (analitik)">
@@ -232,8 +237,9 @@ export function SearchesTab({ view, paging }: { view: UserSearchesView; paging: 
         {view.textSearches.length === 0 ? (
           <p className={styles.muted}>Kayıt yok.</p>
         ) : (
-          <div className={styles.tableWrap}>
+          <TableScroll>
             <table className={styles.table}>
+              <caption className={styles.srOnly}>Metin aramaları</caption>
               <thead>
                 <tr>
                   <th scope="col">Zaman</th>
@@ -257,7 +263,7 @@ export function SearchesTab({ view, paging }: { view: UserSearchesView; paging: 
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         <Pager
           first={paging.first}
@@ -296,8 +302,9 @@ export function AffiliateTab({ view, paging }: { view: UserAffiliateView; paging
       {view.clicks.length === 0 ? (
         <p className={styles.muted}>Kayıt yok.</p>
       ) : (
-        <div className={styles.tableWrap}>
+        <TableScroll>
           <table className={styles.table}>
+            <caption className={styles.srOnly}>Attribution kaydı</caption>
             <thead>
               <tr>
                 <th scope="col">Zaman</th>
@@ -329,7 +336,7 @@ export function AffiliateTab({ view, paging }: { view: UserAffiliateView; paging
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
       <Pager
         first={paging.first}

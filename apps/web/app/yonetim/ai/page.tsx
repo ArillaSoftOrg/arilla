@@ -139,6 +139,7 @@ export default async function AiOperationsPage({
         actions={<DataBasis kind="estimate" />}
       >
         <DataTable<AiUsageRow>
+          label="İşlem ve modele göre kullanım"
           rows={overview.usage}
           rowKey={(row) => `${row.operation}|${row.modelVersion ?? "-"}`}
           stack
@@ -182,6 +183,7 @@ export default async function AiOperationsPage({
           flush
         >
           <DataTable<ProviderCap>
+            label="Sağlayıcı günlük tavanı"
             rows={overview.caps}
             rowKey={(row) => row.operation}
             columns={[
@@ -219,6 +221,7 @@ export default async function AiOperationsPage({
             ]}
           />
           <DataTable
+            label="Arama hakkı kotası"
             rows={overview.searchRights.charges}
             rowKey={(row) => `${row.operation}|${row.state}`}
             empty={<p className={styles.muted}>Bu aralıkta hak harcaması yok.</p>}
@@ -293,6 +296,7 @@ export default async function AiOperationsPage({
         flush={latency.rows.length > 0}
       >
         <DataTable<ChatLatencyRow>
+          label="Sohbet gecikmesi"
           rows={latency.rows}
           rowKey={(row) => `${row.kind}|${row.route ?? ""}`}
           stack
@@ -326,6 +330,7 @@ export default async function AiOperationsPage({
         />
         {latency.stages.length > 0 ? (
           <DataTable<ChatStageRow>
+            label="Sohbet model kullanımı"
             rows={latency.stages}
             rowKey={(row) => row.stage}
             stack
@@ -347,6 +352,7 @@ export default async function AiOperationsPage({
         flush={overview.daily.length > 0}
       >
         <DataTable<AiDailyRow>
+          label="Günlük kullanım"
           rows={overview.daily}
           rowKey={(row) => `${row.day}|${row.operation}`}
           stack

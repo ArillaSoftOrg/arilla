@@ -56,6 +56,7 @@ export default async function ConfigPage() {
         return (
           <Panel key={group} id={`grup-${group}`} title={configGroupLabel(group)} flush>
             <DataTable<ConfigEntry>
+              label={configGroupLabel(group)}
               rows={rows}
               rowKey={(row) => row.key}
               stack
@@ -107,6 +108,7 @@ export default async function ConfigPage() {
         flush
       >
         <DataTable
+          label="Kullanıcı kotaları"
           rows={view.quotas}
           rowKey={(row) => row.pool}
           stack
@@ -125,6 +127,7 @@ export default async function ConfigPage() {
 
       <Panel id="tavanlar" title="Maliyet ve hız tavanları" description="Kod sabitleri." flush>
         <DataTable
+          label="Maliyet ve hız tavanları"
           rows={view.caps}
           rowKey={(row) => row.key}
           stack

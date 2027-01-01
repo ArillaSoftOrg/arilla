@@ -14,6 +14,7 @@ import {
   scorePositionLabel,
   signalToneLabel,
 } from "../format.ts";
+import { TableScroll } from "../table-scroll-client.tsx";
 import { approveMatchAction, rejectMatchAction } from "./actions.ts";
 import {
   DecisionLock,
@@ -211,8 +212,9 @@ function Siblings({ item }: { item: MatchQueueClientItem }) {
       {evidence.siblings.length === 0 ? (
         <p style={muted}>Adaya bağlı aktif teklif yok.</p>
       ) : (
-        <div className={styles.tableWrap}>
+        <TableScroll>
           <table className={styles.table}>
+            <caption className={styles.srOnly}>Aynı ürüne bağlı teklifler</caption>
             <thead>
               <tr>
                 <th scope="col">Mağaza</th>
@@ -243,7 +245,7 @@ function Siblings({ item }: { item: MatchQueueClientItem }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
       {(evidence.siblingTotal ?? 0) > evidence.siblings.length ? (
         <p style={muted}>
@@ -460,6 +462,7 @@ export function MatchQueueClient({ items }: { items: MatchQueueClientItem[] }) {
           >{`GTIN ${current.offer.gtin ?? "—"} · MPN ${current.offer.mpn ?? "—"}`}</p>
           {current.offer.variants.length > 0 ? (
             <table style={{ fontSize: 12, borderCollapse: "collapse" }}>
+              <caption className={styles.srOnly}>Teklif varyantları</caption>
               <thead>
                 <tr style={{ textAlign: "left", color: "var(--ink-muted)" }}>
                   <th scope="col">Boyut</th>

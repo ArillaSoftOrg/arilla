@@ -6,6 +6,7 @@ import { requireCapability } from "../../../lib/dal.ts";
 import styles from "../../admin.module.css";
 import { Notice, PageHeader, Pager } from "../../admin-ui.tsx";
 import { formatDateOrDash, formatMinor, hrefWith, positiveInt } from "../../format.ts";
+import { TableScroll } from "../../table-scroll-client.tsx";
 
 const STATE_LABELS: Record<OfferState, string> = {
   unmatched: "Eşleşmemiş (aktif)",
@@ -100,8 +101,9 @@ export default async function OffersPage({
       {result.rows.length === 0 ? (
         <EmptyState title="Teklif yok." description="Bu filtreye uyan teklif bulunamadı." />
       ) : (
-        <div className={styles.tableWrap}>
+        <TableScroll>
           <table className={styles.table}>
+            <caption className={styles.srOnly}>Teklifler</caption>
             <thead>
               <tr>
                 <th scope="col">#</th>
@@ -159,7 +161,7 @@ export default async function OffersPage({
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
 
       <Pager

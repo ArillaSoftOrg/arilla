@@ -23,6 +23,7 @@ import {
   REVIEW_REASON_LABELS,
   reviewReasonLabel,
 } from "../../format.ts";
+import { TableScroll } from "../../table-scroll-client.tsx";
 
 /** İnsan kararlarının geçmişi (Faz 3): kim, ne zaman, hangi nedenle. */
 export default async function MatchHistoryPage({
@@ -63,6 +64,7 @@ export default async function MatchHistoryPage({
           flush={accuracy.byMethod.length > 0}
         >
           <DataTable
+            label="Yönteme göre karar, son 30 gün"
             rows={accuracy.byMethod}
             rowKey={(row) => row.method}
             empty={<p className={styles.muted}>Son 30 günde insan kararı yok.</p>}
@@ -92,6 +94,7 @@ export default async function MatchHistoryPage({
           flush
         >
           <DataTable
+            label="Skor bandına göre karar, son 30 gün"
             rows={accuracy.byBand}
             rowKey={(row) => row.band}
             columns={[
@@ -154,8 +157,9 @@ export default async function MatchHistoryPage({
       {history.rows.length === 0 ? (
         <EmptyState title="Karar yok." description="Bu filtreye uyan bir inceleme kararı yok." />
       ) : (
-        <div className={styles.tableWrap}>
+        <TableScroll>
           <table className={styles.table}>
+            <caption className={styles.srOnly}>Eşleştirme kararları</caption>
             <thead>
               <tr>
                 <th scope="col">Zaman</th>
@@ -193,7 +197,7 @@ export default async function MatchHistoryPage({
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
 
       <Pager

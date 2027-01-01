@@ -3,6 +3,7 @@ import Link from "next/link";
 import styles from "./admin.module.css";
 import { StatusText } from "./admin-ui.tsx";
 import { formatCount, formatDateTime, formatDuration } from "./format.ts";
+import { TableScroll } from "./table-scroll-client.tsx";
 
 const REFUSED_LABELS: Record<string, string> = {
   merchant_inactive: "mağaza kapalı",
@@ -20,8 +21,9 @@ export function IngestRunsTable({
   showMerchant: boolean;
 }) {
   return (
-    <div className={styles.tableWrap}>
+    <TableScroll>
       <table className={styles.table}>
+        <caption className={styles.srOnly}>Veri toplama koşuları</caption>
         <thead>
           <tr>
             <th scope="col">Başlangıç</th>
@@ -97,6 +99,6 @@ export function IngestRunsTable({
           ))}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   );
 }
