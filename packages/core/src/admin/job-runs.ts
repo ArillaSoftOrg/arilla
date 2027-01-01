@@ -59,6 +59,12 @@ export const KNOWN_JOBS: Readonly<Record<string, KnownJob>> = {
     kind: "cron",
     overdueAfterMs: null,
   },
+  market_watch: {
+    label: "İzlenen ürün fiyatları",
+    how: "python -m market.watch · VPS zamanlayıcı, günde bir (karar 0406)",
+    kind: "cron",
+    overdueAfterMs: 36 * 3_600_000,
+  },
   feed_discover: {
     label: "Besleme keşfi (affiliate ağları)",
     how: "python -m feeds discover",
