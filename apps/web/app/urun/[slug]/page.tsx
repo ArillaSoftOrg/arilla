@@ -7,6 +7,7 @@ import {
   formatMinorWithCurrency,
   getCategoryTrail,
   getColorVariants,
+  getMarketPriceHistory,
   getProductGallery,
   getProductOfferData,
   getProductUserState,
@@ -20,6 +21,11 @@ import {
   resolveProductSlug,
   serializeJsonLd,
 } from "@arilla/core";
+import {
+  formatHistoryDate,
+  istanbulToday,
+  validObservations,
+} from "@arilla/core/price-history-view";
 import { getDatabase } from "@arilla/db";
 import {
   ColorSwatches,
@@ -52,6 +58,7 @@ import { productShareMetadata } from "../../lib/share-metadata.ts";
 import { ShareButtonClient } from "../../share-button-client.tsx";
 import { BuyBar } from "./buy-bar-client.tsx";
 import { ExpandableTitle } from "./expandable-title-client.tsx";
+import { MarketPriceTable } from "./market-price-table.tsx";
 import { PriceHistoryClient } from "./price-history-client.tsx";
 import { PriceHistorySummary } from "./price-history-summary.tsx";
 import { ProductActionsClient } from "./product-actions-client.tsx";
@@ -246,6 +253,16 @@ export default async function ProductPage({
   });
 
   // Grafik en az bir GERÇEK günle çizilir; nokta sentezlenmez.
+  // Karar 0402: izinli kaynaktan gelen piyasa geçmişi varsa grafik onu, açık etiketiyle çizer.
+  // Özet ve "en düşük" iddiaları kendi gözlemlerimizde kalır.
+  const marketHistory = validObservations(
+    (await getMarketPriceHistory(db, product.productId)).map((point) => ({
+      date: point.date,
+      priceMinor: point.minPriceKurus,
+    })),
+  );
+  const lastMarketDay = marketHistory.at(-1)?.date;
+  const showMarket = marketHistory.length >= 2;
   const showHistory = view.history.points.length >= 1;
   const sizeOptionLabel = (sizeNorm: string) =>
     sizeOptions.find((size) => size.sizeNorm === sizeNorm)?.sizeLabel ?? sizeNorm;
@@ -627,10 +644,21 @@ export default async function ProductPage({
       >
         <div className={styles.sectionHeader}>
           <h2 id="fiyat-gecmisi-baslik" className={styles.sectionTitle}>
-            Fiyat geçmişi
+            {showMarket ? "Piyasa fiyat geçmişi" : "Fiyat geçmişi"}
           </h2>
         </div>
-        {showHistory ? (
+        {showMarket && lastMarketDay ? (
+          <>
+            <PriceHistoryClient
+              points={marketHistory}
+              currency="TRY"
+              today={istanbulToday(new Date())}
+              horizonDays={365}
+              coverageNote={`Cimri piyasa verisi: her gün, mağazalar arasındaki en düşük fiyat. Tek bir mağazanın geçmişi değildir. Son veri ${formatHistoryDate(lastMarketDay)}.`}
+            />
+            <MarketPriceTable points={marketHistory} />
+          </>
+        ) : showHistory ? (
           <PriceHistoryClient
             points={view.history.points}
             currency={view.history.currency}

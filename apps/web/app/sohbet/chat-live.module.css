@@ -28,7 +28,7 @@
 .card {
   background: var(--surface-raised);
   border: var(--border-width) solid var(--line);
-  border-radius: var(--radius-card, 12px);
+  border-radius: var(--radius-md);
   display: grid;
   gap: var(--space-2, 8px);
   padding: var(--space-3, 12px);
@@ -106,7 +106,7 @@
 
 .thumb {
   background: var(--surface-raised);
-  border-radius: var(--radius-card, 12px);
+  border-radius: var(--radius-md);
   height: 96px;
   object-fit: contain;
   width: 96px;

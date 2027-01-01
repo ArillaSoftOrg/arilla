@@ -806,7 +806,7 @@
   }
 
   .brandText {
-    font-size: 1.25rem;
+    font-size: var(--text-h3);
   }
 
   .account {
