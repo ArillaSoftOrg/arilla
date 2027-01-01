@@ -1,4 +1,4 @@
-import type { MobileLibrary, MobileProduct } from "@contract";
+import type { MobileLibrary } from "@contract";
 import { router } from "expo-router";
 import { api, errorText } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -7,7 +7,7 @@ import { useLoad } from "../lib/useLoad";
 import { Button, Notice, T } from "../ui/base";
 import { showDialog } from "../ui/dialog";
 import { Loaded } from "../ui/list";
-import { ProductGrid } from "../ui/products";
+import { ProductGrid, SavedHeart } from "../ui/products";
 
 export default function Library() {
   const { signedIn } = useAuth();
@@ -32,14 +32,6 @@ export default function Library() {
       showDialog("Kaldırılamadı", errorText(error));
     }
   }
-  const grid = (products: MobileProduct[]) => (
-    <ProductGrid
-      products={products}
-      action={(product) => (
-        <Button label="Kaldır" kind="plain" onPress={() => void remove(product.productId)} />
-      )}
-    />
-  );
   return (
     <Loaded
       state={state}
@@ -56,7 +48,15 @@ export default function Library() {
               <T variant="heading" accessibilityRole="header">
                 Kaydettiklerim
               </T>
-              {grid(data.saved)}
+              <ProductGrid
+                products={data.saved}
+                corner={(product) => (
+                  <SavedHeart
+                    title={product.title}
+                    onPress={() => void remove(product.productId)}
+                  />
+                )}
+              />
             </>
           ) : null}
           {data.products.length > 0 ? (
@@ -64,7 +64,16 @@ export default function Library() {
               <T variant="heading" accessibilityRole="header">
                 Araştırmalarım
               </T>
-              {grid(data.products)}
+              <ProductGrid
+                products={data.products}
+                action={(product) => (
+                  <Button
+                    label="Kaldır"
+                    kind="plain"
+                    onPress={() => void remove(product.productId)}
+                  />
+                )}
+              />
             </>
           ) : null}
         </>

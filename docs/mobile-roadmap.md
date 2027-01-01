@@ -51,5 +51,9 @@ parçası değildir.
 
 - En büyük erişilebilirlik boyutunda (ölçek 3,57) başlık çubuğundaki "ManiCepte" taşıyor ve
   içerikle üst üste biniyor. Çözülmedi.
+- Aynı boyutta başlık çubuğundaki avatar harfi kırpılıyor; "Keşfet" gibi ekran başlıkları
+  taşıyor, büyük başlıklar ("Kaydettiklerim", karşılama) sözcük ortasından bölünüyor (1 Ocak 2027,
+  simülatör; #789 kapsamında düzeltilmedi).
+- Mobil ürün sayfasında yurt dışı teklifin kur tarihi ve TL karşılığı yok (`mobile-parity.md`, P1).
 - Büyük yazıda klavye açıkken karşılama başlığı yazma alanının altında kalıyor (kaydırılabilir).
   Çözülmedi.
