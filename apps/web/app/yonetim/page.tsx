@@ -436,6 +436,7 @@ export default async function AdminOverviewPage() {
           }
         >
           <DataTable<MerchantAttentionItem>
+            label="Dikkat gerektiren mağazalar"
             rows={shownMerchants}
             rowKey={(item) => item.merchantId}
             stack

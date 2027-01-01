@@ -72,6 +72,7 @@ export default async function TrendEquivalencePage() {
         flush={drift.length > 0}
       >
         <DataTable<DriftItem>
+          label="Gerçek sapmalar"
           rows={drift}
           rowKey={(row) => row.trendId}
           stack
@@ -103,6 +104,7 @@ export default async function TrendEquivalencePage() {
         flush={report.owned.expectedLosses.length > 0}
       >
         <DataTable<LossItem>
+          label="Beklenen temsil kayıpları"
           rows={report.owned.expectedLosses}
           rowKey={(row) => row.trendId}
           stack

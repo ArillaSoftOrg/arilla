@@ -36,6 +36,7 @@ import {
   pipelineSourceLabel,
   pipelineStateLabel,
 } from "../format.ts";
+import { TableScroll } from "../table-scroll-client.tsx";
 
 function monthLabel(date: Date): string {
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
@@ -110,8 +111,9 @@ export default async function OperationsPage({
           <Link href="/yonetim/islemler/isler">Tüm koşular</Link>
         </p>
         {ops.jobRuns.ok ? (
-          <div className={styles.tableWrap}>
+          <TableScroll>
             <table className={styles.table}>
+              <caption className={styles.srOnly}>İş koşuları</caption>
               <thead>
                 <tr>
                   <th scope="col">İş</th>
@@ -152,7 +154,7 @@ export default async function OperationsPage({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : (
           <ErrorNotice>{ops.jobRuns.error}</ErrorNotice>
         )}
@@ -166,8 +168,9 @@ export default async function OperationsPage({
           değildir. Kilit nedeniyle atlanan ya da engellenen koşu &quot;son çalıştı&quot; sayılmaz;
           &quot;son çıktı&quot; işin doğrulanmış sayaçlarından gelir.
         </p>
-        <div className={styles.tableWrap}>
+        <TableScroll>
           <table className={styles.table}>
+            <caption className={styles.srOnly}>Veri boru hattı</caption>
             <thead>
               <tr>
                 <th scope="col">Aşama</th>
@@ -221,7 +224,7 @@ export default async function OperationsPage({
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </Section>
 
       <Section id="partition" title="Fiyat geçmişi partition'ları">
@@ -331,8 +334,9 @@ export default async function OperationsPage({
             {ops.cost.value.length === 0 ? (
               <p className={styles.muted}>Son 14 günde model çağrısı yok.</p>
             ) : (
-              <div className={styles.tableWrap}>
+              <TableScroll>
                 <table className={styles.table}>
+                  <caption className={styles.srOnly}>Model maliyeti, 14 gün</caption>
                   <thead>
                     <tr>
                       <th scope="col">Gün</th>
@@ -364,7 +368,7 @@ export default async function OperationsPage({
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             )}
           </>
         ) : (

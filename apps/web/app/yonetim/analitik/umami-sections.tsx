@@ -71,6 +71,7 @@ export function MetricTable({
     <>
       <SectionNotice section={section} />
       <DataTable<MetricRow>
+        label={`${firstHeader}: ${valueHeader}`}
         rows={rows}
         rowKey={(row) => row.label || "(bilinmiyor)"}
         stack

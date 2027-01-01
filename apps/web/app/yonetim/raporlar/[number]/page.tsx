@@ -56,6 +56,7 @@ export default async function RaporPage({ params }: { params: Promise<{ number: 
       />
       <Panel id="sayilar" title="Sayılar" flush>
         <DataTable
+          label="Rapor sayıları"
           rows={document.rows}
           rowKey={(row) => row.metric}
           columns={[

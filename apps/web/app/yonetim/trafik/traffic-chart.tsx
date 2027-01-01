@@ -111,6 +111,7 @@ export function TrafficChart({
       <details className={styles.dataDetails}>
         <summary className={styles.dataSummary}>Veri tablosu</summary>
         <DataTable<TrafficSeriesPoint>
+          label={`${MEASURE_LABELS[measure]}, döneme göre`}
           rows={series}
           rowKey={(point) => point.key}
           columns={[

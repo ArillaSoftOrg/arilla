@@ -8,6 +8,7 @@ import {
   formatDateOrDash,
   formatDateTime,
 } from "../../format.ts";
+import { TableScroll } from "../../table-scroll-client.tsx";
 import type { TabPaging } from "./activity-tabs.tsx";
 
 /**
@@ -18,7 +19,7 @@ import type { TabPaging } from "./activity-tabs.tsx";
  */
 function StateTable({ caption, states }: { caption: string; states: ConsentKindState[] }) {
   return (
-    <div className={styles.tableWrap}>
+    <TableScroll>
       <table className={styles.table}>
         <caption className={styles.meta}>{caption}</caption>
         <thead>
@@ -45,7 +46,7 @@ function StateTable({ caption, states }: { caption: string; states: ConsentKindS
           ))}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   );
 }
 
@@ -86,8 +87,9 @@ export function ConsentsTab({ view, paging }: { view: UserConsentsView; paging: 
         {view.history.length === 0 ? (
           <p className={styles.muted}>Kayıt yok.</p>
         ) : (
-          <div className={styles.tableWrap}>
+          <TableScroll>
             <table className={styles.table}>
+              <caption className={styles.srOnly}>İzin geçmişi</caption>
               <thead>
                 <tr>
                   <th scope="col">Zaman</th>
@@ -118,7 +120,7 @@ export function ConsentsTab({ view, paging }: { view: UserConsentsView; paging: 
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
         <Pager
           first={paging.first}

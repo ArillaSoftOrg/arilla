@@ -1,7 +1,8 @@
 import { MODES } from "@arilla/core/maintenance";
 import { readMaintenanceAdmin } from "@arilla/core/maintenance-service";
 import { requireCapability } from "../../lib/dal.ts";
-import { PageHeader, Panel } from "../admin-ui.tsx";
+import admin from "../admin.module.css";
+import { Notice, PageHeader, Panel } from "../admin-ui.tsx";
 import styles from "./status-form.module.css";
 import { MaintenanceForm } from "./status-form.tsx";
 
@@ -12,13 +13,13 @@ export default async function MaintenancePage() {
     data = await readMaintenanceAdmin(actor);
   } catch {
     return (
-      <>
+      <div className={admin.page}>
         <PageHeader title="Bakım ve sistem durumu" />
-        <p role="alert">
-          Bakım servisine ulaşılamıyor veya henüz yapılandırılmadı. Bağımsız durum servisini ve
+        <Notice tone="error" title="Bakım servisine ulaşılamıyor">
+          Servis ulaşılamaz durumda veya henüz yapılandırılmadı. Bağımsız durum servisini ve
           bağlantı ayarlarını kontrol et.
-        </p>
-      </>
+        </Notice>
+      </div>
     );
   }
   return (

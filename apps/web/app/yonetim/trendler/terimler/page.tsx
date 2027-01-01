@@ -47,6 +47,7 @@ export default async function TrendTermsPage() {
           flush={section.rows.length > 0}
         >
           <DataTable<TrendTermRow>
+            label={section.title}
             rows={section.rows}
             rowKey={(row) => row.id}
             stack

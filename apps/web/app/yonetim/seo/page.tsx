@@ -6,6 +6,7 @@ import styles from "../admin.module.css";
 import { ErrorNotice, KeyValues, Notice, PageHeader, Section, Tile } from "../admin-ui.tsx";
 import { formatCount, formatDateOrDash, formatDateTime, hrefWith } from "../format.ts";
 import { StatStamp } from "../stat-stamp.tsx";
+import { TableScroll } from "../table-scroll-client.tsx";
 
 function Samples({ items, quality }: { items: SeoSample[]; quality: string }) {
   if (items.length === 0) return <p className={styles.muted}>Yok.</p>;
@@ -98,8 +99,9 @@ export default async function SeoPage() {
                 ["En büyük ürün kimliği", formatCount(seo.sitemap.maxProductId)],
               ]}
             />
-            <div className={styles.tableWrap}>
+            <TableScroll>
               <table className={styles.table}>
+                <caption className={styles.srOnly}>Ürün sitemap parçaları</caption>
                 <thead>
                   <tr>
                     <th scope="col">Parça</th>
@@ -117,7 +119,7 @@ export default async function SeoPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
             {seo.sitemap.eligibleTotal === 0 ? (
               <Notice>
                 Hiçbir ürün sitemap koşulunu sağlamıyor (2+ teklif ya da 14 gün fiyat geçmişi,

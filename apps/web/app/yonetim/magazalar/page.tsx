@@ -7,6 +7,7 @@ import styles from "../admin.module.css";
 import { PageHeader, Pager, StatusText } from "../admin-ui.tsx";
 import { formatDateOrDash, formatStat, hrefWith, positiveInt } from "../format.ts";
 import { StatStamp } from "../stat-stamp.tsx";
+import { TableScroll } from "../table-scroll-client.tsx";
 
 interface MagazalarSearchParams {
   durum?: string;
@@ -75,8 +76,9 @@ export default async function MerchantsPage({
       {result.rows.length === 0 ? (
         <EmptyState title="Mağaza yok." description="Bu filtreye uyan mağaza bulunamadı." />
       ) : (
-        <div className={styles.tableWrap}>
+        <TableScroll>
           <table className={styles.table}>
+            <caption className={styles.srOnly}>Mağazalar</caption>
             <thead>
               <tr>
                 <th scope="col">Mağaza</th>
@@ -148,7 +150,7 @@ export default async function MerchantsPage({
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
 
       <Pager

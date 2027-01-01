@@ -6,6 +6,7 @@ import { useState } from "react";
 import styles from "../admin.module.css";
 import { ConfirmButton } from "../confirm-button-client.tsx";
 import { lexiconKindLabel } from "../format.ts";
+import { TableScroll } from "../table-scroll-client.tsx";
 import {
   deleteLexiconEntryAction,
   type LexiconActionResult,
@@ -315,8 +316,9 @@ export function LexiconTableClient({
     <div style={{ display: "grid", gap: 16 }}>
       <NewLexiconRow prefillSurface={prefillSurface} verifyHref={verifyHref} />
       {/* Dar ekranda tablo sayfayı taşırmasın: kendi içinde yatay kayar (ortak tablo görünümü). */}
-      <div className={styles.tableWrap}>
+      <TableScroll>
         <table className={styles.table}>
+          <caption className={styles.srOnly}>Sözlük satırları</caption>
           <thead>
             <tr>
               <th scope="col">Tür</th>
@@ -336,7 +338,7 @@ export function LexiconTableClient({
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </div>
   );
 }

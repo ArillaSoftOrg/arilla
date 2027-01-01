@@ -157,6 +157,7 @@ export default async function AffiliatePage({
           </FilterBar>
         </div>
         <DataTable<AffiliateMerchantRow>
+          label="Mağazaya göre çıkış"
           rows={pageRows}
           rowKey={(row) => row.merchantId}
           stack
@@ -253,6 +254,7 @@ export default async function AffiliatePage({
         flush={overview.byDay.length > 0}
       >
         <DataTable
+          label="Günlük çıkış"
           rows={overview.byDay}
           rowKey={(row) => row.day}
           empty={<EmptyPanel title="Bu aralıkta mağaza çıkışı yok" />}

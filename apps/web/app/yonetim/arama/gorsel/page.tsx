@@ -19,6 +19,7 @@ import {
   positiveInt,
   statusLabel,
 } from "../../format.ts";
+import { TableScroll } from "../../table-scroll-client.tsx";
 
 /**
  * Görsel arama tanısı (Faz 4). Görsel gösterilmez, nesne anahtarı ve yükleyen
@@ -99,8 +100,9 @@ export default async function ImageUploadsPage({
       {page.rows.length === 0 ? (
         <EmptyState title="Yükleme yok." description="Bu filtreye uyan görsel yüklemesi yok." />
       ) : (
-        <div className={styles.tableWrap}>
+        <TableScroll>
           <table className={styles.table}>
+            <caption className={styles.srOnly}>Görsel yüklemeleri</caption>
             <thead>
               <tr>
                 <th scope="col">Zaman</th>
@@ -142,7 +144,7 @@ export default async function ImageUploadsPage({
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
 
       <Pager

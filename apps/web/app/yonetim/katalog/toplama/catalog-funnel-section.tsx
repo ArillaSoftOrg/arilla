@@ -2,6 +2,7 @@ import type { CappedCount, CatalogFunnel } from "@arilla/core";
 import styles from "../../admin.module.css";
 import { KpiCard, KpiGroup, Section } from "../../admin-ui.tsx";
 import { formatCount, formatDateOrDash } from "../../format.ts";
+import { TableScroll } from "../../table-scroll-client.tsx";
 
 /** Kapida tutulma nedenleri (karar 0121/0130). Bilinmeyen kod oldugu gibi gosterilir. */
 const HOLD_TEXT: Record<string, string> = {
@@ -41,13 +42,15 @@ function ReasonTable({ title, rows }: { title: string; rows: Record<string, numb
   const entries = Object.entries(rows).sort((a, b) => b[1] - a[1]);
   if (entries.length === 0) return null;
   return (
-    <div className={styles.tableWrap}>
+    <TableScroll>
       <table className={styles.table}>
         <caption>{title}</caption>
         <thead>
           <tr>
-            <th>Neden</th>
-            <th className="num">Kayıt</th>
+            <th scope="col">Neden</th>
+            <th scope="col" className="num">
+              Kayıt
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -59,7 +62,7 @@ function ReasonTable({ title, rows }: { title: string; rows: Record<string, numb
           ))}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   );
 }
 

@@ -6,6 +6,7 @@ import { requireCapability } from "../../lib/dal.ts";
 import styles from "../admin.module.css";
 import { Notice, PageHeader, Pager, Section, StatusText } from "../admin-ui.tsx";
 import { formatCount, formatDateOrDash, formatDateTime, positiveInt } from "../format.ts";
+import { TableScroll } from "../table-scroll-client.tsx";
 import { CampaignFormClient } from "./campaign-form-client.tsx";
 
 /**
@@ -34,8 +35,9 @@ export default async function CampaignsPage({
       {rows.length === 0 ? (
         <EmptyState title="Henüz kampanya yok." description="Aşağıdan ilk taslağı oluştur." />
       ) : (
-        <div className={styles.tableWrap}>
+        <TableScroll>
           <table className={styles.table}>
+            <caption className={styles.srOnly}>Kampanyalar</caption>
             <thead>
               <tr>
                 <th scope="col">Kampanya</th>
@@ -85,7 +87,7 @@ export default async function CampaignsPage({
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
       <Notice>
         "Sağlayıcıya verildi", e-posta sağlayıcısının iletiyi kabul ettiği anlamına gelir; alıcının

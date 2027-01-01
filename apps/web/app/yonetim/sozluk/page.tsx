@@ -22,6 +22,7 @@ import {
   lexiconKindLabel,
   searchQualityKindLabel,
 } from "../format.ts";
+import { TableScroll } from "../table-scroll-client.tsx";
 import { LexiconTableClient } from "./lexicon-table-client.tsx";
 
 const PAGE_SIZE = 50;
@@ -93,8 +94,9 @@ function ProblemQueries({
       {listing.rows.length === 0 ? (
         <p className={styles.muted}>Bu süzgeçte sorgu yok.</p>
       ) : (
-        <div className={styles.tableWrap}>
+        <TableScroll>
           <table className={styles.table}>
+            <caption className={styles.srOnly}>Sorunlu sorgular</caption>
             <thead>
               <tr>
                 <th scope="col">Sorgu</th>
@@ -160,7 +162,7 @@ function ProblemQueries({
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
       <Pager
         prev={listing.page > 1 ? links({ ...here, ssayfa: listing.page - 1 }) : null}
