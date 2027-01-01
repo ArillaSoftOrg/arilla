@@ -3,6 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ChatQuestionDock } from "./chat-question-dock.tsx";
+import { CHAT_MESSAGE_MAX } from "./chat-shell-parts.tsx";
 
 const base: ClarifyQuestion = {
   id: "q",
@@ -104,7 +105,7 @@ describe("ChatQuestionDock in-card custom answer (decision 0412)", () => {
     expect(html).toContain("data-custom-answer");
     expect(html).toContain('value="ince"');
     expect(html).toContain('aria-label="Kendi cevabın"');
-    expect(html).toContain('maxLength="500"');
+    expect(html).toContain(`maxLength="${CHAT_MESSAGE_MAX}"`);
     expect(html).not.toContain("Başka bir şey");
     // Seçenekler ve Atla açık alanla birlikte kullanılabilir kalır.
     expect(html).toContain(">Birinci<");

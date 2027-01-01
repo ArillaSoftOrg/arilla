@@ -1637,6 +1637,8 @@ export interface AssistantPreview {
   /** `research` (karar 0348): cevap araştırmayla yazılacak; metin geçicidir, gösterilmez. */
   kind: "clarify" | "search" | "answer" | "research";
   content: string;
+  /** `clarify`: sorulan sorunun başlığı; istemci metindeki kopyasını göstermez. */
+  questionTitle?: string;
 }
 
 export interface DetailedTurnResult {
@@ -2944,7 +2946,12 @@ async function runPendingTurn(
                 updatedAt: sql`now()`,
               })
               .where(eq(conversation.id, row.id));
-            setPreview({ seq, kind: "clarify", content: turn.message });
+            setPreview({
+              seq,
+              kind: "clarify",
+              content: turn.message,
+              ...(turn.question ? { questionTitle: turn.question.title } : {}),
+            });
             return { status: "answered", source, action: "clarify" };
           }
 

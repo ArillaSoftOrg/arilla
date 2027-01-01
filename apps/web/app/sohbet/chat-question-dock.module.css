@@ -304,3 +304,14 @@
   cursor: not-allowed;
   opacity: 0.6;
 }
+
+/* Başlık Markdown bloğu olarak yazılır; sohbet metni ölçülerini değil başlık ölçülerini alır. */
+.panel .title [data-markdown] {
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.panel .title [data-markdown] p {
+  margin: 0;
+}

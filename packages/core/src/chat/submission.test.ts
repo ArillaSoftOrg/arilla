@@ -19,9 +19,9 @@ async function jpeg(width = 1200, height = 800): Promise<Buffer> {
 }
 
 describe("cleanSubmissionText", () => {
-  it("kırpar ve 500 karaktere sınırlar; metin olmayanı boş sayar", () => {
+  it("kırpar ve 1000 karaktere sınırlar; metin olmayanı boş sayar", () => {
     expect(cleanSubmissionText("  siyah ayakkabı  ")).toBe("siyah ayakkabı");
-    expect(cleanSubmissionText("a".repeat(900))).toHaveLength(500);
+    expect(cleanSubmissionText("a".repeat(1500))).toHaveLength(1000);
     expect(cleanSubmissionText(null)).toBe("");
     expect(cleanSubmissionText(42)).toBe("");
   });

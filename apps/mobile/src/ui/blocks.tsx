@@ -40,7 +40,8 @@ export interface BlockActions {
   retrySearch: (seq: number) => void;
 }
 
-const CUSTOM_MAX_LENGTH = 500;
+/** Alt yazma alanıyla aynı sınır (`composer.tsx` MAX_LENGTH). */
+const CUSTOM_MAX_LENGTH = 1000;
 
 function Question({ question, actions }: { question: MobileQuestion; actions: BlockActions }) {
   const { colors } = useTheme();

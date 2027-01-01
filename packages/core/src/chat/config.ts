@@ -15,7 +15,7 @@ type Env = Readonly<Record<string, string | undefined>>;
 /** Saatlik sohbet mesaji (`quota/policy.ts`); `CHAT_TURNS_PER_HOUR` yalnizca saati ezer. */
 export const DEFAULT_CHAT_TURNS_PER_HOUR = QUOTA_POLICY.chat_message.hour;
 export const MAX_USER_MESSAGES_PER_CONVERSATION = 60;
-export const USER_MESSAGE_MAX = 500;
+export const USER_MESSAGE_MAX = 1000;
 export const CHAT_RETENTION_DAYS = 90;
 export const CHAT_LEASE_SECONDS = 60;
 

@@ -18,7 +18,8 @@ import { ChatLinkResults } from "./chat-link-results.tsx";
 import { ChatAssistantBody } from "./chat-live.tsx";
 import { ChatLiveFollow } from "./chat-live-follow.tsx";
 import { ChatLiveResults } from "./chat-live-results.tsx";
-import { ChatMarkdown } from "./chat-markdown.tsx";
+import { ChatMarkdown, RevealTurn } from "./chat-markdown.tsx";
+import { questionIntro } from "./chat-mobile.ts";
 import { ChatInlineQuestion } from "./chat-question-slot.tsx";
 import { ChatResearch } from "./chat-research.tsx";
 import { ChatResults } from "./chat-results.tsx";
@@ -73,13 +74,6 @@ function ResultsFallback({
       <ChatPendingRow label={CHAT_COPY.resultsLoading} />
     </div>
   );
-}
-
-/** Soru başlığı mesajda zaten geçmiyorsa (genel giriş + ayrı kart) geçmişte ayrıca gösterilir. */
-export function answeredQuestionText(content: string, title: string | undefined): boolean {
-  const fold = (text: string) => text.toLocaleLowerCase("tr-TR").replace(/\s+/g, " ").trim();
-  const t = title ? fold(title) : "";
-  return t !== "" && !fold(content).includes(t);
 }
 
 /** Asistan mesajını doğuran kullanıcı metni. */
@@ -173,11 +167,16 @@ export function ChatThread({
         // Kopyalama: tamamlanmış metinler. Güncel arama bloğunda düğme değerlendirme satırındadır.
         const completed = run === undefined || run.status === "done" || run.status === "skipped";
         const guidance = message.role === "assistant" ? (message.guidance ?? []) : [];
-        const content = (
+        // Netleştirme sorusu yalnız panelde (cevaplanınca altta başlık olarak) durur.
+        const text =
+          message.kind === "clarify" && message.question
+            ? questionIntro(message.content, message.question.title)
+            : message.content;
+        const content = text ? (
           <div data-copy-source="">
-            <ChatMarkdown text={message.content} />
+            <ChatMarkdown text={text} />
           </div>
-        );
+        ) : null;
         /** Bu aramanın sonuç bloğu; `lead`: araştırmanın yerine ya da yanında çizilirken açıklaması. */
         const results = (intro: ReactNode, lead: boolean, introWhenWeb?: ReactNode) => {
           if (!intent) return null;
@@ -248,11 +247,13 @@ export function ChatThread({
               ) : null}
               {/* Soru paneli bekleyen mesajın hemen altında (geniş ekran); mobilde dock. */}
               {questionHere ? <ChatInlineQuestion seq={message.seq} /> : null}
-              {/* Karar 0283: cevaplanmış sorunun gerçek metni geçmişte kalır (güncel soruyu kart gösterir). */}
-              {message.kind === "clarify" &&
-              message.seq < lastSeq &&
-              answeredQuestionText(message.content, message.question?.title) ? (
-                <ChatMarkdown text={message.question?.title ?? ""} />
+              {/* Karar 0283: cevaplanmış soru, panelin yerinde sohbet metni olur (yeniden yazılmaz). */}
+              {(message.kind === "clarify" || message.kind === "search") &&
+              message.question &&
+              message.seq < lastSeq ? (
+                <RevealTurn turn={null}>
+                  <ChatMarkdown text={message.question.title} />
+                </RevealTurn>
               ) : null}
               {answerCards && message.kind === "notice" && message.answerRefs ? (
                 <Suspense fallback={null}>

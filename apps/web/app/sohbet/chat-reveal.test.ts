@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { AfterReveal, ChatMarkdown, RevealTurn } from "./chat-markdown.tsx";
+import { ChatQuestionDock } from "./chat-question-dock.tsx";
 import {
   CHUNK_MS,
   FADE_MS,
@@ -86,6 +87,40 @@ describe("asistan metninin okuma hızı", () => {
     markRevealTurn("e:2");
     expect(render("e:2")).not.toContain("<article>");
     expect(render(null)).toContain("<article>kart</article>");
+  });
+
+  it("soru paneli: başlık metinden sonra yazılır, seçenekler onu bekler", () => {
+    markRevealTurn("f:2");
+    const panel = (turn: string | null) =>
+      renderToStaticMarkup(
+        createElement(
+          RevealTurn,
+          { turn },
+          createElement(ChatMarkdown, { text: words(40) }),
+          createElement(ChatQuestionDock, {
+            question: {
+              id: "q",
+              title: "Ne için kullanacaksın?",
+              options: [{ label: "Günlük", value: "a" }],
+              allowCustomAnswer: true,
+              skippable: true,
+            },
+            heading: createElement(ChatMarkdown, { text: "Ne için kullanacaksın?" }),
+            open: true,
+            selected: [],
+            disabled: false,
+            onToggleOpen: () => {},
+            onPick: () => {},
+            onConfirm: () => {},
+            custom: null,
+            onCustomChange: () => {},
+            onCustomSubmit: () => {},
+            onSkip: () => {},
+          }),
+        ),
+      );
+    expect(panel("f:2")).not.toContain("Günlük");
+    expect(panel(null)).toContain("Günlük");
   });
 
   it("işaretsiz turda ek öğe üretilmez", () => {
