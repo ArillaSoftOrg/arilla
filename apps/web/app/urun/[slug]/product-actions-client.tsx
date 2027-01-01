@@ -307,7 +307,7 @@ export function ProductActionsClient({
           className={styles.actionButton}
           data-done={saveState === "saved" ? "true" : undefined}
         >
-          {saveState === "saved" ? <CheckIcon className={styles.doneIcon} size={18} /> : null}
+          {saveState === "saved" ? <CheckIcon className={styles.doneIcon} size={16} /> : null}
           {saveState === "saved" ? "Kaydedildi" : "Kaydet"}
         </Button>
         <Button
@@ -320,7 +320,7 @@ export function ProductActionsClient({
         >
           {/* Stok alarminda dugme siyah/beyazdir; isaret durum satirinda durur. */}
           {alertState === "created" && !soldOut ? (
-            <CheckIcon className={styles.doneIcon} size={18} />
+            <CheckIcon className={styles.doneIcon} size={16} />
           ) : null}
           {alertState === "created"
             ? "Alarm kuruldu"

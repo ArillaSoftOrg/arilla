@@ -432,6 +432,12 @@
   opacity: 1;
 }
 
+/* Isaret (16px) + ara (4px) kadar ic bosluk daralir: dugme genisligi ve satir kirilimi degismez. */
+.actionButton[data-done="true"]:has(.doneIcon) {
+  gap: var(--space-1);
+  padding-inline: calc(var(--space-5) / 2);
+}
+
 .doneIcon {
   flex: none;
   color: var(--savings-ink);
