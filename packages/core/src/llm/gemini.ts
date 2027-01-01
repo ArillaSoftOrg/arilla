@@ -33,7 +33,7 @@ import { GEMINI_MODEL } from "./model.ts";
 export { GEMINI_MODEL };
 
 /**
- * Karar 0387: 13+ kullanici kitlesi icin acik filtre (2.5+ modellerde varsayilan kapali). Alisveris
+ * Karar 0403: 13+ kullanici kitlesi icin acik filtre (2.5+ modellerde varsayilan kapali). Alisveris
  * sorgulari (bicak, ic giyim vb.) bosuna engellenmesin diye yalniz cinsel icerik orta esiktedir.
  * Engellenen istek HTTP 400 doner ve mevcut hata yoluyla modelsiz sonuca duser.
  */

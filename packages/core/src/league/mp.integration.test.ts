@@ -21,7 +21,7 @@ async function newUser(tag: string): Promise<number> {
     INSERT INTO app_user (email) VALUES (${`mp-${tag}-${Date.now()}@example.test`}) RETURNING id`);
   const id = Number(result.rows[0]?.id);
   users.push(id);
-  // 18+ beyani katilimdan cok once: mevcut kurallar oldugu gibi sinanir (karar 0387).
+  // 18+ beyani katilimdan cok once: mevcut kurallar oldugu gibi sinanir (karar 0403).
   await setAdultDeclaration(db, id, true, new Date(Date.now() - 400 * 86_400_000));
   return id;
 }

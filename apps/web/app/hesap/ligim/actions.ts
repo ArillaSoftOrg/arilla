@@ -25,7 +25,7 @@ export async function markMpSeenAction(lastId: number): Promise<void> {
   await markMpSeen(getDatabase(), user.id, lastId);
 }
 
-/** 18+ beyani (karar 0387). Onay kutusu isaretsiz gonderilirse hicbir sey yazilmaz. */
+/** 18+ beyani (karar 0403). Onay kutusu isaretsiz gonderilirse hicbir sey yazilmaz. */
 export async function declareAdultAction(form: FormData): Promise<void> {
   const user = await verifySession();
   if (!user || !isMpVisible(user.id) || form.get("adult") !== "on") return;

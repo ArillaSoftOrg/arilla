@@ -52,6 +52,7 @@ export default function Account() {
             </T>
             <Button
               label="Giriş yap veya hesap oluştur"
+              kind="brand"
               onPress={() => router.push("/login")}
               style={styles.manage}
             />

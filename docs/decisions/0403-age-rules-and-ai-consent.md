@@ -1,4 +1,4 @@
-# 0387 — 13+ hizmet, ManiPuan 18+ beyanı ve mobil yapay zekâ izni
+# 0403 — 13+ hizmet, ManiPuan 18+ beyanı ve mobil yapay zekâ izni
 
 Tarih: 2027-01-01
 

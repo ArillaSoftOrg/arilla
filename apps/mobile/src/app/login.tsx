@@ -1,11 +1,13 @@
 import * as AppleAuthentication from "expo-apple-authentication";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Linking, Platform, ScrollView, StyleSheet } from "react-native";
+import { Linking, Platform, StyleSheet } from "react-native";
 import { AGE_NOTICE } from "../lib/age";
 import { API_URL, errorText } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { Button, T } from "../ui/base";
+import { GoogleButton } from "../ui/google-button";
+import { ScreenScroll } from "../ui/screen";
 import { useTheme } from "../ui/theme";
 
 export default function Login() {
@@ -25,6 +27,8 @@ export default function Login() {
     try {
       if (await signIn()) router.back();
     } catch (caught) {
+      // Ekrandaki metin geneldir; geliştirme sırasında gerçek neden kayda yazılır.
+      if (__DEV__) console.log(`sign-in (${name}) failed:`, (caught as Error).message);
       setError(errorText(caught));
     } finally {
       setBusy(null);
@@ -32,7 +36,7 @@ export default function Login() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.body}>
+    <ScreenScroll contentStyle={styles.body}>
       <T tone="muted">
         Giriş yaparak yapay zekâ ile sohbet edebilir, fotoğrafla arayabilir ve sohbetlerini web ile
         eşitleyebilirsin.
@@ -57,9 +61,7 @@ export default function Login() {
           onPress={() => void run("apple", () => signInWithBrowser("apple"))}
         />
       )}
-      <Button
-        label="Google ile devam et"
-        kind="secondary"
+      <GoogleButton
         busy={busy === "google"}
         onPress={() => void run("google", () => signInWithBrowser("google"))}
       />
@@ -91,7 +93,7 @@ export default function Login() {
         kind="plain"
         onPress={() => void Linking.openURL(`${API_URL}/gizlilik`)}
       />
-    </ScrollView>
+    </ScreenScroll>
   );
 }
 

@@ -42,7 +42,7 @@ export interface MpEntry {
 export interface MpOverview {
   /** `false`: salt okunur kesinti modu; yeni hak islenmez. */
   earning: boolean;
-  /** `false`: 18+ beyani yok; kazanim ve odul kapali, arayuz beyan kartini gosterir (0387). */
+  /** `false`: 18+ beyani yok; kazanim ve odul kapali, arayuz beyan kartini gosterir (0403). */
   adultDeclared: boolean;
   balance: number;
   today: { used: number; cap: number };

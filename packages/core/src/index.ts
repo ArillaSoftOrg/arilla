@@ -18,6 +18,10 @@ export * from "./auth/index.ts";
 export * from "./catalog-collection/index.ts";
 export * from "./catalog-publish/index.ts";
 export * from "./chat/index.ts";
+export * from "./chat/turn/compose-search.ts";
+export { turnStageLabel } from "./chat/turn/copy.ts";
+export * from "./chat/turn/message-plan.ts";
+export * from "./chat/turn/shared-work.ts";
 export { compileQuery } from "./clarification/compile.ts";
 export { replayConversation } from "./clarification/engine.ts";
 export { DEFAULT_CLARIFICATION_REGISTRY } from "./clarification/rules.ts";
@@ -27,6 +31,7 @@ export type {
   ClarificationQuestion,
 } from "./clarification/types.ts";
 export { decodeInputs, encodeInput } from "./clarification/url-state.ts";
+export * from "./config/features.ts";
 export * from "./config/index.ts";
 export * from "./consent/account-consent.ts";
 export * from "./consent/marketing-email-copy.ts";
@@ -49,6 +54,7 @@ export * from "./marketing/index.ts";
 export * from "./media/index.ts";
 export * from "./mobile/ai-consent.ts";
 export * from "./mobile/auth-code.ts";
+export * from "./mobile/client.ts";
 export * from "./mobile/config.ts";
 export type * from "./mobile/contract.ts";
 export * from "./mobile/rate-limit.ts";

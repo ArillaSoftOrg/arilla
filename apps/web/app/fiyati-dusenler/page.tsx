@@ -63,14 +63,8 @@ function Section({
         previousLabel={PRICE_DROP_COPY.previous}
         nextLabel={PRICE_DROP_COPY.next}
       >
-        {section.items.map((item, index) => (
-          <DropCard
-            key={item.productId}
-            item={item}
-            position={index + 1}
-            total={section.items.length}
-            aliexpressVariants={aliexpressVariants}
-          />
+        {section.items.map((item) => (
+          <DropCard key={item.productId} item={item} aliexpressVariants={aliexpressVariants} />
         ))}
       </ScrollRow>
     </section>
@@ -113,14 +107,8 @@ export default async function PriceDropsPage() {
             previousLabel={PRICE_DROP_COPY.previous}
             nextLabel={PRICE_DROP_COPY.next}
           >
-            {today.map((item, index) => (
-              <DropCard
-                key={item.productId}
-                item={item}
-                position={index + 1}
-                total={today.length}
-                aliexpressVariants={aliexpressVariants}
-              />
+            {today.map((item) => (
+              <DropCard key={item.productId} item={item} aliexpressVariants={aliexpressVariants} />
             ))}
           </ScrollRow>
         </section>

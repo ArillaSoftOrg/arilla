@@ -10,7 +10,7 @@ import {
   type SearchComposerAttachment,
   SearchIcon,
 } from "@arilla/ui";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
 import {
   CHAT_UNAVAILABLE_COPY,
   CHAT_UNAVAILABLE_MESSAGES,
@@ -22,6 +22,7 @@ import { HOME_COPY } from "./home-copy.ts";
 import { IMAGE_CHAT_COPY } from "./home-image-chat.ts";
 import styles from "./home-search-composer.module.css";
 import { useHomeTypeToSearch } from "./home-type-to-search-client.ts";
+import { useKeyboardFocusRing } from "./lib/keyboard-focus-ring.ts";
 import { LoginGateModal } from "./login-gate-modal-client.tsx";
 
 /**
@@ -127,6 +128,7 @@ export function HomeSearchComposer({
   const photoButtonId = useId();
   const inputId = useId();
   useHomeTypeToSearch(inputId);
+  const sceneRef = useKeyboardFocusRing<HTMLDivElement>();
   const submission = useHomeComposerSubmission({
     chatInNewTab,
     imageChat,
@@ -188,7 +190,7 @@ export function HomeSearchComposer({
         compact
       />
       {submission.consentDialog}
-      <div className={styles.heroScene}>
+      <div ref={sceneRef} className={styles.heroScene}>
         <SearchComposer
           key={notice?.draft ?? "composer"}
           defaultValue={notice?.draft}

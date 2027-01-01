@@ -108,6 +108,7 @@
 .link {
   display: inline-flex;
   align-items: center;
+  min-width: var(--size-touch-target);
   min-height: var(--size-touch-target);
   color: var(--ink-muted);
   font-size: var(--text-small);
@@ -196,6 +197,9 @@ button.link {
 
 .legalLink {
   display: inline-flex;
+  align-items: center;
+  min-width: var(--size-touch-target);
+  min-height: var(--size-touch-target);
   padding-block: var(--space-1);
   border: 0;
   background: none;

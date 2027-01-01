@@ -44,7 +44,7 @@ export function Welcome({ onDone }: { onDone: () => void }) {
       <T variant="small" tone="muted" style={styles.center}>
         {AGE_NOTICE}
       </T>
-      <Button label="Başla" onPress={onDone} />
+      <Button label="Başla" kind="brand" onPress={onDone} />
     </ScrollView>
   );
 }

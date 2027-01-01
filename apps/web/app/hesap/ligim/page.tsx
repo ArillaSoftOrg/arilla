@@ -57,7 +57,7 @@ export default async function LigimPage({
   const overview = await getLeagueOverview(getDatabase(), user.id);
   if (!overview) notFound();
   const mp = await getMpOverview(getDatabase(), user.id);
-  // 18+ beyani yoksa bakiye ve gorevler yerine beyan karti cizilir (karar 0387).
+  // 18+ beyani yoksa bakiye ve gorevler yerine beyan karti cizilir (karar 0403).
   const points = mp?.adultDeclared ? mp : null;
 
   return (

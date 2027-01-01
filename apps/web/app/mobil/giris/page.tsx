@@ -45,7 +45,7 @@ export default async function MobileSignInPage({
         <input type="hidden" name="challenge" value={challenge} />
         <input type="hidden" name="state" value={state} />
         <input type="hidden" name="p" value={provider} />
-        <Button type="submit" variant="primary" size="lg" fullWidth>
+        <Button type="submit" variant="brand" size="lg" fullWidth>
           Uygulamada devam et
         </Button>
       </form>

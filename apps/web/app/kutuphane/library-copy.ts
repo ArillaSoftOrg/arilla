@@ -31,7 +31,7 @@ export const CHAT_DELETE_COPY = {
   title: "Sohbet silinsin mi?",
   description:
     "Mesajlar, eklediğin fotoğraflar ve varsa paylaşım bağlantısı silinir. Bu işlem geri alınamaz.",
-  confirm: "Evet, sil",
+  confirm: "Sohbeti sil",
   pending: "Siliniyor",
   cancel: "Vazgeç",
   close: "Kapat",

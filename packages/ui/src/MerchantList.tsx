@@ -1,4 +1,5 @@
 import styles from "./MerchantList.module.css";
+import { VisuallyHidden } from "./VisuallyHidden.tsx";
 
 export interface MerchantOfferRow {
   offerId: number;
@@ -22,6 +23,8 @@ export interface MerchantOfferRow {
   variantLabel?: string;
   /** Tamamlayici bilgi (orn. birim fiyat); gercek fiyatin yerine gecmez. */
   note?: string;
+  /** Vurgulanan teklife göre toplam farkı ("+618 TL"); verilmezse hücre boş kalır. */
+  differenceLabel?: string;
 }
 
 export interface MerchantListProps {
@@ -40,6 +43,11 @@ export interface MerchantListProps {
   bestOfferLabel?: string;
   /** Isaretlenecek teklif (orn. stokta olan en uygun teklif). */
   bestOfferId?: number | string;
+  /**
+   * Verilirse 768px'ten itibaren satırlar bu başlıklarla tablo gibi hizalanır (karar 0396). Başlık
+   * satırı yalnız görseldir: fark hücresi ekran okuyucuda kendi adıyla okunur.
+   */
+  columns?: { merchant: string; detail: string; difference: string; total: string };
   /** Liste icin erisilebilir ad (ör. bolum basliginin id'si). */
   "aria-labelledby"?: string;
 }
@@ -50,8 +58,8 @@ export interface MerchantListProps {
  * göre yapılıyor - burada yeniden sıralanmaz. Mağaza logosu yok (design.md
  * "Karara bağlanacaklar" - repo genelinde henüz çözülmemiş).
  *
- * Satir mobilde alt alta (ad + toplam, meta, tam genislik cikis), genis
- * ekranda tek satir: ad/meta | toplam | cikis.
+ * Satir mobilde alt alta (ad + toplam, meta, fark, tam genislik cikis); 640px'ten
+ * itibaren cikis saga gecer; `columns` verilirse 768px'ten itibaren tablo hizasi.
  */
 export function MerchantList({
   offers,
@@ -60,23 +68,35 @@ export function MerchantList({
   unknownStockLabel,
   bestOfferLabel,
   bestOfferId,
+  columns,
   "aria-labelledby": labelledBy,
 }: MerchantListProps) {
   return (
-    // biome-ignore lint/a11y/noRedundantRoles: list-style: none WebKit/VoiceOver'da liste rolunu dusurur.
-    <ul className={styles.list} role="list" aria-labelledby={labelledBy}>
-      {offers.map((offer, index) => {
-        const isBest =
-          bestOfferLabel !== undefined &&
-          (bestOfferId !== undefined ? offer.offerId === bestOfferId : index === 0);
-        return (
-          <li key={offer.rowKey ?? offer.offerId} className={styles.row}>
-            <div className={styles.info}>
+    <div className={columns ? styles.table : undefined}>
+      {columns ? (
+        <div className={styles.head} aria-hidden="true">
+          <span>{columns.merchant}</span>
+          <span>{columns.detail}</span>
+          <span>{columns.difference}</span>
+          <span className={styles.headTotal}>{columns.total}</span>
+          <span />
+        </div>
+      ) : null}
+      {/* biome-ignore lint/a11y/noRedundantRoles: list-style: none WebKit/VoiceOver'da liste rolunu dusurur. */}
+      <ul className={styles.list} role="list" aria-labelledby={labelledBy}>
+        {offers.map((offer, index) => {
+          const isBest =
+            bestOfferLabel !== undefined &&
+            (bestOfferId !== undefined ? offer.offerId === bestOfferId : index === 0);
+          return (
+            <li
+              key={offer.rowKey ?? offer.offerId}
+              className={isBest && columns ? `${styles.row} ${styles.bestRow}` : styles.row}
+            >
               <span className={styles.merchantName}>
                 {offer.merchantName}
                 {offer.variantLabel ? ` · ${offer.variantLabel}` : null}
               </span>
-              {isBest ? <span className={styles.best}>{bestOfferLabel}</span> : null}
               <span className={styles.meta}>
                 <span>{offer.shippingLabel}</span>
                 {offer.stockUnknown ? (
@@ -92,20 +112,30 @@ export function MerchantList({
                 )}
                 {offer.note ? <span>{offer.note}</span> : null}
               </span>
-            </div>
-            <span className={`${styles.total} tabular-nums`}>{offer.totalLabel}</span>
-            {/* attribution: CLAUDE.md kural 8 - dogrudan offer.url'e degil, /git uzerinden. */}
-            <a
-              href={offer.exitHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={styles.exit}
-            >
-              {offer.exitLabel}
-            </a>
-          </li>
-        );
-      })}
-    </ul>
+              <span className={styles.difference}>
+                {isBest ? (
+                  <span className={styles.best}>{bestOfferLabel}</span>
+                ) : offer.differenceLabel ? (
+                  <>
+                    {columns ? <VisuallyHidden>{`${columns.difference}: `}</VisuallyHidden> : null}
+                    <span className="tabular-nums">{offer.differenceLabel}</span>
+                  </>
+                ) : null}
+              </span>
+              <span className={`${styles.total} tabular-nums`}>{offer.totalLabel}</span>
+              {/* attribution: CLAUDE.md kural 8 - dogrudan offer.url'e degil, /git uzerinden. */}
+              <a
+                href={offer.exitHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.exit}
+              >
+                {offer.exitLabel}
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }

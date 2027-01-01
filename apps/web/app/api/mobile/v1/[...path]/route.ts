@@ -24,7 +24,7 @@ const ID = "([0-9a-fA-F-]{36})";
 
 /** Oturumsuz çağrılabilen uçlar (misafir ve giriş). */
 const PUBLIC: [string, RegExp, PublicHandler][] = [
-  ["GET", /^config$/, () => account.config()],
+  ["GET", /^config$/, (request) => account.config(request)],
   ["GET", /^auth\/start$/, (request) => account.authStart(request)],
   ["POST", /^auth\/exchange$/, (request) => account.authExchange(request)],
   ["POST", /^auth\/apple$/, (request) => account.authApple(request)],
@@ -61,13 +61,18 @@ const PRIVATE: [string, RegExp, Handler][] = [
   ["GET", /^chats$/, (request, user) => chat.listChats(request, user)],
   ["POST", /^chats$/, (request, user) => chat.createChat(request, user)],
   ["DELETE", /^chats$/, (_r, user) => settings.removeAllChats(user)],
-  ["GET", new RegExp(`^chats/${ID}$`), (_r, user, [id = ""]) => chat.readChat(user, id)],
+  ["GET", new RegExp(`^chats/${ID}$`), (r, user, [id = ""]) => chat.readChat(r, user, id)],
   ["PATCH", new RegExp(`^chats/${ID}$`), (r, u, [id = ""]) => chat.renameChat(r, u, id)],
   ["DELETE", new RegExp(`^chats/${ID}$`), (_r, u, [id = ""]) => chat.deleteChat(u, id)],
   ["POST", new RegExp(`^chats/${ID}/messages$`), (r, u, [id = ""]) => chat.sendMessage(r, u, id)],
   ["POST", new RegExp(`^chats/${ID}/actions$`), (r, u, [id = ""]) => chat.sendAction(r, u, id)],
   ["GET", new RegExp(`^chats/${ID}/status$`), (_r, u, [id = ""]) => chat.turnStatus(u, id)],
   ["POST", new RegExp(`^chats/${ID}/run$`), (_r, u, [id = ""]) => chat.runTurn(u, id)],
+  [
+    "POST",
+    new RegExp(`^chats/${ID}/searches/(\\d{1,6})/retry$`),
+    (_r, u, [id = "", seq = ""]) => chat.retrySearch(u, id, Number(seq)),
+  ],
   ["GET", new RegExp(`^chats/${ID}/events$`), (r, u, [id = ""]) => chat.chatEvents(r, u, id)],
   ["GET", new RegExp(`^chats/${ID}/research$`), (r, u, [id = ""]) => chat.research(r, u, id)],
   ["DELETE", new RegExp(`^chats/${ID}/research$`), (r, u, [id = ""]) => chat.research(r, u, id)],

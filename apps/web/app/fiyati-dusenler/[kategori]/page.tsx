@@ -8,7 +8,7 @@ import {
   priceDropScope,
 } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
-import { EmptyState } from "@arilla/ui";
+import { Button, EmptyState } from "@arilla/ui";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { requireProductAccess } from "../../lib/dal.ts";
@@ -60,7 +60,7 @@ function Select({
   return (
     <label className={styles.field}>
       <span>{label}</span>
-      <select name={name} defaultValue={value ?? ""} data-applied={applied}>
+      <select data-control="" name={name} defaultValue={value ?? ""} data-applied={applied}>
         <option value="">{PRICE_DROP_COPY.all}</option>
         {options.map((option) => (
           <option key={option.id} value={option.id}>
@@ -148,6 +148,7 @@ export default async function PriceDropCategoryPage({
         <label className={styles.field}>
           <span>{PRICE_DROP_COPY.minPrice(unit)}</span>
           <input
+            data-control=""
             name="en_az"
             type="number"
             min="1"
@@ -159,6 +160,7 @@ export default async function PriceDropCategoryPage({
         <label className={styles.field}>
           <span>{PRICE_DROP_COPY.maxPrice(unit)}</span>
           <input
+            data-control=""
             name="en_cok"
             type="number"
             min="1"
@@ -170,6 +172,7 @@ export default async function PriceDropCategoryPage({
         <label className={styles.field}>
           <span>{PRICE_DROP_COPY.minDrop}</span>
           <select
+            data-control=""
             name="dusus"
             defaultValue={minDropPercent ?? ""}
             data-applied={DROP_STEPS.find((step) => step === minDropPercent)}
@@ -185,6 +188,7 @@ export default async function PriceDropCategoryPage({
         <label className={styles.field}>
           <span>{PRICE_DROP_COPY.sort}</span>
           <select
+            data-control=""
             name="sirala"
             defaultValue={sort}
             data-applied={sort === "dusus" ? undefined : sort}
@@ -196,9 +200,9 @@ export default async function PriceDropCategoryPage({
             ))}
           </select>
         </label>
-        <button type="submit" className={actions.primary}>
+        <Button shape="pill" type="submit" variant="accent">
           {PRICE_DROP_COPY.apply}
-        </button>
+        </Button>
       </AppliedFilterForm>
 
       {list.items.length === 0 ? (
@@ -214,14 +218,9 @@ export default async function PriceDropCategoryPage({
         />
       ) : (
         <ul className={styles.grid}>
-          {list.items.map((item, index) => (
+          {list.items.map((item) => (
             <li key={item.productId}>
-              <DropCard
-                item={item}
-                position={index + 1}
-                total={list.items.length}
-                aliexpressVariants={aliexpressVariants}
-              />
+              <DropCard item={item} aliexpressVariants={aliexpressVariants} />
             </li>
           ))}
         </ul>

@@ -35,6 +35,7 @@ export const GOOGLE_ADS_CONNECT_ORIGINS = [
   "https://www.googleadservices.com",
   "https://googleads.g.doubleclick.net",
   "https://*.g.doubleclick.net",
+  "https://ad.doubleclick.net",
 ] as const;
 export const GOOGLE_ADS_FRAME_ORIGINS = ["https://td.doubleclick.net"] as const;
 export const META_SCRIPT_ORIGIN = "https://connect.facebook.net";

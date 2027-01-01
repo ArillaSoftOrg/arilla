@@ -54,6 +54,12 @@ PROFILE_SOURCES: dict[str, str] = {
     "pzrcollect:pazarama": "pazarama",
     "grtcollect:gratis": "gratis",
     "rsmcollect:rossmann": "rossmann",
+    "crawl:koton": "koton",
+    "crawl:beymen": "beymen",
+    "crawl:dermoeczanem": "dermoeczanem",
+    "crawl:damattween": "damattween",
+    "crawl:king": "king",
+    "crawl:fakir": "fakir",
 }
 
 

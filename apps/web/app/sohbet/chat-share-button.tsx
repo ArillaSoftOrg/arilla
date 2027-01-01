@@ -1,7 +1,7 @@
 "use client";
 
-import { HeaderPillButton, ShareIcon } from "@arilla/ui";
-import { useEffect, useId, useRef, useState } from "react";
+import { CloseIcon, HeaderPillButton, LinkOffIcon, PlusIcon, ShareIcon } from "@arilla/ui";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { canonicalShareUrl, shareLink } from "../lib/share-link.ts";
 import { createChatShareAction, extendChatShareAction, revokeChatShareAction } from "./actions.ts";
 import styles from "./chat-share-button.module.css";
@@ -37,10 +37,20 @@ export function ChatShareButton({
   const rootRef = useRef<HTMLDivElement>(null);
   const fieldId = useId();
 
+  // Kart kapaninca icindeki odak kaybolmasin: acan dugmeye doner. Odak karttan ayri bir yerdeyse
+  // (yazi kutusu) oraya dokunulmaz.
+  const close = useCallback(() => {
+    const active = document.activeElement;
+    if (!active || active === document.body || rootRef.current?.contains(active)) {
+      rootRef.current?.querySelector("button")?.focus();
+    }
+    setState({ kind: "idle" });
+  }, []);
+
   useEffect(() => {
     if (state.kind === "idle" || state.kind === "working") return;
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") setState({ kind: "idle" });
+      if (event.key === "Escape") close();
     }
     function onPointer(event: PointerEvent) {
       if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
@@ -53,7 +63,7 @@ export function ChatShareButton({
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("pointerdown", onPointer);
     };
-  }, [state.kind]);
+  }, [state.kind, close]);
 
   async function onShare() {
     if (state.kind === "working") return;
@@ -154,6 +164,7 @@ export function ChatShareButton({
                   </label>
                   <input
                     id={fieldId}
+                    data-control=""
                     className={styles.field}
                     type="text"
                     readOnly
@@ -170,19 +181,18 @@ export function ChatShareButton({
                     {shareScopeNewerText(state.totalCount - state.sharedCount)}
                   </p>
                   <button type="button" className={styles.textButton} onClick={onExtend}>
+                    <PlusIcon size={20} />
                     {COPY.extend}
                   </button>
                 </>
               ) : null}
               <div className={styles.actions}>
                 <button type="button" className={styles.textButton} onClick={onRevoke}>
+                  <LinkOffIcon size={20} />
                   {COPY.revoke}
                 </button>
-                <button
-                  type="button"
-                  className={styles.textButton}
-                  onClick={() => setState({ kind: "idle" })}
-                >
+                <button type="button" className={styles.textButton} onClick={close}>
+                  <CloseIcon size={20} />
                   {COPY.close}
                 </button>
               </div>

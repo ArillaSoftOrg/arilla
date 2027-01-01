@@ -1,5 +1,4 @@
 import type { MobileLibrary, MobileProductDetail } from "@contract";
-import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import { ScrollView, useWindowDimensions, View } from "react-native";
@@ -12,6 +11,7 @@ import { Button, T } from "../../ui/base";
 import { showDialog } from "../../ui/dialog";
 import { FavoriteHeart } from "../../ui/favorite-heart";
 import { Loaded } from "../../ui/list";
+import { ProductImage } from "../../ui/media";
 import { ProductRail } from "../../ui/products";
 import { useTheme } from "../../ui/theme";
 
@@ -73,11 +73,10 @@ export default function Product() {
         <>
           <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
             {data.images.map((uri) => (
-              <Image
+              <ProductImage
                 key={uri}
                 source={{ uri }}
-                style={{ width: imageWidth, height: imageWidth, backgroundColor: colors.tintMist }}
-                contentFit="contain"
+                style={{ width: imageWidth, height: imageWidth }}
                 accessibilityLabel={data.product.title}
               />
             ))}
@@ -97,7 +96,7 @@ export default function Product() {
               Mağazalar
             </T>
             {data.offers.length === 0 ? <T tone="muted">Şu anda satışta teklif yok.</T> : null}
-            {data.offers.map((offer) => (
+            {data.offers.map((offer, index) => (
               <View
                 key={offer.offerId}
                 style={{
@@ -115,6 +114,8 @@ export default function Product() {
                 </T>
                 <Button
                   label="Mağazaya git"
+                  // Ana yönlendirme lime (ilk stoktaki teklif), diğerleri nötr (karar 0376).
+                  kind={index === data.offers.findIndex((o) => o.inStock) ? "brand" : "secondary"}
                   onPress={() => void openMerchant({ offerId: offer.offerId, surface: "compare" })}
                 />
               </View>

@@ -1,5 +1,8 @@
 import { EmptyState } from "@arilla/ui";
 import type { ReactNode } from "react";
+import { SearchIcon } from "../../empty-icons.tsx";
+import actions from "../../public-actions.module.css";
+import { ReloadButton } from "../../reload-button-client.tsx";
 import styles from "./search.module.css";
 import { ResultGrid, type ResultGridItem } from "./search-results.tsx";
 
@@ -30,7 +33,7 @@ export function SearchFallbackResults({
   return (
     <section className={styles.section} data-search-mode="fallback" aria-labelledby={HEADING_ID}>
       <EmptyState
-        className={styles.emptyPanel}
+        icon={<SearchIcon />}
         title={FALLBACK_TITLE}
         description={FALLBACK_DESCRIPTION}
         headingLevel={2}
@@ -55,7 +58,16 @@ export function SearchNoResults({ incomplete = false }: { incomplete?: boolean }
   return (
     <section className={styles.section} data-search-mode={incomplete ? "incomplete" : "empty"}>
       <EmptyState
-        className={styles.emptyPanel}
+        icon={<SearchIcon />}
+        action={
+          incomplete ? (
+            <ReloadButton />
+          ) : (
+            <a href="/kesfet" className={actions.primary}>
+              Keşfet’e göz at
+            </a>
+          )
+        }
         title={incomplete ? INCOMPLETE_TITLE : NO_RESULT_TITLE}
         description={incomplete ? INCOMPLETE_DESCRIPTION : NO_RESULT_DESCRIPTION}
         headingLevel={2}

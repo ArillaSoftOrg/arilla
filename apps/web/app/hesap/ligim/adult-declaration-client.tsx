@@ -4,7 +4,7 @@ import { useState } from "react";
 import { declareAdultAction } from "./actions.ts";
 import styles from "./league.module.css";
 
-/** ManiPuan'a ilk katilim: tek seferlik 18+ beyani (karar 0387). Belge istenmez. */
+/** ManiPuan'a ilk katilim: tek seferlik 18+ beyani (karar 0403). Belge istenmez. */
 export function AdultDeclaration() {
   const [open, setOpen] = useState(true);
   if (!open) return null;

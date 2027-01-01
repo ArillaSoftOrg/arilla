@@ -4,6 +4,7 @@ import {
   allowMobileRequest,
   appleNativeConfigFromEnv,
   authOriginForHost,
+  CLIENT_HEADER,
   classifyAppleFailure,
   completeAppleNativeSignIn,
   createMobileSession,
@@ -14,10 +15,7 @@ import {
   hasAppleIdentity,
   hasChatImageConsent,
   hasMobileAiConsent,
-  isChatDiscoveryEnabled,
   isChatImageEnabled,
-  isChatLinkEnabled,
-  isChatSseEnabled,
   isMobileChallenge,
   isMobileState,
   isUuid,
@@ -27,10 +25,12 @@ import {
   type MobileLeague,
   type MobileMe,
   mobileMinVersion,
+  parseMobileClient,
   recordChatImageConsent,
   redeemMobileAuthCode,
   requestContextFromHeaders,
   requireAppUrl,
+  resolveFeatures,
   revokeAppleNativeAccess,
   type SessionUser,
   StaffAccountDeletionError,
@@ -41,13 +41,16 @@ import { clientIp } from "../../../../lib/client-ip.ts";
 import { loadMobileConversation } from "./feed.ts";
 import { bearerToken, fail, json, notFound, readJson } from "./http.ts";
 
-export function config(): Response {
+export function config(request: Request): Response {
+  // Karar 0390: web ile aynı kayıt. Platform bildirimi yalnız arayüzü daraltabilir.
+  const { platform } = parseMobileClient(request.headers.get(CLIENT_HEADER));
+  const features = resolveFeatures({ userId: null, platform });
   const result: MobileConfig = {
     minVersion: mobileMinVersion(),
-    chat: isChatDiscoveryEnabled(),
-    image: isChatImageEnabled(),
-    link: isChatLinkEnabled(),
-    sse: isChatSseEnabled(),
+    chat: features.chat,
+    image: features.image,
+    link: features.link,
+    sse: features.sse,
     chatManage: true,
     settings: true,
   };
@@ -212,7 +215,7 @@ const REPORT_REASONS: Record<string, string> = {
   other: "Diğer",
 };
 
-/** Kullanıcının gördüğü yanıtın metni: yalnız düz metin değil, kartlar ve listeler de (karar 0387). */
+/** Kullanıcının gördüğü yanıtın metni: yalnız düz metin değil, kartlar ve listeler de (karar 0403). */
 function shownText(blocks: readonly MobileBlock[]): string {
   return blocks
     .flatMap((block) => {

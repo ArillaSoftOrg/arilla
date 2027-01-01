@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@arilla/ui";
 import { type FormEvent, useState } from "react";
 import styles from "./page.module.css";
 
@@ -23,9 +24,15 @@ export function PartnerFormClient() {
           Başvuru formu şu an yalnızca bir önizlemedir; bilgileriniz gönderilmedi ve kaydedilmedi.
           Program açıldığında bu form üzerinden başvurabileceksiniz.
         </p>
-        <button type="button" className={styles.cta} onClick={() => setSubmitted(false)}>
+        <Button
+          shape="pill"
+          variant="accent"
+          size="lg"
+          className={styles.formAction}
+          onClick={() => setSubmitted(false)}
+        >
           Forma dön
-        </button>
+        </Button>
       </div>
     );
   }
@@ -39,6 +46,7 @@ export function PartnerFormClient() {
       <div className={styles.field}>
         <label htmlFor="pf-brand">Marka adı *</label>
         <input
+          data-control=""
           id="pf-brand"
           name="brand"
           required
@@ -49,6 +57,7 @@ export function PartnerFormClient() {
       <div className={styles.field}>
         <label htmlFor="pf-contact">İletişim adı *</label>
         <input
+          data-control=""
           id="pf-contact"
           name="contact"
           required
@@ -59,6 +68,7 @@ export function PartnerFormClient() {
       <div className={styles.field}>
         <label htmlFor="pf-email">İş e-postası *</label>
         <input
+          data-control=""
           id="pf-email"
           name="email"
           type="email"
@@ -69,7 +79,7 @@ export function PartnerFormClient() {
       </div>
       <div className={styles.field}>
         <label htmlFor="pf-network">Ortaklık ağı *</label>
-        <select id="pf-network" name="network" required defaultValue="">
+        <select data-control="" id="pf-network" name="network" required defaultValue="">
           <option value="" disabled>
             Bir ağ seçin
           </option>
@@ -80,7 +90,13 @@ export function PartnerFormClient() {
       </div>
       <div className={styles.field}>
         <label htmlFor="pf-network-id">Ağ kimliği *</label>
-        <input id="pf-network-id" name="networkId" required placeholder="örneğin 12345" />
+        <input
+          data-control=""
+          id="pf-network-id"
+          name="networkId"
+          required
+          placeholder="örneğin 12345"
+        />
       </div>
 
       <fieldset className={styles.radios}>
@@ -100,22 +116,40 @@ export function PartnerFormClient() {
 
       <div className={styles.field}>
         <label htmlFor="pf-cr">Ortalama dönüşüm oranı</label>
-        <input id="pf-cr" name="conversionRate" inputMode="decimal" placeholder="%2,4" />
+        <input
+          data-control=""
+          id="pf-cr"
+          name="conversionRate"
+          inputMode="decimal"
+          placeholder="%2,4"
+        />
       </div>
       <div className={styles.field}>
         <label htmlFor="pf-aov">Ortalama sipariş değeri</label>
-        <input id="pf-aov" name="averageOrder" inputMode="decimal" placeholder="1.800 TL" />
+        <input
+          data-control=""
+          id="pf-aov"
+          name="averageOrder"
+          inputMode="decimal"
+          placeholder="1.800 TL"
+        />
       </div>
       <div className={styles.field}>
         <label htmlFor="pf-cpa">Temel komisyon oranı</label>
-        <input id="pf-cpa" name="baseCommission" inputMode="decimal" placeholder="%8" />
+        <input
+          data-control=""
+          id="pf-cpa"
+          name="baseCommission"
+          inputMode="decimal"
+          placeholder="%8"
+        />
       </div>
 
       <hr className={styles.rule} />
 
-      <button type="submit" className={styles.cta}>
+      <Button shape="pill" type="submit" variant="accent" size="lg" className={styles.formAction}>
         Önizlemeyi tamamla <span aria-hidden="true">→</span>
-      </button>
+      </Button>
     </form>
   );
 }

@@ -1,5 +1,5 @@
 /**
- * Mobil yapay zeka izni (karar 0387): ilk model cagrisindan once sunucuda kayitli acik onay.
+ * Mobil yapay zeka izni (karar 0403): ilk model cagrisindan once sunucuda kayitli acik onay.
  * `text_version` metinle birlikte artar; eski surume verilen onay gecmez.
  */
 import { type Database, userConsent } from "@arilla/db";

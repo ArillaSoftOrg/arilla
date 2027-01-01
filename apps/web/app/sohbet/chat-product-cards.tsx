@@ -6,7 +6,7 @@ import { useChatProductTools } from "./chat-product-context.tsx";
 import type { ChatToolProduct } from "./chat-product-model.ts";
 import styles from "./chat-product-tools.module.css";
 
-export function ChatCardActions({ product }: { product: ChatToolProduct }) {
+export function ChatCardSave({ product }: { product: ChatToolProduct }) {
   const tools = useChatProductTools();
   if (!tools) return null;
   const saved = tools.account?.savedProductIds.includes(product.productId) ?? false;
@@ -23,14 +23,31 @@ export function ChatCardActions({ product }: { product: ChatToolProduct }) {
       >
         <HeartIcon filled={saved} size={20} />
       </button>
-      <button
-        type="button"
-        className={styles.iconButton}
-        aria-label={`Ürün işlemleri: ${product.title}`}
-        onClick={() => tools.openPanel({ kind: "menu", product })}
-      >
-        <span aria-hidden="true">⋯</span>
-      </button>
+    </div>
+  );
+}
+
+export function ChatCardMenu({ product }: { product: ChatToolProduct }) {
+  const tools = useChatProductTools();
+  if (!tools) return null;
+  return (
+    <button
+      type="button"
+      className={styles.menuButton}
+      aria-label={`Ürün işlemleri: ${product.title}`}
+      onClick={() => tools.openPanel({ kind: "menu", product })}
+    >
+      <span aria-hidden="true">⋯</span>
+    </button>
+  );
+}
+
+/** Sade olmayan kartta iki eylem birlikte, gorselin ustunde. */
+export function ChatCardActions({ product }: { product: ChatToolProduct }) {
+  return (
+    <div className={styles.cardActions}>
+      <ChatCardSave product={product} />
+      <ChatCardMenu product={product} />
     </div>
   );
 }

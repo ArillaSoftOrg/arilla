@@ -303,11 +303,13 @@ sınırlar (ücretsiz arama sayısı vb.) yazılmaz.
 | `product.shipping_included` | Kargo dahil {tutar} |
 | `product.free_shipping` | Kargo bedava |
 | `product.merchant_error` | Bu mağazadan fiyat alamadık. Ürünü mağazada açabilirsin. |
-| `product.offer_count_suffix` | mağaza (ör. "3 mağaza") |
+| `product.offer_count_suffix` | mağaza ilanı (ör. "3 mağaza ilanı"; aynı mağazanın iki ilanı iki sayılır, karar 0396) |
 | `product.sr_list_price` | Liste fiyatı (yalnızca ekran okuyucu) |
 | `product.sr_current_price` | En uygun teklif (yalnızca ekran okuyucu) |
 | `product.no_offers` | Şu an bu ürün için mağaza fiyatı yok. |
-| `product.compare_offers_link` | {n} mağazanın fiyatını karşılaştır |
+| `product.compare_offers_link` | {n} mağaza ilanını karşılaştır |
+| `product.offer_columns` | Mağaza · Kargo ve stok · Fark · Toplam |
+| `product.offer_difference` | +{tutar} / −{tutar} / Aynı tutar (ekran okuyucuda "Fark: …") |
 | `product.offers_title` | Mağaza fiyatları |
 | `product.offers_sorted_note` | Fiyatlar kargo dahil toplamdır, en uygundan sıralanır. |
 | `product.shipping_cost` | {tutar} kargo |
@@ -434,6 +436,7 @@ Fiyat geçmişi grafiği TL teklifi yoksa yurt dışı teklifin kendi para birim
 | `discover.description` | Farklı kategorilerden bugün öne çıkan ürünler. |
 | `discover.curated_title` | Bugün öne çıkanlar |
 | `discover.organic_title` | Kullanıcıların bulduğu |
+| `discover.grid_heading` | Ürünler (yalnız ekran okuyucu) |
 | `discover.personal_title` | Senin için |
 | `discover.personal_description` | Son baktığın ve aradığın ürünlere yakın seçenekler. |
 
@@ -848,7 +851,13 @@ Europe/Istanbul günleridir; "son gün" dahildir.
 | `legal.consent_discovery` | Bulduğum ürünler isimsiz olarak keşfet akışında görünebilsin. |
 | `legal.delete_warning` | Bu işlem geri alınamaz. |
 | `account.delete_failed` | Hesabın silinemedi. Biraz sonra tekrar dene. |
-| `history.clear_confirm` | Gezinme geçmişini silmek istiyor musun? |
+| `history.clear_confirm` | Gezinme geçmişin silinsin mi? |
+| `history.clear_description` | Baktığın ürünlerin listesi silinir. Bu işlem geri alınamaz. |
+| `history.clear_confirm_action` | Geçmişi sil |
+| `history.clear_pending` | Siliniyor |
+| `account.delete_confirm` | Hesabın silinsin mi? |
+| `account.delete_confirm_action` | Hesabımı sil |
+| `account.delete_pending` | Siliniyor |
 | `history.clear_failed` | Geçmişin silinemedi. Biraz sonra tekrar dene. |
 | `account.data_download` | Verilerimi indir |
 | `account.delete_staff_blocked` | Yönetim yetkisi olan bir hesap silinemez. Önce yetkinin kaldırılması için ekiple iletişime geç. |
@@ -1286,13 +1295,19 @@ Metinler `apps/web/app/kutuphane/library-copy.ts` içinde `CHAT_DELETE_COPY`.
 | `chat_delete.open` | Sohbeti sil |
 | `chat_delete.title` | Sohbet silinsin mi? |
 | `chat_delete.description` | Mesajlar, eklediğin fotoğraflar ve varsa paylaşım bağlantısı silinir. Bu işlem geri alınamaz. |
-| `chat_delete.confirm` | Evet, sil |
+| `chat_delete.confirm` | Sohbeti sil |
 | `chat_delete.pending` | Siliniyor |
 | `chat_delete.cancel` | Vazgeç |
 | `chat_delete.close` | Kapat |
 | `chat_delete.failed` | Sohbet silinemedi. Bağlantını kontrol edip tekrar dene. |
 | `chat_delete.signed_out` | Oturumun sona ermiş. Giriş yapıp tekrar dene. |
 | `chat_delete.missing` | Bu sohbet bulunamadı. Daha önce silinmiş olabilir. |
+
+## Onay pencereleri (karar 0395)
+
+Başlık tek soru cümlesidir ("… silinsin mi?", "… sonlandırılsın mı?", "… çıkış yapılsın mı?").
+Onay düğmesi "Evet" demez, işlemi adlandırır ("Sohbeti sil"). Vazgeçme düğmesi her pencerede
+"Vazgeç"tir. İşlem sürerken onay düğmesi bekleme adını alır ("Siliniyor", "Sonlandırılıyor").
 
 ## Canlı araştırma çizelgesi (karar 0266 önerisi, `CHAT_RESEARCH_TIMELINE=on`)
 Metinler `apps/web/app/sohbet/research-timeline-copy.ts` içindedir ve yalnız gerçekleşen olayı anlatır.
@@ -1433,3 +1448,4 @@ dolduğunda ve tekrar denemenin işe yaramayacağı hatalarda düğme gösterilm
 
 Metinlerin tek kaynağı `apps/web/app/fiyati-dusenler/copy.ts` (`price_drops.*`); menü adı
 `nav.price_drops` = "Fiyatı Düşenler". Kısa geçmişli üründe "Önceki gözleme göre".
+Piyasa verisine dayanan üründe "Cimri piyasa verisi · <gün ay> fiyatı" (karar 0402).

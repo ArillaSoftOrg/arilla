@@ -2,7 +2,7 @@ import { getDeals } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
 import { Badge, EmptyState, formatTRY, ProductCard } from "@arilla/ui";
 import type { Metadata } from "next";
-import { HOME_COPY } from "../home-copy.ts";
+import { TagIcon } from "../empty-icons.tsx";
 import { requireProductAccess } from "../lib/dal.ts";
 import actions from "../public-actions.module.css";
 import { SITE_BRAND } from "../site-config.ts";
@@ -54,19 +54,14 @@ export default async function FirsatlarPage() {
 
       {deals.length === 0 ? (
         <EmptyState
-          className={styles.emptyPanel}
+          icon={<TagIcon />}
           headingLevel={2}
           title={DEALS_COPY.emptyTitle}
           description={DEALS_COPY.emptyBody}
           action={
-            <>
-              <a href="/" className={actions.primary}>
-                {DEALS_COPY.emptySearchAction}
-              </a>
-              <a href="/kesfet" className={actions.secondary}>
-                {HOME_COPY.navDiscover}
-              </a>
-            </>
+            <a href="/" className={actions.primary}>
+              {DEALS_COPY.emptySearchAction}
+            </a>
           }
         />
       ) : (

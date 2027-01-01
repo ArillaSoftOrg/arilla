@@ -1,5 +1,4 @@
 import type { MobileBlock, MobileComparison, MobileLiveCard, MobileQuestion } from "@contract";
-import { Image } from "expo-image";
 import { router } from "expo-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -9,6 +8,7 @@ import { Button, Chip, T } from "./base";
 import { showDialog } from "./dialog";
 import { Disclosure } from "./disclosure";
 import { Markdown } from "./markdown";
+import { ProductImage } from "./media";
 import { ProductCompact, ProductGrid, ProductPreview } from "./products";
 import { ResearchLive } from "./research-live";
 import { useTheme } from "./theme";
@@ -23,6 +23,8 @@ export interface BlockActions {
   chip: (envelope: unknown) => void;
   /** Süren araştırma bitti ya da durduruldu: sohbet yeniden okunur. */
   refresh: () => void;
+  /** Tamamlanamayan katalog araması yeniden denenir. */
+  retrySearch: (seq: number) => void;
 }
 
 function Question({ question, actions }: { question: MobileQuestion; actions: BlockActions }) {
@@ -50,7 +52,11 @@ function Question({ question, actions }: { question: MobileQuestion; actions: Bl
         ))}
       </View>
       {actions.active && question.multi && selected.length > 0 ? (
-        <Button label="Seçimi gönder" onPress={() => actions.answer(question, selected)} />
+        <Button
+          label="Seçimi gönder"
+          kind="brand"
+          onPress={() => actions.answer(question, selected)}
+        />
       ) : null}
       {actions.active && question.skippable ? (
         <Button label="Atla" kind="plain" onPress={() => actions.skip(question)} />
@@ -137,10 +143,9 @@ function LiveCard({ card, chatId }: { card: MobileLiveCard; chatId: string }) {
       style={[styles.live, { borderColor: colors.line, backgroundColor: colors.surfaceRaised }]}
     >
       {card.imagePath ? (
-        <Image
+        <ProductImage
           source={{ uri: `${API_ROOT}/${card.imagePath}`, headers: apiHeaders() }}
           style={styles.liveImage}
-          contentFit="contain"
           accessible={false}
         />
       ) : null}
@@ -276,9 +281,18 @@ export function Block({
         <View>
           <T variant="strong">{block.title}</T>
           <T tone="muted">{block.description}</T>
+          {block.retry ? (
+            <Button
+              label="Tekrar dene"
+              kind="secondary"
+              onPress={() => actions.retrySearch(block.retry?.seq ?? 0)}
+            />
+          ) : null}
         </View>
       );
     default:
+      // Karar 0390: sözleşmeye eklenen tür burada çizilmeden derlenmez; eski sunucu/yeni istemci için boş.
+      block satisfies never;
       return null;
   }
 }

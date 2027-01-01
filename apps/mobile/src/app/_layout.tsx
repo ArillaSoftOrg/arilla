@@ -2,6 +2,7 @@ import {
   IBMPlexSans_400Regular,
   IBMPlexSans_500Medium,
   IBMPlexSans_600SemiBold,
+  IBMPlexSans_700Bold,
   useFonts,
 } from "@expo-google-fonts/ibm-plex-sans";
 import {
@@ -54,6 +55,7 @@ export default function RootLayout() {
     IBMPlexSans_400Regular,
     IBMPlexSans_500Medium,
     IBMPlexSans_600SemiBold,
+    IBMPlexSans_700Bold,
   });
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -135,6 +137,8 @@ function Navigator() {
             headerTitleStyle: { fontFamily: fonts.semibold },
             headerBackButtonDisplayMode: "minimal",
             headerShadowVisible: false,
+            // iOS 26+: başlık belirtilmezse saydam sayılır ve içerik altında kalır.
+            headerTransparent: false,
           }}
         >
           <Stack.Screen name="(drawer)" options={{ headerShown: false }} />

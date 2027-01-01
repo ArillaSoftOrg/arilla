@@ -48,7 +48,7 @@ const entries = async (userId: number) =>
     ).rows[0]?.n,
   );
 
-describe("manipuan 18+ beyani (karar 0387)", () => {
+describe("manipuan 18+ beyani (karar 0403)", () => {
   beforeAll(async () => {
     db = getTestDb();
     Object.assign(process.env, ENV);

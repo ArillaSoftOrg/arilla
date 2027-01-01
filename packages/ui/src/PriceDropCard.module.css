@@ -1,60 +1,36 @@
+/* Fiyat dususu karti (karar 0379, 0399): kutusuz ortak kart; indirim yalniz `--save`. */
 .card {
-  --drop-accent: var(--save);
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 2px;
   height: 100%;
-  box-sizing: border-box;
-  padding: var(--space-2);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface-raised);
+  min-width: 0;
   color: var(--ink);
   text-decoration: none;
 }
 
-.card[data-tier="strong"] {
-  --drop-accent: var(--drop-strong);
+.card:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+  border-radius: var(--radius-lg);
 }
 
-.card[data-tier="mid"] {
-  --drop-accent: var(--warning);
-}
-
-.card:hover {
-  border-color: var(--drop-accent);
-}
-
-.top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-1);
-  font-size: 11px;
-}
-
-.position {
-  overflow: hidden;
-  white-space: nowrap;
-  color: var(--ink-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.badge {
-  flex: none;
-  padding: 2px 6px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--drop-accent) 12%, transparent);
-  color: var(--drop-accent);
-  font-weight: var(--font-weight-semibold);
+.card:hover .title {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 .media {
   display: block;
   aspect-ratio: 1;
+  margin-block-end: 4px;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--media-mat);
+}
+
+.media:not(:has(img)) {
+  background: var(--surface);
 }
 
 .media img {
@@ -65,12 +41,16 @@
   mix-blend-mode: multiply;
 }
 
-.meta {
+/* Marka yoksa da satir yeri korunur: yan yana kartlarin adlari ayni hizada kalir. */
+.brand {
+  min-height: 1.35em;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: var(--ink-muted);
-  font-size: 11px;
+  color: var(--ink-secondary);
+  font-size: var(--text-meta);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.35;
 }
 
 .title {
@@ -78,39 +58,54 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  min-height: 2.6em;
+  min-height: 2.7em;
+  overflow-wrap: anywhere;
   font-size: var(--text-meta);
-  line-height: 1.3;
+  line-height: 1.35;
 }
 
-/* `margin-top: auto` keeps the price areas of a row on one line. */
-.priceBox {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-top: auto;
-  padding: var(--space-2);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Every line of the price box keeps one line of its own, so boxes in a row are equally tall. */
+/* Fiyat, eski fiyat ve yuzde her genislikte ayni sirada, alt alta: kisa/uzun tutarda hiza degismez. */
 .prices {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
+  font-variant-numeric: tabular-nums;
 }
 
 .price {
-  font-size: var(--text-small);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
 .reference,
 .approx,
-.note {
+.note,
+.store {
   color: var(--ink-muted);
-  font-size: 11px;
+  font-size: var(--text-meta);
+}
+
+.badge {
+  color: var(--save);
+  font-size: var(--text-meta);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+}
+
+.store {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* `margin-top: auto` keeps the savings lines of a row on one line. */
+.footer {
+  display: flex;
+  flex-direction: column;
+  margin-top: auto;
+  padding-block-start: var(--space-2);
 }
 
 .bottom {
@@ -119,12 +114,13 @@
   justify-content: space-between;
   gap: var(--space-1);
   min-height: 2.8em;
-  font-size: 11px;
+  padding-block-start: var(--space-1);
+  border-top: var(--border-width) solid var(--line);
+  font-size: var(--text-meta);
 }
 
 .savings {
   color: var(--save);
-  font-size: 11px;
   line-height: 1.3;
 }
 
@@ -135,13 +131,13 @@
 
 .spark polyline {
   fill: none;
-  stroke: var(--drop-accent);
+  stroke: var(--save);
   stroke-width: 1.5;
   stroke-linejoin: round;
 }
 
 .spark circle {
-  fill: var(--drop-accent);
+  fill: var(--save);
 }
 
 .approx,

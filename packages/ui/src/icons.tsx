@@ -166,6 +166,18 @@ export function LinkIcon(props: IconProps) {
   );
 }
 
+/** Paylaşım bağlantısını kapatma (karar 0397). */
+export function LinkOffIcon(props: IconProps) {
+  return (
+    <Svg {...props} defaultSize={22}>
+      <path d="M9.5 14.5 14.5 9.5" />
+      <path d="M11 6.5 12.5 5a3.5 3.5 0 0 1 5 5L16 11.5" />
+      <path d="M13 17.5 11.5 19a3.5 3.5 0 0 1-5-5L8 12.5" />
+      <path d="M4 4l16 16" />
+    </Svg>
+  );
+}
+
 /** Kapatma (modal, panel, temizle). */
 export function CloseIcon(props: IconProps) {
   return (
@@ -340,6 +352,33 @@ export function LinkedInIcon(props: IconProps) {
 }
 
 /** Sifre gosterme dugmesi: sifre gizliyken "goster" eylemini anlatir. */
+export function BellIcon(props: IconProps) {
+  return (
+    <Svg {...props} defaultSize={20}>
+      <path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9Z" />
+      <path d="M10 20a2.2 2.2 0 0 0 4 0" />
+    </Svg>
+  );
+}
+
+export function RefreshIcon(props: IconProps) {
+  return (
+    <Svg {...props} defaultSize={20}>
+      <path d="M20 12a8 8 0 1 1-2.5-5.8" />
+      <path d="M20 4v5h-5" />
+    </Svg>
+  );
+}
+
+export function CapsLockIcon(props: IconProps) {
+  return (
+    <Svg {...props} defaultSize={20}>
+      <path d="M12 3 4 11h4v5h8v-5h4l-8-8Z" />
+      <path d="M8 20h8" />
+    </Svg>
+  );
+}
+
 export function EyeIcon(props: IconProps) {
   return (
     <Svg {...props} defaultSize={20}>

@@ -105,11 +105,6 @@
   margin-block-start: var(--space-6);
 }
 
-.empty {
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-}
-
 /* Detay: geri baglantisi + kapak + baslik, ardindan dogrudan urun izgarasi. */
 .detail {
   display: grid;
@@ -274,8 +269,6 @@
 }
 .empty {
   margin-top: var(--space-8);
-  padding-block: var(--space-12);
-  border: var(--border-width) solid var(--line);
 }
 
 .sectionNav {

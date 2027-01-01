@@ -11,6 +11,7 @@ import {
 } from "@arilla/core";
 import { createDatabase, getDatabase } from "@arilla/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { legacyViolations } from "./_lib/legacy-contract.ts";
 import { DELETE, GET, PATCH, POST } from "./[...path]/route.ts";
 
 vi.mock("next/server", () => ({ after: () => {} }));
@@ -30,10 +31,11 @@ const AGENT = "ManiCepte/1.0.0 (android 36) Mobile";
 async function call(
   method: keyof typeof HANDLERS,
   path: string,
-  options: { token?: string; body?: unknown; agent?: string } = {},
+  options: { token?: string; body?: unknown; agent?: string; client?: string } = {},
 ) {
   const headers: Record<string, string> = { "user-agent": options.agent ?? AGENT };
   if (options.token) headers.authorization = `Bearer ${options.token}`;
+  if (options.client) headers["x-manicepte-client"] = options.client;
   if (options.body !== undefined) headers["content-type"] = "application/json";
   const response = await HANDLERS[method](
     new Request(`http://localhost/api/mobile/v1/${path}`, {
@@ -105,7 +107,7 @@ describe("mobile API", () => {
     expect((await call("GET", "me", { token: alice })).status).toBe(200);
   });
 
-  it("starts no model turn without the recorded AI consent (decision 0387)", async () => {
+  it("starts no model turn without the recorded AI consent (decision 0403)", async () => {
     const user = await newUser();
     await call("POST", "me/consents", {
       token: user.token,
@@ -140,6 +142,21 @@ describe("mobile API", () => {
         })
       ).status,
     ).toBe(404);
+  });
+
+  it("never treats the client capability header as authorization (decision 0390)", async () => {
+    const client = "ios; 99.0.0; blocks=timeline,sources,admin";
+    const created = await call("POST", "chats", {
+      token: alice,
+      body: { message: "mavi mont", requestKey: crypto.randomUUID() },
+    });
+    const id = (created.data as { id: string }).id;
+    expect((await call("GET", `chats/${id}`, { client })).status).toBe(401);
+    expect((await call("GET", `chats/${id}`, { token: bob, client })).status).toBe(404);
+    const plain = await call("GET", `chats/${id}`, { token: alice });
+    const claimed = await call("GET", `chats/${id}`, { token: alice, client });
+    expect(claimed.data).toEqual(plain.data);
+    expect(legacyViolations(plain.data)).toEqual([]);
   });
 
   it("keeps settings per user and really stores them (decision 0350)", async () => {
@@ -291,6 +308,8 @@ describe("mobile API", () => {
     expect(last?.blocks.map((b) => b.type)).toEqual(["text", "products"]);
     expect(last?.blocks[0]?.markdown).toContain("Beta One benzer bir taban kullanır.");
     expect(last?.blocks[0]?.markdown).not.toContain("geçici");
+    // Karar 0390: başlıksız (yayınlanmış 1.0.0) istemci yalnız bildiği blokları alır.
+    expect(legacyViolations(view.data)).toEqual([]);
   });
 
   it("exchanges a sign-in code once, only with the matching verifier", async () => {

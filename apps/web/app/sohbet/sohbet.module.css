@@ -1027,24 +1027,6 @@ a.tabActive:hover {
   color: var(--ink-secondary);
 }
 
-.feedbackField {
-  width: 100%;
-  min-height: var(--size-touch-target);
-  padding: var(--space-2) var(--space-3);
-  border: var(--border-width) solid var(--line-strong);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-}
-
-.feedbackField:focus-visible,
-.feedbackPrimary:focus-visible,
-.feedbackSecondary:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
-
 .feedbackHint {
   margin: 0;
   color: var(--ink-secondary);
@@ -1063,33 +1045,6 @@ a.tabActive:hover {
   justify-content: flex-end;
   gap: var(--space-2);
   margin-top: var(--space-2);
-}
-
-.feedbackPrimary,
-.feedbackSecondary {
-  min-height: var(--size-touch-target);
-  padding-inline: var(--space-4);
-  border-radius: var(--radius-pill);
-  font: inherit;
-  cursor: pointer;
-}
-
-.feedbackPrimary {
-  border: var(--border-width) solid var(--accent);
-  background: var(--accent);
-  color: var(--accent-foreground);
-}
-
-.feedbackSecondary {
-  border: var(--border-width) solid var(--line-strong);
-  background: var(--surface-raised);
-  color: var(--ink);
-}
-
-.feedbackPrimary:disabled,
-.feedbackSecondary:disabled {
-  cursor: default;
-  opacity: 0.6;
 }
 
 @media (max-width: 40rem) {
