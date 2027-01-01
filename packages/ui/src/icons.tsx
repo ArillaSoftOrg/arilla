@@ -352,6 +352,15 @@ export function LinkedInIcon(props: IconProps) {
 }
 
 /** Sifre gosterme dugmesi: sifre gizliyken "goster" eylemini anlatir. */
+export function CapsLockIcon(props: IconProps) {
+  return (
+    <Svg {...props} defaultSize={20}>
+      <path d="M12 3 4 11h4v5h8v-5h4l-8-8Z" />
+      <path d="M8 20h8" />
+    </Svg>
+  );
+}
+
 export function EyeIcon(props: IconProps) {
   return (
     <Svg {...props} defaultSize={20}>
