@@ -291,7 +291,8 @@ Varsayılan açık tema, cihaz tercihi koyuysa koyu. İki tema da ilk günden
 tanımlı. Renk belirteçleri `docs/design.md` içinde; hiçbir renk kod içine
 gömülmez.
 
-Font IBM Plex Sans, **depodan servis edilir**. Google Fonts veya başka bir
+Font IBM Plex Sans, **depodan servis edilir**. Tek istisna: mobil Google giriş düğmesinde Google Sans
+Medium (uygulama paketine gömülü; karar 0401). Google Fonts veya başka bir
 üçüncü taraf CDN'inden font, ikon veya betik çekilmez — kullanıcı IP'sini yurt
 dışına aktarır. Bkz. `docs/decisions/0009-font.md`.
 

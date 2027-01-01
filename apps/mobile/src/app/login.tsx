@@ -5,6 +5,7 @@ import { Linking, Platform, StyleSheet } from "react-native";
 import { API_URL, errorText } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { Button, T } from "../ui/base";
+import { GoogleButton } from "../ui/google-button";
 import { ScreenScroll } from "../ui/screen";
 import { useTheme } from "../ui/theme";
 
@@ -59,9 +60,7 @@ export default function Login() {
           onPress={() => void run("apple", () => signInWithBrowser("apple"))}
         />
       )}
-      <Button
-        label="Google ile devam et"
-        kind="secondary"
+      <GoogleButton
         busy={busy === "google"}
         onPress={() => void run("google", () => signInWithBrowser("google"))}
       />

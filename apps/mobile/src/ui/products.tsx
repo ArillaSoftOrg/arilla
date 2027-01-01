@@ -3,12 +3,14 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { type ReactNode, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { cardBrand, cardSellerLines } from "../lib/card-brand";
 import { T } from "./base";
 import { keepScroll } from "./disclosure";
 import { ProductImage } from "./media";
-import { useTheme } from "./theme";
+import { fonts, useTheme } from "./theme";
 import { useTypeScale } from "./type-scale";
 
+/** Ortak ürün kartı "Sade Raf" (karar 0399, 0400): kutu yok; görsel, marka, ad, fiyat, mağaza. */
 export function ProductCard({
   product,
   narrow,
@@ -21,39 +23,78 @@ export function ProductCard({
 }) {
   const { colors } = useTheme();
   const { large, fontScale, width } = useTypeScale();
+  const brand = cardBrand(product.brand);
+  const [seller, rateNote] = cardSellerLines(product.source, product.meta);
+  // Tutar ile para birimi ayrı satıra düşmez; yurt dışı fiyat yalnız " · " yerinden bölünür.
+  const price = product.price
+    .split(" · ")
+    .map((part) => part.replace(/ /g, "\u00a0"))
+    .join(" · ");
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${product.title}, ${product.price}, ${product.meta}`}
+      accessibilityLabel={[brand, product.title, product.price, product.source, product.meta]
+        .filter(Boolean)
+        .join(", ")}
       onPress={() => router.push({ pathname: "/product/[slug]", params: { slug: product.slug } })}
-      style={[
-        styles.card,
+      style={({ pressed }) => [
         narrow ? styles.narrow : fill ? null : large ? styles.full : styles.wide,
         // Şeritte kart yazıyla genişler; sonraki kartın kenarı yine görünür.
         narrow && large ? { width: Math.min(styles.narrow.width * fontScale, width * 0.8) } : null,
-        { backgroundColor: colors.surfaceRaised, borderColor: colors.line },
+        pressed && styles.pressed,
       ]}
     >
-      <ProductImage
-        source={product.imageUrl ? { uri: product.imageUrl } : null}
-        style={styles.image}
-        accessible={false}
-      />
+      {product.imageUrl ? (
+        <ProductImage source={{ uri: product.imageUrl }} style={styles.image} accessible={false} />
+      ) : (
+        // Görselsiz üründe açık mat yerine temaya uyan nötr yüzey.
+        <View style={[styles.image, { backgroundColor: colors.surface }]} />
+      )}
       <View style={styles.body}>
-        {product.brand ? (
-          <T variant="small" tone="muted" numberOfLines={1}>
-            {product.brand}
+        {brand ? (
+          <T variant="small" tone="secondary" numberOfLines={1} style={styles.brand}>
+            {brand}
           </T>
         ) : null}
         <T variant="small" numberOfLines={2}>
           {product.title}
         </T>
-        {/* Tutar ile para birimi ayrı satıra düşmez. */}
-        <T variant="strong">{product.price.replace(/ /g, "\u00a0")}</T>
-        <T variant="small" tone="muted" numberOfLines={1}>
-          {[product.source, product.meta].filter(Boolean).join(" · ")}
-        </T>
+        <T style={styles.price}>{price}</T>
+        {seller ? (
+          <T variant="small" tone="muted" numberOfLines={1}>
+            {seller}
+          </T>
+        ) : null}
+        {/* Kur notu kesilmez: tarih ve kargo/vergi bilgisi tam okunur. */}
+        {rateNote ? (
+          <T variant="small" tone="muted">
+            {rateNote}
+          </T>
+        ) : null}
       </View>
+    </Pressable>
+  );
+}
+
+/** Görselin sağ üstünde, nötr dolu kalp: kayıtlı ürünü kütüphaneden kaldırır (web Kaydettiklerim). */
+export function SavedHeart({ title, onPress }: { title: string; onPress: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Kütüphaneden kaldır: ${title}`}
+      accessibilityState={{ selected: true }}
+      onPress={onPress}
+      hitSlop={4}
+      style={({ pressed }) => [
+        styles.heart,
+        {
+          backgroundColor: pressed ? colors.surfaceHover : colors.surfaceRaised,
+          borderColor: colors.line,
+        },
+      ]}
+    >
+      <Ionicons name="heart" size={20} color={colors.ink} />
     </Pressable>
   );
 }
@@ -76,19 +117,23 @@ export function ProductRail({ products }: { products: MobileProduct[] }) {
 export function ProductGrid({
   products,
   action,
+  corner,
 }: {
   products: MobileProduct[];
   /** Kartın altına ürün başına ek eylem. */
   action?: (product: MobileProduct) => ReactNode;
+  /** Görselin sağ üstüne binen eylem; kartın kardeşidir, ekran okuyucu ayrı okur. */
+  corner?: (product: MobileProduct) => ReactNode;
 }) {
   const { large } = useTypeScale();
   return (
     <View style={styles.grid}>
       {products.map((product) =>
-        action ? (
+        action || corner ? (
           <View key={product.productId} style={[styles.cell, large && styles.full]}>
             <ProductCard product={product} fill />
-            {action(product)}
+            {corner ? <View style={styles.corner}>{corner(product)}</View> : null}
+            {action?.(product)}
           </View>
         ) : (
           <ProductCard key={product.productId} product={product} />
@@ -237,13 +282,24 @@ const styles = StyleSheet.create({
   tileRow: { flexDirection: "row", gap: 7 },
   tile: { flex: 1, aspectRatio: 1, borderRadius: 13, overflow: "hidden" },
   more: { alignItems: "center", justifyContent: "center" },
-  card: { borderWidth: 1, borderRadius: 14, overflow: "hidden" },
+  pressed: { opacity: 0.7 },
   narrow: { width: 168 },
   wide: { width: "48%" },
   full: { width: "100%" },
   cell: { width: "48%", gap: 4 },
   rail: { gap: 10 },
-  image: { width: "100%", aspectRatio: 1 },
-  body: { padding: 10, gap: 2 },
-  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 12 },
+  image: { width: "100%", aspectRatio: 1, borderRadius: 20, padding: 12 },
+  body: { paddingTop: 6, paddingHorizontal: 2, gap: 2 },
+  brand: { fontFamily: fonts.semibold },
+  price: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 22 },
+  corner: { position: "absolute", top: 8, right: 8 },
+  heart: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 18 },
 });
