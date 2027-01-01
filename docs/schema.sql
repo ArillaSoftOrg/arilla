@@ -1656,7 +1656,7 @@ CREATE TABLE user_consent (
                 CONSTRAINT user_consent_kind_check CHECK (kind IN (
                     'browsing_history','marketing_email','personalization','public_discovery',
                     'cookie_functional','cookie_analytics','cookie_marketing',
-                    'privacy_notice','chat_image')), -- 0063
+                    'privacy_notice','chat_image','adult_declaration','ai_chat')), -- 0063, 0173
     granted     BOOLEAN     NOT NULL,
     granted_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
     ip          INET,        -- yalnızca hesap izinleri; 1 yıl sonra NULL (0049)
@@ -4467,7 +4467,7 @@ CREATE TABLE IF NOT EXISTS price_drop (
     CONSTRAINT price_drop_price_check CHECK (current_price > 0 AND current_price < reference_price),
     CONSTRAINT price_drop_savings_check CHECK (savings = reference_price - current_price),
     CONSTRAINT price_drop_bp_check CHECK (drop_bp BETWEEN 1500 AND 8500),
-    CONSTRAINT price_drop_method_check CHECK (method IN ('previous', 'median')),
+    CONSTRAINT price_drop_method_check CHECK (method IN ('previous', 'median', 'market')),
     CONSTRAINT price_drop_spark_check CHECK (jsonb_typeof(spark) = 'array')
 );
 CREATE INDEX IF NOT EXISTS price_drop_category_idx

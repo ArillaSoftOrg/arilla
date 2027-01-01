@@ -59,7 +59,7 @@ beforeEach(() => {
 describe("startChatBootstrapAction", () => {
   it("sohbeti tek kez olusturur, kimligi hemen doner, ilk turu after() ile planlar", async () => {
     const result = await startChatBootstrapAction("beyaz sneaker");
-    expect(result).toEqual({ status: "created", href: `/?s=${ID}` });
+    expect(result).toEqual({ status: "created", href: `/?s=${ID}&yeni=m` });
     expect(mocks.createConversation).toHaveBeenCalledTimes(1);
     // Istemci anahtari yoksa cift gonderim korumasi icin ortuk anahtar eklenir.
     expect(mocks.createConversation).toHaveBeenCalledWith(
@@ -73,6 +73,18 @@ describe("startChatBootstrapAction", () => {
     // Yanit donerken Gemini bekletilmez: tur yalnizca after() icinde.
     expect(mocks.after).toHaveBeenCalledTimes(1);
     expect(mocks.processPendingTurn).not.toHaveBeenCalled();
+  });
+
+  it("ayni istegin tekrari var olan sohbete gider, baslangic isareti tasimaz", async () => {
+    mocks.createConversation.mockResolvedValue({
+      status: "created",
+      conversationId: ID,
+      reused: true,
+    });
+    expect(await startChatBootstrapAction("merhaba")).toEqual({
+      status: "created",
+      href: `/?s=${ID}`,
+    });
   });
 
   it("after() isi mevcut kiralama yolunu (processPendingTurn) tam bir kez kullanir", async () => {
@@ -92,7 +104,7 @@ describe("startChatBootstrapAction", () => {
     });
     expect(await startChatBootstrapAction("merhaba")).toEqual({
       status: "created",
-      href: `/?s=${ID}`,
+      href: `/?s=${ID}&yeni=m`,
     });
     expect(mocks.after).not.toHaveBeenCalled();
   });
@@ -135,7 +147,7 @@ describe("startConversationAction (JS'siz yol)", () => {
   it("sohbeti olusturur, ilk turu after() ile planlar ve yonlendirir", async () => {
     const form = new FormData();
     form.set("q", "merhaba");
-    await expect(startConversationAction(form)).rejects.toThrow(`REDIRECT:/?s=${ID}`);
+    await expect(startConversationAction(form)).rejects.toThrow(`REDIRECT:/?s=${ID}&yeni=m`);
     expect(mocks.after).toHaveBeenCalledTimes(1);
   });
 

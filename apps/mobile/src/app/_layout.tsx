@@ -15,7 +15,7 @@ import {
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
 import { useEffect, useRef, useState } from "react";
-import { Linking } from "react-native";
+import { Linking, Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { API_URL } from "../lib/api";
@@ -71,6 +71,8 @@ export default function RootLayout() {
   );
 }
 
+const PLAY_URL = "https://play.google.com/store/apps/details?id=com.manicepte.app";
+
 function Navigator() {
   const { colors, isDark } = useTheme();
   const { ready, updateRequired } = useAuth();
@@ -118,8 +120,9 @@ function Navigator() {
         <Notice
           title="Güncelleme gerekiyor"
           description="Devam etmek için uygulamayı mağazadan güncelle."
-          action="Siteyi aç"
-          onAction={() => void Linking.openURL(API_URL)}
+          action={Platform.OS === "android" ? "Google Play'i aç" : "Siteyi aç"}
+          // iOS mağaza kimliği yayın öncesinde bilinmiyor; o zamana kadar site açılır.
+          onAction={() => void Linking.openURL(Platform.OS === "android" ? PLAY_URL : API_URL)}
         />
       ) : welcomed === false ? (
         <Welcome

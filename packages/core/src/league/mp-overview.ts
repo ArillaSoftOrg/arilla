@@ -1,6 +1,7 @@
 /** ManiPuan ekranlarinin tek okuma sozlesmesi (web ve mobil). */
 import type { Database } from "@arilla/db";
 import { sql } from "drizzle-orm";
+import { adultDeclaredAt } from "./adult.ts";
 import { isInviteMpEnabled, isMpEarning, isMpVisible, isPurchaseMpEnabled } from "./config.ts";
 import {
   ACHIEVEMENTS,
@@ -17,6 +18,7 @@ import {
 } from "./mp-rules.ts";
 import {
   achievementsFor,
+  countsFrom,
   loadMpFacts,
   type MpCategory,
   mpProgress,
@@ -40,6 +42,8 @@ export interface MpEntry {
 export interface MpOverview {
   /** `false`: salt okunur kesinti modu; yeni hak islenmez. */
   earning: boolean;
+  /** `false`: 18+ beyani yok; kazanim ve odul kapali, arayuz beyan kartini gosterir (0403). */
+  adultDeclared: boolean;
   balance: number;
   today: { used: number; cap: number };
   month: { used: number; cap: number };
@@ -112,7 +116,8 @@ export async function getMpOverview(
   const member = await readMpMember(db, userId);
   const today = istanbulDay(now);
   const month = today.slice(0, 7);
-  const since = member?.joinedAt ?? now;
+  const declaredAt = await adultDeclaredAt(db, userId);
+  const since = declaredAt && member ? countsFrom(member.joinedAt, declaredAt) : now;
   const facts = await loadMpFacts(db, userId, since, await readOpen(db, userId, since));
   const rows = (
     await db.execute<{
@@ -167,6 +172,7 @@ export async function getMpOverview(
 
   return {
     earning: isMpEarning(userId, env),
+    adultDeclared: declaredAt !== null,
     balance: sum(() => true) - reserved,
     today: {
       used: sum((row) => row.category === "daily" && row.day === today),

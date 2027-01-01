@@ -1,12 +1,10 @@
 /** Verilen izinlerin görüldüğü ve geri çekildiği tek yer (karar 0350). */
 import type { MobileSettings } from "@contract";
 import { router } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
 import { Linking } from "react-native";
 import { api, errorText } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { useConsent } from "../../lib/consent";
-import { prefs } from "../../lib/prefs";
 import { useLoad } from "../../lib/useLoad";
 import { showDialog } from "../../ui/dialog";
 import { Row, Section, SwitchRow } from "../../ui/rows";
@@ -17,11 +15,6 @@ export default function Permissions() {
   const ensureConsent = useConsent();
   const full = signedIn && config?.settings === true;
   const { data, reload } = useLoad<MobileSettings>(full ? "me/settings" : null);
-  const [ai, setAi] = useState(false);
-
-  const readAi = useCallback(async () => setAi(await prefs.aiConsent()), []);
-  useEffect(() => void readAi(), [readAi]);
-
   /** Açarken kullanım anındaki aynı bilgilendirme gösterilir; kapatmak anında geçerlidir. */
   async function change(photo: boolean, granted: boolean) {
     try {
@@ -29,11 +22,12 @@ export default function Permissions() {
       else if (photo) {
         await api("me/chat-image-consent", { method: "POST", body: { granted: false } });
         await refresh();
-      } else await prefs.setAiConsent(false);
+      } else {
+        await api("me/consents", { method: "POST", body: { kind: "aiChat", granted: false } });
+        await refresh();
+      }
     } catch (error) {
       showDialog("Kaydedilemedi", errorText(error));
-    } finally {
-      await readAi();
     }
   }
 
@@ -43,8 +37,9 @@ export default function Permissions() {
         <SwitchRow
           icon="chatbubble-outline"
           label="Mesajların işlenmesi"
-          hint="Mesajların yanıt için Google Gemini'ye gönderilir"
-          value={ai}
+          hint="Yanıt için Google Gemini'ye; araştırmada arama sorguları arama sağlayıcılarına gider"
+          value={me?.aiConsent === true}
+          disabled={!signedIn}
           onChange={(granted) => void change(false, granted)}
         />
         {signedIn && (config?.image || me?.chatImageConsent) ? (

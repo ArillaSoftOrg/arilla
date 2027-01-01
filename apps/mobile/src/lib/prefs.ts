@@ -1,9 +1,7 @@
+import * as Crypto from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
 
 export type ThemeChoice = "system" | "light" | "dark";
-
-/** Onay metni değişirse sürüm artar ve yeniden sorulur. */
-export const AI_CONSENT_VERSION = "1";
 
 export const prefs = {
   token: () => SecureStore.getItemAsync("session"),
@@ -23,9 +21,12 @@ export const prefs = {
   /** Sesin cihaz hizmetine gidebileceği bilgisi bir kez gösterilir. */
   voiceNotice: async () => (await SecureStore.getItemAsync("voiceNotice")) === "1",
   setVoiceNotice: () => SecureStore.setItemAsync("voiceNotice", "1"),
-  aiConsent: async () => (await SecureStore.getItemAsync("aiConsent")) === AI_CONSENT_VERSION,
-  setAiConsent: (granted: boolean) =>
-    granted
-      ? SecureStore.setItemAsync("aiConsent", AI_CONSENT_VERSION)
-      : SecureStore.deleteItemAsync("aiConsent"),
+  /** Girişsiz aramada ve mağaza çıkışında kullanılan kalıcı rastgele kimlik (kişisel veri değil). */
+  sessionId: async () => {
+    const saved = await SecureStore.getItemAsync("sessionId");
+    if (saved) return saved;
+    const created = Crypto.randomUUID();
+    await SecureStore.setItemAsync("sessionId", created);
+    return created;
+  },
 };

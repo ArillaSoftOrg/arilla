@@ -95,8 +95,9 @@ interaction_type, compared_count`. GTM veri katmanı değer taşıdığı için 
 
 | Olay | Parametreler | Tetikleyen |
 | --- | --- | --- |
-| `search` | yok (arama metni gönderilmez, karar 0339) | ana sayfa metin gönderimi (`home-composer-submission.ts`) |
-| `ai_chat_start` | `interaction_type` (`home_composer`, `home_image`) | ana sayfadan sohbet başlatma |
+| `search` | yok (arama metni gönderilmez, karar 0339) | yapay zekâsız sonuç sayfası (misafir araması dahil), sorgu başına bir kez (`search-signal.tsx`); sohbet başlatma bu olayı üretmez |
+| `ai_chat_start` | `interaction_type` (`home_composer`, `home_image`, `guest_handoff`) | yeni yapay zekâ sohbeti sunucuda oluştuktan sonra açılan sayfada bir kez (`chat-start-signal.tsx`); hata, tavan ve aynı isteğin tekrarı sayılmaz. `guest_handoff`: misafir aramasından giriş sonrası açılan sohbet. Hazır katalog cevabıyla (modelsiz) açılan devirde olay açılışta değil, ilk mesaj kabul edilince gönderilir (`chat-client.tsx`); yalnız giriş yapmak ya da misafir araması sayılmaz |
+| `spa_page_view` | `page_location_safe, page_referrer_safe, page_title_safe` | uygulama içinde başka sayfaya ya da başka sohbete geçiş (`gtm-client.tsx`); ilk yükleme, sorgu, sıralama ve filtre değişikliği üretmez. GTM bunu GA4 `page_view` olarak gönderir |
 | `ai_chat_message` | `interaction_type` (`user_message`, `suggestion_click`) | sohbette mesaj / öneri seçimi (`chat-client.tsx`) |
 | `view_item` | `item_id, item_name, store_name` | ürün sayfası (`product-analytics-client.tsx`) |
 | `compare_products` | `compared_count, item_id` | sohbette karşılaştırma panelinin açılması |

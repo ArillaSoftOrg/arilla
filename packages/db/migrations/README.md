@@ -244,3 +244,4 @@ DETACH edilir.
 | `0170_mani_rewards.sql` | ManiPuan asama 3 (karar 0382): `mp_pause`, `mp_report`, `mp_feedback_award`, `mp_invite_block`, `mp_redemption`. Yalnizca ekleme. |
 | `0171_market_price.sql` | Piyasa verisi pilotu (karar 0385): `market_product`, `market_offer`, `market_price_day`; `price_point` degildir. Yalnizca ekleme. |
 | `0172_admin_report.sql` | `admin_report`: numarali kullanim raporlari (belge, CSV, SHA-256); `arilla_app` yalniz SELECT + INSERT (karar 0386). Yalnizca ekleme. |
+| `0177_adult_declaration.sql` | ManiPuan 18+ beyani (karar 0403): `user_consent.kind` CHECK'ine `adult_declaration` ve `ai_chat`. |

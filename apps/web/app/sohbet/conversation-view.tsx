@@ -15,6 +15,7 @@ import {
 } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
 import { notFound } from "next/navigation";
+import { isUnstartedGuestChat } from "../lib/chat-start-flag.ts";
 import { ChatInteractive } from "./chat-client.tsx";
 import { ChatThread } from "./chat-thread.tsx";
 
@@ -113,6 +114,7 @@ export async function ConversationView({
       questionMessage={question ? (last?.content ?? "") : ""}
       lastUserText={lastUser?.content ?? view.title}
       lastSeq={last?.seq ?? 0}
+      guestStart={isUnstartedGuestChat(view.messages)}
       streamEnabled={features.sse}
       timelineEnabled={features.researchTimeline}
       progressEnabled={features.progress}

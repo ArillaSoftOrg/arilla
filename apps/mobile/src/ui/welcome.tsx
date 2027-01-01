@@ -1,8 +1,10 @@
 /** Yalnız ilk açılışta gösterilen tanıtım (karar 0350). */
+
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { AGE_NOTICE } from "../lib/age";
 import { Button, T } from "./base";
 import { useTheme } from "./theme";
 
@@ -39,6 +41,9 @@ export function Welcome({ onDone }: { onDone: () => void }) {
           ))}
         </View>
       </View>
+      <T variant="small" tone="muted" style={styles.center}>
+        {AGE_NOTICE}
+      </T>
       <Button label="Başla" kind="brand" onPress={onDone} />
     </ScrollView>
   );

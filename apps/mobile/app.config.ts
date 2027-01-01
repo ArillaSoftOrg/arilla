@@ -24,6 +24,21 @@ const config: ExpoConfig = {
     infoPlist: { ITSAppUsesNonExemptEncryption: false },
     privacyManifests: {
       NSPrivacyTracking: false,
+      NSPrivacyCollectedDataTypes: [
+        "EmailAddress",
+        "Name",
+        "UserID",
+        "PhotosorVideos",
+        "OtherUserContent",
+        "SearchHistory",
+        "ProductInteraction",
+        "CustomerSupport",
+      ].map((type) => ({
+        NSPrivacyCollectedDataType: `NSPrivacyCollectedDataType${type}`,
+        NSPrivacyCollectedDataTypeLinked: true,
+        NSPrivacyCollectedDataTypeTracking: false,
+        NSPrivacyCollectedDataTypePurposes: ["NSPrivacyCollectedDataTypePurposeAppFunctionality"],
+      })),
       NSPrivacyAccessedAPITypes: [
         {
           NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryUserDefaults",
@@ -46,11 +61,15 @@ const config: ExpoConfig = {
       "android.permission.WRITE_EXTERNAL_STORAGE",
       "android.permission.READ_MEDIA_IMAGES",
       "android.permission.SYSTEM_ALERT_WINDOW",
+      "android.permission.USE_BIOMETRIC",
+      "android.permission.USE_FINGERPRINT",
     ],
   },
   plugins: [
     "expo-router",
-    "expo-secure-store",
+    // Biyometri kullanılmıyor: Face ID metni ve izinleri eklenmez.
+    ["expo-secure-store", { faceIDPermission: false }],
+    "expo-asset",
     "expo-font",
     "expo-apple-authentication",
     [
@@ -79,7 +98,8 @@ const config: ExpoConfig = {
       },
     ],
     // Uygulama sesleri için; kayıt gerekmediğinden mikrofon izni eklenmez (konuşma tanıma kendi iznini ister).
-    ["expo-audio", { microphonePermission: false }],
+    // Sesler yalnız ekran açıkken çalar: arka plan sesi ve ön plan hizmeti beyan edilmez.
+    ["expo-audio", { microphonePermission: false, enableBackgroundPlayback: false }],
     ["expo-build-properties", { android: { usesCleartextTraffic: insecure } }],
   ],
   extra: { apiUrl },

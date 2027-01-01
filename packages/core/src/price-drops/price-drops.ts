@@ -11,6 +11,8 @@ import { FOREIGN_SCOPE, PRICE_DROP_SECTIONS, type PriceDropScope } from "./categ
 /** Same limits as the batch job: collected TL stores 24 h, feeds 48 h. */
 const MAX_AGE_COLLECTED_HOURS = 24;
 const MAX_AGE_FEED_HOURS = 48;
+/** One-off rows from an authorised source that cannot be refreshed yet (decision 0402). */
+const MAX_AGE_MARKET_HOURS = 7 * 24;
 export const PRICE_DROP_ROW_SIZE = 12;
 export const PRICE_DROP_PAGE_SIZE = 48;
 const MAX_PAGE = 100;
@@ -38,7 +40,9 @@ export interface PriceDropItem {
   savings: number;
   dropPercent: number;
   /** `previous`: compared with the last verified day, not with a 30-day median. */
-  method: "previous" | "median";
+  method: "previous" | "median" | "market";
+  /** Last verified observation of the current price, ISO 8601. */
+  verifiedAt: string;
   /** Observed prices, oldest first; only verified days. */
   spark: number[];
   /** Approximate TL amounts for a foreign currency; null for TL or without a fresh rate. */
@@ -104,8 +108,9 @@ interface ItemRow extends Record<string, unknown> {
   reference_price: string | number;
   savings: string | number;
   drop_bp: number;
-  method: "previous" | "median";
+  method: "previous" | "median" | "market";
   spark: [string, number][];
+  verified_at: Date | string;
 }
 
 function live(now: Date): SQL {
@@ -118,13 +123,14 @@ function live(now: Date): SQL {
     JOIN merchant m ON m.id = d.merchant_id AND m.is_active
     LEFT JOIN brand b ON b.id = d.brand_id
    WHERE d.verified_at >= ${at}::timestamptz - make_interval(hours =>
-         CASE WHEN m.source_type = 'user_discovered'
+         CASE WHEN d.method = 'market' THEN ${MAX_AGE_MARKET_HOURS}::int
+              WHEN m.source_type = 'user_discovered'
               THEN ${MAX_AGE_COLLECTED_HOURS}::int ELSE ${MAX_AGE_FEED_HOURS}::int END)`;
 }
 
 const ITEM_COLUMNS = sql`d.product_id, p.slug, p.title, b.name AS brand_name,
   m.name AS merchant_name, p.primary_image_url AS image_url, d.currency, d.current_price,
-  d.reference_price, d.savings, d.drop_bp, d.method, d.spark`;
+  d.reference_price, d.savings, d.drop_bp, d.method, d.spark, d.verified_at`;
 
 const ORDER: Record<PriceDropSort, SQL> = {
   dusus: sql`d.drop_bp DESC, d.offer_id`,
@@ -164,6 +170,7 @@ async function toItems(db: Database, rows: readonly ItemRow[], now: Date) {
       // Rounded down: never claim more than was observed.
       dropPercent: Math.floor(row.drop_bp / 100),
       method: row.method,
+      verifiedAt: new Date(row.verified_at).toISOString(),
       spark: row.spark.map(([, price]) => price),
       approxTry:
         approxCurrent && approxSavings
