@@ -45,7 +45,8 @@ görünüp okunamazsa o sayfayı kaydetmez (`Store.discount`). Yeni mağaza aç�
 
 ## Talep modu
 
-`PRODUCT_DEMAND=on` iken `/?q=` boş sonucu ve sohbetin `no_results` turu, kişisel veri süzgecinden geçen ürün
+`PRODUCT_DEMAND=on` iken `/?q=` ve sohbette sonuç boşsa ya da yalnız yakın ürünler gösteriliyorsa (`fallback`;
+zaman aşımı sayılmaz), kişisel veri süzgecinden geçen ürün
 metnini `product_demand`'a yazar (kullanıcı/oturum/IP yok). Kuyruk Redis değil bu tablodur: toplayıcı on dakikada
 bir okur, ayrı bir bağlantı ve kaybolabilir ikinci bir durum gerekmez. Kullanıcıya "ekleyeceğiz" denmez.
 

@@ -1,6 +1,6 @@
 import type { Database } from "@arilla/db";
 import { describe, expect, it } from "vitest";
-import { demandKey, recordProductDemand } from "./demand.ts";
+import { demandKey, isUnanswered, recordProductDemand } from "./demand.ts";
 
 const untouched = {
   transaction: () => {
@@ -25,6 +25,13 @@ describe("product demand", () => {
     ]) {
       expect(demandKey(query), query).toBeNull();
     }
+  });
+
+  it("counts near matches and empty results, not timeouts", () => {
+    expect(isUnanswered({ mode: "empty", trace: {} })).toBe(true);
+    expect(isUnanswered({ mode: "fallback", trace: { truncated: false } })).toBe(true);
+    expect(isUnanswered({ mode: "results", trace: {} })).toBe(false);
+    expect(isUnanswered({ mode: "empty", trace: { truncated: true } })).toBe(false);
   });
 
   it("is off unless the flag says on", async () => {
