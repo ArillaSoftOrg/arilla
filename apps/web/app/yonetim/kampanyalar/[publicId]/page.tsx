@@ -29,6 +29,7 @@ import {
   formatDateTime,
   marketingReasonLabel,
 } from "../../format.ts";
+import { TableScroll } from "../../table-scroll-client.tsx";
 import { CampaignFormClient } from "../campaign-form-client.tsx";
 import { CampaignOpsClient } from "./campaign-ops-client.tsx";
 import { SendCampaignClient } from "./send-campaign-client.tsx";
@@ -228,8 +229,9 @@ export default async function CampaignPage({ params }: { params: Promise<{ publi
           {campaign.problems.length === 0 ? (
             <EmptyState title="Sorun yok." description="Başarısız ya da atlanan teslim yok." />
           ) : (
-            <div className={styles.tableWrap}>
+            <TableScroll>
               <table className={styles.table}>
+                <caption className={styles.srOnly}>Gönderim sorunları</caption>
                 <thead>
                   <tr>
                     <th scope="col">Alıcı</th>
@@ -259,7 +261,7 @@ export default async function CampaignPage({ params }: { params: Promise<{ publi
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           )}
         </Section>
       ) : null}

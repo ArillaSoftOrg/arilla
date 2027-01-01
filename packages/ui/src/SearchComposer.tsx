@@ -459,6 +459,7 @@ export function SearchComposer({
               {recentProducts.map((item) => (
                 <li key={item.productId} className={styles.recentItem}>
                   <ProductCard
+                    quiet={false}
                     href={item.href}
                     title={item.title}
                     imageUrl={item.imageUrl}

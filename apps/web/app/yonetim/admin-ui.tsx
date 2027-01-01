@@ -11,6 +11,7 @@ import {
   severityLabel,
   statusLabel,
 } from "./format.ts";
+import { TableScroll } from "./table-scroll-client.tsx";
 
 /**
  * /yonetim ortak sunucu bileşenleri (docs/decisions/0083). Tümü düz metin
@@ -269,23 +270,26 @@ export function DataTable<T>({
   rows,
   rowKey,
   caption,
+  label,
   empty,
   stack = false,
 }: {
   columns: readonly DataColumn<T>[];
   rows: readonly T[];
   rowKey: (row: T) => string | number;
-  caption?: string;
   empty?: ReactNode;
   stack?: boolean;
-}) {
+} & (
+  | /* Görünür başlık. */ { caption: string; label?: never }
+  | /* Yalnız ekran okuyucunun okuduğu ad. */ { label: string; caption?: never }
+)) {
   if (rows.length === 0) {
     return <>{empty ?? <EmptyPanel title="Kayıt yok" />}</>;
   }
   return (
-    <div className={styles.tableWrap}>
+    <TableScroll>
       <table className={cx(styles.table, stack && styles.tableStack)}>
-        {caption ? <caption>{caption}</caption> : null}
+        <caption className={caption ? undefined : styles.srOnly}>{caption ?? label}</caption>
         <thead>
           <tr>
             {columns.map((column) => (
@@ -311,7 +315,7 @@ export function DataTable<T>({
           ))}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   );
 }
 

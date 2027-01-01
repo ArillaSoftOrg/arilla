@@ -19,8 +19,24 @@ küçük görsel, en çok iki satır ad, güncel fiyat, alarm koşulu ve durumu,
 - Fiyatı Düşenler'de fiyat, eski fiyat ve "↓ %N" alt alta, sola hizalı.
 - Sütun sayıları, masonry, görsel oranları ve görsel yükleme değişmez.
 
-`ProductCard`'ın `quiet` varyantı bu standarttır; `quiet` olmayan yüzeyler (trend, ürün sayfası
-alternatifleri vb.) bu kararın kapsamı dışındadır.
+`ProductCard`'ın `quiet` görünümü bu standarttır ve bileşenin varsayılanıdır.
+
+## Kapsam genişlemesi (1 Ocak 2027, kullanıcı onayı)
+
+Standart bütün ürün gösterim yüzeylerine uygulanır: ana sayfa, Keşfet, trend ayrıntısı, katalog ve
+görsel arama, internet sonuçları, sohbet, benzer ürünler, bağlantı araması, canlı alışveriş ve ikinci
+el, geçmiş, hesap, kaydedilenler, paylaşılan sohbet, Fiyatı Düşenler, Fırsatlar, ürün sayfası
+alternatifleri ve örnek sayfa. Bağlama özgü bilgi (yurt dışı, ikinci el, sponsorlu, stok, fiyat
+düşüşü) korunur; bağımsız ikinci bir kart tasarımı açılmaz.
+
+- Standart ızgarada görsel 1:1. Keşfet, ana sayfa ve sohbet masonry'sinde doğal oran korunur.
+- Keşfet'te tek mağazalı üründe de "1 mağaza" yazılır. Marka, mevcut sorguya birleştirmeyle alınır.
+- Marka yoksa satırı açılmaz; menü adın ilk satırının sağında durur.
+- İstisnalar sürer: Alarmlarım satır listesi, trend koleksiyon kartları, Keşfet ve Fiyatı Düşenler'de
+  favori olmaması, karşılaştırma tabloları ve kapanmış sohbet turundaki küçük görseller.
+
+Geçiş aşamalıdır. Henüz taşınmamış yüzeyler `quiet={false}` ile eski düzende kalır; hepsi taşınınca
+eski düzen ve bu çıkış silinir (`product-card-standard.test.ts`).
 
 ## Gerekçe
 

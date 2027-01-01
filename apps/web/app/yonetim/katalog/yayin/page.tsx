@@ -8,6 +8,7 @@ import { requireCapability } from "../../../lib/dal.ts";
 import styles from "../../admin.module.css";
 import { Notice, PageHeader, Panel, StatusText } from "../../admin-ui.tsx";
 import { formatCount, formatDateOrDash } from "../../format.ts";
+import { TableScroll } from "../../table-scroll-client.tsx";
 import { saveCatalogPublishLimitAction } from "./actions.ts";
 
 /**
@@ -52,15 +53,20 @@ export default async function CatalogPublishPage({
         {rows.length === 0 ? (
           <p className={styles.muted}>Katalog aktarımı yapılan mağaza yok.</p>
         ) : (
-          <div className={styles.tableWrap}>
+          <TableScroll>
             <table className={styles.table}>
+              <caption className={styles.srOnly}>Mağaza kotaları</caption>
               <thead>
                 <tr>
-                  <th>Mağaza</th>
-                  <th className="num">Kota</th>
-                  <th>Son koşu</th>
-                  <th className="num">Son koşuda yayınlanan</th>
-                  <th>Değiştir</th>
+                  <th scope="col">Mağaza</th>
+                  <th scope="col" className="num">
+                    Kota
+                  </th>
+                  <th scope="col">Son koşu</th>
+                  <th scope="col" className="num">
+                    Son koşuda yayınlanan
+                  </th>
+                  <th scope="col">Değiştir</th>
                 </tr>
               </thead>
               <tbody>
@@ -110,7 +116,7 @@ export default async function CatalogPublishPage({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </Panel>
     </div>

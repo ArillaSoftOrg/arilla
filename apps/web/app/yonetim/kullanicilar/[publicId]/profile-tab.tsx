@@ -16,6 +16,7 @@ import {
   searchOperationLabel,
   signupProviderLabel,
 } from "../../format.ts";
+import { TableScroll } from "../../table-scroll-client.tsx";
 import { RevealContactClient } from "../reveal-contact-client.tsx";
 
 /** Arama hakkinin dolan penceresi (`quota/policy.ts`). */
@@ -204,7 +205,7 @@ export function ProfileTab({ user, canReveal }: { user: UserProfile; canReveal: 
           </p>
         ) : null}
         {recentCharges.length > 0 ? (
-          <div className={styles.tableWrap}>
+          <TableScroll>
             <table className={styles.table}>
               <caption className={styles.meta}>Son pahalı aramalar</caption>
               <thead>
@@ -240,10 +241,10 @@ export function ProfileTab({ user, canReveal }: { user: UserProfile; canReveal: 
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : null}
         {recentLedger.length > 0 ? (
-          <div className={styles.tableWrap}>
+          <TableScroll>
             <table className={styles.table}>
               <caption className={styles.meta}>Bonus defteri (son kayıtlar)</caption>
               <thead>
@@ -269,7 +270,7 @@ export function ProfileTab({ user, canReveal }: { user: UserProfile; canReveal: 
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : null}
       </Section>
 
@@ -277,8 +278,9 @@ export function ProfileTab({ user, canReveal }: { user: UserProfile; canReveal: 
         {user.identities.length === 0 ? (
           <p className={styles.muted}>Bağlı giriş sağlayıcısı yok (eski e-posta bağlantısı).</p>
         ) : (
-          <div className={styles.tableWrap}>
+          <TableScroll>
             <table className={styles.table}>
+              <caption className={styles.srOnly}>Giriş yöntemleri</caption>
               <thead>
                 <tr>
                   <th scope="col">Sağlayıcı</th>
@@ -298,7 +300,7 @@ export function ProfileTab({ user, canReveal }: { user: UserProfile; canReveal: 
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </Section>
     </>

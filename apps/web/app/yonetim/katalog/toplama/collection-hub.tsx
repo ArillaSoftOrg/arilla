@@ -16,6 +16,7 @@ import { requireCapability } from "../../../lib/dal.ts";
 import styles from "../../admin.module.css";
 import { KpiCard, KpiGroup, Notice, PageHeader, Section } from "../../admin-ui.tsx";
 import { formatCount, formatDateOrDash, formatPermissionBasis } from "../../format.ts";
+import { TableScroll } from "../../table-scroll-client.tsx";
 import { AutoCollectProvider } from "./auto-collect.tsx";
 import { CatalogFunnelSection } from "./catalog-funnel-section.tsx";
 import {
@@ -115,16 +116,17 @@ export async function CollectionHub({
         title="Genel bakış"
         description="Sırası gelen kaynak: vadesi gelmiş kaynaklardan son koşusu en eski olan. Aynı anda tek zamanlanmış koşu açılır."
       >
-        <div className={styles.tableWrap}>
+        <TableScroll>
           <table className={styles.table}>
+            <caption className={styles.srOnly}>Toplama kaynakları</caption>
             <thead>
               <tr>
-                <th>Kaynak</th>
-                <th>Yöntem</th>
-                <th>Zamanlanmış toplama</th>
-                <th>En erken</th>
-                <th>Son koşu</th>
-                <th>Şablon</th>
+                <th scope="col">Kaynak</th>
+                <th scope="col">Yöntem</th>
+                <th scope="col">Zamanlanmış toplama</th>
+                <th scope="col">En erken</th>
+                <th scope="col">Son koşu</th>
+                <th scope="col">Şablon</th>
               </tr>
             </thead>
             <tbody>
@@ -152,7 +154,7 @@ export async function CollectionHub({
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </Section>
 
       <AutoCollectProvider autoEnabled={autoEnabled} labels={labels}>
@@ -319,15 +321,20 @@ function SourcePanel({
       )}
 
       <Section id={`gecmis-${id}`} title="Son koşular">
-        <div className={styles.tableWrap}>
+        <TableScroll>
           <table className={styles.table}>
+            <caption className={styles.srOnly}>Son toplama koşuları</caption>
             <thead>
               <tr>
-                <th>Koşu</th>
-                <th>Durum</th>
-                <th>Başlangıç</th>
-                <th className="num">İstek</th>
-                <th className="num">Benzersiz ürün</th>
+                <th scope="col">Koşu</th>
+                <th scope="col">Durum</th>
+                <th scope="col">Başlangıç</th>
+                <th scope="col" className="num">
+                  İstek
+                </th>
+                <th scope="col" className="num">
+                  Benzersiz ürün
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -346,7 +353,7 @@ function SourcePanel({
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </Section>
     </>
   );

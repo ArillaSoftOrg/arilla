@@ -3,7 +3,8 @@ import { getDatabase } from "@arilla/db";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireCapability } from "../../lib/dal.ts";
-import { PageHeader, Panel } from "../admin-ui.tsx";
+import admin from "../admin.module.css";
+import { EmptyPanel, PageHeader, Panel } from "../admin-ui.tsx";
 import { formatDateTime } from "../format.ts";
 import { awardFeedbackAction, blockInviteAction, decideReportAction } from "./actions.ts";
 import styles from "./page.module.css";
@@ -36,7 +37,7 @@ export default async function LeagueAdminPage() {
     ["İncelemedeki iade", report.refundsInReview],
   ];
   return (
-    <>
+    <div className={admin.page}>
       <PageHeader title="Lig ve ManiPuan" description="Rapor ve onay bekleyen katkılar." />
 
       <Panel id="lig-ozet" title="Özet">
@@ -51,6 +52,9 @@ export default async function LeagueAdminPage() {
       </Panel>
 
       <Panel id="lig-dagilim" title="Lig dağılımı">
+        {report.leagues.length === 0 && report.outcomes.length === 0 ? (
+          <EmptyPanel title="Henüz lig dağılımı yok" />
+        ) : null}
         <ul className={styles.list}>
           {report.leagues.map((row) => (
             <li key={row.league}>
@@ -66,7 +70,7 @@ export default async function LeagueAdminPage() {
       </Panel>
 
       <Panel id="lig-bildirim" title={`Sorun bildirimleri (${report.reports.length})`}>
-        {report.reports.length === 0 ? <p>Bekleyen bildirim yok.</p> : null}
+        {report.reports.length === 0 ? <EmptyPanel title="Bekleyen bildirim yok" /> : null}
         <ul className={styles.list}>
           {report.reports.map((row) => (
             <li key={row.id} className={styles.row}>
@@ -90,7 +94,9 @@ export default async function LeagueAdminPage() {
       </Panel>
 
       <Panel id="lig-geri-bildirim" title="Puan verilebilecek geri bildirimler">
-        {report.feedbacks.length === 0 ? <p>Kayıt yok.</p> : null}
+        {report.feedbacks.length === 0 ? (
+          <EmptyPanel title="Puan verilebilecek geri bildirim yok" />
+        ) : null}
         <ul className={styles.list}>
           {report.feedbacks.map((row) => (
             <li key={row.id} className={styles.row}>
@@ -116,7 +122,7 @@ export default async function LeagueAdminPage() {
       </Panel>
 
       <Panel id="lig-davet" title="Davetler">
-        {report.invites.length === 0 ? <p>Davet yok.</p> : null}
+        {report.invites.length === 0 ? <EmptyPanel title="Davet yok" /> : null}
         <ul className={styles.list}>
           {report.invites.map((row) => (
             <li key={row.id} className={styles.row}>
@@ -139,6 +145,6 @@ export default async function LeagueAdminPage() {
           ))}
         </ul>
       </Panel>
-    </>
+    </div>
   );
 }

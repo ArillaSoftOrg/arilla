@@ -81,6 +81,7 @@ export function ClicksChart({
       <details className={styles.dataDetails}>
         <summary className={styles.dataSummary}>Veri tablosu</summary>
         <DataTable<ClickPoint>
+          label={`${unitLabel} bazında ${valueLabel.toLowerCase()}`}
           rows={series}
           rowKey={(point) => point.label}
           columns={[

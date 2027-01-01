@@ -49,6 +49,7 @@ export function WebGridItem({
         .join(" ")}
     >
       <ProductCard
+        quiet={false}
         href={href}
         external
         compactWithoutImage

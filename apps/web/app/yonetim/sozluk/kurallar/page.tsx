@@ -16,6 +16,7 @@ import { requireCapability } from "../../../lib/dal.ts";
 import styles from "../../admin.module.css";
 import { KeyValues, Notice, PageHeader, Panel } from "../../admin-ui.tsx";
 import { formatDateOrDash } from "../../format.ts";
+import { TableScroll } from "../../table-scroll-client.tsx";
 import {
   activateRuleSetAction,
   addRuleSurfaceAction,
@@ -65,12 +66,13 @@ function PlanSummary({ label, preview }: { label: string; preview: RulePreview }
         ]}
       />
       {preview.titles.length > 0 ? (
-        <div className={styles.tableWrap}>
+        <TableScroll>
           <table className={styles.table}>
+            <caption className={styles.srOnly}>Önizleme başlıkları</caption>
             <thead>
               <tr>
-                <th>Başlık</th>
-                <th>Sonuç</th>
+                <th scope="col">Başlık</th>
+                <th scope="col">Sonuç</th>
               </tr>
             </thead>
             <tbody>
@@ -82,7 +84,7 @@ function PlanSummary({ label, preview }: { label: string; preview: RulePreview }
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       ) : null}
     </div>
   );
@@ -201,16 +203,19 @@ export default async function SearchRulesPage({
             Taslağı yayınla
           </button>
         </form>
-        <div className={styles.tableWrap}>
+        <TableScroll>
           <table className={styles.table}>
+            <caption className={styles.srOnly}>Yayın ve sürümler</caption>
             <thead>
               <tr>
-                <th>Sürüm</th>
-                <th>Durum</th>
-                <th className={styles.num}>Kural</th>
-                <th>Yayın</th>
-                <th>Not</th>
-                <th>Eylem</th>
+                <th scope="col">Sürüm</th>
+                <th scope="col">Durum</th>
+                <th scope="col" className={styles.num}>
+                  Kural
+                </th>
+                <th scope="col">Yayın</th>
+                <th scope="col">Not</th>
+                <th scope="col">Eylem</th>
               </tr>
             </thead>
             <tbody>
@@ -233,7 +238,7 @@ export default async function SearchRulesPage({
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         {view.activeVersion !== 0 ? (
           <form action={activateRuleSetAction} className={styles.filters}>
             <input type="hidden" name="version" value={0} />
@@ -243,15 +248,16 @@ export default async function SearchRulesPage({
       </Panel>
 
       <Panel id="kurallar" title="Kurallar (tür × sınıf)" flush>
-        <div className={styles.tableWrap}>
+        <TableScroll>
           <table className={styles.table}>
+            <caption className={styles.srOnly}>Kurallar, tür ve sınıfa göre</caption>
             <thead>
               <tr>
-                <th>Tür</th>
-                <th>Sınıf</th>
-                <th>Davranış</th>
-                <th>Kaynak</th>
-                <th>Durum</th>
+                <th scope="col">Tür</th>
+                <th scope="col">Sınıf</th>
+                <th scope="col">Davranış</th>
+                <th scope="col">Kaynak</th>
+                <th scope="col">Durum</th>
               </tr>
             </thead>
             <tbody>
@@ -300,7 +306,7 @@ export default async function SearchRulesPage({
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <form action={saveNegativeRuleAction} className={styles.filters}>
           <select name="typeId" aria-label="Tür" defaultValue="*">
             <option value="*">Tümü (global)</option>
@@ -375,16 +381,19 @@ export default async function SearchRulesPage({
         {view.candidates.length === 0 ? (
           <p className={styles.muted}>Bekleyen aday yok.</p>
         ) : (
-          <div className={styles.tableWrap}>
+          <TableScroll>
             <table className={styles.table}>
+              <caption className={styles.srOnly}>Kural adayları</caption>
               <thead>
                 <tr>
-                  <th>Tür</th>
-                  <th>Yüzey</th>
-                  <th>Dil</th>
-                  <th className={styles.num}>Skor</th>
-                  <th>Kanıt</th>
-                  <th>Karar</th>
+                  <th scope="col">Tür</th>
+                  <th scope="col">Yüzey</th>
+                  <th scope="col">Dil</th>
+                  <th scope="col" className={styles.num}>
+                    Skor
+                  </th>
+                  <th scope="col">Kanıt</th>
+                  <th scope="col">Karar</th>
                 </tr>
               </thead>
               <tbody>
@@ -418,7 +427,7 @@ export default async function SearchRulesPage({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </Panel>
 
@@ -430,14 +439,17 @@ export default async function SearchRulesPage({
         {view.counters.length === 0 ? (
           <p className={styles.muted}>Sayaç yok (SEARCH_RULES_MODE kapalı olabilir).</p>
         ) : (
-          <div className={styles.tableWrap}>
+          <TableScroll>
             <table className={styles.table}>
+              <caption className={styles.srOnly}>Kural sonuçları, son 7 gün</caption>
               <thead>
                 <tr>
-                  <th>Kural</th>
-                  <th>Yol</th>
-                  <th>Sonuç</th>
-                  <th className={styles.num}>Sayı</th>
+                  <th scope="col">Kural</th>
+                  <th scope="col">Yol</th>
+                  <th scope="col">Sonuç</th>
+                  <th scope="col" className={styles.num}>
+                    Sayı
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -451,7 +463,7 @@ export default async function SearchRulesPage({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </Panel>
     </div>
@@ -475,13 +487,16 @@ function SurfaceTable({
   }[];
 }) {
   return (
-    <div className={styles.tableWrap}>
+    <TableScroll>
       <table className={styles.table}>
+        <caption className={styles.srOnly}>
+          {owner === "type" ? "Ürün türleri ve yüzeyleri" : "Aksesuar sınıfları ve yüzeyleri"}
+        </caption>
         <thead>
           <tr>
-            <th>{owner === "type" ? "Tür" : "Sınıf"}</th>
-            <th>Yüzeyler</th>
-            <th>Yüzey ekle</th>
+            <th scope="col">{owner === "type" ? "Tür" : "Sınıf"}</th>
+            <th scope="col">Yüzeyler</th>
+            <th scope="col">Yüzey ekle</th>
           </tr>
         </thead>
         <tbody>
@@ -545,6 +560,6 @@ function SurfaceTable({
           ))}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   );
 }

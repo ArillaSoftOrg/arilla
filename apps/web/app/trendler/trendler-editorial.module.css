@@ -794,17 +794,14 @@
     margin-block-end: var(--space-1);
   }
 
-  /* Dar ekranda yalniz ok kalir; baslik tek satir. */
+  /* Dar ekranda yalniz ok kalir. Baslik varsayilan yazida tek satira sigar; buyuk tarayici
+     yazisinda alt satira iner (`nowrap` tum sayfa sutununu genisletiyordu). */
   .allToggle {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
-  }
-
-  .allTitle {
-    white-space: nowrap;
   }
 
   .allSummary::after {

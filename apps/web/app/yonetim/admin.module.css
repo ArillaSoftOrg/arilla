@@ -59,6 +59,13 @@
   box-shadow: 0 0 0 var(--focus-ring-offset) var(--brand);
 }
 
+/* Tarih alanlarında klavye odağı tarayıcının iç parçalarına gider; alanın kendisi
+   `:focus-visible` almaz. Halka `:focus-within` ile çizilir. */
+.shell :where(input[type="date"], input[type="datetime-local"]):focus-within {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
 .shell ::selection {
   background: var(--brand);
   color: var(--on-brand);
@@ -903,6 +910,7 @@ details > .navList {
 
 /* biome-ignore lint/style/noDescendingSpecificity: bilinçli sıra; tablo içi bağlam kuralı ortak kuraldan sonra gelir. */
 .tableWrap {
+  position: relative;
   overflow-x: auto;
   border: var(--border-width) solid var(--line);
   border-radius: var(--radius-md);
@@ -920,6 +928,19 @@ details > .navList {
   text-align: left;
   color: var(--ink-muted);
   font-size: var(--font-size-xs);
+}
+
+/* Tablonun ekranda görünmeyen adı; ekran okuyucu okur. */
+.table caption.srOnly,
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .table th,
@@ -1256,6 +1277,16 @@ form.filters,
   align-items: center;
 }
 
+/* Tek onay kutulu / radyolu satır: uzun metin kutunun altına değil, yanında kendi içinde sarar. */
+label.row:has(> input[type="checkbox"], > input[type="radio"]) {
+  flex-wrap: nowrap;
+  min-height: var(--admin-control-height);
+}
+
+label.row > input {
+  flex: none;
+}
+
 /* ------------------------------------------------------------------ */
 /* Ayrıntı, anahtar-değer, form                                         */
 /* ------------------------------------------------------------------ */
@@ -1331,7 +1362,8 @@ form.filters,
 
 /* Onay kutusu satırı: kutu etiketin SOLUNDA (alan etiketlerinin tersine); satır başına etiket sarar,
    kutu daralmaz. Dokunma hedefi etiketin tamamıdır (`:has` kuralıyla aynı yükseklik). */
-.formGrid label.choice {
+.formGrid label.choice,
+.formGrid label:has(> input[type="checkbox"], > input[type="radio"]) {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
