@@ -42,6 +42,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
+import { HOME_COPY } from "../../home-copy.ts";
 import { readConsent } from "../../lib/consent.ts";
 import { requireProductAccess } from "../../lib/dal.ts";
 import { FxCredit } from "../../lib/fx-display.tsx";
@@ -474,6 +475,8 @@ export default async function ProductPage({
                   ) : null}
                 </div>
               ) : null}
+              {/* design.md envanteri: affiliate bildirimi çıkış öncesi ve altbilgide. */}
+              <p className={styles.notice}>{HOME_COPY.affiliateNotice}</p>
             </div>
           ) : null}
 
