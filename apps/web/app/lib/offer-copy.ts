@@ -1,6 +1,6 @@
 /**
  * Teklif satırlarının ve birincil çıkışın metinleri (docs/copy.md `product.*`). Web ürün sayfası
- * ve mobil API aynı cümleleri buradan okur; kurallar `packages/core`'dadır (karar 0402).
+ * ve mobil API aynı cümleleri buradan okur; kurallar `packages/core`'dadır (karar 0404).
  */
 import { isKnownOutOfStock, type ProductForeignOffer } from "@arilla/core";
 import { formatTRY, withLocativeSuffix } from "@arilla/ui";

@@ -42,7 +42,7 @@ const data = (extra: Partial<ProductOfferData> = {}): ProductOfferData => ({
   ...extra,
 });
 
-describe("buildProductOfferView (karar 0402)", () => {
+describe("buildProductOfferView (karar 0404)", () => {
   it("TL teklifi varken yurt dışı teklif başlığa ve tabloya girmez", () => {
     const view = buildProductOfferView(
       data({

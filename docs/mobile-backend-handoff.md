@@ -4,7 +4,7 @@ Mobil işi sırasında bulunan, `/api/mobile/v1` değişikliği gerektiren farkl
 kendiliğinden değiştirmez; her madde ayrı onayla ele alınır. API yalnız eklemeyle değişir (karar 0390).
 
 > 1 Ocak 2027: teklif, fiyat, stok, kur ve varyant kuralları `packages/core`'a taşındı
-> (karar 0402). 1 ve 2. maddeler mobil P1'in API aşamasında bu görünümden kapatılacak.
+> (karar 0404). 1 ve 2. maddeler mobil P1'in API aşamasında bu görünümden kapatılacak.
 
 ## 1. Stoğu bilinmeyen teklif mobilde "Stokta yok" görünüyor
 

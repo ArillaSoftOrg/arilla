@@ -224,7 +224,7 @@ export default async function ProductPage({
     ? await getProductUserState(db, { userId: user.id, productId: product.productId })
     : null;
 
-  // Teklif, fiyat, stok, kur ve geçmiş kuralları core'da (karar 0402); mobil API aynısını okur.
+  // Teklif, fiyat, stok, kur ve geçmiş kuralları core'da (karar 0404); mobil API aynısını okur.
   const now = new Date();
   const view = buildProductOfferView(offerData, now);
   const { merchantOffers, foreignOffers } = offerData;

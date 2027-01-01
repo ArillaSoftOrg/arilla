@@ -1,5 +1,5 @@
 /**
- * Ürün sayfasının teklif kuralları (karar 0402): hangi teklif öne çıkar, başlıkta hangi fiyat
+ * Ürün sayfasının teklif kuralları (karar 0404): hangi teklif öne çıkar, başlıkta hangi fiyat
  * durur, neyle kıyaslanır, hangi geçmiş okunur, fiyat güncel mi. Web sayfası ve mobil API aynı
  * görünümü okur; ikisi de bu kuralları yeniden yazmaz. Yalnız yapı döner, para biçimlemez.
  */

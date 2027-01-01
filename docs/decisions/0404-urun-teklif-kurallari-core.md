@@ -1,4 +1,4 @@
-# 0402 — Ürün teklif kuralları `packages/core`'da
+# 0404 — Ürün teklif kuralları `packages/core`'da
 
 **Tarih:** 1 Ocak 2027. **Durum:** 1. aşama (mobil P1 planı kullanıcı onaylı).
 
