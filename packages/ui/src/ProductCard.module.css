@@ -256,13 +256,13 @@
   grid-area: 2 / 1;
   align-self: start;
   justify-self: end;
-  /* 2rem dugme, 6px ust boslukla baslayan 1.35rem marka satirina dikeyde ortalanir. */
-  margin-top: 0.05rem;
+  /* 32px dugme, 6px ust boslukla baslayan 1.35rem marka satirina dikeyde ortalanir. */
+  margin-top: calc(0.675rem - 10px);
 }
 
-/* Markasiz kart: 2rem dugme adin ilk satirina ortalanir. */
+/* Markasiz kart: dugme adin ilk satirina (13px x 1.35) ortalanir. */
 .withMenu[data-brandless] .menu {
-  margin-top: -0.075rem;
+  margin-top: -1.2px;
 }
 
 /* Oneri rozeti (karar 0306, yumusatildi): marka limonunun acik tonu, antrasit metin. Sag ustteki eylemlere pay birakir. */
