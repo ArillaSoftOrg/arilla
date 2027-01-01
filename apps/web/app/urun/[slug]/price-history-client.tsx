@@ -169,15 +169,6 @@ export function PriceHistoryClient({
   // Karar 0369: tek gözlemde grafik, uç değer ve değişim yoktur; fiyat ve tarih söylenir.
   const observationCount = validObservations(points).length;
   const notes: string[] = [];
-  if (pts.length === 2) {
-    notes.push("Yalnızca iki gözlem var. Aradaki fiyatlar bilinmiyor, bu yüzden çizgi çizilmedi.");
-  }
-  if (observationCount > 1 && view.uncoveredDays > 0 && firstPoint) {
-    const firstEver = points.reduce((a, b) => (a.date < b.date ? a : b));
-    notes.push(
-      `Kayıtlar ${formatHistoryDate(firstEver.date)} tarihinde başlıyor; bu dönemin ilk ${view.uncoveredDays} günü için veri yok.`,
-    );
-  }
   for (const gap of view.gaps) {
     notes.push(
       `${formatHistoryDate(gap.from)} – ${formatHistoryDate(gap.to)} arasında ${gap.days} gün gözlem yok (kesikli çizgi).`,
@@ -439,13 +430,6 @@ export function PriceHistoryClient({
       )}
 
       <ul className={styles.notes}>
-        <li>
-          {currency === "TRY"
-            ? "Fiyatlar TL cinsindendir."
-            : `Fiyatlar ${currency} cinsindendir; TL'ye çevrilmedi.`}{" "}
-          {sparse ? "Gösterilen fiyat" : "Her nokta"} o gün gözlenen en düşük fiyattır. Tarih,
-          fiyatın kontrol edildiği gündür; fiyatın değiştiği gün olmayabilir.
-        </li>
         {notes.map((note) => (
           <li key={note}>{note}</li>
         ))}

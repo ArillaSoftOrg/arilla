@@ -23,13 +23,7 @@ export function DropCard({
       dropPercent={item.dropPercent}
       spark={item.spark}
       approxTry={item.approxTry}
-      note={
-        item.method === "market"
-          ? PRICE_DROP_COPY.marketNote(item.verifiedAt)
-          : item.method === "previous"
-            ? PRICE_DROP_COPY.previousNote
-            : undefined
-      }
+      note={item.method === "previous" ? PRICE_DROP_COPY.previousNote : undefined}
       savingsLabel={PRICE_DROP_COPY.savings}
       aliexpressVariants={aliexpressVariants}
     />
