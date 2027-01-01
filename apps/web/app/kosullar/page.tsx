@@ -34,6 +34,10 @@ export default function KosullarPage() {
           ManiCepte ürün satmaz, stok tutmaz ve ödeme almaz; aksi açıkça belirtilmedikçe listelenen
           ürünlerin satıcısı değildir ve mağaza ile aranızdaki satış sözleşmesinin tarafı olmaz.
         </p>
+        <p>
+          &quot;Mağazaya git&quot; bağlantısı sizi dış bir siteye götürür; oradaki alışverişte o
+          mağazanın yaş ve satış koşulları geçerlidir.
+        </p>
       </section>
 
       <section>
@@ -59,12 +63,23 @@ export default function KosullarPage() {
       </section>
 
       <section>
-        <h2>5. Hesaplar</h2>
+        <h2>5. Yaş, veli izni ve hesaplar</h2>
         <p>
-          Hesap açmak zorunlu değildir. Google ile, Apple ile, e-postanıza gönderilen tek
-          kullanımlık bağlantıyla veya sunulduğunda telefonunuza gönderilen kodla giriş
-          yapabilirsiniz; şifre kullanılmaz. Giriş yaptığınız e-posta, Google, Apple hesabınızın
-          veya telefonunuzun güvenliği sizin sorumluluğunuzdadır; yetkisiz kullanımdan
+          ManiCepte 13 yaş ve üzeri içindir. 13–17 yaşındaysanız hizmeti veli veya vasinizin izniyle
+          kullanabilirsiniz. ManiPuan 18 yaş ve üzeri içindir. 13 yaşından küçükler hizmeti
+          kullanamaz. 13–17 yaşındaki kullanıcının veli veya vasisi bu koşulları onunla birlikte
+          okumalı ve kullanımına izin vermelidir. Yaş ve veli izni için kimlik ya da fotoğraf
+          doğrulaması yapmayız. Veli veya vasi, çocuğa ait hesabın silinmesini bizden isteyebilir.
+        </p>
+        <p>
+          ManiPuan kazanmak ve ödül kullanmak için 18 yaşından büyük olduğunuzu bir kez beyan
+          edersiniz. Beyanın doğru olmadığı anlaşılırsa puan ve ödüller iptal edilebilir.
+        </p>
+        <p>
+          Hesap açmak zorunlu değildir. Google ile, Apple ile, e-posta adresi ve şifreyle,
+          e-postanıza gönderilen tek kullanımlık bağlantıyla veya sunulduğunda telefonunuza
+          gönderilen kodla giriş yapabilirsiniz. Şifrenizin, giriş yaptığınız e-posta, Google, Apple
+          hesabınızın veya telefonunuzun güvenliği sizin sorumluluğunuzdadır; yetkisiz kullanımdan
           şüphelenirseniz bize bildirin.
         </p>
         <p>

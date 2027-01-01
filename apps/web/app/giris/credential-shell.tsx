@@ -75,7 +75,9 @@ export function LegalNote() {
   return (
     <p className={styles.legal}>
       Devam ederek, {SITE_BRAND}'nin <a href="/kosullar">Kullanım Koşulları'nı</a> kabul etmiş ve{" "}
-      <a href="/gizlilik">Gizlilik Politikamızı</a> okuduğunuzu onaylamış olursunuz.
+      <a href="/gizlilik">Gizlilik Politikamızı</a> okuduğunuzu onaylamış olursunuz. ManiCepte 13
+      yaş ve üzeri içindir. 13–17 yaşındaysanız hizmeti veli veya vasinizin izniyle
+      kullanabilirsiniz. ManiPuan 18 yaş ve üzeri içindir.
     </p>
   );
 }
