@@ -11,7 +11,8 @@ Sohbetteki ürün kartları (`ProductCard` `quiet`, karar 0274) kompakt ve görs
 - **Eylemler:** imleçli cihazda (`hover: hover`) favori ve ⋯ düğmeleri kart üstüne gelince/odaklanınca görünür;
   kayıtlı kalp (`aria-pressed="true"`) hep görünür. Dokunmatikte hep görünür (36 px + 4 px dokunma payı).
 - Kapsam: `/sohbet` ızgaraları, alternatif/araştırma/cevap şeritleri, arama turu `ResultGrid`, paylaşılan sohbet.
-  Keşfet (`DiscoveryCard`), `/kaydettiklerim`, `/urun` ve internet (web) kartları DEĞİŞMEZ (`quiet` verilmez).
+  *(Bu kapsam sınırı karar 0399'un 1 Ocak 2027 genişlemesiyle kalktı: Keşfet, `/kaydettiklerim`, `/urun`
+  ve internet kartları da ortak karta geçer.)*
 
 ## Gösterim başlığı
 

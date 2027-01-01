@@ -71,7 +71,11 @@ export interface ProductCardProps {
    * urun sinirina gore kontrollu kirpmayi uygular. Izgara disinda etkisizdir.
    */
   smartMedia?: boolean;
-  /** Sade kart (karar 0274, 0399): kenarliksiz govde, belirgin fiyat; ortak kart standardi. Varsayilan kapali. */
+  /**
+   * Sade kart (karar 0274, 0399): kenarliksiz govde, belirgin fiyat; ortak kart standardi ve VARSAYILAN.
+   * `false` yalniz henuz tasinmamis eski yuzeylerin gecici cikisidir; yeni kullanim eklenmez
+   * (`product-card-standard.test.ts` listeyi sabitler), liste bosalinca eski duzen silinir.
+   */
   quiet?: boolean;
   /**
    * Kisa gosterim basligi (karar 0282, yalniz `quiet`): kartta en cok iki satir gorunur, tam baslik
@@ -119,7 +123,7 @@ export function ProductCard({
   imageSizes = PRODUCT_GRID_IMAGE_SIZES,
   aliexpressVariants = false,
   smartMedia = false,
-  quiet = false,
+  quiet = true,
   displayTitle,
   sellerVerified = false,
   sellerVerifiedLabel,
@@ -127,10 +131,16 @@ export function ProductCard({
 }: ProductCardProps) {
   const metaLabel = offerCount !== undefined && offerCountLabel ? offerCountLabel(offerCount) : "";
 
+  const brandName = cardBrand(brand);
+  const hasMenu = quiet && Boolean(menu);
+  /* Marka yoksa bos satir acilmaz: menu adin ilk satirinin sagina yerlesir (karar 0399). */
+  const brandless = hasMenu && !brandName;
+
   const card = (
     <a
       href={href}
       className={quiet ? `${styles.card} ${styles.quiet}` : styles.card}
+      data-product-card={quiet ? "quiet" : "legacy"}
       {...(external ? { target: "_blank", rel: "nofollow noopener noreferrer sponsored" } : {})}
     >
       {imageUrl || !compactWithoutImage ? (
@@ -156,14 +166,15 @@ export function ProductCard({
       <span className={styles.body}>
         {quiet ? (
           <>
-            {cardBrand(brand) || menu ? (
-              <span className={styles.brandRow} data-menu={menu ? "" : undefined}>
-                <span className={styles.quietBrand}>{cardBrand(brand)}</span>
+            {brandName ? (
+              <span className={styles.brandRow} data-menu={hasMenu ? "" : undefined}>
+                <span className={styles.quietBrand}>{brandName}</span>
               </span>
             ) : null}
             <span
               className={styles.title}
               data-card-title=""
+              data-menu={brandless ? "" : undefined}
               title={displayTitle && displayTitle !== title ? title : undefined}
             >
               {displayTitle ?? title}
@@ -221,10 +232,12 @@ export function ProductCard({
     </a>
   );
 
-  const hasMenu = quiet && Boolean(menu);
   if (!action && !hasMenu) return card;
   return (
-    <div className={hasMenu ? `${styles.withAction} ${styles.withMenu}` : styles.withAction}>
+    <div
+      className={hasMenu ? `${styles.withAction} ${styles.withMenu}` : styles.withAction}
+      data-brandless={brandless ? "" : undefined}
+    >
       {card}
       {hasMenu ? (
         <div className={styles.menu} data-card-action="">

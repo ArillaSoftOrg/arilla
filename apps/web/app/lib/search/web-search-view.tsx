@@ -28,7 +28,7 @@ export function WebPendingItems({ variant = "ara" }: { variant?: WebViewVariant 
       {Array.from({ length: PENDING_SKELETONS }, (_, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: sabit sayıda, sırasız iskelet kartı.
         <li key={i} className={item} aria-hidden="true">
-          <ProductCardSkeleton />
+          <ProductCardSkeleton quiet={false} />
         </li>
       ))}
     </>
