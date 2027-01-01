@@ -49,7 +49,8 @@ export type UserConsentKind =
   | AccountConsentKind
   | CookieConsentKind
   | "privacy_notice"
-  | "chat_image";
+  | "chat_image"
+  | "adult_declaration";
 
 /** 0037: kaydın kaynağı. Eski satırlarda NULL ("sürümsüz kayıt"). */
 export type UserConsentSource =

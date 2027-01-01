@@ -52,6 +52,7 @@ export function config(): Response {
 
 export async function league(user: SessionUser): Promise<Response> {
   const view = await getLeagueOverview(getDatabase(), user.id);
+  const mp = view ? await getMpOverview(getDatabase(), user.id) : null;
   const result: MobileLeague = {
     league: view && {
       name: view.league.name,
@@ -63,7 +64,8 @@ export async function league(user: SessionUser): Promise<Response> {
       note: view.status.note,
       weekEndsAt: view.weekEndsAt,
     },
-    points: view ? ((await getMpOverview(getDatabase(), user.id))?.balance ?? null) : null,
+    points: mp?.adultDeclared ? mp.balance : null,
+    ...(mp ? { adult: mp.adultDeclared } : {}),
   };
   return json(result);
 }

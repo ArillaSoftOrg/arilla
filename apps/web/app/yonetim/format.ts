@@ -410,6 +410,7 @@ const CONSENT_KIND_LABELS: Record<string, string> = {
   cookie_analytics: "Analitik çerezler",
   cookie_marketing: "Pazarlama çerezleri",
   privacy_notice: "Aydınlatma metni gösterildi",
+  adult_declaration: "18 yaş üstü beyanı",
 };
 
 export function consentKindLabel(kind: string): string {

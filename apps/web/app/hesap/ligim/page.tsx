@@ -10,6 +10,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "../../lib/dal.ts";
+import { withdrawAdultAction } from "./actions.ts";
+import { AdultDeclaration } from "./adult-declaration-client.tsx";
 import styles from "./league.module.css";
 import {
   DAY_STATE_LABELS,
@@ -54,7 +56,9 @@ export default async function LigimPage({
   // Hata `error.tsx`e gider: sifir bakiye ya da dusmus lig gosterilmez.
   const overview = await getLeagueOverview(getDatabase(), user.id);
   if (!overview) notFound();
-  const points = await getMpOverview(getDatabase(), user.id);
+  const mp = await getMpOverview(getDatabase(), user.id);
+  // 18+ beyani yoksa bakiye ve gorevler yerine beyan karti cizilir (karar 0387).
+  const points = mp?.adultDeclared ? mp : null;
 
   return (
     <div className={styles.page}>
@@ -83,6 +87,7 @@ export default async function LigimPage({
       </nav>
       {overview.weeklyResult ? <WeeklyResult {...overview.weeklyResult} /> : null}
       {points?.notice ? <PointsNotice key={points.notice.lastId} {...points.notice} /> : null}
+      {mp && !mp.adultDeclared ? <AdultDeclaration /> : null}
       {section === "ligim" ? <LeagueSection overview={overview} all={gecmis === "tum"} /> : null}
       {section === "ligim" && points ? (
         <Link href="/hesap/ligim?bolum=lp" className={styles.link}>
@@ -101,7 +106,17 @@ export default async function LigimPage({
           {points ? <MpAchievements points={points} /> : null}
         </>
       ) : null}
-      {section === "puanlar" && points ? <MpSection points={points} filter={tur} /> : null}
+      {section === "puanlar" && points ? (
+        <>
+          <MpSection points={points} filter={tur} />
+          <form action={withdrawAdultAction}>
+            <p className={styles.hint}>ManiPuan 18 yaş ve üzeri içindir.</p>
+            <button type="submit" className={styles.dismiss}>
+              18+ beyanımı geri al
+            </button>
+          </form>
+        </>
+      ) : null}
       {section === "lp" || (section === "puanlar" && !points) ? (
         <EntrySection overview={overview} />
       ) : null}

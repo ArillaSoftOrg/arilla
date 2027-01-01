@@ -40,7 +40,9 @@ export async function LeagueCard({ userId }: { userId: number }) {
     <section className={styles.card} aria-labelledby="hesap-lig" data-league-card="">
       <LeagueRefresh nextDayAt={overview.nextDayAt} />
       {overview.weeklyResult ? <WeeklyResult {...overview.weeklyResult} /> : null}
-      {points?.notice ? <PointsNotice key={points.notice.lastId} {...points.notice} /> : null}
+      {points?.adultDeclared && points.notice ? (
+        <PointsNotice key={points.notice.lastId} {...points.notice} />
+      ) : null}
       <div className={styles.cardHead}>
         <span className={styles.icon}>
           <LeagueIcon league={overview.league.key} size={28} />
@@ -52,7 +54,13 @@ export async function LeagueCard({ userId }: { userId: number }) {
       <LeagueProgress overview={overview} />
       <p className={styles.status}>{overview.status.message}</p>
       {overview.status.note ? <p className={styles.hint}>{overview.status.note}</p> : null}
-      {points ? (
+      {points && !points.adultDeclared ? (
+        <p className={styles.status}>
+          <Link href="/hesap/ligim" className={styles.link}>
+            ManiPuan (18+): katılmak için beyan ver
+          </Link>
+        </p>
+      ) : points ? (
         <p className={styles.status}>
           <Link href="/hesap/ligim?bolum=puanlar" className={styles.link}>
             {points.balance} ManiPuan
