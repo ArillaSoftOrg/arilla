@@ -158,7 +158,7 @@ const BASE_QUERIES: readonly BenchmarkQuery[] = [
   }),
   q("short-gozluk", "short", "gözlük", {
     type: GLASSES,
-    // Karar 0412: kılıf/kutu/kese/zincir gözlük değildir; canlı sohbette "Glasses Case" sonuç listesini dolduruyordu.
+    // Karar 0413: kılıf/kutu/kese/zincir gözlük değildir; canlı sohbette "Glasses Case" sonuç listesini dolduruyordu.
     leak: String.raw`(kilif|\bcase\b|kordon|chain|strap|\bbez\b|cloth|vida|screw|nose pad|burunluk|\bkutu|\bbox\b|pouch|\bkese|zincir|lanyard)`,
     regression: true,
   }),

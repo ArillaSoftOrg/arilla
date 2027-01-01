@@ -1130,6 +1130,16 @@ const TYPE_CLASSES: Record<string, string[]> = {
  */
 const CONDITIONAL_PAIRS = new Set(["laptop:bag"]);
 
+/**
+ * Tur x sinif ciftlerinden `hard_exclude` olanlar (karar 0413): sinif yuzeyleri o turde ana urunle karismayacak kadar
+ * kesin oldugu icin ana urun sorgusunda her zaman elenir (havuzda ana urun olmasa da listeyi doldurmaz).
+ * Yalniz ELLE SECILMIS, ayri ayri olculmus ciftler girer; genel parca/aksesuar tespiti (`isPartOrAccessory`) ve
+ * `soft_penalty` siniflari kesin sayilmaz, asagi inmeye devam eder: etiketli kayitta o sinyaller ana urunu de
+ * isaretledi ("Bluetooth-compatible" kulaklik, "HEPA Filtreli" supurge, "Lelas Fur" parfum).
+ * Kullanici aksesuari acikca isterse ("gozluk kilifi") sinif `requested` olur ve kural hic uygulanmaz.
+ */
+const HARD_PAIRS = new Set(["eyewear:case", "eyewear:eyewear_accessory"]);
+
 const RULES: NegativeRule[] = [
   ...GLOBAL_CLASSES.map(
     (classId): NegativeRule => ({
@@ -1145,9 +1155,11 @@ const RULES: NegativeRule[] = [
         id: `builtin:${typeId}:${classId}`,
         typeId,
         classId,
-        behavior: CONDITIONAL_PAIRS.has(`${typeId}:${classId}`)
-          ? "conditional_exclude"
-          : "soft_penalty",
+        behavior: HARD_PAIRS.has(`${typeId}:${classId}`)
+          ? "hard_exclude"
+          : CONDITIONAL_PAIRS.has(`${typeId}:${classId}`)
+            ? "conditional_exclude"
+            : "soft_penalty",
         ...(CONDITIONAL_PAIRS.has(`${typeId}:${classId}`) ? { minMainInPool: 10 } : {}),
       }),
     ),

@@ -54,7 +54,7 @@ export function researchNoteKind(run: PlanRun): "started" | "budget" | "none" {
 }
 
 /**
- * Aramasız (yalnız cevap) bir mesajın altındaki araştırma durumu notu (karar 0412). Web ve mobil aynı kararı verir;
+ * Aramasız (yalnız cevap) bir mesajın altındaki araştırma durumu notu (karar 0413). Web ve mobil aynı kararı verir;
  * not YALNIZ sunucunun gerçekten yaptığı ya da engellediği şeyi söyler:
  * - "privacy": gizlilik süzgeci araştırmayı durdurdu (kullanıcıdan istenen bir düzeltme var);
  * - "failed": araştırma başlayıp metin üretemeden başarısız oldu;

@@ -505,7 +505,7 @@ function sourcesBlock(run: ResearchRunView): MobileBlock[] {
 
 function researchBlocks(run: ResearchRunView): MobileBlock[] {
   if (run.status === "skipped") {
-    // Karar 0412: web ile aynı karar (`standaloneResearchNote`); atlanan koşu başarısızlık değildir, yalnız gizlilik notu var.
+    // Karar 0413: web ile aynı karar (`standaloneResearchNote`); atlanan koşu başarısızlık değildir, yalnız gizlilik notu var.
     return standaloneResearchNote(run) === "privacy" ? [text(RESEARCH_COPY.privacySkipped)] : [];
   }
   // Web'deki `ResearchLive`: süren koşu kendi adımlarını ve bölümlerini yoklayarak gösterir.

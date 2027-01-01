@@ -44,7 +44,7 @@ describe("planAssistantMessage (decision 0390)", () => {
   });
 });
 
-describe("standaloneResearchNote (decision 0412)", () => {
+describe("standaloneResearchNote (decision 0413)", () => {
   it("does not call a skipped run a failure", () => {
     expect(standaloneResearchNote(run("skipped", [], "not_needed"))).toBe("none");
     expect(standaloneResearchNote(run("skipped", [], "no_queries"))).toBe("none");

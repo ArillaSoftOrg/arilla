@@ -46,8 +46,8 @@ describe("gözlük türü: kılıf, kutu ve bakım ürünleri gözlük değildir
     "Glasses Cleaning Cloth Microfiber Lens Cloth",
     "Sunglasses Nose Pads Silicone Replacement",
     "Glasses Pouch Soft Storage Bag",
-  ])("gözlük sorgusunda gözlük olmayan ürün ana ürün sayılmaz: %s", (title) => {
-    expect(outcome("güneş gözlüğü", title)).not.toBe("main");
+  ])("gözlük sorgusunda gözlük olmayan ürün KESİN elenir: %s", (title) => {
+    expect(outcome("güneş gözlüğü", title)).toBe("exclude");
   });
 
   it("kullanıcı aksesuarı istiyorsa sorgu aksesuar kipindedir ve kural uygulanmaz", () => {

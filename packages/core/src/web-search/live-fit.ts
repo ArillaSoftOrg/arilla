@@ -181,23 +181,9 @@ export interface LiveFitResult {
     rejected: number;
     /** Koşullu elemeyle (havuzda yeterli ana ürün varken) elenen ürün sayısı. */
     conditionalDropped: number;
-    /** Ana ürün sorgusunda kesin yanlış tür (aksesuar/parça/tema/kural aşağı itmesi) olduğu için listeden çıkarılanlar. */
-    wrongTypeDropped: number;
     rejectedByBudget: number;
   };
 }
-
-/**
- * Kesin yanlış tür (karar 0412): başlık sorulan ürünün parça/aksesuarı (çok dilli ayrım), tür sözü yalnız tema
- * ("Klavye Tasarımlı Yapboz") ya da kural setinin o türe bağladığı aksesuar sınıfı. Bu ürünler ana ürün sorgusunda
- * ilgili ürün eksikliğini DOLDURMAZ: listeden çıkar ve sonuç yoksa boş durum dürüstçe gösterilir. Aksesuar sorgusunda
- * ("gözlük kılıfı") hiçbiri uygulanmaz: istenen sınıf zaten ana ürün sayılır.
- */
-const WRONG_TYPE_REASONS: readonly LiveFitReason[] = [
-  "accessory_or_part",
-  "theme_word",
-  "rule_demoted",
-];
 
 /**
  * Numaralı cihaz sorgusunda (iPhone 15, Galaxy S24...) başlığı cihaz gibi görünen ama fiyatı havuzun çok altında kalan
@@ -281,17 +267,9 @@ export function fitLiveProducts(
       .flatMap((a) => a.fit.offers.map((o) => o.titleFit.minMainInPool))
       .find((k): k is number => k !== null) ?? DEFAULT_MIN_MAIN_IN_POOL;
   const dropConditional = fits.length >= threshold;
-  // Aksesuar sorgusu sorgu düzeyinde bir özelliktir: herhangi bir teklifte işaretliyse tüm havuz için geçerlidir.
-  const accessoryQuery = assessed.some((a) => a.fit.offers.some((o) => o.titleFit.accessoryQuery));
   const demoted: typeof demotedAll = [];
   let conditionalDropped = 0;
-  let wrongTypeDropped = 0;
   for (const entry of demotedAll) {
-    if (!accessoryQuery && entry.fit.reasons.some((r) => WRONG_TYPE_REASONS.includes(r))) {
-      wrongTypeDropped++;
-      rejected.push({ ...entry, fit: { ...entry.fit, verdict: "rejected" } });
-      continue;
-    }
     const conditionalOnly =
       entry.fit.reasons.includes("rule_conditional") &&
       !entry.fit.reasons.includes("rule_demoted") &&
@@ -317,7 +295,6 @@ export function fitLiveProducts(
       alternative: alternatives.length,
       rejected: rejected.length,
       conditionalDropped,
-      wrongTypeDropped,
       rejectedByBudget: rejected.filter((r) =>
         r.fit.reasons.some(
           (x) => x === "over_budget" || x === "under_budget" || x === "price_unknown_with_budget",
