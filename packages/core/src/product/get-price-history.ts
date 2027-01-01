@@ -73,3 +73,36 @@ export async function getForeignPriceHistory(
     points: result.rows.map((row) => ({ date: row.day, minPriceKurus: Number(row.min_price) })),
   };
 }
+
+/**
+ * Daily lowest price across stores as an authorised source reported it (decision 0402). It is not
+ * any store's own history and is shown only with that label.
+ */
+export async function getMarketPriceHistory(
+  db: Database,
+  productId: number,
+  days = 365,
+): Promise<PriceHistoryPoint[]> {
+  const result = await db.execute<RawRow>(sql`
+    WITH market AS (
+      SELECT d.day, MIN(d.price) AS price
+      FROM market_product p
+      JOIN market_price_day d ON d.market_product_id = p.id
+      WHERE p.product_id = ${productId}
+        AND d.day >= current_date - ${days}::int
+      GROUP BY d.day
+    ), own AS (
+      -- Karar 0406: piyasa verisinin son gününden sonrası takip edilen mağazalardandır.
+      SELECT (pp.observed_at AT TIME ZONE 'Europe/Istanbul')::date AS day, MIN(pp.price) AS price
+      FROM offer o
+      JOIN price_point pp ON pp.offer_id = o.id
+      WHERE o.product_id = ${productId} AND pp.in_stock
+        AND pp.observed_at > (SELECT max(day) + 1 FROM market)
+      GROUP BY 1
+    )
+    SELECT day::text AS day, price::text AS min_price
+    FROM (SELECT * FROM market UNION ALL SELECT * FROM own) series
+    ORDER BY series.day
+  `);
+  return result.rows.map((row) => ({ date: row.day, minPriceKurus: Number(row.min_price) }));
+}

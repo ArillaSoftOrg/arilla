@@ -27,6 +27,8 @@
   font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-heading);
   letter-spacing: var(--letter-spacing-h1);
+  /* Büyük yazıda sığmayan uzun sözcük satırı taşırmaz, bölünür (yumuşak tire varsa oradan). */
+  overflow-wrap: anywhere;
 }
 
 /* `/gecmis` urun izgarasi: `/kaydettiklerim` ile ayni sutun kurali. */

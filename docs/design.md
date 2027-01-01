@@ -155,6 +155,23 @@ zemine karşı ~1.3:1). Yeni bir lime eylem bu tabloya eklenmeden kullanılmaz. 
 `brand` düğmesi yüklenirken (`aria-busy`) yarı saydamlaşmaz: koyu lime tonunda tam opak kalır ve
 etiketi okunur (~11:1). Diğer varyantların devre dışı görünümü değişmedi.
 
+### Başarı ve tasarruf rengi (karar 0376, PR 6)
+
+Yeşil metin ve simgede `--savings-ink` kullanılır (web; `--save` karşılığı). Renk tek başına bilgi
+taşımaz: yanında metin, simge ya da yön sözcüğü bulunur.
+
+| Durum | Görünüm |
+| --- | --- |
+| Tasarruf, fiyat düşüşü | Yeşil metin ve grafik işareti |
+| Anket, geri bildirim, iletişim gönderildi | Yeşil onay işareti; başlık ve metin nötr |
+| Sohbette "Ürün kaydedildi", "Fiyat alarmın aktif" | Bildirimde yeşil onay simgesi; metin nötr |
+| Ürün sayfasında "Kaydedildi", "Alarm kuruldu" | Nötr düğmede yeşil onay simgesi, tam opak. Stok alarmında (siyah/beyaz düğme) simge durum satırında |
+| Kaldırma, bilgi, hata, karşılaştırma seçimi | Yeşil değil |
+| Fiyat artışı | Nötr (`--ink-secondary`); yön oku ve "yükseldi"/"arttı", tutar ve yüzde. Kırmızı yalnız hata ve silme içindir |
+
+Fiyat geçmişi grafiğindeki en yüksek fiyat işareti (`--alert`) artış bildirimi değildir, değişmedi.
+Karar 0372'nin "Son görülen fiyat" kuralları aynen geçerlidir; düşüşteki "↓ %N" karar 0399'dadır.
+
 ### Onay pencereleri (karar 0395)
 
 Tek bileşen `ConfirmDialog` (`packages/ui`): yerel modal `<dialog>`, `alertdialog` rolü, başlık ve
@@ -329,6 +346,12 @@ sayfaya özgü bileşenler kendi fazlarında taşınır.
 | `--radius-pill` | 999px | Chip, hap biçimli buton — koda `999px` yazılmaz |
 
 İç içe yüzeylerde iç köşe dıştakinden küçük veya eşittir.
+
+**Ölçek dışında kalan sabit değerler (PR 7).** Görünümü ya da bileşen ölçüsünü değiştireceği için
+taşınmadı; yeni kodda örnek alınmaz: yazı 11, 12, 12,5, 15, 17 (kart fiyatı, karar 0399), 22, 26 ve
+40 px; köşe 9, 16, 24, 28 ve 37 px. `rem` ile yazılmış 13, 14, 16 ve 18 px
+karşılığı yazılar da kalır: eş belirteçleri px birimlidir ve tarayıcının varsayılan yazı boyutu
+ayarını izlemez.
 
 ### Form kontrolleri (karar 0391)
 

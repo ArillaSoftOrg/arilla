@@ -40,6 +40,7 @@ export async function continueGuestChat(input: {
   if (!user || !isChatDiscoveryEnabled() || !canAccessProduct(user) || !hasResults) {
     const data = new FormData();
     data.set("q", message);
+    data.set("from", "guest");
     await startConversationAction(data);
     return;
   }
@@ -77,5 +78,7 @@ export async function continueGuestChat(input: {
       created?.status === "rate_limited" ? (`quota_${created.window ?? "hour"}` as const) : "error";
     redirect(chatUnavailableHref(message, reason));
   }
+  // Model çağrısı olmadan açılan sohbet henüz yapay zekâ sohbeti değildir: `ai_chat_start`
+  // kullanıcının ilk mesajı kabul edilince gönderilir (`chat-client.tsx`).
   redirect(homeConversationHref(created.conversationId));
 }

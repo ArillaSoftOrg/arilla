@@ -199,6 +199,12 @@
   pointer-events: none;
 }
 
+.noticeIcon {
+  margin-inline-end: var(--space-2);
+  color: var(--savings-ink);
+  vertical-align: text-bottom;
+}
+
 .notice:empty {
   padding: 0;
   border: 0;

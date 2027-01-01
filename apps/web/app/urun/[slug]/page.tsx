@@ -1,43 +1,29 @@
 import {
   alertReferencePriceKurus,
   alertSizeNormForVariant,
-  type ComparisonRow,
+  buildProductOfferView,
   canReport,
   findCheaperAlternatives,
-  foreignHeadlineOffer,
-  foreignOfferTimeNotes,
   formatMinorWithCurrency,
   getCategoryTrail,
   getColorVariants,
-  getForeignPriceHistory,
-  getPriceHistory,
-  getPriceStats,
-  getProductForeignOffers,
+  getMarketPriceHistory,
   getProductGallery,
-  getProductPriceComparison,
-  getProductUnverifiedForeignOffers,
+  getProductOfferData,
   getProductUserState,
   getSizeOptions,
-  getVariantPriceHistory,
   isAliExpressImageVariantsEnabled,
   isKnownOutOfStock,
   isProductSitemapEligible,
-  type ProductForeignOffer,
-  priceDropLine,
   readAppUrl,
   recordActivity,
   recordProductView,
   resolveProductSlug,
   serializeJsonLd,
-  variantLowestClaim,
 } from "@arilla/core";
 import {
   formatHistoryDate,
-  HISTORY_FETCH_DAYS,
-  type HistoryObservation,
   istanbulToday,
-  supportsLowestClaim,
-  unverifiedSighting,
   validObservations,
 } from "@arilla/core/price-history-view";
 import { getDatabase } from "@arilla/db";
@@ -51,7 +37,6 @@ import {
   ProductCard,
   Section,
   UpdatedAt,
-  withLocativeSuffix,
 } from "@arilla/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -60,12 +45,20 @@ import { cache } from "react";
 import { HOME_COPY } from "../../home-copy.ts";
 import { readConsent } from "../../lib/consent.ts";
 import { requireProductAccess } from "../../lib/dal.ts";
-import { FxCredit, fxRateNote } from "../../lib/fx-display.tsx";
+import { FxCredit } from "../../lib/fx-display.tsx";
+import { exitLabel } from "../../lib/offer-copy.ts";
+import {
+  OFFER_SURFACES,
+  presentOffers,
+  readSelectedVariant,
+  STOCK_LABELS,
+} from "../../lib/offer-presentation.ts";
 import { cardPriceProps } from "../../lib/search/search-results.tsx";
 import { productShareMetadata } from "../../lib/share-metadata.ts";
 import { ShareButtonClient } from "../../share-button-client.tsx";
 import { BuyBar } from "./buy-bar-client.tsx";
 import { ExpandableTitle } from "./expandable-title-client.tsx";
+import { MarketPriceTable } from "./market-price-table.tsx";
 import { PriceHistoryClient } from "./price-history-client.tsx";
 import { PriceHistorySummary } from "./price-history-summary.tsx";
 import { ProductActionsClient } from "./product-actions-client.tsx";
@@ -76,13 +69,6 @@ import styles from "./product-page.module.css";
 import { ReportProblemClient } from "./report-problem-client.tsx";
 import { SizeSelectorClient } from "./size-selector-client.tsx";
 import { VariantRestockClient } from "./variant-restock-client.tsx";
-
-/** docs/copy.md `product.unit_price`: birim fiyat tamamlayıcıdır, fiyatın yerine geçmez. */
-function unitPriceLabel(row: ComparisonRow): string | undefined {
-  return row.unitPriceKurus !== null && row.unitLabel
-    ? `${row.unitLabel}: ${formatTRY(row.unitPriceKurus)}`
-    : undefined;
-}
 
 /** Mobil sabit çubuk bu öğe ekranda tam görünürken gizlenir (karar 0396). */
 const PRIMARY_EXIT_ID = "birincil-cikis";
@@ -95,111 +81,22 @@ const OFFER_COLUMNS = {
   total: "Toplam",
 };
 
-/** `?boyut=` degeri: tek bir dize, yoksa null. */
-function readSelectedVariant(value: string | string[] | undefined): string | null {
-  const raw = Array.isArray(value) ? value[0] : value;
-  return raw?.trim() ? raw.trim() : null;
-}
-
 /** `?alarm=`: misafirin girişten önce yazdığı hedef (kuruş). Onaysız alarm kurmaz (0369). */
 function readPendingTarget(value: string | string[] | undefined): number | null {
   return typeof value === "string" && /^[1-9]\d{0,11}$/.test(value) ? Number(value) : null;
-}
-
-/** Mağaza satırı ve birincil çıkışın ortak metinleri (docs/copy.md `product.*`). */
-interface OfferLike {
-  merchantName: string;
-  effectiveShipping: number;
-  effectiveTotal: number;
-}
-
-/** docs/copy.md `action.open_at_merchant`: "{mağaza}'da aç", ek ünlü uyumuyla. */
-function openAtMerchantLabel(offer: OfferLike): string {
-  return `${withLocativeSuffix(offer.merchantName)} aç`;
-}
-
-/** Liste satırı: kargo dahil toplam ayrı sütunda durur, burada yalnızca kargo payı. */
-function offerShippingLabel(offer: OfferLike): string {
-  return offer.effectiveShipping === 0
-    ? "Kargo bedava"
-    : `${formatTRY(offer.effectiveShipping)} kargo`;
-}
-
-/** Birincil çıkış: başlıktaki fiyat kargosuz ürün fiyatıdır, burada kargo dahil toplam. */
-function offerTotalLabel(offer: OfferLike): string {
-  return offer.effectiveShipping === 0
-    ? "Kargo bedava"
-    : `Kargo dahil ${formatTRY(offer.effectiveTotal)}`;
-}
-
-/** docs/copy.md `product.offer_difference`: vurgulanan teklife göre kargo dahil toplam farkı. */
-function differenceLabel(total: number, reference: number): string {
-  if (total === reference) return "Aynı tutar";
-  return `${total > reference ? "+" : "−"}${formatTRY(Math.abs(total - reference))}`;
-}
-
-/** docs/copy.md `product.check_at_merchant`: stok dışı teklifin çıkışı (karar 0366). */
-function checkAtMerchantLabel(offer: OfferLike): string {
-  return `${withLocativeSuffix(offer.merchantName)} kontrol et`;
-}
-
-/** Mağaza satırının çıkış metni: stokta olmayan teklif "aç" değil "kontrol et" der. */
-function exitLabel(offer: OfferLike & { inStock: boolean; stockUnknown?: boolean }): string {
-  return isKnownOutOfStock(offer) ? checkAtMerchantLabel(offer) : openAtMerchantLabel(offer);
 }
 
 /**
  * Stok dışı birincil teklif (karar 0366): durum düğmeden ÖNCE ve belirgin söylenir, çıkış
  * ikincil görünümdedir. Katalog geriden gelebileceği için mağaza yine açılabilir.
  */
-function SoldOutNotice() {
+function SoldOutNotice({ title, note }: { title: string; note: string }) {
   return (
     <div className={styles.soldOut}>
-      <p className={styles.soldOutTitle}>Şu an stokta yok</p>
-      <p className={styles.soldOutNote}>
-        Bu bilgi son kontrole ait; mağazada durum değişmiş olabilir.
-      </p>
+      <p className={styles.soldOutTitle}>{title}</p>
+      <p className={styles.soldOutNote}>{note}</p>
     </div>
   );
-}
-
-/**
- * docs/copy.md `product.stock_unknown` (karar 0130): kaynak stok bildirmediginde
- * "stokta yok" YAZILMAZ; bilinmeyen bilgi uydurulmaz.
- */
-const STOCK_UNKNOWN_LABEL = "Stok durumu mağazada görülür";
-
-function formatSure(from: Date, now: Date): string {
-  const minutes = Math.max(1, Math.floor((now.getTime() - from.getTime()) / 60_000));
-  if (minutes < 60) return `${minutes} dakika`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} saat`;
-  return `${Math.floor(hours / 24)} gün`;
-}
-
-/** Fiyatın gözlendiği an, Türkiye saatiyle: "15.10.2026 03:06". */
-function trDateTime(date: Date): string {
-  return new Intl.DateTimeFormat("tr-TR", {
-    dateStyle: "short",
-    timeStyle: "short",
-    timeZone: "Europe/Istanbul",
-  }).format(date);
-}
-
-/** TL karşılığı yalnızca güncel kur varsa (karar 0113, 0255); kur yoksa null, uydurulmaz. */
-function approxTryText(offer: ProductForeignOffer): string | null {
-  return offer.approx
-    ? `${formatTRY(offer.approx.approxTryMinor)} (${fxRateNote({
-        source: offer.approx.quote.source,
-        date: offer.approx.quote.effectiveDate,
-        at: offer.approx.quote.effectiveAt,
-      })})`
-    : null;
-}
-
-/** Canlı kur kullanılan teklif varsa zorunlu atıf bağlantısı görünür (karar 0255). */
-function usesLiveFx(offer: ProductForeignOffer | null | undefined): boolean {
-  return offer?.approx?.quote.source === "exchangerate_dev";
 }
 
 /** `generateMetadata` ve sayfa bileşeni ayni istekte ayni sluğu iki kez çözmesin. */
@@ -301,128 +198,43 @@ export default async function ProductPage({
       ])
     : null;
 
-  const [
-    { merchantOffers, comparison },
-    alternatives,
-    sizeOptions,
-    priceStats,
-    gallery,
-    colorVariants,
-    foreignOffers,
-    categoryTrail,
-  ] = await Promise.all([
-    getProductPriceComparison(db, product.productId, requestedVariant),
-    findCheaperAlternatives(db, product.productId),
-    getSizeOptions(db, product.productId),
-    getPriceStats(db, product.productId),
-    // Karar 0073: offer_image galerisi; kayit yoksa primary_image_url yedegi.
-    getGallery(product.productId, product.primaryImageUrl),
-    product.modelKey
-      ? getColorVariants(db, product.modelKey, product.productId)
-      : Promise.resolve([]),
-    // Karar 0121: TRY dışı teklifler kendi para birimiyle, fiyat zamanıyla (0113/0114).
-    getProductForeignOffers(db, product.productId),
-    getCategoryTrail(db, product.productId),
-  ]);
+  const [offerData, alternatives, sizeOptions, gallery, colorVariants, categoryTrail] =
+    await Promise.all([
+      getProductOfferData(db, product.productId, requestedVariant),
+      findCheaperAlternatives(db, product.productId),
+      getSizeOptions(db, product.productId),
+      // Karar 0073: offer_image galerisi; kayit yoksa primary_image_url yedegi.
+      getGallery(product.productId, product.primaryImageUrl),
+      product.modelKey
+        ? getColorVariants(db, product.modelKey, product.productId)
+        : Promise.resolve([]),
+      getCategoryTrail(db, product.productId),
+    ]);
   await tracking;
   // Kaydet ve alarm düğmeleri sunucudaki gerçek durumla çizilir (karar 0366).
   const userState = user
     ? await getProductUserState(db, { userId: user.id, productId: product.productId })
     : null;
 
-  // Karar 0156: hiç teklifi gösterilemiyorsa nedeni söylenir. Beslemede uzun süredir
-  // görülmeyen teklifin fiyatı gösterilmez; "mağaza fiyatı yok" demek de yanlış olurdu.
-  const unverifiedForeign =
-    foreignOffers.length === 0 && merchantOffers.length === 0
-      ? await getProductUnverifiedForeignOffers(db, product.productId)
-      : null;
-
-  // Basit modda urun gecmisi; varyant modunda YALNIZCA secili varyantin
-  // gecmisi (0037). Secim yoksa gecmis yok: boyutlar karismaz.
-  const variantHistory =
-    comparison.mode === "variants" && comparison.selectedKey
-      ? await getVariantPriceHistory(db, product.productId, comparison.selectedKey)
-      : null;
-  // TL teklifi yoksa geçmiş, başlıktaki yurt dışı teklifin KENDİ para biriminde çizilir
-  // (çevrilmez, para birimleri karıştırılmaz); TL teklifi varsa geçmiş TL'dir.
-  const foreignHistory =
-    comparison.mode !== "variants" && merchantOffers.length === 0 && foreignOffers[0]
-      ? await getForeignPriceHistory(
-          db,
-          product.productId,
-          foreignOffers[0].currency,
-          HISTORY_FETCH_DAYS,
-        )
-      : null;
-  const priceHistory =
-    comparison.mode === "variants"
-      ? (variantHistory?.points ?? [])
-      : merchantOffers.length > 0
-        ? await getPriceHistory(db, product.productId, HISTORY_FETCH_DAYS)
-        : (foreignHistory?.points ?? []);
-  // Geçmiş seri kendi para biriminde okunur: yurt dışı seri çevrilmez (karar 0121/0168).
-  const historyCurrency = foreignHistory ? foreignHistory.currency : "TRY";
-  const historyObservations: HistoryObservation[] = validObservations(
-    priceHistory.map((point) => ({ date: point.date, priceMinor: point.minPriceKurus })),
-  );
-  // Varyant geçmişi 90 günle sınırlıdır (variantLowestClaim ile aynı pencere); diğerleri 730.
-  const historyHorizonDays = comparison.mode === "variants" ? 90 : HISTORY_FETCH_DAYS;
-  const todayIso = istanbulToday(new Date());
-
-  // docs/decisions/0033: teklifler farkli ticari varyantlar (60 ml / 100 ml)
-  // satiyorsa fiyatlar yalnizca SECILI varyant icinde karsilastirilir. Basit
-  // modda (varyant fiyati etkilemiyor) eski akis aynen gecerli.
-  const variantMode = comparison.mode === "variants" ? comparison : null;
-  const cheapest = merchantOffers[0];
-  // compareMerchants yalnizca kargo dahil toplama gore siralar (stok bilmez).
-  // Birincil cikis ve "En uygun fiyat" etiketi stokta olan en uygun teklife
-  // gider; hic stokta teklif yoksa en uygun teklif kalir.
-  // Stogu bilinmeyen teklif, stokta olmadigi BILINEN tekliften once gelir (karar 0130).
-  const primaryOffer =
-    merchantOffers.find((offer) => offer.inStock) ??
-    merchantOffers.find((offer) => offer.stockUnknown) ??
-    cheapest;
-  const singleOffer = merchantOffers.length === 1;
-  // Karar 0127: TL teklifi yoksa başlıkta yurt dışı teklif KENDİ para birimiyle gösterilir
-  // ("mağaza fiyatı yok" yanlış olurdu). Varyant modu yalnızca TL tekliflerden oluşur.
-  const foreignHeadline = variantMode
-    ? null
-    : foreignHeadlineOffer(merchantOffers.length > 0, foreignOffers);
-  // Tek yurt dışı teklif başlıkta gösterildiyse aynı satır aşağıda tekrar edilmez.
-  const showForeignList = foreignOffers.length > (foreignHeadline ? 1 : 0);
-
-  const positionLines: string[] = [];
-  // Urun duzeyi fiyat istatistigi boyutlari karistirir; varyant modunda
-  // "son 90 gunun en dusugu" iddiasi hangi boyut icin oldugunu bilmez.
-  // docs/copy.md `product.price_lowest_90d`: gece hesaplanan yüzdelik değil, gözlemlerin kendisi.
-  if (
-    !variantMode &&
-    cheapest &&
-    supportsLowestClaim(historyObservations, cheapest.currentPrice, todayIso)
-  ) {
-    positionLines.push("Son 90 günün en düşük fiyatı");
-  }
-  const dropLine = variantMode
-    ? null
-    : priceDropLine(priceStats?.dropCount90d ?? null, merchantOffers.length);
-  if (dropLine) positionLines.push(dropLine);
-
+  // Teklif, fiyat, stok, kur ve geçmiş kuralları core'da (karar 0404); mobil API aynısını okur.
   const now = new Date();
-  if (
-    variantMode?.best &&
-    variantHistory &&
-    variantLowestClaim(variantHistory, variantMode.best.priceKurus, now) &&
-    supportsLowestClaim(historyObservations, variantMode.best.priceKurus, todayIso)
-  ) {
-    positionLines.push("Son 90 günün en düşük fiyatı");
-  }
-  const listPriceNoteText =
-    !variantMode &&
-    priceStats?.listPriceInflated &&
-    priceStats.listPriceRaisedAt &&
-    cheapest?.listPrice
-      ? `Liste fiyatı ${formatSure(priceStats.listPriceRaisedAt, now)} önce ${formatTRY(cheapest.listPrice)} idi.`
-      : null;
+  const view = buildProductOfferView(offerData, now);
+  const { merchantOffers, foreignOffers } = offerData;
+  const {
+    variants: variantMode,
+    selectedOption,
+    primaryOffer,
+    exit,
+    soldOut,
+    foreignHeadline,
+    sighting,
+  } = view;
+  // Cümleler ve seçimler mobil API ile aynı sunumdan (karar 0405).
+  const presented = presentOffers(offerData, view, {
+    priceUpdatedAt: product.priceUpdatedAt,
+    now,
+  });
+  const { headline, primary, variantPicker, offers: table, foreign, seenOn } = presented;
 
   // docs/routes.md "Teknik kurallar": Product ve Offer yapılandırılmış verisi.
   // schema.org `url` mutlak olmalı - APP_URL yoksa alan tamamen atlanır,
@@ -440,63 +252,30 @@ export default async function ProductPage({
     merchantOffers,
   });
 
-  const showOffers = !singleOffer && merchantOffers.length > 0;
-  // Gecmis grafigi gunluk en dusugu tum boyutlardan alir: varyant modunda
-  // yaniltici olur, gizlenir (varyant bazli gecmis henuz yok).
-  // Grafik en az iki GERCEK gunle cizilir; varyant modunda yalnizca secili
-  // varyantin gecmisi (0037). Nokta sentezlenmez.
-  const showHistory = historyObservations.length >= 1;
-  const historyCoverageNote =
-    variantHistory && !variantHistory.complete && variantHistory.compatibleOfferCount > 0
-      ? `Geçmiş, bu boyutu satan ${variantHistory.compatibleOfferCount} mağazanın ${variantHistory.contributingOfferCount} tanesinin verisini içeriyor.`
-      : null;
-  const variantBest = variantMode?.best ?? null;
-  // Karar 0372: güncel olarak doğrulanamayan fiyat "son görülen" diye sunulur. Varyantta seçili
-  // boyutun gözlemi yoksa (ya da seçim yoksa) ürünün son gözlemi esas alınır.
-  const sightingPoints =
-    variantMode && historyObservations.length === 0
-      ? (await getPriceHistory(db, product.productId, HISTORY_FETCH_DAYS)).map((point) => ({
-          date: point.date,
-          priceMinor: point.minPriceKurus,
-        }))
-      : historyObservations;
-  const sighting = unverifiedSighting(
-    sightingPoints,
-    todayIso,
-    foreignHeadline?.sourceStatus === "not_current",
+  // Grafik en az bir GERÇEK günle çizilir; nokta sentezlenmez.
+  // Karar 0402: izinli kaynaktan gelen piyasa geçmişi varsa grafik onu, açık etiketiyle çizer.
+  // Özet ve "en düşük" iddiaları kendi gözlemlerimizde kalır.
+  const marketHistory = validObservations(
+    (await getMarketPriceHistory(db, product.productId)).map((point) => ({
+      date: point.date,
+      priceMinor: point.minPriceKurus,
+    })),
   );
-  // Doğrulanamayan fiyat "en uygun" diye sunulmaz: rozet yalnızca gözlenen sırayı anlatır.
-  const bestOfferLabel = sighting ? "Son görülen en düşük fiyat" : "En uygun fiyat";
-  const seenOn = sighting?.observedOn
-    ? `${formatHistoryDate(sighting.observedOn)} tarihinde gözlendi`
-    : null;
-  const variantFieldLabel = variantMode?.options.every((option) => option.key.startsWith("beden:"))
-    ? "Beden"
-    : "Boyut";
-  const selectedOption = variantMode?.options.find((o) => o.key === variantMode.selectedKey);
-  const variantRows = variantMode?.rows ?? [];
-  const variantOfferCount = new Set(variantRows.map((row) => row.offerId)).size;
-  // Teklif var ama hiçbiri satılmıyor (stok bilinmiyorsa "yok" sayılmaz; karar 0130).
-  const soldOut = merchantOffers.length > 0 && merchantOffers.every(isKnownOutOfStock);
-  // Fark, vurgulanan teklife göredir; hiçbiri satılmıyorsa listenin ilkine.
-  const referenceTotal = (soldOut ? cheapest : primaryOffer)?.effectiveTotal ?? 0;
-  // Varyant modunda yalnızca seçili boyut içinde fark yazılır: farklı boyutlar kıyaslanmaz.
-  const variantReferenceTotal = variantMode?.selectedKey
-    ? (variantBest ?? variantRows[0])?.effectiveTotal
-    : undefined;
+  const lastMarketDay = marketHistory.at(-1)?.date;
+  const showMarket = marketHistory.length >= 2;
+  const showHistory = view.history.points.length >= 1;
   const sizeOptionLabel = (sizeNorm: string) =>
     sizeOptions.find((size) => size.sizeNorm === sizeNorm)?.sizeLabel ?? sizeNorm;
 
   // Mobil sabit çubuk (karar 0372): sayfadaki birincil çıkışla aynı teklif, adres ve görünüm.
-  const barOffer = variantMode ? variantBest : primaryOffer;
-  const bar = barOffer
+  const bar = exit
     ? {
         label: sighting ? "Son görülen fiyat" : "En uygun teklif",
-        price: formatTRY("priceKurus" in barOffer ? barOffer.priceKurus : barOffer.currentPrice),
-        href: `/git/${barOffer.offerId}?surface=product_primary`,
+        price: formatTRY(exit.priceKurus),
+        href: `/git/${exit.offer.offerId}?surface=product_primary`,
         rel: "noopener noreferrer",
-        text: exitLabel(barOffer),
-        soldOut: isKnownOutOfStock(barOffer),
+        text: exitLabel(exit.offer),
+        soldOut: isKnownOutOfStock(exit.offer),
       }
     : foreignHeadline
       ? {
@@ -558,60 +337,29 @@ export default async function ProductPage({
           <div className={styles.priceBlock}>
             {/* 3. Fiyat farkı bloğu. Varyant modunda: seçili varyantın en uygun
                 teklifi; seçim yoksa karşılaştırma değil "Başlangıç fiyatı". */}
-            {variantMode ? (
-              variantBest && selectedOption ? (
-                <>
-                  {sighting ? <p className={styles.seenLabel}>Son görülen fiyat</p> : null}
-                  <PriceDiffBlock
-                    currentPriceKurus={variantBest.priceKurus}
-                    listPriceKurus={variantBest.listPriceKurus}
-                    savingLabel={(saving) => `${formatTRY(saving)} tasarruf`}
-                    listPriceLabel="Liste fiyatı"
-                    {...(sighting
-                      ? {}
-                      : { currentPriceLabel: `En uygun teklif, ${selectedOption.label}` })}
-                  />
-                  {unitPriceLabel(variantBest) ? (
-                    <p className={styles.variantHint}>{unitPriceLabel(variantBest)}</p>
-                  ) : null}
-                </>
-              ) : (
-                <div className={styles.startingPrice}>
-                  <p className={styles.startingLabel}>
-                    {sighting ? "Son görülen fiyat" : "Başlangıç fiyatı"}
-                  </p>
-                  <p className={styles.startingValue}>
-                    {formatTRY(variantMode.startingPriceKurus)}
-                  </p>
-                  <p className={styles.variantHint}>
-                    {variantMode.selectedMissing
-                      ? `Seçtiğin ${variantFieldLabel.toLocaleLowerCase("tr-TR")} şu an hiçbir mağazada yok. Başka bir seçenek dene.`
-                      : `Fiyat ${variantFieldLabel.toLocaleLowerCase("tr-TR")} seçimine göre değişir. Karşılaştırmak için bir seçenek seç.`}
-                  </p>
-                </div>
-              )
-            ) : cheapest ? (
+            {headline.style === "price" ? (
               <>
-                {sighting ? <p className={styles.seenLabel}>Son görülen fiyat</p> : null}
+                {headline.seenLabel ? (
+                  <p className={styles.seenLabel}>{headline.seenLabel}</p>
+                ) : null}
                 <PriceDiffBlock
-                  currentPriceKurus={cheapest.currentPrice}
-                  listPriceKurus={cheapest.listPrice}
+                  currentPriceKurus={headline.priceKurus}
+                  listPriceKurus={headline.listPriceKurus}
                   savingLabel={(saving) => `${formatTRY(saving)} tasarruf`}
                   listPriceLabel="Liste fiyatı"
-                  {...(sighting ? {} : { currentPriceLabel: "En uygun teklif" })}
+                  {...(headline.srLabel ? { currentPriceLabel: headline.srLabel } : {})}
                 />
+                {headline.unitPrice ? (
+                  <p className={styles.variantHint}>{headline.unitPrice}</p>
+                ) : null}
               </>
-            ) : foreignHeadline ? (
+            ) : headline.style === "block" ? (
               <div className={styles.startingPrice}>
-                <p className={styles.startingLabel}>
-                  {sighting ? "Yurt dışı teklifi · Son görülen fiyat" : "Yurt dışı teklifi"}
-                </p>
-                <p className={styles.startingValue}>
-                  {formatMinorWithCurrency(foreignHeadline.priceMinor, foreignHeadline.currency)}
-                </p>
+                <p className={styles.startingLabel}>{headline.label}</p>
+                <p className={styles.startingValue}>{headline.price}</p>
                 <p className={styles.variantHint}>
-                  {`${approxTryText(foreignHeadline) ?? "Güncel kur olmadığı için TL karşılığı verilmiyor."} Kargo, gümrük ve vergi belirsiz. TL tutarı kesin mağaza satış fiyatı değildir.`}
-                  {usesLiveFx(foreignHeadline) ? (
+                  {headline.hint}
+                  {headline.fxCredit ? (
                     <>
                       {" "}
                       <FxCredit />
@@ -620,47 +368,24 @@ export default async function ProductPage({
                 </p>
               </div>
             ) : (
-              <p className={styles.noOffers}>
-                {unverifiedForeign && unverifiedForeign.count > 0
-                  ? `Güncel fiyat doğrulanamadı.${
-                      unverifiedForeign.lastConfirmedAt
-                        ? ` Yurt dışı teklifi en son ${trDateTime(unverifiedForeign.lastConfirmedAt)} tarihinde görüldü.`
-                        : ""
-                    }`
-                  : "Şu an bu ürün için mağaza fiyatı yok."}
-              </p>
+              <p className={styles.noOffers}>{headline.message}</p>
             )}
 
             {/* 12. Kaynak + son güncelleme - design.md: "Fiyatın yanında güncellenme zamanı yazılır". */}
             <div className={styles.priceMeta}>
-              {foreignHeadline ? (
-                <>
-                  <UpdatedAt text={`Kaynak: ${foreignHeadline.merchantName}`} />
-                  {/* Son fiyat kaydı ile kaynakta son görülme ayrı söylenir; son sürümde olmayan
-                      teklif güncel diye sunulmaz (fiyat yine de gizlenmez). */}
-                  {foreignOfferTimeNotes(foreignHeadline, trDateTime).map((note) => (
-                    <UpdatedAt key={note} text={note} />
-                  ))}
-                </>
-              ) : sighting ? (
-                <UpdatedAt
-                  text={[primaryOffer?.merchantName, seenOn].filter(Boolean).join(" · ")}
-                />
-              ) : product.priceUpdatedAt ? (
-                <UpdatedAt
-                  text={`${primaryOffer ? `${primaryOffer.merchantName} · ` : ""}${formatSure(product.priceUpdatedAt, now)} önce güncellendi`}
-                />
-              ) : null}
+              {presented.sourceLines.map((line) => (
+                <UpdatedAt key={line} text={line} />
+              ))}
             </div>
 
             {/* Karar 0168: fiyat geçmişi özeti fiyatın hemen altında, tek tıkla bölüme gider. */}
             {showHistory && !variantMode ? (
               <PriceHistorySummary
-                points={historyObservations}
-                currency={historyCurrency}
-                today={todayIso}
-                horizonDays={historyHorizonDays}
-                unverified={foreignHeadline?.sourceStatus === "not_current"}
+                points={view.history.points}
+                currency={view.history.currency}
+                today={view.today}
+                horizonDays={view.history.horizonDays}
+                unverified={view.history.unverified}
               />
             ) : variantMode ? (
               <a className={styles.compareLink} href="#fiyat-gecmisi">
@@ -669,23 +394,23 @@ export default async function ProductPage({
             ) : null}
 
             {/* 4. Fiyat konumu cümlesi */}
-            <PricePositionText lines={positionLines} />
+            <PricePositionText lines={presented.positionLines} />
 
             {/* 5. Sahte indirim notu */}
-            {listPriceNoteText ? <ListPriceNote text={listPriceNoteText} /> : null}
+            {presented.listPriceNote ? <ListPriceNote text={presented.listPriceNote} /> : null}
           </div>
 
           {/* Birincil çıkış: stokta olan en uygun teklif (tek teklifte o teklif).
               Mağaza listesi tek teklifte gizlendiği için (pages.md) görünen çıkış budur. */}
           {/* Varyant modu: seçim + birincil çıkış yalnızca uyumlu teklife. */}
-          {variantMode ? (
+          {variantPicker ? (
             <div className={styles.fieldGroup} id="secenekler">
               <p id="varyant-baslik" className={styles.fieldLabel}>
-                {variantFieldLabel}
+                {variantPicker.label}
               </p>
               {/* biome-ignore lint/a11y/noRedundantRoles: list-style: none WebKit/VoiceOver'da liste rolunu dusurur. */}
               <ul className={styles.variantList} role="list" aria-labelledby="varyant-baslik">
-                {variantMode.options.map((option) => (
+                {variantPicker.options.map((option) => (
                   <li key={option.key}>
                     {/* Kaydırma konumu korunur; ön yükleme yok (sunucu bakma kaydı yazar). */}
                     <Link
@@ -693,20 +418,16 @@ export default async function ProductPage({
                       scroll={false}
                       prefetch={false}
                       className={styles.variantOption}
-                      aria-current={option.key === variantMode.selectedKey ? "true" : undefined}
+                      aria-current={option.selected ? "true" : undefined}
                       rel="nofollow"
                     >
                       <span data-reserve-label={option.label}>{option.label}</span>
                       <span
                         className={
-                          option.inStock || option.stockUnknown
-                            ? styles.variantMeta
-                            : styles.variantUnavailable
+                          option.available ? styles.variantMeta : styles.variantUnavailable
                         }
                       >
-                        {option.inStock || option.stockUnknown
-                          ? `${formatTRY(option.minPriceKurus)}'den`
-                          : "Şu an stokta yok"}
+                        {option.meta}
                       </span>
                     </Link>
                   </li>
@@ -715,72 +436,34 @@ export default async function ProductPage({
             </div>
           ) : null}
 
-          {variantMode ? (
-            variantBest ? (
-              <div className={styles.primaryOffer}>
-                {isKnownOutOfStock(variantBest) ? <SoldOutNotice /> : null}
-                <a
-                  id={PRIMARY_EXIT_ID}
-                  href={`/git/${variantBest.offerId}?surface=product_primary`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={isKnownOutOfStock(variantBest) ? styles.checkCta : styles.primaryCta}
-                >
-                  {exitLabel(variantBest)}
-                </a>
-                <p className={styles.primaryMeta}>
-                  <span>{offerTotalLabel(variantBest)}</span>
-                  {variantBest.stockUnknown && !variantBest.inStock ? (
-                    <span className={styles.stockUnknown}>{STOCK_UNKNOWN_LABEL}</span>
-                  ) : null}
-                </p>
-                {variantOfferCount > 1 ? (
-                  <a href="#magazalar" className={styles.compareLink}>
-                    {`${variantOfferCount} mağaza ilanını karşılaştır`}
-                  </a>
-                ) : null}
-                <p className={styles.notice}>{HOME_COPY.affiliateNotice}</p>
-              </div>
-            ) : null
-          ) : primaryOffer ? (
+          {/* Birincil çıkış: stokta olan en uygun teklif, varyant modunda seçili boyutun en
+              uygunu, TL teklifi yoksa yurt dışı teklif. attribution: kural 8, /git üzerinden. */}
+          {primary ? (
             <div className={styles.primaryOffer}>
-              {isKnownOutOfStock(primaryOffer) ? <SoldOutNotice /> : null}
-              {/* attribution: CLAUDE.md kural 8 - dogrudan offer.url'e degil, /git uzerinden. */}
+              {primary.soldOut ? <SoldOutNotice {...primary.soldOut} /> : null}
               <a
                 id={PRIMARY_EXIT_ID}
-                href={`/git/${primaryOffer.offerId}?surface=product_primary`}
+                href={`/git/${primary.offerId}?surface=${OFFER_SURFACES.primary}`}
                 target="_blank"
-                rel="noopener noreferrer"
-                className={isKnownOutOfStock(primaryOffer) ? styles.checkCta : styles.primaryCta}
+                rel={primary.foreign ? "nofollow sponsored noopener" : "noopener noreferrer"}
+                className={primary.look === "check" ? styles.checkCta : styles.primaryCta}
               >
-                {exitLabel(primaryOffer)}
+                {primary.label}
               </a>
-              <p className={styles.primaryMeta}>
-                <span>{offerTotalLabel(primaryOffer)}</span>
-                {primaryOffer.stockUnknown && !primaryOffer.inStock ? (
-                  <span className={styles.stockUnknown}>{STOCK_UNKNOWN_LABEL}</span>
-                ) : null}
-              </p>
-              {showOffers ? (
+              {primary.totalLabel ? (
+                <p className={styles.primaryMeta}>
+                  <span>{primary.totalLabel}</span>
+                  {primary.stockNote ? (
+                    <span className={styles.stockUnknown}>{primary.stockNote}</span>
+                  ) : null}
+                </p>
+              ) : null}
+              {primary.compareLabel ? (
                 <a href="#magazalar" className={styles.compareLink}>
-                  {`${merchantOffers.length} mağaza ilanını karşılaştır`}
+                  {primary.compareLabel}
                 </a>
               ) : null}
               {/* design.md envanteri: affiliate bildirimi çıkış öncesi ve altbilgide. */}
-              <p className={styles.notice}>{HOME_COPY.affiliateNotice}</p>
-            </div>
-          ) : foreignHeadline ? (
-            <div className={styles.primaryOffer}>
-              {/* attribution: kural 8 - /git uzerinden; TRY disi tutar click'e yazilmaz (0113). */}
-              <a
-                id={PRIMARY_EXIT_ID}
-                href={`/git/${foreignHeadline.offerId}?surface=product_primary`}
-                target="_blank"
-                rel="nofollow sponsored noopener"
-                className={styles.primaryCta}
-              >
-                {`${foreignHeadline.merchantName} sayfasında aç`}
-              </a>
               <p className={styles.notice}>{HOME_COPY.affiliateNotice}</p>
             </div>
           ) : null}
@@ -867,11 +550,9 @@ export default async function ProductPage({
         </div>
       </div>
 
-      {/* 7. Mağaza listesi, varyant modu: seçiliyse yalnızca uyumlu satırlar
-          ve "En uygun fiyat"; seçim yoksa her satır kendi boyutuyla, rozet yok. */}
-      {variantMode &&
-      variantRows.length > 0 &&
-      (variantOfferCount > 1 || !variantMode.selectedKey) ? (
+      {/* 7. Mağaza listesi. Varyant modunda seçiliyse yalnız uyumlu satırlar; seçim yoksa her
+          satır kendi boyutuyla, rozet yok. Basit modda tek teklifte atlanır (pages.md). */}
+      {table ? (
         <Section
           spacing="compact"
           id="magazalar"
@@ -880,48 +561,37 @@ export default async function ProductPage({
         >
           <div className={styles.sectionHeader}>
             <h2 id="magazalar-baslik" className={styles.sectionTitle}>
-              {selectedOption ? `Mağaza fiyatları, ${selectedOption.label}` : "Mağaza fiyatları"}
+              {table.title}
             </h2>
-            <p className={styles.sectionMeta}>{`${variantOfferCount} mağaza ilanı`}</p>
+            <p className={styles.sectionMeta}>{table.countLabel}</p>
           </div>
           <MerchantList
             aria-labelledby="magazalar-baslik"
-            offers={variantRows.map((row, index) => {
-              const note = unitPriceLabel(row);
-              return {
-                rowKey: row.rowKey,
-                offerId: row.offerId,
-                merchantName: row.merchantName,
-                ...(variantMode.selectedKey
-                  ? {}
-                  : { variantLabel: row.variantLabel ?? "Boyutu belirtilmemiş" }),
-                ...(note ? { note } : {}),
-                totalLabel: formatTRY(row.effectiveTotal),
-                shippingLabel: offerShippingLabel(row),
-                inStock: row.inStock,
-                stockUnknown: row.stockUnknown,
-                exitHref: `/git/${row.offerId}?surface=compare&pos=${index + 1}`,
-                exitLabel: exitLabel(row),
-                ...(variantReferenceTotal === undefined
-                  ? {}
-                  : {
-                      differenceLabel: differenceLabel(row.effectiveTotal, variantReferenceTotal),
-                    }),
-              };
-            })}
+            offers={table.rows.map((row, index) => ({
+              rowKey: row.key,
+              offerId: row.offerId,
+              merchantName: row.merchantName,
+              ...(row.variantLabel ? { variantLabel: row.variantLabel } : {}),
+              ...(row.note ? { note: row.note } : {}),
+              totalLabel: row.total,
+              shippingLabel: row.shipping,
+              inStock: row.stock === "available",
+              stockUnknown: row.stock === "unknown",
+              exitHref: `/git/${row.offerId}?surface=${OFFER_SURFACES.row}&pos=${index + 1}`,
+              exitLabel: row.exitLabel,
+              ...(row.difference ? { differenceLabel: row.difference } : {}),
+            }))}
             columns={OFFER_COLUMNS}
-            outOfStockLabel="Şu an stokta yok"
-            inStockLabel="Stokta"
-            unknownStockLabel={STOCK_UNKNOWN_LABEL}
-            {...(variantBest && !isKnownOutOfStock(variantBest)
-              ? { bestOfferLabel, bestOfferId: variantBest.offerId }
-              : {})}
+            outOfStockLabel={STOCK_LABELS.unavailable}
+            inStockLabel={STOCK_LABELS.available}
+            unknownStockLabel={STOCK_LABELS.unknown}
+            {...(table.bestOfferId === null
+              ? {}
+              : { bestOfferLabel: table.bestOfferLabel, bestOfferId: table.bestOfferId })}
           />
           <p className={styles.disclaimer}>
-            {variantMode.selectedKey
-              ? `Fiyatlar kargo dahil toplamdır, yalnızca bu seçenek için en uygundan sıralanır. ${HOME_COPY.priceDisclaimer} ${HOME_COPY.affiliateNotice}`
-              : `Fiyatlar seçeneğe göre gruplanır; farklı boyutlar birbirinin daha uygun alternatifi değildir. ${HOME_COPY.priceDisclaimer} ${HOME_COPY.affiliateNotice}`}
-            {foreignOffers.some(usesLiveFx) ? (
+            {table.disclaimer}
+            {table.fxCredit ? (
               <>
                 {" "}
                 <FxCredit />
@@ -931,47 +601,8 @@ export default async function ProductPage({
         </Section>
       ) : null}
 
-      {/* 7. Mağaza listesi - tek teklif varsa atlanır (pages.md), noindex D6'nın işi */}
-      {!variantMode && showOffers ? (
-        <Section
-          spacing="compact"
-          id="magazalar"
-          aria-labelledby="magazalar-baslik"
-          className={styles.offers}
-        >
-          <div className={styles.sectionHeader}>
-            <h2 id="magazalar-baslik" className={styles.sectionTitle}>
-              Mağaza fiyatları
-            </h2>
-            <p className={styles.sectionMeta}>{`${merchantOffers.length} mağaza ilanı`}</p>
-          </div>
-          <MerchantList
-            aria-labelledby="magazalar-baslik"
-            offers={merchantOffers.map((offer, index) => ({
-              offerId: offer.offerId,
-              merchantName: offer.merchantName,
-              totalLabel: formatTRY(offer.effectiveTotal),
-              shippingLabel: offerShippingLabel(offer),
-              inStock: offer.inStock,
-              stockUnknown: offer.stockUnknown ?? false,
-              exitHref: `/git/${offer.offerId}?surface=compare&pos=${index + 1}`,
-              exitLabel: exitLabel(offer),
-              differenceLabel: differenceLabel(offer.effectiveTotal, referenceTotal),
-            }))}
-            columns={OFFER_COLUMNS}
-            outOfStockLabel="Şu an stokta yok"
-            inStockLabel="Stokta"
-            unknownStockLabel={STOCK_UNKNOWN_LABEL}
-            {...(soldOut ? {} : { bestOfferLabel, bestOfferId: primaryOffer?.offerId ?? 0 })}
-          />
-          <p className={styles.disclaimer}>
-            {`Fiyatlar kargo dahil toplamdır, en uygundan sıralanır. ${HOME_COPY.priceDisclaimer} ${HOME_COPY.affiliateNotice}`}
-          </p>
-        </Section>
-      ) : null}
-
       {/* 7b. Yurt dışı teklifleri: TL listesine ve fiyat sıralamasına GİRMEZ (karar 0121). */}
-      {showForeignList ? (
+      {foreign ? (
         <Section
           spacing="compact"
           id="yurt-disi"
@@ -980,33 +611,26 @@ export default async function ProductPage({
         >
           <div className={styles.sectionHeader}>
             <h2 id="yurt-disi-baslik" className={styles.sectionTitle}>
-              Yurt dışı teklifi
+              {foreign.title}
             </h2>
           </div>
           {/* biome-ignore lint/a11y/noRedundantRoles: list-style: none WebKit/VoiceOver'da liste rolunu dusurur. */}
           <ul className={styles.foreignList} role="list" aria-labelledby="yurt-disi-baslik">
-            {foreignOffers.map((offer) => (
+            {foreign.rows.map((offer) => (
               <li key={offer.offerId} className={styles.foreignItem}>
-                <p className={styles.foreignPrice}>
-                  {formatMinorWithCurrency(offer.priceMinor, offer.currency)}
-                  {approxTryText(offer) ? ` · ${approxTryText(offer)}` : ""}
-                </p>
-                <p className={styles.sectionMeta}>
-                  {`${offer.merchantName} · ${foreignOfferTimeNotes(offer, trDateTime).join(" · ")}`}
-                </p>
+                <p className={styles.foreignPrice}>{offer.price}</p>
+                <p className={styles.sectionMeta}>{offer.meta}</p>
                 <a
                   className={styles.foreignLink}
-                  href={`/git/${offer.offerId}?surface=feed_offers`}
+                  href={`/git/${offer.offerId}?surface=${OFFER_SURFACES.foreign}`}
                   rel="nofollow sponsored noopener"
                 >
-                  {`${offer.merchantName} sayfasında aç`}
+                  {offer.exitLabel}
                 </a>
               </li>
             ))}
           </ul>
-          <p className={styles.disclaimer}>
-            {`Fiyat mağazanın para birimiyle verilir; TL tutarı mağazanın kesin satış fiyatı değildir; kaynağı ve zamanı belirtilen kurla hesaplanır. Kargo, gümrük ve vergi belirsizdir, bu yüzden bu teklif fiyat sıralamasına girmez. ${HOME_COPY.affiliateNotice}`}
-          </p>
+          <p className={styles.disclaimer}>{foreign.disclaimer}</p>
         </Section>
       ) : null}
 
@@ -1020,26 +644,31 @@ export default async function ProductPage({
       >
         <div className={styles.sectionHeader}>
           <h2 id="fiyat-gecmisi-baslik" className={styles.sectionTitle}>
-            Fiyat geçmişi
+            {showMarket ? "Piyasa fiyat geçmişi" : "Fiyat geçmişi"}
           </h2>
         </div>
-        {showHistory ? (
+        {showMarket && lastMarketDay ? (
+          <>
+            <PriceHistoryClient
+              points={marketHistory}
+              currency="TRY"
+              today={istanbulToday(new Date())}
+              horizonDays={365}
+              coverageNote={`Cimri piyasa verisi: her gün, mağazalar arasındaki en düşük fiyat. Tek bir mağazanın geçmişi değildir; son günlerde takip ettiğimiz mağazaların en düşük fiyatı kullanılır. Son veri ${formatHistoryDate(lastMarketDay)}.`}
+            />
+            <MarketPriceTable points={marketHistory} />
+          </>
+        ) : showHistory ? (
           <PriceHistoryClient
-            points={historyObservations}
-            currency={historyCurrency}
-            today={todayIso}
-            horizonDays={historyHorizonDays}
-            unverified={foreignHeadline?.sourceStatus === "not_current"}
-            coverageNote={historyCoverageNote}
+            points={view.history.points}
+            currency={view.history.currency}
+            today={view.today}
+            horizonDays={view.history.horizonDays}
+            unverified={view.history.unverified}
+            coverageNote={presented.history.coverageNote}
           />
         ) : (
-          <p className={styles.historyText}>
-            {variantMode
-              ? selectedOption
-                ? `${selectedOption.label} için henüz yeterli fiyat geçmişi yok.`
-                : "Fiyat geçmişi, bir boyut seçildiğinde yalnızca o boyut için gösterilir."
-              : "Bu ürün için henüz fiyat gözlemi yok."}
-          </p>
+          <p className={styles.historyText}>{presented.history.emptyMessage}</p>
         )}
       </Section>
 
@@ -1095,7 +724,7 @@ export default async function ProductPage({
         <BuyBar anchorId="secenekler">
           <div className={styles.buyBarInfo}>
             <span className={styles.buyBarLabel}>
-              {sighting ? "Son görülen fiyat" : "Başlangıç fiyatı"}
+              {headline.style === "block" ? headline.label : null}
             </span>
             <span className={`${styles.buyBarPrice} tabular-nums`}>
               {formatTRY(variantMode.startingPriceKurus)}

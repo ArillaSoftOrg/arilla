@@ -14,6 +14,7 @@ import { getDatabase } from "@arilla/db";
 import { ChevronDownIcon, Container, EmptyState, Section } from "@arilla/ui";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { ChatStartSignal } from "./chat-start-signal.tsx";
 import { parseChatUnavailable } from "./chat-unavailable.ts";
 import { toDiscoveryItems } from "./discovery-adapter.ts";
 import styles from "./home.module.css";
@@ -34,6 +35,7 @@ import { DiscoverGrid } from "./kesfet/discover-grid.tsx";
 import { verifySession } from "./lib/dal.ts";
 import { type AramaSearchParams, SearchPage } from "./lib/search/search-page.tsx";
 import { PublicSiteShell, SubpageShell } from "./public-site-shell.tsx";
+import { SearchSignal } from "./search-signal.tsx";
 import { SITE_BRAND } from "./site-config.ts";
 import { startConversationAction } from "./sohbet/actions.ts";
 import { ChatDeleteButton } from "./sohbet/chat-delete-button.tsx";
@@ -145,6 +147,7 @@ export default async function HomePage({
           </>
         }
       >
+        <ChatStartSignal />
         <div className={transition.enter}>
           <ConversationView
             userId={user.id}
@@ -173,9 +176,11 @@ export default async function HomePage({
     );
   }
   if (mode.kind === "search") {
+    const searched = (Array.isArray(params.q) ? params.q[0] : params.q) ?? "";
     // Arama turu (eski `/sohbet?q=`, karar 0176): aynı SearchPage, ana sayfada.
     return (
       <SubpageShell chrome="chat">
+        <SearchSignal query={searched.trim()} />
         <div className={transition.enter}>
           {await SearchPage({ searchParams: Promise.resolve(params as AramaSearchParams) })}
         </div>

@@ -21,3 +21,8 @@ export function offerStockState(inStock: boolean, declared: string | null | unde
   if (declared === "unknown") return "unknown";
   return inStock ? "available" : "unavailable";
 }
+
+/** Arayüzde gösterilen stok durumu: bildirilen `unknown`, `inStock`'tan önce gelir (0130). */
+export function displayedStock(offer: { inStock: boolean; stockUnknown?: boolean }): StockState {
+  return offer.stockUnknown ? "unknown" : offer.inStock ? "available" : "unavailable";
+}

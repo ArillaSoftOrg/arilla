@@ -28,7 +28,8 @@ PAUSE_AFTER_BLOCK = timedelta(hours=24)
 MAX_CONSECUTIVE_ERRORS = 5
 #: Days until the next read, by what happened.
 REFRESH_DEMANDED = timedelta(days=1)
-REFRESH_DEFAULT = timedelta(days=14)
+#: A collected product is read once a day (decision 0409).
+REFRESH_DEFAULT = timedelta(days=1)
 RETRY_GONE = timedelta(days=30)
 RETRY_UNREADABLE = timedelta(days=14)
 _GTIN = re.compile(r"^(?:[0-9]{8}|[0-9]{12,14})$")
@@ -113,13 +114,32 @@ def parse_product(body: str, store: Store | None = None) -> Record | None:
     )
 
 
-DUE = """
+#: Share of every batch kept for addresses never read, so refreshing does not end discovery.
+NEW_SHARE = 5
+
+_COLUMNS = """
 SELECT external_id, url, demanded_at IS NOT NULL, last_title, last_price_minor
   FROM crawl_url
- WHERE source = %s AND next_fetch_at <= now()
+ WHERE source = %s"""
+
+#: Products already collected. The age test also covers rows scheduled before decision 0409.
+DUE_KNOWN = (
+    _COLUMNS
+    + """ AND last_price_minor IS NOT NULL
+   AND (next_fetch_at <= now()
+        OR (last_outcome = 'ok' AND last_fetched_at <= now() - interval '1 day'))
+ ORDER BY demanded_at NULLS LAST, last_fetched_at, external_id
+ LIMIT %s
+"""
+)
+
+DUE_NEW = (
+    _COLUMNS
+    + """ AND last_price_minor IS NULL AND next_fetch_at <= now()
  ORDER BY demanded_at NULLS LAST, last_fetched_at NULLS FIRST, next_fetch_at, external_id
  LIMIT %s
 """
+)
 
 INTAKE = """
 INSERT INTO catalog_intake_record
@@ -273,6 +293,17 @@ def _write(conn: psycopg.Connection, run_id: int, target: Target, record: Record
         )
 
 
+def due_targets(conn: psycopg.Connection, source: str, limit: int) -> list[Target]:
+    with conn.transaction(), conn.cursor() as cur:
+        cur.execute(DUE_KNOWN, (source, limit))
+        known = [Target(*row) for row in cur.fetchall()]
+        cur.execute(DUE_NEW, (source, limit))
+        new = [Target(*row) for row in cur.fetchall()]
+    take_new = min(len(new), max(limit // NEW_SHARE, limit - len(known)))
+    # Demanded addresses go first: the run budget may cut the end of the list.
+    return sorted(known[: limit - take_new] + new[:take_new], key=lambda t: not t.demanded)
+
+
 def crawl_store(conn: psycopg.Connection, client: StoreClient, batch: int) -> BatchResult:
     source = client.store.slug
     result = BatchResult(source)
@@ -289,9 +320,7 @@ def crawl_store(conn: psycopg.Connection, client: StoreClient, batch: int) -> Ba
     if limit <= 0:
         result.stopped = "daily_budget"
         return result
-    with conn.transaction(), conn.cursor() as cur:
-        cur.execute(DUE, (source, limit))
-        targets = [Target(*row) for row in cur.fetchall()]
+    targets = due_targets(conn, source, limit)
     if not targets:
         result.stopped = "nothing_due"
         return result

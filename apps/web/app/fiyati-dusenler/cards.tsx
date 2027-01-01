@@ -11,7 +11,7 @@ export function DropCard({
 }) {
   return (
     <PriceDropCard
-      href={`/urun/${item.slug}`}
+      href={`/urun/${item.slug}${item.method === "market" ? "#fiyat-gecmisi" : ""}`}
       title={item.title}
       brand={item.brandName}
       store={item.merchantName}

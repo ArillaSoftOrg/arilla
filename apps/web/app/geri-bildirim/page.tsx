@@ -27,8 +27,11 @@ export default async function GeriBildirimPage() {
       <div className={styles.page}>
         <section className={styles.panel} aria-labelledby="geri-bildirim-baslik">
           <header className={styles.intro}>
+            {/* Yumuşak tireler yalnız sözcük satıra sığmazsa görünür (büyük yazı, dar ekran). */}
             <h1 id="geri-bildirim-baslik" className={styles.title}>
-              {FEEDBACK_COPY.title}
+              {FEEDBACK_COPY.title
+                .replace("Cepte", "\u00adCepte")
+                .replace("geliştirelim", "geliş\u00adtirelim")}
             </h1>
             <p className={styles.description}>{FEEDBACK_COPY.description}</p>
           </header>

@@ -12,3 +12,5 @@ ve 8 ürünün "Fiyatı Düşenler" sayfasında gösterilmesini onayladı (1 Oca
 - Toplama ve izin dayanağı karar 0385'tedir. Erişim reddi ya da bot doğrulaması aşılmaz; Cimri 31 Aralık'ta istekleri reddettiği için güncelleme yoktur.
 
 **Reddedilen:** 24 saatlik tazelik kuralını genel olarak gevşetmek; piyasa verisini kendi gözlemimiz gibi sunmak.
+- Ürün sayfası: piyasa geçmişi olan üründe grafik ve tablo `market_price_day` serisini “Piyasa fiyat geçmişi” başlığı
+  ve kaynak notuyla gösterir (en çok 1 yıl). Fiyat özeti ve “en düşük” iddiaları kendi gözlemlerimizde kalır.

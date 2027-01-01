@@ -3,6 +3,14 @@
 Mobil işi sırasında bulunan, `/api/mobile/v1` değişikliği gerektiren farklar. Mobil ekibi API'yi
 kendiliğinden değiştirmez; her madde ayrı onayla ele alınır. API yalnız eklemeyle değişir (karar 0390).
 
+> 1 Ocak 2027: teklif, fiyat, stok, kur ve varyant kuralları `packages/core`'a taşındı
+> (karar 0404).
+>
+> 1 Ocak 2027: `productDetail` web'in teklif görünümünü `offerView` olarak döndürüyor (karar 0405).
+> 1, 2 ve 5. maddeler kapandı: mobil ürün ekranı `offerView`'u çiziyor (karar 0407); cihaza yeni
+> derlemeyle ulaşır. Dağıtılmış
+> uygulamada düzelenler: bilinmeyen stok "Stokta yok" yazmaz, başlık fiyatı web ile aynıdır.
+
 ## 1. Stoğu bilinmeyen teklif mobilde "Stokta yok" görünüyor
 
 - Web: ana çıkış stokta olan teklife, yoksa stoğu **bilinmeyen** teklife gider ve lime olur
@@ -49,3 +57,11 @@ ayrıca denenmedi. Arama kalitesi işi `CLAUDE.md` "Arama kalitesi standardı"na
 Tek sorgu, tek ölçüm; genel başarı hakkında sonuç çıkarılmaz. Düzeltme `CLAUDE.md` "Arama kalitesi
 standardı"na tabidir.
 
+## 5. Ürün ayrıntısının başlık fiyatı ve boyut ayrımı
+
+- Yalnız yurt dışı teklifi olan üründe mobil başlık "Fiyat mağazada" yazar; web döviz fiyatını,
+  TL karşılığını ve kur notunu gösterir.
+- Mobil başlık kargo dahil toplamı, web ürün fiyatını (kargo ayrıca) gösterir.
+- Mobil, farklı beden/boyut satan teklifleri tek listede kıyaslar (web: karar 0033).
+- Öneri: `productDetail`, `buildProductOfferView` sonucunu yalnız eklemeyle döndürür.
+- Kanıt: kod incelemesi. Ekranda denenmedi.

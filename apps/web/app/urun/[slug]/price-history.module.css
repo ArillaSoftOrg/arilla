@@ -62,12 +62,13 @@
   color: var(--ink);
 }
 
+/* Artis notr: kirmizi hata ve silme icindir; yon ok ve sozcukle anlatilir. */
 .up {
-  color: var(--alert);
+  color: var(--ink-secondary);
 }
 
 .down {
-  color: var(--save);
+  color: var(--savings-ink);
 }
 
 .flat {
@@ -250,7 +251,7 @@
 
 .ringMin {
   fill: none;
-  stroke: var(--save);
+  stroke: var(--savings-ink);
   stroke-width: 2.5;
 }
 
@@ -319,7 +320,7 @@
   height: 12px;
   margin-inline-end: calc(var(--space-1) * -2);
   border-radius: 50%;
-  border: 2.5px solid var(--save);
+  border: 2.5px solid var(--savings-ink);
 }
 
 .keyMax {
@@ -336,4 +337,39 @@
   color: var(--ink-muted);
   font-size: var(--text-meta);
   line-height: var(--line-height-normal);
+}
+
+/* ---------- Piyasa tablosu (karar 0402) ---------- */
+
+.marketTable summary {
+  padding-block: var(--space-3);
+  cursor: pointer;
+  font-size: var(--text-small);
+  font-weight: var(--font-weight-medium);
+}
+
+.marketScroll {
+  max-height: 20rem;
+  overflow: auto;
+}
+
+.marketScroll table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-small);
+}
+
+.marketScroll th,
+.marketScroll td {
+  padding: var(--space-2) var(--space-3) var(--space-2) 0;
+  border-bottom: var(--border-width) solid var(--line);
+  text-align: left;
+}
+
+.marketScroll th {
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  color: var(--ink-muted);
+  font-weight: var(--font-weight-medium);
 }

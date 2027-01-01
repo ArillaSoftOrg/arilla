@@ -177,6 +177,20 @@ export function homeChatSurfacePath(path: string, params: URLSearchParams): stri
   return null;
 }
 
+/**
+ * Sayfa görüntülemenin kimliği: değişmediyse yeni `page_view` yoktur. Yalnız tarayıcı belleğinde
+ * karşılaştırılır (sohbet kimliği içerir); hiçbir yere gönderilmez ve saklanmaz. Sorgu metni,
+ * sıralama ve filtre kimliğe girmez. Ölçülmeyen yolda `null`.
+ */
+export function pageViewKey(href: string, origin: string): string | null {
+  const page = sanitizePage(href, origin);
+  if (page === null) return null;
+  const url = new URL(href, origin);
+  const chat = url.pathname === "/" ? url.searchParams.get("s") : null;
+  if (chat !== null) return `chat:${chat}`;
+  return page.path === "/sohbet" && url.pathname === "/" ? "search" : url.pathname;
+}
+
 export interface SanitizedPage {
   /** GA4'ün `page_location`'ı: köken + arındırılmış yol + yalnızca güvenli UTM. */
   location: string;
