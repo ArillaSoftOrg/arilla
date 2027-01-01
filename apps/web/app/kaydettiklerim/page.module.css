@@ -103,7 +103,8 @@
 .saveToggle::after {
   content: "";
   position: absolute;
-  inset: -4px;
+  /* 1px kenarligin icinden olculur: 34 + 2 x 5 = 44px. */
+  inset: -5px;
 }
 
 .saveToggle:hover {

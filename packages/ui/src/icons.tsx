@@ -352,6 +352,24 @@ export function LinkedInIcon(props: IconProps) {
 }
 
 /** Sifre gosterme dugmesi: sifre gizliyken "goster" eylemini anlatir. */
+export function BellIcon(props: IconProps) {
+  return (
+    <Svg {...props} defaultSize={20}>
+      <path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9Z" />
+      <path d="M10 20a2.2 2.2 0 0 0 4 0" />
+    </Svg>
+  );
+}
+
+export function RefreshIcon(props: IconProps) {
+  return (
+    <Svg {...props} defaultSize={20}>
+      <path d="M20 12a8 8 0 1 1-2.5-5.8" />
+      <path d="M20 4v5h-5" />
+    </Svg>
+  );
+}
+
 export function CapsLockIcon(props: IconProps) {
   return (
     <Svg {...props} defaultSize={20}>

@@ -2,7 +2,17 @@
 
 import type { SearchIntent } from "@arilla/core";
 import { formatHistoryDate } from "@arilla/core/price-history-view";
-import { Button, CloseIcon, formatTRY, Input, ProductImage } from "@arilla/ui";
+import {
+  BellIcon,
+  Button,
+  CloseIcon,
+  CompareIcon,
+  formatTRY,
+  Input,
+  ProductImage,
+  RefreshIcon,
+  SearchIcon,
+} from "@arilla/ui";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { ComparisonTable } from "./chat-comparison-table.tsx";
 import { ChatToolCard } from "./chat-product-cards.tsx";
@@ -110,6 +120,7 @@ function Panels({ tools }: { tools: ChatProductTools }) {
             : "Aramanı düzenle";
 
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: klavye karşılığı Escape (onCancel); tıklama yalnız arka perdeyi yakalar.
     <dialog
       ref={ref}
       className={styles.dialog}
@@ -118,6 +129,17 @@ function Panels({ tools }: { tools: ChatProductTools }) {
       onCancel={(event) => {
         event.preventDefault();
         tools.closePanel();
+      }}
+      // Karar 0397: menü dışarı tıklayınca kapanır. Form pencereleri yazılanı kaybetmesin diye kapanmaz.
+      onClick={(event) => {
+        if (panel?.kind !== "menu" || event.target !== event.currentTarget) return;
+        const box = event.currentTarget.getBoundingClientRect();
+        const outside =
+          event.clientX < box.left ||
+          event.clientX > box.right ||
+          event.clientY < box.top ||
+          event.clientY > box.bottom;
+        if (outside) tools.closePanel();
       }}
     >
       <div className={styles.dialogHeader}>
@@ -137,36 +159,49 @@ function Panels({ tools }: { tools: ChatProductTools }) {
         {tools.demoNotice ? <p className={styles.muted}>{tools.demoNotice}</p> : null}
         {panel && "product" in panel ? <p className={styles.muted}>{panel.product.title}</p> : null}
         {panel?.kind === "menu" ? (
-          <div className={styles.form}>
+          <div className={styles.menuList}>
             {tools.accountError ? (
-              <Button onClick={() => void tools.refreshAccount()}>Kaydetme durumunu yenile</Button>
+              <button
+                type="button"
+                className={styles.menuRow}
+                onClick={() => void tools.refreshAccount()}
+              >
+                <RefreshIcon />
+                Kaydetme durumunu yenile
+              </button>
             ) : null}
-            <Button
-              variant="secondary"
+            <button
+              type="button"
+              className={styles.menuRow}
               disabled={!tools.account}
               onClick={() => tools.openPanel({ kind: "alarm", product: panel.product })}
             >
+              <BellIcon />
               {tools.account?.alarms.some((item) => item.productId === panel.product.productId)
                 ? "Fiyat alarmını gör"
                 : "Fiyat alarmı kur"}
-            </Button>
-            <Button
-              variant="secondary"
+            </button>
+            <button
+              type="button"
+              className={styles.menuRow}
               onClick={() => tools.openPanel({ kind: "similar", product: panel.product })}
             >
+              <SearchIcon />
               Benzerlerini bul
-            </Button>
-            <Button
-              variant="secondary"
+            </button>
+            <button
+              type="button"
+              className={styles.menuRow}
               onClick={() => {
                 tools.toggleCompare(panel.product);
                 tools.closePanel();
               }}
             >
+              <CompareIcon />
               {tools.selected.some((item) => item.productId === panel.product.productId)
                 ? "Karşılaştırmadan çıkar"
                 : "Karşılaştırmaya ekle"}
-            </Button>
+            </button>
           </div>
         ) : null}
         {loading ? <p role="status">Ürün bilgileri yükleniyor…</p> : null}
