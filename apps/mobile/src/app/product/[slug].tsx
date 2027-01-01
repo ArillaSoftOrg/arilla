@@ -1,10 +1,9 @@
 import type { MobileLibrary, MobileProductDetail } from "@contract";
 import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
-import { ScrollView, useWindowDimensions, View } from "react-native";
+import { ScrollView, type ScrollViewInstance, useWindowDimensions, View } from "react-native";
 import { api, errorText } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
-import { openMerchant } from "../../lib/exit";
 import { feedback } from "../../lib/feedback";
 import { useLoad } from "../../lib/useLoad";
 import { Button, T } from "../../ui/base";
@@ -12,8 +11,9 @@ import { showDialog } from "../../ui/dialog";
 import { FavoriteHeart } from "../../ui/favorite-heart";
 import { Loaded } from "../../ui/list";
 import { ProductImage } from "../../ui/media";
+import { OfferHeadline, OfferSections } from "../../ui/offers";
 import { ProductRail } from "../../ui/products";
-import { useTheme } from "../../ui/theme";
+import { openWeb } from "../../ui/settings";
 
 /**
  * Favori (kütüphaneye kaydet) kalbi. Durum kütüphane listesinden okunur; geri bildirim (ses + haptik) YALNIZ
@@ -62,82 +62,67 @@ function ProductFavorite({ productId }: { productId: number }) {
 
 export default function Product() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
-  const state = useLoad<MobileProductDetail>(`products/${encodeURIComponent(slug)}`);
-  const { colors } = useTheme();
+  // Boyut seçimi sunucudan yeniden okunur; karşılaştırma kuralı orada (karar 0033, 0405).
+  const [boyut, setBoyut] = useState<string | null>(null);
+  const state = useLoad<MobileProductDetail>(
+    `products/${encodeURIComponent(slug)}${boyut ? `?boyut=${encodeURIComponent(boyut)}` : ""}`,
+  );
   const { width } = useWindowDimensions();
+  const scroll = useRef<ScrollViewInstance>(null);
+  const offersY = useRef(0);
   const imageWidth = width - 32;
 
   return (
-    <Loaded state={state}>
-      {(data) => (
-        <>
-          <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
-            {data.images.map((uri) => (
-              <ProductImage
-                key={uri}
-                source={{ uri }}
-                style={{ width: imageWidth, height: imageWidth }}
-                accessibilityLabel={data.product.title}
-              />
-            ))}
-          </ScrollView>
-          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
-            <View style={{ flex: 1, gap: 4 }}>
-              {data.product.brand ? <T tone="muted">{data.product.brand}</T> : null}
-              <T variant="heading" accessibilityRole="header">
-                {data.product.title}
-              </T>
-              <T variant="title">{data.product.price}</T>
-            </View>
-            <ProductFavorite productId={data.product.productId} />
-          </View>
-          <View style={{ gap: 8 }}>
-            <T variant="heading" accessibilityRole="header">
-              Mağazalar
-            </T>
-            {data.offers.length === 0 ? <T tone="muted">Şu anda satışta teklif yok.</T> : null}
-            {data.offers.map((offer, index) => (
-              <View
-                key={offer.offerId}
-                style={{
-                  borderWidth: 1,
-                  borderColor: colors.line,
-                  borderRadius: 14,
-                  padding: 12,
-                  gap: 6,
-                }}
-              >
-                <T variant="strong">{offer.merchant}</T>
-                <T>
-                  {offer.price}
-                  {offer.inStock ? "" : " · Stokta yok"}
-                </T>
-                <Button
-                  label="Mağazaya git"
-                  // Ana yönlendirme lime (ilk stoktaki teklif), diğerleri nötr (karar 0376).
-                  kind={index === data.offers.findIndex((o) => o.inStock) ? "brand" : "secondary"}
-                  onPress={() => void openMerchant({ offerId: offer.offerId, surface: "compare" })}
+    <Loaded state={state} scrollRef={scroll}>
+      {(data) => {
+        const view = data.offerView;
+        return (
+          <>
+            <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
+              {data.images.map((uri) => (
+                <ProductImage
+                  key={uri}
+                  source={{ uri }}
+                  style={{ width: imageWidth, height: imageWidth }}
+                  accessibilityLabel={data.product.title}
                 />
+              ))}
+            </ScrollView>
+            <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
+              <View style={{ flex: 1, gap: 4 }}>
+                {data.product.brand ? <T tone="muted">{data.product.brand}</T> : null}
+                <T variant="heading" accessibilityRole="header">
+                  {data.product.title}
+                </T>
+                {view ? <OfferHeadline headline={view.headline} /> : null}
               </View>
-            ))}
-            <T variant="small" tone="muted">
-              Bazı mağaza bağlantılarından gelir ortaklığı kazanabiliriz. Fiyat ve stok mağazada
-              değişmiş olabilir.
-              {data.updatedAt
-                ? ` Son güncelleme: ${new Date(data.updatedAt).toLocaleDateString("tr-TR")}.`
-                : ""}
-            </T>
-          </View>
-          {data.alternatives.length > 0 ? (
-            <View style={{ gap: 8 }}>
-              <T variant="heading" accessibilityRole="header">
-                Benzer ürünler
-              </T>
-              <ProductRail products={data.alternatives} />
+              <ProductFavorite productId={data.product.productId} />
             </View>
-          ) : null}
-        </>
-      )}
+            {view ? (
+              <OfferSections
+                view={view}
+                onSelectVariant={setBoyut}
+                busy={state.loading}
+                onOffersLayout={(y) => {
+                  offersY.current = y;
+                }}
+                onCompare={() => scroll.current?.scrollTo({ y: offersY.current, animated: true })}
+              />
+            ) : (
+              // Sunucu teklif görünümünü vermiyorsa kural burada yeniden kurulmaz.
+              <Button label="Teklifleri web'de gör" onPress={() => openWeb(data.webPath)} />
+            )}
+            {data.alternatives.length > 0 ? (
+              <View style={{ gap: 8 }}>
+                <T variant="heading" accessibilityRole="header">
+                  Benzer ürünler
+                </T>
+                <ProductRail products={data.alternatives} />
+              </View>
+            ) : null}
+          </>
+        );
+      }}
     </Loaded>
   );
 }
