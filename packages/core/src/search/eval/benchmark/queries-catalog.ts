@@ -863,6 +863,24 @@ export const CATALOG_QUERIES: readonly BenchmarkQuery[] = [
     [["spare_part", "robot süpürge filtresi"]],
   ),
   ...group(
+    "bug-false-synonym",
+    "ev-yasam",
+    { type: r`(perde|curtain)`, leak: r`(blind box|maskara|\bruj\b)`, regression: true },
+    [["short", "perde"]],
+  ),
+  ...group(
+    "bug-false-synonym",
+    "moda",
+    { type: r`(esarp|scarf|shawl)`, leak: r`(saten|satin)`, regression: true },
+    [["short", "ipek eşarp"]],
+  ),
+  ...group(
+    "bug-false-synonym",
+    "moda",
+    { type: r`(sutyen|\bbra\b)`, leak: r`(bebek bezi|boxer)`, regression: true },
+    [["short", "sütyen"]],
+  ),
+  ...group(
     "bug-type-bookcase",
     "mobilya",
     {
