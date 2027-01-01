@@ -39,6 +39,8 @@ siyah/beyaz" kuralının yerini şu dağılım alır (tablo: `docs/design.md` "E
 - Nötr: sağlayıcı giriş seçenekleri, Kaydet, Paylaş, Vazgeç, "Fiyat alarmı kur", mağaza listesi.
 - Yeşil: tasarruf, fiyat düşüşü, başarılı işlem. Başarı ekranlarının bugün yeşil olmayanları ve
   sohbetteki "kaydedildi" durumu ayrı aşamada taşınır.
+- PR 6 ile taşındı (tablo `docs/design.md` "Başarı ve tasarruf rengi"). Fiyat artışı nötrdür; kırmızı hata
+  ve silme içindir. Reddedilen: başarılı durumda düğmeyi yeşile boyamak (dördüncü düğme rengi olurdu).
 
 Sohbet gönder düğmesi (planda ayrı bir aşamaydı) bu işte taşındı; yeniden yapılmaz.
 

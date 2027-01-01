@@ -1,5 +1,6 @@
 "use client";
 
+import { CheckIcon } from "@arilla/ui";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { trackEvent } from "../lib/track-event.ts";
 import { ChatProductToolsContext, type ChatToolPanel } from "./chat-product-context.tsx";
@@ -34,7 +35,10 @@ export function ChatProductToolsProvider({
   const accountVersion = useRef(0);
   const [selected, setSelected] = useState<ChatToolProduct[]>([]);
   const [panel, setPanel] = useState<ChatToolPanel | null>(null);
-  const [message, setMessage] = useState("");
+  // `done`: yalniz basarili islem yesil onay isareti alir (karar 0376).
+  const [notice, setNotice] = useState({ text: "", done: false });
+  const message = notice.text;
+  const setMessage = useCallback((text: string, done = false) => setNotice({ text, done }), []);
   const mounted = useRef(true);
   const accountRequest = useRef(0);
 
@@ -70,13 +74,13 @@ export function ChatProductToolsProvider({
       mounted.current = false;
       accountRequest.current += 1;
     };
-  }, [refreshAccount]);
+  }, [refreshAccount, setMessage]);
 
   useEffect(() => {
     if (!message) return;
     const timer = window.setTimeout(() => setMessage(""), 6500);
     return () => window.clearTimeout(timer);
-  }, [message]);
+  }, [message, setMessage]);
 
   useEffect(() => {
     const onFocus = () => {
@@ -113,7 +117,10 @@ export function ChatProductToolsProvider({
           item_name: product.title,
         });
       }
-      setMessage(result.saved ? "Ürün kaydedildi." : "Ürün kaydettiklerinden kaldırıldı.");
+      setMessage(
+        result.saved ? "Ürün kaydedildi." : "Ürün kaydettiklerinden kaldırıldı.",
+        result.saved,
+      );
     } catch {
       setMessage(CHAT_TOOL_ERRORS.unavailable);
     } finally {
@@ -140,7 +147,10 @@ export function ChatProductToolsProvider({
             ],
           },
       );
-      setMessage(result.alarm ? "Fiyat alarmın aktif." : "Fiyat alarmı kaldırıldı.");
+      setMessage(
+        result.alarm ? "Fiyat alarmın aktif." : "Fiyat alarmı kaldırıldı.",
+        Boolean(result.alarm),
+      );
       return true;
     } catch {
       setMessage(CHAT_TOOL_ERRORS.unavailable);
@@ -192,7 +202,12 @@ export function ChatProductToolsProvider({
     <>
       {children}
       <p className={styles.notice} role="status" data-demo-notice={demoNotice ? "true" : undefined}>
-        {message ? `${demoNotice ? "Örnekte: " : ""}${message}` : ""}
+        {message ? (
+          <>
+            {notice.done ? <CheckIcon className={styles.noticeIcon} size={16} /> : null}
+            {`${demoNotice ? "Örnekte: " : ""}${message}`}
+          </>
+        ) : null}
       </p>
       <ChatProductPanels />
     </>

@@ -215,16 +215,16 @@
   width: 3.5rem;
   height: 3.5rem;
   place-items: center;
-  border: var(--border-width) solid color-mix(in srgb, var(--accent) 38%, var(--line));
+  border: var(--border-width) solid color-mix(in srgb, var(--savings-ink) 38%, var(--line));
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--accent) 12%, var(--surface-raised));
+  background: color-mix(in srgb, var(--savings-ink) 12%, var(--surface-raised));
 }
 
 .successMark::before {
   width: 1.25rem;
   height: 0.7rem;
-  border-bottom: 4px solid var(--accent);
-  border-left: 4px solid var(--accent);
+  border-bottom: 4px solid var(--savings-ink);
+  border-left: 4px solid var(--savings-ink);
   content: "";
   transform: translateY(-10%) rotate(-45deg);
 }
