@@ -79,6 +79,7 @@ SELECT NULL::text, NULL::text, o.id, o.product_id, o.merchant_id, p.brand_id, o.
 DELETE_SCOPE = """
 DELETE FROM price_drop d USING merchant m
  WHERE m.id = d.merchant_id AND (m.source_type = 'user_discovered') = %(collected)s
+   AND d.method <> 'market'
 """
 
 INSERT = """

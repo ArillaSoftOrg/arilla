@@ -4467,7 +4467,7 @@ CREATE TABLE IF NOT EXISTS price_drop (
     CONSTRAINT price_drop_price_check CHECK (current_price > 0 AND current_price < reference_price),
     CONSTRAINT price_drop_savings_check CHECK (savings = reference_price - current_price),
     CONSTRAINT price_drop_bp_check CHECK (drop_bp BETWEEN 1500 AND 8500),
-    CONSTRAINT price_drop_method_check CHECK (method IN ('previous', 'median')),
+    CONSTRAINT price_drop_method_check CHECK (method IN ('previous', 'median', 'market')),
     CONSTRAINT price_drop_spark_check CHECK (jsonb_typeof(spark) = 'array')
 );
 CREATE INDEX IF NOT EXISTS price_drop_category_idx

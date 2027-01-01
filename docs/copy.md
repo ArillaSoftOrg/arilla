@@ -1448,3 +1448,4 @@ dolduğunda ve tekrar denemenin işe yaramayacağı hatalarda düğme gösterilm
 
 Metinlerin tek kaynağı `apps/web/app/fiyati-dusenler/copy.ts` (`price_drops.*`); menü adı
 `nav.price_drops` = "Fiyatı Düşenler". Kısa geçmişli üründe "Önceki gözleme göre".
+Piyasa verisine dayanan üründe "Cimri piyasa verisi · <gün ay> fiyatı" (karar 0402).
