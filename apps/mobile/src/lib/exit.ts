@@ -6,7 +6,8 @@ import { api, errorText } from "./api";
 export async function openMerchant(body: {
   offerId?: number;
   goPath?: string;
-  surface?: "compare" | "product_primary" | "search";
+  /** Sunucunun verdiği yüzey adı aynen geri gönderilir (`MobileOfferView`). */
+  surface?: string;
 }): Promise<void> {
   try {
     const { url } = await api<{ url: string }>("exits", { method: "POST", body });

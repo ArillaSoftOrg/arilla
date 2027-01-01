@@ -7,7 +7,8 @@ kendiliğinden değiştirmez; her madde ayrı onayla ele alınır. API yalnız e
 > (karar 0404).
 >
 > 1 Ocak 2027: `productDetail` web'in teklif görünümünü `offerView` olarak döndürüyor (karar 0405).
-> 1, 2 ve 5. maddelerin API tarafı kapandı; ekranda görünmeleri mobil 3. aşamayı bekliyor. Dağıtılmış
+> 1, 2 ve 5. maddeler kapandı: mobil ürün ekranı `offerView`'u çiziyor (karar 0407); cihaza yeni
+> derlemeyle ulaşır. Dağıtılmış
 > uygulamada düzelenler: bilinmeyen stok "Stokta yok" yazmaz, başlık fiyatı web ile aynıdır.
 
 ## 1. Stoğu bilinmeyen teklif mobilde "Stokta yok" görünüyor
