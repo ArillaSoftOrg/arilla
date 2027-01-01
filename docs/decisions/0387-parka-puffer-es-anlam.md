@@ -20,3 +20,10 @@ jacket = coat; "parka" ve "puffer" yoktu, İngilizce başlıklı gerçek montlar
 ## Reddedilen
 
 "mont"u ceketten ayırmak (İngilizce "jacket" / "coat" başlıklı montlar kaybolur); sorguya özel yasak listesi.
+
+## Sonuç (1 Ocak 2027): geri alındı (0175)
+
+Üretimde aynı sorgular, önce → sonra: sohbet yolunda iki `regression` sorgusunda P@10 %15 → %15, sızıntı
+%50 → %35-45; gecikme 4-7 sn → 12-14 sn (iki koşu, sunucu boştayken). Kontrol sorguları 1,7-4 sn.
+Sözlüğe yaygın bir yüzey eklemek bu aramada ucuz değildir; mont sorunu açık kalır. `regression`
+sorguları sette durur.
