@@ -26,6 +26,11 @@ Karar 0376'daki "seçili durum limona bağlı kalmaz, koyu ve kalın yazı taş�
 7. Fiyat ve başarı rolleri (PR 6): tamamlandı (karar 0376, 31.12.2026 güncellemesi).
 8. Sabit yazı boyutu ve köşe değerleri (PR 7): mevcut belirtece birebir ya da en fazla 2 px köşe
    farkıyla uyanlar taşındı; ölçekte karşılığı olmayanlar `docs/design.md`'de listelidir.
+9. Büyük tarayıcı yazısı, 16/20/24 px (PR 11): tamamlandı (PR #801, 01.01.2027). Bilinen kalanlar: 320 px ve
+   24 px'te girişli üst barda avatar ikinci satıra iner, arama/kategori kartlarında "TL" alt satıra geçer
+   (ikisi kabul edildi); aynı boyutta `/trendler` sekme şeridi 52 px yatay kayma yapar (açık).
+10. Yönetim paneli: salt okunur denetim yapıldı (01.01.2027); geliştirme onay bekliyor. Design System 2.0
+    henüz tamamlanmadı.
 
 ## Gerekçe
 
