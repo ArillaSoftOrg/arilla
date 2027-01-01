@@ -3,7 +3,8 @@
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getTestDb } from "../test-db.ts";
-import { tokenMatchGate, tokenMatchLateral } from "./text-match.ts";
+import { loadLexicon } from "./lexicon-repository.ts";
+import { buildTextSlots, tokenMatchGate, tokenMatchLateral } from "./text-match.ts";
 
 const db = getTestDb();
 
@@ -31,5 +32,30 @@ describe("es anlamli kapisi", () => {
   it("kullanicinin kendi kelimesinde ek toleransi surer", async () => {
     expect(await passes(cooler, "laptop sogutucusu stand")).toBe(true);
     expect(await passes([["canta"]], "deri omuz cantasi")).toBe(true);
+  });
+});
+
+/** Karar 0411: grup yalniz gercek es anlam tutar; ilgili ama ayri urun ya da genel kelime kabul edilmez. */
+describe("sozluk gruplari (migration sonrasi)", () => {
+  const slotOf = async (query: string) => {
+    const lexicon = await loadLexicon(db);
+    return buildTextSlots(query, lexicon).flat();
+  };
+
+  it.each([
+    ["sutyen", ["bra"], ["boxer", "kulot", "panties"]],
+    ["ipek", ["silk"], ["saten", "satin"]],
+    ["perde", ["curtain"], ["blind"]],
+    ["lastik", ["tire"], ["jant", "rim", "wheel"]],
+    ["supurge", ["vacuum"], ["cleaner"]],
+    ["ingiliz anahtari", ["wrench"], ["anahtar"]],
+    ["abiye", ["evening dress"], ["gelinlik", "bridal"]],
+    ["vazo", ["vase"], ["saksi", "planter"]],
+    ["kapusonlu", ["hooded"], ["sweatshirt", "hoodie"]],
+    ["gunes gozlugu", ["sunglasses"], ["glasses", "gozluk"]],
+  ])("%s", async (query, kept, dropped) => {
+    const words = await slotOf(query);
+    for (const word of kept) expect(words).toContain(word);
+    for (const word of dropped) expect(words).not.toContain(word);
   });
 });

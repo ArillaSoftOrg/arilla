@@ -1,5 +1,5 @@
 -- kind: schema
--- 0178 — urun fiyati satin alinabilir teklifin fiyatidir (karar 0411)
+-- 0179 — urun fiyati satin alinabilir teklifin fiyatidir (karar 0412)
 --
 -- `product.min_price` stoga bakmiyordu: tukenmis ucuz teklif karta, trendlere ve listelere
 -- tasiniyordu. Yeni kural: stokta -> stogu bilinmiyor -> tukenmis; grup icinde kargo dahil toplami

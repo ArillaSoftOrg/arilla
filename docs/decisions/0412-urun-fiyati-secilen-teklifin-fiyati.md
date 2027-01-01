@@ -1,4 +1,4 @@
-# 0411 — Ürün fiyatı, seçilen teklifin fiyatıdır
+# 0412 — Ürün fiyatı, seçilen teklifin fiyatıdır
 
 ## Sorun
 `product.min_price`, aramanın "en uygun teklif"i ve link araması stoğa bakmıyordu: tükenmiş ucuz
@@ -9,7 +9,7 @@ teklif karta, bütçe süzgecine ve listelere taşınıyor, ürün sayfası ise 
   mağaza güveni, sonra teklif kimliği. Gösterilen ve süzülen tutar o teklifin **kargo hariç** fiyatıdır.
 - TL teklifi yurt dışından önce gelir. Yurt dışında kargo bilinmez; kurla çevrilen ürün tutarı kıyaslanır.
 - Hepsi tükenmişse son bilinen fiyat korunur; satın alınabilir diye sunulmaz.
-- SQL'deki tanım `offer_stock_tier` + `offer_total` (0178), TypeScript'teki `stockTier`; parite testi
+- SQL'deki tanım `offer_stock_tier` + `offer_total` (0179), TypeScript'teki `stockTier`; parite testi
   `packages/db/test-fixtures/purchasable-price-cases.json` tablosunu TS ve Python'da koşar.
 - En düşük fiyat sıralaması stok sırasını kullanır: stoğu bilinmeyen artık tükenmişle aynı yerde değil.
 - `product.min_price` kolonunun adı değişmez (geriye uyumluluk). `price_point` ve bütçe süzgecinin

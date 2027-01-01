@@ -197,7 +197,7 @@ CREATE INDEX offer_product_idx    ON offer (product_id) WHERE product_id IS NOT 
 -- 0086/0090: urun fiyat ozetinin TEK kaynagi (karar 0127 anlami). Kural salt okunur
 -- `product_aggregate_values`te (0090); `refresh_product_aggregates` (TS ve Python) ve toplu
 -- yayinin tek UPDATE'i (karar 0135) ayni degerleri okur.
--- 0178 (karar 0411): secilen teklif kurali; ozet, arama ve urun sayfasi bu iki fonksiyonu okur.
+-- 0179 (karar 0412): secilen teklif kurali; ozet, arama ve urun sayfasi bu iki fonksiyonu okur.
 CREATE OR REPLACE FUNCTION offer_stock_tier(in_stock boolean, stock_state text)
 RETURNS smallint
 LANGUAGE sql IMMUTABLE PARALLEL SAFE
