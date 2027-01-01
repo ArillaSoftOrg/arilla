@@ -26,6 +26,47 @@ _RESTRICTED = [
 ]
 
 
+#: A superset of every rule, matched on the raw title: folding millions of titles is what costs.
+_STEMS = [
+    "erot",
+    "porn",
+    "bdsm",
+    "seks",
+    "sex",
+    "cinsel",
+    "yetiskin",
+    "adult",
+    "dildo",
+    "masturbat",
+    "vajina",
+    "penis",
+    "anal",
+    "vibrator",
+    "klitoris",
+    "prezervatif",
+    "kondom",
+    "condom",
+    "durex",
+    "kayganlastiric",
+    "lubricant",
+    "intim",
+    "geciktirici",
+    "fantezi",
+    "babydoll",
+    "jartiyer",
+    "sisme",
+] + ["baby.doll"]
+_LETTERS = {
+    "c": "[cçCÇ]",
+    "g": "[gğGĞ]",
+    "i": "[iıİI]",
+    "o": "[oöOÖ]",
+    "s": "[sşSŞ]",
+    "u": "[uüUÜ]",
+}
+PREFILTER = "|".join("".join(_LETTERS.get(c, c) for c in stem) for stem in _STEMS)
+
+
 def fold(text: str) -> str:
     plain = unicodedata.normalize("NFC", text).translate(_FOLD).lower()
     return f" {re.sub(r'[^a-z0-9]+', ' ', plain).strip()} "
@@ -49,7 +90,7 @@ def restricted_sql(column: str) -> str:
     )
     # The combined expression rejects almost every title before the rules are walked one by one.
     return (
-        f"({folded} ~ %(adult_any)s AND EXISTS ("
+        f"({column} ~* %(adult_prefilter)s AND {folded} ~ %(adult_any)s AND EXISTS ("
         "SELECT 1 FROM unnest(%(adult_include)s::text[], %(adult_exclude)s::text[]) AS r(inc, exc)"
         f" WHERE {folded} ~ r.inc AND (r.exc IS NULL OR {folded} !~ r.exc)))"
     )
@@ -57,6 +98,7 @@ def restricted_sql(column: str) -> str:
 
 def sql_params() -> dict[str, object]:
     return {
+        "adult_prefilter": PREFILTER,
         "adult_from": _FOLD_FROM,
         "adult_to": _FOLD_TO,
         "adult_any": "|".join(r["include"] for r in _RULES["restricted"]),

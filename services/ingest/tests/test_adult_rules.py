@@ -1,6 +1,8 @@
+import re
+
 import pytest
 
-from catalog_build.adult import is_restricted_title
+from catalog_build.adult import PREFILTER, is_restricted_title
 
 
 @pytest.mark.parametrize(
@@ -15,6 +17,7 @@ from catalog_build.adult import is_restricted_title
 )
 def test_restricted_titles(title: str) -> None:
     assert is_restricted_title(title)
+    assert re.search(PREFILTER, title, re.IGNORECASE)
 
 
 @pytest.mark.parametrize(
