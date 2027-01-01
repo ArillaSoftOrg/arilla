@@ -25,6 +25,8 @@ export default function Login() {
     try {
       if (await signIn()) router.back();
     } catch (caught) {
+      // Ekrandaki metin geneldir; geliştirme sırasında gerçek neden kayda yazılır.
+      if (__DEV__) console.log(`sign-in (${name}) failed:`, (caught as Error).message);
       setError(errorText(caught));
     } finally {
       setBusy(null);
