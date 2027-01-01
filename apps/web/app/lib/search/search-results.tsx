@@ -29,7 +29,7 @@ const FOREIGN_CARD_COPY = {
 
 /**
  * Kartin fiyat/mağaza satiri. Karar 0129: secilen teklif yurt disiysa yaklasik TL
- * `minPrice`'a VERILMEZ (kesin fiyat gibi gorunmesin; `/teklifler` ile ayni desen):
+ * `minPrice`'a VERILMEZ (kesin fiyat gibi gorunmesin):
  * "1.234 TL · 30,00 USD", "Yurt dışı" rozeti, kur tarihi ve kargo/vergi belirsizligi.
  */
 export function cardPriceProps(
