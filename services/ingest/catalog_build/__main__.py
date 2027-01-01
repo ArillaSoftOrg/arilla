@@ -11,6 +11,7 @@ python -m catalog_build gate    [--after-id N] [--batch 5000] [--max-batches N]
                                 [--stale-days 2] [--allow-foreign]
 python -m catalog_build publish --limit N --confirm [--merchant aliexpress] [--allow-foreign]
                                 [--batch 500]
+python -m catalog_build adult-hold [--confirm] [--release]      (karar 0411)
 python -m catalog_build unpublish --product-id N [--product-id M ...] --confirm
 python -m catalog_build auto    --merchant aliexpress --confirm --allow-foreign
                                 [--publish-limit N] [--max-seconds S] [--stale-days 2]
@@ -45,6 +46,7 @@ from datetime import UTC, datetime
 
 import psycopg
 
+from catalog_build import adult as adult_mod
 from catalog_build import auto as auto_mod
 from catalog_build import build as build_mod
 from catalog_build import discovery as discovery_mod
@@ -276,6 +278,10 @@ def main(argv: list[str] | None = None) -> int:
     p_pub.add_argument("--batch", type=int, default=publish_mod.DEFAULT_BATCH)
     _add_wal_args(p_pub)
 
+    p_adult = sub.add_parser("adult-hold", help="yetiskin urunlerini yayindan cek (karar 0411)")
+    p_adult.add_argument("--confirm", action="store_true", help="yazmadan once yalniz sayar")
+    p_adult.add_argument("--release", action="store_true", help="geri al")
+
     p_unpub = sub.add_parser("unpublish")
     p_unpub.add_argument("--product-id", type=int, action="append", required=True)
     p_unpub.add_argument("--confirm", action="store_true")
@@ -485,6 +491,20 @@ def main(argv: list[str] | None = None) -> int:
             f"yayinlanan={counts.published} beklemeye={counts.held} hazir_kalan={counts.left_ready}"
         )
         return code
+
+    if args.command == "adult-hold":
+        with connect() as conn:
+            if args.release:
+                if not args.confirm:
+                    print("geri alma icin --confirm gerekli", file=sys.stderr)
+                    return 2
+                print(f"yayina donen {adult_mod.release(conn)}")
+                return 0
+            counts = adult_mod.hold_published(conn, apply=args.confirm)
+        print(f"taranan {counts.scanned}  eslesen {counts.matched}  yayindan cekilen {counts.held}")
+        for title in counts.samples:
+            print(f"  {title}")
+        return 0
 
     if args.command == "unpublish":
         if not args.confirm:

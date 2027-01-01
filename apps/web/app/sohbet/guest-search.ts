@@ -1,4 +1,5 @@
 import {
+  adultRefusal,
   type ClarificationInput,
   chatCapabilities,
   compileQuery,
@@ -8,6 +9,7 @@ import {
   encodeInput,
   findDomain,
   isNeedRoutingPublic,
+  isRestrictedText,
   loadLexicon,
   type QueryObject,
   replayConversation,
@@ -64,13 +66,17 @@ export async function resolveGuestSearch(
   query: string,
   steps: readonly ClarificationInput[],
 ) {
+  // Decision 0411: no catalogue query for a restricted request, on web and mobile guests alike.
+  const said = [query, ...steps.flatMap((step) => (step.type === "text" ? [step.text] : []))];
+  const restricted = said.find(isRestrictedText);
+  const refusal = restricted === undefined ? null : adultRefusal(restricted);
   const lexicon = await loadLexicon(db);
   const { decision } = replayConversation([{ type: "text", text: query }, ...steps], {
     registry: DEFAULT_CLARIFICATION_REGISTRY,
     lexicon,
   });
   let parsed: QueryObject | null = null;
-  if (decision.action === "search") {
+  if (refusal === null && decision.action === "search") {
     const domain = findDomain(DEFAULT_CLARIFICATION_REGISTRY, decision.state.domainId);
     if (domain) {
       parsed = compileQuery(decision.state, DEFAULT_CLARIFICATION_REGISTRY);
@@ -79,7 +85,7 @@ export async function resolveGuestSearch(
       ({ parsed } = await resolveQuery(db, catalogQuery));
     }
   }
-  return { decision, parsed };
+  return { decision, parsed, refusal };
 }
 
 export async function searchGuestItems(db: Database, parsed: QueryObject) {

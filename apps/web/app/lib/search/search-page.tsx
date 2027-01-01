@@ -1,6 +1,8 @@
 import {
+  adultRefusal,
   type ConversationPlan,
   categoryPathExists,
+  isRestrictedText,
   loadLexiconCached,
   parseUiCategoryParam,
   planConversationWithRealtimeInterpretation,
@@ -224,6 +226,20 @@ export async function SearchPage({ searchParams }: { searchParams: Promise<Arama
         <header className={styles.header}>
           <h1 className={styles.title}>Ne arıyorsun?</h1>
           <p className={styles.lede}>Aramak için aşağıya bir şey yaz ya da fotoğraf yükle.</p>
+        </header>
+        <SearchToolbar />
+      </div>
+    );
+  }
+
+  // Decision 0411: before the model interpretation, the web search and any counter.
+  const restricted = [requestedQuery, replyText, ...requestedSteps].find(isRestrictedText);
+  if (restricted) {
+    return (
+      <div className={styles.page}>
+        <header className={styles.header}>
+          <h1 className={styles.title}>Ne arıyorsun?</h1>
+          <p className={styles.lede}>{adultRefusal(restricted)}</p>
         </header>
         <SearchToolbar />
       </div>

@@ -29,6 +29,7 @@ from dataclasses import dataclass, field
 import psycopg
 from psycopg.types.json import Jsonb
 
+from catalog_build.adult import HOLD_REASON, is_restricted_title
 from catalog_build.gate import PUBLISH_STALE_DAYS
 from catalog_build.policy import POLICIES, SourceOffer, SourcePolicy, evaluate
 
@@ -235,6 +236,11 @@ def publish_ready(
                 currency=currency,
                 is_active=bool(r[8]),
             )
+            if is_restricted_title(offer.title_raw):
+                hold_p.append(pid)
+                hold_reason.append(HOLD_REASON)
+                totals.hold(HOLD_REASON)
+                continue
             verdict = evaluate(offer, policies.get(str(r[10])))
             if verdict.draft is None:
                 assert verdict.skip is not None

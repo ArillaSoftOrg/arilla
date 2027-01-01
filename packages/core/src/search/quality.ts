@@ -16,8 +16,10 @@
  * Arızaya dayanıklı: `/ara`'yı asla bozmaz, asla fırlatmaz; hata yalnızca
  * sınıfıyla loglanır, sorgu metni loglara girmez.
  */
+
 import type { Database } from "@arilla/db";
 import { sql } from "drizzle-orm";
+import { isRestrictedText } from "../safety/adult-content.ts";
 import { findLexiconMatches, type LexiconEntry } from "./lexicon.ts";
 import { loadLexiconCached } from "./lexicon-cache.ts";
 import { normalizeQueryText, tokenizeWithOffsets } from "./normalize.ts";
@@ -60,7 +62,11 @@ export function isRecordableQuery(queryNorm: string): boolean {
  * benzeri değil. Sorguya ve her tanınmayan kelimeye ayrı ayrı uygulanır.
  */
 export function isSearchQualityRecordable(queryNorm: string): boolean {
-  return isRecordableQuery(queryNorm) && identifierOrSecretReason(queryNorm) === null;
+  return (
+    isRecordableQuery(queryNorm) &&
+    identifierOrSecretReason(queryNorm) === null &&
+    !isRestrictedText(queryNorm)
+  );
 }
 
 /**

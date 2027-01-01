@@ -19,6 +19,7 @@
  * istem ya da ham yanit loglanmaz. Sonuclar KATALOGA YAZILMAZ; kalici tek iz
  * `api_usage` maliyet kayitlaridir (token ve grounding sorgusu ayri satir).
  */
+
 import { apiUsage, type Database } from "@arilla/db";
 import { SecretNotConfiguredError } from "../auth/token.ts";
 import { recordModelFailure } from "../eval/model-errors.ts";
@@ -30,6 +31,7 @@ import {
   settleProviderBudget,
 } from "../quota/provider-budget.ts";
 import { getRedis, isRedisUnavailableError } from "../redis/client.ts";
+import { isRestrictedText } from "../safety/adult-content.ts";
 import {
   isWebSearchEnabled,
   WEB_SEARCH_ACTOR_LIMITS,
@@ -253,7 +255,9 @@ async function run(
           parsed.candidates.length > 0
             ? parsed.candidates
             : candidatesFromAnnotatedText(grounded.text, grounded.citations, resolvedMap);
-        const groups = mergeWebCandidates({ candidates, query, features });
+        const groups = mergeWebCandidates({ candidates, query, features }).filter(
+          (group) => !isRestrictedText(group.title),
+        );
         if (groups.length === 0 || grounded.searchSuggestionsHtml === null) {
           // Tanilama (icerik yok): sessiz bos sonucun nedeni gunluklerde gorunsun.
           console.warn(

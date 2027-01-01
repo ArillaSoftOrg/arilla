@@ -12,6 +12,7 @@ from collections.abc import Iterator
 import psycopg
 import pytest
 
+from catalog_build import adult as adult_mod
 from catalog_build import build as build_mod
 from catalog_build import gate as gate_mod
 from catalog_build import publish as publish_mod
@@ -862,3 +863,37 @@ def test_inactive_offer_after_gate_is_held_not_linked_and_price_data_untouched(w
         (None, 4200)
     ]
     assert fetch("SELECT count(*) FROM price_point WHERE offer_id = %s", gone) == [(1,)]
+
+
+def test_adult_products_are_held_not_published_and_can_be_released(world):
+    with _owner() as conn, conn.cursor() as cur:
+        add_offer(cur, world[SLUG], 900, title="Kadın Fantezi Dantelli Gecelik", currency="TRY")
+        add_offer(cur, world[SLUG], 901, title="Pamuklu Kadın Gecelik", currency="TRY")
+        conn.commit()
+    build(world)
+    with _app() as conn:
+        gate_mod.run_gate(conn, merchant_id=world[SLUG])
+    states = dict(
+        fetch(
+            "SELECT title, coalesce(hold_reason, publication_state) FROM product"
+            " WHERE source_merchant_id = %s",
+            world[SLUG],
+        )
+    )
+    assert states["Kadın Fantezi Dantelli Gecelik"] == "adult_content"
+    assert states["Pamuklu Kadın Gecelik"] == "ready"
+
+    # Already live before the rule existed.
+    with _owner() as conn, conn.cursor() as cur:
+        cur.execute(
+            "UPDATE product SET publication_state = 'published', hold_reason = NULL,"
+            " published_at = now() WHERE source_merchant_id = %s",
+            (world[SLUG],),
+        )
+        conn.commit()
+    with _app() as conn:
+        dry = adult_mod.hold_published(conn, apply=False)
+        assert dry.held == 0 and "Kadın Fantezi Dantelli Gecelik" in dry.samples
+        assert "Pamuklu Kadın Gecelik" not in dry.samples
+        assert adult_mod.hold_published(conn, apply=True).held >= 1
+        assert adult_mod.release(conn) >= 1
