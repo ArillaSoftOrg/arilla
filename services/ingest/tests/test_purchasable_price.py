@@ -1,4 +1,4 @@
-"""Karar 0410 paritesi: fiyat isi, TypeScript ile ayni durum tablosunda ayni fiyati okur."""
+"""Karar 0411 paritesi: fiyat isi, TypeScript ile ayni durum tablosunda ayni fiyati okur."""
 
 from __future__ import annotations
 

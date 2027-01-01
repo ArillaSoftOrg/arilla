@@ -51,7 +51,7 @@ SELECT o.product_id, pp.offer_id, pp.observed_at, pp.price, pp.list_price
 """
 
 #: Yuzdeligin referans fiyati: kartlardaki `product.min_price` ile AYNI kural; kopya SQL
-#: yok, ayni veritabani fonksiyonu okunur (karar 0410).
+#: yok, ayni veritabani fonksiyonu okunur (karar 0411).
 CURRENT_PRICES = """
 SELECT product_id, min_price
   FROM product_aggregate_values(%(product_ids)s::bigint[])

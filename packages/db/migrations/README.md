@@ -245,4 +245,4 @@ DETACH edilir.
 | `0171_market_price.sql` | Piyasa verisi pilotu (karar 0385): `market_product`, `market_offer`, `market_price_day`; `price_point` degildir. Yalnizca ekleme. |
 | `0172_admin_report.sql` | `admin_report`: numarali kullanim raporlari (belge, CSV, SHA-256); `arilla_app` yalniz SELECT + INSERT (karar 0386). Yalnizca ekleme. |
 | `0177_adult_declaration.sql` | ManiPuan 18+ beyani (karar 0403): `user_consent.kind` CHECK'ine `adult_declaration` ve `ai_chat`. |
-| `0178_purchasable_min_price.sql` | `kind: schema` (karar 0410): `offer_stock_tier`, `offer_total`; `product.min_price` satin alinabilir teklifin fiyati olur. Satir yeniden hesaplanmaz. |
+| `0178_purchasable_min_price.sql` | `kind: schema` (karar 0411): `offer_stock_tier`, `offer_total`; `product.min_price` satin alinabilir teklifin fiyati olur. Satir yeniden hesaplanmaz. |

@@ -23,7 +23,7 @@ export function offerStockState(inStock: boolean, declared: string | null | unde
 }
 
 /**
- * Teklif seçim sırası (karar 0410): 0 stokta, 1 stoğu bilinmiyor, 2 tükenmiş. SQL karşılığı
+ * Teklif seçim sırası (karar 0411): 0 stokta, 1 stoğu bilinmiyor, 2 tükenmiş. SQL karşılığı
  * `offer_stock_tier` (migration 0178); ikisi parite testiyle bağlıdır.
  */
 export function stockTier(offer: { inStock: boolean; stockUnknown?: boolean }): 0 | 1 | 2 {

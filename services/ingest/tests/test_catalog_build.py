@@ -603,7 +603,7 @@ def test_publish_writes_price_summary_once_and_equal_to_refresh(world, monkeypat
             m,
         )
     }
-    # Karar 0410: 19900 tukenmis teklif; urun fiyati stoktaki teklifindir.
+    # Karar 0411: 19900 tukenmis teklif; urun fiyati stoktaki teklifindir.
     assert rows[try_offer] == ("published", 25000, 25000, 2, 1, 0, True)
     assert rows[usd_offer] == ("published", None, None, 0, 0, 1, True)
     # Tek kural: ayni urunlerde tam yenileme hicbir satiri degistirmez.

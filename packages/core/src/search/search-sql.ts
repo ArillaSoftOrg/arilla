@@ -177,7 +177,7 @@ export function bestOfferCte(
   const priceTry = sql`(CASE WHEN o.currency = 'TRY' THEN o.current_price
                          ELSE round(o.current_price * fx.rate)::bigint END)`;
   const stockTier = sql`offer_stock_tier(o.in_stock, o.attributes_raw ->> 'stock_state')`;
-  // Secim toplami: TRY'de kargo dahil; yurt disinda kargo bilinmez, kurla cevrilen urun tutari (0410).
+  // Secim toplami: TRY'de kargo dahil; yurt disinda kargo bilinmez, kurla cevrilen urun tutari (0411).
   const pickTotal = sql`(CASE WHEN o.currency = 'TRY'
         THEN offer_total(o.current_price, o.shipping_cost, o.free_shipping_threshold)
         ELSE round(o.current_price * fx.rate)::bigint END)`;
@@ -208,7 +208,7 @@ export function bestOfferCte(
              AND (o.attributes_raw ->> 'stock_state') IS DISTINCT FROM 'unknown'))
         ${only}
         ${scoped}
-      -- TRY once; sonra stok grubu, kargo dahil toplam, guven (karar 0410; urun sayfasiyla ayni).
+      -- TRY once; sonra stok grubu, kargo dahil toplam, guven (karar 0411; urun sayfasiyla ayni).
       -- Yurt disinda kurla cevrilebilen once (kursuz tutar NULL, sona). Gosterilen tutar kargo harictir.
       ORDER BY o.product_id, (o.currency <> 'TRY'), ${stockTier}, ${pickTotal} ASC NULLS LAST,
                m.trust_score DESC, o.id
