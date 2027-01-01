@@ -169,7 +169,7 @@ function LexiconRowView({ row }: { row: LexiconRow }) {
             <EditableFields draft={draft} onChange={setDraft} />
             <ErrorText message={error} />
             <div style={{ display: "flex", gap: 8 }}>
-              <Button type="button" variant="primary" disabled={pending} onClick={handleSave}>
+              <Button type="button" variant="accent" disabled={pending} onClick={handleSave}>
                 Kaydet
               </Button>
               <Button
@@ -275,7 +275,7 @@ function NewLexiconRow({
   if (!open) {
     return (
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
-        <Button type="button" variant="primary" onClick={() => setOpen(true)}>
+        <Button type="button" variant="accent" onClick={() => setOpen(true)}>
           Yeni satır ekle
         </Button>
         {savedOnce && verifyHref ? (
@@ -292,7 +292,7 @@ function NewLexiconRow({
       <EditableFields draft={draft} onChange={setDraft} />
       <ErrorText message={error} />
       <div style={{ display: "flex", gap: 8 }}>
-        <Button type="button" variant="primary" disabled={pending} onClick={handleSave}>
+        <Button type="button" variant="accent" disabled={pending} onClick={handleSave}>
           Kaydet
         </Button>
         <Button type="button" variant="secondary" disabled={pending} onClick={() => setOpen(false)}>

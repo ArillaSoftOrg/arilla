@@ -251,6 +251,9 @@ sınırlar (ücretsiz arama sayısı vb.) yazılmaz.
 | `search.clarify_intro` | Hangisini arıyorsun? |
 | `search.clarify_other` | Başka bir şey |
 | `search.clarify_other_placeholder` | Ne arıyorsun? |
+| `chat.question.other` | Başka bir şey… (soru kartında serbest cevap alanını açar) |
+| `chat.question.custom_placeholder` | Cevabını yaz… |
+| `chat.question.custom_label` | Kendi cevabın (erişilebilirlik etiketi) |
 | `search.loading` | Benzerlerini arıyoruz |
 | `rights.summary` | Bugün kalan {kalan}/{limit} · Bonus {bonus} (fotoğraf ve link araması; 0047, 0080). Tek satır, en kısıtlayıcı pencere: hafta ya da ay daha az bırakırsa "Bu hafta kalan …" / "Bu ay kalan …"; dört pencere de sunucuda uygulanır. Rozet etiketi: "Fotoğraf ve link araması: …"; link araması kapalıyken (`LINK_SEARCH_PUBLIC = false`) "Fotoğraf araması: …" |
 | `rights.reset` | Günlük hakların {saat}'da yenilenir. Hafta sınırlıyken: Haftalık hakların pazartesi 00:00'da yenilenir. Ay sınırlıyken: Aylık hakların ayın 1'inde 00:00'da yenilenir. |

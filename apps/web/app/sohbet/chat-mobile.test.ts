@@ -80,7 +80,9 @@ describe("ChatQuestionDock", () => {
         onToggleOpen: () => {},
         onPick: () => {},
         onConfirm: () => {},
-        onOther: () => {},
+        custom: null,
+        onCustomChange: () => {},
+        onCustomSubmit: () => {},
         onSkip: () => {},
       }),
     );

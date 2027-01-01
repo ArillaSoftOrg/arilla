@@ -27,7 +27,8 @@ export async function createChat(draft: Draft, requestKey: string): Promise<stri
 }
 
 export type ChatRequest =
-  | { kind: "text"; text: string }
+  /** `questionId`: yalnız soru kartının içinden yazılan cevapta (karar 0412); alt kutu göndermez. */
+  | { kind: "text"; text: string; questionId?: string }
   | { kind: "skip"; questionId: string }
   | { kind: "option"; questionId: string; value: string; values?: string[] };
 

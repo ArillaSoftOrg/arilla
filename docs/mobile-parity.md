@@ -37,6 +37,12 @@ Kanıt kod incelemesidir (web sayfaları ve `/api/mobile/v1` uçları); her sat�
 | Ürün sayfası: paylaş, sorun bildir | Var | Yok (genel "Sorun bildir" ayarlarda) | Paylaşma için gerekmez |
 | Keşfet bölümlerinin tek derleyicisi | `/kesfet` masonry, `catalog.discover` | İki sütun sabit ızgara | Gerekir |
 
+### Kapatılan farklar
+
+| Alan | Web | Mobil | Not |
+|---|---|---|---|
+| Soru kartı: serbest cevap | Kart içi alan (karar 0412) | Kart içi alan (karar 0412) | Metin isteğinde isteğe bağlı `questionId`, `MobileQuestion.mode` eklemeli. iOS cihazda doğrulanmadı. |
+
 ### P3: İlk kararlı sürümü engellemez (yol haritası 4 ve sonrası)
 
 | Alan | Web | Mobil | API |

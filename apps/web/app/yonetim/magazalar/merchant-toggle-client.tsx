@@ -153,7 +153,7 @@ export function MerchantToggleClient({
             >
               Vazgeç
             </Button>
-            <Button type="submit" variant="primary" disabled={pending || confirmSlug !== slug}>
+            <Button type="submit" variant="accent" disabled={pending || confirmSlug !== slug}>
               {isActive ? "Kapat" : "Aç"}
             </Button>
           </div>

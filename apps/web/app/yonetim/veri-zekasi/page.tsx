@@ -333,7 +333,7 @@ function BuildDetailPanel({
       {canExport ? (
         <form action={requestExportAction}>
           <input type="hidden" name="buildId" value={detail.id} />
-          <Button type="submit" variant="primary" disabled={!detail.exportEligibleTechnically}>
+          <Button type="submit" variant="accent" disabled={!detail.exportEligibleTechnically}>
             Dahili dışa aktarım iste
           </Button>
         </form>

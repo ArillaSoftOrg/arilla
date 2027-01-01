@@ -1,7 +1,16 @@
 import type { MobileBlock, MobileComparison, MobileLiveCard, MobileQuestion } from "@contract";
+import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import {
+  AccessibilityInfo,
+  Linking,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+} from "react-native";
 import { API_ROOT, api, apiHeaders, errorText } from "../lib/api";
 import { openMerchant } from "../lib/exit";
 import { Button, Chip, T } from "./base";
@@ -20,6 +29,10 @@ export interface BlockActions {
   chatId: string;
   answer: (question: MobileQuestion, values: string[]) => void;
   skip: (question: MobileQuestion) => void;
+  /** Kart içi serbest cevap (karar 0412); gönderildiyse `true`, hata olursa `false` (metin kalır). */
+  custom: (question: MobileQuestion, text: string) => Promise<boolean>;
+  /** Kart içi alan odaklanınca: klavye açılırken alan görünür kalsın. */
+  reveal: () => void;
   chip: (envelope: unknown) => void;
   /** Süren araştırma bitti ya da durduruldu: sohbet yeniden okunur. */
   refresh: () => void;
@@ -27,8 +40,33 @@ export interface BlockActions {
   retrySearch: (seq: number) => void;
 }
 
+/** Alt yazma alanıyla aynı sınır (`composer.tsx` MAX_LENGTH). */
+const CUSTOM_MAX_LENGTH = 1000;
+
 function Question({ question, actions }: { question: MobileQuestion; actions: BlockActions }) {
+  const { colors } = useTheme();
   const [selected, setSelected] = useState<string[]>([]);
+  // Taslak alt yazma alanından bağımsızdır; gönderim başarısız olursa kalır.
+  const [custom, setCustom] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const sendingRef = useRef(false);
+  const canCustom =
+    question.allowCustomAnswer || question.mode === "open" || question.options.length === 0;
+  const text = custom?.trim() ?? "";
+
+  async function sendCustom() {
+    // Çift dokunuş, Enter + düğme ve eski kart: tek gönderim.
+    if (!actions.active || sendingRef.current || text === "") return;
+    sendingRef.current = true;
+    setSending(true);
+    try {
+      if (await actions.custom(question, text)) setCustom(null);
+    } finally {
+      sendingRef.current = false;
+      setSending(false);
+    }
+  }
+
   return (
     <View style={styles.gap}>
       <T variant="strong">{question.title}</T>
@@ -57,6 +95,53 @@ function Question({ question, actions }: { question: MobileQuestion; actions: Bl
           kind="brand"
           onPress={() => actions.answer(question, selected)}
         />
+      ) : null}
+      {actions.active && canCustom && custom === null ? (
+        <Button label="Başka bir şey…" kind="plain" onPress={() => setCustom("")} />
+      ) : null}
+      {actions.active && canCustom && custom !== null ? (
+        <View style={styles.customRow}>
+          <TextInput
+            accessibilityLabel="Kendi cevabın"
+            placeholder="Cevabını yaz…"
+            placeholderTextColor={colors.inkMuted}
+            value={custom}
+            onChangeText={setCustom}
+            onFocus={actions.reveal}
+            autoFocus
+            maxLength={CUSTOM_MAX_LENGTH}
+            returnKeyType="send"
+            submitBehavior="submit"
+            editable={!sending}
+            // Enter, IME birleştirmesi bittikten sonra gelir (onSubmitEditing).
+            onSubmitEditing={() => void sendCustom()}
+            style={[
+              styles.customInput,
+              {
+                color: colors.ink,
+                borderColor: colors.lineStrong,
+                backgroundColor: colors.surfaceRaised,
+              },
+            ]}
+          />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Gönder"
+            accessibilityState={{ disabled: sending || text === "" }}
+            disabled={sending || text === ""}
+            onPress={() => void sendCustom()}
+            style={[
+              styles.customSend,
+              { backgroundColor: text !== "" && !sending ? colors.brand : colors.surfaceHover },
+            ]}
+          >
+            <Ionicons
+              name="arrow-up"
+              size={22}
+              color={text !== "" && !sending ? colors.onBrand : colors.inkMuted}
+            />
+          </Pressable>
+        </View>
       ) : null}
       {actions.active && question.skippable ? (
         <Button label="Atla" kind="plain" onPress={() => actions.skip(question)} />
@@ -371,6 +456,22 @@ const styles = StyleSheet.create({
   reply: { gap: 14 },
   gap: { gap: 8 },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  customRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  customInput: {
+    flex: 1,
+    minHeight: 44,
+    borderWidth: 1,
+    borderRadius: 22,
+    paddingHorizontal: 16,
+    fontSize: 16,
+  },
+  customSend: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   tableRow: { flexDirection: "row" },
   cell: { width: 148, padding: 8, borderBottomWidth: 1, gap: 4 },
   labelCell: { width: 96 },
