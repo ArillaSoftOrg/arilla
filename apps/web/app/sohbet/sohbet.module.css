@@ -1796,10 +1796,6 @@ a.tabActive:hover {
     display: inline;
   }
 
-  .chat[data-question-docked] [data-pending-question] {
-    display: none;
-  }
-
   :global(main[data-chrome="chat"]) .bubble {
     font-size: var(--text-body);
     line-height: 1.55;

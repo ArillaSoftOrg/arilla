@@ -35,3 +35,9 @@ alanı geri verir.
 - "Yeni yanıt" yalnız son yanıtın başı ekran dışındayken çıkar; kullanıcı eski mesajları okurken otomatik kaydırma yoktur.
 - Takip önerileri aksiyon amacına göre tekilleştirilir (fiyat tavanı ve "daha uygun" aynı amaç sayılır).
 - Üst çubuk: "+" Yeni arama, resim çerçevesi Kütüphane düğmesidir; Paylaş `CHAT_SHARE_ENABLED` bayrağına bağlıdır (üretimde kapalı).
+
+## Ek (2 Ocak 2027): soru metinde tekrar edilmez
+
+Yukarıdaki "Soru iki kez gösterilmez" kuralı değişti: netleştirme metnindeki soru cümlesi (ve sonrası) hiç
+çizilmez, panel başlığı her zaman sorunun kendisidir, genel başlık kullanılmaz. Cevaplanınca (ya da
+atlanınca) soru başlığı panelin yerinde asistan metni olarak kalır. Kayıtlı veri ve model bağlamı değişmez.

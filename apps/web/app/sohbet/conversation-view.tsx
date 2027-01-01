@@ -111,7 +111,6 @@ export async function ConversationView({
       imageEnabled={imageEnabled}
       imageConsent={imageConsent}
       question={question}
-      questionMessage={question ? (last?.content ?? "") : ""}
       lastUserText={lastUser?.content ?? view.title}
       lastSeq={last?.seq ?? 0}
       guestStart={isUnstartedGuestChat(view.messages)}
