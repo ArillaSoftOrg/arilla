@@ -41,8 +41,8 @@ export async function guestSearch(request: Request): Promise<Response> {
   const input = await parse(request);
   if (!input) return fail(400, "invalid_input");
   const db = getDatabase();
-  const { decision, parsed } = await resolveGuestSearch(db, input.query, input.steps);
-  const question = decision.action === "clarify" ? decision.question : null;
+  const { decision, parsed, refusal } = await resolveGuestSearch(db, input.query, input.steps);
+  const question = !refusal && decision.action === "clarify" ? decision.question : null;
   const items = parsed ? await searchGuestItems(db, parsed) : [];
   const result: MobileGuestResult = {
     question: question
@@ -60,7 +60,7 @@ export async function guestSearch(request: Request): Promise<Response> {
         }
       : null,
     answers: guestAnswerRows(input.steps).map((a) => a.text),
-    text: question ? null : items.length > 0 ? GUEST_FOUND_TEXT : guestEmptyText(),
+    text: question ? null : (refusal ?? (items.length > 0 ? GUEST_FOUND_TEXT : guestEmptyText())),
     products: mobileProducts(items),
     steps: input.steps.map(encodeInput),
     skipStep: question ? encodeInput({ type: "skip", questionId: question.id }) : null,

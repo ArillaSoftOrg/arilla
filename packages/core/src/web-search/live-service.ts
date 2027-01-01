@@ -14,9 +14,11 @@
  *
  * ASLA fırlatmaz: her başarısızlık bir `status` olur. Günlük yalnız sabit kod taşır.
  */
+
 import { apiUsage, type Database } from "@arilla/db";
 import { withStage } from "../chat/progress.ts";
 import { isRedisUnavailableError } from "../redis/client.ts";
+import { isRestrictedText } from "../safety/adult-content.ts";
 import {
   type GuardDenial,
   guardFlightKey,
@@ -317,7 +319,9 @@ export async function searchListingRows(
         return withStage("secondhand", () => organic(query));
       },
     });
-    return { status: run.status, denial: run.denial, planReason: run.planReason, rows: run.value };
+    // Decision 0411: third party titles go through the same rules as the request.
+    const rows = run.value && run.value.filter((row) => !isRestrictedText(row.title));
+    return { status: run.status, denial: run.denial, planReason: run.planReason, rows };
   } catch (error) {
     logFailure("listing search", error);
     return { ...blank("error"), rows: null };
@@ -352,7 +356,11 @@ export async function searchLive(
       // Karar 0374: aşama yalnız sağlayıcıya gerçekten gidilirken (kota/önbellek reddinde değil).
       call: (provider) => withStage("web", () => provider.search(built.query)),
     });
-    return { status: run.status, denial: run.denial, planReason: run.planReason, page: run.value };
+    const page = run.value && {
+      ...run.value,
+      products: run.value.products.filter((product) => !isRestrictedText(product.title)),
+    };
+    return { status: run.status, denial: run.denial, planReason: run.planReason, page };
   } catch (error) {
     logFailure("unexpected", error);
     return { ...blank("error"), page: null };

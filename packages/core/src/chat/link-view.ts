@@ -5,6 +5,7 @@
  * Durum, `/ara/link`ün adres penceresiyle (24 sa önbellek) değil, mesajın
  * sakladığı `requestId` ile okunur: sayfa yenilemek başka bir isteğe takılmaz.
  */
+
 import { type Database, linkResolutionRequest } from "@arilla/db";
 import { eq } from "drizzle-orm";
 import {
@@ -19,6 +20,7 @@ import {
   splitVariants,
 } from "../discovery/index.ts";
 import { reconcileLinkRequestCharge } from "../entitlement/reconcile.ts";
+import { isRestrictedText } from "../safety/adult-content.ts";
 import type { ChatLinkPayload } from "./link.ts";
 
 export type ResolvedLinkState = Extract<LinkSearchState, { kind: "resolved" }>;
@@ -178,6 +180,7 @@ async function searchFromUrl(
       hints.listing,
     );
   let title = hints.title;
+  if (isRestrictedText(title)) return null;
   let results = await search(title, null);
   // İlan katalogdaysa benzerler tahmini addan değil, katalog başlığından aranır.
   const known = results.same.find((item) => item.evidence === "url");

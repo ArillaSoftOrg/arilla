@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { isRestrictedText } from "../safety/adult-content.ts";
 import { queryContentIneligibility } from "./interpretation-eligibility.ts";
 import type { LexiconEntry } from "./lexicon.ts";
 import { normalizeQueryText } from "./normalize.ts";
@@ -88,10 +89,10 @@ describe("isSearchQualityRecordable — search_query_day süzgeci", () => {
   });
 
   it.each(SENSITIVE_SHOPPING)(
-    "özel nitelikli alışveriş sorgusu bugünkü gibi yazılır: %s",
+    "özel nitelikli alışveriş sorgusu yazılır; yetişkin ürünü sorgusu yazılmaz (0411): %s",
     (raw) => {
       const queryNorm = normalizeQueryText(raw);
-      expect(isSearchQualityRecordable(queryNorm)).toBe(true);
+      expect(isSearchQualityRecordable(queryNorm)).toBe(!isRestrictedText(queryNorm));
       expect(queryContentIneligibility(queryNorm)).toBe("sensitive");
     },
   );
