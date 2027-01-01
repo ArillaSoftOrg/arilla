@@ -19,6 +19,7 @@ OPT_IN_UNITS = {
     "arilla-admin-stats",
     "arilla-price-drops",
     "arilla-price-drops-feed",
+    "arilla-market-watch",  # karar 0406: elle etkinlestirilir
 }
 ALLOWED_MODULES = {"resolve", "similarity", "pricing", "affiliate", "facet_profile", "curate"}
 #: Web imajindaki ucretsiz araclar (karar 0236: bas isim havuzu).
