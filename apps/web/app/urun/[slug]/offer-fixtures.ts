@@ -120,6 +120,19 @@ export function createOfferFixtures(prefix: string) {
       { price: 10_000, inStock: false },
       { price: 1_000, currency: "USD" },
     ]);
+    await addProduct("soldoutcheaper", [{ price: 10_000, inStock: false }, { price: 12_000 }]);
+    await addProduct("allsoldout", [
+      { price: 10_000, inStock: false },
+      { price: 12_000, inStock: false },
+    ]);
+    await addProduct("foreigncurrencies", [
+      { price: 1_000, currency: "GBP" },
+      { price: 3_500, currency: "USD" },
+    ]);
+    await addProduct("variantsoldout", [
+      { price: 10_000, variants: [{ size: "38", inStock: false }] },
+      { price: 12_000, variants: [{ size: "40" }] },
+    ]);
     await addProduct("variant", [
       {
         price: 10_000,

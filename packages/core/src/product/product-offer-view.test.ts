@@ -97,3 +97,55 @@ describe("buildProductOfferView (karar 0404)", () => {
     expect(view.soldOut).toBe(false);
   });
 });
+
+describe("satın alınabilir fiyat (karar 0408)", () => {
+  const soldOut = { inStock: false } as const;
+  const unknown = { inStock: false, stockUnknown: true } as const;
+
+  it("heads the price of the offer the main button opens, not a cheaper sold-out one", () => {
+    const view = buildProductOfferView(
+      data({
+        merchantOffers: [offer(1, 100, soldOut), offer(2, 120, { listPrice: 200 })],
+      }),
+      NOW,
+    );
+    expect(view.headline).toEqual({ kind: "offer", priceKurus: 120, listPriceKurus: 200 });
+    expect(view.exit?.offer.offerId).toBe(2);
+    expect(view.exit?.priceKurus).toBe(120);
+    expect(view.headlineSoldOut).toBe(false);
+  });
+
+  it("treats unknown stock as a candidate, never as sold out", () => {
+    const view = buildProductOfferView(
+      data({ merchantOffers: [offer(1, 100, soldOut), offer(2, 130, unknown)] }),
+      NOW,
+    );
+    expect(view.headline).toMatchObject({ priceKurus: 130 });
+    expect(view.exit?.offer.offerId).toBe(2);
+    expect(view.headlineSoldOut).toBe(false);
+    expect(view.soldOut).toBe(false);
+  });
+
+  it("marks the price when every offer is sold out and claims nothing about it", () => {
+    const view = buildProductOfferView(
+      data({
+        merchantOffers: [offer(1, 100, soldOut), offer(2, 120, soldOut)],
+        priceHistory: [{ date: "2027-01-01", minPriceKurus: 100 }],
+      }),
+      NOW,
+    );
+    expect(view.headline).toMatchObject({ priceKurus: 100 });
+    expect(view.headlineSoldOut).toBe(true);
+    expect(view.bestOfferId).toBeNull();
+    expect(view.positionLines).toEqual([]);
+  });
+
+  it("keeps the TL headline when a foreign offer is purchasable and TL is sold out", () => {
+    const view = buildProductOfferView(
+      data({ merchantOffers: [offer(1, 100, soldOut)], foreignOffers: [foreign(9)] }),
+      NOW,
+    );
+    expect(view.headline.kind).toBe("offer");
+    expect(view.headlineSoldOut).toBe(true);
+  });
+});

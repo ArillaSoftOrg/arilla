@@ -34,6 +34,8 @@ export const STOCK_LABELS: Record<StockState, string> = {
   unknown: STOCK_UNKNOWN_LABEL,
 };
 
+export const SOLD_OUT_PRICE_LABEL = "Stokta yok, son fiyat";
+
 export type PresentedHeadline =
   /** Fiyat farkı bloğu: tutarlar kuruş ve metin olarak. */
   | {
@@ -138,11 +140,14 @@ export function presentOffers(
     currentLabel: string,
     unitPrice: string | null,
   ): PresentedHeadline => {
+    // Tükenmiş fiyat "en uygun teklif" diye sunulmaz (karar 0408).
+    const soldOutLabel = view.headlineSoldOut ? SOLD_OUT_PRICE_LABEL : null;
+    const seenLabel = sighting ? "Son görülen fiyat" : soldOutLabel;
     const saving = listPriceKurus !== null && listPriceKurus > priceKurus;
     return {
       style: "price",
-      seenLabel: sighting ? "Son görülen fiyat" : null,
-      srLabel: sighting ? null : currentLabel,
+      seenLabel,
+      srLabel: seenLabel ? null : currentLabel,
       priceKurus,
       listPriceKurus,
       price: formatTRY(priceKurus),
@@ -163,7 +168,11 @@ export function presentOffers(
   } else if (headline.kind === "variant_starting") {
     presented = {
       style: "block",
-      label: sighting ? "Son görülen fiyat" : "Başlangıç fiyatı",
+      label: sighting
+        ? "Son görülen fiyat"
+        : view.headlineSoldOut
+          ? SOLD_OUT_PRICE_LABEL
+          : "Başlangıç fiyatı",
       price: formatTRY(headline.priceKurus),
       hint: headline.selectedMissing
         ? `Seçtiğin ${fieldInSentence} şu an hiçbir mağazada yok. Başka bir seçenek dene.`

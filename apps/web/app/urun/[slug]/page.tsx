@@ -724,7 +724,7 @@ export default async function ProductPage({
         <BuyBar anchorId="secenekler">
           <div className={styles.buyBarInfo}>
             <span className={styles.buyBarLabel}>
-              {sighting ? "Son görülen fiyat" : "Başlangıç fiyatı"}
+              {headline.style === "block" ? headline.label : null}
             </span>
             <span className={`${styles.buyBarPrice} tabular-nums`}>
               {formatTRY(variantMode.startingPriceKurus)}

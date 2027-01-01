@@ -123,6 +123,11 @@ export interface ProductOfferView {
   variantBySize: boolean;
   selectedOption: VariantOption | null;
   headline: ProductHeadline;
+  /**
+   * Başlıktaki TL fiyatın ait olduğu teklif(ler)in hepsi tükenmiş: fiyat satın alınabilir diye
+   * sunulmaz (karar 0408).
+   */
+  headlineSoldOut: boolean;
   /** Kargo dahil en düşük TL teklifi (stoktan bağımsız). */
   cheapest: MerchantOffer | null;
   /** Stokta olan, yoksa stoğu bilinmeyen (0130), yoksa en düşük TL teklifi. */
@@ -177,10 +182,20 @@ export function buildProductOfferView(data: ProductOfferData, now: Date): Produc
   const points = observations(data.priceHistory);
   const today = istanbulToday(now);
   const soldOut = merchantOffers.length > 0 && merchantOffers.every(isKnownOutOfStock);
+  // Varyantta başlık seçili boyutu (seçim yoksa hepsini) anlatır.
+  const headlineSoldOut = variants
+    ? variants.rows.length > 0 && variants.rows.every(isKnownOutOfStock)
+    : soldOut;
+  // Başlık, liste fiyatı ve fiyat iddiaları ana düğmenin gittiği teklife aittir (karar 0408).
 
   const positionLines: string[] = [];
   // Ürün düzeyi istatistik boyutları karıştırır; varyant modunda kullanılmaz.
-  if (!variants && cheapest && supportsLowestClaim(points, cheapest.currentPrice, today)) {
+  if (
+    !variants &&
+    primaryOffer &&
+    !soldOut &&
+    supportsLowestClaim(points, primaryOffer.currentPrice, today)
+  ) {
     positionLines.push("Son 90 günün en düşük fiyatı");
   }
   const dropLine = variants
@@ -189,6 +204,7 @@ export function buildProductOfferView(data: ProductOfferData, now: Date): Produc
   if (dropLine) positionLines.push(dropLine);
   if (
     best &&
+    !isKnownOutOfStock(best) &&
     variantHistory &&
     variantLowestClaim(variantHistory, best.priceKurus, now) &&
     supportsLowestClaim(points, best.priceKurus, today)
@@ -204,8 +220,12 @@ export function buildProductOfferView(data: ProductOfferData, now: Date): Produc
           priceKurus: variants.startingPriceKurus,
           selectedMissing: variants.selectedMissing,
         }
-    : cheapest
-      ? { kind: "offer", priceKurus: cheapest.currentPrice, listPriceKurus: cheapest.listPrice }
+    : primaryOffer
+      ? {
+          kind: "offer",
+          priceKurus: primaryOffer.currentPrice,
+          listPriceKurus: primaryOffer.listPrice,
+        }
       : foreignHeadline
         ? { kind: "foreign", offer: foreignHeadline }
         : { kind: "none", unverifiedForeign: data.unverifiedForeign };
@@ -225,6 +245,7 @@ export function buildProductOfferView(data: ProductOfferData, now: Date): Produc
     variantBySize: variants?.options.every((option) => option.key.startsWith("beden:")) ?? false,
     selectedOption,
     headline,
+    headlineSoldOut,
     cheapest,
     primaryOffer,
     exit: variants
@@ -279,8 +300,8 @@ export function buildProductOfferView(data: ProductOfferData, now: Date): Produc
       !variants &&
       priceStats?.listPriceInflated &&
       priceStats.listPriceRaisedAt &&
-      cheapest?.listPrice
-        ? { raisedAt: priceStats.listPriceRaisedAt, listPriceKurus: cheapest.listPrice }
+      primaryOffer?.listPrice
+        ? { raisedAt: priceStats.listPriceRaisedAt, listPriceKurus: primaryOffer.listPrice }
         : null,
   };
 }
