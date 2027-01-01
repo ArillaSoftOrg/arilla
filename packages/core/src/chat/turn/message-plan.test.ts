@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planAssistantMessage } from "./message-plan.ts";
+import { planAssistantMessage, standaloneResearchNote } from "./message-plan.ts";
 
 const search = { seq: 2, role: "assistant", kind: "search" };
 const run = (status: string, texts: string[] = [], failure: string | null = null) => ({
@@ -41,5 +41,26 @@ describe("planAssistantMessage (decision 0390)", () => {
       softPending: true,
       searchBlock: false,
     });
+  });
+});
+
+describe("standaloneResearchNote (decision 0413)", () => {
+  it("does not call a skipped run a failure", () => {
+    expect(standaloneResearchNote(run("skipped", [], "not_needed"))).toBe("none");
+    expect(standaloneResearchNote(run("skipped", [], "no_queries"))).toBe("none");
+    expect(standaloneResearchNote(run("skipped", [], null))).toBe("none");
+  });
+
+  it("asks for a fix only when the privacy filter stopped the run", () => {
+    expect(standaloneResearchNote(run("skipped", [], "ineligible_question"))).toBe("privacy");
+  });
+
+  it("reports a failure only for a run that really failed without any text", () => {
+    expect(standaloneResearchNote(run("failed", [], "provider"))).toBe("failed");
+    expect(standaloneResearchNote(run("failed", ["Bir bölüm yayımlandı."], "provider"))).toBe(
+      "none",
+    );
+    expect(standaloneResearchNote(run("running"))).toBe("none");
+    expect(standaloneResearchNote(run("done"))).toBe("none");
   });
 });

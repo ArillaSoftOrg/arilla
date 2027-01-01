@@ -1,8 +1,8 @@
 {
   "note": "uretilen dosya: packages/core/src/search/rules/parity-fixture.test.ts",
-  "strip": "([a-z0-9]+[^a-z0-9]+){0,2}(dahil|dahildir|included)($|[^a-z0-9])|(makine|makina)[a-z]*[^a-z0-9]+(lens|objektif)[^a-z0-9]+(kit|kitli)($|[^a-z0-9])|[0-9]+[^a-z0-9]*(gb|tb)([^a-z0-9]+[a-z0-9]+){0,4}[^a-z0-9]+kutu[^a-z0-9]+(icerigi|icinde[a-z]*)([^a-z0-9].*)?$|(notespare|aksesuar|alfamaks|objektif|adaptor|anakart|askilik|batarya|kartlik|mentese|pervane|braket|cuzdan|filtre|flakon|hortum|kemane|klavye|kordon|numune|sunger|tripot|tutucu|canta|firca|kablo|kapak|kayis|kilif|modul|torba|kutu|ortu|sise|ped)[a-z]*(li|lu|siz|suz)($|[^a-z0-9])",
+  "strip": "([a-z0-9]+[^a-z0-9]+){0,2}(dahil|dahildir|included)($|[^a-z0-9])|(makine|makina)[a-z]*[^a-z0-9]+(lens|objektif)[^a-z0-9]+(kit|kitli)($|[^a-z0-9])|[0-9]+[^a-z0-9]*(gb|tb)([^a-z0-9]+[a-z0-9]+){0,4}[^a-z0-9]+kutu[^a-z0-9]+(icerigi|icinde[a-z]*)([^a-z0-9].*)?$|(notespare|aksesuar|alfamaks|burunluk|objektif|adaptor|anakart|askilik|batarya|kartlik|mentese|pervane|braket|cuzdan|filtre|flakon|hortum|kemane|klavye|kordon|numune|sunger|tripot|tutucu|zincir|canta|firca|kablo|kapak|kayis|kilif|modul|torba|kese|kutu|ortu|sise|ped)[a-z]*(li|lu|siz|suz)($|[^a-z0-9])",
   "product_role": {
-    "strip": "([a-z0-9]+[^a-z0-9]+){0,2}(dahil|dahildir|included)($|[^a-z0-9])|(makine|makina)[a-z]*[^a-z0-9]+(lens|objektif)[^a-z0-9]+(kit|kitli)($|[^a-z0-9])|[0-9]+[^a-z0-9]*(gb|tb)([^a-z0-9]+[a-z0-9]+){0,4}[^a-z0-9]+kutu[^a-z0-9]+(icerigi|icinde[a-z]*)([^a-z0-9].*)?$|(notespare|aksesuar|alfamaks|objektif|adaptor|anakart|askilik|batarya|kartlik|mentese|pervane|braket|cuzdan|filtre|flakon|hortum|kemane|klavye|kordon|numune|sunger|tripot|tutucu|canta|firca|kablo|kapak|kayis|kilif|modul|torba|kutu|ortu|sise|ped)[a-z]*(li|lu|siz|suz)($|[^a-z0-9])",
+    "strip": "([a-z0-9]+[^a-z0-9]+){0,2}(dahil|dahildir|included)($|[^a-z0-9])|(makine|makina)[a-z]*[^a-z0-9]+(lens|objektif)[^a-z0-9]+(kit|kitli)($|[^a-z0-9])|[0-9]+[^a-z0-9]*(gb|tb)([^a-z0-9]+[a-z0-9]+){0,4}[^a-z0-9]+kutu[^a-z0-9]+(icerigi|icinde[a-z]*)([^a-z0-9].*)?$|(notespare|aksesuar|alfamaks|burunluk|objektif|adaptor|anakart|askilik|batarya|kartlik|mentese|pervane|braket|cuzdan|filtre|flakon|hortum|kemane|klavye|kordon|numune|sunger|tripot|tutucu|zincir|canta|firca|kablo|kapak|kayis|kilif|modul|torba|kese|kutu|ortu|sise|ped)[a-z]*(li|lu|siz|suz)($|[^a-z0-9])",
     "rules": [
       {
         "rule_id": "builtin:*:case",
@@ -1989,6 +1989,50 @@
         ]
       },
       {
+        "rule_id": "builtin:eyewear:case",
+        "type_id": "eyewear",
+        "class_id": "case",
+        "class_kind": "accessory",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(gozluk[a-z]*|gozlug[a-z]*|sunglasses[a-z]*|eyeglasses[a-z]*|eyewear[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*|funda[a-z]*|kartlik[a-z]*|telefon[^a-z0-9]+arkasi|cuzdan[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*|funda[a-z]*|kartlik[a-z]*|telefon[^a-z0-9]+arkasi|cuzdan[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kilif[a-z]*|handyhulle[a-z]*|schutzhulle[a-z]*|phone[^a-z0-9]+case|phone[^a-z0-9]+cases|phone[^a-z0-9]+cover|phone[^a-z0-9]+covers|silicone[^a-z0-9]+case|silicone[^a-z0-9]+cases|silicone[^a-z0-9]+cover|silicone[^a-z0-9]+covers|silikon[^a-z0-9]+case|silikon[^a-z0-9]+cases|silikon[^a-z0-9]+cover|silikon[^a-z0-9]+covers|clear[^a-z0-9]+case|clear[^a-z0-9]+cases|clear[^a-z0-9]+cover|clear[^a-z0-9]+covers|transparent[^a-z0-9]+case|transparent[^a-z0-9]+cases|transparent[^a-z0-9]+cover|transparent[^a-z0-9]+covers|shockproof[^a-z0-9]+case|shockproof[^a-z0-9]+cases|shockproof[^a-z0-9]+cover|shockproof[^a-z0-9]+covers|magnetic[^a-z0-9]+case|magnetic[^a-z0-9]+cases|magnetic[^a-z0-9]+cover|magnetic[^a-z0-9]+covers|protective[^a-z0-9]+case|protective[^a-z0-9]+cases|protective[^a-z0-9]+cover|protective[^a-z0-9]+covers|flip[^a-z0-9]+case|flip[^a-z0-9]+cases|flip[^a-z0-9]+cover|flip[^a-z0-9]+covers|case|cases|cover|covers|bumper[a-z]*|[a-z]*hulle|etui[a-z]*|funda[a-z]*|kartlik[a-z]*|telefon[^a-z0-9]+arkasi|cuzdan[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "compound",
+            "match": "(^|[^a-z0-9])(gozluk|gozlug|sunglasses|eyeglasses|eyewear)[a-z]*(hulle)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
+        "rule_id": "builtin:eyewear:eyewear_accessory",
+        "type_id": "eyewear",
+        "class_id": "eyewear_accessory",
+        "class_kind": "accessory",
+        "clauses": [
+          {
+            "tag": "type_adjacent",
+            "match": "(^|[^a-z0-9])(gozluk[a-z]*|gozlug[a-z]*|sunglasses[a-z]*|eyeglasses[a-z]*|eyewear[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kutu|kutusu|kese[a-z]*|temizleme[^a-z0-9]+bezi[a-z]*|temizlik[^a-z0-9]+bezi[a-z]*|mikrofiber[^a-z0-9]+bez[a-z]*|zincir[a-z]*|burun[^a-z0-9]+pedi[a-z]*|burunluk[a-z]*|glasses[^a-z0-9]+box[a-z]*|glasses[^a-z0-9]+pouch[a-z]*|glasses[^a-z0-9]+chain[a-z]*|glasses[^a-z0-9]+cord[a-z]*|glasses[^a-z0-9]+strap[a-z]*|glasses[^a-z0-9]+holder[a-z]*|eyeglass[^a-z0-9]+chain[a-z]*|eyeglass[^a-z0-9]+cord[a-z]*|eyeglass[^a-z0-9]+holder[a-z]*|eyeglass[^a-z0-9]+repair[a-z]*|cleaning[^a-z0-9]+cloth[a-z]*|lens[^a-z0-9]+cloth[a-z]*|lens[^a-z0-9]+cleaner[a-z]*|nose[^a-z0-9]+pad[a-z]*|storage[^a-z0-9]+box[a-z]*|pouch[a-z]*|lanyard[a-z]*|retainer[a-z]*)($|[^a-z0-9])"
+          },
+          {
+            "tag": "post_marker",
+            "match": "(^|[^a-z0-9])(kutu|kutusu|kese[a-z]*|temizleme[^a-z0-9]+bezi[a-z]*|temizlik[^a-z0-9]+bezi[a-z]*|mikrofiber[^a-z0-9]+bez[a-z]*|zincir[a-z]*|burun[^a-z0-9]+pedi[a-z]*|burunluk[a-z]*|glasses[^a-z0-9]+box[a-z]*|glasses[^a-z0-9]+pouch[a-z]*|glasses[^a-z0-9]+chain[a-z]*|glasses[^a-z0-9]+cord[a-z]*|glasses[^a-z0-9]+strap[a-z]*|glasses[^a-z0-9]+holder[a-z]*|eyeglass[^a-z0-9]+chain[a-z]*|eyeglass[^a-z0-9]+cord[a-z]*|eyeglass[^a-z0-9]+holder[a-z]*|eyeglass[^a-z0-9]+repair[a-z]*|cleaning[^a-z0-9]+cloth[a-z]*|lens[^a-z0-9]+cloth[a-z]*|lens[^a-z0-9]+cleaner[a-z]*|nose[^a-z0-9]+pad[a-z]*|storage[^a-z0-9]+box[a-z]*|pouch[a-z]*|lanyard[a-z]*|retainer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+){0,3}(uyumlu[a-z]*|icin|for|compatible|fits?|fur|passend|kompatibel|replacement|yedek|ersatz|spare)($|[^a-z0-9])"
+          },
+          {
+            "tag": "pre_marker",
+            "match": "(^|[^a-z0-9])(yedek|replacement|spare|ersatz[a-z]*|bos|empty|leer[a-z]*)[^a-z0-9]+([a-z0-9]+[^a-z0-9]+)?(kutu|kutusu|kese[a-z]*|temizleme[^a-z0-9]+bezi[a-z]*|temizlik[^a-z0-9]+bezi[a-z]*|mikrofiber[^a-z0-9]+bez[a-z]*|zincir[a-z]*|burun[^a-z0-9]+pedi[a-z]*|burunluk[a-z]*|glasses[^a-z0-9]+box[a-z]*|glasses[^a-z0-9]+pouch[a-z]*|glasses[^a-z0-9]+chain[a-z]*|glasses[^a-z0-9]+cord[a-z]*|glasses[^a-z0-9]+strap[a-z]*|glasses[^a-z0-9]+holder[a-z]*|eyeglass[^a-z0-9]+chain[a-z]*|eyeglass[^a-z0-9]+cord[a-z]*|eyeglass[^a-z0-9]+holder[a-z]*|eyeglass[^a-z0-9]+repair[a-z]*|cleaning[^a-z0-9]+cloth[a-z]*|lens[^a-z0-9]+cloth[a-z]*|lens[^a-z0-9]+cleaner[a-z]*|nose[^a-z0-9]+pad[a-z]*|storage[^a-z0-9]+box[a-z]*|pouch[a-z]*|lanyard[a-z]*|retainer[a-z]*)($|[^a-z0-9])"
+          }
+        ]
+      },
+      {
         "rule_id": "builtin:perfume:sample",
         "type_id": "perfume",
         "class_id": "sample",
@@ -2393,6 +2437,10 @@
       {
         "type_id": "keyboard",
         "pattern": "(^|[^a-z0-9])(klavye[a-z]*|keyboard[a-z]*)($|[^a-z0-9])"
+      },
+      {
+        "type_id": "eyewear",
+        "pattern": "(^|[^a-z0-9])(gozluk[a-z]*|gozlug[a-z]*|sunglasses[a-z]*|eyeglasses[a-z]*|eyewear[a-z]*)($|[^a-z0-9])"
       },
       {
         "type_id": "perfume",

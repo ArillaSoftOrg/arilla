@@ -5,7 +5,9 @@
 import type { Database } from "@arilla/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BUILTIN_RULE_SNAPSHOT } from "../search/rules/builtin.ts";
+import { titleOutcome } from "../search/rules/classify.ts";
 import { currentRuleSnapshot, ruleplanFor, setCurrentRuleSnapshot } from "../search/rules/guard.ts";
+import { planQuery } from "../search/rules/plan.ts";
 import {
   countRulePlan,
   flushRuleCounters,
@@ -21,6 +23,7 @@ import {
   getRuleAdminView,
   importBuiltinRules,
   previewRules,
+  previewSnapshots,
   publishRuleSet,
   RuleAdminError,
   saveNegativeRule,
@@ -228,5 +231,141 @@ describe("kural seti yonetimi (gercek Postgres)", () => {
           .rows[0].s,
     );
     expect(String(raw)).not.toContain("telefon");
+  });
+});
+
+describe("yerlesik set yukseltmesi: ozellestirmeler korunur, geri alma calisir (karar 0413)", () => {
+  let db: Database;
+  const suffix = Date.now();
+  let mod: AdminActor;
+  const CASE_TITLE =
+    "Tylers and Snowis Merch Glasses Case Sunglasses Storage Box Eyewear Container";
+
+  beforeAll(async () => {
+    db = getTestDb();
+    mod = await withOwnerClient(async (client) => {
+      await client.query(`TRUNCATE ${TABLES}`);
+      const res = await client.query(
+        "INSERT INTO app_user (email, role) VALUES ($1, 'moderator') RETURNING id",
+        [`rules-upgrade-${suffix}@test.local`],
+      );
+      return { userId: Number(res.rows[0].id), role: "moderator" as const };
+    });
+  });
+
+  afterAll(async () => {
+    setCurrentRuleSnapshot(BUILTIN_RULE_SNAPSHOT);
+    await withOwnerClient(async (client) => {
+      await client.query(`TRUNCATE ${TABLES}`);
+      await client.query("DELETE FROM admin_audit_event WHERE actor_user_id = $1", [mod.userId]);
+      await client.query("DELETE FROM app_user WHERE id = $1", [mod.userId]);
+    });
+  });
+
+  const sync = async () => {
+    resetRuleSync();
+    await syncRuleSnapshot(db);
+  };
+
+  it("eklemeli ice aktarma yalniz yeni satirlari getirir, panel duzenlemelerine dokunmaz; yayin ve geri alma", async () => {
+    // 1) "Uretim" durumu: yerlesik set taslakta, gozluk satirlari YOK (eski yerlesik set), surum 1 yayinda.
+    await importBuiltinRules(db, mod, { confirm: "yerlesik" });
+    await withOwnerClient(async (client) => {
+      await client.query("DELETE FROM search_negative_rule WHERE type_id = 'eyewear'");
+      await client.query(
+        "DELETE FROM search_rule_surface WHERE type_id = 'eyewear' OR class_id = 'eyewear_accessory'",
+      );
+      await client.query("DELETE FROM search_rule_class WHERE id = 'eyewear_accessory'");
+      await client.query("DELETE FROM search_rule_type WHERE id = 'eyewear'");
+    });
+
+    // 2) Panelde ozellestirmeler: kosullu kural, yeni yuzey, yerlesik bir yuzeyi kapatma.
+    await saveNegativeRule(db, mod, {
+      typeId: "vacuum",
+      classId: "dust_bag",
+      behavior: "conditional_exclude",
+      minMainInPool: 3,
+    });
+    const custom = await addRuleSurface(db, mod, {
+      owner: "class",
+      ownerId: "case",
+      lang: "tr",
+      surface: "koruyucu kabin",
+      match: "word",
+    });
+    const before = await getRuleAdminView(db);
+    const kartlik = before.surfaces.find((s) => s.classId === "case" && s.surface === "kartlik");
+    expect(kartlik).toBeDefined();
+    const kartlikId = (kartlik as { id: number }).id;
+    await setRuleSurfaceEnabled(db, mod, { id: kartlikId, enabled: false });
+    expect(
+      await publishRuleSet(db, mod, { note: "uretim: gozluksuz yerlesik + ozellestirme" }),
+    ).toMatchObject({ version: 1 });
+    await sync();
+    const v1 = currentRuleSnapshot();
+    expect(v1.version).toBe(1);
+    expect(v1.types.some((t) => t.id === "eyewear")).toBe(false);
+    // Gozluk kurali yokken kilif basligi gozluk sorgusunda "ana urun" gorunur (sorunun kendisi).
+    expect(titleOutcome(CASE_TITLE, planQuery("güneş gözlüğü", v1), v1)).toBe("main");
+
+    // 3) Yeni yerlesik seti iceri almak neyi degistirir?
+    const counts = await importBuiltinRules(db, mod, { confirm: "yerlesik" });
+    const eyewear = BUILTIN_RULE_SNAPSHOT.types.find((t) => t.id === "eyewear");
+    const eyewearClass = BUILTIN_RULE_SNAPSHOT.classes.find((c) => c.id === "eyewear_accessory");
+    expect(counts).toEqual({
+      types: 1,
+      classes: 1,
+      surfaces: (eyewear?.surfaces.length ?? 0) + (eyewearClass?.surfaces.length ?? 0),
+      rules: 2,
+    });
+
+    // Ozellestirmeler aynen duruyor.
+    const after = await getRuleAdminView(db);
+    expect(
+      after.rules.find((r) => r.typeId === "vacuum" && r.classId === "dust_bag"),
+    ).toMatchObject({ behavior: "conditional_exclude", minMainInPool: 3 });
+    expect(after.surfaces.find((s) => s.id === custom.id)).toMatchObject({
+      surface: "koruyucu kabin",
+      enabled: true,
+    });
+    expect(after.surfaces.find((s) => s.id === kartlikId)?.enabled).toBe(false);
+
+    // Taslak ile etkin surum arasindaki FARK yalniz gozluk eklemeleridir.
+    const { draft, active } = await previewSnapshots(db);
+    expect(draft).not.toBeNull();
+    const draftSnap = draft as NonNullable<typeof draft>;
+    const ids = (list: readonly { id: string }[]) => new Set(list.map((x) => x.id));
+    const only = (a: Set<string>, b: Set<string>) => [...a].filter((x) => !b.has(x)).sort();
+    expect(only(ids(draftSnap.types), ids(active.types))).toEqual(["eyewear"]);
+    expect(only(ids(draftSnap.classes), ids(active.classes))).toEqual(["eyewear_accessory"]);
+    expect(only(ids(active.types), ids(draftSnap.types))).toEqual([]);
+    const ruleKeys = (rules: readonly { typeId: string | null; classId: string }[]) =>
+      new Set(rules.map((r) => `${r.typeId}:${r.classId}`));
+    expect(only(ruleKeys(draftSnap.rules), ruleKeys(active.rules))).toEqual([
+      "eyewear:case",
+      "eyewear:eyewear_accessory",
+    ]);
+    expect(only(ruleKeys(active.rules), ruleKeys(draftSnap.rules))).toEqual([]);
+
+    // 4) Yayin (surum 2): gozluk kurali etkin, ozellestirmeler canli.
+    expect(await publishRuleSet(db, mod, { note: "gozluk turu" })).toMatchObject({ version: 2 });
+    await sync();
+    const v2 = currentRuleSnapshot();
+    expect(v2.version).toBe(2);
+    expect(titleOutcome(CASE_TITLE, planQuery("güneş gözlüğü", v2), v2)).toBe("exclude");
+    expect(
+      titleOutcome("Langdon Siyah Unisex Güneş Gözlüğü", planQuery("güneş gözlüğü", v2), v2),
+    ).toBe("main");
+    // Aksesuar sorgusu bozulmaz.
+    expect(titleOutcome(CASE_TITLE, planQuery("gözlük kılıfı", v2), v2)).toBe("main");
+    expect(ruleplanFor("süpürge").minMainInPool).toBe(3);
+
+    // 5) Geri alma: surum 1 tek adimda geri gelir; gozluk kurali kalkar, ozellestirmeler surum 1'de durur.
+    await activateRuleSet(db, mod, { version: 1, reason: "gozluk kurali geri al" });
+    await sync();
+    const back = currentRuleSnapshot();
+    expect(back.version).toBe(1);
+    expect(titleOutcome(CASE_TITLE, planQuery("güneş gözlüğü", back), back)).toBe("main");
+    expect(ruleplanFor("süpürge").minMainInPool).toBe(3);
   });
 });
