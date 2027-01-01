@@ -32,3 +32,14 @@ dengeler) çalınır.
 
 Çalma altyapısı: `src/lib/sound.ts` (önceden yükleme, sessiz mod, `mixWithOthers`, üst üste binmeme, kayıt sürerken
 yeni ses başlatmama). Etkileşim sesleri: `src/lib/ui-sounds.ts`; ses + haptik birleşimi: `src/lib/feedback.ts`.
+
+## Güncel karar (Ocak 2027)
+
+- Yanıt tamamlandı, favoriye ekleme, favoriden çıkarma ve "Mağazaya git": yalnız hafif haptik; ses çalınmaz.
+  Diğer gündelik etkileşimler sessizdir.
+- Bu dosyalar (`ai-done.wav`, `favorite-add.wav`) ve `sound.ts` altyapısı ileride kullanılmak üzere korunur; şu an
+  `ai-done` ve `favorite-add` hiçbir yerden çağrılmaz.
+- Android dikte sesi sistemden (Google tanıyıcı) gelir; uygulama dokunmaz ve "Sesler" anahtarından etkilenmez.
+- "Sesler" ve "Titreşim" Ayarlar'da ayrı tercihlerdir (`prefs.sounds` / `prefs.haptics`).
+- **Gerçek cihazda doğrulanacak (iOS):** dikte açılış/kapanış sesleri (`dictation-start/end`) yalnız iOS'ta çalar ve
+  bu sürümde iOS cihazda denenmedi. Sessiz anahtarı, mikrofonla çakışma ve "Sesler" kapalıyken susma kontrol edilmeli.

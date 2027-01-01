@@ -16,6 +16,14 @@ export const prefs = {
     return value === "light" || value === "dark" ? value : "system";
   },
   setTheme: (value: ThemeChoice) => SecureStore.setItemAsync("theme", value),
+  /** Uygulama sesleri (varsayılan açık). Yalnız açıkça kapatılmışsa false. */
+  sounds: async () => (await SecureStore.getItemAsync("sounds")) !== "off",
+  setSounds: (on: boolean) =>
+    on ? SecureStore.deleteItemAsync("sounds") : SecureStore.setItemAsync("sounds", "off"),
+  /** Titreşim (varsayılan açık); ses tercihinden bağımsız. */
+  haptics: async () => (await SecureStore.getItemAsync("haptics")) !== "off",
+  setHaptics: (on: boolean) =>
+    on ? SecureStore.deleteItemAsync("haptics") : SecureStore.setItemAsync("haptics", "off"),
   welcomed: async () => (await SecureStore.getItemAsync("welcomed")) === "1",
   setWelcomed: () => SecureStore.setItemAsync("welcomed", "1"),
   /** Sesin cihaz hizmetine gidebileceği bilgisi bir kez gösterilir. */

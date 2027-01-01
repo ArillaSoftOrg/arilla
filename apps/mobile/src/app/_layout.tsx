@@ -21,8 +21,9 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { API_URL } from "../lib/api";
 import { AuthProvider, useAuth } from "../lib/auth";
 import { ConsentProvider } from "../lib/consent";
+import { setHapticsEnabled } from "../lib/haptics";
 import { prefs } from "../lib/prefs";
-import { preloadSounds } from "../lib/sound";
+import { preloadSounds, setSoundsEnabled } from "../lib/sound";
 import { Notice } from "../ui/base";
 import { DialogHost } from "../ui/dialog";
 import { Intro } from "../ui/intro";
@@ -50,6 +51,15 @@ export default function RootLayout() {
   // Uygulama sesleri önceden yüklenir; çalma anında dosya okunmaz.
   useEffect(() => {
     void preloadSounds();
+    // Kayıtlı "Sesler" tercihi; okunamazsa varsayılan (açık) kalır.
+    prefs
+      .sounds()
+      .then(setSoundsEnabled)
+      .catch(() => {});
+    prefs
+      .haptics()
+      .then(setHapticsEnabled)
+      .catch(() => {});
   }, []);
   // Yazı tipi paketle gelir; çalışma anında üçüncü taraf sunucudan çekilmez (karar 0009).
   const [loaded] = useFonts({
