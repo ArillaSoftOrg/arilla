@@ -3,7 +3,7 @@ import { getDatabase } from "@arilla/db";
 import Link from "next/link";
 import { requireCapability } from "../../lib/dal.ts";
 import styles from "../admin.module.css";
-import { ErrorNotice, KeyValues, Notice, PageHeader, Section, Tile } from "../admin-ui.tsx";
+import { ErrorNotice, KeyValues, KpiCard, Notice, PageHeader, Section } from "../admin-ui.tsx";
 import { formatCount, formatDateOrDash, formatDateTime, hrefWith } from "../format.ts";
 import { StatStamp } from "../stat-stamp.tsx";
 import { TableScroll } from "../table-scroll-client.tsx";
@@ -60,27 +60,31 @@ export default async function SeoPage() {
       <StatStamp label="SEO tanısı" stat={stat} />
 
       <section className={styles.tiles} aria-label="Ürün sayfası sinyalleri">
-        <Tile label="Toplam ürün" value={formatCount(p.total)} />
-        <Tile
+        <KpiCard label="Toplam ürün" value={formatCount(p.total)} />
+        <KpiCard
           label="Görselsiz"
           value={formatCount(p.missingImage)}
           note="Sitemap'e girmez, JSON-LD eksik"
-          warning={p.missingImage > 0}
+          tone={p.missingImage > 0 ? "warning" : "neutral"}
         />
-        <Tile label="Markasız" value={formatCount(p.missingBrand)} note="JSON-LD brand yok" />
-        <Tile label="Fiyatsız" value={formatCount(p.missingPrice)} note="JSON-LD offers yok" />
-        <Tile label="Kategorisiz" value={formatCount(p.missingCategory)} note="Sitemap'e girmez" />
-        <Tile
+        <KpiCard label="Markasız" value={formatCount(p.missingBrand)} note="JSON-LD brand yok" />
+        <KpiCard label="Fiyatsız" value={formatCount(p.missingPrice)} note="JSON-LD offers yok" />
+        <KpiCard
+          label="Kategorisiz"
+          value={formatCount(p.missingCategory)}
+          note="Sitemap'e girmez"
+        />
+        <KpiCard
           label="Keşfedilmeyen kategoride"
           value={formatCount(p.nonDiscoverableCategory)}
           note="Bilerek dışarıda"
         />
-        <Tile
+        <KpiCard
           label="Tek mağazalı"
           value={formatCount(p.singleOffer)}
           note="14 gün fiyat geçmişi bekler"
         />
-        <Tile label="Aktif mağazası yok" value={formatCount(p.noOffers)} />
+        <KpiCard label="Aktif mağazası yok" value={formatCount(p.noOffers)} />
       </section>
 
       <Section id="sitemap" title="Ürün sitemap'i">

@@ -17,11 +17,11 @@ import styles from "../../admin.module.css";
 import {
   ErrorNotice,
   KeyValues,
+  KpiCard,
   Notice,
   PageHeader,
   Section,
   StatusText,
-  Tile,
 } from "../../admin-ui.tsx";
 import {
   formatCount,
@@ -118,25 +118,25 @@ export default async function CampaignPage({ params }: { params: Promise<{ publi
       {!isDraft ? (
         <Section id="teslim" title="Teslim durumu">
           <div className={styles.tiles}>
-            <Tile
+            <KpiCard
               label="Alıcı (başlangıçta)"
               value={campaign.recipientCount === null ? "—" : formatCount(campaign.recipientCount)}
             />
-            <Tile
+            <KpiCard
               label="Bekliyor"
               value={formatCount(campaign.counts.pending + campaign.counts.sending)}
             />
-            <Tile
+            <KpiCard
               label="Sağlayıcıya verildi"
               value={formatCount(campaign.counts.sent)}
               note="Sağlayıcı kabul etti; kutuya ulaştığı ayrıca bilinmiyor."
             />
-            <Tile
+            <KpiCard
               label="Başarısız"
               value={formatCount(campaign.counts.failed)}
-              warning={campaign.counts.failed > 0}
+              tone={campaign.counts.failed > 0 ? "warning" : "neutral"}
             />
-            <Tile
+            <KpiCard
               label="Atlandı"
               value={formatCount(campaign.counts.skipped)}
               note="Gönderim anında izni/adresi uygun değildi ya da iptal."
@@ -185,9 +185,9 @@ export default async function CampaignPage({ params }: { params: Promise<{ publi
       {preview ? (
         <Section id="alicilar" title="Alıcılar (şu an)">
           <div className={styles.tiles}>
-            <Tile label="Uygun" value={formatCount(preview.eligible)} />
-            <Tile label="Toplam hesap" value={formatCount(preview.total)} />
-            <Tile label="Hariç" value={formatCount(preview.total - preview.eligible)} />
+            <KpiCard label="Uygun" value={formatCount(preview.eligible)} />
+            <KpiCard label="Toplam hesap" value={formatCount(preview.total)} />
+            <KpiCard label="Hariç" value={formatCount(preview.total - preview.eligible)} />
           </div>
           <KeyValues
             items={RECIPIENT_REASONS.filter((reason) => reason !== "eligible").map((reason) => [
