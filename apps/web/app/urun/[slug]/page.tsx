@@ -654,7 +654,7 @@ export default async function ProductPage({
               currency="TRY"
               today={istanbulToday(new Date())}
               horizonDays={365}
-              coverageNote={`Cimri piyasa verisi: her gün, mağazalar arasındaki en düşük fiyat. Tek bir mağazanın geçmişi değildir. Son veri ${formatHistoryDate(lastMarketDay)}.`}
+              coverageNote={`Cimri piyasa verisi: her gün, mağazalar arasındaki en düşük fiyat. Tek bir mağazanın geçmişi değildir; son günlerde takip ettiğimiz mağazaların en düşük fiyatı kullanılır. Son veri ${formatHistoryDate(lastMarketDay)}.`}
             />
             <MarketPriceTable points={marketHistory} />
           </>

@@ -1,0 +1,10 @@
+[Unit]
+Description=Izlenen urun fiyatlari: gunde bir (karar 0406)
+
+[Timer]
+OnCalendar=*-*-* 03:40:00 UTC
+RandomizedDelaySec=600
+Persistent=true
+
+[Install]
+WantedBy=timers.target
