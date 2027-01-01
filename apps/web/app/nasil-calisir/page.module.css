@@ -144,7 +144,10 @@
 }
 .caption a,
 .helpLink {
+  display: inline-flex;
+  align-items: center;
   justify-self: start;
+  min-height: var(--size-touch-target);
   color: var(--ink);
   text-underline-offset: var(--space-1);
 }

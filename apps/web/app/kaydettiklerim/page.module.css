@@ -158,6 +158,8 @@
    destekler (dusus `--save`, artis notr). */
 .priceChange {
   margin: 0;
+  padding-block-start: var(--space-2);
+  border-top: var(--border-width) solid var(--line);
   color: var(--ink-muted);
   font-size: var(--text-small);
   line-height: var(--line-height-normal);

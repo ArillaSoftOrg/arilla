@@ -40,8 +40,6 @@ export function DiscoverCard({
   ) : (
     <span className={styles.link}>{name}</span>
   );
-  // Ürün sayfaları site içi gezinmedir: sağ ok. Dış adres olursa çapraz ok.
-  const internal = item.href?.startsWith("/") === true;
 
   return (
     <li
@@ -66,35 +64,8 @@ export function DiscoverCard({
         <div className={styles.info} {...(carousel ? {} : { "data-smart-info": "" })}>
           {item.badgeLabel ? <span className={styles.badge}>{item.badgeLabel}</span> : null}
           <h3 className={styles.title}>{title}</h3>
-          <div className={styles.footer}>
-            {item.priceLabel || item.metaLabel ? (
-              <p className={styles.meta}>
-                {item.priceLabel ? <span className={styles.price}>{item.priceLabel}</span> : null}
-                {item.metaLabel ? <span className={styles.stores}>{item.metaLabel}</span> : null}
-              </p>
-            ) : (
-              <span />
-            )}
-            {item.href ? (
-              <svg
-                className={styles.arrow}
-                viewBox="0 0 16 16"
-                width="16"
-                height="16"
-                aria-hidden="true"
-                focusable="false"
-              >
-                <path
-                  d={internal ? "M6 3.5 10.5 8 6 12.5" : "M4 12 12 4M5.5 4H12v6.5"}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            ) : null}
-          </div>
+          {item.priceLabel ? <p className={styles.price}>{item.priceLabel}</p> : null}
+          {item.metaLabel ? <p className={styles.stores}>{item.metaLabel}</p> : null}
         </div>
       </article>
     </li>

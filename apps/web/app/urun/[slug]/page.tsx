@@ -64,6 +64,7 @@ import { FxCredit, fxRateNote } from "../../lib/fx-display.tsx";
 import { cardPriceProps } from "../../lib/search/search-results.tsx";
 import { productShareMetadata } from "../../lib/share-metadata.ts";
 import { ShareButtonClient } from "../../share-button-client.tsx";
+import { BuyBar } from "./buy-bar-client.tsx";
 import { ExpandableTitle } from "./expandable-title-client.tsx";
 import { PriceHistoryClient } from "./price-history-client.tsx";
 import { PriceHistorySummary } from "./price-history-summary.tsx";
@@ -82,6 +83,17 @@ function unitPriceLabel(row: ComparisonRow): string | undefined {
     ? `${row.unitLabel}: ${formatTRY(row.unitPriceKurus)}`
     : undefined;
 }
+
+/** Mobil sabit çubuk bu öğe ekranda tam görünürken gizlenir (karar 0396). */
+const PRIMARY_EXIT_ID = "birincil-cikis";
+
+/** docs/copy.md `product.offer_columns`: karşılaştırma tablosunun sütun başlıkları. */
+const OFFER_COLUMNS = {
+  merchant: "Mağaza",
+  detail: "Kargo ve stok",
+  difference: "Fark",
+  total: "Toplam",
+};
 
 /** `?boyut=` degeri: tek bir dize, yoksa null. */
 function readSelectedVariant(value: string | string[] | undefined): string | null {
@@ -118,6 +130,12 @@ function offerTotalLabel(offer: OfferLike): string {
   return offer.effectiveShipping === 0
     ? "Kargo bedava"
     : `Kargo dahil ${formatTRY(offer.effectiveTotal)}`;
+}
+
+/** docs/copy.md `product.offer_difference`: vurgulanan teklife göre kargo dahil toplam farkı. */
+function differenceLabel(total: number, reference: number): string {
+  if (total === reference) return "Aynı tutar";
+  return `${total > reference ? "+" : "−"}${formatTRY(Math.abs(total - reference))}`;
 }
 
 /** docs/copy.md `product.check_at_merchant`: stok dışı teklifin çıkışı (karar 0366). */
@@ -460,6 +478,12 @@ export default async function ProductPage({
   const variantOfferCount = new Set(variantRows.map((row) => row.offerId)).size;
   // Teklif var ama hiçbiri satılmıyor (stok bilinmiyorsa "yok" sayılmaz; karar 0130).
   const soldOut = merchantOffers.length > 0 && merchantOffers.every(isKnownOutOfStock);
+  // Fark, vurgulanan teklife göredir; hiçbiri satılmıyorsa listenin ilkine.
+  const referenceTotal = (soldOut ? cheapest : primaryOffer)?.effectiveTotal ?? 0;
+  // Varyant modunda yalnızca seçili boyut içinde fark yazılır: farklı boyutlar kıyaslanmaz.
+  const variantReferenceTotal = variantMode?.selectedKey
+    ? (variantBest ?? variantRows[0])?.effectiveTotal
+    : undefined;
   const sizeOptionLabel = (sizeNorm: string) =>
     sizeOptions.find((size) => size.sizeNorm === sizeNorm)?.sizeLabel ?? sizeNorm;
 
@@ -696,6 +720,7 @@ export default async function ProductPage({
               <div className={styles.primaryOffer}>
                 {isKnownOutOfStock(variantBest) ? <SoldOutNotice /> : null}
                 <a
+                  id={PRIMARY_EXIT_ID}
                   href={`/git/${variantBest.offerId}?surface=product_primary`}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -711,7 +736,7 @@ export default async function ProductPage({
                 </p>
                 {variantOfferCount > 1 ? (
                   <a href="#magazalar" className={styles.compareLink}>
-                    {`${variantOfferCount} mağazanın fiyatını karşılaştır`}
+                    {`${variantOfferCount} mağaza ilanını karşılaştır`}
                   </a>
                 ) : null}
                 <p className={styles.notice}>{HOME_COPY.affiliateNotice}</p>
@@ -722,6 +747,7 @@ export default async function ProductPage({
               {isKnownOutOfStock(primaryOffer) ? <SoldOutNotice /> : null}
               {/* attribution: CLAUDE.md kural 8 - dogrudan offer.url'e degil, /git uzerinden. */}
               <a
+                id={PRIMARY_EXIT_ID}
                 href={`/git/${primaryOffer.offerId}?surface=product_primary`}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -737,7 +763,7 @@ export default async function ProductPage({
               </p>
               {showOffers ? (
                 <a href="#magazalar" className={styles.compareLink}>
-                  {`${merchantOffers.length} mağazanın fiyatını karşılaştır`}
+                  {`${merchantOffers.length} mağaza ilanını karşılaştır`}
                 </a>
               ) : null}
               {/* design.md envanteri: affiliate bildirimi çıkış öncesi ve altbilgide. */}
@@ -747,6 +773,7 @@ export default async function ProductPage({
             <div className={styles.primaryOffer}>
               {/* attribution: kural 8 - /git uzerinden; TRY disi tutar click'e yazilmaz (0113). */}
               <a
+                id={PRIMARY_EXIT_ID}
                 href={`/git/${foreignHeadline.offerId}?surface=product_primary`}
                 target="_blank"
                 rel="nofollow sponsored noopener"
@@ -822,10 +849,6 @@ export default async function ProductPage({
             />
           </ProductActionsClient>
 
-          {user && canReport(user.id) ? (
-            <ReportProblemClient productId={product.productId} />
-          ) : null}
-
           {/* 9. Renkler: seçili olan ve diğerleri */}
           <ColorSwatches
             current={{ color: product.color, imageUrl: product.primaryImageUrl }}
@@ -837,6 +860,10 @@ export default async function ProductPage({
             label="Renk"
             labelAs="h2"
           />
+
+          {user && canReport(user.id) ? (
+            <ReportProblemClient productId={product.productId} />
+          ) : null}
         </div>
       </div>
 
@@ -855,7 +882,7 @@ export default async function ProductPage({
             <h2 id="magazalar-baslik" className={styles.sectionTitle}>
               {selectedOption ? `Mağaza fiyatları, ${selectedOption.label}` : "Mağaza fiyatları"}
             </h2>
-            <p className={styles.sectionMeta}>{`${variantOfferCount} mağaza`}</p>
+            <p className={styles.sectionMeta}>{`${variantOfferCount} mağaza ilanı`}</p>
           </div>
           <MerchantList
             aria-labelledby="magazalar-baslik"
@@ -875,8 +902,14 @@ export default async function ProductPage({
                 stockUnknown: row.stockUnknown,
                 exitHref: `/git/${row.offerId}?surface=compare&pos=${index + 1}`,
                 exitLabel: exitLabel(row),
+                ...(variantReferenceTotal === undefined
+                  ? {}
+                  : {
+                      differenceLabel: differenceLabel(row.effectiveTotal, variantReferenceTotal),
+                    }),
               };
             })}
+            columns={OFFER_COLUMNS}
             outOfStockLabel="Şu an stokta yok"
             inStockLabel="Stokta"
             unknownStockLabel={STOCK_UNKNOWN_LABEL}
@@ -910,7 +943,7 @@ export default async function ProductPage({
             <h2 id="magazalar-baslik" className={styles.sectionTitle}>
               Mağaza fiyatları
             </h2>
-            <p className={styles.sectionMeta}>{`${merchantOffers.length} mağaza`}</p>
+            <p className={styles.sectionMeta}>{`${merchantOffers.length} mağaza ilanı`}</p>
           </div>
           <MerchantList
             aria-labelledby="magazalar-baslik"
@@ -923,7 +956,9 @@ export default async function ProductPage({
               stockUnknown: offer.stockUnknown ?? false,
               exitHref: `/git/${offer.offerId}?surface=compare&pos=${index + 1}`,
               exitLabel: exitLabel(offer),
+              differenceLabel: differenceLabel(offer.effectiveTotal, referenceTotal),
             }))}
+            columns={OFFER_COLUMNS}
             outOfStockLabel="Şu an stokta yok"
             inStockLabel="Stokta"
             unknownStockLabel={STOCK_UNKNOWN_LABEL}
@@ -1037,7 +1072,7 @@ export default async function ProductPage({
 
       {/* Son çocuk ve `sticky`: akışta yer tutar, altbilginin üstüne binmez. */}
       {bar ? (
-        <section className={styles.buyBar} aria-label="Fiyat ve mağaza">
+        <BuyBar anchorId={PRIMARY_EXIT_ID}>
           <div className={styles.buyBarInfo}>
             <span className={styles.buyBarLabel}>
               {bar.soldOut ? "Şu an stokta yok" : bar.label}
@@ -1055,9 +1090,9 @@ export default async function ProductPage({
           <p className={styles.buyBarNotice}>
             {[seenOn, "Komisyon kazanabiliriz."].filter(Boolean).join(" · ")}
           </p>
-        </section>
+        </BuyBar>
       ) : variantMode ? (
-        <section className={styles.buyBar} aria-label="Fiyat ve mağaza">
+        <BuyBar anchorId="secenekler">
           <div className={styles.buyBarInfo}>
             <span className={styles.buyBarLabel}>
               {sighting ? "Son görülen fiyat" : "Başlangıç fiyatı"}
@@ -1069,7 +1104,7 @@ export default async function ProductPage({
           <a href="#secenekler" className={styles.checkCta}>
             Seçenek seç
           </a>
-        </section>
+        </BuyBar>
       ) : null}
     </div>
   );

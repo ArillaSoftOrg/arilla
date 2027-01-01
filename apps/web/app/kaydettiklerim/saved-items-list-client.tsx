@@ -58,6 +58,7 @@ export function SavedItemsListClient({ items }: { items: SavedItemsListClientIte
             <li key={item.productId} className={styles.item}>
               <div className={styles.cardSlot}>
                 <ProductCard
+                  quiet
                   href={`/urun/${item.slug}`}
                   title={item.title}
                   imageUrl={item.primaryImageUrl}

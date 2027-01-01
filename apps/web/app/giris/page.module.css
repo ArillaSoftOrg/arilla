@@ -37,6 +37,16 @@
   text-decoration: none;
 }
 
+/* Marka 32-48px yüksek: görünüm aynı kalır, dokunma alanı 44px'e tamamlanır. */
+.brand::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: var(--size-touch-target);
+  transform: translateY(-50%);
+}
+
 .brand:focus-visible,
 .close:focus-visible {
   outline: var(--focus-ring);
@@ -240,12 +250,20 @@
 
 .linkRow {
   display: grid;
-  gap: var(--space-2);
+  gap: 0;
   justify-items: center;
 }
 
 .linkRow .legal {
   margin: 0 auto;
+}
+
+/* Tek başına duran bağlantılar (yasal metin içindekiler değil): 44px dokunma alanı. */
+a.legal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--size-touch-target);
 }
 
 .resendDetails {
@@ -257,7 +275,7 @@
 
 .resendDetails summary {
   cursor: pointer;
-  margin-bottom: var(--space-3);
+  padding-block: var(--space-3);
 }
 
 .resendDetails summary:focus-visible {

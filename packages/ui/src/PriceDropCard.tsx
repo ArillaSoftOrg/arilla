@@ -1,3 +1,4 @@
+import { cardBrand } from "./card-brand.ts";
 import { formatTRY } from "./format.ts";
 import styles from "./PriceDropCard.module.css";
 import { ProductImage } from "./ProductImage.tsx";
@@ -5,8 +6,9 @@ import { ProductImage } from "./ProductImage.tsx";
 export interface PriceDropCardProps {
   href: string;
   title: string;
-  /** Brand and store, already joined; shown on one line. */
-  meta: string;
+  /** Shown above the title; omitted when the data has none. */
+  brand?: string | null;
+  store: string;
   imageUrl: string | null;
   currency: string;
   /** Minor units of `currency`. */
@@ -18,9 +20,6 @@ export interface PriceDropCardProps {
   spark: readonly number[];
   /** Approximate TL amounts of a foreign price; shown beside it, never instead of it. */
   approxTry?: { currentPrice: number; savings: number } | null;
-  /** Position in the list, e.g. 1 of 12. */
-  position: number;
-  total: number;
   /** Set when the comparison is only with the previous observation. */
   note?: string | undefined;
   savingsLabel: (amount: string) => string;
@@ -60,19 +59,11 @@ export function Sparkline({ values }: { values: readonly number[] }) {
 
 export function PriceDropCard(props: PriceDropCardProps) {
   const { currency, approxTry } = props;
-  const tier = props.dropPercent >= 40 ? "strong" : props.dropPercent >= 25 ? "mid" : "low";
   const saved = approxTry
     ? `≈ ${formatTRY(approxTry.savings)}`
     : formatMoney(props.savings, currency);
-  const number = (value: number) => String(value).padStart(3, "0");
   return (
-    <a href={props.href} className={styles.card} data-tier={tier}>
-      <span className={styles.top}>
-        <span className={styles.position} aria-hidden="true">
-          {number(props.position)} / {number(props.total)}
-        </span>
-        <span className={styles.badge}>↓ %{props.dropPercent}</span>
-      </span>
+    <a href={props.href} className={styles.card}>
       <span className={styles.media}>
         {props.imageUrl ? (
           <ProductImage
@@ -85,16 +76,18 @@ export function PriceDropCard(props: PriceDropCardProps) {
           />
         ) : null}
       </span>
-      <span className={styles.meta}>{props.meta}</span>
+      <span className={styles.brand}>{cardBrand(props.brand)}</span>
       <span className={styles.title}>{props.title}</span>
-      <span className={styles.priceBox}>
-        <span className={styles.prices}>
-          <strong className={styles.price}>{formatMoney(props.currentPrice, currency)}</strong>
-          <s className={styles.reference}>{formatMoney(props.referencePrice, currency)}</s>
-        </span>
-        {approxTry ? (
-          <span className={styles.approx}>≈ {formatTRY(approxTry.currentPrice)}</span>
-        ) : null}
+      <span className={styles.prices}>
+        <strong className={styles.price}>{formatMoney(props.currentPrice, currency)}</strong>
+        <s className={styles.reference}>{formatMoney(props.referencePrice, currency)}</s>
+        <span className={styles.badge}>↓ %{props.dropPercent}</span>
+      </span>
+      {approxTry ? (
+        <span className={styles.approx}>≈ {formatTRY(approxTry.currentPrice)}</span>
+      ) : null}
+      <span className={styles.store}>{props.store}</span>
+      <span className={styles.footer}>
         <span className={styles.bottom}>
           <span className={styles.savings}>{props.savingsLabel(saved)}</span>
           <Sparkline values={props.spark} />
