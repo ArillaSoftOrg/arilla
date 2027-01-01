@@ -2,6 +2,7 @@ import {
   IBMPlexSans_400Regular,
   IBMPlexSans_500Medium,
   IBMPlexSans_600SemiBold,
+  IBMPlexSans_700Bold,
   useFonts,
 } from "@expo-google-fonts/ibm-plex-sans";
 import {
@@ -54,6 +55,7 @@ export default function RootLayout() {
     IBMPlexSans_400Regular,
     IBMPlexSans_500Medium,
     IBMPlexSans_600SemiBold,
+    IBMPlexSans_700Bold,
   });
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>

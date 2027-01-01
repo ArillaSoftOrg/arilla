@@ -9,6 +9,7 @@ on:
       - "packages/core/src/mobile/**"
       - "packages/ui/src/tokens.css"
       - "packages/ui/src/semantic.css"
+      - "packages/ui/src/card-brand.ts"
       - ".github/workflows/mobile.yml"
   push:
     branches: [main]
@@ -17,6 +18,7 @@ on:
       - "packages/core/src/mobile/**"
       - "packages/ui/src/tokens.css"
       - "packages/ui/src/semantic.css"
+      - "packages/ui/src/card-brand.ts"
       - ".github/workflows/mobile.yml"
 
 permissions:
