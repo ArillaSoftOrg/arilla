@@ -76,3 +76,22 @@ klavye açıkken akış, aynı sohbetin web'de görünmesi.
 
 Bu Mac'te Android SDK ve emülatör yok; başlık, klavye ve `multiply` davranışı Android'de
 doğrulanmadı. Yayından önce en az bir gerçek Android cihazda A1–A9 koşulur.
+
+## Girişli akışlar ve karar 0403 senaryoları
+
+Ortam: yerel sunucu + tek kullanımlık veritabanı (`adb reverse`) ya da demo hesap. Gerçek kullanıcı
+silinmez. Her satır sonuç, cihaz, sürüm ve commit ile kaydedilir; emülatör gerçek cihazın yerine
+geçmez.
+
+| Senaryo | Kabul ölçütü |
+| --- | --- |
+| Gerçek AI sohbeti | CLAUDE.md standardı: geçiş senaryosu, ürünlerin tamamı, ekran görüntüsü |
+| Yapay zekâ izni | İlk mesajdan önce sorulur; vazgeçince gönderilmez; başka hesaba geçmez |
+| Fotoğraf (kamera, galeri) | İzin reddi ve kabulü; sonuç |
+| Ürün bağlantısı | Desteklenen, desteklenmeyen, bozuk adres |
+| Ses | İzin reddi ve kabulü; metin gönderilmeden düzenlenir |
+| Hesap silme (uygulama ve web) | Test hesabının kayıtları, beyanı ve izinleri kalmaz |
+| İçerik bildirme | Kayıt görülen yanıtı içerir ve yönetim panelinde görünür |
+| ManiPuan 18+ | Beyansız puan ve ödül yok; beyan geri alınabilir |
+| Dış bağlantı | `manicepte://chat/guest?q=` sohbet başlatmaz; `manicepte://auth` çalışır |
+| Cihaz koşulları | Çevrimdışı, yavaş ağ, koyu tema, büyük yazı, TalkBack, tablet |

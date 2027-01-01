@@ -37,6 +37,11 @@ export class ApiError extends Error {
 
 let token: string | null = null;
 let onUnauthorized: () => void = () => {};
+let sessionId: string | null = null;
+
+export function setSessionId(value: string): void {
+  sessionId = value;
+}
 
 export function setApiToken(value: string | null): void {
   token = value;
@@ -52,10 +57,25 @@ export function apiHeaders(): Record<string, string> {
     "User-Agent": USER_AGENT,
     "X-ManiCepte-Client": CLIENT,
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(sessionId ? { "x-session-id": sessionId } : {}),
   };
 }
 
+/** Okumalar bağlantı hatasında bir kez daha denenir; yazmalar asla yinelenmez. */
 export async function api<T>(
+  path: string,
+  options: { method?: "GET" | "POST" | "PATCH" | "DELETE"; body?: unknown; form?: FormData } = {},
+): Promise<T> {
+  try {
+    return await request<T>(path, options);
+  } catch (error) {
+    const read = (options.method ?? "GET") === "GET";
+    if (!read || !(error instanceof ApiError) || error.status !== 0) throw error;
+    return request<T>(path, options);
+  }
+}
+
+async function request<T>(
   path: string,
   options: { method?: "GET" | "POST" | "PATCH" | "DELETE"; body?: unknown; form?: FormData } = {},
 ): Promise<T> {
@@ -94,7 +114,7 @@ const MESSAGES: Record<string, string> = {
   busy: "Önceki yanıt hâlâ hazırlanıyor.",
   conversation_full: "Bu sohbet doldu. Yeni bir sohbet başlat.",
   image_limit: "Fotoğraf sınırına ulaştın. Biraz sonra tekrar dene.",
-  consent_required: "Fotoğrafla arama için önce izin vermen gerekiyor.",
+  consent_required: "Devam etmek için yapay zekâ (fotoğraf ekliyorsan fotoğraf) iznini vermelisin.",
   invalid_input: "Bu mesaj gönderilemedi. Metni kontrol et.",
   invalid_type: "Bu dosya türü desteklenmiyor. JPEG, PNG ya da WebP seç.",
   too_large: "Fotoğraf çok büyük. Daha küçük bir görsel seç.",

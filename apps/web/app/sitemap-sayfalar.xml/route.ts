@@ -24,6 +24,7 @@ const STATIC_PAGES = [
   "/kosullar",
   "/cerez",
   "/iletisim",
+  "/destek",
   "/sss",
   "/nasil-calisir",
   "/kvkk-aydinlatma",

@@ -3,6 +3,7 @@
  * ve `guest-handoff.ts` ile aynı adımlar ve aynı kayıt.
  */
 import {
+  allowMobileRequest,
   createConversation,
   decodeInputs,
   emptyIntent,
@@ -12,6 +13,7 @@ import {
   type SessionUser,
 } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
+import { clientIp } from "../../../../lib/client-ip.ts";
 import {
   GUEST_FOUND_TEXT,
   guestAnswerRows,
@@ -33,6 +35,9 @@ async function parse(request: Request) {
 }
 
 export async function guestSearch(request: Request): Promise<Response> {
+  if (!(await allowMobileRequest("guest_search", clientIp(request.headers), 60))) {
+    return fail(429, "rate_limited");
+  }
   const input = await parse(request);
   if (!input) return fail(400, "invalid_input");
   const db = getDatabase();

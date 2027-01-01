@@ -10,15 +10,23 @@
 ## Sunucu (ayrı onayla)
 - [ ] PR birleştirme ve dağıtım
 - [ ] `MOBILE_API_ENABLED=true`, `APPLE_NATIVE_CLIENT_ID=com.manicepte.app`
-- [ ] Gizlilik politikasına mobil bölüm (hukuk onayı)
+- [ ] Gizlilik ve KVKK metninin güncel hâli yayında (hukuk onayı)
+- [ ] Perplexity / Linkup / SerpApi aktarım sözleşmelerinin durumu yazılı olarak belli
+- [ ] Şirket unvanı ve adresi sitede (`packages/core/src/config/legal-identity.ts`)
+- [ ] Destek adresi: https://manicepte.com/destek
 
 ## Build ve gönderim (ayrı onayla)
-- [ ] Android imzalama anahtarı (Play App Signing + yükleme anahtarı)
+- [ ] Android imzalama anahtarı (Play App Signing + yükleme anahtarı): `upload-key.md`
 - [ ] `eas build --profile production` ya da yerel imzalı AAB
 - [ ] iOS arşivi Xcode 26+ ile
 - [ ] Ekran görüntüleri: 6,9" iPhone ve telefon (Play, en az 2), Play özellik görseli 1024×500
 - [ ] İçerik derecelendirme anketi; yapay zekâ içeriği beyanı
-- [ ] Demo hesap ve inceleme notu
+- [ ] Demo hesap (`review-account.md`) ve inceleme notu
+- [ ] Ekran görüntüleri `screenshots.md` planına göre
+- [ ] Yaş derecesi anketi: hizmet 13+; yaş doğrulaması yok; yapay zekâ sohbeti ve dış mağaza
+      bağlantıları doğru işaretlenir
+- [ ] Ürün görselleri ve mağaza verisi için kullanım izinleri dosyalandı
+- [ ] iOS: `ios-handover.md`
 - [ ] `IOS-TEST.md` tamamlandı
 
 ## Politika dayanakları (29 Aralık 2026'da okundu)

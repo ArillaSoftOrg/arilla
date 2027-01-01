@@ -7,12 +7,15 @@ Göndermeden önce hukuk onayı gerekir. Uygulamada analitik, reklam ya da izlem
 | --- | --- | --- | --- | --- |
 | E-posta, ad, profil görseli (URL) | Evet (girişte) | Evet | Hesap | Google / Apple (giriş) |
 | Kullanıcı kimliği | Evet | Evet | Hesap | — |
-| Sohbet mesajları ve arama metni | Evet | Evet (misafir araması: hayır) | Uygulama işlevi | Google Gemini (açık onayla) |
-| Fotoğraflar | Kullanıcı eklerse | Evet | Görselle arama | Google Gemini (açık onayla) |
+| Sohbet mesajları ve arama metni | Evet | Evet (misafir araması: hayır) | Uygulama işlevi | Google Gemini; türetilen arama sorguları: Perplexity, Linkup, SerpApi, Google Arama; metin vektörü: Jina (açık onayla) |
+| Fotoğraflar | Kullanıcı eklerse | Evet | Görselle arama | Google Gemini; görsel vektörü: Jina (açık onayla) |
 | Ses | Hayır (ManiCepte almaz, saklamaz) | — | Sesle yazma | Cihazın konuşma tanıma hizmeti (Google / Apple); ses o hizmetin sunucularına gidebilir |
 | Mağazaya yönlendirme kaydı | Evet | Girişliyse evet | İşlev, gelir ortaklığı | Mağaza / gelir ortaklığı ağı (yönlendirmede) |
 | Bakılan ürünler | İzin açıksa | Evet | Kişiselleştirme (Ayarlar → Kişisel Zekâ'dan kapatılır, silinir) | — |
 | IP, cihaz/tarayıcı sınıfı | Evet | Evet | Güvenlik, hız sınırı | — |
+| Rastgele cihaz oturum kimliği | Evet | Girişliyse evet | Misafir araması, mağaza çıkış kaydı | — |
+| 18+ beyanı, puan ve lig kayıtları | Katılırsa | Evet | ManiPuan | — |
+| Yanıt bildirimi ve destek mesajı | Gönderirse | Evet | Destek, güvenlik | — |
 
 - Aktarım sırasında şifreli: evet (HTTPS).
 - Silme: uygulamada Ayarlar → Hesabı yönet → Hesabı sil; web: https://manicepte.com/hesap-silme
@@ -25,5 +28,7 @@ Göndermeden önce hukuk onayı gerekir. Uygulamada analitik, reklam ya da izlem
 > okunur. Mikrofon yalnızca sesle yazmayı başlattığında kullanılır; konuşman cihazının konuşma
 > tanıma hizmetiyle (Google ya da Apple) metne dönüştürülür, bu hizmetin sunucularına
 > gönderilebilir; ManiCepte sesini almaz ve saklamaz. Yapay zekâ ile sohbet için mesajların ve eklediğin görsel, onayınla Google'ın Gemini
-> hizmetine gönderilir ve yurt dışında işlenebilir. Uygulamada reklam ya da analitik yazılımı
-> bulunmaz.
+> hizmetine gönderilir; ürün araştırması ve internette arama için mesajından çıkarılan kısa
+> sorgular Perplexity, Linkup, SerpApi ve Google Arama hizmetlerine, arama eşleştirmesi için metin
+> ve görsel Jina hizmetine gönderilebilir. Bu veriler yurt dışında işlenebilir. Uygulamada reklam
+> ya da analitik yazılımı bulunmaz.

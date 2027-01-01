@@ -13,7 +13,9 @@ import {
   type MobileConsentKind,
   type MobileSettings,
   type SessionUser,
+  setAdultDeclaration,
   setConsent,
+  setMobileAiConsent,
   submitFeedback,
   updateDisplayName,
 } from "@arilla/core";
@@ -23,7 +25,10 @@ import { clientIp } from "../../../../lib/client-ip.ts";
 import { fail, json, notFound, readJson } from "./http.ts";
 
 /** Web'deki `/hesap/gizlilik` anahtarlarıyla aynı eşleme: iki tür tek anahtarda yazılır. */
-const CONSENTS: Record<MobileConsentKind, readonly ConsentKind[]> = {
+const CONSENTS: Record<
+  Exclude<MobileConsentKind, "adultDeclaration" | "aiChat">,
+  readonly ConsentKind[]
+> = {
   personalization: ["browsing_history", "personalization"],
   publicDiscovery: ["public_discovery"],
   marketingEmail: ["marketing_email"],
@@ -80,9 +85,20 @@ export async function readSettings(user: SessionUser): Promise<Response> {
 
 export async function saveConsent(request: Request, user: SessionUser): Promise<Response> {
   const body = await readJson(request);
+  // 18+ beyani riza degildir; web ile ayni kayda yazilir (karar 0403).
+  if (body?.kind === "adultDeclaration") {
+    if (typeof body.granted !== "boolean") return fail(400, "invalid_input");
+    await setAdultDeclaration(getDatabase(), user.id, body.granted);
+    return json({ status: "saved" });
+  }
+  if (body?.kind === "aiChat") {
+    if (typeof body.granted !== "boolean") return fail(400, "invalid_input");
+    await setMobileAiConsent(getDatabase(), user.id, body.granted);
+    return json({ status: "saved" });
+  }
   const kinds =
     typeof body?.kind === "string" && Object.hasOwn(CONSENTS, body.kind)
-      ? CONSENTS[body.kind as MobileConsentKind]
+      ? CONSENTS[body.kind as keyof typeof CONSENTS]
       : undefined;
   const granted = body?.granted;
   if (!kinds || typeof granted !== "boolean") return fail(400, "invalid_input");

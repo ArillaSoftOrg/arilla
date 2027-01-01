@@ -16,4 +16,5 @@ ManiCepte aradığın ürünü bulmana ve farklı mağazalardaki seçenekleri ka
 - Keşfet, Trendler ve Kütüphane; sohbetlerin web ile eşitlenir.
 
 Yanıtlar yapay zekâ desteklidir ve hatalı olabilir; fiyat ve stok bilgisini mağazada doğrula.
+13 yaş ve üzeri içindir; 13–17 yaş veli veya vasi izniyle. ManiPuan 18 yaş ve üzeri içindir.
 Bazı mağaza bağlantılarından gelir ortaklığı kazanabiliriz; ürün fiyatın değişmez.

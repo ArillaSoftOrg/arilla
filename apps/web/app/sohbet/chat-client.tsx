@@ -843,6 +843,7 @@ export function ChatInteractive({
                 : undefined
             }
           />
+          <p className={styles.composerNote}>{CHAT_COPY.aiNote}</p>
         </div>
       </div>
     </ChatProductToolsProvider>
