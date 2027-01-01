@@ -120,6 +120,8 @@ interface Props {
   timelineEnabled?: boolean;
   /** Karar 0374 (`CHAT_PROGRESS`, varsayılan kapalı): tek satır gerçek işlem göstergesi. */
   progressEnabled?: boolean;
+  /** Devralınan misafir sohbeti: ilk kabul edilen mesaj yapay zekâ sohbetini başlatır. */
+  guestStart?: boolean;
   /** Sunucuda çizilen geçmiş (mesajlar ve ürün sonuçları). */
   children: ReactNode;
 }
@@ -147,6 +149,7 @@ export function ChatInteractive({
   streamEnabled = false,
   timelineEnabled = false,
   progressEnabled = false,
+  guestStart = false,
 }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -183,6 +186,7 @@ export function ChatInteractive({
   const workingRef = useRef(false);
   const keyRef = useRef<{ signature: string; key: string } | null>(null);
   const autoStartedRef = useRef(false);
+  const guestStartedRef = useRef(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   // Karar 0300: cevaplanan soru, sunucu yenilemesi gecikse de yeniden açılmaz.
   const [answeredSeq, setAnsweredSeq] = useState<number | null>(null);
@@ -446,6 +450,14 @@ export function ChatInteractive({
         trackEvent("ai_chat_message", { interaction_type: "user_message" });
       else if (request.kind === "option") {
         trackEvent("ai_chat_message", { interaction_type: "suggestion_click" });
+      }
+      if (
+        guestStart &&
+        !guestStartedRef.current &&
+        (request.kind === "text" || request.kind === "option")
+      ) {
+        guestStartedRef.current = true;
+        trackEvent("ai_chat_start", { interaction_type: "guest_handoff" });
       }
       // Yalnız gönderilen temizlenir: yeniden gönderimden önce yazılan yeni taslak korunur.
       if (image) clearStaged();

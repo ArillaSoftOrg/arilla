@@ -95,7 +95,7 @@ beforeEach(() => {
 describe("startChatBootstrapAction: görsel normal mesajın ekidir (karar 0091)", () => {
   it("görsel + metin TEK createConversation çağrısı; ilk tur after() ile bir kez planlanır", async () => {
     const result = await startChatBootstrapAction(form({ text: "  Bunun siyahını bul " }));
-    expect(result).toEqual({ status: "created", href: `/?s=${ID}` });
+    expect(result).toEqual({ status: "created", href: `/?s=${ID}&yeni=g` });
     expect(mocks.createConversation).toHaveBeenCalledTimes(1);
     expect(mocks.createConversation).toHaveBeenCalledWith(
       { db: true },
