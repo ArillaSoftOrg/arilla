@@ -56,7 +56,7 @@ function HeroCapabilities() {
 }
 
 /** `startConversationAction` mesajı bu uzunlukta keser. */
-const CHAT_MESSAGE_MAX_LENGTH = 500;
+const CHAT_MESSAGE_MAX_LENGTH = 1000;
 
 /**
  * Ince istemci (CLAUDE.md kural 6): @arilla/ui'nin generic SearchComposer'ini

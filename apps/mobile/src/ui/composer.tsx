@@ -17,7 +17,7 @@ import { fonts, useTheme } from "./theme";
 import { useTypeScale } from "./type-scale";
 
 const OPTIONS: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], quality: 0.7 };
-const MAX_LENGTH = 500;
+const MAX_LENGTH = 1000;
 const PLACEHOLDER = "Ne arıyorsun?";
 
 /** Yapıştırılan metinden bağlantı; şema yazılmamışsa https varsayılır. */
