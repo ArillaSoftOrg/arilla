@@ -26,9 +26,9 @@ export function ResearchDisclosure() {
         Arama sağlayıcıları sorguları kendi koşullarına göre saklayabilir; bu koşullarda belirli bir
         saklama süresi yazmaz. Perplexity gönderilen içeriği model eğitiminde kullanmayacağını
         taahhüt eder. Linkup&apos;ın kullanım koşulları ise sorguları hizmetini geliştirmek ve model
-        eğitmek için kullanmasına izin verir. Bu özellik şu an kapalı testtedir: Perplexity ve
-        Linkup ile KVKK&apos;nın 9. maddesi kapsamında bir aktarım sözleşmesi henüz imzalanmamıştır
-        ve bu sayfadaki genel aktarım dayanağı ifadeleri bu iki sağlayıcıyı kapsamaz.
+        eğitmek için kullanmasına izin verir. Perplexity ve Linkup ile KVKK&apos;nın 9. maddesi
+        kapsamında bir aktarım sözleşmesi henüz imzalanmamıştır ve bu sayfadaki genel aktarım
+        dayanağı ifadeleri bu iki sağlayıcıyı kapsamaz.
       </p>
       <p>
         Sunucularımız herkese açık üretici ve inceleme sayfalarını okur; sayfa metni saklanmaz.

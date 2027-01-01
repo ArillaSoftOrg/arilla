@@ -52,6 +52,14 @@ export default function KvkkAydinlatmaPage() {
             kimliği.
           </li>
           <li>
+            <strong>Yapay zekâ sohbeti:</strong> mesajlar, yanıtlar, anlaşılan alışveriş tercihleri
+            ve yanıt bildirimleri; hesaba bağlı olarak en fazla 90 gün (bildirimler inceleme için).
+          </li>
+          <li>
+            <strong>Yaş beyanı ve ManiPuan:</strong> katılırsanız 18 yaş üstü beyanı, puan ve ödül
+            hareketleri, davet ilişkisi.
+          </li>
+          <li>
             <strong>Görsel:</strong> fotoğrafla aramada yüklenen görsel saklanmaz; yalnızca sayısal
             temsili ve özet değeri tutulur. Sohbete eklenen fotoğraf ise açık rızanızla küçültülüp
             üst bilgileri silinerek sohbetinizle birlikte en fazla 90 gün saklanır; yalnızca siz
@@ -125,8 +133,14 @@ export default function KvkkAydinlatmaPage() {
             sunucu barındırma (Hostinger), dosya ve yedek depolama (Cloudflare R2), önbellek/kuyruk,
             e-posta ve SMS gönderim hizmet sağlayıcıları,
           </li>
+          <li>arama metni ve görselin sayısal temsili için Jina AI GmbH (Almanya),</li>
           <li>
-            fotoğrafla arama için görsel embedding hizmeti sağlayıcısı Jina AI GmbH (Almanya),
+            yapay zekâ sohbetinde yanıt üretimi için Google (Gemini API): mesajınız ve sohbetin
+            ilgili bölümü,
+          </li>
+          <li>
+            ürün araştırması ve internette aramada Perplexity, Linkup, SerpApi ve Google Arama:
+            yalnızca mesajınızdan çıkarılan kısa arama sorguları,
           </li>
           <li>Google ile veya Apple ile giriş seçildiğinde ilgili kimlik doğrulama sağlayıcısı,</li>
           <li>
@@ -149,6 +163,8 @@ export default function KvkkAydinlatmaPage() {
         <p>
           Bu sağlayıcıların bir kısmı yurt dışında bulunduğundan veriler yurt dışına aktarılabilir;
           aktarım KVKK&apos;nın 9. maddesinde öngörülen mekanizmalara dayanılarak yapılır.
+          Perplexity, Linkup ve SerpApi ile bu kapsamda bir aktarım sözleşmesi henüz
+          imzalanmamıştır.
         </p>
         <p>
           Sohbete eklenen fotoğraf ve mesajın Google&apos;a aktarımı yalnızca bu amaç için
