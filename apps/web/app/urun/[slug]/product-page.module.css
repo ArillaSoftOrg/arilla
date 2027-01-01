@@ -40,7 +40,8 @@
   /* Mobilde sutunun TAM genisligi; yukseklik ekrana gore sinirli (kare zorunlu degil).
      Yukseklik sabit: yukleme ve gorsel degisimi yerlesimi kaydirmaz. */
   width: 100%;
-  height: 18.25rem;
+  /* Maket: 18.25rem. Kisa ekranda galeri kuculur, magaza dugmesi ilk ekrana girer. */
+  height: clamp(12rem, 32svh, 18.25rem);
   --media-inset: var(--space-3);
   padding: var(--media-inset);
   border: var(--border-width) solid var(--line);
@@ -379,8 +380,11 @@
 }
 
 /* Karar 0396: karar sutunundaki maket olculeri. */
-.primaryOffer .compareLink {
-  align-self: center;
+.primaryLinks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: var(--space-5);
 }
 
 /* Maket: stok disi cikis ikincil ama tam boy dugmedir. */

@@ -394,6 +394,7 @@ export default async function ProductPage({
                 today={view.today}
                 horizonDays={view.history.horizonDays}
                 unverified={view.history.unverified}
+                showLink={!primary}
               />
             ) : variantMode ? (
               <a className={styles.compareLink} href="#fiyat-gecmisi">
@@ -458,10 +459,20 @@ export default async function ProductPage({
               >
                 {primary.label}
               </a>
-              {primary.compareLabel ? (
-                <a href="#magazalar" className={styles.compareLink}>
-                  {primary.compareLabel}
-                </a>
+              {/* Bağlantılar düğmenin altında tek satırda: mağaza düğmesi ilk ekrana yaklaşır. */}
+              {primary.compareLabel || (showHistory && !variantMode) ? (
+                <div className={styles.primaryLinks}>
+                  {primary.compareLabel ? (
+                    <a href="#magazalar" className={styles.compareLink}>
+                      {primary.compareLabel}
+                    </a>
+                  ) : null}
+                  {showHistory && !variantMode ? (
+                    <a href="#fiyat-gecmisi" className={styles.compareLink}>
+                      Fiyat geçmişini gör
+                    </a>
+                  ) : null}
+                </div>
               ) : null}
             </div>
           ) : null}

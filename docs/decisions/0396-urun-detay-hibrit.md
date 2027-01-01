@@ -45,3 +45,7 @@ Maketten ayrılanlar: fiyat geçmişi özeti ve "Fiyat geçmişini gör" (karar 
 sütununda komisyon cümlesi yoktur (2 Ocak'ta kaldırıldı); grafik bileşeni aynıdır (maketteki grafik
 şemaydı); 768-1023 px küçük resimler kalır; renk seçeneğinde fiyat yoktur (veri yok); alternatif kartı
 ortak `ProductCard` yayılımını izler.
+
+Mobil ilk ekran (kullanıcı isteği, 2 Ocak): "Fiyat geçmişini gör" bağlantısı mağaza düğmesinin altında
+karşılaştır bağlantısıyla aynı satırdadır; 768 px altında galeri yüksekliği `clamp(12rem, 32svh, 18.25rem)`.
+Fiyat, gözlem, kargo ve güncellik satırları aynen durur.

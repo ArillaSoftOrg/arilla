@@ -13,10 +13,10 @@ exports[`ürün sayfası: teklif metinleri > foreign 1`] = `
   "history": [],
   "offers": [],
   "price": [
-    "Yurt dışı teklifi29,99 USD1.199,60 TL (TCMB kuru, TARIH) Kargo, gümrük ve vergi belirsiz. TL tutarı kesin mağaza satış fiyatı değildir.Kaynak: AlfaSon fiyat kaydı TARIHKaynakta en son TARIH görüldü■ Fiyat değişmedi (29,99 USD)TARIH – TARIH gözlemleriFiyat geçmişini gör",
+    "Yurt dışı teklifi29,99 USD1.199,60 TL (TCMB kuru, TARIH) Kargo, gümrük ve vergi belirsiz. TL tutarı kesin mağaza satış fiyatı değildir.Kaynak: AlfaSon fiyat kaydı TARIHKaynakta en son TARIH görüldü■ Fiyat değişmedi (29,99 USD)TARIH – TARIH gözlemleri",
   ],
   "primary": [
-    "Alfa sayfasında aç",
+    "Alfa sayfasında açFiyat geçmişini gör",
   ],
   "variants": [],
 }
@@ -148,10 +148,10 @@ exports[`ürün sayfası: teklif metinleri > stats 1`] = `
   "history": [],
   "offers": [],
   "price": [
-    "Liste fiyatı: 200 TLEn uygun teklif: 100 TL100 TL tasarrufKargo bedava■ Fiyat değişmedi (100 TL)TARIH – TARIH gözlemleriFiyat geçmişini görSon 90 günün en düşük fiyatıSon 90 günde fiyat 2 kez düştüListe fiyatı 5 gün önce 200 TL idi.",
+    "Liste fiyatı: 200 TLEn uygun teklif: 100 TL100 TL tasarrufKargo bedava■ Fiyat değişmedi (100 TL)TARIH – TARIH gözlemleriSon 90 günün en düşük fiyatıSon 90 günde fiyat 2 kez düştüListe fiyatı 5 gün önce 200 TL idi.",
   ],
   "primary": [
-    "Alfa'da aç",
+    "Alfa'da açFiyat geçmişini gör",
   ],
   "variants": [],
 }
