@@ -62,12 +62,13 @@
   color: var(--ink);
 }
 
+/* Artis notr: kirmizi hata ve silme icindir; yon ok ve sozcukle anlatilir. */
 .up {
-  color: var(--alert);
+  color: var(--ink-secondary);
 }
 
 .down {
-  color: var(--save);
+  color: var(--savings-ink);
 }
 
 .flat {
@@ -250,7 +251,7 @@
 
 .ringMin {
   fill: none;
-  stroke: var(--save);
+  stroke: var(--savings-ink);
   stroke-width: 2.5;
 }
 
@@ -319,7 +320,7 @@
   height: 12px;
   margin-inline-end: calc(var(--space-1) * -2);
   border-radius: 50%;
-  border: 2.5px solid var(--save);
+  border: 2.5px solid var(--savings-ink);
 }
 
 .keyMax {
