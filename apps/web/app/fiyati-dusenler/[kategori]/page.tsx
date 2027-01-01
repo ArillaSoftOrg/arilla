@@ -218,14 +218,9 @@ export default async function PriceDropCategoryPage({
         />
       ) : (
         <ul className={styles.grid}>
-          {list.items.map((item, index) => (
+          {list.items.map((item) => (
             <li key={item.productId}>
-              <DropCard
-                item={item}
-                position={index + 1}
-                total={list.items.length}
-                aliexpressVariants={aliexpressVariants}
-              />
+              <DropCard item={item} aliexpressVariants={aliexpressVariants} />
             </li>
           ))}
         </ul>

@@ -15,28 +15,47 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
-    "info total"
+    "name total"
+    "meta total"
+    "diff total"
     "exit exit";
   align-items: start;
-  gap: var(--space-3) var(--space-4);
+  column-gap: var(--space-4);
+  row-gap: var(--space-1);
   padding-block: var(--space-4);
   border-bottom: var(--border-width) solid var(--line);
 }
 
-.info {
-  grid-area: info;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
+/* Vurgulanan teklif zeminle ve fark hucresindeki metinle ayrilir (renk tek isaret degil). */
+.bestRow {
+  margin-inline: calc(var(--space-3) * -1);
+  padding-inline: var(--space-3);
+  background: var(--surface);
+}
+
+.head {
+  display: none;
 }
 
 .merchantName {
+  grid-area: name;
+  min-width: 0;
   font-size: var(--text-body);
   font-weight: var(--font-weight-medium);
   line-height: var(--line-height-normal);
   color: var(--ink);
   overflow-wrap: anywhere;
+}
+
+.difference {
+  grid-area: diff;
+  font-size: var(--text-meta);
+  line-height: var(--line-height-normal);
+  color: var(--ink-muted);
+}
+
+.difference:empty {
+  display: none;
 }
 
 .best {
@@ -47,6 +66,7 @@
 }
 
 .meta {
+  grid-area: meta;
   display: flex;
   flex-wrap: wrap;
   column-gap: var(--space-3);
@@ -82,6 +102,7 @@
 
 .exit {
   grid-area: exit;
+  margin-top: var(--space-2);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -116,9 +137,46 @@
 
 @media (min-width: 640px) {
   .row {
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    grid-template-areas: "info total exit";
+    grid-template-columns: minmax(0, 1fr) auto 12rem;
+    grid-template-areas:
+      "name total exit"
+      "meta total exit"
+      "diff total exit";
     align-items: center;
     column-gap: var(--space-6);
+  }
+
+  .exit {
+    margin-top: 0;
+  }
+}
+
+/* Karar 0396: ayni sutun olculeri basliga ve satirlara verilir, boylece satirlar hizalanir. */
+@media (min-width: 768px) {
+  .table .head,
+  .table .row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr) 8.5rem 11rem;
+    column-gap: var(--space-4);
+  }
+
+  .table .head {
+    display: grid;
+    padding-block: var(--space-2);
+    border-top: var(--border-width) solid var(--line);
+    color: var(--ink-muted);
+    font-size: var(--text-meta);
+    line-height: var(--line-height-normal);
+  }
+
+  .table .row {
+    grid-template-areas: "name meta diff total exit";
+  }
+
+  .table .difference:empty {
+    display: block;
+  }
+
+  .headTotal {
+    text-align: end;
   }
 }

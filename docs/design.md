@@ -533,7 +533,7 @@ bulundur.
 | Arama girdisi | ana sayfa, üst çubuk | Fotoğraf yükleme aynı girdide |
 | Netleştirme çubuğu | `/ara` | Sonuçların üstünde, sonuçları beklemez |
 | Sonuç sekmeleri | `/ara` | Üç sekme, tanımları `search.md` içinde |
-| Ürün kartı | her yerde | Fotoğraf, başlık, fiyat, mağaza sayısı |
+| Ürün kartı | her yerde | Fotoğraf, marka (varsa), başlık, fiyat, mağaza ya da mağaza sayısı (karar 0399) |
 | Fiyat farkı | ürün sayfası | Yukarıdaki blok |
 | Beden rozeti | ürün kartı ve sayfası | "Senin bedenin var" |
 | Mağaza satırı | ürün sayfası | Logo, fiyat, kargo dahil toplam, stok, çıkış |
@@ -646,9 +646,15 @@ form öğeleri fontu miras alır; `:focus-visible` güvenlik ağı olarak
 **Arama sonucu.** Netleştirme çubuğu (gerekiyorsa) → sekmeler → sonuçlar.
 Netleştirme sonuçları asla bekletmez.
 
-**Ürün sayfası.** Fotoğraf → fiyat farkı → fiyat konumu cümlesi → mağaza
-listesi → alternatifler → fiyat grafiği. Kullanıcı ilk ekranda karar
-verebilmeli.
+**Ürün sayfası (karar 0396).** Kullanıcı ilk ekranda karar verebilmeli.
+
+- 1024 px ve üzerinde geniş galeri (küçük resimler solda dikey) ve 27,5rem karar sütunu:
+  marka, başlık, fiyat, mağaza çıkışı, kaydet/alarm/paylaş, renk.
+- Altında sırayla: mağaza karşılaştırması (yalnız iki ve üzeri ilanda), yurt dışı teklifi,
+  fiyat geçmişi, daha uygun fiyatlı alternatifler.
+- Fotoğraf kırpılmaz, oranı bozulmaz, büyütülmez. Koyu temada `--media-mat` üzerine `multiply`
+  ile oturur; tam ekran görüntüleyici bunun dışındadır.
+- Alternatif kartları paylaşılan `ProductCard`'dır; kart standardı değişirse sayfa onu izler.
 
 **Creator vitrini.** Fotoğraf ızgarası hakim, metin minimum. Creator'ın kimliği
 öne çıkar, platformun kimliği geri çekilir. Her kartta "daha uygununu bul"
@@ -700,6 +706,13 @@ metin `VisuallyHidden` ile yazılır.
 
 Dokunma hedefi belirteci `--size-touch-target` (44px); `44px` koda yeni
 yazılmaz, mevcut kullanımlar bileşen taşındıkça belirtece geçer.
+
+**Dokunma alanı (PR 10b):** telefonda tek başına duran her bağlantı ve düğme 44px'tir (alt bilgi,
+başlıktaki "Giriş yap", giriş sayfası bağlantıları, "Tüm kategoriler", çerez kategorisi etiketi).
+Metin içindeki bağlantılar bu kuralın dışındadır.
+
+**Ana sayfa arama kutusu odağı:** fare ve dokunmada yalnız kenarlık koyulaşır; kutuya Tab ile
+gelindiğinde ayrıca `--focus-ring` çizilir (`useKeyboardFocusRing`).
 
 **Public site kabuğu (Faz 1B, `apps/web/app/public-site-shell.tsx`):** her
 public sayfa `SkipLink` ("İçeriğe geç", ilk odaklanabilir öğe) → üst çubuk →
@@ -814,7 +827,16 @@ boyunca; depolama yok.
 sıralama sekmeleri tek satır (~34 px görsel, 44 px dokunma alanı), kart köşesi 16 px, kart boşluğu 12 px,
 asistan ve kullanıcı metni 16 px. Tüm değerler mevcut belirteçlerden; renk eklenmedi.
 
-## Fiyat düşüşü kartı (karar 0379)
+## Ortak ürün kartı (karar 0399)
 
-Rozet ve grafik rengi düşüşe göre: %40+ `--drop-strong` (açık #0e7490, koyu #5fcfe3), %25+
-`--warning`, altı `--save`. Satırda masaüstünde ~5,5, tablette ~3,5, telefonda ~2,2 kart.
+Keşfet, arama, sohbet, Fiyatı Düşenler ve Kaydettiklerim: kutusuz kart, `--radius-lg`
+görsel; marka, en çok iki satır ad, 17 px / 700 fiyat, mağaza. Favori görselin sağ üstünde ve
+nötr, "⋯" marka satırında. İndirim yalnız `--save`; yeni lime kullanılmaz. Veride olmayan bilgi
+(marka, mağaza, renk) için yer açılmaz ya da uydurulmaz. Sütun sayıları ve masonry değişmez.
+Görselsiz üründe yer tutucu `--surface`. Alarmlarım liste düzenindedir: kutusuz satır, güncel
+fiyat, alarm koşulu ve durumu, "Kaldır".
+
+## Fiyat düşüşü kartı (karar 0379, 0399)
+
+Ortak kart üzerine alt alta üstü çizili referans fiyat ve "↓ %N", tasarruf tutarı ve küçük fiyat çizgisi;
+hepsi `--save`. Satırda masaüstünde ~5,5, tablette ~3,5, telefonda ~2,2 kart.

@@ -21,6 +21,7 @@ import { getDatabase } from "@arilla/db";
 import { ProductCard, VisuallyHidden } from "@arilla/ui";
 import { after } from "next/server";
 import { type ReactNode, Suspense } from "react";
+import { cardTitles } from "../lib/card-titles.ts";
 import { verifySession } from "../lib/dal.ts";
 import { MasonryGrid } from "../lib/masonry/masonry-grid.tsx";
 import { cardPriceProps, resultCountLabel } from "../lib/search/search-results.tsx";
@@ -42,7 +43,7 @@ import type { ChatActionTarget } from "./chat-intent-controls.tsx";
 import { autoHasExact, autoHasProducts } from "./chat-live-model.ts";
 import { AfterReveal } from "./chat-markdown.tsx";
 import { ALTERNATIVES_MAX, ALTERNATIVES_MIN, webCardLimit } from "./chat-open.ts";
-import { ChatCardActions } from "./chat-product-cards.tsx";
+import { ChatCardMenu, ChatCardSave } from "./chat-product-cards.tsx";
 import { chatToolProduct } from "./chat-product-display.ts";
 import { ChatResultPreview } from "./chat-result-preview.tsx";
 import { ResultCount } from "./chat-result-summary.tsx";
@@ -114,7 +115,7 @@ export function ChatResultGrid({
 }) {
   // Karar 0167: bayrak istek başına sunucuda okunur (varsayılan kapalı).
   const aliexpressVariants = isAliExpressImageVariantsEnabled();
-  const titles = displayTitleMap(items);
+  const titles = cardTitles(items);
   const cards = items.map((item, index) => (
     <li key={item.productId} className={styles.resultItem} data-result-card="">
       <ProductCard
@@ -128,7 +129,8 @@ export function ChatResultGrid({
         aliexpressVariants={aliexpressVariants}
         smartMedia
         quiet
-        action={<ChatCardActions product={chatToolProduct(item)} />}
+        action={<ChatCardSave product={chatToolProduct(item)} />}
+        menu={<ChatCardMenu product={chatToolProduct(item)} />}
         {...priceProps(item, preview)}
       />
     </li>
@@ -214,7 +216,7 @@ async function AlternativesStrip({
   const items = found.filter((item) => !shownIds.has(item.productId)).slice(0, ALTERNATIVES_MAX);
   if (items.length < ALTERNATIVES_MIN) return null;
   const aliexpressVariants = isAliExpressImageVariantsEnabled();
-  const titles = displayTitleMap(items);
+  const titles = cardTitles(items);
   return (
     <section className={styles.altSection} aria-label={CHAT_COPY.alternativesLabel}>
       <h4 className={styles.altHeading}>{CHAT_COPY.alternativesLabel}</h4>

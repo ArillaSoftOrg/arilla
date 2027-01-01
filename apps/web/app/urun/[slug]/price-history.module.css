@@ -32,7 +32,7 @@
 
 .summaryWarn {
   margin: 0;
-  color: var(--alert);
+  color: var(--warning);
   font-size: var(--text-small);
   line-height: var(--line-height-normal);
 }

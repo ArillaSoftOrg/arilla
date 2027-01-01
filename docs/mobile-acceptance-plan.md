@@ -32,14 +32,45 @@ kendiliğinden yapılmaz.
 `CLAUDE.md` "AI sohbet kabul testi" standardı geçerlidir: mesaj sohbet kutusuna yazılır ve gönder
 düğmesine basılır; misafir araması test sayılmaz.
 
-1. Aynı sohbette: `iphone` → `iPhone 15 serisi` → `bilgisayar` → `Oyun` → `bilgisayar` → `telefon`.
-2. Yeni sohbetlerde: bir giyim metin araması, bir fotoğraflı arama, bir ürün linki.
-3. Her turda klavye açıkken ve yanıt akarken: son mesaj ve kartlar yazma alanının altında kalmıyor mu;
-   uzun yanıtta kaydırma konumu korunuyor mu.
-4. Aynı sohbeti web'de aç: mesajlar ve ürünler aynı mı.
+### Test hesabı
 
-Rapor: her tur için mesaj, yanıt, netleştirme soruları, listelenen ürünler ve mağaza dağılımı, ekran
-görüntüsü.
+- Kişisel hesap kullanılmaz. Ürün sahibi yalnız bu iş için ayrı bir e-posta adresiyle hesap açar;
+  şifre ya da bağlantı kimseyle paylaşılmaz, telefonda ürün sahibi girer.
+- Hesapta gerçek ad, adres ve kişisel fotoğraf kullanılmaz. Fotoğraf turunda yalnız ürün görünür.
+- Test bitince sohbetler Ayarlar > Sohbet geçmişi'nden silinir; hesap silme akışı en son denenir.
+
+### Küçük tur (en fazla 2 gönderim, simülatör)
+
+9 gönderimlik plan onaylanmadı. Bu tur iPhone simülatöründe, yönetici olmayan ayrı bir test
+hesabıyla koşulur; hesabı ürün sahibi açar ve girişi kendisi yapar.
+
+1. Tek, basit bir ürün araması: yeni sohbette `siyah kadın sırt çantası`.
+2. İkinci gönderim yalnız gerekliyse (netleştirme sorusu gelirse bir seçenek).
+
+Kurallar:
+
+- Elle tekrar ve toplu test yok. Hata alınırsa test biter.
+- Araştırma başlarsa hemen durdurulur ve test biter; böylece en fazla bir araştırma koşusu başlayabilir.
+- Üst sınır: 0,65 USD. Sohbet tarafı gönderim başına en fazla 2 mantıksal çağrı (≈ 0,02 USD; sağlayıcı
+  istemcisi zaman aşımında bir kez kendisi yeniden dener ve her deneme `api_usage`'a yazılır).
+  Araştırma için kodun ayırdığı 0,30 USD bir tahmindir, sert tavan değildir; sert tavan günlük
+  5 USD'dir. Sınırı koruyan şey durdurma kuralıdır.
+- Uygulama 4 sn içinde yanıt görmezse turu kendisi bir kez tetikler (`chats/{id}/run`); kira aynı turda
+  ikinci model çağrısını engeller.
+- Kayıt: çağrı sayısı ve maliyet (`api_usage`), yanıt süresi (gönderimden cevaba), ürün sonuçları ve
+  `CLAUDE.md` "AI sohbet kabul testi" maddeleri.
+
+### Elle yapılacak cihaz adımları
+
+Başka uygulama, sistem sayfası ya da kişisel içerik açtıkları için uzaktan sürülmez: Apple, Google ve
+e-posta ile giriş ve kayıt; galeriden görsel ekleme; kamera ve mikrofon izni (ver, reddet); sesle
+yazma; "Mağazaya git"; uçak modunda hata ve yeniden deneme; kenardan geri kaydırma; sistem temasını ve
+yazı boyutunu değiştirme; VoiceOver.
+
+### Tam kabul turu (ertelendi)
+
+Küçük tur sonrasında ve ayrıca onayla: `CLAUDE.md`'deki geçiş senaryosu, fotoğraf ve link aramaları,
+klavye açıkken akış, aynı sohbetin web'de görünmesi.
 
 ## Android
 
