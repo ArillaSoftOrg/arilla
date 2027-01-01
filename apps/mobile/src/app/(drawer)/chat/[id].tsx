@@ -8,6 +8,7 @@ import { shouldPlayAnswerSound } from "../../../lib/answer-sound";
 import { API_ROOT, ApiError, api, apiHeaders, errorText } from "../../../lib/api";
 import { useAuth } from "../../../lib/auth";
 import { useConsent } from "../../../lib/consent";
+import { requestKeys } from "../../../lib/request-key";
 import { type ChatRequest, type Draft, newRequestKey, sendMessage } from "../../../lib/send";
 import { PROGRESS_DEFAULT, type TurnProgress, waitForAnswer } from "../../../lib/turn";
 import { Button, Loading, Notice, Sheet, T } from "../../../ui/base";
@@ -67,7 +68,7 @@ function Chat({ id, fresh }: { id: string; fresh?: string }) {
    * Yalnız bu oturumda beklenen bir yanıt için kurulur; geçmişi açma, yenileme ve yeniden çizim kurmaz.
    */
   const chimeAfter = useRef<number | null>(null);
-  const retryKey = useRef(newRequestKey());
+  const keys = useRef(requestKeys(newRequestKey));
   const scroll = useRef<ScrollViewInstance>(null);
   const contentHeight = useRef(0);
   const sse = config?.sse ?? false;
@@ -186,8 +187,8 @@ function Chat({ id, fresh }: { id: string; fresh?: string }) {
     if (!view || busy.current) return false;
     try {
       if (!(await ensureConsent(photo !== null))) return false;
-      await sendMessage(id, request, retryKey.current, photo);
-      retryKey.current = newRequestKey();
+      await sendMessage(id, request, keys.current.for([request, photo]), photo);
+      keys.current.reset();
       animateFrom.current = lastSeqOf(view);
       void load()
         .then(follow)
