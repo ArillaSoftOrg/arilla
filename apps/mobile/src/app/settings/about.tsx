@@ -1,5 +1,6 @@
 import Constants from "expo-constants";
 import { Image } from "expo-image";
+import { router } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { T } from "../../ui/base";
 import { Row, Section } from "../../ui/rows";
@@ -37,6 +38,11 @@ export default function About() {
           label="Şirket bilgileri"
           trailing="external"
           onPress={() => openWeb("/sirket-bilgileri")}
+        />
+        <Row
+          icon="document-text-outline"
+          label="Açık kaynak lisansları"
+          onPress={() => router.push("/settings/licenses")}
         />
       </Section>
     </SettingsPage>

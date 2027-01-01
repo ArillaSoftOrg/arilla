@@ -907,11 +907,10 @@
 
 /* Genislik kovalari (`data-width`): wide >= 880, mid 640-879, compact 440-639, narrow 360-439,
    tiny < 360. Trendler/Kesfet yalniz `wide`; dar cubukta yan menuden erisilir. */
-.header[data-variant="chat"][data-width="wide"] .nav {
-  display: flex;
-}
-
-@media (min-width: 880px) {
+/* Metinli eylemlerle (Paylaş, Sohbeti sil, Yeni arama, Kütüphane) gezinme ancak 1120px üstünde
+   sığar; altında "Fiyatı Düşenler" Paylaş'ın üstüne biniyordu. */
+@media (min-width: 1120px) {
+  .header[data-variant="chat"][data-width="wide"] .nav,
   .header[data-variant="chat"]:not([data-width]) .nav {
     display: flex;
   }
