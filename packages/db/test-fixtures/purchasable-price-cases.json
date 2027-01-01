@@ -1,0 +1,63 @@
+{
+  "comment": "Karar 0410 parite tablosu. TypeScript (core) ve Python (ingest) testleri AYNI durumlari okur. Fiyatlar kurus; expected = secilen teklifin kargo HARIC fiyati.",
+  "cases": [
+    {
+      "name": "cheaper sold-out offer loses",
+      "offers": [{ "price": 10000, "inStock": false }, { "price": 12000, "inStock": true }],
+      "expected": 12000
+    },
+    {
+      "name": "known stock beats cheaper unknown",
+      "offers": [
+        { "price": 10000, "inStock": false, "stockState": "unknown" },
+        { "price": 12000, "inStock": true }
+      ],
+      "expected": 12000
+    },
+    {
+      "name": "declared unknown with in_stock true is still unknown",
+      "offers": [
+        { "price": 10000, "inStock": true, "stockState": "unknown" },
+        { "price": 12000, "inStock": true }
+      ],
+      "expected": 12000
+    },
+    {
+      "name": "unknown beats cheaper sold-out",
+      "offers": [
+        { "price": 10000, "inStock": false },
+        { "price": 12000, "inStock": false, "stockState": "unknown" }
+      ],
+      "expected": 12000
+    },
+    {
+      "name": "all sold out keeps the lowest total",
+      "offers": [{ "price": 12000, "inStock": false }, { "price": 10000, "inStock": false }],
+      "expected": 10000
+    },
+    {
+      "name": "shipping decides but is not displayed",
+      "offers": [
+        { "price": 10000, "shipping": 5000, "inStock": true },
+        { "price": 12000, "inStock": true }
+      ],
+      "expected": 12000
+    },
+    {
+      "name": "free shipping threshold removes shipping",
+      "offers": [
+        { "price": 10000, "shipping": 5000, "freeThreshold": 9000, "inStock": true },
+        { "price": 12000, "inStock": true }
+      ],
+      "expected": 10000
+    },
+    {
+      "name": "equal totals go to the more trusted merchant",
+      "offers": [
+        { "price": 10000, "shipping": 2000, "inStock": true, "trust": 10 },
+        { "price": 12000, "inStock": true, "trust": 90 }
+      ],
+      "expected": 12000
+    }
+  ]
+}

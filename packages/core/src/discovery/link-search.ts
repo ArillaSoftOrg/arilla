@@ -219,7 +219,9 @@ const candidateBestOffer = sql`
       JOIN merchant m ON m.id = o.merchant_id AND m.is_active
       WHERE o.product_id = c.id AND o.is_active AND o.currency = 'TRY'
         AND ${offerVerifiedSql("o")}
-      ORDER BY o.current_price ASC NULLS LAST
+      ORDER BY offer_stock_tier(o.in_stock, o.attributes_raw->>'stock_state'),
+               offer_total(o.current_price, o.shipping_cost, o.free_shipping_threshold) ASC NULLS LAST,
+               m.trust_score DESC, o.id
       LIMIT 1
     ) bo ON TRUE`;
 

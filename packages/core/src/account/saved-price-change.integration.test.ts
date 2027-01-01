@@ -271,7 +271,7 @@ describe("kaydedilen ürünün fiyat değişimi (karar 0159)", () => {
       // Kartın gösterdiği özet farklı (aşağıda refresh sonrası elle bayatlatılır).
       await product("ozet-farkli");
       await offer("ozet-farkli", { price: 750_00, history: [[-2, 1000_00]] });
-      // Stok dışı daha ucuz teklif özeti düşürür: kart 500 TL der, gösterge 900 TL'ye dayanamaz.
+      // Stok dışı daha ucuz teklif özeti düşürmez (karar 0410): kart da gösterge de 900 TL der.
       await product("stoksuz-ucuz");
       await offer("stoksuz-ucuz", { price: 900_00, history: [[-2, 1000_00]] });
       await offer("stoksuz-ucuz", { price: 500_00, merchantId: m2, inStock: false });
@@ -396,7 +396,13 @@ describe("kaydedilen ürünün fiyat değişimi (karar 0159)", () => {
 
   it("kartın fiyatı (product.min_price) referans teklifle aynı değilse gösterge yok", async () => {
     expect(await changeFor("ozet-farkli")).toEqual({ kind: "insufficient" });
-    expect(await changeFor("stoksuz-ucuz")).toEqual({ kind: "insufficient" });
+  });
+
+  it("tükenmiş ucuz teklif kart fiyatını düşürmez, gösterge stoktaki fiyata dayanır", async () => {
+    expect(await changeFor("stoksuz-ucuz")).toMatchObject({
+      kind: "down",
+      currentPriceKurus: 900_00,
+    });
   });
 
   it("gösterilen her değişimde bugünkü fiyat kartın fiyatıyla aynı", async () => {

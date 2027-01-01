@@ -121,7 +121,9 @@ export async function getSavedPriceChanges(
            AND o.currency = 'TRY'
            AND o.current_price IS NOT NULL AND o.current_price > 0
            AND ${offerVerifiedSql("o")}
-         ORDER BY o.current_price, o.id
+         ORDER BY offer_stock_tier(o.in_stock, o.attributes_raw->>'stock_state'),
+                  offer_total(o.current_price, o.shipping_cost, o.free_shipping_threshold),
+                  m.trust_score DESC, o.id
          LIMIT 1
       ) ref ON TRUE
       LEFT JOIN LATERAL (

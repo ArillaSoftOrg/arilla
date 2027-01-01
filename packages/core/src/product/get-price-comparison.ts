@@ -13,7 +13,7 @@ import { sql } from "drizzle-orm";
 import { offerVerifiedSql } from "../offers/freshness.ts";
 import { compareMerchants } from "../search/compare-merchants.ts";
 import type { MerchantOffer } from "../search/result-types.ts";
-import { isKnownOutOfStock, offerStockState } from "./stock-state.ts";
+import { isKnownOutOfStock, offerStockState, preferredOffer } from "./stock-state.ts";
 import {
   buildPriceComparison,
   type OfferInput,
@@ -264,9 +264,11 @@ export async function getComparablePrices(
         offer.freeShippingThreshold !== null && offer.currentPrice >= offer.freeShippingThreshold;
       return { ...offer, total: offer.currentPrice + (free ? 0 : (offer.shippingCost ?? 0)) };
     });
-    const best = offers
-      .filter((offer) => !isKnownOutOfStock(offer))
-      .sort((a, b) => a.total - b.total || b.merchantTrustScore - a.merchantTrustScore)[0];
+    const best = preferredOffer(
+      offers
+        .filter((offer) => !isKnownOutOfStock(offer))
+        .sort((a, b) => a.total - b.total || b.merchantTrustScore - a.merchantTrustScore),
+    );
     result.set(productId, {
       lowestPriceKurus: Math.min(...offers.map((offer) => offer.currentPrice)),
       lowestTotalKurus: Math.min(...offers.map((offer) => offer.total)),
