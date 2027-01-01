@@ -26,11 +26,22 @@ Karar 0376'daki "seçili durum limona bağlı kalmaz, koyu ve kalın yazı taş�
 7. Fiyat ve başarı rolleri (PR 6): tamamlandı (karar 0376, 31.12.2026 güncellemesi).
 8. Sabit yazı boyutu ve köşe değerleri (PR 7): mevcut belirtece birebir ya da en fazla 2 px köşe
    farkıyla uyanlar taşındı; ölçekte karşılığı olmayanlar `docs/design.md`'de listelidir.
-9. Büyük tarayıcı yazısı, 16/20/24 px (PR 11): tamamlandı (PR #801, 01.01.2027). Bilinen kalanlar: 320 px ve
-   24 px'te girişli üst barda avatar ikinci satıra iner, arama/kategori kartlarında "TL" alt satıra geçer
-   (ikisi kabul edildi); aynı boyutta `/trendler` sekme şeridi 52 px yatay kayma yapar (açık).
-10. Yönetim paneli: salt okunur denetim yapıldı (01.01.2027); geliştirme onay bekliyor. Design System 2.0
-    henüz tamamlanmadı.
+9. Büyük tarayıcı yazısı, 16/20/24 px (PR 11): tamamlandı (PR #801, 01.01.2027). Bilinen ve kabul edilen
+   kalanlar: 320 px ve 24 px'te girişli üst barda avatar ikinci satıra iner, arama/kategori kartlarında "TL"
+   alt satıra geçer.
+10. `/trendler`, 320 px ve 24 px'te 52 px yatay kayma (neden: "Tüm koleksiyonlar" başlığındaki `nowrap`):
+    PR #809, onay bekliyor.
+11. Yönetim paneli: salt okunur denetim yapıldı (01.01.2027). Y1 erişilebilirlik: PR #813, onay bekliyor.
+    Y2 tutarlılık ve renk, Y3 ortak bileşenler, Y4 yoğun sayfa düzeni: başlanmadı. Y1 sonrası açık:
+    dokunmatikte tablo bağlantıları 33 px; `admin-responsive` uçtan uca testinde 6 başarısızlık `main`'de de
+    var (iki 404 sayfası ve `/yonetim/raporlar` sayfa listesinde yok).
+
+Design System 2.0 henüz tamamlanmadı.
+
+### Yönetim paneli renk kararı (01.01.2027, Y2'de uygulanacak)
+
+Panel ManiCepte'nin mevcut tasarım dilini kullanır: birincil düğmeler temaya uygun siyah/beyaz (`--accent`),
+marka ve seçim vurguları lime, başarı durumları yeşil (`--save`). Bugün panelde birincil düğme yeşildir.
 
 ## Gerekçe
 
