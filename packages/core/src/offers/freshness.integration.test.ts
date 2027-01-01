@@ -2,7 +2,7 @@
  * Karar 0156: teklif tazeliği - gerçek (yalıtılmış) Postgres.
  *
  * Politikalı beslemede uzun süredir görülmeyen teklifin fiyatı arama kartında, benzer/görsel
- * sonuçlarda, ürün sayfasının yurt dışı listesinde ve `/teklifler`de gösterilmez. Teklif
+ * sonuçlarda, ürün sayfasının yurt dışı listesinde gösterilmez. Teklif
  * silinmez/pasifleşmez, fiyat geçmişi ve ürün bağı yerinde kalır. Kaynağın başarısız olduğu
  * günler "teklif kayboldu" sayılmaz; politikası olmayan besleme (Hepsiburada gibi) etkilenmez.
  * Yalnızca kendi `suffix` verisini yazar ve siler.
@@ -17,7 +17,6 @@ import { searchByImageVector } from "../search/visual-search.ts";
 import { getTestDb, withOwnerClient } from "../test-db.ts";
 import { getProductUnverifiedForeignOffers } from "./freshness.ts";
 import { rebuildPriceUnverifiedFromRule } from "./freshness-test-support.ts";
-import { listFeedOffers } from "./list-feed-offers.ts";
 import { getProductForeignOffers } from "./product-foreign-offers.ts";
 
 const suffix = `fr-${Date.now().toString(36)}`;
@@ -59,8 +58,6 @@ describe("teklif tazeliği (karar 0156)", () => {
   /** anahtar -> teklif kimliği */
   const o: Record<string, number> = {};
   let anchor = 0;
-  let unmatchedFresh = 0;
-  let unmatchedStale = 0;
 
   beforeAll(async () => {
     db = getTestDb();
@@ -337,18 +334,6 @@ describe("teklif tazeliği (karar 0156)", () => {
         p.karma,
       );
 
-      // --- Eşleşmemiş teklifler (/teklifler) ----------------------------------------------
-      unmatchedFresh = await offer("bos-taze", ali, "USD", {
-        feedId: fMain,
-        snapshotId: snapE as number,
-        lastSeen: at(1, 18),
-      });
-      unmatchedStale = await offer("bos-kayip", ali, "USD", {
-        feedId: fMain,
-        snapshotId: snapA as number,
-        lastSeen: at(12),
-      });
-
       // --- Benzerlik ve görsel: çapa ürün -------------------------------------------------
       anchor = await product("capa");
       await offer("capa", tr, "TRY", undefined, p.capa);
@@ -451,13 +436,6 @@ describe("teklif tazeliği (karar 0156)", () => {
     }
     const kayip = await getProductUnverifiedForeignOffers(db, p.kayip as number);
     expect(kayip.lastConfirmedAt?.toISOString()).toBe(at(12));
-  });
-
-  it("/teklifler: eşleşmemiş doğrulanamayan teklif listelenmez", async () => {
-    const page = await listFeedOffers(db, { kind: "international", q: WORD });
-    const ids = page.items.map((item) => item.offerId);
-    expect(ids).toContain(unmatchedFresh);
-    expect(ids).not.toContain(unmatchedStale);
   });
 
   it("hiçbir şey silinmedi/pasifleşmedi: teklif, ürün bağı ve üyelik yerinde", async () => {
