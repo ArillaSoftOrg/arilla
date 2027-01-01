@@ -326,7 +326,12 @@
   gap: var(--space-4);
 }
 
+/* Etiket de onay kutusunu değiştirir: satır boyunca 44px dokunma alanı. */
 .categoryTitle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-height: var(--size-touch-target);
   min-width: 0;
   overflow-wrap: break-word;
   font-size: var(--text-body);

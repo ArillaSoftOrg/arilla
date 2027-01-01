@@ -8,7 +8,7 @@ base="${ARILLA_WEB_URL:-http://web:3000}"
 
 # Izinli is adlari (apps/web/app/api/cron/*): yol enjeksiyonu yok.
 case "$job" in
-  marketing-campaigns) max_time=90 ;;
+  marketing-campaigns | recover-turns) max_time=90 ;;
   cleanup-auth) max_time=300 ;;
   generate-discovery-slots | interpret-queries | refresh-product-aggregates | trigger-alerts)
     max_time=120 ;;

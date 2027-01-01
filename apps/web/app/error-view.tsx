@@ -11,6 +11,8 @@ export const ERROR_VIEW_COPY = {
   reload: "Sayfayı yenile", // action.reload
   login: "Yeniden giriş yap", // error.relogin
   referenceLabel: "Referans kodu:", // error.reference
+  pageTitle: "Bu sayfa şu an açılamadı.", // error.generic_title
+  pageBody: "Bir şeyler ters gitti. Tekrar dener misin?", // error.generic
 } as const;
 
 /**
@@ -26,6 +28,7 @@ export function ErrorView({
   disabled = false,
   extraActions,
   className,
+  page = false,
 }: {
   error: PublicError;
   onRetry?: () => void;
@@ -35,6 +38,8 @@ export function ErrorView({
   /** Birincil islemin yanina eklenen baglantilar (or. dogrudan ara). */
   extraActions?: React.ReactNode;
   className?: string;
+  /** Sayfa/bölüm yüklenemedi: neden bilinmiyorsa kök hata ekranıyla aynı metin. */
+  page?: boolean;
 }) {
   const pathname = usePathname();
   const info = describeError(error);
@@ -64,8 +69,8 @@ export function ErrorView({
 
   return (
     <ErrorNotice
-      title={info.title}
-      message={info.message}
+      title={page && info.code === "unknown" ? ERROR_VIEW_COPY.pageTitle : info.title}
+      message={page && info.code === "unknown" ? ERROR_VIEW_COPY.pageBody : info.message}
       reference={info.reference}
       referenceLabel={ERROR_VIEW_COPY.referenceLabel}
       actions={

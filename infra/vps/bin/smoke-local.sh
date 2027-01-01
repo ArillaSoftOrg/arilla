@@ -132,10 +132,11 @@ node -e '
   const have=new Map(t.map(a=>[a[a.length-1],a.slice(0,5).join(" ")]));
   const want={"generate-discovery-slots":"0 0 * * *","interpret-queries":"30 0 * * *",
     "refresh-product-aggregates":"45 23 * * *","cleanup-auth":"30 3 * * *",
-    "trigger-alerts":"*/15 * * * *","marketing-campaigns":"*/15 * * * *"};
+    "trigger-alerts":"*/15 * * * *","marketing-campaigns":"*/15 * * * *",
+    "recover-turns":"* * * * *"};
   const bad=Object.entries(want).filter(([job,schedule])=>have.get(job)!==schedule);
   if(bad.length){console.error("farkli:",JSON.stringify(bad));process.exit(1)}' "$repo" \
-  && pass "crontab = 4 gunluk is + 2 x 15 dk is" || fail "crontab beklenen islerle uyusmuyor"
+  && pass "crontab = 4 gunluk is + 2 x 15 dk is + dakikalik kurtarma" || fail "crontab beklenen islerle uyusmuyor"
 
 if [ "${SKIP_BUILD:-0}" != "1" ]; then
   echo "== 2. Imajlar derleniyor (web, migrate, ingest, cron)"
@@ -270,7 +271,7 @@ echo "(yayinlanan: $(docker ps --filter "label=com.docker.compose.project=${COMP
 
 echo "== 10. Cron"
 check "supercronic crontab'i gecerli" c exec -T cron supercronic -test /etc/arilla/crontab
-for j in generate-discovery-slots interpret-queries refresh-product-aggregates cleanup-auth trigger-alerts marketing-campaigns; do
+for j in generate-discovery-slots interpret-queries refresh-product-aggregates cleanup-auth trigger-alerts marketing-campaigns recover-turns; do
   out=$(c exec -T cron cron-call "$j" 2>&1); rc=$?
   [ $rc -eq 0 ] && pass "cron-call $j -> $out" || fail "cron-call $j rc=$rc ($out)"
 done

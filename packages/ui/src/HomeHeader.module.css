@@ -647,7 +647,6 @@
   }
 
   .account {
-    min-height: 40px;
     padding-inline: var(--space-4);
     font-size: var(--text-small);
   }

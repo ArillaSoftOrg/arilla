@@ -101,6 +101,7 @@ export function ShareButtonClient({ url, title, subject, quiet = false }: ShareB
           </label>
           <input
             id={fieldId}
+            data-control=""
             className={styles.field}
             type="text"
             readOnly

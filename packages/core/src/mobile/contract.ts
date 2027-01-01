@@ -87,7 +87,13 @@ export type MobileBlock =
       offerId: number | null;
     }
   | { type: "pending"; reason: "link" | "research" }
-  | { type: "failed"; title: string; description: string };
+  | {
+      type: "failed";
+      title: string;
+      description: string;
+      /** Yeniden aranabilen katalog araması (karar 0390): aramayı taşıyan mesajın sırası. */
+      retry?: { seq: number };
+    };
 
 export type MobileMessage =
   | {
@@ -158,7 +164,7 @@ export interface MobileUser {
 export interface MobileMe {
   user: MobileUser;
   chatImageConsent: boolean;
-  /** Güncel metin sürümüne verilmiş yapay zekâ izni (karar 0387). */
+  /** Güncel metin sürümüne verilmiş yapay zekâ izni (karar 0403). */
   aiConsent: boolean;
   /** Hesapta Apple kimliği var: silerken Apple token iptali istenir. */
   appleLinked: boolean;
@@ -251,6 +257,6 @@ export interface MobileLeague {
   } | null;
   /** ManiPuan bakiyesi; kapalıysa `null`. */
   points?: number | null;
-  /** ManiPuan aciksa 18+ beyani verildi mi (karar 0387); kapaliysa ya da eski sunucuda yoktur. */
+  /** ManiPuan aciksa 18+ beyani verildi mi (karar 0403); kapaliysa ya da eski sunucuda yoktur. */
   adult?: boolean;
 }

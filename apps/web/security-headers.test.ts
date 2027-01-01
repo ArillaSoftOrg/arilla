@@ -139,6 +139,7 @@ describe("güvenlik başlıkları", () => {
       "'self'",
       "https://*.google-analytics.com",
       "https://*.analytics.google.com",
+      "https://analytics.google.com",
       "https://www.googletagmanager.com",
     ]);
     // Diğer yönergeler değişmez: font, çerçeve, form ve nesne kuralları aynı.
@@ -164,6 +165,16 @@ describe("güvenlik başlıkları", () => {
     // GA4 kapalıyken yönetim girdisi CSP taşımaz (genel CSP zaten dar).
     const plain = securityHeaderRoutes(PROD).find((r) => r.source === "/yonetim");
     expect(header(plain?.headers ?? [], "Content-Security-Policy")).toBeUndefined();
+  });
+
+  it("ölçüm araçları açıkken üretim CSP'si eval vermez, Google'a joker kök eklemez", () => {
+    const csp = contentSecurityPolicy({ ...PROD, ga4: true, gtm: true, googleAds: true });
+    expect(csp).not.toContain("unsafe-eval");
+    const connect = directive(csp, "connect-src");
+    expect(connect).toContain("https://analytics.google.com");
+    expect(connect).toContain("https://ad.doubleclick.net");
+    expect(connect).not.toContain("https://*.google.com");
+    expect(connect).not.toContain("https://*.doubleclick.net");
   });
 
   // Karar 0116: Umami yalnızca geçerli kök adres + web sitesi kimliğiyle ve yönetim alanı hariç.

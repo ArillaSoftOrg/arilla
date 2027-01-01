@@ -224,7 +224,7 @@ async function inviteCandidates(
     if (start && createdAt < start) continue;
     const id = Number(row.id);
     const inviteeId = Number(row.invitee_user_id);
-    // 18+ beyani olmayan davetlinin adimi davet edene puan sayilmaz (karar 0387).
+    // 18+ beyani olmayan davetlinin adimi davet edene puan sayilmaz (karar 0403).
     if (inviteeId !== userId && !(await adultDeclaredAt(tx, inviteeId))) continue;
     const days = await inviteeDays(tx, inviteeId, createdAt);
     const add = (key: string, amount: number, at: Date | undefined) => {
@@ -443,7 +443,7 @@ export async function syncMp(
   const now = options.now ?? new Date();
   const env = options.env ?? process.env;
   if (!isMpEarning(userId, env)) return;
-  // Butun kazanim yollari buradan gecer: 18+ beyani yoksa hicbir sey yazilmaz (karar 0387).
+  // Butun kazanim yollari buradan gecer: 18+ beyani yoksa hicbir sey yazilmaz (karar 0403).
   const declaredAt = await adultDeclaredAt(db, userId);
   if (!declaredAt) return;
   const current = await readMpMember(db, userId);

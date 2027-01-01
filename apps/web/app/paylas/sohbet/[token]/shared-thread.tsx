@@ -1,13 +1,13 @@
 import {
   CHAT_RESULT_LIMIT,
   type ChatMessageView,
-  displayTitleMap,
   isAliExpressImageVariantsEnabled,
   type SearchIntent,
   searchByIntent,
 } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
 import { ProductCard, VisuallyHidden } from "@arilla/ui";
+import { cardTitles } from "../../../lib/card-titles.ts";
 import { MasonryGrid } from "../../../lib/masonry/masonry-grid.tsx";
 import { cardPriceProps } from "../../../lib/search/search-results.tsx";
 import { ChatMarkdown } from "../../../sohbet/chat-markdown.tsx";
@@ -75,7 +75,7 @@ async function SharedResults({ intent, headingId }: { intent: SearchIntent; head
   }
   if (items.length === 0) return <p className={styles.resultsNote}>{COPY.noResults}</p>;
   const aliexpressVariants = isAliExpressImageVariantsEnabled();
-  const titles = displayTitleMap(items);
+  const titles = cardTitles(items);
   return (
     <section className={styles.results} aria-labelledby={headingId}>
       <VisuallyHidden as="h3" id={headingId}>

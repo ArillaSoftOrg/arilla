@@ -1,5 +1,5 @@
 -- kind: schema
--- 0173 - docs/decisions/0387. `user_consent.kind` CHECK'ine `adult_declaration` (ManiPuan 18+
+-- 0177 - docs/decisions/0403. `user_consent.kind` CHECK'ine `adult_declaration` (ManiPuan 18+
 -- beyani; riza DEGIL, dogrulama yapilmaz) ve `ai_chat` (mobil yapay zeka izni) eklenir.
 -- Yalnizca CHECK genisletme: mevcut satirlar ve kod degismeden calisir. Geri alma: bu tur
 -- satirlari silindikten sonra CHECK 0063 listesine dondurulur.

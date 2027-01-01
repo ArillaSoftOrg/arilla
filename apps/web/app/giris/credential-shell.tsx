@@ -49,7 +49,7 @@ export function CredentialShell({
       <a className={styles.close} href={closeHref} aria-label={`${title} ekranını kapat`}>
         ×
       </a>
-      <section className={styles.panel} aria-labelledby={titleId}>
+      <main id="icerik" tabIndex={-1} className={styles.panel} aria-labelledby={titleId}>
         <h1 id={titleId} className={styles.title}>
           {title}
         </h1>
@@ -65,7 +65,7 @@ export function CredentialShell({
             {COPY.back}
           </a>
         </div>
-      </section>
+      </main>
     </div>
   );
 }

@@ -1,14 +1,14 @@
 import type { MobileGuestResult } from "@contract";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { StyleSheet, View } from "react-native";
 import { api, errorText } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { useConsent } from "../../lib/consent";
 import { createChat, newRequestKey } from "../../lib/send";
 import { Button, Chip, Loading, Notice, Sheet, T } from "../../ui/base";
 import { ProductGrid } from "../../ui/products";
+import { ScreenScroll } from "../../ui/screen";
 import { useTheme } from "../../ui/theme";
 
 export default function GuestSearch() {
@@ -17,7 +17,6 @@ export default function GuestSearch() {
   const { signedIn } = useAuth();
   const { colors } = useTheme();
   const ensureConsent = useConsent();
-  const insets = useSafeAreaInsets();
   const [steps, setSteps] = useState<string[]>([]);
   const [result, setResult] = useState<MobileGuestResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -73,7 +72,7 @@ export default function GuestSearch() {
   }, [signedIn, query, steps, ensureConsent]);
 
   return (
-    <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 24 }]}>
+    <ScreenScroll contentStyle={styles.body}>
       <View style={[styles.bubble, { backgroundColor: colors.surface }]}>
         <T>{query}</T>
       </View>
@@ -116,7 +115,11 @@ export default function GuestSearch() {
           {result.text ? <T>{result.text}</T> : null}
           <ProductGrid products={result.products} />
           {!signedIn ? (
-            <Button label="Giriş yap ve sohbete devam et" onPress={() => router.push("/login")} />
+            <Button
+              label="Giriş yap ve sohbete devam et"
+              kind="brand"
+              onPress={() => router.push("/login")}
+            />
           ) : null}
         </View>
       )}
@@ -124,6 +127,7 @@ export default function GuestSearch() {
         <T>Giriş yaparsan bu arama sohbetine taşınır ve sorularını sorabilirsin.</T>
         <Button
           label="Giriş yap"
+          kind="brand"
           onPress={() => {
             setPrompt(false);
             router.push("/login");
@@ -131,7 +135,7 @@ export default function GuestSearch() {
         />
         <Button label="Şimdi değil" kind="secondary" onPress={() => setPrompt(false)} />
       </Sheet>
-    </ScrollView>
+    </ScreenScroll>
   );
 }
 

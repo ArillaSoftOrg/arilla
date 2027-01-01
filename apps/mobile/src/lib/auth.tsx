@@ -4,6 +4,7 @@ import Constants from "expo-constants";
 import * as Crypto from "expo-crypto";
 import * as WebBrowser from "expo-web-browser";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
+import { Platform } from "react-native";
 import { API_ROOT, api, setApiToken, setSessionId, setUnauthorizedHandler } from "./api";
 import { prefs } from "./prefs";
 
@@ -33,6 +34,14 @@ const BASE64URL = (value: string) =>
   value.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const randomHex = () =>
   Array.from(Crypto.getRandomBytes(32), (b) => b.toString(16).padStart(2, "0")).join("");
+/**
+ * iOS'ta tarayıcı geri çağrı vermeden kapanırsa (altındaki ekran kapandığında) yerel modül oturumu
+ * açık sayar ve sonraki her denemeyi reddeder. Yeni oturumdan önce eskisi bırakılır.
+ */
+function releaseStaleAuthSession(): void {
+  if (Platform.OS === "ios") WebBrowser.dismissAuthSession();
+}
+
 const sha256 = (value: string, encoding: Crypto.CryptoEncoding) =>
   Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, value, { encoding });
 
@@ -93,6 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const state = randomHex().slice(0, 32);
       const challenge = BASE64URL(await sha256(verifier, Crypto.CryptoEncoding.BASE64));
       const url = `${API_ROOT}/auth/start?${new URLSearchParams({ provider, challenge, state })}`;
+      releaseStaleAuthSession();
       const result = await WebBrowser.openAuthSessionAsync(url, "manicepte://auth", {
         preferEphemeralSession: true,
       });

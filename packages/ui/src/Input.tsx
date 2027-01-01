@@ -1,6 +1,5 @@
 import { type InputHTMLAttributes, type Ref, useId } from "react";
 import styles from "./Input.module.css";
-import { joinClassNames } from "./layout.ts";
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
@@ -33,7 +32,8 @@ export function Input({
       <input
         {...rest}
         id={inputId}
-        className={joinClassNames(styles.input, error && styles.error, className)}
+        data-control=""
+        className={className}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedByIds}
       />

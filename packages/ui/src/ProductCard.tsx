@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cardBrand } from "./card-brand.ts";
 import { formatStartingPrice, formatTRY } from "./format.ts";
 import styles from "./ProductCard.module.css";
 import { ProductImage } from "./ProductImage.tsx";
@@ -45,6 +46,11 @@ export interface ProductCardProps {
    */
   action?: ReactNode;
   /**
+   * Istege bagli ikincil eylem (yalniz `quiet`, karar 0399): marka satirinin saginda durur
+   * (orn. sohbet "Ürün işlemleri"). Baglantinin kardesidir.
+   */
+  menu?: ReactNode;
+  /**
    * Fiyat yoksa ("—" yerine) gosterilecek durum etiketi; ör. internet
    * sonucunda dogrulanamayan fiyat icin "Fiyat mağazada". Fiyat varsa kullanilmaz.
    */
@@ -65,10 +71,10 @@ export interface ProductCardProps {
    * urun sinirina gore kontrollu kirpmayi uygular. Izgara disinda etkisizdir.
    */
   smartMedia?: boolean;
-  /** Sade kart (karar 0274, sohbet): kenarliksiz govde, belirgin fiyat. Varsayilan kapali. */
+  /** Sade kart (karar 0274, 0399): kenarliksiz govde, belirgin fiyat; ortak kart standardi. Varsayilan kapali. */
   quiet?: boolean;
   /**
-   * Kisa gosterim basligi (karar 0282, yalniz `quiet`): kartta tek satir gorunur, tam baslik
+   * Kisa gosterim basligi (karar 0282, yalniz `quiet`): kartta en cok iki satir gorunur, tam baslik
    * `title` ozniteligi (tooltip) ve urun sayfasinda kalir. Verilmezse `title` kullanilir.
    */
   displayTitle?: string;
@@ -105,6 +111,7 @@ export function ProductCard({
   brand,
   imageLoading = "lazy",
   action,
+  menu,
   priceLabel,
   sourceLabel,
   external = false,
@@ -149,35 +156,9 @@ export function ProductCard({
       <span className={styles.body}>
         {quiet ? (
           <>
-            {sourceLabel || metaLabel ? (
-              <span className={styles.seller}>
-                <span className={styles.sellerName}>{sourceLabel ?? metaLabel}</span>
-                {sellerVerified && sellerVerifiedLabel ? (
-                  <span
-                    className={styles.verified}
-                    role="img"
-                    aria-label={sellerVerifiedLabel}
-                    title={sellerVerifiedLabel}
-                  >
-                    <svg
-                      viewBox="0 0 16 16"
-                      width="14"
-                      height="14"
-                      aria-hidden="true"
-                      focusable="false"
-                    >
-                      <circle cx="8" cy="8" r="8" fill="currentColor" />
-                      <path
-                        d="M4.6 8.2l2.3 2.3 4.5-4.7"
-                        fill="none"
-                        stroke="var(--surface-raised)"
-                        strokeWidth="1.6"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  </span>
-                ) : null}
+            {cardBrand(brand) || menu ? (
+              <span className={styles.brandRow} data-menu={menu ? "" : undefined}>
+                <span className={styles.quietBrand}>{cardBrand(brand)}</span>
               </span>
             ) : null}
             <span
@@ -205,17 +186,56 @@ export function ProductCard({
               : formatTRY(minPrice)}
         </span>
         {!quiet && metaLabel ? <span className={styles.meta}>{metaLabel}</span> : null}
+        {quiet && (sourceLabel || metaLabel) ? (
+          <span className={styles.seller}>
+            <span className={styles.sellerName}>{sourceLabel ?? metaLabel}</span>
+            {sellerVerified && sellerVerifiedLabel ? (
+              <span
+                className={styles.verified}
+                role="img"
+                aria-label={sellerVerifiedLabel}
+                title={sellerVerifiedLabel}
+              >
+                <svg
+                  viewBox="0 0 16 16"
+                  width="14"
+                  height="14"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <circle cx="8" cy="8" r="8" fill="currentColor" />
+                  <path
+                    d="M4.6 8.2l2.3 2.3 4.5-4.7"
+                    fill="none"
+                    stroke="var(--surface-raised)"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </span>
+            ) : null}
+          </span>
+        ) : null}
       </span>
     </a>
   );
 
-  if (!action) return card;
+  const hasMenu = quiet && Boolean(menu);
+  if (!action && !hasMenu) return card;
   return (
-    <div className={styles.withAction}>
+    <div className={hasMenu ? `${styles.withAction} ${styles.withMenu}` : styles.withAction}>
       {card}
-      <div className={styles.action} data-card-action="">
-        {action}
-      </div>
+      {hasMenu ? (
+        <div className={styles.menu} data-card-action="">
+          {menu}
+        </div>
+      ) : null}
+      {action ? (
+        <div className={styles.action} data-card-action="">
+          {action}
+        </div>
+      ) : null}
     </div>
   );
 }

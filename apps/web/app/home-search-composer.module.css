@@ -190,6 +190,13 @@
   outline: none;
 }
 
+/* Metin alanında :focus-visible fare tıklamasında da eşleşir; halka yalnız Tab ile gelinince
+   çizilir (`useKeyboardFocusRing`). */
+.heroScene .heroContent > form[data-variant="default"][data-keyboard-focus]:has(textarea:focus) {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
 /* Arama ikonu (20 px): sunum amaçlı, erişilebilirlik ağacında yok. Maske yalnızca ALFA
    kaynağıdır (içindeki renk görünmez); görünen renk --ink-muted belirtecidir. */
 .heroScene .heroContent > form[data-variant="default"]::before {

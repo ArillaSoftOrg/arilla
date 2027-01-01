@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/destek" },
 };
 
-/** Mağaza kayıtlarındaki destek adresi (karar 0387). Form `/iletisim` ile aynı yazma yoludur. */
+/** Mağaza kayıtlarındaki destek adresi (karar 0403). Form `/iletisim` ile aynı yazma yoludur. */
 export default async function DestekPage() {
   const user = await verifySession();
 

@@ -33,7 +33,7 @@ export default function Usage() {
                       styles.fill,
                       {
                         width: `${(row.used / row.limit) * 100}%`,
-                        backgroundColor: row.used >= row.limit ? colors.alert : colors.verified,
+                        backgroundColor: row.used >= row.limit ? colors.alert : colors.actionBg,
                       },
                     ]}
                   />

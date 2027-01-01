@@ -143,17 +143,50 @@ rengi olarak gradyan.
 
 | Renk | Eylemler |
 | --- | --- |
-| Dolu lime, siyah metin | Üst bardaki, mobil menüdeki ve e-posta formundaki "Giriş yap", "Hesap oluştur", ürün detayında mağazaya yönlendirme (ana ve mobil sabit düğme), ana sayfa arama ve sohbet gönder |
+| Dolu lime, siyah metin | Üst bardaki, mobil menüdeki ve e-posta formundaki "Giriş yap", "Hesap oluştur", ürün detayında mağazaya yönlendirme (ana ve mobil sabit düğme), ana sayfa arama ve sohbet gönder, `/mobil/giris` "Uygulamada devam et" (karar 0398) |
 | Siyah/beyaz (`accent`) | Şifre sıfırlama ve kaydetme, e-posta ve telefon doğrulama, kod gönderme, fiyat alarmı onayı "Kur", diğer işlevsel onaylar |
 | Nötr (`secondary`) | Google, Apple ve e-posta giriş seçenekleri, Kaydet, Paylaş, Vazgeç, "Fiyat alarmı kur", mağaza listesi düğmeleri |
 | Yeşil (`--save`) | Gerçek tasarruf ve fiyat düşüşü, başarılı işlem durumları. Public sayfalarda düğme zemini değildir |
 
 Lime yalnız zemindir: çerçeve, metin ya da tek başına çizgi olarak eylem işaretlemez (açık temada
 zemine karşı ~1.3:1). Yeni bir lime eylem bu tabloya eklenmeden kullanılmaz. Yeşil
-`Button variant="primary"` yalnız yönetim panelinde ve `/mobil/giris` sayfasında kalır.
+`Button variant="primary"` yalnız yönetim panelinde kalır.
 
 `brand` düğmesi yüklenirken (`aria-busy`) yarı saydamlaşmaz: koyu lime tonunda tam opak kalır ve
 etiketi okunur (~11:1). Diğer varyantların devre dışı görünümü değişmedi.
+
+### Onay pencereleri (karar 0395)
+
+Tek bileşen `ConfirmDialog` (`packages/ui`): yerel modal `<dialog>`, `alertdialog` rolü, başlık ve
+açıklama bağlı. İçerik sırası: başlık, etkilenen öğe, açıklama, alanlar, hata, düğmeler. Solda
+"Vazgeç" (`secondary`), sağda işlem; ikisi de oval ve en az 44 px. 480 px altında sığıyorsa yan yana,
+sığmıyorsa alt alta ("Vazgeç" üstte). İlk odak her zaman "Vazgeç"tedir. Escape kapatır, işlem
+sürerken kapatmaz; arka sayfa kaydırılmaz; kapanınca odak açan düğmeye döner.
+
+| Onay | Düğme |
+| --- | --- |
+| Kalıcı silme (sohbet, geçmiş, hesap) | `Button variant="danger"`: dolu `--alert` |
+| Diğer onaylar (oturum sonlandırma) | `accent`: siyah/beyaz |
+
+Onay penceresinde lime kullanılmaz.
+
+### Açılır yüzeyler (karar 0397)
+
+Kütüphane paneli, paylaşım kartı ve ürün işlemleri penceresi. Ürün penceresi modal kalır (telefonda alt
+sayfa); yalnız menü görünümü dışarı tıklayınca kapanır, form görünümleri yazılan kaybolmasın diye kapanmaz.
+
+| Konu | Standart |
+| --- | --- |
+| Yüzey | `--surface-raised`, 1 px `--line`, `--shadow-md`, köşe `--radius-lg` |
+| Genişlik | Kart 320 px, liste paneli 400 px; ikisi de en çok ekran eksi 32 px |
+| Satır | En az 44 px (işlem satırı 48), köşe `--radius-md`, iç boşluk `--space-2` |
+| İkon ve metin | 20 px ikon, `--space-3` ara, sola hizalı |
+| Hover, odak, seçili | `--surface-hover`; `--focus-ring` (kırpan listede içe); `--selected-bg` |
+| Kalıcı silme | Çöp simgesi varsayılan nötr; fare üzerinde ve klavye odağında `--alert`; dokunmatikte nötr |
+| Kapanış | Escape ve dışarı tıklama; odak yüzeyin içindeyse açan düğmeye döner |
+
+Yeni lime yoktur; içerik bağlantı ve düğme olduğu için `role="menu"` eklenmez. Olmayan menü
+standart için oluşturulmaz.
 
 ### Rol belirteçleri (karar 0376)
 
@@ -194,7 +227,8 @@ Seçilebilir etiket `<span data-reserve-label={etiket}>` ile sarılır: kalın y
 ayrılır, seçim değişince komşular kaymaz. Trendler sekmeleri aynı işi kendi `data-label` kuralıyla
 yapar. `--ai-tint` seçili durumda kullanılmaz. Açık temada parlak lime çizgi, çerçeve ya da metin
 olmaz; koyu temada seçili yazı lime'dır. `aria-current`, `aria-selected`, `aria-pressed`,
-`aria-checked` korunur. Yönetim paneli ve mobil uygulama kapsam dışıdır.
+`aria-checked` korunur. Yönetim paneli kapsam dışıdır; mobil uygulama aynı belirteçleri kullanır
+(karar 0394).
 
 Fiyatı Düşenler süzgeç formunda yalnız uygulanmış ve varsayılan dışı alan (marka, mağaza, en düşük ve
 en yüksek fiyat, düşüş oranı, "Düşüş oranı" dışındaki sıralama) seçili görünümü alır. Değiştirilip
@@ -295,6 +329,39 @@ sayfaya özgü bileşenler kendi fazlarında taşınır.
 | `--radius-pill` | 999px | Chip, hap biçimli buton — koda `999px` yazılmaz |
 
 İç içe yüzeylerde iç köşe dıştakinden küçük veya eşittir.
+
+### Form kontrolleri (karar 0391)
+
+`<input>`, `<select>` ve `<textarea>` görünümü `data-control` ile `semantic.css` kuralından alır;
+sayfa modülü yalnız yerleşimi (genişlik, çok satırlı alanın yüksekliği) yazar.
+
+| Özellik | Değer |
+| --- | --- |
+| Yükseklik | en az `--control-height` (44px); büyük düğme `--control-height-lg` (52px) |
+| Köşe | alanlarda `--radius-md`; düğmeler için aşağıdaki kural |
+| İç boşluk | `--space-2` / `--space-4`; çok satırlıda dikey `--space-3` |
+| Yazı | `--text-body` (16px); etiket `--text-small` orta ağırlık; yardım ve hata `--text-meta` |
+| Çerçeve | `--border-width` `--line-strong` |
+| Etiket–alan aralığı | `--space-2` |
+
+| Durum | Görünüm |
+| --- | --- |
+| Normal | `--surface-raised` zemin; yalnız okunur alan `--surface` |
+| Hover | çerçeve `--ink-secondary` (hatalı alanda çerçeve `--alert` kalır) |
+| Odak | `--focus-ring`, `--focus-ring-offset` |
+| Devre dışı | %50 opaklık, `not-allowed` |
+| Hata | `aria-invalid="true"`, çerçeve `--alert`, altta `aria-describedby` ile bağlı metin |
+| Yükleniyor | düğme `disabled` + `aria-busy`, etiket eylemi söyler, tam opaklık, `progress` imleci |
+
+Düğme biçimi korunur, biçimler birbirine çevrilmez:
+
+- Oval işlem düğmeleri (iletişim, geri bildirim, anket, ortaklık önizlemesi, hesap şifresi, süzgeç
+  "Uygula", sohbet geri bildirim penceresi) `shape="pill"` ile oval kalır.
+- Giriş ve kayıt formlarının tam genişlikteki düğmeleri ve ürün fiyat alarmı düğmeleri `--radius-md`
+  taşır.
+
+Seçim kutusunun oku metin rengiyle çizilir; zorlanmış renklerde yerel kontrole döner. Onay kutusu ve
+radyo 20px (`--space-5`), `accent-color: var(--accent)`; dokunma hedefi etiketiyle en az 44px'tir.
 
 ### Kenarlık
 
@@ -467,7 +534,7 @@ bulundur.
 | Arama girdisi | ana sayfa, üst çubuk | Fotoğraf yükleme aynı girdide |
 | Netleştirme çubuğu | `/ara` | Sonuçların üstünde, sonuçları beklemez |
 | Sonuç sekmeleri | `/ara` | Üç sekme, tanımları `search.md` içinde |
-| Ürün kartı | her yerde | Fotoğraf, başlık, fiyat, mağaza sayısı |
+| Ürün kartı | her yerde | Fotoğraf, marka (varsa), başlık, fiyat, mağaza ya da mağaza sayısı (karar 0399) |
 | Fiyat farkı | ürün sayfası | Yukarıdaki blok |
 | Beden rozeti | ürün kartı ve sayfası | "Senin bedenin var" |
 | Mağaza satırı | ürün sayfası | Logo, fiyat, kargo dahil toplam, stok, çıkış |
@@ -493,21 +560,21 @@ stillemez, yalnızca yerleşim sınıfı verir. Tüm renkler, köşeler, boşluk
 odak ve süreler belirteçtir; iki koyu tema yolu yalnızca belirteçlerle
 çalışır.
 
-**Button.** Hepsi `--radius-md`, `min-height: var(--size-touch-target)`,
+**Button.** Varsayılan köşe `--radius-md`, `min-height: var(--size-touch-target)`,
 odakta `--focus-ring`; renk geçişleri `--duration-fast` / `--ease-standard`,
 yalnızca `prefers-reduced-motion: no-preference` içinde. Hover'da
 `filter` kullanılmaz, zemin belirteci değişir.
 
 | `variant` | Kullanım | Dinlenme | Hover |
 | --- | --- | --- | --- |
-| `primary` | Yeşil birincil eylem: yönetim paneli ve `/mobil/giris`; public kodda kullanılmaz (karar 0376) | `--save` / `--on-save` | `--save` ile `--ink` karışımı (%12) — açıkta koyulaşır, koyuda açılır |
+| `primary` | Yeşil birincil eylem: yönetim paneli; public kodda kullanılmaz (karar 0376) | `--save` / `--on-save` | `--save` ile `--ink` karışımı (%12) — açıkta koyulaşır, koyuda açılır |
 | `secondary` (varsayılan) | İkincil eylem | `--surface-raised`, `--line-strong` kenarlık | `--surface-hover` |
 | `accent` | İşlevsel onay ve nötr birincil eylem (karar 0025, 0376) | `--accent` / `--accent-foreground` | `--accent-hover` |
 | `brand` | Marka eylemi; yalnız "Eylem renkleri" tablosundaki yerler | `--brand-action-bg` / `--brand-action-ink` | `--brand-action-bg-hover` |
 | `ghost` | Üçüncül eylem, ikon düğmesi, "Tümünü gör" | Zeminsiz, kenarlıksız | `--surface-hover` |
 
 Ek, isteğe bağlı prop'lar: `size="lg"` (hero/form ana eylemi; 44px + 8px,
-`--text-body-lg`), `shape="pill"` (`--radius-pill`, chip benzeri eylem),
+`--text-body-lg`), `shape="pill"` (`--radius-pill`, oval işlem düğmesi ve chip benzeri eylem),
 `fullWidth` (mobil form eylemi). `ghost` tek başına kontrol sınırı
 taşımadığı için yalnızca metni veya ikonu kendini açıkça belli eden yerde
 kullanılır (ikon düğmesinde `aria-label` zorunlu).
@@ -580,9 +647,15 @@ form öğeleri fontu miras alır; `:focus-visible` güvenlik ağı olarak
 **Arama sonucu.** Netleştirme çubuğu (gerekiyorsa) → sekmeler → sonuçlar.
 Netleştirme sonuçları asla bekletmez.
 
-**Ürün sayfası.** Fotoğraf → fiyat farkı → fiyat konumu cümlesi → mağaza
-listesi → alternatifler → fiyat grafiği. Kullanıcı ilk ekranda karar
-verebilmeli.
+**Ürün sayfası (karar 0396).** Kullanıcı ilk ekranda karar verebilmeli.
+
+- 1024 px ve üzerinde geniş galeri (küçük resimler solda dikey) ve 27,5rem karar sütunu:
+  marka, başlık, fiyat, mağaza çıkışı, kaydet/alarm/paylaş, renk.
+- Altında sırayla: mağaza karşılaştırması (yalnız iki ve üzeri ilanda), yurt dışı teklifi,
+  fiyat geçmişi, daha uygun fiyatlı alternatifler.
+- Fotoğraf kırpılmaz, oranı bozulmaz, büyütülmez. Koyu temada `--media-mat` üzerine `multiply`
+  ile oturur; tam ekran görüntüleyici bunun dışındadır.
+- Alternatif kartları paylaşılan `ProductCard`'dır; kart standardı değişirse sayfa onu izler.
 
 **Creator vitrini.** Fotoğraf ızgarası hakim, metin minimum. Creator'ın kimliği
 öne çıkar, platformun kimliği geri çekilir. Her kartta "daha uygununu bul"
@@ -635,6 +708,13 @@ metin `VisuallyHidden` ile yazılır.
 Dokunma hedefi belirteci `--size-touch-target` (44px); `44px` koda yeni
 yazılmaz, mevcut kullanımlar bileşen taşındıkça belirtece geçer.
 
+**Dokunma alanı (PR 10b):** telefonda tek başına duran her bağlantı ve düğme 44px'tir (alt bilgi,
+başlıktaki "Giriş yap", giriş sayfası bağlantıları, "Tüm kategoriler", çerez kategorisi etiketi).
+Metin içindeki bağlantılar bu kuralın dışındadır.
+
+**Ana sayfa arama kutusu odağı:** fare ve dokunmada yalnız kenarlık koyulaşır; kutuya Tab ile
+gelindiğinde ayrıca `--focus-ring` çizilir (`useKeyboardFocusRing`).
+
 **Public site kabuğu (Faz 1B, `apps/web/app/public-site-shell.tsx`):** her
 public sayfa `SkipLink` ("İçeriğe geç", ilk odaklanabilir öğe) → üst çubuk →
 `<main id="icerik">` → altbilgi yapısını bu kabuktan alır. `<main>` ve
@@ -644,6 +724,14 @@ public sayfa `SkipLink` ("İçeriğe geç", ilk odaklanabilir öğe) → üst ç
 gutter iki kez uygulanırdı). Kabuk dışındaki sayfalar (giriş gerektiren
 hesap sayfaları, `/yonetim`, `[...link]` bekleme ekranı) kendi `<main>`'ini
 taşır; bunlar Faz 1B kapsamı dışında, atla bağlantısı henüz yok.
+
+**Giriş sayfaları (`/giris/*`, PR 10a):** `SkipLink` `giris/layout.tsx`'ten, `<main id="icerik">`
+her sayfanın panelinden gelir.
+
+**Form sonucu:** sunucu eylemi hata döndürünce odak ilk hatalı alana, alan hatası yoksa uyarıya
+taşınır (`useFormResultFocus`); hata metni alana `aria-describedby` ile bağlıdır.
+
+**Başlık sırası:** seviye atlanmaz; görünür bir ara başlık yoksa `VisuallyHidden as="h2"` yazılır.
 
 ## Düzen ilkeleri (packages/ui)
 
@@ -740,7 +828,16 @@ boyunca; depolama yok.
 sıralama sekmeleri tek satır (~34 px görsel, 44 px dokunma alanı), kart köşesi 16 px, kart boşluğu 12 px,
 asistan ve kullanıcı metni 16 px. Tüm değerler mevcut belirteçlerden; renk eklenmedi.
 
-## Fiyat düşüşü kartı (karar 0379)
+## Ortak ürün kartı (karar 0399)
 
-Rozet ve grafik rengi düşüşe göre: %40+ `--drop-strong` (açık #0e7490, koyu #5fcfe3), %25+
-`--warning`, altı `--save`. Satırda masaüstünde ~5,5, tablette ~3,5, telefonda ~2,2 kart.
+Keşfet, arama, sohbet, Fiyatı Düşenler ve Kaydettiklerim: kutusuz kart, `--radius-lg`
+görsel; marka, en çok iki satır ad, 17 px / 700 fiyat, mağaza. Favori görselin sağ üstünde ve
+nötr, "⋯" marka satırında. İndirim yalnız `--save`; yeni lime kullanılmaz. Veride olmayan bilgi
+(marka, mağaza, renk) için yer açılmaz ya da uydurulmaz. Sütun sayıları ve masonry değişmez.
+Görselsiz üründe yer tutucu `--surface`. Alarmlarım liste düzenindedir: kutusuz satır, güncel
+fiyat, alarm koşulu ve durumu, "Kaldır".
+
+## Fiyat düşüşü kartı (karar 0379, 0399)
+
+Ortak kart üzerine alt alta üstü çizili referans fiyat ve "↓ %N", tasarruf tutarı ve küçük fiyat çizgisi;
+hepsi `--save`. Satırda masaüstünde ~5,5, tablette ~3,5, telefonda ~2,2 kart.

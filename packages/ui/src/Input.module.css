@@ -1,5 +1,4 @@
-/* docs/design.md "Kutu modeli": girdi --radius-md, sinir --line-strong
-   (WCAG 1.4.11), odak --focus-ring, 44px dokunma hedefi. */
+/* Girdinin gorunumu `semantic.css` `[data-control]` kuralindadir (karar 0391). */
 .field {
   display: flex;
   flex-direction: column;
@@ -14,44 +13,6 @@
   color: var(--ink);
 }
 
-.input {
-  width: 100%;
-  min-width: 0;
-  min-height: var(--size-touch-target);
-  padding: var(--space-2) var(--space-4);
-  border: var(--border-width) solid var(--line-strong);
-  border-radius: var(--radius-md);
-  background: var(--surface-raised);
-  color: var(--ink);
-  font-family: inherit;
-  /* 16px: iOS Safari daha kucuk girdide odakta sayfayi yakinlastirir. */
-  font-size: var(--text-body);
-  line-height: var(--line-height-normal);
-}
-
-.input::placeholder {
-  color: var(--ink-muted);
-  opacity: 1;
-}
-
-.input:hover:not(:disabled):not(:focus) {
-  border-color: var(--ink-secondary);
-}
-
-.input:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
-
-.input:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
-}
-
-.input.error {
-  border-color: var(--alert);
-}
-
 .hint {
   font-size: var(--text-meta);
   line-height: var(--line-height-normal);
@@ -64,20 +25,38 @@
   color: var(--alert);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .input {
-    transition: border-color var(--duration-fast) var(--ease-standard);
-  }
-}
-
 /* Sifre alani: goster/gizle dugmesi girdinin sag ucunda, 44px dokunma hedefi. */
 .passwordWrap {
   position: relative;
   display: flex;
 }
 
-.passwordInput {
+.passwordWrap .passwordInput {
   padding-inline-end: var(--size-touch-target);
+}
+
+/* Caps Lock gostergesi goz dugmesinin solunda; tiklamayi girdiye birakir. */
+.passwordWrap .passwordInput.withCapsLock {
+  padding-inline-end: calc(var(--size-touch-target) + var(--space-6));
+}
+
+.capsLock {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: var(--size-touch-target);
+  display: inline-flex;
+  align-items: center;
+  color: var(--ink-secondary);
+  pointer-events: none;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .passwordToggle {

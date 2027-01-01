@@ -1,5 +1,5 @@
 /**
- * ManiPuan 18+ beyani (docs/decisions/0387). Kimlik ya da yas DOGRULAMASI degildir: kullanicinin
+ * ManiPuan 18+ beyani (docs/decisions/0403). Kimlik ya da yas DOGRULAMASI degildir: kullanicinin
  * tek seferlik beyani `user_consent`e eklenir; guncel durum en son satirdir.
  */
 import { type Database, userConsent } from "@arilla/db";

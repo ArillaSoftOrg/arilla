@@ -31,7 +31,7 @@ export function ConsentProvider({ children }: { children: ReactNode }) {
 
   const ensure = useCallback(
     async (needPhoto: boolean) => {
-      // İzin hesaba kayıtlıdır (karar 0387): cihazdaki başka bir hesaba miras kalmaz.
+      // İzin hesaba kayıtlıdır (karar 0403): cihazdaki başka bir hesaba miras kalmaz.
       if (!me?.aiConsent) {
         if (!(await ask("ai"))) return false;
         await api("me/consents", { method: "POST", body: { kind: "aiChat", granted: true } });

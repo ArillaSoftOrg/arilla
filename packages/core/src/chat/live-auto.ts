@@ -24,6 +24,7 @@ import {
   type TargetEvaluation,
 } from "../external-discovery/evaluate.ts";
 import { judgeItemIdentity, type WantedIdentity } from "../external-discovery/identity.ts";
+import { readTurnSignals } from "../external-discovery/shadow.ts";
 import { getRedis } from "../redis/client.ts";
 import type { SearchIntent } from "./contract.ts";
 import { MAX_IDENTITY_TARGETS } from "./image-identity.ts";
@@ -523,6 +524,39 @@ export async function readAutoShopping(
     return parsePayload(
       await (deps.state ?? redisAutoStore()).get(payloadKey(conversationId, messageSeq)),
     );
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Web ve mobilin ortak otomatik Shopping adımı (karar 0390): arama BU istekte hesaplandıysa karar
+ * verilir, değilse kayıtlı sonuç okunur (yeni çağrı yok). Hata katalog sonucunu etkilemez.
+ */
+export async function ensureAutoShopping(
+  db: Database,
+  input: Omit<AutoShoppingInput, "need" | "imageConfidence" | "imageTargets"> & {
+    turnId: string | null;
+    computed: boolean;
+  },
+  deps: AutoShoppingDeps = {},
+): Promise<AutoLivePayload | null> {
+  if (!isExternalAutoEnabled(input.userId, deps.env ?? process.env)) return null;
+  const { turnId, computed, ...rest } = input;
+  try {
+    if (!computed) return await readAutoShopping(input.conversationId, input.messageSeq, deps);
+    const signals = turnId ? await readTurnSignals(db, turnId).catch(() => null) : null;
+    const outcome = await runAutoShopping(
+      db,
+      {
+        ...rest,
+        need: signals?.need ?? null,
+        imageConfidence: signals?.imageConfidence ?? null,
+        imageTargets: signals?.imageTargets ?? null,
+      },
+      deps,
+    );
+    return outcome.state === "shown" ? outcome.payload : null;
   } catch {
     return null;
   }

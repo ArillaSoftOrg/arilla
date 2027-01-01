@@ -85,7 +85,7 @@ export async function readSettings(user: SessionUser): Promise<Response> {
 
 export async function saveConsent(request: Request, user: SessionUser): Promise<Response> {
   const body = await readJson(request);
-  // 18+ beyani riza degildir; web ile ayni kayda yazilir (karar 0387).
+  // 18+ beyani riza degildir; web ile ayni kayda yazilir (karar 0403).
   if (body?.kind === "adultDeclaration") {
     if (typeof body.granted !== "boolean") return fail(400, "invalid_input");
     await setAdultDeclaration(getDatabase(), user.id, body.granted);

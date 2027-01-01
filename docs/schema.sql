@@ -3201,7 +3201,8 @@ CREATE TABLE collection_source (
     --   written_agreement / public_feed  sozlesme / herkese acik besleme
     permission_basis     TEXT        NOT NULL
                          CHECK (permission_basis IN ('verbal_reported', 'written_email_reported',
-                                'declared_extended', 'written_agreement', 'public_feed')),
+                                'declared_extended', 'written_agreement', 'public_feed',
+                                'terms_silent_accepted')),
     -- Ilk yukleme kota disi mi. Varsayilan HAYIR; yalnizca ayri kapsam beyan edilmisse
     -- ('declared_extended' + not) acilabilir.
     initial_load_exempt  BOOLEAN     NOT NULL DEFAULT FALSE,
@@ -4466,7 +4467,7 @@ CREATE TABLE IF NOT EXISTS price_drop (
     CONSTRAINT price_drop_price_check CHECK (current_price > 0 AND current_price < reference_price),
     CONSTRAINT price_drop_savings_check CHECK (savings = reference_price - current_price),
     CONSTRAINT price_drop_bp_check CHECK (drop_bp BETWEEN 1500 AND 8500),
-    CONSTRAINT price_drop_method_check CHECK (method IN ('previous', 'median')),
+    CONSTRAINT price_drop_method_check CHECK (method IN ('previous', 'median', 'market')),
     CONSTRAINT price_drop_spark_check CHECK (jsonb_typeof(spark) = 'array')
 );
 CREATE INDEX IF NOT EXISTS price_drop_category_idx
@@ -4717,3 +4718,76 @@ CREATE TABLE IF NOT EXISTS market_price_day (
     imported_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY (market_product_id, day)
 );
+
+-- ---------------------------------------------------------------------------
+-- KULLANIM RAPORLARI (0172, karar 0386)
+CREATE TABLE IF NOT EXISTS admin_report (
+    id                 BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    number             TEXT        NOT NULL UNIQUE,
+    period_from        DATE        NOT NULL,
+    period_to          DATE        NOT NULL,
+    version            INTEGER     NOT NULL,
+    definition_version SMALLINT    NOT NULL,
+    generated_at       TIMESTAMPTZ NOT NULL,
+    -- Account id of the generating admin; no foreign key so the report outlives the account.
+    generated_by       BIGINT      NOT NULL,
+    document           TEXT        NOT NULL,
+    csv                TEXT        NOT NULL,
+    sha256             TEXT        NOT NULL,
+    CONSTRAINT admin_report_period_check CHECK (period_from <= period_to),
+    CONSTRAINT admin_report_version_key UNIQUE (period_from, period_to, version),
+    CONSTRAINT admin_report_sha256_check CHECK (sha256 ~ '^[0-9a-f]{64}$')
+);
+
+REVOKE UPDATE, DELETE, TRUNCATE ON admin_report FROM arilla_app;
+
+-- ---------------------------------------------------------------------------
+-- SUNUCU TOPLAYICISI (karar 0389, migration 0174)
+-- ---------------------------------------------------------------------------
+-- Product addresses known from store sitemaps: the local index demand is matched against.
+CREATE TABLE IF NOT EXISTS crawl_url (
+    source           TEXT        NOT NULL REFERENCES collection_source(source),
+    external_id      TEXT        NOT NULL CHECK (char_length(external_id) BETWEEN 1 AND 200),
+    url              TEXT        NOT NULL CHECK (char_length(url) <= 2048 AND url ~ '^https://'),
+    -- Folded words from the address (and the title once read). Never user data.
+    search_text      TEXT        NOT NULL,
+    first_seen_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    last_seen_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    next_fetch_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    last_fetched_at  TIMESTAMPTZ,
+    last_outcome     TEXT,
+    fail_count       SMALLINT    NOT NULL DEFAULT 0,
+    -- Set when a user search matched this address; such rows are fetched first.
+    demanded_at      TIMESTAMPTZ,
+    -- Last values read, so a removed page can be reported as out of stock.
+    last_title       TEXT,
+    last_price_minor BIGINT      CHECK (last_price_minor IS NULL OR last_price_minor > 0),
+    PRIMARY KEY (source, external_id)
+);
+CREATE INDEX IF NOT EXISTS crawl_url_due_idx ON crawl_url (source, next_fetch_at);
+CREATE INDEX IF NOT EXISTS crawl_url_demanded_idx ON crawl_url (source, demanded_at)
+    WHERE demanded_at IS NOT NULL;
+CREATE INDEX IF NOT EXISTS crawl_url_search_idx
+    ON crawl_url USING gin (to_tsvector('simple', search_text));
+
+CREATE TABLE IF NOT EXISTS crawl_store (
+    source        TEXT        PRIMARY KEY REFERENCES collection_source(source),
+    paused_until  TIMESTAMPTZ,
+    pause_reason  TEXT,
+    indexed_at    TIMESTAMPTZ,
+    updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- A search the catalog could not answer. No user, session or IP is stored.
+CREATE TABLE IF NOT EXISTS product_demand (
+    id                 BIGINT      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    query_key          TEXT        NOT NULL UNIQUE CHECK (char_length(query_key) BETWEEN 3 AND 120),
+    status             TEXT        NOT NULL DEFAULT 'pending'
+                       CHECK (status IN ('pending', 'queued', 'no_candidates')),
+    request_count      INTEGER     NOT NULL DEFAULT 1 CHECK (request_count >= 1),
+    matched_count      INTEGER     NOT NULL DEFAULT 0 CHECK (matched_count >= 0),
+    first_requested_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    last_requested_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    processed_at       TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS product_demand_pending_idx ON product_demand (id) WHERE status = 'pending';

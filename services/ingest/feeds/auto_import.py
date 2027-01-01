@@ -35,7 +35,22 @@ from typing import Any
 import psycopg
 
 #: Otomatik aktarilan kaynaklar (collection_run.source = merchant.slug).
-DEFAULT_SOURCES = ("hepsiburada", "trendyol", "n11", "pttavm", "pazarama", "gratis", "rossmann")
+DEFAULT_SOURCES = (
+    "hepsiburada",
+    "trendyol",
+    "n11",
+    "pttavm",
+    "pazarama",
+    "gratis",
+    "rossmann",
+    # Sunucu toplayicisi (karar 0389).
+    "koton",
+    "beymen",
+    "dermoeczanem",
+    "damattween",
+    "king",
+    "fakir",
+)
 #: Yayin sonrasi kategori/marka yazilan kaynaklar (karar 0243: insan etiketi kapisinin
 #: istisnasi YALNIZ bu kaynaklar icin; digerleri buraya ayri onayla eklenir).
 DEFAULT_CLASSIFY_SOURCES = ("hepsiburada", "trendyol", "n11", "pttavm")

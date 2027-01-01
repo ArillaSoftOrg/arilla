@@ -14,11 +14,11 @@ import styles from "./product-page.module.css";
 /**
  * Ana görselin ve küçük resmin ekrandaki genişliği (`sizes`, karar 0167). Değerler
  * `product-page.module.css` düzeninin (`.hero`, `.mediaFrame` iç boşluğu, küçük resim 4,5rem)
- * gerçek tarayıcı ölçümlerinden: ana görsel 360→278, 390→308, 639→557, 640→542, 1023→925,
- * 1024→407, 1280→546, ≥1344→581 px; küçük resim 62 px. Düzen değişirse güncellenir.
+ * yaklaşık genişlikleridir: 390→340, 768→326, 1024→364, ≥1344→680 px; küçük resim 62 px (768 px
+ * altında şerit yoktur). Düzen değişirse güncellenir.
  */
 const GALLERY_MAIN_SIZES =
-  "(min-width: 1344px) 581px, (min-width: 1024px) calc((100vw - 279px) * 6 / 11), (min-width: 640px) calc(100vw - 98px), calc(100vw - 58px)";
+  "(min-width: 1344px) 680px, (min-width: 1024px) calc(100vw - 660px), (min-width: 768px) calc(50vw - 58px), calc(100vw - 50px)";
 const GALLERY_THUMB_SIZES = "62px";
 /** Tam ekranda görsel ekranı kaplar; yakınlaştırılınca daha büyük türev istenir. */
 const VIEWER_SIZES = "100vw";

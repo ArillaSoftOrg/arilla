@@ -43,6 +43,9 @@ const text = StyleSheet.create({
   small: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 },
 });
 
+/** `brand`: dolu lime (giriş, mağazaya yönlendirme, gönderim). `primary`: işlevsel onay. */
+export type ButtonKind = "brand" | "primary" | "secondary" | "plain" | "danger";
+
 export function Button({
   label,
   onPress,
@@ -53,15 +56,21 @@ export function Button({
 }: {
   label: string;
   onPress: () => void;
-  kind?: "primary" | "secondary" | "plain" | "danger";
+  kind?: ButtonKind;
   disabled?: boolean;
   busy?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const { colors } = useTheme();
-  const background = kind === "primary" ? colors.accent : "transparent";
-  const color =
-    kind === "primary" ? colors.accentForeground : kind === "danger" ? colors.alert : colors.ink;
+  const background =
+    kind === "brand" ? colors.brandActionBg : kind === "primary" ? colors.actionBg : "transparent";
+  const color = {
+    brand: colors.brandActionInk,
+    primary: colors.actionInk,
+    secondary: colors.ink,
+    plain: colors.ink,
+    danger: colors.alert,
+  }[kind];
   return (
     <Pressable
       accessibilityRole="button"
@@ -106,16 +115,25 @@ export function Chip({
       accessibilityState={{ selected, disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={[
+      style={({ pressed }) => [
         base.chip,
         {
-          borderColor: selected ? colors.ink : colors.line,
-          backgroundColor: selected ? colors.surfaceHover : colors.surfaceRaised,
+          borderColor: selected ? colors.selectedBg : colors.line,
+          backgroundColor: selected
+            ? pressed
+              ? colors.selectedBgHover
+              : colors.selectedBg
+            : colors.surfaceRaised,
           opacity: disabled ? 0.5 : 1,
         },
       ]}
     >
-      <T variant="small">{label}</T>
+      <T
+        variant="small"
+        style={selected && { color: colors.selectedInk, fontFamily: fonts.semibold }}
+      >
+        {label}
+      </T>
     </Pressable>
   );
 }
@@ -137,10 +155,12 @@ export function Notice({
   description,
   action,
   onAction,
+  actionKind = "secondary",
 }: {
   title: string;
   description?: string;
   action?: string;
+  actionKind?: ButtonKind;
   onAction?: () => void;
 }) {
   return (
@@ -153,7 +173,7 @@ export function Notice({
           {description}
         </T>
       ) : null}
-      {action && onAction ? <Button label={action} kind="secondary" onPress={onAction} /> : null}
+      {action && onAction ? <Button label={action} kind={actionKind} onPress={onAction} /> : null}
     </View>
   );
 }

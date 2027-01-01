@@ -64,12 +64,12 @@ export default async function TelefonGirisPage({
       <a className={styles.close} href="/giris" aria-label="Telefonla girişi kapat">
         ×
       </a>
-      <section className={styles.panel} aria-labelledby="telefon-baslik">
+      <main id="icerik" tabIndex={-1} className={styles.panel} aria-labelledby="telefon-baslik">
         <h1 id="telefon-baslik" className={styles.title}>
           {codeStep ? COPY.codeTitle : COPY.title}
         </h1>
         {errorText ? (
-          <p role="alert" className={styles.notice}>
+          <p id="telefon-hata" role="alert" className={styles.notice}>
             {errorText}
           </p>
         ) : null}
@@ -87,6 +87,9 @@ export default async function TelefonGirisPage({
                 type="text"
                 inputMode="numeric"
                 autoComplete="one-time-code"
+                // hata dönüşünde odak ilgili alana gider
+                autoFocus={Boolean(errorText)}
+                aria-describedby={errorText ? "telefon-hata" : undefined}
                 pattern="[0-9]{6}"
                 maxLength={6}
                 required
@@ -116,6 +119,9 @@ export default async function TelefonGirisPage({
               type="tel"
               inputMode="tel"
               autoComplete="tel"
+              // hata dönüşünde odak ilgili alana gider
+              autoFocus={Boolean(errorText)}
+              aria-describedby={errorText ? "telefon-hata" : undefined}
               required
               error={hata === "numara" || hata === "ulke" ? ERROR_COPY[hata] : undefined}
             />
@@ -129,7 +135,7 @@ export default async function TelefonGirisPage({
           {COPY.back}
         </a>
         <LegalNote />
-      </section>
+      </main>
     </div>
   );
 }

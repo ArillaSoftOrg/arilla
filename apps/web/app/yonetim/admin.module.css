@@ -2133,3 +2133,25 @@ a.summaryStrip {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: var(--space-4);
 }
+
+/* Karar 0386: rapor sayfası yazdırılırken (PDF) yalnız içerik kalır. */
+@media print {
+  .shell {
+    display: block;
+    background: none;
+  }
+
+  .sidebar,
+  .topbar,
+  .noPrint {
+    display: none;
+  }
+
+  .main {
+    padding: 0;
+  }
+
+  .tableWrap {
+    overflow: visible;
+  }
+}

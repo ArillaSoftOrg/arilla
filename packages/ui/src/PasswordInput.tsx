@@ -1,8 +1,14 @@
 "use client";
 
-import { type InputHTMLAttributes, useId, useState } from "react";
+import {
+  type InputHTMLAttributes,
+  type KeyboardEvent,
+  type MouseEvent,
+  useId,
+  useState,
+} from "react";
 import styles from "./Input.module.css";
-import { EyeIcon, EyeOffIcon } from "./icons.tsx";
+import { CapsLockIcon, EyeIcon, EyeOffIcon } from "./icons.tsx";
 import { joinClassNames } from "./layout.ts";
 
 export interface PasswordInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "type"> {
@@ -34,12 +40,24 @@ export function PasswordInput({
   showLabel = "Şifreyi göster",
   hideLabel = "Şifreyi gizle",
   "aria-describedby": describedBy,
+  onKeyDown,
+  onKeyUp,
+  onMouseDown,
+  onBlur,
   ...rest
 }: PasswordInputProps) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
   const [innerVisible, setInnerVisible] = useState(false);
   const shown = visible ?? innerVisible;
+  const [capsLock, setCapsLock] = useState(false);
+  // Tarayici durumu yalniz bir tus ya da isaretci olayinda bildirir. Otomatik doldurma
+  // `getModifierState` tasimayan olay gonderebilir.
+  const readCapsLock = (event: KeyboardEvent | MouseEvent) => {
+    if (typeof event.getModifierState === "function") {
+      setCapsLock(event.getModifierState("CapsLock"));
+    }
+  };
   const hintId = hint ? `${inputId}-hint` : undefined;
   const errorId = error ? `${inputId}-error` : undefined;
   const describedByIds = [describedBy, hintId, errorId].filter(Boolean).join(" ") || undefined;
@@ -60,18 +78,39 @@ export function PasswordInput({
           {...rest}
           id={inputId}
           type={shown ? "text" : "password"}
+          data-control=""
           className={joinClassNames(
-            styles.input,
             styles.passwordInput,
-            error && styles.error,
+            capsLock && styles.withCapsLock,
             className,
           )}
+          onKeyDown={(event) => {
+            readCapsLock(event);
+            onKeyDown?.(event);
+          }}
+          onKeyUp={(event) => {
+            readCapsLock(event);
+            onKeyUp?.(event);
+          }}
+          onMouseDown={(event) => {
+            readCapsLock(event);
+            onMouseDown?.(event);
+          }}
+          onBlur={(event) => {
+            setCapsLock(false);
+            onBlur?.(event);
+          }}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedByIds}
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
         />
+        {capsLock ? (
+          <span className={styles.capsLock} title="Caps Lock açık">
+            <CapsLockIcon />
+          </span>
+        ) : null}
         <button
           type="button"
           className={styles.passwordToggle}
@@ -83,6 +122,9 @@ export function PasswordInput({
           {shown ? <EyeOffIcon /> : <EyeIcon />}
         </button>
       </div>
+      <span role="status" className={styles.srOnly}>
+        {capsLock ? "Caps Lock açık" : ""}
+      </span>
       {hint ? (
         <span id={hintId} className={styles.hint}>
           {hint}

@@ -31,6 +31,16 @@ iletişim kanalı PostgreSQL ve kuyruktur (Redis kuyruğu; karar 0107, 0281).
 Bu kural bozulursa iki servis arası senkron bağımlılık oluşur ve mimarinin
 tamamı anlamını yitirir.
 
+## Web ve mobil tek altyapı (karar 0390)
+
+- Ortak özellik önce sunucuda (`packages/core`) uygulanır; iş mantığı web ve mobilde ayrı yazılmaz.
+- Render ya da istemci kodu ücretli çağrı başlatmaz, iş kaydı yazmaz (mevcut istisnalar karar 0390
+  geçişiyle kaldırılıyor; yenisi eklenmez).
+- Ortak bir özellik web'de ve mobilde gösterilmeden ve parite testi eklenmeden bitmiş sayılmaz.
+  Bilinçli platform istisnası gerekçesiyle `docs/mobile-parity.md`'ye yazılır.
+- İstemcinin bildirdiği sürüm ve yetenek **hiçbir zaman yetki vermez**; yalnız sunumu uyarlar.
+- `/api/mobile/v1` yalnız eklemeyle değişir; dağıtılmış eski uygulama çalışmaya devam etmelidir.
+
 ## Değişmez kurallar
 
 1. **İstek yolunda model çağrısı yok.** Yalnızca aşağıdaki istisnalar vardır.
@@ -176,8 +186,9 @@ tamamı anlamını yitirir.
 
 ## Kesinlikle yapılmayacaklar
 
-- Scraping'i birincil veri kaynağı yapmak. Feed, API ve affiliate ağı kullanılır. Tek istisna (karar 0385):
-  yazılı izinli Cimri verisi; erişim reddi ya da bot doğrulaması aşılmaz.
+- Scraping'i birincil veri kaynağı yapmak. Feed, API ve affiliate ağı kullanılır. İki istisna: yazılı izinli Cimri
+  verisi (karar 0385) ve karar 0389'da adı geçen mağazaların site haritası + ürün sayfası okuması (robots.txt'e
+  uyulur, şartlarında yasak bulunan mağaza yazılı izinsiz eklenmez). Erişim reddi ya da bot doğrulaması aşılmaz.
 - Ayrı vektör veritabanı eklemek. pgvector yeterli; sınıra gelindiğinde ayrıca konuşulur.
 - Mikroservis bölmek, Kubernetes, Kafka, event bus, GraphQL, CQRS eklemek.
 - `localStorage` veya `sessionStorage` kullanımı olmadan çalışamayan bir akış kurmak.
@@ -280,7 +291,8 @@ Varsayılan açık tema, cihaz tercihi koyuysa koyu. İki tema da ilk günden
 tanımlı. Renk belirteçleri `docs/design.md` içinde; hiçbir renk kod içine
 gömülmez.
 
-Font IBM Plex Sans, **depodan servis edilir**. Google Fonts veya başka bir
+Font IBM Plex Sans, **depodan servis edilir**. Tek istisna: mobil Google giriş düğmesinde Google Sans
+Medium (uygulama paketine gömülü; karar 0401). Google Fonts veya başka bir
 üçüncü taraf CDN'inden font, ikon veya betik çekilmez — kullanıcı IP'sini yurt
 dışına aktarır. Bkz. `docs/decisions/0009-font.md`.
 

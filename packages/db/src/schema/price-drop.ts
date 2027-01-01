@@ -12,7 +12,7 @@ export const priceDrop = pgTable("price_drop", {
   referencePrice: bigint("reference_price", { mode: "number" }).notNull(),
   savings: bigint("savings", { mode: "number" }).notNull(),
   dropBp: integer("drop_bp").notNull(),
-  method: text("method").$type<"previous" | "median">().notNull(),
+  method: text("method").$type<"previous" | "median" | "market">().notNull(),
   droppedAt: timestamp("dropped_at", { withTimezone: true }).notNull(),
   verifiedAt: timestamp("verified_at", { withTimezone: true }).notNull(),
   spark: jsonb("spark").$type<[string, number][]>().notNull(),

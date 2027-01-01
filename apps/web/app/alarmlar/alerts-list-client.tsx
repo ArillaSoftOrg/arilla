@@ -11,6 +11,8 @@ export interface AlertsListClientItem {
   slug: string;
   title: string;
   primaryImageUrl: string | null;
+  /** Urunun guncel en dusuk fiyati (kurus); yoksa "—". */
+  minPrice: number | null;
   kind: "price_drop" | "any_drop" | "restock" | "size_restock";
   targetPrice: number | null;
   sizeNorm: string | null;
@@ -69,6 +71,12 @@ export function AlertsListClient({ items }: { items: AlertsListClientItem[] }) {
               <a href={`/urun/${item.slug}`} className={styles.alertTitle}>
                 {item.title}
               </a>
+              {item.minPrice !== null ? (
+                <p className={styles.alertPrice}>
+                  <span className={styles.alertPriceLabel}>Güncel fiyat</span>{" "}
+                  <strong>{formatTRY(item.minPrice)}</strong>
+                </p>
+              ) : null}
               <div className={styles.alertMeta}>
                 <Badge>{KIND_LABEL[item.kind]}</Badge>
                 {!item.isActive ? <Badge>Gönderildi</Badge> : null}
@@ -79,6 +87,7 @@ export function AlertsListClient({ items }: { items: AlertsListClientItem[] }) {
               type="button"
               variant="secondary"
               className={styles.alertAction}
+              aria-label={`Alarmı kaldır: ${item.title}`}
               disabled={pendingId === item.alertId}
               onClick={() => handleDelete(item.alertId)}
             >

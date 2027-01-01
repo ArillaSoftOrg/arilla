@@ -22,6 +22,8 @@ export function sseEvent(
   seq: number,
   kind: string,
   payload: Record<string, unknown>,
+  /** Sunucunun ürettiği gösterim alanları (olay yükünden kopyalanmaz). */
+  extra: Record<string, unknown> = {},
 ): string | null {
   const keys = PAYLOAD_KEYS[kind];
   if (!keys) return null;
@@ -31,7 +33,7 @@ export function sseEvent(
     if (typeof value === "string" && value.length <= 40) data[key] = value;
     else if (typeof value === "number" && Number.isFinite(value)) data[key] = value;
   }
-  return `id: ${seq}\nevent: ${kind}\ndata: ${JSON.stringify(data)}\n\n`;
+  return `id: ${seq}\nevent: ${kind}\ndata: ${JSON.stringify({ ...data, ...extra })}\n\n`;
 }
 
 export function parseLastEventId(raw: string | null): number {

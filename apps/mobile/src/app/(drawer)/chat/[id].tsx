@@ -2,15 +2,7 @@ import type { MobileConversation, MobileMessage, MobileQuestion } from "@contrac
 import { Image } from "expo-image";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  AppState,
-  KeyboardAvoidingView,
-  ScrollView,
-  type ScrollViewInstance,
-  StyleSheet,
-  View,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { AppState, ScrollView, type ScrollViewInstance, StyleSheet, View } from "react-native";
 import { playAiDone } from "../../../lib/ai-done-sound";
 import { shouldPlayAnswerSound } from "../../../lib/answer-sound";
 import { API_ROOT, ApiError, api, apiHeaders, errorText } from "../../../lib/api";
@@ -24,6 +16,7 @@ import { Composer } from "../../../ui/composer";
 import { showDialog } from "../../../ui/dialog";
 import { keepScroll } from "../../../ui/disclosure";
 import { Markdown } from "../../../ui/markdown";
+import { ComposerScreen } from "../../../ui/screen";
 import { useTheme } from "../../../ui/theme";
 import { ThinkingRow } from "../../../ui/thinking";
 
@@ -46,6 +39,7 @@ export default function ChatScreen() {
         title="Giriş gerekli"
         description="Bu sohbeti görmek için giriş yap."
         action="Giriş yap"
+        actionKind="brand"
         onAction={() => router.push("/login")}
       />
     );
@@ -57,7 +51,6 @@ function Chat({ id, fresh }: { id: string; fresh?: string }) {
   const { config } = useAuth();
   const { colors } = useTheme();
   const ensureConsent = useConsent();
-  const insets = useSafeAreaInsets();
   const [view, setView] = useState<MobileConversation | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [waiting, setWaiting] = useState<TurnProgress | null>(null);
@@ -151,6 +144,14 @@ function Chat({ id, fresh }: { id: string; fresh?: string }) {
     }, [load]),
   );
 
+  // Uygulama ön plana dönünce: iş sunucuda sürmüştür, güncel durum okunur.
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active" && focused.current && !busy.current) void open();
+    });
+    return () => subscription.remove();
+  }, [open]);
+
   // Bağlantı çözümü yanıttan sonra arka planda biter (araştırmayı `ResearchLive` yoklar).
   const last = view?.messages.at(-1);
   const pending =
@@ -214,6 +215,10 @@ function Chat({ id, fresh }: { id: string; fresh?: string }) {
         .catch((caught) => showDialog("Uygulanamadı", errorText(caught)));
     },
     refresh: () => void load().catch(() => {}),
+    retrySearch: (seq) =>
+      void api(`chats/${id}/searches/${seq}/retry`, { method: "POST", body: {} })
+        .then(load)
+        .catch((caught) => showDialog("Uygulanamadı", errorText(caught))),
   };
 
   async function sendReport(reason: string) {
@@ -277,11 +282,7 @@ function Chat({ id, fresh }: { id: string; fresh?: string }) {
   }
 
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior="padding"
-      keyboardVerticalOffset={insets.top + 56}
-    >
+    <ComposerScreen>
       <ScrollView
         ref={scroll}
         contentContainerStyle={styles.body}
@@ -332,7 +333,7 @@ function Chat({ id, fresh }: { id: string; fresh?: string }) {
           />
         ))}
       </Sheet>
-    </KeyboardAvoidingView>
+    </ComposerScreen>
   );
 }
 

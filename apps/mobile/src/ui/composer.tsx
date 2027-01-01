@@ -14,6 +14,7 @@ import { Button, Sheet, T } from "./base";
 import { showDialog } from "./dialog";
 import { Row } from "./rows";
 import { fonts, useTheme } from "./theme";
+import { useTypeScale } from "./type-scale";
 
 const OPTIONS: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], quality: 0.7 };
 const MAX_LENGTH = 500;
@@ -38,6 +39,7 @@ export function Composer({
   const { colors } = useTheme();
   const { config } = useAuth();
   const insets = useSafeAreaInsets();
+  const { large, fontScale, height } = useTypeScale();
   const [text, setText] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
   const [sheet, setSheet] = useState<"add" | "link" | "voice" | null>(null);
@@ -127,6 +129,34 @@ export function Composer({
     }
   }
 
+  const input = (
+    <TextInput
+      accessibilityLabel={PLACEHOLDER}
+      placeholder={listening ? "Dinliyorum…" : PLACEHOLDER}
+      placeholderTextColor={colors.inkMuted}
+      value={text}
+      onChangeText={(value) => {
+        // Elle düzenleme sesin üstüne yazılmasın.
+        cancel();
+        setText(value);
+      }}
+      multiline
+      maxLength={MAX_LENGTH}
+      style={[
+        styles.input,
+        { color: colors.ink },
+        // Büyük yazıda sabit satır yüksekliği harflerin altını keser; alan yazıyla büyür.
+        large && {
+          flex: 0,
+          lineHeight: undefined,
+          minHeight: Math.ceil(44 * fontScale),
+          maxHeight: Math.max(Math.ceil(44 * fontScale), Math.round(height * 0.3)),
+          paddingHorizontal: 10,
+        },
+      ]}
+    />
+  );
+
   return (
     <View style={[styles.dock, { paddingBottom: keyboard ? 8 : insets.bottom + 8 }]}>
       <View
@@ -155,6 +185,7 @@ export function Composer({
             </Pressable>
           </View>
         ) : null}
+        {large ? input : null}
         <View style={styles.row}>
           <Pressable
             accessibilityRole="button"
@@ -167,20 +198,7 @@ export function Composer({
           >
             <Ionicons name="add" size={27} color={colors.ink} />
           </Pressable>
-          <TextInput
-            accessibilityLabel={PLACEHOLDER}
-            placeholder={listening ? "Dinliyorum…" : PLACEHOLDER}
-            placeholderTextColor={colors.inkMuted}
-            value={text}
-            onChangeText={(value) => {
-              // Elle düzenleme sesin üstüne yazılmasın.
-              cancel();
-              setText(value);
-            }}
-            multiline
-            maxLength={MAX_LENGTH}
-            style={[styles.input, { color: colors.ink }]}
-          />
+          {large ? <View style={styles.spacer} /> : input}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={listening ? "Dinlemeyi bitir" : "Sesle yaz"}
@@ -266,6 +284,7 @@ const styles = StyleSheet.create({
   dock: { paddingHorizontal: 12, paddingTop: 8 },
   box: { borderWidth: 1, borderRadius: 28, padding: 5 },
   row: { flexDirection: "row", alignItems: "flex-end", gap: 2 },
+  spacer: { flex: 1 },
   input: {
     flex: 1,
     fontFamily: fonts.regular,

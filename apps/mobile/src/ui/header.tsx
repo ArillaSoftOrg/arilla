@@ -39,8 +39,8 @@ export function Avatar({ size }: { size: number }) {
   }
   const initial = (me?.user.displayName ?? me?.user.email ?? "").trim().charAt(0);
   return (
-    <View style={[styles.center, round, { backgroundColor: colors.brand }]}>
-      <Text style={{ fontFamily: fonts.semibold, fontSize: size * 0.45, color: colors.onBrand }}>
+    <View style={[styles.center, round, { backgroundColor: colors.avatarBg }]}>
+      <Text style={{ fontFamily: fonts.semibold, fontSize: size * 0.45, color: colors.avatarInk }}>
         {initial.toLocaleUpperCase("tr-TR")}
       </Text>
     </View>

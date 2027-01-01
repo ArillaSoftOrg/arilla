@@ -14,6 +14,7 @@
 import type { Database } from "@arilla/db";
 import { sql } from "drizzle-orm";
 import { noteLeagueTurnResult } from "../league/store.ts";
+import { recordProductDemand } from "../search/demand.ts";
 import { loadLexiconCached } from "../search/lexicon-cache.ts";
 import type { SearchResultItem } from "../search/result-types.ts";
 import type { SortMode } from "../search/types.ts";
@@ -262,6 +263,13 @@ export async function ensureViewSnapshot(
   const data = snapshotFromSearch(result, input.intent, input.sort ?? null);
   if (data.outcome === "timeout")
     return failed(result.outcome.trace.exactCompleted === false ? "search_timeout" : "incomplete");
+  // Karar 0389: beklenmez ve asla firlatmaz; sohbet cevabi gecikmez.
+  if (data.outcome === "no_results" && (input.page ?? 1) === 1) {
+    const { brand, query, exactQuery } = input.intent;
+    const named =
+      brand && !query.toLowerCase().includes(brand.toLowerCase()) ? `${brand} ${query}` : query;
+    void recordProductDemand(db, exactQuery ?? named);
+  }
   if (claim.attempt > 1) {
     data.versions.attempt = claim.attempt;
     data.versions.tried = claim.tried;
