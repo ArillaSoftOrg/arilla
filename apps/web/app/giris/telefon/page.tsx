@@ -2,7 +2,7 @@ import { authProviderAvailability, maskPhone, safeRedirectPath } from "@arilla/c
 import { Button, Input } from "@arilla/ui";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { AuthBrand } from "../credential-shell.tsx";
+import { AuthBrand, LegalNote } from "../credential-shell.tsx";
 import styles from "../page.module.css";
 import { PHONE_COOKIE } from "./phone-cookie.ts";
 
@@ -134,6 +134,7 @@ export default async function TelefonGirisPage({
         <a className={styles.legal} href="/giris">
           {COPY.back}
         </a>
+        <LegalNote />
       </main>
     </div>
   );

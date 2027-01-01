@@ -504,6 +504,13 @@ function listsUses(profile: TypeProfile, free: string, taxonomy: Taxonomy): bool
   return new Set(between).size >= 2;
 }
 
+/** Baslik aranan turu hedef ya da yan parca olarak degil, urunun kendisi olarak adlandiriyor mu? */
+export function namesType(profile: TypeProfile, title: string): boolean {
+  const normalized = normalizeTitle(title);
+  const free = strip(strip(normalized, targetPatterns(profile)), extraPatterns(profile));
+  return new RegExp(` ${profile.surfaces} `).test(free);
+}
+
 /** Hayvan icin satilan urun, hayvan sorulmadiysa en iyi ihtimalle "unsure"dur. */
 function demotePets(profile: TypeProfile, title: string, fit: TypeFit): TypeFit {
   return fit === "fit" && !profile.pets && isPetProduct(normalizeTitle(title)) ? "unsure" : fit;
@@ -595,6 +602,20 @@ function semanticBaseFit(
     : fit;
 }
 
+/** `normalizeTitle` ve `namesType`in SQL karsiliklari. */
+function titleSql(profile: TypeProfile, title: SQL) {
+  const folded = sql`regexp_replace(${foldedTitleExpr(title)}, '([a-z0-9])-(?=[a-z0-9])', '\\1~', 'g')`;
+  const normalized = sql`(' ' || btrim(regexp_replace(${folded}, '[^a-z0-9~]+', ' ', 'g')) || ' ')`;
+  const without = (text: SQL, patterns: readonly string[]) =>
+    patterns.reduce<SQL>((out, p) => sql`regexp_replace(${out}, ${p}, ' ', 'g')`, text);
+  const untargeted = without(normalized, targetPatterns(profile));
+  return { normalized, untargeted, free: without(untargeted, extraPatterns(profile)) };
+}
+
+export function namesTypeSql(profile: TypeProfile, title: SQL): SQL {
+  return sql`(${titleSql(profile, title).free} ~ ${` ${profile.surfaces} `})`;
+}
+
 /**
  * `typeFit`in SQL karsiligi: `drop` kesin yanlislari toplamdan ve sayfalamadan once eler, `rank` (0/1) tek
  * isareti olumsuz olani sona indirir. Baska turun adlandirildigi durumlar (kategori agaci gerekir) satirlar
@@ -602,12 +623,7 @@ function semanticBaseFit(
  */
 export function typeFitSql(profile: TypeProfile, title: SQL, path: SQL): { drop: SQL; rank: SQL } {
   const surfaces = ` ${profile.surfaces} `;
-  const folded = sql`regexp_replace(${foldedTitleExpr(title)}, '([a-z0-9])-(?=[a-z0-9])', '\\1~', 'g')`;
-  const normalized = sql`(' ' || btrim(regexp_replace(${folded}, '[^a-z0-9~]+', ' ', 'g')) || ' ')`;
-  const without = (text: SQL, patterns: readonly string[]) =>
-    patterns.reduce<SQL>((out, p) => sql`regexp_replace(${out}, ${p}, ' ', 'g')`, text);
-  const untargeted = without(normalized, targetPatterns(profile));
-  const free = without(untargeted, extraPatterns(profile));
+  const { normalized, untargeted, free } = titleSql(profile, title);
   const has = (text: SQL, pattern: string = surfaces) => sql`(${text} ~ ${pattern})`;
   const confirmed =
     profile.paths.length === 0

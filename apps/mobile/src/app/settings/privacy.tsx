@@ -4,7 +4,7 @@ import { openWeb, SettingsPage } from "../../ui/settings";
 
 const LINKS = [
   ["Gizlilik Politikası", "/gizlilik", "shield-outline"],
-  ["Hizmet Şartları", "/kosullar", "document-text-outline"],
+  ["Kullanım Koşulları", "/kosullar", "document-text-outline"],
   ["Gelir ortaklığı açıklaması", "/affiliate-aciklamasi", "pricetag-outline"],
   ["İletişim", "/iletisim", "mail-outline"],
 ] as const;

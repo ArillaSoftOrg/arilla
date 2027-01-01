@@ -382,24 +382,17 @@ sınırlar (ücretsiz arama sayısı vb.) yazılmaz.
 | `deals.savings_percent` | %{n} daha uygun |
 | `deals.savings_amount` | {tutar} tasarruf |
 
-## Mağaza ve yurt dışı teklifleri (karar 0114)
+## Yurt dışı teklif tutarları (karar 0114)
 
 | Anahtar | Metin |
 | --- | --- |
-| `offers.title` | Mağaza teklifleri |
-| `offers.lead` | Henüz bir ürün sayfasıyla eşleşmemiş teklifler. Her teklif mağazanın kendi sayfasına gider. |
-| `offers.tab_domestic` | Türkiye'deki mağazalar |
-| `offers.tab_international` | Yurt dışı teklifleri |
-| `offers.international_note` | Yurt dışı tekliflerinde fiyat mağazanın para birimiyle verilir. TL tutarı mağazanın kesin satış fiyatı değildir; kaynağı ve zamanı belirtilen kurla hesaplanır. Kargo, gümrük ve vergi bilinmediği için toplam tutar farklı olabilir; bu teklifler fiyat sıralamasına girmez. |
+| `offers.shipping_unknown` | Kargo ve vergi belirsiz |
+| `offers.source_international` | Yurt dışı |
 | `offers.approx` | {tutar} (sürekli "≈" işareti yok, karar 0255) |
 | `offers.rate_note` | TCMB kuru, {tarih} · canlı kurda: Kur: Exchangerate.dev, {tarih saat} |
 | `offers.not_store_price` | TL tutarı mağazanın kesin satış fiyatı değildir. |
 | `offers.fx_credit` | Rates by Exchangerate.dev (https://exchangerate.dev bağlantısı; canlı kur gösterilen her yüzeyde zorunlu) |
 | `offers.no_rate` | TL karşılığı için güncel kur yok |
-| `offers.no_rate` | Kur bilgisi yok; TL tutarı gösterilmiyor. |
-| `offers.shipping_unknown` | Kargo ve vergi belirsiz |
-| `offers.source_international` | Yurt dışı |
-| `offers.sort_price` | En uygun fiyat |
 
 ## Doğrulanamayan fiyat (karar 0156)
 

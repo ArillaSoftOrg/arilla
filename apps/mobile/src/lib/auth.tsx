@@ -2,6 +2,7 @@ import type { MobileConfig, MobileMe } from "@contract";
 import * as AppleAuthentication from "expo-apple-authentication";
 import Constants from "expo-constants";
 import * as Crypto from "expo-crypto";
+import { Image } from "expo-image";
 import * as WebBrowser from "expo-web-browser";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
 import { Platform } from "react-native";
@@ -23,6 +24,10 @@ interface Auth {
 }
 
 const Context = createContext<Auth | null>(null);
+
+/** Çıkışta ve hesap silmede hesaba ait görseller cihazda kalmasın; temizlenemezse akış sürer. */
+const clearImageCache = () =>
+  Promise.all([Image.clearMemoryCache(), Image.clearDiskCache()]).catch(() => {});
 
 export function useAuth(): Auth {
   const value = useContext(Context);
@@ -151,6 +156,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     await api("auth/sign-out", { method: "POST", body: {} }).catch(() => {});
     await apply(null);
+    await clearImageCache();
   }, [apply]);
 
   const deleteAccount = useCallback(async () => {
@@ -162,6 +168,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     await api("me", { method: "DELETE", body: { appleAuthorizationCode } });
     await apply(null);
+    await clearImageCache();
   }, [apply, me]);
 
   const updateRequired = config
