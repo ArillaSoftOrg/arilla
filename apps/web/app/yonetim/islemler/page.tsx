@@ -18,10 +18,10 @@ import {
   ErrorNotice,
   FindingList,
   KeyValues,
+  KpiCard,
   OutcomeText,
   PageHeader,
   Section,
-  Tile,
 } from "../admin-ui.tsx";
 import {
   formatCost,
@@ -321,12 +321,12 @@ export default async function OperationsPage({
               {[...costByOperation.entries()].map(([operation, entry]) => {
                 const cost = formatCost(entry);
                 return (
-                  <Tile
+                  <KpiCard
                     key={operation}
                     label={operation}
                     value={cost.value}
                     note={[cost.note, formatUsage(entry)].filter(Boolean).join(" · ")}
-                    warning={cost.note !== null}
+                    tone={cost.note !== null ? "warning" : "neutral"}
                   />
                 );
               })}

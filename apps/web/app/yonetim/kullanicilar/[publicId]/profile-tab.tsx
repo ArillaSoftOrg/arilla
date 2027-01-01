@@ -1,7 +1,7 @@
 import type { UserProfile } from "@arilla/core";
 import type { ReactNode } from "react";
 import styles from "../../admin.module.css";
-import { KeyValues, Notice, Section, Tile } from "../../admin-ui.tsx";
+import { KeyValues, KpiCard, Notice, Section } from "../../admin-ui.tsx";
 import {
   chargeStateLabel,
   formatCount,
@@ -110,30 +110,30 @@ export function ProfileTab({ user, canReveal }: { user: UserProfile; canReveal: 
 
       <Section id="arama-haklari" title="Arama hakları">
         <section className={styles.tiles} aria-label="Bugünkü hak durumu">
-          <Tile
+          <KpiCard
             label="Bugün kalan günlük hak"
             value={`${formatCount(status.dailyRemaining)} / ${formatCount(status.dailyLimit)}`}
             note={`Kullanılan: ${formatCount(status.dailyUsed)} · yenilenme ${formatDateTime(
               status.nextResetAt,
             )}`}
           />
-          <Tile
+          <KpiCard
             label="Bonus bakiyesi"
             value={formatCount(status.bonus)}
             note={
               bonusEarned > 0 ? `Toplam kazanılan bonus: ${formatCount(bonusEarned)}` : undefined
             }
           />
-          <Tile
+          <KpiCard
             label="Kullanılan arama"
             value={formatCount(settled?.count ?? 0)}
             note={`${formatCount(settled?.cost ?? 0)} hak harcandı`}
           />
-          <Tile
+          <KpiCard
             label="İade edilen arama"
             value={formatCount(refunded?.count ?? 0)}
             note={reserved?.count ? `${formatCount(reserved.count)} arama sürüyor` : undefined}
-            warning={(reserved?.count ?? 0) > 0}
+            tone={(reserved?.count ?? 0) > 0 ? "warning" : "neutral"}
           />
         </section>
         <KeyValues

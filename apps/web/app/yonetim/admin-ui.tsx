@@ -204,31 +204,6 @@ export function KpiCard({
   return <div className={className}>{body}</div>;
 }
 
-/** Eski ad (geriye uyum): `warning` → `tone="warning"`. */
-export function Tile({
-  label,
-  value,
-  note,
-  warning = false,
-  href,
-}: {
-  label: string;
-  value: string;
-  note?: string | null;
-  warning?: boolean;
-  href?: string | null;
-}) {
-  return (
-    <KpiCard
-      label={label}
-      value={value}
-      note={note}
-      tone={warning ? "warning" : "neutral"}
-      href={href}
-    />
-  );
-}
-
 /** Başlıklı kart ızgarası (ör. "Katalog", "Arama ve AI"). */
 export function KpiGroup({
   title,
@@ -479,14 +454,18 @@ export function statusTone(status: string): StatusTone {
   return "neutral";
 }
 
+/** Satır içi durum metninin sınıfı; ton kaynağı rozetle aynıdır (`statusTone`). */
+const STATUS_TEXT_CLASS: Record<StatusTone, string | undefined> = {
+  critical: styles.statusBad,
+  warning: styles.statusWarn,
+  success: styles.statusGood,
+  info: styles.statusGood,
+  neutral: styles.statusGood,
+};
+
 /** Koşu/istek durumu satır içi metin olarak (tablolarda yoğun). */
 export function StatusText({ status }: { status: string }) {
-  const className = BAD.has(status)
-    ? styles.statusBad
-    : WARN.has(status)
-      ? styles.statusWarn
-      : styles.statusGood;
-  return <span className={className}>{statusLabel(status)}</span>;
+  return <span className={STATUS_TEXT_CLASS[statusTone(status)]}>{statusLabel(status)}</span>;
 }
 
 const OUTCOME_TONE_CLASS: Record<RunOutcomeTone, string | undefined> = {
