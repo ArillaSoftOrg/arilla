@@ -5,8 +5,10 @@
  * search quality summary apply. `PRODUCT_DEMAND=on` enables it; off by default. Nothing here calls a
  * model or leaves the database, and nothing is promised to the user.
  */
+
 import type { Database } from "@arilla/db";
 import { sql } from "drizzle-orm";
+import { isRestrictedText } from "../safety/adult-content.ts";
 import { normalizeQueryText } from "./normalize.ts";
 import { isSearchQualityRecordable } from "./quality.ts";
 
@@ -37,7 +39,7 @@ export function demandKey(query: string): string | null {
   const key = normalizeQueryText(query);
   if (key.length < DEMAND_QUERY_MIN || key.length > DEMAND_QUERY_MAX) return null;
   if (!/\p{L}{3}/u.test(key)) return null;
-  return isSearchQualityRecordable(key) ? key : null;
+  return isSearchQualityRecordable(key) && !isRestrictedText(key) ? key : null;
 }
 
 /** Never throws: a search must not fail because its demand could not be written. */

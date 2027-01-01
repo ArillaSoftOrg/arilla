@@ -48,6 +48,12 @@ import {
 } from "../quota/redis-windows.ts";
 import { isRedisUnavailableError } from "../redis/client.ts";
 import { isResearchable } from "../research/engine.ts";
+import {
+  ADULT_CLARIFY_TEXT,
+  adultRefusal,
+  classifyAdultText,
+  isRestrictedText,
+} from "../safety/adult-content.ts";
 import { loadLexiconCached } from "../search/lexicon-cache.ts";
 import { parseQueryText } from "../search/parse-query.ts";
 import { providerCallsToday } from "../search/query-interpretation.ts";
@@ -1836,6 +1842,25 @@ async function runPendingTurn(
     ]);
     budget = providerBudget;
     const view = buildView(claimed, rows);
+    // Decision 0411: a restricted request ends here, before link, live search or model. Earlier
+    // restricted messages are blanked so that no follow-up can search them again.
+    const latest = view.messages.at(-1);
+    if (latest?.role === "user") {
+      const verdict = classifyAdultText(latest.content);
+      const clarify = verdict === "ambiguous" && latest.content.trim().split(/\s+/).length === 1;
+      if (verdict === "restricted" || clarify) {
+        await settleBudget();
+        return await persistAdultNotice(
+          clarify ? ADULT_CLARIFY_TEXT : adultRefusal(latest.content),
+          latest.seq,
+        );
+      }
+    }
+    view.messages = view.messages.map((message) =>
+      message.role === "user" && isRestrictedText(message.content)
+        ? { ...message, content: "" }
+        : message,
+    );
     const progress = progressContext();
     if (progress) {
       progress.userMessageSeq =
@@ -2205,6 +2230,16 @@ async function runPendingTurn(
     }
 
     // Karar 0340: benzer urun aramasi genel kalir; yazilmayan marka/renk filtre olmaz.
+    // Decision 0411: what the model read from a photo or a paraphrase goes through the same rules.
+    if (
+      outcome.kind === "turn" &&
+      outcome.turn.action === "search" &&
+      [outcome.turn.intent.query, outcome.turn.imageSummary].some(isRestrictedText)
+    ) {
+      await settleBudget();
+      return await persistAdultNotice(adultRefusal(latest?.content ?? ""), latest?.seq ?? 0);
+    }
+
     if (imageTurn && outcome.kind === "turn" && outcome.turn.action === "search") {
       const last = [...view.messages].reverse().find((m) => m.role === "user" && m.kind === "text");
       const intent = relaxPhotoIntent(outcome.turn.intent, last?.content ?? "");
@@ -2659,6 +2694,42 @@ async function runPendingTurn(
     }
 
     /** Link turu: tek islem, model degil `api_usage` yalnizca Faz 5 cagrisi varsa. */
+    function persistAdultNotice(content: string, answeredSeq: number): Promise<ProcessTurnResult> {
+      return db.transaction(async (tx): Promise<ProcessTurnResult> => {
+        const [row] = await tx
+          .select()
+          .from(conversation)
+          .where(eq(conversation.id, input.conversationId))
+          .for("update");
+        if (!row) return { status: "not_found" };
+        if (row.messageCount !== answeredSeq) {
+          await releaseLease(tx, row.id);
+          return { status: "idle" };
+        }
+        const seq = row.messageCount + 1;
+        await tx.insert(chatMessage).values({
+          conversationId: row.id,
+          seq,
+          role: "assistant",
+          kind: "notice",
+          content,
+          payload: {},
+        });
+        await tx
+          .update(conversation)
+          .set({
+            pendingQuestion: null,
+            messageCount: seq,
+            processingUntil: null,
+            lastMessageAt: sql`now()`,
+            updatedAt: sql`now()`,
+          })
+          .where(eq(conversation.id, row.id));
+        setPreview({ seq, kind: "answer", content });
+        return { status: "answered", source: "fallback", action: "answer" };
+      });
+    }
+
     function persistLinkTurn(
       plan: NonNullable<Awaited<ReturnType<typeof planLinkTurn>>>,
       answeredSeq: number,

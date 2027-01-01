@@ -1,0 +1,62 @@
+{
+  "fold": {
+    "from": "ÇĞİIÖŞÜÂÎÛçğıöşüâîû",
+    "to": "cgiiosuaiucgiosuaiu"
+  },
+  "restricted": [
+    {
+      "include": " erotik| erotic| porno| bdsm "
+    },
+    {
+      "include": "^ (seks|sex) $| (seks|sex) ?(oyuncag|shop|toy|doll|dukkan|market|urun|bebeg)"
+    },
+    {
+      "include": " cinsel (oyuncak|oyuncag|urun|saglik|performans|guc|istek|haz|uyaric)"
+    },
+    {
+      "include": "^ adult toys? $| yetiskin (oyuncak|oyuncag|shop )| adult shop "
+    },
+    {
+      "include": " dildo| masturbat| vajina| penis| anal (plug|tikac|boncuk|oyuncak|vibrator) | realistik vibrator| klitoris"
+    },
+    {
+      "include": " (titresimli|kumandali|giyilebilir|rabbit|klitoral) vibrator| vibrator (oyuncak|kadin|cift)"
+    },
+    {
+      "include": " prezervatif| kondom| condoms? | durex "
+    },
+    {
+      "include": " kayganlastiric| personal lubricant| (sex|intim) (lube|jel)",
+      "exclude": " (kablo|boru|conta|makine|zincir|montaj|sondaj|kalip|kesme|endustriyel|sanayi|oto|lastik|fitil|klozet|tel cekme|pvc) "
+    },
+    {
+      "include": " geciktirici (sprey|mendil|krem|jel|damla)",
+      "exclude": " (priz|beton|cimento|alci|alev|yangin) "
+    },
+    {
+      "include": " fantezi ([a-z0-9]+ ){0,2}(gecelik|ic giyim|ic camasir|camasir|sutyen|kulot|string|tanga|body|kostum|corap|giyim|takim)| (gecelik|ic giyim|ic camasir|camasir|sutyen|kulot|string|tanga|body|kostum|corap|giyim|takim) ([a-z0-9]+ ){0,1}fantezi ",
+      "exclude": " takim elbise"
+    },
+    {
+      "include": " (seksi|sexy) ([a-z0-9]+ ){0,1}(gecelik|ic giyim|ic camasir|sutyen|kulot|string|tanga|kostum)",
+      "exclude": " (bikini|mayo|swimsuit|swimwear|beachwear|plaj|deniz)"
+    },
+    {
+      "include": " babydoll| baby doll gecelik| jartiyer",
+      "exclude": " (elbise|bluz|yaka|tisort|tunik|dress|top|tops|shirt|blouse)| (oyuncak|bebek arabasi) "
+    },
+    {
+      "include": " fantezi (oyuncak|oyuncag|kelepce|kirbac|urun)"
+    },
+    {
+      "include": " sisme (kadin|erkek|bebek) ",
+      "exclude": " (kuvet|havuz|yatak|banyo|oyun|koltuk|bot|manken|mannequin)"
+    }
+  ],
+  "ambiguous": [
+    {
+      "include": " vibrator",
+      "exclude": " (beton|insaat|sanayi|motor|dalgic|saplama|masa tipi|telefon|oyun kolu) | beton"
+    }
+  ]
+}

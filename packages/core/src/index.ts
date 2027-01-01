@@ -66,6 +66,12 @@ export * from "./pricing/index.ts";
 export * from "./product/index.ts";
 export * from "./quota/index.ts";
 export * from "./redis/index.ts";
+export {
+  ADULT_CLARIFY_TEXT,
+  adultRefusal,
+  classifyAdultText,
+  isRestrictedText,
+} from "./safety/adult-content.ts";
 export * from "./search/index.ts";
 export * from "./tracking-links/index.ts";
 export * from "./trends/index.ts";

@@ -186,6 +186,10 @@ tamamı anlamını yitirir.
 
 ## Kesinlikle yapılmayacaklar
 
+- Yetişkin ve cinsel sağlık ürünlerini (cinsel oyuncak, erotik ürün, fantezi iç giyim, prezervatif, kayganlaştırıcı)
+  aramak, listelemek ya da sağlayıcıya sorgu olarak göndermek (karar 0411). Bu kural için tutulan deterministik liste
+  (`packages/core/src/safety/adult-rules.json`), "kelime/kategori yasak listesi eklenmez" ifadesinin (karar 0344)
+  TEK istisnasıdır.
 - Scraping'i birincil veri kaynağı yapmak. Feed, API ve affiliate ağı kullanılır. İki istisna: yazılı izinli Cimri
   verisi (karar 0385) ve karar 0389'da adı geçen mağazaların site haritası + ürün sayfası okuması (robots.txt'e
   uyulur, şartlarında yasak bulunan mağaza yazılı izinsiz eklenmez). Erişim reddi ya da bot doğrulaması aşılmaz.

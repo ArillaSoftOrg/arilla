@@ -3,9 +3,11 @@
  * okundugu icin arastirma, urun adi BELLI OLDUKTAN sonra sohbet okunurken bir kez kuyruga yazilir.
  * Ad sayfadan, sayfa okunamadiysa yapistirilan adresten gelir ve arastirmaya oldugu gibi gider.
  */
+
 import type { Database } from "@arilla/db";
 import { sql } from "drizzle-orm";
 import { isResearchable } from "../research/engine.ts";
+import { isRestrictedText } from "../safety/adult-content.ts";
 import { isDirectorEnabled } from "./director/moves.ts";
 import { productResearch, wantsAlternatives } from "./image-identity.ts";
 import type { ChatLinkPayload } from "./link.ts";
@@ -19,6 +21,7 @@ const REFERENCE_MAX = 100;
 /** Marka + baslik; uzun baslik sozcuk sinirinda kisalir. Baslik yoksa `null`. */
 export function linkResearchSubject(title: string | null, brand: string | null): string | null {
   const name = title?.replace(/\s+/g, " ").trim();
+  if (isRestrictedText(name)) return null;
   if (!name) return null;
   const maker = brand?.trim();
   const full =

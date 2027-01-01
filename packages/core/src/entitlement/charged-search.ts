@@ -8,6 +8,7 @@
  * harcamaz. Redis erisilemezse `RedisUnavailableError` cagirana gecer ve
  * pahali islem yapilmaz.
  */
+
 import type { Database } from "@arilla/db";
 import { enqueueLinkResolution, findReusableLinkRequest } from "../discovery/link-resolution.ts";
 import { checkLinkSearchUrl } from "../discovery/link-search-input.ts";
@@ -17,6 +18,7 @@ import { EmbeddingProviderError, embedUploadedImage } from "../embedding/embed-u
 import type { PreparedImage } from "../embedding/preprocess-image.ts";
 import type { QuotaWindow } from "../quota/policy.ts";
 import { isRedisUnavailableError } from "../redis/client.ts";
+import { isRestrictedText } from "../safety/adult-content.ts";
 import {
   attachImageUpload,
   attachLinkRequest,
@@ -151,6 +153,11 @@ export async function runChargedLinkSearch(
 ): Promise<ChargedLinkSearchResult> {
   const checked = checkLinkSearchUrl(input.urlRaw);
   if (!checked.ok) throw new InvalidUrlError(`link aramasına uygun değil: ${checked.reason}`);
+
+  // Decision 0411: a link that names a restricted product is not fetched.
+  if (isRestrictedText(checked.normalized.url)) {
+    throw new InvalidUrlError("link aramasina uygun degil: adult_content");
+  }
 
   const existing = await findReusableLinkRequest(db, checked.normalized.url, input.now);
   if (existing) {

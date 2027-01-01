@@ -14,14 +14,16 @@ import logging
 
 import psycopg
 
+from catalog_build.adult import HOLD_REASON, is_restricted_title
 from resolve.normalize import extract_color, strip_accents
 
 logger = logging.getLogger(__name__)
 
 INSERT_PRODUCT = """
-INSERT INTO product (slug, title, brand_id, category_id, gtin, mpn, color, primary_image_url)
+INSERT INTO product (slug, title, brand_id, category_id, gtin, mpn, color, primary_image_url,
+                     publication_state, hold_reason)
 VALUES (%(slug)s, %(title)s, %(brand_id)s, %(category_id)s, %(gtin)s, %(mpn)s,
-        %(color)s, %(image_url)s)
+        %(color)s, %(image_url)s, %(publication_state)s, %(hold_reason)s)
 RETURNING id
 """
 
@@ -172,6 +174,8 @@ def create_from_offer(
                 # Renk kanonik kimligin parcasi: siyah ve bej ayri urundur.
                 "color": color or extract_color(title),
                 "image_url": image_url,
+                "publication_state": "held" if is_restricted_title(title) else "published",
+                "hold_reason": HOLD_REASON if is_restricted_title(title) else None,
             },
         )
         row = cur.fetchone()

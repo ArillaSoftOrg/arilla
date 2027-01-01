@@ -7,6 +7,7 @@ yayin `publish.py` ve acik onay ister.
 
 Kapi dusurme nedenleri (`hold_reason`):
 
+  adult_content              yetiskin / cinsel saglik urunu (karar 0411)
   source_offer_missing / source_offer_inactive  kaynak teklif yok ya da pasif
   no_price                   fiyat yok ya da <= 0
   no_image / title_missing   urun satirinda gorsel/baslik yok
@@ -28,6 +29,8 @@ from dataclasses import dataclass, field
 import psycopg
 from psycopg.types.json import Jsonb
 
+from catalog_build.adult import restricted_sql, sql_params
+
 DEFAULT_BATCH = 5_000
 #: Kapinin bakabilecegi durumlar. `draft`: hic degerlendirilmemis; `held`/`ready`: yeniden bakis.
 ALL_STATES = ("draft", "held", "ready")
@@ -44,7 +47,8 @@ DEFAULT_STALE_DAYS = PUBLISH_STALE_DAYS
 
 #: Parti: `id > after` anahtarli; ayni parti tek ifadede guncellenir. `seen` ilkesi
 #: `OFFER_SEEN_AT` ile aynidir: GREATEST(offer.last_seen_at, max(uyelik.last_seen_at)).
-GATE_BATCH = """
+GATE_BATCH = (
+    """
 WITH batch AS (
     SELECT p.id, p.publication_state, p.hold_reason, p.title, p.primary_image_url,
            p.source_offer_id, p.category_id
@@ -57,6 +61,9 @@ WITH batch AS (
     SELECT b.id, b.publication_state AS old_state, b.hold_reason AS old_reason,
            o.currency AS currency,
            CASE
+             WHEN """
+    + restricted_sql("b.title")
+    + """ THEN 'adult_content'
              WHEN o.id IS NULL THEN 'source_offer_missing'
              WHEN NOT o.is_active THEN 'source_offer_inactive'
              WHEN o.current_price IS NULL OR o.current_price <= 0 THEN 'no_price'
@@ -104,6 +111,7 @@ SELECT (SELECT max(id) FROM batch) AS last_id,
             WHERE reason IS NOT NULL AND reason <> 'foreign_blocked' GROUP BY reason
        ) r), '{}'::jsonb) AS held
 """
+)
 
 
 @dataclass
@@ -157,6 +165,7 @@ def run_gate(
                     "states": list(states),
                     "require_category": require_category,
                     "merchant_id": merchant_id,
+                    **sql_params(),
                 },
             )
             row = cur.fetchone()

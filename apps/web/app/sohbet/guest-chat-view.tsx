@@ -136,7 +136,7 @@ export async function GuestChatView({
 }) {
   const steps = decodeInputs(encodedSteps);
   const db = getDatabase();
-  const { decision, parsed } = await resolveGuestSearch(db, query, steps);
+  const { decision, parsed, refusal } = await resolveGuestSearch(db, query, steps);
   const answerRows = guestAnswerRows(steps);
 
   // Karar 0343: giriş yapan kullanıcı gördüğü aramayla sohbete devam eder (model çağrısı yok);
@@ -152,7 +152,13 @@ export async function GuestChatView({
           <ChatUserRow key={answer.key} text={answer.text} />
         ))}
       </ol>
-      {decision.action === "clarify" ? (
+      {refusal ? (
+        <div className={`${styles.row} ${styles.rowAssistant}`}>
+          <div className={styles.assistantBody}>
+            <p className={`${styles.bubble} ${styles.bubbleAssistant}`}>{refusal}</p>
+          </div>
+        </div>
+      ) : decision.action === "clarify" ? (
         <GuestQuestion query={query} steps={steps} question={decision.question} />
       ) : parsed ? (
         <Suspense fallback={<ChatPendingRow label={CHAT_COPY.resultsLoading} />}>
@@ -163,7 +169,7 @@ export async function GuestChatView({
       <GuestComposer
         query={query}
         steps={steps.map(encodeInput)}
-        locked={decision.action !== "clarify"}
+        locked={refusal !== null || decision.action !== "clarify"}
       />
     </div>
   );
