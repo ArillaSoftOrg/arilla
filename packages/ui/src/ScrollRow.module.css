@@ -21,7 +21,9 @@
 }
 
 .item {
-  flex: 0 0 calc((100% - var(--space-3) * 2) / var(--per-view));
+  /* Büyük tarayıcı yazısında kart, fiyat rakamı bölünmeyecek kadar genişler; 16px'te alt sınır
+     (108px) karttan küçük olduğu için etkisizdir. */
+  flex: 0 0 max(calc((100% - var(--space-3) * 2) / var(--per-view)), 6.75rem);
   min-width: 0;
   scroll-snap-align: start;
 }

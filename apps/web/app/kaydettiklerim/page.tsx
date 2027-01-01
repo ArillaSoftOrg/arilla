@@ -42,7 +42,8 @@ async function SavedContent({ userId }: { userId: number }) {
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <h1 className={styles.title}>{SAVED_COPY.title}</h1>
+        {/* Yumuşak tire yalnız sözcük satıra sığmazsa görünür (büyük yazı, dar ekran). */}
+        <h1 className={styles.title}>{SAVED_COPY.title.replace("tikle", "\u00adtikle")}</h1>
         {items.length > 0 ? <p className={styles.count}>{SAVED_COPY.count(items.length)}</p> : null}
       </header>
       {items.length === 0 ? (

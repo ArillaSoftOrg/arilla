@@ -31,6 +31,8 @@
   line-height: var(--line-height-snug);
   letter-spacing: var(--letter-spacing-h1);
   text-wrap: balance;
+  /* Büyük yazıda sığmayan uzun sözcük satırı taşırmaz, bölünür. */
+  overflow-wrap: anywhere;
 }
 
 .description {

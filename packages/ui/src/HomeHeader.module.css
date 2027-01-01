@@ -1245,3 +1245,47 @@
 .header .personalLink [data-reserve-label] {
   align-items: flex-start;
 }
+
+/* Büyük tarayıcı yazı boyutu (PR 11). Buradaki her değer 16px'te önceki ölçüye eşittir; yalnız
+   yazı boyutu büyüyünce devreye girer. Yazılar küçülmez, öğe gizlenmez. */
+@media (max-width: 479px) {
+  /* Avatar yazı değil, yuvarlak bir görsel: dokunma hedefinde kalır, satırı taşırmaz. */
+  .header[data-variant="site"] .accountAvatar {
+    width: var(--size-touch-target);
+    min-height: var(--size-touch-target);
+  }
+
+  .header[data-variant="site"] .accountAvatarImage {
+    width: calc(var(--size-touch-target) - var(--space-2));
+    height: calc(var(--size-touch-target) - var(--space-2));
+  }
+
+  /* Yer kalmayınca sürüm rozeti sözcük markasının altına iner. */
+  .header[data-variant="site"] .brand {
+    flex: 1 1 min-content;
+    max-width: max-content;
+  }
+
+  .header[data-variant="site"] .brandName {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+}
+
+@media (max-width: 359.98px) {
+  /* 8px; yazı büyüdükçe daralır. Menü düğmesinin kendi iç boşluğu olduğu için solda sıfıra iner. */
+  .header[data-variant="site"] .inner:has(.librarySlot) {
+    padding-inline: max(0px, calc(var(--space-6) - 1rem))
+      max(var(--space-1), calc(var(--space-6) - 1rem));
+  }
+
+  .header[data-variant="site"] .librarySlot > div > button {
+    gap: max(var(--space-1), calc(var(--space-6) - 1rem));
+  }
+
+  /* 24px yazıda 320px'e sığmayan öğe ikinci satırda sağda durur. İlk satırı Kütüphane'nin
+     otomatik boşluğu yerleştirdiği için bu kural onu etkilemez. */
+  .header[data-variant="site"] .inner:has(.librarySlot) {
+    justify-content: flex-end;
+  }
+}
