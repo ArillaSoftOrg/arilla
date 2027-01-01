@@ -196,6 +196,7 @@
 
 .footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-1) var(--space-3);
@@ -212,6 +213,47 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+}
+
+/* Kart içi serbest cevap: tek satır alan + gönder; yalnız belirteçler (açık/koyu tema aynı). */
+.custom {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.customInput {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--size-touch-target);
+  padding-inline: var(--space-3);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  /* 16px altı iOS Safari'de odakta yakınlaştırır. */
+  font-size: max(16px, var(--text-small));
+}
+
+.customInput::placeholder {
+  color: var(--ink-muted);
+}
+
+.customInput:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: calc(-1 * var(--focus-ring-width));
+}
+
+.customSend {
+  flex: none;
+  width: var(--size-touch-target);
+  min-width: var(--size-touch-target);
+  height: var(--size-touch-target);
+  padding: 0;
+  border-radius: var(--radius-pill);
 }
 
 .other,

@@ -67,7 +67,7 @@ import { useProgressLabel } from "./use-progress-label.ts";
 import { useTurnProgress } from "./use-turn-progress.ts";
 
 type SendRequest =
-  | { kind: "text"; text: string }
+  | { kind: "text"; text: string; questionId?: string }
   | { kind: "option"; questionId: string; value: string; values?: string[] }
   | { kind: "skip"; questionId: string };
 
@@ -191,10 +191,18 @@ export function ChatInteractive({
   // Karar 0300: cevaplanan soru, sunucu yenilemesi gecikse de yeniden açılmaz.
   const [answeredSeq, setAnsweredSeq] = useState<number | null>(null);
   // Mobil panelin durumu soruya bağlıdır; gönderim hata verirse seçim ve açıklık korunur.
-  const [dock, setDock] = useState<{ seq: number; selected: string[]; open: boolean | null }>({
+  // `custom`: kart içi serbest cevap taslağı (null = kapalı). Gönderim sırasında kart kalkar; taslak
+  // burada durduğu için hata olursa kaybolmaz. Alt mesaj kutusunun taslağından (`draft`) bağımsızdır.
+  const [dock, setDock] = useState<{
+    seq: number;
+    selected: string[];
+    open: boolean | null;
+    custom: string | null;
+  }>({
     seq: -1,
     selected: [],
     open: null,
+    custom: null,
   });
   const mobile = useIsMobile();
   const keyboardOpen = useKeyboardViewport();
@@ -439,7 +447,14 @@ export function ChatInteractive({
       const kind = errorKindForStatus(status);
       if (kind) {
         setError(kind, info ?? null, "send");
-        if (kind === "invalid_option") router.refresh();
+        if (kind === "invalid_option") {
+          // Kart artık güncel değil: kart içi cevap kaybolmasın, alt kutuya taşınır (boşsa).
+          if (request.kind === "text" && request.questionId) {
+            const lost = request.text;
+            setDraft((current) => (current.trim() === "" ? lost : current));
+          }
+          router.refresh();
+        }
         return;
       }
       keyRef.current = null;
@@ -461,7 +476,7 @@ export function ChatInteractive({
       }
       // Yalnız gönderilen temizlenir: yeniden gönderimden önce yazılan yeni taslak korunur.
       if (image) clearStaged();
-      if (request.kind === "text") {
+      if (request.kind === "text" && !request.questionId) {
         setDraft((current) => (current.trim() === request.text ? "" : current));
       }
       router.refresh();
@@ -615,7 +630,9 @@ export function ChatInteractive({
     ? panelHeading(questionMessage, question.title, CHAT_COPY.panelGenericHeading)
     : null;
   const dockState =
-    dock.seq === lastSeq ? dock : { seq: lastSeq, selected: [] as string[], open: null };
+    dock.seq === lastSeq
+      ? dock
+      : { seq: lastSeq, selected: [] as string[], open: null, custom: null };
   // Klavye açıkken seçenekler kendiliğinden küçülür; kullanıcının seçimi her zaman önce gelir.
   const dockOpen = dockState.open ?? !keyboardOpen;
   const previewActive = preview !== null && preview.seq > lastSeq;
@@ -659,7 +676,16 @@ export function ChatInteractive({
             });
         }}
         onConfirm={() => answer([...dockState.selected])}
-        onOther={() => composerInput.current?.focus()}
+        custom={dockState.custom}
+        onCustomChange={(value) =>
+          setDock((current) => ({
+            ...(current.seq === lastSeq
+              ? current
+              : { seq: lastSeq, selected: [] as string[], open: null }),
+            custom: value,
+          }))
+        }
+        onCustomSubmit={(text) => void send({ kind: "text", text, questionId: question.id })}
         onSkip={() => void send({ kind: "skip", questionId: question.id })}
       />
     );

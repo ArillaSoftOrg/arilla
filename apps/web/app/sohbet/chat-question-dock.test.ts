@@ -28,7 +28,9 @@ const render = (question: ClarifyQuestion, variant: "dock" | "inline", selected:
       onToggleOpen: () => {},
       onPick: () => {},
       onConfirm: () => {},
-      onOther: () => {},
+      custom: null,
+      onCustomChange: () => {},
+      onCustomSubmit: () => {},
       onSkip: () => {},
     }),
   );
@@ -62,5 +64,68 @@ describe("ChatQuestionDock (shared dock + inline panel)", () => {
     const html = render({ ...base, mode: "open", options: [] }, "inline");
     expect(html).not.toContain('role="checkbox"');
     expect(html).toContain("Başka bir şey");
+  });
+});
+
+describe("ChatQuestionDock in-card custom answer (decision 0412)", () => {
+  const renderCustom = (
+    custom: string | null,
+    extra: { question?: ClarifyQuestion; disabled?: boolean } = {},
+  ) => {
+    const question = extra.question ?? base;
+    return renderToStaticMarkup(
+      createElement(ChatQuestionDock, {
+        question,
+        heading: question.title,
+        variant: "inline",
+        open: true,
+        selected: [],
+        disabled: extra.disabled ?? false,
+        onToggleOpen: () => {},
+        onPick: () => {},
+        onConfirm: () => {},
+        custom,
+        onCustomChange: () => {},
+        onCustomSubmit: () => {},
+        onSkip: () => {},
+      }),
+    );
+  };
+
+  it("shows only the entry button while closed", () => {
+    const html = renderCustom(null);
+    expect(html).toContain("Başka bir şey");
+    expect(html).not.toContain("data-custom-answer");
+    expect(html).not.toContain('type="text"');
+  });
+
+  it("opens an input inside the card and hides the entry button", () => {
+    const html = renderCustom("ince");
+    expect(html).toContain("data-custom-answer");
+    expect(html).toContain('value="ince"');
+    expect(html).toContain('aria-label="Kendi cevabın"');
+    expect(html).toContain('maxLength="500"');
+    expect(html).not.toContain("Başka bir şey");
+    // Seçenekler ve Atla açık alanla birlikte kullanılabilir kalır.
+    expect(html).toContain(">Birinci<");
+    expect(html).toContain(">Atla<");
+  });
+
+  it("disables send for an empty or blank draft and while a send is running", () => {
+    const sendDisabled = (html: string) =>
+      /<button[^>]*aria-label="(Gönder|Gönderiliyor)"[^>]*disabled/.test(html);
+    expect(sendDisabled(renderCustom(""))).toBe(true);
+    expect(sendDisabled(renderCustom("   "))).toBe(true);
+    expect(sendDisabled(renderCustom("merhaba"))).toBe(false);
+    expect(sendDisabled(renderCustom("merhaba", { disabled: true }))).toBe(true);
+    expect(renderCustom("merhaba", { disabled: true })).toMatch(/<input[^>]*disabled/);
+  });
+
+  it("follows allowCustomAnswer: hidden when false, always available for open questions", () => {
+    const noCustom = { ...base, allowCustomAnswer: false };
+    expect(renderCustom(null, { question: noCustom })).not.toContain("Başka bir şey");
+    expect(renderCustom("x", { question: noCustom })).not.toContain("data-custom-answer");
+    const open: ClarifyQuestion = { ...base, mode: "open", options: [], allowCustomAnswer: false };
+    expect(renderCustom(null, { question: open })).toContain("Başka bir şey");
   });
 });

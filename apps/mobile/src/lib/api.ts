@@ -121,6 +121,8 @@ const MESSAGES: Record<string, string> = {
   unprocessable: "Fotoğraf işlenemedi. Başka bir görsel dene.",
   unavailable: "Bu özellik şu anda kullanılamıyor.",
   stale: "Sohbet güncellendi. Yeni seçeneklerden birini kullan.",
+  invalid_option:
+    "Bu soru artık geçerli değil. Sohbet güncellendi, yeni seçeneklerden birini kullan.",
   no_email: "Hesabında e-posta adresi yok.",
   invalid_name: "Bu ad kaydedilemedi. Başka bir ad dene.",
   not_found: "Aradığın içerik bulunamadı.",

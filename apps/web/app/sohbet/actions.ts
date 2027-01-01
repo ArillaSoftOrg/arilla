@@ -170,7 +170,11 @@ function parseRequest(raw: unknown): ChatInputRequest | null {
   if (typeof raw !== "object" || raw === null) return null;
   const value = raw as Record<string, unknown>;
   if (value.kind === "text" && typeof value.text === "string") {
-    return { kind: "text", text: value.text };
+    return {
+      kind: "text",
+      text: value.text,
+      ...(typeof value.questionId === "string" ? { questionId: value.questionId } : {}),
+    };
   }
   if (
     value.kind === "option" &&
