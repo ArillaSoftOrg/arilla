@@ -92,6 +92,7 @@
 
   /* Satırın ya da kartın tek eylemi olan bağlantılar; metin içi bağlantılar değişmez. */
   .shell :where(th, td) a,
+  .shell :where(.s2Actions, .pager) > a,
   .shell :where(.pageHeadActions, .filterActions, .pageHead, .pageHeader, .row, .list) > a,
   .shell :where(.pageHeader, .pageHead) > p > a,
   .shell
