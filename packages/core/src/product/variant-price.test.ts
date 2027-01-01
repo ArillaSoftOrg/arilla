@@ -245,3 +245,40 @@ describe("alertSizeNormForVariant (0037)", () => {
     expect(alertSizeNormForVariant("beden:42")).toBe("42");
   });
 });
+
+describe("başlangıç ve seçenek fiyatı satın alınabilir olandan (karar 0408)", () => {
+  const prices = (offers: OfferInput[]) => {
+    const result = buildPriceComparison(offers, null);
+    if (result.mode !== "variants") throw new Error("varyant beklenirdi");
+    return {
+      start: result.startingPriceKurus,
+      options: result.options.map((option) => option.minPriceKurus),
+    };
+  };
+
+  it("ignores a cheaper sold-out size", () => {
+    expect(
+      prices([offer(1, "A", [row("50ml", 10_000, false)]), offer(2, "B", [row("100ml", 12_000)])]),
+    ).toEqual({ start: 12_000, options: [10_000, 12_000] });
+  });
+
+  it("prefers unknown stock over a cheaper sold-out offer of the same size", () => {
+    const unknown = { ...row("50ml", 11_000, false), stockUnknown: true };
+    expect(
+      prices([
+        offer(1, "A", [row("50ml", 10_000, false)]),
+        offer(2, "B", [unknown]),
+        offer(3, "C", [row("100ml", 20_000)]),
+      ]).options,
+    ).toEqual([11_000, 20_000]);
+  });
+
+  it("falls back to the lowest price when everything is sold out", () => {
+    expect(
+      prices([
+        offer(1, "A", [row("50ml", 10_000, false)]),
+        offer(2, "B", [row("100ml", 12_000, false)]),
+      ]).start,
+    ).toBe(10_000);
+  });
+});
