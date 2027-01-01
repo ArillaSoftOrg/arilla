@@ -1,5 +1,5 @@
-import { type ReactNode, useState } from "react";
-import { RefreshControl, StyleSheet } from "react-native";
+import { type ReactNode, type Ref, useState } from "react";
+import { RefreshControl, type ScrollViewInstance, StyleSheet } from "react-native";
 import { Loading, Notice } from "./base";
 import { ScreenScroll } from "./screen";
 
@@ -7,10 +7,12 @@ import { ScreenScroll } from "./screen";
 export function Loaded<T>({
   state,
   empty,
+  scrollRef,
   children,
 }: {
   state: { data: T | null; error: string | null; reload: () => Promise<void> };
   empty?: (data: T) => { title: string; description: string } | null;
+  scrollRef?: Ref<ScrollViewInstance>;
   children: (data: T) => ReactNode;
 }) {
   const { data, error, reload } = state;
@@ -36,6 +38,7 @@ export function Loaded<T>({
   const nothing = empty?.(data);
   return (
     <ScreenScroll
+      ref={scrollRef}
       contentStyle={styles.body}
       refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => void pull()} />}
     >

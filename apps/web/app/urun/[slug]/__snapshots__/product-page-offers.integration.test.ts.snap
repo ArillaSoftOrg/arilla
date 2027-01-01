@@ -49,17 +49,17 @@ exports[`ürün sayfası: teklif metinleri > foreignnorate 1`] = `
 exports[`ürün sayfası: teklif metinleri > foreigntwo 1`] = `
 {
   "bar": [
-    "Yurt dışı teklifi35,00 USDBeta sayfasında açKomisyon kazanabiliriz.",
+    "Yurt dışı teklifi29,99 USDAlfa sayfasında açKomisyon kazanabiliriz.",
   ],
   "exits": [
-    "/git/N?surface=product_primary Beta sayfasında aç",
-    "/git/N?surface=feed_offers Beta sayfasında aç",
+    "/git/N?surface=product_primary Alfa sayfasında aç",
     "/git/N?surface=feed_offers Alfa sayfasında aç",
-    "/git/N?surface=product_primary Beta sayfasında aç",
+    "/git/N?surface=feed_offers Beta sayfasında aç",
+    "/git/N?surface=product_primary Alfa sayfasında aç",
   ],
   "foreign": [
-    "35,00 USD · 1.400 TL (TCMB kuru, TARIH)Beta · Kaynakta en son TARIH görüldüBeta sayfasında aç",
     "29,99 USD · 1.199,60 TL (TCMB kuru, TARIH)Alfa · Kaynakta en son TARIH görüldüAlfa sayfasında aç",
+    "35,00 USD · 1.400 TL (TCMB kuru, TARIH)Beta · Kaynakta en son TARIH görüldüBeta sayfasında aç",
     "Fiyat mağazanın para birimiyle verilir; TL tutarı mağazanın kesin satış fiyatı değildir; kaynağı ve zamanı belirtilen kurla hesaplanır. Kargo, gümrük ve vergi belirsizdir, bu yüzden bu teklif fiyat sıralamasına girmez. Bazı bağlantılardan alışveriş yaptığında komisyon kazanabiliriz. Bu, sana gösterdiğimiz fiyatı değiştirmez.",
   ],
   "history": [
@@ -67,10 +67,10 @@ exports[`ürün sayfası: teklif metinleri > foreigntwo 1`] = `
   ],
   "offers": [],
   "price": [
-    "Yurt dışı teklifi35,00 USD1.400 TL (TCMB kuru, TARIH) Kargo, gümrük ve vergi belirsiz. TL tutarı kesin mağaza satış fiyatı değildir.Kaynak: BetaKaynakta en son TARIH görüldü",
+    "Yurt dışı teklifi29,99 USD1.199,60 TL (TCMB kuru, TARIH) Kargo, gümrük ve vergi belirsiz. TL tutarı kesin mağaza satış fiyatı değildir.Kaynak: AlfaKaynakta en son TARIH görüldü",
   ],
   "primary": [
-    "Beta sayfasında açBazı bağlantılardan alışveriş yaptığında komisyon kazanabiliriz. Bu, sana gösterdiğimiz fiyatı değiştirmez.",
+    "Alfa sayfasında açBazı bağlantılardan alışveriş yaptığında komisyon kazanabiliriz. Bu, sana gösterdiğimiz fiyatı değiştirmez.",
   ],
   "variants": [],
 }
@@ -95,7 +95,7 @@ exports[`ürün sayfası: teklif metinleri > mixed 1`] = `
   ],
   "offers": [],
   "price": [
-    "En uygun teklif: 100 TL",
+    "Stokta yok, son fiyat100 TL",
   ],
   "primary": [
     "Şu an stokta yokBu bilgi son kontrole ait; mağazada durum değişmiş olabilir.Alfa'da kontrol etKargo bedavaBazı bağlantılardan alışveriş yaptığında komisyon kazanabiliriz. Bu, sana gösterdiğimiz fiyatı değiştirmez.",
@@ -203,7 +203,7 @@ exports[`ürün sayfası: teklif metinleri > unknownfirst 1`] = `
     "Fiyatlar kargo dahil toplamdır, en uygundan sıralanır. Fiyat ve stok bilgisi mağazalardan alınır, gecikmeli olabilir. Bazı bağlantılardan alışveriş yaptığında komisyon kazanabiliriz. Bu, sana gösterdiğimiz fiyatı değiştirmez.",
   ],
   "price": [
-    "En uygun teklif: 100 TL",
+    "En uygun teklif: 120 TL",
   ],
   "primary": [
     "Beta'da açKargo bedavaStok durumu mağazada görülür2 mağaza ilanını karşılaştırBazı bağlantılardan alışveriş yaptığında komisyon kazanabiliriz. Bu, sana gösterdiğimiz fiyatı değiştirmez.",

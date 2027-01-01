@@ -3,10 +3,11 @@
  * (app/_layout.tsx), sistem içeriği başlığın ve Dynamic Island'ın altından başlatır.
  */
 import { useHeaderHeight } from "expo-router/react-navigation";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import {
   KeyboardAvoidingView,
   ScrollView,
+  type ScrollViewInstance,
   type ScrollViewProps,
   StyleSheet,
   type ViewStyle,
@@ -18,7 +19,10 @@ import { useTheme } from "./theme";
 export function ScreenScroll({
   contentStyle,
   ...props
-}: Omit<ScrollViewProps, "contentContainerStyle"> & { contentStyle?: ViewStyle }) {
+}: Omit<ScrollViewProps, "contentContainerStyle"> & {
+  contentStyle?: ViewStyle;
+  ref?: Ref<ScrollViewInstance>;
+}) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   return (

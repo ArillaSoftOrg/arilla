@@ -5,7 +5,8 @@
  * TRY teklifi sayar; AliExpress gibi USD teklifler burada KENDİ para birimiyle ve fiyatın
  * gözlendiği zamanla gösterilir. TCMB kuru varsa yaklaşık TL, kur tarihiyle eklenir; yoksa
  * eklenmez (uydurulmaz). Kargo/gümrük/vergi bilinmediği için toplam fiyat doğrulanmış
- * değildir ve bu teklifler fiyat sıralamasına girmez: en yeni gözlenen önce.
+ * değildir ve bu teklifler TL fiyat sıralamasına girmez; kendi aralarında
+ * `compareForeignOffers` sırasındadır (karar 0408).
  *
  * Karar 0156: beslemede uzun süredir görülmeyen (doğrulanamayan) teklif listeye girmez;
  * nedenini söylemek için bkz. `getProductUnverifiedForeignOffers`.
@@ -90,7 +91,7 @@ export async function getProductForeignOffers(
   for (const currency of new Set(result.rows.map((row) => row.currency))) {
     quotes.set(currency, await latestFxQuote(db, currency));
   }
-  return result.rows.map((row) => {
+  const offers = result.rows.map((row): ProductForeignOffer => {
     const priceMinor = Number(row.current_price);
     return {
       offerId: Number(row.id),
@@ -108,12 +109,30 @@ export async function getProductForeignOffers(
       approx: approximateTry(priceMinor, row.currency, quotes.get(row.currency) ?? null, now),
     };
   });
+  return offers.sort(compareForeignOffers);
+}
+
+/**
+ * Yurt dışı tekliflerin sırası ve başlık adayı (karar 0408). Listeye yalnız stokta, doğrulanabilir
+ * teklif girer; kargo, gümrük ve vergi hiçbirinde bilinmediği için kıyas ürün tutarındandır:
+ * kaynağın son sürümünde olmayan sona; ortak TL kuru olanlar TL karşılığına göre ve kuru
+ * olmayanlardan önce; kuru olmayanlar yalnız kendi para biriminde kıyaslanır. Eşitlikte gelen
+ * sıra (en yeni gözlenen) korunur.
+ */
+export function compareForeignOffers(a: ProductForeignOffer, b: ProductForeignOffer): number {
+  const stale = (offer: ProductForeignOffer) => (offer.sourceStatus === "not_current" ? 1 : 0);
+  if (stale(a) !== stale(b)) return stale(a) - stale(b);
+  if (a.approx && b.approx) return a.approx.approxTryMinor - b.approx.approxTryMinor;
+  if (a.approx || b.approx) return a.approx ? -1 : 1;
+  return a.currency === b.currency
+    ? a.priceMinor - b.priceMinor
+    : a.currency.localeCompare(b.currency);
 }
 
 /**
  * Ürün sayfası başlığında gösterilecek yurt dışı teklif (karar 0127): yalnızca TL
  * teklifi YOKKEN. TL teklif varsa başlık onundur; yurt dışı tutar TL ile yarıştırılmaz.
- * Fiyat sıralaması yoktur (toplam doğrulanmadı): liste sırası, yani en yeni gözlenen.
+ * Liste `compareForeignOffers` sırasındadır; başlık ilkidir (karar 0408).
  */
 export function foreignHeadlineOffer(
   hasTryOffer: boolean,

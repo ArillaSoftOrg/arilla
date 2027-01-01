@@ -51,6 +51,11 @@ const SCENARIOS: [string, string?][] = [
   ["variantold"],
   ["variantold", "beden:38"],
   ["stats"],
+  ["soldoutcheaper"],
+  ["allsoldout"],
+  ["foreigncurrencies"],
+  ["variantsoldout"],
+  ["variantsoldout", "beden:38"],
 ];
 
 const squash = (value: string) => value.replace(/\s+/g, "");
@@ -170,6 +175,29 @@ describe("ürün teklifleri: web ve mobil parite", () => {
       // Eski liste mağaza düzeyindedir, boyut bilmez; boyutlu stok yalnız `offerView`'dadır.
       if (row && !view.variantPicker) expect(offer.inStock).toBe(row.stock !== "unavailable");
     }
+  });
+
+  // Karar 0408: başlık, ana düğmenin gittiği teklifin satın alınabilir fiyatıdır.
+  it.each([
+    ["unknownfirst", undefined, "120 TL", "Beta'da aç", null],
+    ["soldoutcheaper", undefined, "120 TL", "Beta'da aç", null],
+    ["allsoldout", undefined, "100 TL", "Alfa'da kontrol et", "Stokta yok, son fiyat"],
+    ["mixed", undefined, "100 TL", "Alfa'da kontrol et", "Stokta yok, son fiyat"],
+    ["foreigntwo", undefined, "29,99 USD", "Alfa sayfasında aç", null],
+    ["foreigncurrencies", undefined, "35,00 USD", "Beta sayfasında aç", null],
+    ["variantsoldout", undefined, "120 TL", null, null],
+    ["variantsoldout", "beden:38", "100 TL", "Alfa'da kontrol et", "Stokta yok, son fiyat"],
+  ])("%s %s heads %s", async (key, boyut, price, button, label) => {
+    const [doc, detail] = await Promise.all([web(key, boyut), mobile(key, boyut)]);
+    const view = detail.offerView;
+    const headline = view?.headline;
+    if (!headline || headline.style === "none") throw new Error("başlık yok");
+    expect(headline.price).toBe(price);
+    expect(view.primary?.label ?? null).toBe(button);
+    if (headline.style === "price") expect(headline.seenLabel).toBe(label);
+    // Web'in ana düğmesi aynı yere gider; sabit çubuk başka fiyat söylemez.
+    const bar = doc.querySelector('section[aria-label="Fiyat ve mağaza"]')?.textContent ?? "";
+    expect(squash(bar)).toContain(squash(price));
   });
 
   it("does not compare different sizes", async () => {

@@ -1,5 +1,5 @@
 import { useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { api, errorText } from "./api";
 
 /** Ekran odağa gelince okur; eski veri yenisi gelene kadar ekranda kalır. */
@@ -8,16 +8,23 @@ export function useLoad<T>(path: string | null) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  // Adres değişince (örn. boyut seçimi) geç gelen eski yanıt yenisinin üstüne yazılmaz.
+  const latest = useRef(0);
+
   const reload = useCallback(async () => {
     if (!path) return;
+    latest.current += 1;
+    const call = latest.current;
     setLoading(true);
     try {
-      setData(await api<T>(path));
+      const next = await api<T>(path);
+      if (call !== latest.current) return;
+      setData(next);
       setError(null);
     } catch (caught) {
-      setError(errorText(caught));
+      if (call === latest.current) setError(errorText(caught));
     } finally {
-      setLoading(false);
+      if (call === latest.current) setLoading(false);
     }
   }, [path]);
 

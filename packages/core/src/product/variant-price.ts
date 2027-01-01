@@ -198,7 +198,7 @@ export interface ComparisonRow {
 export interface VariantOption {
   key: string;
   label: string;
-  /** Stoktaki uyumlu tekliflerin en dusugu; hic stok yoksa tum uyumlularin. */
+  /** Satin alinabilir uyumlu tekliflerin en dusugu (`purchasableRows`, karar 0408). */
   minPriceKurus: number;
   inStock: boolean;
   /** Stokta teklif yok ama en az birinin stogu bilinmiyor: "stokta yok" denmez. */
@@ -222,7 +222,7 @@ export type PriceComparison =
       rows: ComparisonRow[];
       /** Yalnizca secim varken: stoktaki en uygun uyumlu satir, yoksa en uygun uyumlu. */
       best: ComparisonRow | null;
-      /** Tum varyantlarin en dusuk fiyati: "Başlangıç fiyatı". */
+      /** Tum varyantlarda satin alinabilir en dusuk fiyat: "Başlangıç fiyatı" (karar 0408). */
       startingPriceKurus: number;
     };
 
@@ -247,6 +247,20 @@ function optionOrder(a: VariantKeyInfo, b: VariantKeyInfo): number {
   if (a.quantity) return -1;
   if (b.quantity) return 1;
   return compareSizeNorm(a.key.slice("beden:".length), b.key.slice("beden:".length));
+}
+
+/**
+ * Fiyati "satin alinabilir" diye soylenebilecek satirlar (karar 0408): stoktakiler; yoksa stogu
+ * bilinmeyenler (0130); hepsi tukendiyse tumu (cagiran bunu "stokta yok" diye sunar). Ana cikisin
+ * secim sirasiyla aynidir.
+ */
+export function purchasableRows<T extends { inStock: boolean; stockUnknown?: boolean }>(
+  rows: readonly T[],
+): readonly T[] {
+  const available = rows.filter((row) => row.inStock);
+  if (available.length > 0) return available;
+  const unknown = rows.filter((row) => row.stockUnknown);
+  return unknown.length > 0 ? unknown : rows;
 }
 
 export function buildPriceComparison(
@@ -318,9 +332,8 @@ export function buildPriceComparison(
 
   const options: VariantOption[] = [...known.values()].sort(optionOrder).map((info) => {
     const matching = rows.filter((row) => row.variantKey === info.key);
-    // "...'den" fiyati stoktaki tekliften; stokta yoksa en dusuk fiyattan.
-    const available = matching.filter((row) => row.inStock);
-    const priced = available.length > 0 ? available : matching;
+    // "...'den" fiyati satin alinabilir tekliften.
+    const priced = purchasableRows(matching);
     return {
       key: info.key,
       label: info.label,
@@ -333,7 +346,7 @@ export function buildPriceComparison(
   });
 
   const selectedKey = requestedKey && known.has(requestedKey) ? requestedKey : null;
-  const startingPriceKurus = Math.min(...rows.map((row) => row.priceKurus));
+  const startingPriceKurus = Math.min(...purchasableRows(rows).map((row) => row.priceKurus));
   const clean = (row: ComparisonRow & { info: unknown }): ComparisonRow => {
     const { info: _info, ...rest } = row;
     return rest;

@@ -15,7 +15,7 @@ import pytest
 
 from collect.stores import __main__ as cli
 from collect.stores.config import STORES
-from collect.stores.crawl import crawl_store, parse_product
+from collect.stores.crawl import crawl_store, due_targets, parse_product
 from collect.stores.demand import process_demand
 from collect.stores.index import Blocked, index_store
 from collect.stores.net import HostNotAllowed, Refused, StoreClient
@@ -337,3 +337,35 @@ def test_empty_switch_does_nothing(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.delenv("CRAWL_STORES", raising=False)
     assert cli.enabled_stores() == []
     assert cli.run([], 10) == 0
+
+
+@needs_db
+def test_collected_products_are_read_daily_without_ending_discovery(db: psycopg.Connection):
+    def add(prefix: str, count: int, price: int | None, age: str) -> None:
+        for number in range(count):
+            db.execute(
+                """INSERT INTO crawl_url (source, external_id, url, last_price_minor,
+                       last_outcome, last_fetched_at, next_fetch_at, search_text)
+                   VALUES ('koton', %s, %s, %s, %s,
+                       now() - %s::interval,
+                       now() + CASE WHEN %s::int IS NULL THEN '0'
+                                    ELSE '13 days' END::interval, '')""",
+                (
+                    f"{prefix}{number}",
+                    f"https://www.koton.com/{prefix}{number}/",
+                    price,
+                    "ok" if price else None,
+                    age,
+                    price,
+                ),
+            )
+
+    add("old", 10, 100, "2 days")
+    add("today", 3, 100, "1 hour")
+    add("new", 10, None, "0")
+
+    picked = [target.external_id for target in due_targets(db, "koton", 10)]
+    assert sum(i.startswith("old") for i in picked) == 8
+    assert sum(i.startswith("new") for i in picked) == 2
+    # Unused room goes to the other group.
+    assert len(due_targets(db, "koton", 100)) == 20
