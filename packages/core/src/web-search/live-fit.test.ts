@@ -63,7 +63,7 @@ const opts = (queryText: string, over: Partial<LiveFitOptions> = {}): LiveFitOpt
 const titlesOf = (list: { product: LiveProduct }[]): string[] => list.map((x) => x.product.title);
 
 describe("fitLiveProducts: bağlamsal uygunluk (genel yasak yok)", () => {
-  it("klavye: switch, mousepad, yapboz ve tuş kapağı ana ürünlerin ALTINA iner, hiçbiri yasaklanmaz", () => {
+  it("klavye: switch, mousepad, yapboz ve tuş kapağı kesin yanlış tür olarak listeyi DOLDURMAZ (karar 0412)", () => {
     const keyboards = [
       one("Logitech G Pro Mekanik Oyuncu Klavyesi", 3500),
       one("Redragon K552 Mekanik Klavye", 1200),
@@ -93,19 +93,21 @@ describe("fitLiveProducts: bağlamsal uygunluk (genel yasak yok)", () => {
     expect(r.stats).toMatchObject({
       total: 8,
       fit: 2,
-      demoted: 6,
-      rejected: 0,
+      demoted: 0,
+      rejected: 6,
+      wrongTypeDropped: 6,
       conditionalDropped: 0,
     });
-    expect(titlesOf(r.shown.slice(0, 2))).toEqual([keyboards[0]?.title, keyboards[1]?.title]);
-    expect(r.shown.slice(0, 2).every((x) => x.fit.verdict === "fit")).toBe(true);
-    expect(r.shown.slice(2).every((x) => x.fit.verdict === "demoted")).toBe(true);
-    expect(r.shown).toHaveLength(8); // hiçbir ürün gizlenmedi
-    // yapboz nedeni tema sözü
-    const yapboz = r.shown.find((x) => x.product.title.startsWith("Klavye Tasarımlı Yapboz"));
+    expect(titlesOf(r.shown)).toEqual([keyboards[0]?.title, keyboards[1]?.title]);
+    expect(r.shown.every((x) => x.fit.verdict === "fit")).toBe(true);
+    // Elenenler nedenleriyle kayıtlıdır (ölçüm ve tanı için): yapboz tema sözü, switch seti kural aşağı itmesi.
+    const yapboz = r.rejected.find((x) => x.product.title.startsWith("Klavye Tasarımlı Yapboz"));
     expect(yapboz?.fit.reasons).toContain("theme_word");
-    const switchSet = r.shown.find((x) => x.product.title.startsWith("Mekanik Klavye Switch Seti"));
+    const switchSet = r.rejected.find((x) =>
+      x.product.title.startsWith("Mekanik Klavye Switch Seti"),
+    );
     expect(switchSet?.fit.reasons).toContain("rule_demoted");
+    expect(r.rejected.every((x) => x.fit.verdict === "rejected")).toBe(true);
   });
 
   it("klavye aksesuarı istenirse (tuş kapağı) aynı ürün ana ürün olur", () => {
@@ -116,7 +118,7 @@ describe("fitLiveProducts: bağlamsal uygunluk (genel yasak yok)", () => {
     expect(r.stats.fit).toBe(1);
   });
 
-  it("kulaklık: kılıf ve yedek ped aşağı iner; 'kulaklık kılıfı' aranırsa kılıf öne çıkar", () => {
+  it("kulaklık: kılıf ve yedek ped listeye girmez; 'kulaklık kılıfı' aranırsa kılıf öne çıkar", () => {
     const list = [
       one("Sony WH-1000XM5 için Kulaklık Kılıfı Taşıma Çantası", 300),
       one("Sony WH-1000XM5 Kablosuz Kulaklık", 9000),
@@ -124,10 +126,10 @@ describe("fitLiveProducts: bağlamsal uygunluk (genel yasak yok)", () => {
       one("JBL Tune 510BT Bluetooth Kulaklık", 1500),
     ];
     const plain = fitLiveProducts(list, opts("kulaklık"));
-    expect(titlesOf(plain.shown.slice(0, 2)).sort()).toEqual(
+    expect(titlesOf(plain.shown).sort()).toEqual(
       ["JBL Tune 510BT Bluetooth Kulaklık", "Sony WH-1000XM5 Kablosuz Kulaklık"].sort(),
     );
-    expect(plain.stats).toMatchObject({ fit: 2, demoted: 2, rejected: 0 });
+    expect(plain.stats).toMatchObject({ fit: 2, demoted: 0, rejected: 2, wrongTypeDropped: 2 });
 
     const wantsCase = fitLiveProducts(list, opts("kulaklık kılıfı"));
     expect(titlesOf(wantsCase.shown.slice(0, 1))).toEqual([
@@ -146,7 +148,7 @@ describe("fitLiveProducts: bağlamsal uygunluk (genel yasak yok)", () => {
     ]);
   });
 
-  it("iPhone: telefon önde, kılıf/ekran koruyucu/kablo geride", () => {
+  it("iPhone: telefon kalır, kılıf ve ekran koruyucu listeye girmez", () => {
     const list = [
       one("iPhone 17 Kılıf Şeffaf Silikon", 150),
       one("Apple iPhone 17 256 GB Akıllı Telefon", 70000),
@@ -154,16 +156,16 @@ describe("fitLiveProducts: bağlamsal uygunluk (genel yasak yok)", () => {
       one("Apple iPhone 17 256 GB Cep Telefonu Aksesuarsız Kutu", 65000),
     ];
     const r = fitLiveProducts(list, opts("iphone 17"));
-    expect(titlesOf(r.shown.slice(0, 2)).sort()).toEqual(
+    expect(titlesOf(r.shown).sort()).toEqual(
       [
         "Apple iPhone 17 256 GB Akıllı Telefon",
         "Apple iPhone 17 256 GB Cep Telefonu Aksesuarsız Kutu",
       ].sort(),
     );
-    expect(r.stats).toMatchObject({ fit: 2, demoted: 2 });
+    expect(r.stats).toMatchObject({ fit: 2, demoted: 0, wrongTypeDropped: 2 });
   });
 
-  it("switch: switch ürünleri korunur, yalnız Switch kılıfı geride", () => {
+  it("switch: switch ürünleri korunur, yalnız Switch kılıfı listeden çıkar", () => {
     const list = [
       one("Nintendo Switch OLED Model Oyun Konsolu", 14000),
       one("TP-Link TL-SG1008D 8 Port Gigabit Switch", 900),
@@ -172,11 +174,11 @@ describe("fitLiveProducts: bağlamsal uygunluk (genel yasak yok)", () => {
       one("Nintendo Switch Oyun Kılıfı Taşıma Çantası", 250),
     ];
     const r = fitLiveProducts(list, opts("switch"));
-    expect(r.stats).toMatchObject({ total: 5, fit: 4, demoted: 1, rejected: 0 });
-    expect(titlesOf(r.shown.slice(4))).toEqual(["Nintendo Switch Oyun Kılıfı Taşıma Çantası"]);
+    expect(r.stats).toMatchObject({ total: 5, fit: 4, demoted: 0, wrongTypeDropped: 1 });
+    expect(titlesOf(r.rejected)).toEqual(["Nintendo Switch Oyun Kılıfı Taşıma Çantası"]);
   });
 
-  it("açık olumsuzluk ('kılıf hariç') sınıfı eler; diğer aksesuar yine yalnız aşağı iner", () => {
+  it("açık olumsuzluk ('kılıf hariç') sınıfı eler; diğer aksesuar da kesin yanlış tür olarak çıkar", () => {
     const r = fitLiveProducts(
       [
         one("Apple iPhone 17 256 GB", 70000),
@@ -185,8 +187,8 @@ describe("fitLiveProducts: bağlamsal uygunluk (genel yasak yok)", () => {
       ],
       opts("iphone 17 kılıf hariç"),
     );
-    expect(r.stats).toMatchObject({ fit: 1, demoted: 1, rejected: 1 });
-    expect(r.rejected[0]?.fit.reasons).toContain("rule_excluded");
+    expect(r.stats).toMatchObject({ fit: 1, demoted: 0, rejected: 2, wrongTypeDropped: 1 });
+    expect(r.rejected.flatMap((x) => x.fit.reasons)).toContain("rule_excluded");
   });
 
   it("koşullu kural: havuzda ≥10 ana ürün varsa laptop çantası elenir, daha azsa yalnız aşağı iner", () => {
@@ -248,16 +250,13 @@ describe("bütçe: deterministik ve SERT filtre", () => {
     expect(fit.offers.map((o) => o.budget)).toEqual(["over", "in"]);
   });
 
-  it("bütçe içinde ama aksesuar olan ürün (yedek fırça) elenmez, ana ürünlerin altında kalır", () => {
+  it("bütçe içinde ama aksesuar olan ürün (yedek fırça) kesin yanlış tür olarak listeye girmez", () => {
     const r = fitLiveProducts(
       [one("Robot Süpürge Yedek Fırça Seti", 300), one("Xiaomi Robot Süpürge S10", 4500)],
       budget,
     );
-    expect(titlesOf(r.shown)).toEqual([
-      "Xiaomi Robot Süpürge S10",
-      "Robot Süpürge Yedek Fırça Seti",
-    ]);
-    expect(r.stats).toMatchObject({ fit: 1, demoted: 1, rejected: 0 });
+    expect(titlesOf(r.shown)).toEqual(["Xiaomi Robot Süpürge S10"]);
+    expect(r.stats).toMatchObject({ fit: 1, demoted: 0, rejected: 1, wrongTypeDropped: 1 });
   });
 
   it("aksesuar da bütçe dışıysa elenir: bütçe aksesuar için de bağlayıcı", () => {
@@ -458,5 +457,82 @@ describe("aksesuar sızıntısı: model numaralı sorguda fiyat aykırılığı 
       opts("iphone 15"),
     );
     expect(out.stats.demoted).toBe(0);
+  });
+});
+
+describe("kesin yanlış tür listeyi doldurmaz (karar 0412)", () => {
+  // Başlıklar 1 Ocak 2027 canlı sohbet testinden: "Gözlükten başlayalım" ardından arama.
+  const sunglasses = [
+    one("Langdon Siyah Unisex Güneş Gözlüğü", 3590),
+    one("Erkek Güneş Gözlüğü", 10800),
+    one(
+      "Project Mayhem Sunglasses Fight Club Oliver Peoples 523 Men Red Lens Sunglasses: With Box",
+      538,
+    ),
+  ];
+  const cases = [
+    one(
+      "Tylers and Snowis Merch Glasses Case for Girl Boy Convenient Zipper Sunglasses Storage Box Anti-Pressure Eyewear Container",
+      374,
+    ),
+    one("Güneş Gözlüğü Kılıfı Fermuarlı Sert Taşıma Kutusu", 120),
+    one("Gözlük Temizleme Bezi Mikrofiber 10 Adet", 60),
+    one("Gözlük Kutusu Katlanabilir", 90),
+  ];
+
+  it("gözlük: kılıf, kutu ve temizleme bezi listeye girmez, gerçek gözlükler kalır", () => {
+    const r = fitLiveProducts(
+      [
+        cases[0],
+        sunglasses[0],
+        cases[1],
+        sunglasses[1],
+        cases[2],
+        cases[3],
+        sunglasses[2],
+      ] as LiveProduct[],
+      opts("güneş gözlüğü"),
+    );
+    expect(titlesOf(r.shown).sort()).toEqual(sunglasses.map((p) => p.title).sort());
+    expect(r.stats).toMatchObject({ fit: 3, wrongTypeDropped: 4, demoted: 0 });
+  });
+
+  it("karakter adı sorguda olsa da gözlük türü ve aksesuar elemesi aynı çalışır (genel kural)", () => {
+    const r = fitLiveProducts(
+      [cases[0], sunglasses[0]] as LiveProduct[],
+      opts("Tyler Durden güneş gözlüğü"),
+    );
+    expect(titlesOf(r.shown)).toEqual([sunglasses[0]?.title]);
+  });
+
+  it("kullanıcı aksesuar istiyorsa aksesuar araması bozulmaz: 'gözlük kılıfı' kılıfı gösterir", () => {
+    const r = fitLiveProducts(
+      [cases[0], cases[1], sunglasses[0]] as LiveProduct[],
+      opts("gözlük kılıfı"),
+    );
+    expect(r.stats.wrongTypeDropped).toBe(0);
+    expect(titlesOf(r.shown)).toEqual(expect.arrayContaining([cases[0]?.title, cases[1]?.title]));
+    expect(titlesOf(r.shown.slice(0, 2)).sort()).toEqual([cases[0]?.title, cases[1]?.title].sort());
+  });
+
+  it("yalnızca yanlış türler geldiyse liste BOŞ kalır (alakasızla doldurulmaz)", () => {
+    const r = fitLiveProducts(
+      [cases[0], cases[1], cases[2]] as LiveProduct[],
+      opts("güneş gözlüğü"),
+    );
+    expect(r.shown).toHaveLength(0);
+    expect(r.alternatives).toHaveLength(0);
+    expect(r.stats).toMatchObject({ total: 3, fit: 0, wrongTypeDropped: 3 });
+  });
+
+  it("aksesuar sorgusu sorgu düzeyindedir: kılıf sorgusunda ana ürün aksesuar sayılmaz", () => {
+    const r = fitLiveProducts(
+      [
+        one("Sony WH-1000XM5 Kablosuz Kulaklık", 9000),
+        one("Sony WH-1000XM5 için Kulaklık Kılıfı", 300),
+      ],
+      opts("kulaklık kılıfı"),
+    );
+    expect(r.stats.wrongTypeDropped).toBe(0);
   });
 });

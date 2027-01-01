@@ -43,6 +43,7 @@ import {
   type SessionUser,
 } from "@arilla/core";
 import { autoLiveSections, CHAT_LIVE_AUTO_COPY } from "@arilla/core/chat-auto-sections";
+import { standaloneResearchNote } from "@arilla/core/chat-message-plan";
 import {
   buildResearchTimeline,
   isChatResearchTimelineEnabled,
@@ -503,7 +504,10 @@ function sourcesBlock(run: ResearchRunView): MobileBlock[] {
 }
 
 function researchBlocks(run: ResearchRunView): MobileBlock[] {
-  if (run.status === "skipped") return [];
+  if (run.status === "skipped") {
+    // Karar 0412: web ile aynı karar (`standaloneResearchNote`); atlanan koşu başarısızlık değildir, yalnız gizlilik notu var.
+    return standaloneResearchNote(run) === "privacy" ? [text(RESEARCH_COPY.privacySkipped)] : [];
+  }
   // Web'deki `ResearchLive`: süren koşu kendi adımlarını ve bölümlerini yoklayarak gösterir.
   if (run.status === "queued" || run.status === "running") {
     return [{ type: "pending", reason: "research" }];

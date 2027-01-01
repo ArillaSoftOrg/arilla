@@ -120,6 +120,18 @@ const TYPES: RuleType[] = [
     surfaces: t(["klavye", "tr", "stem"], ["keyboard", "en", "stem"]),
   },
   {
+    // Gözlük bir ürün türüdür (güneş/numara gözlüğü, "gözlüğü" hâli dâhil). Sorguda "gözlük kılıfı" gibi bir sınıf
+    // ifadesi varsa tür sayılmaz (aynı ilke: klavye kılıfı). Yalnız "glasses" yazılmaz: bardak da "glasses"tır.
+    id: "eyewear",
+    surfaces: t(
+      ["gozluk", "tr", "stem"],
+      ["gozlug", "tr", "stem"],
+      ["sunglasses", "en", "stem"],
+      ["eyeglasses", "en", "stem"],
+      ["eyewear", "en", "stem"],
+    ),
+  },
+  {
     id: "perfume",
     surfaces: t(
       ["parfum", "tr", "stem"],
@@ -810,6 +822,41 @@ const CLASSES: RuleClass[] = [
     ),
   },
   {
+    // Gözlüğün kendisi olmayan taşıma/bakım/onarım ürünleri (yalnız gözlük türünde): kutu, kese, bez, zincir,
+    // burun pedi, vida. "case"/"kılıf" global `case` sınıfındadır.
+    id: "eyewear_accessory",
+    kind: "accessory",
+    surfaces: weak(
+      ["kutu", "tr"],
+      ["kutusu", "tr"],
+      ["kese", "tr", "stem"],
+      ["temizleme bezi", "tr", "stem"],
+      ["temizlik bezi", "tr", "stem"],
+      ["mikrofiber bez", "tr", "stem"],
+      ["zincir", "tr", "stem"],
+      ["burun pedi", "tr", "stem"],
+      ["burunluk", "tr", "stem"],
+      ["glasses box", "en", "stem"],
+      ["glasses pouch", "en", "stem"],
+      ["glasses chain", "en", "stem"],
+      ["glasses cord", "en", "stem"],
+      ["glasses strap", "en", "stem"],
+      ["glasses holder", "en", "stem"],
+      ["eyeglass chain", "en", "stem"],
+      ["eyeglass cord", "en", "stem"],
+      ["eyeglass holder", "en", "stem"],
+      ["eyeglass repair", "en", "stem"],
+      ["cleaning cloth", "en", "stem"],
+      ["lens cloth", "en", "stem"],
+      ["lens cleaner", "en", "stem"],
+      ["nose pad", "en", "stem"],
+      ["storage box", "en", "stem"],
+      ["pouch", "en", "stem"],
+      ["lanyard", "en", "stem"],
+      ["retainer", "en", "stem"],
+    ),
+  },
+  {
     id: "calculator",
     kind: "accessory",
     surfaces: weak(["calculator", "en", "stem"], ["hesap makinesi", "tr", "stem"]),
@@ -1058,6 +1105,7 @@ const TYPE_CLASSES: Record<string, string[]> = {
   keyboard: ["desk_pad", "decal", "keyboard_accessory", "laptop_keyboard", "calculator"],
   // Karar 0314: "keyboard" ve "peripheral" (klavye mouse seti) bilerek yok.
   mouse: ["desk_pad", "decal", "mouse_part"],
+  eyewear: ["case", "eyewear_accessory"],
   perfume: ["sample", "empty_bottle"],
   sofa: ["slipcover", "spare_leg"],
   camera: [

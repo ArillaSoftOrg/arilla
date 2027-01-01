@@ -1,4 +1,5 @@
 import { findResearchProducts, loadResearchProducts, type ResearchRunView } from "@arilla/core";
+import { standaloneResearchNote } from "@arilla/core/chat-message-plan";
 import { getDatabase } from "@arilla/db";
 import { ProductCard } from "@arilla/ui";
 import { type ReactNode, Suspense } from "react";
@@ -303,11 +304,12 @@ export function ChatResearch({
     return <p className={styles.resultsNote}>{RESEARCH_COPY.stopped}</p>;
   }
   // Gizlilik süzgeci durdurduysa sessiz kalınmaz; diğer "atlandı" nedenleri (gerek yok) gizli kalır.
-  if (run.status === "skipped" && run.failure === "ineligible_question") {
+  if (standaloneResearchNote(run) === "privacy") {
     return <p className={styles.resultsNote}>{RESEARCH_COPY.privacySkipped}</p>;
   }
-  // Metinsiz başarısızlık: `chat-thread` katalog aramasını kendi açıklamasıyla çizer.
-  if (standalone && (run.status === "failed" || run.status === "skipped")) {
+  // Metinsiz BAŞARISIZLIK: `chat-thread` katalog aramasını kendi açıklamasıyla çizer. Atlanan koşu (gerek yok /
+  // sorgu çıkmadı) başarısızlık değildir ve not almaz (karar 0412; mobil ile aynı: `standaloneResearchNote`).
+  if (standalone && standaloneResearchNote(run) === "failed") {
     return (
       <p className={styles.resultsNote}>
         {run.failure === "no_models" && hasConditions(run)

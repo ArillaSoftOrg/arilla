@@ -53,6 +53,18 @@ export function researchNoteKind(run: PlanRun): "started" | "budget" | "none" {
   return run.failure !== null && NOT_STARTED_FAILURES.has(run.failure) ? "none" : "started";
 }
 
+/**
+ * Aramasız (yalnız cevap) bir mesajın altındaki araştırma durumu notu (karar 0412). Web ve mobil aynı kararı verir;
+ * not YALNIZ sunucunun gerçekten yaptığı ya da engellediği şeyi söyler:
+ * - "privacy": gizlilik süzgeci araştırmayı durdurdu (kullanıcıdan istenen bir düzeltme var);
+ * - "failed": araştırma başlayıp metin üretemeden başarısız oldu;
+ * - "none": atlandı (gerek yok / sorgu çıkmadı), başlamadı ya da sürüyor; bu bir BAŞARISIZLIK değildir, uyarı yok.
+ */
+export function standaloneResearchNote(run: PlanRun): "privacy" | "failed" | "none" {
+  if (run.status === "skipped") return run.failure === "ineligible_question" ? "privacy" : "none";
+  return run.status === "failed" && run.texts.length === 0 ? "failed" : "none";
+}
+
 export function planAssistantMessage(input: {
   message: QuestionMessage;
   lastSeq: number;
