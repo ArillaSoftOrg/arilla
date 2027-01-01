@@ -19,6 +19,8 @@ export interface PriceHistorySummaryProps {
   horizonDays: number;
   /** Teklif kaynakta güncel doğrulanamıyorsa: eski fiyat güncelmiş gibi sunulmaz. */
   unverified?: boolean;
+  /** Bağlantı mağaza düğmesinin altında çiziliyorsa özet onu tekrarlamaz. */
+  showLink?: boolean;
 }
 
 /**
@@ -32,6 +34,7 @@ export function PriceHistorySummary({
   today,
   horizonDays,
   unverified = false,
+  showLink = true,
 }: PriceHistorySummaryProps) {
   if (points.length === 0) return null;
   const view = buildHistoryView(points, defaultRange(points, today, horizonDays), today);
@@ -67,9 +70,11 @@ export function PriceHistorySummary({
       {stale ? (
         <p className={styles.summaryWarn}>Son gözlem güncel değil; fiyat değişmiş olabilir.</p>
       ) : null}
-      <a className={styles.historyLink} href="#fiyat-gecmisi">
-        Fiyat geçmişini gör
-      </a>
+      {showLink ? (
+        <a className={styles.historyLink} href="#fiyat-gecmisi">
+          Fiyat geçmişini gör
+        </a>
+      ) : null}
     </div>
   );
 }

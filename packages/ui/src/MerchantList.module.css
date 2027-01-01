@@ -16,8 +16,8 @@
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
     "name total"
-    "meta total"
-    "diff total"
+    "diff diff"
+    "meta meta"
     "exit exit";
   align-items: start;
   column-gap: var(--space-4);
@@ -92,7 +92,7 @@
 .total {
   grid-area: total;
   font-size: var(--text-body-lg);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-normal);
   color: var(--ink);
   font-variant-numeric: tabular-nums;
@@ -140,8 +140,8 @@
     grid-template-columns: minmax(0, 1fr) auto 12rem;
     grid-template-areas:
       "name total exit"
-      "meta total exit"
-      "diff total exit";
+      "diff total exit"
+      "meta total exit";
     align-items: center;
     column-gap: var(--space-6);
   }
@@ -155,7 +155,7 @@
 @media (min-width: 768px) {
   .table .head,
   .table .row {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr) 8.5rem 11rem;
+    grid-template-columns: minmax(0, 1fr) minmax(8.5rem, 1fr) minmax(0, 1.2fr) minmax(0, 1fr) 13.75rem;
     column-gap: var(--space-4);
   }
 
@@ -169,14 +169,14 @@
   }
 
   .table .row {
-    grid-template-areas: "name meta diff total exit";
+    grid-template-areas: "name total diff meta exit";
   }
 
   .table .difference:empty {
     display: block;
   }
 
-  .headTotal {
-    text-align: end;
+  .table .total {
+    text-align: start;
   }
 }

@@ -10,8 +10,6 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-1);
-  padding-block: var(--space-2);
-  border-top: var(--border-width) solid var(--line);
 }
 
 .summaryLine {
@@ -110,15 +108,18 @@
 }
 
 .rangeBtn {
+  flex: 1 1 0;
+  max-width: 5rem;
+  white-space: nowrap;
   min-height: var(--size-touch-target);
   min-width: var(--size-touch-target);
-  padding: 0 var(--space-3);
+  padding: 0 var(--space-2);
   border: var(--border-width) solid var(--line-strong);
   border-radius: var(--radius-pill);
   background: var(--surface-raised);
   color: var(--ink);
   font: inherit;
-  font-size: var(--text-small);
+  font-size: var(--text-meta);
   cursor: pointer;
 }
 

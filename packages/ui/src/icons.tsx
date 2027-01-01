@@ -361,6 +361,14 @@ export function BellIcon(props: IconProps) {
   );
 }
 
+export function BookmarkIcon(props: IconProps) {
+  return (
+    <Svg {...props} defaultSize={20}>
+      <path d="M6 4h12v17l-6-4-6 4Z" />
+    </Svg>
+  );
+}
+
 /** Basarili islem isareti (karar 0376): renk kullanan yer verir. */
 export function CheckIcon(props: IconProps) {
   return (

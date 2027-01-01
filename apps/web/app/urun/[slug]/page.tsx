@@ -42,6 +42,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
+import { HOME_COPY } from "../../home-copy.ts";
 import { readConsent } from "../../lib/consent.ts";
 import { requireProductAccess } from "../../lib/dal.ts";
 import { FxCredit } from "../../lib/fx-display.tsx";
@@ -371,10 +372,19 @@ export default async function ProductPage({
             )}
 
             {/* 12. Kaynak + son güncelleme - design.md: "Fiyatın yanında güncellenme zamanı yazılır". */}
-            <div className={styles.priceMeta}>
+            <div
+              className={
+                presented.sourceLines.length > 1 ? styles.priceMetaStack : styles.priceMeta
+              }
+            >
               {presented.sourceLines.map((line) => (
                 <UpdatedAt key={line} text={line} />
               ))}
+              {/* Onaylı maket: kargo ve stok notu mağaza satırında, düğmeden önce. */}
+              {primary?.totalLabel ? <p className={styles.shipping}>{primary.totalLabel}</p> : null}
+              {primary?.totalLabel && primary.stockNote ? (
+                <p className={styles.stockUnknown}>{primary.stockNote}</p>
+              ) : null}
             </div>
 
             {/* Karar 0168: fiyat geçmişi özeti fiyatın hemen altında, tek tıkla bölüme gider. */}
@@ -385,6 +395,7 @@ export default async function ProductPage({
                 today={view.today}
                 horizonDays={view.history.horizonDays}
                 unverified={view.history.unverified}
+                showLink={!primary}
               />
             ) : variantMode ? (
               <a className={styles.compareLink} href="#fiyat-gecmisi">
@@ -449,19 +460,23 @@ export default async function ProductPage({
               >
                 {primary.label}
               </a>
-              {primary.totalLabel ? (
-                <p className={styles.primaryMeta}>
-                  <span>{primary.totalLabel}</span>
-                  {primary.stockNote ? (
-                    <span className={styles.stockUnknown}>{primary.stockNote}</span>
+              {/* Bağlantılar düğmenin altında tek satırda: mağaza düğmesi ilk ekrana yaklaşır. */}
+              {primary.compareLabel || (showHistory && !variantMode) ? (
+                <div className={styles.primaryLinks}>
+                  {primary.compareLabel ? (
+                    <a href="#magazalar" className={styles.compareLink}>
+                      {primary.compareLabel}
+                    </a>
                   ) : null}
-                </p>
+                  {showHistory && !variantMode ? (
+                    <a href="#fiyat-gecmisi" className={styles.compareLink}>
+                      Fiyat geçmişini gör
+                    </a>
+                  ) : null}
+                </div>
               ) : null}
-              {primary.compareLabel ? (
-                <a href="#magazalar" className={styles.compareLink}>
-                  {primary.compareLabel}
-                </a>
-              ) : null}
+              {/* design.md envanteri: affiliate bildirimi çıkış öncesi ve altbilgide. */}
+              <p className={styles.notice}>{HOME_COPY.affiliateNotice}</p>
             </div>
           ) : null}
 
