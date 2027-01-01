@@ -42,6 +42,11 @@ parçası değildir.
 - Mağaza tekliflerinde web ile iki stok farkı: `mobile-backend-handoff.md`.
 - Seçili çip gerçek sohbet sorusunda görülmedi; kullanım çubuğunun dolu hâli görülmedi.
 
+- Uygulamaya dönüş sayfası (`/mobil/giris`) lime (#785, karar 0398). Web şifre alanlarındaki
+  Caps Lock göstergesi fiziksel klavyeyle, Safari'de ve iOS'ta denenmedi.
+- #781 ve #784 main'dedir; kurulu uygulamaya ancak yeni bir derlemeyle ulaşır. Yeni derleme
+  alınmadı.
+
 ## Teknik borç
 
 - En büyük erişilebilirlik boyutunda (ölçek 3,57) başlık çubuğundaki "ManiCepte" taşıyor ve
