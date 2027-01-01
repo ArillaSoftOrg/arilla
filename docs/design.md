@@ -155,6 +155,23 @@ zemine karşı ~1.3:1). Yeni bir lime eylem bu tabloya eklenmeden kullanılmaz. 
 `brand` düğmesi yüklenirken (`aria-busy`) yarı saydamlaşmaz: koyu lime tonunda tam opak kalır ve
 etiketi okunur (~11:1). Diğer varyantların devre dışı görünümü değişmedi.
 
+### Başarı ve tasarruf rengi (karar 0376, PR 6)
+
+Yeşil metin ve simgede `--savings-ink` kullanılır (web; `--save` karşılığı). Renk tek başına bilgi
+taşımaz: yanında metin, simge ya da yön sözcüğü bulunur.
+
+| Durum | Görünüm |
+| --- | --- |
+| Tasarruf, fiyat düşüşü | Yeşil metin ve grafik işareti |
+| Anket, geri bildirim, iletişim gönderildi | Yeşil onay işareti; başlık ve metin nötr |
+| Sohbette "Ürün kaydedildi", "Fiyat alarmın aktif" | Bildirimde yeşil onay simgesi; metin nötr |
+| Ürün sayfasında "Kaydedildi", "Alarm kuruldu" | Nötr düğmede yeşil onay simgesi, tam opak. Stok alarmında (siyah/beyaz düğme) simge durum satırında |
+| Kaldırma, bilgi, hata, karşılaştırma seçimi | Yeşil değil |
+| Fiyat artışı | Nötr (`--ink-secondary`); yön oku ve "yükseldi"/"arttı", tutar ve yüzde. Kırmızı yalnız hata ve silme içindir |
+
+Fiyat geçmişi grafiğindeki en yüksek fiyat işareti (`--alert`) artış bildirimi değildir, değişmedi.
+Karar 0372'nin "Son görülen fiyat" kuralları aynen geçerlidir; düşüşteki "↓ %N" karar 0399'dadır.
+
 ### Onay pencereleri (karar 0395)
 
 Tek bileşen `ConfirmDialog` (`packages/ui`): yerel modal `<dialog>`, `alertdialog` rolü, başlık ve

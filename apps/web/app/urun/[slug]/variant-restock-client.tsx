@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@arilla/ui";
+import { Button, CheckIcon } from "@arilla/ui";
 import { useState } from "react";
 import { LoginGateModal } from "../../login-gate-modal-client.tsx";
 import { createAlertAction } from "./actions.ts";
@@ -63,6 +63,7 @@ export function VariantRestockClient({
       </Button>
       {/* Canli bolge once bos olarak var olmali ki sonradan gelen metin okunsun. */}
       <p role="status" className={styles.statusText}>
+        {status === "created" ? <CheckIcon className={styles.doneIcon} size={16} /> : null}
         {status === "created"
           ? `${label} stoğa gelince haber vereceğiz.`
           : status === "error"

@@ -88,7 +88,7 @@
 }
 
 .badge {
-  color: var(--save);
+  color: var(--savings-ink);
   font-size: var(--text-meta);
   font-weight: var(--font-weight-semibold);
   white-space: nowrap;
@@ -120,7 +120,7 @@
 }
 
 .savings {
-  color: var(--save);
+  color: var(--savings-ink);
   line-height: 1.3;
 }
 
@@ -131,13 +131,13 @@
 
 .spark polyline {
   fill: none;
-  stroke: var(--save);
+  stroke: var(--savings-ink);
   stroke-width: 1.5;
   stroke-linejoin: round;
 }
 
 .spark circle {
-  fill: var(--save);
+  fill: var(--savings-ink);
 }
 
 .approx,
