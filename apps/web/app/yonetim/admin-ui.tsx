@@ -229,13 +229,23 @@ export function KpiGroup({
 /* ----------------------------------------------------------------------- */
 
 /** Yan yana, ince ayraçlı kompakt gösterge şeridi. */
-export function StatStrip({ label, children }: { label?: string; children: ReactNode }) {
+export function StatStrip({
+  label,
+  cards,
+  children,
+}: {
+  label?: string;
+  /** Ana göstergeler: ayrı, büyük sayılı kartlar (ilk kart öne çıkan). */
+  cards?: boolean;
+  children: ReactNode;
+}) {
+  const className = cards ? styles.statCards : styles.statStrip;
   return label ? (
-    <section className={styles.statStrip} aria-label={label}>
+    <section className={className} aria-label={label}>
       {children}
     </section>
   ) : (
-    <div className={styles.statStrip}>{children}</div>
+    <div className={className}>{children}</div>
   );
 }
 

@@ -60,12 +60,17 @@ export function ClicksBars(props: Parameters<typeof ClicksChart>[0]) {
   const values = series.map((point) => point.clicks);
   const total = values.reduce((sum, value) => sum + value, 0);
   const first = series[0];
+  const middle = series[Math.floor((series.length - 1) / 2)];
   const last = series[series.length - 1];
   return (
     <BarChart
       label={`${unitLabel} bazında ${valueLabel.toLowerCase()}: ${series.length} dönem, toplam ${formatCount(total)}, en yüksek ${formatCount(Math.max(0, ...values))}.`}
       values={values}
-      axis={first && last ? [formatLabel(first.label), formatLabel(last.label)] : []}
+      axis={
+        first && middle && last
+          ? [formatLabel(first.label), formatLabel(middle.label), formatLabel(last.label)]
+          : []
+      }
     >
       <DataTable<ClickPoint>
         label={`${unitLabel} bazında ${valueLabel.toLowerCase()}`}

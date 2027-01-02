@@ -478,6 +478,7 @@ describe.skipIf(!CHROME)("yönetim arayüzü - duyarlılık (gerçek Chrome)", (
     expect(overview.withAction).toBe(overview.items);
     // Karar 0419: öne çıkanlar, operasyon merkezi, sonra konu bölümleri.
     expect(overview.groups.headline).toEqual([
+      "Toplam hesap",
       "Aktif kullanıcı (7 gün)",
       "Yeni kayıt (7 gün)",
       "Metin araması (7 gün)",
@@ -492,8 +493,7 @@ describe.skipIf(!CHROME)("yönetim arayüzü - duyarlılık (gerçek Chrome)", (
       "Başarısız toplama (24 saat)",
     ]);
     // GA4 özeti kendi kartlarını ekler; hesap göstergeleri başta ve sabittir.
-    expect(overview.groups.kullanicilar?.slice(0, 5)).toEqual([
-      "Toplam hesap",
+    expect(overview.groups.kullanicilar?.slice(0, 4)).toEqual([
       "Yeni kayıt (bugün)",
       "Yeni kayıt (30 gün)",
       "Aktif kullanıcı (bugün)",

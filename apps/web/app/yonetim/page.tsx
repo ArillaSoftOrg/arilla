@@ -17,6 +17,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { requireCapability } from "../lib/dal.ts";
 import styles from "./admin.module.css";
+import { MobileFold } from "./admin-fold.tsx";
 import {
   AlertSummaryList,
   BarList,
@@ -51,6 +52,16 @@ import {
   ZeroResultPanel,
 } from "./overview-sections.tsx";
 import { TrafficSummaryGroup } from "./traffic-summary.tsx";
+
+/** Boru hattı listesinde sıra: önce ilgilenilmesi gerekenler, sonra kanıtsızlar, en son güncel olanlar. */
+const PIPELINE_ORDER = { warning: 0, unknown: 1, behind: 2, none: 3, ok: 4 } as const;
+const PIPELINE_TONE = {
+  warning: "critical",
+  unknown: "neutral",
+  behind: "warning",
+  none: "neutral",
+  ok: "success",
+} as const;
 
 /** Duruma göre sayıları dağılım çubuklarına çevirir. */
 function statusBars(record: Record<string, number>) {
@@ -147,9 +158,9 @@ export default async function AdminOverviewPage() {
   const failedLinks = overview.linkRequests7d.failed ?? 0;
   const cost24h = formatCost(overview.apiUsage.last24h);
   const cost7d = formatCost(overview.apiUsage.last7d);
-  const pipelineIssues = pipeline.filter(
-    (stage) => stage.state === "warning" || stage.state === "behind" || stage.state === "unknown",
-  );
+  const stages = [...pipeline].sort((a, b) => PIPELINE_ORDER[a.state] - PIPELINE_ORDER[b.state]);
+  const stageCount = (...states: (keyof typeof PIPELINE_ORDER)[]) =>
+    stages.filter((stage) => states.includes(stage.state)).length;
   const search = overview.textSearch7d;
   const queueOverThreshold = overview.pendingMatches > MATCH_QUEUE_ALERT_THRESHOLD;
   const attentionMerchants = overview.ingest.attention;
@@ -159,13 +170,21 @@ export default async function AdminOverviewPage() {
 
   return (
     <div className={styles.page}>
-      <PageHeader
-        title="Genel bakış"
-        description={`Son güncelleme ${formatDateTime(overview.generatedAt)}`}
-        actions={<AttentionSummary attention={attention} />}
-      />
+      <div className={styles.overviewHead}>
+        <PageHeader
+          title="Genel bakış"
+          description={`Son güncelleme ${formatDateTime(overview.generatedAt)}`}
+          actions={<AttentionSummary attention={attention} />}
+        />
+      </div>
 
-      <StatStrip label="Öne çıkan göstergeler">
+      <StatStrip label="Öne çıkan göstergeler" cards>
+        <Stat
+          label="Toplam hesap"
+          value={formatCount(users.total)}
+          note="Tüm zamanlar · yönetici ve test dahil"
+          href={linkIf("users.read", "/yonetim/kullanicilar")}
+        />
         <Stat
           label="Aktif kullanıcı (7 gün)"
           value={formatCount(users.active7d)}
@@ -214,42 +233,42 @@ export default async function AdminOverviewPage() {
         />
       </StatStrip>
 
-      <div className={styles.command} data-charts={showTraffic || showExits}>
-        <section className={styles.ops} aria-labelledby="operasyon">
-          <div className={styles.opsHead}>
-            <h2 id="operasyon" className={styles.sectionTitle}>
-              Operasyon merkezi
-            </h2>
-          </div>
-          <div className={styles.todo}>
+      <section className={styles.ops} aria-labelledby="operasyon">
+        <div className={styles.opsHead}>
+          <h2 id="operasyon" className={styles.sectionTitle}>
+            Operasyon merkezi
+          </h2>
+        </div>
+        <div className={styles.todo}>
+          <Stat
+            label="Bekleyen eşleştirme"
+            value={formatCount(overview.pendingMatches)}
+            tone={queueOverThreshold ? "warning" : "neutral"}
+            status={queueOverThreshold ? `${MATCH_QUEUE_ALERT_THRESHOLD} eşiğinin üstünde` : null}
+            href={linkIf("matching.review", "/yonetim/eslestirme")}
+          />
+          {overview.inboxNew === null ? null : (
             <Stat
-              label="Bekleyen eşleştirme"
-              value={formatCount(overview.pendingMatches)}
-              tone={queueOverThreshold ? "warning" : "neutral"}
-              status={queueOverThreshold ? `${MATCH_QUEUE_ALERT_THRESHOLD} eşiğinin üstünde` : null}
-              href={linkIf("matching.review", "/yonetim/eslestirme")}
+              label="Yeni mesaj"
+              value={formatCount(overview.inboxNew)}
+              href={linkIf("messages.read", "/yonetim/mesajlar?durum=new")}
             />
-            {overview.inboxNew === null ? null : (
-              <Stat
-                label="Yeni mesaj"
-                value={formatCount(overview.inboxNew)}
-                href={linkIf("messages.read", "/yonetim/mesajlar?durum=new")}
-              />
-            )}
-            <Stat
-              label="Dikkat isteyen mağaza"
-              value={formatCount(attentionMerchants.length)}
-              tone={attentionMerchants.length > 0 ? "warning" : "neutral"}
-              href="#dikkat"
-            />
-            <Stat
-              label="Başarısız toplama (24 saat)"
-              value={formatCount(failedRuns)}
-              tone={failedRuns > 0 ? "critical" : "neutral"}
-              href={linkIf("ingest.read", "/yonetim/ingest?durum=failed")}
-            />
-          </div>
+          )}
+          <Stat
+            label="Dikkat isteyen mağaza"
+            value={formatCount(attentionMerchants.length)}
+            tone={attentionMerchants.length > 0 ? "warning" : "neutral"}
+            href="#dikkat"
+          />
+          <Stat
+            label="Başarısız toplama (24 saat)"
+            value={formatCount(failedRuns)}
+            tone={failedRuns > 0 ? "critical" : "neutral"}
+            href={linkIf("ingest.read", "/yonetim/ingest?durum=failed")}
+          />
+        </div>
 
+        <div className={styles.opsBody}>
           <div className={styles.opsPart}>
             <h3 id="simdi-dikkat" className={styles.opsTitle}>
               Şimdi dikkat isteyenler
@@ -264,66 +283,51 @@ export default async function AdminOverviewPage() {
           <div className={styles.opsPart}>
             <h3 id="boru-hatti" className={styles.opsTitle}>
               Veri boru hattı
+              <span className={styles.opsTally}>
+                {`${formatCount(stageCount("ok"))} güncel · ${formatCount(stageCount("none"))} kanıt yok · ${formatCount(stageCount("warning", "behind", "unknown"))} takip`}
+              </span>
             </h3>
-            {pipelineIssues.length === 0 ? (
-              <p className={styles.muted}>Tüm aşamaların son kanıtı güncel ya da henüz veri yok.</p>
-            ) : (
-              <ul className={styles.stages}>
-                {pipelineIssues.map((stage) => (
-                  <li key={stage.stage}>
-                    <StatusBadge
-                      tone={
-                        stage.state === "warning"
-                          ? "critical"
-                          : stage.state === "unknown"
-                            ? "neutral"
-                            : "warning"
-                      }
-                    >
-                      {pipelineStateLabel(stage.state)}
-                    </StatusBadge>
-                    <span>{PIPELINE_STAGE_INFO[stage.stage].label}</span>
-                    <span
-                      className={styles.meta}
-                    >{`son kanıt ${formatDateOrDash(stage.lastAt)}`}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <ul className={styles.stages}>
+              {stages.map((stage) => (
+                <li key={stage.stage}>
+                  <span>{PIPELINE_STAGE_INFO[stage.stage].label}</span>
+                  <span className={styles.meta}>
+                    {stage.lastAt ? formatDateTime(stage.lastAt) : "—"}
+                  </span>
+                  <StatusBadge tone={PIPELINE_TONE[stage.state]}>
+                    {pipelineStateLabel(stage.state)}
+                  </StatusBadge>
+                </li>
+              ))}
+            </ul>
           </div>
+        </div>
 
-          {can("operations.read") ? (
-            <div className={styles.opsFoot}>
-              <Link href="/yonetim/islemler">Tüm denetimler (sistem sağlığı)</Link>
-              <Link href="/yonetim/islemler#boru-hatti">Boru hattı aşamaları</Link>
-            </div>
-          ) : null}
-        </section>
-
-        {showTraffic || showExits ? (
-          <div className={styles.charts}>
-            {showTraffic ? (
-              <Suspense fallback={<PanelSkeleton />}>
-                <VisitorTrendPanel actor={actor} />
-              </Suspense>
-            ) : null}
-            {showExits ? (
-              <Suspense fallback={<PanelSkeleton />}>
-                <StoreExitPanel actor={actor} />
-              </Suspense>
-            ) : null}
+        {can("operations.read") ? (
+          <div className={styles.opsFoot}>
+            <Link href="/yonetim/islemler">Tüm denetimler (sistem sağlığı)</Link>
+            <Link href="/yonetim/islemler#boru-hatti">Boru hattı aşamaları</Link>
           </div>
         ) : null}
-      </div>
+      </section>
+
+      {showTraffic || showExits ? (
+        <div className={styles.charts}>
+          {showTraffic ? (
+            <Suspense fallback={<PanelSkeleton />}>
+              <VisitorTrendPanel actor={actor} />
+            </Suspense>
+          ) : null}
+          {showExits ? (
+            <Suspense fallback={<PanelSkeleton />}>
+              <StoreExitPanel actor={actor} />
+            </Suspense>
+          ) : null}
+        </div>
+      ) : null}
 
       <Block id="kullanicilar" title="Ziyaretçiler ve kullanıcılar" scope="Hesaplar: tam sayım">
         <StatStrip>
-          <Stat
-            label="Toplam hesap"
-            value={formatCount(users.total)}
-            note="Yönetici ve test dahil"
-            href={linkIf("users.read", "/yonetim/kullanicilar")}
-          />
           <Stat
             label="Yeni kayıt (bugün)"
             value={formatCount(users.newToday.count)}
@@ -356,63 +360,69 @@ export default async function AdminOverviewPage() {
             />
           )}
         </StatStrip>
-        {showTraffic ? (
-          <>
-            {/* Karar 0087: GA4 yavaşsa genel bakışı bekletmez (kendi sınırı). */}
-            <Suspense fallback={<PanelSkeleton />}>
-              <TrafficSummaryGroup actor={actor} />
-            </Suspense>
-            <Suspense fallback={null}>
-              <TrafficBreakdowns actor={actor} />
-            </Suspense>
-          </>
-        ) : null}
+        <MobileFold label="Site trafiği ve dağılımlar">
+          {showTraffic ? (
+            <>
+              {/* Karar 0087: GA4 yavaşsa genel bakışı bekletmez (kendi sınırı). */}
+              <Suspense fallback={<PanelSkeleton />}>
+                <TrafficSummaryGroup actor={actor} />
+              </Suspense>
+              <Suspense fallback={null}>
+                <TrafficBreakdowns actor={actor} />
+              </Suspense>
+            </>
+          ) : null}
+        </MobileFold>
       </Block>
 
       <Block id="kullanim" title="Arama ve sohbet" scope="Son 7 gün · tam sayım">
-        <div className={styles.split3}>
-          <StatStrip>
-            <Stat
-              label="Sonuçsuz arama"
-              value={formatCount(search.zeroResults)}
-              note={`${formatCount(search.searches)} aramanın içinde`}
-              href={linkIf("dictionary.write", "/yonetim/sozluk?gun=7&sorun=zero")}
-            />
-            <Stat label="Yedek listeye düşen" value={formatCount(search.fallbacks)} />
-            <Stat
-              label="Aktif fiyat alarmı"
-              value={formatCount(overview.activePriceAlerts)}
-              href={linkIf("analytics.read", "/yonetim/yolculuk#alarmlar")}
-            />
-          </StatStrip>
-          <div className={styles.barBox}>
-            <BarList
-              label={`Link araması: ${formatCount(total(overview.linkRequests7d))}`}
-              items={statusBars(overview.linkRequests7d)}
-            />
-            {can("diagnostics.read") ? (
-              <Link
-                href={failedLinks > 0 ? "/yonetim/arama/link?durum=failed" : "/yonetim/arama/link"}
-              >
-                Link istekleri
-              </Link>
-            ) : null}
+        <StatStrip>
+          <Stat
+            label="Sonuçsuz arama"
+            value={formatCount(search.zeroResults)}
+            note={`${formatCount(search.searches)} aramanın içinde`}
+            href={linkIf("dictionary.write", "/yonetim/sozluk?gun=7&sorun=zero")}
+          />
+          <Stat label="Yedek listeye düşen" value={formatCount(search.fallbacks)} />
+          <Stat
+            label="Aktif fiyat alarmı"
+            value={formatCount(overview.activePriceAlerts)}
+            href={linkIf("analytics.read", "/yonetim/yolculuk#alarmlar")}
+          />
+        </StatStrip>
+        <MobileFold label="Link, görsel ve sonuçsuz sorgular">
+          <div className={styles.split}>
+            <div className={styles.barBox}>
+              <BarList
+                label={`Link araması: ${formatCount(total(overview.linkRequests7d))}`}
+                items={statusBars(overview.linkRequests7d)}
+              />
+              {can("diagnostics.read") ? (
+                <Link
+                  href={
+                    failedLinks > 0 ? "/yonetim/arama/link?durum=failed" : "/yonetim/arama/link"
+                  }
+                >
+                  Link istekleri
+                </Link>
+              ) : null}
+            </div>
+            <div className={styles.barBox}>
+              <BarList
+                label={`Görsel yükleme: ${formatCount(total(overview.imageUploads7d))}`}
+                items={statusBars(overview.imageUploads7d)}
+              />
+              {can("diagnostics.read") ? (
+                <Link href="/yonetim/arama/gorsel">Görsel yüklemeler</Link>
+              ) : null}
+            </div>
           </div>
-          <div className={styles.barBox}>
-            <BarList
-              label={`Görsel yükleme: ${formatCount(total(overview.imageUploads7d))}`}
-              items={statusBars(overview.imageUploads7d)}
-            />
-            {can("diagnostics.read") ? (
-              <Link href="/yonetim/arama/gorsel">Görsel yüklemeler</Link>
-            ) : null}
-          </div>
-        </div>
-        {can("diagnostics.read") ? (
-          <Suspense fallback={<PanelSkeleton />}>
-            <ZeroResultPanel actor={actor} />
-          </Suspense>
-        ) : null}
+          {can("diagnostics.read") ? (
+            <Suspense fallback={<PanelSkeleton />}>
+              <ZeroResultPanel actor={actor} />
+            </Suspense>
+          ) : null}
+        </MobileFold>
       </Block>
 
       {showExits ? (
@@ -421,9 +431,11 @@ export default async function AdminOverviewPage() {
           title="Mağaza yönlendirmeleri"
           scope="Attribution kaydı; davranış analitiği değil"
         >
-          <Suspense fallback={<PanelSkeleton />}>
-            <StoreExitBreakdowns actor={actor} />
-          </Suspense>
+          <MobileFold label="Yüzey, kanal ve mağaza dağılımı">
+            <Suspense fallback={<PanelSkeleton />}>
+              <StoreExitBreakdowns actor={actor} />
+            </Suspense>
+          </MobileFold>
         </Block>
       ) : null}
 
@@ -461,7 +473,7 @@ export default async function AdminOverviewPage() {
       ) : null}
 
       <Block id="sistem" title="Katalog ve veri akışı" scope="Güncel durum">
-        <div className={styles.split}>
+        <div>
           <StatStrip>
             <Stat
               label="Aktif mağaza"
@@ -480,6 +492,10 @@ export default async function AdminOverviewPage() {
               href={linkIf("catalog.read", "/yonetim/katalog/teklifler?durum=unmatched")}
             />
           </StatStrip>
+        </div>
+        <MobileFold
+          label={`Koşular ve mağaza ayrıntıları (${formatCount(attentionMerchants.length)})`}
+        >
           <div className={styles.barBox}>
             <BarList
               label={`Veri toplama koşuları (24 saat): ${formatCount(total(overview.ingest.runsLast24h))}`}
@@ -487,92 +503,92 @@ export default async function AdminOverviewPage() {
             />
             {can("ingest.read") ? <Link href="/yonetim/ingest">Koşular</Link> : null}
           </div>
-        </div>
-        <Panel
-          id="dikkat"
-          title="Dikkat gerektiren mağazalar"
-          description="Yalnızca aktif mağazalar. Kısmi koşu tek başına sorun sayılmaz (veri yazılmıştır)."
-          flush={shownMerchants.length > 0}
-          footer={
-            attentionMerchants.length > shownMerchants.length ? (
-              <>
-                {`${formatCount(shownMerchants.length)} / ${formatCount(attentionMerchants.length)} mağaza gösteriliyor (önem sırasıyla). `}
-                {can("merchant.read") ? (
-                  <Link href="/yonetim/magazalar?durum=aktif">Tüm aktif mağazalar</Link>
-                ) : null}
-              </>
-            ) : null
-          }
-        >
-          <DataTable<MerchantAttentionItem>
-            label="Dikkat gerektiren mağazalar"
-            rows={shownMerchants}
-            rowKey={(item) => item.merchantId}
-            stack
-            empty={<p className={styles.muted}>Dikkat gerektiren aktif mağaza yok.</p>}
-            columns={[
-              {
-                key: "magaza",
-                header: "Mağaza",
-                cell: (item) =>
-                  can("merchant.read") ? (
-                    <Link href={`/yonetim/magazalar/${item.merchantSlug}`}>
-                      {item.merchantName}
-                    </Link>
-                  ) : (
-                    item.merchantName
-                  ),
-              },
-              {
-                key: "durum",
-                header: "Durum",
-                cell: (item) => (
-                  <div className={styles.list}>
-                    {item.states.map((state) => (
-                      <span key={state} className={styles.statusBad}>
-                        {attentionLabel(state)}
-                      </span>
-                    ))}
-                    {item.failuresSinceSuccess > 1 ? (
-                      <span className={styles.meta}>
-                        {`${formatCount(item.failuresSinceSuccess)} başarısız koşu (son başarılıdan beri)`}
-                      </span>
-                    ) : null}
-                  </div>
-                ),
-              },
-              {
-                key: "kosu",
-                header: "Son koşu",
-                cell: (item) =>
-                  item.lastRun ? (
+          <Panel
+            id="dikkat"
+            title="Dikkat gerektiren mağazalar"
+            description="Yalnızca aktif mağazalar. Kısmi koşu tek başına sorun sayılmaz (veri yazılmıştır)."
+            flush={shownMerchants.length > 0}
+            footer={
+              attentionMerchants.length > shownMerchants.length ? (
+                <>
+                  {`${formatCount(shownMerchants.length)} / ${formatCount(attentionMerchants.length)} mağaza gösteriliyor (önem sırasıyla). `}
+                  {can("merchant.read") ? (
+                    <Link href="/yonetim/magazalar?durum=aktif">Tüm aktif mağazalar</Link>
+                  ) : null}
+                </>
+              ) : null
+            }
+          >
+            <DataTable<MerchantAttentionItem>
+              label="Dikkat gerektiren mağazalar"
+              rows={shownMerchants}
+              rowKey={(item) => item.merchantId}
+              stack
+              empty={<p className={styles.muted}>Dikkat gerektiren aktif mağaza yok.</p>}
+              columns={[
+                {
+                  key: "magaza",
+                  header: "Mağaza",
+                  cell: (item) =>
+                    can("merchant.read") ? (
+                      <Link href={`/yonetim/magazalar/${item.merchantSlug}`}>
+                        {item.merchantName}
+                      </Link>
+                    ) : (
+                      item.merchantName
+                    ),
+                },
+                {
+                  key: "durum",
+                  header: "Durum",
+                  cell: (item) => (
                     <div className={styles.list}>
-                      <StatusText status={item.lastRun.status} />
-                      {can("ingest.read") ? (
-                        <Link
-                          className={styles.meta}
-                          href={hrefWith("/yonetim/ingest", { magaza: item.merchantId })}
-                        >
-                          {formatDateTime(item.lastRun.startedAt)}
-                        </Link>
-                      ) : (
-                        <span className={styles.meta}>
-                          {formatDateTime(item.lastRun.startedAt)}
+                      {item.states.map((state) => (
+                        <span key={state} className={styles.statusBad}>
+                          {attentionLabel(state)}
                         </span>
-                      )}
+                      ))}
+                      {item.failuresSinceSuccess > 1 ? (
+                        <span className={styles.meta}>
+                          {`${formatCount(item.failuresSinceSuccess)} başarısız koşu (son başarılıdan beri)`}
+                        </span>
+                      ) : null}
                     </div>
-                  ) : (
-                    "Hiç çalışmadı"
                   ),
-              },
-              {
-                key: "yenileme",
-                header: "Son yenileme",
-                cell: (item) => formatDateOrDash(item.lastGoodAt),
-              },
-            ]}
-          />
-        </Panel>
+                },
+                {
+                  key: "kosu",
+                  header: "Son koşu",
+                  cell: (item) =>
+                    item.lastRun ? (
+                      <div className={styles.list}>
+                        <StatusText status={item.lastRun.status} />
+                        {can("ingest.read") ? (
+                          <Link
+                            className={styles.meta}
+                            href={hrefWith("/yonetim/ingest", { magaza: item.merchantId })}
+                          >
+                            {formatDateTime(item.lastRun.startedAt)}
+                          </Link>
+                        ) : (
+                          <span className={styles.meta}>
+                            {formatDateTime(item.lastRun.startedAt)}
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      "Hiç çalışmadı"
+                    ),
+                },
+                {
+                  key: "yenileme",
+                  header: "Son yenileme",
+                  cell: (item) => formatDateOrDash(item.lastGoodAt),
+                },
+              ]}
+            />
+          </Panel>
+        </MobileFold>
       </Block>
     </div>
   );

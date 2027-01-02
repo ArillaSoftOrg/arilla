@@ -17,3 +17,13 @@ Durum: öneri (2 Ocak 2027; tasarım onayı bekliyor). 0417'nin sayfa sırasın�
 
 - Grafik kitaplığı eklemek: sunucuda SVG/CSS yeterli, istemci betiği ve bağımlılık artmaz.
 - Arama, sohbet ve maliyet için günlük eğri: yeni sorgu gerektirir; bu aşamada yapılmaz.
+
+## İlk görsel incelemeden sonraki düzeltmeler
+
+- Menüde alt sayfa sayacı yoktur.
+- Ana göstergeler ayrı kartlardır; toplam hesap, dönem göstergelerinden ayrı ve öne çıkar.
+- Operasyon merkezi tam genişliktedir; iki grafik altında yan yanadır.
+- Boru hattında her aşama kendi durumuyla listelenir: "güncel" ile "kanıt yok" aynı cümlede toplanmaz.
+- Grafik serisi `--chart-series` belirtecidir: açık temada zeytin-lime (beyaz üzerinde 3:1 üstü), koyu
+  temada marka lime. Dikey eksen 0, orta ve yuvarlak tepe değeridir.
+- Telefonda ikincil istatistikler ve mağaza ayrıntıları açılır bölümdedir (`MobileFold`); geniş ekranda açıktır.

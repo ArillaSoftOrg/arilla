@@ -216,7 +216,6 @@ function NavGroup({
       >
         <NavIcon group={section.label} className={styles.navIcon} />
         <span className={styles.navHeadingText}>{section.label}</span>
-        {!open ? <span className={styles.navCount}>{section.items.length}</span> : null}
         <span className={styles.navChevron} aria-hidden="true" />
       </summary>
       <ul className={styles.navList}>

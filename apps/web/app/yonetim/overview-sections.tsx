@@ -77,6 +77,9 @@ const readExits = cache(async (actor: AdminActor) => {
   return { now, overview };
 });
 
+/** Grafik okuması: dönemin en yüksek günlük kullanıcı sayısı. */
+const peak = (values: readonly number[]) => Math.max(0, ...values);
+
 export async function VisitorTrendPanel({ actor }: { actor: AdminActor }) {
   const result = await readTraffic(actor);
   const ready = result.state === "ok" || result.state === "stale";
@@ -88,7 +91,25 @@ export async function VisitorTrendPanel({ actor }: { actor: AdminActor }) {
       actions={<Link href="/yonetim/trafik">Trafik ayrıntısı</Link>}
     >
       {ready ? (
-        <TrafficChart series={result.data.series} measure="users" granularity="gun" />
+        <>
+          <p className={styles.chartReadout}>
+            <span>
+              En yüksek gün{" "}
+              <strong>
+                {formatCount(peak(result.data.series.map((point) => point.current.users)))}
+              </strong>
+            </span>
+            {result.data.series.some((point) => point.previous) ? (
+              <span>
+                Önceki dönemde{" "}
+                <strong>
+                  {formatCount(peak(result.data.series.map((point) => point.previous?.users ?? 0)))}
+                </strong>
+              </span>
+            ) : null}
+          </p>
+          <TrafficChart series={result.data.series} measure="users" granularity="gun" />
+        </>
       ) : (
         <p className={styles.muted}>
           {result.state === "not_configured"
@@ -140,12 +161,25 @@ export async function StoreExitPanel({ actor }: { actor: AdminActor }) {
       ) : overview.totalClicks === 0 ? (
         <p className={styles.muted}>Son 30 günde mağaza çıkışı yok.</p>
       ) : (
-        <ClicksBars
-          series={fillDays(overview.byDay, CLICK_DAYS, now)}
-          unitLabel="Gün"
-          valueLabel="Çıkış"
-          formatLabel={shortDay}
-        />
+        <>
+          <p className={styles.chartReadout}>
+            <span>
+              Toplam (30 gün) <strong>{formatCount(overview.totalClicks)}</strong>
+            </span>
+            <span>
+              En yüksek gün{" "}
+              <strong>
+                {formatCount(Math.max(0, ...overview.byDay.map((row) => row.clicks)))}
+              </strong>
+            </span>
+          </p>
+          <ClicksBars
+            series={fillDays(overview.byDay, CLICK_DAYS, now)}
+            unitLabel="Gün"
+            valueLabel="Çıkış"
+            formatLabel={shortDay}
+          />
+        </>
       )}
     </Panel>
   );

@@ -272,14 +272,6 @@ details[open] > .navHeading .navChevron {
   transform: rotate(45deg);
 }
 
-.navCount {
-  margin-left: auto;
-  margin-right: var(--space-2);
-  color: var(--ink-muted);
-  font-weight: var(--font-weight-regular);
-  font-variant-numeric: tabular-nums;
-}
-
 .navList {
   display: grid;
   gap: 1px;
@@ -2087,13 +2079,13 @@ a.summaryStrip {
 }
 
 .chartArea {
-  fill: var(--admin-active-bg);
+  fill: color-mix(in srgb, var(--chart-series) 14%, transparent);
 }
 
 .chartLine {
   fill: none;
-  stroke: var(--admin-indicator);
-  stroke-width: 2;
+  stroke: var(--chart-series);
+  stroke-width: 2.5;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
@@ -2106,12 +2098,21 @@ a.summaryStrip {
   vector-effect: non-scaling-stroke;
 }
 
-.chartMax {
-  position: absolute;
-  top: 0;
-  left: 0;
+.chartPlot {
+  display: grid;
+  grid-template-columns: var(--space-8) minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+/* Dikey eksen: üst, orta ve sıfır; yatay kılavuzlarla aynı yükseklikte. */
+.chartTicks {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  margin-block: calc(-0.5em);
+  text-align: right;
   font-size: var(--font-size-xs);
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
   font-variant-numeric: tabular-nums;
 }
 
@@ -2119,15 +2120,16 @@ a.summaryStrip {
   display: flex;
   justify-content: space-between;
   gap: var(--space-2);
+  padding-left: calc(var(--space-8) + var(--space-2));
   font-size: var(--font-size-xs);
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
 }
 
 .chartLegend {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-4);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   color: var(--ink-secondary);
 }
 
@@ -2140,9 +2142,9 @@ a.summaryStrip {
 .legendCurrent,
 .legendPrevious {
   display: inline-block;
-  width: var(--space-4);
+  width: var(--space-6);
   height: 0;
-  border-top: 2px solid var(--admin-indicator);
+  border-top: 3px solid var(--chart-series);
 }
 
 .legendPrevious {
@@ -2274,7 +2276,7 @@ a.summaryStrip {
 }
 
 .statLink .statLabel::after {
-  content: " ›";
+  content: "\a0›";
   color: var(--ink-muted);
 }
 
@@ -2327,17 +2329,60 @@ a.summaryStrip {
   color: var(--status-error);
 }
 
-/* Genel bakış: operasyon merkezi solda, eğilim grafikleri sağda. */
-.command {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-4);
-  align-items: start;
+/* Genel bakış: başlık, kartlar, operasyon merkezi, yan yana iki grafik. */
+.overviewHead .pageTitle {
+  font-size: var(--font-size-xl);
+  letter-spacing: var(--letter-spacing-h2);
 }
 
-@media (min-width: 1280px) {
-  .command[data-charts="true"] {
-    grid-template-columns: minmax(340px, 5fr) minmax(0, 7fr);
+.statCards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.statCards > .stat {
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.statCards > .stat .statValue {
+  font-size: var(--font-size-lg);
+}
+
+/* İlk kart (toplam hesap) dönem göstergelerinden ayrı durur. */
+.statCards > .stat:first-child {
+  grid-column: 1 / -1;
+  align-content: center;
+  border-color: var(--chart-series);
+  background: var(--selected-bg);
+}
+
+.statCards > .stat:first-child .statValue {
+  font-size: var(--font-size-xl);
+}
+
+.statCards > .stat:first-child :is(.statLabel, .statNote) {
+  color: var(--ink);
+}
+
+@media (min-width: 640px) {
+  .statCards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+}
+
+@media (min-width: 1024px) {
+  .statCards {
+    grid-template-columns: minmax(0, 1.25fr) repeat(3, minmax(0, 1fr));
+  }
+
+  .statCards > .stat:first-child {
+    grid-column: 1;
+    grid-row: span 2;
   }
 }
 
@@ -2345,6 +2390,12 @@ a.summaryStrip {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
+}
+
+@media (min-width: 1200px) {
+  .charts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .ops {
@@ -2363,17 +2414,35 @@ a.summaryStrip {
 
 .todo {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
   gap: var(--border-width);
   border-bottom: var(--border-width) solid var(--line);
   background: var(--line);
 }
 
-.opsPart + .opsPart {
-  border-top: var(--border-width) solid var(--line);
+.opsBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--border-width);
+  background: var(--line);
+}
+
+.opsPart {
+  min-width: 0;
+  background: var(--surface-raised);
+}
+
+@media (min-width: 1024px) {
+  .opsBody {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .opsTitle {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
   margin: 0;
   padding: var(--space-2) var(--space-4);
   background: var(--surface);
@@ -2395,19 +2464,30 @@ a.summaryStrip {
   display: none;
 }
 
+.opsTally {
+  font-weight: var(--font-weight-regular);
+}
+
 .stages {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--border-width);
   margin: 0;
-  padding: var(--space-3) var(--space-4);
+  padding: 0;
+  background: var(--line);
   list-style: none;
 }
 
 .stages li {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(7.5em, auto);
   align-items: center;
   gap: var(--space-2);
+  padding: var(--space-1) var(--space-4);
+  background: var(--surface-raised);
+}
+
+.stages li > :last-child {
+  justify-self: end;
 }
 
 .opsFoot {
@@ -2424,7 +2504,7 @@ a.summaryStrip {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
-  padding-top: var(--space-2);
+  padding-top: var(--space-6);
 }
 
 .blockHead {
@@ -2433,7 +2513,11 @@ a.summaryStrip {
   align-items: baseline;
   gap: var(--space-1) var(--space-3);
   padding-bottom: var(--space-2);
-  border-bottom: var(--border-width) solid var(--line);
+  border-bottom: var(--border-width) solid var(--line-strong);
+}
+
+.blockHead .sectionTitle {
+  font-size: var(--font-size-md);
 }
 
 .blockScope {
@@ -2531,7 +2615,7 @@ a.summaryStrip {
   display: block;
   height: 100%;
   border-radius: var(--radius-pill);
-  background: var(--admin-indicator);
+  background: var(--chart-series);
 }
 
 .barListFill.toneWarning {
@@ -2557,7 +2641,21 @@ a.summaryStrip {
 }
 
 .chartBar {
-  fill: var(--admin-indicator);
+  fill: var(--chart-series);
+}
+
+.chartReadout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.chartReadout strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }
 
 .panelSkeleton {
@@ -2580,4 +2678,39 @@ a.summaryStrip {
 
 .barListLabel::first-letter {
   text-transform: uppercase;
+}
+
+/* Telefonda ikincil içerik açılır; geniş ekranda düğme yoktur. */
+.fold,
+.foldBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.foldToggle {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .foldToggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: var(--space-12);
+    padding: var(--space-2) var(--space-3);
+    border: var(--border-width) solid var(--line-strong);
+    border-radius: var(--radius-md);
+    background: var(--surface-raised);
+    color: var(--ink);
+    font: inherit;
+    font-weight: var(--font-weight-medium);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .fold[data-open="false"] > .foldBody {
+    display: none;
+  }
 }
