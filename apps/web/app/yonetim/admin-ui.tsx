@@ -9,6 +9,7 @@ import {
   jobOutcomeLabel,
   jobOutcomeReasonLabel,
   LEGACY_OUTCOME_NOTE,
+  pageName,
   severityLabel,
   statusLabel,
 } from "./format.ts";
@@ -639,6 +640,19 @@ export function statusTone(status: string): StatusTone {
 export function CampaignStatus({ status }: { status: string }) {
   const tone = status === "completed" ? "success" : statusTone(status);
   return <StatusBadge tone={tone}>{statusLabel(status)}</StatusBadge>;
+}
+
+/** Ölçülen sayfa: bilinen yol Türkçe adıyla, gerçek yol altında. */
+export function PagePath({ path }: { path: string }) {
+  const name = pageName(path);
+  return name ? (
+    <>
+      {name}
+      <span className={cx(styles.mono, styles.pagePath)}>{path}</span>
+    </>
+  ) : (
+    <span className={styles.mono}>{path}</span>
+  );
 }
 
 /** Satır içi durum metninin sınıfı; ton kaynağı rozetle aynıdır (`statusTone`). */

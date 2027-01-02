@@ -81,16 +81,16 @@ export default async function FormResultsPage({ params }: { params: Promise<{ id
               {question.answers.length === 0 ? (
                 <p className={styles.muted}>Yanıt yok.</p>
               ) : (
-                <ul className={styles.list}>
+                <ul className={styles.answerList}>
                   {question.answers.map((answer) => (
                     <li
                       key={`${answer.submittedAt.getTime()}-${answer.userRef ?? ""}-${answer.text}`}
                     >
-                      <p>{answer.text}</p>
-                      <p className={styles.meta}>
+                      <span className={styles.answerText}>{answer.text}</span>
+                      <span className={styles.meta}>
                         {formatDateTime(answer.submittedAt)} ·{" "}
                         {answer.userRef ? `hesap ${answer.userRef.slice(0, 8)}` : "anonim"}
-                      </p>
+                      </span>
                     </li>
                   ))}
                 </ul>

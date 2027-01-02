@@ -9,6 +9,7 @@ import Link from "next/link";
 import { requireCapability } from "../../lib/dal.ts";
 import styles from "../admin.module.css";
 import { DayBars } from "../admin-chart.tsx";
+import { MobileFold } from "../admin-fold.tsx";
 import {
   BarList,
   Block,
@@ -88,7 +89,7 @@ export default async function AffiliatePage({
       />
 
       <Block id="bolum-yonlendirme" title="Mağaza yönlendirmeleri">
-        <div className={styles.kpiGrid}>
+        <div className={styles.kpiFour}>
           <KpiCard
             label={`Mağaza çıkışı (${label})`}
             value={formatCount(overview.totalClicks)}
@@ -116,15 +117,15 @@ export default async function AffiliatePage({
       </Block>
 
       <div className={styles.panelGrid}>
-        <Block id="bolum-donusum" title="Doğrulanmış dönüşümler">
+        <Block id="bolum-donusum" title="Dönüşüm kayıtları">
           <KpiCard
-            label="Dönüşüm"
+            label={`Dönüşüm kaydı (${label})`}
             value={
               overview.conversions.total > 0 ? formatCount(overview.conversions.inWindow) : "—"
             }
             note={
               overview.conversions.total > 0
-                ? `Toplam ${formatCount(overview.conversions.total)} kayıt`
+                ? `Toplam ${formatCount(overview.conversions.total)} kayıt. Ağ raporundaki her durum sayılır (bekleyen ve iptal dahil); doğrulanmış satış sayısı değildir.`
                 : "Henüz kayıt yok; ağ raporu günlük okunur (python -m affiliate conversions)"
             }
             basis="external"
@@ -198,67 +199,72 @@ export default async function AffiliatePage({
           ) : null
         }
       >
-        <div className={styles.panelBody}>
-          <FilterBar action={PATH} resetHref={hrefWith(PATH, { gun: overview.days })}>
-            <input type="hidden" name="gun" value={overview.days} />
-            <FilterField label="Affiliate durumu">
-              <select name="durum" defaultValue={status ?? ""}>
-                <option value="">Tümü</option>
-                {STATUSES.map((value) => (
-                  <option key={value} value={value}>
-                    {affiliateStatusLabel(value)}
-                  </option>
-                ))}
-              </select>
-            </FilterField>
-          </FilterBar>
-        </div>
-        <DataTable<AffiliateMerchantRow>
-          label="Mağazaya göre çıkış"
-          rows={pageRows}
-          rowKey={(row) => row.merchantId}
-          stack
-          empty={<EmptyPanel title="Bu filtrede mağaza yok" />}
-          columns={[
-            {
-              key: "name",
-              header: "Mağaza",
-              cell: (row) => <Link href={`/yonetim/magazalar/${row.slug}`}>{row.name}</Link>,
-            },
-            {
-              key: "clicks",
-              header: "Çıkış",
-              numeric: true,
-              cell: (row) => formatCount(row.clicks),
-            },
-            {
-              key: "share",
-              header: "Pay",
-              numeric: true,
-              cell: (row) => formatPercent(row.clicks, overview.totalClicks),
-            },
-            {
-              key: "status",
-              header: "Affiliate",
-              cell: (row) => (
-                <StatusBadge tone={row.affiliateStatus === "active" ? "success" : "neutral"}>
-                  {affiliateStatusLabel(row.affiliateStatus)}
-                </StatusBadge>
-              ),
-            },
-            { key: "network", header: "Ağ", cell: (row) => row.network ?? "—" },
-            {
-              key: "deeplink",
-              header: "Deeplink",
-              cell: (row) => (row.hasDeeplink ? "Var" : "Yok"),
-            },
-            {
-              key: "commission",
-              header: "Komisyon",
-              cell: (row) => (row.hasCommission ? "Tanımlı" : "Yok"),
-            },
-          ]}
-        />
+        <MobileFold
+          label={`Bütün mağazalar (${formatCount(filtered.length)})`}
+          defaultOpen={Boolean(status) || page > 1}
+        >
+          <div className={styles.panelBody}>
+            <FilterBar action={PATH} resetHref={hrefWith(PATH, { gun: overview.days })}>
+              <input type="hidden" name="gun" value={overview.days} />
+              <FilterField label="Affiliate durumu">
+                <select name="durum" defaultValue={status ?? ""}>
+                  <option value="">Tümü</option>
+                  {STATUSES.map((value) => (
+                    <option key={value} value={value}>
+                      {affiliateStatusLabel(value)}
+                    </option>
+                  ))}
+                </select>
+              </FilterField>
+            </FilterBar>
+          </div>
+          <DataTable<AffiliateMerchantRow>
+            label="Mağazaya göre çıkış"
+            rows={pageRows}
+            rowKey={(row) => row.merchantId}
+            stack
+            empty={<EmptyPanel title="Bu filtrede mağaza yok" />}
+            columns={[
+              {
+                key: "name",
+                header: "Mağaza",
+                cell: (row) => <Link href={`/yonetim/magazalar/${row.slug}`}>{row.name}</Link>,
+              },
+              {
+                key: "clicks",
+                header: "Çıkış",
+                numeric: true,
+                cell: (row) => formatCount(row.clicks),
+              },
+              {
+                key: "share",
+                header: "Pay",
+                numeric: true,
+                cell: (row) => formatPercent(row.clicks, overview.totalClicks),
+              },
+              {
+                key: "status",
+                header: "Affiliate",
+                cell: (row) => (
+                  <StatusBadge tone={row.affiliateStatus === "active" ? "success" : "neutral"}>
+                    {affiliateStatusLabel(row.affiliateStatus)}
+                  </StatusBadge>
+                ),
+              },
+              { key: "network", header: "Ağ", cell: (row) => row.network ?? "—" },
+              {
+                key: "deeplink",
+                header: "Deeplink",
+                cell: (row) => (row.hasDeeplink ? "Var" : "Yok"),
+              },
+              {
+                key: "commission",
+                header: "Komisyon",
+                cell: (row) => (row.hasCommission ? "Tanımlı" : "Yok"),
+              },
+            ]}
+          />
+        </MobileFold>
       </Panel>
 
       <div className={styles.panelGrid}>

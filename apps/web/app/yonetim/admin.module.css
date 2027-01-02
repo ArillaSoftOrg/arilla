@@ -2168,7 +2168,7 @@ a.summaryStrip {
   display: block;
   height: 100%;
   border-radius: var(--radius-pill);
-  background: var(--admin-indicator);
+  background: var(--chart-series);
 }
 
 .dataSummary {
@@ -2809,4 +2809,97 @@ a.summaryStrip {
 
 .table .inlineForm {
   flex-wrap: nowrap;
+}
+
+/* Telefonda hesap kartı: alanlar iki sütun, etiket değerin üstünde. */
+@media (max-width: 639px) {
+  .tableStack.compactStack tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: var(--space-1);
+  }
+
+  .tableStack.compactStack td {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 0;
+    padding-block: 0;
+  }
+
+  .tableStack.compactStack td:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .tableStack.compactStack td:first-child::before {
+    content: none;
+  }
+}
+
+/* Serbest metin yanıtları: tek satırlık kayıtlar, ayraçlı. */
+.answerList {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-sm);
+}
+
+.answerList li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-4);
+  padding: var(--space-2) 0;
+  border-bottom: var(--border-width) solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.answerList li:last-child {
+  border-bottom: none;
+}
+
+.answerText {
+  white-space: pre-wrap;
+  min-width: 0;
+}
+
+/* Dört gösterge: telefonda iki sütun, geniş ekranda tek satır. */
+.kpiFour {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+@media (min-width: 1024px) {
+  .kpiFour {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Göstergeler satırın tamamını doldurur. */
+.tilesFill {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: var(--space-3);
+}
+
+.pagePath {
+  display: block;
+  color: var(--ink-muted);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}
+
+.techSummary {
+  min-height: var(--admin-control-height);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-size: var(--font-size-sm);
+}
+
+.techDetails ul {
+  margin: var(--space-1) 0;
+  padding-inline-start: var(--space-4);
 }

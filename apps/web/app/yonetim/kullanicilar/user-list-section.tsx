@@ -58,11 +58,14 @@ function pageStats(rows: UserListPage["rows"]) {
   const since = Date.now() - WEEK_MS;
   const count = (test: (row: UserListPage["rows"][number]) => boolean) => rows.filter(test).length;
   return [
-    ["Bu sayfadaki hesap", rows.length],
-    ["7 günde kaydolan", count((row) => row.createdAt.getTime() >= since)],
-    ["7 günde aktif", count((row) => (row.lastActiveAt?.getTime() ?? 0) >= since)],
-    ["Yönetici ve moderatör", count((row) => row.role === "admin" || row.role === "moderator")],
-    ["Analitik rızası veren", count((row) => row.analyticsConsent === "accepted")],
+    ["Sayfadaki hesap", rows.length],
+    ["Sayfada, 7 günde kaydolan", count((row) => row.createdAt.getTime() >= since)],
+    ["Sayfada, 7 günde aktif", count((row) => (row.lastActiveAt?.getTime() ?? 0) >= since)],
+    [
+      "Sayfada yönetici ve moderatör",
+      count((row) => row.role === "admin" || row.role === "moderator"),
+    ],
+    ["Sayfada analitik rızalı", count((row) => row.analyticsConsent === "accepted")],
   ] as const;
 }
 
@@ -85,6 +88,10 @@ export function UserListSection({ page, search }: { page: UserListPage; search?:
 
   return (
     <>
+      <p className={styles.meta}>
+        Aşağıdaki sayılar yalnız bu sayfada listelenen hesaplardan hesaplanır; genel kullanıcı
+        istatistiği değildir.
+      </p>
       <StatStrip label="Bu sayfadaki hesaplar" cards>
         {pageStats(page.rows).map(([label, value]) => (
           <Stat key={label} label={label} value={formatCount(value)} />
@@ -189,7 +196,7 @@ export function UserListSection({ page, search }: { page: UserListPage; search?:
           <p className={styles.muted}>Bu filtreye uyan hesap yok.</p>
         ) : (
           <TableScroll>
-            <table className={`${styles.table} ${styles.tableStack}`}>
+            <table className={`${styles.table} ${styles.tableStack} ${styles.compactStack}`}>
               <caption className={styles.srOnly}>Kullanıcı listesi</caption>
               <thead>
                 <tr>

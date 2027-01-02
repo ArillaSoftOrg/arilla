@@ -161,51 +161,56 @@ export default async function InboxPage({
         <ol className={inbox.list}>
           {page.rows.map((row) => (
             <li key={row.id} className={inbox.message}>
-              <header className={inbox.messageHeader}>
-                <div className={inbox.headText}>
-                  <h2 className={inbox.subject}>{row.subject}</h2>
-                  <p className={styles.meta}>
-                    {`${KIND_LABELS[row.kind] ?? row.kind} · ${categoryLabel(row.category)} · ${formatDateTime(row.createdAt)} · #${row.id}`}
+              <details className={inbox.details}>
+                <summary className={inbox.messageHeader}>
+                  <div className={inbox.headText}>
+                    <h2 className={inbox.subject}>{row.subject}</h2>
+                    <p className={styles.meta}>
+                      {`${KIND_LABELS[row.kind] ?? row.kind} · ${categoryLabel(row.category)} · ${formatDateTime(row.createdAt)} · #${row.id}`}
+                    </p>
+                  </div>
+                  <p className={styles.row}>
+                    <StatusBadge
+                      tone={
+                        row.status === "new"
+                          ? "info"
+                          : row.status === "resolved"
+                            ? "success"
+                            : "neutral"
+                      }
+                    >
+                      {inboxStatusLabel(row.status)}
+                    </StatusBadge>
+                    <StatusBadge tone={row.priority === "high" ? "warning" : "neutral"}>
+                      {`Öncelik: ${inboxPriorityLabel(row.priority)}`}
+                    </StatusBadge>
                   </p>
-                </div>
-                <p className={styles.row}>
-                  <StatusBadge
-                    tone={
-                      row.status === "new"
-                        ? "info"
-                        : row.status === "resolved"
-                          ? "success"
-                          : "neutral"
-                    }
-                  >
-                    {inboxStatusLabel(row.status)}
-                  </StatusBadge>
-                  <StatusBadge tone={row.priority === "high" ? "warning" : "neutral"}>
-                    {`Öncelik: ${inboxPriorityLabel(row.priority)}`}
-                  </StatusBadge>
-                </p>
-              </header>
-              <dl className={inbox.sender}>
-                <dt>Gönderen</dt>
-                <dd>{row.name ?? "—"}</dd>
-                <dt>E-posta</dt>
-                <dd>
-                  {row.email ? (
-                    <a href={replyHref(row.email, row.subject)}>{row.email}</a>
-                  ) : (
-                    "bırakılmadı"
-                  )}
-                </dd>
-                <dt>Hesap</dt>
-                <dd>
-                  {row.accountPublicId ? (
-                    <Link href={`/yonetim/kullanicilar/${row.accountPublicId}`}>hesabı aç</Link>
-                  ) : (
-                    "giriş yapılmamış"
-                  )}
-                </dd>
-              </dl>
-              <p className={inbox.body}>{row.message}</p>
+                  <span className={inbox.preview}>
+                    {`${row.name ?? row.email ?? "Ad bırakılmadı"} · ${row.message}`}
+                  </span>
+                </summary>
+                <dl className={inbox.sender}>
+                  <dt>Gönderen</dt>
+                  <dd>{row.name ?? "—"}</dd>
+                  <dt>E-posta</dt>
+                  <dd>
+                    {row.email ? (
+                      <a href={replyHref(row.email, row.subject)}>{row.email}</a>
+                    ) : (
+                      "bırakılmadı"
+                    )}
+                  </dd>
+                  <dt>Hesap</dt>
+                  <dd>
+                    {row.accountPublicId ? (
+                      <Link href={`/yonetim/kullanicilar/${row.accountPublicId}`}>hesabı aç</Link>
+                    ) : (
+                      "giriş yapılmamış"
+                    )}
+                  </dd>
+                </dl>
+                <p className={inbox.body}>{row.message}</p>
+              </details>
               {canTriage ? (
                 <InboxTriageClient
                   messageId={row.id}

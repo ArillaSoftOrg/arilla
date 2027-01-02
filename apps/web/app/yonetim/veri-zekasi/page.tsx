@@ -105,17 +105,7 @@ function CollectionTable({ rows }: { rows: CollectionAuditRow[] }) {
       rows={rows}
       rowKey={(r) => r.key}
       columns={[
-        {
-          key: "label",
-          header: "Olay",
-          cell: (r) => (
-            <>
-              <strong>{r.label}</strong>
-              <br />
-              <span className={styles.muted}>{r.events}</span>
-            </>
-          ),
-        },
+        { key: "label", header: "Olay", cell: (r) => <strong>{r.label}</strong> },
         {
           key: "status",
           header: "Gerçek durum",
@@ -137,11 +127,7 @@ function CollectionTable({ rows }: { rows: CollectionAuditRow[] }) {
           key: "legal",
           header: "Ticari lisans dayanağı",
           cell: (r) => (
-            <>
-              <StatusBadge tone="warning">{LICENSING_LABEL[r.licensingStatus]}</StatusBadge>
-              <br />
-              <span className={styles.muted}>{r.licensingNote}</span>
-            </>
+            <StatusBadge tone="warning">{LICENSING_LABEL[r.licensingStatus]}</StatusBadge>
           ),
         },
         {
@@ -157,7 +143,6 @@ function CollectionTable({ rows }: { rows: CollectionAuditRow[] }) {
                     : m.value <= 1 && m.label.includes("payı")
                       ? `%${Math.round(m.value * 100)}`
                       : formatCount(m.value)}
-                  {m.note ? ` (${m.note})` : ""}
                 </li>
               ))}
               {r.lastAt ? <li>Son olay: {formatDateTime(r.lastAt)}</li> : null}
@@ -166,17 +151,27 @@ function CollectionTable({ rows }: { rows: CollectionAuditRow[] }) {
         },
         {
           key: "gaps",
-          header: "Kayıt noktası ve eksikler",
+          header: "Teknik ayrıntı",
           cell: (r) => (
-            <>
-              <span className={styles.muted}>{r.recordPoint}</span>
+            <details className={styles.techDetails}>
+              <summary className={styles.techSummary}>Ayrıntıyı aç</summary>
+              <p className={styles.muted}>{r.events}</p>
+              <p className={styles.muted}>{r.licensingNote}</p>
+              <p className={styles.muted}>{r.recordPoint}</p>
               <ul>
+                {r.live
+                  .filter((m) => m.note)
+                  .map((m) => (
+                    <li key={m.label}>
+                      {m.label}: {m.note}
+                    </li>
+                  ))}
                 {r.missingFields.map((f) => (
                   <li key={f}>{f}</li>
                 ))}
               </ul>
-              <span className={styles.muted}>Tekrar riski: {r.duplicateRisk}</span>
-            </>
+              <p className={styles.muted}>Tekrar riski: {r.duplicateRisk}</p>
+            </details>
           ),
         },
       ]}
@@ -406,8 +401,13 @@ export default async function DataIntelligencePage({
         <StatStrip label="Veri seti durumu" cards>
           <Stat label="Tanımlı veri seti" value={formatCount(overview.datasets.length)} />
           <Stat
-            label="Üretilebilir"
+            label="Teknik olarak üretilebilir"
             value={formatCount(overview.datasets.filter((d) => d.producible).length)}
+          />
+          <Stat
+            label="Üretim izni"
+            value={policy.buildEnabled ? "Açık" : "Kapalı"}
+            note="Hukuki ve operasyonel bayrak"
           />
           <Stat label="Listelenen sürüm" value={formatCount(overview.history.length)} />
           <Stat label="Listelenen dışa aktarım" value={formatCount(overview.exports.length)} />
@@ -415,7 +415,12 @@ export default async function DataIntelligencePage({
       </Block>
 
       <Block id="veri-setleri" title="Veri setleri">
-        <Panel id="datasets" title="Üretilebilir veri setleri" flush>
+        <Panel
+          id="datasets"
+          title="Tanımlı veri setleri"
+          description="Teknik olarak üretilebilir olmak, hukuki ve operasyonel üretim izni anlamına gelmez."
+          flush
+        >
           <DataTable
             label="Üretilebilir veri setleri"
             stack
@@ -425,7 +430,7 @@ export default async function DataIntelligencePage({
               { key: "t", header: "Veri seti", cell: (d) => d.title },
               {
                 key: "p",
-                header: "Üretilebilir",
+                header: "Teknik olarak üretilebilir",
                 cell: (d) =>
                   d.producible ? (
                     <StatusBadge tone="success">Evet</StatusBadge>
@@ -449,7 +454,9 @@ export default async function DataIntelligencePage({
                 key: "a",
                 header: "Üret",
                 cell: (d) =>
-                  canBuild && d.producible ? (
+                  !policy.buildEnabled && d.producible ? (
+                    <StatusBadge tone="warning">Üretim kapalı</StatusBadge>
+                  ) : canBuild && d.producible ? (
                     <form action={buildDatasetAction} className={styles.inlineForm}>
                       <input type="hidden" name="dataset" value={d.key} />
                       <select name="weeks" defaultValue="4" aria-label="Dönem">
