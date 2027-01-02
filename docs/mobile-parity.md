@@ -8,7 +8,6 @@ doğrulanmadı.
 | Özellik | Durum | Gerekçe |
 |---|---|---|
 | Google internet araması (grounding) sonuçları | Mobilde kapalı | Search Suggestions gösterim şartları için uygunluk doğrulanmadı; `docs/research/mobil-google-grounding.md` |
-| Yazma alanının altındaki "Yapay zekâ hata yapabilir" notu | Mobilde yok, web'de var | Ürün kararı (2 Ocak 2027); aynı uyarı mobilde ilk mesajdan önceki izin ekranındadır |
 | Piyasa (Cimri) fiyat geçmişi | Mobil yalnız kendi mağaza gözlemlerimizi alır | Karar 0416 |
 
 ## İşlevsel farklar (1 Ocak 2027)
