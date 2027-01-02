@@ -33,6 +33,10 @@
   color: var(--ink);
   font-size: var(--font-size-sm);
   line-height: var(--line-height-normal);
+  --status-ok: var(--save);
+  --status-error: var(--alert);
+  --status-warn: var(--warning);
+  --status-unknown: var(--ink-muted);
 }
 
 /* Koyu tema tokens.css ile ayni iki yoldan (karar 0092): cihaz tercihi
@@ -215,15 +219,14 @@
 }
 
 .navSection + .navSection {
-  margin-top: var(--space-1);
-  padding-top: var(--space-2);
-  border-top: var(--border-width) solid var(--line);
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
 }
 
 .navHeading {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-2);
   min-height: var(--admin-row-height);
   padding: 0 var(--space-2);
@@ -234,6 +237,7 @@
   cursor: pointer;
   list-style: none;
   user-select: none;
+  justify-content: flex-start;
 }
 
 .navHeading::-webkit-details-marker {
@@ -507,8 +511,8 @@ details > .navList {
   display: grid;
   /* Tek sütun içeriğe göre genişlemesin: dar ekranda yatay taşma olmaz. */
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-6);
   max-width: var(--content-width-wide);
+  gap: var(--space-4);
 }
 
 .pageNarrow {
@@ -549,10 +553,10 @@ details > .navList {
 
 .pageTitle {
   margin: 0;
-  font-size: var(--font-size-lg);
   font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-heading);
   letter-spacing: var(--letter-spacing-h2);
+  font-size: var(--text-h3);
 }
 
 .sectionTitle {
@@ -661,8 +665,8 @@ details > .navList {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2) var(--space-4);
-  padding: var(--space-3) var(--space-4);
   border-bottom: var(--border-width) solid var(--line);
+  padding: var(--space-2) var(--space-4);
 }
 
 .panelHeadText {
@@ -675,8 +679,8 @@ details > .navList {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
-  padding: var(--space-4);
   min-width: 0;
+  padding: var(--space-3) var(--space-4);
 }
 
 /* Gövdesi tablo olan panel: tablo kenardan kenara. */
@@ -732,10 +736,10 @@ details > .navList {
   align-content: start;
   gap: var(--space-1);
   min-width: 0;
-  padding: var(--space-3) var(--space-4) var(--space-4);
   border: var(--border-width) solid var(--line);
   border-radius: var(--radius-md);
   background: var(--surface-raised);
+  padding: var(--space-3);
 }
 
 .tileHead {
@@ -762,12 +766,12 @@ details > .navList {
 }
 
 .tileValue {
-  font-size: var(--font-size-lg);
   font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-tight);
   font-variant-numeric: tabular-nums;
   letter-spacing: var(--letter-spacing-h2);
   overflow-wrap: anywhere;
+  font-size: var(--text-h3);
 }
 
 .tileNote {
@@ -839,9 +843,9 @@ details > .navList {
   align-items: center;
   gap: 6px;
   padding: 0 var(--space-2);
-  border: var(--border-width) solid var(--line);
+  border: var(--border-width) solid color-mix(in srgb, currentColor 28%, transparent);
   border-radius: var(--radius-pill);
-  background: var(--surface-raised);
+  background: color-mix(in srgb, currentColor 9%, var(--surface-raised));
   color: var(--ink-secondary);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
@@ -879,7 +883,7 @@ details > .navList {
 }
 
 .toneNeutral {
-  color: var(--ink-muted);
+  color: var(--status-unknown);
 }
 
 .statusBad {
@@ -902,7 +906,8 @@ details > .navList {
   align-items: center;
   gap: 6px;
   padding: 0 var(--space-2);
-  border: var(--border-width) solid currentColor;
+  border: var(--border-width) solid color-mix(in srgb, currentColor 28%, transparent);
+  background: color-mix(in srgb, currentColor 9%, var(--surface-raised));
   border-radius: var(--radius-pill);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
@@ -927,7 +932,7 @@ details > .navList {
 }
 
 .sevUnknown {
-  color: var(--ink-muted);
+  color: var(--status-unknown);
 }
 
 .sevInfo {
@@ -979,7 +984,7 @@ details > .navList {
 
 .table th,
 .table td {
-  padding: var(--space-2) var(--space-3);
+  padding: 6px var(--space-3);
   border-bottom: var(--border-width) solid var(--line);
   text-align: left;
   vertical-align: top;
@@ -1054,7 +1059,7 @@ details > .navList {
     display: grid;
     grid-template-columns: minmax(96px, 40%) minmax(0, 1fr);
     gap: var(--space-2);
-    padding: var(--space-1) var(--space-3);
+    padding: 6px var(--space-3);
     border-bottom: none;
     text-align: left;
   }
@@ -1079,6 +1084,10 @@ details > .navList {
   flex-wrap: wrap;
   align-items: end;
   gap: var(--space-2) var(--space-3);
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
 }
 
 /* FilterBar ve sayfaların mevcut filtre formları (`form.filters`) aynı yüzeyi alır. */
@@ -2036,10 +2045,6 @@ a.summaryStrip {
   .tile {
     padding: var(--space-3);
   }
-
-  .tileValue {
-    font-size: var(--font-size-md);
-  }
 }
 
 @media (min-width: 1440px) {
@@ -2209,14 +2214,6 @@ a.summaryStrip {
 /* Design System 2.0 (karar 0419): ortak yoğunluk, durum ve tablo dili  */
 /* ------------------------------------------------------------------ */
 
-.shell {
-  /* Anlam renkleri tek yerde: başarı, hata, uyarı, bilinmiyor. */
-  --status-ok: var(--save);
-  --status-error: var(--alert);
-  --status-warn: var(--warning);
-  --status-unknown: var(--ink-muted);
-}
-
 .navIcon {
   flex-shrink: 0;
   margin-right: var(--space-2);
@@ -2228,80 +2225,13 @@ a.summaryStrip {
   color: currentColor;
 }
 
-.navHeading {
-  justify-content: flex-start;
-}
-
 .navHeadingText {
   min-width: 0;
   margin-right: auto;
 }
 
-.navSection + .navSection {
-  margin-top: 0;
-  padding-top: 0;
-  border-top: none;
-}
-
-.page {
-  gap: var(--space-4);
-}
-
-.pageTitle {
-  font-size: var(--text-h3);
-}
-
-/* Durum etiketleri: tonlu zemin + nokta + metin (renk tek başına anlam taşımaz). */
-.status,
-.sevBadge {
-  border-color: color-mix(in srgb, currentColor 28%, transparent);
-  background: color-mix(in srgb, currentColor 9%, var(--surface-raised));
-}
-
-.toneNeutral,
-.sevUnknown {
-  color: var(--status-unknown);
-}
-
-/* Kartlar, paneller ve tablolar: daha sıkı. */
-.tile {
-  padding: var(--space-3);
-}
-
-.tileValue {
-  font-size: var(--text-h3);
-}
-
-.panelHead {
-  padding: var(--space-2) var(--space-4);
-}
-
 .panelHeadText .muted {
   font-size: var(--font-size-xs);
-}
-
-.panelBody {
-  padding: var(--space-3) var(--space-4);
-}
-
-.panelFlush {
-  padding: 0;
-}
-
-.table th,
-.table td {
-  padding: 6px var(--space-3);
-}
-
-.table tbody tr:last-child td {
-  border-bottom: none;
-}
-
-.filters {
-  padding: var(--space-3);
-  border: var(--border-width) solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--surface-raised);
 }
 
 /* Gösterge şeridi: tek yüzey, ince ayraçlar. */
