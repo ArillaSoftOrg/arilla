@@ -2227,3 +2227,8 @@ a.summaryStrip {
     overflow: visible;
   }
 }
+
+/* Menü satırının sayfa içi sekmeleri (Y4-B1). */
+.subTabs {
+  margin-bottom: var(--space-4);
+}

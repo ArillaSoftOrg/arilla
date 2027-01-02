@@ -485,9 +485,9 @@ describe("denetim etiketleri", () => {
 
 describe("yan menü etkin bağlantı", () => {
   it("alt sayfada üst bağlantı etkin; genel bakış yalnızca tam eşleşmede", async () => {
-    const { ADMIN_NAV, activeNavHref } = await import("./admin-nav.ts");
+    const { adminNavItems, activeNavHref } = await import("./admin-nav.ts");
     // Karar 0055: kapsayanlardan en özel öğe etkindir (isNavItemActive + en uzun href).
-    const items = ADMIN_NAV.flatMap((group) => group.items);
+    const items = adminNavItems();
     const active = (pathname: string) => {
       const href = activeNavHref(
         items.map((item) => item.href),
@@ -497,13 +497,13 @@ describe("yan menü etkin bağlantı", () => {
     };
     expect(active("/yonetim")).toEqual(["Genel bakış"]);
     expect(active("/yonetim/kullanicilar/0b6c5e2a-1111-4222-8333-944455556666")).toEqual([
-      "Kullanıcılar",
+      "Hesaplar",
     ]);
     expect(active("/yonetim/katalog/urunler/12")).toEqual(["Ürünler"]);
-    expect(active("/yonetim/eslestirme/gecmis")).toEqual(["Eşleştirme geçmişi"]);
-    expect(active("/yonetim/eslestirme")).toEqual(["Eşleştirme kuyruğu"]);
+    expect(active("/yonetim/eslestirme/gecmis")).toEqual(["Geçmiş"]);
+    expect(active("/yonetim/eslestirme")).toEqual(["Onay kuyruğu"]);
     expect(active("/yonetim/islemler/isler")).toEqual(["İş koşuları"]);
-    expect(active("/yonetim/islemler")).toEqual(["Sistem sağlığı"]);
+    expect(active("/yonetim/islemler")).toEqual(["Durum"]);
     expect(active("/yonetim/magazalar/ornek")).toEqual(["Mağazalar"]);
     expect(active("/yonetim/katalog/urunlerx")).toEqual([]);
   });
