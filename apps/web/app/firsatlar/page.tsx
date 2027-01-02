@@ -64,7 +64,6 @@ export default async function FirsatlarPage() {
           {deals.map((deal) => (
             <li key={deal.productId} className={styles.item}>
               <ProductCard
-                quiet={false}
                 href={`/urun/${deal.slug}`}
                 title={deal.title}
                 imageUrl={deal.primaryImageUrl}
