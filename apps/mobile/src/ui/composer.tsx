@@ -221,9 +221,6 @@ export function Composer({
         </View>
       </View>
 
-      <T variant="small" tone="muted" style={{ textAlign: "center", paddingTop: 4 }}>
-        Yapay zekâ hata yapabilir. Kişisel bilgi yazma.
-      </T>
       <Sheet visible={sheet === "add"} onClose={() => setSheet(null)} title="Ekle">
         <View style={styles.options}>
           <Row
