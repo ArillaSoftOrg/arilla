@@ -1,8 +1,7 @@
 import type { CampaignListRow, EmailSettings } from "@arilla/core";
-import { EmptyState } from "@arilla/ui";
 import Link from "next/link";
 import styles from "../admin.module.css";
-import { KpiCard, Notice, Pager, Panel, StatusText } from "../admin-ui.tsx";
+import { CampaignStatus, EmptyPanel, Notice, Pager, Panel, Stat, StatStrip } from "../admin-ui.tsx";
 import { formatCount, formatDateOrDash } from "../format.ts";
 import layout from "../kampanyalar/campaigns.module.css";
 import { TableScroll } from "../table-scroll-client.tsx";
@@ -31,18 +30,15 @@ export function OverviewSection({
 
   return (
     <>
-      <div className={styles.tiles}>
+      <StatStrip label="Gönderim anahtarları" cards>
         {SWITCHES.map(([key, label, href]) => (
-          <KpiCard key={key} label={label} value={settings[key] ? "Açık" : "Kapalı"} href={href} />
+          <Stat key={key} label={label} value={settings[key] ? "Açık" : "Kapalı"} href={href} />
         ))}
-      </div>
+      </StatStrip>
       <div className={layout.split}>
         <Panel id="gonderiliyor" title="Şu an gönderiliyor">
           {sending.length === 0 ? (
-            <EmptyState
-              title="Gönderilen kampanya yok."
-              description="Son kampanyaların hiçbiri gönderim aşamasında değil."
-            />
+            <p className={styles.muted}>Son kampanyaların hiçbiri gönderim aşamasında değil.</p>
           ) : (
             sending.map((row) => (
               <label key={row.publicId} className={layout.meter}>
@@ -75,9 +71,6 @@ export function OverviewSection({
               ))}
             </ul>
           )}
-          <p>
-            <Link href="/yonetim/kampanyalar/yeni">Yeni kampanya</Link>
-          </p>
         </Panel>
       </div>
     </>
@@ -98,58 +91,66 @@ export function HistorySection({
   return (
     <>
       {started.length === 0 ? (
-        <EmptyState
+        <EmptyPanel
           title="Bu sayfada gönderim yok."
           description="Gönderimi başlayan kampanyalar burada görünür."
         />
       ) : (
-        <TableScroll>
-          <table className={styles.table}>
-            <caption className={styles.srOnly}>Kampanya gönderimleri</caption>
-            <thead>
-              <tr>
-                <th scope="col">Kampanya</th>
-                <th scope="col">Durum</th>
-                <th scope="col" className={styles.num}>
-                  Alıcı
-                </th>
-                <th scope="col" className={styles.num}>
-                  Sağlayıcıya verildi
-                </th>
-                <th scope="col" className={styles.num}>
-                  Başarısız
-                </th>
-                <th scope="col" className={styles.num}>
-                  Atlandı
-                </th>
-                <th scope="col">Gönderim / bitiş</th>
-              </tr>
-            </thead>
-            <tbody>
-              {started.map((row) => (
-                <tr key={row.publicId}>
-                  <td>
-                    <Link href={`/yonetim/kampanyalar/${row.publicId}`}>{row.title}</Link>
-                  </td>
-                  <td>
-                    <StatusText status={row.status} />
-                  </td>
-                  <td className={styles.num}>
-                    {row.recipientCount === null ? "—" : formatCount(row.recipientCount)}
-                  </td>
-                  <td className={styles.num}>{formatCount(row.counts.sent)}</td>
-                  <td className={styles.num}>{formatCount(row.counts.failed)}</td>
-                  <td className={styles.num}>{formatCount(row.counts.skipped)}</td>
-                  <td>
-                    {formatDateOrDash(row.sendStartedAt)}
-                    <br />
-                    <span className={styles.meta}>{formatDateOrDash(row.completedAt)}</span>
-                  </td>
+        <Panel id="gonderimler" title="Kampanya gönderimleri" flush>
+          <TableScroll>
+            <table className={`${styles.table} ${styles.tableStack}`}>
+              <caption className={styles.srOnly}>Kampanya gönderimleri</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Kampanya</th>
+                  <th scope="col">Durum</th>
+                  <th scope="col" className={styles.num}>
+                    Alıcı
+                  </th>
+                  <th scope="col" className={styles.num}>
+                    Sağlayıcıya verildi
+                  </th>
+                  <th scope="col" className={styles.num}>
+                    Başarısız
+                  </th>
+                  <th scope="col" className={styles.num}>
+                    Atlandı
+                  </th>
+                  <th scope="col">Gönderim / bitiş</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableScroll>
+              </thead>
+              <tbody>
+                {started.map((row) => (
+                  <tr key={row.publicId}>
+                    <td data-label="Kampanya">
+                      <Link href={`/yonetim/kampanyalar/${row.publicId}`}>{row.title}</Link>
+                    </td>
+                    <td data-label="Durum">
+                      <CampaignStatus status={row.status} />
+                    </td>
+                    <td data-label="Alıcı" className={styles.num}>
+                      {row.recipientCount === null ? "—" : formatCount(row.recipientCount)}
+                    </td>
+                    <td data-label="Sağlayıcıya verildi" className={styles.num}>
+                      {formatCount(row.counts.sent)}
+                    </td>
+                    <td data-label="Başarısız" className={styles.num}>
+                      {formatCount(row.counts.failed)}
+                    </td>
+                    <td data-label="Atlandı" className={styles.num}>
+                      {formatCount(row.counts.skipped)}
+                    </td>
+                    <td data-label="Gönderim / bitiş">
+                      {formatDateOrDash(row.sendStartedAt)}
+                      <br />
+                      <span className={styles.meta}>{formatDateOrDash(row.completedAt)}</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
+        </Panel>
       )}
       <Pager
         prev={page > 1 ? `/yonetim/eposta?s=gecmis&sayfa=${page - 1}` : null}

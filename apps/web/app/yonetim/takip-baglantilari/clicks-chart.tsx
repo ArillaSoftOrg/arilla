@@ -1,4 +1,4 @@
-import { LineChart } from "../admin-chart.tsx";
+import { BarChart, LineChart } from "../admin-chart.tsx";
 import { DataTable } from "../admin-ui.tsx";
 import { formatCount } from "../format.ts";
 
@@ -51,5 +51,41 @@ export function ClicksChart({
         ]}
       />
     </LineChart>
+  );
+}
+
+/** Aynı sayıların sütun biçimi (genel bakış): seyrek günlerde çizgiden daha okunur. */
+export function ClicksBars(props: Parameters<typeof ClicksChart>[0]) {
+  const { series, unitLabel, formatLabel, valueLabel = "Tıklama" } = props;
+  const values = series.map((point) => point.clicks);
+  const total = values.reduce((sum, value) => sum + value, 0);
+  const first = series[0];
+  const middle = series[Math.floor((series.length - 1) / 2)];
+  const last = series[series.length - 1];
+  return (
+    <BarChart
+      label={`${unitLabel} bazında ${valueLabel.toLowerCase()}: ${series.length} dönem, toplam ${formatCount(total)}, en yüksek ${formatCount(Math.max(0, ...values))}.`}
+      values={values}
+      axis={
+        first && middle && last
+          ? [formatLabel(first.label), formatLabel(middle.label), formatLabel(last.label)]
+          : []
+      }
+    >
+      <DataTable<ClickPoint>
+        label={`${unitLabel} bazında ${valueLabel.toLowerCase()}`}
+        rows={series}
+        rowKey={(point) => point.label}
+        columns={[
+          { key: "label", header: unitLabel, cell: (point) => formatLabel(point.label) },
+          {
+            key: "clicks",
+            header: valueLabel,
+            numeric: true,
+            cell: (point) => formatCount(point.clicks),
+          },
+        ]}
+      />
+    </BarChart>
   );
 }

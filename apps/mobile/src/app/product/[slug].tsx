@@ -9,6 +9,7 @@ import { FavoriteHeart } from "../../ui/favorite-heart";
 import { Loaded } from "../../ui/list";
 import { ProductImage } from "../../ui/media";
 import { OfferHeadline, OfferSections } from "../../ui/offers";
+import { PriceHistory } from "../../ui/price-history";
 import { ProductRail } from "../../ui/products";
 import { openWeb } from "../../ui/settings";
 
@@ -77,6 +78,7 @@ export default function Product() {
               // Sunucu teklif görünümünü vermiyorsa kural burada yeniden kurulmaz.
               <Button label="Teklifleri web'de gör" onPress={() => openWeb(data.webPath)} />
             )}
+            {data.priceHistory ? <PriceHistory history={data.priceHistory} /> : null}
             {data.alternatives.length > 0 ? (
               <View style={{ gap: 8 }}>
                 <T variant="heading" accessibilityRole="header">

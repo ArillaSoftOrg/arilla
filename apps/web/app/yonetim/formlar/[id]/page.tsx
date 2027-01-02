@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireCapability } from "../../../lib/dal.ts";
 import styles from "../../admin.module.css";
-import { Notice, PageHeader, Section, StatusText } from "../../admin-ui.tsx";
+import { Notice, PageHeader, Panel, Section, StatusText } from "../../admin-ui.tsx";
 import { formatCount, positiveInt, toDateTimeLocalValue } from "../../format.ts";
 import { CopyLinkClient } from "../copy-link-client.tsx";
 import { FormEditorClient } from "../form-editor-client.tsx";
@@ -33,7 +33,7 @@ export default async function EditFormPage({ params }: { params: Promise<{ id: s
         </p>
       </PageHeader>
 
-      <Section id="yayin" title="Yayın">
+      <Panel id="yayin" title="Yayın">
         {found.status === "published" ? (
           <>
             <p className={styles.muted}>Paylaşılabilir bağlantı:</p>
@@ -47,7 +47,7 @@ export default async function EditFormPage({ params }: { params: Promise<{ id: s
           </Notice>
         )}
         <FormStatusClient id={found.id} status={found.status} />
-      </Section>
+      </Panel>
 
       <Section id="duzenle" title="Düzenle">
         <FormEditorClient

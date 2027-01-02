@@ -54,6 +54,8 @@
   --on-brand: #0d0d0d;
   /* Acik zeminde okunakli yesil surum etiketi. */
   --brand-label: var(--save);
+  /* Grafik serisi (karar 0419): açık zeminde 3:1 üstü zeytin-lime, koyu temada marka lime. */
+  --chart-series: color-mix(in srgb, var(--brand) 52%, #0d0d0d);
   /* Karar 0025: --ink'in ters rolu, notr birincil eylem. */
   --accent: #0d0d0d;
   --accent-foreground: #ffffff;
@@ -235,6 +237,7 @@
     --save: #4fbf8b;
     --verified: #5aa2f2;
     --brand-label: color-mix(in srgb, var(--brand) 40%, var(--ink));
+    --chart-series: var(--brand);
     --on-save: #0e0f11;
     --warning: #e2a64a;
     --alert: #e5705c;
@@ -275,6 +278,7 @@
   --save: #4fbf8b;
   --verified: #5aa2f2;
   --brand-label: color-mix(in srgb, var(--brand) 40%, var(--ink));
+  --chart-series: var(--brand);
   --on-save: #0e0f11;
   --warning: #e2a64a;
   --alert: #e5705c;

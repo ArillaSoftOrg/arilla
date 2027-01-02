@@ -1,7 +1,7 @@
 import type { UserProfile } from "@arilla/core";
 import type { ReactNode } from "react";
 import styles from "../../admin.module.css";
-import { KeyValues, KpiCard, Notice, Section } from "../../admin-ui.tsx";
+import { KeyValues, Notice, Panel, Stat, StatStrip } from "../../admin-ui.tsx";
 import {
   chargeStateLabel,
   formatCount,
@@ -84,11 +84,11 @@ export function ProfileTab({ user, canReveal }: { user: UserProfile; canReveal: 
   return (
     <>
       <div className={styles.twoColumns}>
-        <Section id="hesap" title="Hesap">
+        <Panel id="hesap" title="Hesap">
           <KeyValues items={account} />
-        </Section>
-        <div className={styles.page}>
-          <Section id="girisler" title="Girişler">
+        </Panel>
+        <div className={styles.stack}>
+          <Panel id="girisler" title="Girişler">
             <KeyValues items={signIns} />
             {service.hasSummary ? null : (
               <p className={styles.meta}>
@@ -96,46 +96,46 @@ export function ProfileTab({ user, canReveal }: { user: UserProfile; canReveal: 
                 kaydından türetildi; sayılar bilinmiyor.
               </p>
             )}
-          </Section>
-          <Section id="kullanim" title="Kullanım">
+          </Panel>
+          <Panel id="kullanim" title="Kullanım">
             <KeyValues
               items={[
                 ["Kaydedilen ürün", formatCount(user.savedItems)],
                 ["Alarm (aktif / toplam)", `${user.alerts.active} / ${user.alerts.total}`],
               ]}
             />
-          </Section>
+          </Panel>
         </div>
       </div>
 
-      <Section id="arama-haklari" title="Arama hakları">
-        <section className={styles.tiles} aria-label="Bugünkü hak durumu">
-          <KpiCard
+      <Panel id="arama-haklari" title="Arama hakları">
+        <StatStrip label="Bugünkü hak durumu" cards>
+          <Stat
             label="Bugün kalan günlük hak"
             value={`${formatCount(status.dailyRemaining)} / ${formatCount(status.dailyLimit)}`}
             note={`Kullanılan: ${formatCount(status.dailyUsed)} · yenilenme ${formatDateTime(
               status.nextResetAt,
             )}`}
           />
-          <KpiCard
+          <Stat
             label="Bonus bakiyesi"
             value={formatCount(status.bonus)}
             note={
               bonusEarned > 0 ? `Toplam kazanılan bonus: ${formatCount(bonusEarned)}` : undefined
             }
           />
-          <KpiCard
+          <Stat
             label="Kullanılan arama"
             value={formatCount(settled?.count ?? 0)}
             note={`${formatCount(settled?.cost ?? 0)} hak harcandı`}
           />
-          <KpiCard
+          <Stat
             label="İade edilen arama"
             value={formatCount(refunded?.count ?? 0)}
             note={reserved?.count ? `${formatCount(reserved.count)} arama sürüyor` : undefined}
             tone={(reserved?.count ?? 0) > 0 ? "warning" : "neutral"}
           />
-        </section>
+        </StatStrip>
         <KeyValues
           items={[
             [
@@ -167,9 +167,9 @@ export function ProfileTab({ user, canReveal }: { user: UserProfile; canReveal: 
             ])}
           />
         ) : null}
-      </Section>
+      </Panel>
 
-      <Section id="davetler" title="Davetler">
+      <Panel id="davetler" title="Davetler">
         <KeyValues
           items={[
             [
@@ -196,9 +196,9 @@ export function ProfileTab({ user, canReveal }: { user: UserProfile; canReveal: 
         <p className={styles.muted}>
           Davet edilen ve davet eden hesapların kimliği burada gösterilmez.
         </p>
-      </Section>
+      </Panel>
 
-      <Section id="hak-hareketleri" title="Son hak hareketleri">
+      <Panel id="hak-hareketleri" title="Son hak hareketleri">
         {recentCharges.length === 0 && recentLedger.length === 0 ? (
           <p className={styles.muted}>
             Hak hareketi yok: fotoğrafla ya da linkle arama yapmamış, bonus almamış.
@@ -272,9 +272,9 @@ export function ProfileTab({ user, canReveal }: { user: UserProfile; canReveal: 
             </table>
           </TableScroll>
         ) : null}
-      </Section>
+      </Panel>
 
-      <Section id="kimlikler" title="Giriş yöntemleri">
+      <Panel id="kimlikler" title="Giriş yöntemleri">
         {user.identities.length === 0 ? (
           <p className={styles.muted}>Bağlı giriş sağlayıcısı yok (eski e-posta bağlantısı).</p>
         ) : (
@@ -302,7 +302,7 @@ export function ProfileTab({ user, canReveal }: { user: UserProfile; canReveal: 
             </table>
           </TableScroll>
         )}
-      </Section>
+      </Panel>
     </>
   );
 }

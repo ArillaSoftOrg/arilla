@@ -17,7 +17,7 @@ import {
 } from "@arilla/core";
 import { parseGtmId } from "@arilla/core/gtm";
 import Link from "next/link";
-import { Suspense } from "react";
+import { type ReactNode, Suspense } from "react";
 import { requireCapability } from "../../lib/dal.ts";
 import { isGa4MeasurementActive } from "../../lib/ga4.ts";
 import { ga4ServerTransport } from "../../lib/ga4-identity.ts";
@@ -32,12 +32,14 @@ import {
   KpiCard,
   Notice,
   PageHeader,
+  PagePath,
   Panel,
   Skeleton,
   Tabs,
 } from "../admin-ui.tsx";
 import {
   acquisitionChannelLabel,
+  countryLabel,
   deviceLabel,
   formatCount,
   formatDateTime,
@@ -313,7 +315,7 @@ function BreakdownTable({
   firstHeader: string;
   primaryHeader: string;
   secondaryHeader: string;
-  labelOf?: (row: TrafficBreakdownRow) => string;
+  labelOf?: (row: TrafficBreakdownRow) => ReactNode;
   withRate?: boolean;
 }) {
   const max = maxOf(breakdown.rows, (row) => row.primary);
@@ -372,7 +374,7 @@ function TrafficBody({
         <h2 id="trafik-ozet" className={styles.kpiGroupTitle}>
           Özet
         </h2>
-        <div className={styles.tiles}>
+        <div className={styles.tilesFill}>
           {totalsCards(data.totals.current, data.totals.previous).map((card) => (
             <KpiCard key={card.label} {...card} basis="consent_sample" />
           ))}
@@ -460,6 +462,7 @@ function TrafficBody({
           firstHeader="Sayfa"
           primaryHeader="Görüntüleme"
           secondaryHeader="Kullanıcı"
+          labelOf={(row) => <PagePath path={row.label} />}
         />
       </Panel>
 
@@ -490,6 +493,7 @@ function TrafficBody({
             firstHeader="Ülke"
             primaryHeader="Kullanıcı"
             secondaryHeader="Oturum"
+            labelOf={(row) => countryLabel(row.label)}
           />
         </Panel>
         <Panel

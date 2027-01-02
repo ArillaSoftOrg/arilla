@@ -15,12 +15,15 @@ import Link from "next/link";
 import { requireCapability } from "../../lib/dal.ts";
 import styles from "../admin.module.css";
 import {
+  Block,
   DataTable,
   EmptyPanel,
   KeyValues,
   Notice,
   PageHeader,
   Panel,
+  Stat,
+  StatStrip,
   StatusBadge,
 } from "../admin-ui.tsx";
 import { formatCount, formatDateTime } from "../format.ts";
@@ -102,17 +105,7 @@ function CollectionTable({ rows }: { rows: CollectionAuditRow[] }) {
       rows={rows}
       rowKey={(r) => r.key}
       columns={[
-        {
-          key: "label",
-          header: "Olay",
-          cell: (r) => (
-            <>
-              <strong>{r.label}</strong>
-              <br />
-              <span className={styles.muted}>{r.events}</span>
-            </>
-          ),
-        },
+        { key: "label", header: "Olay", cell: (r) => <strong>{r.label}</strong> },
         {
           key: "status",
           header: "Gerçek durum",
@@ -134,11 +127,7 @@ function CollectionTable({ rows }: { rows: CollectionAuditRow[] }) {
           key: "legal",
           header: "Ticari lisans dayanağı",
           cell: (r) => (
-            <>
-              <StatusBadge tone="warning">{LICENSING_LABEL[r.licensingStatus]}</StatusBadge>
-              <br />
-              <span className={styles.muted}>{r.licensingNote}</span>
-            </>
+            <StatusBadge tone="warning">{LICENSING_LABEL[r.licensingStatus]}</StatusBadge>
           ),
         },
         {
@@ -154,7 +143,6 @@ function CollectionTable({ rows }: { rows: CollectionAuditRow[] }) {
                     : m.value <= 1 && m.label.includes("payı")
                       ? `%${Math.round(m.value * 100)}`
                       : formatCount(m.value)}
-                  {m.note ? ` (${m.note})` : ""}
                 </li>
               ))}
               {r.lastAt ? <li>Son olay: {formatDateTime(r.lastAt)}</li> : null}
@@ -163,17 +151,27 @@ function CollectionTable({ rows }: { rows: CollectionAuditRow[] }) {
         },
         {
           key: "gaps",
-          header: "Kayıt noktası ve eksikler",
+          header: "Teknik ayrıntı",
           cell: (r) => (
-            <>
-              <span className={styles.muted}>{r.recordPoint}</span>
+            <details className={styles.techDetails}>
+              <summary className={styles.techSummary}>Ayrıntıyı aç</summary>
+              <p className={styles.muted}>{r.events}</p>
+              <p className={styles.muted}>{r.licensingNote}</p>
+              <p className={styles.muted}>{r.recordPoint}</p>
               <ul>
+                {r.live
+                  .filter((m) => m.note)
+                  .map((m) => (
+                    <li key={m.label}>
+                      {m.label}: {m.note}
+                    </li>
+                  ))}
                 {r.missingFields.map((f) => (
                   <li key={f}>{f}</li>
                 ))}
               </ul>
-              <span className={styles.muted}>Tekrar riski: {r.duplicateRisk}</span>
-            </>
+              <p className={styles.muted}>Tekrar riski: {r.duplicateRisk}</p>
+            </details>
           ),
         },
       ]}
@@ -342,6 +340,14 @@ function BuildDetailPanel({
   );
 }
 
+const SECTIONS = [
+  ["genel-bakis", "Genel bakış"],
+  ["veri-setleri", "Veri setleri"],
+  ["veri-kalitesi", "Veri kalitesi"],
+  ["disa-aktarma", "Dışa aktarma"],
+  ["teknik-denetim", "Teknik denetim"],
+] as const;
+
 /**
  * Veri zekâsı (karar 0103, `data.read`, yalnızca yönetici). Yalnızca toplamlar ve
  * toplulaştırılmış veri seti sürümleri; kişi, oturum, sorgu metni yok. Üretim ve
@@ -383,199 +389,243 @@ export default async function DataIntelligencePage({
         azaltır, hukuki anonimlik garantisi vermez.
       </Notice>
 
-      <Panel id="datasets" title="Üretilebilir veri setleri" flush>
-        <DataTable
-          label="Üretilebilir veri setleri"
-          stack
-          rows={overview.datasets}
-          rowKey={(d) => d.key}
-          columns={[
-            { key: "t", header: "Veri seti", cell: (d) => d.title },
-            {
-              key: "p",
-              header: "Üretilebilir",
-              cell: (d) =>
-                d.producible ? (
-                  <StatusBadge tone="success">Evet</StatusBadge>
-                ) : (
-                  <StatusBadge tone="neutral">Hayır</StatusBadge>
-                ),
-            },
-            {
-              key: "l",
-              header: "Son sürüm",
-              cell: (d) =>
-                d.latest ? (
-                  <Link href={`${PATH}?surum=${d.latest.id}`}>
-                    {d.latest.version} · {STATUS_LABEL[d.latest.status]}
-                  </Link>
-                ) : (
-                  (d.notProducibleReason ?? "Henüz üretilmedi")
-                ),
-            },
-            {
-              key: "a",
-              header: "Üret",
-              cell: (d) =>
-                canBuild && d.producible ? (
-                  <form action={buildDatasetAction} className={styles.inlineForm}>
-                    <input type="hidden" name="dataset" value={d.key} />
-                    <select name="weeks" defaultValue="4" aria-label="Dönem">
-                      <option value="1">Son 1 hafta</option>
-                      <option value="4">Son 4 hafta</option>
-                      <option value="8">Son 8 hafta</option>
-                      <option value="13">Son 13 hafta</option>
-                    </select>
-                    <Button type="submit">Üret</Button>
-                  </form>
-                ) : (
-                  "—"
-                ),
-            },
-          ]}
-        />
-      </Panel>
+      <nav className={styles.tabs} aria-label="Sayfa bölümleri">
+        {SECTIONS.map(([id, label]) => (
+          <a key={id} href={`#${id}`} className={styles.tab}>
+            {label}
+          </a>
+        ))}
+      </nav>
 
-      {detail ? (
-        <BuildDetailPanel
-          detail={detail}
-          canBuild={canBuild}
-          canExport={canExport}
-          pending={pending}
-        />
-      ) : null}
+      <Block id="genel-bakis" title="Genel bakış">
+        <StatStrip label="Veri seti durumu" cards>
+          <Stat label="Tanımlı veri seti" value={formatCount(overview.datasets.length)} />
+          <Stat
+            label="Teknik olarak üretilebilir"
+            value={formatCount(overview.datasets.filter((d) => d.producible).length)}
+          />
+          <Stat
+            label="Üretim izni"
+            value={policy.buildEnabled ? "Açık" : "Kapalı"}
+            note="Hukuki ve operasyonel bayrak"
+          />
+          <Stat label="Listelenen sürüm" value={formatCount(overview.history.length)} />
+          <Stat label="Listelenen dışa aktarım" value={formatCount(overview.exports.length)} />
+        </StatStrip>
+      </Block>
 
-      <Panel id="history" title="Veri seti geçmişi" flush>
-        <DataTable
-          label="Veri seti geçmişi"
-          stack
-          rows={overview.history}
-          rowKey={(h) => h.id}
-          empty={<EmptyPanel title="Henüz sürüm yok" />}
-          columns={[
-            {
-              key: "v",
-              header: "Sürüm",
-              cell: (h) => <Link href={`${PATH}?surum=${h.id}`}>{h.version}</Link>,
-            },
-            { key: "k", header: "Veri seti", cell: (h) => h.datasetKey },
-            { key: "d", header: "Dönem", cell: (h) => h.period },
-            {
-              key: "s",
-              header: "Durum",
-              cell: (h) => (
-                <>
-                  {STATUS_LABEL[h.status]}
-                  {h.statusReason ? ` — ${REASON_LABEL[h.statusReason] ?? h.statusReason}` : ""}
-                </>
-              ),
-            },
-            { key: "n", header: "Satır", numeric: true, cell: (h) => formatCount(h.rowCount) },
-            { key: "c", header: "Tarih", cell: (h) => formatDateTime(h.createdAt) },
-          ]}
-        />
-      </Panel>
+      <Block id="veri-setleri" title="Veri setleri">
+        <Panel
+          id="datasets"
+          title="Tanımlı veri setleri"
+          description="Teknik olarak üretilebilir olmak, hukuki ve operasyonel üretim izni anlamına gelmez."
+          flush
+        >
+          <DataTable
+            label="Üretilebilir veri setleri"
+            stack
+            rows={overview.datasets}
+            rowKey={(d) => d.key}
+            columns={[
+              { key: "t", header: "Veri seti", cell: (d) => d.title },
+              {
+                key: "p",
+                header: "Teknik olarak üretilebilir",
+                cell: (d) =>
+                  d.producible ? (
+                    <StatusBadge tone="success">Evet</StatusBadge>
+                  ) : (
+                    <StatusBadge tone="neutral">Hayır</StatusBadge>
+                  ),
+              },
+              {
+                key: "l",
+                header: "Son sürüm",
+                cell: (d) =>
+                  d.latest ? (
+                    <Link href={`${PATH}?surum=${d.latest.id}`}>
+                      {d.latest.version} · {STATUS_LABEL[d.latest.status]}
+                    </Link>
+                  ) : (
+                    (d.notProducibleReason ?? "Henüz üretilmedi")
+                  ),
+              },
+              {
+                key: "a",
+                header: "Üret",
+                cell: (d) =>
+                  !policy.buildEnabled && d.producible ? (
+                    <StatusBadge tone="warning">Üretim kapalı</StatusBadge>
+                  ) : canBuild && d.producible ? (
+                    <form action={buildDatasetAction} className={styles.inlineForm}>
+                      <input type="hidden" name="dataset" value={d.key} />
+                      <select name="weeks" defaultValue="4" aria-label="Dönem">
+                        <option value="1">Son 1 hafta</option>
+                        <option value="4">Son 4 hafta</option>
+                        <option value="8">Son 8 hafta</option>
+                        <option value="13">Son 13 hafta</option>
+                      </select>
+                      <Button type="submit">Üret</Button>
+                    </form>
+                  ) : (
+                    "—"
+                  ),
+              },
+            ]}
+          />
+        </Panel>
 
-      <Panel
-        id="exports"
-        title="Dahili dışa aktarımlar"
-        description="Müşteriye açık API ya da otomatik dış aktarım yoktur."
-        flush
-      >
-        <DataTable
-          label="Dahili dışa aktarımlar"
-          stack
-          rows={overview.exports}
-          rowKey={(e) => e.id}
-          empty={<EmptyPanel title="Henüz dışa aktarım yok" />}
-          columns={[
-            { key: "i", header: "No", numeric: true, cell: (e) => e.id },
-            {
-              key: "b",
-              header: "Sürüm",
-              cell: (e) => <Link href={`${PATH}?surum=${e.buildId}`}>#{e.buildId}</Link>,
-            },
-            {
-              key: "s",
-              header: "Durum",
-              cell: (e) => (
-                <>
-                  {STATUS_LABEL[e.status]}
-                  {e.errorClass ? ` (${e.errorClass})` : ""}
-                </>
-              ),
-            },
-            { key: "t", header: "Tarih", cell: (e) => formatDateTime(e.createdAt) },
-            {
-              key: "f",
-              header: "Dosyalar",
-              cell: (e) =>
-                e.status === "completed" && canExport ? (
+        <Panel id="history" title="Veri seti geçmişi" flush>
+          <DataTable
+            label="Veri seti geçmişi"
+            stack
+            rows={overview.history}
+            rowKey={(h) => h.id}
+            empty={<EmptyPanel title="Henüz sürüm yok" />}
+            columns={[
+              {
+                key: "v",
+                header: "Sürüm",
+                cell: (h) => <Link href={`${PATH}?surum=${h.id}`}>{h.version}</Link>,
+              },
+              { key: "k", header: "Veri seti", cell: (h) => h.datasetKey },
+              { key: "d", header: "Dönem", cell: (h) => h.period },
+              {
+                key: "s",
+                header: "Durum",
+                cell: (h) => (
                   <>
-                    {[
-                      "data.csv",
-                      "metadata.json",
-                      "data_dictionary.json",
-                      "quality_report.json",
-                      "SHA256SUMS",
-                    ].map((f) => (
-                      <a key={f} href={`${PATH}/indir/${e.id}/${f}`} className={styles.muted}>
-                        {f}{" "}
-                      </a>
-                    ))}
+                    {STATUS_LABEL[h.status]}
+                    {h.statusReason ? ` — ${REASON_LABEL[h.statusReason] ?? h.statusReason}` : ""}
                   </>
-                ) : e.status === "requested" && canExport ? (
-                  <form action={cancelExportAction}>
-                    <input type="hidden" name="exportId" value={e.id} />
-                    <Button type="submit">İptal</Button>
-                  </form>
-                ) : (
-                  "—"
                 ),
-            },
-          ]}
-        />
-      </Panel>
+              },
+              { key: "n", header: "Satır", numeric: true, cell: (h) => formatCount(h.rowCount) },
+              { key: "c", header: "Tarih", cell: (h) => formatDateTime(h.createdAt) },
+            ]}
+          />
+        </Panel>
+      </Block>
 
-      <Panel id="volumes" title="Olay hacmi (son 14 gün, rızalı olaylar)" flush>
-        <DataTable
-          label="Olay hacmi, son 14 gün"
-          stack
-          rows={volumes}
-          rowKey={(v) => v.day}
-          empty={<EmptyPanel title="Son 14 günde rızalı olay yok" />}
-          columns={[
-            { key: "d", header: "Gün", cell: (v) => v.day },
-            {
-              key: "pv",
-              header: "product_viewed",
-              numeric: true,
-              cell: (v) => formatCount(v.product_viewed),
-            },
-            {
-              key: "me",
-              header: "merchant_exit",
-              numeric: true,
-              cell: (v) => formatCount(v.merchant_exit),
-            },
-            {
-              key: "ss",
-              header: "search_submitted",
-              numeric: true,
-              cell: (v) => formatCount(v.search_submitted),
-            },
-          ]}
-        />
-      </Panel>
+      <Block id="veri-kalitesi" title="Veri kalitesi">
+        {detail ? (
+          <BuildDetailPanel
+            detail={detail}
+            canBuild={canBuild}
+            canExport={canExport}
+            pending={pending}
+          />
+        ) : (
+          <p className={styles.muted}>
+            Kalite raporu ve anonimlik kontrolleri, yukarıdan bir sürüm seçilince burada görünür.
+          </p>
+        )}
+      </Block>
 
-      <Panel
-        id="collection"
-        title="Veri toplama denetimi"
-        description="Gerçekte toplanan ile toplanmayan ayrı gösterilir; toplanmayan olay toplanıyormuş gibi sunulmaz."
-        flush
-      >
-        <CollectionTable rows={audit} />
-      </Panel>
+      <Block id="disa-aktarma" title="Dışa aktarma">
+        <Panel
+          id="exports"
+          title="Dahili dışa aktarımlar"
+          description="Müşteriye açık API ya da otomatik dış aktarım yoktur."
+          flush
+        >
+          <DataTable
+            label="Dahili dışa aktarımlar"
+            stack
+            rows={overview.exports}
+            rowKey={(e) => e.id}
+            empty={<EmptyPanel title="Henüz dışa aktarım yok" />}
+            columns={[
+              { key: "i", header: "No", numeric: true, cell: (e) => e.id },
+              {
+                key: "b",
+                header: "Sürüm",
+                cell: (e) => <Link href={`${PATH}?surum=${e.buildId}`}>#{e.buildId}</Link>,
+              },
+              {
+                key: "s",
+                header: "Durum",
+                cell: (e) => (
+                  <>
+                    {STATUS_LABEL[e.status]}
+                    {e.errorClass ? ` (${e.errorClass})` : ""}
+                  </>
+                ),
+              },
+              { key: "t", header: "Tarih", cell: (e) => formatDateTime(e.createdAt) },
+              {
+                key: "f",
+                header: "Dosyalar",
+                cell: (e) =>
+                  e.status === "completed" && canExport ? (
+                    <>
+                      {[
+                        "data.csv",
+                        "metadata.json",
+                        "data_dictionary.json",
+                        "quality_report.json",
+                        "SHA256SUMS",
+                      ].map((f) => (
+                        <a key={f} href={`${PATH}/indir/${e.id}/${f}`} className={styles.muted}>
+                          {f}{" "}
+                        </a>
+                      ))}
+                    </>
+                  ) : e.status === "requested" && canExport ? (
+                    <form action={cancelExportAction}>
+                      <input type="hidden" name="exportId" value={e.id} />
+                      <Button type="submit">İptal</Button>
+                    </form>
+                  ) : (
+                    "—"
+                  ),
+              },
+            ]}
+          />
+        </Panel>
+      </Block>
+
+      <Block id="teknik-denetim" title="Teknik denetim">
+        <Panel id="volumes" title="Olay hacmi (son 14 gün, rızalı olaylar)" flush>
+          <DataTable
+            label="Olay hacmi, son 14 gün"
+            stack
+            rows={volumes}
+            rowKey={(v) => v.day}
+            empty={<EmptyPanel title="Son 14 günde rızalı olay yok" />}
+            columns={[
+              { key: "d", header: "Gün", cell: (v) => v.day },
+              {
+                key: "pv",
+                header: "product_viewed",
+                numeric: true,
+                cell: (v) => formatCount(v.product_viewed),
+              },
+              {
+                key: "me",
+                header: "merchant_exit",
+                numeric: true,
+                cell: (v) => formatCount(v.merchant_exit),
+              },
+              {
+                key: "ss",
+                header: "search_submitted",
+                numeric: true,
+                cell: (v) => formatCount(v.search_submitted),
+              },
+            ]}
+          />
+        </Panel>
+
+        <Panel
+          id="collection"
+          title="Veri toplama denetimi"
+          description="Gerçekte toplanan ile toplanmayan ayrı gösterilir; toplanmayan olay toplanıyormuş gibi sunulmaz."
+          flush
+        >
+          <CollectionTable rows={audit} />
+        </Panel>
+      </Block>
     </div>
   );
 }
