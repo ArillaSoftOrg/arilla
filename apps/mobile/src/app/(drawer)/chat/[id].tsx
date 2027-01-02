@@ -3,11 +3,11 @@ import { Image } from "expo-image";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, ScrollView, type ScrollViewInstance, StyleSheet, View } from "react-native";
-import { playAiDone } from "../../../lib/ai-done-sound";
 import { shouldPlayAnswerSound } from "../../../lib/answer-sound";
 import { API_ROOT, ApiError, api, apiHeaders, errorText } from "../../../lib/api";
 import { useAuth } from "../../../lib/auth";
 import { useConsent } from "../../../lib/consent";
+import { feedback } from "../../../lib/feedback";
 import { requestKeys } from "../../../lib/request-key";
 import { type ChatRequest, type Draft, newRequestKey, sendMessage } from "../../../lib/send";
 import { PROGRESS_DEFAULT, type TurnProgress, waitForAnswer } from "../../../lib/turn";
@@ -180,7 +180,7 @@ function Chat({ id, fresh }: { id: string; fresh?: string }) {
         appState: AppState.currentState ?? "",
       })
     )
-      playAiDone();
+      feedback.answerDone();
   }
 
   async function submit(request: ChatRequest, photo: string | null = null): Promise<boolean> {

@@ -1,9 +1,11 @@
 import Constants from "expo-constants";
 import { type Href, router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "../../lib/auth";
-import type { ThemeChoice } from "../../lib/prefs";
-import { ChoiceMenu, Row, Section } from "../../ui/rows";
+import { haptic, hapticsEnabled, setHapticsEnabled } from "../../lib/haptics";
+import { prefs, type ThemeChoice } from "../../lib/prefs";
+import { setSoundsEnabled, soundsEnabled } from "../../lib/sound";
+import { ChoiceMenu, Row, Section, SwitchRow } from "../../ui/rows";
 import { openWeb, SettingsPage } from "../../ui/settings";
 import { useTheme } from "../../ui/theme";
 
@@ -19,6 +21,31 @@ export default function Settings() {
   const { choice, setChoice } = useTheme();
   const { signedIn, config } = useAuth();
   const [menu, setMenu] = useState<number | null>(null);
+  const [sounds, setSounds] = useState(soundsEnabled);
+  useEffect(() => {
+    void prefs
+      .sounds()
+      .then(setSounds)
+      .catch(() => {});
+  }, []);
+  const [vibration, setVibration] = useState(hapticsEnabled);
+  useEffect(() => {
+    void prefs
+      .haptics()
+      .then(setVibration)
+      .catch(() => {});
+  }, []);
+  const changeVibration = (on: boolean) => {
+    setVibration(on);
+    setHapticsEnabled(on);
+    void prefs.setHaptics(on).catch(() => {});
+    if (on) haptic("on");
+  };
+  const changeSounds = (on: boolean) => {
+    setSounds(on);
+    setSoundsEnabled(on);
+    void prefs.setSounds(on).catch(() => {});
+  };
   // Eski sunucuda uçlar yoktur; çalışmayan satır gösterilmez.
   const full = signedIn && config?.settings === true;
 
@@ -56,6 +83,20 @@ export default function Settings() {
           value={THEMES.find(([value]) => value === choice)?.[1]}
           trailing="menu"
           onPress={setMenu}
+        />
+        <SwitchRow
+          icon="volume-medium-outline"
+          label="Sesler"
+          hint="Uygulamanın kendi sesleri. Titreşimden ayrıdır."
+          value={sounds}
+          onChange={changeSounds}
+        />
+        <SwitchRow
+          icon="phone-portrait-outline"
+          label="Titreşim"
+          hint="Favori, yanıt ve mağaza için hafif titreşim."
+          value={vibration}
+          onChange={changeVibration}
         />
       </Section>
 

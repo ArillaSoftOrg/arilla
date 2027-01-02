@@ -1,9 +1,9 @@
 import { haptic } from "./haptics";
-import { playDictationSound, playFavoriteAdded } from "./ui-sounds";
+import { playDictationSound } from "./ui-sounds";
 
 /**
  * Etkileşim geri bildirimleri (ses + haptik). Çağıranlar bunları yalnız İŞLEM BAŞARILI OLUNCA çağırır:
- * - favori eklendi: pozitif ses + hafif haptik
+ * - favori eklendi: yalnız hafif haptik (ses yok)
  * - favori çıkarıldı: yalnız hafif haptik (ses yok)
  * - mikrofon açıldı / kapandı: hafif haptik; ses yalnız iOS'ta (Android'de sistem tanıyıcı kendi sesini çalar),
  *   bkz. `dictation.ts`
@@ -11,7 +11,10 @@ import { playDictationSound, playFavoriteAdded } from "./ui-sounds";
 export const feedback = {
   favoriteAdded() {
     haptic("on");
-    playFavoriteAdded();
+  },
+  /** Yanıt tamamlandı: yalnız hafif haptik (ses yok). */
+  answerDone() {
+    haptic("tap");
   },
   favoriteRemoved() {
     haptic("off");
