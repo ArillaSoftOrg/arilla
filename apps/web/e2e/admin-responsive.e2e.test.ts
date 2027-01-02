@@ -507,10 +507,7 @@ describe.skipIf(!CHROME)("yönetim arayüzü - duyarlılık (gerçek Chrome)", (
     const caps = overview.groups["ai-tavanlari"] ?? [];
     expect(caps.at(-1)).toBe("Arama hakkı dolan kullanıcı (bugün)");
     expect(caps.length).toBeGreaterThan(1);
-    expect(overview.groups.sistem).toEqual([
-      "Aktif mağaza",
-      "Eşleşmemiş aktif teklif",
-    ]);
+    expect(overview.groups.sistem).toEqual(["Aktif mağaza", "Eşleşmemiş aktif teklif"]);
   }, 60_000);
 
   for (const scheme of ["light", "dark"] as const) {
