@@ -7,116 +7,52 @@ import {
   useContext,
   useEffect,
   useRef,
-  useState,
+  useSyncExternalStore,
 } from "react";
 import { showDialog } from "../ui/dialog";
 import { api, errorText } from "./api";
 import { useAuth } from "./auth";
 import { feedback } from "./feedback";
-
-/** Tek istekte sorulan en çok ürün; adres kısa kalır (sunucu sınırı 200). */
-const CHUNK = 100;
-
-interface SavedStore {
-  saved: ReadonlyMap<number, boolean>;
-  watch: (productId: number) => void;
-  toggle: (productId: number) => Promise<void>;
-  mark: (productId: number, saved: boolean) => void;
-}
+import { SavedStore } from "./saved-store";
 
 const Context = createContext<SavedStore | null>(null);
 
+function createStore(): SavedStore {
+  return new SavedStore(
+    {
+      read: async (ids) => (await api<MobileSavedIds>(`library/ids?ids=${ids.join(",")}`)).ids,
+      add: async (productId) =>
+        (await api<{ status: string }>("library", { method: "POST", body: { productId } })).status,
+      remove: async (productId) => {
+        await api(`library/${productId}`, { method: "DELETE" });
+      },
+    },
+    {
+      added: () => feedback.favoriteAdded(),
+      removed: () => feedback.favoriteRemoved(),
+      signInRequired: () => router.push("/login"),
+      failed: (title, error) => showDialog(title, errorText(error)),
+      defer: (run) => void setTimeout(run, 0),
+    },
+  );
+}
+
 /**
- * Bütün kartların ve ürün sayfasının ortak kayıt durumu (karar 0418). Ekrandaki kartların kimlikleri
- * tek istekte okunur; misafirde istek yapılmaz, kalbe basınca giriş ekranı açılır.
+ * Bütün kartların ve ürün sayfasının ortak kayıt durumu (karar 0418). Mantık `saved-store.ts`'tedir ve
+ * Node'da sınanır. Oturum sahibi hesap kimliğidir: çıkış ya da hesap değişimi durumu ve uçuştaki
+ * yanıtları atar; çıkış-giriş arasında `signedIn` değişmese bile başka hesabın kalbi gösterilmez.
  */
 export function SavedProvider({ children }: { children: ReactNode }) {
-  const { signedIn } = useAuth();
-  const [saved, setSaved] = useState<ReadonlyMap<number, boolean>>(new Map());
-  const queue = useRef(new Set<number>());
-  const scheduled = useRef(false);
-  // Okuma sürerken yapılan değişikliği, geç gelen eski yanıt ezmez.
-  const changes = useRef(new Map<number, number>());
-  const busy = useRef(new Set<number>());
-  const session = useRef(0);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: oturum değişince durum sıfırlanır.
+  const { signedIn, me } = useAuth();
+  const store = useRef<SavedStore | null>(null);
+  store.current ??= createStore();
+  // Hesap henüz okunmadıysa (ya da okunamadıysa) oturum yine de açıktır: kalp giriş ekranına götürmez.
+  // Hesap gelince sahip değişir, durum atılır ve ekrandaki ürünler yeniden okunur.
+  const owner = signedIn ? `user:${me?.user.id ?? "pending"}` : null;
   useEffect(() => {
-    session.current += 1;
-    queue.current.clear();
-    changes.current.clear();
-    setSaved(new Map());
-  }, [signedIn]);
-
-  const mark = useCallback((productId: number, value: boolean) => {
-    changes.current.set(productId, (changes.current.get(productId) ?? 0) + 1);
-    setSaved((current) => new Map(current).set(productId, value));
-  }, []);
-
-  const flush = useCallback(async () => {
-    scheduled.current = false;
-    const ids = [...queue.current];
-    queue.current.clear();
-    const owner = session.current;
-    for (let start = 0; start < ids.length; start += CHUNK) {
-      const chunk = ids.slice(start, start + CHUNK);
-      const before = new Map(chunk.map((id) => [id, changes.current.get(id)]));
-      // Okunamazsa kalp boş kalır; kaydetme sunucuda yinelemeye dayanıklıdır.
-      const result = await api<MobileSavedIds>(`library/ids?ids=${chunk.join(",")}`).catch(
-        () => null,
-      );
-      if (!result || owner !== session.current) return;
-      const found = new Set(result.ids);
-      setSaved((current) => {
-        const next = new Map(current);
-        for (const id of chunk) {
-          if (changes.current.get(id) === before.get(id)) next.set(id, found.has(id));
-        }
-        return next;
-      });
-    }
-  }, []);
-
-  const watch = useCallback(
-    (productId: number) => {
-      if (!signedIn) return;
-      queue.current.add(productId);
-      if (scheduled.current) return;
-      scheduled.current = true;
-      setTimeout(() => void flush(), 0);
-    },
-    [signedIn, flush],
-  );
-
-  const toggle = useCallback(
-    async (productId: number) => {
-      if (!signedIn) return router.push("/login");
-      if (busy.current.has(productId)) return;
-      busy.current.add(productId);
-      const was = saved.get(productId) ?? false;
-      try {
-        if (was) {
-          await api(`library/${productId}`, { method: "DELETE" });
-          mark(productId, false);
-          feedback.favoriteRemoved();
-        } else {
-          const result = await api<{ status: string }>("library", {
-            method: "POST",
-            body: { productId },
-          });
-          mark(productId, true);
-          if (result.status === "saved") feedback.favoriteAdded();
-        }
-      } catch (error) {
-        showDialog(was ? "Kaldırılamadı" : "Kaydedilemedi", errorText(error));
-      } finally {
-        busy.current.delete(productId);
-      }
-    },
-    [signedIn, saved, mark],
-  );
-
-  return <Context.Provider value={{ saved, watch, toggle, mark }}>{children}</Context.Provider>;
+    store.current?.setOwner(owner);
+  }, [owner]);
+  return <Context.Provider value={store.current}>{children}</Context.Provider>;
 }
 
 function useStore(): SavedStore {
@@ -127,16 +63,19 @@ function useStore(): SavedStore {
 
 /** Bir ürünün kayıt durumu; ekran odağa her geldiğinde yeniden okunur. */
 export function useSaved(productId: number) {
-  const { saved, watch, toggle } = useStore();
+  const store = useStore();
+  useSyncExternalStore(store.subscribe, store.snapshot);
   useFocusEffect(
     useCallback(() => {
-      watch(productId);
-    }, [watch, productId]),
+      store.watch(productId);
+    }, [store, productId]),
   );
+  const state = store.state(productId);
   return {
-    saved: saved.get(productId) ?? false,
-    known: saved.has(productId),
-    toggle: () => void toggle(productId),
+    saved: state === "saved",
+    /** Sunucudan okunmuş durum; `false` iken boş kalp "kayıtlı değil" demek değildir. */
+    known: state === "saved" || state === "unsaved",
+    toggle: () => void store.toggle(productId),
   };
 }
 
