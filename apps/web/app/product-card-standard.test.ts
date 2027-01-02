@@ -87,7 +87,7 @@ describe("ortak ürün kartı (karar 0399)", () => {
  * Eski düzene çıkış (`quiet={false}`) yalnız henüz taşınmamış yüzeylerde durur. Yüzey taşındıkça
  * listeden silinir; liste boşalınca eski düzen kaldırılır. Listeye ekleme yapılmaz.
  */
-const LEGACY_CALLERS = ["apps/web/app/firsatlar/page.tsx", "packages/ui/src/SearchComposer.tsx"];
+const LEGACY_CALLERS = ["packages/ui/src/SearchComposer.tsx"];
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 
