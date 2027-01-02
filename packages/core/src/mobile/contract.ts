@@ -303,6 +303,11 @@ export interface MobileLibrary {
   products: MobileProduct[];
 }
 
+/** `GET library/ids?ids=1,2`: sorulan ürünlerden kullanıcının kaydettikleri (karar 0418). */
+export interface MobileSavedIds {
+  ids: number[];
+}
+
 export interface MobileOffer {
   offerId: number;
   merchant: string;

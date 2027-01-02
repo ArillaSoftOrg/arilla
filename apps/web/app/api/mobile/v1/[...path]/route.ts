@@ -57,6 +57,7 @@ const PRIVATE: [string, RegExp, Handler][] = [
   ["POST", /^problems$/, (request, user) => settings.reportProblem(request, user)],
   ["POST", /^guest\/continue$/, (request, user) => guestContinue(request, user)],
   ["GET", /^library$/, (request, user) => catalog.library(request, user)],
+  ["GET", /^library\/ids$/, (request, user) => catalog.savedIds(request, user)],
   ["POST", /^library$/, (request, user) => catalog.save(request, user)],
   ["DELETE", /^library\/(\d{1,12})$/, (_r, user, [id = ""]) => catalog.removeFromLibrary(user, id)],
   ["GET", /^chats$/, (request, user) => chat.listChats(request, user)],

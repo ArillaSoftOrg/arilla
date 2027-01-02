@@ -4,6 +4,7 @@ import { useState } from "react";
 import { api, errorText } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { feedback } from "../lib/feedback";
+import { useMarkSaved } from "../lib/saved";
 import { useLoad } from "../lib/useLoad";
 import { Button, Notice, T } from "../ui/base";
 import { showDialog } from "../ui/dialog";
@@ -12,6 +13,7 @@ import { ProductGrid, SavedHeart } from "../ui/products";
 
 export default function Library() {
   const { signedIn } = useAuth();
+  const markSaved = useMarkSaved();
   const state = useLoad<MobileLibrary>(signedIn ? "library" : null);
   // İlk sayfa her odakta yenilenir; sonraki sayfalar istenince eklenir.
   const [more, setMore] = useState<{ products: MobileProduct[]; cursor: string | null } | null>(
@@ -47,6 +49,7 @@ export default function Library() {
   async function remove(productId: number) {
     try {
       await api(`library/${productId}`, { method: "DELETE" });
+      markSaved(productId, false);
       feedback.favoriteRemoved();
       setMore(null);
       await state.reload();
