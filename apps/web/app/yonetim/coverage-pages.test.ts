@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ADMIN_SUBSYSTEMS, AUDIT_TARGET_TYPES } from "@arilla/core";
 import { describe, expect, it } from "vitest";
-import { ADMIN_NAV } from "./admin-nav.ts";
+import { adminNavItems } from "./admin-nav.ts";
 import { TARGET_TYPE_LABELS } from "./format.ts";
 
 const appDir = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -27,7 +27,10 @@ describe("yönetim kapsamı - sayfalar", () => {
   });
 
   it("menüdeki her bağlantı gerçek bir sayfa", () => {
-    const hrefs = ADMIN_NAV.flatMap((group) => group.items.map((item) => item.href));
+    const hrefs = adminNavItems().flatMap((item) => [
+      item.href,
+      ...(item.children ?? []).map((child) => child.href),
+    ]);
     expect(hrefs.filter((href) => !pageExists(href))).toEqual([]);
   });
 

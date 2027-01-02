@@ -28,7 +28,7 @@ export function WebPendingItems({ variant = "ara" }: { variant?: WebViewVariant 
       {Array.from({ length: PENDING_SKELETONS }, (_, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: sabit sayıda, sırasız iskelet kartı.
         <li key={i} className={item} aria-hidden="true">
-          <ProductCardSkeleton quiet={false} />
+          <ProductCardSkeleton />
         </li>
       ))}
     </>
@@ -64,11 +64,9 @@ export function SearchSuggestionsFrame({ html }: { html: string }) {
   );
 }
 
-/** Kartta gösterilen marka/mağaza satırı: tek mağazada gerçek mağaza adı da yazılır. */
-function storeLine(group: WebProductGroup): string | null {
-  const seller = group.offers.length === 1 ? (group.offers[0]?.seller ?? null) : null;
-  const parts = [group.brand, seller].filter((part): part is string => Boolean(part));
-  return parts.length > 0 ? parts.join(" · ") : null;
+/** Tek mağazada kartın satıcı satırı gerçek mağaza adıdır; birden çoğunda mağaza sayısı. */
+function singleSeller(group: WebProductGroup): string | null {
+  return group.offers.length === 1 ? (group.offers[0]?.seller ?? null) : null;
 }
 
 /**
@@ -100,7 +98,8 @@ export function WebResultItems({
             className={item}
             href={best.url}
             title={group.title}
-            brand={storeLine(group)}
+            brand={group.brand}
+            seller={singleSeller(group)}
             imageUrl={group.imageUrl ?? null}
             minPrice={group.minVerifiedPriceKurus}
             offerCount={group.offers.length}

@@ -177,6 +177,9 @@ platform sorununu hafifletir.
 
 ### Yönetim (rol gerekli)
 
+Menü (Y4-B1) operatörün işine göre on gruptur; bir satır birden çok sayfayı sayfa içi sekmelerle
+toplayabilir. Adresler ve yetenekler değişmez. `/yonetim/lig` aktif menüde değildir; sayfası durur.
+
 Önceki sürümde tamamen eksikti.
 
 ```

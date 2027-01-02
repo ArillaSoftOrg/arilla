@@ -2206,3 +2206,8 @@ a.summaryStrip {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+/* Menü satırının sayfa içi sekmeleri (Y4-B1). */
+.subTabs {
+  margin-bottom: var(--space-4);
+}
