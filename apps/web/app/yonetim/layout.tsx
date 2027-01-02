@@ -7,7 +7,12 @@ import { SITE_BRAND } from "../site-config.ts";
 import styles from "./admin.module.css";
 import { AdminActivity } from "./admin-activity-client.tsx";
 import { ADMIN_NAV } from "./admin-nav.ts";
-import { AdminBreadcrumbs, AdminMobileNav, AdminNavClient } from "./admin-nav-client.tsx";
+import {
+  AdminBreadcrumbs,
+  AdminMobileNav,
+  AdminNavClient,
+  AdminSubTabs,
+} from "./admin-nav-client.tsx";
 
 export const metadata: Metadata = {
   title: "Yönetim",
@@ -32,10 +37,16 @@ export default async function YonetimLayout({ children }: { children: ReactNode 
   const { user } = await requireCapability("admin.access");
   const sections = ADMIN_NAV.map((group) => ({
     label: group.label,
-    items: group.items
-      .filter((item) => hasCapability(user.role, item.capability))
-      .filter((item) => !item.collectionSource || isSourceFlagEnabled(item.collectionSource))
-      .map(({ href, label, description }) => ({ href, label, description })),
+    items: group.items.flatMap((row) => {
+      const tabs = row.tabs
+        .filter((item) => hasCapability(user.role, item.capability))
+        .filter((item) => !item.collectionSource || isSourceFlagEnabled(item.collectionSource))
+        .map(({ href, label, description, children }) => ({ href, label, description, children }));
+      const first = tabs[0];
+      if (!first) return [];
+      const description = row.description ?? first.description;
+      return [{ href: first.href, label: row.label, description, ownTabs: row.ownTabs, tabs }];
+    }),
   })).filter((group) => group.items.length > 0);
   const roleLabel = ROLE_LABEL[user.role] ?? user.role;
   // Ayrı yönetim ana makinesinde (karar 0056) "/" konsola döner; public site mutlak adresle.
@@ -78,6 +89,7 @@ export default async function YonetimLayout({ children }: { children: ReactNode 
           <AdminBreadcrumbs sections={sections} />
         </header>
         <main id="icerik" className={styles.main} tabIndex={-1}>
+          <AdminSubTabs sections={sections} />
           {children}
         </main>
       </div>
