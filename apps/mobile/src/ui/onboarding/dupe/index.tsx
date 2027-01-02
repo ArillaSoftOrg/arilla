@@ -2,18 +2,17 @@
  * Referans düzenli tanıtım (Onboarding V4): düz açık zemin, üstte sahne, altta ortalı iki satır başlık,
  * gri açıklama ve tam genişlik siyah hap düğme. Kayıt/giriş yok; bitince normal ana sayfa açılır.
  * Ölçüler referans videonun oranlarından: kenar boşluğu 20, düğme 56 yüksek, başlık 28/35.
+ * Üç adım: bildirim adımı push altyapısı hazır olunca gerçek sistem izniyle geri eklenecek (#848).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BackHandler, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AGE_NOTICE } from "../../../lib/age";
-import { PUSH_READY } from "../../../lib/onboarding";
 import { fonts, useTheme } from "../../theme";
-import { Banner, PermissionPreview } from "../minimal/overlays";
-import { AssistantScene, DROP_BANNER, DropsScene, SearchScene, SmartScene } from "./scenes";
+import { AssistantScene, SearchScene, SmartScene } from "./scenes";
 
-const LAST = 3;
+const LAST = 2;
 const COPY = [
   [
     "Ne aradığını söyle, gerisini bize bırak.",
@@ -24,45 +23,32 @@ const COPY = [
     "Daha akıllı alışveriş yap.",
     "Fiyatları karşılaştır, alternatifleri keşfet ve sana uygun ürünü seç.",
   ],
-  [
-    "Fiyatı düştüğünde ilk sen öğren.",
-    "Takip ettiğin ürünlerin fiyatı düştüğünde sana haber verelim.",
-  ],
 ] as const;
-const BUTTON = ["Devam", "Devam", "Devam", "Bildirimleri etkinleştir"] as const;
-const PREVIEW_NOTE = "Önizleme: bildirimler henüz hazır değil, gerçek bildirim ve izin istenmez.";
+const BUTTON = ["Devam", "Devam", "Başla"] as const;
 
 export function DupeOnboarding({ onFinish }: { onFinish: (result: "done" | "skipped") => void }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const compact = useWindowDimensions().height < 700;
   const [step, setStep] = useState(0);
-  const [banner, setBanner] = useState(false);
-  const [dialog, setDialog] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
   const finished = useRef(false);
 
   const finish = useCallback(
-    (result: "done" | "skipped", delay = 0) => {
+    (result: "done" | "skipped") => {
       if (finished.current) return;
       finished.current = true;
-      setTimeout(() => onFinish(result), delay);
+      onFinish(result);
     },
     [onFinish],
   );
 
   const go = useCallback((next: number) => {
     if (next < 0 || next > LAST) return;
-    setBanner(false);
     setStep(next);
   }, []);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (dialog) {
-        setDialog(false);
-        return true;
-      }
       if (step > 0) {
         go(step - 1);
         return true;
@@ -70,18 +56,9 @@ export function DupeOnboarding({ onFinish }: { onFinish: (result: "done" | "skip
       return false;
     });
     return () => sub.remove();
-  }, [step, dialog, go]);
-
-  const grant = (ok: boolean) => {
-    setDialog(false);
-    setToast(
-      ok ? "İzin verildi (önizleme, gerçek izin istenmedi)" : "İstersen sonra Ayarlar'dan açarsın",
-    );
-    finish("done", 1400);
-  };
+  }, [step, go]);
 
   const [title, sub] = COPY[step] ?? COPY[0];
-  const note = step === LAST && !PUSH_READY ? PREVIEW_NOTE : null;
 
   return (
     <View style={[styles.root, { backgroundColor: colors.paper, paddingTop: insets.top }]}>
@@ -95,7 +72,6 @@ export function DupeOnboarding({ onFinish }: { onFinish: (result: "done" | "skip
           {step === 0 ? <AssistantScene /> : null}
           {step === 1 ? <SearchScene /> : null}
           {step === 2 ? <SmartScene /> : null}
-          {step === 3 ? <DropsScene onBanner={setBanner} /> : null}
         </Animated.View>
         {step > 0 ? (
           <Pressable
@@ -127,14 +103,11 @@ export function DupeOnboarding({ onFinish }: { onFinish: (result: "done" | "skip
               {title}
             </Text>
             <Text style={[styles.sub, { color: colors.inkMuted }]}>{sub}</Text>
-            {note ? (
-              <Text style={[styles.note, { color: colors.inkSecondary }]}>{note}</Text>
-            ) : null}
           </Animated.View>
         </View>
         <Pressable
           accessibilityRole="button"
-          onPress={() => (step < LAST ? go(step + 1) : setDialog(true))}
+          onPress={() => (step < LAST ? go(step + 1) : finish("done"))}
           style={({ pressed }) => [
             styles.button,
             { backgroundColor: colors.actionBg, opacity: pressed ? 0.85 : 1 },
@@ -143,37 +116,11 @@ export function DupeOnboarding({ onFinish }: { onFinish: (result: "done" | "skip
           <Text style={[styles.buttonText, { color: colors.actionInk }]}>{BUTTON[step]}</Text>
         </Pressable>
         <View style={styles.slot}>
-          {step === LAST ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Şimdi değil, bildirimleri açmadan devam et"
-              hitSlop={8}
-              onPress={() => {
-                setToast("İstersen sonra Ayarlar'dan açarsın");
-                finish("done", 1100);
-              }}
-              style={styles.later}
-            >
-              <Text style={[styles.laterText, { color: colors.ink }]}>Şimdi değil</Text>
-            </Pressable>
-          ) : null}
           {step === 0 ? (
             <Text style={[styles.age, { color: colors.inkSecondary }]}>{AGE_NOTICE}</Text>
           ) : null}
         </View>
       </View>
-
-      <Banner show={banner} top={insets.top + 4} body={DROP_BANNER} />
-      {dialog ? <PermissionPreview onChoose={grant} /> : null}
-      {toast ? (
-        <View pointerEvents="none" style={[styles.toast, { bottom: insets.bottom + 100 }]}>
-          <View style={[styles.toastBox, { backgroundColor: colors.featureBg }]}>
-            <Text style={{ fontFamily: fonts.regular, fontSize: 14, color: colors.featureInk }}>
-              {toast}
-            </Text>
-          </View>
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -201,19 +148,8 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   titleSmall: { fontSize: 24, lineHeight: 30 },
-  note: {
-    fontFamily: fonts.regular,
-    fontSize: 13,
-    lineHeight: 18,
-    textAlign: "center",
-    marginTop: 8,
-  },
   slot: { height: 60, justifyContent: "center", alignItems: "center", paddingTop: 4 },
-  later: { minHeight: 48, minWidth: 160, alignItems: "center", justifyContent: "center" },
-  laterText: { fontFamily: fonts.semibold, fontSize: 16 },
   age: { fontFamily: fonts.regular, fontSize: 12.5, lineHeight: 17, textAlign: "center" },
   button: { height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center" },
   buttonText: { fontFamily: fonts.semibold, fontSize: 16 },
-  toast: { position: "absolute", left: 22, right: 22, alignItems: "center" },
-  toastBox: { borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12 },
 });
