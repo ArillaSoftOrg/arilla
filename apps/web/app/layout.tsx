@@ -62,9 +62,9 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   // Karar 0038: tercih sunucuda okunur; banner ilk HTML'de gelir, yanip sonmez.
-  // Tek degisken font her sayfada gerekir; CSS ayrisinca kesfedilmesini
+  // Arayuz fontunun Latin + Turkce alt kumesi her sayfada gerekir (karar 0388); CSS ayrisinca kesfedilmesini
   // beklemeden ilk HTML'de preload edilir (ayni kokenli, CDN yok - karar 0009).
-  preload("/fonts/IBMPlexSansVar-Roman.woff2", {
+  preload("/fonts/manicepte-sans-v1-core.woff2", {
     as: "font",
     type: "font/woff2",
     crossOrigin: "anonymous",
