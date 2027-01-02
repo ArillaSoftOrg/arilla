@@ -2,7 +2,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { ChatCardActions, ChatCompareTray } from "./chat-product-cards.tsx";
+import { ChatCompareTray, ChatToolCard } from "./chat-product-cards.tsx";
 import { useChatProductTools } from "./chat-product-context.tsx";
 import type { ChatToolBackend, ChatToolDetail } from "./chat-product-model.ts";
 import { ChatProductToolsProvider } from "./chat-product-tools.tsx";
@@ -55,7 +55,7 @@ async function render() {
         children: createElement(
           "div",
           {},
-          createElement(ChatCardActions, { product: products[0] as ChatToolDetail }),
+          createElement(ChatToolCard, { product: products[0] as ChatToolDetail }),
           createElement(Selector),
           createElement(ChatCompareTray),
         ),

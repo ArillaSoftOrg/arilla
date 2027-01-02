@@ -46,7 +46,9 @@ describe("unified result cards", () => {
       group({ key: "b", title: "Apple iPhone 15 Pro Max" }),
     ]);
     expect(out.match(/<ul/g)?.length).toBe(1);
-    expect(out).toContain("Apple · magaza.com.tr");
+    expect(out.match(/data-product-card="quiet"/g)?.length).toBe(2);
+    expect(out).toContain(">magaza.com.tr</span>");
+    expect(out).not.toContain("Apple · magaza.com.tr");
     expect(out).toContain("Fiyat mağazada");
     expect(out).toContain('src="https://cdn.magaza.com.tr/a.jpg"');
     expect(out.match(/<img/g)?.length).toBe(1);
