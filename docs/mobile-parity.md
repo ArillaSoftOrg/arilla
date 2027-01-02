@@ -10,6 +10,7 @@ doğrulanmadı.
 | Google internet araması (grounding) sonuçları | Mobilde kapalı | Search Suggestions gösterim şartları için uygunluk doğrulanmadı; `docs/research/mobil-google-grounding.md` |
 | Piyasa (Cimri) fiyat geçmişi | Mobil yalnız kendi mağaza gözlemlerimizi alır | Karar 0416 |
 | Yaş notundaki "ManiPuan 18 yaş ve üzeri içindir" cümlesi | Mobil tanıtım ve girişte yok, web'de var | ManiPuan sonraki sürüme ertelendi (2 Ocak 2027); web'deki not ve hukuk metinleri değişmedi |
+| Lig, ManiPuan, görev ve ödül (Hesabım kartı) | Mobilde gizli, web'de sunucu bayrağına bağlı | İlk mağaza sürümünde yok (2 Ocak 2027); `LEAGUE_VISIBLE` |
 
 ## İşlevsel farklar (1 Ocak 2027)
 
