@@ -7,8 +7,17 @@ import styles from "./admin.module.css";
  * Telefonda ikincil içerik kapalı başlar (karar 0419); geniş ekranda her zaman açıktır ve
  * düğme görünmez. Sayfa içi bağlantı kapalı bir hedefe gidiyorsa bölüm kendiliğinden açılır.
  */
-export function MobileFold({ label, children }: { label: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
+export function MobileFold({
+  label,
+  defaultOpen = false,
+  children,
+}: {
+  label: string;
+  /** Süzgeç ya da sayfalama sonrası yüklemede bölüm açık kalsın. */
+  defaultOpen?: boolean;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
   const id = useId();
   const body = useRef<HTMLDivElement>(null);
 

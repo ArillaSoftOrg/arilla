@@ -37,6 +37,9 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--admin-control-height);
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
 }
 
 .steps {

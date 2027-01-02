@@ -9,6 +9,7 @@ import {
   jobOutcomeLabel,
   jobOutcomeReasonLabel,
   LEGACY_OUTCOME_NOTE,
+  pageName,
   severityLabel,
   statusLabel,
 } from "./format.ts";
@@ -235,11 +236,13 @@ export function StatStrip({
   children,
 }: {
   label?: string;
-  /** Ana göstergeler: ayrı, büyük sayılı kartlar (ilk kart öne çıkan). */
-  cards?: boolean;
+  /** Ayrı, büyük sayılı kartlar; `hero`: ilk kart öne çıkar (genel bakış). */
+  cards?: boolean | "hero";
   children: ReactNode;
 }) {
-  const className = cards ? styles.statCards : styles.statStrip;
+  const className = cards
+    ? cx(styles.statCards, cards === "hero" && styles.statHero)
+    : styles.statStrip;
   return label ? (
     <section className={className} aria-label={label}>
       {children}
@@ -631,6 +634,25 @@ export function statusTone(status: string): StatusTone {
   if (BAD.has(status)) return "critical";
   if (WARN.has(status)) return "warning";
   return "neutral";
+}
+
+/** Kampanya durumu rozeti: tamamlandı yeşil, süren uyarı, başarısız kritik, diğeri nötr. */
+export function CampaignStatus({ status }: { status: string }) {
+  const tone = status === "completed" ? "success" : statusTone(status);
+  return <StatusBadge tone={tone}>{statusLabel(status)}</StatusBadge>;
+}
+
+/** Ölçülen sayfa: bilinen yol Türkçe adıyla, gerçek yol altında. */
+export function PagePath({ path }: { path: string }) {
+  const name = pageName(path);
+  return name ? (
+    <>
+      {name}
+      <span className={cx(styles.mono, styles.pagePath)}>{path}</span>
+    </>
+  ) : (
+    <span className={styles.mono}>{path}</span>
+  );
 }
 
 /** Satır içi durum metninin sınıfı; ton kaynağı rozetle aynıdır (`statusTone`). */

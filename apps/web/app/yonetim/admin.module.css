@@ -548,7 +548,7 @@ details > .navList {
   font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-heading);
   letter-spacing: var(--letter-spacing-h2);
-  font-size: var(--text-h3);
+  font-size: var(--font-size-lg);
 }
 
 .sectionTitle {
@@ -1238,8 +1238,8 @@ form.filters,
 }
 
 .emptyPanel {
-  padding: var(--space-6) var(--space-4);
-  border: var(--border-width) dashed var(--line-strong);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--line);
   border-radius: var(--radius-md);
   background: var(--surface-raised);
 }
@@ -2168,7 +2168,7 @@ a.summaryStrip {
   display: block;
   height: 100%;
   border-radius: var(--radius-pill);
-  background: var(--admin-indicator);
+  background: var(--chart-series);
 }
 
 .dataSummary {
@@ -2337,7 +2337,7 @@ a.summaryStrip {
 
 .statCards {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
   gap: var(--space-2);
 }
 
@@ -2348,39 +2348,42 @@ a.summaryStrip {
   border-radius: var(--radius-md);
 }
 
-.statCards > .stat .statValue {
-  font-size: var(--font-size-lg);
+.statHero {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 /* İlk kart (toplam hesap) dönem göstergelerinden ayrı durur. */
-.statCards > .stat:first-child {
+.statHero > .stat:first-child {
   grid-column: 1 / -1;
   align-content: center;
   border-color: var(--chart-series);
   background: var(--selected-bg);
 }
 
-.statCards > .stat:first-child .statValue {
+.statHero > .stat:first-child .statValue {
   font-size: var(--font-size-xl);
 }
 
-.statCards > .stat:first-child :is(.statLabel, .statNote) {
+.statHero > .stat:first-child :is(.statLabel, .statNote) {
   color: var(--ink);
 }
 
 @media (min-width: 640px) {
   .statCards {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--space-3);
+  }
+
+  .statHero {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 @media (min-width: 1024px) {
-  .statCards {
+  .statHero {
     grid-template-columns: minmax(0, 1.25fr) repeat(3, minmax(0, 1fr));
   }
 
-  .statCards > .stat:first-child {
+  .statHero > .stat:first-child {
     grid-column: 1;
     grid-row: span 2;
   }
@@ -2713,4 +2716,194 @@ a.summaryStrip {
   .fold[data-open="false"] > .foldBody {
     display: none;
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Y4-C2: filtre kartı, yan yana paneller ve ayrıntı yerleşimi         */
+/* ------------------------------------------------------------------ */
+
+.nowrap {
+  white-space: nowrap;
+}
+
+/* Arama ve filtre tek kartta; iç formlar ayraçla ayrılır. */
+.filterCard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+
+.filterCard form {
+  border: none;
+  background: none;
+}
+
+.filterCard > * + * {
+  border-top: var(--border-width) solid var(--line);
+}
+
+.filterCard > div > :not(form) {
+  padding: 0 var(--space-3) var(--space-3);
+}
+
+.filterGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr));
+  align-items: end;
+}
+
+.filterGrid :is(select, input) {
+  width: 100%;
+  min-width: 0;
+}
+
+.searchRow > label {
+  flex: 1 1 260px;
+}
+
+.searchRow > label > input {
+  width: 100%;
+}
+
+/* Ana içerik + dar yan sütun (ayrıntı ve düzenleme ekranları). */
+.sideLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@media (min-width: 1200px) {
+  .sideLayout {
+    grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  }
+}
+
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-content: start;
+  min-width: 0;
+}
+
+.formEditor {
+  min-width: 0;
+}
+
+.formCard {
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+
+.formCard .textArea {
+  min-height: 112px;
+}
+
+.table .inlineForm {
+  flex-wrap: nowrap;
+}
+
+/* Telefonda hesap kartı: alanlar iki sütun, etiket değerin üstünde. */
+@media (max-width: 639px) {
+  .tableStack.compactStack tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: var(--space-1);
+  }
+
+  .tableStack.compactStack td {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 0;
+    padding-block: 0;
+  }
+
+  .tableStack.compactStack td:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .tableStack.compactStack td:first-child::before {
+    content: none;
+  }
+
+  .tableStack.compactStack .nowrap {
+    white-space: normal;
+  }
+}
+
+/* Serbest metin yanıtları: tek satırlık kayıtlar, ayraçlı. */
+.answerList {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-sm);
+}
+
+.answerList li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-4);
+  padding: var(--space-2) 0;
+  border-bottom: var(--border-width) solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.answerList li:last-child {
+  border-bottom: none;
+}
+
+.answerText {
+  white-space: pre-wrap;
+  min-width: 0;
+}
+
+/* Dört gösterge: telefonda iki sütun, geniş ekranda tek satır. */
+.kpiFour {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+@media (min-width: 1024px) {
+  .kpiFour {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Göstergeler satırın tamamını doldurur. */
+.tilesFill {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: var(--space-3);
+}
+
+.pagePath {
+  display: block;
+  color: var(--ink-muted);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}
+
+.techSummary {
+  min-height: var(--admin-control-height);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-size: var(--font-size-sm);
+}
+
+.techDetails ul {
+  margin: var(--space-1) 0;
+  padding-inline-start: var(--space-4);
 }

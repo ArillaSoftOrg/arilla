@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireCapability } from "../../../lib/dal.ts";
 import styles from "../../admin.module.css";
-import { DataTable, PageHeader, Panel } from "../../admin-ui.tsx";
+import { DataTable, PageHeader, Panel, Stat, StatStrip } from "../../admin-ui.tsx";
 import { formatCount } from "../../format.ts";
 import { PrintButton } from "./print-button-client.tsx";
 
@@ -36,7 +36,7 @@ export default async function RaporPage({ params }: { params: Promise<{ number: 
   const { document, sha256 } = report;
 
   return (
-    <>
+    <div className={styles.page}>
       <PageHeader
         title={`ManiCepte kullanım raporu ${document.number}`}
         description={`Dönem ${document.from} – ${document.to} (Europe/Istanbul)${
@@ -54,11 +54,22 @@ export default async function RaporPage({ params }: { params: Promise<{ number: 
           </div>
         }
       />
+      <StatStrip label="Ölçüm durumu" cards>
+        {(Object.keys(STATUS) as (keyof typeof STATUS)[]).map((status) => (
+          <Stat
+            key={status}
+            label={STATUS[status]}
+            value={formatCount(document.rows.filter((row) => row.status === status).length)}
+            note="ölçüm"
+          />
+        ))}
+      </StatStrip>
       <Panel id="sayilar" title="Sayılar" flush>
         <DataTable
           label="Rapor sayıları"
           rows={document.rows}
           rowKey={(row) => row.metric}
+          stack
           columns={[
             { key: "label", header: "Ölçüm", cell: (row) => row.label },
             {
@@ -104,6 +115,6 @@ export default async function RaporPage({ params }: { params: Promise<{ number: 
         <p>Yetkili adı soyadı:</p>
         <p>Tarih ve imza:</p>
       </Panel>
-    </>
+    </div>
   );
 }

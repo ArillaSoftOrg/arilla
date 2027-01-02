@@ -19,7 +19,7 @@
 import { readdirSync, statSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { generateRawToken, hashToken } from "@arilla/core";
+import { generateRawToken, generateReport, hashToken, istanbulToday } from "@arilla/core";
 import { rejectAll, serializeConsent } from "@arilla/core/cookie-consent";
 import { createDatabase } from "@arilla/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -60,6 +60,7 @@ const fixture = {
   trendId: 0,
   showcaseId: 0,
   linkId: 0,
+  reportNumber: "",
 };
 let browser: Browser | undefined;
 let page: CdpPage;
@@ -124,6 +125,8 @@ function pages(): string[] {
     // Karar 0381: lig ve ManiPuan raporu.
     "/yonetim/lig",
     "/yonetim/veri-zekasi",
+    "/yonetim/raporlar",
+    `/yonetim/raporlar/${fixture.reportNumber}`,
     "/yonetim/ingest/beslemeler",
     "/yonetim/katalog/toplama",
     "/yonetim/katalog/toplama/trendyol",
@@ -218,6 +221,13 @@ beforeAll(async () => {
   );
   fixture.inboxId = Number(inboxRow.rows[0].id);
 
+  const report = await generateReport(
+    createDatabase(requireLocal("DATABASE_URL_OWNER")),
+    { userId: fixture.adminId, role: "admin" },
+    { from: istanbulToday(), to: istanbulToday() },
+  );
+  fixture.reportNumber = report.number;
+
   browser = await Browser.launch(CHROME);
   page = await browser.newPage();
   await page.setCookie(BASE, "session", fixture.token);
@@ -234,6 +244,7 @@ afterAll(async () => {
       WHERE actor_user_id = $1 OR (target_type = 'app_user' AND target_id = $2)`,
     [fixture.adminId, String(fixture.adminId)],
   );
+  await db.query("DELETE FROM admin_report WHERE number = $1", [fixture.reportNumber]);
   await db.query("DELETE FROM marketing_campaign WHERE public_id = $1", [fixture.campaignPublicId]);
   await db.query("DELETE FROM trend WHERE slug = $1", [`${TAG}-trend`]);
   await db.query("DELETE FROM trend_term WHERE id = $1", [fixture.showcaseId]);
@@ -319,6 +330,7 @@ describe("sayfa listesi eksiksiz (karar 0085)", () => {
           .replace(/\/kampanyalar\/(?!yeni$)[^/]+$/, "/kampanyalar/[publicId]")
           .replace(/\/ai-geri-bildirim\/[^/]+$/, "/ai-geri-bildirim/[messageId]")
           .replace(/\/takip-baglantilari\/[^/]+$/, "/takip-baglantilari/[id]")
+          .replace(/\/raporlar\/[^/]+$/, "/raporlar/[number]")
           .replace(/\/olmayan-sayfa$/, "/[...rest]")
           .replace(/\/trendler\/vitrinler\/[^/]+$/, "/trendler/vitrinler/[id]")
           .replace(/\/trendler\/(?!yeni$|denetim$|terimler$|vitrinler)[^/]+$/, "/trendler/[id]"),

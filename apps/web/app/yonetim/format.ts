@@ -588,6 +588,7 @@ const DEVICE_CLASS_LABELS: Record<string, string> = {
   mobile: "Mobil",
   tablet: "Tablet",
   desktop: "Masaüstü",
+  laptop: "Dizüstü",
   other: "Diğer",
 };
 
@@ -1223,4 +1224,80 @@ export function formatPermissionBasis(basis: string): string {
     default:
       return basis;
   }
+}
+
+/** Bilinen kamu yolları (ölçüm yolu arındırılmıştır; bkz. `sanitizePagePath`). */
+const PAGE_NAMES: Record<string, string> = {
+  "/": "Ana sayfa",
+  "/(diger)": "Diğer sayfalar",
+  "/affiliate-aciklamasi": "Gelir ortaklığı açıklaması",
+  "/alarmlar": "Alarmlar",
+  "/blog": "Blog",
+  "/cerez": "Çerez politikası",
+  "/destek": "Destek",
+  "/firsatlar": "Fırsatlar",
+  "/fiyati-dusenler": "Fiyatı düşenler",
+  "/gecmis": "Geçmiş",
+  "/geri-bildirim": "Geri bildirim",
+  "/giris": "Giriş",
+  "/gizlilik": "Gizlilik",
+  "/hakkinda": "Hakkında",
+  "/hesap": "Hesabım",
+  "/hesap-silme": "Hesap silme",
+  "/hesap/gizlilik": "Gizlilik ayarları",
+  "/icerik-ureticileri": "İçerik üreticileri",
+  "/iletisim": "İletişim",
+  "/kaydettiklerim": "Kaydettiklerim",
+  "/kesfet": "Keşfet",
+  "/kosullar": "Kullanım koşulları",
+  "/kvkk-aydinlatma": "KVKK aydınlatma metni",
+  "/markalar-icin": "Markalar için",
+  "/nasil-calisir": "Nasıl çalışır",
+  "/ortakliklar": "Ortaklıklar",
+  "/sirket-bilgileri": "Şirket bilgileri",
+  "/sohbet": "Sohbet ve arama",
+  "/sohbet/[id]": "Sohbet konuşması",
+  "/sohbet/yeni": "Yeni sohbet",
+  "/sss": "Sık sorulan sorular",
+  "/trendler": "Trendler",
+};
+
+const PAGE_PREFIX_NAMES: readonly (readonly [string, string])[] = [
+  ["/urun/", "Ürün sayfası"],
+  ["/blog/", "Blog yazısı"],
+  ["/trendler/", "Trend sayfası"],
+  ["/anket/", "Anket"],
+  ["/fiyati-dusenler/", "Fiyatı düşenler kategorisi"],
+];
+
+/** Yolun Türkçe sayfa adı; bilinmiyorsa `null` (yol olduğu gibi gösterilir). */
+export function pageName(path: string): string | null {
+  return (
+    PAGE_NAMES[path] ?? PAGE_PREFIX_NAMES.find(([prefix]) => path.startsWith(prefix))?.[1] ?? null
+  );
+}
+
+const REGION_NAMES = new Intl.DisplayNames(["tr"], { type: "region", fallback: "none" });
+let englishRegionCodes: Map<string, string> | null = null;
+
+/** GA4 ülkeyi İngilizce adla verir: adın ISO koduna dönüşü `Intl`'den kurulur, elle liste yoktur. */
+function regionCodeOf(name: string): string | undefined {
+  if (!englishRegionCodes) {
+    const english = new Intl.DisplayNames(["en"], { type: "region", fallback: "none" });
+    const letters = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
+    englishRegionCodes = new Map([["Turkey", "TR"]]);
+    for (const first of letters) {
+      for (const second of letters) {
+        const label = english.of(first + second);
+        if (label && !englishRegionCodes.has(label)) englishRegionCodes.set(label, first + second);
+      }
+    }
+  }
+  return englishRegionCodes.get(name);
+}
+
+/** ISO kodu ya da İngilizce ülke adı → Türkçe ad; tanınmayan değer aynen. */
+export function countryLabel(value: string): string {
+  const code = /^[A-Z]{2}$/.test(value) ? value : regionCodeOf(value);
+  return (code && REGION_NAMES.of(code)) || value;
 }
