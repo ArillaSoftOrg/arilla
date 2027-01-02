@@ -17,7 +17,6 @@ export const CHAT_COPY = {
   assistantLabel: "Asistan",
   guidanceLabel: "Genel bilgi",
   composerLabel: "Mesajın",
-  aiNote: "Yapay zekâ hata yapabilir. Kişisel bilgi yazma.",
   composerPlaceholder: "Ne aradığını yaz ya da bir ayrıntı ekle",
   attachLabel: "Fotoğraf ekle",
   attachReplaceLabel: "Fotoğrafı değiştir",

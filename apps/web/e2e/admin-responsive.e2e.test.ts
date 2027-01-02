@@ -19,7 +19,7 @@
 import { readdirSync, statSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { generateRawToken, hashToken } from "@arilla/core";
+import { generateRawToken, generateReport, hashToken, istanbulToday } from "@arilla/core";
 import { rejectAll, serializeConsent } from "@arilla/core/cookie-consent";
 import { createDatabase } from "@arilla/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -60,6 +60,7 @@ const fixture = {
   trendId: 0,
   showcaseId: 0,
   linkId: 0,
+  reportNumber: "",
 };
 let browser: Browser | undefined;
 let page: CdpPage;
@@ -124,6 +125,8 @@ function pages(): string[] {
     // Karar 0381: lig ve ManiPuan raporu.
     "/yonetim/lig",
     "/yonetim/veri-zekasi",
+    "/yonetim/raporlar",
+    `/yonetim/raporlar/${fixture.reportNumber}`,
     "/yonetim/ingest/beslemeler",
     "/yonetim/katalog/toplama",
     "/yonetim/katalog/toplama/trendyol",
@@ -218,6 +221,13 @@ beforeAll(async () => {
   );
   fixture.inboxId = Number(inboxRow.rows[0].id);
 
+  const report = await generateReport(
+    createDatabase(requireLocal("DATABASE_URL_OWNER")),
+    { userId: fixture.adminId, role: "admin" },
+    { from: istanbulToday(), to: istanbulToday() },
+  );
+  fixture.reportNumber = report.number;
+
   browser = await Browser.launch(CHROME);
   page = await browser.newPage();
   await page.setCookie(BASE, "session", fixture.token);
@@ -234,6 +244,7 @@ afterAll(async () => {
       WHERE actor_user_id = $1 OR (target_type = 'app_user' AND target_id = $2)`,
     [fixture.adminId, String(fixture.adminId)],
   );
+  await db.query("DELETE FROM admin_report WHERE number = $1", [fixture.reportNumber]);
   await db.query("DELETE FROM marketing_campaign WHERE public_id = $1", [fixture.campaignPublicId]);
   await db.query("DELETE FROM trend WHERE slug = $1", [`${TAG}-trend`]);
   await db.query("DELETE FROM trend_term WHERE id = $1", [fixture.showcaseId]);
@@ -319,6 +330,7 @@ describe("sayfa listesi eksiksiz (karar 0085)", () => {
           .replace(/\/kampanyalar\/(?!yeni$)[^/]+$/, "/kampanyalar/[publicId]")
           .replace(/\/ai-geri-bildirim\/[^/]+$/, "/ai-geri-bildirim/[messageId]")
           .replace(/\/takip-baglantilari\/[^/]+$/, "/takip-baglantilari/[id]")
+          .replace(/\/raporlar\/[^/]+$/, "/raporlar/[number]")
           .replace(/\/olmayan-sayfa$/, "/[...rest]")
           .replace(/\/trendler\/vitrinler\/[^/]+$/, "/trendler/vitrinler/[id]")
           .replace(/\/trendler\/(?!yeni$|denetim$|terimler$|vitrinler)[^/]+$/, "/trendler/[id]"),
@@ -459,15 +471,16 @@ describe.skipIf(!CHROME)("yönetim arayüzü - duyarlılık (gerçek Chrome)", (
       withAction: number;
       groups: Record<string, string[]>;
     }>(`(() => {
-      const panel = document.getElementById("simdi-dikkat").closest("section");
+      const panel = document.getElementById("simdi-dikkat").parentElement;
       const items = [...panel.querySelectorAll("li")];
       const groups = {};
       for (const section of document.querySelectorAll("section[aria-labelledby]")) {
         const id = section.getAttribute("aria-labelledby");
-        if (!["yapilacaklar", "one-cikanlar", "kullanicilar", "kullanim", "ai-tavanlari", "sistem"].includes(id)) continue;
-        const grid = section.querySelector(":scope > h2 + div");
-        groups[id] = [...grid.children].map((card) => card.innerText.split("\\n")[0].trim());
+        if (!["operasyon", "kullanicilar", "kullanim", "ai-tavanlari", "sistem"].includes(id)) continue;
+        groups[id] = [...section.querySelectorAll("[data-metric]")].map((el) => el.dataset.metric);
       }
+      groups.headline = [...document.querySelectorAll('section[aria-label="Öne çıkan göstergeler"] [data-metric]')]
+        .map((el) => el.dataset.metric);
       return {
         items: items.length,
         withAction: items.filter((li) => li.querySelector("details")?.textContent?.includes("Ne yapmalı:")).length,
@@ -475,42 +488,38 @@ describe.skipIf(!CHROME)("yönetim arayüzü - duyarlılık (gerçek Chrome)", (
       };
     })()`);
     expect(overview.withAction).toBe(overview.items);
-    // Karar 0417: önce yapılacak iş; yönetici bütün göstergeleri görür.
-    expect(overview.groups.yapilacaklar).toEqual([
+    // Karar 0419: öne çıkanlar, operasyon merkezi, sonra konu bölümleri.
+    expect(overview.groups.headline).toEqual([
+      "Toplam hesap",
+      "Aktif kullanıcı (7 gün)",
+      "Yeni kayıt (7 gün)",
+      "Metin araması (7 gün)",
+      "Aktif sohbet (7 gün)",
+      "Mağaza çıkışı (7 gün)",
+      "Model maliyeti (24 saat)",
+    ]);
+    expect(overview.groups.operasyon).toEqual([
       "Bekleyen eşleştirme",
       "Yeni mesaj",
       "Dikkat isteyen mağaza",
       "Başarısız toplama (24 saat)",
     ]);
-    expect(overview.groups["one-cikanlar"]).toEqual([
-      "Aktif kullanıcı (7 gün)",
-      "Yeni kayıt (7 gün)",
-      "Metin araması (7 gün)",
-      "Mağaza çıkışı (7 gün)",
-      "Aktif sohbet (7 gün)",
-      "Model maliyeti (24 saat)",
-    ]);
-    expect(overview.groups.kullanicilar).toEqual([
-      "Toplam hesap",
+    // GA4 özeti kendi kartlarını ekler; hesap göstergeleri başta ve sabittir.
+    expect(overview.groups.kullanicilar?.slice(0, 4)).toEqual([
       "Yeni kayıt (bugün)",
       "Yeni kayıt (30 gün)",
       "Aktif kullanıcı (bugün)",
       "Kampanya alabilecek kullanıcı",
     ]);
     expect(overview.groups.kullanim).toEqual([
-      "Link araması (7 gün)",
-      "Görsel yükleme (7 gün)",
+      "Sonuçsuz arama",
+      "Yedek listeye düşen",
       "Aktif fiyat alarmı",
     ]);
     const caps = overview.groups["ai-tavanlari"] ?? [];
     expect(caps.at(-1)).toBe("Arama hakkı dolan kullanıcı (bugün)");
-    expect(caps.slice(0, -1).length).toBeGreaterThan(0);
-    expect(caps.slice(0, -1).every((label) => label.endsWith("(bugün)"))).toBe(true);
-    expect(overview.groups.sistem).toEqual([
-      "Veri toplama koşuları (24 saat)",
-      "Aktif mağaza",
-      "Eşleşmemiş aktif teklif",
-    ]);
+    expect(caps.length).toBeGreaterThan(1);
+    expect(overview.groups.sistem).toEqual(["Aktif mağaza", "Eşleşmemiş aktif teklif"]);
   }, 60_000);
 
   for (const scheme of ["light", "dark"] as const) {

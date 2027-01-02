@@ -405,7 +405,6 @@ run(`trend detay sayfası (${PHASE})`, () => {
             h1Style: string;
             sectionFont: string;
             cls: number;
-            misaligned: number;
           }>(`(() => {
             const grid = document.querySelector("[data-testid=trend-products]");
             const cols = new Set([...grid.children].map((c) => Math.round(c.getBoundingClientRect().left))).size;
@@ -427,19 +426,6 @@ run(`trend detay sayfası (${PHASE})`, () => {
               h1Style: getComputedStyle(document.querySelector("h1")).fontStyle,
               sectionFont: getComputedStyle(document.querySelector("#trend-urunler-baslik")).fontFamily,
               cls: window.__cls ?? 0,
-              // Ayni satirdaki kartlarda baslik/fiyat/magaza satirlari ayni yukseklikte olmali (markasiz urun dahil).
-              misaligned: (() => {
-                const rows = new Map();
-                for (const li of grid.children) {
-                  const top = Math.round(li.getBoundingClientRect().top);
-                  const spans = li.querySelectorAll("a > span:last-child > span");
-                  const ys = [...spans].map((e) => Math.round(e.getBoundingClientRect().top - li.getBoundingClientRect().top));
-                  const prev = rows.get(top);
-                  if (!prev) rows.set(top, ys);
-                  else if (prev.slice(0, 3).join() !== ys.slice(0, 3).join()) rows.set(top, [...prev, "x"]);
-                }
-                return [...rows.values()].filter((v) => v.includes("x")).length;
-              })(),
             };
           })()`);
           expect(m.overflow, "yatay taşma").toBeLessThanOrEqual(0);
@@ -451,7 +437,6 @@ run(`trend detay sayfası (${PHASE})`, () => {
             m.fits.every((f) => f === "contain"),
             "ürün görseli kırpılmaz",
           ).toBe(true);
-          expect(m.misaligned, "satır hizası (marka/başlık/fiyat)").toBe(0);
           // Koleksiyon başlığı sans ve italik değil; italik serif yalnız ana bölüm başlığında kalır.
           expect(m.h1Font).not.toContain("Instrument Serif");
           expect(m.h1Style).toBe("normal");

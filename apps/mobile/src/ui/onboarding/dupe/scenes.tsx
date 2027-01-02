@@ -223,6 +223,12 @@ export function SmartScene() {
             </Animated.View>
           );
         })}
+        <Animated.Text
+          entering={fadeIn(1580, 420)}
+          style={[styles.sample, { color: colors.inkMuted }]}
+        >
+          Temsili fiyat karşılaştırması
+        </Animated.Text>
       </View>
     </View>
   );
@@ -316,6 +322,7 @@ const styles = StyleSheet.create({
   cards: { marginTop: 22, gap: 8 },
   cardsCompact: { marginTop: 12, gap: 6 },
   smartCompact: { paddingTop: 30 },
+  sample: { fontFamily: fonts.regular, fontSize: 12.5, lineHeight: 17, textAlign: "center" },
   card: {
     flexDirection: "row",
     alignItems: "center",

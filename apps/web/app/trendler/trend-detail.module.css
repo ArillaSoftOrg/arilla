@@ -1,7 +1,7 @@
 /*
  * /trendler/<slug> editoryal detay (dergi estetigi, /trendler ile ayni dil): sans koleksiyon basligi
- * (italik serif yalniz bolum basliklarinda), cercevesiz kartlar, golge/gradient/rozet yok. Renkler yalniz tema belirteclerinden (acik/koyu ayni kurallar).
- * Urun karti YALNIZ bu sayfaya aittir; paylasilan `ProductCard` degismez.
+ * (italik serif yalniz bolum basliklarinda), golge/gradient/rozet yok. Renkler yalniz tema belirteclerinden (acik/koyu ayni kurallar).
+ * Urun karti ortak `ProductCard`dir (karar 0399).
  */
 .page {
   display: grid;
@@ -28,8 +28,7 @@
 
 .back:focus-visible,
 .relatedLink:focus-visible,
-.continueAll:focus-visible,
-.card:focus-visible {
+.continueAll:focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
@@ -161,88 +160,6 @@
 .productItem {
   display: grid;
   min-width: 0;
-}
-
-.card {
-  display: grid;
-  align-content: start;
-  gap: var(--space-3);
-  min-width: 0;
-  color: inherit;
-  text-decoration: none;
-}
-
-/* Tutarli gorsel alani: sabit 4:5; fotograf `contain` (yazilar kirpilmaz), kutunun %92'sini doldurur.
-   Zemin `--media-mat` (karar 0347): acik temada `--surface`, koyu temada yumusak notr mat; `filter` yok. */
-.tile {
-  display: block;
-  aspect-ratio: 4 / 5;
-  overflow: hidden;
-  border-radius: var(--radius-md);
-  background: var(--media-mat);
-}
-
-.tile .image {
-  display: block;
-  width: 100%;
-  height: 100%;
-  padding: 4%;
-  border-radius: 0;
-  /* Paylasilan gorselin kendi zemini kapatilir: `multiply` fotografin beyazini kutuya eritir. */
-  background: transparent;
-  object-fit: contain;
-  mix-blend-mode: multiply;
-}
-
-.cardBody {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.brand {
-  display: block;
-  line-height: var(--line-height-normal);
-  min-height: calc(1em * var(--line-height-normal));
-  overflow: hidden;
-  color: var(--ink-secondary);
-  font-size: var(--text-small);
-  font-weight: var(--font-weight-semibold);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.productTitle {
-  display: -webkit-box;
-  overflow: hidden;
-  color: var(--ink);
-  font-size: var(--text-small);
-  line-height: var(--line-height-normal);
-  /* Iki satir ayrilir: tek satirlik basliklarda da fiyatlar satir boyunca ayni hizada kalir. */
-  min-height: calc(2 * 1em * var(--line-height-normal));
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.price {
-  margin-block-start: var(--space-1);
-  color: var(--ink);
-  font-size: var(--text-body);
-  font-weight: var(--font-weight-semibold);
-  font-variant-numeric: tabular-nums;
-}
-
-.stores {
-  color: var(--ink-muted);
-  font-size: var(--text-meta);
-}
-
-@media (hover: hover) {
-  .card:hover .productTitle {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
 }
 
 /* --- Keşfetmeye devam et --- */

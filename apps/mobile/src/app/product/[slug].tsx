@@ -1,60 +1,26 @@
-import type { MobileLibrary, MobileProductDetail } from "@contract";
-import { router, useLocalSearchParams } from "expo-router";
+import type { MobileProductDetail } from "@contract";
+import { useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import { ScrollView, type ScrollViewInstance, useWindowDimensions, View } from "react-native";
-import { api, errorText } from "../../lib/api";
-import { useAuth } from "../../lib/auth";
-import { feedback } from "../../lib/feedback";
+import { useSaved } from "../../lib/saved";
 import { useLoad } from "../../lib/useLoad";
 import { Button, T } from "../../ui/base";
-import { showDialog } from "../../ui/dialog";
 import { FavoriteHeart } from "../../ui/favorite-heart";
 import { Loaded } from "../../ui/list";
 import { ProductImage } from "../../ui/media";
 import { OfferHeadline, OfferSections } from "../../ui/offers";
+import { PriceHistory } from "../../ui/price-history";
 import { ProductRail } from "../../ui/products";
 import { openWeb } from "../../ui/settings";
 
-/**
- * Favori (kütüphaneye kaydet) kalbi. Durum kütüphane listesinden okunur; geri bildirim (ses + haptik) YALNIZ
- * başarılı durum değişikliğinde çalar: eklendi → ses + haptik, çıkarıldı → yalnız haptik, "zaten var" → sessiz eşitleme.
- */
+/** Favori (kütüphaneye kaydet) kalbi; durum bütün kartlarla ortaktır (`lib/saved`). */
 function ProductFavorite({ productId }: { productId: number }) {
-  const { signedIn } = useAuth();
-  const library = useLoad<MobileLibrary>(signedIn ? "library" : null);
-  const [override, setOverride] = useState<boolean | null>(null);
-  const busy = useRef(false);
-  const saved =
-    override ?? library.data?.saved.some((item) => item.productId === productId) ?? false;
-
-  async function toggle() {
-    if (!signedIn) return router.push("/login");
-    if (busy.current) return;
-    busy.current = true;
-    try {
-      if (saved) {
-        await api(`library/${productId}`, { method: "DELETE" });
-        setOverride(false);
-        feedback.favoriteRemoved();
-      } else {
-        const result = await api<{ status: string }>("library", {
-          method: "POST",
-          body: { productId },
-        });
-        setOverride(true);
-        if (result.status === "saved") feedback.favoriteAdded();
-      }
-    } catch (error) {
-      showDialog(saved ? "Kaldırılamadı" : "Kaydedilemedi", errorText(error));
-    } finally {
-      busy.current = false;
-    }
-  }
-
+  const { saved, known, toggle } = useSaved(productId);
   return (
     <FavoriteHeart
+      key={known ? "known" : "unknown"}
       saved={saved}
-      onPress={() => void toggle()}
+      onPress={toggle}
       label={saved ? "Kütüphaneden kaldır" : "Kütüphaneye kaydet"}
     />
   );
@@ -112,6 +78,7 @@ export default function Product() {
               // Sunucu teklif görünümünü vermiyorsa kural burada yeniden kurulmaz.
               <Button label="Teklifleri web'de gör" onPress={() => openWeb(data.webPath)} />
             )}
+            {data.priceHistory ? <PriceHistory history={data.priceHistory} /> : null}
             {data.alternatives.length > 0 ? (
               <View style={{ gap: 8 }}>
                 <T variant="heading" accessibilityRole="header">

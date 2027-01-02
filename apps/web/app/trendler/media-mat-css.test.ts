@@ -26,10 +26,6 @@ describe("/trendler urun mat yuzeyi (karar 0347)", () => {
     expect(rule(editorial, ".collagePlaceholder")).toContain("background: var(--media-mat);");
   });
 
-  it("detay urun karosu belirtecten okunur", () => {
-    expect(rule(detail, ".tile")).toContain("background: var(--media-mat);");
-  });
-
   it("koyu temaya ozel secici, filtre ya da gomulu renk yoktur", () => {
     for (const css of [editorial, detail]) {
       expect(css).not.toMatch(/data-theme="dark"/);
@@ -43,8 +39,5 @@ describe("/trendler urun mat yuzeyi (karar 0347)", () => {
     expect(rule(editorial, ".collageImage")).toContain("object-fit: contain;");
     expect(rule(editorial, ".collageImage")).toContain("mix-blend-mode: multiply;");
     expect(rule(editorial, ".collageImage")).toContain("padding: 4%;");
-    expect(rule(detail, ".tile .image")).toContain("object-fit: contain;");
-    expect(rule(detail, ".tile .image")).toContain("mix-blend-mode: multiply;");
-    expect(rule(detail, ".tile .image")).toContain("padding: 4%;");
   });
 });

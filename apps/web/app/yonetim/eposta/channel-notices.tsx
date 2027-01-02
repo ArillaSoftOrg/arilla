@@ -1,5 +1,6 @@
 import type { EmailChannelStatus, EmailSettings } from "@arilla/core";
-import { Notice } from "../admin-ui.tsx";
+import styles from "../admin.module.css";
+import { Notice, StatusBadge } from "../admin-ui.tsx";
 
 /** Gönderim servisinin durumu. Değer göstermez; yalnız tanımlı olup olmadığını söyler. */
 export function ChannelNotices({
@@ -17,9 +18,10 @@ export function ChannelNotices({
           kaydedilir ama etkisi olmaz. Değişkenler dağıtım ortamından ayarlanır.
         </Notice>
       ) : (
-        <Notice tone="info">
-          E-posta servisi tanımlı. Seçili e-postalar, kaydettiğin anda gönderilmeye başlar.
-        </Notice>
+        <p className={styles.muted}>
+          <StatusBadge tone="success">Servis hazır</StatusBadge> E-posta servisi tanımlı. Seçili
+          e-postalar, kaydettiğin anda gönderilmeye başlar.
+        </p>
       )}
       {settings.teamNotifications && !channel.notifyConfigured ? (
         <Notice
@@ -36,7 +38,7 @@ export function ChannelNotices({
         </Notice>
       ) : null}
       {settings.teamNotifications && channel.notifyConfigured ? (
-        <Notice tone="success">Ekip bildirimleri tanımlı ekip adresine gidiyor.</Notice>
+        <p className={styles.muted}>Ekip bildirimleri tanımlı ekip adresine gidiyor.</p>
       ) : null}
     </>
   );

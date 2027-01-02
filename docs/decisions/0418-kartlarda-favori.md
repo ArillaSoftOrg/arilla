@@ -16,11 +16,22 @@
 
 Kaydetme yalnız ürün sayfasında ve sohbette mümkündü; listelerde gezerken ürün ayrılamıyordu.
 
+## Mobilde durum okunamazsa
+
+- Kalbin durumu ürün için yalnız sunucu "kayıtlı" ya da "kayıtlı değil" dediğinde bilinir. Okuma
+  başarısızsa durum `okunamadı` kalır; boş kalp yanlış bir "kayıtlı değil" bilgisi olarak saklanmaz ve
+  sonraki ekran odağında yeniden denenir.
+- Bilinmeyen durumda kalbe basınca önce o ürün okunur. Okunamazsa hiçbir şey yazılmaz ve hata gösterilir;
+  okunursa kayıtlıysa yapılacak bir şey kalmaz (yinelenen ses ya da titreşim yok), değilse eklenir.
+- Durum oturum sahibine (hesap kimliği) bağlıdır. Çıkış ya da hesap değişiminde atılır; eski hesabın
+  uçuştaki okuma ve yazma yanıtları yeni hesabın durumuna yazılmaz, geri bildirim vermez.
+
 ## Reddedilen
 
 Kart başına istek; kalp durumunu sunucuda HTML'e basmak (sonradan eklenen kartlarda ikinci yol gerekir).
 
 ## Teslim
 
-Bu kararla web'de arama, Keşfet, ana sayfa, Geçmişim, Hesabım ve alternatif kartları. Trendler, Fiyatı
-Düşenler, Fırsatlar ve native mobil ayrı PR'larda (`docs/mobile-parity.md`).
+Web: arama, Keşfet, ana sayfa, Geçmişim, Hesabım, alternatifler (1/3); Trendler, Fiyatı Düşenler,
+Fırsatlar ve paylaşılan sohbet (2/3). Native mobil (3/3, `docs/mobile-parity.md`): kartlarda ve ürün
+sayfasında kalp, `GET library/ids`; mantık `apps/mobile/src/lib/saved-store.ts`.

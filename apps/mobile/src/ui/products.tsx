@@ -4,8 +4,10 @@ import { router } from "expo-router";
 import { type ReactNode, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { cardBrand, cardSellerLines } from "../lib/card-brand";
+import { useSaved } from "../lib/saved";
 import { T } from "./base";
 import { keepScroll } from "./disclosure";
+import { FavoriteHeart } from "./favorite-heart";
 import { ProductImage } from "./media";
 import { fonts, useTheme } from "./theme";
 import { useTypeScale } from "./type-scale";
@@ -15,11 +17,14 @@ export function ProductCard({
   product,
   narrow,
   fill,
+  heart = true,
 }: {
   product: MobileProduct;
   narrow?: boolean;
   /** Genişliği saran hücre belirler. */
   fill?: boolean;
+  /** Kütüphane kendi "kaldır" kalbini bindirdiğinde kapatılır. */
+  heart?: boolean;
 }) {
   const { colors } = useTheme();
   const { large, fontScale, width } = useTypeScale();
@@ -31,48 +36,81 @@ export function ProductCard({
     .map((part) => part.replace(/ /g, "\u00a0"))
     .join(" · ");
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={[brand, product.title, product.price, product.source, product.meta]
-        .filter(Boolean)
-        .join(", ")}
-      onPress={() => router.push({ pathname: "/product/[slug]", params: { slug: product.slug } })}
-      style={({ pressed }) => [
+    // Kalp bağlantının kardeşidir: iç içe dokunma hedefi olmaz, ekran okuyucu ayrı okur.
+    <View
+      style={[
         narrow ? styles.narrow : fill ? null : large ? styles.full : styles.wide,
         // Şeritte kart yazıyla genişler; sonraki kartın kenarı yine görünür.
         narrow && large ? { width: Math.min(styles.narrow.width * fontScale, width * 0.8) } : null,
-        pressed && styles.pressed,
       ]}
     >
-      {product.imageUrl ? (
-        <ProductImage source={{ uri: product.imageUrl }} style={styles.image} accessible={false} />
-      ) : (
-        // Görselsiz üründe açık mat yerine temaya uyan nötr yüzey.
-        <View style={[styles.image, { backgroundColor: colors.surface }]} />
-      )}
-      <View style={styles.body}>
-        {brand ? (
-          <T variant="small" tone="secondary" numberOfLines={1} style={styles.brand}>
-            {brand}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={[brand, product.title, product.price, product.source, product.meta]
+          .filter(Boolean)
+          .join(", ")}
+        onPress={() => router.push({ pathname: "/product/[slug]", params: { slug: product.slug } })}
+        style={({ pressed }) => (pressed ? styles.pressed : null)}
+      >
+        {product.imageUrl ? (
+          <ProductImage
+            source={{ uri: product.imageUrl }}
+            style={styles.image}
+            accessible={false}
+          />
+        ) : (
+          // Görselsiz üründe açık mat yerine temaya uyan nötr yüzey.
+          <View style={[styles.image, { backgroundColor: colors.surface }]} />
+        )}
+        <View style={styles.body}>
+          {brand ? (
+            <T variant="small" tone="secondary" numberOfLines={1} style={styles.brand}>
+              {brand}
+            </T>
+          ) : null}
+          <T variant="small" numberOfLines={2}>
+            {product.title}
           </T>
-        ) : null}
-        <T variant="small" numberOfLines={2}>
-          {product.title}
-        </T>
-        <T style={styles.price}>{price}</T>
-        {seller ? (
-          <T variant="small" tone="muted" numberOfLines={1}>
-            {seller}
-          </T>
-        ) : null}
-        {/* Kur notu kesilmez: tarih ve kargo/vergi bilgisi tam okunur. */}
-        {rateNote ? (
-          <T variant="small" tone="muted">
-            {rateNote}
-          </T>
-        ) : null}
-      </View>
-    </Pressable>
+          <T style={styles.price}>{price}</T>
+          {seller ? (
+            <T variant="small" tone="muted" numberOfLines={1}>
+              {seller}
+            </T>
+          ) : null}
+          {/* Kur notu kesilmez: tarih ve kargo/vergi bilgisi tam okunur. */}
+          {rateNote ? (
+            <T variant="small" tone="muted">
+              {rateNote}
+            </T>
+          ) : null}
+        </View>
+      </Pressable>
+      {heart ? (
+        <View style={styles.corner}>
+          <CardHeart productId={product.productId} title={product.title} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function CardHeart({ productId, title }: { productId: number; title: string }) {
+  const { colors } = useTheme();
+  const { saved, known, toggle } = useSaved(productId);
+  return (
+    <View
+      style={[styles.circle, { backgroundColor: colors.surfaceRaised, borderColor: colors.line }]}
+    >
+      {/* İlk okuma kalbi oynatmaz: durum bilinince bileşen yeniden kurulur. */}
+      <FavoriteHeart
+        key={known ? "known" : "unknown"}
+        saved={saved}
+        onPress={toggle}
+        size={20}
+        tone="neutral"
+        label={saved ? `Kütüphaneden kaldır: ${title}` : `Kütüphaneye kaydet: ${title}`}
+      />
+    </View>
   );
 }
 
@@ -131,7 +169,7 @@ export function ProductGrid({
       {products.map((product) =>
         action || corner ? (
           <View key={product.productId} style={[styles.cell, large && styles.full]}>
-            <ProductCard product={product} fill />
+            <ProductCard product={product} fill heart={!corner} />
             {corner ? <View style={styles.corner}>{corner(product)}</View> : null}
             {action?.(product)}
           </View>
@@ -261,6 +299,14 @@ export function ProductCompact({ products }: { products: MobileProduct[] }) {
 }
 
 const styles = StyleSheet.create({
+  circle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   gap: { gap: 8 },
   fill: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
   peek: { height: PEEK, overflow: "hidden", marginTop: 12 },

@@ -4,8 +4,7 @@ ManiCepte is a shopping assistant: users describe a product, add a photo or past
 offers from Turkish stores and continue to the store's own website. No purchases happen in the app.
 
 - Demo account: see review-account.md (do not commit credentials)
-- Audience: 13+ (13-17 with parent or guardian permission); ManiPuan points require an 18+
-  declaration. No age verification is performed.
+- Audience: 13+ (13-17 with parent or guardian permission). No age verification is performed.
 - AI: Google Gemini; product research and web search also send short derived search queries to
   Perplexity, Linkup, SerpApi and Google Search. A consent screen is shown before the first message
   is sent and the consent is recorded on the account. AI answers have a "Yanıtı bildir" (report)

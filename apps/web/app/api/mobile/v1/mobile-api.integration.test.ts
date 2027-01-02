@@ -225,6 +225,19 @@ describe("mobile API", () => {
     expect((await read()).interests).toEqual([]);
   });
 
+  it("reports which of the asked products the caller saved (decision 0418)", async () => {
+    const { rows } = await owner.query("SELECT id::int AS id FROM product ORDER BY id LIMIT 2");
+    const [first, second] = rows.map((row) => row.id as number) as [number, number];
+    await call("POST", "library", { token: alice, body: { productId: first } });
+    const path = `library/ids?ids=${first},${second}`;
+    expect((await call("GET", path, { token: alice })).data).toEqual({ ids: [first] });
+    expect((await call("GET", path, { token: bob })).data).toEqual({ ids: [] });
+    expect((await call("GET", path)).status).toBe(401);
+    expect((await call("GET", "library/ids", { token: alice })).status).toBe(400);
+    await call("DELETE", `library/${first}`, { token: alice });
+    expect((await call("GET", path, { token: alice })).data).toEqual({ ids: [] });
+  });
+
   it("opens a product whose slug carries an upper-case source id", async () => {
     const slug = `mobile-slug-HBC${randomBytes(6).toString("hex").toUpperCase()}`;
     await owner.query(
