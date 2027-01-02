@@ -9,6 +9,7 @@ Son güncelleme: 2 Ocak 2027.
 
 - [ ] Tanıtımın 4. adımı: `PUSH_READY=false` iken sistem penceresine benzeyen izin penceresi ve
       henüz olmayan bildirim vaadi. Yunus ile koordinasyon: #824 yorumu.
+- [ ] ManiPuan: tanıtımın ilk ekranındaki yaş cümlesi de ManiPuan'dan söz ediyor.
 - [ ] ManiPuan: Hesabım'daki lig kartı üretimde kapalı mı doğrulanacak; `listing-tr.md` ve
       beyanlardaki ManiPuan ifadeleri başvuru öncesi gözden geçirilecek.
 - [ ] Güncel `main`'den iOS yayın derlemesi; `IOS-TEST.md` listesi fiziksel iPhone'da.
