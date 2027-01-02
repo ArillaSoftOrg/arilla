@@ -1,7 +1,8 @@
 /* Gelen kutusu: mesaj basina bir kart; yonetim belirtecleriyle. */
 .list {
   display: grid;
-  gap: var(--space-4);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -17,8 +18,24 @@
 }
 
 .messageHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding-bottom: var(--space-3);
+  border-bottom: var(--border-width) solid var(--line);
+}
+
+.headText {
   display: grid;
   gap: var(--space-1);
+  min-width: 0;
+}
+
+.headText p,
+.messageHeader > p {
+  margin: 0;
 }
 
 .subject {
@@ -29,10 +46,11 @@
   overflow-wrap: anywhere;
 }
 
+/* Geniş ekranda gönderen bilgisi tek satırda. */
 .sender {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
-  gap: var(--space-1) var(--space-4);
+  gap: var(--space-1) var(--space-3);
   margin: 0;
   font-size: var(--text-small);
 }
@@ -52,4 +70,19 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   line-height: var(--line-height-body);
+}
+
+.triage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-6);
+  padding-top: var(--space-3);
+  border-top: var(--border-width) solid var(--line);
+}
+
+@media (min-width: 900px) {
+  .sender {
+    grid-template-columns: repeat(3, max-content minmax(0, 1fr));
+  }
 }

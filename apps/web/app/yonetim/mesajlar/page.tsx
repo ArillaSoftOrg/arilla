@@ -10,13 +10,12 @@ import {
   listInboxMessages,
 } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
-import { EmptyState } from "@arilla/ui";
 import Link from "next/link";
 import { FEEDBACK_CATEGORY_LABELS } from "../../geri-bildirim/feedback-copy.ts";
 import { CONTACT_CATEGORY_LABELS } from "../../iletisim/contact-copy.ts";
 import { requireCapability } from "../../lib/dal.ts";
 import styles from "../admin.module.css";
-import { StatusBadge } from "../admin-ui.tsx";
+import { EmptyPanel, PageHeader, StatusBadge } from "../admin-ui.tsx";
 import {
   formatDateTime,
   hrefWith,
@@ -92,75 +91,83 @@ export default async function InboxPage({
 
   return (
     <div className={styles.page}>
-      <header className={styles.pageHeader}>
-        <h1 className={styles.pageTitle}>Gelen kutusu</h1>
-        <p className={styles.muted}>
-          İletişim formu ve geri bildirim mesajları, yeniden eskiye. Yanıtı mesajdaki e-posta
-          adresine yazın. Bu ekranın her görüntülenmesi denetim kaydına yazılır.
-        </p>
-      </header>
+      <PageHeader
+        title="Gelen kutusu"
+        description="İletişim formu ve geri bildirim mesajları, yeniden eskiye. Yanıtı mesajdaki e-posta adresine yazın. Bu ekranın her görüntülenmesi denetim kaydına yazılır."
+      />
 
-      <form action="/yonetim/mesajlar" method="get" className={styles.filters}>
-        <label className={styles.pageHeader}>
-          <span className={styles.meta}>Tür</span>
-          <select name="tur" defaultValue={kind ?? ""}>
-            <option value="">Tümü</option>
-            {Object.entries(KIND_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className={styles.pageHeader}>
-          <span className={styles.meta}>Konu</span>
-          <select name="konu" defaultValue={category ?? ""}>
-            <option value="">Tümü</option>
-            {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className={styles.pageHeader}>
-          <span className={styles.meta}>Durum</span>
-          <select name="durum" defaultValue={status ?? ""}>
-            <option value="">Tümü</option>
-            {INBOX_STATUSES.map((value) => (
-              <option key={value} value={value}>
-                {inboxStatusLabel(value)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className={styles.pageHeader}>
-          <span className={styles.meta}>Öncelik</span>
-          <select name="oncelik" defaultValue={priority ?? ""}>
-            <option value="">Tümü</option>
-            <option value="none">{inboxPriorityLabel(null)}</option>
-            {INBOX_PRIORITIES.map((value) => (
-              <option key={value} value={value}>
-                {inboxPriorityLabel(value)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button type="submit">Filtrele</button>
-        {filtered ? <Link href="/yonetim/mesajlar">Temizle</Link> : null}
-      </form>
+      <div className={styles.filterCard}>
+        <form
+          action="/yonetim/mesajlar"
+          method="get"
+          className={`${styles.filters} ${styles.filterGrid}`}
+          aria-label="Mesajları filtrele"
+        >
+          <label className={styles.filterField}>
+            <span className={styles.filterLabel}>Tür</span>
+            <select name="tur" defaultValue={kind ?? ""}>
+              <option value="">Tümü</option>
+              {Object.entries(KIND_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={styles.filterField}>
+            <span className={styles.filterLabel}>Konu</span>
+            <select name="konu" defaultValue={category ?? ""}>
+              <option value="">Tümü</option>
+              {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={styles.filterField}>
+            <span className={styles.filterLabel}>Durum</span>
+            <select name="durum" defaultValue={status ?? ""}>
+              <option value="">Tümü</option>
+              {INBOX_STATUSES.map((value) => (
+                <option key={value} value={value}>
+                  {inboxStatusLabel(value)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={styles.filterField}>
+            <span className={styles.filterLabel}>Öncelik</span>
+            <select name="oncelik" defaultValue={priority ?? ""}>
+              <option value="">Tümü</option>
+              <option value="none">{inboxPriorityLabel(null)}</option>
+              {INBOX_PRIORITIES.map((value) => (
+                <option key={value} value={value}>
+                  {inboxPriorityLabel(value)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className={styles.filterActions}>
+            <button type="submit">Filtrele</button>
+            {filtered ? <Link href="/yonetim/mesajlar">Temizle</Link> : null}
+          </div>
+        </form>
+      </div>
 
       {page.rows.length === 0 ? (
-        <EmptyState title="Mesaj yok." description="Bu filtreye uyan bir mesaj gelmemiş." />
+        <EmptyPanel title="Mesaj yok." description="Bu filtreye uyan bir mesaj gelmemiş." />
       ) : (
         <ol className={inbox.list}>
           {page.rows.map((row) => (
             <li key={row.id} className={inbox.message}>
               <header className={inbox.messageHeader}>
-                <h2 className={inbox.subject}>{row.subject}</h2>
-                <p className={styles.meta}>
-                  {`${KIND_LABELS[row.kind] ?? row.kind} · ${categoryLabel(row.category)} · ${formatDateTime(row.createdAt)} · #${row.id}`}
-                </p>
+                <div className={inbox.headText}>
+                  <h2 className={inbox.subject}>{row.subject}</h2>
+                  <p className={styles.meta}>
+                    {`${KIND_LABELS[row.kind] ?? row.kind} · ${categoryLabel(row.category)} · ${formatDateTime(row.createdAt)} · #${row.id}`}
+                  </p>
+                </div>
                 <p className={styles.row}>
                   <StatusBadge
                     tone={

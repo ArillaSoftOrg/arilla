@@ -235,11 +235,13 @@ export function StatStrip({
   children,
 }: {
   label?: string;
-  /** Ana göstergeler: ayrı, büyük sayılı kartlar (ilk kart öne çıkan). */
-  cards?: boolean;
+  /** Ayrı, büyük sayılı kartlar; `hero`: ilk kart öne çıkar (genel bakış). */
+  cards?: boolean | "hero";
   children: ReactNode;
 }) {
-  const className = cards ? styles.statCards : styles.statStrip;
+  const className = cards
+    ? cx(styles.statCards, cards === "hero" && styles.statHero)
+    : styles.statStrip;
   return label ? (
     <section className={className} aria-label={label}>
       {children}
@@ -631,6 +633,12 @@ export function statusTone(status: string): StatusTone {
   if (BAD.has(status)) return "critical";
   if (WARN.has(status)) return "warning";
   return "neutral";
+}
+
+/** Kampanya durumu rozeti: tamamlandı yeşil, süren uyarı, başarısız kritik, diğeri nötr. */
+export function CampaignStatus({ status }: { status: string }) {
+  const tone = status === "completed" ? "success" : statusTone(status);
+  return <StatusBadge tone={tone}>{statusLabel(status)}</StatusBadge>;
 }
 
 /** Satır içi durum metninin sınıfı; ton kaynağı rozetle aynıdır (`statusTone`). */

@@ -178,7 +178,7 @@ export default async function AdminOverviewPage() {
         />
       </div>
 
-      <StatStrip label="Öne çıkan göstergeler" cards>
+      <StatStrip label="Öne çıkan göstergeler" cards="hero">
         <Stat
           label="Toplam hesap"
           value={formatCount(users.total)}

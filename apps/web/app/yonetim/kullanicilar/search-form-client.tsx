@@ -22,15 +22,17 @@ export function SearchFormClient() {
   const page = state.status === "ok" ? state.page : 1;
 
   return (
-    <div className={styles.pageHeader}>
+    <div>
       <form
         action={action}
         onSubmit={() => setSubmitted(query)}
-        className={styles.filters}
+        className={`${styles.filters} ${styles.searchRow}`}
         aria-label="Kullanıcı ara"
       >
-        <label className={styles.pageHeader}>
-          <span className={styles.meta}>Ad, e-posta ya da hesap kimliği (en az 2 karakter)</span>
+        <label className={styles.filterField}>
+          <span className={styles.filterLabel}>
+            Ad, e-posta ya da hesap kimliği (en az 2 karakter)
+          </span>
           <input
             name="q"
             required

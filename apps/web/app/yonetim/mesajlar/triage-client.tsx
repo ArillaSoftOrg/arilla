@@ -10,6 +10,7 @@ import {
   setMessagePriorityAction,
   setMessageStatusAction,
 } from "./actions.ts";
+import inbox from "./page.module.css";
 
 const PRIORITIES = ["low", "medium", "high"] as const;
 
@@ -45,7 +46,7 @@ export function InboxTriageClient({
   }
 
   return (
-    <div className={styles.filters}>
+    <div className={inbox.triage}>
       {transitions.length > 0 ? (
         <span className={styles.row}>
           <label htmlFor={statusId} className={styles.filterLabel}>

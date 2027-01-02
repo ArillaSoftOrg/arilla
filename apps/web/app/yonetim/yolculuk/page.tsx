@@ -1,8 +1,15 @@
-import { ANALYTICS_WINDOWS, getUserJourneyOverview, SMALL_CELL_MIN } from "@arilla/core";
+import {
+  ANALYTICS_WINDOWS,
+  getUserJourneyOverview,
+  istanbulToday,
+  SMALL_CELL_MIN,
+} from "@arilla/core";
 import { getDatabase } from "@arilla/db";
 import { requireCapability } from "../../lib/dal.ts";
 import styles from "../admin.module.css";
+import { DayBars } from "../admin-chart.tsx";
 import {
+  Block,
   DataBasis,
   DataTable,
   EmptyPanel,
@@ -18,10 +25,8 @@ import {
   consentKindLabel,
   formatCount,
   formatDateTime,
-  formatDelta,
   formatPercent,
   hrefWith,
-  ledgerReasonLabel,
   signupProviderLabel,
 } from "../format.ts";
 
@@ -55,7 +60,7 @@ export default async function UserJourneyPage({
     <div className={styles.page}>
       <PageHeader
         title="Kullanıcı yolculuğu"
-        description={`Kayıt, rıza, arama ve rızalı huni örneklemi. ${formatDateTime(journey.generatedAt)} itibarıyla; kimliksiz toplamlar.`}
+        description={`Kayıt, rıza, arama, alışveriş etkileşimi ve fiyat alarmları. ${formatDateTime(journey.generatedAt)} itibarıyla; kimliksiz toplamlar.`}
         actions={
           <Tabs
             label="Zaman aralığı"
@@ -106,99 +111,108 @@ export default async function UserJourneyPage({
         />
       </div>
 
-      <div className={styles.panelGrid}>
+      <Block id="bolum-hesap" title="Kayıt, giriş ve rıza">
+        <div className={styles.panelGrid}>
+          <Panel
+            id="kayit"
+            title="Kayıt ve giriş"
+            description="Hizmet kaydı (auth_event); rızaya bağlı değildir. Grafik yeni kayıtları gösterir."
+            actions={<DataBasis kind="count" />}
+            flush={journey.signupsByDay.length > 0}
+          >
+            <DayBars
+              label="Günlük yeni kayıt"
+              rows={journey.signupsByDay.map((row) => ({ day: row.day, value: row.signUps }))}
+              days={journey.days}
+              today={istanbulToday()}
+            >
+              <DataTable
+                label="Kayıt ve giriş"
+                rows={journey.signupsByDay}
+                rowKey={(row) => row.day}
+                empty={<EmptyPanel title="Bu aralıkta kayıt ya da giriş yok" />}
+                columns={[
+                  { key: "day", header: "Gün", cell: (row) => row.day },
+                  {
+                    key: "up",
+                    header: "Kayıt",
+                    numeric: true,
+                    cell: (row) => formatCount(row.signUps),
+                  },
+                  {
+                    key: "in",
+                    header: "Giriş",
+                    numeric: true,
+                    cell: (row) => formatCount(row.signIns),
+                  },
+                ]}
+              />
+            </DayBars>
+          </Panel>
+
+          <Panel
+            id="saglayici"
+            title="Kayıt yöntemi"
+            description="Yeni hesapların giriş sağlayıcısı."
+            actions={<DataBasis kind="count" />}
+          >
+            {journey.signupsByProvider.length === 0 ? (
+              <p className={styles.muted}>Bu aralıkta kayıt yok.</p>
+            ) : (
+              <KeyValues
+                items={journey.signupsByProvider.map((row) => [
+                  signupProviderLabel(row.provider),
+                  `${formatCount(row.count)} · ${formatPercent(row.count, signUps)}`,
+                ])}
+              />
+            )}
+          </Panel>
+        </div>
+
         <Panel
-          id="kayit"
-          title="Kayıt ve giriş"
-          description="Hizmet kaydı (auth_event); rızaya bağlı değildir."
+          id="riza"
+          title="Rıza oranları"
+          description="Kişi başına son karar. Oran, karar veren hesaplar içinde; kapsam tüm hesaplara göre."
           actions={<DataBasis kind="count" />}
-          flush={journey.signupsByDay.length > 0}
+          flush
         >
           <DataTable
-            label="Kayıt ve giriş"
-            rows={journey.signupsByDay}
-            rowKey={(row) => row.day}
-            empty={<EmptyPanel title="Bu aralıkta kayıt ya da giriş yok" />}
+            label="Rıza oranları"
+            rows={journey.consent}
+            rowKey={(row) => row.kind}
+            stack
             columns={[
-              { key: "day", header: "Gün", cell: (row) => row.day },
+              { key: "kind", header: "İzin", cell: (row) => consentKindLabel(row.kind) },
               {
-                key: "up",
-                header: "Kayıt",
+                key: "granted",
+                header: "Verdi",
                 numeric: true,
-                cell: (row) => formatCount(row.signUps),
+                cell: (row) => formatCount(row.granted),
               },
               {
-                key: "in",
-                header: "Giriş",
+                key: "denied",
+                header: "Vermedi",
                 numeric: true,
-                cell: (row) => formatCount(row.signIns),
+                cell: (row) => formatCount(row.denied),
+              },
+              {
+                key: "rate",
+                header: "Onay oranı",
+                numeric: true,
+                cell: (row) => formatPercent(row.granted, row.granted + row.denied),
+              },
+              {
+                key: "coverage",
+                header: "Karar kapsamı",
+                numeric: true,
+                cell: (row) => formatPercent(row.granted + row.denied, journey.totalUsers),
               },
             ]}
           />
         </Panel>
+      </Block>
 
-        <Panel
-          id="saglayici"
-          title="Kayıt yöntemi"
-          description="Yeni hesapların giriş sağlayıcısı."
-          actions={<DataBasis kind="count" />}
-        >
-          {journey.signupsByProvider.length === 0 ? (
-            <p className={styles.muted}>Bu aralıkta kayıt yok.</p>
-          ) : (
-            <KeyValues
-              items={journey.signupsByProvider.map((row) => [
-                signupProviderLabel(row.provider),
-                `${formatCount(row.count)} · ${formatPercent(row.count, signUps)}`,
-              ])}
-            />
-          )}
-        </Panel>
-      </div>
-
-      <Panel
-        id="riza"
-        title="Rıza oranları"
-        description="Kişi başına son karar. Oran, karar veren hesaplar içinde; kapsam tüm hesaplara göre."
-        actions={<DataBasis kind="count" />}
-        flush
-      >
-        <DataTable
-          label="Rıza oranları"
-          rows={journey.consent}
-          rowKey={(row) => row.kind}
-          stack
-          columns={[
-            { key: "kind", header: "İzin", cell: (row) => consentKindLabel(row.kind) },
-            {
-              key: "granted",
-              header: "Verdi",
-              numeric: true,
-              cell: (row) => formatCount(row.granted),
-            },
-            {
-              key: "denied",
-              header: "Vermedi",
-              numeric: true,
-              cell: (row) => formatCount(row.denied),
-            },
-            {
-              key: "rate",
-              header: "Onay oranı",
-              numeric: true,
-              cell: (row) => formatPercent(row.granted, row.granted + row.denied),
-            },
-            {
-              key: "coverage",
-              header: "Karar kapsamı",
-              numeric: true,
-              cell: (row) => formatPercent(row.granted + row.denied, journey.totalUsers),
-            },
-          ]}
-        />
-      </Panel>
-
-      <div className={styles.panelGrid}>
+      <Block id="bolum-arama" title="Arama">
         <Panel
           id="arama"
           title="Arama etkinliği"
@@ -206,35 +220,44 @@ export default async function UserJourneyPage({
           actions={<DataBasis kind="count" />}
           flush={journey.searchByDay.length > 0}
         >
-          <DataTable
-            label="Arama etkinliği"
-            rows={journey.searchByDay}
-            rowKey={(row) => row.day}
-            empty={<EmptyPanel title="Bu aralıkta metin araması yok" />}
-            columns={[
-              { key: "day", header: "Gün", cell: (row) => row.day },
-              {
-                key: "searches",
-                header: "Arama",
-                numeric: true,
-                cell: (row) => formatCount(row.searches),
-              },
-              {
-                key: "zero",
-                header: "Sonuçsuz",
-                numeric: true,
-                cell: (row) => formatPercent(row.zeroResults, row.searches),
-              },
-              {
-                key: "fallbacks",
-                header: "Yedek liste",
-                numeric: true,
-                cell: (row) => formatCount(row.fallbacks),
-              },
-            ]}
-          />
+          <DayBars
+            label="Günlük metin araması"
+            rows={journey.searchByDay.map((row) => ({ day: row.day, value: row.searches }))}
+            days={journey.days}
+            today={istanbulToday()}
+          >
+            <DataTable
+              label="Arama etkinliği"
+              rows={journey.searchByDay}
+              rowKey={(row) => row.day}
+              empty={<EmptyPanel title="Bu aralıkta metin araması yok" />}
+              columns={[
+                { key: "day", header: "Gün", cell: (row) => row.day },
+                {
+                  key: "searches",
+                  header: "Arama",
+                  numeric: true,
+                  cell: (row) => formatCount(row.searches),
+                },
+                {
+                  key: "zero",
+                  header: "Sonuçsuz",
+                  numeric: true,
+                  cell: (row) => formatPercent(row.zeroResults, row.searches),
+                },
+                {
+                  key: "fallbacks",
+                  header: "Yedek liste",
+                  numeric: true,
+                  cell: (row) => formatCount(row.fallbacks),
+                },
+              ]}
+            />
+          </DayBars>
         </Panel>
+      </Block>
 
+      <Block id="bolum-alisveris" title="Alışveriş etkileşimleri">
         <Panel
           id="huni"
           title="Rızalı huni örneklemi"
@@ -263,12 +286,12 @@ export default async function UserJourneyPage({
             ]}
           />
         </Panel>
-      </div>
+      </Block>
 
-      <div className={styles.panelGrid}>
+      <Block id="bolum-alarm" title="Fiyat alarmları">
         <Panel
           id="alarmlar"
-          title="Fiyat alarmları"
+          title="Alarm toplamları"
           description="Alarm tablosundan toplamlar; bildirim e-postasının teslimi ölçülmüyor."
           actions={<DataBasis kind="count" />}
         >
@@ -282,29 +305,7 @@ export default async function UserJourneyPage({
             ]}
           />
         </Panel>
-
-        <Panel
-          id="davet"
-          title="Davet ve bonus"
-          description="Davet durumu ve bonus defterinin nedene göre toplamı (kişi bazında değil)."
-          actions={<DataBasis kind="count" />}
-        >
-          <KeyValues
-            items={[
-              [`Yeni davet (${label})`, formatCount(journey.referrals.created)],
-              [`Nitelikli olan (${label})`, formatCount(journey.referrals.qualified)],
-              ["Bekleyen davet (toplam)", formatCount(journey.referrals.pending)],
-              ...journey.bonus.map(
-                (row) =>
-                  [
-                    `Bonus: ${ledgerReasonLabel(row.reason)}`,
-                    `${formatCount(row.entries)} kayıt · ${formatDelta(row.delta)} hak`,
-                  ] as [string, string],
-              ),
-            ]}
-          />
-        </Panel>
-      </div>
+      </Block>
 
       <Notice title="Bilerek kullanılmayan veri">
         Mağaza çıkışları (click) davranış analitiğine kaynak olmaz; affiliate ekranında yalnızca

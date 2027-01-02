@@ -177,3 +177,47 @@ export function BarChart({
     </figure>
   );
 }
+
+/** `today` ile biten `days` gün; satırı olmayan gün 0'dır (tam sayım toplamları için). */
+export function fillDays(
+  rows: readonly { day: string; value: number }[],
+  days: number,
+  today: string,
+): { day: string; value: number }[] {
+  const byDay = new Map(rows.map((row) => [row.day, row.value]));
+  const end = Date.parse(`${today}T00:00:00Z`);
+  for (let i = 0; i < days; i += 1) {
+    const day = new Date(end - i * 86_400_000).toISOString().slice(0, 10);
+    if (!byDay.has(day)) byDay.set(day, 0);
+  }
+  return [...byDay]
+    .map(([day, value]) => ({ day, value }))
+    .sort((a, b) => a.day.localeCompare(b.day));
+}
+
+/** Günlük sayılar: 24 saatlik ya da boş aralıkta yalnız tablo, aksi hâlde sütun grafiği + tablo. */
+export function DayBars({
+  label,
+  rows,
+  days,
+  today,
+  children,
+}: {
+  label: string;
+  rows: readonly { day: string; value: number }[];
+  days: number;
+  today: string;
+  children: ReactNode;
+}) {
+  if (days < 2 || rows.length === 0) return <>{children}</>;
+  const series = fillDays(rows, days, today);
+  return (
+    <BarChart
+      label={label}
+      values={series.map((row) => row.value)}
+      axis={[series[0]?.day ?? "", series.at(-1)?.day ?? ""]}
+    >
+      {children}
+    </BarChart>
+  );
+}

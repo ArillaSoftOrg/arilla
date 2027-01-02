@@ -1,6 +1,6 @@
 import type { UserAuditView } from "@arilla/core";
 import styles from "../../admin.module.css";
-import { Pager, Section } from "../../admin-ui.tsx";
+import { Pager, Panel } from "../../admin-ui.tsx";
 import { actionLabel, formatDateTime } from "../../format.ts";
 import { TableScroll } from "../../table-scroll-client.tsx";
 
@@ -19,7 +19,7 @@ export function AuditTab({
   next: (beforeId: number | null) => string | null;
 }) {
   return (
-    <Section id="denetim" title="Bu hesapla ilgili yönetim kayıtları">
+    <Panel id="denetim" title="Bu hesapla ilgili yönetim kayıtları">
       <p className={styles.muted}>
         Kim, ne zaman, hangi işlemi yaptı. Kayıtlarda aranan değer, e-posta ya da telefon yoktur.
       </p>
@@ -51,6 +51,6 @@ export function AuditTab({
         </TableScroll>
       )}
       <Pager first={first} next={next(view.events.nextBeforeId)} nextLabel="Daha eski kayıtlar" />
-    </Section>
+    </Panel>
   );
 }
