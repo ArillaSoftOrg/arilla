@@ -31,7 +31,7 @@ type DropCard = {
 const CARDS: DropCard[] = [
   {
     title: "Siyah zincirli omuz çantası",
-    store: "Trendyol",
+    store: "Mağaza A",
     ref: 1590,
     now: 1290,
     spark: [1590, 1590, 1560, 1590, 1590, 1290],
@@ -41,7 +41,7 @@ const CARDS: DropCard[] = [
   },
   {
     title: "İncir Bahçesi EDT 50 ml",
-    store: "n11",
+    store: "Mağaza B",
     ref: 2390,
     now: 1890,
     spark: [2390, 2350, 2390, 2380, 2390, 1890],
