@@ -53,6 +53,7 @@ import {
 } from "../web-search/secondhand.ts";
 import { looksLikeProductPage, toSafePublicUrl } from "../web-search/url-safety.ts";
 import type { SearchIntent } from "./contract.ts";
+import type { ShownProduct } from "./listing-reference.ts";
 import { intentSearchText } from "./search-adapter.ts";
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -696,6 +697,10 @@ export interface LiveTurnInput {
    * modelin anladığı niyetten (`intent`) alınır.
    */
   requested?: boolean;
+  /** Bu turdan ÖNCEKİ arama niyeti; "bunun" gibi göndermelerde modelin yeni niyetinden önceliklidir. */
+  previousIntent?: SearchIntent | null;
+  /** Son gösterilen katalog ürünleri; "bunun" gibi göndermeleri çözmek için, yalnız gerektiğinde okunur. */
+  shown?: () => Promise<readonly ShownProduct[]>;
 }
 
 export interface LiveTurnPlan {
