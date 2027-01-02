@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { countryLabel, formatForeignPrices, formatKurus, formatMinor, pageName } from "./format.ts";
+import {
+  countryLabel,
+  deviceLabel,
+  formatForeignPrices,
+  formatKurus,
+  formatMinor,
+  pageName,
+} from "./format.ts";
 
 describe("formatMinor (karar 0113/0127)", () => {
   it("TRY kuruş TL olarak yazılır", () => {
@@ -28,6 +35,11 @@ describe("formatMinor (karar 0113/0127)", () => {
 });
 
 describe("okunur sayfa ve ülke adları (karar 0421)", () => {
+  it("Umami ve GA4 cihaz kodları Türkçeleşir", () => {
+    expect(deviceLabel("laptop")).toBe("Dizüstü");
+    expect(deviceLabel("mobile")).toBe("Mobil");
+  });
+
   it("bilinen yol adlandırılır, bilinmeyen yol olduğu gibi kalır", () => {
     expect(pageName("/kesfet")).toBe("Keşfet");
     expect(pageName("/urun/ornek-urun-adi")).toBe("Ürün sayfası");
