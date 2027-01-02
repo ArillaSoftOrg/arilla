@@ -23,11 +23,14 @@ export function FavoriteHeart({
   onPress,
   size = 28,
   label,
+  tone,
 }: {
   saved: boolean;
   onPress: () => void;
   size?: number;
   label: string;
+  /** Kart üstünde nötr dolu kalp (karar 0399); ürün sayfasında kırmızı. */
+  tone?: "neutral";
 }) {
   const { colors } = useTheme();
   const reduce = useReducedMotion();
@@ -74,7 +77,11 @@ export function FavoriteHeart({
           <Ionicons name="heart-outline" size={size} color={colors.ink} />
         </Animated.View>
         <Animated.View style={[StyleSheet.absoluteFill, filled]}>
-          <Ionicons name="heart" size={size} color={colors.alert} />
+          <Ionicons
+            name="heart"
+            size={size}
+            color={tone === "neutral" ? colors.ink : colors.alert}
+          />
         </Animated.View>
       </Animated.View>
     </Pressable>

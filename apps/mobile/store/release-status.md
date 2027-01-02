@@ -3,7 +3,7 @@
 Genel adımlar `CHECKLIST.md`'de; sonraki sürüm işleri `docs/mobile-parity.md`'de. ManiPuan, ligler,
 ödüller ve tarayıcı eklentisi ertelenmiştir. Hukuk metinleri şimdilik değiştirilmiyor.
 
-Son güncelleme: 2 Ocak 2027 (`main` 420c9bf9).
+Son güncelleme: 2 Ocak 2027 (favori kalbi zinciri #840, #841 ve #842 ile tamamlandı).
 
 ## 1. Tamamlanan
 
@@ -15,11 +15,19 @@ Son güncelleme: 2 Ocak 2027 (`main` 420c9bf9).
 - iOS: imzalı yayın derlemesi alındı ve iPhone'a kuruldu. iPad desteği kapalı
   (`supportsTablet: false`); 13" iPad ekran görüntüsü gerekmez.
 - Android: hedef API 36 (debug paketinde doğrulandı).
+- Tanıtım üç adıma indi, sahte izin penceresi yok (#848, #851).
+- Kartlarda favori kalbi: web (#838, #839, #840, #841) ve mobil (#842). Sunucu ucu `GET library/ids`
+  uygulamadan önce dağıtılır. Kalp durumu okunamazsa boş kalp "kayıtlı değil" anlamına gelmez; basınca
+  önce durum okunur, okunamazsa hiçbir şey yazılmaz. Mantık birim testli (`saved-store.test.mjs`);
+  **cihazda denenmedi**.
 
 ## 2. Doğrulama bekleyen
 
 - [ ] iPhone el testleri (`IOS-TEST.md`): e-posta ve Google girişi, hesap silme, kamera, galeri,
-      mikrofon, titreşim, favori, mağazaya geçiş.
+      mikrofon, titreşim, mağazaya geçiş.
+- [ ] Favori kalbi (iPhone ve Android): kart ve ürün sayfasında kaydet/kaldır, misafirde giriş ekranı,
+      Kütüphane ile eşitlik, çıkış-girişte başka hesabın kalbi görünmemesi, uçak kipinde basış,
+      en büyük yazı, VoiceOver ve TalkBack.
 - [ ] iPhone'da grafik: dokunma ile kaydırma çakışması, VoiceOver, en büyük yazı.
 - [ ] iPad'de uyumluluk kipinde açılma ve kullanım.
 - [ ] Cihazda gerçek sohbet (ayrı onayla; model çağrısı ücretlidir).
@@ -31,14 +39,14 @@ Son güncelleme: 2 Ocak 2027 (`main` 420c9bf9).
 
 ### İki mağaza
 
-- [ ] Tanıtımın 4. adımı (sahte izin penceresi): üç adıma indiren #851 açık, merge onayı bekliyor
-      (#848).
 - [ ] Demo hesap ve inceleme notu (`review-account.md`, `review-notes.md`).
 - [ ] Ekran görüntüleri (`screenshots.md`).
 
 ### App Store
 
-- [ ] **Apple ile giriş üretimde çalışmıyor** (aşağıdaki plan).
+- [ ] **Apple ile giriş**: `APPLE_NATIVE_CLIENT_ID` üretime eklendi (ekip bildirimi; bu belgedeki
+      komutla doğrulanmadı). Geçersiz belirteçle `POST auth/apple` 503 dönmemeli ve iPhone'da giriş ile
+      hesap silme denenmeli; bunlar yapılana kadar açık sayılır (aşağıdaki plan).
 
 ### Google Play
 

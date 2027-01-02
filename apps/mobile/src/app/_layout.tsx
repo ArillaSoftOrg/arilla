@@ -24,6 +24,7 @@ import { ConsentProvider } from "../lib/consent";
 import { setHapticsEnabled } from "../lib/haptics";
 import { finishOnboarding, onReplayOnboarding, shouldShowOnboarding } from "../lib/onboarding";
 import { prefs } from "../lib/prefs";
+import { SavedProvider } from "../lib/saved";
 import { preloadSounds, setSoundsEnabled } from "../lib/sound";
 import { Notice } from "../ui/base";
 import { DialogHost } from "../ui/dialog";
@@ -74,7 +75,9 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <ThemeProvider>
           <AuthProvider>
-            <ConsentProvider>{loaded ? <Navigator /> : null}</ConsentProvider>
+            <SavedProvider>
+              <ConsentProvider>{loaded ? <Navigator /> : null}</ConsentProvider>
+            </SavedProvider>
             <DialogHost />
           </AuthProvider>
         </ThemeProvider>
