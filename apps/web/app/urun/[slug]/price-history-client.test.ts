@@ -83,6 +83,44 @@ describe("fiyat geçmişi grafiği", () => {
         }),
       ),
     );
-    expect(text()).toContain("Tek fiyat gözlemi var (01.01.2025)");
+    expect(text()).toContain("Tek fiyat gözlemi var.");
+  });
+});
+
+describe("fiyat altındaki özet", () => {
+  const summary = (points: ReturnType<typeof obs>[], unverified = false) =>
+    act(() =>
+      root.render(
+        createElement(PriceHistorySummary, {
+          points,
+          currency: "TRY",
+          today: "2026-10-28",
+          horizonDays: 730,
+          unverified,
+        }),
+      ),
+    );
+  const stale = "Son gözlem güncel değil; fiyat değişmiş olabilir.";
+
+  it("keeps the single observation note short", () => {
+    summary([obs("2026-10-28", 10_000)]);
+    expect(container.querySelector("p")?.textContent).toBe("Tek fiyat gözlemi var.");
+    expect(text()).not.toContain("28.10.2026");
+    expect(text()).not.toContain(stale);
+  });
+
+  it("keeps the stale warning next to the short note", () => {
+    summary([obs("2026-10-19", 10_000)]);
+    expect(text()).toContain("Tek fiyat gözlemi var.");
+    expect(text()).toContain(stale);
+  });
+
+  it.each([
+    [[obs("2026-10-27", 11_000), obs("2026-10-28", 10_000)]],
+    [[obs("2025-01-01", 11_000), obs("2026-10-28", 10_000)]],
+  ])("drops the note once there is history", (points) => {
+    summary(points);
+    expect(text()).not.toContain("Tek fiyat gözlemi");
+    expect(text()).toContain("gözlemleri");
   });
 });
