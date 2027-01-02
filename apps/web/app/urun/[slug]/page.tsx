@@ -699,7 +699,6 @@ export default async function ProductPage({
                 {/* AlternativeProduct'ta offerCount yok (C2 kapsami) - TRY kartta meta satiri
                     cizilmez; yurt disi kartta kur/kargo notu (karar 0129). */}
                 <ProductCard
-                  quiet={false}
                   href={`/urun/${alt.slug}`}
                   title={alt.title}
                   imageUrl={alt.primaryImageUrl}

@@ -91,9 +91,6 @@ const LEGACY_CALLERS = [
   "apps/web/app/firsatlar/page.tsx",
   "apps/web/app/lib/search/web-grid-item.tsx",
   "apps/web/app/lib/search/web-search-view.tsx",
-  "apps/web/app/nasil-calisir/demo-client.tsx",
-  "apps/web/app/sohbet/chat-product-cards.tsx",
-  "apps/web/app/urun/[slug]/page.tsx",
   "packages/ui/src/SearchComposer.tsx",
 ];
 
