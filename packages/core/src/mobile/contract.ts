@@ -319,6 +319,59 @@ export interface MobileProductDetail {
   webPath: string;
   /** Karar 0405. Eski sunucuda yoktur; eski istemci yok sayar (`offers` aynen durur). */
   offerView?: MobileOfferView;
+  /** Gözlem yoksa `range` boştur ve `emptyMessage` gösterilir. */
+  priceHistory?: { title: string; chart: MobilePriceHistory | null; emptyMessage: string };
+}
+
+/**
+ * Fiyat geçmişi grafiğinin çizime hazır modeli. Dönem, uç değer, boşluk ve bütün cümleler
+ * sunucuda kurulur (web grafiğiyle aynı modül); istemci yalnız konumlandırır ve çizer.
+ */
+export interface MobilePriceHistoryPoint {
+  date: string;
+  /** Gün numarası (x konumu). */
+  day: number;
+  priceMinor: number;
+  priceText: string;
+  dateText: string;
+}
+
+export interface MobilePriceHistoryStat {
+  label: string;
+  value: string;
+  note: string | null;
+  direction: "up" | "down" | "flat" | null;
+}
+
+export interface MobilePriceHistoryRange {
+  key: string;
+  label: string;
+  /** `points[from..]` bu dönemin gözlemleridir. */
+  from: number;
+  /** İkiden az gözlem: grafik yerine bu metinler. */
+  sparse: { price: string | null; lines: string[] } | null;
+  stats: MobilePriceHistoryStat[];
+  /** Üç gözlemden azında çizgi çizilmez. */
+  drawLine: boolean;
+  /** Kesikli çizilecek parçaların bitiş noktaları (`points` indisi). */
+  gapEnds: number[];
+  /** Noktasız dönem başı bu güne kadar "kayıt yok" diye işaretlenir. */
+  noDataUntilDay: number | null;
+  x: { min: number; max: number; ticks: { day: number; label: string }[] };
+  y: { min: number; max: number; ticks: { value: number; label: string }[] };
+  /** `points` indisleri; iki uç aynı fiyattaysa null. */
+  minIndex: number | null;
+  maxIndex: number | null;
+  ariaLabel: string;
+  notes: string[];
+}
+
+export interface MobilePriceHistory {
+  /** Dönem düğmeleri yalnız birden çok gözlem varken gösterilir. */
+  showRanges: boolean;
+  defaultRange: string;
+  points: MobilePriceHistoryPoint[];
+  ranges: MobilePriceHistoryRange[];
 }
 
 export interface MobileError {

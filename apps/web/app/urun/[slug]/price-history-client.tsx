@@ -1,25 +1,10 @@
 "use client";
 
-import {
-  availableRanges,
-  buildHistoryView,
-  dayNumber,
-  defaultRange,
-  formatHistoryDate,
-  type HistoryObservation,
-  type HistoryRangeKey,
-  validObservations,
-  yDomain,
-} from "@arilla/core/price-history-view";
+import type { HistoryObservation } from "@arilla/core/price-history-view";
 import { type KeyboardEvent, type PointerEvent, useEffect, useId, useMemo, useState } from "react";
+import { presentPriceHistory } from "../../lib/price-history-presentation.ts";
 import styles from "./price-history.module.css";
-import {
-  DIRECTION_GLYPH,
-  DIRECTION_WORD,
-  formatChangeAmount,
-  formatMoney,
-  shortDate,
-} from "./price-history-format.ts";
+import { DIRECTION_GLYPH } from "./price-history-format.ts";
 
 export interface PriceHistoryClientProps {
   points: readonly HistoryObservation[];
@@ -56,17 +41,16 @@ export function PriceHistoryClient({
   unverified = false,
   coverageNote = null,
 }: PriceHistoryClientProps) {
-  const ranges = useMemo(() => availableRanges(horizonDays), [horizonDays]);
-  const [range, setRange] = useState<HistoryRangeKey>(() =>
-    defaultRange(points, today, horizonDays),
+  const model = useMemo(
+    () => presentPriceHistory({ points, currency, today, horizonDays, unverified, coverageNote }),
+    [points, currency, today, horizonDays, unverified, coverageNote],
   );
+  const [range, setRange] = useState<string>(() => model.defaultRange);
   const [active, setActive] = useState<number | null>(null);
   const [width, setWidth] = useState(640);
   // Grafik yalnızca yeterli gözlem varken çizilir; ölçüm düğüm sonradan gelse de bağlanır.
   const [plot, setPlot] = useState<HTMLDivElement | null>(null);
   const readoutId = useId();
-
-  const view = useMemo(() => buildHistoryView(points, range, today), [points, range, today]);
 
   useEffect(() => {
     if (!plot) return;
@@ -83,51 +67,32 @@ export function PriceHistoryClient({
   // biome-ignore lint/correctness/useExhaustiveDependencies: yalnızca `range` değişimi sıfırlar.
   useEffect(() => setActive(null), [range]);
 
+  const view = model.ranges.find((r) => r.key === range) ?? model.ranges.at(-1);
+  if (!view) return null;
+
   const height = heightFor(width);
   const innerW = width - MARGIN.left - MARGIN.right;
   const innerH = height - MARGIN.top - MARGIN.bottom;
-  const pts = view.points;
-  const firstPoint = pts[0];
-  const lastPoint = pts[pts.length - 1];
+  const pts = model.points.slice(view.from);
+  const xOf = (day: number) =>
+    MARGIN.left + ((day - view.x.min) / (view.x.max - view.x.min)) * innerW;
+  const yOf = (minor: number) =>
+    MARGIN.top + innerH - ((minor - view.y.min) / (view.y.max - view.y.min)) * innerH;
 
-  // x alanı: dönem başı (yoksa ilk gözlem) -> bugün/son gözlem. Veri olmayan aralık boş kalır.
-  let x0 = firstPoint ? dayNumber(firstPoint.date) : dayNumber(today);
-  if (view.windowStart) x0 = dayNumber(view.windowStart);
-  let x1 = Math.max(dayNumber(today), lastPoint ? dayNumber(lastPoint.date) : 0);
-  if (x1 - x0 < 6) {
-    x0 -= 3;
-    x1 += 3;
-  }
-  const xOf = (date: string) => MARGIN.left + ((dayNumber(date) - x0) / (x1 - x0)) * innerW;
-
-  // Boş seride grafik hiç çizilmez; bu yedek yalnızca hesapların tanımlı kalması içindir.
-  const [yLo, yHi] =
-    view.min && view.max ? yDomain(view.min.priceMinor, view.max.priceMinor) : [0, 100];
-  const yOf = (minor: number) => MARGIN.top + innerH - ((minor - yLo) / (yHi - yLo)) * innerH;
-  // Büyük aralıkta tam birime yuvarlanır (okunaklı eksen), küçükte kuruş/cent korunur.
-  const tickStep = yHi - yLo >= 1000 ? 100 : 1;
-  const roundTick = (v: number) => Math.round(v / tickStep) * tickStep;
-  const yTicks = [roundTick(yLo), roundTick((yLo + yHi) / 2), roundTick(yHi)];
-  const xTickDays = [x0, Math.round(x0 + (x1 - x0) / 3), Math.round(x0 + ((x1 - x0) * 2) / 3), x1];
-  const xTicks = xTickDays.map((d) => new Date(d * 86_400_000).toISOString().slice(0, 10));
-
-  const drawLine = pts.length >= 3;
-  const gapKeys = new Set(view.gaps.map((g) => `${g.from}|${g.to}`));
   const segments: { d: string; dashed: boolean }[] = [];
-  if (drawLine) {
+  if (view.drawLine) {
     for (let i = 1; i < pts.length; i++) {
       const a = pts[i - 1];
       const b = pts[i];
       if (!a || !b) continue;
       segments.push({
-        d: `M${xOf(a.date).toFixed(1)},${yOf(a.priceMinor).toFixed(1)} L${xOf(b.date).toFixed(1)},${yOf(b.priceMinor).toFixed(1)}`,
-        dashed: gapKeys.has(`${a.date}|${b.date}`),
+        d: `M${xOf(a.day).toFixed(1)},${yOf(a.priceMinor).toFixed(1)} L${xOf(b.day).toFixed(1)},${yOf(b.priceMinor).toFixed(1)}`,
+        dashed: view.gapEnds.includes(view.from + i),
       });
     }
   }
 
   const showAllDots = pts.length <= MAX_DOTS;
-  const extremesDiffer = view.min && view.max && view.min.priceMinor !== view.max.priceMinor;
   const activePoint = active !== null ? (pts[active] ?? null) : null;
 
   function nearestIndex(clientX: number, rect: DOMRect): number {
@@ -135,7 +100,7 @@ export function PriceHistoryClient({
     let best = 0;
     let bestDist = Number.POSITIVE_INFINITY;
     pts.forEach((p, i) => {
-      const dist = Math.abs(xOf(p.date) - px);
+      const dist = Math.abs(xOf(p.day) - px);
       if (dist < bestDist) {
         bestDist = dist;
         best = i;
@@ -166,53 +131,18 @@ export function PriceHistoryClient({
     setActive(next);
   }
 
-  // Karar 0369: tek gözlemde grafik, uç değer ve değişim yoktur; fiyat ve tarih söylenir.
-  const observationCount = validObservations(points).length;
-  const notes: string[] = [];
-  if (pts.length === 2) {
-    notes.push("Yalnızca iki gözlem var. Aradaki fiyatlar bilinmiyor, bu yüzden çizgi çizilmedi.");
-  }
-  if (observationCount > 1 && view.uncoveredDays > 0 && firstPoint) {
-    const firstEver = points.reduce((a, b) => (a.date < b.date ? a : b));
-    notes.push(
-      `Kayıtlar ${formatHistoryDate(firstEver.date)} tarihinde başlıyor; bu dönemin ilk ${view.uncoveredDays} günü için veri yok.`,
-    );
-  }
-  for (const gap of view.gaps) {
-    notes.push(
-      `${formatHistoryDate(gap.from)} – ${formatHistoryDate(gap.to)} arasında ${gap.days} gün gözlem yok (kesikli çizgi).`,
-    );
-  }
-  if (unverified || view.stale) {
-    notes.push(
-      view.daysSinceLast !== null
-        ? `Son gözlem ${view.daysSinceLast} gün önce. Güncel fiyat doğrulanamadı, fiyat değişmiş olabilir.`
-        : "Güncel fiyat doğrulanamadı.",
-    );
-  }
-  if (coverageNote) notes.push(coverageNote);
-
-  const change = view.change;
-  const ariaLabel =
-    view.min && view.max
-      ? `Fiyat grafiği, ${view.points.length} gözlem. En düşük ${formatMoney(view.min.priceMinor, currency)}, en yüksek ${formatMoney(view.max.priceMinor, currency)}.`
-      : "Fiyat grafiği, gözlem yok.";
-  const readout = activePoint
-    ? `${formatHistoryDate(activePoint.date)}: ${formatMoney(activePoint.priceMinor, currency)}`
-    : "";
+  const readout = activePoint ? `${activePoint.dateText}: ${activePoint.priceText}` : "";
 
   // Tooltip kutusu grafiğin dışına taşmaz.
-  const tipLeft = activePoint ? Math.min(Math.max(xOf(activePoint.date), 70), width - 70) : 0;
+  const tipLeft = activePoint ? Math.min(Math.max(xOf(activePoint.day), 70), width - 70) : 0;
   const tipTop = activePoint ? yOf(activePoint.priceMinor) : 0;
-
-  const sparse = pts.length < 2;
 
   return (
     <div className={styles.history}>
-      {observationCount > 1 ? (
+      {model.showRanges ? (
         // biome-ignore lint/a11y/useSemanticElements: düğme grubu; fieldset görünümü gereksiz.
         <div className={styles.rangeBar} role="group" aria-label="Dönem">
-          {ranges.map((r) => (
+          {model.ranges.map((r) => (
             <button
               key={r.key}
               type="button"
@@ -228,74 +158,33 @@ export function PriceHistoryClient({
         </div>
       ) : null}
 
-      {sparse ? (
+      {view.sparse ? (
         <div className={styles.sparse}>
-          {firstPoint ? (
-            <>
-              <p className={`${styles.sparsePrice} tabular-nums`}>
-                {formatMoney(firstPoint.priceMinor, currency)}
-              </p>
-              <p>{`${formatHistoryDate(firstPoint.date)} tarihinde gözlendi.`}</p>
-              <p>
-                {observationCount > 1
-                  ? "Bu dönemde tek gözlem var. Değişimi görmek için daha uzun bir dönem seç."
-                  : "Tek fiyat gözlemi var. Geçmiş, sonraki gözlemlerle birlikte burada oluşacak."}
-              </p>
-            </>
-          ) : (
-            <p>Seçilen dönemde fiyat gözlemi yok.</p>
-          )}
+          {view.sparse.price ? (
+            <p className={`${styles.sparsePrice} tabular-nums`}>{view.sparse.price}</p>
+          ) : null}
+          {view.sparse.lines.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
         </div>
       ) : (
         <>
           <dl className={`${styles.stats} tabular-nums`}>
-            <div className={styles.stat}>
-              <dt>En düşük</dt>
-              <dd>
-                {view.min ? formatMoney(view.min.priceMinor, currency) : "—"}
-                {view.min ? (
-                  <span className={styles.statDate}>{formatHistoryDate(view.min.date)}</span>
-                ) : null}
-              </dd>
-            </div>
-            <div className={styles.stat}>
-              <dt>En yüksek</dt>
-              <dd>
-                {view.max ? formatMoney(view.max.priceMinor, currency) : "—"}
-                {view.max ? (
-                  <span className={styles.statDate}>{formatHistoryDate(view.max.date)}</span>
-                ) : null}
-              </dd>
-            </div>
-            {view.average !== null ? (
-              <div className={styles.stat}>
-                <dt>Ortalama</dt>
+            {view.stats.map((stat) => (
+              <div className={styles.stat} key={stat.label}>
+                <dt>{stat.label}</dt>
                 <dd>
-                  {formatMoney(view.average, currency)}
-                  <span className={styles.statDate}>gözlenen günler</span>
+                  {stat.direction ? (
+                    <span className={`${styles.change} ${styles[stat.direction]}`}>
+                      <span aria-hidden="true">{DIRECTION_GLYPH[stat.direction]}</span> {stat.value}
+                    </span>
+                  ) : (
+                    stat.value
+                  )}
+                  {stat.note ? <span className={styles.statDate}>{stat.note}</span> : null}
                 </dd>
               </div>
-            ) : null}
-            <div className={styles.stat}>
-              <dt>Değişim</dt>
-              <dd>
-                {change ? (
-                  <>
-                    <span className={`${styles.change} ${styles[change.direction]}`}>
-                      <span aria-hidden="true">{DIRECTION_GLYPH[change.direction]}</span>{" "}
-                      {change.direction === "flat"
-                        ? "Değişmedi"
-                        : `${formatChangeAmount(change, currency)} ${DIRECTION_WORD[change.direction]}`}
-                    </span>
-                    <span className={styles.statDate}>
-                      {`${formatHistoryDate(change.fromDate)} → ${formatHistoryDate(change.toDate)}`}
-                    </span>
-                  </>
-                ) : (
-                  "—"
-                )}
-              </dd>
-            </div>
+            ))}
           </dl>
 
           {/* biome-ignore lint/a11y/useSemanticElements: grafik alanı odaklanabilir bir "slider" benzeri görünümdür; ok tuşlarıyla gözlem gezilir. */}
@@ -306,7 +195,7 @@ export function PriceHistoryClient({
             style={{ height }}
             tabIndex={pts.length > 0 ? 0 : -1}
             role="group"
-            aria-label={ariaLabel}
+            aria-label={view.ariaLabel}
             aria-describedby={readoutId}
             onPointerDown={onPointer}
             onPointerMove={onPointer}
@@ -318,49 +207,46 @@ export function PriceHistoryClient({
           >
             <svg className={styles.svg} width={width} height={height} aria-hidden="true">
               {/* y ızgarası + etiketleri */}
-              {yTicks.map((tick) => (
-                <g key={tick}>
+              {view.y.ticks.map((tick) => (
+                <g key={tick.value}>
                   <line
                     className={styles.grid}
                     x1={MARGIN.left}
                     x2={width - MARGIN.right}
-                    y1={yOf(tick)}
-                    y2={yOf(tick)}
+                    y1={yOf(tick.value)}
+                    y2={yOf(tick.value)}
                   />
                   <text
                     className={styles.axisText}
                     x={MARGIN.left - 8}
-                    y={yOf(tick)}
+                    y={yOf(tick.value)}
                     textAnchor="end"
                     dominantBaseline="middle"
                   >
-                    {formatMoney(tick, currency)}
+                    {tick.label}
                   </text>
                 </g>
               ))}
-              {xTicks.map((tick, i) => (
+              {view.x.ticks.map((tick, i) => (
                 <text
-                  key={tick}
+                  key={tick.day}
                   className={styles.axisText}
-                  x={xOf(tick)}
+                  x={xOf(tick.day)}
                   y={height - 8}
-                  textAnchor={i === 0 ? "start" : i === xTicks.length - 1 ? "end" : "middle"}
+                  textAnchor={i === 0 ? "start" : i === view.x.ticks.length - 1 ? "end" : "middle"}
                 >
-                  {shortDate(tick)}
+                  {tick.label}
                 </text>
               ))}
 
               {/* Kayıt olmayan başlangıç dönemi */}
-              {view.uncoveredDays > 0 && firstPoint ? (
+              {view.noDataUntilDay !== null ? (
                 <g>
                   <rect
                     className={styles.noData}
                     x={MARGIN.left}
                     y={MARGIN.top}
-                    width={Math.max(
-                      0,
-                      xOf(points.reduce((a, b) => (a.date < b.date ? a : b)).date) - MARGIN.left,
-                    )}
+                    width={Math.max(0, xOf(view.noDataUntilDay) - MARGIN.left)}
                     height={innerH}
                   />
                   <text className={styles.noDataText} x={MARGIN.left + 6} y={MARGIN.top + 14}>
@@ -376,36 +262,30 @@ export function PriceHistoryClient({
               {activePoint ? (
                 <line
                   className={styles.cursor}
-                  x1={xOf(activePoint.date)}
-                  x2={xOf(activePoint.date)}
+                  x1={xOf(activePoint.day)}
+                  x2={xOf(activePoint.day)}
                   y1={MARGIN.top}
                   y2={MARGIN.top + innerH}
                 />
               ) : null}
 
               {pts.map((p, i) => {
-                const isMin =
-                  extremesDiffer &&
-                  view.min?.date === p.date &&
-                  view.min.priceMinor === p.priceMinor;
-                const isMax =
-                  extremesDiffer &&
-                  view.max?.date === p.date &&
-                  view.max.priceMinor === p.priceMinor;
+                const isMin = view.minIndex === view.from + i;
+                const isMax = view.maxIndex === view.from + i;
                 if (!showAllDots && !isMin && !isMax && i !== active) return null;
                 return (
                   <g key={p.date}>
                     {isMin || isMax ? (
                       <circle
                         className={isMin ? styles.ringMin : styles.ringMax}
-                        cx={xOf(p.date)}
+                        cx={xOf(p.day)}
                         cy={yOf(p.priceMinor)}
                         r={7}
                       />
                     ) : null}
                     <circle
                       className={i === active ? styles.dotActive : styles.dot}
-                      cx={xOf(p.date)}
+                      cx={xOf(p.day)}
                       cy={yOf(p.priceMinor)}
                       r={i === active ? 5 : 3.5}
                     />
@@ -419,8 +299,8 @@ export function PriceHistoryClient({
                 className={`${styles.tooltip} tabular-nums`}
                 style={{ left: tipLeft, top: tipTop }}
               >
-                <strong>{formatMoney(activePoint.priceMinor, currency)}</strong>
-                <span>{formatHistoryDate(activePoint.date)}</span>
+                <strong>{activePoint.priceText}</strong>
+                <span>{activePoint.dateText}</span>
               </div>
             ) : null}
           </div>
@@ -429,7 +309,7 @@ export function PriceHistoryClient({
             {readout || "Noktaya dokunarak ya da ok tuşlarıyla tarih ve fiyatı görebilirsin."}
           </p>
 
-          {extremesDiffer ? (
+          {view.minIndex !== null ? (
             <p className={styles.legend}>
               <span className={styles.keyMin} aria-hidden="true" /> En düşük gözlem
               <span className={styles.keyMax} aria-hidden="true" /> En yüksek gözlem
@@ -439,14 +319,7 @@ export function PriceHistoryClient({
       )}
 
       <ul className={styles.notes}>
-        <li>
-          {currency === "TRY"
-            ? "Fiyatlar TL cinsindendir."
-            : `Fiyatlar ${currency} cinsindendir; TL'ye çevrilmedi.`}{" "}
-          {sparse ? "Gösterilen fiyat" : "Her nokta"} o gün gözlenen en düşük fiyattır. Tarih,
-          fiyatın kontrol edildiği gündür; fiyatın değiştiği gün olmayabilir.
-        </li>
-        {notes.map((note) => (
+        {view.notes.map((note) => (
           <li key={note}>{note}</li>
         ))}
       </ul>
