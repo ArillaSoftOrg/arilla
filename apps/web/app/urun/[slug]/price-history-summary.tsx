@@ -12,6 +12,9 @@ import {
   formatMoney,
 } from "./price-history-format.ts";
 
+/** docs/copy.md `product.history_single_summary`; mobil fiyat geçmişi aynı metni kullanacak. */
+const SINGLE_OBSERVATION_NOTE = "Tek fiyat gözlemi var.";
+
 export interface PriceHistorySummaryProps {
   points: readonly HistoryObservation[];
   currency: string;
@@ -62,9 +65,8 @@ export function PriceHistorySummary({
         </p>
       ) : (
         <p className={styles.summaryLine}>
-          <span className={styles.summaryMeta}>
-            {`Tek fiyat gözlemi var (${formatHistoryDate(last?.date ?? today)}); değişim henüz görülemiyor.`}
-          </span>
+          {/* Kısa bildirim; tarih ve açıklama fiyat geçmişi bölümünde. */}
+          <span className={styles.summaryMeta}>{SINGLE_OBSERVATION_NOTE}</span>
         </p>
       )}
       {stale ? (

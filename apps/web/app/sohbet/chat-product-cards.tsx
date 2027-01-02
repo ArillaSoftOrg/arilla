@@ -42,20 +42,9 @@ export function ChatCardMenu({ product }: { product: ChatToolProduct }) {
   );
 }
 
-/** Sade olmayan kartta iki eylem birlikte, gorselin ustunde. */
-export function ChatCardActions({ product }: { product: ChatToolProduct }) {
-  return (
-    <div className={styles.cardActions}>
-      <ChatCardSave product={product} />
-      <ChatCardMenu product={product} />
-    </div>
-  );
-}
-
 export function ChatToolCard({ product }: { product: ChatToolProduct }) {
   return (
     <ProductCard
-      quiet={false}
       href={`/urun/${product.slug}`}
       title={product.title}
       imageUrl={product.imageUrl}
@@ -65,7 +54,8 @@ export function ChatToolCard({ product }: { product: ChatToolProduct }) {
       sourceLabel={product.sourceLabel}
       offerCount={1}
       offerCountLabel={() => product.meta}
-      action={<ChatCardActions product={product} />}
+      action={<ChatCardSave product={product} />}
+      menu={<ChatCardMenu product={product} />}
     />
   );
 }
