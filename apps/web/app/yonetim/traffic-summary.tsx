@@ -5,7 +5,7 @@ import {
   redisTrafficCacheStore,
 } from "@arilla/core";
 import { ga4ServerTransport } from "../lib/ga4-identity.ts";
-import { KpiCard, KpiGroup } from "./admin-ui.tsx";
+import { Stat, StatStrip } from "./admin-ui.tsx";
 import { formatCount, trafficDelta, trafficErrorLabel } from "./format.ts";
 
 /**
@@ -25,60 +25,57 @@ export async function TrafficSummaryGroup({ actor }: { actor: AdminActor }) {
 
   if (result.state === "not_configured" || result.state === "invalid_config") {
     return (
-      <KpiGroup title={title}>
-        <KpiCard
-          label="Site trafiği"
+      <StatStrip label={title}>
+        <Stat
+          label="Site trafiği (GA4)"
           value={result.state === "not_configured" ? "Bağlı değil" : "Ayar geçersiz"}
           note="GA4 raporlaması yapılandırılmadı; sayı üretilmez."
           tone="warning"
-          basis="external"
           href={href}
         />
-      </KpiGroup>
+      </StatStrip>
     );
   }
   if (result.state === "error") {
     return (
-      <KpiGroup title={title}>
-        <KpiCard
-          label="Site trafiği"
+      <StatStrip label={title}>
+        <Stat
+          label="Site trafiği (GA4)"
           value="Alınamadı"
           note={trafficErrorLabel(result.error)}
           tone="warning"
           href={href}
         />
-      </KpiGroup>
+      </StatStrip>
     );
   }
 
   const { current, previous } = result.data.totals;
-  const note = (now: number, before: number) => {
-    const delta = trafficDelta(now, before);
-    return `Önceki 7 gün ${formatCount(before)}${delta ? ` · ${delta}` : ""}${result.state === "stale" ? " · eski veri" : ""}`;
-  };
+  const note = (before: number) =>
+    `GA4 rızalı örneklem · önceki 7 gün ${formatCount(before)}${result.state === "stale" ? " · eski veri" : ""}`;
   return (
-    <KpiGroup title={title}>
-      <KpiCard
-        label="Kullanıcı"
+    <StatStrip label={title}>
+      <Stat
+        label="Ziyaretçi (7 gün)"
         value={formatCount(current.users)}
-        note={note(current.users, previous.users)}
-        basis="consent_sample"
+        change={trafficDelta(current.users, previous.users)}
+        note={note(previous.users)}
         href={href}
       />
-      <KpiCard
-        label="Oturum"
+      <Stat
+        label="Oturum (7 gün)"
         value={formatCount(current.sessions)}
-        note={note(current.sessions, previous.sessions)}
-        basis="consent_sample"
+        change={trafficDelta(current.sessions, previous.sessions)}
+        note={note(previous.sessions)}
         href={href}
       />
-      <KpiCard
-        label="Sayfa görüntüleme"
+      <Stat
+        label="Sayfa görüntüleme (7 gün)"
         value={formatCount(current.pageViews)}
-        note={note(current.pageViews, previous.pageViews)}
-        basis="consent_sample"
+        change={trafficDelta(current.pageViews, previous.pageViews)}
+        note={note(previous.pageViews)}
         href={href}
       />
-    </KpiGroup>
+    </StatStrip>
   );
 }

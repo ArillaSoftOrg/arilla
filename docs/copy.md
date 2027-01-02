@@ -618,8 +618,8 @@ sade biçimde belirir ve azaltılmış hareket tercihinde doğrudan görünür.
 
 | Anahtar | Metin |
 | --- | --- |
-| `empty.saved` | Henüz kaydettiğin ürün yok. |
-| `empty.saved_description` | Beğendiğin bir ürünü kaydet; burada toplansın, fiyatlarını tek yerden takip et. |
+| `empty.saved` | Henüz kaydettiğin ürün yok. (web `/kaydettiklerim` ve mobil Kütüphane ekranının boş durumu; ekran adı "Kütüphane" kalır) |
+| `empty.saved_description` | İlgini çeken ürünleri kaydet, hepsine buradan ulaş. (web ve mobilde aynı) |
 | `empty.saved_action` | Keşfet |
 | `saved.count` | {n} ürün (`/kaydettiklerim` başlığının yanındaki sayı) |
 | `saved.remove` | Kaydettiklerimden kaldır: {ürün} (kart üstü kalp düğmesinin erişilebilir adı) |

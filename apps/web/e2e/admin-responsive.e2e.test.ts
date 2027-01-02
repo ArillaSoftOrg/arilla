@@ -459,15 +459,16 @@ describe.skipIf(!CHROME)("yönetim arayüzü - duyarlılık (gerçek Chrome)", (
       withAction: number;
       groups: Record<string, string[]>;
     }>(`(() => {
-      const panel = document.getElementById("simdi-dikkat").closest("section");
+      const panel = document.getElementById("simdi-dikkat").parentElement;
       const items = [...panel.querySelectorAll("li")];
       const groups = {};
       for (const section of document.querySelectorAll("section[aria-labelledby]")) {
         const id = section.getAttribute("aria-labelledby");
-        if (!["kullanicilar", "kullanim", "ai-tavanlari", "sistem"].includes(id)) continue;
-        const grid = section.querySelector(":scope > h2 + div");
-        groups[id] = [...grid.children].map((card) => card.innerText.split("\\n")[0].trim());
+        if (!["operasyon", "kullanicilar", "kullanim", "ai-tavanlari", "sistem"].includes(id)) continue;
+        groups[id] = [...section.querySelectorAll("[data-metric]")].map((el) => el.dataset.metric);
       }
+      groups.headline = [...document.querySelectorAll('section[aria-label="Öne çıkan göstergeler"] [data-metric]')]
+        .map((el) => el.dataset.metric);
       return {
         items: items.length,
         withAction: items.filter((li) => li.querySelector("details")?.textContent?.includes("Ne yapmalı:")).length,
@@ -475,35 +476,38 @@ describe.skipIf(!CHROME)("yönetim arayüzü - duyarlılık (gerçek Chrome)", (
       };
     })()`);
     expect(overview.withAction).toBe(overview.items);
-    // Karar 0332: dört grup; yönetici bütün göstergeleri görür.
-    expect(overview.groups.kullanicilar).toEqual([
+    // Karar 0419: öne çıkanlar, operasyon merkezi, sonra konu bölümleri.
+    expect(overview.groups.headline).toEqual([
       "Toplam hesap",
-      "Yeni kayıt (bugün)",
+      "Aktif kullanıcı (7 gün)",
       "Yeni kayıt (7 gün)",
+      "Metin araması (7 gün)",
+      "Aktif sohbet (7 gün)",
+      "Mağaza çıkışı (7 gün)",
+      "Model maliyeti (24 saat)",
+    ]);
+    expect(overview.groups.operasyon).toEqual([
+      "Bekleyen eşleştirme",
+      "Yeni mesaj",
+      "Dikkat isteyen mağaza",
+      "Başarısız toplama (24 saat)",
+    ]);
+    // GA4 özeti kendi kartlarını ekler; hesap göstergeleri başta ve sabittir.
+    expect(overview.groups.kullanicilar?.slice(0, 4)).toEqual([
+      "Yeni kayıt (bugün)",
       "Yeni kayıt (30 gün)",
       "Aktif kullanıcı (bugün)",
-      "Aktif kullanıcı (7 gün)",
       "Kampanya alabilecek kullanıcı",
     ]);
     expect(overview.groups.kullanim).toEqual([
-      "Metin araması (7 gün)",
-      "Aktif sohbet (7 gün)",
-      "Link araması (7 gün)",
-      "Görsel yükleme (7 gün)",
-      "Mağaza çıkışı (7 gün)",
+      "Sonuçsuz arama",
+      "Yedek listeye düşen",
       "Aktif fiyat alarmı",
     ]);
     const caps = overview.groups["ai-tavanlari"] ?? [];
-    expect(caps[0]).toBe("Model maliyeti (24 saat)");
     expect(caps.at(-1)).toBe("Arama hakkı dolan kullanıcı (bugün)");
-    expect(caps.slice(1, -1).length).toBeGreaterThan(0);
-    expect(caps.slice(1, -1).every((label) => label.endsWith("(bugün)"))).toBe(true);
-    expect(overview.groups.sistem).toEqual([
-      "Bekleyen eşleştirme",
-      "Veri toplama koşuları (24 saat)",
-      "Aktif mağaza",
-      "Eşleşmemiş aktif teklif",
-    ]);
+    expect(caps.length).toBeGreaterThan(1);
+    expect(overview.groups.sistem).toEqual(["Aktif mağaza", "Eşleşmemiş aktif teklif"]);
   }, 60_000);
 
   for (const scheme of ["light", "dark"] as const) {
