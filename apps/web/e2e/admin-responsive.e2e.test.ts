@@ -464,7 +464,7 @@ describe.skipIf(!CHROME)("yönetim arayüzü - duyarlılık (gerçek Chrome)", (
       const groups = {};
       for (const section of document.querySelectorAll("section[aria-labelledby]")) {
         const id = section.getAttribute("aria-labelledby");
-        if (!["kullanicilar", "kullanim", "ai-tavanlari", "sistem"].includes(id)) continue;
+        if (!["yapilacaklar", "one-cikanlar", "kullanicilar", "kullanim", "ai-tavanlari", "sistem"].includes(id)) continue;
         const grid = section.querySelector(":scope > h2 + div");
         groups[id] = [...grid.children].map((card) => card.innerText.split("\\n")[0].trim());
       }
@@ -475,31 +475,38 @@ describe.skipIf(!CHROME)("yönetim arayüzü - duyarlılık (gerçek Chrome)", (
       };
     })()`);
     expect(overview.withAction).toBe(overview.items);
-    // Karar 0332: dört grup; yönetici bütün göstergeleri görür.
+    // Karar 0417: önce yapılacak iş; yönetici bütün göstergeleri görür.
+    expect(overview.groups.yapilacaklar).toEqual([
+      "Bekleyen eşleştirme",
+      "Yeni mesaj",
+      "Dikkat isteyen mağaza",
+      "Başarısız toplama (24 saat)",
+    ]);
+    expect(overview.groups["one-cikanlar"]).toEqual([
+      "Aktif kullanıcı (7 gün)",
+      "Yeni kayıt (7 gün)",
+      "Metin araması (7 gün)",
+      "Mağaza çıkışı (7 gün)",
+      "Aktif sohbet (7 gün)",
+      "Model maliyeti (24 saat)",
+    ]);
     expect(overview.groups.kullanicilar).toEqual([
       "Toplam hesap",
       "Yeni kayıt (bugün)",
-      "Yeni kayıt (7 gün)",
       "Yeni kayıt (30 gün)",
       "Aktif kullanıcı (bugün)",
-      "Aktif kullanıcı (7 gün)",
       "Kampanya alabilecek kullanıcı",
     ]);
     expect(overview.groups.kullanim).toEqual([
-      "Metin araması (7 gün)",
-      "Aktif sohbet (7 gün)",
       "Link araması (7 gün)",
       "Görsel yükleme (7 gün)",
-      "Mağaza çıkışı (7 gün)",
       "Aktif fiyat alarmı",
     ]);
     const caps = overview.groups["ai-tavanlari"] ?? [];
-    expect(caps[0]).toBe("Model maliyeti (24 saat)");
     expect(caps.at(-1)).toBe("Arama hakkı dolan kullanıcı (bugün)");
-    expect(caps.slice(1, -1).length).toBeGreaterThan(0);
-    expect(caps.slice(1, -1).every((label) => label.endsWith("(bugün)"))).toBe(true);
+    expect(caps.slice(0, -1).length).toBeGreaterThan(0);
+    expect(caps.slice(0, -1).every((label) => label.endsWith("(bugün)"))).toBe(true);
     expect(overview.groups.sistem).toEqual([
-      "Bekleyen eşleştirme",
       "Veri toplama koşuları (24 saat)",
       "Aktif mağaza",
       "Eşleşmemiş aktif teklif",
