@@ -4,10 +4,11 @@ import { EmptyState } from "@arilla/ui";
 import Link from "next/link";
 import { requireCapability } from "../../lib/dal.ts";
 import styles from "../admin.module.css";
-import { Notice, PageHeader, Pager, Section, StatusText } from "../admin-ui.tsx";
+import { Notice, PageHeader, Pager, StatusText } from "../admin-ui.tsx";
+import { EmailTabs } from "../eposta/email-tabs.tsx";
 import { formatCount, formatDateOrDash, formatDateTime, positiveInt } from "../format.ts";
 import { TableScroll } from "../table-scroll-client.tsx";
-import { CampaignFormClient } from "./campaign-form-client.tsx";
+import layout from "./campaigns.module.css";
 
 /**
  * Pazarlama e-postası kampanyaları (docs/decisions/0048). Yalnızca
@@ -25,15 +26,26 @@ export default async function CampaignsPage({
 
   return (
     <div className={styles.page}>
-      <PageHeader title="E-posta kampanyaları">
+      <PageHeader
+        title="E-posta kampanyaları"
+        actions={
+          <Link href="/yonetim/kampanyalar/yeni" className={layout.cta}>
+            Yeni kampanya
+          </Link>
+        }
+      >
         <p className={styles.muted}>
           Yalnızca pazarlama e-postası iznini vermiş, doğrulanmış adresli hesaplara gider. İzin, her
           ileti gönderilmeden hemen önce yeniden denetlenir.
         </p>
       </PageHeader>
+      <EmailTabs active="kampanya" />
 
       {rows.length === 0 ? (
-        <EmptyState title="Henüz kampanya yok." description="Aşağıdan ilk taslağı oluştur." />
+        <EmptyState
+          title="Henüz kampanya yok."
+          description="İlk taslağı Yeni kampanya ile oluştur."
+        />
       ) : (
         <TableScroll>
           <table className={styles.table}>
@@ -98,10 +110,6 @@ export default async function CampaignsPage({
         next={hasNext ? `/yonetim/kampanyalar?sayfa=${page + 1}` : null}
         label={`Sayfa ${page}`}
       />
-
-      <Section id="yeni-kampanya" title="Yeni kampanya">
-        <CampaignFormClient mode="create" />
-      </Section>
     </div>
   );
 }

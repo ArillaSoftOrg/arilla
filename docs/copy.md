@@ -359,6 +359,7 @@ sınırlar (ücretsiz arama sayısı vb.) yazılmaz.
 | `product.alert_exists` | Bu üründe zaten bir fiyat alarmın vardı; yeni tutar uygulanmadı. |
 | `product.alert_exists_pending` | Bu üründe zaten bir fiyat alarmın var; girdiğin {tutar} uygulanmadı. |
 | `product.alert_sold_out_pending` | Ürün şu an stokta görünmüyor; fiyat alarmı kurulmadı. |
+| `product.history_single_summary` | Tek fiyat gözlemi var. |
 | `product.history_single` | Tek fiyat gözlemi var. Geçmiş, sonraki gözlemlerle birlikte burada oluşacak. |
 | `product.history_single_in_range` | Bu dönemde tek gözlem var. Değişimi görmek için daha uzun bir dönem seç. |
 | `product.history_empty_range` | Seçilen dönemde fiyat gözlemi yok. |
