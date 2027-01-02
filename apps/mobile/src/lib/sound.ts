@@ -14,6 +14,7 @@ import { type AudioPlayer, createAudioPlayer, setAudioModeAsync } from "expo-aud
  * - Kayıt koruması: konuşma tanıma gerçekten başladıktan sonra (`setRecording(true)`) ve kayıt sürerken hiçbir uygulama
  *   sesi başlatılmaz; böylece kendi efektlerimiz konuşma tanımaya karışmaz. Kayıt bitince (`setRecording(false)`)
  *   sesler yeniden çalınabilir. Çalmakta olan kısa açılış sesi kesilmez.
+ * - Kullanıcı tercihi: Ayarlar > Sesler kapalıysa (`setSoundsEnabled(false)`) hiçbir ses çalmaz; titreşim bundan bağımsızdır (`haptics.ts`, ayrı "Titreşim" tercihi).
  * - Ses isteğe bağlıdır: yükleme/çalma hatası uygulamayı etkilemez.
  */
 export const SOUND_SOURCES = {
@@ -29,6 +30,17 @@ export type SoundId = keyof typeof SOUND_SOURCES;
 
 const players: Partial<Record<SoundId, AudioPlayer>> = {};
 let recording = false;
+let enabled = true;
+
+/** "Sesler" tercihi. Kapalıyken hiçbir uygulama sesi çalmaz (haptik etkilenmez); kapatınca çalan ses de durur. */
+export function setSoundsEnabled(on: boolean) {
+  enabled = on;
+  if (!on) stopSounds();
+}
+
+export function soundsEnabled() {
+  return enabled;
+}
 
 /** Mikrofon kaydı başladığında/bittiğinde çağrılır; kayıt sürerken ses çalınmaz. */
 export function setRecording(active: boolean) {
@@ -73,7 +85,7 @@ export function stopSounds() {
 /** Sesi hemen çalar (önce çalanı durdurur). `volume`: 0–1. Yüklenmediyse sessizce atlar. */
 export function playSound(id: SoundId, volume = 1) {
   const player = players[id];
-  if (!player || recording) return;
+  if (!player || recording || !enabled) return;
   try {
     stopSounds();
     player.volume = volume;

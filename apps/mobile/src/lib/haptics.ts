@@ -22,7 +22,19 @@ const IOS = {
   release: Haptics.ImpactFeedbackStyle.Soft,
 } as const;
 
+let enabled = true;
+
+/** "Titreşim" tercihi; ses tercihinden ayrıdır (`sound.ts`). Kapalıyken haptik verilmez. */
+export function setHapticsEnabled(on: boolean) {
+  enabled = on;
+}
+
+export function hapticsEnabled() {
+  return enabled;
+}
+
 export function haptic(kind: HapticKind) {
+  if (!enabled) return;
   try {
     const done =
       Platform.OS === "android"
