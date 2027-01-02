@@ -1,6 +1,6 @@
 # 0421: Yönetim paneli, kullanıcı yönetimi ve analitik ekranları (Y4-C2)
 
-Durum: öneri (2 Ocak 2027; görsel onay bekliyor). 0419'un ortak dilini kalan iki menü grubuna uygular.
+Durum: kabul (2 Ocak 2027). 0419'un ortak dilini kalan iki menü grubuna uygular.
 
 ## Karar
 
@@ -12,6 +12,9 @@ Durum: öneri (2 Ocak 2027; görsel onay bekliyor). 0419'un ortak dilini kalan i
 - Gelir ekranında mağaza yönlendirmesi, doğrulanmış dönüşüm ve komisyon ayrı bölümlerdir; bilinmeyen "—" kalır.
 - Veri zekâsı tek sayfada kalır; bölüm içi bağlantılarla beş bölüme ayrılır.
 - Rapor rotaları duyarlılık testinin sayfa listesindedir.
+- Dönüşüm kartı "kayıt sayısı"dır: `conversion` tablosundaki her durum sayılır, doğrulanmış satış değildir.
+- Üretim bayrağı kapalıyken "Üret" düğmesi gösterilmez; teknik üretilebilirlik ayrı sütundur. Sunucu kapısı aynıdır.
+- Bilinen sayfa yolları, ülke ve cihaz kodları yalnız gösterimde Türkçeleşir; gerçek yol altta kalır.
 
 ## Reddedilenler
 
