@@ -25,13 +25,16 @@
   padding: 0;
 }
 
+/* Ortak ürün kartı dili (karar 0399): kutu ve kenarlık yok; görsel, ad, belirgin fiyat, mağaza. */
 .card {
-  background: var(--surface-raised);
-  border: var(--border-width) solid var(--line);
-  border-radius: var(--radius-md);
   display: grid;
-  gap: var(--space-2, 8px);
-  padding: var(--space-3, 12px);
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* Kutu kalkınca kartlar arası boşluk ayrımı taşır. */
+.card + .card {
+  margin-block-start: var(--space-3);
 }
 
 .badge {
@@ -44,14 +47,21 @@
 }
 
 .title {
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   color: var(--ink);
-  font-weight: var(--font-weight-semibold);
+  display: -webkit-box;
+  font-size: var(--text-small);
   margin: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
 .price {
   color: var(--ink);
-  font-weight: var(--font-weight-semibold);
+  font-size: 1.0625rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
   margin: 0;
 }
 
@@ -105,8 +115,8 @@
 }
 
 .thumb {
-  background: var(--surface-raised);
-  border-radius: var(--radius-md);
+  background: var(--media-mat);
+  border-radius: var(--radius-lg);
   height: 96px;
   object-fit: contain;
   width: 96px;
