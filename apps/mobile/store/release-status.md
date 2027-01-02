@@ -62,6 +62,21 @@ Sıra bağımlılığa ve bekleme süresine göredir: üsttekiler diğerlerini a
          1024×500.
 7. - [ ] **Android imzalı AAB**: yükleme anahtarını hesap sahibi üretip saklar (`upload-key.md`).
 
+## 4. Hesap sahibinin yapacakları (hesap, şirket, yasal)
+
+- [ ] Yayıncı kararı: kişisel mi şirket hesabı mı. Mağazada görünecek satıcı adı buna bağlıdır;
+      bugünkü iOS derlemesi kişisel bir ekiple imzalanıyor.
+- [ ] Yasal unvan ve adres (`legal-identity.ts` boş).
+- [ ] Gizlilik metninin mobil bölümü ve hukuk onayı.
+- [ ] Yapay zekâ sağlayıcılarıyla aktarım sözleşmelerinin yazılı durumu.
+- [ ] Ürün görselleri ve mağaza verisi kullanım izinleri.
+- [ ] App Store Connect kaydı, gizlilik beyanları, yaş derecesi anketi.
+- [ ] Play Console kaydı. Hesap kişisel ve 13 Kasım 2023 sonrasıysa en az 12 testçiyle 14 gün
+      kesintisiz kapalı test.
+- [ ] Data Safety formu, içerik derecelendirme anketi, yapay zekâ içeriği beyanı.
+- [ ] Android yükleme anahtarını üretip saklamak.
+- [ ] Demo hesabı açmak (parola yalnız mağaza panellerine girilir).
+
 ## 5. Apple ile giriş: neden ve kayıt
 
 Mobil uç, web ile aynı dört değişkene ek olarak `APPLE_NATIVE_CLIENT_ID` ister; yalnız o eksik
