@@ -209,10 +209,15 @@
   margin-inline-start: auto;
 }
 
+/* Düğme satırın boş kısmını da kaplar: yazının yanına basmak da alanı açar (Atla'ya kadar). */
 .other {
   display: inline-flex;
+  flex: 1 1 auto;
   align-items: center;
+  justify-content: flex-start;
   gap: var(--space-2);
+  min-width: 0;
+  text-align: start;
 }
 
 /* Kart içi serbest cevap: tek satır alan + gönder; yalnız belirteçler (açık/koyu tema aynı). */

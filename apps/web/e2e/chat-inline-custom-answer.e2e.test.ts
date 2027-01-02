@@ -183,6 +183,11 @@ describe.skipIf(!CHROME)("in-card custom answer (decision 0412)", () => {
         await page.typeText("alt taslak");
         expect(await composerValue()).toBe("alt taslak");
 
+        // Yazının yanındaki boş alan da düğmenin parçası: düğme Atla'ya kadar uzanır.
+        const reach = await page.evaluate<number>(
+          `(() => { const all = [...document.querySelectorAll('[data-question-dock] button')]; const o = all.find((x) => x.textContent?.includes('Başka bir şey')); const k = all.find((x) => x.textContent?.trim() === 'Atla'); return k.getBoundingClientRect().left - o.getBoundingClientRect().right; })()`,
+        );
+        expect(reach).toBeLessThanOrEqual(16);
         await openCustom();
         expect(await activeIsCustom()).toBe(true);
         expect(await sendDisabled()).toBe(true);
