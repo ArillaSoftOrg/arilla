@@ -18,6 +18,7 @@ import {
   listSavedItems,
   loadConversation,
   noteLeagueComparison,
+  preferredOffer,
   removeSavedItem,
   resolveProductSlug,
   saveItem,
@@ -183,10 +184,7 @@ export async function loadChatProductDetailsAction(
           ? await getProductForeignOffers(context.db, product.productId)
           : [];
       const foreign = foreignHeadlineOffer(merchantOffers.length > 0, foreignOffers);
-      const primary =
-        merchantOffers.find((item) => item.inStock) ??
-        merchantOffers.find((item) => item.stockUnknown) ??
-        merchantOffers[0];
+      const primary = preferredOffer(merchantOffers);
       const price =
         comparison.mode === "variants"
           ? comparison.startingPriceKurus

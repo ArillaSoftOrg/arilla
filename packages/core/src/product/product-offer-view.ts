@@ -29,7 +29,7 @@ import {
   validObservations,
 } from "./price-history-view.ts";
 import type { PriceHistoryPoint, ProductPriceStatsDetail } from "./result-types.ts";
-import { isKnownOutOfStock } from "./stock-state.ts";
+import { isKnownOutOfStock, preferredOffer } from "./stock-state.ts";
 import type { ComparisonRow, PriceComparison, VariantOption } from "./variant-price.ts";
 import {
   getVariantPriceHistory,
@@ -169,10 +169,7 @@ export function buildProductOfferView(data: ProductOfferData, now: Date): Produc
   const variants = comparison.mode === "variants" ? comparison : null;
   const cheapest = merchantOffers[0] ?? null;
   // compareMerchants yalnız kargo dahil toplama göre sıralar (stok bilmez).
-  const primaryOffer =
-    merchantOffers.find((offer) => offer.inStock) ??
-    merchantOffers.find((offer) => offer.stockUnknown) ??
-    cheapest;
+  const primaryOffer = preferredOffer(merchantOffers);
   const foreignHeadline = variants
     ? null
     : foreignHeadlineOffer(merchantOffers.length > 0, foreignOffers);

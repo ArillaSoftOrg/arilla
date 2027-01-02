@@ -34,14 +34,9 @@ export async function compareMerchants(db: Database, productId: number): Promise
       m.trust_score, o.current_price, o.list_price, o.shipping_cost,
       o.free_shipping_threshold, o.in_stock, o.attributes_raw->>'stock_state' AS stock_state,
       o.url,
-      (CASE
-        WHEN o.free_shipping_threshold IS NOT NULL AND o.current_price >= o.free_shipping_threshold THEN 0
-        ELSE COALESCE(o.shipping_cost, 0)
-      END) AS effective_shipping,
-      (o.current_price + (CASE
-        WHEN o.free_shipping_threshold IS NOT NULL AND o.current_price >= o.free_shipping_threshold THEN 0
-        ELSE COALESCE(o.shipping_cost, 0)
-      END)) AS effective_total
+      (offer_total(o.current_price, o.shipping_cost, o.free_shipping_threshold) - o.current_price)
+        AS effective_shipping,
+      offer_total(o.current_price, o.shipping_cost, o.free_shipping_threshold) AS effective_total
     FROM offer o
     JOIN merchant m ON m.id = o.merchant_id
     WHERE o.product_id = ${productId}

@@ -176,11 +176,16 @@ export function bestOfferCte(
   const merchantFilter = sql`(${arrayParam(merchantIds)}::bigint[] IS NULL OR o.merchant_id = ANY(${arrayParam(merchantIds)}::bigint[]))`;
   const priceTry = sql`(CASE WHEN o.currency = 'TRY' THEN o.current_price
                          ELSE round(o.current_price * fx.rate)::bigint END)`;
+  const stockTier = sql`offer_stock_tier(o.in_stock, o.attributes_raw ->> 'stock_state')`;
+  // Secim toplami: TRY'de kargo dahil; yurt disinda kargo bilinmez, kurla cevrilen urun tutari (0415).
+  const pickTotal = sql`(CASE WHEN o.currency = 'TRY'
+        THEN offer_total(o.current_price, o.shipping_cost, o.free_shipping_threshold)
+        ELSE round(o.current_price * fx.rate)::bigint END)`;
   return sql`
     ${fxCte(live)},
     best_offer AS (
       SELECT DISTINCT ON (o.product_id)
-        o.product_id, o.id AS offer_id, ${priceTry} AS current_price, o.in_stock, o.merchant_id,
+        o.product_id, o.id AS offer_id, ${priceTry} AS current_price, o.in_stock, ${stockTier} AS stock_tier, o.merchant_id,
         m.trust_score, m.name AS merchant_name,
         (o.currency <> 'TRY') AS is_foreign,
         o.current_price AS original_price, o.currency AS original_currency,
@@ -203,8 +208,10 @@ export function bestOfferCte(
              AND (o.attributes_raw ->> 'stock_state') IS DISTINCT FROM 'unknown'))
         ${only}
         ${scoped}
-      -- TRY once; yurt disinda kurla cevrilebilen once (kursuz tutar NULL, sona).
-      ORDER BY o.product_id, (o.currency <> 'TRY'), ${priceTry} ASC NULLS LAST, o.id
+      -- TRY once; sonra stok grubu, kargo dahil toplam, guven (karar 0415; urun sayfasiyla ayni).
+      -- Yurt disinda kurla cevrilebilen once (kursuz tutar NULL, sona). Gosterilen tutar kargo harictir.
+      ORDER BY o.product_id, (o.currency <> 'TRY'), ${stockTier}, ${pickTotal} ASC NULLS LAST,
+               m.trust_score DESC, o.id
     )
   `;
 }
@@ -578,7 +585,7 @@ export function scoredCtes(
     ${scoredName} AS (
       SELECT p.id, p.public_id, p.slug, p.title, p.primary_image_url,
              b.name AS brand_name, c.path AS category_path,
-             bo.current_price, bo.in_stock, bo.trust_score,
+             bo.current_price, bo.in_stock, bo.stock_tier, bo.trust_score,
              pps.current_percentile, pps.list_price_inflated, p.offer_count,
              ${BEST_OFFER_ORIGIN_COLUMNS},
              (100 - COALESCE(pps.current_percentile, 100))::double precision AS score,
@@ -630,7 +637,7 @@ export function scoredCtes(
     ${scoredName} AS (
       SELECT p.id, p.public_id, p.slug, p.title, p.primary_image_url,
              b.name AS brand_name, c.path AS category_path,
-             bo.current_price, bo.in_stock, bo.trust_score,
+             bo.current_price, bo.in_stock, bo.stock_tier, bo.trust_score,
              pps.current_percentile, pps.list_price_inflated, p.offer_count,
              ${BEST_OFFER_ORIGIN_COLUMNS},
              ${score} AS score,
@@ -671,9 +678,9 @@ export function finalOrder(sort: TextSort): SQL {
     // Karar 0202/0205: ana ürün kademesi, stokta olanlar önce, sonra kartta gösterilen en düşük TL
     // fiyatı (belirsiz fiyat sonda); aynı fiyatta kesin TRY teklifi yaklaşık çevrilmişin önünde, sonra skor.
     if (searchQualityV2()) {
-      return sql`s.accessory_rank ASC, s.type_rank ASC, s.intent_rank ASC, s.rel_tier ASC, (NOT s.in_stock) ASC, s.sort_price ASC NULLS LAST, s.is_foreign ASC NULLS LAST, s.score DESC, s.id ASC`;
+      return sql`s.accessory_rank ASC, s.type_rank ASC, s.intent_rank ASC, s.rel_tier ASC, s.stock_tier ASC, s.sort_price ASC NULLS LAST, s.is_foreign ASC NULLS LAST, s.score DESC, s.id ASC`;
     }
-    return sql`s.accessory_rank ASC, s.type_rank ASC, s.intent_rank ASC, (NOT s.in_stock) ASC, s.sort_price ASC NULLS LAST, s.is_foreign ASC NULLS LAST, s.score DESC, s.id ASC`;
+    return sql`s.accessory_rank ASC, s.type_rank ASC, s.intent_rank ASC, s.stock_tier ASC, s.sort_price ASC NULLS LAST, s.is_foreign ASC NULLS LAST, s.score DESC, s.id ASC`;
   }
   return sql`s.accessory_rank ASC, s.type_rank ASC, s.intent_rank ASC, s.score DESC, s.id ASC`;
 }

@@ -604,7 +604,8 @@ def test_publish_writes_price_summary_once_and_equal_to_refresh(world, monkeypat
             m,
         )
     }
-    assert rows[try_offer] == ("published", 19900, 25000, 2, 1, 0, True)
+    # Karar 0415: 19900 tukenmis teklif; urun fiyati stoktaki teklifindir.
+    assert rows[try_offer] == ("published", 25000, 25000, 2, 1, 0, True)
     assert rows[usd_offer] == ("published", None, None, 0, 0, 1, True)
     # Tek kural: ayni urunlerde tam yenileme hicbir satiri degistirmez.
     pids = [r[0] for r in fetch("SELECT id FROM product WHERE source_merchant_id = %s", m)]

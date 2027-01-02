@@ -50,16 +50,12 @@ SELECT o.product_id, pp.offer_id, pp.observed_at, pp.price, pp.list_price
  ORDER BY o.product_id, pp.offer_id, pp.observed_at
 """
 
-#: Yuzdeligin referans fiyati: kartlardaki `product.min_price` ile AYNI kural
-#: (`db/product_aggregates.py`, aramanin `best_offer`'i) — aktif magazanin
-#: fiyatli aktif TRY teklifi. Stok durumu, `min_price` gibi, filtrelenmez.
+#: Yuzdeligin referans fiyati: kartlardaki `product.min_price` ile AYNI kural; kopya SQL
+#: yok, ayni veritabani fonksiyonu okunur (karar 0415).
 CURRENT_PRICES = """
-SELECT o.product_id, min(o.current_price)
-  FROM offer o
-  JOIN merchant m ON m.id = o.merchant_id AND m.is_active
- WHERE o.product_id = ANY(%(product_ids)s)
-   AND o.is_active AND o.current_price IS NOT NULL AND o.currency = 'TRY'
- GROUP BY o.product_id
+SELECT product_id, min_price
+  FROM product_aggregate_values(%(product_ids)s::bigint[])
+ WHERE min_price IS NOT NULL
 """
 
 #: Bu kosuda hesaplanmayan urunun satiri silinir (90 gunluk aktif-magaza

@@ -246,3 +246,4 @@ DETACH edilir.
 | `0172_admin_report.sql` | `admin_report`: numarali kullanim raporlari (belge, CSV, SHA-256); `arilla_app` yalniz SELECT + INSERT (karar 0386). Yalnizca ekleme. |
 | `0177_adult_declaration.sql` | ManiPuan 18+ beyani (karar 0403): `user_consent.kind` CHECK'ine `adult_declaration` ve `ai_chat`. |
 | `0178_lexicon_false_synonyms.sql` | Eş anlamlı olmayan sözlük satırları ayrılır ya da silinir (karar 0411). Yalnızca veri. |
+| `0179_purchasable_min_price.sql` | `kind: schema` (karar 0415): `offer_stock_tier`, `offer_total`; `product.min_price` satin alinabilir teklifin fiyati olur. Satir yeniden hesaplanmaz. |

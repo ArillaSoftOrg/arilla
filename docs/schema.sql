@@ -197,6 +197,28 @@ CREATE INDEX offer_product_idx    ON offer (product_id) WHERE product_id IS NOT 
 -- 0086/0090: urun fiyat ozetinin TEK kaynagi (karar 0127 anlami). Kural salt okunur
 -- `product_aggregate_values`te (0090); `refresh_product_aggregates` (TS ve Python) ve toplu
 -- yayinin tek UPDATE'i (karar 0135) ayni degerleri okur.
+-- 0179 (karar 0415): secilen teklif kurali; ozet, arama ve urun sayfasi bu iki fonksiyonu okur.
+CREATE OR REPLACE FUNCTION offer_stock_tier(in_stock boolean, stock_state text)
+RETURNS smallint
+LANGUAGE sql IMMUTABLE PARALLEL SAFE
+AS $$
+    -- 0 stokta, 1 stogu bilinmiyor (bildirilen `unknown` in_stock'tan once gelir, 0130), 2 tukenmis.
+    SELECT (CASE WHEN stock_state = 'unknown' THEN 1 WHEN in_stock THEN 0 ELSE 2 END)::smallint
+$$;
+
+CREATE OR REPLACE FUNCTION offer_total(price bigint, shipping_cost bigint, free_shipping_threshold bigint)
+RETURNS bigint
+LANGUAGE sql IMMUTABLE PARALLEL SAFE
+AS $$
+    SELECT price + CASE WHEN free_shipping_threshold IS NOT NULL AND price >= free_shipping_threshold
+                        THEN 0 ELSE COALESCE(shipping_cost, 0) END
+$$;
+
+REVOKE ALL ON FUNCTION offer_stock_tier(boolean, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION offer_stock_tier(boolean, text) TO arilla_app;
+REVOKE ALL ON FUNCTION offer_total(bigint, bigint, bigint) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION offer_total(bigint, bigint, bigint) TO arilla_app;
+
 CREATE OR REPLACE FUNCTION product_aggregate_values(product_ids bigint[])
 RETURNS TABLE (
     product_id          bigint,
@@ -210,7 +232,12 @@ LANGUAGE sql STABLE
 SET search_path = public, pg_temp
 AS $$
     SELECT p2.id,
-           min(o.current_price) FILTER (WHERE o.currency = 'TRY'),
+           -- Ad `min_price` kalir (geriye uyumluluk); deger secilen teklifin fiyatidir.
+           (array_agg(o.current_price ORDER BY
+                offer_stock_tier(o.in_stock, o.attributes_raw->>'stock_state'),
+                offer_total(o.current_price, o.shipping_cost, o.free_shipping_threshold),
+                m.trust_score DESC, o.id
+            ) FILTER (WHERE o.currency = 'TRY'))[1],
            max(o.current_price) FILTER (WHERE o.currency = 'TRY'),
            count(DISTINCT o.merchant_id) FILTER (WHERE o.currency = 'TRY')::int,
            count(DISTINCT o.merchant_id) FILTER (WHERE o.currency = 'TRY' AND o.in_stock)::int,
@@ -221,7 +248,6 @@ AS $$
      WHERE p2.id = ANY(product_ids)
      GROUP BY p2.id
 $$;
-
 REVOKE ALL ON FUNCTION product_aggregate_values(bigint[]) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION product_aggregate_values(bigint[]) TO arilla_app;
 

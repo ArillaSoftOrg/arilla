@@ -18,6 +18,7 @@
  */
 
 import { compareSizeNorm } from "./size-order.ts";
+import { preferredOffer, stockTier } from "./stock-state.ts";
 
 export type QuantityUnit = "ml" | "g";
 
@@ -250,17 +251,15 @@ function optionOrder(a: VariantKeyInfo, b: VariantKeyInfo): number {
 }
 
 /**
- * Fiyati "satin alinabilir" diye soylenebilecek satirlar (karar 0408): stoktakiler; yoksa stogu
- * bilinmeyenler (0130); hepsi tukendiyse tumu (cagiran bunu "stokta yok" diye sunar). Ana cikisin
- * secim sirasiyla aynidir.
+ * Fiyati "satin alinabilir" diye soylenebilecek satirlar (karar 0408): en iyi stok grubu
+ * (`stockTier`: stokta, yoksa stogu bilinmeyen; hepsi tukendiyse tumu, cagiran bunu "stokta yok"
+ * diye sunar). Ana cikisin secim sirasiyla aynidir.
  */
 export function purchasableRows<T extends { inStock: boolean; stockUnknown?: boolean }>(
   rows: readonly T[],
 ): readonly T[] {
-  const available = rows.filter((row) => row.inStock);
-  if (available.length > 0) return available;
-  const unknown = rows.filter((row) => row.stockUnknown);
-  return unknown.length > 0 ? unknown : rows;
+  const tier = Math.min(...rows.map(stockTier));
+  return rows.filter((row) => stockTier(row) === tier);
 }
 
 export function buildPriceComparison(
@@ -363,11 +362,7 @@ export function buildPriceComparison(
       selectedKey,
       selectedMissing: false,
       rows: compatible,
-      best:
-        compatible.find((row) => row.inStock) ??
-        compatible.find((row) => row.stockUnknown) ??
-        compatible[0] ??
-        null,
+      best: preferredOffer(compatible),
       startingPriceKurus,
     };
   }

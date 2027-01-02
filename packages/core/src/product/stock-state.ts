@@ -22,6 +22,28 @@ export function offerStockState(inStock: boolean, declared: string | null | unde
   return inStock ? "available" : "unavailable";
 }
 
+/**
+ * Teklif seçim sırası (karar 0415): 0 stokta, 1 stoğu bilinmiyor, 2 tükenmiş. SQL karşılığı
+ * `offer_stock_tier` (migration 0179); ikisi parite testiyle bağlıdır.
+ */
+export function stockTier(offer: { inStock: boolean; stockUnknown?: boolean }): 0 | 1 | 2 {
+  return offer.stockUnknown ? 1 : offer.inStock ? 0 : 2;
+}
+
+/**
+ * Seçilen teklif: en iyi stok grubunun İLKİ. Girdi kargo dahil toplama göre sıralı olmalı
+ * (`compareMerchants`, varyant satırları).
+ */
+export function preferredOffer<T extends { inStock: boolean; stockUnknown?: boolean }>(
+  sortedByTotal: readonly T[],
+): T | null {
+  let chosen: T | null = null;
+  for (const offer of sortedByTotal) {
+    if (chosen === null || stockTier(offer) < stockTier(chosen)) chosen = offer;
+  }
+  return chosen;
+}
+
 /** Arayüzde gösterilen stok durumu: bildirilen `unknown`, `inStock`'tan önce gelir (0130). */
 export function displayedStock(offer: { inStock: boolean; stockUnknown?: boolean }): StockState {
   return offer.stockUnknown ? "unknown" : offer.inStock ? "available" : "unavailable";

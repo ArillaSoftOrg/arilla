@@ -111,7 +111,9 @@ export async function getHomeDiscoverFeed(
       WHERE o.product_id = k.id AND o.is_active AND m.is_active
         AND o.currency = 'TRY' AND o.current_price >= ${HOME_DISCOVER_MIN_PRICE_KURUS}
         AND o.in_stock AND ${offerVerifiedSql("o")}
-      ORDER BY o.current_price, o.id LIMIT 1
+      ORDER BY offer_stock_tier(o.in_stock, o.attributes_raw->>'stock_state'),
+               offer_total(o.current_price, o.shipping_cost, o.free_shipping_threshold),
+               m.trust_score DESC, o.id LIMIT 1
     ) bo ON TRUE
   `);
 
