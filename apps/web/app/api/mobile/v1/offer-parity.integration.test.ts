@@ -121,6 +121,18 @@ describe("ürün teklifleri: web ve mobil parite", () => {
     }
     says(...view.sourceLines, ...view.positionLines, view.listPriceNote);
 
+    // Fiyat geçmişi: sayfanın açılış dönemi ne söylüyorsa API de onu söyler (karar 0416).
+    const history = detail.priceHistory;
+    if (!history) throw new Error("priceHistory yok");
+    if (!history.chart) says(history.emptyMessage);
+    else {
+      const range = history.chart.ranges.find((r) => r.key === history.chart?.defaultRange);
+      if (!range) throw new Error("varsayılan dönem yok");
+      says(range.sparse?.price, ...(range.sparse?.lines ?? []), ...range.notes);
+      for (const stat of range.stats) says(stat.label, stat.value, stat.note);
+      if (history.chart.showRanges) says(...history.chart.ranges.map((r) => r.label));
+    }
+
     // Bölümler: web ne gösteriyorsa API de onu, ne eksik ne fazla.
     expect(view.offers !== null).toBe(section("#magazalar") !== null);
     expect(view.foreign !== null).toBe(section("#yurt-disi") !== null);

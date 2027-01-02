@@ -16,6 +16,7 @@ export function WebGridItem({
   href,
   title,
   brand,
+  seller,
   imageUrl,
   minPrice,
   offerCount,
@@ -25,6 +26,7 @@ export function WebGridItem({
   href: string;
   title: string;
   brand: string | null;
+  seller: string | null;
   imageUrl: string | null;
   minPrice: number | null;
   offerCount: number;
@@ -49,12 +51,12 @@ export function WebGridItem({
         .join(" ")}
     >
       <ProductCard
-        quiet={false}
         href={href}
         external
         compactWithoutImage
         title={title}
         brand={brand}
+        {...(seller ? { sourceLabel: seller } : {})}
         imageUrl={broken ? null : imageUrl}
         minPrice={minPrice}
         priceLabel={COPY.priceUnverified}

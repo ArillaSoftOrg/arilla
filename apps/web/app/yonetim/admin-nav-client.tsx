@@ -8,10 +8,20 @@ import styles from "./admin.module.css";
 import { activeNavHref } from "./admin-nav.ts";
 import { COLLECTION_PAGE_PATH } from "./katalog/toplama/document-load.ts";
 
+export interface AdminNavTab {
+  href: string;
+  label: string;
+  description?: string;
+  children?: readonly { href: string; label: string }[];
+}
+
+/** Menü satırı. `href` kullanıcının açabildiği ilk sayfadır. */
 export interface AdminNavLink {
   href: string;
   label: string;
   description?: string;
+  ownTabs?: boolean;
+  tabs: AdminNavTab[];
 }
 
 export interface AdminNavSection {
@@ -19,8 +29,60 @@ export interface AdminNavSection {
   items: AdminNavLink[];
 }
 
-function hrefsOf(sections: AdminNavSection[]): string[] {
-  return sections.flatMap((section) => section.items.map((item) => item.href));
+/** Adresi kapsayan en özel sayfa; `child` adlandırılmış alt yoldur. */
+function activeEntry(sections: AdminNavSection[], pathname: string) {
+  const entries = sections.flatMap((section) =>
+    section.items.flatMap((row) =>
+      row.tabs.flatMap((tab) => [
+        { section, row, tab, href: tab.href, child: undefined as string | undefined },
+        ...(tab.children ?? []).map((child) => ({
+          section,
+          row,
+          tab,
+          href: child.href,
+          child: child.label as string | undefined,
+        })),
+      ]),
+    ),
+  );
+  const href = activeNavHref(
+    entries.map((entry) => entry.href),
+    pathname,
+  );
+  return entries.find((entry) => entry.href === href) ?? null;
+}
+
+/**
+ * Birden fazla sayfası olan satırın sekmeleri. Yalnız sekme sayfalarının kendisinde görünür;
+ * ayrıntı sayfalarında konum yolu yeter.
+ */
+export function AdminSubTabs({ sections }: { sections: AdminNavSection[] }) {
+  const pathname = usePathname();
+  const active = activeEntry(sections, pathname);
+  if (!active || active.row.ownTabs || active.row.tabs.length < 2) return null;
+  if (active.tab.href !== pathname) return null;
+  return (
+    <nav className={`${styles.tabs} ${styles.subTabs}`} aria-label={active.row.label}>
+      {active.row.tabs.map((tab) => {
+        const current = tab.href === active.tab.href;
+        const props = {
+          href: tab.href,
+          className: current ? `${styles.tab} ${styles.tabActive}` : styles.tab,
+          "aria-current": current ? ("page" as const) : undefined,
+        };
+        // Katalog toplama belge yüklemesi ister (CSP başlığı, karar 0117).
+        return tab.href === COLLECTION_PAGE_PATH ? (
+          <a key={tab.href} {...props}>
+            {tab.label}
+          </a>
+        ) : (
+          <Link key={tab.href} {...props}>
+            {tab.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
 }
 
 /**
@@ -84,7 +146,7 @@ function NavItemLink({ item, active }: { item: AdminNavLink; active: boolean }) 
  */
 export function AdminNavClient({ sections }: { sections: AdminNavSection[] }) {
   const pathname = usePathname();
-  const activeHref = activeNavHref(hrefsOf(sections), pathname);
+  const activeHref = activeEntry(sections, pathname)?.row.href ?? null;
   return (
     <nav aria-label="Yönetim" className={styles.navSections}>
       {sections.map((section) => {
@@ -157,12 +219,12 @@ function NavGroup({
 
 /** Etkin sayfanın adı (dar ekran üst çubuğu için). */
 function activeLabel(sections: AdminNavSection[], pathname: string): string {
-  const href = activeNavHref(hrefsOf(sections), pathname);
-  for (const section of sections) {
-    const item = section.items.find((i) => i.href === href);
-    if (item) return pathname === item.href ? item.label : `${item.label} · ayrıntı`;
-  }
-  return "Yönetim";
+  const active = activeEntry(sections, pathname);
+  if (!active) return "Yönetim";
+  const { row, tab, child, href } = active;
+  const name = child ?? (row.tabs.length > 1 ? tab.label : null);
+  const label = name && name !== row.label ? `${row.label} · ${name}` : row.label;
+  return pathname === href ? label : `${label} · ayrıntı`;
 }
 
 /**
@@ -263,15 +325,15 @@ export function AdminMobileNav({
 }
 
 /**
- * Konum yolu: Yönetim / grup / sayfa (/ Ayrıntı). Menüyle aynı (yetkiye göre
- * süzülmüş) listeden türetilir; adres bir menü öğesinin alt sayfasıysa son
- * halka "Ayrıntı" olur. Genel bakışta gösterilmez.
+ * Konum yolu: Yönetim / grup / satır (/ sekme) (/ Ayrıntı). Menüyle aynı (yetkiye göre süzülmüş)
+ * listeden türetilir; adlandırılmış alt yol ("Yeni kampanya") kendi adıyla görünür. Genel bakışta
+ * tek halka.
  */
 export function AdminBreadcrumbs({ sections }: { sections: AdminNavSection[] }) {
   const pathname = usePathname();
-  const activeHref = activeNavHref(hrefsOf(sections), pathname);
-  if (!activeHref) return null;
-  if (activeHref === "/yonetim") {
+  const active = activeEntry(sections, pathname);
+  if (!active) return null;
+  if (active.href === "/yonetim") {
     // Genel bakışta da üst çubuk boş kalmaz: tek halkalı konum.
     return (
       <nav aria-label="Konum" className={`${styles.breadcrumbs} ${styles.breadcrumbsInTopbar}`}>
@@ -284,10 +346,15 @@ export function AdminBreadcrumbs({ sections }: { sections: AdminNavSection[] }) 
       </nav>
     );
   }
-  const section = sections.find((s) => s.items.some((item) => item.href === activeHref));
-  const item = section?.items.find((i) => i.href === activeHref);
-  if (!section || !item) return null;
-  const isDetail = pathname !== activeHref;
+  const { section, row, tab, href } = active;
+  const trail: { label: string; href: string }[] = [{ label: row.label, href: row.href }];
+  const tabName = row.tabs.length > 1 && tab.label !== row.label;
+  if (tabName) trail.push({ label: tab.label, href: tab.href });
+  for (const sub of tab.children ?? []) {
+    // Ara halkalar da görünür: E-posta / Kampanyalar / Yeni kampanya.
+    if (href === sub.href || href.startsWith(`${sub.href}/`)) trail.push(sub);
+  }
+  if (pathname !== href) trail.push({ label: "Ayrıntı", href: pathname });
   return (
     <nav aria-label="Konum" className={`${styles.breadcrumbs} ${styles.breadcrumbsInTopbar}`}>
       <ol className={styles.breadcrumbList}>
@@ -295,21 +362,21 @@ export function AdminBreadcrumbs({ sections }: { sections: AdminNavSection[] }) 
           <Link href="/yonetim">Yönetim</Link>
         </li>
         <li>{section.label}</li>
-        <li>
-          {isDetail ? (
-            <Link href={item.href}>{item.label}</Link>
-          ) : (
-            <span aria-current="page">{item.label}</span>
-          )}
-        </li>
-        {isDetail ? (
-          <li>
-            <span aria-current="page">Ayrıntı</span>
+        {trail.map((step, index) => (
+          <li key={`${step.href}:${step.label}`}>
+            {index === trail.length - 1 ? (
+              <span aria-current="page">{step.label}</span>
+            ) : step.href === COLLECTION_PAGE_PATH ? (
+              // Belge yüklemesi ister (karar 0117).
+              <a href={step.href}>{step.label}</a>
+            ) : (
+              <Link href={step.href}>{step.label}</Link>
+            )}
           </li>
-        ) : null}
+        ))}
       </ol>
-      {!isDetail && item.description ? (
-        <p className={styles.breadcrumbNote}>{item.description}</p>
+      {pathname === tab.href && tab.description ? (
+        <p className={styles.breadcrumbNote}>{tab.description}</p>
       ) : null}
     </nav>
   );

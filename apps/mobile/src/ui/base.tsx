@@ -9,6 +9,7 @@ import {
   StyleSheet,
   Text,
   type TextProps,
+  useWindowDimensions,
   View,
   type ViewStyle,
 } from "react-native";
@@ -32,7 +33,15 @@ export function T({
     alert: colors.alert,
     save: colors.save,
   }[tone];
-  return <Text {...props} style={[text[variant], { color }, style]} />;
+  // Büyük yazıda sabit satır yüksekliği harflerin altını keser (Android yazıyı ve satırı
+  // farklı oranda büyütür); satır yüksekliği yazı tipine bırakılır.
+  const large = useWindowDimensions().fontScale > 1.15;
+  return (
+    <Text
+      {...props}
+      style={[text[variant], large && { lineHeight: undefined }, { color }, style]}
+    />
+  );
 }
 
 const text = StyleSheet.create({

@@ -707,11 +707,6 @@ details > .navList {
 /* KPI kartları (Tile = KpiCard)                                        */
 /* ------------------------------------------------------------------ */
 
-.kpiColumn {
-  display: grid;
-  gap: var(--space-6);
-}
-
 .kpiGroup {
   display: grid;
   gap: var(--space-2);
@@ -1884,29 +1879,6 @@ a.findingTitle {
   margin-bottom: var(--space-2);
 }
 
-/* Genel bakış (karar 0084): geniş ekranda göstergeler solda, uyarılar sağda;
-   darda önce göstergeler. Kritik bulgu varsa uyarılar dar ekranda öne geçer. */
-.overviewGrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-6);
-  align-items: start;
-}
-
-.overviewGrid[data-critical="true"] .overviewAlerts {
-  order: -1;
-}
-
-@media (min-width: 1280px) {
-  .overviewGrid {
-    grid-template-columns: minmax(0, 1.75fr) minmax(320px, 1fr);
-  }
-
-  .overviewGrid[data-critical="true"] .overviewAlerts {
-    order: 0;
-  }
-}
-
 /* Dengeli gösterge ızgarası: 9 kart → 3 × 3 (≥ 768px), telefonda 2 sütun. */
 .kpiGrid {
   display: grid;
@@ -2226,4 +2198,16 @@ a.summaryStrip {
   .tableWrap {
     overflow: visible;
   }
+}
+
+/* Genel bakış "Yapılacaklar" (0417): geniş ekranda dört kart tek sırada. */
+@media (min-width: 1024px) {
+  .todoGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Menü satırının sayfa içi sekmeleri (Y4-B1). */
+.subTabs {
+  margin-bottom: var(--space-4);
 }
