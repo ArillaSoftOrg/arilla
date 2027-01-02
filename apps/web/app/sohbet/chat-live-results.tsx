@@ -44,14 +44,6 @@ export async function ChatLiveResults({
       <ul className={styles.list}>
         {loaded.cards.map((card) => (
           <li key={card.ref} className={styles.card}>
-            <span className={styles.badge}>
-              {card.listing ? LISTING_COPY.badge : CHAT_LIVE_COPY.sourceBadge}
-            </span>
-            {liveConditionLabel(card.condition ?? null) ? (
-              <span className={styles.badge} data-condition={card.condition}>
-                {liveConditionLabel(card.condition ?? null)}
-              </span>
-            ) : null}
             {card.imageSrc ? (
               // Aynı kökenli aktarım (karar 0326): tarayıcı sağlayıcıya/Google'a gitmez. Başlık hemen altında; süs görseli.
               // biome-ignore lint/performance/noImgElement: aynı kökenli, kimlik doğrulamalı aktarım; next/image sunucuda önbellekler (karar 0326)
@@ -66,7 +58,17 @@ export async function ChatLiveResults({
                 referrerPolicy="no-referrer"
               />
             ) : null}
-            <p className={styles.title}>{card.title}</p>
+            <span className={styles.badge}>
+              {card.listing ? LISTING_COPY.badge : CHAT_LIVE_COPY.sourceBadge}
+            </span>
+            {liveConditionLabel(card.condition ?? null) ? (
+              <span className={styles.badge} data-condition={card.condition}>
+                {liveConditionLabel(card.condition ?? null)}
+              </span>
+            ) : null}
+            <p className={styles.title} title={card.title}>
+              {card.title}
+            </p>
             <p className={styles.price}>{liveCardPriceLine(card)}</p>
             {card.listing ? (
               <p className={styles.note}>{card.listing.platform}</p>
