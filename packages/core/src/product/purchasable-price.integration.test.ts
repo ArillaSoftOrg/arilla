@@ -1,5 +1,5 @@
 /**
- * Karar 0412 paritesi: özet fonksiyonu, ürün sayfası (ortak görünüm), arama, link araması ve
+ * Karar 0415 paritesi: özet fonksiyonu, ürün sayfası (ortak görünüm), arama, link araması ve
  * TypeScript stok sırası aynı teklifi seçer. Durum tablosu Python testiyle ortaktır.
  */
 import { readFileSync } from "node:fs";
@@ -31,7 +31,7 @@ const { cases } = JSON.parse(
   ),
 ) as { cases: Case[] };
 
-describe("purchasable price parity (decision 0412)", () => {
+describe("purchasable price parity (decision 0415)", () => {
   const suffix = `pp${Date.now()}`;
   const products: { id: number; slug: string; word: string }[] = [];
   const merchants: number[] = [];

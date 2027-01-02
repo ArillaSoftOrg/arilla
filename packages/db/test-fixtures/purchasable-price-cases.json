@@ -1,5 +1,5 @@
 {
-  "comment": "Karar 0412 parite tablosu. TypeScript (core) ve Python (ingest) testleri AYNI durumlari okur. Fiyatlar kurus; expected = secilen teklifin kargo HARIC fiyati.",
+  "comment": "Karar 0415 parite tablosu. TypeScript (core) ve Python (ingest) testleri AYNI durumlari okur. Fiyatlar kurus; expected = secilen teklifin kargo HARIC fiyati.",
   "cases": [
     {
       "name": "cheaper sold-out offer loses",

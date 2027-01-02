@@ -271,7 +271,7 @@ describe("kaydedilen ürünün fiyat değişimi (karar 0159)", () => {
       // Kartın gösterdiği özet farklı (aşağıda refresh sonrası elle bayatlatılır).
       await product("ozet-farkli");
       await offer("ozet-farkli", { price: 750_00, history: [[-2, 1000_00]] });
-      // Stok dışı daha ucuz teklif özeti düşürmez (karar 0412): kart da gösterge de 900 TL der.
+      // Stok dışı daha ucuz teklif özeti düşürmez (karar 0415): kart da gösterge de 900 TL der.
       await product("stoksuz-ucuz");
       await offer("stoksuz-ucuz", { price: 900_00, history: [[-2, 1000_00]] });
       await offer("stoksuz-ucuz", { price: 500_00, merchantId: m2, inStock: false });

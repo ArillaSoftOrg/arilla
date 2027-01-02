@@ -1,4 +1,4 @@
-# 0412 — Ürün fiyatı, seçilen teklifin fiyatıdır
+# 0415 — Ürün fiyatı, seçilen teklifin fiyatıdır
 
 ## Sorun
 `product.min_price`, aramanın "en uygun teklif"i ve link araması stoğa bakmıyordu: tükenmiş ucuz
