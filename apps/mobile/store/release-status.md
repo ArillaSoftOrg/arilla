@@ -24,17 +24,15 @@ Son güncelleme: 2 Ocak 2027 (`main` 420c9bf9).
 - [ ] iPad'de uyumluluk kipinde açılma ve kullanım.
 - [ ] Cihazda gerçek sohbet (ayrı onayla; model çağrısı ücretlidir).
 - [ ] Android: güncel `main`'den yayın derlemesi, fiziksel cihaz, TalkBack.
-- [ ] Hesabım'daki lig kartı üretimde görünüyor mu. Görünüyorsa ertelenen özellik uygulamada
-      açık demektir; gizlenip gizlenmeyeceğine karar verilecek.
+- [ ] Üretimde lig bayrakları (`LEAGUE_ENABLED`, `LEAGUE_USERS`): uygulama lig kartını gizler
+      (#849), ama sunucuda açıksa kayıtlar oluşur; gizlilik beyanı buna göre doldurulur.
 
 ## 3. Yayın engeli
 
 ### İki mağaza
 
-- [ ] Tanıtımın 4. adımı: `PUSH_READY=false` iken sistem penceresine benzeyen izin penceresi ve
-      henüz olmayan bildirim vaadi. Koordinasyon: #848 (Yunus, yanıt bekliyor).
-- [ ] ManiPuan ifadeleri: tanıtım, giriş, mağaza açıklaması ve inceleme notu için #849 açık.
-      `privacy-declarations.md` satırı, veri toplandığı sürece kalır.
+- [ ] Tanıtımın 4. adımı (sahte izin penceresi): üç adıma indiren #851 açık, merge onayı bekliyor
+      (#848).
 - [ ] Demo hesap ve inceleme notu (`review-account.md`, `review-notes.md`).
 - [ ] Ekran görüntüleri (`screenshots.md`).
 
@@ -70,13 +68,26 @@ Son güncelleme: 2 Ocak 2027 (`main` 420c9bf9).
 yönlendirebildiği için ilk dördü tanımlı; 503 bu son değişkenin eksik olduğunu gösteriyor
 (`appleNativeConfigFromEnv`). Google ve e-posta girişleri bu değişkeni okumaz.
 
-**Apple Developer (hesap sahibi).**
-1. Identifiers → `com.manicepte.app`: "Sign in with Apple" açık olmalı (derleme profilinde var).
-2. Aynı ekranda bu App ID, web'in Services ID'sinin bağlı olduğu birincil App ID ile aynı grupta
-   olmalı (ya da birincil App ID'nin kendisi olmalı).
-3. Keys: sunucudaki anahtarın birincil App ID'si bu grubun birincil App ID'si olmalı.
-4. Sunucudaki `APPLE_TEAM_ID`, uygulamayı imzalayan ekiple aynı olmalı. Farklıysa giriş
-   başarısız olur ya da aynı kişi için ikinci hesap açılır.
+**Apple Developer (hesap sahibi).** developer.apple.com/account → Certificates, Identifiers &
+Profiles. Bu adımlar yalnız kontrol içindir; bir şey farklıysa kaydetmeden önce not edin.
+
+1. Sağ üstte ekip adını seçin. Aşağıdaki her şey bu ekipte olmalı. Membership details sayfasındaki
+   Team ID'yi not edin.
+2. Identifiers → liste "App IDs" → `com.manicepte.app` → Capabilities: "Sign in with Apple"
+   işaretli mi. Yanındaki Edit/Configure: "Enable as a primary App ID" mi, yoksa "Group with an
+   existing primary App ID" mi; gruplandıysa hangi birincil App ID.
+3. Identifiers → sağ üstteki süzgeç "Services IDs" → web girişinin Services ID'si → "Sign In with
+   Apple" → Configure: "Primary App ID" hangisi. 2. adımdaki `com.manicepte.app`'in kendisi ya da
+   bağlı olduğu birincil App ID ile aynı olmalı. Domain `manicepte.com`, Return URL
+   `https://manicepte.com/giris/apple/callback` görünmeli.
+4. Keys → "Sign in with Apple" yetkili anahtar → View: Key ID ve "Primary App ID". Primary App ID
+   3. adımdakiyle aynı olmalı. Anahtar dosyasını indirmeyin, yenisini oluşturmayın, iptal etmeyin.
+5. Sunucudaki ekip ve anahtar kimliğiyle karşılaştırın (gizli değil; özel anahtar basılmaz):
+   `sudo grep -E '^(APPLE_TEAM_ID|APPLE_KEY_ID|APPLE_CLIENT_ID)=' /opt/arilla/env/web.env`
+   Team ID 1. adımdakiyle, Key ID 4. adımdakiyle, `APPLE_CLIENT_ID` 3. adımdaki Services ID ile
+   aynı olmalı.
+6. Telefon derlemesini imzalayan ekip 1. adımdaki ekiple aynı olmalı (Xcode → Signing &
+   Capabilities → Team).
 
 **Sunucu (onay gerekir).** Değer gizli değildir; diğer satırlar ekrana basılmaz.
 ```bash
