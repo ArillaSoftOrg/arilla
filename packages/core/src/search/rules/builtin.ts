@@ -120,6 +120,18 @@ const TYPES: RuleType[] = [
     surfaces: t(["klavye", "tr", "stem"], ["keyboard", "en", "stem"]),
   },
   {
+    // Gözlük bir ürün türüdür (güneş/numara gözlüğü, "gözlüğü" hâli dâhil). Sorguda "gözlük kılıfı" gibi bir sınıf
+    // ifadesi varsa tür sayılmaz (aynı ilke: klavye kılıfı). Yalnız "glasses" yazılmaz: bardak da "glasses"tır.
+    id: "eyewear",
+    surfaces: t(
+      ["gozluk", "tr", "stem"],
+      ["gozlug", "tr", "stem"],
+      ["sunglasses", "en", "stem"],
+      ["eyeglasses", "en", "stem"],
+      ["eyewear", "en", "stem"],
+    ),
+  },
+  {
     id: "perfume",
     surfaces: t(
       ["parfum", "tr", "stem"],
@@ -810,6 +822,41 @@ const CLASSES: RuleClass[] = [
     ),
   },
   {
+    // Gözlüğün kendisi olmayan taşıma/bakım/onarım ürünleri (yalnız gözlük türünde): kutu, kese, bez, zincir,
+    // burun pedi, vida. "case"/"kılıf" global `case` sınıfındadır.
+    id: "eyewear_accessory",
+    kind: "accessory",
+    surfaces: weak(
+      ["kutu", "tr"],
+      ["kutusu", "tr"],
+      ["kese", "tr", "stem"],
+      ["temizleme bezi", "tr", "stem"],
+      ["temizlik bezi", "tr", "stem"],
+      ["mikrofiber bez", "tr", "stem"],
+      ["zincir", "tr", "stem"],
+      ["burun pedi", "tr", "stem"],
+      ["burunluk", "tr", "stem"],
+      ["glasses box", "en", "stem"],
+      ["glasses pouch", "en", "stem"],
+      ["glasses chain", "en", "stem"],
+      ["glasses cord", "en", "stem"],
+      ["glasses strap", "en", "stem"],
+      ["glasses holder", "en", "stem"],
+      ["eyeglass chain", "en", "stem"],
+      ["eyeglass cord", "en", "stem"],
+      ["eyeglass holder", "en", "stem"],
+      ["eyeglass repair", "en", "stem"],
+      ["cleaning cloth", "en", "stem"],
+      ["lens cloth", "en", "stem"],
+      ["lens cleaner", "en", "stem"],
+      ["nose pad", "en", "stem"],
+      ["storage box", "en", "stem"],
+      ["pouch", "en", "stem"],
+      ["lanyard", "en", "stem"],
+      ["retainer", "en", "stem"],
+    ),
+  },
+  {
     id: "calculator",
     kind: "accessory",
     surfaces: weak(["calculator", "en", "stem"], ["hesap makinesi", "tr", "stem"]),
@@ -1058,6 +1105,7 @@ const TYPE_CLASSES: Record<string, string[]> = {
   keyboard: ["desk_pad", "decal", "keyboard_accessory", "laptop_keyboard", "calculator"],
   // Karar 0314: "keyboard" ve "peripheral" (klavye mouse seti) bilerek yok.
   mouse: ["desk_pad", "decal", "mouse_part"],
+  eyewear: ["case", "eyewear_accessory"],
   perfume: ["sample", "empty_bottle"],
   sofa: ["slipcover", "spare_leg"],
   camera: [
@@ -1082,6 +1130,16 @@ const TYPE_CLASSES: Record<string, string[]> = {
  */
 const CONDITIONAL_PAIRS = new Set(["laptop:bag"]);
 
+/**
+ * Tur x sinif ciftlerinden `hard_exclude` olanlar (karar 0413): sinif yuzeyleri o turde ana urunle karismayacak kadar
+ * kesin oldugu icin ana urun sorgusunda her zaman elenir (havuzda ana urun olmasa da listeyi doldurmaz).
+ * Yalniz ELLE SECILMIS, ayri ayri olculmus ciftler girer; genel parca/aksesuar tespiti (`isPartOrAccessory`) ve
+ * `soft_penalty` siniflari kesin sayilmaz, asagi inmeye devam eder: etiketli kayitta o sinyaller ana urunu de
+ * isaretledi ("Bluetooth-compatible" kulaklik, "HEPA Filtreli" supurge, "Lelas Fur" parfum).
+ * Kullanici aksesuari acikca isterse ("gozluk kilifi") sinif `requested` olur ve kural hic uygulanmaz.
+ */
+const HARD_PAIRS = new Set(["eyewear:case", "eyewear:eyewear_accessory"]);
+
 const RULES: NegativeRule[] = [
   ...GLOBAL_CLASSES.map(
     (classId): NegativeRule => ({
@@ -1097,9 +1155,11 @@ const RULES: NegativeRule[] = [
         id: `builtin:${typeId}:${classId}`,
         typeId,
         classId,
-        behavior: CONDITIONAL_PAIRS.has(`${typeId}:${classId}`)
-          ? "conditional_exclude"
-          : "soft_penalty",
+        behavior: HARD_PAIRS.has(`${typeId}:${classId}`)
+          ? "hard_exclude"
+          : CONDITIONAL_PAIRS.has(`${typeId}:${classId}`)
+            ? "conditional_exclude"
+            : "soft_penalty",
         ...(CONDITIONAL_PAIRS.has(`${typeId}:${classId}`) ? { minMainInPool: 10 } : {}),
       }),
     ),

@@ -33,7 +33,12 @@ export const RESEARCH_COPY = {
   /** Gizlilik süzgeci araştırmayı durdurdu; içerik tekrarlanmaz (karar 0279). */
   privacySkipped:
     "Bu isteği kişisel veri içerebileceği için ayrıntılı araştırmaya gönderemedim. Telefon, kimlik, IBAN ya da seri numarası gibi bilgileri çıkarıp yalnızca ürün adlarıyla yeniden yazarsan bakarım.",
+  /** Karar 0414: aranan model katalogda yok; araştırmanın özellikleriyle bulunan yakın ürünler. */
+  similarHeading: "Birebir eşleşme yok, en yakınlar",
   failed: "Araştırmayı tamamlayamadım. İstersen sorunu yeniden yaz.",
+  /** Karar 0413: araştırma gerekmedi ya da sorgu çıkmadı ve mesajın altında ürün yok; çıkmaz sokak bırakılmaz. */
+  skippedNoResults:
+    'Bu istek için ayrıntılı araştırma yapmadım. Aramak istediğin ürünü ya da parçayı yazarsan (örneğin "güneş gözlüğü") hemen katalogda bakarım.',
   /** Yalnız kullanıcı koşul vermişse (bütçe, marka, özellik). */
   noModelsForConditions:
     "Koşullarına uyan bir modeli kaynaklarda bulamadım. Koşulları biraz gevşetebilirsin.",

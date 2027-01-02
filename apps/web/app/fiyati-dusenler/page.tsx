@@ -81,6 +81,7 @@ export default async function PriceDropsPage() {
     <div className={styles.page}>
       <header className={styles.intro}>
         <h1 className={styles.title}>{PRICE_DROP_COPY.title}</h1>
+        <p className={styles.lead}>{PRICE_DROP_COPY.lead}</p>
       </header>
 
       {empty ? (

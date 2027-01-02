@@ -76,9 +76,9 @@ export function MerchantList({
       {columns ? (
         <div className={styles.head} aria-hidden="true">
           <span>{columns.merchant}</span>
-          <span>{columns.detail}</span>
+          <span>{columns.total}</span>
           <span>{columns.difference}</span>
-          <span className={styles.headTotal}>{columns.total}</span>
+          <span>{columns.detail}</span>
           <span />
         </div>
       ) : null}
@@ -97,6 +97,17 @@ export function MerchantList({
                 {offer.merchantName}
                 {offer.variantLabel ? ` · ${offer.variantLabel}` : null}
               </span>
+              <span className={`${styles.total} tabular-nums`}>{offer.totalLabel}</span>
+              <span className={styles.difference}>
+                {isBest ? (
+                  <span className={styles.best}>{bestOfferLabel}</span>
+                ) : offer.differenceLabel ? (
+                  <>
+                    {columns ? <VisuallyHidden>{`${columns.difference}: `}</VisuallyHidden> : null}
+                    <span className="tabular-nums">{offer.differenceLabel}</span>
+                  </>
+                ) : null}
+              </span>
               <span className={styles.meta}>
                 <span>{offer.shippingLabel}</span>
                 {offer.stockUnknown ? (
@@ -112,17 +123,6 @@ export function MerchantList({
                 )}
                 {offer.note ? <span>{offer.note}</span> : null}
               </span>
-              <span className={styles.difference}>
-                {isBest ? (
-                  <span className={styles.best}>{bestOfferLabel}</span>
-                ) : offer.differenceLabel ? (
-                  <>
-                    {columns ? <VisuallyHidden>{`${columns.difference}: `}</VisuallyHidden> : null}
-                    <span className="tabular-nums">{offer.differenceLabel}</span>
-                  </>
-                ) : null}
-              </span>
-              <span className={`${styles.total} tabular-nums`}>{offer.totalLabel}</span>
               {/* attribution: CLAUDE.md kural 8 - dogrudan offer.url'e degil, /git uzerinden. */}
               <a
                 href={offer.exitHref}

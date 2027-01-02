@@ -14,6 +14,12 @@
   color: var(--ink);
 }
 
+.current {
+  margin-inline-start: var(--space-2);
+  color: var(--ink-muted);
+  font-weight: var(--font-weight-regular);
+}
+
 .list {
   display: flex;
   flex-wrap: wrap;
@@ -25,31 +31,31 @@
 
 .option {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: var(--space-1);
-  min-width: calc(var(--size-touch-target) + var(--space-3));
-  max-width: calc(var(--size-touch-target) * 2);
-  color: var(--ink-secondary);
-  font-size: var(--text-meta);
+  gap: var(--space-2);
+  min-height: var(--size-touch-target);
+  max-width: 100%;
+  padding: 0.375rem var(--space-3) 0.375rem 0.375rem;
+  border: var(--border-width) solid var(--line-strong);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  font-size: var(--text-small);
   line-height: var(--line-height-heading);
-  text-align: center;
   text-decoration: none;
   overflow-wrap: anywhere;
 }
 
 .swatch {
   display: flex;
-  width: calc(var(--size-touch-target) + var(--space-3));
-  height: calc(var(--size-touch-target) + var(--space-3));
-  padding: var(--space-1);
-  border: var(--border-width) solid var(--line-strong);
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
   border-radius: var(--radius-sm);
   background: var(--surface-raised);
   overflow: hidden;
 }
 
-a.option:hover .swatch {
+a.option:hover {
   border-color: var(--ink);
 }
 
@@ -59,17 +65,14 @@ a.option:focus-visible {
 }
 
 .selected {
-  color: var(--ink);
-  font-weight: var(--font-weight-medium);
-}
-
-.selected .swatch {
-  border-color: var(--ink);
-  box-shadow: inset 0 0 0 var(--border-width) var(--ink);
+  border-color: transparent;
+  background: var(--selected-bg);
+  color: var(--selected-ink);
+  font-weight: var(--font-weight-semibold);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .swatch {
+  .option {
     transition: border-color var(--duration-fast) var(--ease-standard);
   }
 }

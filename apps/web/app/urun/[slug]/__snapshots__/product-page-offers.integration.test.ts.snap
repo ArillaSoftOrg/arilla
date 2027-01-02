@@ -13,10 +13,10 @@ exports[`ürün sayfası: teklif metinleri > foreign 1`] = `
   "history": [],
   "offers": [],
   "price": [
-    "Yurt dışı teklifi29,99 USD1.199,60 TL (TCMB kuru, TARIH) Kargo, gümrük ve vergi belirsiz. TL tutarı kesin mağaza satış fiyatı değildir.Kaynak: AlfaSon fiyat kaydı TARIHKaynakta en son TARIH görüldü■ Fiyat değişmedi (29,99 USD)TARIH – TARIH gözlemleriFiyat geçmişini gör",
+    "Yurt dışı teklifi29,99 USD1.199,60 TL (TCMB kuru, TARIH) Kargo, gümrük ve vergi belirsiz. TL tutarı kesin mağaza satış fiyatı değildir.Kaynak: AlfaSon fiyat kaydı TARIHKaynakta en son TARIH görüldü■ Fiyat değişmedi (29,99 USD)TARIH – TARIH gözlemleri",
   ],
   "primary": [
-    "Alfa sayfasında aç",
+    "Alfa sayfasında açFiyat geçmişini görBazı bağlantılardan alışveriş yaptığında komisyon kazanabiliriz. Bu, sana gösterdiğimiz fiyatı değiştirmez.",
   ],
   "variants": [],
 }
@@ -40,7 +40,7 @@ exports[`ürün sayfası: teklif metinleri > foreignnorate 1`] = `
     "Yurt dışı teklifi29,99 GBPGüncel kur olmadığı için TL karşılığı verilmiyor. Kargo, gümrük ve vergi belirsiz. TL tutarı kesin mağaza satış fiyatı değildir.Kaynak: AlfaKaynakta en son TARIH görüldü",
   ],
   "primary": [
-    "Alfa sayfasında aç",
+    "Alfa sayfasında açBazı bağlantılardan alışveriş yaptığında komisyon kazanabiliriz. Bu, sana gösterdiğimiz fiyatı değiştirmez.",
   ],
   "variants": [],
 }
@@ -70,7 +70,7 @@ exports[`ürün sayfası: teklif metinleri > foreigntwo 1`] = `
     "Yurt dışı teklifi29,99 USD1.199,60 TL (TCMB kuru, TARIH) Kargo, gümrük ve vergi belirsiz. TL tutarı kesin mağaza satış fiyatı değildir.Kaynak: AlfaKaynakta en son TARIH görüldü",
   ],
   "primary": [
-    "Alfa sayfasında aç",
+    "Alfa sayfasında açBazı bağlantılardan alışveriş yaptığında komisyon kazanabiliriz. Bu, sana gösterdiğimiz fiyatı değiştirmez.",
   ],
   "variants": [],
 }
@@ -95,10 +95,10 @@ exports[`ürün sayfası: teklif metinleri > mixed 1`] = `
   ],
   "offers": [],
   "price": [
-    "Stokta yok, son fiyat100 TL",
+    "Stokta yok, son fiyat100 TLKargo bedava",
   ],
   "primary": [
-    "Şu an stokta yokBu bilgi son kontrole ait; mağazada durum değişmiş olabilir.Alfa'da kontrol etKargo bedava",
+    "Şu an stokta yokBu bilgi son kontrole ait; mağazada durum değişmiş olabilir.Alfa'da kontrol etBazı bağlantılardan alışveriş yaptığında komisyon kazanabiliriz. Bu, sana gösterdiğimiz fiyatı değiştirmez.",
   ],
   "variants": [],
 }
@@ -121,15 +121,15 @@ exports[`ürün sayfası: teklif metinleri > shipping 1`] = `
   ],
   "offers": [
     "Mağaza fiyatları",
-    "BetaKargo bedavaStoktaEn uygun fiyat115 TLBeta'da aç",
-    "Alfa30 TL kargoStoktaFark: +15 TL130 TLAlfa'da aç",
+    "Beta115 TLEn uygun fiyatKargo bedavaStoktaBeta'da aç",
+    "Alfa130 TLFark: +15 TL30 TL kargoStoktaAlfa'da aç",
     "Fiyatlar kargo dahil toplamdır, en uygundan sıralanır. Fiyat ve stok bilgisi mağazalardan alınır, gecikmeli olabilir. Bazı bağlantılardan alışveriş yaptığında komisyon kazanabiliriz. Bu, sana gösterdiğimiz fiyatı değiştirmez.",
   ],
   "price": [
-    "En uygun teklif: 115 TL",
+    "En uygun teklif: 115 TLKargo bedava",
   ],
   "primary": [
-    "Beta'da açKargo bedava2 mağaza ilanını karşılaştır",
+    "Beta'da aç2 mağaza ilanını karşılaştırBazı bağlantılardan alışveriş yaptığında komisyon kazanabiliriz. Bu, sana gösterdiğimiz fiyatı değiştirmez.",
   ],
   "variants": [],
 }
@@ -148,10 +148,10 @@ exports[`ürün sayfası: teklif metinleri > stats 1`] = `
   "history": [],
   "offers": [],
   "price": [
-    "Liste fiyatı: 200 TLEn uygun teklif: 100 TL100 TL tasarruf■ Fiyat değişmedi (100 TL)TARIH – TARIH gözlemleriFiyat geçmişini görSon 90 günün en düşük fiyatıSon 90 günde fiyat 2 kez düştüListe fiyatı 5 gün önce 200 TL idi.",
+    "Liste fiyatı: 200 TLEn uygun teklif: 100 TL100 TL tasarrufKargo bedava■ Fiyat değişmedi (100 TL)TARIH – TARIH gözlemleriSon 90 günün en düşük fiyatıSon 90 günde fiyat 2 kez düştüListe fiyatı 5 gün önce 200 TL idi.",
   ],
   "primary": [
-    "Alfa'da açKargo bedava",
+    "Alfa'da açFiyat geçmişini görBazı bağlantılardan alışveriş yaptığında komisyon kazanabiliriz. Bu, sana gösterdiğimiz fiyatı değiştirmez.",
   ],
   "variants": [],
 }
@@ -172,10 +172,10 @@ exports[`ürün sayfası: teklif metinleri > unknown 1`] = `
   ],
   "offers": [],
   "price": [
-    "En uygun teklif: 100 TL",
+    "En uygun teklif: 100 TLKargo bedavaStok durumu mağazada görülür",
   ],
   "primary": [
-    "Alfa'da açKargo bedavaStok durumu mağazada görülür",
+    "Alfa'da açBazı bağlantılardan alışveriş yaptığında komisyon kazanabiliriz. Bu, sana gösterdiğimiz fiyatı değiştirmez.",
   ],
   "variants": [],
 }
@@ -198,15 +198,15 @@ exports[`ürün sayfası: teklif metinleri > unknownfirst 1`] = `
   ],
   "offers": [
     "Mağaza fiyatları",
-    "AlfaKargo bedavaŞu an stokta yokFark: −20 TL100 TLAlfa'da kontrol et",
-    "BetaKargo bedavaStok durumu mağazada görülürEn uygun fiyat120 TLBeta'da aç",
+    "Alfa100 TLFark: −20 TLKargo bedavaŞu an stokta yokAlfa'da kontrol et",
+    "Beta120 TLEn uygun fiyatKargo bedavaStok durumu mağazada görülürBeta'da aç",
     "Fiyatlar kargo dahil toplamdır, en uygundan sıralanır. Fiyat ve stok bilgisi mağazalardan alınır, gecikmeli olabilir. Bazı bağlantılardan alışveriş yaptığında komisyon kazanabiliriz. Bu, sana gösterdiğimiz fiyatı değiştirmez.",
   ],
   "price": [
-    "En uygun teklif: 120 TL",
+    "En uygun teklif: 120 TLKargo bedavaStok durumu mağazada görülür",
   ],
   "primary": [
-    "Beta'da açKargo bedavaStok durumu mağazada görülür2 mağaza ilanını karşılaştır",
+    "Beta'da aç2 mağaza ilanını karşılaştırBazı bağlantılardan alışveriş yaptığında komisyon kazanabiliriz. Bu, sana gösterdiğimiz fiyatı değiştirmez.",
   ],
   "variants": [],
 }
@@ -228,9 +228,9 @@ exports[`ürün sayfası: teklif metinleri > variant 1`] = `
   ],
   "offers": [
     "Mağaza fiyatları",
-    "Alfa · 3810 TL kargoStokta110 TLAlfa'da aç",
-    "Beta · 40Kargo bedavaStokta120 TLBeta'da aç",
-    "Alfa · 4010 TL kargoŞu an stokta yok160 TLAlfa'da kontrol et",
+    "Alfa · 38110 TL10 TL kargoStoktaAlfa'da aç",
+    "Beta · 40120 TLKargo bedavaStoktaBeta'da aç",
+    "Alfa · 40160 TL10 TL kargoŞu an stokta yokAlfa'da kontrol et",
     "Fiyatlar seçeneğe göre gruplanır; farklı boyutlar birbirinin daha uygun alternatifi değildir. Fiyat ve stok bilgisi mağazalardan alınır, gecikmeli olabilir. Bazı bağlantılardan alışveriş yaptığında komisyon kazanabiliriz. Bu, sana gösterdiğimiz fiyatı değiştirmez.",
   ],
   "price": [
@@ -259,10 +259,10 @@ exports[`ürün sayfası: teklif metinleri > variant beden:38 1`] = `
   ],
   "offers": [],
   "price": [
-    "En uygun teklif, 38: 100 TLFiyat geçmişini gör",
+    "En uygun teklif, 38: 100 TLKargo dahil 110 TLFiyat geçmişini gör",
   ],
   "primary": [
-    "Alfa'da açKargo dahil 110 TL",
+    "Alfa'da açBazı bağlantılardan alışveriş yaptığında komisyon kazanabiliriz. Bu, sana gösterdiğimiz fiyatı değiştirmez.",
   ],
   "variants": [
     "38100 TL'den",
@@ -288,15 +288,15 @@ exports[`ürün sayfası: teklif metinleri > variant beden:40 1`] = `
   ],
   "offers": [
     "Mağaza fiyatları, 40",
-    "BetaKargo bedavaStoktaEn uygun fiyat120 TLBeta'da aç",
-    "Alfa10 TL kargoŞu an stokta yokFark: +40 TL160 TLAlfa'da kontrol et",
+    "Beta120 TLEn uygun fiyatKargo bedavaStoktaBeta'da aç",
+    "Alfa160 TLFark: +40 TL10 TL kargoŞu an stokta yokAlfa'da kontrol et",
     "Fiyatlar kargo dahil toplamdır, yalnızca bu seçenek için en uygundan sıralanır. Fiyat ve stok bilgisi mağazalardan alınır, gecikmeli olabilir. Bazı bağlantılardan alışveriş yaptığında komisyon kazanabiliriz. Bu, sana gösterdiğimiz fiyatı değiştirmez.",
   ],
   "price": [
-    "En uygun teklif, 40: 120 TLFiyat geçmişini gör",
+    "En uygun teklif, 40: 120 TLKargo bedavaFiyat geçmişini gör",
   ],
   "primary": [
-    "Beta'da açKargo bedava2 mağaza ilanını karşılaştır",
+    "Beta'da aç2 mağaza ilanını karşılaştırBazı bağlantılardan alışveriş yaptığında komisyon kazanabiliriz. Bu, sana gösterdiğimiz fiyatı değiştirmez.",
   ],
   "variants": [
     "38100 TL'den",
@@ -321,9 +321,9 @@ exports[`ürün sayfası: teklif metinleri > variant beden:99 1`] = `
   ],
   "offers": [
     "Mağaza fiyatları",
-    "Alfa · 3810 TL kargoStokta110 TLAlfa'da aç",
-    "Beta · 40Kargo bedavaStokta120 TLBeta'da aç",
-    "Alfa · 4010 TL kargoŞu an stokta yok160 TLAlfa'da kontrol et",
+    "Alfa · 38110 TL10 TL kargoStoktaAlfa'da aç",
+    "Beta · 40120 TLKargo bedavaStoktaBeta'da aç",
+    "Alfa · 40160 TL10 TL kargoŞu an stokta yokAlfa'da kontrol et",
     "Fiyatlar seçeneğe göre gruplanır; farklı boyutlar birbirinin daha uygun alternatifi değildir. Fiyat ve stok bilgisi mağazalardan alınır, gecikmeli olabilir. Bazı bağlantılardan alışveriş yaptığında komisyon kazanabiliriz. Bu, sana gösterdiğimiz fiyatı değiştirmez.",
   ],
   "price": [
@@ -352,8 +352,8 @@ exports[`ürün sayfası: teklif metinleri > variantold 1`] = `
   ],
   "offers": [
     "Mağaza fiyatları",
-    "Alfa · 38Kargo bedavaStokta100 TLAlfa'da aç",
-    "Beta · 40Kargo bedavaStokta120 TLBeta'da aç",
+    "Alfa · 38100 TLKargo bedavaStoktaAlfa'da aç",
+    "Beta · 40120 TLKargo bedavaStoktaBeta'da aç",
     "Fiyatlar seçeneğe göre gruplanır; farklı boyutlar birbirinin daha uygun alternatifi değildir. Fiyat ve stok bilgisi mağazalardan alınır, gecikmeli olabilir. Bazı bağlantılardan alışveriş yaptığında komisyon kazanabiliriz. Bu, sana gösterdiğimiz fiyatı değiştirmez.",
   ],
   "price": [
@@ -380,10 +380,10 @@ exports[`ürün sayfası: teklif metinleri > variantold beden:38 1`] = `
   "history": [],
   "offers": [],
   "price": [
-    "Son görülen fiyat100 TLAlfa · TARIH tarihinde gözlendiFiyat geçmişini gör",
+    "Son görülen fiyat100 TLAlfa · TARIH tarihinde gözlendiKargo bedavaFiyat geçmişini gör",
   ],
   "primary": [
-    "Alfa'da açKargo bedava",
+    "Alfa'da açBazı bağlantılardan alışveriş yaptığında komisyon kazanabiliriz. Bu, sana gösterdiğimiz fiyatı değiştirmez.",
   ],
   "variants": [
     "38100 TL'den",

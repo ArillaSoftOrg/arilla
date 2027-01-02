@@ -2,6 +2,7 @@
 export const PRICE_DROP_COPY = {
   title: "Fiyatı Düşenler",
   description: "Gözlenen fiyat düşüşleri, fiyat geçmişiyle birlikte.",
+  lead: "Mağazanın bildirdiği indirimi değil, fiyat geçmişine dayanan düşüşü listeliyoruz. “Cimri” notlu ürünlerde karşılaştırma, mağazalar arasındaki en düşük fiyatın geçmişine göredir.",
   today: "Günün en büyük fiyat düşüşleri",
   count: (count: number) => `${count.toLocaleString("tr-TR")} fırsat`,
   stats: (average: number, max: number) =>
@@ -9,6 +10,12 @@ export const PRICE_DROP_COPY = {
   viewAll: (count: number) => `${count.toLocaleString("tr-TR")} fırsatı görüntüle`,
   savings: (amount: string) => `${amount} tasarruf`,
   previousNote: "Önceki gözleme göre",
+  marketNote: (verifiedAt: string) =>
+    `Cimri piyasa verisi · ${new Intl.DateTimeFormat("tr-TR", {
+      day: "numeric",
+      month: "long",
+      timeZone: "Europe/Istanbul",
+    }).format(new Date(verifiedAt))} fiyatı`,
   foreignNote: "TL tutarları yaklaşıktır; kargo ve vergiler dahil değildir.",
   previous: "Geri kaydır",
   next: "İleri kaydır",

@@ -460,3 +460,98 @@ describe("aksesuar sızıntısı: model numaralı sorguda fiyat aykırılığı 
     expect(out.stats.demoted).toBe(0);
   });
 });
+
+describe("kesin yanlış tür ile düşük uygunluk ayrılır (karar 0413)", () => {
+  // Başlıklar 1 Ocak 2027 canlı sohbet testinden: "Gözlükten başlayalım" ardından arama.
+  const sunglasses = [
+    one("Langdon Siyah Unisex Güneş Gözlüğü", 3590),
+    one("Erkek Güneş Gözlüğü", 10800),
+    one(
+      "Project Mayhem Sunglasses Fight Club Oliver Peoples 523 Men Red Lens Sunglasses: With Box",
+      538,
+    ),
+  ];
+  const cases = [
+    one(
+      "Tylers and Snowis Merch Glasses Case for Girl Boy Convenient Zipper Sunglasses Storage Box Anti-Pressure Eyewear Container",
+      374,
+    ),
+    one("Güneş Gözlüğü Kılıfı Fermuarlı Sert Taşıma Kutusu", 120),
+    one("Gözlük Temizleme Bezi Mikrofiber 10 Adet", 60),
+    one("Gözlük Kutusu Katlanabilir", 90),
+  ];
+
+  it("gözlük: kılıf, kutu ve temizleme bezi kesin elenir, gerçek gözlükler kalır", () => {
+    const r = fitLiveProducts(
+      [
+        cases[0],
+        sunglasses[0],
+        cases[1],
+        sunglasses[1],
+        cases[2],
+        cases[3],
+        sunglasses[2],
+      ] as LiveProduct[],
+      opts("güneş gözlüğü"),
+    );
+    expect(titlesOf(r.shown).sort()).toEqual(sunglasses.map((p) => p.title).sort());
+    expect(r.stats).toMatchObject({ fit: 3, demoted: 0, rejected: 4 });
+    expect(r.rejected.every((x) => x.fit.reasons.includes("rule_excluded"))).toBe(true);
+  });
+
+  it("karakter adı sorguda olsa da aynı genel kural çalışır", () => {
+    const r = fitLiveProducts(
+      [cases[0], sunglasses[0]] as LiveProduct[],
+      opts("Tyler Durden güneş gözlüğü"),
+    );
+    expect(titlesOf(r.shown)).toEqual([sunglasses[0]?.title]);
+  });
+
+  it("kullanıcı aksesuar istiyorsa aksesuar araması bozulmaz: 'gözlük kılıfı' kılıfı gösterir", () => {
+    const r = fitLiveProducts(
+      [cases[0], cases[1], sunglasses[0]] as LiveProduct[],
+      opts("gözlük kılıfı"),
+    );
+    expect(r.stats.rejected).toBe(0);
+    expect(titlesOf(r.shown.slice(0, 2)).sort()).toEqual([cases[0]?.title, cases[1]?.title].sort());
+  });
+
+  it("yalnızca yanlış türler geldiyse liste BOŞ kalır (alakasızla doldurulmaz)", () => {
+    const r = fitLiveProducts(
+      [cases[0], cases[1], cases[2]] as LiveProduct[],
+      opts("güneş gözlüğü"),
+    );
+    expect(r.shown).toHaveLength(0);
+    expect(r.alternatives).toHaveLength(0);
+    expect(r.stats).toMatchObject({ total: 3, fit: 0, rejected: 3 });
+  });
+
+  // Etiketli kayıtta (gate-baseline + labeled-catalog) genel parça/aksesuar sinyali bu GERÇEK ana ürünleri de
+  // işaretledi (44 eleme adayının 10'u). Bu yüzden genel sinyal yalnız aşağı indirir, ASLA elemez.
+  it.each([
+    [
+      "kulaklık",
+      "Wireless Earphones Hi-Fi Stereo Headphones Noice Cancelling Bluetooth-compatible for Student Girl Women",
+    ],
+    [
+      "parfüm",
+      "Lelas Fur 1447 Navy Kadın Erkek Parfüm EDP 100 ml Oryantal Vanilya Kalıcı Ferah Koku",
+    ],
+    [
+      "süpürge",
+      "Tefal TY2098WO X-Force Flex 9.60 Kırmızı Dikey Süpürge Şarjlı Kullanım ve Yüksek Kapasite HEPA Filtreli Kablosuz",
+    ],
+    [
+      "süpürge",
+      "Roborock H60 Kablosuz Dikey Şarjlı Süpürge 250 Watt Turbo Başlık ve Hepa Filtre Özellikli",
+    ],
+    [
+      "süpürge",
+      "Arzum AR4087 Gırgır 2’si1 Arada 550W Dikey Elektrikli Süpürge, El Süpürgesi Özellikli, Yıkanabilir Filtre",
+    ],
+  ])("geçerli ama belirsiz ürün elenmez (%s): %s", (query, title) => {
+    const r = fitLiveProducts([one(title, 3000)], opts(query));
+    expect(r.rejected).toHaveLength(0);
+    expect(titlesOf(r.shown)).toEqual([title]);
+  });
+});

@@ -132,6 +132,13 @@ export function ProductGalleryClient({
             {`${index + 1} / ${count}`}
           </span>
         ) : null}
+        {count > 1 ? (
+          <span className={styles.dots} aria-hidden="true">
+            {images.map((image, i) => (
+              <span key={image.url} className={i === index ? styles.dotActive : styles.dot} />
+            ))}
+          </span>
+        ) : null}
       </div>
       {count > 1 ? (
         <ul className={styles.thumbs} aria-label="Ürün görselleri">

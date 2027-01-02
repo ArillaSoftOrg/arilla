@@ -16,6 +16,7 @@ import {
   defaultLiveSessionStore,
   ensureLinkResearch,
   ensureTurn,
+  findResearchSimilar,
   getChatLinkView,
   isChatImageEnabled,
   isChatLiveImagesEnabled,
@@ -43,6 +44,7 @@ import {
   type SessionUser,
 } from "@arilla/core";
 import { autoLiveSections, CHAT_LIVE_AUTO_COPY } from "@arilla/core/chat-auto-sections";
+import { standaloneResearchNote } from "@arilla/core/chat-message-plan";
 import {
   buildResearchTimeline,
   isChatResearchTimelineEnabled,
@@ -505,8 +507,14 @@ function sourcesBlock(run: ResearchRunView): MobileBlock[] {
   return sources.length > 0 ? [{ type: "sources", sources }] : [];
 }
 
-function researchBlocks(run: ResearchRunView): MobileBlock[] {
-  if (run.status === "skipped") return [];
+function researchBlocks(run: ResearchRunView, standalone: boolean): MobileBlock[] {
+  if (run.status === "skipped") {
+    // Karar 0413: web ile aynı karar (`standaloneResearchNote`); atlanan koşu başarısızlık değildir, yalnız gizlilik notu var.
+    const note = standaloneResearchNote(run);
+    if (note === "privacy") return [text(RESEARCH_COPY.privacySkipped)];
+    // Yönlendirme yalnız aramasız mesajda (web: `standalone`); arama mesajında sonuçlar zaten altta.
+    return standalone && note === "skipped" ? [text(RESEARCH_COPY.skippedNoResults)] : [];
+  }
   // Web'deki `ResearchLive`: süren koşu kendi adımlarını ve bölümlerini yoklayarak gösterir.
   if (run.status === "queued" || run.status === "running") {
     return [{ type: "pending", reason: "research" }];
@@ -549,12 +557,22 @@ function researchBlocks(run: ResearchRunView): MobileBlock[] {
 /** Karar 0348: biten araştırmanın anlattığı modellerin kartları; fiyat her gösterimde güncel okunur. */
 async function researchProductBlocks(db: Db, run: ResearchRunView): Promise<MobileBlock[]> {
   const ids = [...new Set(Object.values(run.products).flat())];
-  if (ids.length === 0) return [];
-  const items = await loadResearchProducts(db, ids, run.constraints?.budgetMax ?? null).catch(
-    () => [],
-  );
-  return items.length > 0
-    ? [{ type: "products", heading: null, products: mobileProducts(items) }]
+  const items =
+    ids.length === 0
+      ? []
+      : await loadResearchProducts(db, ids, run.constraints?.budgetMax ?? null).catch(() => []);
+  if (items.length > 0)
+    return [{ type: "products", heading: null, products: mobileProducts(items) }];
+  // Karar 0414: aranan model katalogda yok; web ile aynı çekirdek karar (araştırmanın özellikleriyle yakın ürünler).
+  const similar = await findResearchSimilar(db, run).catch(() => []);
+  return similar.length > 0
+    ? [
+        {
+          type: "products",
+          heading: RESEARCH_COPY.similarHeading,
+          products: mobileProducts(similar),
+        },
+      ]
     : [];
 }
 
@@ -646,7 +664,7 @@ export async function loadMobileConversation(
     const intent = message.kind === "search" ? message.intent : null;
     let instead: string | null = catalogInstead && !aligned ? RESEARCH_COPY.catalogInstead : null;
     if (run && !(catalogInstead && intent)) {
-      blocks.push(...researchBlocks(run));
+      blocks.push(...researchBlocks(run, message.kind === "notice"));
       const finished = run.status !== "queued" && run.status !== "running";
       if (finished && run.texts.length > 0 && run.report?.showProducts !== false) {
         const products = await researchProductBlocks(db, run);

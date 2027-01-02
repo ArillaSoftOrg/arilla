@@ -1,4 +1,10 @@
-import { findResearchProducts, loadResearchProducts, type ResearchRunView } from "@arilla/core";
+import {
+  findResearchProducts,
+  findResearchSimilar,
+  loadResearchProducts,
+  type ResearchRunView,
+} from "@arilla/core";
+import { standaloneResearchNote } from "@arilla/core/chat-message-plan";
 import { getDatabase } from "@arilla/db";
 import { ProductCard } from "@arilla/ui";
 import { type ReactNode, Suspense } from "react";
@@ -39,6 +45,7 @@ async function CatalogMatches({
   type,
   products = {},
   instead = null,
+  similarFor = null,
 }: {
   entities: readonly string[];
   budgetMax: number | null;
@@ -48,6 +55,8 @@ async function CatalogMatches({
   products?: ResearchRunView["products"];
   /** Hiçbir model katalogda yoksa gösterilecek içerik. */
   instead?: ReactNode;
+  /** Karar 0414: aranan model katalogda yoksa ve `instead` da yoksa, araştırmanın özellikleriyle yakın ürünler. */
+  similarFor?: ResearchRunView | null;
 }) {
   const lookups = await Promise.all(
     catalogLookups(entities, products).map(async ({ entity, ids }) => ({
@@ -80,8 +89,12 @@ async function CatalogMatches({
     empty.filter((m) => m.overBudget).map((m) => m.entity),
   );
   if (items.length === 0 && instead) return instead;
-  if (items.length === 0 && notes.length === 0) return null;
-  const titles = cardTitles(items);
+  const similar =
+    items.length === 0 && similarFor
+      ? await findResearchSimilar(getDatabase(), similarFor).catch(() => [])
+      : [];
+  if (items.length === 0 && similar.length === 0 && notes.length === 0) return null;
+  const titles = cardTitles([...items, ...similar]);
   return (
     <section className={styles.researchSection}>
       {items.length > 0 ? (
@@ -103,6 +116,28 @@ async function CatalogMatches({
                 />
                 {/* Yenilenmiş/teşhir ürün sıfır gibi sunulmaz. */}
                 {item.condition ? <p className={styles.resultsNote}>{item.condition}</p> : null}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+      {similar.length > 0 ? (
+        <>
+          <h4 className={styles.researchHeading}>{RESEARCH_COPY.similarHeading}</h4>
+          <ul className={styles.researchCards}>
+            {similar.map((item) => (
+              <li key={item.productId}>
+                <ProductCard
+                  href={`/urun/${item.slug}`}
+                  title={item.title}
+                  displayTitle={titles.get(item.productId)}
+                  imageUrl={item.primaryImageUrl}
+                  brand={item.brandName}
+                  imageLoading="lazy"
+                  imageSizes="152px"
+                  quiet
+                  {...cardPriceProps(item, { merchantOnlySource: true })}
+                />
               </li>
             ))}
           </ul>
@@ -248,6 +283,7 @@ function ResearchAnswer({ run, instead }: { run: ResearchRunView; instead: React
               type={run.constraints?.category ?? null}
               products={run.products}
               instead={instead}
+              similarFor={run}
             />
           </Suspense>
         )}
@@ -303,11 +339,15 @@ export function ChatResearch({
     return <p className={styles.resultsNote}>{RESEARCH_COPY.stopped}</p>;
   }
   // Gizlilik süzgeci durdurduysa sessiz kalınmaz; diğer "atlandı" nedenleri (gerek yok) gizli kalır.
-  if (run.status === "skipped" && run.failure === "ineligible_question") {
+  if (standaloneResearchNote(run) === "privacy") {
     return <p className={styles.resultsNote}>{RESEARCH_COPY.privacySkipped}</p>;
   }
-  // Metinsiz başarısızlık: `chat-thread` katalog aramasını kendi açıklamasıyla çizer.
-  if (standalone && (run.status === "failed" || run.status === "skipped")) {
+  if (standalone && standaloneResearchNote(run) === "skipped") {
+    return <p className={styles.resultsNote}>{RESEARCH_COPY.skippedNoResults}</p>;
+  }
+  // Metinsiz BAŞARISIZLIK: `chat-thread` katalog aramasını kendi açıklamasıyla çizer. Atlanan koşu (gerek yok /
+  // sorgu çıkmadı) başarısızlık değildir ve not almaz (karar 0413; mobil ile aynı: `standaloneResearchNote`).
+  if (standalone && standaloneResearchNote(run) === "failed") {
     return (
       <p className={styles.resultsNote}>
         {run.failure === "no_models" && hasConditions(run)

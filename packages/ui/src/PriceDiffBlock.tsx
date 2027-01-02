@@ -39,7 +39,7 @@ export function PriceDiffBlock({
           <s>{formatTRY(listPriceKurus as number)}</s>
         </span>
       ) : null}
-      <span className={`${styles.currentPrice} tabular-nums`}>
+      <span data-price="current" className={`${styles.currentPrice} tabular-nums`}>
         {currentPriceLabel ? <VisuallyHidden>{`${currentPriceLabel}: `}</VisuallyHidden> : null}
         {formatTRY(currentPriceKurus)}
       </span>
