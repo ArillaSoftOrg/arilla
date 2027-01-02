@@ -3,7 +3,7 @@
 import { Button, ProductCard } from "@arilla/ui";
 import Image from "next/image";
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { ChatCardActions, ChatCompareTray } from "../sohbet/chat-product-cards.tsx";
+import { ChatCardMenu, ChatCardSave, ChatCompareTray } from "../sohbet/chat-product-cards.tsx";
 import { useChatProductTools } from "../sohbet/chat-product-context.tsx";
 import { ChatProductToolsProvider } from "../sohbet/chat-product-tools.tsx";
 import { ChatComposer, ChatPendingRow, ChatUserRow } from "../sohbet/chat-shell-parts.tsx";
@@ -280,7 +280,6 @@ function DemoScene({
             {DEMO_CARDS.map((product) => (
               <li key={product.productId}>
                 <ProductCard
-                  quiet={false}
                   href="#ornek-sohbet"
                   title={product.title}
                   brand={product.brand}
@@ -289,7 +288,8 @@ function DemoScene({
                   imageSizes="(min-width: 640px) 240px, 45vw"
                   minPrice={null}
                   priceLabel="Fiyat mağazada"
-                  action={<ChatCardActions product={product} />}
+                  action={<ChatCardSave product={product} />}
+                  menu={<ChatCardMenu product={product} />}
                 />
               </li>
             ))}
