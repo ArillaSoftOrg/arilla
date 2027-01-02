@@ -5,6 +5,7 @@ import Link from "next/link";
 import { requireCapability } from "../../lib/dal.ts";
 import styles from "../admin.module.css";
 import { Notice, PageHeader, Pager, StatusText } from "../admin-ui.tsx";
+import { EmailTabs } from "../eposta/email-tabs.tsx";
 import { formatCount, formatDateOrDash, formatDateTime, positiveInt } from "../format.ts";
 import { TableScroll } from "../table-scroll-client.tsx";
 import layout from "./campaigns.module.css";
@@ -38,6 +39,7 @@ export default async function CampaignsPage({
           ileti gönderilmeden hemen önce yeniden denetlenir.
         </p>
       </PageHeader>
+      <EmailTabs active="kampanya" />
 
       {rows.length === 0 ? (
         <EmptyState

@@ -117,6 +117,10 @@ function pages(): string[] {
     "/yonetim/olmayan-sayfa",
     "/yonetim/bakim",
     "/yonetim/eposta",
+    "/yonetim/eposta?s=oto",
+    "/yonetim/eposta?s=sablon",
+    "/yonetim/eposta?s=gecmis",
+    "/yonetim/eposta?s=ayar",
     // Karar 0381: lig ve ManiPuan raporu.
     "/yonetim/lig",
     "/yonetim/veri-zekasi",
