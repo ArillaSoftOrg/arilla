@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatForeignPrices, formatKurus, formatMinor } from "./format.ts";
+import { countryLabel, formatForeignPrices, formatKurus, formatMinor, pageName } from "./format.ts";
 
 describe("formatMinor (karar 0113/0127)", () => {
   it("TRY kuruş TL olarak yazılır", () => {
@@ -24,5 +24,21 @@ describe("formatMinor (karar 0113/0127)", () => {
       ]),
     ).toBe("9,99 EUR · 19,99 USD");
     expect(formatForeignPrices([])).toBe("—");
+  });
+});
+
+describe("okunur sayfa ve ülke adları (karar 0421)", () => {
+  it("bilinen yol adlandırılır, bilinmeyen yol olduğu gibi kalır", () => {
+    expect(pageName("/kesfet")).toBe("Keşfet");
+    expect(pageName("/urun/ornek-urun-adi")).toBe("Ürün sayfası");
+    expect(pageName("/indirim-radari")).toBeNull();
+  });
+
+  it("ISO kodu ve İngilizce ülke adı Türkçeleşir, tanınmayan değer aynen kalır", () => {
+    expect(countryLabel("TR")).toBe("Türkiye");
+    expect(countryLabel("Germany")).toBe("Almanya");
+    expect(countryLabel("Turkey")).toBe("Türkiye");
+    expect(countryLabel("Diğer")).toBe("Diğer");
+    expect(countryLabel("(belirsiz)")).toBe("(belirsiz)");
   });
 });

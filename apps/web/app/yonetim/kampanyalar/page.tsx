@@ -1,10 +1,9 @@
 import { listCampaigns } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
-import { EmptyState } from "@arilla/ui";
 import Link from "next/link";
 import { requireCapability } from "../../lib/dal.ts";
 import styles from "../admin.module.css";
-import { Notice, PageHeader, Pager, StatusText } from "../admin-ui.tsx";
+import { CampaignStatus, EmptyPanel, Notice, PageHeader, Pager, Panel } from "../admin-ui.tsx";
 import { EmailTabs } from "../eposta/email-tabs.tsx";
 import { formatCount, formatDateOrDash, formatDateTime, positiveInt } from "../format.ts";
 import { TableScroll } from "../table-scroll-client.tsx";
@@ -42,64 +41,74 @@ export default async function CampaignsPage({
       <EmailTabs active="kampanya" />
 
       {rows.length === 0 ? (
-        <EmptyState
+        <EmptyPanel
           title="Henüz kampanya yok."
           description="İlk taslağı Yeni kampanya ile oluştur."
         />
       ) : (
-        <TableScroll>
-          <table className={styles.table}>
-            <caption className={styles.srOnly}>Kampanyalar</caption>
-            <thead>
-              <tr>
-                <th scope="col">Kampanya</th>
-                <th scope="col">Durum</th>
-                <th scope="col">Oluşturma</th>
-                <th scope="col">Oluşturan</th>
-                <th scope="col" className={styles.num}>
-                  Alıcı
-                </th>
-                <th scope="col" className={styles.num}>
-                  Sağlayıcıya verildi
-                </th>
-                <th scope="col" className={styles.num}>
-                  Başarısız
-                </th>
-                <th scope="col" className={styles.num}>
-                  Atlandı
-                </th>
-                <th scope="col">Gönderim / bitiş</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.publicId}>
-                  <td>
-                    <Link href={`/yonetim/kampanyalar/${row.publicId}`}>{row.title}</Link>
-                    <br />
-                    <span className={styles.meta}>{row.subject}</span>
-                  </td>
-                  <td>
-                    <StatusText status={row.status} />
-                  </td>
-                  <td>{formatDateTime(row.createdAt)}</td>
-                  <td>{row.creatorLabel ?? "—"}</td>
-                  <td className={styles.num}>
-                    {row.recipientCount === null ? "—" : formatCount(row.recipientCount)}
-                  </td>
-                  <td className={styles.num}>{formatCount(row.counts.sent)}</td>
-                  <td className={styles.num}>{formatCount(row.counts.failed)}</td>
-                  <td className={styles.num}>{formatCount(row.counts.skipped)}</td>
-                  <td>
-                    {formatDateOrDash(row.sendStartedAt)}
-                    <br />
-                    <span className={styles.meta}>{formatDateOrDash(row.completedAt)}</span>
-                  </td>
+        <Panel id="kampanya-listesi" title="Kampanya listesi" flush>
+          <TableScroll>
+            <table className={`${styles.table} ${styles.tableStack}`}>
+              <caption className={styles.srOnly}>Kampanyalar</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Kampanya</th>
+                  <th scope="col">Durum</th>
+                  <th scope="col">Oluşturma</th>
+                  <th scope="col">Oluşturan</th>
+                  <th scope="col" className={styles.num}>
+                    Alıcı
+                  </th>
+                  <th scope="col" className={styles.num}>
+                    Sağlayıcıya verildi
+                  </th>
+                  <th scope="col" className={styles.num}>
+                    Başarısız
+                  </th>
+                  <th scope="col" className={styles.num}>
+                    Atlandı
+                  </th>
+                  <th scope="col">Gönderim / bitiş</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableScroll>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.publicId}>
+                    <td data-label="Kampanya">
+                      <Link href={`/yonetim/kampanyalar/${row.publicId}`}>{row.title}</Link>
+                      <br />
+                      <span className={styles.meta}>{row.subject}</span>
+                    </td>
+                    <td data-label="Durum">
+                      <CampaignStatus status={row.status} />
+                    </td>
+                    <td data-label="Oluşturma" className={styles.nowrap}>
+                      {formatDateTime(row.createdAt)}
+                    </td>
+                    <td data-label="Oluşturan">{row.creatorLabel ?? "—"}</td>
+                    <td data-label="Alıcı" className={styles.num}>
+                      {row.recipientCount === null ? "—" : formatCount(row.recipientCount)}
+                    </td>
+                    <td data-label="Sağlayıcıya verildi" className={styles.num}>
+                      {formatCount(row.counts.sent)}
+                    </td>
+                    <td data-label="Başarısız" className={styles.num}>
+                      {formatCount(row.counts.failed)}
+                    </td>
+                    <td data-label="Atlandı" className={styles.num}>
+                      {formatCount(row.counts.skipped)}
+                    </td>
+                    <td data-label="Gönderim / bitiş">
+                      {formatDateOrDash(row.sendStartedAt)}
+                      <br />
+                      <span className={styles.meta}>{formatDateOrDash(row.completedAt)}</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
+        </Panel>
       )}
       <Notice>
         "Sağlayıcıya verildi", e-posta sağlayıcısının iletiyi kabul ettiği anlamına gelir; alıcının

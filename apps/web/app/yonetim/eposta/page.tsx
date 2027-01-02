@@ -1,9 +1,11 @@
 import { emailChannelStatus, getEmailSettingsForAdmin, listCampaigns } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
+import Link from "next/link";
 import { requireCapability } from "../../lib/dal.ts";
 import styles from "../admin.module.css";
 import { Notice, PageHeader } from "../admin-ui.tsx";
 import { positiveInt } from "../format.ts";
+import layout from "../kampanyalar/campaigns.module.css";
 import { AutomationsSection } from "./automations-section.tsx";
 import { HistorySection, OverviewSection } from "./campaign-sections.tsx";
 import { ChannelNotices } from "./channel-notices.tsx";
@@ -48,6 +50,11 @@ export default async function EmailPage({
       <PageHeader
         title="E-posta yönetimi"
         description="Kampanyalar, otomatik e-postalar, şablonlar ve gönderim ayarları. Formlardan gelen kayıtlar her zaman gelen kutusunda görünür."
+        actions={
+          <Link href="/yonetim/kampanyalar/yeni" className={layout.cta}>
+            Yeni kampanya
+          </Link>
+        }
       />
       <EmailTabs active={section} />
 

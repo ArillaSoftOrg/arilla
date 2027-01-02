@@ -8,6 +8,9 @@ doğrulanmadı.
 | Özellik | Durum | Gerekçe |
 |---|---|---|
 | Google internet araması (grounding) sonuçları | Mobilde kapalı | Search Suggestions gösterim şartları için uygunluk doğrulanmadı; `docs/research/mobil-google-grounding.md` |
+| Piyasa (Cimri) fiyat geçmişi | Mobil yalnız kendi mağaza gözlemlerimizi alır | Karar 0416 |
+| Yaş notundaki "ManiPuan 18 yaş ve üzeri içindir" cümlesi | Mobil tanıtım ve girişte yok, web'de var | ManiPuan sonraki sürüme ertelendi (2 Ocak 2027); web'deki not ve hukuk metinleri değişmedi |
+| Lig, ManiPuan, görev ve ödül (Hesabım kartı) | Mobilde gizli, web'de sunucu bayrağına bağlı | İlk mağaza sürümünde yok (2 Ocak 2027); `LEAGUE_VISIBLE` |
 
 ## İşlevsel farklar (1 Ocak 2027)
 
@@ -19,7 +22,8 @@ Kanıt kod incelemesidir (web sayfaları ve `/api/mobile/v1` uçları); her sat�
 | Alan | Web | Mobil | API |
 |---|---|---|---|
 | Ürün sayfası: teklifler, fiyat farkı, kargo, stok, kur | Hibrit düzen (karar 0396) | Aynı kurallar ve cümleler, kart düzeni (karar 0407) | Hazır |
-| Ürün sayfası: fiyat geçmişi ve konumu | Var | Yok (ilk sürüm hedefi) | Gerekir |
+| Ürün sayfası: fiyat geçmişi grafiği | Var | Veri API'de (karar 0416); ekran çizimi yok (4b) | Hazır |
+| Ürün sayfası: başlık altındaki geçmiş özeti | Var | Yok | Gerekir |
 | Ürün sayfası: beden/boyut seçimi | Yalnız aynı boyut kıyaslanır (karar 0033) | Aynı (karar 0407) | Hazır |
 
 ### P2: İlk kararlı sürüm için; sohbet ve keşif eşitliği (yol haritası 2 ve 3)

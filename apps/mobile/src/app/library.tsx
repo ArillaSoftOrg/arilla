@@ -59,7 +59,10 @@ export default function Library() {
       state={state}
       empty={(data) =>
         data.saved.length + data.products.length === 0
-          ? { title: "Kütüphanen boş", description: "Ürün sayfasından ürün kaydedebilirsin." }
+          ? {
+              title: "Henüz kaydettiğin ürün yok.",
+              description: "İlgini çeken ürünleri kaydet, hepsine buradan ulaş.",
+            }
           : null
       }
     >

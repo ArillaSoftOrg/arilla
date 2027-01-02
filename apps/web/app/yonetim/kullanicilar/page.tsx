@@ -44,16 +44,12 @@ export default async function UsersPage({
   });
 
   return (
-    <div className={styles.pageNarrow}>
-      <PageHeader title="Kullanıcılar">
-        <p className={styles.muted}>
-          Kullanıcı ara: adın ya da e-postanın bir kısmı (örn. “arda”, “gmail”) veya tam hesap
-          kimliği. Arama ve görüntüleme denetim kaydına yazılır; aranan değer yazılmaz.
-        </p>
-      </PageHeader>
-      <SearchFormClient />
-
-      <UserListSection page={list} />
+    <div className={styles.page}>
+      <PageHeader
+        title="Kullanıcılar"
+        description="E-posta maskelidir. Arama ve görüntüleme denetim kaydına yazılır; aranan değer yazılmaz."
+      />
+      <UserListSection page={list} search={<SearchFormClient />} />
     </div>
   );
 }
