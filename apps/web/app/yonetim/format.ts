@@ -588,7 +588,6 @@ const DEVICE_CLASS_LABELS: Record<string, string> = {
   mobile: "Mobil",
   tablet: "Tablet",
   desktop: "Masaüstü",
-  laptop: "Dizüstü",
   other: "Diğer",
 };
 
@@ -1154,6 +1153,7 @@ export function acquisitionChannelLabel(value: string): string {
 
 const DEVICE_LABELS: Record<string, string> = {
   desktop: "Masaüstü",
+  laptop: "Dizüstü",
   mobile: "Mobil",
   tablet: "Tablet",
   "smart tv": "Akıllı TV",
