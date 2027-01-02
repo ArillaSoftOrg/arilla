@@ -26,6 +26,13 @@ export const prefs = {
     on ? SecureStore.deleteItemAsync("haptics") : SecureStore.setItemAsync("haptics", "off"),
   welcomed: async () => (await SecureStore.getItemAsync("welcomed")) === "1",
   setWelcomed: () => SecureStore.setItemAsync("welcomed", "1"),
+  /** Tanıtımın (onboarding) sonucu: "done" tamamlandı, "skipped" atlandı; yoksa henüz görülmedi. */
+  onboarded: async () => {
+    const value = await SecureStore.getItemAsync("onboarded");
+    return value === "done" || value === "skipped" ? value : null;
+  },
+  setOnboarded: (value: "done" | "skipped") => SecureStore.setItemAsync("onboarded", value),
+  clearOnboarded: () => SecureStore.deleteItemAsync("onboarded"),
   /** Sesin cihaz hizmetine gidebileceği bilgisi bir kez gösterilir. */
   voiceNotice: async () => (await SecureStore.getItemAsync("voiceNotice")) === "1",
   setVoiceNotice: () => SecureStore.setItemAsync("voiceNotice", "1"),

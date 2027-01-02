@@ -22,13 +22,14 @@ import { API_URL } from "../lib/api";
 import { AuthProvider, useAuth } from "../lib/auth";
 import { ConsentProvider } from "../lib/consent";
 import { setHapticsEnabled } from "../lib/haptics";
+import { finishOnboarding, onReplayOnboarding, shouldShowOnboarding } from "../lib/onboarding";
 import { prefs } from "../lib/prefs";
 import { preloadSounds, setSoundsEnabled } from "../lib/sound";
 import { Notice } from "../ui/base";
 import { DialogHost } from "../ui/dialog";
 import { Intro } from "../ui/intro";
+import { Onboarding } from "../ui/onboarding";
 import { fonts, ThemeProvider, useTheme } from "../ui/theme";
-import { Welcome } from "../ui/welcome";
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -87,23 +88,30 @@ const PLAY_URL = "https://play.google.com/store/apps/details?id=com.manicepte.ap
 function Navigator() {
   const { colors, isDark } = useTheme();
   const { ready, updateRequired } = useAuth();
-  /** Tanıtım yalnız ilk açılışta; okunamazsa uygulamayı bekletmez. */
-  const [welcomed, setWelcomed] = useState<boolean | null>(null);
+  /** Tanıtım yalnız ilk açılışta (tamamlanma/atlama kalıcı); okunamazsa uygulamayı bekletmez. */
+  const [onboarding, setOnboarding] = useState<boolean | null>(null);
+  const [introPlaying, setIntroPlaying] = useState<boolean | null>(null);
 
   useEffect(() => {
-    prefs
-      .welcomed()
-      .catch(() => true)
-      .then(setWelcomed);
+    void shouldShowOnboarding().then((show) => {
+      setOnboarding(show);
+      // Açılış animasyonu kararı bir kez: ilk kurulumda (tanıtım gösterilecek) oynamaz.
+      setIntroPlaying((current) => current ?? !show);
+    });
+    // Geliştirme: tanıtım ayarlardan yeniden başlatılabilir.
+    return onReplayOnboarding(() => setOnboarding(true));
   }, []);
-  /** Açılış animasyonu yalnız bu süreçte bir kez oynar; arka plandan dönüş yeniden oynatmaz. */
-  const [introPlaying, setIntroPlaying] = useState(true);
+  /**
+   * Açılış animasyonu yalnız bu süreçte bir kez oynar; arka plandan dönüş yeniden oynatmaz. İlk kurulumda
+   * (tanıtım gösterilecekse) hiç oynamaz: tanıtım → ana sayfa. Karar, tanıtım durumu okununca bir kez verilir
+   * (`null` = henüz belli değil; bu sürede yerel açılış ekranı görünür kalır).
+   */
   const [introShown, setIntroShown] = useState(false);
   const splashHidden = useRef(false);
-  const appReady = ready && welcomed !== null;
+  const appReady = ready && onboarding !== null;
   useEffect(() => {
-    // Intro ilk karesini çizince ya da intro hiç oynamıyorsa (Hareketi azalt) uygulama hazır olunca.
-    if (splashHidden.current || !(introShown || (!introPlaying && appReady))) return;
+    // Intro ilk karesini çizince ya da intro hiç oynamıyorsa (ilk kurulum, Hareketi azalt) uygulama hazır olunca.
+    if (splashHidden.current || !(introShown || (introPlaying === false && appReady))) return;
     splashHidden.current = true;
     SplashScreen.hide();
   }, [introShown, introPlaying, appReady]);
@@ -135,11 +143,11 @@ function Navigator() {
           // iOS mağaza kimliği yayın öncesinde bilinmiyor; o zamana kadar site açılır.
           onAction={() => void Linking.openURL(Platform.OS === "android" ? PLAY_URL : API_URL)}
         />
-      ) : welcomed === false ? (
-        <Welcome
-          onDone={() => {
-            setWelcomed(true);
-            void prefs.setWelcomed();
+      ) : onboarding === true ? (
+        <Onboarding
+          onFinish={(result) => {
+            setOnboarding(false);
+            void finishOnboarding(result);
           }}
         />
       ) : (
@@ -172,7 +180,7 @@ function Navigator() {
           <Stack.Screen name="auth" options={{ headerShown: false }} />
         </Stack>
       )}
-      {introPlaying ? (
+      {introPlaying === true ? (
         // Seçilen açılış: B Küçülen Logo, 600 ms, Sine (Intro'nun varsayılan süre/eğrisi).
         <Intro
           variant="shrink"
