@@ -14,7 +14,8 @@ Göndermeden önce hukuk onayı gerekir. Uygulamada analitik, reklam ya da izlem
 | Bakılan ürünler | İzin açıksa | Evet | Kişiselleştirme (Ayarlar → Kişisel Zekâ'dan kapatılır, silinir) | — |
 | IP, cihaz/tarayıcı sınıfı | Evet | Evet | Güvenlik, hız sınırı | — |
 | Rastgele cihaz oturum kimliği | Evet | Girişliyse evet | Misafir araması, mağaza çıkış kaydı | — |
-| 18+ beyanı, puan ve lig kayıtları | Katılırsa | Evet | ManiPuan | — |
+| Lig ve puan kayıtları (arama, favori, karşılaştırma gibi işlemlerden) | Sunucuda lig bu hesap için açıksa (uygulamada gösterilmese de) | Evet | Lig programı (web) | — |
+| 18+ beyanı | Yalnız web'de verilirse | Evet | ManiPuan (web) | — |
 | Yanıt bildirimi ve destek mesajı | Gönderirse | Evet | Destek, güvenlik | — |
 
 - Aktarım sırasında şifreli: evet (HTTPS).

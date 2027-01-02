@@ -15,13 +15,14 @@ import { requireCapability } from "../../../lib/dal.ts";
 import { SITE_BRAND } from "../../../site-config.ts";
 import styles from "../../admin.module.css";
 import {
+  CampaignStatus,
   ErrorNotice,
   KeyValues,
-  KpiCard,
   Notice,
   PageHeader,
   Panel,
-  Section,
+  Stat,
+  StatStrip,
   StatusText,
 } from "../../admin-ui.tsx";
 import {
@@ -133,7 +134,7 @@ export default async function CampaignPage({ params }: { params: Promise<{ publi
       </div>
       <PageHeader title={campaign.title}>
         <p>
-          <StatusText status={campaign.status} />
+          <CampaignStatus status={campaign.status} />
         </p>
       </PageHeader>
 
@@ -171,11 +172,11 @@ export default async function CampaignPage({ params }: { params: Promise<{ publi
             </Panel>
             {preview ? (
               <Panel id="alicilar" title="Alıcılar (şu an)">
-                <div className={styles.tiles}>
-                  <KpiCard label="Uygun" value={formatCount(preview.eligible)} />
-                  <KpiCard label="Toplam hesap" value={formatCount(preview.total)} />
-                  <KpiCard label="Hariç" value={formatCount(preview.total - preview.eligible)} />
-                </div>
+                <StatStrip label="Alıcı sayıları" cards>
+                  <Stat label="Uygun" value={formatCount(preview.eligible)} />
+                  <Stat label="Toplam hesap" value={formatCount(preview.total)} />
+                  <Stat label="Hariç" value={formatCount(preview.total - preview.eligible)} />
+                </StatStrip>
                 <details>
                   <summary>Hariç tutulma nedenleri</summary>
                   <KeyValues
@@ -207,29 +208,29 @@ export default async function CampaignPage({ params }: { params: Promise<{ publi
         </>
       ) : (
         <>
-          <Section id="teslim" title="Teslim durumu">
-            <div className={styles.tiles}>
-              <KpiCard
+          <Panel id="teslim" title="Teslim durumu">
+            <StatStrip label="Teslim sayıları" cards>
+              <Stat
                 label="Alıcı (başlangıçta)"
                 value={recipientCount === null ? "—" : formatCount(recipientCount)}
               />
-              <KpiCard label="Bekliyor" value={formatCount(counts.pending + counts.sending)} />
-              <KpiCard
+              <Stat label="Bekliyor" value={formatCount(counts.pending + counts.sending)} />
+              <Stat
                 label="Sağlayıcıya verildi"
                 value={formatCount(counts.sent)}
                 note="Sağlayıcı kabul etti; kutuya ulaştığı ayrıca bilinmiyor."
               />
-              <KpiCard
+              <Stat
                 label="Başarısız"
                 value={formatCount(counts.failed)}
                 tone={counts.failed > 0 ? "warning" : "neutral"}
               />
-              <KpiCard
+              <Stat
                 label="Atlandı"
                 value={formatCount(counts.skipped)}
                 note="Gönderim anında izni/adresi uygun değildi ya da iptal."
               />
-            </div>
+            </StatStrip>
             {recipientCount ? (
               <label className={layout.meter}>
                 <span>
@@ -249,10 +250,10 @@ export default async function CampaignPage({ params }: { params: Promise<{ publi
                 gerekmez.
               </Notice>
             ) : null}
-          </Section>
+          </Panel>
 
           <div className={layout.split}>
-            <Section id="sorunlar" title="Son sorunlar">
+            <Panel id="sorunlar" title="Son sorunlar">
               {campaign.problems.length === 0 ? (
                 <EmptyState title="Sorun yok." description="Başarısız ya da atlanan teslim yok." />
               ) : (
@@ -290,7 +291,7 @@ export default async function CampaignPage({ params }: { params: Promise<{ publi
                   </table>
                 </TableScroll>
               )}
-            </Section>
+            </Panel>
             {info}
           </div>
           {previewPanel}

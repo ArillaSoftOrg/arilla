@@ -3,6 +3,8 @@ import { getDatabase } from "@arilla/db";
 import { Container } from "@arilla/ui";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { SavedProductsProvider } from "../../../favorites/saved-products.tsx";
+import { verifySession } from "../../../lib/dal.ts";
 import { SubpageShell } from "../../../public-site-shell.tsx";
 import { CHAT_SHARE_COPY as COPY } from "../../../sohbet/share-copy.ts";
 import styles from "../../../sohbet/sohbet.module.css";
@@ -28,6 +30,7 @@ export default async function SharedChatPage({ params }: { params: Promise<{ tok
   if (!isShareToken(token)) notFound();
   const view = await loadSharedConversation(getDatabase(), token);
   if (!view) notFound();
+  const user = await verifySession();
 
   return (
     <SubpageShell>
@@ -35,7 +38,9 @@ export default async function SharedChatPage({ params }: { params: Promise<{ tok
         <div className={styles.chat}>
           <h1 className={styles.resultsHeading}>{COPY.pageTitle}</h1>
           <p className={styles.resultsNote}>{COPY.pageIntro}</p>
-          <SharedThread messages={view.messages} />
+          <SavedProductsProvider signedIn={Boolean(user)}>
+            <SharedThread messages={view.messages} />
+          </SavedProductsProvider>
           <p className={styles.resultsNote}>
             <a className={styles.seeAll} href="/">
               {COPY.pageOpenHome}

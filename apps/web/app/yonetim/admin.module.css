@@ -33,6 +33,10 @@
   color: var(--ink);
   font-size: var(--font-size-sm);
   line-height: var(--line-height-normal);
+  --status-ok: var(--save);
+  --status-error: var(--alert);
+  --status-warn: var(--warning);
+  --status-unknown: var(--ink-muted);
 }
 
 /* Koyu tema tokens.css ile ayni iki yoldan (karar 0092): cihaz tercihi
@@ -215,15 +219,14 @@
 }
 
 .navSection + .navSection {
-  margin-top: var(--space-1);
-  padding-top: var(--space-2);
-  border-top: var(--border-width) solid var(--line);
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
 }
 
 .navHeading {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-2);
   min-height: var(--admin-row-height);
   padding: 0 var(--space-2);
@@ -234,6 +237,7 @@
   cursor: pointer;
   list-style: none;
   user-select: none;
+  justify-content: flex-start;
 }
 
 .navHeading::-webkit-details-marker {
@@ -266,14 +270,6 @@
 
 details[open] > .navHeading .navChevron {
   transform: rotate(45deg);
-}
-
-.navCount {
-  margin-left: auto;
-  margin-right: var(--space-2);
-  color: var(--ink-muted);
-  font-weight: var(--font-weight-regular);
-  font-variant-numeric: tabular-nums;
 }
 
 .navList {
@@ -507,8 +503,8 @@ details > .navList {
   display: grid;
   /* Tek sütun içeriğe göre genişlemesin: dar ekranda yatay taşma olmaz. */
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-6);
   max-width: var(--content-width-wide);
+  gap: var(--space-4);
 }
 
 .pageNarrow {
@@ -549,10 +545,10 @@ details > .navList {
 
 .pageTitle {
   margin: 0;
-  font-size: var(--font-size-lg);
   font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-heading);
   letter-spacing: var(--letter-spacing-h2);
+  font-size: var(--font-size-lg);
 }
 
 .sectionTitle {
@@ -661,8 +657,8 @@ details > .navList {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2) var(--space-4);
-  padding: var(--space-3) var(--space-4);
   border-bottom: var(--border-width) solid var(--line);
+  padding: var(--space-2) var(--space-4);
 }
 
 .panelHeadText {
@@ -675,8 +671,8 @@ details > .navList {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
-  padding: var(--space-4);
   min-width: 0;
+  padding: var(--space-3) var(--space-4);
 }
 
 /* Gövdesi tablo olan panel: tablo kenardan kenara. */
@@ -732,10 +728,10 @@ details > .navList {
   align-content: start;
   gap: var(--space-1);
   min-width: 0;
-  padding: var(--space-3) var(--space-4) var(--space-4);
   border: var(--border-width) solid var(--line);
   border-radius: var(--radius-md);
   background: var(--surface-raised);
+  padding: var(--space-3);
 }
 
 .tileHead {
@@ -762,12 +758,12 @@ details > .navList {
 }
 
 .tileValue {
-  font-size: var(--font-size-lg);
   font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-tight);
   font-variant-numeric: tabular-nums;
   letter-spacing: var(--letter-spacing-h2);
   overflow-wrap: anywhere;
+  font-size: var(--text-h3);
 }
 
 .tileNote {
@@ -839,9 +835,9 @@ details > .navList {
   align-items: center;
   gap: 6px;
   padding: 0 var(--space-2);
-  border: var(--border-width) solid var(--line);
+  border: var(--border-width) solid color-mix(in srgb, currentColor 28%, transparent);
   border-radius: var(--radius-pill);
-  background: var(--surface-raised);
+  background: color-mix(in srgb, currentColor 9%, var(--surface-raised));
   color: var(--ink-secondary);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
@@ -879,7 +875,7 @@ details > .navList {
 }
 
 .toneNeutral {
-  color: var(--ink-muted);
+  color: var(--status-unknown);
 }
 
 .statusBad {
@@ -902,7 +898,8 @@ details > .navList {
   align-items: center;
   gap: 6px;
   padding: 0 var(--space-2);
-  border: var(--border-width) solid currentColor;
+  border: var(--border-width) solid color-mix(in srgb, currentColor 28%, transparent);
+  background: color-mix(in srgb, currentColor 9%, var(--surface-raised));
   border-radius: var(--radius-pill);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
@@ -927,7 +924,7 @@ details > .navList {
 }
 
 .sevUnknown {
-  color: var(--ink-muted);
+  color: var(--status-unknown);
 }
 
 .sevInfo {
@@ -979,7 +976,7 @@ details > .navList {
 
 .table th,
 .table td {
-  padding: var(--space-2) var(--space-3);
+  padding: 6px var(--space-3);
   border-bottom: var(--border-width) solid var(--line);
   text-align: left;
   vertical-align: top;
@@ -1054,7 +1051,7 @@ details > .navList {
     display: grid;
     grid-template-columns: minmax(96px, 40%) minmax(0, 1fr);
     gap: var(--space-2);
-    padding: var(--space-1) var(--space-3);
+    padding: 6px var(--space-3);
     border-bottom: none;
     text-align: left;
   }
@@ -1079,6 +1076,10 @@ details > .navList {
   flex-wrap: wrap;
   align-items: end;
   gap: var(--space-2) var(--space-3);
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
 }
 
 /* FilterBar ve sayfaların mevcut filtre formları (`form.filters`) aynı yüzeyi alır. */
@@ -1237,8 +1238,8 @@ form.filters,
 }
 
 .emptyPanel {
-  padding: var(--space-6) var(--space-4);
-  border: var(--border-width) dashed var(--line-strong);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--line);
   border-radius: var(--radius-md);
   background: var(--surface-raised);
 }
@@ -2036,10 +2037,6 @@ a.summaryStrip {
   .tile {
     padding: var(--space-3);
   }
-
-  .tileValue {
-    font-size: var(--font-size-md);
-  }
 }
 
 @media (min-width: 1440px) {
@@ -2082,13 +2079,13 @@ a.summaryStrip {
 }
 
 .chartArea {
-  fill: var(--admin-active-bg);
+  fill: color-mix(in srgb, var(--chart-series) 14%, transparent);
 }
 
 .chartLine {
   fill: none;
-  stroke: var(--admin-indicator);
-  stroke-width: 2;
+  stroke: var(--chart-series);
+  stroke-width: 2.5;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
@@ -2101,12 +2098,21 @@ a.summaryStrip {
   vector-effect: non-scaling-stroke;
 }
 
-.chartMax {
-  position: absolute;
-  top: 0;
-  left: 0;
+.chartPlot {
+  display: grid;
+  grid-template-columns: var(--space-8) minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+/* Dikey eksen: üst, orta ve sıfır; yatay kılavuzlarla aynı yükseklikte. */
+.chartTicks {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  margin-block: calc(-0.5em);
+  text-align: right;
   font-size: var(--font-size-xs);
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
   font-variant-numeric: tabular-nums;
 }
 
@@ -2114,15 +2120,16 @@ a.summaryStrip {
   display: flex;
   justify-content: space-between;
   gap: var(--space-2);
+  padding-left: calc(var(--space-8) + var(--space-2));
   font-size: var(--font-size-xs);
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
 }
 
 .chartLegend {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-4);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   color: var(--ink-secondary);
 }
 
@@ -2135,9 +2142,9 @@ a.summaryStrip {
 .legendCurrent,
 .legendPrevious {
   display: inline-block;
-  width: var(--space-4);
+  width: var(--space-6);
   height: 0;
-  border-top: 2px solid var(--admin-indicator);
+  border-top: 3px solid var(--chart-series);
 }
 
 .legendPrevious {
@@ -2161,7 +2168,7 @@ a.summaryStrip {
   display: block;
   height: 100%;
   border-radius: var(--radius-pill);
-  background: var(--admin-indicator);
+  background: var(--chart-series);
 }
 
 .dataSummary {
@@ -2200,14 +2207,703 @@ a.summaryStrip {
   }
 }
 
-/* Genel bakış "Yapılacaklar" (0417): geniş ekranda dört kart tek sırada. */
+/* Menü satırının sayfa içi sekmeleri (Y4-B1). */
+.subTabs {
+  margin-bottom: var(--space-4);
+}
+
+/* ------------------------------------------------------------------ */
+/* Design System 2.0 (karar 0419): ortak yoğunluk, durum ve tablo dili  */
+/* ------------------------------------------------------------------ */
+
+.navIcon {
+  flex-shrink: 0;
+  margin-right: var(--space-2);
+  color: var(--ink-muted);
+}
+
+.navLinkActive .navIcon,
+.navHeadingCurrent .navIcon {
+  color: currentColor;
+}
+
+.navHeadingText {
+  min-width: 0;
+  margin-right: auto;
+}
+
+.panelHeadText .muted {
+  font-size: var(--font-size-xs);
+}
+
+/* Gösterge şeridi: tek yüzey, ince ayraçlar. */
+.statStrip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--border-width);
+  overflow: hidden;
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--line);
+  align-self: start;
+}
+
+.stat {
+  flex: 1 1 150px;
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  background: var(--surface-raised);
+  color: inherit;
+  text-decoration: none;
+}
+
+.statLink:hover {
+  background: var(--surface-hover);
+}
+
+.statLink:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: calc(-1 * var(--focus-ring-width));
+}
+
+.statLabel {
+  color: var(--ink-secondary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+}
+
+.statLink .statLabel::after {
+  content: "\a0›";
+  color: var(--ink-muted);
+}
+
+.statRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.statValue {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-heading);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.statChange {
+  color: var(--ink-secondary);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.statStatus {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+}
+
+.statNote {
+  color: var(--ink-muted);
+  font-size: var(--font-size-xs);
+}
+
+.statWarn {
+  box-shadow: inset 0 2px 0 var(--status-warn);
+}
+
+.statWarn .statValue,
+.statWarn .statStatus {
+  color: var(--status-warn);
+}
+
+.statCritical {
+  box-shadow: inset 0 2px 0 var(--status-error);
+}
+
+.statCritical .statValue,
+.statCritical .statStatus {
+  color: var(--status-error);
+}
+
+/* Genel bakış: başlık, kartlar, operasyon merkezi, yan yana iki grafik. */
+.overviewHead .pageTitle {
+  font-size: var(--font-size-xl);
+  letter-spacing: var(--letter-spacing-h2);
+}
+
+.statCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: var(--space-2);
+}
+
+.statCards > .stat {
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.statHero {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* İlk kart (toplam hesap) dönem göstergelerinden ayrı durur. */
+.statHero > .stat:first-child {
+  grid-column: 1 / -1;
+  align-content: center;
+  border-color: var(--chart-series);
+  background: var(--selected-bg);
+}
+
+.statHero > .stat:first-child .statValue {
+  font-size: var(--font-size-xl);
+}
+
+.statHero > .stat:first-child :is(.statLabel, .statNote) {
+  color: var(--ink);
+}
+
+@media (min-width: 640px) {
+  .statCards {
+    gap: var(--space-3);
+  }
+
+  .statHero {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 @media (min-width: 1024px) {
-  .todoGrid {
+  .statHero {
+    grid-template-columns: minmax(0, 1.25fr) repeat(3, minmax(0, 1fr));
+  }
+
+  .statHero > .stat:first-child {
+    grid-column: 1;
+    grid-row: span 2;
+  }
+}
+
+.charts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+@media (min-width: 1200px) {
+  .charts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ops {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  overflow: hidden;
+}
+
+.opsHead {
+  padding: var(--space-2) var(--space-4);
+  border-bottom: var(--border-width) solid var(--line);
+}
+
+.todo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: var(--border-width);
+  border-bottom: var(--border-width) solid var(--line);
+  background: var(--line);
+}
+
+.opsBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--border-width);
+  background: var(--line);
+}
+
+.opsPart {
+  min-width: 0;
+  background: var(--surface-raised);
+}
+
+@media (min-width: 1024px) {
+  .opsBody {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.opsTitle {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  background: var(--surface);
+  color: var(--ink-secondary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.opsPart > .muted {
+  padding: var(--space-3) var(--space-4);
+}
+
+/* Operasyon merkezinde bağlam satırı ayrıntının içinde kalır. */
+.ops .alertItem {
+  padding: var(--space-2) var(--space-4);
+}
+
+.ops .alertMeta {
+  display: none;
+}
+
+.opsTally {
+  font-weight: var(--font-weight-regular);
+}
+
+.stages {
+  display: grid;
+  gap: var(--border-width);
+  margin: 0;
+  padding: 0;
+  background: var(--line);
+  list-style: none;
+}
+
+.stages li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(7.5em, auto);
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-4);
+  background: var(--surface-raised);
+}
+
+.stages li > :last-child {
+  justify-self: end;
+}
+
+.opsFoot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-top: var(--border-width) solid var(--line);
+  font-size: var(--font-size-xs);
+}
+
+.block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  padding-top: var(--space-6);
+}
+
+.blockHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: var(--border-width) solid var(--line-strong);
+}
+
+.blockHead .sectionTitle {
+  font-size: var(--font-size-md);
+}
+
+.blockScope {
+  color: var(--ink-muted);
+  font-size: var(--font-size-xs);
+}
+
+.blockAction {
+  margin-left: auto;
+  font-size: var(--font-size-xs);
+}
+
+.split,
+.split3 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+@media (min-width: 1024px) {
+  .split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .split3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.barList,
+.barBox {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+
+.barBox .barList {
+  padding: 0;
+  border: none;
+}
+
+.barBox > a {
+  justify-self: start;
+  font-size: var(--font-size-xs);
+}
+
+.barListTitle {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.barList ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.barList li,
+.meter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px var(--space-2);
+}
+
+.barListLabel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.barListValue {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-medium);
+}
+
+.barListTrack {
+  grid-column: 1 / -1;
+  display: block;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-hover);
+  overflow: hidden;
+}
+
+.barListFill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--chart-series);
+}
+
+.barListFill.toneWarning {
+  background: var(--status-warn);
+}
+
+.barListFill.toneCritical {
+  background: var(--status-error);
+}
+
+.barListFill.toneSuccess {
+  background: var(--status-ok);
+}
+
+.meters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: var(--space-3) var(--space-6);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+
+.chartBar {
+  fill: var(--chart-series);
+}
+
+.chartReadout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.chartReadout strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.panelSkeleton {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+
+/* Genel bakışta iki grafik ilk ekrana sığsın. */
+.charts .chartFrame {
+  height: calc(var(--space-32) + var(--space-4));
+}
+
+.charts .panelBody {
+  gap: var(--space-2);
+}
+
+.barListLabel::first-letter {
+  text-transform: uppercase;
+}
+
+/* Telefonda ikincil içerik açılır; geniş ekranda düğme yoktur. */
+.fold,
+.foldBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.foldToggle {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .foldToggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: var(--space-12);
+    padding: var(--space-2) var(--space-3);
+    border: var(--border-width) solid var(--line-strong);
+    border-radius: var(--radius-md);
+    background: var(--surface-raised);
+    color: var(--ink);
+    font: inherit;
+    font-weight: var(--font-weight-medium);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .fold[data-open="false"] > .foldBody {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Y4-C2: filtre kartı, yan yana paneller ve ayrıntı yerleşimi         */
+/* ------------------------------------------------------------------ */
+
+.nowrap {
+  white-space: nowrap;
+}
+
+/* Arama ve filtre tek kartta; iç formlar ayraçla ayrılır. */
+.filterCard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+
+.filterCard form {
+  border: none;
+  background: none;
+}
+
+.filterCard > * + * {
+  border-top: var(--border-width) solid var(--line);
+}
+
+.filterCard > div > :not(form) {
+  padding: 0 var(--space-3) var(--space-3);
+}
+
+.filterGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr));
+  align-items: end;
+}
+
+.filterGrid :is(select, input) {
+  width: 100%;
+  min-width: 0;
+}
+
+.searchRow > label {
+  flex: 1 1 260px;
+}
+
+.searchRow > label > input {
+  width: 100%;
+}
+
+/* Ana içerik + dar yan sütun (ayrıntı ve düzenleme ekranları). */
+.sideLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@media (min-width: 1200px) {
+  .sideLayout {
+    grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  }
+}
+
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-content: start;
+  min-width: 0;
+}
+
+.formEditor {
+  min-width: 0;
+}
+
+.formCard {
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+
+.formCard .textArea {
+  min-height: 112px;
+}
+
+.table .inlineForm {
+  flex-wrap: nowrap;
+}
+
+/* Telefonda hesap kartı: alanlar iki sütun, etiket değerin üstünde. */
+@media (max-width: 639px) {
+  .tableStack.compactStack tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: var(--space-1);
+  }
+
+  .tableStack.compactStack td {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 0;
+    padding-block: 0;
+  }
+
+  .tableStack.compactStack td:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .tableStack.compactStack td:first-child::before {
+    content: none;
+  }
+
+  .tableStack.compactStack .nowrap {
+    white-space: normal;
+  }
+}
+
+/* Serbest metin yanıtları: tek satırlık kayıtlar, ayraçlı. */
+.answerList {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-sm);
+}
+
+.answerList li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-4);
+  padding: var(--space-2) 0;
+  border-bottom: var(--border-width) solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.answerList li:last-child {
+  border-bottom: none;
+}
+
+.answerText {
+  white-space: pre-wrap;
+  min-width: 0;
+}
+
+/* Dört gösterge: telefonda iki sütun, geniş ekranda tek satır. */
+.kpiFour {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+@media (min-width: 1024px) {
+  .kpiFour {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
-/* Menü satırının sayfa içi sekmeleri (Y4-B1). */
-.subTabs {
-  margin-bottom: var(--space-4);
+/* Göstergeler satırın tamamını doldurur. */
+.tilesFill {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: var(--space-3);
+}
+
+.pagePath {
+  display: block;
+  color: var(--ink-muted);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}
+
+.techSummary {
+  min-height: var(--admin-control-height);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-size: var(--font-size-sm);
+}
+
+.techDetails ul {
+  margin: var(--space-1) 0;
+  padding-inline-start: var(--space-4);
 }

@@ -5,7 +5,7 @@ import type {
   UserSessionsView,
 } from "@arilla/core";
 import styles from "../../admin.module.css";
-import { KeyValues, Pager, Section } from "../../admin-ui.tsx";
+import { KeyValues, Pager, Panel } from "../../admin-ui.tsx";
 import {
   activityKindLabel,
   authEventLabel,
@@ -43,7 +43,7 @@ export function ActivityTab({ view, paging }: { view: UserActivityView; paging: 
   const since = counters.analyticsCountersSince;
   return (
     <>
-      <Section id="analitik-sayaclar" title="Analitik sayaçları">
+      <Panel id="analitik-sayaclar" title="Analitik sayaçları">
         <p className={styles.muted}>
           Yalnızca analitik rızası varken sayılır. Rıza yoksa ya da geri alındıysa sayaçlar
           bilinmiyor görünür; geçmiş uydurulmaz.
@@ -59,8 +59,8 @@ export function ActivityTab({ view, paging }: { view: UserActivityView; paging: 
             ],
           ]}
         />
-      </Section>
-      <Section id="analitik-olaylar" title="Son olaylar">
+      </Panel>
+      <Panel id="analitik-olaylar" title="Son olaylar">
         {view.events.length === 0 ? (
           <p className={styles.muted}>Kayıtlı analitik olayı yok.</p>
         ) : (
@@ -103,7 +103,7 @@ export function ActivityTab({ view, paging }: { view: UserActivityView; paging: 
           next={paging.next(view.nextCursor)}
           nextLabel="Daha eski olaylar"
         />
-      </Section>
+      </Panel>
     </>
   );
 }
@@ -111,7 +111,7 @@ export function ActivityTab({ view, paging }: { view: UserActivityView; paging: 
 export function SessionsTab({ view, paging }: { view: UserSessionsView; paging: TabPaging }) {
   return (
     <>
-      <Section id="aktif-oturumlar" title="Aktif oturumlar">
+      <Panel id="aktif-oturumlar" title="Aktif oturumlar">
         <p className={styles.muted}>
           Yalnızca kaba cihaz, tarayıcı ve ülke. IP adresi ve tarayıcı kimliği gösterilmez.
         </p>
@@ -145,8 +145,8 @@ export function SessionsTab({ view, paging }: { view: UserSessionsView; paging: 
             </table>
           </TableScroll>
         )}
-      </Section>
-      <Section id="giris-gecmisi" title="Giriş ve çıkış geçmişi">
+      </Panel>
+      <Panel id="giris-gecmisi" title="Giriş ve çıkış geçmişi">
         {view.authEvents.length === 0 ? (
           <p className={styles.muted}>
             Kayıt yok. Giriş geçmişi bu özellik açıldıktan sonra tutulmaya başladı.
@@ -181,7 +181,7 @@ export function SessionsTab({ view, paging }: { view: UserSessionsView; paging: 
           next={paging.next(view.nextCursor)}
           nextLabel="Daha eski kayıtlar"
         />
-      </Section>
+      </Panel>
     </>
   );
 }
@@ -189,7 +189,7 @@ export function SessionsTab({ view, paging }: { view: UserSessionsView; paging: 
 export function SearchesTab({ view, paging }: { view: UserSearchesView; paging: TabPaging }) {
   return (
     <>
-      <Section id="hak-kayitlari" title="Fotoğrafla ve linkle aramalar (hak kaydı)">
+      <Panel id="hak-kayitlari" title="Fotoğrafla ve linkle aramalar (hak kaydı)">
         <p className={styles.muted}>
           Hizmet kaydıdır: arama hakkı harcaması ve iadesi. Analitik rızasından bağımsız tutulur.
           {view.chargesTruncated ? " Yalnızca en yeni 50 kayıt gösteriliyor." : ""}
@@ -228,8 +228,8 @@ export function SearchesTab({ view, paging }: { view: UserSearchesView; paging: 
             </table>
           </TableScroll>
         )}
-      </Section>
-      <Section id="metin-aramalari" title="Metin aramaları (analitik)">
+      </Panel>
+      <Panel id="metin-aramalari" title="Metin aramaları (analitik)">
         <p className={styles.muted}>
           Yalnızca analitik rızası varken kaydedilir. Sorgu metni normalleştirilmiştir ve 90 günde
           silinir. Toplam: {formatCounterSince(view.textSearchCount, view.analyticsCountersSince)}.
@@ -270,14 +270,14 @@ export function SearchesTab({ view, paging }: { view: UserSearchesView; paging: 
           next={paging.next(view.nextCursor)}
           nextLabel="Daha eski aramalar"
         />
-      </Section>
+      </Panel>
     </>
   );
 }
 
 export function AffiliateTab({ view, paging }: { view: UserAffiliateView; paging: TabPaging }) {
   return (
-    <Section id="attribution" title="Attribution kaydı">
+    <Panel id="attribution" title="Attribution kaydı">
       <p className={styles.muted}>
         Mağazaya giden bağlantıların attribution kaydıdır; komisyon mutabakatı ve kullanıcı desteği
         içindir. Bu kayıtlardan ilgi alanı ya da segment çıkarılmaz ve analitik sayaçlarına
@@ -343,6 +343,6 @@ export function AffiliateTab({ view, paging }: { view: UserAffiliateView; paging
         next={paging.next(view.nextCursor)}
         nextLabel="Daha eski kayıtlar"
       />
-    </Section>
+    </Panel>
   );
 }

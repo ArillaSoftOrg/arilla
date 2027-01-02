@@ -22,6 +22,7 @@ import {
   istanbulToday,
   listLibrary,
   listSavedItems,
+  listSavedProductIds,
   type MobileDiscover,
   type MobileOffer,
   type MobileProductDetail,
@@ -33,6 +34,7 @@ import {
   removeLibraryItem,
   removeSavedItem,
   resolveProductSlug,
+  SAVED_LOOKUP_LIMIT,
   type SessionUser,
   saveItem,
   todaySlotDate,
@@ -133,6 +135,16 @@ export async function library(request: Request, user: SessionUser): Promise<Resp
       page.items.map((item) => ({ ...item, minPrice: item.inStock ? item.minPrice : null })),
     ),
   });
+}
+
+/** Kartlardaki kalp durumu: sorulan kimliklerden kayıtlı olanlar; tek okuma, yazma yok. */
+export async function savedIds(request: Request, user: SessionUser): Promise<Response> {
+  const ids = (new URL(request.url).searchParams.get("ids") ?? "")
+    .split(",")
+    .map(Number)
+    .filter((id) => Number.isSafeInteger(id) && id > 0);
+  if (ids.length === 0 || ids.length > SAVED_LOOKUP_LIMIT) return fail(400, "invalid_input");
+  return json({ ids: await listSavedProductIds(getDatabase(), user.id, ids) });
 }
 
 export async function removeFromLibrary(user: SessionUser, productId: string): Promise<Response> {

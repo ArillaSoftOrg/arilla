@@ -1,5 +1,6 @@
 import type { TrendProductItem, TrendSummary } from "@arilla/core";
-import { formatStartingPrice, formatTRY, ProductImage } from "@arilla/ui";
+import { ProductCard } from "@arilla/ui";
+import { SaveHeart } from "../favorites/saved-products.tsx";
 import { offerCountLabel } from "../lib/search/search-results.tsx";
 import { ShareButtonClient } from "../share-button-client.tsx";
 import { COVER_SIZES, TrendCover } from "./editorial-cards.tsx";
@@ -56,41 +57,22 @@ export function TrendDetailHero({
   );
 }
 
-/**
- * Editoryal urun karti: cercevesiz, gorsel odakli. Kartin tamami tek baglanti (`/urun/<slug>`);
- * gorsel dekoratif (`alt=""`), adi baslik tasir. Fotograf KIRPILMAZ (`contain`): urun uzerindeki
- * yazilar gorunur kalir. Fiyat/marka/magaza sayisi yalniz katalog verisidir; hicbiri hesaplanmaz.
- */
+/** Ortak urun karti (karar 0399). Marka/fiyat/magaza sayisi yalniz katalog verisidir; hicbiri hesaplanmaz. */
 function TrendProductCard({ item, index }: { item: TrendProductItem; index: number }) {
-  const stores = offerCountLabel(item.offerCount);
   return (
-    <a href={`/urun/${item.slug}`} className={styles.card}>
-      <span className={styles.tile}>
-        {item.primaryImageUrl ? (
-          <ProductImage
-            src={item.primaryImageUrl}
-            alt=""
-            fit="contain"
-            loading={index < EAGER_PRODUCT_COUNT ? "eager" : "lazy"}
-            sizes={PRODUCT_SIZES}
-            className={styles.image}
-          />
-        ) : null}
-      </span>
-      <span className={styles.cardBody}>
-        {/* Marka yoksa da satir yeri ayrilir: baslik, fiyat ve magaza satiri kartlar arasi hizali kalir. */}
-        <span className={styles.brand}>{item.brandName}</span>
-        <span className={styles.productTitle}>{item.title}</span>
-        <span className={styles.price}>
-          {item.minPrice === null
-            ? "—"
-            : item.priceFromVariants
-              ? formatStartingPrice(item.minPrice)
-              : formatTRY(item.minPrice)}
-        </span>
-        {stores ? <span className={styles.stores}>{stores}</span> : null}
-      </span>
-    </a>
+    <ProductCard
+      href={`/urun/${item.slug}`}
+      title={item.title}
+      brand={item.brandName}
+      imageUrl={item.primaryImageUrl}
+      imageLoading={index < EAGER_PRODUCT_COUNT ? "eager" : "lazy"}
+      imageSizes={PRODUCT_SIZES}
+      minPrice={item.minPrice}
+      priceFrom={item.priceFromVariants ?? false}
+      offerCount={item.offerCount}
+      offerCountLabel={offerCountLabel}
+      action={<SaveHeart productId={item.productId} title={item.title} />}
+    />
   );
 }
 

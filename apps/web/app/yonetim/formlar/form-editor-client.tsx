@@ -143,229 +143,244 @@ export function FormEditorClient(
 
   return (
     <form
-      className={styles.formGrid}
+      className={styles.formEditor}
       onSubmit={(event) => {
         event.preventDefault();
         void submit();
       }}
     >
-      <label>
-        <span className={styles.meta}>Başlık (kullanıcıya görünür)</span>
-        <input
-          required
-          maxLength={200}
-          value={state.title}
-          onChange={(event) => patch({ title: event.target.value })}
-        />
-      </label>
-      <label>
-        <span className={styles.meta}>Açıklama (isteğe bağlı)</span>
-        <textarea
-          maxLength={2000}
-          className={styles.textArea}
-          value={state.description}
-          onChange={(event) => patch({ description: event.target.value })}
-        />
-      </label>
-      <label>
-        <span className={styles.meta}>
-          Adres: /anket/… (küçük harf, rakam, tire{slugLocked ? "; yayından sonra değişmez" : ""})
-        </span>
-        <input
-          required
-          minLength={3}
-          maxLength={80}
-          pattern="[a-z0-9]+(-[a-z0-9]+)*"
-          disabled={slugLocked}
-          value={state.slug}
-          onChange={(event) => patch({ slug: event.target.value })}
-        />
-      </label>
-      <label>
-        <span className={styles.meta}>Tür</span>
-        <select
-          value={state.kind}
-          onChange={(event) => {
-            const kind = event.target.value as FormEditorInitial["kind"];
-            patch({
-              kind,
-              ...(kind === "onboarding" && state.audience === "public"
-                ? { audience: "early_access" as const }
-                : {}),
-            });
-          }}
-        >
-          <option value="survey">Anket</option>
-          <option value="onboarding">Onboarding (erken erişim sonrası bir kez gösterilir)</option>
-        </select>
-      </label>
-      <label>
-        <span className={styles.meta}>Hedef kitle</span>
-        <select
-          value={state.audience}
-          onChange={(event) =>
-            patch({ audience: event.target.value as FormEditorInitial["audience"] })
-          }
-        >
-          <option value="public" disabled={state.kind === "onboarding"}>
-            Herkese açık (giriş gerekmez)
-          </option>
-          <option value="authenticated">Giriş yapmış kullanıcılar</option>
-          <option value="early_access">Erken erişim üyeleri</option>
-        </select>
-      </label>
-      <label>
-        <input
-          type="checkbox"
-          checked={state.allowSkip}
-          onChange={(event) => patch({ allowSkip: event.target.checked })}
-        />{" "}
-        <span className={styles.meta}>
-          “Şimdilik geç” seçeneği olsun (giriş yapmış kullanıcılar)
-        </span>
-      </label>
-      <label>
-        <input
-          type="checkbox"
-          checked={state.allowMultipleResponses}
-          onChange={(event) => patch({ allowMultipleResponses: event.target.checked })}
-        />{" "}
-        <span className={styles.meta}>Aynı kişi birden fazla kez yanıtlayabilsin</span>
-      </label>
-      <label>
-        <span className={styles.meta}>Başlangıç (Türkiye saati, isteğe bağlı)</span>
-        <input
-          type="datetime-local"
-          value={state.startsAt}
-          onChange={(event) => patch({ startsAt: event.target.value })}
-        />
-      </label>
-      <label>
-        <span className={styles.meta}>Bitiş (Türkiye saati, isteğe bağlı)</span>
-        <input
-          type="datetime-local"
-          value={state.endsAt}
-          onChange={(event) => patch({ endsAt: event.target.value })}
-        />
-      </label>
-
-      <h3 className={styles.sectionTitle}>Sorular</h3>
-      {questionsLocked ? (
-        <p className={styles.muted}>
-          Bu forma yanıt geldiği için sorular değiştirilemez. Başlık, açıklama, tarih ve hedef kitle
-          düzenlenebilir.
-        </p>
-      ) : null}
-      {state.questions.map((question, index) => (
-        <fieldset
-          // biome-ignore lint/suspicious/noArrayIndexKey: soru kimliği yok; sıra kimliktir.
-          key={index}
-          disabled={questionsLocked}
-          className={styles.formGrid}
-        >
-          <legend className={styles.meta}>Soru {index + 1}</legend>
-          <label>
-            <span className={styles.meta}>Soru metni</span>
-            <input
-              required
-              maxLength={300}
-              value={question.label}
-              onChange={(event) => patchQuestion(index, { label: event.target.value })}
-            />
-          </label>
-          <label>
-            <span className={styles.meta}>Yardımcı açıklama (isteğe bağlı)</span>
-            <input
-              maxLength={1000}
-              value={question.description}
-              onChange={(event) => patchQuestion(index, { description: event.target.value })}
-            />
-          </label>
-          <label>
-            <span className={styles.meta}>Soru türü</span>
-            <select
-              value={question.type}
-              onChange={(event) =>
-                patchQuestion(index, { type: event.target.value as QuestionType })
-              }
-            >
-              {(Object.keys(TYPE_LABELS) as QuestionType[]).map((type) => (
-                <option key={type} value={type}>
-                  {TYPE_LABELS[type]}
-                </option>
-              ))}
-            </select>
-          </label>
-          {question.type === "single_choice" || question.type === "multiple_choice" ? (
+      <div className={styles.sideLayout}>
+        <div className={styles.stack}>
+          <section className={`${styles.formGrid} ${styles.formCard}`} aria-label="Form bilgileri">
+            <h2 className={styles.sectionTitle}>Form bilgileri</h2>
             <label>
-              <span className={styles.meta}>Seçenekler (her satıra bir seçenek, en az 2)</span>
-              <textarea
-                className={styles.textArea}
-                value={question.options}
-                onChange={(event) => patchQuestion(index, { options: event.target.value })}
+              <span className={styles.meta}>Başlık (kullanıcıya görünür)</span>
+              <input
+                required
+                maxLength={200}
+                value={state.title}
+                onChange={(event) => patch({ title: event.target.value })}
               />
             </label>
+            <label>
+              <span className={styles.meta}>Açıklama (isteğe bağlı)</span>
+              <textarea
+                maxLength={2000}
+                className={styles.textArea}
+                value={state.description}
+                onChange={(event) => patch({ description: event.target.value })}
+              />
+            </label>
+            <label>
+              <span className={styles.meta}>
+                Adres: /anket/… (küçük harf, rakam, tire
+                {slugLocked ? "; yayından sonra değişmez" : ""})
+              </span>
+              <input
+                required
+                minLength={3}
+                maxLength={80}
+                pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                disabled={slugLocked}
+                value={state.slug}
+                onChange={(event) => patch({ slug: event.target.value })}
+              />
+            </label>
+          </section>
+
+          <h2 className={styles.sectionTitle}>Sorular</h2>
+          {questionsLocked ? (
+            <p className={styles.muted}>
+              Bu forma yanıt geldiği için sorular değiştirilemez. Başlık, açıklama, tarih ve hedef
+              kitle düzenlenebilir.
+            </p>
           ) : null}
+          {state.questions.map((question, index) => (
+            <fieldset
+              // biome-ignore lint/suspicious/noArrayIndexKey: soru kimliği yok; sıra kimliktir.
+              key={index}
+              disabled={questionsLocked}
+              className={`${styles.formGrid} ${styles.formCard}`}
+            >
+              <legend className={styles.meta}>Soru {index + 1}</legend>
+              <label>
+                <span className={styles.meta}>Soru metni</span>
+                <input
+                  required
+                  maxLength={300}
+                  value={question.label}
+                  onChange={(event) => patchQuestion(index, { label: event.target.value })}
+                />
+              </label>
+              <label>
+                <span className={styles.meta}>Yardımcı açıklama (isteğe bağlı)</span>
+                <input
+                  maxLength={1000}
+                  value={question.description}
+                  onChange={(event) => patchQuestion(index, { description: event.target.value })}
+                />
+              </label>
+              <label>
+                <span className={styles.meta}>Soru türü</span>
+                <select
+                  value={question.type}
+                  onChange={(event) =>
+                    patchQuestion(index, { type: event.target.value as QuestionType })
+                  }
+                >
+                  {(Object.keys(TYPE_LABELS) as QuestionType[]).map((type) => (
+                    <option key={type} value={type}>
+                      {TYPE_LABELS[type]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {question.type === "single_choice" || question.type === "multiple_choice" ? (
+                <label>
+                  <span className={styles.meta}>Seçenekler (her satıra bir seçenek, en az 2)</span>
+                  <textarea
+                    className={styles.textArea}
+                    value={question.options}
+                    onChange={(event) => patchQuestion(index, { options: event.target.value })}
+                  />
+                </label>
+              ) : null}
+              <label>
+                <input
+                  type="checkbox"
+                  checked={question.required}
+                  onChange={(event) => patchQuestion(index, { required: event.target.checked })}
+                />{" "}
+                <span className={styles.meta}>Zorunlu</span>
+              </label>
+              <div className={styles.row}>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={index === 0}
+                  onClick={() => moveQuestion(index, -1)}
+                >
+                  Yukarı
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={index === state.questions.length - 1}
+                  onClick={() => moveQuestion(index, 1)}
+                >
+                  Aşağı
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() =>
+                    patch({ questions: state.questions.filter((_, i) => i !== index) })
+                  }
+                >
+                  Sil
+                </Button>
+              </div>
+            </fieldset>
+          ))}
+          {questionsLocked ? null : (
+            <div className={styles.row}>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={state.questions.length >= 30}
+                onClick={() => patch({ questions: [...state.questions, { ...EMPTY_QUESTION }] })}
+              >
+                Soru ekle
+              </Button>
+            </div>
+          )}
+        </div>
+        <section className={`${styles.formGrid} ${styles.formCard}`} aria-label="Yayın ayarları">
+          <h2 className={styles.sectionTitle}>Yayın ayarları</h2>
+          <label>
+            <span className={styles.meta}>Tür</span>
+            <select
+              value={state.kind}
+              onChange={(event) => {
+                const kind = event.target.value as FormEditorInitial["kind"];
+                patch({
+                  kind,
+                  ...(kind === "onboarding" && state.audience === "public"
+                    ? { audience: "early_access" as const }
+                    : {}),
+                });
+              }}
+            >
+              <option value="survey">Anket</option>
+              <option value="onboarding">
+                Onboarding (erken erişim sonrası bir kez gösterilir)
+              </option>
+            </select>
+          </label>
+          <label>
+            <span className={styles.meta}>Hedef kitle</span>
+            <select
+              value={state.audience}
+              onChange={(event) =>
+                patch({ audience: event.target.value as FormEditorInitial["audience"] })
+              }
+            >
+              <option value="public" disabled={state.kind === "onboarding"}>
+                Herkese açık (giriş gerekmez)
+              </option>
+              <option value="authenticated">Giriş yapmış kullanıcılar</option>
+              <option value="early_access">Erken erişim üyeleri</option>
+            </select>
+          </label>
           <label>
             <input
               type="checkbox"
-              checked={question.required}
-              onChange={(event) => patchQuestion(index, { required: event.target.checked })}
+              checked={state.allowSkip}
+              onChange={(event) => patch({ allowSkip: event.target.checked })}
             />{" "}
-            <span className={styles.meta}>Zorunlu</span>
+            <span className={styles.meta}>
+              “Şimdilik geç” seçeneği olsun (giriş yapmış kullanıcılar)
+            </span>
           </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={state.allowMultipleResponses}
+              onChange={(event) => patch({ allowMultipleResponses: event.target.checked })}
+            />{" "}
+            <span className={styles.meta}>Aynı kişi birden fazla kez yanıtlayabilsin</span>
+          </label>
+          <label>
+            <span className={styles.meta}>Başlangıç (Türkiye saati, isteğe bağlı)</span>
+            <input
+              type="datetime-local"
+              value={state.startsAt}
+              onChange={(event) => patch({ startsAt: event.target.value })}
+            />
+          </label>
+          <label>
+            <span className={styles.meta}>Bitiş (Türkiye saati, isteğe bağlı)</span>
+            <input
+              type="datetime-local"
+              value={state.endsAt}
+              onChange={(event) => patch({ endsAt: event.target.value })}
+            />
+          </label>
+
+          {message ? (
+            <p
+              role={message.error ? "alert" : "status"}
+              className={message.error ? styles.statusBad : styles.muted}
+            >
+              {message.text}
+            </p>
+          ) : null}
           <div className={styles.row}>
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={index === 0}
-              onClick={() => moveQuestion(index, -1)}
-            >
-              Yukarı
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={index === state.questions.length - 1}
-              onClick={() => moveQuestion(index, 1)}
-            >
-              Aşağı
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => patch({ questions: state.questions.filter((_, i) => i !== index) })}
-            >
-              Sil
+            <Button type="submit" variant="accent" disabled={pending}>
+              {editing ? "Değişiklikleri kaydet" : "Taslak oluştur"}
             </Button>
           </div>
-        </fieldset>
-      ))}
-      {questionsLocked ? null : (
-        <div className={styles.row}>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={state.questions.length >= 30}
-            onClick={() => patch({ questions: [...state.questions, { ...EMPTY_QUESTION }] })}
-          >
-            Soru ekle
-          </Button>
-        </div>
-      )}
-
-      {message ? (
-        <p
-          role={message.error ? "alert" : "status"}
-          className={message.error ? styles.statusBad : styles.muted}
-        >
-          {message.text}
-        </p>
-      ) : null}
-      <div className={styles.row}>
-        <Button type="submit" variant="accent" disabled={pending}>
-          {editing ? "Değişiklikleri kaydet" : "Taslak oluştur"}
-        </Button>
+        </section>
       </div>
     </form>
   );

@@ -10,6 +10,7 @@ import { Section } from "@arilla/ui";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { SavedProductsProvider } from "../../favorites/saved-products.tsx";
 import { requireProductAccess } from "../../lib/dal.ts";
 import { trendShareMetadata } from "../../lib/share-metadata.ts";
 import { TREND_COPY } from "../trend-copy.ts";
@@ -54,7 +55,7 @@ export async function generateMetadata({
  * Gecersiz/yayinlanmamis/yeterli urunu olmayan trend 404.
  */
 export default async function TrendDetailPage({ params }: { params: Promise<{ slug: string }> }) {
-  await requireProductAccess();
+  const user = await requireProductAccess();
   const { slug } = await params;
   const detail = await getTrend(slug);
   if (!detail) notFound();
@@ -98,7 +99,9 @@ export default async function TrendDetailPage({ params }: { params: Promise<{ sl
           eyebrow={eyebrowOf(own)}
           shareUrl={`${readAppUrl() ?? ""}/trendler/${trend.slug}`}
         />
-        <TrendProductGrid products={products} />
+        <SavedProductsProvider signedIn={Boolean(user)}>
+          <TrendProductGrid products={products} />
+        </SavedProductsProvider>
       </div>
       <ContinueExploring trends={related} />
     </Section>

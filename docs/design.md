@@ -252,6 +252,14 @@ en yüksek fiyat, düşüş oranı, "Düşüş oranı" dışındaki sıralama) s
 henüz uygulanmamış değer nötrdür; "Uygula" siyah/beyaz kalır. `forced-colors`'ta bu alanlar alt çizgi
 yerine kalın çerçeveyle ayrılır.
 
+## Yönetim paneli dili (karar 0419, Y4-C1)
+
+- Anlam renkleri: `--status-ok` (başarı), `--status-error` (hata), `--status-warn` (uyarı), `--status-unknown`
+  (bilinmiyor/denetlenemedi); hepsi mevcut belirteçlere takma addır. Renk her zaman metinle birlikte yazılır.
+- Kompakt gösterge: `StatStrip`/`Stat`. Dağılım: `BarList`. Tavan doluluğu: `Meter`. Sayfa bölümü: `Block`
+  (veri kaynağı ve kapsam başlıkta bir kez). Günlük sayılar: `BarChart`; dönem karşılaştırmalı eğri: `LineChart`.
+- Menü grupları satır içi SVG simge taşır (`admin-icons.tsx`); ad her zaman yazılıdır.
+
 ## Tipografi
 
 İki zorunlu kısıt:
@@ -431,7 +439,7 @@ odak göstergesi varsa yazılır. Odak rengi koda gömülmez — Faz 0'da
 Beyaz zeminli ürün fotoğrafı koyu arka planda yüzen bir dikdörtgen gibi
 durur. Kart zemini `--surface-raised` olur, fotoğraf o kartın içinde kalır.
 
-`/trendler` kolajları ve koleksiyon detayındaki ürün karoları bunun dışındadır (karar 0347):
+`/trendler` kolajları bunun dışındadır (karar 0347; koleksiyon detayındaki ürünler ortak kartı kullanır, karar 0399):
 fotoğraf `mix-blend-mode: multiply` ile `--media-mat` yüzeyine erir, kolaj karoları arasında
 `--media-mat-gap` ince ayırıcı durur. Açık temada bu belirteçler eski değerlerin aynısıdır
 (`--surface`, `--surface-raised`); koyu temada yumuşak nötr mat (sayfa zeminine 13.54:1, ayırıcı
