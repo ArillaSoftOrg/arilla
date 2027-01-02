@@ -3,6 +3,7 @@ import { type Href, router } from "expo-router";
 import { useEffect, useState } from "react";
 import { useAuth } from "../../lib/auth";
 import { haptic, hapticsEnabled, setHapticsEnabled } from "../../lib/haptics";
+import { replayOnboarding } from "../../lib/onboarding";
 import { prefs, type ThemeChoice } from "../../lib/prefs";
 import { setSoundsEnabled, soundsEnabled } from "../../lib/sound";
 import { ChoiceMenu, Row, Section, SwitchRow } from "../../ui/rows";
@@ -136,6 +137,17 @@ export default function Settings() {
           onPress={go("/settings/updates")}
         />
       </Section>
+
+      {/* Geçici geliştirme satırı: yalnız geliştirme derlemesinde görünür; yayın öncesi kaldırılır. */}
+      {__DEV__ ? (
+        <Section title="Geliştirici">
+          <Row
+            icon="refresh-outline"
+            label="Tanıtımı yeniden başlat"
+            onPress={() => void replayOnboarding()}
+          />
+        </Section>
+      ) : null}
 
       <ChoiceMenu
         y={menu}
