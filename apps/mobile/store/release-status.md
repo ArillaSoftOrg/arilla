@@ -80,11 +80,15 @@ yönlendirebildiği için ilk dördü tanımlı; 503 bu son değişkenin eksik o
 
 **Sunucu (onay gerekir).** Değer gizli değildir; diğer satırlar ekrana basılmaz.
 ```bash
-sudo grep -c '^APPLE_NATIVE_CLIENT_ID=' /opt/arilla/env/web.env     # 0 ya da 1
-sudo cp -p /opt/arilla/env/web.env /opt/arilla/env/web.env.bak-apple
-# 0 ise ekle, 1 ise değerini yaz:
-echo 'APPLE_NATIVE_CLIENT_ID=com.manicepte.app' | sudo tee -a /opt/arilla/env/web.env >/dev/null
-sudo sed -i 's/^APPLE_NATIVE_CLIENT_ID=.*/APPLE_NATIVE_CLIENT_ID=com.manicepte.app/' /opt/arilla/env/web.env
+F=/opt/arilla/env/web.env
+sudo grep -c '^APPLE_NATIVE_CLIENT_ID=' $F                 # yalnız sayı basar: 0 ya da 1
+sudo cp -p $F $F.bak-apple
+if sudo grep -q '^APPLE_NATIVE_CLIENT_ID=' $F; then
+  sudo sed -i 's/^APPLE_NATIVE_CLIENT_ID=.*/APPLE_NATIVE_CLIENT_ID=com.manicepte.app/' $F
+else
+  echo 'APPLE_NATIVE_CLIENT_ID=com.manicepte.app' | sudo tee -a $F >/dev/null
+fi
+sudo grep '^APPLE_NATIVE_CLIENT_ID=' $F                    # tek satır görünmeli
 ```
 Yeni değer bir sonraki dağıtımda kendiliğinden yüklenir. Beklenmeyecekse, dağıtım yokken yalnız web
 yeniden yaratılır:
