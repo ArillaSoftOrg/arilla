@@ -52,6 +52,9 @@
   },
   "private": true,
   "overrides": {
-    "minimatch": "^11.0.8"
+    "minimatch": "^11.0.8",
+    "css-select": "^7.0.0",
+    "css-what": "^8.1.0",
+    "domutils": "^4.2.0"
   }
 }
