@@ -1,5 +1,6 @@
 import type { TrendProductItem, TrendSummary } from "@arilla/core";
 import { ProductCard } from "@arilla/ui";
+import { SaveHeart } from "../favorites/saved-products.tsx";
 import { offerCountLabel } from "../lib/search/search-results.tsx";
 import { ShareButtonClient } from "../share-button-client.tsx";
 import { COVER_SIZES, TrendCover } from "./editorial-cards.tsx";
@@ -70,6 +71,7 @@ function TrendProductCard({ item, index }: { item: TrendProductItem; index: numb
       priceFrom={item.priceFromVariants ?? false}
       offerCount={item.offerCount}
       offerCountLabel={offerCountLabel}
+      action={<SaveHeart productId={item.productId} title={item.title} />}
     />
   );
 }

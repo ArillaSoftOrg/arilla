@@ -22,5 +22,5 @@ Kart başına istek; kalp durumunu sunucuda HTML'e basmak (sonradan eklenen kart
 
 ## Teslim
 
-Bu kararla web'de arama, Keşfet, ana sayfa, Geçmişim, Hesabım ve alternatif kartları. Trendler, Fiyatı
-Düşenler, Fırsatlar ve native mobil ayrı PR'larda (`docs/mobile-parity.md`).
+Web: arama, Keşfet, ana sayfa, Geçmişim, Hesabım, alternatifler (1/3); Trendler, Fiyatı Düşenler,
+Fırsatlar ve paylaşılan sohbet (2/3). Native mobil ayrı PR'da (3/3, `docs/mobile-parity.md`).
