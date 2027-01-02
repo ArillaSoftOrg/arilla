@@ -11,6 +11,7 @@ import {
   VisuallyHidden,
 } from "@arilla/ui";
 import type { ReactNode } from "react";
+import { SaveHeart } from "../../favorites/saved-products.tsx";
 import { cardTitles } from "../card-titles.ts";
 import { FX_NOT_STORE_PRICE, FxCredit, fxRateNote } from "../fx-display.tsx";
 import styles from "./search.module.css";
@@ -153,6 +154,7 @@ export function ResultGrid({
               title={item.title}
               displayTitle={titles.get(item.productId)}
               quiet
+              action={<SaveHeart productId={item.productId} title={item.title} />}
               brand={item.brandName ?? null}
               imageUrl={item.primaryImageUrl}
               imageLoading={index < EAGER_IMAGE_COUNT ? "eager" : "lazy"}

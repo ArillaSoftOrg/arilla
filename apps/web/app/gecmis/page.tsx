@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import styles from "../account-list-page.module.css";
 import { HistorySkeleton } from "../account-skeletons.tsx";
 import { ClockIcon } from "../empty-icons.tsx";
+import { SavedProductsProvider } from "../favorites/saved-products.tsx";
 import { HOME_COPY } from "../home-copy.ts";
 import { toRecentProducts } from "../home-recent-products.ts";
 import { DiscoverGrid } from "../kesfet/discover-grid.tsx";
@@ -57,13 +58,15 @@ async function HistoryContent({ userId }: { userId: number }) {
           }
         />
       ) : (
-        <DiscoverGrid
-          items={recentToDiscoveryItems(toRecentProducts(items), HOME_COPY.recentPriceLabel)}
-          labelledBy="gecmis-baslik"
-          variant="fluid"
-          priorityCount={4}
-          trackClicks={false}
-        />
+        <SavedProductsProvider signedIn>
+          <DiscoverGrid
+            items={recentToDiscoveryItems(toRecentProducts(items), HOME_COPY.recentPriceLabel)}
+            labelledBy="gecmis-baslik"
+            variant="fluid"
+            priorityCount={4}
+            trackClicks={false}
+          />
+        </SavedProductsProvider>
       )}
     </div>
   );

@@ -12,6 +12,7 @@ import { EmptyState, formatTRY, ProductImage, SearchForm } from "@arilla/ui";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { LinkIcon, SearchIcon } from "../../empty-icons.tsx";
+import { SavedProductsProvider } from "../../favorites/saved-products.tsx";
 import { HOME_COPY } from "../../home-copy.ts";
 import { requireProductAccess } from "../../lib/dal.ts";
 import styles from "../../lib/search/search.module.css";
@@ -232,55 +233,57 @@ export default async function LinkAramaPage({
   );
 
   return (
-    <div className={styles.page}>
-      <header className={styles.header}>
-        <h1 className={styles.title}>{LINK_SEARCH_COPY.resultsTitle}</h1>
-        {total > 0 ? (
-          <p className={styles.count} role="status">
-            {resultCountLabel(total)}
-          </p>
+    <SavedProductsProvider signedIn={Boolean(viewer)}>
+      <div className={styles.page}>
+        <header className={styles.header}>
+          <h1 className={styles.title}>{LINK_SEARCH_COPY.resultsTitle}</h1>
+          {total > 0 ? (
+            <p className={styles.count} role="status">
+              {resultCountLabel(total)}
+            </p>
+          ) : null}
+        </header>
+
+        <SourceCard source={state.source} offerId={state.offerId} />
+
+        {results.same.length > 0 ? (
+          <section className={styles.section} aria-labelledby="ayni-urun">
+            <h2 id="ayni-urun" className={styles.sectionTitle}>
+              {LINK_SEARCH_COPY.sameTitle}
+            </h2>
+            <p className={styles.lede}>
+              {LINK_SEARCH_COPY.sameEvidence[results.same[0]?.evidence ?? "gtin"]}
+            </p>
+            <ResultGrid
+              items={results.same}
+              labelledBy="ayni-urun"
+              extra={results.similar.length === 0 ? webItems : null}
+            />
+          </section>
         ) : null}
-      </header>
 
-      <SourceCard source={state.source} offerId={state.offerId} />
+        {results.similar.length > 0 ? (
+          <section className={styles.section} aria-labelledby="benzer-urunler">
+            <h2 id="benzer-urunler" className={styles.sectionTitle}>
+              {LINK_SEARCH_COPY.similarTitle}
+            </h2>
+            <p className={linkStyles.signals}>
+              {results.signals.image ? LINK_SEARCH_COPY.signalsImage : LINK_SEARCH_COPY.signalsText}
+            </p>
+            <ResultGrid items={results.similar} labelledBy="benzer-urunler" extra={webItems} />
+          </section>
+        ) : null}
 
-      {results.same.length > 0 ? (
-        <section className={styles.section} aria-labelledby="ayni-urun">
-          <h2 id="ayni-urun" className={styles.sectionTitle}>
-            {LINK_SEARCH_COPY.sameTitle}
-          </h2>
-          <p className={styles.lede}>
-            {LINK_SEARCH_COPY.sameEvidence[results.same[0]?.evidence ?? "gtin"]}
-          </p>
-          <ResultGrid
-            items={results.same}
-            labelledBy="ayni-urun"
-            extra={results.similar.length === 0 ? webItems : null}
-          />
-        </section>
-      ) : null}
+        {total === 0 ? (
+          webSearch ? (
+            <WebOnlyResults promise={webSearch} catalog={[]} empty={emptyState} />
+          ) : (
+            emptyState
+          )
+        ) : null}
 
-      {results.similar.length > 0 ? (
-        <section className={styles.section} aria-labelledby="benzer-urunler">
-          <h2 id="benzer-urunler" className={styles.sectionTitle}>
-            {LINK_SEARCH_COPY.similarTitle}
-          </h2>
-          <p className={linkStyles.signals}>
-            {results.signals.image ? LINK_SEARCH_COPY.signalsImage : LINK_SEARCH_COPY.signalsText}
-          </p>
-          <ResultGrid items={results.similar} labelledBy="benzer-urunler" extra={webItems} />
-        </section>
-      ) : null}
-
-      {total === 0 ? (
-        webSearch ? (
-          <WebOnlyResults promise={webSearch} catalog={[]} empty={emptyState} />
-        ) : (
-          emptyState
-        )
-      ) : null}
-
-      <NewSearch />
-    </div>
+        <NewSearch />
+      </div>
+    </SavedProductsProvider>
   );
 }

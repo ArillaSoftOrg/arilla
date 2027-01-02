@@ -41,6 +41,7 @@ export function toDiscoveryItems(rows: readonly DiscoveryFeedRow[]): DiscoveryIt
     )
     .map((row) => ({
       id: `product-${row.productId}`,
+      productId: row.productId,
       title: row.title,
       imageUrl: row.primaryImageUrl,
       imageAlt: row.title,

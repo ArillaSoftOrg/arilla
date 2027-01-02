@@ -18,6 +18,27 @@ export function chartPoints(values: readonly number[], max: number): string {
     .join(" ");
 }
 
+/** Eksen tepesi: yarısı da tam sayı olan en yakın yuvarlak değer. */
+export function niceCeil(value: number): number {
+  const target = Math.max(2, value);
+  const scale = 10 ** Math.floor(Math.log10(target));
+  const steps = scale >= 10 ? [1, 2, 4, 5, 6, 8, 10] : [1, 2, 4, 6, 8, 10];
+  return (steps.find((step) => step * scale >= target) ?? 10) * scale;
+}
+
+function Plot({ max, children }: { max: number; children: ReactNode }) {
+  return (
+    <div className={styles.chartPlot}>
+      <div className={styles.chartTicks} aria-hidden="true">
+        <span>{formatCount(max)}</span>
+        <span>{formatCount(max / 2)}</span>
+        <span>0</span>
+      </div>
+      <div className={styles.chartFrame}>{children}</div>
+    </div>
+  );
+}
+
 /**
  * Yönetim çizgi grafiği: sunucuda SVG, istemci betiği ve bağımlılık yok. Görsel
  * özet `label`'da; tam değerler `children` ile verilen açılır tabloda (renk tek
@@ -40,14 +61,14 @@ export function LineChart({
   /** Açılır "Veri tablosu" içeriği. */
   children: ReactNode;
 }) {
-  const max = Math.max(1, ...values, ...(previous ?? []));
+  const max = niceCeil(Math.max(0, ...values, ...(previous ?? [])));
   const line = chartPoints(values, max);
   const area = line ? `0,${HEIGHT} ${line} ${WIDTH},${HEIGHT}` : "";
   const previousLine = previous ? chartPoints(previous, max) : "";
 
   return (
     <figure className={styles.chart}>
-      <div className={styles.chartFrame}>
+      <Plot max={max}>
         <svg
           className={styles.chartSvg}
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
@@ -55,7 +76,7 @@ export function LineChart({
           role="img"
           aria-label={label}
         >
-          {[0.25, 0.5, 0.75].map((ratio) => (
+          {[0, 0.5].map((ratio) => (
             <line
               key={ratio}
               className={styles.chartGridLine}
@@ -71,8 +92,7 @@ export function LineChart({
           ) : null}
           {line ? <polyline className={styles.chartLine} points={line} /> : null}
         </svg>
-        <span className={styles.chartMax}>{formatCount(max)}</span>
-      </div>
+      </Plot>
       {axis.length > 0 ? (
         <div className={styles.chartAxis} aria-hidden="true">
           {axis.map((text, index) => (
@@ -82,6 +102,74 @@ export function LineChart({
         </div>
       ) : null}
       {legend}
+      <details className={styles.dataDetails}>
+        <summary className={styles.dataSummary}>Veri tablosu</summary>
+        {children}
+      </details>
+    </figure>
+  );
+}
+
+/**
+ * Günlük sayılar için sütun grafiği (karar 0419): seyrek veride çizgiden daha okunur. Sunucuda
+ * SVG; tam değerler `children` ile verilen açılır tabloda.
+ */
+export function BarChart({
+  label,
+  values,
+  axis,
+  children,
+}: {
+  label: string;
+  values: readonly number[];
+  axis: readonly string[];
+  children: ReactNode;
+}) {
+  const max = niceCeil(Math.max(0, ...values));
+  const slot = WIDTH / Math.max(1, values.length);
+  return (
+    <figure className={styles.chart}>
+      <Plot max={max}>
+        <svg
+          className={styles.chartSvg}
+          viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+          preserveAspectRatio="none"
+          role="img"
+          aria-label={label}
+        >
+          {[0, 0.5].map((ratio) => (
+            <line
+              key={ratio}
+              className={styles.chartGridLine}
+              x1={0}
+              x2={WIDTH}
+              y1={HEIGHT * ratio}
+              y2={HEIGHT * ratio}
+            />
+          ))}
+          {values.map((value, index) => {
+            // Sıfır olmayan en küçük değer de görünür kalır.
+            const height = value > 0 ? Math.max(0.6, (value / max) * HEIGHT) : 0;
+            return (
+              <rect
+                // biome-ignore lint/suspicious/noArrayIndexKey: sabit sıralı gün dizisi.
+                key={index}
+                className={styles.chartBar}
+                x={index * slot + slot * 0.15}
+                y={HEIGHT - height}
+                width={slot * 0.7}
+                height={height}
+              />
+            );
+          })}
+        </svg>
+      </Plot>
+      <div className={styles.chartAxis} aria-hidden="true">
+        {axis.map((text, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: sabit sıralı 2-3 eksen etiketi.
+          <span key={index}>{text}</span>
+        ))}
+      </div>
       <details className={styles.dataDetails}>
         <summary className={styles.dataSummary}>Veri tablosu</summary>
         {children}

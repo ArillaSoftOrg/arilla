@@ -22,6 +22,7 @@ import {
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { SavedProductsProvider } from "../../favorites/saved-products.tsx";
 import { clientIp } from "../client-ip.ts";
 import { requireProductAccess, verifySession } from "../dal.ts";
 import { ConversationFocusClient } from "./conversation-focus-client.tsx";
@@ -432,21 +433,23 @@ export async function SearchPage({ searchParams }: { searchParams: Promise<Arama
       ) : null}
 
       <Suspense fallback={<ResultsRegionSkeleton statusLabel="Sonuçlar yükleniyor" />}>
-        <TextSearchResults
-          query={query}
-          queryObject={plan.mode === "conversation" ? plan.queryObject : null}
-          isNewSearch={steps.length === 0 && replyText === null}
-          requestedSort={requestedSort}
-          page={page}
-          cursor={cursor}
-          hrefFor={({ sort, page: target, cursor: next }) =>
-            aramaHref({ query, steps, sort, page: target, category: uiCategory, cursor: next })
-          }
-          uiCategory={uiCategory}
-          clarificationAsked={question !== null}
-          summaryIntent={summaryIntent}
-          webSearch={webSearch}
-        />
+        <SavedProductsProvider signedIn={Boolean(viewer)}>
+          <TextSearchResults
+            query={query}
+            queryObject={plan.mode === "conversation" ? plan.queryObject : null}
+            isNewSearch={steps.length === 0 && replyText === null}
+            requestedSort={requestedSort}
+            page={page}
+            cursor={cursor}
+            hrefFor={({ sort, page: target, cursor: next }) =>
+              aramaHref({ query, steps, sort, page: target, category: uiCategory, cursor: next })
+            }
+            uiCategory={uiCategory}
+            clarificationAsked={question !== null}
+            summaryIntent={summaryIntent}
+            webSearch={webSearch}
+          />
+        </SavedProductsProvider>
       </Suspense>
     </div>
   );
