@@ -433,6 +433,11 @@ const PAGES: {
       }),
   },
   {
+    name: "/yonetim/kampanyalar/yeni",
+    admin: true,
+    call: async () => (await import("./kampanyalar/yeni/page.tsx")).default(),
+  },
+  {
     name: "/yonetim/kampanyalar/[publicId]",
     admin: true,
     call: async () =>

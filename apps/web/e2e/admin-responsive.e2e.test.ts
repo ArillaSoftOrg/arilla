@@ -92,6 +92,7 @@ function pages(): string[] {
     `/yonetim/formlar/${fixture.formId}`,
     `/yonetim/formlar/${fixture.formId}/sonuclar`,
     "/yonetim/kampanyalar",
+    "/yonetim/kampanyalar/yeni",
     `/yonetim/kampanyalar/${fixture.campaignPublicId}`,
     "/yonetim/seo",
     "/yonetim/islemler",
@@ -116,6 +117,10 @@ function pages(): string[] {
     "/yonetim/olmayan-sayfa",
     "/yonetim/bakim",
     "/yonetim/eposta",
+    "/yonetim/eposta?s=oto",
+    "/yonetim/eposta?s=sablon",
+    "/yonetim/eposta?s=gecmis",
+    "/yonetim/eposta?s=ayar",
     // Karar 0381: lig ve ManiPuan raporu.
     "/yonetim/lig",
     "/yonetim/veri-zekasi",
@@ -311,7 +316,7 @@ describe("sayfa listesi eksiksiz (karar 0085)", () => {
           .replace(/\/katalog\/urunler\/[^/]+$/, "/katalog/urunler/[id]")
           .replace(/\/kullanicilar\/[^/]+$/, "/kullanicilar/[publicId]")
           .replace(/\/formlar\/(?!yeni)[^/]+/, "/formlar/[id]")
-          .replace(/\/kampanyalar\/[^/]+$/, "/kampanyalar/[publicId]")
+          .replace(/\/kampanyalar\/(?!yeni$)[^/]+$/, "/kampanyalar/[publicId]")
           .replace(/\/ai-geri-bildirim\/[^/]+$/, "/ai-geri-bildirim/[messageId]")
           .replace(/\/takip-baglantilari\/[^/]+$/, "/takip-baglantilari/[id]")
           .replace(/\/olmayan-sayfa$/, "/[...rest]")
