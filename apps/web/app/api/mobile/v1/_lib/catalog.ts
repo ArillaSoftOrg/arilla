@@ -19,6 +19,7 @@ import {
   getTrendBySlug,
   hasLibraryConsent,
   isKnownOutOfStock,
+  istanbulToday,
   listLibrary,
   listSavedItems,
   type MobileDiscover,
@@ -40,6 +41,7 @@ import { newAnonymousSessionId, validAnonymousSessionId } from "@arilla/core/ano
 import { getDatabase } from "@arilla/db";
 import { formatTRY } from "@arilla/ui";
 import { presentOffers, readSelectedVariant } from "../../../../lib/offer-presentation.ts";
+import { presentPriceHistory } from "../../../../lib/price-history-presentation.ts";
 import { fail, json, notFound, readJson } from "./http.ts";
 import { toMobileOfferView } from "./offer-view.ts";
 import { type CardInput, mobileProducts } from "./products.ts";
@@ -177,7 +179,8 @@ export async function productDetail(
       : null,
   ]);
   const now = new Date();
-  const presented = presentOffers(offerData, buildProductOfferView(offerData, now), {
+  const offerView = buildProductOfferView(offerData, now);
+  const presented = presentOffers(offerData, offerView, {
     priceUpdatedAt: product.priceUpdatedAt,
     now,
   });
@@ -228,6 +231,22 @@ export async function productDetail(
     alternatives: mobileProducts(alternatives.slice(0, 8) as unknown as CardInput[]),
     webPath: `/urun/${product.slug}`,
     offerView: toMobileOfferView(presented),
+    // Yalnız mağaza gözlemleri: web'in piyasa (Cimri) serisi mobile gönderilmez (karar 0416).
+    priceHistory: {
+      title: "Fiyat geçmişi",
+      chart:
+        offerView.history.points.length > 0
+          ? presentPriceHistory({
+              points: offerView.history.points,
+              currency: offerView.history.currency,
+              today: istanbulToday(now),
+              horizonDays: offerView.history.horizonDays,
+              unverified: offerView.history.unverified,
+              coverageNote: presented.history.coverageNote,
+            })
+          : null,
+      emptyMessage: presented.history.emptyMessage,
+    },
   };
   return json(result);
 }
