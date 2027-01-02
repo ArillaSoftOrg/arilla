@@ -7,6 +7,7 @@ export function toRecentProducts(items: readonly HistoryItemView[]): SearchCompo
     productId: item.productId,
     href: `/urun/${item.slug}`,
     title: item.title,
+    brandName: item.brandName,
     imageUrl: item.primaryImageUrl,
     minPrice: item.minPrice,
     offerCount: item.offerCount,

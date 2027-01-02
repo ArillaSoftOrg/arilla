@@ -30,6 +30,7 @@ type Row = {
   min_price: string;
   offer_count: number;
   hq_image: boolean;
+  brand_name: string | null;
 };
 
 /**
@@ -72,10 +73,11 @@ export async function getHomeDiscoverFeed(
     ),
     scanned AS (
       SELECT cats.grp, p.id, p.slug, p.title, p.model_key, p.primary_image_url,
-             p.min_price, p.offer_count
+             p.min_price, p.offer_count, p.brand_id
       FROM cats
       CROSS JOIN LATERAL (
-        SELECT p.id, p.slug, p.title, p.model_key, p.primary_image_url, p.min_price, p.offer_count
+        SELECT p.id, p.slug, p.title, p.model_key, p.primary_image_url, p.min_price, p.offer_count,
+               p.brand_id
         FROM product p
         WHERE p.category_id = cats.id
           AND p.publication_state = 'published'
@@ -99,13 +101,14 @@ export async function getHomeDiscoverFeed(
       SELECT * FROM ranked WHERE group_rank <= ${PER_GROUP_KEEP}
     )
     SELECT k.id, k.slug, k.title, k.grp, k.group_rank, k.model_key, k.primary_image_url,
-           bo.current_price AS min_price, k.offer_count,
+           bo.current_price AS min_price, k.offer_count, b.name AS brand_name,
            EXISTS (
              SELECT 1 FROM offer o2 JOIN offer_image oi2 ON oi2.offer_id = o2.id
              WHERE o2.product_id = k.id AND oi2.status = 'active'
                AND oi2.width >= 400 AND oi2.height >= 400
            ) AS hq_image
     FROM kept k
+    LEFT JOIN brand b ON b.id = k.brand_id
     JOIN LATERAL (
       SELECT o.current_price FROM offer o JOIN merchant m ON m.id = o.merchant_id
       WHERE o.product_id = k.id AND o.is_active AND m.is_active
@@ -154,6 +157,7 @@ export async function getHomeDiscoverFeed(
       primaryImageUrl: row.primary_image_url,
       minPrice: Number(row.min_price),
       offerCount: Number(row.offer_count),
+      brandName: row.brand_name,
     })),
   );
 }

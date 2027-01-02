@@ -77,6 +77,7 @@ export interface SearchComposerRecentProduct {
   imageUrl: string | null;
   minPrice: number | null;
   offerCount: number;
+  brandName?: string | null;
 }
 
 export interface SearchComposerProps {

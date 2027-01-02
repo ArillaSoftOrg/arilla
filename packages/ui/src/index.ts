@@ -18,6 +18,7 @@ export * from "./ConfirmDialog.tsx";
 export * from "./Container.tsx";
 export * from "./ContinueShoppingChips.tsx";
 export * from "./CookieConsent.tsx";
+export { cardBrand } from "./card-brand.ts";
 export * from "./composer-submit.ts";
 export * from "./DeleteChatDialog.tsx";
 export * from "./DiscoveryCard.tsx";

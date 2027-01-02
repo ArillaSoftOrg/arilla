@@ -69,6 +69,7 @@ export function DiscoverCard({
         ) : null}
         <div className={styles.info} {...(carousel ? {} : { "data-smart-info": "" })}>
           {item.badgeLabel ? <span className={styles.badge}>{item.badgeLabel}</span> : null}
+          {item.brand ? <p className={styles.brand}>{item.brand}</p> : null}
           <h3 className={styles.title}>{title}</h3>
           {item.priceLabel ? <p className={styles.price}>{item.priceLabel}</p> : null}
           {item.metaLabel ? <p className={styles.stores}>{item.metaLabel}</p> : null}

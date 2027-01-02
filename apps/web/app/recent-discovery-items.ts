@@ -1,4 +1,9 @@
-import { type DiscoveryItem, formatTRY, type SearchComposerRecentProduct } from "@arilla/ui";
+import {
+  cardBrand,
+  type DiscoveryItem,
+  formatTRY,
+  type SearchComposerRecentProduct,
+} from "@arilla/ui";
 
 /**
  * "Alışverişe devam et" (ana sayfa) ve "Son baktıkların" (/hesap): son görüntülenen
@@ -14,6 +19,7 @@ export function recentToDiscoveryItems(
     id: String(item.productId),
     productId: item.productId,
     title: item.title,
+    brand: cardBrand(item.brandName) ?? undefined,
     imageUrl: item.imageUrl ?? "",
     imageAlt: item.title,
     href: item.href,

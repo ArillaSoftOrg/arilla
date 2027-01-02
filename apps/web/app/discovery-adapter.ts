@@ -1,5 +1,5 @@
 import { resolveWithFallback } from "@arilla/core";
-import { type DiscoveryItem, formatStartingPrice, formatTRY } from "@arilla/ui";
+import { cardBrand, type DiscoveryItem, formatStartingPrice, formatTRY } from "@arilla/ui";
 import { DEMO_DISCOVERY_ITEMS } from "../data/demo/homepage-discovery.ts";
 import { HOME_COPY } from "./home-copy.ts";
 
@@ -32,6 +32,7 @@ interface DiscoveryFeedRow {
   offerCount?: number | null;
   /** 0037: varyantlar arasi baslangic fiyati ("...'den başlayan"). */
   priceFromVariants?: boolean;
+  brandName?: string | null;
 }
 
 export function toDiscoveryItems(rows: readonly DiscoveryFeedRow[]): DiscoveryItem[] {
@@ -43,6 +44,7 @@ export function toDiscoveryItems(rows: readonly DiscoveryFeedRow[]): DiscoveryIt
       id: `product-${row.productId}`,
       productId: row.productId,
       title: row.title,
+      brand: cardBrand(row.brandName) ?? undefined,
       imageUrl: row.primaryImageUrl,
       imageAlt: row.title,
       href: `/urun/${row.slug}`,
