@@ -3,6 +3,8 @@ import { ProductImage } from "./ProductImage.tsx";
 
 export interface DiscoveryItem {
   id: string;
+  /** Yalnız katalog ürününde: favori kalbi bununla çizilir. Demo ve dış kartta verilmez. */
+  productId?: number;
   title: string;
   brand?: string;
   imageUrl: string;

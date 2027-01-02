@@ -1,4 +1,5 @@
 import { type DiscoveryItem, ProductImage } from "@arilla/ui";
+import { SaveHeart } from "../favorites/saved-products.tsx";
 import { decodeHtmlEntities } from "./decode-entities.ts";
 import styles from "./discover.module.css";
 
@@ -61,6 +62,11 @@ export function DiscoverCard({
             />
           ) : null}
         </div>
+        {item.productId ? (
+          <div className={styles.save}>
+            <SaveHeart productId={item.productId} title={name} />
+          </div>
+        ) : null}
         <div className={styles.info} {...(carousel ? {} : { "data-smart-info": "" })}>
           {item.badgeLabel ? <span className={styles.badge}>{item.badgeLabel}</span> : null}
           <h3 className={styles.title}>{title}</h3>

@@ -4,6 +4,7 @@ import { Button, EmptyState, LibraryMenu, SearchIcon } from "@arilla/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { logoutAction } from "../cikis-actions.ts";
+import { SavedProductsProvider } from "../favorites/saved-products.tsx";
 import { HOME_COPY } from "../home-copy.ts";
 import { toRecentProducts } from "../home-recent-products.ts";
 import { DiscoverGrid } from "../kesfet/discover-grid.tsx";
@@ -141,12 +142,14 @@ export default async function HesapPage() {
         {recents.length === 0 ? (
           <EmptyState title="Henüz bakılan ürün yok." />
         ) : (
-          <DiscoverGrid
-            items={recentToDiscoveryItems(toRecentProducts(recents), HOME_COPY.recentPriceLabel)}
-            labelledBy="hesap-son"
-            layout="carousel"
-            priorityCount={0}
-          />
+          <SavedProductsProvider signedIn={Boolean(user)}>
+            <DiscoverGrid
+              items={recentToDiscoveryItems(toRecentProducts(recents), HOME_COPY.recentPriceLabel)}
+              labelledBy="hesap-son"
+              layout="carousel"
+              priorityCount={0}
+            />
+          </SavedProductsProvider>
         )}
       </Section>
 

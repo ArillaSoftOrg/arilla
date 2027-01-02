@@ -5,7 +5,7 @@
  */
 
 import { type Database, product, savedItem } from "@arilla/db";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { noteLeagueProductAction } from "../league/store.ts";
 import type { SavedItemView } from "./types.ts";
 
@@ -52,6 +52,29 @@ export async function removeSavedItem(db: Database, input: RemoveSavedItemInput)
   await db
     .delete(savedItem)
     .where(and(eq(savedItem.userId, input.userId), eq(savedItem.productId, input.productId)));
+}
+
+/** Tek istekte sorulabilecek en çok ürün kimliği (bir sayfadaki kartlar). */
+export const SAVED_LOOKUP_LIMIT = 200;
+
+/**
+ * Verilen kartlardan hangileri kayıtlı: sayfa başına tek sorgu, `saved_item_uniq`
+ * indeksinden okunur. Sınırı aşan kimlikler sorulmaz.
+ */
+export async function listSavedProductIds(
+  db: Database,
+  userId: number,
+  productIds: readonly number[],
+): Promise<number[]> {
+  const ids = [...new Set(productIds)]
+    .filter((id) => Number.isSafeInteger(id) && id > 0)
+    .slice(0, SAVED_LOOKUP_LIMIT);
+  if (ids.length === 0) return [];
+  const rows = await db
+    .select({ productId: savedItem.productId })
+    .from(savedItem)
+    .where(and(eq(savedItem.userId, userId), inArray(savedItem.productId, ids)));
+  return rows.map((row) => row.productId);
 }
 
 export async function listSavedItems(db: Database, userId: number): Promise<SavedItemView[]> {

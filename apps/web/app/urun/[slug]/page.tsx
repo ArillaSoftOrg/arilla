@@ -42,6 +42,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
+import { SavedProductsProvider, SaveHeart } from "../../favorites/saved-products.tsx";
 import { HOME_COPY } from "../../home-copy.ts";
 import { readConsent } from "../../lib/consent.ts";
 import { requireProductAccess } from "../../lib/dal.ts";
@@ -692,22 +693,25 @@ export default async function ProductPage({
               Daha uygun fiyatlı alternatifler
             </h2>
           </div>
-          {/* biome-ignore lint/a11y/noRedundantRoles: list-style: none WebKit/VoiceOver'da liste rolunu dusurur. */}
-          <ul className={styles.altList} role="list" aria-labelledby="alternatifler-baslik">
-            {alternatives.map((alt) => (
-              <li key={alt.productId}>
-                {/* AlternativeProduct'ta offerCount yok (C2 kapsami) - TRY kartta meta satiri
+          <SavedProductsProvider signedIn={Boolean(user)}>
+            {/* biome-ignore lint/a11y/noRedundantRoles: list-style: none WebKit/VoiceOver'da liste rolunu dusurur. */}
+            <ul className={styles.altList} role="list" aria-labelledby="alternatifler-baslik">
+              {alternatives.map((alt) => (
+                <li key={alt.productId}>
+                  {/* AlternativeProduct'ta offerCount yok (C2 kapsami) - TRY kartta meta satiri
                     cizilmez; yurt disi kartta kur/kargo notu (karar 0129). */}
-                <ProductCard
-                  href={`/urun/${alt.slug}`}
-                  title={alt.title}
-                  imageUrl={alt.primaryImageUrl}
-                  {...cardPriceProps(alt)}
-                  brand={alt.brandName}
-                />
-              </li>
-            ))}
-          </ul>
+                  <ProductCard
+                    href={`/urun/${alt.slug}`}
+                    title={alt.title}
+                    imageUrl={alt.primaryImageUrl}
+                    {...cardPriceProps(alt)}
+                    brand={alt.brandName}
+                    action={<SaveHeart productId={alt.productId} title={alt.title} />}
+                  />
+                </li>
+              ))}
+            </ul>
+          </SavedProductsProvider>
         </Section>
       ) : null}
 
