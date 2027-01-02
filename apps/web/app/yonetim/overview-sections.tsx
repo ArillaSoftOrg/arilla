@@ -83,7 +83,9 @@ export async function StoreExitPanel({ actor }: { actor: AdminActor }) {
       description="Attribution kayıtları; bugün henüz tamamlanmadı."
       footer={<Link href="/yonetim/affiliate">Gelir ayrıntısı</Link>}
     >
-      {overview ? (
+      {overview && overview.totalClicks === 0 ? (
+        <p className={styles.muted}>Son 30 günde mağaza çıkışı yok.</p>
+      ) : overview ? (
         <ClicksChart
           series={fillDays(overview.byDay, CLICK_DAYS, now)}
           unitLabel="Gün"

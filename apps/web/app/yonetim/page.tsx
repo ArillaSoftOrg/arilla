@@ -146,7 +146,7 @@ export default async function AdminOverviewPage() {
         <h2 id="yapilacaklar" className={styles.kpiGroupTitle}>
           Yapılacaklar
         </h2>
-        <div className={styles.kpiGrid}>
+        <div className={`${styles.kpiGrid} ${styles.todoGrid}`}>
           <KpiCard
             label="Bekleyen eşleştirme"
             value={formatCount(overview.pendingMatches)}

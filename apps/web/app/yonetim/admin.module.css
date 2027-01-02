@@ -2199,3 +2199,10 @@ a.summaryStrip {
     overflow: visible;
   }
 }
+
+/* Genel bakış "Yapılacaklar" (0417): geniş ekranda dört kart tek sırada. */
+@media (min-width: 1024px) {
+  .todoGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
