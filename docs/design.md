@@ -252,6 +252,14 @@ en yüksek fiyat, düşüş oranı, "Düşüş oranı" dışındaki sıralama) s
 henüz uygulanmamış değer nötrdür; "Uygula" siyah/beyaz kalır. `forced-colors`'ta bu alanlar alt çizgi
 yerine kalın çerçeveyle ayrılır.
 
+## Yönetim paneli dili (karar 0419, Y4-C1)
+
+- Anlam renkleri: `--status-ok` (başarı), `--status-error` (hata), `--status-warn` (uyarı), `--status-unknown`
+  (bilinmiyor/denetlenemedi); hepsi mevcut belirteçlere takma addır. Renk her zaman metinle birlikte yazılır.
+- Kompakt gösterge: `StatStrip`/`Stat`. Dağılım: `BarList`. Tavan doluluğu: `Meter`. Sayfa bölümü: `Block`
+  (veri kaynağı ve kapsam başlıkta bir kez). Günlük sayılar: `BarChart`; dönem karşılaştırmalı eğri: `LineChart`.
+- Menü grupları satır içi SVG simge taşır (`admin-icons.tsx`); ad her zaman yazılıdır.
+
 ## Tipografi
 
 İki zorunlu kısıt:

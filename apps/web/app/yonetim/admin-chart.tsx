@@ -89,3 +89,72 @@ export function LineChart({
     </figure>
   );
 }
+
+/**
+ * Günlük sayılar için sütun grafiği (karar 0419): seyrek veride çizgiden daha okunur. Sunucuda
+ * SVG; tam değerler `children` ile verilen açılır tabloda.
+ */
+export function BarChart({
+  label,
+  values,
+  axis,
+  children,
+}: {
+  label: string;
+  values: readonly number[];
+  axis: readonly string[];
+  children: ReactNode;
+}) {
+  const max = Math.max(1, ...values);
+  const slot = WIDTH / Math.max(1, values.length);
+  return (
+    <figure className={styles.chart}>
+      <div className={styles.chartFrame}>
+        <svg
+          className={styles.chartSvg}
+          viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+          preserveAspectRatio="none"
+          role="img"
+          aria-label={label}
+        >
+          {[0.25, 0.5, 0.75].map((ratio) => (
+            <line
+              key={ratio}
+              className={styles.chartGridLine}
+              x1={0}
+              x2={WIDTH}
+              y1={HEIGHT * ratio}
+              y2={HEIGHT * ratio}
+            />
+          ))}
+          {values.map((value, index) => {
+            // Sıfır olmayan en küçük değer de görünür kalır.
+            const height = value > 0 ? Math.max(0.6, (value / max) * HEIGHT) : 0;
+            return (
+              <rect
+                // biome-ignore lint/suspicious/noArrayIndexKey: sabit sıralı gün dizisi.
+                key={index}
+                className={styles.chartBar}
+                x={index * slot + slot * 0.15}
+                y={HEIGHT - height}
+                width={slot * 0.7}
+                height={height}
+              />
+            );
+          })}
+        </svg>
+        <span className={styles.chartMax}>{formatCount(max)}</span>
+      </div>
+      <div className={styles.chartAxis} aria-hidden="true">
+        {axis.map((text, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: sabit sıralı 2-3 eksen etiketi.
+          <span key={index}>{text}</span>
+        ))}
+      </div>
+      <details className={styles.dataDetails}>
+        <summary className={styles.dataSummary}>Veri tablosu</summary>
+        {children}
+      </details>
+    </figure>
+  );
+}

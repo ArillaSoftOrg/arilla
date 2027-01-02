@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import styles from "./admin.module.css";
 import {
+  formatCount,
   formatDateOrDash,
   jobOutcomeLabel,
   jobOutcomeReasonLabel,
@@ -219,6 +220,174 @@ export function KpiGroup({
     <section className={styles.kpiGroup} aria-label={title ? undefined : label}>
       {title ? <h2 className={styles.kpiGroupTitle}>{title}</h2> : null}
       <div className={styles.tiles}>{children}</div>
+    </section>
+  );
+}
+
+/* ----------------------------------------------------------------------- */
+/* Yoğun göstergeler ve dağılımlar (karar 0419)                             */
+/* ----------------------------------------------------------------------- */
+
+/** Yan yana, ince ayraçlı kompakt gösterge şeridi. */
+export function StatStrip({ label, children }: { label?: string; children: ReactNode }) {
+  return label ? (
+    <section className={styles.statStrip} aria-label={label}>
+      {children}
+    </section>
+  ) : (
+    <div className={styles.statStrip}>{children}</div>
+  );
+}
+
+/**
+ * Tek kompakt gösterge. `change` önceki dönemle farktır (metin olarak; renk anlam taşımaz çünkü
+ * artışın iyi mi kötü mü olduğu göstergeye bağlıdır).
+ */
+export function Stat({
+  label,
+  value,
+  change,
+  note,
+  tone = "neutral",
+  status,
+  href,
+}: {
+  label: string;
+  value: string;
+  change?: string | null;
+  note?: string | null;
+  tone?: KpiTone;
+  status?: string | null;
+  href?: string | null;
+}) {
+  const className = cx(
+    styles.stat,
+    tone === "warning" && styles.statWarn,
+    tone === "critical" && styles.statCritical,
+  );
+  const body = (
+    <>
+      <span className={styles.statLabel}>{label}</span>
+      <span className={styles.statRow}>
+        <span className={styles.statValue}>{value}</span>
+        {change ? <span className={styles.statChange}>{change}</span> : null}
+      </span>
+      {status ? <span className={styles.statStatus}>{status}</span> : null}
+      {note ? <span className={styles.statNote}>{note}</span> : null}
+    </>
+  );
+  return href ? (
+    <Link href={href} className={cx(className, styles.statLink)} data-metric={label}>
+      {body}
+    </Link>
+  ) : (
+    <div className={className} data-metric={label}>
+      {body}
+    </div>
+  );
+}
+
+export interface BarItem {
+  key: string;
+  label: string;
+  value: number;
+  tone?: StatusTone;
+}
+
+/** Yatay dağılım çubukları; sayı her satırda yazılıdır. */
+export function BarList({
+  label,
+  items,
+  empty = "Kayıt yok.",
+}: {
+  label: string;
+  items: readonly BarItem[];
+  empty?: string;
+}) {
+  const max = Math.max(0, ...items.map((item) => item.value));
+  return (
+    <div className={styles.barList}>
+      <h3 className={styles.barListTitle}>{label}</h3>
+      {max === 0 ? (
+        <p className={styles.muted}>{empty}</p>
+      ) : (
+        <ul aria-label={label}>
+          {items.map((item) => (
+            <li key={item.key}>
+              <span className={styles.barListLabel}>{item.label}</span>
+              <span className={styles.barListValue}>{formatCount(item.value)}</span>
+              <span className={styles.barListTrack} aria-hidden="true">
+                <span
+                  className={cx(styles.barListFill, item.tone && TONE_CLASS[item.tone])}
+                  style={{ width: `${Math.max(2, (item.value / max) * 100)}%` }}
+                />
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** Tavana göre doluluk. Doluluk metin olarak da yazılır. */
+export function Meter({
+  label,
+  value,
+  max,
+  text,
+  tone = "neutral",
+}: {
+  label: string;
+  value: number;
+  max: number;
+  text: string;
+  tone?: KpiTone;
+}) {
+  const ratio = max > 0 ? Math.min(1, value / max) : 0;
+  return (
+    <div className={styles.meter} data-metric={label}>
+      <span className={styles.barListLabel}>{label}</span>
+      <span className={styles.barListValue}>{text}</span>
+      <span className={styles.barListTrack} aria-hidden="true">
+        <span
+          className={cx(
+            styles.barListFill,
+            tone === "warning" && styles.toneWarning,
+            tone === "critical" && styles.toneCritical,
+          )}
+          style={{ width: `${ratio * 100}%` }}
+        />
+      </span>
+    </div>
+  );
+}
+
+/** Sayfa içi ana bölüm: başlık, kapsam notu ve ayrıntı bağlantısı. */
+export function Block({
+  id,
+  title,
+  scope,
+  action,
+  children,
+}: {
+  id: string;
+  title: string;
+  /** Veri kaynağı ve ölçüm kapsamı; bölüm başına bir kez yazılır. */
+  scope?: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className={styles.block} aria-labelledby={id}>
+      <div className={styles.blockHead}>
+        <h2 id={id} className={styles.sectionTitle}>
+          {title}
+        </h2>
+        {scope ? <span className={styles.blockScope}>{scope}</span> : null}
+        {action ? <span className={styles.blockAction}>{action}</span> : null}
+      </div>
+      {children}
     </section>
   );
 }
