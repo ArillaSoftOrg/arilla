@@ -83,6 +83,21 @@ export function namesProduct(message: string): boolean {
   return words(message).some(isModelToken) || ORDINALS.some(([pattern]) => pattern.test(folded));
 }
 
+/**
+ * "ceketin" -> "ceket", "kameranın" -> "kamera", "kulaklığın" -> "kulaklık". Büyük harfli ad olduğu gibi kalır
+ * (özel ada ek kesmeyle yazılır). Ünsüz "n" ile biten yaygın ürün adlarında yalnız "-in" atılır.
+ */
+function stripGenitive(token: string): string {
+  if (token.length <= 5 || /^\p{Lu}/u.test(token) || !/[ıiuü]n$/u.test(token)) return token;
+  const keepsN = /(men|fon|yon|kaban)[ıiuü]n$/u.test(token);
+  const stem = token.replace(keepsN ? /[ıiuü]n$/u : /n?[ıiuü]n$/u, "");
+  return stem.replace(/ğ$/u, "k");
+}
+
+/** Gönderme cümlesinde kullanıcının kendisinin verdiği ad: büyük harfli marka ya da en az iki sözcük. */
+const isNamed = (tokens: readonly string[]): boolean =>
+  tokens.length >= 2 || tokens.some((token) => /^\p{Lu}/u.test(token));
+
 export async function resolveListingTarget(input: {
   message: string;
   /** Arama niyeti metinleri, öncelik sırasıyla; içinde ürün sözcüğü olan ilki kullanılır. */
@@ -120,6 +135,22 @@ export async function resolveListingTarget(input: {
   if (!referential) return intent.length > 0 ? product(intent) : { status: "none" };
 
   const models = intent.filter(isModelToken);
+  // Gönderme yanında ad verildiyse ("bu Samsung'un", "bu Fellow Ode değirmenin") bağlam o adla daraltılır;
+  // bağlamda yoksa kullanıcının yazdığı aranır, yeniden sorulmaz.
+  const named = own.filter((token) => !COLOR.test(fold(token))).map(stripGenitive);
+  if (named.length > 0) {
+    const has = (text: string): boolean => named.every((token) => fold(text).includes(fold(token)));
+    const inIntent = has(intentText);
+    const matches = inIntent
+      ? []
+      : distinct(
+          (await input.shown())
+            .filter((item) => has(`${item.brandName ?? ""} ${item.title}`))
+            .map(shortProductName),
+        );
+    if (matches.length === 1) return product(words(matches[0] as string));
+    if (!inIntent && matches.length === 0 && isNamed(named)) return product(named);
+  }
   if (models.length >= 2 && COMPARE.test(fold(intentText))) {
     return { status: "ambiguous", options: [] };
   }

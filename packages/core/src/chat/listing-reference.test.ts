@@ -71,6 +71,19 @@ describe("resolveListingTarget", () => {
     expect(await ask("bu iphone 13 ün ikinci eli", "kulaklık", sony)).toEqual(found("iphone 13"));
   });
 
+  it.each([
+    ["bu Samsung'un ikinci eli", "telefon", phones, "Samsung S24"],
+    ["şu Apple olanın ikinci eli", "telefon", phones, "iPhone 15"],
+    ["bu Fellow Ode değirmenin ikinci eli", "", [], "Fellow Ode değirmen"],
+    ["bu Dyson'un ikinci eli", "kulaklık", sony, "Dyson"],
+    ["bunun ikinci el deri ceket hali", "", [], "deri ceket"],
+  ])(
+    "does not ask when the user names the product: %s",
+    async (message, intent, shown, product) => {
+      expect(await ask(message, intent, shown)).toEqual(found(product));
+    },
+  );
+
   it("keeps the previous behaviour without a reference", async () => {
     expect(await ask("ikinci el var mı", "deri ceket", phones)).toEqual(found("deri ceket"));
   });
