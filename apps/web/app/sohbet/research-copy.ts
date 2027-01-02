@@ -34,6 +34,9 @@ export const RESEARCH_COPY = {
   privacySkipped:
     "Bu isteği kişisel veri içerebileceği için ayrıntılı araştırmaya gönderemedim. Telefon, kimlik, IBAN ya da seri numarası gibi bilgileri çıkarıp yalnızca ürün adlarıyla yeniden yazarsan bakarım.",
   failed: "Araştırmayı tamamlayamadım. İstersen sorunu yeniden yaz.",
+  /** Karar 0413: araştırma gerekmedi ya da sorgu çıkmadı ve mesajın altında ürün yok; çıkmaz sokak bırakılmaz. */
+  skippedNoResults:
+    'Bu istek için ayrıntılı araştırma yapmadım. Aramak istediğin ürünü ya da parçayı yazarsan (örneğin "güneş gözlüğü") hemen katalogda bakarım.',
   /** Yalnız kullanıcı koşul vermişse (bütçe, marka, özellik). */
   noModelsForConditions:
     "Koşullarına uyan bir modeli kaynaklarda bulamadım. Koşulları biraz gevşetebilirsin.",

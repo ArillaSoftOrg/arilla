@@ -45,10 +45,10 @@ describe("planAssistantMessage (decision 0390)", () => {
 });
 
 describe("standaloneResearchNote (decision 0413)", () => {
-  it("does not call a skipped run a failure", () => {
-    expect(standaloneResearchNote(run("skipped", [], "not_needed"))).toBe("none");
-    expect(standaloneResearchNote(run("skipped", [], "no_queries"))).toBe("none");
-    expect(standaloneResearchNote(run("skipped", [], null))).toBe("none");
+  it("does not call a skipped run a failure, but never leaves the message empty", () => {
+    expect(standaloneResearchNote(run("skipped", [], "not_needed"))).toBe("skipped");
+    expect(standaloneResearchNote(run("skipped", [], "no_queries"))).toBe("skipped");
+    expect(standaloneResearchNote(run("skipped", [], null))).toBe("skipped");
   });
 
   it("asks for a fix only when the privacy filter stopped the run", () => {
