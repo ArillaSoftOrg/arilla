@@ -307,6 +307,9 @@ export function ChatResearch({
   if (standaloneResearchNote(run) === "privacy") {
     return <p className={styles.resultsNote}>{RESEARCH_COPY.privacySkipped}</p>;
   }
+  if (standalone && standaloneResearchNote(run) === "skipped") {
+    return <p className={styles.resultsNote}>{RESEARCH_COPY.skippedNoResults}</p>;
+  }
   // Metinsiz BAŞARISIZLIK: `chat-thread` katalog aramasını kendi açıklamasıyla çizer. Atlanan koşu (gerek yok /
   // sorgu çıkmadı) başarısızlık değildir ve not almaz (karar 0413; mobil ile aynı: `standaloneResearchNote`).
   if (standalone && standaloneResearchNote(run) === "failed") {

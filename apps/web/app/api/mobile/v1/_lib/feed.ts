@@ -506,10 +506,13 @@ function sourcesBlock(run: ResearchRunView): MobileBlock[] {
   return sources.length > 0 ? [{ type: "sources", sources }] : [];
 }
 
-function researchBlocks(run: ResearchRunView): MobileBlock[] {
+function researchBlocks(run: ResearchRunView, standalone: boolean): MobileBlock[] {
   if (run.status === "skipped") {
     // Karar 0413: web ile aynı karar (`standaloneResearchNote`); atlanan koşu başarısızlık değildir, yalnız gizlilik notu var.
-    return standaloneResearchNote(run) === "privacy" ? [text(RESEARCH_COPY.privacySkipped)] : [];
+    const note = standaloneResearchNote(run);
+    if (note === "privacy") return [text(RESEARCH_COPY.privacySkipped)];
+    // Yönlendirme yalnız aramasız mesajda (web: `standalone`); arama mesajında sonuçlar zaten altta.
+    return standalone && note === "skipped" ? [text(RESEARCH_COPY.skippedNoResults)] : [];
   }
   // Web'deki `ResearchLive`: süren koşu kendi adımlarını ve bölümlerini yoklayarak gösterir.
   if (run.status === "queued" || run.status === "running") {
@@ -650,7 +653,7 @@ export async function loadMobileConversation(
     const intent = message.kind === "search" ? message.intent : null;
     let instead: string | null = catalogInstead && !aligned ? RESEARCH_COPY.catalogInstead : null;
     if (run && !(catalogInstead && intent)) {
-      blocks.push(...researchBlocks(run));
+      blocks.push(...researchBlocks(run, message.kind === "notice"));
       const finished = run.status !== "queued" && run.status !== "running";
       if (finished && run.texts.length > 0 && run.report?.showProducts !== false) {
         const products = await researchProductBlocks(db, run);
