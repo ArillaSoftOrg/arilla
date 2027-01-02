@@ -14,9 +14,9 @@ import {
   LISTING_PLATFORMS,
   listingCategory,
   platformsFor,
-  secondHandProduct,
   toListings,
 } from "../web-search/secondhand.ts";
+import { namesProduct, refersBack, resolveListingTarget } from "./listing-reference.ts";
 import {
   canSearchLiveProducts,
   isChatLiveEnabled,
@@ -56,13 +56,27 @@ export async function planSecondHandTurn(
   if (last?.role !== "user") return null;
   // Karar 0344: kalıp mesajda yoksa ama model ikinci el istendiğini bildirdiyse ürün niyetten alınır.
   const phrased = asksSecondHand(last.content);
-  if (!phrased && !input.requested) return null;
+  // "Hangi ürün?" sorumuza ürün adıyla verilen cevap da ilan aramasıdır.
+  const previous = [...input.messages].reverse().find((m) => m.role === "assistant");
+  const answering =
+    previous?.live?.kind === "secondhand" &&
+    previous.live.status === "no_context" &&
+    namesProduct(last.content);
+  if (!phrased && !input.requested && !answering) return null;
 
-  const product =
-    (phrased ? secondHandProduct(last.content) : "") ||
-    secondHandProduct(input.intent ? intentSearchText(input.intent) : "");
-  // Ürün yoksa normal sohbet sorsun ("ikinci el bir şeyler").
-  if (product === "") return null;
+  const referential = refersBack(last.content);
+  const target = await resolveListingTarget({
+    // Kalıp yoksa mesajın sözcükleri ürün sayılmaz; yalnız gönderme bilgisi korunur.
+    message: phrased || answering ? last.content : referential ? "bunun" : "",
+    intentTexts: (referential
+      ? [input.previousIntent, input.intent]
+      : [input.intent, input.previousIntent]
+    ).flatMap((intent) => (intent ? [intentSearchText(intent)] : [])),
+    shown: input.shown ?? (async () => []),
+  });
+  // Ürün de gönderme de yoksa normal sohbet sorsun ("ikinci el bir şeyler").
+  if (target.status === "none" && !referential) return null;
+  const product = target.status === "product" ? target.product : "";
   const requestKey = liveRequestKey(`secondhand ${product}`, null, null);
 
   const make = (
@@ -85,6 +99,17 @@ export async function planSecondHandTurn(
     },
   });
 
+  if (target.status !== "product") {
+    // Yanlış ürünün ilanı gösterilmez; kullanıcıya sorulur.
+    const examples =
+      target.status === "ambiguous" && target.options.length > 0
+        ? ` Örneğin: ${target.options.join(", ")}.`
+        : "";
+    return make(
+      "no_context",
+      `Hangi ürünün ikinci el ilanlarını göstereyim? Marka ve modelini yazar mısın?${examples}`,
+    );
+  }
   if (!isLiveShoppingEnabled(env)) return make("disabled", liveChatCopy("disabled", 0, 0));
   const prior = input.messages.flatMap((m) => (m.live?.kind === "secondhand" ? [m.live] : []));
   const same = prior.find((p) => p.requestKey === requestKey && p.status === "ok");

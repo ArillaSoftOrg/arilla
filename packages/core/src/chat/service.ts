@@ -1946,6 +1946,7 @@ async function runPendingTurn(
                   conversationId: claimed.id,
                   messages: liveMessages,
                   intent: view.currentIntent,
+                  shown: shownCatalogProducts,
                 },
                 { store: defaultLiveSessionStore(), ...input.liveDeps },
               ),
@@ -2637,6 +2638,19 @@ async function runPendingTurn(
       });
     }
 
+    /** Son arama turunda gösterilen ürünler (sıralarıyla); "bunun" gibi göndermeler için. */
+    async function shownCatalogProducts() {
+      const tab = resolveViewTab(null, view.currentIntent ?? { sort: null }, {
+        uxV2: isChatUxV2Enabled(),
+      });
+      const seen = await answerSnapshot(db, input.conversationId, view, tab);
+      return seen
+        ? itemsFromSnapshot(seen)
+            .slice(0, 8)
+            .map((item) => ({ title: item.title, brandName: item.brandName }))
+        : [];
+    }
+
     /** Karar 0344: ikinci el ilan ya da internet aramasi, yalniz model bu niyeti bildirdiyse; degilse `null` (katalog). */
     async function planUnderstoodLiveTurn(need: Need | null, intent: SearchIntent | null) {
       const base = {
@@ -2653,10 +2667,25 @@ async function runPendingTurn(
         intent,
       };
       const deps = { store: defaultLiveSessionStore(), ...input.liveDeps };
-      if (need === "second_hand") {
-        return timer.time("live_turn", () =>
-          planSecondHandTurn(db, { ...base, requested: true }, deps),
+      // "Hangi ürün?" sorusunun cevabı model ürün araması dese de ilan aramasına döner.
+      const asked = [...base.messages].reverse().find((m) => m.role === "assistant");
+      if (
+        need === "second_hand" ||
+        (asked?.live?.kind === "secondhand" && asked.live.status === "no_context")
+      ) {
+        const listing = await timer.time("live_turn", () =>
+          planSecondHandTurn(
+            db,
+            {
+              ...base,
+              requested: need === "second_hand",
+              previousIntent: view.currentIntent,
+              shown: shownCatalogProducts,
+            },
+            deps,
+          ),
         );
+        if (listing || need === "second_hand") return listing;
       }
       if (need !== "web_product_search") return null;
       return timer.time("live_turn", () => planLiveTurn(db, { ...base, requested: true }, deps));

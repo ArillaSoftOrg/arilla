@@ -321,6 +321,41 @@ describe("niyet yönlendirmesi", () => {
     expect(fetched).toEqual([]);
   });
 
+  it("ikinci el: 'bunun' sohbetteki ürünü arar; belli değilse sorar ve cevapla arar", async () => {
+    const pilot = await newUser();
+    vi.stubEnv("CHAT_SECONDHAND", "on");
+    vi.stubEnv("CHAT_SECONDHAND_USERS", String(pilot));
+    Object.assign(ENV, { CHAT_SECONDHAND: "on", CHAT_SECONDHAND_USERS: String(pilot) });
+    const ask = "bunun ikinci el ilanlarını göster";
+
+    const first = await say(
+      pilot,
+      null,
+      "Sony WH-1000XM5 kulaklık",
+      model([searchReply("Sony WH-1000XM5 kulaklık")]),
+    );
+    const a = await say(pilot, first.id, ask, model([searchReply("bunun", "second_hand")]));
+    expect(liveOf(a)).toMatchObject({ kind: "secondhand", query: "Sony WH-1000XM5 kulaklık" });
+
+    const vague = await say(
+      pilot,
+      null,
+      "iphone 15 mi galaxy s24 mü",
+      model([searchReply("iPhone 15 mi Galaxy S24")]),
+    );
+    fetched = [];
+    const b = await say(
+      pilot,
+      vague.id,
+      ask,
+      model([searchReply("iPhone 15 mi Galaxy S24", "second_hand")]),
+    );
+    expect(liveOf(b)).toMatchObject({ kind: "secondhand", status: "no_context" });
+    expect(fetched).toEqual([]);
+    const c = await say(pilot, vague.id, "iPhone 15", model([searchReply("iPhone 15")]));
+    expect(liveOf(c)).toMatchObject({ kind: "secondhand", query: "iPhone 15" });
+  });
+
   it("araştırma ürün araması açmadan başlar; ürün kararı araştırmaya bırakılır", async () => {
     vi.stubEnv("CHAT_RESEARCH", "true");
     vi.stubEnv("CHAT_RESEARCH_USERS", "*");
