@@ -11,6 +11,9 @@ import { Row, Section } from "../ui/rows";
 import { openWeb as open } from "../ui/settings";
 import { useTheme } from "../ui/theme";
 
+/** ManiPuan, lig ve ödüller ilk yayın sürümünde gösterilmez; altyapı ve sunucu ucu duruyor. */
+const LEAGUE_VISIBLE: boolean = false;
+
 export default function Account() {
   const { colors } = useTheme();
   const { signedIn, me } = useAuth();
@@ -60,7 +63,7 @@ export default function Account() {
         )}
       </View>
 
-      {signedIn ? <LeagueCard /> : null}
+      {signedIn && LEAGUE_VISIBLE ? <LeagueCard /> : null}
 
       <Section>
         <Row icon="settings-outline" label="Ayarlar" onPress={() => router.push("/settings")} />
