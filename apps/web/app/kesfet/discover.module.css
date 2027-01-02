@@ -233,3 +233,11 @@ a.link:focus-visible {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
+
+/* Favori kalbi: kartın tamamını kaplayan bağlantının (`a.link::after`) üstünde. */
+.save {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-end: var(--space-2);
+  z-index: 3;
+}
