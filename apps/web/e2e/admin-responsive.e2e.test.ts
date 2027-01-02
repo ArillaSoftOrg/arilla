@@ -92,6 +92,7 @@ function pages(): string[] {
     `/yonetim/formlar/${fixture.formId}`,
     `/yonetim/formlar/${fixture.formId}/sonuclar`,
     "/yonetim/kampanyalar",
+    "/yonetim/kampanyalar/yeni",
     `/yonetim/kampanyalar/${fixture.campaignPublicId}`,
     "/yonetim/seo",
     "/yonetim/islemler",
@@ -311,7 +312,7 @@ describe("sayfa listesi eksiksiz (karar 0085)", () => {
           .replace(/\/katalog\/urunler\/[^/]+$/, "/katalog/urunler/[id]")
           .replace(/\/kullanicilar\/[^/]+$/, "/kullanicilar/[publicId]")
           .replace(/\/formlar\/(?!yeni)[^/]+/, "/formlar/[id]")
-          .replace(/\/kampanyalar\/[^/]+$/, "/kampanyalar/[publicId]")
+          .replace(/\/kampanyalar\/(?!yeni$)[^/]+$/, "/kampanyalar/[publicId]")
           .replace(/\/ai-geri-bildirim\/[^/]+$/, "/ai-geri-bildirim/[messageId]")
           .replace(/\/takip-baglantilari\/[^/]+$/, "/takip-baglantilari/[id]")
           .replace(/\/olmayan-sayfa$/, "/[...rest]")
