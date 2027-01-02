@@ -439,7 +439,7 @@ odak göstergesi varsa yazılır. Odak rengi koda gömülmez — Faz 0'da
 Beyaz zeminli ürün fotoğrafı koyu arka planda yüzen bir dikdörtgen gibi
 durur. Kart zemini `--surface-raised` olur, fotoğraf o kartın içinde kalır.
 
-`/trendler` kolajları ve koleksiyon detayındaki ürün karoları bunun dışındadır (karar 0347):
+`/trendler` kolajları bunun dışındadır (karar 0347; koleksiyon detayındaki ürünler ortak kartı kullanır, karar 0399):
 fotoğraf `mix-blend-mode: multiply` ile `--media-mat` yüzeyine erir, kolaj karoları arasında
 `--media-mat-gap` ince ayırıcı durur. Açık temada bu belirteçler eski değerlerin aynısıdır
 (`--surface`, `--surface-raised`); koyu temada yumuşak nötr mat (sayfa zeminine 13.54:1, ayırıcı
