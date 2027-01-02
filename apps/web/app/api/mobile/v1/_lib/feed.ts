@@ -16,6 +16,7 @@ import {
   defaultLiveSessionStore,
   ensureLinkResearch,
   ensureTurn,
+  findResearchSimilar,
   getChatLinkView,
   isChatImageEnabled,
   isChatLiveImagesEnabled,
@@ -556,12 +557,22 @@ function researchBlocks(run: ResearchRunView, standalone: boolean): MobileBlock[
 /** Karar 0348: biten araştırmanın anlattığı modellerin kartları; fiyat her gösterimde güncel okunur. */
 async function researchProductBlocks(db: Db, run: ResearchRunView): Promise<MobileBlock[]> {
   const ids = [...new Set(Object.values(run.products).flat())];
-  if (ids.length === 0) return [];
-  const items = await loadResearchProducts(db, ids, run.constraints?.budgetMax ?? null).catch(
-    () => [],
-  );
-  return items.length > 0
-    ? [{ type: "products", heading: null, products: mobileProducts(items) }]
+  const items =
+    ids.length === 0
+      ? []
+      : await loadResearchProducts(db, ids, run.constraints?.budgetMax ?? null).catch(() => []);
+  if (items.length > 0)
+    return [{ type: "products", heading: null, products: mobileProducts(items) }];
+  // Karar 0414: aranan model katalogda yok; web ile aynı çekirdek karar (araştırmanın özellikleriyle yakın ürünler).
+  const similar = await findResearchSimilar(db, run).catch(() => []);
+  return similar.length > 0
+    ? [
+        {
+          type: "products",
+          heading: RESEARCH_COPY.similarHeading,
+          products: mobileProducts(similar),
+        },
+      ]
     : [];
 }
 

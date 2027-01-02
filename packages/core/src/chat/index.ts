@@ -41,6 +41,7 @@ export * from "./opening.ts";
 export * from "./progress.ts";
 export * from "./progress-stages.ts";
 export * from "./research.ts";
+export * from "./research-similar.ts";
 export * from "./research-timeline.ts";
 export * from "./result-commentary.ts";
 export * from "./result-summary.ts";
