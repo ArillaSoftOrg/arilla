@@ -12,6 +12,7 @@ export function recentToDiscoveryItems(
 ): DiscoveryItem[] {
   return items.map((item) => ({
     id: String(item.productId),
+    productId: item.productId,
     title: item.title,
     imageUrl: item.imageUrl ?? "",
     imageAlt: item.title,

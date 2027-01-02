@@ -17,6 +17,7 @@ import { notFound, redirect } from "next/navigation";
 import { ChatStartSignal } from "./chat-start-signal.tsx";
 import { parseChatUnavailable } from "./chat-unavailable.ts";
 import { toDiscoveryItems } from "./discovery-adapter.ts";
+import { SavedProductsProvider } from "./favorites/saved-products.tsx";
 import styles from "./home.module.css";
 import {
   type HomeSearchParams,
@@ -272,12 +273,14 @@ export default async function HomePage({
             </header>
             {discoveryItems.length > 0 ? (
               <HomeDiscoverPreview label={HOME_COPY.discoveryMore} href="/kesfet">
-                <DiscoverGrid
-                  items={discoveryItems}
-                  labelledBy="kesfet-baslik"
-                  priorityCount={0}
-                  fill
-                />
+                <SavedProductsProvider signedIn={Boolean(user)}>
+                  <DiscoverGrid
+                    items={discoveryItems}
+                    labelledBy="kesfet-baslik"
+                    priorityCount={0}
+                    fill
+                  />
+                </SavedProductsProvider>
               </HomeDiscoverPreview>
             ) : (
               <EmptyState

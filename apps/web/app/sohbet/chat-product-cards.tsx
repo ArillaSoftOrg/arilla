@@ -1,6 +1,7 @@
 "use client";
 
-import { Button, CloseIcon, HeartIcon, ProductCard } from "@arilla/ui";
+import { Button, CloseIcon, ProductCard } from "@arilla/ui";
+import { HeartButton } from "../favorites/heart-button.tsx";
 import { trackEvent } from "../lib/track-event.ts";
 import { useChatProductTools } from "./chat-product-context.tsx";
 import type { ChatToolProduct } from "./chat-product-model.ts";
@@ -11,19 +12,13 @@ export function ChatCardSave({ product }: { product: ChatToolProduct }) {
   if (!tools) return null;
   const saved = tools.account?.savedProductIds.includes(product.productId) ?? false;
   return (
-    <div className={styles.cardActions}>
-      <button
-        type="button"
-        className={styles.iconButton}
-        aria-label={`${saved ? "Kaydettiklerinden kaldır" : "Kaydet"}: ${product.title}`}
-        title={tools.accountError ? "Kaydetme durumu alınamadı" : saved ? "Kaydedildi" : "Kaydet"}
-        aria-pressed={saved}
-        disabled={!tools.account || tools.pendingSaves.includes(product.productId)}
-        onClick={() => void tools.toggleSaved(product)}
-      >
-        <HeartIcon filled={saved} size={20} />
-      </button>
-    </div>
+    <HeartButton
+      saved={saved}
+      productTitle={product.title}
+      disabled={!tools.account || tools.pendingSaves.includes(product.productId)}
+      {...(tools.accountError ? { hint: "Kaydetme durumu alınamadı" } : {})}
+      onClick={() => void tools.toggleSaved(product)}
+    />
   );
 }
 
