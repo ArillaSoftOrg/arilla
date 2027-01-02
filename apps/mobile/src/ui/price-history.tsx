@@ -4,7 +4,7 @@
  */
 import type { MobilePriceHistory, MobilePriceHistoryRange, MobileProductDetail } from "@contract";
 import { useState } from "react";
-import { type GestureResponderEvent, StyleSheet, View } from "react-native";
+import { type GestureResponderEvent, StyleSheet, useWindowDimensions, View } from "react-native";
 import Svg, { Circle, Line, Rect, Text as SvgText } from "react-native-svg";
 import { Chip, T } from "./base";
 import { fonts, useTheme } from "./theme";
@@ -110,12 +110,29 @@ function Plot({ chart, range }: { chart: MobilePriceHistory; range: MobilePriceH
   const points = chart.points.slice(range.from);
   const activeIndex = points.findIndex((point) => point.date === activeDate);
   const active = points[activeIndex];
-  const innerW = width - MARGIN.left - MARGIN.right;
-  const innerH = HEIGHT - MARGIN.top - MARGIN.bottom;
+  // Eksen yazıları sistem yazı boyutunu izler (SVG metni kendiliğinden büyümez). 1,8 tavanı
+  // çizime yer bırakır; tam değerler üstteki özet satırlarında sınırsız büyür.
+  const scale = Math.min(Math.max(useWindowDimensions().fontScale, 1), 1.8);
+  const labelSize = 11 * scale;
+  const longest = Math.max(...range.y.ticks.map((tick) => tick.label.length));
+  const margin = {
+    top: MARGIN.top * scale,
+    right: MARGIN.right,
+    bottom: MARGIN.bottom * scale,
+    left: Math.max(MARGIN.left, longest * labelSize * 0.6 + 10),
+  };
+  const height = HEIGHT + margin.top - MARGIN.top + margin.bottom - MARGIN.bottom;
+  const innerW = width - margin.left - margin.right;
+  const innerH = height - margin.top - margin.bottom;
+  // Tarih etiketleri üst üste binecekse yalnız ilk ve son yazılır.
+  const crowded = innerW / Math.max(range.x.ticks.length - 1, 1) < labelSize * 3.6;
+  const xTicks = range.x.ticks.filter(
+    (_, index) => !crowded || index === 0 || index === range.x.ticks.length - 1,
+  );
   const xOf = (day: number) =>
-    MARGIN.left + ((day - range.x.min) / (range.x.max - range.x.min)) * innerW;
+    margin.left + ((day - range.x.min) / (range.x.max - range.x.min)) * innerW;
   const yOf = (value: number) =>
-    MARGIN.top + innerH - ((value - range.y.min) / (range.y.max - range.y.min)) * innerH;
+    margin.top + innerH - ((value - range.y.min) / (range.y.max - range.y.min)) * innerH;
 
   function select(event: GestureResponderEvent) {
     const x = event.nativeEvent.locationX;
@@ -138,7 +155,7 @@ function Plot({ chart, range }: { chart: MobilePriceHistory; range: MobilePriceH
   return (
     <View style={styles.tight}>
       <View
-        style={{ height: HEIGHT }}
+        style={{ height }}
         onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
         onStartShouldSetResponder={() => true}
         onResponderGrant={select}
@@ -154,12 +171,12 @@ function Plot({ chart, range }: { chart: MobilePriceHistory; range: MobilePriceH
       >
         {width > 0 ? (
           // Dokunuş konumu kapsayıcıya göre ölçülsün diye çizim dokunuş almaz.
-          <Svg width={width} height={HEIGHT} pointerEvents="none">
+          <Svg width={width} height={height} pointerEvents="none">
             {range.y.ticks.map((tick) => (
               <Line
                 key={`grid-${tick.value}`}
-                x1={MARGIN.left}
-                x2={width - MARGIN.right}
+                x1={margin.left}
+                x2={width - margin.right}
                 y1={yOf(tick.value)}
                 y2={yOf(tick.value)}
                 stroke={colors.line}
@@ -168,26 +185,24 @@ function Plot({ chart, range }: { chart: MobilePriceHistory; range: MobilePriceH
             {range.y.ticks.map((tick) => (
               <SvgText
                 key={`y-${tick.value}`}
-                x={MARGIN.left - 8}
-                y={yOf(tick.value) + 4}
+                x={margin.left - 8}
+                y={yOf(tick.value) + labelSize * 0.36}
                 textAnchor="end"
                 fontFamily={fonts.regular}
-                fontSize={11}
+                fontSize={labelSize}
                 fill={colors.inkMuted}
               >
                 {tick.label}
               </SvgText>
             ))}
-            {range.x.ticks.map((tick, index) => (
+            {xTicks.map((tick, index) => (
               <SvgText
                 key={`x-${tick.day}`}
                 x={xOf(tick.day)}
-                y={HEIGHT - 6}
-                textAnchor={
-                  index === 0 ? "start" : index === range.x.ticks.length - 1 ? "end" : "middle"
-                }
+                y={height - 6}
+                textAnchor={index === 0 ? "start" : index === xTicks.length - 1 ? "end" : "middle"}
                 fontFamily={fonts.regular}
-                fontSize={11}
+                fontSize={labelSize}
                 fill={colors.inkMuted}
               >
                 {tick.label}
@@ -196,18 +211,18 @@ function Plot({ chart, range }: { chart: MobilePriceHistory; range: MobilePriceH
             {range.noDataUntilDay !== null ? (
               <>
                 <Rect
-                  x={MARGIN.left}
-                  y={MARGIN.top}
-                  width={Math.max(0, xOf(range.noDataUntilDay) - MARGIN.left)}
+                  x={margin.left}
+                  y={margin.top}
+                  width={Math.max(0, xOf(range.noDataUntilDay) - margin.left)}
                   height={innerH}
                   fill={colors.surface}
                   opacity={0.8}
                 />
                 <SvgText
-                  x={MARGIN.left + 6}
-                  y={MARGIN.top + 14}
+                  x={margin.left + 6}
+                  y={margin.top + labelSize + 3}
                   fontFamily={fonts.regular}
-                  fontSize={11}
+                  fontSize={labelSize}
                   fill={colors.inkMuted}
                 >
                   Kayıt yok
@@ -238,8 +253,8 @@ function Plot({ chart, range }: { chart: MobilePriceHistory; range: MobilePriceH
               <Line
                 x1={xOf(active.day)}
                 x2={xOf(active.day)}
-                y1={MARGIN.top}
-                y2={MARGIN.top + innerH}
+                y1={margin.top}
+                y2={margin.top + innerH}
                 stroke={colors.inkMuted}
               />
             ) : null}
