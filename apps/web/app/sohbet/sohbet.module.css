@@ -2110,11 +2110,3 @@ a.tabActive:hover {
     scrollbar-color: var(--line-strong) transparent;
   }
 }
-
-.composerNote {
-  margin: 0;
-  padding-block: 0.25rem;
-  text-align: center;
-  font-size: 0.75rem;
-  color: var(--ink-muted);
-}

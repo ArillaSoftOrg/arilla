@@ -103,7 +103,7 @@ interaction_type, compared_count`. GTM veri katmanı değer taşıdığı için 
 | `compare_products` | `compared_count, item_id` | sohbette karşılaştırma panelinin açılması |
 | `chat_action_click` | `interaction_type` (`set_price`, `set_sort`, `remove_filter`, `compare`, `add_attribute`) | sohbette takip önerisi tıklaması (plan F3, karar 0246; `chat-follow-ups.tsx`) |
 | `store_redirect_click` | `item_id, item_name, store_name` | ürün sayfasında `/git/…` tıklaması |
-| `save_item`, `remove_saved_item` | `item_id, item_name, store_name` | ürün sayfası, sohbet kartı, Kaydettiklerim |
+| `save_item`, `remove_saved_item` | `item_id, item_name, store_name` | ürün sayfası, sohbet kartı, liste kartlarındaki kalp (karar 0418), Kaydettiklerim |
 | `select_category` | `category_name` | şu an tetikleyen yok (ana sayfa kategori seçicisi hero sadeleştirmesiyle kaldırıldı; ad izin listesinde kalır) |
 | `discover_interaction` | `interaction_type` (`card_click`) | /kesfet kart tıklaması |
 | `early_access_signup` | `method` (`web_form`) | erken erişim "az önce katıldı" |

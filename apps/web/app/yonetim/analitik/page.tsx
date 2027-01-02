@@ -17,10 +17,18 @@ import {
   KpiCard,
   Notice,
   PageHeader,
+  PagePath,
   Panel,
   Tabs,
 } from "../admin-ui.tsx";
-import { formatCount, formatPercent, hrefWith, trafficDelta } from "../format.ts";
+import {
+  countryLabel,
+  deviceLabel,
+  formatCount,
+  formatPercent,
+  hrefWith,
+  trafficDelta,
+} from "../format.ts";
 import { ClicksChart } from "../takip-baglantilari/clicks-chart.tsx";
 import { MetricTable, SectionNotice, umamiLabel } from "./umami-sections.tsx";
 
@@ -266,7 +274,13 @@ export default async function AnalyticsPage({
         actions={<DataBasis kind="consent_sample" />}
         flush
       >
-        <MetricTable section={report.metrics.path} firstHeader="Sayfa" valueHeader="Görüntüleme" />
+        <MetricTable
+          section={report.metrics.path}
+          firstHeader="Sayfa"
+          valueHeader="Görüntüleme"
+          mono={false}
+          labelOf={(label) => <PagePath path={label} />}
+        />
       </Panel>
 
       <div className={styles.twoColumn}>
@@ -279,6 +293,8 @@ export default async function AnalyticsPage({
         >
           <MetricTable
             section={report.metrics.country}
+            mono={false}
+            labelOf={countryLabel}
             firstHeader="Ülke"
             valueHeader="Ziyaretçi"
             fold
@@ -287,6 +303,8 @@ export default async function AnalyticsPage({
         <Panel id="cihazlar" title="Cihaz" actions={<DataBasis kind="consent_sample" />} flush>
           <MetricTable
             section={report.metrics.device}
+            mono={false}
+            labelOf={deviceLabel}
             firstHeader="Cihaz"
             valueHeader="Ziyaretçi"
             fold

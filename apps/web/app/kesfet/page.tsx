@@ -9,6 +9,7 @@ import {
 import { getDatabase } from "@arilla/db";
 import type { Metadata } from "next";
 import { toDiscoveryItems } from "../discovery-adapter.ts";
+import { SavedProductsProvider } from "../favorites/saved-products.tsx";
 import { HOME_COPY } from "../home-copy.ts";
 import { requireProductAccess } from "../lib/dal.ts";
 import { SITE_BRAND } from "../site-config.ts";
@@ -61,15 +62,17 @@ export default async function KesfetPage() {
   const personalAll = toDiscoveryItems(personalRows);
   const useFallback = fallbackRows.length > 0;
   return (
-    <KesfetView
-      personal={personalAll.slice(0, PERSONAL_SHOWN)}
-      personalReserve={personalAll.slice(PERSONAL_SHOWN)}
-      curated={curated.length > 0 ? curated : fallbackRows.slice(0, FALLBACK_SHOWN)}
-      curatedReserve={
-        useFallback ? fallbackRows.slice(FALLBACK_SHOWN) : toDiscoveryItems(reserve.curated)
-      }
-      organic={organic}
-      organicReserve={useFallback ? [] : toDiscoveryItems(reserve.organic)}
-    />
+    <SavedProductsProvider signedIn={Boolean(user)}>
+      <KesfetView
+        personal={personalAll.slice(0, PERSONAL_SHOWN)}
+        personalReserve={personalAll.slice(PERSONAL_SHOWN)}
+        curated={curated.length > 0 ? curated : fallbackRows.slice(0, FALLBACK_SHOWN)}
+        curatedReserve={
+          useFallback ? fallbackRows.slice(FALLBACK_SHOWN) : toDiscoveryItems(reserve.curated)
+        }
+        organic={organic}
+        organicReserve={useFallback ? [] : toDiscoveryItems(reserve.organic)}
+      />
+    </SavedProductsProvider>
   );
 }

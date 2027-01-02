@@ -5,6 +5,7 @@ import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import styles from "./admin.module.css";
+import { NavIcon } from "./admin-icons.tsx";
 import { activeNavHref } from "./admin-nav.ts";
 import { COLLECTION_PAGE_PATH } from "./katalog/toplama/document-load.ts";
 
@@ -100,7 +101,16 @@ function PendingHint() {
   );
 }
 
-function NavItemLink({ item, active }: { item: AdminNavLink; active: boolean }) {
+function NavItemLink({
+  item,
+  active,
+  icon,
+}: {
+  item: AdminNavLink;
+  active: boolean;
+  /** Yalnız başlıksız grup bağlantısı (Genel bakış) simge taşır. */
+  icon?: string;
+}) {
   // Katalog toplama sayfasinin kaynak magaza izni CSP basligindadir; tarayici CSP'yi yalniz
   // belge yuklenirken uygular. Bu yuzden bu sayfaya istemci gecisi degil, tam yukleme (karar 0117).
   if (item.href === COLLECTION_PAGE_PATH) {
@@ -110,6 +120,7 @@ function NavItemLink({ item, active }: { item: AdminNavLink; active: boolean }) 
         className={active ? `${styles.navLink} ${styles.navLinkActive}` : styles.navLink}
         aria-current={active ? "page" : undefined}
       >
+        {icon ? <NavIcon group={icon} className={styles.navIcon} /> : null}
         <span className={styles.navText}>
           <span>{item.label}</span>
           {item.description ? <span className={styles.navDesc}>{item.description}</span> : null}
@@ -126,6 +137,7 @@ function NavItemLink({ item, active }: { item: AdminNavLink; active: boolean }) 
     >
       {/* Açıklama: masaüstünde ekran okuyucuya, çekmecede (dokunmatik) görünür metin.
           `title` kullanılmaz: dokunmatikte ve klavyede görünmez. */}
+      {icon ? <NavIcon group={icon} className={styles.navIcon} /> : null}
       <span className={styles.navText}>
         <span>{item.label}</span>
         {item.description ? <span className={styles.navDesc}>{item.description}</span> : null}
@@ -157,7 +169,7 @@ export function AdminNavClient({ sections }: { sections: AdminNavSection[] }) {
             <div key={section.label} className={styles.navSection}>
               <ul className={styles.navList}>
                 <li>
-                  <NavItemLink item={only} active={only.href === activeHref} />
+                  <NavItemLink item={only} active={only.href === activeHref} icon={section.label} />
                 </li>
               </ul>
             </div>
@@ -202,8 +214,8 @@ function NavGroup({
           containsActive ? `${styles.navHeading} ${styles.navHeadingCurrent}` : styles.navHeading
         }
       >
-        <span>{section.label}</span>
-        {!open ? <span className={styles.navCount}>{section.items.length}</span> : null}
+        <NavIcon group={section.label} className={styles.navIcon} />
+        <span className={styles.navHeadingText}>{section.label}</span>
         <span className={styles.navChevron} aria-hidden="true" />
       </summary>
       <ul className={styles.navList}>
@@ -342,7 +354,6 @@ export function AdminBreadcrumbs({ sections }: { sections: AdminNavSection[] }) 
             <span aria-current="page">Yönetim</span>
           </li>
         </ol>
-        <p className={styles.breadcrumbNote}>Şimdi dikkat isteyenler ve temel sayılar.</p>
       </nav>
     );
   }

@@ -1,7 +1,7 @@
 import type { Database } from "@arilla/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getTestDb, withOwnerClient } from "../test-db.ts";
-import { listSavedItems, removeSavedItem, saveItem } from "./saved-items.ts";
+import { listSavedItems, listSavedProductIds, removeSavedItem, saveItem } from "./saved-items.ts";
 
 describe("saved-items - entegrasyon (gerçek Postgres)", () => {
   let db: Database;
@@ -41,6 +41,12 @@ describe("saved-items - entegrasyon (gerçek Postgres)", () => {
     expect(list).toHaveLength(1);
     expect(list[0]?.productId).toBe(productId);
     expect(list[0]?.title).toBe("Kayıt Test Ürünü");
+
+    expect(await listSavedProductIds(db, userId, [productId, productId, -1, 0])).toEqual([
+      productId,
+    ]);
+    expect(await listSavedProductIds(db, userId, [])).toEqual([]);
+    expect(await listSavedProductIds(db, userId + 1_000_000, [productId])).toEqual([]);
 
     const second = await saveItem(db, { userId, productId });
     expect(second.created).toBe(false);

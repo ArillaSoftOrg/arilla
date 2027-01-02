@@ -15,7 +15,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { requireCapability } from "../../../lib/dal.ts";
 import styles from "../../admin.module.css";
-import { PageHeader } from "../../admin-ui.tsx";
+import { PageHeader, StatusBadge } from "../../admin-ui.tsx";
 import { hrefWith, positiveInt, roleLabel } from "../../format.ts";
 import { ActivityTab, AffiliateTab, SearchesTab, SessionsTab } from "./activity-tabs.tsx";
 import { AuditTab } from "./audit-tab.tsx";
@@ -164,7 +164,9 @@ export default async function UserDetailPage({
           {" / "}
           <span className={styles.mono}>{header.publicId}</span>
           {" · "}
-          {roleLabel(header.role)}
+          <StatusBadge tone={header.role === "admin" ? "warning" : "neutral"}>
+            {roleLabel(header.role)}
+          </StatusBadge>
         </p>
       </PageHeader>
 

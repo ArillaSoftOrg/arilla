@@ -1,5 +1,6 @@
 import { istanbulToday, listReports } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
+import { Button } from "@arilla/ui";
 import Link from "next/link";
 import { requireCapability } from "../../lib/dal.ts";
 import styles from "../admin.module.css";
@@ -17,7 +18,7 @@ export default async function RaporlarPage({ searchParams }: { searchParams: Sea
   const today = istanbulToday();
 
   return (
-    <>
+    <div className={styles.page}>
       <PageHeader
         title="Raporlar"
         description="Dönemlik kullanım raporu. Her rapor numaralanır, değiştirilmeden saklanır ve yalnız toplam sayı içerir."
@@ -36,7 +37,9 @@ export default async function RaporlarPage({ searchParams }: { searchParams: Sea
             <input type="date" name="to" required defaultValue={today} max={today} />
           </FilterField>
           <div className={styles.filterActions}>
-            <button type="submit">Rapor oluştur</button>
+            <Button type="submit" variant="accent">
+              Rapor oluştur
+            </Button>
           </div>
         </form>
       </Panel>
@@ -59,6 +62,6 @@ export default async function RaporlarPage({ searchParams }: { searchParams: Sea
           ]}
         />
       </Panel>
-    </>
+    </div>
   );
 }

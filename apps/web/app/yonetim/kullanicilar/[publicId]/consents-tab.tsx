@@ -1,6 +1,6 @@
 import type { ConsentKindState, UserConsentsView } from "@arilla/core";
 import styles from "../../admin.module.css";
-import { Pager, Section } from "../../admin-ui.tsx";
+import { Pager, Panel } from "../../admin-ui.tsx";
 import {
   consentKindLabel,
   consentSourceLabel,
@@ -53,7 +53,7 @@ function StateTable({ caption, states }: { caption: string; states: ConsentKindS
 export function ConsentsTab({ view, paging }: { view: UserConsentsView; paging: TabPaging }) {
   return (
     <>
-      <Section id="rizalar" title="Rızalar">
+      <Panel id="rizalar" title="Rızalar">
         <p className={styles.muted}>
           Güncel durum her tür için en son kayıttır. “Kayıt yok” izin yok demektir. “Sürümsüz kayıt”
           etiketi yalnızca bilgidir; kararı geçersiz kılmaz.
@@ -63,9 +63,9 @@ export function ConsentsTab({ view, paging }: { view: UserConsentsView; paging: 
           caption="Çerez tercihleri (girişliyken verilen kararlar)"
           states={view.cookies}
         />
-      </Section>
+      </Panel>
 
-      <Section id="aydinlatma" title="Aydınlatma metni">
+      <Panel id="aydinlatma" title="Aydınlatma metni">
         <p className={styles.muted}>
           Bu bir rıza değildir: kullanıcıya hangi aydınlatma metni sürümünün gösterildiğinin
           kaydıdır. Güncel sürüm: {view.currentPrivacyNoticeVersion}.
@@ -81,9 +81,9 @@ export function ConsentsTab({ view, paging }: { view: UserConsentsView; paging: 
         ) : (
           <p className={styles.muted}>Kayıt yok.</p>
         )}
-      </Section>
+      </Panel>
 
-      <Section id="riza-gecmisi" title="Geçmiş">
+      <Panel id="riza-gecmisi" title="Geçmiş">
         {view.history.length === 0 ? (
           <p className={styles.muted}>Kayıt yok.</p>
         ) : (
@@ -127,7 +127,7 @@ export function ConsentsTab({ view, paging }: { view: UserConsentsView; paging: 
           next={paging.next(view.nextCursor)}
           nextLabel="Daha eski kayıtlar"
         />
-      </Section>
+      </Panel>
     </>
   );
 }

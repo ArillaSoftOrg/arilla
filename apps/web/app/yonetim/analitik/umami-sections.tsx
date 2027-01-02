@@ -1,5 +1,6 @@
 import type { MetricRow, Section, UmamiErrorKind } from "@arilla/core";
 import { TRAFFIC_SMALL_CELL_MIN } from "@arilla/core";
+import type { ReactNode } from "react";
 import styles from "../admin.module.css";
 import { DataTable, EmptyPanel, Notice } from "../admin-ui.tsx";
 import { formatCount, formatDateTime } from "../format.ts";
@@ -57,12 +58,15 @@ export function MetricTable({
   valueHeader,
   fold = false,
   labelOf,
+  mono = true,
 }: {
   section: Section<MetricRow[]> | undefined;
   firstHeader: string;
   valueHeader: string;
   fold?: boolean;
-  labelOf?: (label: string) => string;
+  labelOf?: (label: string) => ReactNode;
+  /** Ham değerler eş aralıklı yazılır; Türkçe adlar normal yazıyla. */
+  mono?: boolean;
 }) {
   if (!section) return null;
   if (!section.ok) return <SectionNotice section={section} />;
@@ -81,7 +85,7 @@ export function MetricTable({
             key: "label",
             header: firstHeader,
             cell: (row) => (
-              <span className={styles.mono}>
+              <span className={mono ? styles.mono : undefined}>
                 {row.label === "" ? "(doğrudan / bilinmiyor)" : (labelOf?.(row.label) ?? row.label)}
               </span>
             ),

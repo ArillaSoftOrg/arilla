@@ -1,13 +1,20 @@
 import { getFormResults } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
-import { EmptyState } from "@arilla/ui";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireCapability } from "../../../../lib/dal.ts";
 import styles from "../../../admin.module.css";
-import { Notice, PageHeader, Section, StatusText } from "../../../admin-ui.tsx";
+import {
+  EmptyPanel,
+  Meter,
+  Notice,
+  PageHeader,
+  Panel,
+  Stat,
+  StatStrip,
+  StatusText,
+} from "../../../admin-ui.tsx";
 import { formatCount, formatDateTime, positiveInt } from "../../../format.ts";
-import { TableScroll } from "../../../table-scroll-client.tsx";
 
 /**
  * Form sonuçları (docs/decisions/0058): özet sayılar, seçenek dağılımı ve
@@ -31,87 +38,59 @@ export default async function FormResultsPage({ params }: { params: Promise<{ id
         </p>
       </PageHeader>
 
-      <TableScroll>
-        <table className={styles.table}>
-          <caption className={styles.srOnly}>Yanıt sayıları</caption>
-          <tbody>
-            <tr>
-              <th scope="row">Toplam yanıt</th>
-              <td className={styles.num}>{formatCount(results.totalResponses)}</td>
-            </tr>
-            <tr>
-              <th scope="row">Giriş yapmış kullanıcıdan</th>
-              <td className={styles.num}>{formatCount(results.authenticatedResponses)}</td>
-            </tr>
-            <tr>
-              <th scope="row">Anonim</th>
-              <td className={styles.num}>{formatCount(results.anonymousResponses)}</td>
-            </tr>
-            {results.kind === "onboarding" || results.skipCount > 0 ? (
-              <tr>
-                <th scope="row">“Şimdilik geç” diyen</th>
-                <td className={styles.num}>{formatCount(results.skipCount)}</td>
-              </tr>
-            ) : null}
-          </tbody>
-        </table>
-      </TableScroll>
+      <StatStrip label="Yanıt sayıları" cards>
+        <Stat label="Toplam yanıt" value={formatCount(results.totalResponses)} />
+        <Stat
+          label="Giriş yapmış kullanıcıdan"
+          value={formatCount(results.authenticatedResponses)}
+        />
+        <Stat label="Anonim" value={formatCount(results.anonymousResponses)} />
+        {results.kind === "onboarding" || results.skipCount > 0 ? (
+          <Stat label="“Şimdilik geç” diyen" value={formatCount(results.skipCount)} />
+        ) : null}
+      </StatStrip>
       <Notice>
         Yalnızca gönderilen (tamamlanan) yanıtlar kaydedilir; yarım bırakılan formlar sayılmaz.
       </Notice>
 
       {results.totalResponses === 0 ? (
-        <EmptyState title="Henüz yanıt yok." description="Yanıtlar geldikçe burada görünür." />
+        <EmptyPanel title="Henüz yanıt yok." description="Yanıtlar geldikçe burada görünür." />
       ) : null}
 
       {results.questions.map((question, index) => (
-        <Section
+        <Panel
           key={question.questionId}
           id={`soru-${question.questionId}`}
           title={`${index + 1}. ${question.label}`}
         >
           <p className={styles.meta}>{formatCount(question.answered)} yanıt</p>
           {"options" in question ? (
-            <TableScroll>
-              <table className={styles.table}>
-                <caption className={styles.srOnly}>{question.label}</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Seçenek</th>
-                    <th scope="col" className={styles.num}>
-                      Sayı
-                    </th>
-                    <th scope="col" className={styles.num}>
-                      Yüzde
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {question.options.map((option) => (
-                    <tr key={option.label}>
-                      <td>{option.label}</td>
-                      <td className={styles.num}>{formatCount(option.count)}</td>
-                      <td className={styles.num}>%{option.percent.toLocaleString("tr-TR")}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </TableScroll>
+            <div className={styles.stack}>
+              {question.options.map((option) => (
+                <Meter
+                  key={option.label}
+                  label={option.label}
+                  value={option.count}
+                  max={question.answered}
+                  text={`${formatCount(option.count)} · %${option.percent.toLocaleString("tr-TR")}`}
+                />
+              ))}
+            </div>
           ) : (
             <>
               {question.answers.length === 0 ? (
                 <p className={styles.muted}>Yanıt yok.</p>
               ) : (
-                <ul className={styles.list}>
+                <ul className={styles.answerList}>
                   {question.answers.map((answer) => (
                     <li
                       key={`${answer.submittedAt.getTime()}-${answer.userRef ?? ""}-${answer.text}`}
                     >
-                      <p>{answer.text}</p>
-                      <p className={styles.meta}>
+                      <span className={styles.answerText}>{answer.text}</span>
+                      <span className={styles.meta}>
                         {formatDateTime(answer.submittedAt)} ·{" "}
                         {answer.userRef ? `hesap ${answer.userRef.slice(0, 8)}` : "anonim"}
-                      </p>
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -121,7 +100,7 @@ export default async function FormResultsPage({ params }: { params: Promise<{ id
               ) : null}
             </>
           )}
-        </Section>
+        </Panel>
       ))}
     </div>
   );
