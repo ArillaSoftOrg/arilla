@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { cardBrand } from "./card-brand.ts";
 import { formatTRY } from "./format.ts";
 import styles from "./PriceDropCard.module.css";
@@ -24,6 +25,8 @@ export interface PriceDropCardProps {
   note?: string | undefined;
   savingsLabel: (amount: string) => string;
   aliexpressVariants?: boolean;
+  /** Görselin sağ üstünde, bağlantının kardeşi (favori kalbi); verilmezse işaretleme değişmez. */
+  action?: ReactNode;
 }
 
 export function formatMoney(minor: number, currency: string): string {
@@ -62,7 +65,7 @@ export function PriceDropCard(props: PriceDropCardProps) {
   const saved = approxTry
     ? `≈ ${formatTRY(approxTry.savings)}`
     : formatMoney(props.savings, currency);
-  return (
+  const card = (
     <a href={props.href} className={styles.card}>
       <span className={styles.media}>
         {props.imageUrl ? (
@@ -95,5 +98,12 @@ export function PriceDropCard(props: PriceDropCardProps) {
         <span className={styles.note}>{props.note}</span>
       </span>
     </a>
+  );
+  if (!props.action) return card;
+  return (
+    <div className={styles.withAction}>
+      {card}
+      <div className={styles.action}>{props.action}</div>
+    </div>
   );
 }

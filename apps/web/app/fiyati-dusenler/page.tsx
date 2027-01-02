@@ -8,6 +8,7 @@ import { getDatabase } from "@arilla/db";
 import { CategoryIcon, EmptyState, ScrollRow } from "@arilla/ui";
 import type { Metadata } from "next";
 import { unstable_cache } from "next/cache";
+import { SavedProductsProvider } from "../favorites/saved-products.tsx";
 import { requireProductAccess } from "../lib/dal.ts";
 import actions from "../public-actions.module.css";
 import { SITE_BRAND } from "../site-config.ts";
@@ -72,59 +73,65 @@ function Section({
 }
 
 export default async function PriceDropsPage() {
-  await requireProductAccess();
+  const user = await requireProductAccess();
   const { today, sections, foreign } = await loadOverview();
   const aliexpressVariants = isAliExpressImageVariantsEnabled();
   const empty = today.length === 0 && sections.length === 0 && !foreign;
 
   return (
-    <div className={styles.page}>
-      <header className={styles.intro}>
-        <h1 className={styles.title}>{PRICE_DROP_COPY.title}</h1>
-        <p className={styles.lead}>{PRICE_DROP_COPY.lead}</p>
-      </header>
+    <SavedProductsProvider signedIn={Boolean(user)}>
+      <div className={styles.page}>
+        <header className={styles.intro}>
+          <h1 className={styles.title}>{PRICE_DROP_COPY.title}</h1>
+          <p className={styles.lead}>{PRICE_DROP_COPY.lead}</p>
+        </header>
 
-      {empty ? (
-        <EmptyState
-          headingLevel={2}
-          title={PRICE_DROP_COPY.emptyTitle}
-          description={PRICE_DROP_COPY.emptyBody}
-          action={
-            <a href="/" className={actions.primary}>
-              {PRICE_DROP_COPY.emptyAction}
-            </a>
-          }
-        />
-      ) : null}
+        {empty ? (
+          <EmptyState
+            headingLevel={2}
+            title={PRICE_DROP_COPY.emptyTitle}
+            description={PRICE_DROP_COPY.emptyBody}
+            action={
+              <a href="/" className={actions.primary}>
+                {PRICE_DROP_COPY.emptyAction}
+              </a>
+            }
+          />
+        ) : null}
 
-      {today.length > 0 ? (
-        <section className={styles.section} aria-labelledby="dusus-bugun">
-          <h2 id="dusus-bugun" className={styles.sectionTitle}>
-            {PRICE_DROP_COPY.today}
-          </h2>
-          <ScrollRow
-            label={PRICE_DROP_COPY.today}
-            previousLabel={PRICE_DROP_COPY.previous}
-            nextLabel={PRICE_DROP_COPY.next}
-          >
-            {today.map((item) => (
-              <DropCard key={item.productId} item={item} aliexpressVariants={aliexpressVariants} />
-            ))}
-          </ScrollRow>
-        </section>
-      ) : null}
+        {today.length > 0 ? (
+          <section className={styles.section} aria-labelledby="dusus-bugun">
+            <h2 id="dusus-bugun" className={styles.sectionTitle}>
+              {PRICE_DROP_COPY.today}
+            </h2>
+            <ScrollRow
+              label={PRICE_DROP_COPY.today}
+              previousLabel={PRICE_DROP_COPY.previous}
+              nextLabel={PRICE_DROP_COPY.next}
+            >
+              {today.map((item) => (
+                <DropCard
+                  key={item.productId}
+                  item={item}
+                  aliexpressVariants={aliexpressVariants}
+                />
+              ))}
+            </ScrollRow>
+          </section>
+        ) : null}
 
-      {sections.map((section) => (
-        <Section key={section.key} section={section} aliexpressVariants={aliexpressVariants} />
-      ))}
+        {sections.map((section) => (
+          <Section key={section.key} section={section} aliexpressVariants={aliexpressVariants} />
+        ))}
 
-      {foreign ? (
-        <Section
-          section={{ ...foreign, label: FOREIGN_SCOPE.label }}
-          note={PRICE_DROP_COPY.foreignNote}
-          aliexpressVariants={aliexpressVariants}
-        />
-      ) : null}
-    </div>
+        {foreign ? (
+          <Section
+            section={{ ...foreign, label: FOREIGN_SCOPE.label }}
+            note={PRICE_DROP_COPY.foreignNote}
+            aliexpressVariants={aliexpressVariants}
+          />
+        ) : null}
+      </div>
+    </SavedProductsProvider>
   );
 }

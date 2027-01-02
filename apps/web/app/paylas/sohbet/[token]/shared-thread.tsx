@@ -7,6 +7,7 @@ import {
 } from "@arilla/core";
 import { getDatabase } from "@arilla/db";
 import { ProductCard, VisuallyHidden } from "@arilla/ui";
+import { SaveHeart } from "../../../favorites/saved-products.tsx";
 import { cardTitles } from "../../../lib/card-titles.ts";
 import { MasonryGrid } from "../../../lib/masonry/masonry-grid.tsx";
 import { cardPriceProps } from "../../../lib/search/search-results.tsx";
@@ -94,6 +95,7 @@ async function SharedResults({ intent, headingId }: { intent: SearchIntent; head
               aliexpressVariants={aliexpressVariants}
               smartMedia
               quiet
+              action={<SaveHeart productId={item.productId} title={item.title} />}
               {...cardPriceProps(item, { merchantOnlySource: true })}
             />
           </li>

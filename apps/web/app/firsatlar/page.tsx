@@ -3,6 +3,7 @@ import { getDatabase } from "@arilla/db";
 import { Badge, EmptyState, formatTRY, ProductCard } from "@arilla/ui";
 import type { Metadata } from "next";
 import { TagIcon } from "../empty-icons.tsx";
+import { SavedProductsProvider, SaveHeart } from "../favorites/saved-products.tsx";
 import { requireProductAccess } from "../lib/dal.ts";
 import actions from "../public-actions.module.css";
 import { SITE_BRAND } from "../site-config.ts";
@@ -36,7 +37,7 @@ const DEALS_COPY = {
  * yollari gosterilir.
  */
 export default async function FirsatlarPage() {
-  await requireProductAccess();
+  const user = await requireProductAccess();
   const deals = await getDeals(getDatabase());
 
   return (
@@ -59,25 +60,28 @@ export default async function FirsatlarPage() {
           }
         />
       ) : (
-        // biome-ignore lint/a11y/noRedundantRoles: `list-style: none` Safari/VoiceOver'da liste rolunu dusurur.
-        <ul role="list" aria-label={DEALS_COPY.listLabel} className={styles.grid}>
-          {deals.map((deal) => (
-            <li key={deal.productId} className={styles.item}>
-              <ProductCard
-                href={`/urun/${deal.slug}`}
-                title={deal.title}
-                imageUrl={deal.primaryImageUrl}
-                minPrice={deal.currentPrice}
-              />
-              <p className={styles.savings}>
-                <Badge>{DEALS_COPY.savingsPercent(deal.savingsPercent)}</Badge>
-                <span className={styles.savingsAmount}>
-                  {DEALS_COPY.savingsAmount(formatTRY(deal.savingsKurus))}
-                </span>
-              </p>
-            </li>
-          ))}
-        </ul>
+        <SavedProductsProvider signedIn={Boolean(user)}>
+          {/* biome-ignore lint/a11y/noRedundantRoles: `list-style: none` Safari/VoiceOver'da liste rolunu dusurur. */}
+          <ul role="list" aria-label={DEALS_COPY.listLabel} className={styles.grid}>
+            {deals.map((deal) => (
+              <li key={deal.productId} className={styles.item}>
+                <ProductCard
+                  href={`/urun/${deal.slug}`}
+                  title={deal.title}
+                  imageUrl={deal.primaryImageUrl}
+                  minPrice={deal.currentPrice}
+                  action={<SaveHeart productId={deal.productId} title={deal.title} />}
+                />
+                <p className={styles.savings}>
+                  <Badge>{DEALS_COPY.savingsPercent(deal.savingsPercent)}</Badge>
+                  <span className={styles.savingsAmount}>
+                    {DEALS_COPY.savingsAmount(formatTRY(deal.savingsKurus))}
+                  </span>
+                </p>
+              </li>
+            ))}
+          </ul>
+        </SavedProductsProvider>
       )}
     </div>
   );

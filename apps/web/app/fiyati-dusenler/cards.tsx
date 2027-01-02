@@ -1,5 +1,6 @@
 import type { PriceDropItem } from "@arilla/core";
 import { PriceDropCard } from "@arilla/ui";
+import { SaveHeart } from "../favorites/saved-products.tsx";
 import { PRICE_DROP_COPY } from "./copy.ts";
 
 export function DropCard({
@@ -32,6 +33,7 @@ export function DropCard({
       }
       savingsLabel={PRICE_DROP_COPY.savings}
       aliexpressVariants={aliexpressVariants}
+      action={<SaveHeart productId={item.productId} title={item.title} />}
     />
   );
 }

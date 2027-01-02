@@ -30,7 +30,7 @@ Kanıt kod incelemesidir (web sayfaları ve `/api/mobile/v1` uçları); her sat�
 
 | Alan | Web | Mobil | API |
 |---|---|---|---|
-| Kartta kaydetme | Sohbet, arama, Keşfet, ana sayfa, Geçmişim, Hesabım ve alternatif kartlarında kalp (karar 0418) | Yok; kalp yalnız Kütüphane'de kayıtlı üründe ve ürün sayfasında | Gerekir; native kartlar sırada (`docs/favorites-on-cards-plan.md`) |
+| Kartta kaydetme | Sohbet, arama, Keşfet, ana sayfa, Geçmişim, Hesabım, alternatif, Trendler, Fiyatı Düşenler, Fırsatlar ve paylaşılan sohbet kartlarında kalp (karar 0418) | Yok; kalp yalnız Kütüphane'de kayıtlı üründe ve ürün sayfasında | Gerekir; native kartlar sırada (`docs/favorites-on-cards-plan.md`) |
 | Kartta marka | Veride varsa | Misafir araması, trend ayrıntısı ve benzer ürünlerde var; Keşfet ve Kütüphane yanıtlarında gelmiyor | Gerekir |
 | Sonuç sekmeleri (sıralama) | `ResultTabs` | Yok | Gerekir |
 | Alternatif şeridi (sonuçlarda) | `AlternativesStrip` | Yalnız ürün sayfasında "Benzer ürünler" | Gerekir |

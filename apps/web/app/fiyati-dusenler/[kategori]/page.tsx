@@ -11,6 +11,7 @@ import { getDatabase } from "@arilla/db";
 import { Button, EmptyState } from "@arilla/ui";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { SavedProductsProvider } from "../../favorites/saved-products.tsx";
 import { requireProductAccess } from "../../lib/dal.ts";
 import actions from "../../public-actions.module.css";
 import { SITE_BRAND } from "../../site-config.ts";
@@ -79,7 +80,7 @@ export default async function PriceDropCategoryPage({
   params: Promise<{ kategori: string }>;
   searchParams: SearchParams;
 }) {
-  await requireProductAccess();
+  const user = await requireProductAccess();
   const scope = priceDropScope((await params).kategori);
   if (!scope) notFound();
   const query = await searchParams;
@@ -217,13 +218,15 @@ export default async function PriceDropCategoryPage({
           }
         />
       ) : (
-        <ul className={styles.grid}>
-          {list.items.map((item) => (
-            <li key={item.productId}>
-              <DropCard item={item} aliexpressVariants={aliexpressVariants} />
-            </li>
-          ))}
-        </ul>
+        <SavedProductsProvider signedIn={Boolean(user)}>
+          <ul className={styles.grid}>
+            {list.items.map((item) => (
+              <li key={item.productId}>
+                <DropCard item={item} aliexpressVariants={aliexpressVariants} />
+              </li>
+            ))}
+          </ul>
+        </SavedProductsProvider>
       )}
 
       {list.pageCount > 1 ? (
