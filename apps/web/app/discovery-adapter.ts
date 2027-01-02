@@ -53,7 +53,7 @@ export function toDiscoveryItems(rows: readonly DiscoveryFeedRow[]): DiscoveryIt
             : formatTRY(row.minPrice)
           : undefined,
       metaLabel:
-        row.offerCount !== null && row.offerCount !== undefined && row.offerCount > 1
+        row.offerCount !== null && row.offerCount !== undefined && row.offerCount > 0
           ? `${row.offerCount} ${HOME_COPY.offerCountLabel}`
           : undefined,
     }));
