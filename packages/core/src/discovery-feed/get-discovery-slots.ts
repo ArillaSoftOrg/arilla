@@ -4,7 +4,7 @@
  * okur (CLAUDE.md kural 2).
  */
 
-import { type Database, discoverySlot, product, publicFind } from "@arilla/db";
+import { brand, type Database, discoverySlot, product, publicFind } from "@arilla/db";
 import { and, asc, eq } from "drizzle-orm";
 import { withStartingFrom } from "../product/get-price-comparison.ts";
 import type { DiscoveryFeedItem } from "./types.ts";
@@ -23,9 +23,11 @@ export async function getDiscoverySlots(
       offerCount: product.offerCount,
       source: discoverySlot.source,
       foundLabel: publicFind.foundLabel,
+      brandName: brand.name,
     })
     .from(discoverySlot)
     .innerJoin(product, eq(product.id, discoverySlot.productId))
+    .leftJoin(brand, eq(brand.id, product.brandId))
     .leftJoin(publicFind, eq(publicFind.productId, discoverySlot.productId))
     .where(and(eq(discoverySlot.slotDate, slotDate), eq(product.publicationState, "published")))
     .orderBy(asc(discoverySlot.position));

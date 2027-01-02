@@ -128,13 +128,14 @@ export async function getPersonalizedDiscovery(
     primary_image_url: string;
     min_price: string;
     offer_count: number;
+    brand_name: string | null;
   }>(sql`
     WITH candidates AS MATERIALIZED (
       SELECT cand.*
         FROM unnest(ARRAY[${categoryList}]::bigint[]) AS cid
         CROSS JOIN LATERAL (
           SELECT p.id, p.slug, p.title, p.primary_image_url, p.min_price,
-                 p.offer_count, p.category_id
+                 p.offer_count, p.category_id, p.brand_id
             FROM product p
            WHERE p.category_id = cid
              AND p.min_price > 0 AND p.publication_state = 'published'
@@ -171,8 +172,10 @@ export async function getPersonalizedDiscovery(
     ), chosen AS (
       SELECT * FROM ranked ORDER BY category_rank, daily_order LIMIT ${count}
     )
-    SELECT p.id, p.slug, p.title, p.primary_image_url, bo.current_price AS min_price, p.offer_count
+    SELECT p.id, p.slug, p.title, p.primary_image_url, bo.current_price AS min_price, p.offer_count,
+           b.name AS brand_name
       FROM chosen p
+      LEFT JOIN brand b ON b.id = p.brand_id
       JOIN LATERAL (
         SELECT o.current_price FROM offer o JOIN merchant m ON m.id = o.merchant_id
          WHERE o.product_id = p.id AND o.is_active AND m.is_active
@@ -191,6 +194,7 @@ export async function getPersonalizedDiscovery(
       primaryImageUrl: row.primary_image_url,
       minPrice: Number(row.min_price),
       offerCount: Number(row.offer_count),
+      brandName: row.brand_name,
     })),
   );
 }

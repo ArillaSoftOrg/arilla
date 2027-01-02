@@ -20,6 +20,8 @@ export interface DiscoveryFeedItem {
   foundLabel: string | null;
   /** 0037: `minPrice` varyantlar arasi baslangic fiyati mi ("...'den baslayan"). */
   priceFromVariants?: boolean;
+  /** Marka adı (karar 0399); yoksa null. */
+  brandName?: string | null;
 }
 
 export interface DealItem {

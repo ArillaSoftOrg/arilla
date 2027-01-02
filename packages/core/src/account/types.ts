@@ -38,6 +38,8 @@ export interface AlertView extends ProductSummary {
 
 export interface HistoryItemView extends ProductSummary {
   viewedAt: Date;
+  /** Marka adı (karar 0399); yoksa null. */
+  brandName?: string | null;
 }
 
 export interface CreateAlertInput {

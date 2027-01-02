@@ -91,6 +91,17 @@
   font-weight: var(--font-weight-medium);
 }
 
+.brand {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--text-small);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-normal);
+  opacity: 0.72;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Ürün adı en çok iki satır. */
 .title {
   margin: 0;

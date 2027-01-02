@@ -26,6 +26,7 @@ export interface DiscoveryReserve {
 }
 
 type ReserveRow = {
+  brand_name: string | null;
   product_id: string;
   slug: string;
   title: string;
@@ -43,6 +44,7 @@ function toItem(row: ReserveRow, source: DiscoveryFeedItem["source"]): Discovery
     primaryImageUrl: row.primary_image_url,
     minPrice: Number(row.min_price),
     offerCount: Number(row.offer_count),
+    brandName: row.brand_name,
     source,
     foundLabel: source === "organic" ? row.found_label : null,
   };
@@ -71,9 +73,10 @@ export async function getDiscoveryReserve(
   const curatedRows = (
     await db.execute<ReserveRow>(sql`
       SELECT p.id AS product_id, p.slug, p.title, p.primary_image_url, p.min_price, p.offer_count,
-             NULL::text AS found_label
+             NULL::text AS found_label, b.name AS brand_name
         FROM public_find pf
         JOIN product p ON p.id = pf.product_id
+        LEFT JOIN brand b ON b.id = p.brand_id
        WHERE pf.source = 'curated' AND ${eligible}
        ORDER BY row_number() OVER (PARTITION BY p.category_id ORDER BY pf.product_id),
                 p.category_id NULLS LAST, pf.product_id
@@ -89,9 +92,10 @@ export async function getDiscoveryReserve(
   const organic = (
     await db.execute<ReserveRow>(sql`
       SELECT p.id AS product_id, p.slug, p.title, p.primary_image_url, p.min_price, p.offer_count,
-             pf.found_label
+             pf.found_label, b.name AS brand_name
         FROM public_find pf
         JOIN product p ON p.id = pf.product_id
+        LEFT JOIN brand b ON b.id = p.brand_id
        WHERE pf.source = 'organic' AND ${eligible}
        ORDER BY pf.rank_score DESC, pf.product_id
        LIMIT ${count}

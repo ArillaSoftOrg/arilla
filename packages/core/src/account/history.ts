@@ -10,7 +10,7 @@
  * fazla `HISTORY_MAX_ROWS` satır kalır (0009 şema yorumu).
  */
 
-import { type Database, product, productView, userConsent } from "@arilla/db";
+import { brand, type Database, product, productView, userConsent } from "@arilla/db";
 import { and, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
 import type { HistoryItemView } from "./types.ts";
 
@@ -101,10 +101,12 @@ export async function listHistory(
       primaryImageUrl: product.primaryImageUrl,
       minPrice: product.minPrice,
       offerCount: product.offerCount,
+      brandName: brand.name,
       viewedAt: productView.viewedAt,
     })
     .from(productView)
     .innerJoin(product, eq(product.id, productView.productId))
+    .leftJoin(brand, eq(brand.id, product.brandId))
     .where(eq(productView.userId, userId))
     .orderBy(desc(productView.viewedAt), desc(productView.id))
     .limit(limit);
