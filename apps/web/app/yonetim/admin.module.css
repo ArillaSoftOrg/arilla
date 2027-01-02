@@ -2810,9 +2810,3 @@ a.summaryStrip {
 .table .inlineForm {
   flex-wrap: nowrap;
 }
-
-.previewFrame:focus-visible,
-.previewFrameMobile:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
