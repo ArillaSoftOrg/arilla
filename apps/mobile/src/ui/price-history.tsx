@@ -125,7 +125,7 @@ function Plot({ chart, range }: { chart: MobilePriceHistory; range: MobilePriceH
   const innerW = width - margin.left - margin.right;
   const innerH = height - margin.top - margin.bottom;
   // Tarih etiketleri üst üste binecekse yalnız ilk ve son yazılır.
-  const crowded = innerW / Math.max(range.x.ticks.length - 1, 1) < labelSize * 3.6;
+  const crowded = innerW / Math.max(range.x.ticks.length - 1, 1) < labelSize * 4.4;
   const xTicks = range.x.ticks.filter(
     (_, index) => !crowded || index === 0 || index === range.x.ticks.length - 1,
   );
